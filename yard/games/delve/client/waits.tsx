@@ -14,7 +14,7 @@ import { game } from "../content/index.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import { stepsInWords } from "../mechanics/noise/waits.ts";
 import { figureAspect, look } from "./art.tsx";
-import { useLively, usePace } from "./lively.ts";
+import { useFilms, usePace } from "./lively.ts";
 import { FoeHead } from "./heads.tsx";
 import { INK } from "./skin.tsx";
 import type { AtBoss, AtNext } from "./shape.tsx";
@@ -155,8 +155,8 @@ export function WaitMark(props: { readonly at: AtBoss | AtNext; readonly h: numb
   const boss = "boss" in props.at;
   const words = "boss" in props.at ? waitWords(props.at) : nextWords(props.at.who);
   const tip = useTip(words, { focusable: false });
-  const { who } = props.at, where = "boss" in props.at ? props.at.boss : "next", now = `${who.name}:${who.hp}`, lively = useLively();
-  const [is] = useState(() => props.comes === true && lively && shown.get(where) !== now);
+  const { who } = props.at, where = "boss" in props.at ? props.at.boss : "next", now = `${who.name}:${who.hp}`, films = useFilms();
+  const [is] = useState(() => props.comes === true && films && shown.get(where) !== now);
   useEffect(() => {
     if (props.comes === true) shown.set(where, now);
   }, [where, now, props.comes]);
@@ -187,8 +187,8 @@ export type Growing = {
 const RUNS = { at: 1.3, long: 3, counts: 2.4, steps: 8 } as const;
 
 export function useGrowing(grew: AtBoss["grew"], who: ArrivalView): Growing {
-  const lively = useLively();
-  const [step, setStep] = useState(() => (lively && grew !== undefined ? 0 : RUNS.steps));
+  const films = useFilms();
+  const [step, setStep] = useState(() => (films && grew !== undefined ? 0 : RUNS.steps));
   useEffect(() => {
     if (step >= RUNS.steps) return;
     const slow = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--t-slow")) || 320;
@@ -208,19 +208,19 @@ const GROWS_CSS = `@keyframes delve-wait-grows{0%{transform:none}35%{transform:s
 /** He who waits, as `useGrowing` has him: `children` his figure, the one that runs up to him over it, `h` tall, and what he gained over his head (not where he is `bare`). */
 export function GrowingFigure(props: { readonly g: Growing; readonly h: number; readonly bare?: true; readonly children: ReactNode }) {
   const { g, h } = props;
-  const lively = useLively();
+  const [films] = useState(useFilms());
   const art = g.runs === null ? null : look.figureArt(g.runs);
   return (
     <span data-wait-grows={g.runs !== null ? "comes" : g.gained !== null ? "grown" : undefined} style={{ position: "relative", display: "inline-flex" }}>
       <style>{COMES_CSS + GROWS_CSS}</style>
-      <span style={{ display: "inline-flex", opacity: g.who === null ? 0 : 1, ...(g.gained !== null && lively ? { animation: "delve-wait-grows calc(var(--t-slow) * 1.2)" } : {}) }}>{props.children}</span>
+      <span style={{ display: "inline-flex", opacity: g.who === null ? 0 : 1, ...(g.gained !== null && films ? { animation: "delve-wait-grows calc(var(--t-slow) * 1.2)" } : {}) }}>{props.children}</span>
       {art !== null && (
         <span style={{ position: "absolute", left: 0, bottom: 0, zIndex: 1, animation: `delve-wait-comes calc(var(--t-slow) * ${RUNS.long}) calc(var(--t-slow) * ${RUNS.at}) linear backwards` }}>
           <Art artKey={art} w={Math.round(Math.min(h * 1.15, h * figureAspect(art)))} h={h} fit="contain" />
         </span>
       )}
       {g.gained !== null && props.bare !== true && (
-        <span aria-hidden="true" data-wait-gains={`${g.gained.hp}/${g.gained.rise}`} className="small num" style={{ position: "absolute", right: -6, bottom: "100%", marginBottom: 1, zIndex: 1, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 4px", ...enamel("iron"), lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12, ...(lively ? { animation: "delve-wait-gained var(--t-slow) ease-out" } : {}) }}>
+        <span aria-hidden="true" data-wait-gains={`${g.gained.hp}/${g.gained.rise}`} className="small num" style={{ position: "absolute", right: -6, bottom: "100%", marginBottom: 1, zIndex: 1, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 4px", ...enamel("iron"), lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12, ...(films ? { animation: "delve-wait-gained var(--t-slow) ease-out" } : {}) }}>
           <Glyph name="health" size={11} />
           {`+${g.gained.hp}`}
           {g.gained.rise > 0 && (

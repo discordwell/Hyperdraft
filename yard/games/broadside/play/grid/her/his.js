@@ -18,10 +18,10 @@ export function spine(g, to = 132) {
   g.sides((s) => { for (let i = 0; i < n; i++) plate(g, [[at(i), s * 1.4], [at(i + 1), s * 1.4], [at(i + 1) - 14, s * 21], [at(i) - (i ? 14 : 0), s * 21]], SLOPE, i % 2 ? O.slab : O.deck, { thick: 6 }) })
   hue(g, O.dark, KIND.hollow).prism(rect(-140, to, -1.6, 1.6), 7, 8.3, { bev: 0 })
 }
-/** what every one of them has: a rail to each side of the spine, and his six bays on it like buckles */
-export function frame(g) {
-  g.sides((s) => { hue(g, O.slab).prism(rect(-146, 118, s * 43, s * 56), -14, -4, { bev: 0.8 }); for (const x of [-63, 35]) hue(g, O.side).prism(rect(x - 9, x + 9, s * 19, s * 45), -13, -6, { bev: 0.6 }) })
-  for (const { x, s } of BAYS) {
+/** what every one of them has: a rail to each side of the spine, and his six bays on it like buckles. Half a ship has only some of them */
+export function frame(g, { bays = BAYS, from = -146, to = 118, walls = [-63, 35] } = {}) {
+  g.sides((s) => { hue(g, O.slab).prism(rect(from, to, s * 43, s * 56), -14, -4, { bev: 0.8 }); for (const x of walls) hue(g, O.side).prism(rect(x - 9, x + 9, s * 19, s * 45), -13, -6, { bev: 0.6 }) })
+  for (const { x, s } of bays) {
     hue(g, O.side).prism(rect(x - MOUTH - 5, x + MOUTH + 5, s * 16, s * WIDE), -15, FLOOR, { bev: 0.8 }); hue(g, O.slab).prism(rect(x - MOUTH - 5, x + MOUTH + 5, s * 16, s * BACK), FLOOR, DECK, { bev: 0.6 })
     for (const e of [-1, 1]) {
       hue(g, O.slab).prism(rect(x + e * MOUTH, x + e * (MOUTH + 5.4), s * BACK, s * WIDE), -10, DECK - 1, { bev: 0.7 }); hue(g, O.red).prism(rect(x + e * (MOUTH + 0.6), x + e * (MOUTH + 4.6), s * (BACK + 2), s * (WIDE + 1.4)), DECK - 1.2, DECK + 1.2, { bev: 0.5 }) // the cheeks of a bay are red, so that one can count them
@@ -60,14 +60,14 @@ const gate = (g) => { for (let i = 0; i < 2; i++) hue(g, i ? O.slab : O.side).bo
 
 const ENGINES = [[-181, -2, -15.5, 9.6], [-181, -2, 15.5, 9.6], [-174, -4, -38, 6.6], [-174, -4, 38, 6.6]]
 let same = null // what moves is the same on all of them
-const INKS = { slab: INK.foe, edge: INK.himEdge, wall: O.side, dark: INK.himDark, rib: O.side, tube: { wide: 10.5, cheek: O.slab, ring: O.red, leaf: O.deep, edge: INK.himEdge, dark: INK.himDark } }, DIM = { ...INKS, slab: O.slab, edge: INK.foe, wall: O.deep, rib: INK.himDark, dark: INK.space }
+const INKS = { slab: INK.foe, edge: INK.himEdge, wall: O.side, dark: INK.himDark, rib: O.side, tube: { wide: 10.5, cheek: O.slab, ring: O.red, leaf: O.deep, edge: INK.himEdge, dark: INK.himDark } }, DIM = { ...INKS, slab: O.slab, edge: O.deep, wall: O.deep, rib: INK.himDark, dark: INK.space, tube: { ...INKS.tube, edge: O.deep } }, COLD_DIM = { ...DIM, slab: O.deep, tube: { ...DIM.tube, cheek: O.deep } }
 /** a hull with what lies loose on it, as one shape; and the same without it, for the hour when it leaves him */
 const carries = (bare, sets) => { const loose = sets.map(({ shape, at }) => ({ shape: bake(shape, 8, 1), at })), O = new T.Object3D(); return { loose: { bare, sets: loose }, hull: joined([bare, ...loose.flatMap(({ shape, at }) => at.filter((q) => q[5] == null /* whoever is out is not on him */).map(([x, y, z, k, turn = 0]) => { O.position.set(x, y, z); O.rotation.set(0, -turn, 0); O.scale.setScalar(k); O.updateMatrix(); return shape.clone().applyMatrix4(O.matrix) }))]) } }
 /** a ship of his side: its hull, where its engines are, if they are others, and where the plates of its bow lie (bow.js; dim: he is painted black) */
 /** last: how he goes under, if it is not as everybody does (last.js) */
-export const built = (hull, engines = ENGINES, bow = { line: [[180, 0], [180, 14], [120, 57]] }, last = null) => { let made = null; return {
+export const built = (hull, engines = ENGINES, bow = { line: [[180, 0], [180, 14], [120, 57]] }, last = null, special = {}) => { let made = null; return {
   last,
-  side: HIS.side, shapes: () => { if (made) return made; const all = bake(hull, 13, 1.3); const plated1 = plated(all, bow, bow.dim ? DIM : INKS); return made = { ...plated1, ...(same ??= { lid: bake(lid, 8), gate: bake(gate, 8), great: bake(great, 6, 0), rail: bake((g) => rail(g, INK.himEdge, O.slab), 5, 1) }), ...(last?.cargo && carries(plated1.hull, last.cargo.sets)) } },
+  side: HIS.side, shapes: () => { if (made) return made; const all = bake(hull, 13, 1.3); const plated1 = plated(all, bow, bow.cold ? COLD_DIM : bow.dim ? DIM : INKS); const common = same ??= { lid: bake(lid, 8), gate: bake(gate, 8), great: bake(great, 6, 0), rail: bake((g) => rail(g, INK.himEdge, O.slab), 5, 1) }; return made = { ...plated1, ...common, ...(special.lid ? { lid: bake(special.lid, 8, 1) } : {}), ...(last?.cargo && carries(plated1.hull, last.cargo.sets)) } },
   deck: DECK, floor: FLOOR, back: BACK, lid: { y: DECK - 0.7, in: -20, shut: BACK - 0.5 }, gate: { z: WIDE - 2.4, down: -3, up: DECK - 1.2 }, besides: null, great: GREAT,
   muzzles: GREAT.at.map((x) => [x, GREAT.in + GREAT.out, GREAT.y, 0.8]),
   engines, jets: [[126, 2, 50], [-140, -2, 55]], edge: INK.himEdge, burns: [INK.foe, INK.fire]

@@ -119,6 +119,7 @@
     "gunboat": {"name": "Gunship", "size": 5, "hits": 2, "text": "Comes up beside her, where fewer guns are loaded. Every second turn it fires twice, for 2 each."},
     "monitor": {"name": "Railgun", "size": 6, "hits": 6, "falls": "Its shot", "text": "One shot for 6 down the line you see, told two turns before. A ship in the line takes its own hull off it, and the rest goes on. Shove the Railgun and its line moves."},
     "minelayer": {"name": "Minelayer", "size": 3, "hits": 3, "acts": "leaves a mine", "text": "Runs ahead of her and leaves a mine where she will be in two turns. Each costs 3."},
+    "half": {"name": "His Back", "size": 0, "hits": 4, "text": "Half of The Halves. It shows its way two turns before it comes, runs straight on and rams whoever lies there, for 4 past any armor: his own front too. On your bow it takes 5 itself and costs you 1."},
     "screen": {"name": "Shield Ship", "size": 4, "hits": 0, "text": "Lies before the largest of them and takes what is meant for it. It never fires."},
     "carrier": {"name": "Carrier", "size": 8, "hits": 0, "acts": "sends a Flight", "text": "Keeps away. Sends out a Flight every second turn, three at most."},
     "boarder": {"name": "Boarder", "size": 2, "hits": 2, "text": "Goes to a bay of hers, holds it shut and hits it for 2 every turn."},

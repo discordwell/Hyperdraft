@@ -74,8 +74,9 @@ export const facts: FactsTable<Shape> = {
   // the run page with its heal said, the trader's says what she does in a line over her cards. A4 r3 (2026-12-19,
   // LN490): the trunk's hook (ce99a7eac) is 24 words and stands as it is, so the title holds 31 words and its budget is 31.
   // The wins in a row (2026-12-22) are 8 words more on the title and at most 14 on an ending, with what beat her.
-  // The new-run page says what Hard does in a line of its own (2026-12-23, as asked), 17 words.
-  budgets: { title: 39, newRun: 47, run: 24, rest: 26, service: 30, reward: 30, ending: 34 },
+  // The title begins the runs (2026-12-24, as asked): its three buttons, and what Hard does under HARD, 17 words. The
+  // new-run page is the wagers'.
+  budgets: { title: 60, newRun: 47, run: 24, rest: 26, service: 30, reward: 30, ending: 34 },
   truth: (o) => {
     const run = o.inner.run;
     const t: Record<string, number> = {
@@ -522,7 +523,6 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   const out: FrameRecord[] = [
     { id: "title", tags: [], save: null },
     { id: "title-settings", tags: ["drawer:settings"], save: null },
-    { id: "new-run", tags: ["page:newRun"], save: null },
   ];
   const missed: string[] = [];
   const push = (id: string, save: S, tags: readonly string[] = [], opts: { readonly page?: string } = {}) => {
