@@ -2340,23 +2340,24 @@ export function putFor(turn: Pick<CourseTurn, "spots" | "moves" | "widths">, uid
   return moves === undefined ? layFor(turn, uid, block) : (moves[Math.min(moves.length - 1, Math.max(0, block))] ?? null);
 }
 
-/** Where a held card is: the pointer, the drop target under it and where that stands, and where on the card it is held. */
-export type Held = { readonly uid: number; readonly over: string | null; readonly on?: { readonly x: number; readonly w: number } | null; readonly x: number; readonly grab: { readonly x: number }; readonly w: number };
+/** Where a held card is: its own middle as it is drawn (the shell's `middleOf`), and the drop target under that and where it stands. */
+export type Held = { readonly uid: number; readonly over: string | null; readonly on?: { readonly x: number; readonly w: number } | null; readonly mid?: { readonly x: number } };
 
 /** Over the very middle of a block, a card two blocks wide lies as much on the blocks before it as on those after: it goes on from there. */
 const LIES_ON = 0.1;
 
-/** Where along the blocks a held card's left end lies, by the pointer's place on `block` and on the card. */
+/** Where along the blocks a held card's left end lies, by where its middle is over `block`. */
 function liesAt(h: Held, block: number, width: number): number {
-  const along = h.on == null || h.on.w <= 0 ? 0.5 : Math.min(1, Math.max(0, (h.x - h.on.x) / h.on.w));
-  return block + along - (h.grab.x / Math.max(1, h.w)) * width + LIES_ON;
+  const along = h.on == null || h.on.w <= 0 || h.mid === undefined ? 0.5 : Math.min(1, Math.max(0, (h.mid.x - h.on.x) / h.on.w));
+  return block + along - width / 2 + LIES_ON;
 }
 
 /**
- * The first blocks a card `width` blocks wide may take under a pointer on block `block`, the nearest to where the card lies
- * first: each set of blocks holds the pointer's own. A card held by its middle over the line between two blocks lies on
- * those two. Regression (a player's notes, 2026-12-22): a hand card went by the pointer's block as its first, so a Mattock
- * let go over blocks 2 and 3 was laid on 3 and 4.
+ * The first blocks a card `width` blocks wide may take with its middle over block `block`, the nearest to where the card lies
+ * first: each set of blocks holds that one. A card with its middle over the line between two blocks lies on those two.
+ * Regression (a player's notes, 2026-12-22): a hand card went by the pointer's block as its first, so a Mattock let go over
+ * blocks 2 and 3 was laid on 3 and 4. And (2026-12-24, asked for so of every game: "decided by its own middle, never by the
+ * spot at which it was taken"): a card taken at its end was laid under the pointer, a block or two beside where it was seen.
  */
 export function liesOn(h: Held, block: number, width: number): readonly number[] {
   const lies = liesAt(h, block, width);

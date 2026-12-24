@@ -44,6 +44,7 @@ import { OVER_ROW } from "./plan.ts";
 import { unitOf } from "./skin/rooms.ts";
 import { emptyChips, sandWords } from "./left.tsx";
 import type { Raised } from "./lifts.tsx";
+import { Gains, OreLeft, frameOf, useHeldPlaces } from "./held-places.tsx";
 import { GivesTag, Ledges, RAISED, liftingOf } from "./lifts.tsx";
 import { AdderRow, liesOn, piecesOn } from "./adder.tsx";
 import { CREEPS, STIRS, STIRS_CSS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark, overWidth, cutStones, holesIn, doneTo, goesBy, headsOver, movedBy, overStanding, riseOver, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
@@ -149,6 +150,9 @@ function Block(props: {
   readonly done: DoneTo;
   /** How far what a foe has put in it stands out over it (foe-things.tsx `riseOver`). */
   readonly rise: number;
+  /** While a card is held (held-places.tsx): a foe's blow comes down here, and what the card would leave of the ore on this block. */
+  readonly harm: boolean;
+  readonly leaves: number | null;
   /** While a card is held: a Great Digger comes up through it this turn, and whether the card is over it now (`STIRS`). */
   readonly ground: "cracked" | "stirs" | null;
   readonly act: (key: ActionKey) => void;
@@ -229,10 +233,11 @@ function Block(props: {
         <div data-seam-row={b.at} aria-hidden={phone || undefined} {...seamQuiet} className="row" style={{ position: "absolute", right: 2, zIndex: 1, ...(phone && s === null ? { top: -c.marks } : seamRowPlace(s !== null, face)), gap: 4, alignItems: "center", flexWrap: "nowrap", ...(phone ? { pointerEvents: "none" } : {}) }}>
           <SeamChip course={course} cover={b.face || s === null ? null : { name: s.name, now: true }} floor={props.floor} diggers={props.diggers} />
           <SeamTaken n={props.taken} />
+          {props.leaves !== null && <OreLeft n={props.leaves} />}
         </div>
       )}
       {held !== null && (
-        <Aimed cell={cell} held={held} at={b.at} act={props.act} say={props.say} over={props.over} />
+        <Aimed cell={cell} held={held} at={b.at} act={props.act} say={props.say} over={props.over} harm={props.harm} />
       )}
     </div>
   );
@@ -256,7 +261,7 @@ export const roomWords = (back: readonly number[] | undefined, names: string | u
   back === undefined ? "It can be laid here." : back.length === 0 ? "It goes in here, and the cards beside it make room." : `It takes this place, and ${names ?? "the card laid here"} ${back.length === 1 ? "goes" : "go"} back to your hand.`;
 
 /** A block while a card is held: a block that takes it is the button that lays it there; one that does not says why. */
-function Aimed(props: { readonly cell: Rect; readonly held: Spot; readonly at: number; readonly act: (key: ActionKey) => void; readonly say: Say; readonly over: Over; readonly back?: string | undefined }) {
+function Aimed(props: { readonly cell: Rect; readonly held: Spot; readonly at: number; readonly act: (key: ActionKey) => void; readonly say: Say; readonly over: Over; readonly harm: boolean; readonly back?: string | undefined }) {
   const style: CSSProperties = { position: "absolute", inset: 0, padding: 0, minHeight: 0, minWidth: 0, background: "transparent", borderRadius: 6 };
   const h = props.held;
   // A refusal says why on hover as well as on a press: over a laid card it lies over the card's own tooltip (T7 r4
@@ -267,10 +272,10 @@ function Aimed(props: { readonly cell: Rect; readonly held: Spot; readonly at: n
     return (
       // Its name is the lay's ("Lay Pick on block 2"), as its aria-label: no hidden words inside it, which the screen
       // checks read as words cut inside a control (T7 integrator, 2026-12-09).
-      <span data-aimed="takes" style={{ display: "contents" }} onPointerOver={(e) => e.pointerType === "mouse" && props.over(h.key)} onPointerOut={() => props.over(null)}>
+      <span data-aimed="takes" data-aimed-harm={props.harm ? "" : undefined} style={{ display: "contents" }} onPointerOver={(e) => e.pointerType === "mouse" && props.over(h.key)} onPointerOut={() => props.over(null)}>
         {/* Over a laid card it says how that one makes room, and which goes back to the hand. It comes up as the card is
             picked and takes it at once (index.tsx `settleMs`). */}
-        <ActionButton actionKey={h.key} tip={h.back === undefined ? undefined : tip} attrs={{ "data-at-once": "" }} style={{ ...style, border: "var(--stroke-heavy) solid var(--focus)" }}>
+        <ActionButton actionKey={h.key} tip={h.back === undefined ? undefined : tip} attrs={{ "data-at-once": "" }} style={{ ...style, border: frameOf(props.harm) }}>
           <span />
         </ActionButton>
       </span>
@@ -1214,7 +1219,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // (T7 r9 integrator, 2026-12-11, the input spec names.spec.ts: the Cairn's name under Drive Home's count chip read
   // 6.7 px at 1024 by 768, and 12.9 against 13 at 2560 by 1440 with the row held at 0.74).
   const named = useSnap().shell.settings.labels;
-  const held = dragged ?? m.aim, overDrop = useDropUnder();
+  const held = dragged ?? m.aim, overDrop = useDropUnder(), places = useHeldPlaces(props.real, held);
   const o = pageObs(m);
   const course = courseNow(m);
   if (o === null || course === null) return null;
@@ -1406,7 +1411,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {lying !== undefined && <AdderRow pieces={pieces} was={lying.pieces} full={full} l={l} front={false} dark={standsDark(m, lying.uid)} />}
       <FoeThings layer="behind" course={course} covered={under} signs={did} will={told} l={l} />
       {course.blocks.map((b) => (
-        <Block key={b.at} done={done} rise={riseOver(b.at, did, { course, covered: under, l })} ground={held === null || !cracked.has(b.at) ? null : stirs.has(b.at) ? "stirs" : "cracked"} b={b} o={o} course={course} l={l} aim={fired === 0 && !taken.has(b.at) ? held : null} turn={turn} lit={lit === b.at ? firesWide(b.at) : 0} covered={under.has(b.at)} act={props.act} say={props.say} over={props.hands.over} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at) ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} taken={digs} signs={blockSigns(b.at, under.has(b.at) ? null : (b.stands?.uid ?? null))} coveredBy={under.has(b.at) ? coverName(b.at) : null} {...(seamOver?.at === b.at ? { seamOver: true } : {})} {...(holes.has(b.at) ? { hole: { marks: rowAt.includes(b.at) } } : {})} />
+        <Block key={b.at} done={done} rise={riseOver(b.at, did, { course, covered: under, l })} ground={held === null || !cracked.has(b.at) ? null : stirs.has(b.at) ? "stirs" : "cracked"} b={b} o={o} course={course} l={l} aim={fired === 0 && !taken.has(b.at) ? held : null} turn={turn} harm={places.harm.has(b.at)} leaves={seamEnd(course) === b.at ? places.leaves : null} lit={lit === b.at ? firesWide(b.at) : 0} covered={under.has(b.at)} act={props.act} say={props.say} over={props.hands.over} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at) ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} taken={digs} signs={blockSigns(b.at, under.has(b.at) ? null : (b.stands?.uid ?? null))} coveredBy={under.has(b.at) ? coverName(b.at) : null} {...(seamOver?.at === b.at ? { seamOver: true } : {})} {...(holes.has(b.at) ? { hole: { marks: rowAt.includes(b.at) } } : {})} />
       ))}
       {/* Over the blocks and behind the cards laid on them (theirs is 2), whose names it hid as it rose. */}
       <RowDust l={l} />
@@ -1462,10 +1467,14 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       <Ledges lifting={lifting} lifts={shownTurn?.lifts ?? []} nameOf={nameOf} quiet={held !== null} bearers={bearers.filter((b) => b.uid !== dragged)} course={l.course} phone={phone} />
       {lying !== undefined && <AdderRow pieces={pieces} was={lying.pieces} full={full} l={l} front dark={standsDark(m, lying.uid)} />}
       <SignMarks on={signs} names={names} course={l.course} bearers={bearers} air={dragged} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} holes={holes} picked={held === null ? null : turn?.holders[held] === undefined ? "other" : { left: turn.holders[held] }} slides={isPhone(l) && l.phone.scrolls} />
+      {held !== null && <Gains gains={places.gains} lies={lands === undefined ? null : { at: lands.at, width: widthOf(lands.uid) }} course={l.course} phone={phone} />}
       {/* While a card is held, a laid card's blocks say whether they take it, as a free block does: a press there puts the
           card picked in that place and lifts nothing (T7 r3 fixer, 2026-12-09, looker-first-timer F7: a click on a full
-          block with a card picked lifted the card laid there and let go of the one held). Under a drag only a refusal is
-          drawn: where it goes, the row itself shows it. */}
+          block with a card picked lifted the card laid there and let go of the one held). Under a drag a block that takes it
+          has its frame alone, its own old place too (2026-12-24, as asked: "every place that takes it is marked"). */}
+      {fired === 0 && dragged !== null && turn !== null && [...taken].filter((at) => !(lands !== undefined && lands.at <= at && at < lands.at + widthOf(lands.uid)) && ((spot) => spot === null || "key" in spot)(putFor(turn, dragged, at))).map((at) => (
+        <span key={`takes-${at}`} data-takes={at} aria-hidden="true" style={{ ...place(cellAt(l.course, at)), boxSizing: "border-box", border: frameOf(places.harm.has(at)), borderRadius: 6, pointerEvents: "none", zIndex: 3 }} />
+      ))}
       {fired === 0 &&
         held !== null &&
         turn !== null &&
@@ -1476,7 +1485,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
             const spot = putFor(turn, held, x.at);
             return spot === null || ("key" in spot && dragged !== null) ? null : (
               <div key={`held-over-${x.uid}`} data-held-over={x.at} style={{ ...place(cellAt(l.course, x.at, width)), zIndex: 3 }}>
-                <Aimed cell={cellAt(l.course, x.at, width)} held={spot} at={x.at} act={props.act} say={props.say} over={props.hands.over} back={"key" in spot && spot.back !== undefined ? spot.back.map((uid) => nameOf(uid)).join(" and ") : undefined} />
+                <Aimed cell={cellAt(l.course, x.at, width)} held={spot} at={x.at} act={props.act} say={props.say} over={props.hands.over} harm={places.harm.has(x.at)} back={"key" in spot && spot.back !== undefined ? spot.back.map((uid) => nameOf(uid)).join(" and ") : undefined} />
               </div>
             );
           })}

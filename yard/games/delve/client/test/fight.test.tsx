@@ -1133,7 +1133,7 @@ describe("a drop and a key", () => {
     const none = { widths: { 1: 1 }, moves: {}, spots: { 1: [0, 1, 2].map((at) => ({ why: `block ${at + 1} is frozen` })) } } as unknown as CourseTurn;
     let turn = turnOf() as CourseTurn;
     const drop = dropper(() => turn, (k) => acted.push(k), (why, at) => said.push([why, at]));
-    const held = (over: string | null) => ({ uid: 1, over, x: 10, grab: { x: 10 }, w: 100 });
+    const held = (over: string | null) => ({ uid: 1, over });
     expect(drop(held("block:1"))).toBe("taken");
     expect(drop(held("block:2"))).toBe("taken");
     expect(acted).toEqual([KEY.lay(1, 1), KEY.lay(1, 3)]);

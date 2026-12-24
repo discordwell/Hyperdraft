@@ -1154,7 +1154,8 @@ export function watchAway(store: DragStore, hand: () => Rect | null, say: (uid: 
     last = null;
     if (was === null || was.over !== null || was.from !== ZONE.hand) return;
     const h = hand();
-    if (h !== null && h.w > 0 && was.x >= h.x && was.x <= h.x + h.w && was.y >= h.y && was.y <= h.y + h.h) return;
+    const { x, y } = was.mid ?? was;
+    if (h !== null && h.w > 0 && x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return;
     say(was.uid, { x: was.x, y: was.y });
   });
 }
@@ -1481,7 +1482,7 @@ export function Fight(props: Props) {
   const blocked = () => latest.current.shell.replayKind === "other";
   const dropped = dropper(() => latest.current.obs?.turn ?? null, drop, say);
   const lifted = (uid: number, from: string, e: PointerEvent<HTMLElement>, card: Rect) => {
-    startDrag({ uid, from, event: e.nativeEvent, card, blocked, near: nearBlock, away: from !== ZONE.hand, onDrop: (_, _over, held) => dropped(held) });
+    startDrag({ uid, from, event: e.nativeEvent, card, blocked, by: "middle", near: nearBlock, away: from !== ZONE.hand, onDrop: (_, _over, held) => dropped(held) });
   };
   const dragLaid = (uid: number, from: number) => (e: PointerEvent<HTMLElement>) => {
     const r = designRect(e.currentTarget);
@@ -1504,7 +1505,7 @@ export function Fight(props: Props) {
     }
     if (!on) return null;
     const { w, h } = cellAt(l.course, 0, turn?.widths[s.uid] ?? 1), k = Math.max(1, HELD_LEAST.w / w, HELD_LEAST.h / h);
-    return { w: w * k, h: h * k };
+    return { w: w * k, h: h * k, middle: true as const };
   };
   const pick = (uid: number) => {
     const p = pressCard(turn, m.aim, uid);
