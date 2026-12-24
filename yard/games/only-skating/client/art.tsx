@@ -76,7 +76,7 @@ const SAME_FIGURE: Readonly<Record<string, string>> = {
 /** The art run's id a figure key is drawn by (`char.<id>.<pose>`): Scuff's keys `player`, a foe its own or `SAME_FIGURE`'s; null for no figure. */
 export function finalIdOf(key: string): string | null {
   if (heroGodsOf(key) !== null) return HERO_ART;
-  const id = figureId(key);
+  const id = figureId(looksLike(key));
   return id === null ? null : (SAME_FIGURE[id] ?? looksLike(id));
 }
 

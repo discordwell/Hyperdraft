@@ -84,7 +84,8 @@ describe("the run page's view of the act ahead", () => {
           const tags = tagsWith(html, { "data-stop": id });
           expect(tags, `stop ${id}`).toHaveLength(1);
           expect(attr(tags[0]!, "data-stop-kind")).toBe(stop.kind);
-          expect(attr(tags[0]!, "data-tip") ?? "", `stop ${id}'s tooltip`).toContain(map.kinds[stop.kind]!);
+          // The act's last stop is known by whoever stands there.
+          expect(attr(tags[0]!, "data-tip") ?? "", `stop ${id}'s tooltip`).toContain(stop.kind === LAST_STOP ? stop.name! : map.kinds[stop.kind]!);
         }
         // React writes a road's ">" as "&gt;" in its attribute.
         for (const [a, b] of ahead.paths) expect(tagsWith(html, { "data-path": `${a}&gt;${b}` }), `road ${a}>${b}`).toHaveLength(1);

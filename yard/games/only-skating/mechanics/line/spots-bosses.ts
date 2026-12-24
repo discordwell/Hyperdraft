@@ -110,13 +110,15 @@ const floorSays = (hard: boolean, her: number): string => `Each trick marks his 
  * it wants; his health asks the slow ones.
  */
 export const COLLECTION = { hp: 8000, own: 20, piece: { hard: 24, regular: 12 }, counts: 2 } as const;
-const pieceHits = (hard: boolean): number => (hard ? COLLECTION.piece.hard : COLLECTION.piece.regular);
+export const pieceHits = (hard: boolean): number => (hard ? COLLECTION.piece.hard : COLLECTION.piece.regular);
 /** Each kind's piece (`on`, in the order of `KINDS`): it hangs; it came loose this turn and falls as the turn ends; it stands in the pool. */
-const [UP, LOOSE, DOWN] = [0, 1, 2];
-const pieceOf = ({ now }: Pick<SpotAt, "now">, k: Kind): number => now.on[KINDS.indexOf(k)] ?? UP;
-const piecesAt = (at: Pick<SpotAt, "now">, where: number): readonly Kind[] => KINDS.filter((k) => pieceOf(at, k) === where);
-/** Each piece by its name in the log: what of the park it is. */
-const PIECE: Readonly<Record<Kind, string>> = { spin: "bowl", grind: "rail", hands: "stairs", flip: "ramp" };
+export const [UP, LOOSE, DOWN] = [0, 1, 2] as const;
+const pieceOf = ({ now }: { readonly now: Pick<SpotAt["now"], "on"> }, k: Kind): number => now.on[KINDS.indexOf(k)] ?? UP;
+const piecesAt = (at: Parameters<typeof pieceOf>[0], where: number): readonly Kind[] => KINDS.filter((k) => pieceOf(at, k) === where);
+/** The kinds whose pieces a card with these symbols on it would bring down, as the pool stands (`SpotTrickView.on`). */
+export const bringsDown = (on: readonly number[], puts: Readonly<Partial<Record<Kind, number>>>): readonly Kind[] => piecesAt({ now: { on: [...on] } }, UP).filter((k) => (puts[k] ?? 0) > 0);
+/** Each piece by its name: what of the park it is. */
+export const PIECE: Readonly<Record<Kind, string>> = { spin: "bowl", grind: "rail", hands: "stairs", flip: "ramp" };
 
 export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // She carries their back pay, says the Colonel at the gate. A man who can't get it out of her takes it out of the box it
@@ -302,7 +304,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops it like any other hit. From your next turn on it stands in the pool, and every trick of that kind counts double in your landings. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it.`,
     more: "A piece falls as your turn ends, and Block stops it. From your second turn on he hits you himself as well.",
     name: "The collection",
-    thing: "chains",
+    thing: "hung",
     sign: (h, at) => {
       const up = at === null ? KINDS.length : piecesAt(at, UP).length;
       return figure(up, [...(up === 0 ? [] : [{ does: "harder" as const, n: `+${pieceHits(h)}` }]), { does: "strikes", n: `×${COLLECTION.counts}` }]);
@@ -314,8 +316,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     boss: "lord_collection",
     opens: ({ now }) => void (now.on = KINDS.map(() => UP)),
     joined: (at) => {
-      const put = at.s.cards.at(-1)?.put;
-      for (const k of piecesAt(at, UP)) if ((put?.[k] ?? 0) > 0) {
+      for (const k of bringsDown(at.now.on, at.s.cards.at(-1)?.put ?? {})) {
         at.now.on[KINDS.indexOf(k)] = LOOSE;
         moved(at.es, pieceHits(isHard(at.es)), 1, () => `The ${PIECE[k]} comes loose.`, undefined, `loose-${k}`);
       }
@@ -339,7 +340,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     },
     turnStarts: ({ now }) => void (now.on = now.on.map((x) => (x === LOOSE ? DOWN : x))),
     at: (at) => piecesAt(at, DOWN).length / KINDS.length,
-    things: (at) => Object.fromEntries(KINDS.map((k) => [`piece-${k}`, pieceOf(at, k) / DOWN])),
+    things: (at) => Object.fromEntries(KINDS.flatMap((k) => [[`loose-${k}`, pieceOf(at, k) === UP ? 0 : 1], [`fall-${k}`, pieceOf(at, k) === DOWN ? 1 : 0]])),
     note: (at) => {
       const down = piecesAt(at, DOWN);
       return down.length === 0 ? null : `${down.map((k, i) => (i === 0 ? KIND_WORD[k].many.replace(/^./, (c) => c.toUpperCase()) : KIND_WORD[k].many)).join(", ")} count double`;
