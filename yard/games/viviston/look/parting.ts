@@ -2,9 +2,10 @@
 import { clamp } from './art.ts';
 import { drifts, path, type P, slabs } from '../client/fight/stone.ts';
 import { folds } from './hauled.ts';
-import { amid, type Art, hollow, paintHalf, paintPlate, paintShip, QUIET, turnedBy, type Weights } from './hull.ts';
+import { amid, type Art, paintHalf, paintPlate, paintShip, QUIET, turnedBy } from './hull.ts';
 import { forPage, isBeaten, type Pane, type Ship, type Torn } from './ships.ts';
 import { HOUSE, isOfHouse, LOOSE, ofHouse, type OfHouse, type Piece, piece as loose, SHEET, splinter } from './splinter.ts';
+import { type Stone, unlit } from './stone.ts';
 
 /** `at`, `turn`, `k`: where its middle was, how it lay and how large it was; `t`: when; `hot`: it went off. */
 export type Parting = { readonly s: Ship; readonly hot: boolean; readonly at: { readonly x: number; readonly y: number }; readonly turn: number; readonly k: number; readonly t: number; readonly lasts: number; readonly seed: number; /** Its bow stays with her: only the other half goes. */ readonly kept?: boolean; /** Only its bow breaks off, and the ship is still there. */ readonly sheds?: true; /** Only this pane of it does. */ readonly pane?: Pane; /** Those that have flown from its perches, by now. */ readonly flown?: readonly string[]; /** Seconds until it tears: so long its hull still hangs there, and bends from as far as it was bent before, with her hands on it or not (asked for so, 2026-12-24). */ readonly holds: number; readonly bent: number; readonly held: boolean; /** How far its bow stood open. */ readonly open: number; /** It was the last of many small ones: its engine does not see at once that it is over (asked for so, 2026-12-24). */ readonly coughs?: true };
@@ -80,8 +81,9 @@ function bursts(g: G, art: Art, { s, at, turn, k, lasts, seed }: Parting, [x, y,
 /** A piece of stone, painted once: how it is with the last of the light on it, where its middle lay in the ship, how fast it goes from there in points a second for a ship 420 points long, and how fast it turns. */
 type Chunk = { readonly im: HTMLCanvasElement; readonly bright: HTMLCanvasElement | null; readonly from: P; readonly size: P; readonly at: P; readonly v: P; readonly spin: number; readonly slow: number };
 const chunks = new WeakMap<Parting, readonly Chunk[]>();
-function broken(art: Art, p: Parting, made: Weights, d: number): readonly Chunk[] {
-  const { s, seed } = p, body = art(made.rest), c = (q: number): number => chance(seed, q), dots = p.k * d, top = made.at[1] - 24, high = body.height - top, n = Math.max(2, Math.min(4, Math.round(s.w / 330)));
+const keptOf = ({ left }: Ship): Pane | null => (typeof left === 'string' || isBeaten(left) || typeof left.painted !== 'object' ? null : [left.painted.bow[1], left.painted.bow[2], left.painted.bow[3], left.painted.bow[4]]);
+function broken(art: Art, p: Parting, made: Stone, d: number): readonly Chunk[] {
+  const { s, seed } = p, body = art(made.rest), c = (q: number): number => chance(seed, q), dots = p.k * d, [bx, by, bw, bh] = made.body, /* what she keeps of it, a loose piece or an end of its body, does not go off as well */ own = p.kept === true ? keptOf(s) : null, end = own !== null && own[1] + own[3] / 2 > by ? own : null, half = end !== null && end[2] < 0.8 * bw, from = half ? end[0] + 0.94 * end[2] : bx, to = bx + bw, top = by, high = end !== null && !half ? end[1] + 0.2 * end[3] - by : bh, n = Math.max(2, Math.min(4, Math.round((to - from) / 330)));
   const cut = (line: readonly P[], draws: (g: G) => void, raw: number): Omit<Chunk, 'at' | 'v' | 'spin' | 'slow'> => {
     const xs = line.map(([x]) => x), ys = line.map(([, y]) => y), from: P = [Math.min(...xs), Math.min(...ys)], size: P = [Math.max(...xs) - from[0], Math.max(...ys) - from[1]], im = document.createElement('canvas'); im.width = Math.max(1, Math.ceil(size[0] * dots)); im.height = Math.max(1, Math.ceil(size[1] * dots));
     const g = im.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.scale(dots, dots); g.translate(-from[0], -from[1]); g.beginPath(); path(g, line); g.closePath(); g.save(); g.clip(); draws(g); g.restore();
@@ -89,19 +91,19 @@ function broken(art: Art, p: Parting, made: Weights, d: number): readonly Chunk[
     if (raw > 0) { g.globalCompositeOperation = 'source-atop'; g.lineJoin = 'round'; for (const [wide, tone] of [[2 * raw, 'rgba(74,64,72,.72)'], [raw * 0.3, 'rgba(226,222,216,.5)']] as const) { g.strokeStyle = tone; g.lineWidth = wide; g.beginPath(); path(g, line); g.closePath(); g.stroke(); } }
     return { im, bright: null, from, size };
   };
-  const stone = (lit: boolean) => (g: G): void => { g.drawImage(body, 0, 0); if (lit) return; for (const i of made.weights.keys()) hollow(g, art(made.dark), made, i, 1); /* nor is there light in its door */ g.fillStyle = '#2a2029'; g.fillRect(s.bow[0] - 8, s.bow[1] - 34, 16, 19); };
+  const stone = (lit: boolean) => (g: G): void => { g.drawImage(body, 0, 0); if (lit) return; for (const j of made.lights.keys()) unlit(g, art, made, j, 1); /* nor is there light in its door */ if (made.door !== null) { g.fillStyle = '#2a2029'; g.fillRect(...made.door); } };
   // Clean through, from one side to the other: its pieces lie side by side.
-  const all: Chunk[] = slabs([0, s.w], high, Array.from({ length: n }, (_, i): P => [(i + 0.5 + 0.34 * (c(i) - 0.5)) / n, 0.5 + 0.7 * (c(i + 10) - 0.5)])).map(({ line, mid: [x, y] }, i) => {
+  const all: Chunk[] = slabs([from, to], high, Array.from({ length: n }, (_, i): P => [(i + 0.5 + 0.34 * (c(i) - 0.5)) / n, 0.5 + 0.7 * (c(i + 10) - 0.5)])).map(({ line, mid: [x, y] }, i) => {
     const there = line.map(([a, b]): P => [a, b + top]), off = (x / s.w - 0.5) * 2; return { ...cut(there, stone(false), 11), bright: cut(there, stone(true), 0).im, at: [x, y + top], v: [off * 62, (c(i + 20) - 0.35) * 34], spin: (off >= 0 ? 1 : -1) * (0.05 + 0.09 * c(i + 30)), slow: 0.45 };
   });
   // A few chips out of the cracks between them.
-  for (let i = 0; i < 2 + 2 * n; i++) { const [x, y] = [(s.w * (1 + (i % (n - 1)))) / n + (c(i + 40) - 0.5) * 70, body.height - 14 - (high - 60) * c(i + 50)], r = 9 + 15 * c(i + 60), a = c(i + 70) * 6.3, line = Array.from({ length: 5 }, (_, j): P => { const w = a + (j / 5) * 6.283, q = r * (0.6 + 0.6 * c(i * 5 + j + 80)); return [x + q * Math.cos(w), y + q * Math.sin(w)]; }), way = c(i + 200) * 6.3; all.push({ ...cut(line, stone(false), 5), at: [x, y], v: [Math.cos(way) * (40 + 90 * c(i + 210)), Math.sin(way) * (40 + 90 * c(i + 210))], spin: (c(i + 220) - 0.5) * 3, slow: 0.08 }); }
+  for (let i = 0; i < 2 + 2 * n; i++) { const [x, y] = [from + ((to - from) * (1 + (i % (n - 1)))) / n + (c(i + 40) - 0.5) * 70, top + high - 14 - (high - 60) * c(i + 50)], r = 9 + 15 * c(i + 60), a = c(i + 70) * 6.3, line = Array.from({ length: 5 }, (_, j): P => { const w = a + (j / 5) * 6.283, q = r * (0.6 + 0.6 * c(i * 5 + j + 80)); return [x + q * Math.cos(w), y + q * Math.sin(w)]; }), way = c(i + 200) * 6.3; all.push({ ...cut(line, stone(false), 5), at: [x, y], v: [Math.cos(way) * (40 + 90 * c(i + 210)), Math.sin(way) * (40 + 90 * c(i + 210))], spin: (c(i + 220) - 0.5) * 3, slow: 0.08 }); }
   // What hung over it hangs over nothing now: it goes off by itself, upright for a long while yet, but for the one that she keeps.
-  const over = art(made.over); for (const [i, [x, wide]] of made.weights.entries()) { if (i === 0 && p.kept === true) continue; const w = wide + (made.side?.[0] ?? 0) + 4, off = (x + w / 2) / s.w - 0.5; all.push({ ...cut([[x - 2, 0], [x + w, 0], [x + w, over.height], [x - 2, over.height]], (g) => g.drawImage(over, 0, 0), 0), at: [x + w / 2, over.height / 2], v: [off * 96 + (c(i + 300) - 0.5) * 14, -20 - 26 * c(i + 310)], spin: (c(i + 320) - 0.5) * 0.3, slow: 0.7 }); }
+  if (made.over !== null) for (const [i, { cut: [x, y, w, h] }] of made.pieces.entries()) { if (i === 0 && p.kept === true && end === null) continue; const over = art(made.over), off = (x + w / 2) / s.w - 0.5; all.push({ ...cut([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], (g) => g.drawImage(over, 0, 0), 0), at: [x + w / 2, y + h / 2], v: [off * 96 + (c(i + 300) - 0.5) * 14, -20 - 26 * c(i + 310)], spin: (c(i + 320) - 0.5) * 0.3, slow: 0.7 }); }
   return all;
 }
 /** Stone cracks clean through, its light is out, and its pieces part slowly (asked for so, 2026-12-24). */
-function cracks(g: G, art: Art, p: Parting, made: Weights, t: number, d: number): void {
+function cracks(g: G, art: Art, p: Parting, made: Stone, t: number, d: number): void {
   const { s, k } = p, z = (k * s.w) / 420, all = chunks.get(p) ?? broken(art, p, made, d); chunks.set(p, all);
   for (const { im, bright, from, size, at, v, spin, slow } of all) {
     const far = drifts(t, slow), draws = (it: HTMLCanvasElement): void => g.drawImage(it, from[0] - at[0], from[1] - at[1], size[0], size[1]); g.setTransform(d, 0, 0, d, p.at.x * d, p.at.y * d); g.rotate(p.turn); g.translate(v[0] * far * z, v[1] * far * z); g.scale(k, k);
@@ -113,7 +115,7 @@ function cracks(g: G, art: Art, p: Parting, made: Weights, t: number, d: number)
 
 const EMPTY: readonly number[] = Array.from({ length: 9 }, () => 0);
 export function parts(g: G, art: Art, p: Parting, t: number, d: number): void {
-  if (isBeaten(p.s.left) && p.s.left.drifts !== true) return sinks(g, art, p, t, d); if (p.pane !== undefined) return bursts(g, art, p, p.pane, t, d); if (p.s.made.t === 'weights') return cracks(g, art, p, p.s.made, t, d);
+  if (isBeaten(p.s.left) && p.s.left.drifts !== true) return sinks(g, art, p, t, d); if (p.pane !== undefined) return bursts(g, art, p, p.pane, t, d); if (p.s.made.t === 'stone') return cracks(g, art, p, p.s.made, t, d);
   const { s, hot, k, seed } = p, z = (k * s.w) / 420, faint = 1 - clamp((t - 0.55 * p.lasts) / (0.45 * p.lasts)), torn = typeof s.left === 'string' || isBeaten(s.left) ? null : s.left, beaten = isBeaten(s.left) ? s.left : null;
   const base = (): void => g.setTransform(d, 0, 0, d, p.at.x * d, p.at.y * d);
   if (hot) light(g, base, t, z);

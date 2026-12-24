@@ -1,0 +1,47 @@
+// The ships of the Court: pale stone in blocks, exactly level, lit from inside, with pieces of it that hang free. All of them are of one form (stone.ts), and each of them is one row here, by its id in the rules (tools: court; asked for so, 2026-12-24).
+import { STAMPS, SEALS, STAYS } from './moves.ts';
+import type { Cut, P, Ship } from './ships.ts';
+import type { Piece, Rect, Stone } from './stone.ts';
+
+/** One of them: how large its picture is, what moves in it, and what else is its own. Its middle is that of its picture, and it stands on the foot of its door. */
+const court = (name: string, [w, h]: P, made: Omit<Stone, 't' | 'rest'>, long: number, { bow, kept = 1, x }: { /** What of it she keeps: its picture, and where that lies in the whole. */ readonly bow: Cut; readonly kept?: number; readonly x?: number }, more: Pick<Ship, 'way'> & Partial<Ship>): Ship => ({
+  made: { t: 'stone', rest: name, ...made }, stiff: true, level: true, turn: 0, w, mid: [w / 2, h / 2], bow: [made.door === null ? w / 2 : made.door[0] + made.door[2] / 2, h - 3], fires: [], thick: h - 5, long: { far: long, held: long },
+  left: { x: x ?? bow[1] + bow[3], hulls: [], kept, painted: { bow, stern: [name, 0, 0, w, h] } }, ...more,
+});
+/** Those that only do what they do at their own place. */
+const STANDS = { way: { ...STAYS, still: true } } as const;
+
+/** Rank and the four before it: the same stone, one hollow and one slab after the other, all of one size, so that one sees in which order they have to go. `x`: where its slabs hang and how wide each is, from the middle on: so they come down. */
+const ROW_LONG = 4.7, ROW_WIDE = 1213, RIM = 394.4;
+const ranked = (name: string, w: number, x: readonly P[]): Ship => court(name, [w, 505], {
+  over: `${name}-over`, dark: `${name}-dark`, at: [0, 380], body: [0, 356, w, 149], door: [w / 2 - 8, 468, 16, 19], by: 'blow', lights: x.map(([a, wide]): Rect => [a - 3, 380, wide + 6, 19]),
+  pieces: x.map(([a, wide], i): Piece => ({ cut: [a - 2, 0, wide + 4, 365.6], goes: [[0, 138]], puts: [i], into: [[a - 6, RIM], [a + wide + 1, RIM]] })),
+}, (ROW_LONG * w) / ROW_WIDE, { bow: ['rank-slab', x[0]![0] - 1.6, 1.6, 129, 362], x: w / 2 }, { way: SEALS });
+
+/** The ten hollows of the Auditor: from where to where its far edge goes, and its near one. The cubes over them hang the higher the later they fall, and of each a stud is still seen when it is down. */
+const FAR_EDGE = 416.2, NEAR_EDGE = 443.5, STUD = 50, HOLLOWS = [[61.9, 131, 47.5, 119.5], [153.4, 221, 141.8, 213.1], [243.4, 312.5, 234.7, 306.7], [334.1, 402.5, 327.6, 399.6], [424.1, 492.5, 421.2, 492.5], [514.1, 583.2, 514.1, 586.1], [604.1, 673.2, 607, 679], [694.8, 763.2, 699.8, 771.8], [785.5, 853.9, 792.7, 864.7], [876.2, 944.6, 886.3, 958.3]] as const;
+const CUBES: readonly Rect[] = [[47.5, 294.5, 85, 92.2], [139.7, 262.1, 82.8, 90], [233.3, 229.7, 79.9, 89.3], [326.2, 197.3, 77, 88.6], [419.8, 164.9, 74.2, 87.8], [511.9, 131.8, 74.2, 86.4], [602.6, 99.4, 77, 85.7], [693.4, 68.4, 78.5, 84.2], [784.1, 34.6, 80.6, 83.5], [874.8, 1.4, 82.8, 84.2]];
+
+export const COURT: Readonly<Record<string, Ship>> = {
+  // The Adjutant: one block over one hollow. It strikes nobody: its block comes down with every blow that the others owe to it.
+  bosun: court('adjutant', [1068, 622], {
+    over: 'adjutant-over', dark: 'adjutant-dark', at: [377.3, 360], body: [0, 336, 1068, 286], door: [526, 585, 16, 19], by: 'order', lights: [[382.2, 360, 301.9, 49]],
+    pieces: [{ cut: [383.2, 0, 335.2, 318.6], goes: [[0, 250]], puts: [0], into: [[376.2, 405], [681.1, 405], [720.4, 366.6]] }],
+  }, 3.7, { bow: ['adjutant-block', 383.8, 0.7, 334, 316], kept: 0.8, x: 534 }, { ...STANDS, thick: 600 }),
+  // Rank: eight slabs over eight slots; the more its blow has grown, the more of them come down with it.
+  knowYourStation: ranked('rank', ROW_WIDE, [[476.8, 115.2], [620.8, 115.2], [328.8, 120], [764, 119.2], [180, 125.6], [908.8, 124.8], [32, 128], [1053.6, 128]]),
+  turretA: ranked('first', 193, [[38.4, 115.2]]),
+  turretB: ranked('second', 338, [[38.4, 115.2], [184, 115.2]]),
+  turretC: ranked('third', 482, [[184, 115.2], [36.8, 120], [326.4, 119.2]]),
+  turretD: ranked('fourth', 627, [[184, 115.2], [328, 115.2], [36.8, 120], [471.2, 119.2]]),
+  // The Auditor: ten cubes over ten lit hollows. One is down for each blow more than one that it has coming.
+  thankYouForWaiting: court('auditor', [1007, 598], {
+    over: 'auditor-over', dark: 'auditor-dark', at: [41.8, 410.4], body: [2.2, 402.5, 1002.2, 193.7], door: [493.2, 547.2, 20.9, 28.1], by: 'state', lights: HOLLOWS.map(([a, b, c, e]): Rect => [Math.min(a, c), FAR_EDGE, Math.max(b, e) - Math.min(a, c), NEAR_EDGE - FAR_EDGE]),
+    pieces: CUBES.map((cut, i): Piece => { const [a, b, c, e] = HOLLOWS[i]!; return { cut, goes: [[(a + b + c + e) / 4 - cut[0] - cut[2] / 2, NEAR_EDGE + STUD - cut[1] - cut[3]]], puts: [i], into: [[a, FAR_EDGE], [c, NEAR_EDGE], [e, NEAR_EDGE], [b, FAR_EDGE]] }; }),
+  }, 5.2, { bow: ['auditor-left', 0.7, 393.1, 353, 198] }, { way: STAMPS }),
+  // Curfew: two lamps on two posts, and a cap over each: one comes down for each hand that it puts to sleep.
+  lightsOutAtNine: court('curfew', [737, 554], {
+    over: 'curfew-over', dark: 'curfew-dark', at: [70.1, 212], body: [1.9, 217, 733.5, 335.4], door: [357.1, 498.5, 22.3, 32.2], by: 'order', lights: [[75, 217, 113.5, 94.2], [547.5, 217.6, 113.5, 94.2]],
+    pieces: [{ cut: [44.6, 1.9, 170.5, 182.9], goes: [[6.2, 160]], puts: [0] }, { cut: [521.4, 1.9, 170.5, 182.9], goes: [[-4.3, 160]], puts: [1] }],
+  }, 3.5, { bow: ['curfew-left', 0.6, 215.8, 283, 329] }, STANDS),
+};

@@ -55,8 +55,10 @@ export type Hull = {
   readonly marks?: readonly number[];
   /** The blow it strikes just now. */
   readonly blow?: Doing | null;
-  /** Seconds since each of the blows of others fell for which it gave the order, less than 0 before that (asked for so, 2026-12-24). */
-  readonly orders?: readonly number[];
+  /** Of one of the Court: where each of its loose pieces is, as the board says: 0 it hangs, 1 it is at its place, less than 1 on the way there, 2 at its second place (look/stone.ts; asked for so, 2026-12-24). */
+  readonly down?: readonly number[];
+  /** Seconds since each moment at which a piece of it came down, less than 0 before that: with the blows of others for which it gave the order, all of them, or only that `piece` (asked for so, 2026-12-24). */
+  readonly orders?: readonly { readonly t: number; readonly piece?: number }[];
   /** What it takes something with, on its way there and back. */
   readonly takes?: Taking | null;
   /** It strikes a hand of hers aside: at which place, and since when, s. */
@@ -86,6 +88,10 @@ export type Hulls = {
   struck?(id: string, from: Spot, what: Blow["what"], by: Whose, hard: number, after: number): boolean;
   /** The shields they have in the last picture. They are drawn over her arms, so that a hand in one is seen through it. */
   shields?(): readonly Shield[];
+  /** Of one of the Court: how heavy a loose piece of a ship of this kind is, 0 to 1; undefined: it has none (look/stone.ts; asked for so, 2026-12-24). */
+  heft?(kind: string, piece?: number): number | undefined;
+  /** The pieces that came down since this was last asked, where the board says where they stand (`down`). */
+  landed?(): readonly { readonly id: string; readonly piece: number }[];
   /** Its bow, or where else its weapon is made fast, in the last picture; null: it has not been drawn. */
   gun(id: string): Spot | null;
   /** Where its fruit hangs from, in the last picture, by its places; empty: it bears none, or has not been drawn. */

@@ -107,6 +107,9 @@ export const SLICES = way(0, (t) => ({ near: 0, out: t < 0 ? 1 : 1 - up(0.26, 0.
 /** Absolute and its shutters: a post of its own stone comes out between the slabs, draws back a little first, and is on her for as long as any ram (asked for so, 2026-12-24). The board draws it (client/fight/gates.ts). */
 export const POSTS = way(0, (t) => ({ near: comes(t) }), { blunt: true });
 /** The Court does not hurry: it comes a little nearer, level, while its slabs are lifted, and stays there; they fall into their hollows as the blow lands, and stand; then they rise slowly, and it goes back (asked for so, 2026-12-24). `open`: how far down they are, less than 0 lifted. */
-export const SEALS = way(0, (t) => ({ near: t < 0 ? 0.16 * up(-SETS, -0.2, t) : 0.16 * (1 - up(SEALED, SEALED + RISEN, t)), open: sealed(t) }), { stays: SEALED, home: RISEN, lies: 0, still: true, heavy: true });
+const presses = (t: number): Pose => ({ near: t < 0 ? 0.16 * up(-SETS, -0.2, t) : 0.16 * (1 - up(SEALED, SEALED + RISEN, t)), open: sealed(t) }), LEVEL = { stays: SEALED, home: RISEN, lies: 0, still: true } as const;
+export const SEALS = way(0, presses, { ...LEVEL, heavy: true });
+/** The same for one whose pieces are many and small, or stand where the board says: nothing beside it is moved by that. */
+export const STAMPS = way(0, presses, LEVEL);
 /** It stays where it is: what it does is done by others, or at its own place. */
 export const STAYS = way(0.05, () => ({ near: 0 }));

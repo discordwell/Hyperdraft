@@ -2,6 +2,7 @@
 import { clamp } from './art.ts';
 import { isBeaten, type Knife, type P, type Ship, type Torn } from './ships.ts';
 import { CRUSHED, SHEET, splinter, tornEnd } from './splinter.ts';
+import { paintStone } from './stone.ts';
 
 type G = CanvasRenderingContext2D;
 export type Art = (name: string) => HTMLImageElement;
@@ -24,7 +25,7 @@ export type Stands = {
   /** How many small ships have flown from its perches. */ readonly gone?: number;
   /** How whole each of its panes is, row by row from the bow: 1 whole, 0.5 cracked, 0 gone. Without this all are whole. */ readonly panes?: readonly number[] | null; /** How far each of them has come home into its frame, 0 to 1: until then one sees through it there. */ readonly sets?: readonly number[] | null; /** How bright each of them is for a moment, 0 to 1: it is whole again. */ readonly gleams?: readonly number[] | null;
   /** Its knives are out: where the point of each goes, how far on the way there it is, less than 0 drawn back, how far it has swung out, and which slot it comes through. */ readonly knives?: readonly { readonly to: P; readonly out: number; readonly swings: number; readonly slot: P }[] | null;
-  /** How far down each of its weights is, in the order of `weights`: 1 it stands in its hollow, 0 it hangs, less than 0 it is lifted. And how much light is in the hollows, 0 to 1. */ readonly down?: readonly number[] | null; readonly lit?: number;
+  /** Of one of stone (stone.ts): so far each of its pieces is from where it hangs, right and down. And how much of its light is on, 0 to 1. */ readonly pieces?: readonly P[] | null; readonly lit?: number;
   /** It is about to go off: how white it is, 0 to 1. */ readonly white?: number;
   /** How far the dark has it, 0 to 1, from its stern to its bow. */ readonly dark?: number; /** And how much of it lies over all of the hull. */ readonly dusk?: number;
 };
@@ -68,22 +69,7 @@ function sagging(g: G, im: HTMLImageElement, s: Pick<Ship, 'sags'> & { readonly 
   for (let n = 0; n < N; n++) { const a = (from * n) / N, b = (from * (n + 1)) / N, top = by * sagAt(s, a), slant = (by * sagAt(s, b) - top) / (b - a); g.save(); g.transform(1, slant, 0, 1, 0, top - slant * a); g.drawImage(im, a, 0, b - a + 1.5, high, a, 0, b - a + 1.5, high); g.restore(); }
 }
 
-export type Weights = Extract<Ship['made'], { t: 'weights' }>;
-/** How much of its light is left in a hollow, 0 to 1, whose weight is so far down: it goes out under it, and is there again when that is up (asked for so, 2026-12-24). */
-const litUnder = ({ foot, rim, deep }: Weights, down: number): number => { const over = (rim - foot) / deep, k = clamp((down - 0.35 * over) / Math.max(0.2, 1.1 * over)); return 1 - k * k * (3 - 2 * k); };
-/** The `i`th hollow so dark, 0 to 1. */
-export function hollow(g: G, im: HTMLImageElement, { weights, at: [x, y] }: Weights, i: number, dark: number): void {
-  if (dark < 0.01) return; const [a, wide] = weights[i]!, from = Math.max(0, a - 9 - x), to = Math.min(im.width, a + wide + 9 - x), was = g.globalAlpha; g.globalAlpha = was * Math.min(1, dark); g.drawImage(im, from, 0, to - from, im.height, x + from, y, to - from, im.height); g.globalAlpha = was;
-}
-/** The `i`th weight so far down: what of it is in the hollow is behind the front edge of that, and along its side, where it has one, behind the stone beside it. */
-export function weight(g: G, im: HTMLImageElement, { weights, foot, rim, deep, side = [0, 0] }: Weights, i: number, down: number): void {
-  const [x, wide] = weights[i]!, y = down * deep, w = Math.min(im.width - x + 2, wide + side[0] + 4), h = Math.min(im.height, foot + 4), draws = (): void => g.drawImage(im, Math.max(0, x - 2), 0, w, h, Math.max(0, x - 2), y, w, h); if (foot + y <= rim) return draws();
-  const end = x + wide, far = im.height; g.save(); g.beginPath(); g.moveTo(x - 9, -far); g.lineTo(x - 9, rim); g.lineTo(end, rim); g.lineTo(end + side[0] + 4, rim - side[1] * (1 + 4 / Math.max(4, side[0]))); g.lineTo(end + side[0] + 4, -far); g.closePath(); g.clip(); draws();
-  // Where it stands in the stone it throws a little shade on itself.
-  const shade = g.createLinearGradient(0, rim - 16, 0, rim); shade.addColorStop(0, 'rgba(22,14,26,0)'); shade.addColorStop(1, 'rgba(22,14,26,.42)'); g.fillStyle = shade; g.fillRect(x, rim - 16, wide, 16); g.restore();
-}
-
-function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { open, runs, wound = 0, out, white = 0, grown, load, gone = 0, bends, noose, late = 0, into = null, spears, rubs = null, panes = null, sets = null, gleams = null, knives, sags: hung = 0, down = null, lit = 1 }: Stands): void {
+function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { open, runs, wound = 0, out, white = 0, grown, load, gone = 0, bends, noose, late = 0, into = null, spears, rubs = null, panes = null, sets = null, gleams = null, knives, sags: hung = 0, pieces = null, lit = 1 }: Stands): void {
   const part = (name: string, x = 0, y = 0): void => g.drawImage(art(name), x, y);
   const loaded = ([x, y]: P): void => { if (load == null) return; g.save(); g.translate(x, y); g.rotate(load.turn); g.scale(load.size, load.size); load.draw(g); g.restore(); };
   // A net and a hold have it behind them; a hook goes over it.
@@ -205,9 +191,7 @@ function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { o
       }
       g.globalAlpha = was; return;
     }
-    case 'weights': {
-      part(made.rest); for (const i of made.weights.keys()) hollow(g, art(made.dark), made, i, 1 - lit * litUnder(made, down?.[i] ?? 0)); for (const i of made.weights.keys()) weight(g, art(made.over), made, i, down?.[i] ?? 0); return;
-    }
+    case 'stone': return paintStone(g, art, made, pieces, lit);
     case 'shears': {
       if (Math.abs(open) < 0.01) { part(made.rest); return; } const im = art(made.rest), [x, y] = made.hinge; blade(g, im, made, open, -1); blade(g, im, made, open, 1);
       g.save(); g.beginPath(); g.rect(x, -im.height, 2 * im.width, 3 * im.height); g.moveTo(x + made.round, y); g.arc(x, y, made.round, 0, 7); g.clip(); part(made.rest); g.restore();
@@ -232,7 +216,7 @@ let shade: HTMLCanvasElement | null = null, /** What lies on it: one that only h
 /** The dark on a hull: by itself first, so that nothing beside it is darkened too. */
 function darkened(g: G, art: Art, s: Ship, how: Stands, dark: number): void {
   // What it carries before its bow and beside its hull is darkened with it.
-  const [left, up] = s.great === undefined ? [Math.max(0, Math.ceil(-s.bow[0])) + 40, 160] : [0, 0], w = left + Math.ceil(s.w * 1.02), h = Math.ceil(s.mid[1] * 2 + 8) + 2 * up; shade ??= document.createElement('canvas'); if (shade.width !== w || shade.height !== h) { shade.width = w; shade.height = h; laid = ''; } const o = shade.getContext('2d')!, asks = how.open > 0.01 || how.buckled > 0.01 || how.out != null || how.load != null || how.panes != null || (how.sags ?? 0) > 0.01 || how.sets != null || (how.runs?.fast ?? 0) > 0.02 || (how.white ?? 0) > 0.01 || how.down != null ? '' : `${s.w} ${s.bow.join()} ${dark.toFixed(3)} ${(how.dusk ?? 0).toFixed(3)}`; if (asks !== '' && asks === laid) { g.drawImage(shade, -left, -up); return; } laid = asks;
+  const [left, up] = s.great === undefined ? [Math.max(0, Math.ceil(-s.bow[0])) + 40, 160] : [0, 0], w = left + Math.ceil(s.w * 1.02), h = Math.ceil(s.mid[1] * 2 + 8) + 2 * up; shade ??= document.createElement('canvas'); if (shade.width !== w || shade.height !== h) { shade.width = w; shade.height = h; laid = ''; } const o = shade.getContext('2d')!, asks = how.open > 0.01 || how.buckled > 0.01 || how.out != null || how.load != null || how.panes != null || (how.sags ?? 0) > 0.01 || how.sets != null || (how.runs?.fast ?? 0) > 0.02 || (how.white ?? 0) > 0.01 || how.pieces != null ? '' : `${s.w} ${s.bow.join()} ${dark.toFixed(3)} ${(how.dusk ?? 0).toFixed(3)}`; if (asks !== '' && asks === laid) { g.drawImage(shade, -left, -up); return; } laid = asks;
   o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, w, h); o.save(); o.translate(left, up); whole(o, art, s, how); o.restore(); o.globalCompositeOperation = 'source-atop';
   // As much of it as is seen is seen from the bow on; the rest is a black shape with the least of an edge.
   const from = (1 - dark) * 1.55 * w - 0.55 * w, d = o.createLinearGradient(from, 0, from + 0.55 * w, 0.16 * w); d.addColorStop(0, `rgba(6,1,9,${how.dusk ?? 0})`); d.addColorStop(1, 'rgba(6,1,9,.93)'); o.fillStyle = d; o.fillRect(0, 0, w, h);
