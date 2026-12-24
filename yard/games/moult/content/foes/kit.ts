@@ -36,8 +36,6 @@ export const move = (id: string, name: string, how: ActionDef["how"] | null, ...
 type Order = { readonly opener?: readonly string[]; readonly cycle: readonly string[] };
 type Beast = {
   readonly hp: number;
-  /** Its health on Regular, where that is not 85 in 100 of Hard's. */
-  readonly regular?: number;
   readonly moves: readonly ActionDef[];
   /** The order they come round in; absent, every move in turn. */
   readonly order?: Order;
@@ -69,7 +67,10 @@ function lungeOf(id: string, b: Beast): readonly ActionDef[] {
   return [{ ...b.lunge, id: actionId("lunge"), effect: [...b.lunge.effect, ...(draws.length > 0 ? [winds()] : [])] }];
 }
 
-/** A beast: its health is Hard's. */
+/**
+ * A beast, with the same health on Regular as on Hard. It was 85 in 100 of that on Regular: a newcomer who had never played was not once in danger
+ * there and had the first boss down in two turns (2026-12-24), and since that day a lost fight on Regular can be taken back.
+ */
 export function beast(id: string, name: string, b: Beast): EnemyDef {
   const order: Order = b.order ?? { cycle: b.moves.map((m) => m.id) };
   const pattern: PatternDef = {
@@ -81,7 +82,7 @@ export function beast(id: string, name: string, b: Beast): EnemyDef {
   const rules = b.rules ?? [], traits = [...traitsOf(rules), ...nose(b)];
   const data: BeastData = { rules, grows: b.grows ?? {}, blind: b.blind ?? [] };
   return {
-    id: enemyId(id), name, acts: b.acts ?? [1], role: b.role ?? "regular", hp: b.regular ?? Math.round(b.hp * 0.85), hardBaseHp: b.hp, triggers: [], pattern,
+    id: enemyId(id), name, acts: b.acts ?? [1], role: b.role ?? "regular", hp: b.hp, hardBaseHp: b.hp, triggers: [], pattern,
     mech: { [MOULT]: data as unknown as Json }, ...(traits.length === 0 ? {} : { traits }),
   };
 }

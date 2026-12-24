@@ -217,7 +217,7 @@ export const WOOD: Table<WoodRule> = {
     worth: (a, r) => (a.mine.n >= r.deep ? -6 : 0),
   },
   halves: {
-    words: { name: "Sheds in halves", says: () => `It sheds as you do, the back half and then the front: 1 Might for every ${TUNING.per} Shell.` },
+    words: { name: "Sheds in halves", says: () => `It sheds as you do, the back half and then the front: 1 Might for every ${TUNING.per} Shell. Then it eats your old shell too, and heals.` },
     begins: (a, r) => plates(a.es, a.e, r.wears, r.is),
   },
   either: {

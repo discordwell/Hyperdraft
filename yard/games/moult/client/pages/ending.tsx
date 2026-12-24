@@ -14,6 +14,7 @@ import { howFar } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { Blow, Tally } from "../../mechanics/tally.ts";
 import { fieldOf } from "../book/Leaf.tsx";
+import { Undo } from "./binding.tsx";
 import { groundOf } from "../stage/scene.ts";
 import { featsOf } from "./feats.ts";
 import type { Stands } from "./figures.tsx";
@@ -53,6 +54,7 @@ export function Ending(props: Props & { readonly under: boolean }) {
       <div className="m-end-side" data-asked={asked || undefined}>
         <section className="m-end-how">
           <button type="button" data-control="rules" className="m-way m-end-rules" onClick={() => openWiki()}>Rules</button>
+          {phone && <span className="m-end-undo"><Undo /></span>}
           {!won && last !== null && <p className="m-end-by">{alone ? "Died fighting" : "Killed by"}</p>}
           <Name of={name} wide={wide} most={phone ? 34 : 92 * u} least={phone ? 24 : 46 * u} />
           <p className="m-where">{lineOf(won, last, o === null ? "" : `${howFar(o, { one: "stop", many: "stops" })} of ${ACTS[game.content.acts.length] ?? game.content.acts.length}`)}</p>
@@ -69,9 +71,11 @@ export function Ending(props: Props & { readonly under: boolean }) {
         {/* Its answer stands where the deck and the sum were. On a phone the question, and then the way to see it, stand in the row with the ways on. */}
         {lost !== null && (asked ? <Why lost={lost}>{!phone && <ShowMe lost={lost} />}</Why> : !phone && <p className="m-ask"><AskWhy lost={lost} /></p>)}
         <nav>
+          {/* A run lost on Regular can be taken back: its button stands with the ways on, and on a phone, where that row is full, over them by the rules. */}
           {/* How hard is chosen here, with no page between (the owner, 2026-12-24): the one just played first. */}
           {[difficulty, ...DIFFICULTIES.filter((d) => d !== difficulty)].map((d, i) => <AgainButton key={d} label="New run" difficulty={d} send={props.send} className={i === 0 ? "m-way m-main" : "m-way"}>{DIFFICULTY_NAME[d]}</AgainButton>)}
           <button type="button" data-control="to-title" data-move-on="title" className="m-way" onClick={() => props.send({ kind: "title" })}>Title</button>
+          {!phone && <Undo />}
           {lost !== null && phone && (asked ? <ShowMe lost={lost} /> : <AskWhy lost={lost} />)}
         </nav>
       </div>
