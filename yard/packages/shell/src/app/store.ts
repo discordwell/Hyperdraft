@@ -1526,6 +1526,15 @@ export class Store<G extends GameShape> {
   }
 
   /**
+   * The pictures of the introduction he sees next, by their keys, nearest first: of one that stands there those after the
+   * screen it is on, and on a title with no run to go on with, whose next run opens with it, all of them.
+   */
+  get storyNext(): readonly string[] {
+    const intro = this.intro ?? (this.screen === "game" || this.slot.view.kind === "ok" || this.told() ? undefined : this.game.words.intro);
+    return intro === undefined ? [] : introScreens(intro).slice(this.intro === null ? 0 : this.introAt + 1).flatMap((s) => s.picture ?? []);
+  }
+
+  /**
    * Draws the run's introduction over the page (a new run, somebody who asks for the story before one, or a frame tagged
    * `intro`), at its screen `at` (from 0, held to the screens it has); nothing for a game with none. Read before a run, what
    * the story has shown since follows it (GameClient.storySince).

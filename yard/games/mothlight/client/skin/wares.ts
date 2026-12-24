@@ -1,9 +1,9 @@
-// Where the lanterns offered at the start of a run stand on the sea, and how brightly each burns. The page lays them out as
+// Where the lanterns offered at the start of a run and the things found later stand on the sea, and how brightly each burns. The page lays them out as
 // it lays out its words (pages/offers.tsx `data-modelled`), so they are read off it: they go where it goes, and the one
 // taken flies up to the line of lights as its picture did (turning.ts). They come up out of the water one after another and
 // catch; the one pointed at burns up and the others draw back.
 
-import { lanternOf } from "./lanterns.ts";
+import { bodyOf } from "./finds/all.ts";
 
 /** One of them on the glass: the middle of its foot, its height, how far up its fire is, and how much of it is under the water still or again. */
 export type Ware = { readonly art: string; readonly x: number; readonly foot: number; readonly size: number; readonly lit: number; readonly under: number };
@@ -41,7 +41,7 @@ export function makeWares() {
       const glass = canvas.getBoundingClientRect(), k = glass.height / 5, hot = (el: HTMLElement): boolean => el.matches("[data-chosen], [data-picked], :hover, :focus-visible"), some = things.some(hot);
       return things.flatMap((el, n) => {
         const picture = el.querySelector<HTMLElement>(".thing-picture"), art = picture?.dataset["body"] ?? "";
-        if (lanternOf(art) === null || picture === null) return [];
+        if (bodyOf(art) === null || picture === null) return [];
         if (!born.has(art)) born.set(art, now);
         const left = el.closest("[data-leaving]") !== null, there = left ? seen(el) : 1;
         // The map is over the sea before the one taken is on its way: it is a picture from then on (skin/pages.ts), and goes under that.

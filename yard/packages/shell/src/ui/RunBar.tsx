@@ -59,8 +59,9 @@ export function BarItem(props: { readonly glyph: string; readonly sign?: ReactNo
       {props.n !== undefined && <span data-value-of={props.valueOf}>{props.n}</span>}
     </>
   );
-  // On a phone what is tapped for its words is a tap's size: the bar's height, and never narrower than a tap.
-  const style: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 5, ...(phone ? { minHeight: PHONE.tap, minWidth: PHONE.tap, justifyContent: "center" } : {}) };
+  // On a phone what is tapped for its words is a tap's size: the bar's height, and never narrower than a tap, nor than its
+  // number. Regression (a run's end at 712x300 with six things on the bar, 2026-12-24): "12/12" stood under the next sign.
+  const style: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 5, ...(phone ? { flex: "none", minHeight: PHONE.tap, minWidth: PHONE.tap, justifyContent: "center" } : {}) };
   if (props.onClick === undefined)
     return (
       <span {...tip} role="img" aria-label={props.label} style={style}>
@@ -75,7 +76,7 @@ export function BarItem(props: { readonly glyph: string; readonly sign?: ReactNo
 }
 
 /** What the settings' button says when pointed at, on the run bar and the title. */
-export const SETTINGS_TIP = { title: "Settings", line: "Replay speed, motion, names and recording runs." } as const;
+export const SETTINGS_TIP = { title: "Settings", line: "Replay speed, motion, names, text size and recording runs." } as const;
 
 /** What a game that draws a bar or a corner of its own gives its buttons: a drawing (`children`) in the shell's sign's place, and how they look. */
 export type OwnButton = { readonly children?: ReactNode; readonly className?: string; readonly style?: CSSProperties };
@@ -338,7 +339,8 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
   const phone = useForm() === "phone";
   const least: CSSProperties = phone ? { minHeight: PHONE.bar + (dress?.progress !== undefined ? PROGRESS_H : 0) } : {};
   const whole = props.gap === undefined ? {} : { "data-bar-whole": "" };
-  const gap = props.gap ?? 14;
+  // A phone's items are a tap's width already, so they stand closer, and what a game folds beside them has that room.
+  const gap = props.gap ?? (phone ? 10 : 14);
   const unsaved = snap.shell.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>;
   if (dress === undefined && props.middle === undefined)
     return (
