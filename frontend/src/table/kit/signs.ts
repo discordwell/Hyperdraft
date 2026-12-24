@@ -58,11 +58,11 @@ const holds = (plate: Element, el: Element): boolean => [...plate.querySelectorA
 /** The words that carry what is said. */
 const wordsOf = (s: string): string[] => (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => !/^(it|this|that|the|an?)$/.test(w));
 const sentencesOf = (s: string): string[] => s.match(/[^.!?\n]+[.!?]*\s*/g) ?? [];
-/** One sentence of what is told says it too, in whatever order. */
-export const saidIn = (what: string, told: string): boolean => sentencesOf(told).some((one) => {
-  const there = new Set(wordsOf(one));
-  return wordsOf(what).every((w) => there.has(w));
-});
+/** What is told says it too, each sentence of it in one of its own, in whatever order. */
+export const saidIn = (what: string, told: string): boolean => {
+  const there = sentencesOf(told).map((one) => new Set(wordsOf(one)));
+  return sentencesOf(what).every((one) => there.some((has) => wordsOf(one).every((w) => has.has(w))));
+};
 const counted = (s: string): string => s.replace(/\b1 cards\b/g, '1 card');
 /** The one number (or picture with a name) that stands on a plate. */
 const numberIn = (plate: Element): string => {

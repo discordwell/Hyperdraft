@@ -16,7 +16,7 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
              speed: 0 (none) to 4}
     Card    {name, cost: "{1}{R}" (to cast it now), printed (when that differs), value, line, types: [str], colors: [str], text,
              power, toughness, base: [p, t], damage, counters: {name: n}, keywords: [str], tapped, sick, loyalty,
-             token, ward ("2 life", "{4}": what the other side pays more to aim at it), level (of a Class, or how many doors of a room are open: 2 or more), room (the card's own name, where it goes by its open doors'), on (what it is attached to), modes: [text],
+             token, ward ("2 life", "{4}": what the other side pays more to aim at it), level (of a Class, or how many doors of a room are open: 2 or more), room (the card's own name, where it goes by its open doors'), on (what it is attached to), held: [id] (what it keeps in exile, or counts there), modes: [text],
              also: [{how: "warp|adventure|door|spree", cost, name}] (what else a card in your hand can be cast for),
              warped: "{2}{R}" (what it was cast for: it leaves at end of turn, and may be cast from exile later), art, face}     absent means none or no
     Item    {id (a spell's is its card's), card, name, by: "you" | "foe", kind: "spell|ability|trigger", text, targets: [id], x}
@@ -51,7 +51,7 @@ from src.ai.core.uncollected import uncollected
 from src.ai.mtg import advice, quick
 from src.ai.mtg import port as P
 from src.ai.mtg import registry
-from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, placed, sit
+from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, sit
 from src.ai.mtg.stops import step_name
 from src.ai.mtg.words import Words, plain
 from src.cards.mtg import CARDS
@@ -241,7 +241,7 @@ class MagicTable(TableGame):
         if me is not None and me["divide"]:     # our bots leave the order of their damage to the rules
             return [(a,) for a in self.hand.legal(game, self.hand.decision(game)) if a.kind == "first"]
         with uncollected():
-            at = dict(placed(game, seat))
+            at = dict(P.placed(game, seat))
             lines: dict[frozenset, tuple[Action, ...]] = {}
             for way in advice.ways(game, seat, deck, seconds, seed, LINES):
                 said = self._offered(game, seat, _by_hand(way, at), seed)

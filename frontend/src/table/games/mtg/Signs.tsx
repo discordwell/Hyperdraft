@@ -1,4 +1,5 @@
 /** What is drawn on the page and not woven: blossoms, banners, the backs of cards, marks. */
+import { useId } from 'react';
 import { CROSS } from '../../magic/countered';
 import { Sign } from '../../magic/mana';
 import { CREAM, GOLD, INK, LAND, type Dye } from './cloth/dye';
@@ -21,17 +22,30 @@ export function Blossom({ dyes }: { dyes: Dye[] }) {
 }
 const Glyph = ({ of }: { of: Dye }) => (of === 'C' ? <svg viewBox="0 0 24 24"><path d="M12 3.500 19.500 12 12 20.500 4.500 12Z" fill="none" stroke="currentColor" strokeWidth="2.600" /></svg> : <Sign of={of} />);
 
+const pole = (from: number, to: number) => <>
+  <path d={`M18 ${to}V${from}`} stroke={INK} strokeWidth="12" strokeLinecap="round" /><path d={`M18 ${to}V${from}`} stroke="#b98a5c" strokeWidth="7.500" strokeLinecap="round" /><path d={`M16.500 ${to}V${from}`} stroke="#e0bb85" strokeWidth="2" />
+</>;
 const FRINGE = Array.from({ length: 9 }, (_, i) => `M${186 - (i < 5 ? i : 8 - i) * 5.4} ${24 + i * 13.5}l14 1.5`).join('');
-/** A player's banner on its pole. */
-export function Standard({ mine, short }: { mine: boolean; short: boolean }) {
-  const [cloth, thread] = mine ? [CREAM, '#2f6a5a'] : ['#2a1a33', '#a8393f'], foot = short ? 150 : 321;
+/** Where a banner is torn across: what stays on the pole, and what falls. */
+const RIP = 'L128 8L118 34L136 52L114 74L132 98L112 122L124 158', TORN = [`M0 -20${RIP}L0 170Z`, `M230 -20${RIP}L230 170Z`];
+/** A player's banner on its pole. `broken`: the pole has snapped where the band holds it and leans, and the outer half of the banner falls. */
+export function Standard({ mine, short, broken = false }: { mine: boolean; short: boolean; broken?: boolean }) {
+  const [cloth, thread] = mine ? [CREAM, '#2f6a5a'] : ['#2a1a33', '#a8393f'], foot = short ? 150 : 321, own = useId();
+  const top = <><path d="M18 18v7M18 146v6" stroke={GOLD} strokeWidth="10" /><path d="M18 -2l9 15-9 13-9-13z" fill={GOLD} stroke={INK} strokeWidth="2" /></>;
+  const flag = <>
+    <path d={FRINGE} stroke={GOLD} strokeWidth="3" />
+    <path className="ty-flag" d="M22 24C70 12 118 40 204 22L176 82 204 140C118 156 70 130 22 142z" fill={cloth} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+    <path d="M22 32C70 20 118 48 190 32L168 82 190 131C118 146 70 121 22 134" fill="none" stroke={GOLD} strokeWidth="3.500" /><path d="M22 41C70 29 118 56 178 42M22 125C70 112 118 137 178 122" fill="none" stroke={thread} strokeWidth="5" />
+  </>;
+  if (!broken) return <svg className="ty-pole" viewBox="0 0 220 330" aria-hidden>{pole(20, foot)}{top}{flag}</svg>;
   return (
     <svg className="ty-pole" viewBox="0 0 220 330" aria-hidden>
-      <path d={`M18 ${foot}V20`} stroke={INK} strokeWidth="12" strokeLinecap="round" /><path d={`M18 ${foot}V20`} stroke="#b98a5c" strokeWidth="7.500" strokeLinecap="round" /><path d={`M16.500 ${foot}V20`} stroke="#e0bb85" strokeWidth="2" />
-      <path d="M18 150v7M18 18v7M18 146v6" stroke={GOLD} strokeWidth="10" /><path d="M18 -2l9 15-9 13-9-13z" fill={GOLD} stroke={INK} strokeWidth="2" />
-      <path d={FRINGE} stroke={GOLD} strokeWidth="3" />
-      <path className="ty-flag" d="M22 24C70 12 118 40 204 22L176 82 204 140C118 156 70 130 22 142z" fill={cloth} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-      <path d="M22 32C70 20 118 48 190 32L168 82 190 131C118 146 70 121 22 134" fill="none" stroke={GOLD} strokeWidth="3.500" /><path d="M22 41C70 29 118 56 178 42M22 125C70 112 118 137 178 122" fill="none" stroke={thread} strokeWidth="5" />
+      {TORN.map((d, i) => <clipPath key={d} id={`${own}${i}`}><path d={d} /></clipPath>)}
+      {!short && <>{pole(170, foot)}<path d="M12 174l1 -15 4 9 2 -17 3 14 2 -6v15z" fill="#e0bb85" stroke={INK} strokeWidth="2" /></>}
+      <g className="ty-snapped">
+        {pole(20, 142)}<path d="M12 140l2 13 3 -8 2 17 3 -15 2 7v-14z" fill="#e0bb85" stroke={INK} strokeWidth="2" />{top}
+        <g clipPath={`url(#${own}0)`}>{flag}</g><g className="ty-torn"><g clipPath={`url(#${own}1)`}>{flag}</g></g>
+      </g>
     </svg>
   );
 }

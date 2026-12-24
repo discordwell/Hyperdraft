@@ -9,11 +9,11 @@ export const dies: Dies = (from, to, card) => /creatures|others|lanes/.test(from
 
 const MANY = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const listed = (all: string[]): string => (all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}` : all[0] ?? '');
-/** "Hellrider and three Goblins". */
-function together(names: readonly string[]): string {
+/** "Hellrider and three Goblins"; with `more` of them not named, "Hellrider, three Goblins and two more". */
+function together(names: readonly string[], more = 0): string {
   const many = new Map<string, number>();
   for (const name of names) many.set(name, (many.get(name) ?? 0) + 1);
-  return listed([...many].map(([name, n]) => (n === 1 ? name : `${MANY[n] ?? n} ${name}${/s$/.test(name) ? '' : 's'}`)));
+  return listed([...[...many].map(([name, n]) => (n === 1 ? name : `${MANY[n] ?? n} ${name}${/s$/.test(name) ? '' : 's'}`)), ...(more ? [`${more === 1 ? 'one' : MANY[more] ?? more} more`] : [])]);
 }
 const upper = (said: string): string => said.charAt(0).toUpperCase() + said.slice(1);
 
@@ -39,4 +39,26 @@ export function hitsOf(hits: readonly Hit[], name: (id: string) => string): stri
 export function fightSaid({ label, beats = [], board }: Pick<Step<MagicBoard>, 'label'> & Partial<Step<MagicBoard>>): string {
   const at = beats.flatMap((b) => (b as { blows?: Hit[] }).blows ?? []).filter(([, to]) => to === board?.you.id || to === board?.foe.id);
   return at.length === 1 ? label.split(':')[0] : label;
+}
+
+const FEW = 4; // names on the last page: of more, those who hit hardest
+
+/** What the last page says of how it was lost, in the draft and in Magic. The frame names what came last; a fight somebody blocked is many
+ * blows one after another, and all who hit the loser in it belong together. Null: it was no fight, and the frame's line stands. */
+export function lastSaid(steps: readonly Step<MagicBoard>[], won: boolean | null): string | null {
+  const out = won ? 'foe' : 'you', end = steps[steps.length - 1]?.board;
+  if (won === null || !end || end[out].life > 0) return null;
+  // Half the other's lands is why, whoever struck.
+  const lands = end[out].lands.length, turns = Math.ceil(end.turn / 2);
+  if (lands * 2 <= end[won ? 'you' : 'foe'].lands.length) return `${won ? 'They had ' : ''}${lands || 'no'} land${lands === 1 ? '' : 's'} in ${turns} turn${turns === 1 ? '' : 's'}.`;
+  let at = steps.length - 1;
+  while (at > 0 && steps[at - 1].board[out].life <= steps[at].board[out].life) at--;
+  if (steps[at].kind !== 'damage') return null;
+  const hits: Hit[] = [], names = steps[at].board.cards;
+  for (; at > 0 && !/^(attack|turn)$/.test(steps[at].kind); at--) for (const beat of steps[at].beats) hits.push(...((beat as { blows?: Hit[] }).blows ?? []).filter(([, to]) => to === end[out].id));
+  const by = new Map<string, number>();
+  for (const [from, , n] of hits) by.set(from, (by.get(from) ?? 0) + n);
+  const who = [...by].sort((a, b) => b[1] - a[1]).map(([id]) => names[id]?.name ?? '?'), kinds = [...new Set(who)], told = kinds.length > FEW ? kinds.slice(0, FEW - 1) : kinds;
+  const more = who.filter((name) => !told.includes(name)).length, all = together(who.filter((name) => told.includes(name)), more);
+  return who.length ? `${upper(all)} ${who.length === 1 ? 'hits' : 'hit'} ${won ? 'them' : 'you'} for ${hits.reduce((sum, [, , n]) => sum + n, 0)}` : null;
 }

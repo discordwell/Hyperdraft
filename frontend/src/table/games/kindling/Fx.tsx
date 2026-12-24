@@ -5,7 +5,7 @@ import { say } from '../../audio';
 import { leapMs, still } from '../../kit/motion';
 import type { Beat, Who } from '../../types';
 import { EATS, STANDS_UP, force, givesWay, strikes, strikesAgain, thrown, type Deep } from './acts';
-import { burning, flight, quickness, risesFor } from './beat';
+import { burning, flight, lastFlame, quickness, risesFor } from './beat';
 import { BLOWS, JAWS, PLAIN } from './blows';
 import { beside, measure, paper, shade, shadow, smoke, turned } from './figures';
 import { usePlan } from './layout';
@@ -70,7 +70,8 @@ export function Fx() {
         const n = ++count.current, key = as ?? `${n}`;
         setItems((was) => (was.some((i) => i.key === key) ? was.map((i) => (i.key === key ? { key, draw, of, n } : i)) : [...was, { key, draw, of, n }]));
         // Counted from the first picture of it, as its movement is: where that comes late, it does not go before it has arrived.
-        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => setItems((was) => was.filter((i) => i.n !== n)), ms)));
+        const goes = () => (layer.closest('.kin[data-holds]') ? setTimeout(goes, 60) : setItems((was) => was.filter((i) => i.n !== n))); // it stands still with all else
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(goes, ms)));
       },
       ends: (of) => setItems((was) => was.filter((i) => i.of !== of)),
     });
@@ -241,9 +242,76 @@ function Rides({ at, frames, ms, children }: { at: Point; frames: Keyframe[]; ms
   return <span ref={own} className="kin-rides" style={{ left: px(at.x - at.w / 2), top: px(at.y - at.h / 2), width: px(at.w), height: px(at.h) }}>{children}</span>;
 }
 
+/** A breath of wind, `wide` where it gets there; that is about 130 ms after `delay`. */
+function Gust({ from, to, wide, unit, delay }: { from: { x: number; y: number }; to: { x: number; y: number }; wide: number; unit: number; delay: number }) {
+  const [dx, dy] = [to.x - from.x, to.y - from.y], long = Math.hypot(dx, dy) || 1, side = dx < 0 ? -1 : 1;
+  const at = (way: number, off: number) => `${(from.x + dx * way - (side * dy * off) / long).toFixed(1)} ${(from.y + dy * way + (side * dx * off) / long).toFixed(1)}`;
+  return (
+    <svg className="kin-gust" style={{ animationDelay: `${delay}ms` }}>{[-0.6, 0, 0.55].map((o, i) => {
+      const off = o * wide, end = 1 + ((60 - i * 40) * unit) / long;
+      return <path key={i} pathLength={1} strokeWidth={(6 - i) * unit} style={{ animationDelay: `${delay + i * 35}ms` }} d={`M${at(0, off + 40 * unit)}C${at(0.35 * end, off - 26 * unit)} ${at(0.7 * end, off + 24 * unit)} ${at(end, off)}`} />;
+    })}</svg>
+  );
+}
+
+/** Nothing is left to draw: "Empty" stirs where the deck lay, and from there a draught goes over to that side's candles. */
+function outOfCards(s: Stage, who: Who, candle: Point | null) {
+  const deck = s.rect(`zone:${who}.deck`);
+  run(s.all(`.kin-piles[data-who=${who}] .kin-deck .t-pile-count`)[0], [{ scale: '1' }, { scale: '1.6', offset: 0.3 }, { scale: '1' }].map((f) => ({ ...f, transformOrigin: who === 'you' ? '0 50%' : '100% 50%' })), { duration: 420, easing: 'ease-out' });
+  if (!deck || !candle) return;
+  const to = { x: candle.x, y: candle.y - candle.h / 2 - 20 * s.unit };
+  s.add(<Gust from={deck} to={to} wide={46 * s.unit} unit={s.unit} delay={40} />, 700);
+  blows(s, who, Math.sign(to.x - deck.x) || 1, 0.6, 150);
+}
+
+const wickOf = (at: Point, unit: number) => ({ left: px(at.x), top: px(at.y - at.h / 2 + 4 * unit) });
+
+/** A candle goes out: its flame ducks and is torn off, the wick glows on, and smoke goes up. */
+function snuffs({ add, unit }: Stage, candle: HTMLElement, at: Point, delay: number) {
+  const wick = wickOf(at, unit);
+  run(candle.querySelector('.kin-flame'), [{ opacity: 1, scale: '1' }, { opacity: 1, scale: '1.6 .4', offset: 0.3 }, { opacity: 1, scale: '.5 1.7', rotate: '16deg', offset: 0.62 }, { opacity: 0, scale: '.15 .3' }], { duration: 300, delay, fill: 'backwards' });
+  run(candle.querySelector('.kin-halo'), [{ opacity: 1 }, { opacity: 1, scale: '1.25', offset: 0.4 }, { opacity: 0, scale: '.5' }], { duration: 340, delay, fill: 'backwards' });
+  add(<><i className="kin-wick" style={{ ...wick, '--s': px(9 * unit), animationDelay: `${delay + 240}ms` } as CSSProperties} />
+    {[0, 1, 2].map((k) => <i key={k} className="kin-puff" style={{ ...wick, '--s': px((38 + k * 16) * unit), '--x': px((k - 1) * 18 * unit), '--y': px(-(90 + k * 46) * unit), animationDelay: `${delay + 200 + k * 90}ms` } as CSSProperties} />)}</>, delay + 1700);
+}
+
+/** The match ends with a flame. The others of that side have gone out; the last one flares up and stands still, and all else with it, while its half of
+ * the room has only its light, which draws in round it. Then it is out, and that half is dark at once; nothing moves there but its smoke. */
+function lastFlames(s: Stage, who: Who, n: number) {
+  const { flares, stands, out } = lastFlame(s.ms), { unit, room } = s, all = out + 60, up = (flares + stands) / 2;
+  const candle = (i: number) => s.all(`.kin-candles[data-who=${who}] .kin-candle`).find((e) => e.dataset.n === `${i}`);
+  for (let i = n - 1; i > 0; i--) {
+    const one = candle(i), at = one && s.seen(one);
+    if (one && at) snuffs(s, one, at, (0.7 * flares * (n - 1 - i)) / (n - 1));
+  }
+  /** As it is until it flares; as it flares; as it stands there; and how it goes. */
+  const goes = (el: Element | null | undefined, was: Keyframe, flare: Keyframe, stood: Keyframe, gone: Keyframe, drawn = stands) => run(el, [
+    was, { ...was, offset: flares / all, easing: 'ease-out' }, { ...flare, offset: up / all, easing: 'ease-in-out' }, { ...stood, offset: drawn / all }, { ...stood, offset: out / all }, gone,
+  ], { duration: all, fill: 'backwards' });
+  const last = candle(0), at = last && s.seen(last), light = s.all(`.kin-glow${who === 'you' ? ':not([data-who])' : '[data-who=foe]'} img`)[0];
+  const wide = 'min(150cqw, 150cqh)', circle = px(2.8 * (at?.h ?? 0)), drawn = stands + 0.45 * (out - stands);
+  goes(last?.querySelector('.kin-flame'), { opacity: 1, scale: '1' }, { opacity: 1, scale: '1.9 2.5' }, { opacity: 1, scale: '1.6 1.9' }, { opacity: 0, scale: '.2 .3' });
+  goes(last?.querySelector('.kin-halo'), { opacity: 1, scale: '1' }, { opacity: 1, scale: '3.4' }, { opacity: 1, scale: '2.6' }, { opacity: 0, scale: '1.6' });
+  goes(last?.querySelector('.kin-wax-glow'), { opacity: 1 }, { opacity: 1 }, { opacity: 1 }, { opacity: 0 });
+  const lit = { opacity: light ? getComputedStyle(light).opacity : 0 };
+  goes(light, lit, lit, { opacity: 0 }, { opacity: 0 }, drawn);
+  goes(s.all(`.kin-night[data-who=${who}]`)[0], { '--kin-lit': wide, opacity: 0 }, { '--kin-lit': wide, opacity: 0.2 }, { '--kin-lit': circle, opacity: 0.9 }, { '--kin-lit': '0px', opacity: 1 }, drawn);
+  run(s.all(`.kin-wall[data-who=${who}]`)[0], [{ opacity: 1 }, { opacity: 1 }], { duration: out });
+  run(last?.querySelector('.kin-wisp'), [{ opacity: 0 }, { opacity: 0, offset: 0.8 }, {}], { duration: out + 700 });
+  setTimeout(() => room?.toggleAttribute('data-holds', true), stands);
+  setTimeout(() => room?.toggleAttribute('data-holds', false), out);
+  const pan = who === 'you' ? -0.35 : 0.35;
+  say('flares', { after: flares / 1000, pan });
+  say(who === 'you' ? 'lastOfYours' : 'last', { after: out / 1000, pan }); // whoever put it out, it is as loud
+  if (!at) return;
+  const wick = wickOf(at, unit);
+  s.add(<span className="kin-last"><i className="kin-wick" style={{ ...wick, '--s': px(15 * unit), animationDelay: `${out}ms` } as CSSProperties} />
+    {[0, 1, 2, 3, 4].map((k) => <i key={k} className="kin-puff" style={{ ...wick, '--s': px((52 + k * 24) * unit), '--x': px((k % 2 ? 1 : -1) * (10 + k * 9) * unit), '--y': px(-(120 + k * 62) * unit), animationDelay: `${out + 30 + k * 110}ms`, animationDuration: '1.7s' } as CSSProperties} />)}</span>, out + 2300);
+}
+
 function show(beat: Beat, s: Stage) {
   if (still()) return;
-  const b = beat as Beat & { sends?: { from: string; to: string }; id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; took?: number; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[]; burnsOn?: string[] | 'matches'; benched?: boolean };
+  const b = beat as Beat & { sends?: { from: string; to: string }; id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; took?: number; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[]; burnsOn?: string[] | 'matches'; benched?: boolean; ends?: boolean; empty?: boolean };
   const { board, unit, quick } = s;
   const cardOf = (id?: string): Card | undefined => (id ? board.cards[id] : undefined);
   const sideOf = (id?: string): Who => (id && (board.you.front === id || board.you.bench.includes(id)) ? 'you' : 'foe');
@@ -329,12 +397,7 @@ function show(beat: Beat, s: Stage) {
       }
       if (!candle) return;
       blows(s, other, d, 0.8, lands - 90);
-      const x0 = facing.x - d * facing.w * 0.3;
-      s.add(<svg className="kin-gust" style={{ animationDelay: `${lands - 130}ms` }}>{[-0.6, 0, 0.55].map((o, i) => {
-        const y = to.y + o * to.h;
-        const x1 = to.x + d * (60 - i * 40) * unit;
-        return <path key={i} pathLength={1} strokeWidth={(6 - i) * unit} style={{ animationDelay: `${lands - 130 + i * 35}ms` }} d={`M${px(x0).slice(0, -2)} ${(y + 40 * unit).toFixed(1)}C${(x0 + (x1 - x0) * 0.35).toFixed(1)} ${(y - 26 * unit).toFixed(1)} ${(x0 + (x1 - x0) * 0.7).toFixed(1)} ${(y + 24 * unit).toFixed(1)} ${x1.toFixed(1)} ${y.toFixed(1)}`} />;
-      })}</svg>, lands + 500);
+      s.add(<Gust from={{ x: facing.x - d * facing.w * 0.3, y: to.y }} to={to} wide={to.h} unit={unit} delay={lands - 130} />, lands + 500);
       return;
     }
     case 'hurt': {
@@ -510,18 +573,17 @@ function show(beat: Beat, s: Stage) {
     case 'relight': {
       const who = b.who ?? 'you';
       const left = b.left ?? 0;
+      if (b.empty) outOfCards(s, who, s.rect(`kin:candle:${who}:${left}`));
+      if (b.ends) return lastFlames(s, who, b.n ?? 1);
       for (let i = 0; i < (b.n ?? 1); i++) {
         const key = `kin:candle:${who}:${b.kind === 'candles' ? left + i : left - 1 - i}`;
         const at = s.rect(key);
         const candle = s.all(`.kin-candles[data-who=${who}] .kin-candle`).find((e) => e.dataset.n === key.split(':')[3]);
         if (!at || !candle) continue;
-        const delay = 40 + i * 120 * quick;
-        const wick = { left: px(at.x), top: px(at.y - at.h / 2 + 4 * unit) };
+        const delay = 40 + i * 120 * quick + (b.empty ? 170 : 0);
+        const wick = wickOf(at, unit);
         if (b.kind === 'candles') {
-          run(candle.querySelector('.kin-flame'), [{ opacity: 1, scale: '1' }, { opacity: 1, scale: '1.6 .4', offset: 0.3 }, { opacity: 1, scale: '.5 1.7', rotate: '16deg', offset: 0.62 }, { opacity: 0, scale: '.15 .3' }], { duration: 300, delay, fill: 'backwards' });
-          run(candle.querySelector('.kin-halo'), [{ opacity: 1 }, { opacity: 1, scale: '1.25', offset: 0.4 }, { opacity: 0, scale: '.5' }], { duration: 340, delay, fill: 'backwards' });
-          s.add(<><i className="kin-wick" style={{ ...wick, '--s': px(9 * unit), animationDelay: `${delay + 240}ms` } as CSSProperties} />
-            {[0, 1, 2].map((k) => <i key={k} className="kin-puff" style={{ ...wick, '--s': px((38 + k * 16) * unit), '--x': px((k - 1) * 18 * unit), '--y': px(-(90 + k * 46) * unit), animationDelay: `${delay + 200 + k * 90}ms` } as CSSProperties} />)}</>, delay + 1700);
+          snuffs(s, candle, at, delay);
         } else {
           run(candle.querySelector('.kin-flame'), [{ opacity: 0, scale: '.1' }, { opacity: 1, scale: '1.5 1.8', offset: 0.45 }, { opacity: 1, scale: '.9 .85', offset: 0.7 }, { opacity: 1, scale: '1' }], { duration: 460, delay, fill: 'backwards', easing: 'ease-out' });
           s.add(<><span className="kin-bloom" style={{ ...wick, '--s': px(190 * unit), '--l': COLOURS.sun, animationDelay: `${delay}ms` } as CSSProperties} /><Sparks x={at.x} y={at.y - at.h / 2} w={30 * unit} h={90 * unit} n={6} size={8 * unit} colours={SPARK} delay={delay} over={90} /></>, delay + 1000);
