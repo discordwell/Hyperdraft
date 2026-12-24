@@ -869,4 +869,33 @@ export const PROOFS: Proofs = {
       }
     },
   },
+  "bailiff-hits-harder": {
+    says: "fact",
+    shows: "a Bailiff alone with her hits for twice as much on turn 3 as on turn 2; knocked out he is back in the next fight (that paying him is for good: after-paying)",
+    run: () => {
+      let s = room("a1-first-boots", { debt: owes([GIFT.hands]) });
+      const hits: number[] = [];
+      for (let i = 0; i < 3; i++) {
+        const alone = only(s, (e) => standing(s).includes(e.uid));
+        hits.push(hitsOn(alone).slice(viewOf(alone).closing.next > 0 ? 1 : 0).reduce((n, h) => n + h, 0));
+        s = rides(alone);
+      }
+      expect(hits[2]).toBe(hits[1]! * 2);
+      const out = lands(lined(s, HUGE), foes(s).indexOf(standing(s)[0]!));
+      expect(on(out), "he fell with the rest").toBe(false);
+      expect(standing(nextFight(game, out, fight("a1-pilgrims")))).toHaveLength(1);
+    },
+  },
+  "got-away": {
+    says: "yes",
+    shows: "in the trench the second ride in a row ends the fight with everybody standing; coin and a choice of cards follow, as after a landing that fells them all",
+    run: () => {
+      const s = lined(room("a2-trench"), 20), once = rides(s);
+      expect(on(once)).toBe(true);
+      const away = rides(once), won = wins(s);
+      expect([on(away), on(won)]).toEqual([false, false]);
+      expect(away.run.gold).toBeGreaterThan(once.run.gold);
+      expect(away.screen.screen).toBe(won.screen.screen);
+    },
+  },
 };
