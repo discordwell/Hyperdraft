@@ -11,7 +11,7 @@
 // count above 0 at the turn's draw: only a landing sets it back, and a fight opens at 0 (promise 7).
 
 import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, EventLog, PlayedTo } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, addBlock, cloneState, defOf, emitMech, encSim, faceOf, loseForRun, playCard, pushEffect, redrawPiles, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, addBlock, cloneState, defOf, emitMech, encSim, faceOf, loseForRun, playCard, playCost, pushEffect, redrawPiles, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { bailiffsCalled, blessingsCounted, blessingWorks } from "../state.ts";
 import type { ActKey, CardLine, Clause, Kind, LineCard, LineState, LineView, Reader } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
@@ -381,6 +381,6 @@ export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | 
   const face = es.run.deck[card] === undefined ? null : faceOf(es.game, es.run, card);
   const block = (face?.effect ?? []).reduce((n, op) => n + (op.op === "block" && typeof op.amount === "number" ? worn(op.amount, share) : 0), 0);
   const print = at === null ? emptyBar() : wornBar(printOf(es, s, at.d, at.tier), share);
-  const now = fxNow(es, s, card, print, block + symbolBlock(es, s, print));
+  const now = fxNow(es, s, card, print, block + symbolBlock(es, s, print), face === null || es.run.deck[card] === undefined ? 0 : playCost(es, card, face));
   return now === null ? null : { n: now.n, after: perSaid(now.d, now.c.purse) };
 }
