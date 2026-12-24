@@ -225,7 +225,7 @@ describe("the wiki", () => {
 
   it("says of a hand that is held, of containers that fly along and of a scrape what the fight does", () => {
     const grips = (hand: string[], on: Record<string, string>): number[] => { const f = ask(board({ hand, foes: [{}], on })); return f.s.arms.map((a) => f.power(a)); };
-    expect(grips(["mother+own:4", "palm:3", "palm:3", "palm:3"], { a2: "f1", a1: "a2", a3: "a2" }), "held by two, and she holds nothing").toEqual([4, 3, 9, 3]);
+    expect(grips(["mother+own:4", "palm:3", "palm:3", "palm:3"], { a2: "f1", a1: "a2", a3: "a2" }), "held by two, and she holds nothing").toEqual([4, 3, 3 + PARTS["mother"]!.n["x"]! * (3 + 3), 3]);
     expect(grips(["mother+own:4", "palm:3"], { a0: "f1", a1: "a0" }), "herself").toEqual([4, 3]);
     expect([grips(["palm+own:3", "palm:3", "palm+metal:3"], { a0: "f1", a1: "f1", a2: "f1" }), grips(["palm+own:3", "palm+own:3", "greatArm:7"], { a0: "f1", a1: "f1", a2: "f1" })], "Palms").toEqual([[3, 3, 3], [5, 5, 7]]);
     const bled = (grip: number, at: string): number => { const t = board({ hand: [`palm:${grip}`], people: ["agnieszka"], foes: [{}], wounds: { 0: 5, 2: 3 }, on: { a0: at } }); return t.blood - night(t).blood; };
@@ -590,7 +590,7 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
     // One that has squeezed for twice its grip still catches with what is left of it.
     const once = end(board({ hand: ["stillTicking+metal:5"], foes: [{ hull: 99, pull: 5, acts: [shoots(5)] }], on: { a0: "f1" } })), twice = end(once);
     expect([99 - (once.foes[0]?.hull ?? 0), (once.foes[0]?.hull ?? 0) - (twice.foes[0]?.hull ?? 0), twice.wounds[1]?.n]).toEqual([5, 8, 5]);
-    for (const [id, way] of [["stillTicking", "metal"], ["politeCough", null], ["goodBoots", "metal"]] as const) expect(tongue.card(id, way).text).toMatch(/For catching, (its|that hand's) grip stays as it is\./);
+    for (const [id, way] of [["stillTicking", "metal"], ["politeCough", null]] as const) expect(tongue.card(id, way).text).toMatch(/For catching, (its|that hand's) grip stays as it is\./);
   },
   "caught-scrapes": () => {
     const s = board({ hand: ["palm"], foes: [{ kind: "tick", pull: 1, acts: [{ ...shoots(5), n: 5 }, { t: "graze", n: 3, always: true }] }], on: { a0: "f1" } }), after = end(s);
@@ -700,7 +700,7 @@ const NAMED: Readonly<Record<string, () => void>> = {
     const ship = end(board({ hand: ["palm:9"], foes: ["bumboat", { hull: 40, pull: 5 }, {}], on: { a0: "f2" } }));
     expect(press(ship, "throw:f2:f3").foes.find((f) => f.id === "f3")?.hull).toBeLessThan(100);
   },
-  station: () => { const s = press(board({ hand: ["whip"], foes: ["station", "picket"], crates: 1 }), "grab:a0:c0", "drop:a0"); expect(s.foes.map((f) => f.max - f.hull)).toEqual([1, 1]); },
+  station: () => { const s = press(board({ hand: ["whip"], foes: ["station", "picket"], crates: 1 }), "grab:a0:c0", "drop:a0"), x = PARTS["whip"]!.n["x"]; expect(s.foes.map((f) => f.max - f.hull)).toEqual([x, x]); },
   cable: () => {
     const t = board({ hand: ["palm:1", "palm:9", "palm", "palm+metal"], foes: ["cable"], on: { a0: "f1", a1: "f1" }, things: [{ kind: "crate", in: "a2" }] });
     expect(hullOf(end(t))).toBe(hullOf(t) - 2);

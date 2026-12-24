@@ -99,3 +99,10 @@ describe("the player who knows what every part saves", () => {
     expect(Object.keys(SAVES).filter((id) => !(id in PARTS))).toEqual([]);
   });
 });
+
+// 2026-12-24: a container that a hand's words make more of by the turn was worth to it what any other is, so it threw at once, and what the parts that wait are worth could not be counted.
+it("waits with a throw that is worth more next turn, and throws at once with a hand that gains nothing by it", () => {
+  const s = (id: string): State => board({ hand: [`${id}:2`], deck: ["palm", "palm", "palm", "palm"], foes: [{ hull: 16, acts: [] }], things: [{ kind: "crate", in: "a0", n: 10, rib: 4 }], turn: 2 });
+  const first = (id: string): string => player(K, PLAYERS.TWO, 1)(s(id)).split(":")[0] as string;
+  expect([first("stillTicking"), first("palm")]).toEqual(["end", "throw"]);
+});

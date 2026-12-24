@@ -16,6 +16,7 @@ export const quickDoor: FightDoor<Quick> = {
   legal: (f) => (f.over === null ? ACTS : []),
   read: (f, key) => (f.over === null ? (ACTS.find((a) => a.key === key) ?? null) : null),
   step: (f, a) => ({ state: { ...f, over: a.key === "lose" ? "lost" : "won", how: a.key }, events: [], reveals: true }),
+  noted: (f) => ({ from: f, acts: [] }), without: () => null,
   forecast: (f) => f,
   over: (f) => f.over,
   health: (f) => ({ you: f.setup.blood, youMax: f.setup.bloodMax, foes: 1, foesMax: 1 }),
