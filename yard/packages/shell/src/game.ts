@@ -2493,6 +2493,12 @@ export type GameClient<G extends GameShape> = {
    * one that is here, and a null, is passed over. Absent: `plainOrder`'s, by the game's wiki.
    */
   readonly nextPictures?: (obs: ObsOf<G> | null) => readonly (string | null)[];
+  /**
+   * Those of `nextPictures` that the page the run shows, or the next it may come to, is first seen by. Until they are here
+   * nothing else is fetched behind the page, no part of it nor any sound that waits for its pictures, and a figure's other
+   * poses come in their turn of the order. Absent: the stage asks for the poses itself, once the page is quiet.
+   */
+  readonly firstPictures?: (obs: ObsOf<G>) => readonly string[];
   /** How large the page is sent the game's pictures, by the names they have in the art run (art/sent.ts), over what every game sends (`SENT`). The build makes the copies. */
   readonly sent?: SentTable;
   /**

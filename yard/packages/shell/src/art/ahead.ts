@@ -55,6 +55,8 @@ export const LANES = 3;
 
 export class Ahead {
   private list: () => readonly (string | null)[] = () => [];
+  /** Those of them a page is first seen by (`GameClient.firstPictures`); null in a game that names none. */
+  private opens: (() => readonly string[]) | null = null;
   /** What nothing else is begun before (`first`). */
   private only: (() => readonly string[]) | null = null;
   private readonly flying = new Map<string, Fetching>();
@@ -73,23 +75,41 @@ export class Ahead {
     this.deps = deps;
   }
 
-  /** What the player meets next, nearest first, from now on: read again before each picture, so it may follow the run. */
-  next(list: () => readonly (string | null)[]): void {
+  /** What the player meets next, nearest first, from now on: read again before each picture, so it may follow the run. `opens`: `GameClient.firstPictures`. */
+  next(list: () => readonly (string | null)[], opens: (() => readonly string[]) | null = null): void {
     this.list = list;
+    this.opens = opens;
     this.calm = 0;
     if (this.timer === null) this.later();
   }
 
-  /** Resolves once no picture is on its way, and none is begun until then: what nobody waits for yet is asked for between two, or those on their way would be let go for it and fetched twice. */
-  between(): Promise<void> {
+  /** Whether a picture is on its way or still to come behind the page. */
+  private readonly comes = (url: string): boolean => (this.flying.has(url) || this.wants(url)) && this.list().includes(url);
+
+  /** Resolves once none of those the page opens on is still to come. */
+  async opened(): Promise<void> {
+    while (this.opens?.().some(this.comes) === true) await new Promise((on) => setTimeout(on, LOOK_MS));
+  }
+
+  /**
+   * Resolves as a picture that nobody waits for has come in its turn, or will not: at once in a game that does not say what
+   * its pages open on. Regression (a first visit filmed on the owner's line, 2026-12-24): the stage asked for each blow's
+   * picture itself, one after another, and each let go the land under the first fight, which came 24 s into it.
+   */
+  async turn(url: string): Promise<void> {
+    while (this.opens !== null && this.comes(url)) await new Promise((on) => setTimeout(on, LOOK_MS));
+  }
+
+  /** Resolves once those the page opens on are here and no picture is on its way, and none is begun until then: what nobody waits for yet is asked for between two, or those on their way would be let go for it and fetched twice. */
+  async between(): Promise<void> {
+    await this.opened();
     return this.flying.size === 0 ? Promise.resolve() : new Promise((go) => this.waiting.push(go));
   }
 
   /** Resolves once none of these is still to come of what the player meets next. Until then nothing else of it is begun: whoever waits for that wants the line after them. */
   async first(urls: () => readonly string[]): Promise<void> {
     this.only = urls;
-    const comes = (url: string): boolean => (this.flying.has(url) || this.wants(url)) && this.list().includes(url);
-    while (urls().some(comes)) await new Promise((on) => setTimeout(on, LOOK_MS));
+    while (urls().some(this.comes)) await new Promise((on) => setTimeout(on, LOOK_MS));
     if (this.only !== urls) return;
     this.only = null;
     if (this.timer === null) this.later();

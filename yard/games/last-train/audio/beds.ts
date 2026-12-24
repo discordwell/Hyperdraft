@@ -25,8 +25,8 @@ const OVER: Readonly<Record<ScoreId, readonly [on: BedName, enters: number]>> = 
 /** Which formats a browser reads, asked once: the first of a piece's files it does is fetched. */
 const TYPES = { webm: 'audio/webm; codecs="opus"', m4a: 'audio/mp4; codecs="mp4a.40.2"' } as const;
 
-/** The longest a piece waits for the page's pictures, ms. */
-const WAITS_MS = 20_000;
+/** The longest a piece waits for the page's pictures, ms: longer than a slow line takes to bring them. */
+const WAITS_MS = 60_000;
 
 /** Resolves once the pictures a piece's file is fetched after are here. */
 export type Pictures = () => Promise<unknown>;

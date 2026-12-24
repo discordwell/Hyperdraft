@@ -98,6 +98,7 @@ export async function behind(parts: readonly Later<unknown>[], still: () => Prom
  */
 export async function behindTitle(stage: Later<unknown> | null, others: readonly Later<unknown>[], clear: Promise<void>, still: () => Promise<void> = quiet): Promise<void> {
   if (stage !== null) await behind([stage], () => clear);
-  await behind(others, () => still().then(() => ahead.between()));
-  await still();
+  const between = (): Promise<void> => still().then(() => ahead.between());
+  await behind(others, between);
+  await between();
 }

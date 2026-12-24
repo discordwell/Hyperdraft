@@ -10,6 +10,7 @@
 
 import { Container, Geometry, GlProgram, Mesh, Shader, UniformGroup } from "pixi.js";
 import { again } from "../../../../packages/shell/src/art/again.ts";
+import { inTurn } from "../../../../packages/shell/src/art/coming.ts";
 import type { ArtTable, FigureId } from "../../../../packages/shell/src/game.ts";
 import { loadPose } from "../../../../packages/shell/src/stage/actors.ts";
 import type { CowSheet } from "./cow-cuts.ts";
@@ -245,6 +246,8 @@ export class Cows {
   readonly front = new Container();
   /** Once their painting is in and cut. */
   readonly ready: Promise<void>;
+  /** Has it come now, for cows that are aboard. */
+  private wantsThem = (): void => {};
   private readonly outlines: Outlines;
   private readonly herds = new Map<number, Herd>();
   /** Thrown up, and told of no place to land yet. */
@@ -263,7 +266,14 @@ export class Cows {
     const sheet = (): CowSheet | null => this.sheet;
     this.behind = new Drove(40, sheet);
     this.above = new Drove(48, sheet);
-    this.ready = this.paint(art);
+    const url = art.figure("herd", "idle");
+    // Until then it comes in its turn (next.ts). Regression (a first visit filmed on the owner's line, 2026-12-24): 62 KB of
+    // cows nobody had yet came before the first fight's foes.
+    this.ready = new Promise<void>((go) => {
+      this.wantsThem = go;
+      if (url === null) go();
+      else this.askNoMore = inTurn(url, go);
+    }).then(() => (this.gone ? undefined : this.paint(art)));
   }
 
   /** The herd's painting, asked for again where the line refused it. */
@@ -280,6 +290,7 @@ export class Cows {
     const want = new Map<number, { readonly who: FigureId | null; readonly n: number }>();
     for (const l of aboard.loads) if (l.cows > 0) want.set(l.card, { who: l.who, n: drawn(l.cows, SEATS.length) });
     if (aboard.cab > 0) want.set(IN_CAB, { who: null, n: drawn(aboard.cab, CAB.length) });
+    if (want.size > 0) this.wantsThem();
     const loose = this.adrift;
     for (const [card, h] of [...this.herds]) {
       const w = want.get(card);

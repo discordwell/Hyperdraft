@@ -24,7 +24,7 @@ import { TRACK } from "../audio/track.ts";
 import { bedAt, bedsAhead, bedsUnder, trackOn } from "./beds.ts";
 import { kindOf, stoodStill } from "./going.ts";
 import { punched } from "./lesson.ts";
-import { fightOpens, fightWhole } from "./next.ts";
+import { fightWhole } from "./next.ts";
 import type { LtEvent, LtObs, Model, Shape } from "./shape.tsx";
 import { COMES, FALLS_HOME_MS, ZONE } from "./shape.tsx";
 import { bedHand } from "./heard-now.ts";
@@ -95,14 +95,8 @@ const CHART: ReadonlySet<PageKind> = new Set(["run", "rest"]);
 const STOPS: ReadonlySet<PageKind> = new Set(["fight", "reward", "service"]);
 const pageSound = (from: PageKind, to: PageKind, m: Model | null): SoundAsk | null => ((CHART.has(from) && STOPS.has(to)) || (CHART.has(to) && from === "service" && (m === null || !stoodStill(m))) ? CHART_TURNS : null);
 
-/** Where she stands, as the beds were last told of it. */
-let stands: LtObs | null = null;
-/** What is played from a small file comes after what the fight she is in, or comes to next, opens on: it is seen before it is heard. */
-const beds = bedsHere(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }), async () => {
-  await quiet();
-  const at = stands;
-  if (at !== null) await ahead.first(() => fightOpens(at));
-});
+// What is played from a small file comes after what the fight she is in, or comes to next, opens on: it is seen before it is heard.
+const beds = bedsHere(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }), () => quiet().then(() => ahead.opened()));
 const here = <T extends string>(ids: readonly T[]): readonly T[] => ids.filter((id) => id in beds);
 
 const track = trackOn(() => OPENS.id in beds && slowLine());
@@ -124,6 +118,9 @@ hearsThePage();
 const GAIN = { master: 5.8, music: -8 } as const;
 /** How far wheels and music stand down for a train that is lost, dB: out of hearing. */
 const HUSHED = 60;
+
+/** Where she stands, as the beds were last told of it. */
+let stands: LtObs | null = null;
 
 export const audio: GameAudio<Shape> = {
   sounds: SOUNDS,

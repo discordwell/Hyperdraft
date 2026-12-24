@@ -29,7 +29,7 @@ import { glyphs } from "./glyphs.tsx";
 import { mapGlyphs } from "./chart.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
-import { nextPictures } from "./next.ts";
+import { fightOpens, nextPictures } from "./next.ts";
 import { Opening } from "./opening.tsx";
 import { goesOn, runSaid } from "./ran.ts";
 import { sent } from "./sent.ts";
@@ -99,6 +99,7 @@ export const client: GameClient<Shape> = {
   upgradesOf: (face) => upgradesFor(face),
   hooks: null,
   nextPictures,
+  firstPictures: fightOpens,
   sent,
   // Drawn on a desk's box and on a phone's held sideways (the YARD kit, last-train-phone, 2026-12-19): each view, the
   // stage and the layout functions branch on `box.form` (phone/).

@@ -307,6 +307,32 @@ describe("a picture the page stands without", () => {
     expect(l.asked).toEqual(["painting", "foe", "card", "trophy"]);
   });
 
+  // Regression (a first visit filmed on the owner's line, 2026-12-24): each blow's picture was asked for by the stage itself and let the
+  // land under the first fight go, and the wiki's files and a song had the line before it: it came 24 s into the fight.
+  it("brings what a page opens on before a part, a sound or another pose, and each pose in its turn", async () => {
+    const l = line(), ahead = new Ahead(l.deps), said: string[] = [];
+    ahead.next(() => ["foe", "card", "land", "blow", "car"], () => ["foe", "card", "land"]);
+    void ahead.opened().then(() => said.push("a sound"));
+    void ahead.between().then(() => said.push("a part"));
+    void ahead.turn("blow").then(() => said.push("the blow"));
+    await looks(QUIET_LOOKS);
+    for (const u of ["foe", "card"]) await l.lands(u);
+    await looks(3);
+    expect([l.asked, said]).toEqual([["foe", "card", "land", "blow", "car"], []]);
+    await l.lands("land");
+    await looks(1);
+    expect(said).toEqual(["a sound"]);
+    await l.lands("blow");
+    await looks(1);
+    expect(said).toEqual(["a sound", "the blow"]);
+    await l.lands("car");
+    expect(said).toEqual(["a sound", "the blow", "a part"]);
+    // One the order does not name, and any in a game that does not say what its pages open on, is asked for as it is wanted.
+    await ahead.turn("a stranger");
+    ahead.next(() => ["blow 2"]);
+    await ahead.turn("blow 2");
+  });
+
   it("holds nobody up once the one on its way is let go", async () => {
     const l = line(), ahead = new Ahead(l.deps), said = vi.fn();
     ahead.next(() => ["painting"]);

@@ -99,18 +99,17 @@ const deckOf = (o: LtObs | null): readonly string[] => [...new Set(o === null ? 
 /** What a fight is seen by in its first seconds, the least first: whoever stands there, her cards, the land, and the drawings they run in. */
 const opening = (act: number, foes: readonly string[], deck: readonly string[]): readonly Picture[] => [...foes.map(standing), ...deck.map(card), ...landOf(act), ...foes.flatMap(runs)];
 
-/** Her train as it moves. */
-const moves = (): readonly Picture[] => [ART.hero, ART.engine, ART.empty, ART.caboose].flatMap(poses);
+/** Her train as it moves, and the herd that may come aboard it (rail/cows.ts). */
+const moves = (): readonly Picture[] => [ART.hero, ART.engine, ART.empty, ART.caboose, "herd"].flatMap(poses);
 /** All a fight is drawn with, and whoever waits at the end of the act's line: he stands on the chart she may call up over any page. */
 const drawnWith = (act: number, foes: readonly string[], deck: readonly string[], bosses: Bosses): readonly Picture[] => [...opening(act, foes, deck), ...foes.flatMap(andNext).flatMap((foe) => [...foePoses(foe), ...runs(foe)]), ...moves(), ...deck.flatMap(car), ...filesOf(art, waitingAt(act, bosses).art)];
 
-// What is fetched for the ear alone waits for these (audio.ts).
-/** What the fight an observation shows opens on, else those she may come to next, with the line it stands on. */
+/** What the fight an observation shows opens on, else those she may come to next, with the line it stands on (the shell's `GameClient.firstPictures`). */
 export function fightOpens(o: LtObs): readonly string[] {
   const { act } = o.inner.run;
   return [...lineOf(act), ...opening(act, metIn(o) ?? onTheWay(o).foes, deckOf(o))].filter((u) => u !== null);
 }
-/** All the fight an observation shows is drawn with; null off a fight. */
+/** All the fight an observation shows is drawn with; null off a fight. The whole track comes after it (audio.ts). */
 export function fightWhole(o: LtObs): readonly string[] | null {
   const { act } = o.inner.run, met = metIn(o);
   return met === null ? null : [...lineOf(act), ...drawnWith(act, met, deckOf(o), o.bosses)].filter((u) => u !== null);

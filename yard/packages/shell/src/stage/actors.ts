@@ -10,6 +10,7 @@
 import type { Texture } from "pixi.js";
 import { ColorMatrixFilter, Container, Graphics, Mesh, MeshPlane, Sprite } from "pixi.js";
 import { again } from "../art/again.ts";
+import { ahead } from "../art/ahead.ts";
 import { hasCome, onceHere, quiet } from "../art/coming.ts";
 import { smallComes } from "../art/small.ts";
 import type { ArtTable, StageFigure, StageTable } from "../game.ts";
@@ -270,6 +271,7 @@ export class ActorView {
       if (!here(pose)) {
         await first;
         await quiet();
+        await ahead.turn(art.figure(key, pose)!);
       }
       if (mine()) await get(pose);
     });

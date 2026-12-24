@@ -409,7 +409,8 @@ export const storyAhead = (store: Pick<Store<GameShape>, "storyNext" | "game">):
 function useNextPictures(store: Store<GameShape>, obs: Snapshot<GameShape>["obs"], intro: Intro | null): void {
   const { game } = store;
   useEffect(() => {
-    if (!sparing()) ahead.next(() => comesNext(game, obs, pagesNow().ids, Object.keys(leftStills()), storyAhead(store)));
+    const { firstPictures: first } = game;
+    if (!sparing()) ahead.next(() => comesNext(game, obs, pagesNow().ids, Object.keys(leftStills()), storyAhead(store)), first === undefined ? null : () => (obs === null ? [] : first(obs)));
   }, [store, obs, intro]);
   useEffect(() => () => ahead.stop(), []);
 }
