@@ -3,6 +3,7 @@
 import { execFile, execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 import type { Plugin, Rollup } from "vite";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -179,7 +180,8 @@ function firstFiles(): Plugin {
 
 /**
  * Tells the first script where what comes after it is (src/main.tsx `ahead`): the game's own scripts, and the place a first
- * run opens on. And the other scripts a run's first scene waits for, which a tab left open on an older build has ready
+ * run opens on. The game's say what they weigh on the line too (`data-kb`): by it the choice pressed before they are here
+ * fills. And the other scripts a run's first scene waits for, which a tab left open on an older build has ready
  * before a run begins on this one (the shell's src/app/newest.ts `bring`).
  */
 function comesNext(): Plugin {
@@ -194,7 +196,8 @@ function comesNext(): Plugin {
         const [title, game, scene] = [firstScripts(bundle, "title"), firstScripts(bundle, "game"), firstScripts(bundle)];
         const place = carries.picture(carries.opens()[0]!);
         const named = [...after(game, title).map((f) => ["game", f] as const), ["place", place] as const, ...after(scene, game).map((f) => ["scene", f] as const)];
-        return named.flatMap(([name, file]) => (file == null ? [] : [{ tag: "meta", attrs: { name, content: `./${file}` }, injectTo: "head" as const }]));
+        const kb = (file: string) => String(Math.ceil(gzipSync((bundle[file] as Rollup.OutputChunk).code).length / 1024));
+        return named.flatMap(([name, file]) => (file == null ? [] : [{ tag: "meta", attrs: { name, content: `./${file}`, ...(name === "game" ? { "data-kb": kb(file) } : {}) }, injectTo: "head" as const }]));
       },
     },
   };

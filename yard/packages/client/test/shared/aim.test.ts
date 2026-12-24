@@ -333,6 +333,18 @@ describe("a press on an offer that lies face down still", () => {
     expect(offer.clicks).toBe(0);
   });
 
+  // Regression (a stranger on a phone, 2026-12-24): the card that came up where his thumb had been stood dark for two
+  // seconds, and read as one that was not for him.
+  it("stands in its own light where it came up under his hand, and is dark only for a press too early for it", () => {
+    offer.down = false;
+    aim.came(offer, 1240, 1240);
+    aim.arrives(at(offer) as unknown as Node);
+    expect(offer.dark).toBe(0);
+    aim.came(offer, 1240, 1240);
+    expect(pressed(1700, HERE)).toBe(false);
+    expect(offer.dark).toBe(1);
+  });
+
   it("nor where the mouse had gone from the card to the man before the page came, and lay there", () => {
     aim = new Aim();
     aim.press(at(new El({ "data-select": "7" }, new El({ "data-region": "encounter" }))), 1000, { x: 400, y: 860 });

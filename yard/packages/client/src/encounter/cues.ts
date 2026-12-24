@@ -18,6 +18,8 @@ export type FxRequest =
   | { readonly fx: "squared"; readonly n: number }
   /** A drawn card slides into the hand from the draw pile (face down) or the window. */
   | { readonly fx: "draw"; readonly uid: CardUid; readonly from: "unseen" | "window" }
+  /** The card that came along from the case before lies in the hand as the table comes up. */
+  | { readonly fx: "lies"; readonly uid: CardUid }
   /** Somebody takes a card out of the hand, or it comes back from him (core engine/taken.ts). */
   | { readonly fx: "taken" | "back"; readonly uid: CardUid; readonly by: EnemyUid }
   /** The staged cards lift from the clip and their symbols fly to the lit step. */
@@ -57,6 +59,7 @@ const unitTarget = (u: { readonly unit: "player" } | { readonly unit: "enemy"; r
 export const encounterCues: EventCueTable<FxRequest | null> = {
   cardMoved: (e, d) => {
     if (e.by !== undefined && (e.to === "taken" || e.to === "hand")) return { fx: e.to === "taken" ? "taken" : "back", uid: e.card, by: e.by };
+    if (e.along === true) return { fx: "lies", uid: e.card };
     if (e.from === "hand" && e.to === "resolving") return { fx: "play", uid: e.card };
     if (e.from === "resolving" && (e.to === "discard" || e.to === "habits" || e.to === "exhausted" || e.to === "window" || e.to === "unseen")) return { fx: "leave", uid: e.card, to: e.to };
     if (e.to === "hand" && (e.from === "unseen" || e.from === "window")) return { fx: "draw", uid: e.card, from: e.from };
