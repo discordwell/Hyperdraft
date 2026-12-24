@@ -527,6 +527,8 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
   const mark = (t: Trait, n: number | null, said = says(t)): Mark[] => {
     return [{ id: t.is, title: traitDef(t, "").name, n, says: said }];
   };
+  /** One that counts down the health lost in this turn: its number is what is left of it, and so say its words. */
+  const toGo = (t: Of<"flinches" | "wing">, n: number): Mark[] => mark(t, n, n === t.n ? says(t) : `${says(t)} ${n} more to go.`);
   const pattern = enemyDef(es.game.content, e.enemy).pattern;
   let acts: EncSim | null = null;
   const move = (id: ActionId): string => moveAt((acts ??= asItActs(es, e)), e, id);
@@ -545,7 +547,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
       case "echoes":
         return mark(t, Math.floor(mine.n / 2));
       case "flinches":
-        return mine.from - e.hp >= t.n ? [] : mark(t, t.n - (mine.from - e.hp));
+        return mine.from - e.hp >= t.n ? [] : toGo(t, t.n - (mine.from - e.hp));
       case "counts": case "arms": case "heavy":
         return mark(t, mine.n);
       case "drinks":
@@ -622,7 +624,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return mark(t, down.length, `${says(t)}${next === null ? "" : ` Now: ${cardName(es, next)}.`}${down.length === 0 ? "" : ` Buried so far: ${down.map((c) => cardName(es, c)).join(", ")}.`}`);
       }
       case "wing": {
-        return inAir(es, s, e, t) ? [{ id: "aloft", title: "In the air", n: null, says: "Nothing hurts it until your next turn." }] : mark(t, beforeWing(es, s, e, t));
+        return inAir(es, s, e, t) ? [{ id: "aloft", title: "In the air", n: null, says: "Nothing hurts it until your next turn." }] : toGo(t, beforeWing(es, s, e, t));
       }
       case "pulls":
         return mark(t, null);

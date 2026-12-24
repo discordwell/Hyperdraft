@@ -279,6 +279,7 @@ describe("what your cards do to its blow", () => {
     const s = fight("1_steps", ["diver", "diver", "fold", "fold", "fold", ...FILL]);
     const near = play(s, "play:1:e1");
     expect(marks(near)).toEqual({ flinches: 10 });
+    expect([plateOf(s)["flinches"], plateOf(near)["flinches"]]).toEqual(["Loses its move if it loses 22 health in your turn.", "Loses its move if it loses 22 health in your turn. 10 more to go."]);
     expect(shown(foes(near)[0]!)).toBeGreaterThan(0);
     const over = play(near, "play:2:e1");
     expect(foes(over)[0]!.intent!.hesitate).toBe(true);
