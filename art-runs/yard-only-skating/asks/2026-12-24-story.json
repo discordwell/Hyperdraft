@@ -1,0 +1,442 @@
+{
+ "for": "The story of Only Skating painted anew, each picture as one moment and all of them in the hand of the cards: 8 pictures so far under their own keys, those most often seen first. Act 2 from its second picture on, Act 3, Act 4 and the endings follow in this same file.",
+ "how": "Goes to the hand with every `what`. Paint it the way the first picture is painted. One moment, the people in it large, close and sharp, finished down to the threads, with real weight: worn cloth, cracked leather and scratched wood in muted teal, brown and bone. They touch, pull, hold and look at each other. Warm light from the front and above, and a thin bright edge all round that lifts them off what is behind. The place behind them is real but much quieter than they are: a few large flat shapes one behind the other, as if cut out of paper, softer the farther away, in tones of ONE colour, with a little grain; nothing there is as sharp or as bright as the people. The picture is 16 wide to 9 high and fills its whole frame, with no border. Everything it tells stands in the upper seven tenths of the picture and not close to its left and right edges; the lowest quarter is only floor and shadow and the lower ends of things.",
+ "how_whole": "Goes to the hand instead of the last sentence of `how` for the three pictures of the beginning (panel.intro_…), of which the page shows everything: 'What it tells may stand anywhere in the picture, but not close to its edges.'",
+ "who_sends": "For whoever sends the jobs, never for the hand. A job is `how`, then the row's `what`, both as they are, with the picture `hand` first, for the way it is painted and nothing else in it, and those of `also_send` after it in their order, for what `note` says. `same_person_as` says who somebody is, never how they stand. All of them are files in art-runs/yard-only-skating/final/vigil, <name>.webp; those that begin with cast. lie in art-runs/yard-only-skating/asks/cast, <name>.webp; and a key of this list means the finished new picture. Do not send the picture's own painting of today, whose people stand in a row and are partly not the people they are now: it comes back with it. One is the exception, panel.intro_lift, and says so (`todays_goes_along`). Begin with scene.a1-home, alone. When it is right, it may go first with all the others, as `hand`, in place of the card that is named: then all are one hand and one kind of light.",
+ "who_judges": "For whoever judges a picture, never for the hand. Show it to somebody who does not know the words and ask what happens in it: the answer must be `told`. `said` are the words that stand beside it. `told_small` must be told at `read_at`, in px, which is how small it is on a phone. `told_from` says what one could take it for. `where` says where things stand. `keep_out` is never sent: a hand often paints what it is told to leave out.",
+ "where_says": "Shares are of the picture's width from the left and of its height from the top. No word, head line or button of the page ever lies on one of these pictures. But the desk's window is wider than they are: a scene.… shows there only the part from 3% to 73% down, over the full width, and on a phone all of the height and a little less of the width. So all heads, hands and what they hold stand between 5% and 70% down and between 10% and 90% across. What is under 73% is seen on a phone alone and must be there, but may tell nothing. A panel.… is seen whole on both.",
+ "cut_out_says": "None is cut out: each picture fills its whole frame, with no border.",
+ "size_says": "`size` is what the game has today, and a new picture takes the old one's file: same key, same size, no change in code. `paint_at` is the least to paint, in the same shape. If the hand gives a taller picture (3 to 2), leave ground above and below and cut it to 16 to 9, never through a head. Whoever puts it in makes it small, webp, about 150 to 250 kB, as a plain file.",
+ "never": "For whoever judges a picture, never for the hand. No text, letters or numbers but those a row spells out. Nothing from Warhammer or Games Workshop, no name, character, emblem or look. Nobody's emblem and nobody's known character. No skull, eagle, wing, cogwheel sign or wax seal on anybody; no round armoured shoulders, no powered or metal fists, no long black leather coat with a peaked cap. The big green ones are Greedyguts, ours. No blood. She is a grown woman in her twenties, small and slight, and no child. She is called Scuff.",
+ "acts_say": "Each act has one colour for its places, as the game has them, so that one knows by it how far one is. The beginning and Act 1: a night city under a burning sky, dusky rose to near-black. Act 2: a battlefield under white flares, cold grey blue, with one small orange fire. Act 3: inside the dome, an even pale noon blue. Act 4: near-black, with violet light on white concrete. The people keep their own warm colours in all of them.",
+ "people": {
+  "Scuff": {
+   "picture": "char.player.title",
+   "right": "Small and slight, black hair to the chin, goggles on her forehead, a patched teal coat with sheepskin cuffs, bandaged hands, a rucksack with a round steel helmet tied to it. A scratched wooden board with cream wheels.",
+   "never": "A child; armour; a weapon; clean clothes."
+  },
+  "Wheels": {
+   "picture": "person.wheels.home",
+   "right": "An old woman, short grey hair, ochre patched poncho, a skate tool on a cord. Under each knee a turned wooden peg with a pair of cream wheels for a foot. She draws a cart with five old boards in it.",
+   "never": "Feet or shoes; one wheel only; a wheelchair; a stick; blue hair, spectacles or a green shawl: that was last week's."
+  },
+  "Lord Alabaster": {
+   "picture": "cast.lord",
+   "right": "The one villain. White all over, stooping from the hips, a wide pleated ruff, a little carved hand on a long thin rod, a train of pale blue silk over his other arm. Taller than anybody.",
+   "never": "A skeleton, a glass eye, a dark coat: that was last week's; a weapon; upright; anything on him that is dirty."
+  },
+  "Velvet": {
+   "picture": "cast.velvet",
+   "right": "Purple velvet coat to the ankles, a collar in two high points, black bob, friendly. She and her board never touch anything: there is always air under her wheels.",
+   "never": "Horns on herself; jewellery; a bare neckline; her wheels on the ground, but in one ending."
+  },
+  "Nibs": {
+   "picture": "cast.nibs, and scene.a2-open once it is painted",
+   "right": "One of the Greedyguts, but young: a big shy boy, green-yellow, a dark red cloth round his neck like a bib, two short tusks. Twice as tall as Scuff.",
+   "never": "A weapon; rage; round armour."
+  },
+  "the Levy": {
+   "picture": "char.trooper.idle",
+   "right": "Thin tired men who were drafted and never paid: round steel helmet, long mud-green coat, big pack, an old rifle with a bayonet.",
+   "never": "Fresh, strong or proud soldiers; an emblem."
+  },
+  "Colonel Grimshaw": {
+   "picture": "none: scene.a1-late makes him",
+   "right": "A lean old officer with a long grey moustache, a round flat cloth cap, a moss-green tunic much too wide for him, an empty money bag.",
+   "never": "A leather coat, a high peaked cap, boots to the knee."
+  }
+ },
+ "bosses_say": "Every act ends with one of several bosses, and no page of the story shows a wrong one. The Pay Wagon and the Cook have their own pictures; after any other boss (the Town Clock, the Prizefighter, the two that are still to come) the picture whose key ends in -any stands there, and has no boss in it. The Town Clock's own leaving is painted already, felled.town_clock, and stands on the page just before. Act 3's boss is always Lord Alabaster, whichever of his three ways he fights. So no picture is missing.",
+ "left_as_they_are": {
+  "panel.intro_zine": "No page shows it any more."
+ },
+ "order_says": "The beginning and Act 1 come first, because every run sees them; then the acts in their order; the endings, which one sees least, last.",
+ "subjects": [
+  {
+   "key": "panel.intro_city",
+   "no": 1,
+   "act": "the beginning, 1 of 3",
+   "title": "The first picture of the story",
+   "said": [
+    [
+     "",
+     "Everybody in this city is at war. Scuff would rather be skating."
+    ]
+   ],
+   "told": "A young woman slides down a railing on her skateboard, high over a marching army, and enjoys it. Nobody else does.",
+   "today": "She is a finger's length high in a large dark city, and stairs, chains, soldiers and giants are all equally strong.",
+   "what": "Seen from high up on the outside of a city wall, looking along it and steeply down. An iron handrail comes from the upper left, still some way off, and runs slanting down across the picture towards us, until it leaves it at the lower right, close and thick and worn bright. On it, nearest and largest, half the height of the picture, slides a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists, wide brown trousers, heavy brown boots, and on her back an old rucksack with a round steel helmet tied to it. She comes down towards us, seen half from the front: she stands with bent knees on her skateboard, the middle of the board on the rail, a few sparks under it; her arms are out wide, her hair and her coat fly out behind her, and she looks ahead down the rail and smiles to herself. Deep below her, in the lower left of the picture under the rail, an army marches the other way, to the left and away from us, over a stone bridge: rank behind rank of thin soldiers in round steel helmets and long mud-green coats, bent under their packs, rifles with long bayonets on their shoulders, seen from above, so that they are mostly helmets and bayonets. Every one of them looks at the back of the man in front. Only one, in the rank nearest to us, has turned his pale tired face up and looks at her with his mouth open. At the right, behind her, along the top of the next wall, stand three giants in plain closed grey-blue plate armour, each with both hands on a hammer as long as a man, as still as pillars; they look straight ahead. The place behind is real but quiet: a few large flat shapes one behind the other, as if cut out of paper, the farther the paler, all in tones of one colour, a dusky rose that goes down to near-black: the towers and pointed roofs of a cathedral city at night, a burning sky, two pale beams of searchlights that cross in it. Warm light from the front and above lies on her, with a thin bright edge of rose along her back; the soldiers and the giants are darker than she is, the farther the flatter. Nothing is written on anything.",
+   "told_small": "one bright figure with arms out on a slanting line, and dark rows of helmets deep under it",
+   "read_at": [
+    477,
+    268
+   ],
+   "where": "A page of its own before the run: the picture whole, 1210 by 680 px on the desk, 477 by 268 on a phone held flat, a thin pale line round it. The words stand under it on the desk and to its right on the phone, never on it: nothing is covered and nothing cut off. She from 34% to 66% across and from 8% to 60% down, her face at 52% across and 17% down. The rail from the left edge at 30% down to 92% across at the lower edge. The bridge with the soldiers from 2% to 52% across and from 62% to 94% down; the one who looks up at 40% across and 70% down. The giants from 74% to 96% across and from 20% to 44% down.",
+   "cut_out": false,
+   "state_of": null,
+   "hand": "card.hangtime",
+   "also_send": [
+    "char.player.title",
+    "char.trooper.idle",
+    "char.knight.idle"
+   ],
+   "same_person_as": "char.player.title",
+   "todays_goes_along": false,
+   "size": [
+    2560,
+    1440
+   ],
+   "paint_at": [
+    1600,
+    900
+   ],
+   "told_from": [
+    "card.long_rail and card.handrail (she on a rail, nobody else there)",
+    "she flees from the soldiers: they must march away from her and not at her"
+   ],
+   "note": "`size` is today's; 1600 by 900 as the other three is enough. char.knight.idle is for the giants, who may be simple flat figures here. If it gets too full, the giants go first, then the searchlights; the one soldier who looks up stays.",
+   "keep_out": "Soldiers who aim or point at her; a flag or an emblem; round shoulder pieces on the giants, wings, skulls, eagles; ships in the sky; chains; a second railing or stair that crosses the first."
+  },
+  {
+   "key": "panel.intro_lift",
+   "no": 2,
+   "act": "the beginning, 2 of 3",
+   "title": "The Lift",
+   "said": [
+    [
+     "Lord Alabaster",
+     "Please get off. You're standing on my collection."
+    ],
+    [
+     "Scuff",
+     "I'm not taking anything. I'm only skating it."
+    ]
+   ],
+   "told": "A rich white old man has a piece of the street torn out of the ground, with a skater on it, and wants her off it.",
+   "today": "The idea is right: the slab torn out of the ground with her on it, the hole under it, he in front. But the two are cut out and set down beside each other, and a servant stands by.",
+   "what": "The slab, the hole and the two people stand as in the last picture sent, but it is painted anew as one moment, and there are only two people in it: a young woman and an old man. Seen from the street, the eye a little above the paving. A square piece of the street, as big as a small room, has just been torn out of the ground and hangs in the air on four taut iron chains, one at each corner, that come straight down out of the sky. Its paving is still on it, tilted a little towards us; from its under side hang black earth, torn roots and a broken iron pipe, and crumbs of earth still fall. In the street under it is the hole that it came out of, square like it, with the other end of the pipe sticking out of its side. On the slab stands a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists, wide brown trousers, heavy brown boots, stopped in the middle of her ride, one foot on her skateboard and one on the stone. She holds on to the chain beside her with one hand, leans back a little, and looks with raised eyebrows at what is being held under her nose. In front of it all, at the right, nearest and largest, from his shoes at the lower edge to his head close under the upper one: an enormously tall, thin old man, white all over like a porcelain figure: a bald white head with a long sad face, a wide white pleated ruff round his neck, a tight white coat down to the knee, white stockings, grey shoes with white bows; he stoops from the hips towards her. Over the arm that he keeps away behind him hangs a long train of pale blue silk. In two fingers of his other hand he holds a long thin white rod, and on the end of the rod is a little carved white hand, open, its palm towards her, a hand's breadth before her chest: with this he pushes people off his things without touching them. He does not look at her face. He looks at the wheels of her skateboard on the stone, and it pains him. Along the back edge of the slab a dark red velvet rope already hangs between small brass posts, as in a museum. The place behind is real but quiet: a few large flat shapes one behind the other, as if cut out of paper, the farther the paler, all in tones of one colour, a dusky rose that goes down to near-black: pointed towers at night and a burning sky. Cool white light falls on him and warm light from the front on her; a thin rose edge runs down his back. Nothing is written on anything.",
+   "told_small": "a white bent man at the right with a rod; at its end she, on a piece of ground in the air",
+   "read_at": [
+    477,
+    268
+   ],
+   "where": "A page of its own before the run: the picture whole, 1210 by 680 px on the desk, 477 by 268 on a phone held flat, a thin pale line round it. The words stand under it on the desk and to its right on the phone, never on it: nothing is covered and nothing cut off. The slab from 10% to 60% across, its top at 36% down, its roots to 58%; the hole from 12% to 62% across and from 72% to 92% down, with air and light between the two. She from 24% to 42% across and from 6% to 40% down. He from 60% to 97% across and from 5% to 96% down, his face at 74% across and 20% down; the little hand at 45% across and 24% down.",
+   "cut_out": false,
+   "state_of": null,
+   "hand": "felled.town_clock",
+   "also_send": [
+    "card.red_mist",
+    "char.player.title",
+    "cast.lord",
+    "panel.intro_lift"
+   ],
+   "same_person_as": "cast.lord",
+   "todays_goes_along": true,
+   "size": [
+    1600,
+    900
+   ],
+   "paint_at": [
+    1600,
+    900
+   ],
+   "told_from": [
+    "he rescues her or hands her something: his palm is towards her and no finger is bent to take hold",
+    "a stage with a set on it: without the hole and the roots the slab is one"
+   ],
+   "note": "The one picture of today that is sent along, and last: for how things stand and for nothing of how it is painted. felled.town_clock shows a person in a place by the hand that is wanted, card.red_mist a person close by it. This is the villain of the whole game, and one meets him here for the first time.",
+   "keep_out": "The servant with his scraper, who stands in today's at the left, or anybody else; a crown, a monocle, a crane or a machine for the chains; a smile on him; blood; a second slab."
+  },
+  {
+   "key": "panel.intro_road",
+   "no": 3,
+   "act": "the beginning, 3 of 3",
+   "title": "The road, and the warning",
+   "said": [
+    [
+     "Scuff",
+     "Lord Alabaster's got the Deep End, our oldest pool. I'm going to skate it."
+    ],
+    [
+     "Wheels",
+     "If something in the dark offers to help you, say no. It never ends well."
+    ]
+   ],
+   "told": "A young woman draws her way to a pool under a glass dome on an old map; an old woman beside her warns her of a black hand that is drawn at the foot of it.",
+   "today": "The bare page of a booklet with a thin drawing on it. Nobody is there who wants to go or who warns.",
+   "what": "Seen from in front and above, over the near edge of an old booklet that lies open on a workbench between two people. The booklet is as wide as half the picture and both its pages are turned to us: thick brown paper, stained and burnt at the edges. Over both pages goes one large drawing by hand, a map, in few thick lines. At the left the pointed black towers of a city. From there a road, one thick bright green line, winds to the right and up, over a zigzag trench, to a great round glass dome; and in the dome lies a round pale blue swimming pool, the brightest thing on the paper. At the left, close to us, leans over it a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists, wide brown trousers, heavy brown boots. Her left hand holds the page down; in her right she has a stub of green pen, and its point has just come to the edge of the pool, where the green line ends. Her eyes are on the pool and shine. At the right, just as large, bends an old woman, lean and brown and lively, with short grey hair and a pair of goggles in it, a thick ochre yellow woollen poncho full of patches, blue sleeves rolled up over brown forearms, short blue trousers, an iron skate tool on a cord round her neck. She does not look at the map. She looks the young woman straight in the face, quite serious, and has laid one brown forefinger on the lower corner of the right page. There, drawn flat on the paper in black ink like the rest of the map, a long thin arm with a hand comes up out of the lower edge of the page, the fingers much too long, the palm open and held up, as if it offered something, with a thin violet line drawn round it. Straight across that arm somebody once wrote one word in big rough pale capitals: DON'T. It is written D, O, N, apostrophe, T, and it is the only writing in the picture; the rest of the pages is lines and stains. The light is one caged work lamp that hangs over the booklet, warm and yellow, on both faces from the front. Behind them it is dark and flat: a few old skateboards that hang on a wall, as if cut out of paper, in two or three tones of a dusky rose that goes down to near-black.",
+   "told_small": "two heads over a map: a green line that ends at a blue pool, and under it a black hand with DON'T on it",
+   "read_at": [
+    477,
+    268
+   ],
+   "where": "A page of its own before the run: the picture whole, 1210 by 680 px on the desk, 477 by 268 on a phone held flat, a thin pale line round it. The words stand under it on the desk and to its right on the phone, never on it: nothing is covered and nothing cut off. The booklet from 24% to 78% across and from 42% to 97% down. The pool in its dome at 56% across and 54% down, the point of the pen at its left edge. The black hand from 58% to 76% across and from 68% to 94% down, the word over it as wide as it is, its letters 9% of the picture high. The young woman's face at 26% across and 26% down, the old one's at 74% across and 24% down.",
+   "cut_out": false,
+   "state_of": null,
+   "hand": "card.bank_it",
+   "also_send": [
+    "card.wax",
+    "char.player.title",
+    "person.wheels.home"
+   ],
+   "same_person_as": "person.wheels.home",
+   "todays_goes_along": false,
+   "size": [
+    1600,
+    900
+   ],
+   "paint_at": [
+    1600,
+    900
+   ],
+   "told_from": [
+    "a real black hand that grabs for them: it must lie flat on the paper",
+    "a treasure map: no cross, no compass, no chest"
+   ],
+   "note": "card.bank_it is for her, bent over a table with both arms before her; its pink is not wanted. The legs of the old woman are not seen here. The green of the line is the green of the road on the game's own maps.",
+   "keep_out": "Any other letter or number; a hand that stands out of the page; a second hand like it; a red cross; a ship; candles."
+  },
+  {
+   "key": "scene.a1-home",
+   "no": 4,
+   "act": "Act 1, the first offer",
+   "title": "The Stash",
+   "said": [
+    [
+     "Wheels",
+     "That's Velvet. She sells for the dark gods. Whatever you get off her, you pay for."
+    ],
+    [
+     "Velvet",
+     "They always collect. They only let you off if you show them something good, like a seven-twenty."
+    ]
+   ],
+   "told": "A friendly woman who sits in the air holds something glowing out to the skater; the old woman pulls the skater back.",
+   "today": "Three people side by side, each looking somewhere else, and nobody gives, takes or warns.",
+   "what": "Seen from the ground a few steps away, the eye low. Across the picture runs an old iron handrail on short posts, as high as a table. Nearest to the light and largest, at the right, over the rail: a tall handsome woman with a straight black bob and a fringe, in a long close-fitting purple velvet coat whose stiff collar stands up in two high points beside her head, dark trousers, laced boots. She sits at her ease on a skateboard as on a swing, one leg hanging down, the other drawn up, and the board floats: between its four wheels and the iron rail is a hand's breadth of empty air with violet light in it. She bends forward with a warm smile and holds out one hand, palm up, and on the palm lies a small thing that shines so strongly violet that one cannot see what it is. In the middle, on the ground before the rail, half turned away from us, a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists, wide brown trousers, heavy brown boots, and on her back an old rucksack with a round steel helmet tied to it. She has stepped off her skateboard, which stands beside her foot, is on tiptoe and stretches her hand out to the light; her fingertips are nearly there, and violet light lies on her face. Close behind her, at the left, an old woman, lean and brown and lively, with short grey hair and a pair of goggles in it, a thick ochre yellow woollen poncho full of patches, blue sleeves rolled up over brown forearms, short blue trousers; from the knee down she has no legs but two turned wooden pegs, and under each peg, where a foot would be, a small axle with two cream skateboard wheels; behind her stands a small wooden handcart in worn red and blue paint, out of which five old skateboards stand up like a fan of feathers. She has taken hold of a strap of the young woman's rucksack with one fist and leans back with all her weight to pull her away, and she looks past her at the woman in purple with narrowed eyes. On the bare stone wall behind the woman in purple lies her shadow, one shape in flat black, twice as large as she is; it bends forward over all three of them. The place behind is real but quiet: a few large flat shapes one behind the other, as if cut out of paper, the farther the paler, all in tones of one colour, a dusky rose that goes down to near-black: a wide stone arch, and through it the pointed towers of a city at night under a burning sky. Warm light from the front and above on the three, violet light from the small thing in the hand; the floor is wet paving that shines a little. Nothing is written on anything.",
+   "told_small": "three in one line of arms: a purple woman above holds out a light, one reaches for it, one pulls her back",
+   "read_at": [
+    410,
+    282
+   ],
+   "where": "A window over the page. On the desk 1674 by 660 px: all of the width, and of the height only from 3% to 73%; the lowest quarter is never seen there. On a phone 410 by 282 px: all of the height, from 9% to 91% across. The words stand under it or to its right, never on it. The rail at 52% down, the ground under their feet at 70%. The woman in purple from 56% to 84% across and from 6% to 50% down, her face at 66% across and 16% down; the shining thing at 48% across and 30% down. The young woman from 32% to 50% across, her feet on the ground at 70%. The old woman from 14% to 32% across, all of her with her wheels above 72% down; the cart at the left edge, half cut off by it.",
+   "cut_out": false,
+   "state_of": null,
+   "hand": "card.say_yes",
+   "also_send": [
+    "cast.velvet",
+    "person.wheels.home",
+    "char.player.title",
+    "felled.town_clock"
+   ],
+   "same_person_as": "cast.velvet",
+   "todays_goes_along": false,
+   "size": [
+    1600,
+    900
+   ],
+   "paint_at": [
+    1600,
+    900
+   ],
+   "told_from": [
+    "a friendly gift among three friends: the fist on the strap and the narrowed eyes must be seen",
+    "a swing at a fair: the wheels under the board and the gap over the rail must be seen"
+   ],
+   "note": "Paint this one first. It has three of the people of the whole story in it, and they touch each other. char.villain.sit has her on such a rail, if it helps. felled.town_clock is for how much of a place there may be: here still less.",
+   "keep_out": "Horns, on her or on the shadow: they come in Act 2; her wheels on the rail; a price, a purse or coins; a fourth person; candles; smoke."
+  },
+  {
+   "key": "scene.a1-late",
+   "no": 5,
+   "act": "Act 1, before the boss, when the Pay Wagon waits",
+   "title": "The Gate",
+   "said": [
+    [
+     "Colonel Grimshaw",
+     "Men! That skater is carrying your back pay! Bring it to me and you'll all be paid in full!"
+    ]
+   ],
+   "told": "An old officer on a big iron money chest points at the skater, and all his soldiers turn round to her and look at her bag.",
+   "today": "The officer is a hand's breadth high and waves; eleven soldiers turn their backs to us, two giants, Velvet, Wheels and she stand about.",
+   "what": "Seen from close behind a young woman, over her shoulder, looking the way she looks. She is nearest to us, at the lower left, from behind and down to the waist: a small slight young woman with tousled chin-length black hair, the leather strap of a pair of goggles round it, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands. She has pulled her old brown rucksack off her back; it is stuffed full, and a round steel helmet is tied to it. She clutches it to her right side with both arms, so that we see it as well as those before her do, and leans back a little. Before her, filling the width of the picture from her elbow to the right edge, a crowd of soldiers who stood with their backs to us and have this moment turned round to her: seven thin tired men in round steel helmets and long mud-green coats, rifles in their hands, the nearest so close that she could touch them. Every one of them looks at the rucksack, with wide hungry eyes; two already stretch out a hand for it. Over their heads, in the middle of the gate, stands what they were looking at before: a chest of dark blue iron as large as a cart, studded with rivets, on caterpillar tracks, with a great golden padlock on its front and a short thick cannon on its lid. Out of the padlock run jagged cracks that shine violet. On the lid stands, small feet apart, a lean old officer with a long grey moustache, a round flat cloth cap and a moss-green tunic with brass buttons, much too wide for him. With his right arm stretched out straight he points at the young woman, and so at us; in his left hand he holds an empty money bag upside down and shakes it, and nothing falls out. His mouth is wide open: he shouts. The place behind is real but quiet: the only gate out of a city: a high pointed arch in a thick dark stone wall, an iron grating drawn up in it, one torch burning beside it, in few large flat shapes in tones of one colour, a dusky rose that goes down to near-black; behind the arch a burning sky. Warm torchlight from the upper left and in front on the faces and on the pointing hand. Nothing is written on anything.",
+   "told_small": "a man up on a chest points at us; under him a row of faces in helmets, all turned to the bag under her arm",
+   "read_at": [
+    476,
+    282
+   ],
+   "where": "A window over the page. On the desk 1674 by 660 px: all of the width, and of the height only from 3% to 73%; the lowest quarter is never seen there. On a phone 476 by 282 px: all of the height, from 3% to 97% across. The words stand under it or to its right, never on it. The officer at 60% across, from 5% to 32% down, his pointing hand clear against the sky at 50% across and 14% down. The chest from 46% to 80% across and from 32% to 54% down. The soldiers' faces between 40% and 94% across and between 42% and 62% down. She from 8% to 38% across, her head at 20% across and 30% down, the rucksack at 32% across, from 44% to 68% down.",
+   "cut_out": false,
+   "state_of": null,
+   "hand": "card.say_yes",
+   "also_send": [
+    "card.yank",
+    "char.pay_wagon.idle",
+    "bg.square",
+    "char.trooper.idle"
+   ],
+   "same_person_as": null,
+   "todays_goes_along": false,
+   "size": [
+    1600,
+    900
+   ],
+   "paint_at": [
+    1600,
+    900
+   ],
+   "told_from": [
+    "soldiers who cheer an officer: they must look at her and not at him",
+    "card.come_at_me and card.tough_crowd (she against a row of men, from the side)"
+   ],
+   "note": "card.say_yes is also for her from behind. card.yank is for a soldier's face. char.pay_wagon.idle is the chest of the fight that comes next: it has to be known again. bg.square is this gate. The officer has never been painted: he is made here, and goes with scene.a1-close.",
+   "keep_out": "A long black leather coat, a cap with a high peak, a skull or an eagle on it, a whip: then he is out of somebody else's game; Velvet; Wheels; the armoured giants; coins; a money sign on the chest."
+  },
+  {
+   "key": "scene.a1-close-any",
+   "no": 6,
+   "act": "Act 1, its end, after every boss but the Pay Wagon",
+   "title": "Through the Gate",
+   "said": [
+    [
+     "Scuff",
+     "That's the best skatepark I've ever seen."
+    ],
+    [
+     "Wheels",
+     "That's a war."
+    ]
+   ],
+   "told": "Two look out through a gate at a battlefield. One is overjoyed. The other looks at her as if she were mad.",
+   "today": "She rolls off to the left with her face away, Wheels stands with her back to us, soldiers run in from the left: what the two think of it is not seen.",
+   "what": "Seen from close behind two people, at the height of their shoulders, looking past them the way they look: out through the only gate out of a city: a high pointed arch in a thick dark stone wall, an iron grating drawn up in it, one torch burning beside it. One stands so close to it that only its dark inner edge is seen, along the top and down both sides of the picture. Nearest and largest, a little right of the middle, both from behind and whole, two who have just come to the threshold. The left one: a small slight young woman with tousled chin-length black hair, the leather strap of a pair of goggles round it, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands, wide brown trousers, heavy brown boots, and on her back an old brown rucksack with a round steel helmet tied to it; she stands on tiptoe on her skateboard and has thrown both arms up and out as wide as they go, the fingers spread, her head back, as somebody does who sees the sea for the first time. Close beside her, to the right, an old woman, lean and brown and lively, with short grey hair and a pair of goggles in it, a thick ochre yellow woollen poncho full of patches, blue sleeves rolled up over brown forearms, short blue trousers; from the knee down she has no legs but two turned wooden pegs, and under each peg, where a foot would be, a small axle with two cream skateboard wheels. With one hand behind her she draws a small wooden handcart in worn red and blue paint, out of which five old skateboards stand up like a fan of feathers, which stands at the right. She does not look out at all. She has turned her head and looks at the young woman from the side, dry, with one eyebrow up. What the young one sees lies between and over them, wide and in clear large shapes: a battlefield at night, and every shape in it is one that a skateboard could ride. Round craters lie side by side like smooth bowls; a long trench runs away from us like a half-pipe; a road bridge is broken off in the middle, and its end hangs down like a ramp; one iron rail stands up out of the mud. White flares hang over it in the sky on threads of smoke, two or three small fires burn, a few gun barrels as long as towers point up from the edges, and nobody is to be seen in it. Very far off, on the horizon, exactly over the space between the two heads, small and bright, a great round glass dome with its lights on. The inside of the gate is dark and warm, dusky rose stone with torchlight; the land outside is cold: flat shapes one behind the other as if cut out of paper, in tones of one colour, a pale grey blue. At the left, just inside the gate, there is only empty wet paving and the dark wall. A thin cold edge of light from outside runs round both of them, and warm torchlight from the front and above lies on their backs. Nothing is written on anything.",
+   "told_small": "one with both arms thrown up before a wide pale land; beside her a smaller one with a cart who looks at her",
+   "read_at": [
+    476,
+    282
+   ],
+   "where": "A window over the page. On the desk 1674 by 660 px: all of the width, and of the height only from 3% to 73%; the lowest quarter is never seen there. On a phone 476 by 282 px: all of the height, from 3% to 97% across. The words stand under it or to its right, never on it. The young woman from 38% to 58% across, her hands at 8% down, her board at 68%. The old woman from 60% to 74% across, her head at 24% down, her wheels at 69%; the cart from 74% to 88% across. The horizon at 34% down, the dome at 59% across and 28% down. The ground inside the gate from 60% down. The left third, from 6% to 36% across and from 16% to 70% down, is wall and paving with nothing in it: the second state of this picture stands there.",
+   "cut_out": false,
+   "state_of": null,
+   "hand": "card.say_yes",
+   "also_send": [
+    "person.wheels.won",
+    "felled.town_clock",
+    "bg.square",
+    "char.player.title"
+   ],
+   "same_person_as": "person.wheels.won",
+   "todays_goes_along": false,
+   "size": [
+    1600,
+    900
+   ],
+   "paint_at": [
+    1600,
+    900
+   ],
+   "told_from": [
+    "she surrenders with her hands up: the fingers are spread, the arms go out and not straight up, she stands on tiptoe",
+    "a sunrise over a landscape: flares, barrels and fires must be told"
+   ],
+   "note": "Here the view may have more in it than elsewhere, because it is what she looks at; still few, large, flat shapes. The dome is where the whole journey goes, and must be found at phone size. person.wheels.won has the old woman with her cart behind her, the way it stands here turned round.",
+   "keep_out": "Soldiers or anybody else; dead or wounded; the dome near or large; the old woman's hand over her eyes; a real skatepark."
+  },
+  {
+   "key": "scene.a1-close",
+   "no": 7,
+   "act": "Act 1, its end, after the Pay Wagon",
+   "title": "Through the Gate, the second state",
+   "said": [
+    [
+     "Scuff",
+     "That's the best skatepark I've ever seen."
+    ],
+    [
+     "Wheels",
+     "That's a war."
+    ]
+   ],
+   "told": "The same, and at the left the money chest lies on its side with the beaten officer sitting on it.",
+   "today": "As the one before, with the chest and the officer.",
+   "what": "This picture stays exactly as it is, with everybody and everything in it: the two people from behind, the gate, the land outside, the light. Only one thing is added, in the empty place at the left, just inside the gate: a chest of dark blue iron as large as a cart, studded with rivets, has been tipped over and lies on its side, its caterpillar tracks towards us, its thick short cannon bent against the paving, its golden padlock sprung, its lid open; it is quite empty inside. On top of it sits, turned a little away from the two, a lean old officer with a long grey moustache and a moss-green tunic with brass buttons, much too wide for him. He has taken off his round flat cloth cap and holds it in his lap with both hands; his shoulders hang, and he looks at the ground. An empty money bag lies beside him. Both are darker and quieter than the two at the threshold, in the same light and with the same shadow on the wet paving. Nothing is written on anything.",
+   "told_small": "the same, with a toppled chest and a small bent man on it at the left",
+   "read_at": [
+    476,
+    282
+   ],
+   "where": "A window over the page. On the desk 1674 by 660 px: all of the width, and of the height only from 3% to 73%; the lowest quarter is never seen there. On a phone 476 by 282 px: all of the height, from 3% to 97% across. The words stand under it or to its right, never on it. The chest from 6% to 35% across and from 40% to 71% down, the officer on it at 21% across, from 17% to 44% down. Nothing of it may touch the young woman's hand at 38%.",
+   "cut_out": false,
+   "state_of": "scene.a1-close-any",
+   "hand": "scene.a1-close-any",
+   "also_send": [
+    "scene.a1-late",
+    "char.pay_wagon.idle"
+   ],
+   "same_person_as": "scene.a1-late",
+   "todays_goes_along": false,
+   "size": [
+    1600,
+    900
+   ],
+   "paint_at": [
+    1600,
+    900
+   ],
+   "told_from": [
+    "he rests on a wall: the tracks and the sprung lock must be seen"
+   ],
+   "note": "Not a new painting: the finished scene.a1-close-any goes in first with these words, to be changed in this one place. Laid over each other the two must not jump anywhere but there; if the hand paints the rest anew too, cut the left third out of it and set it into the first. The officer and the chest are those of the finished scene.a1-late.",
+   "keep_out": "Coins or notes out of the chest; soldiers; fire or smoke on it; the violet light: it has gone out."
+  },
+  {
+   "key": "scene.a2-open",
+   "no": 8,
+   "act": "Act 2, its beginning, right after the picture before",
+   "title": "Nibs",
+   "said": [
+    [
+     "Nibs",
+     "I'm Nibs. I'm not going to eat you."
+    ],
+    [
+     "Nibs",
+     "That was our crater. Lord Alabaster's got it now."
+    ]
+   ],
+   "told": "A huge friendly young ogre looks up out of a trench before the skater, one hand open, and shows her a piece of ground that is being carried away in the sky.",
+   "today": "He stands at the right with a scowl and a fist before his face, she rolls towards him, and the crater hangs over her without anybody looking at it.",
+   "what": "Seen from close to the ground, right behind a young woman, looking up past her. She stands at the lower left, small, from behind and whole: a small slight young woman with tousled chin-length black hair, the leather strap of a pair of goggles round it, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands, wide brown trousers, heavy brown boots, and on her back an old brown rucksack with a round steel helmet tied to it. She has just braked on her skateboard, one foot on the ground, and has put her head far back to see all of him. Before her, nearest to the light and by far the largest, a giant looks out of a trench, down to his belly in it, with one elbow on the sandbags at its edge: a young ogre twice as tall as she is and four times as wide, green-yellow skin, a big bald round head with small friendly eyes and two short blunt tusks, a dark red cloth tied round his neck like a child's bib, a scrap of leather for an apron, one plain leather flap over his left shoulder, broad cuffs on his thick forearms. He is as large as a haystack and tries to look harmless: his eyebrows are up, he smiles shyly with his mouth shut, his head is on one side. One huge hand he holds down to her, open and empty, palm up, on the ground before her board. With the other arm he points up, over her head, into the sky. Where he points, high up at the left, a whole round crater is being carried off: a dish of earth as large as a circus ring, torn out of the ground, with roots and clods hanging from its under side, on four long iron chains that go straight up out of the picture. The place behind is real but quiet: a battlefield at night in a few large flat shapes one behind the other, as if cut out of paper, the farther the paler, all in tones of one colour, a cold grey blue: the edge of a trench, wire on posts, one broken bridge, and in the sky two white flares on threads of smoke. One small orange fire far off is the only other colour there. Warm light from the front and above lies on his face and his open hand, with a thin cold edge of light round both of them. Nothing is written on anything.",
+   "told_small": "a very big round head and an open hand before a very small person; over her a piece of ground on chains",
+   "read_at": [
+    476,
+    282
+   ],
+   "where": "A window over the page. On the desk 1674 by 660 px: all of the width, and of the height only from 3% to 73%; the lowest quarter is never seen there. On a phone 476 by 282 px: all of the height, from 3% to 97% across. The words stand under it or to its right, never on it. His head at 60% across, from 12% to 40% down; he from 40% to 94% across. His open hand at 42% across and 62% down; his pointing hand at 40% across and 16% down. She from 20% to 34% across and from 40% to 70% down. The crater from 7% to 34% across and from 6% to 28% down. The edge of the trench at 66% down.",
+   "cut_out": false,
+   "state_of": null,
+   "hand": "card.say_yes",
+   "also_send": [
+    "cast.nibs",
+    "char.player.title",
+    "card.hangtime"
+   ],
+   "same_person_as": "cast.nibs",
+   "todays_goes_along": false,
+   "size": [
+    1600,
+    900
+   ],
+   "paint_at": [
+    1600,
+    900
+   ],
+   "told_from": [
+    "he is about to grab her: the hand lies on the ground, palm up, and does not close",
+    "the crater is a flying saucer: roots, clods and chains must be told"
+   ],
+   "note": "cast.nibs is for his size, his skin, his red cloth and his cuffs; there he scowls like the grown ones, here he has the face of a big shy boy. This is where he is made: the finished picture goes along wherever he comes again. He is one of our Greedyguts, and out of nobody else's game.",
+   "keep_out": "A weapon; bones, skulls or trophies on him; bared teeth; round armour on his shoulder; the lord; ships in the sky; a crowd."
+  }
+ ]
+}

@@ -4,21 +4,21 @@
 
 import { describe, expect, it } from "vitest";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
-import { designBox } from "../../../../packages/shell/src/app/box.ts";
-import { FORMS } from "../../../../packages/shell/src/theme/css.ts";
+import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { game } from "../../content/index.ts";
 import { FOES } from "../../content/keys.ts";
 import { foeFigures } from "../kerb-fight.tsx";
 import { landTop, phoneLayoutOf } from "../phone/table.ts";
 import type { FightPlace } from "../shape.tsx";
-import { SET } from "../shape.tsx";
+import { FORMS_LAID, SET } from "../shape.tsx";
 import { LINES, layoutOf } from "../table.tsx";
 
 const SIZES = [[1728, 934], [1440, 800], [1024, 768], [844, 390], [750, 340]] as const;
-const boxOf = (w: number, h: number): DesignBox => {
-  const form = w < 1000 ? "phone" : "desk";
-  return designBox({ w, h }, FORMS[form]);
-};
+function laidBox(w: number, h: number): DesignBox {
+  const b = boxOf({ w, h }, FORMS_LAID);
+  if (!b.ok) throw new Error(`${w}x${h} draws no box`);
+  return b.box;
+}
 const foesOf = (kind: string): string[] => (Object.entries(FOES) as [string, { readonly kind: string }][]).filter(([id, f]) => f.kind === kind && id in game.content.enemies).map(([id]) => id);
 const plain = foesOf("plain"), boss = foesOf("boss")[0]!;
 const FIGHTS = [[plain[0]!], [plain[0]!, plain[0]!], [plain[0]!, plain[1]!, boss], [plain[0]!, plain[1]!, plain[2]!, plain[3]!], ["velvet", "rails_bailiff", "bailiff_hands"], ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands", "bailiff_grind"]].map((x) => x.map((enemy, i) => ({ uid: i + 1, enemy })));
@@ -28,7 +28,7 @@ const FIGURE = 0.42;
 describe("the kerb's stone in a fight", () => {
   for (const [w, h] of SIZES)
     it(`has no number on a joint, and nothing over one of theirs, at ${w} by ${h}`, () => {
-      const box = boxOf(w, h), phone = box.form === "phone";
+      const box = laidBox(w, h), phone = box.form === "phone";
       for (const place of Object.keys(SET) as FightPlace[])
         for (const foes of FIGHTS) {
           const l = (phone ? phoneLayoutOf : layoutOf)(box, foes, place), at = `${foes.map((f) => f.enemy).join(", ")} at ${place}`, first = l.kerb.joints[0]!;

@@ -692,7 +692,7 @@ const BOSS_IN_RINGS = { tall: 1.24, broad: 1.45, foot: 0.46 } as const;
  * Where he whose dome it is stands before it: so many stops tall and broad, and off the last stop so many stops to the left
  * and rings up, between the roads' last column and the head of whoever waits there (`beforeHisDome`).
  */
-const AT_THE_DOME = { tall: 1.15, broad: 0.92, left: 0.6, up: 0.95 } as const;
+const AT_THE_DOME = { tall: 1.15, broad: 1.43, left: 0.6, up: 0.95 } as const;
 /**
  * The middle of him along the road: his place, or further on where whoever stands at a stop before the last would stand
  * over him. Regression (the lead, on a phone at 844 by 390, 2026-12-24): the roads' columns are nearer each other there,

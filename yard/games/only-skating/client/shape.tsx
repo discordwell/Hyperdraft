@@ -157,10 +157,8 @@ export type End = {
     readonly price?: number;
     readonly bail?: number;
   } | null;
-  /** What `after.takes` is made of, in the order it comes; absent where that is hidden, or paid by Bail Money. */
-  readonly made?: readonly Takes[];
-  /** What a ride does besides what it takes off her (the line's words), and her energy next turn where falling off costs her some. */
-  readonly rides?: { readonly more: string; readonly energy: number | null };
+  /** What a ride does besides what it takes off her (the line's words). */
+  readonly rides?: { readonly more: string };
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
   readonly own?: number;
   /** Every cause by itself before her Block, as it stands on the page (bill.ts): `after.takes` is their sum less her Block. */
@@ -168,12 +166,6 @@ export type End = {
   /** Health she has more by the end of it, where it mends her more than it takes. */
   readonly gains?: number;
 };
-
-/**
- * One thing that takes of her health while an end of the turn plays out, and how much, after Block: their hits, their
- * closing in, falling off, what Dead Hang held, what a part or a card of hers asks (`name`), or what she gets back (`mends`).
- */
-export type Takes = { readonly why: "hits" | "closes" | "falls" | "hangs" | "asks" | "mends"; readonly n: number; readonly name?: string };
 
 /** The fight's turn as the page draws it: null off a fight's player turn and while a choice is pending. */
 export type LineTurn = {
@@ -252,8 +244,12 @@ export type SeamPicture = { readonly picture: string | null; readonly lines: rea
 /** The boss a fight won was, by its enemy id and its name, on every reward page the win pays. */
 export type Beaten = { readonly enemy: string; readonly name: string };
 
-/** The blow that ends a fight: hers on the last of them, or one that fells her; `after`: how long all she plays with stands on after it, ms at Normal. */
-export type Ends = { readonly how: "won" | "lost"; readonly after: number };
+/**
+ * The blow that ends a fight: hers on the last of them, or one that fells her; `after`: how long all she plays with stands on
+ * after it, ms at Normal. One that fells her: how long until she `lies` there, who struck it (`by`: nobody, for one no foe
+ * did), and when it fell on which replay's clock.
+ */
+export type Ends = { readonly how: "won"; readonly after: number } | { readonly how: "lost"; readonly after: number; readonly lies: number; readonly by: FigureId | null; readonly replay: number; readonly at: number };
 
 /**
  * `aim`: a card picked up by a click, waiting for its foe (Pressure Flip, Carve). `rest`: a Rest just taken, what it

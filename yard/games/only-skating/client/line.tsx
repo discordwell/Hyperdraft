@@ -389,54 +389,14 @@ export function afterLine(end: Pick<End, "after">, hp: number | null = null): st
 export const upAt = (e: Pick<End, "foe" | "took">): number | null => e.took.find((x) => x.uid === e.foe)?.up ?? null;
 
 
+/** Whether he is out of the fight with it: gone, or down and not up again. */
+export const outOf = (t: Took): boolean => t.goes === true || (t.falls && (t.up === undefined || t.twice === true));
+
 /** What a landing leaves the foe it is landed on at, as it hits (what their turn mends comes after). */
 export const leavesAt = (e: Pick<End, "foe" | "took">, hp: number): number => {
   const t = e.took.find((x) => x.uid === e.foe);
   return t === undefined ? hp : t.falls ? 0 : Math.max(0, hp - t.hp - (t.healed ?? 0));
 };
-
-
-
-
-
-
-
-
-
-/** Whether an end of the turn takes all the health she has: what does that never stands in the colour of what she wants, however little else is left to do. */
-const endsHer = (a: End["after"], hp: number | null): boolean => a !== null && hp !== null && hp > 0 && (a.takes >= hp || a.bail !== undefined);
-
-/**
- * What a ride comes to, under the pointer: a line for each thing that takes of her health, which add up to the number the
- * sticker says; what it takes besides; and what else it does, in the line's own words. Where a move of theirs is hidden it
- * says that, and where the ride takes all she has, what becomes of her.
- */
-export function rideLines(end: Pick<End, "after" | "made" | "rides">, hp: number | null, anyway = false): readonly string[] {
-  const a = end.after, more = end.rides?.more ?? "";
-  if (a === null || a.bail !== undefined) return [afterLine(end, hp), ...(a === null || more === "" ? [] : [more])];
-  const said = (end.made ?? []).map(({ why, n, name }): string => {
-    switch (why) {
-      case "hits": return `Hits take ${n}${a.blocked > 0 ? " past your Block" : ""}.`;
-      case "closes": return `They close in for ${n}. It doubles each turn${anyway ? ", and Block doesn't stop it" : " you don't land"}.`;
-      case "falls": return `You wipe out: ${n} more.`;
-      case "hangs": return `What was hanging over you lands: ${n}.`;
-      case "asks": return `${name ?? "The ride"} takes ${n}.`;
-      case "mends": return `You get ${n} back.`;
-    }
-  });
-  const fell = a.wipeOut && !(end.made ?? []).some((x) => x.why === "falls");
-  const energy = end.rides?.energy ?? null;
-  return [
-    ...(said.length > 0 ? said : [a.blocked > 0 ? "Your Block holds all of it." : "You take nothing."]),
-    ...(fell ? [energy === null ? "You wipe out, at no cost this time." : "You wipe out."] : []),
-    ...(energy === null ? [] : [`You have ${energy} energy next turn.`]),
-    ...(a.grip > 0 ? [`You lose ${a.grip === 1 ? "a Grip" : `${a.grip} Grip`}.`] : []),
-    ...(a.coin > 0 ? [`You lose ${a.coin} coin.`] : []),
-    ...(more === "" ? [] : [more]),
-    ...(endsHer(a, hp) ? [afterLine(end, hp)] : []),
-  ];
-}
-
 
 /**
  * Why she cannot ride, as the sign that hangs over the sticker while it is off: the whistle, or the landing that has to

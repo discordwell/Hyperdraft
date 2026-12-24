@@ -10,8 +10,8 @@ export function upAt(share: number): number {
 /** How high the top of him is at 0 (his back), 1 and 2 (his head), as a share of how high it is once he is upright. */
 const HEAD = [0.84, 0.92, 1] as const;
 
-/** How high his head is once he is upright, as a share of the height the layout has him drawn at (table.tsx `crestOf`); Lord Alabaster's by his stature (skin/cast.ts), whichever way he fights; 1 for everybody else. */
-export const uprightOf = (figure: string): number => (figure === "prizefighter" ? 1.1 : figure === "lord" ? 1.09 : 1);
+/** How high his head is once he is upright, as a share of the height the layout has him drawn at (table.tsx `crestOf`); 1 for everybody else who is drawn in code. */
+export const uprightOf = (figure: string): number => (figure === "prizefighter" ? 1.1 : 1);
 
 /** How high a foe holds his head at the health he has, as a share of that: 1 for everybody else. */
 export function headAt(e: { readonly enemy: string; readonly hp: number; readonly maxHp: number }): number {
