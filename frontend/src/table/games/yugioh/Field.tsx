@@ -1,6 +1,6 @@
 /** Both sides' monsters and set cards on the floor, each in its hollow; and the monster you hold, which follows your hand. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { Place, Thing, useArrival, usePlay } from '../../kit';
+import { MoveButton, Place, Thing, useArrival, usePlay } from '../../kit';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import { dust, footOf, jolt } from './grit';
@@ -397,10 +397,13 @@ function PadsOf({ pads, card }: { pads: Pads; card: Card }) {
   });
 }
 
+/** What a flip does, without the word that says when. */
+export const flips = (card: Pick<Card, 'text'>): string | undefined => card.text?.replace(/^Flip: ./, (c) => c.slice(-1).toUpperCase());
+
 /** What a monster of yours that you hold can do without aiming at a card: strike at the other player, whose whole side is the
- * place for it, or turn to the other stance, on a small slab beside it. */
+ * place for it, or turn to the other stance, on a small slab beside it. One that a finger has touched to turn it up has that on the slab. */
 function Acts() {
-  const court = useCourt(), { board, hold, open, card, table } = usePlay<DuelBoard>(), id = hold?.source && board.you.monsters.includes(hold.source) ? hold.source : null;
+  const court = useCourt(), { board, hold, open, card, table, again } = usePlay<DuelBoard>(), id = hold?.source && board.you.monsters.includes(hold.source) ? hold.source : null;
   const block = useBlock()(id ?? ''), own = id ? card(id) : undefined, costs = useEnds(id && 'turn');
   if (!id || !own || !block) return null;
   const river = flat(court, court.back('you', 0, NOBODY, true))[0][1] - 10 * court.s, top = flat(court, block, block.h), guards = own.stands === 'atk';
@@ -414,6 +417,11 @@ function Acts() {
           <Chip tone={guards ? 'guard' : 'attack'}><Sign name={guards ? 'shield' : 'blade'} />{guards ? own.def : own.atk}{costs && <Sign name="ended" className="yg-late" />}</Chip>
           <small>{guards ? 'To defence' : 'To attack'}</small>
         </Place>
+      )}
+      {again?.kind === 'flip' && (
+        <div className="yg-stance yg-turns" style={{ left: (top[0][0] + top[1][0] + top[2][0] + top[3][0]) / 4, top: top[2][1] }}>
+          <MoveButton move={again}><Chip tone="attack"><Sign name="blade" />{own.turned_up ?? own.atk}</Chip><small>Turn it up</small>{own.sub === 'flip' && <i>{flips(own)}</i>}</MoveButton>
+        </div>
       )}
     </>
   );
@@ -466,10 +474,10 @@ export function Field({ risen }: { risen: readonly string[] }) {
       <Acts />
       <EndsSays />
       {/* What has two ways to go has a place for each; a trap has all of your rows, and nothing else: elsewhere it goes back. */}
-      <div className="yg-around" data-place={monster ? 'set' : undefined}><Place name={pads ? undefined : 'set'} exact className="yg-lane" style={mine.backs} label="Your set cards">
+      <div className="yg-around" data-place={monster ? 'set' : undefined}><Place name={pads ? undefined : 'set'} exact className="yg-lane" style={mine.backs} label={hold ? 'Your set cards' : undefined}>
         <div className="yg-home" style={{ left: -mine.backs.left, top: -mine.backs.top }}>{pads?.row === 'backs' && inHand && <PadsOf pads={pads} card={inHand} />}{lies('you')}</div>
       </Place></div>
-      <div className="yg-around" data-place={monster ? 'atk' : inHand && !pads ? 'set' : undefined}><Place name={monster ? undefined : 'atk'} className="yg-lane" data-quiet="" style={mine.monsters} label="Your monsters">
+      <div className="yg-around" data-place={monster ? 'atk' : inHand && !pads ? 'set' : undefined}><Place name={monster ? undefined : 'atk'} className="yg-lane" data-quiet="" style={mine.monsters} label={hold ? 'Your monsters' : undefined}>
         <div className="yg-home" style={{ left: -mine.monsters.left, top: -mine.monsters.top }}>{pads?.row === 'monsters' && inHand && <PadsOf pads={pads} card={inHand} />}{stands('you')}</div>
       </Place></div>
     </>

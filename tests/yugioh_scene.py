@@ -127,6 +127,8 @@ def scenes() -> dict[str, Scene]:
         "sheep": Scene(hand=["Scapegoat", "Luster Dragon"], theirs=["Command Knight"]).do("play", "Scapegoat"),
         "king": Scene(mine=["Sangan"], hand=["Mobius the Frost Monarch"], theirs=["Command Knight"]),  # only one to give up for him
         "kings": Scene(mine=["Sangan", "Stealth Bird"], hand=["Mobius the Frost Monarch"], theirs=["Command Knight"]),
+        "ice": Scene(mine=["Sangan"], hand=["Mobius the Frost Monarch"], backs=["Mirror Force"], their_backs=["Trade-In", "Pot of Greed"]).do("summon", "Mobius the Frost Monarch", "Sangan").pick("their Trade-In"),
+        "frog": Scene(mine=["Sangan"], grave=["Treeborn Frog"]),
         "burial": burial.do("play", "their Premature Burial", "their Luster Dragon"),  # and your Typhoon may answer it
     }
 
