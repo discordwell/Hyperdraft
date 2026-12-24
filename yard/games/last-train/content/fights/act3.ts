@@ -29,4 +29,5 @@ export const ACT3_FIGHTS = {
   a3_veil: { kind: "hard", trouble: "alongside", scene: "a3-veil", room: ["hangmans_widow", "her_hook", "her_hook"] },
   // He takes your best carriage, then climbs on and kicks them off one by one till he has the brake. Is there a train left for him to walk?
   a3_devil: { kind: "boss", trouble: "alongside", scene: "a3-boss", room: ["devil"] },
+  a3_spare: { kind: "boss", trouble: "alongside", scene: "a3-spare", room: ["second_spare"] },
 } as const satisfies FightRows;

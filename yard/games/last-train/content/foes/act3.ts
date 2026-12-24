@@ -156,4 +156,5 @@ export const ACT3_FOES = {
       move("Mind the Step", "club", [word("kick", 32), hit(33)], 4),
     ],
   },
+  second_spare: { name: "The Devil", role: "boss", hp: 60, data: { at: "alongside" }, cycle: [{ name: "Lean On It", how: "fist", does: [{ hit: 6 }] }, { name: "Get Up Steam", does: [{ block: 5 }] }], stands: { tall: 1.5, on: "sky" } },
 } as const satisfies FoeRows;

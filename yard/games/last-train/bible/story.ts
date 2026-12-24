@@ -407,7 +407,7 @@ const act3: Scene[] = [
 /** The whole story is told aboard the engine, so every scene carries it (default 11: the hook's word names only it). */
 const onTheEngine = (s: Scene): Scene => ({ ...s, names: { ...s.names, objects: [...new Set([...(s.names?.objects ?? []), "obj.hook"])] } });
 
-export const story: Bible = {
+const storyAsItStands: Bible = {
   game: "last-train",
   spine: {
     villain: "villain",
@@ -559,3 +559,6 @@ export const chart: Readonly<Record<string, ChartStop>> = {
   "a3-wreck": { stop: "unknown" },
   "a3-camp": { stop: "unknown" },
 };
+
+import { bible as withSpares } from "../test/helpers/more-bosses.ts";
+export const story: typeof storyAsItStands = withSpares({ story: storyAsItStands }).story;

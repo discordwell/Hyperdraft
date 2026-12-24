@@ -8,11 +8,18 @@
 // A drawing here is served in the paintings' places (art.tsx `FILES`), so a painting `char.<foe>.idle` in the art run
 // takes them all, with no other change; the entry here is then dead and goes.
 
+import { DRAW } from "./skin.tsx";
+import { dot, oval, shape } from "./folk.tsx";
+
 /** A foe's drawings, SVG shapes in a box `w` by `h`. */
 export type CutOut = { readonly w: number; readonly h: number; readonly idle: string; readonly attack?: string; readonly hit?: string };
 
 /** By the foe's key. */
-export const CUT_OUTS: Readonly<Record<string, CutOut>> = {};
+const boat = (hit: boolean): string => shape("M10 170 30 205 330 205 352 168Z", DRAW.ironDeep) + shape(`M40 ${hit ? 130 : 120}H300V170H40Z`, DRAW.steel) + shape("M70 85H270V120H70Z", DRAW.ironDeep) + shape("M95 20h22v65h-22zM140 20h22v65h-22z", DRAW.ironDeep) + oval(312, 150, 40, 44, DRAW.steel) + dot(214, 102, 11, DRAW.lamp);
+export const CUT_OUTS: Readonly<Record<string, CutOut>> = {
+  spare: { w: 360, h: 212, idle: boat(false), hit: boat(true) },
+  second_spare: { w: 220, h: 330, idle: oval(110, 105, 100, 100, DRAW.steel) + dot(76, 88, 12, DRAW.lamp) },
+};
 
 /** A pose's picture, as an address the page and the stage load. */
 export const cutOutUrl = (c: CutOut, body: string): string =>
