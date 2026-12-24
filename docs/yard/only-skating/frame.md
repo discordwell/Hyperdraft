@@ -205,7 +205,7 @@ page's foot, and the tail at the right, which is RIDE ON.
 - What a landing asks that is no health (coin, cards of her next hand, a card or a Fix for good) stands on the strip in ink. It stands in the place of the
   plaster where the landing takes no health.
 - An end that would wipe her out has the falling skater in the plaster's place. Its number is the whole sum, more than she has: so it still adds up, and
-  says how much Block she is short of. Bail Money says "0 → n".
+  says how much Block she is short of. Where Bail Money pays, the price is the sign of getting up and the health she has then, in mint.
 - A landing that wins the fight has the chequered flag on ink at the strip's left end. Each foe's bar shows what the landing on him scrapes off, and
   who falls has the sign of it on his bar.
 - While she cannot ride there is red and white tape over the tail with the sign of why.

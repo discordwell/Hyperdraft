@@ -14,11 +14,12 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { depthAt } from "../mechanics/line/deep-pool.ts";
 import { payOf } from "../mechanics/line/spot-verbs.ts";
+import { HAULS } from "../mechanics/line/spots-bosses.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { GOES_WITH_IT, HOLD, STRUCK } from "./beats.tsx";
-import { FALL } from "./hung-at.ts";
+import { FALL, HAULS_MS } from "./hung-at.ts";
 import { landingOn, placeTimes, playbackOf } from "./playback.ts";
 import { payMark } from "./place-marks.ts";
 import type { Priced, SeenPart } from "./costs.ts";
@@ -230,8 +231,8 @@ export function WayUp(props: { readonly landed: Landed | null; readonly obs: Ska
   return null;
 }
 
-/** The things that take longer than a trick, ms: the bag goes with him who has it, and the sand of the Deep Pool's cart is on her as his blow lands. */
-const LASTS: Readonly<Record<string, number>> = { bag: GOES_WITH_IT, cart: 1900 };
+/** The things that take longer than a trick, ms: the bag goes with him who has it, the sand of the Deep Pool's cart is on her as his blow lands, and his collection goes back up on its chains. */
+const LASTS: Readonly<Record<string, number>> = { bag: GOES_WITH_IT, cart: 1900, [HAULS]: HAULS_MS };
 
 /** What stands loose on a stair and rolls to its foot as she first comes down there; where the pram is the trick's own thing, the trick has it. */
 const LOOSE = "pram";
