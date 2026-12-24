@@ -266,6 +266,17 @@ def test_a_plate_of_a_pokemon_that_puts_counters_says_how_many_and_who_falls():
     assert "bench_counters" not in plate(position([("Dragapult ex", "RP")], ["Iron Hands ex"]), 0, "Phantom Dive")
 
 
+def test_an_attack_that_asks_for_energy_says_what_it_comes_to_with_what_was_thrown():
+    """"Up to 180" stood on Chien-Pao ex with one Energy of four thrown, where 240 could still come (2026-12-24)."""
+    g = position([("Chien-Pao ex", "WW"), ("Baxcalibur", "WW")], ["Charizard ex"])
+    C.make(g, ("attack", "0"))
+    for thrown in range(4):
+        a = plate(g, 0, "Hail Blade")
+        assert (a["now"], a["now_most"], GAME.board(g, SEATS[0])["ask"]["lay"]["harm"][0]) == (60 * thrown, 240, 60 * thrown) and "made_of" not in a
+        C.make(g, next(m for m in C.moves(g) if m[0] == "pick"))
+    assert g.asked is None and g.seats[1].active.damage == 240
+
+
 def test_an_attack_that_may_go_for_the_bench_is_not_nothing_past_safeguard():
     arrow = lambda *theirs: plate(position([("Fezandipiti ex", "DDD")], theirs), 0, "Cruel Arrow")
     assert arrow("Mimikyu", "Ralts")["now_most"] == 100 and "nothing" not in arrow("Mimikyu", "Ralts")

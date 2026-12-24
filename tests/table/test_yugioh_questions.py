@@ -72,3 +72,32 @@ def test_why_a_monster_cannot_be_turned_up_is_the_true_reason():
     assert why(s, "Luster Dragon") == "It has attacked"
     s = Scene(mine=["Luster Dragon"], hand=["Book of Moon"]).do("turn", "Luster Dragon").do("play", "Book of Moon", "Luster Dragon")
     assert why(s, "Luster Dragon") == "It has moved this turn"
+
+
+def up_to(s: Scene, card: str, *given: str) -> Scene:
+    """``card`` comes, and ``given`` are picked for what it asks."""
+    s.do("summon", card, *(["Sangan"] if "Monarch" in card else []))
+    for pick in (*given, None):
+        while s.asked[1] == "respond":
+            s.let()
+        if pick is not None:
+            s.pick(pick)
+    return s
+
+
+def test_a_card_that_may_destroy_up_to_so_many_stops_at_ones_own():
+    """2026-12-24: Mobius had taken their only card and asked on, with nothing left but the player's own two."""
+    ice = "Mobius the Frost Monarch"
+    side = dict(mine=["Sangan"], hand=[ice], backs=["Mirror Force", "Trade-In"])
+    s = up_to(Scene(their_backs=["Book of Moon"], **side), ice)
+    assert by_itself(s) is None, "one of theirs is there"
+    assert by_itself(s.pick("their Book of Moon")) == f"pick:{ice}:"
+    s = up_to(Scene(their_backs=["Book of Moon", "Mirror Force"], **side), ice, "their Book of Moon")
+    assert by_itself(s) is None
+    assert GAME.board(DuelGame(s.d), SEATS[0])["asks"]["chosen"] == ["their Book of Moon"], "it is seen which one is gone already"
+    assert by_itself(up_to(Scene(**side), ice)) == f"pick:{ice}:", "none of theirs at all"
+
+    hero, heroes = "Elemental HERO Stratos", ["Elemental HERO Wildheart"] * 2
+    s = up_to(Scene(mine=heroes, hand=[hero], backs=["Mirror Force"], their_backs=["Book of Moon"]), hero)
+    assert by_itself(s) is None and by_itself(s.pick("their Book of Moon")) == f"pick:{hero}:"
+    assert by_itself(up_to(Scene(mine=heroes, hand=[hero], backs=["Mirror Force"], deck=[heroes[0]]), hero)) is None, "a HERO can still be taken"

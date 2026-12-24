@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from src.engine import clankers_core as C
-from src.engine.clankers_core import ARMOUR, CHASSIS, MACHINE, PARTS, PROGRAM, WORKSHOP
+from src.engine.clankers_core import ARMOUR, CHASSIS, MACHINE, PARTS, PROGRAM, WEAPON, WORKSHOP
 from src.wiki import about
 from src.wiki.about.clankers import AIMED, AT_ONCE, HEROES, HIT_ALL, NEEDS, ONCE, OUTSIDE, RULES, SERVED, SUM, TWO
 from tests.clankers.test_rules import begun, give, names, stand
@@ -899,3 +899,75 @@ def test_what_hits_them_all():
         at.mine[0].dmg = 1
         at.play(name, *([at.mine[0]] if name == "Repair Subroutine" else []))
         assert not at.s.seats[1].floor
+
+
+@plays("clankers", "Can I put two guns on one robot?", "How many robots can attack at once?", "Where does what is left of a hit go?", "Do I lose parts when I attack?")
+def test_one_attack_with_everybody():
+    at = At("Smelter Frame: Modular Railgun, Modular Railgun", "Foundryman", theirs=("Embankment",))
+    big, other = at.mine
+    assert at.power(big) == C.card("Smelter Frame").power + 3 + 3
+    assert {c.name for c in SERVED if c.size == 2} == {"Forge-Cannon", "Apex Coilgun"}
+    at.attack(big, other, blocks=((at.theirs[0], big),))
+    assert at.lost == (0, 7 - C.card("Embankment").body + 2), "what the blocker's body did not take, and the other robot"
+    at = At("Smelter Frame: Joybuzzer", theirs=("Mortar Lieutenant",))
+    r = at.mine[0]
+    at.attack(r)
+    assert len(r.parts) == 1 and not at.yard
+    at = At("Smelter Frame: Joybuzzer", theirs=("Mortar Lieutenant",))
+    at.attack(at.mine[0], blocks=((at.theirs[0], at.mine[0]),))
+    assert at.yard == ["Joybuzzer"]
+
+
+@plays("clankers", "Does a program use up my attack?", "Do programs work on a robot with armour?", "How do I stop their programs?")
+def test_programs_beside_the_attack():
+    at = At("Foundryman", theirs=("Bastion Frame: Soft-Cycle Ridge", "Bastion Frame: Tungsten Carapace"), hand="Scrap Salvo, Scrap Salvo, Heuristic Loop")
+    plated, sealed = at.theirs
+    at.play("Scrap Salvo", plated)
+    assert [p.card.name for p in plated.parts] == ["Soft-Cycle Ridge"], "5 of its 6 body, and the chassis is whole"
+    assert any(m[0] == "run" and m[-1] == plated.id for m in C.moves(at.s)) and not any(m[0] == "run" and m[-1] == sealed.id for m in C.moves(at.s))
+    at.attack(at.mine[0])
+    assert at.can("Heuristic Loop") and at.can("Scrap Salvo")
+    dear = At(theirs=("Vault Chassis",))
+    assert C.price(dear.s, 0, C.card("Scrap Salvo")) == C.card("Scrap Salvo").cost + 1
+
+
+@plays("clankers", "Does repairing bring parts back?", "Can I build two of the same robot?", "Can a new robot block?", "What is the yard good for?", "I have parts but no free mount. What can I do?")
+def test_robots_parts_and_the_yard():
+    at = At("Smelter Frame: Joybuzzer", theirs=("Mortar Lieutenant",), hand="Repair Subroutine")
+    at.attack(at.mine[0], blocks=((at.theirs[0], at.mine[0]),)).play("Repair Subroutine", at.mine[0])
+    assert at.yard == ["Joybuzzer"] and not at.mine[0].parts
+    at = At("Foundryman", yard="Forge-Cannon")
+    before = at.s.seats[0].compute
+    at.do(("yard", at.s.yard[0].id, at.mine[0].id))
+    assert before - at.s.seats[0].compute == 1 and C.card("Forge-Cannon").cost == 4
+    at = At(hand="Embankment, Embankment", theirs=("Foundryman",))
+    first, second = at.play("Embankment"), at.play("Embankment")
+    assert first.id != second.id and len(at.s.seats[0].floor) == 2
+    at.end()
+    at.attack_only(at.theirs[0])
+    assert {m[1] for m in C.moves(at.s) if m[0] == "block"} == {first.id, second.id}
+    full = At("Embankment: Modular Railgun, Modular Railgun", hand="Modular Railgun, Vault Bracer, Joybuzzer")
+    assert not full.can("Modular Railgun") and full.can("Vault Bracer") and full.play("Joybuzzer", alone=True)
+
+
+@plays("clankers", "Can they steal my robot?")
+def test_what_can_be_taken():
+    takes = {c.name for c in SERVED if re.search(r"(into|to) your hand", c.text)}
+    assert takes == {"Garbage Collector", "Cipher Rotor", "Carbon-Steel Drudge"}
+    assert not [c.name for c in SERVED if re.search(r"(take|control).{0,20}robot of theirs", c.text)]
+
+
+@plays("clankers", "How much compute do I get each turn?")
+def test_compute_by_the_turn():
+    assert [C.compute_on(t) for t in range(1, 22, 2)] == [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10]
+    assert [C.compute_on(t) for t in (2, 4, 6)] == [3, 4, 4]
+
+
+@plays("clankers", "What is the difference between armour and body?")
+def test_armour_brings_body_and_falls_first():
+    armour, guns = [c for c in SERVED if c.kind == ARMOUR], [c for c in SERVED if c.kind == WEAPON]
+    assert max(c.power for c in armour) <= 1 and min(c.body for c in armour) >= 3
+    assert sum(c.body for c in armour) / len(armour) > sum(c.body for c in guns) / len(guns)
+    at = At(hand="Scrap Salvo", theirs=("Embankment: Buzzsaw Arm, Reactive Shielding",))
+    at.play("Scrap Salvo", at.theirs[0])
+    assert at.yard == ["Reactive Shielding"], "5 for the armour outside, and the saw under it is whole"

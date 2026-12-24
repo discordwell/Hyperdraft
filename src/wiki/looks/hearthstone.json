@@ -49,7 +49,7 @@
   "{moon}": ["It is their turn.", "the moon by the button"]
  },
  "called": {
-  "t:hearth": ["the row of stones", "the row of diamonds", "the burned cards", "what do the stones on top do", "the row at the top"],
+  "t:hearth": ["the row of stones", "the row of diamonds", "the glowing stones", "the burned cards", "what do the stones on top do", "the row at the top"],
   "t:burn": ["the fireplace", "what is the fireplace for", "the oven at the bottom left", "the brick fire", "the kiln"],
   "t:taunt": ["guard", "protect"],
   "t:shield": ["the bubble"],
