@@ -33,7 +33,9 @@ it("no road is drawn over a stop it does not lead to, nor across another", () =>
   }
 });
 
-const chart = (map: ReturnType<typeof mapOf>, relics: readonly string[]): string => {
+/** The boss at the end is always one that is painted: the outline of another is drawn on a canvas, and there is none here. */
+const chart = (of: ReturnType<typeof mapOf>, relics: readonly string[]): string => {
+  const map = { ...of, stops: of.stops.map((s) => (s.name === undefined ? s : { ...s, name: "The Stag" })) };
   const store = new Store({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: memoryStore(), replayer: fakeReplayer });
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Chart, { map, act: 1, difficulty: "hard", relics: relics as never, open: {}, room: ROOM })));
 };
