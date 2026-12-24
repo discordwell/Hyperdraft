@@ -130,6 +130,8 @@ export async function mounted(node: ReactNode) {
     click: (how: object = {}) => fire("click", under, null, { down: true, ...how }),
     /** A pointer goes down on the first element with this attribute, `how`: what the browser says of it. */
     press: (attr: string, value: string, how: object) => fire("pointerdown", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
+    /** A pointer moves on the first element with this attribute, `how`: what the browser says of it. */
+    move: (attr: string, value: string, how: object) => fire("pointermove", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** The style each element with this attribute has now. */
     styles: (attr: string) => body.all().filter((k) => k.attrs.has(attr)).map((k) => ({ ...k.style }) as Readonly<Record<string, unknown>>),
     /** The attributes of every element of a kind (`img`), as they stand now, a custom property of its style as `style --name`. */
