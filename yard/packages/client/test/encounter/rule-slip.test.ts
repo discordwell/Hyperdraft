@@ -8,7 +8,8 @@ import { placeOf as panelAt } from "../../src/encounter/Inspect.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { slipAt } from "../../src/encounter/Says.tsx";
 import { tuneBox, tuneEnd } from "../../src/encounter/Tune.tsx";
-import { habitsAt, rowsAt, waysAt } from "../../src/encounter/ways.ts";
+import type { ScreenPlan } from "../../src/encounter/plan.ts";
+import { bareOf, habitsAt, placeWays, rowsAt, standSpec, waysAt } from "../../src/encounter/ways.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { BAND, PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
 import { overlaps } from "../../src/shared/layout/screens.ts";
@@ -209,4 +210,19 @@ it("a phone's rule sign hangs right of what the band plays, and the slip with wh
   const m = encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!;
   expect(tuneEnd(m)).toBeGreaterThan(160);
   expect(tuneEnd(encounterModel(store.getSnapshot(), frameAt(1728, 934), noir.content)!)).toBe(0);
+});
+
+// Regression (seen on a phone, 2026-12-24): in the Midnight Incline, every move hidden and both men stopped by what he spent, the
+// five who come in kept off the places of those two, over whom nothing stood, and two of the five lay on one another.
+it("five who come in stand side by side on a phone where the men who stand there show nothing", () => {
+  const { store, clock } = testStore();
+  store.load(firstTurnSession(noir, "the_midnight_incline"));
+  clock.advance(400);
+  const seen = encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!;
+  const m = { ...seen, enc: { ...seen.enc, intentsHidden: true } };
+  const plan = { staged: true, plan: { actors: m.enc.enemies.map((e) => ({ uid: e.uid, arrival: null, acts: false })) } } as unknown as ScreenPlan;
+  const come = Array.from({ length: 5 }, () => standSpec(m, [], null, 1));
+  const rows = placeWays(m, come, undefined, bareOf(m, plan)).map((s) => ({ x: s.over - s.rowW / 2, y: s.foot - 20, w: s.rowW, h: 20 }));
+  expect(rows.flatMap((a, i) => rows.slice(i + 1).filter((b) => overlaps(a, b)))).toEqual([]);
+  expect(bareOf(m, { ...plan, staged: false })).not.toContain(true);
 });
