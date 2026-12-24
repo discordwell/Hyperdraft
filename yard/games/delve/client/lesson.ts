@@ -5,7 +5,7 @@ import type { Committed, BoardSeen, LessonBoard } from "../../../packages/shell/
 import type { LessonStep } from "../content/lesson.ts";
 import { LESSON_ROWS, LESSON_STEPS, lessonStart } from "../content/lesson.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
-import { hintsAfter } from "./hints.tsx";
+import { hintsAfter, rowReady } from "./hints.tsx";
 import type { DelveObs, Laid, Shape } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
 
@@ -15,13 +15,13 @@ const foesIn = (o: DelveObs): number => (o.inner.screen.view === "encounter" ? o
 const dug = (c: Took): boolean => hintsAfter(c, []).includes("dig");
 const allFell = (c: Took): boolean => foesIn(c.after) === 0;
 
-/** Each step's sentence, by mouse and by finger where they differ, what it says once a card lies, and whether a Work did what it asks. */
+/** Each step's sentence, by mouse and by finger where they differ, what it says once his row is ready for Work (hints.tsx `rowReady`), and whether a Work did what it asks. */
 const STEPS: Readonly<Record<LessonStep, { readonly says: string; readonly tap?: string; readonly laid?: string; did(c: Took): boolean }>> = {
   // "Now WORK." is worded as asked, 2026-12-23.
   lay: { says: "Drag the Pick onto a block.", tap: "Tap the Pick, then a block.", laid: "Now WORK.", did: allFell },
   order: { says: "Cards work from the left. Fell him.", did: allFell },
   wall: { says: "Let a wall take his blow.", did: (c) => c.after.inner.run.hp === c.before.inner.run.hp },
-  dig: { says: "Dig the last block.", did: dug },
+  dig: { says: "Dig the seam, the last block.", did: dug },
   noise: { says: "Noise wakes what sleeps. Dig quietly.", did: (c) => dug(c) && foesIn(c.after) === foesIn(c.before) },
   two: { says: "Fell both in one Work.", did: allFell },
 };
@@ -44,7 +44,7 @@ const rowOf = (step: LessonStep): readonly (readonly [card: string, at: number])
 function ringed(step: LessonStep, { obs, shown }: BoardSeen<Shape>): readonly string[] {
   if (obs === null || obs.turn === null) return [];
   if (shown) return nextOf(rowOf(step), obs);
-  if (step === "lay") return obs.row.length === 0 ? nextOf(rowOf(step), obs).slice(0, 1) : [WORK];
+  if (step === "lay") return rowReady(obs) ? [WORK] : nextOf(rowOf(step), obs).slice(0, 1);
   // Where the last block is, before he has dug once.
   if (step === "dig") return nextOf(rowOf(step), obs).slice(-1);
   return [];
@@ -54,7 +54,7 @@ export const boards: readonly LessonBoard<Shape>[] = LESSON_STEPS.map((step) => 
   start: lessonStart(step),
   says: (input, { obs }) => {
     const { says, tap, laid } = STEPS[step];
-    if (laid !== undefined && obs !== null && obs.row.length > 0) return laid;
+    if (laid !== undefined && obs !== null && rowReady(obs)) return laid;
     return input === "touch" ? (tap ?? says) : says;
   },
   at: (seen) => ringed(step, seen),

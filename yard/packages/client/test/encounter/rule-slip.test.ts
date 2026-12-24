@@ -10,7 +10,7 @@ import { slipAt } from "../../src/encounter/Says.tsx";
 import { tuneBox, tuneEnd } from "../../src/encounter/Tune.tsx";
 import { habitsAt, rowsAt, waysAt } from "../../src/encounter/ways.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
-import { PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
+import { BAND, PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
 import { overlaps } from "../../src/shared/layout/screens.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, frameAt, phoneFrame } from "./helpers.ts";
@@ -94,6 +94,26 @@ it.each([[1728, 934], [1440, 900]])("on a desk no room's move and nobody who is 
   expect(rows).toBeGreaterThan(50);
 });
 
+// Regression (a player, 2026-12-24): on the Mayor's Special, before the file was drawn, the room's clock was placed over the
+// tags of what his speech does as it is filled.
+it.each([[1728, 934], [1440, 900]])("on a desk no room's sign stands on the tags that hang from the steps, in any case (%i by %i)", (w, h) => {
+  const on: string[] = [];
+  let rooms = 0;
+  for (const id of Object.keys(noir.content.cases)) {
+    const { store, clock } = testStore();
+    store.load(firstTurnSession(noir, id, {}));
+    clock.advance(400);
+    const m = encounterModel(store.getSnapshot(), frameAt(w, h), noir.content)!;
+    const { at, intent } = m.enc.scene;
+    if (at === null || intent === null || !m.enc.beats.some((b) => b.steps.some((s) => s.onFillParts.length > 0))) continue;
+    rooms++;
+    // A tag hangs BAND.tab under its tile, and the file ends BAND.pad under it.
+    if (overlaps(waysAt(m, noir.content, null, [])[0]!, { ...m.layout.band, h: m.layout.band.h + (BAND.tab - BAND.pad) * m.layout.u })) on.push(id);
+  }
+  expect(on).toEqual([]);
+  expect(rooms).toBeGreaterThan(5);
+});
+
 // Regression (a reader, 2026-12-24): beside the long file of the Night Exchange the slip with what he found lay on the
 // casebook's button. The strip ends where what he keeps and the buttons begin, and the slip then hangs under the file.
 it("the slip with what he found keeps off what he keeps and the buttons at the top right", () => {
@@ -107,7 +127,7 @@ it("the slip with what he found keeps off what he keeps and the buttons at the t
 });
 
 // Regression (a reader with a phone, 2026-12-24): a held man's panel stood 124 to 218 px wide in the clear column, its WIKI
-// and close mark on his name, and was cut off 133 px down.
+// and close mark on his name, and was cut off 133 px down. It has 176 px over a hand whose tabs show their pictures.
 it("a held man's panel on a phone has room for his name beside its two buttons, reaches down to the hand and lies over no foe, in every case", () => {
   const bad: string[] = [];
   for (const id of Object.keys(noir.content.cases)) {
@@ -117,7 +137,7 @@ it("a held man's panel on a phone has room for his name beside its two buttons, 
     const m = encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!;
     const p = panelAt(m, "plates");
     const box = { x: p.left, y: p.top, w: p.width, h: p.maxHeight };
-    if (p.width < 248 || p.left < 0 || p.top + p.maxHeight > m.layout.hand.y || p.maxHeight < 190 || m.layout.enemySlots.some((e) => overlaps(box, e))) bad.push(id);
+    if (p.width < 248 || p.left < 0 || p.top + p.maxHeight > m.layout.hand.y || p.maxHeight < 170 || m.layout.enemySlots.some((e) => overlaps(box, e))) bad.push(id);
   }
   expect(bad).toEqual([]);
 });

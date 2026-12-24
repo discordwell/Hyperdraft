@@ -7,13 +7,14 @@ import { dealRule } from "../content.ts";
 import type { EncSim } from "../rules.ts";
 import { freshTurnState } from "../state.ts";
 import { bleed, decayStatuses } from "./statuses.ts";
-import { hasStatic, staticTotal, staticsOf } from "./triggers.ts";
-import { fireHook } from "./triggers.ts";
+import { hasStatic, staticsOf } from "./in-force.ts";
+import { fireHook, staticTotal } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
 import { closeLines, runLines, takeDue } from "./later.ts";
 import { discardHandAtEndOfTurn, drawCards, turnUp } from "./zones.ts";
 import { runDeals } from "./deals.ts";
 import { runHeld } from "./held.ts";
+import { openWithTheTurn } from "./staging.ts";
 import { closesAfterBlows, runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
@@ -66,6 +67,7 @@ export function startPlayerTurn(es: EncSim): void {
   const player = enc.player;
   log.open("turnStart", `Turn ${enc.turn + 1}`);
   openPlayerTurn(es);
+  openWithTheTurn(es);
   if (enc.outcome === null) {
     // V34e: with energy carried over, rule 13's "set to 3" is "gain 3".
     const carried = hasStatic(es, "energyCarry") ? player.energy : 0;

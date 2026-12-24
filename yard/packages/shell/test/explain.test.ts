@@ -488,17 +488,19 @@ describe("a held card's explanation (rule 7)", () => {
     }
   });
 
+  // Regression (gfx:input explain, 2026-12-23): the keyboard's focus stands its words by a part of the page as a hover
+  // does, was taken for one, and nobody was told the key that holds them.
   it("names the key that holds it to the keys alone, never to a hover after a key was pressed", () => {
     const { store } = testStore();
     const card = el();
     setInputKind("keys");
     try {
-      const shown = (from?: HTMLElement) => {
-        pageTips.show(pageTips.id(), { title: "Strike", line: "Deal 6 damage." }, card, false, from);
+      const shown = (opts?: { readonly by: "keys" }) => {
+        pageTips.show(pageTips.id(), { title: "Strike", line: "Deal 6 damage." }, card, false, card, opts);
         return tagsWith(render(store, createElement(TipLayer)), { "data-tip-hold-key": "" }).length;
       };
-      expect(shown()).toBe(1);
-      expect(shown(card)).toBe(0);
+      expect(shown({ by: "keys" })).toBe(1);
+      expect(shown()).toBe(0);
     } finally {
       setInputKind("mouse");
     }

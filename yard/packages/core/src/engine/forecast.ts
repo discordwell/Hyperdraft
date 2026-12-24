@@ -53,7 +53,8 @@ import { createLog } from "./log.ts";
 import { encSim, enemyByUid, enemyDef, faceOf } from "./lookup.ts";
 import { HESITATE, actionDef, patternOf } from "./intents.ts";
 import { evalCondition } from "./interpreter.ts";
-import { activeTriggers, hasStatic } from "./triggers.ts";
+import { hasStatic } from "./in-force.ts";
+import { activeTriggers } from "./triggers.ts";
 import type { PayloadFire } from "../mechanic.ts";
 import { mechHidesIntent, mechTurnAhead, payloadsOf, uncompared } from "../mechanic.ts";
 import type { ActWatch } from "./enemy-turn.ts";
@@ -75,7 +76,7 @@ const SPARE = UNHURT;
 
 /** The fight on a copy that knows no more than the player does: its unseen order and its rolls to come are drawn again from public information. */
 function publicCopy(es: EncSim, log: EventLog): EncSim {
-  const state = cloneState(es.state);
+  const state = cloneState(es.state, es.game);
   redrawPiles(state, SCREEN_SEED);
   return encSim({ game: es.game, state, log });
 }
@@ -379,7 +380,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         // The move he makes now, kept as it is: his own swing may turn him to the next man (Both Sides of the Street).
         const intent = shows === null ? null : { ...shows };
         const arrival = arrived && e !== null ? { origin: e.origin, from: brought.get(actor.uid) ?? null } : null;
-        const snapshot: Entry = { actor, intent, at: encSim({ game: at.game, state: cloneState(at.state), log: quiet }), ran: false, didNothing: false, justIn: false, arrival, unknown, hits: 0, pastBlock: 0, came: true };
+        const snapshot: Entry = { actor, intent, at: encSim({ game: at.game, state: cloneState(at.state, at.game), log: quiet }), ran: false, didNothing: false, justIn: false, arrival, unknown, hits: 0, pastBlock: 0, came: true };
         // A move the end of the turn itself takes from it (a module's word on how she ended it): the intent stays the move it
         // means to make, since she may end the turn another way. `hits` has nothing of it. Of an end of turn chosen already
         // (a spend staged), it shows what that end makes of it, and so it does where a step the end of the turn fills stops
@@ -400,9 +401,10 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         acting = null;
         // Rule 155: it did nothing if it changed nothing the log records and added no swap. A move a foe's own rule stood
         // in for was made there, maybe as the turn ended (delve's Stone Hound bites in the player's Work).
+        // One that moves again did nothing only where none of its moves did anything.
         if (entry !== undefined) {
+          entry.didNothing = (entry.didNothing || !entry.ran) && moment === "ran" && events === mark.events && at.enc.swaps.length === mark.swaps;
           entry.ran = true;
-          entry.didNothing = moment === "ran" && events === mark.events && at.enc.swaps.length === mark.swaps;
         }
       }
     };
@@ -420,7 +422,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     // Exposed and Shaken dropped as your next turn ends.
     const tells = (e: EnemyState): boolean => (comes.some((c) => c.uid === e.uid) || (enemies.get(e.uid)?.justIn === false && !hiddenNow.has(e.uid))) && enemyDef(sim.game.content, e.enemy).pattern.actions.some((a) => a.ahead === true);
     const reads = new Map<EnemyUid, EncSim>();
-    const later = sim.enc.outcome === null && (brought.size > 0 || sim.enc.enemies.some((e) => enemies.get(e.uid)?.justIn === true || tells(e))) ? encSim({ game: sim.game, state: cloneState(sim.state), log: quiet }) : null;
+    const later = sim.enc.outcome === null && (brought.size > 0 || sim.enc.enemies.some((e) => enemies.get(e.uid)?.justIn === true || tells(e))) ? encSim({ game: sim.game, state: cloneState(sim.state, sim.game), log: quiet }) : null;
     if (later !== null) {
       // That turn is one more: whoever hits harder with every turn (the Man at the Gate's toll) is read in his own.
       later.enc.turn += 1;
@@ -435,7 +437,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     const next = encSim({ game: sim.game, state: sim.state, log: quiet });
     if (ended.outcome === null) {
       bleedNext = overTimeStacks(statusTableOf(sim.game), sim.enc.player.statuses);
-      opts.after?.(encSim({ game: sim.game, state: cloneState(sim.state), log }));
+      opts.after?.(encSim({ game: sim.game, state: cloneState(sim.state, sim.game), log }));
       openPlayerTurn(next);
       if (next.enc.outcome === "loss") fell = "opening";
     }

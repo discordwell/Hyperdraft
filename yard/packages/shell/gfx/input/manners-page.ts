@@ -8,8 +8,11 @@ import type { HandSpot } from "../../src/ui/hand/lay.ts";
 import { KeptRow } from "../../src/ui/hand/use-row.ts";
 import type { MANNERS } from "../card-manners.ts";
 
-/** Which manner it breaks. `anew`: none, but its hand forgets which card is up at every save it opens; `unplayed`: as `anew`, and no card of it can be played. */
-export type Fault = (typeof MANNERS)[number] | "anew" | "unplayed";
+/**
+ * Which manner it breaks. `anew`: none, but its hand forgets which card is up at every save it opens; `unplayed`: as `anew`,
+ * and no card of it can be played; `own`: none, but its fight has rules of its own, whose save holds no cards an engine of ours would know.
+ */
+export type Fault = (typeof MANNERS)[number] | "anew" | "unplayed" | "own";
 type Owned = { readonly uid: number; readonly card: string; tier: number };
 type Save = { readonly run: { readonly deck: Record<string, Owned>; readonly nextCardUid: number }; readonly screen: { readonly screen: string; readonly enc?: { readonly pending: null; readonly piles: { readonly hand: readonly { readonly uid: number }[]; readonly unseen: readonly number[]; readonly discard: readonly number[] } } } };
 
@@ -115,7 +118,7 @@ export function putUp(fault: Fault | null, list: boolean): void {
   const settled = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
   Object.assign(window, {
     __yard: {
-      frames: () => [{ id: "fight", tags: ["page:fight"], save: fight }, ...(list ? [{ id: "forge", tags: ["page:rest"], save: forge }] : [])],
+      frames: () => [{ id: "fight", tags: ["page:fight"], save: fault === "own" ? { night: { laid: [3, 1, 2] } } : fight }, ...(list ? [{ id: "forge", tags: ["page:rest"], save: forge }] : [])],
       loadSave: async (save: Save) => {
         [now, open] = [structuredClone(save), false];
         if (fault === "anew" || fault === "unplayed") kept = new KeptRow<HandSpot>(() => draw());

@@ -19,7 +19,7 @@ import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { skinA } from "../../src/shared/theme/skin-a.ts";
 import { skinB } from "../../src/shared/theme/skin-b.ts";
-import { ROOM9_SCENES, room9Scene } from "../../src/run/Room9.tsx";
+import { ROOM9_SCENES, room9Scene } from "../../src/run/room9-scenes.ts";
 import { Credits } from "../../src/run/Credits.tsx";
 import { assets, render, renderWithCutscene, tagsWith } from "../encounter/helpers.ts";
 import { gameFrames } from "../shared/frames.ts";
@@ -227,7 +227,7 @@ describe("Her Mark on the client", () => {
     };
     const lost = summary([{ act: 1 }]);
     expect(tagsWith(lost, { "data-region": "strand" })).toHaveLength(1);
-    expect(lost).toContain('data-portrait="strand_statement"');
+    expect(lost).toContain('data-face="strand"');
     expect(plain(lost)).toContain("That'll do, Mr. Sloane. We'll keep this one.");
     const fresh = summary([]);
     expect(tagsWith(fresh, { "data-region": "strand" })).toHaveLength(0);

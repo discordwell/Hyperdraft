@@ -20,8 +20,8 @@ export const REACH: Readonly<Record<Where, string>> = { next: "→", right: "→
 /** A glyph in a face line. */
 export const g = (name: GlyphName): string => `{glyph:${name}}`;
 
-/** The foes a line names, after its number: nothing for the front one. */
-export const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far", every: " all", lit: ` ${g("lit")}`, night: ` ${g("night")}`, arrived: ` ${g("arrive")}` };
+/** The foes a line names, after its number: nothing for the front one, and for those that came in the sign of one just in (2026-12-23: the horn beside a number is how many a foe calls). */
+export const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far", every: " all", lit: ` ${g("lit")}`, night: ` ${g("night")}`, arrived: ` ${g("waits")}` };
 
 /**
  * Between two acts of one op: a card's line may break here, where the rest of an op's line is held whole (table.tsx

@@ -79,6 +79,23 @@ describe("a run an earlier build saved", () => {
     expect(engine.step(state as never, key).ok).toBe(true);
   });
 
+  // Regression (2026-12-24, found by the builder of the Deep Pool): a meal kept by the eaten card's place in the deck threw "unknown card 1" at the first look, and the run was gone.
+  it("goes on with its worms' meals where a build that kept them by the eaten card's place in the deck saved it", () => {
+    const bar = { spin: 3, grind: 0, hands: 1, flip: 0 };
+    const state = opened(left(fight, (s) => {
+      if (s.screen.screen !== "encounter") throw new Error("not in a fight");
+      const line = s.screen.enc.mech!["line"] as Record<string, Json>;
+      const company = { ...(line["company"] as Record<string, Json>), meals: [{ card: 1, bar }] };
+      s.screen.enc.mech!["line"] = { ...line, company };
+      s.run.mech = { ...s.run.mech, line: { bar: null, notches: {}, company } };
+      return s;
+    }));
+    if (state.screen.screen !== "encounter") throw new Error("not in a fight");
+    for (const l of [state.run.mech!["line"], state.screen.enc.mech!["line"]]) expect((l as unknown as { company: { meals: unknown } }).company.meals).toEqual([{ card: null, bar }]);
+    const key = engine.legal(engine.observe(state as never)).find((l) => String(l.key).startsWith("endTurn"))!.key;
+    expect(engine.step(state as never, key).ok).toBe(true);
+  });
+
   // Regression (2026-12-23, found by the harness's lead): a fight saved before the boards came was opened, and threw at the next trick she played.
   it("goes on to her next trick, in a fight saved before the boards came with nothing left to play", () => {
     const keysOf = (s: GameState): string[] => engine.legal(engine.observe(s as never)).map((l) => String(l.key));

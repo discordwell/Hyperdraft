@@ -1,6 +1,6 @@
 // The `playsYours` operation (Harrow's Other Mr. Sloane, who fights with your deck). Unit: operations and text (U2).
 // Execute: the next cards of your draw pile that lie face up, played at you by the actor: every hit of theirs is his
-// attack on you with your Grit in it, their Block is his, and one with neither he throws at you.
+// attack on you as the card is printed, without your Grit, their Block is his, and one with neither he throws at you.
 // Text, for example: plays your next 2 cards at you: Haymaker (20 damage), Duck (5 Block)
 
 import type { CardUid } from "../ids.ts";
@@ -23,19 +23,20 @@ export const hisCards = (es: EncSim, n: number): readonly CardUid[] => es.enc.pi
 
 /**
  * What a card of yours does in his hands, before his statuses and your Block; one that neither hits nor covers is a hit of
- * `throws`. `lands`: what a hit of his of this size deals, for a card that reads the damage it has dealt itself.
+ * `throws`. `lands`: what a hit of his of this size deals, for a card that reads the damage it has dealt itself. `grit`:
+ * what goes into each hit of an Attack as your Grit does in your hands, none unless it is you who plays it (the mirror).
  * Regression (seen on the page, 2026-12-24): Gumshoe+ in his hands covered him for the damage your own last card had dealt.
  */
-export function turned(es: EncSim, card: CardUid, throws: number, lands: (amount: number) => number = (n) => n): readonly Turned[] {
+export function turned(es: EncSim, card: CardUid, throws: number, lands: (amount: number) => number = (n) => n, grit = 0): readonly Turned[] {
   const def = defOf(es.game, es.run, card);
-  let ctx: EffectCtx = { source: { src: "card", card, attack: def.type === "attack" }, target: null, subject: null, paired: false, his: { dealt: 0 } };
-  const grit = def.type === "attack" ? (es.enc.player.statuses.grit ?? 0) : 0;
+  let ctx: EffectCtx = { source: { src: "card", card, attack: def.type === "attack" }, target: null, subject: null, paired: false, his: { dealt: 0, grit } };
+  const each = def.type === "attack" ? grit : 0;
   const read = (effect: Effect): Turned[] =>
     effect.flatMap((op): Turned[] => {
       if (op.op === "if") return read(evalCondition(es, op.cond, ctx) ? op.then : op.else);
       if (op.op === "damage") {
-        const [amount, times] = [evalAmount(es, op.amount, ctx) + grit, evalAmount(es, op.times, ctx)];
-        ctx = { ...ctx, his: { dealt: (ctx.his?.dealt ?? 0) + lands(amount) * times } };
+        const [amount, times] = [evalAmount(es, op.amount, ctx) + each, evalAmount(es, op.times, ctx)];
+        ctx = { ...ctx, his: { dealt: (ctx.his?.dealt ?? 0) + lands(amount) * times, grit } };
         return [{ does: "hit", amount, times }];
       }
       if (op.op === "block") return [{ does: "block", amount: evalAmount(es, op.amount, ctx) }];

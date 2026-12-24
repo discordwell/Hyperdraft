@@ -180,6 +180,8 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
   stop_press: { stepsIn: false }, the_athenaeum_choir: { stepsIn: false },
   // Five witnesses are turns enough; five sleepers of three symbols each are not.
   pruitt_against_the_ashworth_trust: { asks: 1.15 }, the_midnight_incline: { asks: 1.3 },
+  // A step more on Hard (core `CaseDef.hardBeats`), so the two before it ask less.
+  the_midnight_reading: { asks: 1.1 },
   // The last fight before each boss comes by itself, to whoever is left: less than its row, so that the boss is met with a hand to play.
   // The Reading Room is full from turn 1: with the lamp of the one who comes in on you, everybody in it hit half harder on turn 2.
   union_hall_the_last_rally: { asks: 1.35, grows: from(11000, 15000) }, the_reading_room: { asks: 1.15, grows: from(7500, 7500), stepsIn: false, lastBlows: false },

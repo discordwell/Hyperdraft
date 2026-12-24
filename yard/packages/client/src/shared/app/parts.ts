@@ -10,6 +10,8 @@ const faces = (): Promise<void> => (typeof document === "undefined" || document.
 
 /** The title's picture, Augie on his street: the 3D library and the bodies people are drawn with. */
 export const TITLE_PICTURE = later(() => import("../../stage/title.tsx"));
+/** The people a run's end stands on its page (run/end/EndPage.tsx). */
+export const END_PEOPLE = later(() => import("../../stage/end-people.tsx"));
 /** The fight's page, with every face its words are measured in. */
 export const FIGHT = later(async () => {
   const [fight] = await Promise.all([import("../../encounter/fight.ts"), faces()]);

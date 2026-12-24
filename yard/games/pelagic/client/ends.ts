@@ -21,7 +21,10 @@ export const OWN_END: Readonly<Record<string, { readonly n?: number; readonly le
   hunter_a2_swallower: { n: -4 },
   hunter_a3_goosebeak: { n: 0 },
   hunter_a3_first_frozen: { lean: 0.95 },
+  hunter_boss_2c: { lean: 0.5 },
   hunter_boss_3: { lean: 0.8 },
+  hunter_boss_3b: { lean: 0.8 },
+  hunter_boss_3c: { lean: 0.8 },
 };
 
 /** How much longer than an ordinary hunter's its end is. */

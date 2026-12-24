@@ -34,12 +34,39 @@ export async function loadDrawingClient(m: Manifest): Promise<ShellClient> {
   return (await importShellClient(m, true)).client;
 }
 
+/** Vite's settings as the build has them (vite.config.ts): the pack the manifest names for `module`, one copy of React whoever imports it, and the manifest's words. */
+const asBuilt = (m: Manifest, module: string, before: readonly Plugin[] = [], after: readonly Plugin[] = []) => ({
+  root: SHELL,
+  configFile: false as const,
+  logLevel: "error" as const,
+  plugins: [...before, yardPack(module, m), ...after],
+  resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
+  define: {
+    "import.meta.env.VITE_YARD_GAME": JSON.stringify(m.id),
+    "import.meta.env.VITE_YARD_TITLE": JSON.stringify(m.title),
+    "import.meta.env.VITE_YARD_HOOK": JSON.stringify(m.hook ?? null),
+  },
+  server: { fs: { allow: [YARD] } },
+});
+
+/**
+ * One module of a game's client (`module`, an absolute path), loaded as the build would load it and without the client: what
+ * draws its cards for the wiki, in a second where the client takes many; and the files it was loaded from (`filesOf`).
+ */
+export async function loadClientPart<T>(m: Manifest, module: string): Promise<{ readonly part: T; readonly files: readonly string[] }> {
+  const { runnerImport } = await import("vite");
+  const r = await runnerImport<T>(module, asBuilt(m, module));
+  return { part: r.module, files: filesOf(module, r.dependencies) };
+}
+
+/** The files a module was loaded from: itself and every module it imports that vite loaded (a package's own, which vite leaves to Node, are not among them). */
+const filesOf = (module: string, dependencies: readonly (string | null)[]): readonly string[] => [module, ...dependencies.filter((f): f is string => f !== null && f !== "")];
+
 /** The id a client is loaded under with its drawings' part (`loadDrawingClient`). */
 const DRAWS = "virtual:yard-client-draws";
 
 /**
- * The game's client module as `loadShellClient` loads it, and the files it was loaded from: the module itself and every
- * module it imports that vite loaded (a package's own, which vite leaves to Node, are not among them).
+ * The game's client module as `loadShellClient` loads it, and the files it was loaded from (`filesOf`).
  */
 async function importShellClient(m: Manifest, draws = false): Promise<{ readonly client: ShellClient; readonly files: readonly string[] }> {
   const c = clientOf(m);
@@ -52,24 +79,10 @@ async function importShellClient(m: Manifest, draws = false): Promise<{ readonly
     resolveId: (id: string) => (id === DRAWS ? `\0${DRAWS}` : null),
     load: (id: string) => (id === `\0${DRAWS}` ? `import client from ${JSON.stringify(module)};\nawait client.art.part?.want();\nexport default client;\n` : null),
   };
-  const r = await runnerImport<{ readonly default: ShellClient }>(draws ? DRAWS : module, {
-    root: SHELL,
-    configFile: false,
-    logLevel: "error",
-    // As the build (vite.config.ts): the client plays the pack its manifest names.
-    plugins: [...(draws ? [entry] : []), yardPack(module, m)],
-    // As the build (vite.config.ts): one copy of React whoever imports it, and the manifest's words.
-    resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
-    define: {
-      "import.meta.env.VITE_YARD_GAME": JSON.stringify(m.id),
-      "import.meta.env.VITE_YARD_TITLE": JSON.stringify(m.title),
-      "import.meta.env.VITE_YARD_HOOK": JSON.stringify(m.hook ?? null),
-    },
-    server: { fs: { allow: [YARD] } },
-  });
+  const r = await runnerImport<{ readonly default: ShellClient }>(draws ? DRAWS : module, asBuilt(m, module, draws ? [entry] : []));
   const client = r.module.default;
   if (client.id !== m.id) throw new Error(`${m.id}'s client module says it is ${client.id}`);
-  return { client, files: [module, ...r.dependencies.filter((f): f is string => typeof f === "string" && f !== "")] };
+  return { client, files: filesOf(module, r.dependencies) };
 }
 
 /**
@@ -118,19 +131,7 @@ export async function loadClientWith<T, C extends ShellClient = ShellClient, A =
     // `also`: a third module in the same graph (the heard check's shell part, which a plant hands in from its own root).
     load: (id: string) => (id === `\0${WITH}` ? `import client from ${JSON.stringify(module)};\nawait client.views?.part?.want();\n${late ? "await client.art?.part?.want();\n" : ""}export { client };\nexport * as other from ${JSON.stringify(other)};\n${also === undefined ? "export const also = null;" : `export * as also from ${JSON.stringify(also)};`}\n` : null),
   };
-  const r = await runnerImport<{ readonly client: C; readonly other: T; readonly also: A | null }>(WITH, {
-    root: SHELL,
-    configFile: false,
-    logLevel: "error",
-    plugins: [entry, yardPack(module, m), ...plugins],
-    resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
-    define: {
-      "import.meta.env.VITE_YARD_GAME": JSON.stringify(m.id),
-      "import.meta.env.VITE_YARD_TITLE": JSON.stringify(m.title),
-      "import.meta.env.VITE_YARD_HOOK": JSON.stringify(m.hook ?? null),
-    },
-    server: { fs: { allow: [YARD] } },
-  });
+  const r = await runnerImport<{ readonly client: C; readonly other: T; readonly also: A | null }>(WITH, asBuilt(m, module, [entry], plugins));
   if (r.module.client.id !== m.id) throw new Error(`${m.id}'s client module says it is ${r.module.client.id}`);
   return { client: r.module.client, other: r.module.other, also: r.module.also };
 }

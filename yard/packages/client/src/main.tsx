@@ -48,10 +48,11 @@ function saved(): string | null {
 }
 
 /**
- * Whether the page before this one left its run for this one to begin, on a newer build (shared/app/newest.ts): the title is
- * no page of it, so the page waits as it came until the game is here and begins it.
+ * Whether the page before this one left its run for this one to begin, on a newer build (shared/app/newest.ts), or its address
+ * names a boss's door (run/boss-doors.ts): the title is no page of it, so the page waits as it came until the game is here
+ * and begins it.
  */
-const left = nextRun(browserStore(namespaceOf("noir"), true), namespaceOf("noir"), Date.now()) !== null;
+const left = nextRun(browserStore(namespaceOf("noir"), true), namespaceOf("noir"), Date.now()) !== null || new URLSearchParams(location.search).has("start");
 let pressed: Press | null = null;
 let game = false;
 // The title is set in one face, which the page asks for beside this script (vite.config.ts).

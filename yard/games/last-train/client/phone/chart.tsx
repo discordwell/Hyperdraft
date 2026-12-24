@@ -12,10 +12,11 @@ import { useRef, useState } from "react";
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { useOpenedByPress } from "../../../../packages/shell/src/ui/click.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import type { BerthItem } from "../chart.tsx";
-import { BERTH_LATER, BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, CAB_WALL, OWES_SAID, Owes, berthFitting, berthTitle, mapOf, runParts, sheetOf } from "../chart.tsx";
+import { BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, CAB_WALL, OWES_SAID, Owes, berthTitle, mapOf, runParts, sheetOf } from "../chart.tsx";
 import { useOpens } from "../going.ts";
 import { BILL } from "../road.tsx";
 import type { Model } from "../shape.tsx";
@@ -40,7 +41,9 @@ export function phoneRunLayout(size: Size, column: boolean): { readonly sheet: R
 export function PhoneRunBody(props: { readonly model: Model; readonly size: Size; readonly drink?: number }) {
   const m = props.model;
   const chart = useRef<HTMLDivElement>(null);
-  useOpens(chart, m);
+  // The second of two quick taps on what was taken before it marks no way on it. Regression (by finger, 2026-12-23).
+  useOpenedByPress();
+  useOpens(chart, m, "no strip");
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;
   const map = mapOf(o);
@@ -64,7 +67,7 @@ export function PhoneRunBody(props: { readonly model: Model; readonly size: Size
 }
 
 /** What the run owes: a chip at the sheet's foot, under whoever waits, a tap opens over the chart, and another shuts. */
-function PhoneOwes(props: { readonly owes: readonly string[] }) {
+export function PhoneOwes(props: { readonly owes: readonly string[] }) {
   const [open, setOpen] = useState(false);
   const { owes } = props;
   if (owes.length === 0) return null;
@@ -79,7 +82,7 @@ function PhoneOwes(props: { readonly owes: readonly string[] }) {
           ))}
         </TipButton>
       )}
-      <TipButton words={OWES_SAID} data-control="chart-owes" aria-expanded={open} onClick={() => setOpen(!open)} style={{ ...paper, minHeight: TAP, padding: "0 12px", fontSize: 14, alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 5 }}>
+      <TipButton words={OWES_SAID} data-control="chart-owes" data-owed={owes.join("\n")} aria-expanded={open} onClick={() => setOpen(!open)} style={{ ...paper, minHeight: TAP, padding: "0 12px", fontSize: 14, alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 5 }}>
         {bill && <Standing art={BILL} h={20} style={{ flex: "none" }} />}
         OWED
       </TipButton>
@@ -92,15 +95,13 @@ const COLUMN_BUTTON: CSSProperties = { width: "100%", boxSizing: "border-box", m
 
 /** The Berth's choice in the column: its heading, and each card it can take, whole, one under another; then the carriages the one picked may ride, over it. */
 function BerthPick(props: { readonly berth: readonly BerthItem[]; readonly o: Observation }) {
-  const f = berthFitting(props.o);
   return (
     <div data-region="berth" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
-      <BerthHead title={f.name} line={f.text} style={{ height: "auto", minHeight: TAP, minWidth: TAP }}>
+      <BerthHead berth={props.berth} o={props.o} style={{ height: "auto", minHeight: TAP, minWidth: TAP }}>
         <span style={{ fontSize: 13, whiteSpace: "normal", lineHeight: 1.2 }}>
           <Words text={berthTitle(props.berth, props.o)} />
         </span>
       </BerthHead>
-      {!props.berth.some((b) => b.flatcar !== null) && <span style={{ fontSize: 12, lineHeight: 1.2 }}>{BERTH_LATER}</span>}
       <div data-zone="berth" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP }}>
         <BerthTrain berth={props.berth} o={props.o} wrap />
         <BerthAnother berth={props.berth} style={COLUMN_BUTTON} />

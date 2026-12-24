@@ -2,15 +2,20 @@
 // It is a guest on the stage of the board, as the first page is (title.js); what is read is written by the run's page (road.js) into `.holes`, and laid out here, for only here it is known where a hole lies in the window.
 import * as T from 'three'
 import { compiled } from '../pieces/space.js'
+import { captains, OTHER } from './chart.js'
+import { gate } from './gap.js'
 
 /** How wide the eye is; from where it looks at her: how high over her, how far round to her bow, in degrees; how much of the width of the window she has, and where the middle of her lies in it. It is nearly the place from which she is seen in a fight: there she is known, and both her sides are seen. (From beside her, tried on 2026-12-23, half of her wounds lay on the side one does not see, and her wall in the shadow was most of the picture.) */
 const EYE = { fov: 24, high: 56, round: 7, wide: 0.74, at: [0.5, 0.54] }
 const LONG = 400, RAD = Math.PI / 180
+/** Far behind her lies the last gap of the run: whoever is beaten sees the other ship shut it, and whoever is through sees it open, with the freighters going through. Where its middle is in the window, on a phone too, and how large it is, in pixels a unit at 934 high. (The lead, 2026-12-24.) */
+const GATE = { at: [0.775, 0.135], phone: [0.85, 0.2], px: 0.33 }, NEAR = 1900
 
 /** wounds: what the run kept (../shadow/wounds.mjs), missing: how much of her hull is not mended. lost: she is broken. tells(spot, sees): the eye has come to her, or the window has another size: spot(i) => [x, y] of a hole in it, and where she lies in it, sees(x0, x1) => [her upper edge, her lower one] between two places across it. */
-export function after({ R, cam, space, ship, flies = () => false, her, him }, { wounds, missing, lost, tells = () => {}, leaves = () => {} }) {
+export function after({ R, cam, space, ship, flies = () => false, her, him }, { wounds, missing, lost, other = OTHER, tells = () => {}, leaves = () => {}, heard = () => {}, calm = false }) {
   const lay = him && { x: him.at0.x, z: him.at0.z, turn: him.at0.turn }, at = her.at0; ship.pose(her, { turn: 0, ...(lost && !her.end ? { sunk: true } : {}) }); const holes = ship.scars(her, wounds, { missing, burns: lost })
   const sky = space.scene.children.find((o) => o.name === 'sky'), rim = sky?.children[2], stays = new Set([her, ...(ship.stays?.() ?? [])]), away = space.scene.children.filter((o) => o.visible && !o.isLight && !stays.has(o) && o !== sky && o.type !== 'Object3D'), was = { fov: cam.fov, near: cam.near, far: cam.far }; let size = '', told = '', made = false
+  const last = gate({ shut: lost, falls: other === 'fall', calm, phone: innerHeight < 500, heard }), ray0 = new T.Vector3(); if (lost) { const h = captains(other, 1); h.stand([{ x: 0, z: 0, turn: 0, size: 1, plain: 0.85 }]); last.him.add(h.m) } space.scene.add(last.g); stays.add(last.g)
   Promise.race([compiled(R, space.scene, cam), new Promise((go) => setTimeout(go, 3000))]).then(() => (made = true))
   const put = (is) => { for (const o of away) o.visible = is; if (rim) rim.visible = is }; put(false)
   const look = new T.Vector3(), off = new T.Vector3()
@@ -18,6 +23,7 @@ export function after({ R, cam, space, ship, flies = () => false, her, him }, { 
     const w = innerWidth, h = innerHeight, tan = Math.tan(EYE.fov * RAD / 2), far = LONG / (EYE.wide - (lost ? (h < 500 ? 0.15 : 0.09) : h < 500 ? 0.06 : 0)) / (2 * tan * (w / h)) + 60, a = EYE.round * RAD, b = EYE.high * RAD; look.set(her.position.x, 10, her.position.z)
     cam.clearViewOffset(); cam.fov = EYE.fov; cam.near = 20; cam.far = 9000; cam.aspect = w / h; cam.setViewOffset(w, h, w * (0.5 - EYE.at[0]), h * (0.5 - (h < 500 ? (lost ? 0.45 : 0.475) : EYE.at[1])) /* a phone's buttons need the room, and a wreck has a row of words over them */, w, h)
     cam.position.copy(look).add(off.set(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)).multiplyScalar(far)); cam.lookAt(look); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true)
+    const [gx, gy] = h < 500 ? GATE.phone : GATE.at, away = 934 / 2 / tan / GATE.px; ray0.set(gx * 2 - 1, 1 - gy * 2, 0.5).unproject(cam).sub(cam.position).normalize(); last.g.position.copy(cam.position).addScaledVector(ray0, NEAR); last.g.scale.setScalar(NEAR / away); last.g.rotation.y = a // it lies as flat as on the map and is as large as from `away`, and it stands before the world of the act, which would hide it from there
     const is = `${w} ${h} ${R.getPixelRatio()}`; if (is !== size) { size = is; space.aim(cam, look.x, look.z, 330, { far: 0.3, w, h, px: 1 }) }
   }
   /** where a hole is seen: on whatever stands highest there, for it is painted on that */
@@ -37,8 +43,8 @@ export function after({ R, cam, space, ship, flies = () => false, her, him }, { 
   const self = {
     gone: false, get still() { return true },
     apart(f) { put(true); try { return f() } finally { put(false) } },
-    frame(dt, clock) { if (!made) return; if (her.end) her.end.near = 1; stand(); ship.frame(cam, clock); space.render(cam); if (told !== size && !flies()) { told = size; tells(spots(), edges()) } } /* the words come when the eye is there */,
-    leave() { self.gone = true; put(true); ship.scars(her, []); cam.clearViewOffset(); Object.assign(cam, was); if (him) ship.pose(him, lay); leaves() },
+    frame(dt, clock) { if (!made) return; if (her.end) her.end.near = 1; stand(); last.frame(dt, clock); ship.frame(cam, clock); space.render(cam); if (told !== size && !flies()) { told = size; tells(spots(), edges()) } } /* the words come when the eye is there */,
+    leave() { self.gone = true; put(true); last.g.removeFromParent(); last.g.traverse((o) => { o.geometry?.dispose(); o.material?.dispose() }); ship.scars(her, []); cam.clearViewOffset(); Object.assign(cam, was); if (him) ship.pose(him, lay); leaves() },
   }
   return self
 }

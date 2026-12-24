@@ -8,7 +8,8 @@
 import type { Desk, Drawn } from "./desk.ts";
 import { BEAT, harmonic, loop, plucked } from "./desk.ts";
 import { hersIn } from "./hanger.ts";
-import { horn, plate, swell, timber } from "./matter.ts";
+import type { Body } from "./matter.ts";
+import { hollow, horn, plate, swell, timber } from "./matter.ts";
 
 // ---- the house ------------------------------------------------------------------------------------------------------
 
@@ -224,6 +225,113 @@ async function victualler(d: Desk): Promise<void> {
   for (const at of [0, 0.5, 26, 26.5, 53, 53.5, 54.5]) d.play(ladle, pot, at * BEAT, at === 0 ? 0.36 : 0.24);
 }
 
+/** A wire plucked with a quill close to its end, and a strip of leather laid against it. */
+const quill = (f: number, t: number): Body => Array.from({ length: 14 }, (_, i) => i + 1).map((k) => ({ f: f * k * (1 + 0.0002 * k * k), t: t * k ** -0.4, a: Math.abs(Math.sin(Math.PI * k * 0.14)) * k ** -0.25 }));
+/**
+ * The Upholsterer: a needle, in and out, and nobody in the town keeps time as she does. She takes a length and counts it, and
+ * goes up a wire at each fifth stitch; it is always one of three, fourteen, four or ten, and those are the three amounts she
+ * names. Then the long shears, or the stuff thrown over and pulled straight, or the tacks. Nothing of hers falls beside the beat.
+ */
+async function upholsterer(d: Desk): Promise<void> {
+  const [frame, table] = [d.place({ gain: -3, pan: -0.16, far: -11 }), d.place({ gain: -6, pan: 0.34, far: -9 })];
+  const wires = new Map([2, 9 / 4, 7 / 4].map((n) => [n, d.thing(2.2, (t) => t.strike(0.002, quill(harmonic(n), 1.9), 0.6, 0.0008, 0.2))]));
+  const stitch = new Map<number, readonly [AudioBuffer, AudioBuffer, AudioBuffer]>();
+  /** In, out, and the last one, which is let ring. */
+  const of = (n: number): readonly [AudioBuffer, AudioBuffer, AudioBuffer] => {
+    const had = stitch.get(n), one = (t: number, soft: number): AudioBuffer => d.thing(t + 0.05, (x) => x.strike(0.001, quill(harmonic(n), t), 0.6, soft, 0.2));
+    if (had !== undefined) return had;
+    const all = [one(0.24, 0.0006), one(0.13, 0.0016), one(1.1, 0.0006)] as const;
+    stitch.set(n, all);
+    return all;
+  };
+  const iron = [{ f: 1180, t: 0.03, a: 1 }, { f: 1930, t: 0.02, a: 0.6 }];
+  const shears = d.thing(1, (t) => { t.band(0, 0.62, { f: [700, 1700], q: 1.4, peak: 0.5, rough: 0.8, shape: (u) => u ** 0.6 * swell(u, 0.3, 0.06) }); t.creak(0, 0.6, { slips: [70, 170], body: iron, peak: 0.1, rise: 0.5, fall: 0.1 }); t.strike(0.62, iron, 0.5, 0.0008); t.strike(0.622, timber(260, 0.05), 0.7, 0.0014); });
+  const throws = d.thing(1, (t) => { t.band(0, 0.7, { f: [260, 620], q: 0.7, peak: 0.6, rough: 0.6, shape: (u) => swell(u, 0.55, 0.3) }); t.thump(0.62, 84, 0.16, 0.3); t.band(0.62, 0.12, { f: [800, 400], q: 0.7, peak: 0.4, shape: (u) => 1 - u }); });
+  const [sets, drives] = [d.thing(0.12, (t) => { t.strike(0.001, timber(430, 0.03), 0.5, 0.0008, 0.2); t.strike(0.001, iron, 0.2, 0.0005); }), d.thing(0.3, (t) => { t.strike(0.001, timber(212, 0.09), 1, 0.0014, 0.2); t.strike(0.001, iron, 0.22, 0.0005); t.thump(0.001, 92, 0.1, 0.2); })];
+  await d.rest();
+  const quarter = BEAT / 4;
+  let beat = 0;
+  /** So many stitches from here, two to a beat. */
+  const sews = (many: number, first: number): void => {
+    for (let i = 0; i < many; i++) {
+      const n = first + Math.floor(i / 5), at = (beat + i / 2) * BEAT, last = i === many - 1;
+      d.play(of(last ? first + 3 : n)[last ? 2 : 0], frame, at, i % 5 === 0 || last ? 0.68 : 0.54);
+      if (!last) d.play(of(n)[1], frame, at + quarter, 0.38);
+    }
+    beat += many / 2;
+  };
+  const does = {
+    cuts: (low: number, first: number): void => { d.play(wires.get(low)!, frame, beat * BEAT, 0.46); sews(14, first); d.play(shears, table, (beat + 0.5) * BEAT, 0.36); d.play(shears, table, (beat + 1.5) * BEAT, 0.28, 1.12); beat += 3; },
+    folds: (low: number, first: number): void => { d.play(throws, table, beat * BEAT, 0.36); d.play(wires.get(low)!, frame, (beat + 1) * BEAT, 0.42); beat += 1; sews(4, first); beat += 1; },
+    tacks: (low: number): void => {
+      const edge = d.across(beat * BEAT, 5 * BEAT, -0.5, 0.5, { gain: -3, far: -10 });
+      for (let i = 0; i < 10; i++) { d.play(sets, edge, (beat + i / 2) * BEAT, 0.3); d.play(drives, edge, (beat + i / 2) * BEAT + quarter, i % 5 === 4 ? 0.56 : 0.42); if (i % 5 === 0) d.play(wires.get(low)!, frame, (beat + i / 2) * BEAT, i === 0 ? 0.42 : 0.28); }
+      beat += 6;
+    },
+  } as const;
+  const rounds = d.pass === 0 ? (["cuts", "folds", "tacks", "tacks", "cuts", "folds", "folds", "cuts", "tacks"] as const) : (["cuts", "tacks", "folds", "tacks", "folds", "cuts", "folds", "tacks", "cuts"] as const);
+  for (const [k, what] of rounds.entries()) { const [low, first] = ([[2, 6], [9 / 4, 7], [7 / 4, 5]] as const)[Math.floor(k / 3)]!; does[what](low, first); await d.rest(); }
+}
+
+/**
+ * The Porter: he goes sideways under everything she owned, a long step and a short one, and at each step it swings and knocks:
+ * her spare shell, a box, a horn cup, a pan, a plate. Each has a note of the horn's, and at every step one of them speaks up
+ * and the others answer. In the order they do it is her own call, at the pace of his feet, and the wild one is the pan. Once in
+ * each round he sets it all down, and has to get it up again.
+ */
+async function porter(d: Desk): Promise<void> {
+  const pan = [{ f: harmonic(11), t: 0.55, a: 1 }, { f: 2.7 * harmonic(11), t: 0.16, a: 0.4 }, { f: 5.2 * harmonic(11), t: 0.07, a: 0.2 }];
+  /** By its note: what is struck, and how long it takes to swing, s. */
+  const hangs = new Map(([[6, hollow(harmonic(6), 0.5), 0.62], [7, plate(harmonic(7), 0.3), 0.47], [8, timber(harmonic(8), 0.38), 0.54], [9, horn(harmonic(9), 0.28), 0.41], [11, pan, 0.58]] as const).map(([n, body, swings]) => [n as number, { swings, takes: Array.from({ length: 2 }, () => d.thing(0.8, (t) => t.strike(0.002, body, 1, 0.0012, 0.3))) }]));
+  const long = Array.from({ length: 3 }, (_, k) => d.thing(1.6, (t) => {
+    t.thump(0.003, 60 + 3 * k, 0.3, 0.16);
+    t.strike(0.004, timber(104 + 6 * k, 0.2), 0.8, 0.003, 0.3);
+    t.strike(0.004, plucked(harmonic([2, 9 / 4, 7 / 4][k]!), 1.5), 0.4, 0.0012, 0.2);
+    t.creak(0.1, 0.6, { slips: [20, 54], body: horn(300, 0.05), rise: 0.3, fall: 0.5, loose: 0.2, peak: 0.15 });
+  }));
+  const strap = d.thing(1.5, (t) => t.creak(0.02, 1.3, { slips: [12, 30], body: horn(280, 0.06), rise: 0.5, fall: 0.4, loose: 0.3, peak: 0.6 }));
+  // The rest of his legs come after, long and thin.
+  const short = Array.from({ length: 2 }, () => d.thing(0.5, (t) => { t.strike(0.003, timber(158, 0.09), 0.8, 0.003, 0.3); for (const at of [0.09, 0.17, 0.27]) t.strike(at, horn(t.between(560, 660), 0.02), 0.24, 0.0008, 0.3); }));
+  await d.rest();
+  /** He goes from one side to the other, from `beat` on: what speaks up at each step, and how many beats till the next. */
+  const walks = (beat: number, way: number, steps: readonly (readonly [number, number])[]): void => {
+    const s = steps.reduce((n, [, beats]) => n + beats, 0) * BEAT, [him, fore, aft] = [0, 0.25, -0.25].map((off) => d.across(beat * BEAT, s, -0.5 * way + off, 0.5 * way + off, { gain: off === 0 ? -3.5 : -2, far: -9 })) as [GainNode, GainNode, GainNode];
+    let step = beat * BEAT;
+    for (const [k, [n, beats]] of steps.entries()) {
+      d.play(long[k % 3]!, him, step, 0.6);
+      d.play(short[k % 2]!, him, step + BEAT, 0.5);
+      let i = 0;
+      for (const [m, { swings, takes }] of hangs) {
+        const to = i % 2 === 0 ? fore : aft, says = m === n;
+        // What speaks up does so as his foot comes down, and goes on swinging; of the others two or three touch, late and lightly.
+        if (says) for (let j = 0; j < 2 + beats; j++) d.play(takes[j % 2]!, to, step + 0.02 + j * swings * 0.98 ** j, 0.6 * 0.62 ** j, d.between(0.996, 1.004));
+        else if ((i + k) % 5 < 3) for (let j = 0; j < 2; j++) d.play(takes[j]!, to, step + 0.34 + 0.16 * ((i * 3 + k) % 5) + j * swings + d.between(0, 0.06), (0.2 + 0.05 * (i % 2)) * 0.5 ** j, d.between(0.996, 1.004));
+        i++;
+      }
+      if (beats > 3) d.play(strap, him, step + (beats - 2.2) * BEAT, 0.34);
+      step += beats * BEAT;
+    }
+  };
+  const down = d.place({ gain: -3, pan: d.pass === 0 ? 0.4 : -0.4, far: -8 });
+  const sets = (beat: number): void => {
+    const at = beat * BEAT;
+    d.play(d.thing(2.6, (t) => {
+      t.creak(0.02, 0.8, { slips: [50, 16], body: timber(170, 0.1), rise: 0.3, fall: 0.3, loose: 0.3, peak: 0.16 });
+      t.thump(0.9, 56, 0.4, 0.24);
+      t.strike(0.9, hollow(104, 0.34), 1, 0.003, 0.35);
+      t.strike(0.905, timber(156, 0.2), 0.8, 0.003, 0.3);
+    }), down, at, 0.34);
+    let i = 0;
+    for (const { takes } of hangs.values()) { for (const [j, how] of [0.34, 0.2, 0.1].entries()) d.play(takes[j % 2]!, down, at + 0.91 + 0.045 * i + 0.21 * j + d.between(0, 0.04), how); i++; }
+    // And up with it: the straps first, and then the wood of it.
+    d.play(d.thing(2.2, (t) => { t.creak(0.02, 1.9, { slips: [10, 46], body: horn(260, 0.07), rise: 0.7, fall: 0.15, loose: 0.25, peak: 0.5 }); t.creak(0.6, 1.4, { slips: [14, 30], body: timber(150, 0.1), rise: 0.7, fall: 0.2, loose: 0.3, peak: 0.3 }); }), down, at + 3.5 * BEAT, 0.2);
+  };
+  // Her call as she has it (HERS), as far as the wild note, and there he stands under it and gets his balance.
+  const call = [[6, 3], [8, 2], [9, 2], [11, 5]] as const;
+  if (d.pass === 0) { walks(0, 1, [...call, [9, 2], [8, 4]]); sets(18); await d.rest(); walks(24, -1, [[6, 2], [6, 2], [8, 3], [7, 4], [6, 4]]); await d.rest(); walks(39, 1, [...call, [9, 3]]); }
+  else { walks(0, -1, [[9, 2], [8, 3], [6, 3], [8, 2], [7, 3], [6, 5]]); await d.rest(); walks(18, 1, call); sets(30); await d.rest(); walks(36, -1, [[11, 4], [9, 2], [8, 3], [6, 3], [6, 2], [7, 4]]); }
+}
+
 const over = (id: string, beats: number, tail: number, rate: number, gain: number, lay: (d: Desk) => Promise<void>, passes = 1): Drawn => loop(id, beats, tail, rate, gain, lay, "house", "house", passes);
 const { rub, thin, breath, late } = hersIn("house", "house");
 const LAID = {
@@ -238,5 +346,7 @@ const LAID = {
   nine: over("nine", 51, 4, 11_025, -1, nine, 2),
   robber: over("robber", 54, 3, 11_025, -0.5, robber, 2),
   victualler: over("victualler", 58, 3, 11_025, -3, victualler, 2),
+  upholsterer: over("upholsterer", 60, 3, 11_025, 0, upholsterer, 2),
+  porter: over("porter", 54, 3, 11_025, -3, porter, 2),
 } satisfies Record<string, Drawn>;
 export const HASP: Readonly<Record<keyof typeof LAID, Drawn>> = LAID;

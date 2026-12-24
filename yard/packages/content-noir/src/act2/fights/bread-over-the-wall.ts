@@ -24,7 +24,7 @@ const loaf = { ...face(0, [], ["unplayable", "exhaust"]), once: true, spent: [{ 
 const cards: readonly CardDef[] = [
   { id: LOAF, name: "Loaf of Bread", rarity: "special", archetype: "neutral", type: "skill", symbols: [], oneForm: true, base: loaf, upgraded: loaf },
 ];
-const over = (n: number) => [deed(n === 1 ? "a loaf over the wall" : `${n} loaves over the wall`, "loaf", { did: "rule" }, n, { pic: "takes_a_loaf" })] as const;
+const over = (n: number) => [deed(n === 1 ? "a loaf over the wall" : `${n} loaves over the wall`, "loaf", { did: "rule" }, n, { pic: "loaf" })] as const;
 
 const guard: EnemyDef = {
   id: GUARD, name: "Gate Guard", acts: [2], role: "bruiser", hp: 24, triggers: [],
@@ -35,7 +35,7 @@ const guard: EnemyDef = {
 export const breadOverTheWall: Fight = {
   kase: {
     id: BREAD, name: "Bread over the Wall", act: 2, tier: "normal", street: false,
-    mech: says(`You draw up to five, bread included. ${FED} loaves over and you may go.`, "Bread takes up your hand", { pic: "takes_a_loaf", n: FED }, { rule: { id: "bread", loaf: LOAF, loaves: LOAVES, guard: GUARD, go: ENOUGH } }),
+    mech: says(`You draw up to five, bread included. ${FED} loaves over and you may go.`, "Bread takes up your hand", { pic: "loaf", n: FED }, { rule: { id: "bread", loaf: LOAF, loaves: LOAVES, guard: GUARD, go: ENOUGH } }),
     place: { plate: "bg/case/bread_over_the_wall", mirror: false, ways: [] },
     opening: null,
     people: [{ who: NELL, at: 0.06 }],
@@ -50,8 +50,8 @@ export const breadOverTheWall: Fight = {
     optional: { key: stepKey("walk_away"), name: "Walk away", goal: symbols(1, "boot", "lens", "lips", "key", "book"), reward: [{ op: "getOut", paid: true }], does: "you go, and they eat what they have", asked: true },
     rival: null, onClose: [], followUps: [],
     pays: [
-      { when: [{ cond: "stepDone", step: ALL }], says: "Every loaf over", mark: { pic: "takes_a_loaf", just: LOAVES }, gold: { min: 10, max: 16 }, card: true, owes: LOCAL_12 },
-      { when: [], says: `${FED} loaves over`, mark: { pic: "takes_a_loaf", just: FED }, gold: { min: 10, max: 16 }, card: true },
+      { when: [{ cond: "stepDone", step: ALL }], says: "Every loaf over", mark: { pic: "loaf", just: LOAVES }, gold: { min: 10, max: 16 }, card: true, owes: LOCAL_12 },
+      { when: [], says: `${FED} loaves over`, mark: { pic: "loaf", just: FED }, gold: { min: 10, max: 16 }, card: true },
     ],
   },
   enemies: [guard],

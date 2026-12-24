@@ -1,7 +1,7 @@
 // Act 3's fights (docs/yard/four-dollars/fights.md): the act's own rule, people who get up again, as a player meets it.
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, FlagId, Game, GameEvent, GameState, RelicId } from "@yard/core";
+import type { CardDef, EventBlock, FlagId, Game, GameEvent, GameState, RelicId } from "@yard/core";
 import { buildExampleState, cardId, caseId, endTurnPlan, legalAction, legalActions, observe, relicId, step } from "@yard/core";
 import { LEAGUE_KNOWS, PAY_BOOK, STRAND_DOWN, TENANTS_OUT } from "../src/act3/flags.ts";
 import { LT_STRAND, MRS_SABO } from "../src/favors.ts";
@@ -22,10 +22,13 @@ const NOTHING = card("test_nothing", ["book"], { cost: 0, keywords: [], effect: 
 const BOTH = card("test_both", ["lips"], { cost: 0, keywords: [], effect: [{ op: "damage", amount: 9, times: 1, target: { sel: "chosen" } }, { op: "block", amount: 5 }] } as unknown as ReturnType<typeof face>);
 /** Hits for nine and covers for the damage it dealt. */
 const COUNTS = card("test_counts", ["lips"], { cost: 0, keywords: [], effect: [{ op: "damage", amount: 9, times: 1, target: { sel: "chosen" } }, { op: "block", amount: { base: 0, per: 1, of: { count: "dealt" } } }] } as unknown as ReturnType<typeof face>);
+/** Hits three times for three; and for nine, and two more for each Grit of yours. */
+const FLURRY = card("test_flurry", ["lips"], { cost: 0, keywords: [], effect: [{ op: "damage", amount: 3, times: 3, target: { sel: "chosen" } }] } as unknown as ReturnType<typeof face>);
+const GRITS = card("test_grits", ["lips"], { cost: 0, keywords: [], effect: [{ op: "damage", amount: { base: 9, per: 2, of: { count: "statusStacks", status: "grit", target: { sel: "player" } } }, times: 1, target: { sel: "chosen" } }] } as unknown as ReturnType<typeof face>);
 /** Makes him Hesitate; and turns him on his own. */
 const HOLDS = card("test_holds", ["lips"], { cost: 0, keywords: [], effect: [{ op: "changeIntent", target: { sel: "chosen" }, to: "hesitate" }] } as unknown as ReturnType<typeof face>);
 const FRIEND = card("test_friend", ["lips"], { cost: 0, keywords: [], effect: [{ op: "turnAround", target: { sel: "chosen" } }] } as unknown as ReturnType<typeof face>);
-const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [COUNTS.id]: COUNTS, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND } } };
+const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [COUNTS.id]: COUNTS, [FLURRY.id]: FLURRY, [GRITS.id]: GRITS, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND } } };
 
 const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = [], difficulty: "regular" | "hard" = "regular", length = 20): GameState =>
   buildExampleState(game, { case: caseId(id), difficulty, act: 3, hp, gold: 0, deck: Array.from({ length }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
@@ -430,9 +433,21 @@ describe("Act 3's elites", () => {
       const near = nearly(s);
       const l = legalAction(game, near, `endTurn:${seen(near).hand[0]!.uid}`)!, r = step(game, near, l.action);
       if (!r.ok) throw new Error("not played");
-      const flat = (xs: typeof r.events): readonly GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
+      const flat = (xs: readonly (EventBlock | GameEvent)[]): readonly GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
       const over = flat(r.events).flatMap((e) => (e.e === "block" && (e.from ?? e.to) !== undefined ? [[e.unit.unit, e.delta, e.after]] : []));
       expect(over).toEqual([["enemy", -5, 1], ["player", 5, 5]]);
+    });
+
+    // Regression (the players, 2026-12-24): he hit with your Grit in every hit of your cards, so that one turn of his took
+    // 46 of 61 health.
+    it("has your cards and not your Grit: they hit for what is printed on them, one that counts your Grit too", () => {
+      for (const c of [BOTH, FLURRY, GRITS]) {
+        const bare = second(c), angry = structuredClone(bare);
+        if (angry.screen.screen !== "encounter") throw new Error("over");
+        angry.screen.enc.player.statuses.grit = 5;
+        expect([lost(bare), lost(angry)]).toEqual([2 * 9, 2 * 9]);
+        expect(angry.run.hp - end(angry).run.hp).toBe(2 * 9);
+      }
     });
 
     // Regression (seen on the page, 2026-12-24): Gumshoe+ before him says "Gain Block equal to the damage dealt", and he

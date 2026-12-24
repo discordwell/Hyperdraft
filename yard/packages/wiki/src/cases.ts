@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Difficulty, Effect, EncounterView, EnemyDef, EnemyId, EnemySlot, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, enemiesOfCase, enemyCount, favorDef, fightHeal, goesByName, goldRange, goldText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, sumSaid, withVoice, wordsOf } from "@yard/core";
+import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, drawnBossesOf, enemiesOfCase, everyBeat, enemyCount, favorDef, fightHeal, goesByName, goldRange, goldText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, sumSaid, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, healthIn, pickOdds } from "./behaviour.ts";
@@ -32,6 +32,8 @@ export type StepFacts = {
   readonly together: readonly string[];
   /** Any one step of its beat is enough (core BeatDef.any). */
   readonly any: boolean;
+  /** What Hard makes of it: a step only Hard has (core CaseDef `hardBeats`), and one that opens as a turn starts (BeatDef `nextTurn`), there or anywhere. */
+  readonly opens?: string;
 };
 
 export type CaseFacts = {
@@ -210,7 +212,7 @@ export function describeScene(game: Game, pattern: PatternDef, kase?: CaseDef): 
 
 function stepNameOf(game: Game, key: string): string {
   for (const c of Object.values(game.content.cases)) {
-    const step = caseSteps(c).find((x) => x.key === key);
+    const step = everyBeat(c).flatMap((b) => b.steps).find((x) => x.key === key);
     if (step !== undefined) return step.name;
   }
   return key;
@@ -265,7 +267,7 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
 }
 
 /** What must be so for whoever a slot names to be there, as a clause that cites no rule: "only if you have the King's horn", "from day 5"; null for one who always is. */
-function slotOnly(game: Game, slot: EnemySlot): string | null {
+export function slotOnly(game: Game, slot: EnemySlot): string | null {
   const of = [
     ...(slot.ifFlag === undefined ? [] : [slotWhen(game, slot.ifFlag)]),
     ...(slot.ifFists === undefined ? [] : [`only if you have closed ${slot.ifFists} ordinary ${wordsOf(game).fight}s by beating everybody`]),
@@ -388,7 +390,7 @@ function mapReach(game: Game, c: CaseDef): string[] {
   const rules = actRulesOf(game, c.act)!;
   const out: string[] = [];
   const act = game.content.acts.find((a) => a.act === c.act);
-  const bosses = act === undefined ? [] : bossesOf(act);
+  const bosses = act === undefined ? [] : drawnBossesOf(act);
   if (bosses.some((b) => casesOfBoss(b).includes(c.id))) {
     // An act with several deals a run one of them (core run/deal.ts `pile`).
     const dealt = bosses.length === 1 ? "" : ` The act has ${bosses.length}, and a run meets one of them: one you have not met yet, or the one you met longest ago.`;
@@ -453,7 +455,8 @@ function reachedBy(game: Game, c: CaseDef): string[] {
     }
     const boss = bossesOf(act).find((b) => casesOfBoss(b).includes(c.id));
     // An act with two bosses deals a run one of them, the one you met longest ago first (core run/deal.ts).
-    const dealt = bossesOf(act).length === 1 ? "" : `, one of ${bossesOf(act).length}: the one you have not met first`;
+    const drawn = drawnBossesOf(act).length;
+    const dealt = drawn === 1 ? "" : `, one of ${drawn}: the one you have not met first`;
     const v = boss?.variants.find((x) => x.case === c.id);
     const kinds = kitKinds(game, c.id);
     if (v !== undefined && kinds !== null) {
@@ -505,22 +508,31 @@ export function openingFlags(game: Game, c: CaseDef): FlagId[] {
 /** Whether the room deals its steps' symbols (its rule's own `symbolsDealt`), so the ones the case is written with are nobody's. */
 const symbolsDealt = (c: CaseDef): boolean => (c.mech?.["case"] as { readonly rule?: { readonly symbolsDealt?: unknown } } | undefined)?.rule?.symbolsDealt === true;
 
+/** When a case's beat opens, where that is not as the one before it fills, and whether only Hard has it; "" for any other. */
+function opensSaid(c: CaseDef, beat: number): string {
+  const { nextTurn } = everyBeat(c)[beat]!, only = beat >= c.beats.length;
+  const waits = nextTurn === undefined || beat === 0 ? "" : `opens the turn after “${everyBeat(c)[beat - 1]!.steps.at(-1)!.name}” is done: nothing goes on it before`;
+  if (only) return `Only on Hard${waits === "" ? "" : `, and it ${waits}`}.`;
+  return waits === "" ? "" : `${nextTurn === "hard" ? "On Hard it" : "It"} ${waits}.`;
+}
+
 export function caseFacts(game: Game): CaseFacts[] {
   const content = game.content;
   return Object.values(content.cases).map((c): CaseFacts => {
     const opening = openingView(game, c);
     const shown = opening.beats.flatMap((b) => b.steps);
-    const shownOnHard = caseSteps(c).some((s) => s.hardOnFill !== undefined) ? openingView(game, c, "hard").beats.flatMap((b) => b.steps) : [];
-    const steps = c.beats.flatMap((b) =>
+    const shownOnHard = c.hardBeats !== undefined || caseSteps(c).some((s) => s.hardOnFill !== undefined) ? openingView(game, c, "hard").beats.flatMap((b) => b.steps) : [];
+    const steps = everyBeat(c).flatMap((b, bi) =>
       b.steps.map((s) => ({
         key: s.key,
         name: s.name,
         text: symbolsDealt(c) ? game.rules.goals.describeStep(game, s).replace(/ of .+$/, " of the symbol it is dealt as the fight opens") : game.rules.goals.describeStep(game, s),
-        onFill: shown.find((v) => v.key === s.key)!.onFill,
+        onFill: (bi < c.beats.length ? shown : shownOnHard).find((v) => v.key === s.key)!.onFill,
         ...(s.hardOnFill === undefined ? {} : { hardOnFill: shownOnHard.find((v) => v.key === s.key)!.onFill ?? "When it fills, nothing else happens." }),
         startsWith: [...s.startProgress.map((p) => `starts with ${p.amount} ${flagClause(game, p.flag, true)}`), ...(s.startFrom ?? []).map((from) => startFromText(game, from))],
         together: b.steps.filter((o) => o.key !== s.key).map((o) => o.name),
         any: b.any === true,
+        ...((says) => (says === "" ? {} : { opens: says }))(opensSaid(c, bi)),
       })),
     );
     const enemies = c.enemies.map((slot) => {

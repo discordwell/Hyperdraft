@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { INTRO_VERSION, noir } from "@yard/content-noir";
 import { Store } from "../../src/shared/app/store.ts";
-import { room9Scene } from "../../src/run/Room9.tsx";
+import { room9Scene } from "../../src/run/room9-scenes.ts";
 import { SAVE_KEY, memoryStore, readSave } from "../../src/shared/session/save.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { assets, render } from "../encounter/helpers.ts";
