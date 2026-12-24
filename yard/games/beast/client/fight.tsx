@@ -103,7 +103,7 @@ import { GLASS, KEY_FACE, MAIN_KEY } from "./keys.ts";
 import { NamedUnder } from "./named.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
 import { inFront } from "./skin/front.ts";
-import { chapterAct } from "./seam.ts";
+import { chapterAct, chapterHp } from "./seam.ts";
 import { asWho } from "./who.ts";
 import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import type { Row } from "../../../packages/shell/src/ui/hand/row.ts";
@@ -1923,7 +1923,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // A card picked up whose one play aims at no thing: a click anywhere in the room plays it (`RoomLit`, `roomClick`).
   const aimed = presentedHand(m)?.hand.find((h) => h.uid === aim), aimName = aimed === undefined ? null : cardLabel(aimed);
   const freeAim: FreePlay | null = aimKeys.length === 1 && aimKeys[0]!.target === null && aimName !== null ? { key: aimKeys[0]!.key, name: aimName } : null;
-  const hp = m.view?.hp ?? o.run.hp;
+  const hp = chapterHp(m, m.view?.hp ?? o.run.hp);
   // The thing he points at, a card in his hand or none: the numbers on his cards are what lands on that one, until he
   // leaves it (as asked, 2026-12-24).
   const onIt = pointedAt(o, drag !== null ? dragOver : aimedOver);

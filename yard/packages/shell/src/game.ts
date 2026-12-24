@@ -2127,9 +2127,9 @@ export type GameAudio<G extends GameShape = GameShape> = {
   page?(from: PageKind, to: PageKind, obs: ObsOf<G> | null, model: ModelOf<G> | null): SoundAsk | readonly SoundAsk[] | null;
   /**
    * The sound as what lies over the page turns, by its name (`Views.over`'s, or `intro:` and the introduction's screen);
-   * null for nothing over it.
+   * null for nothing over it. `model`: the page's own, as `page` has it.
    */
-  over?(from: string | null, to: string | null, obs: ObsOf<G> | null): SoundAsk | null;
+  over?(from: string | null, to: string | null, obs: ObsOf<G> | null, model: ModelOf<G> | null): SoundAsk | readonly SoundAsk[] | null;
   /**
    * The sound of a change of the page that no cue tells and no page turns with, by its model before and after: a control
    * of the game's own going back to its place as a turn's replay settles. Null for none, as nearly every change is.

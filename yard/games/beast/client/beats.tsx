@@ -858,6 +858,8 @@ function partOfBurst(cue: EventCue): boolean {
   return burst > i && burstParts(list, burst).includes(cue.event);
 }
 
+/** Whether the step has ended an act, or begun the next, before what this cue tells. */
+const upAnAct = (cue: EventCue, by: "actEnded" | "actStarted"): boolean => earlier(cue).some((x) => x.e === by);
 /** In place of a sound an event has of its own where nothing of it is seen: as low as the still room of the close (audio.ts `hush`). */
 const UNHEARD: Beat = { beat: "sound", sound: "status.counted", gain: -80, instead: true };
 /**
@@ -1318,6 +1320,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       // A thing's Fright lands; his health lost to a held door is the door's hit (`held`); a thing's nerve given back by
       // a burst is the burst's; and nerve a thing came in without (mechanics/cage/port.ts `nerveGone`) is no landing.
       if (isFright(e)) return frightBeats(cue, at);
+      if (upAnAct(cue, "actEnded")) return [UNHEARD];
       return e.cause === "heal" && e.delta > 0 && !partOfBurst(cue) ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived": {
       if (isRisen(e.def as string) && at.level !== "off") {
@@ -1354,6 +1357,12 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (e.how === "fled") return runsOut(e.enemy as number, cue, at);
       return [{ beat: "defeat", who: thingFigure(e.enemy as number), how: "fall", weight: weightOf(thingFigure(e.enemy as number), at) }];
     }
+    // An act's end: what he did last at a stop has been seen, and its closing comes over the page (views.tsx `overOf`). What the
+    // way up an act sounds like is heard with what is seen of it, once that stands there (audio.ts `newAct`).
+    case "actEnded":
+      return [hold(0, at)];
+    case "actStarted":
+      return [UNHEARD];
     case "cardMoved":
       return cardBeats(e, cue, at);
     case "turnStarted":
@@ -1377,11 +1386,11 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return [{ beat: "cut" }, ...(e.result === "victory" && lastFor(at) === null ? [{ beat: "sound", sound: "fight.won" } as const] : [])];
     case "encounterStarted": {
       const quiet = at.level === "off" ? null : quietOf(e.case as string);
-      return [{ beat: "cut" }, ...(quiet === null ? [] : quietBeats(quiet))];
+      return [{ beat: "cut" }, ...(upAnAct(cue, "actStarted") ? [UNHEARD] : []), ...(quiet === null ? [] : quietBeats(quiet))];
     }
     case "day":
     case "runEnded":
-      return [{ beat: "cut" }];
+      return [{ beat: "cut" }, ...(upAnAct(cue, "actStarted") ? [UNHEARD] : [])];
     default:
       // Every event the page shows by its fold alone.
       return [];

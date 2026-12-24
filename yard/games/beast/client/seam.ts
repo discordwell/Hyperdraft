@@ -92,6 +92,14 @@ export function chapterAct(m: { readonly seam?: Seam | null; readonly scene: num
   return seam === null || m.scene >= seam.pictures.length ? undefined : seamActAt(seam, m.scene);
 }
 
+/**
+ * `hp`, his health, as the bar has it: what the heal between the acts gives him is in it once that heal's own page comes,
+ * after the seam's pictures (2026-12-24, as asked: nothing of it "under the picture before it").
+ */
+export function chapterHp(m: { readonly seam?: Seam | null; readonly scene: number; readonly rest: { readonly heal: number; readonly by: unknown } | null; readonly obs: Pick<BeastObs, "run"> | null }, hp: number): number {
+  return chapterAct(m) === undefined || m.rest?.by !== "acts" || m.obs === null ? hp : Math.min(hp, m.obs.run.hp - m.rest.heal);
+}
+
 /** A seam's pictures, in order, each with its lines by who says them, as the page draws a scene's. */
 export function seamPictures(seam: Seam | null | undefined): readonly ScenePicture[] {
   return seam?.pictures ?? [];

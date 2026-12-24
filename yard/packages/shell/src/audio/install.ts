@@ -93,7 +93,7 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
     // What the page shows, not where the step has got to: a boss's music goes on until the blow that ends him lands.
     const obs = s.shell.screen === "game" ? s.shown : null;
     const over = overOf(views, s);
-    const turned = on === null ? null : on !== page ? (audio.page?.(on, page, obs, obs === null ? null : s.model) ?? null) : over !== under ? (audio.over?.(under, over, obs) ?? null) : shows !== null && shows !== s.model ? (audio.model?.(shows, s.model) ?? null) : null;
+    const turned = on === null ? null : on !== page ? (audio.page?.(on, page, obs, obs === null ? null : s.model) ?? null) : over !== under ? (audio.over?.(under, over, obs, obs === null ? null : s.model) ?? null) : shows !== null && shows !== s.model ? (audio.model?.(shows, s.model) ?? null) : null;
     // A page one goes back to came in with its sound when one was here first.
     const back = jump !== (jump = s.shell.jump ?? 0);
     on = page;

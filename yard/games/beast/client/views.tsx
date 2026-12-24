@@ -103,7 +103,7 @@ import { NEXT_BUTTON, NextMark, ON_PICTURE, STILL, STILL_ATTRS, STILL_BUTTON, St
 import { Storeroom } from "./storeroom.tsx";
 import { TraysIn, lampOver, trayCards, traysOf } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
-import { chapterAct, rowScenes, seamPictures } from "./seam.ts";
+import { chapterAct, chapterHp, rowScenes, seamPictures } from "./seam.ts";
 import { StripEnd } from "./black-bar.tsx";
 import { ASPECT, DrawerList, LIST, ListFace } from "./list.tsx";
 import { InHerHands, StudyCards, studyLay } from "./study.tsx";
@@ -182,7 +182,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
   const waits = usePurseWaits(props.model);
   const gold = useMoney(props.model) ?? o.run.gold;
   const deck = useDeckSays(useDeckNow(props.model, o));
-  const hp = props.model.view?.hp ?? o.run.hp;
+  const hp = chapterHp(props.model, props.model.view?.hp ?? o.run.hp);
   const block = o.block ?? [];
   return (
     <Finder
@@ -1924,7 +1924,8 @@ export function overOf(m: Model): "scene" | "rested" | null {
   const acts = m.rest?.by === "acts", stays = cameTo(m) || (acts && (m.seam ?? null) !== null);
   const said = route(m).view === "run" || (typeof m.rest?.by === "object" && m.obs?.screen.view === "reward");
   if (m.rest !== null && !said && stays && !(scenes && acts)) return "rested";
-  return scenes ? "scene" : null;
+  // An act's closing waits until what he did last in it is told. Regression (filmed, 2026-12-24): it covered the trophy he had just taken.
+  return scenes && ((m.seam ?? null) === null || cameTo(m) || m.told?.actOver === true) ? "scene" : null;
 }
 
 /**
@@ -1932,7 +1933,7 @@ export function overOf(m: Model): "scene" | "rested" | null {
  * so the page he left is not seen again as it goes. Regression (played, 2026-12-23): Act 2's first fight began behind
  * Act 1's closing, its bell, its arrivals and its deal heard over the picture, and everybody stood there when it closed.
  */
-const cameTo = (m: Model): boolean => pageObs(m) === m.obs;
+export const cameTo = (m: Model): boolean => pageObs(m) === m.obs;
 
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
 export function viewsOf(dress: Dress | null): Views<Shape> {
