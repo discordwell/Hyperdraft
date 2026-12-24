@@ -110,9 +110,9 @@ export function saidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats">, said: Sai
   }
   if (said === null) return null;
   if (toRead(said)) return d.beats.some((b) => b.beat === "cut") ? null : said;
-  // The gods' own lines go as the light moves on. A Bailiff come in stays to be read until her own turn or
-  // the page cuts (first-timer 9: each was gone as the next foe acted).
-  const ends = d.beats.some((b) => b.beat === "cut" || (b.beat === "turn" && b.who === FIG.hero));
+  // The gods' own lines go as the light moves on. A Bailiff come in stays to be read until she can act (`onSettle`): her
+  // cards are dealt under it (first-timer 9: each was gone as the next foe acted).
+  const ends = d.beats.some((b) => b.beat === "cut" || (said.ev !== "bailiff" && b.beat === "turn" && b.who === FIG.hero));
   return ends ? null : said;
 }
 
@@ -371,12 +371,13 @@ export const slice: Slice<Shape> = {
     const fired = firedAt(d, local.fired ?? null);
     const pops = poppedAt(d, local.pops ?? NO_POPS);
     const ends = endingIn(d) ?? local.ends ?? null;
-    const comes = bossIn(d.beats) ? { replay: d.replay, at: d.at } : (local.comes ?? null);
+    const named = bossIn(d.beats), comes = named !== null ? { replay: d.replay, at: d.at, there: named } : (local.comes ?? null);
     return said === local.said && landed === (local.landed ?? null) && ends === (local.ends ?? null) && comes === (local.comes ?? null) && fallen === (local.fallen ?? null) && paid === (local.paid ?? null) && lifted === (local.lifted ?? null) && taken === (local.taken ?? null) && wiped === (local.wiped ?? NONE_WIPED) && crumpled === (local.crumpled ?? NONE_CRUMPLED) && framed === (local.framed ?? NONE_FRAMED) && draws === (local.draws ?? null) && flung === (local.flung ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) ? local : { ...local, said, landed, ends, comes, fallen, paid, lifted, taken, wiped, crumpled, framed, draws, flung, fired, pops, greeted: said === local.said && local.greeted === true };
   },
   // Once the player can act, nothing is said over the stage any more, but the last fight's turns (`SAID_TO_READ`): a line said is a moment of the replay, never a word at rest.
   // A page gone back to plays nothing of the story again that she had gone on from.
-  onSettle: (obs, local) => ({ ...local, ...(local.seam == null ? { scene: Math.max(local.scene, toldOf(scenesOf(obs))) } : {}), said: toRead(local.said) ? local.said : null, landed: null, ends: null, comes: null, fallen: null, paid: null, lifted: null, taken: null, wiped: NONE_WIPED, crumpled: NONE_CRUMPLED, framed: NONE_FRAMED, draws: null, flung: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
+  // A boss's name runs out over her first hand: it goes with her next step.
+  onSettle: (obs, local) => ({ ...local, ...(local.seam == null ? { scene: Math.max(local.scene, toldOf(scenesOf(obs))) } : {}), said: toRead(local.said) ? local.said : null, landed: null, ends: null, fallen: null, paid: null, lifted: null, taken: null, wiped: NONE_WIPED, crumpled: NONE_CRUMPLED, framed: NONE_FRAMED, draws: null, flung: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
   cancel,
   // A seam not yet gone through: core keeps it in the step's log alone, so a reload on it would lose it. And what she has
   // gone on from.

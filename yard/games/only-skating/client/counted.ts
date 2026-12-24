@@ -98,8 +98,12 @@ export function overHer(step: { readonly before: Pick<SkateObs, "screen">; reado
   return actor(b.enemies, blow) ?? boot ?? front(b.enemies) ?? null;
 }
 
-/** Where a run stands, and on a lost one what beat it: whoever's blow took her last health. */
+/** Where a run stands, its biggest landing, and on a lost one what beat it: whoever's blow took her last health. */
 export function runSaid(o: SkateObs, end: Committed<Shape> | null): RunSaid {
+  const best = o.diary?.best?.deals ?? 0;
+  return { ...endSaid(o, end), ...(best > 0 ? { best } : {}) };
+}
+function endSaid(o: SkateObs, end: Committed<Shape> | null): Pick<RunSaid, "where" | "by"> {
   const where = `in Act ${o.run.act}`;
   const b = end?.before.screen;
   const blow = end === null ? null : lastBlow(end.shown);

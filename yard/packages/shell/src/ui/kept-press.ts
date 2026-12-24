@@ -17,6 +17,11 @@
 // page's UNDO, wherever that stands, whatever turned the page and whatever plays there that it can take back. Regression
 // (`yard playable`, 2026-12-24): pressed half a second after a card was taken, as the page turned, it took nothing back.
 //
+// While the page that comes is made whole under the picture of the one that goes (app/turn.ts `holds`) that picture stands as
+// if nothing had been pressed, and the browser does not say what of it a press came down on: only one made just after the
+// press that turned the page (`SOON_MS`) is the next page's. Regression (2026-12-24, somebody who knew where the Shop stood on
+// the map): with every picture here the wait is two or three frames long, and a press made in them went nowhere.
+//
 // However long that page takes, the last press made is what he waits for. It is a click like any other from there on: what a
 // page holds back from a press (ui/settle.ts) it holds back from this one.
 
@@ -26,6 +31,8 @@ import { clickFor, swallowReleaseClick } from "./click.ts";
 
 /** The longest after a press that a page still turns by it: a card's flight goes before some (470 ms). */
 const TURNS_MS = 600;
+/** For how long after the press that turned the page one on the picture of it is meant for the next. */
+const SOON_MS = 800;
 /** How far a press moves, in the window's pixels, before it is a drag. */
 const STEADY = 8;
 
@@ -105,7 +112,7 @@ export function keepPresses(store: Pages, win: Window = window, world: PressWorl
     const at = { x: e.clientX, y: e.clientY, at: e.timeStamp }, by = store.turnedBy;
     const last = kept;
     kept = null;
-    if (store.turning === null || store.waits || e.button !== 0 || !e.isPrimary) return;
+    if (store.turning === null || (store.waits && (store.turning === "goes" || by === null || at.at - by.at >= SOON_MS)) || e.button !== 0 || !e.isPrimary) return;
     const on = e.target instanceof Element ? e.target : null, sign = store.turning === "goes" ? null : world.sign(at.x, at.y);
     if (sign !== null && !sign.contains(on)) {
       e.stopImmediatePropagation();
