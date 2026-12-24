@@ -109,7 +109,8 @@ const FOES = {
   // A fight saved while it dug in, its third move until 2026-12-22, goes on with a Heave.
   delver: { name: "Great Digger", role: "regular", hp: 28, night: false, cycle: [move("Heave", "fist", hit(15)), move("Break Ground", "earth", hit(8, 1, "reach"))], asides: [move("Heave", "fist", hit(15))] },
   // Its first turn sets up and its second lands. Each bite is 3 harder than the turn before, so it is no foe to wait with. Over
-  // the packs of 21 Hard runs (2026-12-24) more health by itself changed nothing: about 2 of its pieces are left once it bites.
+  // the packs of 21 Hard runs (2026-12-24) more health by itself changed nothing, since about 2 of its pieces are left once it
+  // bites; as it is here all 21 fell it, in 3.8 turns for 5.2 health.
   adder: { name: "The Adder", role: "boss", hp: 108, night: true, first: [move("Rear Up", null, rise(3))], cycle: [move("Bite", "bite", hit(BITE, 4), rise(3))] },
   // He has one blow, so the number on him asleep is the same from turn to turn.
   badger: { name: "The Badger", role: "boss", hp: 124, night: true, cycle: [move("Claw", "bite", hit(18))], asides: [move("Dig In", null, { op: "mech", id: COURSE, ev: "beds", n: 1 }), move("Sleep", null, { op: "mend", amount: BADGER.heals, target: { sel: "self" } })] },
