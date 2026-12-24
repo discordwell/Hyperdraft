@@ -404,7 +404,7 @@ Four materials, each with one meaning: stone is hers and the page's, grip is the
 
 **Not built:** the tricks in the fight's line are still plain numbers. `Stuck` in `her-board.tsx` draws a small sticker and can go there with step 2.
 
-**Stills:** `frame/built-hand.jpg`, `frame/built-reward.jpg`.
+**Stills:** `frame/built-hand.jpg`, `frame/built-reward.jpg`, `frame/built-loss.jpg`, `frame/built-won.jpg`.
 
 ## What else was thought of
 

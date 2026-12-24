@@ -137,7 +137,7 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
     expect(readCount(fixture, s, ref)).toEqual({ [a]: 1, [b]: 0 });
   });
 
-  it("is named on the thing it is on, for its chip and Never Seen This Before's list (TT-0.4)", () => {
+  it("is named on the thing it is on, for its chip and One More Thing's list (TT-0.4)", () => {
     const r = fakeRoom([{ nerve: 8, push: 3 }, { nerve: 8, push: 3 }]);
     guest(r.s, 1);
     const [a, b] = r.port.things();
@@ -228,7 +228,7 @@ describe("the chain and the crowd's bill", () => {
     expect(r.s.bars).toBe(4 + 4 + 6);
   });
 
-  it("Name Tags: each thing that runs in after another this turn is a guest, and the first is not", () => {
+  it("Funhouse Mirror: each thing that runs in after another this turn is a guest, and the first is not", () => {
     const specs = [{ nerve: 10, push: 3, fright: 9 }, { nerve: 10, push: 3, fright: 9 }, { nerve: 10, push: 5 }, { nerve: 10, push: 5 }];
     const r = room(specs, ["name_tags"]);
     applyCardEv(r.s, r.port, "loud", 1, null, r.ctx);
@@ -277,7 +277,7 @@ describe("the chain and the crowd's bill", () => {
   });
 
   // A3 r2 (judge-bold B21, judge-sameness 1.2): aimed, its floor and its number for each head in the cage, a Special
-  // Guest's heads among them, on its thing alone (before, every loose thing took half the push: Mosh Pit's act).
+  // Guest's heads among them, on its thing alone (before, every loose thing took half the push: Shake It Off's act).
   it("Peer Pressure frightens its thing by the heads in the cage, a guest counting its heads, on its floor", () => {
     const r = fakeRoom([{ nerve: 8, push: 4, fright: 8 }, { nerve: 40, push: 9 }, { nerve: 8, push: 4, fright: 2 }, { nerve: 20, push: 3 }], { inside: [1] });
     // Plus One makes the third a guest, and its scare and Loud run it in: the cage holds 1 + 2 heads.
@@ -376,13 +376,13 @@ describe("the Crowd's words, worth and what they grow with", () => {
 
   it("each card says it at both faces, a reader with the count it reads (a floor and its reader may be said as one clause)", () => {
     const says: readonly [KindKey, string, string][] = [
-      ["plus_one", "Frighten a thing 5. It counts as 2 in the cage.", "A thing counts as 2 in the cage. Frighten it 5, +4 for each such thing."],
+      ["plus_one", "Frighten a thing 6. It counts as 2 in the cage.", "A thing counts as 2 in the cage. Frighten it 6, +4 for each such thing."],
       ["lean_in_hard", "for each thing in the cage", "for each thing in the cage"],
       ["group_photo", "for each thing in the cage", "for each thing in the cage"],
       ["packed_house", "for each thing in the cage", "for each thing in the cage"],
       ["help_me_out", "what runs in puts up half its push in bars. Put up 4 now.", "what runs in puts up ¾ of its push in bars. Put up 4 now."],
       ["peer_pressure", "Frighten a thing 2, +3 for each thing in the cage.", "Frighten a thing 2, +5 for each thing in the cage."],
-      ["bring_friend", "Frighten a thing 5, then every loose thing of its class 5.", "Frighten a thing 5, then every loose thing of its class 9."],
+      ["bring_friend", "Frighten a thing 11, then every other loose thing of its class 6.", "Frighten a thing 15, then every other loose thing of its class 10."],
       ["domino", "All its Fright also lands to its right, and on past what breaks.", "All its Fright also lands on both sides, and on past what breaks."],
       ["conga_line", "Frighten every loose thing 5. If one runs in, do it again. Loud 3.", "Frighten every loose thing 5. If one runs in, do it again, 3 harder each time. Loud 3."],
       ["squeeze_in", "Put up as many bars as the cage pushes, +3. Used up. Quiet.", "Put up as many bars as the cage pushes, +3. Used up the second time. Quiet."],

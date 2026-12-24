@@ -11,7 +11,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { CardProps } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { TitleWords, useFlying } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { SOFT_HYPHEN } from "../../../packages/shell/src/ui/card/name.ts";
+import { SOFT_HYPHEN, plusesOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { setCardFace } from "../../../packages/shell/src/ui/card/faces.ts";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
 import { EDGES, cardTop, standsAt } from "./hand-face.tsx";
@@ -143,7 +143,7 @@ export function SlimFace(props: Slim) {
         </div>
         <div className="card-bar" style={{ width: seen, ...BAR }}>
           <span ref={name} data-card-name="true" className="display" style={{ display: "block", width: room, fontSize: at.name[0], lineHeight: LINE, letterSpacing: sight < 80 ? "-0.02em" : 0, textAlign: "center", textWrap: "balance", hyphens: "manual" }}>
-            <TitleWords title={broken ? halved(f.title) : f.title} step={{ px: 12, wrap: true, ...(broken ? { syllables: true } : {}) }} plus={f.upgraded} />
+            <TitleWords title={broken ? halved(f.title) : f.title} step={{ px: 12, wrap: true, ...(broken ? { syllables: true } : {}) }} plus={plusesOf(f)} />
           </span>
         </div>
         <div ref={gives} data-card-marks="" aria-hidden="true" className="display" style={{ order: 2, width: seen, background: "var(--card)", display: "grid", placeItems: "center", overflow: "hidden", lineHeight: 1 }}>

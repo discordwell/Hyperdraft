@@ -1143,6 +1143,16 @@ export class Director {
     if (!playing) this.turnTo(r, f.turned === true, t);
     const swaps = r.art !== was, swap = this.swapAt(t), hair = HAIR_PX * this.scale();
     const lower = Math.abs(r.feetY - y), taller = swaps ? 0 : Math.abs(r.height - f.height);
+    if (r.looks.goes === "at once" && swap === null && r.leaveAt === null) {
+      // What it was doing it did where it stood.
+      if (r.slot.final() !== x || r.feetY !== y) r.acts = [];
+      r.slot.place(x);
+      r.dy.place(0);
+      r.grow.place(1);
+      r.height = f.height;
+      r.feetY = y;
+      return;
+    }
     if (fought && swap === null && r.leaveAt === null && (r.slot.final() !== x || lower > hair || taller > hair) && (this.standing.has(f.id) || this.walking.has(f.id)))
       this.walking.set(f.id, { x: r.slot.at(t) - x, y: r.feetY + r.dy.at(t) - y, grow: (r.height * r.grow.at(t)) / Math.max(1, f.height) - 1 });
     let way: Way | null = null;
@@ -1297,7 +1307,7 @@ export class Director {
     const c = r.rides === null || depth > 3 ? undefined : this.rigs.get(r.rides);
     const sway = o.reduced || o.idles === false ? null : (this.env.sway?.(r.who) ?? null);
     const move = this.actAt(r, t), own = move !== null && (this.env.plays?.(r.who, move.name) ?? false) !== false;
-    const opts: SampleOpts = { ...o, own, ...(sway === null || sway.breathes ? {} : { idles: false }) };
+    const opts: SampleOpts = { ...o, own, ...((sway === null || sway.breathes) && r.looks.goes !== "at once" ? {} : { idles: false }) };
     let s: Sample;
     if (c === undefined) s = sample(r, t, opts);
     else {
@@ -1524,7 +1534,8 @@ export class Director {
     }
     const door = out === undefined ? undefined : this.rigs.get(out.of);
     if (out !== undefined && door !== undefined) {
-      this.stepOut(r, x, t, door, out);
+      if ("laid" in out) this.comeLaid(r, x, t, door);
+      else this.stepOut(r, x, t, door, out);
       return;
     }
     const start = from === "left" ? -this.bleed.left - r.height * 0.6 : this.width + this.bleed.right + r.height * 0.6;
@@ -1592,7 +1603,7 @@ export class Director {
    * It steps out of a way open on another's body (`WayOut`), once that one stands: small in the opening, two blinks at
    * the light, then down to the floor and to its place, at its own size as it gets there.
    */
-  private stepOut(r: Rig, x: number, t: number, door: Rig, out: WayOut): void {
+  private stepOut(r: Rig, x: number, t: number, door: Rig, out: Extract<WayOut, { readonly ahead: number }>): void {
     const opens = Math.max(t, door.slot.endsAt());
     const goes = opens + DOORWAY.out + DOORWAY.blinks;
     const start = door.slot.final() + door.side * out.ahead * door.height;
@@ -1606,6 +1617,21 @@ export class Director {
     this.stride(r, goes, ms, steps);
     this.dust(r, goes + ms, r.weight === "small" ? 0.5 : 0.8);
     r.pool.set(t, 0).to(goes + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
+  }
+
+  /**
+   * An egg comes out of the one that lays it (`WayOut.laid`), from where that one stands at `t`, and goes along the floor
+   * to its place as that one goes to its own. The page takes its parts along (`away`), so the two plates part at once.
+   */
+  private comeLaid(r: Rig, x: number, t: number, by: Rig): void {
+    const start = by.slot.at(t);
+    const ms = Math.max(beat.walk, walkMs(x - start, this.width));
+    r.slot.place(start);
+    r.slot.to(t, ms, x, ease.out);
+    r.whole.set(t, 0).to(t, DOORWAY.out, 1, ease.snap);
+    this.walking.set(r.who, { x: start - x, y: 0, grow: 0 });
+    this.dust(r, t + ms, r.weight === "small" ? 0.5 : 0.8);
+    r.pool.set(t, 0).to(t + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
   }
 
   // ---------------------------------------------------------------------------

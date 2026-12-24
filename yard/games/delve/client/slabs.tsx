@@ -14,13 +14,14 @@ import { HpBar, HpNumbers } from "../../../packages/shell/src/ui/plate/PlatePart
 import { figureAspect, look } from "./art.tsx";
 import { holeOf, useOpenFace } from "./digon.tsx";
 import { WALL, overBelt } from "./frame/room.ts";
-import { useLively, usePace } from "./lively.ts";
+import { useFilms, useLively, usePace } from "./lively.ts";
 import { DUSK, groundOf, type Hour } from "./plan.ts";
 import type { Stone } from "./raise.tsx";
 import { HERO, type Fell, type Model, type OpenFace } from "./shape.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { REACH, struckAt, type DigRoom } from "./skin/digs.ts";
 import { tallOf as cellsTall } from "./skin/cast.ts";
+import type { Edge } from "./skin/remains.ts";
 import { liesAcross, type Cells, type Rock } from "./skin/rock.ts";
 import { unitOf } from "./skin/rooms.ts";
 import { WonRoom, type Strikes } from "./skin/theatre.tsx";
@@ -31,6 +32,10 @@ import { PRESS, enamel } from "./enamel.ts";
 
 /** So many cells under a room's foot its ground is paving, its edge and the beds under that (skin/rooms.ts `brink`); from there down it is rock. */
 const BRINK = 70;
+/** And so many under where the fight's own painting ends it is cut off. */
+const CUT = 22;
+/** What hangs over there ends so many cells over the ledge, where her tiles lie. */
+const CLEAR = 3;
 
 /** Where everything stands, in px from the page's corner. */
 export type WonPlaces = {
@@ -68,7 +73,7 @@ export function wonPlaces(size: DesignBox["size"], fell: Fell | null, need: WonN
   const { n, least, most } = need, shape = least.h / least.w;
   const cw = n === 0 ? 0 : Math.round(Math.max(Math.min(least.w, (span - (n - 1) * gap) / n), Math.min(most, (span - (n - 1) * gap) / n, (foot - 34) / shape)));
   const ch = Math.max(Math.round(cw * shape), need.tall?.(cw) ?? 0), all = n * cw + (n - 1) * gap, x0 = Math.round(left + (span - all) / 2), top = Math.max(12, Math.min(18, Math.round((foot - ch) / 2)));
-  const ledge = l.bandTop, high = l.stage.h, front = Math.min(ledge - 2 * unit, high + 22 * unit);
+  const ledge = l.bandTop, high = l.stage.h, front = Math.min(ledge - 2 * unit, high + CUT * unit);
   // He lies clear of the slabs, his head whole (2026-12-23, asked for), and of the hole and him who waits by it (digon.tsx): before it, or right of it where there is no room for that.
   const pitX = Math.max(Math.round(face - 4) * unit, her.plate.x + her.plate.w + 10 * unit), pitW = Math.min(500, w - 40), right = pitX + pitW + 7 * unit, pitY = Math.max(ground + 5 * unit, front - 82), pitH = front - pitY;
   const under = top + ch + unit, whole = known ? lieIn(fell.enemy, he.height, unit) : NOBODY, beside = need.dig && (under + whole.h > pitY - unit || he.feet.x - whole.w / 2 < pitX + pitW - 30);
@@ -127,18 +132,31 @@ export function fellOn(m: Model): Fell | null {
   return last === null ? null : { enemy: last, i: 0, of: 1 };
 }
 
+/** Where the ground is cut off before the one who lies there, and how much of the cut is free under that; on a phone her tiles lie there. */
+export const edgeOf = ({ high, ledge, lies, unit }: WonPlaces): Edge => {
+  const cut = high / unit + CUT;
+  return { at: Math.round(cut - lies.y / unit), free: Math.max(0, Math.round(ledge / unit - cut) - CLEAR) };
+};
+
 const cells = (r: Rect, unit: number): Cells => ({ x: Math.round(r.x / unit), y: Math.round(r.y / unit), w: Math.round(r.w / unit), h: Math.round(r.h / unit) });
 
+/** As large as the gold is as it comes out of him: as its mark on her plate. */
+const GOLD = 20;
 /** The room itself, `size` large, under all that is pressed in it. */
 export function WonPlace(props: { readonly model: Model; readonly size: DesignBox["size"]; readonly places: WonPlaces; readonly face: OpenFace | undefined; readonly strikes: Strikes | null; readonly offers: string }) {
-  const { model: m, places: p, size } = props, o = (m.shown ?? m.obs)!, { unit } = p, fell = fellOn(m), pace = usePace(), lively = useLively();
+  const { model: m, places: p, size } = props, o = (m.shown ?? m.obs)!, { unit } = p, fell = fellOn(m), pace = usePace(), lively = useLively(), films = useFilms();
   const act = o.inner.run.act, place = placeOfAct(act);
   const hour: Hour = o.won === undefined ? DUSK : hourAt(place, o.inner.run.map, o.won.fight), ground = groundOf(place, hour);
   const open = useOpenFace(props.face, p.room, lively);
   const art = fell === null || p.lies.tall === 0 ? null : look.figureArt(fell.enemy), out = m.took != null && m.took.cards.length === 0 && m.took.relic === null;
   const rock: Rock = { w: Math.ceil(size.w / unit), h: Math.ceil(size.h / unit), from: p.from, foot: Math.round(p.foot / unit), ground, beds: p.offers.map((r) => cells(r, unit)), way: cells(p.way, unit), pit: p.pit === null ? null : cells(holeOf(p.pit), unit), lamp: { x: Math.round(p.room.home + 8), y: Math.round(p.room.floor - 44 * p.room.k) }, deep: Math.round(p.high / unit) + BRINK };
+  const body = art === null ? NOBODY : lieIn(fell!.enemy, p.lies.tall, unit);
   return (
-    <WonRoom {...open} strikes={props.strikes} offers={props.offers} won={{ place, hour, high: p.high, rock, lies: art === null ? null : { art, x: p.lies.x / unit, y: p.lies.y / unit, tall: p.lies.tall / unit }, out: out && pace > 0 ? OUT * pace : null, breaks: { first: BREAKS.first * pace, next: BREAKS.next * pace } }} />
+    <>
+      <WonRoom {...open} strikes={props.strikes} offers={props.offers} won={{ place, hour, high: p.high, rock, lies: art === null ? null : { art, x: p.lies.x / unit, y: p.lies.y / unit, tall: p.lies.tall / unit, edge: edgeOf(p) }, out: out && pace > 0 ? OUT * pace : null, breaks: films ? { first: BREAKS.first * pace, next: BREAKS.next * pace } : null }} />
+      {/* The gold comes out of him (won.tsx). */}
+      {art !== null && <span data-fell={fell!.enemy} aria-hidden="true" style={{ position: "absolute", left: p.lies.x - GOLD / 2, top: p.lies.y - body.h / 2 - GOLD / 2, width: GOLD, height: GOLD, pointerEvents: "none" }} />}
+    </>
   );
 }
 
@@ -164,7 +182,7 @@ function useGiven(n: number): number {
 
 /** Her plate as the fight had it: her health, what was given back (`healed`) and what the act's end gives (`gives`) running in as their marks land on it, and under it what the fight gave. On a phone the numbers stand over her health's bar. */
 export function HerPlate(props: { readonly r: Rect; readonly hp: number; readonly most: number; readonly healed: number; readonly gives: number; readonly phone?: boolean; readonly children?: ReactNode }) {
-  const { r, hp, most, healed, gives, phone = false } = props, pace = usePace(), [back, setBack] = useState(healed === 0 || pace === 0), tip = useTip(heroSaid(hp, most));
+  const { r, hp, most, healed, gives, phone = false } = props, pace = usePace(), films = useFilms(), [back, setBack] = useState(healed === 0 || !films), tip = useTip(heroSaid(hp, most));
   useEffect(() => {
     if (back) return;
     const id = setTimeout(() => setBack(true), (WON.first + WON.ms) * pace);

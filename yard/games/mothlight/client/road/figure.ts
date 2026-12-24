@@ -4,6 +4,7 @@
 // motion off he stands still. What the painting has in front of him is laid over him again.
 
 import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
+import { castUrl } from "../cast.ts";
 import CAST from "../pictures/cast.json";
 import type { Sprite } from "../skin/figures.ts";
 import { figureStyle } from "./skin/figure.ts";
@@ -11,7 +12,6 @@ import type { Figure } from "./skin/pictures/cast.ts";
 import { MARK, before, castIn, fileOf, overPip } from "./skin/pictures/cast.ts";
 
 const W = 1728, H = 898;
-const FILES = Object.fromEntries(Object.entries(import.meta.glob<string>("../pictures/cast/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1, -5), url]));
 const SPRITES = CAST as unknown as Readonly<Record<string, Sprite>>;
 
 type Box = readonly [left: number, top: number, wide: number, high: number];
@@ -23,7 +23,7 @@ const come = (src: string) => new Promise<HTMLImageElement | null>((done) => { c
 /** Everyone who stands in the drawing `svg` of the picture called `picture`, once their files are here. */
 export async function standingIn(picture: string, svg: string): Promise<readonly Standing[]> {
   const all = await Promise.all((castIn(svg)?.figures ?? []).map(async (figure, i): Promise<Standing | null> => {
-    const file = fileOf(picture, figure, i), sprite = SPRITES[file], url = FILES[file];
+    const file = fileOf(picture, figure, i), sprite = SPRITES[file], url = castUrl(file);
     if (sprite === undefined || url === undefined) return null;
     const [l, t, w, h] = sprite.box, box: Box = [figure.x + l * figure.h, figure.y + t * figure.h, w * figure.h, h * figure.h];
     const front = before(svg, i, box);
@@ -34,7 +34,7 @@ export async function standingIn(picture: string, svg: string): Promise<readonly
 }
 
 /** The chart's, which a press on the title may ask for, comes behind all that the page itself waits for. */
-if (typeof Image !== "undefined") Object.assign(new Image(), { fetchPriority: "low", src: FILES["mark"] });
+if (typeof Image !== "undefined") Object.assign(new Image(), { fetchPriority: "low", src: castUrl("mark") });
 
 const share = (n: number): string => `${(100 * n).toFixed(2)}%`;
 const at = ([x, y]: readonly [number, number]): string => `${share(x)} ${share(y)}`;
@@ -115,12 +115,12 @@ function drawn({ figure, sprite, url, box, over }: Standing, painting: HTMLCanva
 }
 
 /** Whether a foe of this id stands on the last page of a run it ended. */
-export const standsOver = (foe: string | null | undefined): foe is string => foe != null && FILES[overPip(foe)] !== undefined;
+export const standsOver = (foe: string | null | undefined): foe is string => foe != null && castUrl(overPip(foe)) !== undefined;
 
 /** Pip on the chart, `high` px from his soles to his feelers, his feet where `into` begins. */
 export function layMark(into: HTMLElement, high: number, still: boolean): void {
   const sprite = SPRITES["mark"]!, [l, t, w, h] = sprite.box.map((n) => n * high) as unknown as Box, style = document.createElement("style");
-  const el = drawn({ figure: { ...MARK, h: high }, sprite, url: FILES["mark"]!, box: [l, t, w, h], over: null }, null, still);
+  const el = drawn({ figure: { ...MARK, h: high }, sprite, url: castUrl("mark")!, box: [l, t, w, h], over: null }, null, still);
   Object.assign(el.style, { left: `${l}px`, top: `${t}px`, width: `${w}px`, height: `${h}px` });
   style.textContent = figureStyle;
   into.replaceChildren(style, el);
