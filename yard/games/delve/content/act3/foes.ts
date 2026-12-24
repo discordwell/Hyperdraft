@@ -144,10 +144,12 @@ export const stepOf = (hard: boolean, turn: number): number => Math.round(HOUSE.
 /** The moves of the house its rule names. */
 export const HOUSE_MOVES = { nears: "Come Nearer", step: "Step", rises: "Get Up" } as const;
 /**
- * The King in gold (mechanics/course/foes/kinggold.ts): his number as he comes in, what he hangs on after each of his
- * moves, and what his menders hang on him at each notch of his health bar, which is cut in `parts`. Regular and Hard.
+ * The King in gold (mechanics/course/foes/kinggold.ts): his number as he comes in, what he hangs on after his first
+ * move, twice as much after each one since, and in how many `parts` his health bar is cut. Regular and Hard. So with
+ * nothing taken off it his number on Hard is 8, 16, 32, 64, 128, 256: his first blow, on turn two, is no harder than The
+ * King's of the other fight, and nobody stands before the last ones who takes nothing off.
  */
-export const GOLD: { readonly [k in "hp" | "starts" | "each" | "patch"]: readonly [number, number] } & { readonly parts: number } = { hp: [2000, 4000], starts: [16, 20], each: [4, 6], patch: [10, 10], parts: 4 };
+export const GOLD: { readonly [k in "hp" | "starts" | "each"]: readonly [number, number] } & { readonly parts: number } = { hp: [1200, 2000], starts: [6, 8], each: [6, 8], parts: 8 };
 
 const CALL_THE_ROWS = "Call the Rows";
 /** His one move of two unlike hits: the first of them reaches past her walls. */
@@ -264,7 +266,7 @@ const FOES = {
   kinggold: {
     name: "The King", hp: GOLD.hp, role: "boss",
     opener: [move("Put On the Gold", null), move("First Blow", "fist", unless("warmth", hit(GOLD.starts)))],
-    moves: [move("Two Blows", "fist", hit(GOLD.starts, 2)), move(GREAT_BLOW, "reach", reach(GOLD.starts)), move("Blow", "fist", hit(GOLD.starts))],
+    moves: [move("Two Blows", "fist", hit(GOLD.starts, 2)), move(GREAT_BLOW, "reach", reach(GOLD.starts))],
   },
 } as const satisfies Record<Act3Key, Foe>;
 export const ACT3_FOE_KEYS = Object.keys(FOES) as Act3Key[];

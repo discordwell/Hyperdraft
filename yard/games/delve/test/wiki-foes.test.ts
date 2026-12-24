@@ -113,10 +113,9 @@ describe("The King's page", () => {
     expect(gold!.lines).toEqual([
       "Turn 1, Put On the Gold: does nothing.",
       "Turn 2, First Blow: a blow as hard as his number, unless you have the shield that takes the King's first blow.",
-      "From turn 3 on, these 3 in order, round and round:",
+      "From turn 3 on, these 2 in order, round and round:",
       "Two Blows: two blows, each as hard as his number.",
       "The Great Blow: a blow as hard as his number (reaches past your walls).",
-      "Blow: a blow as hard as his number.",
     ]);
   });
 

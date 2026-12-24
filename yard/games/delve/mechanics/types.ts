@@ -692,16 +692,20 @@ export type FoeSign = {
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
     | "opens" | "crumbles"
     /**
-     * This card of hers, or on him what is no hit (his Cracks), knocks a piece of gold off the King; his menders hang more
-     * on him at a notch of his health; or he does after his move. `n`: the number he has then.
+     * The King in gold. This card of hers, or on him what is no hit (his Cracks), takes `off` from his number; his menders
+     * hang all of it back on him at a notch of his health; or he hangs more on after his move. `n`: the number he has
+     * then, `whole`: what it is with nothing off it. Or the rest of this card's hit is lost, since it brought him to a notch.
      */
-    | "chips" | "patched" | "gilds";
+    | "chips" | "patched" | "gilds" | "closes";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */
   readonly n?: number;
   /** The card or thing of hers that brought it about (`steps`, `holds`). */
   readonly by?: number;
+  /** What came off the King's number (`chips`), and what it is with nothing off it (`chips`, `patched`, `gilds`). */
+  readonly off?: number;
+  readonly whole?: number;
 };
 
 /**
@@ -727,6 +731,8 @@ export type FoeState = {
   hangs?: true;
   /** The number on it. */
   n?: number;
+  /** What that number is with nothing taken off it. */
+  whole?: number;
   /** What one card must take from it in a Work, now, for it to give something up. */
   asks?: number;
   /** The foes that lie fallen for it, by uid, the next to get up first. */

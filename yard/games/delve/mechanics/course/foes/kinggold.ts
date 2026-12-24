@@ -1,8 +1,12 @@
 // The King in gold (2026-12-24), one of the three ways he fights at the end. One number is his skin and his blow at once,
-// and it stands on his breastplate (`FoeState.n`). Whatever would take less health from him than that does nothing, but it
-// knocks a plate off, and the number is one less. What does as much or more gets in whole. He hangs more plates on
-// after each of his moves, and his menders some at each notch of his health, in her Work too: so small hits make his blow
-// weaker and open the way for a big one, and a Work that comes past a notch meets a harder man.
+// and it stands on his breastplate (`FoeState.n`). What would take less health from him than that does him no harm, but it
+// comes off the number; what would take as much or more gets in whole. He strikes as hard as what is left. So a small hit
+// makes his blow weaker and opens the way for the next one, whatever the number is, and nobody who hits him at all is ever
+// shut out: with one off for each hit, as he had it for a day, a deck of hits of 72 stood before a 75 and got in no more.
+//
+// After each of his moves he hangs more on, twice as much each time. His health bar has notches: no hit takes him past the
+// next one, and there his number is whole again (`FoeState.whole`), in her Work too. So he opens and closes, however hard
+// she hits: at 4000 health the strongest test player's packs had him down in 3 to 6 turns with hits of up to 1600.
 //
 // There is one way in (`gold`), and everything of hers that hurts him takes it: a hit laid, from a thing that stands, from a
 // wall as he strikes it or from her Guard (`lets`), and what is no hit, his Cracks and a man who falls on him (`loses`).
@@ -17,73 +21,93 @@ import type { Foe, FoeCtx } from "./foe.ts";
 
 const on = (hard: boolean): 0 | 1 => (hard ? 1 : 0);
 const goldOn = ({ me }: FoeCtx): number => me.n ?? 0;
+const him = (x: FoeCtx) => enemyByUid(x.es, x.foe as EnemyUid)!;
+const cracksOn = (x: FoeCtx): number => him(x).statuses[CRACKS] ?? 0;
 
-/** Whether what would take `n` health gets in, whole; where not, it knocks a plate off him, said of `what`. */
+/** What the page draws with his number: how much came `off`, and what it is with everything on him. */
+const says = (x: FoeCtx, kind: "chips" | "patched" | "gilds", what: FoeSign["on"], off?: number): void =>
+  x.sign(kind, what, goldOn(x), undefined, { whole: x.me.whole!, ...(off === undefined ? {} : { off }) });
+
+/** Whether what would take `n` health gets in, whole; where not, it comes off his number, said of `what`. */
 function gold(x: FoeCtx, n: number, what: FoeSign["on"]): boolean {
-  if (n >= goldOn(x)) return true;
-  x.me.n = goldOn(x) - 1;
-  x.sign("chips", what, x.me.n);
+  if (n <= 0 || n >= goldOn(x)) return true;
+  x.me.n = goldOn(x) - n;
+  says(x, "chips", what, n);
   return false;
 }
 
-function hangs(x: FoeCtx, more: number, as: "gilds" | "patched"): void {
-  x.me.n = goldOn(x) + more;
-  x.sign(as, { foe: x.foe }, x.me.n);
+/** More on him, on the number as it is and as it is whole. */
+function more(x: FoeCtx, n: number): void {
+  x.me.n = goldOn(x) + n;
+  x.me.whole = (x.me.whole ?? 0) + n;
 }
 
-/** How many notches of his bar his health is at or under. */
-function behind({ es, foe }: FoeCtx): number {
-  const { hp, maxHp } = enemyByUid(es, foe as EnemyUid)!;
-  return Array.from({ length: GOLD.parts - 1 }, (_, i) => i + 1).filter((i) => hp * GOLD.parts <= maxHp * i).length;
+/** The health he has left until his next notch, or until he falls. */
+function toNotch(x: FoeCtx): number {
+  const { hp, maxHp } = him(x);
+  const left = Array.from({ length: GOLD.parts }, (_, i) => Math.floor((maxHp * i) / GOLD.parts)).filter((at) => at < hp);
+  return hp - left.at(-1)!;
 }
 
-/** At each notch he has come past since this was last asked his menders hang gold on him, unless she has their bucket. */
-function patched(x: FoeCtx): void {
-  const now = behind(x), was = Number(x.me.own?.["past"] ?? 0);
-  if (now <= was) return;
+/** At each notch he has come to since this was last asked his number is whole again, unless she has his menders' bucket. */
+function closes(x: FoeCtx): void {
+  const { hp, maxHp } = him(x);
+  const now = Array.from({ length: GOLD.parts - 1 }, (_, i) => Math.floor((maxHp * (i + 1)) / GOLD.parts)).filter((at) => hp <= at).length;
+  if (now <= Number(x.me.own?.["past"] ?? 0)) return;
   x.me.own = { ...x.me.own, past: now };
-  if (!x.es.run.flags.includes(KIT.dew)) hangs(x, GOLD.patch[on(x.hard)] * (now - was), "patched");
+  if (x.es.run.flags.includes(KIT.dew) || goldOn(x) === x.me.whole) return;
+  x.me.n = x.me.whole!;
+  says(x, "patched", { foe: x.foe });
 }
 
-const cracksOn = (x: FoeCtx): number => enemyByUid(x.es, x.foe as EnemyUid)?.statuses[CRACKS] ?? 0;
-
-/** Whether his Cracks, which bite as his turn starts, have still to knock a plate off him before he strikes. */
-const cracksToCome = (x: FoeCtx): boolean => x.me.own?.["bitten"] !== x.es.enc.turn && cracksOn(x) > 0 && cracksOn(x) < goldOn(x);
+/** What his Cracks, which bite as his turn starts, have still to take off his number before he strikes. */
+const cracksToCome = (x: FoeCtx): number => (x.me.own?.["bitten"] !== x.es.enc.turn && cracksOn(x) < goldOn(x) ? cracksOn(x) : 0);
 
 export const kinggold: Foe = {
-  says: () => "A hit for less than the number on him does nothing but knock a plate off, and the number falls by 1. He hits as hard as the number.",
+  says: () => "A hit for less than the number on him comes off the number and does him no harm. He hits as hard as the number that is left.",
   more: [
-    `The number on his breastplate is ${GOLD.starts[0]} as he comes in, ${GOLD.starts[1]} on Hard. After each of his moves he hangs more plates on: ${GOLD.each[0]} more, ${GOLD.each[1]} on Hard.`,
-    "What does as much as the number or more gets in whole, and the number stays as it is.",
-    "Each hit counts by itself, with everything that makes it bigger in it, as Undermined does. So a card that hits three times for less knocks three plates off.",
+    `The number on his breastplate is ${GOLD.starts[0]} as he comes in, ${GOLD.starts[1]} on Hard. After each of his moves he hangs more plates on: ${GOLD.each[0]} the first time, ${GOLD.each[1]} on Hard, and twice as many each time after.`,
+    "A hit for as much as the number or more gets in whole, and the number stays as it is.",
+    "Each hit counts by itself, with everything that makes it bigger in it, as Undermined does. So a card that hits three times may open him with the first two and get in with the third.",
     "Cracks count as one hit, all of them together, as his turn starts. So does what a wall strikes back, and a Hall Miner who falls on him.",
-    `His health bar has ${GOLD.parts - 1} notches. As he comes past one, in the middle of your Work too, his menders hang ${GOLD.patch[0]} more on him, ${GOLD.patch[1]} on Hard, unless you have their bucket.`,
+    `His health bar has ${GOLD.parts - 1} notches, and no hit takes him past the next one: the rest of it is lost. There his menders hang everything back on him that came off, in the middle of your Work too, unless you have their bucket.`,
     "He has no Rise: whatever would give him some puts as much on the number.",
   ],
   // His blow is on his breastplate, in the dark as well.
   seen: true,
   enters: (x) => {
-    x.me.n = GOLD.starts[on(x.hard)];
-    x.me.own = { past: 0 };
+    x.me.n = x.me.whole = GOLD.starts[on(x.hard)];
+    x.me.own = { past: 0, hung: 0 };
   },
   // Rise would be a second number beside his: a keepsake of hers gives it as he comes in, and the dark as it draws in.
   readies: (x) => {
     if (x.rise <= 0) return;
-    x.me.n = goldOn(x) + x.rise;
+    more(x, x.rise);
     changeStacks(x.es, { unit: "enemy", uid: x.foe as EnemyUid }, RISE, -x.rise);
   },
-  lets: (x, hit) => (gold(x, x.meets(hit.amount), { card: hit.card }) ? hit.amount : 0),
+  lets: (x, hit) => {
+    // Cracks that bit in her Work may have brought him to a notch.
+    closes(x);
+    return gold(x, x.meets(hit.amount), { card: hit.card }) ? hit.amount : 0;
+  },
+  most: toNotch,
   loses: (x, n) => {
     if (x.es.enc.phase === "enemy" && n === cracksOn(x)) x.me.own = { ...x.me.own, bitten: x.es.enc.turn };
-    return gold(x, n, { foe: x.foe }) ? n : 0;
+    return gold(x, n, { foe: x.foe }) ? Math.min(n, toNotch(x)) : 0;
   },
-  landed: patched,
-  blow: (x, as) => ({ amount: goldOn(x) - (cracksToCome(x) ? 1 : 0), times: as.times }),
+  landed: (x, hit, dealt) => {
+    if (dealt.amount > dealt.lost) x.sign("closes", { card: hit.card });
+    closes(x);
+  },
+  blow: (x, as) => ({ amount: goldOn(x) - cracksToCome(x), times: as.times }),
   after: (x) => {
-    // What was no hit of hers, the Cracks above all, may have brought him past a notch.
-    patched(x);
-    hangs(x, GOLD.each[on(x.hard)], "gilds");
+    // What was no hit of hers, the Cracks above all, may have brought him to a notch.
+    closes(x);
+    const hung = Number(x.me.own?.["hung"] ?? 0);
+    x.me.own = { ...x.me.own, hung: hung + 1 };
+    more(x, GOLD.each[on(x.hard)] * 2 ** hung);
+    says(x, "gilds", { foe: x.foe });
   },
-  // What his moves strike for in the content is his number as he comes in.
-  blows: (x) => goldOn(x) - GOLD.starts[on(x.hard)],
+  // What his moves strike for in the content is his number as he comes in, once and twice by turns.
+  blows: (x) => (goldOn(x) - GOLD.starts[on(x.hard)]) * 1.5,
 };

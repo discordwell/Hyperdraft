@@ -209,7 +209,7 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
       return [{ amount: evalAmount(es, now.amount, by), times: evalAmount(es, now.times, by) }];
     });
   };
-  const sign: FoeCtx["sign"] = (kind, on, n, by) => say(es, { foe, kind, on, ...(n === undefined ? {} : { n }), ...(by === undefined ? {} : { by }) });
+  const sign: FoeCtx["sign"] = (kind, on, n, by, gold) => say(es, { foe, kind, on, ...(n === undefined ? {} : { n }), ...(by === undefined ? {} : { by }), ...gold });
   return {
     es,
     c,
