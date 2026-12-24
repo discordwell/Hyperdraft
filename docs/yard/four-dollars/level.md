@@ -67,10 +67,12 @@ So few runs cannot show whether either makes a run harder to win, and no hit was
 | No last blow | 2.3 | 3.7 |
 | The last blow | 5.0 | 7.6 |
 | None from somebody who showed none as your turn began | 2.4 | 5.9 |
-| And the Torpedo of turn 2 coming in with his drum to load (`hardAtIt`) | 2.9 on ten of them, where the row above is 2.9 too | 3.3 |
-| Everybody who comes in getting ready first, tried and left out | not counted | -0.1 |
+| And the Torpedo of turn 2 coming in with his drum to load (`hardAtIt`) | 3.1 | 3.3 |
+| And one Torpedo at a time, and the second Union Man a move ahead of the first (`upTo: 1`, `skip: 1`): **as it stands** | 2.1 | 7.2 |
+| Instead of that, the last men no sooner than on Regular, tried and left out | -0.5 | not counted |
+| Instead of that, everybody who comes in getting ready first, tried and left out | not counted | -0.1 |
 
-An untouched hall now swings for 17 on turn 2, 48 on turn 3 and 70 on turn 4, where it was 35, 30 and 97. So turn 2 is for talking and turn 3 is the one to be ready for. Most of these fights still cost nothing, and one or two in twelve take 16 to 34 health on turn 3. The dearest of each row was played again by hand from there, and the hand had an answer to all of it: the player had chosen to close the case under the blows instead. In whole runs of that day the same fight took far more than on these boards, so count it there again before you make it heavier.
+With the hall of the fourth row the average was right and the worst turn was not: a deck that had put nobody down met all seven at once, and they swung for 90 on turn 3 (two Picket Signs, two Torpedoes' bursts, the Dick and the Goon). As it stands an untouched hall swings for 32 on turn 2, for 36 on turn 3 or 57 to 62 when the last men are in by then, and for 25 to 45 on turn 4. No second Torpedo comes in while the first stands; whoever has put him down meets the second with his gun up. A middling deck with no attack in its hand on that turn 3 was played on by hand against 62: 31 lost, 28 left, and it could block most of turn 4. What the middling decks lose now they lose mostly on turn 2, to the Miner and the second Union Man together. Both rules count on Regular too. So look at the worst turn of a room beside its average (what comes if nobody is down yet), and keep it at about 60 or less before turn 4.
 
 What each hard case of Act 3 takes from the strongest now, on six boards each: The Bailiff Calls 0, The Undertaker 1, The Other Mr. Sloane 6, The Quiet House 8, The Athenaeum Choir 9, Every Death in Harrow 14, Ashworth's Mirrors 15, The Croupier 29. The first two were the ones to give more to, and the Croupier the one to leave alone.
 
