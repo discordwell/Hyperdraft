@@ -4,6 +4,7 @@
 
 import type { DoorName, Told } from "./door.ts";
 import type { Heard } from "./cues.ts";
+import { CASE_OPENS } from "./cues.ts";
 import type { SoundId } from "./patches.ts";
 
 /** A row climbs a step with each. */
@@ -40,6 +41,9 @@ const TOLD: { readonly [N in DoorName]: (t: Told) => readonly Heard[] } = {
   place: row("door.open", 0),
   painting: row("paint.lay", 0),
   act: () => [{ sound: "act.card", note: 0 }],
+  // Lighter than those who come at him.
+  tread: (t) => [{ sound: `step.${t.floor ?? "wood"}`, db: -3 }],
+  file: () => [{ sound: "case.open", ...CASE_OPENS }],
   bell: row("phone.ring", 0),
   knock: row("door.knock", 0),
   door: row("door.open", 0),

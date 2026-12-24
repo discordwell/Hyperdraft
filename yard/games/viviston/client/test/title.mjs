@@ -51,9 +51,9 @@ try {
     /** Presses it, and holds her on the title once the page she goes to stands: until she sets out nothing of that page is seen there. The stumps of her arms hung from her, and one corner lay on the other (found 2026-12-24). */
     const waits = async (control, what) => {
       const news = () => p.evaluate((q) => [...document.querySelectorAll(q)].map((e) => getComputedStyle(e).opacity).join(), what), all = (o) => (now) => now !== "" && now.split(",").every((n) => n === o);
-      await p.evaluate(() => { const go = () => { if (document.querySelector(".hf-start:not(#hf-leaving *)") === null) document.documentElement.dataset.turnTo = "held"; else requestAnimationFrame(go); }; go(); });
+      await p.evaluate(() => { const root = document.documentElement, holds = () => { if (root.dataset.turnTo === undefined && document.querySelector(".hf-start:not(#hf-leaving *)") === null) root.dataset.turnTo = "held"; }; globalThis.held = new MutationObserver(holds); held.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-turn-to"] }); });
       await press(on(control)); await p.waitForFunction(() => document.body.dataset.travels === "waits" && document.querySelector('.hf-dark:not([data-up="true"])') === null); await p.waitForTimeout(1500); await picture(`waits-${control}`);
-      const before = await news(); check(`she waits on the title, and nothing of the next page is there yet: ${before}`, all("0")(before)); await p.evaluate(() => { delete document.documentElement.dataset.turnTo; }); await p.waitForTimeout(3000); const after = await news(); check(`and then all of it is: ${after}`, all("1")(after));
+      const before = await news(); check(`she waits on the title, and nothing of the next page is there yet: ${before}`, all("0")(before)); await p.evaluate(() => { held.disconnect(); delete document.documentElement.dataset.turnTo; }); await p.waitForTimeout(3000); const after = await news(); check(`and then all of it is: ${after}`, all("1")(after));
     };
     /** Does so many of its steps, and stands at the next one. */
     const learns = async (many, named) => {

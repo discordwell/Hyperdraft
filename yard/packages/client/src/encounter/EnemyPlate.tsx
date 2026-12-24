@@ -20,7 +20,7 @@ import { CAST } from "../assets/cast.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { ENEMY_PRESS } from "../shared/session/profile.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
-import { EnemyFace, KindFace, PersonFace, hasKindFace } from "../shared/ui/Face.tsx";
+import { EnemyFace, KindFace, PersonFace, hasKindFace, plateFigure } from "../shared/ui/Face.tsx";
 import { NameLabel, isProperName, useNamedOnce } from "../shared/ui/NameUnder.tsx";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -28,7 +28,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { guideMarks } from "./guide.ts";
 import type { IntentContext } from "./chips.ts";
-import { aimChip, clearedFlags, swapChip } from "./chips.ts";
+import { aimChip, clearedFlags, swapChip, waitsInLine } from "./chips.ts";
 import { Drawing, Sym, TRAIT_GLYPH } from "../shared/ui/Sym.tsx";
 import { Holds } from "./Holds.tsx";
 import { stepsOf } from "./beats.ts";
@@ -81,7 +81,7 @@ function ClearTag(props: { readonly m: EncounterModel; readonly then: IfClearedV
   const right = props.plate.x + props.plate.w + 6 * u + w <= m.layout.backdrop.w - 8;
   return (
     <span data-clear-tag={props.then.then} data-door-brings={props.then.comes.length === 0 ? undefined : whoComes(props.then.comes)} style={{ position: "absolute", top: -5 * u, ...(right ? { left: props.plate.w + 6 * u } : { right: props.plate.w + 6 * u }), zIndex: 1, display: "inline-flex", padding: 3 * u, borderRadius: 8 * u, background: "var(--aim-tag)", boxShadow: "var(--shadow-hard)" }}>
-      <IntentChip chip={aimChip(props.then)} u={u * 0.82} act={m.act} reduced={props.reduced} />
+      <IntentChip chip={aimChip(props.then)} u={u * 0.82} m={m} reduced={props.reduced} />
       {/* act1-tuned: the blow passes the case and sets a flag (IfClearedView.text); the clue beside it, the chip's tooltip says it. */}
       {clearedFlags(props.then).length > 0 && (
         <span data-clear-flag="true" style={{ display: "inline-flex", alignSelf: "center", color: "var(--on-plate)" }}>
@@ -102,7 +102,7 @@ const SWAP_W = 76;
 function SwapTag(props: { readonly m: EncounterModel; readonly had: number; readonly reduced: boolean }) {
   return (
     <span data-swap-tag={props.had} style={{ display: "inline-flex", flex: "none" }}>
-      <IntentChip chip={swapChip(props.had)} u={props.m.layout.u * 0.82} act={props.m.act} reduced={props.reduced} />
+      <IntentChip chip={swapChip(props.had)} u={props.m.layout.u * 0.82} m={props.m} reduced={props.reduced} />
     </span>
   );
 }
@@ -139,7 +139,7 @@ function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; read
   const u = m.layout.u;
   const who = m.enc.down?.find((x) => x.uid === d.uid);
   const known = who ?? snap.knownEnemies.get(d.uid) ?? null;
-  const figure = snap.knownEnemies.get(d.uid)?.figure ?? null;
+  const figure = plateFigure(snap.knownEnemies.get(d.uid));
   const person = known?.cast == null ? null : (CAST[known.cast] ?? null);
   // Whoever has him up so soon may be gone as this turn ends (the sons, with the register laid out): then he does not stand with your next one, and the plate has his own time.
   const soon = who?.soon;
@@ -158,7 +158,7 @@ function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; read
         <Drawing svg={TRAIT_GLYPH["gets_up"]!} size={Math.max(14, 20 * u)} name="gets_up" />
         {turns}
       </span>
-      {props.swap !== null && <IntentChip chip={swapChip(props.swap)} u={u * 0.82} act={m.act} reduced={props.reduced} />}
+      {props.swap !== null && <IntentChip chip={swapChip(props.swap)} u={u * 0.82} m={m} reduced={props.reduced} />}
     </div>
   );
 }
@@ -235,8 +235,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   // Not yours to hit: no health to watch, and a trait of theirs says why.
   const untouchable = m.enc.enemies.find((x) => x.uid === uid)?.untouchable === true;
   const person = cast === null ? null : (CAST[cast] ?? null);
-  // A cast with no portrait ("a yard man") shows the face of the figure it is drawn as (art top-up 3).
-  const figure = snap.knownEnemies.get(uid)?.figure ?? null;
+  const figure = plateFigure(snap.knownEnemies.get(uid));
   const title = cast === null || known === null ? name : `${name} · ${known.name}`;
   const named = useNamedOnce(person !== null && cast !== null && isProperName(cast) ? person : null);
   const phone = layout.phone === true;
@@ -434,6 +433,6 @@ function useEnemyTip(m: EncounterModel, uid: number, title: string, hp: string):
   const taught = useSnap().profile.taught.includes(ENEMY_PRESS);
   const e = m.enc.enemies.find((x) => x.uid === uid);
   const pattern = store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null;
-  const ctx: IntentContext = { actor: e?.statuses ?? null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
+  const ctx: IntentContext = { actor: e?.statuses ?? null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats), ...(e === undefined ? {} : { inLine: waitsInLine(m.enc, e.uid) }) };
   return { title, page: e === undefined ? null : `e:${e.enemy}`, line: hp, ...(taught ? {} : { press: "Press for its moves." }), extra: patternTip(pattern, e?.intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx) };
 }

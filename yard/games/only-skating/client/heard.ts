@@ -7,6 +7,7 @@
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, Cue, CueTable, Settings, SoundAsk, Weight } from "../../../packages/shell/src/game.ts";
+import { TURNS_BY } from "../../../packages/shell/src/stage/fx/fx.ts";
 import { CROSSES, STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { ACT_LEAD, windowPause } from "../../../packages/shell/src/stage/weight.ts";
 import { NOTE_HZ, SWINGS } from "../audio/patches.ts";
@@ -17,9 +18,10 @@ import { FOE_EV } from "../mechanics/line/foes.ts";
 import type { GlyphName, Kind, Shape, SkateObs } from "./shape.tsx";
 import { FIG, ZONE, foeAt, mechOf } from "./shape.tsx";
 import { FIVES, isFive, type Trick } from "./skin/tricks.ts";
-import { fallsFor, hasLegs, wornBy } from "./bodies.ts";
+import { fallsFor, hasLegs, treadOf, wornBy } from "./bodies.ts";
+import { litBy } from "./boss-comes.ts";
 import { PACE } from "./pace.ts";
-import { HOLDS } from "./turns.ts";
+import { DEALT_AFTER, HOLDS } from "./turns.ts";
 import { breathOf } from "./playback.ts";
 import { SLAM_LANDS, trickFor } from "./skin/plays.ts";
 import { BOOT, DIE, LEAVES, goesOver } from "./skin/below/names.ts";
@@ -227,6 +229,8 @@ function comesAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly A
   // His boots as he sets out, and none where he stands beside her since the blow before, or never leaves his place for it, nor
   // where he goes on legs of his own: then he is heard at each foot he sets down, by the picture (skin/figures.ts).
   const walks = b.there === true || (b.with === BOOT && b.swing === "sweep") || (at.level !== "off" && hasLegs(foeAt(at, b.who) ?? ""));
+  // Who blows at her is heard, two reeds that do not agree, as low as he is wide.
+  if (b.sends === "blare" && at.level !== "off") return [{ sound: "mark.whistled", rate: 0.42, gain: 5, after: 170 }];
   return [...(walks ? [] : [{ sound: `foe.comes.${size}`, ...((b.raises ?? 0) > 0 ? { after: b.raises! } : {}) } satisfies Ask]), ...(at.level === "off" ? [] : [swingAsk(size)])];
 }
 
@@ -337,7 +341,7 @@ function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEve
 // ---- what is put on somebody ------------------------------------------------------------------------------------------------
 
 /** A stamp on her that is hers to be glad of. */
-const HERS: ReadonlySet<string> = new Set<GlyphName>(["grip", "held", "closing"]);
+const HERS: ReadonlySet<string> = new Set<GlyphName>(["grip", "held", "closing", "upgrade"]);
 /** And one with a voice of its own: how it is done to her. */
 const DONE_TO_HER: Readonly<Partial<Record<GlyphName, SkateSound>>> = { whistled: "mark.whistled", grabbed: "mark.grabbed", roped: "mark.roped", sand: "mark.sanded" };
 
@@ -394,12 +398,12 @@ function closeIn(cue: EventCue, beats: readonly Beat[]): readonly Ask[] {
 
 const isBoss = (caseId: string): boolean => game.content.cases[caseId as keyof typeof game.content.cases]?.tier === "boss";
 
-/** A boss comes into the fight: on his feet a step, and then another; the Pay Wagon on its tracks, as the stage rolls it in; the Town Clock is there already, and its bell is struck once; so is the Giant, who has a hammer to put down. */
+/** A boss comes into the fight: on his feet a step, and then another; the Pay Wagon on its tracks, as the stage rolls it in; the Town Clock is there already, and its bell is struck once; so is the Giant, who has a hammer to put down (boss-comes.ts). */
 function bossIn(caseId: string, at: At): readonly Ask[] {
   if (!isBoss(caseId)) return [];
   const screen = at.obs?.screen, is = (who: string): boolean => screen?.view === "encounter" && screen.enemies.some((e) => e.enemy === who);
-  if (is("town_clock")) return [{ sound: "clock.strikes", after: 420, dip: 9 }];
-  if (is("giant")) return [{ sound: "boss.step", after: 420, rate: 0.7, dip: 9 }];
+  const lit = screen?.view === "encounter" ? screen.enemies.map((e) => litBy(e.enemy as string)).find((x) => x !== null) : undefined;
+  if (lit) return at.level === "off" ? [{ ...lit.land, dip: 9 }] : [{ ...lit.lift, after: lit.lifts }];
   return [is("pay_wagon") ? { sound: "boss.rolls", after: 330, dip: 9 } : { sound: "boss.step", after: 620, dip: 9 }];
 }
 
@@ -451,13 +455,13 @@ function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[
       // On its page the card comes to the middle first and is heard as it turns over (closer.tsx).
       return [{ sound: "card.fixed", after: heldFor(beats) === 0 ? 0 : PACE.short }];
     case "encounterStarted":
-      // Into a boss's fight she rolls, and then he takes a step.
-      return [{ sound: "board.push" }, ...bossIn(e.case, at)];
+      // Into a boss's fight she rolls, on her wheels alone, and then he takes a step.
+      return [{ sound: isBoss(e.case) ? "board.roll" : "board.push" }, ...bossIn(e.case, at)];
     case "encounterEnded":
       // The cards she may take one of come in and are turned over, with the coin, over the sound of a fight won. One that
       // wins the run is heard as the run's.
       if (e.result !== "victory" || at.obs?.screen.view === "over") return [];
-      return [{ sound: "fight.won", after: 120 }, ...dealtAsks(at, PAGE)];
+      return [{ sound: "fight.won", after: 120 }, ...dealtAsks(at, DEALT_AFTER)];
     case "runEnded":
       // The last of them is still falling as the page turns; one lost is heard from the blow that ends her on (`herEnd`).
       return e.result === "won" ? [{ sound: "run.won", after: 420, dip: 14 }] : [];
@@ -478,14 +482,17 @@ function rowAt(cue: Cue<GameEvent>, way: "from" | "to"): number {
   return Math.min(7, Math.max(0, row.indexOf(cue.event)));
 }
 
-/** A card's flight: drawn, each of a hand a little higher than the one before; played; or put away, each a little lower. */
-function cardAsk(b: BeatOf<"card">, cue: Cue<GameEvent>): Ask {
-  if (b.to === ZONE.hand) return { sound: "card.draw", rate: 1 + 0.035 * rowAt(cue, "to") };
-  if (b.to === ZONE.line) return { sound: "card.play" };
-  return b.to === ZONE.exhausted ? { sound: "card.gone" } : { sound: "card.slide", rate: 1 - 0.03 * rowAt(cue, "from") };
+/** A card's flight: drawn, each of a hand a little higher than the one before, and heard again as it is edge on; played; or put away, each a little lower. */
+function cardAsks(b: BeatOf<"card">, cue: Cue<GameEvent>): readonly Ask[] {
+  if (b.to === ZONE.hand) {
+    const rate = 1 + 0.035 * rowAt(cue, "to");
+    return [{ sound: "card.draw", rate }, ...(b.turns === true ? [{ sound: "card.flip" as const, after: (FLIGHT * TURNS_BY) / 2, rate, gain: -5 }] : [])];
+  }
+  if (b.to === ZONE.line) return [{ sound: "card.play" }];
+  return [b.to === ZONE.exhausted ? { sound: "card.gone" } : { sound: "card.slide", rate: 1 - 0.03 * rowAt(cue, "from") }];
 }
 
-/** How long a card is on its way to the line. */
+/** How long a card is on its way: to the line, or out of the pile. */
 const FLIGHT = 200;
 
 /** Whether she rides on here: the turn is over and nothing is landed. She is off as it is pressed, whatever her ride sets going first. */
@@ -509,6 +516,9 @@ function hersHits(children: Extract<Cue<GameEvent>, { readonly t: "block" }>["bl
   const his = children.findIndex((e) => "e" in e && e.e === "mech" && e.by === DEBT);
   return (his < 0 ? children : children.slice(0, his)).some((e) => "e" in e && e.e === "hit");
 }
+
+/** Whether whoever comes in here is heard by his own feet. */
+const walksIn = (cue: Cue<GameEvent>): boolean => cue.t === "event" && cue.event.e === "arrived" && treadOf(String(cue.event.def)) !== null;
 
 /** Every sound of a cue, from the beats it was given. */
 export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats: readonly Beat[]): readonly Ask[] {
@@ -539,11 +549,13 @@ export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats
         out.push(...stampAsks(b));
         break;
       case "arrive":
-        // A boss's coming in is the fight's beginning (`bossIn`).
-        if (b.from !== "floor" && !(at.before?.screen.view !== "encounter" && at.obs?.screen.view === "encounter" && isBoss(at.obs.screen.case.id))) out.push({ sound: "foe.comes.2", gain: -2 });
+        // What lights a boss is heard as it does, however soon a press has brought it on.
+        if (b.drops !== undefined && cue.t === "event" && cue.event.e === "arrived") out.push({ ...litBy(String(cue.event.def))!.land, dip: 9 });
+        // A boss's coming in is the fight's beginning (`bossIn`); one on his own feet is heard by them, as they come down (skin/goes.ts, skin/figures.ts).
+        if (b.from !== "floor" && !(at.before?.screen.view !== "encounter" && at.obs?.screen.view === "encounter" && isBoss(at.obs.screen.case.id)) && !walksIn(cue)) out.push({ sound: "foe.comes.2", gain: -2 });
         break;
       case "card":
-        out.push(cardAsk(b, cue));
+        out.push(...cardAsks(b, cue));
         if (b.to === ZONE.line) {
           const line = lineAt(at.obs), had = lineAt(at.before);
           const now = line !== null && line.tricks > 0 ? line : { tricks: (had?.tricks ?? 0) + 1, times: had?.times ?? 1 };

@@ -16,7 +16,7 @@
 
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { CardFaceView, CardSymbol, CardUid, EndTurnPlan, Sym as SymId, SymbolPool } from "@yard/core";
+import type { CardFaceView, CardSymbol, CardUid, CardView, EndTurnPlan, Sym as SymId, SymbolPool } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { slipRects, spendSlotRects } from "../shared/layout/encounter.ts";
@@ -53,7 +53,7 @@ import { slideIn } from "./slide.ts";
 import type { PlayAfter } from "./targeting.ts";
 import type { PennantState } from "./pulp.tsx";
 import { ClipFace, StruckSym } from "./ClipFace.tsx";
-import { struckOn } from "./waste.ts";
+import { struckOn, summed } from "./waste.ts";
 import { CostsTomorrow, TwiceSign } from "./Slept.tsx";
 import { COSTS_TOMORROW, sleptWords, wakesHim } from "./twice.ts";
 import { Clip } from "../shared/ui/His.tsx";
@@ -182,6 +182,13 @@ function PoolSyms(props: { readonly pool: SymbolPool; readonly size: number; rea
       ))}
     </>
   );
+}
+
+/** What the cards he played that have Both still give as the turn ends, on the one ticket all of them share. */
+function bothWords(cards: readonly CardView[]): TipWords {
+  const [one, ...more] = cards;
+  if (more.length > 0) return { page: "t:both", title: "Both", line: `You played ${cards.length} cards with Both. Their symbols still go on the case when you end your turn.` };
+  return { page: "t:both", title: `${cardName(one!)}, Both`, line: `You played it, and its symbols (${one!.symbols.join(", ") || "none"}) still go on the case when you end your turn.` };
 }
 
 /** What a card in a slot gives as the turn ends. One whose symbols a room's rule has struck gives nothing for them, not even a wild. */
@@ -344,13 +351,13 @@ type WildRow = { readonly is: "comes" | "near" | "rest"; readonly n: number; rea
  * (a player's first half hour, 2026-12-23): nothing showed that the four have to come in one turn, and for a whole fight he
  * waited for those of the turns before. On a phone, where it lies over the room, it comes with the first card.
  */
-export function wildRow(w: { readonly comes: number; readonly near: { readonly card: number; readonly wilds: number; readonly name: string } | null; readonly kinds: ReadonlySet<SymId>; /** Two that fit nothing give the wild, and say so themselves. */ readonly floor: boolean; readonly rule: { readonly threshold: number; readonly wilds: number; readonly allFive: number }; readonly floorRule: { readonly minSpent: number; readonly wilds: number } | null; readonly phone: boolean }): WildRow | null {
+export function wildRow(w: { readonly comes: number; readonly near: { readonly card: number; readonly wilds: number; readonly name: string } | null; readonly kinds: ReadonlySet<SymId>; /** A wild lies among them: it is none of the different ones. */ readonly wild: boolean; /** Two that fit nothing give the wild, and say so themselves. */ readonly floor: boolean; readonly rule: { readonly threshold: number; readonly wilds: number; readonly allFive: number }; readonly floorRule: { readonly minSpent: number; readonly wilds: number } | null; readonly phone: boolean }): WildRow | null {
   const { comes, near, kinds, rule } = w;
   if (comes > 0) return { is: "comes", n: comes, tip: { page: "t:hunch", title: `+${comes} wild`, line: `You spent ${kinds.size} different symbols (${[...kinds].join(", ")}), so you get ${comes} wild.` }, attrs: { "data-hunch": comes } };
   if (near !== null) return { is: "near", n: near.wilds, tip: { page: "t:hunch", title: "One card from a wild", line: `Spend ${near.name} too and you get ${near.wilds} wild.` }, attrs: { "data-hunch-near": near.card } };
   if (w.floor || (w.phone && kinds.size === 0)) return null;
   const bad = w.floorRule === null ? "" : ` ${w.floorRule.minSpent === 2 ? "Two" : w.floorRule.minSpent} cards that fit nothing give you ${w.floorRule.wilds} too.`;
-  return { is: "rest", n: rule.wilds, tip: { page: "t:hunch", title: `${kinds.size} of ${rule.threshold} for a wild`, line: `${rule.threshold} different symbols spent in one turn give you ${rule.wilds} wild, all five give ${rule.allFive}.${bad}` }, attrs: { "data-hunch-has": kinds.size } };
+  return { is: "rest", n: rule.wilds, tip: { page: "t:hunch", title: `${kinds.size} of ${rule.threshold} for a wild`, line: `${rule.threshold} different symbols spent in one turn give you ${rule.wilds} wild, all five give ${rule.allFive}.${w.wild ? " The wild you spend is none of them." : bad}` }, attrs: { "data-hunch-has": kinds.size } };
 }
 
 export function SpendClip(props: { readonly m: EncounterModel; readonly plan: EndTurnPlan | null; /** What is spent if he lets go what he has in hand: what lies in the slots, and that. */ readonly spend: readonly CardUid[]; readonly after: PlayAfter | null; readonly reduced: boolean }) {
@@ -414,7 +421,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const { tuning } = store.game.content;
   // Where everything counts twice, so does the wild of a Hunch and of a bad hand.
   const each = enc.twice === "all" ? 2 : 1;
-  const wild = wildRow({ comes: s?.hunch ?? 0, near: near === null ? null : { ...near, name: cardName(m.faceOf(near.card)!) }, kinds, floor: floorLands > 0, rule: each === 1 ? tuning.hunch : { ...tuning.hunch, wilds: tuning.hunch.wilds * each, allFive: tuning.hunch.allFive * each }, floorRule: tuning.floor === null ? null : { ...tuning.floor, wilds: tuning.floor.wilds * each }, phone: layout.phone === true });
+  const wild = wildRow({ comes: s?.hunch ?? 0, near: near === null ? null : { ...near, name: cardName(m.faceOf(near.card)!) }, kinds, wild: [...enc.bothSpends.map((b) => b.symbols), ...(enc.early ?? []), ...spent.map((uid) => m.faceOf(uid)?.symbols ?? [])].some((symbols) => symbols.includes("wild")), floor: floorLands > 0, rule: each === 1 ? tuning.hunch : { ...tuning.hunch, wilds: tuning.hunch.wilds * each, allFive: tuning.hunch.allFive * each }, floorRule: tuning.floor === null ? null : { ...tuning.floor, wilds: tuning.floor.wilds * each }, phone: layout.phone === true });
   // On a desk the row lies on the clip's own file. On a phone it lies over the room, on paper of its own. Regression
   // (2026-12-24, a first player on a phone): dark symbols on the dark foot of the picture, the game's best rule unread.
   const onFile = wild?.is === "rest" && layout.phone !== true;
@@ -422,8 +429,9 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const foot = slips ?? last;
   const rowsTop = foot === undefined ? layout.clip.y + 8 : foot.y + foot.h + 6 * u;
   // On the phone the clip is one row beside END TURN: what it holds, gains and loses stands over it, from its foot up. A
-  // clip as tall as the hand has them beside it, over UNDO and END TURN.
-  const rowsFrom = slips !== undefined ? right(layout.clip) + 8 : layout.clip.x;
+  // clip as tall as the hand has them beside it, over UNDO and END TURN; so has what cards with Both still give, whose
+  // lines would reach a foe's plate over the slots.
+  const rowsFrom = slips !== undefined || enc.bothSpends.length > 0 ? right(layout.clip) + 8 : layout.clip.x;
   const rowsAt: CSSProperties =
     layout.phone === true
       ? { left: rowsFrom, width: right(layout.endTurn) - rowsFrom, bottom: layout.backdrop.h - layout.endTurn.y + 8, maxHeight: layout.endTurn.y - layout.stage.y, alignContent: "flex-end", justifyContent: "flex-end" }
@@ -475,12 +483,17 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         {layout.phone !== true && rule}
         {/* Who is coming in stands where a phone has its rule, so what this turn costs him stands by END TURN there too. */}
         {layout.phone === true && !asking && <GoneNow m={m} closes={closes} />}
-        {enc.bothSpends.map((b) => (
-          <Part key={b.uid} tip={{ page: "t:both", title: `${cardName(b)}, Both`, line: `You played it, and its symbols (${b.symbols.join(", ") || "none"}) still go on the case when you end your turn.` }} reduced={reduced} attrs={{ "data-both-uid": b.uid }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted var(--paper)", borderRadius: 4 }}>
+        {enc.bothSpends.length > 0 && (
+          <Part key="both" tip={bothWords(enc.bothSpends)} reduced={reduced} attrs={{ "data-both-uid": enc.bothSpends.map((b) => b.uid).join(" ") }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted currentColor", borderRadius: 4, ...(layout.phone === true ? { flexWrap: "wrap", justifyContent: "flex-end", maxWidth: layout.endTurn.w } : {}) }}>
             <Sym name="link" size={sym} />
-            {b.symbols.map((x, k) => (struck.on.get(b.uid)?.has(k) === true ? <StruckSym key={k} sym={x} size={sym} color="currentColor" /> : <Sym key={k} name={CARD_SYMBOL[x]} size={sym} />))}
+            {summed(enc.bothSpends, struck.on).map(({ symbol, n, lost: gone }) => (
+              <span key={`${symbol}${gone}`} data-both-symbol={symbol} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+                {gone ? <StruckSym sym={symbol} size={sym} color="currentColor" /> : <Sym name={CARD_SYMBOL[symbol]} size={sym} />}
+                {n > 1 && n}
+              </span>
+            ))}
           </Part>
-        ))}
+        )}
         {enc.nextPlayHasBoth && (
           <Part tip={{ page: "t:both", title: "Next card has Both", line: "The next card you play is also spent when you end your turn." }} reduced={reduced} attrs={{ "data-next-both": "true" }}>
             <Sym name="link" size={sym} />

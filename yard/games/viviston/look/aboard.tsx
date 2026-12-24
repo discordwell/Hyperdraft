@@ -12,6 +12,7 @@ import { bear, her } from "../client/her-layer.tsx";
 import { Figure, seen } from "../client/marks.tsx";
 import type { AskOf, Props } from "../client/parts.tsx";
 import { Choice, Page, barOf } from "../client/parts.tsx";
+import { does as did } from "../client/move/did.ts";
 import { pace } from "../client/move/pace.ts";
 import { point } from "../client/point.ts";
 import { wasOf } from "../client/say.ts";
@@ -59,7 +60,7 @@ function useStands(): boolean {
 
 export function AskedPage(props: Props) {
   const { obs } = props.model, page = obs?.page !== undefined && "ask" in obs.page && obs.page.ask === "aboard" ? (obs.page as AskOf<"aboard">) : null;
-  return page === null || obs === null ? null : <Asked {...props} page={page} />;
+  return page === null || obs === null ? null : /* whoever asks after them is another page: on the same one nobody could be taken in any more */ <Asked key={page.who.join()} {...props} page={page} />;
 }
 function Asked(props: Props & { readonly page: AskOf<"aboard"> }): ReactNode {
   const { box, model, send, page: { who: all, from } } = props, who = inOrder(all), k = box.scale, { w, h } = box.size, refuse = model.legal.has("nobody" as ActionKey), under = ABOARD.under(from, who.length, refuse);
@@ -68,7 +69,7 @@ function Asked(props: Props & { readonly page: AskOf<"aboard"> }): ReactNode {
   /** On the screen: her side, or what is seen of her back, and below her the words that nobody comes. */
   const where = (): Readonly<Record<Goal, Sized>> | null => { const on = onHer(); return on === null ? null : { side: back !== null ? onScreen(back) : { ...on.side, /* however small she is, there is room for a finger */ w: Math.max(on.side.w, 200 * k), h: Math.max(on.side.h, 90 * k) }, gone: onScreen({ x: foot.x + (foot.stacks ? 0 : box.form === "phone" ? 96 : 130), y: h * 0.94 - foot.up, w: w * 0.3, h: h * 0.07 }) }; };
   /** They go into her, and then the page does what they came for (asked for so, 2026-12-23). */
-  const comes = (id: string): void => { if (took.current !== null) return; const goes = (): void => send({ kind: "act", key: `yes:${id}` as ActionKey }); took.current = id; if (pace() === 0) return goes(); takes(id); soon.current = setTimeout(goes, INTO * pace()); };
+  const comes = (id: string): void => { if (took.current !== null) return; if (model.obs !== null) did("yes:" + id, model.obs); const goes = (): void => send({ kind: "act", key: `yes:${id}` as ActionKey }); took.current = id; if (pace() === 0) return goes(); takes(id); soon.current = setTimeout(goes, INTO * pace()); };
   useEffect(() => () => clearTimeout(soon.current), []);
   const { carried, at, root, thing: lifts, place, page: pressed } = useCarry<Goal>({
     busy: model.shell.busy || taken !== null,

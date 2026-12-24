@@ -116,7 +116,7 @@ function sizes(form: Form, size: Size): readonly { readonly rule: string; readon
     const phone = rule!.includes('[data-form="phone"]');
     if (phone && form !== "phone") return [];
     return [...body!.matchAll(/(?<![\w-])(--says|--u|--press|font-size|height|min-height): ([^;]+)/g)].flatMap(([, name, value]) => {
-      const sum = value!.replaceAll("!important", "").replaceAll("var(--s)", String(s)).replaceAll("calc", "").replaceAll("px", "").trim();
+      const sum = value!.replaceAll("!important", "").replaceAll("var(--text-more, 0)", "0").replaceAll("var(--s)", String(s)).replaceAll("calc", "").replaceAll("px", "").trim();
       return /^[\d.+*() -]+$/.test(sum) ? [{ rule: rule!.trim(), name: name!, px: Number(new Function(`return ${sum}`)()) }] : [];
     });
   });

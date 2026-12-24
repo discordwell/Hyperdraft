@@ -3,11 +3,14 @@
 // as they were. `--s`: how wide the parts are, against a desk that has room for all of the board; `--u`: a flap's width
 // (board.tsx). The sizes are for the page's own px, a desk's of 1440 by 900: 16 px in the window he plays in is 15.5 here.
 
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { INK } from "./skin.tsx";
 import { SEAM, TURN_MS } from "./board.tsx";
 import { WORDS_HEAVY, WORDS_WIDE } from "./letters.ts";
 
 const mix = (a: string, share: number, b: string): string => `color-mix(in srgb, ${a} ${share}%, ${b})`;
+/** What is as wide as the words in it are large. */
+const asWide = (px: number): string => `calc(${px}px + ${px}px * var(--text-more, 0))`;
 /** What stands behind a flap: the board, cut. */
 const CUT = mix(INK.slateDeep, 72, INK.plumDeep);
 /** A line cut into the board: dark, with its lower edge lit. */
@@ -32,8 +35,8 @@ export const ROWS_CSS = `
 @keyframes lt-comes { from { translate: 0 6%; } }
 .lt-post { position: absolute; z-index: var(--z-dialog); width: 25px; box-sizing: border-box; background: ${INK.slate}; border: 3px solid ${INK.plumDeep}; }
 [data-form="phone"] .lt-post { width: 12px; border-width: 2px; }
-.lt-rows { --edge: 23px; --press: 48px; --pad: calc(var(--s) * 17px); --says: calc(6px + var(--s) * 16px); position: absolute; z-index: var(--z-dialog); display: flex; flex-direction: column; color: ${INK.bone}; font-family: var(--font-body); font-weight: ${WORDS_HEAVY.plain}; font-stretch: ${WORDS_WIDE.most}; font-size: 17.5px; line-height: 1.18; letter-spacing: normal; text-transform: none; outline: none !important; }
-[data-form="phone"] .lt-rows { --edge: 8px; --press: 46px; --pad: 9px; --says: 14px; font-size: 12px; line-height: 1.15; }
+.lt-rows { --edge: 23px; --press: 48px; --pad: calc(var(--s) * 17px); --says: calc(6px + var(--s) * 16px + 16px * var(--text-more, 0)); position: absolute; z-index: var(--z-dialog); display: flex; flex-direction: column; color: ${INK.bone}; font-family: var(--font-body); font-weight: ${WORDS_HEAVY.plain}; font-stretch: ${WORDS_WIDE.most}; font-size: ${asText(17.5)}; line-height: 1.18; letter-spacing: normal; text-transform: none; outline: none !important; }
+[data-form="phone"] .lt-rows { --edge: 8px; --press: 46px; --pad: 9px; --says: ${asText(14)}; font-size: ${asText(12)}; line-height: 1.15; }
 .lt-rows > header { position: relative; flex: none; display: flex; align-items: center; gap: 10px; height: 88px; padding: 0 var(--edge); }
 [data-form="phone"] .lt-rows > header { height: 50px; gap: 6px; padding-right: 3px; }
 .lt-rows > header::after { content: ""; position: absolute; left: var(--edge); right: var(--edge); bottom: 0; height: 3px; background: linear-gradient(${CUT_IN} 2px, ${ITS_EDGE} 2px); }
@@ -56,16 +59,19 @@ ${flap(".lt-rows .lt-pick")}
 .lt-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 6px 0 calc(var(--edge) - 9px); padding: 0 calc(var(--edge) - 14px) 0 9px; }
 [data-form="phone"] .lt-list { margin: 0 3px; padding: 0 5px; }
 .lt-list:has(> .lt-column + .lt-column) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+/* With larger words a phone has them in one column: a name and its choices have no room beside each other in half of it. */
+:root[data-text] .lt-list:has(> .lt-column + .lt-column) { grid-template-columns: minmax(0, 1fr); gap: 0; }
 .lt-row { display: grid; grid-template-columns: calc(var(--s) * 298px) minmax(calc(var(--s) * 490px), max-content) minmax(0, 1fr); align-items: center; gap: 0 calc(var(--s) * 20px); box-sizing: border-box; min-height: clamp(58px, calc(100cqh / var(--rows, 10)), 71px); padding: 4px 0; ${LINE} --u: calc(var(--s) * 21px); }
 .lt-column > .lt-row:first-child, .lt-list > .lt-row:first-child { border-top-color: transparent; box-shadow: none; }
+:root[data-text] .lt-column + .lt-column > .lt-row:first-child { ${LINE} }
 .lt-list { container-type: size; }
 .lt-row > p { margin: 0; text-wrap: pretty; }
 .lt-picks { display: flex; gap: 8px; }
 .lt-picks > .lt-pick { min-width: calc(var(--s) * 92px); }
-[data-form="phone"] .lt-row { --u: 10.5px; display: flex; justify-content: space-between; gap: 2px 8px; min-height: clamp(54px, calc(100cqh / var(--rows, 5)), 66px); }
+[data-form="phone"] .lt-row { --u: ${asText(10.5)}; display: flex; justify-content: space-between; gap: 2px 8px; min-height: clamp(54px, calc(100cqh / var(--rows, 5)), 66px); }
 [data-form="phone"] .lt-picks { gap: 4px; }
 [data-form="phone"] .lt-picks > .lt-pick { min-width: 48px; }
-[data-form="phone"] .lt-picks > .lt-pick[data-two] { width: 96px; font-size: 12px; white-space: normal; text-wrap: balance; }
+[data-form="phone"] .lt-picks > .lt-pick[data-two] { width: ${asWide(96)}; font-size: ${asText(12)}; white-space: normal; text-wrap: balance; }
 /* On a phone what is said of a row stands under its name, beside what is pressed. */
 [data-form="phone"] .lt-row[data-noted] { display: grid; grid-template: auto 1fr / minmax(0, 1fr) auto; }
 [data-form="phone"] .lt-row[data-noted] > h3 { align-self: end; }
@@ -74,7 +80,7 @@ ${flap(".lt-rows .lt-pick")}
 /* A small phone has no width for that: there it stands under both. */
 @container (width < 790px) {
   [data-form="phone"] .lt-picks { --pad: 7px; }
-  [data-form="phone"] .lt-picks > .lt-pick[data-two] { width: 90px; }
+  [data-form="phone"] .lt-picks > .lt-pick[data-two] { width: ${asWide(90)}; }
   [data-form="phone"] .lt-row[data-noted] { grid-template: auto auto / minmax(0, 1fr) auto; }
   [data-form="phone"] .lt-row[data-noted] > h3 { align-self: center; }
   [data-form="phone"] .lt-row[data-noted] > p { grid-area: 2 / 1 / 3 / 3; }
@@ -96,7 +102,7 @@ ${flap(".lt-rows .lt-pick")}
 /* A line of the credits. */
 .lt-row > [data-credit] { grid-column: 2; max-width: 44em; }
 .lt-list[data-list="credits"] .lt-row { grid-template-columns: calc(var(--s) * 298px) minmax(0, 1fr) auto; }
-[data-form="phone"] .lt-list[data-list="credits"] .lt-row { display: grid; grid-template: none / 118px minmax(0, 1fr) auto; }
+[data-form="phone"] .lt-list[data-list="credits"] .lt-row { display: grid; grid-template: none / ${asWide(118)} minmax(0, 1fr) auto; }
 ${flap(".lt-rows a[data-control]")}
 .lt-rows a[data-control] { color: ${INK.plum} !important; }
 /* A list that goes on: a line of holes, and a tab to go on by. */

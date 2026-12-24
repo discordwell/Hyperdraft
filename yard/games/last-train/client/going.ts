@@ -64,8 +64,8 @@ export const GOES = {
   /** An offered card comes up, each so long behind the one before it. */
   rises: 230,
   apart: 55,
-  /** How long the land lies open after the blow that wins a fight, her train running free on it, before what it paid is offered. A press ends it (`useComes`). */
-  after: 640,
+  /** How long the land lies open after the blow that wins a fight, her train running free on it, before what it paid is offered: 1.2 s from the blow to its cards. A press ends it (`useComes`). */
+  after: 800,
   /** The same for the next offer on that land: what lay there of the last one goes first. */
   clears: 230,
   /** The board beside her on the chart comes out. */
@@ -101,7 +101,8 @@ export function gaveBy(was: Observation, now: Observation): Gave {
   return {
     cards: b.filter((c) => !had.has(Number(c.uid))).map((c) => ({ uid: Number(c.uid), card: String(c.card) })),
     lost: [...had.keys()].filter((u) => !has.has(u)),
-    better: [...had].filter(([u, c]) => (has.get(u)?.tier ?? c.tier) > c.tier).map(([u]) => u),
+    // An upgrade in a fight is the fight's (Twice Cooked), and its own events tell it.
+    better: was.screen.view === "encounter" ? [] : [...had].filter(([u, c]) => (has.get(u)?.tier ?? c.tier) > c.tier).map(([u]) => u),
     fittings: now.run.relics.map((r) => r.relic as string).filter((r) => !worn.has(r)),
     gold: now.run.gold - was.run.gold,
   };
@@ -758,6 +759,17 @@ function holds(copy: HTMLElement, moves: readonly Animation[], stays: number): v
   );
 }
 
+/**
+ * The outermost layer round `bar` that does not hold the land too, or null where it is not in `app`. Regression (a film of a
+ * first run, 2026-12-24): the shell had put the land and the page in one box (StepBack.tsx), the page left was laid under
+ * that box and so under the land, and for a day every page that rolls away was gone in one picture.
+ */
+export function layerOf<T extends { readonly parentElement: T | null; contains(x: T | null): boolean }>(bar: T, app: T, land: T | null): T | null {
+  let layer: T | null = bar;
+  while (layer !== null && layer.parentElement !== app && !(land !== null && layer.parentElement?.contains(land) === true)) layer = layer.parentElement;
+  return layer;
+}
+
 /** The page left goes, `stays` ms after the one that comes is there: what lay on a flatcar rolls off with it, under the chart that opens over the land; a stop's scene closes on where she stands. */
 function leave(page: NonNullable<Lifted["page"]>, app: HTMLElement, bar: HTMLElement, pace: number, stays: number): readonly Animation[] {
   const { copy, how, pulled } = page;
@@ -775,10 +787,9 @@ function leave(page: NonNullable<Lifted["page"]>, app: HTMLElement, bar: HTMLEle
     gone(copy, closes);
     return [closes];
   }
-  // Under everything of the page that came.
-  let under: Element = bar;
-  while (under.parentElement !== null && under.parentElement !== app) under = under.parentElement;
-  app.insertBefore(copy, under.parentElement === app ? under : null);
+  // Under everything of the page that came, and over the land.
+  const layer = layerOf<Element>(bar, app, app.querySelector('[data-region="stage"]'));
+  (layer?.parentElement ?? app).insertBefore(copy, layer);
   // While it stands still it is over the chart, which opens as it goes.
   if (stays > 0) {
     copy.style.zIndex = "calc(var(--z-flight) - 1)";
@@ -1013,6 +1024,10 @@ export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: str
     const begins = el.animate([], { duration: opens });
     moves.push(begins);
     begins.onfinish = () => sayTouch("back", { kind: "control", id: COMES_HEARD });
+    // And as its flatcar stops, which its way there has almost all behind it by then.
+    const stops = el.animate([], { duration: opens + CAR_STOPS * GOES.runs * pace });
+    moves.push(stops);
+    stops.onfinish = () => sayTouch("back", { kind: "control", id: CAR_STANDS_HEARD });
     return opensAt(moves, opens, window, (sooner) => {
       seenFrom(performance.now() + seen - opens);
       paysSooner(sooner);
@@ -1022,6 +1037,9 @@ export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: str
 
 /** What a page says as an offer begins to come up on it (touch.ts). */
 export const COMES_HEARD = "offer:comes";
+/** And as the flatcar it comes on stands: how much of its time it has gone by then, to be 1% of its way off. */
+export const CAR_STANDS_HEARD = "offer:stands";
+const CAR_STOPS = 0.8;
 
 /**
  * Any press or key while the land still lies open brings what is offered at once: `moves` go on to `opens`, in ms from

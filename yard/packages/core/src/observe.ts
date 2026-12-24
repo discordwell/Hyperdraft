@@ -151,8 +151,8 @@ export type HandCardView = CardView & {
    * null: not marked. It can still be spent.
    */
   readonly miss: "misses" | "sweeps" | "paid" | null;
-  /** Played now it does all it says twice (content `DealRules` landsTwice). */
-  readonly twice?: true;
+  /** Played now it does all it says twice: by a deal (content `DealRules` landsTwice), or as the next card you play (the `twice` operation). */
+  readonly twice?: "deal" | "next";
   /**
    * Rule 168: this turn's draw marked this card's symbols dead: these are the symbols it shows on other turns, and
    * `symbols` is empty, so it cannot be spent (unless `drinking.relief.deadSpendsWild`) and pairs with nothing. Empty
@@ -550,7 +550,8 @@ export type EncounterView = {
    * game whose modules state none.
    */
   readonly standing?: readonly CardUid[];
-  readonly habits: readonly CardView[];
+  /** `twice`: it happens twice for as long as it is in play (`EncounterState.habitsTwice`). */
+  readonly habits: readonly (CardView & { readonly twice?: true })[];
   readonly enemies: readonly EnemyView[];
   /**
    * The enemies a module caged this fight (ask T3-caged), in the order caged: no longer in the fight, and drawn in their
@@ -578,6 +579,11 @@ export type EncounterView = {
    * there is no such way.
    */
   readonly fightWaits?: "untouchable" | "rises" | "comes";
+  /**
+   * On Hard, in an act where some cases close only after the swings that are coming (content CaseDef `lastBlows`): whether they
+   * still land as this one's last step fills, or filling it stops them. Absent where a case that closes always stops them.
+   */
+  readonly lastSwings?: "land" | "stop";
   /**
    * The foes whose fall alone wins the fight, where a module's rules end it before every foe falls (mechanic.ts
    * `fellToWin`; last-train's Company Town): the goal line names them in place of a count. Absent when none.
@@ -1314,6 +1320,11 @@ function ifClearedView(es: EncSim): IfClearedView | null {
     defeatEnemies(sim, [e.uid], "killed");
     drive(sim);
   }
+  // It is a card of yours that fells the last of them, and with the first card you play goes down what a relic brought to
+  // the case's start. Regression (Pruitt Against the Ashworth Trust, 2026-12-24): the Mayor's Rates in Print swore Nell in
+  // behind the blow, a Masked Guest came for it, and the page had said that nobody would.
+  es.game.rules.goals.layWaiting(sim);
+  drive(sim);
   if (sim.enc.outcome === "victory") events.push({ e: "encounterEnded", result: "victory", way: wayOf(sim.enc), turn: sim.enc.turn });
   const cleared = clearedBy(es.game, events);
   if (cleared !== null && cleared.then === "passed") {
@@ -1355,7 +1366,7 @@ export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedVi
     // Regression (five readers of Moult, 2026-12-24): a foe that got up where it fell was told as one more coming in.
     const who = fell.has(e.enemy) ? up : comes;
     const at = who.findIndex((a) => a.enemy === e.def);
-    if (at === -1) who.push(arrivalOf(game, e.def, 1));
+    if (at === -1) who.push(arrivalOf(game, e.def, 1, e.cast));
     else who[at] = arrivalOf(game, e.def, who[at]!.count + 1);
   }
   const rises = up.length === 0 ? [] : [`${andList(up.map((a) => a.said))} ${up.reduce((n, a) => n + a.count, 0) === 1 ? "gets" : "get"} up again`];
@@ -1467,6 +1478,17 @@ function fightHeldUp(es: EncSim): "untouchable" | "comes" | null {
   // A wave whose every enemy its flag leaves out (the Jungle's Goon without fire_unanswered) brings no one, so it is not still to come.
   const brings = (i: number) => kase.waves[i]?.enemies.some((slot) => slotComes(es.run, slot)) === true;
   return enc.waves.some((w, i) => w.came === 0 && brings(i)) ? "comes" : null;
+}
+
+const LAST_SWINGS = new WeakMap<Game["content"], ReadonlySet<number>>();
+/** `EncounterView.lastSwings`. */
+function lastSwingsView(es: EncSim): EncounterView["lastSwings"] {
+  if (es.run.difficulty !== "hard") return undefined;
+  const { content } = es.game;
+  const acts = LAST_SWINGS.get(content) ?? new Set(Object.values(content.cases).flatMap((c) => (c.lastBlows === true ? [c.act] : [])));
+  LAST_SWINGS.set(content, acts);
+  const kase = caseHere(es);
+  return !acts.has(kase.act) ? undefined : kase.lastBlows === true ? "land" : "stop";
 }
 
 /** `EncounterView.fightWaits`: `cleared` is what beating them all now would do. */
@@ -1727,7 +1749,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         ...((n) => (n === null ? {} : { health: n }))(face === null || !hasEnergyPool(game) ? null : shortNow(es, playCost(es, h.uid, face))),
         paired: h.paired,
         miss,
-        ...(miss !== "misses" && landsTwice(es, h.uid) ? { twice: true as const } : {}),
+        ...(miss === "misses" || face === null ? {} : enc.turnState.nextPlayTwice === true ? { twice: "next" as const } : landsTwice(es, h.uid) ? { twice: "deal" as const } : {}),
         deadSymbols: h.dead === true ? baseSymbols(es, h.uid) : [],
         refused: face !== null && mechRefusal(es, h.uid, face) !== null,
         playable: playable.has(h.uid),
@@ -1745,7 +1767,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     discard: enc.piles.discard.map(cview),
     exhausted: enc.piles.exhausted.map(cview),
     ...((standing) => (standing === null ? {} : { standing }))(mechStanding(es)),
-    habits: enc.piles.habits.map((uid) => combatCardView(es, uid, "habits")),
+    habits: enc.piles.habits.map((uid) => ({ ...combatCardView(es, uid, "habits"), ...(enc.habitsTwice?.includes(uid) === true ? { twice: true as const } : {}) })),
     enemies,
     ...((caged) => (caged.length === 0 ? {} : { caged }))(cagedView(es)),
     ...((down) => (down.length === 0 ? {} : { down }))(downView(es)),
@@ -1757,6 +1779,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     // And where their fall is what the last open step asks for, beating them closes the case, whoever was still to come.
     fightThrough: cleared !== null && (cleared.comes.length > 0 || cleared.then === "up") ? null : fightThroughView(es, cleared),
     ...((waits) => (waits === undefined ? {} : { fightWaits: waits }))(fightWaitsView(es, cleared)),
+    ...((swings) => (swings === undefined ? {} : { lastSwings: swings }))(lastSwingsView(es)),
     ...((fell) => (fell.length === 0 ? {} : { fellToWin: fell }))(mechFellToWin(es)),
     beats,
     held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
