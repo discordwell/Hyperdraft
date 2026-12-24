@@ -125,7 +125,7 @@ const Picture = ({ id }: { readonly id: WayId }) => (
 /** How wide the name and one start's picture are: on a phone what the words' part of it leaves beside the small buttons, and under the name and over a finger's line of words. */
 function wide(phone: boolean, size: { readonly w: number; readonly h: number }, waits: boolean): { readonly name: number; readonly way: number } {
   if (!phone) return { name: 520, way: Math.round(Math.min(184, size.w * 0.108)) };
-  const across = size.w * 0.59 - 10, high = ((size.h - (waits ? 236 : 184)) * 4) / 3;
+  const across = size.w * 0.59 - 10, high = ((size.h - (waits ? 298 : 184)) * 4) / 3;
   return { name: Math.round(Math.max(120, Math.min(204, across - 286))), way: Math.round(Math.max(72, Math.min(152, high, (across - 28) / 3))) };
 }
 
