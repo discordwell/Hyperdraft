@@ -577,7 +577,7 @@ export class Store<G extends GameShape> {
 
   private build(): Snapshot<G> {
     const shell = this.shellState();
-    const obs = this.session?.obs() ?? null;
+    const obs = this.standsOn();
     return { shell, model: this.modelNow(shell), obs, legal: this.session?.legal() ?? [], offered: this.offered(), shown: this.shownObs ?? obs };
   }
 
@@ -586,9 +586,20 @@ export class Store<G extends GameShape> {
     return this.leftWith ?? this.session?.legal() ?? [];
   }
 
+  /** Whether the lesson's step has ended its fight: what comes after that is no board of the lesson, and never shown. */
+  private offBoard(obs: ObsOf<G>): boolean {
+    return this.under !== null && this.boardStands?.(obs) === false;
+  }
+
+  /** The observation the page draws: the newest, or the lesson's last board where its fight is over. */
+  private standsOn(): ObsOf<G> | null {
+    const obs = this.session?.obs() ?? null;
+    return obs !== null && !this.replayer.busy() && this.offBoard(obs) ? this.shownObs : obs;
+  }
+
   /** The game's model of this moment. */
   private modelNow(shell: ShellState = this.shellState()): ModelOf<G> {
-    const obs = this.session?.obs() ?? null;
+    const obs = this.standsOn();
     const view: ViewOf<G> | null = this.session === null ? null : this.replayer.view();
     return this.game.slice.model({ obs, shown: this.shownObs ?? obs, view, legal: this.offered(), local: this.local, shell, profile: this.profileNow() });
   }
@@ -779,7 +790,7 @@ export class Store<G extends GameShape> {
       const { where, by } = this.said(c.after, c);
       s.keepRun(difficulty, { end: this.remember({ won: c.ended === "won", difficulty, where, by: c.ended === "won" ? null : (by?.name ?? null) }) });
     }
-    this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c), before: c.before });
+    this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c), before: c.before, ...(this.offBoard(c.after) ? { stays: true } : {}) });
     this.emit();
   }
 
@@ -810,7 +821,7 @@ export class Store<G extends GameShape> {
     session.ready();
     this.changedAt = this.deps.clock.now();
     this.show(session.obs());
-    this.local = this.game.slice.onSettle?.(session.obs(), this.local) ?? this.local;
+    this.local = this.game.slice.onSettle?.(this.shownObs ?? session.obs(), this.local) ?? this.local;
     if (!s.foldOk) this.errors.push(s.mismatch ?? "a replay did not end on the expected view");
     // §6.10: controls that commit stay inert for 300 ms after a replay the player did not start. One that led to another
     // page has shown it for as long already. Regression (2026-12-23): a press 0.3 to 0.6 s after a page came did nothing.
@@ -820,9 +831,9 @@ export class Store<G extends GameShape> {
     this.noteFight();
   }
 
-  /** The page is drawn from here on from this observation, the newest. */
+  /** The page is drawn from here on from this observation, the newest, but where a lesson's last board stays. */
   private show(obs: ObsOf<G> | null): void {
-    this.shownObs = obs;
+    if (obs === null || !this.offBoard(obs)) this.shownObs = obs;
     this.leftWith = null;
   }
 
@@ -1423,6 +1434,8 @@ export class Store<G extends GameShape> {
 
   /** What waits under the first lesson, as it stood (`lay`), or null outside one. */
   private under: { readonly session: Session<G> | null; readonly local: LocalOf<G>; readonly undoLocals: (LocalOf<G> | undefined)[] } | null = null;
+  /** Whether an observation is a board of the step that is laid (`lay`). */
+  private boardStands: ((obs: ObsOf<G>) => boolean) | null = null;
   private saying: Said | null = null;
 
   /** What the first lesson's box says now (lesson/lesson.tsx), or null outside one. */
@@ -1437,8 +1450,12 @@ export class Store<G extends GameShape> {
     this.emit();
   }
 
-  /** Lays a position of the first lesson on the page, with only these actions open. The run waits under it as it stands: nothing of the lesson is saved, recorded or counted. */
-  lay(state: G["state"], opens: (obs: ObsOf<G>, key: string) => boolean): void {
+  /**
+   * Lays a position of the first lesson on the page, with only these actions open. The run waits under it as it stands:
+   * nothing of the lesson is saved, recorded or counted. `stands`: whether an observation is still a board of the lesson.
+   * Where a step ends the fight, what comes next is not, and the page keeps the last board, with nothing open on it.
+   */
+  lay(state: G["state"], opens: (obs: ObsOf<G>, key: string) => boolean, stands: (obs: ObsOf<G>) => boolean = () => true): void {
     const under = this.under ?? { session: this.session, local: this.local, undoLocals: this.undoLocals };
     const { engine } = this.game;
     const only: GameClient<G>["engine"] = Object.assign(Object.create(engine) as GameClient<G>["engine"], {
@@ -1447,6 +1464,7 @@ export class Store<G extends GameShape> {
     });
     this.begin(Session.fixture({ ...this.game, engine: only }, state, this.profileNow()), this.game.slice.init());
     this.under = under;
+    this.boardStands = stands;
   }
 
   /** The lesson is over: the page has what waited under it again. */
