@@ -13,9 +13,9 @@ import { trainIn } from "./helpers/train-fixture.ts";
 
 /** What the foes have lost since the fight began, all of them together. */
 const dealt = (s: Scene): number => s.foes.reduce((n, hp) => n + 200 - hp, 0);
-/** What the end of the turn just past did, in order: the card, its place, and whether it was its Play line. */
 /** What a carriage that burns up deals. */
 const BURN = trainTuning(game).burnUp;
+/** What the end of the turn just past did, in order: each carriage's place, and whether it was its Play line. */
 const works = (s: Scene): (readonly [number, string])[] => s.said!.cars.map((w) => [w.flatcar, w.line === true ? "line" : w.when]);
 const movesListed = (s: Scene): string[] => legalActions(s.game, s.s).flatMap((l) => (l.key.startsWith("mech:train:move:") ? [l.key] : []));
 

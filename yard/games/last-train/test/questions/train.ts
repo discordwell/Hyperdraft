@@ -24,6 +24,8 @@ import { QUESTIONS } from "../../wiki/questions.ts";
 import { fightTrain, runTrain, take } from "../helpers/chart-walk.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
 import { DROVE, ONE, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, flatcars, forecast, healthOf, heat, layNow, many, now, play, seen, swaps } from "../helpers/proof.ts";
+import type { Scene } from "../helpers/scene.ts";
+import { bites, scene } from "../helpers/scene.ts";
 import { clientEngine, signsOf } from "../helpers/signs.ts";
 import { BLAST, STRIKE, aim, ashEvents, blast, blow, climbs, loose, playedIn, sits, strikes, withRoom } from "./moves.ts";
 
@@ -379,6 +381,22 @@ export const PROOFS: Proofs = {
         ],
       },
     ],
+  },
+
+  "play-lost": {
+    says: "fact",
+    shows: "With Go Down Swinging coupled, Cut Loose takes a Headbutt off and it deals its Play line's damage. Laid again and taken off again in that turn it deals nothing, and destroyed by a foe as the turn ends it deals the damage once more. A Cinder destroyed deals nothing.",
+    run: () => {
+      const dealt = (s: Scene): number => 200 - s.foes[0]!;
+      const twice = scene({ hand: ["cut_loose", "cut_loose"], cars: ["go_down_swinging", "headbutt"], energy: 9, foes: [bites(3)] }).play("cut_loose");
+      expect(dealt(twice)).toBe(HEAD_PLAYED);
+      const again = scene({ hand: ["cut_loose", "cut_loose"], cars: ["go_down_swinging", "brace", "headbutt"], energy: 9, fittings: ["swing_coupling"], foes: [bites(BRACE + 3)] }).play("cut_loose").lay("headbutt", 2).play("cut_loose");
+      const before = dealt(again);
+      expect(before).toBe(HEAD_PLAYED);
+      // It couples again as the turn ends, for its own hit and the 1 of Swing Coupling, and the bite destroys it.
+      expect(dealt(again.lay("headbutt", 2).end()) - before).toBeGreaterThanOrEqual(HEAD + HEAD_PLAYED);
+      expect(dealt(scene({ cars: ["go_down_swinging", "cinder"], foes: [bites(3)] }).end())).toBe(0);
+    },
   },
 
   // ---- laying and coupling ----------------------------------------------------------------------------------------------
