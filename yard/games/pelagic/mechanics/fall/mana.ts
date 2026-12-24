@@ -5,13 +5,14 @@
 // was, for the whole cost at once: it never goes where another part of the same cost needed it more.
 
 import type { EncSim } from "../../../../packages/core/src/index.ts";
-import type { Colour, FallState, ManaCost, Source } from "../types.ts";
-import { COLOUR_WORD, COLOURS } from "../types.ts";
+import type { Cause, Colour, FallState, ManaCost, Source } from "../types.ts";
+import { COLOUR_WORD, COLOURS, FALL_EV } from "../types.ts";
 import { cardByUid, faceAt, wholeCost, wordsOf } from "./data.ts";
 import { floorSum, keepsakeStatic, keptStatic } from "./floor.ts";
 import { lampsNow } from "./own.ts";
 import type { CardRef } from "./lines.ts";
 import { Ctx } from "./lines.ts";
+import { tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { SHUT, WAITS, blindTo, gives } from "./verbs/ground.ts";
 import { MORE_MANA, NEXT_FREE } from "./verbs/index.ts";
@@ -51,8 +52,16 @@ export function loseMana(es: EncSim, s: FallState): void {
 
 /** The sources of two colours whose mana is still there. */
 const open = (s: FallState): readonly Source[] => s.sources.filter((x) => !x.rested && x.colours.length === 2);
-/** All the mana she has now. */
+/** All the mana she has now. Food that can pay is none, nor is what is left of one (`change`). */
 export const manaNow = (s: FallState): number => s.mana.glow + s.mana.drift + s.mana.heat + s.mana.any + open(s).length;
+
+// ---- food that pays (Paid in Fish) ---------------------------------------------------------------------------------------------
+
+/** How much of a cost each food can pay now; 0 where none can. */
+export const foodPays = (es: EncSim, s: FallState): number => (s.kept.length > 0 ? keptStatic(es, s, "foodpays") : 0);
+const CHANGE = "turn.change";
+/** What is left of a food that was worth more than was still to pay: it pays as food does, until the turn ends. */
+export const change = (s: FallState): number => s.flags[CHANGE] ?? 0;
 
 // ---- a hunter that blinds her to a colour (rules 9: The Flasher) --------------------------------------------------------------
 
@@ -146,10 +155,13 @@ export function costNow(es: EncSim, s: FallState, uid: number, young = false): M
 
 // ---- paying -------------------------------------------------------------------------------------------------------------------
 
-/** How a cost is met: what each colour is short, and the two-colour sources its coloured part spends. */
-type Plan = { readonly short: Readonly<Record<Colour, number>>; readonly genericShort: number; readonly seams: readonly Source[]; readonly pool: Readonly<Record<Colour, number>>; readonly any: number };
+/**
+ * How a cost is met: what each colour is short, and the two-colour sources its coloured part spends. `fish`: what of the generic
+ * part no mana is left for, which food pays: `food` of them, once what was left of one before (`change`) has gone.
+ */
+type Plan = { readonly short: Readonly<Record<Colour, number>>; readonly genericShort: number; readonly seams: readonly Source[]; readonly pool: Readonly<Record<Colour, number>>; readonly any: number; readonly fish: number; readonly food: number; readonly change: number };
 
-function planOf(s: FallState, cost: ManaCost): Plan {
+function planOf(es: EncSim, s: FallState, cost: ManaCost): Plan {
   const pool = { glow: 0, drift: 0, heat: 0 };
   const need = { glow: 0, drift: 0, heat: 0 };
   let whole = cost.generic;
@@ -168,7 +180,13 @@ function planOf(s: FallState, cost: ManaCost): Plan {
     short[c] = need[c] - by;
   }
   const missing = short.glow + short.drift + short.heat;
-  return { short, genericShort: Math.max(0, whole - missing - manaNow(s)), seams, pool, any };
+  const unpaid = Math.max(0, whole - missing - manaNow(s));
+  const each = foodPays(es, s);
+  const old = Math.min(change(s), unpaid);
+  const food = each === 0 ? 0 : Math.min(s.fall, Math.ceil((unpaid - old) / each));
+  const worth = old + food * each;
+  const fish = Math.min(unpaid, worth);
+  return { short, genericShort: unpaid - fish, seams, pool, any, fish, food, change: change(s) - old + worth - fish };
 }
 
 /** Spends as many two-colour sources on these colours as can go there, and takes what they pay off `need`. */
@@ -203,9 +221,12 @@ function seamsFor(all: readonly Source[], need: Record<Colour, number>): readonl
   return used;
 }
 
-/** Why the mana now cannot pay the cost, or null: all that is short, and the colours among it ("1 Heat short", "6 mana short, 1 of it Drift"). */
-export function payProblem(s: FallState, cost: ManaCost): string | null {
-  const p = planOf(s, cost);
+/** How many food this cost would take now, once her mana is gone. */
+export const foodFor = (es: EncSim, s: FallState, cost: ManaCost): number => planOf(es, s, cost).food;
+
+/** Why what she has now cannot pay the cost, or null: all that is short, and the colours among it ("1 Heat short", "6 mana short, 1 of it Drift"). */
+export function payProblem(es: EncSim, s: FallState, cost: ManaCost): string | null {
+  const p = planOf(es, s, cost);
   const colours = COLOURS.filter((c) => p.short[c] > 0);
   const said = colours.map((c) => `${p.short[c]} ${COLOUR_WORD[c]}`).join(" and ");
   if (p.genericShort === 0) return said === "" ? null : `${said} short`;
@@ -242,7 +263,7 @@ function kept(es: EncSim, s: FallState, uid: number, generic: number): Pool {
   const { mana } = s;
   const had = COLOURS.filter((c) => mana[c] > 0);
   const asks = had.length > 1 ? othersAsk(es, s, uid) : [];
-  const reach = (left: Pool): number => asks.filter((c) => payProblem({ ...s, mana: { ...left, any: mana.any } }, c) === null).length;
+  const reach = (left: Pool): number => asks.filter((c) => payProblem(es, { ...s, mana: { ...left, any: mana.any } }, c) === null).length;
   /** Cards in reach first, then colours left: there are never more than three of those. */
   const worth = (left: Pool): number => reach(left) * (COLOURS.length + 1) + COLOURS.filter((c) => left[c] > 0).length;
   let best = sparest(mana, asks, generic);
@@ -260,20 +281,27 @@ function kept(es: EncSim, s: FallState, uid: number, generic: number): Pool {
 }
 
 /** Pays this card's cost; the caller has asked `payProblem` first. */
-export function pay(es: EncSim, s: FallState, uid: number, cost: ManaCost): void {
-  const p = planOf(s, cost);
-  const problem = payProblem(s, cost);
+export function pay(es: EncSim, s: FallState, uid: number, cost: ManaCost, cause: Cause): void {
+  const p = planOf(es, s, cost);
+  const problem = payProblem(es, s, cost);
   if (problem !== null) throw new Error(`the fall cannot pay this cost: ${problem}`);
   if (lampsNow(es, s) > 0) for (const c of cardByUid(es, uid)?.data.colours ?? []) s.flags[`${SPENT}${c}`] = (s.flags[`${SPENT}${c}`] ?? 0) + wholeCost(cost);
   for (const c of COLOURS) s.mana[c] -= p.pool[c];
   s.mana.any -= p.any;
   for (const x of p.seams) x.rested = true;
   // The generic part: mana of a colour first, then a source of two, then mana of any colour, which is the best to keep.
-  const coloured = Math.min(cost.generic, COLOURS.reduce((n, c) => n + s.mana[c], 0));
+  const generic = cost.generic - p.fish;
+  const coloured = Math.min(generic, COLOURS.reduce((n, c) => n + s.mana[c], 0));
   if (coloured > 0) s.mana = { ...kept(es, s, uid, coloured), any: s.mana.any };
-  for (let n = cost.generic - coloured; n > 0; n--) {
+  for (let n = generic - coloured; n > 0; n--) {
     const [seam] = open(s);
     if (seam !== undefined) seam.rested = true;
     else s.mana.any -= 1;
   }
+  if (p.fish === 0) return;
+  if (p.change > 0) s.flags[CHANGE] = p.change;
+  else delete s.flags[CHANGE];
+  if (p.food === 0) return;
+  s.fall -= p.food;
+  tell(es, s, FALL_EV.paid, p.food, { who: { c: uid }, cause });
 }

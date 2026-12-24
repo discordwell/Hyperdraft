@@ -229,7 +229,7 @@ function wayProblem(es: EncSim, s: FallState, uid: number, card: FallCard, face:
     if (!hosts(es, s).includes(host)) return "it carries all the guests it can";
   }
   if (card.kind === "source") return s.lays > 0 ? null : "you can lay no more sources this turn";
-  return payProblem(s, costNow(es, s, uid, way.way === "young"));
+  return payProblem(es, s, costNow(es, s, uid, way.way === "young"));
 }
 
 const isFull = (es: EncSim, s: FallState): boolean => s.followers.length >= floorNow(es, s);
@@ -317,7 +317,7 @@ function play(es: EncSim, s: FallState, uid: CardUid, target: EnemyUid | null, h
   const cause: Cause = { by: "card", key: card.key, id: uid };
   s.playing = { card: uid, to: kind === "trick" ? "discard" : "exhausted" };
   castOnce(es, uid);
-  if (kind !== "source") pay(es, s, uid, costNow(es, s, uid, way.way === "young"));
+  if (kind !== "source") pay(es, s, uid, costNow(es, s, uid, way.way === "young"), cause);
   seen(es, s, null);
   if (kind === "trick" && s.flags[NEXT_FREE] !== undefined) {
     // One that costs nothing without it leaves it for the next.

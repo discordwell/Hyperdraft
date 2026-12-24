@@ -361,9 +361,9 @@ export function phonePeek(l: Pick<FightLayout, "stage" | "hand">): { readonly w:
   return { w: Math.round(h * 0.71), h };
 }
 
-/** Where it stands, by whom its card may go to: they wait for the next tap. Over her fish at the left; for a card that names one of hers, rides one, or takes the place of one, over the hunt; for one that may do both, between the two. */
+/** Where it stands, by whom its card may go to: they wait for the next tap. Over her fish at the left; for a card that names one of hers or an empty place, rides one, or takes the place of one, over the hunt; for one that may do both, between the two. */
 export function phonePeekX(l: Pick<FightLayout, "stage">, w: number, view: Pick<HandView, "aims" | "aboard" | "full" | "places"> | null): number {
-  if (view === null || view.aims.followers.length + view.aboard.length + view.full.length + view.places.length === 0) return PHONE_LINE_W + 4;
+  if (view === null || view.aims.followers.length + view.aims.places.length + view.aboard.length + view.full.length + view.places.length === 0) return PHONE_LINE_W + 4;
   return Math.round(l.stage.x + (l.stage.w - w) * (view.aims.foes.length > 0 ? 0.4 : 1)) - 4;
 }
 

@@ -15,6 +15,7 @@ import { joinsHunt } from "../mechanics/fall/foes.ts";
 import { has } from "../mechanics/fall/floor.ts";
 import { floorNow } from "../mechanics/fall/own.ts";
 import { fallCanPlay } from "../mechanics/fall/play.ts";
+import { manaNow } from "../mechanics/fall/mana.ts";
 import { homeOf } from "../mechanics/fall/verbs/card.ts";
 import { lineFaults } from "../mechanics/fall/lines.ts";
 import { actWord, countSaid } from "../mechanics/fall/words.ts";
@@ -529,6 +530,35 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["krill", "wreckfish"], hand: ["marine-snow+"] }, (w) => w.cast("marine-snow+").end().end(), { food: 0 + 1, floor: ["krill 1/1", "wreckfish 6/6"] }],
       [{ floor: ["krill", "giant-tube-worm^3"], hand: ["marine-snow+"] }, (w) => w.cast("marine-snow+").end(), { food: 0, floor: ["krill 2/2", "giant-tube-worm 3/7"] }],
       [{ hand: ["marine-snow+"] }, (w) => w.cast("marine-snow+").end(), { food: 1 }],
+    ],
+  },
+  "paid-in-fish": {
+    // This fight: each food can pay 1 mana of a cost, but none of its colours.
+    plain: [
+      // Seven mana and no colour: seven food pay all of it. It asks for its own Drift, and that no food pays.
+      [{ hand: ["paid-in-fish", "sperm-whale"], food: 8, mana: { drift: 1, heat: 1 } }, (w) => w.cast("paid-in-fish").cast("sperm-whale"), { floor: ["sperm-whale 9/9"], food: 1, spent: [] }],
+      [{ hand: ["swimming-cucumber", "paid-in-fish"], food: 9, mana: { drift: 1, any: 1 } }, (w) => w.cast("paid-in-fish"), { food: 9, also: (w) => expect(whyNot(w)).toBe("1 Drift short") }],
+      // Her mana goes first, all of it, and food pays what is left: 7 less 2 is 5.
+      [{ hand: ["paid-in-fish", "sperm-whale"], food: 6, mana: { drift: 1, heat: 2, any: 1 } }, (w) => w.cast("paid-in-fish").cast("sperm-whale"), { food: 6 - 5, also: (w) => expect(w.s.mana).toEqual({ glow: 0, drift: 0, heat: 0, any: 0 }) }],
+      // One food too few for the whole one, and it comes young for one.
+      [{ hand: ["paid-in-fish", "sperm-whale"], food: 6, mana: { drift: 2 } }, (w) => { w.cast("paid-in-fish"); expect(() => w.cast("sperm-whale")).toThrow("refused"); w.cast("sperm-whale", { young: true }); }, { food: 6 - 1, floor: ["sperm-whale 1/1"] }],
+      [{ hand: ["everything-she-knows", "paid-in-fish"], food: 3, mana: { drift: 2 } }, (w) => w.cast("paid-in-fish"), { food: 3, also: (w) => expect(whyNot(w)).toBe("1 mana short") }],
+      // Two of the same both work: a food is worth 2, and what is left of the last one is 1 more.
+      [{ hand: ["paid-in-fish", "paid-in-fish", "sperm-whale", "jet-away"], food: 4, mana: { drift: 4 } }, (w) => w.cast("paid-in-fish").cast("paid-in-fish").cast("sperm-whale").cast("jet-away"), { food: 0 }],
+      // Food is no mana: what counts the mana she leaves counts none of it.
+      [{ hand: ["paid-in-fish"], food: 5, mana: { drift: 2 }, keepsakes: ["cracked-jar"] }, (w) => w.cast("paid-in-fish").end(), { food: 5 }],
+      // What sinks leaves change, and so does whoever is cast with an Egg Case.
+      [{ hand: ["paid-in-fish", "let-go", "jet-away"], floor: ["wreckfish"], food: 0, mana: { drift: 2, any: 2 } }, (w) => w.cast("paid-in-fish").cast("let-go", { name: ["wreckfish"] }).cast("jet-away"), {}],
+    ],
+    // This fight: each food can pay 2 mana of a cost, but none of its colours.
+    practised: [
+      // 7 is three food and a half; the half that is left over pays 1 more this turn, and nothing in the next.
+      [{ hand: ["paid-in-fish+", "sperm-whale", "jet-away"], food: 5, mana: { drift: 2 } }, (w) => w.cast("paid-in-fish+").cast("sperm-whale").cast("jet-away"), { food: 1 }],
+      [{ hand: ["paid-in-fish+", "sperm-whale", "jet-away"], food: 4, mana: { drift: 2 } }, (w) => w.cast("paid-in-fish+").cast("sperm-whale").end(), { food: 0, also: (w) => { w.s.mana.any = 0; expect(whyNot(w)).toBe("1 mana short"); } }],
+      // The half is no mana either, and pays no colour.
+      [{ hand: ["swimming-cucumber+", "paid-in-fish+", "sperm-whale"], food: 4, mana: { drift: 2 } }, (w) => w.cast("paid-in-fish+").cast("sperm-whale"), { food: 0, also: (w) => { expect(manaNow(w.s)).toBe(0); expect(whyNot(w)).toBe("1 Drift short"); } }],
+      // The pairs that ran for ever as it was first drawn (it paid colours): each now stops at the colour. The practised cucumber comes back to the hand and leaves 2 food each time.
+      [{ hand: ["swimming-cucumber+", "paid-in-fish+", "let-go"], food: 0, mana: { drift: 3, any: 1 }, keepsakes: ["egg-case", "picked-bones"] }, (w) => w.cast("paid-in-fish+").cast("swimming-cucumber+").cast("let-go", { name: ["swimming-cucumber+"] }), { hand: ["swimming-cucumber+"], also: (w) => { w.s.mana.drift = 0; w.s.mana.any = 0; expect(w.food).toBeGreaterThan(0); expect(whyNot(w)).toBe("1 Drift short"); } }],
     ],
   },
   "pelican-eel": {

@@ -431,7 +431,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   if (live.scene !== null) {
     live.scene.calls = asksWhose || (t !== null && wantsPlace(plays));
     const at = (drops: readonly string[] = []): readonly number[] => drops.flatMap((d) => (/^p\d$/.test(d) ? [Number(d[1]) - 1] : []));
-    live.scene.offers = { of: at(plays?.plays.any?.of), marked: at(plays?.now.marked) };
+    live.scene.offers = { of: at(plays?.plays.any?.of), marked: at(plays?.now.marked), food: plays?.view.takes ?? 0 };
   }
   /** A card given to Maren as ink. */
   const give = (uid: number, drop: string): void => {

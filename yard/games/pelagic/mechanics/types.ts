@@ -576,6 +576,7 @@ export const FALL_EV = {
   pump: "pump", // power this turn; n: how much. A doubling is one
   drop: "drop", // food put in by a card; n: food
   vent: "vent", // n: food burned
+  paid: "paid", // food pays a part of a card's cost (Paid in Fish): who; n: food
   hit: "hit", // a card's or a line's damage to a foe; n: damage
   hurt: "hurt", // damage to one of hers that is no strike; n: damage
   sting: "sting", // a mark laid; n: how much

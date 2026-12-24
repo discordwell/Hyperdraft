@@ -14,7 +14,7 @@ import { byId, foeMark, foeRead, hunterOf, kinOf, kinPower, powerOf, ready, toug
 import { showMarks } from "./foes.ts";
 import { Ctx } from "./lines.ts";
 import { turnOver } from "./ledger.ts";
-import { costNow, manaNow } from "./mana.ts";
+import { costNow, foodPays, manaNow } from "./mana.ts";
 import { fallActs, fallCardOp, fallPlays } from "./play.ts";
 import { happen, oneThing } from "./queue.ts";
 import { askLooks, moveCard } from "./verbs/card.ts";
@@ -342,7 +342,11 @@ function heldOf(game: Game, card: string, tier: number, kin: With): Yield {
       x.s.kept.push({ card: uid, key: card, tier, num: 0 });
     }
     aTurn(x);
-    const turn = inTurn(x);
+    // Where food pays, two go for mana in a turn, and nobody eats those.
+    const paid = foodPays(x.es, x.s) === 0 ? 0 : Math.min(2, x.s.fall);
+    x.s.fall -= paid;
+    const now = inTurn(x);
+    const turn = { ...now, mana: now.mana + paid * foodPays(x.es, x.s) };
     roundEnds(x, null);
     return read(x, turn, {});
   };

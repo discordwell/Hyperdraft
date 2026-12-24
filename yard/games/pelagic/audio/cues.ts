@@ -128,6 +128,7 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   pump: "pump",
   drop: "drop",
   vent: (e) => (e.n >= 3 ? "vent.big" : "vent.small"),
+  paid: "gulp",
   hit: (e) => (e.n >= 6 ? "hit.heavy" : "hit"),
   hurt: "hurt",
   sting: "sting",

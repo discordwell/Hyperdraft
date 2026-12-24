@@ -190,6 +190,20 @@ export const DRIFT: Cards = {
     fact: "A fall of scraps from the light above. It never stops, and most of the deep lives on it.",
   }),
 
+  "paid-in-fish": trick({
+    name: "Paid in Fish", rarity: "uncommon", step: 6, builds: ["gulp", "bones"],
+    cost: cost(1, "drift"),
+    plain: {
+      text: "This fight: each food can pay 1 mana of a cost, but none of its colours.",
+      rule: ["keep: foodpays=1"],
+    },
+    practised: {
+      text: "This fight: each food can pay 2 mana of a cost, but none of its colours.",
+      rule: ["keep: foodpays=2"],
+    },
+    fact: "Cleaner shrimps are paid in what they clean off. It is the oldest wage in the sea.",
+  }),
+
   "pelican-eel": follower({
     name: "Pelican Eel", animal: "pelican eel", rarity: "uncommon", step: 3, builds: ["gulp"], starts: true,
     cost: cost(2, "drift"), body: [1, 4],

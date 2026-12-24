@@ -13,7 +13,7 @@ import { plateOf } from "../../mechanics/fall/observe.ts";
 import type { BlockWhy, Told, Who } from "../../mechanics/types.ts";
 import { FALL_EV } from "../../mechanics/types.ts";
 import { figureOf } from "../../skin/roster.ts";
-import type { FollowerView, Held, KinView, Model, OrderChoice, Outcome, PgObs, StrikeAhead, StrikePart, StrikeRef, TurnView } from "../shape.tsx";
+import type { FollowerView, Held, KinView, Model, OrderChoice, Outcome, PgObs, StrikeAhead, StrikePart, StrikeRef, TurnView, FallView } from "../shape.tsx";
 import { FIG, endedHere, mechOf, stingTaken } from "../shape.tsx";
 import { foesInOrder, isBoss, isHunter } from "../table.tsx";
 import { asTold, standNow } from "../told.ts";
@@ -186,7 +186,7 @@ export type Board = {
   /** What all the hunt's strikes of a turn come to, by the turn, from this one to the first of its frenzy; nothing where it strikes in the dark. */
   readonly hard: ReadonlyMap<number, number>;
   /** `simmers`: of the food there now, what her Kettle burns as her turn ends. */
-  readonly food: { readonly now: number; readonly after: number; readonly eaten: number; readonly simmers: number; /** Who leaves and who takes what of it (heap.ts). */ readonly parts: readonly FoodPart[] };
+  readonly food: { readonly now: number; readonly after: number; readonly eaten: number; readonly simmers: number; /** What each pays of a cost, and what is left of the last that did (Paid in Fish). */ readonly pays: FallView["foodPays"]; /** Who leaves and who takes what of it (heap.ts). */ readonly parts: readonly FoodPart[] };
   /** Her places: how many are hers now, of how many, and how many as her next turn starts. */
   readonly floor: { readonly now: number; readonly all: number; readonly next: number; /** Those a sign of hers closes, from 0 (stand.ts `SIX`), and how many of them, the first, have hung since the fight before. */ readonly signs: readonly number[]; readonly old: number };
   /** `arms`: how many cards her ink takes, so many places stand over her head. */
@@ -497,7 +497,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     lanes,
     next: soon,
     hard,
-    food: { now: fall.fall, after: foodAfter, eaten: out?.huntEats ?? 0, simmers: fall.simmers, parts: playing ? [] : foodParts(told, fall.fall, foodAfter, artOf) },
+    food: { now: fall.fall, after: foodAfter, eaten: out?.huntEats ?? 0, simmers: fall.simmers, pays: fall.foodPays, parts: playing ? [] : foodParts(told, fall.fall, foodAfter, artOf) },
     floor: { now: fall.floor, all: fall.places, next: out?.ring?.places ?? fall.floor, signs: fall.closed.at.map((n) => n - 1), old: fall.closed.old },
     maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp, arms: fall.ink.takes },
     doubt: (after?.hidden === true && !over) || lifted?.doubt === true,

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { DECK_CARDS } from "../content/index.ts";
 import { NAMED_CARDS } from "../content/cards.ts";
 import { STEPS_IN } from "../content/pool.ts";
+import { manaNow } from "../mechanics/fall/mana.ts";
 import { fallRunOf } from "../mechanics/state.ts";
 import { NAMED_KEEPSAKES } from "../content/keepsakes.ts";
 import { KEEPSAKE_WITH } from "../wiki/keepsakes.ts";
@@ -156,6 +157,10 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   ],
   "tripod-fish": [[{ floor: ["tripod-fish", "sea-lily"], hand: ["spawning-run"] }, (w) => w.cast("spawning-run").end([["tripod-fish", "s"]]), { dealt: 3, food: 1 }]],
   "stir-the-silt": [[{ floor: ["ventworm"], hand: ["nip", "scraps", "little-fry", "stir-the-silt"] }, (w) => w.cast("nip", { at: "hunter" }).cast("scraps").cast("little-fry").cast("stir-the-silt"), { food: 2 + 4 - 2 }]],
+  "paid-in-fish": [
+    [{ hand: ["paid-in-fish", "sperm-whale"], food: 7, mana: { drift: 2 } }, (w) => w.cast("paid-in-fish").cast("sperm-whale"), { floor: ["sperm-whale 9/9"], food: 0, also: (w) => expect(manaNow(w.s)).toBe(0) }],
+    [{ hand: ["paid-in-fish", "sperm-whale"], food: 7, mana: { drift: 2 }, keepsakes: ["egg-case"] }, (w) => w.cast("paid-in-fish").cast("sperm-whale"), { food: 0 + 1 }],
+  ],
   "marine-snow": [[{ hand: ["marine-snow", "hot-plume"] }, (w) => { w.cast("marine-snow").end().end().end().end(); expect(w.food).toBe(10); w.cast("hot-plume"); }, { dealt: 30 }]],
   "pelican-eel": [
     [{ floor: ["pelican-eel", "sea-cucumber"], food: 2 }, (w) => w.end([["sea-cucumber", "s"]]), { dealt: 4, floor: ["pelican-eel 1/4", "sea-cucumber 4/6"] }],

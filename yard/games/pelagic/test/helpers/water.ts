@@ -60,6 +60,8 @@ export type Given = {
   readonly kin?: readonly string[];
   readonly keepsakes?: readonly string[];
   readonly food?: number;
+  /** The mana of this turn, for a card that asks what is left of it; else more than she can spend, of any colour. */
+  readonly mana?: Partial<FallState["mana"]>;
   /** What this turn, the last and the fight have counted so far. */
   readonly turn?: Partial<Ledger["turn"]>;
   readonly last?: Partial<Ledger["last"]>;
@@ -112,7 +114,8 @@ export class Water {
       flags: [],
     });
     if (given.home !== undefined) {
-      const home = Object.keys(run.deck).map(Number).sort((a, b) => a - b).slice(-given.home.length);
+      const all = Object.keys(run.deck).map(Number).sort((a, b) => a - b);
+      const home = all.slice(all.length - given.home.length);
       run.mech = { ...run.mech, [FALL]: { ...fallRunOf(run), home } };
     }
     if (given.shut !== undefined) run.mech = { ...run.mech, [FALL]: { ...fallRunOf(run), shut: given.shut } };
@@ -150,7 +153,7 @@ export class Water {
     piles.window = [];
     piles.unseen = deck as never;
     piles.discard = spent as never;
-    piles.exhausted = [...floor.flatMap((f) => (f.card === null ? [] : [f.card])), ...sources, ...uids] as never;
+    piles.exhausted = [...floor.flatMap((f) => (f.card === null ? [] : [f.card])), ...sources, ...uids.filter((uid) => !fallRunOf(run).home.includes(uid))] as never;
     s.followers = floor.map((f, i): Follower => {
       const face = f.card === null ? null : faceAt(cardOf(this.game, idOf(f.key))!, f.tier);
       const [power, toughness] = face?.body === undefined ? TOKEN[f.key]! : [face.body.power, face.body.toughness];
@@ -169,6 +172,7 @@ export class Water {
     Object.assign(hunter, { hp: this.health, maxHp: this.health });
     if (given.stung !== undefined) foeMark(s, hunter.uid).stung = given.stung;
     this.refill();
+    if (given.mana !== undefined) this.s.mana = { glow: 0, drift: 0, heat: 0, any: 0, ...given.mana };
   }
 
   private refill(): void {

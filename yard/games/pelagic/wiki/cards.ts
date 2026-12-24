@@ -64,6 +64,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   "brittle-star": "Followers that want its food. Tripod Fish gulps 1 as it drops, and Sea Cucumber gulps the rest when it next strikes.",
   "tripod-fish": "Food that drops more than once in a turn. With Sea Lily on your floor, Spawning Run feeds it twice, and it can still strike.",
   "stir-the-silt": "A turn of cheap cards, with this as the last of them. After Nip, Scraps and Little Fry it drops 4 food.",
+  "paid-in-fish": "A full heap and a card without a colour. Seven food bring Sperm Whale, whole, on a turn that has no mana left. Egg Case gives a food back for each follower you cast.",
   "marine-snow": "An early turn, for it drops more each time. Four turns later it has dropped 10 food, and Hot Plume makes 30 damage of them.",
   "pelican-eel": "Sea Cucumber, which grows 4 each time it strikes over 2 food. With Gobble a Krill eats seven food and grows 14.",
   "whiptail-gulper": "Tripod Fish, which eats each time food drops. After Scraps and Stir Up Food the gulper has 4 power, and it gulps once more as it strikes.",

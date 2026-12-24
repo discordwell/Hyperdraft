@@ -1111,6 +1111,7 @@ function Heap(props: { readonly board: Board; readonly m: Measure; readonly size
   // The lead, 2026-12-23: the count ran ahead of the food, which falls out of a body as that reaches the bed.
   const now = Math.max(0, b.food.now - useSyncExternalStore(live.subscribe, live.owed, live.owed));
   const a = b.outcome?.after ?? null;
+  const worth = b.food.pays.each * now + b.food.pays.change;
   // Round all of it, however high it is heaped, and down to its number.
   const high = now === 0 ? 0 : -heapAt(now - 1, now, 11).y;
   const tip = useTip({ title: "Food", line: foodSaid(b, now) }, { page: THING.term(TERM.fall) });
@@ -1127,6 +1128,8 @@ function Heap(props: { readonly board: Board; readonly m: Measure; readonly size
         )}
         {/* What a dark strike kills falls here too. */}
         {b.doubt && !b.playing && <Doubt size={size * 0.8} way="+" />}
+        {/* It is money too: so much of the mana that has no colour. */}
+        {worth > 0 && <span data-food-pays={worth} style={{ marginLeft: Math.round(size * 0.35), display: "inline-flex", alignItems: "center", gap: 2 }}><Glyph name="generic" size={Math.round(size * 0.8)} />{worth}</span>}
       </Tag>
       {/* Its working stands over the heap, between those that eat of it: two abreast, and up as it needs. A phone has room for one, clear of her life. */}
       {props.math && b.food.parts.length > 0 && (

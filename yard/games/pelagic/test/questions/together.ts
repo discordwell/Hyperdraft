@@ -5,6 +5,7 @@
 import { expect } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { cardOf, faceAt, idOf, wholeCost } from "../../mechanics/fall/data.ts";
+import { manaNow } from "../../mechanics/fall/mana.ts";
 import { floorNow } from "../../mechanics/fall/own.ts";
 import { FALL_TUNING } from "../../mechanics/fall/tuning.ts";
 import { game } from "../../content/index.ts";
@@ -181,6 +182,16 @@ export const PROOFS: Proofs = {
       const { piles } = read(w.game, nextFight(w.game, w.state, HUNT)).enc;
       expect([...piles.hand.map((h) => h.uid), ...piles.discard, ...piles.unseen, ...piles.window].map((uid) => w.state.run.deck[uid as never]!.card)).not.toContain("wreckfish");
       expect(Object.values(w.state.run.deck).map((c) => c.card)).toContain("wreckfish");
+    },
+  },
+  "fish-pays-last": {
+    says: "no",
+    shows: "with three mana and seven food Sperm Whale takes all three mana and four of the food; and a Swimming Cucumber, all Drift, cannot be paid with the three left",
+    run: () => {
+      const w = new Water({ hand: ["paid-in-fish", "sperm-whale", "swimming-cucumber"], food: 7, mana: { drift: 2, heat: 3 } });
+      w.cast("paid-in-fish").cast("sperm-whale");
+      expect([w.food, manaNow(w.s)]).toEqual([3, 0]);
+      refused((x) => x.cast("swimming-cucumber"))(w);
     },
   },
   "vacancy-opens": {
