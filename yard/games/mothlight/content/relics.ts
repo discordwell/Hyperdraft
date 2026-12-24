@@ -1,4 +1,4 @@
-// What the coast gives up: the five lanterns a run starts with three of, what is found along it, and what its beacons hold.
+// What the coast gives up: the eight lanterns a run is offered three of, what is found along it, and what its beacons hold.
 
 import type { Op, RelicDef, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
 import { relicId } from "../../../packages/core/src/index.ts";
@@ -19,12 +19,19 @@ const keep = (which: "leftmost" | "all"): StaticMod => ({ mod: "endOfTurnKeep", 
 
 /** `acts: []` keeps a lantern out of what is found later. */
 const lantern = (...r: Parameters<typeof relic>): RelicDef => ({ ...relic(...r), acts: [] });
+/** The turns the Turning Lamp comes round on: further than any fight goes. */
+const ROUNDS = Array.from({ length: 12 }, (_, i) => 3 * (i + 1));
 export const lanterns = [
   lantern("flint", "Twin Flint", "rare", "On turn 1, gain 1 energy and draw a card.", [first(oil(1), draw(1))]),
   lantern("storm", "Storm Lantern", "rare", "When you end your turn with 1 energy, gain 8 Block.", [turnEnd([block(8)], sparked)]),
   lantern("coal", "Hot Coals", "rare", "Once a card has burned in a fight, gain 1 more energy and draw 1 more card each turn.", [more(1, atLeast(burned, 1)), cards(1, atLeast(burned, 1))]),
   lantern("jar", "Oil Jar", "rare", "Energy you do not spend stays for your next turn.", [{ mod: "energyCarry", cap: 10 }]),
   lantern("paper", "Paper Lantern", "rare", "The fourth card you play each turn gives 1 energy.", [on("played", [oil(1)], exactly(plays, 4))]),
+  // Three more, each for a kind that had none to begin with: with five and three of them offered, two runs in a row began with
+  // the same choice (from film, 2026-12-24).
+  lantern("port", "Red Lantern", "rare", "Each time you come to 1 energy, apply 2 Bleeding to every foe.", [on("catch", [status("bleeding", 2, "allEnemies")])]),
+  lantern("turning", "Turning Lamp", "rare", "Every third turn, gain 2 energy and draw 2 cards.", ROUNDS.map((turn): Trigger => ({ on: "turnStart", when: { cond: "turnIs", turn }, effect: [oil(2), draw(2)] }))),
+  lantern("bullseye", "Bullseye Lantern", "rare", "With 1 energy left, Flame counts twice in your hits.", [rule("bullseye")]),
 ];
 const firefly: Op = does("firefly");
 export const relics = [
