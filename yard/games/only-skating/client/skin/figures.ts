@@ -5,13 +5,14 @@
 // then on, between two movements of his, he does (the shell's scene.tsx `Cast.stale`).
 
 import { DRAWN_SHARE, FEET_DROP } from '../shape.tsx';
-import { BODIES, STRIKES, standsIn, whoseBody, type Body, type BodyId, type Wears } from '../bodies.ts';
+import { BODIES, STRIKES, aboardOf, standsIn, whoseBody, type Body, type BodyId, type Wears } from '../bodies.ts';
 import { heardNow } from '../touches.ts';
+import { aboard } from './aboard.ts';
 import { marksCloth } from './cloth-of.ts';
 import { GONG, LEAVES, STRIKES_AT } from './below/names.ts';
 import { PAID_GOES, wayOf } from './goes.ts';
 import { POOL } from '../../mechanics/line/cards.ts';
-import { trickFor } from './plays.ts';
+import { TURNS_OVER, trickFor } from './plays.ts';
 import type { Object3D } from 'three';
 import type { Copy, Figure, Follows } from '../../../../packages/shell/src/cinema/figure/index.ts';
 import type { Cast } from '../../../../packages/shell/src/cinema/scene.tsx';
@@ -79,12 +80,14 @@ function copyOf(name: string): Copy | null {
 
 /** How one that is posed by the drawn one stands in its file's place. */
 const follows = (body: Body, as: Wears): Follows => ({ tall: as.tall, turn: TURN, tint: body.tint });
+/** Where the soles of whoever stands on the stage are, as he is built. */
+const GROUND = FEET_DROP-.53/DRAWN_SHARE;
 /** Stands one of a kind in the body of that file. */
 const standing = (id: BodyId, { figure, kit }: Filed): Made => (as, key, drawn) => {
   const body = BODIES[id] as Body;
   if (body.posed) return kit.follow(drawn(), figure, follows(body, as));
   // On the same ground as a figure drawn in code (theatre.tsx `fightCast`).
-  const at = { height: as.tall/DRAWN_SHARE, ground: FEET_DROP-.53/DRAWN_SHARE, tint: body.tint };
+  const at = { height: as.tall/DRAWN_SHARE, ground: GROUND, tint: body.tint };
   const way = wayOf(key), sound = as.foot ?? body.foot;
   // The time of his way to her is what it is for the one drawn in code (goes.ts).
   const his = kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: as.goes ?? body.goes, breaks: body.breaks, without: as.without, swells: as.swells, looks: body.looks, hurt: body.hurt, away: body.away, rim: body.rim, copies: body.copies && copyOf, idles: body.idles, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: sound === null ? undefined : home => heardNow([{ sound, gain: home ? HOME : 0 }]) });
@@ -136,8 +139,10 @@ const PICTURE_WAITS = 20_000;
 /** What whoever `key` is stands on the stage without while his body is on its way; null for one who has none, or whose is here. */
 export function comes(key: string): Pick<Cast, 'stale' | 'comes'> | null {
   const row = whoseBody(key);
-  if (row === null || here.has(row.body)) return null;
-  return { stale: () => here.has(row.body), comes: Promise.race([fetchUntilHere(row.body), pause(PICTURE_WAITS)]) };
+  return row === null ? null : waitsFor(row.body);
+}
+function waitsFor(id: BodyId): Pick<Cast, 'stale' | 'comes'> | null {
+  return here.has(id) ? null : { stale: () => here.has(id), comes: Promise.race([fetchUntilHere(id), pause(PICTURE_WAITS)]) };
 }
 
 const standsAmong = (all: ReadonlyMap<BodyId, Filed>) => (key: string, drawn: () => Cast): Cast | null => {
@@ -149,6 +154,15 @@ const embodies = standsAmong(here);
 export function bodied(key: string, drawn: () => Cast): Cast | null {
   standsIn(here.keys());
   return embodies(key, drawn);
+}
+/** Has whoever belongs on this one stand on it (bodies.ts `ABOARD`); it stands without him while his body is on its way. */
+export function manned(key: string, under: Cast): Cast {
+  const rider = aboardOf(key);
+  if (rider === null) return under;
+  const filed = here.get(rider.body), body = BODIES[rider.body] as Body;
+  if (filed === undefined) return { ...under, ...waitsFor(rider.body) };
+  if (body.posed) return under;
+  return aboard(under, standing(rider.body, filed)(rider, key, () => under), { ground: GROUND, high: rider.tall/DRAWN_SHARE, falls: body.falls, goes: TURNS_OVER });
 }
 /** For the pictures, which are drawn with no stage (sitter.ts): every body there is, fetched. */
 export const fetchEveryBody = (): Promise<unknown> => Promise.all((Object.keys(BODIES) as BodyId[]).map(fetchBody));

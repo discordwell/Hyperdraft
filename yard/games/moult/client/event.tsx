@@ -3,10 +3,13 @@
 // worked out by the engine for the run as it stands (engine.tsx `observe`), so a choice says what it will do.
 
 import type { ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { PEOPLE } from "../content/people.ts";
 import type { EventAt } from "../mechanics/road.ts";
 import type { Model, Tried } from "./engine.tsx";
+import { ANSWERED } from "./pages/answered.ts";
+import { answers, placeOf } from "./pages/answering.ts";
 import { Choice } from "./pages/choice.tsx";
 import { Bare } from "./pages/entry.tsx";
 import type { Props } from "./pages/page.tsx";
@@ -24,14 +27,15 @@ export function whoLine(at: Pick<EventAt, "name" | "who">): ReactNode {
 }
 
 export function Event(props: Props) {
-  const at = eventOf(props.model);
+  const at = eventOf(props.model), trade = tradeOf(props.model), took = trade?.label, list = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => answers(trade, list.current?.querySelector("[data-picked]")?.getBoundingClientRect().top), [took]);
   if (at === null) return null;
-  const phone = onPhone(props.box), took = tradeOf(props.model)?.label;
+  const phone = onPhone(props.box), choice = trade === null ? -1 : placeOf(trade);
   return (
-    <Page {...props} region="event" className="m-event" leafed={leafOf(at.id, props.box, actNow(props.model))}>
+    <Page {...props} region="event" className="m-event" asleep={ANSWERED[at.id]?.answers[choice]?.dusk === true} leafed={leafOf(at.id, props.box, actNow(props.model), trade === null ? null : { choice, since: 0 })}>
       <Heading line={<>{whoLine(at)}<span data-words="story">{at.says}</span></>}>{at.name}</Heading>
       <Bare />
-      <div data-region="choices" data-took={took === undefined ? undefined : ""}>
+      <div ref={list} data-region="choices" data-took={took === undefined ? undefined : ""}>
         {at.choices.map((c) => <Choice key={c.label} choice={c} relics={relicsOf(props.model)} phone={phone} picked={c.label === took} />)}
       </div>
       <div className="m-foot"><Way k={at.leave.key as unknown as ActionKey} on="leave">{at.leave.label}</Way></div>

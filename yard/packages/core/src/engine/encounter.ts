@@ -28,6 +28,7 @@ import { markMargin } from "./forks.ts";
 import { showEnemyIntent, showIntents } from "./intents.ts";
 import { closesAfterBlows } from "./enemy-turn.ts";
 import { spentNone, startPlayerTurn } from "./turn.ts";
+import { opensFirst } from "./pick.ts";
 import { meterView, trackBeats } from "../view.ts";
 import { NO_STEP } from "../stage.ts";
 import { hitsNobody, missSweeps, playCost, willMiss } from "./drunk.ts";
@@ -352,10 +353,17 @@ export const landsTwice = (es: EncSim, uid: CardUid): boolean => dealRule(es.gam
  * moves it on via finishCardPlay.
  */
 export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): void {
+  if (!opensFirst(es, uid, target, how)) playNow(es, uid, target, how);
+}
+
+/** `playCard` past the page a card opens before it is played (pick.ts). */
+export function playNow(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): void {
   const twice = es.enc.turnState.nextPlayTwice === true;
   if (twice) {
     const { nextPlayTwice: _twice, ...rest } = es.enc.turnState;
     es.enc.turnState = rest;
+    // A Habit goes on happening twice for as long as it is in play. Regression (a player on Hard, 2026-12-24): only what it did as it was played did.
+    if (!isFavor(es.run, uid) && defOf(es.game, es.run, uid).type === "habit") es.enc.habitsTwice = [...(es.enc.habitsTwice ?? []), uid];
   }
   const { face, ctx, cost } = startCardPlay(es, uid, target, how);
   // What the module did as it was played may have ended the fight, before the card's own words.

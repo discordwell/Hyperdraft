@@ -35,7 +35,7 @@ export const waves = (k: Pick<Kin, "art">): boolean => animal(k.art) === "waver"
 export const backOf = (m: Measure): Pt => ({ x: m.hunter.x + 24, y: m.hunter.y - (m.phone ? 60 : ONBACK) });
 const ONBACK = 68;
 
-type Homed = Pick<Kin, "uid" | "does" | "tapped" | "art" | "then"> & { readonly view: Pick<Kin["view"], "growth"> };
+type Homed = Pick<Kin, "uid" | "does" | "tapped" | "art" | "then"> & { readonly view: Pick<Kin["view"], "growth"> & Partial<Pick<Kin["view"], "saves">> };
 /**
  * Whether a phone has no room under its life for the hunter's rule in words: his kin stand there, or will, or it is a boss's
  * and says what comes later too. It is one row at
@@ -65,7 +65,8 @@ export function ruleFoot(b: Pick<Board, "hunter">, m: Measure): number {
 }
 
 /**
- * The kin's places below the hunter: strikers to the front, eaters by the seabed, the rest behind, the tired ones last.
+ * The kin's places below the hunter: strikers to the front, eaters by the seabed, the rest behind, the tired ones last. One that
+ * would throw itself before the hunter is out at the front, where it does.
  * `more`: who else is to stand among them. Where a rule of the hunter's own is written under its life, the rest stand under that.
  */
 export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "comes">>, m: Measure, more: readonly Homed[] = []): ReadonlyMap<number, Pt> {
@@ -116,7 +117,14 @@ export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "co
   };
   // One that grows says both what it is and what it will be.
   const says = (k: Homed): number => plate * (k.then === null ? 1 : 2.05);
-  rest.forEach((k) => put(k, Math.max(kinSize(k).w + 10, says(k)), deep && !under ? 1 : 0));
+  const row = rows[deep && !under ? 1 : 0]!;
+  for (const k of rest.filter((x) => x.view.saves === true)) {
+    const w = Math.max(kinSize(k).w + 10, says(k));
+    if (row.to + w > row.x) break;
+    at.set(k.uid, { x: row.to + w / 2, y: y(row.y) });
+    row.to += w;
+  }
+  rest.filter((k) => !at.has(k.uid)).forEach((k) => put(k, Math.max(kinSize(k).w + 10, says(k)), rows.indexOf(row)));
   return at;
 }
 
@@ -136,20 +144,26 @@ export function landsAt(b: Pick<Board, "fish" | "kin" | "hunter">, m: Measure): 
 
 /** Column and row of each place, in the order they are taken: there and back, so that each is beside the next. */
 const SIX: readonly (readonly [0 | 1, 0 | 1 | 2])[] = [[0, 0], [1, 0], [1, 1], [0, 1], [0, 2], [1, 2]];
-/** Whose each place is, which her signs close, and which a hunter's ring has closed, for one fight's water (`Spots` is made new, or emptied, with each). */
-type Six = { readonly whose: Map<number, number>; signs: readonly number[]; readonly shut: number[]; soon: ReadonlyMap<number, number> };
+/** The place she gives the follower of a card of her hand, from 0. */
+type Seat = { readonly card: number; readonly place: number };
+/** Whose each place is, which her signs close, which a hunter's ring has closed, and which she gives the card she holds, for one fight's water (`Spots` is made new, or emptied, with each). */
+type Six = { readonly whose: Map<number, number>; signs: readonly number[]; readonly shut: number[]; soon: ReadonlyMap<number, number>; seat: Seat | null };
 const kept = new WeakMap<Spots, Six>();
 const sixOf = (spots: Spots): Six => {
   let six = kept.get(spots);
-  if (six === undefined) kept.set(spots, (six = { whose: new Map(), signs: [], shut: [], soon: new Map() }));
+  if (six === undefined) kept.set(spots, (six = { whose: new Map(), signs: [], shut: [], soon: new Map(), seat: null }));
   return six;
 };
+
+/** She gives the card she holds this place, or none: then its follower takes the first that is free. The place stands once the card is played (`placesOfSix`). */
+export const giveSeat = (spots: Spots, seat: Seat | null): void => void (sixOf(spots).seat = seat);
 
 /**
  * Gives whoever has none the first place that is free, and keeps everyone else's: that of one who goes as another comes only
  * where there is no other, so that neither is on top of the other (2026-12-23: a Moray that had Bosun strike and die stood on
  * him, and nobody saw who died). One that was shown coming has the place it was shown in, if that is free (`soon`: a fry of a
- * Cannonball was seen on an empty place and came to that of the one it sank). A place the ring has closed is nobody's.
+ * Cannonball was seen on an empty place and came to that of the one it sank); those choose before the others. A place the
+ * ring has closed is nobody's.
  */
 function take(six: Map<number, number>, ids: readonly number[], shut: readonly number[], soon: ReadonlyMap<number, number> = new Map()): Map<number, number> {
   const left = new Set<number>();
@@ -157,7 +171,7 @@ function take(six: Map<number, number>, ids: readonly number[], shut: readonly n
     six.delete(id);
     left.add(i);
   }
-  for (const id of ids) if (!six.has(id)) {
+  for (const id of [...ids].sort((a, b) => Number(soon.has(b)) - Number(soon.has(a)))) if (!six.has(id)) {
     const taken = new Set([...six.values(), ...shut]);
     const open = SIX.flatMap((_, i) => (taken.has(i) ? [] : [i]));
     const shown = soon.get(id);
@@ -168,10 +182,10 @@ function take(six: Map<number, number>, ids: readonly number[], shut: readonly n
 }
 
 /** The place a ring closes next: the last that is free, or, with none free, that of whoever will sink for it. */
-function closesNext({ whose, signs, shut }: Six, fish: readonly Pick<Fish, "id" | "crowded">[]): number | null {
+function closesNext({ whose, signs, shut, seat }: Six, fish: readonly Pick<Fish, "id" | "crowded">[]): number | null {
   const open = SIX.map((_, i) => SIX.length - 1 - i).filter((i) => !shut.includes(i) && !signs.includes(i));
   const out = fish.find((f) => f.crowded && whose.has(f.id));
-  const taken = new Set(fish.flatMap((f) => whose.get(f.id) ?? []));
+  const taken = new Set([...fish.flatMap((f) => whose.get(f.id) ?? []), ...(seat === null ? [] : [seat.place])]);
   return open.find((i) => !taken.has(i)) ?? (out === undefined ? (open[0] ?? null) : whose.get(out.id)!);
 }
 
@@ -191,18 +205,27 @@ export function ringOf(b: Pick<Board, "fish" | "floor">, spots: Spots, n: number
 
 /**
  * Which of the six places is whose: each keeps the one it came to for as long as it stands on her floor, wherever it is
- * sent, so nobody moves because another came, went or was sent out. One that joins takes the first that is free.
+ * sent, so nobody moves because another came, went or was sent out. One that joins takes the place its card was let go
+ * on, or the first that is free.
  */
-export function placesOfSix(spots: Spots, fish: readonly Pick<Fish, "id">[]): ReadonlyMap<number, number> {
-  const { whose, signs, shut, soon } = sixOf(spots);
-  return take(whose, fish.map((f) => f.id), [...signs, ...shut], soon);
+export function placesOfSix(spots: Spots, fish: readonly (Pick<Fish, "id"> & Partial<Pick<Fish, "view">>)[]): ReadonlyMap<number, number> {
+  const six = sixOf(spots);
+  const { whose, signs, shut, soon, seat } = six;
+  const given = seat === null ? undefined : fish.find((f) => f.view?.card === seat.card);
+  if (given !== undefined) six.seat = null;
+  return take(whose, fish.map((f) => f.id), [...signs, ...shut], given === undefined ? soon : new Map([...soon, [given.id, seat!.place]]));
 }
 
-/** Her places nobody has and neither a sign nor a ring has closed, the one the next that joins takes before the others. */
-export const openPlaces = (spots: Spots, fish: readonly Pick<Fish, "id">[]): readonly number[] => {
-  const taken = new Set([...placesOfSix(spots, fish).values(), ...sixOf(spots).signs, ...sixOf(spots).shut]);
+/** Her places nobody has and neither a sign nor a ring has closed, the one the next that joins takes before the others. `fish`: who stands there now; absent, who stood there last. */
+export const openPlaces = (spots: Spots, fish?: readonly Pick<Fish, "id">[]): readonly number[] => {
+  const { whose, signs, shut } = sixOf(spots);
+  const taken = new Set([...(fish === undefined ? whose : placesOfSix(spots, fish)).values(), ...signs, ...shut]);
   return SIX.flatMap((_, i) => (taken.has(i) ? [] : [i]));
 };
+/** The card is back in her hand: what was shown of it stands no more. */
+export const seatBack = (spots: Spots): void => void Object.assign(sixOf(spots), { seat: null, soon: new Map() });
+/** The place the follower of this card has been given, from 0, or null. */
+export const seatOf = (spots: Spots, card: number): number | null => { const { seat } = sixOf(spots); return seat?.card === card ? seat.place : null; };
 
 /** How far the columns are pushed in, so that the longest body of the first is off the window's edge, and off the line. */
 const IN = 8;
@@ -230,8 +253,8 @@ export function cellOf(i: number, m: Measure): Pt & { readonly rx: number; reado
 /** Half as wide as the hollow of a place is seen: a small animal, and no wider than its column. */
 export const hollowOf = (m: Measure): number => Math.min(62, m.col / 2 - 5);
 
-/** Where one that makes room for a seventh goes down: beside the heap. */
-export const edgeAt = (m: Measure, i = 0): Pt => ({ x: m.food.x - 150 - i * 104, y: m.y(604) });
+/** Where one that makes room for a seventh goes down: beside the heap; several, by turns lower and higher, so that a fourth is not under the floor's lowest places. */
+export const edgeAt = (m: Measure, i = 0): Pt => ({ x: m.food.x - 150 - i * 68, y: m.y(604) - (i % 2) * 44 });
 
 /** Where a fish stands whose Act waits for what it names: over the button it was let go on. */
 export function actsAt(m: Measure): Pt {
@@ -249,7 +272,9 @@ export function ghostsAt(b: Pick<Board, "fish" | "ghosts">, spots: Spots, m: Mea
   const come = b.ghosts.filter((g) => !g.goes).map((g) => g.id);
   // The first to come has the place she gives it, whoever else dies of the card.
   b.fish.filter((f) => f.dies === "now" && f.room && six.has(f.id)).slice(0, come.length).forEach((f, i) => six.set(come[i]!, six.get(f.id)!));
-  take(six, [...stay, ...come], [...sixOf(spots).signs, ...sixOf(spots).shut]);
+  const { signs, shut, seat } = sixOf(spots);
+  const own = seat === null ? undefined : b.ghosts.find((g) => !g.goes && g.card === seat.card);
+  take(six, [...stay, ...come], [...signs, ...shut], own === undefined ? undefined : new Map([[own.id, seat!.place]]));
   if (come.length > 0) sixOf(spots).soon = new Map(come.flatMap((id) => (six.has(id) ? [[id, six.get(id)!] as const] : [])));
   // With all six taken, one that joins in the hunt's turn has the place of one that is sunk by then.
   const freed = b.fish.filter((f) => f.dies !== null && six.has(f.id)).map((f) => six.get(f.id)!);
@@ -751,14 +776,18 @@ export function restOf(b: Board, m: Measure, spots: Spots, held: number | null =
   return { figures, homes: hs, ways, packed, table };
 }
 
-/** The strike a fish stands in, its place among the guards there (those a strike never reaches after those it does), or null. */
-export function postOf(b: Board, f: Fish): { readonly ref: StrikeRef; readonly j: number; readonly n: number } | null {
-  const ref = f.pulled ?? (f.order.kind === "g" ? (f.order.guards ?? null) : null);
-  if (ref === null) return null;
+/** Which of how many before a strike one that guards it is, those it never reaches after those it does. */
+export function placeIn(b: Pick<Board, "fish" | "lanes">, f: Fish, ref: StrikeRef): { readonly j: number; readonly n: number } {
   const met = b.lanes.find((l) => l.ref === ref)?.guards.map((g) => g.follower) ?? [];
-  const rest = b.fish.filter((x) => (x.pulled ?? (x.order.kind === "g" ? x.order.guards : null)) === ref && !met.includes(x.id)).sort((a, z) => a.nth - z.nth);
+  const rest = b.fish.filter((x) => (x.pulled ?? x.order.guards ?? null) === ref && !met.includes(x.id)).sort((a, z) => a.nth - z.nth);
   const list = [...met, ...rest.map((x) => x.id)];
-  return { ref, j: Math.max(0, list.indexOf(f.id)), n: Math.max(1, list.length) };
+  return { j: Math.max(0, list.indexOf(f.id)), n: Math.max(1, list.length) };
+}
+
+/** The strike a fish stands in and its place there, or null. `struck`: one that strikes or eats and guards besides has done the first, and is there now; until then its shield is (shield.ts). */
+export function postOf(b: Board, f: Fish, struck = false): { readonly ref: StrikeRef; readonly j: number; readonly n: number } | null {
+  const ref = f.pulled ?? (f.order.kind === "g" || struck ? (f.order.guards ?? null) : null);
+  return ref === null ? null : { ref, ...placeIn(b, f, ref) };
 }
 
 function guarding(b: Board, ways: ReadonlyMap<StrikeRef, LaneWay>, id: number, m: Measure): Pt | null {

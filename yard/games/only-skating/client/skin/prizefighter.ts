@@ -115,8 +115,12 @@ const of = (three: readonly [number, number, number], s: number): number => (s <
 const OFF = .16;
 const nears = (t: number, next: boolean): number => (next ? 1-OFF*Math.min(1, (1-t)*2) : OFF*Math.min(1, t*2));
 const gives = (t: number): number => T.MathUtils.smoothstep(t, .45, .55);
-/** How far each arm goes back about its shoulder as he draws back for his blow, by how he stands, the near one first. */
-const DRAWN = [[-.5, -.36, .24], [-.34, -.22, .24]] as const;
+/** How far each arm goes back about its shoulder as he draws back for his blow, by how he stands, the near one first: with his fists hanging, till his elbows are behind him. Much further and the near one is torn at the armpit. */
+const DRAWN = [[-.65, -.36, .24], [-1, -.22, .24]] as const;
+/** And how far he bends it at the elbow with that, by how he stands: both fists that hung are at his hips then. */
+const BENT = [1.5, .3, 0] as const;
+/** How far he leans back with it, by how he stands. */
+const LEANS = [2, 1, 1] as const;
 
 export function prizefighter(key: string) {
   const root = new T.Group(), base = group(root, 0, -.5, 0), him = puppet(LIMBS, PAINTED, FRAME);
@@ -131,20 +135,26 @@ export function prizefighter(key: string) {
     at = t;
     return stood;
   };
+  /** How far back he has drawn for the blow he is in: his fists stay there until the painting of him striking takes over, or they hung again for a picture on their way out. */
+  let deep = 0;
   /** `a`: into his blow, -1 drawn back for it to 1 as it lands; `h`: into being hit. */
   function pose(name: Move, t: number, a = +(name === 'attack'), h = +(name === 'hit'), _trick: unknown = null, steps: Steps | null = null): void {
+    if (t < at || t-at > 1) deep = 0;
     const s = stands(t), hurt = share(HIS.hurt);
     him.lamp.value = s/2; him.hurt.value = hurt;
     base.scale.setScalar((1+LARGER*s/2)/(1+LARGER)/TALL);
     if (name === 'defeat') { PAINTED.forEach((_, n) => him.lay(n, +(n === DOWN_IS), DOWN.joints)); return; }
-    const on = name === 'recover' ? .3 : Math.min(1.1, Math.abs(a)), into = a > 0 ? on : 0, back = a < 0 ? on : 0, far = gives(into);
+    const on = name === 'recover' ? .3 : Math.min(1.1, Math.abs(a)), into = a > 0 ? on : 0, far = gives(into);
+    deep = a < 0 ? Math.max(deep, on) : into > 0 && far < 1 ? deep : 0;
     const first = s < 1 ? 0 : 1, next = gives(s-first);
+    const back = deep*(1-far);
     PAINTED.forEach(({ joints: own }, n) => {
       const share = n === LANDED_IS ? far : n === first ? (1-next)*(1-far) : n === first+1 ? next*(1-far) : 0;
       const stance = between(PAINTED[first].joints, PAINTED[first+1]!.joints, nears(s-first, n > first), own);
-      him.lay(n, share, moved(into > 0 ? between(stance, LANDED.joints, nears(Math.min(1, into), n === LANDED_IS), own) : stance));
+      him.lay(n, share, moved(into > 0 ? between(stance, LANDED.joints, nears(Math.min(1, into), n === LANDED_IS), own) : stance, n === LANDED_IS ? 0 : back));
     });
-    function moved(p: Pose): Pose {
+    /** `back`: how far this painting of him is drawn back; the one of him striking never is. */
+    function moved(p: Pose, back: number): Pose {
       // He breathes, harder the more he has taken. His fists swing a little where they hang, and circle once they are up; the end of his sash goes with him.
       const still = 1-Math.min(1, Math.abs(a)), breath = Math.sin(t*(1.9+1.3*hurt))*(2.4+4*hurt);
       move(p, BACK, 0, -breath); move(p, ['shoulderNear', 'elbowNear', 'shoulderFar', 'elbowFar'], 0, -breath*.5);
@@ -153,11 +163,11 @@ export function prizefighter(key: string) {
         turn(p, shoulder, [elbow, wrist, fist], .022*Math.sin(t*1.3+i*2)*still);
         turn(p, elbow, [wrist, fist], .05*Math.sin(t*2.4+i*2.2)*still*Math.min(1, s));
         turn(p, shoulder, [elbow, wrist, fist], of(DRAWN[i]!, s)*back);
-        turn(p, elbow, [wrist, fist], .3*of([0, 1, 0], s)*back);
+        turn(p, elbow, [wrist, fist], of(BENT, s)*back);
       });
       turn(p, 'pelvis', ['sash'], .03*Math.sin(t*1.6)+.12*back+.1*h);
       // Drawn back he sits down on his back leg.
-      move(p, ABOVE, 24*back, 12*back); turn(p, 'pelvis', BACK, .13*back);
+      move(p, ABOVE, 24*of(LEANS, s)*back, 12*back); turn(p, 'pelvis', BACK, .13*of(LEANS, s)*back);
       // He takes a blow on his chest, and his heels stay where they are.
       move(p, ABOVE, 16*h, 5*h); turn(p, 'pelvis', BACK, .15*h); turn(p, 'neck', ['crown'], .24*h);
       if (steps !== null) for (const [side, name_] of [[-1, 'Far'], [1, 'Near']] as const) {

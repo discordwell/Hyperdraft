@@ -69,6 +69,26 @@ describe("what lives in a painted room", () => {
   });
 });
 
+// Regression (2026-12-24, over a whole run on a phone): every picture a page or a fight had shown kept all the small pictures
+// of its living things, and those each its cells beside its canvas: 24 MB more than before anything lived.
+describe("what lives in a picture is held", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("as canvases alone once it is shown, and only for the six pictures seen last", () => {
+    vi.stubGlobal("document", undefined);
+    vi.stubGlobal("OffscreenCanvas", class { readonly getContext = () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(4 * w * h) }), putImageData: () => {} }); });
+    const world = garden(W, H), was = aliveIn(world), shows = () => was.at(3).map(({ r }) => r.pixels.length);
+    expect(Math.min(...shows())).toBeGreaterThan(0);
+    for (const _ of was.ready(0));
+    expect(Math.max(...shows())).toBe(0);
+    const others = Array.from({ length: 6 }, () => garden(80, 60));
+    for (const o of others.slice(1)) aliveIn(o);
+    expect(aliveIn(world)).toBe(was);
+    for (const o of others) aliveIn(o);
+    expect(aliveIn(world)).not.toBe(was);
+  });
+});
+
 describe("a page's scene that lives", () => {
   afterEach(() => vi.unstubAllGlobals());
 

@@ -3,7 +3,7 @@
 // Node and can read no .tsx.
 
 /** Shapes with what is inside them cut out. */
-export const cut = (d: string): string => `<path fill-rule="evenodd" d="${d}" fill="currentColor"/>`;
+export const cut = (d: string, ink = "currentColor"): string => `<path fill-rule="evenodd" d="${d}" fill="${ink}"/>`;
 export const dot = (cx: number, cy: number, r: number): string => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="currentColor"/>`;
 
 const HEAD = "M12 1C5.8 1 2.6 5 2.6 10.5V15L5.4 17.2V23H18.6V17.2L21.4 15V10.5C21.4 5 18.2 1 12 1ZM5.8 9.8L10.7 12.4V15.6H7.6ZM18.2 9.8L13.3 12.4V15.6H16.4Z";

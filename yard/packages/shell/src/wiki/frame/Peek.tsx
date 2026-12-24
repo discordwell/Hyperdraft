@@ -14,7 +14,7 @@ import { CARD_W, Door, Face, Gl, Pic, Plain, To, TurnSigns, Txt, cls, unsaid, us
 import type { Wiki } from "./made.ts";
 import { cap, courseOf, entry, everywhere, healthWord, openings, picOf, wordsOfCard } from "./made.ts";
 import type { LitPage } from "./state.ts";
-import { useFrame } from "./state.ts";
+import { pageOfLit, useFrame } from "./state.ts";
 import { WayLines } from "./ways.tsx";
 
 type At = { readonly x: number; readonly y: number };
@@ -155,7 +155,7 @@ export function Short(props: { readonly to: string; readonly thing: LitThing | n
   const shut = useShut();
   const x = w.at.get(props.to);
   if (x === undefined) return null;
-  const go = props.go === false ? null : <Go to={props.to} />;
+  const go = props.go === false ? null : <Go to={props.thing === null ? props.to : pageOfLit(props.thing)} />;
   const hidden = shut(x);
   if (hidden !== null)
     return (
@@ -311,7 +311,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
       return (
         <>
           <h4>{x.it.name}</h4>
-          <WayLines of={x.it} />
+          <WayLines of={x.it} first={thing?.way ?? null} />
         </>
       );
     case "d":

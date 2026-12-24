@@ -4,11 +4,11 @@
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CardEntry, Entries, FightRow, FoeEntry, TurnSign } from "../../wiki/src/entries.ts";
-import { ALL_SEEN, noEntries } from "../../wiki/src/entries.ts";
+import { ALL_SEEN, noEntries, wayAt } from "../../wiki/src/entries.ts";
 import { ON_PAPER } from "../../wiki/src/plan/look.ts";
 import { few, listWide, unsaid } from "../src/wiki/frame/bits.tsx";
 import { resultsOf } from "../src/wiki/frame/Found.tsx";
-import { apartIn, madeOf, placeFrom, shutBy } from "../src/wiki/frame/made.ts";
+import { addressOf, apartIn, madeOf, placeFrom, shutBy } from "../src/wiki/frame/made.ts";
 import { besides, fewTurns, nowSaid, sheetAt } from "../src/wiki/frame/Peek.tsx";
 import { costOf, pageWide } from "../src/wiki/frame/pages/cards.tsx";
 import { unstopped } from "../src/wiki/frame/pages/foes.tsx";
@@ -22,6 +22,7 @@ import { entryPages, hasPage, setFramed } from "../src/wiki/pages.ts";
 import { ROOM, holeOf, stoodBack, wikiForm } from "../src/wiki/room.ts";
 import type { WikiState } from "../src/wiki/store.ts";
 import { planSheet } from "../src/wiki/Planned.tsx";
+import { overShelf } from "../src/wiki/frame/Root.tsx";
 import { WikiFrameView, stepAmong } from "../src/wiki/frame/Frame.tsx";
 import { BoxContext } from "../src/app/box.ts";
 import type { CardFace, WikiFrame } from "../src/game.ts";
@@ -239,6 +240,13 @@ describe("what the frame takes from a game", () => {
     expect(placeFrom(w, "/nowhere/at-all")).toEqual({ on: "nothing" });
   });
 
+  it("finds one way of an event by its address, and writes it", () => {
+    const w = madeOf({ ...noEntries({ id: "x", title: "X" }), events: [{ id: "stairs", name: "The Stairs", kind: "", ways: [{ id: "down", name: "Down", gives: "He falls." }] }] });
+    const page = wayAt("v:stairs", "down"), at = addressOf(w, page);
+    for (const from of [page, at]) expect(placeFrom(w, from), from).toMatchObject({ on: "entry", to: "v:stairs", way: "down" });
+    expect(placeFrom(w, "v:stairs")).toMatchObject({ on: "entry", to: "v:stairs", way: null });
+  });
+
   // Regression (2026-12-24): a game's map led from an Unknown stop to the word, which says that one does not know what it is;
   // the events that can stand there were on the stop's page, and nothing led to it.
   it("opens the stop where a word names one, whichever way one comes to it, and finds the two as one", () => {
@@ -452,18 +460,19 @@ describe("what a game draws in the wiki itself", () => {
 
   // Regression (the Starving Wolf's page, 2026-12-24): the row of a foe that picks its moves was empty, and "If you stop none
   // of it" counted the other foe alone.
-  it("shows what a foe picks its moves from once, in its row where that has room and else under the table, and counts it", () => {
+  it("shows in a foe's row what it picks its moves from, however few turns the others tell, and counts it where every other's turn is told", () => {
     const hits = (n: number) => ({ name: "Bite", signs: [{ sign: "hit", n: String(n), say: `Hits you for ${n}.` }], takes: n });
     const foe = (id: string, name: string) => ({ id, name, act: 1, role: "plain", health: { regular: "20" }, rule: "It hits.", fights: ["den"] });
-    const then = { line: "One of these, as the luck falls.", moves: [{ ...hits(10), chance: 0.5 }, { ...hits(12), chance: 0.5 }] };
-    const table = (bear: readonly unknown[]) => {
-      const wolf = { foe: "wolf", regular: { turns: [], then } };
-      const fights = [{ id: "den", name: "The Den", act: 1, kind: "plain", rows: [{ foe: "bear", regular: { turns: bear } }, wolf] }];
-      const m = drawn({}, { ...entries, foes: [foe("bear", "Bear"), foe("wolf", "Wolf")], fights } as unknown as Entries, "e:wolf");
-      return { told: m.split("as the luck falls").length - 1, under: m.includes('class="wk-then"'), sum: /class="wk-tsum">(.*?)<\/div>/.exec(m)?.[1]!.match(/\d+ to \d+/g) ?? [] };
+    const wolf = { foe: "wolf", regular: { turns: [], then: { line: "One of these, as the luck falls.", moves: [{ ...hits(10), chance: 0.5 }, { ...hits(12), chance: 0.5 }] } } };
+    const table = (...rows: readonly unknown[]) => {
+      const m = drawn({}, { ...entries, foes: [foe("bear", "Bear"), foe("wolf", "Wolf")], fights: [{ id: "den", name: "The Den", act: 1, kind: "plain", rows }] } as unknown as Entries, "e:wolf");
+      return { rows: m.split('class="wk-trow').slice(1).map((r) => r.split('class="wk-tsum')[0]!.includes("as the luck falls")), under: m.includes('class="wk-then"'), sum: /class="wk-tsum">(.*?)<\/div>/.exec(m)?.[1]!.match(/\d+ to \d+/g) ?? [] };
     };
-    expect(table([hits(7), hits(6), hits(5)])).toEqual({ told: 1, under: false, sum: ["17 to 19", "16 to 18", "15 to 17"] });
-    expect(table([hits(7), hits(6)])).toEqual({ told: 1, under: true, sum: ["17 to 19", "16 to 18"] });
+    const bear = (...turns: readonly number[]) => ({ foe: "bear", regular: { turns: turns.map(hits) } });
+    expect(table(bear(7, 6, 5), wolf)).toEqual({ rows: [true, false], under: false, sum: ["17 to 19", "16 to 18", "15 to 17"] });
+    expect(table(bear(7, 6), wolf)).toEqual({ rows: [true, false], under: false, sum: ["17 to 19", "16 to 18"] });
+    expect(table(wolf, wolf, { ...wolf, from: 2 })).toMatchObject({ rows: [true, true, true], under: false });
+    expect(table(wolf)).toMatchObject({ rows: [], under: true });
   });
 
   // Regression (Fieldstone's page, 2026-12-24): the sum of turn 1 counted a foe that comes in once nobody else is standing.
@@ -502,5 +511,29 @@ describe("what a game draws in the wiki itself", () => {
     const cards = tagsWith(drawn({}), { class: "card" });
     expect(cards.length).toBeGreaterThan(0);
     expect(cards.filter((c) => c.includes("data-thing"))).toEqual([]);
+  });
+});
+
+// Regression (somebody new with Harrow's wiki, 2026-12-24): BACK from a page went to the game, and to press the next thing
+// on the picture one had to open the wiki again.
+describe("the way back", () => {
+  const did: string[] = [];
+  const over = (stack: readonly (string | null)[], on: "table" | "entry" | "now", o: { lit?: boolean; backToLit?: boolean } = {}): string => {
+    did.length = 0;
+    const at = overShelf({ stack, on, lit: o.lit ?? true, backToLit: o.backToLit ?? true, go: (to) => did.push(`to ${to}`), nav: { back: () => did.push("back"), close: () => did.push("out") } });
+    const does = "back" in at ? at.back : "out" in at ? at.out : at.list;
+    does?.();
+    return did.join();
+  };
+  it("leads from a page to the lit page and from there out, where a client asks for it", () => {
+    expect(over([null, "v:stairs"], "entry")).toBe("to null");
+    expect(over([null, "v:stairs", null], "table")).toBe("out");
+    expect(over([null], "table")).toBe("to /now");
+  });
+  it("leads out at once from a page one did not come to by the lit page, and in every other client", () => {
+    expect(over(["v:stairs"], "entry")).toBe("out");
+    expect(over([null, "v:stairs"], "entry", { lit: false })).toBe("out");
+    expect(over([null, "v:stairs"], "entry", { backToLit: false })).toBe("out");
+    expect(over([null, "v:stairs", null], "table", { backToLit: false })).toBe("to /now");
   });
 });

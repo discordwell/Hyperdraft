@@ -19,7 +19,7 @@
 //
 // Names are the story's (story 7.1, 12; bible/story.ts); keys are keys.ts's, with no word of the title (LN12). Three
 // moves are renamed from round 1: the Hall Monitor's heaviest is Detention (round 1's "Shut the Door" named the cage's
-// own door, which no move of his touches now, beside the card Slam the Door), and the Office Chair's Swivel replaces
+// own door, which no move of his touches now, beside the card Slam the Door), and the Researcher's Swivel replaces
 // "Ram", an SCP Wiki entry title (`titles.py check` on docs/yard/beast/research; LN12 (2)).
 
 import type { ActionDef, ActionId, EnemyDef, HowDone, NonEmpty, Op, TraitDef } from "../../../packages/core/src/index.ts";
@@ -59,13 +59,13 @@ const move = (name: string, how: HowDone, hit: number, times = 1, cage?: Move["c
 
 /** sim.py `FOES`, round 5: nerve and push at Act 1's size, the hits in order (16.1). */
 export const THINGS: Readonly<Record<ThingKey, Thing>> = {
-  moth: { name: "Hall Moth", role: "regular", nerve: 8, push: 4, cls: "safe", moves: [move("Batter", "fist", 4), move("Dive at the Light", "fist", 6)], winds: ["Circle the Light", "Drop from the Ceiling"] },
+  moth: { name: "D-Class", role: "regular", nerve: 8, push: 4, cls: "safe", moves: [move("Shove", "fist", 4), move("Wild Swing", "fist", 6)], winds: ["Look for the Exit", "Rush You"] },
   // What it asks is in mechanics/cage/foes/chair.ts (2026-12-22).
-  chair: { name: "Office Chair", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Roll Into", "club", 5), move("Swivel", "club", 5)], winds: ["Turn to Face You", "Roll Up Behind You"], waits: true },
-  guard: { name: "Night Guard", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [move("Baton", "club", 6), move("Throw the Net", "reach", 9)], winds: ["Roll Up His Sleeves", "Baton and Net"], long: true },
-  hands: { name: "Drain Hands", role: "regular", nerve: 10, push: 4, cls: "euclid", moves: [move("Grab", "reach", 3, 2), move("Pull Under", "reach", 7)], winds: ["Feel for You", "Grab and Pull"], long: true },
+  chair: { name: "Researcher", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Throw the Files", "club", 5), move("Swing a Binder", "club", 5)], winds: ["Find the Right Page", "The Whole Armful"], waits: true },
+  guard: { name: "Site Security", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [move("Baton", "club", 6), move("Throw the Net", "reach", 9)], winds: ["Shake Out the Net", "Baton and Net"], long: true },
+  hands: { name: "Fox Shield", role: "regular", nerve: 10, push: 4, cls: "euclid", moves: [move("Two Shots", "reach", 3, 2), move("Shield Bash", "reach", 7)], winds: ["Brace the Shield", "Bash and Shoot"], long: true },
   // Its push is low for what his cards add to it (mechanics/cage/foes/rats.ts; 2026-12-22).
-  rats: { name: "Rat Swarm", role: "regular", nerve: 19, push: 2, cls: "euclid", moves: [move("Swarm", "bite", 3, 3), move("Gnaw", "bite", 5)], waits: "Come Out of the Walls" },
+  rats: { name: "SCP-610", role: "regular", nerve: 19, push: 2, cls: "euclid", moves: [move("Too Many Hands", "bite", 3, 3), move("Smother", "bite", 5)], waits: "Come Through the Wall" },
   eyes: { name: "The Thing with a Thousand Eyes", role: "elite", nerve: 29, push: 11, cls: "keter", moves: [move("Stare", "reach", 8), move("Blink", "reach", 5), move("Glare", "reach", 11)] },
   monitor: { name: "The Hall Monitor", role: "elite", nerve: 34, push: 13, cls: "keter", moves: [move("Patrol", "fist", 11), move("Hall Pass", "fist", 6), move("Detention", "fist", 14)] },
   grey: {

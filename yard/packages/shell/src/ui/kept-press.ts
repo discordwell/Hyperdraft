@@ -13,6 +13,9 @@
 // over both pages until the turn is over, and the browser gives a press on it to what lies beneath. It is the sign's, and
 // nothing beneath hears it. Regression (2026-12-24, walked): the map's sign did nothing for a third of a second as a won
 // fight turned into its three cards, and the menu's, pressed as a drawer went, was the first press in the fight under it.
+// But UNDO takes every press (app/App.tsx): one made on it while the page that goes is a picture is a press of the next
+// page's UNDO, wherever that stands, whatever turned the page and whatever plays there that it can take back. Regression
+// (`yard playable`, 2026-12-24): pressed half a second after a card was taken, as the page turned, it took nothing back.
 //
 // However long that page takes, the last press made is what he waits for. It is a click like any other from there on: what a
 // page holds back from a press (ui/settle.ts) it holds back from this one.
@@ -37,6 +40,8 @@ const nameOf = (el: Element | null): string | null => {
   return on === null ? null : on.closest("[data-action-key], [data-card-uid]") !== null ? "" : (on.getAttribute("data-control") ?? "");
 };
 
+const UNDO = "undo";
+
 /** What it reads of the store (app/store.ts). */
 export type Pages = {
   readonly turning: "goes" | "comes" | "came" | null;
@@ -44,12 +49,16 @@ export type Pages = {
   readonly waits: boolean;
   readonly page: { readonly follow: (fn: () => void) => () => void };
   interceptsInput(): boolean;
+  /** Whether UNDO takes back what plays. */
+  undoesNow(): boolean;
 };
 /** The page's part of it. */
 export type PressWorld = {
   readonly under: (x: number, y: number) => Element | null;
   /** The sign that stands there as a picture of its own while the page turns, which `under` does not see. */
   readonly sign: (x: number, y: number) => Element | null;
+  /** The UNDO of the page as it is now, which stands there under the picture too; none under what lies over the page. */
+  readonly undo: () => Element | null;
   readonly next: (then: () => void) => void;
   /** Whether a press fell on no page: the browser gives it to the root while it draws none. */
   readonly fell: (on: EventTarget | null) => boolean;
@@ -63,7 +72,9 @@ const signAt = (x: number, y: number): Element | null =>
     const r = el.getBoundingClientRect();
     return x >= r.left && x < r.right && y >= r.top && y < r.bottom && el.closest("[inert]") === null && named(el);
   }) ?? null;
-const BROWSER: PressWorld = { under: (x, y) => document.elementFromPoint(x, y), sign: signAt, next: (then) => void setTimeout(then, 0), fell: fellBetween };
+const undoOf = (): Element | null => [...document.querySelectorAll(`[data-control="${UNDO}"]:not(:disabled)`)].find((el) => el.closest("[inert]") === null) ?? null;
+const isOn = (el: Element | null, p: PressAt): boolean => ((r) => r !== undefined && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom)(el?.getBoundingClientRect());
+const BROWSER: PressWorld = { under: (x, y) => document.elementFromPoint(x, y), sign: signAt, undo: undoOf, next: (then) => void setTimeout(then, 0), fell: fellBetween };
 /** Whether the page that comes is still to stand on the glass. */
 const toCome = ({ turning }: Pages): boolean => turning === "goes" || turning === "comes";
 
@@ -78,6 +89,11 @@ export function keepPresses(store: Pages, win: Window = window, world: PressWorl
     const k = kept;
     if (k === null || !k.up || toCome(store)) return;
     kept = null;
+    if (k.on === UNDO) {
+      const undo = world.undo();
+      if (undo !== null && (!store.interceptsInput() || store.undoesNow())) clickFor(undo, { clientX: k.at.x, clientY: k.at.y }, (click) => given.add(click));
+      return;
+    }
     const el = (store.turning === null ? null : world.sign(k.at.x, k.at.y)) ?? world.under(k.at.x, k.at.y);
     // What the page that comes begins with waits under what a sign opens (app/App.tsx `PageStands`).
     if (el?.closest("[data-opens-over]") == null && (k.sign || store.interceptsInput())) return;
@@ -98,10 +114,14 @@ export function keepPresses(store: Pages, win: Window = window, world: PressWorl
       // The page that comes takes it itself.
       return;
     }
+    const seen = nameOf(sign ?? on);
+    // On the page itself, which is no picture yet, UNDO has taken it.
+    if (seen === UNDO) return;
+    if (seen === null && isOn(world.undo(), at)) return void (kept = { id: e.pointerId, at, on: UNDO, sign: false, up: false });
     if (by !== null && isAgain(by, at, at.at)) return;
     // The second of two quick ones is the first's.
     if (last !== null && isAgain(last.at, at)) return void (kept = { ...last, id: e.pointerId, up: false });
-    kept = { id: e.pointerId, at, on: nameOf(sign ?? on), sign: by === null, up: false };
+    kept = { id: e.pointerId, at, on: seen, sign: by === null, up: false };
   };
   const up = (e: PointerEvent): void => {
     if (kept === null || kept.id !== e.pointerId) return;

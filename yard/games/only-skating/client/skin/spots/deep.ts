@@ -3,7 +3,7 @@
 // the mark she is on has the lamp. His cart hangs over her on its chains all the way down.
 
 import * as T from 'three';
-import { box, cord, loft, mesh, plate, rod, type Paint, type XY } from '../materials.ts';
+import { box, cord, loft, mesh, plate, rgb, rod, type Paint, type XY } from '../materials.ts';
 import { CONE, across, flat, letters, plain, shine, written } from '../museum.ts';
 import { P } from '../palette.ts';
 import type { SpotSet } from '../spot.ts';
@@ -19,6 +19,13 @@ const RISE = 120, TREAD = 100, NEAR = 480;
 const SEEN = 5;
 /** The share of the cart's move at which its sand is on her. */
 const ON_HER = SAND_CART.strikes/SAND_CART.ms;
+/** How a tile off the wall falls, in the wall's own thousandths a second and a second. */
+const FALLS = 900;
+/** The tiles off it, each in its own dye and lit from over it: many in one draw. */
+const tiles = (): T.ShaderMaterial => new T.ShaderMaterial({
+  vertexShader: 'varying vec3 dye; void main(){ vec3 n=normalize(mat3(instanceMatrix)*normal); dye=instanceColor*(.72+.34*n.y+.16*abs(n.z)); gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }',
+  fragmentShader: 'varying vec3 dye; void main(){ gl_FragColor=vec4(dye,1.); }',
+});
 /** A dye on its way down: the plaster, its tiles and its edge at the top, and what is left of them in the dark. */
 const deeper = (top: number, low: number, i: number): Paint => plain(new T.Color(top).lerp(new T.Color(low), 1-.66**i).getHex());
 
@@ -83,8 +90,14 @@ const set: SpotSet = {
     const dust = shine(lies, 620, 360, [0, 40, 60], [.86, .7, .42], 's=pow(max(0.,1.-length(q)),1.3)*(.5+1.5*(texture2D(smog,st*vec2(.6,.4)+vec2(time*.05,-time*.09)).g-.2));', clock); dust.renderOrder = 7; dust.visible = false;
 
     // ---- what a landing does to the place, by how deep she comes up from: tiles off the wall, and the dust of the floor ----
-    const TILES = 72, his = k.perches[0] ?? { x: .85, y: .66 }, shed = k.pin(his.x-.03, .4, 1.7), chip = new T.InstancedMesh(new T.BoxGeometry(11, 11, 3), plain(0x4f8d9e), TILES);
-    const flies = Array.from({ length: TILES }, () => ({ x: (r()-.5)*520, y: (r()-.35)*190, vx: (r()-.5)*420, vy: 120+r()*300, turn: 4+r()*9, late: r()*.12 }));
+    // A tile falls before the wall, behind whoever stands there, and lies at its foot till she rides again.
+    const TILES = 72, OFF = { v: .53, z: 2.5 }, his = k.perches[0] ?? { x: .85, y: .66 }, shed = k.pin(his.x-.03, OFF.v, OFF.z), foot = (-(floor-.5)*1.8-(.5-OFF.v)*(5-OFF.z))/((5-OFF.z)*.001);
+    const chip = new T.InstancedMesh(new T.BoxGeometry(1, 1, .2), tiles(), TILES), DYES = [0x3f7a8c, 0x22485a, 0x3f7a8c, 0x9fb4b2, 0xc9ccc0].map(rgb);
+    const flies = Array.from({ length: TILES }, (_, i) => {
+      const up = 90+r()*260, y = (r()-.52)*190, lands = (up+Math.sqrt(up*up+4*FALLS*(y-foot)))/(2*FALLS);
+      chip.setColorAt(i, DYES[i%DYES.length]!);
+      return { x: (r()-.5)*460, y, across: (r()-.5)*420, up, lands, out: 12+r()*80, turn: 4+r()*9, late: r()*.12, size: 13+r()*13, lies: 1.05+r()*.45, way: r()*3 };
+    });
     shed.add(chip); chip.visible = false; chip.frustumCulled = false;
     const under = k.pin(his.x, his.y+.01, 2.7), ring = shine(under, 900, 420, [0, 30, 40], [.9, .78, .52], 's=pow(max(0.,1.-length(q)),1.2)*(.45+1.6*(texture2D(smog,st*vec2(.7,.4)+vec2(-time*.04,-time*.11)).g-.2));', clock); ring.renderOrder = 7; ring.visible = false;
 
@@ -114,14 +127,22 @@ const set: SpotSet = {
       play: {
         deep: (at) => {
           const goal = Math.round(downFrom(Math.min(at, .999)));
+          if (goal > deep.goal) chip.visible = false;
           deep.from = goal > deep.goal ? 0 : Math.max(deep.from, deep.goal); deep.goal = goal; if (deep.time <= 0) { deep.at = deep.goal; stand(); } },
         boom: (t) => {
-          const by = Math.min(5, deep.from), on = by > 0 && t > 0 && t < 1; chip.visible = ring.visible = on; deep.lit = on ? .5*by*(1-t)**2 : 0; stand();
+          const by = Math.min(5, deep.from), on = by > 0 && t > 0 && t < 1; ring.visible = on; deep.lit = on ? .5*by*(1-t)**2 : 0; stand();
+          chip.visible = by > 0 && t > 0; chip.count = Math.min(TILES, by*15);
+          if (chip.visible) {
+            flies.slice(0, chip.count).forEach((f, i) => {
+              const s = Math.max(0, t*1.1-f.late), fell = Math.min(1, s/f.lands), u = Math.min(s, f.lands), lain = fell === 1;
+              put.position.set(f.x+f.across*u*(.6+.12*by), lain ? foot+f.size*.3 : f.y+f.up*u-FALLS*u*u, f.out*fell);
+              put.rotation.set(lain ? f.lies : f.turn*s, lain ? 0 : f.turn*s*.7, f.way); put.scale.setScalar(s === 0 ? 0 : f.size); put.updateMatrix(); chip.setMatrixAt(i, put.matrix);
+            });
+            chip.instanceMatrix.needsUpdate = true;
+          }
           if (!on) return;
           ring.material.uniforms['push']!.value = (.3+.28*by)*over(t, 0, .06)*(1-over(t, .2, 1)); ring.scale.setScalar((.4+.2*by)*(.45+.75*Math.sqrt(t)));
-          swing.by = .05*by*(1-t); chip.count = Math.min(TILES, by*15);
-          flies.slice(0, chip.count).forEach((f, i) => { const s = Math.max(0, t*1.1-f.late); put.position.set(f.x+f.vx*s*(.6+.12*by), f.y+f.vy*s-900*s*s, 30+i%7*9); put.rotation.set(f.turn*s, f.turn*s*.7, i); put.scale.setScalar(s === 0 ? 0 : .6+(i%5)*.16); put.updateMatrix(); chip.setMatrixAt(i, put.matrix); });
-          chip.instanceMatrix.needsUpdate = true;
+          swing.by = .05*by*(1-t);
         },
         // It goes over, it is on her at `ON_HER`, and it comes level again; what it brought lies there till her next turn.
         cart: (t) => {
