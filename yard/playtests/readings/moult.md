@@ -1,4 +1,4 @@
-# Moult: five starts by hand on Hard (74c7c135e8), and Act 1 of the newest build (833adc85a9), read by 11:26 UTC on 24 December 2026
+# Moult: five starts by hand on Hard (74c7c135e8), and Act 1 of the newest build (833adc85a9), read by 11:24 UTC on 24 December 2026
 
 - **A strong human wins on Hard by thinking each turn through.** All five starts were won by hand, one of them with 20 health left. The game's own player, which looks less far, wins hardly any: 1 of 72 on the newest build, 5 of the same 72 on the one before.
 - **The Slater asks something every turn now.** It strikes on each, so a turn goes into its Shell or into yours. Break its Shell before it sheds, or what is left becomes its Might. Feed it after your moult and not before.
