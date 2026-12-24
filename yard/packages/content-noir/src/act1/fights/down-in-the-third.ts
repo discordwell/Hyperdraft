@@ -34,7 +34,7 @@ export const downInTheThird: Fight = {
     mech: says(`He falls in round ${ROUND} or it's no good. Round ${ROUND} is your turn ${ROUND}.`, `Round ${ROUND} is turn ${ROUND}`, { pic: "bell" }, {
       rule: { id: "once_gone", who: KID, step: WIN, to: rewritten("Out through the lockers", [symbols(6, "boot", "key")]), rounds: ROUND },
     }),
-    place: { plate: "bg/case/soldier_dace", mirror: false, ways: [] },
+    place: { plate: "bg/case/down_in_the_third", mirror: false, ways: [] },
     opening: null,
     people: [{ who: LASZLO, at: 0.08 }],
     enemies: [slot(KID)],
