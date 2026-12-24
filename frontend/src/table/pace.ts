@@ -52,7 +52,7 @@ const ANSWERS = /^(pick|choose|part|stop)$/;
 const GOES_ON = 0.7;
 /** The card that asks for it: what they answer says half of what it does. */
 const ASKS = 0.75;
-/** The same thing used for the second time in one turn, and from the third on: you know what it does. */
+/** The same thing used or played for the second time in a match, and from the third on: you know what it does. */
 const USED = [1, 0.75, 0.5];
 
 /** To read a card nobody has shown you before: a moment to see what it is, and then its words; for a second and a half at the common
@@ -183,16 +183,31 @@ function restsIn<B extends Board>(steps: readonly Step<B>[], n: number, game: Re
   return 0;
 }
 
+/** The card with this id; one that acts with a part of itself ("c19:ability") is that card. */
+const cardFor = (board: Board, id: string) => board.cards[id] ?? board.cards[id.split(':')[0]];
+
 /** How often the same thing has been used before in this turn: one that lies on the table, by its name (an Ability, a power). */
 function usedBefore<B extends Board>(steps: readonly Step<B>[], n: number, others: Listener['others']): number {
   const nameOf = (i: number): string | null => {
-    const { source, kind } = steps[i], card = source === null ? undefined : steps[i - 1].board.cards[source];
-    return card?.name && USES.test(kind) && !UNSEEN.test(zonesOf(steps[i - 1].board).get(source!) ?? 'hand') ? `${kind} ${card.name}` : null;
+    const { source, kind } = steps[i], board = steps[i - 1].board, card = source === null ? undefined : cardFor(board, source);
+    return card?.name && USES.test(kind) && !UNSEEN.test(zonesOf(board).get(source!.split(':')[0]) ?? 'hand') ? `${kind} ${card.name}` : null;
   };
   const name = nameOf(n);
   let used = 0;
   for (let i = n - 1; name !== null && i > 0 && (others(steps[i]) || steps[i].by === null); i--) if (nameOf(i) === name) used++;
   return used;
+}
+
+/** How often the same side has used or played this card before in the match. */
+function metBefore<B extends Board>(steps: readonly Step<B>[], n: number): number {
+  const nameOf = (i: number): string | null => {
+    const board = steps[i - 1].board, id = cardOf(steps[i], board), card = id === null ? undefined : cardFor(steps[i].board, id) ?? cardFor(board, id);
+    return card?.name ? `${steps[i].kind} ${card.name}` : null;
+  };
+  const name = nameOf(n);
+  let met = 0;
+  for (let i = n - 1; name && i > 0; i--) if (steps[i].by === steps[n].by && nameOf(i) === name) met++;
+  return met;
 }
 
 /** How long what `steps[n]` brought, or what fell in it (`still`, as it was told), is at it before anything else begins. The first of them found nothing before it. */
@@ -204,7 +219,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const step = steps[n], last = steps[n - 1];
   const { others } = to;
   const theirs = others(step);
-  const inside = played(step, last.board, game.beat);
+  const met = metBefore(steps, n), inside = played(step, last.board, game.beat, met);
   const acts = inside.some((b) => b.beat.acts);
 
   const seen = new Set(steps.slice(1, n).flatMap((s, i) => heldIn(s, steps[i].board, game as Reader<Board>)));
@@ -236,7 +251,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const goesOn = onWith(n) || (theirs && step.targets.length > 0 && !points.length);
   if (step.placement !== null && step.placement in last.board.cards) points.push(step.placement);
   const reads = words.length ? reading(words[0]) * tempo(to.waited, OnYou) * (onWith(n + 1) && ANSWERS.test(steps[n + 1].kind) ? ASKS : 1) : 0;
-  const swift = USED[Math.min(used, USED.length - 1)] * (goesOn ? GOES_ON : 1); // what falls on you keeps its time
+  const swift = USED[Math.min(theirs ? met : 0, USED.length - 1)] * (goesOn ? GOES_ON : 1); // what falls on you keeps its time
   const turned = inside.map((b) => hold(cardIn(b.beat), b.board, !b.beat.glance));
   const upTo = (card: Held) => (card.fresh ? reading(words[first?.fresh ? 1 : 0] ?? 0) : KNOWN);
 

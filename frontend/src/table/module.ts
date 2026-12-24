@@ -201,8 +201,8 @@ export interface GameModule<B extends Board = Board> {
    * no name put before it: a thing did it. Default: "Warrior: " and the step's label. */
   tell?: (step: Step<B>, before: B) => string;
   /** How one of the server's beats is shown (`Beat`), given the board as the beats before it left it. Null: it is not.
-   * Default: as it came, if it has something the frame can draw. */
-  beat?: (raw: Record<string, unknown>, board: B, step: Step<B>) => Beat | null;
+   * Default: as it came, if it has something the frame can draw. `met`: how often its side has used or played the same card before in this match. */
+  beat?: (raw: Record<string, unknown>, board: B, step: Step<B>, met?: number) => Beat | null;
   /** When, in a beat (or in a step without beats) of yours that shows a blow, the blow lands: ms after it begins to be shown,
    * `has` being how long it lasts. The frame's sounds of a hit, the numbers that fly off and what dies wait for that moment.
    * Null: it shows none. Default: for a beat or step of kind attack, strike or fight, when the frame's own blow lands. */
