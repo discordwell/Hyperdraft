@@ -52,6 +52,7 @@ import type { Sign } from "./signs.ts";
 import { beadsOf, grownSign, signOf } from "./signs.ts";
 import type { Dropped } from "./live.ts";
 import { live, placed, risesSaid, saysRise } from "./live.ts";
+import { cornerRoom } from "../frame.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { along, letter, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import { edgeOf } from "./skin-pale.ts";
@@ -61,7 +62,7 @@ import { boxesOf, marksOf, restPins, tagOf, tagged } from "./pins.ts";
 import type { Corner } from "./stings.ts";
 import { FIRST_CORNER, markSize, stepAside, stingCorners } from "./stings.ts";
 import type { LaneWay, Rest } from "./stand.ts";
-import { buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs, kinSize, landsAt, restOf, statusesOn } from "./stand.ts";
+import { buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs, kinSize, landsAt, restOf, statusesOn, hunterSize } from "./stand.ts";
 import { WORKING, WorkingLook, useWorking } from "../working.tsx";
 
 /** What is in the hand now, as the live store has it: a fish and the order it would take, or a card by its key. */
@@ -1215,7 +1216,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
   const beaten = b.playing && h.hp <= 0;
   return (
     <div data-beaten={beaten ? "" : undefined} style={{ opacity: beaten ? 0 : 1, transition: beaten ? "opacity calc(.18s * var(--pace, 1)) ease-in calc(.12s * var(--pace, 1))" : undefined }}>
-      {second !== null && !risen && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: 3, borderWidth: "1.6px", borderRadius: 99, width: SECOND_W * word } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
+      {second !== null && !risen && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: cornerRoom(true).foot + 2, borderWidth: "1.6px", borderRadius: 99, width: SECOND_W * word } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
       <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} bodies={h.body === null || over ? undefined : [h.body, ...b.kin.filter((x) => x.part && x.dies !== "now")].flatMap((x) => (x.plate.toughness === 0 ? [] : [{ now: x.plate.toughness, after: ("dies" in x && x.dies !== null) || h.dies ? 0 : (x.then ?? x.plate).toughness }]))} mark={(h.own?.word !== "blood" && h.own?.word !== "steals") || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing }} tip={tip as unknown as Record<string, unknown>}>{h.boss && <Named name={h.name} u={u} />}<Held fig={h.fig} statuses={{ ...h.foe.statuses, grown: 0, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", top: stagesAt(u, hangs(h)).t + more, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
         <span style={{ display: "inline-flex", gap: 6 }}>
@@ -1226,7 +1227,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
         {!u.phone && intents}
       </div>
       {under && (
-        <div style={{ position: "absolute", pointerEvents: "none", zIndex: 3, display: "flex", gap: 3, ...(folds(b, u) ? { top: 3, right: hangs(h) ? 4 + letter(u, 16, 11.5) * 15 : second !== null ? SECOND_W * word + 8 : lampOn(h) ? (u.W - u.hunter.x + LAMP) * u.k + 16 : 4, flexDirection: "row-reverse", alignItems: "center" } : { right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3 + (u.phone && (h.stings?.n ?? stungNow(h.foe)) > 0 ? Math.round(size * 0.94) : 0), flexDirection: "column", alignItems: "flex-end" }) }}>
+        <div style={{ position: "absolute", pointerEvents: "none", zIndex: 3, display: "flex", gap: 3, ...(folds(b, u) ? { top: cornerRoom(true).foot + 2, right: hangs(h) ? 4 + letter(u, 16, 11.5) * 15 : second !== null ? SECOND_W * word + 8 : lampOn(h) ? (u.W - u.hunter.x + LAMP) * u.k + 16 : h.greets ? (u.W - u.hunter.x + hunterSize(b).w / 2) * u.k + 6 : 4, flexDirection: "row-reverse", alignItems: "center" } : { right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3 + (u.phone && (h.stings?.n ?? stungNow(h.foe)) > 0 ? Math.round(size * 0.94) : 0), flexDirection: "column", alignItems: "flex-end" }) }}>
           {rule}
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{intents}{grown}</span>
         </div>

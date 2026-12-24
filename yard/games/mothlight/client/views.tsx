@@ -25,6 +25,7 @@ import { layerOf } from "./grid.tsx";
 import { paceOf } from "./pace.ts";
 import { withLesson } from "./lesson/page.tsx";
 import { Deck, PilesOf } from "./pages/deck.tsx";
+import { cornerKey, useCornerKeys } from "./corner.ts";
 import { windowIn } from "./phone/edges.ts";
 import { PhoneFightPage } from "./phone/fight.tsx";
 import { phoneFight } from "./phone/layout.ts";
@@ -57,8 +58,8 @@ function Bar({ box, model, send }: Dressed) {
   const { deed, landed, obs } = model, now = (what: PartKind) => (deed !== null && obs !== null && landed.includes(what) ? obs : o), most = now("most").run.maxHp, kept: MothObs = { ...o, lantern: now("light").lantern, run: { ...o.run, relics: now("relic").run.relics } };
   return (
     <>
-      <LightString box={box} o={kept} />
-      <Boat box={box} send={send} gold={gold} cards={cards} health={{ hp, most }} chart={o.run.map === undefined ? null : { open: model.chart }} />
+      <LightString box={box} o={kept} cards={cards} map={onChart(model) ? "here" : model.chart ? "open" : "shut"} />
+      <Boat box={box} send={send} gold={gold} health={{ hp, most }} />
     </>
   );
 }
@@ -72,7 +73,15 @@ const Run = (props: Dressed) => (onPhone(props) ? <PhoneRoad {...barred(props)} 
 
 const Fence = (props: Dressed) => (onPhone(props) ? <PhoneShop {...barred(props)} /> : <><Shop {...props} /><Bar {...props} /></>);
 
-const ChartOpen = (props: Dressed) => (onPhone(props) ? <PhoneChartOver {...barred(props)} /> : <><ChartOver {...props} /><Bar {...props} /></>);
+function ChartOpen(props: Dressed) {
+  useCornerKeys(props.model, props.send, true);
+  return onPhone(props) ? <PhoneChartOver {...barred(props)} /> : <><ChartOver {...props} /><Bar {...props} /></>;
+}
+
+function DeckOpen(props: Props) {
+  useCornerKeys(props.model, props.send, hasChart(props.model));
+  return <Deck {...props} />;
+}
 
 const Ending = (props: Dressed) => (onPhone(props) ? <PhoneEnding {...props} /> : <LastPage {...props} />);
 
@@ -108,6 +117,11 @@ export function route(m: Model): Route {
       return m.rest !== null || m.legal.some((l) => l.action.t === "offDuty") ? { view: "rest" } : { view: "run" };
   }
 }
+
+/** The page is the chart itself, and no dark water that asks something. */
+const onChart = (m: Model): boolean => route(m).view === "run" && pageObs(m)?.road.choice === null;
+/** The page has a chart to lay over it. */
+const hasChart = (m: Model): boolean => pageObs(m)?.run.map !== undefined && route(m).view !== "ending" && !onChart(m);
 
 export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress: Dress | null = null): StageScene | null {
   const o = pageObs(m);
@@ -208,7 +222,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     rest: at(Run),
     services: { fence: at(Fence), study: at((p) => <Study {...p} bar={<Bar {...p} />} />) },
     ending: at(Ending),
-    drawers: { deck: Deck, draw: PilesOf("draw"), discard: PilesOf("discard"), burned: PilesOf("burned"), piles: PilesOf("draw", "discard", "burned") },
+    drawers: { deck: DeckOpen, draw: PilesOf("draw"), discard: PilesOf("discard"), burned: PilesOf("burned"), piles: PilesOf("draw", "discard", "burned") },
     settings: SettingsPage,
     route,
     over: (m) => (m.chart ? { name: "chart", view: at(ChartOpen) } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
@@ -223,7 +237,7 @@ const keys: Views<Shape>["keys"] = (e, m, send) => {
     send({ kind: "act", key: end });
     return true;
   }
-  return false;
+  return cornerKey(e.key, m, send, hasChart(m));
 };
 
 export const views: Views<Shape> = viewsOf(DRESS);

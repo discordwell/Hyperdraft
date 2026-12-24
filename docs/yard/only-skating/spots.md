@@ -289,7 +289,7 @@ is nothing to read but the cards.
 - **Rows:** 3 without, 3 with. Unseen in one of twelve.
 
 ### 11. The Bell Tower (`a1-bells`, ramp)
-> **Land 1, 2 or 3 tricks: bell 1, 2 or 3 falls on whoever's under it for 18.**
+> **Land 1, 2 or 3 tricks: the bell with that number hits the one below for 18.**
 - **On the stage:** built: she rides the lip of a ramp of old bells at the top of the tower, by the great cracked one. Over
   each man hangs a bell, with a 1, a 2 or a 3 chalked on it.
   The bell she rings (`fall-1` to `fall-3`) comes off its yoke and lands over the man under it, down to his boots, still

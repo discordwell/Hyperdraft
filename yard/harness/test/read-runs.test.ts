@@ -335,7 +335,7 @@ describe("the command", () => {
     expect(text).toMatch(/## Turn by turn\n\n- \d+ turns, half of them longer than [^]*Ended with a card in hand that could still be played: [^]*Nothing they could do changed anything for a foe: /);
     // The plain player met the run's first fight too, from the very same start; one that is no player says so in a line.
     expect(text).toContain("| Act, day | Fight | Health | Turns | Time | Lost by --bot greedy |");
-    expect(text).toMatch(/\| 1, 1 \|[^\n]*\| \d+(, lost)? \|\n/);
+    expect(text).toMatch(/\| 1, 1 \|[^\n]*\| \d+(, lost)?( \(\d+ turns?, \d+ quiet\))? \|\n/);
     expect(text).toMatch(/\| --bot greedy \| (won|lost in Act \d to )/);
     expect(text).not.toContain("not from the same start");
     expect(text).toMatch(/- nobody: did not play it \([^\n]*nobody[^\n]*\)/);

@@ -139,7 +139,7 @@ describe("the pictures of a place's sign", () => {
 
 describe("a place's rule", () => {
   it("is broken in two lines of about one length", () => {
-    expect(linesOf("Land 1, 2 or 3 tricks: bell 1, 2 or 3 falls on whoever's under it for 18.", 2)).toEqual(["Land 1, 2 or 3 tricks: bell 1, 2 or", "3 falls on whoever's under it for 18."]);
+    expect(linesOf("Land 1, 2 or 3 tricks: the bell with that number hits the one below for 18.", 2)).toEqual(["Land 1, 2 or 3 tricks: the bell with", "that number hits the one below for 18."]);
     for (const key of spotKeys()) {
       const says = mechOf(client.engine.observe(spotFight(key)))!.line.spot.trick!.says, { lines } = sentenceIn(key, 1728, false);
       const [a, b] = linesOf(says, lines).map((x) => x.length) as [number, number];

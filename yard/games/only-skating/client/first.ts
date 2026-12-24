@@ -9,6 +9,7 @@ import { preloadArt } from "../../../packages/shell/src/art/resolve.ts";
 import { later } from "../../../packages/shell/src/app/later.ts";
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { FIGHTS } from "../content/keys.ts";
+import { pageNeeds } from "./laid.tsx";
 import { firstPictures, picturesOf } from "./next.ts";
 import type { Shape } from "./shape.tsx";
 import { comesFirst, fightNeeds, wantSets } from "./skin/site.tsx";
@@ -42,12 +43,13 @@ comesFirst(
   }),
 );
 
-/** The shell's `GameClient.needs`: a fight comes with its place and who is in it. Its cards are dealt a second later, so their pictures are asked for as it comes, and nothing waits for them. */
+/** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), and a fight with its place and who is in it. Its cards are dealt a second later, so their pictures are asked for as it comes, and nothing waits for them. */
 export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
+  const drawn = pageNeeds(page);
   const enc = page.split(":")[0] === "fight" ? encounterOf(obs) : null;
-  if (obs === null || enc === null) return null;
+  if (obs === null || enc === null) return drawn;
   const place = placeIn(enc, obs.run.act);
   const parts = fightNeeds(SPOT_IDS.find((id) => id === place) ?? null);
   if (parts === null && !sparing()) void preloadArt(picturesOf(enc.hand).filter((url) => !hasCome(url)));
-  return parts;
+  return drawn === null ? parts : Promise.all([drawn, parts]);
 };

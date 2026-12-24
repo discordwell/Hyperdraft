@@ -336,7 +336,9 @@ function faceCss(face: Face, urlOf: (file: string) => string | null): { readonly
 /**
  * A built page with the title before the script in it: its look in the head, and after the app's element, which holds
  * the waiting page still (node/waiting.ts), the script that puts the title in its place and then starts the app's own,
- * for whose tag a link stands (src/app/early.ts `startScript`). `urlOf`: where the page has a file the skin names.
+ * for whose tag a link stands (src/app/early.ts `startScript`). The app's scripts are named last of all: asked for as the
+ * head was read, they took the line from the title itself, 40 KB of page that came in three seconds and not in one
+ * (2026-12-23). `urlOf`: where the page has a file the skin names.
  */
 export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string) => string | null): string {
   const root = html.indexOf('<div id="root">');
@@ -346,8 +348,9 @@ export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string
   const asked = faces.flatMap((f) => f.files).map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${f}">`);
   const sheets = (at: OwnSheet["at"]) => t.sheets.filter((s) => s.at === at).map((s) => sheetFor(s, urlOf)).join("");
   const look = `${asked.join("")}<style>${[...faces.map((f) => f.css), ...t.sheets.flatMap((s) => ownFaces(s, urlOf))].join("\n")}${t.early}</style><style id="${SKIN_STYLE}">${t.css}</style>${sheets("head")}`;
-  const withLook = html.slice(0, end) + `${sheets("body")}<script>${t.script}</script>\n  ` + html.slice(end);
-  return withLook.replace("</head>", () => `${look}</head>`).replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/, `<link rel="modulepreload" crossorigin ${LATER} href="$1">`);
+  const scripts: string[] = [];
+  const bare = html.replace(/\s*<(?:script type="module" crossorigin src="([^"]+)"><\/script>|link rel="modulepreload"[^>]*>)/g, (tag: string, start?: string) => (scripts.push(start === undefined ? tag.trim() : `<link rel="modulepreload" crossorigin ${LATER} href="${start}">`), ""));
+  return bare.replace("</head>", () => `${look}</head>`).replace(/<\/body>(?![\s\S]*<\/body>)/, () => `${sheets("body")}<script>${t.script}</script>${scripts.join("")}\n  </body>`);
 }
 
 /** The script that stands them, whole in itself, as an inline script may hold it. */

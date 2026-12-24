@@ -15,6 +15,9 @@ export const STAYS_DRAWN = "The blow it was winding up still comes.";
  *  cast of hers takes it; it comes beside what the foe is really doing, which is no attack: it can still smell her. */
 export const PAST = "past", FALL = "fall", BANG = "bang", OVER = "over", ASIDE = "aside";
 
+/** The part of a move that is the ball getting to her (wood.ts `ball`). */
+export const BALL = "ball";
+
 /** What is kept of one beast. Each rule says at its entry what the last five are to it. */
 export type Own = {
   /** Times it has made each of its moves: what it grows by. */
@@ -25,6 +28,8 @@ export type Own = {
   at: EnemyUid | null;
   /** It is in the middle of its move; the turn it last made one in, which may be hers (Get It Over With). */
   moving?: true; moved?: number;
+  /** What no hit takes it below this turn, for one whose health goes by steps. */
+  stop?: number;
 };
 export type Beasts = {
   foes: Record<string, Own>;
@@ -198,8 +203,11 @@ export const breaksBy = (a: At): void => { if (yourTurn(a.es)) a.s.beasts.broken
  * taken off as the blow ended was never taken off after a jar, and the next Cut said 25 and did nothing (2026-12-23, by hand).
  */
 export const isRest = (a: At): boolean => { const { brokenBy: b } = a.s.beasts; return b !== undefined && b.foe === a.e.uid && b.by === a.es.enc.piles.resolving; };
-/** What one that smells a moult comes with; `n` may say that it grows. */
-export const smellsSays = (name: string, n: string, times: number, past: boolean): string => `Moult while it is not attacking, and it comes for you: ${name}, ${n}${times > 2 ? `, ${times} times` : times === 2 ? ", twice" : ""}${past ? ", past Shell" : ""}.`;
+/**
+ * What one that smells a moult comes with; `n` may say that it grows. `now`: a moult this turn would bring it. One with a small blow of 5 before
+ * the great one of next turn came too, and its words said "while it is not attacking" (a player, 2026-12-24).
+ */
+export const smellsSays = (name: string, n: string, times: number, past: boolean, now = false): string => `${now ? "If you moult this turn, it comes for you instead" : "Moult while it is not attacking, and it comes for you"}: ${name}, ${n}${times > 2 ? `, ${times} times` : times === 2 ? ", twice" : ""}${past ? ", past Shell" : ""}.`;
 /** One blow, and how often it comes. */
 export type Blow = { readonly n: number; readonly times: number };
 /**
@@ -223,7 +231,7 @@ export const soft = (es: EncSim): boolean => es.enc.player.block === 0;
 /** The move it shows; null for one that will make none. */
 export const shows = (e: EnemyState): string | null => (e.intent === null || e.intent.hesitate ? null : (e.intent.action as string));
 /** What a rule has done, in two to five words: the page puts those that change something for her on a plate over the beast (client/beats.tsx `PLATES`). */
-export const say = (a: Pick<At, "es" | "e">, ev: string, n: number, words: string | null): void => emitMech(a.es, MOULT, ev, n, () => words, { foe: a.e.uid });
+export const say = (a: Pick<At, "es" | "e">, ev: string, n: number, words: string | null): void => emitMech(a.es, MOULT, ev, n, () => words ?? "", { foe: a.e.uid });
 /** Said just before a foe rises by a rule and not by the move it shows; the rule's `is` follows, and what comes to the foe by every fight's own rule is "drags". */
 export const BY = "by:";
 /** Which rule, by its `is`. */
@@ -232,7 +240,7 @@ export type Why = Rule["is"] | "drags";
  * What comes to a foe by a rule: the page has the rule's title stand with the number (client/beats.tsx `titled`). "The Slater's health rose
  * from 167 to 174 and I had no idea why; I think it ate the shell I had left lying" (a stranger, 2026-12-23).
  */
-const by = (es: EncSim, e: EnemyState, why: Why): void => emitMech(es, MOULT, BY + why, 0, () => null, { foe: e.uid });
+const by = (es: EncSim, e: EnemyState, why: Why): void => emitMech(es, MOULT, BY + why, 0, () => "", { foe: e.uid });
 export const might = (es: EncSim, e: EnemyState, n: number, why: Why): void => {
   if (n <= 0) return;
   by(es, e, why);
