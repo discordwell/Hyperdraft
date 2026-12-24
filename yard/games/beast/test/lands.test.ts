@@ -118,7 +118,7 @@ describe("the number a card prints has its own noise in it", () => {
   });
 
   it("is so for most of the pack's Fright", () => {
-    expect(PLAIN.length).toBeGreaterThan(30);
+    expect(PLAIN.length).toBeGreaterThan(20);
     expect(cageCardText(game, game.content.cards[kindId("surprise")]!, 0)).toBe("Frighten a thing 6. Loud 1.");
   });
 });

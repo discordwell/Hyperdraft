@@ -67,14 +67,14 @@ describe("the Doorman's furnace", () => {
   it.each(SIZES)("holds up the card that burns, and hangs what he hits for over its arch, at %i by %i", (...size) => {
     const hello = hand(back).find((c) => c.card === "beast_hello")!, duck = hand(back).find((c) => c.card === "beast_duck")!;
     // None played: the biggest number of the hand. One held: that one, before it is played.
-    expect(lit(shown(back, null, size).html).slice(0, 2)).toEqual([String(hand(back).find((c) => c.card === "beast_surprise" || c.card === "beast_duck")!.uid), expect.any(String)]);
-    expect(lit(shown(back, hello.uid, size).html)).toEqual([String(hello.uid), "2", " data-preview"]);
+    expect(lit(shown(back, null, size).html).slice(0, 2)).toEqual([String(hand(back).find((c) => c.card === "beast_surprise")!.uid), "6"]);
+    expect(lit(shown(back, hello.uid, size).html)).toEqual([String(hello.uid), "4", " data-preview"]);
     const now = played(back, hello.uid);
-    expect(lit(shown(now, null, size).html)).toEqual([String(hello.uid), "2", undefined]);
+    expect(lit(shown(now, null, size).html)).toEqual([String(hello.uid), "4", undefined]);
     expect(lit(shown(now, duck.uid, size).html)).toEqual([String(duck.uid), "5", " data-preview"]);
     const { html, l } = shown(now, null, size);
     expect(html).toContain(`data-region="furnace" data-shut="false" data-fed="0"`);
-    expect(html).toContain(String(HIT + 2));
+    expect(html).toContain(String(HIT + 4));
     const him = l.things.find((t) => t.stand === "loose")!, arch = l.furnace!;
     expect(arch.x).toBeGreaterThanOrEqual(l.cage.x + l.cage.w);
     expect(him.box.x).toBeGreaterThanOrEqual(arch.x + arch.w);

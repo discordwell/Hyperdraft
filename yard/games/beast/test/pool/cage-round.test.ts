@@ -357,7 +357,7 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
       expect(says("eyes", "squeeze_in", 0, inside(0))).toBe("Put up as many bars as the cage pushes, +3 (14 now). Used up. Quiet.");
       for (const tier of [0, 1] as const) expect(says("mixed", "cage_match", tier, inside(0, 0, 0))).toContain("each loses the smaller push (5 now). Quiet.");
       expect(says("mixed", "cage_match", 0, inside(0))).toContain("(0 now)");
-      expect(says("mixed", "slam", 1, both(inside(0), (_es, c) => void (c.bars = 11)))).toContain("(6 now)");
+      expect(says("mixed", "slam", 1, both(inside(0), (_es, c) => void (c.bars = 11)))).toContain("(9 now)");
     });
     it("Not You counts the push of the one it would let out, and with nobody in the cage says no number", () => {
       expect(says("mixed", "not_you", 0, inside(1, 0, 3))).toContain("Put up 4 bars, plus its push (9 now). Quiet.");

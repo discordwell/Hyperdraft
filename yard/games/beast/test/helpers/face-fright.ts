@@ -5,7 +5,7 @@ const NUMBERS: Readonly<Record<string, number>> = { twice: 2, "three times": 3 }
 
 /** The one number for it: the whole its count makes now where the words say one, else the number after "frighten". Null for a card that says none. */
 export function faceFright(text: string): number | null {
-  const said = text.split(". ").filter((s) => /fright/i.test(s) || /^(Double|Spend)/.test(s));
+  const said = text.split(". ").filter((s) => /fright/i.test(s) || s.startsWith("Spend"));
   const plain = said.flatMap((s) => s.match(/righten (?:a thing|it|every loose thing|all loose things) (\d+)/)?.[1] ?? []).map(Number)[0] ?? null;
   // The Big Reveal's Hype is more on top of the number before it.
   const more = said.flatMap((s) => s.match(/more for each \((\d+) now\)/)?.[1] ?? []).map(Number)[0];

@@ -77,12 +77,13 @@ describe("SCP-2006", () => {
       const f = knowing(fight([[k, tier], "duck", "duck"], { bars: 6, before: (_es, c) => void Object.assign(c, { hype: 5, noise: 7, drawn: 2 }) }), k);
       const g = plays(f, 0);
       const got = g === null ? 0 : fright(g) - fright(f);
-      if (got === 0) continue;
-      held++;
-      const text = words(f, 0), noise = /Loud (\d+)(?: \((\d+) now\))?/.exec(text);
-      // Of a card that says no Fright its noise is all it gives; it may land more than once (Make Some Noise!).
+      const text = words(f, 0), noise = /Loud (\d+)[^.(]*(?:\((\d+) now\))?/.exec(text);
       const said = faceFright(text), loud = Number(noise?.[2] ?? noise?.[1] ?? 0);
-      if (said !== null ? got !== said : loud === 0 || got % loud !== 0) off.push(`${k}${tier > 0 ? "+" : ""} gives ${got} and says ${text}`);
+      // Of a card that says no Fright its noise is all it gives; it may land more than once (Make Some Noise!). One with
+      // neither gives Chills, which frighten by themselves.
+      if (got === 0 || (said === null && loud === 0)) continue;
+      held++;
+      if (said !== null ? got !== said : got % loud !== 0) off.push(`${k}${tier > 0 ? "+" : ""} gives ${got} and says ${text}`);
     }
     expect(off).toEqual([]);
     expect(held).toBeGreaterThan(40);

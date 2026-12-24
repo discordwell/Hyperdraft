@@ -1132,7 +1132,7 @@ describe("a card's face on the cage", () => {
     expect(cardNumbers(o, face("duck")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["block", "5", null], ["calm", "½×", "push"]]);
     expect(cardNumbers(o, face("hold_still")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["calm", "", null], ["bars", "4", null], ["bars", "½×", "push"]]);
     expect(cardNumbers(o, face("mic_drop")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["calm", "", null], ["draw", "1/8", "push"]]);
-    expect(cardNumbers(o, face("surprise"))).toEqual([{ glyph: "scare", n: 5 }]);
+    expect(cardNumbers(o, face("surprise"))).toEqual([{ glyph: "scare", n: 6 }]);
   });
 
   // Regression (G2 r2 p0, the first-timer 2 and 6, 2026-12-17): Peer Pressure's face read "50 × push", fifty times the

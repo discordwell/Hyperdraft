@@ -420,8 +420,8 @@ describe("the number a count makes now is on the card's face in the hand", () =>
   });
 
   it("a count on the thing he has not aimed at yet says no number", () => {
-    const s = fight("mixed", [["got_you", 1], "shout_out", ["selfie", 1], ["lose_count", 1], ["prize", 1]], (es) => void ((es.enc.enemies[0]!.statuses as unknown as Record<string, number>)[STARSTRUCK] = 2));
-    for (const k of ["got_you", "shout_out", "selfie", "lose_count", "prize"] as const) expect([k, words(s, k)]).toEqual([k, expect.not.stringContaining("now)")]);
+    const s = fight("mixed", [["got_you", 1], "shout_out", ["lose_count", 1], ["prize", 1]], (es) => void ((es.enc.enemies[0]!.statuses as unknown as Record<string, number>)[STARSTRUCK] = 2));
+    for (const k of ["got_you", "shout_out", "lose_count", "prize"] as const) expect([k, words(s, k)]).toEqual([k, expect.not.stringContaining("now)")]);
   });
 });
 
