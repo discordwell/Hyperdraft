@@ -3,7 +3,7 @@
 // place whatever else is on it. From yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/misread.test.tsx
 
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -16,7 +16,8 @@ import type { DesignBox, GameShape, ViewProps } from "../../../../packages/shell
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { STARTER } from "../../content/keys.ts";
+import type { PartKey } from "../../content/keys.ts";
+import { STARTER, fight, part } from "../../content/keys.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
 import { CardList } from "../card-list.tsx";
@@ -34,20 +35,25 @@ const desk = (w: number, h: number): DesignBox => {
   if (!b.ok) throw new Error("no desk box");
   return b.box;
 };
-const saveOf = (id: string): GameState => client.frames.scripted().find((x) => x.id === id)!.save as GameState;
-/** A page of the desk drawn for a state, with what the shell keeps beside it (`more`). */
-function drawn(s: GameState, Page: ComponentType<ViewProps<Shape>>, box: DesignBox, more: Partial<Model> = {}): { readonly html: string; readonly model: Model } {
+/** A store of the shell with a state in it. */
+function storeOf(s: GameState): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(s as Shape["state"]);
   store.settleNow();
-  const model = { ...store.getSnapshot().model, ...more } as Model;
-  return { model, html: renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box, model, send: () => undefined } as ViewProps<Shape>)))) };
+  return store;
+}
+const within = (store: Store<Shape>, box: DesignBox, node: ReactNode): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, node)));
+const saveOf = (id: string): GameState => client.frames.scripted().find((x) => x.id === id)!.save as GameState;
+/** A page of the desk drawn for a state, with what the shell keeps beside it (`more`). */
+function drawn(s: GameState, Page: ComponentType<ViewProps<Shape>>, box: DesignBox, more: Partial<Model> = {}): { readonly html: string; readonly model: Model } {
+  const store = storeOf(s), model = { ...store.getSnapshot().model, ...more } as Model;
+  return { model, html: within(store, box, createElement(Page, { box, model, send: () => undefined } as ViewProps<Shape>)) };
 }
 
 describe("a line said by one of them", () => {
   it("stands over him and not over her", () => {
-    const s = saveOf("fight");
+    const said = Object.values(game.content.cases).filter((c) => c.opening?.says !== undefined && c.opening.narrated !== true), s = fightOf(game, said.find((c) => c.opening!.says.includes("boots"))!.id, STARTER);
     for (const [w, h] of SIZES) {
       const box = desk(w, h), { html, model } = drawn(s, Fight as ComponentType<ViewProps<Shape>>, box), o = model.obs!;
       if (o.screen.view !== "encounter") throw new Error("no fight");
@@ -71,7 +77,7 @@ describe("a line said by one of them", () => {
 describe("the coin on a card", () => {
   it("is what it costs now: nothing on each of them while the first card of the turn costs one less", () => {
     const god = blessingDef("upTheSleeve").god;
-    const s = plantHand(fightOf(game, "a1-stair", STARTER, { debt: (r) => ({ ...r, blessings: [{ id: "upTheSleeve", god, act: 1 as const, debt: 1 }], owed: [] }) }), ["ollie", "kickflip", "five_o"]);
+    const s = plantHand(fightOf(game, fight("a1-first-boots"), STARTER, { debt: (r) => ({ ...r, blessings: [{ id: "upTheSleeve", god, act: 1 as const, debt: 1 }], owed: [] }) }), ["ollie", "kickflip", "five_o"]);
     const { html, model } = drawn(s, Fight as ComponentType<ViewProps<Shape>>, desk(1728, 934)), o = model.obs!;
     const hand = o.screen.view === "encounter" ? o.screen.hand.map((c) => c.cost) : [];
     expect(hand).toEqual([0, 0, 0]);
@@ -82,7 +88,7 @@ describe("the coin on a card", () => {
 
 describe("one who does nothing by the place's own rule", () => {
   it("says the place's sentence, and not that he has lost his turn", () => {
-    const o = observe(game, fightOf(game, "a1-poster", STARTER));
+    const o = observe(game, fightOf(game, fight("a1-poster"), STARTER));
     if (o.screen.view !== "encounter") throw new Error("no fight");
     const provost = o.screen.enemies.find((e) => (e.enemy as string) === "provost")!, says = mechOf(o)!.line.spot.trick!.says;
     expect(provost.intent?.hesitate).toBe(true);
@@ -95,8 +101,8 @@ describe("one who does nothing by the place's own rule", () => {
 
 describe("a list of her deck", () => {
   it("has no card up large before one is pointed at", () => {
-    const o = observe(game, saveOf("run"));
-    const html = renderToStaticMarkup(createElement(BoxContext.Provider, { value: desk(1728, 934) }, createElement(CardList, { cards: (o.run.deck as unknown as Parameters<typeof faceOf>[0][]).map((c, i) => ({ uid: i, face: faceOf(c, i) })), room: { w: 1200, h: 700 }, zone: "deck" })));
+    const store = storeOf(saveOf("run")), o = store.getSnapshot().model.obs!;
+    const html = within(store, desk(1728, 934), createElement(CardList, { cards: (o.run.deck as unknown as Parameters<typeof faceOf>[0][]).map((c, i) => ({ uid: i, face: faceOf(c, i) })), room: { w: 1200, h: 700 }, zone: "deck" }));
     expect(html).toContain("data-pile");
     expect(html).not.toContain('data-region="card-large"');
     expect(html).toContain('data-region="card-large-place"');
@@ -105,7 +111,7 @@ describe("a list of her deck", () => {
 
 describe("a won fight's page", () => {
   const WANTED: PlacePaid = { place: "Wanted", pays: [{ pays: "here", says: "a free first turn at every Provost this act", later: true }], here: null, cards: 0 };
-  const holds = (s: GameState, ...parts: readonly string[]): GameState => ({ ...s, run: { ...s.run, relics: [...s.run.relics, ...parts.map((relic) => ({ ...(s.run.relics[0] as object), relic }))] } }) as GameState;
+  const holds = (s: GameState, ...parts: readonly string[]): GameState => ({ ...s, run: { ...s.run, relics: [...s.run.relics, ...parts.map((k) => part(k as PartKey))] } });
   it("has its cards one size at one height and her board under them, whatever else it says", () => {
     const s = saveOf("reward");
     for (const [w, h] of SIZES) {
