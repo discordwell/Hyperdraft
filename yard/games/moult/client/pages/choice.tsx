@@ -5,7 +5,7 @@
 // the choice is pointed at (the owner, 2026-12-23: "an icon with numbers is all you need"). One that is shut is there in ink.
 // What a choice did (after.tsx) is the same sentence again, in its own words.
 
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { cardId, favorId, relicText } from "../../../../packages/core/src/index.ts";
 import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
@@ -115,8 +115,8 @@ export function Choice(props: { readonly choice: ChoiceAt; readonly relics: Reli
 }
 
 /** The choice she made, once it is done. */
-export const Chosen = (props: { readonly came: CameAt; readonly relics: Relics; readonly phone: boolean }): ReactNode => (
-  <div className="m-choice" data-chosen="">
+export const Chosen = (props: { readonly on: RefObject<HTMLDivElement | null>; readonly came: CameAt; readonly relics: Relics; readonly phone: boolean }): ReactNode => (
+  <div ref={props.on} className="m-choice" data-chosen="">
     <Paraph />
     <span className="m-choice-says"><b>{props.came.label}</b></span>
     <Sides of={props.came}>{(x, side) => <Thing key={x.done} of={x} relics={props.relics} phone={props.phone} did leaves={isCut(x, side === "pays")} gone={isCut(x, side === "pays")} />}</Sides>
@@ -174,6 +174,7 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entered[data-ki
 /* Cut out of the leaf, or on its way into the deck, it is a slip of it. */
 .m-lifted > .m-entered { background: ${INK.flake}; box-shadow: inset 0 0 0 1.5px ${INK.iron}; color: ${INK.iron}; }
 .m-event:not([data-form="phone"] *) > .m-foot { margin-left: ${u(54 - 16)}; }
+.m-came :is(.m-terms, .m-foot) { animation: m-comes .2s .1s both; }
 [data-took] .m-choice.m-choice.m-choice:not([data-picked]) { opacity: 0; transition: opacity .12s; } [data-took] ~ .m-foot { visibility: hidden; }
 
 ${P} .m-event [data-region="choices"] { grid-column: 1 / 3; width: var(--words); gap: 7px; }

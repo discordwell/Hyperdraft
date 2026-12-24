@@ -71,6 +71,7 @@ export function Shop(props: Props) {
   const on = leave === undefined ? null : <Way k={leave.key} on="leave" main>Leave</Way>;
   // What the run has bought here already, while the page still shows it on its way to her.
   const bought = model.obs?.screen.view === "fence" ? model.obs.screen : shop, sold = bought.cards.filter((c) => c.sold).length + (bought.removalUsed ? 1 : 0);
+  const paid = model.obs === null || bought === shop || bought.removalUsed !== shop.removalUsed ? 0 : gold - model.obs.run.gold;
   return (
     <>
       <div inert={open} style={{ display: "contents" }}>
@@ -78,7 +79,7 @@ export function Shop(props: Props) {
           <Heading>Shop</Heading>
           {phone ? (
             <Wares box={box} act={o.run.act} wares={wares} sold={sold}>{out}{on}</Wares>
-          ) : <Stall box={box} act={o.run.act} wares={wares} sold={sold} last={out}>{on !== null && <div className="m-foot">{on}</div>}</Stall>}
+          ) : <Stall box={box} act={o.run.act} wares={wares} sold={sold} paid={paid} last={out}>{on !== null && <div className="m-foot">{on}</div>}</Stall>}
         </Page>
       </div>
       {open && <nav data-region="run-bar" style={{ display: "contents" }}><Undo /></nav>}
