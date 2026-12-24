@@ -195,6 +195,7 @@ const STATES: GlyphSet = {
   // The same, split where she got out of it.
   toCast: { svg: cut("M0.8 10.4H4.4V7.4L9 12L4.4 16.6V13.6H0.8ZM15 2.6L14 7.4L16 11.4L13.8 15.6L15.6 21.4C11.8 19.6 10.2 16 10.2 12S11.6 4.4 15 2.6ZM18.6 2.6C22 4.4 23.4 8 23.4 12S21.8 19.6 18 21.4L16.6 16L18.8 11.4L16.8 7Z"), title: "Runs for your cast" },
   toNext: { svg: cut(TO + EGG), title: "Runs for the next shell" },
+  shellsLeft: { svg: cut([3.9, 12, 20.1].map((x) => `M${x} 5C${x + 2.6} 6.2 ${x + 3.8} 9 ${x + 3.8} 12S${x + 2.6} 17.8 ${x} 19C${x - 2.6} 17.8 ${x - 3.8} 15 ${x - 3.8} 12S${x - 2.6} 6.2 ${x} 5Z`).join("")), title: "Shells still to come" },
   // The one side of it.
   half: { svg: line("M12 3.2A8.8 8.8 0 1 1 11.99 3.2Z", 2.2) + cut("M12 2.2A9.8 9.8 0 0 0 12 21.8Z"), title: "First hit" },
   // The quarter it keeps.
