@@ -40,7 +40,7 @@ export type LoyRule =
   | { readonly is: "follows" }
   /** Loy puts a card into her hand each turn, by which she hands over Shell for energy, so many times a turn; on turn `on` Loy has it all on (`dressed`). */
   | { readonly is: "offers"; readonly times: number; readonly on: number }
-  /** What she handed over comes on top of this move. */
+  /** Half of what she handed over comes on top of each of this move's two blows. */
   | { readonly is: "dressed"; readonly all: string }
   /** One long health, that goes by thirds, one a turn, and out of which there comes only the man. */
   | { readonly is: "steps" }
@@ -314,12 +314,12 @@ export const LOY: Table<LoyRule> = {
       const { name, each } = a.opens(DRESSED, undefined, a.mine), turns = thirdGone(a) ? 1 : r.on - a.es.enc.turn;
       return [
         { id: "handed", name: "Handed over", n: a.mine.n, says: a.mine.n === 0 ? "Nothing yet." : `Loy has ${a.mine.n} of your Shell.` },
-        ...(turns <= 1 ? [comesNext(name, each)] : [later(name, turns, each[0]!.n)]),
+        ...(turns <= 1 ? [comesNext(name, each)] : [later(name, turns, each[0]!)]),
       ];
     },
     worth: (a) => -a.mine.n * HANDED,
   },
-  dressed: { words: null, size: (a, r, move, n) => (move === r.all ? n + a.mine.n : n) },
+  dressed: { words: null, size: (a, r, move, n) => (move === r.all ? n + Math.ceil(a.mine.n / 2) : n) },
   steps: {
     words: null,
     turn: (a) => void (a.mine.stop = stepBelow(a)),

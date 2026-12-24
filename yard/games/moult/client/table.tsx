@@ -449,7 +449,7 @@ export const laterOf = (traits: EnemyView["traits"], parts: readonly PartView[])
   // One blow, one sign: the move that draws it back shows it already.
   if (t.id === "next" && t.n !== undefined) return parts.some((p) => isNext(p, traits)) ? [] : [...nextChips(traits)];
   // One some turns off: how many, and the blow, with its number: the hourglass before it says that it is not this turn's.
-  if (t.id === "inTurns") return (({ n, turns, says }) => [{ glyph: t.id, n: turns, times: 1, tip: `In ${counted(turns, "turn")} a great blow comes.` }, { glyph: "winds", n, times: 1, tip: says }])(t as LaterBlow);
+  if (t.id === "inTurns") return (({ n, times, turns, says }) => [{ glyph: t.id, n: turns, times: 1, tip: `In ${counted(turns, "turn")} a great blow comes.` }, { glyph: "winds", n, times, tip: says }])(t as LaterBlow);
   const glyph = COMES.has(t.id) ? t.id : t.id !== "next" || all.some((r) => r.id === COUNTS_OF["next"]) ? null : "runs";
   return glyph === null ? [] : [{ glyph, n: null, times: 1, tip: `${t.name}: ${t.says}` }];
 });

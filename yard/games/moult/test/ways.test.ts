@@ -118,9 +118,12 @@ describe("your squire", () => {
   const offered = (state: GameState): number => enc(state).piles.hand.filter((h) => (state.run.deck[h.uid]?.card as string) === "offer").length;
   const can = (state: GameState): boolean => legalActions(game, state).some((l) => l.action.t === "play" && (state.run.deck[l.action.card]?.card as string) === "offer");
   const hands = (state: GameState): GameState => { enc(state).player.block = TAKES; return plays(state, "offer"); };
-  /** What one takes, and Loy's own blow on turn five: the numbers are the game's to change. */
+  /** What one takes, and each of Loy's own two blows on turn five: the numbers are the game's to change. */
   const TAKES = ((state) => { enc(state).player.block = 500; return 500 - enc(plays(state, "offer")).player.block; })(begins());
-  const OWN = Number(/^(\d+) x1$/.exec(over([1, 2, 3, 4].reduce((s) => ends(s), begins())))![1]);
+  const OWN = Number(/^(\d+) x2$/.exec(over([1, 2, 3, 4].reduce((s) => ends(s), begins())))![1]);
+
+  /** Each of the two with so many handed over. */
+  const each = (times: number): number => OWN + (times * TAKES) / 2;
 
   it("Loy takes the Shell and gives 1 energy, and the card is back in her hand, three times a turn and not a fourth", () => {
     let state = begins();
@@ -143,16 +146,16 @@ describe("your squire", () => {
     enc(state).player.block = TAKES;
     expect(can(state)).toBe(true);
   });
-  it.each([[0], [1], [3]])("on turn five Loy hits once with all of it, wears it and offers no more: handed over %i times", (times) => {
+  it.each([[0], [1], [3]])("on turn five Loy hits twice with half of it each, wears it and offers no more: handed over %i times", (times) => {
     let state = begins();
     for (let n = 0; n < times; n++) state = hands(state);
     for (const _ of [2, 3, 4]) state = ends(state);
     const last = ends(state);
     expect(enc(last).turn).toBe(5);
     expect(enc(last).enemies[0]).toMatchObject({ enemy: "loy_dressed", block: times * TAKES });
-    expect(over(last)).toBe(`${OWN + times * TAKES} x1`);
-    expect(blows(last)).toEqual([OWN + times * TAKES]);
-    // The claw comes once: the turn after it is the next move of the order, and it came again (2026-12-24, filmed).
+    expect(over(last)).toBe(`${each(times)} x2`);
+    expect(blows(last)).toEqual([each(times), each(times)]);
+    // The claw comes in one turn: the turn after it is the next move of the order, and it came again (2026-12-24, filmed).
     expect(observe(game, ends(last)).screen).toMatchObject({ enemies: [{ intent: { action: "cuts" } }] });
     expect([last, ends(last), ends(ends(last))].map(offered)).toEqual([0, 0, 0]);
   });
@@ -160,10 +163,10 @@ describe("your squire", () => {
   it("turn five has nothing in it that was not told from the first turn on", () => {
     let state = hands(begins());
     for (const turns of [4, 3, 2, 1]) {
-      expect(told(state)).toMatchObject(turns > 1 ? { id: "inTurns", n: OWN + TAKES, turns } : { id: "next", n: OWN + TAKES });
+      expect(told(state)).toMatchObject(turns > 1 ? { id: "inTurns", n: each(1), times: 2, turns } : { id: "next", n: 2 * each(1) });
       state = ends(state);
     }
-    expect(over(state)).toBe(`${OWN + TAKES} x1`);
+    expect(over(state)).toBe(`${each(1)} x2`);
   });
   // Hand players, 2026-12-24: three good decks were through Loy in 3 and 5 turns, had the energy for nothing, and lost 3, 0 and 0 health.
   it("a third of Loy's health gone brings it on the turn after, and the page says so from the hit on", () => {
@@ -171,9 +174,9 @@ describe("your squire", () => {
     enc(state).enemies[0]!.hp = Math.ceil((enc(state).enemies[0]!.maxHp * 2) / 3) + 1;
     expect(told(state)).toMatchObject({ id: "inTurns", turns: 4 });
     state = plays(state, "cut");
-    expect(told(state)).toMatchObject({ id: "next", n: OWN + TAKES });
+    expect(told(state)).toMatchObject({ id: "next", n: 2 * each(1) });
     const next = ends(state);
-    expect([enc(next).turn, enc(next).enemies[0]!.enemy, over(next)]).toEqual([2, "loy_dressed", `${OWN + TAKES} x1`]);
+    expect([enc(next).turn, enc(next).enemies[0]!.enemy, over(next)]).toEqual([2, "loy_dressed", `${each(1)} x2`]);
     // It comes once, whatever turn it is.
     expect([next, ends(next), ends(ends(next))].map(offered)).toEqual([0, 0, 0]);
     expect(observe(game, ends(next)).screen).toMatchObject({ enemies: [{ intent: { action: "cuts" } }] });
