@@ -4,7 +4,7 @@
 import type { Difficulty, Rank } from "../../rules/types.ts";
 import { among, rarities, showsOf } from "../../wiki/odds.ts";
 import { SIEGE } from "../../rules/siege.ts";
-import { ACTS, entryAt, groupsWith, holdsBack, onlyWith, rankOf } from "../../wiki/pages.ts";
+import { ACTS, entryAt, groupsWith, holdsBack, onHardOf, onlyWith, rankOf, sameSize } from "../../wiki/pages.ts";
 import { actsOf, besideLast, book, calledBy, elsewhere, endOf, exactOf, hardSheetOf, nameOf, sheetOf } from "../../wiki/source.ts";
 import { NEVER } from "../../wiki/shape.ts";
 import type { Sheet } from "../../wiki/shape.ts";
@@ -32,9 +32,9 @@ function InRank({ act, rank }: { readonly act: number; readonly rank: Rank }) {
     <div className="hb-rank" data-rank={rank}>
       <h3>{rank === "boss" ? endOf(act) : SHIPS_SAY.ranks[rank]}</h3>
       <div>{ids.map((f) => {
-        const sheet = sheetOf(f, act), hard = hardSheetOf(f, act), fires = firesOf(hard ?? sheet), held = holdsBack(f), others = onlyWith(f);
+        const sheet = sheetOf(f, act), hard = onHardOf(f, act), fires = firesOf(hardSheetOf(f, act) ?? sheet), held = holdsBack(f), others = onlyWith(f);
         if (held === "all") return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Mark name="gate" size={84} /><b>{entryAt(`e:${f}`)?.title}</b><span>{SHIPS_SAY.press}</span></To>;
-        return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Craft id={f} w={rank === "fight" ? 168 : 214} /><b>{nameOf(f)}</b><small>{SHIPS_SAY.size(sheet.hull, holdable(f) ? sheet.pull : null, sheet.wreck)}</small>{fires !== null && <small>{fires}</small>}<span>{sheet.rule}</span>{hard !== null && <span>{SHIPS_SAY.on.hard}: {hard.rule}</span>}{others.length > 0 && <i>{SHIPS_SAY.onlyWith(others.map(nameOf))}</i>}</To>;
+        return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Craft id={f} w={rank === "fight" ? 168 : 214} /><b>{nameOf(f)}</b><small>{SHIPS_SAY.size(sheet.hull, holdable(f) ? sheet.pull : null, sheet.wreck)}</small>{fires !== null && <small>{fires}</small>}<span>{sheet.rule}</span>{hard !== null && <span>{hard}</span>}{others.length > 0 && <i>{SHIPS_SAY.onlyWith(others.map(nameOf))}</i>}</To>;
       })}</div>
     </div>
   );
@@ -63,7 +63,11 @@ const BOTH: readonly Difficulty[] = ["hard", "regular"];
 function Does({ id }: { readonly id: string }) {
   const sheet = sheetOf(id), hard = hardSheetOf(id), own = `e:${id}`, turns = holdsBack(id) === "turns";
   const say = (text: string) => <Say text={text} own={own} inFight />;
+  const size = (it: Sheet) => <dl className="hb-stats">{([["hull", it.hull], ["pull", it.pull], ["wreck", it.wreck]] as const).map(([k, n]) => <div key={k}><dt><To to={`t:${k}`}>{SHIPS_SAY[k]}</To></dt><dd>{k === "pull" && !holdable(id) ? SHIPS_SAY.never : n}</dd></div>)}</dl>;
+  /** One size for both stands over all of it. */
+  const one = hard === null || sameSize(sheet, hard);
   const told = (it: Sheet, on: readonly Difficulty[]) => <>
+    {!one && size(it)}
     <p className="hb-does">{say(it.rule)}</p>
     {it.always.map((a) => <p key={a}>{say(a)}</p>)}
     {it.rounds.map((r, i) => (
@@ -86,7 +90,7 @@ function Does({ id }: { readonly id: string }) {
   </>;
   return (
     <section>
-      <dl className="hb-stats">{([["hull", sheet.hull], ["pull", sheet.pull], ["wreck", sheet.wreck]] as const).map(([k, n]) => <div key={k}><dt><To to={`t:${k}`}>{SHIPS_SAY[k]}</To></dt><dd>{k === "pull" && !holdable(id) ? SHIPS_SAY.never : n}</dd></div>)}</dl>
+      {one && size(sheet)}
       {turns ? <Shut what={SHIPS_SAY.shut.turns}>{all}</Shut> : all}
     </section>
   );

@@ -115,10 +115,12 @@ describe("the wiki", () => {
   it("says of a ship that is otherwise on Hard what it does on either", () => {
     const two = Object.keys(book.foes).filter((id) => hardSheetOf(id) !== null);
     expect(two).toEqual(Object.keys(book.foes).filter((id) => KINDS[id]?.hard !== undefined));
-    for (const id of two.filter((id) => holdsBack(id) === null)) {
+    expect(two.length).toBeGreaterThan(0);
+    for (const id of two) {
       const { short, text } = at(`e:${id}`), hard = hardSheetOf(id)!;
-      for (const s of [sheetOf(id), hard]) for (const x of [short, text]) expect(x, id).toContain(s.rule);
-      expect(hard.rule, id).not.toBe(sheetOf(id).rule);
+      expect(hard, id).not.toEqual(sheetOf(id));
+      // What the last ship is stands behind a press.
+      if (holdsBack(id) === null) for (const s of [sheetOf(id), hard]) for (const x of [short, text]) expect(x, id).toContain(s.rule);
       for (const d of [false, true]) expect((d ? hard : sheetOf(id)).rule, id).toBe(tell(K, board({ hand: [], foes: [id], hits: hitsIn(book, homeOf(id), d ? "hard" : "regular"), hard: d }), "f1")?.words);
     }
   });
@@ -244,7 +246,7 @@ describe("the wiki", () => {
     for (const [id, x] of Object.entries(book.groups)) {
       const setup = { ...meetingOf(book, { ...START, act: x.act }, x.rank, id), seed: 1 };
       expect(setup.rules.foeHits, id).toBe(hitsIn(book, x.act, "hard"));
-      for (const f of (book.door as Door).start(setup).foes) expect(f.max, `${id}: ${f.kind}`).toBe(sheetOf(f.kind, x.act).hull);
+      for (const f of (book.door as Door).start(setup).foes) expect(f.max, `${id}: ${f.kind}`).toBe(((setup.difficulty === "hard" ? hardSheetOf(f.kind, x.act) : null) ?? sheetOf(f.kind, x.act)).hull);
     }
     const said = RULE_LIST.find((r) => r.id === "siege")?.more.join(" ") ?? "";
     for (const [i, name] of ACT_NAMES.entries()) if (i > 0) for (const [what, x] of [["blow", strikes[i]!], ["hull", hulls[i]!]] as const) expect(new RegExp(`in ${name.replace("The", "the")} [^.]*every ${what} is ${Math.round((x - 1) * 100)}% larger`).test(said), `${name}, ${what}`).toBe(x !== 1);

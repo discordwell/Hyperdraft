@@ -895,10 +895,13 @@ export class Stage {
   /** `under`: the so manieth line there, 0 the first. */
   private loads(f: Foe, under = 0): Spot | null {
     const at = this.loadsAt(f), row = at === null ? null : this.overHeld(f, at)?.[under]; if (row != null) return row;
-    return at === null || under === 0 ? at : { x: at.x, y: at.y + under * (this.phone ? 17 : 31 * this.z) };
+    return at === null || under === 0 ? at : { x: at.x, y: at.y + under * this.lineOf };
   }
+  /** From one line of what it strikes with to the next. */
+  private get lineOf(): number { return this.phone ? 17 : 31 * this.z; }
   private loadsAt(f: Foe): Spot | null {
-    if (this.rowed(f)) return this.overIt(f, "loads");
+    // Before a bay its other signs and its hull stand under this: the last line keeps its place, and the others stand over it.
+    if (this.rowed(f)) { const at = this.overIt(f, "loads"); return { x: at.x, y: at.y - Math.max(0, this.linesOf(f, 1).length - 1) * this.lineOf }; }
     if (!this.inRow(f)) return null;
     const m = this.mark(f), p = this.p(f.id); if (this.beforeGlass(f) !== null) return { x: m.x - 14 * this.z, y: m.y + 58 * this.z };
     if (this.phone) return this.leftOf(f) !== null ? { x: m.x + 7 * this.z, y: m.y + (this.narrow(f) && this.falling.has(f.id) ? 82 : 54) * this.z } : inRing(this.nudged(f), this.radius(f.id)).loads;

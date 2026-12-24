@@ -3187,6 +3187,21 @@ test("in the new look the outline of a ship that comes with its blow ready shows
   } finally { rests = painted = whole = false; }
 });
 
+// The lines of what it strikes with ran down over its other sign and over its hull (found 2026-12-24).
+test("in the new look what is said of a ship that stands before a bay stands apart, however many lines it strikes in", async () => {
+  rests = painted = whole = true; const on: string[] = [];
+  try {
+    for (const hard of [false, true]) for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+      const s = board({ hand: ["palm:13", "palm:13"], foes: ["wipeYourFeet"], on: { a0: "f1", a1: "f1" }, lights: 20, hits: 1.69, turn: 2, hard }); s.foes[0]!.rib = 3; Object.assign(s.foes[0]!, { stands: true });
+      const stage = up(w, h, phone), its = stage as unknown as { icons: readonly (Spot & { readonly w: number; readonly h: number; readonly id: string; readonly says: string })[] }; await lies(stage, s); frame?.(9400);
+      const own = its.icons.filter((q) => q.id === "f1" && q.w > 0); expect(own.length, "there is more than one to say").toBeGreaterThan(1);
+      on.push(...clashes().map((x) => `${w} ${hard}: ${x}`), ...own.flatMap((a, i) => own.slice(0, i).flatMap((b) => { const x = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), y = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); return x > 1 && y > 0.25 * Math.min(a.h, b.h) ? [`${w} ${hard}: "${a.says.slice(0, 40)}" and "${b.says.slice(0, 40)}" at ${Math.round(a.x)},${Math.round(a.y)}`] : []; })));
+      stage.dispose();
+    }
+  } finally { rests = painted = whole = false; }
+  expect(on).toEqual([]);
+});
+
 test("in the new look what drifts, comes loose or is not paid for says it by an icon, and in words where it is pointed at", async () => {
   const foes = [{ kind: "picket", hull: 90, acts: [] }], hand = ["palm:9", "palm:9"], wreck = { kind: "wreck" as const, of: "boom", n: 9 };
   const open = board({ hand, foes, crates: 3, things: [wreck], turn: 2 }), it = open.things.find((q) => q.kind === "wreck")!.id, held = { hand, foes, crates: 3, things: [wreck], on: { a0: "c2", a1: it }, turn: 2 };

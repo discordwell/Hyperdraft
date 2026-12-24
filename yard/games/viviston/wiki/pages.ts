@@ -15,6 +15,7 @@ import { BEGIN_MORE, MANY, WORDS } from "./fight.ts";
 import { QUESTIONS } from "./questions.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "./rulings.ts";
 import { ACT_NAMES, BERTH, STOP_NAMES, TITLE, actsOf, besideLast, book, calledBy, exactOf, hardSheetOf, nameOf, sheetOf, signalName, tongue } from "./source.ts";
+import { NEVER, type Sheet } from "./shape.ts";
 import { STORIES } from "./signals.ts";
 import type { Rule, Shelf } from "./words.ts";
 import { BEGINS, FOLLOWS_SAY, HANDS_BY, PARTS_SAY, RULES, SHIPS_SAY, STOPS_SAY, STOP_LINES } from "./words.ts";
@@ -90,8 +91,16 @@ export const onlyWith = (foe: string): readonly string[] => {
 export const holdsBack = (foe: string): "all" | "turns" | null => (besideLast(foe) ? "turns" : sheetOf(foe).last ? "all" : null);
 /** What the wiki calls a ship before anybody asked for its name. */
 const calledOf = (foe: string): string => (holdsBack(foe) === "all" ? SHIPS_SAY.holdsLast(BERTH).replace(/^./, (c) => c.toUpperCase()) : nameOf(foe));
-/** Its rule in one line, and after it the one it has on Hard where that is another. */
-const ruleOf = (foe: string): string => { const hard = hardSheetOf(foe); return hard === null ? sheetOf(foe).rule : `${sheetOf(foe).rule} ${SHIPS_SAY.on.hard}: ${hard.rule}`; };
+/** What a ship is on Hard where it is otherwise there, in a line: its size and its rule, each only where it is another one. */
+export function onHardOf(foe: string, act?: number): string | null {
+  const s = sheetOf(foe, act), hard = hardSheetOf(foe, act);
+  if (hard === null) return null;
+  const said = [...(sameSize(s, hard) ? [] : [`${SHIPS_SAY.size(hard.hull, hard.pull < NEVER ? hard.pull : null, hard.wreck)}.`]), ...(hard.rule === s.rule ? [] : [hard.rule])];
+  return said.length === 0 ? null : `${SHIPS_SAY.on.hard}: ${said.join(" ")}`;
+}
+export const sameSize = (a: Sheet, b: Sheet): boolean => a.hull === b.hull && a.pull === b.pull;
+/** Its rule in one line, and after it what is otherwise on Hard. */
+const ruleOf = (foe: string): string => [sheetOf(foe).rule, onHardOf(foe)].filter((x) => x !== null).join(" ");
 /** Everything a ship's page says without a press. */
 const toldOf = (foe: string): string => {
   const sheets = [sheetOf(foe), hardSheetOf(foe)].filter((s) => s !== null), held = holdsBack(foe), where = actsOf(foe).map((a) => ACTS[a - 1]);
