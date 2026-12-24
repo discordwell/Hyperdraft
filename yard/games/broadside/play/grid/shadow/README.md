@@ -28,6 +28,7 @@
 | `send:<ship id>:c<x>,<y>` | the ship goes there now. **It keeps that place beside her, next to a foe too: there it works on the foe and stands in its way.** (Until 03:55 a ship beside a foe was always with that foe, and so never in its way.) | once a turn, for nothing |
 | `send:<ship id>:<foe id>` | the nearest free place beside that foe, and **from now on it stays with that foe** and goes where it goes | |
 | `send:<ship id>:s<id>` | a flight goes for one torpedo of theirs and takes it out when the turn ends | |
+| `send:<ship id>:<thing>:c<x>,<y>` | a Hauler takes that thing along and sets it down on this space. `<thing>`: `s<id>`, a mine, a torpedo or a ship of hers (with the (+) a mine or a torpedo of theirs), or `r<x>,<y>`, the block of rubble that lies there. `to: { cell, along: <thing> }`, `cell` the place of the thing: the Hauler itself comes to lie beside it. A ship it has set down is not sent on in that turn. Sent anew, without the thing or with another one, the thing goes back to where it lay | once a turn, for nothing, and in the turn it is laid as well |
 | `send:<ship id>:<foe id>:pull` | an upgraded Pusher: it pulls that foe along instead of shoving it | |
 | `send:<ship id>:b<bay>` | it is aboard at once: whole, fuel full, a card in the hand. The bay stays free, and the card can be laid in the same turn. Not laid, it lies in the next hand as well | the bay is open and empty |
 | `wheel:-1`, `wheel:1`, `fire`, `end`, `tugs:-1`, `tugs:1`, `ring:1`, `ring:-1` | as before | |
@@ -36,7 +37,7 @@
 `does(state, key)` of a `send` key: what comes of that order when the turn is played, `{ work, ends, breaks }`, kept for the state. `work` as in `see`, and `lands` with every blow: how much of it comes to the one it is meant for, which is less than `n` where a guard or his Drones take it. `breaks`: who is destroyed for it. `brings(state)`, for each side of him, adds the same up over all of hers.
 
 `stands(state, key)` of a `send` key to a space: what the ship does from there beyond its own blows, `{ stops, next }`, kept for the state. `stops`: `{ id, in, left, of }`, the blows to her that come to less for it, `in: 1` with this End turn and `2` with the one after, `left` of `of` hull; a torpedo that would come later still has `in: 3` and `of: null`. `next`: each order that brings the ship to a foe in the turn after, `{ to, work, ends, breaks }` as `does` gives it for that turn. What he has sealed is not in it.
-`refuses(state, uid or ship id)` gives `[{ to, why, is, n }]`: where it cannot go, and why, in a few words; of a ship also as a sign of `../board/icons.js` and its number (`far` 2: two spaces are missing). `see(state).me.silent`: why Fire cannot be ordered, or `null`.
+`refuses(state, uid or ship id, thing)` gives `[{ to, why, is, n }]`: where it cannot go, and why, in a few words; of a ship also as a sign of `../board/icons.js` and its number (`far` 2: two spaces are missing). `see(state).me.silent`: why Fire cannot be ordered, or `null`.
 
 `WORDS.cards[id]` and `WORDS.parts[id]`: `brief` is one sentence of at most 60 letters, true by itself, for the face of the card. `text` is the whole rule, `short` the name on a chip.
 
@@ -49,6 +50,7 @@
   - `stays`: the id of whom it is with again by itself as this turn began, or null: it worked on that one when the last turn ended. A `go` in the events of `his` moves it there (in a short fight in those of `end`). Null as soon as she sends it.
   - `loot`: of a Burglar, what it would take from each it can be sent to: `{ him: [[bay, card]], foes: [[id, card]] }`. Its `work` is `{ to, n: 1, how: 'rob', card, bay }`, `bay` only of a great ship, and `ends` is `home`; in the hand `home` follows with the same card.
   - `done`: it has done its work of this turn already (Hit and Run).
+  - `hauls`: of a Hauler of hers, what it can get beside: `[{ id, cell, along, why, cells }]`. `cells`: where it can set that thing down. `along`: it has taken it there this turn. `why`: why it cannot go along, or null. `hauled: true`: this ship was taken along this turn, and nobody sends it on.
   - `gun`: of a gun that is out as a ship (Loose Cannon), `{ id, n, waits, load }`: which gun it is, what it brings when it goes off, whether it waits for Fire, and whether it can be loaded now. `load` of the ship is 1 while it is loaded.
   - `guards`: of a Guard Flight, `{ n, who }`: so many hits it still stops this turn, and for whom: `me`, `him` or the id of a ship of its own side, null when it lies beside nobody. Its `foes` are the ships of its own side it can be sent to, with keys as for a foe. Its `work` is `{ to: who, n, how: 'guard' }`; the event has `by`, who struck, and the board has it fire at that one.
   - `idle`: it is out, does nothing this turn as things stand, and could get to somebody it can work on; to send it costs no order. What it could stop of his is in `stops(s)`, by its id; there `guns` are his guns together, `ram` is his bow, and a Grapple that is at her is always one of them, and `by` says who can break it (nobody: an empty list).
@@ -77,6 +79,7 @@
 | `work { id, to, n, how }` | a ship of hers does its work; the `hit` it makes follows. `how`: `hit`, `clear`, `guard`, `shove`, `pull`, `board`, `send` |
 | `gone { id, why }` | for a ship: `destroyed`, `fuel`, `home`. For a foe also `taken` (boarded), `crushed`, `left` |
 | `roll { id }` | a great ship has rolled about her own length: what lay in bay 0, 1, 2 lies in 3, 4, 5 and the other way round, already in the state that comes with it |
+| `haul { id, piece, from, at, back }` | a Hauler takes something along from one space to another, at the moment it is sent. `piece`: that thing as `small` gives it, a block of rubble has none. `back`: it goes back by itself, because the Hauler was sent anew |
 | `scrap { id, i, from, at, face, stopped }` | a great ship throws the `i`th card of its hand overboard, from space to space; the `hit` it makes follows. `stopped`: a gun shoots it down at `at` |
 | `home { id, bay, card }` | a ship is aboard, at the moment it is sent. `bay: null`: called back from anywhere |
 | `shut { bay, why }` | a bay was hit and is shut next turn. One that has fired is too: its `gun` says it |

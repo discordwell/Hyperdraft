@@ -8,7 +8,7 @@ const PI = Math.PI, H = PI / 2
 export const NAMES = {
   you: {
     fighters: { hull: 'fighters' }, bombers: { hull: 'bombers', moods: ['load'] /* 0: it has dropped them */ }, drones: { hull: 'drones' }, leadFlight: { hull: 'leadFlight' }, guardFlight: { hull: 'guardFlight' },
-    corvette: { hull: 'corvette' }, tug: { hull: 'tug' }, boardingBoat: { hull: 'boardingBoat' }, frigate: { hull: 'frigate' }, cannon: { hull: 'cannon' } /* a gun of hers that is out as a ship; the two others by which gun it is */, cannonLong: { hull: 'cannonLong' }, cannonClose: { hull: 'cannonClose' }, burglar: { hull: 'burglar' }, tender: { hull: 'tender' }, decoy: { hull: 'decoy' }, destroyer: { hull: 'destroyer' }, minelayer: { hull: 'minelayerOurs' },
+    corvette: { hull: 'corvette' }, tug: { hull: 'tug' }, boardingBoat: { hull: 'boardingBoat' }, frigate: { hull: 'frigate' }, cannon: { hull: 'cannon' } /* a gun of hers that is out as a ship; the two others by which gun it is */, cannonLong: { hull: 'cannonLong' }, cannonClose: { hull: 'cannonClose' }, burglar: { hull: 'burglar' }, hauler: { hull: 'hauler' }, tender: { hull: 'tender' }, decoy: { hull: 'decoy' }, destroyer: { hull: 'destroyer' }, minelayer: { hull: 'minelayerOurs' },
     torpedo: { hull: 'torpedoOurs' }, slowTorpedo: { hull: 'slowTorpedo' }, smallTorpedo: { hull: 'smallTorpedo' } /* of a Spread */, slow: { hull: 'slowTorpedo' }, spread: { hull: 'smallTorpedo' } /* the cards, as they lie in a bay */, mine: { hull: 'mineOurs' }, ball: { hull: 'wreckingBall' } /* the card, and what hangs at her bow: ../her/ball.js */, claw: { hull: 'claw' } /* what a Grapple leaves on the other great ship: claw.js */,
   },
   them: {
