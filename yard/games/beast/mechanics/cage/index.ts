@@ -40,6 +40,7 @@ import { madeFace, madeOf, unmake } from "./made.ts";
 import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, putsOf } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { BEHIND, behindSays } from "./foes/scp_1471.ts";
+import { lockToThrow, throwLock } from "./foes/scp_2317.ts";
 import { EACH_LOUD, EACH_LOUD_SAYS } from "./foes/scp_939.ts";
 import { pointOf } from "./point.ts";
 import { plainPays } from "./plain.ts";
@@ -576,6 +577,10 @@ export const cage: Mechanic = {
         if (by !== null) pointOf(es, st).port.sign({ foe: by, kind: ev, on: { thing: by }, n: woundNow(es, by, ev === "winds" ? 1 : 2, n) });
         return;
       }
+      if (ev === "throws") {
+        if (by !== null) throwLock(pointOf(es, st), by, n);
+        return;
+      }
       if (ev === "lays") {
         const port = cagePort(es, null);
         port.sign({ foe: by!, kind: "lays", on: { thing: by! } });
@@ -591,7 +596,8 @@ export const cage: Mechanic = {
       throw new Error(`a thing says ${ev} to the cage, which hears ${BUILT_ENEMY_EVS.join(", ")} (cage.check refuses it)`);
     },
     text: enemyOpText,
-    now: (es: EncSim, _s: Json, ev: string, n: number, by: EnemyUid): number => (ev === "winds" ? woundNow(es, by, 1, n) : ev === "windsLong" ? woundNow(es, by, 2, n) : n),
+    now: (es: EncSim, s: Json, ev: string, n: number, by: EnemyUid): number =>
+      ev === "winds" ? woundNow(es, by, 1, n) : ev === "windsLong" ? woundNow(es, by, 2, n) : ev === "throws" && lockToThrow(cageOf(s)) === null ? 0 : n,
   },
   // A4 (story 6.2; ask G2-gate-crowd): a front gate cleared with things still waiting brings the next of them, as many as
   // the gate's door lets stand at once, so every thing marked for the gate is fought and none is lost. Core lets a

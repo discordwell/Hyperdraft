@@ -71,6 +71,7 @@ import { hitOf, waitIds } from "../things.ts";
 import { CARDS } from "../pool/skeleton.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import { BEHIND, FIELD_BLOCK, LOST_THERE } from "../../mechanics/cage/room-words.ts";
+import { LOCK } from "../../mechanics/cage/foes/scp_2317.ts";
 import { GROWS } from "../../mechanics/cage/foes/scp_682.ts";
 import { FREE_CARDS, bagTrait } from "../../mechanics/cage/bag-words.ts";
 import { ringSays } from "../../mechanics/cage/ring.ts";
@@ -89,7 +90,7 @@ export const actThreeThingId = (k: ActThreeThingKey): EnemyId => enemyId(`${PREF
  * also says, if any, the Fright it mends on itself, if any, and with how many things out it still lets the first of the
  * gate's line in, if it lets one in.
  */
-type Move = { readonly name: string; readonly how: HowDone | null; readonly hit: number; readonly times: number; readonly cage?: { readonly ev: CageEnemyEv; readonly n: number }; readonly mend?: number; readonly lets?: number };
+type Move = { readonly name: string; readonly how: HowDone | null; readonly hit: number; readonly times: number; readonly cage?: { readonly ev: CageEnemyEv; readonly n: number }; readonly mend?: number; readonly lets?: number; /** A lock of SCP-2317's chains hits him for this first (mechanics/cage/foes/scp_2317.ts). */ readonly throws?: typeof LOCK };
 
 /** A thing as content/things.ts writes the eight: nerve, push, class, its opener and moves in order, whether it hides, its count. */
 export type ActThreeThing = {
@@ -132,6 +133,8 @@ const RAISE = move("Raise Its Voice", "reach", 10);
 const CORRODE = move("Corrode", "reach", 7, 2);
 /** The turn before a hard hit: it hits nobody, with that hit over its head for the whole turn. */
 const windsFor = (name: string, next: Move): Move => ({ name, how: null, hit: 0, times: 1, cage: { ev: "winds", n: hitOf(next) } });
+/** The same on the turns he takes a lock off for himself: he throws it, small, beside the wind-up. */
+const throwsLock = (name: string, next: Move): Move => ({ ...windsFor(name, next), throws: LOCK });
 /** A move that hits nothing and says nothing to the cage: a figure's turn that stands aside. */
 const still = (name: string): Move => ({ name, how: null, hit: 0, times: 1 });
 /** A move that hits nothing and mends n of its own nerve (core `mend` on itself: Fright gone). */
@@ -344,19 +347,21 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     ],
   },
   // His second form where he comes with the chains (2026-12-24, asked for so; ways.ts): he lets in one thing, which stays in
-  // the cage and asks for bars at every turn's end (mechanics/cage/foes/scp_2317.ts). So he hits every second turn alone, with
-  // the hit over his head for the turn between, and pushes less than half of what he does unlocked: the last door holds them both.
+  // the cage and asks for bars at every turn's end (mechanics/cage/foes/scp_2317.ts). So his great hit comes every second turn alone,
+  // over his head for the turn between, on which he throws a lock (2026-12-24, as asked: a second hit that arrives, since 6 more on the
+  // great one cost the players next to nothing), and pushes less than half of what he does unlocked: the last door holds them both.
   // Two thirds of the nerve he has unlocked (2026-12-24): so he ends the strongest test player in 4 of 20 recorded runs on Hard and
   // takes 18 health from the rest. At 210 it was 10 of 20, but there it also put off shutting him in the first time and took hits for it.
   gate_chains: {
     name: "The Doorman at the Chains", role: "boss", nerve: 140, push: 20, cls: "keter", bag: FREE_CARDS, wanes: true,
-    opener: [windsFor("The First Lock", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
-    moves: [windsFor("One Lock More", EVERY_DOOR), EVERY_DOOR],
+    opener: [throwsLock("The First Lock", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
+    moves: [throwsLock("One Lock More", EVERY_DOOR), EVERY_DOOR],
     traits: [
-      { name: "Seven Chains", says: "Each turn he takes one more chain off SCP-2317, which then pushes harder." },
+      // 2026-12-24, as asked: that he throws the lock is said here, and said so that it is true, which is every second turn.
+      { name: "Seven Chains", says: "Each turn he takes another chain off SCP-2317, which then pushes harder. He throws every second lock at you." },
       HUNDRED_DAYS_ON.gate_chains,
     ],
-    rules: [SWINGS_BACK, bagTrait(FREE_CARDS), OUT_AGAIN],
+    rules: [SWINGS_BACK, { name: "Seven Chains", says: `A lock hits for ${LOCK.regular}, or ${LOCK.hard} on Hard, and nothing makes it harder. Block stops it, but his door doesn't swing back for it.` }, bagTrait(FREE_CARDS), OUT_AGAIN],
   },
   // What he opens his door to there. It has no nerve to lose and makes no move: its push is all of it, and its chains' alone.
   scp_2317: { name: "SCP-2317", role: "regular", nerve: 5, push: 0, cls: "keter", moves: [still("Pull at Its Chains")] },
@@ -405,13 +410,14 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
 };
 
 /** A move's operations: its hit (none for a move that hits nothing), the cage's word it also says, and its mend. */
-function effectOf(m: Move): Op[] {
+function effectOf(m: Move, on: "regular" | "hard" = "regular"): Op[] {
   // A move that lands says how; one of 0 is sized by its thing's own rule (the Extra Dog's, mechanics/cage/foes).
   const hit: Op[] = m.how !== null ? [{ op: "attack", amount: m.hit, times: m.times }] : [];
+  const lock: Op[] = m.throws === undefined ? [] : [{ op: "mech", id: CAGE, ev: "throws" satisfies CageEnemyEv, n: m.throws[on] } as Op];
   const word: Op[] = m.cage === undefined ? [] : [{ op: "mech", id: CAGE, ev: m.cage.ev, n: m.cage.n } as Op];
   const open: Op[] = m.lets === undefined ? [] : [{ op: "mech", id: CAGE, ev: "open" satisfies CageEnemyEv, n: m.lets } as Op];
   const mend: Op[] = m.mend === undefined ? [] : [{ op: "mend", amount: m.mend, target: { sel: "self" } } as Op];
-  return [...hit, ...word, ...open, ...mend];
+  return [...hit, ...lock, ...word, ...open, ...mend];
 }
 
 const isActThree = (key: string): key is ActThreeThingKey => Object.hasOwn(ACT_THREE_THINGS, key);
@@ -446,7 +452,7 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
   const t = ACT_THREE_THINGS[key];
   // A move may stand in the opener and in the cycle (the same object): one action, listed once.
   const all = [...new Set([...(t.opener ?? []), ...t.moves, ...(t.besides ?? [])])];
-  const defs = all.map((m, i): ActionDef => ({ id: moveId(key, i), name: m.name, effect: effectOf(m), ...(m.how === null ? {} : { how: m.how }) }));
+  const defs = all.map((m, i): ActionDef => ({ id: moveId(key, i), name: m.name, effect: effectOf(m), ...(m.throws === undefined ? {} : { hardEffect: effectOf(m, "hard") }), ...(m.how === null ? {} : { how: m.how }) }));
   const waits = (id: ActionDef["id"], ev: CageEnemyEv): ActionDef => ({ id, name: t.waits!, effect: [{ op: "mech", id: CAGE, ev, n: hitOf(t.moves[0]) } as Op] });
   const wait: ActionDef[] = t.waits === undefined ? [] : [waits(waitsOf(key)[0]!, "winds"), ...(t.long === true ? [waits(waitsOf(key, 2)[0]!, "windsLong")] : [])];
   const actions: NonEmpty<ActionDef> = [defs[0]!, ...defs.slice(1), ...wait];

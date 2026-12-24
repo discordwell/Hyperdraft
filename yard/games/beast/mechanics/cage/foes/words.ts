@@ -62,6 +62,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   hatches: ({ who }) => `An egg of ${who} hatches.`,
   learns: ({ who, on }) => `${who} has seen ${on} now, so the next time it scares it half as much.`,
   chainOff: ({ who, n }) => `A chain comes off ${who}, and it pushes ${n} harder.`,
+  throws: ({ who, n }) => `${who} throws the open lock at you for ${n}.`,
   leans: ({ who, n }) => `${who} pushes, and ${n} ${n === 1 ? "bar breaks" : "bars break"}.`,
   breaksIn: ({ who, n }) => `The bars give, and ${who} comes at you with all it pushes: ${n}.`,
   tomorrow: ({ who }) => `${who} waits. It runs in with your next turn's first card.`,
