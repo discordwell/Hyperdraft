@@ -964,7 +964,7 @@ export class Fight implements C {
     if (x) {
       const f = "hull" in x ? x : null;
       const loss = Math.min(f ? f.hull : (x as Thing).n, n);
-      const h: Hit = { id: x.id, by, rib, n, loss, through: n - loss };
+      const h: Hit = { id: x.id, by, rib, n, loss, through: n - loss, met: new Set() };
       const hs = this.holders(x.id);
       for (const a of hs) for (const d of this.defs(a)) this.call(d, "stop", a, null, h);
       for (const a of s.arms.slice()) if (!hs.includes(a) && this.inPlay(a)) for (const d of this.defs(a)) this.call(d, "stopOther", a, null, h);

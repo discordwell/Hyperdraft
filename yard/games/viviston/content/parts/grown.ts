@@ -4,6 +4,7 @@
 import { NEVER, part } from "../../fight/types.ts";
 import type { Broken, C, Card, Face, Hand, Let, SeenFoe } from "../../fight/types.ts";
 import type { Way } from "../../rules/types.ts";
+import { passes } from "./blows.ts";
 
 const grown = (at: Face, way: Way): boolean => at === way || at === "both";
 /** Whether a hand has these words, its own or learned. */
@@ -335,11 +336,13 @@ export const fatLip = part({
   text: "A blow on a ship, container, wreck or missile it holds makes it larger by half of the blow. Each costs this hand {cost} grip.",
   job: "turns being struck into a number",
   on: {
-    stop: (_c, _a, n, h) => {
+    stop: (c, _a, n, h) => {
+      if (passes(c, h)) return;
       h.loss = -Math.ceil(h.n / n.share);
       h.through = 0;
     },
     hitOnHeld: (c, a, n, h) => {
+      if (passes(c, h)) return;
       const f = has(a, "fatLip", "metal") ? c.foe(h.by) : undefined;
       if (f) c.hurt(f, Math.ceil(h.n / n.share), a);
       c.tire(a, n.cost);
