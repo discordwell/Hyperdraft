@@ -81,7 +81,7 @@ const tellsWide = (look: LandLook): number => {
   return look.tells === undefined ? 0 : INKED.before + INKED.after + (look.stacked === true ? Math.max(sign, figures) + 2 * INKED.side : sign + figures + INKED.gap + 2 * INKED.wide);
 };
 /** How large the sign and the figures of that are. */
-const tellsOf = (look: LandLook): { readonly sign: number; readonly f: number } => (({ h, part }) => (look.stacked === true ? { sign: h * 0.52, f: h * 0.52 } : { sign: part * 0.946, f: part * 0.86 }))(sizes(look));
+const tellsOf = (look: LandLook): { readonly sign: number; readonly f: number } => (({ h, part }) => (look.stacked === true ? { sign: h * 0.47, f: h * 0.52 } : { sign: part * 0.946, f: part * 0.86 }))(sizes(look));
 /** How wide a figure is, of its size; and the ink beside the sign and the figures of one that lies and of one that stands, what is between the two, and what is before all of it and after. */
 const FIGURE = 0.5, INKED = { wide: 5, side: 1.5, gap: 3, before: 3, after: 2 } as const;
 /** How wide a sign before the word is, of the word's size; and how far the flag stands from what comes after it where it is there for the word. */
@@ -260,7 +260,7 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
           </span>
         )}
         {mark !== undefined && shown && (
-          <span {...asks} data-land-asks={mark.does} style={{ ...beside, gap: u(INKED.gap), color: COSTS.bone, fontSize: u(told.f), ...(tells ? { marginLeft: u(INKED.before - STRIP_GAP) } : {}), ...(stacked ? { flexDirection: "column", justifyContent: "center", alignSelf: "stretch", gap: 0, padding: `0 ${u(INKED.side)}`, lineHeight: 0.76 } : {}) }}>
+          <span {...asks} data-land-asks={mark.does} style={{ ...beside, gap: u(INKED.gap), color: COSTS.bone, fontSize: u(told.f), ...(tells ? { marginLeft: u(INKED.before - STRIP_GAP) } : {}), ...(stacked ? { flexDirection: "column", justifyContent: "center", alignSelf: "stretch", gap: 0, padding: `0 ${u(INKED.side)}`, lineHeight: 0.84 } : {}) }}>
             <Glyph name={mark.sign} style={{ width: u(told.sign), height: u(told.sign) }} />
             {!twice && <span style={mark.would ? WOULD_LINE : undefined}>{mark.n}</span>}
           </span>

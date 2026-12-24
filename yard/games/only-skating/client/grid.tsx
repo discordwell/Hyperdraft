@@ -28,6 +28,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { PLOT_LINE, mapLayout, stopLine, stopSays, useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { reachedNow } from "../../../packages/shell/src/wiki/pages.ts";
+import { pageOf } from "../../../packages/wiki/src/registry.ts";
 import type { TipExtra } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_SPARE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -822,9 +823,19 @@ function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; reado
   );
 }
 
+/**
+ * The page a stop leads to: a boss's own, which the map knows by his fight, and else what the wiki has for it (`useStopPage`).
+ * Regression (2026-12-24, somebody new): the wiki's entries come behind the title, and until they were here every boss and the
+ * sign under him led to the page of the word Boss.
+ */
+function usePageOf(s: Pick<Stop, "kind" | "name" | "case">, word: string): string | null {
+  const page = useStopPage(s, word), boss = s.kind === LAST_STOP && s.case !== undefined ? bossFoe(s.case) : null;
+  return boss === null ? page : pageOf({ kind: "foe", id: boss });
+}
+
 /** Lord Alabaster's page before his dome: the way he fights this time has one of its own, which the wiki holds back until his act was reached; till then the one that tells of all three. */
 function useAlabaster(kase: string, name: string, act: number): string | null {
-  const way = useStopPage({ kind: LAST_STOP, name, case: kase }, name);
+  const way = usePageOf({ kind: LAST_STOP, name, case: kase }, name);
   return reachedNow().act >= act ? way : "u:alabaster";
 }
 
@@ -947,7 +958,7 @@ function ZineStop(props: {
   const line = [props.here ? "Scuff is here." : "", words.line, ahead && !end ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ");
   // The page of whoever the map says stands there, else its kind's: a click on a stop behind her opens it, and a held
   // stop's explanation carries the way there (a stop open now or ahead takes its own click).
-  const page = useStopPage(s, props.word);
+  const page = usePageOf(s, props.word);
   const lifts = props.finger === "down" && (open || ahead);
   const sign = s.been === undefined && !end ? stopSign(s, props.reads, props.finger === null ? null : props.beside) : undefined;
   const tip = useTip({ title: words.title, line, ...(sign === undefined ? {} : { extra: sign }) }, { page, ...(lifts ? { acts: false } : {}) });
@@ -1075,7 +1086,7 @@ const SIGN_OF = "data-sign-of";
  */
 function useAsStop({ stop: s, word, reads }: SignOf): { readonly attrs: Readonly<Record<string, unknown>>; readonly style: CSSProperties } {
   const words = stopWords(s, word, reads), sign = s.been === undefined && s.kind !== LAST_STOP ? stopSign(s, reads, null) : undefined, phone = useForm() === "phone";
-  const tip = useTip({ title: words.title, line: words.line, ...(sign === undefined ? {} : { extra: sign }) }, { focusable: false, page: useStopPage(s, word) });
+  const tip = useTip({ title: words.title, line: words.line, ...(sign === undefined ? {} : { extra: sign }) }, { focusable: false, page: usePageOf(s, word) });
   const press = (e: MouseEvent<HTMLElement>): void => e.currentTarget.closest('[data-region="map"]')?.querySelector<HTMLElement>(`[${ATTR.stop}="${s.id}"]`)?.click();
   return phone ? { attrs: { [SIGN_OF]: s.id }, style: {} } : { attrs: { ...tip, onClick: press, [SIGN_OF]: s.id }, style: { pointerEvents: "auto", cursor: "pointer" } };
 }
@@ -1131,7 +1142,7 @@ function ShutMark(props: { readonly from: string; readonly to: string; readonly 
 /** A stop taken off the page (page.ts `ATTR.stopLifted`): a square hole where it stood, never pressed. */
 function LiftedStop(props: { readonly stop: Stop; readonly word: string; readonly x: number; readonly y: number; readonly size: number }) {
   const says = props.stop.lifted!.says;
-  const tip = useTip({ title: props.word, line: says }, { focusable: false, page: useStopPage(props.stop, props.word) });
+  const tip = useTip({ title: props.word, line: says }, { focusable: false, page: usePageOf(props.stop, props.word) });
   const size = props.size * 0.8;
   return <div {...tip} role="img" aria-label={`${props.word}: ${says}`} {...{ [ATTR.stop]: props.stop.id, [ATTR.stopKind]: props.stop.kind, [ATTR.stopLifted]: "" }} style={{ position: "absolute", left: props.x - size / 2, top: props.y - size / 2, width: size, height: size, borderRadius: 3, background: INK.tag, border: `var(--stroke-hair) dashed ${INK.onPaper}` }} />;
 }
