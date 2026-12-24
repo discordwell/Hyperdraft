@@ -16,7 +16,7 @@ import { MANNER } from "../book/manner.ts";
 import { HAND_CSS, Inked, Letter, Mini, useCard } from "../hand/Entry.tsx";
 import { INK } from "../inks.ts";
 import { withArt } from "../pack.tsx";
-import { Bare, Penwork, Slip, nameOf } from "./entry.tsx";
+import { Bare, Named, Penwork, Slip, nameOf } from "./entry.tsx";
 import { usePace } from "./goes.tsx";
 import { Marked } from "./marked.tsx";
 import { useTipOn } from "./meaning.tsx";
@@ -143,7 +143,7 @@ export function Hung(props: { readonly ware: Ware; readonly face: CardFace; read
     <span {...card} className="h-entry m-hung" data-card-zone="shop" data-goes={w.id} data-paint={paint}>
       <Slip />
       {bar !== null && <span className="m-hung-bar"><span className="h-bar h-ink">{bar}</span><span className="h-bar h-paint">{bar}</span></span>}
-      <span className="m-hung-head"><Letter face={face} size={props.initial ?? (u === null ? 30 : 46 * u)} paint={paint === "on"} /><b data-card-name="true">{nameOf(face)}</b></span>
+      <span className="m-hung-head"><Letter face={face} size={props.initial ?? (u === null ? 30 : 46 * u)} paint={paint === "on"} /><b data-card-name="true"><span><Named face={face} /></span></b></span>
       <Mini face={face} style={{}} />
       <span ref={says} className="m-hung-says" data-words="rules"><Marked text={face.text} /></span>
       {w.price}

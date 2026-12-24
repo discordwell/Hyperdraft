@@ -371,7 +371,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     starts: (at) => letsLoose(at),
   },
   sleeps: {
-    now: ({ es, s, own }) => (awake(es, s) ? "It is awake." : s.flags[WOKE] === undefined ? `It is asleep. A hit of ${own.from} or more wakes it, or turn ${own.until}.` : `It wakes on turn ${s.flags[WOKE]}.`),
+    now: ({ es, s, own }) => (awake(es, s) ? "It is awake." : s.flags[WOKE] === undefined ? `A hit of ${own.from} or more wakes it, or turn ${own.until}.` : `It wakes on turn ${s.flags[WOKE]}.`),
     figure: ({ es, s }) => (awake(es, s) ? 1 : 0),
     until: ({ s, own }) => (s.flags[WOKE] === undefined ? own.until : null),
     form: ({ es, s, own }) => (awake(es, s) ? `w${((es.enc.turn - s.flags[WOKE]!) % own.turns) + 1}` : null),
