@@ -27,10 +27,10 @@ function litOf(points: Pointed[], entries: Entries): LitThing[] {
 
 /** Where the numbers stand on a thing, in shares of it: no name is written over one (2026-12-24: they lay on the hulls in Depths). */
 export function numbersOn(el: HTMLElement): Part[] {
-  const at = el.getBoundingClientRect(), texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), out: Part[] = [];
+  const at = el.getBoundingClientRect(), texts = [el, ...el.querySelectorAll('*')].flatMap((e) => [...e.childNodes]), out: Part[] = [];
   if (at.width < 1 || at.height < 1) return out;
-  for (let text = texts.nextNode(); text; text = texts.nextNode()) {
-    if (!/\d/.test(text.nodeValue ?? '')) continue;
+  for (const text of texts) {
+    if (text.nodeType !== Node.TEXT_NODE || !/\d/.test(text.nodeValue ?? '')) continue;
     const range = document.createRange();
     range.selectNodeContents(text);
     const r = range.getBoundingClientRect();
