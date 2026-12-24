@@ -6,6 +6,7 @@ import type { ActionKey, Engine, Legal, Log, LogEntry, ShellState } from "../../
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { FightAct } from "../rules/fight-door.ts";
 import { KINDS } from "../content/foes.ts";
+import { GROUPS } from "../content/groups.ts";
 import { broughtUpFight } from "../fight/older.ts";
 import type { State as Fighting } from "../fight/types.ts";
 import type { Fight } from "./fight/seam.ts";
@@ -24,13 +25,16 @@ export type Purse = { readonly blood: number; readonly bloodMax: number; readonl
 
 /** An act of the fight, with what the fight said it did: what the board plays. */
 export type Fought = { readonly e: "fought"; readonly key: string; readonly kind: string; readonly events: readonly unknown[]; readonly over: boolean; readonly near: Near | null };
-/** What the biggest ship still had, and what it began with, when a boss's fight was lost. */
-export type Near = { readonly left: number; readonly of: number };
-export function nearOf(foes: readonly { readonly id: string; readonly hull: number; readonly max: number }[], events: readonly unknown[]): Near | null {
+/** What the biggest ship still had, and what it began with, when a boss's fight was lost. `ships`: it is several of one kind, and these are counted. */
+export type Near = { readonly left: number; readonly of: number; readonly ships?: true };
+/** `kinds`: every ship of its group; `comes`: those that are not there yet. */
+export function nearOf(foes: readonly { readonly id: string; readonly kind?: string; readonly hull: number; readonly max: number }[], events: readonly unknown[], kinds: readonly string[] = [], comes: readonly { readonly kind: string }[] = []): Near | null {
   const big = [...foes].sort((a, b) => b.max - a.max)[0];
   if (big === undefined) return null;
-  const hurt = (events as readonly { readonly t: string; readonly id?: string; readonly left?: number }[]).findLast((e) => e.t === "hurt" && e.id === big.id);
-  return { left: hurt?.left ?? big.hull, of: big.max };
+  const hullOf = (f: { readonly id: string; readonly hull: number }): number => (events as readonly { readonly t: string; readonly id?: string; readonly left?: number }[]).findLast((e) => e.t === "hurt" && e.id === f.id)?.left ?? f.hull;
+  const of = kinds.filter((k) => k === big.kind).length;
+  if (of > 1) return { left: [...foes.filter((f) => hullOf(f) > 0), ...comes].filter((f) => f.kind === big.kind).length, of, ships: true };
+  return { left: hullOf(big), of: big.max };
 }
 export type PageEvent =
   | Exclude<RunEvent, { readonly e: "fight" }>
@@ -78,8 +82,8 @@ export function groupName(id: string): string {
   const all = [kinds.slice(0, -1).join(", "), kinds.at(-1)].filter((x) => x !== "").join(" and ");
   return all.charAt(0).toUpperCase() + all.slice(1);
 }
-/** The same where it is spoken of: one that is only its name is the one there is, "against the Flayer" (asked for so, 2026-12-23). */
-export function groupSaid(id: string): string { const name = groupName(id); return nameOf(id) === name && !name.startsWith("The ") ? `The ${name}` : name; }
+/** The same where it is spoken of: one that is only its name is the one there is, "against the Flayer" (asked for so, 2026-12-23). A boss's name has its "The" or wants none: "against Appeal". */
+export function groupSaid(id: string): string { const name = groupName(id); return nameOf(id) === name && GROUPS[id]?.rank !== "boss" && !name.startsWith("The ") ? `The ${name}` : name; }
 export const cardName = (c: Pick<CardOffer, "id" | "level">): string => `${tongue.name(c.id)}${c.level > 0 ? "+" : ""}`;
 
 /** A short print of everything a saved run depends on: one saved under other numbers or words is brought up to this build and asked whether it can go on (`goesOn`). */
@@ -199,7 +203,7 @@ export const engine: Engine<Shape> = {
     const events = r.events.flatMap((e) => (e.e === "fight" ? [e.event] : []));
     const rest = r.events.filter((e): e is Exclude<RunEvent, { e: "fight" }> => e.e !== "fight");
     const over = r.state.place.at !== "fight" || r.state.asks.length > 0;
-    const near = run.ended(r.state) !== null && s.place.at === "fight" && s.place.rank === "boss" ? nearOf((s.place.fight as Fight | null)?.foes ?? [], events) : null;
+    const near = run.ended(r.state) !== null && s.place.at === "fight" && s.place.rank === "boss" ? nearOf((s.place.fight as Fight | null)?.foes ?? [], events, GROUPS[s.place.group]?.foes, (s.place.fight as Fight | null)?.comes) : null;
     const fought: readonly Fought[] = action.do === "fight" ? [{ e: "fought", key: key.slice(FIGHT.length), kind: (action.fight as FightAct).kind, events, over, near }] : [];
     return { ok: true, state: r.state, action, log: [...fought, ...rest, { e: "now", purse: purseOf(r.state), reveals: r.reveals }] };
   },

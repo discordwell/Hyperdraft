@@ -21,7 +21,7 @@ const meet = (cost: Record<string, number>): State => {
 const holds = (s: State, ...on: readonly string[]): State => ({ ...s, arms: s.arms.map((a, i) => (on[i] === undefined ? a : { ...a, on: on[i]!, grip: 99 })) });
 const kinds = (s: State): string[] => s.foes.map((f) => f.kind), named = (s: State, kind: string) => s.foes.find((f) => f.kind === kind)!;
 
-it("the three that took most come one after the other, the worst last, each with that blood on its hull; broken they give it back, and it breaks with the last", () => {
+it("the three that took most come one after the other, the worst last, each with that blood on its hull; broken they give half of it back, and it breaks with the last", () => {
   let s = meet({ greaser: 3, seenAndNotHeard: 34, picket: 14, kettle: 21 });
   expect([kinds(s), s.comes?.map((x) => [x.kind, x.in, x.blood])]).toEqual([["appeal", "picket"], [["kettle", 3, 21], ["seenAndNotHeard", 6, 34]]]);
   expect([named(s, "appeal").hull, named(s, "picket").hull]).toEqual([3, fullHull(KINDS["picket"]!, 1) + 14]);
@@ -33,11 +33,11 @@ it("the three that took most come one after the other, the worst last, each with
   expect([named(free, "picket").hull, free.comes?.map((x) => x.in)]).toEqual([5 + KINDS["appeal"]!.n["mend"]!, [2, 5]]);
   // Where nobody is left out there, the next is there as the next turn begins.
   s = end(holds(s, named(s, "picket").id));
-  expect([s.blood, kinds(s), named(s, "appeal").hull]).toEqual([20 + 14, ["appeal", "kettle"], 2]);
+  expect([s.blood, kinds(s), named(s, "appeal").hull]).toEqual([20 + 7, ["appeal", "kettle"], 2]);
   s = end(holds(s, named(s, "kettle").id));
   expect([kinds(s), named(s, "appeal").hull]).toEqual([["appeal", "seenAndNotHeard"], 1]);
   s = end(holds(s, named(s, "seenAndNotHeard").id));
-  expect([s.over, s.blood]).toEqual(["won", 20 + 14 + 21 + 34]);
+  expect([s.over, s.blood]).toEqual(["won", 20 + 7 + 11 + 17]);
 });
 
 it("a run saved before it was remembered what a ship cost finds three of those she has beaten there", () => {

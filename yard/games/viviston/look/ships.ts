@@ -54,6 +54,7 @@ export type Ship = {
   /** Water and leaves float out of it as long as it is there. */ readonly leaks?: true;
   /** How it hangs there, in radians, if not as the Melk do; the middle of its glass, that is lit from inside; and its flame, if it is not theirs. */ readonly turn?: number; readonly glass?: P; readonly flame?: string; /** From where to where it is no more than a spar. */ readonly spar?: P; /** Its toothed line leaves its drum here and runs to the next one of its kind. */ readonly line?: P;
   /** A tether is made fast to it here. */ readonly tied?: P;
+  /** Its fruit hangs here, under its bough: the places in the order in which the rules fill them. */ readonly bears?: readonly P[];
   /** The chain it hauls her in by goes in here, between the halves of its press, and round its drum there; the halves stand open for as much of it as is in (chain.ts). */ readonly hauls?: readonly [P, P];
   /** Her hand does not tire it: its engine burns on in there, and it shakes. */ readonly pulls?: true;
   /** What it has on her for as long as it is there: feeds.ts. */ readonly feeds?: 'drinks' | 'rubs';
@@ -122,6 +123,8 @@ const OWN: Readonly<Record<string, Ship>> = {
   leastSaid: { made: { t: 'rasp', rest: 'eider', strikes: 'eider-strikes', wide: 620 }, way: RUBS, feeds: 'rubs', w: 1240, mid: [623, 153], bow: [421, 229], fires: [[1238, 163, 50]], ...BITAXI, joint: [1194, 28], glass: [745, 163], thick: 160, left: { x: 701, hulls: [[156, 170]] }, long: { far: 5.6, held: 5.8 } },
   // Winter Garden: four windows on a wood, and a bow of long spars. It stays where it is; one spar shoots out as far as she is, and for a great blow a thick one. A tether of four strands holds it (asked for so, 2026-12-23).
   properDistance: { made: { t: 'spears', rest: 'winter-garden', strikes: 'winter-garden-strikes', spar: 'garden-spar', high: 24, roots: [[423, 140], [352, 242], [390, 194]] }, tied: [1398, 296], way: SPEARS, w: 1500, mid: [752, 185], bow: [4, 262], fires: [[1502, 265, 66]], ...BITAXI, joint: [1458, 40], turn: -0.1, glass: [636, 180], thick: 215, left: { x: 742, hulls: [[180, 190], [306, 34, 0]] }, half: HALF_GARDEN, long: { far: 5.6, held: 5.8 } },
+  // Orchard: a bough of one long spar, a gallery on the back half of it, and its fruit under the front half. A stand-in laid together of other pictures until it is painted.
+  orchard: { made: { t: 'spears', rest: 'orchard', strikes: 'orchard', spar: 'garden-spar', high: 24, roots: [[850, 132], [970, 134], [910, 133]] }, bears: [[700, 130], [250, 128], [475, 130]], way: SPEARS, w: 1560, mid: [980, 84], bow: [840, 134], fires: [[1556, 82, 50], [1550, 104, 36]], ...BITAXI, joint: [1524, 26], turn: -0.05, glass: [1100, 70], thick: 120, left: { x: 900, hulls: [[116, 60], [62, 60]] }, long: { far: 8, held: 8.2 } },
   // Rookery: one long gallery, and eight small ships on perches under its keel.
   loft: { made: { t: 'perches', rest: 'rookery', empty: 'rookery-perches', y: 160, at: [0, 192, 326, 459, 592, 726, 860, 995, 1245], sits: 203, lets: 'pigeon' }, way: STAYS, w: 1245, mid: [622, 104], bow: [3, 144], fires: [[1238, 79, 40], [1238, 102, 40]], ...BITAXI, joint: [1180, 44], glass: [560, 105], thick: 112, left: { x: 566, hulls: [[100, 112]] }, long: { far: 6.2, held: 6.4 } },
   // Rook: a point, a pane of glass and an engine, and nothing smaller flies.
@@ -129,7 +132,7 @@ const OWN: Readonly<Record<string, Ship>> = {
   // Lapwing: one straight edge, as wide as all of it is long, and two spars swept back from it.
   porter: whole('lapwing', null, CHOPS, { w: 565, mid: [205, 390], bow: [3, 415], fires: [[374, 409, 60]], ...BITAXI, joint: [293, 38], glass: [105, 409], thick: 120, forks: true, left: { x: 170, hulls: [[107, 58, -0.6], [411, 104], [727, 58, 0.58]] }, long: { far: 1.7, held: 1.84 } }),
   // The third act, the Court. Appeal: the head of a wall, with a door that is shut; the wall itself and its niches are drawn by the board (client/fight/niches.ts). Not painted yet: these stand in for it (asked for so, 2026-12-23).
-  appeal: { made: { t: 'whole', rest: 'appeal', strikes: null, page: 'appeal-page' }, way: STAYS, turn: 0, w: 600, mid: [300, 330], bow: [170, 350], fires: [], thick: 300, left: { x: 300, hulls: [[330, 560]] }, long: { far: 300 / 144, held: 300 / 144 } },
+  appeal: { made: { t: 'whole', rest: 'appeal', strikes: null, page: 'appeal-page' }, way: { ...STAYS, ends: 3.1 }, turn: 0, w: 600, mid: [300, 330], bow: [170, 350], fires: [], thick: 300, left: { x: 300, hulls: [[330, 560]] }, long: { far: 300 / 144, held: 300 / 144 } },
   // Sentence: the wall of blocks is drawn by the board (client/fight/blocks.ts); what comes loose from it is one block. Not painted yet: these stand in for it (asked for so, 2026-12-24).
   sentence: { made: { t: 'whole', rest: 'sentence-block', strikes: null, page: 'sentence-page' }, way: STAYS, turn: 0, w: 288, mid: [144, 131], bow: [0, 131], fires: [], thick: 263, left: 'sentence-block', long: { far: 2, held: 1.8 } },
   // Ambush: every plate shut, five blades in their slots.

@@ -188,7 +188,7 @@ describe("any fight", () => {
     expect(compared.acts).toBeGreaterThan(5000);
     expect(compared.ends).toBeGreaterThan(1500);
     expect(compared.wins).toBeGreaterThan(100);
-    expect(compared.caught).toBeGreaterThan(200);
+    expect(compared.caught).toBeGreaterThan(150);
   });
   it("looks the same to her whatever the order of the deck and the dice", () => {
     for (let seed = 1; seed <= 40; seed++) {

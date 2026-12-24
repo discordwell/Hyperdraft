@@ -279,7 +279,7 @@ export const BOSSES = {
   muster: {
     name: "The Muster", act: 1, frees: "esperanza",
     looks: "Twelve small ships lying plate to plate, so that they come as one great one.",
-    does: "Twelve small ships instead of one big one. Every turn three more come, however many are left. Each hits for as many as are loose.",
+    does: "Twelve small ships instead of one big one. Every turn four more come, however many are left. Each hits for as many as are loose.",
     half: "All twelve have come.",
     asks: "How many can you finish at once?",
     parts: ["looseOne", "bagOfBolts", "captainsChair"],
@@ -291,6 +291,14 @@ export const BOSSES = {
     half: "It backs off once, and there's another tether.",
     asks: "How many hands do you put on the tether, with holes in you?",
     parts: ["longNose", "dogLead", "niceGun"],
+  },
+  orchard: {
+    name: "The Orchard", act: 2, frees: "obuya",
+    looks: "One long bough of white spars, and under it green bulbs of glass, each the size of a house.",
+    does: "A fruit ripens on it every turn. Pick it with a free hand, and we get blood, grip or a container. Leave it, and the ship gets stronger.",
+    half: "All its fruit is ripe at once.",
+    asks: "Which hand is free to pick, and what do you leave it?",
+    parts: ["tinOpener", "dogLead", "teaUrn"],
   },
   // One of nine hundred is left in it, the Provost, and he runs from shutter to shutter (WORLD.md). Nobody says so, but it can be
   // seen: only two shutters are ever open, the next ones along open after them, and he goes round a hand.
@@ -315,7 +323,7 @@ export const BOSSES = {
   appeal: {
     name: "Appeal", act: 3, frees: null,
     looks: "A pale wall with three tall niches in it, and in each stands a ship we broke long ago, whole again.",
-    does: "The three ships that hurt us most in this run come back, one after the other. Each has the blood it took on top of its hull, and gives it back when it breaks. Until it's caught, it mends them.",
+    does: "The three ships that hurt us most in this run come back, one after the other. Each has the blood it took on top of its hull, and gives half of it back when it breaks. Until it's caught, it mends them.",
     half: "One niche of the three is left.",
     asks: "What hurt us before, and can we hold one ship while we break another?",
     parts: ["churchOrgan", "bigLoudOne", "dinnerGong"],

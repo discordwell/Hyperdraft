@@ -10,8 +10,8 @@ import type { Ev, Fight, Foe } from "./seam.ts";
 
 /** What happens to several within this of each other happens to them at once. ms */
 const ATONCE = 700;
-/** The first three of the Muster fall off it so long after one another (`apart` in entry.ts). ms */
-const PARTS = 240;
+/** The first four of the Muster fall off it so long after one another (`apart` in entry.ts). ms */
+const PARTS = 200;
 /** From when a case of Appeal is broken until the wall it stood in splits. ms */
 const SPLITS = 250;
 /** From when the Orchard is broken until the first of what still hung on it falls to her, and until it is put away; and between two that are. ms */
@@ -72,14 +72,14 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
   const muster = (e: Ev): boolean => {
     if (e.t === "enter" && e.kind === "muster") { sound.loose(nth("loose")); return true; }
     // As it comes it is one ship, until the first three fall off it.
-    if (e.t === "parts" && is(e.id, "muster")) { for (const i of [0, 1, 2]) sound.loose(i, { after: i * PARTS }); return true; }
+    if (e.t === "parts" && is(e.id, "muster")) { for (const i of [0, 1, 2, 3]) sound.loose(i, { after: i * PARTS }); return true; }
     // The last of the twelve has an end of its own (bosses.ts).
     if (e.t !== "break" || e.why !== undefined || !is(e.id, "muster")) return false;
     sound.one(small); return true;
   };
 
   // Appeal: who it is; the three ships it has in it, in the order in which they come out; and on whom her hands lie.
-  let wall: string | null = null, cases: readonly Case[] = [], held: ReadonlySet<string> = new Set(), due: ReadonlySet<string> = new Set();
+  let wall: string | null = null, cases: readonly Case[] = [], left: readonly string[] = [], held: ReadonlySet<string> = new Set(), due: ReadonlySet<string> = new Set();
   const caseOf = (kind: string): Case => ({ by: isOfNewLook(kind) ? biteOf(kind) : weaponOf(kind), whose: peopleOf(kind) ?? "melk" });
   const appeal = (e: Ev): boolean => {
     if (wall === null) return false;
@@ -88,7 +88,7 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
     if (e.t === "enter" && due.has(e.kind ?? "")) { sound.retried(caseOf(e.kind ?? "")); return true; }
     if (e.t === "mend") { sound.mends(held.has(e.id ?? "") || held.has(wall)); return true; }
     // With each of the three a third of the wall goes; with the last of them all of it, and that says so itself.
-    if (e.t === "break" && e.why === undefined && e.id !== wall) sound.third({ after: SPLITS });
+    if (e.t === "break" && e.id !== wall && left.some((id) => id !== e.id)) sound.third({ after: SPLITS });
     return e.t === "hurt" && e.id === wall;
   };
 
@@ -103,7 +103,7 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
       wall = f.foes.find((x) => x.kind === "appeal")?.id ?? null;
       held = new Set(f.arms.flatMap((a) => (a.on === null ? [] : [a.on])));
       // The board after a turn is told before the turn is played: whoever comes in it was on the way until now.
-      if (wall !== null) { due = new Set([...due, ...comes.map((x) => x.kind)]); cases = [...f.foes.filter((x) => x.id !== wall), ...comes].map((x) => caseOf(x.kind)); }
+      if (wall !== null) { due = new Set([...due, ...comes.map((x) => x.kind)]); cases = [...f.foes.filter((x) => x.id !== wall), ...comes].map((x) => caseOf(x.kind)); left = [...f.foes.map((x) => x.id).filter((id) => id !== wall), ...comes.map((x) => x.kind)]; }
     },
     says: (e) => {
       if (e.t === "enter" && e.id !== undefined && e.kind !== undefined) kinds.set(e.id, e.kind);
