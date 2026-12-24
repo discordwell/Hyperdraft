@@ -119,8 +119,6 @@ export interface Lay {
   /** The damage their Active takes when so many are chosen; or each that is chosen. */
   harm?: number[];
   hits?: Record<string, number>;
-  /** Once made it cannot be taken back. */
-  final?: boolean;
 }
 
 export interface Question {
@@ -158,7 +156,7 @@ export interface PokemonBoard extends Board {
 /** One thing inside a step (`Pokemon.beats`). `on` and `by` are Pokémon in play. */
 export interface PkBeat {
   kind: 'strike' | 'flip' | 'damage' | 'counters' | 'poison' | 'burn' | 'recoil' | 'heal' | 'status' | 'shrug' | 'well' | 'ko'
-    | 'look' | 'find' | 'recover' | 'discard' | 'draw' | 'prize' | 'mulligan' | 'nothing';
+    | 'first' | 'look' | 'find' | 'recover' | 'discard' | 'draw' | 'prize' | 'mulligan' | 'nothing';
   seat?: Who;
   on?: string;
   by?: string;

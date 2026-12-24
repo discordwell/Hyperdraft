@@ -7,7 +7,7 @@ import type { Who } from '../../types';
 import { fly } from './bits';
 import { BREATH, OPENS_AFTER, OPENS_MS, holdsBack } from './blow';
 import type { Layout } from './layout';
-import { billSays, fightSays, flagSays, leftSays, slipSays, stoppable, sum, type Blocked } from './says';
+import { billSays, fightSays, flagSays, leftSays, ownSays, slipSays, stoppable, sum, type Blocked } from './says';
 import { Coin, Crate, Fitted, Scraps, Slip, Star, Weather, minus } from './signs';
 import { drawn, list, num, rateOn, telling, type FinanceBoard } from './types';
 
@@ -31,7 +31,7 @@ const out = (who: Who) => (who === 'you' ? 'You are out then.' : 'They are out t
 /** Today's Rate and the next three, and what both sides would pay for their Debt on each of those three: today's bill hangs from the banners. */
 export function Tape() {
   const { board, preview, bind, table } = usePlay<FinanceBoard>();
-  const { tape: days } = telling(board, preview);
+  const { tape: days, after } = telling(board, preview);
   // A day is over: its flag has come off the line, and the others are drawn along by one place.
   const line = useRef<HTMLDivElement | null>(null), hung = useRef(new Map<string, number>());
   const today = days[0]?.day;
@@ -53,19 +53,19 @@ export function Tape() {
   return (
     <div className="fi-tape" ref={ref} role="group" aria-label="The Rate, today and the next three days">
       {days.map((d, i) => {
-        const rate = rateOn(d) ?? rateOn(board.tape[i]) ?? 0, printed = num(d.rate) ?? board.tape[i]?.rate ?? rate;
-        /** A Rate of its own, for a side that pays another than the flag says. */
-        const other = (r: unknown) => { const own = num(r); return own === null || own === rate ? null : <em>Rate {own}</em>; };
-        const pays = { you: num(d.your_bill) ?? 0, foe: num(d.their_bill) ?? 0 };
+        const by = i ? undefined : board.active, rate = rateOn(d, by) ?? rateOn(board.tape[i], by) ?? 0, printed = num(d.rate) ?? board.tape[i]?.rate ?? rate;
         return (
-          <div key={d.day ?? i} data-day={d.day ?? i} className="fi-flag" data-today={i === 0 ? '' : undefined} data-due={i === 0 && table.beat?.kind === 'owing' ? '' : undefined} data-say={flagSays(i, rate, printed)}>
+          <div key={d.day ?? i} data-day={d.day ?? i} className="fi-flag" data-today={i === 0 ? '' : undefined} data-due={i === 0 && table.beat?.kind === 'owing' ? '' : undefined} data-say={flagSays(i, rate, d)}>
             <span className="fi-flag-cloth">{i < 2 && <small>{i ? 'tomorrow' : 'Rate today'}</small>}<Weather rate={rate} />{printed !== rate && <s>{printed}</s>}<b>{rate}</b></span>
             <span className="fi-flag-slips">
-              {i > 0 && (['you', 'foe'] as const).map((who) => pays[who] > 0 && (
-                <span key={who} className="fi-pays" data-who={who} data-say={`${slipSays(who, d, i)}${d[who === 'you' ? 'you_out' : 'they_out'] ? ` ${out(who)}` : ''}`}>
-                  <Slip>{minus(-pays[who])}</Slip>{other(who === 'you' ? d.your_rate : d.their_rate)}{d[who === 'you' ? 'you_out' : 'they_out'] === true && <Star />}
-                </span>
-              ))}
+              {i > 0 && (['you', 'foe'] as const).map((who) => {
+                const pays = num(who === 'you' ? d.your_bill : d.their_bill) ?? 0, own = num(who === 'you' ? d.your_rate : d.their_rate), other = own !== null && own !== rate, gone = d[who === 'you' ? 'you_out' : 'they_out'] === true;
+                return (pays > 0 || other) && (
+                  <span key={who} className="fi-pays" data-who={who} data-say={pays > 0 ? `${slipSays(who, d, i, after[who].debt)}${gone ? ` ${out(who)}` : ''}` : ownSays(who, i, own!)}>
+                    {pays > 0 && <Slip>{minus(-pays)}</Slip>}{other && <em><Weather rate={own} />{own}</em>}{pays > 0 && gone && <Star />}
+                  </span>
+                );
+              })}
             </span>
           </div>
         );

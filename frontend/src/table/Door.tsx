@@ -76,37 +76,34 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   };
   const { Picture, DoorTop } = game;
   const [ready, setReady] = useState(!DoorTop || hookUp);
-  const seats = useRef<HTMLElement>(null);
-  useEffect(() => { // the ready decks open under the game's own way in
-    if (DoorTop && ready) seats.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [DoorTop, ready]);
+  /** The ready decks lie where the game's own way in was, which steps aside, and the other way round: the page is where it was. */
+  const page = useRef<HTMLElement>(null), swaps = (on: boolean) => { setReady(on); page.current?.closest('.t-table')?.scrollTo?.({ top: 0, behavior: 'smooth' }); };
   const goOn = left && (
     <Link className="t-button t-continue" to={playOf(left.id)}><b>Continue</b> <span>{left.you} v {left.foe}, {typeof left.turn === 'string' ? left.turn[0].toLowerCase() + left.turn.slice(1) : `turn ${left.turn}`}</span></Link>
   );
   return (
-    <main className="t-door">
+    <main className="t-door" ref={page}>
       <div className="t-door-picture" aria-hidden>
-        {Picture ? <Picture you={you} foe={foe} /> : <Painting art={decks.get(you)?.art} width={1280} />}
+        {Picture ? <Picture you={you} foe={foe} going={busy !== null} picks={ready} /> : <Painting art={decks.get(you)?.art} width={1280} />}
       </div>
       <nav className="t-door-nav"><Link to={DRAFT}>All card games</Link>{game.wiki && <Link className="t-button t-door-wiki" to={wikiOf(game.id)}><BookSign /> Wiki</Link>}</nav>
       <header className="t-door-head">
         <h1>{game.name}</h1>
         <p>{game.line}</p>
         {game.grewFrom && <small>It grew out of {game.grewFrom}.</small>}
-        {game.credit && <small className="t-credit">{game.credit}</small>}
         <div className="t-door-record"><YourRecord game={game.id} level={was.level} /><GuestRecord game={game.id} /></div>
       </header>
       {DoorTop && (
         <div className="t-door-top">
-          <DoorTop level={was.level} onLevel={(level) => keepPicked(game.id, { you, foe, level })} isNew={isNew} onLearn={learn} busy={busy !== null} />
-          <div className="t-door-ready">
-            <button type="button" className="t-button" aria-expanded={ready} onClick={() => setReady(!ready)}>Play a deck that is ready</button>
-            {!ready && goOn}
-          </div>
+          <DoorTop level={was.level} onLevel={(level) => keepPicked(game.id, { you, foe, level })} isNew={isNew} onLearn={learn} busy={busy !== null} back={ready ? () => swaps(false) : undefined} />
+          {!ready && <div className="t-door-ready">
+            <button type="button" className="t-button" onClick={() => swaps(true)}>Play a deck that is ready</button>
+            {goOn}
+          </div>}
           {!ready && failed && <p role="alert">{NOT_OPENED}</p>}
         </div>
       )}
-      {ready && <><section className="t-door-seats" ref={seats}>
+      {ready && <><section className="t-door-seats">
         <Seat title={watch ? 'Your AI plays' : 'You play'} decks={served.decks} chosen={you} onPick={(d) => pick('you', d)} game={game} yours />
         <span className="t-door-v" aria-hidden>v</span>
         <Seat title="Against" decks={served.decks} chosen={foe} onPick={(d) => pick('foe', d)} game={game} />
@@ -120,6 +117,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
         <Ways levels={served.levels} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} onLearn={DoorTop ? undefined : learn} />
         {failed && <p role="alert">{NOT_OPENED}</p>}
       </footer></>}
+      {game.credit && <small className="t-credit">{game.credit}</small>}
     </main>
   );
 }

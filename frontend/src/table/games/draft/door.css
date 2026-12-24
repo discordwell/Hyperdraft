@@ -4,6 +4,10 @@
 .dr-door-packs:hover .dr-wrap:first-child { transform: rotate(-9deg) translateX(-8px); } .dr-door-packs:hover .dr-wrap:nth-child(3) { transform: rotate(9deg) translateX(8px); }
 .dr-door h2 { margin: 0; font: 700 52px/1.05 var(--t-display); } .dr-door p { margin: 16px 0 26px; max-width: 34ch; font-size: 23px; line-height: 1.35; }
 .t-table[data-game=draft] .t-door-ready { display: flex; flex-wrap: wrap; gap: 12px; } .t-table[data-game=draft] .t-door-ready .t-button { margin: 0; min-height: 48px; font-size: 17px; }
+.dr-door[data-aside] { display: block; padding: 0; } .dr-door[data-aside] .dr-door-packs { padding: 6px 0 0 4px; } .dr-door[data-aside] .dr-wrap { width: 58px; margin-right: -13px; } .dr-door[data-aside] .dr-wrap:nth-child(3) { margin-right: 0; }
+@media (min-width: 1280px) { .dr-door[data-aside] { position: absolute; right: 48px; top: 200px; z-index: 1; } .dr-door[data-aside] .dr-wrap { width: 72px; } } /* beside the words of the deck across */
+.t-table[data-game=draft] .t-door:has(.dr-door[data-aside]) .t-door-seats { animation: dr-dealt .34s cubic-bezier(.2, .8, .3, 1) backwards; } @keyframes dr-dealt { from { transform: translateY(70px); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .t-table[data-game=draft] .t-door .t-door-seats { animation: none; } }
+.t-table[data-game=draft] .t-seat-deck > span { font-size: 15px; }
 .dr-door-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .dr-door-ways .t-continue { min-height: 60px; margin: 0; font-size: 18px; }
 .t-table[data-game=draft] .t-door { padding-top: 196px; gap: 16px; }
@@ -14,9 +18,11 @@
 .dr-door-words .t-record { margin-top: 24px; font-size: 20px; } .dr-door-words .t-record i { width: 24px; height: 24px; } .dr-door-words .t-record i[data-level=regular] { width: 17px; height: 17px; }
 .t-table[data-game=draft] .t-door .t-button:not(.t-main, [data-new]) { box-shadow: 0 0 0 1px rgb(20 36 60 / .16), 0 3px 6px rgb(40 30 80 / .28); }
 @media (max-width: 700px) {
+  .t-table[data-game=draft] .t-seat-deck { flex-basis: 96px; } .t-table[data-game=draft] .t-seat-deck > span { padding-inline: 2px; font-size: 14px; }
   .t-table[data-game=draft] .t-door-foot { background: #f6ecdc; box-shadow: 0 -4px 14px rgb(40 30 80 / .3); }
   .t-door-picture .dr-window { padding-inline: 8px; } .t-door-picture .dr-bust { position: absolute; z-index: 1; bottom: var(--sill); width: 68px; height: 100px; } .t-door-picture .dr-bust:first-child { left: 4px; } .t-door-picture .dr-bust:last-child { right: 2px; } .t-door-picture .dr-bust:nth-last-child(2) { right: 62px; }
   .dr-door-words .t-record { margin-top: 14px; font-size: 17px; }
   .dr-door { grid-template-columns: 1fr; justify-items: center; gap: 12px; padding: 14px 0 8px; } .dr-door-packs .dr-wrap { width: 128px; margin-right: -26px; } .dr-door h2 { font-size: 28px; } .dr-door p { margin: 6px 0 14px; font-size: 17px; }
+  .dr-door[data-aside] { position: absolute; top: 186px; right: 12px; z-index: 1; } .dr-door[data-aside] .dr-door-packs { padding: 0; } .dr-door[data-aside] .dr-wrap { width: 34px; margin-right: -8px; } /* over the right of the deck's name */
   .t-table[data-game=draft] .t-door-ready { display: flex; flex-wrap: wrap; gap: 12px; } .t-table[data-game=draft] .t-door-ready .t-button { margin: 0; min-height: 48px; font-size: 17px; }
 }
