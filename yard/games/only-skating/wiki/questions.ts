@@ -1747,6 +1747,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Can I take two blessings at once?", "Do I owe twice if I take both?", "How many blessings can I take?", "Can I take both blessings?", "Is there a limit to blessings?", "Do two blessings mean two debts?", "How many blessings can I have?"],
     },
     {
+      id: "gods-take-health",
+      q: "Why does a blessing cost health at the last Rest?",
+      a: `Only one fight is left. So the gods take ${d.atOnce.hp} health for each blessing there and then, and you owe nothing. If you can still hold all ${numberWord(d.perRun)}, they want a debt for these too.`,
+      also: ["What does a blessing cost in Act 4?", "Do I owe a debt for a blessing in Act 4?", "Does a Bailiff come for a blessing in Act 4?", "Why do the gods want my health?", "Should I take a blessing before the last fight?"],
+    },
+    {
       id: "hand-a-blessing-back",
       q: "Can I give a blessing back?",
       a: "No. Once you take it, it's yours, and so is the debt. You can walk on past the offer and owe nobody.",

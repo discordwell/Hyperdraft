@@ -269,6 +269,9 @@ symbols are drawn from the pack, so a ramp is never drawn under spin's arrow.
 
 - **The pump room:** one Rest (rest or fix) and the gods' last offer of two. She comes down with half of
   what she is missing given back (two fifths on Hard), so rest or fix is a choice, and the offer stands beside it (LN634).
+  Each of the two takes 10 health there and then and is no debt; never Regrowth, health for health. Whoever can still hold
+  all eight owes for these as for any other, since that is the secret ending's road (LN614). (2026-12-24: a debt here was a
+  Bailiff of 600 in the last fight, with no fight after it to be rid of him in, and nobody took one.)
 - **The Last Park** wears every spot's bonus and the Ultimate bonus.
 - **Velvet** has so little health that she falls in a turn. She rides every turn and never lands (LN580). Her own moves
   are offers and a small hit.
@@ -862,7 +865,8 @@ Shared core:
 24. The gods' offer stands at an act's stash (after Act 1's second fight, after the first of Acts 2 and 3), at a Rest and at
     the pump room, and never on a run's first map: two blessings she does not hold, of any
     god. She may take any of those shown, two an act and eight a run at most, and each one taken is a debt that costs
-    her later (LN262). Walk on is always listed, and moving on refuses.
+    her later (LN262); at the pump room, with no later left, it takes health there and then, unless she can still hold all
+    eight (2026-12-24). Walk on is always listed, and moving on refuses.
 25. A Bailiff never takes a blessing away.
 26. A Bailiff collects in his god's coin: the Carver's hits half again as hard; a hit of the Scab's first rots half her
     Block; a hit of the Kick's that gets through stops her flips saving that turn; a hit of the Catch's that gets

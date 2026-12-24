@@ -749,7 +749,7 @@ export type LineEv = (typeof LINE_EV)[keyof typeof LINE_EV];
 export const BLESSINGS = ["frenzy", "edge", "bloodIn", "callus", "overgrowth", "regrowth", "more", "again", "afterglow", "foresight", "loophole", "upTheSleeve"] as const;
 export type BlessingId = (typeof BLESSINGS)[number];
 
-/** A blessing she holds, which works from the taking: its god, the act it was taken in, and its debt. */
+/** A blessing she holds, which works from the taking: its god, the act it was taken in, and its debt (0: paid for as she took it). */
 export type Blessing = { readonly id: BlessingId; readonly god: Kind; readonly act: number; readonly debt: number };
 
 /** Where a debt was opened: a blessing at the stash, a Rest or the pump room; a card; a foe (the Oathless). */
@@ -1191,6 +1191,8 @@ export type DebtTuning = {
   readonly manners: { readonly cut: number; readonly rot: number; readonly grip: number };
   /** The Last Park's rails' Bailiffs (LN633): how many, their health and first hit; `rails` (built) or `own` (Scuff's debts only). */
   readonly park: { readonly bailiffs: "rails" | "own"; readonly rails: number; readonly hp: number; readonly hit: number };
+  /** What a blessing takes there and then, where it is no debt (`price.ts` `healthFor`). */
+  readonly atOnce: { readonly hp: number };
   /** Each blessing's numbers, by id. */
   readonly blessings: Readonly<Partial<Record<BlessingId, Readonly<Record<string, number>>>>>;
   readonly weigh: Weigh;
