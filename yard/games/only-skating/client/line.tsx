@@ -49,7 +49,7 @@ import { part } from "../content/keys.ts";
 import { story } from "../bible/story.ts";
 import { staleLine } from "../mechanics/line/stale.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
-import type { Lot, SpotArrival, SpotMark, SpotPay, TimesPart } from "../mechanics/types.ts";
+import type { Lot, SpotArrival, SpotMark, SpotPay, Symbols, TimesPart } from "../mechanics/types.ts";
 import { FoeSign } from "./stop-figure.tsx";
 import { GOD_TRICK_OF } from "../mechanics/types.ts";
 import type { KindPart } from "./sum.tsx";
@@ -366,8 +366,8 @@ const addsOn = (s: { readonly line: number; readonly after: number }): readonly 
 ];
 const Adds = (props: { readonly adds: ReturnType<typeof addsOn> }) => props.adds.map(({ text, ink }) => <span key={ink} style={{ color: ink, whiteSpace: "nowrap" }}>{text}</span>);
 
-/** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, what it put on the bar (`put`), what it does from the line (`says`), and who has it in a frame (`framed`). */
-export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; readonly put: LineView["cards"][number]["put"]; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number; /** Riding on, which is pointed at, takes it off the line. */ readonly goes?: true; /** What the line as it stands costs her of it for good, were it landed. */ readonly loses?: { readonly mark: SpotMark; readonly says: string } };
+/** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, what it put on the bar (`put`) and what of that lies there no more (`off`), what it does from the line (`says`), and who has it in a frame (`framed`). */
+export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; readonly put: LineView["cards"][number]["put"]; readonly off?: Symbols; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number; /** Riding on, which is pointed at, takes it off the line. */ readonly goes?: true; /** What the line as it stands costs her of it for good, were it landed. */ readonly loses?: { readonly mark: SpotMark; readonly says: string } };
 
 /**
  * The cards drawn as chips in `room` px, oldest first, and the newest the row has no room for, drawn as one chip with
@@ -482,12 +482,12 @@ const knownParts = (parts: Numbers["line"]["parts"]): readonly TimesPart[] | und
 function Times(props: { readonly ink: string; readonly line: LineView; readonly then: N | undefined; /** What it would be made of with the card looked at. */ readonly parts?: readonly TimesPart[] | undefined }) {
   const said = figure(props.line.times.n);
   const parts = props.line.times.parts;
-  const look = timesLook(props.line.times.n, TIMES_PX.least, TIMES_PX.most), more = look.px - COUNT_PX;
+  const look = timesLook(props.line.times.n, TIMES_PX.least, TIMES_PX.most);
   const tip = useTip({ title: `×${said}`, line: `${partsSaid(parts)}. Your tricks' points are multiplied by it when you land.${props.line.points.plain > 0 ? ` The ${props.line.points.plain} damage of your plain cards isn't.` : ""}` }, { focusable: false });
   return (
     <span {...tip} data-line-times={said} role="img" aria-label={`times ${said}: ${partsSaid(parts)}`} className="display" style={{ position: "relative", fontSize: look.px, textShadow: look.light, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-spin)" }}>
       <Num now={`×${said}`} would={written(props.then, "×")} by={overIt(look.px)} {...(typeof props.then === "number" ? { size: timesLook(props.then, TIMES_PX.least, TIMES_PX.most).px } : {})} takes={TIMES} ink={props.ink} holds />
-      <SumParts parts={props.parts ?? parts} was={props.parts === undefined ? undefined : parts} of={(k, signs) => <KindOf line={props.line} part={k}>{signs}</KindOf>} glyph={19} style={{ position: "absolute", bottom: LINE_ROW_H + 2 + more / 2, right: -8, fontSize: "var(--fs-md)", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }} />
+      <SumParts parts={props.parts ?? parts} was={props.parts === undefined ? undefined : parts} of={(k, signs) => <KindOf line={props.line} part={k}>{signs}</KindOf>} glyph={PARTS.glyph} style={{ position: "absolute", bottom: PARTS.up - (LINE_ROW_H - look.px) / 2, right: -8, fontSize: "var(--fs-md)", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }} />
     </span>
   );
 }
@@ -571,12 +571,15 @@ export function stuckLay(t: Pick<LineChip, "points" | "plain" | "into" | "put">,
 /** A card in the line, stuck on the iron: its picture, askew, and on it what it gives (`stuckLay`), its points as the sum beside it takes them. */
 export function Stuck(props: { readonly card: LineChip; readonly w: number; readonly h: number }) {
   const { card: t, w, h } = props, { adds, apart, px, signs, sign, beside } = stuckLay(t, w, h);
-  const put = signs.map(({ k, n }, i) => (
-    <span key={i} data-puts={`${k}:${n}`} style={{ display: "inline-flex", alignItems: "center", fontSize: sign * 0.9 }}>
-      <Glyph name={kindGlyph(k)} size={sign} />
-      {n > 1 && `×${n}`}
-    </span>
-  ));
+  const put = signs.map(({ k, n }, i) => {
+    const off = (t.off?.[k] ?? 0) >= signs.slice(0, i + 1).reduce((m, x) => m + (x.k === k ? x.n : 0), 0);
+    return (
+      <span key={i} data-puts={`${k}:${n}`} {...(off ? { "data-off": "" } : {})} style={{ display: "inline-flex", alignItems: "center", fontSize: sign * 0.9, ...(off ? { opacity: 0.35, filter: "saturate(0)" } : {}) }}>
+        <Glyph name={kindGlyph(k)} size={sign} />
+        {n > 1 && `×${n}`}
+      </span>
+    );
+  });
   const row: CSSProperties = { position: "absolute", left: 0, right: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 1, color: "var(--paper)", textShadow: "none" };
   return (
     <>
@@ -654,6 +657,14 @@ export const LINE_LOOK: CSSProperties = { background: "var(--game-iron)", color:
 export const LINE_ROW_H = 40;
 /** How much larger it stands on an iron `h` high. */
 export const lineScale = (h: number): number => Math.max(1, Math.min(1.2, (h - 6) / LINE_ROW_H));
+/** What the multiplier is made of, over it: how large its signs are, and how far over the foot of the row they stand however large the multiplier is, in the row's own px. */
+const PARTS = { glyph: 19, up: LINE_ROW_H + 2 + (LINE_ROW_H - COUNT_PX) / 2 } as const;
+/**
+ * How far over the iron `h` high the price of a debt stands whose Bailiff isn't there to wear it: over what the multiplier
+ * is made of, which reaches to the left as far as it needs. Regression (2026-12-23, by hand with two debts owed): the two
+ * lay on each other in one row, and neither could be read.
+ */
+const asksUp = (h: number): number => Math.ceil(lineScale(h) * (PARTS.up + PARTS.glyph + 6 - LINE_ROW_H / 2) - h / 2);
 
 /** Whether a card in her hand speaks of Grip: then what she holds of it matters, none too. */
 export const speaksOfGrip = (hand: readonly { readonly text?: string | undefined }[]): boolean => hand.some((c) => /\bGrip\b/.test(c.text ?? ""));
@@ -735,7 +746,7 @@ export function Line(props: { readonly line: LineView; /** How far along the pag
         {v.marks.sand > 0 && <Count glyph="sand" n={`−${v.marks.sand}`} ink={wayInk(v.marks.sand, then?.sand, "more")} would={written(then?.sand, "−")} valueOf={VALUE.sand} title="Sand" line={`Your next landing deals ${v.marks.sand} less.`} />}
       </div>
       </div>
-      <span data-counter="" style={{ position: "absolute", left: props.asksAt - r.x, bottom: "calc(100% + 24px)", display: "flex", alignItems: "center", gap: 14, fontSize: "var(--fs-md)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }}>{props.asks}</span>
+      <span data-counter="" style={{ position: "absolute", left: props.asksAt - r.x, bottom: `calc(100% + ${asksUp(r.h)}px)`, display: "flex", alignItems: "center", gap: 14, fontSize: "var(--fs-md)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }}>{props.asks}</span>
     </div>
   );
 }
