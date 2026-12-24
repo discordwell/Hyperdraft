@@ -3,8 +3,10 @@
 // The owner, 2026-12-24: "I would like undo to be *much* more generous in regular mode, basically all the way up to the
 // last act boss! It should also let you undo shopping decisions and choices when you haven't moved on yet"
 //
-// Rolls are keyed by what they decide (rule 129), so a step taken back and taken again comes out as it did. What must
-// stand is a step that showed him what nobody could know before it: with that known he would only be choosing better.
+// Rolls are keyed by what they decide (rule 129), so a step taken back and taken again comes out as it did. On REGULAR he
+// goes back over anything, draws, the foes' turns, whole cases, days and the case he lost the run in, to where the act's
+// last boss fell (`bossFell`). On HARD, and in a lesson, a step must stand that showed him what nobody could know before
+// it: with that known he would only be choosing better.
 //   In a case (SPEC §6.9) the events say so: a card out of the unseen pile, a shuffle, an intent, an arrival, a new turn.
 //   Between two cases chance says so: the step is run again with all that is hidden drawn anew, and what comes out
 //   otherwise there was not to be known. No kind of stop is named here, so one added to the game falls under it by itself.
@@ -15,6 +17,7 @@ import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observat
 import { isPlayAct, lookOffDuty, observe, publicSample, seed, step } from "@yard/core";
 import type { Told } from "@yard/content-noir";
 import type { Place } from "../app/store.ts";
+import type { ClientProfile } from "./profile.ts";
 import type { CaseReceipt } from "./receipt.ts";
 
 /** One action he can take back, and the run as it stood before it. */
@@ -35,7 +38,15 @@ export type Step = {
   readonly takes: string;
   /** Where on the page he stood as he took it. */
   readonly place: Place | null;
+  /** For the step he lost the run by: his profile as it was before the run had ended. */
+  readonly lost?: ClientProfile;
 };
+
+/** Whether a step ends the way back on REGULAR: an act's boss fell to it, or the run was won. */
+export function bossFell(before: GameState, after: GameState, ended: "won" | "lost" | null): boolean {
+  if (before.screen.screen !== "encounter" || ended === "lost") return false;
+  return ended === "won" || after.run.act !== before.run.act || (after.screen.screen === "reward" && after.screen.bossClosed);
+}
 
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "answer", "chooseCard", "doneChoosing"]);
 

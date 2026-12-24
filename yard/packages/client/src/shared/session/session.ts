@@ -31,7 +31,7 @@ import type { Envelope, KeyValueStore } from "./save.ts";
 import { envelopeOf, writeSave } from "./save.ts";
 import { takenBack } from "./takes.ts";
 import type { Step } from "./undo.ts";
-import { isUndoable } from "./undo.ts";
+import { bossFell, isUndoable } from "./undo.ts";
 import type { RunLogBox } from "./runlog.ts";
 import { marksOf } from "./marks.ts";
 import type { LastPress } from "../../run/hindsight.ts";
@@ -324,6 +324,7 @@ export class Session {
           startedAt: box.iso(),
           setup: { seed: state.run.seed, difficulty: state.run.difficulty, coldOpen: state.run.coldOpen, ...(state.run.deal === undefined ? {} : { deal: state.run.deal }), ...(state.run.tuning === undefined ? {} : { tuning: state.run.tuning }), profile: { runsPlayed: init.profile.runsPlayed, coldOpensSeen: init.profile.coldOpensSeen } },
           ...(init.client === undefined ? {} : { client: init.client }),
+          ...(state.run.difficulty === "regular" ? { free: true as const } : {}),
         },
         state,
         box.now,
@@ -410,20 +411,20 @@ export class Session {
       ...(filled !== null ? { filled } : {}),
       ...(flags.length > 0 ? { flags } : {}),
     };
-    const undoable = isUndoable(this.game, this.state, legal.action, r.state, r.events);
+    const ended = hasRunEnded(r.events);
+    const undoable = this.free ? !bossFell(this.state, r.state, ended) : isUndoable(this.game, this.state, legal.action, r.state, r.events);
     const { act, day } = before.run;
     const turn = before.screen.view === "encounter" ? before.screen.turn : null;
     if (!undoable) this.steps = [];
     else {
       this.movesOn(act, day, turn);
-      this.steps.push({ state: this.state, obs: before, prior: this.prior, journal: this.journal.length, receipt: this.receipt, told: this.toldNow, guideAt: this.guideAt, at: { act, day, turn }, press: pressed?.press ?? -this.revision, takes: takenBack(before, key, entry.said ?? entry.name), place: pressed?.place ?? null });
+      this.steps.push({ state: this.state, obs: before, prior: this.prior, journal: this.journal.length, receipt: this.receipt, told: this.toldNow, guideAt: this.guideAt, at: { act, day, turn }, press: pressed?.press ?? -this.revision, takes: takenBack(before, legal.action.t, key, entry.said ?? entry.name), place: pressed?.place ?? null, ...(ended === null ? {} : { lost: this.profile }) });
     }
     this.guideAt = this.suggested() === key ? this.guideAt + 1 : this.guide.length;
     if (receipt !== null) this.receipt = receipt;
     // The piece a full kit left behind, picked after the case closed: the slip says it over the choices still to come.
     const settled = legal.action.t === "leavePiece" ? findSettled(r.events) : null;
     if (settled !== null && this.receipt !== null) this.receipt = { ...this.receipt, find: settled };
-    const ended = hasRunEnded(r.events);
     if (ended !== null && this.mode === "run") this.profile = afterRunEnded(this.profile, r.state, ended, beaterOf(this.state, r.events, (id) => this.game.content.enemies[id as EnemyId]!.name), this.game);
     if (ended === "lost") this.lastPress = { state: this.state, action: legal.action };
     this.prior = this.state;
@@ -431,7 +432,7 @@ export class Session {
     this.commit(after);
     this.journal.push(entry);
     if (told !== null) this.toldNow = told;
-    this.record(key, legal.action, r.events, r.state, undoable, ended !== null);
+    this.record(key, legal.action, r.events, r.state, undoable, ended);
     this.save();
     const kind: ReplayKind = OWN.has(legal.action.t) ? "own" : "other";
     return { ok: true, replay: { events, expected: playerView(r.state), kind, beats: given, marks: marksOf(before, legal.action, after) }, from: fromView, action: legal.action, before, after, lines, runEnded: ended };
@@ -442,20 +443,20 @@ export class Session {
     return readBack(this.game, this.lastPress, this.obs(), this.journal);
   }
 
-  /**
-   * What he does now is done at another stop than the steps before it: those stand if he has gone out to a case, and on
-   * HARD if a day has passed. On REGULAR a day off is no end of them: the way back is long there (undo.ts, the owner).
-   */
-  private movesOn(act: number, day: number, turn: number | null): void {
-    const last = this.steps.at(-1)?.at;
-    if (last === undefined) return;
-    const stands = (last.turn === null) !== (turn === null) || (this.state.run.difficulty === "hard" && (last.act !== act || last.day !== day));
-    if (stands) this.setOut();
+  /** He goes back as far as the act's last boss (undo.ts, the owner): a run on REGULAR does, a lesson never. */
+  private get free(): boolean {
+    return this.mode !== "guided" && this.state.run.difficulty === "regular";
   }
 
-  /** He has gone out to the next stop: nothing of the last goes back any more, and the record of it can go. */
+  /** What he does now is done at another stop than the steps before it, another day's or a case: they stand. */
+  private movesOn(act: number, day: number, turn: number | null): void {
+    const last = this.steps.at(-1)?.at;
+    if (last !== undefined && ((last.turn === null) !== (turn === null) || last.act !== act || last.day !== day)) this.setOut();
+  }
+
+  /** He has gone out to the next stop: nothing of the last goes back any more, and the record of it can go. On REGULAR it goes back still. */
   setOut(): void {
-    if (this.steps.length === 0) return;
+    if (this.free || this.steps.length === 0) return;
     this.steps = [];
     this.recorder?.settle();
     this.sendChunk();
@@ -467,13 +468,23 @@ export class Session {
     return new Set(this.steps.map((x) => x.press)).size;
   }
 
+  /** Whether he has done anything yet in the turn he is in. */
+  turnBegun(): boolean {
+    const { run, screen } = this.observation;
+    const last = this.steps.at(-1)?.at;
+    return last !== undefined && screen.view === "encounter" && last.turn === screen.turn && last.day === run.day && last.act === run.act;
+  }
+
   /** What the next UNDO takes back, by name, or null: nothing. */
   undoTakes(): string | null {
     return this.steps.at(-1)?.takes ?? null;
   }
 
-  /** Takes the last press back: the run, its record and its save stand as they did before it. Where on the page he stood then, or false: there was nothing to take back. */
-  undo(): { readonly place: Place | null } | false {
+  /**
+   * Takes the last press back: the run, its record and its save stand as they did before it. Where on the page he stood
+   * then, and the count of a run lost that goes on again; or false: there was nothing to take back.
+   */
+  undo(): { readonly place: Place | null; readonly uncounts: RunEnd | null } | false {
     const press = this.steps.at(-1)?.press;
     if (press === undefined) return false;
     const from = this.steps.findIndex((x) => x.press === press);
@@ -486,9 +497,18 @@ export class Session {
     this.receipt = was.receipt;
     this.guideAt = was.guideAt;
     this.toldNow = was.told;
+    const lost = back.find((x) => x.lost !== undefined)?.lost;
+    const uncounts = lost === undefined ? null : this.counted;
+    if (lost !== undefined) {
+      // The run has not ended: only what he has been shown since stays known.
+      const { taught, named, introSeen, scenesSeen, room9Seen } = this.profile;
+      this.profile = { ...lost, taught, named, introSeen, room9Seen, ...(scenesSeen === undefined ? {} : { scenesSeen }) };
+      this.counted = null;
+      this.lastPress = null;
+    }
     this.commit(was.obs);
     this.save();
-    return { place: was.place };
+    return { place: was.place, uncounts };
   }
 
   /** The run's seed, shown with COPY on the summary (§7.8): public only once the run is over. */
@@ -572,7 +592,7 @@ export class Session {
     return callerTomorrow(this.game, this.state.run)?.at ?? null;
   }
 
-  private record(key: string, action: Action, events: readonly EventBlock[], after: GameState, undoable: boolean, ended: boolean): void {
+  private record(key: string, action: Action, events: readonly EventBlock[], after: GameState, undoable: boolean, ended: "won" | "lost" | null): void {
     const rec = this.recorder;
     const box = this.box;
     if (rec === null || box === null) return;
@@ -581,18 +601,18 @@ export class Session {
       return;
     }
     rec.commit(key, action, events, after, undoable);
-    if (ended) {
+    if (ended !== null) {
       rec.finish(after, box.iso());
       box.keep(rec.allLines());
     }
-    if (ended || chunkEnds(events)) this.sendChunk();
+    if (ended !== null || chunkEnds(events)) this.sendChunk();
   }
 
-  /** The record's settled lines not sent yet go as one chunk; none are taken while the box is not sending (runlog.ts). */
+  /** The record's settled lines not sent yet go; none are taken while the box is not sending (runlog.ts). */
   private sendChunk(): void {
-    if (this.box?.sending !== true) return;
-    const chunk = this.recorder?.takeChunk() ?? null;
-    if (chunk !== null) this.box.send(chunk);
+    const { box, recorder: rec } = this;
+    if (box?.sending !== true || rec === null) return;
+    for (let chunk = rec.takeChunk(); chunk !== null; chunk = rec.takeChunk()) box.send(chunk);
   }
 
   /** The client's replay of the last step has ended: the next action's time is the player's own from here (recorder.ready). */

@@ -331,8 +331,7 @@ export class RunLogBox {
       return;
     }
     this.keep(rec.allLines());
-    const chunk = this.sending ? rec.takeChunk() : null;
-    if (chunk !== null) this.send(chunk);
+    if (this.sending) for (let chunk = rec.takeChunk(); chunk !== null; chunk = rec.takeChunk()) this.send(chunk);
   }
 }
 

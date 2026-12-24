@@ -15,7 +15,7 @@ import { NO_LONGER_POSSIBLE, Session as SessionClass } from "../session/session.
 import type { ClientProfile } from "../session/profile.ts";
 import { ENEMY_PRESS, NEW_CLIENT_PROFILE } from "../session/profile.ts";
 import type { Past, RunEnd } from "../session/past.ts";
-import { firstPast, storedPast, withRun, writePast } from "../session/past.ts";
+import { firstPast, storedPast, withRun, withoutRun, writePast } from "../session/past.ts";
 import type { KeyValueStore, SaveLoad, Settings } from "../session/save.ts";
 import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, slotEnvelope, writeSettings } from "../session/save.ts";
 import type { Clock } from "../timeline/clock.ts";
@@ -173,6 +173,8 @@ export type Snapshot = {
   readonly undoDepth: number;
   /** What the next UNDO takes back, by name ("Kickflip bought"), or null. */
   readonly undoTakes: string | null;
+  /** Whether he has done anything yet in the turn he is in. */
+  readonly turnBegun: boolean;
   /** How often he has gone back a step: a page he comes to by that is heard as nothing (audio/pages.ts). */
   readonly wentBack: number;
   readonly settings: Settings;
@@ -264,7 +266,16 @@ function unstagedWhy(enc: EncounterView, uid: number, spendable: ReadonlySet<num
 }
 
 /** Where on the page he stands between cases: what the rules see nothing of, and what UNDO brings back with the step he took there. */
-export type Place = { readonly hub: Hub; readonly page: number; readonly ask: DayOffAsk | null; readonly mapFrom: Hub | null };
+export type Place = {
+  readonly hub: Hub;
+  readonly page: number;
+  readonly ask: DayOffAsk | null;
+  readonly mapFrom: Hub | null;
+  /** The enemies met by then, the case last seen and its last picture. */
+  readonly known: ReadonlyMap<number, KnownEnemy>;
+  readonly encounter: EncounterView | null;
+  readonly still: NonNullable<View["encounter"]> | null;
+};
 
 /** The run's opening panels (office-and-city.md §12.2). */
 export const PROLOGUE_PANELS = 4;
@@ -503,6 +514,7 @@ export class Store {
       suggested: this.session?.suggested() ?? null,
       undoDepth: this.session?.undoDepth() ?? 0,
       undoTakes: this.session?.undoTakes() ?? null,
+      turnBegun: this.session?.turnBegun() ?? false,
       wentBack: this.wentBack,
       settings: this.settings,
       save: this.saveLoad,
@@ -1172,7 +1184,7 @@ export class Store {
       return "skipped";
     }
     if (this.isInert()) return "inert";
-    const place: Place = { hub: this.hub, page: this.page, ask: this.ask, mapFrom: this.mapFrom };
+    const place: Place = { hub: this.hub, page: this.page, ask: this.ask, mapFrom: this.mapFrom, known: this.known, encounter: this.lastEncounterObs, still: this.still };
     // An action sent while the seam stands (the page's hooks; no control on its screens sends one) follows its pin.
     if (this.seam !== null || this.cutscene !== null) this.leaveSeam();
     // One sent on the morning of a day with a case of its own is that case's.
@@ -1615,39 +1627,20 @@ export class Store {
     return put;
   }
 
-  /** Takes back what his last press did. A page between cases stands as it stood when he pressed: nothing on it is told, paid or played again. */
+  /**
+   * Takes back what his last press did. In the turn he is in, the table goes back by it; any other page, and another turn,
+   * stands as it stood when he pressed: nothing on it is told, paid or played again.
+   */
   undo(): boolean {
     const s = this.session;
+    const was = s?.obs();
     const back = s === null ? false : s.undo();
-    if (s === null || back === false) return false;
+    if (s === null || was === undefined || back === false) return false;
+    if (back.uncounts !== null) writePast(this.deps.storage, (this.pastNow = withoutRun(storedPast(this.deps.storage) ?? this.pastNow, back.uncounts)));
     const obs = s.obs();
-    if (obs.screen.view === "encounter") this.timeline.reset(s.view());
-    else {
-      goesBack();
-      this.timeline.drop(s.view());
-      this.wentBack++;
-      const { hub, page, ask, mapFrom } = back.place ?? { hub: { at: "office" }, page: 0, ask: null, mapFrom: null };
-      this.hub = hub;
-      this.page = page;
-      this.mapFrom = mapFrom;
-      this.seam = null;
-      this.cutscene = null;
-      this.actCard = null;
-      this.ask = ask;
-      this.morning = null;
-      this.ownCase = false;
-      this.resting = false;
-      this.slept = false;
-      this.removal = null;
-      this.pickedUp = null;
-      this.drawer = null;
-      this.status = null;
-      this.announce = [];
-      this.lastEvents = [];
-      this.replayAction = null;
-      this.caseName = null;
-      this.inertUntil = 0;
-    }
+    const sameTurn = was.screen.view === "encounter" && obs.screen.view === "encounter" && was.screen.turn === obs.screen.turn && was.run.day === obs.run.day && was.run.act === obs.run.act;
+    if (sameTurn) this.timeline.reset(s.view());
+    else this.standsAgain(s, back.place);
     this.before = obs;
     this.shownObs = obs;
     this.intents = intentsOf(obs);
@@ -1658,6 +1651,43 @@ export class Store {
     this.reconcileStaging();
     this.emit();
     return true;
+  }
+
+  /** The page of another turn, case or stop, still and with nothing over it, as he stood at `place`. */
+  private standsAgain(s: Session, place: Place | null): void {
+    goesBack();
+    this.timeline.drop(s.view());
+    this.wentBack++;
+    const obs = s.obs();
+    const { hub, page, ask, mapFrom, known, encounter, still } = place ?? { hub: { at: "office" }, page: 0, ask: null, mapFrom: null, known: new Map<number, KnownEnemy>(), encounter: null, still: null };
+    this.hub = hub;
+    this.page = page;
+    this.mapFrom = mapFrom;
+    this.ask = ask;
+    this.enemies = new Map(known);
+    this.known = known;
+    this.learnEnemies(obs);
+    this.lastEncounterObs = obs.screen.view === "encounter" ? obs.screen : encounter;
+    this.still = still;
+    this.room9 = false;
+    this.seam = null;
+    this.cutscene = null;
+    this.actCard = null;
+    this.beatPanel = null;
+    this.morning = null;
+    this.ownCase = false;
+    this.resting = false;
+    this.slept = false;
+    this.removal = null;
+    this.pickedUp = null;
+    this.inspectTarget = null;
+    this.drawer = null;
+    this.status = null;
+    this.announce = [];
+    this.lastEvents = [];
+    this.replayAction = null;
+    this.caseName = null;
+    this.inertUntil = 0;
   }
 
   openDrawer(k: DrawerKind | null): void {

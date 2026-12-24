@@ -1,6 +1,6 @@
 // UNDO: its arrow over its name (the owner, 2026-12-22: "UNDO as a word"), left of the way on. A fight draws it at the
-// foot of the case's file, always; App.tsx draws the same one, at the same place, over every page between two cases, once
-// there is a step to take back.
+// foot of the case's file, always; App.tsx draws the same one, at the same place, over every page between two cases and
+// where a run was lost, once there is a step to take back.
 
 import { useSnap, useStore } from "../app/context.tsx";
 import type { Snapshot } from "../app/store.ts";
@@ -12,9 +12,9 @@ import { words } from "../theme/symbols.ts";
 import { Sym } from "./Sym.tsx";
 import { useTip } from "./Tip.tsx";
 
-/** Whether a page between two cases has it: there is a step to take back, and the page is not behind pictures. */
+/** Whether a page that is no fight has it: there is a step to take back, and the page is not behind pictures. */
 export const undoThere = (s: Pick<Snapshot, "screen" | "mode" | "undoDepth" | "seam" | "cutscene" | "actCard" | "prologue">): boolean =>
-  s.undoDepth > 0 && s.mode !== "guided" && ["board", "reward", "fence", "study"].includes(s.screen) && !behindPictures(s);
+  s.undoDepth > 0 && s.mode !== "guided" && ["board", "reward", "fence", "study", "room9", "over"].includes(s.screen) && !behindPictures(s);
 
 type Beside = Pick<EncounterLayout, "endTurn" | "u" | "phone">;
 
@@ -33,11 +33,12 @@ export const undoPlace = (frame: Frame): Rect => besideEnd(encounterLayout(frame
 /** The press itself, at `at`. */
 function Press(props: { readonly at: Rect; readonly reduced?: boolean; readonly zIndex?: string }) {
   const store = useStore();
-  const { undoDepth, undoTakes } = useSnap();
+  const { undoDepth, undoTakes, obs, mode } = useSnap();
   const { at } = props;
   const w = words("undo");
   const some = undoDepth > 0;
-  const tip = useTip(some ? { ...w, line: `Takes back: ${undoTakes}` } : { title: "Nothing to undo", line: w.line }, { reduced: props.reduced === true });
+  const none = obs !== null && obs.run.difficulty === "regular" && obs.run.act > 1 && mode === "run" ? "The last boss stays beaten: this is as far back as you can go." : w.line;
+  const tip = useTip(some ? { ...w, line: `Takes back: ${undoTakes}` } : { title: "Nothing to undo", line: none }, { reduced: props.reduced === true });
   return (
     <button
       type="button"

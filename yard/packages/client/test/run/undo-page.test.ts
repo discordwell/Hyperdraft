@@ -3,7 +3,7 @@
 // is told, paid or played again.
 
 import { describe, expect, it } from "vitest";
-import type { ActNo, CaseId, GameState } from "@yard/core";
+import type { ActNo, CaseId, Difficulty, GameState } from "@yard/core";
 import { contentHash, createLog, finishEndedEncounters, initialRun, SCHEMA, seed, startEncounter } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { saveSession } from "../../src/shared/hooks/fixtures.ts";
@@ -12,11 +12,11 @@ import { undoThere } from "../../src/shared/ui/Undo.tsx";
 import type { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { testStore } from "../shared/store-runs.ts";
 
-const run = (act: ActNo, day: number) => ({ ...initialRun(noir, { seed: seed(1), difficulty: "regular", forced: {}, hp: 50, gold: 400, relics: [], flags: [] }), act, day });
+const run = (act: ActNo, day: number, difficulty: Difficulty = "regular") => ({ ...initialRun(noir, { seed: seed(1), difficulty, forced: {}, hp: 50, gold: 400, relics: [], flags: [] }), act, day });
 
 /** A case won on `day` of `act`, at its reward. */
-function won(act: ActNo, day: number, caseId: string): GameState {
-  const state: GameState = { schema: SCHEMA, contentHash: contentHash(noir.content), run: run(act, day), screen: { screen: "board" } };
+function won(act: ActNo, day: number, caseId: string, difficulty?: Difficulty): GameState {
+  const state: GameState = { schema: SCHEMA, contentHash: contentHash(noir.content), run: run(act, day, difficulty), screen: { screen: "board" } };
   const sim = { game: noir, state, log: createLog(false) };
   startEncounter(sim, { caseId: caseId as CaseId, soured: false, street: null });
   if (state.screen.screen !== "encounter") throw new Error(`${caseId} did not start`);
@@ -106,10 +106,9 @@ describe("UNDO between two cases", () => {
     expect(now()).toEqual(before);
   });
 
-  it("goes back from the morning of a day with its own case, and not once he has gone out to it", () => {
-    const from = won(2, 11, "glass_plates");
-    const morning = () => {
-      const t = at(from);
+  it("goes back from the morning of a day with its own case, and once he has gone out to it on Regular alone", () => {
+    const morning = (difficulty: Difficulty) => {
+      const t = at(won(2, 11, "glass_plates", difficulty));
       let before = t.now();
       for (let n = 0; n < 9 && t.store.getSnapshot().dayCase === null; n++) {
         t.clock.advance(1000);
@@ -121,13 +120,16 @@ describe("UNDO between two cases", () => {
       expect(t.store.getSnapshot().dayCase).not.toBeNull();
       return { ...t, before };
     };
-    const back = morning();
+    const back = morning("hard");
     expect(back.store.undo()).toBe(true);
     expect(back.now()).toEqual(back.before);
-    const gone = morning();
-    gone.store.toDayCase();
-    gone.clock.advance(5000);
-    expect(gone.now().screen).toBe("encounter");
-    expect(gone.store.undo()).toBe(false);
+    for (const difficulty of ["hard", "regular"] as const) {
+      const gone = morning(difficulty);
+      gone.store.toDayCase();
+      gone.clock.advance(5000);
+      expect(gone.now().screen).toBe("encounter");
+      expect(gone.store.undo()).toBe(difficulty === "regular");
+      if (difficulty === "regular") expect(gone.now()).toEqual(gone.before);
+    }
   });
 });
