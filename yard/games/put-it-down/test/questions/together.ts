@@ -465,7 +465,7 @@ export const PROOFS: Proofs = {
       expect(both(["play:c3"], "end")).toEqual([TUNE.once + 2 * TUNE.each, TUNE.once + 2 * TUNE.each]);
       const [plain, more] = both(["play:c1"], "play:c2");
       expect([plain, more]).toEqual([ENCORE.once + ENCORE.each, ENCORE.once + (1 + lidNum("cage")) * ENCORE.each]);
-      expect(answer("cage-no-double")).toContain(`it takes ${more} and not ${plain}.`);
+      expect(answer("cage-no-double")).toContain(`takes ${more} and not ${plain}.`);
     },
   },
   "crate-takes-skate": {

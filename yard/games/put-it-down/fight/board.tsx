@@ -372,7 +372,7 @@ function Person(props: { readonly w: Body; readonly pose: Pose; readonly left: n
         )}
         {!isThing(w) && props.worn !== null && (
           <span data-worn="" style={{ ...SAYS, position: "absolute", left: BODY / 2, bottom: WORN_AT, padding: "3px 5px", borderRadius: 11, transform: `translateX(calc(-50% + ${props.worn}px))` }}>
-            {props.blow !== null && <Iron n={props.blow} x="calc(100% - 7px)" y={-22} size={34} />}
+            {props.blow !== null && <Iron n={props.blow} x="calc(100% - 22px)" y="calc(100% - 9px)" size={34} />}
             {!props.told && props.means !== null && <span data-means={props.means.glyph} style={{ display: "flex", alignItems: "center", gap: 3, height: 23 }}><Sign m={props.means} /></span>}
             {!props.told && props.slides !== null && <span style={{ display: "flex", height: 18, marginLeft: -5 }}><Slip s={props.slides} dot={7} /></span>}
             <span className="display" data-number={w.uid} style={{ position: "relative", fontSize: 22, lineHeight: 1.1, whiteSpace: "nowrap" }}>{w.want}<span aria-hidden="true" data-was={w.uid} style={{ ...CHIP, position: "absolute", left: "50%", top: 0, transform: "translateX(-50%)", fontSize: 22, opacity: 0 }} /></span>
@@ -383,7 +383,7 @@ function Person(props: { readonly w: Body; readonly pose: Pose; readonly left: n
         )}
         {!isThing(w) && props.inside === null && props.worn === null && (
           <span data-tip-clear="" style={{ ...SAYS, position: "absolute", left: BODY / 2, bottom: BODY + over(w, props.ev) + (props.talk.beside === 0 ? props.talk.up - 26 + OVER : -26 - CHEEK - props.talk.h / q / 2 - down + props.talk.up), minWidth: 34, transform: `${props.talk.beside === 0 ? `translateX(calc(-50% + ${props.talk.aside}px))` : props.talk.beside > 0 ? `translateX(${BESIDE + props.talk.aside}px)` : `translateX(calc(-100% - ${BESIDE - props.talk.aside}px))`}${q === 1 ? "" : ` scale(${q})`}`, transformOrigin: props.talk.beside === 0 ? "50% 100%" : props.talk.beside > 0 ? "0 50%" : "100% 50%" }}>
-            {props.blow !== null && <Iron n={props.blow} x="calc(100% - 6px)" y={-20} />}
+            {props.blow !== null && <Iron n={props.blow} x="calc(100% - 26px)" y="calc(100% - 9px)" />}
             {(props.means !== null || props.slides !== null) && <span data-means={props.means?.glyph} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 3, height: 24, marginTop: 4, marginBottom: -2, padding: q === 1 ? "0 8px" : "0 6px" }}>{props.means !== null && <Sign m={props.means} />}{props.slides !== null && <Slip s={props.slides} />}</span>}
             <span className="display" data-number={w.uid} style={{ ...CHIP, padding: "1px 7px", position: "relative", ...(props.two ? { padding: "2px 7px 4px", fontSize: 22, lineHeight: 1, textAlign: "center" } : {}) }}>
               {props.two ? <>{w.want}<span style={{ display: "block", marginTop: 2, color: "var(--hot)", fontSize: 20 }}>{"→"} {props.left === 0 ? <Glyph name="home" size={20} style={{ verticalAlign: "-2px" }} /> : props.left}</span></> : props.told ? <>{w.want}<span style={{ color: props.left < w.want ? "var(--hot)" : INK.lacquer }}> {"→"} {props.left === 0 ? <Glyph name="home" size={24} style={{ verticalAlign: "-3px" }} /> : props.left}</span></> : w.want}
