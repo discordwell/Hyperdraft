@@ -311,6 +311,21 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     expect(enc(s).enemies.filter((e) => e.enemy === DEBTOR)).toHaveLength(2);
   });
 
+  // Regression: read out within the first two turns, the debts sent the Debtors home and he called one more.
+  it.each([1, 2])("the debts read out on turn %i, he calls nobody any more: the call he shows is struck out, and nobody comes", (turn) => {
+    let s = start(g, { case: "t_debts", deck: [...Array<string>(5 * (turn - 1)).fill("duck"), "t_lips", ...Array<string>(20).fill("duck")], hp: 200 });
+    for (let t = 1; t < turn; t++) s = endTurn(s);
+    const shown = () => enc(s).enemies.find((e) => e.enemy === RAGMAN)!.intent!.action;
+    const next = step(g, s, spendAction([cardUid(5 * (turn - 1) + 1)]));
+    if (!next.ok) throw new Error("refused");
+    s = next.state;
+    expect(shown()).not.toBe("open_the_ledger");
+    for (let t = 0; t < 6; t++) {
+      expect(enc(s).enemies.map((e) => e.enemy)).toEqual([RAGMAN]);
+      s = endTurn(s);
+    }
+  });
+
   it("Debtor: 8 HP, always shoves for 4", () => {
     const { log } = watch(begin("t_debtor"), 3);
     expect(first(log)).toEqual(["Shove 4", "Shove 4", "Shove 4"]);
