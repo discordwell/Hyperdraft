@@ -1,10 +1,10 @@
-# Moult: the same five starts by hand on Hard (74c7c135e8), read by 10:16 UTC on 24 December 2026
+# Moult: five starts by hand on Hard (74c7c135e8), and Act 1 of the newest build (833adc85a9), read by 11:24 UTC on 24 December 2026
 
-- **A strong human wins nearly every run on Hard.** All five were won, one of them with 20 health left. On the build before it was four of five.
+- **A strong human wins on Hard by thinking each turn through.** All five starts were won by hand, one of them with 20 health left. The game's own player, which looks less far, wins hardly any: 1 of 72 on the newest build, 5 of the same 72 on the one before.
 - **The Slater asks something every turn now.** It strikes on each, so a turn goes into its Shell or into yours. Break its Shell before it sheds, or what is left becomes its Might. Feed it after your moult and not before.
 - **Loy's first hit is a blow to be ready for.** Shell, a limb fed to Loy or Through His Legs answers it. Most turns would have been played the same without the rule. One moult on no Shell cost 44.
-- **The Queue asks for an order.** Fell the smallest first, since only smaller ones move up. Its first turn asks nothing: three of its men only step up.
-- **Four rooms of Act 1 that asked nothing ask something now** (5ebccb3950, live since 10:03). Watchman and Squire is the dearest of them. Still for nothing: Squire and Pismires, the Lousy Watchman, the Trap-jaw alone, Sexton and Ked.
-- **The Hornet is the light boss of Act 1.** It takes 2 health where the others take 6 to 12, and Forty-legs ends one deck in six.
-- **What to change first:** the Hornet, then the first turn of the Queue.
-- How: five readers, each playing one run card by card on the starts of the page before; nobody met the Hornet or the Dor. The live build was then met by the game's own strongest player: 24 starts, every Act 1 fight before the same decks. Nobody has played it by hand yet. Room by room for older builds: [moult-rooms.md](moult-rooms.md).
+- **The Queue asks for an order.** Fell the smallest first, since only smaller ones move up. Its first turn asked nothing in these runs; on the newest build two of its men strike at once.
+- **The first fight of a run asks something now.** Four of the five have company by the end of turn 2. The Lousy Watchman and the Trap-jaw cost about 2 health, Sexton and Ked 6, and Squire and Pismires 9: five decks of 24 lost 20 and more there. Before, nearly everybody got by all four for nothing.
+- **The Hornet is a boss now.** It takes a limb whenever it leaves you with little Shell, and costs 8 health where it cost 2. The other bosses of Act 1 take 9 to 12. Eight decks of twenty still pay it nothing.
+- **What to change first:** the Pismires. Four of them end a run in five for the game's own player, and with a Bombardier one in eight; every other ordinary fight of Act 1 hardly ever does. Squire and Pismires is the dearest first fight. In Act 2 it is the Spitter with company.
+- How: five readers, each playing one run card by card on 74c7c135e8. Act 1 of the newest build was met by the game's own strongest player: 24 starts, every fight of the act at every stop of the way, and 72 whole runs. Nobody has played that build by hand yet. Room by room for older builds: [moult-rooms.md](moult-rooms.md).
