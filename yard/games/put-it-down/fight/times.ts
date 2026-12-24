@@ -72,6 +72,7 @@ export function when(ev: Ev | null): When {
         case "walk": return ev.far === 0 ? plain(60, 120, 260) : plain(50, 50 + 150 * ev.far, 130 + 150 * ev.far);
         case "run": return ev.far === 0 ? plain(60, 120, 260) : plain(90, 90 + 68 * ev.far, 210 + 68 * ev.far);
         case "jump": return plain(140, 460, 700);
+        case "out": return plain(90, 470, 640);
       }
       break;
     case "lift":
@@ -87,6 +88,10 @@ export function when(ev: Ev | null): When {
     case "go": return ev.last === true ? plain(420, 420, 1480 + GLAD.ms) : plain(160, 160, 620 + GO_EACH * (ev.uids.length - 1));
     case "tell": return ev.music === true ? plain(60, 180, 620) : plain(60, 140, 480);
     case "crack": return plain(60, 140, 420);
+    // The lid opens under him at `wind`, he is gone in it at `at`, and lies among the strings with his legs up at `land`.
+    case "in": return { wind: 170, at: 430, land: 520, ms: 900 };
+    // The hammer is drawn back till `wind`, and is on him at `at`. In a row of keys each is as quick as the one before.
+    case "strike": return plain(130, 215, 560);
     // It goes at `wind`, is over the end at `at`, and on the floor at `land`; whoever can't hold on goes as soon as it is over the end, and does not wait for it to land (`CAKE_MS`).
     case "cake": return { wind: 140, at: 600, land: 940, ms: 620 };
     case "thing": return plain(80, 240, 620);

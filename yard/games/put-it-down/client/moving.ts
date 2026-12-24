@@ -2,16 +2,16 @@
 // flies through the air in it for a moment: a number that falls, a rung that breaks, a weight that presses, dust. And the small
 // movement of everybody who is left alone. With the motion setting off only the numbers come and go.
 
-import { type Body, ENDS, type End, type Fight, type Shown, TOP, inLift, isThing } from "../fight/beam.ts";
+import { type Body, ENDS, type End, type Fight, PLACES, type Shown, TOP, inLift, isThing } from "../fight/beam.ts";
 import { BACK, boardAt, standing } from "../fight/lid.tsx";
-import { BODY, CABIN, type Grip, type Lay, type Pose, THICK, type Two, type Hangs, cabinIn, deep, goesHome, hisIn, isStuck, SQUARE, leaps, meets, movesOf, strikes, tilt, yOf } from "../fight/moves.ts";
+import { BODY, CABIN, type Grip, LEGS_UP, type Lay, type Pose, THICK, type Two, type Hangs, cabinIn, deep, goesHome, hisIn, isStuck, SQUARE, leaps, meets, movesOf, strikes, tilt, yOf } from "../fight/moves.ts";
 import { SUM, type Stood, fallIn, goesUp, long, standClear, wide } from "../fight/talks.ts";
 import { GLAD, HERS_LATER, JAMS, PRESS, falls, passes, setsDown, when } from "../fight/times.ts";
 import { type Painted, figureOf, painted, shapeOf } from "./art.tsx";
-import { INK } from "./skin.tsx";
+import { HUE, INK } from "./skin.tsx";
 
 /** The classes of what moves by itself, while the board says it may (`on`). */
-export const IDLE = { on: "pid-on", body: "pid-body", mover: "pid-mover", piano: "pid-piano", rests: "pid-rests", waits: "pid-waits" } as const;
+export const IDLE = { on: "pid-on", body: "pid-body", mover: "pid-mover", piano: "pid-piano", rests: "pid-rests", waits: "pid-waits", kicks: "pid-kicks" } as const;
 const STYLE = `
 @keyframes pid-breathe { to { scale: 1.014 .972 } }
 @keyframes pid-shift { 0%, 38% { rotate: 0deg; translate: 0 } 44%, 60% { rotate: 2.6deg; translate: 3px 0 } 66%, 82% { rotate: -1.8deg; translate: -2px 0 } 90%, 100% { rotate: 0deg; translate: 0 } }
@@ -19,12 +19,14 @@ const STYLE = `
 @keyframes pid-sway { from { rotate: -.11deg; translate: 0 -.7px } to { rotate: .11deg; translate: 0 .9px } }
 @keyframes pid-other { 0%, 74.9% { visibility: hidden } 75%, 95% { visibility: visible } 95.1%, 100% { visibility: hidden } }
 @keyframes pid-same { 0%, 74.9% { visibility: visible } 75%, 95% { visibility: hidden } 95.1%, 100% { visibility: visible } }
+@keyframes pid-kick { 0%, 100% { rotate: -5deg } 22% { rotate: 6deg } 46% { rotate: -2deg } 70% { rotate: 4deg } }
 .${IDLE.waits} { visibility: hidden }
 /* What they mean to do is said again in the lift once no number that fell stands there any more. */
 [data-region="board"]:has([data-caged]) [data-caged-says] { visibility: hidden }
 .${IDLE.on} .${IDLE.waits} { animation: pid-other 9s step-end infinite }
 .${IDLE.on} .${IDLE.rests} { animation: pid-same 9s step-end infinite }
 .${IDLE.on} .${IDLE.body} { animation: pid-breathe 1.55s ease-in-out infinite alternate, pid-shift 11s ease-in-out infinite }
+.${IDLE.on} .${IDLE.kicks} { animation: pid-kick 1.1s ease-in-out infinite }
 .${IDLE.on} .${IDLE.mover} { transform-origin: 50% 100%; animation: pid-bear 1.3s ease-in-out infinite alternate }
 .${IDLE.on} .${IDLE.piano} { transform-box: fill-box; transform-origin: 50% 50%; animation: pid-sway 2.6s ease-in-out infinite alternate }
 `;
@@ -190,13 +192,13 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
   const stoodNow = new Set<HTMLElement>();
   const caged = new Set(inLift(now).filter((x) => x.hung !== true).map((x) => x.uid)), cabin = cabinIn(l);
   /** Where somebody is when the moment is over, and as high as he is then: whoever slid stands up again. */
-  const stoodAt = (b: Body): { readonly at: { readonly x: number; readonly y: number }; readonly head: number; /** How far under that his face begins: the boy's arms are over it. */ readonly arms: number } => ((p, h) => ((at) => ({ at, head: at.y - p.up - h, arms: Math.max(0, h - BODY) }))(p.said ?? p))(moves.body(b, Math.max(shown.ms, when(ev).ms)), figureOf(b.id, b.place >= 0 ? "sits" : "stands", "stands")?.h ?? BODY);
+  const stoodAt = (b: Body): { readonly at: { readonly x: number; readonly y: number }; readonly head: number; /** How far under that his face begins: the boy's arms are over it. */ readonly arms: number } => ((p, h) => ((at) => ({ at, head: at.y - p.up - h, arms: Math.max(0, h - BODY) }))(p.said ?? p))(moves.body(b, Math.max(shown.ms, when(ev).ms)), b.inside !== undefined ? LEGS_UP : (figureOf(b.id, b.place >= 0 ? "sits" : "stands", "stands")?.h ?? BODY));
   const falling = Object.entries(lost).flatMap(([uid, n]) => {
     const b = now.who.find((x) => x.uid === uid) ?? was.who.find((x) => x.uid === uid);
     if (b === undefined || n <= 0) return [];
     // One number over each head: this one stands where he will stand when the moment is over, in the place of what he says, which comes back
     // after it. It is never over his face, nor over whoever is under him as it falls.
-    const { at, head } = stoodAt(b), sum = ev.t === "slide" && ev.each > 1 && n === ev.counts * ev.each ? `${ev.counts} × ${ev.each}` : null;
+    const { at, head } = stoodAt(b), times = ev.t === "slide" ? (ev.times ?? 1) : 1, sum = ev.t === "slide" && ev.each * times > 1 && n === ev.counts * ev.each * times ? `${ev.counts} × ${ev.each}${times > 1 ? ` × ${times}` : ""}` : ev.t === "strike" && ev.nth > 1 ? `${n / ev.nth} × ${ev.nth}` : null;
     const size = q * Math.min(66, 36 + n), high = size + (sum === null ? 0 : SUM.high * q);
     return [{ uid, n, x: at.x, head, sum, size, falls: { his: at.x, top: head - 6 - high, half: Math.max(long(n) * size + 8 * q, sum === null ? 0 : wide(sum) * SUM.size * q + 6 * q) / 2, high } }];
   });
@@ -353,6 +355,58 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
   }
 
   left = leaves;
+
+  if (ev.t === "in") {
+    // The lid drops open under him, he goes down through it, and his legs come up out of it.
+    const box = find(`data-inside="${ev.uid}"`), part = (t: number, a: number, b: number): number => Math.max(0, Math.min(1, (t - a) / (b - a)));
+    film(box?.querySelector("[data-opens]") ?? null, ms, (t) => ({ opacity: t < w.wind ? 0 : 1, easing: "step-end" }));
+    film(box?.querySelector("[data-flap]") ?? null, ms, (t) => ((u) => ({ transform: `scaleY(${u <= 0 ? 0 : 1 - (1 - u) ** 3 + 0.22 * Math.sin(u * Math.PI * 2.5) * (1 - u)})` }))(part(t, w.wind, w.wind + 330)));
+    film(box?.querySelector("[data-drops]") ?? null, ms, (t) => ((u) => ({ transform: `translateY(${230 * u * u - 16 * Math.sin(Math.min(1, u * 3) * Math.PI)}px) rotate(${7 * Math.sin(t / 26)}deg) scaleX(${1 - 0.5 * u})` }))(part(t, w.wind, w.at)));
+    film(box?.querySelector("[data-legs]") ?? null, ms, (t) => ((u) => ({ transform: `translateY(${LEGS_UP * (1 - u) - 17 * Math.sin(u * Math.PI)}px)` }))(1 - (1 - part(t, w.at, w.land + 60)) ** 2));
+    film(box?.querySelector("[data-strings]") ?? null, ms, (t) => ({ transform: `translateX(${t < w.at ? 0 : 3 * Math.sin((t - w.at) / 9) * (1 - part(t, w.at, ms))}px)` }));
+  }
+  if (ev.t === "strike") {
+    // The key he sits on the strings of goes down, and its hammer comes up beside him, draws back, and has him.
+    const b = now.who.find((x) => x.uid === ev.uid) ?? was.who.find((x) => x.uid === ev.uid), keys = [...root.querySelectorAll("[data-ivory]")];
+    const spot = b === undefined ? null : moves.body(b, 0), part = (t: number, a: number, c: number): number => Math.max(0, Math.min(1, (t - a) / (c - a)));
+    if (spot !== null) {
+      const wide = 190, high = 170, on = fly({ width: `${wide}px`, height: `${high}px`, overflow: "hidden", transformOrigin: "0 100%" }, ms, (t) => ({ transform: `translate(${spot.x - 58}px, ${spot.y - high + 6}px)`, opacity: t < ms ? 1 : 0, easing: "step-end" }));
+      on.innerHTML = `<svg width="${wide}" height="${high}" viewBox="0 0 ${wide} ${high}" style="overflow:visible"><g data-hammer=""><path d="M96 176V84" stroke="${INK.lacquer}" stroke-width="13" stroke-linecap="round"/><path d="M96 176V84" stroke="${INK.ochre}" stroke-width="8" stroke-linecap="round"/><path d="M106 62V106H86Q62 104 60 84Q62 64 86 62Z" fill="${INK.ivory}" stroke="${INK.lacquer}" stroke-width="3" stroke-linejoin="round"/><path d="M96 60H112V108H96Z" fill="${INK.rust}" stroke="${INK.lacquer}" stroke-width="3" stroke-linejoin="round"/></g></svg>`;
+      // The opening stays where it is while his legs fly.
+      film(find(`data-inside="${ev.uid}"`)?.querySelector("[data-opens]") ?? null, ms, (t) => ((p) => ({ transform: `rotate(${-p.turn}deg) translate(${spot.x - p.x}px, ${spot.y - spot.up - p.y + p.up}px) rotate(${spot.turn}deg)` }))(moves.body(b!, t)));
+      const hammer = on.querySelector<SVGGElement>("[data-hammer]")!;
+      hammer.style.transformOrigin = "96px 170px";
+      film(hammer, ms, (t) => {
+        const back = 1 - (1 - part(t, 0, w.wind)) ** 2, hit = part(t, w.wind, w.at) ** 1.6, off = 1 - (1 - part(t, w.at, w.at + 190)) ** 2, down = part(t, w.at + 150, ms - 40) ** 2;
+        return { transform: `translate(0px, ${130 * (1 - back) + 150 * down}px) rotate(${34 * back - 50 * hit + 30 * off}deg)` };
+      }, true);
+    }
+    const i = Math.round(keys.length / 2) - 1 + ((ev.nth * 3) % 7) - 3;
+    for (const key of keys.slice(i, i + 1)) running.push(key.animate([{ transform: "translateY(4px)", opacity: 1 }, { transform: "translateY(4px)", opacity: 1, offset: 0.6 }, { transform: "none", opacity: 0 }], { duration: 420 / rate }));
+  }
+  if ((ev.t === "act" && ev.does === "out") || ev.t === "go") {
+    // Whoever was in it is out, and it shuts.
+    const from = ev.t === "go" ? 60 : w.wind, to = ev.t === "go" ? 420 : w.ms;
+    for (const el of root.querySelectorAll("[data-shuts]")) {
+      const u = (t: number): number => Math.max(0, Math.min(1, (t - from - (to - from) * 0.45) / ((to - from) * 0.55)));
+      film(el, ms, (t) => ({ opacity: u(t) < 1 ? 1 : 0, easing: "step-end" }));
+      film(el.querySelector("[data-flap]"), ms, (t) => ({ transform: `scaleY(${1 - u(t) ** 2})` }));
+    }
+  }
+  if (ev.t === "stay" && now.just.back > was.just.back) {
+    // All his strength leaves his scale, dot by dot, for the places every slide counts more.
+    const page = root.getBoundingClientRect(), by = page.width / root.offsetWidth || 1, mid = (el: Element): readonly [number, number] => ((r) => [(r.x + r.width / 2 - page.x) / by, (r.y + r.height / 2 - page.y) / by] as const)(el.getBoundingClientRect());
+    const dots = [...root.querySelectorAll('[data-scale="0"] [data-dot]')], plate = root.querySelector('[data-count="slide"]');
+    if (plate !== null && dots.length > 0) {
+      const to = mid(plate), all = 420 + 70 * (dots.length - 1);
+      dots.forEach((dot, i) => ((from) => fly({ width: "20px", height: "20px", borderRadius: "50%", background: HUE[0], border: `2px solid ${INK.ivory}`, boxSizing: "border-box", zIndex: String(READS) }, 70 * i + 420, (t) => ((u) => ((s) => ({ transform: `translate(${from[0] - 10 + (to[0] - from[0]) * s}px, ${from[1] - 10 + (to[1] - from[1]) * s - 90 * 4 * u * (1 - u)}px) scale(${1 + 0.5 * Math.sin(u * Math.PI)})`, opacity: u >= 1 ? 0 : 1 }))(u * u * (3 - 2 * u)))(Math.max(0, Math.min(1, (t - 70 * i) / 400)))))(mid(dot)));
+      under.add(plate.animate([{ scale: "1", offset: 0 }, { scale: "1", offset: 0.5 }, { scale: "1.35", offset: 0.62 }, { scale: "1.2", offset: 0.85 }, { scale: "1", offset: 1 }], { duration: (all + 260) / rate }));
+    }
+  }
+  if (ev.t === "stay" && now.stay.seat > was.stay.seat) {
+    // The seats from which it counts three times light up, the middle one first.
+    for (const el of root.querySelectorAll<HTMLElement>("[data-seat][data-counts]")) under.add(el.animate([{ scale: ".2", opacity: 0 }, { scale: "1.5 2.1", opacity: 1, offset: 0.45 }, { scale: "1", opacity: 1 }], { duration: 460 / rate, delay: (Math.abs(Number(el.dataset["seat"]) - (PLACES - 1) / 2) * 110) / rate, fill: "backwards" }));
+  }
 
   if (ev.t === "slide" && ev.rides === true && now.skate !== null) {
     // The board rolls away under him to the other end, whatever becomes of him.

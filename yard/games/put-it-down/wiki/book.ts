@@ -9,7 +9,7 @@ import { EVENTS } from "../content/events.ts";
 import { RESTS, TELLS, TO_AN_ACT, TURN } from "../content/says.ts";
 import { GROUP_NAMES, NAMES, STOPS, WAY, words } from "../content/words.ts";
 import { type Count, type Fight, TIRE, isThing } from "../fight/beam.ts";
-import { type By, CARDS, type Per } from "../fight/cards.ts";
+import { type By, CARDS, KEPT, type Per } from "../fight/cards.ts";
 import { door, makes, wants } from "../fight/door.ts";
 import { GROUPS, KINDS, LATER, everySo, laterOn } from "../fight/foes.ts";
 import { meansOf, willOf } from "../fight/means.ts";
@@ -22,7 +22,7 @@ const TITLE = ask.title;
 // ---- words that lead somewhere ---------------------------------------------------------------------------------------
 
 const people = Object.entries(KINDS).filter(([, k]) => k.thing !== true);
-const cards = Object.keys(CARDS), things = Object.keys(ARTIFACTS) as (keyof typeof ARTIFACTS)[];
+const cards = KEPT, things = Object.keys(ARTIFACTS) as (keyof typeof ARTIFACTS)[];
 const nameOf = (id: string): string => NAMES[id] ?? id;
 const named: readonly Named[] = [...cards.map((id) => ({ to: `c:${id}` as const, id })), ...things.map((id) => ({ to: `r:${id}` as const, id })), ...Object.keys(EVENTS).map((id) => ({ to: `v:${id}` as const, id }))].map(({ to, id }) => ({ to, name: nameOf(id), act: 1 }));
 const foes = new Set(people.map(([, k]) => k.name));
@@ -173,7 +173,7 @@ const LOOKS = ["0/high", "1/low", "0/shoulder", "1/hip", "0/low", "1/shoulder", 
 
 /** What the signs over a head are called in the page's own table (client/glyphs.tsx, which only the page can read; client/test/book.test.ts holds the two together). */
 const SIGNS: Readonly<Record<string, string>> = {
-  settles: "Settles down", crate: "Crate", runs: "Runs to the other end", jumps: "Jumps", tugs: "Pulls at it", hangs: "Hangs from it", plays: "Plays, and they want it more", tobed: "Goes to the middle, to sleep", sleeps: "Sleeps", geton: "Gets on", uphill: "Goes up it", door: "Behind the door",
+  settles: "Settles down", crate: "Crate", runs: "Runs to the other end", jumps: "Jumps", tugs: "Pulls at it", hangs: "Hangs from it", plays: "Plays, and they want it more", tobed: "Goes to the middle seat, to sleep", climbsout: "Climbs out of the piano", sleeps: "Sleeps", geton: "Gets on", uphill: "Goes up it", door: "Behind the door",
 };
 const rest = (book.rest ?? []).filter((r) => RESTS[r.id] !== undefined).map((r) => mark(`${RESTS[r.id]}: ${words.words(r.does)}`));
 const said = new Map(fights.flatMap((f) => f.rows).flatMap((r) => [r.regular, ...(r.hard === undefined ? [] : [r.hard])]).flatMap((c) => c.turns).flatMap((t) => t.signs).map((s) => [s.sign, s.say]));

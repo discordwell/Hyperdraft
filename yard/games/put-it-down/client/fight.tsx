@@ -23,7 +23,7 @@ import type { Body, End, Shown } from "../fight/beam.ts";
 import type { Fight } from "../fight/door.ts";
 import { CAGE } from "../fight/foes.ts";
 import { landingOf } from "../fight/landings.ts";
-import { BREATH, cardOf, costNow, door, nowOf, whyNot } from "../fight/door.ts";
+import { BREATH, cardOf, costNow, door, nowOf, seatsOf, whyNot } from "../fight/door.ts";
 import { setsDown } from "../fight/times.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { pageTakenBy } from "../../../packages/shell/src/app/keys.ts";
@@ -261,7 +261,7 @@ export function FightPage(props: Props) {
   const table: Rect = on === null ? { ...board, h: board.h - low } : { x: 0, y: PHONE_BAR, w, h: on.bed - PHONE_BAR - low };
   /** A push held over somebody who can't be pushed says why he can't. */
   const pushes = cards.find((c) => c.uid === asking && c.aims === true), blocked = (name: string): boolean => pushes !== undefined && !pushes.ways.some((x) => x.at === name);
-  const places = [...placesOf(f, board).map((p) => (blocked(p.name) ? { ...p, shut: f.who.some((x) => p.name === `who-${x.uid}` && x.place < 0) ? "Not on the piano" : "A crate is in the way" } : p)), ].map((p) => (on === null ? p : { ...p, rect: onPage(p.rect, on.fit.k) }));
+  const places = [...placesOf(f, board).map((p) => (blocked(p.name) ? { ...p, shut: f.who.some((x) => p.name === `who-${x.uid}` && x.inside !== undefined) ? "In the piano" : f.who.some((x) => p.name === `who-${x.uid}` && x.place < 0) ? "Not on the piano" : "A crate is in the way" } : p)), ].map((p) => (on === null ? p : { ...p, rect: onPage(p.rect, on.fit.k) }));
   if (plays.some((x) => x.at.startsWith("end-"))) places.push(...endsOf(board, k, table, isUp ? f.h : undefined));
   const spots = (on === null ? layHand(many, row.w, { ...HAND, raised: RAISED.w }).map((spot) => ({ ...spot, lifted: RAISED })) : layHand(many, row.w, { h: on.row.h, w: LOW_W, whole: Infinity, raised: 0 })).slice(0, cards.length);
   /** Where a raised key stands on a phone: near its place in the row, and clear of all it can go to; of the piano, where it can go anywhere. */
@@ -274,10 +274,14 @@ export function FightPage(props: Props) {
   const putsAt = (key: string): readonly Body[] => tried(f, key).fight.who.filter((w) => f.who.every((o) => o.uid !== w.uid));
   const either = asking === null ? [] : plays.filter((x) => uidOf(x.uid) === asking && x.at.startsWith("end-")).map((x) => tried(f, x.key.slice(FIGHT.length)));
   const maybe: Body[] = either.flatMap((x) => x.fight.who.filter((w) => f.who.every((o) => o.uid !== w.uid)));
+  /** The seats of the lid the key in the hand speaks of: where whom it moves will sit as it is held, or, of one that can go only one way, as it is taken up. */
+  const holds = inHand === null ? undefined : f.hand.find((uid) => uidOf(uid) === inHand), ways = plays.filter((x) => x.uid === holds);
+  const seats = holds === undefined || !now ? null : seatsOf(f, holds, held !== null ? (then?.fight ?? null) : ways.length === 1 ? tried(f, ways[0]!.key.slice(FIGHT.length)).fight : null);
   /** The mark of a place while the key in the hand can go there, `is` its act. */
   const markOf = (place: string, on: boolean): ReactNode => {
+    const asks = place === TABLE ? (seats ?? []) : [];
     const is = plays.find((x) => uidOf(x.uid) === inHand && x.at === place)?.key.slice(FIGHT.length);
-    return is === undefined ? null : goldAt({ who: f.who, lift: f.lift, h: then?.fight.h ?? f.h }, board, place, place.startsWith("end-") ? putsAt(is) : []).map((gold, i) => <Lit key={i} gold={gold} k={k} on={on} wide={place === TABLE} home={place !== TABLE && !on && sendsHome(f, is)} />);
+    return is === undefined ? null : goldAt({ who: f.who, lift: f.lift, h: then?.fight.h ?? f.h }, board, place, place.startsWith("end-") ? putsAt(is) : [], asks).map((gold, i) => <Lit key={i} gold={gold} k={k} on={on} wide={place === TABLE && asks.length === 0} home={place !== TABLE && !on && sendsHome(f, is)} />);
   };
   /** And what it would take off whoever stands beside it there. */
   const hits = either.flatMap((x) => Object.keys(x.how).filter((uid) => x.how[uid]!.hit > 0).map((uid) => ({ left: { [uid]: x.left[uid]! }, how: { [uid]: x.how[uid]! } })));
@@ -289,7 +293,7 @@ export function FightPage(props: Props) {
       <Points phone={on !== null} />
       <Behind picture={picture} w={w} h={h} />
       <Bar {...props} clear={on !== null} />
-      <Board shown={shown} then={seen} maybe={maybe} rect={board} picture={picture} glides={glides} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
+      <Board shown={shown} then={seen} seats={seats} maybe={maybe} rect={board} picture={picture} glides={glides} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
       <Bed top={top - 2 + (f.lesson && on === null ? 100 : 0)} phone={on !== null} />
       {ENDS.map((e) => <Breath key={e} e={e} left={(then?.fight ?? f).breath[e]} at={on?.breath[e]} />)}
       {on !== null && laid !== null && now && <Rungs f={f} e={laid} size={{ w, h }} legal={m.legal} close={() => setLaid(null)} />}

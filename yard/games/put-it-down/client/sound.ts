@@ -7,7 +7,7 @@ import { type Patch, fx } from "../../../packages/shell/src/audio/patches.ts";
 import { soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
 import type { Synth } from "../../../packages/shell/src/audio/synth.ts";
 import { type Body, ENDS, type Ev, type Fight, type Shown } from "../fight/beam.ts";
-import { CARDS } from "../fight/cards.ts";
+import { CARDS, KEPT } from "../fight/cards.ts";
 import { cameDown } from "../fight/moves.ts";
 import { cardOf } from "../fight/door.ts";
 import { isStuck } from "../fight/moves.ts";
@@ -217,19 +217,21 @@ const PATCHES: Readonly<Record<string, Patch>> = {
 
 // ---- a card's own note ----------------------------------------------------------------------------------------------
 
-/** The white keys from his lowest up, the second A of a piano: one for each key there is, and a few over. */
-const WHITE: readonly number[] = Array.from({ length: 73 }, (_, i) => i + 33).filter((midi) => ![1, 3, 6, 8, 10].includes(midi % 12));
+/** The white keys from his lowest up, the first E of a piano: one for each key there is, and a few over. */
+const WHITE: readonly number[] = Array.from({ length: 81 }, (_, i) => i + 28).filter((midi) => ![1, 3, 6, 8, 10].includes(midi % 12));
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 /** Each hand's cards lie on keys side by side, dealt by steps of `by`, so that cards that come early in the table sound well together. */
 const KEY_OF: ReadonlyMap<string, number> = (() => {
   const keys = new Map<string, number>();
   for (const [who, least] of [["his", 3], ["both", 1], ["hers", 2]] as const) {
-    const mine = Object.entries(CARDS).filter(([, c]) => c.by === who && c.build !== "curse").map(([id]) => id);
+    const mine = KEPT.filter((id) => CARDS[id]!.by === who && CARDS[id]!.build !== "curse");
     const from = keys.size;
     let by: number = least;
     while (gcd(by, mine.length) !== 1) by++;
     mine.forEach((id, n) => keys.set(id, WHITE[Math.min(WHITE.length - 1, from + ((n * by) % mine.length))]!));
   }
+  // One that is no longer to be had sounds like another of the same hand: only a run that was saved with it still plays it.
+  for (const [id, c] of Object.entries(CARDS)) if (c.gone === true) keys.set(id, keys.get(KEPT.find((x) => CARDS[x]!.by === c.by)!)!);
   return keys;
 })();
 /** The note a card is: clean once it is tuned, a little sour before. */
@@ -316,6 +318,7 @@ function heardIn(ev: Ev, shown: Shown, was: Fight | null = null): SoundAsk[] {
         case "hang": return was?.who.find((w) => w.uid === ev.uid)?.hung === true ? [{ sound: "pulls", after: at, rate: 0.8 }] : [{ sound: "grabs", after: at, rate: heft(one) }];
         case "tug": return [...(ev.far > 0 ? steps(6, 40, 70, -2, 0, foot) : []), { sound: "pulls", after: at }, { sound: "pulls", after: at + 170, rate: 0.88 }];
         case "put": return [{ sound: "heaves", after: wind }, { sound: "oranges", after: at }, ...steps(5, at + 160, 92, -5)];
+        case "out": return [{ sound: "note.1", after: wind, rate: semis(3), gain: -7 }, { sound: "climbs", after: wind, rate: heft(one) }, { sound: "gets.on", after: at, rate: heft(one), gain: -3 }, { sound: "crate.on", after: at + 60, rate: 0.9, gain: -6 }];
         case "settle": return [{ sound: "munches", after: Math.max(0, at - 130) }];
         case "walk": return ev.far === 0 ? steps(1, 60, 0, -3, 0, foot) : steps(foot === "slippers" ? ev.far : ev.far * 2, wind + 60, foot === "slippers" ? 150 : 75, -1, 0, foot);
         case "run": return ev.far === 0 ? steps(1, 60, 0, -3, 0, foot) : steps(ev.far, wind + 34, 68, 1, 0, foot);
@@ -337,8 +340,12 @@ function heardIn(ev: Ev, shown: Shown, was: Fight | null = null): SoundAsk[] {
     case "thing": return [{ sound: "note.5", after: wind, rate: semis(3), gain: -8 }, { sound: "note.5", after: at, rate: semis(10), gain: -8 }];
     case "cake": return [{ sound: "slips", after: wind }, { sound: "over", after: at }, { sound: "fall", after: land, rate: 0.75 }, { sound: "slips", after: land + 40, rate: 0.6 }];
     case "crack": return [{ sound: "snaps", after: at }];
+    // The lid claps open, he goes through the strings, and they ring on after him.
+    case "in": return [{ sound: "crate.on", after: wind, rate: 0.8 }, { sound: "slips", after: wind + 40, rate: 0.8 }, { sound: "fall", after: at, rate: heft(one), gain: -2, dip: 5 }, ...[-12, -5, 0, 3].map((n, i): SoundAsk => ({ sound: "note.1", after: at + 14 * i, rate: semis(n), gain: -5 }))];
+    // The hammer on him, and the string he sits on: each key after the one before it is a step higher.
+    case "strike": return [{ sound: "knocks", after: at, rate: 1.25 }, { sound: "note.3", after: at, rate: semis(degree(Math.min(14, ev.nth - 1)) - 5), gain: Math.min(2, -3 + ev.nth) }];
     // Only a crate put on says how it came to this (beam.ts `put`); a card that changes nothing one can see is heard by its note.
-    case "stay": return shown.nth === undefined ? [] : [{ sound: "crate.on", after: at }];
+    case "stay": return was !== null && shown.fight.just.back > was.just.back ? [{ sound: "heaves" }, { sound: "groans", after: 180, rate: 1.15, gain: -5 }] : shown.nth === undefined ? [] : [{ sound: "crate.on", after: at }];
   }
   return [];
 }

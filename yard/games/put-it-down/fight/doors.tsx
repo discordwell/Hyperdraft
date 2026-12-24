@@ -12,7 +12,7 @@ import { BAR_H, usePace } from "../client/parts.tsx";
 import { type Fit, phoneFight } from "../client/phone.ts";
 import { INK } from "../client/skin.tsx";
 import { NOTE } from "../content/says.ts";
-import { type Fight, isThing, over } from "./beam.ts";
+import { type Fight, isThing, over, onFloor } from "./beam.ts";
 import { saysOf } from "./behind.ts";
 import { KINDS } from "./foes.ts";
 import { noteAt } from "./landings.ts";
@@ -38,7 +38,7 @@ function Note({ f, goes, top, fit }: { readonly f: Fight; readonly goes: number;
   fell.current = won && (fell.current || busy);
   if (box === undefined || p === null) return null;
   const phone = fit.k < 1, rect = phone ? phoneFight(box).rect : { x: 16, y: BAR_H + 12 + (f.lesson ? 96 : 0), w: box.w - 32, h: box.h - 286 - BAR_H - 24 };
-  const l = layIn(rect), at = noteAt({ floor: l.floor, wide: rect.w + 2 * rect.x, under: top + 52 * fit.q + 6, q: fit.q, stand: f.who.filter((w) => w.place < 0 && w.side === 0 && !isThing(w) && w.hung !== true).length + goes }, p.w / p.h);
+  const l = layIn(rect), at = noteAt({ floor: l.floor, wide: rect.w + 2 * rect.x, under: top + 52 * fit.q + 6, q: fit.q, stand: f.who.filter((w) => onFloor(w) && w.side === 0 && !isThing(w) && w.hung !== true).length + goes }, p.w / p.h);
   const down = l.floor + 34 - at.y - at.h, falls: CSSProperties = !fell.current ? {} : pace === 0 ? { opacity: 0 } : { animation: `pid-note-falls ${FALLS.ms * pace}ms cubic-bezier(.4, .1, .6, 1) ${FALLS.from * pace}ms both` };
   return (
     <>

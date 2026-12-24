@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { bare, entryFaults } from "../../../../packages/wiki/src/entries.ts";
 import { ARTIFACTS } from "../../content/artifacts.ts";
 import { TURN } from "../../content/says.ts";
-import { CARDS } from "../../fight/cards.ts";
+import { CARDS, KEPT } from "../../fight/cards.ts";
 import { GROUPS, KINDS } from "../../fight/foes.ts";
 import { entries } from "../../wiki/book.ts";
 import { terms } from "../../wiki/terms.ts";
@@ -18,7 +18,7 @@ const ids = (of: readonly { readonly id: string }[]): readonly string[] => of.ma
 
 test("every key, person, thing, word and fight of the game has its page, and no link leads nowhere", () => {
   expect(entryFaults(entries)).toEqual([]);
-  expect(ids(entries.cards)).toEqual(Object.keys(CARDS).sort());
+  expect(ids(entries.cards)).toEqual([...KEPT].sort());
   expect(ids(entries.foes)).toEqual(Object.keys(KINDS).filter((id) => KINDS[id]!.thing !== true).sort());
   expect(ids(entries.relics)).toEqual(Object.keys(ARTIFACTS).sort());
   expect(ids(entries.words)).toEqual(terms.terms.map((t) => t.id).sort());

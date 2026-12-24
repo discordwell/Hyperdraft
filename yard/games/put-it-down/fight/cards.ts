@@ -27,7 +27,9 @@ export type Piano = {
   shut(end: End): void;
   /** Everybody on the floor gets on. */
   mount(): void;
-  /** Everybody to the middle; to the end that is not this one; to where the other end is; to where he stood when the turn began. */
+  /** Whoever has the middle seat falls into the piano, and each key played takes so much more off him than the last. */
+  inside(each: number): void;
+  /** Everybody round the middle seat; to the end that is not this one; to where the other end is; to where he stood when the turn began. */
   sing(): void;
   back(end: Which): void;
   mirror(): void;
@@ -81,7 +83,11 @@ export const FIGHT_VERBS = {
   shut: verb<E, Piano>({ run: (c, p) => c.shut(p.e), words: (p) => `Nothing falls off ${his(p.e)} end this turn`, worth: () => 4 }),
   door: verb<N, Piano>({ run: (c, p) => c.just("door", p.n), words: (p) => `The next ${p.n === 1 ? "one" : p.n} who fall off this turn get on again at the other end`, worth: (p) => p.n * 3 }),
   mount: verb<object, Piano>({ run: (c) => c.mount(), words: () => "Everybody on the floor gets on where he stands", worth: () => 6 }),
-  sing: verb<object, Piano>({ run: (c) => c.sing(), words: () => "Everybody on it goes to the middle and sits down there", worth: () => 7 }),
+  // It said "the middle", and three people sat in it: the seat has a name, and one of them has it.
+  sing: verb<object, Piano>({ run: (c) => c.sing(), words: () => "Everybody on it sits down round the middle seat", worth: () => 7 }),
+  inside: verb<N, Piano>({ run: (c, p) => c.inside(p.n), words: (p) => `Whoever has the middle seat falls into the piano, for this turn and the next. Each key you play takes ${p.n} more off him than the last`, worth: (p) => p.n * 0.7 }),
+  seat: verb<N, Piano>({ run: (c, p) => c.stay("seat", p.n), words: (p) => `From now on every slide that begins on the middle seat${p.n > 1 ? " or right beside it" : ""} counts three times`, worth: (p) => 6 + p.n * 2 }),
+  heft: verb<N, Piano>({ run: (c, p) => c.just("back", p.n), words: (p) => `This turn each strength of his makes every slide count ${places(p.n)} more, instead of carrying`, worth: (p) => p.n * 6 }),
   back: verb<W, Piano>({ run: (c, p) => c.back(p.e), words: (p) => `Everybody on it steps back from ${of(p.e, (e) => `${his(e)} end`, "it")}, as far as there is room`, worth: () => 6 }),
   mirror: verb<object, Piano>({ run: (c) => c.mirror(), words: () => "Everybody and everything on it changes ends", worth: () => 7 }),
   rewind: verb<object, Piano>({ run: (c) => c.rewind(), words: () => "Whoever was on it when this turn began is there again, and stands where he stood", worth: () => 8, reads: ["tip"] }),
@@ -105,14 +111,15 @@ export const FIGHT_VERBS = {
 type Does = UseOf<typeof FIGHT_VERBS>[];
 export type By = "his" | "hers" | "both";
 /** `by`: who pays its cost; both pay half of it each. `stays`: it is played once and holds for the whole fight. */
-export type Key = Card & { readonly by: By; readonly stays?: true };
+/** `gone`: no page offers, sells or tells of it any more, but whoever has one in a run goes on playing it: its rarity is one that is not offered. */
+export type Key = Card & { readonly by: By; readonly stays?: true; readonly gone?: true };
 type Up = { readonly cost?: number; readonly does?: Does };
-const key = (rarity: Card["rarity"], build: string, by: By, cost: number, does: Does, up: Up, more: { readonly stays?: true } = {}): Key => ({ rarity, build, by, cost, does, up: [up], ...more });
-const once = { stays: true } as const;
+const key = (rarity: Card["rarity"], build: string, by: By, cost: number, does: Does, up: Up, more: { readonly stays?: true; readonly gone?: true } = {}): Key => ({ rarity, build, by, cost, does, up: [up], ...more });
+const once = { stays: true } as const, gone = { gone: true } as const;
 
 /**
  * The first ten, and then the ways to win: `rock`, there and back, the same people again and again; `crates`, what rolls through all of them; `music`,
- * they sit together and somebody plays; `one`, a steep fall at one end; `low`, rungs are spent on purpose.
+ * they sit together and somebody plays; `seat`, who has the middle seat; `one`, a steep fall at one end; `low`, rungs are spent on purpose.
  */
 export const CARDS: Readonly<Record<string, Key>> = {
   brace: key("starter", "starter", "his", 1, [{ v: "carry", e: 0, n: 3 }], { does: [{ v: "carry", e: 0, n: 5 }] }),
@@ -139,17 +146,22 @@ export const CARDS: Readonly<Record<string, Key>> = {
   aside: key("common", "crates", "his", 1, [{ v: "choose" }, { v: "back", e: "chosen" }, { v: "crate", e: "chosen", n: 1 }], { does: [{ v: "choose" }, { v: "back", e: "chosen" }, { v: "crate", e: "chosen", n: 2 }] }),
   round: key("rare", "crates", "his", 1, [{ v: "round", n: 1 }, { v: "choose" }, { v: "crate", e: "chosen", n: 1 }], { does: [{ v: "round", n: 1 }, { v: "choose" }, { v: "crate", e: "chosen", n: 3 }] }, once),
 
-  three: key("common", "music", "both", 2, [{ v: "sing" }, { v: "carry", e: 0, n: 2 }, { v: "carry", e: 1, n: 2 }], { does: [{ v: "sing" }, { v: "carry", e: 0, n: 3 }, { v: "carry", e: 1, n: 3 }, { v: "draw", n: 1 }] }),
+  three: key("common", "seat", "both", 2, [{ v: "sing" }, { v: "carry", e: 0, n: 2 }, { v: "carry", e: 1, n: 2 }], { does: [{ v: "sing" }, { v: "carry", e: 0, n: 3 }, { v: "carry", e: 1, n: 3 }, { v: "draw", n: 1 }] }),
   play: key("common", "music", "hers", 1, [{ v: "chorus", n: 14, per: "sits" }], { does: [{ v: "chorus", n: 19, per: "sits" }] }),
   hum: key("common", "music", "his", 0, [{ v: "chorus", n: 10, per: "one" }, { v: "draw", n: 1 }], { does: [{ v: "chorus", n: 16, per: "one" }, { v: "draw", n: 1 }] }),
   encore: key("uncommon", "music", "his", 1, [{ v: "chorus", n: 15, per: "music", each: 40 }], { does: [{ v: "chorus", n: 20, per: "music", each: 55 }] }),
   quiet: key("common", "music", "hers", 0, [{ v: "chorus", n: 8, per: "one" }, { v: "quiet" }, { v: "draw", n: 1 }], { does: [{ v: "chorus", n: 8, per: "one" }, { v: "quiet" }, { v: "draw", n: 2 }] }),
   tune: key("uncommon", "music", "hers", 1, [{ v: "tune", n: 10, more: 22 }], { does: [{ v: "tune", n: 14, more: 29 }] }, once),
+  inyougo: key("uncommon", "seat", "hers", 1, [{ v: "inside", n: 12 }], { does: [{ v: "inside", n: 18 }] }),
+  bestseat: key("uncommon", "seat", "his", 1, [{ v: "seat", n: 1 }], { does: [{ v: "seat", n: 2 }] }, once),
+
   near: key("rare", "one", "hers", 0, [{ v: "slick" }], { does: [{ v: "slick" }, { v: "draw", n: 1 }] }, once),
 
   heave: key("common", "one", "his", 1, [{ v: "full", e: 0 }], { does: [{ v: "full", e: 0 }, { v: "soap", n: 2 }] }),
   hoist: key("common", "one", "hers", 1, [{ v: "full", e: 1 }, { v: "draw", n: 1 }], { does: [{ v: "full", e: 1 }, { v: "draw", n: 2 }] }),
-  drop: key("common", "one", "his", 1, [{ v: "letgo", n: 2 }, { v: "draw", n: 1 }], { does: [{ v: "letgo", n: 4 }, { v: "draw", n: 1 }] }),
+  yourback: key("common", "one", "his", 1, [{ v: "heft", n: 1 }], { does: [{ v: "heft", n: 2 }] }),
+  // Counterweight has the same 2 rungs, and a crate.
+  drop: key("starter", "one", "his", 1, [{ v: "letgo", n: 2 }, { v: "draw", n: 1 }], { does: [{ v: "letgo", n: 4 }, { v: "draw", n: 1 }] }, gone),
   foot: key("common", "rock", "hers", 1, [{ v: "shut", e: 1 }, { v: "more", n: 1 }], { cost: 0 }),
   startle: key("common", "one", "hers", 1, [{ v: "boo", n: 6 }], { does: [{ v: "boo", n: 10 }] }),
   shake: key("uncommon", "one", "hers", 1, [{ v: "shake", n: 17 }], { does: [{ v: "shake", n: 25 }] }),
@@ -165,6 +177,9 @@ export const CARDS: Readonly<Record<string, Key>> = {
   second: key("rare", "low", "his", 0, [{ v: "crack", n: 1 }, { v: "more", n: 1 }], { does: [{ v: "crack", n: 1 }, { v: "more", n: 1 }, { v: "draw", n: 1 }] }),
   stuck: { rarity: "curse", build: "curse", by: "both", cost: null, does: [], up: [] },
 };
+
+/** The keys there are to be had, and told of. */
+export const KEPT: readonly string[] = Object.keys(CARDS).filter((id) => CARDS[id]!.gone !== true);
 
 /** Where a key lies among the others: his to the left and hers to the right, as the low and the high ones do. */
 export const pitch = (id: string): number => ({ his: 0, both: 1, hers: 2 })[CARDS[id]!.by];

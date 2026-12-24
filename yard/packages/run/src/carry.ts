@@ -32,11 +32,14 @@ export function printOf<G extends Game>(book: Book<G>, run: Run<G>, ...more: rea
   return h.toString(16).padStart(8, "0");
 }
 
-/** Whether `was` can be read as `now` is: every field is there, and of its kind. */
-function fits(now: unknown, was: unknown): boolean {
-  if (now === null) return true;
-  if (Array.isArray(now)) return Array.isArray(was) && (now.length === 0 || was.every((x) => now.some((y) => fits(y, x))));
-  if (isFields(now)) return isFields(was) && Object.entries(now).every(([k, v]) => k in was && fits(v, was[k]));
+/**
+ * Whether `was` can be read as `now` is: every field is there, and of its kind. What is null in one of them may be anything in the other. `listed`: it stands in a list, and what
+ * it holds in turn may have one of several forms (what somebody means to do), so that is not looked into: a fight began again because nobody in a new one meant to jump.
+ */
+function fits(now: unknown, was: unknown, listed = false): boolean {
+  if (now === null || was === null) return true;
+  if (Array.isArray(now)) return Array.isArray(was) && (now.length === 0 || was.every((x) => now.some((y) => fits(y, x, true))));
+  if (isFields(now)) return isFields(was) && Object.entries(now).every(([k, v]) => k in was && (listed && isFields(v) ? was[k] === null || isFields(was[k]) : fits(v, was[k])));
   return typeof now === typeof was;
 }
 

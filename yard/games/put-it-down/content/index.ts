@@ -63,8 +63,8 @@ export const book: Book<Mine> = {
     if (w.s.path.length >= WEDDING && !w.s.shown.events.includes("wedding")) w.s.shown.events.push("wedding");
     return {};
   },
-  // The first three offered pay for three of the four ways: what a deck can be about is seen before anything is taken. From then on one of the three offered is of the way the deck holds most of.
-  offers: { uncommon: { fight: 35, hard: 60 }, rare: { start: 4, climb: 2, hard: 8 }, upgraded: [0.1], first: ["rock", "longway", "tune", "worn"], leans: 1 },
+  // The first three offered pay for three of the five ways: what a deck can be about is seen before anything is taken. From then on one of the three offered is of the way the deck holds most of.
+  offers: { uncommon: { fight: 35, hard: 60 }, rare: { start: 4, climb: 2, hard: 8 }, upgraded: [0.1], first: ["rock", "longway", "tune", "bestseat", "worn"], leans: 1 },
   shop: {
     price: { card: { common: 20, uncommon: 30, rare: 45 }, artifact: 50, vary: 0.1, sale: 0.5 },
     shelf: { common: 2, uncommon: 2, rare: 1, artifacts: 1, build: { n: 1, odds: { common: 1, uncommon: 1 } } }, removal: { price: 20, more: 10 },

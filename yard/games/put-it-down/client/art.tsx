@@ -84,12 +84,13 @@ function empty(key: string): Drawn {
   return shape(`<path d="M8 8H92V92H8Z" fill="none" stroke="${INK.dust}" stroke-width="4" stroke-dasharray="10 8"/>`);
 }
 
-const GROUNDS: Readonly<Record<string, string>> = { starter: INK.band2, rock: INK.tile, crates: INK.ochre, music: INK.leaf, one: INK.band, low: INK.rust, curse: INK.plum };
+const GROUNDS: Readonly<Record<string, string>> = { starter: INK.band2, rock: INK.tile, crates: INK.ochre, music: INK.leaf, seat: INK.slate, one: INK.band, low: INK.rust, curse: INK.plum };
 /** The symbol of each thing a key does, for the picture that stands in for a painted one. */
 const DRAWN_BY: Readonly<Record<keyof typeof FIGHT_VERBS, string>> = {
   choose: "crate", crate: "crate", smash: "hitBy", hit: "hitBy", prop: "prop", round: "round", push: "push", boo: "startle", shake: "shake", slick: "near",
   carry: "hold", spend: "lend", burst: "burst", one: "one", straps: "straps", full: "up", letgo: "drop", soft: "soft", crack: "crack", worn: "worn",
   more: "again", again: "again", fro: "rock", soap: "far", shut: "shut", door: "round", mount: "mount", sing: "middle", back: "runs", mirror: "swap", rewind: "back",
+  inside: "inside", seat: "bestseat", heft: "heft",
   chorus: "note", quiet: "quiet", tune: "notes", draw: "draw",
 };
 /** A card's: the first thing it does, on the ground of its build. */

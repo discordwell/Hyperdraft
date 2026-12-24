@@ -17,8 +17,8 @@ const RUN: Readonly<Record<string, () => State>> = {
   ...Object.fromEntries(Object.keys(EVENTS).map((id) => [id, () => ({ ...hurt(), place: { at: "event", id } }) as State])),
   rest: () => ({ ...hurt(), place: { at: "rest" } }) as State,
   find: () => ({ ...chart(), asks: [{ ask: "offer", from: "find", gold: 0, mended: 0, gained: null, cards: null, artifacts: ["sewing", "bowl"] }] }) as State,
-  offer: () => ({ ...chart(), asks: [{ ask: "offer", from: "fight", gold: 0, mended: 0, gained: null, cards: [{ id: "andup", level: 1 }, { id: "drop", level: 0 }], artifacts: null }] }) as State,
-  shop: () => ({ ...chart(), place: { at: "shop", shelf: { cards: [{ id: "andup", level: 1, price: 20, sale: false }, { id: "drop", level: 0, price: 16, sale: true }], artifacts: [], odd: [], removal: 20 } } }) as State,
+  offer: () => ({ ...chart(), asks: [{ ask: "offer", from: "fight", gold: 0, mended: 0, gained: null, cards: [{ id: "inyougo", level: 1 }, { id: "yourback", level: 0 }], artifacts: null }] }) as State,
+  shop: () => ({ ...chart(), place: { at: "shop", shelf: { cards: [{ id: "inyougo", level: 1, price: 20, sale: false }, { id: "yourback", level: 0, price: 16, sale: true }], artifacts: [], odd: [], removal: 20 } } }) as State,
   lost: () => ({ ...hurt(), health: 0, place: { at: "end", won: false } }) as State,
 };
 const SIZES = [[1440, 800], [1280, 692], [844, 390], [740, 340]] as const;

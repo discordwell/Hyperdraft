@@ -26,7 +26,7 @@ test("every key says what it does, before and after it is tuned, and no two do t
 // Seven of the first ten keys once did what the hand does for nothing, and the keys did not matter (12-24).
 test("no key tips the piano: that is the hand's", () => {
   for (const id of Object.keys(CARDS).filter((x) => CARDS[x]!.build !== "curse")) for (const plus of ["", "+"]) {
-    const f = { ...landing([7, 7], [["sitter", 2, 90], ["crate", 5], ["widow", 7, 90]], [`${id}${plus}`]), breath: [4, 4] as [number, number], made: { swing: 1, crate: 1, music: 1, rung: 1 } };
+    const f = { ...landing([7, 7], [["sitter", 2, 90], ["aunt", 4, 90], ["crate", 5], ["widow", 7, 90]], [`${id}${plus}`]), breath: [4, 4] as [number, number], made: { swing: 1, crate: 1, music: 1, rung: 1 } };
     const a = door.legal(f).find((x) => x.kind === "play")!;
     expect([id, door.step(f, a).state.h]).toEqual([id, [7, 7]]);
   }
