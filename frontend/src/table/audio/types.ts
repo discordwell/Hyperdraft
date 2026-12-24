@@ -65,6 +65,8 @@ export type Place<B extends Board = Board> = { page: 'door' | 'run' } | { page: 
 export interface Moment<B extends Board = Board> {
   is: 'move' | 'beat';
   step: Step<B>;
+  /** The match, of which it is one: for what sounds other the third time. A test that makes a moment by hand may leave it out. */
+  steps?: readonly Step<B>[];
   beat: Beat | null;
   before: B;
   after: B;

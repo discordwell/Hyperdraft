@@ -53,7 +53,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   const [foe, setFoe] = useState(was.foe);
   const [asked] = useSearchParams(), hookUp = asked.get('guest') === 'foe'; // from the shelf's "Hook it up"
   const [watch, setWatch] = useState(false);
-  const { busy, failed, open } = useOpening();
+  const { busy, failed, come, open } = useOpening();
   const left = leftMatches()[game.id];
   const decks = useMemo(() => new Map(served.decks.map((d) => [d.id, d])), [served]);
   const sideOf = (deck: string) => decks.get(deck)?.side ?? null;
@@ -78,13 +78,13 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   const [ready, setReady] = useState(!DoorTop || hookUp);
   /** The ready decks lie where the game's own way in was, which steps aside, and the other way round: the page is where it was. */
   const page = useRef<HTMLElement>(null), swaps = (on: boolean) => { setReady(on); page.current?.closest('.t-table')?.scrollTo?.({ top: 0, behavior: 'smooth' }); };
-  const goOn = left && (
+  const goOn = left && !(left.run && game.keepsRun?.(left.run)) && (
     <Link className="t-button t-continue" to={playOf(left.id)}><b>Continue</b> <span>{left.you} v {left.foe}, {typeof left.turn === 'string' ? left.turn[0].toLowerCase() + left.turn.slice(1) : `turn ${left.turn}`}</span></Link>
   );
   return (
     <main className="t-door" ref={page}>
       <div className="t-door-picture" aria-hidden>
-        {Picture ? <Picture you={you} foe={foe} going={busy !== null} picks={ready} decks={served.decks} /> : <Painting art={decks.get(you)?.art} width={1280} />}
+        {Picture ? <Picture you={you} foe={foe} going={busy !== null && !come} picks={ready} decks={served.decks} /> : <Painting art={decks.get(you)?.art} width={1280} />}
       </div>
       <nav className="t-door-nav"><Link to={DRAFT}>All card games</Link>{game.wiki && <Link className="t-button t-door-wiki" to={wikiOf(game.id)}><BookSign /> Wiki</Link>}</nav>
       <header className="t-door-head">

@@ -12,6 +12,16 @@ import type { Move } from '../../types';
 import type { Box } from './layout';
 import type { FinanceBoard } from './types';
 
+/** Several of them press by press (2026-12-24: the second one pressed let go of the first): while one of mine is held that can attack the next one
+ *  goes with him, and while they are lined up each more that is pressed goes too, and one of them that is pressed goes home. */
+export function together(pressed: string, held: string | null, moves: readonly Move[], { you }: FinanceBoard): readonly Move[] {
+  const does = (id: string, kind: 'send' | 'back') => moves.find((m) => m.source === id && m.kind === kind && m.why_not === null);
+  if (pressed === held || (held !== null && !you.floor.includes(held))) return [];
+  const home = does(pressed, 'back'), goes = does(pressed, 'send'), first = held === null ? undefined : does(held, 'send');
+  if (home || !goes) return home ? [home] : [];
+  return first ? [first, goes] : moves.some((m) => m.kind === 'back' && m.why_not === null) ? [goes] : [];
+}
+
 type Point = { x: number; y: number };
 /** So much of its width has to be gone through along the row, and along is so many times as far across as up: for the first one more strictly
  *  than for those after it, where the hand is on its way already. The way is looked at in pieces of so many px, or a hand that trembles would go

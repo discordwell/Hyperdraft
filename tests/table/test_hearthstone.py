@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 import random
 from math import inf
-from pathlib import Path
 
 import pytest
 
@@ -18,6 +17,7 @@ from src.table.games.hearthstone import COUNTS, GAME, Hearthstone, _cheaper, _st
 from src.table.guest import Guest, Seat, new_code
 from src.table.match import Match
 from src.table.thinking import look_twice, think, weigh
+from tests.client import client_source
 
 
 def table(mine: str = "Mage", theirs: str = "Warrior") -> tuple[Hearth, int, int]:
@@ -1263,5 +1263,5 @@ def test_a_bot_leaves_mirror_maiden_what_she_is_beside_a_smaller_minion(level):
 
 def test_every_painting_of_the_game_has_its_figure_cut_out():
     """Without an outline the whole painting is set in lead, and at the size of the table nobody sees who stands there."""
-    cut = json.loads((Path(__file__).parents[2] / "frontend/src/table/games/hearthstone/glass/outlines.json").read_text())
+    cut = json.loads(client_source("games/hearthstone/glass/outlines.json"))
     assert {c.art.split("/")[-1] for c in CARDS.values()} - set(cut) == set()

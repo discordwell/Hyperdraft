@@ -87,8 +87,8 @@ export function WithWiki({ game, page: name, children }: { game: GameModule; pag
   );
 }
 
-/** A wiki that trips is shut again, and the match goes on. */
-class Shut extends Component<{ onFail: () => void; children: ReactNode }, { tripped: boolean }> {
+/** A wiki that trips is shut again, and the match goes on; the picture of a door that trips in it is left out, and the wiki stands. */
+export class Shut extends Component<{ onFail: () => void; children: ReactNode }, { tripped: boolean }> {
   state = { tripped: false };
   static getDerivedStateFromError = () => ({ tripped: true });
   componentDidCatch(why: unknown) {
