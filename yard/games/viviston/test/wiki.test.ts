@@ -897,6 +897,14 @@ const NAMED: Readonly<Record<string, () => void>> = {
     const near = { ...s, foes: s.foes.filter((f) => f.kind !== "cable") }, again = end(press(near, `grab:${freeHands(near)[0]}:f1`));
     expect([hullOf(again) > 0, hullOf(again) < hullOf(s), cables(again)]).toEqual([true, true, 0]);
   },
+  glasshouse: () => {
+    const pane = numberOf("glasshouse", "pane"), at = (s: ReturnType<typeof board>): number => (s.foes[0]?.max ?? 0) - (hullOf(s) as number);
+    // Two hits that are enough together, and more than enough; then the next one.
+    let s = board({ hand: ["palm", "palm", "palm"], foes: ["glasshouse"], things: [pane - 1, pane, 1].map((n, i) => ({ kind: "wreck", of: "picket", n, in: `a${i}` })) });
+    const seen = s.things.map((x, i) => { s = press(s, `throw:${x.id}:f1`); return [i, at(s)]; });
+    expect(seen).toEqual([[0, pane - 1], [1, pane], [2, pane + 1]]);
+    expect(at(end(board({ hand: ["palm:30", "palm:30"], foes: ["glasshouse"], on: { a0: "f1", a1: "f1" } })))).toBe(pane);
+  },
   orchard: () => {
     const t = board({ hand: ["palm:200"], foes: ["orchard"], on: { a0: "f1" } }), hung = t.things.map((x) => x.id), s = end(t);
     expect([s.over, hung.length > 1]).toEqual(["won", true]);

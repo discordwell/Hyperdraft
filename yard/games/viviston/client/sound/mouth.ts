@@ -107,11 +107,17 @@ function creep(): void {
 /** How far, in dB: before what comes, and for as long as something waits; and how often a step of that is taken, in ms: more often than a dip of the music holds. */
 const DRAWS = 9, WAITS = 6, EACH = 90;
 let drawing: ReturnType<typeof setInterval> | undefined, coming: { readonly from: number; readonly ms: number } | null = null, waiting = false;
+/** A light of the city goes out, and that is the quietest sound there is: all music draws back so far for as long as somebody still hums, over so many ms at first (asked for so, 2026-12-24). */
+const DARK = { dB: 20, ms: 900, in: 150 } as const;
+let darkens = { from: 0, until: 0 };
+const dimmed = (now: number): number => (now < darkens.until ? DARK.dB * Math.min(1, (now - darkens.from) / DARK.in) : 0);
+/** One goes out, or some of them, so many ms from now. */
+export function dims(after = 0): void { setTimeout(() => { const now = performance.now(); darkens = { from: now < darkens.until ? darkens.from : now, until: now + DARK.ms }; drawsOn(); }, after); }
 function draws(): void {
-  const t = coming === null ? 1 : (performance.now() - coming.from) / coming.ms;
+  const now = performance.now(), t = coming === null ? 1 : (now - coming.from) / coming.ms;
   if (t >= 1) coming = null;
-  if (coming === null && !waiting) { clearInterval(drawing); drawing = undefined; return; }
-  if (!document.hidden && settings().effects > 0) hand?.sink(Math.max(waiting ? WAITS : 0, coming === null ? 0 : DRAWS * t * (2 - t)));
+  if (coming === null && !waiting && now >= darkens.until) { clearInterval(drawing); drawing = undefined; return; }
+  if (!document.hidden && settings().effects > 0) hand?.sink(Math.max(waiting ? WAITS : 0, coming === null ? 0 : DRAWS * t * (2 - t), dimmed(now)));
 }
 const drawsOn = (): void => { drawing ??= setInterval(draws, EACH); };
 /** The music grows thin for so many ms, a little at first; left alone it comes back by itself. 0: it is over. */
@@ -340,6 +346,12 @@ export const sound = {
   eaten(of: Fruit, i = 0): void { const after = i * RIPENS * 1.6; say("fruit.eaten", { after, gain: -2 * i, dip: 3 }); say(`fruit.${of}`, { after: after + 1000 * EATEN, rate: 0.75, gain: -1 - 2 * i }); },
   /** And one that still hung there as it was broken falls to her, the `i`th of them. */
   falls: (of: Fruit, i: number, how: How = {}): void => say(`fruit.${of}`, { gain: 1, ...how, after: (how.after ?? 0) + i * RIPENS * 1.4 }),
+  /** A pane of the Glasshouse has a crack and holds. */
+  creaks: (how: How = {}): void => say("pane.creaks", { dip: 3, ...how }),
+  /** One goes, and so many of the nine are left: the fewer, the lower. The `i`th of those that go at once. */
+  goes: (left: number, i = 0, how: How = {}): void => say("pane.goes", { rate: mix(0.84, 1.08, left / 8), gain: -1.5 * i, dip: 4, ...how, after: (how.after ?? 0) + 90 * i }),
+  /** The cracked one is whole again. */
+  heals: (how: How = {}): void => say("pane.heals", { dip: 3, ...how }),
   /** One of the three that Appeal has in its wall is seen in its niche: with what it struck her, as she remembers it, far off and a shade lower; and the niche shuts on it. */
   tried({ by, whose }: Case): void { recalls(by, whose, { gain: -9 }); say("appeal.shuts", { after: 260 }); },
   /** One of them is let out: its niche opens, and it is there with what it struck her with before (`OPENED` s later). */
@@ -348,6 +360,14 @@ export const sound = {
   mends: (near: boolean, how: How = {}): void => say("appeal.mends", { gain: near ? 0 : -7, ...how }),
   /** With each of the three that is broken a third of its wall goes. */
   third: (how: How = {}): void => say("appeal.third", { dip: 5, ...how }),
+  /** Sentence comes a step nearer, and so many turns are left before it is down: each is nearer than the one before. */
+  nears: (left: number): void => say("sentence.tolls", { gain: -2.5 * Math.min(3, left), dip: 4 }),
+  /** A block of it comes loose, the `i`th of those that do at once. */
+  sheds: (i = 0): void => say("sentence.sheds", { after: 120 * i, gain: -1.5 * Math.min(4, i), dip: 3 }),
+  /** It is down on her, everywhere at once, with so much of it; nothing in the game is heavier. */
+  downs: (harm: number): void => say("sentence.falls", { gain: mix(-6, 0, Math.min(1, harm / 100)), dip: 14 }),
+  /** The first time it lies there, lifts off her again and draws itself up. */
+  lifts: (how: How = {}): void => say("sentence.lifts", { dip: 6, ...how }),
   /** They take something of ours, or keep it off, each with a tool of their own. */
   taking: (tool: Takes, how?: How): void => say(tool, how),
   /** How near something is that creeps toward her, 0 to 1: a low pulse, until it is told null. */
@@ -397,7 +417,8 @@ export const sound = {
   take: (how?: How): void => say("take", how),
   lay: (how?: How): void => say("lay", how),
   undo: (how?: How): void => say("undo", how),
-  day: (how?: How): void => say("day", how),
+  /** A light of the city goes out: the music draws back for it. */
+  day: (how: How = {}): void => { dims(how.after); say("day", how); },
   choice: (how?: How): void => say("choice", how),
   no: (how?: How): void => say("no", how),
   /** A container of the price that she has not got. */

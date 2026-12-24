@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { GROUPS } from "../content/groups.ts";
 import { NUMBERS } from "../content/numbers.ts";
-import { start } from "../fight/engine.ts";
+import { start, step } from "../fight/engine.ts";
 import { player, playOut, PLAYERS, value, WORTH } from "../fight/players.ts";
 import type { State } from "../fight/types.ts";
 import { run } from "../content/index.ts";
@@ -105,4 +105,13 @@ it("waits with a throw that is worth more next turn, and throws at once with a h
   const s = (id: string): State => board({ hand: [`${id}:2`], deck: ["palm", "palm", "palm", "palm"], foes: [{ hull: 16, acts: [] }], things: [{ kind: "crate", in: "a0", n: 10, rib: 4 }], turn: 2 });
   const first = (id: string): string => player(K, PLAYERS.TWO, 1)(s(id)).split(":")[0] as string;
   expect([first("stillTicking"), first("palm")]).toEqual(["end", "throw"]);
+});
+
+// 2026-12-24: it put a turn together act by act, each of which had to help by itself, so a Relay Muscle was the first to act, before any hand had let go.
+it("lets hands go first where another then grips harder for it", () => {
+  let s = board({ hand: ["goodRiddance", "palm:3", "palm:3", "palm:3", "palm:3"], deck: ["palm", "palm", "palm", "palm"], foes: [{ hull: 60, pull: 14, acts: [{ t: "shot", rib: 0, n: 8 }] }], crates: 4, turn: 2 });
+  const next = player(K, PLAYERS.TWO, 1);
+  for (let i = 0; i < 20 && s.arms[0]?.on === null; i++) s = step(K, s, next(s)).state;
+  expect([s.arms[0]?.on, s.turn]).toEqual(["f1", 2]);
+  expect(s.now.let).toBeGreaterThan(1);
 });

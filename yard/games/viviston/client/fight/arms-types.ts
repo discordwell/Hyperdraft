@@ -70,6 +70,8 @@ export type Reach = {
   readonly anew?: number;
   /** What people aboard have left on it (asked for by the lead, 2026-12-23): white chalk on its palm, a small steady warm light under its skin, a broad band of worn orange webbing round its wrist. */
   readonly chalk?: boolean; readonly light?: boolean; readonly band?: boolean;
+  /** Its number, where it holds a ship: of several on one the highest lies in front (asked for so, 2026-12-24). */
+  readonly weighs?: number;
   /** It is on its way to strike, and shut. */
   readonly fist?: boolean;
   /** It lets go as this turn ends: half open already. */
