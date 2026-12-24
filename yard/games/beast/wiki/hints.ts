@@ -83,6 +83,7 @@ export const hints: Hints = {
     beast_a2_patient: "It takes the card you aim at SCP-049, but your noise goes round it. In the cage only its extra push counts, so break it with no Fright to spare.",
     beast_a2_scp_106: "The card he is behind frightens him three times over. Each other card you play moves him on by one, so bring him behind your largest scare.",
     beast_a2_director: "Each time a move of hers gets past your Block, her later hits are 2 harder. Block all of it, or take the move with a prize.",
+    beast_a2_scp_1471: "Watch the steps over its head. With one left, the next card you play brings the blow, and so does the end of your turn. Make that card one that gives Block: it works before the blow lands. Take its move with a prize, and no card costs a step that turn.",
     // ---- Act 3
     beast_a3_kennel_dog: "Your noise lands harder here, in the cage too, so run dogs in with quiet cards. The last of a pack comes in with your next turn's first card and needs bars then.",
     beast_a3_crawler: "It slips out if the door shuts with bars to spare: more than 4, or more than 1 on Hard. Put up just enough, or hold the door.",
