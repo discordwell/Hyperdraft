@@ -130,6 +130,18 @@ describe("where the points are raised", () => {
       expect(c!.note).toContain(note);
     }
   });
+  it("a trick with no symbol left is none that a room has seen: it is not stamped with nothing, and brings what it says", () => {
+    let s = dealt(PLAIN, ["kickflip"]);
+    for (let n = 0; n < 3; n++) s = plantHand(game, after(s, 1), ["kickflip"], 30);
+    const [c] = named(edit(game, s, (es) => void (lineIn(game, es.state).heckled = true)));
+    expect([c!.says, c!.brings > 0]).toEqual([c!.brings, true]);
+    expect(c!.note).not.toContain("scores nothing");
+  });
+  it("one that she is short of energy for says what it costs her, and that it scores nothing all the same", () => {
+    const [c] = named(edit(game, dealt("a1-under-hush", ["kickflip"], { parts: ["blood_tape"] }), (es) => (es.enc.player.energy = 0, void (lineIn(game, es.state).tricksThisTurn = 2))));
+    expect([c!.own, c!.says, c!.brings]).toEqual([0, 0, 0]);
+    expect(c!.note).toBe("You are short of energy: it costs you 3 health. Your next trick scores nothing.");
+  });
   it("and a plain card is raised by nothing", () => {
     const [ollie] = named(down(["ollie"]));
     expect([ollie!.raised, ollie!.own]).toEqual([undefined, ollie!.brings]);

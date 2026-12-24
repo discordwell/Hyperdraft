@@ -9,6 +9,7 @@ import { LINE_EV } from "../../../mechanics/types.ts";
 import { flat } from "../../../test/helpers/fight.ts";
 import { handNote, herOf, holdsPart, stampOf, stamped } from "../../fight.tsx";
 import client from "../../index.tsx";
+import { scoresNothing } from "../../line.tsx";
 import { mechOf } from "../../shape.tsx";
 import { pinnedOf } from "../../signs.tsx";
 import { encounterOf, faceOf } from "../../table.tsx";
@@ -35,8 +36,9 @@ export function named(s: GameState, only: number | null = null): Named[] {
     const stamp = stampOf(h, mech, holdsPart(o, "locals_only")), face = stamped(faceOf(h, h.uid, herOf(o, mech)), stamp), points = pinnedOf(face.pinned ?? "").points;
     const chips = mechOf(client.engine.observe(done(r.state)))?.line.cards.filter((c) => c.uid === h.uid).slice(lay(h.uid)) ?? [];
     if (chips.length === 0) return [];
-    // "(3 now)" after "a spin on the bar and 5 to the line for each foe" is how many foes there are, and no points.
-    const nothing = stamp?.says === "0", counts = nothing || / on the bar and (?:add |\+)[\d.]+ to the line for each/.test(h.text) ? undefined : / to the line(?:[^.]|\.\d)*\((\d+|\?) now\)/.exec(h.text)?.[1];
+    // "(3 now)" after "a spin on the bar and 5 to the line for each foe" is how many foes there are, and 15 points.
+    const nothing = scoresNothing(stamp), each = / on the bar (?:for every [^.]*? )?and (?:add |\+)([\d.]+) to the line for each(?:[^.]|\.\d)*\((\d+) now\)/.exec(h.text);
+    const counts = nothing ? undefined : each !== null ? String(Number(each[1]) * Number(each[2])) : / to the line(?:[^.]|\.\d)*\((\d+|\?) now\)/.exec(h.text)?.[1];
     // Points another card of hers lays on this one as it is played (Grudge, for the Grip it spends) are in that one's words.
     const others = flat(r.events).some((e) => e.e === "mech" && e.ev === LINE_EV.fired && (e.about as { readonly card?: number } | undefined)?.card !== (h.uid as number) && / (?:in)?to the line/.test(e.told ?? ""));
     // How often it goes off stands on its stamp, or under the pointer where the stamp has something else to say.
