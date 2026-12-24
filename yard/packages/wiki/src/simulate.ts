@@ -230,7 +230,7 @@ function simulated(game: Game, seeds: number, only: readonly CaseId[] | undefine
   const out = new Map<EnemyId, Track[]>();
   const sceneOut = new Map<CaseId, Track[]>();
   for (const id of only ?? sim.cases) {
-    const def = game.content.cases[id]!;
+    const def = sim.game.content.cases[id]!;
     const ownOnHard = [def.enemies, ...[...def.waves, ...(def.hardWaves ?? [])].map((w) => w.enemies)].some((all) => all.some((e) => e.hardOpensWith !== undefined));
     for (let s = 1; s <= seeds; s++) {
       const r = rand(s * 2654435761 + id.length);
