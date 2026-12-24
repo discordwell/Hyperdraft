@@ -545,6 +545,8 @@ const flat = (blocks: readonly LogEntry[], out: GameEvent[] = []): GameEvent[] =
   }
   return out;
 };
+/** What comes of the steps that fill among these. */
+const ofSteps = (blocks: readonly LogEntry[]): GameEvent[] => blocks.flatMap((x) => (!("block" in x) ? [] : x.block === "caseStep" ? flat(x.children) : ofSteps(x.children)));
 
 /** The action taken; null where it closes the last act's boss case, which only a run that came that far can end on. */
 export function stepped(game: Game, state: GameState, did: LegalAction): { readonly state: GameState; readonly events: readonly EventBlock[] } | null {
@@ -581,9 +583,10 @@ export function checkEnd({ game }: Instrumented, state: GameState, end: LegalAct
   if (plan.falls !== (ended?.e === "encounterEnded" && ended.result === "loss")) say(`${plan.falls ? "says you fall" : "says you stand"}, and the case ${ended === undefined ? "goes on" : `ends in a ${ended.e === "encounterEnded" ? ended.result : ""}`}`);
   if (plan.falls) return { checked: true, bad };
   if (plan.closes && goesOn) say("says the case closes, and it goes on");
-  // Up to the draw of the next turn: what comes after it nobody knows yet.
+  // Up to the draw of the next turn: what comes after it nobody knows yet. A step that fills as the turn opens is told, with what your Habits make of it.
+  const filled = new Set(ofSteps(real.events));
   const opens = events.findIndex((e) => e.e === "turnStarted");
-  const draws = events.findIndex((e, i) => i > opens && (e.e === "energy" || (e.e === "shuffled" && e.from === "discard") || e.e === "triggered" || (e.e === "cardMoved" && e.to === "hand")));
+  const draws = events.findIndex((e, i) => i > opens && (e.e === "energy" || (e.e === "shuffled" && e.from === "discard") || (e.e === "triggered" && !filled.has(e)) || (e.e === "cardMoved" && e.to === "hand")));
   // What a won case mends is the close's, and the receipt says it.
   const close = events.findIndex((e) => e.e === "encounterEnded");
   const until = close !== -1 ? events.slice(0, close) : opens === -1 || draws === -1 ? events : events.slice(0, draws);
@@ -644,7 +647,9 @@ export function checkFills(on: Instrumented, state: GameState): { checked: numbe
     const board = new Set(v.enemies.map((e) => e.uid));
     say("flees", sum(of("flees").map((p) => p.count)), events.filter((t) => t.e.e === "defeated" && t.e.how === "fled" && board.has(t.e.enemy)).length);
     const comes = [...of("arrives"), ...of("call")].flatMap((p) => p.arrivals.flatMap((a) => Array<string>(a.count).fill(a.enemy)));
-    say("arrivals", comes.sort(), events.flatMap((t) => (t.e.e === "arrived" && (t.op?.op === "summon" || t.op?.op === "call") ? [t.e.def as string] : [])).sort());
+    // Those it calls may come before it does: it sends the last man here away, and an empty room brings them.
+    const brings = (t: (typeof events)[number]) => t.op?.op === "summon" || t.op?.op === "call" || (t.op?.op === "flee" && of("call").length > 0);
+    say("arrivals", comes.sort(), events.flatMap((t) => (t.e.e === "arrived" && brings(t) ? [t.e.def as string] : [])).sort());
     const heal = events.reduce((n, t) => n + (t.e.e === "hp" && t.e.unit.unit === "player" && t.e.delta > 0 ? t.e.delta : 0), 0);
     // It stops at your full health.
     if (es.run.hp < es.run.maxHp) say("heals", sum(of("heal").map((p) => p.amount)), heal);
