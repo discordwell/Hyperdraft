@@ -14,6 +14,7 @@ import { gzipSync } from "node:zlib";
 import type { GameState, Manifest } from "@yard/core";
 import { gameArg, readManifest } from "../../core/node/manifest.ts";
 import { loadShellClient } from "../../shell/node/load.ts";
+import type { EntriesFrom } from "../src/build-entries.ts";
 import { buildEntries } from "../src/build-entries.ts";
 import type { Entries } from "../src/entries.ts";
 import { allEntries, entryFaults, readEntries } from "../src/entries.ts";
@@ -21,6 +22,7 @@ import type { OwnEntries } from "../src/entries-own.ts";
 import { termsOf } from "../src/game-terms.ts";
 import type { Hints } from "../src/hints.ts";
 import { loadTermsFile } from "../src/load-terms.ts";
+import { straysOf } from "../src/made/strays.ts";
 import type { Reader } from "../src/made/turns.ts";
 import { loadPlan } from "../src/plan/load.ts";
 import type { Meant } from "../src/registry.ts";
@@ -47,7 +49,8 @@ async function moduleAt<T>(m: Manifest, file: string): Promise<T | null> {
   return existsSync(at) ? ((await import(pathToFileURL(at).href)) as T) : null;
 }
 
-export async function entriesFor(m: Manifest): Promise<Entries> {
+/** Everything a game's entries are made of. */
+export async function entriesFrom(m: Manifest): Promise<EntriesFrom> {
   const { game: wiki } = await wikiFrom(m, "a wiki's entries");
   const { game, own: wikiOwn, art, comesBack } = wiki.source();
   const given = await loadTermsFile(m);
@@ -58,8 +61,10 @@ export async function entriesFor(m: Manifest): Promise<Entries> {
   const road = await moduleAt<Pick<OwnEntries, "events" | "eventKinds" | "stops">>(m, "events.ts");
   const hints = (await moduleAt<{ readonly hints: Hints }>(m, "hints.ts"))?.hints;
   const plan = (await loadPlan(m, wiki))?.plan;
-  return buildEntries({ id: m.id, title: m.title, ...(m.hook === undefined ? {} : { hook: m.hook }), game, terms: { ...all, terms: all.terms.filter((t) => !unmet.has(t.id)) }, ...(given?.rules === undefined ? {} : { rules: given.rules }), wiki: { own: wikiOwn, signWords: art.glyphWords, ...(comesBack === undefined ? {} : { comesBack }) }, own: { ...own, ...(road === null ? {} : { ...(road.events === undefined ? {} : { events: road.events }), ...(road.eventKinds === undefined ? {} : { eventKinds: road.eventKinds }), ...(road.stops === undefined ? {} : { stops: road.stops }) }) }, ...(hints === undefined ? {} : { hints }), ...(plan === undefined ? {} : { plan }), read: await readerOf(m, own.unhidden) });
+  return { id: m.id, title: m.title, ...(m.hook === undefined ? {} : { hook: m.hook }), game, terms: { ...all, terms: all.terms.filter((t) => !unmet.has(t.id)) }, ...(given?.rules === undefined ? {} : { rules: given.rules }), wiki: { own: wikiOwn, signWords: art.glyphWords, ...(comesBack === undefined ? {} : { comesBack }) }, own: { ...own, ...(road === null ? {} : { ...(road.events === undefined ? {} : { events: road.events }), ...(road.eventKinds === undefined ? {} : { eventKinds: road.eventKinds }), ...(road.stops === undefined ? {} : { stops: road.stops }) }) }, ...(hints === undefined ? {} : { hints }), ...(plan === undefined ? {} : { plan }), read: await readerOf(m, own.unhidden) };
 }
+
+export const entriesFor = async (m: Manifest): Promise<Entries> => buildEntries(await entriesFrom(m));
 
 /** The file as text, or null for a game that says nothing of its own for it (`games/<id>/wiki/entries.ts`): that file turns it on. */
 export async function entriesText(m: Manifest): Promise<string | null> {
@@ -106,7 +111,8 @@ if (import.meta.main) {
     process.exit(0);
   }
   const m = readManifest(gameArg(argv));
-  const e = await entriesFor(m);
+  const from = await entriesFrom(m);
+  const e = buildEntries(from);
   const text = `${JSON.stringify(e)}\n`;
   const [out, say] = [arg("--out"), arg("--say")];
   if (out !== undefined) {
@@ -114,5 +120,5 @@ if (import.meta.main) {
     writeFileSync(join(resolve(out), "entries.json"), text);
   }
   if (say !== undefined) console.log(JSON.stringify(allEntries(e).find((x) => x.to === say)?.it ?? null, null, 1));
-  for (const line of told(e, text)) console.log(line);
+  for (const line of [...told(e, text), ...straysOf(from.own, e).map((x) => `- ${x}`)]) console.log(line);
 }

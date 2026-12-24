@@ -12,7 +12,7 @@ import type { Hints } from "./hints.ts";
 import { cardsOf, relicsOf } from "./made/cards.ts";
 import { fightsOf, foeWaits, foesOf } from "./made/foes.ts";
 import type { Goal, Marker } from "./made/mark.ts";
-import { markerOf, nameGoal, wordGoal } from "./made/mark.ts";
+import { foeGoal, markerOf, nameGoal, wordGoal } from "./made/mark.ts";
 import { seenBy } from "./made/odds.ts";
 import type { Told } from "./made/told.ts";
 import { toldBy } from "./made/told.ts";
@@ -55,12 +55,13 @@ function goalsOf({ game, terms, own, title }: EntriesFrom, waitsOf: (id: string)
     ...Object.values(c.enemies).filter((d) => !waitsOf(d.id).unsaid).map((d) => ({ to: `e:${d.id}` as Address, name: d.name, act: waitsOf(d.id).act })),
     ...(own.events ?? []).map((v) => ({ to: `v:${v.id}` as Address, name: v.name, act: v.waits?.act ?? 1 })),
   ].filter((x) => stands(x.to));
+  const foes = new Set(Object.values(c.enemies).map((d) => d.name));
   const words = terms.terms.map((t) => wordGoal(`t:${t.id}`, t.forms ?? [t.name], title));
   const isWord = new Set(terms.terms.map((t) => t.name));
   // A stop named as a word is that word; the words are read first.
   const stops = (own.stops ?? []).filter((s) => !isWord.has(s.name)).map((s) => nameGoal(`s:${s.id}`, s.name, title));
   return {
-    goals: [...words, ...things.map((x) => nameGoal(x.to, x.name, title, x.act)), ...stops, ...moveNames(game).map((n) => nameGoal(null, n, title))],
+    goals: [...words, ...things.map((x) => (x.to.startsWith("e:") ? foeGoal(x.to, x.name, title, foes, x.act) : nameGoal(x.to, x.name, title, x.act))), ...stops, ...moveNames(game).map((n) => nameGoal(null, n, title))],
     byName: new Map([...things].reverse().map((x) => [x.name, x])),
   };
 }

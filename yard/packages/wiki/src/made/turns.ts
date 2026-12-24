@@ -2,9 +2,10 @@
 // health than any fight takes, who only ends their turn, and the signs over each foe are read as the game's own page
 // draws them (`Reader`).
 
-import type { Difficulty, Game, GameState } from "@yard/core";
+import type { Difficulty, EnemyDef, Game, GameState } from "@yard/core";
 import { legalActions, observe, step } from "@yard/core";
 import { encounterState } from "@yard/sim";
+import { pickOdds } from "../behaviour.ts";
 import type { Course, FightRow, Turn, TurnSign } from "../entries.ts";
 import type { Meant } from "../registry.ts";
 
@@ -76,15 +77,52 @@ export function aloneIn(game: Game, foe: string, act: number): { readonly game: 
   return { game: { ...game, content: { ...c, cases: { ...c.cases, [at.id]: { ...at, enemies: [slot], waves: [] } } } }, caseId: at.id };
 }
 
+/** The runs of luck a fight is played on: a turn that is the same on all of them is sure. */
+export const SEEDS: readonly number[] = [7, 1013, 40009];
+
+/** How many of a foe's turns, from its first, are the same however the luck falls. */
+export function sureTurns(all: readonly (readonly Turn[])[]): number {
+  const most = Math.min(...all.map((x) => x.length));
+  for (let t = 0; t < most; t++) if (!all.every((x) => same(x[t], all[0]![t]))) return t;
+  return most;
+}
+
+/** What a foe picks from once its sure turns are over: each move as it is first shown there, with its share where the pack weighs them. */
+function picksFrom(def: EnemyDef, later: readonly Turn[]): NonNullable<Course["then"]> {
+  const { then, actions } = def.pattern;
+  const moves = [...new Map([...later].reverse().filter((t) => t.signs.length > 0).map((t) => [t.name, t] as const)).values()].reverse();
+  if (then.kind !== "pick") return { line: "What comes after that goes by how the fight goes: one of these.", moves };
+  const share = pickOdds(then.options).later;
+  const chance = (name: string | undefined): number => then.options.reduce((n, o, i) => (actions.find((a) => a.id === o.action)?.name === name ? n + share[i]! : n), 0);
+  return {
+    line: then.options.every((o) => o.notTwice) ? "One of these, never the same twice in a row." : "One of these, as the luck falls.",
+    moves: moves.map((t) => ({ ...t, chance: Math.round(chance(t.name) * 100) / 100 })).sort((a, b) => b.chance - a.chance),
+  };
+}
+
+function courseOf(def: EnemyDef, all: readonly (readonly Turn[])[]): Course {
+  const turns = all[0]!;
+  const sure = sureTurns(all);
+  return sure === turns.length ? { turns } : { turns: turns.slice(0, sure), then: picksFrom(def, all.flatMap((x) => x.slice(sure))) };
+}
+
 /** A fight's rows on both difficulties. */
-export function rowsOf(game: Game, caseId: string, read: Reader, seed = 7): FightRow[] {
-  const [regular, hard] = (["regular", "hard"] as const).map((d) => playFight(game, caseId, d, read, seed)) as [Played[], Played[]];
+export function rowsOf(game: Game, caseId: string, read: Reader, seeds: readonly number[] = SEEDS): FightRow[] {
+  const on = (d: Difficulty, some: readonly number[]): Played[][] => some.map((seed) => playFight(game, caseId, d, read, seed));
+  const first = on("regular", seeds.slice(0, 2));
+  // Two runs of luck that come out the same: nothing in this fight is left to chance.
+  const more = first.length === 2 && same(first[0], first[1]) ? 1 : seeds.length;
+  const [regular, hard] = [more === 1 ? first : [...first, ...on("regular", seeds.slice(2))], on("hard", seeds.slice(0, more))];
   const nth = new Map<string, number>();
-  return regular.map((r): FightRow => {
+  return regular[0]!.map((r): FightRow => {
     const k = nth.get(r.foe) ?? 0;
     nth.set(r.foe, k + 1);
-    const h = hard.filter((x) => x.foe === r.foe)[k];
-    const course: Course = { turns: r.turns };
-    return { foe: r.foe, ...(r.from > 1 ? { from: r.from } : {}), regular: course, ...(h === undefined || same(h.turns, r.turns) ? {} : { hard: { turns: h.turns } }) };
+    const def = game.content.enemies[r.foe as keyof typeof game.content.enemies]!;
+    const course = (runs: readonly Played[][]): Course | null => {
+      const its = runs.flatMap((run) => run.filter((x) => x.foe === r.foe)[k] ?? []);
+      return its.length === 0 ? null : courseOf(def, its.map((x) => x.turns));
+    };
+    const [easy, h] = [course(regular)!, course(hard)];
+    return { foe: r.foe, ...(r.from > 1 ? { from: r.from } : {}), regular: easy, ...(h === null || same(h, easy) ? {} : { hard: h }) };
   });
 }

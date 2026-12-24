@@ -13,6 +13,12 @@ export const wordGoal = (to: Address, forms: readonly string[], title: string): 
 /** A goal found by a name, exactly as it is written; `to` null: a name that leads nowhere and keeps its words to itself. */
 export const nameGoal = (to: Address | null, name: string, title: string, act = 1): Goal => ({ to, matchers: nameMatchers(name, title), act });
 
+/** A foe's name as a sentence has it: "two Coyotes", "beat the Drum". `names`: every foe's, for a plural that is another's name is that one's. */
+export function foeGoal(to: Address, name: string, title: string, names: ReadonlySet<string>, act: number): Goal {
+  const low = name.startsWith("The ") ? [`t${name.slice(1)}`] : /s$/i.test(name) || names.has(`${name}s`) ? [] : [`${name}s`];
+  return { to, matchers: [name, ...low].flatMap((n) => nameMatchers(n, title)), act };
+}
+
 export type Marker = {
   /** The text with its links. `self`: the entry it stands in, which it does not link; `act`: the act that entry waits for. */
   mark(text: string, self?: Address, act?: number): Marked;
