@@ -94,8 +94,8 @@ export const kindId = (key: KindKey) => cardId(`delve_${key}`);
 
 /**
  * The starter: plain hits and guards, at stone. LN109 (2026-12-11, the maintainer; LN44, LN70, LN77): three Picks, a
- * Mattock, a Chisel, three Braces, a Drystone Wall and a Lampstone. Drive Home, the Cairn, Read the Grain and Swing
- * Through left it for the rewards and the first morning's choice (content/seeds.ts), since the starter's own Cairn and
+ * Mattock, a Chisel, three Braces, a Drystone Wall and a Lampstone. Drive Home, the Cairn, Staircase and Once
+ * More left it for the rewards and the first morning's choice (content/seeds.ts), since the starter's own Cairn and
  * movers made Drive Home carry every deck (`bold.far-stronger`: 55% of the starter's damage for 30% of the effort) and
  * left no reward worth taking. T5 r2 (LN27) had put the Cairn and Drive Home in the starter for the meadow's first
  * minute; T5 r8's fixer read that line again on this starter (the run's results/T5/r8/p1/fixer.md).

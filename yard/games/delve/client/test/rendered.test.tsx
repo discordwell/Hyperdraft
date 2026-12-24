@@ -680,7 +680,7 @@ describe("words a newcomer has been shown", () => {
 });
 
 describe("a flat wall's coming stand", () => {
-  // T7 r3 fixer, 2026-12-09 (looker-rules 6): a flat Raise the Fold stood again at the Work with 13 health, and before
+  // T7 r3 fixer, 2026-12-09 (looker-rules 6): a flat Ring Wall stood again at the Work with 13 health, and before
   // Work its block showed no "→ 13", only "It stands again at the next Work."
   it("is forecast on its block with the health it stands with", () => {
     const s = frame("tor-flat");
@@ -1264,7 +1264,7 @@ describe("Names", () => {
 
 describe("a standing wall's mend", () => {
   // Regression (2026-12-23): the shade over a block that takes no card lay over the wall's chips, so what a card held next
-  // to a wall under Raise the Fold gives it could not be read before the card was let go.
+  // to a wall under Ring Wall gives it could not be read before the card was let go.
   it("is read over the shade its block wears while a card is held", () => {
     const s = firstFight();
     const wall = engine.observe(s).legal.find((l) => l.action.t === "lay" && l.key.endsWith("@1") && cardData(game, s.inner.run.deck[(l.action as { readonly card: number }).card as never]!.card)?.wall !== undefined)!;
@@ -1319,7 +1319,7 @@ describe("a standing wall's mend", () => {
 });
 
 describe("a crowded hand", () => {
-  // T7 r2 fixer, 2026-12-09: laid out as narrow as it stood in a fan of ten at 1024 by 768, "Swing Through" lost its last word
+  // T7 r2 fixer, 2026-12-09: laid out as narrow as it stood in a fan of ten at 1024 by 768, "Once More" lost its last word
   // and "Lampstone" broke inside the word. A whole card is laid out at its full size and scaled; one that lies under
   // the next is laid out in what is in sight of it (hand.tsx, 2026-12-23), so none of its words is cut.
   it("lays a whole card out no narrower than its words need, and a covered one only as far as it is in sight", () => {
@@ -1348,7 +1348,7 @@ function withFight(s: DelveState, f: { readonly hp?: number; readonly heard?: nu
 
 /**
  * The hand with each card `names` names and it lacks made from a card it holds that `names` does not name, from the
- * hand's right end, each keeping its uid and its place: LN109's starter holds no Swing Through, Cairn, Read the Grain or
+ * hand's right end, each keeping its uid and its place: LN109's starter holds no Once More, Cairn, Staircase or
  * Drive Home, so a test that lays one makes it (T7 r9 fight unit, 2026-12-11).
  */
 function withNamed(s: DelveState, names: readonly string[]): DelveState {
@@ -1396,11 +1396,11 @@ describe("what the Work as laid does to who sleeps by the seam", () => {
   const saysOf = (s: DelveState) => [.../data-den-does="(\w+)"/.exec(render(s)) ?? []][1];
   it("sleeps, stirs or wakes: his hover says it, no word on his hollow does, and nothing with nothing laid", () => {
     // A stone Mattock digs 4 ore, which is one mark: it wakes him in Act 1 and stirs him in Act 2.
-    expect([saysOf(at(1, 0, DIG)), saysOf(at(2, 0, DIG)), saysOf(at(2, 0, [["Swing Through", 1]])), saysOf(at(2, 0, []))]).toEqual(["wakes", "stirs", "sleeps", undefined]);
+    expect([saysOf(at(1, 0, DIG)), saysOf(at(2, 0, DIG)), saysOf(at(2, 0, [["Once More", 1]])), saysOf(at(2, 0, []))]).toEqual(["wakes", "stirs", "sleeps", undefined]);
     const page = render(at(2, 0, DIG));
     expect(page).toContain("This Work stirs it. It turns over and sleeps on. 2 more waves wake it: ");
     expect(page).not.toMatch(/>Stirs</);
-    expect(render(at(2, 0, [["Swing Through", 1]]))).toContain("This Work lets it sleep. ");
+    expect(render(at(2, 0, [["Once More", 1]]))).toContain("This Work lets it sleep. ");
     const r = engine.step(at(2, 0, DIG), KEY.work);
     if (!r.ok) throw new Error("the Work was refused");
     const n = engine.observe(r.state).turn!.noise!;
@@ -1418,7 +1418,7 @@ describe("what the Work as laid does to who sleeps by the seam", () => {
     expect([n.level, n.marks, n.wakesAt, n.next?.level]).toEqual([1, 0, 1, 2]);
     expect(render(s)).toContain("2 more waves wake it");
     // The last noise short of a wave says that it sleeps on.
-    expect(saysOf(held(at(2, 0, [["Swing Through", 1]])))).toBe("sleeps");
+    expect(saysOf(held(at(2, 0, [["Once More", 1]])))).toBe("sleeps");
   });
 });
 
@@ -1427,11 +1427,11 @@ describe("a row that wins the fight while its noise wakes something", () => {
   // (20 health) past the light. It comes in a turn or two.", and the Work said what stirred never came (2.10).
   // 2026-12-22: who sleeps by the seam says it, his eyes open; past the act's boss nobody comes in or goes on ahead.
   const swung = (hp: number) => layByName(withFight(frame("tor"), { hp, heard: 29 }), [
-    ["Swing Through", 1],
+    ["Once More", 1],
     ["Mattock", 2],
   ]);
   it("leaves the one by the seam asleep where nobody comes in, and has his eyes open where he does", () => {
-    // The Great Tor at 1 health, the noise one ore short of a mark: Swing Through fires the Mattock twice on the face, the
+    // The Great Tor at 1 health, the noise one ore short of a mark: Once More fires the Mattock twice on the face, the
     // first fire digs and the second fells the Tor.
     const won = engine.observe(swung(1)).turn!;
     expect(won.after.won).toBe(true);
@@ -1588,7 +1588,7 @@ describe("a night thing the light reaches, felled later in the same Work", () =>
   it("says the light takes its move", () => {
     const s = layByName(withFight(frame("encounter-delve_fight_5"), { hp: 10 }), [
       ["Lampstone", 0],
-      ["Swing Through", 1],
+      ["Once More", 1],
       ["Chisel", 2],
     ]);
     const o = engine.observe(s);
@@ -1600,11 +1600,11 @@ describe("a night thing the light reaches, felled later in the same Work", () =>
 });
 
 describe("a wall laid now and fired twice", () => {
-  // Looker-rules 6: Swing Through, then a Drystone Wall: the wall fired twice at slate, its face said "10 +5", and nothing
+  // Looker-rules 6: Once More, then a Drystone Wall: the wall fired twice at slate, its face said "10 +5", and nothing
   // showed the 15 it stands with.
   it("shows over its block the health it stands with", () => {
     const s = layByName(frame("encounter-delve_fight_2"), [
-      ["Swing Through", 0],
+      ["Once More", 0],
       ["Drystone Wall", 1],
     ]);
     const t = engine.observe(s).turn!;
@@ -1824,11 +1824,11 @@ describe("a Work that leaves Wren to the foes' hits", () => {
 });
 
 describe("a digging card fired twice, whose first fire empties the seam", () => {
-  // Looker-rules 3: on The Stones Get Up, Swing Through and a slate Mattock on the face: the face's chip said "digs 4 of its
+  // Looker-rules 3: on The Stones Get Up, Once More and a slate Mattock on the face: the face's chip said "digs 4 of its
   // 4 bluesilver ore this Work, instead of hitting.", and the Mattock's second fire struck the stone for 12.
   it("says on the face that its other fire hits", () => {
     const s = layByName(frame("encounter-delve_fight_2"), [
-      ["Swing Through", 1],
+      ["Once More", 1],
       ["Mattock", 2],
     ]);
     const o = engine.observe(s);
@@ -1848,7 +1848,7 @@ describe("a digging card fired twice, whose first fire empties the seam", () => 
 });
 
 describe("a reward whose choice opens the next fight at once", () => {
-  // Looker-first-timer F2: after the Woken Bear, with 3 bluesilver ore and the forge offering Pick and Chisel, Sledge was
+  // Looker-first-timer F2: after the Woken Bear, with 3 bluesilver ore and the forge offering Pick and Chisel, Sledgehammer was
   // taken as after every earlier fight, and the Great Tor began at once: the raise was lost, and nothing said so. The map
   // comes before every stop after the act's first now (content/map.ts `waits`), so a raise is never lost.
   /** The same reward with `ore` bluesilver to spend at the forge. */
@@ -2460,7 +2460,7 @@ describe("the roads' counts (asks T4-drive-op, T4-road-ops, T5-fold-chip; LN107)
   it("shows a standing Fold's walls, marks no Fold as not counting, and gives a Fold no spike number", () => {
     const s = frame(FRAME.twoFolds);
     const o = engine.observe(s);
-    const folds = o.turn!.course.blocks.filter((b) => b.stands?.name === "Raise the Fold");
+    const folds = o.turn!.course.blocks.filter((b) => b.stands?.name === "Ring Wall");
     expect(folds).toHaveLength(2);
     const page = render(s);
     for (const b of folds) {

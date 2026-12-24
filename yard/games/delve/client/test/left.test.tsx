@@ -90,7 +90,7 @@ describe("the cards left in the hand", () => {
     expect(card.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toMatch(/^Ambush *Hit 0 /);
   });
 
-  it("a Salt Pouch marks its card with nothing laid, and says no tier", () => {
+  it("a Deep Pocket marks its card with nothing laid, and says no tier", () => {
     const { s, uids } = dealt(["pick", "brace"], [], ["delve_saltpouch"]);
     expect(marks(render(s), uids[0]!)).toEqual(["kept: Stays in your hand. After this Work it stays in your hand for next turn."]);
     expect(handAfter(s)[0]).toBe(uids[0]);
@@ -165,7 +165,7 @@ describe("the blocks left empty", () => {
     expect(turnOf(dealt(["gap", "pick"], [[0, 0], [1, 1]]).s).gaps).toEqual({});
   });
 
-  it("Sand the Blocks: the blocks it will sand are marked now, and next turn each sanded block says what a card laid there gains", () => {
+  it("Salt the Ice: the blocks it will sand are marked now, and next turn each sanded block says what a card laid there gains", () => {
     const { s } = dealt(["salt", "brace", "brace"], [[0, 0], [1, 1]]);
     const after = turnOf(s).after.sand;
     expect(Object.keys(after)).toEqual(["0", "2", "3"]);

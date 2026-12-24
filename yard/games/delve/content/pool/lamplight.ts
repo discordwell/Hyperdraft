@@ -14,8 +14,8 @@ import { LIFT, LIFT_NEXT, NEXT_LEVEL } from "../../mechanics/course/tiers.ts";
 const s = (m: number, plus = 0) => ({ m, plus });
 
 export const LAMPLIGHT_KINDS = {
-  // 2026-12-22: and M for each Blinded a foe holds, so what blinds feeds it (Moonstone, Pen Them In, Gate Hurdle, a raised
-  // Lampstone, the Burnished Mallet).
+  // 2026-12-22: and M for each Blinded a foe holds, so what blinds feeds it (Moonstone, Pen Them In, Swinging Gate, a raised
+  // Lampstone, the Shiny Mallet).
   dazzle: { name: "Dazzle", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "hit", who: "lit", size: s(1, 1), perStatus: { status: "blinded", per: s(1) } }] } },
   // Cap 6 (synthesis 2; the skeleton): sized by M, 2M (10 at stone, as the flat 10 it was), so it keeps up a tier up.
   pail: { name: "False Dawn", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lamplight", usedUp: true, ops: [{ op: "stone", who: "night", size: s(2) }] } },
@@ -33,7 +33,7 @@ export const LAMPLIGHT_KINDS = {
   // from the second. As a light it counted itself and its own copies: three copies with the starter's Lampstone lifted a
   // stone Pick to tier 10 and read self-starting (alone 25.18 against the line's 2.50, run/lab/routes.md), its copies its
   // only partners. Now each copy counts one light there and lifts nothing; the lights (the Lampstone, Glowworm Jar,
-  // Moonstone, Lamp Niche, Waymark) are its partners. The count's numbers are as decided: rise(L - 1), L the lights.
+  // Moonstone, Lamp Niche, Lamp Cairn) are its partners. The count's numbers are as decided: rise(L - 1), L the lights.
   // A4 r2 (2026-12-18, LN442, the owner: "it should, itself, count as a light source ... I think it should create a
   // persistent light if it's going to 'move to the side'"; LN459): it is a light again (the `light` op), lit on its block
   // in its Work and still lit beside the course for the rest of the fight, so it counts in the lights lit as every light
@@ -84,6 +84,6 @@ export const LAMPLIGHT_KINDS = {
   cast: { name: "Cast the Light", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lamplight", ops: [{ op: "spread", at: "next" }, LIFT_NEXT] } },
   // S39: every foe's next move shows for the rest of the fight, even in the dark (mechanics/course/ops/lights.ts says why
   // not "this turn"): the dark's answer for a deck with no light. 2026-12-22: and a lift that counts the foes in the dark,
-  // for a deck that sets no light, against a crowd; against one foe Shim lifts more.
+  // for a deck that sets no light, against a crowd; against one foe Step Up lifts more.
   eyes: { name: "Night Eyes", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "reveal" }, { op: "tier", at: "next", n: 1 }, { op: "tierPer", at: "next", count: "dark", per: LIFT }] } },
 } as const satisfies Record<string, Kind>;

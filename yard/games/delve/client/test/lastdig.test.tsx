@@ -157,7 +157,7 @@ describe("the page of a run's dig", () => {
         const page = pageOf(s, b);
         expect(page).toContain('data-region="last-dig"');
         expect(page).not.toContain("data-drawn");
-        for (const control of ["again", "choose-run", CONTROL.toTitle]) {
+        for (const control of ["again", s.inner.run.difficulty === "hard" ? "new-regular" : "new-hard", CONTROL.toTitle]) {
           const tag = [...page.matchAll(/<button[^>]*>/g)].map((m) => m[0]).filter((t) => t.includes(`data-control="${control}"`));
           expect(tag, control).toHaveLength(1);
           expect(tag[0]).not.toContain("disabled");

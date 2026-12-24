@@ -28,8 +28,9 @@ is still a run: not "click to win" beside "cannot win one fight".
 9. **One thing that is attack and defence at once,** or a card good in both, beats two cards. Price it as both.
 10. **The deck matters, or the cards are decoration.** Before a pool is widened: does a chosen deck go further than the one a run starts with, and does it matter which card one takes?
     In five of our games one card differs from another by 2 to 10 of every 100 health a fight costs.
-11. **A card for later** has to be made. In two of our games a player that chose for the last act took the same as one that chose for the next fight, since what was good later was good now.
-    The choice is there where a card costs something at once and pays when the deck is grown.
+11. **A card for later** has to be made, or what is good later is good now. It costs something at once, or it pays for its kind: from the second of that kind on, climbing
+    fast, and by the deck where a fight is too short to count in. In Put It Down that alone parted chosen cards from cards by chance by 30 wins of 100, where it had been 17.
+    The first offer shows what a deck can be about (`offers.first`), and the later ones lean that way (`offers.leans`).
 
 **To begin with.** Not a target: the tester sets the final ones.
 
@@ -70,8 +71,8 @@ fight door ([`packages/count`](../../yard/packages/count/README.md)).
 
 **Four rules for reading.**
 - A number has a ±. Two that overlap are the same.
-- A count is worth no more than its player: until it goes as far as a person did, and finds the deck he won with, its word on a single card is a hint. A card it plays badly looks
-  bad; play the odd ones once by hand.
+- A count is worth no more than its player, and is taken with two before it is believed: by the same rules one that weighs 6 turns won 73, 56 and 23 of 100 with chosen cards, any and
+  the first ten, one that weighs 16 won 95, 79 and 51. A card it plays badly looks bad; play the odd ones once by hand.
 - Strength is what a card saves in a deck, an act and a fight, on the same shuffles with it and without. There is no list from best to worst.
 - A change made after the count is a new game: count again.
 

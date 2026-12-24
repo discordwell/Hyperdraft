@@ -209,7 +209,7 @@ export function HandedContract(props: { readonly deal: Deal; readonly low: boole
 function NoContract(props: { readonly held: boolean; readonly phone: boolean }) {
   const { title } = DEALS_DRESS.words.none;
   return (
-    <span style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 8, height: "100%", boxSizing: "border-box", padding: props.phone ? 8 : 14, border: `var(--stroke) ${props.held ? "solid" : "dashed"} ${props.held ? "var(--focus)" : PALETTE.sage}`, color: PALETTE.paper }}>
+    <span style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 8, height: "100%", boxSizing: "border-box", padding: props.phone ? 8 : 14, border: `var(--stroke) ${props.held ? "solid" : "dashed"} ${props.held ? "var(--focus)" : PALETTE.sage}`, background: "color-mix(in srgb, var(--ground) 78%, transparent)", color: PALETTE.paper }}>
       <span className="display" style={{ fontSize: props.phone ? 18 : "var(--fs-lg)" }}>
         {title}
       </span>

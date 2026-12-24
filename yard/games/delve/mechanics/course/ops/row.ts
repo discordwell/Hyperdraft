@@ -4,13 +4,13 @@
 // P-roads's too (work.ts `strike`).
 //
 // What this family keeps beyond the contract's fields, and who reads it:
-//   - `RowMarks` on the course's fight state (types.ts `CourseState` has no field for them yet): Sand the Blocks'
-//     `salted`, Get Behind the Wall's `reach`, the cards that `stay` in the hand (Set Aside, Salt Pouch) and Wren's `hp`
+//   - `RowMarks` on the course's fight state (types.ts `CourseState` has no field for them yet): Salt the Ice'
+//     `salted`, Get Behind the Wall's `reach`, the cards that `stay` in the hand (Set Aside, Deep Pocket) and Wren's `hp`
 //     as the foes' turn starts (Crust of Bread), each until the next turn starts. The course reads them where the foes act
 //     (index.ts `rime`, `beforeBlock`), core as the hand is discarded (`keepsHand`), and Wren's turn clears them as it
 //     starts (`rowTurnStart`).
 //   - The cards a counting stone has counted, in its own number (`Built.n`), and which stones have counted this Work.
-//   - `free` on the course's run state (forge.ts `ForgeRun`, part P-rules's): Keld's Commission's free raises, written
+//   - `free` on the course's run state (forge.ts `ForgeRun`, part P-rules's): Keld's Favour's free raises, written
 //     here by the port's `forgeFree` through forge.ts `withFree`; the forge spends them and the run's close carries them.
 //
 // The op registry (ops/index.ts) loads this family; it reads the Work, the leaf, the measure's words and the forge only
@@ -39,10 +39,10 @@ type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" 
 
 /**
  * The marks the row's ops leave on the course's fight state, each until Wren's next turn starts (`rowTurnStart`):
- * `salted`, no block freezes (Sand the Blocks); `behind`, the cards by whose fires every foe's hit meets the walls before
+ * `salted`, no block freezes (Salt the Ice); `behind`, the cards by whose fires every foe's hit meets the walls before
  * Wren's Guard, one that reaches past walls too, by uid, one for each fire (Get Behind the Wall); `guard`, the Guard the
  * foes' turn has left her so far, which those cards hit with as her turn starts; `stay`, the cards that stay in the hand
- * as this turn ends (Set Aside, Salt Pouch), by uid; `hp` and `walls`, Wren's health and each wall's by its uid as the
+ * as this turn ends (Set Aside, Deep Pocket), by uid; `hp` and `walls`, Wren's health and each wall's by its uid as the
  * foes' turn starts, and `mended`, what is mended of what it took (Crust of Bread). Plain JSON in the save.
  */
 export type RowMarks = { readonly salted?: true; readonly behind?: readonly number[]; readonly guard?: number; readonly stay?: readonly number[]; readonly hp?: number; readonly walls?: Readonly<Record<string, number>>; readonly mended?: number };
@@ -85,7 +85,7 @@ export const handStays = (c: CourseState): readonly number[] => rowMarks(c).stay
 
 /**
  * The first `n` cards left in the hand stay there for next turn, left to right, junk and the cards laid this Work passed
- * over: the one rule of Set Aside and Salt Pouch. Returns them.
+ * over: the one rule of Set Aside and Deep Pocket. Returns them.
  */
 export function stayFirst(c: CourseState, port: Pick<WorkPort, "hand" | "emit">, laid: ReadonlySet<number>, n: number, by?: RelicId): readonly number[] {
   const first = port
@@ -105,7 +105,7 @@ export function stay(c: CourseState, port: Pick<WorkPort, "emit">, uids: readonl
   port.emit("stayed", more.length, by === undefined ? undefined : { relic: by });
 }
 
-/** No block freezes now (Sand the Blocks): foes/frost.ts `freeze` freezes nothing while it holds. */
+/** No block freezes now (Salt the Ice): foes/frost.ts `freeze` freezes nothing while it holds. */
 export const saltedNow = (c: CourseState): boolean => rowMarks(c).salted === true;
 
 /** Every foe's hit meets the walls before Wren's Guard now, one that reaches past walls too (Get Behind the Wall): index.ts `beforeBlock` reads it. */
@@ -171,7 +171,7 @@ function op<K extends RowOp>(fields: OpHandler<K>["fields"], fire: OpHandler<K>[
   return { part: "P-neutral", fields, fire, words, worth, scales };
 }
 
-/** One op of Pay Dirt's `then`, fired as the card's own: a hit, Guard, a hit for a count, or one of this family's ops. */
+/** One op of Throw Ore's `then`, fired as the card's own: a hit, Guard, a hit for a count, or one of this family's ops. */
 function fireThen(o: CourseOp, x: FireCtx): void {
   switch (o.op) {
     case "hit":
@@ -185,11 +185,11 @@ function fireThen(o: CourseOp, x: FireCtx): void {
     }
     default:
       if (o.op in ROW_OPS) return (ROW_OPS[o.op as RowOp] as unknown as OpHandler<RowOp>).fire(o as never, x);
-      throw new Error(`course: Pay Dirt's ops after the ore holds ${o.op}, which only a card's own fire makes (family row fires a hit, Guard, a hit for a count and its own ops)`);
+      throw new Error(`course: Throw Ore's ops after the ore holds ${o.op}, which only a card's own fire makes (family row fires a hit, Guard, a hit for a count and its own ops)`);
   }
 }
 
-/** The words of one op of Pay Dirt's `then`. */
+/** The words of one op of Throw Ore's `then`. */
 function thenWords(o: CourseOp, s: Say): string {
   switch (o.op) {
     case "hit":
@@ -200,14 +200,14 @@ function thenWords(o: CourseOp, s: Say): string {
       return `${hitWords(o.who, typeof o.per === "number" ? o.per : s.n(o.per))} per ${countWords(o.count)}`;
     default:
       if (o.op in ROW_OPS) return (ROW_OPS[o.op as RowOp] as unknown as OpHandler<RowOp>).words(o as never, s);
-      throw new Error(`course: Pay Dirt's ops after the ore holds ${o.op}, which family row does not say`);
+      throw new Error(`course: Throw Ore's ops after the ore holds ${o.op}, which family row does not say`);
   }
 }
 
 export const ROW_OPS: Family<RowOp> = {
   // S32 Long Shift: after this Work everything standing fires once more, in the Work's own order (beside the course
   // first, then block by block), as one more Work of no row: a Cairn lifts what stands to its right, a wall mends, a spike
-  // grows and rings. Each fire of it is one more such Work, so a Swing Through before it gives two (work.ts fires them).
+  // grows and rings. Each fire of it is one more such Work, so a Once More before it gives two (work.ts fires them).
   again: op<"again">(
     { up: is.opt(is.whole) },
     (o, x) => {
@@ -241,7 +241,7 @@ export const ROW_OPS: Family<RowOp> = {
     },
   ),
 
-  // Read the Grain (2026-12-22): a row that builds to its last card. What stands to the right is a card of the row too. With
+  // Staircase (2026-12-22): a row that builds to its last card. What stands to the right is a card of the row too. With
   // one card there and nothing more for the last, it changes nothing and the Work says so.
   climb: op<"climb">(
     { at: is.word("right"), last: is.whole },
@@ -325,7 +325,7 @@ export const ROW_OPS: Family<RowOp> = {
 
   // S34 Wheelbarrow: the next card comes back for next turn where it would go to the discard pile: a move or an edge
   // laid this Work. A thing that stands keeps its block and a used-up card is gone, so neither comes back (a used-up card
-  // coming back every turn would make Keld's Commission and Crust of Bread a loop a stalled fight farms).
+  // coming back every turn would make Keld's Favour and Crust of Bread a loop a stalled fight farms).
   returnNext: op<"returnNext">(
     { at: is.word("next") },
     (op, x) => {
@@ -378,7 +378,7 @@ export const ROW_OPS: Family<RowOp> = {
     () => "the last foe moves to the front",
   ),
 
-  // S40 Sand the Blocks: every frozen block thaws, and no block freezes before the next Work. A thaw alone was a card that
+  // S40 Salt the Ice: every frozen block thaws, and no block freezes before the next Work. A thaw alone was a card that
   // did nothing: rime frozen for this turn is spent once this Work fires, and the Work is where a card fires, so the frost
   // it cleared would have cleared itself before it mattered again. The salt is what it buys: the foes' rime in the turn
   // after it freezes nothing (foes/frost.ts `freeze` reads `saltedNow`).
@@ -395,7 +395,7 @@ export const ROW_OPS: Family<RowOp> = {
     () => "next turn nothing freezes",
   ),
 
-  // Sand the Blocks (2026-12-22): the Work sands its block and the blocks left empty once it is done, since the card laid on
+  // Salt the Ice (2026-12-22): the Work sands its block and the blocks left empty once it is done, since the card laid on
   // one next turn is what gains, and what a second fire adds comes on top. Its own block is sanded so that it pays beside a
   // full row of attacks too, and never does nothing; not every block a card fired from, or each deck would want it.
   sand: op<"sand">(
@@ -415,7 +415,7 @@ export const ROW_OPS: Family<RowOp> = {
     () => "keep half your Guard",
   ),
 
-  // Dig In (2026-12-22): the Guard Wren holds as it fires, what the cards to its left gave this Work with it.
+  // Hunker Down (2026-12-22): the Guard Wren holds as it fires, what the cards to its left gave this Work with it.
   doubleGuard: op<"doubleGuard">(
     {},
     (_op, x) => x.port.guard(x.port.wrenGuard()),
@@ -424,7 +424,7 @@ export const ROW_OPS: Family<RowOp> = {
 
   // S41 Get Behind the Wall: until Wren's next turn, every hit meets the walls first, one that reaches past walls too, and
   // the part of a blow that comes from behind her (rule course.behind; its words since 2026-12-23, as asked). And
-  // the Guard they save her hits (2026-12-22), never stays: kept whole, Dig In would grow it by a product.
+  // the Guard they save her hits (2026-12-22), never stays: kept whole, Hunker Down would grow it by a product.
   reachToWalls: op<"reachToWalls">(
     {},
     (_op, x) => x.port.reachToWalls(x.s.uid),
@@ -446,14 +446,14 @@ export const ROW_OPS: Family<RowOp> = {
     (o, s) => `if the foe falls, gain ${s.n(o.n)} ore`,
   ),
 
-  // S45 Keld's Commission.
+  // S45 Keld's Favour.
   forgeFree: op<"forgeFree">(
     {},
     (_o, x) => void (x.c.freeRaise = true),
     () => "the forge's next raise is free",
   ),
 
-  // S45 Pay Dirt: the ore is spent from the pack, softest metal first, and only then do its ops fire; with too little ore
+  // S45 Throw Ore: the ore is spent from the pack, softest metal first, and only then do its ops fire; with too little ore
   // nothing is spent and nothing fires, and the Work says so (2026-12-22, played: it fired, did nothing, and no line,
   // mark or word said that the four ore dug in the fight were not in the pack yet).
   spendOre: op<"spendOre">(

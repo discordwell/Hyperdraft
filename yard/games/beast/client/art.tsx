@@ -60,6 +60,10 @@ import { Theatre } from "./skin/site.tsx";
 import hisFace from "./skin/face.jpg?inline";
 import titleHall from "./skin/title-hall.jpg?url";
 import { titleSoft } from "./skin/title-soft.ts";
+import titleGoing from "./skin/title/going.jpg?url";
+import titleHard from "./skin/title/hard.jpg?url";
+import titleRegular from "./skin/title/regular.jpg?url";
+import titleTutorial from "./skin/title/tutorial.jpg?url";
 import { BOSSES_LATER } from "./acts.ts";
 import { RISEN } from "../content/act3/index.ts";
 import { actOneThingId } from "../content/act1/things.ts";
@@ -1648,15 +1652,22 @@ export const pictureGround = (card: string): Drawn => ({ w, h }) => {
   return svg({ w, h }, flat(box(0, 0, w, h), scare ? PALETTE.lemon : PALETTE.pool) + (scare ? flat(ellipse(0.8 * w, 0.5 * h, 0.4 * h, 0.4 * h), PALETTE.creamLight) : flat(box(0, 0.76 * h, w, 0.24 * h), PALETTE.tile)));
 };
 
+/** The title's own pictures: its hall with him in it, and the stills of its ways to begin. */
+const TITLES: Readonly<Record<string, string | undefined>> = { [ART.title]: titleHall, [ART.titleGoing]: titleGoing, [ART.titleRegular]: titleRegular, [ART.titleHard]: titleHard, [ART.titleTutorial]: titleTutorial };
+
+/** The ground of each still, until it is here. */
+const TITLE_GROUND: Readonly<Record<string, string | undefined>> = { [ART.titleGoing]: PALETTE.nightLight, [ART.titleHard]: PALETTE.lemon, [ART.titleTutorial]: PALETTE.sage };
+
 /** The art table with these pages painted whole: the game's own has every one there is a file of. */
 export const artWith = (wholes: Wholes): ArtTable => ({
-  picture: (key) => (key === ART.title ? titleHall : REDRAWN[key] !== undefined || wholes[key] !== undefined ? null : (FINALS[plateOf(key).replaceAll("/", ".")] ?? drawnPicture(key))),
+  picture: (key) => TITLES[key] ?? (REDRAWN[key] !== undefined || wholes[key] !== undefined ? null : (FINALS[plateOf(key).replaceAll("/", ".")] ?? drawnPicture(key))),
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key) => {
     if (key === "hero" || key.startsWith("enemy/") || fallenRoleOf(key) !== null) return silhouette(key);
     if (key.startsWith("bg/")) return drawnBackdrop(key);
     if (key === ART.face) return face;
+    if (key.startsWith("title/")) return ({ w, h }) => svg({ w, h }, flat(box(0, 0, w, h), TITLE_GROUND[key] ?? PALETTE.pool));
     if (key.startsWith("panel/") || key.startsWith("scene/")) return panel(key, wholes);
     if (key.startsWith("card/")) return cardStandIn(key);
     if (key.startsWith("relic/")) return trophy(key);

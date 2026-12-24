@@ -1,5 +1,5 @@
-// The lesson (game.ts `Coached`; app/store.ts `openCoached`, wiki/Coached.tsx): a browser's first run opens on it as the
-// introduction closes, the run waits as it stood, and nothing of the lesson reaches its save. From yard/:
+// The Tutorial on the fight page (game.ts `Coached`; app/store.ts `openCoached`, wiki/Coached.tsx): the run it is opened over
+// waits as it stood, and nothing of it reaches the run's save. How every kind of Tutorial opens and is left: tutorial.test.tsx.
 //   node_modules/.bin/vitest run --config packages/shell/vitest.config.ts packages/shell/test/coached.test.ts
 
 import { createElement } from "react";
@@ -10,8 +10,6 @@ import type { Store } from "../src/app/store.ts";
 import { memoryStore } from "../src/session/save.ts";
 import { Settings } from "../src/ui/Settings.tsx";
 import { CoachedLayer } from "../src/wiki/Coached.tsx";
-import { TutorialLayer } from "../src/wiki/Tutorial.tsx";
-import { readTaught, writeGuide } from "../src/wiki/taught.ts";
 import type { TinyShape } from "./fixture/engine.ts";
 import { newRun } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
@@ -20,60 +18,24 @@ import { render, tagsWith, testStore } from "./helpers.ts";
 const stand = () => newRun({ seed: 5, difficulty: "regular", variant: null });
 const coached: Coached<TinyShape> = {
   steps: [
-    { id: "one", says: () => "Do the first thing.", at: "[data-one]", begins: stand, done: () => false, missed: () => false, teaches: ["a"] },
-    { id: "two", says: () => "Do the second.", at: "[data-two]", begins: stand, serves: () => true, puzzle: true, done: () => false, missed: () => false, teaches: ["b"] },
+    { id: "one", says: () => "Do the first thing.", at: "[data-one]", begins: stand, done: () => false, missed: () => false },
+    { id: "two", says: () => "Do the second.", at: "[data-two]", begins: stand, serves: () => true, puzzle: true, done: () => false, missed: () => false },
   ],
 };
-const guide = ["a", "b", "c"].map((id) => ({ id, says: () => `The guide's ${id}.`, at: "[data-one]", done: () => false }));
-const game: GameClient<TinyShape> = { ...tiny, words: { ...tiny.words, intro: { lines: ["You are the courier."], who: "the courier", doing: "carrying a letter" } }, coached, tutorial: guide };
+const game: GameClient<TinyShape> = { ...tiny, words: { ...tiny.words, intro: { lines: ["You are the courier."], who: "the courier", doing: "carrying a letter" } }, coached };
 
 const at = (store: Store<TinyShape>) => store.getSnapshot().shell.coached?.at ?? null;
-/** A new run by a player's hand, its introduction pressed past. */
+/** The Tutorial, opened over a new run whose introduction was pressed past. */
 const begun = (opts: Parameters<typeof testStore>[0] = {}) => {
   const storage = opts.storage ?? memoryStore();
   const { store } = testStore({ game, ...opts, storage });
   store.newRun("regular");
   store.closeIntro();
+  store.openTutorial();
   return { store, storage };
 };
 
 describe("the lesson", () => {
-  it("opens as the first run's introduction closes, and never again by itself on that device", () => {
-    const { store, storage } = begun();
-    expect(at(store)).toBe(0);
-    store.endCoached();
-    expect(at(store)).toBeNull();
-    store.newRun("regular");
-    store.closeIntro();
-    expect(at(store)).toBeNull();
-    const again = testStore({ game, storage }).store;
-    expect(again.continueRun()).toBe(true);
-    expect(at(again)).toBeNull();
-  });
-
-  // Regression (2026-12-23): the guide under the introduction's pictures wrote its flag, and no browser met the lesson.
-  it("is still due after the introduction was drawn over the first fight, whose guide waits", () => {
-    const storage = memoryStore();
-    const { store } = testStore({ game, storage });
-    store.newRun("regular");
-    render(store, createElement(TutorialLayer, { page: "fight", covered: true }));
-    store.closeIntro();
-    expect(at(store)).toBe(0);
-  });
-
-  it("is not opened for one who has had the guide, on a page under test hooks, for a fixture, or where nothing is kept", () => {
-    const met = memoryStore();
-    writeGuide(met, game.ns, "done");
-    expect(at(begun({ storage: met }).store)).toBeNull();
-    expect(at(begun({ uncounted: true }).store)).toBeNull();
-    const { store } = testStore({ game, storage: null });
-    store.newRun("regular");
-    store.closeIntro();
-    expect(at(store)).toBeNull();
-    store.newRun("regular", { mode: "fixture" });
-    expect(at(store)).toBeNull();
-  });
-
   it("gives the run back as it stood, and nothing played in it reaches the save", () => {
     const { store, storage } = begun();
     const kept = storage.getItem(storageKey(game.ns, "save"));
@@ -113,19 +75,6 @@ describe("the lesson", () => {
     other.coachedNext(false);
     expect(other.getSnapshot().shell.coached).toEqual({ at: 1, wrong: 0 });
     expect(other.getSnapshot().obs).not.toEqual(stood);
-  });
-
-  it("leaves the first fight's guide only what it has not taught; SKIP, all of it", () => {
-    const { store, storage } = begun();
-    expect(readTaught(storage, game.ns)).toEqual([]);
-    store.coachedNext(true);
-    expect(readTaught(storage, game.ns)).toEqual(["a"]);
-    const reloaded = testStore({ game, storage }).store;
-    reloaded.continueRun();
-    writeGuide(storage, game.ns, 0);
-    expect(render(reloaded, createElement(TutorialLayer, { page: "fight", covered: false }))).toContain("The guide&#x27;s b.");
-    store.endCoached();
-    expect(readTaught(storage, game.ns)).toEqual(["a", "b"]);
   });
 
   it("says its step's sentence with SKIP, and rings a puzzle's move only after its wrong tries", () => {
