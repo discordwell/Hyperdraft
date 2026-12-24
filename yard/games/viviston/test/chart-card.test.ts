@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vitest";
-import { berth, charted, cityRects, covers, groundOf, herLong, layout, lineOf, nameAt, solidsOf } from "../client/berths.ts";
+import { badgeSize, berth, charted, cityRects, covers, faceWide, groundOf, herLong, layout, lineOf, markOf, nameAt, solidsOf } from "../client/berths.ts";
+import { HULL, inkOf } from "../client/ships.ts";
 import { BOSS_STARTS } from "../client/boss-starts.ts";
 import { book, run } from "../content/index.ts";
 import { drawChart } from "../rules/chart.ts";
@@ -73,6 +74,36 @@ test("she lies close to her stop at every size, the line to her crosses no stop 
     expect(solids.filter((r) => covers(her, her.w, r) || line.some((p) => Math.abs(p.x - r.x) < r.w - 1 && Math.abs(p.y - r.y) < r.h - 1)), on).toEqual([]);
     const end = stops.find((x) => x.kind === "boss")!; if (end.foes.length > 0) expect(covers(her, her.w, nameAt(end, 17, stops, chart, city, size, l, her)), on).toBe(false);
   }
+}, 60_000);
+
+// Whoever comes back is seen beside their stop from the first look at the chart, and stood nowhere before (asked for so, 2026-12-24).
+test("the face of whoever has come back lies beside its own stop, on no other stop, ship, name, number or mark of a day, at every size, and keeps its place all through the act", () => {
+  const ids = Object.keys(book.signals).filter((id) => book.signals[id]?.back !== undefined);
+  let faces = 0, onWay = 0;
+  for (const [size, phone] of [[{ w: 1728, h: 934 }, false], [{ w: 1440, h: 800 }, false], [{ w: 844, h: 390 }, true]] as const) for (let seed = 1; seed <= 24; seed++) {
+    const act = 2 + (seed % 2), began = run.newRun({ seed, difficulty: "hard" }), opens = { ...began, act: act - 1, asks: [], place: { at: "seam" as const }, promises: [0, 3, 7].map((k) => ({ id: ids[(seed + k) % ids.length]!, act: act - 1 })) }, r = run.step(opens, "on");
+    if (!r.ok) throw new Error(r.why);
+    const o = run.observe(r.state), { stops } = o.chart, l = layout(size, phone, phone ? 40 : 54), chart = charted(act, stops, size, l), city = cityRects(act, size, l), half = faceWide(phone) / 2, end = stops.find((s) => s.kind === "boss")!, on = `act ${act}, seed ${seed}, ${size.w} wide`;
+    expect(half * 2, on).toBeGreaterThanOrEqual(phone ? 26 : 28);
+    expect([...chart.faces.keys()].toSorted(), on).toEqual(r.state.returns.map((x) => x.stop).toSorted());
+    const her = berth(chart.spots.get(o.chart.at)!, [...solidsOf(o.chart.at, stops, chart, phone), ...city], chart.ways.map((x) => ({ points: x.fall.points, dear: false })), herLong(phone), groundOf(size, l, false, false)), name = nameAt(end, 17, stops, chart, city, size, l, her);
+    for (const [id, c] of chart.faces) {
+      const touches = (q: { x: number; y: number; w: number; h: number }): boolean => Math.hypot(Math.max(0, Math.abs(q.x - c.x) - q.w), Math.max(0, Math.abs(q.y - c.y) - q.h)) < half, at = chart.spots.get(id)!, kind = stops.find((s) => s.id === id)!.kind;
+      const [w] = markOf(kind, 0, phone);
+      expect(Math.hypot(c.x - at.x, c.y - at.y), on).toBeLessThan(Math.max(w / 2, badgeSize(kind, phone) / 2) + half + 26);
+      for (const s of stops) if (s.kind !== "gate" && s.id !== id) { const [w, h] = markOf(s.kind, 0, phone); expect(touches({ ...chart.spots.get(s.id)!, w: w / 2, h: h / 2 }), `${on}: ${id} on ${s.id}`).toBe(false); }
+      for (const { wide, at } of chart.moored.values()) for (const p of at) expect(touches({ ...p, w: (wide * HULL.w) / 2 - 2, h: (wide * HULL.h) / 2 - 2 }), `${on}: ${id} on a ship`).toBe(false);
+      for (const q of [...city, name]) expect(touches(q), `${on}: ${id} on a word or the city`).toBe(false);
+      expect(covers(her, her.w, { ...c, w: half, h: half }), `${on}: ${id} under her`).toBe(false);
+      expect([c.x - half, c.y - half - l.bar, size.w - c.x - half, size.h - c.y - half].every((x) => x > 0), on).toBe(true);
+      faces++; if (inkOf(chart.ways, phone ? 0.6 : 1).some((p) => Math.hypot(p.x - c.x, p.y - c.y) < half - 2)) onWay++;
+    }
+    const later = stops.map((s) => (s.kind === "signal" ? { ...s, been: true } : s));
+    expect(charted(act, later, size, l).faces, on).toEqual(chart.faces);
+  }
+  expect(faces).toBeGreaterThan(200);
+  // Where many ways meet there is no place off them all.
+  expect(onWay / faces).toBeLessThan(0.04);
 }, 60_000);
 
 // Which of two ways she is made for has to be seen before the first step (asked for so, 2026-12-24).

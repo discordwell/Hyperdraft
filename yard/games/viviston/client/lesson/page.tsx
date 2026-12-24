@@ -21,10 +21,10 @@ import type { Said } from "./lead.ts";
 import { lead } from "./lead.ts";
 import { TAUGHT, steps } from "./steps.ts";
 import { fightOf, table } from "./table.ts";
-import { first, hear, leave, now } from "./when.ts";
+import { hear, leave, lies } from "./when.ts";
 
 // The turn is not to be ended while the container is carried anywhere else than before its rib: the button is dark then (asked for so, 2026-12-23).
-// Its box keeps its size, and Skip its place: Skip came to stand where Next had been, and a second press there left the lesson (2026-12-23).
+// Its box keeps its size, and Leave its place: Leave came to stand where Next had been, and a second press there left the lesson (2026-12-23).
 const CSS = `
 .hf-lesson .hf-bar { visibility: hidden; }
 .hf-lesson[data-waits="end"] .hf-go:not(:disabled) { outline: 3px solid var(--game-lamp); outline-offset: 5px; }
@@ -35,15 +35,12 @@ const CSS = `
 .hf-ask small { display: block; font: 400 max(var(--least), 14px)/1.2 "Averia Sans", sans-serif; white-space: nowrap; } .hf-ask h2 { margin: 0; font: 700 24px/1.15 "Averia Serif", serif; white-space: nowrap; } .hf-ask p { margin: 0; text-wrap: balance; }
 .hf-ask > div { display: flex; gap: 8px; align-items: center; }
 .hf-ask button { border: 0; cursor: pointer; min-height: 40px; padding: 4px 18px 6px; border-radius: 22px 18px 24px 17px; font: 700 18px/1 "Averia Serif", serif; color: #1c1710; background: rgba(28,23,16,.14); text-transform: none; letter-spacing: 0; }
-.hf-ask button[data-is="on"] { background: var(--game-wine); color: var(--game-chalk); } .hf-ask button[data-is="skip"] { background: none; font-weight: 400; padding-inline: 10px; }
+.hf-ask button[data-is="on"] { background: var(--game-wine); color: var(--game-chalk); } .hf-ask button[data-is="skip"] { background: none; box-shadow: inset 0 0 0 1.5px rgba(28,23,16,.42); font-weight: 400; }
 .hf-ask[data-form="phone"] { top: 5px; gap: 0 12px; padding: 5px 8px 6px 13px; font-size: 15px; } .hf-ask[data-form="phone"] p { line-height: 1.1; } .hf-ask[data-form="phone"] h2 { font-size: 17px; } .hf-ask[data-form="phone"] small { font-size: 12px; } .hf-ask[data-form="phone"] button { min-height: 36px; font-size: 15px; padding: 2px 13px 4px; }
 `;
 
-/** Whether the lesson lies on the page now. A run that a test plays, or a state that one opens, never has it by itself. */
-export function useLesson({ model }: Pick<Props, "model">): boolean {
-  const store = useStore(), is = useSyncExternalStore(hear, now, now);
-  return is === "asked" || (is === "new" && !("__yard" in globalThis) && store.sessionMode() === "run" && first(model.obs));
-}
+/** Whether the lesson lies on the page now. */
+export const useLesson = (): boolean => useSyncExternalStore(hear, lies, lies);
 
 type Laid = { readonly store: Store<Shape>; readonly n: number };
 

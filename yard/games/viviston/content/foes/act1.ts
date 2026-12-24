@@ -18,7 +18,7 @@ export const picket = foe({
 /** What can't be held? */
 export const greaser = foe({
   act: 1, hull: 20, pull: 99, wreck: 5, parts: CARRIES.greaser, n: { first: 3, hit: 5, bays: 2, share: 2 },
-  text: "Strikes {bays:word} bays side by side. Slides out of every hand. Squeezing does half, a throw or a hit does all.",
+  text: "Strikes {bays:word} bays side by side. Slides out of your hands. Squeezing does half, a throw or a hit does all.",
   plan: (_f, turn, roll, n) => row(roll, n.bays, turn === 1 ? n.first : n.hit),
   on: {
     caught: () => false,
@@ -65,7 +65,7 @@ export const tagalong = foe({
 /** What isn't worth killing? */
 export const bumboat = foe({
   act: 1, hull: 16, pull: 3, wreck: 4, parts: CARRIES.bumboat, n: {}, meek: true, bars: 0.15,
-  text: "Keeps whatever you throw at anybody else, until it's caught.",
+  text: "Keeps the containers, wrecks and missiles you throw at others, until it's caught.",
   plan: (): readonly Act[] => [{ t: "none" }],
   on: {
     look: dropsWhenCaught,

@@ -7,6 +7,7 @@ import { among, partsOf, poolOf, reckon, showsOf } from "../../wiki/odds.ts";
 import type { Hers } from "../../wiki/hers.ts";
 import type { Made, Step } from "../../wiki/odds.ts";
 import { EXACT_PARTS } from "../../wiki/exact.ts";
+import { formerNow } from "../../wiki/former.ts";
 import { RULED_PARTS } from "../../wiki/rulings.ts";
 import { ACTS, FIGHT_RULES, PART_IDS, RULE_LIST, carriersOf, entryAt, leadsTo, once, rankOf, rests, signalsWith, startsWith } from "../../wiki/pages.ts";
 import { actsOf, book, nameOf, tongue } from "../../wiki/source.ts";
@@ -18,7 +19,7 @@ import { Grain } from "../card.tsx";
 import { faceOf } from "../face.ts";
 import { Steps } from "../steps/draw.tsx";
 import { steps } from "../steps/play.ts";
-import { Answers, Chance, Changed, HersNow, Leaf, OnNow, PartArt, Say, To, Weighs, bare, StopSign } from "./bits.tsx";
+import { Answers, Chance, Changed, FormerNow, HersNow, Leaf, OnNow, PartArt, Say, To, Weighs, bare, StopSign } from "./bits.tsx";
 
 const { numbers, cards } = book;
 const ALL = PART_IDS;
@@ -156,10 +157,11 @@ function Exactly({ id }: { readonly id: string }) {
 
 export function PartPage({ id }: { readonly id: string }) {
   const c = cards[id], ways: readonly (Way | null)[] = tongue.more(id) ? [null, "own", "metal"] : [null];
+  const was = useContext(FormerNow) ? formerNow(id, new Date()) : null;
   if (c === undefined) return null;
   return (
     <article className="hb-page" data-kind="part">
-      <header><h1>{nameOf(id)}</h1><p><OnNow id={id} />{c.rarity === "burden" ? PARTS_SAY.made : `${PARTS_SAY.rarity[c.rarity]}. ${PARTS_SAY.family[c.family]}`}</p></header>
+      <header><h1>{nameOf(id)}</h1><p><OnNow id={id} />{c.rarity === "burden" ? PARTS_SAY.made : `${PARTS_SAY.rarity[c.rarity]}. ${PARTS_SAY.family[c.family]}`}</p>{was !== null && <p>{PARTS_SAY.former(was)}</p>}</header>
       <div className="hb-first"><div className="hb-three">{ways.map((way) => <figure key={`${way}`}><Leaf id={id} way={way} w={300} linked /><figcaption>{PARTS_SAY.as[`${way}`]}<OnNow id={id} way={way} /></figcaption><Steps frames={steps(id, way)} /></figure>)}{ways.length === 1 && <p>{PARTS_SAY.same}</p>}</div></div>
       <Exactly id={id} />
       {c.rarity !== "burden" && <Sources id={id} />}
