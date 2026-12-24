@@ -3,7 +3,7 @@
 // foes, their health and their moves are content/act1.ts's; numbers here are Hard's with Regular's beside them.
 
 import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { blowsOf, capitalize, enemyByUid, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
+import { andList, blowsOf, capitalize, enemyByUid, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
 import { foe } from "../../content/keys.ts";
 import { REGULAR } from "../../content/level.ts";
 import type { Kind, Landing } from "../types.ts";
@@ -248,8 +248,10 @@ const pieceOf = ({ now }: { readonly now: Pick<SpotAt["now"], "on"> }, k: Kind):
 const piecesAt = (at: Parameters<typeof pieceOf>[0], where: number): readonly Kind[] => KINDS.filter((k) => pieceOf(at, k) === where);
 /** The kinds whose pieces a card with these symbols on it would bring down, as the pool stands (`SpotTrickView.on`). */
 export const bringsDown = (on: readonly number[], puts: Readonly<Partial<Record<Kind, number>>>): readonly Kind[] => piecesAt({ now: { on: [...on] } }, UP).filter((k) => (puts[k] ?? 0) > 0);
+/** What a piece that is down does for her: said wherever it is, in the words a trick's points have everywhere. */
+export const doubles = (...kinds: readonly Kind[]): string => `the points of ${andList(kinds.map((k) => KIND_WORD[k].many))} count double`;
 /** His fight in two sentences. */
-const pieceSays = (hard: boolean): string => `The first trick of a kind drops ${pieceHits(hard)} on you. Then that kind counts double.`;
+const pieceSays = (hard: boolean): string => `The first trick of a kind drops ${pieceHits(hard)} on you. Then that kind's points double.`;
 const collectorOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "lord_collection")[0] ?? null;
 /** His health each time he gets back up, the next first (`n`: how often he has). */
 const standsYet = ({ es, now }: SpotAt): readonly number[] => COLLECTION.hp.slice(now.n + 1).map((hp) => (isHard(es) ? hp : Math.round(hp * REGULAR.hp)));
@@ -642,14 +644,14 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // never thought anybody would want them down. The first time she does what one of them is for, it comes off its chain.
   "a3-collection": {
     says: pieceSays,
-    ahead: (hard) => `Your first trick of each kind drops ${pieceHits(hard)} on you unless you Block it. From the next turn that kind counts double.`,
-    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops it like any other hit. From your next turn on it stands in the pool, and every trick of that kind counts double in your landings. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he gets up once more, hangs up again what stands in the pool, and hits you that same turn with what has come loose.`,
+    ahead: (hard) => `Your first trick of each kind drops ${pieceHits(hard)} on you unless you Block it. From the next turn that kind's points double.`,
+    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops it like any other hit. From your next turn on it stands in the pool, and the points of every trick of that kind count double, of those in your line already as well. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he gets up once more, hangs up again what stands in the pool, and hits you that same turn with what has come loose.`,
     more: "Block stops a piece, and from turn 2 he hits you himself as well. When he falls he gets up once, hits you all the same, and hangs up what stands in the pool.",
     name: "The collection",
     thing: "hung",
     sign: (h, at) => {
       const up = at === null ? KINDS.length : piecesAt(at, UP).length;
-      return figure(up, [...(up === 0 ? [] : [{ does: "harder" as const, n: `+${pieceHits(h)}` }]), { does: "strikes", n: `×${COLLECTION.counts}` }]);
+      return figure(up, [...(up === 0 ? [] : [{ does: "harder" as const, n: `+${pieceHits(h)}` }]), { does: "points", n: `×${COLLECTION.counts}` }]);
     },
     pays: [],
     place: true,
@@ -664,6 +666,10 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       }
     },
     counts: (at, _, card) => (piecesAt(at, DOWN).some((k) => card.put[k] > 0) ? COLLECTION.counts : 1),
+    countsSays: (at, card) => {
+      const kind = piecesAt(at, DOWN).find((k) => card.put[k] > 0)!;
+      return `The ${PIECE[kind]} is down, so ${doubles(kind)}.`;
+    },
     // One number over his head: what he drops on her, and his own hit with it.
     attack: (at, uid, as) => {
       if (uid !== collectorOf(at)) return null;
@@ -701,7 +707,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     things: (at) => ({ [HAULS]: 0, ...Object.fromEntries(KINDS.flatMap((k) => [[`loose-${k}`, pieceOf(at, k) === UP ? 0 : 1], [`fall-${k}`, pieceOf(at, k) === DOWN || pieceOf(at, k) === FALLS ? 1 : 0]])) }),
     note: (at) => {
       const down = piecesAt(at, DOWN);
-      return down.length === 0 ? null : `${down.map((k, i) => (i === 0 ? KIND_WORD[k].many.replace(/^./, (c) => c.toUpperCase()) : KIND_WORD[k].many)).join(", ")} count double`;
+      return down.length === 0 ? null : doubles(...down);
     },
   },
   "a3-deep": DEEP_POOL,

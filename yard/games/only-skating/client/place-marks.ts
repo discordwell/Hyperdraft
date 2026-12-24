@@ -16,6 +16,7 @@ export const notThingGlyph = (thing: string): string => `off-${thing}`;
 export const DOES: { readonly [K in SpotDoes]: { readonly glyph: GlyphName; readonly says: string } } = {
   spares: { glyph: "spares", says: "doesn't hit you" },
   strikes: { glyph: "strikes", says: "hits them" },
+  points: { glyph: "line", says: "that kind's points" },
   costs: { glyph: "health", says: "costs you health" },
   over: { glyph: "over", says: "the fight is over" },
   nobody: { glyph: "nobody", says: "nobody else comes in" },

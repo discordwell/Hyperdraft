@@ -198,7 +198,7 @@ const RULES: Readonly<Record<string, string>> = {
   mummer: "Your Cue hits twice as hard if you ride on.",
   framer: "Ride on while he shows Frame It, and your best trick counts only if you land on him.",
   lord: "You can't land on him until your tricks have left marks on his floor. Each turn every mark costs him a lot of health, and you a little.",
-  lord_collection: "A piece of the park hangs over you for each kind of trick. Your first trick of a kind brings its piece down on you, and from then on that kind counts double.",
+  lord_collection: "A piece of the park hangs over you for each kind of trick. Your first trick of a kind brings its piece down on you, and from your next turn on that kind's points count double, in the line already too.",
   lord_deep: `Each ride takes you a step deeper into the pool. There your landing counts two, three, four times over, and so does his blow. He stays down only if you fell him from step ${DEEP.bottom} or deeper.`,
   no_grind: "Each grind you play costs you health while this sign stands.",
   no_hands: "Each hand trick you play costs you health while this sign stands.",

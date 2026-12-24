@@ -112,9 +112,10 @@ function phoneLine(box: DesignBox): FightLayout["line"] {
 
 /**
  * How a phone's hand lies (../hand-row.ts): a card is too small for its words there, so each is told by its cost, its
- * picture, its name and its signs (../hand-slim.tsx), and one pressed or picked up is `large`, whole, over the row's foot.
+ * picture, its name and its signs (../hand-slim.tsx), and one pressed or picked up is `large`, whole, over the row's foot. The others may then show a
+ * fifth less than at rest, so that at rest five of them stand as wide as drawn (the owner's sheet, 2026-12-24: step 93).
  */
-export const phoneRow = (card: { readonly w: number }, large: number): HandRules => ({ most: card.w, whole: Number.POSITIVE_INFINITY, sight: PHONE.tap, gap: PHONE.gap, lap: 8, grows: 1, large });
+export const phoneRow = (card: { readonly w: number }, large: number): HandRules => ({ most: card.w, whole: Number.POSITIVE_INFINITY, sight: PHONE.tap, gap: PHONE.gap, lap: 8, grows: 1, large, gives: 0.8 });
 
 // ---- the foes on the set ----------------------------------------------------------------------------------------------------
 

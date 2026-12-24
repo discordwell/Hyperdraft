@@ -21,7 +21,7 @@ import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { GOES_WITH_IT, HOLD, STRUCK } from "./beats.tsx";
 import { FALLS_MS } from "./hour-at.ts";
 import { HourFlies, dialOf } from "./hour.tsx";
-import { FALL, HAULS_MS, SAND_CART } from "./hung-at.ts";
+import { FALL, HAULS_MS, SAND_CART, SWINGS_ON } from "./hung-at.ts";
 import { liesNow } from "./plank.ts";
 import { TIPPED, tipsFor } from "./tips.ts";
 import { landingOn, placeTimes, playbackOf } from "./playback.ts";
@@ -245,7 +245,7 @@ export function WayUp(props: { readonly landed: Landed | null; readonly obs: Ska
 }
 
 /** The things that take longer than a trick, ms: the bag goes with him who has it, the sand of the Deep End's cart is on her as his blow lands, and his collection goes back up on its chains. */
-const LASTS: Readonly<Record<string, number>> = { falls: FALLS_MS, ...Object.fromEntries(Object.entries(TIPPED).map(([name, pots]) => [name, tipsFor(pots)])), bag: GOES_WITH_IT, cart: SAND_CART.ms, [HAULS]: HAULS_MS };
+const LASTS: Readonly<Record<string, number>> = { falls: FALLS_MS, ...Object.fromEntries(Object.entries(TIPPED).map(([name, pots]) => [name, tipsFor(pots)])), bag: GOES_WITH_IT, cart: SAND_CART.ms, [HAULS]: HAULS_MS + SWINGS_ON };
 
 /** What stands loose on a stair and rolls to its foot as she first comes down there; where the pram is the trick's own thing, the trick has it. */
 const LOOSE = "pram";
