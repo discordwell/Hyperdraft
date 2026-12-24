@@ -117,6 +117,15 @@ describe("the page of a run's dig", () => {
     return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b }, createElement(Page, { box: b }))));
   }
 
+  it("has the four stones every page has, each once, and UNDO's only where it leads back", () => {
+    for (const s of [won, lost])
+      for (const b of BOXES) {
+        const page = pageOf(s, b), corner = page.slice(page.indexOf('data-region="corner"'));
+        for (const sign of ["deck", "map", "rules", "settings"]) expect(corner.split(`data-control="${sign}"`).length - 1, `${sign}, ${b.size.w}`).toBe(1);
+        expect(page).not.toContain('data-control="undo"');
+      }
+  });
+
   it("has room for the most stops a map allows, each a hollow of its own between the page's words and its ways on", () => {
     for (const b of BOXES)
       for (const deals of [false, true])
