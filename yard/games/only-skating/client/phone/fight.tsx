@@ -369,12 +369,12 @@ export function PhoneFight(props: Props) {
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
   const held = presentedHand(m)!;
   const looks = held.hand.find((h) => (h.uid as number) === looksAt) ?? null;
-  const { asked, costs, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, ...(over !== null && onEach.has(over) ? {} : { each: onEach }) });
+  const { asked, costs, moves, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, held: { each: onEach, on: over } });
   const back = comesBack(o, would, asked);
   const pointed = asked === null ? undefined : o.turn?.ends.find((e) => e.key === asked);
   const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, true, besides([...lands.values()], costs), nearest(l.foes) / l.u, landRoom(l, box.size.w));
   // What each will do, over his head: nobody's over another's.
-  const { does, rows } = overRows(l, foes.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, { costs, lost }), over: costs.blows.get(e.uid as number), stops: stops.has(e.uid as number) })), box.size.w);
+  const { does, rows } = overRows(l, foes.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, { costs, lost, moves }), over: costs.blows.get(e.uid as number), stops: stops.has(e.uid as number) })), box.size.w);
   const asksOver = (uid: number): CSSProperties | null => asksAt({ x: rows.get(uid)!, y: does.get(uid)!.foot }, box.size.w);
   const picked = aim === null ? undefined : held.hand.find((x) => x.uid === aim), aimName = aim === null ? "" : picked === undefined ? "the card" : cardLabel(picked);
   const heldUid = dragged ?? aim;

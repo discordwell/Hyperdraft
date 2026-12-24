@@ -1066,6 +1066,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["How often does One of These Days get better?", "Does One of These Days keep its points after the fight?", `Does a fall from ${card("hospital_flip")} count for it?`],
     },
   ],
+  "c:doing_great": [
+    {
+      id: "weakest-hit",
+      q: `Which hit is the weakest for ${card("doing_great")}?`,
+      a: `Of all its moves that hit you, the one that would take least from you now, all its blows together. Whatever else goes with that move it does too, like Block for itself or a trick off your line. A foe with one hit keeps it. Moves that hit nobody, like calling for help, it doesn't make while it is held.`,
+      also: ["Does the foe go back to its own move after You're Doing Great?", "What does You're Doing Great do to a foe with one move?", "Does a foe still call for help under You're Doing Great?", "How long does You're Doing Great last?"],
+    },
+  ],
   "c:deja_vu": [
     {
       id: "deja-vu-and-twin-tail",

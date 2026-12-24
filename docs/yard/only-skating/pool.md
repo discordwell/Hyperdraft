@@ -395,8 +395,8 @@ Cards: Big Spender, Energy Drink, Put Money on It, Hush Money, Lunch Money, Phot
 **The full hand.** "Nine cards and 3 energy, and I like it that way. Show Off with eight left is 35 points. Juggling Act with seven left is eight flips, and that would land for 153. Hold My Drink with six left, and it lands for 440. With Cargo Shorts those six are still there next turn."
 Cards: Show Off, Juggling Act, Hold My Drink, Blindside, Call It a Night, Curl Up, Too Cool, Easy Come, Eat It. Parts: Cargo Shorts, Thin Soles, Shopping Cart.
 
-**The deck of twelve.** "Two Styles down, ten cards going round. Overrotate puts up two spins. Scout finds the pile empty, so the deck goes round: 2 energy, and two spins are four. Stalefish, White Knuckles, Switch Up, and it goes round again: 2 more energy, and everything on the bar doubles. A 360 on top and I land 192 with 4 energy left. Offer me a card. Go on."
-Cards: Second Wind, Muscle Memory, Scout, Stalefish, White Knuckles, Switch Up, Sweep the Spot, Manual. Parts: Wood Chipper, Dumpster Key, Razor Tail, Worn-In Deck.
+**The deck of twelve.** "Two Styles down, ten cards going round. Overrotate puts up two spins. Scout finds the pile empty, so the deck goes round: 2 energy, and two spins are four. Long Game, White Knuckles, Switch Up, and it goes round again: 2 more energy, and everything on the bar doubles. A 360 on top and I land 192 with 4 energy left. Offer me a card. Go on."
+Cards: Second Wind, Muscle Memory, Scout, Long Game, White Knuckles, Switch Up, Sweep the Spot, Manual. Parts: Wood Chipper, Dumpster Key, Razor Tail, Worn-In Deck.
 
 **Quickfire.** "Hair Trigger and Getting Warmer. Pop Shove-It, Frontside 180, Blur, and the third one lands them for 52. Big Spin is cheaper now. One Foot, Kickflip, and that lands for 142 with The Cleaver. Then a Rail Ride on its own, and that's 30 more. Three foes, one turn."
 Cards: Hair Trigger, Getting Warmer, Stomp, Cannonball, Big Spin, On a Roll, Broken Record, Kinetic, Kick Out. Parts: The Cleaver, Double Set, The Strongbox.

@@ -616,6 +616,8 @@ export const GLYPHS = [
   "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "shorthanded", "framed",
   // whom no landing reaches as he stands, and a card of hers that somebody has until he falls
   "unreached", "kept",
+  // who is held to his weakest hit (You're Doing Great)
+  "praised",
   // the same trick again in one line
   "stale",
   // the undercity's: how late she has kept one up, the hush, a sign against each kind, and what is eaten

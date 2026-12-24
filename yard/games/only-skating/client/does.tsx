@@ -76,6 +76,11 @@ function Blow(props: { readonly blow: Seen; readonly uid: number; readonly chip:
   return <BlowSplash {...seenStar(blow, props.uid)} n={hidden ? null : blow.n} h={props.h} attrs={{ ...tip, ...(unread ? { "data-intent-unread": "true", "data-chip-glyph": UNREAD_GLYPH } : chip === undefined ? {} : chipAttrs(chip)), role: "img", "aria-label": hidden ? `${UNREAD_TIP.title}. ${UNREAD_TIP.line}` : `${title}${none ? "" : ` ${blow.n}`}. ${line}` }} />;
 }
 
+/** What he does without the card held for him, before what he would do with it: "45 →". */
+const WAS_OF = 0.62;
+const wasSays = (was: Over["was"]): string => (typeof was === "number" ? `${was} →` : "? →");
+const Was = (props: { readonly was: Over["was"]; readonly h: number }) => <Deed h={props.h * WAS_OF} attrs={{ "data-blow-was": props.was }}>{wasSays(props.was)}</Deed>;
+
 /** The number of turns beside a struck-out splash: how high it is of that, and how far off. */
 const TURNS_OFF = { of: 0.62, gap: 4 } as const;
 /** He doesn't hit her this turn: his splash struck out, and for how many turns where that is more than one. */
@@ -126,7 +131,8 @@ export function overWide(i: Intent | null, over: Over | undefined, stops: boolea
   const { spares, blow, about, does } = drawnOf(i, over, stops), n = blow?.n === 0 ? 1 : figureOf(blow?.n ?? null).length;
   const signs = [...about.map((b) => deedWide(deed, 1, b.says.length)), ...does.map((c) => deedWide(deed, IF_SHE_RIDES.has(c.glyph) ? 2 : 1, said(c).length))];
   const off = turnsOff(spares) > 1 ? TURNS_OFF.gap + deedWide(h * TURNS_OFF.of, 0, String(turnsOff(spares)).length) : 0;
-  return (i.unread || blow !== undefined || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 : -between(h)) + off + signs.reduce((w, x) => w + between(h) + x, 0);
+  const was = blow?.was === undefined ? 0 : deedWide(h * WAS_OF, 0, wasSays(blow.was).length) + between(h);
+  return was + (i.unread || blow !== undefined || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 : -between(h)) + off + signs.reduce((w, x) => w + between(h) + x, 0);
 }
 
 /** What stands over one of them: its middle, its foot, how wide and how high it is, and how far to the left it may reach. */
@@ -155,7 +161,7 @@ export function OverHim(props: { readonly figure: FigureId; readonly uid: number
   return (
     <div role="group" data-intent-of={props.figure} aria-label={i.unread ? UNREAD_TIP.title : "Intent"} {...whole} style={{ display: "flex", alignItems: "center", gap: u(between(h)), ...props.style, ...arrivedStyle(arrived) }}>
       <Whole.Provider value={whole !== undefined}>
-      {i.unread ? <Blow blow={{ n: null, pale: false, would: false }} uid={uid} chip={undefined} h={h} unread /> : blow !== undefined ? <Blow blow={blow} uid={uid} chip={hit} h={h} unread={false} /> : spares !== undefined && <Spares chip={spares} uid={uid} h={h} />}
+      {i.unread ? <Blow blow={{ n: null, pale: false, would: false }} uid={uid} chip={undefined} h={h} unread /> : blow !== undefined ? <>{blow.was !== undefined && <Was was={blow.was} h={h} />}<Blow blow={blow} uid={uid} chip={hit} h={h} unread={false} /></> : spares !== undefined && <Spares chip={spares} uid={uid} h={h} />}
       {about.map((b) => <With key={b.glyph} {...b} h={deed} />)}
       {does.map((c, k) => (
         <Does key={k} chip={c} h={deed} />

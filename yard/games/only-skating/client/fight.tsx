@@ -33,7 +33,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { TAKES_CLICKS, TIP_STANDS, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import type { EncounterView, EnemyView } from "../../../packages/core/src/index.ts";
+import type { EncounterView, EnemyView, IntentView } from "../../../packages/core/src/index.ts";
 import { capitalize, cardLabel, gameForRun } from "../../../packages/core/src/index.ts";
 import { sceneOf } from "../content/act1.ts";
 import { castName } from "../content/act2.ts";
@@ -60,7 +60,7 @@ export { RAISED } from "./hand-moves.tsx";
 import { handCard, useHandKeys } from "./hand-keys.ts";
 import { Chipper, REFUSES, feedOf, mealOf } from "./chipper.tsx";
 import { BoardSign, noLanding } from "./board-sign.tsx";
-import { costsOf, leftsOf, struckBy } from "./costs.ts";
+import { blowsOn, costsOf, leftsOf, struckBy } from "./costs.ts";
 import { OverHim, overWide, rowsApart } from "./does.tsx";
 import { Pile, Undo, Wheel } from "./grip.tsx";
 import { Asked, LandComes, LandMark, NoLanding, SKATE_H, SkateMark, besides, landLook, landRoom, nearest } from "./land.tsx";
@@ -98,7 +98,7 @@ import { knowsPlaying } from "./played.ts";
 import { Foretold, UNSURE, WOULD_FRAMES, wouldPace } from "./num.tsx";
 import { endsOnTheCook } from "./stop-figure.tsx";
 import type { Numbers, Ridden, Would } from "./would.ts";
-import { comesBack, costWith, doesNothing, endThen, landsWith, ridden, useOnEach, useOnHer, useWould } from "./would.ts";
+import { comesBack, costWith, doesNothing, endThen, landsWith, ridden, turnsTo, useOnEach, useOnHer, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs, Wiped } from "./shape.tsx";
 import { CONTROL, DROP, END, VALUE, ZONE, mechOf, pageObs, foeOfFigure } from "./shape.tsx";
@@ -666,15 +666,23 @@ export const wholeLine = (line: Parameters<typeof spokenLines>[0]): Line_ | null
  * played on). What each end costs her stands as costs.ts has it, and what it does to them on their bars (`lefts`); `lost`
  * and `stops`: whose turn riding takes (`stopsOf`). `theirs`: their turn plays out, and none of it is to be had.
  */
-export function endsOn(o: SkateObs, enc: EncounterView, would: Would | null, at: { readonly theirs: boolean; readonly line: { readonly over: string | null } | null; readonly ride: boolean; readonly thing: boolean; readonly foe: number | null; readonly each?: ReadonlyMap<string, Would> }) {
+export function endsOn(o: SkateObs, enc: EncounterView, would: Would | null, at: { readonly theirs: boolean; readonly line: { readonly over: string | null } | null; readonly ride: boolean; readonly thing: boolean; readonly foe: number | null; /** What a card held for one of them would do on each, and the place of the one it is over. */ readonly held?: { readonly each: ReadonlyMap<string, Would>; readonly on: string | null } }) {
   const turn = o.turn, trick = mechOf(o)?.line.spot.trick ?? null, lands = landings(turn), rides = turn?.sticker ?? null;
   const asked = at.theirs ? null : at.line !== null ? (landingAt(lands, at.line.over)?.key ?? null) : at.ride ? rides : at.thing ? (turn?.ends.find((e) => e.kind === "thing")?.key ?? null) : at.foe === null ? null : (lands.get(at.foe)?.key ?? null);
-  const costs = costsOf(turn, would, asked, { hp: o.run.hp, block: enc.block }, costOf(trick?.sign.marks ?? []));
+  const her = { hp: o.run.hp, block: enc.block }, priced = costsOf(turn, would, asked, her, costOf(trick?.sign.marks ?? []));
+  const each = at.held?.each ?? new Map<string, Would>(), on = at.held?.on != null && each.has(at.held.on) ? at.held.on : null;
+  const costs = each.size === 0 ? priced : { ...priced, blows: blowsOn(priced, turn, each, on, her) };
+  const moves = new Map(enc.enemies.flatMap((e): [number, IntentView][] => {
+    const w = on === null || on === DROP.foe(e.uid as number) ? each.get(DROP.foe(e.uid as number)) : undefined, to = w === undefined ? null : turnsTo(w, e.uid as number);
+    return to === null ? [] : [[e.uid as number, to]];
+  }));
   const thing = trick === null ? null : (rowOf(trick.key)?.thing ?? null), them = enc.enemies.map((e) => ({ uid: e.uid as number, hp: e.hp, max: e.maxHp })), { lost, stops } = stopsOf(at.theirs ? null : turn, costs.blows);
   return {
     asked,
     costs,
-    lefts: leftsOf(at.theirs ? null : turn, would, asked, them, at.each, thing),
+    /** The other move a card held for one of them would turn him to, by uid. */
+    moves,
+    lefts: leftsOf(at.theirs ? null : turn, would, asked, them, on === null ? each : undefined, thing),
     // Whoever the card looked at puts down does nothing any more either.
     lost: would === null ? lost : new Set([...lost, ...them.filter((f) => struckBy(would, f)?.falls === true).map((f) => f.uid)]),
     stops,
@@ -685,8 +693,8 @@ export function endsOn(o: SkateObs, enc: EncounterView, would: Would | null, at:
 /** The foe an end lands on, by its key. */
 export const landedOn = (turn: SkateObs["turn"], key: ActionKey | null): number | null => turn?.ends.find((e) => e.key === key)?.foe ?? null;
 /** What one of them does, as it stands over him: nothing any more for one whose turn no end leaves him. */
-export const overHead = (e: EnemyView, enc: EncounterView, ends: Pick<ReturnType<typeof endsOn>, "costs" | "lost">): Intent | null =>
-  ends.lost.has(e.uid as number) ? { chips: [LOST_CHIP], unread: false } : intentOf(e, enc, ends.costs.blows.get(e.uid as number));
+export const overHead = (e: EnemyView, enc: EncounterView, ends: Pick<ReturnType<typeof endsOn>, "costs" | "lost" | "moves">): Intent | null =>
+  ends.lost.has(e.uid as number) ? { chips: [LOST_CHIP], unread: false } : intentOf(ends.moves.has(e.uid as number) ? { ...e, intent: ends.moves.get(e.uid as number)! } : e, enc, ends.costs.blows.get(e.uid as number));
 
 /** What she is asked to choose cards of her hand for. */
 export const choiceWords = (c: { readonly choice: string; readonly own?: { readonly pick: string } }): string => (c.own !== undefined ? capitalize(c.own.pick) : c.choice === "topdeck" ? "On top" : "Snap");
@@ -747,12 +755,12 @@ export function Fight(props: Props) {
   const skate = skateEnd(o.turn);
   const theirs = m.shell.replayKind === "other", rides = rideLeaves(o, asksRide && !theirs);
   const aim = m.aim;
-  const { asked, costs, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, ...(onWhom !== null && onEach.has(onWhom) ? {} : { each: onEach }) });
+  const { asked, costs, moves, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, held: { each: onEach, on: onWhom } });
   const back = comesBack(o, would, asked);
   const pointed = asked === null ? undefined : o.turn?.ends.find((e) => e.key === asked);
   const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, false, besides([...lands.values()], costs), nearest(l.foes) / l.u, landRoom(l, box.size.w - tailW(box)));
   // What each will do, over his head: nobody's over another's, nor under the place's sign.
-  const deed = look.size === "wide" ? 42 : 34, does = new Map(foes.map((e) => [e.uid as number, overHead(e, enc, { costs, lost })]));
+  const deed = look.size === "wide" ? 42 : 34, does = new Map(foes.map((e) => [e.uid as number, overHead(e, enc, { costs, lost, moves })]));
   const rows = rowsApart(foes.map((e) => ({ f: placeOf(l, e.uid as number), uid: e.uid as number })).map(({ f, uid }) => ({ uid, x: f.intent.x, foot: f.intent.y, wide: overWide(does.get(uid)!, costs.blows.get(uid), stops.has(uid), BLOW_H, deed) * l.u, high: BLOW_H * l.u, from: overFrom(l, f, place) })), box.size.w - 8, 8 * l.u);
   const landsAt = (f: FightLayout["foes"][number]) => ({ x: Math.round(f.plate.x + f.plate.w / 2), y: Math.round(LINES.land * l.u) });
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);

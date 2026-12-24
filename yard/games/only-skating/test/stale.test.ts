@@ -182,7 +182,7 @@ describe("a trick that happens again by a part, a board or a Style", () => {
       if (first) lineIn(g, es.state).tricksThisTurn = 0;
       for (const e of es.enc.enemies) Object.assign(e, { hp: 1e6, maxHp: 1e6 });
     });
-    return { was, now: play(g, was, uid).state };
+    return { was, now: play(g, was, uid, POOL[k].aims === true ? read(g, was).enc.enemies[0]!.uid : null).state };
   };
   const twin = { name: "Twin Tail", g: game, parts: ["twin_tail"], styles: [], first: false } as const;
   const board = { name: "One-Trick Pony", g: pony, parts: [], styles: [], first: true } as const;

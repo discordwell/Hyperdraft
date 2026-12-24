@@ -19,8 +19,8 @@ import { endThen, endWith, landsWith, sureOf } from "./would.ts";
 
 /** A number of the bill as it is drawn: `n` null, a move of theirs that is hidden. `pale`: nothing of it is lost by this end. `would`: the card looked at makes it so. */
 export type Seen = { readonly n: N | null; readonly pale: boolean; readonly would: boolean };
-/** What one of them does to her: if she lands, and by riding where that is another number. 0: that end lets him do nothing to her. */
-export type Over = Seen & { readonly ride?: Seen };
+/** What one of them does to her: if she lands, and by riding where that is another number. 0: that end lets him do nothing to her. `was`: what he does without the card held for him, where that is another number. */
+export type Over = Seen & { readonly ride?: Seen; readonly was?: N };
 export type SeenPart = Seen & { readonly key: string; readonly part: BillPart };
 /** An end's price; `would`: the card looked at makes it so. */
 export type Priced = { readonly comes: Comes; readonly would: boolean };
@@ -134,6 +134,24 @@ export function costsOf(turn: LineTurn | null, would: Would | null, asked: strin
     return is === null ? [] : [[key, { comes: is, would: JSON.stringify(is) !== JSON.stringify(now) }]];
   }));
   return { blows, prices, tail, place, strips };
+}
+
+/**
+ * What each would do to her with a card played on him that is held for one of them: over each whom it would change stands
+ * that beside what he does now. While it is over one of them (`on`), only there: `costs` has that play in it already.
+ *
+ * The owner, 2026-12-24: "show highlights of the acceptable positions": where the card can go, and what it would do there
+ * before it is let go.
+ */
+export function blowsOn(costs: Costs, turn: LineTurn | null, each: ReadonlyMap<string, Would>, on: string | null, her: Parameters<typeof costsOf>[3]): Costs["blows"] {
+  const plain = on === null ? costs.blows : costsOf(turn, null, null, her, null).blows, out = new Map(costs.blows);
+  for (const [uid, now] of plain) {
+    const place = DROP.foe(uid), would = each.get(place);
+    if (would === undefined || (on !== null && on !== place) || would.then.foes[uid] === undefined) continue;
+    const then = (on === null ? costsOf(turn, would, null, her, null).blows : costs.blows).get(uid);
+    if (then !== undefined && then.n !== now.n) out.set(uid, { ...then, was: now.n ?? UNSURE });
+  }
+  return out;
 }
 
 /** The parts as a landing's strip has room for them beside its price: the energy, which no price holds, and then what is most of it. */

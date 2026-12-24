@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { cardTextAt, observe } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
-import type { CardKey, FightKey, PartKey } from "../content/keys.ts";
+import type { CardKey, FIGHTS, PartKey } from "../content/keys.ts";
 import { STARTER, card, fight, part } from "../content/keys.ts";
 import { lineRunOf } from "../mechanics/state.ts";
 import type { LineState, LineView } from "../mechanics/types.ts";
@@ -56,15 +56,15 @@ describe("their words", () => {
       [
         [
           "+3 to the line. A grind. Gain 4 Block. Land: put this line on top of your draw pile.",
-          "+3 to the line. A grind. Gain 4 Block. Land: put this line on top of your draw pile, each trick 3 points better this fight.",
+          "+3 to the line. A grind. Gain 4 Block. Land: put this line on top of your draw pile, each trick +3 this fight.",
         ],
         [
           "+4 to the line. A grind. Gain 4 Block. Ride: what gets past your Block comes off the line first, not off you.",
           "+4 to the line. A grind. Gain 4 Block. Ride: what gets past your Block is halved and comes off the line first.",
         ],
         [
-          "+5 to the line. A spin. In the line: once a fight, when you wipe out, this has 5 more points for good.",
-          "+5 to the line. A spin. In the line: once a fight, when you wipe out, this has 3 more points for good for each trick in the line.",
+          "+5 to the line. A spin. In the line: once a fight, when you wipe out, this gets +5 for good.",
+          "+5 to the line. A spin. In the line: once a fight, when you wipe out, this gets +3 for good for each trick in the line.",
         ],
         [
           "+4 to the line. A hand trick. In the line: the foe you pick only makes its weakest hit.",
@@ -183,7 +183,7 @@ describe("One of These Days", () => {
 
 describe("You're Doing Great", () => {
   /** A fight of the game's own with these cards in hand, everybody with 999 health and she with as much. */
-  const fighting = (key: FightKey, keys: readonly CardKey[], fixed: readonly CardKey[] = []): GameState =>
+  const fighting = (key: keyof typeof FIGHTS, keys: readonly CardKey[], fixed: readonly CardKey[] = []): GameState =>
     edit(game, plantHand(game, fightOf(game, fight(key), [...STARTER, ...STARTER, ...keys, "doing_great", "stomp"]), keys, 20), (es) => {
       for (const c of Object.values(es.run.deck)) if (fixed.includes(c.card as string as CardKey)) Object.assign(c, { tier: 1 });
       for (const e of es.enc.enemies) Object.assign(e, { hp: 999, maxHp: 999 });

@@ -112,6 +112,7 @@ const OWN: Readonly<Record<string, Partial<Trick>>> = {
   run_it_back: { grab: 'back', air: .5, ms: 900 }, muscle_memory: { act: 'nod' },
   lap_of_honour: { act: 'lap', ms: 800 }, any_second_now: { flips: 1, air: .64, ms: 1150 }, back_to_basics: { shove: .5, air: .3, ms: 700 },
   from_the_top: { grind: 'crook', shove: .5, ms: 1050 }, crumple_zone: { grind: 'nose', air: .3, ms: 950 }, one_of_these_days: { turns: 1, grab: 'foot', air: .6, ms: 1000 },
+  doing_great: { grab: 'heel', air: .5, ms: 900 },
   hurricane: { grind: 'fifty', turns: 1, ms: 1200 }, axle_stall: { grind: 'fifty', ms: 900 }, caveman: { grind: 'board', air: .6, ms: 1050 }, timber: { grind: 'nose', ms: 1050 },
   everything_is_a_ledge: { grind: 'crook', ms: 1050 }, jersey_barrier: { grind: 'feeble', ms: 1050 }, method: { grab: 'back', air: .66, ms: 1000 }, break_a_leg: { grab: 'foot', air: .6 },
   roast_beef: { grab: 'heel', air: .56 }, kick_out: { grab: 'nose', shove: .5, air: .5 }, chicken: { grab: 'both', air: .2, ms: 700 }, stunt_double: { act: 'nod' },

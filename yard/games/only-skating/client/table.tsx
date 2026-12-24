@@ -1211,6 +1211,7 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   behind_pots: "unreached",
   his_only: "unreached",
   behind_sword: "unreached",
+  weakest: "praised",
   says_hurt: "letter",
   at_front: "first",
   bids_coin: "gold",

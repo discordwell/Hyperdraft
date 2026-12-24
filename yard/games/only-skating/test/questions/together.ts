@@ -5,7 +5,7 @@ import { expect } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { hesitate, observe } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import type { CardKey, PartKey } from "../../content/keys.ts";
+import type { CardKey, FIGHTS, PartKey } from "../../content/keys.ts";
 import { card, fight, foe } from "../../content/keys.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
 import { lineTuning } from "../../mechanics/line/tuning.ts";
@@ -13,7 +13,7 @@ import { figure } from "../../mechanics/line/say.ts";
 import { numberWord } from "../../mechanics/line/words.ts";
 import type { Bar, BlessingId, DebtRun, Kind, LineCard } from "../../mechanics/types.ts";
 import { barSize, emptyBar } from "../../mechanics/types.ts";
-import { act, debtIn, edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, read } from "../helpers/fight.ts";
+import { act, debtIn, edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, play, read } from "../helpers/fight.ts";
 import { plantHand } from "../helpers/fixture.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { AT_PLAIN, barOf, blockIs, falls, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, takes, timesOf, viewOf, wins } from "../helpers/proof.ts";
@@ -755,6 +755,24 @@ export const PROOFS: Proofs = {
       expect(at(plays(fell, ["hospital_flip"]))).toEqual([dealt + more, dealt + more]);
       const next = nextFight(game, lands(each((e) => void (e.hp = 1))(fell)), fight(AT_PLAIN));
       expect(at(plays(next, ["one_of_these_days"]))).toEqual([dealt + more]);
+    },
+  },
+  "weakest-hit": {
+    says: "fact",
+    shows: "the Unbending Captain, about to strike, shows his Plate Wall once You're Doing Great is at him, puts up its Block and hits for its number; a Greedygut of three moves, one of them no hit, only grabs while he is held",
+    run: () => {
+      const at = (k: keyof typeof FIGHTS, turns: number): GameState => {
+        const s = fightOf(game, fight(k), Array.from({ length: 24 }, (_, i) => (i % 4 === 0 ? "doing_great" : "ollie")));
+        return Array.from({ length: turns }).reduce<GameState>((x) => rides(edit(game, x, (es) => void (es.run.hp = es.run.maxHp = PLENTY))), s);
+      };
+      const shown = (s: GameState): string => ((o) => (o.view === "encounter" ? o.enemies[0]!.intent!.text! : ""))(observe(game, s).screen);
+      const praise = (s: GameState): GameState => ((x) => play(game, x, inHand(game, x, "doing_great")[0]!, read(game, x).enc.enemies[0]!.uid as number).state)(plantHand(game, s, ["doing_great"], 9));
+      const captain = [1, 2, 3].map((n) => at("a1-orders", n)).find((s) => !shown(s).startsWith("Plate Wall"))!, held = praise(captain);
+      expect(shown(held)).toMatch(/^Plate Wall: gains \d+ Block/);
+      expect(read(game, rides(edit(game, held, (es) => void (es.enc.enemies[0]!.block = 0)))).enc.enemies[0]!.block).toBeGreaterThan(0);
+      // Greedygut grabs, bites and puts his bib up; held, he only grabs.
+      const does = (s: GameState): Set<string> => new Set(Array.from({ length: 5 }).reduce<GameState[]>((all) => [...all, rides(edit(game, all.at(-1)!, (es) => void (es.run.hp = es.run.maxHp = PLENTY)))], [s]).map((x) => shown(x).split(":")[0]!));
+      expect([[...does(praise(at("a2-boss", 0)))], [...does(at("a2-boss", 0))].sort()]).toEqual([["Grab"], ["Bib Up", "Grab", "Take a Bite"]]);
     },
   },
   // ---- the hand, and the gods ---------------------------------------------------------------------------------------------------

@@ -36,6 +36,7 @@ it does something no other does, it may be far too strong for a turn, and what e
 | **From the Top** (1) | The line she lands is her next hand, so one good line is skated again, room after room; fixed, each of its tricks is 3 points better every time round. | She pays for the line again each time. She stops by leaving this card out. |
 | **Crumple Zone** (1) | On a ride the hits that pass her Block take the line's points and not her health, so a big line is what she hides behind; fixed, they are halved. | The points, which are what she would have landed. |
 | **One of These Days** (1) | The first fall of a fight with it in the line makes it a better trick for the rest of the run; fixed, by the length of that line. | Once a fight. The fall costs what a fall costs. |
+| **You're Doing Great** (1) | The foe she picks turns to his weakest hit, now and for as long as the line lasts; fixed, that hit goes stale as well, down to nothing. | The line's own end. The weak hit has its own trick, and he goes on making it. |
 
 Played out for 35 turns in all three acts on Hard, riding on was the better answer in 12 of them with a lap in the hand and
 landing in 20, so a lap leaves the question open and needs no price of its own.
@@ -137,8 +138,8 @@ thing: is this fight long enough? At a boss the answer is yes.
 
 ### Out of the offers now (near-copies)
 Kick Turn, the old Revert, Pivot, Inverted 540, Fakie 360, Fifty-Fifty, Boardslide, Nosegrind, Crooked Grind, Lockdown, Scab
-Over, Tail Grab, Melon, Indy, Madonna, Heelflip, Late Flip, Varial, Hardflip, Casper, Laser Flip, Pressure Flip, Long Way Round (since Any Second Now), Japan, Feeble and Wind Up
-(since the three below them in "Hard edges, decided": From the Top, Crumple Zone, One of These Days). They stay in the pack at rarity `special`, which no offer deals, because its test fights and
+Over, Tail Grab, Melon, Indy, Madonna, Heelflip, Late Flip, Varial, Hardflip, Casper, Laser Flip, Pressure Flip, Long Way Round (since Any Second Now), Feeble (From the Top), Japan
+(Crumple Zone), Wind Up (One of These Days) and Stalefish (You're Doing Great). They stay in the pack at rarity `special`, which no offer deals, because its test fights and
 pages use them.
 
 ## Hard edges, decided
@@ -149,6 +150,8 @@ pages use them.
 - Points added to a card in the line are that card's: the playback shows them on it.
 - Hot to the Touch, Rot and Gravel Rash are damage outside a landing: Block stops Hot to the Touch and Gravel Rash, not Rot. A foe
   they fell counts as felled, not as landed on.
+- A foe held to his weakest hit goes back to his own order from the turn after she lands. A copy of the card that holds him
+  has the same foe, whoever is picked with it.
 - Nothing is capped for safety. What must not exist is a loop that never ends: a card that comes back to the hand costs
   energy or needs a landing.
 
@@ -170,7 +173,7 @@ cards a turn and is done in three.
   and saved next to nothing in their own, as they should not. Their numbers went up by half or more, and Kitchen Sink went
   to 1 energy. In their own decks Spin Cycle, Gravel Rash and Kitchen Sink now save 4 health at Act 1's boss, Hangtime 3.
 - Still thin: Crash Test saves nothing the test player can find, though by hand it is what lets a hands deck ride with no
-  Block. Hang On, Stalefish and Dig In are worth about nothing in any deck.
+  Block. Hang On and Dig In are worth about nothing in any deck.
 
 The test player's drafter prices a card from the same rows (`mechanics/line/value.ts`, `PAYS`). On Hard, over the same 58
 seeds, she now beats Act 2 in 41 runs where the old prices beat it in 11. A price does not know the deck it joins, so she
