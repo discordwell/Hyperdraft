@@ -17,6 +17,7 @@ import { GOLD_LINE, ORE_LINE, UNKEPT, dugWords, kitDoes, metalHex, oreInks, oreI
 import { STILL_CSS, frameCell as cellAt, usePixels } from "../card.tsx";
 import { FoundSign, dealsInCards } from "../found.tsx";
 import { Flights } from "../gave.tsx";
+import { mapStands } from "../grid.tsx";
 import { hurried } from "../hurry.ts";
 import { usePace } from "../lively.ts";
 import { namedIn } from "../named.tsx";
@@ -307,7 +308,7 @@ export function Frame({ model, send, size, here = false, depthTo = size.h }: Fra
       <Flights model={model} />
       {won.air}
       <Depth o={o} size={size} phone={phone} cell={cell} to={depthTo} fight={fight} open={() => send({ kind: "drawer", open: DRAWER.stats })} />
-      <Stones w={w} phone={phone} here={here} />
+      <Stones w={w} phone={phone} here={here} map={mapStands(o)} />
       {!fight && (
         <span aria-hidden="true" data-region="lip" style={{ position: "absolute", left: 0, top: h - tall - LIP[form] + 1, width: w, height: LIP[form], pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Lip w={w} rock={PLACE[run.act - 1]!} phone={phone} feet={[]} />

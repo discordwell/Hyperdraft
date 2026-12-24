@@ -7,7 +7,7 @@
 // `step` are deterministic.
 
 import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, NEW_PROFILE, SCHEMA, contentHash, dealTable, fightHeal, foldEvents, gameForRun, healAfterCase, hubAtOf, knownVariant, legalAction, legalActions, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, NEW_PROFILE, SCHEMA, contentHash, dealTable, fightHeal, foldEvents, gameForRun, healAfterCase, hubAtOf, knownVariant, legalAction, legalActions, makeMap, mapView, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
@@ -342,6 +342,20 @@ function headsOf(g: Game, state: GameState): Pick<DelveObs, "heads" | "king"> {
   })) };
 }
 
+/** What a run's first page shows of the act's map: none is made before the act's first day, so it is made here as that day will make it, once a run. */
+const ahead = new WeakMap<GameState["run"], NonNullable<DelveObs["ahead"]>>();
+function aheadOf(g: Game, state: GameState): Pick<DelveObs, "ahead"> {
+  const { run, screen } = state;
+  if (run.map !== undefined || screen.screen === "encounter" || screen.screen === "over") return {};
+  const had = ahead.get(run);
+  if (had !== undefined) return { ahead: had };
+  const then: GameState = { ...state, run: { ...run, map: makeMap(g, run) } }, map = mapView(g, then.run);
+  if (map === null) return {};
+  const made = { map, ...headsOf(g, then) };
+  ahead.set(run, made);
+  return { ahead: made };
+}
+
 /** Between fights, who waits in the next one, and which stops that may be: the first fight on each way open to the run. */
 function atNextOf(g: Game, state: GameState): { readonly atNext?: AtNext } {
   if (state.screen.screen === "encounter" || state.screen.screen === "over") return {};
@@ -642,7 +656,7 @@ function observed(s: DelveState, reads: "all" | "forecast"): DelveObs {
   const g = gameOf(s);
   const inner = observe(g, s.inner);
   const turn = turnOf(g, s.inner, s.row, reads, inner);
-  const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(hubAtOf(s.inner)?.screen === "reward" ? { heals: { n: healAfterCase(g, s.inner.run), byAct: new Set(g.content.acts.map((a) => fightHeal(g.content, a.act)[s.inner.run.difficulty])).size > 1 } } : {}), ...fellOf(g, s, inner), ...digSeen(g, s.inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...wonOf(g, s.inner), ...foesOf(g, s.inner, inner), ...atBossOf(g, s.inner), ...atNextOf(g, s.inner), ...headsOf(g, s.inner), ...faceOf(g, s.inner) };
+  const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(hubAtOf(s.inner)?.screen === "reward" ? { heals: { n: healAfterCase(g, s.inner.run), byAct: new Set(g.content.acts.map((a) => fightHeal(g.content, a.act)[s.inner.run.difficulty])).size > 1 } } : {}), ...fellOf(g, s, inner), ...digSeen(g, s.inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...wonOf(g, s.inner), ...foesOf(g, s.inner, inner), ...atBossOf(g, s.inner), ...atNextOf(g, s.inner), ...headsOf(g, s.inner), ...aheadOf(g, s.inner), ...faceOf(g, s.inner) };
   seen.set(o, { state: s, ifs: new Map() });
   return o;
 }

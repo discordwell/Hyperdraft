@@ -23,9 +23,9 @@ const HERE: TipWords = { title: "The map", line: "You're looking at it." };
 
 type Button = { readonly look: CSSProperties; readonly here: boolean; readonly children: ReactNode };
 
-/** The keys of those two, the same in every game; the map's own page is the map. */
-export function cornerKeys(e: Pick<globalThis.KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey">, here: boolean, send: Send<Shape>): boolean {
-  const key = e.key.toLowerCase(), open = e.ctrlKey || e.metaKey || e.altKey ? undefined : key === "d" ? DRAWER.deck : key === "m" && !here ? DRAWER.map : undefined;
+/** The keys of those two, the same in every game; `map`: whether one opens here, which it does not on its own page. */
+export function cornerKeys(e: Pick<globalThis.KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey">, map: boolean, send: Send<Shape>): boolean {
+  const key = e.key.toLowerCase(), open = e.ctrlKey || e.metaKey || e.altKey ? undefined : key === "d" ? DRAWER.deck : key === "m" && map ? DRAWER.map : undefined;
   if (open === undefined) return false;
   send({ kind: "drawer", open });
   return true;
@@ -58,11 +58,15 @@ const Shuts = (props: { readonly name: Corner; readonly shuts: () => void; reado
   <button type="button" {...useTip(CLOSE_TIP)} data-control={`${props.name}-close`} aria-label={props.name === "map" ? "The map" : "Settings"} aria-expanded="true" className="display" style={props.look} onClick={props.shuts}>{props.children}</button>
 );
 
-/** The four stones. `open`: which of them has its page open now, over which they are drawn again, and what shuts it; `here`: the page is the map itself. */
-export function Stones(props: { readonly w: number; readonly phone: boolean; readonly here?: boolean; readonly open?: { readonly name: Corner; readonly shuts: () => void } }) {
+/**
+ * The four stones. `open`: which of them has its page open now, over which they are drawn again, and what shuts it; `here`: the
+ * page is the map itself; `map`: false where there is none to open, and its stone is not there, the others where they always are.
+ */
+export function Stones(props: { readonly w: number; readonly phone: boolean; readonly here?: boolean; readonly map?: boolean; readonly open?: { readonly name: Corner; readonly shuts: () => void } }) {
   const { phone, open, here = false } = props, cell = frameCell(usePixels(), phone), { w, h } = STONE[phone ? "phone" : "desk"], cells = (d: number) => Math.round(d / cell);
   const look: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", minHeight: 0, minWidth: 0, padding: 0, background: "none", border: 0, boxShadow: "none", color: INK.text };
   return CORNER.map((name, i) => {
+    if (name === "map" && props.map === false) return null;
     const { sign, opens: Button } = SIGNS[name], lit = open?.name === name || (here && name === "map");
     return (
       <span key={name} data-region="stone" data-stone={name} style={{ position: "absolute", left: props.w - w - (i % 2 === 0 && !phone ? 5 : 0), top: (phone ? 1 : 6) + i * h, width: w, height: h, zIndex: "var(--z-live)" }}>

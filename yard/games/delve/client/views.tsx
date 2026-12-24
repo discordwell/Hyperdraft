@@ -66,7 +66,7 @@ import { FORGE_W, Forge, onLedge } from "./forge.tsx";
 import type { ForgeLay } from "./forge.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { cornerKeys } from "./frame/corner.tsx";
-import { ActMap, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
+import { ActMap, layerOf, mapStands, placeOfAct, stopsOpen } from "./grid.tsx";
 import { MapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
 import { HillPicture, deskPlaces, isRockWhole } from "./hillmap.tsx";
@@ -1536,7 +1536,7 @@ export const views: Views<Shape> = {
   ending: Ending,
   deals: DEALS_DRESS,
   // G2 (the architect, 2026-12-12): the statistics drawer is stats.tsx's, opened at the rock's edge (DRAWER.stats).
-  drawers: { [DRAWER.deck]: inDrawer(Deck), [DRAWER.map]: MapOver, [DRAWER.draw]: inDrawer(DrawPile), [DRAWER.discard]: inDrawer(DiscardPile), [DRAWER.stats]: inDrawer(Stats) },
+  drawers: { [DRAWER.deck]: inDrawer(Deck), [DRAWER.map]: inDrawer(MapOver), [DRAWER.draw]: inDrawer(DrawPile), [DRAWER.discard]: inDrawer(DiscardPile), [DRAWER.stats]: inDrawer(Stats) },
   own: [DRAWER.map],
   settings: SettingsBench,
   route,
@@ -1546,5 +1546,5 @@ export const views: Views<Shape> = {
     return view === "ending" ? isClimbWhole() : rock === null || isRockWhole(rock, pixelsOf(box));
   },
   stage: sceneOf,
-  keys: (e, m, send) => cornerKeys(e, route(m).view === "run", send) || (route(m).view === "fight" && fightKeys(e, m, send)),
+  keys: (e, m, send) => cornerKeys(e, route(m).view !== "run" && mapStands(pageObs(m)), send) || (route(m).view === "fight" && fightKeys(e, m, send)),
 };
