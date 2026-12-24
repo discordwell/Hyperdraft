@@ -84,7 +84,9 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "It's something that exists and it informs decisions but it's not thrust upon the player. [...] You can just enjoy it, jump in, start battling." And games
   "become significantly stronger where the story, aesthetics, and gameplay all match". (12-23)
 - Of an agent whose idea went further than he had asked: "giving agents creativity for this is a good thing and I'm going to say yes". (12-23)
-- "Bosses are often just kinda there", and an act will have several, "to give players some variety". (12-23)
+- "Referencing the final boss from the beginning is generally good, in the way that villains work. People only really have enough mental capacity for
+  one major villain." (12-24) Of the boss of an earlier act: "It just doesn't exist before Act Two. It doesn't exist after Act Two." Nor does it need
+  "a whole story" about the bad things it does.
 - "Go very light on essential story beats." (12-02)
 - Of the detective game: "You're kind of like a dungeon master and whatever track the players went on ends up being the right one." (12-07)
 - Of the detective game too: between acts, a scene "to cap off the previous act and to provide motivation for the new act". (12-07) Of any: "I kinda skip through it to get straight to the gameplay." (12-20)
