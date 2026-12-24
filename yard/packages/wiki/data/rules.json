@@ -899,7 +899,7 @@
     {
       "n": 71,
       "section": "2.6",
-      "text": "A card that targets an enemy can be played only while an enemy is on the board, and a card without a target can always be played.",
+      "text": "A card that targets an enemy can be played only while an enemy is on the board, unless it also gives you something (Block, a card, energy, Grit): then it can be played with nobody there, for that alone. A card without a target can always be played.",
       "order": false,
       "terms": [],
       "cites": []

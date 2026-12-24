@@ -58,6 +58,8 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
 [data-intent-of][data-deed="next"] { transition: none; animation: enc-next calc(160ms * var(--pace)) var(--ease-out) backwards; }
 @keyframes enc-next { from { opacity: 0; margin-bottom: 22px; } }
 /* A number that changes as he is pointed at, or as a card is clipped, is seen to change. */
+/* What the card held out brings at once (chips.ts, now), in the aim's own rim. */
+[data-chip-now] { outline: calc(4 * var(--u)) solid var(--aim-tag); }
 [data-ticks="odd"] { animation: enc-tick-odd calc(160ms * var(--pace)) var(--ease-out); }
 [data-ticks="even"] { animation: enc-tick-even calc(160ms * var(--pace)) var(--ease-out); }
 @keyframes enc-tick-odd { from, 25% { scale: var(--tick, 1.2); } }
@@ -165,6 +167,10 @@ button.enc-block { --tick: 1.05; }
 .enc-pays-list .enc-pays[data-pays="now"] .fact { color: var(--spot-on-ink); }
 .enc-pays-things { display: flex; align-items: center; gap: 0.7em; }
 .enc-pays .job-stamp { position: static; font-size: calc(17 * var(--u)); }
+/* The card the case makes better if the next press closes it: beside the kind of lead, and on it in its slot. */
+.enc-betters { display: inline-flex; align-items: center; gap: 0.3em; color: var(--spot-on-ink); --cut: var(--panel); font-family: var(--font-display); font-size: max(15px, calc(18 * var(--u))); line-height: 1; letter-spacing: var(--track-display); text-transform: uppercase; white-space: nowrap; }
+.enc-better-stamp { --cut: var(--spot); right: -10px; top: -10px; width: calc(34 * var(--u)); height: calc(34 * var(--u)); min-width: 22px; min-height: 22px; z-index: 1; animation: enc-better calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) backwards; }
+@keyframes enc-better { from { opacity: 0; scale: 1.8; } }
 /* What a foe does instead if you provoke him (SecondMove.tsx): small, beside the move he shows. */
 .enc-second { display: inline-flex; align-items: center; background: var(--panel); --cut: var(--panel); color: var(--paper); border: 2px dashed var(--paper); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
 /* What the band plays (Tune.tsx), chalked on the board over the dance floor. */
@@ -193,11 +199,11 @@ button.enc-block { --tick: 1.05; }
 }
 .enc-zone {
   position: absolute; pointer-events: none; border: var(--stroke-heavy) dashed var(--paper);
-  display: flex; align-items: flex-start; justify-content: center; z-index: var(--z-preview);
+  display: flex; align-items: flex-start; justify-content: center;
 }
 /* The room, for a card that names nobody: its frame comes in as the card is lifted, in the red of what is played on
-   somebody, heavier where the play fells one of them, and whole once the card is over it. The ring on the one it will hit
-   closes on him. */
+   somebody, heavier where the play fells one of them, and whole once the card is over it. It lies on the floor's own
+   layer, as the rings do, so that no number is under it. The ring on the one it will hit closes on him. */
 .enc-zone-play { animation: enc-zone-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); --from: 0, 22px; border-color: var(--aim-ring); outline: 2px solid var(--aim-halo); }
 .enc-zone-play[data-strong="true"] { box-shadow: inset 0 0 0 4px var(--aim-halo), inset 0 0 0 9px var(--aim-ring); }
 @keyframes enc-zone-in { from { transform: translate(var(--from)); } }
@@ -376,6 +382,8 @@ button.pennant:disabled .pennant-label { text-shadow: none; }
 button.pennant .pennant-label[data-long="true"] {
   white-space: normal; text-wrap: balance; text-align: center; line-height: 0.95;
 }
+/* A phone's cloth is as wide as END TURN: CLOSE THE CASE on it hung over both its ends (2026-12-24, a first player). */
+[data-form="phone"] button.pennant .pennant-label[data-long="mid"] { font-size: 0.8em; letter-spacing: 0; }
 [data-form="phone"] button.pennant .pennant-label[data-long="true"] { font-size: 0.68em; margin: 0 -12px; }
 button.pennant .pennant-ring { fill: none; stroke: none; stroke-width: 3; stroke-linejoin: round; }
 button.pennant:hover:not(:disabled) .pennant-ring { stroke: var(--spot); }

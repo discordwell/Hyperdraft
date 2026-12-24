@@ -103,7 +103,7 @@ test("in a fight with a card raised, a press beside anything open plays nothing"
   const key = (k: string) => () => page.keyboard.press(k);
   const wrong: string[] = [];
   const over: Record<string, readonly string[]> = {};
-  const signs = { map: "m", deck: "k", draw: "d", discard: "x", casebook: "c", log: "l", keys: "?" };
+  const signs = { map: "m", deck: "k", draw: "d", discard: "x", casebook: "c", log: "l" };
   for (const [name, opens] of [
     ...Object.entries(signs).map(([name, k]) => [name, key(k)] as const),
     ...["settings", "rules"].map((sign) => [sign, async () => tap(f, await centre(page, `[data-region=corner] [data-control=${sign}]`))] as const),
@@ -145,6 +145,53 @@ test("in the shop and in Study, a press beside the map or a ware picked up picks
     const ware = await centre(page, "[data-pick-up]");
     const up = await pressesBeside(page, f, `${name}, picked up`, () => tap(f, ware));
     expect(up.wrong).toEqual([]);
+  }
+  expect(errors).toEqual([]);
+});
+
+// Regression (the same day, on the same phone): the deck's paper, the casebook's and the menu's covered the corner's
+// signs, so the place that opened them did not shut them, and the map could not be reached from the deck.
+test("the corner's signs lie over whatever is open: each shuts what it opened, and the map comes over the deck", async ({ page, browserName }) => {
+  test.setTimeout(240_000);
+  const errors = await open(page);
+  const f = await finger(page, browserName);
+  /** The signs a finger cannot reach, and what of the drawer's own head lies under one. */
+  const covered = () =>
+    page.evaluate(() => {
+      const signs = [...document.querySelectorAll<HTMLElement>("[data-region=corner] [data-control]")];
+      const at = (e: Element) => e.getBoundingClientRect();
+      const heads = [...document.querySelectorAll("[data-drawer=open] h2, [data-drawer=open] button")];
+      return [
+        ...signs.filter((s) => !s.contains(document.elementFromPoint(at(s).x + at(s).width / 2, at(s).y + at(s).height / 2))).map((s) => `${s.dataset["control"]} is covered`),
+        ...signs.flatMap((s) => heads.filter((h) => at(h).width > 0 && at(h).left < at(s).right - 1 && at(h).right > at(s).left + 1 && at(h).top < at(s).bottom - 1 && at(h).bottom > at(s).top + 1).map((h) => `${s.dataset["control"]} lies on ${h.textContent}`)),
+      ];
+    });
+  const sign = async (name: string) => tap(f, await centre(page, `[data-region=corner] [data-control=${name}]`));
+  for (const [name, want] of [
+    ["case", (o: Observation) => o.screen.view === "encounter" && o.screen.pending === null],
+    ["card", (o: Observation) => o.screen.view === "reward" && o.screen.choice.choice === "card"],
+    ["shop", (o: Observation) => o.screen.view === "fence" && o.legal.length > 3],
+  ] as const) {
+    await loadFrame(page, [frameObs([], want).id]);
+    await rests(page);
+    const wrong: string[] = [];
+    for (const kind of await page.locator("[data-region=corner] [data-control]").evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset["control"]!).filter((c) => c !== "rules"))) {
+      await sign(kind);
+      await expect(page.locator("[data-drawer=open]"), `${name}: ${kind}`).toHaveCount(1);
+      await rests(page);
+      wrong.push(...(await covered()).map((w) => `${name}, ${kind}: ${w}`));
+      await sign(kind);
+      await rests(page);
+      if ((await page.locator("[data-drawer=open]").count()) > 0) wrong.push(`${name}: ${kind} does not go by its own sign`), await page.keyboard.press("Escape");
+    }
+    await sign("deck");
+    await rests(page);
+    await sign("map");
+    await rests(page);
+    await expect(page.locator("[data-region=drawer-map]"), `${name}: the map over the deck`).toHaveCount(1);
+    await sign("map");
+    await rests(page);
+    expect(wrong).toEqual([]);
   }
   expect(errors).toEqual([]);
 });

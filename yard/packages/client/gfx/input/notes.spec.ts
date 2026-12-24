@@ -7,7 +7,8 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { openDayOff } from "../../e2e/drive.ts";
-import { COVERS, KEEP_CLEAR } from "../../src/run/hub/note-place.ts";
+import { COVERS, KEEP_CLEAR, PRESSES } from "../../src/run/hub/note-place.ts";
+import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
 import { noir } from "@yard/content-noir";
 import { dayWayOn } from "../../src/run/hub/way-on.ts";
@@ -71,13 +72,14 @@ test("no note stands over a day off's look: Rest and Study over the office, the 
  * Every note shown in turn (each stands its 6 s and goes) stands over none of the screen's own words, faces and numbers
  * (note-place.ts KEEP_CLEAR and COVERS) and off its own thing. Regression (the tidy look, 2026-12-06): "The map is the
  * way out." on the office's caption at 1024 and on the passage's page at 1440, "Each pin is a lead." on another pin,
- * "Spend a card for its symbols instead." on the enemies' HP bars.
+ * "Spend a card for its symbols instead." on the enemies' HP bars. `full`, for a page as full
+ * as a fight on a phone: only what a hand goes to is asked for (PRESSES). Returns the notes that stood, in their order.
  */
-async function eachNoteClear(page: Page, where: string, shot: string): Promise<number> {
-  let seen = 0;
+async function eachNoteClear(page: Page, where: string, shot: string, full = false): Promise<string[]> {
+  const seen: string[] = [];
   for (let i = 0; i < 12 && (await page.locator(note).count()) > 0; i++) {
     const bad = await page.locator(note).evaluate(
-      (n, [keep, covers]) => {
+      (n, [keep, covers, presses]) => {
         const r = n.getBoundingClientRect();
         const thing = document.querySelector(n.getAttribute("data-note-at")!);
         const cross = (b: DOMRect) => r.left < b.right - 1 && b.left < r.right - 1 && r.top < b.bottom - 1 && b.top < r.bottom - 1;
@@ -88,13 +90,26 @@ async function eachNoteClear(page: Page, where: string, shot: string): Promise<n
           if (cross(e.getBoundingClientRect())) out.push(`${n.getAttribute("data-note")} over ${e.outerHTML.slice(0, 90)}`);
         }
         if (thing !== null && cross(thing.getBoundingClientRect())) out.push(`${n.getAttribute("data-note")} over its own thing`);
+        // Its line ends on the thing it is about, and runs over nothing else a hand goes to.
+        const own = [...(thing?.querySelectorAll(".hot-label, [data-pin-tag]") ?? []), ...(thing === null ? [] : [thing.getBoundingClientRect().width === 0 ? thing.closest("button")! : thing])].map((e) => e.getBoundingClientRect());
+        const line = document.querySelector<SVGPathElement>(".margin-arrow path")!;
+        const at = line.getScreenCTM()!;
+        const [x1, y1, x2, y2] = /^M(\S+) (\S+) Q \S+ \S+ (\S+) (\S+)/.exec(line.getAttribute("d")!)!.slice(1).map(Number) as [number, number, number, number];
+        const on = (k: number) => new DOMPoint(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k).matrixTransform(at);
+        const inside = (p: DOMPoint, b: DOMRect) => p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom;
+        if (thing !== null && !own.some((b) => inside(on(1), b))) out.push(`${n.getAttribute("data-note")}'s line ends beside its thing`);
+        for (const e of document.querySelectorAll(presses)) {
+          if (thing !== null && (e.contains(thing) || thing.contains(e))) continue;
+          if (e.closest("[inert]") !== null || e.getBoundingClientRect().width === 0) continue;
+          if (Array.from({ length: 50 }, (_, i) => on(i / 50)).some((p) => inside(p, e.getBoundingClientRect()))) out.push(`${n.getAttribute("data-note")}'s line runs over ${e.outerHTML.slice(0, 90)}`);
+        }
         return out;
       },
-      [KEEP_CLEAR, COVERS] as const,
+      [full ? PRESSES : `${KEEP_CLEAR}, ${PRESSES}`, COVERS, PRESSES] as const,
     );
     expect(bad, `${where}: a note over the screen's own things`).toEqual([]);
     await page.screenshot({ path: new URL(`../../shots/tidy/notes/${shot}-${i}.png`, import.meta.url).pathname });
-    seen++;
+    seen.push((await page.locator(note).getAttribute("data-note"))!);
     await hooks(page, (y) => y.clock.advance(6100));
   }
   return seen;
@@ -124,10 +139,10 @@ for (const size of [...PHONES, ...DESKS]) {
     const office = frameObs(["screen:office", "act:1"], (o) => o.screen.view === "board" && o.screen.leads.length > 0 && dayWayOn(o, noir.content) === null);
     const errors = await fresh(page, size, office.id);
     await page.keyboard.press("Escape");
-    expect(await eachNoteClear(page, "the office", `office-${size.width}`)).toBeGreaterThan(0);
+    expect(await eachNoteClear(page, "the office", `office-${size.width}`)).not.toEqual([]);
     await page.locator("[data-thing=wall_map]").click();
     await expect(page.locator("[data-region=map]")).toBeVisible();
-    expect(await eachNoteClear(page, "the map", `map-${size.width}`)).toBeGreaterThan(0);
+    expect(await eachNoteClear(page, "the map", `map-${size.width}`)).not.toEqual([]);
     expect(errors).toEqual([]);
   });
 }
@@ -152,7 +167,7 @@ for (const size of DESKS) {
     const errors = await fresh(page, size, frameObs(["turn-start", "enemies:3"], () => true).id);
     // The first fight's showing comes before its notes (BUILD-WORDS W7).
     await hooks(page, (y) => y.clock.advance(6400));
-    expect(await eachNoteClear(page, "the fight", `fight-${size.width}`)).toBeGreaterThan(0);
+    expect(await eachNoteClear(page, "the fight", `fight-${size.width}`)).not.toEqual([]);
     expect(errors).toEqual([]);
   });
 }
@@ -171,3 +186,25 @@ test("on a day with one way on, no note points at the map; the door is lit with 
   }
   expect(errors).toEqual([]);
 });
+
+// Regressions (2026-12-24, a first player's first half hour, on the desk and on a phone): "Press it and it goes first." on
+// the step itself, a line through the symbols of another step, a line that ended at the MAP and not at the door's sign.
+for (const size of [{ width: 1728, height: 934 }, { width: 844, height: 390 }]) {
+  test(`every strip of a fight lies beside its thing, its line on it, at ${size.width} by ${size.height}`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize(size);
+    const stood = new Set<string>();
+    for (const [fight, day] of [["somebodys_been_in_her_room", 1], ["taken_for_a_ride", 6]] as const) {
+      await page.goto("index.html?hooks=1");
+      await hooks(page, (y) => y.ready());
+      await hooks(page, (y) => y.setSpeed("instant"));
+      await loadState(page, firstTurnState(noir, fight, { day }), { save: true });
+      await hooks(page, (y) => y.settle());
+      await hooks(page, (y) => y.clock.freeze());
+      await hooks(page, (y) => y.clock.advance(6400));
+      for (const n of await eachNoteClear(page, fight, `strips-${fight}-${size.width}`, size.width < 1000)) stood.add(n);
+    }
+    expect([...stood].sort()).toEqual(["optional", "spend", "step", "wave"]);
+    expect(errors).toEqual([]);
+  });
+}

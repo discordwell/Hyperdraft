@@ -280,7 +280,7 @@ function Fate(props: { readonly lead: LeadView; readonly day: number; readonly p
       {l.tip === true && <Fact size={size} sym="tip" tone="spot" tip={{ title: "Hot tip, today only", line: "Follow it today, or it is gone for the rest of the act." }} data={{ "hot-tip": "true" }} />}
       {c.cold === "sours" && <Fact size={size} tone="spot" sym="sour" tip={{ title: "Goes sour", line: daysOf(l, props.day).after }} data={{ cold: "sours" }} />}
       {c.cold === "consequence" && (
-        <Fact size={size} sym="consequence" tone="hot" tip={{ title: "If it goes cold", line: `${c.says}${c.cases.length > 0 ? ` You'll meet it again in ${c.cases.join(" and ")}.` : ""}` }} data={{ cold: "consequence" }} />
+        <Fact size={size} sym="consequence" tip={{ title: "If it goes cold", line: `${c.says}${c.cases.length > 0 ? ` You'll meet it again in ${c.cases.join(" and ")}.` : ""}` }} data={{ cold: "consequence" }} />
       )}
     </span>
   );
@@ -370,6 +370,19 @@ function NewPin() {
     <span {...tip} className="lead-pin" role="img" aria-label="New today">
       {pad.node}
     </span>
+  );
+}
+
+/** What FOLLOW does, for whoever holds it to ask: here, and at the day's one way on (hub/WayPress.tsx). */
+export const FOLLOW_SAYS = "The case begins now, and takes the day.";
+
+/** FOLLOW on a lead with one case. */
+function FollowButton(props: { readonly actionKey: string; readonly onPressed: () => void }) {
+  const tip = useTip({ page: "t:lead", title: "Follow", line: FOLLOW_SAYS, only: null });
+  return (
+    <ActionButton actionKey={props.actionKey} moveOn="follow" onPressed={props.onPressed} tip={tip}>
+      FOLLOW
+    </ActionButton>
   );
 }
 
@@ -527,9 +540,7 @@ export function LeadCard(props: LeadCardProps) {
           {go.length > 0 && (
             <div className="lead-go" data-split={split ? "true" : undefined}>
               {!split ? (
-                <ActionButton actionKey={go[0]!.key} moveOn="follow" onPressed={props.onFollow}>
-                  FOLLOW
-                </ActionButton>
+                <FollowButton actionKey={go[0]!.key} onPressed={props.onFollow} />
               ) : (
                 go.map((g) => <RouteButton key={g.route} name={l.routes[g.i]!} other={l.routes.filter((_, j) => j !== g.i).join(" and ")} hint={l.hints[g.i] ?? null} actionKey={g.key} onPressed={props.onFollow} />)
               )}

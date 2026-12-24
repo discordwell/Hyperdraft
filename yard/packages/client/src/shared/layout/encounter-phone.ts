@@ -11,7 +11,7 @@
 // The picture keeps its width and its 82% line on the feet; its top goes behind the strip as far as it must.
 
 import type { ChipSlot, EncounterCounts, EncounterLayout } from "./encounter.ts";
-import { AUGIE_AHEAD, AUGIE_PLATE, AUGIE_REACH, BAND, BIG_SHRINK, CHIP_H, ENEMY_AHEAD, ENEMY_PLATE_MAX, HEAD, OWED, PAYS, ROW_CLEAR, SCENE_MIN, SLIP, enemyCentres, favorRects, laneBubbles, lieOver, slipTall, slotShare, symbolScale } from "./encounter.ts";
+import { AUGIE_AHEAD, AUGIE_PLATE, AUGIE_REACH, BAND, BIG_SHRINK, CHIP_H, ENEMY_AHEAD, ENEMY_PLATE_MAX, HEAD, OWED, ROW_CLEAR, SCENE_MIN, enemyCentres, favorRects, laneBubbles, lieOver, slotShare, symbolScale } from "./encounter.ts";
 import { PHONE } from "./phone.ts";
 import type { Frame, Rect } from "./screens.ts";
 import { hisPlaces } from "./his.ts";
@@ -53,8 +53,15 @@ export const PHONE_ENC = {
 } as const;
 
 const GAP = 4;
+/**
+ * How far a head reaches ahead of its feet on a phone, where whatever a man will do stands beside it: enough for the strongman at the bell, chin up
+ * (0.12). Regression (a first half hour, 2026-12-24): his fist lay on his face.
+ */
+const AHEAD = 0.13;
 /** The slip with his health under the file: over the heads it is read as fast as the steps are. */
 export const HEALTH = { w: 104, h: 40 } as const;
+/** What the band plays hangs there first (Tune.tsx), so tall with its shadow, and his health under it. */
+const TUNE = 42;
 const TAB_GAP = 4;
 
 /**
@@ -217,7 +224,7 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const enemyDrawn = enemyHeights.map((h) => h * Math.min(1, c.rowK ?? 1));
   const heads = enemyFeet.map((p, i) => {
     const h = enemyDrawn[i]!;
-    return p.y - h < laneY + laneH ? rect(p.x - HEAD.ahead * h, p.y - h, (HEAD.ahead + HEAD.behind) * h, HEAD.deep * h) : null;
+    return p.y - h < laneY + laneH ? rect(p.x - AHEAD * h, p.y - h, (AHEAD + HEAD.behind) * h, HEAD.deep * h) : null;
   });
 
   const rowX = enemySlots[0]?.x ?? STAGE.enemyX[0] * W_;
@@ -261,8 +268,10 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const leftColumn = rect(E.edge, H_ - E.edge - columnH, leftColumnW, columnH);
   // Beside the left column, from under the strip to over the plate: the cards in play, or who owes you one from its foot
   // up, with no heading, or before the detective where he stands there; in more columns than one where that is too low for them.
-  // His health hangs under the file, and in his first turn under the odd rule's slip, which comes out from there.
-  const health = rect(E.edge, below + (c.says === undefined ? 2 : slipTall(c.says, SLIP.widths[0] * u, SLIP.phone, PAYS.tabs * u) + GAP), HEALTH.w, HEALTH.h);
+  // His health hangs under the file in one place for the whole fight: the odd rule's slip comes out beside it (Says.tsx).
+  // Regression (a player with a phone, 2026-12-24): it hung under the slip in the first turn, went up as the second began,
+  // and lay on what the band plays.
+  const health = rect(E.edge, below + (c.tune === true ? TUNE : 2), HEALTH.w, HEALTH.h);
   const marginY = bottom(health) + GAP;
   const margin = rect(E.edge + leftColumnW + 2 * GAP, marginY, 110, Math.max(0, playerPlate.y - GAP - marginY));
   const owed = c.owed ?? 0;

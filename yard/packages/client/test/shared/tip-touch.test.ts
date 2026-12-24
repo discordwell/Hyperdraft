@@ -166,6 +166,43 @@ describe("a finger's pinned tooltip and the next tap", () => {
     expect(next.defaultPrevented).toBe(false);
   });
 
+  // Regression (somebody new on a phone, 2026-12-24): thirteen holds in a row on other things said nothing, for the first
+  // one's words were open and took each press for the one that closes them.
+  it("closes on a finger held on something else, which then says what it is; a tap there, or one that moves, asks nothing", () => {
+    const { win, doc, tips } = page();
+    vi.stubGlobal("MouseEvent", class extends Event {});
+    const chip = anchor(tips, "Exposed", false), end = anchor(tips, "End turn", true);
+    const button = Object.assign(new EventTarget(), { isConnected: true, matches: () => true, getAttribute: () => null, hasAttribute: () => false });
+    Object.assign(button, { closest: (sel: string) => (sel === "[data-tip]" ? button : null) });
+    // As `useTip`'s right click does.
+    button.addEventListener("contextmenu", () => { if (tips.asking) tips.hold({ id: end.press.id, words: end.press.words(), el: end.el, from: end.el }, "touch"); });
+    const finger = (type: string, x = 300) => {
+      const e = Object.defineProperties(new Event(type, { cancelable: true }), { pointerType: { value: "touch" }, pointerId: { value: 9 }, clientX: { value: x }, clientY: { value: 100 }, button: { value: 0 }, target: { value: button }, timeStamp: { value: performance.now() } });
+      win.dispatchEvent(e);
+      if (type === "pointerdown") doc.dispatchEvent(e);
+    };
+    const reads = (): void => { tips.touchDown(chip.press, at()); tips.touchUp(at()); expect(open(tips)).toBe("Exposed"); };
+    reads();
+    finger("pointerdown");
+    expect(open(tips)).toBeNull();
+    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
+    expect(open(tips)).toBe("End turn");
+    finger("pointerup");
+    const click = new Event("click", { cancelable: true });
+    win.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(open(tips), "it stays as he lifts").toBe("End turn");
+    for (const how of ["pointerup", "pointermove"]) {
+      reads();
+      finger("pointerdown");
+      finger(how, 340);
+      vi.advanceTimersByTime(TIP_PRESS_MS + 10);
+      expect(open(tips), how).toBeNull();
+      finger("pointerup");
+    }
+    vi.unstubAllGlobals();
+  });
+
   it("keeps open for a tap on itself, and lets a tap on another explaining anchor through", () => {
     const { doc, tips } = page();
     const chip = anchor(tips, "Exposed", false);

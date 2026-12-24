@@ -3,7 +3,7 @@
 // card taken at any corner lies where its middle is; and the numbers the page shows with it there are those it leaves.
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { CardUid } from "@yard/core";
+import type { CardUid, CardView } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { answerKey } from "../../src/encounter/answer.ts";
 import { dragOf, drop, reachOf, startPress } from "../../src/encounter/drag.ts";
@@ -11,18 +11,26 @@ import { encounterModel } from "../../src/encounter/model.ts";
 import type { Places } from "../../src/encounter/places.ts";
 import { ROOM, SLOT, boxAt, manAt, placesOf, stepAt, thenOf } from "../../src/encounter/places.ts";
 import type { Store } from "../../src/shared/app/store.ts";
-import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
+import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { Session } from "../../src/shared/session/session.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, enc, frameAt, phoneFrame, render, tagsWith } from "./helpers.ts";
 
 /** Fights of every kind of place: men, a barred one, boxes of this turn and the next, steps side by side, an optional one. */
-const FIGHTS = ["the_undertaker", "glass_plates", "the_raid_wagon_act2", "the_wake_for_augie_sloane", "twelve_dollars_and_a_watch", "last_call_at_the_gilded_bell", "somebodys_been_in_her_room", "three_kings_and_a_queen", "five_chairs"].filter((id) => id in noir.content.cases);
+const FIGHTS = ["the_undertaker", "glass_plates", "the_raid_wagon_act2", "the_wake_for_augie_sloane", "twelve_dollars_and_a_watch", "last_call_at_the_gilded_bell", "somebodys_been_in_her_room", "yes_or_no", "five_chairs"];
 const CARDS = ["jab", "duck", "snoop", "sweet_talk", "low_blow", "shot_of_rye", "haymaker", "weed_out", "case_file", "roundhouse"];
+
+/** Who owes him one: his card is carried as a hand's is. */
+const FAVORS = ["kid_donnelly", "mr_plumb", "sparrow_quinn"];
 
 function open(id: string, seed: number): Store {
   const { store, clock } = testStore();
   store.setSettings({ speed: "instant" });
-  store.load(firstTurnSession(noir, id, { seed, day: 8, cards: [...CARDS, ...CARDS] }));
+  const state = firstTurnState(noir, id, { seed, day: 8, cards: [...CARDS, ...CARDS], favors: FAVORS.slice(seed - 1, seed + 1) });
+  // Two on top of the draw pile that he has seen: the front one can be spent from there.
+  if (state.screen.screen === "encounter") state.screen.enc.piles.window.push(...state.screen.enc.piles.unseen.splice(0, 2));
+  store.load(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
   clock.advance(1000);
   store.timeline.finish();
   return store;
@@ -38,11 +46,17 @@ const ended = (store: Store) => {
   return { lost: p.lost, closes: p.closes, falls: p.falls, landing: p.landing, foes: p.foes };
 };
 
+/** All he can pick up: the hand, who owes him one, and the front one of those he has seen where it can be spent. */
+const things = (store: Store): readonly Pick<CardView, "uid" | "name" | "symbols">[] => {
+  const { hand, rack = [], window } = enc(store);
+  return [...hand, ...rack.map((f) => f.card), ...window.slice(0, 1).filter((c) => store.spendable().has(c.uid as CardUid))];
+};
+
 const HAND = { x: 700, y: 700, w: 150, h: 210 };
 const each = (fn: (store: () => Store, uid: CardUid, of: string) => void) => {
   for (const id of FIGHTS) for (const seed of [1, 2]) {
     const first = open(id, seed);
-    for (const card of enc(first).hand) fn(() => open(id, seed), card.uid as CardUid, `${card.name} in ${id}`);
+    for (const card of things(first)) fn(() => open(id, seed), card.uid as CardUid, `${card.name} in ${id}`);
   }
 };
 
@@ -65,7 +79,7 @@ describe("a card in his hand", () => {
       const steps = enc(store).beats.flatMap((b) => b.steps).filter((x) => {
         const [one, before] = [fresh(), landing(store, x.key)];
         one.stage(uid, x.key);
-        return one.getSnapshot().staging.spend.includes(uid) && x.goals.some((g) => g.goal === "symbols" && (enc(one).hand.find((h) => h.uid === uid)!.symbols.some((y) => y === "wild" || g.accepts.includes(y)))) && landing(one, x.key) > before;
+        return one.getSnapshot().staging.spend.includes(uid) && x.goals.some((g) => g.goal === "symbols" && (things(store).find((h) => h.uid === uid)!.symbols.some((y) => y === "wild" || g.accepts.includes(y)))) && landing(one, x.key) > before;
       });
       const places = placesOf(store, m, uid);
       expect([...places.keys()].filter((k) => k === ROOM || k.startsWith("step:") || k.startsWith("box:")).sort(), of).toEqual([...(room ? [ROOM] : []), ...boxes, ...steps.map((x) => stepAt(x.key))].sort());
@@ -122,6 +136,29 @@ describe("a card in his hand", () => {
     });
     expect(said).toBeGreaterThan(100);
   }, 120_000);
+
+  it("shows held over the room the Block he will have", () => {
+    const store = open("the_undertaker", 1);
+    const duck = enc(store).hand.find((h) => h.card === "duck")!.uid as CardUid;
+    dragOf(store).set({ uid: duck, from: "hand", x: 700, y: 300, took: HAND, home: HAND, zone: "play", target: null });
+    const said = tagsWith(render(store), { "data-block-preview": "5" }).length;
+    dragOf(store).set(null);
+    drop(store, model(store), { uid: duck, from: "hand", x: 700, y: 300, zone: "play", target: null });
+    store.timeline.finish();
+    expect([said, enc(store).block]).toEqual([1, 5]);
+  });
+
+  it("taken out of its slot goes back into that one, which is the one marked", () => {
+    const store = open("the_undertaker", 1);
+    const [one, two] = [...store.spendable()] as [CardUid, CardUid];
+    store.stage(one);
+    store.stage(two);
+    const lit = (uid: CardUid) => {
+      dragOf(store).set({ uid, from: "clip", x: 800, y: 500, took: HAND, home: HAND, zone: null, target: null });
+      return tagsWith(render(store), { "data-lit": "true" }).flatMap((t) => /data-slot="(\d)"/.exec(t)?.[1] ?? []);
+    };
+    expect([lit(one), lit(two)]).toEqual([["0"], ["1"]]);
+  });
 });
 
 // Regression (2026-12-24): the pointer decided the place, so a card taken at its foot and brought over a man was let go

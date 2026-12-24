@@ -28,6 +28,8 @@ import { afterRunEnded, beaterOf } from "./profile.ts";
 import type { CaseReceipt } from "./receipt.ts";
 import { findSettled, owedBy, receiptOf } from "./receipt.ts";
 import type { Envelope, KeyValueStore } from "./save.ts";
+import type { Eve } from "./eve.ts";
+import { eveOf } from "./eve.ts";
 import { envelopeOf, writeSave } from "./save.ts";
 import { takenBack } from "./takes.ts";
 import type { Ahead, Gone, Step } from "./undo.ts";
@@ -114,6 +116,8 @@ export type SessionInit = {
   readonly end?: RunEnd | null;
   /** The profile from before the run was lost, as saved with it (save.ts Envelope.unlost). */
   readonly unlost?: ClientProfile | null;
+  /** What the day told that began the case he stands in, as saved with the run (save.ts Envelope.eve). */
+  readonly eve?: Eve | null;
   /** The casebook's lines he has looked at, as saved with the run (save.ts Envelope.read). */
   readonly read?: readonly string[];
   /** The client the run is played on, named in a new run's record (format.ts ClientInfo). */
@@ -151,6 +155,8 @@ export class Session {
   private cut: "boss" | "save" = "boss";
   /** Of a run just lost that he can go back into: his profile as it was before it ended. */
   private unlost: ClientProfile | null;
+  /** The day that began the case he stands in, until he does anything in it (eve.ts). */
+  eve: Eve | null;
   private readonly store: KeyValueStore | null;
   /** While he goes forward over many steps only where he comes to is worth a save. */
   private onTheWay = false;
@@ -193,6 +199,7 @@ export class Session {
     this.receipt = init.receipt ?? null;
     this.counted = init.end ?? null;
     this.unlost = init.unlost ?? null;
+    this.eve = init.eve ?? null;
     this.read = new Set(init.read ?? []);
     this.guide = init.guide ?? [];
     this.observation = observe(this.game, state);
@@ -358,7 +365,7 @@ export class Session {
   }
 
   static resume(game: Game, env: Envelope, store: KeyValueStore | null, runlog: RunLogBox | null = null): Session {
-    const s = new Session(game, env.state, { mode: "run", store, profile: env.profile, journal: env.journal, receipt: env.receipt, runlog, rec: env.rec ?? null, end: env.end ?? null, read: env.read ?? [], unlost: env.unlost ?? null });
+    const s = new Session(game, env.state, { mode: "run", store, profile: env.profile, journal: env.journal, receipt: env.receipt, runlog, rec: env.rec ?? null, end: env.end ?? null, read: env.read ?? [], unlost: env.unlost ?? null, eve: env.eve ?? null });
     if (s.box !== null && s.recorder === null && !s.unrecorded) s.recorder = recorderFromJournal(game, env, s.box);
     if (s.free && env.journal.length > 0 && (env.state.screen.screen !== "over" || s.unlost !== null)) s.behind = Session.doneOver(game, env);
     return s;
@@ -506,6 +513,7 @@ export class Session {
     if (ended === "lost" && undoable) this.unlost = this.profile;
     if (ended !== null && this.mode === "run") this.profile = afterRunEnded(this.profile, r.state, ended, beaterOf(this.state, r.events, (id) => this.game.content.enemies[id as EnemyId]!.name), this.game);
     if (ended === "lost") this.lastPress = { state: this.state, action: legal.action };
+    this.eve = after.screen.view === "encounter" ? eveOf(this.game, fromView, events) : null;
     this.prior = this.state;
     this.state = r.state;
     this.commit(after);
@@ -608,6 +616,7 @@ export class Session {
     this.ahead = [...again, ...this.ahead];
     this.state = was.state;
     this.prior = was.prior;
+    this.eve = null;
     this.journal.length = was.journal;
     this.receipt = was.receipt;
     this.guideAt = was.guideAt;
@@ -805,9 +814,15 @@ export class Session {
     return this.cached(`play|${key}`, () => previewAction(this.game, this.state, legal.action));
   }
 
+  /** Whether the order the cards lie in the slots counts: the case makes the last of them better (core `closerCounts`). */
+  private asPut(): boolean {
+    const s = this.observation.screen;
+    return s.view === "encounter" && s.job !== undefined;
+  }
+
   /** The legal end of turn that spends exactly `spend`, the cards of `sent` on the steps they were put on, or null. */
   endTurnKey(spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}): ActionKey | null {
-    const key = actionKey(spendAction(spend, optionalFirst, sent));
+    const key = actionKey(spendAction(spend, optionalFirst, sent, this.asPut()));
     return this.isLegal(key) ? key : null;
   }
 
@@ -818,7 +833,7 @@ export class Session {
    * spend it is the observation's own plan, there with a choice pending too.
    */
   plan(spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}): EndTurnPlan | null {
-    const payload = spendPayload(spend, optionalFirst, sent);
+    const payload = spendPayload(spend, optionalFirst, sent, this.asPut());
     return this.cached(`plan|endTurn:${payload}`, () => endTurnPlan(this.game, this.state, payload));
   }
 
@@ -898,7 +913,7 @@ export class Session {
 
   private save(): void {
     if (this.mode !== "run" || this.store === null || this.onTheWay) return;
-    this.saveError = writeSave(this.store, envelopeOf(this.game, this.state, this.journal, this.profile, this.receipt, this.recorder?.snapshot() ?? (this.unrecorded ? "off" : null), this.counted, [...this.read], this.unlost));
+    this.saveError = writeSave(this.store, envelopeOf(this.game, this.state, this.journal, this.profile, this.receipt, this.recorder?.snapshot() ?? (this.unrecorded ? "off" : null), this.counted, [...this.read], this.unlost, this.eve));
   }
 }
 

@@ -35,7 +35,7 @@ import { tapScale } from "../shared/ui/TapPad.tsx";
 import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
 import { along } from "./Along.tsx";
 import type { Chip } from "./chips.ts";
-import { HIDDEN_CHIP, JUST_IN_TIP, intentChips, nextTurnChips, passes } from "./chips.ts";
+import { HIDDEN_CHIP, JUST_IN_TIP, countFirst, intentChips, nextTurnChips, passes } from "./chips.ts";
 import type { Deed } from "./fx/fx.ts";
 import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
@@ -48,7 +48,7 @@ import { boardActor, plannedIntent } from "./plan.ts";
 import { patternTip } from "./Pattern.tsx";
 import { AnswerSlot, StopLater, Stopped, stoppedTip } from "./AnswerSlot.tsx";
 import { SecondMove } from "./SecondMove.tsx";
-import { answerFor } from "./answer.ts";
+import { answerFor, keepsHim } from "./answer.ts";
 import { dragOf } from "./drag.ts";
 import { AHEAD } from "./ways.ts";
 
@@ -183,7 +183,7 @@ export function Ahead(props: { readonly m: EncounterModel; readonly uid: number 
   const dragged = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   const struck = next.answered === true || (dragged?.zone === "ahead" && dragged.target === uid);
   return (
-    <span data-ahead-of={uid ?? undefined} data-ahead={next.action} role="group" aria-label={`Next turn: ${next.text}`} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, marginLeft: 2 * u }}>
+    <span data-ahead-of={uid ?? undefined} data-ahead={next.action} role="group" aria-label={`Next turn: ${countFirst(next.text)}`} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, marginLeft: 2 * u }}>
       <Then size={18 * u} />
       {!(uid === null && m.layout.phone === true) && nextTurnChips(intentChips(next, props.ctx)).map(struck ? strike(uid === null ? "" : m.enemyName(uid), true) : (c) => c).map((c, i) => (
         <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later presses />
@@ -204,7 +204,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   const drag = dragOf(store);
   const dragged = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   // The card over him would stop him: his move is struck out while it hangs there.
-  const stopped = (dragged?.zone === (justIn ? "ahead" : "answer") && dragged.target === uid) || (justIn && intent?.answered === true);
+  const stopped = (dragged?.zone === (justIn ? "ahead" : "answer") && dragged.target === uid && keepsHim(m, uid, justIn)) || (justIn && intent?.answered === true);
   const steps = stepsOf(m.enc.beats);
   const ctx = { actor: statuses, you: m.pv.statuses, meter: m.enc.meter, steps };
   // Each chip's tooltip shows the enemy's pattern under its words (Pattern.tsx; the owner's late notes, 2026-12-06,
@@ -373,6 +373,7 @@ export function IntentChip(props: { readonly chip: Chip; readonly u: number; rea
         "data-chip-sym": c.sym,
         "data-ticks": shows.changed === 0 ? undefined : shows.changed % 2 === 1 ? "odd" : "even",
         "data-chip-n": c.n ?? undefined,
+        "data-chip-now": c.now === true ? "true" : undefined,
         "data-chip-hit": c.hit?.perHit,
         "data-chip-hits": c.hit?.hits,
         "data-chip-later": props.later === true ? "true" : undefined,

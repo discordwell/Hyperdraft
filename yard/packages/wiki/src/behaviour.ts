@@ -304,9 +304,12 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
     }
     return at;
   };
+  // A move that only Hard or the case's own rule brings into the order is hardly in a fight the statements are held to
+  // (simulate.ts), so what replaces it is said and not counted.
+  const its = ownMoves(pattern);
   for (const s of pattern.swaps) {
     swapsBack.push([s.to, root(s.from)]);
-    claims.push({ kind: "swap", swap: s, order });
+    if (its.has(root(s.from))) claims.push({ kind: "swap", swap: s, order });
     const from = actionOf(pattern, s.from).name;
     const flagBefore = order.slice(0, order.indexOf(s)).find((o) => o.from === s.from && o.to !== s.to && o.when.swap !== "stepFilled");
     const named = flagBefore === undefined ? from : `${from} (unless ${actionOf(pattern, flagBefore.to).name} does)`;
@@ -334,7 +337,6 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
   // wind-ups, 2026-12-22), or further on in it. One that every fight has so is told in the order itself.
   const starts = actor === "enemy" ? startsOf(game, pattern) : [];
   const openings = starts.filter((o) => o.moves.length > 0);
-  const its = ownMoves(pattern);
   const some = openings.filter((o) => (here ? o.moves.some((id) => its.has(id)) : o.who !== "all"));
   const at = (o: Opening): ActionId | undefined => orderFrom(pattern, o.from)[0];
   // One made before its order that its order begins with is made twice (the Fence Walker's Step Over, 2026-12-23).
@@ -359,7 +361,7 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
   const inOrder = new Set(orderFrom(pattern, 0));
   if (!here && some.length > 2 && some.every((o) => o.moves.every((id) => inOrder.has(id)))) sentences.push(["In some fights it begins in another order."]);
   else if (some.length > 0) sentences.push(["In some fights it opens with ", ...some.flatMap((o, k): Part[] => [...(k === 0 ? [] : [`, or with ${just(o, k) ? "just " : ""}`]), ...made(o), ...onTo(o)]), "."]);
-  // The fights it is held to are played on Regular (simulate.ts), where nobody opens as one does who comes in on Hard alone.
+  // The fights it is held to have nobody in them who comes in on Hard alone (simulate.ts).
   if (openings.some((o) => o.hard !== true)) claims.push({ kind: "opensWith", openings });
   if (!here) sentences.push(...beginnings(starts, (o) => (at(o) === undefined ? null : actionOf(pattern, at(o)!).name)));
   if (starts.some((o) => o.moves.length === 0)) claims.push({ kind: "starts", at: [...(starts.some((o) => o.who === "all") ? [] : [0]), ...starts.flatMap((o) => (o.moves.length > 0 ? [] : [o.from]))] });
@@ -420,13 +422,14 @@ function readStarts(game: Game, pattern: PatternDef): readonly Start[] {
   const slots = (all: readonly EnemySlot[]): readonly Opening[] => all.filter((s) => s.enemy === kind).flatMap((s) => [startOf(s), ...(s.hardOpensWith === undefined ? [] : [startOf({ ...s, opensWith: s.hardOpensWith })])]);
   const firsts = Object.values(game.content.cases).map((c) => slots(c.enemies));
   const laters = slots(Object.values(game.content.cases).flatMap((c) => [...c.waves, ...(c.hardWaves ?? [])].flatMap((w) => w.enemies)));
-  const regular = Object.values(game.content.cases).flatMap((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)]).filter((s) => s.enemy === kind).map(startOf);
+  // What the check's fights show (simulate.ts): Regular's slots, and what those have of their own on Hard.
+  const shown = slots(Object.values(game.content.cases).flatMap((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)]));
   const all = [...firsts.flat(), ...laters].filter((o, i, list) => list.findIndex(isStart(o)) === i);
   if (all.length === 1 && !isStart(TOP)(all[0]!) && !calledIn(game, kind)) return [{ ...all[0]!, who: "all" }];
   const together = firsts.filter((f) => f.length > 1);
   const apart = [...firsts.filter((f) => f.length === 1).flat(), ...laters];
   return all.filter((o) => !isStart(TOP)(o)).map((o): Start => {
-    const is = isStart(o), hard = regular.some(is) ? {} : ({ hard: true } as const);
+    const is = isStart(o), hard = shown.some(is) ? {} : ({ hard: true } as const);
     if (together.length > 0 && together.every((f) => f.filter(is).length === 1) && !apart.some(is)) return { ...o, ...hard, who: "one", of: together.every((f) => f.length === together[0]!.length) ? together[0]!.length : null };
     if (laters.length > 0 && laters.every(is) && !firsts.flat().some(is)) return { ...o, ...hard, who: "later" };
     return { ...o, ...hard, who: "some" };
