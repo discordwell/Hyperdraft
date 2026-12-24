@@ -9,8 +9,8 @@ import type { Draw } from './frame';
 const SHAPE: Record<string, number> = { mtg: 0.56, draft: 0.58, pokemon: 0.56, kindling: 0.62 };
 export const shapeOf = (game: string): number => SHAPE[game] ?? 0.7;
 
-/** Narrower than this no sentence can be read on it: its picture, its name and its cost. */
-const WORDS_FROM = 140;
+/** Narrower than this no sentence can be read on it: its picture, its name and its cost. (150 is the least a card has on its own page.) */
+const WORDS_FROM = 150;
 /** From this width on the signs that stand on it in a match stand over its sentence. */
 const SIGNS_FROM = 220;
 /** The widths below are said for a card this wide. */
@@ -23,11 +23,11 @@ function Sign({ size, children }: { size: number; children: ReactNode }) {
     const it = own.current!;
     it.style.removeProperty('zoom');
     const { offsetWidth: w, offsetHeight: h } = it;
-    if (w && h) it.style.setProperty('zoom', String(Math.min(size / h, (size * (size < BIG_SIGN ? 3 : 1.3)) / w)));
+    if (w && h) it.style.setProperty('zoom', String(Math.min(size / h, (size * (size >= BIG_SIGN || it.closest('.wk-tab') ? 1.2 : 3)) / w)));
   });
   return <span ref={own} className="gw-sign">{children}</span>;
 }
-const BIG_SIGN = 44; // from here on it has a box for itself; a smaller one stands in a row, which gives a wide one its room
+const BIG_SIGN = 44; // from here on it has a box for itself, as on a tab; a smaller one stands in a row, which gives a wide one its room
 
 /** A card on the wiki's page: its picture, its name and its cost, its words whole, its numbers. The picture has what the words leave. */
 function Card({ c, w, game, kind, art }: { c: CardEntry; w: number; game: GameModule; kind: boolean; art: ReactNode }) {
@@ -58,7 +58,7 @@ export function drawOf(game: GameModule, e: Entries): Draw {
     const art = key.startsWith('c:') ? cards.get(key.slice(2))?.art : /^[a-z]:/.test(key) ? undefined : key;
     if (!art) return null;
     if (Art) return <span className="gw-pic" style={{ width: w, height: h }}><Art art={art} width={w} /></span>;
-    return <img src={pic(art, w)} srcSet={`${pic(art, w)} 1x, ${pic(art, w * 2)} 2x`} alt={alt} loading="lazy" decoding="async" draggable={false} style={{ display: 'block', width: '100%', height: '100%', objectFit: fit ?? 'cover' }} />;
+    return <img src={pic(art, w)} srcSet={`${pic(art, w)} 1x, ${pic(art, w * 2)} 2x`} alt={alt} loading="lazy" decoding="async" draggable={false} className="gw-img" style={{ objectFit: fit }} />;
   };
   const signs = game.signs;
   return {

@@ -26,6 +26,8 @@ SIGNS = json.loads((Path(__file__).parent / "signs.json").read_text(encoding="ut
 signs that are said in other words there (`signs`: the name, and the heading if it has another; a sign that stands there
 twice with the heading behind it), which sign stands for a word of the glossary (`words`), and which card shows what a word
 means that has no sign (`shows`)."""
+CREDITS = {"scp": "The world is that of the SCP Wiki (scp-wiki.wikidot.com) and its many authors, under CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0). What this game makes of it is shared under the same licence."}
+"""Whose work a game builds on and under what licence, a page of its own; at the door it stands as `GameModule.credit`."""
 QUESTIONS = json.loads((Path(__file__).parent / "questions.json").read_text(encoding="utf-8"))
 """What every player asks of every game, with other words for it, and by game the chapter of its manual that answers it, or the question of its manual that is the same."""
 
@@ -143,7 +145,11 @@ def _signs_in_words(game: str, signs: list[dict], words: list[dict]) -> list[dic
             word["sign"], by_sign[s["sign"]] = s["sign"], word
         if word := word or by_sign.get(s["sign"]):
             s |= {"to": f"t:{word['id']}", "line": _LINK.sub(r"\1", word["short"])}
-    return signs
+    once: dict[tuple[str, str], dict] = {}
+    for s in signs:  # said twice under one heading, it is one sign that says more
+        if (had := once.setdefault((s["under"], s["sign"]), s)) is not s:
+            had["line"] = f"{had['line'].rstrip('.')}. {s['name']}."
+    return [*once.values()]
 
 
 def _kinds(game: str, line: str) -> list[str]:
@@ -265,7 +271,7 @@ def entries(wiki: WikiPayload) -> dict:
                   for d in wiki.decks if d.id],
         "words": words,
         "signs": _signs_in_words(wiki.game, [sign for s in wiki.manual if s.id == "signs" for sign in _signs(s.paragraphs)], words),
-        "pages": pages, "asks": _asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark),
+        "pages": [*pages, *({"id": "credits", "name": "Credits", "text": [c]} for c in [CREDITS.get(wiki.game)] if c)], "asks": _asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark),
         "plans": [{"name": w.name, "text": [mark(x) for x in w.lines], **({"begins": [to(n) for n in w.cards]} if w.cards else {})}
                   for w in (hints.ways if hints else [])],
         "mistakes": [{"head": _NAMED.sub(r"\1", wrong), "text": mark(instead)} for wrong, instead in mistakes],

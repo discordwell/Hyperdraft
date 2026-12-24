@@ -68,3 +68,8 @@ def test_the_chapter_of_signs_is_a_list_of_signs():
     signs = {s["sign"]: s for s in json.loads(get_entries("kindling").body)["signs"]}
     assert signs["{claw}"] == {"sign": "{claw}", "name": "Claw", "line": "Its attacks do 1 more damage.", "under": "Haunts", "to": "t:haunt-claw"}
     assert signs["{heart 7}"] == {"sign": "{heart 7}", "name": "Its health", "line": "On a creature: its health", "under": "On a creature"}
+
+
+def test_the_wiki_of_scp_says_whose_world_it_is_and_under_what_licence():
+    credits = next(p for p in json.loads(get_entries("scp").body)["pages"] if p["id"] == "credits")
+    assert "SCP Wiki" in credits["text"][0] and "CC BY-SA 3.0" in credits["text"][0]

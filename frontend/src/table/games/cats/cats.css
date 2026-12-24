@@ -295,7 +295,6 @@
 /* ---- pictures outside a match */
 .cats-scene { position: relative; width: 100%; height: 100%; overflow: hidden; }
 .cats-intro { --k: 1; background: #2f716c; border-radius: inherit; min-height: 160px; }
-@media (max-width: 699px) { .wiki-pictures .t-intro-picture:has(.cats-intro) { height: 288px; } }
 .cats-intro-floor { position: absolute; inset: 40% -900px -400px; background: repeating-linear-gradient(90deg, #83698b 0 78px, #795f84 78px 80px, #8d7192 80px 156px, #6d547a 156px 158px); }
 .cats-intro-token { position: absolute; }
 .cats-intro-plate { position: absolute; translate: -50% -50%; }
@@ -325,7 +324,7 @@
 /* The door is the room, an hour before the match: its words are lettered as those of the last page, its decks are patches, and what one presses is sewn to the blanket. */
 .t-table[data-game=cats] .t-door :is(h1, strong) { color: #fff; font-weight: 800; -webkit-text-stroke: .14em #2a2236; paint-order: stroke fill; }
 .t-table[data-game=cats] .t-door :is(.t-door-nav, .t-door-head > :not(h1), .t-seat-words > :not(strong)) { color: #fff6e2; opacity: 1; font-weight: 700; text-shadow: 0 1px 2px #2a2236, 0 0 5px #2a2236, 0 0 12px rgb(42 34 54 / .8); }
-.t-table[data-game=cats] .t-door-nav a { color: inherit; }
+.t-table[data-game=cats] .t-door-nav a:not(.t-button) { color: inherit; }
 .t-table[data-game=cats] .t-door-v { color: #fff; opacity: 1; -webkit-text-stroke: .14em #2a2236; paint-order: stroke fill; }
 .t-table[data-game=cats] .t-seat-face { position: relative; border-radius: 18px; box-shadow: 0 8px 22px rgb(15 10 50 / .5); }
 .t-table[data-game=cats] .t-seat-face::after { content: ''; position: absolute; inset: 7px; width: auto; height: auto; border: 2px dashed rgb(255 246 226 / .8); border-radius: 12px; pointer-events: none; }

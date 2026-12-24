@@ -691,7 +691,6 @@
 @keyframes pk-shown { 0% { opacity: 0; transform: translateY(-60px) scale(.6); } 18%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-30px) scale(.8); } }
 
 /* In the wiki a card is shown whole: what it prints is what it does. */
-[data-game=pokemon] .wiki-card-art { aspect-ratio: 63 / 88; }
 
 /* ---- a sign in a sentence of the wiki, as it stands on the table (manual.tsx) */
 .pk-told-row { white-space: nowrap; }
