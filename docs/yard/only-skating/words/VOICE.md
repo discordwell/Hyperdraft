@@ -60,8 +60,8 @@ speak when a trick lets a debt go, when they have seen one before, and at the en
   she is sorry. "I can make it so you never fall again, if you want."
 - **Nibs** is a young brute: slow, gentle, hungry and plain. He asks what everyone else is too polite to ask. "What
   happened to your legs?"
-- **Sergeant Tolley** talks like a man reading out an order. He says "miss", never jokes and never gives up. "Fall in,
-  lads. We're going after her."
+- **The Sergeant** talks like a man reading out an order, and never jokes. He follows her with an empty sack from the
+  Levy's first fights to the Deep End, and speaks once, there. "Put her booty down as lost, lads."
 - **Colonel Grimshaw** shouts at his own men. Everything he says is about their pay.
 - **The Levy** talk like soldiers who have not been paid: back pay, drafted, by order, fall in.
 - **Suet the Cook and the Greedyguts** talk about dinner, cheerfully, and about nothing else. "Bring her here

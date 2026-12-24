@@ -69,6 +69,8 @@ export type Blow = {
   readonly jaws?: { readonly drawn: number; readonly lands: number; };
   /** How he stands while it is what he will do next (`Told.ready`): where his joints are then, and how far what is on a hinge stands open, degrees more than in his file. Absent: as ever. */
   readonly waits?: { readonly pose: Pose; readonly open: number; readonly face?: string; /** He has no other way to stand by then: what strikes him finds him so, and so he falls. */ readonly keeps?: true; /** It strikes nobody by his own hand: till then he does now and then what he does as he only stands there (idles.ts). */ readonly easy?: true };
+  /** He has hold of whom he strikes and shakes them for the time he is held in it (the stage's weight.ts `shaken`): `hangs` is how he has them pulled to him, and the other way pushed off. */
+  readonly shakes?: true;
   /** The other hand goes to this thing that hangs on him, by its joint's name (joints.ts `Hangs`), and hitches it up as the blow lands. */
   readonly takes?: string;
   /** This thing that hangs on him (as `takes`) has left his other hand as the blow lands; that hand is here by the end of the time he is held in it, and comes home with the next one. */
@@ -160,6 +162,13 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.09, down: 0.09, faces: 30 }, trunk: { bent: 30, turned: 30 }, head: { faces: 14, down: -6 }, front: foot(0.2), back: foot(0, 34), hand: hand(16, 1.1), holds: 172, other: hand(-4, 0.9) },
     hangs: { hips: { ahead: -0.13, down: 0.03 }, trunk: { bent: -30, turned: -18 }, hand: { at: -18, out: -0.35 }, holds: 14 },
     hooks: 0.12,
+  },
+  /** For the same hands: the point of it in the strap over her shoulder, and she is shaken on the end of it. */
+  strap: {
+    drawn: { hips: { ahead: -0.06, down: 0.03, faces: 48 }, trunk: { bent: -8, turned: -18 }, head: { faces: 20, down: 2 }, front: foot(0.13), back: foot(-0.15), hand: hand(-14, 0.55), holds: 72, other: hand(-8, 0.5) },
+    lands: { hips: { ahead: 0.05, down: 0.02, faces: 32 }, trunk: { bent: 13, turned: 20 }, head: { faces: 16, down: -6 }, front: foot(0.2), back: foot(0, 26), hand: hand(10, 1.1), holds: 44, other: hand(14, 1) },
+    hangs: { hips: { ahead: -0.07, down: 0.02 }, trunk: { bent: -16, turned: -14 }, head: { down: -4 }, hand: { at: 2, out: -0.2 }, holds: 12 },
+    at: 0.78, shakes: true, hooks: 0.05,
   },
   /** A hook over her and hauled in. */
   haul: {
