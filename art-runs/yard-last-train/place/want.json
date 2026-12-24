@@ -1,5 +1,6 @@
 {
- "painted": ["ten.jobs-1.json", "ten.jobs-2.json", "ten.jobs-3.json", "soon.jobs-1.json", "soon.jobs-2.json", "front.jobs-1.json", "runs.jobs-1.json", "want-01.jobs-1.json", "want-02.jobs-1.json", "want-03.jobs-1.json", "want-03.jobs-2.json"],
+ "painted": ["ten.jobs-1.json", "ten.jobs-2.json", "ten.jobs-3.json", "soon.jobs-1.json", "soon.jobs-2.json", "front.jobs-1.json", "runs.jobs-1.json", "want-01.jobs-1.json", "want-02.jobs-1.json", "want-03.jobs-1.json", "want-03.jobs-2.json",
+  "boss-bessemer.jobs-1.json", "boss-bessemer.jobs-2.json", "boss-copy.jobs-1.json", "boss-copy.jobs-2.json", "boss-devil_diner.jobs-1.json", "boss-devil_diner.jobs-2.json", "boss-devil_diner.jobs-3.json", "boss-devil_moon.jobs-1.json", "boss-devil_moon.jobs-2.json", "boss-devil_moon.jobs-3.json", "boss-queen.jobs-1.json", "boss-queen.jobs-2.json", "boss-show.jobs-1.json", "boss-show.jobs-2.json", "engines.jobs-1.json", "engines.jobs-2.json", "engines.jobs-3.json", "engines.jobs-4.json", "runs-02.jobs-1.json"],
  "came": ["card.branding_iron", "card.kerosene", "card.cattle_car", "card.bull_bar", "card.milk_run", "card.ratchet", "card.well_done", "card.cow_pie", "card.hot_lunch", "char.car_branding_iron.idle", "char.car_kerosene.idle", "char.car_cattle_car.idle"],
  "takes": ["shots-01", "shots-02"],
  "shots-01": ["a1_mid", "powder_car", "ash_blanket", "straw_cow", "hay_wagon", "a1_close"],
@@ -13,5 +14,7 @@
  "want-07": ["horn_caps", "salvage_hook", "hay_bale", "sand_dome", "ticket_roll", "big_stack", "brass_boiler", "pressure_gauge", "spark_arrestor", "asbestos_gloves", "ash_pan", "steam_dome", "swing_coupling", "flying_switch", "superheater", "gravity_yard", "express_ticket", "long_siding", "berth_1", "berth_2", "berth_3"],
  "want-08": ["card.shake_the_grate"],
  "more-01": ["headbutt", "brand_inspector", "slag_ladle", "branding_iron", "kerosene", "cattle_car", "bull_bar", "milk_run", "ratchet", "cowhand", "well_done", "cow_pie", "graze", "hot_lunch", "trip_hammer"],
- "more-02": ["devil", "her_hook", "governor", "smoke_signals", "greener_grass", "beef_up", "cow_tipping", "dine_and_dash", "fire_drill", "pressure_cooker", "sacred_cow", "steam_whistle", "copycow", "kitchen_car", "salvage_crew", "spare_parts", "calving_season", "baggage_car", "golden_calf", "gravy_train", "loading_dock", "mad_cow", "slingshot", "yardmaster", "dead_mans_switch", "coupling_rod", "double_shift", "runaway_boiler", "calf_bell", "time_clock", "company_time", "shock_absorber", "fourth_stomach", "iron_couplings", "open_gate", "herd_bull", "devils_own_coal"]
+ "more-02": ["devil", "her_hook", "governor", "smoke_signals", "greener_grass", "beef_up", "cow_tipping", "dine_and_dash", "fire_drill", "pressure_cooker", "sacred_cow", "steam_whistle", "copycow", "kitchen_car", "salvage_crew", "spare_parts", "calving_season", "baggage_car", "golden_calf", "gravy_train", "loading_dock", "mad_cow", "slingshot", "yardmaster", "dead_mans_switch", "coupling_rod", "double_shift", "runaway_boiler", "calf_bell", "time_clock", "company_time", "shock_absorber", "fourth_stomach", "iron_couplings", "open_gate", "herd_bull", "devils_own_coal"],
+ "eleven-01": ["milk_it", "moove_over", "go_down_swinging"],
+ "eleven-02": ["deja_moo", "dead_ringers", "twice_cooked", "cowpower", "all_change", "look_no_hooves", "carry_on", "youre_hired"]
 }
