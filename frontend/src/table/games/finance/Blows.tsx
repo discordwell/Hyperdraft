@@ -6,7 +6,7 @@ import { fromNow, still } from '../../kit/motion';
 import { picture, sprite } from './art';
 import { fly, spray } from './bits';
 import { letsLoose } from './Breath';
-import { BREATH, blowOf, FLIES_MS, LOOKS_LEFT, PRESSES_MS, RINGS_MS, SWELLS, gives, landsIn, letGo, path, wayOf, type Way } from './blow';
+import { BREATH, blowOf, FLIES_MS, LOOKS_LEFT, RINGS_MS, SWELLS, gives, landsIn, letGo, path, wayOf, type Way } from './blow';
 import { Slip, Star } from './signs';
 import type { Burst, Stood } from './Sky';
 import { list, type FinanceBoard } from './types';
@@ -124,7 +124,7 @@ export function Throws() {
   useLayoutEffect(() => {
     const sprung = beat?.kind === 'spring', draw = String(beat?.thrown ?? '');
     if (!draw || typeof document.body.animate !== 'function') return;
-    const by = (sprung ? beat?.by : coming?.by) === 'foe' ? 'foe' : 'you', ms = Math.max(200, Math.min(sprung ? FLIES_MS : draw === 'after-hours' ? 700 : draw === 'downgrade' ? PRESSES_MS : 480, beatMs)); // he wakes as the clock is there
+    const by = (sprung ? beat?.by : coming?.by) === 'foe' ? 'foe' : 'you', ms = Math.max(200, Math.min(sprung ? FLIES_MS : draw === 'after-hours' ? 700 : draw === 'downgrade' ? 1200 : 480, beatMs)); // he wakes as the clock is there, and is flat as the thumb is
     const lets = () => {
       const card = still() ? undefined : outOfCard(draw, el(`zone:${by}.discard`)), start = card ?? el(by === 'foe' ? 'thing:foe' : 'place:home')?.getBoundingClientRect();
       const goals = list(beat?.at).slice(0, 16).flatMap((id) => el(`thing:${id}`)?.getBoundingClientRect() ?? []);

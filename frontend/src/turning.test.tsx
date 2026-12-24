@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Link, MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { needs, turnTo, useCovered, useTurningLinks } from './turning';
+import { needs, turnsBehind, turnTo, useCovered, useTurningLinks } from './turning';
 
 vi.mock('./anew', () => ({ newer: () => Promise.resolve(false) }));
 
@@ -95,6 +95,28 @@ describe('from page to page', () => {
     await later(20);
     expect(skip).toHaveBeenCalledTimes(1);
     document.getAnimations = had;
+  });
+
+  it('turns behind a curtain that a game has closed: not before it is shut, and with no picture of the old page', async () => {
+    const pictured = vi.fn(), go = vi.fn(() => document.body.append(board)), board = document.createElement('div');
+    doc.startViewTransition = pictured;
+    board.setAttribute('data-arriving', '');
+    const Told = () => <p>{useCovered() ? 'behind it' : 'seen'}</p>;
+    render(<Told />);
+    let shut = () => {};
+    turnsBehind(new Promise<void>((then) => { shut = then; }));
+    void turnTo('/quick', go);
+    await later(100);
+    expect(go).not.toHaveBeenCalled();
+    shut();
+    await later(20);
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('behind it')).toBeInTheDocument();
+    board.removeAttribute('data-arriving');
+    await later(60);
+    expect(screen.getByText('seen')).toBeInTheDocument();
+    expect(pictured).not.toHaveBeenCalled();
+    turnsBehind(null);
   });
 
   it('fetches where a link leads as soon as it is pointed at, once, and leaves a new tab to the browser', async () => {

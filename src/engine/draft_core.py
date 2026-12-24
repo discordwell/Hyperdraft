@@ -1140,7 +1140,8 @@ class Ctx:
 
     def picks(self, options: Iterable[str], prompt: str, n: int, *, seat: Optional[int] = None) -> tuple:
         """``n`` different ones of ``options``, or all where there are no more: one question, however many it takes."""
-        options, got = tuple(options), ()
+        options = tuple(options)
+        got: tuple = ()     # said to be a tuple of any length: compiled, a plain () stays empty (build 75, 2026-12-24)
         if len(options) <= n or len({alike(self.g, i) for i in options}) == 1:
             return options[:n]
         while len(got) < n:

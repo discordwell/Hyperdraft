@@ -153,6 +153,11 @@ export default {
       wood(s, 0, s.vary(540, 0.03), 0.8, 0.05);
       paw(s, 0, 0.5);
     }),
+    perks: voice(330, -17, (s) => { // some sit up, and ask: me?
+      fur(s, 0, 0.1, 600, 1500, 0.6);
+      chirrup(s, 0.05, 0.1, 470, 700, 0.8);
+      chirrup(s, 0.19, 0.09, 590, 860, 0.55);
+    }),
     // a cat goes somewhere and comes down
     play: voice(140, -17, (s) => { // one of theirs lets go of the hedge; of yours the hand has said it (`drop`)
       fur(s, 0, 0.12, 620, 1900);
