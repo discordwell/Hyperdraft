@@ -8,8 +8,9 @@
 // left open; and the next move has to go. Chance is a fidget's own for each action of the run, by the seed and that action's
 // number, so a fault comes again with `--fidget SEED --from-action N`, whatever was done before.
 //
-// Two are done to a move itself: `twice` presses its last button again at once, which must take one step and not two, and
-// `hurried` makes it at the ordinary pace and presses the next move's button while it still plays.
+// Two are done to a move itself: `twice` presses its last button again at once, at the ordinary pace or at Instant, which
+// must take one step and not two and touch nothing of what comes, and `hurried` makes it at the ordinary pace and presses the
+// next move's button while it still plays.
 
 import type { ShellHooks } from "../packages/shell/src/page.ts";
 import { controlsRead } from "../packages/shell/gfx/controls.ts";
@@ -65,6 +66,9 @@ function thingsRead(): Thing[] {
 /** How far a thing may stand from where it stood, px: a line that breaks otherwise by a hair is no fault. */
 const SLACK = 3;
 
+/** One of the hand that lies somewhere else in it, among what `standsOtherwise` says. */
+const IN_HAND_MOVED = /^(control=(aim|hand-card)|card-uid=\d+)( \(\d+\))? stands at/;
+
 /** What stands otherwise than it did, in words, the plainest first: gone, come, moved, saying or being something else. */
 export function standsOtherwise(was: readonly Thing[], now: readonly Thing[], slack = SLACK): string[] {
   const at = new Map(now.map((t) => [t.id, t])), had = new Set(was.map((t) => t.id));
@@ -84,21 +88,22 @@ export function standsOtherwise(was: readonly Thing[], now: readonly Thing[], sl
 }
 
 /** What lies open over the page, and what is up on it. */
-export type Open = { readonly over: string | null; readonly wiki: boolean; readonly way: boolean; readonly closer: boolean; readonly raised: boolean; readonly tip: boolean; readonly up: number; readonly held: boolean };
+export type Open = { readonly over: string | null; readonly wiki: boolean; readonly way: boolean; readonly closer: boolean; /** What an offer is of that is chosen, not taken yet. */ readonly raised: string | null; readonly tip: boolean; readonly up: number; readonly held: boolean };
 
 const openNow = async (page: Page): Promise<Open> => {
   const o = await page.evaluate(() => ({
-    over: document.body.getAttribute("data-page-over"),
+    // Over a picture of the story the page goes on naming the picture.
+    over: ((d) => (d === null ? document.body.getAttribute("data-page-over") : `drawer:${d.getAttribute("data-region")!.slice(7)}`))(document.querySelector('[data-region^="drawer-"]')),
     wiki: document.querySelector('[data-region="wiki"]') !== null,
     way: document.querySelector('[data-region="way-back"]') !== null,
     closer: document.querySelector('[data-region="closer"], [data-region="take-out-deck"]') !== null,
-    raised: document.querySelector("[data-raised]") !== null,
+    raised: ((el) => (el === null ? null : (el.getAttribute("data-raises") ?? el.getAttribute("data-raised"))))(document.querySelector("[data-raised]")),
     tip: document.querySelector("[data-tip-open]") !== null,
     held: document.querySelector("[data-drag-ghost], [data-arrow]") !== null,
   }));
   return { ...o, up: (await cardsUp(page)).length };
 };
-const openWords = (o: Open): string => [o.over ?? "", o.wiki ? "the wiki" : "", o.way ? "the way back" : "", o.closer ? "a thing looked at closer" : "", o.raised ? "a thing chosen" : "", o.up > 0 ? `${o.up} card up` : "", o.held ? "something held" : "", o.tip ? "an explanation" : ""].filter((s) => s !== "").join(" and ") || "nothing";
+const openWords = (o: Open): string => [o.over ?? "", o.wiki ? "the wiki" : "", o.way ? "the way back" : "", o.closer ? "a thing looked at closer" : "", o.raised !== null ? "a thing chosen" : "", o.up > 0 ? `${o.up} card up` : "", o.held ? "something held" : "", o.tip ? "an explanation" : ""].filter((s) => s !== "").join(" and ") || "nothing";
 
 /** Legal actions whose first control is on the page, in sight, and lies wholly under something else: what covers it, by the action. */
 export async function covered(page: Page): Promise<string[]> {
@@ -220,6 +225,8 @@ async function shut(at: At, was: Open): Promise<void> {
     if (ways.length === 0) throw new Amiss(`${openWords(now)} lies open and nothing on the page shuts it`);
     const way = at.chance.of(ways);
     at.did.push(`shut by ${way.said}`);
+    // Pressed where the press that opened it was made, it would be that one's second.
+    if (way.said === "its own sign") await wait(at, 500);
     await way.go();
     const changed = async (): Promise<boolean> => ((n) => n.wiki !== now.wiki || n.way !== now.way || n.over !== now.over)(await openNow(at.page));
     if (!(await until(at, changed, COMES))) throw new Amiss(`${way.said} did not shut ${openWords(now)}`);
@@ -249,7 +256,7 @@ async function drag(at: Hands, a: Point, through: Point, b: Point): Promise<void
 async function beside(at: At): Promise<boolean> {
   const p = await nowhere(at.page);
   if (p === null) return false;
-  at.did.push("a press on nothing");
+  at.did.push(`a press on nothing (${Math.round(p.x)},${Math.round(p.y)})`);
   await press(at, p);
   return true;
 }
@@ -507,7 +514,7 @@ const FIDGETS: readonly Fidget[] = [
       await wait(at, at.chance.int(500));
       // From one offer to the next, where they stand beside one another.
       if (at.chance.is(0.4) && o.behind.length > 1) {
-        const c = at.chance.of(o.behind), q = (await openNow(at.page)).raised ? await seenPoint(at.page, c.via) : null;
+        const c = at.chance.of(o.behind), q = (await openNow(at.page)).raised !== null ? await seenPoint(at.page, c.via) : null;
         if (q !== null && c.via !== b.via) at.did.push(`then ${c.via}`), await press(at, q), await wait(at, 200);
       }
       // The map asked for with something up: it comes back to the same.
@@ -599,8 +606,8 @@ const FIDGETS: readonly Fidget[] = [
 export type Told = { readonly id: string; readonly did: string; readonly gone: number; readonly fault: string | null; readonly looks: readonly string[]; readonly before: Buffer | null };
 
 export type FidgetOpts = { readonly seed: number; /** One before about every `every`th move. */ readonly every: number; /** Only these, by name. */ readonly only: readonly string[] };
-/** How a move is made: as ever, its last button pressed twice, or the next one's pressed while it plays. */
-export type Manner = "plain" | "twice" | "hurried";
+/** How a move is made: as ever, its last button pressed twice (at the ordinary pace, or at Instant), or the next one's pressed while it plays. */
+export type Manner = "plain" | "twice" | "twice at Instant" | "hurried";
 
 export const FIDGET_NAMES: readonly string[] = [...FIDGETS.map((f) => f.id), "twice", "hurried"];
 /** Of the moves before which nothing is done, one in so many is made in another manner. */
@@ -634,7 +641,7 @@ export class Fidgets {
     const how = chance.is(0.5) ? "twice" : "hurried";
     if (!this.takes(how)) return "plain";
     this.count[how] = (this.count[how] ?? 0) + 1;
-    return how;
+    return how === "twice" && chance.is(0.5) ? "twice at Instant" : how;
   }
 
   /** Does one of them, and looks at the page after it. */
@@ -658,9 +665,11 @@ export class Fidgets {
       let now = open;
       const same = (a: Open): boolean => (Object.keys(open) as (keyof Open)[]).every((k) => a[k] === open[k]);
       if (fault === null && !at.anew && !(await until(at, async () => same((now = await openNow(page))), 2500))) fault = `${openWords(now)} lies open, where ${openWords(open)} did`;
+      // Laid out anew, a hand closes up over the places of the cards that have been played.
+      const anew = f.id === "reload" || f.id === "window";
       if (fault === null && !at.anew) {
         // What glides back into its place, or counts, has the time for it.
-        await until(at, async () => (looks = standsOtherwise(things, await page.evaluate(thingsRead))).length === 0, 1800);
+        await until(at, async () => (looks = standsOtherwise(things, await page.evaluate(thingsRead)).filter((l) => !(anew && IN_HAND_MOVED.test(l)))).length === 0, 1800);
       }
       if (fault === null) looks.push(...(await covered(page)).filter((c) => !under.includes(c)).map((c) => `cannot be pressed: ${c}`));
     } catch (x) {
@@ -709,12 +718,18 @@ export async function pressAhead(at: Hands, key: string, chance: Chance): Promis
   for (const sel of [...(g.via ?? []), g.at]) if (!(await go(sel))) return;
 }
 
+/** What stands up or open on the page and was asked for by no press meant for it, in words; null where nothing does. */
+export async function takenUp(at: Hands): Promise<string | null> {
+  const o = await openNow(at.page);
+  return o.closer || o.raised !== null || o.up > 0 || o.held || o.wiki || o.way || o.over?.startsWith("drawer:") === true ? openWords(o) : null;
+}
+
 /** Whatever a hurried press left up is put down again. */
 export async function putDown(at: Hands): Promise<void> {
   for (let i = 0; i < 3; i++) {
     const up = await cardsUp(at.page);
     const o = await openNow(at.page);
-    if (up.length === 0 && !o.closer && !o.raised) return;
+    if (up.length === 0 && !o.closer && o.raised === null) return;
     if (at.by.kind === "desk") await at.page.keyboard.press("Escape");
     else if (up.length > 0) {
       const p = await seenPoint(at.page, `${HAND}[data-card-uid="${up[0]}"]`);

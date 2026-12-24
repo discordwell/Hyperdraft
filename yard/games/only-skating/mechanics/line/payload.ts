@@ -357,6 +357,17 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (twoToned(es, bar)) partDid(es, "two_tone_deck", t.adds.kinds[2] + t.parts.twoTone);
   if (landing.fells.length > 0) notchLast(es, s);
   const stamped = stampsFor(es, s, landing.deals);
+  // The golden hand answers the blow itself, before anything the landing sets off.
+  if (hand !== null) giveHand(es, hand);
+  // Velvet: the landing reached her when `deal` put her among the foes landed on this turn.
+  if (before !== null && es.enc.outcome === null && s.landedOn.includes(before.uid as number)) {
+    const after = enemyByUid(es, before.uid);
+    if (before.hp <= t.velvetFloor) bringReceiver(es, s, before.uid);
+    else if (after !== null && after.hp <= t.velvetFloor) emitMech(es, LINE, LINE_EV.velvet, after.hp, undefined, { foe: before.uid });
+  }
+  // The spot's trick, if this was it, before what they were holding over her: it may be the end of the fight.
+  if (!tips) spotLands(spot, thing === undefined ? { t: "land", foe: foe as number, landing } : { t: "thing", landing });
+  // What pays for the landing that wins a fight pays for one that wins it by the place too.
   if (es.enc.outcome === "victory") {
     s.over = Math.floor(landing.deals / whole);
     if (holds(es, "hat_on_the_ground")) {
@@ -371,16 +382,6 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
       partDid(es, "strongbox", t.parts.strongboxPays);
     }
   }
-  // The golden hand answers the blow itself, before anything the landing sets off.
-  if (hand !== null) giveHand(es, hand);
-  // Velvet: the landing reached her when `deal` put her among the foes landed on this turn.
-  if (before !== null && es.enc.outcome === null && s.landedOn.includes(before.uid as number)) {
-    const after = enemyByUid(es, before.uid);
-    if (before.hp <= t.velvetFloor) bringReceiver(es, s, before.uid);
-    else if (after !== null && after.hp <= t.velvetFloor) emitMech(es, LINE, LINE_EV.velvet, after.hp, undefined, { foe: before.uid });
-  }
-  // The spot's trick, if this was it, before what they were holding over her: it may be the end of the fight.
-  if (!tips) spotLands(spot, thing === undefined ? { t: "land", foe: foe as number, landing } : { t: "thing", landing });
   // Dead Hang's bill (promise 14): what is held lands while a foe still stands; a landing that ends the fight pays none.
   if (es.enc.outcome === null && s.held > 0) payHeld(es, s);
   s.landings += 1;
@@ -478,17 +479,19 @@ const aimed = (es: EncSim, s: LineState, foe: EnemyUid): EnemyUid | null => (sta
 
 /**
  * The fight as a landing on `foe` (or on the thing in the row: null) finds it, for what is said of one before it is done:
- * the Block that comes first may put a grind on the bar (It's All a Ledge) or take health off them (Gravel Rash). It is the
- * fight itself where nothing she has out answers Block, for nothing else a landing reads goes by it.
+ * the Block that comes first may put a grind on the bar (It's All a Ledge), take health off them (Gravel Rash) or be points
+ * on the line (No Pads). It is the fight itself where nothing she has out answers Block, for nothing else a landing reads
+ * goes by it, and where that Block wins it (`won`): then nothing is landed.
  */
-export function asItEnds<Foe extends EnemyUid | null>(es: EncSim, s: LineState, foe: Foe): { readonly es: EncSim; readonly s: LineState; readonly foe: Foe | EnemyUid } {
-  const as = { es, s, foe };
-  if (!listens(es, s, "blockGained")) return as;
+export function asItEnds<Foe extends EnemyUid | null>(es: EncSim, s: LineState, foe: Foe): { readonly es: EncSim; readonly s: LineState; readonly foe: Foe | EnemyUid; readonly won: boolean } {
+  const as = { es, s, foe, won: false };
+  if (!listens(es, s, "blockGained") && standing_(es, s, "blockPoints") === 0) return as;
   const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) }), line = lineOf(at);
   if (line === null) return as;
   guardsUp(at, line);
   const on = foe === null ? foe : aimed(at, line, foe);
-  return at.enc.outcome !== null || (foe !== null && on === null) ? as : { es: at, s: line, foe: on as Foe | EnemyUid };
+  if (at.enc.outcome !== null) return { ...as, won: at.enc.outcome === "victory" };
+  return foe !== null && on === null ? as : { es: at, s: line, foe: on as Foe | EnemyUid, won: false };
 }
 
 /**

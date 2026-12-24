@@ -257,6 +257,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const line = mech?.line ?? null;
   const land = end.t === "land" ? (line?.lands.find((x) => x.foe === end.foe) ?? null) : null;
   const thing = end.t === "thing" ? (line?.thing ?? null) : null;
+  const by = land ?? thing ?? (end.t === "ride" ? line?.ride : undefined), debts = { letsGo: by?.letsGo ?? 0, ...(by?.gone === undefined ? {} : { gone: by.gone }) };
   // The spot's trick, where this end does it, by the name its button wears.
   const did = end.t === "ride" ? line?.ride.trick : (land ?? thing)?.landing.trick;
   const row = did === undefined ? null : rowOf(line?.spot.trick?.key ?? "");
@@ -268,7 +269,9 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   // The skate's words are the pack's own name for it (the bible's `fight/redeem`): the line's view holds its payload alone.
   const words = end.t === "ride" ? (line?.ride.words ?? name) : end.t === "skate" ? name : ((land ?? thing)?.words.replace(costs === null ? "" : ` ${costs}`, "") ?? name);
   const bill: Bill = hidden ? { blows: blowsOf(plan!.actors), parts: r.known } : r.bill.bill(plan === null || !r.meets ? [] : blowsOf(plan.actors), block);
-  const fell = withFall(withGrip(bill, end.t === "ride" && !r.wipeOut ? r.grip : 0), end.t === "ride" && r.wipeOut && !hidden && !r.won && (line?.ride.less ?? 0) > 0);
+  // What a hidden move would do to her Grip is no more told than its blow: the line's own price leaves it out.
+  const spends = end.t !== "ride" ? 0 : !hidden ? (r.wipeOut ? 0 : r.grip) : line === null || line.ride.wipeOut ? 0 : line.ride.grip;
+  const fell = withFall(withGrip(bill, spends), end.t === "ride" && r.wipeOut && !hidden && !r.won && (line?.ride.less ?? 0) > 0);
   return {
     key: l.key as string as ActionKey,
     kind: end.t,
@@ -280,7 +283,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     deals: thing?.each ?? land?.landing.deals ?? null,
     ultimates: KINDS.filter((k) => r.ultimates.has(k)),
     ...(thing?.landing.pours === undefined ? {} : { pours: thing.landing.pours.length }),
-    letsGo: (land ?? thing)?.letsGo ?? 0,
+    ...debts,
     ...((land ?? thing)?.goesOn === true ? { goesOn: true } : {}),
     ...((land ?? thing)?.longest === undefined ? {} : { longest: (land ?? thing)!.longest! }),
     ...(land?.collected === undefined || r.won ? {} : { collects: { n: land.collected, blow: land.nextBlow ?? null } }),

@@ -17,7 +17,7 @@ import { addBlock, dealHit, defOf, drive, emitMech, enemyByUid, enemyDef, gainGo
 import { part } from "../../content/keys.ts";
 import { godOf, standsBy } from "../debt/bailiff.ts";
 import { debtTuning } from "../debt/tuning.ts";
-import { blessingWorks } from "../state.ts";
+import { blessingWorks, lineOf } from "../state.ts";
 import type { Decayed, LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, barCounted, blessingSize, cameOff, decayOf, mostOn, rideTrickOf } from "./bar.ts";
@@ -52,10 +52,11 @@ const hpBefore = new WeakMap<object, number>();
 /** The health a copy of the fight has over hers, so that no hit ends it (`observe.ts` `rideCopy`), by fight. */
 const lent = new WeakMap<object, number>();
 
-/** Gives a copy of the fight `n` more health than she has; a rule that asks how much she has still reads hers (`healthOf`). */
+/** Gives a copy of the fight `n` more health than she has, and as much more at the most, so that what mends her stops where it would; a rule that asks how much she has still reads hers (`healthOf`). */
 export function lendHealth(es: EncSim, n: number): void {
   lent.set(es.enc, n);
   es.run.hp += n;
+  es.run.maxHp += n;
 }
 
 /** Her own health, in the fight and on a copy of it that was lent some. */
@@ -117,6 +118,12 @@ export function payHeld(es: EncSim, s: LineState): void {
 
 /** The ride she is setting off on, while what rides with her happens; null at any other time. Set and cleared inside one `setOff`. */
 let settingOff: { readonly did: ReturnType<typeof would> } | null = null;
+
+/** Whether the Provost's Whistle has just been blown on the ride she is setting off on: whoever lost his turn by it gets it back by nothing that rides with her. */
+export function justBlown(es: EncSim): boolean {
+  const s = lineOf(es);
+  return settingOff !== null && s !== null && whistles(es, s);
+}
 
 /** What rides with her happens first: Block it gives meets the closing-in hit. */
 function setOff(es: EncSim, s: LineState, did: ReturnType<typeof would>): void {
