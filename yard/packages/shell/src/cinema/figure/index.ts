@@ -12,3 +12,4 @@ export type { Falls } from "./falls.ts";
 export type { Figure } from "./read.ts";
 export { figureOf, readFigure } from "./read.ts";
 export type { GoesBy } from "./steps.ts";
+export type { HurtBy } from "./strike.ts";
