@@ -103,10 +103,20 @@ export const PROOFS: Proofs = {
     },
   },
   "tow-loose": {
-    says: "fact", shows: "Two hands of just enough grip on a ship at the tail, and the same with one grip more in each.",
+    says: "fact", shows: "In Tow with its last grip beside a strong hand on a ship at the tail, and the same with one grip more; and a container at the tail that a blow breaks.",
     run: () => {
-      const s = (n: number): State => end(press(on({ hand: [`palm:${n}`, `inTow:${n}`], foes: [{ pull: 8 }], deck: palms(6), on: { a0: "f1", a1: "f1" } }), "put:f1:4"));
-      expect([4, 5].map((n) => [caught(s(n)), s(n).arms.length])).toEqual([[false, 5], [true, 7]]);
+      const s = (n: number): State => end(press(on({ hand: ["palm:9", `inTow:${n}`], foes: [{ pull: 8 }], deck: palms(6), on: { a0: "f1", a1: "f1" } }), "put:f1:4"));
+      expect([1, 2].map((n) => ask(s(n)).placesOf(arm(s(n), "a0")))).toEqual([1, 0]);
+      // Where the blow comes the container is set down of itself.
+      const t = on({ hand: ["palm:9", "inTow:5", "palm:9"], foes: [{ pull: 90, acts: [{ t: "shot", n: 99, rib: 4 }] }], crates: 1, deck: palms(6), on: { a0: "f1", a1: "f1", a2: "c0" } }), then = end(t);
+      expect([ask(t).placesOf(arm(t, "a0")), ask(then).placesOf(arm(then, "a0"))]).toEqual([0, 1]);
+    },
+  },
+  "tow-uncaught": {
+    says: "yes", shows: "In Tow and two Palms on The Sentence, a container set down at the tail, and a turn later.",
+    run: () => {
+      const s = press(on({ hand: ["palm:8", "palm:8", "inTow", "palm:8"], foes: ["sentence"], crates: 1, deck: palms(8), on: { a0: "f1", a1: "f1", a2: "f1", a3: "c0" } }), "put:c0:4");
+      expect([caught(s), ask(s).taken(), end(s).arms.length]).toEqual([false, 1, 4 + 4]);
     },
   },
   "tow-when": {
@@ -114,8 +124,8 @@ export const PROOFS: Proofs = {
     run: () => { const s = on({ hand: ["palm:8", "inTow:8"], foes: [{ pull: 8 }], deck: palms(8), on: { a0: "f1", a1: "f1" } }), at = press(s, "put:f1:4"); expect([ask(s).taken(), ask(at).taken(), at.arms.length, end(at).arms.length]).toEqual([2, 0, 2, 7]); },
   },
   "tow-other-hand": {
-    says: "no", shows: "In Tow on a container and two Palms on the ship.",
-    run: () => { const s = press(on({ hand: ["palm:8", "palm:8", "inTow"], foes: [{ pull: 8 }], crates: 1, on: { a0: "f1", a1: "f1", a2: "c0" } }), "put:f1:4"); expect([ask(s).placesOf(arm(s, "a0")), ask(s).placesOf(arm(s, "a1")), ask(s).placesOf(arm(s, "a2"))]).toEqual([0, 0, 1]); },
+    says: "yes", shows: "In Tow on a container and two Palms on the ship.",
+    run: () => { const s = press(on({ hand: ["palm:8", "palm:8", "inTow"], foes: [{ pull: 8 }], crates: 1, on: { a0: "f1", a1: "f1", a2: "c0" } }), "put:f1:4"); expect([ask(s).placesOf(arm(s, "a0")), ask(s).placesOf(arm(s, "a1")), ask(s).placesOf(arm(s, "a2"))]).toEqual([1, 1, 1]); },
   },
   // ---- the words ------------------------------------------------------------------------------------------------------
   "top-hand-on-ship": {
