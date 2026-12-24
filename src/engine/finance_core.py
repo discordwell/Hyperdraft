@@ -522,9 +522,9 @@ class Floor:
                 owner.hand.append((p.id, p.card))
             elif to != "nowhere":
                 owner.discard.append((p.id, p.card))
-        for cid, card, owner in p.gear:
+        for cid, card, whose in p.gear:
             if not cid.startswith("t"):
-                self.seats[owner].discard.append((cid, card))
+                self.seats[whose].discard.append((cid, card))
         p.gear = ()
         if p.debt and to != "excused" and not self.bailed(p.seat, s.debt + p.debt):
             self.lose(p.seat, p.debt, "due", p.id)

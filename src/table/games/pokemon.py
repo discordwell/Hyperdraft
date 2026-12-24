@@ -12,7 +12,7 @@ from src.ai.pokemon.port import HAND, PORT, SEATS, counters_put, face_down
 from src.ai.pokemon.policy import Policy
 from src.ai.pokemon.think import run_on
 from src.cards.pokemon.printed.cards import CARDS
-from src.cards.pokemon.printed.decks import FACES, LINES
+from src.cards.pokemon.printed.decks import FACES, FIVES, LINES
 from src.cards.pokemon.printed.effects import brain_gives
 from src.engine import pokemon_core as C
 from src.engine.pokemon_core import Attack, Card, Game, Mon
@@ -41,8 +41,17 @@ class Reach(NamedTuple):
     counters: int  # and in damage counters, to the Active
 
 
+def asks_on(g: Game, m: Mon, a: Attack) -> bool:
+    """Whether this attack is being made and asks for more, with a part of its damage paid for already."""
+    q = g.asked
+    return q is not None and q.comes_to is not None and q.source == a.name and m is g.seats[q.seat].active
+
+
 def reach(g: Game, me: int, m: Mon, a: Attack) -> Reach:
     foe = g.seats[1 - me]
+    if asks_on(g, m, a):  # "up to 180" stood on the card while one Energy of four was thrown, and 240 could come (2026-12-24)
+        now, most = g.asked.comes_to
+        return Reach(now, most, most, 0)
     if a.name == "Genome Hacking":  # one of theirs, chosen
         own = [reach(g, me, m, x) for x in g.face(foe.active).attacks if x.name != a.name]
         return Reach(0, *(max((x[i] for x in own), default=0) for i in (1, 2, 3)))
@@ -172,7 +181,7 @@ def laid(g: Game, a: C.Ask) -> Optional[dict[str, Any]]:
     ``many`` are due. Damage counters of ``each`` and an ``energy`` are laid down, any number on one Pokémon; ``put`` is where the
     counters of this attack lie. Else ``of`` lists what can be taken, by the option that stands for it: cards alike are one option,
     and the next of them is asked for once the first is taken. At least ``least`` must be. ``harm`` is what an attack does to their
-    Active when so many are taken, ``hits`` what it does to each it can be aimed at. ``final``: nothing takes the whole of it back."""
+    Active when so many are taken, ``hits`` what it does to each it can be aimed at."""
     if a.kind == "counter":
         return {"many": a.data[0], "each": 10, "put": dict(Counter(a.data[1]))}
     if a.kind == "attach" and a.source == "Infernal Reign":
@@ -188,30 +197,17 @@ def laid(g: Game, a: C.Ask) -> Optional[dict[str, Any]]:
         of = {o: [c for c in pool if g.cards[c].name == g.cards[o].name] for o in a.options}
         if a.where != "hand":  # one's own hand is all there to be touched, a pile no more than can be taken
             of = {o: alike[:many] for o, alike in of.items()}
-        return {"many": many, "least": least, "of": of, "got": len(got), "does": a.label, "final": ends_for_good(g, many)}
+        return {"many": many, "least": least, "of": of, "got": len(got), "does": a.label}
     me, front = a.seat, g.seats[a.seat].active
     if a.source == "Hail Blade":
         of = {o: [e for e in next(m for m in g.seats[me].mons() if o in m.energy).energy if g.cards[e].type == "W"] for o in a.options}
         many, target = sum(map(len, of.values())), g.seats[1 - me].active
-        return {"many": many, "least": 0, "of": of, "got": a.data[0], "final": True, "harm": [g.dealt(me, front, target, 60 * (a.data[0] + n)) for n in range(many + 1)]}
+        return {"many": many, "least": 0, "of": of, "got": a.data[0], "harm": [g.dealt(me, front, target, 60 * (a.data[0] + n)) for n in range(many + 1)]}
     if a.source == "Moonlight Shuriken" and a.kind == "target":
         many = 1 if a.data[0] else min(2, len(a.options))
-        return {"many": many, "least": many, "of": {o: [o] for o in a.options}, "got": int(a.data[0] is not None), "final": True,
+        return {"many": many, "least": many, "of": {o: [o] for o in a.options}, "got": int(a.data[0] is not None),
                 "hits": {o: g.dealt(me, front, g.mon(o), 90) for o in a.options}}
     return None
-
-
-def ends_for_good(g: Game, many: int) -> bool:
-    """Whether naming ``many`` in a row shows something hidden or lets the other side move, so that it cannot be taken back."""
-    after, me = g.copied(), g.asked.seat
-    after.quiet = True
-    for _ in range(many):
-        C.make(after, ("pick", after.asked.options[0]))
-        if after.shown >> me & 1 or C.mover(after) != me:
-            return True
-        if after.asked is None:
-            break
-    return False
 
 
 def only_asks(g: Game, me: int, i: int) -> bool:
@@ -279,7 +275,7 @@ class Pokemon(TableGame):
     passing = {"Game.beats": [], "Game.own": None, "Mon.own": None, "Mon.memo": None}
 
     def decks(self) -> list[Deck]:
-        return [Deck(key, key, LINES[key], picture(CARDS[FACES[key]])) for key in LINES]
+        return [Deck(key, key, LINES[key], picture(CARDS[FACES[key]]), makes=tuple(picture(CARDS[c]) for c in FIVES[key])) for key in LINES]
 
     def first_match(self) -> tuple[str, str]:
         return "Miraidon", "Dragapult"  # against Gardevoir 19 of 40 first matches were won, against it 26 (2026-12-24)
@@ -499,7 +495,7 @@ class Pokemon(TableGame):
                 known |= {"now": n, "now_most": most, "leaves": max(0, g.left(target) - all_of_it),
                           "knocks_out": 0 < g.left(target) <= max(all_of_it, chosen),
                           "weakness": bool(most and g.weakness(1 - whose, g.face(target)) == card.type)}
-                if n:
+                if n and not asks_on(g, m, a):
                     known["made_of"] = made_of(g, whose, m, target, known["damage"])
                 if a.anywhere:
                     known["anywhere"] = True
@@ -532,6 +528,8 @@ class Pokemon(TableGame):
             "ability_silenced": card.ability is not None and ability is None}
         if whose == me and ability is not None and ability.name == "Adrena-Brain" and not cards[m.id]["ability_used"]:
             cards[m.id]["gives"] = gives(g, me)
+        if whose == me == g.mover and ability is not None and ability.takes is not None:
+            cards[m.id]["attaches"] = ability.takes(g, me)
         if m.id in down(g):
             cards[m.id]["fallen"] = True
         if cards[m.id]["ability_silenced"]:

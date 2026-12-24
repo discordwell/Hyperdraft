@@ -39,7 +39,7 @@ export function lays(board: PokemonBoard, laid: Laid): Laying | null {
 const doing = (does: string, n: number) => does.replace(/^Put \{\} on the Bench$/, 'Bench {}').replace('{}', String(n));
 
 /** Several are chosen, each once. Of cards alike the rules ask for one at a time, always the first that is left. */
-function chooses(ask: Question, { many, least = 0, does = '{}', harm, hits, final }: Lay, of: Record<string, string[]>, laid: Laid): Laying {
+function chooses(ask: Question, { many, least = 0, does = '{}', harm, hits }: Lay, of: Record<string, string[]>, laid: Laid): Laying {
   const n = laid.size, next = new Map<string, number>();
   const as = new Map(Object.entries(of).flatMap(([option, all]) => all.map((id) => [id, option] as const)));
   const ids = [...laid.keys()].filter((id) => as.has(id)).map((id) => {
@@ -48,7 +48,7 @@ function chooses(ask: Question, { many, least = 0, does = '{}', harm, hits, fina
     return `pick|${of[option][k]}`;
   });
   const all = harm ? `Strike for ${harm[Math.min(n, many)]}` : hits ? 'Strike' : n ? doing(does, n) : ask.may_stop ?? doing(does, least || 1);
-  return { due: many, ready: n >= least, word: n && n < least ? `${least - n} more` : all, once: true, as, ids: n < many ? [...ids, 'stop'] : ids, atOnce: !final };
+  return { due: many, ready: n >= least, word: n && n < least ? `${least - n} more` : all, once: true, as, ids: n < many ? [...ids, 'stop'] : ids };
 }
 
 /** What is laid out on this Pokémon and not made yet. `left`: the HP it then has, where that is less than it has now. */
@@ -63,7 +63,7 @@ export function useLaid(id: string): { n: number; energy?: Type; left: number | 
 /** The attack as it is with what is chosen for it: what it does, and whether that is enough. */
 export function useHarm(a: Strike, by: string): Strike {
   const { laid, table } = usePlay<PokemonBoard>(), board = table.step?.board, ask = board?.ask;
-  if (!ask?.lay?.harm || ask.source !== a.name || by !== board!.you.active) return a;
+  if (!ask?.lay?.harm || ask.source !== a.name || by !== board!.you.active || !(laid.size || ask.lay.got)) return a; // "up to 240" until one is chosen
   const now = takes(board!, laid, board!.foe.active!);
   return { ...a, now, now_most: undefined, knocks_out: fallen(board!, laid).includes(board!.foe.active!) };
 }

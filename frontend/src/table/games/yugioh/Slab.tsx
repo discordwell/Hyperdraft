@@ -135,6 +135,7 @@ function Art({ art, width }: { art: string | null | undefined; width: number }) 
 export function useBreaks(id: string): 'sure' | 'open' | null {
   const { preview, aimed, sent, board } = usePlay<DuelBoard>(), last = useRef<{ of: string; clash: Clash } | null>(null);
   const moment = board.moment;
+  if (board.asks?.what === 'destroy' && board.asks.chosen?.includes(id)) return 'sure';
   if (preview) {
     if (preview.move.source === id && board.cards[id]?.kind !== 'monster') return null; // used up, not broken
     const kind = preview.fate(id)?.kind;

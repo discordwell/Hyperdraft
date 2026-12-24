@@ -1,9 +1,10 @@
 /** A creature cut from its painting and woven into the cloth; its numbers and signs lie over everything woven. */
 import { memo, useEffect, useId, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
-import { Painting, Skull, Thing, usePlay } from '../../kit';
+import { Painting, Skull, Thing, useArrival, usePlay } from '../../kit';
 import { Cost, Moon, Out, Pip, SPENT, Snail, TERMS, SignOf, Under, cardAt, countersSay, drawn, has, meaning, signsOf, spent, sure, type Card, type MagicBoard } from '../../magic';
 import { useAir } from '../../magic/clock';
 import { useGift } from '../../magic/gift';
+import { useRises } from '../../magic/rises';
 import { useBaked, type Job } from './cloth/bake';
 import { CREAM, INK, LAND, mix, seedOf, type Dye } from './cloth/dye';
 import { HANG, PAD, SHEET_W, type Cut } from './cloth/weave';
@@ -110,11 +111,15 @@ export function Called({ id, card, room = 0, phone }: { id: string; card: Card |
 
 const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined);
 
+/** `flies`: of its damage, what has not hit it yet. */
+const left = (c: Card, flies = 0) => ({ p: num(c.power), t: num(c.toughness) === undefined ? undefined : Math.max(0, c.toughness! - (num(c.damage) ?? 0) + flies) });
+
 /** Power and what is left of toughness. What they will be stands above them until it has come, and a skull for one that dies. */
 export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, children }: {
   id: string; spot: Spot; ghost: boolean; fall: Fall | null; /** Nothing is told of a blow before it is felt. */ told?: boolean; then: MagicBoard | null; count: number; mine: boolean; children?: ReactNode;
 }) {
-  const play = usePlay<MagicBoard>(), { bind } = play, card = cardAt(play, id, ghost), air = useAir(id), stood = useRef(Infinity);
+  const play = usePlay<MagicBoard>(), { bind } = play, card = cardAt(play, id, ghost), air = useAir(id), stood = useRef(Infinity), rises = useRises(id), late = rises && rises.late, here = card && left(card, air ?? 0);
+  const was = { p: useArrival(here?.p, null, late).now, t: useArrival(here?.t, null, late).now }; // one of a row that rises has its new numbers as it is reached
   useEffect(() => {
     if (air === null) stood.current = num(card?.loyalty) ?? Infinity;
   });
@@ -130,17 +135,15 @@ export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, c
     );
   }
   if (card.power === undefined && !(ghost && has(card, 'Creature'))) return null;
-  /** `flies`: of its damage, what has not hit it yet. */
-  const left = (c: Card, flies = 0) => ({ p: num(c.power), t: num(c.toughness) === undefined ? undefined : Math.max(0, c.toughness! - (num(c.damage) ?? 0) + flies) });
-  const is = left(card), was = left(card, air ?? 0), next = sure(then?.cards[id]), stays = !!next && has(next, 'Creature') && [...then!.you.creatures, ...then!.foe.creatures].includes(id);
+  const is = left(card), next = sure(then?.cards[id]), stays = !!next && has(next, 'Creature') && [...then!.you.creatures, ...then!.foe.creatures].includes(id);
   const will = stays ? left(next!) : is;
   if (fall && !fall.dies && will.t !== undefined) will.t = Math.max(0, will.t - fall.hurt);
   const warped = (ghost ? then?.cards[id] : card)?.warped;
-  const changes = !ghost && !fall?.dies && (told || !air) && (will.p !== was.p || will.t !== was.t) && will.p !== undefined && will.t !== undefined;
+  const changes = !ghost && !fall?.dies && !rises && was.p === here!.p && was.t === here!.t && (told || !air) && (will.p !== was.p || will.t !== was.t) && will.p !== undefined && will.t !== undefined;
   const [p0, t0] = card.base ?? [];
   const way = (v: number | undefined, printed: number | undefined) => (v === undefined || printed === undefined || v === printed ? undefined : v > printed ? 'grown' : 'hurt');
   const goes = (v: number | undefined, old: number | undefined) => (v === old ? undefined : v! > old! ? 'up' : 'down');
-  const signs = signsOf(card), later = stays ? signsOf(next) : signs, all = [...signs, ...later.filter((w) => !signs.includes(w))], half = spot.bare ? 0 : all.length > 2 ? Math.ceil(all.length / 2) : all.length;
+  const signs = signsOf(rises?.was ?? card), later = stays ? signsOf(next) : signs, all = [...signs, ...later.filter((w) => !signs.includes(w))], half = spot.bare ? 0 : all.length > 2 ? Math.ceil(all.length / 2) : all.length;
   const sign = (w: string) => <i key={w} className="ty-sign" title={w === 'ward' && card.ward ? `Ward. Whoever aims at it pays ${card.ward} more, or nothing happens.` : meaning(w)} data-lost={later.includes(w) ? undefined : ''} data-gained={signs.includes(w) ? undefined : ''}><SignOf word={w} /></i>;
   const more = num((stays ? next! : card).counters?.['+1/+1']);
   return (

@@ -13,7 +13,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { flushSync } from 'react-dom';
 import { Here, NEAR, NOT_YET, POINTER, type Grip, type Look, type Note, type Play } from './here';
 import type { GameModule } from './module';
-import { PRESS_MS, besideRead, dataset, lookOf, useReading } from './reading';
+import { overRow } from './kit/read';
+import { PRESS_MS, besideRead, dataset, lookOf, rowOf, useReading } from './reading';
 import type { Board, Move } from './types';
 import type { Table } from './useTable';
 import { agreed, changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
@@ -142,7 +143,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [mount, setMount] = useState<HTMLElement | null>(null);
   const [panels, setPanels] = useState<HTMLElement | null>(null);
   const pointer = useRef({ x: 0, y: 0, touch: false });
-  const pressedAt = useRef({ x: -999, y: -999 });
+  const pressedAt = useRef<{ x: number; y: number; at?: number }>({ x: -999, y: -999 });
   const landed = useRef<{ id: string; rect: DOMRect } | null>(null);
   const readAt = useRef<{ id: string; rect: DOMRect } | null>(null);
   const letGoOn = useRef<{ source: string; on: string; n: number } | null>(null); // the card played last, and the thing it was let go on
@@ -292,11 +293,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
   useLayoutEffect(() => {
     if (settled) setPlan(NO_PLAN);
   }, [settled]);
-  const byMouse = useRef(false); // the last one was laid with it
-  const lay = useCallback((id: string | null, back = false, mouse = false) => {
+  const lay = useCallback((id: string | null, back = false) => {
     const s = live.current;
     if (!s.laying || s.laying.going || s.sent) return;
-    byMouse.current = mouse;
     if (s.laying.once && id !== null && s.left.includes(id)) back = true;
     if (!back && id !== null && s.left.length >= s.due) note(s.laying.once ? ENOUGH : NONE_LEFT, thing(id));
     else setPlan(({ on, made }) => {
@@ -325,10 +324,6 @@ export function PlayProvider({ game, table, children, strip, over }: {
       }
     });
   }, [line, note, laysOn]);
-  const full = !!laying?.atOnce && !laying.going && left.length === due;
-  useEffect(() => {
-    if (full && byMouse.current) makeLaid();
-  }, [full, makeLaid]);
 
   // Seen once the board has drawn itself with this in hand: a place it has nothing for is a way to choose instead.
   const source = hold?.source ?? null;
@@ -575,11 +570,17 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const from = taken.current?.x ?? card.left, half = card.width / 2;
     return x >= Math.min(card.left, from - half) && x <= Math.max(card.right, from + half);
   }, [el]);
+  /** Below the hand, with a card out of it: that is on the way back, and not the table (the draft on a phone: Mulldrifter let go in the strip under
+   * the hand was cast and had drawn two cards, 2026-12-24). */
+  const underHand = useCallback((x: number, y: number): boolean => {
+    const r = live.current.inHand ? el('hand')?.getBoundingClientRect() : undefined;
+    return !!r && y >= r.bottom && x >= r.left && x <= r.right;
+  }, [el]);
   /** There, or over the hand or its buttons ("Put back"): only what is lit under the point itself counts there, and let go
    * anywhere else there it is put back. A board marks with `data-hand` where else that is so: a hand it draws itself, one's own
    * half of the floor. */
   const athome = useCallback((x: number, y: number): boolean => onself(x, y) || beneath(x, y) || (live.current.hold !== null && (
-    within(el('hand'), x, y) || !!document.elementFromPoint(x, y)?.closest('[data-hand]:not([data-ghost]), .t-controls button'))), [onself, beneath]);
+    within(el('hand'), x, y) || underHand(x, y) || !!document.elementFromPoint(x, y)?.closest('[data-hand]:not([data-ghost]), .t-controls button'))), [onself, beneath, underHand]);
 
   /** The spot that answers for this one to what is held (`game.leads`), if there is one among `spots`. */
   const ledBy = useCallback((spot: Spot, spots: ReadonlyMap<Spot, readonly Move[]>, held: Hold | null, here: Board): Spot | null => {
@@ -671,7 +672,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const twice = !!s.laying?.once && id === laidAt.current.id && at - laidAt.current.at <= TWICE_MS; // a double click chooses it, and does not take it back
       if (at > askedAt.current && !twice) { // one on its way before the question was seen is no answer to it
         laidAt.current = { id, at };
-        lay(id, false, !touch);
+        lay(id);
       }
       return;
     }
@@ -797,10 +798,30 @@ export function PlayProvider({ game, table, children, strip, over }: {
         setMark(before.mark);
       });
     };
-    /** Read, and then pulled: the sheet closes and the card comes along. */
+    /** The card of the hand whose place a finger is over. */
+    const under = (x: number, y: number) => {
+      const row = rowOf(el('hand'));
+      if (row) return row.cards[overRow(row.lies, row.card, x - row.middle)].dataset.thing!;
+      const drawn = document.elementsFromPoint?.(x, y) ?? [document.elementFromPoint(x, y)]; // what is read lies over the hand, with its shade
+      return drawn.map((at) => at?.closest<HTMLElement>('.t-hand-card')?.dataset.thing).find((id) => id !== undefined) ?? null;
+    };
+    /** Along the hand, and not up out of it: a finger that looks through it. */
+    const sideways = (press: Press, x: number, y: number) => {
+      const top = el('hand')?.getBoundingClientRect().top;
+      return press.touch && press.hand && !(y < press.y && top !== undefined && y < top - SLACK) && Math.abs(x - press.x) > (press.y - y) * UPWARD;
+    };
+    /** Read, and then pulled: the sheet closes and the card comes along. Along the hand the next one is read (it aimed with the first, 2026-12-24). */
     const along = (e: PointerEvent) => {
       if (!opened || Math.hypot(e.clientX - opened.press.x, e.clientY - opened.press.y) <= PULLED) return;
-      const { press } = opened;
+      const { press } = opened, { clientX: x, clientY: y } = e;
+      if (sideways(press, x, y)) {
+        const id = under(x, y);
+        if (id === null || id === press.id || !isCard(id)) return;
+        opened = { ...opened, press: { ...press, id, x } };
+        setRaised(id);
+        setLooking({ id, pinned: true, on: null });
+        return;
+      }
       opened = null;
       if (!usable(press.id)) return;
       pressed.current = { ...press, pulled: true };
@@ -815,6 +836,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       return mount.contains(under) && dataset(under, 'hand') === null;
     };
 
+    const pressing = (e: PointerEvent) => { pressedAt.current = { x: e.clientX, y: e.clientY, at: performance.now() }; };
     const down = (e: PointerEvent) => {
       const s = live.current;
       if (s.by === 'drag' && s.table.yours && !s.sent) {
@@ -824,7 +846,6 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const touch = e.pointerType !== 'mouse', beside = besideRead(e), target = beside ?? (e.target as Element);
       if (!mount.contains(target)) return;
       pointer.current = { x: e.clientX, y: e.clientY, touch };
-      pressedAt.current = { x: e.clientX, y: e.clientY };
       if (e.button !== 0) return;
       const read = s.looking;
       if (!read || touch || read.pinned || !read.at?.matches('.t-hand-card') || !read.at.contains(target)) setLooking(null); // one that is read is taken up as large as it is read
@@ -877,10 +898,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
         press.slid = false;
         setRaised(null);
       }
-      const sliding = press.touch && press.hand && !out && Math.abs(dx) > -dy * UPWARD;
-      if (sliding) {
+      if (sideways(press, x, y)) {
         press.slid = true;
-        const over = dataset(document.elementFromPoint(x, y), 'thing');
+        const over = under(x, y);
         if (over !== null && over !== press.id) {
           pressed.current = { ...press, id: over, x, y };
           setRaised(over);
@@ -923,6 +943,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (another(e)) return;
       clearTimeout(timer);
       belated(e);
+      opened = null; // a finger that comes later pulls along what it is on itself
       const was = pressed.current;
       pressed.current = null;
       acting.current = null;
@@ -1028,6 +1049,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
 
     const table = mount.closest('.t-table') ?? mount; // with what is read, which lies over the board
+    window.addEventListener('pointerdown', pressing, true); // wherever it is, a sheet over the table too
     table.addEventListener('pointerdown', down as EventListener);
     mount.addEventListener('focusin', focus);
     window.addEventListener('pointermove', move);
@@ -1037,6 +1059,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     pull(pointer.current.x, pointer.current.y); // pulled before the last move had come back: it comes along now
     return () => {
       clearTimeout(timer);
+      window.removeEventListener('pointerdown', pressing, true);
       table.removeEventListener('pointerdown', down as EventListener);
       mount.removeEventListener('focusin', focus);
       window.removeEventListener('pointermove', move);

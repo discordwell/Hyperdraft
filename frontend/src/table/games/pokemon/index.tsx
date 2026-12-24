@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { slug } from '../../kit/Inspect';
 import { defineGame, type BoardProps, type FaceProps } from '../../module';
 import { Controls, Painting, Pile, Place, Thing, usePlay } from '../../kit';
-import { introSeen, markIntro } from '../../memory';
+import { PACES, introSeen, markIntro, readPace } from '../../memory';
 import type { Move, Step, Who } from '../../types';
 import { Asked, modeName, pickWord, wordOf } from './Asked';
 import { beat } from './beat';
@@ -16,6 +16,7 @@ import { Cheer, Fx } from './Fx';
 import { between, brings } from './gives';
 import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
+import { Leader } from './Leader';
 import { fallen, lays, worth } from './lay';
 import lesson from './lesson.json';
 import { AGAIN_MS, Mon, Scan, takeUp } from './Mon';
@@ -26,13 +27,14 @@ import { cardSays, onIt } from './says';
 import { still } from './strikes';
 import { Place as Court, Scenery, isDark } from './scenes';
 import { Back, Bead, COLOURS, FlagSign, PersonSign, SwapSign } from './signs';
-import { Toss, useToss } from './Toss';
+import { Toss, rolls, useToss } from './Toss';
 import type { Card, PkBeat, PokemonBoard, Side, Type } from './types';
 import { TERMS } from './terms';
 import './pokemon.css';
 import './meadow.css';
 import './lesson.css';
 import './read.css';
+import './leader.css';
 
 const PRIZES = 6;
 const BENCH = 5;
@@ -322,6 +324,17 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
   }
 }
 
+/** An Energy card of the hand goes where an Ability can attach it too, once the turn's own is used (Super Cold): dropped on a Pokémon, it is the Ability that does it. */
+function moves(all: Move[], board: PokemonBoard): Move[] {
+  const own = new Set(all.flatMap((m) => (m.kind === 'energy' && !m.why_not ? [m.source] : []))), said = new Set<string>();
+  return all.concat(all.flatMap((m) => {
+    const card = m.kind === 'ability' && !m.why_not ? board.cards[m.source!.split(':')[0]]?.attaches : null, way = `${card} ${m.targets[0]}`;
+    if (!card || own.has(card) || said.has(way)) return []; // two that have it do the same
+    said.add(way);
+    return [{ ...m, source: card }];
+  }));
+}
+
 const Show = ({ cards, children, place = '' }: { cards: [string, string][]; children?: ReactNode; place?: string }) => (
   <div className="pk-intro">
     <Scenery name={place} />
@@ -341,6 +354,7 @@ export default defineGame<PokemonBoard>({
   },
   fonts: 'https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700;800;900&display=swap',
   Picture: () => <div className="pk-door"><Scenery name="" /></div>,
+  DeckStands: Leader,
   Board: Table,
   dealsItself: true,
   Face,
@@ -348,6 +362,7 @@ export default defineGame<PokemonBoard>({
   plain: ['Energy', 'Bench', 'Active Pokémon', 'Prize card', 'Supporter', 'Stadium', 'Knocked Out', 'Knocks Out', 'Weakness', 'Ability', 'ex'],
   says: (_, where) => (where === 'hand' ? ['name'] : []),
   wiki: true,
+  toldOf: ({ you: { prize_cards_known: known } }) => (Array.isArray(known) ? [{ name: 'Your Prize cards', cards: known.map((name) => `card-${slug(String(name))}`) }] : []),
   signs: withSigns,
   uses: platesOf,
   emptyDeck: 'Who cannot draw a card at the start of a turn loses the match.',
@@ -383,7 +398,7 @@ export default defineGame<PokemonBoard>({
   // What their card or Ability asks them is one deed with it. Your blow has its time all the same.
   goesOn: (step, last) => (step.by === 'foe' && last.by === 'foe' && /^(pick|part|stop)$/.test(step.kind) && /^(play|ability|stadium|pick|part)$/.test(last.kind) ? true : undefined),
   // An evolution is seen to its end; who comes to the front has come there; and Energy lies on its Pokémon before that one attacks with it.
-  leaves: (step, before, next) => Math.max(growsFor(before, step.board, step, !next || next.kind === 'turn'), /^(retreat|promote)$/.test(step.kind) ? DOWN_MS : 0, next?.kind === 'attack' && energyCame(before, step.board).length ? BEAD_MS + 90 : 0) / COMMON_MS,
+  leaves: (step, before, next) => Math.max(rolls(step.n, step.board) * (COMMON_MS / PACES[readPace()]), growsFor(before, step.board, step, !next || next.kind === 'turn'), /^(retreat|promote)$/.test(step.kind) ? DOWN_MS : 0, next?.kind === 'attack' && energyCame(before, step.board).length ? BEAD_MS + 90 : 0) / COMMON_MS,
   turnName: (board) => (board.turn ? `Turn ${Math.ceil(board.turn / 2)}` : 'Setting up'), // the rules count both sides' turns: "Turn 4" stood over my second (critic-11b, 2026-12-24)
   whose: (board) => (board.turn ? board.whose_turn : null),
   banner: (board) => (board.turn ? 'Your turn' : null),
@@ -395,6 +410,7 @@ export default defineGame<PokemonBoard>({
   // Where Undo takes it back a click is the whole answer. A finger has not seen yet what lies under it. And who is laid down as the match
   // begins comes out of the hand: a click lifts it and does not play it (the owner's rule for every card in a hand; critic-12, 2026-12-24).
   atOnce: (move, { ask, phase }, touch) => !touch && phase !== 'setup' && ask?.final?.includes(move.id.split('|')[1]) === false,
+  moves,
   lays,
   brings,
   between,

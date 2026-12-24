@@ -103,6 +103,18 @@ it('who struck last comes out of where it stood to the last page, number and all
   expect(await out()).toEqual(['g']);
 });
 
+// Two struck one after another, and the second "−1" lay on the first: one blow was read where there were two (2026-12-24).
+it('of two blows on a player the second number takes the place of the first', async () => {
+  const seen: string[] = [], there: number[] = [], numbers = () => [...document.querySelectorAll<HTMLElement>('.t-float')];
+  new MutationObserver((all) => { for (const n of all.flatMap((m) => [...m.addedNodes])) if (n instanceof HTMLElement && n.matches('.t-float')) { seen.push(n.textContent!); there.push(numbers().length); } }).observe(document.body, { childList: true, subtree: true });
+  await open(page);
+  const after = { ...world, you: { ...world.you, health: 18 } }, beats = [19, 18].map((left) => ({ is: 'player', side: 'you', n: 1, left }));
+  vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ ...page, last: 1, steps: [{ ...page.steps[0], n: 1, by: 'foe', kind: 'strike', board: after, beats }] })));
+  fireEvent.click(document.querySelector('.t-end')!);
+  await waitFor(() => expect(seen).toEqual(['−1', '−1']), { timeout: 6000 });
+  expect(there).toEqual([1, 1]);
+});
+
 it('says of a thing that it is gone when it was destroyed, the Bed too, and not when it went back to a hand', () => {
   const golem = { name: 'Iron Golem', kind: 'folk' as const, attack: 5, health: 7, max_health: 7, keywords: [], says: '', text: '' };
   const before: McBoard = { ...world, lanes: world.lanes.map((l, n) => (n ? l : { ...l, you: { ...l.you, mobs: ['g'] } })), cards: { ...world.cards, g: { ...golem, side: 'you', lane: 'forest' } } };
@@ -565,4 +577,59 @@ it('whoever is pointed at, by figure or by numbers, stands out with both, and no
   await waitFor(() => expect(lit()).toEqual(['c']));
   over(document.querySelector('.mc')!, 'pointerleave');
   await waitFor(() => expect(lit()).toEqual([]));
+});
+
+// Wolf Pack came back with 1 of 3, and nothing had said so while it hung over the Zombie (the critic, 2026-12-24).
+it('whoever is held over somebody who strikes back has what that costs with it: a mob, and you too, also when the armor takes it all', async () => {
+  const mob = (side: 'you' | 'foe', health = 3) => ({ name: 'Zombie', kind: 'monster' as const, side, attack: 2, health, max_health: 3, lane: 'hills', keywords: [], says: '', text: '' });
+  const lanes = world.lanes.map((l) => (l.name === 'hills' ? { ...l, you: { ...l.you, mobs: ['a'] }, foe: { ...l.foe, mobs: ['z'] } } : l));
+  const armor = { name: 'Iron Armor', kind: 'gear' as const, side: 'you' as const, health: 9, keywords: [], says: '', text: '' };
+  const board = { ...world, lanes, you: { ...world.you, gear: { ...world.you.gear, armor: 'g' }, armor: 9 }, cards: { ...world.cards, a: mob('you'), z: mob('foe'), g: armor } } as unknown as McBoard;
+  const strikes = [move('strike', { kind: 'strike', source: 'a', targets: ['z'] }), move('hit', { kind: 'hit', source: 'p1', targets: ['z'] })];
+  const after: Record<string, McBoard> = {
+    strike: { ...board, cards: { ...board.cards, a: mob('you', 1), z: mob('foe', 1) } },
+    hit: { ...board, you: { ...board.you, health: 18 }, cards: { ...board.cards, z: mob('foe', 2) } },
+    held: { ...board, you: { ...board.you, armor: 7 }, cards: { ...board.cards, z: mob('foe', 2) } },
+  };
+  const costs = async (id: string, then: McBoard) => {
+    show({ ...page, steps: [{ ...page.steps[0], board }], moves: [...page.moves, ...strikes] });
+    const served = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => (url.endsWith('/preview') ? new Response(JSON.stringify({ ok: true, sure: true, board: then })) : served(url, init)));
+    await waitFor(() => expect(document.querySelector(`[data-thing=${id}]`)?.getAttribute('data-can')).toBe('use'));
+    const own = document.querySelector(`[data-thing=${id}]`)!, theirs = document.querySelector('[data-thing=z]')!;
+    const point = (type: string, at: Element | Window, clientX: number, clientY: number) => fireEvent(at, new PointerEvent(type, { bubbles: true, button: 0, pointerType: 'mouse', pointerId: 1, clientX, clientY }));
+    document.elementFromPoint = () => theirs;
+    point('pointerdown', own, 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    await waitFor(() => expect(theirs.querySelector('.t-then')).not.toBeNull());
+    const said = own.querySelector('.mc-plate .mc-health .t-then')?.textContent;
+    cleanup();
+    return said;
+  };
+  expect([await costs('a', after.strike), await costs('p1', after.hit), await costs('p1', after.held)]).toEqual(['1', '18', '20']);
+});
+
+// Putrefy lay in the hand and the Wolf crumbled 30 cm away, with the sound of it before anything was seen; Sheoldred took 2 and did nothing for it (2026-12-24).
+it.each(['you', 'foe'] as const)('what an event of %s does passes from its card to whom it is for, and is felt and heard only there', (by) => {
+  const on = by === 'you' ? 'foe' : 'you', mob = (name: string) => ({ name, kind: 'folk' as const, side: on, attack: 2, health: 3, max_health: 3, lane: 'hills', keywords: [], says: '', text: '' });
+  const event = { name: 'Putrefy', kind: 'event' as const, keywords: [], says: '', text: '' };
+  const before = { ...world, [by]: { ...world[by], hand: by === 'you' ? ['e'] : [], hand_size: 1 }, cards: { ...world.cards, ...(by === 'you' && { e: event }), a: mob('Wolf Pack'), b: mob('Zombie') }, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, [on]: { ...l[on], mobs: ['a', 'b'] } } : l)) } as unknown as McBoard;
+  const told = (beats: Record<string, unknown>[], gone: string[]) => {
+    const after = { ...before, [by]: { ...before[by], hand: [], hand_size: 0, graveyard: ['e'] }, cards: { ...Object.fromEntries(Object.entries(before.cards).filter(([id]) => !gone.includes(id))), e: event }, lanes: before.lanes.map((l) => ({ ...l, [on]: { ...l[on], mobs: l[on].mobs.filter((id) => !gone.includes(id)) } })) } as McBoard;
+    const step = { ...page.steps[0], n: 1, by, kind: 'play', source: 'e', targets: ['a'], board: after, beats } as unknown as Step<McBoard>;
+    let was = before;
+    return played(step, before, minecraft.beat as never).map(({ beat, board }) => {
+      const heard = (sound.hears({ is: 'beat', step, beat, before: was, after: board as McBoard, theirs: by === 'foe', usual: [] }) ?? []).map((c) => c.voice);
+      was = board as McBoard;
+      return { ...beat, heard, lies: (board as McBoard)[by].graveyard.includes('e'), stand: (board as McBoard).lanes[1][on].mobs };
+    });
+  };
+  expect(told([{ is: 'play', id: 'e', side: by, to: 'a' }, { is: 'die', id: 'a', name: 'Wolf Pack', side: on }], ['a'])).toMatchObject([
+    { kind: 'cast', source: 'e', targets: ['a'], heard: ['swing'], lies: false, stand: ['a', 'b'] }, { kind: 'die', heard: ['fall'], lies: true, stand: ['b'] }]);
+  // and one that is for all of them goes to all of them at once
+  expect(told([{ is: 'play', id: 'e', side: by, to: null }, { is: 'hurt', id: 'a', n: 1, left: 2 }, { is: 'hurt', id: 'b', n: 1, left: 2 }], [])[0]).toMatchObject({ kind: 'cast', targets: ['a', 'b'] });
+  // an event for nobody throws nothing
+  expect(told([{ is: 'play', id: 'e', side: by, to: 'lane0' }], [])).toEqual([]);
+  expect(told([{ is: 'reaches', id: 'a', side: by }, { is: 'player', side: by, n: 2, left: 18 }], [])).toMatchObject([{ kind: 'reaches', source: 'a', targets: [world[by].id] }, { kind: 'hurt', n: 2 }]);
 });

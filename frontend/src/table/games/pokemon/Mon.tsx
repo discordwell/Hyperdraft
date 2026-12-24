@@ -94,8 +94,8 @@ function Beads({ id, card }: { id: string; card: Card }) {
   const later = Array.isArray(then) ? then.filter((e) => typeof e?.id === 'string') : now;
   const coming = later.filter((e) => !now.some((n) => n.id === e.id));
   const wanted = (e: string) => asked.spots.has(`thing:${e}`);
-  const waits = card.side === 'you' && !coming.length && moves.some((m) => m.kind === 'energy' && m.why_not === null && m.targets[0] === id
-    && (hold ? hold.source === m.source : id === board.you.active));
+  const waits = card.side === 'you' && !coming.length && moves.some((m) => m.why_not === null && m.targets[0] === id
+    && (hold ? hold.source === m.source && find(m.source ?? '')?.kind === 'Energy' : m.kind === 'energy' && id === board.you.active));
   return (
     <span className="pk-beads" data-asked={laying?.as && now.some((e) => laying.as!.has(e.id)) ? '' : undefined} data-many={now.length + coming.length > 5 ? '' : undefined}>
       {now.map((e) => {
@@ -190,7 +190,7 @@ function StrikeFace({ a: printed, was, by }: { a: Strike; was?: Strike; by: stri
   return (
     <>
       <span className="pk-cost">{a.cost.map((t, i) => <Bead key={i} type={t} empty={empty[i]} />)}</span>
-      <span className="pk-strike-name" data-long={/\S{11}/.test(a.name) && n ? '' : undefined}>{a.name}</span>
+      <span className="pk-strike-name" data-long={n && (a.attacks_twice ? /\S{8}/ : /\S{11}/).test(a.name) ? '' : undefined}>{a.name}</span>
       <span className="pk-force" data-new={old !== n ? '' : undefined} data-twice={a.attacks_twice && n ? '' : undefined} data-long={String(n).length > 3 ? '' : undefined}>
         {upTo && <small>up to</small>}{n === 0 && !a.nothing ? '' : a.attacks_twice && n ? `${n}+${n}` : n}
         {a.weakness === true && !!n && <WeakSign />}

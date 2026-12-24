@@ -503,7 +503,7 @@ class Match:
             source, targets = self._pointed(who, seat, move, before, board)
             steps.append(Step(
                 len(steps), by, "alone" if alone else move.kind, label, source=source, targets=targets, placement=move.placement, board=board,
-                beats=self.rules.beats(before, self._game, move, who)))
+                beats=[*(own.beats if own else ()), *self.rules.beats(before, self._game, move, who)]))
         for h in told:
             steps.append(Step(len(steps), h.by, h.kind, h.label, source=h.source, targets=h.targets, board=h.board, beats=list(h.beats)))
         if not spoken and not told and (now := self._drawn(who)) != steps[-1].board:
