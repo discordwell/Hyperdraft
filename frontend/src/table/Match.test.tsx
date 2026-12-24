@@ -924,6 +924,25 @@ describe('a match in the page', () => {
         await waitFor(() => expect(read()).toBe('Imp'));
       });
 
+      it('the sign on a card first and then the card, to a finger and to a mouse, and beside the sign the card with all it wears', async () => {
+        await sit();
+        const imp = screen.getByLabelText('Imp'), health = imp.querySelector('.t-stat')!;
+        health.setAttribute('data-say', 'At 0 it dies.');
+        health.setAttribute('aria-label', 'Health 2');
+        drawn(health, imp);
+        point('pointerover', health, 520, 121);
+        point('pointermove', health, 520, 121);
+        const first = () => sheet()?.querySelector('.t-read-text')?.textContent;
+        await waitFor(() => expect(first()).toBe('2 health. At 0 it dies.'));
+        expect(sheet()).toHaveAttribute('aria-label', 'Imp');
+        drawn(imp);
+        point('pointermove', imp, 600, 240);
+        await waitFor(() => expect(first()).toBe('At 0 it dies.')); // one of the signs it wears
+        drawn(health, imp);
+        await hold(health, 520, 120);
+        expect(first()).toBe('2 health. At 0 it dies.');
+      });
+
       it('what a card wears outside of itself is the card', async () => {
         await sit();
         const floor = document.querySelector('.t-board')!, health = screen.getByLabelText('Imp').querySelector('.t-stat')!;

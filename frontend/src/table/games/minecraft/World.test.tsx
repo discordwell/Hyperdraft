@@ -293,6 +293,7 @@ it('what the plate under a mob says is the first of what is told of it, once', (
   for (const word of ['Tired', 'Frozen']) expect(minecraft.terms![word]).toBeTruthy();
   expect(told({ side: undefined, lane: undefined }).line).not.toMatch(/Attack/); // in the hand its face says it
   expect(told({ name: 'Torch', kind: 'block', keywords: ['Glows'] }).line).toBe('Block');
+  expect(told({ side: 'foe', says: 'You draw a card.', across: 'They draw a card.' }).text).toBe('They draw a card.'); // one of theirs speaks to you who read it
 });
 
 it('no two signs look alike without their colour', () => {
