@@ -34,7 +34,7 @@ const ROUND = { head: 52, foot: 10, out: 34, side: 12 } as const;
 type Box = ViewProps<Shape>["box"];
 
 /** What the map over a page is drawn from, and whether a stop's pay has room under its sign; null where the run stands on no map. */
-export function mapOver(m: Model, box: Pick<Box, "size" | "form">): { readonly rock: Rock; readonly tags: boolean } | null {
+export function mapOver(m: Model, box: { readonly size: Size; readonly form?: Box["form"] | undefined }): { readonly rock: Rock; readonly tags: boolean } | null {
   const o = pageObs(m), { map } = layerOf(m);
   if (o === null || map === undefined) return null;
   const phone = box.form === "phone", over = overBelt(box.size, phone ? "phone" : "desk");
