@@ -91,7 +91,7 @@ export function paintedFacing(art: string, pose: string): "left" | "right" | nul
 }
 /** Whether a foe beside the train rolls on rails of its own. */
 export const onRails = (art: string): boolean => foeOf(art)?.rails === true || gaitOf(art) === "trolley";
-/** How high a trolley's deck stands over its rail, in stage px. */
+/** How high a trolley's deck stands over its rail, in stage px: its wheels are on the row of the ground its man has his place at, and he stands so much higher. */
 export const TROLLEY_DECK = 11;
 /** How long an empty trolley is still seen rolling on, and its rail under it, in ms. */
 export const TROLLEY_GOES = 500;

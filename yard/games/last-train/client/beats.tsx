@@ -432,6 +432,13 @@ function wonBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
 const isMachine = (foe: EnemyView): boolean => gaitOf(foe.enemy) === "wheels";
 /** Whether an event is a blow landing on the train: one on Daisy or on what stands before her, or a carriage taken off it. */
 const isBlow = (e: LtEvent): boolean => (isHit(e) ? e.target.unit === "player" : isTrain(e) && isTakes(e.ev));
+const isFreeze = (e: LtEvent): boolean => isTrain(e) && e.ev === "freeze";
+/**
+ * Whether an event told in an act is what its foe throws at the train: a blow, or, in an act with none, that it stops a
+ * carriage. Regression (a stranger's look, 2026-12-24): the Mail Van stood still for all of its turn, and who had stopped
+ * the third carriage could not be seen.
+ */
+const landsIn = (told: readonly LtEvent[]): ((e: LtEvent) => boolean) => (told.some(isBlow) ? isBlow : isFreeze);
 
 /** What a machine flings in a move, by the move, where that is not what it always throws (rail/drives.ts). */
 const FLINGS: Readonly<Record<string, Fling>> = { devil_table_1: "kitchens", devil_table_2: "stabs", devil_table_3: "gravy", medicine_show_1: "weight", medicine_show_2: "juggles" };
@@ -541,7 +548,8 @@ function givesBeats(e: Mech, within: readonly Block<LtEvent>[], at: At): readonl
 function blowBeats(b: Block<LtEvent>, foe: NonNullable<ReturnType<typeof actorOf>>, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
   const who = FIG.foe(foe.uid as number);
   const events = flat(b).filter((e) => !isGives(e));
-  const cars = events.flatMap((e) => (isTrain(e) && (e.ev === "loose" || e.ev === "saved" || isTakes(e.ev)) ? [flatcarOf(e)] : [])).filter((n): n is number => n !== null);
+  const lands = landsIn(events);
+  const cars = events.flatMap((e) => (isTrain(e) && (e.ev === "loose" || e.ev === "saved" || lands(e)) ? [flatcarOf(e)] : [])).filter((n): n is number => n !== null);
   const onHero = flat(b, BLOCK.car).filter((e) => e.e === "hit" && (e as Extract<GameEvent, { e: "hit" }>).target.unit === "player").length;
   const targets = cars.length > 0 ? cars.map(FIG.car) : onHero > 0 ? [FIG.hero] : [];
   const hits = cars.length > 0 ? cars.length : onHero;
@@ -556,7 +564,7 @@ function blowBeats(b: Block<LtEvent>, foe: NonNullable<ReturnType<typeof actorOf
     return [{ beat: "attack", who, at: [...new Set(targets)], hits, swing: "shot", weight, stays: true, flies: SHADE_MS[light as 0 | 1 | 2], own: true }, { beat: "scenery", cue: `shade:${light}:${dogs}`, who, n: takenAt(events, events.findIndex(isBlow)) }, ...Array.from({ length: dogs - 1 }, (_, i) => heard("voice.hound", { after: 90 * i, rate: 0.8 - 0.12 * i, gain: -4 }))];
   }
   if (isMachine(foe)) {
-    const first = events.findIndex(isBlow);
+    const first = events.findIndex(lands);
     const does = (es: readonly LtEvent[]): readonly Beat[] => es.flatMap((e) => eventBeats(e, at, [...within, b]));
     // Each of its blows, in the order they land: the first of them is what the drive ends with (stage/timeline.ts).
     // Regression (the Company Town, 2026-12-23): it shells the engine and then a carriage, and the engine was struck while it still stood.
@@ -835,6 +843,9 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
       return n === null || e.n === 0 ? [] : [{ beat: "hit", who: FIG.car(n), amount: e.n, blocked: false, by: null }];
     case "hook":
       return n === null ? [] : [{ beat: "hit", who: FIG.car(n), amount: 0, blocked: false, by: null }, { beat: "scenery", cue: "hooked", who: FIG.car(n), ...(hook === null ? {} : { n: hook }), ms: HOOKED_MS }];
+    // What stopped it lands on it, where its act has no blow that does.
+    case "freeze":
+      return n === null || hook === null || parent === undefined || landsIn(flat(parent)) !== isFreeze ? [] : [{ beat: "hit", who: FIG.car(n), amount: 0, blocked: false, by: null }];
     case "drag":
       return [{ beat: "status", who: FIG.caboose, glyph: "drag", delta: e.n, ms: COUNTS_MS }];
     case "heat":
