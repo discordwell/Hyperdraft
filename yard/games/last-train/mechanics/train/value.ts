@@ -55,7 +55,7 @@
 import type { CardUid, EncSim, Op, StatusStacks } from "../../../../packages/core/src/index.ts";
 import { computeHit, defOf, faceOf, hitFactors, mechDraw, mechEnemyOpHit, mulBps, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { Act, ActOf, CardData, Count, FoeView, HandCard, Lay, TrainCtx, TrainPort, TrainState, TrainTuning } from "../types.ts";
-import { TRAIN } from "../types.ts";
+import { TRAIN, at } from "../types.ts";
 import { nextDraw } from "../ash/pan.ts";
 import { boltedHolds } from "./bolted.ts";
 import { enemyOpApply, settleFoes } from "./foes.ts";
@@ -365,11 +365,14 @@ function laysAgain(c: Copy, leaf: Leaf, back: readonly number[]): { readonly lay
     const { key, tier } = ctx.port.card(uid);
     return actsWorth(ctx.data(key)?.coupled[tier > 0 ? 1 : 0] ?? []);
   };
-  const open = openFlatcars(ctx);
-  const taken: number[] = [];
-  for (const uid of [...back].sort((a, b) => worth(b) - worth(a))) if (taken.length < open.length && laysCost(ctx, [...taken, uid]) <= leaf.energy) taken.push(uid);
-  const lays = back.filter((uid) => taken.includes(uid)).map((card, i): Lay => ({ card, flatcar: open[i]! }));
-  return { lays, plays: hand.cost > 0 ? Math.max(0, hand.plays - laysCost(ctx, taken) / hand.cost) : hand.plays };
+  const open = openFlatcars(ctx).filter((f) => ctx.s.cars[at(f)] === undefined);
+  const laid = (uids: readonly number[]): Lay[] => back.filter((uid) => uids.includes(uid)).map((card, i) => ({ card, flatcar: open[i]! }));
+  let lays: readonly Lay[] = [];
+  for (const uid of [...back].sort((a, b) => worth(b) - worth(a))) {
+    const more = laid([...lays.map((l) => l.card), uid]);
+    if (more.length <= open.length && laysCost(ctx, more) <= leaf.energy) lays = more;
+  }
+  return { lays, plays: hand.cost > 0 ? Math.max(0, hand.plays - laysCost(ctx, lays) / hand.cost) : hand.plays };
 }
 
 /** The end of a copy's turn, on the turn's tally: the cards laid again couple, the Boiler's burn, the fires, and the Cinders still in the hand. `hits`: what the foes then throw at the Block of the turn, its plays' among it. */
