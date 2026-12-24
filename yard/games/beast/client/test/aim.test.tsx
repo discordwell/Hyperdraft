@@ -33,6 +33,7 @@ import { PREFIX, thingId } from "../../content/keys.ts";
 import type { ThingKey } from "../../content/keys.ts";
 import type { FoeFight, ThingPut } from "../../test/helpers/foe-fight.ts";
 import { foeFight, plain } from "../../test/helpers/foe-fight.ts";
+import { endLine } from "../cage.tsx";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { lightsOf } from "../../mechanics/cage/lights.ts";
@@ -569,6 +570,21 @@ describe("a card picked up, before it is over anything", () => {
     expect(short.f.things.map((uid) => said.things[String(uid)]!.fright)).toEqual(short.f.things.map((uid) => left.find((x) => x.uid === uid)!.fright));
     // Down, the bars of what is loose are hatched for it.
     expect(table(played.state as BeastState, boxAt(w, h, form)).draw().match(/data-end-gives=/g)).toHaveLength(2);
+  });
+
+  it("an end says that the door stays open, that holding it takes the foot out, and what a burst under Stampede does", () => {
+    const after = (key: KindKey, bars: number): Readonly<Record<string, string>> => {
+      const f = foeFight([caged("eyes"), caged("moth"), "monitor"], [key, "duck"], { bars });
+      const r = engine.step(f.s as BeastState, `play:${f.hand[0]}` as ActionKey);
+      if (!r.ok) throw new Error(`${key} is not played`);
+      const turn = engine.observe(r.state).turn!;
+      return Object.fromEntries(turn.ends.map((o) => [o.payload, endLine(o, turn.cage)]));
+    };
+    expect(after("foot_in_the_door", 40)["press"]).toMatch(/^The door stays open\. What is in the cage waits there for next turn\. Then the rest hit you for \d+\.$/);
+    expect(after("foot_in_the_door", 3)["hold"]).toMatch(/^You lose \d+ health, your foot comes out, and the door shuts on two\. /);
+    const burst = after("stampede", 5);
+    expect(burst["press"]).toContain(`The burst frightens everything ${pushOf("eyes") + pushOf("moth") + 2 * 2}, up to 1 short of breaking, and what got out makes no move.`);
+    expect(burst["hold"]).not.toContain("frightens");
   });
 
   it("Switcheroo has its ring on the one that steps in front, and on no other", () => {

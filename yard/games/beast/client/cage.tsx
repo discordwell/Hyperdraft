@@ -1074,7 +1074,7 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, noHo
   else if (o.does === "shut") {
     const { title, line } = shutSays(o, held.padlock);
     const shuts = o.clears ? line : `${title}.${doormanSays(o)}${o.caught.length === 0 ? " Everything in the cage gets out again." : ""}${o.barsLeft > 0 ? ` ${cellBarsLine(o, held.padlock, o.caught.length === 0 ? "door" : "cell")}` : ""}${o.stays !== undefined && o.caught.length > 0 ? ` ${o.stays.name} goes back behind his door.` : ""}`;
-    out.push(o.payload === "hold" ? `You lose ${o.takes} health, and ${shuts.charAt(0).toLowerCase()}${shuts.slice(1)}` : shuts);
+    out.push(o.payload === "hold" ? `You lose ${o.takes} health, ${o.footOut === true ? "your foot comes out, " : ""}and ${shuts.charAt(0).toLowerCase()}${shuts.slice(1)}` : shuts);
   } else {
     out.push(...burstSaid(andHits(o), held.waned), ...(o.tramples === undefined ? [] : [tramplesSaid(o.tramples)]));
   }

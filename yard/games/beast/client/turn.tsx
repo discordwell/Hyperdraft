@@ -115,6 +115,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     does,
     takes,
     ...(tramples === undefined ? {} : { tramples }),
+    ...(payload === "hold" && cage.door.foot === true ? { footOut: true as const } : {}),
     costs: Math.max(0, p.lost),
     caught: does === "shut" ? inside.filter((uid) => !outs.includes(uid)) : [],
     out: does === "burst" ? inside : [],
