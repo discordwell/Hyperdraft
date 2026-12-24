@@ -13,13 +13,12 @@ import { plainLine } from "../../shared/ui/flags.ts";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { usePace } from "../../shared/app/pace.ts";
 import { useFrameNow } from "../../shared/layout/phone.ts";
-import { phoneTextFloor } from "../../shared/layout/run-phone.ts";
 import { Drawer, DrawerIs } from "../../shared/ui/Drawer.tsx";
 import { ScaledCard } from "../../shared/ui/card/Card.tsx";
 import { Portrait } from "../../shared/ui/Face.tsx";
 import { RelicTile } from "../../shared/ui/RelicTile.tsx";
 import type { Listed } from "../CardRoom.tsx";
-import { CardRoom, LIST_K, Many, once } from "../CardRoom.tsx";
+import { CardRoom, Many, listFace, once } from "../CardRoom.tsx";
 import { Settings } from "../Settings.tsx";
 import { Credits } from "../Credits.tsx";
 import { SYMBOL_ORDER } from "../parts.tsx";
@@ -50,13 +49,12 @@ const listed = (cards: readonly CardView[], each = false): readonly Listed<CardV
 
 /** The cards themselves, as the hand draws them, at a size their words are read at. */
 function Faces(props: { readonly cards: readonly Listed<CardView>[]; readonly act: number }) {
-  const phone = useFrameNow()?.form === "phone";
-  const k = phone ? 1 : LIST_K;
+  const { k, floor } = listFace(useFrameNow()?.form === "phone");
   return (
     <div className="drawer-cards" style={{ ["--face-k" as string]: k }}>
       {props.cards.map((c) => (
         <div key={c.id} data-card-uid={c.now.uid} data-listed={c.id} style={{ position: "relative" }}>
-          <ScaledCard face={c.now} act={props.act} textFloor={phone ? phoneTextFloor(k) : undefined} />
+          <ScaledCard face={c.now} act={props.act} textFloor={floor} />
           <Many n={c.n} />
         </div>
       ))}

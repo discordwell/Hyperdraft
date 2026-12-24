@@ -31,6 +31,13 @@ export function phoneTextFloor(k: number): number {
 }
 
 /**
+ * A list of cards on a phone (Study, a take-out, the deck, a pile): how large a face is drawn, and the least its words are
+ * set at on it, 15 px as they are seen: they are read there without a tap, and three whole cards stand in sight. Asked for
+ * by the owner of every game, 2026-12-23: "words whole, 15 px or more ... It may scroll; it may not shrink."
+ */
+export const PHONE_LIST = { k: 1.25, floor: 12 } as const;
+
+/**
  * The reward's offers on a phone: in the case's open file (`filed`), its stamp and pay on the file's upper edge; or beside
  * whoever gives them, a column at the left. They stand over the foot, as large as
  * the height between the bar and the foot holds; narrower when `n` faces need it, but never under PHONE_FACE_LEAST

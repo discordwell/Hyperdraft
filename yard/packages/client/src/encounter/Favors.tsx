@@ -15,12 +15,12 @@ import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { CARD_SYMBOL } from "../shared/theme/symbols.ts";
 import { dragOf, startPress } from "./drag.ts";
-import { cannotPlay } from "./HandCard.tsx";
 import type { EncounterModel } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { RaisedFace } from "./PhoneHand.tsx";
 import { at } from "./place.ts";
 import { playControl } from "./targeting.ts";
+import { cannotPlay } from "./why.ts";
 import { cardName } from "../shared/ui/card/words.ts";
 
 export function Favors(props: { readonly m: EncounterModel }) {
@@ -97,7 +97,7 @@ function Raised(props: { readonly m: EncounterModel; readonly face: HandCardView
   return (
     <div data-raised={face.uid} style={{ position: "absolute", left: rect.x + rect.w + 10, top: y, width: card.w, zIndex: "var(--z-preview)" }}>
       <Card face={face} act={m.act} w={card.w} h={card.h} trueSize uid={face.uid as CardUid} playable={face.playable} tips typeWord={false} />
-      {/* Why he can't be asked, beside his card: the row under it is one line high, and a reason may be three. */}
+      {/* Why he can't be asked, beside his card: the row under it is one line high. */}
       {control.kind === "none" && (
         <span className="paper small" data-cannot-play={face.uid} style={{ position: "absolute", left: card.w + 8, top: 0, width: 190 * u, boxSizing: "border-box", padding: "4px 8px", border: "var(--stroke-hair) dashed var(--ink)" }}>
           {cannotPlay(face)}
