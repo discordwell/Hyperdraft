@@ -122,7 +122,7 @@ export function Pick({ run, does, show, coming, onSkip }: PartProps<Picking>) {
         <PeopleDefs />
         <Table run={run} taken={taken} lit={!leaving} phone={phone} sealed={sealed} />
         {sealed ? <Packet run={run} onOpen={open} meant={!!told} /> : <Pack run={run} taken={taken} phone={phone} told={leaving ? null : told} />}
-        <Mine run={run} taken={taken} phone={phone} sealed={sealed}>
+        <Mine run={run} taken={taken} phone={phone} sealed={sealed} meant={!!told?.pile && !leaving}>
           {watch ? <Theirs>Choosing</Theirs> : <button type="button" className="dr-go" data-meant={told?.go && !leaving ? '' : undefined} disabled={!ready && !sealed} onClick={() => { if (stands()) return sealed ? open() : void pass(); }}>
             <Disc green={ready || sealed} />
             <span>{sealed ? 'Open it' : last ? `Take the last ${run.pack.length === 1 ? 'one' : 'two'}` : ready || leaving ? `Pass to ${whom}` : taken.length ? 'One more' : `Take ${run.take === 1 ? 'one' : 'two'}`}</span>
@@ -326,13 +326,13 @@ function Pack({ run, taken, phone, told }: { run: Picking; taken: string[]; phon
 }
 
 /** What is yours so far, in front of you, with the card you hold over it already in its place. */
-function Mine({ run, taken, phone, sealed, children }: { run: Picking; taken: string[]; phone: boolean; sealed: boolean; children: React.ReactNode }) {
+function Mine({ run, taken, phone, sealed, meant, children }: { run: Picking; taken: string[]; phone: boolean; sealed: boolean; meant: boolean; children: React.ReactNode }) {
   const carried = useCarried();
   const { names, over } = useHeld(run, taken);
   const { plan } = run;
   const near = run.around[2];
   return (
-    <div className="dr-mine" data-drop="mine" data-over={carried?.over === 'mine' ? '' : undefined}>
+    <div className="dr-mine" data-drop="mine" data-meant={meant ? '' : undefined} data-over={carried?.over === 'mine' ? '' : undefined}>
       <Slices names={names} cards={run.cards} fresh={taken} ghost={over} across={!phone} />
       {plan && <p className="dr-plan" aria-label={plan.name} data-say={`What most of your cards would make together. ${plan.line}`}><Tag>{[...plan.colours].map((c) => <Pip key={c} of={c} />)} {plan.name}</Tag></p>}
       {phone && <div className="dr-heads">{run.around.map((one, k) => <Who key={one.seat} one={one} run={run} sealed={sealed} flip={k === 0} />)}<Way to={run.passing} /></div>}
