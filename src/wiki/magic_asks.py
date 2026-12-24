@@ -60,7 +60,7 @@ FIGHT = (
 CARDS = (
     ("How do I draw more cards?", "You draw one at the start of each of your turns. More come only from cards that say so.",
      "get more cards", "ran out of cards in my hand", "my hand is empty", "how many cards do i draw", "always run out of cards in the match"),
-    ("What is a counter?", "On a creature it is a coin with a number: so much more power and toughness, for as long as the creature is on the table. "
+    ("What is a counter?", "A number laid on a creature: so much more power and toughness, for as long as the creature is on the table. "
      "To counter a spell is something else: then the spell does not happen.",
      "make a creature bigger permanently", "what do counters do", "make my creature stronger"),
     ("Why did my creature shrink after the turn?", "What lasts until end of turn is over then. Only counters stay.",
@@ -73,8 +73,4 @@ WINNING = (
      "what happens when i run out of cards", "no cards left in the deck", "deck is empty", "run out of deck"),
     ("I lost life without being attacked. Why?", "A card or an ability took it. The clock at the top of the table shows which.",
      "lost life and nobody attacked", "why did i lose life"),
-)
-SIGNS = (
-    ("What do the two numbers of a creature mean?", "The first is the damage it deals, the second how much damage in one turn kills it.",
-     "what does 2/1 under the creature mean", "attack and health of a creature", "what is power and toughness"),
 )

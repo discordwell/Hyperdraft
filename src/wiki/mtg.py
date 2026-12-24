@@ -152,7 +152,6 @@ MANUAL = (
     ), (
         ("Why is the skull on a mana sign?", "There it is black mana. What dies has the skull on its numbers."),
         ("Why do the numbers change while I hold a card?", "They show what they will be if you play it there."),
-        *magic_asks.SIGNS,
         ("What are the round signs above the big button?", "The steps of a turn, from its beginning to its end. The one that is lit is now. A flag at one says that the match stops there for you.",
          "row of dots with sun and moon bottom right", "what are the flags for", "the beads", "the string of beads", "the round signs above end turn"),
         ("What are the flowers on the tree?", "Your lands. Open, they have mana for you. Closed, they have been used this turn.",
