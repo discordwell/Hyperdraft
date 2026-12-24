@@ -385,7 +385,7 @@ export class Store {
   private slept = false;
   /** A close scene told as a beat (the boss's day, a new act), shown over the screen until it ends. */
   /** The page opens on his morning: he is in his office already, and nothing of the way there is told again (`wakes`). */
-  private atHome = false;
+  private wakesHere = false;
   /** The morning of a day with a case of its own, while he has it: the run as its office shows it, and the case's name. */
   private morning: { readonly obs: Observation; readonly name: string } | null = null;
   /** The step on show turned the day and began the case that day has of its own. A lead he followed begins its case in the day's block too. */
@@ -697,7 +697,7 @@ export class Store {
     this.actCard = null;
     this.beatPanel = null;
     this.morning = null;
-    this.atHome = false;
+    this.wakesHere = false;
     // The next run from the end of the last has no opening again: the case's name and the hand.
     if (beats && straight) this.goesIn();
     else if (beats && session.obs().screen.view === "encounter") {
@@ -1203,7 +1203,7 @@ export class Store {
 
   /** He is in his office on the morning of a day with a case of its own, as the step that turned the day leaves him: `eve`, what that told. */
   private wakes(session: Session, eve: Eve): void {
-    this.atHome = true;
+    this.wakesHere = true;
     this.timeline.reset(eve.from);
     this.afterCommit({ ok: true, replay: { events: eve.events, expected: session.view(), kind: "other" }, from: eve.from, action: { t: "walkBeat" }, before: session.morning(), after: session.obs(), lines: [], runEnded: null });
   }
@@ -1437,8 +1437,8 @@ export class Store {
     this.presentedScreen = "board";
     this.shownObs = obs;
     const s = this.session;
-    this.hub = this.atHome || s === null || s.told()?.scene == null ? { at: "office" } : toldDayOff(s.journal) || s.closeSays() ? { at: "close" } : { at: "walk" };
-    this.atHome = false;
+    this.hub = this.wakesHere || s === null || s.told()?.scene == null ? { at: "office" } : toldDayOff(s.journal) || s.closeSays() ? { at: "close" } : { at: "walk" };
+    this.wakesHere = false;
     this.page = 0;
   }
 
