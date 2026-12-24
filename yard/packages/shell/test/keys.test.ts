@@ -260,6 +260,11 @@ describe("Enter on a button the mouse pressed", () => {
       const held = enter(new El(STEP), true);
       expect(routeKey(played().store, held)).toBe(false);
       expect(held.prevented).toBe(true);
+      // Nor does it put away a page that is only read, which came up under it.
+      const [read, holds] = [enter(new El("[data-only-read]")), enter(new El("[data-only-read]"), true)];
+      routeKey(played().store, read);
+      routeKey(played().store, holds);
+      expect([read.prevented, holds.prevented]).toEqual([false, true]);
     } finally {
       vi.unstubAllGlobals();
     }

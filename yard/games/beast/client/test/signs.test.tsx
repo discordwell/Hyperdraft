@@ -233,6 +233,25 @@ describe("the sign that a dare can't be won", () => {
     expect([signed(last), why(last)]).toEqual([[3], "It bets on shutting the door on three. What is left to shut in counts as two."]);
   });
 
+  // Regression (2026-12-24): a phone drew it nowhere, so a dare that was lost as it was played said nothing there.
+  it("stands on a phone's tab too, on the same cards", () => {
+    const on = (f: FoeFight, w: number, h: number) => tagged(page(f, null, w, h), "data-dare-no-win").map((x) => Number(x.v));
+    for (const [w, h] of [[844, 390], [667, 331]] as const) {
+      expect(on(foeFight(["moth", "moth"], ["bet_cant", "bet_i_can", "dont_flinch"]), w, h)).toEqual([3]);
+      expect(on(foeFight(["moth"], ["plus_one", "bet_cant"]), w, h)).toEqual([]);
+    }
+  });
+
+  it("stands on a dare he has taken from the moment it is out of reach, with the same sentence, on the desk and on a phone", () => {
+    const f = foeFight(["moth"], ["last_to_leave", "duck"]), taken = playIn(f, 0);
+    const chip = (g: FoeFight, w: number, h: number) => tagged(page(g, null, w, h), "data-dare").map(({ tag }) => [/ data-tip="([^"]*)"/.exec(tag)?.[1]?.replace("&#x27;", "'"), / data-tip-line="([^"]*)"/.exec(tag)?.[1]]);
+    for (const [w, h] of [[1728, 934], [844, 390]] as const) {
+      expect(chip(taken, w, h)).toEqual([["This dare can't be won", "It bets on shutting the door on two. Only one thing is left to shut in."]]);
+      expect(tagged(page(taken, null, w, h), "data-dare-no-win").map((x) => x.v)).toEqual(["2"]);
+      expect(chip(playIn(foeFight(["moth", "moth"], ["last_to_leave", "duck"]), 0), w, h)[0]![0]).toBe("Dare: the next door shuts on two or more");
+    }
+  });
+
   it("stands on none while more are to come", () => {
     const calls = Object.values(pack.content.enemies).find((d) => d.pattern.actions.some((a) => a.effect.some((op) => op.op === "mech" && op.ev === "call")))!;
     expect(signed(foeFight([keyOf(calls.id)], ["bet_cant"]))).toEqual([]);

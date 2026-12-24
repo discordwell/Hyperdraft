@@ -216,6 +216,42 @@ describe("Rivet Gun", () => {
   });
 });
 
+// ---- what a card in the hand says laying it costs --------------------------------------------------------------------
+
+// Regression (a stranger's fight, 2026-12-24): a card that had come back to the hand with a Knuckle Coupler said 1 and laid
+// for nothing, so other cards were paid for first and the free ones thrown away with the hand.
+describe("a card in the hand says what laying it costs now, where playing it costs something else", () => {
+  const game = gameWith(
+    { rivet_gun: { cost: 0, played: [{ do: "destroy", who: "front", to: "hand" }] }, brace: { cost: 1, played: [{ do: "while", what: "cheaper", n: 1, till: "turnEnd", uses: 1 }] }, headbutt: { cost: 1, played: [hits(6)], coupled: [hits(2)] } },
+    { ash_pan: [{ do: "while", what: "freeBack" }], salt_lick: [{ do: "while", what: "freeLays", first: 1 }] },
+  );
+  /** Each card of the hand: what it costs to play, what it says laying it costs, and what laying it takes. */
+  const prices = (s: GameState) =>
+    handOf(game, s).map((uid) => {
+      const { cost, text } = inHand(game, s, uid);
+      const says = /\b(?:coupled?|lay it) for (\d+)\b/i.exec(text)?.[1];
+      return [cost, says === undefined ? null : Number(says), energy(game, s) - energy(game, lay(game, s, uid, trainIn(s, game).flatcars))];
+    });
+
+  it("one that came back lays for nothing, and says so", () => {
+    const { s, hand, cars } = fightWith(game, { hand: ["rivet_gun", "headbutt"], cars: ["headbutt"], energy: 5, fittings: ["ash_pan"] });
+    expect(prices(s)).toEqual([[0, 1, 1], [1, null, 1]]);
+    const off = playsAsSaid(game, s, `play:${hand[0]!}`);
+    expect([handOf(game, off), prices(off)]).toEqual([[hand[1], cars[0]], [[1, null, 1], [1, 0, 0]]]);
+  });
+
+  it("every one says it while the next lay is free, a Cinder too, and none once that is used", () => {
+    const { s, hand } = fightWith(game, { hand: ["rivet_gun", "headbutt", "headbutt", "cinder"], energy: 5, fittings: ["salt_lick"] });
+    expect(prices(s)).toEqual([[0, null, 0], [1, 0, 0], [1, 0, 0], [null, 0, 0]]);
+    expect(prices(lay(game, s, hand[1]!, 1))).toEqual([[0, 1, 1], [1, null, 1], [null, 1, 1]]);
+  });
+
+  it("one made cheaper to play is no cheaper to lay", () => {
+    const { s, hand } = fightWith(game, { hand: ["brace", "headbutt"], energy: 5 });
+    expect(prices(play(s, hand[0]!, null, game).state)).toEqual([[0, 1, 1]]);
+  });
+});
+
 // ---- a card that came back to the hand ------------------------------------------------------------------------------
 
 describe("Knuckle Coupler: every card that came back to your hand costs nothing to lay that turn", () => {

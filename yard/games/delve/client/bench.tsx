@@ -146,7 +146,8 @@ function Drawer({ b, way, at }: { readonly b: Bench; readonly way: SettingWay; r
 }
 
 export function SettingsBench({ box, model }: ViewProps<Shape>) {
-  const store = useStore(), { rows, ways } = useSettings(), phone = box.form === "phone", b = useMemo(() => benchOf(box.size, phone), [box.size.w, box.size.h, phone]);
+  const store = useStore(), { rows, ways } = useSettings(), phone = box.form === "phone", screen = rows.find((r) => r.id === "screen");
+  const fills = screen !== undefined, b = useMemo(() => benchOf(box.size, phone, fills), [box.size.w, box.size.h, phone, fills]);
   const ref = useRef<HTMLDivElement>(null), closes = useTip(CLOSE_TIP), close = () => store.openDrawer(null), framed = model.obs !== null;
   useEffect(() => {
     // A browser that gives a pressed button no focus leaves it on the page: then it is the settings' stone.
@@ -170,6 +171,7 @@ export function SettingsBench({ box, model }: ViewProps<Shape>) {
         {(["music", "effects"] as const).map((id) => row(id) && <Blocks key={id} b={b} phone={phone} row={row(id)!} at={b[id]} heard={heard} />)}
         <Pegs b={b} phone={phone} row={row("speed")!} at={b.speed} />
         <Pegs b={b} phone={phone} row={row("motion")!} at={b.motion} />
+        {screen !== undefined && b.screen !== null && <Lever b={b} row={screen} at={b.screen} />}
         <Lever b={b} row={row("labels")!} at={b.labels} />
         <Lever b={b} row={record} at={b.record} />
         <p style={px(b, b.note)}><Thing b={b} r={paper} x={0} foot={b.note.h} /><span>{record.note}</span></p>

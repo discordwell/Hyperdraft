@@ -26,7 +26,7 @@ import { heldUp, partsLeft, wouldTake } from "./park.ts";
 import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import type { ThingNow } from "./spots.ts";
-import { beforeBlow, bossHere, spotCounts, spotMultiplies, spotOut, spotStopsAtOne, withTrick } from "./spots.ts";
+import { beforeBlow, bossesHere, spotCounts, spotMultiplies, spotOut, spotStopsAtOne, withTrick } from "./spots.ts";
 import { shareWord } from "./say.ts";
 import { theirs } from "./spot-verbs.ts";
 import { lineTuning } from "./tuning.ts";
@@ -204,15 +204,16 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
     deals -= n;
     items.push({ what: "sand", n, words: `- ${n} sand` });
   }
+  const falls = on?.all === undefined ? null : on.falls(deals);
   if (on?.share !== undefined) {
     deals = floorOf(deals * on.share);
     items.push({ what: "thing", n: on.share, words: `${shareWord(on.share)} on each` });
-  } else if (on?.all !== undefined) {
-    items.push({ what: "thing", n: on.all, whole: true, words: `${on.name}'s ${on.all} on each` });
-    deals = on.all;
+  } else if (falls !== null) {
+    deals = falls.pours.reduce((n, x) => n + x, 0);
+    items.push({ what: "thing", n: deals, whole: true, words: falls.words });
   }
 
-  const carry = reckon(es, s, foe as EnemyUid | null, deals, on?.all !== undefined);
+  const carry = reckon(es, s, foe as EnemyUid | null, deals, falls !== null);
   const landing: Landing = {
     deals,
     trickPoints: line.tricks,
@@ -228,6 +229,7 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
     hurts: carry.hurts,
     endsFight: carry.endsFight,
     heldLands: carry.endsFight ? 0 : s.held,
+    ...(falls === null ? {} : { pours: falls.pours }),
     ...(carry.putsDown ? { keeps: wouldTake(es, s.cards).length } : {}),
   };
   return withTrick(es, s, foe, landing, carry.clears);
@@ -346,8 +348,8 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, ti
     left = r.on;
     if (isVelvet(es, uid)) break;
   }
-  const boss = bossHere(es, s) as EnemyUid | null;
-  const over = boss !== null && fells.includes(boss) && !up.includes(boss);
+  const bosses = bossesHere(es, s) as readonly EnemyUid[];
+  const over = bosses.length > 0 && bosses.every((uid) => fells.includes(uid) && !up.includes(uid));
   const clears = over || (es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && up.length === 0);
   return { fells, up, takes, hurts, clears, endsFight: clears && es.enc.waves.every((w) => w.came > 0), putsDown };
 }
@@ -414,31 +416,63 @@ export function dealThing(es: EncSim, s: LineState, on: ThingNow): Landing {
   if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1), GODS);
   s.keeps = keepsDown(es, s);
   // Who it reaches is settled as it falls: the thing may have been what stood in front of somebody.
-  for (const uid of under(es, s, on.all !== undefined)) {
+  const row = under(es, s, on.all !== undefined);
+  if (l.pours !== undefined) {
+    pourOver(es, s, row, l.pours);
+    return l;
+  }
+  for (const uid of row) {
     if (es.enc.outcome !== null) break;
-    if (enemyByUid(es, uid) !== null) hitWith(es, s, uid, l.deals, on.all === undefined);
+    if (enemyByUid(es, uid) !== null) hitWith(es, s, uid, l.deals);
   }
   return l;
 }
 
+/**
+ * What was in the thing comes down on the row, one of them after another where a landing tips several: each time a hit on
+ * whoever still stands there, and together what the landing said (`onFoe` of all of it), whoever it fells. None of it is
+ * her own landing: no fat spits back at it.
+ */
+function pourOver(es: EncSim, s: LineState, row: readonly EnemyUid[], pours: readonly number[]): void {
+  const all = pours.reduce((n, x) => n + x, 0);
+  const onEach = row.flatMap((uid) => (enemyByUid(es, uid) === null ? [] : [{ uid, blow: reachedBy(es, s, uid, all) }]));
+  let gone = 0;
+  for (const heat of pours) {
+    for (const { uid, blow } of onEach) {
+      if (es.enc.outcome !== null) break;
+      const n = Math.min(heat, blow.dealt - gone);
+      if (n > 0 && enemyByUid(es, uid) !== null) dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid }, n, true);
+    }
+    gone += heat;
+  }
+  for (const { blow } of onEach) blow.over();
+}
+
 /** One foe takes its part of a landing of `left`: whether it falls, and what goes on to the next. */
-function hitWith(es: EncSim, s: LineState, uid: EnemyUid, left: number, hers = true): { readonly fells: boolean; readonly on: number } {
+function hitWith(es: EncSim, s: LineState, uid: EnemyUid, left: number): { readonly fells: boolean; readonly on: number } {
+  const had = enemyByUid(es, uid)!.hp, blow = reachedBy(es, s, uid, left);
+  if (blow.dealt > 0) dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid }, blow.dealt, true);
+  landedOnHabit(es, uid, had - blow.over());
+  return blow;
+}
+
+/** A landing of `left` has reached a foe: what of it he takes, whether it fells him and what goes on, and, once it is dealt (`over`), what is remembered of it: the health it left him. */
+function reachedBy(es: EncSim, s: LineState, uid: EnemyUid, left: number): { readonly dealt: number; readonly fells: boolean; readonly on: number; readonly over: () => number } {
   const e = enemyByUid(es, uid)!;
   const r = onFoe(es, s, uid, left);
-  const had = e.hp;
   if (!s.landedOn.includes(uid)) s.landedOn.push(uid);
   if (r.fells && getsUpWith(es, s, e) > 0 && keepsDown(es, s, e)) s.keptDown.push(uid);
-  if (r.dealt > 0) dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid }, r.dealt, true);
-  if (r.on > 0 && es.enc.outcome === null && holds(es, "kicker")) partDid(es, "kicker", r.on - Math.floor(r.on / lineTuning(es.game).parts.kicker));
-  // One that fell lost all it had, whether or not it got back up.
-  const leaves = r.fells ? 0 : Math.max(0, enemyByUid(es, uid)?.hp ?? 0);
-  while (s.biggestOn.length < uid) s.biggestOn.push(0);
-  s.biggestOn[uid - 1] = Math.max(s.biggestOn[uid - 1]!, left);
-  while (s.mostTaken.length < uid) s.mostTaken.push(0);
-  s.mostTaken[uid - 1] = Math.max(s.mostTaken[uid - 1]!, e.maxHp - leaves);
-  // What comes over them out of the thing in the row is none of her landing: no fat spits back at it.
-  if (hers) landedOnHabit(es, uid, had - leaves);
-  return r;
+  const over = (): number => {
+    if (r.on > 0 && es.enc.outcome === null && holds(es, "kicker")) partDid(es, "kicker", r.on - Math.floor(r.on / lineTuning(es.game).parts.kicker));
+    // One that fell lost all it had, whether or not it got back up.
+    const leaves = r.fells ? 0 : Math.max(0, enemyByUid(es, uid)?.hp ?? 0);
+    while (s.biggestOn.length < uid) s.biggestOn.push(0);
+    s.biggestOn[uid - 1] = Math.max(s.biggestOn[uid - 1]!, left);
+    while (s.mostTaken.length < uid) s.mostTaken.push(0);
+    s.mostTaken[uid - 1] = Math.max(s.mostTaken[uid - 1]!, e.maxHp - leaves);
+    return leaves;
+  };
+  return { ...r, over };
 }
 
 /**

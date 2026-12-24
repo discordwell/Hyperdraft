@@ -1,6 +1,7 @@
 // A quick player knows where the next page has its control, and presses there while the page is still turning: the page on
 // the glass takes no press by then (app/turn.ts "goes"), and the one that comes was not there yet, so the press was lost
-// (a game's lead, 2026-12-23). It is kept, and is a press of the page that comes, once that page stands on the glass.
+// (a game's lead, 2026-12-23). It is kept, and is a press of the page that comes, once that page stands on the glass: until
+// then the browser gives a press to neither, though the page is drawn (app/turn.ts "comes").
 //
 // Only a press that is sure to be meant for it:
 // - He turned the page himself, just now (`byHand`). One that turned as a replay came to its end took him by surprise: of a
@@ -8,12 +9,17 @@
 // - It is not the second of two quick ones: made where he turned the page, it was meant for what stood there (again.ts).
 // - It came down on no other control of the page that goes, which he had before his eyes. The same control on both is.
 // - The page that comes does not begin with a replay that a press hurries on.
+// A sign that opens something over any page and moves by a name of its own (app/turn.ts `view-transition-name`) is a picture
+// over both pages until the turn is over, and the browser gives a press on it to what lies beneath. It is the sign's, and
+// nothing beneath hears it. Regression (2026-12-24, walked): the map's sign did nothing for a third of a second as a won
+// fight turned into its three cards, and the menu's, pressed as a drawer went, was the first press in the fight under it.
+//
 // However long that page takes, the last press made is what he waits for. It is a click like any other from there on: what a
 // page holds back from a press (ui/settle.ts) it holds back from this one.
 
 import type { PressAt } from "./again.ts";
 import { isAgain } from "./again.ts";
-import { clickFor } from "./click.ts";
+import { clickFor, swallowReleaseClick } from "./click.ts";
 
 /** The longest after a press that a page still turns by it: a card's flight goes before some (470 ms). */
 const TURNS_MS = 600;
@@ -33,15 +39,33 @@ const nameOf = (el: Element | null): string | null => {
 
 /** What it reads of the store (app/store.ts). */
 export type Pages = {
-  readonly turning: "goes" | "comes" | null;
+  readonly turning: "goes" | "comes" | "came" | null;
   readonly turnedBy: PressAt | null;
   readonly waits: boolean;
   readonly page: { readonly follow: (fn: () => void) => () => void };
   interceptsInput(): boolean;
 };
 /** The page's part of it. */
-export type PressWorld = { readonly under: (x: number, y: number) => Element | null; readonly next: (then: () => void) => void };
-const BROWSER: PressWorld = { under: (x, y) => document.elementFromPoint(x, y), next: (then) => void setTimeout(then, 0) };
+export type PressWorld = {
+  readonly under: (x: number, y: number) => Element | null;
+  /** The sign that stands there as a picture of its own while the page turns, which `under` does not see. */
+  readonly sign: (x: number, y: number) => Element | null;
+  readonly next: (then: () => void) => void;
+  /** Whether a press fell on no page: the browser gives it to the root while it draws none. */
+  readonly fell: (on: EventTarget | null) => boolean;
+};
+/** Whether a press fell on no page, as one page gave way to the next. */
+export const fellBetween = (on: EventTarget | null): boolean => on === document.documentElement;
+/** Whether it, or what it is part of, moves by a name of its own: the page's root has one that is every page's. */
+const named = (el: Element | null): boolean => el !== null && el !== document.documentElement && (!["", "none"].includes(getComputedStyle(el).getPropertyValue("view-transition-name")) || named(el.parentElement));
+const signAt = (x: number, y: number): Element | null =>
+  [...document.querySelectorAll("[data-opens-over]")].find((el) => {
+    const r = el.getBoundingClientRect();
+    return x >= r.left && x < r.right && y >= r.top && y < r.bottom && el.closest("[inert]") === null && named(el);
+  }) ?? null;
+const BROWSER: PressWorld = { under: (x, y) => document.elementFromPoint(x, y), sign: signAt, next: (then) => void setTimeout(then, 0), fell: fellBetween };
+/** Whether the page that comes is still to stand on the glass. */
+const toCome = ({ turning }: Pages): boolean => turning === "goes" || turning === "comes";
 
 const given = new WeakSet<Event>();
 /** Whether a click is a kept press's: the page swallows the browser's own click of that press, and not this one. */
@@ -52,9 +76,9 @@ export function keepPresses(store: Pages, win: Window = window, world: PressWorl
   let kept: { readonly id: number; readonly at: PressAt; readonly on: string | null; /** Only for a sign that opens something over any page. */ readonly sign: boolean; up: boolean } | null = null;
   const give = (): void => {
     const k = kept;
-    if (k === null || !k.up || store.turning === "goes") return;
+    if (k === null || !k.up || toCome(store)) return;
     kept = null;
-    const el = world.under(k.at.x, k.at.y);
+    const el = (store.turning === null ? null : world.sign(k.at.x, k.at.y)) ?? world.under(k.at.x, k.at.y);
     // What the page that comes begins with waits under what a sign opens (app/App.tsx `PageStands`).
     if (el?.closest("[data-opens-over]") == null && (k.sign || store.interceptsInput())) return;
     const on = nameOf(el);
@@ -65,11 +89,19 @@ export function keepPresses(store: Pages, win: Window = window, world: PressWorl
     const at = { x: e.clientX, y: e.clientY, at: e.timeStamp }, by = store.turnedBy;
     const last = kept;
     kept = null;
-    if (store.turning !== "goes" || store.waits || e.button !== 0 || !e.isPrimary) return;
+    if (store.turning === null || store.waits || e.button !== 0 || !e.isPrimary) return;
+    const on = e.target instanceof Element ? e.target : null, sign = store.turning === "goes" ? null : world.sign(at.x, at.y);
+    if (sign !== null && !sign.contains(on)) {
+      e.stopImmediatePropagation();
+      swallowReleaseClick(win, isKept);
+    } else if (store.turning === "came" || (store.turning === "comes" && !world.fell(on))) {
+      // The page that comes takes it itself.
+      return;
+    }
     if (by !== null && isAgain(by, at, at.at)) return;
     // The second of two quick ones is the first's.
     if (last !== null && isAgain(last.at, at)) return void (kept = { ...last, id: e.pointerId, up: false });
-    kept = { id: e.pointerId, at, on: nameOf(e.target instanceof Element ? e.target : null), sign: by === null, up: false };
+    kept = { id: e.pointerId, at, on: nameOf(sign ?? on), sign: by === null, up: false };
   };
   const up = (e: PointerEvent): void => {
     if (kept === null || kept.id !== e.pointerId) return;

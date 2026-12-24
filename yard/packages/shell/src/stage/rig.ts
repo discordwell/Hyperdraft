@@ -276,8 +276,8 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   // A pose drawn off the ground stands its height above the feet (StageFigure.lifts); the ground, and the shadow on it, stay.
   const raised = o.own === true ? 0 : (r.lifts[pose] ?? 0) * r.height;
   if (o.reduced || o.level === "off") {
-    // No idles and no walks: everyone is where they end, as they end.
-    return { x: r.slot.final() + (o.carry?.dx ?? 0), y: r.feetY - raised + (o.carry?.dy ?? 0), ground: r.feetY + (o.carry?.dy ?? 0), rotation: r.side * TURNED.lean * r.turn.final(), low: false, skew: 0, sx: 1, sy: 1, whole: 1, body: null, pose, from: null, ink: r.ink.at(t), stone: r.stone.at(t), flash: false, drain: 0, split: 0, pool: r.pool.final(), value: r.value.final() * dimmed(r.turn.final()), rim: r.rim.final(), alpha: r.alpha.final(), ...(r.laid === null ? {} : { lies: { ...r.laid, over: 1 } }) };
+    // No idles and no walks: everyone is where they end, as they end; whoever is down, where he came to lie.
+    return { x: r.slot.final() - (r.down.final() > 0 ? r.side * r.knock.final() : 0) + (o.carry?.dx ?? 0), y: r.feetY - raised + (o.carry?.dy ?? 0), ground: r.feetY + (o.carry?.dy ?? 0), rotation: r.side * TURNED.lean * r.turn.final(), low: false, skew: 0, sx: 1, sy: 1, whole: 1, body: null, pose, from: null, ink: r.ink.at(t), stone: r.stone.at(t), flash: false, drain: 0, split: 0, pool: r.pool.final(), value: r.value.final() * dimmed(r.turn.final()), rim: r.rim.final(), alpha: r.alpha.final(), ...(r.laid === null ? {} : { lies: { ...r.laid, over: 1 } }) };
   }
   const scale = o.scale ?? 1;
   const lively = o.level === "lively";
