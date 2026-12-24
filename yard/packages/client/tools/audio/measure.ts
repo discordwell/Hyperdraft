@@ -85,7 +85,7 @@ function table(title: string, unit: string, rows: readonly Row[]): string {
   return lines.join("\n");
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.main) {
   const sfx = await measureSfx();
   const beds = measureBeds();
   console.log(table("Effects: sample peak dBFS, max momentary LUFS, seconds", "LUFS(M)", sfx));
