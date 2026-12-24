@@ -43,6 +43,8 @@ export type Fall = {
   readonly feet?: number;
   /** He lies on the doors he wears as well: iron does not give. */
   readonly broad?: true;
+  /** By when what he bears lies on the floor in its pieces (joints.ts `Apart`), ms: absent, as he does. */
+  readonly apart?: number;
   /** How he gets up again from it, one with knees (rises.ts). */
   readonly rises?: Rise;
   /** For one with knees: how he sits as he lies, in the words of a blow's pose. */
@@ -61,8 +63,27 @@ const jar = (ms: number, at: number, lasts: number): number => (ms < at || ms > 
 const LIES = GOES_DOWN.fall;
 /** And one as heavy as a tree: what comes next has begun by then. */
 const TREE = 580;
+/** One who goes down in what he stood in: the last of it is on the floor. */
+const WRECK = 500;
 /** One who settles in a heap: his head is down last, as what comes next has begun. */
 const HEAP = 480;
+
+/** They give under him, he sinks on them, and all that is over them comes down forward. */
+function onKnees(ms: number, own: number): Fallen {
+  const knees = part(ms, 0, 140 + 20 * own) ** 1.5, down = part(ms, 120 + 20 * own, LIES) ** 1.7, jars = jar(ms, LIES, 160), sags = soft(part(ms, 0, 160));
+  return {
+    over: 0,
+    round: -(0.1 + 0.25 * own) * down,
+    pitch: 0.22 * sags + 1.12 * down - 0.05 * jars,
+    knees: -0.55 * knees * (1 - down) - (0.5 + 0.2 * own) * down,
+    shins: 1.35 * knees + 0.45 * down,
+    close: 0.5 * sags,
+    chest: 0.2 * sags + 0.12 * down,
+    crown: 0.45 * sags - 0.5 * down + 0.12 * jars,
+    arm: -1.18 * down,
+    arms: 0.3 * sags - 1.1 * down,
+  };
+}
 
 export const FALLS = {
   /** He sways forward off the blow, comes back over his heels, and goes over from those in one piece, slowly and then fast, and the ground knows it. */
@@ -112,20 +133,16 @@ export const FALLS = {
   /** For one with knees: they give under him, he sinks on them, and all that is over them comes down forward in a heap, his arms out before him. */
   folds: {
     knocks: [{ at: 150, hard: 0.9 }, { at: LIES, hard: 1.5 }],
+    at: onKnees,
+  },
+  /** The same for one who stands in a frame (joints.ts `bearsIn`): it is out of his hand as his knees go, opens at its corners and comes down round him, its top rail last. */
+  wreck: {
+    knocks: [{ at: 150, hard: 0.9 }, { at: LIES, hard: 1.2 }, { at: WRECK, hard: 0.8 }],
+    apart: WRECK,
+    ends: { hips: { ahead: 0, down: 0.36, faces: 56 }, trunk: { bent: 74, turned: 0 }, head: { faces: 44, down: 26 }, front: { ahead: -0.04, up: 0, heel: 64 }, back: { ahead: -0.24, up: 0, heel: 64 }, hand: { at: -40, out: 0.8, aside: 0.04, up: 0 }, holds: 0, other: { at: -58, out: 0.8, aside: 0.06, up: 0 } },
     at(ms, own) {
-      const knees = part(ms, 0, 140 + 20 * own) ** 1.5, down = part(ms, 120 + 20 * own, LIES) ** 1.7, jars = jar(ms, LIES, 160), sags = soft(part(ms, 0, 160));
-      return {
-        over: 0,
-        round: -(0.1 + 0.25 * own) * down,
-        pitch: 0.22 * sags + 1.12 * down - 0.05 * jars,
-        knees: -0.55 * knees * (1 - down) - (0.5 + 0.2 * own) * down,
-        shins: 1.35 * knees + 0.45 * down,
-        close: 0.5 * sags,
-        chest: 0.2 * sags + 0.12 * down,
-        crown: 0.45 * sags - 0.5 * down + 0.12 * jars,
-        arm: -1.18 * down,
-        arms: 0.3 * sags - 1.1 * down,
-      };
+      const sits = part(ms, 0, 200 + 20 * own) ** 1.7, sinks = part(ms, 90, LIES) ** 1.6, jars = jar(ms, LIES, 170);
+      return { ...UP, sinks: { legs: sits * (1 - 0.05 * jar(ms, 210, 130)), trunk: 0.2 * sits + 0.8 * sinks - 0.06 * jars, head: part(ms, 150, LIES + 40) ** 1.5 - 0.1 * jars, hands: soft(part(ms, 60, LIES - 20)) }, spreads: soft(part(ms, 20, 260)), drops: part(ms, 60, 250) ** 1.7 };
     },
   },
   /** One in a cloak to his shins: his legs give under it, it settles straight down and spreads on the floor, and what is in it goes on down, his head last, nodding over. What he held lies before him. */
