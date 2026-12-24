@@ -13,7 +13,7 @@
 // Every refusal is the module's own words: its `problem` for the payload with that one change (mechanics/fall/payload.ts).
 
 import type { EncSim, EnemyUid, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
-import { createLog, encSim, gameForRun, legalAction, mechHidesIntent, payloadsOf } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, gameForRun, legalAction, mechHidesIntent, payloadsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { ahead as runAhead, hardAhead } from "../mechanics/fall/ahead.ts";
@@ -27,7 +27,8 @@ import { deedDone, fightDeeds } from "../mechanics/fall/run.ts";
 import { ownHeeds } from "../mechanics/fall/own.ts";
 import { goingFirst } from "../mechanics/fall/hand.ts";
 import { handThen } from "../mechanics/fall/payload.ts";
-import { fallOf } from "../mechanics/state.ts";
+import { fallOf, fallRunOf } from "../mechanics/state.ts";
+import { wonGrowth } from "../mechanics/fall/state.ts";
 import type { ShownStrike } from "../mechanics/fall/block.ts";
 import type { Follower, KinBlock, Order, Playing, StrikeRef, Told, Who } from "../mechanics/types.ts";
 import { FALL_EV, inPlace, payloadText } from "../mechanics/types.ts";
@@ -360,6 +361,14 @@ export const unreadBy = (inner: GameState): readonly EnemyUid[] => {
   return es.enc.enemies.filter((e) => mechHidesIntent(es, e.uid)).map((e) => e.uid);
 };
 
+/** Her health on a state of the fight; where that is won, with what her floor gives her back as it closes, after the last blow (an arm of hers). */
+function healthOf(after: GameState): number {
+  if (quiet(after).enc.outcome !== "victory") return Math.max(0, after.run.hp);
+  const closed = quiet(cloneState(after));
+  wonGrowth(closed, fallOf(closed)!, fallRunOf(closed.run));
+  return closed.run.hp;
+}
+
 /** What the turn comes to, where it ends the fight. */
 export function verdictOf(o: Outcome | null, hunter: number | null): "wins" | "dies" | null {
   if (o === null) return null;
@@ -422,7 +431,7 @@ function nowOf(inner: GameState, a: { readonly told: readonly Told[]; readonly a
   return {
     told,
     fall,
-    hp: a.after.run.hp,
+    hp: healthOf(a.after),
     hers,
     foes,
     hand: { in: h1.filter((c) => !h0.includes(c) && known(c)), out: h0.filter((c) => !h1.includes(c) && c !== card) },
@@ -622,7 +631,7 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
     const was = hunt.get(ref) ?? { ref, foe: (foeOf(t.foe) ?? foeOf(t.who))!, lands: n, reaches: 0, bites: null, guards: [], answers: [] };
     hunt.set(ref, t.ev === FALL_EV.bitten ? { ...was, bites: fishOf(t.who) } : t.ev === FALL_EV.guard ? { ...was, guards: [...was.guards, { follower: fishOf(t.who)!, takes: t.n }] } : t.ev === FALL_EV.reaches ? { ...was, reaches: was.reaches + t.n } : was);
   }
-  return { followers, foes, hp: Math.max(0, run.after.run.hp), fall: s.fall, deeds: fightDeeds(then).map((d) => deedDone(s, d)), hunt: [...hunt.values()] };
+  return { followers, foes, hp: healthOf(run.after), fall: s.fall, deeds: fightDeeds(then).map((d) => deedDone(s, d)), hunt: [...hunt.values()] };
 }
 
 /** The page between fights (the board, a reward, the shop): every setting the observation lists with its `now`. Null in a fight. */
