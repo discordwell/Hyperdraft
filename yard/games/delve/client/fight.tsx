@@ -513,8 +513,16 @@ function leftOf(next: FoeNext | null, plate: PlateModel, guard: number): { reado
   return { changed, foeAfter: changed || (bite > 0 && (bite !== cracks || bite >= next.hp)) ? next : null };
 }
 
+/**
+ * What of a foe's move stands under its feet: what makes this turn's blow another blow (Batter). The rest of the move is in its
+ * row of moves, so no "2 more" counts it (2026-12-24: a phone's "3 more" counted the hit of one just in, and its column's
+ * list had two).
+ */
+const restNow = (intent: Parameters<typeof headOf>[0]): readonly Mark[] => headOf(intent).rest.filter((k) => k.now === true);
+/** Those and its marks, each kind once. */
+const underFeet = (now: readonly Mark[], marks: readonly Mark[]): readonly Mark[] => [...now.filter((k) => !marks.some((x) => x.glyph === k.glyph)), ...marks];
 /** Everything a foe's line has to say, left to right: what this Work makes of it, its statuses, the rest of its move, its marks. */
-const lineSigns = (sign: Sign | null, plate: PlateModel, rest: readonly Mark[], marks: readonly Mark[]): readonly LineSign[] => [...(sign === null ? [] : [{ sign }]), ...plate.statuses.map((chip) => ({ chip })), ...[...rest.filter((k) => !marks.some((x) => x.glyph === k.glyph)), ...marks].map((mark) => ({ mark }))];
+const lineSigns = (sign: Sign | null, plate: PlateModel, rest: readonly Mark[], marks: readonly Mark[]): readonly LineSign[] => [...(sign === null ? [] : [{ sign }]), ...plate.statuses.map((chip) => ({ chip })), ...underFeet(rest, marks).map((mark) => ({ mark }))];
 
 /**
  * Which foe's plate names each kind of mark with Names on: the first, left to right, that wears it. A mark the stage has
@@ -1525,7 +1533,7 @@ export function Fight(props: Props) {
     const shown = foePlate(readNow(e), now, e.enemy === VILLAIN, guard, asksOf(uid));
     // Turned to stone by a card the Work has fired: its move is lost from then on (looker-first-timer F2).
     const plate = stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(bothSides(seen, course), false, e.justIn) };
-    const { over, rest } = headOf(plate.intent);
+    const { over } = headOf(plate.intent), rest = restNow(plate.intent);
     const head = darkHead(over, marksAll.find((x) => x.uid === uid)?.marks ?? []);
     return { guard, plate, over: withSnaps(head, afters.get(uid)?.snaps), rest };
   };
@@ -1609,10 +1617,10 @@ export function Fight(props: Props) {
         const line = lineOf(plate, rest, left);
         // While the Work fires its count stands as it stood at the press. Regression (2026-12-23): a felled foe's fell from 2
         // to 1 with the last blow, a new number on a page that is being left.
-        const count = fired === 0 ? line.folded.length : ((p) => lineOf(p, headOf(p.intent).rest, leftOf(aftersOf(o.turn?.after ?? null).get(uid) ?? null, p, e.block)))(foePlate(readNow(e), null, e.enemy === VILLAIN, e.block, asksOf(uid))).folded.length;
+        const count = fired === 0 ? line.folded.length : ((p) => lineOf(p, restNow(p.intent), leftOf(aftersOf(o.turn?.after ?? null).get(uid) ?? null, p, e.block)))(foePlate(readNow(e), null, e.enemy === VILLAIN, e.block, asksOf(uid))).folded.length;
         const more = foldedRows(line.folded, signNames);
         const waits = waitingOf(m).find((t) => t.low?.foe === uid);
-        const rows = phone === null ? told : [...told, ...(waits === undefined ? [] : [{ glyph: "health", n: waits.hp, ...waitsHere(waits) }]), ...chipsListed(null, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
+        const rows = phone === null ? told : [...told, ...(waits === undefined ? [] : [{ glyph: "health", n: waits.hp, ...waitsHere(waits) }]), ...chipsListed(null, plate.statuses, underFeet(rest, marks), foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
         const own = course?.foes.find((x) => x.uid === uid);
         const cut = cutOf(own, plate.maxHp, waits?.low!.hp);
         const u = plateScale(f.plate.w, plate.maxHp, plate.maxHp, phone === null ? READ : 0);
