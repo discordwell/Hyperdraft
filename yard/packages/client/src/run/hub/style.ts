@@ -345,12 +345,12 @@ export const HUB_CSS = `
 
 /* The pencil notes that teach once (§8). */
 .margin-note { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; font-family: var(--font-type); font-size: var(--fs-sm); color: var(--ink); background: var(--paper); border: 2px dashed var(--ink); padding: 4px 10px; transform: rotate(-2deg); white-space: nowrap; }
-/* It is laid down, and then its line drawn from it to what it names. Until that thing stands it is only measured. */
-.margin-note { animation: note-comes calc(120ms * var(--pace)) var(--ease-out) backwards; }
-.margin-arrow path { stroke-dasharray: 1 1; animation: line-drawn calc(180ms * var(--pace)) var(--ease-out) calc(100ms * var(--pace)) backwards; }
+/* A strip stuck down from one end to the other, and then its line drawn from it to what it names. Until that thing stands it is only measured. */
+.margin-note { animation: note-comes calc(160ms * var(--pace)) var(--ease-out) backwards; }
+.margin-arrow path { stroke-dasharray: 1 1; animation: line-drawn calc(180ms * var(--pace)) var(--ease-out) calc(160ms * var(--pace)) backwards; }
 :is(.margin-note, .margin-arrow)[data-comes] { visibility: hidden; }
 .margin-note[data-comes], .margin-arrow[data-comes] path { animation: none; }
-@keyframes note-comes { from { opacity: 0; } }
+@keyframes note-comes { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes line-drawn { from { stroke-dashoffset: 1; } }
 /* While a lead's card is turned up over the map, a note about another pin would be read as about that card. */
 body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
