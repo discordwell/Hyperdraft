@@ -498,7 +498,7 @@ export const FALLS_HOME_MS = 300;
 export const COMES = { after: 420, ms: 320, goes: 460 } as const;
 
 /** Named controls (`data-control`); the shop's card removal has the shell's own (ui/TakeOut.tsx `TAKE_OUT`). */
-export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", details: "details", pan: "ash-pan" } as const;
+export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", map: "map", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", details: "details", pan: "ash-pan" } as const;
 
 /** The selectors the gesture table and the tests find a control by. */
 export const SEL = {
@@ -543,7 +543,7 @@ export const GLYPHS = [
   // Rattled, on a foe's plate by the status's id
   "shaken",
   // the chart
-  "elite", "last", "water", "shed", "shop", "on", "berth", "ahead", "alongside", "aboard", "unknown", "upgrade",
+  "map", "elite", "last", "water", "shed", "shop", "on", "berth", "ahead", "alongside", "aboard", "unknown", "upgrade",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 

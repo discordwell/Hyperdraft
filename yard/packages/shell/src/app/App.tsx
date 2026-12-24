@@ -26,7 +26,7 @@ import { Settling, clickSettled, pressSettled, watchSettling } from "../ui/settl
 import { kindOfPointer } from "./input.ts";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
-import { Drawer } from "../ui/Drawer.tsx";
+import { Drawer, SpreadDrawer } from "../ui/Drawer.tsx";
 import { PageRules } from "../ui/RunBar.tsx";
 import { fingerCanTouch } from "../theme/touch.ts";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
@@ -266,11 +266,20 @@ export function DrawerLayer(props: { readonly box: DesignBox; readonly name: str
   const [Own, Shells] = props.name === SETTINGS_DRAWER ? [views.settings, Settings] : props.name === CREDITS_DRAWER ? [views.credits, Credits] : [];
   if (Own !== undefined) return <Own box={props.box} model={snap.model} send={send} />;
   if (Shells !== undefined) return <Shells />;
-  const V = store.game.views.drawers[props.name];
+  const V = views.drawers[props.name];
   if (V === undefined) return null;
+  const title = (store.game.words.drawers[props.name] ?? props.name).toUpperCase();
+  const spread = views.spread?.[props.name]?.(props.box);
+  const drawn = <V box={props.box} model={snap.model} send={send} />;
+  if (spread !== undefined)
+    return (
+      <SpreadDrawer title={title} kind={props.name} spread={spread} box={props.box} corner={views.corner?.(snap.model) ?? null}>
+        {drawn}
+      </SpreadDrawer>
+    );
   return (
-    <Drawer title={(store.game.words.drawers[props.name] ?? props.name).toUpperCase()} kind={props.name} wide={store.game.views.wide?.includes(props.name) === true}>
-      <V box={props.box} model={snap.model} send={send} />
+    <Drawer title={title} kind={props.name} wide={views.wide?.includes(props.name) === true}>
+      {drawn}
     </Drawer>
   );
 }
