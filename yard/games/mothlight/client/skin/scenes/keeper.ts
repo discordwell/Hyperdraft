@@ -246,8 +246,9 @@ const TAKES: Pose = { ...POSES.reaches, wings: [0.8, 0.6, 0.2] };
 const AT: V3 = [1.36, FLOOR, 0.72];
 
 export const keeper = (): Scene => ({
-  eye: { at: [0.12, FLOOR + 1.24, 4.5], to: [0, FLOOR + 1.36, 0], up: 0.05, upright: true, near: 1.02 },
-  moon: { at: [-1.95, 1.18, 0.4], shine: 0.75 },
+  eye: { at: [0.27, FLOOR + 1.24, 4.5], to: [0.15, FLOOR + 1.36, 0], up: 0.05, upright: true, near: 1.02 },
+  low: { at: [0.44, FLOOR + 1.24, 4.5], to: [0.32, FLOOR + 1.36, 0], near: 0.95 }, tight: { at: [0.5, FLOOR + 1.24, 4.5], to: [0.38, FLOOR + 1.36, 0], near: 0.9 },
+  moon: { at: [-2.1, 1.26, 0.4], shine: 0.75 },
   over: "#7a62b4", under: "#3a2430", dim: 0.38, bounce: 0.38,
   skies: { cloud: [0.6, 0.94] }, shore: true, afar: false,
   fire: { at: LAMP, power: 0.92, burns: ({ did }) => (1 - did("take", 300, 480)) * (1 + 0.5 * did("give", 380, 560)) },

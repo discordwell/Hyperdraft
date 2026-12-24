@@ -64,9 +64,57 @@ export function paintedStill(name: string, paint: () => Painted): string | null 
   return stills[name] ?? null;
 }
 
+/** What waits for a picture that someone else fetches (`onceHere`), by its address. */
+const wanting = new Map<string, Set<() => void>>();
+
+/** When the last picture landed (`inTurn`). */
+let lastLanded = -Infinity;
+
 /** Says a picture has landed. */
 export function hasLanded(url: string): void {
   landed.add(url);
+  lastLanded = performance.now();
+  const then = wanting.get(url);
+  wanting.delete(url);
+  for (const f of then ?? []) f();
+}
+
+/** Calls `then` once a picture is here, at once when it is. It asks for nothing: the picture comes in its turn (ahead.ts), or as a page draws it. */
+export function onceHere(url: string, then: () => void): void {
+  if (hasCome(url)) return then();
+  const all = wanting.get(url) ?? new Set();
+  wanting.set(url, all.add(then));
+}
+
+/** How long no picture at all has landed, in ms, when one that waits for its turn (`inTurn`) is asked for out of it: its turn may never come (a player's data saver, a line that was down as it did). */
+export const TURN_MS = 20_000;
+
+/** Calls `then` for a picture that a page stands without and its drawing fetches for itself: once it is here (`onceHere`), so that nothing the page needs shares the line with it, or once none has landed for `TURN_MS`. The call this returns gives it up. */
+export function inTurn(url: string, then: () => void): () => void {
+  if (hasCome(url)) {
+    then();
+    return () => {};
+  }
+  let open = true;
+  let late: ReturnType<typeof setTimeout>;
+  const go = (): void => {
+    if (!open) return;
+    open = false;
+    clearTimeout(late);
+    then();
+  };
+  const from = performance.now();
+  const look = (): void => {
+    const left = Math.max(from, lastLanded) + TURN_MS - performance.now();
+    if (left <= 0) go();
+    else late = setTimeout(look, left);
+  };
+  look();
+  onceHere(url, go);
+  return () => {
+    open = false;
+    clearTimeout(late);
+  };
 }
 
 /** Says a picture asked for did not come: one that was here before is here no more. */
@@ -146,4 +194,6 @@ export function forgetComing(): void {
   stills = {};
   landed.clear();
   asked.clear();
+  wanting.clear();
+  lastLanded = -Infinity;
 }
