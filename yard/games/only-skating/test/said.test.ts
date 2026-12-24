@@ -171,6 +171,15 @@ describe("a landing is said as the Block that comes before it leaves things", ()
   });
 });
 
+it("who steps in is said to take his coin out of what this landing leaves in her purse", () => {
+  // She has none, and the golden hand gives her some for a best line of five.
+  const s = edit(game, tricksFor(unhurt(spotFight("a3-lost", { gold: 0 })), Array.from({ length: 5 }, () => [90, "spin"] as const)), (es) => es.enc.enemies.forEach((e) => void (e.hp = 1)));
+  const l = viewOf(s).lands[0]!, { state } = endTurn(game, s, `land:${l.foe}`), each = Number(/Each of those who step in takes (\d+) coin\./.exec(l.words)?.[1]);
+  expect(l.words).toMatch(/A (high five|fist bump) and 20 coin\./);
+  expect(state.run.gold).toBe(20 - each * read(game, state).enc.enemies.length);
+  expect(state.run.hp).toBe(s.run.hp);
+});
+
 it("whoever has only just come in and gets up again still sits their turn out, as is said of him", () => {
   const encore = gameForRun(game, { tuning: "deal-encore" });
   const s = edit(encore, tricksFor(unhurt(spotFight("a1-first-boots")), [[900, "spin"]]), (es) => {
