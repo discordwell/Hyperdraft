@@ -9,7 +9,7 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { ActionDef, ActionId, CardFace, CardUid, CaseDef, EffectSource, EncSim, EnemyId, EnemySlot, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, gainGold, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, FoeState, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
@@ -335,6 +335,8 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     biggestOn: real.biggestOn,
     give: (cards) => touch(cards.length > 0),
     playedOut: real.playedOut,
+    purse: real.purse,
+    pay: (n) => touch(n > 0),
     letOut: (kinds) => {
       touch(kinds.length > 0);
       return [];
@@ -492,6 +494,10 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     playedOut: () => {
       const { discard } = es.enc.piles;
       return [...new Set(es.enc.turnState.out ?? [])].filter((uid) => discard.includes(uid));
+    },
+    purse: () => es.run.gold,
+    pay: (n) => {
+      if (n > 0) gainGold(es, -n);
     },
     // The last cell's are the last the chassis caged: each comes in now, and is among the caged no more.
     letOut: (kinds) => {

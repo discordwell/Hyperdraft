@@ -264,6 +264,12 @@ export function swapOf(s: CageState, port: CagePort, th: ThingView): number | nu
   return foesWait({ ...s, inCage: s.inCage.filter((uid) => uid !== out) }, port, th) ? null : out;
 }
 
+/** Whether something would keep a loose thing out of the cage if it ran in now: `goIn` lets in every other. */
+export const keptOut = (s: CageState, port: CagePort, th: ThingView): boolean => foesWait(s, port, th);
+
+/** What a thing that still needs `left` Fright asks for walking in, at 1 prize money for every n of it, as a shop rounds: up (I'll Pay You to Get In, 2026-12-24). */
+export const walkPrice = (left: number, n: number): number => Math.ceil(Math.max(0, left) / Math.max(1, n));
+
 /** Why a card that swaps two is refused while nobody is in there it can let out. */
 export const NOBODY_TO_SWAP = "nobody is in the cage to swap places with";
 

@@ -72,6 +72,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   tug_of_war: { motion: "slam", stand: "door", fly: "dust" },
   switcheroo: { motion: "dance", stand: "behind", fly: "none" },
   just_a_rehearsal: { motion: "wave", hand: "megaphone", stand: "cage", fly: "none" },
+  pay_you_to_get_in: { motion: "gift", hand: "cheque", stand: "front", fly: "money" },
 
   // ---- the cage and the marks
   last_one: { motion: "point", hand: "wands", stand: "cage", fly: "none" },

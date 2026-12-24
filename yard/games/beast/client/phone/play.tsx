@@ -58,11 +58,11 @@ import { OwnDoor } from "../own-door.tsx";
 import { floorOf, litBy } from "../skin/brush.ts";
 import { givenBack } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
-import { goesFrom, goesOn, ringAround, openDoorBox, AimRing, ChoicePrompt, DrawnBox, FloorOn, ForfeitNote, Ghost, HeroAfter, LeftBehind, OutCards, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, asksWhy, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace, InFront, saysWhyAt } from "../fight.tsx";
+import { goesFrom, goesOn, ringAround, openDoorBox, AimRing, ChoicePrompt, DrawnBox, FloorOn, ForfeitNote, Ghost, HeroAfter, LeftBehind, OutCards, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, asksWhy, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace, InFront, saysWhyAt, staysOutOn } from "../fight.tsx";
 import { Fear } from "../low-health.tsx";
 import type { FreePlay, HandChoice, LensSpot, Places, Rings } from "../fight.tsx";
 import { RowName } from "../plus.tsx";
-import type { BeastObs, CageThing, CageTurn, CardPick, DareView, Model, PlayPreview, Shape, ThingMark } from "../shape.tsx";
+import type { Asked, BeastObs, CageThing, CageTurn, CardPick, DareView, Model, PlayPreview, Shape, ThingMark } from "../shape.tsx";
 import { ownSign, wornBy } from "../plate-signs.ts";
 import { rodsOf, CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "../shape.tsx";
 import { blowOf, blowOn, withSteps } from "../from-far.ts";
@@ -81,7 +81,7 @@ import { useSaid } from "./words.tsx";
 import { Fingers, Rot, SinksTab, Sunk, behindAt } from "../behind.tsx";
 import { FITS_W, FitsTab, PhoneSlip, fitsSlip } from "../slip.tsx";
 import type { BarsThen, OverAgain, Signed, SignsProps } from "../signs.tsx";
-import { AtTheDoor, ComesBack, Due, GetsOut, IN_THE_ROOM, Machine, Misses, NewBars, OtherDoorway, OutAtTheGate, Pulls, SEEN_SAYS, SEEN_W, SeenTab, Threads, WayHome, WhoGoes, clerksIn, cutOf, doorwayOf, endingOf, endsHeld, overAgain, overAgainTab, slipRed, sureOf } from "../signs.tsx";
+import { AtTheDoor, ComesBack, Due, GetsOut, IN_THE_ROOM, Machine, Misses, NewBars, OtherDoorway, OutAtTheGate, Prices, Pulls, SEEN_SAYS, SEEN_W, SeenTab, Threads, WayHome, WhoGoes, clerksIn, cutOf, doorwayOf, endingOf, endsHeld, overAgain, overAgainTab, slipRed, sureOf } from "../signs.tsx";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import { PhoneHeld, channelOf } from "./views.tsx";
@@ -142,6 +142,8 @@ export type PhoneFightBits = {
   readonly missed: readonly number[];
   /** What the card picked up would do, told before it is over a thing (signs.tsx `fatesOf`): the followers that stay wherever it goes. */
   readonly stays: readonly number[];
+  /** What each loose thing asks of the card held, where that pays one to come in, by the one it is aimed at (`CageTurn.asked`). */
+  readonly asked: Readonly<Record<string, Asked>>;
   /** The bare stage, where it takes the card dragged for the one loose thing there is (fight.tsx). */
   readonly takesAll: { readonly rect: Rect; readonly over: boolean } | null;
   /** SCP-914 where it stands loose, and a card of his small, for its booths (signs.tsx `Machine`). */
@@ -319,7 +321,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         const r = dropKey(latest.current.legal, c, target);
         if (r === null) return "none";
         if ("why" in r) {
-          saysWhyAt(r.why, at);
+          saysWhyAt(staysOutOn(latest.current, c, target) ?? r.why, at);
           return "none";
         }
         act(r.key);
@@ -332,6 +334,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
   // What the things' rules do as the turn ends, as it stands and with the card held played.
   const signsNow = b.shownTurn?.signs ?? [], signsThen = endsHeld(b.heldPlays, signsNow);
   const hero = l.stands.get(HERO)!;
+  const large = heldFace(l), comesBy = { x: large.x + large.w + RING_ROOM + 4, y: large.y + RING_ROOM };
   const cut = fightCut(m, l);
   const chained = chainedNow(b.m, b.cage), beside = insideOf(l).length > 0;
   const backdrop = look.backdrop(b.enc.case.id as string, b.cage?.gate?.stage);
@@ -377,8 +380,8 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       {b.takesAll !== null && <RoomLit {...b.takesAll} whole takes />}
       {b.on?.him === true && <AimRing figure={HERO} box={l.phone.heroColumn} over={b.overRoom} />}
       {b.on?.cage === true && <AimRing figure="cage" box={l.phone.cageColumn} over={b.overRoom} />}
-      {/* The cards of this turn that a card held takes back, over the pile they come from: on a phone they lie in it, and are seen only then. */}
-      {b.preview?.comesBack !== undefined && <OutCards cards={b.held.out} rect={{ x: l.piles.draw.x, y: l.piles.discard.y - RING_ROOM - OUT_CARD.h, w: l.phone.cageColumn.x - RING_ROOM - l.piles.draw.x, h: OUT_CARD.h }} o={o} back={b.preview.comesBack} held={b.on?.cards === true ? { over: b.overRoom } : null} style={{ pointerEvents: "none", zIndex: "var(--z-live)" }} />}
+      {/* The cards of this turn that a card held takes back: on a phone they lie in their pile, and are seen only then, beside the card held. Regression (its own look, 2026-12-24): over the pile that card lay on them. */}
+      {b.preview?.comesBack !== undefined && <OutCards cards={b.held.out} rect={{ x: comesBy.x, y: comesBy.y, w: OUT_CARD.w, h: OUT_CARD.h }} o={o} opens={l.phone.cageColumn.x + l.phone.cageColumn.w - comesBy.x} back={b.preview.comesBack} held={b.on?.cards === true ? { over: b.overRoom } : null} style={{ pointerEvents: "none", zIndex: "var(--z-live)" }} />}
       {b.lens !== null && <OnLens lens={b.lens} first={b.firstOn} onLands={() => send({ kind: "local", msg: { t: "heard", what: "marks" } })} />}
       {l.camera.w > 24 && <DrawnBox svg={look.camera({ w: l.camera.w, h: l.camera.h })} w={l.camera.w} h={l.camera.h} attrs={{ "data-camera": "" }} style={{ position: "absolute", left: l.camera.x, top: l.camera.y }} />}
       <PhoneFallen bits={b} />
@@ -439,6 +442,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           {!shutting && door !== "there" && b.barsThen.counted !== undefined && (b.preview === null || b.barsThen.then) && <NewBars n={b.barsThen.bars - b.barsThen.counted.bars} old={b.barsThen.counted.bars} who={b.barsThen.counted.by} faint={b.barsThen.then} cage={l.cage} u={0.8} />}
           {!shutting && door !== "there" && <AtTheDoor things={b.signed} him={atTheDoor(b.cage, m)} does={b.preview?.does ?? sureOf(b.heldPlays)} cage={l.cage} stage={l.stage} u={0.7} />}
           {!shutting && door !== "there" && <WhoGoes things={b.signed} preview={b.preview} stays={b.stays} cage={l.cage} stage={l.stage} u={0.6} />}
+          {!shutting && door !== "there" && <Prices things={b.signed} asked={b.asked} stage={l.stage} u={0.7} />}
           {!shutting && door !== "there" && <GetsOut things={b.signed} preview={b.preview} cage={l.cage} stage={l.stage} u={0.7} card={44} />}
           {!shutting && door !== "there" && <OtherDoorway things={b.signed} out={doorwayOf(endingOf("stepsOut", signsThen, signsNow))} door={b.preview?.door ?? b.cage.door} held={b.preview !== null} cage={l.cage} u={0.7} />}
           {!shutting && door !== "there" && <Pulls things={b.signed} ends={endingOf("pulled", signsThen, signsNow)} cage={l.cage} stage={l.stage} u={0.62} />}

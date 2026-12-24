@@ -143,7 +143,7 @@ function does(card: string): readonly string[] {
     calm: has(/^(calm\w*|soothe|mosh|hypeByPanic)$/),
     "stops a move": has(/^(prize|prizeAll|edge)$/),
     "shuts the door": has(/^(shutNow|holdNow|lockOne)$/),
-    "brings them in": has(/^(runNow|runAll|swap|swapNear)$/),
+    "brings them in": has(/^(runNow|runAll|swap|swapNear|payIn)$/),
     noise: loudOf(`c:${card}`) >= 3 || has(/^(louder|loudUp|amp|saves|takeBack|takeBetter)$/),
     money: has(/^dared$/),
     marks: has(/^(star|starLoose|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/),

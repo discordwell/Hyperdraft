@@ -12,7 +12,7 @@ import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { holdsOne } from "../mechanics/cage/deals.ts";
-import { swapsAt } from "../mechanics/cage/index.ts";
+import { asksAt, swapsAt } from "../mechanics/cage/index.ts";
 import { lightsOf } from "../mechanics/cage/lights.ts";
 import { fieldAhead, fieldNow } from "../mechanics/cage/field.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
@@ -21,7 +21,7 @@ import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import { READS_USED } from "../mechanics/cage/box.ts";
 import { frightIn } from "../mechanics/cage/lands.ts";
 import { hornNow } from "../mechanics/cage/words.ts";
-import type { CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, ThingAfter, TurnOf, WithNone } from "./shape.tsx";
+import type { Asked, CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, ThingAfter, TurnOf, WithNone } from "./shape.tsx";
 import { dueOf, END_PAYLOADS, handUp, isPairing, lostBy, worksOf } from "./shape.tsx";
 
 /** Whether a fight waits on the player's turn: in a fight, not over, not waiting on a choice from the hand, his phase. */
@@ -302,6 +302,20 @@ function swapIn(es: EncSim, card: CardUid, target: EnemyUid | null): Pick<PlayPr
   const swaps = target === null || s === null || face === null || !lightsOf(face).swaps ? null : swapsAt(es, s, card, target);
   return swaps === null ? {} : { swaps };
 }
+/** What each loose thing asks of each card of his hand that pays (`CageTurn.asked`). */
+function askedIn(es: EncSim): CageTurn["asked"] {
+  const s = cageStateOf(es.state);
+  if (s === null) return {};
+  return Object.fromEntries(es.enc.piles.hand.flatMap(({ uid }) => {
+    const face = faceNow(es, uid);
+    if (face === null || !lightsOf(face).pays) return [];
+    const by = es.enc.enemies.flatMap((e): (readonly [string, Asked])[] => {
+      const a = s.inCage.includes(e.uid) ? null : asksAt(es, s, uid, e.uid);
+      return a === null ? [] : [[String(e.uid), a]];
+    });
+    return [[String(uid), Object.fromEntries(by)] as const];
+  }));
+}
 /** The cards played this turn that a play brings back to his hand (`PlayPreview.comesBack`); a card it draws is not told. */
 function comesBackIn(game: Game, was: GameState, then: GameState): Pick<PlayPreview, "comesBack"> {
   if (was.screen.screen !== "encounter" || then.screen.screen !== "encounter") return {};
@@ -399,6 +413,7 @@ export function turnFrom(game: Game, state: GameState, o: Observation, ahead = t
     ends: endsOf(game, state, o, cage),
     previews: ahead ? previewsOf(game, state, o.legal, now) : {},
     played: (state.screen.enc.turnState.out ?? []).map((u) => u as unknown as number),
+    asked: askedIn(encSim({ game, state, log: createLog(false) })),
     // Ask T5-chalk-shown: the Stick of Chalk's waiting Fright, once the module's view carries it.
     chalk: (cage as CageView & { readonly chalk?: number }).chalk ?? 0,
   };

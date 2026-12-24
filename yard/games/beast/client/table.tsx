@@ -1710,6 +1710,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   leftBack: { glyph: "box", bare: true },
   takeBack: { glyph: "played", bare: true, more: { glyph: "loud", per: "played" } },
   takeBetter: { glyph: "played", bare: true, more: { glyph: "loud", per: "played" } },
+  payIn: { glyph: "prize", per: "scare", as: "every", and: { glyph: "runs", n: null } },
   // The pool's powers, each the power's mark, as the probe's are.
   drawMore: { glyph: "power", bare: true },
   stream: { glyph: "power", bare: true },

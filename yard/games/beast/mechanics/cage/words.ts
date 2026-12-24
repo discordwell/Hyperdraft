@@ -1301,6 +1301,9 @@ export const REFUSED = {
   lockEmpty: (empty = true): string => (empty ? "the cage is empty: there is nothing to shut in a cell of its own" : NOBODY_TO_SHUT),
   pushEmpty: (): string => "the cage is empty: there is no push to read",
   runNone: (): string => "no loose thing is halfway to breaking",
+  // I'll Pay You to Get In (2026-12-24): nobody loose would walk in for what he has, or whatever he paid.
+  tooDear: (least: number, has: number): string => `the cheapest here asks ${least} prize money, and you have ${has}`,
+  allKept: (): string => "something keeps every loose thing from walking in",
   // A used-up card that would do nothing now (cage.picks' edge, index.ts `spentForNothing`): its own act's reason, and
   // its noise's where it has a Loud (a card of Loud 1 under Indoor Voice).
   hypeNone: (loud = false): string => `you have no Hype to double${loud ? NO_NOISE : ""}`,

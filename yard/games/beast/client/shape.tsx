@@ -230,6 +230,9 @@ export type PlayPreview = {
 export type CardPick = "runNow" | "runTwo" | "lockOne" | "brawl" | "soothe";
 
 /** The fight's turn while it waits on the player (null during a pending choice from the hand): what the fight page draws. */
+/** What a thing asks for walking in, in prize money: `of`, who it is that the card would land on; `not`, why it would stay out all the same (mechanics/cage/index.ts `asksAt`). */
+export type Asked = { readonly of: number; readonly price: number; readonly not: "kept" | "dear" | null };
+
 export type CageTurn = {
   /** The cage's view (`observation.screen.mech.cage`, cage `observe`): bars over push, each thing, Hype, the turn's Loud, the picks. */
   readonly cage: CageView;
@@ -259,6 +262,8 @@ export type CageTurn = {
   readonly kept: readonly number[];
   /** What pressing END TURN now does to the Doorman by his own doors: the press's `EndOffer.doors`. */
   readonly doors: DoorsDo | null;
+  /** For each card of his hand that pays a thing to come in (I'll Pay You to Get In), by its uid, what each loose thing would ask were it aimed there, by that one's. */
+  readonly asked: Readonly<Record<string, Readonly<Record<string, Asked>>>>;
 };
 
 /** One cell of his block (12.2, 5): shut in an earlier fight, its days the plan's rows climbed since (a hundred more for A Hundred Days). */

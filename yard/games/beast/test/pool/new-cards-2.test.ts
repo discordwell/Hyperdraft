@@ -1,5 +1,5 @@
 // More cards of 2026-12-24, played in a fight as the page plays them: Hold It In keeps his other cards quiet and saves up
-// their noise; Just a Rehearsal gives back what he played, louder. The Hall Monitor and the Thousand Eyes have no rule of their own.
+// their noise; Just a Rehearsal gives back what he played, louder; I'll Pay You to Get In lets a thing in for his prize money. The Hall Monitor and the Thousand Eyes have no rule of their own.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid } from "../../../../packages/core/src/index.ts";
@@ -10,7 +10,9 @@ import { KINDS, KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import { taken } from "../../mechanics/cage/box.ts";
 import { cageOps } from "../../mechanics/cage/data.ts";
 import { landsNow } from "../../mechanics/cage/lands.ts";
+import { asksAt } from "../../mechanics/cage/index.ts";
 import { unmake } from "../../mechanics/cage/made.ts";
+import { cageValue, moneyWorth } from "../../mechanics/cage/value.ts";
 import { cageAmounts, cageCardText } from "../../mechanics/cage/words.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { act, cageIn, edit, read } from "../helpers/cage-fixture.ts";
@@ -231,5 +233,115 @@ describe("Just a Rehearsal", () => {
     expect(horn(playIn(playIn(g, 2, 0), 3), 1)).toEqual({ n: 1 + 3 + 2 });
     const own = playIn(playIn(f, 1), 0);
     expect(says(own, 1)).toMatch(/Loud 2 so far\.$/);
+  });
+});
+
+describe("I'll Pay You to Get In", () => {
+  const RATE = [3, 4] as const;
+  const gold = (f: FoeFight): number => now(f).run.gold;
+  const leftOf = (f: FoeFight, i: number): number => now(f).enc.enemies.find((e) => e.uid === f.things[i])!.hp;
+  /** A fight he walks into with so much prize money. */
+  const rich = (n: number, row: readonly ThingPut[], hand: readonly Entry[] = ["pay_you_to_get_in"], opts: FoeFightOpts = {}): FoeFight =>
+    foeFight(row, hand, { ...opts, before: (es, c) => { es.run.gold = n; opts.before?.(es, c); } });
+  /** The things a card of his can be aimed at now, by their place in the row. */
+  const takes = (f: FoeFight, i = 0): number[] =>
+    legalActions(f.game, f.s).flatMap((l) => (l.action.t === "play" && l.action.card === f.hand[i] && l.action.target !== null ? [f.things.indexOf(l.action.target as unknown as number)] : []));
+  const asks = (f: FoeFight, on: number, i = 0) => asksAt(now(f), cage(f), f.hand[i]!, f.things[on] as never);
+  const why = (f: FoeFight): string | null | undefined => (observe(f.game, f.s).screen as { hand: readonly { uid: number; why: string | null }[] }).hand.find((h) => h.uid === f.hand[0])?.why;
+
+  it("says what it does, at both faces", () => {
+    expect(TIERS.map((t) => cageCardText(game, game.content.cards[kindId("pay_you_to_get_in")]!, t))).toEqual(
+      RATE.map((n) => `Pay a thing 1 prize money for every ${n} Fright it still needs to break, and it walks into your cage. Used up. Quiet.`),
+    );
+  });
+
+  it.each(TIERS)("a thing walks in whatever its Fright, with no panic, for what it still needs, rounded up (tier %i)", (tier) => {
+    const f = rich(30, [{ key: "monitor", fright: nerve("monitor") - 17 }, "eyes", caged("moth")], [["pay_you_to_get_in", tier]]);
+    const price = Math.ceil(leftOf(f, 0) / RATE[tier]);
+    expect(leftOf(f, 0) % RATE[tier]).not.toBe(0);
+    expect(asks(f, 0)).toEqual({ of: f.things[0], price, not: null });
+    const g = playIn(f, 0, 0);
+    expect(gold(g)).toBe(30 - price);
+    expect([cage(g).inCage, cage(g).panic]).toEqual([[f.things[2], f.things[0]], cage(f).panic]);
+    // Quiet: nobody else heard it. And used up.
+    expect(lineOf(g, 1).fright).toBe(lineOf(f, 1).fright);
+    expect(now(g).enc.piles.exhausted).toContain(f.hand[0]);
+  });
+
+  it("takes only whom he can pay, and to the last of his prize money", () => {
+    const row = ["monitor", "moth", "eyes"] as const, price = (k: string): number => Math.ceil(nerve(k) / 3);
+    expect(price("moth")).toBeLessThan(price("eyes"));
+    expect(takes(rich(price("eyes"), row))).toEqual([1, 2]);
+    const f = rich(price("eyes") - 1, row);
+    expect(takes(f)).toEqual([1]);
+    expect(asks(f, 2)).toEqual({ of: f.things[2], price: price("eyes"), not: "dear" });
+    expect(gold(playIn(rich(price("eyes"), row), 0, 2))).toBe(0);
+  });
+
+  it("whom something keeps waiting is not let in and gets no money", () => {
+    // The Hands hold the Monitor back.
+    const f = rich(99, ["hands", "monitor", "eyes"]);
+    expect(takes(f)).toEqual([0, 2]);
+    expect(asks(f, 1)?.not).toBe("kept");
+    // A Lab Specimen never goes in third.
+    expect(takes(rich(99, [caged("rats"), caged("eyes"), "specimen", "monitor"]))).toEqual([3]);
+  });
+
+  it("the price is that of the thing the card lands on, where one steps in front", () => {
+    const f = rich(99, ["runner", "moth"]);
+    const price = Math.ceil(nerve("runner") / 3);
+    expect([asks(f, 0), asks(f, 1)]).toEqual([{ of: f.things[0], price, not: null }, { of: f.things[0], price, not: null }]);
+    const g = playIn(f, 0, 1);
+    expect([cage(g).inCage.includes(f.things[0]!), gold(g)]).toEqual([true, 99 - price]);
+    // The Moth's own price would do for the Moth, and it isn't the Moth that gets it.
+    expect(takes(rich(price - 1, ["runner", "moth"]))).toEqual([]);
+  });
+
+  it("the price is what it still needs once the card is aimed at it: Star Power and Jittery land first", () => {
+    const f = playIn(rich(99, ["monitor", "eyes"], ["pay_you_to_get_in", "peekaboo"]), 1, 0);
+    const shown = asks(f, 0)!.price;
+    expect(shown).toBeLessThan(Math.ceil(leftOf(f, 0) / 3));
+    expect(99 - gold(playIn(f, 0, 0))).toBe(shown);
+    // So it is let in for that much, though without it he could not pay.
+    const just = { ...f, s: edit(f.s, (es) => void (es.run.gold = shown), f.game) };
+    expect(takes(just)).toContain(0);
+    expect(gold(playIn(just, 0, 0))).toBe(0);
+  });
+
+  it("whoever can be paid is let in for just the price that is shown, in every room there is a thing of", () => {
+    for (const row of [["monitor", "moth", "moth"], ["scp_096", "monitor"], ["scp_173", "patient", "rats"], ["specimen", "specimen", "specimen"], ["quiet", "typewriter", "copy"], ["grey"]] as const)
+      for (const tier of TIERS) {
+        const f = rich(40, row, [["pay_you_to_get_in", tier]]);
+        for (const i of takes(f)) {
+          const { of, price } = asks(f, i)!, g = playIn(f, 0, i);
+          expect([row[i], 40 - gold(g), cage(g).inCage.includes(of)]).toEqual([row[i], price, true]);
+        }
+        f.things.forEach((_, i) => expect([row[i], takes(f).includes(i)]).toEqual([row[i], asks(f, i)?.not === null]));
+      }
+  });
+
+  it("whoever walks in has run in: a Hall Moth flies in behind, and Everybody Back In frightens the rest", () => {
+    const f = rich(99, ["monitor", "moth", "eyes"], ["pay_you_to_get_in", "pile_in"]);
+    expect(cage(playIn(f, 0, 0)).inCage).toEqual([f.things[0], f.things[1]]);
+    const down = playIn(f, 1), g = playIn(down, 0, 0);
+    expect(lineOf(g, 2).fright - lineOf(down, 2).fright).toBeGreaterThanOrEqual(Math.floor(nerve("monitor") / 3));
+  });
+
+  it("is refused while nobody would walk in, and says why", () => {
+    expect(why(rich(2, ["monitor", "eyes"]))).toBe(`the cheapest here asks ${Math.ceil(nerve("eyes") / 3)} prize money, and you have 2`);
+    expect(why(rich(99, [caged("rats"), caged("eyes"), "specimen"]))).toBe("something keeps every loose thing from walking in");
+    expect(why(rich(99, [caged("rats")]))).toMatch(/target/);
+    expect(why(rich(99, ["monitor"]))).toBeNull();
+  });
+
+  it("the money is worth something to who plays it for him: the price comes off the position", () => {
+    const f = rich(99, ["monitor", "eyes"]), g = playIn(f, 0, 0), price = asks(f, 0)!.price;
+    const worth = (paid: boolean): number => cageValue(now(g), paid ? cage(g) : { ...cage(g), spentOnThem: 0 }, 1);
+    expect(worth(false) - worth(true)).toBeCloseTo(price * moneyWorth(game));
+  });
+
+  it("counts as a card used up for Biggest Giveaway Ever", () => {
+    const f = playIn(rich(99, ["monitor", "eyes"], ["pay_you_to_get_in", "giveaway"]), 1);
+    expect(lineOf(playIn(f, 0, 0), 1).fright).toBeGreaterThan(lineOf(f, 1).fright);
   });
 });

@@ -283,6 +283,14 @@ describe("One More Crisp", () => {
     expect([cageIn(state, dealt).inCage, handKinds(state, dealt)]).toEqual([[], ["duck"]]);
   });
 
+  it("I'll Pay You to Get In is played for nothing while everyone asks too much, and no money goes", () => {
+    const { dealt, s: rich } = laid("guards", ["pay_you_to_get_in", "duck"], ["pay_you_to_get_in"]);
+    const s = edit(rich, (es) => void (es.run.gold = 1), dealt);
+    const { state, events } = playOne(dealt, s, "pay_you_to_get_in", 0);
+    expect(cageEvents(events)).toEqual([expect.stringMatching(/^crowd:dear:/)]);
+    expect([cageIn(state, dealt).inCage, read(state, dealt).run.gold, handKinds(state, dealt)]).toEqual([[], 1, ["duck"]]);
+  });
+
   it("Buffering bursts the cage whatever the bars, and nothing more can be played", () => {
     const { dealt, s } = laid("moths", ["put_up_bars", "surprise", "surprise", "duck", "put_up_bars", "buffering", "hello"]);
     const up = playAll(dealt, s, [["put_up_bars"], ["surprise", 0], ["surprise", 0], ["duck"]]);
@@ -451,7 +459,7 @@ describe("what a deal keeps out", () => {
     }
     // A plain run keeps out the cards that left the game and those that are not in it yet, and so does every deal.
     const gone = game.content.notOffered!;
-    expect(gone).toEqual(["beast_got_you", "beast_lean_in_hard", "beast_hold_it_in", "beast_just_a_rehearsal"]);
+    expect(gone).toEqual(["beast_got_you", "beast_lean_in_hard", "beast_hold_it_in", "beast_just_a_rehearsal", "beast_pay_you_to_get_in"]);
     expect(gone.filter((id) => !new Set(runOf("a-cell-for-two").dealt.content.notOffered).has(id))).toEqual([]);
     expect(rewardCards(game).filter((c) => gone.includes(c.id))).toEqual([]);
   });

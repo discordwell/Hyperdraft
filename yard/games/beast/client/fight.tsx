@@ -57,6 +57,8 @@ import { foePage } from "./wiki.tsx";
 import { game } from "../content/index.ts";
 import { eatsPorridge, holdsOne, holdsWholeDeck } from "../mechanics/cage/deals.ts";
 import { NOT_TWICE } from "../mechanics/cage/foes/head.ts";
+import { NOTHING_BACK } from "../mechanics/cage/ops/turn.ts";
+import { NOBODY_TO_SWAP } from "../mechanics/cage/rules.ts";
 import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
 import type { Lights } from "../mechanics/cage/lights.ts";
 import { lightsOf } from "../mechanics/cage/lights.ts";
@@ -99,7 +101,7 @@ import { BarOff, StripEnd } from "./black-bar.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
 import { OnLens } from "./on-lens.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
-import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, overAgain, Signs, sureOf, typedCard, WayHome, wishOf } from "./signs.tsx";
+import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, overAgain, Prices, Signs, staysOut, sureOf, typedCard, WayHome, wishOf } from "./signs.tsx";
 import { wordsSize } from "./reads.ts";
 import { CHALK, HOLDS, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, hornOf, noiseInOf, useRead, withoutLoud } from "./skin.tsx";
 import { GLASS, KEY_FACE, MAIN_KEY } from "./keys.ts";
@@ -224,6 +226,13 @@ export function dropKey(legal: readonly Legal<Shape>[], card: number, target: st
   // stage is played on it.
   if (target === DROP.stage) return plays.length === 1 ? { key: plays[0]!.key } : null;
   return { why: "Drop it on a thing that's loose: one in the cage can't be picked." };
+}
+
+/** Why the thing a card that pays was let go on would stay out, or null: said in the place of `dropKey`'s own. */
+export function staysOutOn(m: Pick<Model, "obs">, card: number, target: string | null): string | null {
+  const o = m.obs, asked = o?.turn?.asked[String(card)] ?? {};
+  const on = Object.keys(asked).map(Number).find((uid) => DROP.thing(uid) === target);
+  return o === null || on === undefined ? null : staysOut(asked[String(on)], { uid: on, nameOf: (uid) => lineOf(o.turn?.cage ?? null, uid)?.name ?? "It", gold: o.run.gold });
 }
 
 /**
@@ -828,7 +837,8 @@ export function deadLine(h: Pick<HandCard, "type" | "why">, g: Game = game): { r
   // nothing but take a place in your hand. This card can't be played. It does nothing in your hand."
   if (h.type === "junk") return { never: true, line: "This card can't be played." };
   const why = h.why ?? "";
-  const own = [REFUSED.lockEmpty(), REFUSED.runNone(), NOT_TWICE].find((x) => why.includes(x));
+  // 2026-12-24: what is missing for the cards of that day too, which sent him to a page for it.
+  const own = [REFUSED.lockEmpty(), REFUSED.runNone(), NOT_TWICE, NOBODY_TO_SWAP, NOTHING_BACK, REFUSED.allKept()].find((x) => why.includes(x)) ?? /the cheapest here asks \d+ .*/.exec(why)?.[0];
   if (own !== undefined) return { never: false, line: own };
   if (/target|aim/i.test(why)) return { never: false, line: "Nothing is loose to aim it at right now." };
   if (/played \d+ cards? this turn|already played/i.test(why)) return { never: false, line: "You can't play another card this turn." };
@@ -1685,6 +1695,9 @@ export function captionRows(said: readonly Said[], w: number): readonly number[]
  */
 export const saysWhyAt = (why: string, at: { readonly x: number; readonly y: number }): void => refusals.say(why, { x: at.x, y: at.y - (inputKind() === "touch" ? OVER_FINGER : 0) });
 
+/** So much of a card played this turn has to be clear of the next one for its horn and the number beside it to be seen. */
+const HORN_SEEN = 44;
+
 /**
  * The cards played this turn, out and face up until the turn ends (2.2; core `playedStaysOut`), in the piles' column:
  * each by its spine (its glyph and its Loud), fanned in the order played, the last on top, their names and words
@@ -1692,14 +1705,16 @@ export const saysWhyAt = (why: string, at: { readonly x: number; readonly y: num
  * fight unit, T7 r10, 2026-12-15): the page drew only their count, while the facts place each at "played" and
  * `screen.installed-card-seen` holds every card placed off the chassis's piles to be drawn where it is.
  */
-export function OutCards(props: { readonly cards: readonly HandCard[]; readonly rect: Rect; readonly o: Observation | null; readonly most?: number | null; readonly types?: ReturnType<typeof typedCard>; /** The one that has just been made better as it was played, and how much of its length it takes at the replay's speed. */ readonly better?: { readonly uid: number; readonly rate: number } | null; /** Those the card held or pointed at would take back, each as it is then; and with it held, whether it is where it would be played. */ readonly back?: readonly TakenBack[] | undefined; readonly held?: { readonly over: boolean } | null; readonly style?: CSSProperties }) {
+export function OutCards(props: { readonly cards: readonly HandCard[]; readonly rect: Rect; readonly o: Observation | null; readonly most?: number | null; readonly types?: ReturnType<typeof typedCard>; /** The one that has just been made better as it was played, and how much of its length it takes at the replay's speed. */ readonly better?: { readonly uid: number; readonly rate: number } | null; /** Those the card held or pointed at would take back, each as it is then; and with it held, whether it is where it would be played. */ readonly back?: readonly TakenBack[] | undefined; readonly held?: { readonly over: boolean } | null; /** How wide they may open out while they would come back. */ readonly opens?: number; readonly style?: CSSProperties }) {
   const n = props.cards.length;
   const words = PILE_TIPS.played;
   const raise = props.cards.map((c) => raisedOf(c, c.uid, props.o)).find((r) => r !== null) ?? null;
   const tip = useSaid({ title: words.title, line: n === 0 ? words.line : raiseLine(`${named(props.cards)} ${words.line}`, raise) });
   // Where the run's deal says how many cards a turn (`playsLeft`), a place for each stands empty until it is played.
   const places = Math.max(n, props.most ?? 0);
-  const step = places <= 1 ? 0 : Math.min(OUT_CARD.w * 0.5, (props.rect.w - OUT_CARD.w) / (places - 1));
+  const lying = places <= 1 ? 0 : Math.min(OUT_CARD.w * 0.5, (props.rect.w - OUT_CARD.w) / (places - 1));
+  // Those that would come back open out to the hand, so that each says its own new Loud. Regression (its own look, 2026-12-24): in a window 1440 wide they lay on each other, and only the last one's was seen.
+  const step = props.back === undefined || n <= 1 || props.opens === undefined ? lying : Math.max(HORN_SEEN, Math.min(OUT_CARD.w + 4, (props.opens - OUT_CARD.w) / (n - 1)));
   // Its bar comes off to the end, also where the replay is over before.
   const bared = useRef(props.better ?? null);
   if (props.better != null) bared.current = props.better;
@@ -1717,7 +1732,7 @@ export function OutCards(props: { readonly cards: readonly HandCard[]; readonly 
         </span>
       ) : (
         props.cards.map((c, i) => (
-          <span key={c.uid} style={{ position: "absolute", left: Math.round(i * step), top: 0, width: OUT_CARD.w, height: OUT_CARD.h, zIndex: i + 1 }}>
+          <span key={c.uid} style={{ position: "absolute", left: Math.round(i * step), top: 0, width: OUT_CARD.w, height: OUT_CARD.h, zIndex: i + 1, transition: `left ${MOVES}` }}>
             {/* Made better on a right-click or a long press, at a card's size beside the piles (raised.tsx). */}
             <RaisedFace card={c} uid={c.uid} o={props.o} w={OUT_CARD.w} h={OUT_CARD.h} side="right" face={CARD}>
               <span style={{ display: "block", pointerEvents: "none" }}>
@@ -2036,7 +2051,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const r = dropKey(latest.current.legal, c, target);
         if (r === null) return "none";
         if ("why" in r) {
-          saysWhyAt(r.why, at);
+          saysWhyAt(staysOutOn(latest.current, c, target) ?? r.why, at);
           return "none";
         }
         act(r.key);
@@ -2051,6 +2066,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const lifted = drag?.uid ?? aim;
   const goesTo = lifted === null ? [] : targetsOf(playsOf(m.legal, lifted));
   const lights = lightsOf((heldCard === null ? null : faceDef(o, heldCard)) ?? { effect: [] });
+  // What each loose thing asks of the card held, where that pays one to come in.
+  const asked = (lifted === null ? undefined : nowTurn?.asked[String(lifted)]) ?? {};
   // A card picked that goes to a thing, and the pointer on what it can't go to.
   const aims = aim !== null && freeAim === null && drag === null;
   const astray = aims && overThing !== null && playsOn === null;
@@ -2156,8 +2173,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // As asked, 2026-12-24: of a card that swaps two, the ring is on the one that would run in, whoever steps in front, and on
   // the one that gets out for it; and Got Your Nose! has its whole ring where it would come back (mechanics/cage/lights.ts).
   const swaps = upPlays.flatMap((k) => k.pv?.swaps ?? []);
+  // As asked, 2026-12-24: of a card that pays, the ring is on whom it lands on, where that one walks in for what he has.
+  const pays = Object.values(asked).flatMap((a) => (a.not === null ? [a.of] : []));
   const rings: Rings = {
-    on: lights.swaps ? swaps.map((x) => x.in) : goesTo,
+    on: lights.pays ? pays : lights.swaps ? swaps.map((x) => x.in) : goesTo,
     whole: lights.whole === "back" ? upPlays.flatMap((k) => (k.target !== null && k.pv?.back === true ? [k.target] : [])) : fates.runs,
     out: lights.swaps ? (preview?.swaps?.out ?? swaps[0]?.out ?? null) : null,
   };
@@ -2180,7 +2199,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const barDress = dress === null || counts ? dress : countsWait(dress);
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
-    return <FightPage over={ended} send={send}><PhoneFight bits={{ m, room, send, dress, barDress, l: l as PhoneFightLayout, o, onIt, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, row: inSlot, missed: [...missedBy(preview?.does ?? sureOf(heldPlays)), ...(early?.misses ?? [])], stays: early?.stays ?? [], takesAll, heldPlays, pales: palesNow, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, come, heroModel, landed, choice, done, enemyOf, inCage, coming, comers, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, rings, on, overRoom, isOver }} /></FightPage>;
+    return <FightPage over={ended} send={send}><PhoneFight bits={{ m, room, send, dress, barDress, l: l as PhoneFightLayout, o, onIt, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, row: inSlot, missed: [...missedBy(preview?.does ?? sureOf(heldPlays)), ...(early?.misses ?? [])], stays: early?.stays ?? [], asked, takesAll, heldPlays, pales: palesNow, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, come, heroModel, landed, choice, done, enemyOf, inCage, coming, comers, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, rings, on, overRoom, isOver }} /></FightPage>;
   const cut = fightCut(m, l);
   const chained = chainedNow(m, cage), beside = insideOf(l).length > 0;
   // As the last door shuts, its locks and its fingers go with the cell. Regression (seen on film, 2026-12-24): they hung in the open cage behind it.
@@ -2255,7 +2274,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const key = t.stand === "loose" ? (aimKeys.find((k) => k.target === t.uid)?.key ?? null) : null;
         // Its moves in order follow where it stands (G2: every enemy's hover shows its pattern), and its traits, as far as
         // ten lines hold (table.tsx `hoverSays`).
-        const also = key === null ? "" : aimSays(shownTurn, nowTurn?.previews[key] ?? null, t.uid, (c) => cardNamed(o, c)).line;
+        const also = key === null ? (lifted === null ? "" : staysOutOn(m, lifted, DROP.thing(t.uid)) ?? "") : aimSays(shownTurn, nowTurn?.previews[key] ?? null, t.uid, (c) => cardNamed(o, c)).line;
         const line = hoverSays({ enemy: e.enemy as string, also, stands: figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v))), asks: asksOf(x) !== "", next: e, caught: t.stand === "cage" }, played);
         return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} held={lifted !== null} id={t.figure} {...pageOf(e.enemy as string)} actionKey={key} onOver={over(t.uid)} wrong={aims} caged={t.stand === "cage" && lifted === null} title={e.name} line={line} />;
       })}
@@ -2348,6 +2367,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         );
       })}
       <Signs things={signed} held={lifted !== null} atDoor={atTheDoor(cage, m)} door={cage?.door ?? null} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} fates={early} ends={ends} endsNow={signsNow} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} made={m.told?.made} told={m.told ?? null} pile={l.piles.discard} still={levelOf(m.shell.settings.motion) === "off"} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
+      <Prices things={signed} asked={asked} stage={l.stage} u={1} />
       <ComesBack cards={givenBack(m)} from={{ x: l.cage.x + l.cage.w / 2, y: l.cage.y + l.cage.h * 0.55 }} pile={l.piles.discard} small={smallCard} stage={l.stage} rate={levelOf(m.shell.settings.motion) === "off" ? 0 : speedFactor[m.shell.settings.speed]} />
       {doors !== null && signed.filter((t) => t.x.uid === doors.on).map((t) => <OwnDoor key="own-door" doors={doors} faint={doorsNew} him={t.box} tips={lifted === null} />)}
       <CagedIntents
@@ -2538,7 +2558,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <Pile pile="draw" words={pileTip("draw", played)} n={held.draw} rect={l.piles.draw} send={() => send({ kind: "drawer", open: DRAWER.draw })} />
       )}
       <Pile pile="discard" words={pileTip("discard", played)} n={held.discard} rect={l.piles.discard} send={() => send({ kind: "drawer", open: DRAWER.discard })} style={unlessCome(come, "discard")} />
-      <OutCards cards={held.out.filter((c) => c.uid !== m.told?.made?.card)} rect={l.piles.played} style={unlessCome(come, "played")} o={o} most={toPlay?.limit ?? null} types={types} back={preview?.comesBack} held={on?.cards === true ? { over: overRoom } : null} better={m.told?.better === undefined || levelOf(m.shell.settings.motion) === "off" ? null : { uid: m.told.better, rate: speedFactor[m.shell.settings.speed] }} />
+      <OutCards cards={held.out.filter((c) => c.uid !== m.told?.made?.card)} rect={l.piles.played} style={unlessCome(come, "played")} opens={Math.min(l.hand.w, ...inHand.map((x) => x.x)) + l.hand.x - l.piles.played.x - 12} o={o} most={toPlay?.limit ?? null} types={types} back={preview?.comesBack} held={on?.cards === true ? { over: overRoom } : null} better={m.told?.better === undefined || levelOf(m.shell.settings.motion) === "off" ? null : { uid: m.told.better, rate: speedFactor[m.shell.settings.speed] }} />
       <Pile pile="exhausted" words={pileTip("exhausted", played)} n={held.exhausted} rect={l.exhausted} style={unlessCome(come, "exhausted")} />
       {/* The ends of the turn, or the pending choice in their place: never over the hand, never drawn as the turn's end (L100). */}
       {choice !== null ? (

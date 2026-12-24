@@ -40,7 +40,7 @@ import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import { landsAt, plateUnder, roomOf } from "../aim.ts";
 import { HEAD } from "../corners.ts";
-import { dropKey, figureBox, goesFrom, goesOn } from "../fight.tsx";
+import { dropKey, figureBox, goesFrom, goesOn, staysOutOn } from "../fight.tsx";
 import { handCard } from "../gestures.tsx";
 import { fatesOf } from "../signs.tsx";
 import client from "../index.tsx";
@@ -548,11 +548,48 @@ describe("a card picked up, before it is over anything", () => {
     const lies = pathTo(page, `[data-zone="played"]`)!.at(-1)!;
     const fan = page.slice(page.indexOf(lies), page.indexOf('data-aim-at="played"'));
     expect([...fan.matchAll(/data-loud="(\d+)"/g)].map((x) => x[1])).toEqual(["3", "2"]);
+    // They lie so far apart that both numbers are seen.
+    const lefts = [...fan.matchAll(/left:(\d+)(?:px)?;top:0(?:px)?;width:50px/g)].map((x) => Number(x[1]));
+    expect(lefts).toHaveLength(2);
+    expect(lefts[1]! - lefts[0]!).toBeGreaterThanOrEqual(44);
     // Played, they are in his hand and make that noise.
     const done = engine.step(step3.state, `play:${card}` as ActionKey);
     if (!done.ok) throw new Error("Just a Rehearsal is not played");
     const o = encounterOf(engine.observe(done.state))!;
     expect(o.hand.map((x) => [x.uid, loudNow(engine.observe(done.state), x as never)])).toEqual([[f.hand[1], 3], [f.hand[2], 2]]);
+  });
+
+  it.each(FORMS)("I'll Pay You to Get In rings whoever would walk in, each with what it asks over its head, and the rest say why not, on a %s", (form, w, h) => {
+    // The Hands hold the Monitor back, and the Grey Man asks more than there is.
+    const f = foeFight(["hands", "monitor", "eyes", "grey"], ["pay_you_to_get_in", "duck"], { before: (es) => void (es.run.gold = 12) });
+    const card = f.hand[0] as unknown as number, t = table(f.s, boxAt(w, h, form));
+    const asked = engine.observe(f.s as BeastState).turn!.asked[card]!;
+    expect(f.things.map((uid) => asked[uid]!.not)).toEqual([null, "kept", null, "dear"]);
+    const prices = (page: string) => [...page.matchAll(/data-asks="(\d+)" data-asks-of="(\d+)"/g)].map((x) => [Number(x[2]), Number(x[1])]);
+    const page = dragged(t, card, null);
+    expect(ringsOn(page, f).map((x) => x !== undefined)).toEqual([true, false, true, false]);
+    expect(prices(page)).toEqual([0, 2].map((i) => [f.things[i], asked[f.things[i]!]!.price]));
+    // Over one, it has the full ring, and that is what he pays.
+    const on = dragged(t, card, DROP.thing(f.things[2]!));
+    expect(ringsOn(on, f)[2]).toBe("solid");
+    const r = engine.step(f.s as BeastState, playOn(card, f.things[2]!));
+    if (!r.ok) throw new Error("nobody is paid");
+    expect(12 - engine.observe(r.state).run.gold).toBe(asked[f.things[2]!]!.price);
+    // Let go on the others, each says in one line why it stays out.
+    const says = (i: number) => staysOutOn(t.model(), card, DROP.thing(f.things[i]!));
+    expect([says(0), says(1), says(3)]).toEqual([null, "Something keeps it from walking in.", `It asks ${asked[f.things[3]!]!.price} prize money, and you have 12.`]);
+    // With another card held there is no price.
+    expect(prices(dragged(t, f.hand[1] as unknown as number, null, false))).toEqual([]);
+  });
+
+  it("I'll Pay You to Get In has its ring and its price on the one that steps in front, and says who asks too much", () => {
+    const rich = (gold: number) => foeFight(["runner", "moth"], ["pay_you_to_get_in"], { before: (es) => void (es.run.gold = gold) });
+    const f = rich(99), card = f.hand[0] as unknown as number;
+    const page = dragged(table(f.s), card, DROP.thing(f.things[1]!));
+    expect(ringsOn(page, f)).toEqual(["solid", undefined]);
+    expect([...page.matchAll(/data-asks-of="(\d+)"/g)].map((x) => Number(x[1]))).toEqual([f.things[0]]);
+    const g = rich(5), o = engine.observe(g.s as BeastState);
+    expect(staysOutOn({ obs: o }, card, DROP.thing(g.things[1]!))).toBe(`${o.turn!.cage.things[0]!.name} asks ${o.turn!.asked[card]![g.things[1]!]!.price} prize money, and you have 5.`);
   });
 });
 

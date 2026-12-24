@@ -54,7 +54,7 @@ const cageOf = (o: Observation): CageView | undefined => (o.screen.view === "enc
 function turnOf(o: Observation, played: readonly number[]): CageTurn | null {
   const cage = cageOf(o);
   if (o.screen.view !== "encounter" || cage === undefined) return null;
-  return { cage, dare: (o.screen.mech?.["dare"] ?? { open: [], due: [] }) as unknown as DareView, ends: [], previews: {}, signs: [], typed: {}, kept: [], doors: null, field: null, played, chalk: 0 };
+  return { cage, dare: (o.screen.mech?.["dare"] ?? { open: [], due: [] }) as unknown as DareView, ends: [], previews: {}, signs: [], typed: {}, kept: [], doors: null, field: null, played, asked: {}, chalk: 0 };
 }
 const beastObs = (o: Observation, played: readonly number[] = []): BeastObs => ({ ...o, turn: turnOf(o, played), block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] });
 
