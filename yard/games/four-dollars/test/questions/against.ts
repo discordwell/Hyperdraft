@@ -14,6 +14,8 @@ import { A_BOX, GUARD, INTEREST, KID, LIES, PAPER, PLUMB, PROOF, TAGS, hug } fro
 import type { Proofs } from "../helpers/proof.ts";
 
 const HP = eco.maxHp;
+const ROYCE = "captain_royce";
+const TESTIMONY = "read_him_his_testimony";
 
 // ---- a fight, played by hand ------------------------------------------------------------------------------------------------
 
@@ -365,24 +367,52 @@ export const AGAINST: Proofs = {
   },
   "interest-due": {
     says: "fact",
-    shows: "The Ragman's Loft counts from 5 to 1 on turns 1 to 5. On turns 6 and 7 he only swings his pole, and is 2 Grit stronger after each; on turns 1 to 3 he gains none. Bluffed on turn 6, or frozen with everybody, he doesn't swing and is 2 Grit stronger all the same.",
+    shows: "The Ragman's Loft counts from 3 to 1 on turns 1 to 3. He gains no Grit of it till then, 2 on turn 4 and 3 on turn 5. Bluffed on turn 6, or frozen with everybody, he doesn't swing and is 4 Grit stronger all the same.",
     plays: [],
     pack: () => {
       let s = starting(LOFT, deckOf("jab", "jab", "jab", "duck", "duck"));
+      const gives: number[] = [];
       for (let turn = 1; turn <= INTEREST.from + 1; turn++) {
         expect(fightOf(s).turn).toBe(turn);
         const shown = seen(s).scene.intent?.text ?? "";
         if (turn < INTEREST.from) expect(shown).toBe(`Interest due in ${INTEREST.from - turn}`);
-        const [had, does] = [grit(s, "ragman"), foe(s, "ragman").intent?.action];
+        else gives.push(Number(/gains (\d+) Grit/.exec(shown)?.[1]));
+        if (turn === INTEREST.from) expect(grit(s, "ragman")).toBe(0);
         s = waits(s, 1);
-        if (turn <= 3) expect(grit(s, "ragman"), `after turn ${turn}`).toBe(0);
-        if (turn >= INTEREST.from) expect([does, grit(s, "ragman") - had], `turn ${turn}`).toEqual(["hooked_pole", INTEREST.grit]);
       }
-      const due = rested(waits(starting(LOFT, deckOf("bluff", "everybody_freeze", "duck", "jab", "jab")), INTEREST.from - 1));
+      expect(gives).toEqual([INTEREST.grit, INTEREST.grit + 1]);
+      const due = rested(waits(starting(LOFT, deckOf("bluff", "everybody_freeze", "duck", "jab", "jab")), INTEREST.from + 1));
       const [bluffed, frozen] = [plays(due, "bluff", "ragman"), plays(due, "everybody_freeze")];
       expect(lost(bluffed)).toBeLessThan(lost(due));
       expect(lost(frozen)).toBe(0);
-      for (const x of [bluffed, frozen]) expect(grit(ends(x), "ragman") - grit(due, "ragman")).toBe(INTEREST.grit);
+      for (const x of [bluffed, frozen]) expect(grit(ends(x), "ragman") - grit(due, "ragman")).toBe(INTEREST.grit + 2);
+    },
+  },
+  "any-on-him": {
+    says: "fact",
+    shows: "With his drawer and the keys done Captain Royce takes nothing. His testimony read, two Ducks on him leave two fewer to go, and a Jab leaves fewer too.",
+    plays: [],
+    pack: () => {
+      const toGo = (s: GameState): number | null => seen(s).enemies.find((e) => e.enemy === ROYCE)?.lays?.toGo ?? null;
+      const before = solves(starting(ROYCE, solving("jab", "duck", "duck")), (x) => filled(x, "the_captains_drawer") && filled(x, "the_keys_to_the_cells"));
+      expect([filled(before, TESTIMONY), toGo(before)]).toEqual([false, null]);
+      const s = rested(solves(before, (x) => filled(x, TESTIMONY)));
+      expect(toGo(ends(s, "duck", "duck"))).toBe(toGo(s)! - 2);
+      expect(toGo(plays(s, "jab", ROYCE))).toBeLessThan(toGo(s)!);
+    },
+  },
+  "one-two-him": {
+    says: "yes",
+    shows: "Captain Royce has 12 health left. The Old One-Two hits him, and the card beside it on him closes the case, with nothing spent yet of the turn's two.",
+    plays: [],
+    pack: () => {
+      // Two of them, so that the first has a card on its right wherever it is dealt.
+      const s = solves(starting(ROYCE, solving("the_old_one_two", "the_old_one_two", "duck")), (x) => filled(x, TESTIMONY));
+      const low = worn(s, ROYCE, 12);
+      stepOf(low, "defeat_captain_royce").placed = 0;
+      const hit = plays(low, "the_old_one_two", ROYCE);
+      expect(foe(hit, ROYCE).hp).toBeGreaterThan(0);
+      expect(going(take(hit, (x) => x.t === "chooseCard"))).toBe(false);
     },
   },
   "hale-water": {

@@ -9,10 +9,11 @@
 // turn starts from: health, the enemies, the case, statuses, Drunk, and the
 // known window that the next hand is drawn from.
 
-import type { DelayedEffect, Amount, CardFace, CardSymbol, CardUid, DefeatTarget, DownState, Effect, EncSim, Goal, PayWay, Statuses, StepDef, StepState, SummonOp, Sym, EnemyState } from "@yard/core";
+import type { DelayedEffect, Amount, CardFace, CardSymbol, CardUid, DefeatGoal, DefeatTarget, DownState, Effect, EncSim, Goal, PayWay, Statuses, StepDef, StepState, SummonOp, Sym, EnemyState } from "@yard/core";
 import { actionDef, activeTriggers, answerOf, calledWaves, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, endsWith, enemyDef, enemyMaxHp, faceOf, hereOf, isLastAct, lying, mayGetUp, mechValue, missPaidExtra, observeMech, openBeatIndex, patternOf, playedEffect, progressSteps, slotComes, standingHealth, standingOr, staticTotal, upOf, wayPaid, waysHere } from "@yard/core";
 import type { Clock } from "./clock.ts";
 import { cameAnyway, timeCost } from "./clock.ts";
+import { healthLeft } from "./health-left.ts";
 import { lastingValue, wonWorth } from "./lasting.ts";
 import { aboveTheLoss } from "./loss.ts";
 
@@ -486,7 +487,7 @@ function wayTurns(es: EncSim, s: StepState, g: Goal, pace: Pace): number {
   // in a later wave) is still to beat at its full HP; read as no HP at all, Big Sal's "Talk terms, or put Sal down"
   // and the Peacoat's step counted as done before either came (core2-check, the players' item 5; game2-rules).
   const named = es.enc.enemies.filter((e) => defeats(g.enemy, e));
-  return (named.length > 0 ? named.reduce((n, e) => n + e.hp + e.block, 0) : comingHp(es, g.enemy)) / pace.damage;
+  return (named.length > 0 ? named.reduce((n, e) => n + healthLeft(es.enc.progress, e) + e.block, 0) : comingHp(es, g.enemy)) / pace.damage;
 }
 
 /**
@@ -510,7 +511,11 @@ export function caseTurnsLeft(es: EncSim, pace: Pace = paceOf(es)): TurnsLeft {
     // A man whose fall ends the case is all of its last beat; one who gets up is beaten once and a half, or once with the rest done.
     const his = b.steps.find((s) => s.key === endsWith(es.game.content, enc.caseId, enc.progress.beats, i));
     if (his !== undefined) {
-      if (!his.filled) turns += hisTurns(es, b.steps, his, pace);
+      if (!his.filled) {
+        const till = hisTurns(es, b.steps, his, pace);
+        turns += till.turns;
+        symbolTurns += till.symbolTurns;
+      }
       continue;
     }
     for (const s of b.steps) {
@@ -539,14 +544,32 @@ export function caseTurnsLeft(es: EncSim, pace: Pace = paceOf(es)): TurnsLeft {
   return { turns, symbolTurns };
 }
 
-/** Turns until the man whose fall ends the case is down for good (core engine/down.ts): his health, and the half he gets up with or the steps that keep him down. */
-function hisTurns(es: EncSim, steps: readonly StepState[], his: StepState, pace: Pace): number {
-  const goal = his.def.goals[0] as { readonly goal: "defeat"; readonly enemy: DefeatTarget };
+/**
+ * Turns until the man whose fall ends the case is down for good (core engine/down.ts): his health, and the half he gets up
+ * with or the steps that keep him down. Where any symbol goes on him once the others are full (`symbolWorth`), the way
+ * there is those steps first and then both at once, if that is sooner than hitting him alone.
+ */
+function hisTurns(es: EncSim, steps: readonly StepState[], his: StepState, pace: Pace): TurnsLeft {
+  const goal = his.def.goals[0] as DefeatGoal;
+  const others = (): number => steps.reduce((n, s) => n + (s === his || s.filled ? 0 : Math.min(...s.def.goals.map((g) => wayTurns(es, s, g, pace)))), 0);
+  if (goal.symbolWorth !== undefined) {
+    const alone = wayTurns(es, his, goal, pace);
+    const rest = others();
+    if (Number.isFinite(alone) && Number.isFinite(rest) && rest < alone) {
+      const turns = rest + ((alone - rest) * pace.damage) / (pace.damage + goal.symbolWorth * pace.symbols);
+      return { turns, symbolTurns: turns };
+    }
+  }
+  return { turns: hitDown(es, his, goal, others, pace), symbolTurns: 0 };
+}
+
+/** The same by blows alone. */
+function hitDown(es: EncSim, his: StepState, goal: DefeatGoal, others: () => number, pace: Pace): number {
   const down = lying(es).find((d) => defeats(goal.enemy, d.enemy));
   const he = es.enc.enemies.find((e) => defeats(goal.enemy, e));
   const first = down === undefined ? wayTurns(es, his, goal, pace) : 0;
   if (typeof goal.enemy !== "string" || !mayGetUp(es, goal.enemy) || (he?.falls ?? 0) > 0) return Number.isFinite(first) ? first : 0;
-  const rest = steps.reduce((n, s) => n + (s === his || s.filled ? 0 : Math.min(...s.def.goals.map((g) => wayTurns(es, s, g, pace)))), 0);
+  const rest = others();
   const again = standingHealth(es, down?.enemy ?? he ?? { enemy: goal.enemy, maxHp: enemyDef(es.game.content, goal.enemy).hp }) / pace.damage;
   return (Number.isFinite(first) ? first : 0) + Math.min(rest, again);
 }
@@ -738,7 +761,8 @@ function enemyStatusValue(e: { readonly hp: number; readonly block: number; read
 
 function stepGoalCount(def: StepDef): { symbols: number | null } {
   let symbols: number | null = null;
-  for (const g of def.goals) if (g.goal === "symbols") symbols = g.count;
+  // What lies on a man himself is counted as health he has lost.
+  for (const g of def.goals) if (g.goal === "symbols" && g.worth === undefined) symbols = g.count;
   return { symbols };
 }
 
@@ -935,7 +959,7 @@ function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   for (const e of enc.enemies) {
     const target = named.some((t) => defeats(t, e));
     // Two who are one man (EnemyDef.shares) are not there to be beaten: health off them is no way on.
-    const hp = enemyDef(es.game.content, e.enemy).shares === true ? e.maxHp : e.hp;
+    const hp = enemyDef(es.game.content, e.enemy).shares === true ? e.maxHp : healthLeft(enc.progress, e);
     v -= (w.enemyHp + (target ? w.defeatTarget : 0)) * (hp + e.block * 0.5) + w.enemyAlive;
     v += enemyStatusValue(e, w.enemyStatus, pace);
     if (w.told !== 0 && doesAsTold(es, e)) v -= w.told;
