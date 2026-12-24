@@ -3,6 +3,9 @@
 
 import { hasLanded } from "../../../../packages/shell/src/art/coming.ts";
 
+/** Whether a file comes from another place than the page: a canvas then takes its picture only if it was asked for so (`crossOrigin`). */
+export const isForeign = (url: string): boolean => new URL(url, location.href).origin !== location.origin;
+
 const kept = new Map<string, HTMLImageElement>();
 /** The picture at an address, fetched once for the page. */
 export function imageOf(url: string): HTMLImageElement {
@@ -10,6 +13,7 @@ export function imageOf(url: string): HTMLImageElement {
   if (had !== undefined) return had;
   const img = new Image();
   img.decoding = "async";
+  if (isForeign(url)) img.crossOrigin = "anonymous";
   img.src = url;
   img.onload = () => hasLanded(url);
   img.onerror = () => void kept.delete(url);
