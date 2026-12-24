@@ -1713,8 +1713,16 @@ export class Fight implements C {
   private gains(id: string): readonly Gain[] {
     return this.s.arms.flatMap((a) => this.defs(a).flatMap((d): readonly Gain[] => {
       const n = d.seat?.n(this, a, d.n, id) ?? null;
-      return d.seat === undefined || n === null ? NONE : [{ arm: a.id, text: d.seat.text, n: { ...d.n, ...n } }];
+      return d.seat === undefined || n === null ? NONE : [{ arm: a.id, text: d.seat.lasts !== undefined && this.loosens(id) ? d.seat.lasts : d.seat.text, n: { ...d.n, ...n } }];
     }));
+  }
+  /** Whether this ship is still there and caught no more once the turn has ended. */
+  private loosens(id: string): boolean {
+    const f = new Fight(this.k, copy(this.s), true);
+    f.peek = true;
+    f.night();
+    const g = f.foe(id);
+    return f.s.over === null && g !== undefined && !f.caught(g);
   }
   /** The bays that the words of a hand speak of now. */
   baysOf(a: Hand): readonly number[] {

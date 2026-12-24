@@ -33,7 +33,7 @@ import type { Hull, Hulls } from "./hulls-types.ts";
 import { makeHulls, piece } from "./hulls.ts";
 import { columnsOf, type Free, SIGN, type Stood } from "./blow-column.ts";
 import { HAND, fine, fromUnder, hidden, inRing, noted as notes } from "./finger.ts";
-import { C, OWED, dark, type Face, NAMES, NAMES_PHONE, TAKES, UNDER, drop, even, fold, font, grounded, named, palm, pitch, plated, quote, speech, standing, under, wiped, write } from "./ink.ts";
+import { C, OWED, dark, type Face, GAINS, NAMES, NAMES_PHONE, TAKES, UNDER, drop, even, fold, font, grounded, named, palm, pitch, plated, quote, speech, standing, under, wiped, write } from "./ink.ts";
 import { city, ray } from "./city.ts";
 import type { PutsCity } from "../../look/city/on-board.ts";
 import { among, type Grasp, grasp, PLACED, sized, strewn } from "./grasp.ts";
@@ -52,7 +52,7 @@ import { gold } from "./gold.ts";
 import { Past } from "./past.ts";
 import { Seats } from "./seats.ts";
 import { givesWay } from "./gives-way.ts";
-import type { Act, Ev, Fight, Foe, Hand, Move, Next, Refusal, Rules, Sign, Thing, Told, Tried } from "./seam.ts";
+import type { Act, Ev, Fight, Foe, Hand, Move, Next, Refusal, Rules, Seating, Sign, Thing, Told, Tried } from "./seam.ts";
 import type { Eye, Plate } from "./kinds.ts";
 import type { Mark } from "./marks.ts";
 import { aside, beside } from "./marks.ts";
@@ -98,6 +98,7 @@ const WARN = "#ff9384";
 const MARKED = 1.26;
 /** So much larger is a number in the frame over its bay than on her armour. */
 const LARGER = 1.25;
+const NOWHERE: ReadonlySet<number> = new Set();
 /** What she loses, beside her blood: lighter than a warning, for it is small and lies on the sky. */
 const OURS = "#ffb3a5";
 /** Half as long as a ship of the row is, on a phone and on a page, before what makes one larger than another. */
@@ -3312,7 +3313,7 @@ export class Stage {
     const o = this.outlook, { grab, z } = this;
     this.pill = null;
     if (grab === null || o === null || this.busy) return;
-    const m = this.over(), no = m === null ? this.refused() : null, says = m !== null ? effect(m, v, { state: o.then, events: o.tried }, o.end, this.o.rules, { brief: !this.finger }) || null : this.tossed() !== null ? "Takes it, to throw" : grab.only === "throw" && no === null ? "Now onto a ship" : (no?.text ?? null);
+    const m = this.over(), no = m === null ? this.refused() : null, says = m !== null ? effect(m, this.asIs, { state: o.then, events: o.tried }, o.end, this.o.rules, { brief: !this.finger }) || null : this.tossed() !== null ? "Takes it, to throw" : grab.only === "throw" && no === null ? "Now onto a ship" : (no?.text ?? null);
     // A hand that can throw there does not go over to the ship: whoever waits over it is told what does (2026-12-22).
     const waits = m?.verb === "throw" && this.sat > 0.8 && handOf(v, grab.by) !== undefined && foeOf(v, m.to) !== undefined && handOf(v, m.who) === undefined && this.o.rules.reach(v, foeOf(v, m.to) as Foe) === null;
     const whole = waits ? `${says}${/[.]$/.test(says ?? "") ? "" : "."} To hold this ship, use another hand.` : says;
@@ -3395,16 +3396,20 @@ export class Stage {
   private belongs(t: CanvasRenderingContext2D, rib: number, s: Spot): void { const z = this.z, p = this.rib(rib); t.moveTo(s.x, s.y + 40 * z); t.lineTo(p.x, p.y - 36 * z); t.moveTo(p.x + 58 * z, p.y); t.ellipse(p.x, p.y, 58 * z, 36 * z, 0, 0, 7); }
   /** Where what is held may go, or, quieter, what is pointed at. */
   private places(t: CanvasRenderingContext2D, focus: string | null, over = false): void {
-    if (!over) { this.named.length = 0; this.calls.clear(); this.framed.clear(); }
+    if (!over) { this.named.length = 0; this.calls.clear(); this.framed.clear(); this.gained.clear(); }
     if (this.busy) return;
+    if (over) for (const { lines, x, y, px } of this.gained.values()) lines.forEach((q, i) => write(t, q, x, y + (i - (lines.length - 1) / 2) * 1.05 * px, px, GAINS.words));
     const id = this.grab?.by ?? focus;
     if (id === null) return;
     const dim = this.grab === null ? 0.4 : 1, all = this.legalFor(id), struck = this.targets(this.view as Fight), up = handOf(this.view as Fight, id), fits = up !== undefined && this.o.rules.forHand(up);
     const carries = this.trial && this.grab !== null && (foeOf(this.view as Fight, this.grab.id) ?? thingOf(this.view as Fight, this.grab.id)) !== undefined; if (carries && !over) this.opensBays(t, all);
+    const loose = carries ? this.freesAt(all) : NOWHERE;
+    // The bays that the words of a hand speak of, while it is pointed at, whether anything stands there or not (asked for so, 2026-12-24).
+    if (this.trial && !carries && !over && focus !== null && up !== undefined && focus === up.id) for (const rib of this.o.rules.bays?.(this.view as Fight, focus) ?? []) this.frames(t, rib, "spoken");
     // Pointed at, what a hand has shows the open bays that are hit: a wreck stayed in the hand beside one, and nothing said that it could stand there (asked for so, 2026-12-24).
     const shows = this.trial && this.grab === null && all.some((m) => m.verb === "put"); if (shows && !over) this.opensBays(t, all.filter((m) => m.verb === "put" && m.to !== null && struck.has(+m.to.slice(1)) && this.before(this.asIs, +m.to.slice(1)) === null));
     // The rib that is struck is the brightest, also beside the one under the hand (asked for so, 2026-12-23).
-    if (this.o.her.rests === true && this.grab !== null && all.some((m) => /^r\d$/.test(m.to ?? ""))) for (const r of struck) this.kindles(`rib:${r}`, this.column(this.mouse) === r ? 1 : 0.85);
+    if (this.o.her.rests === true && this.grab !== null && all.some((m) => /^r\d$/.test(m.to ?? ""))) for (const r of struck) if (!loose.has(r)) this.kindles(`rib:${r}`, this.column(this.mouse) === r ? 1 : 0.85);
     for (const m of all) {
       const s = this.spot(m), twins = m.to !== null && all.some((q) => q.to === m.to && q.verb !== m.verb);
       // Two things that can be done to one hand: their places lie on her arms, and not behind them (a stranger looked for "Hold this hand" eleven times, 2026-12-22).
@@ -3420,7 +3425,7 @@ export class Stage {
         continue;
       }
       if (m.verb === "stow") { if (this.grab !== null) this.opensTo(t, m); continue; }
-      /* half of what it was, so that the eye goes to the one that is struck (asked for so, 2026-12-23) */ if ((carries || shows) && m.verb === "put") { this.kindles(`rib:${m.to.slice(1)}`, m.key === this.aimed ? 0.3 : 0.12); continue; }
+      /* half of what it was, so that the eye goes to the one that is struck (asked for so, 2026-12-23) */ if ((carries || shows) && m.verb === "put") { if (!loose.has(+m.to.slice(1))) this.kindles(`rib:${m.to.slice(1)}`, m.key === this.aimed ? 0.3 : 0.12); continue; }
       const hot = m.key === this.aimed, { verb, to } = m, harm = ["throw", "strike"].includes(verb) || to[0] === "f", z = this.z, lights = fits && verb !== "pass" && handOf(this.view as Fight, to) !== undefined;
       /* no ring on each of the hands that hold a ship */ if (!hot && !lights && this.trial && this.grasped(handOf(this.view as Fight, to)?.on ?? null) !== undefined) continue;
       t.save(); const back = this.plainly(to); t.globalAlpha = (hot ? 1 : 0.62) * dim * back; t.strokeStyle = hot ? "#ffffff" : harm ? "#f2b7a6" : C.lagoon; t.lineWidth = (hot ? 5 : 2.4) * z;
@@ -3459,13 +3464,28 @@ export class Stage {
   }
   /** Each bay that what is carried can stand before, as a frame as wide as the bay in the row where it will stand: all in one quiet light, brighter where a blow comes down, with the number of that in it, and the brightest round what stands there now (asked for so, 2026-12-24: "we should show highlights of the acceptable positions"). */
   private opensBays(t: CanvasRenderingContext2D, all: readonly Move[]): void {
-    const z = this.z, into = this.placed === null ? null : all.find((m) => m.key === this.aimed && m.verb === "put") ?? null, struck = this.targets(this.asIs);
-    for (const m of all) {
-      if (m.verb !== "put" || m.to === null) continue;
-      const rib = Number(m.to.slice(1)), { x, y, wide, high } = this.bayAt(rib), hot = m === into, hit = struck.has(rib);
-      t.save(); t.beginPath(); t.roundRect(x - wide / 2, y - high / 2, wide, high, 4 * z); t.fillStyle = hot || hit ? TAKES.bright : TAKES.fill; t.fill(); t.lineWidth = (hot ? 3 : hit ? 2.4 : 1.5) * z; t.strokeStyle = hot ? "#ffffff" : hit ? TAKES.edge : TAKES.line; t.stroke(); t.restore();
+    const puts = all.filter((m) => m.verb === "put" && m.to !== null), into = this.placed === null ? undefined : puts.find((m) => m.key === this.aimed), struck = this.targets(this.asIs), seats = this.seatsOf(puts), own = this.grab === null || puts[0] === undefined ? undefined : (foeOf(this.asIs, puts[0].who) ?? thingOf(this.asIs, puts[0].who))?.rib;
+    // Where it stands already it may stand as well, and where a caught ship comes loose by it there is no frame (asked for so, 2026-12-24).
+    for (const { rib, hot } of [...puts.map((m) => ({ rib: Number(m.to!.slice(1)), hot: m === into })), ...(own == null ? [] : [{ rib: own, hot: false }])]) {
+      const at = seats.get(rib); if ((at?.loose.length ?? 0) > 0) continue;
+      const gives = this.grab === null ? [] : [...new Set((at?.gives ?? []).map((q) => q.says))];
+      this.frames(t, rib, hot ? "into" : gives.length > 0 ? "gives" : struck.has(rib) ? "struck" : "open", struck.has(rib));
       if (!hot && this.before(this.outlook?.then ?? this.asIs, rib) === null) this.framed.add(rib);
+      if (gives.length > 0) this.gained.set(rib, this.gainAt(t, rib, gives));
     }
+  }
+  private frames(t: CanvasRenderingContext2D, rib: number, how: "open" | "struck" | "gives" | "into" | "spoken", hit = false): void {
+    const z = this.z, { x, y, wide, high } = this.bayAt(rib), [fill, line, width] = { open: [TAKES.fill, TAKES.line, 1.5], struck: [TAKES.bright, TAKES.edge, 2.4], gives: [hit ? TAKES.bright : GAINS.fill, GAINS.line, 2.8], into: [TAKES.bright, "#ffffff", 3], spoken: [GAINS.quiet, GAINS.edge, 1.5] }[how] as [string, string, number];
+    t.save(); t.beginPath(); t.roundRect(x - wide / 2, y - high / 2, wide, high, 4 * z); t.fillStyle = fill; t.fill(); t.lineWidth = width * z; t.strokeStyle = line; t.stroke(); t.restore();
+  }
+  /** What may be had at each bay for what is carried, by the bay. */
+  private seatsOf(puts: readonly Move[]): ReadonlyMap<number, Seating> { return new Map((puts[0] === undefined ? [] : (this.o.rules.seats?.(this.asIs, puts[0].who) ?? [])).map((q) => [q.rib, q])); }
+  private freesAt(all: readonly Move[]): ReadonlySet<number> { return new Set([...this.seatsOf(all.filter((m) => m.verb === "put")).values()].flatMap((q) => (q.loose.length > 0 ? [q.rib] : []))); }
+  /** What is to be had at a bay in its two or three words, over its frame or under it, on no number and no name (asked for so, 2026-12-24). */
+  private readonly gained = new Map<number, { readonly lines: readonly string[]; readonly x: number; readonly y: number; readonly px: number }>();
+  private gainAt(t: CanvasRenderingContext2D, rib: number, says: readonly string[]) {
+    const px = this.phone ? 12 : Math.max(16, 19 * this.z), { x, y, wide, high } = this.bayAt(rib), lines = says.flatMap((q) => fold(t, q, wide, px, "serif", 700)); t.save(); t.font = font(px); const widest = lines.reduce((a, b) => (t.measureText(b).width > t.measureText(a).width ? b : a)); t.restore();
+    return { lines, x, y: this.row(t, widest, px * lines.length, { x, y, r: high / 2 }), px };
   }
   /** The frame of a bay: as wide as the bay, in the row where what is carried will stand. */
   private bayAt(rib: number): Spot & { readonly wide: number; readonly high: number } { const { top, bottom } = rowIn({ w: this.w, h: this.h }); return { x: this.frontOf(rib).x, y: (top + bottom) / 2, wide: this.o.her.place(`front:${rib}`)?.wide ?? 0.8 * Math.abs(this.rib(1).x - this.rib(0).x), high: bottom - top }; }

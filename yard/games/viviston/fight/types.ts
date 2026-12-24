@@ -524,6 +524,8 @@ export type Seat<N> = {
   bays(c: C, a: Hand, n: N): readonly number[];
   /** What it gives there, in two or three words: "Pull {was} to {is}". */
   readonly text: string;
+  /** For what works only while the ship stays caught: said in place of `text` where it would not be any more as the turn ends. */
+  readonly lasts?: string;
   /** Its numbers if `id` stands where it stands now; null: it gives nothing there. */
   n(c: C, a: Hand, n: N, id: string): Numbers | null;
 };

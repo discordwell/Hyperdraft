@@ -12,6 +12,9 @@ export const C = {
 /** The one light of all that takes what is carried: a bay, a cubicle, a ship, and on every other page as well. `bright` and `edge`: where a blow comes down (asked for so, 2026-12-24). */
 export const TAKES = { fill: "rgba(255,226,190,.09)", bright: "rgba(255,226,190,.2)", line: "rgba(255,226,190,.55)", edge: "rgba(255,226,190,.95)" } as const;
 
+/** The same frame round a bay where a part of hers does something for what stands there, in the green of its words (asked for so, 2026-12-24). */
+export const GAINS = { fill: "rgba(143,188,178,.2)", line: "rgba(176,226,213,.95)", quiet: "rgba(143,188,178,.1)", edge: "rgba(143,188,178,.6)", words: "#bfeade" } as const;
+
 const SERIF = '"Averia Serif", Georgia, serif', SANS = '"Averia Sans", "Trebuchet MS", sans-serif', ORDER = '"Bodoni", "Bodoni 72", Didot, serif';
 export type Face = "serif" | "sans" | "order";
 const FACE: Readonly<Record<Face, string>> = { serif: SERIF, sans: SANS, order: ORDER };
