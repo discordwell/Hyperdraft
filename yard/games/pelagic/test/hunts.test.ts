@@ -98,7 +98,9 @@ describe("the hunts", () => {
   it.each(FIGHTS.map((f) => f.key))("%s, met by one who only waits: nothing hurts her on turn 1, its kin come on their turns, and its frenzy is the worst of it", (key) => {
     const hunter = hunterIn(key);
     const frenzy = fallFoe(hunter).stages!.frenzies;
-    let s = fightOf(game, fightId(key), STARTER.map(idOf), { hp: 1_000_000, act: FIGHTS.find((f) => f.key === key)!.act });
+    // Carmine's ink turns him once her draw pile has run out, and that is another test (own.test.ts).
+    const deck = HUNTER_SPECS[key]!.own?.word === "inks" ? Array.from({ length: 6 }, () => STARTER).flat() : STARTER;
+    let s = fightOf(game, fightId(key), deck.map(idOf), { hp: 1_000_000, act: FIGHTS.find((f) => f.key === key)!.act });
     // In the acts after the first her stones' colours are chosen before all else.
     if (legalAction(game, s, "endTurn:") === null) s = act(game, s, legalActions(game, s)[0]!.key).state;
     const lost: number[] = [];

@@ -16,6 +16,6 @@ const ways: Readonly<Record<string,Goes>> = {
   'a2-swallower': 'sleeps', 'a2-first-cold': 'slack', 'a2-giant': 'slack', 'a2-seal': 'sleeps', 'a2-phronima': 'folds',
   'a3-first-frozen': 'slack', 'a3-phantom': 'slack', 'a3-first-slime': 'apart', 'a3-rattails': 'apart', 'a3-brisinga': 'apart', 'a3-first-shells': 'folds', 'a3-spider': 'folds', 'a3-wavers': 'folds', 'a3-carrier': 'folds', 'a3-goosebeak': 'sleeps',
   'a1-mackerel': 'ploughs', 'a2-first-lamp': 'dims', 'a2-red': 'dims',
-  'boss-1': 'ploughs', 'boss-1b': 'ploughs', 'boss-1c': 'sleeps', 'boss-1d': 'sleeps', 'boss-2': 'dims', 'boss-2b': 'sleeps', 'boss-2c': 'slack', 'boss-2d': 'sleeps', 'boss-3': 'slack',
+  'boss-1': 'ploughs', 'boss-1b': 'ploughs', 'boss-1c': 'sleeps', 'boss-1d': 'sleeps', 'boss-2': 'dims', 'boss-2b': 'sleeps', 'boss-2c': 'slack', 'boss-2d': 'sleeps', 'boss-3': 'slack', 'boss-3b': 'slack', 'boss-3c': 'slack',
 }
 export const goes = (hunt: string): Goes => ways[hunt] ?? 'over'

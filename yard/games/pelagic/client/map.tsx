@@ -223,7 +223,7 @@ export function SeaMap(props: { readonly map: MapFacts; readonly act: number; re
       {alive && !dark && <Drift ways={drifts} />}
       {map.stops.some((s) => s.kind === "last" && props.next.includes(s.id)) && <i data-calls="boss" aria-hidden="true" style={{ left: chart.boss.x - 1.3 * chart.boss.rx, top: chart.boss.y - 1.7 * chart.boss.ry, width: 2.6 * chart.boss.rx, height: 3.4 * chart.boss.ry }} />}
       {map.stops.map((s) => { const p = chart.at(s.id); return <Lives key={s.id} stop={s} act={act} how={s.been ?? (s.id === map.at ? "taken" : next.split(" ").includes(s.id) ? "next" : "ahead")} x={p.x} y={p.y} w={picture.w} h={picture.h} pointed={pointed === s.id} pressed={pressed === s.id} />; })}
-      <RunMap map={map} open={open} w={chart.w} h={chart.h} glyphs={mapGlyphs()} direction="down" legend={false} inks={UNSEEN} drawn={drawn} {...(it !== null || dark ? { here: "" } : {})} />
+      <RunMap map={map} open={open} w={chart.w} h={chart.h} glyphs={mapGlyphs()} direction="down" legend={false} inks={UNSEEN} drawn={drawn} who={Object.fromEntries(map.stops.flatMap((s) => (s.kind === "last" && s.name !== undefined ? [[s.id, { name: s.name, head: () => null }]] : [])))} {...(it !== null || dark ? { here: "" } : {})} />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { HUNTER_SPECS } from "../../content/foes.ts";
 import { FIGHTS } from "../../content/keys.ts";
+import type { FallView } from "../../mechanics/fall/observe.ts";
 import { payloadText } from "../../mechanics/types.ts";
 import type { Given } from "../../test/helpers/water.ts";
 import { Water } from "../../test/helpers/water.ts";
@@ -34,7 +35,7 @@ function boardIn(s: PgState): Board | null {
   return boardOf(store.getSnapshot().model);
 }
 
-type Turn = { readonly was: Board; readonly now: Board | null };
+type Turn = { readonly was: Board; readonly now: Board | null; /** The fall as `now` has it. */ readonly fall: FallView | null };
 type Sent = Omit<FallPayload["orders"][number], "follower">;
 /** `turns` turns of a hunt as the page has them, with those `sends` picks sent to strike, or to do `as`, one for each turn where it is several; `hp` hers as it begins, `hurt` what the hunter has lost by then. */
 function turns(given: Given, count: number, sends: (ready: readonly number[]) => readonly number[], as: Sent | readonly Sent[] = { kind: "s" }, hp?: number, hurt = 0): readonly Turn[] {
@@ -54,13 +55,15 @@ function turns(given: Given, count: number, sends: (ready: readonly number[]) =>
     if (!r.ok) throw new Error(r.reason);
     const next = engine.observe(r.state);
     const goes = next.screen.view === "encounter";
-    out.push({ was, now: goes ? boardIn({ ...r.state, draft: NO_DRAFT }) : null });
+    out.push({ was, now: goes ? boardIn({ ...r.state, draft: NO_DRAFT }) : null, fall: goes ? mechOf(next)!.fall : null });
     if (!goes) break;
     state = { ...r.state, draft: NO_DRAFT };
   }
   return out;
 }
 const FLOOR = ["grouper", "wreckfish", "rockfish", "goatfish", "krill"] as const;
+/** A deck that does not run out while a test lasts. */
+const DEEP = Array<string>(40).fill("krill");
 const all = (ids: readonly number[]): readonly number[] => ids;
 const none = (): readonly number[] => [];
 
@@ -277,8 +280,8 @@ describe("a hunter's own rule on the page", () => {
   });
 
   it("each boss says from its first turn what turns its fight, until that has", () => {
-    for (const hunt of ["boss-1", "boss-2", "boss-2b", "boss-3"]) {
-      const { was, now } = turns({ hunt, floor: FLOOR }, 1, none)[0]!;
+    for (const hunt of ["boss-1", "boss-2", "boss-2b", "boss-3", "boss-3b", "boss-3c"]) {
+      const { was, now } = turns({ hunt, floor: FLOOR, food: hunt === "boss-3b" ? 20 : 0, ...(hunt === "boss-3c" ? { deck: DEEP } : {}) }, 1, none)[0]!;
       // Mother Holdfast has five arms round her at the end of turn 3 where nobody guards.
       for (const b of hunt === "boss-2b" ? [was] : [was, now!]) expect([b.hunter!.own!.later?.length ?? 0, b.hunter!.own!.turned, b.hunter!.own!.turns], hunt).toEqual([expect.toSatisfy((n: number) => n > 20), false, false]);
     }
@@ -356,6 +359,32 @@ describe("a hunter's own rule on the page", () => {
       if (alone.length === 1 && alone[0]!.eaten !== null) expect(was.lanes.filter((l) => l.ref === "h").map((l) => l.lands)).toEqual(was.lanes.filter((l) => l.ref === "h").map((l) => l.amount));
     }
     expect([...sides].sort()).toEqual(["hers", "his"]);
+  });
+
+  it("what Carmine is shown to take of the whale is gone the turn after and in his strikes for good; what hers eat first he has not", () => {
+    for (const [floor, his] of [[["grouper^9"], 4], [["grouper^9", "rockfish^9", "goatfish^9"], 0]] as const)
+      for (const { was, now } of turns({ hunt: "boss-3b", floor, food: 24, health: 200 }, 3, all, { kind: "e" }, 400)) {
+        expect([was.hunter!.fate, was.hunter!.ate, now!.food.now]).toEqual([{ word: "whale", wants: 6 }, his, was.food.after]);
+        expect([was.hunter!.eats!.gives, now!.hunter!.grown.now - was.hunter!.grown.now]).toEqual([his / 2, his / 2]);
+      }
+  });
+
+  it("what Carmine's ink is shown to take of her draw pile is gone the turn after, and what it is shown to leave she draws", () => {
+    const cleared = new Set<number>();
+    for (const floor of [["krill"], ["sperm-whale^25"], ["sperm-whale^50", "sperm-whale^50"]]) {
+      // The table is set in the middle of a turn, so what lies under his ink in the first is no card of it.
+      const [first, ...rest] = turns({ hunt: "boss-3c", floor, deck: DEEP, health: 900 }, 4, all, { kind: "s" }, 400);
+      const gone = first!.fall!.inked.map((c) => c.card);
+      for (const { was, fall } of rest) {
+        const fate = was.hunter!.fate;
+        if (fate?.word !== "inks") throw new Error("no ink");
+        const [left, lost] = [fate.lie.filter((c) => c.lacks === 0), fate.lie.filter((c) => c.lacks > 0)];
+        gone.push(...lost.map((c) => c.card));
+        cleared.add(left.length);
+        expect([fate.lie.length, fall!.inked.map((c) => c.card), left.filter((c) => !fall!.hand.some((h) => h.card === c.card))]).toEqual([2, gone, []]);
+      }
+    }
+    expect([...cleared].sort()).toEqual([0, 1, 2]);
   });
 
   it("Carmine rises with the health his second bar said, his pack in him and none of it left", () => {
