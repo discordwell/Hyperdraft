@@ -198,6 +198,8 @@ export type TurnAhead = {
   readonly cars: readonly CarWork[];
   readonly acts: readonly FoeWork[];
   readonly cows: readonly CowsClimb[];
+  /** The cards of the carriages her own cards destroy as the turn ends and in the pass after it: those a foe does are its act's (`FoeWork.loses`), and a fire's in `fire`. */
+  readonly loses: readonly number[];
   /** Foes that come in by then (the Company Town's next model, the one a felled foe becomes), each with the health it comes with (`came`), what the next pass leaves it (`hp`) and the flatcar it stands on (`on`), null for none. */
   readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number; readonly hp: number; readonly on: number | null }[];
   /** The foes that fall by then and join the train (language.ts `hire`), in order. */
@@ -316,6 +318,7 @@ type Read = {
   readonly cars: readonly CarWork[];
   readonly acts: readonly FoeWork[];
   readonly cows: readonly CowsClimb[];
+  readonly loses: readonly number[];
   readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number; readonly on: number | null }[];
   readonly hires: readonly Hires[];
   readonly starts: NextTurn;
@@ -399,6 +402,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   const cars: Write<CarWork>[] = [];
   const acts: Write<FoeWork>[] = [];
   const cows: CowsClimb[] = [];
+  const wrecks: number[] = [];
   const arrives: { readonly foe: number; readonly key: string; readonly came: number }[] = [];
   const hires: Hires[] = [];
   /** How the next turn starts, as it does: a carriage that burns up may be back by then, and the foes may have taken one. */
@@ -570,7 +574,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         break;
       case "loose":
       case "saved":
-        act?.loses.push(card!);
+        (act?.loses ?? wrecks).push(card!);
         break;
       case "uncouple":
         break;
@@ -838,6 +842,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     cars,
     acts,
     cows,
+    loses: wrecks,
     arrives: arrives.map((x) => ({ ...x, on: standsOn(s, x.foe) })),
     hires,
     // Regression (a stranger's look, 2026-12-24): of four passes promised it said the two it took to win.
@@ -1085,6 +1090,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     cars: r.cars,
     acts: r.acts,
     cows: r.cows,
+    loses: r.loses,
     arrives: r.arrives.map((x) => ({ ...x, hp: r.hp.get(x.foe)! })),
     hires: r.hires,
     starts: r.starts,
@@ -1285,6 +1291,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
     cars: [],
     acts: [],
     cows: [],
+    loses: [],
     arrives: [],
     hires: [],
     starts: AS_EVER,

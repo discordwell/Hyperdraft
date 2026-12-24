@@ -21,7 +21,7 @@ import { changesAt } from "../mechanics/train/foe-words/bets.ts";
 import type { FlatcarView } from "../mechanics/train/view.ts";
 import { COMING_DOWN } from "../mechanics/train/view.ts";
 import type { FoeWork } from "../mechanics/train/forecast.ts";
-import type { FoeCar, FoeData, FoeRole, Lever } from "../mechanics/types.ts";
+import type { FoeCar, FoeData, FoeRole, Lever, StandingName } from "../mechanics/types.ts";
 import { THROUGH, TRAIN } from "../mechanics/types.ts";
 import { carWords } from "../mechanics/train/words.ts";
 import { FOE_CAR, isFoeCar } from "../mechanics/train/foe-words/cars.ts";
@@ -787,6 +787,17 @@ const cardData = dataOf(game);
 
 /** Whether a card's car is a dead car: it has no train data (a junk card: a Cinder, the Ear Tag), so it fires nothing. */
 export const deadCar = (kind: string): boolean => cardData(kind) === null;
+
+/** What holds only while she plays: on the cards she plays and couples, and on what she does with her train. */
+const IN_HER_TURN: ReadonlySet<StandingName> = new Set<StandingName>(["moves", "bothLines", "freeLays", "freeBack", "cheaper", "comesBack", "oweHealth", "playCinders", "swingLay"]);
+/**
+ * Whether all that a card does coupled is for her own turn, so that one laid does nothing before her next. Regression (a
+ * stranger's look, 2026-12-24): a Moove Over just laid said she can move her carriages, and no carriage could be moved.
+ */
+export function waitsForHerTurn(kind: string, tier: number): boolean {
+  const acts = cardData(kind)?.coupled[tier > 0 ? 1 : 0] ?? [];
+  return acts.length > 0 && acts.every((a) => a.do === "while" && IN_HER_TURN.has(a.what));
+}
 
 /** A card's paint, by its kind (the card's `mech.train.paint`), or null. */
 export function paintOf(kind: string | null): Paint | null {

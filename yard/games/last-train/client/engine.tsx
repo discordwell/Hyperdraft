@@ -63,7 +63,7 @@ import { betsOn } from "../mechanics/train/foe-words/bets.ts";
 import { burstIn } from "../mechanics/train/foe-words/bursts.ts";
 import { asNow } from "../mechanics/train/foe-words/table.ts";
 import { decoyAt, foesCar } from "../mechanics/train/foe-words/cars.ts";
-import { foeDataOf } from "../mechanics/train/data.ts";
+import { dataOf, foeDataOf } from "../mechanics/train/data.ts";
 import { actAhead, aimAhead, layAhead, liftAhead, playAhead, movesAfter, movesAgain, turnAhead } from "../mechanics/train/forecast.ts";
 import { holding, holdsNow } from "../mechanics/train/holds.ts";
 import { idleNow } from "../mechanics/train/idle.ts";
@@ -74,7 +74,8 @@ import { isCopied } from "../mechanics/train/foe-words/copies.ts";
 import { ctxOf, trainIn } from "../mechanics/train/port.ts";
 import { boltedHolds, boltedOf } from "../mechanics/train/bolted.ts";
 import { fightFlatcars, trainCount } from "../mechanics/train/carriages.ts";
-import { ridesNext } from "../mechanics/train/carry.ts";
+import type { Rides } from "../mechanics/train/carry.ts";
+import { ridesNext, ridesWith } from "../mechanics/train/carry.ts";
 import type { LineNow } from "../mechanics/train/lines-now.ts";
 import { linesNow } from "../mechanics/train/lines-now.ts";
 import { NO_MARKS, marksAt } from "../mechanics/train/marks.ts";
@@ -258,6 +259,12 @@ function movesNow(es: EncSim, ts: TrainState): readonly Action[] {
 
 const NAMELESS = (): string => "";
 
+/** Whether the card coupled there is what lets her couple on a loaded carriage. */
+function letsSwing(s: GameState, flatcar: number): boolean {
+  const uid = s.screen.screen === "encounter" ? (s.screen.enc.mech?.[TRAIN] as unknown as TrainState | undefined)?.cars[at(flatcar)] : undefined;
+  const c = uid === undefined ? undefined : s.run.deck[uid as unknown as CardUid];
+  return c !== undefined && dataOf(game)(c.card)?.coupled[c.tier > 0 ? 1 : 0].some((a) => a.do === "while" && a.what === "swingLay") === true;
+}
 /** A lay and a lift as the train's own acts (core `Mechanic.acts`). */
 const actOf = (a: LtAction & { readonly t: "lay" | "lift" }): Action => ({ t: "mech", id: TRAIN, payload: a.t === "lay" ? layPayload(a) : liftPayload(a.card) });
 
@@ -865,13 +872,13 @@ const OWN: ReadonlySet<Action["t"]> = new Set([
   "buyCard", "buyRelic", "removeCard", "tradeCard", "leaveFence", "offDuty", "upgrade", "copyCard", "finishStudy", "letGo", "mech",
 ]);
 
-/** The run's train as it stands between fights: the cards most often on it, and who rides. */
-function trainOf(g: Game, run: RunState): RunTrain {
+/** The run's train as it stands between fights: the cards most often on it, those that start the next one coupled (`stay`), and who rides. */
+function trainOf(g: Game, run: RunState, stay: readonly Rides[] = []): RunTrain {
   const r = trainRunOf(run);
   const { bills = [] } = roadOf(r);
   const n = r === null ? 0 : fightFlatcars(trainTuning(g), r, boltedOf(g, run));
   return {
-    cars: standsOnTrain(run, r, n, boltedHolds(boltedOf(g, run), "boxcars", 0)).map((uid) => ({ kind: uid === null ? null : String(run.deck[uid as CardUid]!.card), billed: uid !== null && bills.includes(uid) })),
+    cars: standsOnTrain(run, r, n, boltedHolds(boltedOf(g, run), "boxcars", 0)).map((uid) => ({ kind: uid === null ? null : String(run.deck[uid as CardUid]!.card), billed: uid !== null && bills.includes(uid), ...(stay.some((l) => l.card === uid && l.stands) ? { stays: true } : {}) })),
     riders: (r?.riders ?? []).filter(isRider),
     ...(hauled(run) ? { hauled: true } : {}),
   };
@@ -965,10 +972,12 @@ export const engine: Engine<Shape> = {
     const start = startAt(s);
     const { run } = s.inner;
     const known = stopsAhead(g, run);
-    const road: RoadObs | null = train === null ? null : { stop: s.inner.screen.screen === "encounter" ? null : stopNow(g, run), train: trainOf(g, run), ...(known === null ? {} : { known }), ...s.did };
+    const fights = s.inner.screen.screen === "encounter";
+    const stay = train === null || fights ? [] : ridesWith(g, run, train);
+    const road: RoadObs | null = train === null ? null : { stop: fights ? null : stopNow(g, run), train: trainOf(g, run, stay), ...(known === null ? {} : { known }), ...s.did };
     const { bills = [] } = roadOf(train);
     const aboard = (train?.riders ?? []).filter(isRider).map((key) => ({ key, name: RIDERS[key].name, text: carriedWords(g, RIDERS[key]) }));
-    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { count: trainCount(g, run, train), carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(s.went === undefined ? {} : { went: s.went }), bosses: g.content.acts.map((a) => String(bossCase(g, { ...run, act: a.act }))) };
+    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { count: trainCount(g, run, train), carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(stay.length === 0 ? {} : { labelled: stay.map(({ card, stands }) => ({ card, stands })) }), ...(s.went === undefined ? {} : { went: s.went }), bosses: g.content.acts.map((a) => String(bossCase(g, { ...run, act: a.act }))) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {
@@ -1028,13 +1037,14 @@ export const engine: Engine<Shape> = {
     left: (p, s) => withOpened(p, s.inner),
   },
   // A player of the pack reads `inner`. A turn it plays in a fight ends on a payload: here, each card the payload lays is
-  // laid on its flatcar, in flatcar order, then the whistle. Every other key is the pack's own.
+  // laid on its flatcar, in flatcar order, but over the card that lets her couple on a loaded one (All Change!) last, for it
+  // goes then; and then the whistle. Every other key is the pack's own.
   pack: {
     state: (s) => s.inner,
-    route: (_s, keys) =>
+    route: (s, keys) =>
       keys.flatMap((k): ActionKey[] => {
         const w = k.startsWith(END) ? parsePayload(k.slice(END.length)) : null;
-        if (w !== null) return [...w.lays.map(layKey), endKey(w.lever)];
+        if (w !== null) return [...w.lays.filter((l) => !letsSwing(s.inner, l.flatcar)), ...w.lays.filter((l) => letsSwing(s.inner, l.flatcar))].map(layKey).concat(endKey(w.lever));
         // A card laid or taken back inside the turn has the page's own short key.
         const own = k.startsWith(MECH) ? k.slice(MECH.length) : "";
         return [(own.startsWith("lay:") || own.startsWith("lift:") ? own : k) as ActionKey];

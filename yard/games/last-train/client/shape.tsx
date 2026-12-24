@@ -81,8 +81,8 @@ export type LtState = {
 /** A stop she took, by what the chart draws of it (core `MapStopView`): its kind, and the marks of the case that stood there. */
 export type StopSeen = { readonly kind: string; readonly marks?: readonly string[] };
 
-/** A carriage of the train as it stands between fights: its card's kind, null for a bare one, and whether the Devil's bill is on it. */
-export type Coupled = { readonly kind: string | null; readonly billed: boolean };
+/** A carriage of the train as it stands between fights: its card's kind, null for a bare one, and whether the Devil's bill is on it. `stays`: it starts the next fight coupled (Carry On). */
+export type Coupled = { readonly kind: string | null; readonly billed: boolean; readonly stays?: true };
 /** The run's own train between fights (mechanics/road/train.ts): its carriages front to back and who rides on it, in the order they got on. `hauled`: the Hangman has her back carriage behind his own engine. */
 export type RunTrain = { readonly cars: readonly Coupled[]; readonly riders: readonly RiderKey[]; readonly hauled?: true };
 /** `collected`: the train as it was before the Devil took what his bills were on. `lost`: the Hangman took her back carriage. `healed`: what she healed as an act started. */
@@ -212,6 +212,8 @@ export type LtObs = {
   readonly aboard?: readonly Aboard[];
   /** The cards of hers with one of the Devil's bills of sale on, by uid, in a fight too. Absent: none. */
   readonly billed?: readonly number[];
+  /** Between fights, the cards that start the next one coupled, front first; `stands` false: there is no carriage for it as the train is now, and it goes into the draw pile (carry.ts `ridesWith`). Absent: none, and in a fight, which has its own (`FightObs.stays`). */
+  readonly labelled?: readonly { readonly card: number; readonly stands: boolean }[];
   /** The stops she took in each act behind her (`LtState.went`). */
   readonly went?: readonly (readonly StopSeen[])[];
   /** Who waits at the end of each act this run, by the case of the fight, Act 1's first (core run/deal.ts). Absent: each act's own. */

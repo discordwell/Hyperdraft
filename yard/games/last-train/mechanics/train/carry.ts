@@ -9,7 +9,7 @@
 //   place goes into the draw pile, as any card does.
 // - `rideOver`: they stand there as a fight starts. None activates as it does: the first pass comes to them.
 
-import type { CardUid, EncSim, RunState } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, Game, RunState } from "../../../../packages/core/src/index.ts";
 import type { Lay, TrainCtx, TrainRun, TrainState, Who } from "../types.ts";
 import { at } from "../types.ts";
 import { boltedHolds, boltedOf } from "./bolted.ts";
@@ -50,16 +50,24 @@ export function standsOn(run: RunState, r: TrainRun, carried: readonly Lay[], fl
   return cards.slice(0, free.length).map(({ card }, i) => ({ card, flatcar: free[i]! }));
 }
 
-/** The cards that would start the next fight coupled, with whether each finds a place on the train as the run stands: what the page says of them before the fight is won. */
-export function ridesNext(es: EncSim, s: TrainState, r: TrainRun): readonly (Lay & { readonly stands: boolean })[] {
-  const carried = ridesOn(es, s);
+/** A card that starts the next fight coupled, and whether it finds a place on the train as the run stands. */
+export type Rides = Lay & { readonly stands: boolean };
+function placed(game: Game, run: RunState, r: TrainRun, carried: readonly Lay[]): readonly Rides[] {
   if (carried.length === 0) return [];
-  const home = caseDataOf(es.game, es.enc.caseId)?.bringsBackCar === true;
-  const bolted = boltedOf(es.game, es.run);
-  const stand = standsOn(es.run, r, carried, fightFlatcars(trainTuning(es.game), home ? { ...r, backCar: "home" } : r, bolted), boltedHolds(bolted, "boxcars", 0));
-  const berths = berthCards(es.run, r).map((b) => b.card);
+  const bolted = boltedOf(game, run);
+  const stand = standsOn(run, r, carried, fightFlatcars(trainTuning(game), r, bolted), boltedHolds(bolted, "boxcars", 0));
+  const berths = berthCards(run, r).map((b) => b.card);
   return carried.map((l) => ({ ...l, stands: berths.includes(l.card) || stand.some((x) => x.card === l.card) }));
 }
+
+/** The cards that would start the next fight coupled were this one won now: what the page says of them before it is. */
+export function ridesNext(es: EncSim, s: TrainState, r: TrainRun): readonly Rides[] {
+  const home = caseDataOf(es.game, es.enc.caseId)?.bringsBackCar === true;
+  return placed(es.game, es.run, home ? { ...r, backCar: "home" } : r, ridesOn(es, s));
+}
+
+/** The cards that start the next fight coupled, between fights: what the last one kept, of the cards she still has. */
+export const ridesWith = (game: Game, run: RunState, r: TrainRun): readonly Rides[] => placed(game, run, r, (r.carried ?? []).filter((l) => run.deck[l.card as CardUid] !== undefined));
 
 /** What rode over from the last fight stands on the train as this one starts. The cards leave the draw pile before the first draw (turn.ts `turnStarts`). */
 export function rideOver(es: EncSim, s: TrainState, r: TrainRun, boxcars: number): void {

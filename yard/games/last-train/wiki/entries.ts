@@ -275,7 +275,7 @@ const PLAIN: Readonly<Record<TermId, string>> = {
   drag: "The last cards on your train do nothing. With 1, only the last one; with 3, the last three. It stays until you do something about it.",
   highball: "Pull the lever for 1 energy as you end your turn, and your whole train goes to work once more. It leaves you some burnt coal to deal with later.",
   "wide-open": "Pull the lever all the way for 3 energy. Your train catches fire and does the work of two, now and next turn. Then it is gone.",
-  alight: "That card on your train is on fire. It works twice each time instead of once, and at the end of your next turn it is gone.",
+  alight: "That card on your train is on fire. When your whole train goes to work it works twice, not once, and at the end of your next turn it is gone.",
   "cows-aboard": "Cows riding on a card of your train. Each one makes every damage and every shield number on it 1 bigger.",
   cinder: "A piece of burnt coal among your cards. You can't use it, and if it is still in your hand when your turn ends it burns you for 2.",
   "ash-pan": "Where burnt coal waits. When your cards are shuffled it all goes in with them, and you draw it again.",
