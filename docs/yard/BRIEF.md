@@ -5729,3 +5729,33 @@ On the rope that ran from a held attack to the foe, minutes after it was built:
 - On a slow line a fight was played to its end with the old figures, because the new ones came
   late. A figure that comes takes its place at once; until then its own dark outline stands
   there; a drawing that was replaced leaves the build.
+
+### 5.145 Undo, far more generous (2026-12-24)
+
+> I would like undo to be *much* more generous in regular mode, basically all the way up to the last act boss! It should also let you undo shopping decisions and choices when you haven't moved on yet
+
+- On Regular: back as far as one likes, over draws, enemy turns, whole fights and stops, also
+  from a lost run, to the moment after the last act boss one beat. The luck stays the same.
+- On both difficulties: whatever one chose at a stop (a purchase, a card, a relic, a rest, an
+  event's choice) goes back until one sets out for the next stop, also from the map. On Hard
+  only a choice that showed something nobody could know stands.
+- One press is one step; holding the button opens the way back, a line for each turn and stop,
+  and it leads forward again until something new is done.
+- This takes back, for Regular, that a reveal ends what can be undone.
+
+### 5.146 Chains of events (2026-12-24)
+
+Of HOLD FAST's events:
+
+> there are too many that have "this will affect something in the future options." These options aren't themselves bad but [...] the number of events is insufficent for the # of chains
+
+- Counted: sixteen events that stand by themselves, nine that only come back; five of the seven
+  of act 1 offered a chain, an act has two event stops, and a return took one of them. Of the
+  runs with two chains begun, one in four lost one, and in half of them the second act showed
+  nothing but returns.
+- For every game with chains: whoever comes back is seen on the map from the start of the act
+  he is due in and takes no event's place; at most one event in three of an act offers a chain,
+  and nobody is offered a second in the same act; the choice says who comes back and when. An
+  effect kept "for the next fight" twice counts twice.
+- Count it for a new game before its events are written: event stops a run, chains offered,
+  returns, and how many new events a run shows.
