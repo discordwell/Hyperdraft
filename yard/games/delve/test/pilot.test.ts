@@ -291,7 +291,7 @@ both(
 );
 
 both(
-  "Raise the Fold set before the walls it heals (promise 28)",
+  "Ring Wall set before the walls it heals (promise 28)",
   {
     // 2026-12-23: a run's deck behind the hand, since a wall under the Fold hits or is mended by where a card is laid, and
     // the Brace alone was one card a turn to lay.
@@ -391,7 +391,7 @@ describe("the run's first choice: a road's card taken (promise 31; content first
 
 // ---- the forge between fights (promise 23; ask T5-forge-fold) ---------------------------------------------------------
 
-describe("the forge raises the Raise the Fold that counts, never the other (rule course.fold-strike: two Folds do not add up)", () => {
+describe("the forge raises the Ring Wall that counts, never the other (rule course.fold-strike: two Folds do not add up)", () => {
   /** A run holding two Folds, one raised, and ore for one raise, at the forge's offers. */
   function twoFolds(): { readonly run: GameState["run"]; readonly offered: readonly LegalAction[] } {
     const s = newRun(pack, { seed: seed(1), difficulty: "hard", deck: (["fold", "fold", "wall", "wall", "pick"] as const).map((k, i) => ({ card: kindId(k), upgraded: false, tier: k === "fold" && i === 1 ? 2 : 1 })) });

@@ -72,7 +72,7 @@ export const hints: Hints = {
     shrine_walker: "Organ Blast is three hits, and each of them grows every time it plays. Finish this one fast rather than ride for a bigger line.",
     knight_captain: "Have your Block up on turns 2, 5 and 8, when his Great Hammer comes. If you want to ride, do it the turn after, when he hits for much less.",
     pay_wagon: "Its own men take it apart: play enough Block to stop each of them, and he tears a plate off. Every plate makes its next shots harder, so start only when you can finish it in a turn or two. When a landing can finish it, land on the man next to the Wagon, so the hit goes through only him.",
-    town_clock: "Count before your first trick. Three o'clock costs you 3 and eleven costs you 11, but two tricks more and it is one o'clock. Block doesn't stop it, so leave Block cards in your hand and play tricks.",
+    town_clock: "Count before your first trick. Eleven o'clock costs you 11 health on Hard and 6 on Regular, but two tricks more and it is one o'clock. Block doesn't stop it, so leave Block cards in your hand and play tricks.",
     unpaid: "Don't spend a landing on him alone. He hits once, for very little, and goes home, and if your Block stops him he hurts the Wagon for you.",
     many: "When he falls, two Handfuls crawl out, and each of them takes a spin off every landing. Have other tricks for the turn after.",
     handful: "Each one standing takes a spin off every landing. Land grinds, hand tricks or flips on them.",

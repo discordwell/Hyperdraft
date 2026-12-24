@@ -32,6 +32,11 @@ export const saysOf = (a: string): Proof["says"] => (/^Yes\b/.test(a) ? "yes" : 
 export const AT_PLAIN = "a1-first-boots";
 const USED: readonly CardKey[] = ["kickflip", "three_sixty", "frontside_180", "fifty_fifty", "tail_grab", "melon", "double_take", "stomp", "hair_trigger", "scout"];
 const DECK: readonly CardKey[] = [...USED, ...USED, ...Array.from({ length: 10 }, () => "ollie" as const)];
+/** The deck, and the cards of this hand that it holds too few of. */
+const deckFor = (hand: readonly CardKey[]): readonly CardKey[] => {
+  const has = (k: CardKey): number => DECK.filter((x) => x === k).length;
+  return [...DECK, ...hand.filter((k, i) => hand.slice(0, i + 1).filter((x) => x === k).length > has(k))];
+};
 /** Health enough that nobody falls who is not meant to. */
 const PLENTY = 900;
 
@@ -47,9 +52,11 @@ export type Start = {
 
 /** Her first turn of a plain fight, with energy for all of it. */
 export function start(o: Start = {}): GameState {
-  const fixed = DECK.flatMap((k, i) => (o.fixed?.includes(k) === true ? [i] : []));
-  const s = fightOf(game, fight(AT_PLAIN), DECK, { fixed });
-  return edit(game, plantHand(game, s, o.hand ?? ["kickflip", "kickflip", "three_sixty", "fifty_fifty", "ollie"]), (es) => {
+  const hand = o.hand ?? ["kickflip", "kickflip", "three_sixty", "fifty_fifty", "ollie"];
+  const deck = deckFor(hand);
+  const fixed = deck.flatMap((k, i) => (o.fixed?.includes(k) === true ? [i] : []));
+  const s = fightOf(game, fight(AT_PLAIN), deck, { fixed });
+  return edit(game, plantHand(game, s, hand), (es) => {
     es.enc.enemies.splice(o.foes ?? 1);
     for (const e of es.enc.enemies) e.hp = e.maxHp = o.health ?? PLENTY;
     es.run.hp = es.run.maxHp = PLENTY;

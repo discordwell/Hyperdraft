@@ -80,7 +80,7 @@ export function plainFace(c: SortCardView): CardFace {
   const mark = c.tierMark ?? { word: null, plus: 0 };
   return {
     uid: c.uid,
-    title: mark.word !== null ? `${c.name} (${mark.word})` : `${c.name}${"+".repeat(Math.max(0, mark.plus - 1))}`,
+    title: mark.word !== null ? `${c.name} (${mark.word})` : c.name,
     text: c.text,
     kind: c.type,
     rarity: c.rarity,
@@ -88,6 +88,7 @@ export function plainFace(c: SortCardView): CardFace {
     glyph: null,
     cost: c.cost,
     upgraded: mark.plus > 0,
+    plus: mark.plus,
   };
 }
 

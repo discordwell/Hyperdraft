@@ -4,7 +4,9 @@
 import { expect } from "vitest";
 import type { ActNo, GameState } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { fight } from "../../content/keys.ts";
+import type { CardKey } from "../../content/keys.ts";
+import { STARTER, fight } from "../../content/keys.ts";
+import { POOL } from "../../mechanics/line/cards.ts";
 import type { Bar } from "../../mechanics/types.ts";
 import { barSize, emptyBar } from "../../mechanics/types.ts";
 import { plantHand } from "../helpers/fixture.ts";
@@ -84,6 +86,48 @@ export const PROOFS: Proofs = {
     },
   },
   // ---- landing --------------------------------------------------------------------------------------------------------
+  "trick-did-not-count": {
+    says: "fact",
+    shows: "one Kickflip brought back and played four times in a line counts whole, then half, then a quarter, then for nothing; a second Kickflip counts whole beside the first",
+    run: () => {
+      const s = start({ hand: ["kickflip", "kickflip"] });
+      const [one, two] = inHand(game, s, "kickflip") as [number, number];
+      const back = (x: GameState): GameState =>
+        edit(game, x, (es) => {
+          const p = es.enc.piles;
+          for (const pile of [p.window, p.unseen, p.discard]) if (pile.includes(one as never)) pile.splice(pile.indexOf(one as never), 1);
+          if (!p.hand.some((h) => h.uid === one)) p.hand.push({ uid: one as never, paired: false });
+        });
+      const played = (x: GameState, uid: number): GameState => act(game, x, legal(x).find((l) => l === `play:${uid}` || l.startsWith(`play:${uid}:`))!).state;
+      const points = [1, 2, 3, 4].map((n) => lineIn(game, Array.from({ length: n }).reduce<GameState>((x) => played(back(x), one), s)).trickPoints);
+      const each = points.map((p, i) => p - (points[i - 1] ?? 0)), whole = each[0]!;
+      expect(each).toEqual([whole, Math.round(whole / 2), Math.round(whole / 4), 0]);
+      expect(lineIn(game, played(played(s, one), two)).trickPoints).toBe(2 * whole);
+    },
+  },
+  "which-cards-block": {
+    says: "fact",
+    shows: "most of the pack's grinds have Block printed on them and some other cards do; each card of the starter that the answer names gives it when played, and no other does",
+    run: (a) => {
+      const all = Object.values(POOL), grinds = all.filter((c) => c.kind === "grind");
+      expect(grinds.filter((c) => c.block !== undefined).length).toBeGreaterThan(grinds.length / 2);
+      expect(all.filter((c) => c.kind !== "grind" && c.block !== undefined).length).toBeGreaterThan(0);
+      for (const k of new Set(STARTER)) expect(read(game, plays(start({ hand: [k] }), [k])).enc.player.block > 0, k).toBe(a.includes(POOL[k].name));
+    },
+  },
+  "cannot-play-a-card": {
+    says: "fact",
+    shows: "a turn's energy; with none left a card that costs some is not to be played; a turn with grinds roped off takes a flip and no grind, the turn after both",
+    run: (a) => {
+      const plays1 = (s: GameState, k: CardKey): boolean => legal(s).some((l) => l.startsWith(`play:${inHand(game, s, k)[0]}`));
+      const s = start({ hand: ["kickflip", "fifty_fifty"] });
+      expect(a).toContain(`You get ${read(game, fightOf(game, fight(AT_PLAIN), STARTER)).enc.player.energy} a turn.`);
+      expect([plays1(s, "kickflip"), plays1(edit(game, s, (es) => void (es.enc.player.energy = 0)), "kickflip")]).toEqual([true, false]);
+      const roped = marked(s, { roped: true });
+      expect([plays1(roped, "kickflip"), plays1(roped, "fifty_fifty")]).toEqual([true, false]);
+      expect(lineIn(game, rides(roped)).roped).toBe(false);
+    },
+  },
   "when-to-land": {
     says: "fact",
     shows: "a foe felled does not hit in the turn that follows, and rides in a row cost the closing-in hits the answer names",

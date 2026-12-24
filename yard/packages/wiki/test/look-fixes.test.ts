@@ -329,7 +329,7 @@ describe("the fourth game's wiki data (games/delve/wiki)", async () => {
   it("says once that a card's words are the same at every level, and draws it no upgraded face", () => {
     const lode = model.cards.find((c) => c.def.name === "Struck Lode")!;
     const h = page(`cards/${lode.slug}.html`);
-    expect(visibleText(h)).toContain("The same words from Struck Lode (level 1) to Struck Lode (level 4).");
+    expect(visibleText(h)).toContain("The same words from Struck Lode to Struck Lode+++.");
     expect(h).not.toContain("cf-up");
   });
 
