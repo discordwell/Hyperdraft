@@ -17,18 +17,20 @@ import { TAKE_BACK } from "../rules/fight-door.ts";
 import { counts } from "../client/fight/left.ts";
 import { hush, line } from "../client/fight/teach.ts";
 import type { Hull } from "../client/fight/hulls-types.ts";
-import { mouthOf } from "../look/ships.ts";
+import { isGreat, mouthOf, shipOf } from "../look/ships.ts";
 import type { Goes, Living, Shown, Stage } from "../client/fight/stage.ts";
 import { runAt } from "../client/lesson/table.ts";
 import { skins } from "../client/theme.ts";
 import { PARTS } from "../content/cards.ts";
 import { KINDS } from "../content/foes.ts";
+import { GROUPS } from "../content/groups.ts";
 import { does } from "../client/fight/foretell.ts";
 import { Givers } from "../client/fight/given.ts";
 import { beats, gathered, lasts } from "../client/fight/play.ts";
 import { door as makeDoor } from "../fight/door.ts";
 import { RULES, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
+import { ROPES } from "../client/fight/chains.ts";
 import { frontOf, postOf, standsAt } from "../look/bays.ts";
 import { bayAt, cargoIn } from "../rules/cubicles.ts";
 import type { Observation } from "../rules/observe.ts";
@@ -1662,6 +1664,19 @@ test("on the new page a part whose gift is for a hand goes to a hand wherever ov
   } finally { whole = backed = rests = false; heel = null; }
 });
 
+test("a part whose gift is for a hand goes to the nearest hand on a wound wherever over that wound it is let go of, and to the wound only where no hand is", async () => {
+  whole = painted = rests = true; let seen!: { p(id: string): Spot; onto: string | null };
+  heel = (id) => { const p = seen.p(id); return { x: p.x, y: p.y + 40 }; };
+  try {
+    for (const card of ["goodBoots", "mother", "somebodysAnchor", "hatStand", "growingPains", "palm"]) for (const on of [{}, { a1: "w2" }, { a1: "w2", a2: "w2" }]) for (const [dx, dy] of [[0, 0], [-50, 0], [50, 0], [0, -50], [0, 50]] as const) {
+      const s = board({ hand: [card, "palm", "palm"], foes: ["picket"], wounds: { 2: 9 }, on, turn: 2 }), stage = up(); seen = stage as unknown as typeof seen; await lies(stage, s); done = [];
+      const from = { ...seen.p("a0") }, w = seen.p("w2"), to = { x: w.x + dx, y: w.y + dy }, far = (id: string): number => Math.min(...[seen.p(id), heel!(id)!].map((p) => Math.hypot(p.x - to.x, p.y - to.y)));
+      const what = `${card} at ${dx},${dy} of the wound, ${JSON.stringify(on)}`; stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); stage.move(to); for (let i = 1; i < 6; i++) frame?.(50000 + 100 * i);
+      const hands = Object.keys(on).toSorted((a, b) => far(a) - far(b)), lit = seen.onto; stage.up(to); if (card === "palm") expect(done.join(), what).toMatch(/^(grab:a0:w2|pass:a0:w2:a[12]|grab:a0:a[12])$/); else { expect(lit, `${what}: lit beforehand`).toBe(hands[0] ?? "w2"); expect(done, what).toEqual([`grab:a0:${hands[0] ?? "w2"}`]); } stage.dispose();
+    }
+  } finally { whole = painted = rests = false; heel = null; }
+});
+
 test("while a part whose gift is for a hand is up, the hands she can put it on light up, and the ship does not", async () => {
   for (const [card, lights] of [["goodBoots", [true, false]], ["mother", [true, false]], /* An empty one will do for this. */ ["growingPains", [true, true]], ["growingPains+metal", [false, false]], ["palm", [false, false]]] as const) {
     const s = board({ hand: [card, "palm", "palm"], foes: ["picket"], crates: 2, wounds: { 2: 5 }, on: { a1: "f1" }, turn: 2 }), stage = up(), seen = stage as unknown as { p(id: string): Spot };
@@ -1684,6 +1699,41 @@ test("the first time a container of hers is gone it says what they are for, besi
   expect(noted).toBe("Throw them, pay with them: each container left at the end is one more light for the city.");
   stage.dispose(); Made = usual;
 });
+
+/** How far a place is from the hull of each painted ship, about as it is painted: as long as it is there, as thick as where a hand crushes it, and turned as it hangs. */
+const hullsAt = (all: readonly { readonly id: string; readonly kind: string }[], p: (id: string) => Spot, r: (id: string) => number) => ({ great: isGreat, gun: () => null, off: (id: string, at: Spot): number | null => {
+  const s = shipOf(all.find((f) => f.id === id)?.kind ?? "", 0); if (s === null) return null; const k = (r(id) * s.long.far) / s.w, a = s.great?.turn ?? s.turn ?? -0.24, q = p(id), x = at.x - q.x, y = at.y - q.y, along = x * Math.cos(a) + y * Math.sin(a), across = y * Math.cos(a) - x * Math.sin(a), half = 0.42 * s.thick * k;
+  return Math.hypot(Math.max(0, along - (s.w - s.mid[0]) * k + half, half - (s.mid[0] - Math.min(0, s.bow[0])) * k - along), across) - half;
+} });
+// Over the hull of a ship, on the number of a hand that had no use for it, a container was let go of and nothing came of it; and where the place to strike the next one lay on a hull, that next one was struck (2026-12-24).
+test.each([[1728, 934, 14, 0], [1728, 934, 14, 1], [844, 390, 7, 0], [844, 390, 7, 1]] as const)("wherever over the hull of a ship something is let go of it goes to that ship, whatever kind it is and whoever is beside it, or to what is seen to lie before it there: %i by %i, every %i pixels, half %i of the groups", async (w, h, step, part) => {
+  whole = painted = rests = true; const wrong = new Map<string, number>(), met = new Set<string>(); let seen!: { p(id: string): Spot }; heel = (id) => { const p = seen.p(id); return { x: p.x + 6 * (w / 1728), y: p.y + 66 * (w / 1728) }; };
+  const all = [...Object.values(GROUPS).map((g) => g.foes), ...Object.keys(KINDS).filter((k) => !Object.values(GROUPS).some((g) => g.foes.includes(k))).map((k) => [k])], phone = w < 1000;
+  try {
+    for (const [n, foes] of all.entries()) if (n % 2 === part) for (const held of [false, true]) {
+      const s = held ? board({ hand: ["sling+metal:9", "palm", "palm", "palm", "sling"], foes: foes.map((kind, i) => (i === 0 ? { kind, pull: 1 } : kind)), crates: 6, turn: 3, on: { a0: "f1", a1: foes.length > 1 ? "f2" : "f1", a2: "f1", a4: "c0" } }) : board({ hand: ["palm+metal", "bootScraper", "sling"], foes, crates: 6, turn: 3, on: { a2: "c0" } });
+      const stage = up(w, h, phone), of = stage as unknown as { p(id: string): Spot; mouse: Spot; grab: { moved: boolean } | null; hulls: unknown; take(id: string, stuck: boolean, moved: boolean): void; goesUp(id: string): boolean; over(): { readonly verb: string; readonly to: string | null } | null; beneath(): string | null; readonly z: number; legalFor(id: string): readonly { readonly to: string | null }[]; offPlates(f: unknown, at: Spot, places: readonly Spot[]): number; bayAt(rib: number): Spot & { readonly wide: number; readonly high: number } };
+      seen = of; await lies(stage, s); const v = stage.view!, kind = (id: string | null | undefined): string | undefined => v.foes.find((f) => f.id === id)?.kind, was = of.hulls; of.hulls = hullsAt(v.foes, (id) => of.p(id), (id) => stage.radius(id));
+      const spots: { readonly at: Spot; readonly on: readonly string[] }[] = []; for (let y = step / 2; y < h; y += step) for (let x = step / 2; x < w; x += step) { const at = { x, y }, all = v.foes.filter((f) => of.offPlates(f, at, [of.p(f.id)]) <= 0).map((f) => f.id), /* a rope goes into its ship, and there it is the ship that is seen */ hulls = all.filter((id) => ROPES[kind(id)!] === undefined), on = hulls.length > 0 ? hulls : all; if (on.length > 0) spots.push({ at, on }); }
+      for (const { on } of spots) for (const id of on) met.add(kind(id)!);
+      for (const id of held ? ["a3", "c0", "f1"] : ["a0", "a1", "c0"]) {
+        if (!of.goesUp(id)) continue; of.mouse = { x: 0, y: 0 }; of.take(id, false, true); if (of.grab === null) continue; of.grab.moved = true; const goals = new Set(of.legalFor(id).map((q) => q.to));
+        for (const { at, on } of spots) {
+          if (on.includes(id)) continue; of.mouse = at; const m = of.over(), may = on.filter((q) => goals.has(q)); /* Where the ship there has no use for it, it may still be in the lit ring of one that has. */ if (may.length > 0 ? may.includes(m?.to ?? "") : kind(m?.to) === undefined || Math.hypot(of.p(m!.to!).x - at.x, of.p(m!.to!).y - at.y) < stage.radius(m!.to!) + 26 * of.z) continue;
+          // The frame of a bay is drawn over the hull, and there the bay is meant (asked for so, 2026-12-24); and what lies before the hull can be taken itself.
+          if (m !== null && m.verb === "put") { const b = of.bayAt(Number(m.to!.slice(1))); if (Math.abs(at.x - b.x) <= b.wide / 2 && Math.abs(at.y - b.y) <= b.high / 2) continue; }
+          const before = of.beneath(), its = v.arms.find((a) => a.id === before)?.on; if (m !== null && before !== null && kind(before) === undefined && (kind(m.to) === undefined || m.to === its)) continue;
+          /* The middle of a ship that hands hold is that ship's, whoever lies there as well. */ if (kind(m?.to) !== undefined && v.arms.some((a) => a.on === m!.to) && Math.hypot(of.p(m!.to!).x - at.x, of.p(m!.to!).y - at.y) < 40 * of.z) continue;
+          /* In its wall a window has the place to strike it beside it. */ if (m?.verb === "strike" && kind(on[0]) === "everythingInItsPlace") continue;
+          const what = `${held ? "held" : "free"} ${foes.join()}: ${kind(id) ?? v.arms.find((a) => a.id === id)?.card ?? "a container"} over ${on.map(kind).join("+")} goes to ${m === null ? "nothing" : `${m.verb} ${kind(m.to) ?? m.to}`}`; wrong.set(what, (wrong.get(what) ?? 0) + 1);
+        }
+        of.grab = null;
+      }
+      of.hulls = was; stage.dispose();
+    }
+  } finally { whole = painted = rests = false; heel = null; }
+  expect([...wrong].map(([what, n]) => `${what}, ${n} times`)).toEqual([]); expect(met.size).toBeGreaterThan(25);
+}, 60_000);
 
 // "End the turn" is no press on the board: a hand's way to a ship, begun before it, went on beside the next turn's words about a container, and came from beyond the page, for that hand was gone (2026-12-24).
 test("a movement that is shown ends with the turn, and beside a line that has one of its own only that one is shown, from a hand that is there", async () => {
