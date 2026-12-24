@@ -148,6 +148,15 @@
     "best deck for a beginner",
     "which deck is best"
    ]
+  },
+  {
+   "ask": "Should I break the Bed first or go for the player?",
+   "answer": "The Bed. While it stands, they only wake up with all their health again the first time you bring them down. Go for the player first only if the way down the hills is shut.",
+   "also": [
+    "is it smarter to break the bed first",
+    "bed or player first",
+    "what do i attack first"
+   ]
   }
  ]
 }

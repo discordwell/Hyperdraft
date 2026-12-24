@@ -40,7 +40,7 @@
   "{high}": ["The bigger number wins.", "the big nine over a three", "the pink rosette with a nine"],
   "{low}": ["The smaller number wins this round, because a Scrappy cat leads.", "the red sign on the table with two coins"],
   "{brass:=}": ["The numbers are the same, and the cat that led wins.", "the yellow circle with an equals sign", "the equals sign"],
-  "{beats:3/12}": ["Against so many of the cats they may answer with, your cat wins.", "the rosette with two numbers", "the fraction by a cat", "the 3/12"],
+  "{beats:3/12}": ["Against so many of the cats they may answer with, your cat wins.", "the rosette with two numbers", "the fraction by a cat", "the 3/12", "the 14/14 when i hold a cat", "the two numbers over the small faces"],
   "{points:3}": ["The points this place gives now.", "the blue number at a place"],
   "{helps:+1}": ["So much better the couch makes the cats of its house.", "the gold number at the couch", "the gold plus on the couch", "what does +3 on the red couch mean"],
   "{mouths}": ["How many eat at the bowl, and how many it holds.", "the row of dots at the bowl", "the yellow dots under the bowl"],
@@ -58,7 +58,9 @@
   "{head:? theirs}": ["They will choose something then.", "the grey cat with a question mark"]
  },
  "called": {
-  "t:sick": ["the green cats", "why are the cats green"]
+  "t:sick": ["the green cats", "why are the cats green"],
+  "t:sneaky": ["the cat under a blanket", "the cat under a striped blanket", "why is there a cat under a blanket"],
+  "t:runs-off": ["ran off the couch", "ran away", "chased off"]
  },
  "same": {"sofa": "couch", "food": "bowl", "sun": "sunbeam", "score": "points", "trick": "round", "creature": "cat", "monster": "cat", "strength": "number", "power": "number", "race": "breed"}
 }
