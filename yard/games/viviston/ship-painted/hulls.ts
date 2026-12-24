@@ -3,7 +3,7 @@
 import type { Spot } from "../client/fight/arms-types.ts";
 import type { Hull, Hulls } from "../client/fight/hulls-types.ts";
 import type { GL, Grid, Pic, Program } from "./gl.ts";
-import { Pictures, Sheet, grid, pictures, program, sizeOf } from "./gl.ts";
+import { Pictures, Sheet, grid, pictures, program, sizeOf, wipe } from "./gl.ts";
 import type { Kept } from "./ahead.ts";
 import { grit } from "./grit.ts";
 import type { People } from "../client/peoples.ts";
@@ -180,7 +180,6 @@ class Yard {
   private bind(p: Program, name: string, unit: number, t: Pic["skin"]): void { const { gl } = this; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(p.at(name), unit); }
 }
 const open = (canvas: HTMLCanvasElement, keep: boolean): GL => { const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: keep, powerPreference: "high-performance" }); if (gl === null) throw new Error("no WebGL 2 here"); return gl; };
-const wipe = (gl: GL, canvas: HTMLCanvasElement): void => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
 
 export const createHulls = (canvas: HTMLCanvasElement): Hulls & Kept => {
   const gl = open(canvas, false), yard = new Yard(gl), sheet = new Sheet(canvas);
@@ -196,7 +195,7 @@ export const createHulls = (canvas: HTMLCanvasElement): Hulls & Kept => {
     long,
     size(w, h, dpr) { sheet.size(w, h, dpr); yard.w = sheet.w; yard.h = sheet.h; },
     async ready(kinds) { await Promise.all(kinds.map((k) => yard.ready(k))); },
-    rest() { yard.forget(); sheet.rest(); },
+    rest() { yard.forget(); wipe(gl, canvas); sheet.rest(); },
     lost() { return gl.isContextLost(); },
     dispose() { gl.getExtension("WEBGL_lose_context")?.loseContext(); },
   };
