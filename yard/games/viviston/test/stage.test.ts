@@ -2925,6 +2925,19 @@ test.each([[1728, 934, false], [844, 390, true]] as const)("Absolute says what i
     draws(100); expect(hot()).toBeNull(); stage.move({ x: 0.1 * w, y: 0.2 * h }); draws(1400); expect(hot()).toBe("f1"); stage.leave(); draws(2700); expect(hot()).toBeNull(); stage.dispose();
   } finally { painted = rests = whole = false; }
 });
+// Beside the post a light, its number and its blow read as the neighbour's (asked for so by the lead, 2026-12-24).
+test.each([[1728, 934, false], [1440, 800, false], [844, 390, true]] as const)("the light of an open shutter, its number and the blow itself all come down in the middle of the bay it strikes, at %s by %s", async (w, h, phone) => {
+  painted = rests = whole = true;
+  try {
+    const s = board({ hand: ["palm"], foes: ["everythingInItsPlace", "station", "station"], city: 9, lights: 9, turn: 2 }), stage = up(w, h, phone); for (const [i, rib] of [[1, 1], [2, 3]] as const) s.foes[i]!.acts = [{ t: "shot", n: 7, rib } as unknown as Act]; await lies(stage, s); for (let t = 100; t < 1300; t += 16) frame?.(t);
+    const seen = stage as unknown as { beams: readonly { readonly id: string; readonly bay: { readonly x: number; readonly wide: number } }[]; incoming: ReadonlyMap<string, Spot>; bayAt(rib: number): Spot & { readonly wide: number } };
+    for (const [id, rib] of [["f2", 1], ["f3", 3]] as const) {
+      const { x, wide } = seen.bayAt(rib), light = seen.beams.find((b) => b.id === id)!.bay; expect([light.x, light.wide, stage.dents(rib).x]).toEqual([x, wide, x]);
+      /* its sign stands before it, and both have the middle between them */ expect(Math.abs(seen.incoming.get(`x${id}.0`)!.x - x)).toBeLessThan(0.3 * wide);
+    }
+    stage.dispose();
+  } finally { painted = rests = whole = false; }
+});
 test("no ship of any other fight is pointed at either while no pointer is on the page, on a desk and on a phone before the first touch", async () => {
   painted = rests = whole = true;
   try {
