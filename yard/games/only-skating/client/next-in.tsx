@@ -72,7 +72,7 @@ const splashOf = (h: number, { nextSwing, nextNoHit }: NextLine) => {
 // ---- where it stands on a desk ------------------------------------------------------------------------------------------------
 
 /** The air at its ends; the most it takes, and what it has at least of the place's sentence's row; where the place's sign ends beside it. How high a foe's signs stand over their foot, what his debt asks over those, and how far they reach to a side where they are four. */
-const STANDS = { off: 14, most: 448, least: 284, sign: 431, row: 72, asks: 24, half: 104 } as const;
+const STANDS = { off: 14, most: 476, least: 284, sign: 431, row: 72, asks: 24, half: 104 } as const;
 /** How far down it reaches there, in px of the page as drawn. */
 export const NEXT_FOOT = NEXT.desk.y + NEXT.desk.h;
 /** How much lower a foe's row of signs may stand than 6 over his crown to clear who is next in (4 of it are his crown's), and the air it leaves under them where that is enough. */

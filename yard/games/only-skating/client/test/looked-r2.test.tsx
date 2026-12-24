@@ -202,7 +202,7 @@ describe("a card's glyph", () => {
 describe("the words of the line and the turn", () => {
   // LN501: riding on keeps every trick; the page said a hit past her Block lost the line.
   it("say a ride keeps the line, and Grip saves her from a wipe-out", () => {
-    expect(termsOf(game)["ride"]).toContain("you keep every trick");
+    expect(termsOf(game)["ride"]).toContain("keeps your line");
     expect(termsOf(game)["ride"]).not.toMatch(/\bbail|loses? (it|the line)/);
     expect(termsOf(game)["Grip"]).toContain("wipe out");
   });
@@ -436,7 +436,7 @@ describe("the replay of their turn", () => {
 
   // The owner's sheet, 2026-12-24: "NEXT: the heads of the next foes."
   it("shows one head for each who steps in, and the splash of what they take as they come", () => {
-    const s = fightOf(game, fight("a2-first-swarm"), STARTER, { seed: SEED, act: 2 } as never), line = mechOf(engine.observe(s))!.line, html = wrap(storeOf(s), createElement(NextIn, { line, at: {}, room: 448 }));
+    const s = fightOf(game, fight("a2-first-swarm"), STARTER, { seed: SEED, act: 2 } as never), line = mechOf(engine.observe(s))!.line, html = wrap(storeOf(s), createElement(NextIn, { line, at: {}, room: 476 }));
     const all = [line.next, ...line.nextThen].flat().reduce((n, x) => n + x.n, 0);
     expect(all).toBeGreaterThan(line.next[0]!.n);
     expect(html.match(/data-mug="/g)).toHaveLength(all);
