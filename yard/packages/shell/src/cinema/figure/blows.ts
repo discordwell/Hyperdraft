@@ -371,8 +371,8 @@ export const BLOWS = {
   },
   /** Its nib up before his eyes, and his thumb to that: he has it up till then, and looks for what is wrong with it. */
   sharpen: {
-    drawn: { hips: { ahead: 0, down: 0.01, faces: 60 }, trunk: { bent: -3, turned: -8 }, head: { faces: 42, down: 0 }, front: foot(0.1), back: foot(-0.1), hand: hand(-28, 0.66), holds: 74, other: hand(-10, 0.5) },
-    lands: { hips: { ahead: 0, down: 0.02, faces: 62 }, trunk: { bent: 5, turned: -24 }, head: { faces: 36, down: -4 }, front: foot(0.1), back: foot(-0.1), hand: hand(-52, 0.6), holds: 80, other: hand(46, 1) },
+    drawn: { hips: { ahead: 0, down: 0.01, faces: 60 }, trunk: { bent: -3, turned: -8 }, head: { faces: 42, down: 0 }, front: foot(0.1), back: foot(-0.1), hand: hand(-26, 0.66), holds: 74, other: hand(-10, 0.5) },
+    lands: { hips: { ahead: 0, down: 0.02, faces: 62 }, trunk: { bent: 5, turned: -24 }, head: { faces: 36, down: -4 }, front: foot(0.1), back: foot(-0.1), hand: hand(-42, 0.62), holds: 80, other: hand(46, 1) },
     hangs: { head: { down: 6 }, other: { at: 8 } },
     ends: "nothing", frees: true, face: "blink",
     waits: { pose: { hips: { ahead: -0.01, down: 0, faces: 62 }, trunk: { bent: -5, turned: 0 }, head: { faces: 44, down: -10 }, front: foot(0.08), back: foot(-0.09), hand: hand(-16, 0.72), holds: 74, other: HIP }, open: 0 },

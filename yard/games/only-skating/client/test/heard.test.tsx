@@ -152,6 +152,19 @@ describe("the fight, heard", () => {
     }
   });
 
+  it("hears the Critic's hat and quill come down after he falls", async () => {
+    standsIn(["critic"]);
+    try {
+      const state = edit(game, fightOf(game, fight("a3-review"), DECK, { act: 3 }), (es) => {
+        es.enc.enemies[0]!.hp = 1;
+      });
+      const asked = await askedIn(state, ["play:", "endTurn:land:1"]);
+      expect(asked.filter((a) => a.sound === "foe.quill").map((a) => a.at >= asked.find((b) => b.sound.startsWith("foe.falls"))!.at)).toEqual([true]);
+    } finally {
+      standsIn([]);
+    }
+  });
+
   it("hears his blow the deeper the more debts she owes, as each makes it 3 more", async () => {
     const owing = (n: number) => fightOf(game, fight("a3-oath"), DECK, { act: 3, debt: (r) => ({ ...r, owed: Array.from({ length: n }, (_, i) => ({ id: i + 1, god: "flip" as const, blessing: "edge", act: 1, from: "stash" as const })) }) as typeof r });
     const deepest = async (n: number) => Math.min(...(await askedIn(owing(n), ["endTurn", "endTurn", "endTurn"])).filter((a) => a.sound.startsWith("her.hurt")).map((a) => a.rate));
