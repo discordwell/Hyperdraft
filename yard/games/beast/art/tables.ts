@@ -299,12 +299,12 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     caged: "flopped on its back in the cage with its arms out, a button eye hanging by a thread, sulking",
   }),
   beast_scp_939: actThing({
-    name: "SCP-939", act: 1, height: 0.62, noun: "thing",
+    name: "SCP-939", act: 1, height: 0.86, noun: "thing",
     kind: "SCP-939, a long, low hunter with no eyes, which goes by sound",
-    look: "A long, low, hairless beast on four strong legs, longer than the Beast is tall, its dark hide drawn tight over the ribs. Its blind head is one long snout with nothing where the eyes should be, and a jaw as long, crowded with more thin teeth than it can shut on. Each foot has three hooked claws.",
-    idle: `low on its feet with its head up and turned, listening for where the sound is, its mouth a little open, ${LEFT}`,
-    contact: `the instant it bites: its front legs flat to the floor and its whole neck thrown forward, the jaw as wide as it goes, ${LEFT}`,
-    caged: "lying along the whole of the cage's floor with its snout between the bars, still listening",
+    look: "A long, low, hairless beast on four strong legs, longer than the Beast is tall, its pale hide drawn tight over the ribs. Its head is one long flat snout with nothing at all where the eyes should be, and a jaw as long, crowded with more thin teeth than it can shut on. Its two ears are as large as its body, dark red inside with ribs across. Each foot has three hooked claws.",
+    idle: `low on its feet with its head down, one ear turned to where the sound is and the other not, ${LEFT}`,
+    contact: `the instant it lands on him out of its leap: stretched right out in the air, its ears laid back and its jaw shutting, ${LEFT}`,
+    caged: "lying along the whole of the cage's floor with its snout out between the bars and both ears out over the top, still listening",
   }),
   beast_scp_2006: actThing({
     name: "SCP-2006", act: 1, height: 1.25, noun: "thing",
