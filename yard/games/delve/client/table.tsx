@@ -20,7 +20,9 @@ import { ORE_OFF_BREAK } from "../mechanics/course/foes/maren.ts";
 import { IDS as ACT_ONE } from "../content/act1/index.ts";
 import { GOLD, HOUSE, KING, KINGS } from "../content/act3/index.ts";
 import { bareBlow, goldAhead } from "./gold.tsx";
+import type { GoldSeen } from "./gold-moves.ts";
 import type { HouseSeen } from "./house-moves.ts";
+import { giltAt } from "./skin/gilded.ts";
 import { RISE } from "../content/statuses.ts";
 import { cardData, cardWidth } from "../mechanics/course/data.ts";
 import { BEHIND, behindWall, fromBehind } from "../mechanics/course/behind.ts";
@@ -875,10 +877,15 @@ export function bossSeen(m: Pick<Model, "obs" | "shown" | "view">, form: DesignB
   const now = m.view?.inner.encounter?.enemies.find((e) => e.uid === he?.uid);
   if (he === undefined || now === undefined) return null;
   const is = BOSSES[he.enemy]!;
-  return { who: foeFigure(he.uid as unknown as number), is, body: is === "stowe" ? KING_STANDS.body[form ?? "desk"] : 1, rise: now.statuses[RISE] ?? 0, guard: now.block, share: Math.max(0, now.hp)/Math.max(1, he.maxHp), felled: now.hp <= 0, ...(is === "kinghouse" ? { house: houseSeen(m, he) } : is === "kinggold" ? { gold: { n: seenIn(m, he)?.n ?? 0 } } : {}) };
+  return { who: foeFigure(he.uid as unknown as number), is, body: is === "stowe" ? KING_STANDS.body[form ?? "desk"] : 1, rise: now.statuses[RISE] ?? 0, guard: now.block, share: Math.max(0, now.hp)/Math.max(1, he.maxHp), felled: now.hp <= 0, ...(is === "kinghouse" ? { house: houseSeen(m, he) } : is === "kinggold" ? { gold: goldSeen(m, he) } : {}) };
 }
 /** A boss as the course has him on the page. */
 const seenIn = (m: Pick<Model, "obs" | "shown">, he: EnemyView) => courseOf(pageObs(m))?.foes.find((x) => x.uid === (he.uid as unknown as number));
+/** His gold as the page has it. */
+function goldSeen(m: Pick<Model, "obs" | "shown">, he: EnemyView): GoldSeen {
+  const f = seenIn(m, he);
+  return { on: giltAt(f?.n ?? 0, f?.whole ?? 0) };
+}
 /** His house as the page has it: what falls off it as a replay runs is the stage's own to tell (house-moves.ts). */
 function houseSeen(m: Pick<Model, "obs" | "shown">, he: EnemyView): HouseSeen {
   const f = seenIn(m, he), notches = Array.from({ length: HOUSE.parts - 1 }, (_, i) => i + 1);

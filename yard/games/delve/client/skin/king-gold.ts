@@ -1,8 +1,8 @@
 // The King in gold, as the stage has him (2026-12-24, as asked: "When a piece comes off, it falls and stays lying for the
 // rest of that turn, so that a hit which 'did nothing' is seen to have done something"). He is the King in his own hall, with
 // his gate, his lamps and his Great Blow (king.ts); what is his alone is his gold: how much of it he has on, what flies off
-// him, what lies about, and what goes back up. How much he has on is told by the number on his breast, and each hit that is
-// too small takes one more piece off him, however high that is, till he hangs gold on again.
+// him, what lies about, and what goes back up. How much he has on goes by how much of the number on his breast is left. What
+// he hangs on after his moves is new, so what has come off him lies there until it is all hung on him again, at a notch.
 
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "../gold-moves.ts";
 import type { BossSeen } from "../plan.ts";
@@ -10,7 +10,7 @@ import { INK as I } from "../skin.tsx";
 import { at, both, burst, clamp, fall, goes, onWay, out, part, put, sprite, still, type Body, type Doing, type Hall, type Stands, type Way } from "./boss.ts";
 import { plain, tallOf } from "./cast.ts";
 import { STILL, type Blow } from "./foes.ts";
-import { COMES_OFF, GILT, LOOSE, fieldAt, giltAt, loose, type Loose } from "./gilded.ts";
+import { COMES_OFF, GILT, LOOSE, fieldAt, loose, type Loose } from "./gilded.ts";
 import { King } from "./king.ts";
 import { poseAt, type Motion } from "./motions.ts";
 import { chance, chip, type View } from "./pieces.ts";
@@ -21,11 +21,11 @@ type Piece = { readonly what: Loose; readonly from: readonly [number, number]; r
 /** One on its way up to him. */
 type Hung = { readonly what: Loose; readonly from: readonly [number, number]; readonly to: readonly [number, number]; readonly t0: number };
 
-/** What a hit too small knocks off him, one after another. */
+/** What every hit knocks off him, be it ever so small, one after another. */
 const SMALL = ["plate", "coin", "tile", "ring", "coin", "tile"] as const satisfies readonly Loose[];
 /** No more than so many lie about him. */
 const MOST = 30;
-/** So many go up as he hangs gold on after a move, and as his menders do at a notch, each so long (ms) on its way. */
+/** So many go up as he hangs new gold on, and so many at the least as all of it is hung on him again, each so long (ms) on its way. */
 const UP = { gilds: 7, patched: 11, ms: 330 } as const;
 /** A piece that has come down is up once more, a little, for so long (ms). */
 const BOUNCES = 150;
@@ -46,8 +46,7 @@ const show = (v: View, what: Loose, degrees: number, lies: boolean, k: number, x
   put(v, pictures([LOOSE.indexOf(what), lies ? 0 : ((Math.round(degrees/15)*15)%360+360)%360, lies ? 1 : 0, k].join(":")), x, y);
 
 export class KingGold extends King {
-  /** The number on his breast, and how many of his pieces he has on. */
-  private n = 0;
+  /** How many of his pieces he has on. */
   private on = still(0);
   private lying: Piece[] = [];
   private hung: Hung[] = [];
@@ -58,7 +57,6 @@ export class KingGold extends King {
 
   protected override clear() {
     super.clear();
-    this.n = 0;
     this.on = still(0);
     this.lying = [];
     this.hung = [];
@@ -67,9 +65,9 @@ export class KingGold extends King {
   }
   protected override shows(k: BossSeen, now: number, playing: boolean, fresh: boolean) {
     super.shows(k, now, playing, fresh);
-    const n = k.gold?.n ?? 0;
+    const on = k.gold?.on ?? 0;
     // While a replay plays, his gold comes and goes by its beats.
-    if (fresh || (!playing && this.n !== n)) this.has(n);
+    if (fresh || (!playing && this.on.to !== on)) this.on = still(on);
   }
 
   override does(d: Doing) {
@@ -77,16 +75,12 @@ export class KingGold extends King {
     const { move, t, n } = d;
     if (n === undefined) return;
     if (move === GOLD_CHIPS) this.knocks(n, t);
-    if (move === GOLD_GILDS || move === GOLD_PATCHED) this.hangs(n, t, move === GOLD_GILDS);
+    if (move === GOLD_GILDS || move === GOLD_PATCHED) this.hangs(n, t, move === GOLD_PATCHED);
   }
-  private has(n: number, on: Way = still(giltAt(n))) {
-    this.n = n;
-    this.on = on;
-  }
-  /** The next of his pieces flies off him, with a small one, and whatever the number does not hold on him any more. The breastplate stays as long as there is a number on it. */
-  private knocks(n: number, t: number) {
-    const was = this.on.to, is = Math.max(Math.min(1, n), Math.min(was-1, giltAt(n)));
-    this.has(n, still(is));
+  /** All but `is` of his pieces fly off him, and a small one whether or not one of those does. */
+  private knocks(is: number, t: number) {
+    const was = this.on.to;
+    this.on = still(is);
     this.drops([SMALL[this.flown%SMALL.length]!, ...GILT.slice(GILT.length-was, GILT.length-is).flatMap(p => COMES_OFF[p])], t, 1);
   }
   private drops(all: readonly Loose[], t: number, wide: number) {
@@ -96,13 +90,13 @@ export class KingGold extends King {
     }
     this.lying = this.lying.slice(-MOST);
   }
-  /** What lies about him goes up and is on him again (`his`); or, with his menders, other gold comes up from the floor behind him. */
-  private hangs(n: number, t: number, his: boolean) {
-    const many = his ? UP.gilds : UP.patched, floor = his ? this.lying : [], ready = GOLD_MS.hangs-UP.ms;
+  /** New gold comes up from the floor behind him; or `again`, what lies about him goes up and is on him as it was. */
+  private hangs(on: number, t: number, again: boolean) {
+    const many = again ? UP.patched : UP.gilds, floor = again ? this.lying : [], ready = GOLD_MS.hangs-UP.ms;
     const from = [...floor.map(p => ({ what: p.what, from: p.to })), ...Array.from({ length: Math.max(0, many-floor.length) }, (_, i) => ({ what: SMALL[i%SMALL.length]!, from: [(i%2 ? 1 : -1)*(10+26*chance(i, 21)), -.4*chance(i, 22)] as const }))];
     this.hung = from.map((p, i) => ({ ...p, to: [(chance(i, 23)-.5)*26, 8+34*(i/from.length)], t0: t+ready*i/from.length }));
-    if (his) this.lying = [];
-    this.has(n, { ...goes(this.on, giltAt(n), t, GOLD_MS.hangs-UP.ms), t0: t+UP.ms });
+    if (again) this.lying = [];
+    this.on = { ...goes(this.on, on, t, GOLD_MS.hangs-UP.ms), t0: t+UP.ms };
   }
 
   private wearing(now: number): number { return Math.round(at(this.on, now)); }

@@ -529,18 +529,19 @@ function Slab(props: { readonly sign: Sign; readonly picked: Picked; readonly co
     </span>
   );
 }
-/** The dark a foot throws on a block: down from above where nothing stands, clear of the marks of a thing that does, and none on a card, whose words are read there. */
-const shadeOf = (thing: Bearer | undefined, phone: boolean): string | undefined =>
-  thing === undefined ? `linear-gradient(${INK.coal}, transparent 78%)` : !thing.stands ? undefined : `linear-gradient(transparent ${phone ? 50 : 16}%, ${INK.coal} ${phone ? 68 : 36}%, transparent ${phone ? 100 : 90}%)`;
+/** The dark a foot throws on a block, down from above; none on a card, whose words are read there. */
+const SHADE = `linear-gradient(${INK.coal}, transparent 78%)`;
 /**
  * A block in the shadow of The King's house (2026-12-24), with what the foot strikes for at its foot, struck out in her
  * green where a wall there holds it. The number stands over a card held there, as a step's does (`Spared`).
  */
 function Foot(props: { readonly at: number; readonly signs: readonly Sign[]; readonly thing: Bearer | undefined; readonly held: boolean; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
   const { signs, phone } = props, falls = signs.find((s) => s.kind === "stomps"), holds = signs.some((s) => s.kind === "trips"), cell = place(cellAt(props.course, props.at));
+  // Over a thing that stands it lies under that thing's marks (course.tsx `Built`): how much of a wall is left there is what she reads.
+  const laid = props.thing !== undefined && !props.thing.stands;
   return (
     <>
-      <span data-foot={holds ? "held" : "falls"} data-over={props.at} aria-hidden="true" style={{ ...cell, boxSizing: "border-box", borderRadius: 6, background: shadeOf(props.thing, phone), boxShadow: `0 0 0 ${phone ? 2 : 4}px ${holds ? INK.moss : INK.coal}`, zIndex: 3, pointerEvents: "none" }} />
+      <span data-foot={holds ? "held" : "falls"} data-over={props.at} aria-hidden="true" style={{ ...cell, boxSizing: "border-box", borderRadius: 6, ...(laid ? {} : { background: SHADE }), boxShadow: `0 0 0 ${phone ? 2 : 4}px ${holds ? INK.moss : INK.coal}`, ...(props.thing?.stands === true ? {} : { zIndex: 3 }), pointerEvents: "none" }} />
       {falls !== undefined && (
         <span aria-hidden="true" style={{ ...cell, zIndex: props.held ? "calc(var(--z-flight) + 1)" : phone ? OVER_HAND : 3, pointerEvents: "none" }}>
           <SignTag sign={holds ? { ...falls, kind: "trips" } : falls} struck={holds} phone={phone} k={phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${props.slides ? 20 : 62}%)` }} />

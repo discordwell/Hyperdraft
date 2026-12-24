@@ -4,7 +4,6 @@
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { GOLD } from "../../content/act3/index.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "../gold-moves.ts";
 import { INK } from "../skin.tsx";
 import type { Stamp } from "../skin/batch.ts";
@@ -29,10 +28,10 @@ afterAll(() => vi.unstubAllGlobals());
 
 /** A stage of a desk's width, a cell of his to a cell of it, and what is drawn before everybody there. */
 const HOME = 220, FLOOR = 80, TALL = tallOf(ART);
-function stage(n: number) {
+function stage(on: number) {
   const king = new KingGold();
-  const says = (now: number, t: number, playing: boolean, jump = false) => king.seen({ who: WHO, is: "kinggold", body: 1, rise: 0, guard: 0, share: 1, felled: false, gold: { n: now } }, t, playing, jump);
-  says(n, 0, false, true);
+  const says = (has: number, t: number, playing: boolean, jump = false) => king.seen({ who: WHO, is: "kinggold", body: 1, rise: 0, guard: 0, share: 1, felled: false, gold: { on: has } }, t, playing, jump);
+  says(on, 0, false, true);
   /** What lies or flies about him at `t`: each cell of it that is all there. */
   const about = (t: number) => {
     const cells = new Map<string, number>();
@@ -45,7 +44,7 @@ function stage(n: number) {
     return cells;
   };
   const does = (move: string, t: number, dur: number, to: number) => king.does({ move, lands: [], t, dur, from: HOME, to: 45, spots: [], n: to });
-  /** So many blows too small for him, one after another from `t`. */
+  /** So many hits, each of which takes one of his pieces, from `t` on. */
   const chips = (from: number, many: number, t: number) => { for (let i = 0; i < many; i++) does(GOLD_CHIPS, t + 100 * i, 0, from - 1 - i); };
   return { king, says, about, does, chips, wears: (t: number) => king.art(ART, t) };
 }
@@ -56,21 +55,28 @@ describe("The King in gold", () => {
     const gold = looks.map((r) => r.pixels.filter((c) => c !== "").length);
     for (let on = 1; on < looks.length; on++) expect(gold[on]!, `${on} on him`).toBeGreaterThan(gold[on - 1]!);
     expect(figure(ART).pixels).toEqual(looks.at(-1)!.pixels);
-    expect([giltAt(0), giltAt(1)]).toEqual([0, 1]);
-    // He comes in with all of it on, on Regular too.
-    expect(giltAt(Math.min(...GOLD.starts))).toBe(GILT.length);
   });
 
-  it("loses one more of his pieces to each hit too small, however high his number is, and never his number's place", () => {
-    const s = stage(60);
-    s.says(60, 100, true);
-    s.chips(60, 3, 100);
-    expect(s.wears(3000)).toBe(`${ART}+gold${GILT.length - 3}`);
-    s.does(GOLD_GILDS, 4000, GOLD_MS.hangs, 63);
-    expect(s.wears(6000)).toBe(stage(63).wears(0));
-    const last = stage(3);
-    last.chips(3, 2, 100);
-    expect(last.wears(3000)).toBe(`${ART}+gold1`);
+  it("has on what is left of his number, be that high or low: all of it at the whole, and at the last his number's place", () => {
+    for (const whole of [8, 20, 60, 512]) {
+      const on = Array.from({ length: whole + 1 }, (_, n) => giltAt(n, whole));
+      expect([on[0], on[1]! <= 2, on[whole - 1], on[whole]]).toEqual([0, true, GILT.length - 1, GILT.length]);
+      for (let n = 1; n <= whole; n++) expect(on[n]! - on[n - 1]!, `${n} of ${whole}`).toBeGreaterThanOrEqual(0);
+    }
+    expect(giltAt(1, 512)).toBe(1);
+    expect(giltAt(64, 128)).toBe(giltAt(4, 8));
+  });
+
+  it("loses several of his pieces to one hit, and to one too small for any of them a little one all the same", () => {
+    const s = stage(9);
+    s.says(9, 100, true);
+    s.does(GOLD_CHIPS, 100, 0, 9);
+    const little = s.about(3000).size;
+    expect(s.wears(3000)).toBe(stage(9).wears(0));
+    expect(little).toBeGreaterThan(0);
+    s.does(GOLD_CHIPS, 3000, 0, 4);
+    expect(s.wears(6000)).toBe(stage(4).wears(0));
+    expect(s.about(6000).size).toBeGreaterThan(4 * little);
   });
 
   it.each(["still", "fist", "dons", "crash", "stagger", "reel"] as const)("keeps his number's place on the dark field: %s", (how) => {
@@ -91,30 +97,29 @@ describe("The King in gold", () => {
     }
   });
 
-  it("leaves what came off him lying until he hangs gold on again, and looks then as a page that is opened there has him", () => {
-    const s = stage(16);
+  it("leaves what came off him lying while he hangs new gold on, until it is all hung on him again, and looks then as a page that is opened there has him", () => {
+    const s = stage(9);
     expect(s.about(50).size).toBe(0);
-    s.says(16, 100, true);
-    s.chips(16, 5, 100);
+    s.says(9, 100, true);
+    s.chips(9, 5, 100);
     const lies = s.about(3000);
     expect(lies.size).toBeGreaterThan(100);
-    // Her turn goes on, and he is mended in the middle of it: they lie where they lay.
-    s.says(11, 3100, false);
-    s.says(21, 4000, true);
-    s.does(GOLD_PATCHED, 4000, GOLD_MS.hangs, 21);
+    s.says(4, 3100, false);
+    s.says(6, 4000, true);
+    s.does(GOLD_GILDS, 4000, GOLD_MS.hangs, 6);
     expect([...s.about(9000)]).toEqual([...lies]);
-    expect(s.wears(9000)).toBe(stage(21).wears(0));
-    s.says(26, 10_000, true);
-    s.does(GOLD_GILDS, 10_000, GOLD_MS.hangs, 26);
+    expect(s.wears(9000)).toBe(stage(6).wears(0));
+    s.says(9, 10_000, true);
+    s.does(GOLD_PATCHED, 10_000, GOLD_MS.hangs, 9);
     for (let t = 10_000; t < 11_500; t += 50) s.about(t);
     expect(s.about(12_000).size).toBe(0);
-    expect(s.wears(12_000)).toBe(stage(26).wears(0));
+    expect(s.wears(12_000)).toBe(stage(9).wears(0));
   });
 
   it("has each piece fall from him to the floor, and stay on the stage", () => {
-    const s = stage(24);
-    s.says(24, 100, true);
-    s.chips(24, 8, 100);
+    const s = stage(9);
+    s.says(9, 100, true);
+    s.chips(9, 8, 100);
     const rows = (t: number) => [...s.about(t).keys()].map((k) => Number(k.split(":")[1]));
     expect(Math.min(...rows(300)), "off him").toBeLessThan(FLOOR - 20);
     expect(Math.min(...rows(6000)), "on the floor").toBeGreaterThan(FLOOR - 16);
@@ -122,15 +127,15 @@ describe("The King in gold", () => {
   });
 
   it("keeps on what it had on while a replay plays, whatever the page already knows", () => {
-    const s = stage(20);
-    s.says(7, 100, true);
-    expect(s.wears(200)).toBe(stage(20).wears(200));
-    s.says(7, 300, false);
-    expect(s.wears(400)).toBe(stage(7).wears(400));
+    const s = stage(9);
+    s.says(3, 100, true);
+    expect(s.wears(200)).toBe(stage(9).wears(200));
+    s.says(3, 300, false);
+    expect(s.wears(400)).toBe(stage(3).wears(400));
   });
 
   it("ends as an old man in his shirt, who sits down, without his crown", () => {
-    const s = stage(12), drawn: string[] = [];
+    const s = stage(6), drawn: string[] = [];
     s.king.goesDown({ who: WHO, art: ART, x: HOME, y: FLOOR, height: TALL, her: 45 }, 0);
     const hall: Hall = { stamp: () => {}, w: 346, h: 86, unit: 1, k: 1, floor: FLOOR, t: 10_000, her: { x: 45, y: FLOOR, tall: 58 }, spots: [], tread: { y: 112, w: 22 } };
     s.king.fallen(hall, (art, _h, _pose, body) => { drawn.push(art); expect(body.low).toBeGreaterThan(5); }, true);
