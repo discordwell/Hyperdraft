@@ -126,7 +126,7 @@ const PLAYS_ALONE = "if (!listsMoves(es.game)) return plays.map((move) => ({ mov
 export const withActs = (text: string): string => text.replace(PLAYS_ALONE, () => 'if (!listsMoves(es.game)) return [...plays, ...mechActs(es, "rest")].map((move) => ({ move, rank: 0 }));');
 
 /** Files a mend brings that are this checkout's, whatever the build holds; and those the build may have of its own. */
-const LAID = ["rest-key.ts", "deck-change.ts", "fingerprint.ts", "lasting.ts", "clock.ts", "loss.ts"] as const;
+const LAID = ["rest-key.ts", "deck-change.ts", "fingerprint.ts", "lasting.ts", "health-left.ts", "clock.ts", "loss.ts"] as const;
 const LAID_WHERE_MISSING = ["own-table.ts", "trials.ts", "honest-sample.ts"] as const;
 
 /** The files a mend is made of: a row's kit names them too (kit.ts `kitHash`), since they decide what the search sees. */

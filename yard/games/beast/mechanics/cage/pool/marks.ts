@@ -38,11 +38,17 @@ export const MARKS_KINDS = {
   // Codex draft U37 (Fan Meet, draft-1 106): Starstruck's spender, a floor and 6 for each Starstruck, then it is off.
   // 2026-12-22: its better face reads the whole room's.
   short_circuit: { name: "Meet and Greet", group: "marks", aimed: true, rarity: "uncommon", base: face(2, c("scare", 5), c("scareByStar", 6), c("unstar")), upgraded: face(2, c("scare", 5), c("scareByStars", 6), c("unstarLoose")) },
-  // Draft-1 158: Starstruck on the room; used up, so the Giveaway counts it.
-  free_samples: { name: "Free Samples", group: "marks", aimed: false, usedUp: true, rarity: "common", base: face(0, c("starLoose")), upgraded: face(0, c("starLoose"), c("blockByLoose", 3)) },
+  // As asked, 2026-12-24: one of three cards he does not own, for this fight.
+  free_samples: { name: "Free Samples", group: "marks", aimed: false, usedUp: true, rarity: "common", base: face(0, c("pickNew", 3)), upgraded: face(0, c("pickNewBetter", 3)) },
   // 2026-12-22 (the owner: "another that's dependent on how many times you drew a card this turn"): the finish on one
   // thing, each hit of a card that hits more than once counted.
   got_you: { name: "Got You Again", group: "marks", aimed: true, rarity: "common", base: face(1, c("scare", 4), c("scareByAims", 4)), upgraded: face(1, c("scare", 4), c("scareByAims", 6)) },
+  // As asked, 2026-12-24, in these words: a small quiet scare that is his again as long as it ends exactly at a nerve.
+  got_your_nose: { name: "Got Your Nose!", group: "marks", aimed: true, rarity: "common", base: face(0, c("scare", 5), c("backIfCalm", 0)), upgraded: face(0, c("scare", 5), c("backIfCalm", 1)) },
+  // As asked, 2026-12-24, in these words: who is in the cage, changed for who should be. It takes no Fright to bring the big one in.
+  switcheroo: { name: "Switcheroo", group: "cage", aimed: true, rarity: "rare", base: face(0, c("swap")), upgraded: face(0, c("swapNear", 1)) },
+  // As asked, 2026-12-24: who costs too much Fright, for prize money. The Shop has less of his afterwards.
+  pay_you_to_get_in: { name: "I'll Pay You to Get In", group: "cage", aimed: true, usedUp: true, rarity: "uncommon", base: face(0, c("payIn", 3)), upgraded: face(0, c("payIn", 4)) },
   // 2026-12-22: one big clean break, held for half. Cornered's answer went to Lose Count.
   // 2026-12-22: its better face halved the one it calmed, and was taken once in 200 offers: a cage brought in clean is
   // what it pays for now, every clean thing in it.

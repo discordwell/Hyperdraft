@@ -81,6 +81,8 @@ describe("the pictures that come next", () => {
     const list = nextPictures(runOn(1, ["ollie"])), heads = CUT_OUTS.filter((n) => n.startsWith("sign/")).map((h) => at(list, h));
     const won = ["thing/her_board", "thing/wall", "person/wheels/home", "thing/bolt", ...game.content.firstChoice!.relics!.map((r) => ART.part(String(r)))].map((k) => at(list, k));
     expect(Math.max(...won)).toBeLessThan(Math.min(...["thing/map_print1", "thing/dome", "person/player"].map((k) => at(list, k))));
+    const holds = { run: { act: 1, relics: [], deck: [], map: { stops: [{ kind: "fight", holds: "finders_keepers" }] } } } as unknown as SkateObs;
+    for (const [on, who] of [[list, "person/player"], [nextPictures(holds), "char/lost/idle"]] as const) expect(at(on, who), who).toBeLessThan(at(on, "scene.a1-home"));
     expect(at(list, "scene.a1-close")).toBeLessThan(Math.min(...heads));
     // Whoever has a part has had the first ones offered.
     expect(at(nextPictures(runOn(1, ["ollie"], ["worn_in_deck"])), "person/wheels/home")).toBeGreaterThan(at(list, "scene.a1-close"));

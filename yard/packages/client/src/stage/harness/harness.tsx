@@ -39,7 +39,7 @@ function Harness() {
   const augie = augieOf(encounter, presented);
   const row = rowOf(presented);
   const { layout, lying } = splitRow(encounterLayout(f, { ...figureCounts(noir.content, snap.encounter.case.id, row.map((e) => snap.knownEnemies.get(e.uid)?.figure ?? kindOf(e.uid))), hand: 5, spendSlots: 2, augie: augie.at, pose: augie.pose }), row);
-  const scene = sceneOf({ layout, presented, lying, enc: encounter, act: snap.obs.run.act, content: noir.content, reducedMotion: reduced, kindOf, drawnAs: (uid) => snap.knownEnemies.get(uid)?.figure ?? kindOf(uid), pose: augie.pose, faces: augie.faces, step: augie.step, stage: snap.stage, roomIntent: roomIntentOf(snap, encounter), intents: snap.intents });
+  const scene = sceneOf({ layout, presented, lying, enc: encounter, act: snap.obs.run.act, content: noir.content, reducedMotion: reduced, kindOf, known: snap.knownEnemies, drawnAs: (uid) => snap.knownEnemies.get(uid)?.figure ?? kindOf(uid), pose: augie.pose, faces: augie.faces, step: augie.step, stage: snap.stage, roomIntent: roomIntentOf(snap, encounter), intents: snap.intents });
   return (
     <div style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", background: "var(--ink)" }}>
       <StageCanvas rect={layout.backdrop} scale={f.scale} scene={scene} />

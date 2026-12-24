@@ -15,8 +15,8 @@ import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
 import client from "../index.tsx";
-import type { Shape, SkateObs } from "../shape.tsx";
-import { END, FORMS_LAID, mechOf } from "../shape.tsx";
+import type { End, Shape, SkateObs } from "../shape.tsx";
+import { FORMS_LAID, mechOf } from "../shape.tsx";
 import { SpotMoves, liveThings } from "../spot-board.tsx";
 import { asked } from "../spot-play.ts";
 import { HEAD, hammersOf } from "../hammers.ts";
@@ -72,17 +72,20 @@ describe("the Giant's hammers", () => {
     const foes = o.screen.enemies, l = layoutOf(boxAt([1728, 934]), [{ uid: foes[0]!.uid, enemy: "giant" }], "gate-giant");
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ motion: "reduced" });
-    let up: readonly (string | null)[] = [], point: (end: string | null) => void = () => undefined;
+    type Pointed = Pick<End, "kind" | "took">;
+    let up: readonly (string | null)[] = [], point: (end: Pointed | undefined) => void = () => undefined;
     const isUp = (name: string): string | null => { const at = asked.get(name); return at !== undefined && "at" in at && at.at === 1 ? name : null; };
     store.stageApi = { ready: async () => undefined, probe: () => { throw new Error("nobody asks"); }, draw: () => { up = ["asks_lands", "asks_rides"].map(isUp).filter((n) => n !== null); } } satisfies StageApi;
     function Page() {
       useSnap();
-      const [end, set] = useState<string | null>(null);
+      const [end, set] = useState<Pointed>();
       point = set;
       return createElement(SpotMoves, { trick, turn: 1, lit: false, next: trick, paid: null, landed: null, guard: null, live: liveThings(trick, foes, undefined, end), l });
     }
     await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page)));
-    for (const [end, name] of [["land", ["asks_lands"]], [END.ride, ["asks_rides"]], [null, []]] as const) {
+    const deals = (hp: number, falls: boolean) => ({ kind: "land", took: [{ uid: foes[0]!.uid, hp, falls }] }) as const;
+    // A landing that fells him has no hammer after it, so neither goes up.
+    for (const [end, name] of [[deals(100, false), ["asks_lands"]], [{ kind: "ride", took: [] }, ["asks_rides"]], [deals(850, true), []], [deals(9, false), ["asks_lands"]], [undefined, []]] as const) {
       await act(async () => point(end));
       expect(up).toEqual(name);
     }

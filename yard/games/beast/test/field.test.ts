@@ -76,7 +76,7 @@ describe("the antimemetic field", () => {
     }
   });
 
-  // A hall moth beside him, which his room has not. The door shuts on him at the turn's end (he is in the cage at his nerve,
+  // A D-Class beside him, which his room has not. The door shuts on him at the turn's end (he is in the cage at his nerve,
   // the bars past his push); the moth fights on, and his field is gone with him: the second card of the next turn takes nothing.
   it("ends when its thing is shut in", () => {
     const room = game.content.cases[fightId("boss")]!;

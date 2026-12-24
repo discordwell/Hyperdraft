@@ -62,6 +62,9 @@ function countBound(content: Content, c: Count): number {
     case "block":
       // Your Block has no cap (rule 72): read as more than any loop could use, so the lint never misses one on it.
       return 99;
+    case "goaded":
+      // Whoever swings at you now does so till the turn ends, so the next time round nobody is left to provoke.
+      return 0;
     default:
       return 10;
   }

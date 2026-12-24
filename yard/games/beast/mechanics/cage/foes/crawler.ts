@@ -1,4 +1,4 @@
-// The Shutter Crawler (2026-12-22): it comes out through any gap, so the bars have to fit the push. Its cage wants noise or
+// Mole Rat (2026-12-22, a man since 2026-12-24): he comes out through any gap, so the bars have to fit the push. His cage wants noise or
 // fewer bars, where every other cage only wants more bars.
 
 import type { Foe } from "./foe.ts";
@@ -13,10 +13,10 @@ const MOST = { regular: 4, hard: 1 } as const;
 const most = (hard: boolean): number => (hard ? MOST.hard : MOST.regular);
 
 export const crawler: Foe = {
-  says: (hard) => `If a door shuts with more than ${most(hard) === 1 ? "1 bar" : `${most(hard)} bars`} to spare, it slips out between them.`,
+  says: (hard) => `If a door shuts with more than ${most(hard) === 1 ? "1 bar" : `${most(hard)} bars`} to spare, he slips out between them.`,
   more: [
-    "Bars to spare are the bars that count at the door less the whole push in the cage, its own push too. Noise at anything in the cage is extra push, so it uses up spare bars.",
-    "A door you hold has none to spare, so it stays in. A Hundred Days holds it whatever the bars.",
+    "Bars to spare are the bars that count at the door less the whole push in the cage, his own push too. Noise at anything in the cage is extra push, so it uses up spare bars.",
+    "A door you hold has none to spare, so he stays in. A Hundred Days holds him whatever the bars.",
     IS_OUT,
     WORN_OUT,
     "The door uses up the bars even if nobody stays in.",

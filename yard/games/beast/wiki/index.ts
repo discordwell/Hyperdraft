@@ -180,7 +180,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Their turn",
-        text: "The cage is empty on the things' turn: everything not shut in acts.",
+        text: "Everything not shut in acts on the things' turn, but what waits in the cage behind a door you kept open.",
         rules: rules("cage.their-turn"),
       },
       {

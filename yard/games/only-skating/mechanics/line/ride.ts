@@ -23,7 +23,7 @@ import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, barCounted, blessingSize, cameOff, decayOf, mostOn, rideTrickOf } from "./bar.ts";
 import { rideGrows } from "./boards.ts";
 import { setLinePoints } from "./counts.ts";
-import { addPoints, fire, fireLine, hurtable, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
+import { addPoints, fire, fireLine, flinches, hurtable, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { companyOpens, waitsNow } from "./company.ts";
 import { FOE_EV, FOE_STATUS, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
 import { partNow } from "./fit.ts";
@@ -72,12 +72,15 @@ export const allJustIn = (es: EncSim): boolean => es.enc.enemies.length > 0 && e
 export const hadEnough = (es: EncSim): boolean => es.enc.turn >= lineTuning(es.game).closing.enough;
 
 /** The next closing-in hit a ride now would meet (promise 7; none while `allJustIn`, nor on a turn she has landed in until they have had enough): first times growth to the count of turns since her last landing, or since they had enough, less a Grip a point at a Hands spot, later under Loophole. */
-export const closingHit = (es: EncSim, s: LineState): number => (ropeUp(es, s) || whistles(es, s, 1) ? 0 : closesFor(es, s));
+export const closingHit = (es: EncSim, s: LineState): number => (ropeUp(es, s) || whistles(es, s, 1) || (flinches(es, s) && !hadEnough(es)) ? 0 : closesFor(es, s));
 
 /** The same with no part of hers in the way: what they close in for on a lap, and what Any Second Now counts. */
 export function closesFor(es: EncSim, s: LineState): number {
   const enough = hadEnough(es);
-  if (spotQuiet(es, s) && !enough) return 0;
+  // Whoever loses its turn doesn't close in either: by a trick of hers (Chicken) as by the Whistle. The count goes on, so the
+  // first ride they are let onto is dear. Regression (2026-12-24, somebody's whole evening): 2 Grip to have every foe lose
+  // its turn, and she took the 8 for riding on all the same.
+  if ((s.blinked === true || spotQuiet(es, s)) && !enough) return 0;
   // They close in on a turn that ends without a landing: one she landed in, and went on with, is none.
   if (allJustIn(es) || (s.landedOn.length > 0 && !enough)) return 0;
   const t = lineTuning(es.game);
@@ -416,6 +419,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   for (const e of es.enc.enemies) setStacks(es, e, FOE_STATUS.yanked, 0);
   for (const uid of s.flinch ?? []) hesitate(es, uid as EnemyUid);
   s.flinch = [];
+  delete s.blinked;
   fire(es, s, "turn");
 }
 
