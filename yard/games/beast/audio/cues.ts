@@ -43,6 +43,8 @@ export const SOUNDS = [
   "nose.honk", "rope.creaks", "swap.pop",
   // It comes for him, by the kind of body it has (`COMES_SOUND`)
   "comes.paws", "comes.heap", "comes.stone", "comes.person",
+  // and two bosses' own (`BOSS_FIRST`, `BOSS_LUNGES`): the flap of SCP-2006's sheet, SCP-3199's long dry legs
+  "comes.rug", "comes.legs",
   // It walks into the room, and its blow lands on him, by the same (kinds.ts)
   ...KIND_ENTERS, ...KIND_LANDS,
   "status.cornered", "status.star", "status.counted", "status.other",

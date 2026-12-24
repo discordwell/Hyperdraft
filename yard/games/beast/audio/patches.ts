@@ -450,6 +450,19 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     for (let i = 0; i < 14; i++) s.burst({ at: i * 0.028 * s.vary(1, 0.2), dur: 0.018, type: "bandpass", freq: s.vary(3300, 0.25), q: 1.4, attack: 0.0008, peak: 0.35 + 0.03 * i });
     for (const [at, f] of [[0.07, 3500], [0.21, 4200], [0.33, 3800]] as const) s.tone({ type: "triangle", freq: s.vary(f, 0.05), to: f * 1.25, at, dur: 0.05, attack: 0.004, peak: 0.3 });
   }),
+  // A body dragged flat over the floor: one long swish of cloth, and the flop at its end.
+  "comes.rug": fx(460, -7, (s) => {
+    s.burst({ at: 0, dur: 0.36, type: "bandpass", freq: 700, to: 2100, q: 0.7, attack: 0.16, peak: 0.7 });
+    s.grains({ at: 0.02, span: 0.32, count: 26, dur: [0.004, 0.012], freq: [700, 1800], q: 2, db: [-22, -12] });
+    thump(s, 0.36, 130, 0.08, 0.7);
+  }),
+  // Two great strides on dry old legs: a creak and a step, and again, higher.
+  "comes.legs": fx(480, -5.5, (s) => {
+    for (const [at, f] of [[0, 300], [0.23, 380]] as const) {
+      for (let i = 0; i < 6; i++) s.modal(at + i * 0.022, [{ f: s.vary(f + i * 34, 0.02), decay: 0.03, amp: 0.4 }, { f: (f + i * 34) * 2.4, decay: 0.02, amp: 0.25 }]);
+      thump(s, at + 0.16, 105, 0.07, 0.8);
+    }
+  }),
   // Stone over stone: it is not seen to move, and this is all there is of it.
   "comes.stone": fx(580, -3, (s) => {
     s.burst({ at: 0, dur: 0.5, type: "bandpass", freq: 130, to: 190, q: 1.2, attack: 0.02, peak: 0.8 });
