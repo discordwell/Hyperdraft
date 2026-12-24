@@ -16,6 +16,7 @@ import type { Comes, Seen, SeenPart } from "./costs.ts";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import { thingGlyph } from "./place-marks.ts";
+import { godGlyph } from "./shape.tsx";
 import { COSTS } from "./skin/palette.ts";
 import { u } from "./unit.ts";
 
@@ -189,7 +190,7 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
   if (why === "block" || why === "bares") return <span {...attrs} style={box}><Shield h={h * 1.18} says={`${why === "block" ? "+" : "−"}${says}`} gives={why === "block"} /></span>;
   if (why === "mends") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Plaster h={h * 0.94} />+{says}</span>;
   if (why === "grip") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Glyph name="grip" style={look} />{says}</span>;
-  const sign = why === "place" ? (thing === null ? "land" : thingGlyph(thing)) : SIGN[why]!;
+  const { god } = p.part, sign = god !== undefined ? godGlyph(god) : why === "place" ? (thing === null ? "land" : thingGlyph(thing)) : SIGN[why]!;
   return (
     <span {...attrs} style={box}>
       {why === "asks" && art !== undefined ? (
@@ -200,7 +201,7 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
           {p.part.fixed === true && <PicturePlus h={g} />}
         </span>
       ) : (
-        <Glyph name={sign} style={look} />
+        <Glyph name={sign} style={god === undefined ? look : { ...look, color: COSTS.gods }} />
       )}
       {props.all !== true && !bare(p) && (
         <Splash w={h * (says.length > 2 ? 1.5 : 38 / 34)} h={h} f={h * (25 / 34)} star={props.star ?? 1} would={p.would}>

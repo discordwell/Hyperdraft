@@ -7,6 +7,7 @@
 // that it does stop, those splashes lie pale: what still shines is what she loses. turn.tsx reads a bill off the end's own step.
 
 import type { EnemyUid } from "../../../packages/core/src/index.ts";
+import type { Kind } from "../mechanics/types.ts";
 
 /**
  * What takes of her beside the blows of their turn, or gives her something back: they close in, she falls off, a Grip keeps
@@ -14,8 +15,8 @@ import type { EnemyUid } from "../../../packages/core/src/index.ts";
  * a card or a part of hers asks, health she gets back, Block that only comes with the end itself, and Block it costs her first.
  */
 export type PartWhy = "closes" | "falls" | "grip" | "hangs" | "place" | "strikes" | "asks" | "mends" | "block" | "bares";
-/** `n` of it, before her Block. `through`: her Block does not stop it. `energy`: what falling off takes of her next turn besides. `name` and `art`: the card or the part of hers that asks; `fixed`: a fixed card, whose picture bears its +. */
-export type BillPart = { readonly why: PartWhy; readonly n: number; readonly through?: true; readonly energy?: number; readonly name?: string; readonly art?: string; readonly fixed?: true };
+/** `n` of it, before her Block. `through`: her Block does not stop it. `energy`: what falling off takes of her next turn besides. `name` and `art`: the card or the part of hers that asks; `god`: its god's sign stands for a gift, as on the kerb; `fixed`: a fixed card, whose picture bears its +. */
+export type BillPart = { readonly why: PartWhy; readonly n: number; readonly through?: true; readonly energy?: number; readonly name?: string; readonly art?: string; readonly god?: Kind; readonly fixed?: true };
 /** One foe's blows of the turn together, null where his move is hidden. */
 export type Blow = { readonly uid: number; readonly n: number | null };
 export type Bill = { readonly blows: readonly Blow[]; readonly parts: readonly BillPart[] };
