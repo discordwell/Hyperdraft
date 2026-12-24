@@ -42,7 +42,7 @@ import { caseDef, dealHit, emitMech, gainGold, isLastAct, moneyWord } from "../.
 import { trophyId } from "../../content/keys.ts";
 import type { CardData, DareCardEv, DareRun, DareState, OpenDare, TrophyKey, Verdict } from "../types.ts";
 import { CAGE, DARE, DARE_CARD_EVS, turnMarks } from "../types.ts";
-import { endForecast, panicNow } from "../cage/words.ts";
+import { endForecast, mostAtDoor, panicNow } from "../cage/words.ts";
 import { plainSaid } from "../cage/plain.ts";
 import { moneyWorth } from "../cage/value.ts";
 import { CLEAN_DOOR, SHUTS_CLEAN } from "./clean.ts";
@@ -352,9 +352,9 @@ export type DareView = {
    * The stakes a dare card played now takes (A3 r1; synthesis 10, B5.29-page-says): `forfeit`, the one that would land
    * (the step for each dare open, the Stunt Mat's half and Prize Budget's price in it). A card's face says the stakes the
    * run's trophies set (`betText`, A3 r2 referee G1); the step for each dare open is the hand's to draw in play (ask
-   * A3-dare-stakes).
+   * A3-dare-stakes). `most`: the most heads the next door could shut in (cage/words.ts `mostAtDoor`), null where that can still grow.
    */
-  readonly next?: { readonly forfeit: number };
+  readonly next?: { readonly forfeit: number; readonly most: number | null };
   /**
    * Where a forfeit booked now lands, as the door at this turn's end leaves the room (T5 r8, looker-screen S3: a dare lost
    * in the middle of a turn said it lands next turn, though the turn's end cleared the room): `turn` at the next turn's
@@ -381,7 +381,7 @@ function dareEnd(es: EncSim, d: OpenDare): DareEnd {
   if (f === null || f.press === "none" || f.press === "holds" || f.press === "open" || (f.press === "shut" && f.heads === 0)) return null;
   if (f.heads === 0) return f.hold === null ? "burst" : "open";
   if (d.tight === true) return f.press === "shut" ? (f.spare <= d.bet ? "won" : "lost") : f.hold === null ? "burst" : "either";
-  const met = d.clean === undefined ? f.heads >= d.bet : panicNow(es) === 0;
+  const met = d.clean === undefined ? f.counts >= d.bet : panicNow(es) === 0;
   if (f.press === "shut") return met ? "won" : "lost";
   if (f.hold === null) return "burst";
   // T5 r8, looker-screen S1: a held door that shuts on too few loses it too, so the line names both ends.
@@ -627,7 +627,7 @@ export const dare: Mechanic = {
       due: [...d.due],
       mat: null,
       lands: landsNow(es),
-      next: { forfeit: forfeitFor(es, openNow(es, d).length) },
+      next: { forfeit: forfeitFor(es, openNow(es, d).length), most: mostAtDoor(es) },
     };
     return view as unknown as Json;
   },

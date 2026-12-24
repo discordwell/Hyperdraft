@@ -16,7 +16,7 @@ import { STAGE } from "../shared/layout/encounter.ts";
 import { enemyFile } from "../shared/assets/catalog.ts";
 import { awakeIn, figureIn } from "../shared/assets/figure-in.ts";
 import { faceOf } from "../shared/assets/heads.ts";
-import { ASLEEP_IN, DRESSED_IN, ON_HIS_BACK_IN, ON_POLE, PAINTED_IN, WAITING_FIGURES } from "../assets/cast.ts";
+import { ASLEEP_IN, DRESSED_IN, GOES_OUT_BY, ON_HIS_BACK_IN, ON_POLE, PAINTED_IN, WAITING_FIGURES } from "../assets/cast.ts";
 import type { StageLook } from "./look.ts";
 import { lookOf } from "./look.ts";
 import type { CaseView } from "@yard/mechanics";
@@ -60,6 +60,8 @@ export type StagePerson = {
   readonly pole?: Point & { readonly topped: boolean };
   /** Asleep on his feet: the figure he stands there as once he is woken (`wokenIn`). */
   readonly asleep?: string;
+  /** The door he goes out at, where he has one. */
+  readonly door?: Mark;
 };
 
 /**
@@ -83,6 +85,8 @@ export type StageWaiting = {
   readonly due: boolean;
   readonly clip: readonly Point[] | null;
   readonly face: Point | null;
+  /** The card held out would bring him in at once (`stepUp`). */
+  readonly up?: true;
 };
 
 /** One lying beaten who will get up (core engine/down.ts), at the place in the row he keeps: his slot, his plate, and the turn he stands on. */
@@ -155,6 +159,8 @@ export type SceneInput = {
   readonly roomIntent: IntentView | null;
   /** Everybody's intent as presented (store `intents`, by `e<uid>`), before the observation's. */
   readonly intents: ReadonlyMap<string, IntentView | null>;
+  /** The wave the card held out would bring in at once, by felling the last one standing: its people take a step forward. */
+  readonly comesNow?: number | null;
 };
 
 /**
@@ -288,7 +294,7 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
       const by = LEANS * (stage.lean ?? 0);
       return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...top, feet: { x: foot.x - long * Math.sin(by), y: foot.y - long * Math.cos(by) }, pole: { ...foot, topped } };
     }
-    return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...(!awake && ASLEEP_IN[caseId]?.[p.who] !== undefined ? { asleep: awakeIn(caseId, p) } : {}), ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, { occluders })) };
+    return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...(!awake && ASLEEP_IN[caseId]?.[p.who] !== undefined ? { asleep: awakeIn(caseId, p) } : {}), ...(GOES_OUT_BY[caseId]?.[p.who] === undefined ? {} : { door: GOES_OUT_BY[caseId]![p.who]! }), ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, { occluders })) };
   });
   // Where each figure of a wave to come was put, and its spot and size, for `clearOfFighters`.
   const spots = new Map<string, { readonly at: Mark; readonly share: number }>();
@@ -436,6 +442,13 @@ function clearOfFighters(layout: EncounterLayout, waiting: StageWaiting[], spots
   return out;
 }
 
+/** A step up out of where he waits, towards the detective, and into the light; in an opening he only comes nearer, or its edge would cut him. */
+const STEP_UP = { x: 0.24, grow: 1.08 } as const;
+export function stepUp(w: StageWaiting, towards: number): StageWaiting {
+  const x = w.clip !== null ? 0 : Math.sign(towards - w.feet.x) * STEP_UP.x * w.height;
+  return { ...w, feet: { x: w.feet.x + x, y: w.feet.y }, height: w.height * STEP_UP.grow, up: true };
+}
+
 /**
  * The scene from one encounter layout: Augie at his spot and the presented View's enemies in their slots at the
  * layout's heights, each enemy's kind as the encounter model knows it and its role from content; the bystanders and
@@ -473,7 +486,7 @@ export function sceneOf(i: SceneInput): StageScene {
       return { uid: e.uid, id, role, feet: e.feet ?? { x: 0, y: 0 }, height: e.height ?? layout.augie.height, slotWidth: e.slot?.w ?? 100, ...(e.down ? { down: true as const } : {}), ...(e.feet !== undefined && e.feet.y < layout.floor ? { sits: true as const } : {}), ...(i.enc.enemies.some((x) => x.uid === e.uid && x.traits?.some((t) => DARK.has(t.id))) ? { dark: true as const } : {}), ...(e.down ? {} : rests(e.uid, id)) };
     }),
     people: wadeIn(standers.people, look, layout.picture),
-    waiting: standers.waiting,
+    waiting: standers.waiting.map((w) => (w.wave === i.comesNow ? stepUp(w, layout.augie.feet.x) : w)),
     reducedMotion: i.reducedMotion,
     look,
     ...airOf(enc),

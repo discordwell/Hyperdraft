@@ -170,7 +170,7 @@ describe("Back-to-Front Earmuffs", () => {
     for (const k of KIND_KEYS) {
       for (const tier of [0, 1]) {
         const plain = cageCardText(game, game.content.cards[kindId(k)]!, tier)!;
-        expect(words(dealt, k, tier), k).toMatch(/ Quiet\.$| Loud \d+\.$|^Loud \d+\.$|^Quiet\.$/);
+        expect(words(dealt, k, tier), k).toMatch(/ Quiet\.$| Loud \d+( so far)?\.$|^Loud \d+\.$|^Quiet\.$/);
         expect(words(dealt, k, tier).endsWith("Loud 3."), k).toBe(plain.endsWith("Quiet."));
       }
     }
@@ -281,6 +281,14 @@ describe("One More Crisp", () => {
     const { state, events } = playOne(dealt, s, "switcheroo", 0);
     expect(cageEvents(events)).toEqual(["crowd:noSwap:0"]);
     expect([cageIn(state, dealt).inCage, handKinds(state, dealt)]).toEqual([[], ["duck"]]);
+  });
+
+  it("I'll Pay You to Get In is played for nothing while everyone asks too much, and no money goes", () => {
+    const { dealt, s: rich } = laid("guards", ["pay_you_to_get_in", "duck"], ["pay_you_to_get_in"]);
+    const s = edit(rich, (es) => void (es.run.gold = 1), dealt);
+    const { state, events } = playOne(dealt, s, "pay_you_to_get_in", 0);
+    expect(cageEvents(events)).toEqual([expect.stringMatching(/^crowd:dear:/)]);
+    expect([cageIn(state, dealt).inCage, read(state, dealt).run.gold, handKinds(state, dealt)]).toEqual([[], 1, ["duck"]]);
   });
 
   it("Buffering bursts the cage whatever the bars, and nothing more can be played", () => {
@@ -449,9 +457,9 @@ describe("what a deal keeps out", () => {
       expect(relicPool(dealt, state.run, ["common", "uncommon", "rare", "boss"]).filter((r) => out.has(r))).toEqual([]);
       expect(rewardCards(dealt).filter((c) => out.has(c.id))).toEqual([]);
     }
-    // A plain run keeps out the cards that left the game, and so does every deal.
+    // A plain run keeps out the cards that left the game and those that are not in it yet, and so does every deal.
     const gone = game.content.notOffered!;
-    expect(gone).toEqual(["beast_got_you", "beast_lean_in_hard"]);
+    expect(gone).toEqual(["beast_got_you", "beast_lean_in_hard", "beast_hold_it_in", "beast_just_a_rehearsal", "beast_pay_you_to_get_in"]);
     expect(gone.filter((id) => !new Set(runOf("a-cell-for-two").dealt.content.notOffered).has(id))).toEqual([]);
     expect(rewardCards(game).filter((c) => gone.includes(c.id))).toEqual([]);
   });

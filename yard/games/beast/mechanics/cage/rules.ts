@@ -29,7 +29,7 @@ import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { ajarNow, doorBars, jamNow, tugNow } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk, takenBy } from "./foes/index.ts";
-import { STORAGE, burstFright } from "./tuning.ts";
+import { STORAGE, burstFright, corneredBy } from "./tuning.ts";
 import { asleepIn } from "./deals.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
@@ -85,7 +85,7 @@ function inThere(s: CageState, port: CagePort): readonly ThingView[] {
 }
 
 /** The things in the cage a door can shut in, in the order they ran in. */
-function caged(s: CageState, port: CagePort): readonly ThingView[] {
+export function caged(s: CageState, port: CagePort): readonly ThingView[] {
   return inThere(s, port).filter((th) => !foeStays(s, th.uid));
 }
 
@@ -287,6 +287,12 @@ export function swapOf(s: CageState, port: CagePort, th: ThingView): number | nu
   return foesWait({ ...s, inCage: s.inCage.filter((uid) => uid !== out) }, port, th) ? null : out;
 }
 
+/** Whether something would keep a loose thing out of the cage if it ran in now: `goIn` lets in every other. */
+export const keptOut = (s: CageState, port: CagePort, th: ThingView): boolean => foesWait(s, port, th);
+
+/** What a thing that still needs `left` Fright asks for walking in, at 1 prize money for every n of it, as a shop rounds: up (I'll Pay You to Get In, 2026-12-24). */
+export const walkPrice = (left: number, n: number): number => Math.ceil(Math.max(0, left) / Math.max(1, n));
+
 /** Why a card that swaps two is refused while nobody is in there it can let out. */
 export const NOBODY_TO_SWAP = "nobody is in the cage to swap places with";
 
@@ -330,17 +336,8 @@ function hardest(s: CageState, port: CagePort, ctx: RuleCtx, of: readonly ThingV
   return best === null ? null : best.uid;
 }
 
-/**
- * The Cornered stacks a thing that got out `times` times carries on its shown hit (2.6: `cornerBps` of the hit for each
- * time). 2.6 says "half again as hard" and no rounding, so it rounds down as `sim.py` cuts the hit to a whole (`int`): a
- * Cornered 9 hits 13. A thing that got out keeps one stack at the least, whatever its next hit (a hit of 1, a move with
- * no hit, a prize): the status is on it until it is caged (promise 8). T5 r5 triage F9: a hit of 1 carried 0 stacks, so
- * the screen said "Cornered ends" while the thing was still Cornered.
- */
-export function corneredStacks(th: ThingView, times: number, ctx: RuleCtx): number {
-  if (times <= 0) return 0;
-  return Math.max(1, Math.floor((Math.max(0, th.hit) * ctx.t.cornerBps * times) / BPS));
-}
+/** The Cornered stacks of a thing that got out `times` times, sized from its shown hit (tuning.ts `corneredBy`). */
+export const corneredStacks = (th: ThingView, times: number, ctx: RuleCtx): number => corneredBy(th.hit, times, ctx.t);
 
 // ---- Fright, the noise and the run-in (2.1, 2.3, 2.4) --------------------------------------------------------------
 
@@ -496,16 +493,26 @@ function runIn(s: CageState, port: CagePort, ctx: RuleCtx, first?: number): void
 /**
  * A card's Loud as it would land with this cage, for the noise and for the number on its face (now.ts; 2026-12-22: under
  * Second Camera the horn said one number and the words another): `lift`, The Bullhorn's part of it; `silent`, one Indoor
- * Voice keeps from landing. `printed`: its printed number, or the one its own count makes.
+ * Voice keeps from landing; `hushed`, what a hush takes off it, every lift in it: the number its horn would show with none
+ * (Hold It In saves it up, 2026-12-24). `printed`: its printed number, or the one its own count makes (`ownLoud`).
  */
-export function loudOf(s: CageState, ctx: RuleCtx, card: CardInfo | null, printed: number): { readonly loud: number; readonly lift: number; readonly silent: boolean } {
+export function loudOf(s: CageState, ctx: RuleCtx, card: CardInfo | null, printed: number): { readonly loud: number; readonly lift: number; readonly silent: boolean; readonly hushed: number } {
   // The families' `loud` point first (A3 r1: Turn It Up, Quiet on Set!, Superfan), on the card this port is made for.
-  const n = acts("loud") ? at.loud({ s, ctx, card }, printed) : printed;
-  // 2026-12-24: The Bullhorn lifts whatever is loud once the rest is said, so a quiet card stays quiet.
-  const lift = ctx.r.bullhorn && n > 0 ? ctx.t.bullhorn : 0;
-  const loud = n + lift;
-  return { loud, lift, silent: loud === 1 && ctx.r.indoor === true };
+  const full = acts("loud") ? at.full({ s, ctx, card }, printed) : printed;
+  const n = acts("loud") ? at.hush({ s, ctx, card }, full) : full;
+  const lands = horned(ctx, n);
+  const would = horned(ctx, full);
+  return { ...lands, hushed: n < full && !would.silent ? would.loud - Math.max(0, lands.loud) : 0 };
 }
+
+/** A Loud number with The Bullhorn on it (2026-12-24: it lifts whatever is loud once the rest is said, so a quiet card stays quiet), and whether Indoor Voice keeps it from landing. */
+function horned(ctx: RuleCtx, n: number): { readonly loud: number; readonly lift: number; readonly silent: boolean } {
+  const lift = ctx.r.bullhorn && n > 0 ? ctx.t.bullhorn : 0;
+  return { loud: n + lift, lift, silent: n + lift === 1 && ctx.r.indoor === true };
+}
+
+/** The Loud a card has by itself as its noise is due: the number printed, or its own count's where that is more (Encore, Down the Chute), and on top what it saved up (Hold It In). */
+export const ownLoud = (s: CageState, printed: number): number => Math.max(printed, s.loudAs ?? 0) + (s.loudMore ?? 0);
 
 /**
  * A card's Loud number, as it lands (2.3, 3.1, 8.2; A3 r1). The families' `loud` point first (Turn It Up, Quiet on
@@ -522,18 +529,19 @@ export function loudOf(s: CageState, ctx: RuleCtx, card: CardInfo | null, printe
  * True for a card that was loud.
  *
  * A card's Loud is the Loud it has as it lands: an Encore (Loud 3) under The Bullhorn is a card of Loud 4, counted in the
- * turn's Loud at 4 (T5 r5 triage F3: it read the printed Loud). Returns the Loud as it landed.
+ * turn's Loud at 4 (T5 r5 triage F3: it read the printed Loud). Returns the Loud as it landed, and what a hush took off it.
  */
-function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): number {
+function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): { readonly landed: number; readonly hushed: number } {
   const card = port.card();
-  const { loud, lift, silent } = loudOf(s, ctx, card, printed);
-  if (loud <= 0) return 0;
+  const { loud, lift, silent, hushed } = loudOf(s, ctx, card, printed);
+  if (loud <= 0) return { landed: 0, hushed };
   // A trophy that changes a number says so where it changes it (T5 r7, looker-screen S3).
   if (lift > 0) port.emit("bullhorn", loud);
   if (silent) {
     port.emit("indoor", 0);
-    return 0;
+    return { landed: 0, hushed };
   }
+  if (acts("lifted")) at.lifted(pointCtx(s, port, ctx));
   const isBig = loud >= ctx.t.bigLoud;
   const landed = loud * (1 + (isBig ? s.powers.amp : 0) + (s.powers.ampFrom ?? []).filter((from) => loud >= from).length + s.louder);
   // Earplugs says so where it keeps the noise off a thing in the cage (T5 r9, looker-screen S5).
@@ -549,7 +557,7 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
     dig(s, port, ctx, 1);
   }
   if (acts("afterNoise")) at.afterNoise({ ...pointCtx(s, port, ctx), card, loud, landed, heard, big: isBig });
-  return landed;
+  return { landed, hushed };
 }
 
 /**
@@ -945,6 +953,9 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     draw: (n) => draw(s, port, ctx, n),
     dig: (n) => dig(s, port, ctx, n),
     deal: (n) => draw(s, port, ctx, n, true),
+    gotCards: () => {
+      if (s.foes !== undefined) foesDrew(pointCtx(s, port, ctx));
+    },
     calm: () => calm(s, port, ctx),
     calmHardest: () => {
       const uid = pickCalm(s, port, ctx);
@@ -1052,22 +1063,24 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
     case "loud": {
       // A3 r1: the families' `beforeLoud` (Creeped Out's tick with his first card), then the cage's own, then `played`.
       const card = port.card();
-      // The card's own count may make it louder than it is printed (Encore, Down the Chute: `loudAs`).
-      const own = Math.max(n, s.loudAs ?? 0);
+      // The card's own count may make it louder than it is printed (Encore, Down the Chute, Hold It In).
+      const own = ownLoud(s, n);
+      const says = n + (s.loudMore ?? 0);
       delete s.loudAs;
+      delete s.loudMore;
       if (acts("beforeLoud")) at.beforeLoud({ ...pointCtx(s, port, ctx), card });
       if (s.chalk.ready > 0) {
         const chalk = s.chalk.ready;
         s.chalk.ready = 0;
         frightenLoose(s, port, ctx, chalk, true);
       }
-      const landed = noise(s, port, own, ctx);
+      const { landed, hushed } = noise(s, port, own, ctx);
       if (s.stored?.awake === false && landed >= STORAGE.loud) {
         s.stored.awake = true;
         port.emit("woken", asleepIn(s));
       }
-      // As printed, so an Encore never reads what another Encore read.
-      if (card !== null && n > (s.loudest ?? 0)) s.loudest = n;
+      // As its face says it, so an Encore never reads what another Encore read. Hold It In's says what it has saved.
+      if (card !== null && says > (s.loudest ?? 0)) s.loudest = says;
       runIn(s, port, ctx);
       s.chalk.ready = Math.max(s.chalk.ready, s.chalk.pending);
       s.chalk.pending = 0;
@@ -1077,7 +1090,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       const before = s.last ?? null;
       if (s.foes !== undefined && card?.name !== undefined) s.last = card.name;
       if (whole !== undefined) foesDone(pointCtx(s, port, ctx), { card, landed, before, ...whole });
-      if (acts("played")) at.played({ ...pointCtx(s, port, ctx), card, landed });
+      if (acts("played")) at.played({ ...pointCtx(s, port, ctx), card, landed, hushed });
       payCalm(s, port, ctx);
       return;
     }
@@ -1270,6 +1283,7 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
     foesWalk(pointCtx(s, port, ctx));
     foesLast(pointCtx(s, port, ctx));
   }
+  if (acts("overnight")) at.overnight(pointCtx(s, port, ctx));
   if (ctx.t.left !== "none") {
     for (const th of loose(s, port)) {
       if (frightOf(s, th) * 2 < th.nerve) continue;
@@ -1322,7 +1336,9 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.noise = 0;
   s.louder = 0;
   s.megaphone = 0;
-  s.drawn = 0;
+  // Clipboard's cards come before the first deal. Regression (2026-12-24): Extra! Extra! did not count them.
+  s.drawn = turn === 1 ? port.handSize() : 0;
+  delete s.tookNow;
   s.popperCount = 0;
   if (s.stored !== undefined) s.stored.awake = false;
   delete s.loudest;

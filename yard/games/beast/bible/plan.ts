@@ -54,7 +54,7 @@ export const PROMISES = [
   "When the bars cover the push, the end of the turn shuts the door on everything in the cage as one cell. The cell takes every bar. An empty cage keeps its bars.",
   "A short cage offers two ends. Held, he loses the door's price in health for each bar short, Block does not stop it, and the door shuts. Holding is not offered when it would end the run.",
   // A4 r3 (the integrator, 2026-12-21; LN704, LN717, LN719): a burst no longer takes the bars; what gets out breaks them.
-  "A burst lets everything out at half its nerve with no panic, Cornered once more. On the things' turn each hit of what got out breaks the bars still up first, a bar a point, and only the rest reaches him; bars it does not break stay up. Nothing it lets out can run back in without being frightened again.",
+  "A burst lets everything out at half its nerve, or at the Fright it had if that is less, with no panic, Cornered once more. On the things' turn each hit of what got out breaks the bars still up first, a bar a point, and only the rest reaches him; bars it does not break stay up. Nothing it lets out can run back in without being frightened again.",
   "A Cornered thing hits half again as hard for each time it got out, until it is caged.",
   "On the things' turn everything not shut in acts, but what waits in the cage behind a door he kept open. Only a prize or Cliffhanger takes a thing's move; a card that takes one is used up, and a boss that counts still counts the move he loses.",
   "What the screen shows before the end of the turn is what the end of the turn does.",
@@ -120,7 +120,7 @@ const SCALES_SAID = {
   "cards used up this fight": /\bfor each card used up\b|\beach card used up\b/i,
   // 2026-12-22, the cards round's 2a (ops/turn.ts).
   "turns before this one": "for each turn before this one",
-  "cards played this turn": "for each card played this turn",
+  "cards played this turn": "played this turn",
   "cards left in your hand": "each card kept",
   "quiet cards this turn": /\b(?:for each quiet card|for every \d+ quiet cards) played before it this turn\b/i,
   // 2026-12-22, the cards round: Hype Man, Free Samples and Hello, Everybody!; Bodyguards; Encore's better face; Part 2e's.
@@ -132,6 +132,8 @@ const SCALES_SAID = {
   "things shut in this run": "things shut in this run",
   // 2026-12-24: Tug of War's.
   "the push of what is loose": "the push of every loose thing",
+  // 2026-12-24: Hold It In's.
+  "the Loud of your other cards": "saves up their Loud",
   // 2026-12-22: the aims family's.
   "aims at it this turn": "for each card already aimed at it this turn",
   "points its hits lose": "for each point lost",
@@ -163,7 +165,7 @@ export const WAITING = {
  * common, 56 uncommon, 32 rare; the probe's 49 kept and 78 new, the last six of 2026-12-24. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on the Shop's own shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 83 scalers (2026-12-24: Tug of War, Foot in the Door's better face and Stampede, and, with shorter faces, Take
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 83 scalers (2026-12-24: Tug of War, Foot in the Door's better face, Stampede, Hold It In and Just a Rehearsal, and, with shorter faces, Take
  * Cover, Quiet on Set!, Thumbnail Face, Double Dare and Seeing Double read no count now; 2026-12-23: Nightmare Fuel doubles
  * Creeped Out, and so does Look Behind You; 2026-12-22: Selfie's better face
  * reads Starstruck, and Take Cover's his Block; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or

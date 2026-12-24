@@ -37,7 +37,7 @@ export function nameIn(label: string, room: number, size: number): NameSet {
 export const setW = (s: NameSet): number => nameW(s.name, s.px, s.track) + nameW(s.plus, s.size);
 
 /** The sentence a card's words end on, which its mark says too; not one that counts ("Loud 2 for each"). */
-export const SAYS_LOUD = /\s*\b(?:Loud \d+(?: \((?:\d+|quiet) now\))?|Quiet(?: \(Loud \d+ now\))?)\.$/;
+export const SAYS_LOUD = /\s*\b(?:Loud \d+(?: so far)?(?: \((?:\d+|quiet) now\))?|Quiet(?: \(Loud \d+ now\))?)\.$/;
 /** Every card's words in each of its tiers, each word's width of its size. */
 const WORDS = CARDS.flatMap((c) => Array.from({ length: topTier(game) + 1 }, (_, tier) => cardTextAt({ game, combat: null }, c, tier))).map((text) => (text.replace(SAYS_LOUD, "") || text).split(" ").map((x) => widthOf(x, 1)));
 const SPACE = widthOf(" ", 1);

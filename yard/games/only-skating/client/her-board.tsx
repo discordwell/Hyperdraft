@@ -1,6 +1,6 @@
 // Her deck as her board turned over (docs/yard/only-skating/frame.md 4 and 5): every card she owns is a sticker on it, by
 // kind, and on the tail is a dashed place for the next. On the wall of a won fight he sees what he has while he chooses;
-// after a loss it lies in his glass. A picture, never a control: the deck itself is opened from the bar.
+// on a run's last page it lies on the kerb. A picture, never a control: the deck itself is opened from the bar.
 
 import type { CSSProperties } from "react";
 import type { CardFaceView } from "../../../packages/core/src/index.ts";

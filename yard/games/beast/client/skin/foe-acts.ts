@@ -48,9 +48,10 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   },
   // SCP-1471 takes no step for it, as asked (2026-12-24): where it stands its jaw drops and both arms come up out of its hair, and stay so till it is far away again.
   strikes: { ms: 1000, aim: "none", at: (t) => ({ attack: trip(t, 60, L - 60, 980, 1000) }) },
-  // SCP-3199 squats, shakes, and is up again beside its egg; and an egg jumps as what is in it comes out.
-  lays: { ms: 620, aim: "none", at: (t) => ({ tall: 1 - 0.26 * trip(t, 0, 200, L + 40, 560) + 0.1 * swell(t, L + 60, 480, 620), wide: 1 + 0.16 * trip(t, 0, 200, L + 40, 560), across: 0.02 * sin(t / 11) * trip(t, 80, 160, L, 420), tip: -0.08 * trip(t, 0, 200, L + 40, 560) }) },
-  hatches: { ms: 560, aim: "none", at: (t) => ({ up: leap(t, 0, 220, 0.1) + leap(t, 230, 420, 0.07), tall: 1 + 0.2 * swell(t, 160, L, 520), wide: 1 - 0.08 * swell(t, 160, L, 520), tip: 0.09 * sin(t / 20) * trip(t, 0, 80, 200, 340) }) },
+  // SCP-3199 squats with its plates on end, has the egg out of its beak as it lands on the floor, and looks at it; and an egg
+  // shakes, cracks, has a leg out, and what is in it stands there (both are scp_3199.ts's).
+  lays: { ms: 900, aim: "none", at: (t) => ({ lays: t / 900, tall: 1 - 0.07 * swell(t, 0, 170, L + 60), wide: 1 + 0.06 * swell(t, 0, 170, L + 60) }) },
+  hatches: { ms: 820, aim: "none", at: (t) => ({ hatches: t / 820, up: leap(t, 0, 160, 0.05) + leap(t, 380, 640, 0.09), tip: 0.09 * sin(t / 20) * trip(t, 0, 60, 260, 420) }) },
   // The Office Chair gives a full turn and rolls against the next one in the row.
   rolls: {
     ms: 760, aim: "on",
@@ -216,6 +217,24 @@ const leapsAt: FoeAct = {
   },
 };
 
+/**
+ * SCP-2006 lets the sheet go (2026-12-24): its own face is there and grins at him for as long as `BARES_FOR`, and only then does it throw
+ * itself at him; on its way home it pulls the sheet on again (its body is scp_2006.ts's). Regression (filmed, 2026-12-24): the grin
+ * was there for a tenth of a second, in what the stage gives any blow to wind up.
+ */
+export const BARES = "bares";
+/** How long before it sets out, in ms at Normal; and how far in its body the grin is, and the jaw wide open (scp_2006.ts). */
+export const BARES_FOR = 520;
+const GRINS = 0.34;
+const baresAt: FoeAct = {
+  ms: 1000, aim: "him",
+  at: (t, to) => {
+    const there = to === null ? -2 : min(0, to.across + REACHES), u = max(0, t / 500 - 0.62) / 0.38, home = min(1, max(0, t - 500) / 380);
+    if (t < 500) return { across: 0.05 * swell(t, 0, 110, 330) + there * u * u, up: leap(u, 0, 1, ARC), tall: 1 + 0.07 * swell(t, 0, 80, 200), attack: GRINS * ease(t, 0, 70) + (1 - GRINS) * ease(u, 0, 0.5) };
+    return { across: there * (1 - home), up: leap(home, 0, 1, 0.5 * ARC), attack: 1 - ease(home, 0.35, 1) };
+  },
+};
+
 /** SCP-939 after a turn that was quiet (2026-12-24): it finds nobody. Its ears are up, its head goes from side to side, and it does nothing else. */
 export const SEARCHES = "searches";
 export const SEARCHES_MS = 1500;
@@ -326,6 +345,10 @@ export const STANCES = {
 
   // SCP-3199 still in its egg (scp_3199.ts's), its next turn's hatching ahead of it.
   egg: ofItsBody,
+  // Out of it: in the cage with its hands on the rim and its neck out over the top; the smallest of them under its hat; and
+  // before it pecks, its neck drawn back and a foot off the floor.
+  peers: ofItsBody, tiny: ofItsBody,
+  cranes: (t: number): FoePose => ({ across: 0.04 * ease(t, 0, 320) }),
 
   // ---- before a blow on him (`READY`, 2026-12-22): held, so what is not ready is what moves. Each is the first of the blow
   // that follows, its limbs drawn back from where that blow throws them (`attack` under 0), one for a kind of body.
@@ -480,7 +503,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   scp_939: "springs",
   scp_2006: { "Say Boo": "boos", "Drop the Sheet": "gathers" },
   scp_1471: "lays",
-  scp_3199: "tilts",
+  scp_3199: "cranes",
   masked: "cocks",
   head: "cocks",
   vents: "crouches",
@@ -528,7 +551,7 @@ export const heldAt = (key: string): number | null => {
 
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);
 /** The act a move's name says, or null. */
-export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === LEAPS ? leapsAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
+export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === LEAPS ? leapsAt : name === BARES ? baresAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
 
 /** Where a body stands from its place, tipped on its foot and grown from the floor: its middle, half its height over the floor at rest. */
 export function middleOf(p: FoePose): readonly [across: number, up: number] {

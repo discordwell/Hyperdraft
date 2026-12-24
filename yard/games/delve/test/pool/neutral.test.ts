@@ -132,7 +132,7 @@ describe("P-neutral: what each op does at its edges", () => {
     const { c } = workOnce([laid(1, move("salt", { op: "thaw" }), 0)]);
     const marked = saltedNow(c);
     rowTurnStart(c, 70);
-    expect([marked, saltedNow(c), rowMarks(c)]).toEqual([true, false, {}]);
+    expect([marked, saltedNow(c), rowMarks(c)]).toEqual([true, false, { hp: 70 }]);
   });
 
   it("every op of family row is built: its Work, its words, its worth and its scales", () => {

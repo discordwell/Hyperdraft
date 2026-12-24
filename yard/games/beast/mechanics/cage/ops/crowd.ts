@@ -21,6 +21,9 @@
 // - Conga Line (`scareRun`, `scareRunUp`): n on every loose thing, and again while that runs one in.
 // - Switcheroo (`swap`, `swapNear` n; 2026-12-24): what ran in last goes back out, halfway to its nerve or n short of it, and the
 //   thing the card lands on runs in in its place, whatever its Fright. Who swaps is rules.ts `swapOf`.
+// - I'll Pay You to Get In (`payIn` n; 2026-12-24): the thing the card lands on walks in whatever its Fright, for 1 prize
+//   money for every n it still needs once the card is aimed at it (rules.ts `walkPrice`). One that something keeps waiting, or
+//   that asks for more than he has, stays out and is paid nothing.
 // - Trophies: Velvet Rope (a guest pushes half), Funhouse Mirror (each thing that runs in after another in a turn is a guest;
 //   2026-12-22: only what Everybody Back In ran in was, a card 15 runs of 100 are offered in Act 1), Collector's Shelf
 //   (each guest two more heads, not one), Clown Car (things push a quarter less; a held door costs twice). Their numbers
@@ -36,7 +39,7 @@ import { POOL_WORDS, key } from "../../types.ts";
 import { makersOf } from "../../../content/statuses.ts";
 import { thingDataOf } from "../data.ts";
 import { cagePort } from "../port.ts";
-import { NOBODY_TO_SWAP, countHeads, frightOf, frightenShort, lastIn, pushOf, swapOf } from "../rules.ts";
+import { NOBODY_TO_SWAP, countHeads, frightOf, frightenShort, keptOut, lastIn, pushOf, swapOf, walkPrice } from "../rules.ts";
 import { cageTuning } from "../tuning.ts";
 import { plainSaid } from "../plain.ts";
 import type { CardFight } from "../value.ts";
@@ -275,6 +278,17 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       stateOf(s).stampede = (stateOf(s).stampede ?? 0) + n;
       port.emit("crowd:stampede", 0);
       return;
+    // Nobody is paid to stay out: the money goes only where `runIn` then lets it in. It is seen to go first, and then the thing.
+    case "payIn": {
+      if (aim === undefined) return;
+      const price = walkPrice(aim.left, n);
+      if (price > port.purse()) return port.emit("crowd:dear", price, aim.uid);
+      if (keptOut(s, port, aim)) return port.emit("crowd:kept", 0, aim.uid);
+      if (price > 0) s.spentOnThem = (s.spentOnThem ?? 0) + price;
+      port.pay(price);
+      kit.runIn(aim.uid);
+      return;
+    }
     case "runAll": {
       const fit = kit.reached().filter((t) => kit.frightOf(t) >= shareUp(t.nerve, n));
       if (fit.length === 0) {
@@ -354,6 +368,9 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     // As asked, 2026-12-24, in fewer words: a face holds 108 letters. That it stops 1 short is in its numbers and their hovers.
     case "stampede":
       return `this turn, a burst frightens everything by ${k === 100 ? "its push" : share(k, "its push", "")}, and what got out loses its move`;
+    // As asked, 2026-12-24.
+    case "payIn":
+      return `pay ${who} 1 prize money for every ${num} Fright it still needs to break, and it walks into your cage`;
     case "runAll":
       return runsAt("every loose thing", k);
     case "scareRun":
@@ -393,6 +410,10 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return "If the cage bursts this turn, its push frightens everything.";
     case "crowd:tramples":
       return `The burst frightens everything ${n}, up to 1 short of breaking, and what got out makes no move.`;
+    case "crowd:dear":
+      return `${it.charAt(0).toUpperCase()}${it.slice(1)} asks ${n} prize money, more than there is, and stays out.`;
+    case "crowd:kept":
+      return `Something keeps ${it} waiting, so it isn't paid.`;
     case "crowd:none":
       return "Nothing loose is frightened enough to run in.";
     default:
@@ -467,6 +488,9 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // On the turns the cage is short: its push on everything, and the hits of what got out.
     case "stampede":
       return (1 - FIGHT.holds) * (fright((n / 100) * CELL * k.push) * FIGHT.loose + FIGHT.hit * CELL);
+    // All it still needs, about half its nerve as the card is played, less what it asks for that.
+    case "payIn":
+      return Math.max(0, fright(k.nerve / 2) - MONEY_AT_TEN * walkPrice(k.nerve / 2, n));
     // Its Fright on the room, and once more where that runs one in.
     case "scareRun":
       return fright(n) * FIGHT.loose * (1 + FIGHT.later);

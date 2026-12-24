@@ -385,6 +385,24 @@ describe("a play against SCP-173 and two moths (a first-time player, 2026-12-22)
     expect(engine.undoable({ t: "play" } as never, act(crying.s as BeastState, `play:${crying.hand[0]}:e${crying.things[0]}` as ActionKey).log, crying.s as BeastState)).toBe(true);
   });
 
+  // Regression (2026-12-24): on Hard a look at a hiding thing's move was free, and so was one at what the field would take.
+  it("can't be taken back once it found a hiding thing, or the field took one card of several at random", () => {
+    const takesBack = (f: { readonly s: GameState }, key: string): boolean => engine.undoable({ t: "play" } as never, act(f.s as BeastState, key as ActionKey).log, f.s as BeastState);
+    const filing = foeFight(["clerk", "security"], ["surprise", "surprise"], { room: "a2_filing" });
+    const { screen } = engine.observe(filing.s as BeastState);
+    const seen = screen.view === "encounter" ? (screen.mech![CAGE] as unknown as CageView).things : [];
+    const [open, hides] = [false, true].map((h) => seen.find((t) => t.marks.some((m) => m.id === "hiding") === h)!.uid);
+    expect([open, hides].map((uid) => takesBack(filing, `play:${filing.hand[0]}:e${uid}`))).toEqual([true, false]);
+    const found = act(filing.s as BeastState, `play:${filing.hand[0]}:e${hides}` as ActionKey).state;
+    expect(takesBack({ s: found }, `play:${filing.hand[1]}:e${hides}`), "it is found already").toBe(true);
+    // The Grey Man's field takes a card as every second one is done: out of two it is a roll, and the last one is no news.
+    const grey = (n: number) => {
+      const f = foeFight(["grey"], Array.from({ length: n }, () => "duck" as const));
+      return { f, s: act(f.s as BeastState, `play:${f.hand[0]}` as ActionKey).state };
+    };
+    expect([4, 3].map(grey).map(({ f, s }) => takesBack({ s }, `play:${f.hand[1]}`))).toEqual([false, true]);
+  });
+
   // The number was a thing's place among all that came in, so the two moths were Hall Moth 2 and Hall Moth 3.
   it("calls the two moths Hall Moth 1 and Hall Moth 2, on the page and in the log, and the statue by its name alone", () => {
     const s = fightOf("room_173", STARTER, ["surprise", "surprise", "surprise", "hello"]);

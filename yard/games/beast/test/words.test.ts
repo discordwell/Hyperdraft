@@ -32,6 +32,7 @@ import { thingDataOf } from "../mechanics/cage/data.ts";
 import { BUILT_CARD_EVS, CAGE, CAGE_EVENTS, DARE, FAMILY_IDS, TROPHY_KEYS } from "../mechanics/types.ts";
 import { FOES, ruleOf, saysOf } from "../mechanics/cage/foes/index.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
+import { SAYS_LOUD } from "../client/reads.ts";
 import { terms } from "../wiki/terms.ts";
 import { act, flat } from "./helpers/cage-fixture.ts";
 import { foeFight } from "./helpers/foe-fight.ts";
@@ -80,6 +81,8 @@ function num(k: KindKey, tier: number, word: string): number {
 /** The faces whose own count makes their Loud (2026-12-22), each by tier: their last sentence. */
 const LOUD_BY: Readonly<Partial<Record<KindKey, readonly (string | undefined)[]>>> = {
   encore: [undefined, " Loud 3, or as loud as your loudest card this turn."],
+  // As asked, 2026-12-24: what it has saved up, none on the shelf and in the deck.
+  hold_it_in: [" Loud 0 so far.", " Loud 0 so far."],
 };
 
 describe("a card's words, read from its operations", () => {
@@ -219,10 +222,11 @@ describe("a card's words, read from its operations", () => {
   // Regression (2026-12-21): seven faces ran past their box in a full hand. And (the coordinator, 2026-12-22): Thumbnail
   // Face, Speaker Stack and Triple Dog Dare had no picture in the hand, for "the words give way, not the picture". Drawn
   // at 1728 by 934, where the hand's words are 14 px, a face of 130 letters or fewer keeps its picture under a name of one
-  // line or two. 2026-12-24: 108 is the longest there is, and a new one shortens its words.
+  // line or two. 2026-12-24: 108 is the longest there is, and a new one shortens its words. A face leaves the sentence of its
+  // Loud to its horn (client/reads.ts `SAYS_LOUD`).
   it("no card says more than leaves its picture in the hand", () => {
     const faces = Object.values(pack.content.cards).flatMap((c) =>
-      Array.from({ length: topTier(pack) + 1 }, (_, tier) => ({ card: `${c.name}${"+".repeat(tier)}`, letters: cardTextAt({ game: pack, combat: null }, c, tier).length })),
+      Array.from({ length: topTier(pack) + 1 }, (_, tier) => ({ card: `${c.name}${"+".repeat(tier)}`, letters: cardTextAt({ game: pack, combat: null }, c, tier).replace(SAYS_LOUD, "").length })),
     );
     expect(faces.filter((x) => x.letters > 108)).toEqual([]);
   });
@@ -343,7 +347,7 @@ describe("the rules, one an entry, as section 2 says them", () => {
     const got = burstFright(19, CAGE_TUNING);
     const exact = (19 * CAGE_TUNING.burstBps) / 10000;
     expect(got).not.toBe(exact);
-    expect(text).toContain(`at half the Fright it breaks at, ${got < exact ? "rounded down" : "rounded up"}, with no extra push`);
+    expect(text).toContain(`at half the Fright it breaks at, ${got < exact ? "rounded down" : "rounded up"}, or at what it had if that is less, with no extra push`);
     expect(burstRounding({ ...CAGE_TUNING, burstBps: 10000 })).toBe("");
   });
 });
@@ -468,6 +472,10 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     take: () => {},
     give: () => {},
     letOut: () => [],
+    playedOut: () => [],
+    purse: () => 0,
+    pay: () => {},
+    layEgg: () => undefined,
   };
 }
 
@@ -567,6 +575,11 @@ describe("the text game's lines for the view", () => {
       "  End of turn: hold the door (take 6), and the cell takes every bar, or the cage bursts: 1 gets out at half the Fright it breaks at, and hits half again as hard, and each point of its hits breaks one of the 4 bars before it reaches you.",
       "  Hall Moth 1 (class Safe): Fright 11 of 8, extra push 3; in the cage, pushing 7.",
     ]);
+    // 2026-12-24: a burst gives no Fright, so one that flew in with little keeps that.
+    const flewIn = { ...moth, uid: 2, name: "Hall Moth 2", fright: 2, panic: 0 };
+    const burst = (...things: (typeof moth)[]): string => cageNarrate(view({ push: 7, door: { heads: things.length, short: 7, press: "burst", hold: null, holdOff: null, takes: 0 }, things }) as never, CHASSIS_WORDS)[1]!;
+    expect(burst(moth, flewIn)).toContain("2 get out at half the Fright they break at, or what they have if that is less, and hit");
+    expect(burst(flewIn)).toContain("1 gets out at the Fright it has, and hits");
     // T5 r7, looker-first-timer F5: a hold its price would end the run is not offered, and the line says why.
     const off = cageNarrate(view({ bars: 4, push: 7, door: { heads: 1, short: 3, press: "burst", hold: null, holdOff: 6, takes: 0 }, things: [moth] }) as never, CHASSIS_WORDS);
     expect(off[1]).toBe("  End of turn: the cage bursts: 1 gets out at half the Fright it breaks at, and hits half again as hard, and each point of its hits breaks one of the 4 bars before it reaches you; holding the door would cost 6, the last of your health.");

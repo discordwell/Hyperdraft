@@ -8,7 +8,7 @@
 //
 // It knows no game and none of the shell's stores (draw.ts): the clients that are not the shell's draw it too.
 
-import type { ComponentType, MouseEvent, PointerEvent, ReactNode } from "react";
+import type { CSSProperties, ComponentType, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Reached, SectionId } from "../../../../wiki/src/entries.ts";
 import type { Form, Size } from "../../layout/screens.ts";
@@ -185,9 +185,11 @@ export function WikiRoot(props: WikiRootProps) {
     point(i);
   };
   const tutorial = props.tutorial;
+  // Where the frame shuts itself, and on a phone held upright, no column of the game's signs stands over it.
+  const right = props.shuts === true || form === "tall" ? 0 : (draw.right?.[form] ?? 0), wide = box.w - ROOM[form].rail - 2 * ROOM[form].gut - right;
   const frame = useMemo(
-    (): Frame => ({ w, draw, place, page, go, close: nav.close, form, box, hard, reached, home, ...(lost === undefined ? {} : { lost }), ...(tutorial === undefined ? {} : { tutorial }) }),
-    [w, draw, place, page, nav, form, box.w, box.h, hard, reached, home, lost, tutorial],
+    (): Frame => ({ w, draw, place, page, go, close: nav.close, form, box, leaf: wide, hard, reached, home, ...(lost === undefined ? {} : { lost }), ...(tutorial === undefined ? {} : { tutorial }) }),
+    [w, draw, place, page, nav, form, box.w, box.h, wide, hard, reached, home, lost, tutorial],
   );
   useEffect(() => () => (clear(), pick(null)), []);
   useEffect(() => {
@@ -195,7 +197,14 @@ export function WikiRoot(props: WikiRootProps) {
     const i = sought.current;
     sought.current = null;
     if (i !== null && table) pointAt(i);
-  }, [page, box.w, box.h, lit]);
+  }, [page, box.w, box.h]);
+  // The page under it may have changed: what is pointed at there stays, by its number, while that is the same thing still.
+  const things = useRef(lit.things);
+  useEffect(() => {
+    const was = things.current;
+    things.current = lit.things;
+    if (on >= 0 && was[on]?.to !== lit.things[on]?.to) clear();
+  }, [lit.things]);
   // Opened again, the wiki is as hard as the run is.
   useEffect(() => () => reading.set({ hard: null }), []);
 
@@ -346,6 +355,11 @@ export function WikiRoot(props: WikiRootProps) {
     }
     if (nav.looking()) return e.key.length === 1 ? e.preventDefault() : undefined;
     const typed = at === input.current;
+    // The key that opened it shuts it, where it begins no question: W does begin one ("what does…").
+    if (e.key === "?" && line === "" && (typed || at?.closest("select, input, textarea") == null)) {
+      e.preventDefault();
+      return nav.close();
+    }
     if (!typed && at?.closest("select, input, textarea") != null) return;
     // Back a page, where nothing is typed that it could take a letter from.
     if (e.key === "Backspace" && !lists && !e.repeat && (!typed || line === "")) {
@@ -426,6 +440,7 @@ export function WikiRoot(props: WikiRootProps) {
         data-region="wiki"
         data-form={form}
         data-at-once=""
+        style={right === 0 ? undefined : ({ "--w-right": `${right}px` } as CSSProperties)}
         role="dialog"
         aria-modal="true"
         aria-label="Wiki"
@@ -591,7 +606,9 @@ function useSlides(on: SectionId | null, anew: readonly unknown[]) {
 
 function Tab(props: { readonly s: SectionId; readonly on: boolean; /** How high its picture is; null: it has its word alone. */ readonly pic: number | null }) {
   const { w } = useFrame();
-  const { s, pic } = props, own = w.e.sections[s]?.pic ?? null, cards = s === "cards" || s === "decks";
+  const { s, pic } = props, own = w.e.sections[s]?.pic ?? null;
+  // A card stands for the cards as the first of a pile; any other picture as it is.
+  const cards = own?.startsWith("c:") === true && (s === "cards" || s === "decks");
   return (
     <To to={`/${s}`} className={cls("wk-tab", cards && "wk-tab-cards", props.on && "wk-on")}>
       {pic !== null && (cards ? <Pic pic={own} w={Math.round(pic * 0.72)} h={Math.round(pic * 0.86)} fit="cover" /> : <Pic pic={own} w={Math.round(pic * 1.3)} h={pic} />)}

@@ -235,9 +235,11 @@ describe("the plan on each of the three acts", () => {
       const act = board.run.act;
       const map = layerAt(board).map!;
       expect(glyphOf(renderPage(board, 1024, 768), map.stops.find((s) => s.kind === LAST_STOP)!.id), `act ${act}`).toBe(act === GATE_ACT ? "gate" : "boss");
+      // The way back's list signs that fight as the plan of its act does (2026-12-24: Act 3's had the stair).
+      expect(client.stopGlyphs?.(act)[LAST_STOP], `act ${act}, the way back`).toBe(act === GATE_ACT ? "gate" : "boss");
       for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
         // Its title, a line or two of whole words, and the boss's drawing under it.
-        expect(pageIn(renderPage(board, w, h)), `act ${act} at ${w}`).toMatchObject({ title: want[i], lines: titleLines(want[i]!), picture: "drawn" });
+        expect(pageIn(renderPage(board, w, h)), `act ${act} at ${w}`).toMatchObject({ title: want[i], lines: titleLines(want[i]!), picture: "outline" });
       }
       expect(bossOf(gameOf(board), lastCaseOf(gameOf(board), obsOf(board)))?.name, `act ${act}`).toBe(want[i]);
       // The same sheet, as a past video keeps it (history.tsx PastPlan).

@@ -47,6 +47,8 @@ export const MARKS_KINDS = {
   got_your_nose: { name: "Got Your Nose!", group: "marks", aimed: true, rarity: "common", base: face(0, c("scare", 5), c("backIfCalm", 0)), upgraded: face(0, c("scare", 5), c("backIfCalm", 1)) },
   // As asked, 2026-12-24, in these words: who is in the cage, changed for who should be. It takes no Fright to bring the big one in.
   switcheroo: { name: "Switcheroo", group: "cage", aimed: true, rarity: "rare", base: face(0, c("swap")), upgraded: face(0, c("swapNear", 1)) },
+  // As asked, 2026-12-24: who costs too much Fright, for prize money. The Shop has less of his afterwards.
+  pay_you_to_get_in: { name: "I'll Pay You to Get In", group: "cage", aimed: true, usedUp: true, rarity: "uncommon", base: face(0, c("payIn", 3)), upgraded: face(0, c("payIn", 4)) },
   // 2026-12-22: one big clean break, held for half. Cornered's answer went to Lose Count.
   // 2026-12-22: its better face halved the one it calmed, and was taken once in 200 offers: a cage brought in clean is
   // what it pays for now, every clean thing in it.

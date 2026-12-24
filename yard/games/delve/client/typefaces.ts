@@ -20,12 +20,13 @@ const [ANY, PLAIN, STRONG] = [cut("100 900"), cut("100 640"), cut("650 900")];
 /**
  * The page that stands before the script is written as the game is built (SSR there): it carries the title's letters in
  * itself, 25 KB, for a file asked for beside the script comes seconds after the buttons they stand on (Pelagic's faces.ts).
+ * And its sentences' letters, 9 KB: as a file they came 0.4 s after the title, and its sentences with them (2026-12-24).
  */
-const first = import.meta.env.SSR ? (await import("./fonts/delve-names.woff2?inline")).default : names;
+const [first, quiet] = import.meta.env.SSR ? [(await import("./fonts/delve-names.woff2?inline")).default, (await import("./fonts/delve-words.woff2?inline")).default] : [names, words];
 
 const FACES: readonly (readonly [family: string, url: string, how: Cut])[] = [
   [NAMES, first, ANY],
-  [WORDS, words, PLAIN],
+  [WORDS, quiet, PLAIN],
   [WORDS, strong, STRONG],
 ];
 

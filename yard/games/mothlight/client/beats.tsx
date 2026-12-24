@@ -169,15 +169,24 @@ function withIt(e: Hit, hits: readonly Hit[]): readonly Hit[] {
   }
   return row;
 }
+/** The card played goes to every foe by the light of Round She Goes. */
+const goesRound = (play: Block<GameEvent>): boolean => play.children.some((x) => !("children" in x) && x.e === "mech" && x.by === "wick" && x.ev === "beam");
+/** Something of yours goes off by itself: a Power, a relic, a wave. */
+const goes = (x: Entry): boolean => !("children" in x) && (x.e === "triggered" || (x.e === "mech" && x.by === "wick" && x.ev === "wave"));
+/**
+ * How much sooner a thing comes that stands at `i` of `log`, for all that has gone off by itself and struck before it: in a
+ * chain each step follows the last more closely (a judge of the films, 2026-12-24: every one of them took 570 ms).
+ */
+const sooner = (log: readonly Entry[], i: number): number => 0.8 ** Math.min(5, log.slice(0, Math.max(0, i)).filter((x, k) => goes(x) && struckBy(log, k).length > 0).length);
 /** The hits on every foe that fall as one with `e`: a card's on all of them, or a Power's or a relic's that leaves none out. */
 export function rowOf(e: Hit, cue: Cue<GameEvent>, at: At): readonly Hit[] {
   const block = cue.t === "event" ? cue.within.at(-1) : undefined, log = block?.children ?? [];
   if (block === undefined || e.target.unit !== "enemy") return [e];
   if (e.attack) {
     const card = block.block === "play" ? playedIn(block, at) : null;
-    return card === null || !blowOf(card).all ? [e] : withIt(e, log.filter(isBlow));
+    return card === null || !(blowOf(card).all || goesRound(block)) ? [e] : withIt(e, log.filter(isBlow));
   }
-  const goes = (x: Entry): boolean => !("children" in x) && (x.e === "triggered" || (x.e === "mech" && x.by === "wick" && x.ev === "wave")), i = log.indexOf(e), from = log.slice(0, i).findLastIndex(goes), to = log.findIndex((x, k) => k > i && goes(x));
+  const i = log.indexOf(e), from = log.slice(0, i).findLastIndex(goes), to = log.findIndex((x, k) => k > i && goes(x));
   const row = from < 0 ? [e] : withIt(e, log.slice(from + 1, to < 0 ? undefined : to).filter((x): x is Hit => !("children" in x) && x.e === "hit" && !x.attack && x.target.unit === "enemy"));
   const there = (at.view.encounter?.enemies ?? []).map((x) => enemyId(x.uid));
   return row.length > 1 && there.every((who) => row.some((x) => whoOf(x.target) === who)) ? row : [e];
@@ -238,7 +247,7 @@ function goesOff(e: Extract<GameEvent, { e: "triggered" }>, cue: Cue<GameEvent>,
   const card = e.by.src === "habit" ? cardOf(e.by.card, at) : null, there = at.view.encounter?.enemies ?? [], all = there.length > 1 && foes.length % there.length === 0 && there.every((x) => foes.includes(enemyId(x.uid)));
   // As a turn ends or starts there is time to see a wall come down; what goes off at every card is short.
   if ((e.on === "turnEnd" || e.on === "turnStart") && foes.length > 0 && card !== null) return some({ beat: "pose", who: HERO, pose: say.again(card, foes.length, all), as: "play" }, attackOf(HERO, foes, "shot", at), wait(blowOf(card).lead, at));
-  return some({ beat: "pose", who: HERO, pose: say.again(card, foes.length, all), as: "idle", quick: true }, foes.length > 0 && card !== null ? wait(SENT_MS, at) : null);
+  return some({ beat: "pose", who: HERO, pose: say.again(card, foes.length, all), as: "idle", quick: true }, foes.length > 0 && card !== null ? wait(SENT_MS * sooner(log, log.indexOf(e)), at) : null);
 }
 
 /**
@@ -276,12 +285,12 @@ export const OPENS_MS = 1000, OUT_MS = 760;
 const hatchesIn = (at: At) => (at.obs?.screen.view === "encounter" && at.before?.screen.view === "encounter" ? hatched(at.before.screen.enemies, at.obs.screen.enemies) : []);
 
 function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] {
-  const comers = cue.t === "event" ? comersWith(e, cue.within) : [];
+  const comers = cue.t === "event" ? comersWith(e, cue.within) : [], log = cue.t === "event" ? cue.within.at(-1)?.children ?? [] : [];
   switch (e.e) {
     case "hit": {
       const who = whoOf(e.target), through = throughOf(e), { left, most } = healthOf(who, at), heft = heftOf(through, left, most);
       const falls = fallBy(e, cue.t === "event" ? cue.within : []) !== null && weightAt(who, at) !== "boss";
-      return some({ beat: "own", move: say.struck(through, e.absorbed, shareOf(through, who, at), heft), who, ms: 0 }, { beat: "hit", who, amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, pause: holdOf(heft), ...(rowOf(e, cue, at).at(-1) !== e ? { next: 0 } : e.attack && more(e, cue) > 0 ? { next: NEXT_MS + holdOf(heft) / 3 } : {}) }, ...broughtBy(e, cue).map(markBeat), falls ? { beat: "own", move: say.fells, who, ms: 0 } : null);
+      return some({ beat: "own", move: say.struck(through, e.absorbed, shareOf(through, who, at), heft), who, ms: 0 }, { beat: "hit", who, amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, pause: holdOf(heft), ...(rowOf(e, cue, at).at(-1) !== e ? { next: 0 } : e.attack && more(e, cue) > 0 ? { next: NEXT_MS + holdOf(heft) / 3 } : !e.attack && log.slice(log.indexOf(e)).some(goes) ? { next: (220 + holdOf(heft)) * sooner(log, log.indexOf(e)) } : {}) }, ...broughtBy(e, cue).map(markBeat), falls ? { beat: "own", move: say.fells, who, ms: 0 } : null);
     }
     case "block":
       return e.delta <= 0 ? [] : comesWithBlow(e, cue) ? [{ beat: "own", move: say.withBlow, who: whoOf(e.unit), ms: 0 }] : [markBeat(e)];
@@ -325,11 +334,11 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
     }
     case "mech":
       if (isMiss(e)) {
-        const log = cue.t === "event" ? cue.within.at(-1)?.children ?? [] : [], goesOn = log.slice(log.indexOf(e) + 1).some((x) => isMiss(x) || isBlow(x));
+        const goesOn = log.slice(log.indexOf(e) + 1).some((x) => isMiss(x) || isBlow(x));
         return [{ beat: "own", move: say.misses, who: HERO, ms: 0 }, { beat: "hit", who: HERO, amount: 0, blocked: false, by: null, ...(goesOn ? { next: NEXT_MS } : {}) }];
       }
       // What the last fight's blow left over breaks over all of them.
-      if (e.by === "wick" && e.ev === "wave") return some({ beat: "pose", who: HERO, pose: say.again("moth_ripples", at.view.encounter?.enemies.length ?? 1, true), as: "idle", quick: true }, wait(SENT_MS, at));
+      if (e.by === "wick" && e.ev === "wave") return some({ beat: "pose", who: HERO, pose: say.again("moth_ripples", at.view.encounter?.enemies.length ?? 1, true), as: "idle", quick: true }, wait(SENT_MS * sooner(log, log.indexOf(e)), at));
       if (e.by === "foes" && e.ev === "ebbs" && e.about?.foe !== undefined) return [{ beat: "own", move: say.ebbs(e.n), who: enemyId(e.about.foe), ms: 0 }];
       if (e.by !== "foes" || e.about?.foe === undefined || (e.ev !== "steals" && e.ev !== "buries")) return [];
       // It is under the earth before he takes his spade to you.
@@ -379,7 +388,7 @@ export const cues: CueTable<Shape> = {
       const signs = marks.length === 0 || foes.length > 0 || !moves ? [] : signsOf(b, blow.lead);
       const besides: readonly (Beat | null)[] = foes.length === 0 ? signs : [{ beat: "own", move: say.aims(heft, blow.swing === "blow"), who: HERO, ms: 0 }, ...(moves ? addsTo(card, foes, lands, at) : [])];
       const hand = (o: At["before"]) => (o?.screen.view === "encounter" ? o.screen.hand : []), helps = moves ? helpedIn(hand(at.before), hand(at.obs)) : 0;
-      return some({ beat: "pose", who: HERO, pose: card, as: "play" }, helps > 0 ? { beat: "own", move: say.helps(helps), who: HERO, ms: 0 } : null, ...besides, attackOf(HERO, foes, "shot", at, foes.length > 0 ? foes : marks), foes.length > 0 ? wait(lands, at) : marks.length > 0 ? wait(blow.lead + (signs.length > 0 ? SETTLES_MS : 0), at) : null);
+      return some({ beat: "pose", who: HERO, pose: card, as: "play" }, goesRound(b) ? { beat: "own", move: say.sweeps, who: HERO, ms: 0 } : null, helps > 0 ? { beat: "own", move: say.helps(helps), who: HERO, ms: 0 } : null, ...besides, attackOf(HERO, foes, "shot", at, foes.length > 0 ? foes : marks), foes.length > 0 ? wait(lands, at) : marks.length > 0 ? wait(blow.lead + (signs.length > 0 ? SETTLES_MS : 0), at) : null);
     }
     if (b.block === "enemyAct") {
       const who = actorOf(cue.block, cue.within, at);

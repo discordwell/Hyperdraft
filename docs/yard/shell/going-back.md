@@ -41,7 +41,7 @@ Most of it needs nothing. Look at these five:
 5. **`engine.marks` with `act: true`** on the fight that ends an act: `coreMarks` does it. Without it Regular goes back to the run's start.
 
 `GameClient.stood(obs)` names a moment in the game's own words, with one of its `glyphs` as the sign. A game on `packages/core` needs none: the shell reads the turn, the fight's
-name, the stop's name and its kind from the observation. `GameClient.stopGlyphs()` gives the glyph of each kind of stop, as on the game's map: a fight's or a stop's line
+name, the stop's name and its kind from the observation. `GameClient.stopGlyphs(act)` gives the glyph of each kind of stop, as on the game's map of that act: a fight's or a stop's line
 stands behind it. Without it a line has the glyph named as the kind is, or none.
 
 `Stood.line` is all that a line of the list says of one fight or stop, where the game has better words than "before turn 3" or "before you bought anything".
@@ -55,6 +55,11 @@ on the `GameClient` says it, for this and for the shared look at the draw pile a
 **The words.** What stands after "before" is a step told as what was done. The shell turns the engine's name into it (`session/did.ts`): "Play Brace" is "you played Brace",
 "The Tinker: Walk on" is "you walked on", and a name that begins with no verb is quoted ("you chose "A warm bed""). A game that names its steps otherwise gives `Engine.did(obs, key)`,
 the step in three forms, and null for every other: Last Train's lever, Pelagic's followers, a stop on Delve!'s map. "Why did I lose?" has its words from the same place.
+
+`GameClient.wayBack.Line` draws the lines of the list in the game's own hand: `Line` gets the `line` (its few words alone are `line.name`,
+the whole of them stays what a screen reader hears), the page it leads to (`obs`) and the step taken from there (`step`), and stands in each
+row in place of the sign and the words. The list's ground is your sheet's: `[data-region="way-back"]`, `[data-way]`, `[data-way-where="here"]`. Your sheet may also move the small arrow on UNDO
+(`[data-way-arrow]`): a press on it, wherever it stands, opens the list. Only Skating's is `client/way-back.tsx`.
 
 ## What the save holds
 

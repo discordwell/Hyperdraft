@@ -200,7 +200,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | The Oathless | `hand` | 3: tricks until the next fist | in the colour of a loss when it is one | **health** −4, all the fists there are, counted |  |
 | Private View | `cloth` | the kind her bar has most of, and by how many; none while two are level | in the colour of a loss while this line would clear the room | what clearing it costs with the bar as it is: **health** −16, **coin** 50 or **short** 2 |  |
 | Lord Alabaster, The Clean Floor | `marks` | 2/4: marks on his floor, of those it wants before she can land on him; from then on only how many | it has them | **hits them** 160, 80 a mark, as the turn ends; **health** −2, 1 a mark, 2 on the last floor |  |
-| Lord Alabaster, The Deep Pool | `deep` | ×2: what the step she is on counts, for her landing and his blow alike | on every step under the first | **hits them** harder, **you** harder, **costs you health** with what the ride's sand takes past her Block; RIDE ON has the next step's ×3 |  |
+| Lord Alabaster, The Deep Pool | `deep` | ×2: what the step she is on counts, for her landing and his blow alike | on every step under the first | **hits them** harder, **you** harder, **costs you health** −4, what a landing's sand takes past her Block, from turn 2; RIDE ON has the next step's ×3 and its own sand |  |
 | Lord Alabaster, The Collection | `hung` | 4: pieces of the park still over the pool | never | **harder** +25, a piece that falls, while one hangs; **hits them** ×2, a kind whose piece is down |  |
 
 ### The Last Park

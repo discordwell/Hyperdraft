@@ -7,7 +7,7 @@ import { cageOps } from "./data.ts";
 
 /**
  * `cage`: his bars and the door. `caged`: who is in the cage, so an empty one is not lit. `loose`: loose things, those of
- * them it touches. `him`: himself, his hand, his Hype and his powers.
+ * them it touches. `heard`: the cage where somebody in it hears the card; its noise lights the loose ones. `played`: the cards he has played this turn that would come back. `him`: himself, his hand, his Hype and his powers.
  */
 const LIT = {
   cage: [
@@ -27,8 +27,10 @@ const LIT = {
     "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut", "swap",
     "swapNear", "stopAtNerve", "passOver", "softNoise", "edge", "backIfCalm", "tug", "scareByUsed",
     "scareLooseByUsed", "scareByTurns", "scareFirst", "scareByDrawn", "creepByQuiet", "aimAgain", "scareByAims",
-    "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose",
+    "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose", "payIn",
   ],
+  heard: ["saves"],
+  played: ["takeBack", "takeBetter"],
   him: [
     "hype", "draw", "drawByCalm", "echo", "wild", "amp", "megaphone", "louder", "cooldown", "doubleHype",
     "hypeByPanic", "blockByBars", "drawByHype", "drawByHeads", "dared", "hushNext", "drawMore", "stream",
@@ -45,17 +47,18 @@ type Unsaid = Exclude<CageCardEv, (typeof LIT)[Lit][number]>;
 const LIT_OF: Readonly<Record<string, Lit>> & Readonly<Record<Unsaid, never>> = Object.fromEntries((Object.keys(LIT) as Lit[]).flatMap((at) => LIT[at].map((ev) => [ev, at])));
 
 /**
- * `cage`, `caged`, `loose`: whether a word of the card lights them. `whole`: which things have the whole ring before the card is over
+ * `cage`, `caged`, `loose`, `heard`, `played`: whether a word of the card lights them. `whole`: which things have the whole ring before the card is over
  * one: those it would run in, or for Got Your Nose! only those it would come back for. `swaps`: it changes one thing for
- * another, so both have a ring (Switcheroo). `door`: what it lights by what the door then does: everything that waits in the
+ * another, so both have a ring (Switcheroo). `pays`: only the thing it lands on has a ring, with what that one asks over
+ * its head (I'll Pay You to Get In). `door`: what it lights by what the door then does: everything that waits in the
  * cage (Foot in the Door), the one whose push counts (Traffic Jam), or, once the cage is short, everything the burst frightens
  * (Stampede). As asked, 2026-12-24.
  */
-export type Lights = { readonly cage: boolean; readonly caged: boolean; readonly loose: boolean; readonly whole: "runs" | "back"; readonly swaps: boolean; readonly door: "waits" | "counts" | "burst" | null };
+export type Lights = { readonly cage: boolean; readonly caged: boolean; readonly loose: boolean; readonly heard: boolean; readonly played: boolean; readonly whole: "runs" | "back"; readonly swaps: boolean; readonly pays: boolean; readonly door: "waits" | "counts" | "burst" | null };
 
 export function lightsOf(face: Pick<CardFace, "effect">): Lights {
   const evs = cageOps(face.effect).map((o) => o.ev);
   const lights = (at: Lit): boolean => evs.some((ev) => LIT_OF[ev] === at);
   const has = (...words: readonly CageCardEv[]): boolean => words.some((ev) => evs.includes(ev));
-  return { cage: lights("cage"), caged: lights("caged"), loose: lights("loose"), whole: evs.includes("backIfCalm") ? "back" : "runs", swaps: has("swap", "swapNear"), door: has("ajar") ? "waits" : has("jam", "jamLeast") ? "counts" : has("stampede") ? "burst" : null };
+  return { cage: lights("cage"), caged: lights("caged"), loose: lights("loose"), heard: lights("heard"), played: lights("played"), whole: evs.includes("backIfCalm") ? "back" : "runs", swaps: has("swap", "swapNear"), pays: has("payIn"), door: has("ajar") ? "waits" : has("jam", "jamLeast") ? "counts" : has("stampede") ? "burst" : null };
 }

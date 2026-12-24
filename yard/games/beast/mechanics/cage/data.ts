@@ -4,7 +4,7 @@
 import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, RngKey, RunState, StatusDef } from "../../../../packages/core/src/index.ts";
 import { caseSlots, fact, rollBelow, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
-import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, OneHand, Route, RouteRole, RuleCtx, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
+import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, OneHand, Route, RouteRole, RuleCtx, Saver, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, GATE_WAYS, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
 import { kindId } from "./cards.ts";
 import type { KindKey } from "./cards.ts";
@@ -139,17 +139,19 @@ function readOneHand(raw: Json): OneHand | string {
 /** The keys of the front gate's chain (types.ts `GateData`; A4 r3, the act-three author): each an id, as a string. */
 const GATE_KEYS = ["risen", "door", "part", "terminal", "portal", "spider", "won", "kept"] as const;
 
-/** A case's front gate chain (types.ts `GateData`), or why it does not parse: each of its keys an id, `comes` a way the gate knows, and nothing else. */
+/** A case's front gate chain (types.ts `GateData`), or why it does not parse: each of its keys an id, `comes` a way the gate knows, `blow` a count, and nothing else. */
 function readGate(raw: Json): GateData | string {
   if (!isObj(raw)) return "is not a record";
-  const bad = extra(raw, [...GATE_KEYS, "comes", "with"]);
+  const bad = extra(raw, [...GATE_KEYS, "comes", "with", "blow"]);
   if (bad !== null) return bad;
   const comes = GATE_WAYS.find((w) => w === raw["comes"]);
   if (comes === undefined) return `says no way he comes (${GATE_WAYS.join(", ")})`;
   const missing = GATE_KEYS.find((k) => typeof raw[k] !== "string" || raw[k] === "");
   if (missing !== undefined) return `names no ${missing}`;
   if (raw["with"] !== undefined && (typeof raw["with"] !== "string" || raw["with"] === "")) return "has him come back with nobody it names";
-  return { comes, ...(raw["with"] === undefined ? {} : { with: raw["with"] as string }), ...(Object.fromEntries(GATE_KEYS.map((k) => [k, raw[k] as string])) as Omit<GateData, "comes">) };
+  const blow = raw["blow"];
+  if (blow !== undefined && !isCount(blow)) return "has his second form hit harder on Hard by no whole number";
+  return { comes, ...(raw["with"] === undefined ? {} : { with: raw["with"] as string }), ...(blow === undefined ? {} : { blow }), ...(Object.fromEntries(GATE_KEYS.map((k) => [k, raw[k] as string])) as Omit<GateData, "comes" | "blow">) };
 }
 
 /** A case's optional step (types.ts `CageStep`), or why it does not parse: a name, what to do, a judge the cage knows and a pay. */
@@ -300,10 +302,31 @@ export function trophiesOf(es: Pick<EncSim, "run">): Trophies {
   return out;
 }
 
-/** The rules' context in this fight: the game's cage tuning, the run's trophies, its difficulty, and who asks nothing in this room. */
+/** What each tier of a card adds for a card played while he holds it, for the cards that save up the Loud of the others (`saves`), by id. */
+const savers = fact((content: Game["content"]): ReadonlyMap<string, readonly number[]> =>
+  new Map(
+    Object.values(content.cards as Readonly<Record<string, CardDef>>).flatMap((c): [string, readonly number[]][] => {
+      const more = c.type === "junk" ? [] : [c.base, c.upgraded].flatMap((face) => cageOps(face.effect).flatMap((o) => (o.ev === "saves" ? [o.n] : [])));
+      return more.length === 0 ? [] : [[c.id, more]];
+    }),
+  ),
+);
+
+/** The cards in his hand that hush the others and save up their Loud (Hold It In, 2026-12-24). */
+function savingNow(es: Pick<EncSim, "game" | "run" | "enc">): readonly Saver[] {
+  const by = savers(es.game.content);
+  return es.enc.piles.hand.flatMap(({ uid }): Saver[] => {
+    const card = es.run.deck[uid];
+    const more = card === undefined ? undefined : by.get(card.card);
+    return more === undefined ? [] : [{ card: uid, more: more[Math.min(card!.tier, more.length - 1)]! }];
+  });
+}
+
+/** The rules' context in this fight: the game's cage tuning, the run's trophies, its difficulty, who asks nothing in this room, and which cards in his hand hush the others. */
 export function ruleCtx(es: Pick<EncSim, "game" | "run" | "enc">): RuleCtx {
   const { plain, slips } = caseDataOf(es.game, es.enc.caseId);
-  return { t: cageTuning(es.game), r: trophiesOf(es), ...(es.run.difficulty === "hard" ? { hard: true as const } : {}), ...(plain === undefined ? {} : { plain }), ...(slips === undefined ? {} : { slips }), ...(pairsOff(es.game) ? { pairsOff: true as const } : {}) };
+  const saving = savingNow(es);
+  return { t: cageTuning(es.game), r: trophiesOf(es), ...(es.run.difficulty === "hard" ? { hard: true as const } : {}), ...(plain === undefined ? {} : { plain }), ...(slips === undefined ? {} : { slips }), ...(pairsOff(es.game) ? { pairsOff: true as const } : {}), ...(saving.length === 0 ? {} : { saving }) };
 }
 
 // ---- the check -----------------------------------------------------------------------------------------------------

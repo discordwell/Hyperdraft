@@ -26,6 +26,19 @@ describe("the Clerk", () => {
     expect(hits(end)[0]).toBe(2 * n);
   });
 
+  // Regression (2026-12-24): Wait For It put the hand by before he cut, so he cut for none of the cards he says he cuts for.
+  it("cuts for the cards Wait For It keeps, behind the Block it gives for each, and they come back all the same", () => {
+    const f = foeFight(["clerk", "security"], ["wait_for_it", "surprise", "put_up_bars", "duck"], { hard: true });
+    const kept = playIn(f, 0), end = asShown(kept);
+    expect(cuts(end)).toEqual([cut(f, 2, 1, 2, 3)]);
+    expect(hits(end)[0]).toBe(2 * 3);
+    const [first] = flat(end.events).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.absorbed] : []));
+    expect(first).toBe(2 * 3);
+    // Office Security's net leaves four of the next hand in it; the rest hang there.
+    const all = JSON.stringify([read(end.after.s, end.after.game).enc.piles.hand, lineOf(end.after, 1).foe?.holds]);
+    for (const i of [1, 2, 3]) expect(all).toContain(String(f.hand[i]));
+  });
+
   it("does nothing to an empty hand, and leaves out what nobody can play", () => {
     const f = foeFight(["clerk", "security"], ["put_up_bars"], { hard: true });
     expect(cuts(asShown(playIn(f, 0)))).toEqual([]);

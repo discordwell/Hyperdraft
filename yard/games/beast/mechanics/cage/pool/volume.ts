@@ -22,6 +22,9 @@ export const VOLUME_KINDS = {
   air_horn: { name: "Echo", group: "volume", route: "volume", role: "reader", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("scareLoose", 3), c("scareByNoise", 3)), upgraded: face(0, c("scareLoose", 3), c("scareByNoise", 4)) },
   // A3 r1 (synthesis 9.6, draft-1 143): stays in hand, as Echo does.
   wall_of_sound: { name: "Wall of Sound", group: "volume", route: "volume", role: "reader", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("bars", 6), c("barsByNoise", 2)), upgraded: face(0, c("bars", 6), c("barsByNoise", 3)) },
+  // 2026-12-24: a card he holds and does not play, so the others are quiet, and one turn of his choosing gets all their noise.
+  // Its better face adds 2 for each card, quiet ones too. It has no number of its own to tune but that one.
+  hold_it_in: { name: "Hold It In", group: "volume", route: "volume", role: "maker", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("saves", 0)), upgraded: face(0, c("saves", 2)) },
   // B3, TT-0.1 (synthesis 3, 10): copies stack. `louder` is P-rules' (rules.ts). 2026-12-22 (the cards round): copies of it
   // and of Make Some Noise! add and never multiply, and its better face counts twice more: two of them make a Loud 3 land
   // as 15, where multiplied it was 27.

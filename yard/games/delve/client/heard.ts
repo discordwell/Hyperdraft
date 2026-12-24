@@ -12,6 +12,7 @@ import { HEARS_ALL, type Sounding, SOUNDING, made } from "../mechanics/noise/mad
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import { cardData } from "../mechanics/course/data.ts";
+import { startsFire } from "../mechanics/course/forecast.ts";
 import { WAKES_UP } from "./foe-looks.ts";
 import { WOKEN } from "./skin/foes.ts";
 import type { DelveObs, DelveView, NoiseView, Shape } from "./shape.tsx";
@@ -36,7 +37,16 @@ export function louder(v: DelveView, e: GameEvent): LoudWork | null {
 }
 
 /** A ring goes from its block to its mark in so long, and the next of one swing follows so much later, all of them within `most` (ms at Normal). */
-export const RING = { ms: 200, next: 80, most: 240, rests: 40 } as const;
+export const RING = { ms: 200, next: 80, most: 240 } as const;
+/** How long a noise holds the replay by itself, by its event, and how long a wall's stone flies (beats.tsx `HOLD`), ms at Normal. */
+export const MADE = { dug: 240, rang: 160 } as const, STONE_FLIES = 110;
+/**
+ * The rings run on under what follows their noise. A blow keeps its contact to itself: the last mark lights so long
+ * before the next block is lit (`leads`, whose blow lands 170 ms after at the soonest). A wall's stone comes sooner: where
+ * the last knock would not be out so long before that is on the foe (`clear`), all of them are heard only after it, the
+ * first so long after (`after`). The stone's own hold is at least `struck`. In ms at Normal.
+ */
+const UNDER = { leads: 100, clear: 60, after: 80, struck: 270 } as const;
 
 /**
  * A ring out of block `from`, or of a keepsake on her belt, `wait` ms after its event, the `event`th of the Work's. `lights`: the mark it lights, as
@@ -58,8 +68,25 @@ export type Stirring = { readonly full: number; readonly wakes: boolean; readonl
 /** What the dark has heard of the Work being replayed: its noise toward him, in noises since the fight's first or the last he stirred at, every ring sent for it, and what comes of it once that is told. */
 export type HeardNow = { readonly noise: number; readonly rings: readonly Ringing[]; readonly comes: Stirring | null };
 
+/** Which of a Work's noises, by their order, a stone of one of her walls follows at once, read off the Work's own log (turn.tsx `CourseTurn.flung`). */
+export function flungAfter(work: readonly GameEvent[]): readonly number[] {
+  const out: number[] = [];
+  let k = -1, on = false;
+  for (const e of work) {
+    if (e.e === "hit" || e.e === "defeated") on = false;
+    if (e.e !== "mech" || e.by !== COURSE) continue;
+    if (sounds(e)) on = true, k++;
+    else if (e.ev === "wallHits" && on) out.push(k), on = false;
+    else if (startsFire(e.ev)) on = false;
+  }
+  return out;
+}
+
 /** The noise a page starts with, since the marks between the seam and him were last all free. */
 export const heardBefore = (n: NoiseView): number => n.marks * n.of + n.heard;
+
+/** Whether the Work laid on the page `o` wins the fight: with nobody left to come to, the dark says nothing more. Regression (the game played by mouse, 2026-12-24): its mark was heard 350 ms after the last foe was dead. */
+const wins = (o: DelveObs): boolean => o.turn?.after.won === true;
 
 /** What the dark has heard of the Work being replayed over the page `o`; null with none under way. */
 export function heardNow(o: DelveObs, v: DelveView | null): HeardNow | null {
@@ -80,15 +107,24 @@ export function heardNow(o: DelveObs, v: DelveView | null): HeardNow | null {
     const next = loud.made[k];
     return Math.max(floor, start + made(t, [...loud.made.slice(0, k), ...(next === undefined || n === 0 ? [] : [{ ev: next.ev, n }])], deaf).units / t.unit);
   };
+  const held = (e: Loud): number => MADE[e.ev as keyof typeof MADE] ?? 0;
+  /** How far one noise's ring is behind the one before it, when its first sets out, when its last is there, and how soon after its event the replay is past it, in ms. */
+  const runs = (e: Loud, k: number) => {
+    const step = Math.min(RING.next, RING.most / Math.max(1, e.n - 1)), last = step * (e.n - 1) + RING.ms, lands = held(e) + STONE_FLIES;
+    const flung = o.turn?.flung.includes(k) === true, sets = flung && last > lands - UNDER.clear ? lands + UNDER.after - RING.ms : 0;
+    return { step, sets, there: sets + last, past: flung ? lands + UNDER.struck : e.ev === "dug" ? Math.max(held(e), last - UNDER.leads) : held(e) };
+  };
   const rings = loud.made.flatMap((e, k): Ringing[] => {
-    const step = Math.min(RING.next, RING.most / Math.max(1, e.n - 1));
+    const { step, sets } = runs(e, k);
     return Array.from({ length: e.n }, (_, j): Ringing => {
       const [was, is] = [after(k, j), after(k, j + 1)];
-      return { key: `${k}-${j}`, event: k, from: struck(e), ...(e.relic === undefined ? {} : { relic: e.relic }), wait: Math.round(j * step), lights: is > was ? Math.ceil(is) - 1 : null, ...(is < was ? { hushed: Math.floor(is) } : {}) };
+      return { key: `${k}-${j}`, event: k, from: struck(e), ...(e.relic === undefined ? {} : { relic: e.relic }), wait: Math.round(sets + j * step), lights: is > was ? Math.ceil(is) - 1 : null, ...(is < was ? { hushed: Math.floor(is) } : {}) };
     }).filter((r) => e.ev !== "hushed" || r.hushed !== undefined);
   });
-  const noise = after(loud.made.length, 0), full = Math.floor(noise / now.of), from = loud.made.at(-1)?.ev === "rang" ? RING.ms : 0;
-  const comes = loud.told === true && now.next !== null && full > now.marks ? { full, wakes: wakesOf(o.turn?.after) !== null, from, opens: from + WAKE.winds } : null;
+  const noise = after(loud.made.length, 0), full = Math.floor(noise / now.of), end = loud.made.at(-1);
+  // He begins to shake himself as the last marks light, and his eyes open once they have.
+  const { there, past } = end === undefined ? { there: 0, past: 0 } : runs(end, loud.made.length - 1), from = Math.max(0, there - past - WAKE.winds / 2);
+  const comes = loud.told === true && !wins(o) && now.next !== null && full > now.marks ? { full, wakes: wakesOf(o.turn?.after) !== null, from, opens: from + WAKE.winds } : null;
   return { noise, rings, comes };
 }
 
@@ -101,8 +137,9 @@ export function knockAt(mark: number, marks: number): { readonly gain: number; r
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 
 /**
- * What the noise adds to the beats of an event that makes some: a knock for each mark lit, as its ring arrives. A swing is
- * held for until the last of its marks is lit; a thing that rings of itself at every Work is not (beats.tsx `HOLD.loosed`).
+ * What the noise adds to the beats of an event that makes some: a knock for each mark lit, as its ring arrives. They run on
+ * under what follows (2026-12-24, the pace of a turn: a swing was held for till the last of its marks was lit), and a
+ * swing is held for only as far as the next blow asks (`UNDER`); a thing that rings of itself at every Work is not (beats.tsx `HOLD.loosed`).
  */
 export function heardBeats(e: GameEvent, at: At): readonly Beat[] {
   // The replay has folded the event into the view already: its rings are the last ones there.
@@ -114,12 +151,13 @@ export function heardBeats(e: GameEvent, at: At): readonly Beat[] {
   const knock = (r: Ringing, after: number): Beat => ({ beat: "sound", sound: "noise.heard", after, ...knockAt(r.lights!, marks) });
   // With motion off no ring runs: the last mark lit is heard with its event.
   if (at.level === "off") return [knock(all.at(-1)!, 0)];
-  return [...all.map((r) => knock(r, r.wait + RING.ms)), ...(e.ev === "dug" ? [{ beat: "hold", ms: all.at(-1)!.wait + RING.ms + RING.rests } as const] : [])];
+  const flung = before.turn?.flung.includes(all[0]!.event) === true;
+  return [...all.map((r) => knock(r, r.wait + RING.ms)), ...(e.ev === "dug" && !flung ? [{ beat: "hold", ms: all.at(-1)!.wait + RING.ms - UNDER.leads } as const] : [])];
 }
 
 /** The beats of the noise's own events: he is heard to shake himself, and the mark as his eyes open. */
 export function noiseBeats(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
-  if (e.ev !== "marked") return [];
+  if (e.ev !== "marked" || (at.before != null && wins(at.before))) return [];
   const { view, before = null } = at, comes = at.level === "off" || before === null ? null : (heardNow(before, view)?.comes ?? null);
   if (comes === null) return [{ beat: "sound", sound: "noise.mark" }];
   const gain = comes.wakes ? 0 : -4;

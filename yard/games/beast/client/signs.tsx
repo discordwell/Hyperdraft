@@ -17,7 +17,7 @@ import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { EVEN, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
 import { BarOff } from "./black-bar.tsx";
 import { ZONE, dueOf, handUp, lostBy, worksOf, thingFigure } from "./shape.tsx";
-import type { CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works } from "./shape.tsx";
+import type { Asked, CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { rod } from "./skin/cage.ts";
 import { FOE_LEAD } from "./skin/foe-acts.ts";
@@ -233,6 +233,30 @@ export function WhoGoes(props: { readonly things: readonly Signed[]; readonly pr
       ))}
     </>
   );
+}
+
+/**
+ * What a thing asks for walking in, over its head, while a card that pays is held (I'll Pay You to Get In; as asked, 2026-12-24):
+ * over the one the card lands on, and none over one that would stay out.
+ */
+export function Prices(props: { readonly things: readonly Signed[]; readonly asked: Readonly<Record<string, Asked>>; readonly stage: Rect; readonly u: number }) {
+  const { stage, u } = props;
+  const asks = new Map(Object.values(props.asked).flatMap((a) => (a.not === null ? [[a.of, a.price] as const] : [])));
+  return props.things.flatMap((t) => {
+    const price = asks.get(t.x.uid);
+    return price === undefined ? [] : [
+      <Said key={t.x.uid} tip={{ title: `Asks ${price} prize money`, line: "Pay it that, and it walks into your cage." }} attrs={{ "data-asks": String(price), "data-asks-of": String(t.x.uid), "data-preview": "" }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
+        <Tag faint u={u}><Glyph name="prize" size={20 * u} />{price}</Tag>
+      </Said>,
+    ];
+  });
+}
+
+/** Why a thing would not walk in for what he has, in one line; null where it would, and for a card that pays nobody. */
+export function staysOut(a: Asked | undefined, on: { readonly uid: number; readonly nameOf: (uid: number) => string; readonly gold: number }): string | null {
+  if (a === undefined || a.not === null) return null;
+  const its = a.of === on.uid;
+  return a.not === "kept" ? `Something keeps ${its ? "it" : on.nameOf(a.of)} from walking in.` : `${its ? "It" : on.nameOf(a.of)} asks ${a.price} prize money, and you have ${on.gold}.`;
 }
 
 /**

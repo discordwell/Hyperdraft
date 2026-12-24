@@ -18,6 +18,7 @@ import type { CageThing, CardPick, PlayPreview, SignMark } from "../shape.tsx";
 import { FAMILY_GLYPH, MARK_GLYPH, VALUE, plateMarks, thingFigure } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
 import { chipNumber } from "../table.tsx";
+import { Struck } from "../skin.tsx";
 import { tipOf } from "../who.ts";
 import { signThing } from "../wiki.tsx";
 import type { Listed } from "./parts.tsx";
@@ -103,8 +104,8 @@ export function ChipNumber(props: { readonly x: CardNumber }) {
   return x.by !== undefined ? <span className="card-now" data-by={x.by}>{chipNumber(x)}</span> : x.now === true ? <span style={NOW_MARK}>{chipNumber(x)}</span> : <>{chipNumber(x)}</>;
 }
 
-/** The foot of a card's tab, `w` px wide: its marks and, at the end, its Loud (null: none), each on `paper` where a picture is behind them. */
-export function TabMarks(props: { readonly numbers: readonly CardNumber[]; readonly loud?: number | null; readonly w: number; readonly most: number; readonly paper?: CSSProperties | undefined }) {
+/** The foot of a card's tab, `w` px wide: its marks and, at the end, its Loud (null: none; `struck`: the card makes no noise now), each on `paper` where a picture is behind them. */
+export function TabMarks(props: { readonly numbers: readonly CardNumber[]; readonly loud?: number | null; readonly struck?: boolean; readonly w: number; readonly most: number; readonly paper?: CSSProperties | undefined }) {
   const loud = props.loud ?? null;
   return (
     <span aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: MARK_GAP, fontSize: MARK_PX, lineHeight: 1, whiteSpace: "nowrap" }}>
@@ -116,8 +117,11 @@ export function TabMarks(props: { readonly numbers: readonly CardNumber[]; reado
         </span>
       ))}
       {loud !== null && (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: "auto", ...props.paper }}>
-          <Glyph name="loud" size={MARK_PX} />
+        <span data-tab-loud={loud} style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: "auto", ...props.paper }}>
+          <span style={{ position: "relative", display: "inline-flex" }}>
+            <Glyph name="loud" size={MARK_PX} />
+            {props.struck === true && <Struck />}
+          </span>
           {loud}
         </span>
       )}

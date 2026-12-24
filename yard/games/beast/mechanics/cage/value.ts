@@ -177,11 +177,11 @@ export function barsHeld(bars: number, loose: readonly { readonly push: number; 
   return held;
 }
 
-/** The cage's fight state's worth to the player at a leaf, in health. Reads and writes nothing else. `rungs`: what a one-hand room has paid, in place of what its cells pay (one-hand.ts `oneHandWorth`). */
+/** The cage's fight state's worth to the player at a leaf, in health. Reads and writes nothing else. `rungs`: what a one-hand room has paid, in place of what its cells pay (one-hand.ts `oneHandWorth`). What he paid things in this fight is taken off, or a leaf would hold their Fright worth something and his money nothing. */
 export function cageValue(es: EncSim, s: CageState, runWorth: number, rungs: number | null = null): number {
   const ctx = ruleCtx(es);
   const prize = prizeWorth(es) * runWorth;
-  let v = (rungs === null ? prize * s.cells.reduce((n, c) => n + cellPay(c), 0) : rungs * runWorth) + roomsBrought(es);
+  let v = (rungs === null ? prize * s.cells.reduce((n, c) => n + cellPay(c), 0) : rungs * runWorth) + roomsBrought(es) - prize * (s.spentOnThem ?? 0);
   if (es.enc.outcome !== null) return v;
 
   const port = cagePort(es, null);

@@ -157,7 +157,7 @@ const AT_1471: readonly GateDeck[] = [
 ];
 
 /** The same three before SCP-3199, with what each has left there. */
-const LEFT_3199 = [12, 66, 57] as const;
+const LEFT_3199 = [3, 62, 53] as const;
 const AT_3199: readonly GateDeck[] = AT_1471.map((d, i) => ({ ...d, left: LEFT_3199[i]! }));
 
 /** Those before each boss of Act 2 who has a page: `boss_1471` is `?variant=boss-1471`. */

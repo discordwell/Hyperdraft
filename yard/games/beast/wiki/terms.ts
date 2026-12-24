@@ -180,6 +180,8 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   loudUp: NONE,
   calmAfter: { clears: [T.panic], reads: [T.panic] },
   loudAsTop: NONE,
+  // All the Loud of the cards before it, on everything.
+  saves: scare(T.loud),
   creep: CREEP,
   creepLoose: CREEP,
   doubleCreep: { makes: [T.creeped], reads: [T.creeped] },
@@ -218,6 +220,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   swapNear: { reads: [T.push] },
   // Never past its nerve, so no panic; it lands as the turn ends, if the cage bursts.
   stampede: { later: [T.fright], reads: [T.push] },
+  payIn: { reads: [T.fright, T.money] },
   // The clean break: no Fright goes past a nerve, or what would goes on, or its noise panics nothing.
   stopAtNerve: { clears: [T.panic] },
   passOver: { makes: [T.fright], clears: [T.panic] },
@@ -271,6 +274,8 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   drawTraded: NONE,
   box: NONE,
   leftBack: NONE,
+  takeBack: { reads: [T.loud] },
+  takeBetter: { reads: [T.loud] },
   hypeByLeft: { later: [T.hype] },
   blockByLeft: { later: [T.block] },
   creepByQuiet: CREEP,
@@ -622,7 +627,7 @@ export const terms: GameTerms = {
         // W1 r1, looker-rules F5: a thing's push is its own, whatever its class (the Director is Safe and pushes 22).
         "Each thing has its own push, shown on it, whatever its class.",
         "Some push harder or softer for what you do or for who is in there with them, and it says how on them.",
-        "A thing's push is halved once a turn at most, however many cards say so.",
+        "However many cards or things halve a thing's push, it is halved once a turn at most. Velvet Rope's half comes on top.",
         "Each point of Fright past the number it breaks at adds 1.",
         "As your turn ends, the door shuts if the bars cover the push in the cage.",
       ],
@@ -682,7 +687,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["hold the door", "holding the door", "held door"],
       short: `When bars are missing as your turn ends, you may pay ${doorPrice} health for each. The door shuts all the same.`,
-      page: ["Block does not stop what it costs. It is not offered when it would end the run or keep nobody in."],
+      page: ["Block does not stop what it costs. It is not offered when that price alone would end the run, or when nobody would stay in.", "What still hits you that turn comes on top. HOLD DOOR shows both as one number before you press it, and says so if they would end the run."],
       rules: ["cage.short"],
     }),
     row({
@@ -693,7 +698,7 @@ export const terms: GameTerms = {
       // A4 r3 (LN704, LN717, LN719): what breaks out breaks a bar for each point it hits for, and no more.
       short: "When bars are missing and you do not hold the door, everything in the cage gets out, and its hits are harder.",
       page: [
-        "Everything in the cage gets out at half the Fright it breaks at, rounded down, with no extra push.",
+        "Everything in the cage gets out at half the Fright it breaks at, rounded down, or at what it had if that is less. It has no extra push any more.",
         `It hits ${harder(cage.cornerBps)} for each burst it got out in, until a door shuts on it.`,
         "On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you.",
         "Bars it does not break stay up.",
