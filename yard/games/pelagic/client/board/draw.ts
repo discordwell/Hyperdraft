@@ -274,7 +274,7 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
     else if (b.planning) {
       const l = [...s.lanes.entries()].find(([ref]) => `g>${ref}` === p.key)?.[1];
       if (l !== undefined && !l.guarded && l.live) {
-        const open = clamp(l.open);
+        const open = clamp(l.open) * (1 - looks);
         pool(g, rim(p.cx, p.cy, p.rx * 0.74, p.ry * 0.86, p.square, clock, null, 0), { x: p.cx, y: p.cy }, p.rx, 0, 0, open);
         sign(g, "guard", p.cx, p.cy, Math.min(19, p.ry * 0.62), 0.9 * open, clock);
       }
