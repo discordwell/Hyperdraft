@@ -14,7 +14,7 @@ export const LOOK_SIGNAL_CSS = `
 .lk-answer:is(:hover, :focus-visible):not(:disabled) > b { color: #fff; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; } .lk-answer:disabled { color: #b3a3aa; } .lk-answer:disabled > .hf-good { color: inherit; } .hf .lk-answer:active:not(:disabled) { scale: none; }
 .lk-call .hf-why { color: var(--bad); font-size: 17.4px; text-align: inherit; }
 .lk-call-who { position: absolute; z-index: 0; overflow: hidden; pointer-events: none; animation: lk-who .5s ease-out; } @keyframes lk-who { from { opacity: 0; translate: -18px 0; } }
-.lk-call-who > img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 50% 0; } .lk-call-who[data-cut] { -webkit-mask-image: linear-gradient(to top, transparent, #000 16%); mask-image: linear-gradient(to top, transparent, #000 16%); }
+.lk-call-who > img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 50% 0; } .lk-call-who[data-cut="fades"] { -webkit-mask-image: linear-gradient(to top, transparent, #000 16%); mask-image: linear-gradient(to top, transparent, #000 16%); }
 .lk-calling { z-index: 0; } .lk-call { z-index: 1; } .lk-call-seen { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hf[data-form="phone"] .lk-call > header { width: 330px; } .hf[data-form="phone"] .lk-call h1 { font-size: 22px; margin-bottom: 3px; } .hf[data-form="phone"] .lk-call p { font-size: 12.5px; line-height: 1.24; }
 .hf[data-form="phone"] .lk-answer { font-size: 11.5px; line-height: 1.16; } .hf[data-form="phone"] .lk-answer > b { font-size: 13.5px; margin-bottom: 1px; } .hf[data-form="phone"] .lk-brings { gap: 5px; margin-top: 2px; } .hf[data-form="phone"] .lk-call .hf-why { font-size: 11.5px; }

@@ -17,7 +17,7 @@ export const GROWN = {
   fatLip: { name: "Callus", is: "a cushion of hide that thickens where it is struck" },
   finger: { name: "Finger", is: "one finger with its own nerve and nothing behind it" },
   giveAHand: { name: "Shed Limb", is: "a shoulder that can shed an arm at the joint" },
-  goodRiddance: { name: "Bulging Forearm", is: "a muscle that takes the strain the other arms have just dropped" },
+  goodRiddance: { name: "Good Riddance", is: "an arm that waves off whatever the others have just let go, and grows stronger each time" },
   greenThumb: { name: "Growth Gland", is: "a gland in the palm: what it holds puts on mass" },
   growingPains: { name: "Mimic Bud", is: "a limb that has not set, and copies the one it touches" },
   itStuck: { name: "Settling Copy", is: "the copy, once it has set" },

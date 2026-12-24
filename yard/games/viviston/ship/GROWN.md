@@ -82,7 +82,8 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Own, Gathering Lash:** each hand that let go before it this turn has added a layer to the roll, and the band strikes harder.
 - **Metal, Cuts Thrust:** the end of the band is edged with slate, goes across the engines, and every flame gets shorter.
 
-### Bulging Forearm (`goodRiddance`)
+### Good Riddance (`goodRiddance`)
+- **Seen (asked for so, 2026-12-24):** a slender arm with its wrist bent back, that waves somebody off. No knot of muscle: her arms are slender.
 - **Is:** a second long muscle, joined to all shoulders, thick in the middle and thin at both ends.
 - **Moves:** another hand lets go, its arm goes slim, and the strength runs as a swelling down the long muscle into this arm. When the turn is over, it is slim again.
 - **Outline:** a long spindle lying down, a short arm on one end of it.
