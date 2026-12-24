@@ -351,19 +351,24 @@ function Pad({ way, at, card, wide }: { way: Way; at: Block; card: Card; wide: n
     </span>
   );
   // To play a spell it may be let go anywhere on the open table: this only says so.
-  if (way === 'play') return <div {...own} data-aimed={aim === 'table' ? '' : undefined}>{top}</div>;
+  if (way === 'play') return <div {...own} data-open-board="" data-aimed={aim === 'table' ? '' : undefined}>{top}</div>;
   return <Place name={way} exact={way === 'set'} label={WAYS[way].label} {...own}>{top}</Place>;
 }
 
 function PadsOf({ pads, card }: { pads: Pads; card: Card }) {
   const court = useCourt(), { board } = usePlay<DuelBoard>(), { row, ways, slots } = pads, monsters = row === 'monsters';
   const mid = monsters ? court.monster('you', 0, NOBODY, 'atk', 0) : court.back('you', 0, NOBODY, true), pits = slots && court.pits('you', row, board.you[row]);
-  // Without a hollow for each they lie over the row: on a phone always.
-  const step = court.phone ? 330 : monsters ? 480 : 300, w = court.phone ? 304 : monsters ? 440 : 280, shift = !monsters && ways.length === 1 ? 0.5 : (ways.length - 1) / 2;
-  return ways.map((way, i) => (
-    <Pad key={way} way={way} card={card} wide={court.phone ? (monsters ? 176 : 116) : monsters ? 222 : 132}
-      at={pits && slots ? pits[slots[i]] : { x: (!monsters && ways.length === 1 ? shift : i - shift) * step, y: 0, z: mid.z, w, h: 0, d: monsters && !court.phone ? 226 : mid.d }} />
-  ));
+  // Without a hollow for each they lie over the row: on a phone always. A spell is played straight above your hand, and laid face-down beside that.
+  const over = (way: Way, i: number): [x: number, w: number] => (monsters
+    ? [(i - (ways.length - 1) / 2) * (court.phone ? 330 : 480), court.phone ? 304 : 440]
+    : way === 'play' ? court.phone ? [-98, 438] : [0, 280] : court.phone ? [232, 170] : [300, 280]);
+  return ways.map((way, i) => {
+    const [x, w] = over(way, i);
+    return (
+      <Pad key={way} way={way} card={card} wide={court.phone ? (monsters ? 176 : 116) : monsters ? 222 : 132}
+        at={pits && slots ? pits[slots[i]] : { x, y: 0, z: mid.z, w, h: 0, d: monsters && !court.phone ? 226 : mid.d }} />
+    );
+  });
 }
 
 /** What a monster of yours that you hold can do without aiming at a card: strike at the other player, whose whole side is the

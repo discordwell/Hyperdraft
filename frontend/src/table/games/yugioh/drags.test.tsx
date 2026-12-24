@@ -141,3 +141,18 @@ describe.each(['mouse', 'touch'])('a card that ends the battle, held with a %s',
     expect(document.querySelector(ended)).toBeNull();
   });
 });
+
+/** 2026-12-24: Pot of Greed, drawn straight up out of the hand, was laid face-down: that lay in the middle and Play to the left of it. */
+it('a spell drawn straight up out of the hand is played, and laid face-down beside that', async () => {
+  await sit('fought');
+  carry(thing('Pot of Greed'), () => document.querySelector('.yg-floor'), 'mouse');
+  const pad = (way: string) => document.querySelector<HTMLElement>(`.yg-pad[data-way=${way}]`)!, span = (e: HTMLElement) => [parseFloat(e.style.left), parseFloat(e.style.left) + parseFloat(e.style.width)];
+  const [play, set] = [span(pad('play')), span(pad('set'))], middle = 1728 / 2; // of a court that nobody has measured yet, and of the hand
+  expect(play[0]).toBeLessThan(middle);
+  expect(play[1]).toBeGreaterThan(middle);
+  expect(set[0]).toBeGreaterThan(play[1]);
+  lies = pad('play');
+  point('pointermove', window, 704, 200, 'mouse');
+  point('pointerup', window, 704, 200, 'mouse');
+  await waitFor(() => expect(sent).toEqual(['play:Pot of Greed:']));
+});
