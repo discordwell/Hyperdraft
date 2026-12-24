@@ -23,6 +23,7 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
+import { DRAWN_FIRST } from "../first-drawn.tsx";
 import client, { LOOK_ASKS, LOOK_LINE } from "../index.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { fightLayout, pileCards, presentedHand } from "../table.tsx";
@@ -188,6 +189,9 @@ describe("Sneak Peek through the shared look", () => {
     expect(markup).toContain(`data-tip-line="${LOOK_LINE(3)}"`);
     expect(markup).not.toContain(`>${LOOK_LINE(3)}<`);
     expect(markup).not.toContain(SORT_WORDS.line(3));
+    // The draw pile's sign is on each of them, and the page's sheet shows it on the first kept.
+    expect(markup.match(/data-drawn-first=""/g)).toHaveLength(3);
+    expect(markup).toContain(`data-tip-line="${DRAWN_FIRST.line}"`);
     const shown = sortChoiceOf(store.obs())!.cards.map((c) => c.uid);
     const order = moveTo(shown, shown[2]!, 0);
     const after = press(s, sortKey(order, new Set()));
