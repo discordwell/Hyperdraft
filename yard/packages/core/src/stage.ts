@@ -49,7 +49,7 @@ export function stepLine(def: CaseDef, key: StepKey): Line | null {
 /** A step's spot and pose, from the case as written: a Rewrite changes the step's goals, never where Augie works it. */
 export function stepStaging(def: CaseDef, key: StepKey): Pick<CaseStepDef, "at" | "pose" | "faces"> {
   if (key === NO_STEP && def.beats.length === 0) return NO_STEP_SPOT;
-  const s = caseSteps(def).find((x) => x.key === key);
+  const s = caseSteps(def).find((x) => x.key === key) ?? (key.startsWith("again") ? caseSteps(def).at(-1) : undefined); // TRIAL think:hers
   if (s === undefined) throw new Error(`no step ${key} in ${def.id}`);
   return s;
 }
@@ -62,7 +62,7 @@ const NO_STEP_SPOT: Pick<CaseStepDef, "at" | "pose" | "faces"> = { at: markAt(20
 
 /** Where Augie stands as a beat opens: at its first step (encounter v2 2.6). */
 export function beatStart(def: CaseDef, beat: number): StepKey {
-  const b = def.beats[beat < 0 ? def.beats.length - 1 : beat];
+  const b = def.beats[beat < 0 ? def.beats.length - 1 : beat] ?? def.beats.at(-1); // TRIAL think:hers
   if (b === undefined) throw new Error(`no beat ${beat} in ${def.id}`);
   return b.steps[0].key;
 }

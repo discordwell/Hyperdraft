@@ -14,6 +14,8 @@ import type { Pays } from "./buy.ts";
 import { owe } from "./rival.ts";
 import { deedOf, didDeed, sawBlow, sawDown, sawTurn } from "./deeds.ts";
 import { heardBy } from "./rooms/index.ts";
+import { keeps, payLimit, stayAct, stayMenu } from "./hers-try.ts";
+import { closeNow } from "./steps.ts";
 import { roomRule, ruleOf } from "./rooms/played.ts";
 import { keep, roomOf, saysOf } from "./rooms/rule.ts";
 import type { CaseRoom, Left, RuleSign, Says } from "./rooms/rule.ts";
@@ -41,7 +43,7 @@ export function spendableCards(es: EncSim): CardUid[] {
 /** Every legal spend set: subsets of the spendable cards of size 0..spendLimit. */
 export function spendSets(es: EncSim): CardUid[][] {
   const spendable = spendableCards(es).sort((a, b) => a - b);
-  const limit = Math.min(spendable.length, Math.max(0, spendLimit(es)));
+  const limit = Math.min(spendable.length, Math.max(0, payLimit(es, spendLimit(es))));
   const out: CardUid[][] = [];
   // By size, then ascending uids: combinations in lexicographic order for each size.
   for (let size = 0; size <= limit; size++) {
@@ -198,7 +200,7 @@ export const caseModule: Mechanic = {
   keepsBlock: (es, s) => ruleOf(es)?.keepsBlock?.(es, s) ?? 0,
   blockAsItOpens: true,
   foesKeepBlock: (es, s, foe) => ruleOf(es)?.foesKeepBlock?.(es, s, foe) ?? false,
-  keepsHand: (es, s) => ruleOf(es)?.keepsHand?.(es, s) ?? [],
+  keepsHand: (es, s) => [...(ruleOf(es)?.keepsHand?.(es, s) ?? []), ...keeps(es)],
   foes: {
     came: (es, s, foe) => ruleOf(es)?.foes?.came?.(es, s, foe),
     gone: (es, s, foe, was) => {
@@ -290,10 +292,10 @@ export const caseModule: Mechanic = {
   acts: {
     play: true,
     // Marking a step gives nothing, so no search weighs it: it is legal and not listed.
-    menu: buyMenu,
-    problem: (es, _s, payload) => (payload.startsWith(FIRST) ? markProblem(es, payload) : buyProblem(es, payload)),
-    name: (es, _s, payload) => (payload.startsWith(FIRST) ? markName(es, payload) : buyName(es, payload)),
-    apply: (es, _s, payload) => (payload.startsWith(FIRST) ? markFirst(es, payload) : buy(es, payload)),
+    menu: (es: EncSim) => [...buyMenu(es), ...stayMenu(es)],
+    problem: (es, _s, payload) => (stayMenu(es).includes(payload) ? null : payload.startsWith(FIRST) ? markProblem(es, payload) : buyProblem(es, payload)),
+    name: (es, _s, payload) => (payload === "stay" || payload === "close" ? payload : payload.startsWith(FIRST) ? markName(es, payload) : buyName(es, payload)),
+    apply: (es, _s, payload) => (stayAct(es, payload) ? undefined : payload === "close" ? closeNow(es) : payload.startsWith(FIRST) ? markFirst(es, payload) : buy(es, payload)),
   },
   endTurn: {
     none: () => "",

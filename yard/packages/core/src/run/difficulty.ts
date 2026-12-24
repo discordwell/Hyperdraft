@@ -40,7 +40,9 @@ export function largestSymbolStep(steps: readonly CaseStepDef[]): number {
 /** A step as this setting asks it (SymbolsGoal `hardCount`) and fills it (StepDef `hardOnFill`), and as the run's deal does (content `DealRules` stepsAsk). */
 export function asked<S extends { readonly goals: StepGoals; readonly onFill?: Effect; readonly hardOnFill?: Effect }>(game: Game, given: S, difficulty: RunState["difficulty"]): S {
   const step = difficulty === "hard" && given.hardOnFill !== undefined && given.onFill !== given.hardOnFill ? { ...given, onFill: given.hardOnFill } : given;
-  const part = dealRule(game, "stepsAsk");
+  // TRIAL think:hers: HERS=asks:12500 in place of Dot's 15000.
+  const tried = /(?:^|,)asks:(\d+)/.exec((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env["HERS"] ?? "")?.[1];
+  const part = dealRule(game, "stepsAsk") === undefined || tried === undefined ? dealRule(game, "stepsAsk") : (Number(tried) as ReturnType<typeof dealRule<"stepsAsk">>);
   if (!step.goals.some((g) => g.goal === "symbols" && (g.hardCount !== undefined || part !== undefined))) return step;
   const count = (g: SymbolsGoal): number => {
     const n = (difficulty === "hard" ? g.hardCount : undefined) ?? g.count;

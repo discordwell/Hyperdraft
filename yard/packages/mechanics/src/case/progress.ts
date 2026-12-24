@@ -4,17 +4,21 @@
 import type { CaseDef, CaseStepDef, Game, Goal, RunState, StepDef, StepGrowth, CaseProgress, StepState, EncSim, StepRef, EnemyUid, StepKey } from "@yard/core";
 import { beatenHere, enemyByUid, lifeLeft, lying, progressSteps, rewrittenTo, stepAt, stepSize, stepStart } from "@yard/core";
 import { settle } from "./steps.ts";
+import { hers } from "./hers-try.ts";
 
 /**
  * The case's beats (rule 183), each step with rules 141 and 193's start (core run/kit.ts stepStart: per set flag, a
  * group's flags up to its cap, a piece the kit holds; capped at the step's size); the optional step; the rival meter.
  */
 export function initCase(_game: Game, def: CaseDef, run: RunState): CaseProgress {
+  let paper = hers("paper")?.[0] ?? 0; // TRIAL think:hers
   const stepState = (s: CaseStepDef): StepState => {
     const stepDef: StepDef = { name: s.name, goals: s.goals, onFill: s.onFill, startProgress: s.startProgress, ...(s.payroll === undefined ? {} : { payroll: s.payroll }), ...(s.life === undefined ? {} : { life: s.life }) };
     // Rule 141: symbols on a symbol step; a step with no symbol way starts with none.
     const { placed, startedBy } = stepStart(s, run, stepSize(stepDef) ?? 0);
-    return { key: s.key, def: stepDef, placed, filled: false, ...(startedBy.length === 0 ? {} : { startedBy }) };
+    const more = Math.min(paper, Math.max(0, (stepSize(stepDef) ?? 0) - placed - 1)); // one short at the most: a room is never closed for you
+    paper -= more;
+    return { key: s.key, def: stepDef, placed: placed + more, filled: false, ...(startedBy.length === 0 ? {} : { startedBy }) };
   };
   return {
     beats: def.beats.map((b) => ({ steps: b.steps.map(stepState), ...(b.any === true ? { any: true as const } : {}), ...(b.nextTurn === true ? { nextTurn: true as const } : {}) })),

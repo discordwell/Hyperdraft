@@ -1873,6 +1873,12 @@ export type Content = {
    */
   readonly fallEndsCase?: true;
   /**
+   * The last card of the deck you play before a case closes comes along: it is in your hand as the next case begins,
+   * beside the cards you draw, and costs nothing until you use it (engine/encounter.ts `bringAlong`, RunState `along`).
+   * Absent: a case begins with the draw alone.
+   */
+  readonly lastComesAlong?: true;
+  /**
    * The run is travelled on a map of branching paths in place of the lead board (run/map.ts): each act's map, made
    * from the run's seed as the act starts. Absent: the lead board (rules 106-122).
    */

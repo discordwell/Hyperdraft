@@ -4,7 +4,9 @@ import type { Witness } from "./witness.ts";
 
 const UP = { after: 2, healthBps: 5000 } as const;
 const STEPS = 15000;
-const SPEND = 10;
+// TRIAL think:hers: HERS=over:4 gives her a spend limit of 4 that the whole hand may go past, at a price (mechanics hers-try.ts).
+const OVER = /(?:^|,)over:(\d+)/.exec((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env["HERS"] ?? "")?.[1];
+const SPEND = OVER === undefined ? 10 : Number(OVER);
 
 export const DOT: Witness = {
   name: "Dot Pruitt",

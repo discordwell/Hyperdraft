@@ -173,7 +173,9 @@ export function nextOf(es: EncSim, e: EnemyState): ActionId | null {
 export function showIntents(es: EncSim, turn: number, atIt: ReadonlySet<string> = new Set()): void {
   // Nobody swings on turn 1 (content Tuning.firstInWait): those a fight opens with are just in, and show turn 2's move,
   // but for one who is at something already (PatternDef.atIt, or `atIt` here: EnemySlot.hardAtIt, by its origin).
-  const wait = turn === 1 && es.game.content.tuning.firstInWait === true;
+  // TRIAL think:hers: HERS=paper:N (June): N symbols over from the last case stand on this one, and they are waiting for you.
+  const read = /(?:^|,)paper:/.test((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env["HERS"] ?? "");
+  const wait = turn === 1 && es.game.content.tuning.firstInWait === true && !read;
   for (const e of es.enc.enemies) {
     if (wait && enemyDef(es.game.content, e.enemy).pattern.atIt !== true && !atIt.has(e.origin)) {
       e.justIn = true;

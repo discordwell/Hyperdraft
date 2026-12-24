@@ -9,7 +9,8 @@ import { layGiven } from "./given.ts";
 import { defeatDoneKeys } from "./progress.ts";
 import { ruleOf, ruleState } from "./rooms/played.ts";
 import type { RoomRule } from "./rooms/rule.ts";
-import { fillStep, fireAtOnce, runAtOnce, settle } from "./steps.ts";
+import { closeNow, fillStep, fireAtOnce, runAtOnce, settle } from "./steps.ts";
+import { goesNow, heard, shownOnce, theyGoFirst, wentFor } from "./hers-try.ts";
 
 /**
  * Rule 26: wilds from a turn's spent symbols (Both cards included); wilds
@@ -143,12 +144,14 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const block = cards.length > 0;
   if (block) log.open("spend", "spend");
   // V34c (Rosa's Tab, 2026-12-04): from step 1 a spent card with dead symbols shows 1 wild, so Hunch reads no kind from it.
-  const perCard = [...spent, ...both].map((c): readonly CardSymbol[] => (deadWild && c.dead ? deadShows(es) : effectiveSymbols(es, c.uid)));
+  const perCard = [...spent, ...both].map((c, i): readonly CardSymbol[] => { const xs = deadWild && c.dead ? deadShows(es) : effectiveSymbols(es, c.uid); return i < spent.length ? xs : shownOnce(both.map((b) => b.uid), i - spent.length, xs); });
   // F2: each spent card's `cardSpent` triggers read the symbols it was spent with.
   const shows = new Map([...spent, ...both].map((c, i) => [c, perCard[i]!]));
   const all = inSymbolOrder(perCard.flat());
   if (block) log.emit({ e: "spent", cards, symbols: all });
   for (const c of spent) putAway(es, c.uid);
+  heard(es, cards); // TRIAL think:hers
+  theyGoFirst(es, cards, spent.length);
 
   // Step 3. What was spent in the middle of the turn over the limit counts here and for the Floor as if it were spent now.
   const early = enc.turnState.early ?? [];
@@ -189,6 +192,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
     fireFirsts(es, shows.get(c)!);
   }
   if (block) log.close();
+  if (goesNow(es)) closeNow(es); // TRIAL think:hers
   return [...all, ...early.flat()];
 }
 
@@ -478,7 +482,9 @@ function placePool(es: EncSim, pool: Pool, spent = 0, wishes: readonly Wish[] = 
       if (n > 0) provoke(es, { reach: s.key });
       // Rule 33: settle fills a complete step, with its on-fill effect; the rest is then planned again.
       payThoseDue(es, pays, had, s.placed);
+      const gone = wentFor(es); // TRIAL think:hers
       settle(es);
+      if (wentFor(es) !== gone) { again = true; break; }
       // A payroll takes one symbol at a time: the next may be worth more, or less.
       if (s.filled || es.enc.outcome !== null || (pays !== undefined && n > 0)) {
         again = true;

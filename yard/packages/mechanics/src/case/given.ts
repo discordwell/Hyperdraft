@@ -34,6 +34,8 @@ export function layGiven(es: EncSim): void {
  */
 function lay(es: EncSim, { relic, n }: Given): void {
   const before = new Map(progressSteps(es.enc.progress).map((s) => [s.key, s.placed]));
+  const t = es.enc.turnState as { brought?: true }; t.brought = true; // TRIAL think:hers: what you brought in fills no step of this turn's
   fillWilds(es, n);
+  delete (es.enc.turnState as { brought?: true }).brought;
   for (const s of progressSteps(es.enc.progress)) if (s.placed > before.get(s.key)! && s.startedBy?.some((x) => "relic" in x && x.relic === relic) !== true) s.startedBy = [...(s.startedBy ?? []), { relic }];
 }

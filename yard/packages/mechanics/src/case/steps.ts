@@ -8,6 +8,7 @@ import { givesWay, renew } from "./lays.ts";
 import { stepComplete, stepDone } from "./progress.ts";
 import { fillWilds, placeHeld, twiceOver } from "./spend.ts";
 import { ruleOf, ruleState } from "./rooms/played.ts";
+import { roomFirst, staysOn } from "./hers-try.ts";
 
 /**
  * Marks a step filled and emits `stepFilled`; then rule 138 its on-fill effect
@@ -45,6 +46,7 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
   }
   const s = progressSteps(es.enc.progress).find((x) => x.key === key);
   if (s === undefined || s.filled) return;
+  if (!roomFirst(es, key, () => !s.filled && stepComplete(es, s))) return; // TRIAL think:hers
   const beat = openBeatIndex(es.enc.progress.beats);
   const lay = lying(es).length > 0;
   const life = s.def.life;
@@ -127,6 +129,7 @@ function payPins(es: EncSim): void {
 export function checkVictory(es: EncSim): void {
   if (es.enc.outcome !== null || es.enc.progress.beats.length === 0) return;
   for (const b of es.enc.progress.beats) for (const s of b.steps) if (!s.filled) return;
+  if (staysOn(es)) return; // TRIAL think:hers
   if (blowsToCome(es) || ruleOf(es)?.holds?.(es, ruleState(es)) === true) return;
   es.enc.outcome = "victory";
 }

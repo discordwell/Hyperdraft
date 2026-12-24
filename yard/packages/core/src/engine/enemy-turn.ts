@@ -13,6 +13,7 @@ import { wavesOnTheirTurn } from "./waves.ts";
 import { runFoeActed, runFoeActs, runFoeAgain, runFoesDone } from "../mechanic.ts";
 import { settleUp, standUp } from "./down.ts";
 import { progressSteps } from "../query.ts";
+import { dealRule } from "../content.ts";
 import { caseHere } from "../run/jobs.ts";
 
 /**
@@ -39,6 +40,7 @@ export function runEnemyTurn(es: EncSim, watch?: ActWatch): void {
   const { enc, log } = es;
   settleUp(es);
   enc.phase = "enemy";
+  if ((enc.turnState as { wentFirst?: true }).wentFirst === true) return; // TRIAL think:hers
   log.open("enemyTurn", `Enemy turn ${enc.turn}`);
   enemyPhase(es, watch);
   log.close();
@@ -73,8 +75,30 @@ function act(es: EncSim, uid: EnemyUid, watch: ActWatch | undefined): void {
   enc.turnState = turn;
 }
 
+/** TRIAL think:hers: one of them makes his move now, in the middle of your turn, and has no other this turn. */
+export function goesFirst(es: EncSim, uid: EnemyUid): void {
+  const e = enemyByUid(es, uid);
+  if (e === null) return;
+  const { enc, log } = es;
+  enc.phase = "enemy";
+  log.open("enemyAct", enemyDef(es.game.content, e.enemy).name);
+  if (e.block > 0 && !mechFoesKeepBlock(es, uid)) {
+    const removed = e.block;
+    e.block = 0;
+    log.emit({ e: "block", unit: { unit: "enemy", uid }, delta: -removed, after: 0 });
+  }
+  act(es, uid, undefined);
+  log.close();
+  if (enc.outcome !== null) return;
+  enc.phase = "player";
+  const now = enemyByUid(es, uid);
+  if (now !== null) { now.justIn = false; now.intent = null; }
+}
+
 /** Whether every step of the case is filled and what holds it open is a blow or two still to come (content CaseDef `lastBlows`, Hard's alone). */
 export function closesAfterBlows(es: EncSim): boolean {
+  if (/(?:^|,)quiet/.test((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env["HERS"] ?? "") && dealRule(es.game, "everybodyGetsUp") !== undefined) return false; // TRIAL think:hers: Dot's, closed within her limit there is no last blow
+  if ((es.enc.turnState as { wentFirst?: true }).wentFirst === true) return false; // TRIAL think:hers
   if (es.enc.outcome !== null || es.run.difficulty !== "hard") return false;
   const steps = progressSteps(es.enc.progress);
   return steps.length > 0 && steps.every((s) => s.filled) && caseHere(es).lastBlows === true;
@@ -86,6 +110,7 @@ export function closesAfterBlows(es: EncSim): boolean {
  * left to swing it closes at once. A case whose last step fills while they act closes there, as any other does.
  */
 export function blowsToCome(es: EncSim): boolean {
+  if ((es.enc.turnState as { wentFirst?: true }).wentFirst === true) return false; // TRIAL think:hers
   if (!closesAfterBlows(es)) return false;
   return es.enc.closing === true || (es.enc.phase === "player" && es.enc.enemies.some((e) => aboutToSwing(es, e)));
 }
