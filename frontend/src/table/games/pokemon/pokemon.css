@@ -459,6 +459,8 @@
 .pk[data-won=true] .pk-mon[data-side=foe] > .pk-stand, .pk[data-won=false] .pk-mon[data-side=you] > .pk-stand { animation: pk-bow .7s .1s cubic-bezier(.5, 0, .8, .5) forwards; }
 .pk[data-won] .pk-spot[data-n='1'] > .pk-mon > .pk-stand { animation-delay: .18s !important; }
 .pk[data-won] .pk-spot:is([data-n='2'], [data-n='3'], [data-n='4']) > .pk-mon > .pk-stand { animation-delay: .26s !important; }
+@media (prefers-reduced-motion: no-preference) { .pk[data-won=false] .pk-dim { opacity: .5; transition-duration: .7s; } } /* and the light stays gone */
+.pk[data-over] .pk-chalk { visibility: hidden; } /* nobody will be sent in any more */
 .pk-flashes { container-type: size; }
 .pk-flashes i { --s: max(100cqw / 1728, 100cqh / 894); position: absolute; left: calc(50cqw + var(--x) * var(--s)); top: calc(50cqh + var(--y) * var(--s)); width: calc(84 * var(--s)); height: calc(84 * var(--s)); margin: calc(-42 * var(--s)); background: radial-gradient(circle, #fff 9%, rgb(214 236 255 / .5) 20%, transparent 58%), radial-gradient(50% 3.5% at 50% 50%, #fff, transparent), radial-gradient(3.5% 50% at 50% 50%, #fff, transparent); animation: pk-flash .42s var(--late) both; }
 .pk-cheer { position: absolute; left: 50%; top: 42%; z-index: 44; pointer-events: none; }
@@ -473,9 +475,14 @@
 .pk-last-card > * { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: 4.6% / 3.3%; background-size: 100% 100%; backface-visibility: hidden; box-shadow: 0 18px 44px rgb(10 20 45 / .5); }
 .pk-last-card > :first-child { transform: rotateY(180deg); }
 .pk-last-card > u { background: #fff; box-shadow: 0 0 60px 20px #fff6cf; animation: pk-last-shines .75s .53s both; }
-.pk-last-dim, .pk-last-rays { transition: opacity .5s; }
+/* theirs: its back stays up, and the light goes out round it (TURNED_MS) */
+.pk-last-night { inset: 0; background: radial-gradient(34% 46% at 50% 42%, transparent 20%, rgb(6 11 27 / .8)); animation: t-in .34s .59s both; }
+.pk-last[data-who=foe] .pk-last-card { animation-name: pk-last-taken; }
+.pk-last[data-who=foe] .pk-last-at { animation: none; }
+.pk-last-dim, .pk-last-rays, .pk-last-night { transition: opacity .5s; }
 .pk-last[data-goes] .pk-last-card { animation: pk-last-goes .34s cubic-bezier(.5, 0, .8, .5) forwards; }
-.pk-last[data-goes] :is(.pk-last-dim, .pk-last-rays) { opacity: 0 !important; animation: none; }
+.pk-last[data-who=foe][data-goes] .pk-last-card { animation: pk-last-sinks .5s ease-in forwards; }
+.pk-last[data-goes] :is(.pk-last-dim, .pk-last-rays, .pk-last-night) { opacity: 0 !important; animation: none; }
 
 /* ---- the frame, in this game's clothes */
 /* A card that has not come yet is a card already: pale stock with its frame. */
@@ -667,6 +674,12 @@
   84% { transform: translateY(0) scale(1.03) rotateY(-6deg); animation-timing-function: ease-in-out; }
   100% { transform: none; }
 }
+@keyframes pk-last-taken {
+  0% { transform: translate(var(--dx, 0), var(--dy, 0)) scale(var(--small, .3)) rotateY(180deg); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  46% { transform: translateY(-1.5%) scale(1.03) rotateY(180deg); animation-timing-function: cubic-bezier(.4, 0, .4, 1); }
+  58%, 100% { transform: rotateY(180deg); }
+}
+@keyframes pk-last-sinks { from { transform: rotateY(180deg); opacity: 1; filter: brightness(1); } to { transform: translateY(9vh) scale(.94) rotateY(180deg); opacity: 0; filter: brightness(.3); } }
 @keyframes pk-last-shines { 0% { opacity: 0; } 12% { opacity: .95; } 100% { opacity: 0; } }
 @keyframes pk-last-rays { 0% { transform: scale(.2) rotate(-14deg); opacity: 0; } 16% { opacity: 1; } 100% { transform: scale(1.05) rotate(26deg); opacity: .8; } }
 @keyframes pk-last-floats { to { transform: translateY(-9px); } }

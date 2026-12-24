@@ -87,8 +87,12 @@ export default defineGame<FinanceBoard>({
   lands: (of, has) => landsIn(of as Beat, has ?? 500),
   ends: (steps) => { // the banner falls, the strings are let go (`Ending` in Life.tsx)
     const last = steps[steps.length - 1];
-    if (last) blowUp(last.board.you.capital > 0 && (last.board.foe.capital <= 0 || last.by === 'foe'));
-    return last?.label === 'conceded' ? 1900 : 2700;
+    if (!last) return 1500;
+    const { you, foe } = last.board, won = you.capital > 0 && (foe.capital <= 0 || last.by === 'foe');
+    blowUp(won);
+    // As long as there is something to see: Traders that fly off, or only the banner until it is down (2026-12-24); given up, all of it goes at once.
+    const fly = last.label === 'conceded' ? 0 : (won ? foe : you).floor.length;
+    return fly ? Math.min(2700, (won ? 1800 : 2300) + 90 * (fly - 1)) : 1500; // theirs have less far to go to the roofs than yours
   },
   Ending,
   modeName: (move) => (move.kind === 'borrow' || move.kind === 'repay' ? <span className="fi-way" role="img" aria-label={`${move.kind === 'borrow' ? 'Borrow' : 'Pay back'} ${move.x}`}><Slip>{move.x}</Slip></span> : move.kind === 'use' ? 'Use it' : move.kind === 'play' ? wayWord(move.label) : undefined),

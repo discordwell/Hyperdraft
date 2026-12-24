@@ -14,6 +14,7 @@ export { magic, outOf } from './rules';
 export { lastSaid } from './tells';
 export { MOON, Moon, SignOf, Snail, TERMS, meaning, signsOf } from './signs';
 export { Loose, useLoose } from './loose';
+export { Known, knownBy } from './known';
 export { Cost, Pip, frameOf, ground, withSigns, landColour, NAMES } from './mana';
 export { Out } from './rip';
 export { CROSS, Undone, comesToNothing } from './countered';

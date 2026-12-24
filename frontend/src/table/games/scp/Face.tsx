@@ -20,6 +20,9 @@ export function personOf(art: string): string | null {
   return key ? cut[`./people/${key}.webp`] ?? null : null;
 }
 
+/** Who looks to the left in their cut-out, and turns round to run off to the right. */
+export const looksLeft = (art: string): boolean => ['ilya', 'kane', 'graves', 'venn'].includes(whoIs(art) ?? '');
+
 /** Where the head is across each cut-out, in hundredths of its width; it is at the top of all of them. */
 const HEADS: Record<string, number> = { cross: 38, defector: 84, graves: 48, helix: 55, ilya: 16, kane: 34, king: 32, lucid: 64, noname: 47, redline: 38, sato: 49, venn: 55 };
 

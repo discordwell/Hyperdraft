@@ -140,6 +140,7 @@
 .ty-library .ty-back { border-radius: 4px; box-shadow: calc(var(--u) * -2) calc(var(--u) * -2) 0 #21172a, calc(var(--u) * -4) calc(var(--u) * -4) 0 #7c4a35; }
 .ty-piles .t-pile-count { right: 0; left: 0; bottom: calc(var(--u) * -30); background: none; padding: 0; color: var(--cream); font: 800 calc(var(--u) * 27)/1 Grenze, serif; text-shadow: 0 0 3px var(--ink), 0 0 4px var(--ink), 0 0 7px var(--ink); }
 .ty-piles .ty-low .t-pile-count { left: 50%; right: auto; translate: -50% 0; padding: .05em .35em; border-radius: .3em; background: var(--t-bad); color: #fff; text-shadow: none; }
+.ty-library .mx-known[data-who=you] { --out-x: 0%; --out-y: -38%; }
 .ty-grave .ty-tiny, .ty-exile .ty-tiny { filter: saturate(.45) brightness(.82); }
 .ty-grave .t-back, .ty-exile .t-back { opacity: .25; }
 .ty-tiny { display: block; width: 100%; height: 100%; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1.6px var(--ink), 0 0 0 3px #a99b83; }
