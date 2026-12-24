@@ -1163,9 +1163,9 @@ def position(decks, *, round: int = 1, seats=({}, {}), pounce: str | None = None
             raise ValueError("a Trinket Pounce attaches at once: play it with apply")
         trick, phase = Trick(pounce=cid, rule=spec.category or "Sleek"), COUNTER
     out = []
-    for seat, (data, (hand, library, discard, piles, attached)) in enumerate(zip(seats, built)):
-        library = tuple(library + [card_id(seat, i) for i in unused[seat]])
-        out.append(SeatState(commanders[seat], specs[seat], hand, library, discard, piles, attached,
+    for seat, (data, (hand, on_top, discard, piles, fixed)) in enumerate(zip(seats, built)):
+        library = tuple(on_top + [card_id(seat, i) for i in unused[seat]])
+        out.append(SeatState(commanders[seat], specs[seat], hand, library, discard, piles, fixed,
                              data.get("marks", 0), data.get("bonus", 0)))
     return CatsState(round, phase, tuple(out), trick, seed, 0)
 

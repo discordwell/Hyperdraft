@@ -8,7 +8,8 @@ export interface Left {
   you: string;
   foe: string;
   level: Level;
-  turn: number;
+  /** As the bar said it when it was left ("Round 3 of 10"); matches left before 24 December 2026 have its number. */
+  turn: string | number;
   at: number;
 }
 
@@ -38,7 +39,7 @@ export function write(key: string, value: unknown): void {
 /** The matches left standing, by game. */
 export const leftMatches = (): Record<string, Left> => read<Record<string, Left>>(LEFT, {});
 
-export function remember(page: Omit<Page, 'steps'>, turn: number): void {
+export function remember(page: Omit<Page, 'steps'>, turn: string): void {
   const all = leftMatches();
   if (page.over) {
     if (all[page.game]?.id !== page.id) return;

@@ -32,6 +32,23 @@ export function glow(at: Spot, r: number, colour: string, t0: number, ms: number
   };
 }
 
+/** The light that something in flight leaves behind it: `way` says where it is at each part of its time. */
+export function trails(way: (t: number) => Spot, wide: number, colour: string, t0: number, ms: number): Act {
+  return {
+    t0, ms, draw(x, t) {
+      x.globalCompositeOperation = 'lighter';
+      x.fillStyle = colour;
+      for (let i = 12; i > 0; i--) {
+        const p = way(t - i * 0.03 * Math.min(1, t * 3));
+        x.globalAlpha = 0.34 * (1 - i / 13);
+        x.beginPath();
+        x.arc(p.x, p.y, wide * (1 - i / 15), 0, TAU);
+        x.fill();
+      }
+    },
+  };
+}
+
 export interface Throw {
   n: number;
   colours: readonly string[];

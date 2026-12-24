@@ -1063,8 +1063,8 @@ def _to_one(st: State, side: int, b: Optional[Being], d: Do, op: str, n: int, x:
             light = x.lights[-1]
             _lose_lights(st, owner, x, 1)
             _gain_lights(st, b, (light,))
-    elif op == "give":  # b, or the first target, gives x its newest n lights
-        giver = b if b is not None else st.find(targets[0])[1]
+    elif op == "give":  # b gives x its newest n lights; or the first target does, where x is the second
+        giver = st.find(targets[0])[1] if d.who == "second" else b
         given = giver.lights[-n:] if n < len(giver.lights) else giver.lights
         _lose_lights(st, owner, giver, len(given))
         _gain_lights(st, x, given)

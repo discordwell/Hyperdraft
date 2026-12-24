@@ -157,16 +157,16 @@ def test_the_deck_is_ready_and_ada_is_the_first_to_play():
     while drafting.phase == "pick":
         drafting.pick(dice.sample(drafting.pod.pack, min(2, len(drafting.pod.pack))))
     page = seen(drafting)
-    ready, changed, short = (tells(page, seen=known, deck=page["deck"], short=lacks) for known, lacks in ((False, 0), (True, 0), (True, 1)))
-    assert page["deck"] == page["suggested"] and page["size"] == 40 and "Your deck is ready" in ready["say"] and not ready["go"]
+    ready, short = (tells(page, deck=page["deck"], short=lacks) for lacks in (0, 1))
+    assert page["deck"] == page["suggested"] and page["size"] == 40 and page["next"]["name"] == "Ada"
+    assert ready == {"say": "Your deck is ready, so beat Ada for one of her cards.", "lit": [], "go": True}, "one thing to do, and one button for it"
     left = {n for n in page["pool"] if n not in page["deck"]["spells"]}
-    assert not ready["lit"] and set(short["lit"]) <= left and all(set(page["cards"][n]["colors"]) <= {c for c, k in page["deck"]["lands"].items() if k} for n in short["lit"])
-    assert "Play Ada first" in changed["say"] and page["next"]["name"] == "Ada" and changed["go"]
+    assert set(short["lit"]) <= left and all(set(page["cards"][n]["colors"]) <= {c for c, k in page["deck"]["lands"].items() if k} for n in short["lit"])
     assert "at least forty cards" in short["say"] and page["least"] == 40 and not short["go"]
-    assert all(len(told["say"].split()) <= 12 for told in (ready, changed, short))
+    assert all(len(told["say"].split()) <= 12 for told in (ready, short))
     drafting.next_match()
     drafting.began("m")
-    drafting.ended(True)        # "a win earns you one of her cards"
+    drafting.ended(True)        # "beat Ada for one of her cards"
     won = drafting.beaten()[0]
     drafting.take(won)
-    assert drafting.prize(0) == won and tells(seen(drafting), seen=True, deck=page["deck"], short=0) is None
+    assert drafting.prize(0) == won and tells(seen(drafting), deck=page["deck"], short=0) is None

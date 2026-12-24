@@ -214,3 +214,43 @@ def test_a_card_that_takes_a_mob_says_which_it_takes():
             assert ("enemy mob" in said) != takes[name][0], name
             assert ("in a lane" in said) != takes[name][2], name
     assert {"Glistening Oil", "Putrefy", "TNT Blast", "Disfigure", "Drag to the Dark"} <= set(takes)
+
+
+def _takes(w: C.World, name: str) -> tuple[str, list[dict]]:
+    """``name`` comes into a lit lane of seat 0, reaches the player if it does something then, and the turn ends: who it is, and what the core told of it."""
+    w.torch, w.log = [True] * 3, []
+    m = put(w, 0, name, "lane0")
+    if w.ask:
+        C.apply(w, ("choose", w.ask.options[0]))
+    if m.card.reached:
+        m.card.reached(w, m, 1)
+    if m.card.turn_ends:
+        m.card.turn_ends(w, m)
+    return m.id, w.log
+
+
+@pytest.mark.parametrize("name", sorted(n for n, c in C.CARDS.items() if c.mob and (c.come or c.chosen or c.reached or c.turn_ends)))
+def test_whoever_takes_something_of_the_others_is_named(name):
+    """A Ratman took a diamond and a Whispering Wraith tore a card, and the log said only what was gone, not who had it (2026-12-24)."""
+    w = world(NIGHT)
+    foe = w.seats[1]
+    foe.hand, w.names = ["h1", "h2"], {**w.names, "h1": "Iron Golem", "h2": "Spider"}
+    put(w, 1, "Wall", "sq0")
+    put(w, 1, "Torch", "sq4")
+    put(w, 0, "Zombie", "foe5")  # somebody inside, for who loots by them
+    mats, stood = list(foe.mats), {p.id for p in w.pieces.values() if p.owner == 1 and p.card.kind == C.BLOCK}
+    thief, log = _takes(w, name)
+    did = {e["is"] for e in log if thief in (e.get("by"), e.get("id"))}
+    assert ("rob" in did) == (foe.mats != mats)
+    assert ("discard" in did) == (len(foe.hand) < 2)
+    assert ("gust" in did) == (not all(w.torch))
+    moved = stood - set(w.pieces) and [p for p in w.pieces.values() if p.owner == 0 and p.card.kind == C.BLOCK]
+    assert ("carry" in did) == bool(moved)
+    taken = [e for e in log if e["is"] == "rob"]
+    assert [a - b for a, b in zip(mats, foe.mats)] == [sum(e["mats"][i] for e in taken) for i in range(5)]
+
+
+def test_nothing_is_told_as_taken_where_there_is_nothing():
+    w = world(NIGHT)
+    w.seats[1].mats = [0] * 5
+    assert not {"rob", "gain", "discard"} & {e["is"] for name in ("Ratman", "Whispering Wraith") for e in _takes(w, name)[1]}

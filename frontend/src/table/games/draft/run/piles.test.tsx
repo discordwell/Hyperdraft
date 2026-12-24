@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { PackCard } from './api';
-import { Slices } from './piles';
+import { Slices, pays } from './piles';
 
 const bolt = { name: 'Lightning Bolt', cost: '{R}', line: 'Instant', text: '', types: [], value: 1, colors: ['R'], rarity: 'common', art: '/api/pic/cube/art/bolt', face: '/api/pic/cube/face/bolt' } as unknown as PackCard;
 let come: () => void;
@@ -29,4 +29,10 @@ it('shows the card itself in the pile until the picture of its slice has come', 
   await act(async () => { come(); });
   expect(slice).not.toHaveAttribute('data-bare');
   expect(own()).toContain('/cube/art/bolt');
+});
+
+it('knows which cards a deck’s lands pay for', () => {
+  const costs = (cost: string) => pays({ ...bolt, cost } as PackCard, { W: 8, R: 9, U: 0 });
+  expect(['{R}', '{2}{W}{R}', '{R/W}', '{U/R}', '{X}{R}', '{4}', '', '{U/P}'].filter((c) => !costs(c))).toEqual([]);
+  expect(['{U}', '{1}{B}', '{G/U}', '{R}{G}'].filter(costs)).toEqual([]);
 });

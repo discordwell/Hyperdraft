@@ -38,13 +38,14 @@ def test_the_packs_as_the_wiki_tells_it():
     run = Drafting(Run("a" * 16, 11))
     dealt = [n for pack in run.pod.packs for n in pack]
     assert len(CUBE) == len(set(CUBE)) and len(dealt) == len(set(dealt)) == SEATS * PACKS * SIZE
-    opened, ways = list(run.pod.pack), []
+    opened, ways, back = list(run.pod.pack), [], []
     for number in range(PACKS * SIZE // TAKE):
         if number % (SIZE // TAKE) == 0:
             here = [list(p) for p in run.pod.front]
         if number == SEATS:
             assert set(run.pod.pack) < set(opened) and len(run.pod.pack) == SIZE - SEATS * TAKE
             assert set(run.gone()) == set(opened) - set(run.pod.pack) - set(run.run.picks[0])
+        back.append(bool(run.gone()))
         colours = [row["colours"] for row in run.around()]
         assert all(len(c) == 2 for c in colours) if number >= SIZE // TAKE else not any(colours)
         run.pick(run.pod.pack[:TAKE])
@@ -52,6 +53,7 @@ def test_the_packs_as_the_wiki_tells_it():
             ways.append(next(k for k, p in enumerate(here) if set(run.pod.pack) < set(p)))
     assert ways == [SEATS - 1, 1, SEATS - 1], "from one neighbour, from the other, from the first again"
     assert len(run.pool) == PACKS * SIZE
+    assert back == ([False] * SEATS + [True] * (SIZE // TAKE - SEATS)) * PACKS and wiki.constants()["BACK"] == wiki._WORDS[SIZE // TAKE - SEATS]
 
 
 def test_the_deck_as_the_wiki_tells_it(drafted):
@@ -107,10 +109,10 @@ def test_the_start_as_the_wiki_tells_it():
     for _ in range(2):
         D.apply(g, ("mulligan",))
     D.apply(g, ("keep",))
-    for _ in range(2):
-        under = g.ask.options[0]
-        D.apply(g, ("pick", under))
-        assert under in g.lib[0]
+    under = g.ask.options[:2]
+    for one in under:
+        D.apply(g, ("pick", one))
+    assert tuple(g.lib[0][-2:]) == tuple(under)
     D.apply(g, ("keep",))
     assert (g.active, g.ask.kind, len(g.hand[0])) == (0, "main", D.HAND_SIZE - 2), "nothing drawn on the first turn"
 
@@ -172,6 +174,20 @@ def test_the_fight_as_the_wiki_tells_it():
         s.cast(BOLT, "Soul Warden")
         s.pass_() if s.g.ask.kind == "respond" else None
         assert s.life[1] == D.START_LIFE - hurt, attacker
+
+
+def test_what_people_ask_of_a_fight_is_so_in_the_draft_too():
+    """The answers of `src/wiki/magic_asks.py` that `tests/table/test_mtg_rules.py` plays with the other decks."""
+    s = Scene(hand=["Forest", BEAR], mine=["Soul Warden"], colours="G", lands=6).attack("Soul Warden")
+    s.do(("land", s.id("Forest", ("hand",)))).cast(BEAR)
+    assert s.zone(BEAR) == "bf" and s.obj("Soul Warden").tapped, "the second main phase, and what attacked lies tapped"
+    s = Scene(hand=[BOLT, BOLT], theirs=["Vorstclaw+-1"], colours="R").cast(BOLT, BEAR)
+    assert s.zone(BEAR) == "bf"
+    assert s.cast(BOLT, BEAR).zone(BEAR) == "grave", "three and three are six"
+    menace = "Kari Zev, Skyship Raider"
+    s = Scene(mine=[menace], theirs=[BEAR, "Soul Warden"]).attack(menace)
+    foe, a, b = s.id(menace), s.id(BEAR), s.id("Soul Warden")
+    assert D.check_blocks(s.g, ((a, foe),)) and not D.check_blocks(s.g, ((a, foe), (b, foe)))
 
 
 def test_where_cards_go_as_the_wiki_tells_it():

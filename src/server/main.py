@@ -27,6 +27,7 @@ from . import auto_repair, bot_room, pictures, spectator, strategy_doc
 from .client_pages import add_client_pages
 from . import guests
 from .ask import AskSettings
+from .refusals import add_refusals
 from .roguelike import mount_roguelikes
 
 # Directories
@@ -297,6 +298,8 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+
+add_refusals(app)
 
 # CORS middleware
 app.add_middleware(

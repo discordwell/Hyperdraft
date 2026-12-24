@@ -539,7 +539,7 @@ class TurnManager:
         # target's original subtypes keyed by a copy-tag.
         becomes_copy_cleanups = getattr(self.state, '_becomes_copy_cleanups', None)
         if becomes_copy_cleanups:
-            for tag_id, payload in list(becomes_copy_cleanups.items()):
+            for tag_id, payload in reversed(list(becomes_copy_cleanups.items())):
                 target_id = payload.get('target_id')
                 target_obj = self.state.objects.get(target_id) if target_id else None
                 if target_obj is not None:
@@ -557,7 +557,7 @@ class TurnManager:
         # subtypes leak indefinitely.
         becomes_creature_cleanups = getattr(self.state, '_becomes_creature_cleanups', None)
         if becomes_creature_cleanups:
-            for tag_id, payload in list(becomes_creature_cleanups.items()):
+            for tag_id, payload in reversed(list(becomes_creature_cleanups.items())):  # what it was before the first of them stays
                 target_id = payload.get('target_id')
                 target_obj = self.state.objects.get(target_id) if target_id else None
                 if target_obj is not None:

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Link, MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { needs, turnTo, useCovered, useTurningLinks } from './turning';
+import { needs, turnsBehind, turnTo, useCovered, useTurningLinks } from './turning';
 
 vi.mock('./anew', () => ({ newer: () => Promise.resolve(false) }));
 
@@ -77,6 +77,22 @@ describe('from page to page', () => {
     expect(screen.getByText('seen')).toBeInTheDocument();
   });
 
+  // A `lazy` picture is fetched when the page is next drawn, and the covered page is not: every way to a wiki stood still for the 0.7 s a picture may take (2026-12-24).
+  it('fetches the pictures in sight at once, also those that would wait to be drawn', async () => {
+    const how: string[] = [];
+    const page = document.createElement('div'), img = Object.assign(new Image(), { src: '/pic/bolt.jpg', loading: 'lazy', decode: async () => void how.push(img.loading) });
+    img.getBoundingClientRect = () => new DOMRect(0, 0, 50, 50);
+    page.append(img);
+    doc.startViewTransition = (update: () => Promise<void>) => {
+      const ready = update();
+      return { ready, finished: ready, skipTransition: () => {} };
+    };
+    document.documentElement.animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => {} })) as never;
+    void turnTo('/quick', () => document.body.append(page));
+    await later(300);
+    expect(how[0]).toBe('eager');
+  });
+
   // The picture was let go when the shelf had faded, halfway on its way to the door, and jumped there (2026-12-23).
   it('lets a picture of the shelf open all the way into its door', async () => {
     const skip = vi.fn();
@@ -95,6 +111,29 @@ describe('from page to page', () => {
     await later(20);
     expect(skip).toHaveBeenCalledTimes(1);
     document.getAnimations = had;
+  });
+
+  it('turns behind a curtain that a game has closed: not before it is shut, and with no picture of the old page', async () => {
+    const pictured = vi.fn(), go = vi.fn(() => document.body.append(board)), board = document.createElement('div');
+    doc.startViewTransition = pictured;
+    board.setAttribute('data-arriving', '');
+    const Told = () => <p>{useCovered() ? 'behind it' : 'seen'}</p>;
+    render(<Told />);
+    let shut = () => {};
+    turnsBehind(new Promise<void>((then) => { shut = then; }));
+    void turnTo('/quick', go);
+    await later(100);
+    expect(go).not.toHaveBeenCalled();
+    shut();
+    await later(20);
+    expect(go).toHaveBeenCalledTimes(1);
+    await later(1700); // a slow machine is given longer than behind the picture of a page: a curtain opened on a blank table (2026-12-24)
+    expect(screen.getByText('behind it')).toBeInTheDocument();
+    board.removeAttribute('data-arriving');
+    await later(60);
+    expect(screen.getByText('seen')).toBeInTheDocument();
+    expect(pictured).not.toHaveBeenCalled();
+    turnsBehind(null);
   });
 
   it('fetches where a link leads as soon as it is pointed at, once, and leaves a new tab to the browser', async () => {

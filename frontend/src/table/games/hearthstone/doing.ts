@@ -8,7 +8,7 @@ import { still } from '../../kit/motion';
 import { readPace } from '../../memory';
 import type { Beat, Step } from '../../types';
 import { HIT_MS, type Look } from './paint/blow';
-import { known, type Card, type Hearthstone } from './types';
+import { dealt, gaveArmor, known, shining, type Card, type Hearthstone } from './types';
 
 /** A blow: it draws back, drives, is held for a moment where it lands, and goes home. In ms. */
 export const BLOW = { back: 150, drive: 90, held: 65, home: 260 };
@@ -32,6 +32,10 @@ const SPARKS = 40, GATHERS = 460;
 const APART = 90, APART_HEAVY = 190, ALL_CALLED = 500;
 /** From this weight on the window feels it when somebody comes down in it: one that is called is then put together over its place, and falls into it. */
 export const HEAVY = 4;
+/** Stones that shine again in the middle of a turn (Five Stars): the first of them once the coin has flashed, and one after the other. */
+const KINDLES = 60, KINDLED = 50;
+/** Armor that is thrown lifts off its hero, and is there so long after that. */
+export const FLUNG = 330;
 /** One that is sent home stands in the smoke for so long, and only then is on its way. */
 export const SMOKES = 150;
 
@@ -76,6 +80,12 @@ export interface Doing {
   lands: ReadonlyMap<string, Landing>;
   /** Minions that are sent back to a hand: when the smoke takes them, and what they weigh. */
   home: ReadonlyMap<string, { at: number; weight: number }>;
+  /** Minions that stand there still and are another now (Frog Song, Mirror Maiden): when what does it arrives. Until then the old one is seen. */
+  became: ReadonlyMap<string, number>;
+  /** Whose hero throws his own Armor: when it leaves him, and when it is there. It is no wound. */
+  flung: { who: 'you' | 'foe'; leaves: number; at: number } | null;
+  /** Stones that were dark and shine again within the turn: from which on, and when each of them does. */
+  kindles: { who: 'you' | 'foe'; from: number; at: readonly number[] } | null;
   /** What went into a hearth now, and when it lies there as a stone. */
   born: string | null;
   /** Those of the window that die into a hearth: each breaks no more than to burn, and flies to its bed. When it lies there. */
@@ -94,14 +104,14 @@ export const cardIn = (d: Pick<Doing, 'board' | 'before' | 'leaves'>, id: string
 export function changed(was: Hearthstone, now: Hearthstone): Map<string, number> {
   const out = new Map<string, number>();
   for (const who of ['you', 'foe'] as const) {
-    const lost = was[who].life + was[who].armor - now[who].life - now[who].armor;
+    const lost = was[who].life + was[who].armor - now[who].life - now[who].armor - gaveArmor(was, now, who);
     if (lost > 0 || now[who].life > was[who].life) out.set(now[who].hero, lost || -1);
     for (const id of was[who].minions) {
       const a = was.cards[id], b = now.cards[id], stands = now.you.minions.includes(id) || now.foe.minions.includes(id);
       if (!known(a)) continue;
       if (!stands) {
         if ((a.health ?? 1) > 0 && (now[who].graveyard.includes(id) || now[who].hearth.includes(id) || !b)) out.set(id, a.health ?? 1); // at 0 it was hit before
-      } else if (known(b)) {
+      } else if (known(b) && b.name === a.name) {
         const less = (a.health ?? 0) - (b.health ?? 0), broke = a.keywords?.includes('Shield') && !b.keywords?.includes('Shield');
         if (less > 0 || broke) out.set(id, Math.max(1, less));
         else if (less < 0 && a.max_health === b.max_health) out.set(id, less);
@@ -110,6 +120,12 @@ export function changed(was: Hearthstone, now: Hearthstone): Map<string, number>
   }
   return out;
 }
+
+/** Those that stand in the window as they did, and are another now. */
+export const turnedInto = (was: Hearthstone, now: Hearthstone): string[] => [...now.you.minions, ...now.foe.minions].filter((id) => {
+  const a = was.cards[id], b = now.cards[id];
+  return (was.you.minions.includes(id) || was.foe.minions.includes(id)) && known(a) && known(b) && a.name !== b.name;
+});
 
 /** Whether one that stood in the window is in neither half now, and yet did not die: a hand has it back. */
 const isSentHome = (now: Hearthstone, who: 'you' | 'foe', id: string): boolean => (
@@ -120,7 +136,7 @@ function stronger(was: Hearthstone, now: Hearthstone): Map<string, number> {
   const out = new Map<string, number>();
   for (const id of [...was.you.minions, ...was.foe.minions]) {
     const a = was.cards[id], b = now.cards[id];
-    if (!known(a) || !known(b) || !(now.you.minions.includes(id) || now.foe.minions.includes(id))) continue;
+    if (!known(a) || !known(b) || a.name !== b.name || !(now.you.minions.includes(id) || now.foe.minions.includes(id))) continue;
     const by = Math.max(0, (b.attack ?? 0) - (a.attack ?? 0)) + Math.max(0, (b.max_health ?? 0) - (a.max_health ?? 0));
     if (by || b.keywords?.some((word) => !a.keywords?.includes(word))) out.set(id, Math.max(1, by));
   }
@@ -184,11 +200,17 @@ export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step
   const born = stones.find((id) => !stood.has(id)) ?? null, ashes = new Map<string, number>();
   const called = new_.filter((id) => id !== set), rises = risen(before, board, called), self = source === null ? undefined : set ?? called.find((id) => id === source || rises.get(id) === source);
   const spell = cardIn({ before, board, leaves: what.board?.cards ?? {} }, source)?.kind === 'spell', lands = landings(board, set, called, self, { setsIn: setsIn(by) * slow, sparks: (spell ? CAST : SPARKS) * slow, slow });
-  const home = new Map<string, { at: number; weight: number }>();
-  const all = changed(before, board), out: Doing = { before, board, leaves: what.board?.cards ?? {}, kind, source, targets, by, beat, rest, threw, slow, hits, grown, late, set, called, lands, home, rises, born, ashes, melts: 0 };
+  const home = new Map<string, { at: number; weight: number }>(), became = new Map<string, number>();
+  const all = changed(before, board), out: Doing = { before, board, leaves: what.board?.cards ?? {}, kind, source, targets, by, beat, rest, threw, slow, hits, grown, late, set, called, lands, home, became, flung: null, kindles: null, rises, born, ashes, melts: 0 };
 
-  const land = kind === 'attack' ? (BLOW.back + BLOW.drive) * slow
-    : (self !== undefined ? lands.get(self)!.at : (kind === 'burn' || (born !== null && born === source) ? SWALLOWED + 30 : spell && !rest && kind !== 'hit' ? CAST : 0) * slow) + HIT_MS;
+  const giver = (['you', 'foe'] as const).find((w) => gaveArmor(before, board, w)), casts = spell && !rest && kind !== 'hit';
+  if (giver) {
+    const leaves = casts ? CAST * slow : 0;
+    out.flung = { who: giver, leaves, at: leaves + FLUNG * slow };
+    late.set(`${giver}.armor`, leaves);
+  }
+  const land = out.flung ? out.flung.at : kind === 'attack' ? (BLOW.back + BLOW.drive) * slow
+    : (self !== undefined ? lands.get(self)!.at : (kind === 'burn' || (born !== null && born === source) ? SWALLOWED + 30 : casts ? CAST : 0) * slow) + HIT_MS;
   const thrown = beat?.kind === 'stone' || threw; // the stones say themselves when they land
   let nth = 0;
   const first = kind === 'attack' ? [targets[0], source] : [];
@@ -197,6 +219,10 @@ export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step
     hits.set(id, { much: all.get(id)!, at });
     late.set(id, at).set(`${id}.health`, at);
     for (const who of ['you', 'foe'] as const) if (board[who].hero === id) late.set(`${who}.life`, at).set(`${who}.armor`, at);
+  }
+  for (const id of turnedInto(before, board)) {
+    became.set(id, land);
+    late.set(`as:${id}`, land).set(`${id}.attack`, land).set(`${id}.health`, land);
   }
   nth = 0;
   for (const [id, by] of stronger(before, board)) {
@@ -214,6 +240,12 @@ export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step
   if (!thrown && !rest && source !== null) out.melts = land;
   for (const who of ['you', 'foe'] as const) if (who !== by && out.melts && meltedOf(out, who).length) late.set(`${who}.mana`, out.melts).set(`${who}.mana_next_turn`, out.melts);
   for (const who of ['you', 'foe'] as const) { const armed = armedAt(out, who); if (armed) late.set(`${board[who].hero}.attack`, armed.at); }
+  const who = board.active, from = before.active === who && before.phase === board.phase ? shining(before[who], true) : Infinity, upTo = shining(board[who], true) - (born && who === by ? 1 : 0); // a new stone comes with a light of its own
+  if (upTo > from) {
+    const at = Array.from({ length: upTo - from }, (_, i) => (casts ? CAST : 0) * slow + (KINDLES + KINDLED * i) * slow);
+    out.kindles = { who, from, at };
+    late.set(`${who}.mana`, at.at(-1)!);
+  }
   if (kind === 'attack' && source) late.set(`lit:${source}`, (BLOW.back + BLOW.drive + BLOW.held + BLOW.home) * slow);
   if (born) late.set(`${by}.mana`, (by === 'you' ? BORN : THEIRS_BORN) * slow).set(`${by}.mana_next_turn`, (by === 'you' ? BORN : THEIRS_BORN) * slow);
   return out;
@@ -285,6 +317,16 @@ export function comesFor(before: Hearthstone, step: Pick<Step<Hearthstone>, 'kin
   if (step.beats.length || still()) return 0;
   const slow = slowness(true), stands = Math.max(0, ...[...doingOf(before, step.board, step, null, false, false, slow).lands.values()].map(({ at }) => at));
   return next?.kind === 'pick' && readPace() !== 'slow' ? Math.min(stands, FOLLOWS * slow) : stands;
+}
+
+/** A blow that takes a third of a hero's life: what it has done is looked at for so long before anything else begins. */
+const STAYS = 650, GREAT = 3;
+/** For how long the table stands still after a step of theirs with such a blow in it, in ms from the step's coming; 0 where there is none. */
+export function staysFor(before: Hearthstone, step: Pick<Step<Hearthstone>, 'kind' | 'source' | 'targets' | 'by' | 'board' | 'beats'>): number {
+  const { board } = step, struck = (['you', 'foe'] as const).filter((who) => dealt(before, board, who) * GREAT >= (before.cards[before[who].hero]?.max_health ?? Infinity));
+  if (step.beats.length || still() || !struck.length) return 0;
+  const slow = slowness(true), { hits } = doingOf(before, board, step, null, false, false, slow);
+  return Math.max(...struck.map((who) => hits.get(board[who].hero)?.at ?? 0)) + STAYS * slow;
 }
 
 /** The moments of a movement as the browser takes them: none before its start or after its end, none before the last one.

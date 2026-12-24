@@ -28,11 +28,12 @@ export function shareOut(count: Record<Colour, number>, panes: number): Record<C
   return share;
 }
 
-export function Window({ count, lit, left, right }: { count: Record<Colour, number>; lit?: boolean; left?: ReactNode; right?: ReactNode }) {
+/** `plain`: without the numbers, where there are no cards yet. */
+export function Window({ count, plain, lit, left, right }: { count: Record<Colour, number>; plain?: boolean; lit?: boolean; left?: ReactNode; right?: ReactNode }) {
   const phone = !!usePhone();
   const panes = phone ? 8 : 16;
   const share = shareOut(count, panes);
-  const row = COLOURS.flatMap((c) => Array.from({ length: share[c] }, (_, i) => ({ of: c, count: count[c] && i === (share[c] - 1) >> 1 ? count[c] : undefined })));
+  const row = COLOURS.flatMap((c) => Array.from({ length: share[c] }, (_, i) => ({ of: c, count: !plain && count[c] && i === (share[c] - 1) >> 1 ? count[c] : undefined })));
   const half = (from: number, to: number) => row.slice(from, to).map((p, i) => <Pane key={from + i} of={p.of}>{p.count !== undefined && <span key={p.count} className="dr-tally" data-say={`${some(p.count, 'card')} ${p.count === 1 ? 'is' : 'are'} ${WORDS[p.of]}. The more there are of a colour, the more of the window is its country.`}><Pip of={p.of} /><b>{p.count}</b></span>}</Pane>);
   // Another country comes to a pane: its shutter falls and opens again.
   const views = row.map((p) => p.of).join(''), were = useRef(views);

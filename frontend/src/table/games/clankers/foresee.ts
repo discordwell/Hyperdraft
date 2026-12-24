@@ -13,6 +13,7 @@ export interface Foreseen {
   power: ReadonlyMap<string, unknown>;
   /** Parts that come off. */
   lost: ReadonlySet<string>;
+  /** What is left of a workshop; of one that is lost, below nothing, by how much. */
   shop: Partial<Record<Who, unknown>>;
   /** What is left in the machines that run dry. */
   water: ReadonlyMap<string, number>;
@@ -49,7 +50,7 @@ export function foresee(board: Clankers, preview: Preview | null): Foreseen {
       if (is.power !== was.power && !(preview!.move.kind === 'end' && fades(board, then, id, 'power'))) power.set(id, is.power); // that a bonus runs out with the turn is no news
       if (Array.isArray(is.parts)) was.parts.forEach((p) => !is.parts.includes(p) && lost.add(p));
     }
-    for (const who of ['you', 'foe'] as const) if (then[who].workshop !== board[who].workshop) shop[who] = then[who].workshop;
+    for (const who of ['you', 'foe'] as const) if (then[who].workshop !== board[who].workshop) shop[who] = then[who].workshop || (then[who].workshop_below ?? 0);
   }
   const attack = then.attack && !isUnsure(then.attack) ? then.attack : null;
   if (attack) {

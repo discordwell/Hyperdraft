@@ -14,13 +14,19 @@ import { fileURLToPath } from 'node:url';
 const KIT = join(dirname(fileURLToPath(import.meta.url)), 'src/wiki/kit');
 const { outputFiles: [made] } = await build({
   stdin: {
-    contents: `export { resultsOf } from './shell/src/wiki/frame/Found.tsx'; export { madeOf } from './shell/src/wiki/frame/made.ts'; export { ALL_SEEN, readEntries } from './wiki/src/entries.ts';`,
+    contents: `export { resultsOf } from './shell/src/wiki/frame/Found.tsx'; export { madeOf } from './shell/src/wiki/frame/made.ts'; export { ALL_SEEN, readEntries } from '../entries.ts';`,
     resolveDir: KIT,
   },
-  bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'error', external: ['react', 'react-dom'],
+  alias: { '@kit': KIT }, bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'error', external: ['react', 'react-dom'],
 });
 const search = { exports: {} };
-new Function('module', 'exports', 'require', made.text)(search, search.exports, createRequire(import.meta.url));
+// Hundreds of questions are asked of one wiki here: what a word is without its ending, and how much it tells, is worked out once. That
+// takes a third off, and the kit's own text stays as it is.
+const ONCE = `
+{ const slow = stem, by = new Map(); stem = (w) => { let s = by.get(w); if (s === undefined) by.set(w, s = slow(w)); return s; }; }
+{ const slow = tellsOf, by = new WeakMap(); tellsOf = (index, w) => { let m = by.get(index); if (m === undefined) by.set(index, m = new Map()); let n = m.get(w); if (n === undefined) m.set(w, n = slow(index, w)); return n; }; }
+`;
+new Function('module', 'exports', 'require', made.text + ONCE)(search, search.exports, createRequire(import.meta.url));
 const { ALL_SEEN, madeOf, readEntries, resultsOf } = search.exports;
 
 for (const line of readFileSync(0, 'utf8').split('\n').filter(Boolean)) {

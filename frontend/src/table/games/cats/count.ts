@@ -7,8 +7,8 @@
 import { PACE_MS } from '../../pace';
 import type { House, PlaceName, Who } from './types';
 
-/** What a cat brings, by where it stands (`points` of a house). */
-export type Parts = Partial<Record<PlaceName | 'more', number>>;
+/** What a cat brings, by where it stands (`points` of a house); `score`: its places have it already, and only the house number has waited for it. */
+export type Parts = Partial<Record<PlaceName | 'more' | 'score', number>>;
 /** The cats that bring a house what it has more after a beat (`gains`, src/table/games/cats.py). */
 export type Gains = Partial<Record<Who, readonly (readonly [cat: string, parts: Parts])[]>>;
 export interface Share { who: Who; cat: string; by: number; parts: Parts }
@@ -37,7 +37,7 @@ export function uncounted(house: House, left: readonly Share[]): House {
   let { score } = house;
   for (const { by, parts } of left) {
     score -= by;
-    for (const [at, n] of Object.entries(parts) as [keyof Parts, number][]) points[at] -= n;
+    for (const [at, n] of Object.entries(parts) as [keyof Parts, number][]) if (at !== 'score') points[at] -= n;
   }
   return { ...house, points, score };
 }

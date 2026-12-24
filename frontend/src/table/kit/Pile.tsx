@@ -37,7 +37,7 @@ export function Pile({ of, label, says, down = 0, className = '', children }: Pi
   return (
     <>
       <button
-        type="button" ref={bind(`zone:${of}`)} className={`t-pile ${className}`} aria-label={`${label}: ${count}`}
+        type="button" ref={bind(`zone:${of}`)} className={`t-pile ${className}`} aria-label={`${label}: ${count}`} data-pile={of} data-called={label}
         data-look={top?.id} data-say={top ? undefined : UNSEEN.test(of) ? game.emptyDeck : says} data-empty={count === 0 ? '' : undefined} data-open={open ? '' : undefined} data-low={low ? (game.calmDeck ? 'calm' : 'warn') : undefined} aria-disabled={!cards.length || undefined}
         onClick={(e) => (top ? setOpen(true) : look('', true, e.currentTarget))} // one that nobody may look through is a sign: how many it holds, and what it means when there are none
       >

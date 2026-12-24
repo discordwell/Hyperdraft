@@ -74,7 +74,7 @@
   "nightshift": "Each break-in puts 1 heat on every other laid card, so go first to the cell you want most. They often hold monsters, so try the office too.",
   "secondchance": "[The Rewritten Report] takes a stolen monster and its points from you and puts it into a cell, face up. Keep money for the doors and steal it again at once.",
   "graves": "Each theft pays for their next door, so lock up the first monster you can. Doors you have already closed hold even against [The Broken Curfew].",
-  "redrite": "Once a turn they may burn two cards to walk through any closed door. Set two or three doors before a monster.",
+  "redrite": "Once a turn they may burn two cards to walk through any closed door, so set two or three doors before a monster. When few cards are left in their hand, a hot lie or [The Amnestic Broadcast] ends it.",
   "wreckers": "The first door they break each turn is gone for good. Set a cheap wall last, so that it stands outside, and close it: then they usually break it first.",
   "serpent": "They can look at a laid card every turn, so few lies fool them for long. Rely on doors."
  },
@@ -88,7 +88,12 @@
     "guards or thieves first time",
     "which side is easier",
     "easiest deck",
-    "which deck should i start with"
+    "which deck should i start with",
+    "is it better to be the thief or the guards",
+    "which deck is best for a beginner",
+    "is it better to be the guards",
+    "which side is stronger",
+    "who should i play"
    ]
   },
   {
@@ -97,12 +102,18 @@
    "also": [
     "is it safe to break in",
     "when do i break in",
-    "should i break in now"
+    "should i break in now",
+    "when is the right time to break in",
+    "is now a good time to break in",
+    "is it too early to break in",
+    "is it good to break in every turn",
+    "when is it safe to break in",
+    "should i draw first or break in"
    ]
   },
   {
    "ask": "Which cell should I break into?",
-   "answer": "One with little heat, where a lie burns only one card. A hot cell with doors in front is often a monster: go there with enough cards and money. Try the office when its door is cheap: you may find a monster in their hand.",
+   "answer": "One with little heat, where a lie burns only one card, or 3 if it is [The Answer Box]. A hot cell with doors in front is often a monster: go there with enough cards and money. Try the office when its door is cheap: you may find a monster in their hand.",
    "also": [
     "where should i break in",
     "which cell is best",
@@ -110,7 +121,11 @@
     "the office or a cell",
     "which room should i go to",
     "rob the office or the cell first",
-    "should i run the office or a room with a number"
+    "should i run the office or a room with a number",
+    "they have 4 cells full what do i open",
+    "which cell is the best",
+    "which card should i open",
+    "where do i break in"
    ]
   },
   {
@@ -118,7 +133,11 @@
    "answer": "When a lie there would burn more cards than you hold, or when the next door costs money you need for the cell you want.",
    "also": [
     "turn back or go on",
-    "should i go on or turn back"
+    "should i go on or turn back",
+    "when is it better to turn back",
+    "when should i turn back at a door",
+    "go on or turn back",
+    "is it time to turn back"
    ]
   },
   {
@@ -128,7 +147,17 @@
     "how do i bluff",
     "trick the thieves",
     "how do i make them open a lie",
-    "what is a good lie"
+    "what is a good lie",
+    "they always turn back how do i make them open my lie",
+    "they never open my lies",
+    "should i heat everything the same",
+    "how do i hide which one is the monster",
+    "nobody falls for my lies",
+    "why do they never open anything",
+    "they do not break in",
+    "how do i get them to open my trap",
+    "how do i lie well",
+    "how do i set a trap"
    ]
   },
   {
@@ -147,12 +176,15 @@
     "how do the guards stop me",
     "how do i stop the thieves",
     "how do i defend",
-    "protect my monster"
+    "protect my monster",
+    "how do i stop them from stealing",
+    "they steal everything",
+    "how do i keep my monsters safe"
    ]
   },
   {
    "ask": "How many cards should I keep?",
-   "answer": "As the thieves always more than the next lie would burn: one, and one more for each heat on it. Against the Night Shift and the Black Files end your turn with four.",
+   "answer": "As the thieves always more than the next lie would burn: one, and one more for each heat on it, and 2 more in case it is [The Answer Box]. Against the Night Shift and the Black Files end your turn with four.",
    "also": [
     "how many cards should i keep",
     "keep cards in hand",

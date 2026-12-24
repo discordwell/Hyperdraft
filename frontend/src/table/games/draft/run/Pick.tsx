@@ -87,18 +87,20 @@ export function Pick({ run, does, show, coming, onSkip }: PartProps<Picking>) {
     } catch { /* it is sealed again after a reload */ }
     setSealed(false);
   }, [run]);
+  /** The button and the key tear it as a finger does (the critic, 2026-12-24: with "Open it" the pack was just gone). */
+  const tears = useCallback(() => root.current?.querySelector<HTMLElement>('[data-wrap]')?.click(), []);
 
   useEffect(() => {
     if (watch) return;
     const key = (e: KeyboardEvent) => {
       if (isAside() || (e.key !== 'Enter' && e.key !== ' ') || (document.activeElement as HTMLElement | null)?.closest('[data-card], button, a')) return;
       e.preventDefault();
-      if (sealed) open();
+      if (sealed) tears();
       else void pass();
     };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
-  }, [watch, sealed, open, pass]);
+  }, [watch, sealed, tears, pass]);
 
   useEffect(() => { if (ready) say('ready', { after: last ? 0.5 : 0.3 }); }, [ready, last]);
   // The pictures of a pack are fetched while its packet is still shut.
@@ -124,7 +126,7 @@ export function Pick({ run, does, show, coming, onSkip }: PartProps<Picking>) {
         <Table run={run} taken={taken} lit={!leaving} phone={phone} sealed={sealed} />
         {sealed ? <Packet run={run} onOpen={open} meant={!!told} /> : <Pack run={run} taken={taken} phone={phone} told={leaving ? null : told} />}
         <Mine run={run} taken={taken} phone={phone} sealed={sealed} meant={!!told?.pile && !leaving}>
-          {watch ? <Theirs>Choosing</Theirs> : <button type="button" className="dr-go" data-meant={told?.go && !leaving ? '' : undefined} disabled={!ready && !sealed} onClick={() => { if (stands()) return sealed ? open() : void pass(); }}>
+          {watch ? <Theirs>Choosing</Theirs> : <button type="button" className="dr-go" data-meant={told?.go && !leaving ? '' : undefined} disabled={!ready && !sealed} onClick={() => { if (stands()) return sealed ? tears() : void pass(); }}>
             <Disc green={ready || sealed} />
             <span>{sealed ? 'Open it' : last ? `Take the last ${run.pack.length === 1 ? 'one' : 'two'}` : ready || leaving ? `Pass to ${whom}` : taken.length ? 'One more' : `Take ${run.take === 1 ? 'one' : 'two'}`}</span>
           </button>}
@@ -301,6 +303,12 @@ function Pack({ run, taken, phone, told }: { run: Picking; taken: string[]; phon
     const el = leaf.current!;
     setAt(Math.round(el.scrollLeft / (size.width + 10)));
   };
+  /** Only the last one of the way is leafed over: all of it took 0.9 s, and a tap in that time took the card that was passing. */
+  const leafTo = (i: number) => {
+    const el = leaf.current!, step = size.width + 10, far = i - el.scrollLeft / step;
+    if (Math.abs(far) > 1) el.scrollTo({ left: (i - Math.sign(far)) * step, behavior: 'instant' });
+    el.scrollTo({ left: i * step, behavior: 'smooth' });
+  };
   return (
     <div ref={own} className="dr-pack" data-pack="" data-drop="pack" style={{ '--w': `${size.width}px`, '--across': size.across } as CSSProperties}>
       <div ref={leaf} className="dr-pack-cards" data-leaf="" onScroll={phone ? see : undefined}>
@@ -313,7 +321,7 @@ function Pack({ run, taken, phone, told }: { run: Picking; taken: string[]; phon
       {phone && (
         <div className="dr-thumbs">
           {left.map((n, i) => (
-            <button key={n} {...asCard(n)} {...meant(n)} type="button" aria-current={i === at} onClick={() => leaf.current?.scrollTo({ left: i * (size.width + 10), behavior: 'smooth' })}>
+            <button key={n} {...asCard(n)} {...meant(n)} type="button" aria-current={i === at} onClick={() => leafTo(i)}>
               <MagicFace id={n} card={run.cards[n]} size="tiny" />
             </button>
           ))}

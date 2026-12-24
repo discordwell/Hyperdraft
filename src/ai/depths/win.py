@@ -225,12 +225,13 @@ class Win:
                          min(losses - alive + 1, others + 1))
 
     def _proved(self, sea: Sea) -> Optional[Move]:
-        """The move of the proof; of several a shot at the Flagship."""
-        if _after(sea, END).winner == self.me:
-            return END
+        """The move of the proof; of several a shot at the Flagship, and the turn's end only where no one move wins now."""
         at_it = (FLAG_IDS[1 - self.me],)
         listed = [move for move in different(sea, moves(sea)) if move.kind != "end"]
-        for move in sorted(listed, key=lambda m: m.kind != "fire" or m.targets != at_it):
+        listed.sort(key=lambda m: m.kind != "fire" or m.targets != at_it)
+        if _after(sea, END).winner == self.me:
+            return next((move for move in listed if all([after.winner == self.me for after in self._outcomes(sea, move)])), END)
+        for move in listed:
             if all([after.winner == self.me or self.missing.get(place(after), (1, 1))[0] == 0 for after in self._outcomes(sea, move)]):
                 return move
         return None

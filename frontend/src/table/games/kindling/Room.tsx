@@ -1,6 +1,7 @@
 /** The room at night: the wall and the cloth, lit by the candles that still burn, and the picture of the place on the wall. */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Painting, Place, Thing, usePlay } from '../../kit';
+import { Painting, Thing, usePlay } from '../../kit';
+import { TABLE } from '../../kit/acting';
 import type { Who } from '../../types';
 import deskDusk from './room/desk.dusk.webp';
 import deskMine from './room/desk.mine.webp';
@@ -76,18 +77,21 @@ export function Night({ who }: { who: Who }) {
   return <i className="kin-night" data-who={who} aria-hidden style={{ '--x': left, '--y': `calc(${top} - ${u(half.candles[last] + plan.wax * 2.6)})` } as CSSProperties} />;
 }
 
-/** The place that both sides stand in: its picture hangs between the shadows. */
+/** The place that both sides stand in: its picture hangs between the shadows. For the hand it is a part of the wall and no goal that must be hit:
+ * a card that is a place is played as a charm is that aims at nobody (`Halves.tsx`), and hangs here wherever it was let go. */
 export function PlaceOnWall({ board }: { board: KinBoard }) {
   const plan = usePlan();
-  const { card, preview } = usePlay<KinBoard>();
+  const { card, preview, bind, hold, open, aim, table: { coming } } = usePlay<KinBoard>();
+  const waits = !!hold?.source && card(hold.source)?.kind === 'place' && open(TABLE);
   const then = known((preview?.board as KinBoard | undefined)?.place);
   const id = then ?? board.place;
   const c = id ? card(id) : undefined;
   return (
-    <Place name="place" theirs="place" className="kin-frame" label="The place on the wall" data-empty={c ? undefined : ''}
+    <div ref={bind('kin:place')} className="t-place kin-frame" data-place="place" aria-label="The place on the wall" data-empty={c ? undefined : ''}
+      data-can={waits ? 'spot' : undefined} data-aimed={waits && aim === TABLE ? '' : undefined} data-struck={coming?.kind === 'play' && coming.source && card(coming.source)?.kind === 'place' ? '' : undefined}
       style={{ ...at(plan, plan.place), width: u(plan.frame * 2), height: u(plan.frame * 2) }}>
       <i className="kin-cord" />
       {id && c && <Thing id={id} ghost={id !== board.place} className="kin-picture" data-own-way=""><Painting art={c.art} width={280} /></Thing>}
-    </Place>
+    </div>
   );
 }

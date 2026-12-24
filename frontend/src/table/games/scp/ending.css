@@ -21,6 +21,19 @@
 .scp-end[data-mood=lost] .scp-end-wall::before { background: radial-gradient(60% 90% at 50% 30%, var(--lamp), transparent), linear-gradient(rgb(14 18 20 / .3), rgb(14 18 20 / .5)); }
 .scp-end[data-mood=lost][data-winner=guards] .scp-end-wall::before { background: radial-gradient(60% 80% at 50% 36%, rgb(255 253 240 / .4), transparent), linear-gradient(rgb(20 22 26 / .12), rgb(20 22 26 / .3)); }
 
+/* What was won hangs on it, and there is room for that. */
+.scp-end[data-loot] .scp-end-room { height: calc(524 * var(--u)); }
+.scp-end[data-loot] h2 { font-size: calc(112 * var(--u) * min(1, 8.200 / var(--n))); }
+.scp-end-loot { display: flex; justify-content: center; gap: calc(16 * var(--u)); width: 100%; margin-block: calc(4 * var(--u)) calc(12 * var(--u)) !important; }
+.scp-end-loot > span { --edge: calc(4 * var(--u)); position: relative; flex: 0 1 calc(168 * var(--u)); min-width: 0; height: calc(124 * var(--u)); padding: var(--edge); background: #f3efe2; box-shadow: 0 calc(2 * var(--u)) calc(3 * var(--u)) rgb(0 0 0 / .35), 0 calc(9 * var(--u)) calc(16 * var(--u)) rgb(0 0 0 / .4); rotate: calc(var(--tilt) * 1deg); }
+.scp-end-wall:not(:has(.scp-story)) .scp-end-loot > span { flex-basis: calc(212 * var(--u)); height: calc(166 * var(--u)); }
+.scp-end-loot .t-painting { width: 100%; height: 100%; filter: brightness(1.25); }
+.scp-end-loot b { position: absolute; right: calc(-5 * var(--u)); bottom: calc(-9 * var(--u)); padding: .16em .34em .1em; background: var(--tape); color: #26241c; font-size: calc(25 * var(--u)); line-height: 1; box-shadow: 0 1px 3px rgb(0 0 0 / .4); }
+/* The guards' hang behind bars: nothing gets out of there. */
+.scp-end[data-winner=guards] .scp-end-loot > span { rotate: none; background: #2f6d63; }
+.scp-end[data-winner=guards] .scp-end-loot > span::after { content: ''; position: absolute; inset: var(--edge); background: repeating-linear-gradient(90deg, #0000 0 calc(17 * var(--u)), #27594f calc(17 * var(--u)) calc(18 * var(--u)), #4c9384 calc(18.500 * var(--u)) calc(20 * var(--u)), #1d463e calc(21.500 * var(--u)) calc(22 * var(--u))); }
+.scp-end[data-winner=guards] .scp-end-loot b { z-index: 1; }
+
 /* What was behind the other curtains. */
 .scp-end .scp-story { --t-font: var(--t-display); width: auto; }
 .scp-end .scp-story > p { margin: 0 0 calc(8 * var(--u)); font-size: calc(17 * var(--u)); opacity: .85; }
@@ -30,6 +43,12 @@
 .scp-end .scp-story-one em { font-size: calc(15 * var(--u)); }
 .scp-end .scp-story-one > b { font-size: calc(17 * var(--u)); }
 .scp-end .scp-story button { font-size: calc(14 * var(--u)); }
+
+/* Beside what was won it is a line at the foot of it. */
+.scp-end[data-loot] .scp-story { display: flex; align-items: center; justify-content: center; gap: calc(14 * var(--u)); }
+.scp-end[data-loot] .scp-story > p { margin: 0; }
+.scp-end[data-loot] .scp-story-one { flex: 0 1 auto; grid-template-columns: calc(66 * var(--u)) auto; column-gap: calc(8 * var(--u)); row-gap: 0; justify-items: start; align-content: center; text-align: left; }
+.scp-end[data-loot] .scp-story-one .t-painting { grid-row: span 3; height: calc(46 * var(--u)); outline-width: 2px; }
 
 /* Yellow tape is what one presses. */
 .scp-end-ways { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(6 * var(--u)) calc(20 * var(--u)); font-size: calc(18 * var(--u)); }
@@ -59,6 +78,18 @@
   .scp-end .scp-story-one .t-painting { height: calc(64 * var(--u)); }
   .scp-end .scp-story-one em { font-size: calc(12.500 * var(--u)); }
   .scp-end .scp-story-one > b { font-size: calc(14 * var(--u)); }
+  .scp-end[data-loot] .scp-end-room { height: calc(496 * var(--u)); }
+  .scp-end[data-loot] h2 { font-size: calc(68 * var(--u) * min(1, 7.200 / var(--n))); }
+  .scp-end-loot { flex-wrap: wrap; gap: calc(9 * var(--u)) calc(8 * var(--u)); }
+  .scp-end-loot > span { --edge: calc(3 * var(--u)); flex: 0 1 min(calc(104 * var(--u)), calc((100% - (var(--row) - 1) * 8 * var(--u)) / var(--row))); height: calc(78 * var(--u)); }
+  .scp-end-wall:not(:has(.scp-story)) .scp-end-loot:not([data-two]) > span { flex-basis: min(calc(104 * var(--u)), calc((100% - (var(--row) - 1) * 8 * var(--u)) / var(--row))); height: calc(104 * var(--u)); }
+  .scp-end-wall .scp-end-loot[data-two] > span { height: calc(56 * var(--u)); }
+  .scp-end-loot b { font-size: calc(17 * var(--u)); right: calc(-3 * var(--u)); bottom: calc(-5 * var(--u)); }
+  .scp-end[data-loot] .scp-story { display: block; }
+  .scp-end[data-loot] .scp-story > p { margin: 0 0 calc(5 * var(--u)); }
+  .scp-end[data-loot] .scp-story > div { flex-wrap: wrap; gap: calc(7 * var(--u)) calc(12 * var(--u)); }
+  .scp-end[data-loot] .scp-story-one { grid-template-columns: calc(44 * var(--u)) auto; }
+  .scp-end[data-loot] .scp-story-one .t-painting { height: calc(36 * var(--u)); }
   .scp-end-ways { gap: 0 calc(26 * var(--u)); font-size: 16px; }
   .scp-end-ways > .t-end-again { min-width: calc(270 * var(--u)); min-height: 54px; font-size: calc(24 * var(--u)); }
   .scp-end .t-record { font-size: 13.500px; }
@@ -70,7 +101,10 @@
   .t-ending:not([data-again]) .scp-end-cloth { animation: scp-end-opens .5s .05s cubic-bezier(.45, 0, .15, 1) backwards; }
   .t-ending:not([data-again]) .scp-end-cloth > .scp-cloth { animation: scp-end-gathers .5s .05s cubic-bezier(.45, 0, .15, 1) backwards; }
   .t-ending:not([data-again]) :is(.scp-end-ways, .scp-end .t-record, .scp-end-cause) { animation: t-in .35s .5s backwards; }
+  .t-ending:not([data-again]) .scp-end-loot > span { transform-origin: 50% 0; animation: scp-end-hangs .52s calc(var(--first) + var(--i) * var(--next) - 130ms) backwards; }
   .t-ending:not([data-again]) .scp-story > p { animation: t-in .35s 1.1s backwards; } /* not before why it ended */
 }
+/* It comes up to the nail, hits the wall with the sound (at 130 ms, a quarter of it), and swings out. */
+@keyframes scp-end-hangs { 0% { opacity: 0; transform: translateY(-14%) scale(1.5) rotate(5deg); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 10% { opacity: 1; } 25% { transform: rotate(-3.500deg); animation-timing-function: ease-out; } 50% { transform: rotate(2deg); } 75% { transform: rotate(-.8deg); } }
 @keyframes scp-end-opens { from { transform: none; } }
 @keyframes scp-end-gathers { from { clip-path: polygon(0 0, 100.0% 0.0%, 100.0% 7.1%, 100.0% 14.3%, 100.0% 21.4%, 100.0% 28.6%, 100.0% 35.7%, 100.0% 42.9%, 100.0% 50.0%, 100.0% 57.1%, 100.0% 64.3%, 100.0% 71.4%, 100.0% 78.6%, 100.0% 85.7%, 100.0% 92.9%, 100.0% 100.0%, 0 100%); } }

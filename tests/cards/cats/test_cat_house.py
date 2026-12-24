@@ -8,11 +8,11 @@ import pytest
 from src.ai.cat_house import bets
 from src.ai.cat_house.bets import bet
 from src.ai.cat_house.judge import Judge, features
-from src.ai.cat_house.port import PORT, cat_id, covered, heard, move_of
+from src.ai.cat_house.port import PORT, action, cat_id, covered, heard, move_of
 from src.cards.cats.house import CATS, DECKS, HEADS
 from src.engine import cat_house as E
 from src.table.game import Setup
-from src.table.games.cats import GAME as CATS_TABLE, _shares
+from src.table.games.cats import GAME as CATS_TABLE, _more, _shares
 from src.table.match import Match
 
 PLACE = {name: i for i, name in enumerate(E.PLACES)}
@@ -365,6 +365,66 @@ def test_one_cat_that_brings_much_brings_it_as_it_comes_down():
     assert not any("gains" in b for b in told(t, "sneaky:5", "sunbeam", "sneaky:1")), "two points are said by their place"
 
 
+GOES = ("lies", "moves", "leaves", "visits", "returns")
+
+
+def turned_back(before: E.House, beats: list[dict], me: int) -> list[str]:
+    """Whose score goes up and down again (or down and up) while cats go somewhere; what is traded has gone before the two of the trick lie down."""
+    score, ways, back, trade = {"you": E.score(before, me), "foe": E.score(before, 1 - me)}, {"you": set(), "foe": set()}, [], False
+    for last, beat in zip([{"kind": ""}, *beats], beats):
+        starts = beat["kind"] not in (*GOES, "counts") or last["kind"] not in (*GOES, "counts")
+        if starts or (trade and beat["kind"] not in ("moves", "counts")):
+            ways, trade = {"you": set(), "foe": set()}, beat["kind"] == "moves"
+        for who, was in score.items():
+            score[who] = beat["set"].get(f"{who}.score", was)
+            if score[who] != was:
+                ways[who].add(score[who] > was)
+            if len(ways[who]) == 2:
+                back.append(who)
+    return back
+
+
+def test_a_score_waits_until_the_last_cat_lies_down():
+    """Ten cats walked from a sick bowl into the sun, which is well for as long as only some of them have left: the number went
+    from -8 up to 21 and down to 13 (critic-12a, 24 December 2026)."""
+    bowl = " ".join(f"sneaky:{n}@bowl" for n in range(1, 9))
+    t = Table("doctor sneaky:0", "sneaky:1 sneaky:0", lies=bowl, heads=("nobody", "zoomies"))  # a cat in the sun is worth less than at a bowl that is well
+    before, beats = t.h.copy(), told(t, "doctor", "bowl", "sneaky:1")
+    scores = [(b["kind"], b["set"]["you.score"]) for b in beats if "you.score" in b["set"]]
+    walk = next(i for i, b in enumerate(beats) if b["kind"] == "moves")
+    assert E.score(before, 0) == -8 and t.scores[0] > -8
+    assert all("you.score" not in b["set"] for b in beats[walk:] if b["kind"] in GOES), "nobody on the way changes it"
+    [counts] = [b for b in beats if b["kind"] == "counts"]
+    assert scores[-1] == ("counts", t.scores[0]) and sum(counted(counts).values()) == t.scores[0] - E.score(before, 0)
+    assert all(any("you.points" in key for key in b["set"]) for b in beats[walk:] if b["kind"] == "moves"), "the places count along"
+    assert not turned_back(before, beats, 0)
+
+
+def otherwise(t: Table, lead: str, place: str, answer: str) -> dict:
+    """What the first beat says the round would have come to for side 0 without one thing at a time."""
+    E.play(t.h, 4 * t.cat(lead, 0) + PLACE[place])
+    before, move = t.h.copy(), 4 * t.cat(answer, 1)
+    said = action(t.h, move)
+    t.h.events = []
+    E.play(t.h, move)
+    without = CATS_TABLE.beats(before, t.h, said, "p1")[0]["without"]
+    return without | {"cats": {t.h.cats[c].key: n for c in t.h.cats for cid, n in without["cats"].items() if cat_id(c) == cid}}
+
+
+def test_a_round_is_played_again_without_one_thing_at_a_time():
+    """The last page named the Landlord, who brought one point of seven, and not Maximum Carnage, who had beaten him (critic-12a, 24 December 2026)."""
+    t = Table("landlord sneaky:0", "carnage sneaky:0", lies="sneaky:1@couch", their_lies="sneaky:2@couch sneaky:3@couch")
+    assert otherwise(t, "landlord", "bowl", "carnage") == {"cats": {"landlord": -6}, "sick": {}, "won": 8} and t.scores == (0, 7)
+    t = Table("sneaky:5 sneaky:0", "hairball sneaky:0", lies="sneaky:1@bowl sneaky:2@bowl sneaky:3@bowl", their_lies="sneaky:4@bowl")
+    again = otherwise(t, "sneaky:5", "couch", "hairball")
+    assert again["cats"] == {} and again["sick"] == {}, "where a power changes nothing it is not named"
+    t = Table("whispertoes sneaky:0", "hairball sneaky:0", lies="sneaky:1@bowl sneaky:2@bowl")
+    assert otherwise(t, "whispertoes", "bowl", "hairball") == {"cats": {"hairball": 6}, "sick": {"you": 6}, "won": -6} and t.scores == (-4, 0), "6 before, and 12 with enough for everybody"
+    h = Table("tabitha sneaky:0", "sneaky:1 sneaky:0").h
+    kept = dict(E._CATS)
+    assert not E.powerless(h, 0).cats[0].power.says and E._CATS == kept and h.cats[0].power.says, "nobody else forgets what it can do"
+
+
 @pytest.mark.parametrize("seed", range(40))
 def test_what_the_cats_bring_adds_up_to_the_score(seed):
     rng = random.Random(seed)
@@ -374,20 +434,24 @@ def test_what_the_cats_bring_adds_up_to_the_score(seed):
     while h.phase != E.OVER:
         before = h.copy()
         h.events = []
-        E.play(h, rng.choice(E.legal(h)))
+        E.play(h, move := rng.choice(E.legal(h)))
         for side, seat in enumerate(("p1", "p2")):
             assert sum(_shares(h, side).values()) + h.bonus[side] == E.score(h, side)
             stands = {who: E.score(before, s) for who, s in (("you", side), ("foe", 1 - side))}
             shown = CATS_TABLE.board(before, seat)
-            for beat in CATS_TABLE.beats(before, h, None, seat):
+            for beat in (beats := CATS_TABLE.beats(before, h, action(before, move), seat)):
                 for path, value in beat["set"].items():
                     at, _, key = path.rpartition(".")
                     (shown[at] if at else shown)[key] = value
                 for who, was in stands.items():
                     now = stands[who] = beat["set"].get(f"{who}.score", was)
-                    assert now - was < 3 or sum(counted(beat, who).values()) >= now - was, "a loss at the same time is not counted out"
-                    assert shown[who]["score"] == sum(shown[who]["points"].values()) == shown["cards"][f"{who}_points"]["number"]
+                    lost = min(_more(before, h, side if who == "you" else 1 - side).values(), default=0) < 0
+                    assert now - was < 3 or (lost and "gains" not in beat) or sum(counted(beat, who).values()) >= now - was, "a loss at the same time is not counted out"
+                    assert shown[who]["score"] == shown["cards"][f"{who}_points"]["number"]
+                    assert beat["kind"] in GOES or shown[who]["score"] == sum(shown[who]["points"].values()), "only while cats go somewhere it waits for the last of them"
             assert stands == {"you": E.score(h, side), "foe": E.score(h, 1 - side)}, "the beats lead to the board"
+            assert not beats or before.phase == E.LEAD or set(beats[0]["without"]) == {"cats", "sick"} | ({"won"} if before.phase == E.ANSWER else set())
+            assert not turned_back(before, beats, side), "a score goes one way for as long as cats go somewhere"
             ends = CATS_TABLE.board(h, seat)
             assert all(shown[who][key] == ends[who][key] for who in stands for key in ("sick", "points", "bowl_each", "counts", *E.PLACES))
 

@@ -39,7 +39,9 @@
 .dr-pack-cards { display: grid; grid-template-columns: repeat(var(--across), var(--w)); gap: 10px; justify-content: center; }
 .dr-pack-card { --tx: 0; --ty: 0; position: relative; width: var(--w); transition: transform .16s cubic-bezier(.2, .8, .3, 1); }
 .dr-pack-card::after { content: ''; position: absolute; inset: 0; border-radius: 4.6%; background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .15) 47%, rgb(255 255 255 / .04) 56%, transparent 64%) no-repeat; background-size: 220% 220%; background-position: calc(50% - var(--tx) * 42%) calc(50% - var(--ty) * 42%); opacity: 0; transition: opacity .2s; pointer-events: none; }
-.dr-pack-card .mx-face { border-radius: 4.6%; }
+.dr-pack-card .mx-face { border-radius: 4.6%; transition: opacity .16s, filter .16s; }
+.dr-pack-card[data-pale] .mx-face { opacity: .5; filter: saturate(.45); } .dr-pack-card[data-pale]:is(:focus-visible, :active) .mx-face { opacity: 1; filter: none; }
+@media (hover: hover) { .dr-pack-card[data-pale]:hover .mx-face { opacity: 1; filter: none; } }
 @media (hover: hover) { .dr-pack-card:hover { z-index: 3; transform: perspective(900px) translateY(-4px) scale(1.06) rotateX(calc(var(--ty) * -7deg)) rotateY(calc(var(--tx) * 8deg)); } .dr-pack-card:hover::after { opacity: 1; } }
 .dr-pack-card:active { transform: scale(.985); }
 .dr-pack-card:focus-visible, .dr-card:focus-visible { outline: 3px solid var(--t-can); outline-offset: 2px; border-radius: 10px; }
@@ -79,6 +81,7 @@
 :is(.dr-card, .dr-prize) .mx-face-cost { display: none; }
 /* In a stack the black edge of a card is cut away: every name shows, however close they lie. */
 .dr-card .mx-face > .t-painting { clip-path: inset(3.4% 4.4% 3.8% round 2.4cqw); box-shadow: none; background: none; }
+.dr-card .mx-blank { border-width: 4.9cqw 4.5cqw 5.5cqw; } /* as wide as what is cut away: a long text showed at the foot, under the printed card */
 @media (hover: hover) { .dr-card:hover { transform: translateY(-6px); } }
 .dr-card[data-fresh] .mx-face { filter: drop-shadow(0 0 1.5px #ffe9a8) drop-shadow(0 0 1.5px #ffe9a8) drop-shadow(0 0 7px rgb(255 226 140 / .8)); }
 .dr-card[data-flies] .mx-face { filter: none; }

@@ -236,7 +236,10 @@ export function MoveButton({ move, children, className = '', twice = false, verb
       onFocus={(e) => e.target.matches(':focus-visible') && !off && rest(move)}
       onBlur={() => rest(null, move)}
       onClick={(e) => {
-        if (e.detail > 0 && performance.now() - born.current < NEW_MS && Math.hypot(e.clientX - came.current.x, e.clientY - came.current.y) < NEAR) return;
+        const { at = Infinity, word } = pressedAt.current!;
+        const other = born.current > at ? word !== e.currentTarget.textContent // another button was there when the finger went down: "Put back" had become "End turn" (Depths on a phone, 2026-12-24)
+          : performance.now() - born.current < NEW_MS && Math.hypot(e.clientX - came.current.x, e.clientY - came.current.y) < NEAR;
+        if (e.detail > 0 && other) return;
         if (off) play.note(move.why_not!, `move:${move.id}`);
         else if (asks && !ready && e.detail > 0 && (touched.current || twice === 'card')) {
           rest(move);
@@ -255,7 +258,7 @@ const labelOf = (move: Move) => move.label;
 
 /** Undo and the button that ends the turn. Every board stands these by its hand; without them the frame does, in the corner. */
 export function Controls({ children, className = '' }: { children?: ReactNode; className?: string }) {
-  const { game, table, board, bind, asked, hold, marked, fires, gathered, laid, laying, queued, make, makeAll, lay, makeLaid, drop, sent, note } = usePlay();
+  const { game, table, board, bind, asked, hold, aimed, marked, fires, gathered, laid, laying, queued, make, makeAll, lay, makeLaid, drop, sent, note, pressedAt } = usePlay();
   const own = useRef<HTMLDivElement>(null);
   const hurried = useRef(-Infinity); // when "Next" was last pressed, or what came up in its place by one who went on pressing
   const { undo } = table;
@@ -264,10 +267,10 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     ref(own.current);
     return () => ref(null);
   }, [bind]);
-  // The button stays where it is while a move is on its way, and while one's own move is still being shown: one can end the
-  // turn before the last blow has come back.
+  // The button stays where it is while a move is on its way or they answer it, and while one's own move is still being shown: one can
+  // end the turn before the last blow has come back.
   const plays = table.watching && !table.lookingBack && table.page?.turn === 'you' && table.steps.slice((table.step?.n ?? 0) + 1).every((s) => s.by === 'you');
-  const offered = (game.endMove ?? endMoveOf)(plays ? table.page!.moves : table.moves), last = useRef(offered), waits = table.busy || sent;
+  const offered = (game.endMove ?? endMoveOf)(plays ? table.page!.moves : table.moves), last = useRef(offered), waits = table.busy || sent || table.answers;
   if (!waits) last.current = offered;
   const end = waits ? last.current : offered;
   const count = useRef(0); // how many are marked; while they go, one after another, how many there were
@@ -275,12 +278,17 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   const swaps = !!hold && table.moves.some((m) => m.kind === game.gathers?.kind && m.source === hold.source); // pulled out, it goes by itself: "Put back" would say the opposite
   const stop = sent ? null : stopOf(hold, asked);
   const wants = hold?.source && hold.picked.length && !sent && !stop && !fires ? game.wants?.(hold.source, board) : undefined;
+  const rings = hold && !sent && !stop && !wants && !fires && aimed && game.endsToo?.(aimed) ? aimed : null; // a tap on Kindling's lit bell put the attack back (2026-12-24)
   /** Touching the one thing that answers says yes; a button says so, beside the one that says no. */
   const yes = hold || laying || waits || plays || marked ? undefined : yesOf(table.moves, table.ask, end), yesWord = yes && game.yesWord?.(yes, board);
   const back = !!laying && !laying.going && laid.size > 0; // Undo takes back what was laid last, before any move
   /** Who hurries the other side along must not end the turn that comes, nor let an attack through, by one press too many. */
   const calm = (e: MouseEvent<HTMLElement>) => {
     const on = (e.target as Element).closest<HTMLElement>('.t-end');
+    if (e.target === own.current && e.detail > 0) { // the button under the press was made anew before it was let go: the same word is the same button
+      const anew = document.elementFromPoint(e.clientX, e.clientY)?.closest('button');
+      if (anew?.textContent === pressedAt.current!.word) anew?.click();
+    }
     if (!on || e.detail === 0) return;
     const at = performance.now(), late = at - hurried.current > CALM_MS;
     if (on.dataset.next === undefined && late) return;
@@ -306,6 +314,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
         : laying ? <button type="button" className="t-button t-end" data-lays="" aria-disabled={!laying.ready || laying.going || undefined} onClick={makeLaid}>{laying.word}</button>
         : stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>{game.stopWord?.(stop, board) ?? 'Done'}</button>
         : wants ? <span className="t-button t-end" data-wants="" role="status">{wants}</span>
+        : rings ? <button type="button" className="t-button t-end" onClick={() => make(rings)}>{(game.pickWord ?? labelOf)(rings, board)}</button>
         : hold && !sent && !swaps ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
           : marked && !sent ? <button type="button" className="t-button t-end" onClick={() => make(marked)}>{(game.pickWord ?? labelOf)(marked, board)}</button>
           : end && count.current ? <button type="button" className="t-button t-end" onClick={() => !waits && !queued && makeAll(end)}>{game.gathers!.word(count.current)}</button>

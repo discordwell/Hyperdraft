@@ -11,7 +11,7 @@ import { Chooses } from './Chooses';
 import { Fx } from './Fx';
 import { Ghosts } from './Ghosts';
 import { useLets } from './Halves';
-import { keepsTheWall } from './keeps';
+import { hasTheWall, keepsTheWall } from './keeps';
 import { Kin, type Points } from './Kin';
 import { PlanHere, at, u, usePlan, usePlanOfWindow } from './layout';
 import { Candles, Night, PlaceOnWall, Room } from './Room';
@@ -65,19 +65,13 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   );
 }
 
-/** Whose shadows are on a side's part of the wall: of the one that is held, fed or pointed at; of the one that was fed last; or of the one in front. */
+/** Whose shadows are on each side's part of the wall. */
 function useShown(board: KinBoard, pointed: string | null): Record<Who, string | null> {
   const { hold, aim, aimed, table } = usePlay<KinBoard>();
   const fed = aim?.startsWith('place:mouth_') ? aim.slice('place:mouth_'.length) : aimed?.placement?.startsWith('mouth_') ? aimed.placement.slice('mouth_'.length) : null;
   const taking = aim?.startsWith('thing:') ? aim.slice('thing:'.length) : null; // a charm over it
-  const kept = keepsTheWall(table);
-  const pick = (who: Who): string | null => {
-    const side = board[who];
-    const mine = (id: string | null | undefined): id is string => !!id && (side.front === id || side.bench.includes(id));
-    // While something is told the pointer may lie anywhere: then it does not turn the wall.
-    return [fed, taking, hold?.source, ...(table.yours ? [pointed, kept[who]] : [kept[who], pointed])].find(mine) ?? side.front;
-  };
-  return { you: pick('you'), foe: pick('foe') };
+  const kept = keepsTheWall(table), now = { rests: table.yours, meant: [fed, taking, hold?.source], pointed };
+  return { you: hasTheWall(board, 'you', kept.you, now), foe: hasTheWall(board, 'foe', kept.foe, now) };
 }
 
 const ON_ITS_WAY = 1200; // ms
@@ -153,7 +147,7 @@ function Creatures({ who, board, onPoint }: { who: Who; board: KinBoard; onPoint
       <span className="kin-ring" data-who={who} data-behind={board.cards[side.front ?? '']?.size === 'vast' ? '' : undefined} style={{ ...at(plan, half.front), ...ring(plan.ring.front) }} />
       {slots.map((i) => <span key={i} className="kin-ring" data-who={who} data-empty={bench[i] ? undefined : ''} style={{ ...at(plan, half.bench(i)), ...ring(plan.ring.bench) }} />)}
       {who === 'you' && <Place name="bench" className="kin-bench" label="Your bench"
-        style={{ ...at(plan, [mid, y0]), width: u(reach * 2 + (plan.wide ? 110 : 44)), height: u(plan.wide ? 190 : 84) }} />}
+        style={{ ...at(plan, [mid, y0]), width: u(reach * 2 + (plan.wide ? 110 : 44)), height: u(plan.wide ? 190 : 84) }}><i className="kin-over-bench" /></Place>}
       {bench.map((c, i) => <Kin key={c.id} id={c.id} who={who} spot={i} ghost={c.ghost} onPoint={onPoint} />)}
       {front.map((c) => <Kin key={c.id} id={c.id} who={who} spot="front" ghost={c.ghost} onPoint={onPoint} />)}
       {!side.front && table.yours && board.deciding === 'main' && !front.length && <Bare who={who} />}

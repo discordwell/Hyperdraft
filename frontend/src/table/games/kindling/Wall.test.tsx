@@ -19,8 +19,8 @@ const twiglet = {
   can_become: [{ form: 'twinbough', name: 'Twinbough', short_of: [], ready: true }, { form: 'leaffall', name: 'Leaffall', short_of: ['leaf'], ready: false }],
 };
 const board = {
-  turn: 2, whose: 'you', deciding: 'main', turn_of: 'you', no_attack_yet: false, you: { ...side('a1'), hand: [], cards_to_feed: 1 }, foe: side('b1'),
-  cards: { a1: twiglet, b1: { ...twiglet, can_become: [] }, twinbough: form('Twinbough', ['leaf', 'sun']), leaffall: form('Leaffall', ['leaf', 'leaf']) },
+  turn: 2, whose: 'you', deciding: 'main', turn_of: 'you', no_attack_yet: false, you: { ...side('a1'), bench: ['p1'], hand: [], cards_to_feed: 1 }, foe: side('b1'),
+  cards: { a1: twiglet, p1: { ...twiglet, name: 'Petal', form: 'petal', can_become: [] }, b1: { ...twiglet, can_become: [] }, twinbough: form('Twinbough', ['leaf', 'sun']), leaffall: form('Leaffall', ['leaf', 'leaf']) },
 };
 const move = (id: string, kind: string, more: Partial<Move>): Move => ({ id, label: id, kind, source: null, targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [], ...more });
 const moves = [move('grow:a1:twinbough', 'grow', { source: 'a1', placement: 'form_twinbough' }), move('end', 'end_turn', {})];
@@ -86,4 +86,13 @@ it.each(['mouse', 'touch'])('is stepped into by its creature, once that was pick
   expect(sent).toEqual([]);
   press(shadow(), WALL, by);
   await waitFor(() => expect(sent).toEqual(['grow:a1:twinbough']));
+});
+
+it('stays with the one in front while one is pointed at who becomes nothing more', async () => {
+  await sit();
+  const petal = document.querySelector('[data-thing=p1]')!;
+  fireEvent(petal, new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse', clientX: 100, clientY: 700 }));
+  fireEvent(petal, new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: 104, clientY: 700 }));
+  await later(300);
+  expect([...document.querySelectorAll('.kin-form[data-who=you]')].map((e) => (e as HTMLElement).dataset.look)).toEqual(['twinbough', 'leaffall']);
 });

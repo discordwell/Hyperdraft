@@ -33,3 +33,17 @@ it('where a Debt has been paid back this turn no click borrows it again', () => 
   expect(slips({ debt: 0 }, moves, [{ kind: 'deal' }, { kind: 'repay' }])).toEqual([null, null, null, null]);
   expect(slips({ debt: 0 }, moves, [{ kind: 'deal' }, { kind: 'repay' }, { kind: 'undo', undoes: 1 }])).toEqual(['borrow1', 'borrow2', 'borrow3', 'borrow4']);
 });
+
+it('under a finger a slip first shows what it pays back, and pays at the second touch; a click pays at once', () => {
+  const make = vi.fn(), rest = vi.fn(), pay = { id: 'repay1', label: '', kind: 'repay', x: 1, source: 's1', why_not: null } as Move, board = { turn: 7, cards: {}, you: { floor: ['s1'] } };
+  const table = { yours: true, moves: [pay], steps: [], step: { board } };
+  const play = { board, table, preview: null, aimed: pay, bind: () => () => {}, rest, make, note: vi.fn(), pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } } } as unknown as Play;
+  const { container } = render(<Here.Provider value={play}><Credit id="s1" card={{ credit: 1, debt: 1 } as Card} debt={1} lay={layoutOf(1728, 894)} room={292} /></Here.Provider>);
+  const press = (pointerType: string) => { const slip = container.querySelector('.fi-slip-button')!; fireEvent(slip, new PointerEvent('pointerdown', { bubbles: true, pointerType })); fireEvent.click(slip, { detail: 1, clientX: 400 }); };
+  press('touch');
+  expect([make.mock.calls.length, rest.mock.lastCall]).toEqual([0, [pay]]);
+  press('touch');
+  expect(make).toHaveBeenCalledTimes(1);
+  press('mouse');
+  expect(make).toHaveBeenCalledTimes(2);
+});

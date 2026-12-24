@@ -161,7 +161,7 @@ def _return_tapped_when_it_dies_or_is_exiled(land: GameObject, animation: list[s
         ])
 
     watch = Interceptor(id=new_id(), source=land.id, controller=land.controller,
-                        priority=InterceptorPriority.REACT, filter=left, handler=come_back, duration='forever')
+                        priority=InterceptorPriority.REACT, filter=left, handler=come_back, duration='forever', laid_on=land.id)
     watch.timestamp = state.next_timestamp()
     state.interceptors[watch.id] = watch
 

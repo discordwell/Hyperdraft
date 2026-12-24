@@ -252,6 +252,24 @@ def test_what_people_ask_of_a_fight_is_so():
     assert may_block(regent, [SENTINEL, bat, spider]) == {bat, spider}, "flying and reach block what flies"
     assert may_block(CUB, [SENTINEL, (ELVES, {"tapped": True})]) == {SENTINEL}
 
+    mask = "Burnout Bashtronaut"
+    for others in ([], [CUB]):
+        match = table({"board": [SENTINEL, *others]}, {"board": [mask]}, active="foe", bot=lambda: Passer(["Attack"]))
+        do(match, f"{SENTINEL} blocks")
+        assert not may(match, "Declare the blocks"), "menace takes two"
+        if others:
+            do(match, f"{CUB} blocks")
+            assert may(match, "Declare the blocks")
+    match = table({"board": [CUB], "hand": ["Forest", ELVES]}, {"board": [CUB]}, bot=lambda: Passer(["Attack"]))
+    do(match, f"Attack them with {CUB}"), do(match, "Declare the attack")
+    assert may(match, "Play Forest"), "the second main phase"
+    do(match, "Play Forest"), do(match, f"Cast {ELVES}"), do(match, "End turn")
+    assert {match.board()["cards"][a.source]["name"] for a in match.legal() if a.kind == "guard"} == {ELVES}, "what attacked lies tapped in their turn"
+    twice = table({"board": ["Mountain"] * 2, "hand": ["Shock"] * 2}, {"board": ["Mightform Harmonizer"]})
+    for left in (["Mightform Harmonizer"], []):
+        do(twice, next(l for l in labels(twice) if l.startswith("Cast Shock") and "Harmonizer" in l))
+        assert names(twice, "foe", "creatures") == left, "two and two are four"
+
     poison = fight([revenant], [bat, regent, spider], revenant, wants=[f"{regent} blocks"])
     assert names(poison, "foe", "graveyard") == [regent] and side(poison)["life"] == 23, "deathtouch kills, lifelink heals"
     hoof = table({"board": ["Forest"] * 8 + [CUB], "hand": ["Craterhoof Behemoth"]}, {"board": [ELVES]}, bot=lambda: Passer([f"{ELVES} blocks"]))
@@ -331,3 +349,32 @@ def test_every_card_of_the_decks_is_there_with_its_picture():
     shown = {c.key.name: c for c in page.cards}
     assert {e.key.name for deck in page.decks for e in deck.cards} == set(shown) and len(page.decks) == 8
     assert all(c.art.startswith("mtg/art/") and (c.rules_text or c.face.stats) and c.group for c in page.cards)
+
+
+def test_a_card_does_from_the_graveyard_what_it_says_whichever_way_it_came_there():
+    """Until 2026-12-24 only a Qarsi Revenant that had died offered its renew: thrown away, milled or put there from the top of
+    the library, it lay there and did nothing."""
+    revenant, lands = "Qarsi Revenant", [ELVES] + ["Swamp"] * 6 + ["Mountain"] * 3 + ["Forest"] * 3
+
+    def lies_there(match) -> bool:
+        assert revenant in names(match, "you", "graveyard")
+        return may(match, f"{revenant} on")
+
+    match = table({"board": lands, "hand": ["Bitter Triumph", revenant]}, {"board": [SENTINEL]})
+    do(match, "Cast Bitter Triumph"), do(match, "Bitter Triumph: discard a card"), do(match, f"Choose your {revenant}")
+    assert lies_there(match), "thrown away to pay for a spell"
+    match = table({"board": lands, "hand": ["Tersa Lightshatter", revenant]}, {"board": [SENTINEL]})
+    do(match, "Cast Tersa Lightshatter"), do(match, f"Choose your {revenant}")
+    if may(match, "Done"):
+        do(match, "Done")
+    assert lies_there(match), "thrown away because a card says so"
+    match = table({"board": lands, "hand": [SENTINEL], "library": [revenant] * 4}, {})
+    do(match, f"Cast {SENTINEL}"), do(match, f"Map on your {SENTINEL}"), do(match, f"Map: Put {revenant} into your graveyard")
+    assert lies_there(match), "explored"
+    match = table({"board": [*lands, "Icetill Explorer"], "hand": ["Forest"], "library": [revenant] * 4}, {"board": [SENTINEL]})
+    do(match, "Play Forest")
+    assert lies_there(match), "milled"
+    match = table({"board": lands, "hand": ["Undercity Sewers"], "library": [revenant] * 4}, {"board": [SENTINEL]})
+    do(match, "Play Undercity Sewers")
+    do(match, next(l for l in labels(match) if "graveyard" in l))
+    assert lies_there(match), "surveil"

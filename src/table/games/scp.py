@@ -298,6 +298,7 @@ class SCP(TableGame):
             boss = next(c for c in s.table[who] if s.cards[c].kind == C.BOSS)
             return {"side": SEATS[who], "score": s.score[who], "target": C.TARGET[who], "money": s.money[who],
                     "actions": s.acts if s.seat == who and s.over is None else 0, "actions_each": C.ACTIONS[who],
+                    "actions_next": s.acts_due(who) if s.seat != who and s.over is None else 0,
                     "boss": show(boss, used=boss in s.once), "hand": [show(c) for c in known], "hand_size": len(hand),
                     "hand_limit": s.hand_limit(who), "library": len(s.deck[who]), "graveyard": [show(c) for c in s.gone[who]],
                     "won": [show(c) for c in s.won[who]],
@@ -310,6 +311,13 @@ class SCP(TableGame):
                 "cells": [cell(p) for p in range(1, len(s.cells))], "unseen": unseen(s, me),
                 "run": None if run is None else self._run(s, run, me, show),
                 "question": self._question(s, me, show), "cards": cards}
+
+    def at_end(self, game: Any, seat: str) -> dict[str, Any]:
+        """The match is over and nothing is hidden any more: the doors, what lay behind the curtains, and both hands."""
+        s = game.site.clone()
+        s.seen.update(s.hand[GUARDS], *([x.card, *x.doors] for x in s.cells))
+        s.watch = [True, True]
+        return self.board(type(game)(s), seat)
 
     @staticmethod
     def _run(s: Any, run: Any, me: int, show: Any) -> dict[str, Any]:
@@ -325,8 +333,23 @@ class SCP(TableGame):
                "path": [card_id(s, d, me) for d in run.path if d in here.doors], "purse": run.purse, "no_way_back": run.trapped,
                "dark": run.dark, "called": run.called, "door": None if at is None else card_id(s, at, me),
                "heat": run.heat if run.place == OFFICE else here.heat,
-               "lies": found, "lie_burns": worst(found), "lies_by": staked(s, here.heat, found) if found and run.place != OFFICE else []}
+               "lies": found, "lie_burns": worst(found), "lies_by": staked(s, here.heat, found) if found and run.place != OFFICE else [],
+               "closed": SCP._closed(s) if me == GUARDS and s.to_move() == (GUARDS, "close") else None}
         return out
+
+    @staticmethod
+    def _closed(s: Any) -> Optional[dict[str, Any]]:
+        """What the door the guards are asked about costs the thieves once it is closed: who of the crew breaks it for the least, and for how
+        much (2026-12-24: he stood hidden behind two others, and 1 was paid to close it to him for nothing). Worked out behind the
+        closed door, for some are stronger there and closing it may set something off."""
+        ahead = s.clone()
+        ahead.do(("close",))
+        run = ahead.run
+        if run is None or run.at >= len(run.path):  # closing it has ended the break-in
+            return None
+        door = run.path[run.at]
+        ways = [(ahead.toll(door, c, run.place), c) for c in ahead.breakers(door)]
+        return {"by": f"k{min(ways)[1]}", "for": min(ways)[0]} if ways else {"by": None, "for": None}
 
     @staticmethod
     def _question(s: Any, me: int, show: Any) -> Optional[dict[str, Any]]:
@@ -446,7 +469,8 @@ class _Told:
         piled = lambda zone: ", ".join(f"{n} {name}" if n > 1 else name for name, n in Counter(  # noqa: E731
             self.name(c).split(" [")[0] for c in p[zone]).items()) if isinstance(p[zone], list) else "?"
         said = [f"{'You' if mine else 'They'} are the {p['side']}: {value(p['score'])} of {value(p['target'])} points, "
-                f"{value(p['money'])} money, {value(p['actions'])} of {value(p['actions_each'])} actions left, "
+                f"{value(p['money'])} money, " + (f"{value(p['actions_next'])} actions next turn, " if p.get("actions_next") else
+                                                 f"{value(p['actions'])} of {value(p['actions_each'])} actions left, ") +
                 f"{value(p['hand_size'])} cards in hand (keeps {value(p['hand_limit'])}), {value(p['library'])} in the deck"]
         if p["hand"]:
             said.append(f"  {'your hand' if mine else 'known in their hand'}: {names('hand')}")

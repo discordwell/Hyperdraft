@@ -715,6 +715,7 @@ def make_regeneration_shield(target_obj: GameObject, state: GameState) -> Interc
         handler=handler,
         duration="end_of_turn",
         uses_remaining=1,
+        laid_on=target_id,
     )
     interceptor.timestamp = state.next_timestamp()
     state.interceptors[interceptor_id] = interceptor

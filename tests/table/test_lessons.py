@@ -14,7 +14,7 @@ HELP = "The lesson no longer holds. Look for another deal with `python -m tests.
 
 
 def test_every_game_has_a_tutorial():
-    """The owner, 2026-12-24: "every game should have [...] a tutorial that you can click on". The draft's is no lesson.json
+    """The owner, 2026-12-24: "every game should have [...] a tutorial that you can click on". The draft's begins with its first pack
     (test_draft_tutorial.py)."""
     assert {*lesson_play.taught(), "draft"} == set(GAME_IDS)
 
@@ -27,6 +27,12 @@ def test_a_lesson_can_be_followed_to_its_end(game):
         if (why := lesson_play.play(game, "regular")) is None:
             break
     assert why is None, HELP.format(game=game, why=why)
+
+
+@pytest.mark.parametrize("game", lesson_play.taught())
+def test_whoever_follows_a_lesson_wins_the_match(game):
+    """Finance's was won 1 time in 40 when Regular's bot played on from the lesson's end, Yu-Gi-Oh!'s never (2026-12-24)."""
+    assert any(lesson_play.after_lesson(game, n)[0] for n in range(4)), HELP.format(game=game, why="four matches of four are lost")
 
 
 @pytest.mark.parametrize("game", lesson_play.taught())

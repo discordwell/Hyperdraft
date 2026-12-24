@@ -1,5 +1,6 @@
-/** A hero power that asks for no target: chosen with one click, used with another on it or on the big button (2026-12-24:
- * it opened a small box with its own name, and a second click on the power put it down again). */
+/** A hero power that asks for no target: one click of a mouse uses it. For a finger, and where it cannot be taken back, it is chosen with one
+ * press and used with another on it or on the big button (2026-12-24: it opened a small box with its own name, and a second click on the
+ * power put it down again). */
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
@@ -12,9 +13,10 @@ import type { Card } from './types';
 
 beforeAll(async () => { await loadGame('hearthstone'); }, 30_000);
 
-let made: string[], now: number, lies: Element | null;
+let made: string[], looked: string[], now: number, lies: Element | null;
 beforeEach(() => {
   made = [];
+  looked = [];
   lies = null;
   now = 1000;
   vi.spyOn(performance, 'now').mockImplementation(() => now);
@@ -33,6 +35,7 @@ async function sit(moves: object[]) {
   };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url.endsWith('/move')) made.push(JSON.parse(init!.body as string).move);
+    if (url.endsWith('/preview')) looked.push(JSON.parse(init!.body as string).move);
     return new Response(JSON.stringify(url.endsWith('/preview') ? { ok: true, sure: true, board } : page));
   });
   render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
@@ -50,10 +53,25 @@ async function sit(moves: object[]) {
   };
   return { power, click, use: () => document.querySelector<HTMLButtonElement>('.hs-use') };
 }
+
 const POWER = move('power:3', 'power', { source: '3' });
 
-it.each(['mouse', 'touch'])('one press chooses it, the second uses it, and the second of two quick ones does not (%s)', async (by) => {
+it('one click of a mouse uses it, shown before by pointing at it, and the second of two quick ones asks for nothing (the critic, 2026-12-24)', async () => {
   const { power, click, use } = await sit([POWER]);
+  fireEvent(power, Object.defineProperties(new MouseEvent('pointerover', { bubbles: true }), { pointerType: { value: 'mouse' } }));
+  await waitFor(() => expect(looked).toEqual(['power:3']));
+  expect(made).toEqual([]);
+  click(power);
+  expect(use()).toBeNull();
+  await waitFor(() => expect(made).toEqual(['power:3']));
+  now += 120;
+  click(power);
+  expect(document.querySelector('.t-note')).toBeNull();
+  expect(made).toEqual(['power:3']);
+});
+
+it.each([['mouse', { ...POWER, chance: true }], ['touch', POWER]] as const)('where it turns a card up, and for a finger, one press chooses it, the second uses it, and the second of two quick ones does not (%s)', async (by, move) => {
+  const { power, click, use } = await sit([move]);
   click(power, by);
   expect(use()!.textContent).toBe('Summon');
   now += 120;
@@ -65,7 +83,7 @@ it.each(['mouse', 'touch'])('one press chooses it, the second uses it, and the s
 });
 
 it('the big button uses it, and a second quick press there does not end the turn', async () => {
-  const { power, click, use } = await sit([POWER]);
+  const { power, click, use } = await sit([{ ...POWER, chance: true }]);
   click(power);
   click(use()!);
   await waitFor(() => expect(made).toEqual(['power:3']));
@@ -75,7 +93,7 @@ it('the big button uses it, and a second quick press there does not end the turn
 });
 
 it('pressed anywhere else, or with Escape, it is let be', async () => {
-  const { power, click, use } = await sit([POWER]);
+  const { power, click, use } = await sit([{ ...POWER, chance: true }]);
   click(power);
   now += 500;
   click(document.querySelector('.hs-kiln')!);

@@ -12,6 +12,7 @@ import functools
 import inspect
 
 from . import faults
+from .abilities import move_on
 from .types import (
     GameState, GameObject, ZoneType, CardType, Color,
     Event, EventType, PendingChoice, new_id
@@ -745,6 +746,8 @@ class StackManager:
         if stack_zone:
             stack_zone.objects.append(card_id)
 
+        if self.state.game_mode == "mtg" and card.zone != ZoneType.STACK:
+            move_on(card)
         card.zone = ZoneType.STACK
         card.entered_zone_at = self.state.timestamp
 

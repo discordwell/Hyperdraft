@@ -32,6 +32,8 @@ export interface House extends Record<PlaceName, string[]> {
   library: number;
   /** How many cats of its basket still come to its hand. */
   comes: number;
+  /** Who stays in your basket to the end, with its number, by the alphabet; empty while cats still come out of it, and for theirs. */
+  stays: [key: string, number: number][];
   counts: Record<PlaceName, number>;
   /** By where they come from; `more` lies nowhere: what cats did, and what they are worth by being there. They add up to `score`. */
   points: Record<PlaceName | 'more', number>;

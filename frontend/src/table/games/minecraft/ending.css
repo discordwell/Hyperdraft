@@ -2,8 +2,9 @@
 .mc-ending, .mc-end { position: absolute; inset: 0; }
 .mc-end { color: #2b1a0c; font: 400 21px/1.1 Blockhand, monospace; }
 .mc-end > * { position: absolute; left: 50%; translate: -50% 0; }
-/* The land has the page to itself: what was for playing goes. */
-.t-table:has(.mc-end) :is(.mc-foot, .mc-foe, .mc-clock, .mc[data-phone] .mc-life) { opacity: 0; transition: opacity .25s; }
+/* The land has the page to itself: what was for playing goes. Of the fallen, too, the numbers, which lay on whoever came to the front, and the
+   decks' names, on which the words lay (the critic, 2026-12-24). */
+.t-table:has(.mc-end) :is(.mc-foot, .mc-foe, .mc-clock, .mc[data-phone] .mc-life, .mc-plate, .mc-life strong) { opacity: 0; transition: opacity .25s; }
 .mc-end-words { color: #fffaf0; font: 400 96px/1 Blockhand, monospace; text-shadow: 5px 5px 0 #231a33; filter: drop-shadow(0 7px 0 rgb(35 26 51 / .3)); }
 .mc-end-words > canvas { display: block; width: 100%; height: 100%; }
 .mc-end-torch { position: absolute; bottom: calc(100% - 5px); left: 6px; width: 10px; height: 26px; background: linear-gradient(#fff3b0 0 5px, #ffb63a 5px 10px, #6e4a28 10px); box-shadow: 0 0 0 3px #231a33; }

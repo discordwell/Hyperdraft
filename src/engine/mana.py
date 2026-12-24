@@ -1112,6 +1112,15 @@ class LandManaSource:
     is_land: bool = True
     # What a tap for mana makes besides: (the permanent whose trigger adds it, the colour).
     added: tuple[tuple[str, ManaType], ...] = ()
+    fights: int = 0  # what a tap takes out of the fight (``ManaSystem._fights``): a land that is awake has it too
+    does: bool = False  # a land with an ability besides mana
+
+    @property
+    def dearness(self) -> tuple:
+        """In what order auto-pay taps, by what the tap costs the player now: sleeping lands, those among them last that do
+        something of their own; mana creatures and the like that will neither attack nor block; then who will, by strength,
+        a creature before a land that is awake."""
+        return self.fights, self.is_land == bool(self.fights), self.does
 
     @property
     def most(self) -> int:
@@ -1195,6 +1204,10 @@ class _Payment:
 _MOST_SOURCE_CHOICES = 256
 #: So many ways to pay one cost are compared by what they leave (``_kindest_payment``).
 _MOST_PAYMENTS = 200
+#: What of ``ManaSystem._fights`` one tap may cost to leave another card of the hand castable: Llanowar Elves pay for it, a land
+#: awake as a 3/3 does not.
+_LITTLE_FIGHT = 2
+_ITS_OWN = 100  # how much the permanent whose own ability is paid for is wanted untapped: it is tapped for that last of all
 
 # The cost steps of a mana ability auto-pay pays besides {T}.
 _AUTO_PAY_STEPS = frozenset({'pay_life', 'tap'})
@@ -1319,10 +1332,35 @@ class ManaSystem:
                     land_name=obj.name,
                     abilities=abilities,
                     is_snow='Snow' in obj.characteristics.supertypes,
-                    is_land=CardType.LAND in obj.characteristics.types,
+                    is_land=(land := CardType.LAND in obj.characteristics.types),
                     added=added if added and is_creature(obj, self.state) else (),
+                    fights=self._fights(obj, player_id),
+                    does=land and any(not self.is_mana_ability(ability) for ability in obj.state.activated_abilities),
                 ))
         return sorted(sources, key=lambda source: not source.is_land)
+
+    def _fights(self, obj, player_id: str) -> int:
+        """What the player loses of a fight when ``obj`` is tapped now and stays so until they untap: its power for each of the
+        attack it could still make this turn and the block it could make before then (at least 1 each), 0 for what does neither.
+
+        Reported 2026-12-24: a Forest awake as a 6/3 with haste paid {1} while a plain Forest stood untapped beside it, and the
+        attack that would have won was gone."""
+        return kept(self.state, ("fights", obj.id, player_id), self._work_out_fights, obj, player_id)
+
+    def _work_out_fights(self, obj, player_id: str) -> int:
+        from .turn import Phase, Step
+
+        if not is_creature(obj, self.state):
+            return 0
+        own = _active_player(self.state) == player_id
+        turn = getattr(getattr(self.state, '_game', None), 'turn_manager', None)
+        phase, step = getattr(turn, 'phase', Phase.PRECOMBAT_MAIN), getattr(turn, 'step', Step.MAIN)
+        to_come = phase in (Phase.BEGINNING, Phase.PRECOMBAT_MAIN) or phase == Phase.COMBAT and (
+            step == Step.BEGINNING_OF_COMBAT or step == Step.DECLARE_ATTACKERS and not own)
+        attacks = own and to_come and not summoning_sick(obj, self.state) and not has_ability(obj, 'cant_attack', self.state) and (
+            obj.state.can_attack_despite_defender or not has_ability(obj, 'defender', self.state))
+        blocks = (own or to_come) and not has_ability(obj, 'cant_block', self.state)
+        return max(1, get_power(obj, self.state)) * (attacks + blocks)
 
     def _added_for_creatures(self, player_id: str):
         """What the player's permanents add when a creature is tapped for mana
@@ -1439,27 +1477,39 @@ class ManaSystem:
         of: Optional[str] = None,
     ) -> Optional[_Payment]:
         """Of the payments there are the one that leaves the player most: first the permanent ``of`` whose ability is paid
-        for, untapped (a land that becomes a creature is to attack), then cards of their hand they can still cast
-        this turn, then lands that can still do what else they do ("{4}: This land becomes a creature"), then what
-        ``_plan_payment`` takes by itself.
+        for, untapped (a land that becomes a creature is to attack), then what is to attack or block (more than
+        ``_LITTLE_FIGHT`` of it), then cards of their hand they can still cast this turn, then the smallest of the creatures,
+        then lands that can still do what else they do ("{4}: This land becomes a creature"), then what ``_plan_payment``
+        takes by itself. Where the floating mana pays alone nothing is tapped, and which of it pays is chosen the same way.
 
         Reported 2026-12-24: Badgermole Cub was paid with Blooming Marsh and Swamp, because Soulstone Sanctuary "can do
-        something else" that three lands never pay for, and Requiting Hex had no black mana left."""
-        wanted = self._wanted_after(player_id, sources, for_card)
+        something else" that three lands never pay for, and Requiting Hex had no black mana left. And of {B}{G}{G} it took
+        {B}{G}, with three black cards in the hand."""
+        wanted = self._wanted_after(player_id, pool, sources, for_card)
+        taps = [] if pool.can_pay(cost, x_value, for_card=for_card) else sources
         itself = next((s for s in sources if s.land_id == of), None)
         if itself is not None:
-            wanted[id(itself)] += 100
-        best = self._plan_payment(player_id, pool, sources, cost, x_value, for_card=for_card, wanted=wanted)
-        if best is None or len(best.tapped) in (0, len(sources)):
+            wanted[id(itself)] += _ITS_OWN
+        best = self._plan_payment(player_id, pool, taps, cost, x_value, for_card=for_card, wanted=wanted)
+        if best is None:
+            return best
+        purses = self._purses(pool, len(best.spent), wanted, for_card)
+        if len(purses) == 1 and len(best.tapped) in (0, len(sources)):
             return best
         wishes = self._wishes(player_id, sources, for_card)
         paid = replace(cost, generic=cost.generic + cost.x_count * x_value, x_count=0)
         spared = itself is None or self._plan_payment(
             player_id, pool, [s for s in sources if s is not itself], cost, x_value, for_card=for_card) is not None
-        most = (spared, *(sum(self._both_payable(player_id, pool, sources, paid, for_card, wish) for wish in wishes if (wish.card is None) == own)
-                          for own in (False, True)))
+        still_cast, still_do = (sum(
+            self._both_payable(player_id, pool, sources, paid, for_card, wish) for wish in wishes if (wish.card is None) == own
+        ) for own in (False, True))
 
-        def leaves(plan: _Payment) -> tuple[bool, int, int]:
+        def out_of_the_fight(plan: _Payment) -> tuple[int, int]:
+            """How much it takes, by those that are missed there and by those that hardly are, as less than nothing."""
+            each = [s.fights for s in plan.tapped] + [self._fights(self.state.objects[oid], player_id) for oid in plan.cost_taps]
+            return -sum(n for n in each if n > _LITTLE_FIGHT), -sum(n for n in each if n <= _LITTLE_FIGHT)
+
+        def leaves(plan: _Payment) -> tuple[bool, int, int, int, int]:
             gone = {source.land_id for source in plan.tapped} | set(plan.cost_taps)
             purse = ManaPool()
             spent = {id(unit) for unit in plan.spent}
@@ -1470,9 +1520,13 @@ class ManaSystem:
                 player_id, purse, [s for s in sources if s.land_id not in gone and s.land_id != wish.taps], wish.cost, 0,
                 for_card=wish.card) is not None]
             cards = sum(wish.card is not None for wish in still)
-            return of not in gone, cards, len(still) - cards
+            big, small = out_of_the_fight(plan)
+            return of not in gone, big, cards, small, len(still) - cards
 
-        left = leaves(best) if any(most) else most
+        # What is tapped by itself takes as little out of the fight as any payment does (``dearness``).
+        big, small = out_of_the_fight(best)
+        most = spared, big, still_cast, small, still_do
+        left = leaves(best) if spared or still_cast or still_do else most
         if left >= most:
             return best
         # What is alike is one kind: a payment is so many of each.
@@ -1480,20 +1534,21 @@ class ManaSystem:
         kinds: dict[tuple, list[LandManaSource]] = {}
         for s in sources:
             kinds.setdefault((
-                s is itself, s.is_land, s.is_snow, s.added, tuple((a.options, a.life, a.restriction_text) for a in s.abilities),
+                s is itself, s.dearness, s.is_snow, s.added, tuple((a.options, a.life, a.restriction_text) for a in s.abilities),
                 s.land_name if s.land_id in does or any(a.taps for a in s.abilities) else None,
             ), []).append(s)
         needs = paid.mana_value - paid.helps
         tries = [
             [s for kind, n in zip(kinds.values(), counts) for s in kind[:n]]
             for counts in product(*(range(min(len(kind), needs) + 1) for kind in kinds.values())) if 0 < sum(counts) <= needs
-        ]
+        ] if best.tapped else [[]]
         tries.sort(key=lambda tapped: (
-            sum(not s.is_land for s in tapped), sum(s.most > 1 for s in tapped), sum(wanted[id(s)] for s in tapped),
+            sum(s.fights for s in tapped), sum(not s.is_land for s in tapped), sum(s.does for s in tapped),
+            sum(s.most > 1 for s in tapped), sum(wanted[id(s)] for s in tapped),
             sum(len(s.options) > 1 for s in tapped),
         ))
-        for tapped in tries[:_MOST_PAYMENTS]:
-            plan = self._plan_payment(player_id, pool, tapped, cost, x_value, for_card=for_card, wanted=wanted)
+        for tapped, purse in islice(product(tries, purses), _MOST_PAYMENTS):
+            plan = self._plan_payment(player_id, purse, tapped, cost, x_value, for_card=for_card, wanted=wanted)
             if plan is None or len(plan.tapped) < len(tapped):
                 continue
             if (leaving := leaves(plan)) > left:
@@ -1501,6 +1556,24 @@ class ManaSystem:
                 if left >= most:
                     break
         return best
+
+    @staticmethod
+    def _purses(pool: 'ManaPool', spends: int, wanted: dict[int, float], for_card: Any) -> list['ManaPool']:
+        """The ways to take ``spends`` units out of the floating mana, each as a pool of those alone, the least ``wanted``
+        first; ``pool`` itself where they all come to the same."""
+        kinds: dict[tuple, list[ManaUnit]] = {}
+        for unit in pool.mana:
+            if pool._unit_is_spendable(unit, for_card):
+                kinds.setdefault((unit.color, unit.snow, unit.restriction_text, unit.restriction is None), []).append(unit)
+        if len(kinds) < 2 or spends in (0, sum(map(len, kinds.values()))):
+            return [pool]
+        purses = []
+        for counts in product(*(range(min(len(kind), spends) + 1) for kind in kinds.values())):
+            if sum(counts) == spends:
+                purse = ManaPool()
+                purse.mana = [unit for kind, n in zip(kinds.values(), counts) for unit in kind[:n]]
+                purses.append(purse)
+        return sorted(purses, key=lambda purse: sum(wanted.get(id(unit), 0) for unit in purse.mana))
 
     def _wishes(self, player_id: str, sources: list['LandManaSource'], for_card: Any) -> list['_Wish']:
         """What else the player could still pay for this turn: the other cards of their hand (on the other player's turn
@@ -1569,16 +1642,19 @@ class ManaSystem:
         costs the player cannot pay is not a plan.
 
         Slots are filled by augmenting paths, offering units in order:
-        floating mana, lands, then other permanents; among each, sources of
+        floating mana, then sources by what tapping them costs the player
+        (``LandManaSource.dearness``); among alike, sources of
         one unit before sources of several, then the least ``wanted``
         (``_wanted_after``), and one colour before several.
         A unit is kept only when it fills one more slot, so floating mana is
-        spent first and a creature is tapped last.
+        spent first (the least ``wanted`` of it) and who could attack is
+        tapped last.
         """
+        wanted = wanted or {}
         spendable = [unit for unit in pool.mana if pool._unit_is_spendable(unit, for_card)]
         floating = [
             (frozenset({unit.color}), unit.snow, unit)
-            for unit in sorted(spendable, key=lambda unit: unit.restriction is not None)
+            for unit in sorted(spendable, key=lambda unit: (unit.restriction is not None, wanted.get(id(unit), 0)))
         ]
         # Each source's ways for this payment: (its ability, one of the
         # ability's options, or None for one unit of any of its colours).
@@ -1591,9 +1667,9 @@ class ManaSystem:
                     ways.setdefault(id(s), []).append((ability, None))
                 else:
                     ways.setdefault(id(s), []).extend((ability, option) for option in ability.options)
-        wanted = wanted or {}
         ordered = sorted((s for s in sources if id(s) in ways), key=lambda s: (
-            not s.is_land,
+            wanted.get(id(s), 0) >= _ITS_OWN,
+            s.dearness,
             any(option is not None and len(option) > 1 for _, option in ways[id(s)]),
             wanted.get(id(s), 0),
             len({unit for ability, _ in ways[id(s)] for unit in ability.colours}) > 1,
@@ -1636,7 +1712,8 @@ class ManaSystem:
 
                 # A source of several units may have made an earlier one needless.
                 for s in taps() if any(len(units_made) > 1 for units_made in made.values()) else ():
-                    without = [u for u in units if not (isinstance(u[2], _Made) and u[2].source is s)]
+                    still = {id(other) for other in taps() if other is not s}
+                    without = [u for u in units if not isinstance(u[2], _Made) or id(u[2].source) in still]
                     fewer = self._fill_slots(without, slots + extra)
                     if fewer is not None:
                         units, filled = without, fewer
@@ -1655,9 +1732,9 @@ class ManaSystem:
                 )
         return None
 
-    def _wanted_after(self, player_id: str, sources: list['LandManaSource'], for_card: Any) -> dict[int, float]:
-        """How much the player's other cards in hand want each source left untapped: for each colour it makes, the
-        symbols of that colour they ask for, over the untapped sources that make it."""
+    def _wanted_after(self, player_id: str, pool: 'ManaPool', sources: list['LandManaSource'], for_card: Any) -> dict[int, float]:
+        """How much the player's other cards in hand want each source left untapped, and each unit of floating mana left
+        unspent: for each colour it makes, the symbols of that colour they ask for, over all that make it."""
         asked: Counter = Counter()
         hand = self.state.zones.get(f"hand_{player_id}")
         for oid in hand.objects if hand else []:
@@ -1668,6 +1745,7 @@ class ManaSystem:
             asked.update({ManaType.WHITE: cost.white, ManaType.BLUE: cost.blue, ManaType.BLACK: cost.black,
                           ManaType.RED: cost.red, ManaType.GREEN: cost.green})
         makes = {id(s): {unit for ability in s.abilities for unit in ability.colours} for s in sources}
+        makes |= {id(unit): {unit.color} for unit in pool.mana}
         makers = Counter(colour for colours in makes.values() for colour in colours)
         return {s: sum(asked[c] / makers[c] for c in colours) for s, colours in makes.items()}
 
@@ -1688,9 +1766,9 @@ class ManaSystem:
         """What tapping each source for its ability costs besides {T}: the
         life to pay and the permanents to tap, one entry per source that costs
         either, or None when the player cannot pay it. A permanent a payment
-        taps for a cost is untapped, is none of the tapped sources, and is one
-        auto-pay cannot tap for mana (outside ``mana_sources``) when there is
-        one."""
+        taps for a cost is untapped, is none of the tapped sources, and is the
+        one missed least: first in a fight (``_fights``), then for its mana
+        (one of ``mana_sources``)."""
         life = sum(ability.life for _, ability in tapped)
         player = self.state.players.get(player_id)
         if life and (player is None or player.life < life):
@@ -1702,7 +1780,8 @@ class ManaSystem:
                 continue
             cost = _SourceCost(source.land_id, life=ability.life)
             for step in ability.taps:
-                candidates = sorted(self._tap_candidates(player_id, step, taken), key=lambda oid: oid in mana_sources)
+                candidates = sorted(self._tap_candidates(player_id, step, taken), key=lambda oid: (
+                    self._fights(self.state.objects[oid], player_id), oid in mana_sources))
                 if len(candidates) < step.amount:
                     return None
                 cost.taps += candidates[:step.amount]
@@ -1774,7 +1853,7 @@ class ManaSystem:
         ``of`` the one whose ability this is, tapped for it last.
         """
         pool = self.get_pool(player_id)
-        if pool.can_pay(cost, x_value, for_card=for_card):
+        if len(pool.mana) == cost.mana_value + cost.x_count * x_value - cost.helps and pool.can_pay(cost, x_value, for_card=for_card):
             self._tap_helper(player_id, cost)
             return pool.pay(cost, x_value, for_card=for_card)
 

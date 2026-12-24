@@ -421,3 +421,24 @@ def test_a_zombie_leaves_a_child_only_where_its_card_says_so(struck, health, zom
     C.apply(w, ("strike", mine.id, theirs.id))
     assert (theirs.id not in w.pieces, mine.id in w.pieces) == ((True, zombie > 2) if struck == "Zombie Child" else (False, False))
     assert [m.card.name for m in C.mobs(w, ME) if m is not mine] == (["Zombie Child"] if child else [])
+
+
+def test_whoever_changes_a_players_health_is_named():
+    """Two went at the draw and Sheoldred stood there as if it were nothing to her (2026-12-24): what is no blow says who does it."""
+    named = set()
+    for game, _ in played_through(range(20)):
+        w = game.world
+        act = random.Random(len(named)).choice(C.legal(w))
+        for one in {act, ("end",)} & set(C.legal(w)) or {act}:
+            after = w.copy()
+            after.log = []
+            C.apply(after, one)
+            for k, e in enumerate(after.log):
+                if e["is"] == "heal" and after.log[k - 1]["is"] != "reaches":
+                    assert w.seats[e["seat"]].hp + sum(x["n"] for x in after.log[:k] if x["is"] == "heal") >= C.HEALTH, "nothing to heal"
+                if e["is"] == "player" and after.log[k - 1]["is"] == "reaches":
+                    assert after.log[k - 1]["seat"] == e["seat"]
+                    named.add(w.names[after.log[k - 1]["id"]])
+                elif e["is"] == "player":
+                    assert any(x["is"] in ("strike", "hit", "shoots") for x in after.log[:k])
+    assert "Sheoldred, the Whispering One" in named and len(named) >= 3, named

@@ -9,7 +9,7 @@ and dispatches resolution to the per-family handlers registered in
 from typing import Optional
 
 from .. import faults
-from ..abilities import return_hidden
+from ..abilities import leave_behind, return_hidden
 from ..types import (
     Event, EventType, EventStatus,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
@@ -149,8 +149,12 @@ class EventPipeline:
                 if int_id in obj.interceptor_ids:
                     obj.interceptor_ids.remove(int_id)
                 obj.stripped = True
-            if obj.zone in (ZoneType.HAND, ZoneType.LIBRARY):
-                return_hidden(obj, self.state)
+            if self.state.game_mode == "mtg" and not obj.state.is_token and obj.zone != ZoneType.STACK:
+                came_from = event.payload.get('from_zone_type') if event.type == EventType.ZONE_CHANGE else ZoneType.BATTLEFIELD
+                if came_from in (ZoneType.BATTLEFIELD, ZoneType.STACK):
+                    leave_behind(obj, self.state)
+                if obj.zone in (ZoneType.HAND, ZoneType.LIBRARY) and came_from not in (ZoneType.HAND, ZoneType.LIBRARY):
+                    return_hidden(obj, self.state)
 
             # Remove any Marvin-style ability mirror registered with this
             # object as its mimic. Additive — no-op for objects without a

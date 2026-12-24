@@ -41,6 +41,10 @@ it('meets paper on paper where a blow does nothing', () => {
   expect([voices(0), voices(2)]).toEqual([['leap', 'blocked'], ['leap']]);
 });
 
+it('goes back deeper from one of the largest than from any other', () => {
+  expect([true, false].map((vast) => heard({ kind: 'shrink', id: 'a1', vast })!.map((c) => c.voice))).toEqual([['dwindle'], ['shrink']]);
+});
+
 it('lets a charm of yours be heard as it leaves the hand (`drop`), and not once more as it is played; theirs is heard as it comes', () => {
   const played = (theirs: boolean) => sound.hears({ is: 'move', beat: null, step: { kind: 'play', beats: [] }, before: board, after: board, theirs, usual: [{ voice: 'play' }] } as unknown as Moment<KinBoard>);
   expect([played(false), played(true)]).toEqual([[], [{ voice: 'play' }]]);

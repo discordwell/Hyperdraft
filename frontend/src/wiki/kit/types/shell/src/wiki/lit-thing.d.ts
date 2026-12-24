@@ -13,7 +13,19 @@ export type LitThing = {
     };
     readonly zone?: string;
     readonly who?: string;
+    readonly under?: string;
     readonly meant?: true;
+};
+export type Pile = {
+    readonly name: string;
+    readonly things: readonly {
+        readonly to: string;
+        readonly tier?: number;
+    }[];
+};
+export type Reason = {
+    readonly ask: string;
+    readonly says: string;
 };
 type Flat = {
     readonly x: number;

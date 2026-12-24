@@ -1,6 +1,7 @@
 /** The signs of this table: each has a thing of its own to say, and stands in the wiki. */
 import { render } from '@testing-library/react';
 import { expect, it } from 'vitest';
+import { force } from './Mon';
 import { SIGNS, platesOf, withSigns } from './manual';
 import { MARKS } from './says';
 import { Back, COLOURS, CONDITIONS, Coin, ConditionSign, Counters, FlagSign, Glyph, MARK_SIGNS, MarkSign, PersonSign, SwapSign, WeakSign } from './signs';
@@ -36,4 +37,10 @@ it('says over the sentence of a card what its plates say', () => {
   const box = drawn(platesOf({ text: 'Dive (Ability): Draw.\nGust (2 Colorless): 10 damage.\nBalloon Blast (2 Psychic, 1 Fire): 30× damage. This attack does 30 damage for each.\nGhost Eye (1 Psychic): Put 7 damage counters on your opponent\'s Active Pokémon.' }));
   expect([...box.children].map((e) => [[...e.querySelectorAll('[data-type]')].map((b) => (b as HTMLElement).dataset.type).join(' '), e.querySelector('b, .pk-counter')?.textContent])).toEqual([['Colorless Colorless', '10'], ['Psychic Psychic Fire', '30×'], ['Psychic', '70']]);
   expect(platesOf({ text: 'Draw 7 cards.' })).toBeFalsy();
+});
+
+// "Ready" looked ahead to a turn in which nobody knew yet whom the attack would meet, and the page fell over (2026-12-24).
+it('an attack whose number nobody knows yet has its printed one', () => {
+  const unsure = { unsure: true } as unknown as number;
+  expect(force({ name: 'Photon Blaster', cost: [], text: '', printed: '220', now: unsure, now_most: unsure } as never)).toEqual({ n: '220', upTo: false });
 });

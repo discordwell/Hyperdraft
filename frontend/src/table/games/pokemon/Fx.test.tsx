@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { ENDS_MS } from './arrive';
 import { beat } from './beat';
 import { Fx } from './Fx';
+import { rolls } from './Toss';
 import type { PokemonBoard } from './types';
 
 declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: string, coding: 'utf8'): string } };
@@ -27,6 +28,20 @@ it('lays out the cards of one thing at a time, and none behind a card held up', 
   table = { ...open(0, ''), coming: { n: 8 }, beat: null, beats: [], shows: { id: 'c1', fresh: true } };
   rerender(<Fx />);
   expect(laidOut()).toEqual([]);
+});
+
+// The coin, two first hands without a Basic and the deal lay on each other within two seconds, both hands in the same place (critic-13b, 2026-12-24).
+it('a first hand without a Basic lies on the side of whoever had it, and nothing begins before the coin has rolled to them', () => {
+  table = open(1, 'mulligan');
+  const { rerender } = render(<Fx />), of = () => [...document.querySelectorAll<HTMLElement>('.pk-shown')].map((e) => e.dataset.seat);
+  table = { ...open(2, 'mulligan'), beat: { kind: 'mulligan', seat: 'you', arts: ['b.png'] } };
+  rerender(<Fx />);
+  expect(of()).toEqual(['foe', 'you']);
+  table = open(3, 'mulligan');
+  rerender(<Fx />);
+  expect(of()).toEqual(['you', 'foe']);
+  const board = (more: object) => ({ turn: 0, ask: null, foe_is_asked: true, ...more }) as unknown as PokemonBoard;
+  expect([rolls(0, board({})), rolls(1, board({})), rolls(0, board({ turn: 1 })), rolls(0, board({ foe_is_asked: false }))]).toEqual([560, 0, 0, 0]);
 });
 
 // Every card they threw away or took lay large in the middle, and of twenty steps none was the important one (2026-12-23).

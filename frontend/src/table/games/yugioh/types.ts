@@ -32,7 +32,11 @@ export interface Card {
   since?: number;
   down?: boolean;
   printed?: [number, number];
+  /** Yours, face-down: the attack it has once it is turned up. */
+  turned_up?: number;
   held_by?: string[];
+  /** The cards on the field that change its attack for as long as they lie there. */
+  raised_by?: string[];
   frozen?: boolean;
   charge?: number;
   used?: boolean;
@@ -115,7 +119,8 @@ export interface DuelBoard extends Board {
   moment: Moment | null;
   chain: { card: string; by: Side; targets: string[]; undone: boolean }[];
   guess: { at: string[]; cost: number; done: boolean };
-  asks: { asked: Side; card: string | null; what: string; may?: boolean } | null;
+  /** `chosen`: what has been picked already for the same thing, as the first of the two that Mobius takes. */
+  asks: { asked: Side; card: string | null; what: string; may?: boolean; chosen?: string[] } | null;
   clashes: Record<string, Record<string, Clash>>;
   /** The moves, by id, that close the battle while another monster could still attack. */
   ends_battle?: string[];

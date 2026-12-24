@@ -38,3 +38,15 @@ it('gives no cat of the hand another number once the last trick has its answer',
     expect(said, now.phase).not.toContain('better');
   }
 });
+
+it('what is carried has the number of each place in it where they differ, and no other', async () => { // Marshmallow said "3+" over the bowl where she was 7 (critic-12a, 24 December 2026)
+  const tags = (root: Element) => Object.fromEntries([...root.querySelectorAll('.cats-dangle .cats-tag')].map((t) => [t.getAttribute('data-at') ?? '', t.querySelector('svg')?.getAttribute('aria-label')]));
+  board = boardOf({ phase: 'lead', marks: { bun: { couch: 3, sunbeam: 5, bowl: 7 } } });
+  const { container, rerender } = render(<Hand />);
+  await act(async () => vi.advanceTimersByTime(900));
+  expect(tags(container)).toEqual({ '': '3+', couch: '3', sunbeam: '5', bowl: '7' });
+  board = boardOf({ phase: 'lead', marks: { bun: { couch: 4, sunbeam: 4, bowl: 4 } } });
+  rerender(<Hand />);
+  await act(async () => vi.advanceTimersByTime(900));
+  expect(tags(container)).toEqual({ '': '4' });
+});

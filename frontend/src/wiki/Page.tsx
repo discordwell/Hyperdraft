@@ -17,9 +17,11 @@ import { Book, NOTHING_LIT, useRoom } from './Book';
 import type { Entries } from './entries';
 import { useEntries } from './load';
 import { NotThere } from './Over';
-import { hole, stands } from './room';
+import { hole, roomNow, stands } from './room';
 import { useWalk, type Step } from './trail';
 import './wiki.css';
+
+const BUSY = ['pointerdown', 'keydown', 'scroll'] as const;
 
 export default function WikiPage() {
   const { game: id = '' } = useParams();
@@ -43,17 +45,28 @@ function Stands({ game, entries, out }: { game: GameModule; entries: Entries; ou
     };
   }, [game]);
   const on = useMemo(() => ({ ...walk, on: (step: Step, path?: string) => (step === null ? out() : walk.on(step, path)) }), [walk, out]);
-  // The door behind the way back, once the page itself stands: some of them take a while to be drawn.
+  // The door behind the way back, once the page stands and is left alone for a moment: some doors take most of a second to be drawn on a phone.
   const [door, setDoor] = useState<{ you: string; foe: string } | null>(null);
   useEffect(() => {
-    let live = true;
-    const timer = setTimeout(async () => {
+    let live = true, timer: ReturnType<typeof setTimeout>;
+    const draw = async () => {
+      still();
       const decks = lastPicked(game.id) ?? (gamesHere() ?? await server.games().catch(() => [])).find((g) => g.id === game.id)?.first;
       if (live && decks) setDoor(decks);
-    }, 250);
+    };
+    const wait = () => {
+      clearTimeout(timer);
+      timer = setTimeout(draw, roomNow().form === 'phone' ? 1200 : 250);
+    };
+    const still = () => {
+      clearTimeout(timer);
+      for (const what of BUSY) window.removeEventListener(what, wait, true);
+    };
+    for (const what of BUSY) window.addEventListener(what, wait, true);
+    wait();
     return () => {
       live = false;
-      clearTimeout(timer);
+      still();
     };
   }, [game.id]);
   const { open } = useOpening(), tutorial = useMemo(() => {

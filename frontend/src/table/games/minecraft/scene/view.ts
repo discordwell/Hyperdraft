@@ -64,7 +64,7 @@ export function wornBy(board: McBoard, who: Who): Worn {
 /** How somebody strikes: each in the way it is made for. */
 export type Blow = 'slash' | 'charge' | 'slam' | 'swoop' | 'blink' | 'blast' | 'arrow' | 'fire' | 'snow' | 'beam';
 const BLOWS: Record<string, Blow> = {
-  'Skeleton Archer': 'arrow', 'Pillager Patrol': 'arrow', Blaze: 'fire', 'Ender Dragon': 'fire', Wither: 'fire',
+  'Skeleton Archer': 'arrow', 'Pillager Patrol': 'arrow', 'Village Watchtower': 'arrow', Blaze: 'fire', 'Ender Dragon': 'fire', Wither: 'fire',
   'Snow Golem': 'snow', 'Elder Guardian': 'beam', 'Atraxa, Grand Unifier': 'beam', 'The Old Watcher': 'beam', Enderman: 'blink', 'The Man from the Fog': 'blink', 'Shadow Crawler': 'blink', 'Lost Soul': 'blink',
   'Iron Golem': 'slam', Warden: 'slam', 'Vorinclex, Voice of Hunger': 'slam', 'Sheoldred, the Whispering One': 'charge', 'Shulker Sentry': 'charge',
 };

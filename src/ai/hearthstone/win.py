@@ -105,8 +105,9 @@ class Search:
         return Sight(g, _sets(self.traps[foe], _hidden(g.sides[foe])))
 
     # ── the search ───────────────────────────────────────────────────────────
-    def line(self, start: Sight) -> Optional[Line]:
-        """How ``me`` wins from here, up to the first point from which it goes on in more than one way."""
+    def line(self, start: Sight, now: bool = False) -> Optional[Line]:
+        """How ``me`` wins from here, up to the first point from which it goes on in more than one way. ``now``: by what it does, and not by
+        the other side's empty deck once the turn has ended."""
         lack = self.far(start.game)
         floor = max(0, self.nodes - GLANCE) if lack > HOPELESS else self.nodes * 2 // 3 if lack > HOPELESS // 2 else 0
         # Two orders take turns: one goes on with the line it is at, one goes back to what was left lying.
@@ -119,7 +120,7 @@ class Search:
             if i in taken:
                 continue
             taken.add(i)
-            if self._by_the_end(here.game):
+            if not now and self._by_the_end(here.game):
                 return (*line, END)
             far_here = lacks[i]
             for m in ways(here.game):
@@ -131,7 +132,7 @@ class Search:
                 if not after:
                     return (*line, m)
                 if len(after) > 1:
-                    if self._each(after):
+                    if self._each(after, now):
                         return (*line, m)
                     continue
                 then = after[0]
@@ -150,13 +151,13 @@ class Search:
                 break
         return None
 
-    def _each(self, after: list[Sight]) -> bool:
+    def _each(self, after: list[Sight], now: bool) -> bool:
         """Whether it wins from every one of these. The hardest is tried first."""
         order = sorted([(-self.far(s.game), i) for i, s in enumerate(after)])
         for _, i in order:
             whole = self.nodes
             self.nodes = given = min(whole, max(200, whole // 3))
-            won = self.line(after[i]) is not None
+            won = self.line(after[i], now) is not None
             self.nodes += whole - given
             if not won:
                 return False
@@ -441,6 +442,9 @@ class Eyes:
         search = Search(self.me, self.traps, nodes, self.late)
         start = search.sight(self.world)
         line = search.line(start)
+        if line is not None and line[-1] == END:  # a blow that wins now goes before an empty deck that wins at the turn's end
+            search.nodes = nodes
+            line = search.line(start, now=True) or line
         if line is not None:
             search.nodes = nodes
             line = search.bare(start, line)

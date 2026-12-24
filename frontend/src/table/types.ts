@@ -7,6 +7,18 @@ export interface Unsure {
   unsure: true;
 }
 export const isUnsure = (v: unknown): v is Unsure => typeof v === 'object' && v !== null && (v as Unsure).unsure === true;
+/** The one that stands in every forecast the page is given: drawn as text it reads "?", in a board that never thought of it too. A plain
+ * `{unsure: true}` drawn so made React drop the whole page, twice on one day (the draft's Jadelight Ranger, Pokemon's "Ready"; 2026-12-24). */
+const UNSURE = Object.defineProperties({ unsure: true as const }, {
+  [Symbol.iterator]: { value: function* () { yield '?'; } }, // React draws what it can walk through
+  toString: { value: () => '?' },
+}) satisfies Unsure;
+/** A forecast fresh from the server, with that one in every place where something hidden decides. */
+export function drawable<T>(told: T): T {
+  if (isUnsure(told)) return UNSURE as T;
+  if (typeof told === 'object' && told !== null) for (const [key, value] of Object.entries(told)) if (typeof value === 'object') (told as Record<string, unknown>)[key] = drawable(value);
+  return told;
+}
 
 /** Every game's board has the two sides and its cards by id; the rest is the game's own (`src/table/games/<id>.py`). */
 export interface Board {
@@ -90,6 +102,8 @@ export interface Deck {
   line?: string;
   art?: string | null;
   side?: string | null;
+  /** The pictures of the five cards that make it, its face in the middle. */
+  makes?: string[];
 }
 
 export type Level = 'regular' | 'hard';

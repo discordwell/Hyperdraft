@@ -84,6 +84,13 @@ describe('where a lesson stands', () => {
     expect(follow(LESSON, [deal, ...ends.slice(0, 2)], [BURN, END]).over).toBe(false);
     expect(follow(LESSON, [deal, ...ends], [BURN, END]).over).toBe(true);
   });
+  // The draft's was gone in the third turn of whoever had played a land and ended the turn, as it said, until a creature could be paid (2026-12-24).
+  it('stays for whoever does what it says comes first', () => {
+    const first: Lesson = { ...LESSON, steps: [{ say: 'Burn a card.', do: { kind: 'burn' }, else: [{ say: 'End your turn.', do: { kind: 'end_turn' } }] }, LESSON.steps[1]] };
+    const ends = [1, 2, 3, 4].map((n) => step(n, 'you', END, n + 1)), rings = [1, 2, 3].map((n) => step(n, 'you', RING, n + 1));
+    expect(follow(first, [deal, ...ends], [BURN, END])).toMatchObject({ done: 0, over: false, say: 'Burn a card.' });
+    expect(follow(first, [deal, ...rings], [BURN, END]).over).toBe(true);
+  });
   // Magic's was gone after one "End turn": the hand that was kept for you and what you do in their turn counted as turns of yours (2026-12-24).
   it('counts neither what was made for you nor what you do in their turn', () => {
     const KEEP = move('keep', 'keep'), PASS = move('pass', 'pass'), kept: Lesson = { ...LESSON, before: [{ kind: 'keep' }] };

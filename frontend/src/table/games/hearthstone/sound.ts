@@ -8,9 +8,8 @@ import { bell, chain, creak, drone, embers, flame, glass, knock, MODES, note, pa
 import type { Synth } from '../../audio/synth';
 import { still } from '../../kit/motion';
 import { BLOW, BORN, CAST, HEAVY, SMOKES, SWALLOWED, THEIRS_BORN, armedAt, cardIn, doingOf, lookOf, meltedOf, slowness, type Doing } from './doing';
-import { shining } from './Hearth';
 import type { Look } from './paint/blow';
-import { known, type Hearthstone } from './types';
+import { known, shining, type Hearthstone } from './types';
 
 const v = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
 
@@ -206,6 +205,12 @@ const voices: Record<string, Voice> = {
     for (const [at, f, k] of [[0, 330, 0.7], [0.16, 430, 1], [0.34, 370, 0.8]] as const) s.burst({ at: at + s.between(0, 0.03), dur: 0.3, type: 'bandpass', freq: s.vary(f, 0.08), to: f * 1.9, q: 0.8, attack: 0.13, peak: k });
     embers(s, 0.1, 0.45, 5, 0.3);
   }),
+  catches: v(820, -10, (s) => { // on the door: the fire behind a window catches
+    s.burst({ at: 0, dur: 0.26, type: 'bandpass', freq: 240, to: 900, q: 0.7, attack: 0.12, peak: 1 });
+    flame(s, 0.07, 0.6, 122, 0.8);
+    embers(s, 0.1, 0.55, 14, 0.5);
+    leads(s, 0.16, 3, 0.2, 0.25); // the lead ticks as it grows warm
+  }, 2),
   setLight: v(260, -8, (s) => {
     pane(s, 0, 680, 0.8);
     thud(s, 0, 158, 0.12, 0.8);
@@ -251,6 +256,11 @@ const voices: Record<string, Voice> = {
   arm: v(420, -8, (s) => {
     scrape(s, 0, 0.17, 1300, 3400, 0.4);
     struck(s, { at: 0.15, f: s.vary(980, 0.03), ring: 0.24, peak: 0.6, modes: MODES.steel });
+  }, 2),
+  flung: v(420, -6, (s) => { // a shield is torn off and thrown: there at 0.33
+    scrape(s, 0, 0.1, 1200, 3600, 0.5);
+    struck(s, { at: 0.02, f: s.vary(720, 0.03), ring: 0.3, peak: 0.6, modes: MODES.steel });
+    swish(s, 0.07, 0.24, 420, 2100, 1);
   }, 2),
   // ---- the fire (what goes into it and comes out stands above)
   take: v(360, -8, (s) => { // out of its bed again
@@ -418,6 +428,11 @@ const voices: Record<string, Voice> = {
     glass(s, 0, s.vary(1480, 0.13), 0.15, 0.6);
     embers(s, 0, 0.05, 3, 0.4);
   }),
+  // The same within a turn, quicker and higher: a note for each, going up.
+  ...Object.fromEntries(['A6', 'C#7', 'E7', 'F#7', 'A7', 'B7', 'C#8'].map((name, i) => [`shines${i}`, v(300, -13, (s) => {
+    glass(s, 0, s.vary(note(name), 0.004), 0.26, 0.75);
+    embers(s, 0, 0.05, 3, 0.35);
+  }, 1)])),
   deal: v(500, -20, (s) => { // the first hand: the chains it hangs on run, then each touches for itself
     for (let i = 0; i < 11; i++) knock(s, i * 0.038 + s.between(0, 0.012), 1900, 0.5 - i * 0.03, 0.01);
   }, 1),
@@ -508,6 +523,8 @@ export function cuesOf(d: Doing): Cue[] {
     const life = id === mine ? board.you.life : id === board.foe.hero ? board.foe.life : null;
     if (life !== null && life > 0 && life <= 12 && much >= 2) put('cracks', when + 60, 0, pan);
   }
+  for (const [id, when] of d.became) { put(look, when, -1, side(d, id)); put('setLight', when + 90, 0, side(d, id)); }
+  if (d.flung) put('flung', d.flung.at - 330, 0, d.flung.who === 'you' ? -0.45 : 0.45);
   if (attack && !lands.size && d.targets.length && !d.rest) put('graze', (BLOW.back + BLOW.drive) * slow, 0, side(d, d.targets[0]));
   if (healed < Infinity && !lands.size) put('heal', healed);
   // Gold runs round those that grow: it is heard running, and closes on the moment their numbers change.
@@ -536,6 +553,8 @@ export function cuesOf(d: Doing): Cue[] {
     for (const id of back) put('draw', d.home.get(id)!.at + SMOKES + 260, -3, who === 'you' ? 0.2 : 0.4); // out of the smoke it comes to the hand
     if (before.phase === 'main') for (let i = 0; i < Math.min(3, drew); i++) if (!left.length || who === 'you') put('draw', 60 + i * 85, 0, who === 'you' ? 0.2 : 0.4);
   }
+
+  if (d.kindles) for (const [i, when] of d.kindles.at.entries()) put(`shines${Math.min(6, i)}`, when, i * 0.4, -0.35 + (d.kindles.from + i) * 0.09);
 
   // The day goes over to the other side, and its stones are lit.
   if (before.active !== board.active && before.phase === 'main') {

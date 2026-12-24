@@ -23,7 +23,7 @@ _WHO = {
 }
 _AIM = {
     "mine": "one of your creatures", "mine too": "another of your creatures", "mine lit": "one of your creatures",
-    "other": "another of your creatures", "mine hurt": "one of your creatures", "bench": "a creature on your bench",
+    "other": "another of your creatures", "mine hurt": "one of your creatures that is hurt", "bench": "a creature on your bench",
     "foe": "an enemy", "foe bench": "an enemy on the bench", "foe hurt": "any enemy that is hurt", "foe lit": "an enemy",
     "large": "a grown or vast creature of either side", "can grow": "a creature of either side", "ghost": "one of your ghosts",
     "any ghost": "a ghost of either side", "hand": "a card from your hand", "pile": "a card from your used pile",
@@ -165,7 +165,7 @@ def _power(p: Power, of: str, mine: bool) -> str:
     if p.when == "always":
         table = {**_ALWAYS, **_PLACE_ALWAYS} if of == PLACE else _ALWAYS
         return " ".join(table[d.op].format(n=d.n) for d in p.does)
-    said = _sentence(p.does, p.aim or ("bench",) * 2, mine)
+    said = _sentence(p.does, p.aim, mine)
     said = said[:1].lower() + said[1:]
     if of == PLACE:
         return ("When a creature is laid: " if p.when == "laid" else _WHEN[p.when]) + said.replace("your bench", "the bench of whose turn it is")

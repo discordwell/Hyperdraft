@@ -255,7 +255,7 @@ def standing(eyes: Eyes, lines: list[tuple[Move, ...]], most: int, nodes: int) -
 def keeps(game: Game, me: int) -> list[tuple[Move, ...]]:
     """Ways to answer the mulligan: the usual one, that with one card more or less put back, and the whole hand kept."""
     usual = frozenset(toss(game, me))
-    wanted = [usual, *(usual ^ {c.id} for c in game.sides[me].hand), frozenset()]
+    wanted = [usual, *(usual ^ frozenset((c.id,)) for c in game.sides[me].hand), frozenset()]
     now = frozenset(game.tossed)
     return [tuple(Move("toss", id) for id in sorted(back ^ now)) + (Move("done"),) for back in dict.fromkeys(wanted)]
 

@@ -1,5 +1,4 @@
 """Green: creatures that grow, a graveyard that fills, power four and what it earns."""
-from collections import Counter
 
 from src.cards.cube.kit import *  # noqa: F403
 from src.cards.cube.kit import ANYTIME, TRICK
@@ -42,7 +41,7 @@ rule("Scavenging Ooze", acts=(Act("{G}", _ooze, specs=(Spec(lambda g, s, src, o:
                                                             label="Exile a card from a graveyard"),), label="Exile a card",
                                        stops="stack blocks end"),))
 rule("Strangleroot Geist")
-rule("Eternal Witness", etb(lambda c: c.to_hand(c.t()), grave(lambda card: True, "A card in your graveyard", optional=True)))
+rule("Eternal Witness", etb(lambda c: c.to_hand(c.t()), grave(lambda card: True, "A card in your graveyard")))
 rule("Thrashing Brontodon", acts=(Act("{1}", lambda c: c.destroy(c.t()), pay=sac_self, stops="stack blocks end", specs=(aim(
     lambda g, s, src, o: "Artifact" in o.card.types or "Enchantment" in o.card.types, "Target artifact or enchantment"),),
     label="Sacrifice: destroy an artifact or enchantment"),))
@@ -79,15 +78,7 @@ rule("Thragtusk", etb(lambda c: c.gain(5)), Trigger("leaves", lambda g, me, e: e
 
 
 def _spread(c):
-    goes = Counter()
-    for n in range(4):
-        one = c.pick(c.team(), f"Counter {n + 1} of 4 goes on")
-        if one is not None:
-            goes[one] += 1
-            c.g.obj[one].plus += 1      # seen at once; they are put there together, once it is known how many each gets
-            c.g.vw = None
-    for one, n in goes.items():
-        c.g.obj[one].plus -= n
+    for one, n in c.share(c.team(), "Distribute four +1/+1 counters", 4).items():
         c.put(one, n)
 
 

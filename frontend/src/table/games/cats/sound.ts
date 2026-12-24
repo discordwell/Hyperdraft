@@ -115,7 +115,7 @@ function ofBeat({ beat, before, after, usual }: Moment<CatsBoard>): Cue[] {
   else if (kind === 'well') cues.push({ voice: 'well', pan });
   else if (kind === 'leaves' || kind === 'visits') cues.push({ voice: 'scurry', pan, gain: kind === 'visits' ? -3 : 0 });
   else if (usual.some((c) => c.voice === 'draw')) cues.push({ voice: 'draw' });
-  if (kind !== 'sick' && kind !== 'counts' && kind !== 'falls') cues.push(...points(before, after, (still() ? 0 : landsMs(beat as CatBeat | null, before.trick, roomNow()) / 1000) || 0.12));
+  if (kind !== 'sick' && kind !== 'counts' && kind !== 'falls' && !(kind === 'points' && (beat as CatBeat).gains)) cues.push(...points(before, after, (still() ? 0 : landsMs(beat as CatBeat | null, before.trick, roomNow()) / 1000) || 0.12));
   if (after.turn > before.turn && after.phase !== 'over') cues.push(...(after.turn === after.rounds ? [0.1, 0.6].map((s) => ({ voice: 'round', after: s, pitch: -5 })) : [{ voice: 'round', after: 0.1 }])); // the last one is struck twice, and lower
   return cues; // a fight, a cat that comes down, and points that are counted out are said by the scene that shows them (scene.ts)
 }
@@ -152,6 +152,11 @@ export default {
     press: voice(90, -14, (s) => {
       wood(s, 0, s.vary(540, 0.03), 0.8, 0.05);
       paw(s, 0, 0.5);
+    }),
+    perks: voice(330, -17, (s) => { // some sit up, and ask: me?
+      fur(s, 0, 0.1, 600, 1500, 0.6);
+      chirrup(s, 0.05, 0.1, 470, 700, 0.8);
+      chirrup(s, 0.19, 0.09, 590, 860, 0.55);
     }),
     // a cat goes somewhere and comes down
     play: voice(140, -17, (s) => { // one of theirs lets go of the hedge; of yours the hand has said it (`drop`)

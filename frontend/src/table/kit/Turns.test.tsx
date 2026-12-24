@@ -1,7 +1,8 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Board } from '../types';
-import { Turns, turnOf } from './Turns';
+import { turnOf } from '../module';
+import { Turns } from './Turns';
 
 let play: { table: Record<string, unknown>; game: Record<string, unknown> };
 vi.mock('../here', () => ({ usePlay: () => play }));

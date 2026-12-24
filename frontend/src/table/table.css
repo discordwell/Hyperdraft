@@ -76,7 +76,7 @@
 .t-lesson > p { grid-column: 2; align-self: start; padding: 11px 34px 13px; border-radius: 0 0 var(--t-radius) var(--t-radius); background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 5px 16px rgb(0 0 0 / .28); font: 700 23px/1.15 var(--t-display); text-align: center; text-wrap: balance; transform-origin: 50% 0; animation: t-lesson-said .38s cubic-bezier(.2, .9, .3, 1.15); }
 .t-lesson > p:empty { visibility: hidden; }
 .t-lesson[data-ticked] > p { filter: brightness(.86); transition: filter .3s; }
-.t-lesson > .t-button { grid-column: 3; justify-self: end; min-height: 40px; white-space: nowrap; } .t-lesson > .t-button:not(.t-main) { background: color-mix(in srgb, var(--t-ink) 14%, transparent); color: var(--t-ink); }
+.t-lesson > .t-button { grid-column: 3; justify-self: end; min-height: 40px; white-space: nowrap; background: color-mix(in srgb, var(--t-ink) 14%, transparent); color: var(--t-ink); }
 .t-lesson-steps { display: flex; gap: 8px; }
 .t-lesson-steps i { width: 11px; height: 11px; border-radius: 50%; background: color-mix(in srgb, var(--t-ink) 28%, transparent); transition: background .3s, scale .3s; }
 .t-lesson-steps i[data-is=done] { background: var(--t-ink); }
@@ -208,6 +208,7 @@
 .t-door-head h1 { font-size: clamp(44px, 7vw, 92px); line-height: .95; }
 .t-door-head p { margin-top: 10px; font-size: clamp(16px, 1.5vw, 21px); max-width: 44ch; }
 .t-door-head small { display: block; margin-top: 6px; font-size: 13px; color: var(--t-ink-2); }
+.t-credit { justify-self: end; margin-top: -10px; font-size: 13px; line-height: 1.35; text-align: right; color: var(--t-ink); }
 .t-door-seats { align-self: center; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 28px; }
 .t-door-v { align-self: start; margin-top: calc(var(--face) * .62); font: 700 34px var(--t-display); opacity: .5; }
 .t-seat { display: grid; gap: 16px; min-width: 0; }
@@ -230,7 +231,7 @@
 .t-door-head > .t-door-record { grid-area: 1 / 2 / span 3; display: grid; justify-items: end; gap: 10px; font-size: 17px; }
 .t-door-record:empty { display: none; }
 /* A low window: Play stays in sight while the decks scroll under it. */
-@media (max-height: 880px) and (min-width: 701px) { .t-door-foot { position: sticky; bottom: 0; z-index: 5; margin: 0 -48px; padding: 12px 48px; background: var(--t-ground); } .t-door { padding-bottom: 0; } }
+@media (max-height: 880px) and (min-width: 701px) { .t-door-foot { position: sticky; bottom: 0; z-index: 5; margin: 0 -48px; padding: 12px 48px; background: var(--t-ground); } .t-door { padding-bottom: 0; } .t-credit { margin: 0; padding-bottom: 14px; } }
 .t-continue { margin-right: auto; min-height: 52px; }
 .t-continue span { font-weight: 450; }
 .t-door-ai { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-right: 12px; }
@@ -277,8 +278,24 @@
   .t-lesson-steps i[data-is=now] { box-shadow: inset 0 0 0 2px var(--t-panel-ink); }
   .t-lesson > .t-button { grid-column: 2; min-height: 48px; padding: 0 13px; }
   .t-door-foot { gap: 10px; } .t-ways { flex: 1 0 100%; gap: 8px; } .t-ways > .t-button { min-width: max-content; min-height: 52px; padding-inline: 14px; } .t-ways > .t-start { flex: 1 1 0; font-size: 22px; }
+  .t-credit { margin: 0; padding: 0 0 14px; text-align: left; }
   .t-door-ai { flex: 1 0 100%; order: 1; justify-content: space-between; margin: 0; } .t-door-ai > .t-button { min-height: 44px; }
   .t-continue { flex: 1 0 100%; }
+}
+@media (max-width: 380px) { .t-ways > .t-button.t-button { padding-inline: 8px; } .t-door-ai { column-gap: 8px; } .t-door-ai .t-watch { gap: 6px; font-size: 14px; } .t-door-head p { text-wrap: balance; } } /* three wide words on the narrowest phone */
+@media (max-height: 500px) and (min-width: 701px) { /* a phone on its side: the ways to begin take one line, and over it the decks lie whole in one row that slides */
+  .t-door { gap: 6px; padding-top: 8px; }
+  .t-table .t-door-head > .t-door-record { position: absolute; grid-area: auto; top: 8px; right: 48px; display: flex; align-items: center; gap: 18px; min-height: 44px; } /* on the line of the way out: the words of the game have the width of the page */
+  .t-door-head h1 { font-size: 36px; } .t-door-head p { margin-top: 2px; font-size: 15px; line-height: 1.25; max-width: none; text-wrap: balance; }
+  .t-table .t-door-seats { --face: 84px; align-self: start; gap: 20px; }
+  .t-seat { gap: 6px; } .t-seat-now { gap: 14px; } .t-seat-words small { font-size: 14px; line-height: 1.1; } .t-seat-words strong { font-size: 25px; } .t-seat-words p { margin-top: 3px; max-width: none; font-size: 15px; line-height: 1.2; }
+  .t-table:not([data-game=clankers]) .t-door-seats .t-seat-decks { position: relative; display: flex; gap: 8px; margin: 0 -8px; padding: 6px 8px 7px; overflow-x: auto; scrollbar-width: none; }
+  .t-table:not([data-game=clankers]) .t-door-seats .t-seat-decks:is(::before, ::after) { content: none; }
+  .t-table:not([data-game=clankers]) .t-door-seats .t-seat-deck { flex: 0 0 44px; width: 44px; height: 44px; aspect-ratio: auto; translate: none; } .t-table:not([data-game=clankers]) .t-door-seats .t-seat-deck > span:last-child { display: none; } /* no name fits: the chosen one's stands over the row. Clankers has room beside its robots (door.css there) */
+  .t-seat-deck .t-record-deck { --sign: 14px; top: 3px; right: 3px; gap: 1px; }
+  .t-door-foot { flex-wrap: nowrap; padding-block: 8px; }
+  .t-door-ai { flex: 1 1 auto; flex-wrap: nowrap; gap: 10px; margin: 0; } .t-door-ai > .t-button { min-height: 44px; padding-inline: 12px; } .t-door-ai .t-watch { font-size: 14px; }
+  .t-ways > .t-button.t-button { min-width: max-content; min-height: 48px; padding-inline: 16px; } .t-ways > .t-start { font-size: 21px; }
 }
 
 @keyframes t-in { from { opacity: 0; } }
@@ -303,7 +320,11 @@
 .t-guest-wait i { width: 10px; height: 10px; border-radius: 50%; background: currentColor; animation: t-guest-wait 1.4s ease-in-out infinite; }
 .t-guest > .t-button { align-self: flex-start; }
 .t-watch { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; cursor: pointer; }
-.t-watch input { width: 20px; height: 20px; accent-color: var(--t-accent); }
+.t-watch input { appearance: none; display: grid; place-content: center; flex: none; box-sizing: border-box; width: 24px; height: 24px; margin: 0; border: 2px solid color-mix(in srgb, currentColor 62%, transparent); border-radius: 6px; background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; cursor: pointer; } /* in the hand of each door, and not the browser's own */
+.t-watch input::before { content: ''; width: 12px; height: 6px; border: solid currentColor; border-width: 0 0 3px 3px; translate: 0 -2px; rotate: -45deg; scale: 0; transition: scale .12s cubic-bezier(.3, 1.6, .5, 1); }
+.t-watch:hover input { border-color: currentColor; }
+.t-watch input:checked { border-color: var(--t-accent); background: var(--t-accent); color: var(--t-accent-ink); }
+.t-watch input:checked::before { scale: 1; }
 .t-said { position: absolute; z-index: 49; top: calc(var(--t-strip) + 10px); left: 12px; max-width: min(340px, 60%); padding: 10px 14px; border: 0; border-radius: 4px 16px 16px; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 6px 24px rgb(0 0 0 / .3); font: inherit; font-size: 15px; text-align: left; overflow-wrap: anywhere; cursor: pointer; animation: t-rise .2s cubic-bezier(.2, .8, .25, 1); }
 .t-said[data-side=you] { top: auto; bottom: 30%; }
 @keyframes t-guest-wait { 50% { opacity: .2; } }

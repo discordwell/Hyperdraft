@@ -395,9 +395,11 @@ def compare(h: House, lead: int, answer: int, place: int) -> tuple[bool, tuple[i
     return a > b, (a, b), "bigger"
 
 
-def _answered(h: House) -> None:
+def _answered(h: House, winner: Optional[int] = None) -> None:
     t = h.trick
     leads, t.numbers, t.why = compare(h, t.lead, t.answer, t.place)
+    if winner is not None:
+        leads = winner == h.leader
     t.winner = h.leader if leads else 1 - h.leader
     t.best, t.other = (t.lead, t.answer) if leads else (t.answer, t.lead)
     if h.events is not None:
@@ -571,6 +573,28 @@ def play(h: House, move: int) -> None:
         if ill is not None:
             _tell_sick(h, ill)
         _round_over(h)
+
+
+def once_more(h: House, move: int, winner: Optional[int] = None) -> House:
+    """A twin of ``h`` in which ``move`` is taken; an answer leaves the trick to ``winner``, whatever the numbers say."""
+    w = h.copy()
+    if w.phase != ANSWER:
+        play(w, move)
+        return w
+    w.trick.answer = move >> 2
+    w.hand[1 - w.leader].remove(move >> 2)
+    _answered(w, winner)
+    return w
+
+
+def powerless(h: House, cat: int) -> House:
+    """A twin of ``h`` in which the power of ``cat`` does nothing, nor what it does by lying there."""
+    twin = object.__new__(Cat)  # not made, or it would be the cat of that name from now on (``_CATS``)
+    twin.__dict__.update({**h.cats[cat].__dict__, "power": Power(), "mine": tuple(((at, 1),) for at in _AT), "theirs": ((), (), ())})
+    w = h.copy()
+    w.cats = {**h.cats, cat: twin}
+    add_up(w)
+    return w
 
 
 # ── Dealing ─────────────────────────────────────────────────────────────────
