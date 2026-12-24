@@ -4,7 +4,7 @@ import { icon } from './icons.js'
 /** Where a card is laid: [the sign, what its box says, what it is called]. The words of a card say which (`lies`, ../shadow/words.mjs), and a number where there is one. */
 export const LIES = {
   bay: ['On an open bay', () => 'She has three on each side, and each holds one thing.'],
-  bow: ['On an open bay, or at her bow', () => 'From a bay it runs straight out, from her bow straight ahead.'],
+  bow: ['On an open bay, or at her bow', () => 'From a bay it leaves straight out, from her bow straight ahead.'],
   lay: ['On an open bay, or out in space', (n) => `Up to ${n} spaces straight out from the bay.`],
   foe: ['On a foe', (n) => `One within ${n} spaces of her.`],
   her: ['On her', () => 'It works at once and takes no bay.'],

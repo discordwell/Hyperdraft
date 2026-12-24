@@ -28,7 +28,7 @@ function reachOf(t, p, g, swept) {
       const far = (a, b) => Math.abs(a - q.x) + Math.abs(b - q.y), [d, c] = body.map((c) => [far(...c), c]).sort((a, b) => a[0] - b[0])[0]; if (her.ships.some((o) => o !== q && far(o.x, o.y) < d)) continue
       const done = p.boards === sid(q) ? p.boarded : 0, side = sideBy(her, facing(c[0] - x, c[1] - y)); add(side, done + 1 >= K.boards ? K.bursts : 0, done + 1 < K.boards ? K.bursts : 0, true)
     }
-    if (sends) flies(x, y, x === p.x && y === p.y ? p.face : facing(x - p.x, y - p.y), CARDS.torpedo.run, t.parts.includes('magazine') ? PARTS.magazine.turns : 0, part !== null) // straight ahead, the way it came, or with a turn on the way; a torpedo of hers that lies there is gone by then
+    if (sends) flies(x, y, x === p.x && y === p.y ? p.face : facing(x - p.x, y - p.y), CARDS.torpedo.run, CARDS.torpedo.turns + (t.parts.includes('magazine') ? PARTS.magazine.turns : 0), part !== null) // straight ahead, the way it came, or with a turn on the way; a torpedo of hers that lies there is gone by then
   }
   const under = (cells) => cells.filter(([x, y]) => IN(x, y) && swept[y * W + x]).length, row = (dx, dy) => under(K.lays > 1 ? [[p.x, p.y], [p.x - dx, p.y - dy], [p.x + dx, p.y + dy]] : [[p.x, p.y]]), lays = K.lays && all.size ? CARDS.mine.hits * Math.max(row(1, 0), row(0, 1)) : 0 // where it lies now, once it goes
   return { id: sid(p), to, past: lays, near, leads: hits && K.leads }

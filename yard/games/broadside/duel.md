@@ -225,7 +225,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Gun Deck | every loaded gun works every turn without an order, within three spaces (since 23 December; before that it gave two guns every turn) | +2.0 (24 pairs, 1.0 either way) |
 | Ram | denies nothing, hits harder | +1.5 in the ram deck (80 pairs, 0.6 either way); −1.9 with 2 armor less at her bow, as it was until 23 December |
 | Standing Patrol, Standing Escort | give one laying before the first turn | 0.4, -0.1 |
-| Magazine | 2 more on every torpedo, and each turns once toward the other great ship | finished torpedo deck, act 3, hull margin a match: −1.6; two lying ready and 2 more, without the turn, −9.3; all three −1.8 (23 December) |
+| Magazine | 2 more on every torpedo, and each turns once more toward the other great ship (a Torpedo twice, since 24 December) | finished torpedo deck, act 3, hull margin a match: −1.6; two lying ready and 2 more, without the turn, −9.3; all three −1.8 (23 December) |
 | Launch Rail | gives a turn: a ship is there a turn sooner | 0.3 |
 | Repair Crew | returns a bay and what lay in it, and gives the order that sends a ship out again | 0.85 on decks of act 1 and early act 2 (96 pairs, 0.4 either way); 0.5 while what lay there was lost |
 | Mine Rack | gives a Mine in the hand every second turn | 0.0 (120 pairs in four decks, 0.7 either way), and no more with one every turn; left behind her every second turn 0.0 to 0.2 |
@@ -304,3 +304,15 @@ Orders given by turn, the strongest player, 36 matches an act, after that:
 | Act 3 | 2.9 | 2.5 | 2.2 | 2.4 | 2.5 | 2.4 | 2.2 | 1.6 | 1.5 | 2.0 | 2.0 | - |
 
 Why one is left over (counted before the order to a ship): **a Torpedo is in the hand and he is not where it would go**, in 100 of 100 such turns in act 1, 98 in act 2, 80 in act 3. Five ships are out in 12, 31 and 59 of 100. Nothing at all can be laid in 0, 1 and 6. A deck of twelve has run dry by then: the ships are out or lost, the guns lie in their bays, and what is left to draw are three Torpedoes.
+
+**So a Torpedo turns once toward the other great ship, and a Gun that lies alone on its side brings 5** (letter 53 of the lead, 24 December: "three or four of five cards are of no use against a great ship"). Both were the upgrades until then; now a Torpedo+ runs four spaces a turn, a Gun+ brings 4 (6 alone), and with a Magazine a Torpedo turns twice. His cards are the same cards and grew as well. The same matches before and after, on Hard:
+
+| | First deck, 42 matches | Decks of act 1, 48 | Decks of act 2, 48 |
+|---|---|---|---|
+| Of 100 turns, those with an order left and a card in the hand it would have paid for | 35, now 25 | 20, now 19 | 21, now 23 |
+| Of 100 turns, those with a Torpedo in the hand that could only miss | 31, now 18 | | |
+| Torpedoes laid a match | 3.1, now 6 | 3.4, now 4.5 | 2.9, now 3.6 |
+| Of 100 laid, those that hit him | 26, now 28 | 18, now 21 | 22, now 23 |
+| Hull she loses | 6.6, now 4.2 | 1.9, now 2.6 | 3.0, now 3.7 |
+
+With the first deck a Gun does him 1.9 where it did 0.6. What still lies there is a Torpedo while loaded guns fill the side he is on. Near is still better than far: sent from within six spaces (middle to middle) 67 to 83 of 100 hit him, from seven to ten 15 to 36, from further off fewer than 20. No captain left his measure (act 1: 216 pairs, +0.1 hull, 0.24 either way; act 2: 252 pairs, −0.1, 0.27; act 3: 90 pairs, +0.3, 0.37), so no hull and no deck was changed. An upgrade is still worth its foundry: all Torpedoes made Torpedo+ save 1.7 hull a match, a Magazine 3.0 (21 pairs each, 0.6 either way).
