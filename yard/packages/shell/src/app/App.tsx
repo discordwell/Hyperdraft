@@ -21,7 +21,7 @@ import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } fro
 import { EXPLANATION } from "../ui/explain.ts";
 import { drags, putDown } from "../ui/drag.ts";
 import type { PressAt } from "../ui/again.ts";
-import { swallowReleaseClick, useOpenedByPress } from "../ui/click.ts";
+import { swallowReleaseClick, useOpenedByPress, useStepsOnce } from "../ui/click.ts";
 import { isKept } from "../ui/kept-press.ts";
 import { Settling, clickSettled, keySettled, pressSettled, watchKeys, watchSettling, wouldTake } from "../ui/settle.ts";
 import { useFinished } from "./finished.ts";
@@ -636,6 +636,7 @@ export function App() {
 
   useNextPictures(store, snap.obs, intro);
   useFinished(s.jump ?? 0);
+  useStepsOnce(store.lastTaken(), () => store.interceptsInput());
 
   // What the fights are drawn with comes behind the title and the introduction's pictures (main.tsx), and at once when he
   // goes on to the run. A fight he comes to first says it is on its way, in place of a page with nobody on it; a page of the
