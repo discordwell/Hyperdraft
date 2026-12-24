@@ -262,6 +262,9 @@ export function dimmer(root: THREE.Object3D): (light:number) => void {
   };
 }
 
+/** What a blow has to end within to have landed on a figure, in its own heights: so far beside its middle, and so high over its feet. */
+const ON_IT = { across: .75, low: .15, high: .9 } as const;
+
 /** How long a figure takes to turn to the lens, and back, in ms (2026-12-23, as asked: "within 150 ms"). */
 const TO_THE_LENS = 130;
 
@@ -561,8 +564,20 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const gait = (id:string, key:string) => (cast.get(id) ?? figureOf(id,key)).gait ?? null;
   /** How far before its middle the blow of the figure standing as `id` ends, in the units it is built in, or null where it does not say. */
   const reach = (id:string, key:string, using:string|null, by:Swing|null, to:Aimed|null = null) => (cast.get(id) ?? figureOf(id,key)).reach?.(using,by,to) ?? null;
-  /** Where the blow of the figure standing as `id` ends now, in the world, or null where it does not say. */
-  const tipOf = (id:string):THREE.Vector3|null => cast.get(id)?.tip?.(new THREE.Vector3()) ?? null;
+  /**
+   * Where the blow of the figure standing as `by` ends now on the one standing as `id`, in the world: never under its
+   * feet nor over its head. Null where it does not say, and where what it did reached that one from afar.
+   */
+  function metAt(by:string, id:string):THREE.Vector3|null {
+    const end = cast.get(by)?.tip?.(new THREE.Vector3()) ?? null, struck = cast.get(id);
+    if (end === null || !struck) return null;
+    const {low,high} = struck.body, tall = high-low, [across,up] = struck.stands;
+    struck.group.updateMatrixWorld(true);
+    struck.group.worldToLocal(end);
+    if (Math.abs(end.x-across) > ON_IT.across*tall) return null;
+    end.y = THREE.MathUtils.clamp(end.y,up+low+ON_IT.low*tall,up+low+ON_IT.high*tall);
+    return struck.group.localToWorld(end);
+  }
   /** Has the light of the blow on the figure standing as `id` stand at a point of the world, or on its middle. */
   const lightAt = (id:string, at:THREE.Vector3|null) => cast.get(id)?.lightAt(at);
   /** Whether the figure standing as `id` strikes with its own body. */
@@ -663,7 +678,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,look,lens,sees,place,rename,plays,gait,falls,rises,strikes,answers,watches,reach,tipOf,lightAt,lifted,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
+  return {size,look,lens,sees,place,rename,plays,gait,falls,rises,strikes,answers,watches,reach,metAt,lightAt,lifted,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);

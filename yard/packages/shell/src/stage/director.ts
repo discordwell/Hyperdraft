@@ -238,11 +238,12 @@ export type Told = {
   /**
    * Its blow: from 0 at rest to .5 drawn back to its furthest, there on its way to whom it strikes, to 1 as it lands (from
    * one blow of several to the next, back to .5 and up to 1 again); how much of it is still on it afterwards, 1 to 0; how it
-   * strikes, and what with, where the game has said (game.ts Beat "attack" `with`). For one that strikes with its own body
-   * (`Cast.strikes`) also how far through the time it is held there it is, 0 to 1; how far the stage has carried it since it
-   * set out for the blow, and since that landed, in its heights, forward; how far a Block has thrown it off, 0 to 1; and how
-   * much higher than it the one it strikes stands, and how tall that one is, in its heights. An act of its own that strikes nobody is one too, where it
-   * has a word: `at` 1 is the middle of it. `again`: it has struck already, and this is the next blow of several.
+   * strikes, and what with, where the game has said (game.ts Beat "attack" `with`); and once it is on its way, how much
+   * higher than it the one it strikes stands, and how tall that one is, in its heights. For one that strikes with its own
+   * body (`Cast.strikes`) also how far through the time it is held there it is, 0 to 1; how far the stage has carried it
+   * since it set out for the blow, and since that landed, in its heights, forward; and how far a Block has thrown it off,
+   * 0 to 1. An act of its own that strikes nobody is one too, where it has a word: `at` 1 is the middle of it. `again`: it
+   * has struck already, and this is the next blow of several.
    */
   readonly swing?: { readonly at: number; readonly left: number; readonly by?: Swing; readonly with?: string; readonly held?: number; readonly went?: number; readonly gone?: number; readonly off?: number; readonly rises?: number; readonly tall?: number; readonly again?: true };
   /** It shoots or throws from where it stands: how far it is into that is the stage's own `attack`. */
@@ -2095,7 +2096,7 @@ export class Director {
     // With motion off one that strikes with its own body is in the blow as it lands for as long as its pose is.
     if (this.reduced) return this.byItself(r) && r.throws !== null && r.pose.at(t) === this.strikePose(r) ? { swing: { at: 1, left: 1, held: 1, by: r.throws, ...(r.using === null ? {} : { with: r.using }) } } : null;
     const w = r.walk, swung = this.swungAt(r, t), using = swung === null || r.using === null ? swung : { ...swung, with: r.using };
-    const swing = using === null || !(this.byItself(r) || r.pulls) ? using : { ...using, ...this.carriedIn(r, t), ...(r.swung!.on ? { again: true as const } : {}) };
+    const swing = using === null ? null : this.byItself(r) || r.pulls ? { ...using, ...this.carriedIn(r, t), ...(r.swung!.on ? { again: true as const } : {}) } : { ...using, ...this.aimedIn(r, t) };
     const x = (at: number): number => r.slot.at(at) + r.side * r.lunge.at(at);
     const steps = w !== null && w.own === true && t >= w.t0 && t < w.t1 ? { at: (t - w.t0) / w.period, of: Math.round((w.t1 - w.t0) / w.period), way: x(w.t1) < x(w.t0) ? (-1 as const) : (1 as const), gone: Math.abs(x(t) - x(w.t0)) / r.height, all: Math.abs(x(w.t1) - x(w.t0)) / r.height, ...(r.leaveAt === null ? {} : { off: true as const }) } : null;
     // A shot, a throw, and a strike it is only shown in (Beat "pose") have no way to her: its body goes by the stage's own `attack`. One that
@@ -2116,11 +2117,18 @@ export class Director {
     return since >= SWING_LEFT_MS ? null : { at: 1, left: 1 - Math.max(0, since) / SWING_LEFT_MS };
   }
 
+  /** Whom its blow is at, once that is on its way: how high that one stands and how tall it is (`aimed`). */
+  private aimedIn(r: Rig, t: number): { readonly rises?: number; readonly tall?: number } {
+    if (t < r.swung!.goes) return {};
+    const v = this.victim(r);
+    return v === undefined ? { rises: 0 } : this.aimed(r, v);
+  }
+
   /** What one that strikes with its own body is told of its blow beside how far through it it is (`Told.swing`). */
   private carriedIn(r: Rig, t: number): Pick<NonNullable<Told["swing"]>, "by" | "held" | "went" | "gone" | "off" | "rises" | "tall"> {
     const w = r.swung!, landed = r.landed !== null && r.landed.t >= w.blow - 1 ? r.landed : null, by = r.throws ?? "raise";
     if (t < w.goes) return { by };
-    const v = this.victim(r), to = v === undefined ? { rises: 0 } : this.aimed(r, v);
+    const to = this.aimedIn(r, t);
     const at = (when: number): number => r.lunge.at(when) / r.height, blow = landed?.t ?? w.blow, went = at(Math.min(t, blow)) - at(w.goes);
     if (t < blow) return { by, went, ...to };
     const until = landed === null ? (w.shown ?? blow) : landed.t + landed.hs;
