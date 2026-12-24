@@ -13,9 +13,9 @@ export const ONE_MORE_CRISP: DealFile = {
   sets: { [`cards.${PREFIX}buffering.says`]: `When this comes up your turn is over, and the cage bursts whatever your bars. It is never one of the first ${numberWord(CRISP.safe)} cards of a turn.` },
   // What is worth its draw alone, keeps a card for later or asks for the others in his hand: the next card comes up
   // anyway, a card draws nothing past it, and there are no others. Got Your Nose! is better upgraded by its draw alone,
-  // and Hold It In has no other card to save up from.
+  // Hold It In has no other card to save up from, and a card he picks from a page would be a second one in his hand.
   leaves: [
-    ...(["read_rules", "previously_on", "head_count", "check_locks", "give_away", "sneak_peek", "night_shift", "cardboard_box", "encore", "triple_dog", "wait_for_it", "turn_it_up", "going_live", "jumble_sale", "megaphone", "clear_shelves", "warehouse", "gift_card", "got_your_nose", "hold_it_in", "just_a_rehearsal"] as const).map(kindId),
+    ...(["read_rules", "previously_on", "head_count", "check_locks", "give_away", "sneak_peek", "night_shift", "cardboard_box", "encore", "triple_dog", "wait_for_it", "turn_it_up", "going_live", "jumble_sale", "megaphone", "clear_shelves", "warehouse", "gift_card", "got_your_nose", "hold_it_in", "just_a_rehearsal", "big_reveal", "bury_tape", "free_samples"] as const).map(kindId),
     ...(["clipboard", "prize_wheel", "popper", "commentary", "teleprompter", "turnstile", "sticky_note"] as const).map(trophyId),
   ],
 };

@@ -70,8 +70,10 @@ export const MEN: Readonly<Record<string, Own>> = {
   agnes_bloor: { hp: 1, hit: 1 }, ore_car_man: { hp: 1, hit: 1 }, jimmy_zelenko: { hp: 1, hit: 1 }, miss_vera_toole: { hp: 1, hit: 1 }, old_tuesday: { hp: 1, hit: 1 },
   // His health is traded for yours.
   man_in_the_glass: { hp: 1 },
+  // Any symbol goes on him too once he has been told, so he stands longer than the rest of his row (dsl.ts `defeatOrLay`).
+  soldier_dace: { hp: 1.3, hit: 1.3, meanwhile: 12 },
   // What they gather up as they go, or who comes to them, does the rest.
-  soldier_dace: { hp: 1.1, hit: 1.3, meanwhile: 12 }, lonnie_pike: { hp: 1.3, hit: 1.25 }, mayor_hale_special: { hp: 1.1, hit: 1.5 }, amos_crale: { hp: 1.3 },
+  lonnie_pike: { hp: 1.3, hit: 1.25 }, mayor_hale_special: { hp: 1.1, hit: 1.5 }, amos_crale: { hp: 1.3 },
   // Beaten, he ends his case, and a strong deck needs no more than that: they stand longer, and what they do lands.
   ezra_lott: { hp: 1.9, hit: 1.6 }, valentine_orr: { hp: 1.8 }, penhallow: { hp: 1.6, hit: 1.4 },
   // Felled together on turn 2 or 3 they left nobody to spend a card on, and the room asked nothing. Now somebody still stands on turn 3, and the steps are as quick a way out.

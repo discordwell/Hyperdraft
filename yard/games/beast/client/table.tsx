@@ -1599,6 +1599,9 @@ export function forThisFight(o: Pick<Observation, "run"> | null, uid: number | u
   return { tag: made.gone === true ? "GONE" : "THIS FIGHT", line: `For this fight: ${nameList(said)}.` };
 }
 
+/** What equal cards share, by which they stand once in a list with their count: the card, its tier, and what this fight made of it. */
+export const likeOf = (o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier"> & { readonly uid: unknown }): string => `${c.card} ${c.tier} ${forThisFight(o, c.uid as number)?.line ?? ""}`;
+
 /** A card's face at its tier, or null for a card never played (junk) or one the pack lacks. */
 export function faceDef(o: Pick<Observation, "run"> | null, c: OfCard) {
   const def = defOf(o, c.card as string);
@@ -1667,7 +1670,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   scareByPush: { glyph: "scare", per: "push", as: "share" },
   scareByStatuses: { glyph: "scare", per: "mark" },
   doubleFright: { glyph: "scare", bare: true },
-  reveal: { glyph: "scare", per: "hype" },
   rattle: { glyph: "scare", bare: true },
   bars: { glyph: "bars" },
   barsByHype: { glyph: "bars", per: "hype" },
@@ -1709,7 +1711,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   // The pool's words (A3 r1 and r2; mechanics/types.ts `POOL_WORDS`), each on the glyph of what it gives or counts. A
   // word that only takes a mark off draws nothing here, and its card's words say it. Regression (ask A3-r2-client-moved, 2026-12-18): Peer Pressure,
   // aimed since A3 r2 and frightening 3 more for each head in the cage, showed its 2 and dropped its 3 a head.
-  starLoose: { glyph: "starstruck", bare: true },
   scareByStar: { glyph: "scare", per: "starstruck" },
   // The aims family's (2026-12-22): a card that hits more than once shows its hit and how many (`actsOf`).
   scareByAims: { glyph: "scare", per: "aimed" },
@@ -1718,7 +1719,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   prizeBack: { glyph: "gift", bare: true, and: { glyph: "scare", n: null, per: "hit" } },
   prizeAllBack: { glyph: "gift", bare: true, and: { glyph: "scare", n: null, per: "hit" } },
   scareByStars: { glyph: "scare", per: "starstruck" },
-  blockByLoose: { glyph: "block", per: "loose" },
   spookLoose: { glyph: "spooked", bare: true },
   hushNext: { glyph: "quiet", bare: true },
   // Hold It In: the others are quiet.
@@ -1751,7 +1751,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   halfHold: { glyph: "hold" },
   scareByUsed: { glyph: "scare", per: "exhausted" },
   barsByUsed: { glyph: "bars", per: "exhausted" },
-  hypeByUsed: { glyph: "hype", per: "exhausted" },
   scareLooseByUsed: { glyph: "scare", per: "exhausted" },
   blockByUsed: { glyph: "block", per: "exhausted" },
   // Down the Chute: he draws what he gives, and how many he chooses, so its glyph stands with no number.
@@ -1820,6 +1819,11 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   tug: { glyph: "bars", per: "push", as: "share" },
   swap: { glyph: "runs", bare: true },
   swapNear: { glyph: "runs", bare: true },
+  // The three that open a page to pick from (2026-12-24): each card picked goes to his hand, as one drawn does.
+  pickDraw: { glyph: "draw", per: "hype", as: "every" },
+  pickUsed: { glyph: "draw" },
+  pickNew: { glyph: "draw", n: 1 },
+  pickNewBetter: { glyph: "draw", n: 1 },
   // The three door cards (2026-12-24): what is in the cage waits, one push alone counts, a burst frightens by the push.
   ajar: { glyph: "waits", bare: true },
   barsNextByHeads: { glyph: "bars", per: "cage" },

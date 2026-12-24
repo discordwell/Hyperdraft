@@ -385,12 +385,11 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     expect([cageIn(after).bars, cageIn(after).hype]).toEqual([num("crowd_barrier", t, "bars") + 3 * num("crowd_barrier", t, "barsByHype"), 3]);
   },
   big_reveal: (t) => {
-    const { s, uid } = one("eyes", "big_reveal", t, (es, c) => {
-      c.hype = 2;
-      putIn(es, c, es.enc.enemies[1]!.uid);
-    });
-    const after = play(s, uid).state;
-    expect([moved(s, after, thingAt(s, 0)), cageIn(after).panic, cageIn(after).hype]).toEqual([opt("big_reveal", t, "scareLoose") + 2 * num("big_reveal", t, "reveal") + loud("big_reveal", t), {}, 0]);
+    const price = num("big_reveal", t, "pickDraw");
+    const { s, uid } = one("eyes", "big_reveal", t, (_es, c) => void (c.hype = price + 1), { filler: 10 });
+    const open = play(s, uid).state, wanted = read(open).enc.piles.unseen.at(-1)!;
+    const after = act(open, `chooseCard:${wanted}`).state;
+    expect([cageIn(open).hype, cageIn(after).hype, read(after).enc.piles.hand.at(-1)!.uid]).toEqual([price + 1, 1, wanted]);
   },
   cool_down: (t) => {
     const { s, uid } = one("eyes", "cool_down", t, (_es, c) => void (c.hype = 2));
@@ -575,10 +574,10 @@ describe("the trophies the cage reads as a card plays and a door shuts (synthesi
   });
 
   // T5 r5 triage F7: it frightened by all of it, a cash-in that kept half its fuel; a converter reads what it spends.
-  it("Confetti Cannon: The Big Reveal spends half his Hype and frightens by the half it spent, and what runs in frightens the rest", () => {
-    const { s, uids } = opening("eyes", [["big_reveal", 0]], (_es, c) => void (c.hype = 4), { trophies: ["confetti"] });
+  it("Confetti Cannon: Cool Down spends half his Hype and gives Block by the half it spent", () => {
+    const { s, uids } = opening("eyes", [["cool_down", 0]], (_es, c) => void (c.hype = 4), { trophies: ["confetti"] });
     const after = play(s, uids[0]!).state;
-    expect([cageIn(after).hype, moved(s, after, thingAt(s, 0))]).toEqual([2, opt("big_reveal", 0, "scareLoose") + 2 * num("big_reveal", 0, "reveal") + loud("big_reveal", 0) + PLAIN.confetti.fright]);
+    expect([cageIn(after).hype, block(after) - block(s)]).toEqual([2, opt("cool_down", 0, "block") + 2 * num("cool_down", 0, "cooldown")]);
   });
 
   // T5 r6: the Chalk landed at the door, so a door at the turn's end raised Fright by the turn (content.counts-explained).

@@ -60,6 +60,8 @@ export type EncSim = Sim & {
    * what several questions need is worked out once and kept here. Absent wherever anything may change.
    */
   still?: Still | undefined;
+  /** The card taken from a list before the card that asks was played, and what was laid out there, until its word asks (engine/pick.ts). */
+  picked?: { readonly card: CardUid; readonly laid: readonly CardUid[] } | undefined;
 };
 
 /** What is kept of a fight while it is only asked about: what is in force (engine/in-force.ts), and whom a hand can reach (engine/lookup.ts). */
@@ -119,10 +121,12 @@ export type TextCtx = {
    */
   readonly voice?: "you" | "it";
   /**
-   * A card in your hand: a counted number keeps its rule beside it ("Draw 2 cards (1 for each enemy about to attack)"),
-   * so the card says what it grows with and not only what it comes to now.
+   * A card in your hand: it says what playing it now does and no more (Fill what goes anywhere), and names what it will
+   * take or change places with. How a counted number is worked out is said beside it (`HandCardView.rule`).
    */
   readonly inHand?: true;
+  /** The thing being worded lowers the spend limit, so one card may be all there is to spend (rule 29). */
+  readonly oneIsEnough?: boolean;
 };
 
 /** One hit as it landed: its target, the amount before Block, and the target's statuses as it landed. */
@@ -159,8 +163,11 @@ export type CaseGoals = {
    * then checks for victory.
    */
   readonly settle: (es: EncSim) => void;
+  /** Somebody mended, stood up or came in, and nothing has settled since: what is asked of him is worked out anew. */
+  readonly renew: (es: EncSim) => void;
   /** "2 of lens or book", "Defeat Big Sal", "Defeat the Ragpicker, or 3 of lips or book". */
-  readonly describeStep: (game: Game, def: StepDef) => string;
+  /** `placed`: what lies on it, for a step whose words count it (a man's own, while any symbol goes on him). */
+  readonly describeStep: (game: Game, def: StepDef, placed?: number) => string;
   readonly describeGoal: (game: Game, goal: Goal) => string;
 };
 

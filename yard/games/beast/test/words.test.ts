@@ -245,7 +245,7 @@ describe("a card's words under the trophies the run holds (TT-4)", () => {
   const under = (k: KindKey, held: readonly string[]): string => cardTextAt({ game: pack, combat: null, voice: "you", relics: held.map((t) => `${PREFIX}${t}`) } as never, pack.content.cards[kindId(k)]!, 0);
   it("says each number a held trophy sets, and the printed number with none held", () => {
     const cases: readonly [KindKey, string, string, string][] = [
-      ["big_reveal", "confetti", "Spend all your Hype", "Spend half your Hype"],
+      ["cool_down", "confetti", "Spend all your Hype", "Spend half your Hype"],
       ["unboxing", "second_camera", "+3 for each Hype. Loud 1.", "+6 for each Hype. Loud 2."],
       ["turn_it_up", "second_camera", "Draw a card for every 4 Hype.", "Draw a card for every 2 Hype."],
       ["jump_scare", "bullhorn", "Loud 3.", "Loud 4."],
@@ -430,6 +430,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     things: () => things,
     loseNerve: () => 0,
     useUpCard: () => {},
+    askPick: () => {},
     remake: () => false,
     biggestOn: () => 0,
     restoreNerve: () => {},

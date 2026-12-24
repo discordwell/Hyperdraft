@@ -345,14 +345,19 @@ export type SceneDef = {
 // Cases (rules 30-45, 60-62, 138-142, 183)
 
 /** `hardCount`: what it asks on Hard, where that is another number; a step in play holds the one that counts, as `count` (run/difficulty.ts asked). */
-export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty<Sym>; readonly count: number; readonly hardCount?: number };
+/**
+ * `worth`: symbols on a man himself, each worth so much of his health (`DefeatGoal.symbolWorth`). Never written in content: the
+ * case track puts this way beside his fall while his step takes them, and its `count` is how many symbols his health is.
+ */
+export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty<Sym>; readonly count: number; readonly hardCount?: number; readonly worth?: number };
 /**
  * Rule 35: an enemy of one type, or the one enemy shown under a fixed cast
  * name (rule 146), as the Water Tower's fence names the gate bull, one Yard
  * Bull of two.
  */
 export type DefeatTarget = EnemyId | { readonly cast: string };
-export type DefeatGoal = { readonly goal: "defeat"; readonly enemy: DefeatTarget };
+/** `symbolWorth`: once every other step of the case is full, any symbol goes on this one too, each worth so much of his health (mechanics case/lays.ts). */
+export type DefeatGoal = { readonly goal: "defeat"; readonly enemy: DefeatTarget; readonly symbolWorth?: number };
 /**
  * Something done, and no symbol pitched (docs/yard/four-dollars/fights.md, part 5): one hit of so much on him, him left
  * standing with so little health as your turn ends, him down in that turn and no other, so many cards played in a turn,

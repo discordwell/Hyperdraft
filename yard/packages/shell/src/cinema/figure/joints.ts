@@ -18,14 +18,18 @@ export type Door = { readonly door: number; readonly sway: number; readonly shut
 export type Hinge = { readonly on: string; readonly gape?: number; readonly breath?: number; readonly shut?: number; readonly late?: number };
 /** One who hangs in the air goes up and down by so much, in his heights, once in so many seconds. */
 export type Hover = { readonly rise: number; readonly every: number };
-/** A joint of a finger: what it is on, the line it shuts about, in the figure as its file has it, and how far, radians. */
-export type Curl = { readonly on: string; readonly about: readonly [number, number, number]; readonly most: number };
+/** A joint of a finger: what it is on, the line it shuts about, in the figure as its file has it, and how far, radians; `open`: how far it opens in place of that, where a hand painted shut has each of its joints open in its own way. */
+export type Curl = { readonly on: string; readonly about: readonly [number, number, number]; readonly most: number; readonly open?: number };
+/** A hand painted shut on what it holds, as far as `shut`, that keeps hold of it as he falls until `from` of that time is over, and is open so long after, a share of it as well. */
+export type Opens = { readonly shut: number; readonly from: number; readonly over: number };
 /** What rolls away from him as he falls (falls.ts): how big round it is, how far from its joint its middle is, which way its flat looks as he stands, how far it goes, in his heights, and how far round it comes on its way, radians. */
 export type Rolls = { readonly r: number; readonly from?: number; readonly face: readonly [number, number, number]; readonly far: number; readonly bend: number };
 /** A face, by the joints of it: how far each goes from where it is painted, in his heights, and is turned, degrees about each line. */
 export type Face = Readonly<Record<string, readonly [number, number, number, number, number, number]>>;
-type Says = { readonly tall?: number; readonly pocket?: Readonly<Record<string, string>>; readonly hover?: Hover; readonly curls?: Readonly<Record<string, Curl>>; readonly faces?: Readonly<Record<string, Face>>; readonly blinks?: number; readonly ends?: string; readonly rolls?: Rolls; readonly sits?: number; readonly hinge?: Readonly<Record<string, Hinge>>; readonly holds?: Readonly<Record<string, string>>; readonly hangs?: Readonly<Record<string, Hangs>>; readonly crouch?: number; readonly kind?: string; readonly crawl?: { readonly root?: number }; readonly apart?: Readonly<Record<string, Apart["goes"]>>; readonly after?: Readonly<Record<string, readonly (readonly [at: number, x: number, y: number, z: number, tipped: number, round: number, turned: number])[]>>; readonly tips?: number; readonly wide?: Readonly<Record<string, number>>; readonly looks?: readonly Glance[] };
+type Says = { readonly tall?: number; readonly pocket?: Readonly<Record<string, string>>; readonly hover?: Hover; readonly curls?: Readonly<Record<string, Curl>>; readonly faces?: Readonly<Record<string, Face>>; readonly blinks?: number; readonly ends?: string; readonly rolls?: Rolls; readonly sits?: number; readonly hinge?: Readonly<Record<string, Hinge>>; readonly holds?: Readonly<Record<string, string>>; readonly hangs?: Readonly<Record<string, Hangs>>; readonly crouch?: number; readonly kind?: string; readonly crawl?: { readonly root?: number }; readonly apart?: Readonly<Record<string, Apart["goes"]>>; readonly after?: Readonly<Record<string, readonly (readonly [at: number, x: number, y: number, z: number, tipped: number, round: number, turned: number])[]>>; readonly tips?: number; readonly nape?: number; readonly shut?: Readonly<Record<string, number>>; readonly letsAt?: readonly [from: number, over: number]; readonly bends?: Readonly<Record<string, readonly [number, number, number]>>; readonly wide?: Readonly<Record<string, number>>; readonly looks?: readonly Glance[] };
 
+/** Which hand, by the names of its joints. */
+type Side = 1 | -1;
 /** Which joint each is on, whatever side it is of. */
 const ON: Readonly<Record<string, string>> = { body: "hips", crown: "body", sleeve: "body", fore: "sleeve", fist: "fore", leg: "hips", shin: "leg", shoe: "shin" };
 const SIDE = /-?1$/;
@@ -40,6 +44,15 @@ export const glancesIn = (scene: THREE.Object3D): readonly Glance[] => saysOf(sc
 /** Whether what he holds keeps the side of it to us that it has as he stands, however his hand turns: `wide` says how much of that it goes along with, and of a quill it is nothing. */
 export const broadIn = (scene: THREE.Object3D): boolean => Object.values(saysOf(scene).holds ?? {}).some((thing) => saysOf(scene).wide?.[thing] === 0 && thing !== bearsIn(scene));
 export const tipsIn = (scene: THREE.Object3D): number => saysOf(scene).tips ?? 1;
+/** How much of what his trunk leans and turns his head goes along with: all of it where it is a bell set down on his shoulders, or there would be a gap under it. */
+export const napeIn = (scene: THREE.Object3D): number => saysOf(scene).nape ?? 0;
+/** What the file reckons his heights by. */
+export const tallIn = (scene: THREE.Object3D): number | null => saysOf(scene).tall ?? null;
+/** Which hands of his keep hold of what they have as he falls, and when they let go of it. */
+export function opensIn(scene: THREE.Object3D): Readonly<Partial<Record<Side, Opens>>> | null {
+  const { shut, letsAt } = saysOf(scene);
+  return shut === undefined || letsAt === undefined ? null : Object.fromEntries(Object.entries(shut).map(([hand, far]) => [hand.endsWith("-1") ? -1 : 1, { shut: far, from: letsAt[0], over: letsAt[1] }]));
+}
 /** For a body of rings on many feet (crawl.ts): which of its rings stays where it is as its front goes up, counted from its head. Null for any other. */
 export type Crawl = { readonly root: number };
 export const crawlIn = (scene: THREE.Object3D): Crawl | null => {
@@ -49,15 +62,19 @@ export const crawlIn = (scene: THREE.Object3D): Crawl | null => {
 /**
  * How a thing goes its own way as he falls, a piece of what he bore, a staff he lets go of that stands on by itself, a hat:
  * at such a share of that time (0 to 1), how far it is from its place as he stands, ahead of him (below 0), up and to the one
- * who plays, in his heights; how far its top has gone over ahead of him, and to the one who plays, degrees. Until the first
- * of them it is his. `tips`: it is laid over to the one who plays after it was turned, and not before.
+ * who plays, in his heights; how far its top has gone over ahead of him, and to the one who plays, and how far it is turned
+ * about its upright, degrees. Until the first of them it is his. `tips`: it is laid over to the one who plays after it was
+ * turned, and not before. A hand of his may go so as well, with its arm after it: `elbow` is the way his elbow is then.
  */
-export type Apart = { readonly goes: readonly (readonly [at: number, x: number, y: number, z: number, turned: number, tipped: number])[]; readonly tips: boolean };
+export type Apart = { readonly goes: readonly (readonly [at: number, x: number, y: number, z: number, turned: number, tipped: number, round?: number])[]; readonly tips: boolean; readonly elbow?: readonly [number, number, number] };
 export function apartIn(scene: THREE.Object3D): Readonly<Record<string, Apart>> {
-  const { apart = {}, after = {} } = saysOf(scene);
+  const { apart = {}, after = {}, bends = {} } = saysOf(scene);
   return Object.fromEntries([
     ...Object.entries(apart).map(([name, goes]): [string, Apart] => [name, { goes, tips: false }]),
-    ...Object.entries(after).map(([name, all]): [string, Apart] => [name, { goes: all.map(([at, x, y, z, tipped, , turned]) => [at, x, y, z, turned, tipped] as const), tips: true }]),
+    ...Object.entries(after).map(([name, all]): [string, Apart] => {
+      const elbow = bends[`${name.replace("fist", "sleeve")} down`];
+      return [name, { goes: all.map(([at, x, y, z, tipped, round, turned]) => [at, x, y, z, turned, tipped, round] as const), tips: true, ...(elbow === undefined ? {} : { elbow }) }];
+    }),
   ]);
 }
 /** The joint of a thing he bears in one hand while his other has what he strikes with, and that is no half of that: a frame he stands in, a door. */

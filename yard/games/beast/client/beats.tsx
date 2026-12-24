@@ -1153,7 +1153,9 @@ function boxFlight(e: Of<"cardMoved">, cue: EventCue, at: At): { readonly from: 
     if (at.level !== "off" && greyMan(at) !== null) return { from: ZONE_OF[e.from], to: ZONE.palm };
   }
   const boxed = e.to === "exhausted" && next !== undefined && next.e === "mech" && next.by === CAGE && next.ev === "turn:boxed";
-  return { from: e.from === "exhausted" ? ZONE.box : ZONE_OF[e.from], to: boxed ? ZONE.box : ZONE_OF[e.to] };
+  // One taken back from among those used up comes from their pile (Lost Episodes), and from the box only what lay in it.
+  const inBox = e.from === "exhausted" && at.before?.screen.view === "encounter" && (at.before.screen.standing ?? []).includes(e.card);
+  return { from: inBox ? ZONE.box : ZONE_OF[e.from], to: boxed ? ZONE.box : ZONE_OF[e.to] };
 }
 
 function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
@@ -1276,9 +1278,11 @@ function aimOf(play: Block<BeastEvent>, at: At): number | null {
  * until it does (`ran`).
  */
 function playBeats(play: Block<BeastEvent>, at: At): readonly Beat[] {
+  const uid = cardOf(play);
+  // A card that only opened its page to pick from, and one left there, is still in his hand: he does nothing yet.
+  if (uid === null && flat(play).every((e) => isCage(e, "picks:laid"))) return [];
   const face = faceOf(play, at);
   const scare = scareOf(play, at);
-  const uid = cardOf(play);
   // With motion off he goes nowhere: the pose he always had.
   const act = face === null || at.level === "off" ? null : actNamed(artSlug(face.card));
   const goes = act === null || !goesTo(act) || scare !== null ? null : aimOf(play, at);

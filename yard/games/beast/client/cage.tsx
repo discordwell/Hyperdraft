@@ -1649,8 +1649,8 @@ export function CageCounts(props: CageCountsProps) {
 
 /** What Hype says while no card in the deck reads it: what turns it into something, and that none is held yet. */
 /**
- * What the cards that read Hype turn it into, by the cage's words that read it: Fright (Worth the Hype, The Big Reveal), bars,
- * Block (Cool Down) and cards drawn (Trending). Regression (G2 r2 p0, the first-timer 7, 2026-12-17): Hype's hover
+ * What the cards that read Hype turn it into, by the cage's words that read it: Fright (Worth the Hype), bars,
+ * Block (Cool Down) and cards drawn (Trending) or picked (The Big Reveal). Regression (G2 r2 p0, the first-timer 7, 2026-12-17): Hype's hover
  * left out the cards Trending draws for it.
  */
 export const HYPE_INTO = "Fright, bars, Block or cards drawn";

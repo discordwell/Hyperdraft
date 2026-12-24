@@ -907,7 +907,7 @@ function draw(s: CageState, port: CagePort, ctx: RuleCtx, n: number, deal = fals
 }
 
 /**
- * Spend his Hype (The Big Reveal, Cool Down): returns the Hype spent, which is what the card reads ("for each Hype
+ * Spend all his Hype (Cool Down, Premiere Night): returns the Hype spent, which is what the card reads ("for each Hype
  * spent"; promise 17, a converter spends what it reads). Confetti Cannon spends half, rounded down, and keeps the rest
  * for the readers that do not spend it (Worth the Hype, Crowd Barrier, Star Power) and for Go Viral. T5 r5 triage F7: the
  * card read all of it while spending half, so Cool Down under Confetti gave 33 Block for 5 Hype spent, a cash-in that
@@ -1195,9 +1195,6 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       return;
     case "barsByHype":
       addBars(s, port, ctx, n * hypeRead(s, ctx));
-      return;
-    case "reveal":
-      frightenLoose(s, port, ctx, n * spendHype(s, port, ctx));
       return;
     case "cooldown": {
       const block = n * spendHype(s, port, ctx);
