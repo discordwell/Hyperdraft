@@ -44,7 +44,7 @@ export interface Struck {
 /** Until a blow has got there, everybody stands as before it: nobody loses a part, or falls, while the other still draws back. */
 function useStanding(board: Clankers, { beat, beatMs }: BoardProps<Clankers>['table']): { board: Clankers; struck: Struck | null; there: boolean } {
   const stood = useRef(board), [done, setDone] = useState<typeof beat>(null), told = useRef<Struck | null>(null);
-  if (told.current?.beat !== beat) told.current = beat && !still() ? { beat, blow: isBlow(beat, stood.current) || !!(beat as Beat & Blow).thrown, clock: timesOf(beat, stood.current, beatMs) } : null;
+  if (told.current?.beat !== beat) told.current = beat && !still() ? { beat, blow: isBlow(beat, stood.current) || !!(beat as Beat & Blow).thrown || !!(beat as Beat & Blow).fires, clock: timesOf(beat, stood.current, beatMs) } : null;
   const struck = told.current, waits = beat !== done && struck ? struck.clock.gives : 0;
   useLayoutEffect(() => {
     if (!waits) return;

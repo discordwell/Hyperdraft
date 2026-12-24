@@ -6,7 +6,7 @@ import { still } from '../../kit/motion';
 import { dust, footOf, jolt } from './grit';
 import { hollow, laid, flat, type Block } from './layout';
 import { artWidth } from './paintings';
-import { isHeld, worksThere } from './held';
+import { isHeld, pointsOut, worksThere } from './held';
 import { useLifted, useLifts, type Lifted } from './Rises';
 import { Sign } from './signs';
 import { Breaks, Chip, EndsSays, panOf, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useEnds, useSolid, useStopped } from './Slab';
@@ -305,7 +305,7 @@ function Monster({ id, side, slot, row, ghost, fight, lift }: { id: string; side
 }
 
 export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean }) {
-  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), card = useCard(id, ghost), wait = useWait(), costs = useEnds(ghost && !card?.up ? 'set' : null);
+  const court = useCourt(), play = usePlay<DuelBoard>(), { board, table } = play, card = useCard(id, ghost), wait = useWait(), costs = useEnds(ghost && !card?.up ? 'set' : null);
   const own = useRef<HTMLDivElement>(null), ownWay = useLanding(id, own, card, ghost);
   const up = !!card?.up, link = board.chain.find((l) => l.card === id), away = up && (table.shows?.id === id || !!link) && isHeld(card, link?.by ?? side, board), live = up || !!card?.live, s = useSolid(court.back(side, slot, row, live));
   useTurned(id, own, card, ghost || away ? undefined : up ? 'up' : 'set');
@@ -315,7 +315,7 @@ export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side
     <Thing
       id={id} ghost={ghost} className="yg-block yg-back" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
       data-side={side} data-tone={card.hidden ? side : toneOf(card, side)} data-up={up ? '' : undefined} data-live={live ? '' : undefined}
-      data-guess={guess ? '' : undefined} data-own-way={ownWay || away ? '' : undefined} data-away={away ? '' : undefined} data-works={!ghost && worksThere(board, id) ? '' : undefined} data-stirs={ghost ? undefined : stirOf(board, wait, id)}
+      data-guess={guess ? '' : undefined} data-own-way={ownWay || away ? '' : undefined} data-away={away && !pointsOut(play) ? '' : undefined} data-works={!ghost && worksThere(board, id) ? '' : undefined} data-stirs={ghost ? undefined : stirOf(board, wait, id)}
     >
       <i className="yg-glim" />
       <div ref={own} className="yg-body">

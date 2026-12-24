@@ -142,7 +142,8 @@ CARDS = (
     weapon("BUZZSAW MK-III", 3, 5, 2, "Before its robot fights another, it cuts the outermost part off it.",
            on={"cuts": True}),
     weapon("Modular Railgun", 2, 3, 2, "", acts=(
-        C.Act("Move it to another robot of yours", _move_over, targets=_other_mounts),)),
+        C.Act("Move it to another robot of yours", _move_over, targets=_other_mounts,
+              lacks=lambda s, i, r, p: "No other robot of yours has a free mount" if len(s.seats[i].floor) > 1 else "You have no other robot"),)),
     weapon("Anvil Drone", 3, 4, 2, "Each time its robot attacks, +2 power for good.",
            on={"attacks": lambda s, i, r, p: setattr(p, "plus", p.plus + 2)}),
     weapon("Forge-Cannon", 4, 11, 3, "Each time its robot attacks, the outermost other part on it comes off.", size=2,

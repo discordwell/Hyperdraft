@@ -26,7 +26,7 @@ export function Known({ who }: { who: Who }) {
   return (
     <span className="mx-known" data-who={who} data-n={top.length}>
       {top.map((id, i) => (
-        <span key={id} data-look={id} style={{ '--nth': i, zIndex: MOST - i } as CSSProperties} onClick={(e) => { e.stopPropagation(); look(id, true, e.currentTarget); }}>
+        <span key={id} data-look={id} data-lies-open={who === 'you' ? id : undefined} style={{ '--nth': i, zIndex: MOST - i } as CSSProperties} onClick={(e) => { e.stopPropagation(); look(id, true, e.currentTarget); }}>
           <span data-say={NTH[who][i]}><Face id={id} card={board.cards[id]} size="tiny" /></span>
         </span>
       ))}
