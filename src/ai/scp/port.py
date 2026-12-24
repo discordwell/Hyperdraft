@@ -120,8 +120,8 @@ class Port:
                 why = "No actions left" if s.acts < 1 else "Every cell is full"
                 out.append(Action(f"no:{c}", card.name, "lay", f"k{c}", disabled_reason=why))
             else:
-                why = ("No actions left" if s.acts < 1 else f"This costs {card.cost}, and you have {s.money[side]}"
-                       if card.cost > s.money[side] else "There is nothing to use it on")
+                why = (f"This costs {card.cost}, and you have {s.money[side]}" if card.cost > s.money[side]
+                       else "No actions left" if s.acts < 1 else "There is nothing to use it on")  # the money first: actions come back by themselves
                 out.append(Action(f"no:{c}", card.name, "play", f"k{c}", disabled_reason=why))
         if side == GUARDS:
             for p in s.laid():
@@ -198,6 +198,7 @@ class Port:
             return make(f"{name}: {does} {s.cards[t].name}", targets=(f"k{t}",), **more)
         if card.key == "fire":
             d = s.cells[t[0]].doors[t[1]]
+            more["chance"] = s.hidden_from(side, d)  # it lies there for all to read once it is wrecked
             what = f"door {t[1] + 1} before {place_name(t[0])}" + ("" if s.hidden_from(side, d) else f", {s.cards[d].name}")
             return make(f"{name}: {what}", targets=(card_id(s, d, side),), **more)
         if card.key == "rewrite":
@@ -222,7 +223,7 @@ class Port:
         if kind == "press":
             whom = "them" if self.own else "you"  # the thieves hear it as done to them
             return (make(f"Pay {whom} 4 money") if x[0]
-                    else make(f"Show {whom} {place_name(x[1])}", placement=f"cell/{x[1]}"))
+                    else make(f"Show {whom} {place_name(x[1])}", placement=f"cell/{x[1]}", chance=True))  # seen is seen, and the director draws for a lie
         if kind == "heat":
             return make(f"{x[1]} heat on {place_name(x[0])}", placement=f"cell/{x[0]}")
         raise ValueError(kind)

@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { heldTo, saysIn } from "../../../../harness/checks/page/sweep.tsx";
+import { heldTo, saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
 import { ENVELOPE_VERSION, openEnvelope } from "../../../../packages/shell/src/game.ts";
 import { expectOf } from "../../../../packages/shell/src/session/session.ts";
@@ -15,12 +15,19 @@ import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
 import { restedWords } from "../bar.tsx";
+import { atBunk, nightsAt } from "../bunk.tsx";
 import { engine } from "../engine.tsx";
-import { PRESS_TAG, RUN_SEED, script } from "../facts.tsx";
+import { PRESS_TAG, RUN_SEED } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME, KEY } from "../shape.tsx";
-import { REMOVE_LINE, TAKE_LINE, removeRowWidth, rewardKind, route, stockLine, traderLine } from "../views.tsx";
+import { OPEN_REMOVAL, traderLine } from "../stall.tsx";
+import { TAKE_LINE, rewardKind, route, stockLine } from "../views.tsx";
+import { firstControl } from "../../../../packages/shell/src/page.ts";
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
+import { STAGE_LINE_MS } from "../fight.tsx";
+import { LAST_STOP, facesTaken } from "../../../../packages/core/src/index.ts";
+import { script } from "./scripted.ts";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -107,7 +114,7 @@ describe("the run's first choice (LN122, LN123)", () => {
     expect(page).not.toMatch(/data-reward-of="opening"[^>]*>[^<]*:</);
     expect(page).toContain('data-reward-of="opening"');
     expect(page).toContain("his miners");
-    expect(page).toContain("last block to mine ore");
+    expect(page.replace(/<[^>]*>/g, "")).toContain("last block to mine ore");
     // Never a fight's reward: no fight was won, and with nothing to raise the forge says nothing.
     expect(page).not.toContain("data-won");
     expect(page).not.toContain("You won the fight.");
@@ -129,112 +136,119 @@ describe("the run's first choice (LN122, LN123)", () => {
       expect(r.state.inner.screen.screen, l.key).toBe("encounter");
       const taken = l.action.t === "inner" && l.action.action.t === "takeCard" ? l.action.action.card : null;
       const deck = Object.values(r.state.inner.run.deck).map((c) => c.card as string);
-      if (taken !== null) expect(deck, l.key).toContain(taken);
-      expect(deck.length, l.key).toBe(game.content.starterDeck.length + (taken === null ? 0 : 1));
+      // A card is laid out with the partner that feeds it, and one take gives both.
+      const faces = taken === null ? [] : facesTaken(engine.observe(s).inner, taken);
+      if (taken !== null) expect(faces.map((f) => f.card), l.key).toContain(taken);
+      for (const f of faces) expect(deck, l.key).toContain(f.card);
+      expect(deck.length, l.key).toBe(game.content.starterDeck.length + faces.length);
     }
   });
 });
 
 describe("the stops of the map that are no fight", () => {
-  it("draws Keld's bench as its own choice, Keld by it, never as a fight won", () => {
+  // A4 r3 (2026-12-19; LN469, LN480): the stop that was Keld's bench, a card for the taking, opens an event drawn from
+  // the act's pool, on its own page: its picture from the voxel models (LN491), its keeper's bust where it has one, and
+  // a control for each choice the engine takes, never a fight won.
+  it("draws an event as its own page, its picture and its keeper by it, a control for every choice", () => {
     const s = frame(FRAME.bench);
     const o = engine.observe(s);
-    expect(rewardKind(o.inner)).toBe("prize");
+    const ev = o.event;
+    if (ev === undefined) throw new Error("the bench's frame stands at no event");
+    expect(route(storeOf(s).getSnapshot().model)).toEqual({ view: "service", service: "event" });
     const page = pageOf(storeOf(s));
-    // A3 r1 (synthesis decision 10, P-rules's content/map.ts): the bench makes the three standing kinds a road counts. The
-    // stop's words that said so head the page no longer (the next test), so they are read off the cards the bench offers.
-    const offered = o.inner.screen.view === "reward" && o.inner.screen.choice.choice === "card" ? o.inner.screen.choice.options.map((c) => c.name) : [];
-    expect([...offered].sort()).toEqual(["Cairn", "Drystone Wall", "Lampstone"]);
     expect(page).not.toContain("data-won");
-    expect(page).toContain(`data-host="smith"`);
-    expect(page).toContain(`data-art="bust/smith"`);
+    expect(page).toContain(`data-event-art="${ev.id}"`);
+    expect(page).toContain(`data-art="event/${ev.id}"`);
+    if (ev.host !== null) expect(page).toContain(`data-host="${ev.host}"`);
     for (const l of o.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
+    // Every choice is a control, Walk on among them; one the run cannot pay stands with why.
+    expect(ev.choices.filter((c) => c.walk)).toHaveLength(1);
+    for (const c of ev.choices) expect(page, c.label).toContain(`data-choice="${html(c.payload)}"`);
   });
 
-  // Regression (G2 r1 p1, looker-rules 2, looker-first-timer F4): the bench's heading was the map stop's words, "Bench: a
-  // Cairn, a Drystone Wall or a Hone.", over the three cards each named on its face, and it never said to take one (L60).
-  it("heads the bench with what to do, and names none of the cards drawn under it", () => {
-    const s = frame(FRAME.bench);
-    const o = engine.observe(s);
-    const page = pageOf(storeOf(s));
-    const heading = /data-reward-of="prize"[^>]*>([^<]*)</.exec(page)?.[1];
-    expect(heading).toBe(html(TAKE_LINE));
-    const choice = o.inner.screen.view === "reward" ? o.inner.screen.choice : null;
-    expect(choice?.choice).toBe("card");
-    for (const c of choice?.choice === "card" ? choice.options : []) expect(heading, c.name).not.toContain(html(c.name));
-  });
-
-  // LN28 (the maintainer): gold had no use; Tansy at the door sells cards for it and takes one out.
-  it("draws the trader: each card she sells and each card the engine would take out, a control while the gold reaches it, and the way out", () => {
+  // LN28 (the maintainer): gold had no use; Tansy at the door takes it. 2026-12-22 (BRIEF 5.103): she trades (stall.tsx;
+  // trader.test.tsx holds the trade itself).
+  it("draws the trader: what she trades and what she sells, a control for every legal action, and the way out", () => {
     const s = frame(FRAME.trader);
     const store = storeOf(s);
     expect(route(store.getSnapshot().model)).toEqual({ view: "service", service: "fence" });
     const o = engine.observe(s);
     const page = pageOf(store);
     const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
-    const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
-    expect(removals.length).toBeGreaterThan(0);
-    expect(traderLine(fence!, removals.length)).toBe("Buy a card with gold, or pay to take one out of your deck.");
-    expect(page).toContain(`>${html(traderLine(fence!, removals.length)!)}<`);
+    const kinds = new Set(o.legal.map((l) => (l.action.t === "inner" ? l.action.action.t : l.action.t)));
+    for (const k of ["tradeCard", "removeCard", "leaveFence"]) expect(kinds).toContain(k);
+    expect(page).toContain(`>${html(traderLine(true, false, false)!)}<`);
     expect(page).toContain(`data-host="trader"`);
     expect(page).toContain(`data-art="bust/trader"`);
-    const kinds = new Set(o.legal.map((l) => (l.action.t === "inner" ? l.action.action.t : l.action.t)));
-    expect(kinds).toContain("leaveFence");
-    for (const l of o.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
-    // Every card she sells is drawn with its price, bought or not.
-    expect(fence?.cards.length ?? 0).toBeGreaterThan(0);
-    for (const c of fence!.cards) {
-      expect(page, c.card.name).toContain(html(c.card.name));
-      expect(page, c.card.name).toContain(`<span>${c.price}</span>`);
+    // Every legal action has its control on the page by its gesture, as the frames runner holds it (gfx/run.ts).
+    const drawnHere = (at: string): boolean => {
+      // A card of the pack is found by its zone and its uid, two marks.
+      const marks = [...at.matchAll(/\[([^=\]]+)="((?:[^"\\]|\\.)*)"\]/g)];
+      return marks.length > 0 && marks.every((m) => page.includes(`${m[1]}="${html(m[2]!.replace(/\\(["\\])/g, "$1"))}"`));
+    };
+    for (const l of o.legal) {
+      const g = client.gestures(l, o);
+      const at = firstControl(g, drawnHere);
+      expect(at === null || drawnHere(at), l.key).toBe(true);
+      if (g.kind === "drag") expect(drawnHere(g.to), `${l.key} to ${g.to}`).toBe(true);
     }
-    // Each card she would take out says its price, and no card she would not is drawn for it.
-    expect(page.split(html(`Take it out of your deck for ${fence!.removalPrice} gold.`)).length - 1).toBe(removals.length);
+    for (const c of [...fence!.cards, ...fence!.secondShelf!]) expect(page, c.card.name).toContain(html(c.card.name));
+    for (const c of fence!.secondShelf!) expect(page, c.card.name).toContain(`<span>${c.price}</span>`);
+    const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
+    // Each card she would take out is one to pick once her deck is opened, and no card she would not is.
+    expect(page).not.toContain('data-control="pick-out:');
+    store.send({ kind: "local", msg: OPEN_REMOVAL });
+    expect(pageOf(store).split('data-control="pick-out:').length - 1).toBe(removals.length);
   });
 
-  // Regression (G2 r1 p1, looker-screen 2, looker-first-timer F2): the deck's cards stood over the same gold price as her
-  // stock, under one heading, so a Pick at 75 read as a Pick for sale; and once one was taken out no word said which.
+  // Regression (G2 r1 p1, looker-screen 2, looker-first-timer F2): once a card was taken out no word said which.
   // Regression (the join of block world's two lines, 2026-12-13): the trunk's core leaves her once a removal leaves
   // nothing to pay for (core run/fence.ts `leaveIfOneWay`), and the frame "trader-removed", pressed as it is placed, held
   // too little gold for any card after it, so its page was the next fight's: no page showed the card taken out. The
   // frame is placed here as the graphics loop places it, its press included.
-  it("marks every card she would take out apart from her stock, and once one is out, draws that card in their place", () => {
+  it("draws the card just taken out, named, in the take-out tile's place", () => {
     const f = frames.find((x) => x.id === FRAME.traderRemoved);
     const pressed = f?.tags.find((t) => t.startsWith(`${PRESS_TAG}:`))?.slice(PRESS_TAG.length + 1);
     if (f === undefined || f.save === null || pressed === undefined) throw new Error("no trader-removed frame with its press");
     const s = f.save as DelveState;
     const store = storeOf(s);
-    const page = pageOf(store);
     const o = engine.observe(s);
-    const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
-    const shop = page.slice(page.indexOf('data-zone="shop"'), page.indexOf('data-zone="remove"'));
-    const zone = page.slice(page.indexOf('data-zone="remove"'));
-    expect(shop).not.toContain("data-price-out");
-    expect(zone.split("data-price-out").length - 1).toBe(removals.length);
-    expect(zone).toContain("data-remove-mark");
-    const one = removals.find((l) => l.key === pressed)!;
+    const one = o.legal.find((l) => l.key === pressed)!;
     const uid = one.action.t === "inner" && one.action.action.t === "removeCard" ? (one.action.action.card as unknown as number) : -1;
     const name = o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)!.name;
     store.send({ kind: "act", key: one.key });
     store.settleNow();
     expect(route(store.getSnapshot().model)).toEqual({ view: "service", service: "fence" });
     const after = pageOf(store);
-    expect(after).not.toContain('data-zone="remove"');
+    expect(after).not.toContain('data-region="take-out"');
     expect(after).toContain(`data-removed="${uid}"`);
     expect(after).toContain(html(`Tansy took ${name} out of your deck.`));
   });
 
+  it("places the frame after a trade on her page, one of hers traded for and marked in the pack", () => {
+    const f = frames.find((x) => x.id === FRAME.traderTraded);
+    const pressed = f?.tags.find((t) => t.startsWith(`${PRESS_TAG}:`))?.slice(PRESS_TAG.length + 1);
+    if (f === undefined || f.save === null || pressed === undefined) throw new Error("no trader-traded frame with its press");
+    const store = storeOf(f.save as DelveState);
+    store.send({ kind: "act", key: pressed as ActionKey });
+    store.settleNow();
+    expect(pageOf(store).split('data-lit="sold"').length - 1).toBe(1);
+  });
+
   // Regression (G2 r1 p1, looker-rules 7): after the removal, with too little gold for any card, the line still said
   // "Buy a card with gold." over three prices out of reach.
-  it("never tells the player to buy when the gold reaches no card", () => {
-    const fence = { removalUsed: true, removalPrice: 75 };
-    expect(traderLine(fence, 0, 0)).toBeNull();
-    expect(traderLine({ ...fence, removalUsed: false }, 0, 0)).toBe("Taking a card out of your deck costs 75 gold.");
-    expect(traderLine(fence, 0, 1)).toBe("Buy a card with gold.");
-    expect(traderLine({ ...fence, removalUsed: false }, 3, 0)).toBe("Pay to take a card out of your deck.");
+  it("never tells the player to do what the visit no longer allows", () => {
+    expect(traderLine(true, true, true)).toBe("Drag your card onto hers, or press both.");
+    expect(traderLine(false, true, true)).toBe("Buy a card with gold.");
+    expect(traderLine(false, false, true)).toBe("Buy a keepsake with gold.");
+    expect(traderLine(false, false, false)).toBeNull();
+    // The first pack alone, and no gold to go with it: nothing of hers can be had.
     const s = frame(FRAME.trader);
-    const poor = { ...s, inner: { ...s.inner, run: { ...s.inner.run, gold: 10 } } } as DelveState;
+    const deck = Object.fromEntries(Object.entries(s.inner.run.deck).filter(([, c]) => game.content.cards[c.card]!.rarity === "starter"));
+    const poor = { ...s, inner: { ...s.inner, run: { ...s.inner.run, gold: 10, deck } } } as DelveState;
     const page = pageOf(storeOf(poor));
-    expect(page).not.toContain(html("Buy a card"));
+    expect(page).not.toContain("Buy a card");
+    expect(page).not.toContain("Drag your card");
   });
 
   // Regression (G2 r2, looker-rules 1, looker-first-timer F7): a card bought stood in her row at its price, faded as a
@@ -244,51 +258,40 @@ describe("the stops of the map that are no fight", () => {
     const base = frame(FRAME.trader);
     const stockOf = (st: DelveState) => {
       const o = engine.observe(st);
-      return o.inner.screen.view === "fence" ? o.inner.screen.cards : [];
+      return o.inner.screen.view === "fence" ? o.inner.screen.secondShelf! : [];
     };
     const stock = [...stockOf(base)].sort((a, b) => a.price - b.price);
-    // Gold for her two cheapest cards: once the cheapest is bought, the next is still in reach, so her page stays (a buy
-    // that leaves nothing to pay for leaves her, core run/fence.ts `leaveIfOneWay`), and a dearer card is not.
-    const s = { ...base, inner: { ...base.inner, run: { ...base.inner.run, gold: stock[0]!.price + stock[1]!.price } } } as DelveState;
+    const s = { ...base, inner: { ...base.inner, run: { ...base.inner.run, gold: stock[0]!.price } } } as DelveState;
     const buyKey = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "buyCard" && l.action.action.card === stock[0]!.card.card)!;
     const r = engine.step(s, buyKey.key);
     if (!r.ok) throw new Error(r.reason);
-    expect(engine.observe(r.state).inner.screen.view).toBe("fence");
-    const cards = stockOf(r.state);
-    const gold = engine.observe(r.state).inner.run.gold;
-    const sold = cards.filter((c) => c.sold);
-    const short = cards.filter((c) => !c.sold && c.price > gold);
-    expect(sold.length).toBe(1);
-    expect(short.length).toBeGreaterThan(0);
     const page = pageOf(storeOf(r.state));
-    const shop = page.slice(page.indexOf('data-zone="shop"'), page.indexOf('data-zone="remove"') < 0 ? undefined : page.indexOf('data-zone="remove"'));
-    expect(shop.split('data-stock="sold"').length - 1).toBe(1);
-    expect(shop.split("data-sold-mark").length - 1).toBe(1);
-    expect(shop).toContain(html(stockLine("sold", sold[0]!.price, gold)));
-    expect(shop).not.toContain(">Sold.<");
-    expect(shop.split('data-stock="short"').length - 1).toBe(short.length);
-    for (const c of short) {
-      expect(shop, c.card.name).toContain(html(stockLine("short", c.price, gold)));
-      expect(shop, c.card.name).not.toContain(html(`Buy it for ${c.price} gold.`));
-    }
+    const own = page.slice(page.indexOf('data-zone="own"'), page.indexOf('data-zone="keepsakes"'));
+    expect(own.split('data-stock="sold"').length - 1).toBe(1);
+    expect(own.split("data-sold-mark").length - 1).toBe(1);
+    expect(own).toContain(html(stockLine("sold", stock[0]!.price, 0)));
+    expect(own.split('data-stock="short"').length - 1).toBe(1);
+    expect(own).toContain(html(stockLine("short", stock[1]!.price, 0)));
+    expect(own).not.toContain(html(`Buy it for ${stock[1]!.price} gold.`));
   });
 
   // Regression (A1 r2 verifier finding 2): every card of the deck was drawn for her removal, each saying "Take it out of
   // your deck", Hard's Rubble among them, which the engine never takes out (core run/fence.ts `removable`).
-  it("draws for her removal only the cards the engine takes out: never a Junk card that never leaves", () => {
+  it("lets her take only the cards the engine takes out: never a Junk card that never leaves, which says so", () => {
     const base = frame(FRAME.trader);
-    const proto = Object.values(base.inner.run.deck)[0]!;
     const rubble = 9999;
-    const s = { ...base, inner: { ...base.inner, run: { ...base.inner.run, deck: { ...base.inner.run.deck, [rubble]: { ...proto, uid: rubble, card: "delve_rubble", tier: 0 } } } } } as unknown as DelveState;
+    const { deck } = base.inner.run;
+    const s = { ...base, inner: { ...base.inner, run: { ...base.inner.run, gold: 999, deck: { ...deck, [rubble]: { ...Object.values(deck)[0]!, uid: rubble, card: "delve_rubble", tier: 0 } } } } } as unknown as DelveState;
     const o = engine.observe(s);
-    expect(o.inner.run.deck.some((c) => (c.uid as unknown as number) === rubble)).toBe(true);
     const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
     expect(removals.some((l) => l.action.t === "inner" && l.action.action.t === "removeCard" && (l.action.action.card as unknown as number) === rubble)).toBe(false);
-    const page = pageOf(storeOf(s));
-    const zone = page.slice(page.indexOf('data-zone="remove"'));
-    expect(zone).not.toContain("Rubble");
-    const price = o.inner.screen.view === "fence" ? o.inner.screen.removalPrice : -1;
-    expect(page.split(html(`Take it out of your deck for ${price} gold.`)).length - 1).toBe(removals.length);
+    const opened = storeOf(s);
+    opened.send({ kind: "local", msg: OPEN_REMOVAL });
+    const page = pageOf(opened);
+    expect(page).not.toContain(`data-control="${TAKE_OUT.pick(rubble)}"`);
+    expect(page.split("data-stays-in").length - 1).toBe(o.inner.run.deck.length - removals.length);
+    expect(page).toContain("Rubble never leaves your deck.");
+    expect(page.split('data-control="pick-out:').length - 1).toBe(removals.length);
     // What each buy and each removal does is a claim the gate holds to the engine's step (page.says-true): its price costs
     // that gold, and a card taken out leaves the deck. Each holds here.
     const claims = saysIn(page).filter((c): c is Says => !("bad" in c));
@@ -303,91 +306,42 @@ describe("the stops of the map that are no fight", () => {
         expect(heldTo(client, c, o, engine.observe(r.state)), `${c.what} ${c.of} on ${key}`).toBeNull();
       }
   });
-
-  // Regression (G2 integrator, 2026-12-12, screen.resize-sweep): her removal row wrapped by the window's width, so a
-  // resize across 1050 px moved a card a whole line. Its width is set by the cards alone, nine at most a line, even lines.
-  it("lays her removal row in lines set by its count of cards, never by the window's width", () => {
-    const s = frame(FRAME.trader);
-    const n = engine.observe(s).legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard").length;
-    const zone = pageOf(storeOf(s)).match(/<div[^>]*data-zone="remove"[^>]*>/)?.[0] ?? "";
-    expect(zone).toContain(`width:${removeRowWidth(n)}px`);
-    expect(zone).not.toContain("max-width");
-    for (let k = 1; k <= 40; k++) {
-      const perLine = Math.floor((removeRowWidth(k) + 8) / (96 + 8));
-      const lines = Math.ceil(k / perLine);
-      expect(perLine, `${k}`).toBeLessThanOrEqual(REMOVE_LINE);
-      expect(lines, `${k}`).toBe(Math.ceil(k / REMOVE_LINE));
-      expect(perLine * lines - k, `${k}`).toBeLessThan(lines);
-    }
-  });
-
-  // Regression (A1 r2 verifier finding 4): after a removal the page stayed on the trader and still said she would take one
-  // out. After it, her page stays only while the gold reaches a card she sells, and says her sale alone; with the gold
-  // short of every card the removal leaves her, as leaving does (core run/fence.ts `leaveIfOneWay`; WORDS.md rule 8).
-  it("says what she does now: after her removal only her sale, and with too little gold the removal's price", () => {
-    const s = frame(FRAME.trader);
-    const remove = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "removeCard")!;
-    const stays = frame(FRAME.traderRemoved);
-    const r = engine.step(stays, remove.key);
-    if (!r.ok) throw new Error(r.reason);
-    const after = engine.observe(r.state);
-    expect(after.inner.screen).toMatchObject({ view: "fence", removalUsed: true });
-    const reach = after.inner.screen.view === "fence" ? after.inner.screen.cards.filter((c) => !c.sold && c.price <= after.inner.run.gold).length : -1;
-    expect(reach).toBeGreaterThan(0);
-    const page = pageOf(storeOf(r.state));
-    expect(page).toContain(">Buy a card with gold.<");
-    expect(page).not.toContain("take one out");
-    expect(page).not.toContain('data-zone="remove"');
-    // The trader's own gold reaches none of her cards once the removal is paid: she is left.
-    const left = engine.step(s, remove.key);
-    if (!left.ok) throw new Error(left.reason);
-    const was = engine.observe(s).inner.screen;
-    const prices = was.view === "fence" ? was.cards.map((c) => c.price) : [];
-    const goldLeft = engine.observe(left.state).inner.run.gold;
-    expect(prices.length).toBeGreaterThan(0);
-    expect(prices.every((p) => p > goldLeft)).toBe(true);
-    expect(engine.observe(left.state).inner.screen.view).not.toBe("fence");
-    const poor: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, gold: 0 } } };
-    const o = engine.observe(poor);
-    const price = o.inner.screen.view === "fence" ? o.inner.screen.removalPrice : -1;
-    expect(o.legal.some((l) => l.action.t === "inner" && l.action.action.t === "removeCard")).toBe(false);
-    const short = pageOf(storeOf(poor));
-    expect(short).toContain(`>Taking a card out of your deck costs ${price} gold.<`);
-    expect(short).not.toContain("Buy a card");
-    expect(short).not.toContain('data-zone="remove"');
-  });
 });
 
-/** A run page with a rest open, Wren short of health, and the rest's key; `to` the page the rest goes on to. */
+/** The bunk with its night to spend, Wren short of health, and the sleep's key; `to` the page the night goes on to. */
 type RestAt = { readonly board: DelveState; readonly key: ActionKey; readonly to: string };
 
 /**
- * The first run page a quick player's run meets with a rest open, Wren short of health: as met, the rest goes straight
+ * The first bunk a quick player's run could come to, Wren short of health: as met, a night asleep goes straight
  * on into the act's middle fight (a row of one); with ore for the forge's raise, it comes back to the run page, which
  * the raise keeps open (core run/days.ts `startDay`).
  */
 const RESTS: readonly RestAt[] = (() => {
-  let at: { readonly board: DelveState; readonly key: ActionKey } | null = null;
+  let at: DelveState | null = null;
   walk(
     tough(engine.newRun({ seed: RUN_SEED, difficulty: "regular", variant: null }, engine.profiles.fresh)),
     () => at !== null,
     (_, s) => {
-      const rest = s.inner.screen.screen === "board" ? travels(s).find((t) => t.does === "rest") : undefined;
-      if (rest !== undefined && at === null) at = { board: { ...s, inner: { ...s.inner, run: { ...s.inner.run, hp: s.inner.run.maxHp - 300 } } }, key: rest.key };
+      const rest = s.inner.screen.screen === "board" ? travels(s).find((t) => t.does === "either") : undefined;
+      if (rest === undefined || at !== null) return;
+      const come = engine.step({ ...s, inner: { ...s.inner, run: { ...s.inner.run, hp: s.inner.run.maxHp - 300 } } }, rest.key);
+      if (!come.ok) throw new Error(come.reason);
+      at = come.state;
     },
     2000,
   );
-  const found = at as { readonly board: DelveState; readonly key: ActionKey } | null;
+  const found = at as DelveState | null;
   if (found === null) throw new Error("no rest met");
-  const run = found.board.inner.run;
+  const run = found.inner.run;
+  const key = nightsAt(engine.observe(found))!.sleep;
   const course = (run.mech?.["course"] ?? {}) as { readonly ore?: Readonly<Record<string, number>> };
-  const rich: DelveState = { ...found.board, inner: { ...found.board.inner, run: { ...run, mech: { ...run.mech, course: { ...course, ore: { ...course.ore, "2": 60 } } } } } } as DelveState;
+  const rich: DelveState = { ...found, inner: { ...found.inner, run: { ...run, mech: { ...run.mech, course: { ...course, ore: { ...course.ore, "2": 60 } } } } } } as DelveState;
   const to = (board: DelveState): string => {
-    const r = engine.step(board, found.key);
+    const r = engine.step(board, key);
     if (!r.ok) throw new Error(r.reason);
     return r.state.inner.screen.screen;
   };
-  return [found.board, rich].map((board) => ({ board, key: found.key, to: to(board) }));
+  return [found, rich].map((board) => ({ board, key, to: to(board) }));
 })();
 
 describe("a rest (A1 r2 verifier finding 5)", () => {
@@ -426,7 +380,7 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
         expect(m.opening).toMatchObject({ title: fight.case.name });
       }
       expect(client.views.over(store.getSnapshot().model)).toBeNull();
-      const next = m.legal.find((l) => l.action.t === "lay") ?? m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "travel" && doesAt(m.obs!.inner.run, l.action.action.stop) !== "rest")!;
+      const next = m.legal.find((l) => l.action.t === "lay") ?? m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "travel" && doesAt(m.obs!.inner.run, l.action.action.stop) !== "either")!;
       press(store, next.key);
       expect(store.getSnapshot().model.rested, r.to).toBe(0);
       expect(pageOf(store), r.to).not.toContain("data-rested");
@@ -434,7 +388,8 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
   });
 
   // A rest taken earlier in the act is no later step's: a fight's heal on its reward is not a rest's, and a fight chosen on
-  // the run page opens with no name, the page's own way.
+  // the run page opens as any fight whose stage opens on a line, its name over it and no word of a rest (A4: every fight
+  // opens on its piece's line).
   it("is said of the step that went through it alone, never of a later step of the act", () => {
     const r = RESTS.find((x) => x.to === "encounter")!;
     const store = storeOf(r.board);
@@ -454,26 +409,34 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
         expect(m.rested, key).toBe(0);
         healed += m.healed ?? 0;
         if (!(prev.inner.screen.screen === "board" && s.inner.screen.screen === "encounter")) prev = s;
-        else expect(m.opening, key).toBeNull();
+        else expect(m.opening, key).toMatchObject({ over: null });
       },
     );
     expect(healed, "a fight won after the rest healed, and that was not called a rest").toBeGreaterThan(0);
   });
 
-  it("is said on the reward before it when the reward's choice goes through it into the act's last fight", () => {
-    const s = frame(FRAME.rewardBoss);
-    const next = engine.observe(s).next!;
-    expect(next.boss).toBe(true);
-    const skip = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
-    const r = engine.step(s, skip.key);
-    if (!r.ok) throw new Error(r.reason);
-    const heal = r.state.inner.run.hp - s.inner.run.hp;
-    expect(heal).toBeGreaterThan(0);
-    expect(next.heal).toBe(heal);
-    const page = pageOf(storeOf(s));
-    const line = page.slice(page.indexOf("data-next-fight"), page.indexOf("</span></span>", page.indexOf("data-next-fight")));
-    expect(line).toContain(`data-act-heal="${heal}"`);
-    expect(line).toContain(html(`You rest on the way and get back ${heal} health.`));
+  // ADDENDUM 10 item 7 (2026-12-19), from the case played: leaving the Trader went through a bunk at full health and into
+  // the act's boss with no map shown. The bunk holds the run on its own page until its night is spent (2026-12-22), at
+  // full health too, and the boss waits after it as the one way on (content/map.ts `waits`).
+  it("before the act's boss holds the run on its own page at any health, and the boss waits after it", () => {
+    const ways = (store: Store<Shape>) => store.obs()!.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "travel" ? [{ key: l.key, stop: l.action.action.stop }] : []));
+    const kindOf = (store: Store<Shape>, stop: string) => store.obs()!.inner.run.map?.stops.find((x) => x.id === stop)?.kind;
+    const fresh = tough(engine.newRun({ seed: RUN_SEED, difficulty: "regular", variant: null }, engine.profiles.fresh));
+    const last = (s: DelveState) => s.inner.run.map!.stops.find((x) => x.id === s.inner.run.map!.at)?.row === 5;
+    const bunk = walk(fresh, (s) => atBunk(engine.observe(s)) && last(s), () => {}, 2000);
+    for (const short of [0, 300]) {
+      const store = storeOf({ ...bunk, inner: { ...bunk.inner, run: { ...bunk.inner.run, hp: bunk.inner.run.maxHp - short } } });
+      expect(route(store.getSnapshot().model)).toEqual({ view: "rest" });
+      expect(ways(store)).toEqual([]);
+      press(store, nightsAt(store.obs())!.sleep);
+      const m = store.getSnapshot().model;
+      // A night that gave nothing back leaves nothing to say: the map is shown, the boss its one stop.
+      expect(route(m)).toEqual({ view: short === 0 ? "run" : "rest" });
+      expect(m.rested > 0).toBe(short > 0);
+      expect(ways(store)).toHaveLength(1);
+      expect(kindOf(store, ways(store)[0]!.stop)).toBe(LAST_STOP);
+      expect(pageOf(store)).toContain(`data-action-key="${html(ways(store)[0]!.key)}"`);
+    }
   });
 });
 
@@ -491,9 +454,8 @@ describe("uninterrupted play", () => {
     }
   });
 
-  // The content hashes of the saves players hold: the trunk's builds before the join (791f…, 31d4…) and the shelf's
-  // pinned build, 82c364ec4 (5669ff…, 2507…). A content change after the join (A3's pool) moves the head's hash; until
-  // migrateSave reaches it from each of these, every run saved on the shelf would open as another build's and be lost.
+  // The content hashes of the first builds players held saves of: the trunk's before the join (791f…, 31d4…) and the
+  // shelf's pinned build, 82c364ec4 (5669ff…, 2507…).
   const RELEASED: readonly (readonly [string | null, readonly string[]])[] = [
     [null, ["791f722418d71e91", "5669ff00d7cf546b"]],
     ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca"]],
@@ -523,6 +485,47 @@ describe("uninterrupted play", () => {
     expect(openEnvelope<Shape>(slot({ relics: [...run.relics, "delve_gone"] }), expectOf(client)).kind).toBe("stale");
   });
 
+  // A4 r3 (2026-12-19; LN469, LN480): a released save that stood on Keld's bench, a prize stop then, has had the bench;
+  // on the head that stop is an event, and the save opens on with its event behind it, no second one met there.
+  it("opens a released save standing on the bench with its event behind it", () => {
+    const previous = "5669ff00d7cf546b";
+    const saved = frame(FRAME.seam);
+    const map = structuredClone(saved.inner.run.map!);
+    const bench = map.stops.find((x) => x.kind === "bench")!;
+    map.at = bench.id;
+    const run = { ...saved.inner.run, map, day: bench.row + 2 };
+    const state = { ...saved, inner: { ...saved.inner, contentHash: previous, screen: { screen: "board" as const }, run } };
+    const slot = { game: client.ns, schema: engine.schema, v: ENVELOPE_VERSION, variant: null, contentHash: previous, state };
+    const opened = openEnvelope<Shape>(JSON.stringify(slot), expectOf(client));
+    if (opened.kind !== "ok") throw new Error("the save on the bench did not open");
+    const o = engine.observe(opened.envelope.state);
+    expect(o.event).toBeUndefined();
+    expect(o.legal.some((l) => l.action.t === "inner" && l.action.action.t === "mech" && l.action.action.payload.startsWith("event:"))).toBe(false);
+    // The same state of the head's own, never migrated, waits on the event there.
+    expect(engine.observe({ ...state, inner: { ...state.inner, contentHash: engine.contentHash(null)! } }).event).toBeDefined();
+  });
+
+  // ADDENDUM-15 follow-up (2026-12-20): from a87f8dc1b on the bench is an event, so a save of a87f8dc1b or of the hosted
+  // b5251c643 standing on one with its event still to choose opens with that event, as the head's own run there has it,
+  // and with nothing met that the run did not meet (engine.tsx `KELDS_BENCH`).
+  it("opens a save of a build whose bench was an event, standing on the bench, with its event still to choose", () => {
+    const saved = frame(FRAME.seam);
+    const map = structuredClone(saved.inner.run.map!);
+    const bench = map.stops.find((x) => x.kind === "bench")!;
+    map.at = bench.id;
+    const run = { ...saved.inner.run, map, day: bench.row + 2 };
+    const own = engine.observe({ ...saved, inner: { ...saved.inner, contentHash: engine.contentHash(null)!, screen: { screen: "board" as const }, run } }).event;
+    expect(own).toBeDefined();
+    for (const previous of ["94bdbd1cd9a915ad", "92474a15d956e4ff"]) {
+      const state = { ...saved, inner: { ...saved.inner, contentHash: previous, screen: { screen: "board" as const }, run } };
+      const slot = { game: client.ns, schema: engine.schema, v: ENVELOPE_VERSION, variant: null, contentHash: previous, state };
+      const opened = openEnvelope<Shape>(JSON.stringify(slot), expectOf(client));
+      if (opened.kind !== "ok") throw new Error(`a save of ${previous} on the bench did not open`);
+      expect(engine.observe(opened.envelope.state).event, previous).toEqual(own);
+      expect(opened.envelope.state.inner.run.mech, previous).toEqual(run.mech);
+    }
+  });
+
   // The trunk keeps a won run's save so CONTINUE opens its ending (Envelope.won, ask G2-won-reload); Codex's line
   // migrates a save of the old content. Each line's test holds its own part; this holds both on one save.
   it("opens a won run's save of the old content with the run still won", () => {
@@ -548,9 +551,11 @@ describe("uninterrupted play", () => {
 
 describe("a boss's opening line (LN46, LN162)", () => {
   it("is said as its fight opens, and goes with the player's first Work", () => {
-    const s = frame(FRAME.rewardBoss);
-    const skip = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
-    const r = engine.step(s, skip.key);
+    // ADDENDUM 10 item 7 (2026-12-19): the boss is gone to from the run page, its one stop.
+    const s = frame(FRAME.bossWay);
+    const [boss] = travels(s);
+    expect(travels(s)).toHaveLength(1);
+    const r = engine.step(s, boss!.key);
     if (!r.ok) throw new Error(r.reason);
     const fight = engine.observe(r.state).inner.screen;
     if (fight.view !== "encounter") throw new Error("no boss fight");
@@ -566,5 +571,25 @@ describe("a boss's opening line (LN46, LN162)", () => {
     const w = engine.step(r.state, KEY.work);
     if (!w.ok) throw new Error(w.reason);
     if (w.state.inner.screen.screen === "encounter") expect(pageOf(storeOf(w.state))).not.toContain("data-stage-line");
+  });
+
+  // ADDENDUM 10 item 6a (A4 carry, 2026-12-19): the line stood over the field for the whole first turn, the lays and
+  // their previews under it, since only the Work cleared it in core. It goes at the player's first action, a lay among
+  // them, and stays gone; and it goes by itself after a few seconds (fight.tsx `STAGE_LINE_MS`).
+  it("goes at the player's first lay too, and does not come back when the lay is taken back", () => {
+    const s = frame(FRAME.bossWay);
+    const store = storeOf(s);
+    const legal = () => store.obs()!.legal;
+    press(store, travels(s)[0]!.key);
+    expect(pageOf(store)).toContain("data-stage-line");
+    const lay = legal().find((l) => l.action.t === "lay")!;
+    press(store, lay.key);
+    expect(pageOf(store)).not.toContain("data-stage-line");
+    const back = legal().find((l) => l.action.t === "lift")!;
+    press(store, back.key);
+    expect(store.obs()!.row).toEqual([]);
+    expect(pageOf(store)).not.toContain("data-stage-line");
+    expect(STAGE_LINE_MS).toBeGreaterThanOrEqual(3000);
+    expect(STAGE_LINE_MS).toBeLessThanOrEqual(8000);
   });
 });

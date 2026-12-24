@@ -1,6 +1,6 @@
 {
- "build": "packages/shell/dist/only-skating (index.html 35c998bf14ea)",
- "at": "2026-12-21T11:36:00.442Z",
+ "build": "packages/shell/dist/only-skating (index.html 1ba3cfc81b32)",
+ "at": "2026-12-21T20:44:34.834Z",
  "screens": [
   {
    "file": "fight-1024x768.png",

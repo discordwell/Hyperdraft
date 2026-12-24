@@ -6,9 +6,10 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Observation } from "@yard/core";
-import { legalActions, newRun, observe, relicId, seed, step } from "@yard/core";
+import type { DeckEntry, Observation, RunExample } from "@yard/core";
+import { legalActions, newRun, observe, relicId, runRunExample, seed, step } from "@yard/core";
 import { A1_2, A1_9, BIG_SAL, BIG_SAL_OFFICE, cardWords, content, leadHooks, noir, noirStory } from "@yard/content-noir";
+import { act, card } from "../../../wiki/src/examples/dsl.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
@@ -155,7 +156,7 @@ function boardOn(day: number, actLog: { readonly followed: number; readonly last
 
 // Ruling 22 (2026-12-04, built in the retuning's engine): "Days off are earned, not taken up front": none before a lead
 // is followed in the act and none on the day after another (rule 109). The board says which (`offDutyNot`) and how many
-// of those left the act's days still allow (`offDutyUsable`).
+// can still be taken (`offDutyUsable`).
 describe("the board's days off, earned (ruling 22)", () => {
   // BUILD-WORDS W4: a padlock where CLOSED stood, and its reason under the pointer in the words table's sentences
   // (new:office:padlock-no-lead and :padlock-yesterday), not the core's words the text game cites its rule after.
@@ -180,17 +181,16 @@ describe("the board's days off, earned (ruling 22)", () => {
     expect(tagsWith(closedDaysOff(store), { "data-dayoff": "rest", "data-closed": "true" })).toHaveLength(0);
   });
 
-  it("draws the days off left as pips, those the act's days no longer fit hollow", async () => {
+  it("draws the days off that can still be taken as pips, the last of them marked when any lead today would lose it", async () => {
     await assets();
     const { store, board } = boardOn(9, { followed: 4, lastOffDuty: 0 });
     expect(board.offDutyUsable).toBeLessThan(board.offDutyLeft);
     store.goHub({ at: "map" });
     const markup = render(store);
-    const pips = markup.slice(markup.indexOf(`data-off-duty-left="${board.offDutyLeft}"`));
+    const pips = markup.slice(markup.indexOf(`data-off-duty-left="${board.offDutyUsable}"`));
     const drawn = [...pips.slice(0, pips.indexOf("</span></span>") + 14).matchAll(/class="count-pip" data-on="(\w+)"/g)].map((x) => x[1]);
-    // Only those left: the act's total moves with relics (Late Hours) and the observation does not carry it.
-    expect(drawn).toEqual([...Array<string>(board.offDutyUsable).fill("true"), ...Array<string>(board.offDutyLeft - board.offDutyUsable).fill("out")]);
-    expect(markup).toContain(`data-off-duty-usable="${board.offDutyUsable}"`);
+    expect(board.offDutyLosers).toEqual(board.leads.map((l) => l.lead));
+    expect(drawn).toEqual([...Array<string>(board.offDutyUsable - 1).fill("true"), "goes"]);
   });
 
   // Screen look 5, defect 2 (2026-12-05): STUDY said the base economy's 2 while the Forged Library Card made Study give 3.
@@ -283,20 +283,29 @@ describe("an elite's reward", () => {
 });
 
 describe("Study", () => {
-  it("shows each card once, its upgrade marked on it, and the card is the button that upgrades it", async () => {
+  // The lead, 2026-12-22, for a player whose one press upgraded the card beside the one he meant.
+  it("shows each card once, its upgrade marked on it; a press picks it up large beside what it is now, and only the second upgrades it", async () => {
     await assets();
     const { store, obs } = at("study", (o) => o.screen.view === "study");
     if (obs.screen.view !== "study") throw new Error("not in Study");
     const markup = render(store);
+    expect(markup).not.toContain('data-action-key="upgrade:');
     for (const up of obs.screen.upgrades) {
       const key = legalOf(obs, "upgrade").find((l) => l.action.card === up.uid)!.key;
       const slot = markup.slice(markup.indexOf(`data-card-uid="${up.uid}"`));
       const one = slot.slice(0, slot.indexOf("study-slot", 20) > 0 ? slot.indexOf("study-slot", 20) : slot.length);
-      expect(one, up.name).toContain(`data-action-key="${key.replace(/"/g, "&quot;")}"`);
-      expect(one.includes('data-up="new"') || one.includes('data-up="cost"'), `${up.name}: its change is marked`).toBe(true);
+      expect(one, up.name).toContain(`data-pick-up="${key.replace(/"/g, "&quot;")}"`);
+      expect(/data-up="(new|cost|symbol)"/.test(one), `${up.name}: its change is marked`).toBe(true);
     }
     expect(markup.split('class="study-slot"').length - 1).toBe(obs.screen.upgrades.length);
-    expect(markup).not.toMatch(/>UPGRADE [A-Z]/);
+    const first = legalOf(obs, "upgrade")[0]!.key;
+    store.pickUp(first);
+    expect(store.getSnapshot().obs).toEqual(obs);
+    const up = render(store);
+    expect(tagsWith(up, { "data-region": "picked-up" })).toHaveLength(1);
+    expect(tagsWith(up.slice(up.indexOf('data-region="picked-up"')), { "data-action-key": first })).toHaveLength(1);
+    store.cancel();
+    expect(render(store)).not.toContain('data-region="picked-up"');
   });
 });
 
@@ -359,5 +368,34 @@ describe("a day off looked at first", () => {
     // Its sign is a button that opens the look, still marked CLOSED.
     store.goHub({ at: "map" });
     expect(tagsWith(render(store), { "data-ask-off": "fence" })).toHaveLength(1);
+  });
+
+  // Regression (2026-12-22): why a card can't be removed stood only in the browser's own title of a dead button, which a
+  // finger never sees; pressed, such a card did nothing and said nothing.
+  it("says at the dialog's foot why the shop won't take a card that is pressed", async () => {
+    await assets();
+    const { store } = testStore();
+    const setup = (deck: readonly DeckEntry[]): RunExample["setup"] => ({ difficulty: "hard", seed: 1, start: { at: "board", day: 6 }, gold: 300, deck, board: [], offDutyLeft: 2 });
+    const deck: readonly DeckEntry[] = [card("Hangover", "hangover"), card("Jab", "jab"), card("Duck", "duck")];
+    const shop = runRunExample(noir, { kind: "run", id: "shop", title: "", teaches: [], setup: setup(deck), script: [act({ do: "fence" })] });
+    store.load(new Session(noir, shop.trace.at(-1)!.after, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    const cards = store.getSnapshot().obs!.run.deck;
+    const said = (name: string): string => {
+      store.setRemoval({ pick: cards.find((c) => c.name === name)!.uid });
+      const html = unescape(render(store));
+      const dialog = html.slice(html.indexOf('data-region="remove-dialog"'));
+      expect(tagsWith(dialog, { disabled: "" }).filter((t) => t.includes("data-card-uid")), "every card can be pressed").toEqual([]);
+      // Regression (2026-12-22): marked `aria-disabled`, a mouse's press on it opened the wiki over the page and said no reason.
+      expect(tagsWith(dialog, { "aria-disabled": "true" }).filter((t) => t.includes("data-card-uid")), "a press on a card is the page's own").toEqual([]);
+      return dialog.replace(/<[^>]+>/g, " ");
+    };
+    expect(said("Hangover")).toContain("Hangover can't be taken out of your deck.");
+    expect(said("Jab")).toContain("The shop won't take your last Attack.");
+    expect(said("Duck")).toContain("Duck leaves your deck.");
+    // Regression (2026-12-22): only the look at the shop could be left by Escape; on a visit the page held you in till BACK.
+    expect(tagsWith(render(store), { "data-dialog-outside": "true" })).toHaveLength(1);
+    store.cancel();
+    expect(store.getSnapshot().removal).toBeNull();
+    expect(store.getSnapshot().screen).toBe("fence");
   });
 });

@@ -262,7 +262,7 @@ class Search:
 
     def reach(self, g: Game, s: Side, foe: Side) -> int:
         blows, wall = self._blows(g, s), 0
-        self.rush = any([c.key == ARMOR_STRIKES for c in s.hand]) or not s.tended and any([x.card.key == ARMOR_STRIKES for x in s.hearth])
+        self.rush = any([c.key == ARMOR_STRIKES for c in s.hand]) or g.may_take(self.me) and any([x.card.key == ARMOR_STRIKES for x in s.hearth])
         for m in foe.board:
             if m.kw & TAUNT and not m.kw & STEALTH:
                 wall += m.hp + (2 if m.kw & SHIELD else 0)
@@ -283,7 +283,7 @@ class Search:
             mana += 1 if s.hand else 0
         elif not s.tended:
             mana -= 1
-        if not s.tended:
+        if g.may_take(self.me):
             best = 0
             for x in s.hearth:
                 if not _unknown(x.card) and (n := s.armor if x.card.key == ARMOR_STRIKES else self._punch(g, x.card, False)) > best and g.cost(self.me, x.card) <= s.mana:

@@ -207,8 +207,16 @@ def turn_of(bot: Bot, st: C.State) -> C.State:
     return after
 
 
+#: The two lists as they were on that day: the deal hangs on them.
+MISSED_LISTS = ("""mossling:4 eightlet:3 munch:3 alleyreaper:2 greenwolf:2 callback:2 wake:3 bargain:2 spring:2 secondhelping:3 harvest:2
+snuff:1 lullaby:1 homesick:1 lure:2 rotstone:4 tangle:3""",
+                """rattle:4 cackle:4 sip:4 alleyreaper:2 firecracker:3 temper:3 pack:3 bargain:2 lure:2 snuff:1 homesick:1 wake:2 callback:3
+showstone:4 redtent:2""")
+
+
 def test_hard_plays_the_win_it_holds():
-    st = new_game(("fen", "tent"), 248889810).st
+    lists = [[card for x in said.split() for card in [x.split(":")[0]] * int(x.split(":")[1])] for said in MISSED_LISTS]
+    st = C.new_state(BOOK, (lists[0], lists[1]), 248889810)
     for id in MISSED:
         C.do(st, next(m for m in C.moves(st) if move_id(m) == id))
     assert all(turn_of(Bot("p2", HARD, random.Random(seed)), st).winner == 1 for seed in range(60))
@@ -237,6 +245,17 @@ def test_a_win_counts_as_sure_only_by_what_its_side_can_see_and_against_every_an
     assert winning(st, 2000) == (C.Move("play", "h0", ("x1",)),), "whoever they send falls to the attack"
 
 
+def test_both_fronts_fall_in_their_turn_and_the_search_for_a_win_ends_there():
+    # Hard stopped here (2026-12-23): it looked for its own win in what was their move, seven times in 4800 matches.
+    st = scene("furnace", "sizzle", bench=["sizzle"], foe_bench=["furnace"])  # theirs has an attack more than ours
+    st.sides[1].bench[0].lights = ("ember",) * 4
+    st.active, st.phase = 1, "promote"
+    st.sides[0].front = st.sides[1].front = None
+    assert C.to_move(st) == (0, "promote")
+    assert winning(st, 2000) is None
+    assert Bot("p0", HARD, random.Random(1)).move(st) in C.moves(st)
+
+
 def test_who_is_asked_in_the_middle_of_their_turn_is_told_that_the_attack_is_still_to_come():
     st = scene("sizzle", "bookdrop", hand=["firecracker"], foe_bench=["windup"])
     st.sides[1].front.hurt = 2
@@ -248,3 +267,27 @@ def test_who_is_asked_in_the_middle_of_their_turn_is_told_that_the_attack_is_sti
         assert (board["whose"], board["deciding"], board["turn_of"]) == ("you", "promote", "foe")
         told.append((board["attack_may_come"], rules.tell(board)))
     assert [may for may, _ in told] == [True, False] and told[0][1].splitlines()[1] != told[1][1].splitlines()[1]
+
+
+def told(st: C.State, move: C.Move) -> list[dict]:
+    st.events = []
+    C.do(st, move)
+    return st.events
+
+
+def test_whose_doing_it_is_when_something_is_hurt_is_told_and_a_charm_is_nobodys():
+    hurts = lambda st, move: [(e["id"], e.get("by")) for e in told(st, move) if e["kind"] == "hurt"]
+    st = scene("musketeer", "cackle", lights=["ember"])
+    st.sides[1].front.hurt = 1
+    assert hurts(st, C.Move("attack", "x0", n=0)) == [("x1", "x0"), ("x0", "x1")], "what falls takes some along"
+    st = scene("sizzle", "musketeer")
+    assert hurts(st, C.Move("attack", "x0", n=0)) == [("x1", "x0"), ("x0", "x1")], "a sting goes back"
+    assert hurts(scene("sizzle", "bookdrop", hand=["firecracker"]), C.Move("play", "h0", ("x1",))) == [("x1", None)]
+
+
+def test_after_the_last_candle_nobody_draws():
+    for candles, draws in ((2, True), (1, False)):
+        st = scene("sizzle", "bookdrop", hand=["firecracker"], bench=["carrion"], foe_bench=["windup"])  # who draws at any fall, too
+        st.sides[1].front.hurt, st.sides[1].candles = 2, candles
+        kinds = [e["kind"] for e in told(st, C.Move("play", "h0", ("x1",)))]
+        assert ("draw" in kinds[kinds.index("candles"):]) is draws and (st.winner is None) is draws

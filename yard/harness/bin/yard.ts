@@ -30,5 +30,12 @@ if (name === undefined || name === "help" || name === "--help") {
   if (typeof cmd.main !== "function") {
     console.error(`yard: harness/cmd/${name}.ts exports no main(argv)`);
     process.exitCode = 2;
-  } else process.exitCode = await cmd.main(argv);
+  } else
+    try {
+      process.exitCode = await cmd.main(argv);
+    } catch (e) {
+      if (!(e instanceof Error && "code" in e && String(e.code).startsWith("ERR_PARSE_ARGS_"))) throw e;
+      console.error(`yard ${name}: ${e.message}\nusage: pnpm yard ${name} ${cmd.about ?? ""}`);
+      process.exitCode = 2;
+    }
 }

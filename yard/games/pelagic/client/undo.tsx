@@ -1,0 +1,145 @@
+// UNDO where the turn is planned (the owner, 2026-12-21: "also, undo button! IMO these sorts of games are better when
+// they give precise combat calculations and let you undo, since a lot of people will be playing it as a beginner"; "I
+// like how Beast did undo, where when you draw a card (something that you couldn't know beforehand) you can't do that
+// and then undo"). Pelagic had the shell's undo, a 40 px arrow with no word at the stage's top left, and he never found
+// it: this one stands by the hand and END TURN (table.tsx `layoutOf`'s `undo`), says its word, and is a finger's size on
+// a phone. It keeps the Beast's rule (engine.tsx `keptBy`): it takes back every step that showed nothing hidden, one a
+// press (engine.tsx `undoSpan`), back to the turn's start;
+// a step that drew or showed a card stays, and while nothing is left to take back the control says why in one short
+// line on its face ("CAN'T UNDO / card drawn"), its tooltip the whole of it. Ctrl+Z, or Cmd+Z on a Mac, does the same (the shell's keys).
+
+import type { CSSProperties } from "react";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import type { Rect } from "../../../packages/shell/src/game.ts";
+import { at } from "../../../packages/shell/src/ui/place.ts";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { undoKey } from "../../../packages/shell/src/app/machine.ts";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { VERB } from "./engine.tsx";
+import type { ClientKey, GlyphName, Kept } from "./shape.tsx";
+import { readKey } from "./shape.tsx";
+
+/**
+ * What UNDO says of a step it cannot take back (`Local.kept`): the short line on its face and the tooltip's sentence.
+ * The turn's end is no step of this turn, so it says nothing of it.
+ */
+export const KEPT_WORDS: Readonly<Record<Exclude<Kept, "turn">, { readonly short: string; readonly line: string }>> = {
+  draw: { short: "card drawn", line: "Your last step drew a card you could not know before, so it stays." },
+  look: { short: "cards seen", line: "Your last step showed you cards from your deck, so it stays." },
+  shuffle: { short: "deck shuffled", line: "Your last step shuffled your deck, so it stays." },
+  intent: { short: "move shown", line: "Your last step showed a move of the hunt's you could not see before, so it stays." },
+  arrive: { short: "kin came in", line: "A kin came in with your last step, so it stays." },
+  step: { short: "it stays", line: "Your last step can't be taken back." },
+};
+
+/** A press that only shuts a menu standing open: what it does, said as itself, since nothing planned is taken back. */
+const SHUTS: Partial<Readonly<Record<ClientKey["t"], string>>> = { spendOpen: "Goes back to your turn, with no card spent." };
+
+/** What UNDO's tooltip says: what a press takes back (`key` and its name), why nothing can be, or that nothing is yet. */
+export function undoWords(depth: number, key: string | null, name: string | null, kept: Kept | null): string {
+  const shuts = key === null ? undefined : SHUTS[readKey(key)?.t ?? "order"];
+  if (depth > 0 && shuts !== undefined) return shuts;
+  if (depth > 0) return `Takes back${name === null ? " your last step" : `: ${name.replace(/\.$/, "")}`}. Anything that drew or showed a card stays.`;
+  if (kept !== null && kept !== "turn") return `${KEPT_WORDS[kept].line} What you do after it can be taken back.`;
+  return "Nothing to take back yet. Each step you take this turn can be, one a press, unless it draws or shows a card.";
+}
+
+/** The mark of what a fish was sent to do: the sign its place in the water wears (board/skin-paint.ts `sign`). */
+const DID: Readonly<Record<keyof typeof VERB, GlyphName>> = { s: "strike", g: "guard", e: "eat", w: "wait" };
+
+/**
+ * What a press takes back, short enough to stand whole on UNDO's face: whose step it was, and for a fish the mark of what
+ * it was sent to do ("Whisk", a shield). Regression (Pelagic's screen, 2026-12-22): the whole sentence was cut to "Whisk
+ * guards ..." and on a phone to "Rockfish ...", which named no order. The tooltip says it whole (`undoWords`).
+ */
+export function undoFace(key: string, name: string): { readonly who: string; readonly did: GlyphName | null } {
+  const k = readKey(key);
+  const said = name.replace(/\.$/, "");
+  if (k?.t === "order") return { who: said.split(` ${VERB[k.order.kind]}`)[0]!, did: DID[k.order.kind] };
+  // An ink and the stones are named by themselves: the cards and colours of either are more than the button holds.
+  if (/^mech:fall:ink:/.test(key)) return { who: "Ink", did: null };
+  if (/^mech:fall:stones:/.test(key)) return { who: "Stones", did: null };
+  if (/^mech:fall:act:/.test(key)) return { who: said.split(" acts")[0]!, did: "act" };
+  if (/^mech:fall:rise:/.test(key)) return { who: said.split(" rises")[0]!, did: "rise" };
+  return { who: said.replace(/^Play /, "").replace(/ (?:young|aboard|on|with)\b.*$/, ""), did: null };
+}
+
+/** The arrow of UNDO's mark: back and round. */
+function Arrow(props: { readonly size: number }) {
+  return (
+    <svg width={props.size} height={props.size} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none" }}>
+      <path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round" }} />
+    </svg>
+  );
+}
+
+export function UndoControl(props: { readonly rect: Rect; readonly phone: boolean; readonly kept: Kept | null; /** The card given to her arms last, where a press takes that back. */ readonly given: string | null }) {
+  const store = useStore();
+  const snap = useSnap();
+  const { given } = props;
+  const steps = snap.shell.undoDepth;
+  const depth = given === null ? steps : steps + 1;
+  const session = given === null && steps > 0 ? store.currentSession() : null;
+  const name = session?.undoName() ?? null;
+  const key = session?.undoKey() ?? null;
+  const face = given !== null ? { who: given, did: null } : key === null || name === null ? null : undoFace(key, name);
+  const kept = depth === 0 && props.kept !== null && props.kept !== "turn" ? props.kept : null;
+  // A tap is UNDO's own, on or off, and a hold reads it. Regression (the undo check, 2026-12-21): on a phone one press
+  // too many opened its card, and that card took the next touch, a card's drag or END TURN.
+  const tip = useTip({ title: "Undo", line: given !== null ? `Takes ${given} back out of her arms.` : undoWords(depth, key, name, kept), key: undoKey() }, { acts: true });
+  const { phone } = props;
+  const style: CSSProperties = {
+    ...at(props.rect),
+    minWidth: 0,
+    minHeight: 0,
+    padding: phone ? 2 : 0,
+    boxSizing: "border-box",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 1,
+    background: "var(--chip)",
+    color: "var(--on-chip)",
+    border: `1.5px ${kept === null ? "solid" : "dashed"} var(--chip-frame)`,
+    borderRadius: 12,
+    lineHeight: 1,
+    textTransform: "none",
+    cursor: depth > 0 ? "pointer" : "default",
+    // Nothing to take back: dimmed; a step kept says why at full strength, so it is read.
+    opacity: depth === 0 && kept === null ? 0.55 : 1,
+    zIndex: 13,
+  };
+  const word = phone ? 13 : 16;
+  const small: CSSProperties = { fontSize: 11, maxWidth: props.rect.w - 8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textTransform: "none", letterSpacing: 0 };
+  return (
+    <button type="button" {...tip} className="display" data-control="undo" data-kept={kept ?? undefined} disabled={depth === 0} aria-label={kept === null ? "Undo" : `Can't undo: ${KEPT_WORDS[kept].short}`} onClick={() => store.send({ kind: "undo" })} style={style}>
+      {kept === null ? (
+        <>
+          <span data-words="undo" style={{ fontSize: word, display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6 }}>
+            <Arrow size={phone ? 14 : 18} />
+            UNDO
+          </span>
+          {/* What a press takes back, by its card's or its fish's own name (the owner's page, 2026-12-21); its tooltip says it whole. */}
+          {face !== null && (
+            <span data-words="undo-name" data-did={face.did ?? undefined} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 2, maxWidth: props.rect.w - (phone ? 6 : 3) }}>
+              {/* One line on a desk: "Swimming Cucumber" on two lay on the button's edge (the player of 2026-12-22). A name
+                  longer than the button, "The One That Hasn't Eaten", takes two of its small lines and stays inside. */}
+              <span style={{ fontSize: phone || face.who.length > 14 ? 11 : 12, lineHeight: 1.05, textAlign: "center", textTransform: "none", letterSpacing: 0, whiteSpace: phone || face.who.length > 18 ? "normal" : "nowrap" }}>{face.who}</span>
+              {face.did !== null && <Glyph name={face.did} size={phone || face.who.length > 14 ? 12 : 14} style={{ flex: "none" }} />}
+            </span>
+          )}
+        </>
+      ) : (
+        <>
+          <span data-words="undo" style={{ fontSize: phone ? 11 : 12, letterSpacing: phone ? 0 : undefined, whiteSpace: "nowrap" }}>
+            CAN'T UNDO
+          </span>
+          <span data-words="undo-kept" style={small}>
+            {KEPT_WORDS[kept].short}
+          </span>
+        </>
+      )}
+    </button>
+  );
+}

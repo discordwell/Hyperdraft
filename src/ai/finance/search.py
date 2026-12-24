@@ -27,6 +27,7 @@ class Level:
     trust: float = 10.0 # what the judge says of a line counts as so many tries of it
     worlds: int = 1     # deals of the hidden cards the lines are looked for in, where an order lies face down
     sure: int = 0       # positions looked at for a win that is sure in this turn, and for one of theirs in the next (0: neither)
+    looks: int = 1      # how often in one turn it may look on from where a line has brought it, before it ends the turn there
 
 
 STEP = 0.004            # of two lines that end alike, the shorter: nobody carries a Debt from one Trader to another for fun

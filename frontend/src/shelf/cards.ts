@@ -1,5 +1,5 @@
 /**
- * The card games, in the shelf's order. Each line says who you are and then the main rule, as a person would say it. It
+ * The card games. Each line says who you are and then the main rule, as a person would say it. It
  * is written here and not asked of the server, so the shelf stands before the server has answered.
  */
 import { hasModule } from '../table/module';
@@ -11,50 +11,53 @@ export interface CardGame {
   line: string;
   /** Two of its paintings, face to face: what its box shows until its board has been photographed. */
   faces?: readonly [string, string];
-  /** It had a board before the table, with a door of its own (OldDoor.tsx). */
-  old?: true;
-  /** The game that stands in its place as soon as that one has a board. */
-  yields?: string;
-  /** What its newest build brought, in one line, and when: whoever lands something a player notices writes it here. */
+  /** What its newest build brought, in one line, and when: whoever lands something a player notices writes it here, as a
+   * player would say it. The page puts "New" before it; the workshop's own words ("Polish:") stay in the workshop. */
   news?: News;
 }
 
-export const CARD_GAMES: readonly CardGame[] = [
+/** The shelf's order: first what a stranger understands from its picture, last what is best for those who know Magic already.
+ * The Mac session for the owner, 2026-12-23: "Pokemon stands on the front page beside Kindling, with a picture of its new board
+ * as it is played. [...] If a third one becomes as good, it takes its place there without a question." */
+const ORDER = ['kindling', 'pokemon', 'cats', 'hearthstone', 'clankers', 'scp', 'depths', 'finance', 'yugioh', 'minecraft', 'mtg', 'draft'];
+
+const GAMES: readonly CardGame[] = [
+  { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
+    news: { said: 'An empty front shows the candle it costs', at: '2026-12-23T21:41:25Z' } },
+  { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
+    faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
+    news: { said: 'Every attack says what it will do', at: '2026-12-23T23:14:24Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'Last Rites may hurt nobody now', at: '2026-12-22T23:32:00Z' } },
-  { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
+    news: { said: 'On their cards, “you” is always you', at: '2026-12-23T23:37:23Z' } },
+  { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'Quantum Riddler draws one more', at: '2026-12-22T22:27:00Z' } },
+    news: { said: 'On a phone their spell hides nobody in a fight', at: '2026-12-23T21:57:39Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'A scry shows both cards at once', at: '2026-12-22T23:13:00Z' } },
-  { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
-    faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
-    news: { said: 'Messenger of Peace may be let go', at: '2026-12-22T23:30:00Z' } },
-  { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'Hard takes the win it holds.', at: '2026-12-22T14:55:00Z' } },
-  { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
-    faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Hard takes the last Prize card.', at: '2026-12-22T17:08:00Z' } },
-  { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
-    news: { said: 'A Skinwalker may stay as it is', at: '2026-12-22T23:47:00Z' } },
-  { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
-    news: { said: 'A patch shows each cat’s kind', at: '2026-12-22T15:20:00Z' } },
-  { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
+    news: { said: 'Ephemerate: the creature leaves and comes down again', at: '2026-12-23T22:43:23Z' } },
+  { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
+    news: { said: 'Every sign says what holds now', at: '2026-12-23T23:14:21Z' } },
+  { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
+    news: { said: 'Everything on the board explains itself', at: '2026-12-23T23:37:34Z' } },
+  { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
+    news: { said: 'Every cat wears its power as a sign', at: '2026-12-23T21:23:44Z' } },
+  { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'Gold marks who can fire now', at: '2026-12-23T01:30:00Z' } },
-  { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.', old: true,
+    news: { said: 'Every sign says what it means', at: '2026-12-23T23:13:09Z' } },
+  { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'Six of its decks have new cards', at: '2026-12-23T01:45:00Z' } },
-  { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
-    news: { said: 'Twelve cards have a new trick.', at: '2026-12-22T15:05:00Z' } },
-  { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'Groundhog may leave the Rate be', at: '2026-12-22T23:58:00Z' } },
+    news: { said: 'Thieves on Regular fall for lies', at: '2026-12-24T00:35:24Z' } },
+  { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
+    news: { said: 'Every chassis shows what it does in a sign', at: '2026-12-23T23:36:41Z' } },
+  { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
+    news: { said: 'On their cards, “you” is always you', at: '2026-12-23T23:02:59Z' } },
 ];
 
-/** The games with a box, and the ones behind "Older boards". A game whose board lands (`table/games/<id>/`) gets its box
- * by that alone; one that is still being built is in neither. */
-export function sorted(drawn: (id: string) => boolean = hasModule): { boxes: CardGame[]; older: CardGame[] } {
-  const boxes = CARD_GAMES.filter((g) => drawn(g.id) && !(g.yields && drawn(g.yields)));
-  return { boxes, older: CARD_GAMES.filter((g) => g.old && !boxes.includes(g)) };
-}
+/** What the frame all of them share has brought: said over every game whose own news is older. */
+const SHARED: News = { said: 'Their card keeps moving while you read it', at: '2026-12-23T18:55:41Z' };
+const place = (g: CardGame) => (ORDER.indexOf(g.id) + 1 || Infinity); // one that is not in the list yet comes last
+export const CARD_GAMES: readonly CardGame[] = [...GAMES].sort((a, b) => place(a) - place(b) || 0)
+  .map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));
+
+/** The games whose board stands (`table/games/<id>/`): each has its box by that alone. */
+export const boxes = (drawn: (id: string) => boolean = hasModule): CardGame[] => CARD_GAMES.filter((g) => drawn(g.id));

@@ -60,7 +60,12 @@ const Fight = (): ReactNode => (
   </div>
 );
 
+/** What both pages say, and what stands on the cloth the first time: the one over the first packet, the others across from the first hand. */
+export const PASSES = 'All four open a pack, take two cards and hand on what is left. After three packs you have the makings of a deck.';
+export const FIGHTS = 'Send creatures forward or put them in the way: who falls and what gets through shows before you agree.';
+export const EIGHTH = 'Beat somebody, and a card of their deck starts your next match in your hand, an eighth card.';
+
 export const intro: readonly [Screen, Screen] = [
-  { title: 'Take two, pass the rest', text: 'All four open a pack, take two cards and hand on what is left. After three packs you have the makings of a deck.', picture: <Passing /> },
-  { title: 'Then play all three', text: 'Send creatures forward or put them in the way: who falls and what gets through shows before you agree. Beat somebody, and a card of their deck starts your next match in your hand, an eighth card.', picture: <Fight /> },
+  { title: 'Take two, pass the rest', text: PASSES, picture: <Passing /> },
+  { title: 'Then play all three', text: `${FIGHTS} ${EIGHTH}`, picture: <Fight /> },
 ];

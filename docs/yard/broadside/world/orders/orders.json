@@ -1,0 +1,262 @@
+{
+  "about": "What answers when an order is rung down. {side} is left or right, {Side} the same with a capital. A line may name who says it and when it may be said (`if`); without that the one the order goes to says it. `if`: side, same (the order before was this one), while (an order still under way, or `out`: a small ship is out), other (the same order is under way on the other side), first (once a run).",
+  "people": {
+    "wheel": { "name": "Walt, the wheel", "where": "wheel", "many": 40, "wants": "To know what it looks like out there. The wheel room has no window.", "talks": "Slow and patient, for forty people leaning on one wheel. He only knows what the ship is doing from the soup." },
+    "engine": { "name": "Dot, the engine room", "where": "engine", "many": 1100, "wants": "Somebody to come down and look. Nobody ever does.", "talks": "Loud, because it is loud. She speaks of the engine as a big shy animal." },
+    "side": { "name": "{Side} side", "where": "side", "many": 300, "wants": "To be picked before the other side, whom they have never met.", "talks": "Three hundred people at once, all of them polite." },
+    "shutters": { "name": "Mrs. Finch, the shutters", "where": "shutters", "many": 2, "wants": "To meet Mr. Finch in the middle. She starts at the front and he starts at the back.", "talks": "Neat and quick. She counts, and she is always a little ahead of him." },
+    "small": { "name": "Kit, in the small ship", "where": "door", "many": 1, "wants": "To do it right. It is their first time out, and the first time they have seen her from outside.", "talks": "Nineteen and out of breath. Says yes before knowing to what." },
+    "decks": { "name": "Miss Pym, all decks", "where": "decks", "many": 1, "wants": "Everybody to have lunch.", "talks": "She reads the end of the world and the end of lunch in the same voice." },
+    "tugs": { "name": "The tugs", "where": "bow", "many": 8, "wants": "To be asked again.", "talks": "Eight of them, all at once, all happy to help." },
+    "moose": { "name": "Moose", "where": "side" },
+    "pell": { "name": "Mr. Pell", "where": "bridge" },
+    "jo": { "name": "Jo", "where": "bridge" }
+  },
+  "orders": {
+    "wheel": {
+      "plate": "Wheel {side}", "to": "wheel", "begins": 1, "takes": 2,
+      "given": [
+        "{Side} it is. Forty of us, all leaning.",
+        "{Side}. You'll see it next turn. We feel it now.",
+        "{Side}. Everybody breathe in.",
+        "Going {side}. Is there something there, or is it just nicer?",
+        "{Side}. Not the wall, Ruth. The wheel.",
+        "{Side}. We don't have a window down here, so we'll trust you.",
+        "{Side}, and we'll take our time. It's the only one we've got.",
+        { "says": "{Side} again? We like {side}. We know where everything is.", "if": { "same": true } },
+        { "says": "The other way? All right. Everybody, the other way.", "if": { "other": true } }
+      ],
+      "begun": [
+        "The front's turning. The back's been told.",
+        "She's coming around. The soup's gone up one side of the bowl.",
+        "It's started. I looked at the clock to be sure.",
+        "There she goes. Nobody stop leaning.",
+        "Slowly, slowly. That's not advice, that's what it's doing."
+      ],
+      "done": [
+        "That's her around. The back end just got here.",
+        "We're around. Is it the same street?",
+        "All the way {side}. Forty people would like to sit down.",
+        "She's around. Somebody tell us what it looks like.",
+        "She's straight again. The soup says so."
+      ]
+    },
+    "ahead": {
+      "plate": "Ahead", "to": "engine", "begins": 1, "takes": 2,
+      "given": [
+        "Ahead! You'll feel it in a minute. You'll feel it in your teeth.",
+        "Ahead. She likes to think about it first.",
+        "Eleven hundred of us, one valve each. Go on, everybody, turn it!",
+        "Ahead it is. Everybody who was sitting down, stand up!",
+        "More? We've got more. I'll open the other doors.",
+        "Ahead! It's nine decks down, so I'll pass it on.",
+        "Ahead. I'm not cross, I'm shouting because it's loud.",
+        { "says": "Ahead? We're still stopping!", "if": { "while": "stop" } }
+      ],
+      "begun": [
+        "That's the big one. Hold your coffee.",
+        "Feel that? That isn't the road. That's us.",
+        "She's pulling. All the pictures have gone crooked.",
+        "She's moving. It's only walking, but the street's shaking.",
+        "That's her awake. Good morning, sweetheart. Not you."
+      ],
+      "done": [
+        "That's all she's got. It isn't fast, but there's a lot of it.",
+        "Full ahead. She won't want to stop now.",
+        "We're at full speed. A bicycle just went by.",
+        "She's happy. She hums when she's happy. That's the floor.",
+        "That's everybody's valve. You can have it as long as you like."
+      ]
+    },
+    "stop": {
+      "plate": "Stop", "to": "engine", "begins": 1, "takes": 3,
+      "given": [
+        "We can stop. We can't stop here.",
+        "Stop? I'll pass it on. You'll wish you'd asked me yesterday.",
+        "Stopping. Don't wait up.",
+        "Stop. All right, everybody, turn it back the other way!",
+        "I'll ask her. She's never liked it.",
+        { "says": "Stop? We only just heard about ahead!", "if": { "while": "ahead" } }
+      ],
+      "begun": [
+        "She's thinking about it.",
+        "Those are the brakes. That smell is also the brakes.",
+        "She's slower. Somebody's walking along beside us.",
+        "The plates came off the shelf, so I'd say it's started."
+      ],
+      "done": [
+        "We've stopped. We went past it, but we stopped.",
+        "That's stopped. Nobody lean on anything.",
+        "Stopped. It's very quiet. Who's humming?",
+        "Stopped. Did you know there are birds?",
+        "We've stopped. Eleven hundred people just sat down."
+      ]
+    },
+    "load": {
+      "plate": "Load {side}", "to": "side", "begins": 1, "takes": 2,
+      "given": [
+        "{Side} side! We thought you'd never ring.",
+        "{Side} side. Thirty of us to a shell, and nobody's to be a hero.",
+        "Loading {side}. Are you asking the other side too?",
+        "{Side} side. What, all eighty-eight? Oh, good.",
+        "We were already carrying one. We saw you look.",
+        "It goes in at the back. It says so on the wall.",
+        "Loading {side}. If you hear singing, that's gun twelve.",
+        { "says": "Them too? Tell them we're nearly finished.", "if": { "other": true } },
+        { "says": "Port side, load! Left! Left side!", "who": "moose", "if": { "side": "left" } }
+      ],
+      "begun": [
+        "The first one's in. It's like putting a bus in a drawer.",
+        "Half of them are in. Gun forty's is still on the stairs.",
+        "Loading. Mind your backs on deck six, this one isn't stopping.",
+        "They're going in. Nobody's dropped one. Now somebody will.",
+        "We've counted the shells. Now we're counting us."
+      ],
+      "done": [
+        "{Side} side's loaded. Please press something.",
+        "All in. We're just standing here now, looking at it.",
+        "{Side} side's ready. Everybody's washed their hands.",
+        "That's eighty-eight. Gun twelve says eighty-nine. It's eighty-eight.",
+        { "says": "The {side} side's full! All of it! I went and looked!", "who": "moose" }
+      ]
+    },
+    "open": {
+      "plate": "Open {side}", "to": "shutters", "begins": 1, "takes": 1,
+      "given": [
+        "Shutters. I start at the front, Mr. Finch starts at the back.",
+        "The {side} side? We'll need our coats.",
+        "Opening up. See you in the middle, dear. Not you.",
+        "All eighty-eight. Thirty-one sticks. It's always been thirty-one.",
+        "The {side} side, Mr. Finch! No, the other {side}!",
+        "Shutters. He's been sitting by them since breakfast."
+      ],
+      "begun": [
+        "I've done nineteen. I can hear him whistling.",
+        "It's very bright out. There are people.",
+        "They're coming up. Thirty-one's stuck. He's kicking it.",
+        "Such a nice breeze. Do they know what's behind these?",
+        "Nearly there. I can see his hat."
+      ],
+      "done": [
+        "All open. We met at forty-four. That's the middle.",
+        "All open. He got to forty-six. I let him.",
+        "The {side} side's open. Anybody can see in, so sit up.",
+        "They're open. Mr. Finch said good morning to the street.",
+        "All open. I got to fifty. Don't mention it to him."
+      ]
+    },
+    "fire": {
+      "plate": "Full {side} side", "to": "moose", "begins": 0, "takes": 0, "big": true,
+      "given": [
+        "All of them? You said all of them! I heard you!",
+        "Can I say it? Can I? {Side} side, everything!",
+        { "says": "That's us! That's us! Everybody, that's us!", "who": "side" },
+        { "says": "All decks. Fingers in ears, please. Your own.", "who": "decks" },
+        { "says": "I'll shut my eyes for this one. More than usual.", "who": "pell" },
+        { "says": "I'm on that side! I'm on that side!", "who": "small", "if": { "while": "out" } }
+      ],
+      "begun": [
+        "It starts at the front! Wait for it! Wait for it!",
+        "One! Two! You get the idea!",
+        { "says": "All decks. That noise is us.", "who": "decks" },
+        { "says": "There goes one! Eighty-seven to go!", "who": "side" },
+        { "says": "Is somebody at the door?", "who": "jo" }
+      ],
+      "done": [
+        { "says": "We've gone sideways. Was that on purpose?", "who": "wheel" },
+        "That's eighty-eight! Sorry, everybody! Thank you, everybody!",
+        "There's so much more sky than there was!",
+        { "says": "{Side} side's empty. That was lovely. Same again?", "who": "side" },
+        { "says": "I believe they heard that one.", "who": "pell" },
+        { "says": "Well, that's woken everybody up.", "who": "jo" }
+      ]
+    },
+    "send": {
+      "plate": "Small ship, go", "to": "small", "begins": 1, "takes": 1,
+      "given": [
+        "Me? Now? Which way is out?",
+        "Small ship, going! I've moved my seat forward.",
+        "Yes! I mean, all right.",
+        "On my way. It's six floors down to the door.",
+        "I've checked my mirrors. There's just you in them.",
+        "I'm going! Nobody sit in my chair."
+      ],
+      "begun": [
+        "I'm out. It's very big out here. So are you.",
+        "I'm in the street. I'm about as big as your headlight.",
+        "I'm out! It took me ten minutes to get past you.",
+        "It's windy when you're not around me.",
+        "I can see all of you from here. You should see you."
+      ],
+      "done": [
+        "I'm here. They were smaller from upstairs.",
+        "I'm in their way. They're honking at me!",
+        "I'm in front of them. Is this what you meant?",
+        "I'm where you said. I'm doing my serious face.",
+        "I'm here. Hello. They didn't say hello."
+      ]
+    },
+    "back": {
+      "plate": "Small ship, home", "to": "small", "begins": 0, "takes": 1,
+      "given": [
+        "Turning around. There, I've done it. How long does yours take?",
+        "Coming home. Leave a light on. All right, leave fewer on.",
+        "Already? I was just getting good.",
+        "Coming in. Which one's my door?",
+        "On my way. Is it still lunch?"
+      ],
+      "begun": [
+        "I can see you. I could always see you.",
+        "You get bigger and bigger, and then there's a door.",
+        "I'm right behind you. Could you hold still? No. All right.",
+        "Nearly in. I've been nearly in for a while."
+      ],
+      "done": [
+        "I'm in. I parked a little crooked.",
+        "I'm home! Did you see me? Did anybody see me?",
+        "Small ship's in. It's so quiet in here. It's so big.",
+        "I'm back. Somebody's put a bicycle in my space.",
+        "I'm in. Can I go again?"
+      ]
+    },
+    "hold": {
+      "plate": "Hold on", "to": "decks", "begins": 0, "takes": 0,
+      "given": [
+        "All decks. Please hold on to something that isn't soup.",
+        "All decks. We are about to be hit. Thank you.",
+        "All decks. If you're on a ladder, hurry up, or hurry down.",
+        "All decks. Take the hand of the person next to you. Say hello.",
+        "All decks. The second lunch will be a little late.",
+        "All decks. Brace. I've always wanted to say that."
+      ],
+      "begun": [
+        "All decks. That was it.",
+        "All decks. That was them, not us.",
+        "All decks. Thank you for holding on. Don't stop yet.",
+        "Would the owner of deck nine please go to deck nine."
+      ],
+      "done": [
+        "All decks. You can let go. Somebody still has my hand.",
+        "All clear. We've lost one window and one hat.",
+        "All clear. The soup is on deck seven. All of it.",
+        "All clear. Deck nine would like everybody to know it's fine.",
+        { "says": "They've put a hole in the wheel room. I can see a tree!", "who": "wheel", "if": { "first": true } }
+      ]
+    }
+  },
+  "reports": {
+    "bump": [
+      { "says": "All decks. Did anybody feel that? No. Good.", "who": "decks" },
+      { "says": "Somebody says we hit something. Down here you'd never know.", "who": "wheel" },
+      { "says": "I think that was somebody. They were very small.", "who": "pell" },
+      { "says": "That was a curb. It had a ship on it.", "who": "jo" },
+      { "says": "Did we hit that, or did it hit us? Sorry, either way!", "who": "moose" }
+    ],
+    "quiet": [
+      { "says": "Nobody's rung. We're all standing up very straight.", "who": "engine" },
+      { "says": "No bell. That's all right. Nobody let go.", "who": "wheel" },
+      { "says": "All decks. Nothing is happening. Please carry on.", "who": "decks" },
+      { "says": "It's very quiet. Mr. Finch has polished thirty-one.", "who": "shutters" }
+    ]
+  }
+}

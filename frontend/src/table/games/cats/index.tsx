@@ -2,21 +2,35 @@ import type { Step } from '../../types';
 import { defineGame } from '../../module';
 import { beatOf } from './beats';
 import { Board } from './Board';
-import { CatPicture, DeckFace, DoorPicture, HousePicture, TrickPicture } from './Door';
+import { CatPicture, DeckFace, DoorPicture, HousePicture, TrickPicture, doorAhead } from './Door';
+import { Ending } from './Ending';
 import { Face } from './Face';
+import lesson from './lesson.json';
 import rules from './rules.json';
+import { withSigns } from './Marks';
 import { BREEDS } from './Signs';
 import { Story } from './Story';
 import type { CatCard, CatsBoard, Part } from './types';
 import './cats.css';
+import './read.css';
+import './lesson.css';
 
-const PARTS: Record<string, string> = { power: 'its power', breed: 'leads', couch: 'your couch', house: 'the house', next: 'the last trick' };
+const PARTS: Record<string, string> = { power: 'its power', breed: 'leads', couch: 'couch', house: 'the house', next: 'the last trick' };
 
 /** What the number of a cat is made of now, where the board knows it. */
 function madeOf(id: string, { trick, marks }: CatsBoard): string | null {
   const [now, parts] = trick?.lead === id ? [trick.number, trick.parts] : trick?.answer === id ? [trick.answer_number, trick.answer_parts] : [marks[id]?.number, marks[id]?.parts];
   if (now == null || !parts || parts.length < 2) return null;
-  return `Now ${now}: ${parts.map(([what, n]: Part) => (what === 'number' ? n : `${n > 0 ? '+' : '−'}${Math.abs(n)} ${PARTS[what] ?? what}`)).join(', ')}`;
+  const whose = trick && (trick.lead === id) === (trick.by === 'foe') && (trick.lead === id || trick.answer === id) ? 'their' : 'your';
+  return `Now ${now}: ${parts.map(([what, n]: Part) => (what === 'number' ? n : `${n > 0 ? '+' : '−'}${Math.abs(n)} ${what === 'couch' ? `${whose} ` : ''}${PARTS[what] ?? what}`)).join(', ')}.`;
+}
+
+/** How a cat of the hand would do as an answer, where that is known, and why. */
+function wouldDo(id: string, { marks }: CatsBoard): string | null {
+  const { wins, number, against, why } = marks[id] ?? {};
+  if (wins == null || number == null || against == null) return null;
+  const end = `It ${wins ? 'wins' : 'loses'} ${number} to ${against}`;
+  return why === 'tie' ? `${end}: on a tie the cat that led wins.` : why === 'power' ? `It ${wins ? 'wins' : 'loses'} by ${wins ? 'its' : 'their'} power, whatever the numbers.` : why === 'smaller' ? `${end}: the smaller number wins.` : `${end}.`;
 }
 
 /** A label is said to who makes the move ("Move Toby to the couch"); the log tells it of somebody ("moves Toby to the couch"). */
@@ -38,26 +52,36 @@ export default defineGame<CatsBoard>({
   },
   fonts: 'https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,700;0,800;1,700;1,800&family=Alegreya+Sans:ital,wght@0,500;0,700;0,800;1,500&display=swap',
   Board,
+  dealsItself: true,
   Face,
   about: (card: CatCard, id, board) => {
-    if (card.kind !== 'cat') return { text: card.text, flavour: card.flavor };
-    const now = madeOf(id, board);
-    return { line: `${BREEDS[card.breed]}: ${card.breed_text}`, text: now ? `${card.text} ${now}.` : card.text, flavour: card.flavor };
+    if (card.kind !== 'cat') return { text: card.says ?? card.text, flavour: card.flavor };
+    return { line: `${BREEDS[card.breed]}: ${card.breed_text}`, text: card.says, now: [madeOf(id, board), wouldDo(id, board)].filter(Boolean).join(' ') || undefined, flavour: card.flavor };
   },
+  signs: withSigns,
+  terms: rules.words,
+  plain: Object.keys(rules.words), // they are in most sentences: one that is held open says them, one after another
   calmDeck: true,
   intro: [
     { title: 'Play a cat for a place', text: 'One leads: a cat, for a place. The other answers. The bigger number takes both cats home to that place. A tie goes to the lead.', picture: <TrickPicture /> },
-    { title: 'Mind the patch, and the bowl', text: `Its patch says what kind a cat is. A bowl feeds ${rules.holds} cats; with one more, all of them are sick. So when their bowl is full, let them win at it.`, picture: <HousePicture /> },
+    { title: 'Mind the patch, and the bowl', text: `Its patch says what kind a cat is, and the signs under it what it does: point at them, or hold a finger on them. A bowl feeds ${rules.holds} cats; with one more, all of them are sick.`, picture: <HousePicture /> },
   ],
+  lesson,
   Picture: DoorPicture,
+  paints: doorAhead,
   DeckFace,
   Art: CatPicture,
   tell,
   beat: beatOf as never,
+  reads: () => false, // what a cat does stands under it in signs
   endWord: (move) => move.label, // "Take nobody"
+  pickWord: ({ kind, label }) => (kind === 'place' ? label.replace(/^(?![^,]* goes )[^,]* to the /, 'To the ') : label), // who takes them there has just won: "To the bowl, Biscuit goes home"
   turnName: (board) => `Round ${board.turn} of ${board.rounds}`,
   banner: () => null,
+  leaves: ({ kind }) => (kind === 'lead' ? 0.5 : 0), // the cat that is led sits, and there is a breath, however soon they know who comes to meet it
   dies: () => false, // nobody dies here: a cat lies down somewhere else
   Story,
+  Ending,
+  ends: () => 2200, // a breath, the light goes out, the winners jump
   cause: (_, last) => `${last.board.you.score} to ${last.board.foe.score}`,
 });

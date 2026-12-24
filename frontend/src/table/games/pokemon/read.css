@@ -1,0 +1,26 @@
+/* The card under the pointer (kit/Inspect.tsx): the printed card, and under it a longer foot of the same silver-edged card with what
+ * is too small to read on it. On the court, beside a Pokémon, only such a foot. */
+.t-table[data-game=pokemon] { --t-read-w: clamp(230px, 33vh, 330px); --t-read-words: 340px; --t-read-small: clamp(210px, 28vh, 270px); }
+.t-table[data-game=pokemon] .t-read { filter: drop-shadow(0 12px 16px rgb(12 24 48 / .4)); }
+.t-table[data-game=pokemon] .t-read-face { position: relative; z-index: 1; }
+.t-table[data-game=pokemon] .t-read .pk-scan { box-shadow: none; }
+.t-table[data-game=pokemon] .t-stuff {
+  --rim: 8px; --key: #2f5f9e; --key-ink: #fff; --key-edge: inset 0 -3px 0 rgb(12 24 48 / .28); --key-round: 12px; font: 500 16.5px/1.28 var(--t-font);
+  border: 7px solid transparent; border-radius: 13px; color: #1b2b45;
+  background: linear-gradient(#fdfdfb, #eef1f4) padding-box, linear-gradient(118deg, #cfd3db, #a2a7b4 30%, #d9dce3 52%, #9da3b1 78%, #c6cad3) border-box;
+}
+.t-table[data-game=pokemon] .t-read-words { gap: 5px; padding: 10px 14px 12px; text-wrap: pretty; }
+/* An open pile: on a mat with the same silver edge, the court's blue and its circle on it. */
+.t-table[data-game=pokemon] .t-stuff.t-large {
+  --mine: #7fe3a8; --theirs: #ff9a8c; --key: linear-gradient(#fff, #eef1f4); --key-ink: #1b2b45;
+  padding: 14px 20px 22px; border-width: 9px; border-radius: 20px; color: #fff;
+  background: radial-gradient(circle at 50% 50%, transparent 0 86px, rgb(255 255 255 / .16) 87px 91px, transparent 92px 236px, rgb(255 255 255 / .16) 237px 241px, transparent 242px) padding-box, linear-gradient(rgb(255 255 255 / .16), rgb(255 255 255 / .16)) 50% 50% / 100% 4px no-repeat padding-box, linear-gradient(#3f6aa3, #2a4a7c) padding-box, linear-gradient(118deg, #cfd3db, #a2a7b4 30%, #d9dce3 52%, #9da3b1 78%, #c6cad3) border-box;
+  box-shadow: inset 0 0 0 2px rgb(12 24 48 / .4), 0 22px 44px rgb(12 24 48 / .5);
+}
+.t-table[data-game=pokemon] .t-stuff :is(.t-sheet-head, .t-choice-head) { font: 800 21px/1.1 var(--t-display); }
+.t-table[data-game=pokemon] .t-read[data-up] .t-read-words { margin-top: -16px; padding-top: 22px; border-top: 0; border-radius: 0 0 13px 13px; }
+.t-table[data-game=pokemon] .t-read[data-wide] .t-read-words { border-radius: 13px; }
+.t-table[data-game=pokemon] .t-read-name { font: 800 21px/1.1 var(--t-display); }
+.t-table[data-game=pokemon] .t-read-line { font-size: 16px; font-weight: 600; }
+.t-table[data-game=pokemon] .t-read-terms { padding-top: 6px; border-top: 1.5px solid #c9ced8; font-size: 16px; opacity: 1; color: #3c4a63; }
+.t-table[data-game=pokemon] .t-read-terms dt { color: #1b2b45; }

@@ -1,80 +1,141 @@
-// The line's fight state made and emptied (unit line-turn): `init` (2.6: Hold, spin and the line end with the fight,
-// so every fight starts empty; the spot is the case's; Grip's Hold is on the first line), and the empty line after a
-// landing or a bail (a new line starts with Grip's Hold and Slate Grip Tape's).
+// The line's fight state made and emptied (synthesis 9.1). Unit `line-bar`.
 
-import type { EncSim } from "../../../../packages/core/src/index.ts";
-import { changeStacks, relicId } from "../../../../packages/core/src/index.ts";
-import { STATUS } from "../../content/keys.ts";
-import { giftSizes, giftWorks } from "../state.ts";
-import type { LineState, SpotShape } from "../types.ts";
-import { SPOT_KIND } from "../types.ts";
+import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
+import { part } from "../../content/keys.ts";
+import type { Bar, CaseLine, LineRun, LineState } from "../types.ts";
+import { KINDS, emptyBar } from "../types.ts";
+import { refusedNext, tallyAfter } from "./boards.ts";
+import { NO_COMPANY, lineStarts, noCompany } from "./company.ts";
 import { caseLineOf } from "./data.ts";
+import { spotStarts } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 
-const SLATE_GRIP_TAPE = relicId("slate_grip_tape");
-/** The spot of a fight whose case names none (the check names it): a floor, the plainest ground. */
-const NO_SPOT: SpotShape = "floor";
+/** The spot of a fight whose case names none (the check names it): a floor, the plainest ground, of spin. */
+const NO_SPOT: CaseLine = { spot: "floor", kinds: ["spin"] };
 
-/** Grip's Hold on a new line: its size while it works (2.5), else none. */
-const gripHoldNow = (es: EncSim): number => (giftWorks(es, "grip") ? giftSizes(es.game).grip.hold : 0);
-
-/** The Hold a new line starts with: Grip's while it works (2.5), and Slate Grip Tape's. */
-export function newLineHold(es: EncSim): number {
-  const tape = es.run.relics.includes(SLATE_GRIP_TAPE) ? lineTuning(es.game).parts.slateGrip : 0;
-  return gripHoldNow(es) + tape;
+/** The bar a fight starts with: what the worms have eaten, and the one the last fight was won with where the run kept it. */
+export function fightStarts(kept: LineRun | null): Bar {
+  const bar = lineStarts(kept?.company ?? NO_COMPANY);
+  for (const k of KINDS) bar[k] += kept?.bar?.[k] ?? 0;
+  return bar;
 }
 
-/**
- * Takes Grip's Hold off the line once Grip stops working (its Bailiff came in): a gift does not work while its Bailiff
- * stands (promise 15). The line's turn start reads it after the debt's, which brings the Bailiff in (T5 finding 6: the
- * first line of a boss fight kept Grip's Hold through the Bailiff's arrival).
- */
-export function dropGripHold(es: EncSim, s: LineState): void {
-  if (s.gripHold <= 0 || giftWorks(es, "grip")) return;
-  s.hold = Math.max(0, s.hold - s.gripHold);
-  s.gripHold = 0;
-}
-
-/** The line's state as a fight starts: an empty line at the case's spot, open. */
-export function initLine(es: EncSim): LineState {
-  const shape = caseLineOf(es.game, es.enc.caseId)?.spot ?? NO_SPOT;
+/** The line as a fight opens: empty but for the bar the run kept (`keepLine`) and what the worms have eaten (`lineStarts`), the closing-in count at 0 (as if she had just landed), the spot from the case. */
+export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
+  const t = lineTuning(es.game);
+  const kase = caseLineOf(es.game, es.enc.caseId) ?? NO_SPOT;
+  const ultimate = kase.ultimate === "always";
+  // A run an earlier build saved between fights may lack what whoever came with her keeps today (core `continueRetired` sees to one saved in a fight).
+  const company = { ...NO_COMPANY, ...kept?.company };
+  const bar = fightStarts(kept);
   return {
-    tricks: [],
-    half: 0,
+    cards: [],
+    trickPoints: 0,
+    plainPoints: 0,
+    bar,
+    grip: 0,
+    closing: 0,
+    held: 0,
+    keepBlock: false,
+    printed: emptyBar(),
+    tricksThisTurn: 0,
+    shuffled: false,
+    mult: 0,
     windUps: 0,
     ridden: 0,
-    hold: newLineHold(es),
-    gripHold: gripHoldNow(es),
-    holding: false,
-    bails: 0,
-    cameThrough: false,
-    tricksThisTurn: 0,
-    spinsThisTurn: 0,
-    scouted: false,
-    spot: { shape, kind: SPOT_KIND[shape], open: true, ropedBy: null },
+    rode: false,
+    riding: null,
+    tookOnRide: false,
+    noSaves: false,
+    wipedOut: false,
+    deathGrip: { armed: false, spent: false },
+    spot: { shape: kase.spot, kinds: [...kase.kinds], ultimate, bonus: kase.trick === undefined && kase.bare !== true, trick: spotStarts(kase) },
+    marks: kept?.marks?.act === es.run.act ? kept.marks : { act: es.run.act, of: {} },
     grabbedBy: null,
     roped: false,
     whistled: false,
     sand: 0,
+    marked: false,
+    heckled: false,
+    sign: null,
     seized: [],
-    marbleSpent: false,
     landedOn: [],
     mostTaken: [],
-    due: null,
+    gotUp: [],
+    keptDown: [],
+    keeps: false,
+    biggestOn: [],
+    called: null,
+    receiver: false,
+    reached: 0,
+    cameOut: false,
+    doubled: false,
+    landings: 0,
+    paid: 0,
+    lost: [],
+    fed: false,
+    chips: [],
+    next: { draw: 0, energy: 0, back: [] },
+    scratched: false,
+    rides: 0,
+    plays: 0,
+    flinch: [],
+    aimers: [],
+    bailed: false,
+    sponsored: false,
+    wonWith: null,
+    over: null,
+    notches: kept?.notches ?? {},
+    company,
+    refused: kept?.refused ?? null,
+    did: emptyBar(),
+    didMost: null,
+    mostTricks: 0,
   };
 }
 
-/** Empties the line (after a landing or a bail): no tricks, spin, ridden or Wind Ups; Hold as a new line starts (Grip, Slate Grip Tape); Held 0. Clears the closing-in status on every foe. */
+/** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with; the Notched Deck's points; what whoever came with her has done; the marks the act's spots have left her with; how many times over the last landing that won a fight could have won it all; and what the run counts of its tricks and is refused next (`boards.ts`). Null for nothing. */
+export function keepLine(es: EncSim, s: LineState | null, before: LineRun | null): LineRun | null {
+  // A copy the Wood Chipper made has its card's points, and is gone with the fight.
+  const notches = Object.fromEntries(Object.entries(s?.notches ?? before?.notches ?? {}).filter(([uid]) => s?.chips?.includes(Number(uid)) !== true));
+  const bar = s !== null && es.enc.outcome === "victory" && es.run.relics.includes(part("long_ride_home")) ? { ...(s.wonWith ?? s.bar) } : null;
+  const company = s?.company ?? before?.company ?? NO_COMPANY;
+  const over = s?.over ?? before?.over ?? null;
+  const tally = tallyAfter(es, s, before?.tally);
+  const held = s?.marks ?? before?.marks;
+  const marks = held === undefined || Object.keys(held.of).length === 0 ? {} : { marks: held };
+  return bar === null && Object.keys(notches).length === 0 && noCompany(company) && over === null && tally === undefined && Object.keys(marks).length === 0 ? null : { bar, notches, company, over, ...(tally === undefined ? {} : { tally }), ...refusedNext(es, s), ...marks };
+}
+
+/** A Stash made a double of one of her cards: it has the points that card has gained for good, and is free if that one is the Inspector's. */
+export function doubledLine(kept: LineRun | null, card: CardUid, made: CardUid): LineRun | null {
+  if (kept === null) return null;
+  const more = kept.notches[card];
+  const free = kept.company?.stamped.includes(card) === true;
+  return {
+    ...kept,
+    ...(more === undefined ? {} : { notches: { ...kept.notches, [made]: more } }),
+    ...(free ? { company: { ...kept.company!, stamped: [...kept.company!.stamped, made] } } : {}),
+  };
+}
+
+/**
+ * Empties the line after a landing: its cards, points, bar (but for what the worms have eaten), what cards added to the multiplier, Wind Ups and rides, and the Grip or wipe-out a landing in the foes' turn leaves nothing to answer for; the closing-in count back to 0;
+ * what Dead Hang held (the landing settled it), the ride's god trick, and sand and the mark (they took from this
+ * landing). Grip stays. Her Block kept for the next turn stays (Scab Over played this turn).
+ */
 export function freshLine(es: EncSim, s: LineState): void {
-  s.tricks = [];
-  s.half = 0;
+  s.cards = [];
+  s.trickPoints = 0;
+  s.plainPoints = 0;
+  s.bar = lineStarts(s.company);
+  s.mult = 0;
   s.windUps = 0;
   s.ridden = 0;
-  s.hold = newLineHold(es);
-  s.gripHold = gripHoldNow(es);
-  s.holding = false;
-  for (const e of es.enc.enemies) {
-    const n = (e.statuses as Record<string, number>)[STATUS.closing] ?? 0;
-    if (n > 0) changeStacks(es, { unit: "enemy", uid: e.uid }, STATUS.closing, -n);
-  }
+  s.tookOnRide = false;
+  s.closing = 0;
+  s.held = 0;
+  s.riding = null;
+  s.sand = 0;
+  s.marked = false;
 }

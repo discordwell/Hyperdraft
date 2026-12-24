@@ -22,7 +22,7 @@ def fetch_land(c):
 
 
 rule("Sakura-Tribe Elder", acts=(Act("", fetch_land, pay=sac_self, stops="blocks end stack", label="Sacrifice: find a basic land"),))
-rule("Imperious Perfect", acts=(Act("{G}", tokens("Elf Warrior"), tap=True, stops="end", label="Create an Elf Warrior"),),
+rule("Imperious Perfect", acts=(Act("{G}", tokens("Elf Warrior"), tap=True, stops="attack end", label="Create an Elf Warrior"),),
      stat=(team(1, 1, others=True, ok=lambda o: named(o, "Elf")),))
 rule("Elvish Visionary", etb(draws(1)))
 
@@ -66,7 +66,7 @@ def _fright(g, o):
 rule("Splinterfright", my("upkeep", lambda c: c.mill(2)), pt=_fright)
 rule("Steel Leaf Champion")
 rule("Penumbra Spider", dies(tokens("Spider")))
-rule("Briarhorn", etb(lambda c: c.pump(c.t(), 3, 3), GOOD), stops="attack blocks end")
+rule("Briarhorn", etb(lambda c: c.pump(c.t(), 3, 3), GOOD), stops=ANYTIME)
 rule("Armorcraft Judge", etb(lambda c: c.draw(sum(1 for o in creatures(c.g, c.ctl) if o.plus))))
 
 

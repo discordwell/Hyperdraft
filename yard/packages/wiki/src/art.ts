@@ -3,7 +3,7 @@
 // game gives one `GameArt`; the wiki's code is the same for every game.
 
 import type { CardId, EnemyId, RelicId } from "@yard/core";
-import type { ChipPart } from "./intents.ts";
+import type { ChipPart, HitGlyph, MechChips } from "./intents.ts";
 
 /** How the game draws an enemy in a fight. */
 export type EnemyLook = {
@@ -25,6 +25,10 @@ export type GameArt = {
   readonly glyphs: Readonly<Record<string, string>>;
   /** The glyph that draws an intent's part. */
   readonly partGlyph: (p: ChipPart) => string;
+  /** The chips the fight screen draws for an enemy's operation of the game's own mechanic; absent, none. */
+  readonly mechChips?: MechChips;
+  /** The glyph the fight screen draws a hit with by the hit's flags; absent, every hit draws the plain hit's. */
+  readonly hitGlyph?: HitGlyph;
   /** What a glyph on an intent means, in the game's words, any number written N; null for one it does not name. */
   readonly glyphWords: (glyph: string) => { readonly name: string; readonly line: string } | null;
   readonly card: (id: CardId) => string;

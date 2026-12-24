@@ -1,0 +1,110 @@
+// What the wiki tells a player of the foes and of a fight's page of cards before he plans a run (wiki/foes.ts,
+// wiki/plan.ts), held against the pack and against the pages core deals.
+
+import { describe, expect, it } from "vitest";
+import type { RngKey } from "../../../packages/core/src/index.ts";
+import { enemyMaxHp, newRun, rewardCards, rollCardOffer, seed } from "../../../packages/core/src/index.ts";
+import { corePlan } from "../../../packages/wiki/src/plan/core.ts";
+import { foesSaid } from "../../../packages/wiki/src/plan/words.ts";
+import { act3FoeId } from "../content/act3/foes.ts";
+import { game } from "../content/index.ts";
+import { KIT, KIT_DOES, KIT_FLAGS, pieceOf } from "../content/kit.ts";
+import { caseData } from "../mechanics/course/data.ts";
+import { ruleOf } from "../mechanics/course/foes/index.ts";
+import { KEEPERS } from "../wiki/foes.ts";
+import { wikiData } from "../wiki/index.ts";
+import { turnsOf } from "../wiki/king.ts";
+import { NAMES, names, own, pageNames } from "../wiki/plan.ts";
+import { terms } from "../wiki/terms.ts";
+
+const LAST = game.content.acts.at(-1)!.act;
+const CASES = Object.values(game.content.cases);
+const ENEMIES = Object.values(game.content.enemies);
+/** The foes a player first meets in the last act, by name. */
+const LATE = [...new Set(ENEMIES.filter((e) => Math.min(...e.acts) === LAST).map((e) => e.name))].filter((n) => !ENEMIES.some((e) => e.name === n && Math.min(...e.acts) < LAST));
+
+describe("what the plan says of an act", () => {
+  const plan = corePlan({ game, wiki: { title: "Delve!" }, art: { card: (id) => id, relic: (id) => id } }, own);
+  it.each(game.content.acts.map((a) => a.act))("Act %i: every fight a run may meet with each of its foes and its health on Regular and on Hard", (act) => {
+    const { who = {}, hidden = [] } = plan.acts[act - 1]!;
+    const told = [...Object.values(who).flat(), ...hidden.flatMap((h) => h.who ?? [])];
+    const cases = CASES.filter((c) => c.act === act && told.some((w) => w.name === c.name));
+    expect(cases.length).toBeGreaterThan(8);
+    for (const c of cases) {
+      const text = foesSaid("", told.find((w) => w.name === c.name)!.foes!, { health: "health", named: (f) => f.name });
+      for (const { enemy } of [...c.enemies, ...c.waves.flatMap((w) => w.enemies)]) {
+        const foe = game.content.enemies[enemy]!;
+        expect(text).toContain(foe.name);
+        for (const difficulty of ["regular", "hard"] as const) expect(text).toMatch(new RegExp(`\\b${enemyMaxHp(game, { difficulty, day: 1 }, foe, c)}\\b`));
+      }
+    }
+  });
+
+  it("says what each keeper's fight gives after its foes, and what that does to the last boss in his own act alone", () => {
+    const keepers = CASES.filter((c) => c.onClose.some((op) => op.op === "setFlag" && pieceOf(op.flag) !== null));
+    expect(keepers.length).toBeGreaterThan(1);
+    expect(Object.keys(KEEPERS).sort()).toEqual(keepers.map((c) => c.id as string).sort());
+    for (const c of keepers) {
+      const lines = [plan.acts[c.act - 1]!].flatMap((a) => [...Object.values(a.who ?? {}).flat(), ...(a.hidden ?? []).flatMap((h) => h.who ?? [])]).find((w) => w.name === c.name)!.says!;
+      expect(lines).toEqual(KEEPERS[c.id]);
+      expect(lines.join(" ")).toMatch(/^Won, it gives the /);
+      expect(Object.values(KIT_DOES).some((does) => lines.join(" ").includes(does))).toBe(c.act === LAST);
+    }
+  });
+
+  it("names nothing of the last act on the press itself, nor in an earlier act", () => {
+    const early = Object.entries(own.hidden!).filter(([act]) => Number(act) !== LAST);
+    const open = JSON.stringify([Object.values(own.hidden!).flatMap((hs) => hs!.map((h) => h.title)), early]);
+    expect(LATE.length).toBeGreaterThan(5);
+    for (const name of LATE) expect(open).not.toContain(name);
+  });
+
+  it("names no foe of the last act in the glossary's lists of foes", () => {
+    const lists = JSON.stringify(terms).match(/Foes whose own rule names [^"]*/g)!;
+    expect(lists.length).toBeGreaterThanOrEqual(4);
+    for (const name of LATE) expect(lists.join(" ")).not.toContain(name);
+  });
+});
+
+describe("what a fight's page of cards names", () => {
+  const naming = NAMES.map((n) => [n, new Set(rewardCards(game).filter((c) => names(c.id, n)).map((c) => c.id))] as const);
+  it.each(["normal", "elite"] as const)("%s: as often as in 10,000 pages core deals", (tier) => {
+    const RUNS = 10_000, fresh = newRun(game, { seed: seed(1222), difficulty: "regular" }).run;
+    const met = new Map(NAMES.map((n) => [n, 0]));
+    for (let i = 0; i < RUNS; i++) {
+      const page = rollCardOffer(game, { ...fresh, rarePity: game.content.economy.rarePity.start }, `offer/named-${tier}-${i}` as RngKey, tier);
+      for (const [n, cards] of naming) if (page.some((o) => cards.has(o.card))) met.set(n, met.get(n)! + 1);
+    }
+    for (const n of NAMES) expect(Math.abs(met.get(n)! / RUNS - pageNames(tier, n, game.content.economy.offerSize!)), n).toBeLessThan(0.02);
+  }, 120_000);
+});
+
+describe("the page of a foe that asks something of its own in one room", () => {
+  it("says it under the room's name, after what it asks in every other", () => {
+    const rooms = CASES.flatMap((c) => Object.entries(caseData(game, c.id)?.asks ?? {}).map(([key, as]) => ({ c, id: `delve_${key}`, as })));
+    expect(rooms.length).toBeGreaterThan(0);
+    for (const { c, id, as } of rooms) {
+      const parts = wikiData.own!.enemyParts!(id);
+      expect(parts.find((p) => p.title === `In ${c.name}`)?.lines).toEqual(ruleOf(as));
+      expect(parts.find((p) => p.title === "On the course")?.lines).toEqual(expect.arrayContaining([...ruleOf(id)]));
+    }
+  });
+});
+
+describe("The King's page", () => {
+  const [turns] = turnsOf(act3FoeId("stowe"));
+  it("says what the bucket does once, and nothing of the move only an old save has", () => {
+    const text = turns!.lines.join("\n"), { pattern } = game.content.enemies[act3FoeId("stowe")]!;
+    if (pattern.then.kind !== "cycle") throw new Error("The King's moves go round in order");
+    const met = [...pattern.opener, ...pattern.then.order];
+    expect(text.split(KIT_FLAGS.find((f) => f.id === KIT.dew)!.meaning.replace(/^You/, "you"))).toHaveLength(2);
+    expect(turns!.lines).toHaveLength(met.length + 2);
+    expect(pattern.actions.some((a) => !met.includes(a.id))).toBe(true);
+    for (const id of met) expect(text).toContain(`${pattern.actions.find((a) => a.id === id)!.name}: `);
+    // His rule says it in the fight, so the page would have it a second time.
+    expect(wikiData.own!.enemyParts!(act3FoeId("stowe")).flatMap((p) => p.lines).filter((line) => /bucket/.test(line))).toHaveLength(1);
+  });
+  it("is the only one told so", () => {
+    for (const e of ENEMIES) if (e.id !== act3FoeId("stowe")) expect(turnsOf(e.id)).toEqual([]);
+  });
+});

@@ -84,13 +84,13 @@ DECKS = {
     "sc32_2026_02_03_1st_mono_green_landfall_netdeck": (
         "Mono-Green Landfall", "Every land it plays makes something bigger.", "Mightform Harmonizer"),
     "sc32_2026_02_03_4th_izzet_lessons_netdeck": (
-        "Izzet Lessons", "Cheap lessons that burn and draw, until a dragon lands. The hardest of the eight to win with.", "Stormchaser's Talent"),
+        "Izzet Lessons", "Small creatures and cheap fire, until a dragon lands.", "Stormchaser's Talent"),
     "sc64_2026_02_02_7th_ub_netdeck": (
         "Dimir Excruciator", "Kills what you play, then a demon leaves both libraries with six cards.", "Doomsday Excruciator"),
     "azorius_simulacrum_netdeck": (
         "Azorius Control", "Counters and sweepers until a dragon or Ugin ends it.", "Marang River Regent"),
     "jeskai_control_netdeck": (
-        "Jeskai Control", "An answer to everything, then a Revelation that burns, heals and refills the hand.", "Jeskai Revelation"),
+        "Jeskai Control", "An answer to everything, then a Revelation that burns, heals and refills the hand. The hardest of the eight to win with.", "Jeskai Revelation"),
 }
 
 
@@ -103,7 +103,8 @@ class _Watched:
             return super().apply(game, a)
         mover = P.PORT.decision(game).seat
         said = {seat: _said(game, seat, a, mover) for seat in _readers(game)}
-        moves, asks, chosen = dict(said), game.state.pending_choice, _chosen_names(game, a, mover)
+        moves, asks, ids = dict(said), game.state.pending_choice, _chosen(game, a, mover)
+        chosen = [game.state.objects[i].name.removesuffix(" Token") for i in ids or () if isinstance(i, str) and i in game.state.objects]
         told: dict[str, list[Happening]] = {seat: [] for seat in said}
         own = {seat: view.board(game, seat) for seat in said} if a.id == "pass" or a.id.startswith("go:") else {}
         since = len(game.state.event_log)
@@ -112,13 +113,14 @@ class _Watched:
             for seat in said:
                 if kind != "did":
                     told[seat].append(view.happening(g, seat, kind, source, facts))
-                elif asks is not None and ((move := moves[seat]).startswith(("Choose ", "Done: ")) or asks.choice_type == "counter_unless_paid"):
+                    continue
+                if asks is not None and ((move := moves[seat]).startswith(("Choose ", "Done: ")) or ids == [] or asks.choice_type == "counter_unless_paid"):
                     words = Words(g, seat)
                     what = came_of(words, g.state.event_log[since:])
                     if what:    # which were chosen is said once: here, or by what came of it
                         by_itself = words.sees(asks.source_id) and (_UNNAMED.match(move) or all(n in what for n in chosen))
                         said[seat] = f"{words.name(asks.source_id) if by_itself else move}: {what}"
-                elif seat not in own:
+                if seat not in own:
                     own[seat] = view.board(g, seat)
 
         with P.watching(tell):
@@ -156,10 +158,9 @@ def _said(game: Any, reader: str, a: Action, mover: str) -> str:
 _UNNAMED = re.compile(r"Choose (a card|\d+ cards)$")
 
 
-def _chosen_names(game: Any, a: Action, mover: str) -> list[str]:
-    """The cards a choice picks."""
-    ids = person(game, mover)["picked"] if a.kind == "done" else P.selection(a.id) if a.kind == "choose" else ()
-    return [game.state.objects[i].name.removesuffix(" Token") for i in ids if isinstance(i, str) and i in game.state.objects]
+def _chosen(game: Any, a: Action, mover: str) -> Optional[list]:
+    """What an answer picks, nothing perhaps; None for a move that is no choice."""
+    return list(person(game, mover)["picked"]) if a.kind == "done" else P.selection(a.id) if a.kind == "choose" else None
 
 
 def _is_the_move(a: Action, first: Happening) -> bool:

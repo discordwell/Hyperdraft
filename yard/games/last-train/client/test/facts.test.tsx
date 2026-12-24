@@ -1,7 +1,7 @@
 // This client's facts (facts.tsx `facts`), held on observations made from core states: the frames' own saves, observed
 // as the contract says the engine observes them (contract.md section 3, `FightObs`), without the client's engine. What a
-// page may show by `data-value-of`, where each card stands (a card marked to lay on its flatcar, a coupled one in its
-// car, LN222), each figure's statuses and intent chips, Daisy's cast, the pending choice and the act seam's lines.
+// page may show by `data-value-of`, where each card stands (a card laid on its flatcar, a coupled one in its car,
+// LN222), each figure's statuses and intent chips, Daisy's cast, the pending choice and the act seam's lines.
 // Runs alone. From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/facts.test.tsx --maxWorkers 2
 
@@ -11,27 +11,29 @@ import { createLog, encSim, observe } from "../../../../packages/core/src/index.
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../../content/index.ts";
 import type { AshView } from "../../mechanics/ash/index.ts";
-import { highballCost, layCost } from "../../mechanics/train/payload.ts";
+import { highballCost } from "../../mechanics/train/payload.ts";
 import { ctxOf } from "../../mechanics/train/port.ts";
-import type { TrainView } from "../../mechanics/train/words.ts";
+import type { TrainView } from "../../mechanics/train/view.ts";
 import type { TrainState } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { facts, frames, heldChip } from "../facts.tsx";
-import type { FightObs, LtObs, LtState } from "../shape.tsx";
-import { FIG, VALUE, ZONE } from "../shape.tsx";
+import type { FightObs, Lay, LtObs, LtState } from "../shape.tsx";
+import { FIG, VALUE, ZONE, keptDeck } from "../shape.tsx";
 
 /** The client's observation of a state, as the contract says its engine makes it (no legal actions: the facts read none). */
 function obsOf(s: LtState): LtObs {
   const inner = observe(game, s.inner);
   const sc = inner.screen;
   let fight: FightObs | null = null;
+  let lays: readonly Lay[] = [];
   if (sc.view === "encounter" && s.inner.screen.screen === "encounter") {
     const es = encSim({ game, state: s.inner, log: createLog(false) });
     const ctx = ctxOf(es, s.inner.screen.enc.mech![TRAIN] as unknown as TrainState);
-    const reserved = [...s.lays].sort((a, b) => a.flatcar - b.flatcar).reduce((n, l, nth) => n + layCost(ctx, l.card, nth), 0);
-    fight = { train: sc.mech!["train"] as unknown as TrainView, ash: (sc.mech!["ash"] ?? null) as unknown as AshView | null, energy: sc.energy - reserved, reserved, highballCost: highballCost(ctx), forecast: null, forecastHighball: null };
+    const train = sc.mech!["train"] as unknown as TrainView;
+    lays = train.flatcars.flatMap((f) => (f.laid === null ? [] : [{ card: f.laid.uid, flatcar: f.flatcar }]));
+    fight = { train, ash: (sc.mech!["ash"] ?? null) as unknown as AshView | null, energy: sc.energy, highballCost: highballCost(ctx), end: null, highball: null, wide: null, pulls: { highball: { energy: 0, cinders: 0, why: null }, wide: { energy: 0, cinders: 0, why: null } }, unreached: {}, fewerCinders: 0, aim: null, aimed: [] };
   }
-  return { inner, lays: s.lays, seam: s.seam, fight, legal: [] };
+  return { inner, lays, seam: s.seam, fight, legal: [] };
 }
 
 const all = frames.scripted();
@@ -42,21 +44,20 @@ const frame = (id: string): LtState => {
 };
 
 describe("the facts of a fight", () => {
-  it("place a card marked to lay on its flatcar, and show energy less what the marked lays cost", () => {
-    const s = frame("fight-lay");
-    const o = obsOf(s);
-    const [lay] = s.lays;
+  it("place a card laid on its carriage, and show the energy left with it paid", () => {
+    const o = obsOf(frame("fight-lay"));
+    const [lay] = o.lays;
     expect(facts.where!(o)[`card:${lay!.card}`]).toBe(ZONE.lay(lay!.flatcar));
     const sc = o.inner.screen;
     if (sc.view !== "encounter") throw new Error("not a fight");
-    expect(o.fight!.reserved).toBeGreaterThan(0);
-    expect(facts.truth(o)[VALUE.energy]).toBe(sc.energy - o.fight!.reserved);
+    expect(sc.energy).toBeLessThan(sc.energyPerTurn);
+    expect(facts.truth(o)[VALUE.energy]).toBe(sc.energy);
     // The rest of the hand stays in the hand, and nothing is in a car before the whistle.
     for (const c of sc.hand) if (c.uid !== lay!.card) expect(facts.where!(o)[`card:${c.uid}`]).toBe(ZONE.hand);
     expect(Object.values(facts.where!(o)).some((p) => p.startsWith("car:"))).toBe(false);
   });
 
-  it("place each coupled card in its car, and a spent card apart from them", () => {
+  it("place each coupled card in its carriage, and a spent card apart from them", () => {
     const o = obsOf(frame("fight-train"));
     const where = facts.where!(o);
     const cars = o.fight!.train.flatcars.filter((f) => f.card !== null);
@@ -83,7 +84,7 @@ describe("the facts of a fight", () => {
       [valueField.maxHp(FIG.hero)]: o.inner.run.maxHp,
       [valueField.block(FIG.hero)]: sc.block,
       [VALUE.gold]: o.inner.run.gold,
-      [VALUE.deck]: o.inner.run.deck.length,
+      [VALUE.deck]: keptDeck(o.inner.run.deck).length,
       [VALUE.draw]: sc.unseenCount,
       [VALUE.discard]: sc.discard.length,
       [VALUE.heat]: train!.heat,
@@ -148,7 +149,7 @@ describe("the facts between fights", () => {
 
   // The seam is read off the state, never off a fixed content (the architect's shape rule 1): a seam made here on a page
   // between fights, and each seam the walk crossed where the content declares one (frames.test.tsx holds which).
-  it("state the act seam the step played, each picture with every line said in it, and none past it", () => {
+  it("state the pictures the step played, its act seam then its row's scenes, each with every line said in it, and none past them", () => {
     const page = frame("reward");
     const made: readonly EndingPanel[] = [
       { panel: "scene/close", lines: [{ name: "Daisy", says: "One." }, { name: "The Devil", says: "Two." }] },
@@ -159,11 +160,13 @@ describe("the facts between fights", () => {
       { id: "scene/open", lines: ["Three."] },
     ]);
     expect(facts.scenes!(obsOf(page))).toEqual([]);
-    for (const f of all.filter((x) => x.tags.some((t) => t.startsWith("seam:")))) {
+    const scenes = all.filter((x) => x.tags.some((t) => t.startsWith("seam:")));
+    expect(scenes.some((f) => f.id.startsWith("scene-"))).toBe(true);
+    for (const f of scenes) {
       const s = f.save as LtState;
-      expect(s.seam.length, f.id).toBeGreaterThan(0);
-      expect(facts.scenes!(obsOf(s)), f.id).toEqual(s.seam.map((p) => ({ id: p.panel, lines: p.lines.map((l) => l.says) })));
-      expect(facts.scenes!(obsOf({ ...s, seam: [] })), f.id).toEqual([]);
+      const rows = obsOf(s).inner.run.map?.scenes ?? [];
+      expect(s.seam.length + rows.length, f.id).toBeGreaterThan(0);
+      expect(facts.scenes!(obsOf(s)), f.id).toEqual([...s.seam, ...rows.flatMap((x) => x.panels)].map((p) => ({ id: p.panel, lines: p.lines.map((l) => l.says) })));
     }
   });
 });

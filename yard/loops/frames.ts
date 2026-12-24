@@ -343,10 +343,9 @@ taken.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
  * close scene (`screen:close`) and the case file (`screen:file`, with `scenes:<n>` the cutscenes the notebook lists);
  * each act's first case's first turn gives the case's name over its first frame (`screen:card`; BUILD-WORDS W3: no case
  * card); the first run's cold open gives the opening's beats (`screen:prologue`, `prologue:<phase>`). A later act's
- * cold open's first turn gives the seam into it (rule 186; story-v3 BUILD 5, K1 and K2): every picture of the last
- * act's closing and this act's opening (`screen:cutscene`, `cutscene:<id>`, `panel:<n>`), the heal (`seam:heal`) and
- * the act card (`seam:act`); the cold open's fight follows them, with no office on day 1 (W3). Ids are the source
- * frame's with `#` and the place.
+ * day 1 as it opens (its office, or its cold open's first turn) gives the seam into it (rule 186; story-v3 BUILD 5, K1
+ * and K2): every picture of the last act's closing and this act's opening (`screen:cutscene`, `cutscene:<id>`,
+ * `panel:<n>`), the heal (`seam:heal`) and the act card (`seam:act`). Ids are the source frame's with `#` and the place.
  */
 function placeFrames(from: readonly Frame[]): Frame[] {
   const out: Frame[] = [];
@@ -373,20 +372,22 @@ function placeFrames(from: readonly Frame[]): Frame[] {
     // door the way on.
     for (const f of from.filter((x) => x.tags.includes("screen:office") && x.tags.includes(`act:${a.act}`) && x.tags.some((t) => t.startsWith("forced:"))).slice(0, 2))
       out.push(derive(f, "forced-file", ["screen:file", `leads:${f.save.run.leads.length}`]), derive(f, "forced-map", ["screen:map"]));
-    const first = from.find((f) => f.tags.includes(`act:${a.act}`) && f.tags.includes("turn-start") && f.tags.includes("beat:1") && f.tags.includes("day:1"));
+    const opens = from.filter((f) => f.tags.includes(`act:${a.act}`) && f.tags.includes("turn-start") && f.tags.includes("beat:1"));
+    const first = opens.find((f) => (a.opensOn === undefined ? f.tags.includes("day:1") : f.tags.includes(`case:${a.coldOpens[0]}`)));
     if (first !== undefined) out.push(derive(first, "card", ["screen:card"]));
     // Her Mark (BUILD.md K9): the intro's panels 2 and 4 (the desk's carbon and the stove), each with words set on it;
     // then Act 1's card after the last panel (story v3 7.1, ACT ONE · ON ACCOUNT).
     if (first !== undefined && a.act === 1) for (const p of ["freeze", "black", "panel0", "panel1", "panel3", "act"]) out.push(derive(first, `prologue-${p}`, ["screen:prologue", `prologue:${p}`]));
-    // Rule 186: the seam into a later act, drawn over its cold open's first turn (the run there has seen both cutscenes).
+    // Rule 186: the seam into a later act, drawn over its day 1 as it opens (the run there has seen both cutscenes).
     const before = content.acts[content.acts.findIndex((x) => x.act === a.act) - 1];
-    if (first !== undefined && before !== undefined) {
+    const dayOne = a.opensOn === undefined ? first : offices.find((f) => f.tags.includes("day:1"));
+    if (dayOne !== undefined && before !== undefined) {
       const scenes = [
         { id: `${before.act}-closing`, n: before.closing?.length ?? 0 },
         { id: `${a.act}-opening`, n: a.opening?.length ?? 0 },
       ];
-      for (const c of scenes) for (let n = 0; n < c.n; n++) out.push(derive(first, `cutscene-${c.id}-${n}`, ["screen:cutscene", `cutscene:${c.id}`, `panel:${n}`]));
-      out.push(derive(first, "seam-heal", ["screen:heal", "seam:heal"]), derive(first, "seam-act", ["screen:act-card", "seam:act"]));
+      for (const c of scenes) for (let n = 0; n < c.n; n++) out.push(derive(dayOne, `cutscene-${c.id}-${n}`, ["screen:cutscene", `cutscene:${c.id}`, `panel:${n}`]));
+      out.push(derive(dayOne, "seam-heal", ["screen:heal", "seam:heal"]), derive(dayOne, "seam-act", ["screen:act-card", "seam:act"]));
     }
   }
   // Story v2 K7: the won run's ending, every picture through the cutscene player (`cutscene:ending`, `panel:<n>`,

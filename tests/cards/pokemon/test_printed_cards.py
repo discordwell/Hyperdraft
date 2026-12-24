@@ -1,14 +1,17 @@
 """The served Pokémon cards do what they print, each rule played on a small position."""
 from __future__ import annotations
 
+import copy
 import random
 from collections import Counter
 
 import pytest
 
+from src.ai.pokemon.port import PORT, SEATS
 from src.cards.pokemon.printed.cards import CARDS
 from src.cards.pokemon.printed.decks import DECKS, deck_list
 from src.engine import pokemon_core as C
+from src.table.game import table_game
 
 
 def position(mine, theirs, hand=(), discard=(), deck=("Fire Energy",) * 10, turn=5, stadium=None, foe_hand=(),
@@ -204,6 +207,38 @@ def test_phantom_dive_puts_each_counter_where_it_is_told():
         assert g.mon(pidgey) is not None, "nothing falls before the last counter is down"
         pick(g, lambda g, o: o == where)
     assert g.mon(pidgey) is None and g.mon(ralts).damage == 40 and len(g.seats[0].prizes) == 5
+
+
+def test_counters_are_asked_for_only_while_they_can_change_the_match():
+    """With the last Prize card won the page still had four more counters laid before it said so (2026-12-22)."""
+    def dive(theirs, prizes, *where):
+        g = position([("Dragapult ex", "RP")], theirs, prizes=(prizes, 6))
+        bench = [m.id for m in g.seats[1].bench]
+        attack(g, "Phantom Dive")
+        for i in where:
+            pick(g, lambda g, o: o == bench[i])
+        return g
+
+    for prizes, theirs, where in (
+            (1, ["Iron Hands ex", ("Pidgey", "", 40), "Ralts"], (0, 0)),  # their Bench holds the last Prize card
+            (3, [("Iron Hands ex", "", 30), ("Pidgey", "", 40), "Ralts"], (0, 0)),  # beside the two of their Active
+            (2, [("Iron Hands ex", "", 30), ("Pidgey", "", 40), "Ralts"], ())):  # their Active holds it by itself
+        g = dive(theirs, prizes, *where)
+        assert g.asked is None and (g.over, g.winner, g.cause) == (True, 0, "prizes")
+    g = dive(["Iron Hands ex", ("Pidgey", "", 40), "Ralts"], 2, 0, 0)
+    assert g.asked.kind == "counter" and not g.over, "one Prize card is still to be won"
+    g = dive(["Iron Hands ex", ("Pidgey", "", 50), ("Ralts", "", 60)], 6, 0, 1)
+    assert g.asked is None and len(g.seats[0].prizes) == 4 and g.mover == 1, "nobody is left there to take more"
+
+
+def test_a_search_that_finds_nothing_says_so():
+    """Artazon was used, the deck shuffled, and nothing was seen (2026-12-22)."""
+    g = position(["Raikou"], ["Raikou"], stadium="Artazon", deck=("Fire Energy", "Miraidon ex") * 4)
+    C.make(g, ("stadium",))
+    assert [b["name"] for b in g.beats if b["do"] == "nothing"] == ["Artazon"] and g.asked is None
+    g = position(["Raikou"], ["Raikou"], stadium="Artazon", deck=("Fire Energy", "Pidgey") * 4)
+    C.make(g, ("stadium",))
+    assert g.asked and not [b for b in g.beats if b["do"] == "nothing"]
 
 
 def test_infernal_reign_comes_with_an_evolution_from_the_hand():
@@ -413,3 +448,21 @@ def test_no_card_is_ever_lost_or_doubled(seed):
                 c for m in s.mons() for c in (*m.cards, *m.energy, *([m.tool] if m.tool else []))))]
             held += [g.stadium[0]] if g.stadium else []
             assert sorted(held) == sorted(cards)
+
+
+# ---------------------------------------------------------------- what the other side is told
+def test_what_is_thrown_away_or_taken_says_what_asked_for_it():
+    """Their long turn: cards went by and nobody could say what for (2026-12-23)."""
+    g = position(["Raikou"], ["Raikou"], hand=("Superior Energy Retrieval", "Iono", "Arven"), discard=("Water Energy",) * 3)
+    table, told = table_game("pokemon"), []
+
+    def go(move):
+        before = copy.deepcopy(g)
+        action = PORT.action(g, 0, move)
+        C.make(g, move)
+        told.extend(b for b in table.beats(before, g, action, SEATS[1]) if b["kind"] in ("discard", "recover"))
+
+    go(next(m for m in C.moves(g) if m[0] == "play" and name(g, m[1]) == "Superior Energy Retrieval"))
+    while g.asked is not None:
+        go(("pick", g.asked.options[0]))
+    assert {(b["kind"], b.get("asked_by")) for b in told} == {(kind, "Superior Energy Retrieval") for kind in ("discard", "recover")}

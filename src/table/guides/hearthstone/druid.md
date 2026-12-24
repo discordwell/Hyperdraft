@@ -10,9 +10,9 @@ Late, a giant a turn, taken back and played in the same turn. Ember Mountain cos
 
 ## What to keep
 
-Sapling Rite above all: matches begun with it were won 10 more in 100 than the others. Put Grandfather Tree and Shape Walker back (about 20 fewer).
+Sapling Rite above all: matches begun with it were won 9 more in 100 than the others. Put Shape Walker back (10 fewer).
 
-Burn a giant first, The Old River or Red Sky Dragon. Not The Green Star.
+Burn something dear first: Awaken, The Old River or The Green Star.
 
 ## Lines
 

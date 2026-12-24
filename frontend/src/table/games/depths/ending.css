@@ -1,0 +1,75 @@
+/* The last page (Ending.tsx): a boat's flank from close by. `--k` is its scale: the picture is 1800 by 480 at 1, its deck 52 from the top, its waterline at 350. */
+.dp-end { position: absolute; inset: 0; --k: 1; --paint: #efe9d3; color: var(--paint); font: 400 calc(30px * var(--k)) / 1.08 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; }
+.dp-end-boat { position: absolute; left: 50%; top: calc(100% - 392px * var(--k)); width: max(calc(1800px * var(--k)), 104%); height: calc(480px * var(--k)); translate: -50% 0; }
+.dp-end-flank, .dp-end-words { position: absolute; inset: 0; background-image: url('./paint/flank.webp'); background-size: 100% 100%; }
+.dp-end-flank { filter: drop-shadow(0 calc(-6px * var(--k)) calc(26px * var(--k)) rgb(2 18 26 / .6)); }
+/* Painted on: her seams, rivets and rust go through the letters. */
+.dp-end h2.dp-end-words { box-sizing: border-box; display: flex; align-items: center; padding: calc(56px * var(--k)) 0 calc(134px * var(--k)) calc(50% - min(50vw, 864px) + 92px * var(--k)); color: transparent; background-image: linear-gradient(rgb(248 243 226 / .9), rgb(240 233 211 / .85)), url('./paint/flank.webp'); -webkit-background-clip: text; background-clip: text; font-family: var(--dp-face); font-size: calc(232px * var(--k) * min(1, 7.200 / var(--n))); font-weight: 400; line-height: 1; letter-spacing: .02em; white-space: nowrap; }
+.dp-end-side { position: absolute; left: calc(50% - min(50vw, 864px) + 880px * var(--k)); right: calc(50% - min(50vw, 864px) + 60px); top: calc(74px * var(--k)); height: calc(268px * var(--k)); display: flex; flex-direction: column; justify-content: center; gap: calc(16px * var(--k)); }
+.dp-end-why { display: flex; flex-wrap: wrap; align-items: center; gap: calc(6px * var(--k)) calc(20px * var(--k)); text-wrap: balance; }
+.dp-end-why p:not(.dp-end-told) { flex: 1; min-width: 7em; font-size: calc(38px * var(--k)); }
+.dp-end-told { flex-basis: 100%; font-size: calc(24px * var(--k)); }
+/* The boat that struck, as crews paint them on a tower. */
+.dp-end-mark { flex: none; height: calc(82px * var(--k)); max-width: calc(240px * var(--k)); background: var(--paint); mask: var(--of) center / contain no-repeat; -webkit-mask: var(--of) center / contain no-repeat; }
+.dp-end-mark[data-theirs] { scale: -1 1; }
+.dp-end-card { --t-card-w: calc(100px * var(--k)); flex: none; width: calc(100px * var(--k)); }
+.dp-end-ways { display: flex; flex-wrap: wrap; align-items: center; gap: calc(10px * var(--k)) calc(18px * var(--k)); }
+.dp-end button { text-transform: inherit; }
+/* The builder's plate: brass, with a screw in each corner. */
+.dp-end-ways > .t-end-again { min-width: calc(290px * var(--k)); min-height: max(44px, 70px * var(--k)); padding: 8px calc(34px * var(--k)); border-radius: 5px; color: #1f1605; font-size: calc(33px * var(--k)); letter-spacing: .04em;
+  --screw: radial-gradient(circle at 42% 38%, #fbe7b4 0 1.5px, #7a5823 2.500px 4px, rgb(58 36 6 / .8) 4.500px 5px, transparent 5.500px);
+  background: var(--screw) 4px 4px / 16px 16px no-repeat, var(--screw) calc(100% - 4px) 4px / 16px 16px no-repeat, var(--screw) 4px calc(100% - 4px) / 16px 16px no-repeat, var(--screw) calc(100% - 4px) calc(100% - 4px) / 16px 16px no-repeat, linear-gradient(100deg, transparent 30%, rgb(255 246 214 / .5) 42%, transparent 56%), linear-gradient(#ecd08c, #cda253 38%, #a67c38);
+  box-shadow: 0 0 0 2px #2a1b07, inset 0 1px 0 #fff0c4, inset 0 -2px 3px #6d4c19, 0 5px 9px rgb(2 12 18 / .6); }
+.dp-end-ways > .t-end-again:hover { filter: brightness(1.1); }
+.dp-end-ways > .t-end-again:active { translate: 0 2px; }
+.dp-end-ways > :is(.t-end-decks, .t-end-back) { font-size: calc(25px * var(--k)); border-bottom: 2px solid rgb(239 233 211 / .35); border-radius: 0; padding: 0 4px; }
+.dp-end-ways > :is(.t-end-decks, .t-end-back):hover { border-color: var(--paint); color: #fff; }
+.dp-end .t-record { font-size: calc(20px * var(--k)); opacity: .82; }
+
+/* A winner that lies deep itself is left in the open: she rides above it. */
+.dp-end[data-deep='3'] .dp-end-boat, .dp-end[data-deep='4'] .dp-end-boat { top: 78px; }
+
+/* On the ground: listing, dark and eaten, with the silt she stirred up. */
+.dp-end[data-mood=lost] { --paint: #cfd0ba; }
+.dp-end[data-mood=lost] .dp-end-boat { top: calc(100% - 402px * var(--k)); rotate: -1.6deg; }
+.dp-end[data-mood=lost] .dp-end-flank { filter: brightness(.46) saturate(1.35); }
+.dp-end[data-mood=lost] h2.dp-end-words { background-image: linear-gradient(rgb(206 207 184 / .8), rgb(150 156 140 / .66)), url('./paint/flank.webp'); }
+.dp-end-silt { display: none; }
+.dp-end[data-mood=lost] .dp-end-silt { display: block; position: absolute; left: -10%; right: -10%; bottom: -70px; height: 190px; pointer-events: none; background: radial-gradient(50% 60% at 22% 70%, rgb(74 84 72 / .85), transparent), radial-gradient(46% 70% at 66% 78%, rgb(58 70 64 / .9), transparent), radial-gradient(30% 46% at 90% 66%, rgb(80 88 74 / .7), transparent); }
+
+/* The water that runs off her as she comes up. */
+.dp-end-water { position: absolute; inset: 11% 0 27%; opacity: 0; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 23px, rgb(226 244 236 / .55) 27px 29px, transparent 36px 71px), repeating-linear-gradient(90deg, transparent 0 41px, rgb(200 232 226 / .4) 49px 57px, transparent 70px 113px); -webkit-mask: linear-gradient(transparent, #000 30%, #000 60%, transparent) 0 0 / 100% 200%; mask: linear-gradient(transparent, #000 30%, #000 60%, transparent) 0 0 / 100% 200%; }
+@media (prefers-reduced-motion: no-preference) {
+  .t-ending:not([data-again]) .dp-end-boat { animation: dp-end-rises .8s cubic-bezier(.14, .9, .3, 1) backwards; }
+  .t-ending:not([data-again]) .dp-end[data-mood=lost] .dp-end-boat { animation: dp-end-settles .85s backwards; }
+  .t-ending:not([data-again]) .dp-end-side { animation: t-in .4s .45s backwards; }
+  .t-ending:not([data-again]) .dp-end[data-mood=won] .dp-end-water { animation: dp-end-runs 1.9s .1s ease-in both; }
+  .t-ending:not([data-again]) .dp-end-silt { animation: dp-end-silt 2.6s .35s ease-out backwards; }
+}
+@keyframes dp-end-rises { from { transform: translateY(75%); } 62% { transform: translateY(-2.2%); } 82% { transform: translateY(.7%); } }
+@keyframes dp-end-settles { 0% { opacity: 0; transform: translateY(-46%) rotate(2.600deg); animation-timing-function: cubic-bezier(.4, 0, .9, .7); } 14% { opacity: 1; } 50% { transform: translateY(1.6%) rotate(-.4deg); animation-timing-function: ease-out; } 74% { transform: translateY(-.8%) rotate(.2deg); animation-timing-function: ease-in-out; } }
+@keyframes dp-end-runs { 0% { opacity: 0; -webkit-mask-position: 0 100%; mask-position: 0 100%; } 15% { opacity: .9; } 100% { opacity: 0; -webkit-mask-position: 0 0; mask-position: 0 0; } }
+@keyframes dp-end-silt { from { opacity: 0; transform: translateY(40%) scaleX(.8); } 35% { opacity: 1; transform: translateY(-12%) scaleX(1.04); } }
+
+@media (max-width: 1600px) { .dp-end { --k: .83; } }
+@media (max-width: 1360px) { .dp-end { --k: .72; } }
+@media (max-width: 1100px) { .dp-end { --k: .58; } }
+@media (max-width: 700px) {
+  .dp-end { --k: 1.06; }
+  .dp-end-boat { width: 1908px; top: calc(100% - 372px); }
+  .dp-end h2.dp-end-words { justify-content: center; align-items: flex-start; padding: 62px 0 0; font-size: calc(112px * min(1, 7.200 / var(--n))); }
+  .dp-end-side { left: calc(50% - 50vw + 18px); right: calc(50% - 50vw + 18px); top: 172px; height: auto; justify-content: flex-start; gap: 9px; }
+  .dp-end-why { flex-wrap: nowrap; gap: 14px; min-height: 48px; }
+  .dp-end-why:has(.dp-end-told) { flex-wrap: wrap; }
+  .dp-end-why p:not(.dp-end-told) { font-size: 24px; min-width: 0; }
+  .dp-end-told { font-size: 18px; }
+  .dp-end-mark { height: 46px; max-width: 128px; }
+  .dp-end-card { --t-card-w: 50px; width: 50px; }
+  .dp-end-ways { gap: 2px 30px; justify-content: center; }
+  .dp-end-ways > .t-end-again { width: 100%; min-height: 56px; font-size: 28px; }
+  .dp-end-ways > :is(.t-end-decks, .t-end-back) { font-size: 21px; }
+  .dp-end .t-record { font-size: 16px; justify-content: center; }
+  .dp-end[data-mood=lost] .dp-end-boat { top: calc(100% - 384px); }
+  .dp-end[data-deep='3'] .dp-end-boat { top: calc(100% - 372px); }
+  .dp-end[data-deep='4'] .dp-end-boat { top: 6px; }
+}

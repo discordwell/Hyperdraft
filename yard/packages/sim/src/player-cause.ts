@@ -17,10 +17,11 @@ import type { CardUid, Game, GameState, Observation } from "@yard/core";
 import { defOf, payloadsOf } from "@yard/core";
 import type { Bot, Decision, SearchBot } from "./bots.ts";
 import type { PublicModel } from "./model.ts";
-import { mix } from "./model.ts";
+import { applyInPlace, mix, simOf } from "./model.ts";
+import { canMake, isMove, listsMoves, moveWords } from "./moves.ts";
 import type { BotSpec } from "./task.ts";
 import type { Plan, T2Params } from "./turn-search.ts";
-import { T2_DEFAULTS, decisionCounter, searchTurn } from "./turn-search.ts";
+import { T2_DEFAULTS, decisionCounter, resolvePending, searchTurn } from "./turn-search.ts";
 
 /** The lines a reading is judged by. */
 export type PlayerCauseLimits = {
@@ -145,10 +146,21 @@ export type WatchedGap = Omit<TurnGap, "seed">;
  */
 export type WatchRead = { readonly read: number; readonly beaten: readonly WatchedGap[]; readonly chance?: number };
 
-/** How a plan is named in a reading: its plays by card, then the turn's end as the screen names it. */
-function planWords(game: Game, sample: GameState, plan: Plan): string {
+/** How a plan is named in a reading: its moves in their words (moves.ts), then the turn's end as the screen names it. */
+export function planWords(game: Game, sample: GameState, plan: Plan): string {
   const card = (uid: CardUid) => sample.run.deck[uid] === undefined ? `#${uid}` : defOf(game, sample.run, uid).name;
-  const plays = plan.plays.map((a) => (a.t === "play" ? card(a.card) : a.t));
+  // A module names a move by what stands as it is made (a follower an earlier move called), so the line is played along.
+  const es = simOf(game, sample);
+  const along = listsMoves(game);
+  const plays = plan.plays.map((a) => {
+    if (!isMove(a)) return a.t;
+    const said = moveWords(es, a);
+    if (along && canMake(es, a)) {
+      applyInPlace(es, a);
+      resolvePending(es, { steps: 0 });
+    }
+    return said;
+  });
   const end = plan.end === null ? (plan.chance ? "a draw" : "the fight's end") : payloadsOf(game).name(plan.end, card);
   return [...plays, end].join(", then ");
 }

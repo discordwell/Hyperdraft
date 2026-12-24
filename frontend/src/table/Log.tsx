@@ -100,7 +100,7 @@ export function insideOf(step: Step, before: Board, game: GameModule, page: Omit
     at = one.board;
   }
   if (step.undoes === null) {
-    const gone = [...fatesOf(at, step.board, game.dies ?? diesByDefault)].filter(([, f]) => f.kind === 'dies').map(([id]) => at.cards[id]?.name).filter(Boolean);
+    const gone = [...fatesOf(at, step.board, game.dies ?? diesByDefault)].filter(([, f]) => f.kind === 'dies').map(([id]) => at.cards[id]?.name).filter((name) => name && !game.saysGone?.(step, name));
     if (gone.length) lines.push({ says: `Gone: ${listed(gone)}`, card: null, hurt: [] });
   }
   return lines;
@@ -109,12 +109,12 @@ export function insideOf(step: Step, before: Board, game: GameModule, page: Omit
 export function teller(game: GameModule, page: Omit<Page, 'steps'>): Teller {
   return (step, before, most = Infinity) => {
     if (step.by === null) return step.label;
-    const name = nameOf(page, step.by);
+    const name = nameOf(page, step.by), draw = game.signs ?? String;
     const who = <b className="t-who" data-who={step.by}>{name}</b>;
-    if (!game.tell) return <>{who}: {step.label}</>;
+    if (!game.tell) return <>{who}: {draw(step.label)}</>;
     const all = game.tell(step, before), said = name.length + all.length > most ? all.replace(/ \([^()]*\)$/, '') : all;
-    if (/^· /.test(said)) return said.slice(2);
-    return said && <>{who} {name === 'You' ? toYou(said) : said}</>;
+    if (/^· /.test(said)) return draw(said.slice(2));
+    return said && <>{who} {draw(name === 'You' ? toYou(said) : said)}</>;
   };
 }
 
@@ -134,24 +134,28 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
   const list = useRef<HTMLOListElement>(null);
   const seen = lines.filter((s) => s.n <= (table.lookingBack ? Infinity : step?.n ?? 0));
   const count = seen.length;
+  const told = seen.flatMap((s) => {
+    const at = steps[s.n - 1]?.board; // the turn it was made in
+    const said = s.kind === 'over' && page?.over ? `${resultOf(page.over, page)}. ${causeOf(game, page.over, s, page)}` : tell(s, at ?? s.board);
+    return said ? [{ s, at, said }] : [];
+  });
+  // What is on the table was last told of here: the step itself may say nothing, or be the taking back of another.
+  const now = told.filter(({ s }) => s.n <= (step?.n ?? 0)).pop()?.s;
   useEffect(() => {
     list.current?.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest' });
   }, [count, step]);
   let turn: string | null = null;
   return (
-    <Sheet title="What happened" onClose={onClose} side className="t-log">
+    <Sheet title="What happened" onClose={onClose} side className="t-log" opened="log">
       <ol ref={list}>
-        {seen.map((s) => {
-          const at = steps[s.n - 1]?.board; // the turn it was made in
-          const said = s.kind === 'over' && page?.over ? `${resultOf(page.over, page)}. ${causeOf(game, page.over, s, page)}` : tell(s, at ?? s.board);
-          if (!said) return null;
+        {told.map(({ s, at, said }) => {
           const of = s.kind === 'turn' ? s.board : at, name = of && (game.turnName?.(of) ?? `Turn ${of.turn}`);
           const head = name && name !== turn ? (turn = name) : null;
           return (
             <li key={s.n}>
               {head && <h3>{head}</h3>}
               <button
-                type="button" data-by={s.by ?? 'table'} data-kind={s.kind} data-look={s.source ?? undefined} aria-current={s === step ? 'step' : undefined}
+                type="button" data-by={s.by ?? 'table'} data-kind={s.kind} data-look={s.source ?? undefined} aria-current={s === now ? 'step' : undefined}
                 onClick={() => {
                   table.revisit(s.n === steps.length - 1 ? null : s.n);
                   if (window.innerWidth < 700) onClose();
@@ -168,5 +172,5 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
 
 function Inside({ step, before, game, page }: { step: Step; before: Board; game: GameModule; page: Omit<Page, 'steps'> }) {
   const lines = useMemo(() => insideOf(step, before, game, page), [step, before, game, page]);
-  return lines.length ? <ul>{lines.map((l, i) => <li key={i} data-look={l.card ?? undefined}>{l.says}</li>)}</ul> : null;
+  return lines.length ? <ul>{lines.map((l, i) => <li key={i} data-look={l.card ?? undefined}>{game.signs?.(l.says) ?? l.says}</li>)}</ul> : null;
 }

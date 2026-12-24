@@ -54,6 +54,25 @@ describe("a cut after the last fall", () => {
         expect(t.cut - t.gone).toBeLessThan(1);
       });
 
+  // A figure whose own fall its game draws (skate's wish, 2026-12-22): it lies there whole that much longer, and only the
+  // next picture waits for it.
+  it("waits as much longer for a figure left as it fell a while before it goes (`goesAfter`), whole until then", () => {
+    const fell = (goesAfter?: number) => {
+      const m = mount([{ id: "e1", art: "blob", x: 760 }], { motion: "full", env: { looks: () => ({ hit: "flash" as const, defeat: "fade" as const, ...(goesAfter === undefined ? {} : { goesAfter }) }) } });
+      m.play(lastBlow("e1", false));
+      m.settle();
+      const at = (beat: string) => m.cues.find((x) => x.d.beats.some((b) => b.beat === beat))!;
+      const rig = m.driver.director.rigs.get("e1")!;
+      return { fell: at("defeat").t, cut: at("cut").t, gone: rig.leaveAt!, alpha: (t: number) => rig.alpha.at(t) };
+    };
+    const soon = fell(), late = fell(600);
+    expect(late.gone - late.fell).toBe(soon.gone - soon.fell + 600);
+    expect(late.cut).toBe(late.gone);
+    expect(soon.alpha(soon.fell + 300)).toBeLessThan(1);
+    expect(late.alpha(late.fell + 600)).toBe(1);
+    expect(late.alpha(late.gone)).toBe(0);
+  });
+
   // At off nothing waits for a fall; the page holds the won fight's last blow a beat past its number (ask
   // T7-last-blow-hold, after T7-off-pace's ruling: it turned in under 26 ms, and no frame showed the blow's end).
   it("swaps at off once the blow's number is read and held a beat, where nothing waits for a fall", () => {

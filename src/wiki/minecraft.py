@@ -39,6 +39,16 @@ def constants() -> dict[str, object]:
     }
 
 
+def mined() -> dict[str, str]:
+    """Where each thing one owns comes from: what a finger on it is told (`words.json`), and the wiki."""
+    def where(kind: int) -> str:
+        first = {lane: next((d for d in range(1, C.DEEPEST + 1) if C.GROUND[lane, d][kind]), None) for lane in range(3)}
+        at = sorted((depth, C.LANES[lane]) for lane, depth in first.items() if depth)
+        return "Mined " + ", and ".join(f"in the {name}" + ("" if depth == 1 else f"{',' if len(at) == 1 else ''} from the {('second', 'third')[depth - 2]} time on")
+                                        for depth, name in at) + "."
+    return {name: where(kind) for kind, name in enumerate(C.MATERIALS)}
+
+
 # id, heading, paragraphs, questions, the test that plays it
 MANUAL = (
     ("you", "You", (
@@ -95,7 +105,7 @@ MANUAL = (
         ("What happens to folk when it gets dark around them?", "They stay, and can strike. They cannot mine until there is light."),
         ("What happens to monsters in the light?", "Nothing, unless they burn or their card says so."),
         ("Does anything in my base keep monsters out?", "Each thing keeps them off its own square, lit or not."),
-        ("How does a torch go out?", "One hit is enough. In a lane, once nobody guards it."),
+        ("How does a torch go out?", "One hit is enough. In a lane, once nobody guards it. Some monsters put it out as they come, guard or no guard."),
     ), "test_light_as_the_wiki_tells_it"),
     ("base", "Your base", (
         "Your base is {SQUARES} squares, three behind each lane. What stands on them takes the strikes that come down that lane before you do.",
@@ -128,24 +138,27 @@ MANUAL = (
     ("turn", "The start, and a turn", (
         "Each begins with {HAND} cards. The second player has {MORE}, and the first player does not draw in their first turn.",
         "In your turn you draw a card. Then play cards, craft, act yourself and use your mobs, in any order.",
-        "A deck is {DECK} cards, {COPIES} of each.",
+        "A deck is {DECK} cards, and at most {COPIES} are the same.",
     ), (
         ("How many cards can I hold?", "{HAND_LIMIT}. With a full hand you draw none, and the card stays in your deck."),
     ), "test_a_turn_as_the_wiki_tells_it"),
 )
 
 _PROOF = {id: proof for id, _, _, _, proof in MANUAL}
-# Words the cards use that are no keyword: term, sentence, the section whose test plays it
+# Words the cards and the signs use that are no keyword: term, sentence, the section whose test plays it. On the table they are
+# told by the same sentences (`words.json`).
 WORDS = (
     ("Folk", "Come into lit lanes only.", "light"),
     ("Monster", "Comes into dark lanes, and at night onto dark, empty squares of the enemy's base.", "light"),
     ("Mob", "Folk or a monster.", "mobs"),
     ("Guard", "While it is not tired, enemies must strike it before anything else in its lane.", "strikes"),
-    ("Tired", "It has acted, and guards nothing until its owner's next turn.", "mobs"),
+    ("Tired", "It does nothing more, and guards nothing, until its owner's next turn.", "mobs"),
+    ("Frozen", "Tired, and still tired through its owner's next turn.", "words"),
     ("Dark", "The cave, and everything at night, where no torch shines.", "light"),
     ("Block", "Stands on a square of your base and takes strikes. Some monsters climb over blocks or dig through them.", "words"),
     ("Building", "Stands on a square of your base and takes strikes, and does what it says.", "base"),
     ("Gear", "You wear it: one weapon, one armor, one tool.", "crafting"),
+    ("Graveyard", "Where cards lie once they are used, destroyed or discarded. Either side may look through both.", "words"),
 )
 _PLAYED = {**_PROOF, "words": "test_the_keywords_do_what_they_say"}
 

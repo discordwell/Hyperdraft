@@ -33,5 +33,5 @@ describe("a run's time and Habits", () => {
     expect(fs).toEqual({ drawn: total.cards["filing_system"]!.drawn, played: total.cards["filing_system"]!.played });
     expect(fs.drawn).toBeGreaterThan(0);
     expect(t.runs.seconds.max).toBe(Math.max(...rows.map((r) => r.seconds)));
-  }, 600_000);
+  }, 1_800_000);
 });

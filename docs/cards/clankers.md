@@ -16,7 +16,7 @@ The rules live in `src/engine/clankers_core.py`, the cards and decks in `src/car
 
 **A hit goes from the outside in.** The outermost part takes it first, then the next, and the chassis last. Damage stays. A part with no body left comes off, and its power goes with it. A robot whose chassis has none left breaks.
 
-**What is left of an attack goes on into the workshop**, blocked or not. A block stops as much as the blocker has body.
+**What is left of an attack goes on into the workshop**, blocked or not. A block stops as much as the blocker has body. What is left of a card's hit on a robot goes nowhere, unless the card says so, as Big Swing does.
 
 **The yard.** What comes off a robot, on either side, falls into the one yard between the two workshops, as good as new. On your turn you may weld any part from the yard for 1 compute, whoever it belonged to.
 

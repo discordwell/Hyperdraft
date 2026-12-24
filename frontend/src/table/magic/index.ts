@@ -1,14 +1,15 @@
 /** Magic's board and cards, for every game played by Magic's rules: the draft, and the constructed decks. */
-import { Asked, Buried, Uses, magicTable } from './board';
+import { Aims, Asked, Buried, Uses, magicTable, useLeaving, useStays } from './board';
 import { plain } from './dress';
 
-export { magicTable, Asked, Buried, Uses };
+export { magicTable, Aims, Asked, Buried, Uses, useLeaving, useStays };
 export { plain, type Dress } from './dress';
 /** The board undressed. */
 export const MagicTable = magicTable(plain);
 export { Face as MagicFace } from './face';
-export { magic } from './rules';
+export { fit } from './fit';
+export { magic, outOf } from './rules';
 export { Moon, SignOf, TERMS, meaning, signsOf } from './signs';
 export { Cost, Pip, frameOf, ground, withSigns, landColour, NAMES } from './mana';
-export { COLOURS, drawn, has, type Card, type Colour, type Combat, type Item, type Lane, type MagicBoard, type Side } from './shape';
+export { buriedIn, COLOURS, drawn, has, type Card, type Colour, type Combat, type Item, type Lane, type MagicBoard, type Side } from './shape';
 import './magic.css';

@@ -13,6 +13,7 @@
 .dr-blind { bottom: 10%; border-bottom: 4px solid #f0e2c0; background: repeating-linear-gradient(90deg, rgb(150 190 240 / .13) 0 4px, transparent 4px 7px, rgb(8 14 40 / .16) 7px 10px), linear-gradient(#1d3767, #31538f); box-shadow: 0 6px 5px rgb(16 14 50 / .35); }
 .dr-pane[data-blind] .dr-blind { transform: none; } .dr-pane[data-blind=half] .dr-blind { transform: translateY(-46%); }
 .dr-tally { position: absolute; left: 50%; bottom: 7px; z-index: 1; display: grid; justify-items: center; gap: 1px; width: 38px; padding: 5px 0 3px; border: 2.5px solid #14243c; border-radius: 6px; background: #fffaf0; color: #14243c; translate: -50% 0; rotate: -4deg; box-shadow: 3px 1px 0 -.5px #fffaf0, 3px 1px 0 1.5px #14243c, 2px 5px 6px rgb(10 20 40 / .45); }
+.dr-tally { animation: dr-counts .34s cubic-bezier(.2, .8, .3, 1); } @keyframes dr-counts { 0% { transform: scale(.5) rotate(14deg); opacity: 0; } 60% { transform: scale(1.18) rotate(-3deg); opacity: 1; } }
 .dr-tally b { font: 700 21px/1 var(--t-font); } .dr-tally .mx-pip { font-size: 15px; }
 
 .dr-person { display: block; overflow: visible; }
@@ -28,6 +29,7 @@
 .dr-go { position: relative; flex: none; display: grid; place-items: center; width: 124px; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; color: #14243c; font: 600 22px/1.02 var(--t-font); text-align: center; cursor: pointer; filter: drop-shadow(0 8px 6px rgb(40 30 80 / .4)); transition: transform .15s cubic-bezier(.2, .9, .25, 1), filter .2s; touch-action: manipulation; }
 .dr-go .dr-disc { position: absolute; inset: 0; width: 100%; height: 100%; } .dr-go > span { position: relative; max-width: 82%; }
 .dr-go:hover:not(:disabled) { transform: translateY(-3px) scale(1.03); } .dr-go:active:not(:disabled) { transform: translateY(2px) scale(.97); }
+.dr-go .dr-disc[data-green] { animation: dr-ready .36s ease-out; } @keyframes dr-ready { 0% { transform: scale(.9); } 45% { transform: scale(1.09); } }
 .dr-go:has([data-green]) { color: #fffaf0; } .dr-go:disabled { cursor: default; filter: drop-shadow(0 3px 2px rgb(40 30 80 / .3)); }
 
 /* a luggage label: what has not happened yet */

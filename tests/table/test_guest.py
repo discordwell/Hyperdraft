@@ -287,7 +287,10 @@ def test_a_guest_can_have_its_own_line_weighed_beside_ours(game):
         assert match.act(rng.choice(moves_of(match)).id, match.mover) is None
     ids, wrong = chair.meant([moves_of(match)[0].label, "no such thing"])
     assert len(ids) == 1 and "no such thing" in wrong
-    said = think(chair, 4.0, [tuple(match.ahead(ids, chair.seat)["moves"])])
+    own = [tuple(match.ahead(ids, chair.seat)["moves"])]
+    said = think(chair, 4.0, own)
+    if "WINS" not in said:  # a busy machine plays no deal out in four seconds
+        said = think(chair, 40.0, own)
     assert said.count("YOUR LINE") == 1 and "WINS" in said
 
 

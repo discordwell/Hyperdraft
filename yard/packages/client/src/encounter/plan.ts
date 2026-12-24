@@ -10,7 +10,7 @@
 // land; and a "?" stood on numbers that were certain.
 
 import type { EncounterView, EndTurnPlan, IntentView, PartView, PlanActor, PlanUnknown, StatusId, StepKey, SymbolPool } from "@yard/core";
-import { STATUSES } from "@yard/core";
+import { STATUSES, coming } from "@yard/core";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { stepsOf } from "./beats.ts";
 
@@ -50,6 +50,8 @@ export function unknownLine(u: PlanUnknown): string {
       return "Your glasses hide the enemies' moves, so their hits are not counted.";
     case "unseenCard":
       return "A card you have not seen is drawn at the end of your turn, and it can change this.";
+    case "foundOut":
+      return "You find out as you end the turn, and it can change this.";
   }
 }
 
@@ -59,16 +61,29 @@ export function actorName(a: PlanActor, enc: EncounterView, enemyName: (uid: num
   return a.uid === null ? enc.scene.name : enemyName(a.uid);
 }
 
-/** The heart tag's number and words (ui-v2 D7): what gets past your Block, the known part when something cannot be known, and why. */
-export type Heart = { readonly loss: number; readonly unknown: readonly PlanUnknown[]; readonly tip: TipWords };
+/**
+ * What the end of the turn takes besides the hits past your Block, up to the start of your next turn: your Bleeding, and
+ * whatever else takes health or gives it back, in sentences. The number beside them is core's `lost`, which has it all.
+ */
+function besides(plan: EndTurnPlan): string[] {
+  const rest = plan.lost - coming(plan).afterBlock - plan.bleedNext;
+  return [...(plan.bleedNext > 0 ? [`Your Bleeding takes ${plan.bleedNext} as your next turn starts.`] : []), ...(rest > 0 ? [`Something else takes ${rest} before your next turn.`] : rest < 0 ? [`You gain ${-rest} health.`] : [])];
+}
+
+/** Whether all that is hidden is moves, which come on top of the number; a card not seen or a thing found out can change it either way (Knock Three Times: the last knock may win the case). */
+const onTop = (plan: EndTurnPlan): boolean => plan.unknown.every((u) => u.why === "hiddenIntents");
+
+/** The heart tag's number and words (ui-v2 D7): the health ending the turn now takes, up to the start of your next turn; the known part when something cannot be known, and why. */
+export type Heart = { readonly loss: number; /** What of it comes out of your gold instead (Dips on the Trolley). */ readonly gold: number; readonly unknown: readonly PlanUnknown[]; readonly tip: TipWords };
 
 /**
- * Rule 154 from the plan: each acting actor's hits as its chips show them, in the order they land, and what gets past
- * your Block. Null when nothing is coming and nothing is unknown, and when the case closes first.
+ * Rule 154 from the plan: each acting actor's hits as its chips show them, in the order they land, what your Block takes
+ * of them, and your Bleeding after. Null when nothing is coming and nothing is unknown, and when the case closes first.
  */
 export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: number) => string): Heart | null {
   if (plan.closes) return null;
-  if (plan.total === 0 && plan.unknown.length === 0) return null;
+  const { total, afterBlock } = coming(plan);
+  if (total === 0 && plan.lost <= 0 && plan.unknown.length === 0) return null;
   const sources = plan.actors
     .filter((a) => a.acts && a.hits > 0)
     .map((a) => {
@@ -77,22 +92,25 @@ export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: 
       const sum = parts.reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0);
       return `${actorName(a, enc, enemyName)}: ${sum === a.hits && hits.length > 0 ? and(hits) : a.hits}`;
     });
-  const blocked = plan.total - plan.afterBlock;
+  // The cards still in your hand that go off as the turn ends.
+  for (const h of plan.fromHand ?? []) sources.push(`${enc.hand.find((c) => c.uid === h.card)?.name ?? "A card in your hand"}: ${h.hits}`);
+  if (plan.early !== undefined) sources.unshift(`As your turn ends: ${plan.early.total}`);
+  const loss = Math.max(0, plan.lost);
+  const gold = plan.taken ?? 0;
+  const blocked = total - afterBlock - gold;
   const floor = plan.unknown.length > 0;
-  const said = sources.length === 0 ? (floor ? "No hit you can see" : "Nothing you can see") : and(sources);
-  const why = plan.unknown.map(unknownLine).join(" ");
-  const title = floor ? (plan.afterBlock > 0 ? `At least −${plan.afterBlock} if you end now` : "Not known if you end now") : plan.afterBlock > 0 ? `−${plan.afterBlock} if you end now` : plan.total === 0 ? "Nothing you can see" : "All blocked";
-  const block = blocked > 0 ? `; your Block takes ${plan.afterBlock === 0 ? "all " : ""}${blocked}` : "";
-  return { loss: plan.afterBlock, unknown: plan.unknown, tip: { title, line: `${said}.${blocked > 0 ? ` Your Block takes ${plan.afterBlock === 0 ? "all " : ""}${blocked}.` : ""}${why === "" ? "" : ` ${why}`}` } };
+  const more = besides(plan);
+  const said = sources.length === 0 ? (floor ? ["No hit you can see."] : more.length > 0 ? [] : ["Nothing you can see."]) : [`${and(sources)}.`];
+  const title = floor ? (loss > 0 ? (onTop(plan) ? `At least −${loss} if you end now` : `−${loss} if you end now, as far as you can see`) : "Not known if you end now") : gold > 0 ? `−${gold} gold${loss > 0 ? ` and −${loss}` : ""} if you end now` : loss > 0 ? `−${loss} if you end now` : afterBlock > 0 ? "No health lost if you end now" : "All blocked";
+  const line = [...said, ...(blocked > 0 ? [`Your Block takes ${afterBlock + gold === 0 ? "all " : ""}${blocked}.`] : []), ...more, ...plan.unknown.map(unknownLine)].join(" ");
+  return { loss, gold, unknown: plan.unknown, tip: { page: "t:incoming", title, line } };
 }
 
 /**
- * END TURN arms in two presses when ending the turn takes you to 0 HP (SPEC §6.8): the known part of the enemy turn
- * already does, or your Bleeding as the next turn starts finishes it.
+ * END TURN arms in two presses when ending the turn takes you to 0 HP (SPEC §6.8): the known part of what it costs you
+ * by the start of your next turn already does.
  */
-export function kills(plan: EndTurnPlan, hp: number): boolean {
-  return !plan.closes && plan.afterBlock + plan.bleedNext >= hp;
-}
+export const kills = (plan: EndTurnPlan): boolean => plan.falls;
 
 /** A step's name as the forecast prints it ("2 THE LOOSE FLOORBOARD"), the optional step by its name. */
 function stepName(enc: EncounterView, key: StepKey): string {
@@ -128,6 +146,20 @@ export function poolWords(pool: SymbolPool): string {
 }
 
 /**
+ * Why a spend's lost symbols go on no step. Only an open step takes a symbol, so one that a step still waiting asks for
+ * is lost too (rule 28), and then it is not said that no step is left. Regression (two whole runs on Hard, 2026-12-22):
+ * "No step left in this case takes key" stood under a step that asked for three keys next.
+ */
+export function lostWhy(l: EndTurnPlan["landing"], enc: EncounterView, what: string): string {
+  const reached = new Set(l.steps.map((p) => p.step));
+  const waits = enc.beats
+    .filter((b) => b.state === "locked" && !b.steps.some((s) => reached.has(s.key)))
+    .flatMap((b) => b.steps)
+    .some((s) => !s.filled && !s.goals.some((g) => g.goal === "defeat" && g.done) && s.goals.some((g) => g.goal === "symbols" && (l.lost.wilds > 0 || l.lost.symbols.some((x) => g.accepts.includes(x)))));
+  return waits ? `No open step takes ${what}, and a step that waits takes nothing yet.` : `No step left in this case takes ${what}.`;
+}
+
+/**
  * The forecast's rows, head and words, in order, for END TURN's hover (SPEC §5.8; ui-v2 D19 keeps every row). Each
  * head appears once: closing the case is said in the CASE row. Regression (2026-12-03, VERIFY-client-b): a closing
  * turn labelled two rows CASE.
@@ -143,7 +175,7 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   if (l.floor > 0) rows.push(["FLOOR", `+${l.floor} wild`]);
   else if (enc.floorOff) rows.push(["FLOOR", "not this turn: something already went on a step"]);
   if (l.held.symbols.length + l.held.wilds > 0) rows.push(["HELD", `${poolWords(l.held)}, placed as the next steps open`]);
-  if (l.lost.symbols.length + l.lost.wilds > 0) rows.push(["LOST", `${poolWords(l.lost)}: no step left takes ${l.lost.symbols.length + l.lost.wilds === 1 ? "it" : "them"}`]);
+  if (l.lost.symbols.length + l.lost.wilds > 0) rows.push(["LOST", `${poolWords(l.lost)}. ${lostWhy(l, enc, l.lost.symbols.length + l.lost.wilds === 1 ? "it" : "them")}`]);
   if (plan.closes) return rows;
   const h = hand(plan, enc, staged);
   if (h.discards.length > 0) rows.push(["HAND", `${h.discards.join(", ")} to the discard pile`]);
@@ -151,9 +183,11 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   const threats = plan.actors.filter((a) => a.acts && a.intent !== null).map((a) => `${actorName(a, enc, enemyName)}: ${a.intent!.text}`);
   rows.push(["THEN", threats.length === 0 ? "no shown threats" : threats.join("; ")]);
   const you = onYou(plan);
-  const blocked = plan.total - plan.afterBlock;
-  const lost = plan.unknown.length > 0 ? (plan.afterBlock > 0 ? `at least -${plan.afterBlock} HP` : "HP not known") : `-${plan.afterBlock} HP`;
-  rows.push(["YOU", `${lost}${blocked > 0 ? `, ${blocked} into Block` : ""}${you.statuses.length > 0 ? `, ${you.statuses.join(", ")}` : ""}${you.added > 0 ? `, ${you.added} card${you.added === 1 ? "" : "s"} added to your piles` : ""}`]);
+  const { total, afterBlock } = coming(plan);
+  const blocked = total - afterBlock;
+  const loss = Math.max(0, plan.lost);
+  const lost = plan.unknown.length > 0 ? (loss > 0 ? `${onTop(plan) ? "at least " : ""}-${loss} HP` : "HP not known") : `-${loss} HP`;
+  rows.push(["YOU", `${lost}${blocked > 0 ? `, ${blocked} into Block` : ""}${you.statuses.length > 0 ? `, ${you.statuses.join(", ")}` : ""}${you.added > 0 ? `, ${you.added} card${you.added === 1 ? "" : "s"} added to your piles` : ""}${besides(plan).map((s) => `. ${s.slice(0, -1)}`).join("")}`]);
   if (plan.unknown.length > 0) rows.push(["UNKNOWN", plan.unknown.map(unknownLine).join(" ")]);
   // Rule 172: the Drunk the next turn reads, in the observation's words.
   if (enc.drinking.next !== null) rows.push(["DRUNK", enc.drinking.next.text]);

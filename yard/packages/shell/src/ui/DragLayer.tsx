@@ -3,28 +3,51 @@
 // only its model knows them. (The X5 check, 2026-12-08: one size for every ghost drew a bench card two slots wide at a
 // hand card's size.)
 
+import type { ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import type { CardFace } from "../game.ts";
 import { Card } from "./card/Card.tsx";
-import type { DragStore } from "./drag.ts";
-import { BACK_MS, drags } from "./drag.ts";
+import type { DragState, DragStore } from "./drag.ts";
+import { BACK_MS, drags, refit } from "./drag.ts";
 
-export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly store?: DragStore }) {
+/**
+ * Where the dragged card's top stands: at the pointer as it was lifted, and never over the page's top, where its name is.
+ * Regression (the Beast's phone page, 712 by 300, 2026-12-22): a small card rides over the finger, and dragged up to a
+ * thing it went out of the window by its name.
+ */
+export const ghostTop = (s: Pick<DragState, "y" | "grab">): number => Math.max(GHOST_TOP, s.y - s.grab.y);
+/** Room over the ghost for the corner its tilt lifts. */
+const GHOST_TOP = 6;
+
+/**
+ * `sizeAt`: the size a held card takes over a place that is not its own size (a board's slot smaller than a hand card),
+ * so it covers no more than its place; null where it keeps the size it was lifted at; with `above`, it hangs whole that
+ * far over the pointer, clear of the numbers of what it is on. `draw`: the face as it stood in its place, where that is
+ * not the shell's whole card. `brief`: the card in the hand is drawn with no words (Card `brief`), where it is lifted that
+ * small. `clear`: over which drops it is seen through, so it never hides what it is about to land on; a number says how
+ * much of it is left (0 where the page already draws what it is about to become).
+ */
+export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => { readonly w: number; readonly h: number; readonly above?: number } | null; readonly store?: DragStore; readonly draw?: (face: CardFace, w: number, h: number) => ReactNode; readonly brief?: boolean; readonly clear?: (over: string | null) => boolean | number }) {
   const store = props.store ?? drags;
-  const s = useSyncExternalStore(store.subscribe, store.get, store.get);
+  const draw = props.draw ?? ((face, w, h) => <Card face={face} w={w} h={h} kindWord={false} brief={props.brief} />);
+  const held = useSyncExternalStore(store.subscribe, store.get, store.get);
+  const size = held === null ? null : (props.sizeAt?.(held) ?? null);
+  const fit = held === null || size === null ? held : refit(held, size, held);
+  const s = fit === null || size?.above === undefined ? fit : { ...fit, grab: { x: size.w / 2, y: size.h + size.above } };
   const back = useSyncExternalStore(store.subscribe, store.getBack, store.getBack);
   const face = s === null ? null : props.faceOf(s.uid);
   const backFace = back === null ? null : props.faceOf(back.uid);
+  const clear = s === null ? false : (props.clear?.(s.over) ?? false);
   return (
     <>
       {s !== null && face !== null && (
-        <div data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top: s.y - s.grab.y, zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)" }}>
-          <Card face={face} w={s.w} h={s.h} kindWord={false} />
+        <div data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top: ghostTop(s), zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)", opacity: clear === true ? 0.45 : clear === false ? 1 : clear, transition: "opacity .12s" }}>
+          {draw(face, s.w, s.h)}
         </div>
       )}
       {back !== null && backFace !== null && (
         <div key={back.id} data-drag-back={back.uid} aria-hidden="true" style={{ position: "absolute", left: back.x, top: back.y, zIndex: "var(--z-flight)", pointerEvents: "none", opacity: 0, transition: `opacity ${BACK_MS}ms` }}>
-          <Card face={backFace} w={back.w} h={back.h} kindWord={false} />
+          {draw(backFace, back.w, back.h)}
         </div>
       )}
     </>

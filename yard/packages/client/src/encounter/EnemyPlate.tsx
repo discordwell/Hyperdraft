@@ -21,6 +21,7 @@ import { ENEMY_PRESS } from "../shared/session/profile.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { EnemyFace, KindFace, PersonFace, hasKindFace } from "../shared/ui/Face.tsx";
 import { NameLabel, isProperName, useNamedOnce } from "../shared/ui/NameUnder.tsx";
+import { useTapPad } from "../shared/ui/TapPad.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
@@ -28,19 +29,24 @@ import { guideMarks } from "./guide.ts";
 import type { IntentContext } from "./chips.ts";
 import { aimChip, clearedFlags } from "./chips.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
+import { Holds } from "./Holds.tsx";
 import { stepsOf } from "./beats.ts";
 import { patternTip } from "./Pattern.tsx";
 import { IntentChip, IntentRow } from "./IntentChips.tsx";
 import type { EncounterModel } from "./model.ts";
-import { at } from "./place.ts";
+import type { Lying } from "../stage/scene.ts";
+import { at, marksRoom, plateAt } from "./place.ts";
 import { BlockShield, HpBar, HpNumbers, StatusRow, bare } from "./PlateParts.tsx";
 import type { Aim } from "./targeting.ts";
+import { raisedPlayOn } from "./targeting.ts";
 import type { ScreenPlan } from "./plan.ts";
 
 type PlatesProps = {
   readonly m: EncounterModel;
   readonly aim: Aim;
   readonly cut: ReadonlyMap<number, number>;
+  /** Who the previewed card sends off (targeting.ts sentOff). */
+  readonly off: ReadonlySet<number>;
   readonly ghostChips: ReadonlyMap<number, Partial<Statuses>>;
   /** The aim preview (ui-v2 D13): the target whose blow clears the room, and what that brings. */
   readonly clears: ReadonlyMap<number, IfClearedView>;
@@ -85,9 +91,42 @@ export function Enemies(props: PlatesProps) {
           {layout.chips[i] !== undefined && <IntentRow m={props.m} aim={props.aim} uid={e.uid} slot={layout.chips[i]!} plan={props.plan} reduced={props.reduced} />}
         </Fragment>
       ))}
+      {props.m.lying.map((d) => (
+        <LyingPlate key={d.uid} m={props.m} d={d} aim={props.aim} reduced={props.reduced} />
+      ))}
     </>
   );
 }
+
+/** The plate of one lying beaten (core engine/down.ts), where his stood: his face, when he gets up and with how much health. */
+function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; readonly aim: Aim; readonly reduced: boolean }) {
+  const { m, d } = props;
+  const store = useStore();
+  // Only somebody who takes a person away can be thrown at one lying down.
+  const key = props.aim.keys.get(d.uid);
+  const snap = useSnap();
+  const u = m.layout.u;
+  const who = m.enc.down?.find((x) => x.uid === d.uid);
+  const known = who ?? snap.knownEnemies.get(d.uid) ?? null;
+  const figure = snap.knownEnemies.get(d.uid)?.figure ?? null;
+  const person = known?.cast == null ? null : (CAST[known.cast] ?? null);
+  const turns = d.up - m.pv.turn;
+  const when = turns <= 1 ? "Up next turn" : `Up in ${turns} turns`;
+  const tip = useTip({ title: m.enemyName(d.uid), line: `Down. Gets up ${turns <= 1 ? "as your next turn starts" : `in ${turns} turns`}${who === undefined ? "" : `, with ${who.hp} health`}.` }, { reduced: props.reduced });
+  return (
+    <div data-lying-uid={d.uid} data-up={d.up} role="group" aria-label={`${m.enemyName(d.uid)}. ${when}.`} {...tip} {...(key === undefined ? {} : { onClick: () => store.press(key), onPointerEnter: () => store.setAimAt(d.uid) })} style={plateAt(m.layout, d.plate, { ...(key === undefined ? {} : { cursor: "crosshair", outline: "3px dashed var(--aim-ring)", outlineOffset: 3 }), display: "flex", alignItems: "center", gap: 6 * u, zIndex: "var(--z-live)" })}>
+      <span style={{ display: "inline-flex", filter: "grayscale(1) brightness(0.75)" }}>
+        {person !== null ? <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" /> : figure !== null ? <EnemyFace enemy={figure} act={m.act} size={34 * u} ring="var(--paper)" /> : known !== null && hasKindFace(known.enemy) && <KindFace enemy={known.enemy} act={m.act} size={34 * u} ring="var(--paper)" />}
+      </span>
+      <span className="display" style={{ padding: `${2 * u}px ${7 * u}px`, borderRadius: 5 * u, background: "var(--plate)", color: "var(--on-plate)", fontSize: 17 * u, whiteSpace: "nowrap" }}>
+        {when}
+      </span>
+    </div>
+  );
+}
+
+/** What his health takes of a phone's plate: the numbers, two figures and two, and the bar at its least. */
+const HP_LEAST = 84;
 
 function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: number }) {
   const store = useStore();
@@ -103,53 +142,88 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const aim = props.aim.keys.get(uid);
   const focus = aim !== undefined && props.aim.focus === uid;
   const cut = props.cut.get(uid);
+  const off = props.off.has(uid);
+  const after = off ? ", flees after this card" : cut === undefined ? "" : `, ${cut} after this card`;
   const no = aim !== undefined ? props.aim.order.indexOf(uid) + 1 : null;
   const name = m.enemyName(uid);
   const cast = known?.cast ?? null;
+  // Not yours to hit: no health to watch, and a trait of theirs says why.
+  const untouchable = m.enc.enemies.find((x) => x.uid === uid)?.untouchable === true;
   const person = cast === null ? null : (CAST[cast] ?? null);
   // A cast with no portrait ("a yard man") shows the face of the figure it is drawn as (art top-up 3).
   const figure = snap.knownEnemies.get(uid)?.figure ?? null;
   const title = cast === null || known === null ? name : `${name} · ${known.name}`;
   const named = useNamedOnce(person !== null && cast !== null && isProperName(cast) ? person : null);
-  const tip = useTip(useEnemyTip(m, uid, title, `${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}.`), { reduced: props.reduced, focusable: aim === undefined });
+  const phone = layout.phone === true;
+  // The plate acts on a press (its panel, or a card played on it), so by a finger its words open on a hold.
+  const tip = useTip(useEnemyTip(m, uid, title, untouchable ? "" : `${e.hp} of ${max}${after}.`), { reduced: props.reduced, acts: true });
+  // The mark that says a tap acts is the raised card's alone (below): without one a tap on a chip inside reads the chip.
+  const { "data-tip-acts": _, onFocus, ...said } = tip;
+  // A plate drawn narrower than a finger (eight foes on a small phone) still takes one where it stands. Its pad is its
+  // first part, so the chips over it stay over it; and none while aiming, when its button takes the tap (mend r1: the
+  // pad lay over PLAY ON and the guided cellar's tap on the rat played nothing in WebKit).
+  const pad = useTapPad(phone && aim === undefined);
   if (r === undefined) return null;
+  const raised = raisedPlayOn(m, snap, uid);
   const inspect = () => store.inspect({ kind: "enemy", uid });
+  const press = () => (raised !== null ? store.press(raised) : inspect());
+  const label = named && person !== null && cast !== null ? <NameLabel who={person} name={cast} size={13 * Math.max(1, u)} style={{ alignSelf: phone ? "center" : "flex-start" }} /> : null;
+  const foe = m.enc.enemies.find((x) => x.uid === uid);
+  const face =
+    person !== null ? (
+      <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" />
+    ) : figure !== null ? (
+      <EnemyFace enemy={figure} act={m.act} size={34 * u} ring="var(--paper)" />
+    ) : known !== null && hasKindFace(known.enemy) ? (
+      <KindFace enemy={known.enemy} act={m.act} size={34 * u} ring="var(--paper)" />
+    ) : null;
+  const badges = (
+    <>
+      {face}
+      {e.block > 0 && <BlockShield m={m} n={e.block} u={u} attr="data-enemy-block" reduced={props.reduced} />}
+    </>
+  );
+  // With six of them on a phone a plate has room for the numbers and the bar alone: his face and his Block go down beside
+  // his statuses, or they push the bar under the next man's numbers.
+  const tight = phone && (face !== null || e.block > 0) && r.w < ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u + HP_LEAST;
+  // Everybody's marks have the same room, the least from a plate to the next man's, so no man's are drawn larger than another's.
+  const beside = (phone && label !== null ? 90 : 0) + (tight ? ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u : 0);
+  const room = Math.max(40, marksRoom(layout.enemyPlates, layout.backdrop.w, u) - beside);
+  const statuses = <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} room={room} reduced={props.reduced} exposedFresh={foe?.exposedFresh === true} justIn={foe?.justIn === true} traits={foe?.traits ?? []} />;
   const body = (
     <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
       <span
         style={{ display: "flex", alignItems: "center", gap: 6 * u }}
-        onPointerEnter={tip.onPointerEnter}
-        onPointerLeave={tip.onPointerLeave}
-        onPointerDown={tip.onPointerDown}
-        onPointerUp={tip.onPointerUp}
-        onPointerCancel={tip.onPointerCancel}
-        onClickCapture={tip.onClickCapture}
       >
         {no !== null && (
           <span className="enc-badge" data-aim-no={no} style={{ flex: "none", ...(focus ? { background: "var(--on-plate)", color: "var(--plate)" } : {}) }}>
             {no}
           </span>
         )}
-        {person !== null ? (
-          <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" />
-        ) : figure !== null ? (
-          <EnemyFace enemy={figure} act={m.act} size={34 * u} ring="var(--paper)" />
-        ) : (
-          known !== null && hasKindFace(known.enemy) && <KindFace enemy={known.enemy} act={m.act} size={34 * u} ring="var(--paper)" />
-        )}
-        {e.block > 0 && <BlockShield n={e.block} u={u} attr="data-enemy-block" reduced={props.reduced} />}
-        <HpNumbers hp={e.hp} max={max} u={u} attr="data-enemy-hp">
-          {cut !== undefined && (
-            <span data-preview="true" data-hp-cut={cut} style={{ outline: "none", fontSize: 16 * u }}>
+        {!tight && badges}
+        {!untouchable && <HpNumbers hp={e.hp} max={max} u={u} attr="data-enemy-hp">
+          {(off || cut !== undefined) && (
+            <span data-preview="true" data-hp-cut={off ? "flees" : cut} style={{ outline: "none", fontSize: 16 * u }}>
               {" "}
-              → {cut}
+              → {off ? "flees" : cut}
             </span>
           )}
-        </HpNumbers>
-        <HpBar hp={e.hp} max={max} cutTo={cut ?? null} height={12 * u} label={`${name} HP ${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}`} />
+        </HpNumbers>}
+        {!untouchable && <HpBar hp={e.hp} max={max} cutTo={off ? 0 : (cut ?? null)} height={12 * u} label={`${name} HP ${e.hp} of ${max}${after}`} />}
       </span>
-      {named && person !== null && cast !== null && <NameLabel who={person} name={cast} size={13 * Math.max(1, u)} style={{ alignSelf: "flex-start" }} />}
-      <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} reduced={props.reduced} exposedFresh={m.enc.enemies.find((x) => x.uid === uid)?.exposedFresh === true} traits={m.enc.enemies.find((x) => x.uid === uid)?.traits ?? []} />
+      {/* On a phone the plate stands on the hand and grows upward, where a rule's line lies: a first meeting's name shares the statuses' row. */}
+      {phone && (label !== null || tight) ? (
+        <span style={{ display: "flex", alignItems: "center", gap: 5 * u }}>
+          {tight && badges}
+          {label}
+          {statuses}
+        </span>
+      ) : (
+        <>
+          {label}
+          {statuses}
+        </>
+      )}
     </span>
   );
   const clears = props.clears.get(uid);
@@ -160,30 +234,31 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
       data-aim-target={aim !== undefined ? "true" : undefined}
       data-aim-focus={focus ? "true" : undefined}
       data-guide={marks?.target === uid ? "target" : undefined}
+      // With a card raised that plays on this foe, a tap anywhere on the plate plays it: the chips inside take no tap,
+      // their words open on a hold (Tip.tsx actsOf). Regression (LN503; unit hermark-phone, verify r2): with Sweet Talk
+      // raised, a tap on a plate's middle met its preview chip "Shaken 2", opened its words, and played nothing.
+      data-tip-acts={raised !== null ? "true" : undefined}
       className={bare ? undefined : "plate"}
+      // Its words are read anywhere on it, by the mouse over it, a right click or a finger's hold; a part inside with words
+      // of its own (a status, its Block) says those.
+      {...said}
       // Not aiming, the plate is a stop on Tab's way (SPEC §6.12) whose tooltip says who it is; Enter or a click opens its panel.
       tabIndex={aim === undefined ? 0 : undefined}
-      data-tip={tip["data-tip"]}
-      aria-describedby={tip["aria-describedby"]}
-      onFocus={aim === undefined ? tip.onFocus : undefined}
-      onBlur={tip.onBlur}
+      onFocus={aim === undefined ? onFocus : undefined}
       role={aim === undefined ? "group" : undefined}
-      aria-label={aim === undefined ? `${title}, HP ${e.hp} of ${max}${intent === null ? "" : `, intends ${intent}`}` : undefined}
+      aria-label={aim === undefined ? `${title}${untouchable ? "" : `, HP ${e.hp} of ${max}`}${intent === null ? "" : `, intends ${intent}`}` : undefined}
       onKeyDown={(ev) => {
         if (aim === undefined && ev.key === "Enter") {
           ev.stopPropagation();
           inspect();
         }
       }}
-      onClick={() => aim === undefined && inspect()}
-      onPointerEnter={() => snap.aiming !== null && aim !== undefined && store.setAimAt(uid)}
-      onContextMenu={(ev) => {
-        ev.preventDefault();
-        inspect();
+      onClick={() => aim === undefined && press()}
+      onPointerEnter={(ev) => {
+        if (snap.aiming !== null && aim !== undefined) store.setAimAt(uid);
+        tip.onPointerEnter(ev);
       }}
-      style={at(r, {
-        height: undefined,
-        minHeight: r.h,
+      style={plateAt(layout, r, {
         display: "flex",
         alignItems: "flex-start",
         padding: bare ? 0 : 3,
@@ -193,6 +268,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         outlineOffset: focus ? 3 : 0,
       })}
     >
+      {pad.node}
       {aim !== undefined ? (
         <ActionButton actionKey={aim} onFocus={() => store.setAimAt(uid)} style={{ flex: 1, width: "100%", padding: 2, textTransform: "none", background: bare ? "transparent" : "var(--plate)", color: "var(--on-plate)", border: "none", minHeight: 0 }}>
           {body}
@@ -200,6 +276,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
       ) : (
         body
       )}
+      <Holds m={m} uid={uid} />
       {clears !== undefined && <ClearTag m={m} then={clears} plate={r} reduced={props.reduced} />}
     </div>
   );
@@ -207,7 +284,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
 
 /**
  * Each enemy's sprite as something to press (SPEC §6.2, §6.11): while aiming, pressing an enemy plays the card on
- * it and pointing at it moves the aim there; a right-click inspects it. The canvas stays aria-hidden; the plate is
+ * it and pointing at it moves the aim there; a right click holds its words. The canvas stays aria-hidden; the plate is
  * the button that carries the action's key, so these areas carry none. Regression (2026-12-03, VERIFY-client
  * defect 9): a click or right-click on a sprite did nothing.
  */
@@ -230,11 +307,13 @@ export function EnemyHits(props: { readonly m: EncounterModel; readonly aim: Aim
  */
 function EnemyHit(props: { readonly m: EncounterModel; readonly aim: Aim; readonly uid: number; readonly hp: number; readonly r: Rect; readonly reduced: boolean }) {
   const store = useStore();
+  const snap = useSnap();
   const { m, uid } = props;
-  const key = props.aim.keys.get(uid);
+  const key = props.aim.keys.get(uid) ?? raisedPlayOn(m, snap, uid) ?? undefined;
   const max = m.maxHpOf(uid) ?? props.hp;
-  const tip = useTip(useEnemyTip(m, uid, m.enemyName(uid), `${props.hp} of ${max}.`), { reduced: props.reduced, focusable: false, anchor: () => document.querySelector<HTMLElement>(`[data-enemy-uid="${uid}"]`) });
-  const pointing = key === undefined ? tip : {};
+  const tip = useTip(useEnemyTip(m, uid, m.enemyName(uid), m.enc.enemies.find((x) => x.uid === uid)?.untouchable === true ? "" : `${props.hp} of ${max}.`), { reduced: props.reduced, acts: true, focusable: false, anchor: () => document.querySelector<HTMLElement>(`[data-enemy-uid="${uid}"]`) });
+  // Aimed, the figure shows no words; a raised card's figure still reads on a hold (its tip acts).
+  const pointing = props.aim.keys.has(uid) ? {} : tip;
   return (
     <div
       {...pointing}
@@ -242,14 +321,11 @@ function EnemyHit(props: { readonly m: EncounterModel; readonly aim: Aim; readon
       data-enemy-hit={uid}
       aria-hidden="true"
       onPointerEnter={(ev) => {
-        if (key !== undefined) store.setAimAt(uid);
+        if (props.aim.keys.has(uid)) store.setAimAt(uid);
         else tip.onPointerEnter(ev);
       }}
       onClick={() => (key !== undefined ? store.press(key) : store.inspect({ kind: "enemy", uid }))}
-      onContextMenu={(ev) => {
-        ev.preventDefault();
-        store.inspect({ kind: "enemy", uid });
-      }}
+      onContextMenu={tip.onContextMenu}
       style={at(props.r, { zIndex: 1, cursor: key !== undefined ? "crosshair" : "pointer" })}
     />
   );
@@ -262,5 +338,5 @@ function useEnemyTip(m: EncounterModel, uid: number, title: string, hp: string):
   const e = m.enc.enemies.find((x) => x.uid === uid);
   const pattern = store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null;
   const ctx: IntentContext = { actor: e?.statuses ?? null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
-  return { title, line: taught ? hp : `${hp} Press for its moves and its wiki page.`, extra: patternTip(pattern, e?.intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx) };
+  return { title, page: e === undefined ? null : `e:${e.enemy}`, line: hp, ...(taught ? {} : { press: "Press for its moves and its wiki page." }), extra: patternTip(pattern, e?.intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx) };
 }

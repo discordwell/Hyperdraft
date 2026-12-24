@@ -56,6 +56,25 @@ describe("the home screen's files", () => {
     }
   });
 
+  // Her Mark's third touch player (2026-12-20) read the ring's edge at about r81 of 96, past the maskable safe circle
+  // (r76.8 of 96, 80%). Drawn, its edge stands at r65.8 of 96 at every size: r81 is the same icon as a launcher shows
+  // it, its safe circle scaled up to its mask (65.8 x 96 / 76.8 is about 82). Held here by its pixels.
+  it("draws everything but the ground inside the maskable safe circle, 80% of the icon's half", () => {
+    for (const size of ICON_SIZES) {
+      const p = decode(drawIcon(size, "Her Mark", INKS));
+      const ground = rgbOf(INKS.ground, [0, 0, 0]);
+      const c = size / 2;
+      let far = 0;
+      for (let y = 0; y < size; y++)
+        for (let x = 0; x < size; x++) {
+          const k = p.at(x, y);
+          if (k[0] !== ground[0] || k[1] !== ground[1] || k[2] !== ground[2]) far = Math.max(far, Math.hypot(x + 0.5 - c, y + 0.5 - c));
+        }
+      expect(far / c, `${size}`).toBeLessThanOrEqual(0.8);
+      expect(far / c, `${size}: the ring is drawn`).toBeGreaterThan(0.6);
+    }
+  });
+
   it("is the same bytes for the same game, so two builds of one source write one page", () => {
     expect(drawIcon(192, "Bench", INKS)).toEqual(drawIcon(192, "Bench", INKS));
   });

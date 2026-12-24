@@ -1,10 +1,9 @@
-// The sweep as a client's unit test and as the gate reads it (sweep-types.ts `whole`). The second game's client suite
-// ran the whole sweep at import: once its run was a map it was 110,000 claims and 204 s of one core, the suite ran past
-// a loop's budget at its stage's end, and the stage was sent round on time alone (2026-12-12). A unit test reads every
-// card kind in the pack's first place at the narrow size; the gate's page checks read every place at every size.
+// The sweep as a client's unit test, and whole (sweep-types.ts `whole`). The second game's client suite ran the whole
+// sweep at import: once its run was a map it was 110,000 claims and 204 s of one core, and the suite ran past a loop's
+// budget (2026-12-12). A unit test reads every card kind in the pack's first place at the narrow size.
 
 import { describe, expect, it } from "vitest";
-import { sweep } from "../../../../harness/checks/page/sweep.tsx";
+import { sweep } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 

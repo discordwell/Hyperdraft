@@ -22,6 +22,7 @@ from src.engine.stack import StackItemType
 from src.engine.types import CardType, Event, EventType, ZoneType
 from src.engine.warp import is_warp_pending, parse_warp_cost
 from src.table.game import Happening
+from src.table.games._blows import blows
 from src.table.games._mtg_outcome import came_of
 from src.table.ids import Counter, counted
 
@@ -64,7 +65,7 @@ def _board(game: Any, seat: str) -> dict[str, Any]:
     mull = P._cursor(game)["mull"]
     out = {
         "turn": state.turn_number,
-        "active": who.get(state.active_player, "you"),
+        "active": who.get(state.active_player if mull is None else game.turn_manager.turn_order[0], "you"),
         "step": "mulligan" if mull is not None else step_name(game),
         "you": _side(game, seat, seat, seen, shown),
         "foe": _side(game, foe, seat, seen, shown),
@@ -186,9 +187,11 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
             and summoning_sick(obj, state))
     elif "Creature" in kinds:
         out["keywords"] = [SAID.get(k, k) for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)]
+        out["ward"] = (said := _WARD.search(text)) and said[1]
     return {k: v for k, v in out.items() if k in ("name", "types", "line", "text") or not (v is None or v is False or v == [] or v == {})}
 
 
+_WARD = re.compile(r"^Ward[ —]+(?:Pay |Waterbend )?(.+?)\.?(?: \(|$)", re.M)      # its price, as printed
 _BESIDE = re.compile(r"— (.+?) ((?:\{\w+\})+) \(")      # an Adventure's name and cost
 
 
@@ -406,14 +409,5 @@ def happening(game: Any, seat: str, kind: str, source: Optional[str], facts: dic
         took = [f"{'you take' if pid == seat else 'they take'} {n}" for pid, n in hit.items() if n]
         targets = tuple(dict.fromkeys(to for _, to, _ in facts["strikes"]))
         label = ("First strike" if facts["first"] else "Combat damage") + (": " + ", ".join(took) if took else "")
-        beats = _blows(facts["strikes"], facts["sent"])
+        beats = blows(facts["strikes"], facts["sent"], {pid: state.players[pid].life for pid in (seat, foe)})
     return Happening(kind, label, board(game, seat), by, source, targets, beats)
-
-
-def _blows(strikes: list, sent: list[str]) -> tuple[dict[str, Any], ...]:
-    """The blows of a combat, one attacker after another: whom it hits, and what the ones before it strike back."""
-    lanes: dict[str, list] = {a: [] for a in sent}
-    for source, target, amount in strikes:
-        lanes.setdefault(source if source in lanes else target, []).append([source, target, amount])
-    return tuple({"kind": "blow", "source": blows[0][0], "targets": list(dict.fromkeys(to for _, to, _ in blows)), "blows": blows}
-                 for blows in lanes.values() if blows)

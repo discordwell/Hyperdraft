@@ -1,29 +1,61 @@
 // The client is a static site: `base: "./"` makes every asset URL relative, so
 // the build works from any subpath (SPEC §12). The core runs in the page.
 //
-// The title's WIKI button opens `wiki/index.html` beside the page, so the build
+// The settings link to `wiki/index.html` beside the page, so the build
 // copies the wiki (`pnpm wiki:build` writes packages/wiki/dist) to dist/wiki.
-import { execFileSync } from "node:child_process";
-import { cpSync, existsSync } from "node:fs";
+import { execFile, execFileSync } from "node:child_process";
+import { cpSync, existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { runlogHandler } from "../../tools/play-server/handler.ts";
+// The shell's home-screen files, taken whole: node:zlib only, nothing of the shell's app (DESIGN 1.1; unit hermark-phone).
+import type { HomeFile } from "../shell/node/icons.ts";
+import { homeScreenFiles, homeScreenTags } from "../shell/node/icons.ts";
+import { withWaitingPage } from "../shell/node/waiting.ts";
+import { carriesItsFiles } from "./scripts/carry.ts";
+import { weighsFirstScene } from "./scripts/first-scene.ts";
+import { bodyOutlines, madeBodies } from "./scripts/made-bodies.ts";
+import { skin } from "./src/shared/theme/skin.ts";
 
 const WIKI = fileURLToPath(new URL("../wiki/dist", import.meta.url));
 const OUT = fileURLToPath(new URL("dist", import.meta.url));
+const PUBLIC = fileURLToPath(new URL("public", import.meta.url));
 
+const ASK = fileURLToPath(new URL("../wiki/bin/ask.ts", import.meta.url));
+
+/** The game's wiki beside the page: the file its pages in the game are read from, and its own site where it is built. */
 function wikiBesideThePage(): Plugin {
   return {
     name: "yard-wiki",
     apply: "build",
     closeBundle() {
+      execFileSync(process.execPath, [ASK, "--game", "four-dollars", "--out", OUT], { stdio: "inherit" });
       if (!existsSync(`${WIKI}/index.html`)) {
-        console.warn("The wiki is not built (pnpm wiki:build), so the title's WIKI button has no page to open.");
+        console.warn("The wiki is not built (pnpm wiki:build), so the settings' link to it has no page to open.");
         return;
       }
       cpSync(WIKI, `${OUT}/wiki`, { recursive: true });
+    },
+  };
+}
+
+/** The dev server makes the file the wiki's pages in the game are read from as it is asked for. */
+function wikiInDev(): Plugin {
+  return {
+    name: "yard-wiki-dev",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (!(req.url ?? "").split("?")[0]!.endsWith("/wiki/ask.json")) return next();
+        const dir = fileURLToPath(new URL(".wiki", import.meta.url));
+        execFile(process.execPath, [ASK, "--game", "four-dollars", "--out", dir], (err) => {
+          if (err !== null) return next(err);
+          res.setHeader("content-type", "application/json");
+          res.end(readFileSync(`${dir}/wiki/ask.json`));
+        });
+      });
     },
   };
 }
@@ -62,11 +94,88 @@ function runlogInDev(): Plugin {
   };
 }
 
-export default defineConfig({
+/**
+ * What a phone's home screen takes of the game (the YARD kit, DESIGN 1.1): its web manifest and its icons, drawn at
+ * build time from the skin's colours and the title's initial (the shell's node/icons.ts), written beside the page and
+ * named in its head. No picture is kept in the tree. The dev server serves the same files.
+ */
+function homeScreen(): Plugin {
+  const c = skin.color;
+  const title = skin.title.name;
+  const inks = { ground: c.ground, paper: c.paper, onPaper: c.onPaper, hot: c.hot.fill };
+  const files: readonly HomeFile[] = homeScreenFiles(title, inks);
+  const tags = homeScreenTags(title, c.ground);
+  return {
+    name: "yard-home-screen",
+    transformIndexHtml: {
+      order: "post",
+      // Until the script has come the page shows the game's name (packages/shell/node/waiting.ts).
+      handler: (html) => ({ html: withWaitingPage(html, title, inks), tags: tags.map((t) => ({ tag: t.tag, attrs: { ...t.attrs }, injectTo: "head" as const })) }),
+    },
+    generateBundle() {
+      for (const f of files) this.emitFile({ type: "asset", fileName: f.name, source: f.bytes });
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const name = (req.url ?? "").split("?")[0]!.split("/").pop() ?? "";
+        const f = files.find((x) => x.name === name);
+        if (f === undefined) return next();
+        res.setHeader("content-type", name.endsWith(".png") ? "image/png" : "application/manifest+json");
+        res.end(typeof f.bytes === "string" ? f.bytes : Buffer.from(f.bytes));
+      });
+    },
+  };
+}
+
+/** The face the title is set in, asked for beside the first script: the title waits for both, and a stylesheet names a face only to text on the page. */
+function titleFace(): Plugin {
+  return {
+    name: "yard-title-face",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler: (_html, ctx) => {
+        const face = Object.keys(ctx.bundle ?? {}).find((f) => /league-gothic-400-normal[^/]*\.woff2$/.test(f));
+        if (face === undefined) throw new Error("the build has no League Gothic for the title");
+        return [{ tag: "link", attrs: { rel: "preload", as: "font", type: "font/woff2", crossorigin: "", href: `./${face}` }, injectTo: "head" as const }];
+      },
+    },
+  };
+}
+
+/** Tells the first script where what comes after it is (src/main.tsx `game`): the game's own script, and the place a first run opens on. */
+function comesNext(): Plugin {
+  return {
+    name: "yard-comes-next",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler: (_html, ctx) => {
+        const game = Object.values(ctx.bundle ?? {}).find((c) => c.type === "chunk" && c.facadeModuleId?.endsWith("/src/game.tsx") === true)?.fileName;
+        const place = carries.picture(carries.opens()[0]!);
+        return Object.entries({ game, place }).flatMap(([name, file]) => (file == null ? [] : [{ tag: "meta", attrs: { name, content: `./${file}` }, injectTo: "head" as const }]));
+      },
+    },
+  };
+}
+
+/** The dev server has no build to cut the page's tables: the bodies and their outlines go in whole (src/shared/assets/known.ts). */
+const inDev = async (): Promise<Record<string, string>> => ({ __BODIES__: JSON.stringify(madeBodies()), __OUTLINES__: JSON.stringify(await bodyOutlines()) });
+
+const carries = carriesItsFiles(PUBLIC, OUT);
+
+export default defineConfig(async ({ command }) => ({
   base: "./",
-  plugins: [react(), wikiBesideThePage(), runlogInDev()],
-  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()) },
+  plugins: [react(), carries, wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace(), comesNext(), weighsFirstScene(PUBLIC, carries.opens)],
+  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()), ...(command === "serve" ? await inDev() : {}) },
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },
-  build: { outDir: "dist", target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000 },
-});
+  build: {
+    // The rules, the content and the protocol are plain modules: one a script does not use goes with the part that does.
+    rolldownOptions: { treeshake: { moduleSideEffects: [{ test: /packages\/(core|content-noir|mechanics|protocol|wiki)\/src\/|games\/four-dollars\/wiki\//, sideEffects: false }] } },
+    outDir: "dist",
+    target: "es2023",
+    sourcemap: true,
+    chunkSizeWarningLimit: 2000,
+  },
+}));

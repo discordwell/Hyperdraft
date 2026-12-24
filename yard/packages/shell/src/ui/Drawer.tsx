@@ -8,6 +8,7 @@ import { useForm } from "../app/box.ts";
 import { useStore } from "../app/context.tsx";
 import { TipButton } from "./Button.tsx";
 import { ScrollMore } from "./ScrollMore.tsx";
+import { RulesControl } from "./RunBar.tsx";
 import { focusQuietly } from "./Tip.tsx";
 
 /** What a drawer's or a panel's close says when pointed at. */
@@ -23,7 +24,17 @@ export const CLOSE_TIP = { title: "Close", line: "Back to the game." } as const;
  */
 export const drawerWidth = (phone: boolean): string => (phone ? "max(360px, 64%)" : "min(384px, 34vw)");
 
-export function Drawer(props: { readonly title: string; readonly kind: string; readonly children: ReactNode }) {
+function CloseButton() {
+  const store = useStore();
+  return (
+    <TipButton words={CLOSE_TIP} data-control="drawer-close" onClick={() => store.openDrawer(null)} aria-label="Close">
+      ✕
+    </TipButton>
+  );
+}
+
+/** `rules` false: the drawer holds its own Rules control (the settings), so its head draws none. */
+export function Drawer(props: { readonly title: string; readonly kind: string; readonly rules?: boolean; readonly children: ReactNode }) {
   const store = useStore();
   const phone = useForm() === "phone";
   const ref = useRef<HTMLDivElement>(null);
@@ -47,16 +58,22 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
     >
       <div className="row" style={{ justifyContent: "space-between", alignItems: "center", flex: "none", ...(phone ? { flexWrap: "nowrap" } : {}) }}>
         <h2 style={phone ? { fontSize: "var(--fs-lg)" } : undefined}>{props.title}</h2>
-        <TipButton words={CLOSE_TIP} data-control="drawer-close" onClick={() => store.openDrawer(null)} aria-label="Close">
-          ✕
-        </TipButton>
+        {/* A drawer covers the run bar's end: its Rules control stands by the drawer's close (RunBar.tsx `RulesControl`). */}
+        {store.game.words.terms === undefined || props.rules === false ? (
+          <CloseButton />
+        ) : (
+          <div className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "stretch" }}>
+            <RulesControl />
+            <CloseButton />
+          </div>
+        )}
       </div>
       {/* What it holds scrolls under its title, and says so while more is below (ScrollMore): a long drawer, the
           settings with a game's sound among them, stood past the window's foot with nothing showing it went on. */}
       <div ref={body} style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
         {props.children}
       </div>
-      <ScrollMore list={body} name={`drawer-${props.kind}`} />
+      <ScrollMore list={body} name={`drawer-${props.kind}`} foot />
     </div>
   );
 }

@@ -8,7 +8,7 @@
 //
 // `collectFacts` is the one function that reads a page. It is self-contained (no import, no module-level name) because
 // `page.evaluate` sends its source into the page. Everything else here is a pure function of a fact file: the verdicts
-// the frames pass prints and the screen checks read (harness/checks/screen/screen.ts reads version 1 and 2 alike).
+// the frames pass prints.
 
 import type { GamePageFacts, PageKind, StageProbe, WordKind } from "../src/page.ts";
 
@@ -352,13 +352,25 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
   };
   const clipName = (w: boolean, a: boolean) => (w && a ? "both" : w ? "window" : a ? "ancestor" : "none") as Clip;
   const shownOf = (el: Element) => getComputedStyle(el).visibility !== "hidden" && (el as HTMLElement).checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) !== false;
-  /** The drawn scale around an element: its box over its layout size, through every transform. */
+  /**
+   * The drawn scale around an element: its box over its layout size, through every transform. Read on the widest box that
+   * shares its scale (it and the boxes round it, up to the first one transformed or zoomed itself), since a layout size is
+   * a whole number. Regression (shell-mend, 2026-12-20): read on the word's own box, the rounding alone moved a 32 px
+   * word's size by 1.5%: the bench's 11 px card names read as 10.88 px and its 12 px rules as 11.97 on every phone page;
+   * and stopped at a card's kind word, centred by a translate, its "skill" read as 10.91 px.
+   */
   const scaleOf = (el: Element): number => {
+    let widest: { readonly w: number; readonly k: number } | null = null;
     for (let e: Element | null = el; e !== null; e = e.parentElement) {
       const h = e as HTMLElement;
-      if (typeof h.offsetWidth === "number" && h.offsetWidth > 0) return e.getBoundingClientRect().width / h.offsetWidth;
+      if (typeof h.offsetWidth === "number" && h.offsetWidth > (widest?.w ?? 0)) widest = { w: h.offsetWidth, k: e.getBoundingClientRect().width / h.offsetWidth };
+      const s = getComputedStyle(e);
+      // A transform that only moves the box (a centring translate) leaves the scale it shares with the boxes round it.
+      const m = /^matrix(3d)?\(([^)]*)\)$/.exec(s.transform)?.[2]?.split(",").map(Number) ?? null;
+      const moves = m !== null && (m.length === 6 ? m[0] === 1 && m[1] === 0 && m[2] === 0 && m[3] === 1 : m[0] === 1 && m[1] === 0 && m[4] === 0 && m[5] === 1 && m[10] === 1);
+      if ((s.transform !== "none" && !moves) || (s.scale !== "" && s.scale !== "none") || (s.zoom !== "" && s.zoom !== "1" && s.zoom !== "normal")) break;
     }
-    return 1;
+    return widest?.k ?? 1;
   };
 
   // What the game says of the page, where the page has the hooks.
@@ -1004,12 +1016,28 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
 }
 
 // ---------------------------------------------------------------------------
-// Verdicts from facts: what the frames pass prints and the screen checks read (through harness/checks/screen/screen.ts).
+// Verdicts from facts: what the frames pass prints.
 
 const round = Math.round;
 
 /** A fight at rest: the fight's page, with no panel pressed anywhere over it. */
 export const fightAtRest = (f: PageRead): boolean => f.page.kind === "fight" && f.page.over === null;
+
+const TURN_NUMBER = /\bturn\s*\d+\b/i;
+
+/**
+ * Whether a run of text reads as the game's turn clock. With no words from the game it is the walker's own reading (a
+ * turn number, or the word Heat: the first game's clock). A game that names its clock's words (`clockWords`, possibly
+ * none) is read by those and a turn number alone, so a game whose Heat is a colour of mana may name it on a fight
+ * (ask T6-heat-word).
+ */
+function isClock(r: TextRun, words: readonly string[] | undefined): boolean {
+  if (words === undefined) return r.clock;
+  if (r.tokens.length === 0 || r.kind === "rules") return false;
+  if (TURN_NUMBER.test(r.text)) return true;
+  const said = r.tokens.map((w) => w.toLowerCase().replace(/[^\p{L}\d]/gu, ""));
+  return words.some((w) => said.includes(w.toLowerCase()));
+}
 
 /**
  * The words at rest against the page's budget. A fight at rest holds the screen's and the cards' words to `fightBudget`
@@ -1022,7 +1050,7 @@ export function wordsProblems(f: PageRead, fightBudget: number): string[] {
   const of = (k: string) => f.text.filter((r) => r.kind === k).flatMap((r) => r.tokens);
   const screen = of("screen");
   const story = of("story");
-  const clock = [...page.turnMarks, ...f.text.filter((r) => r.clock).map((r) => `"${r.text}"`)];
+  const clock = [...page.turnMarks, ...f.text.filter((r) => isClock(r, f.game?.clockWords)).map((r) => `"${r.text}"`)];
   if (fightAtRest(f)) {
     const cards = of("cards");
     const atRest = screen.length + cards.length;

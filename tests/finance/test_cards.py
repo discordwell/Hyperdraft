@@ -68,6 +68,12 @@ def test_groundhog_may_leave_tomorrow_alone():
     assert not [e for e in after.log if e["what"] == "tape"]
 
 
+def test_a_groundhogs_ways_name_the_rates_the_weather_shows():
+    f = table(["Dove"], hand=["Groundhog"], tape=[1, 2, 0, 3])  # with a Dove it said "Rate 0 tomorrow" as the weather went to 1
+    hold, leave = [m for m in at_the_table(f).legal() if m.kind == "play"]
+    assert [hold.label, leave.label] == ["Play Groundhog: Rate 1 tomorrow", "Play Groundhog: leave the Rate at 2"]
+
+
 def test_groundhog_asks_nothing_where_tomorrow_is_as_today():
     match = at_the_table(table(hand=["Groundhog"], tape=[2, 2, 0, 1]))
     assert [m.label for m in match.legal() if m.kind == "play"] == ["Play Groundhog"]
@@ -417,6 +423,17 @@ def test_vulture():
     at(f, "Vulture").health += 5
     do(f, "play", "Crash")
     assert at(f, "Vulture").attack == before[0] + 2
+
+
+def test_the_page_is_told_who_dies_at_once_before_what_each_death_sets_off():
+    """A Crash on four with a Vulture beside them was seen as four bursts with a meal after each, 4.7 s (a critic, 2026-12-23)."""
+    f = table(["Vulture", "Hare"], [("Fox", 1), "Dove"], ["Crash"])
+    at(f, "Vulture").health += 5
+    die = [at(f, name).id for name in ("Hare", "Fox", "Dove")]
+    do(f, "play", "Crash")
+    told = [e["what"] for e in f.log]
+    assert [e["ids"] for e in f.log if e["what"] == "dead"] == [die]
+    assert told.index("dead") < told.index("leave") < told.index("grow") and told.count("grow") == 3
 
 
 def test_hyena():

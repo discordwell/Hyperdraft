@@ -1,0 +1,73 @@
+// A finger held on a card of the hand (ui/hand/finger.ts): along the row it reads each card it passes, and up out of the
+// row it takes the card it read last along it, or the one it held if it went straight out.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { READ_MS, readByFinger } from "../src/ui/hand/finger.ts";
+import { tips } from "../src/ui/Tip.tsx";
+
+/** Four cards of a phone's row, 100 px each from x = 0, their tops at 300 and their feet at 350. */
+const CARDS = [11, 12, 13, 14] as const;
+
+let win: EventTarget;
+beforeEach(() => {
+  win = new EventTarget();
+  vi.stubGlobal("window", win);
+  vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible" }));
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  tips.clear();
+  vi.unstubAllGlobals();
+});
+
+/** A finger held on a card, at its middle, that then goes through `way`. */
+function held(way: readonly (readonly [x: number, y: number])[], uid: (typeof CARDS)[number] = 12) {
+  const from = 50 + 100 * CARDS.indexOf(uid);
+  const said: { read: (number | null)[]; lifted: number | null } = { read: [], lifted: null };
+  const at = (type: string, x: number, y: number) => Object.assign(new Event(type), { pointerId: 1, isPrimary: true, pointerType: "touch", button: 0, clientX: x, clientY: y }) as unknown as PointerEvent;
+  readByFinger({
+    event: { pointerId: 1, clientX: from, clientY: 330, timeStamp: performance.now() } as PointerEvent,
+    uid,
+    under: (x) => CARDS[Math.max(0, Math.min(3, Math.floor(x / 100)))]!,
+    row: () => ({ top: 300, bottom: 350 }),
+    read: (uid) => said.read.push(uid),
+    lift: (uid) => (said.lifted = uid),
+  });
+  vi.advanceTimersByTime(READ_MS + 200);
+  let [x, y]: readonly [number, number] = [from, 330];
+  for (const [tx, ty] of way) {
+    // A finger's moves come a few px apart.
+    const n = Math.ceil(Math.hypot(tx - x, ty - y) / 5);
+    for (let i = 1; i <= n; i++) win.dispatchEvent(at("pointermove", x + ((tx - x) * i) / n, y + ((ty - y) * i) / n));
+    [x, y] = [tx, ty];
+  }
+  return said;
+}
+
+describe("a finger held on a card of the hand", () => {
+  // Regression (a player's look, 2026-12-22): it lifted the card the finger crossed last on its way out of the row.
+  it("carries that card up out of the row, though it crosses its neighbour on the way", () => {
+    for (const to of [[290, 280], [10, 280], [340, 250], [150, 200]] as const) {
+      const said = held([to]);
+      expect(said.lifted, `${to}`).toBe(12);
+      expect(said.read.filter((r) => r !== 12 && r !== null), `${to}`).toEqual([]);
+    }
+  });
+
+  it("carries that card straight to a place far along and hardly above the row", () => {
+    for (const to of [[-100, 280], [-200, 290], [0, 270]] as const) expect(held([to], 14).lifted, `${to}`).toBe(14);
+  });
+
+  it("reads each card it passes along the row, a finger's drift up or down with it, and then lifts the one read last", () => {
+    expect(held([[350, 322]]).read).toEqual([12, 13, 14]);
+    expect(held([[20, 345]]).read).toEqual([12, 11]);
+    const said = held([[250, 326], [280, 250]]);
+    expect(said.read).toEqual([12, 13, null]);
+    expect(said.lifted).toBe(13);
+  });
+
+  it("goes on reading after it went up a little within the row", () => {
+    expect(held([[155, 318], [350, 318]]).read).toEqual([12, 13, 14]);
+  });
+});

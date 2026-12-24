@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { starterTier } from "../../../../packages/core/src/index.ts";
+import { dealsOf, gameForRun, starterTier } from "../../../../packages/core/src/index.ts";
 import { keywordsIn } from "../../../../packages/shell/src/ui/card/keywords.ts";
 import { game } from "../../content/index.ts";
 import { KINDS } from "../../mechanics/course/kinds.ts";
-import { workedRuleWords } from "../../mechanics/course/ops/edges.ts";
+import { edgeBarWords } from "../../mechanics/course/ops/edges.ts";
+import { glyphs } from "../glyphs.tsx";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { cardText } from "../../mechanics/course/words.ts";
+import type { CourseCardData } from "../../mechanics/types.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { words } from "../index.tsx";
-import { faceLine, opLine } from "../table.tsx";
+import { faceLine, opLine, scaleWords } from "../table.tsx";
 import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
 
 describe("new run", () => {
@@ -25,7 +27,8 @@ describe("the glossary", () => {
   it("explains only words a card says", () => {
     // A keyword is marked in card text and nowhere else, so one no card says is never seen (r7's "the Fell" and "built
     // thing", once the pack took the new names).
-    const shown = new Set(texts.flatMap((t) => keywordsIn(t, words.keywords).map((k) => k.keyword.name)));
+    const dealt = dealsOf(game).map((d) => gameForRun(game, { tuning: d.tuning })).flatMap((g) => Object.values(g.content.cards).map((c) => cardText(g, c, starterTier(g)) ?? ""));
+    const shown = new Set([...texts, ...dealt].flatMap((t) => keywordsIn(t, words.keywords).map((k) => k.keyword.name)));
     expect(Object.keys(words.keywords).filter((k) => !shown.has(k))).toEqual([]);
   });
 
@@ -74,8 +77,9 @@ describe("the roads' face lines (A3 r1)", () => {
   });
 
   it("a hit whose overflow goes on to the next foe carries its mark", () => {
-    expect(opLine({ op: "hit", who: "front", size: s(3), overflow: true }, 1, t)).toBe("{glyph:hit}15↷");
+    expect(opLine({ op: "hit", who: "front", size: s(3), overflow: 2 }, 1, t)).toBe("{glyph:hit}15↷×2");
     expect(opLine({ op: "hit", who: "front", size: s(3) }, 1, t)).toBe("{glyph:hit}15");
+    expect(opLine(KINDS.dazzle.course.ops[0]!, 1, t)).toBe("{glyph:hit}6+5×{glyph:shaken} {glyph:lit}");
   });
 
   it("a wall reads its health by a count, the status it bites with, and the Guard it gives", () => {
@@ -101,14 +105,75 @@ describe("the keywords that carry a kind's rule (A3 r1, LN159)", () => {
     expect(words.keywords["seam"]).toContain(`no more than ${COURSE_TUNING.digReach === 1 ? "one metal" : `${COURSE_TUNING.digReach} metals`} softer than the seam`);
   });
 
-  it("Stays, Wall, flat, edge, worked and noise say the rules the faces leave to them", () => {
+  it("Stays, Wall, flat, edge and noise say the rules the faces leave to them", () => {
     expect(words.keywords["Stays"]).toMatch(/keeps its block for the rest of the fight and fires at every Work/);
     expect(words.keywords["Wall"]).toMatch(/gains the second each time it fires after that/);
     expect(words.keywords["flat"]).toMatch(/stands again the next time it fires/);
     expect(words.keywords["edge"]).toMatch(/Temper lifts edges/);
-    // What works an edge is the pool's to change (tuning.ts `temperBar`), so the keyword says the game's own sentence.
-    expect(words.keywords["worked"]).toBe(`${workedRuleWords(COURSE_TUNING, starterTier(game))}.`);
-    if (COURSE_TUNING.temperBar === "card") expect(words.keywords["worked"]).toMatch(/no metal works an edge/);
+    // A4 r2 (2026-12-18; LN449, LN456): which edges Temper counts is the edge keyword's to say, in the game's own sentence,
+    // and only where it counts fewer than every edge.
+    const bar = edgeBarWords(COURSE_TUNING, starterTier(game));
+    if (bar === null) expect(words.keywords["edge"]).toBe("A card whose words open with Edge, like a Pick, a Mattock or a Chisel. Not every card that hits is an edge. Temper lifts edges.");
+    else expect(words.keywords["edge"]).toContain(bar);
     expect(words.keywords["noise"]).toMatch(/A card marked Noise and a number makes that much each time it fires/);
+  });
+});
+
+// The regression for LN449 and LN451 (the owner: "We are overloading the word 'work' / I thought it was an upgraded
+// card"): before A4 r2 the keyword "worked", the glyph "Worked edge", the keyword "Leaves its block" ("it keeps working")
+// and a keepsake's offer ("It works for the rest of the run") each said the root for something other than the Work.
+describe("A4 r2: 'Work' keeps one meaning on the page (LN449, LN450, LN451)", () => {
+  const other = (text: string): boolean => /\bwork(ed|s|ing|er|ers)?\b/i.test(text.replace(/\bWorks?\b/g, ""));
+  it("no keyword, and no keyword's words, says 'worked' or 'work' for anything but the Work", () => {
+    expect(Object.entries(words.keywords).filter(([k, v]) => other(k) || other(v))).toEqual([]);
+  });
+  it("no glyph's title says it either", () => {
+    expect(Object.entries(glyphs).filter(([, g]) => other(g.title)).map(([k, g]) => `${k}: ${g.title}`)).toEqual([]);
+  });
+});
+
+// A4 r2 integrator (2026-12-19; LN443, LN448, LN376; ask A3-keyword-words): three keyword lines said what the engine does
+// not. "edge" said every card that hits is one; "Cairn" said every Cairn lifts the cards to its right, which Waymark,
+// Standing Stone, Guide Stone and Heaped Cairn count as and do not; "lit" left out that on the meadow a foe in the dark
+// hits past Guard. Each is read against the pool's own data here.
+describe("A4 r2: the keywords say what the pool's cards do (LN443)", () => {
+  const cards = Object.values(game.content.cards).flatMap((c) => {
+    const d: CourseCardData | undefined = KINDS[c.id.replace(/^delve_/, "") as keyof typeof KINDS]?.course;
+    return d === undefined ? [] : [{ name: c.name, d, text: cardText(game, c, 1) ?? "" }];
+  });
+  const HITS = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "robWalls", "cairnfall"]);
+
+  it("edge: an edge is the card whose words open with Edge, and a card that hits need not be one", () => {
+    expect(cards.filter((x) => x.text.startsWith("Edge.") !== (x.d.kind === "edge")).map((x) => x.name)).toEqual([]);
+    const hitters = cards.filter((x) => x.d.kind !== "edge" && x.d.ops.some((op) => HITS.has(op.op))).map((x) => x.name);
+    expect(hitters.length).toBeGreaterThan(0);
+    expect(words.keywords["edge"]).toMatch(/whose words open with Edge/);
+    expect(words.keywords["edge"]).not.toMatch(/^A card that hits/);
+  });
+
+  it("Cairn: a card that counts as a Cairn lifts only as its own words say, so the line promises no lift", () => {
+    const lifts = (d: (typeof cards)[number]["d"]) => d.ops.some((op) => op.op === "tier" && op.at === "right");
+    const quiet = cards.filter((x) => x.d.feeds === "cairn" && !lifts(x.d)).map((x) => x.name);
+    expect(quiet).toEqual(expect.arrayContaining(["Waymark", "Standing Stone", "Guide Stone"]));
+    expect(words.keywords["Cairn"]).not.toMatch(/every card to its right/i);
+    expect(words.keywords["Cairn"]).toMatch(/does only what its own words say/);
+  });
+
+  it("lit: on the meadow a foe in the dark hides its move and hits past Guard, as the tuning has it", () => {
+    if (COURSE_TUNING.fellDark === "strike") expect(words.keywords["lit"]).toMatch(/hides its next move, and its hits get past your Guard/);
+    if (COURSE_TUNING.fellDark === "none") expect(words.keywords["lit"]).not.toMatch(/Guard/);
+  });
+
+  it("Raise the Fold's count says the other walls it counts, by number, with none standing too", () => {
+    const fold = (count: number, gives: number) => scaleWords("Raise the Fold", { op: "foldMend", count, gives, counts: true }, 5);
+    expect(fold(0, 1)).toEqual({ title: "Raise the Fold: no other walls", line: "No other wall stands, so each card you lay next to a wall gives that wall 5 health, and the wall hits the front foe for it." });
+    expect(fold(2, 3).line).toBe("2 other walls stand, so each card you lay next to a wall gives that wall 15 health, and the wall hits the front foe for it.");
+  });
+
+  it("Raise the Fold's count with a second Fold standing says it counts the walls besides the Folds", () => {
+    const fold = (count: number, gives: number, folds: number) => scaleWords("Raise the Fold", { op: "foldMend", count, gives, counts: true, folds }, 8);
+    expect(fold(1, 1, 1)).toEqual({ title: "Raise the Fold: one wall besides the Folds", line: "One wall stands besides the Folds, so each card you lay next to a wall gives that wall 8 health, and the wall hits the front foe for it. The other Fold gives its own on top." });
+    expect(fold(2, 3, 2).line).toBe("2 walls stand besides the Folds, so each card you lay next to a wall gives that wall 24 health, and the wall hits the front foe for it. The other Folds give their own on top.");
+    expect(fold(0, 1, 1).line).toMatch(/^No wall stands besides the Folds,/);
   });
 });

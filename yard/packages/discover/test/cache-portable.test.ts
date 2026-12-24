@@ -1,30 +1,30 @@
-// A lab cache names no checkout (harness unit HX-b; builder A's proof of sameness, 2026-12-14): the census of one fixture
+// A lab cache names no checkout (harness unit HX-b; builder A's proof of sameness, 2026-12-14): one fixture
 // chunk made on the second machine and here held the same results under different keys, because a job's input names
 // its game by the pack's absolute file URL. Two checkouts of one commit now make the same keys, and a cache brought
 // back from the other is merged by key, a result that differs listed and never written.
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { DiskCache, mergeCache, portable, sameCache } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "yard-cache-portable-"));
+const dir = testDir("yard-cache-portable-");
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const YARD = fileURLToPath(new URL("../../..", import.meta.url));
 
 describe("a key", () => {
   it("is the same in two checkouts of one commit", () => {
-    const here = { game: { module: pathToFileURL(join(YARD, "games/stub/pack.ts")).href, export: "stub" }, parts: join(YARD, "games/stub/players/census.ts"), seeds: [1] };
-    const there = { game: { module: "file:///opt/yard-build/wt/hx-b/yard/games/stub/pack.ts", export: "stub" }, parts: "/opt/yard-build/wt/hx-b/yard/games/stub/players/census.ts", seeds: [1] };
+    const here = { game: { module: pathToFileURL(join(YARD, "games/stub/pack.ts")).href, export: "stub" }, table: join(YARD, "games/stub/players/run-policy.json"), seeds: [1] };
+    const there = { game: { module: "file:///opt/yard-build/wt/hx-b/yard/games/stub/pack.ts", export: "stub" }, table: "/opt/yard-build/wt/hx-b/yard/games/stub/players/run-policy.json", seeds: [1] };
     const box = (s: string) => portable(s, "/opt/yard-build/wt/hx-b/yard/", "file:///opt/yard-build/wt/hx-b/yard/");
     expect(portable(here.game.module)).toBe("yard:games/stub/pack.ts");
     expect(box(there.game.module)).toBe("yard:games/stub/pack.ts");
-    expect(portable(here.parts)).toBe(box(there.parts));
+    expect(portable(here.table)).toBe(box(there.table));
     // A path outside yard/ stays as it is, so a game read from elsewhere keeps a key of its own.
     expect(portable("/elsewhere/games/stub/pack.ts")).toBe("/elsewhere/games/stub/pack.ts");
-    expect(DiskCache.key(["salt", "census", here])).toBe(DiskCache.key(["salt", "census", { ...here, game: { ...here.game, module: "yard:games/stub/pack.ts" }, parts: "yard:games/stub/players/census.ts" }]));
+    expect(DiskCache.key(["salt", "census", here])).toBe(DiskCache.key(["salt", "census", { ...here, game: { ...here.game, module: "yard:games/stub/pack.ts" }, table: "yard:games/stub/players/run-policy.json" }]));
   });
 });
 

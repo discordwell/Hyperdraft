@@ -1,0 +1,33 @@
+// A finger's tap on a control during a replay the player did not start (app/store.ts `skipToEnd`, `goOn`; App.tsx): the
+// replay jumps to its end and the still moment after it holds every control that commits, until the tap's own press is
+// let through. The browser's order is gfx/input/replay-tap.touch.spec.ts.
+
+import { describe, expect, it } from "vitest";
+import { mouseGoesOn } from "../src/app/App.tsx";
+import { testStore } from "./helpers.ts";
+
+describe("a tap that ends a replay the player did not start", () => {
+  it("ends it at once; the still moment holds until the tap goes on to its control", () => {
+    const { store } = testStore({ speed: "normal" });
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    expect(store.press("end")).toBeNull();
+    expect(store.getSnapshot().shell.busy).toBe(true);
+    store.skipToEnd();
+    expect(store.getSnapshot().shell.busy, "one tap ends the replay").toBe(false);
+    const next = store.getSnapshot().legal[0]!.key;
+    expect(store.press(next), "a press of anything else is held still").toBe("inert");
+    store.goOn();
+    expect(store.press(next), "the tap's own press goes on").toBeNull();
+  });
+});
+
+describe("a mouse's press during a replay the player did not start", () => {
+  it("lifts a card, presses what the mouse came to, and only hurries the replay where the mouse still rests", () => {
+    // Regression (a game's lead, 2026-12-22): it took three clicks to lift a card during the foes' turn.
+    expect(mouseGoesOn("card:7", "end", false), "a card of the hand spends nothing").toBe(true);
+    expect(mouseGoesOn("control:deck", "end", true)).toBe(true);
+    expect(mouseGoesOn("key:leave", "buy:3", true), "LEAVE straight after a buy").toBe(true);
+    expect(mouseGoesOn("key:end", "go:4", false), "what the new page put under a mouse that has not moved").toBe(false);
+    expect(mouseGoesOn("key:end", "end", true), "END TURN ends no turn that has not begun").toBe(false);
+  });
+});

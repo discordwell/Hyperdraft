@@ -20,11 +20,14 @@ export function Face({ card, size }: FaceProps<Card>) {
       </div>
     );
   }
+  // Its words stand in the lower part, as on most cards: where they are said beside it in large, the painting alone is shown.
+  const usual = !/Saga|Room|Class|Case|Planeswalker/.test(card.line ?? '') && !card.name.includes(' // ');
   return (
-    <div className="mx-face" data-size={size} data-frame={frameOf(card)}>
+    <div className="mx-face" data-size={size} data-frame={frameOf(card)} data-usual={size === 'large' && usual ? '' : undefined}>
       <span className="mx-blank" aria-hidden><b>{card.name}</b><Cost of={card.cost} /><small>{card.line}</small><p>{withSigns(card.text)}</p>{card.power !== undefined && <strong>{card.power}/{card.toughness}</strong>}</span>
       <Painting art={drawn(card.face)} width={WIDTH[size]} alt={card.name} />
       {size === 'hand' && card.cost && <Cost of={card.cost} className={`mx-face-cost ${card.printed ? 'mx-changed' : ''}`} />}
+      {(size === 'hand' || (size === 'large' && usual)) && card.power !== undefined && <strong className="mx-face-pt">{card.power}/{card.toughness}</strong>}
       {size === 'hand' && card.prize && <span className="mx-won">Won</span>}
     </div>
   );

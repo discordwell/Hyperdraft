@@ -6,20 +6,22 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { cardTextAt, relicText, topTier } from "../../../../packages/core/src/index.ts";
+import { cardTextAt, dealsOf, gameForRun, relicText, topTier } from "../../../../packages/core/src/index.ts";
 import { shareAlike } from "../../../../packages/protocol/src/credits.ts";
 import { introLine } from "../../../../packages/shell/src/game.ts";
 import { keywordsIn } from "../../../../packages/shell/src/ui/card/keywords.ts";
-import { creditsMarkup } from "../../../../harness/checks/page/credits-page.tsx";
+import { creditsMarkup } from "../../../../packages/shell/node/credits-page.tsx";
 import { INTRO as TEMPLATE } from "../../../../harness/scaffold/client/intro.ts";
-import { periodWordsIn, readVoice } from "../../../../harness/readers/voice.ts";
+import { periodWordsIn, readVoice } from "../../../../packages/lint/src/voice.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { cageTuning } from "../../mechanics/cage/tuning.ts";
 import { cellPay } from "../../mechanics/cage/value.ts";
 import { hardLine } from "../hard.ts";
+import { CLASS_NAME } from "../cage.tsx";
 import client, { words } from "../index.tsx";
 import { INTRO } from "../intro.ts";
+import { keepWords } from "../wiki.tsx";
 import { CREDITS, SHARED } from "../credits.ts";
 import { ART } from "../shape.tsx";
 
@@ -30,6 +32,11 @@ const DOCS = join(REPO, "docs/yard/beast");
 const CARD_TEXTS: readonly { readonly card: string; readonly type: string; readonly text: string }[] = Object.values(game.content.cards).flatMap((def) =>
   Array.from({ length: topTier(game) + 1 }, (_, tier) => ({ card: `${def.name} [${tier}]`, type: def.type, text: cardTextAt({ game, combat: null }, def, tier) })),
 );
+/** The same cards as a run under each deal prints them, where the deal changes what they say. */
+const DEALT_TEXTS: typeof CARD_TEXTS = dealsOf(game).flatMap((d) => {
+  const g = gameForRun(game, { tuning: d.tuning });
+  return Object.values(g.content.cards).flatMap((def) => Array.from({ length: topTier(g) + 1 }, (_, tier) => ({ card: `${def.name} [${tier}] under ${d.name}`, type: def.type, text: cardTextAt({ game: g, combat: null }, def, tier) })));
+});
 /** Every trophy's words, as an offer prints them (core `relicText`; the shell marks keywords there too, ui/Offer.tsx). */
 const TROPHY_TEXTS: readonly { readonly card: string; readonly text: string }[] = Object.values(game.content.relics).map((def) => ({ card: def.name, text: relicText({ game, combat: null }, def) }));
 
@@ -109,18 +116,21 @@ describe("the run's introduction", () => {
 
 describe("the client's words", () => {
   it("marks every keyword on some card's or trophy's words, as the shell marks it", () => {
-    const said = new Set([...CARD_TEXTS, ...TROPHY_TEXTS].flatMap((c) => keywordsIn(c.text, words.keywords).map((h) => h.keyword.name)));
+    const said = new Set([...CARD_TEXTS, ...DEALT_TEXTS, ...TROPHY_TEXTS].flatMap((c) => keywordsIn(c.text, words.keywords).map((h) => h.keyword.name)));
     expect(Object.keys(words.keywords).filter((k) => !said.has(k))).toEqual([]);
   });
 
   it("marks every term the chassis capitalises on a card: a capital inside a sentence, or a sentence of one word", () => {
     // A person of the cast is a name, not a term (the hard setting's junk card says "Nan never takes it out").
     const people = new Set(story.cast.map((c) => c.name.replace(/^the /i, "")));
+    // So is another card's ("Use up your hand but Put Up Bars, Duck and Hello, Everybody!", 2026-12-22).
+    const cards = Object.values(game.content.cards).map((c) => c.name);
+    const inCardName = (text: string, at: number): boolean => cards.some((n) => text.indexOf(n) >= 0 && text.indexOf(n) <= at && at < text.indexOf(n) + n.length);
     const unmarked: string[] = [];
-    for (const c of CARD_TEXTS) {
+    for (const c of [...CARD_TEXTS, ...DEALT_TEXTS]) {
       const marked = keywordsIn(c.text, words.keywords);
       for (const m of c.text.matchAll(/(?<=[a-z0-9,] )[A-Z][a-z]+|(?<=^|\. )[A-Z][a-z]+(?=\.)/g)) {
-        if (people.has(m[0])) continue;
+        if (people.has(m[0]) || inCardName(c.text, m.index)) continue;
         if (!marked.some((h) => h.start <= m.index && m.index < h.end)) unmarked.push(`${c.card}: ${m[0]}`);
       }
     }
@@ -139,10 +149,19 @@ describe("the client's words", () => {
     expect(CARD_TEXTS.some((c) => /\bgain \d+ Hype\b/i.test(c.text))).toBe(true);
   });
 
+  it("says what the big noise is on the hover of each trophy offered that names it, and on no other", () => {
+    const offered = Object.values(game.content.relics).map((def) => ({ name: def.name, text: relicText({ game, combat: null }, def) }));
+    const names = offered.filter((t) => /big noise/i.test(t.text));
+    expect(names.length).toBeGreaterThan(0);
+    for (const t of offered) expect(keepWords(t).line.includes(`The big noise is the Loud of every card of Loud ${cageTuning(game).bigLoud} or more`), t.name).toBe(names.includes(t));
+  });
+
   it("keeps the game's own words plain: whole sentences, none of the voice page's period words", () => {
     const voice = readVoice(readFileSync(join(DOCS, "words/VOICE.md"), "utf8"), "VOICE.md");
     expect(voice.words.length).toBeGreaterThan(0);
-    for (const w of OWN_WORDS) expect([w.where, periodWordsIn(voice, w.text)]).toEqual([w.where, []]);
+    // The sign under a thing shows its class by name, so the one tip that says what a class is names all three.
+    const classes: readonly string[] = Object.values(CLASS_NAME);
+    for (const w of OWN_WORDS) expect([w.where, periodWordsIn(voice, w.text).filter((x) => w.where !== "keyword class" || !classes.includes(x))]).toEqual([w.where, []]);
     for (const [k, line] of Object.entries({ ...words.keywords, ...words.kinds })) expect([k, /^[A-Z].*\.$/.test(line)]).toEqual([k, true]);
   });
 

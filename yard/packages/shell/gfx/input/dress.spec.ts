@@ -11,7 +11,7 @@
 import { mkdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { dressProblems } from "../../../../harness/checks/screen/dress.check.ts";
+import { dressProblems } from "../page-reads.ts";
 import type { FrameFacts } from "../facts.ts";
 import { collectFacts } from "../facts.ts";
 import { pageFrames } from "../frames.ts";

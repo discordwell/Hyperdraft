@@ -127,6 +127,16 @@ export function answer(moves: readonly Move[], hold: Hold, spot: Spot, nowhere =
   return left.length === 1 ? { kind: 'move', move: left[0] } : { kind: 'ways', moves: left };
 }
 
+/** So many are looked at before one of them is pointed at. */
+const FEW = 6;
+/** The moves that the next answer makes, where they are few: each of them may be looked at as soon as the thing is held. */
+export function nearOf(moves: readonly Move[], hold: Hold, asked: Question, nowhere = NONE): Move[] {
+  if (asked.spots.size > FEW + 1) return []; // the open board stands for one of them
+  const made = [...asked.spots.keys()].map((spot) => answer(moves, hold, spot, nowhere)).flatMap((a) => (a?.kind === 'move' ? [a.move] : []));
+  const each = [...new Set(made)];
+  return each.length > FEW ? [] : each;
+}
+
 /**
  * What to ask of one who holds a thing with uses that cannot be aimed. `aimless`: and nothing else is open to it. A card of
  * the hand with one such use goes to the table for it; a thing that lies there already has it listed, even when it is the only one.
@@ -166,12 +176,13 @@ export function standingOf(moves: readonly Move[], hold: Hold | null, id: string
   return own.length ? 'no' : null;
 }
 
-/** Why this thing cannot be used, when it has moves and none can be made: each of them, if they differ. */
-export function refusalOf(moves: readonly Move[], id: string): string | null {
+const eachWay = (own: readonly Move[]): string => [...new Set(own.map((m) => `${m.label}: ${m.why_not!}`))].join('\n');
+/** Why this thing cannot be used, when it has moves and none can be made: if they differ, what `say` makes of them, by default each of them. */
+export function refusalOf(moves: readonly Move[], id: string, say = eachWay): string | null {
   const own = moves.filter((m) => m.source === id);
   if (!own.length || own.some(can)) return null;
   const whys = new Set(own.map((m) => m.why_not));
-  return whys.size === 1 ? own[0].why_not : [...new Set(own.map((m) => `${m.label}: ${m.why_not!}`))].join('\n');
+  return whys.size === 1 ? own[0].why_not : say(own);
 }
 
 /** Why what is held cannot go to this thing or place, where the game says so: "A Taunt stands in the way". */
@@ -195,13 +206,13 @@ export function endMoveOf(moves: readonly Move[]): Move | undefined {
 export const endWordOf = (move: Move): string => (/^end/.test(move.kind) ? 'End turn' : move.label);
 
 /** The moves that nothing on the board leads to, given what stands on it: the frame offers them itself. (One whose source
- * stands and whose place does not is offered as a way to use the source.) */
+ * stands and whose place does not is offered as a way to use the source; one whose first answer stands is asked for the next in a row of cards.) */
 export function outOfReach(moves: readonly Move[], stands: (key: string) => boolean): Move[] {
   return moves.filter((m) => {
     if (!can(m) || stands(`move:${m.id}`)) return false;
     if (m.source !== null && !stands(thing(m.source))) return true;
     const spots = spotsOf(m);
     if (m.source === null) return !spots.length || !spots.every(stands);
-    return !m.targets.map(thing).every(stands);
+    return !m.targets.map(thing).every(stands) && !(spots.length > 1 && stands(spots[0]));
   });
 }

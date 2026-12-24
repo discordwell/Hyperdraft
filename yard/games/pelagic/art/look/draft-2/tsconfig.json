@@ -1,0 +1,14 @@
+{
+  "extends": "../../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "paths": {
+      "three": ["../../../../../packages/shell/node_modules/@types/three/index.js"],
+      "three/*": ["../../../../../packages/shell/node_modules/@types/three/*"],
+      "rolldown": ["../../../../../node_modules/.pnpm/node_modules/rolldown/dist/index.d.mts"],
+      "@playwright/test": ["../../../../../packages/client/node_modules/@playwright/test/index.d.ts"]
+    }
+  },
+  "include": ["*.ts"]
+}
