@@ -5,7 +5,7 @@ import { UNDOES } from "../client/words.ts";
 import type { Book } from "../rules/book.ts";
 
 const s = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
-const list = (xs: readonly (string | number)[], and = "and"): string => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and} ${xs.at(-1)}`);
+export const list = (xs: readonly (string | number)[], and = "and"): string => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and} ${xs.at(-1)}`);
 const range = (lo: number, hi: number): string => (lo === hi ? `${lo}` : `${lo} to ${hi}`);
 /** What something costs: "1 container", "1 or 2 containers", "2 to 4 containers". */
 const some = (lo: number, hi: number): string => (hi === lo + 1 ? `${lo} or ${hi}` : range(lo, hi));
@@ -14,7 +14,7 @@ const cost = (lo: number, hi: number): string => `${some(lo, hi)} ${hi === 1 ? "
 /** How much larger the blows and the hull are in a later act. */
 const grows = (by: { readonly harder: number; readonly hull: number }, blows: string, hull: string): string =>
   [...(by.harder === 0 ? [] : [`${blows} ${Math.round(by.harder * 100)}% larger`]), ...(by.hull === 0 ? [] : [`${hull} ${Math.round(by.hull * 100)}% larger`])].join(" and ");
-const inside = (act: string): string => act.replace(/^The/, "the");
+export const inside = (act: string): string => act.replace(/^The/, "the");
 const nth = (n: number): string => ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh"][n] ?? `${n}th`;
 const count = (n: number): string => ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] ?? `${n}`;
 const share = (x: number): string => ({ 1: "all", 0.75: "three quarters", 0.5: "half", 0.25: "a quarter" })[x] ?? `${Math.round(x * 100)}%`;
