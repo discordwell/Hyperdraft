@@ -15,6 +15,7 @@ import { undoKey } from "../app/machine.ts";
 import { undoStands } from "../game.ts";
 import type { Leads } from "../session/stood.ts";
 import { PHONE } from "../theme/css.ts";
+import { asText } from "../theme/text.ts";
 import { whenHeld } from "./hold.ts";
 import type { TipOpts } from "./Tip.tsx";
 import { TAKES_RIGHT_CLICK, tips, useTip } from "./Tip.tsx";
@@ -181,7 +182,7 @@ function Plain(props: { readonly style?: CSSProperties }) {
   // Nothing goes back any more, and the way forward is still open.
   const grey: CSSProperties = none && on ? { opacity: 0.45 } : {};
   return (
-    <button {...button} style={{ position: "relative", ...LOOK, fontSize: phone ? 12 : 13, ...HELD, ...props.style }}>
+    <button {...button} style={{ position: "relative", ...LOOK, fontSize: asText(phone ? 12 : 13), ...HELD, ...props.style }}>
       <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", ...grey }}>
         <path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round" }} />
       </svg>

@@ -1,13 +1,13 @@
 // Mothlight's deals as a player finds them (packages/shell/src/ui/Deals.tsx): a card each, larger than any in the deck,
-// with a night of its own over the deal's words, and a round mark cut from the same picture. The pictures are drawn as the
-// cards' are (card-art/kit.ts); a deal nobody has drawn yet shows its letters.
+// with a night of its own over the deal's words, and a round mark cut from the same picture. The pictures are drawn
+// (deal-art/kit.ts); a deal nobody has drawn yet shows its letters.
 
 import type { CSSProperties, ComponentProps } from "react";
 import type { DealDress } from "../../../../packages/shell/src/game.ts";
 import { dealLetters } from "../../../../packages/shell/src/ui/Deals.tsx";
-import type { Picture, Plan } from "../card-art/kit.ts";
-import { drawn, oval } from "../card-art/kit.ts";
-import { lantern, moth } from "../card-art/things.ts";
+import type { Picture, Plan } from "../deal-art/kit.ts";
+import { drawn, oval } from "../deal-art/kit.ts";
+import { lantern, moth } from "../deal-art/things.ts";
 import { asText } from "../../../../packages/shell/src/theme/text.ts";
 
 const LAMP = "255, 207, 120", MOON = "214, 236, 246", NIGHT = "7, 13, 34";
