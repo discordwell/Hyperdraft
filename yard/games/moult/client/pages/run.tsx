@@ -28,7 +28,7 @@ type Put = Drawn & { /** Its middle, from the left of its fight, and its lowest,
 export type Fight = { readonly bout: Bout | null; /** The act that begins with it. */ readonly act: number | null; readonly wide: number; readonly puts: readonly Put[] };
 
 /** How large each row is by how many there are, in `--u`, on a phone in px; and how much of it one as tall as she is would take. */
-const ROWS = { desk: [138, 98], phone: [72] } as const, ONE = 0.9;
+const ROWS = { desk: [138, 98], phone: [72], low: [52] } as const, ONE = 0.9;
 /** What is between two fights, before the rule of an act, how far the next beast of one lies over the last, and the next shell, all of a row's height or their own width. */
 const APART = 0.17, ACT = 0.2, OVER = 0.52, NEXT = 0.4, SHELL = 0.56;
 /** They are as large as their rows hold them, between these; smaller than so, and there is a row more, while there is one; else they stand in one row that is longer than the leaf. */
@@ -181,9 +181,9 @@ function pulled(e: PointerEvent<HTMLElement>): void {
 /** The hardest blow stands in sight at the left of a row that goes by, if it is one of so many last fights. */
 const BACK = 10;
 /** The run as it stands at the foot of a leaf `leaf` px wide with `side` bare at either edge: its rows, and how high they are together. */
-export function runOf(tally: Tally, /** Who beat her, and whether she wore any of her shell; null for a run that is won. */ last: Parameters<typeof ended>[0], phone: boolean, u: number, leaf: number, side: number) {
+export function runOf(tally: Tally, /** Who beat her, and whether she wore any of her shell; null for a run that is won. */ last: Parameters<typeof ended>[0], phone: boolean, u: number, leaf: number, side: number, low = false) {
   const bouts = tally.bouts ?? [], under = phone ? 16 : Math.max(19, 24 * u), wide = leaf - 2 * side;
-  const laid = rowsOf({ bouts, last }, wide, ROWS[phone ? "phone" : "desk"].map((h) => h * (phone ? 1 : u)), last === null ? DOOR : 0);
+  const laid = rowsOf({ bouts, last }, wide, ROWS[low ? "low" : phone ? "phone" : "desk"].map((h) => h * (phone ? 1 : u)), last === null ? DOOR : 0);
   const { row, k, rows: [first], long: [long] } = laid, hard = bouts.findLast((b) => b.blow === tally.blow.n && b.blow > 0), goes = laid.rows.length === 1 && long! > wide;
   let rests = Math.max(0, long! - wide), x = 0;
   for (const f of goes ? first! : []) {

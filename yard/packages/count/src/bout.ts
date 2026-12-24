@@ -4,7 +4,7 @@
 // A game with rules of its own gives the same few functions over its own fight.
 
 import type { Action, CardUid, EncSim, Game, GameState, StatusStacks } from "@yard/core";
-import { aboutToAttack, actionKey, blowsOf, cloneState, createLog, defOf, encSim, endTurnThroughEnemyTurn, enemyByUid, handChoiceOptions, payloadsOf, playActionsOf, mechActs, publicSample, seed, startPlayerTurn } from "@yard/core";
+import { aboutToAttack, actionKey, answersToTry, blowsOf, cloneState, createLog, defOf, encSim, endTurnThroughEnemyTurn, enemyByUid, payloadsOf, playActionsOf, mechActs, publicSample, seed, startPlayerTurn } from "@yard/core";
 import { applyInPlace, canMake, mix, nodeKey, pendingChoice } from "@yard/sim";
 import type { Place, Stands } from "./stands.ts";
 import { FOES, HEALTH, top } from "./stands.ts";
@@ -110,7 +110,7 @@ export const coreBout: Bout<EncSim, Action> = {
   acts(es) {
     const { pending, outcome } = es.enc;
     if (outcome !== null) return [];
-    if (pending !== null) return pending.choice.choice === "scryPlace" ? [pendingChoice(es)] : handChoiceOptions(es.enc);
+    if (pending !== null) return pending.choice.choice === "scryPlace" ? [pendingChoice(es)] : answersToTry(es);
     const seen = new Set<string>();
     return [...playActionsOf(es), ...mechActs(es, "rest")].filter((a) => {
       const k = alike(es, a);

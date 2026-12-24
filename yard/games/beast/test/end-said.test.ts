@@ -94,7 +94,7 @@ describe("what the screen says before the end of the turn, on a short cage he ma
 // A1 r1, the verifier's finding 4: half of each mend above had no test. A break that named `heldFight` where the hold
 // clears the run's last room, and one that said "the cell takes every bar" over a cage with no bars up, both passed.
 describe("what the screen says before the end of the turn, at the edges of the two mends", () => {
-  it("a forfeit due in the run's last fight, on a short cage whose held door clears its room: next turn on a burst, as the fight closes on a hold", () => {
+  it("a forfeit due in the run's last fight, on a short cage whose held door clears its room: next turn on a burst, never on a hold", () => {
     // A boss of the last act is the run's last fight (dare/index.ts `lastFight`): the run in Act 3, at Act 1's boss room
     // for its numbers (A4 r1, the integrator: with one act, Act 1's boss was the last fight). The Grey Man (push 23)
     // in the cage against 20 bars, 3 short, so the hold costs 6; a forfeit of 7 booked this turn.
@@ -108,11 +108,11 @@ describe("what the screen says before the end of the turn, at the edges of the t
       d.due.push(7);
     });
     expect(said(s, CAGE).find((l) => l.includes("End of turn"))).toMatch(/^ {2}End of turn: hold the door \(take 6\), and the cell takes every bar, or the cage bursts/);
-    expect(said(s, DARE)).toEqual(["A forfeit of 7 health lands at the start of next turn if the cage bursts, and as the fight closes if you hold the door, which clears the last room."]);
-    // Held, the room clears and the run is won: the door's 6 and the forfeit's 7 both land now.
+    expect(said(s, DARE)).toEqual(["A forfeit of 7 health lands at the start of next turn if the cage bursts, and never if you hold the door, which clears the last room."]);
+    // Held, the room clears and the run is won: the door takes its 6, and the forfeit falls away.
     const held = ended(s, "hold");
     expect(held.run.lastEncounter?.result).toBe("victory");
-    expect(held.run.hp).toBe(70 - 6 - 7);
+    expect(held.run.hp).toBe(70 - 6);
   });
 
   it("a held door over a cage with no bars up says nothing of the bars", () => {

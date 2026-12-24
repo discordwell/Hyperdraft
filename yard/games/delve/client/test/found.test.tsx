@@ -26,6 +26,7 @@ import { handOpened } from "../slice.tsx";
 import { obsOf, onward, played } from "./deep-run.ts";
 import { eventAt } from "./event-at.ts";
 import { script } from "./scripted.ts";
+import { controlAt } from "./control-of.ts";
 
 /** A frame of the scripted run, or for "bench" Keld's own bench, whichever event the run's seed drew there. */
 const frame = (id: string): DelveState => {
@@ -177,7 +178,7 @@ describe("the sign on the pages", () => {
         if (!r.ok) continue;
         const { adds, drops } = changeBy(o, engine.observe(r.state));
         if (adds!.length === 0 || drops!.length > 0) continue;
-        const el = markup.split(/(?=data-adds=")/).find((x) => x.startsWith("data-adds=") && x.includes(`data-action-key="${l.key}"`)) ?? markup.split("<button").find((x) => x.includes("data-adds=") && x.includes(`data-action-key="${l.key}"`));
+        const el = markup.split(/(?=data-adds=")/).find((x) => x.startsWith("data-adds=") && controlAt(x, l.key) >= 0) ?? markup.split("<button").find((x) => x.includes("data-adds=") && controlAt(x, l.key) >= 0);
         expect(el, `${id} ${l.key}`).toBeDefined();
         expect(/data-adds="([^"]*)"/.exec(el!)![1]!.split(" ").sort(), `${id} ${l.key}`).toEqual([...adds!].sort());
         marked++;
