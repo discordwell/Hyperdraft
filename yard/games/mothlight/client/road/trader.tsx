@@ -17,6 +17,7 @@ import { REFUSES } from "../../../../packages/shell/src/ui/refused.ts";
 import { paceOf } from "../pace.ts";
 import { ALONGSIDE } from "../passages.ts";
 import { windowIn } from "../phone/edges.ts";
+import { useOwnStage } from "../../../../packages/shell/src/cinema/available.ts";
 import { usePlaceOnSea } from "../sea.tsx";
 import type { Pointed, Ware } from "../stall.ts";
 import { CATCHES, moved, newStall, pointAt, stallNow, tellStall } from "../stall.ts";
@@ -43,12 +44,12 @@ const PANS = 460;
 /** On the sea itself she is there before the page left has opened on her: how much later she sets out then, to be seen coming. */
 const LATER = 160;
 
-/** What stands under the page: she herself on the sea's stage (`open`), and till that has her, or where there is none, her painting, which thins away before her. */
-export type Aboard = { readonly open: boolean; readonly painted: boolean; readonly goes: (() => void) | null };
+/** What stands under the page: she herself on the sea's stage (`open`), and till that has her the dark, which thins away before her (`covered`); where a screen has no such stage, her painting (`painted`). */
+export type Aboard = { readonly open: boolean; readonly covered: boolean; readonly painted: boolean; readonly goes: (() => void) | null };
 export function useTrader(act: number): Aboard {
-  const open = usePlaceOnSea(`shop-${act}`), [gone, setGone] = useState(open);
+  const own = useOwnStage(), open = usePlaceOnSea(`shop-${act}`), [gone, setGone] = useState(open);
   if (gone && !open) setGone(false);
-  return { open, painted: !gone, goes: open && !gone ? () => setGone(true) : null };
+  return { open, covered: !gone, painted: !gone && !own, goes: open && !gone ? () => setGone(true) : null };
 }
 const Drawn = createContext(true);
 /** What of her is painted here. */

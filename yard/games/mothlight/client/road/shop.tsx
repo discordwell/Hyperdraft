@@ -36,7 +36,7 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
   const may = props.deck.filter(c => has(`removeCard:${c.uid}`) !== null);
   const short = gold < stock.removalPrice, shut = may.length === 0 || short;
   return (
-    <Place box={props.box} region="fence" open={aboard.open} goes={aboard.goes} {...(aboard.painted ? { picture: pictureOf("shop", props.act) } : {})}>
+    <Place box={props.box} region="fence" open={aboard.open} goes={aboard.goes} {...(aboard.covered ? { picture: pictureOf("shop", props.act) } : {})}>
       <style>{roadStyle}</style>
       <Trader act={props.act} stop={props.stop} aboard={aboard} goods={goodsOf(stock, gold, props.sold, props.light !== null)} form="desk" scale={scale} x={left} y={top}>
         {stock.cards.map((c, i) => (
