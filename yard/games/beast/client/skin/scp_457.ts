@@ -188,7 +188,7 @@ function lightOf(): { readonly mesh: THREE.Mesh; readonly set: (k: number) => vo
   g.setIndex(index);
   g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
   g.setAttribute('color', colours);
-  const cold = [tint(0x6d2412), tint(0x3a120d), tint(0x150809)], hot = [tint(0xffef95), tint(0xffd23f), tint(0xf59a1b)], c = [0, 0, 0];
+  const cold = [tint(0x84361a), tint(0x42180f), tint(0x170909)], hot = [tint(0xffef95), tint(0xffd23f), tint(0xf59a1b)], c = [0, 0, 0];
   let was = -1;
   const set = (k: number): void => {
     if (abs(k - was) < .004) return;
@@ -226,7 +226,7 @@ export function makeFire(key: string, now: () => Fire457 | null = fireNow): Gian
   const house = new THREE.Group(), back = lightOf(), door = new THREE.Group(), floor = new THREE.Mesh(pool(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   all.add(house, man);
   // What shows through the slots of its door while there is fire behind it.
-  const slots = piece(door);
+  const slots = piece(door), lever = piece(door);
   {
     const arch = piece(house);
     arch.shape(iron, cast(outline([ARCH.w / 2 - 3, ARCH.h - 3, 188], MOUTH), 24, 3), 0, 0, 0);
@@ -244,7 +244,7 @@ export function makeFire(key: string, now: () => Fire457 | null = fireNow): Gian
     for (const y of [168, 186, 204]) { leaf.box(rivet, x, y, 9, 104, 12, 3); slots.box(slot, x, y, 10.4, 94, 5, 1.6); }
     for (const [dx, y] of [[74, 20], [74, 90], [74, 160], [-74, 20], [-74, 90], [-74, 160], [48, 232], [-48, 232]] as const) leaf.ball(rivet, x + dx, y, 9, 3.6, 3.6, 2.2);
     leaf.box(rivet, x - 52, 96, 13, 14, 34, 9);
-    leaf.cord(rivet, 3.4, [x - 52, 106, 17], [x - 46, 106, 25], [x - 24, 96, 25], [x - 18, 90, 24]);
+    lever.cord(gold, 3.4, [x - 52, 106, 17], [x - 46, 106, 25], [x - 24, 96, 25], [x - 18, 90, 24]);
     for (const y of [52, 150, 226]) leaf.box(rivet, x, y, -2, 2 * MOUTH[0] - 24, 9, 5);
     for (const y of [44, 206]) leaf.box(rivet, -3, y, 2, 12, 26, 13);
   }
@@ -300,6 +300,8 @@ export function makeFire(key: string, now: () => Fire457 | null = fireNow): Gian
     floor.visible = glows > .01;
     slots.visible = glows > .1;
     door.rotation.y = opens * 1.83;
+    // Swung open, it is on the far side of the leaf.
+    lever.visible = opens < .5;
     man.visible = opens > .02;
     // Out of the arch and over to the left, over his feet.
     const turn = LEANS * leans, foot: V3 = [x, 12, 0];
