@@ -488,6 +488,13 @@ export type Views<G extends GameShape> = {
   whole?(model: ModelOf<G>, box: DesignBox): boolean;
   /** The figures (art keys) the pages just ahead may stand on their stage: their pictures are loaded now. Absent: none. */
   soon?(model: ModelOf<G>): readonly string[];
+  /**
+   * What the page about to come offers first, by its `data-control`, from when nothing can put that page off (the blow that
+   * ends the run has landed): a press begun from then on where it is about to stand is one on it, kept until that page takes
+   * it (app/ahead.ts); one anywhere else hurries the page on. It may be told on that page too. Null at any other time;
+   * absent: never.
+   */
+  ahead?(model: ModelOf<G>): string | null;
   /** What the stage stands now on `page` (the fight unless `StageTable.pages` names more), or null for a page with no stage. */
   stage(model: ModelOf<G>, box: DesignBox, page?: PageKind): StageScene | null;
   /** A key the game takes; true when taken. The shell's own keys come first: Space skips, Escape cancels, Ctrl+Z and Command+Z undo. */
@@ -1090,7 +1097,9 @@ export type StageTable = {
 };
 
 /** What the stage does for the page: wait for its drawings, read what it shows, draw one frame now. */
-export type StageApi = { ready(): Promise<void>; probe(): StageProbe; draw(): void; /** How the picture was drawn last, or null where it stands (`StageScene.travels`). */ travelled?(): Travelled | null; /** Where a figure was drawn last, the moves of its own too: its feet, in the scene's px; null for one it does not draw. A stage that cannot say leaves the numbers where they fell. */ drawnAt?(who: FigureId): { readonly x: number; readonly y: number } | null };
+export type StageApi = { ready(): Promise<void>; probe(): StageProbe; draw(): void; /** How the picture was drawn last, or null where it stands (`StageScene.travels`). */ travelled?(): Travelled | null; /** Where a figure was drawn last, the moves of its own too; null for one it does not draw. A stage that cannot say leaves the numbers where they fell. */ drawnAt?(who: FigureId): DrawnAt | null };
+/** A figure's feet as they are drawn, in the scene's px, and how wide it is. */
+export type DrawnAt = { readonly x: number; readonly y: number; readonly w: number };
 
 /** How far the picture has gone along with whoever ended the fight: `x` px of the design box to the right, and drawn `nearer` times its size, from its top left corner `from`. What lies on its figures goes with it (stage/fx/FxLayer.tsx). */
 export type Travelled = { readonly x: number; readonly nearer: number; readonly from: Point };

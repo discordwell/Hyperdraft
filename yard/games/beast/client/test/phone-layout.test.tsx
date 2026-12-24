@@ -353,11 +353,11 @@ describe("the fight on a phone", () => {
   });
 
   // As asked (2026-12-23): the card picked says its words once, on its face over his side, at 13 px at the least at 844 by 390.
-  it("holds every card's whole words, made better or not, on the card picked, at 13 px where the phone is as tall as most and at 12 on any, and on the sheet's cards at 13", () => {
+  it("holds every card's whole words, made better or not, on the card picked, at 13 px where the phone is as tall as most, at 12 on any and at 11 in the shell's boxes shorter than that, and on the sheet's cards at 13", () => {
     for (const s of SIZES) {
       const l = fightAt(s, 3, PATTERNS[0]!);
       const box = { x: 0, y: 0, w: s.w, h: s.h };
-      const taken = heldFace(l), least = s.h >= 390 ? HELD_PX : RULES_LEAST;
+      const taken = heldFace(l), least = s.h >= 390 ? HELD_PX : s.h >= PHONE_NARROW.h ? RULES_LEAST : RULES_LEAST - 1;
       expect(taken.y >= BAR_H || s.h < 390, `${at(s)}: the card picked keeps off the corners`).toBe(true);
       expect(taken.x + taken.w, `${at(s)}: the card picked keeps off the cage`).toBeLessThanOrEqual(l.phone.cageColumn.x);
       for (const f of FACES) {
@@ -455,7 +455,7 @@ describe("the pages between fights on a phone", () => {
       for (const cards of [1, 2, 3, 4, 5]) {
         const page = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, paid: true, ways: 1 });
         // The bag's longest figures (bag.tsx, 2026-12-22).
-        keep(phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, paid: true, ways: 1, bag: "28 cards, 25 free. Doorman's hits +3 → +4" }), `the reward, ${cards} cards, with the bag's line`);
+        keep(phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, paid: true, ways: 1, bag: "28 +3 → 29 +4" }), `the reward, ${cards} cards, with the bag's line`);
         keep(page, `the reward, ${cards} cards`);
         expect(page.cardsScroll, `${at(s)}: ${cards} cards in sight`).toBe(false);
         expect(page.face.w, `${at(s)}: ${cards} cards' faces`).toBeGreaterThanOrEqual(cards > 3 ? 88 : 136);

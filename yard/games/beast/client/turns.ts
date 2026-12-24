@@ -45,7 +45,8 @@ export function moveOf(from: End, to: End, lost = false): Move | null {
   // The tape stops at the fight's own picture and goes on into the next run's first, so there is no turn at either end of it.
   if (from === "lost" ? to === "fight" : to === "lost") return null;
   if (from === "title" || from === "newRun" || from === "ending" || from === "lost") return "opens";
-  if (from === to) return from === "story" ? "shutter" : null;
+  // From one piece of work to the next at Ruth's table the camera stays where it is.
+  if (from === to) return from === "story" || from === "service" ? "shutter" : null;
   // A fight won ends as a video does (2026-12-23, as asked): its picture is the page of what it pays, first the trophies and then the cards.
   if ((from === "fight" || PAID.includes(from)) && PAID.includes(to)) return "freezes";
   // The last picture of the opening goes dark, then the room and what is in it.

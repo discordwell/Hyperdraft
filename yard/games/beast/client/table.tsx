@@ -16,7 +16,7 @@
 
 import type { CSSProperties } from "react";
 import type { ActionId, CardDef, CardFaceView, CardUid, EncounterView, EnemyDef, EnemyView, Game, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
-import { GREY_MAN, HIS_SIGN, unlit } from "./all-along.ts";
+import { GREY_MAN, HIS_SIGN, WIPE_IT_CLEAN, unlit } from "./all-along.ts";
 import { nameOver } from "./quiet.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
@@ -28,14 +28,15 @@ import { LAST_TURN, ON_LAST_TURN } from "../content/act3/script.ts";
 import { ownStage } from "../../../packages/shell/src/cinema/available.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { game } from "../content/index.ts";
-import { BAG, COUNTED } from "../content/keys.ts";
+import { BAG, CORNERED, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
 import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
-import { loudSaid, nameList, numberWord } from "../mechanics/cage/words.ts";
+import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
+import { harder, loudSaid, nameList, numberWord } from "../mechanics/cage/words.ts";
 import { madeCard, madeFace } from "../mechanics/cage/made.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { MadeCard } from "../mechanics/types.ts";
@@ -125,6 +126,22 @@ export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly Ene
   const woke = wokeNow(m);
   return [...enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid) || (e.enemy as string) === BOSSES_LATER.enemies.terminal).map((e) => woke.get(e.uid as unknown as number) ?? e), ...cameIn(m)];
 }
+
+/**
+ * How the Grey Man has the lamps of the block (his-lights.tsx; 2026-12-23): `lays`, his first blow is on; `sunk`, Wipe It Clean
+ * is what he does next and he is loose to do it, all of that turn; `out`, it is on. Null: they are as they were.
+ */
+export type HisLamps = "lays" | "sunk" | "out";
+export function hisLamps(m: Pick<Model, "obs" | "shown" | "view" | "told">): HisLamps | null {
+  if (m.told?.wipes === true) return "out";
+  if (m.told?.lays === true) return "lays";
+  const him = standing(m).find((e) => (e.enemy as string) === GREY_MAN);
+  if (him === undefined || him.intentHidden === true || him.intent?.name !== WIPE_IT_CLEAN || him.intent.hesitate) return null;
+  const uid = him.uid as unknown as number;
+  return m.told?.struck?.includes(thingFigure(uid)) === true || standOf(m, uid) !== "loose" ? null : "sunk";
+}
+/** How much nearer he stands while they are down for it, in his heights: his place on the page, his plate and what is said over him stay. */
+export const hisStep = (m: Pick<Model, "obs" | "shown" | "view" | "told">): number => (["sunk", "out"].includes(hisLamps(m) ?? "") ? 0.3 : 0);
 
 /**
  * The sleepers of a one-hand room (mechanics/cage/one-hand.ts) that the card being played has woken so far, by uid, each as
@@ -231,7 +248,7 @@ export function changing(m: Pick<Model, "obs" | "shown" | "view" | "told">): num
   return m.told?.gate === "changes" ? stood(m, BOSSES_LATER.enemies.unlocked) : null;
 }
 
-const stood = (m: Pick<Model, "obs" | "shown" | "view">, enemy: string): number | null => (standing(m).find((e) => (e.enemy as string) === enemy)?.uid as unknown as number | undefined) ?? null;
+export const stood = (m: Pick<Model, "obs" | "shown" | "view">, enemy: string): number | null => (standing(m).find((e) => (e.enemy as string) === enemy)?.uid as unknown as number | undefined) ?? null;
 
 /** Who has come by the rules and is not seen yet, or is there no more, as the last fight's two turns are told: his second form till the first gives way to it; what is in the room till he is in there, and then the door he came by. */
 function unseen(m: Pick<Model, "obs" | "shown" | "view" | "told">): number | null {
@@ -262,9 +279,14 @@ export function wonByThisStep(m: Pick<Model, "obs" | "shown">): boolean {
   return encounterOf(pageObs(m)) !== null && now !== null && now.view !== "encounter" && !(now.view === "over" && now.result === "lost");
 }
 
+/** Whether the blow that ends the run has landed on him, in the step that is told and on the page it comes to (`Local.lost`). */
+export const fell = (m: Pick<Model, "obs" | "view" | "lost">): boolean => m.lost != null && (m.view?.hp ?? m.obs?.run.hp ?? 1) <= 0;
+
 /** The door that wins the fight (last-door.ts), from its slam until the stillness after it is over; null at any other time. */
 export const lastShut = (m: Pick<Model, "obs" | "shown" | "view" | "told">): LastDoor | null =>
   wonByThisStep(m) && m.told?.won !== true && cagedOf(m).length > (encounterOf(pageObs(m))?.caged?.length ?? 0) ? lastDoor(pageObs(m)) : null;
+/** Whether the door that wins the fight has slammed, until the page turns: there is nothing left to play. */
+export const fightWon = (m: Pick<Model, "obs" | "shown" | "view" | "told">): boolean => lastShut(m) !== null || (wonByThisStep(m) && m.told?.won === true);
 /** Whether a boss's fight is won and still, so that the cell the last door shut is on its way to its place. */
 export const carriedOff = (m: Pick<Model, "obs" | "shown" | "told">): boolean => m.told?.won === true && lastDoor(pageObs(m)) === "boss";
 
@@ -1120,7 +1142,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
       return readyFor(keyOf(enemy), move.intent.name);
     };
     // SCP-173 has come a step nearer to him for each move it made, as far as the room lets it (mechanics/cage/foes/scp_173.ts).
-    const nearer = (uid: number, height: number): number => Math.min(3, now(uid)?.foe?.steps ?? 0) * STEP * height;
+    const nearer = (uid: number, height: number): number => (uid === stood(m, GREY_MAN) ? hisStep(m) : Math.min(3, now(uid)?.foe?.steps ?? 0) * STEP) * height;
     // Its feet over its plate, where all it is drawn with is wider to one side of them (skin/reach.ts `CAST_FEET`).
     const onItsFeet = (p: Point, enemy: string, height: number): Point => ({ ...p, x: p.x - figureFeet(look.figureArt(enemy)) * height });
     // A heap of Left Shoes is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
@@ -1291,7 +1313,9 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   for (const c of (m.obs ?? m.shown)!.run.deck) faces.set(c.uid as unknown as number, c as CardFaceView & { readonly uid: number });
   for (const h of page.hand) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
   for (const h of newest?.hand ?? []) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
-  const playable = new Map((newest?.hand ?? []).map((h) => [h.uid as unknown as number, { ok: h.playable, why: h.why }]));
+  // One on its way out of the hand is not in the newest any more, and goes as it stood there. Regression (filmed, 2026-12-23):
+  // at END TURN the cards left went grey at once, and each came back in its colours as it was put away.
+  const playable = new Map([...page.hand, ...(newest?.hand ?? [])].map((h) => [h.uid as unknown as number, { ok: h.playable, why: h.why }]));
   // Until the replay has folded the fight's start in, nothing is dealt.
   const uids = v === null ? [] : v.hand.map((h) => h.uid as unknown as number);
   const hand = uids.flatMap((uid) => {
@@ -1814,6 +1838,7 @@ export function hitWhy(byThen: readonly { readonly status: string; readonly on: 
     if (def === undefined || (def.behaviour !== "dealsLess" && def.behaviour !== "hitBonus")) return [];
     // Only Starstruck is a word of the cards', so what it does is its own explanation's; the rest are said by what they do (2026-12-23).
     if (def.behaviour === "dealsLess") return [`${b.shown ? "It's" : "By then it will be"} ${def.name}, so its hits land softer.`];
+    if (b.status === CORNERED) return [`${b.shown ? "It got" : "By then it is"} out of your cage, so it hits ${harder(CAGE_TUNING.cornerBps * b.stacks)}.`];
     if (b.status === BAG) return ["Every hit is harder for each card of your deck over the ones he lets in free."];
     const line = firstSentence(statusLine(b.status));
     return [b.shown ? line : `By then ${line.charAt(0).toLowerCase()}${line.slice(1)}`];
@@ -1900,7 +1925,7 @@ export function withTaken(i: Intent | null, turn: Pick<CageTurn, "field"> | null
   const field = turn?.field?.by === uid ? turn.field : null;
   const n = field === null ? 0 : pv === null ? Number(field.next) : pv.takes;
   if (n === 0) return i;
-  const chip = { glyph: "discard", n, times: 1, tip: pv === null ? "The next card you play also takes a random card from your hand." : "This card also takes a random card from your hand." };
+  const chip = { glyph: "discard", n, times: 1, tip: pv === null ? "The next card you play also puts a random card from your hand in your discard pile." : "This card also puts a random card from your hand in your discard pile." };
   const block = (field?.block ?? 0) * n;
   const pays = block === 0 ? [] : [{ glyph: "block", n: block, times: 1, tip: `The card it takes gives you ${block} Block.` }];
   return { chips: [...(i?.chips ?? []), chip, ...pays], unread: i?.unread ?? false };
@@ -1967,8 +1992,10 @@ export function traitsLine(enemy: string, g: Game = game): string | null {
 export const HOVER_LINES = 10;
 /** The words' width and size in a hover on a desk (the shell's Tip.tsx: 312 wide, its edges off). */
 const HOVER = { w: 286, px: 14 } as const;
-/** Whether a thing's words stand in its hover's lines. */
-export const hoverHolds = (words: string): boolean => wrap(words, HOVER.px, HOVER.w).lines <= HOVER_LINES - 2;
+/** The most words a thing's hover says of itself: about 30 is meant, and none over 45 (the coordinator, 2026-12-23). */
+const HOVER_WORDS = 40;
+/** Whether a thing's words are few enough for its hover, and stand in its lines. */
+export const hoverHolds = (words: string): boolean => words.split(" ").length <= HOVER_WORDS && wrap(words, HOVER.px, HOVER.w).lines <= HOVER_LINES - 2;
 
 /**
  * What a thing's hover says of it, in the lines it has (`HOVER_LINES`): what its kind does (`stands`, fight.tsx

@@ -58,6 +58,8 @@ const sentences = (s: string): number => s.split(/(?<=[.!?]["â€]?)\s+(?=[A-Z"â€
 type Seen = { readonly frame: string; readonly said: string };
 const stands: Seen[] = [];
 const behind: (Seen & { readonly title: string })[] = [];
+/** The signs that explain and that no pointer reaches, since they and all in them let every press through. A card's own signs are the card's to say, and a phone's fight reads its signs by the column a finger is on (phone/play.tsx `Column`). */
+const passed: Seen[] = [];
 
 beforeAll(() => {
   for (const f of script().frames) {
@@ -73,11 +75,16 @@ beforeAll(() => {
           if (open.some((a) => SPEAKS.some((k) => k in a) || REGIONS.has(a["data-region"] ?? "") || a["#tag"] === "style" || a["data-words"] === "rules" || a["data-words"] === "title")) continue;
           if (unnamed(said) === "") continue;
           stands.push({ frame: at, said });
-        } else if (m[1] === "/") open.pop();
-        else if (m[4] !== "/" && !/^(br|hr|img|input|link|meta)$/.test(m[2]!)) {
+        } else if (m[1] === "/") {
+          const shut = open.pop();
+          if (shut?.["#lets"] !== undefined) passed.push({ frame: at, said: shut["#lets"] });
+        } else if (m[4] !== "/" && !/^(br|hr|img|input|link|meta)$/.test(m[2]!)) {
           const attrs: Record<string, string> = { "#tag": m[2]! };
           for (const a of m[3]!.matchAll(/([\w:-]+)(?:="([^"]*)")?/g)) attrs[a[1]!] = a[2] ?? "";
+          attrs["#press"] = /pointer-events:\s*(\w+)/.exec(attrs["style"] ?? "")?.[1] ?? open.at(-1)?.["#press"] ?? "auto";
           open.push(attrs);
+          if (attrs["#press"] !== "none") for (const a of open) delete a["#lets"];
+          else if (attrs["data-tip"] !== undefined && !open.some((a) => "data-card-uid" in a || (form === "phone" && a["data-region"] === "fight"))) attrs["#lets"] = plain(attrs["data-tip"]);
           if (attrs["data-tip-line"] !== undefined) behind.push({ frame: at, title: plain(attrs["data-tip"] ?? ""), said: plain(attrs["data-tip-line"]) });
         }
       }
@@ -92,6 +99,12 @@ describe("the words of a sign", () => {
     expect([...new Set(stands.map((x) => x.said))].map((said) => `${stands.find((x) => x.said === said)!.frame}: ${said}`)).toEqual([]);
   });
 
+  // Regression (2026-12-23): on a desk no trophy of his could be pointed at, on any page: the corners of the viewfinder let
+  // every press through to the page, and the trophies in them had not been told to take theirs.
+  it("are reached by a pointer", () => {
+    expect([...new Set(passed.map((x) => `${x.frame.replace(/^.* on/, "on")}: ${x.said}`))]).toEqual([]);
+  });
+
   // Regression (2026-12-23): "Your scares and your noise raise he" stood under the meter of every man and of O-5.
   it("speak of a man and a woman as one does", () => {
     expect(behind.length).toBeGreaterThan(1000);
@@ -102,6 +115,23 @@ describe("the words of a sign", () => {
   it("are two sentences at the most behind the pointer", () => {
     const long = behind.filter((x) => !OWN.has(x.title) && unnamed(x.title) !== "" && !THINGS.has(x.title) && !givesTrophy(x.said) && sentences(unnamed(x.said).replace(PRESS, "")) > 2);
     expect([...new Set(long.map((x) => `${x.frame} :: ${x.title} :: ${x.said}`))]).toEqual([]);
+  });
+
+  // About 30 words, and never over 45: End turn on a cage that bursts was 50 (2026-12-23).
+  it("are 45 words at the most behind the pointer", () => {
+    const long = behind.filter((x) => !OWN.has(x.title) && unnamed(x.title) !== "" && !givesTrophy(x.said) && x.said.replace(PRESS, "").split(" ").length > 45);
+    expect([...new Set(long.map((x) => `${x.frame} :: ${x.title} :: ${x.said}`))]).toEqual([]);
+  });
+
+  // Regression (2026-12-23): on a desk a thing in the cage could not be pointed at: the cage, over it, answered for it.
+  it("are a caged thing's own on a desk, over the cage's", () => {
+    const f = script().frames.find((x) => x.id === "shut-ready")!;
+    const markup = pageOf(f, "desk");
+    const inside = [...markup.matchAll(/data-line-in-cage="([^"]+)"/g)].map((m) => m[1]!);
+    expect(inside.length).toBeGreaterThan(0);
+    const box = (tag: string): number => Number(/z-index:\s*(\d+)/.exec(tag)?.[1] ?? 0);
+    const cage = box(/<[^>]*data-open-cage=[^>]*>/.exec(markup)![0]);
+    for (const fig of inside) expect(box(new RegExp(`<[^>]*data-figure-tip="${fig}"[^>]*>`).exec(markup)![0]), fig).toBeGreaterThan(cage);
   });
 
   // A thing says what it does and what it does next. Until 2026-12-23 every one of them said its Fright too, which its bar

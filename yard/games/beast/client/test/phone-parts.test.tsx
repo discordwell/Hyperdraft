@@ -17,7 +17,7 @@ import { pastPlanRows, tally } from "../phone/history.tsx";
 import { chipRows, lineChips } from "../phone/marks.tsx";
 import { signAt } from "../phone/parts.tsx";
 import { discardWords, unsigned } from "../phone/play.tsx";
-import { groundPress, holdPress, holdReads } from "../phone/press.ts";
+import { groundPress, holdPress, holdReads, opensPage } from "../phone/press.ts";
 import { script } from "./scripted.ts";
 
 afterEach(() => {
@@ -131,6 +131,20 @@ describe("a finger held on a hand card reads it while it is down", () => {
 
   it("takes a tap heard after its timer for the tap it was", () => {
     expect(reads((page) => (stand(), page.dispatchEvent(pointer("pointerup", 7, 100, 300, -400))))).toEqual(["shown", "never stood"]);
+  });
+
+  // Regression (played by finger, 2026-12-23): a tap that puts the picked card back, heard late, left its page over the fight.
+  it("opens the picked card's page for a finger that stood, and leaves none open for a tap heard late", () => {
+    const opens = (after: number): readonly string[] => {
+      vi.useFakeTimers();
+      const page = new EventTarget(), said: string[] = [];
+      holdReads(page, { pointerId: 7, clientX: 100, clientY: 300, timeStamp: performance.now() }, 10, 400, over, opensPage(() => said.push("open"), () => said.push("shut")));
+      stand();
+      page.dispatchEvent(pointer("pointerup", 7, 100, 300, after));
+      return said;
+    };
+    expect(opens(0)).toEqual(["open"]);
+    expect(opens(-400)).toEqual(["open", "shut"]);
   });
 });
 

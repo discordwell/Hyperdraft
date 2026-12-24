@@ -45,8 +45,8 @@ export type TakeOutCard = {
 export type TakeOutWords = {
   /** Over the deck, before a card is picked: "Which one goes?" */
   readonly ask: string;
-  /** Under the card picked, what taking it out means: "It's gone for good." */
-  readonly gone: string;
+  /** Under the card picked, what taking it out means: "It's gone for good.", or a sign and its number. */
+  readonly gone: ReactNode;
   /** The button that takes it: "Take it out". */
   readonly take: string;
   /** Under the ask while some card stays in, for a game that says it at rest: "Greyed cards stay in." Each says why on its own. */
