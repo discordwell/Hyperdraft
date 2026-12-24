@@ -21,8 +21,8 @@ import { BARE, Cards } from "./closer.tsx";
 import type { Size } from "./shop.tsx";
 import { askew, lineFor, oneLine, tallIn } from "./stickers.ts";
 
-/** A card of a list and the least its words are drawn at, px of the page's design: 15 (the owner, 2026-12-23), on a phone too, where a list may scroll and its words may not shrink. Five stand side by side on a phone; `low`: on one no higher than one row of those, they give of their pictures. */
-export const LISTED = { desk: { w: 156, h: 236, words: 15, gap: 12 }, phone: { w: 131, h: 224, words: 15, gap: 6 }, low: { w: 131, h: 190, words: 15, gap: 6 } } as const;
+/** A card of a list and the least its words are drawn at, px of the page's design: 15 (the owner, 2026-12-23), on a phone too, where a list may scroll and its words may not shrink. Five stand side by side on a phone; `low`: on one no higher than one row of those, they give of their pictures. `room`: the size the room for the words is reckoned by (`lineFor`), so that the longest rule there is stands in it at `words`. */
+export const LISTED = { desk: { w: 156, h: 244, words: 15, room: 16, gap: 12 }, phone: { w: 131, h: 224, words: 15, room: 15, gap: 6 }, low: { w: 131, h: 190, words: 15, room: 15, gap: 6 } } as const;
 /** The least room a list on a phone has for a whole row of `LISTED.phone`, a drawer's button for more of them included. */
 const PHONE_ROW = 248;
 /** What shows of the cards under the top one of a pile, all of them together. */
@@ -61,7 +61,7 @@ export function ListFace(props: { readonly face: CardFace; readonly zone: string
   const { face, at } = props, h = tallIn(at.h, face.cost);
   return (
     <CardBarred face={face} w={at.w}>
-      <span {...oneLine(lineFor(at.w, at.words), { display: "flow-root", width: at.w, height: at.h })}>
+      <span {...oneLine(lineFor(at.w, at.room), { display: "flow-root", width: at.w, height: at.h })}>
         <Card face={face} w={at.w} h={h} zone={props.zone} kindWord={false} pick style={{ marginTop: at.h - h, "--askew": `${askew(face.uid)}deg` } as CSSProperties} />
       </span>
     </CardBarred>
