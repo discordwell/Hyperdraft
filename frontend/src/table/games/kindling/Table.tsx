@@ -18,7 +18,7 @@ import { Candles, Night, PlaceOnWall, Room } from './Room';
 import { Candle, Flame, Match, Wisp } from './signs';
 import { Back, Slip } from './Slip';
 import { StrikeSays, Tools } from './Tools';
-import { BENCH, SIDES, known, list, type KinBoard } from './types';
+import { BENCH, SIDES, known, type KinBoard } from './types';
 import { Wall } from './Wall';
 import { figuresOf, warm, warmPhotos } from './warm';
 
