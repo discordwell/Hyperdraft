@@ -38,6 +38,7 @@ import { BagInButton, BagLine, bagMatters, bagWords, deckSays } from "../bag.tsx
 import { NEXT_PHONE, ON_PICTURE, phoneFrame } from "../end-screen.tsx";
 import { wonModel } from "../room-behind.tsx";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
+import { HowHeComes, lastRooms, placeOnPlan } from "../how-he-comes.tsx";
 import type { Lit } from "../lights-up.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { HERO, VALUE, ZONE } from "../shape.tsx";
@@ -327,6 +328,7 @@ export function PhoneRun(props: Dressed) {
         ?
       </button>
       <PlanAcross map={map} open={open} box={l.plan} geometry={geometry} act={o.run.act} choosing={choice.things.length > 0} walks={walksTo(props.model)} />
+      <HowHeComes o={o} at={placeOnPlan(l.plan, lastRooms(map).map((s) => geometry.drawnAt(s.row ?? 0, 3)))} />
     </PhonePage>
   );
 }
@@ -946,6 +948,7 @@ export function PhoneMapDrawer(props: { readonly model: Model; readonly size: { 
       <div ref={(el) => void (el !== null && el.scrollLeft === 0 && scroll > 0 && (el.scrollLeft = scroll))} data-plan-scroll="" style={{ position: "relative", width: w, height: h, marginTop: 6, overflowX: "auto", overflowY: "hidden" }}>
         <div style={{ position: "relative", width: span, height: h }}>
           <PlanAcross map={map} open={{}} box={plan} geometry={geometry} act={o.run.act} fighting={o.screen.view === "encounter"} />
+          <HowHeComes o={o} at={placeOnPlan(plan, lastRooms(map).map((s) => geometry.drawnAt(s.row ?? 0, 3)))} />
         </div>
       </div>
     </div>

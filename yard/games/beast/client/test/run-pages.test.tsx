@@ -119,7 +119,7 @@ const html2text = (x: string): string => x.replaceAll("&quot;", '"').replaceAll(
 const html = (x: string): string => x.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
 
 /** The pack's observation as the client's contract types it, off a fight: no turn, nobody fallen, `block` as given. */
-const obsOf = (s: GameState, block: readonly BlockCell[] = []): BeastObs => ({ ...observe(gameForRun(game, s.run), s), turn: null, block, inCells: block.reduce((a, c) => a + c.heads, 0), wonLast: null, owed: [], fallen: [] });
+const obsOf = (s: GameState, block: readonly BlockCell[] = []): BeastObs => ({ ...observe(gameForRun(game, s.run), s), turn: null, block, inCells: block.reduce((a, c) => a + c.heads, 0), bosses: [], wonLast: null, owed: [], fallen: [] });
 const legalOf = (o: Observation): Legal<Shape>[] => o.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: l.action }));
 const modelOf = (o: BeastObs): Model => ({ obs: o, shown: o, view: null, legal: legalOf(o), aim: null, rest: null, scene: 0, shell: {} as ShellState });
 const keysOf = (xs: readonly (ActionKey | null)[]): string[] => xs.map((k) => k as string).sort();

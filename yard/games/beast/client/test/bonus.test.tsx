@@ -63,7 +63,7 @@ function page(state: GameState, size: { readonly w: number; readonly h: number }
 }
 
 const modelOf = (s: GameState): Model => {
-  const o = { ...observe(game, s), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] } as BeastObs;
+  const o = { ...observe(game, s), turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] } as BeastObs;
   const legal = o.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: l.action })) as Legal<Shape>[];
   return { obs: o, shown: o, view: null, legal, aim: null, rest: null, scene: 0, shell: {} as ShellState };
 };

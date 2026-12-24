@@ -44,7 +44,7 @@ function cast(s: GameState, k: KindKey, target: number | null) {
   const r = step(game, s, l.action, { events: true });
   if (!r.ok) throw new Error(`${k} was refused`);
   const after = observe(game, r.state);
-  const obs = (x: typeof o, t: CageTurn | null): BeastObs => ({ ...x, turn: t, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] });
+  const obs = (x: typeof o, t: CageTurn | null): BeastObs => ({ ...x, turn: t, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] });
   const table = statusTableOf(game);
   const fold = (v: ReturnType<typeof playerView>, e: BeastEvent) => foldEvents(v, [{ block: "play", label: "", children: [e as GameEvent] }], table);
   const shown = playerEvents(r.events as readonly EventBlock[], o, after) as readonly EventBlock[] as Log<BeastEvent>;
