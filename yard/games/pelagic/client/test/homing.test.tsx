@@ -91,10 +91,19 @@ describe("what a step between two hunts brought", () => {
 
   it("is the card given away, then the one taken with the offer it lay on", () => {
     const [, given, taken] = brings(atUnknown("a3-warm"), "mech:fall:way:a3-warm:2", "mech:fall:give:7", "mech:fall:take:");
-    // Her sources change with the colours of her deck, and those are on no page.
     expect(given!.gone).toContain(7);
     expect(given!.cards.filter((c) => c.offer !== null)).toEqual([]);
     expect(taken!.cards.filter((c) => c.offer !== null)).toEqual([{ uid: expect.any(Number), offer: { uid: 3000, from: "unknown" } }]);
+  });
+
+  it("is the plain sources that come and go by themselves with a card taken", () => {
+    const [, given, taken] = brings(atUnknown("a3-warm"), "mech:fall:way:a3-warm:2", "mech:fall:give:7", "mech:fall:take:");
+    for (const b of [given!, taken!]) {
+      const { come, go } = b.sources;
+      expect(come.length - go.length).toBe(b.cards.filter((c) => c.offer === null).length - (b.gone.length - (b === given ? 1 : 0)));
+      expect(come.filter((c) => go.includes(c))).toEqual([]);
+    }
+    expect([...given!.sources.come, ...given!.sources.go, ...taken!.sources.come, ...taken!.sources.go].length).toBeGreaterThan(0);
   });
 
   it("is nothing for a turn of a hunt", () => {

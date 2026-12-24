@@ -190,6 +190,13 @@ describe("looks", () => {
     const w = at({ floor: ["seer"], deck: ["nip", "big", "wee", "scraps", "still", "still"] }).end();
     expect([w.es.enc.pending, w.hand]).toEqual([null, ["big", "scraps", "still"]]);
   });
+  it("a look that finds only what she played this turn asks nothing, and is told", () => {
+    // By hand, 2026-12-24: Whisk's gave nothing with two cards spent, and nothing on the page said why.
+    const w = at({ hand: ["still", "scry"], deck: [] }).cast("still");
+    expect(saidAs(w, () => w.cast("scry")).join()).toContain("your deck is empty: there is nothing to look at");
+    expect([w.es.enc.pending, w.spent]).toEqual([null, ["scry", "still"]]);
+    expect(at({ hand: ["scry"], deck: [], spent: ["nip"] }).cast("scry").es.enc.pending).not.toBeNull();
+  });
   it("a card taken is no card drawn", () => {
     expect(at({ floor: ["reader"], hand: ["scry"], deck }).cast("scry").pick("big").dealt).toBe(0);
   });
