@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import type { Vector3 } from "three";
 import { stageGaveUp } from "./available.ts";
 import { type Cinema, litAt, type Shot as Flown, unavailable, world } from "./scene.tsx";
 import type { Rect, Shot, StageProps, StageProbe, Travelled } from "../game.ts";
@@ -58,7 +59,7 @@ export function makeStage(style:Cinema) {
       strikes:who=>scene.strikes(who),
       answers:who=>scene.answers(who),
       watches:who=>scene.watches(who),
-      front:(who,pose,using=null,by=null)=>{ const rig = director.rigs.get(who), reach = rig !== undefined && pose.startsWith("attack") ? scene.reach(who,rig.art,using,by) : null; return rig === undefined || reach === null ? null : reach*UNIT*rig.height; },
+      front:(who,pose,using=null,by=null,to)=>{ const rig = director.rigs.get(who), reach = rig !== undefined && pose.startsWith("attack") ? scene.reach(who,rig.art,using,by,to) : null; return rig === undefined || reach === null ? null : reach*UNIT*rig.height; },
       drawn:who=>{ const {low,high} = scene.body(who); return {unit:UNIT,foot:MIDDLE+low*UNIT,tall:(high-low)*UNIT}; },
       renamed:(was,who)=>scene.rename(was,who)});
     const director = driver.director;
@@ -87,6 +88,14 @@ export function makeStage(style:Cinema) {
         left.set(fx,from);
         return [{art:rig.art,tall:rig.height*5/latest.current.scene.rect.h,from,to:fx.to === null ? null : scene.chestOf(fx.to),ms:stamp-fx.t0,flight:fx.lands-fx.t0,lasts:fx.t1-fx.t0}];
       });
+    }
+    // Where each blow under way landed: what struck ends there on the first frame of it, and its light stays there.
+    const landed = new WeakMap<object,Vector3|null>();
+    function landedAt({took}:Rig):Vector3|null {
+      if (took === null || took.by === null) return null;
+      const at = landed.get(took) ?? scene.tipOf(took.by);
+      landed.set(took,at);
+      return at;
     }
     // When the scene fell quiet, in stage time: what holds still in it stands as it was then.
     let since:number | null = null;
@@ -175,6 +184,7 @@ export function makeStage(style:Cinema) {
         return {id:rig.who,pose:pose.pose,x,y,place:pose.x,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,
           box:{x:x-size*.5,y:y-size,w:size,h:size},...(act ? {act:{name:act.name,at:act.at}} : {})};
       });
+      for (const rig of director.rigs.values()) scene.lightAt(rig.who,director.bentAt(rig,stamp).light > 0 ? landedAt(rig) : null);
       if (flash.current) flash.current.style.opacity = String(.62 * jolt * jolt);
       scene.shots?.draw(reduced ? [] : shotsAt(stamp));
       const [right,down] = director.quakeAt(stamp);
