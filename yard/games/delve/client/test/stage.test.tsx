@@ -5,7 +5,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Beat } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
+import { kindId } from "../../mechanics/course/kinds.ts";
 import { courseIn } from "../../test/helpers/course-fixture.ts";
 import { type FoePut, foeFight, type Row } from "../../test/helpers/foe-fight.ts";
 import { Effects } from "../../../../packages/shell/src/stage/fx/fx.ts";
@@ -23,14 +25,14 @@ import { HOUSE_DRAWS, HOUSE_HELD, HOUSE_KICKS, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_M
 import { BOSS_FALLS, CALLS_ANEW, handSinksAfter, COMES_UP, TUNNELS, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, STOPPED, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, ZONE, foeFigure } from "../shape.tsx";
-import { figureAspect } from "../skin/cast.ts";
+import { figureAspect, plain } from "../skin/cast.ts";
 import { GILT, giltAt } from "../skin/gilded.ts";
 import { STEP as BEAT, gutters, heardAt, stooped } from "../skin/hurt.ts";
 import { SLATE, boardAs, boardAt, boardIn } from "../skin/slate.ts";
 import { REST } from "../skin/wren.ts";
 import { takeBeds } from "../skin/quiet.ts";
 import { FightStage } from "../skin/stage.ts";
-import { courseOf, layoutOfModel, sceneOf } from "../table.tsx";
+import { courseOf, layoutOfModel, sceneOf, waitingOf } from "../table.tsx";
 
 const STEP = 10;
 /** The room The Geode lies in. */
@@ -315,6 +317,47 @@ describe("one who steps in during her Work", () => {
     expect(struck.some((t) => t !== undefined)).toBe(true);
     for (const [i, who] of came.entries()) expect(shown.get(who)!, who).toBeLessThan((struck[i] ?? Infinity) - 200);
     expect(lost).toEqual([]);
+  });
+});
+
+describe("one who waited at the edge and is called in", () => {
+  /** On Hard, for each kind that waits for a turn somewhere, the first fight it waits in, and on which turn it comes. */
+  const waits = (): ReadonlyMap<string, { readonly s: DelveState; readonly on: number }> => {
+    const out = new Map<string, { readonly s: DelveState; readonly on: number }>();
+    for (const c of Object.values(game.content.cases)) {
+      if (c.waves.length === 0 && c.hardWaves === undefined) continue;
+      const inner = encounterState(game, { caseId: c.id, difficulty: "hard", soured: false, deck: Array.from({ length: 5 }, () => ({ card: kindId("brace") as never, upgraded: false })), relics: [], flags: [], hp: 900 }, 5);
+      const s: DelveState = { inner, row: [] };
+      for (const w of waitingOf({ obs: engine.observe(s), shown: null, view: null } as never)) if (w.second !== undefined && w.second.turn <= 3 && !out.has(w.enemy)) out.set(w.enemy, { s, on: w.second.turn });
+    }
+    return out;
+  };
+
+  // Regression (filmed, 2026-12-24): at the Foreman's the Crawler came in from beyond the stage, and his outline stood there
+  // beside him and faded for 0.3 s. It was so for everybody with no gait of his own (gaits.ts).
+  it("sets out from his own outline, whoever he is, and no outline is seen to go", () => {
+    const wrong = new Set<string>(), came = new Set<string>();
+    for (const [kind, { s, on }] of waits()) {
+      // One fight brings in more than one kind: each is seen once.
+      if (came.has(kind)) continue;
+      const { works } = standing(s), outlines = new Map<string, { readonly art: string; readonly x: number }>(), there = new Set<string>();
+      let state = s;
+      for (let turn = 1; turn < on; turn++) state = works(state, (stage) => {
+        const now = stage.driver.time.now(), rigs = [...stage.driver.director.rigs.values()];
+        for (const r of rigs.filter((r) => r.kind === "fighter" && !there.has(r.who))) {
+          there.add(r.who);
+          const from = [...outlines.values()].filter((o) => o.art === plain(r.art)).map((o) => o.x), x = r.slot.final() + (stage["comesOn"](r, now)?.x ?? r.slot.at(now) - r.slot.final());
+          if (from.length === 0) continue;
+          came.add(plain(r.art).replace("enemy/", ""));
+          if (!from.some((o) => Math.abs(o - x) < 30)) wrong.add(`${plain(r.art)} at ${Math.round(x)}, his outline at ${from.map(Math.round).join(", ")}`);
+        }
+        for (const r of rigs) if (r.kind === "waiting" && r.leaveAt !== null) wrong.add(`${kind}'s fight: the outline of ${plain(r.art)} goes`);
+        outlines.clear();
+        for (const r of rigs) if (r.kind === "waiting") outlines.set(r.who, { art: plain(r.art), x: r.slot.at(now) });
+      });
+    }
+    expect(came.size).toBeGreaterThan(6);
+    expect([...wrong]).toEqual([]);
   });
 });
 
