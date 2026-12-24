@@ -11,15 +11,15 @@ export const enemies: EnemyDef[] = [];
 
 type Role = "regular" | "elite" | "boss";
 /** How much harder the foes of an act hit than they were first written: a foe that stands must be felt, and one hand must not settle a hard fight. */
-const HARDER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.1, boss: 1.3 }, 2: { regular: 1.1, elite: 1.25, boss: 1.3 }, 3: { regular: 1.25, elite: 1.35, boss: 1.45 } };
+const HARDER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.4 }, 2: { regular: 1.1, elite: 1.25, boss: 1.3 }, 3: { regular: 1.25, elite: 1.35, boss: 1.45 } };
 /**
- * And on Hard again: people who had never seen the game won five of six Hard runs, and half of their fights cost them nothing (2026-12-22).
- * Not in Act 1, where the foes have more health on Hard and strike as they do on Regular: of a beginner's runs 35 of 40 ended there, and two
- * days of cards were all that most of them saw (the owner's side, 2026-12-24).
+ * And on Hard again, in the last act alone. People who had never seen the game won five of six Hard runs, so every act struck harder there
+ * (2026-12-22). Then 35 of a beginner's 40 runs ended in Act 1, and the strongest test player won one in five: in Acts 1 and 2 the foes of
+ * Hard have more health than on Regular and strike no harder (the owner's side, 2026-12-24).
  */
-const FIERCER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 3: { regular: 1.1, elite: 1.1, boss: 1.2 } };
+const FIERCER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 3: { regular: 1.1, elite: 1, boss: 1.2 } };
 /** How much more they stand. Three first players of three won on Hard and were hardly touched in Act 3, where a hand felled 270 to 400 health (2026-12-23). */
-const STOUTER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.1, boss: 1.25 }, 2: { regular: 1.05, elite: 1.15, boss: 1.1 }, 3: { regular: 1.25, elite: 1.4, boss: 1.2 } };
+const STOUTER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.1, boss: 1.25 }, 2: { regular: 1.05, elite: 1.15, boss: 1.1 }, 3: { regular: 1.25, elite: 1.3, boss: 1.2 } };
 const hit = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
 /** A blow with all it has nailed on behind it. */
 const planks = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [PLANKS] });
@@ -138,8 +138,9 @@ const choir = {
   precentor: foe(2, "cantor", "Precentor", "elite", 136, [{ is: "leads" }], ["Give the note", rally(2), hit(9)], ["Beat time", hit(20)]),
 };
 const window = foe(2, "window", "Rose Window", "elite", 164, [{ is: "splits", into: choir.pane }], ["Lead lines", block(10), hit(20)], ["Glare", hit(28)]);
+// It began with three hits while two cards of the first hand were locked, and ended 6 of the 14 runs that met it (test players, 2026-12-24).
 const verger = foe(2, "verger", "The Verger", "elite", 190, [{ is: "locks", n: 2 }],
-  ["Rattle", hit(7, 3)], ["Slam the door", hit(28)], ["Shoot the bolts", block(16), flame(2), hit(14)], ["Put out the candles", on("shaken"), hit(16)]);
+  ["Shoot the bolts", block(16), flame(2), hit(10)], ["Rattle", hit(6, 3)], ["Slam the door", hit(24)], ["Put out the candles", on("shaken"), hit(16)]);
 const bell = foe(2, "bell", "The Great Bell", "boss", 190, [{ is: "swells", n: 2 }], ["Toll", hit(18)], ["Boom", hit(9, 2)], ["Hum", block(12), hit(10)]);
 // A keeper who comes back grows while you wait, or fills your deck: felling the first shape is your choice, and Flame comes
 // to you every quiet turn, so without it the safe way was to sit still for good (a reading, 2026-12-22: a hundred turns).
@@ -183,11 +184,12 @@ const total = foe(3, "total", "Totality", "boss", 175, [{ is: "hide", n: 5 }], [
 const eclipse = foe(3, "boss", "The Last Eclipse", "boss", 215, [
   returns("When it falls, the Diamond Ring comes if you still hold energy: it has spines. If you hold none, Totality comes: it has a hide. Then the Last Dark, who puts out Flame.", { held: [ring], spent: [total] }, [last])],
   ["Black tide", hit(22), on("bleeding")], ["Penumbra", hit(9, 3), shadow], ["Waxing dark", flame(2), block(15), hit(12)]);
-const lit = foe(3, "lit", "The Ring of Fire", "boss", 250, [{ is: "drinks", n: 8 }], ["Beam", hit(35)], ["Sweep", hit(18, 2)]);
+// It struck for a third more than the last shapes of the other two, and cost twice the health (test players, 2026-12-24).
+const lit = foe(3, "lit", "The Ring of Fire", "boss", 250, [{ is: "drinks", n: 8 }], ["Beam", hit(28)], ["Sweep", hit(14, 2)]);
 const keeper = foe(3, "keeper", "The Keeper", "boss", 190, [{ is: "cornered" }], ["Bare claw", hit(19)], ["Scrabble", hit(10, 2)]);
 const lighthouse = foe(3, "light", "The Walking Eclipse", "boss", 195, [
   { is: "crust", n: 10 }, returns("When it falls, the Keeper leaves the shell. When the Keeper falls, the Ring of Fire comes.", [keeper], [lit])],
-  ["Slam", hit(26)], ["Grind", hit(11, 2), shadow], ["Dig in", block(16), hit(16)]);
+  ["Slam", hit(22)], ["Grind", hit(11, 2), shadow], ["Dig in", block(16), hit(16)]);
 
 const rib = foe(3, "rib", "Rib", "boss", 80, [], ["Press", hit(10)], ["Splinters", hit(4, 3)], ["Close up", block(10), hit(6)]);
 const heart = foe(3, "heart", "The Swallowed Eclipse", "boss", 300, [{ is: "caged", by: rib, n: 3, name: "Rib" }, { is: "leads" }],
