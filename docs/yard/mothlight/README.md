@@ -85,6 +85,8 @@ Hard was made gentler for two reasons. Of 120 runs by a beginner (a player that 
 
 The next step the same day was about where a run ends. The first two rooms of Act 2 ended the beginner's run at 42 of 87 meetings; with five rooms put off to the third stop (`NOT_FIRST` in `content/road.ts`) at 37 of 94. The strongest player lost 22 of 80 runs in Act 3's ordinary rooms and 4 at the last boss; with those rooms no harder than on Regular and the last boss striking 1.4 times as hard, 17 and 6, and it won 21 of 80 either way. The game has 1.3, since at 1.4 one blow takes 55 of 64 health.
 
+Those counts are of a player that walks into a hard fight nearly dead: under 30% health it took it at 25 of 30 forks with another way open. `--route bold` goes there only while well, and rests when hurt, as a person does. By that road none of 80 runs ended in Act 1, 20 were won, and 18 of the 38 that came to the last boss ended there, 9 of the 11 who met The Light That Walks: its Keeper, under half its health, struck for 76. At 52 the same decks lose to the three last bosses alike: 19 of 49, 21 of 49 and 21 of 54 (`--again ROWS --given ROOMS`).
+
 Without `--camp 0.5` the strongest player upgrades a card at nearly every cove of Acts 2 and 3, even with a tenth of its health, so its own count says too little of the game.
 
 ## Numbers on 2026-12-23
