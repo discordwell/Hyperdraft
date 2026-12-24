@@ -402,12 +402,15 @@ export function begun(was: boolean, page: PageKind, scene: Pick<StageScene, "fig
   return was || present === null || scene === null || scene.figures.every((f) => f.kind !== "fighter" || present.has(f.id));
 }
 
+/** The files of the introduction he sees next (store.ts `storyNext`): they come before the stage of the fight behind it (main.tsx). */
+export const storyAhead = (store: Pick<Store<GameShape>, "storyNext" | "game">): readonly string[] => store.storyNext.flatMap((key) => filesOf(store.game.art, key));
+
 /** Fetches the pictures the player meets next behind the page (art/ahead.ts), by what the run shows now. */
-function useNextPictures(store: Store<GameShape>, obs: Snapshot<GameShape>["obs"]): void {
+function useNextPictures(store: Store<GameShape>, obs: Snapshot<GameShape>["obs"], intro: Intro | null): void {
   const { game } = store;
   useEffect(() => {
-    if (!sparing()) ahead.next(() => comesNext(game, obs, pagesNow().ids, Object.keys(leftStills())));
-  }, [game, obs]);
+    if (!sparing()) ahead.next(() => comesNext(game, obs, pagesNow().ids, Object.keys(leftStills()), storyAhead(store)));
+  }, [store, obs, intro]);
   useEffect(() => () => ahead.stop(), []);
 }
 
@@ -616,19 +619,18 @@ export function App() {
   // A drawer open is drawn over the page as a panel is: the page under it is not at rest, and its controls are covered.
   useBodyFacts(store, snap, kind, intro !== null ? "intro" : (over?.name ?? (s.drawer === null ? null : `drawer:${s.drawer}`)));
 
-  useNextPictures(store, snap.obs);
+  useNextPictures(store, snap.obs, intro);
   useFinished(s.jump ?? 0);
 
-  // What the fights are drawn with comes behind the title (later.ts), and at once when he goes on from it. A fight he
-  // comes to first says it is on its way, in place of a page with nobody on it; a page of the introduction or a panel over
-  // the fight is something to read meanwhile, and is drawn as it is.
+  // What the fights are drawn with comes behind the title and the introduction's pictures (main.tsx), and at once when he
+  // goes on to the run. A fight he comes to first says it is on its way, in place of a page with nobody on it; a page of the
+  // introduction or a panel over the fight is something to read meanwhile, and is drawn as it is.
   const part = useMemo(() => (Stage === null ? null : stagePart(store.game.stage)), [Stage, store]);
   const partComing = useComingPart(part);
   const alone = useAlone(store.game, intro, s.screen === "game");
-  const none = alone || store.passing;
   useEffect(() => {
-    if (s.screen !== "title" && !none) void part?.want();
-  }, [part, s.screen, none]);
+    if (s.screen === "game" && intro === null) void part?.want();
+  }, [part, s.screen, intro === null]);
   const waits = partComing && s.screen === "game" && kind === "fight" && intro === null && Over === undefined;
   // Under the introduction, a game whose pages wait for what they need (`GameClient.needs`) draws nothing of a fight whose
   // stage is on its way: the pictures of its hand would have the line before the one he looks at, and before the stage.

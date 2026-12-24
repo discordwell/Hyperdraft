@@ -84,6 +84,7 @@ import { DRESS, countsWait, givenBack, withoutRoute } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
 import { ChainedBody, ChainedSpot, Chains, OpenLocks, cageBow, chainedNow, chainedSays } from "./chained.tsx";
+import { ThrownLock } from "./thrown.tsx";
 import { lastDoor, slamFor } from "./last-door.ts";
 import { deckSays } from "./bag.tsx";
 import { healthPx } from "./battery.tsx";
@@ -120,7 +121,7 @@ import { goAside, placeAt } from "../../../packages/shell/src/ui/hand/row.ts";
 import { KeptRow, moved } from "../../../packages/shell/src/ui/hand/use-row.ts";
 import { blowOf, blowOn, withSteps } from "./from-far.ts";
 import type { BeastFace, CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
-import { faceDef, INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, heroPlate, broodLine, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder, PILE_W, inForGood, sprungNow, offFilm, endPaid, hisLamps, signGoes, overCage, type HisLamps, sceneWith } from "./table.tsx";
+import { faceDef, INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, heroPlate, broodLine, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder, PILE_W, inForGood, sprungNow, offFilm, endPaid, hisLamps, signGoes, overCage, type HisLamps, sceneWith, strikesNow } from "./table.tsx";
 import { ChipNumber } from "./phone/marks.tsx";
 import { pointedAt } from "./engine.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -197,11 +198,9 @@ export function costSays(h: HandCard, plays: readonly { readonly key: ActionKey 
 export function playSays(h: HandCard, plays: readonly { readonly key: ActionKey }[], enc: { readonly unused?: readonly string[] }, turn: CageTurn | null): Says | null {
   if (plays.length === 0) return null;
   // Regression (2026-12-22): SCP-738 hands his first card of the turn back, and the card was said to leave the
-  // hand all the same. Where only some of a card's plays come back, it says what the others do.
-  const back = (key: ActionKey): boolean => {
-    const wish = wishOf(turn?.previews[key]?.does ?? [], h.uid);
-    return wish !== null && "back" in wish;
-  };
+  // hand all the same. So was Got Your Nose!, back in his hand once its thing had run in (2026-12-24): what brings a card
+  // back is the step's to say, whoever does it. Where only some of a card's plays come back, it says what the others do.
+  const back = (key: ActionKey): boolean => turn?.previews[key]?.back === true;
   const gone = plays.filter((p) => !back(p.key));
   return costSays(h, plays, enc) ?? { what: gone.length === 0 ? "stays" : "leaves", of: `card:${h.uid}`, n: null, on: (gone.length === 0 ? plays : gone).map((p) => p.key) };
 }
@@ -1330,7 +1329,7 @@ export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayo
         big={tally?.big ?? 0}
         of={tally?.prices.length ?? 1}
         stood={stood}
-        rides={i === groups.length - 1 && sprungNow(props.m) === "over" ? <OpenLocks cage={l.stood ?? l.cage} /> : null}
+        rides={i === groups.length - 1 && sprungNow(props.m) === "over" ? <OpenLocks cage={l.stood ?? l.cage} thrown={chainedNow(props.m, turnShown(props.m)?.cage ?? null)?.foe.chains.thrown ?? []} /> : null}
         shut={<DrawnBox svg={look.cell({ w: (l.stood ?? l.cage).w, h: (l.stood ?? l.cage).h })} w={(l.stood ?? l.cage).w} h={(l.stood ?? l.cage).h} />}
         cell={
           his !== null ? (
@@ -2207,7 +2206,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const e = things.find((y) => (y.uid as unknown as number) === t.uid);
     const x = lineOf(cage, t.uid);
     const s = l.stands.get(t.figure);
-    return e === undefined || x === null || s === undefined || t.stand === "shut" || t.uid === he ? [] : [{ x: thingNow(x, enemyShown(e, v)), after: aimedAt(t.uid), box: figureBox(s, e.enemy as string, played), head: s.intent, dial: dialOf(e), strikes: e.intent !== null && !e.intent.hesitate && e.intent.parts.some((p) => p.part === "hit" && p.perHit * p.hits > 0), follows: FOES[keyOf(e.enemy)]?.follows !== undefined }];
+    return e === undefined || x === null || s === undefined || t.stand === "shut" || t.uid === he ? [] : [{ x: thingNow(x, enemyShown(e, v)), after: aimedAt(t.uid), box: figureBox(s, e.enemy as string, played), head: s.intent, dial: dialOf(e), strikes: strikesNow(e.intent), follows: FOES[keyOf(e.enemy)]?.follows !== undefined }];
   });
   // What the card picked up would do with each thing it can go to, told on them before it is over one.
   const upPlays = lifted === null ? [] : playsOf(m.legal, lifted).map((k) => ({ target: k.target, pv: nowTurn?.previews[k.key] ?? null }));
@@ -2362,6 +2361,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <OpenCage stays={holds === null ? null : chainedSays(holds)} wins={wonByThisStep(m)} keys={hisCell(m)} rect={l.cage} inside={insideOf(l)} onLands={() => send({ kind: "local", msg: { t: "heard", what: "lands" } })} onStands={() => send({ kind: "local", msg: { t: "heard", what: "sits" } })} heads={inCage} play={freeAim} shut={shutting} under={door === "there"} tight={tight} burst={burst} tally={tally} {...rodsOf(cage)} more={cage === null ? 0 : barsMore(cage, preview)} on={door === "there" ? null : stoodOn(l.cage, l.stage)} onRod={(step) => send({ kind: "local", msg: { t: "heard", what: "rod", step } })} />
       {chained !== null && (opens || (holds !== null && !shutting && door === null)) && <Chains x={chained} opens={opens} cage={l.cage} top={l.stage.y} u={1} theatre={theatre} beside={beside} bow={cageBow(tight, burst)} />}
       {theatre && <InFront stage={l.stage} lamps={hisLamps(m)} />}
+      {chained !== null && <ThrownLock x={chained} cage={l.cage} bow={cageBow(tight, burst)} theatre={theatre} stands={l.stands} />}
       <HisLights m={m} l={l} />
       {/* Under every number of the page. */}
       {upRect !== null && pointing !== null && preview?.back === true && <WayHome cage={l.cage} card={upRect} stage={l.stage} u={1} />}

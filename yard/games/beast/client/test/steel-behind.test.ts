@@ -16,7 +16,7 @@ function seen(mesh: THREE.Mesh): { readonly l: number; readonly t: number; reado
   eye.updateMatrixWorld();
   const xs: number[] = [], ys: number[] = [];
   for (let i = 0; i < mesh.geometry.drawRange.count; i++) {
-    p.fromBufferAttribute(at, mesh.geometry.index!.getX(i)).project(eye);
+    p.fromBufferAttribute(at, mesh.geometry.index!.getX(i)).add(mesh.position).project(eye);
     xs.push(((p.x + 1) / 2) * NOW.stage.w);
     ys.push(((1 - p.y) / 2) * NOW.stage.h);
   }

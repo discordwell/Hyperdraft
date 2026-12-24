@@ -458,7 +458,7 @@ export function pushOfLine(x: CageThing): string {
 export const CLASS_NAME: Readonly<Record<CageThing["cls"], string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
 
 /** What a thing already says by its own numbers: its push and its next hit, as the card held leaves them, and what it winds up for; and by the slip in its hand (slip.tsx). */
-const IN_ITS_NUMBERS: readonly FoeSign["kind"][] = ["swells", "copies", "winds", "windsLong", "ticks", "blots", "fills", "lays", "hatches"];
+const IN_ITS_NUMBERS: readonly FoeSign["kind"][] = ["swells", "copies", "winds", "windsLong", "throws", "ticks", "blots", "fills", "lays", "hatches"];
 
 /**
  * What the things' own rules will do to one thing, as the marks its line wears before it happens (2026-12-22): with the
@@ -654,7 +654,11 @@ export function breakPreview(x: CageThing, pv: ThingPreview["preview"], calming 
 
 function previewSays(x: CageThing, pv: ThingPreview["preview"], calming: boolean) {
   if (pv === null) return null;
-  if (pv.burst === true) return { mark: "fright", title: `${pv.fright} Fright`, line: `The burst leaves it at ${pv.fright} as your turn ends, ${x.nerve - pv.fright} short of breaking.` };
+  // One the card's own noise sends in is marked for it too: the burst may leave it right where it stood (Stampede, 2026-12-24).
+  if (pv.burst === true) {
+    const left = `leaves it at ${pv.fright} as your turn ends, ${x.nerve - pv.fright} short of breaking.`;
+    return !x.inCage && pv.inCage ? { mark: "runs", title: "Runs in first", line: `It runs into your cage, and the burst ${left}` } : { mark: "fright", title: `${pv.fright} Fright`, line: `The burst ${left}` };
+  }
   if (pv.walks !== undefined) return { mark: "fright", title: "Walks straight out", line: `It runs in and the door shuts ${pv.walks} ${pv.walks === 1 ? "bar" : "bars"} short, so it walks straight out, loose at ${pv.fright} Fright.` };
   const runsIn = !x.inCage && pv.inCage;
   const added = pv.panic - x.panic;

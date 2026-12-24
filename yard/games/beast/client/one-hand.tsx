@@ -176,8 +176,8 @@ function TagRung(props: { readonly r: Rung; readonly now: "lit" | "held" | "off"
   const { r, now, phone } = props;
   const tip = useTip(rungTip(r, null), { focusable: false });
   return (
-    <span {...tip} role="img" aria-label={`${rungTip(r, null).title}: ${rungPays(r)}`} data-rung={r.push ?? r.heads} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: phone ? 1 : 3, padding: phone ? "1px 2px" : "3px 6px", ...inkOf(now) }}>
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}><Pays r={r} size={phone ? 16 : 30} /></span>
+    <span {...tip} role="img" aria-label={`${rungTip(r, null).title}: ${rungPays(r)}`} data-rung={r.push ?? r.heads} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: phone ? 0 : 3, padding: phone ? "0 2px 1px" : "3px 6px", ...inkOf(now) }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}><Pays r={r} size={phone ? 14 : 30} /></span>
       <span aria-hidden="true" style={{ display: "inline-flex", gap: phone ? 1 : 3 }}>
         {r.push !== undefined && <><Glyph name="push" size={phone ? 9 : 16} /><span style={{ fontSize: phone ? 10 : 17 }}>{r.push}</span></>}
         {Array.from({ length: r.heads ?? 0 }, (_, i) => <Head key={i} h={phone ? 7 : 12} />)}
@@ -194,7 +194,7 @@ export function RungTag(props: { readonly room: Room; readonly plays: Plays; rea
   const { at, line } = onFootRail(props.rect, props.plate, props.rect.w, phone);
   return (
     <div style={at}>
-      <div data-one-hand={rungs[0]!.push === undefined ? "heads" : "push"} className="display" style={{ ...line, ...SLIP, padding: phone ? "2px 3px" : "4px 6px", gap: phone ? 1 : 3, fontSize: phone ? 12 : 20 }}>
+      <div data-one-hand={rungs[0]!.push === undefined ? "heads" : "push"} className="display" style={{ ...line, ...SLIP, padding: phone ? "1px 3px" : "4px 6px", gap: phone ? 1 : 3, fontSize: phone ? 12 : 20 }}>
         {rungs.map((x) => <TagRung key={x.push ?? x.heads} r={x} now={stateOf(x, props.room.rungs.indexOf(x), props.plays)} phone={phone} />)}
       </div>
     </div>

@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import type { Build, Kit } from './kit.ts';
 import { Piece, coat, ink, pool, sides, white } from './kit.ts';
+import { chainsNow } from './chains-now.ts';
 import { RING } from './foe-acts.ts';
+import { THROW, handAt, leansAt } from './lock-throw.ts';
 
 const { PI, sin, cos } = Math;
 const red = coat(0xbf173b, .09, .13), wine = 0x690f32, jet = 0x17152b;
@@ -284,6 +286,29 @@ const doorman: Build = kit => {
   grip.ball(white, -.2, 4, 4.2, 5.7, 2.34, 2.3, -.34);
   grip.ball(white, -4.4, 5.4, 4.2, 2.28);
   const left = new THREE.Vector3(-1, 0, 0), v = new THREE.Vector3();
+  // His free arm at a point of the room (lock-throw.ts): the upper one toward it, the lower one as long as the way is.
+  const UPPER = 29.83, LOWER = 25, HOLDS = 8;
+  const upper = elbow.position.clone().normalize(), up = new THREE.Vector3(0, 1, 0), none = new THREE.Quaternion();
+  const to = new THREE.Vector3(), way = new THREE.Vector3(), turned = new THREE.Quaternion(), bent = new THREE.Quaternion();
+  const reach = (at: number): void => {
+    const lock = chainsNow()?.throws, rig = body.parent!;
+    if (lock === undefined) return;
+    const hand = handAt(at * THROW.ms, lock);
+    // From the room, before him and his door, into his coat: his body has gone along with it, and is turned toward the Beast.
+    to.set(hand.x - leansAt(at * THROW.ms) - rig.position.x, hand.y - rig.position.y, .13).divideScalar(rig.scale.x);
+    to.applyQuaternion(turned.copy(body.quaternion).invert()).sub(suit.position).applyQuaternion(turned.copy(suit.quaternion).invert()).sub(back.position);
+    const far = to.length();
+    way.copy(to).divideScalar(far).applyAxisAngle(v.set(0, 0, 1), .3 * Math.max(0, 1 - Math.max(0, far - 60) / 60));
+    turned.setFromUnitVectors(upper, way);
+    back.quaternion.slerp(turned, hand.held);
+    to.addScaledVector(way, -UPPER);
+    const k = Math.max(.5, (to.length() - HOLDS) / LOWER);
+    bent.setFromUnitVectors(up, to.normalize().applyQuaternion(turned.invert()));
+    elbow.quaternion.slerp(bent, hand.held);
+    elbow.scale.y = 1 + (k - 1) * hand.held;
+    palm.quaternion.slerp(none, hand.held);
+    palm.scale.y = 1 / elbow.scale.y;
+  };
   move((t, a, h) => {
     body.rotation.x = body.rotation.z = 0;
     const bow = Math.max(Math.max(0, sin(1.2 * t)) ** 4, 1.35 * kit.stands('bows', t)) * (1 - a) * (1 - kit.stands('winds', t));
@@ -293,6 +318,8 @@ const doorman: Build = kit => {
     back.rotation.z = .08 * bow + .56 * a;
     elbow.rotation.set(0, .57 + 2.42 * a, 1.18 - .12 * bow, 'YZX');
     palm.rotation.set(-.17, -.67 + 1.04 * a, -.04 - .13 * bow - .57 * a);
+    elbow.scale.y = palm.scale.y = 1;
+    if (kit.mood.throws !== null) reach(kit.mood.throws);
     sleeve.rotation.z = -.74 * a;
     sleeve.position.set(-16, 31, 1).applyQuaternion(suit.quaternion).add(suit.position);
     // Fit the sleeve to the free edge in body space. The thumb slides over the edge as the hinge passes ninety degrees.

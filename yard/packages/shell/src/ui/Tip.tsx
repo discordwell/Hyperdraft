@@ -46,6 +46,8 @@ import { followActs } from "../wiki/reached.ts";
 import { cardFaceOf, wordsOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
 import { METRICS, PHONE } from "../theme/css.ts";
+import { asText } from "../theme/text.ts";
+import { useTextPx } from "./text-px.ts";
 import type { TipExtra } from "./tip-extra.ts";
 export type { TipExtra };
 
@@ -1674,12 +1676,12 @@ export function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonl
  * upgrade." for a card at its top (rule 7). One explanation a card: never a second beside it.
  */
 function CardSection(props: { /** One part of it, where a slip has the two beside each other (`Skin.tips.slip`). */ readonly part?: "words" | "faces"; readonly face: CardFace; readonly ups: readonly CardFace[] | null; readonly words: boolean; readonly phone: boolean; readonly faces: Faces; readonly letters: CSSProperties }) {
-  const { ups, part } = props;
+  const { ups, part } = props, px = useTextPx();
   // Beside its words the card's own name, with its mark of an upgrade, says what it is.
   const said = ups?.length === 1 ? EXPLAIN_WORDS.upgraded : EXPLAIN_WORDS.upgrades;
   const upgrades = ups !== null && ups.length > 0 && (
     <div data-upgrades="" {...(part === "faces" ? { role: "group", "aria-label": said } : { style: { marginTop: 6 } })}>
-      {part === undefined && <div className="small" style={{ fontSize: props.phone ? PHONE.text : HINT, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
+      {part === undefined && <div className="small" style={{ fontSize: props.phone ? asText(PHONE.text) : HINT, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
         {said}
       </div>}
       <UpgradeFaces key={props.faces.at} ups={ups} faces={props.faces} letters={props.letters} />
@@ -1689,8 +1691,8 @@ function CardSection(props: { /** One part of it, where a slip has the two besid
   return (
     <div data-explain-card={props.face.title} style={{ marginTop: 4 }}>
       {props.words && wordsOf(props.face) !== "" && (
-        <div data-explain-words="" style={{ fontSize: props.phone ? PHONE.rules + 1 : "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
-          <RulesText text={wordsOf(props.face)} size={props.phone ? PHONE.rules + 1 : METRICS.deskSize.sm} tips={true} names="after" />
+        <div data-explain-words="" style={{ fontSize: props.phone ? asText(PHONE.rules + 1) : "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
+          <RulesText text={wordsOf(props.face)} size={px(props.phone ? PHONE.rules + 1 : METRICS.deskSize.sm)} tips={true} names="after" />
         </div>
       )}
       {ups?.length === 0 && (
@@ -1708,7 +1710,7 @@ const PAD = { y: 7, x: 10 } as const;
 /** A slip's edge has none: its band and its body keep their own. */
 const NO_PAD = { y: 0, x: 0 } as const;
 /** What a note says of itself (that it can be held, that what follows are upgrades), smaller than what it is about. */
-const HINT = "min(var(--fs-xs), 14px)";
+const HINT = `min(var(--fs-xs), ${asText(14)})`;
 /**
  * How far past its foot a held explanation may reach with nothing to read there: a marked word on its last line is 14 px
  * deeper to a finger than its letters (Words.tsx, `.kw-in`), and `PAD.y` holds half of that. A line is 17 px at the least.
