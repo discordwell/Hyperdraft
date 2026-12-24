@@ -1013,7 +1013,9 @@ describe("the pages between fights", () => {
     const text = html2text(renderPage(broke).replace(/<s [^>]*aria-hidden="true"[^>]*>.*?<\/s>/g, "").replace(/<[^>]+>/g, ""));
     const parts = shopParts(modelOf(obsOf(broke)));
     for (const t of parts.trays) expect(text).toContain(`${trayName(t)}, ${t.full === undefined ? "for" : "half price, for"} ${t.price}`);
-    expect(text).toMatch(/Take a card out, for \d+/);
+    // The take-out's words stand on its control alone since 2026-12-24.
+    const offer = /<button[^>]*data-control="take-out-open"[^>]*>/.exec(renderPage(broke))?.[0] ?? "";
+    expect(offer).toMatch(/aria-label="Take a card out, for \d+/);
   });
 
   // Regression (the looker-screen, T7 r1 p1, 2026-12-11): a forfeit was owed between fights with nothing on any page.
