@@ -130,7 +130,7 @@ export function TitleBlock(props: { readonly size?: number | undefined }) {
 /** A row of the page's choices at a desk: `first`, the yellow bar; any other, a dark one the yellow slides over under the pointer; `small`, bare letters. */
 export const frontChoice = (first: boolean, small = false) => ({ className: "front-choice", "data-first": first ? "" : undefined, "data-small": small ? "" : undefined });
 
-function MenuButton(props: { readonly control: Press; readonly pressed: boolean; readonly onClick: (e: MouseEvent) => void; readonly primary?: boolean; readonly label?: string; readonly tip?: TipWords | undefined; /** The question it has turned into. */ readonly asks?: string | null; readonly children: ReactNode; readonly after?: ReactNode }) {
+function MenuButton(props: { readonly control: Press; readonly pressed: boolean; readonly onClick: (e: MouseEvent) => void; readonly primary?: boolean; /** One of several in one row. */ readonly among?: boolean; readonly label?: string; readonly tip?: TipWords | undefined; /** The question it has turned into. */ readonly asks?: string | null; readonly children: ReactNode; readonly after?: ReactNode }) {
   const { asks = null, tip: words } = props;
   // The question says all there is to say.
   const tip = useTip({ ...(words ?? { title: "", line: "" }), ...(asks === null ? {} : { only: null }) });
@@ -149,7 +149,9 @@ function MenuButton(props: { readonly control: Press; readonly pressed: boolean;
       onClick={props.onClick}
       // Held down, a key is one press and not many.
       onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }}
-      {...(phone
+      {...(phone && props.among === true
+        ? { className: asks !== null ? "front-asked" : undefined }
+        : phone
         ? { className: asks !== null ? "front-asked" : first ? "spot-fill" : undefined, style: { display: "flex", alignItems: "center", gap: 14, textAlign: "left", padding: "0 16px", fontSize: "var(--fs-xl)", borderColor: first && asks === null ? "var(--spot)" : undefined, flex: "none", minHeight: TITLE_PHONE.row } }
         : frontChoice(first))}
     >
@@ -246,7 +248,7 @@ function useQuestion() {
 }
 
 /** How many of them have their names beside their faces: more stand by their faces alone. */
-const NAMED = 4;
+const NAMED = 3;
 
 /** What the title offers. */
 export function TitleMenu(props: TitleFacts) {
@@ -277,7 +279,7 @@ export function TitleMenu(props: TitleFacts) {
     return line === "" && row === null ? undefined : { page: d === "hard" ? "t:hard" : null, title: DIFFICULTY_NAME[d], line: line === "" ? row! : line, math: line === "" ? null : row, large: true, width: 400, side: "[data-region=title] .front-choice" };
   };
   return (
-    <nav aria-label="Title menu" {...(phone ? { className: "col", style: { gap: TITLE_PHONE.gap, marginTop: "auto", maxWidth: 400, paddingTop: TITLE_PHONE.gap, flex: "none" } } : { className: "front-menu" })}>
+    <nav aria-label="Title menu" {...(phone ? { className: "col", style: { gap: TITLE_PHONE.gap, marginTop: "auto", maxWidth: 400, paddingTop: TITLE_PHONE.gap, flex: "none" } } : { className: "front-menu", "data-tight": props.tellers.length > 0 && ((run !== null && over === null) || (props.note?.rows ?? 0) > 1) ? "" : undefined })}>
       {run !== null && over === null && (
         <MenuButton
           {...button("continue")}
@@ -320,7 +322,7 @@ export function TitleMenu(props: TitleFacts) {
       {props.tellers.length > 0 && (
         <div className="front-called" data-region="called" data-faces={props.tellers.length > NAMED ? "" : undefined}>
           {props.tellers.map((t) => (
-            <MenuButton key={t.id} {...begins(toldOf(t))} label={`Hard, as ${t.name} tells it`} tip={t.line === undefined ? undefined : { page: "u:deals", title: `${t.name}, on Hard`, line: t.line, math: t.has ?? null, large: true, width: 400, side: "[data-region=title] .front-choice" }}>
+            <MenuButton key={t.id} among {...begins(toldOf(t))} label={`Hard, as ${t.name} tells it`} tip={t.line === undefined ? undefined : { page: "u:deals", title: `${t.name}, on Hard`, line: t.line, math: t.has ?? null, large: true, width: 400, side: "[data-region=title] .front-choice" }}>
               <span className="front-face" data-signed={t.signed || undefined}>
                 {t.face}
               </span>

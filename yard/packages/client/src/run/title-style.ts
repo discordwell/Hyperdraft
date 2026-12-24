@@ -66,10 +66,16 @@ button.front-choice, a.front-choice {
 .front-called > .front-choice { flex: 1 1 0; width: auto; padding: 0; gap: calc(9px * var(--k)); font-size: calc(23px * var(--k)); line-height: 1; white-space: normal; }
 .front-called:has(> [data-asks]) > :not([data-asks]) { display: none; }
 .front-called > .front-choice[data-asks] { padding: 0 calc(20px * var(--k)); white-space: nowrap; }
-.front-face { position: relative; flex: none; display: block; width: calc(${ROW.high}px * var(--k, 1)); aspect-ratio: 1; background: var(--ink); box-shadow: inset 0 0 0 var(--stroke-hair) var(--line); }
-.front-called[data-faces] .front-face { width: 100%; height: 100%; aspect-ratio: auto; }
+.front-face { position: relative; flex: none; display: block; width: calc(var(--row, ${ROW.high}px) * var(--k, 1)); aspect-ratio: 1; background: var(--ink); box-shadow: inset 0 0 0 var(--stroke-hair) var(--line); }
+.front-called[data-faces] > button { justify-content: center; }
+.front-called[data-faces] .front-face { flex: 0 1 auto; box-shadow: none; }
+/* With a run to go on with above them, every row is a little lower, so that the first still stands under the name. */
+.front-menu[data-tight] { --row: 54px; }
+.front-menu[data-tight] .front-choice:not([data-small]) { min-height: calc(var(--row) * var(--k)); }
+.front-menu[data-tight] > .front-choice[data-control="continue"] { min-height: calc(64px * var(--k)); font-size: calc(44px * var(--k)); }
 [data-form="phone"] .front-called { width: auto; gap: 8px; }
-[data-form="phone"] .front-called > button { flex: 1 1 0; min-width: 0; padding: 0; gap: 8px; display: flex; align-items: center; min-height: ${TITLE_PHONE.row}px; font-size: 17px; line-height: 1; text-align: left; }
+[data-form="phone"] .front-called > button { flex: 1 1 0; min-width: 0; padding: 0; gap: 8px; display: flex; align-items: center; min-height: ${TITLE_PHONE.row}px; font-size: 17px; line-height: 1; text-align: left; overflow: hidden; }
+[data-form="phone"] .front-called > button[data-asks] { padding: 0 16px; }
 [data-form="phone"] .front-called .front-face { width: ${TITLE_PHONE.row - 4}px; }
 
 /* Title rain (SPEC §7.9). */

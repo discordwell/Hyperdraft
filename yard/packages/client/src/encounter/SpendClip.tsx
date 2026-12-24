@@ -483,7 +483,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         {/* Who is coming in stands where a phone has its rule, so what this turn costs him stands by END TURN there too. */}
         {layout.phone === true && !asking && <GoneNow m={m} closes={closes} />}
         {enc.bothSpends.length > 0 && (
-          <Part key="both" tip={bothWords(enc.bothSpends)} reduced={reduced} attrs={{ "data-both-uid": enc.bothSpends.map((b) => b.uid).join(" ") }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted currentColor", borderRadius: 4 }}>
+          <Part key="both" tip={bothWords(enc.bothSpends)} reduced={reduced} attrs={{ "data-both-uid": enc.bothSpends.map((b) => b.uid).join(" ") }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted currentColor", borderRadius: 4, ...(layout.phone === true ? { flexWrap: "wrap", justifyContent: "flex-end", maxWidth: layout.endTurn.w } : {}) }}>
             <Sym name="link" size={sym} />
             {summed(enc.bothSpends, struck.on).map(({ symbol, n, lost: gone }) => (
               <span key={`${symbol}${gone}`} data-both-symbol={symbol} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
