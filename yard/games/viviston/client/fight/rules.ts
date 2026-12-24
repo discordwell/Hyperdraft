@@ -37,9 +37,9 @@ const ICON_OF: Readonly<Record<string, Icon>> = { call: "comes", seize: "takes",
 const OURS: Readonly<Record<string, string>> = { crate: "container", wreck: "wreck", shell: "slug" };
 /** What it takes and what it leaves with is ours: "Takes Container." is how a machine talks (2026-12-22; both lines were asked for so by the lead). */
 function spoils(s: State, x: Foe, a: Act): string | null {
-  if (a.t === "seize") { const it = s.things.find((q) => q.id === a.id); return it === undefined ? null : `Takes our ${OURS[it.kind] ?? "container"}.`; }
+  if (a.t === "seize") { const it = s.things.find((q) => q.id === a.id); return it === undefined ? null : `Takes your ${OURS[it.kind] ?? "container"}.`; }
   const has = a.t === "leave" ? (s.foes.find((q) => q.id === x.id)?.has ?? []) : [];
-  return has.length === 0 ? null : has.length > 1 ? "Leaves with all it took." : `Leaves with our ${OURS[has[0]!.kind] ?? "container"}.`;
+  return has.length === 0 ? null : has.length > 1 ? "Leaves with all it took." : `Leaves with your ${OURS[has[0]!.kind] ?? "container"}.`;
 }
 const actOf = (f: Fight, x: Foe, a: Act, arms = false): string => spoils(state(f), x, a) ?? door.ask({ ...state(f), ...(arms ? {} : { arms: [] }), foes: state(f).foes.map((q) => (q.id === x.id ? { ...q, acts: [a], still: 0, kept: 0, thin: null } : q)) } as unknown as State).tell(x.id).now ?? "";
 
@@ -302,15 +302,15 @@ export const rules: Rules = {
     const own = (): string => { const k = KINDS[foe.kind]; return k === undefined ? "" : (fill(k.text, k.n as Record<string, number>).split(/(?<=[.!?])\s+/)[0] ?? ""); };
     switch (icon) {
       case "catch": { const grip = rules.gripOn(f, foe.id); return `Grip ${rules.pull(f, foe) ?? ""} catches it.${grip > 0 ? ` Our hands have ${grip} on it.` : ""}`; }
-      case "caught": { const goes = foe.acts.filter((q) => q.always).map((q) => actOf(f, foe, q)).filter((q) => q !== ""); return goes.length === 0 ? "Caught. It does nothing while we hold it." : `Caught. It still does this: ${goes.join(" ")}`; }
-      case "never": { const why = own(); return /^Can't be caught/.test(why) ? why : `Can't be caught. ${why}`; }
+      case "caught": { const goes = foe.acts.filter((q) => q.always).map((q) => actOf(f, foe, q)).filter((q) => q !== ""); return goes.length === 0 ? "Caught. It does nothing while you hold it." : `Caught. It still does this: ${goes.join(" ")}`; }
+      case "never": { if ((KINDS[foe.kind]?.pull ?? 0) < NEVER && foe.memo?.["blood"] !== undefined) return "Can't be caught until Appeal is."; const why = own(); return /^Can't be caught/.test(why) ? why : `Can't be caught. ${why}`; }
       case "far": return rules.reach(f, foe)?.why ?? "Out of reach.";
-      case "burn": { const it = foe.acts.find((q) => q.t === "graze"); return `Burns us for ${it?.n ?? 0} as the turn ends${it?.always === true && rules.pull(f, foe) !== null ? ", even caught" : ""}.`; }
+      case "burn": { const it = foe.acts.find((q) => q.t === "graze"); return `Burns you for ${it?.n ?? 0} as the turn ends${it?.always === true && rules.pull(f, foe) !== null ? ", even caught" : ""}.`; }
       case "blow": return a === undefined ? "" : a.t === "load" ? `Strikes for ${a.n ?? 0} ${(a.in ?? 1) <= 1 ? "next turn" : `in ${a.in} turns`}. ${getsIn(rules.blunt(f, foe, a))}` : ((many) => (many > 1 ? rained(a.n ?? 0, many, rules.blunt(f, foe, a), a.t === "lob") : actOf(f, foe, a)))(a.t === "shot" || a.t === "lob" ? new Set(foe.acts.flatMap((q) => (q.t === a.t && q.n === a.n && (q.in ?? 0) <= 0 && rules.blunt(f, foe, q) === rules.blunt(f, foe, a) ? (rules.aims(f, foe, q) ?? []) : []))).size : 0);
       default: { const other: never = icon; return other; }
     }
   },
-  owes: (blood) => (blood === 0 ? [] : [{ icon: "gives", n: repays(blood), color: OWED, says: `It took ${blood} blood from us in this run. We get ${repays(blood)} back when it breaks.` }]),
+  owes: (blood) => (blood === 0 ? [] : [{ icon: "gives", n: repays(blood), color: OWED, says: `It took ${blood} blood from you in this run. You get ${repays(blood)} back when it breaks.` }]),
   short: (a) => { const { card, way } = a as unknown as Arm; return shortOf(card, way); },
   // Hulls go from 13 to 265: the root keeps the small ones apart and the large ones on the page.
   bulk: (kind) => KINDS[kind]?.tally === true ? 1.9 : Math.max(0.7, Math.min(1.9, 0.35 + 0.112 * Math.sqrt(KINDS[kind]?.hull ?? 30))),
@@ -358,7 +358,7 @@ export const rules: Rules = {
     }
     if (s.people.some((p) => p.id === "sunny")) {
       const { by, late } = PEOPLE.sunny.fight.n;
-      says.push(f.turn <= by ? { says: `Sunny's bet: win by turn ${by}`, lost: false } : { says: `Bet lost. Sunny takes a container${f.turn <= late ? ` if we don't win by turn ${late}` : ""}`, lost: true });
+      says.push(f.turn <= by ? { says: `Sunny's bet: win by turn ${by}`, lost: false } : { says: `Bet lost. Sunny takes a container${f.turn <= late ? ` if you don't win by turn ${late}` : ""}`, lost: true });
     }
     return says;
   },

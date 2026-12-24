@@ -13,7 +13,9 @@ import { type Bays, cradleAt, frontOf, type Place as Stands, postOf, type Room, 
 import { LIFTS, plateOver } from './closed.ts';
 import { broken, cradle, frame, grown, type Make } from './cubicle.ts';
 import { AFTER, doors, grownAt, knockedAt, knocksFor, lasts, type Now, nowAt, settles, shades } from './doors.ts';
-import { craneAt, footAt, palmOf, restOf } from './stand.ts';
+import { HER as CRANES, rests as hangs } from './cranes.ts';
+import { craneOf, edgeOf, onto } from './standing.ts';
+import { footAt, palmOf, restOf } from './stand.ts';
 import { eyeOn } from './eye.ts';
 import { eyesOn } from './eyes.ts';
 import { FOOT, machineIn, machineOf, painted, type Piece, piece, pieceOf, type Twin } from './pieces.ts';
@@ -311,6 +313,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** Her great eye, where she has panes. */
   const pane = (): Place | undefined => { const all = F.eyes?.side[0]; if (all === undefined) return undefined; const xs = all.map(([x]) => x), ys = all.map(([, y]) => y), [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; return { x: (l + r) / 2, y: (t + b) / 2, r: Math.max(r - l, b - t) / 2 }; };
   const place: Answers['place'] = (id, level = false) => { const s = !seen() ? undefined : id === 'eye' ? pane() : id.startsWith('rack:') ? rackOf(id) : id.startsWith('cubicle:') ? (F.bays === undefined ? undefined : took(standsAt(F.bays, Number(id.slice(8))))) : id.startsWith('seat:') ? (F.bays === undefined ? undefined : took(seatAt(F.bays, Number(id.slice(5))))) : id.startsWith('meets:') ? meets(Number(id.slice(6))) : id.startsWith('bleeds:') ? bleeds(Number(id.slice(7))) : id.startsWith('blows:') ? blows(Number(id.slice(6))) : id.startsWith('front:') ? front(Number(id.slice(6))) : id.startsWith('belly:') ? belly(Number(id.slice(6))) : /^(arm|under):.*\//.test(id) ? stem(id) : places.get(id); if (s === undefined) return null; const at = { x: ox + s.x * k, y: oy + s.y * k }; const wide = s.half === undefined ? {} : { wide: 2 * s.half[0] * k, high: 2 * s.half[1] * k }; if (level) return { ...at, r: s.r * k, ...wide }; const o = shift(); return { ...moved(at.x, at.y, o), r: s.r * k * o.s, ...wide }; };
+  /** How the painting of her cranes lies in the window, where they stand on her. */
+  const painting = (): { readonly k: number; readonly x: number; readonly y: number } | null => (posts.length === 0 || !open || !seen() ? null : { k: k * CRANES.k, x: ox + CRANES.x * k, y: oy + CRANES.y * k });
   /** Her cargo on its way, on sheets of its own before her: they go with her as she heaves. */
   let cargo: Promise<Cargo> | null = null;
   const hauls = (bays: Bays): Promise<Cargo> => (cargo ??= cargoOn(host, glow, {
@@ -319,12 +323,13 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
       const q = parts.find((o) => o.id === id), p = !seen() ? undefined : id.startsWith('box:') ? standing(bays).get(Number(id.slice(4))) : id.startsWith('cubicle:') ? standsAt(bays, Number(id.slice(8))) : q?.seat === undefined ? undefined : { ...seatAt(bays, q.seat), deck: true }; if (p === undefined) return null;
       return { x: ox + p.x * k, y: oy + p.y * k, wide: p.wide * k, high: p.high * k, deck: p.deck, deep: q?.seat === undefined ? 0 : FOOT * p.high * k };
     },
-    arm: ([i, among]) => { if (!seen()) return null; const p = footOf(i, among), rests = open ? craneAt(i, among) : restOf('back', among); return { root: { x: ox + p.x * k, y: oy + p.y * k }, rests: { x: ox + (p.x + rests.x * F.w) * k, y: oy + (p.y + rests.y * F.w) * k }, palm: palmOf(among) * F.w * k }; },
+    arm: ([i, among]) => { if (!seen()) return null; const p = footOf(i, among), rests = restOf('back', among), root = { x: ox + p.x * k, y: oy + p.y * k }, palm = palmOf(among) * F.w * k, lies = painting(); if (lies !== null) { const n = craneOf(i, among); return { root, rests: onto(lies, edgeOf(hangs(n))), palm, crane: { n, lies } }; } return { root, rests: { x: ox + (p.x + rests.x * F.w) * k, y: oy + (p.y + rests.y * F.w) * k }, palm, crane: null }; },
     look: (id) => { if (!id.startsWith('box:')) { const q = parts.find((o) => o.id === id); return q?.what === undefined ? null : { piece: pieceOf(q.what), twin: twinOf(q) }; } const paint = boxPaint(Number(id.slice(4)), racks); return { picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint }; }, dot: () => k,
     back: (x) => oy + back((x - ox) / k / F.w)[1] * k,
     sinks: (id, how) => { const { [id]: was, ...others } = sinks; if (how === null && was === undefined) return; /* once, as it is on its way: told again with each step it woke its machine again */ if (how === 0) { fresh.add(id); unheard.add(id); } sinks = how === null ? others : { ...others, [id]: how }; void anew(); },
   }).then((it) => { sheets.push(...it.sheets); return it; }));
   return {
+    cranes: painting,
     haul: async (what) => (F.bays === undefined || still ? null : (await hauls(F.bays)).haul(what)),
     place, coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
     under(x) { if (!seen()) return null; const o = shift(), t = clamp((x - o.x - ox) / (F.w * k), 0.12, 0.80), [X, over] = back(t), Y = line(Math.round(X)) ?? over; return { ...moved(ox + X * k, oy + (Y + 6) * k, o), nx: 0, ny: -1, tone: 0 }; },

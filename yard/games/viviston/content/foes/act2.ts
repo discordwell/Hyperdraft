@@ -79,7 +79,7 @@ export const pigeon = foe({
 /** What can't be thrown at? */
 export const bouncer = foe({
   act: 2, blunt: true, hull: 51, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 4.5, bays: 3 },
-  text: "Strikes {bays:word} bays side by side. Sends back whatever we throw at it, until it's caught.",
+  text: "Strikes {bays:word} bays side by side. Sends back whatever you throw at it, until it's caught.",
   plan: (_f, _turn, roll, n) => row(roll, n.bays, n.hit),
   on: { thrownAt: (c, f, _n, t) => (t.to === f.id && c.thing(t.id) && !c.caught(f) ? "back" : undefined) },
 });
@@ -87,7 +87,7 @@ export const bouncer = foe({
 /** Will you spend hands on yourself to hurt it? One of the two that burn (common.ts): it drinks, that is all it does. */
 export const tick = foe({
   act: 2, hull: 48, pull: 14, wreck: 8, parts: CARRIES.tick, n: { hit: 9.5, graze: 3 },
-  text: "Caught or not, it burns us for {graze} a turn, and mends by as much as our open wounds bleed.",
+  text: "Caught or not, it burns you for {graze} a turn, and mends by as much as your open wounds bleed.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,
   on: { after: (c, f) => { let red = 0; for (const r of c.openWounds()) red += c.s.wounds[r]?.n ?? 0; if (red > 0) c.mendFoe(f, Math.min(red, f.max - f.hull)); } },
@@ -105,14 +105,14 @@ function handBack(c: C, f: SeenFoe): void {
 /** What do you do about your own hand? */
 export const pressBoat = foe({
   act: 2, blunt: true, hull: 46, pull: 12, wreck: 8, parts: CARRIES.pressBoat, n: { hit: 12 },
-  text: "Takes our strongest hand and strikes with its grip as well. Caught, it gives it back.",
+  text: "Takes your strongest hand and strikes with its grip as well. Caught, it gives it back.",
   plan: (f, _turn, roll, n) => {
     const has = typeof f.memo["card"] === "string" && f.memo["card"] !== "";
     return [{ t: "shot", rib: roll(5), n: n.hit + (has ? Number(f.memo["grip"]) : 0) }, has ? { t: "none" } : { t: "press" }];
   },
   does: {
     press: {
-      text: "Takes our strongest hand.",
+      text: "Takes your strongest hand.",
       run: (c, f, _n, act) => {
         const a = c.hand(act.id ?? null);
         if (!a) return;

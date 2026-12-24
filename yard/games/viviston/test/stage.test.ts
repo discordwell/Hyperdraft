@@ -1163,7 +1163,7 @@ test("two containers that are lifted as one are two in the corner and in the bar
   await lies(stage, s);
   expect(bar?.now.containers).toBe(5);
   expect(bar?.goes.containers).toBeUndefined();
-  const corner = written.find((q) => q.s === "Hers now") as Written;
+  const corner = written.find((q) => q.s === "Yours now") as Written;
   expect(written.filter((q) => q.s === "5" && q.x < 140 && Math.abs(q.y - corner.y) < 70)).toHaveLength(1);
   stage.dispose();
 });
@@ -1369,6 +1369,21 @@ test("the first time a container of hers is gone it says what they are for, besi
   await shown(step(K, s, key).state);
   expect(noted).toBe("Throw them, pay with them: each container left at the end is one more light for the city.");
   stage.dispose(); Made = usual;
+});
+
+// "End the turn" is no press on the board: a hand's way to a ship, begun before it, went on beside the next turn's words about a container, and came from beyond the page, for that hand was gone (2026-12-24).
+test("a movement that is shown ends with the turn, and beside a line that has one of its own only that one is shown, from a hand that is there", async () => {
+  vi.resetModules(); const usual = Made; ({ Stage: Made } = await import("../client/fight/stage.ts")); const { learnt } = await import("../client/fight/teach.ts");
+  try {
+    for (const what of ["fling", "half", "caught", "idle", "slips", "full", "drifts"]) learnt(what);
+    const s = board({ hand: ["palm", "palm"], deck: Array.from({ length: 8 }, () => "palm"), foes: [{ kind: "picket", hull: 90, acts: [{ t: "shot", n: 9, rib: 1, in: 1 }] }], crates: 3, turn: 1 }), stage = up(), at = (x: State): Fight => x as unknown as Fight, seen = stage as unknown as { p(id: string): Spot; lesson: { readonly move: { readonly key: string; readonly who: string } } | null };
+    const page = (x: State, more: Partial<Shown> = {}): Shown => ({ see: at(x), next: at(x), played: null, clock: () => null, legal: new Set(keys(K, x)), ...more }); let t = 0; const sits = (until: () => boolean, most = 15000): void => { for (const end = t + most; t < end && !until(); ) frame?.((t += 50)); };
+    stage.show(page(s)); await opens(stage); sits(() => seen.lesson !== null); expect(seen.lesson?.move.key).toMatch(/^grab:a\d+:f1$/);
+    const ended = step(K, s, "end"), after = ended.state, played = { n: 1, key: "end", events: ended.events as readonly Ev[] }, legal = keys(K, after); expect(after.arms.some((a) => a.id === seen.lesson!.move.who)).toBe(false);
+    stage.show(page(s, { next: at(after), played, clock: () => 0, legal: new Set() })); frame?.((t += 50)); stage.show(page(after, { played })); const shown = new Set<string>();
+    sits(() => { if (seen.lesson !== null) { const { key, who } = seen.lesson.move, { x, y } = seen.p(who); shown.add(key); expect(legal).toContain(key); expect(x > 0 && x < 1728 && y > 0 && y < 934, `${key} begins on the page`).toBe(true); } return false; }, 9000);
+    expect(noted).toMatch(/^This blow is 9\. A container held in front of its bay takes/); expect([...shown]).toEqual([expect.stringMatching(/^grab:a\d+:c\d+$/)]); stage.dispose();
+  } finally { Made = usual; }
 });
 
 test("her wounds are red when they take all she has left in the turn after, and not before", async () => {
@@ -1629,18 +1644,18 @@ test("a ship that goes away unbroken has no green cross, and says in red what it
   // A player (2026-12-22) read the cross at a Snatcher that left with a container as one that breaks, and nobody said why a container drifted when it was caught.
   const s0 = board({ hand: ["palm:9"], foes: [{ kind: "bailiff", hull: 40, pull: 5, acts: [] }], things: [{ kind: "crate", n: 7, in: "a0" }], deck: ["palm:9", "palm:9", "palm:9"], turn: 2 });
   s0.foes[0]!.acts = [{ t: "seize", id: s0.things[0]!.id }];
-  expect(rules.tell(s0 as unknown as Fight, "f1")?.now).toContain("Takes our container.");
+  expect(rules.tell(s0 as unknown as Fight, "f1")?.now).toContain("Takes your container.");
   const s = step(K, s0, "end").state, stage = up();
   expect(s.foes[0]!.acts).toEqual([{ t: "leave" }]);
   await lies(stage, s);
-  expect(written.map((q) => q.s).join(" ")).toMatch(/Leaves with our\s+container\./);
+  expect(written.map((q) => q.s).join(" ")).toMatch(/Leaves with your\s+container\./);
   expect(written.map((q) => q.s)).not.toContain("✕");
   expect(clashes()).toEqual([]);
   const key = keys(K, s).find((k) => /^grab:.*:f1$/.test(k)) as string, it = step(K, s, key), then = it.state as unknown as Fight;
   stage.show({ see: then, next: then, played: { n: 1, key, events: it.events as readonly Ev[] }, clock: () => null, legal: new Set(keys(K, it.state, true)) });
   for (let i = 1; i < 60; i++) frame?.(1000 + 100 * i);
   expect(written.map((q) => q.s).join(" ")).not.toMatch(/Leaves/);
-  expect(noted).toMatch(/It dropped our container\.$/);
+  expect(noted).toMatch(/It dropped your container\.$/);
   stage.dispose();
 });
 
