@@ -5,7 +5,7 @@
 // The owner, 2026-12-24: "general rule instead of the hard/easy start where you have to click new game and then difficulty
 // every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can click on".
 
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { Way } from "../../../../packages/shell/src/app/Starts.tsx";
@@ -22,6 +22,7 @@ import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { art } from "../art.tsx";
+import { takesUp } from "../drawn.ts";
 import { useSea } from "../sea.tsx";
 import type { Shape } from "../engine.tsx";
 import { overWindow, windowIn } from "../phone/edges.ts";
@@ -69,6 +70,12 @@ function Still({ box, gone, held }: { readonly box: Props["box"]; readonly gone:
     const hover = pip.ref.current?.getAnimations?.()[0];
     if (hover !== undefined && HOVERS !== null) hover.startTime = HOVERS;
   }, []);
+  const was = useRef(gone);
+  useLayoutEffect(() => {
+    const at = pip.ref.current?.getAnimations?.().find((a) => a instanceof CSSAnimation)?.currentTime;
+    if (gone && !was.current && typeof at === "number") takesUp(at);
+    was.current = gone;
+  }, [gone]);
   return (
     <div className="title-still" data-gone={gone ? "" : undefined} data-held={held ? "" : undefined}>
       <style>{stillStyle}</style>

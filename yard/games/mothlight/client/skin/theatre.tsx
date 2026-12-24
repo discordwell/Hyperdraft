@@ -22,7 +22,7 @@ import { makeFray } from "./fray.ts";
 import { holds } from "./held.ts";
 import { comingAfter } from "./heirs.ts";
 import { makeWares } from "./wares.ts";
-import { drewPlaces, drewSea, placeDrawn, standsHome } from "../drawn.ts";
+import { drewPlaces, drewSea, placeDrawn, standsHome, tookUp } from "../drawn.ts";
 import { FELT_MS, SINK_MS } from "../fell.ts";
 import { BURIED_MS, TAKEN_MS } from "../pace.ts";
 import type { Stands } from "../passages.ts";
@@ -231,6 +231,9 @@ function makeTold() {
 
 const PLAIN: Mood = { page: PAGE.fight, beacon: 0, alive: 1, dark: 0, act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0, near: 1 };
 
+/** Pip begins to stir as its picture on the title is half gone, and moves in full a moment later; `ms` since Pip took its place. */
+const stirsAt = (ms: number): number => { const k = Math.min(1, Math.max(0, (ms - 200) / 1300)); return k * k * (3 - 2 * k); };
+
 /** How long Pip takes from its place on one page to its place on the next, and to turn round on the way. */
 const GOES_MS = 760, TURNS_MS = 260;
 /** Flat as he is, he never turns quite edge on: he was gone for some frames of it (filmed 2026-12-23). */
@@ -429,13 +432,16 @@ export function Crossing(props: StageProps) {
     }
 
     const wares = makeWares();
+    /** From when on Pip goes on from the picture of it on the title, and how far its own time is off the sea's then, in s. */
+    const goesOn = { from: tookUp(), at: -Infinity, by: 0 };
     /** Where the lantern was last drawn, in the stage's own px. */
     let lampAt: { readonly x: number; readonly y: number } | null = null;
     function draw() {
       end.drew();
       const now = latest.current, level = levelOf(now.motion()), reduced = level === "off", idle = !now.frozen && !reduced;
       const stamp = driver.time.now(), sea = calm.at(stamp, false), time = idle ? sea / 1000 : 0;
-      const { w, h } = now.scene.rect, unit = 5 / h;
+      const { w, h } = now.scene.rect, unit = 5 / h, up = tookUp();
+      if (up !== null && up !== goesOn.from) Object.assign(goesOn, { from: up, at: stamp, by: up.ms / 1000 - time });
       director.level = reduced ? "light" : level;
       director.prune(stamp);
       show.size(now.scale, now.form ?? "desk", pace.share());
@@ -460,7 +466,7 @@ export function Crossing(props: StageProps) {
         const fell = felled.get(rig.who), sunk = fell === undefined || pose.alpha === 0 ? 0 : Math.min(1, Math.max(0, (stamp - fell[0]) / (fell[1] - fell[0])));
         const down = rig.kind === "down", way = reduced ? null : rises.at(stamp, rig.who, rig.art);
         const stand: Stand = {
-          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, under: (way?.under ?? 0) + off.under, act, away: director.awayAt(rig, stamp), tells: { ...told.at(stamp, rig.who, fell?.[2]), under: Math.max(0, way?.under ?? 0), flares: own || reduced ? 0 : Math.max(0, ...rig.acts.flatMap((a) => a.blows.map((b) => flareAt(stamp - b.t)))) }, swing: own && !reduced ? quake.swing(stamp) : 0,
+          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, under: (way?.under ?? 0) + off.under, act, away: director.awayAt(rig, stamp), tells: { ...told.at(stamp, rig.who, fell?.[2]), under: Math.max(0, way?.under ?? 0), flares: own || reduced ? 0 : Math.max(0, ...rig.acts.flatMap((a) => a.blows.map((b) => flareAt(stamp - b.t)))) }, swing: own && !reduced ? quake.swing(stamp) : 0, ...(own && idle ? { own: { time: time + goesOn.by, stirs: stirsAt(stamp - goesOn.at) } } : {}),
           x: (pose.x - w / 2 + (way?.aside ?? 0) * size + off.x) * unit,
           y: (h / 2 - pose.y + tall * MIDDLE + rise + off.up * size) * unit - (down ? size * unit * 0.24 : 0),
           ...(fell === undefined || stamp < fell[0] ? { sx: pose.sx * off.wide * (own ? at.face : 1), sy: pose.sy * off.tall * (down ? 0.52 : 1), turn: -pose.rotation - pose.skew * 0.45 + (way?.turn ?? 0) - rig.side * off.lean } : { sx: 1, sy: 1, turn: -rig.side * off.lean }),
