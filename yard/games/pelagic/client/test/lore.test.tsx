@@ -12,6 +12,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { FIGHTS, STOP, hunterOf } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
+import { KINDS } from "../../content/map.ts";
 import { TERM } from "../../content/term-ids.ts";
 import { cardOf, idOf } from "../../mechanics/fall/data.ts";
 import { UNKNOWN_WAYS, built } from "../../mechanics/fall/gang.ts";
@@ -91,6 +92,11 @@ it("says on a hunter's page what helps against it, whole, and nothing of the kin
   const plain = (markup: string): string => markup.replace(/<[^>]+>/g, "").replaceAll("&#x27;", "'");
   const said = (id: string): string | undefined => /<section data-lore-helps="">.*?<\/section>/s.exec(drawn(FoePage, { id, hard: false }))?.[0];
   expect(FOES.filter((id) => (said(id) === undefined ? undefined : plain(said(id)!)) !== (helps[id] === undefined ? undefined : `What helps${helps[id]}`))).toEqual([]);
+});
+
+it("leads from a stop of the map, its kind in the key and her health to a page the wiki has", () => {
+  const titles = [...Object.values(KINDS).flatMap(({ word }) => [word, `${word}: 15 catch and a card`]), "Health 60 of 80", "Maren"];
+  expect(titles.filter((title) => !PAGES.has(client.wiki!.thingPage!(title) ?? ""))).toEqual([]);
 });
 
 it("shows a card beside what practice makes of it, and a source, which nobody practises, alone", () => {

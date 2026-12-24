@@ -8,7 +8,7 @@
 import { KINDS } from "../../content/map.ts";
 import { hunterOf } from "../../content/keys.ts";
 import { idOf } from "../../mechanics/fall/data.ts";
-import { TERM } from "../../content/term-ids.ts";
+import { STOP_TERM, TERM } from "../../content/term-ids.ts";
 import { FALL } from "../../mechanics/types.ts";
 import type { PileKind } from "../pile-mark.tsx";
 import type { Colour, GlyphName, StopKind } from "../shape.tsx";
@@ -36,7 +36,7 @@ const hers = <const G extends GlyphName>(glyph: G, term: string, own?: Own) => m
 const its = <const G extends GlyphName>(glyph: G, term: string, own?: Own) => mark(glyph, "hunt", term, own);
 /** One that a single hunt draws. */
 const only = <const G extends GlyphName>(glyph: G, fight: string, name: string, says: string) => sign({ glyph }, "hunt", THING.foe(idOf(hunterOf(fight))), { name, says });
-const stop = (kind: Place, term: string) => sign({ stop: kind }, "plain", THING.term(term), { name: KINDS[kind].word });
+const stop = (kind: Place) => sign({ stop: kind }, "plain", THING.term(STOP_TERM[kind]), { name: KINDS[kind].word });
 
 /** The signs together with what they are about, in the order a player comes to them. */
 export const GROUPS = [
@@ -70,7 +70,7 @@ export const GROUPS = [
     sign({ glyph: "health" }, "hers", THING.rule("health")),
   ] },
   { name: "Your cards", signs: [sign({ glyph: "gang" }, "plain", THING.rule(`${FALL}.deck`), { name: "The gang", says: "Who goes down with you and who stays home." }), sign({ pile: "unseen" }, "plain", THING.term(TERM.draw)), sign({ pile: "spent" }, "plain", THING.term(TERM.spent)), mark("practise", "plain", TERM.practised), sign({ stars: 3 }, "plain", THING.rule("rarity"))] },
-  { name: "The way down", signs: [stop("fight", TERM.fight), stop("hard", TERM.hard), stop("unknown", TERM.unknown), stop("shop", TERM.cleaners), stop("rest", TERM.rest), stop("treasure", TERM.treasure)] },
+  { name: "The way down", signs: [stop("fight"), stop("hard"), stop("unknown"), stop("shop"), stop("rest"), stop("treasure")] },
 ] as const;
 
 /** Marks of the game's that no page draws by themselves: the map's places stand there as who lives in them, and these as pictures or not at all (a round, as the shell of END TURN); one pearl of two colours stands for all that are parted. */
