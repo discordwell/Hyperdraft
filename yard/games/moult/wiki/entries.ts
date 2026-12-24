@@ -29,7 +29,7 @@ import { moveSigns, symbols } from "./signs.ts";
 import { signs } from "./pictures.ts";
 
 const { content } = game, { economy: eco, tuning } = content;
-const { holds, per, grows, cost, limbs } = TUNING;
+const { holds, per, cost, limbs } = TUNING;
 /** An amount of Shell for an example of what a moult gives. */
 const SOME = 4 * per;
 
@@ -171,20 +171,6 @@ function keyOfSigns(): readonly SignEntry[] {
   return all.filter((s) => { const as = `${signs.paintOf(s.sign)} ${s.name}`; return !had.has(as) && had.add(as) !== undefined; }).map((s) => ({ ...s, ...ruleOf(s.sign) }));
 }
 
-// ---- questions ------------------------------------------------------------------------------------------------------
-
-const QUESTIONS: OwnEntries["questions"] = [
-  { id: "shell-stays", on: "t:holds", q: "Does my Shell go away when the turn ends?", a: `No. What is left of it stays on. It holds ${holds} at first, and what goes over is lost.`, also: ["does shell stay", "is shell like block", "do I lose shell each turn"] },
-  { id: "shell-most", on: "t:holds", q: `How do I hold more than ${holds} Shell?`, a: `[[t:moult|Moult]]. Your shell holds ${grows} more from then on, for the rest of the fight. A few cards and relics let it hold more, too.`, also: ["maximum shell", "shell limit", "max shell"] },
-  { id: "moult-gives", on: "t:moult", q: "What do I get for a moult?", a: `1 [[t:grit|Might]] for every ${per} Shell you take off. Shell that was still on from last turn counts double.`, also: ["how much might does a moult give", "is moulting worth it"] },
-  { id: "moult-smell", on: "t:moult", q: "Why did it attack me? It wasn't going to.", a: "It smelled a moult. A foe that was not attacking comes for you when you climb out.", also: ["why did the foe change its move", "foes smell a moult"] },
-  { id: "moult-twice", on: "t:moult", q: "Can I moult twice in one turn?", a: `By yourself once a turn, for ${cost} energy. Some cards make you moult as well, and those don't use it up.`, also: ["how often can I moult"] },
-  { id: "moult-cannot", on: "t:moult", q: "Why can't I moult?", a: "With no [[t:holds|Shell]] on there is nothing to climb out of. Put some on first.", also: ["moult button does nothing", "moult is greyed out"] },
-  { id: "limb-back", on: "t:limb", q: "How do I get a limb back?", a: "The first [[t:moult|moult]] of a turn grows them all back.", also: ["I lost an arm", "grow back a limb", "regrow limbs"] },
-  { id: "limb-cards", on: "t:limb", q: "Why do I draw fewer cards?", a: "You lost a limb. You draw one card fewer each turn for every one that is gone.", also: ["why is my hand smaller", "only four cards"] },
-  { id: "cast-for", on: "t:cast", q: "What is the old shell for?", a: "It lies there until a card uses it. Stood up, it takes the hits before you do.", also: ["what does the old shell do", "empty shell"] },
-];
-
 /** The way to win (hints.ts) that each kind of deck is, by what the cards themselves say they serve. */
 const WAY: Readonly<Record<Way, number>> = { long: 0, quick: 1, butter: 2, short: 3, suits: 4 };
 /** For a card that a way to win does not name itself: what the way it serves is built on. */
@@ -241,7 +227,6 @@ export const entries: OwnEntries = {
   unsaid: Object.keys(content.enemies).filter((id) => LAST.is(id)),
   when,
   events, eventKinds, stops,
-  questions: QUESTIONS,
   signs: keyOfSigns(),
   goesToo: (to) => [...goesOfBoss(to), ...goesOfWay(to)],
 };
