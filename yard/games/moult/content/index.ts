@@ -29,11 +29,12 @@ const FIGHTS = [...fights1, ...fights2, ...fights3];
 
 /**
  * The easy fights of the act's first two rows. The Watchman and the Trap-jaw teach, and one of them is the first of every run. Five runs
- * by hand on Hard met both every time and lost nothing in either (2026-12-24): there the second is as often one that asks something else.
+ * by hand on Hard met both every time and lost nothing in either (2026-12-24): there the second is as often one that asks something else, and so in Acts 2 and 3.
  */
 const OPENERS = {
   1: { two: [caseId("a1_watchman"), caseId("a1_trapjaw")], hard: [caseId("a1_bitten"), caseId("a1_diggers"), caseId("a1_seam")] },
-  2: { two: [caseId("a2_men"), caseId("a2_beetles")] }, 3: { two: [caseId("a3_seam"), caseId("a3_coursers")] },
+  2: { two: [caseId("a2_men"), caseId("a2_beetles")], also: [caseId("a2_chinches"), caseId("a2_cellar"), caseId("a2_corners")] },
+  3: { two: [caseId("a3_seam"), caseId("a3_coursers")], also: [caseId("a3_vinegar"), caseId("a3_petitions"), caseId("a3_stall")] },
 } as const;
 /** What the third fight is one of: the lightest of the others to a deck of ten cards. */
 const THIRDS = { 1: [caseId("a1_widow"), caseId("a1_heap"), caseId("a1_keds"), caseId("a1_sextons")] };
