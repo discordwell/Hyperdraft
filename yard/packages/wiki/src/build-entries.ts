@@ -55,6 +55,15 @@ export function onceIn({ wiki, own }: { readonly wiki: { readonly own: Pick<Wiki
   return { ...at("c", cards), ...at("r", relics), ...at("t", terms), ...own.once };
 }
 
+/**
+ * What the game calls a foe's health, where it has a word of its own. Regression (seen on the Beast's pages, 2026-12-24):
+ * "8 health" stood over a thing that breaks at 8 Fright and has no health.
+ */
+function healthBy(game: Game): Pick<Entries["say"], "health"> {
+  const said = game.words?.healthLost ?? game.words?.health;
+  return said === undefined || said === "health" ? {} : { health: said };
+}
+
 /** At most so many rows of what goes with a thing, and so many things in each. */
 const ROWS = 3, IN_ROW = 5;
 
@@ -194,7 +203,7 @@ export function buildEntries(from: EntriesFrom): Entries {
   return {
     v: ENTRIES_V,
     game: { id: from.id, title, ...(from.hook === undefined ? {} : { hook: from.hook }) },
-    say: own.say ?? {},
+    say: { ...healthBy(game), ...own.say },
     sections: own.sections ?? {},
     how: howOf(from, told, m),
     cards: cards.map((x) => known("c", thing("c", x))),
