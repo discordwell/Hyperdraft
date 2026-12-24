@@ -180,10 +180,11 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 
 ### 2.10 Encounters and the run
 
-95. **(order)** An encounter starts in this order: the opening line, if any, is said; your deck is shuffled to form your draw pile; your Drunk, Block and statuses are cleared; start-of-encounter effects happen in the order you got them; every enemy and the Scene show their first intents; and your first turn starts.
+95. **(order)** An encounter starts in this order: the opening line, if any, is said; your deck is shuffled to form your draw pile; the card that comes along is in your hand (rule 198); your Drunk, Block and statuses are cleared; start-of-encounter effects happen in the order you got them; every enemy and the Scene show their first intents; and your first turn starts.
 175. A case may open with a line, a beat may say one as it opens, and a step may say one as it fills, unless its speaker is an enemy neither on the board nor waiting to come in. A line shows until your next action and is never a turn.
 96. **(order)** When you close a case, you heal 5 HP, gain its gold, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.
 97. When an encounter ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.
+198. **The last card comes along:** the last card of your deck that you play before a case closes is in your hand as the next case begins, beside the cards you draw. It costs nothing, and stays there until you use it. Spending a card is not playing it, and a favor does not count. If the card has left your deck by then, nothing comes.
 98. Your HP carries over between encounters and cannot go above your max HP of 70.
 99. When your HP reaches 0 the run is lost, and the next run starts from the beginning.
 100. A case pays 12 to 20 gold, an elite case 28 to 40 gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own and its take, one of the decks' powers and a rare, which join its card reward as one choice of 5 (the power, the rare and 3 cards at elite odds; soured, it pays no card of its own and its take is the power and 2 rares), and a boss case 90 to 110 gold. A few cases pay by how they end, and say so.

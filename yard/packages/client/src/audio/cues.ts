@@ -151,6 +151,7 @@ const onHim = (u: UnitRef): boolean => u.unit === "player";
 
 export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = {
   cardMoved: (e, c) => {
+    if (e.along === true) return one("card.tap");
     if (e.to === "hand" && (e.from === "unseen" || e.from === "window")) return one("card.draw", { detune: 40 * Math.min(e.index, 9) });
     if (e.from === "hand" && e.to === "resolving") return one("card.play");
     if (e.to === "exhausted") return one("card.exhaust", { delay: EACH * c.nth });
