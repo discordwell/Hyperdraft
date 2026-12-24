@@ -29,7 +29,7 @@ export function Dragged(props: { readonly cards: readonly HandCard[]; /** Their 
   const spot = props.spots[props.cards.indexOf(card)]!, says = { title: nameOf(card.face), text: card.face.text }, face = { ...card.face, uid: -1 };
   // As large as it was raised in the row.
   const laid = spot.lifted === undefined ? slipOf(says, PHONE_SLIP.w, PHONE_SLIP.px, PHONE_SLIP.most, undefined, props.measure) : slipIn(says, spot.lifted, spot.as.form !== "long", undefined, props.measure);
-  const small = held.over !== null && held.over !== TABLE, r = small ? { x: held.x - OVER_A_FOE.w / 2, y: held.y - OVER_A_FOE.above - OVER_A_FOE.h, w: OVER_A_FOE.w, h: OVER_A_FOE.h } : placeOf(held, laid, props.phone);
+  const small = held.over !== null && held.over !== TABLE, r = small ? { x: held.x - OVER_A_FOE.w / 2, y: held.y - OVER_A_FOE.above - OVER_A_FOE.h, w: OVER_A_FOE.w, h: OVER_A_FOE.h } : placeOf(held, laid, spot, props.phone);
   return (
     <>
       {hides}
@@ -45,6 +45,14 @@ const AIR: CSSProperties = { position: "absolute", zIndex: "var(--z-flight)", po
 /** Whatever is said of the play over him lies on it. */
 const UNDER: CSSProperties = { zIndex: "calc(var(--z-live) - 1)" };
 
-/** Held where it was taken: at the same place of the slip as of the entry in the row. */
-const placeOf = (held: DragState, laid: { readonly w: number; readonly h: number }, finger: boolean): Rect =>
-  finger ? { x: held.x - laid.w / 2, y: held.y - FINGER - laid.h, w: laid.w, h: laid.h } : { x: held.x - (held.grab.x / held.w) * laid.w, y: held.y - (held.grab.y / held.h) * laid.h, w: laid.w, h: laid.h };
+/** So far from its place in the row it hangs by its middle. */
+const EVENS = 110;
+/**
+ * It is taken by any part of it, and as it leaves the row its middle comes to the pointer, which is what the foe under it is told by: held by a
+ * corner it lay over one foe and went to the next (the owner of another game, 2026-12-24: the thing's own middle decides, never the spot it was taken at).
+ */
+function placeOf(held: DragState, laid: { readonly w: number; readonly h: number }, spot: EntrySpot, finger: boolean): Rect {
+  if (finger) return { x: held.x - laid.w / 2, y: held.y - FINGER - laid.h, w: laid.w, h: laid.h };
+  const far = Math.min(1, Math.hypot(held.x - spot.x - held.grab.x, held.y - spot.y - held.grab.y) / EVENS), by = (part: number): number => part + (0.5 - part) * far;
+  return { x: held.x - by(held.grab.x / held.w) * laid.w, y: held.y - by(held.grab.y / held.h) * laid.h, w: laid.w, h: laid.h };
+}
