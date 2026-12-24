@@ -70,8 +70,8 @@ describe("Loy with no shell left", () => {
       return { says: intent.parts.map((p) => p.text), traits: traits ?? [] };
     };
     const state = undone();
-    expect(shown(state)).toEqual({ says: ["He has nothing left."], traits: [] });
-    expect(shown(act(state, "endTurn"))).toEqual({ says: ["Loy leaves as you end your turn."], traits: [] });
+    expect(shown(state)).toEqual({ says: ["Loy is beaten and will not strike again. Next turn you can kill Loy, or let Loy go"], traits: [] });
+    expect(shown(act(state, "endTurn"))).toEqual({ says: ["Any hit kills Loy. End your turn without one and Loy goes"], traits: [] });
   });
 });
 
@@ -302,22 +302,29 @@ it("her own old shell is met whole, and the one before it still comes down on he
   expect(enc(next).enemies[0]).toMatchObject({ enemy: "loy_her", hp: whole - 3, intent: { action: "cuts" } });
 });
 
-it("in her old shell a hit of his that misses is struck again, once, and the page counts it before", () => {
-  // The Pot of Axle Grease makes a miss of all Shell she would gain, and a deck of it won 43 runs of 43: no blow of his ever found it (2026-12-23).
-  const at = (shell: string, slip: number): { readonly told: number; readonly lost: number; readonly left: number } => {
-    const state = facing(1), [foe] = enc(state).enemies, { mech } = enc(state) as unknown as { mech: { moult: { slip: number; beasts: { loy: { at: number } } } } };
-    if (shell === "loy_her") mech.moult.beasts.loy.at = 3;
-    Object.assign(foe!, { enemy: shell, intent: { action: shell === "loy_her" ? "cuts" : "arm", hesitate: false } });
+it("Loy's first hit each turn comes to her past a miss, a limb and a cast, the rest do not, and the page counts it before", () => {
+  // Five of five beat Loy on Hard with 51 to 72 health left: every blow met a miss, a fed limb or a cast (hand players, 2026-12-24).
+  type Moult = { slip: number; better: number; stand: { hp: number; of: number } | null; decoys: number[]; lost: number; beasts: { loy: { at: number } } };
+  const meets = (shell: string, action: string, has: Partial<Moult> = {}, worn = 0) => {
+    const state = facing(1), [foe] = enc(state).enemies, moult = (s: GameState): Moult => (enc(s).mech as unknown as { moult: Moult }).moult;
+    if (shell === "loy_her") moult(state).beasts.loy.at = 3;
+    Object.assign(foe!, { enemy: shell, intent: { action, hesitate: false } });
     Object.assign(state.run, { hp: 900, maxHp: 900 });
-    enc(state).player.block = 0;
-    mech.moult.slip = slip;
+    enc(state).player.block = worn;
+    // Not the hurdle she sets out with, which halves them.
+    Object.assign(moult(state), { wedge: 0, ...has });
     const { screen } = observe(game, state), after = act(state, "endTurn");
     if (screen.view !== "encounter") throw new Error("no fight");
-    return { told: screen.incoming.total, lost: 900 - after.run.hp, left: (enc(after).mech as unknown as typeof mech).moult.slip };
+    expect(screen.incoming.lost).toBe(900 - after.run.hp);
+    return { lost: 900 - after.run.hp, slip: moult(after).slip, stand: moult(after).stand?.hp ?? 0, limbs: moult(after).lost };
   };
-  // Two hits of 23 in hers, two of 22 in the King's, and the hurdle she sets out with halves them.
-  expect([0, 1, 2, 3, 4, 5].map((slip) => at("loy_her", slip))).toEqual([[20, 0], [20, 0], [10, 0], [10, 0], [0, 0], [0, 1]].map(([lost, left]) => ({ told: lost, lost, left })));
-  expect([1, 2].map((slip) => at("loy_king", slip).lost)).toEqual([11, 0]);
+  const bare = meets("loy_her", "cuts").lost;
+  expect(bare % 2).toBe(0);
+  expect([1, 2, 9].map((slip) => meets("loy_her", "cuts", { slip }))).toEqual([[bare / 2, 0], [bare / 2, 1], [bare / 2, 8]].map(([lost, slip]) => ({ lost, slip, stand: 0, limbs: 0 })));
+  expect(meets("loy_her", "cuts", { better: 9 })).toEqual({ lost: bare / 2, slip: 0, stand: 0, limbs: 1 });
+  expect(meets("loy_her", "cuts", { stand: { hp: 500, of: 500 } })).toEqual({ lost: bare / 2, slip: 0, stand: 500 - bare / 2, limbs: 0 });
+  // Shell does stop it.
+  expect(meets("loy_her", "cuts", {}, 200).lost).toBe(0);
 });
 
 it("a shell of his that breaks is a kill to the card that broke it: it is hers to try on, and what was over goes on to him", () => {

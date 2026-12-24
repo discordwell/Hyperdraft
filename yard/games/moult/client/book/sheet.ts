@@ -142,7 +142,7 @@ ${kinds}
 [data-region="band"] > .col.plate { flex-direction: row; align-items: center; padding: 0 !important; }
 /* What a foe means to do: a small painted panel over its head. A blow is red. */
 [data-intent-of] [data-chip-glyph] > .display, [data-intent-joined] > .display { background: ${INK.flake} ${at(b.vellum)} !important; border-color: transparent !important; border-radius: 0 !important; border-image: ${line} !important; padding: 3px 8px !important; font-size: 25px !important; }
-[data-intent-joined] > .display { gap: 9px !important; } [data-intent-joined] [data-chip-glyph="hit"] { color: ${b.initial.attack}; font-weight: 700; }
+[data-intent-joined] > .display { gap: 9px !important; } [data-intent-joined] [data-chip-glyph="hit"], [data-region="on-the-way"] [data-blow] { color: ${b.initial.attack}; font-weight: 700; }
 [data-intent-joined]:has([data-chip-glyph="hit"][data-chip-n]) > .display { border-image: ${frame([[ink, 1.8], ["none", 1.6], [b.initial.attack, 1.6]])} !important; }
 [data-intent-of] [data-chip-glyph] svg { width: 26px; height: 26px; }
 [data-region="answers"] > b { color: ${b.initial.attack}; font-weight: 700; }

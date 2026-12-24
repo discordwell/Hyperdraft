@@ -8,7 +8,7 @@ import {
   needsTarget, opsIn, playCard, playCost, pushEffect, resume, runEffect, runFoeActed, runFoeActs, showMove, staticsOf, statusTableOf, targetsOf, toHandOrDiscard, touchable, 
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
-import { ASIDE, FALL, PAST } from "./beasts/own.ts";
+import { ASIDE, FALL, PAST, SURE } from "./beasts/own.ts";
 import { MOULT } from "./kinds.ts";
 import { cardWords, lineWords } from "./words.ts";
 
@@ -392,13 +392,13 @@ const willDo = (es: EncSim, s: Fight, card: CardUid, foe: EnemyUid): boolean => 
 /** The attacks in what a foe is about to do, as things stand. */
 const attacksOf = (es: EncSim, effect: Effect, ctx: EffectCtx): Extract<Op, { readonly op: "attack" }>[] =>
   effect.flatMap((op) => (op.op === "if" ? attacksOf(es, evalCondition(es, op.cond, ctx) ? op.then : op.else, ctx) : op.op === "attack" ? [attackNow(es, op, ctx)] : []));
-/** How often one hit of this foe's has to miss her before it is over: twice where it hits again (beasts/loy.ts `again`). */
-function missesOf(es: EncSim, foe: EnemyUid): number {
-  const e = enemyByUid(es, foe), of = e === null || e === undefined ? undefined : (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly rules?: readonly { readonly is: string }[] } | undefined);
-  return of?.rules?.some((r) => r.is === "again") === true ? 2 : 1;
-}
-/** What will come at her as this turn ends, hit by hit: what is turned aside does not, the hurdle halves it, and the next hits that miss are none. `foes`: were these all of them. */
-function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.enemies): number[] {
+/** Whether the first hit of this foe's move is one that nothing but her Shell stops (beasts/loy.ts `knows`). */
+export const findsHer = (es: EncSim, foe: EnemyUid): boolean => {
+  const e = enemyByUid(es, foe), of = e === null ? undefined : (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly rules?: readonly { readonly is: string }[] } | undefined);
+  return of?.rules?.some((r) => r.is === "knows") === true;
+};
+/** What will come at her as this turn ends, hit by hit: what is turned aside does not, the hurdle halves it, and the next hits that miss are none. `foes`: were these all of them. `past`: without those that no cast in front of her stops. */
+function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.enemies, past = false): number[] {
   const f = hitFactors(es.game.content.tuning);
   let { slip } = s;
   return foes.flatMap((e) => {
@@ -408,9 +408,10 @@ function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.en
     return attacksOf(es, actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty).effect, ctx).flatMap((op) => {
       const hit = computeHit(foeDeals(es, ctx.source, evalAmount(es, op.amount, ctx)), e.statuses, es.enc.player.statuses, isAttack(ctx.source, "attack"), f, statusTableOf(es.game));
       return Array.from({ length: Math.max(0, evalAmount(es, op.times, ctx)) }, () => (s.wedge === 1 ? Math.floor(hit / 2) : hit));
-    }).filter(() => {
-      const needs = missesOf(es, e.uid), misses = slip >= needs;
-      slip = Math.max(0, slip - needs);
+    }).filter((_, i) => {
+      if (i === 0 && findsHer(es, e.uid)) return !past;
+      const misses = slip > 0;
+      slip = Math.max(0, slip - 1);
       return !misses;
     });
   });
@@ -419,7 +420,7 @@ function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.en
 /** The hurdle halves what the foes do as her turn ends now. */
 const hurdled = (es: EncSim, s: Fight): boolean => soft(es) && s.wedge === 0 && holdsRule(es, "wedge");
 /** What of this foe's blow meets the cast in front of her, were her turn to end as things stand. */
-export const atCast = (es: EncSim, s: Fight, e: EnemyState): number => hitsAtHer(es, hurdled(es, s) ? { ...s, wedge: 1 } : s, [e]).reduce((n, hit) => n + hit, 0);
+export const atCast = (es: EncSim, s: Fight, e: EnemyState): number => hitsAtHer(es, hurdled(es, s) ? { ...s, wedge: 1 } : s, [e], true).reduce((n, hit) => n + hit, 0);
 
 /** A shell with `hp` Shell in it stands in front of her, with what stands there already. */
 function standUp(es: EncSim, s: Fight, hp: number, says: string): void {
@@ -475,7 +476,7 @@ const barelyNow = (es: EncSim): number => (soft(es) && es.enc.player.statuses.gr
 /** A foe's hit that nothing before her has stopped: what of it is over her Shell takes a limb, or no more than so much, or waits. */
 export function arrives(es: EncSim, s: Fight, hit: IncomingHit, pass: number, amount: number): HitAnswer {
   const block = !s.chin && !hit.flags.includes(FALL), stops = block && !hit.flags.includes(PAST) ? es.enc.player.block : 0;
-  if (pass > stops && s.better > 0 && limbsOf(s) > 1) {
+  if (pass > stops && s.better > 0 && limbsOf(s) > 1 && !hit.flags.includes(SURE)) {
     s.better -= 1;
     loseLimb(es, s, hit.source.src === "enemy" ? hit.source.enemy : null);
     return { pass: 0, block, amount };
@@ -1056,16 +1057,16 @@ const mechanic: Mechanic<Fight & Json> = {
       if (to !== undefined) return { pass: hit.amount, block: true, to };
     }
     const amount = s.wedge === 1 ? Math.floor(hit.amount / 2) : hit.amount;
-    for (let left = from === null ? 1 : missesOf(es, from); s.slip > 0; ) {
+    const sure = hit.flags.includes(SURE);
+    if (sure && (s.slip > 0 || s.stand !== null || s.decoys.length > 0 || s.better > 0)) emitMech(es, MOULT, "knows", amount, () => "Loy knows where to hit you.", foe);
+    if (s.slip > 0 && !sure) {
       s.slip -= 1;
       emitMech(es, MOULT, "missed", amount, () => "It misses.", foe);
       later(es, s, "missed", amount, foe);
-      left -= 1;
-      if (left === 0) return { pass: 0, block: true, amount: 0 };
-      emitMech(es, MOULT, "again", amount, () => "It hits again.", foe);
+      return { pass: 0, block: true, amount: 0 };
     }
-    const pass = onCast(es, s, amount);
-    if (pass > 0 && s.decoys.length > 0 && whyStuck(es, s) === null) {
+    const pass = sure ? amount : onCast(es, s, amount);
+    if (pass > 0 && s.decoys.length > 0 && !sure && whyStuck(es, s) === null) {
       const falls = s.decoys.shift() === 2;
       const shed = es.enc.player.block;
       climbs(es, "moult");
