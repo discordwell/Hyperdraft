@@ -1,8 +1,8 @@
 // End-of-turn spending (rules 21-29, 7, 10, 167) and Fill (rule 38).
 // Unit: case track (U3).
 
-import type { CardSymbol, CardUid, EncSim, HandCard, SentTo, StepKey, StepState, Payroll, Sym, Tuning } from "@yard/core";
-import { callWave, canPractise, choosable, defeatEnemy, effectiveSymbols, faceOf, firstSeen, hasStatic, inSymbolOrder, lying, noteSpent, openSteps, provoke, putAway, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
+import type { CardSymbol, CardUid, EncSim, EventLog, HandCard, SentTo, StepKey, StepState, Payroll, Sym, Tuning } from "@yard/core";
+import { SCREEN_SEED, callWave, canPractise, choosable, cloneState, defeatEnemy, effectiveSymbols, encSim, faceOf, firstSeen, hasStatic, inSymbolOrder, lying, noteSpent, openSteps, provoke, putAway, redrawPiles, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
 import { holdable, holdsNow, planPlacementDetail, spareTake, symbolGoalOf, takeSize } from "./place.ts";
 import type { Pool, Take, Wish } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
@@ -307,18 +307,23 @@ export function fillWilds(es: EncSim, n: number, on: "case" | "optional" | "open
 /** How many of so many wilds the room lets on to the case (one knock a turn, Knock Three Times). */
 const roomLets = (es: EncSim, n: number): number => ruleOf(es)?.fills?.(es, ruleState(es), n) ?? n;
 
-/** How many of `n` wilds filled now go anywhere: on a step, held for a later one or on the optional step. The rest the room stops, or nothing here can take (rule 28). */
+/**
+ * How many of `n` wilds filled now go anywhere: on a step, on the one that the filling opens, held for a later one or on the
+ * optional step. The rest the room stops, or nothing here can take (rule 28). Where they may fill a step they are filled on
+ * a copy, for that changes what takes them. Regression (2026-12-24): Stool Pigeon said "Fill 1" with one box left at the
+ * testimony, and the second lay on Captain Royce himself, who takes any symbol once the rest is full (lays.ts).
+ */
 export function fillsNow(es: EncSim, n: number): number {
   const wilds = roomLets(es, n);
   if (wilds <= 0) return 0;
-  const { progress } = es.enc;
-  const done = defeatDoneKeys(es);
-  const hold = holdsNow(progress, done);
-  const { steps } = planPlacementDetail(progress, { symbols: [], wilds }, false, done, hold);
-  const onSteps = steps.reduce((sum, s) => sum + takeSize(s.take), 0);
-  const { symbols, wilds: waiting } = progress.held;
-  const held = hold ? takeSize(holdable(progress, { symbols, wilds: waiting + wilds - onSteps }, done)) - symbols.length - waiting : 0;
-  return onSteps + held + takeSize(spareTake(progress, { symbols: [], wilds: wilds - onSteps - held }));
+  if (openRoom(es) > wilds && openSteps(es.enc.progress).every((s) => s.def.payroll === undefined)) return wilds;
+  let lost = 0;
+  const log: EventLog = { enabled: true, emit: (e) => void (e.e === "symbolsLost" && (lost += e.wilds)), open() {}, close() {}, take: () => [] };
+  const state = cloneState(es.state, es.game);
+  redrawPiles(state, SCREEN_SEED);
+  const sim = encSim({ game: es.game, state, log });
+  const went = placePool(sim, { symbols: [], wilds }, false);
+  return sim.enc.outcome === null ? wilds - lost : went.wilds;
 }
 
 /** How many symbols the steps open now still ask. */
