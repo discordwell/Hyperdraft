@@ -410,7 +410,7 @@ const ownFight = (s: unknown): { readonly act: number | null; readonly fight: st
   return { act: typeof act === "number" ? act : null, fight: null };
 };
 
-if (process.argv[1] !== undefined && resolve(process.argv[1]) === import.meta.filename) {
+if (import.meta.main) {
   const [log, played] = process.argv.slice(2);
   let out: Facts;
   try {
