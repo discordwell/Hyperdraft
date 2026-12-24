@@ -35,7 +35,7 @@ import { makeGear } from "./gear.ts";
 import { makeHeaven } from "./heaven.ts";
 import { goesBy, makeLand } from "./land.ts";
 import { Light } from "./light.ts";
-import { lash, lashes } from "./lash.ts";
+import { Lashes, lashes } from "./lash.ts";
 import { Lost } from "./lost.ts";
 import type { Point } from "./marks.ts";
 import { Marks, thud } from "./marks.ts";
@@ -80,8 +80,6 @@ const LURCH: Readonly<Record<Size, { readonly push: number; readonly pitch: numb
   3: { push: 44, pitch: 2 * DEG, hold: 150 },
 };
 const BRACED = 0.35;
-/** Where a rider's hand is as he strikes, from the middle of his horse's feet: so far on, and up, as shares of its height. */
-const HAND = { x: 0.8, up: 0.68 } as const;
 /** How far a laid card presses its flatcar down, px at scale 1, and a carriage off the train pushes the ones beside it. */
 const CARD_PRESSES = 7;
 const TORN_PUSH = 12;
@@ -142,8 +140,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const drives = new Drives(marks);
   const signs = new Signs();
   const ropes = new Ropes();
+  const lash = new Lashes();
   back.addChild(land.back, light.root, field.back, under.root, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back, lost.back);
-  front.addChild(field.front, falls.front, pass.front, fires.front, cows.front, wide.front, lost.front, ropes.root, marks.root, land.front, smoke.front, arrival.front, signs.root, unload.front);
+  front.addChild(field.front, falls.front, pass.front, fires.front, cows.front, wide.front, lost.front, ropes.root, lash.root, marks.root, land.front, smoke.front, arrival.front, signs.root, unload.front);
   /** Each figure's own layer, parted: its drawing as its fire has it, its running gear, the plates on it, the flames on it, who rides it, what it holds. */
   const layers = new WeakMap<Container, { readonly burned: Container; readonly gear: Container; readonly plates: Container; readonly flames: Container; readonly herd: Container; readonly load: Container }>();
 
@@ -241,11 +240,6 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     const s = id === FIG.hero ? null : figure(id);
     return s === null ? met(FIG.hero) : { x: s.x, y: s.y - 0.5 * s.h };
   };
-  /** The hand a rider stretches out at the train as he strikes. */
-  const handOf = (id: FigureId, faces: StageFigure["faces"]): Point => {
-    const s = figure(id) ?? inPlace(id);
-    return s === null ? { x: 0, y: 0 } : { x: s.x + (faces === "left" ? -1 : 1) * HAND.x * s.h, y: s.y - HAND.up * s.h };
-  };
   const ground = (): number => running.rail + GROUND * (view.height - running.rail);
   /** How far a foe may run the way `dir` before it meets the next one on its rail. */
   const clearAhead = (at: Standing, dir: 1 | -1): number =>
@@ -262,7 +256,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const f = scene?.figures.find((x) => x.id === b.who);
       const at = b.at[0];
       if (f !== undefined && at !== undefined && gear.strideOf(f.art)?.throw !== undefined) ropes.throw(b.who, t, t + dur, Math.min(1, dur / WINDS_MS), () => loadOf(at), k);
-      if (f !== undefined && at !== undefined && lashes(f.art)) lash(marks, () => handOf(b.who, f.faces), () => loadOf(at), t + dur, Math.min(1, dur / WINDS_MS), k);
+      if (f !== undefined && at !== undefined && lashes(f.art)) lash.strikes(b.who, t + dur, Math.min(1, dur / WINDS_MS), () => loadOf(at), k);
     }
     else if (b.beat === "pose") {
       if (b.who === FIG.hero) played = b.pose;
@@ -421,6 +415,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         drives.clear();
         signs.clear();
         ropes.clear();
+        lash.clear();
       }
       if (running.page === "fight") for (const f of s.figures) arts.set(f.id, f.art);
       // Where she stands there at once his wreck is behind her too.
@@ -525,6 +520,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       drives.clear();
       signs.clear();
       ropes.clear();
+      lash.clear();
       fires.settle();
       cows.settle();
       wide.settle();
@@ -623,6 +619,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       marks.draw(stage, moving);
       signs.draw(stage, moving);
       ropes.clean();
+      lash.clean();
       unload.draw(going);
       if (field.on) {
         if (!moving) field.setsOff();
@@ -674,6 +671,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const whole = !aboard && gear.dress(who, at, on.gear, going, turnsAbout(art, at.art, at.pose, figure?.faces), man, ropes.loop(who, stage));
       const row = whole ? gear.strideOf(at.art) : null;
       if (row !== null) ropes.draw(who, stage, on.gear, at.pose, row);
+      if (lashes(at.art)) lash.draw(who, stage, layer, at, turnsAbout(art, at.art, at.pose, figure?.faces));
       fires.dress(who, at.art, at.pose, on.burned, on.flames, layer.pivot);
       wide.dress(who, FIG.engine, at.art, on.burned, layer.pivot);
       cows.dress(who, on.herd, layer.pivot);
@@ -708,6 +706,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       marks.root.destroy({ children: true });
       signs.destroy();
       ropes.destroy();
+      lash.destroy();
       unload.destroy();
       back.destroy({ children: true });
       front.destroy({ children: true });
