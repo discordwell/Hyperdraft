@@ -72,9 +72,10 @@ No boss has changed since these were fought, but the gods' Bailiffs have: lighte
 ## Who waits, on the map
 
 Whoever this run was dealt stands at the end of the act's road with the sign of what he does, and Lord Alabaster stands before
-his dome with the sign of the way he fights this time: from the first step, on the maps of Acts 1 and 2, until he is the last stop
-himself. Pointed at or tapped, each says his name and his place's sentence. A player's second run and every later one opens on
-this page, with her before the first stop; the very first opens in its fight.
+his dome from the first step, on the maps of Acts 1 and 2, until he is the last stop himself. Pointed at or tapped, each says his
+name and his place's sentence, so the way he fights this time is told from the first step; its sign is on his own stop, in Act 3,
+since before that it is a sign nobody can read yet. A player's second run and every later one opens on this page, with her before
+the first stop; the very first opens in its fight.
 
 ![A second run's first page](signs/map-first.jpg)
 ![Act 2, before the camp](signs/map-act2.jpg)

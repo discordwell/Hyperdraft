@@ -380,7 +380,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   training_wheels: {
     suits: (c) => rides(c.card),
-    says: (p) => `You can't wipe out, and each ride on this line adds ${p.wheelsRide} to your multiplier. It stops at ${p.timesMost}, plus ${p.timesRide} for each ride.`,
+    says: (p) => `You can't wipe out, and each ride on this line adds ${p.wheelsRide} to your multiplier. Your multiplier stops at ${p.timesMost}, plus ${p.timesRide} for each ride.`,
     did: (n) => (n > 1 ? `Stops at \u00d7${n}` : "Still up"),
     worth: (w, p) => 0.7 * w.rides + w.landings * w.ridden * p.wheelsRide * w.line * w.foe,
     reads: ["wipe-out"],
