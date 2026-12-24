@@ -3,7 +3,7 @@
 // foes, their health and their moves are content/act1.ts's; numbers here are Hard's with Regular's beside them.
 
 import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { blowsOf, enemyByUid, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
+import { andList, blowsOf, capitalize, enemyByUid, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
 import { foe } from "../../content/keys.ts";
 import { REGULAR } from "../../content/level.ts";
 import type { Kind, Landing } from "../types.ts";
@@ -248,8 +248,10 @@ const pieceOf = ({ now }: { readonly now: Pick<SpotAt["now"], "on"> }, k: Kind):
 const piecesAt = (at: Parameters<typeof pieceOf>[0], where: number): readonly Kind[] => KINDS.filter((k) => pieceOf(at, k) === where);
 /** The kinds whose pieces a card with these symbols on it would bring down, as the pool stands (`SpotTrickView.on`). */
 export const bringsDown = (on: readonly number[], puts: Readonly<Partial<Record<Kind, number>>>): readonly Kind[] => piecesAt({ now: { on: [...on] } }, UP).filter((k) => (puts[k] ?? 0) > 0);
+/** What a piece that is down does for her: said wherever it is, in the words a trick's points have everywhere. */
+export const doubles = (...kinds: readonly Kind[]): string => `the points of ${andList(kinds.map((k) => KIND_WORD[k].many))} count double`;
 /** His fight in two sentences. */
-const pieceSays = (hard: boolean): string => `The first trick of a kind drops ${pieceHits(hard)} on you. Then that kind counts double.`;
+const pieceSays = (hard: boolean): string => `The first trick of a kind drops ${pieceHits(hard)} on you. Then that kind's points double.`;
 const collectorOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "lord_collection")[0] ?? null;
 /** His health each time he gets back up, the next first (`n`: how often he has). */
 const standsYet = ({ es, now }: SpotAt): readonly number[] => COLLECTION.hp.slice(now.n + 1).map((hp) => (isHard(es) ? hp : Math.round(hp * REGULAR.hp)));
@@ -303,11 +305,13 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     // How much is left of what the shut doors put up (`n`), and the guns that are run out: as the number over it goes up.
     things: (at) => ({ plates: platesLeft(at), guns: Math.min(1, guns(at).fire / GUNS_SHOWN) }),
   },
-  // A tower at the gate with nobody in it but the iron man who strikes the bell. Its hand goes on with whatever she does.
+  // A tower at the gate with nobody in it but the iron man who strikes the bell. Its hand goes on with whatever she does. The
+  // hour is what she loses and what she lands with, and a landing uses it up: so at each turn's end it is land or ride on.
   "a1-clock": {
-    says: (hard) => (hard ? "Each trick moves the hand an hour. From turn 2 you lose the hour in health." : "Each trick moves the hand. From turn 2 you lose half the hour in health."),
-    rule: (hard) => `The hand starts at ${numberWord(CLOCK.opens)}. Each trick moves it one hour on, and after twelve comes one. From turn ${CLOCK.from} it strikes as your turn ends, whether you land or ride on: you lose ${hard ? "as much health as the hour" : "half the hour in health, rounded up"}, and Block doesn't stop it. A landing that fells it comes before it strikes.`,
-    more: "It strikes as your turn ends, and Block doesn't stop it. After twelve comes one.",
+    says: "Each trick is an hour. Hours cost you health each turn until you land them.",
+    ahead: "Each trick is an hour: a late one lands bigger but costs more health a turn, past Block. After twelve comes one.",
+    rule: `The hand starts at ${numberWord(CLOCK.opens)}. Each trick moves it one hour on, and after twelve comes one; a card that is no trick, like an Ollie, leaves it where it is. The hour is added to your multiplier. From turn ${CLOCK.from} it strikes as your turn ends, whether you land or ride on: on Hard you lose as much health as the hour, on Regular half of that, rounded up, and Block doesn't stop it. Then, if you landed, the hand drops back to ${numberWord(CLOCK.opens)}; if you rode on, it stays where it is. A landing that fells the clock comes before it strikes.`,
+    more: "Land, and the hour is added to your multiplier; then the hand drops to one, as after twelve. An Ollie doesn't move it, and Block doesn't stop the strike.",
     name: "The Hour",
     thing: "hour",
     // The hour alone: what it costs stands over the clock and on both buttons.
@@ -319,17 +323,30 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     boss: "town_clock",
     opens: ({ now }) => void (now.n = CLOCK.opens),
     joined: ({ now }) => void (now.n = nextHour(now.n)),
-    // What either end of her turn costs is heard from the strike itself, on the copy that prices it.
-    hears: (_, heard) => {
-      const struck = heard.find((h) => h.ev === LINE_EV.spotMoved && h.at === "end");
-      return struck === undefined ? null : { n: struck.n, later: true, says: struck.told, mark: costs(struck.n) };
+    adds: ({ now }) => now.n,
+    // A landing uses the hour up, one in the middle of her turn too: once it has struck, the hand drops.
+    ended: ({ now }, end) => {
+      if (end.t !== "ride") now.on = [1];
+    },
+    // What either end of her turn costs, and where that leaves the hand, is heard from the strike and the drop themselves, on the copy that prices it.
+    hears: ({ now }, heard) => {
+      const [struck, drops] = (["bell", "falls"] as const).map((thing) => heard.find((h) => h.ev === LINE_EV.spotMoved && h.thing === thing && h.at === "end"));
+      if (struck === undefined && drops === undefined) return null;
+      const after = drops?.n ?? now.n, hand = `the hand ${drops === undefined ? "stays at" : "drops back to"} ${numberWord(after)}.`;
+      return { n: struck?.n ?? after, later: true, says: struck === undefined ? capitalize(hand) : `The clock strikes: you lose ${struck.n} health, and ${hand}`, mark: { does: "costs", n: `${after}`, most: true } };
     },
     hearsLandings: true,
     turnEnds: (at) => {
-      const n = strikeOf(at);
-      if (n === 0) return;
-      moved(at.es, n, 1, () => `The clock strikes: you lose ${n} health.`, kindOf(at.es, "town_clock")[0], "bell");
-      placeCostsHer(at, n);
+      const n = strikeOf(at), tower = kindOf(at.es, "town_clock")[0];
+      if (n > 0) {
+        moved(at.es, n, 1, () => `The clock strikes: you lose ${n} health.`, tower, "bell");
+        placeCostsHer(at, n);
+      }
+      const landed = at.now.on.length > 0;
+      at.now.on = [];
+      if (!landed || at.now.n === CLOCK.opens) return;
+      at.now.n = CLOCK.opens;
+      moved(at.es, CLOCK.opens, CLOCK.opens / 12, () => `The hand drops back to ${numberWord(CLOCK.opens)}.`, tower, "falls");
     },
     at: ({ now }) => now.n / 12,
     // What a foe's sign says of his hit: the hour as it stands, and on her first turn what it would cost on her next.
@@ -627,14 +644,14 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // never thought anybody would want them down. The first time she does what one of them is for, it comes off its chain.
   "a3-collection": {
     says: pieceSays,
-    ahead: (hard) => `Your first trick of each kind drops ${pieceHits(hard)} on you unless you Block it. From the next turn that kind counts double.`,
-    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops it like any other hit. From your next turn on it stands in the pool, and every trick of that kind counts double in your landings. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he gets up once more, hangs up again what stands in the pool, and hits you that same turn with what has come loose.`,
+    ahead: (hard) => `Your first trick of each kind drops ${pieceHits(hard)} on you unless you Block it. From the next turn that kind's points double.`,
+    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops it like any other hit. From your next turn on it stands in the pool, and the points of every trick of that kind count double, of those in your line already as well. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he gets up once more, hangs up again what stands in the pool, and hits you that same turn with what has come loose.`,
     more: "Block stops a piece, and from turn 2 he hits you himself as well. When he falls he gets up once, hits you all the same, and hangs up what stands in the pool.",
     name: "The collection",
     thing: "hung",
     sign: (h, at) => {
       const up = at === null ? KINDS.length : piecesAt(at, UP).length;
-      return figure(up, [...(up === 0 ? [] : [{ does: "harder" as const, n: `+${pieceHits(h)}` }]), { does: "strikes", n: `×${COLLECTION.counts}` }]);
+      return figure(up, [...(up === 0 ? [] : [{ does: "harder" as const, n: `+${pieceHits(h)}` }]), { does: "points", n: `×${COLLECTION.counts}` }]);
     },
     pays: [],
     place: true,
@@ -649,6 +666,10 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       }
     },
     counts: (at, _, card) => (piecesAt(at, DOWN).some((k) => card.put[k] > 0) ? COLLECTION.counts : 1),
+    countsSays: (at, card) => {
+      const kind = piecesAt(at, DOWN).find((k) => card.put[k] > 0)!;
+      return `The ${PIECE[kind]} is down, so ${doubles(kind)}.`;
+    },
     // One number over his head: what he drops on her, and his own hit with it.
     attack: (at, uid, as) => {
       if (uid !== collectorOf(at)) return null;
@@ -686,7 +707,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     things: (at) => ({ [HAULS]: 0, ...Object.fromEntries(KINDS.flatMap((k) => [[`loose-${k}`, pieceOf(at, k) === UP ? 0 : 1], [`fall-${k}`, pieceOf(at, k) === DOWN || pieceOf(at, k) === FALLS ? 1 : 0]])) }),
     note: (at) => {
       const down = piecesAt(at, DOWN);
-      return down.length === 0 ? null : `${down.map((k, i) => (i === 0 ? KIND_WORD[k].many.replace(/^./, (c) => c.toUpperCase()) : KIND_WORD[k].many)).join(", ")} count double`;
+      return down.length === 0 ? null : doubles(...down);
     },
   },
   "a3-deep": DEEP_POOL,

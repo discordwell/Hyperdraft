@@ -624,7 +624,7 @@ export function inPlayRect(l: Pick<FightLayout, "stage" | "foes" | "hero" | "ker
   const said = saidRect(l, box);
   return { ...said, y: Math.max(said.y, under + GAP), h: IN_PLAY_H };
 }
-const IN_PLAY_H = 30;
+export const IN_PLAY_H = 30;
 /** Where a line is said with `n` Styles in play: in their row's place (`r`), or under it. */
 export const saidUnder = (r: Rect, n: number, h: number): Rect => ({ ...r, y: n === 0 ? r.y : r.y + IN_PLAY_H + GAP, h });
 
@@ -957,7 +957,8 @@ export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?:
   const { word, plus } = c.tierMark;
   const own = pointsSaid(c.text);
   const { symbols, takes } = signsOf(c, her, uid);
-  const signs = signsPinned(symbols, c.text, own, takes);
+  const now = her?.brings?.[uid], raised = own !== null && now?.from != null && now.times > 0;
+  const signs = signsPinned(symbols, c.text, raised ? { ...own, up: now.from } : own, takes);
   const face = {
     uid,
     id: c.card as string,
@@ -1247,6 +1248,9 @@ const standsChips = (e: Pick<EnemyView, "traits">, enc: Pick<EncounterView, "mec
     const key = t.id === NO_PART ? (enc.mech as Partial<FightMech> | undefined)?.line?.spot.trick?.key : undefined, glyph = key === undefined ? STANDS[t.id] : notThingGlyph(rowOf(key)!.thing);
     return glyph === undefined ? [] : [{ glyph, n: t.n === undefined ? null : glyph === "health" ? -t.n : t.n, times: 1, tip: t.id === NO_PART ? t.says : `${t.name}. ${t.says}`, ...(t.id === "strikes_next" ? { later: true as const } : {}) }];
   });
+
+/** Whether what the place takes of her health stands over him: the hour the Town Clock strikes. */
+export const takesHealth = (e: Pick<EnemyView, "traits">): boolean => (e.traits ?? []).some((t) => STANDS[t.id] === "health");
 
 /** One who waits in a queue doesn't hit, and there is no saying for how many turns; beside it what he will hit for at its front. */
 const inLineChips = (t: FoeTrait): IntentChip[] => [{ glyph: "spares" as const, n: null, times: 1, tip: `${t.name}. ${t.says}` }, ...(t.n === undefined ? [] : [{ glyph: "hit" as const, n: t.n, times: 1, tip: `${t.name}. ${t.says}`, later: true as const }])];

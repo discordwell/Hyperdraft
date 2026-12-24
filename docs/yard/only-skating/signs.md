@@ -107,6 +107,7 @@ What a rule does is one of these, always with the same picture. The first three 
 | spares | he does not hit her this turn | the red splash that is every hit, struck out (`client/skin/splash.ts`) |
 | over | the fight is over | new: a chequered flag |
 | strikes | it hits them, for so much | new: a man and the blow on him |
+| points | the points of one kind of trick, so many times over | the sign points have in the wiki: the line |
 | nobody | nobody else comes in | `arrive` with the red ring |
 | comes | one more comes in | `arrive` |
 | out | one is out of the fight | `flee` |
@@ -138,7 +139,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | Pressed Men | `doors` | 2: his men still up | a landing that fells the Sergeant with one of them up | **over**; **gate** −100, 50 for each of them, off whoever waits at the gate | health off whoever waits at the gate |
 | The Holy Stair | `steps` | =1: tricks a landing must have | exactly one trick on the line | none: it only pays | a second card |
 | Sisters on the Stair | `flight` | >24: the landing to beat, once there is one; before that 0/3 | a landing bigger than that | none: it only pays | a Throw |
-| The Wrights' Shrine | `wheels` | 2/3: tricks on the line, of the three it wants | three or more, first and last of one kind | none: it only pays | 25 coin |
+| The Wrights' Shrine | `wheels` | 2/3: tricks on the line, of the three it wants, and beside it the kind they have to end with; with three and another kind last it stays 2/3, in red | three or more, first and last of one kind | none: it only pays | 25 coin |
 | Wrights | `wheel` | 2: turns he must still stand; his picture of her trick once he has it | he has it | **takes a trick**, until he has one | a Fix |
 | Wanted | `poster` | none | while she has not played the kind | **not here** (a flip); **does not hit** | a free first turn at every Provost this act |
 | The Bell Tower | `great-bell` | 3: bells still up (their own numbers are chalked on them) | one, two or three tricks on the line, and that bell still up | **hits them** 18 | one more part to pick from at the next hard fight |
@@ -203,7 +204,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | Private View | `cloth` | the kind her bar has most of, and by how many; none while two are level | in the colour of a loss while this line would clear the room | what clearing it costs with the bar as it is: **health** −16, **coin** 50 or **short** 2 |  |
 | Lord Alabaster, The Clean Floor | `marks` | 2/4: marks on his floor, of those it wants before she can land on him; from then on only how many | it has them | **hits them** 160, 80 a mark, as the turn ends; **health** −2, 1 a mark, 2 on the last floor |  |
 | Lord Alabaster, The Deep End | `deep` | ×2: what the step she is on counts, for her landing and his blow alike | on every step under the first | **hits them** harder, **you** harder, **costs you health** −4, what a landing's sand takes past her Block, from turn 2; RIDE ON has the next step's ×3 and its own sand |  |
-| Lord Alabaster, The Collection | `hung` | 4: pieces of the park still over the pool | never | **harder** +25, a piece that falls, while one hangs; **hits them** ×2, a kind whose piece is down |  |
+| Lord Alabaster, The Collection | `hung` | 4: pieces of the park still over the pool | never | **harder** +25, a piece that falls, while one hangs; **points** ×2, those of a kind whose piece is down |  |
 
 ### The Last Park
 

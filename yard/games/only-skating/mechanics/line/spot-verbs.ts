@@ -133,8 +133,12 @@ export type SpotRow = {
   readonly joined?: (at: SpotAt) => void;
   /** How many times over a trick's points count in a landing here, on this foe or on nobody yet: 0 for not at all. */
   readonly counts?: (at: SpotAt, foe: number | null, card: LineCard) => number;
+  /** Why a trick counts so here, in a sentence, for a card in her hand. */
+  readonly countsSays?: (at: SpotAt, card: LineCard) => string;
   /** How many times over a whole landing counts here as the fight stands, and what for ("on step 3"): 1 for as it is. */
   readonly multiplies?: (at: SpotAt) => { readonly n: number; readonly words: string };
+  /** What the place adds to the line's multiplier as the fight stands: a part of the sum like any other, in its own sign. */
+  readonly adds?: (at: SpotAt) => number;
   /** Nobody closes in on a ride from the line as it stands. */
   readonly quiet?: (at: SpotAt) => boolean;
   /** No landing can be named on him, nor run on to him. */

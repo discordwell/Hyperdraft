@@ -1,9 +1,6 @@
 // What a fight waits for before the page gives way to it, and what is fetched ahead so that it need not: behind the title,
-// once the city is here (skin/site.tsx), come the map where her run opens on it, the sets of the fights a run opens with,
-// her body and those of who stands in those fights beside what is still before her of the story, the kerb and her first
-// cards, and the bodies of the tutorial, which come before the fights' where nobody has played yet: there TUTORIAL is the
-// lit button. Until these are here nothing of a later minute is fetched:
-// not the wiki, not the track, no other picture.
+// once the city is here (skin/site.tsx), comes the first minute (`firstMinute`), and beside it what is still before her of
+// the story. Until these are here nothing of a later minute is fetched: not the wiki, not the track, no other picture.
 
 import { useEffect } from "react";
 import { sparing } from "../../../packages/shell/src/art/ahead.ts";
@@ -15,7 +12,8 @@ import { FIGHTS } from "../content/keys.ts";
 import { bodiesAt, bodiesOf } from "./bodies.ts";
 import { pageNeeds } from "./laid.tsx";
 import { LESSON_FIGHTS, LESSON_FOES } from "./lesson.ts";
-import { firstPictures, headsOf, neverPlayed, picturesOf } from "./next.ts";
+import { lessonFirst } from "./newcomer.ts";
+import { firstPictures, headsOf, picturesOf } from "./next.ts";
 import type { Shape } from "./shape.tsx";
 import { comesFirst, fightNeeds, wantBodies, wantBodiesSoon, wantSets } from "./skin/site.tsx";
 import type { SpotId } from "./spots.ts";
@@ -34,36 +32,58 @@ export const FIRST_SPOTS: readonly SpotId[] = spotsOf(
 
 const HERS = bodiesOf(["player"]);
 /** What the first fights stand on and in, and what the tutorial does. */
-const FIGHT = { spots: FIRST_SPOTS, bodies: FIRST_SPOTS.flatMap(bodiesAt) } as const;
-const TUTORIAL = { spots: spotsOf(LESSON_FIGHTS), bodies: bodiesOf(LESSON_FOES) } as const;
+const FIGHT = { name: "the fight", spots: FIRST_SPOTS, bodies: FIRST_SPOTS.flatMap(bodiesAt) } as const;
+const TUTORIAL = { name: "the tutorial", spots: spotsOf(LESSON_FIGHTS), bodies: bodiesOf(LESSON_FOES) } as const;
 
+const missing = (list: readonly (string | null)[]): readonly string[] => list.filter((url): url is string => url !== null && !hasCome(url));
+
+type Errand = { readonly name: string; readonly go: () => Promise<unknown> };
 /**
- * The first minute, nearest first: the bodies of her first fight, hers before the others', and beside them the story,
- * picture by picture, for she may be past it before the next (one that does not come is left to the page that draws it);
- * then the kerb and her cards, and the tutorial's bodies. The bodies are most of what a slow line brings in that minute,
- * and whoever reads the story and goes on at once shall meet them. Where nobody has played yet the tutorial's come first.
+ * The first minute as she stands now, in errands, nearest first: the map; the place of her first fight with her body and the
+ * kerb; those who stand there with her, and her cards; and the tutorial's place and bodies, which come before the fight's as
+ * long as TUTORIAL is the lit button. The bodies are most of what a slow line brings in that minute, and whoever reads the
+ * story and goes on at once shall meet them. The fight waits for them and not for the kerb, which is a fifth of one of them:
+ * it comes before the others' or it is a row of holes. What is of one errand is asked for at once, or the line would stand
+ * idle for the way there and back between two.
  */
+function firstMinute(): readonly Errand[] {
+  const { map, kerb, cards } = firstPictures();
+  const drawn = (list: readonly (string | null)[]): Promise<unknown> | undefined => (sparing() ? undefined : preloadArt(missing(list)));
+  const errandsOf = (of: typeof FIGHT | typeof TUTORIAL): readonly Errand[] => [
+    { name: `the place of ${of.name}`, go: () => Promise.all([wantSets(of.spots), wantBodiesSoon(HERS), drawn(kerb)]) },
+    { name: `who is in ${of.name}`, go: () => Promise.all([wantBodiesSoon(of.bodies), drawn(of === FIGHT ? cards : [])]) },
+  ];
+  const [now, then] = lessonFirst() ? [TUTORIAL, FIGHT] : [FIGHT, TUTORIAL];
+  return [
+    { name: "the map", go: async () => drawn(map) },
+    ...errandsOf(now),
+    // A slow line has brought a first copy of her; the title stands her in the whole one.
+    ...(sparing() ? [] : [...errandsOf(then), { name: "all of her", go: () => wantBodies(HERS) }]),
+  ];
+}
+
+/** Beside the bodies the story, picture by picture, for she may be past it before the next; one that does not come is left to the page that draws it. */
+async function story(): Promise<void> {
+  const asked = new Set<string>();
+  for (;;) {
+    const url = missing(firstPictures().story).find((u) => !asked.has(u));
+    if (url === undefined || sparing()) return;
+    asked.add(url);
+    await preloadArt([url]);
+  }
+}
+
 comesFirst(
   later(async () => {
-    const asked = new Set<string>();
-    const left = (list: readonly (string | null)[]): readonly string[] => list.filter((url): url is string => url !== null && !hasCome(url) && !asked.has(url));
-    const [now, then] = neverPlayed() ? [TUTORIAL, FIGHT] : [FIGHT, TUTORIAL];
-    if (!sparing()) await preloadArt(left(firstPictures().map));
-    await wantSets(now.spots);
-    const bodies = wantBodiesSoon([...HERS, ...now.bodies]);
-    if (!sparing()) {
-      for (let url = left(firstPictures().story)[0]; url !== undefined; url = left(firstPictures().story)[0]) {
-        asked.add(url);
-        await preloadArt([url]);
-      }
+    const gone = new Set<string>();
+    let told: Promise<void> | null = null;
+    // Asked anew before each: she may have pressed REGULAR since, and then nothing of the tutorial comes before her fight.
+    for (let next = firstMinute()[0]; next !== undefined; next = firstMinute().find((e) => !gone.has(e.name))) {
+      if (next.name !== "the map") told ??= story();
+      gone.add(next.name);
+      await next.go();
     }
-    await bodies;
-    if (sparing()) return true;
-    await preloadArt(left(firstPictures().fight));
-    await wantSets(then.spots);
-    await wantBodiesSoon(then.bodies);
-    // A slow line has brought a first copy of her; the title stands her in the whole one.
-    await wantBodies(HERS);
+    await told;
     return true;
   }),
 );
@@ -74,7 +94,7 @@ export function useNextRun(): void {
     void (async () => {
       await wantSets(FIGHT.spots);
       await wantBodiesSoon([...HERS, ...FIGHT.bodies]);
-      if (!sparing()) await preloadArt([...firstPictures().map, ...firstPictures().fight].filter((url): url is string => url !== null && !hasCome(url)));
+      if (!sparing()) await preloadArt(missing([...firstPictures().map, ...firstPictures().kerb, ...firstPictures().cards]));
     })();
   }, []);
 }
@@ -84,7 +104,7 @@ let waited: string | null = null;
 /** The fight whose cards were asked for last. */
 let dealt: string | null = null;
 
-/** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), and a fight with its place and who is in it. Its cards are dealt a second after it comes: their pictures and the heads of who comes are asked for beside all that, and nothing waits for them. */
+/** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), and a fight with its place and who is in it. Its cards are dealt a second after it comes: their pictures, the kerb's and the heads of who comes are asked for beside all that, and nothing waits for them. */
 export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
   const drawn = pageNeeds(page);
   const enc = page.split(":")[0] === "fight" ? encounterOf(obs) : null;
@@ -96,7 +116,7 @@ export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
   if (dealt !== fight) {
     dealt = fight;
     const foes = [enc.enemies, ...(caseAt({ case: String(enc.case.id) })?.waves ?? []).map((w) => w.enemies)].flat().map((e) => String(e.enemy));
-    if (!sparing()) void preloadArt([...headsOf(foes), ...picturesOf(enc.hand)].filter((url) => !hasCome(url)));
+    if (!sparing()) void preloadArt(missing([...headsOf(foes), ...firstPictures().kerb, ...picturesOf(enc.hand)]));
   }
   return drawn === null ? parts : Promise.all([drawn, parts]);
 };
