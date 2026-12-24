@@ -79,6 +79,8 @@ const BACK = `[data-turn-from^="service:"]`;
 const PAGE = '[data-region="app"]', LIST = '[data-region="way-back"]', BAR = `:is([data-region="kerb"], [data-region="tail"], [data-region="corner"], ${LIST})`;
 /** The turns whose picture of what goes would take the signs along, or lie over them: there they are a picture of their own, on top. */
 const SIGNED = `:is(${within}, html[data-turn-from^="drawer:"])`;
+/** The chalk line along the foot of a page that waits (`waits`), px. */
+const CHALK = 6;
 const pages = `
 ${within}${OLD} { animation: skate-goes var(--turn-ms) ${CURVE.ride} both; clip-path: inset(0 0 var(--kerb-h, 0px) 0); }
 ${within} ${PAGE} { animation: skate-comes var(--turn-ms) ${CURVE.ride} both; }
@@ -86,6 +88,8 @@ ${within} ${BAR} { animation: skate-comes var(--turn-ms) ${CURVE.ride} both; --f
 ${within}${BACK}${OLD} { --off: 72px; }
 ${within}${BACK} ${PAGE} { --from: -40px; }
 ${within}${BACK} ${BAR} { --from: 40px; }
+/* While the page that comes is waited for, the one that goes is the page: whole, down to the chalk line at its foot. */
+html[data-waits]${OLD} { clip-path: inset(0 0 ${CHALK}px 0) !important; }
 /* The list's picture lies on the live one until the turn is over, or goes with it: in the page's own it would slide off beside it. */
 html[data-goes-from] ${LIST} > .tip { view-transition-name: skate-list; }
 html:has(${LIST})::view-transition-old(skate-list) { animation: none; }
@@ -140,7 +144,7 @@ const LONGER = 400;
 const waits = `
 html[data-waits] :is([data-rides] > img, [data-cover-still]) { animation: skate-rolls 520ms ease-in-out infinite alternate; }
 @keyframes skate-rolls { from { translate: -4px 0; } to { translate: 7px 0; } }
-html[data-waits] body::after { content: ""; position: fixed; inset: auto auto 0 0; width: 300vw; height: 6px; background: linear-gradient(to right, transparent 34%, var(--hot) 48% 52%, transparent 66%); will-change: translate; animation: skate-on-its-way 1300ms linear ${LONGER}ms infinite both; pointer-events: none; }
+html[data-waits] body::after { content: ""; position: fixed; inset: auto auto 0 0; width: 300vw; height: ${CHALK}px; background: linear-gradient(to right, transparent 34%, var(--hot) 48% 52%, transparent 66%); will-change: translate; animation: skate-on-its-way 1300ms linear ${LONGER}ms infinite both; pointer-events: none; }
 @keyframes skate-on-its-way { from { translate: -200vw 0; } to { translate: 0 0; } }
 `;
 
