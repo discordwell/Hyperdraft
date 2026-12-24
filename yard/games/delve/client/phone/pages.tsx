@@ -810,36 +810,6 @@ export function phoneNightLayout(size: Size, need: { readonly cards: number; rea
 /** Its Back's width. */
 const NIGHT_BACK_W = 96;
 
-// ---- the title --------------------------------------------------------------------------------------------------------
-
-/**
- * The title's h1 on a phone (theatre.tsx's `.mine-title h1` is 70 px on the desk): the game's name stands in one line of the
- * narrowest phone's column at 32, and its story's width.
- */
-export const TITLE_PX = 32;
-export const TITLE_STORY_W = 300;
-
-/**
- * The title (the shell's page, app/Title.tsx, on delve's Descent and its `mineStyle`): the words in a column at the
- * left, over the veil's dark side, Wren on the right where the Descent stands her (`titleX` 0.45 of the camera's half).
- */
-export function phoneTitleLayout(size: Size, need: { readonly buttons: number; readonly storyChars: number }): Page {
-  const colW = Math.max(TITLE_STORY_W + 24, Math.round(size.w * 0.46));
-  const storyH = Math.ceil(textW(need.storyChars, 13) / TITLE_STORY_W + 1) * lineH(13);
-  // The gaps close up on a short phone (a phone's Chrome, 300 tall) so three buttons stand under the story.
-  const gap = size.h < 340 ? 6 : 12;
-  const bgap = size.h < 340 ? 4 : 8;
-  const h = lineH(TITLE_PX) + gap + storyH + gap + need.buttons * TAP + (need.buttons - 1) * bgap;
-  let y = Math.max(FOOT, Math.round((size.h - h) / 2));
-  const parts: Part[] = [part("column", "area", { x: 0, y: 0, w: colW, h: size.h }), part("wren", "picture", { x: colW, y: 0, w: size.w - colW, h: size.h }, { layer: -1 })];
-  parts.push(part("title", "words", { x: 24, y, w: colW - 48, h: lineH(TITLE_PX) }, { in: "column", px: TITLE_PX }));
-  y += lineH(TITLE_PX) + gap;
-  parts.push(part("story", "words", { x: 24, y, w: TITLE_STORY_W, h: storyH }, { in: "column", px: 13 }));
-  y += storyH + gap;
-  for (let i = 0; i < need.buttons; i++) parts.push(part(`button ${i + 1}`, "control", { x: 24, y: y + i * (TAP + bgap), w: 240, h: TAP }, { in: "column", px: 14 }));
-  return { size, parts };
-}
-
 // ---- the drawers ----------------------------------------------------------------------------------------------------
 
 /** A card in a drawer: its name in two lines at 12 px and its width's and tier's marks, a tab as the hand's. */

@@ -153,8 +153,7 @@ function leaving(way: Way, form: (typeof FORMS)[number]): { readonly was: Read; 
 
 const WAYS = between();
 const add = (name: string, way: Way): void => void WAYS.set(name, way);
-add("title, to the new run", { from: null, leaves: { kind: "newRunPage" } });
-add("newRun, to the run", { from: null, first: [{ kind: "newRunPage" }], leaves: { kind: "newRun", difficulty: "regular", variant: null } });
+add("title, to the run", { from: null, leaves: { kind: "newRun", difficulty: "regular", variant: null } });
 // With one way on she goes straight into the fight, with no map between.
 const OPENING = saveOf("opening");
 add("reward:card, takeCard and into the fight", { from: OPENING, leaves: engine.observe(OPENING).legal.find((l) => (l.key as string).startsWith("takeCard:"))!.key });
@@ -167,7 +166,7 @@ const LOST = lastWork(FRAMES.find((f) => inFight((f.save as DelveState).inner))!
 add("fight, lost", LOST);
 add("fight, the run won", WON);
 add("ending of a lost run, to the title", { ...LOST, first: [KEY.work], leaves: { kind: "title" } });
-add("ending of a won run, to the new run", { ...WON, first: [KEY.work], leaves: { kind: "newRunPage" } });
+add("ending of a won run, to the next run", { ...WON, first: [KEY.work], leaves: { kind: "newRun", difficulty: "hard", variant: null } });
 const NIGHT = WAYS.get("rest, offDuty rest")!, slept = storeOf(NIGHT.from);
 press(slept, NIGHT.leaves);
 slept.settleNow();

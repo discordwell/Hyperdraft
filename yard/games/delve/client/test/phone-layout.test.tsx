@@ -27,7 +27,7 @@ import { PICKED_TOP, SMALL, pickedAt, smallName, smallTall } from "../phone/smal
 import { nameEms } from "../type.ts";
 import { onMap } from "../frame/herself.tsx";
 import { EVENTS } from "../../content/events.ts";
-import { DRAWER_TAB, MAP_STOP, besideOffer, PAIRS_LINES_H, SHELF_CUT, phoneEventLayout, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
+import { DRAWER_TAB, MAP_STOP, besideOffer, PAIRS_LINES_H, SHELF_CUT, phoneEventLayout, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { PAST, phoneRoom } from "../frame/room.ts";
 import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
@@ -438,7 +438,6 @@ describe("the pages on a phone", () => {
 
   it("keeps the title and the drawers whole", () => {
     for (const s of SIZES) {
-      keep(phoneTitleLayout(s, { buttons: 3, storyChars: 160 }), "the title");
       for (const cards of [0, 10, 40]) {
         const d = phoneDrawerLayout(s, { cards, stats: false });
         keep(d, `a drawer of ${cards}`);

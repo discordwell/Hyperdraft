@@ -33,6 +33,7 @@ import { ANSWERS_CSS } from "./answers.ts";
 import { NO_CSS, watchNo } from "./no.ts";
 import { blockCss } from "./blocks.ts";
 import { goesOn, runSaid, views } from "./views.tsx";
+import { HARD_SAYS } from "../content/second.ts";
 import { hardLine } from "./hard.ts";
 import { GUIDE_CSS, cardFace, cardPicture, tutorial, upgradesOf, why } from "./wiki.tsx";
 import { boards } from "./lesson.ts";
@@ -130,7 +131,7 @@ export default defineGame<Shape>({
   id,
   ns: namespaceOf(id),
   // The game's terms (the YARD kit's design 2.1; wiki/terms.ts, the lane's registry): every sentence drawn marks them.
-  words: { ...words, terms, hard: hardLine(game) },
+  words: { ...words, terms, hard: hardLine(game), starts: { hard: HARD_SAYS } },
   // The in-game wiki's parts, each card's upgrades and the first fight's guide (client/wiki.tsx).
   wiki: { cardFace, cardPicture, meant: meantBy, why },
   upgradesOf: (face, m) => upgradesOf(face, m),
