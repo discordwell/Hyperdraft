@@ -191,6 +191,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "one-two-him", q: "Can the card beside The Old One-Two go on the man himself?", a: "Yes, once every other step is full, and past your spend limit too. If that is enough, the case closes there and then.", also: ["old one-two on Captain Royce", "can the old one-two close the case"] },
     { id: "one-two-hunch", q: "Does the card I spend with The Old One-Two count for Hunch?", a: "Yes. Its symbols are counted with those of the cards you spend at the end of the turn.", also: ["old one-two and hunch", "does the extra card count as spent", "do its symbols count for 4 different symbols"] },
   ],
+  "c:crack_wise": [
+    { id: "crack-who", q: `Which enemies does ${card("crack_wise")} make attack me?`, a: "Everybody about to do anything else: block, drink, call for more people, spoil the case. What he meant to do is lost. One who has just come in, who Hesitates or who never attacks keeps his move.", also: ["what does crack wise do", "does crack wise work on an enemy that blocks", "crack wise on someone who just came in"] },
+    { id: "crack-next", q: `What does an enemy do the turn after ${card("crack_wise")}?`, a: "The attack that came next for him anyway. So he can hit you with the same one twice running.", also: ["does crack wise use up his next attack", "what comes after crack wise"] },
+  ],
   "c:drunk_and_disorderly": [
     { id: "disorderly-miss", q: `Does an Attack that hits everybody with ${card("drunk_and_disorderly")} still count as a miss?`, a: `Yes. ${relic("bootleggers_truck")} and ${card("ricochet")} still go off. Only the damage is another: it hits every enemy.`, also: ["drunk and disorderly with ricochet", "is it still a miss for bootlegger's truck", "what happens to a miss with drunk and disorderly"] },
     { id: "disorderly-sober", q: `Is ${card("drunk_and_disorderly")} any use when I am sober?`, a: `No. Nothing misses below ${MISS_FROM} Drunk, and with ${relic("iron_liver")} nothing misses at all.`, also: ["drunk and disorderly without drinks", "does drunk and disorderly work with iron liver", "when is drunk and disorderly bad"] },

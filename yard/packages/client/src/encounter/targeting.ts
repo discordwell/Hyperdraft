@@ -112,6 +112,14 @@ export function hpCuts(session: Session | null, options: readonly PlayOption[]):
   return out;
 }
 
+/** The enemies a card that names nobody gives another blow to than they show (Crack Wise): their new numbers show while it is only raised. */
+export function provoked(session: Session | null, options: readonly PlayOption[]): Set<number> {
+  const out = new Set<number>();
+  const only = options.length === 1 && options[0]!.target === null ? options[0]! : null;
+  for (const { e } of session === null || only === null ? [] : eventsOf(session.previewPlay(only.key)?.events ?? [])) if (e.e === "intent" && e.actor !== null && !e.hesitate) out.add(e.actor);
+  return out;
+}
+
 /** How many symbols lie on each step a play puts any on, after it (a Fill, The Old One-Two's neighbour). */
 export function putOn(session: Session | null, options: readonly PlayOption[]): Map<StepKey, number> {
   const out = new Map<StepKey, number>();
