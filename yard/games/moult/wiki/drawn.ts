@@ -83,7 +83,7 @@ const LOOKS: Readonly<Record<string, string>> = {
   inYou: "a red bug in somebody's chest",
   bare: "two empty hands",
   order: "a scroll, an open letter",
-  orderNext: "a rolled scroll",
+  orderStill: "a rolled scroll",
   strikesFirst: "an egg in an egg cup",
   winds: "two pale claws with red edges, open pincers",
   lies: "a bug on its back, legs in the air",

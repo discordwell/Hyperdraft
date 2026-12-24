@@ -201,7 +201,7 @@ const STATES: GlyphSet = {
   // Where it comes down.
   leg: { svg: line("M12 4A8 8 0 1 1 11.99 4ZM12 0.8V7M12 17V23.2M0.8 12H7M17 12H23.2", 2.2) + cut(round(12, 12, 2)), title: "Where it comes down" },
   order: { svg: cut(BUBBLE + SHOUT), title: "Its order" },
-  orderNext: { svg: line("M2.8 4H21.2V15H12.2L8 19.6V15H2.8Z", 2) + cut("M7 8.4H17V10.8H7Z"), title: "Its next order" },
+  orderStill: { svg: line("M2.8 4H21.2V15H12.2L8 19.6V15H2.8Z", 2) + cut("M7 8.4H17V10.8H7Z"), title: "Its last order" },
   knees: { svg: cut(round(9.8, 4, 3)) + line("M9.8 8V15.2H17.6V22.8M9.8 14.4L7 21.2H1.4", 3.2), title: "On its knees" },
   // The same, split where she got out of it.
   toCast: { svg: cut("M0.8 10.4H4.4V7.4L9 12L4.4 16.6V13.6H0.8ZM15 2.6L14 7.4L16 11.4L13.8 15.6L15.6 21.4C11.8 19.6 10.2 16 10.2 12S11.6 4.4 15 2.6ZM18.6 2.6C22 4.4 23.4 8 23.4 12S21.8 19.6 18 21.4L16.6 16L18.8 11.4L16.8 7Z"), title: "Runs for your old shell" },

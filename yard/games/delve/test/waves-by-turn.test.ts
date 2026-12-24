@@ -1,7 +1,7 @@
 // The second waves that come by a set turn whether the first has fallen or not (as asked, 2026-12-22): Stone Hounds,
 // Miner, Hound and Mender and Shell and Eel. A strong row felled the first wave and then met the second alone, so the three rooms
 // cost 3 to 9 health on Hard. Nobody strikes before the player has had a whole turn with the blow in sight. The fights here
-// are Hard's, where the Hound and the Mender are there by turn two (as asked, 2026-12-24).
+// are Hard's, where the Hound and the Mender are there by turn two and the eel is seen a turn before it acts (as asked, 2026-12-24).
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
@@ -14,9 +14,9 @@ import { alone } from "./helpers/alone.ts";
 import { bareTurn, opening } from "./helpers/first-turn.ts";
 
 const ROOMS = [
-  [304, "Stone Hounds", 2, ["Stone Hound"]],
-  [301, "Miner, Hound and Mender", 2, ["Stone Hound", "Mender"]],
-  [12, "Shell and Eel", 3, ["Lake Eel"]],
+  [304, "Stone Hounds", 2, ["Stone Hound"], false],
+  [301, "Miner, Hound and Mender", 2, ["Stone Hound", "Mender"], false],
+  [12, "Shell and Eel", 2, ["Lake Eel"], true],
 ] as const;
 
 const fightOf = (s: GameState) => {
@@ -26,7 +26,7 @@ const fightOf = (s: GameState) => {
 };
 
 describe("a second wave that comes by a set turn", () => {
-  it.each(ROOMS)("%i, %s: is named from turn one, told the turn before %i, and stands that whole turn with its move in sight", (n, _name, by, comes) => {
+  it.each(ROOMS)("%i, %s: is named from turn one, told the turn before %i, and stands that whole turn with its move in sight", (n, _name, by, comes, justIn) => {
     let s = alone(opening(fightId(n), { deck: [], relics: [], flags: [] }, 1));
     const first = fightOf(s).enemies.length;
     for (let turn = 1; turn < by; turn++) {
@@ -37,7 +37,7 @@ describe("a second wave that comes by a set turn", () => {
     }
     const here = fightOf(s).enemies.slice(first);
     // The Old Country's dark hides the move of one behind the front, whenever he came.
-    expect(here.map((e) => [e.name, e.justIn, e.intent !== null || e.intentHidden === true])).toEqual(comes.map((name) => [name, false, true]));
+    expect(here.map((e) => [e.name, e.justIn, e.intent !== null || e.intentHidden === true])).toEqual(comes.map((name) => [name, justIn, true]));
   });
 
   it.each(ROOMS)("%i, %s: a fight saved while its second wave waited for the cleared room goes on to its end", (n) => {

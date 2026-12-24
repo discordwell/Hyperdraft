@@ -8,6 +8,7 @@
 import type { MouseEvent, ReactNode } from "react";
 import { useContext } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { inputKind } from "../../../packages/shell/src/app/input.ts";
 import { NARROW_UNDER } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { ExplainContext } from "../../../packages/shell/src/ui/explain.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -130,13 +131,14 @@ export function namedIn(text: string, held: readonly string[] = []): Pick<TipWor
 /**
  * What a line of marked words inside the button that chooses carries: a finger's tap on one of them opens what a hold on
  * the button says (`words`), the card it names drawn in it, and chooses nothing. Regression (the first act by finger,
- * 2026-12-23): at the stonecutter's a tap on "Cairn", to read what one is, paid 45 gold for it.
+ * 2026-12-23): at the stonecutter's a tap on "Cairn", to read what one is, paid 45 gold for it. A click that does not say what
+ * pressed it, one the page makes for a press (`clickFor`) or an older Safari's, is what the player last used (2026-12-24).
  */
 export const readsFirst = (words: TipWords) => ({
   "data-reads-first": "",
   onClickCapture: (e: MouseEvent<HTMLElement>): void => {
-    const button = e.currentTarget.closest("button");
-    if (button === null || (e.nativeEvent as Partial<globalThis.PointerEvent>).pointerType !== "touch" || (e.target as Element).closest(".kw") === null) return;
+    const button = e.currentTarget.closest("button"), by = (e.nativeEvent as Partial<globalThis.PointerEvent>).pointerType || inputKind();
+    if (button === null || by !== "touch" || (e.target as Element).closest(".kw") === null) return;
     e.preventDefault();
     e.stopPropagation();
     tips.hold({ id: tips.id(), words, el: button, from: button, page: null }, "touch");
