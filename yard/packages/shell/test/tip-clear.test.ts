@@ -2,7 +2,7 @@
 // at 1024 by 768 the hand's end cards' tooltips stood over the pen's count and the draw pile their own forecast changes).
 
 import { describe, expect, it } from "vitest";
-import { drawnAs, faceSizes, placeLevel, placeOver, placeSparing, placeTip, staysAt } from "../src/ui/Tip.tsx";
+import { drawnAs, faceSizes, placeLevel, placeOff, placeOver, placeSparing, placeTip, staysAt } from "../src/ui/Tip.tsx";
 
 const ROOM = { w: 1024, h: 768 };
 const TIP = { w: 240, h: 60 };
@@ -31,6 +31,17 @@ describe("a tooltip's place", () => {
     expect(placeLevel({ ...card, x: 200, w: 700 }, tip, ROOM, 36)).toBeNull();
     // Whole in the box, whatever that costs the level.
     expect(placeLevel({ ...card, y: 460 }, tip, ROOM, 36)).toEqual({ x: 262, y: 420 });
+  });
+
+  // A game may have a card's word explained beside the whole card (`Skin.tips.cardWord`): its foot over the neighbours' names.
+  it("stands beside a card for a word on it, on the side towards the page's middle, and covers none of it", () => {
+    const words = { w: 268, h: 90 }, left = { x: 160, y: 500, w: 190, h: 220 }, right = { ...left, x: 700 };
+    expect(placeOff(left, words, ROOM, 600)).toEqual({ x: 358, y: 510 });
+    expect(placeOff(right, words, ROOM, 600)).toEqual({ x: 424, y: 510 });
+    // The other side where that one has no room; nowhere where neither has.
+    expect(placeOff({ ...left, x: 60, w: 460 }, { ...words, w: 500 }, ROOM, 600)).toBeNull();
+    expect(placeOff({ ...left, x: 300, w: 400 }, words, ROOM, 600)).toEqual({ x: 708, y: 510 });
+    expect(placeOff({ ...left, x: 280, w: 480 }, { ...words, w: 260 }, ROOM, 600)).toEqual({ x: 12, y: 510 });
   });
 
   it("stays where it is while another opens from a word in it, unless it is no longer whole there", () => {

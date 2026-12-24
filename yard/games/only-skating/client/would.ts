@@ -16,8 +16,7 @@ import { game } from "../content/index.ts";
 import { engine, stateOf } from "./engine.tsx";
 import type { Bill, BillPart, Blow } from "./bill.ts";
 import { billNumbers } from "./bill.ts";
-import type { RideHurts } from "./line.tsx";
-import { alsoFall, leavesAt, rideHurts, sumOf, upAt } from "./line.tsx";
+import { alsoFall, leavesAt, sumOf, upAt } from "./line.tsx";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import type { TimesPart } from "../mechanics/types.ts";
@@ -26,6 +25,21 @@ import { DROP, mechOf, pageObs } from "./shape.tsx";
 import { wouldDo } from "./spot-board.tsx";
 
 type Maybe<T> = T | typeof UNSURE;
+
+/** What riding on takes off them: each kind of foe it takes as much from, with how much off each, how many they are, and how many of those it puts down. */
+type RideHurts = readonly { readonly foe: string; readonly n: number; readonly of: number; readonly down: number }[];
+function rideHurts(e: Pick<End, "took">, foeOf: (uid: number) => string): RideHurts {
+  const out: { foe: string; n: number; of: number; down: number }[] = [];
+  for (const t of e.took) {
+    const n = t.hp + (t.healed ?? 0), foe = foeOf(t.uid);
+    if (n <= 0) continue;
+    const down = t.goes === true || (t.falls && (t.up === undefined || t.twice === true)) ? 1 : 0;
+    const same = out.find((x) => x.foe === foe && x.n === n);
+    if (same === undefined) out.push({ foe, n, of: 1, down });
+    else Object.assign(same, { of: same.of + 1, down: same.down + down });
+  }
+  return out;
+}
 
 /** What one end of the turn comes to, as its button says it. */
 export type EndNumbers = {

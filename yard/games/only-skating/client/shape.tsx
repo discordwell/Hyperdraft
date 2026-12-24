@@ -773,11 +773,13 @@ export type Keys = (e: KeyboardEvent, m: Model, send: Send<Shape>) => boolean;
 
 /** Where a fight's parts stand in the design box (table.tsx `layoutOf`). Pure: the same box and foes give the same layout. */
 export type FightLayout = {
+  /** One px of the page a fight was drawn on, on this one (unit.ts). */
+  readonly u: number;
   /** The stage's rect, the figures' band within it and the bottom band's top (`StageScene.bandTop`). */
   readonly stage: Rect;
   readonly bandTop: number;
   /** The kerb the stage stands behind, from page's edge to page's edge: its iron, which the line runs along, over its stone. */
-  readonly kerb: { readonly y: number; readonly iron: number; readonly stone: number };
+  readonly kerb: { readonly y: number; readonly iron: number; readonly stone: number; /** How far along the page one of its stones ends: hers and the first of theirs, and then each two of theirs. */ readonly joints: readonly number[] };
   /** Scuff: her feet, idle height, and her half of the kerb's stone. */
   readonly hero: { readonly feet: Point; readonly height: number; readonly plate: Rect };
   /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's; `asks`: what his debt asks stands over his intent (a Bailiff). */

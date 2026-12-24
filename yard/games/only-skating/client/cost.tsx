@@ -7,7 +7,6 @@
 // once round them (`unit`), is one of those px on the page there is.
 
 import type { CSSProperties, ReactNode } from "react";
-import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -17,14 +16,10 @@ import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import { thingGlyph } from "./place-marks.ts";
 import { COSTS } from "./skin/palette.ts";
+import { u } from "./unit.ts";
 
-/** The pages these things were drawn on. */
-const DRAWN = { desk: { w: 1728, h: 934 }, phone: { w: 844, h: 390 } } as const;
-/** One px of that page on this one, in design px: a page's height says how large it is, and on a phone its width too. */
-export const unitOf = (box: Pick<DesignBox, "form" | "size">): number => (box.form === "phone" ? Math.min(box.size.w / DRAWN.phone.w, box.size.h / DRAWN.phone.h) : box.size.h / DRAWN.desk.h);
-export const unit = (k: number): CSSProperties => ({ ["--u" as string]: `${k}px` });
-/** So many of them. */
-export const u = (n: number): string => `calc(var(--u, 1px) * ${n})`;
+export { u, unit, unitOf } from "./unit.ts";
+
 const shade = (a: number): string => `rgba(${COSTS.shade},${a})`;
 
 /** Six uneven stars of eleven points, in a box of 100 about its middle. */
@@ -93,8 +88,8 @@ const WITH_PLASTER = 28;
  * Health gained is a whole plaster and `+7`. Where it is all she has, whoever goes down lies there in the plaster's place;
  * where Bail Money pays, the health she stands up with.
  */
-export function Price(props: Star & { readonly comes: Comes; readonly h: number; /** How large it is written, where not by its height. */ readonly f?: number; readonly attrs?: object }) {
-  const { comes, h, attrs, ...star } = props, f = props.f ?? h * 0.68;
+export function Price(props: Star & { readonly comes: Comes; readonly h: number; /** How large it is written, where not by its height. */ readonly f?: number; /** It lies on paper. */ readonly paper?: boolean; readonly attrs?: object }) {
+  const { comes, h, attrs, paper = false, ...star } = props, f = props.f ?? h * 0.68;
   if (comes !== "hidden" && "gains" in comes)
     return (
       <span {...attrs} data-price={`+${comes.gains}`} style={{ display: "inline-flex", alignItems: "center", flex: "none", gap: u(h * 0.14), fontFamily: "var(--font-display)", fontSize: u(f * 1.1), lineHeight: 1, color: COSTS.hers, whiteSpace: "nowrap", height: u(h) }}>
@@ -107,7 +102,7 @@ export function Price(props: Star & { readonly comes: Comes; readonly h: number;
   const before: CSSProperties = { margin: `0 ${u(h * -0.16)} 0 ${u(h * 0.16)}`, position: "relative", zIndex: -1 };
   return (
     <span {...attrs} data-price={says} style={{ display: "inline-flex", alignItems: "center", flex: "none", isolation: "isolate" }}>
-      {h >= WITH_PLASTER && (fatal ? <Glyph name={bail ? "gets_up" : "falls"} style={{ width: u(h * 0.52), height: u(h * 0.52), color: COSTS.bone, ...before, marginRight: u(h * -0.06) }} /> : <Plaster h={h * 1.12} style={{ rotate: "34deg", width: u(h * 0.44), ...before }} />)}
+      {h >= WITH_PLASTER && (fatal ? <Glyph name={bail ? "gets_up" : "falls"} style={{ width: u(h * 0.52), height: u(h * 0.52), color: paper ? COSTS.ink : COSTS.bone, ...before, marginRight: u(h * -0.06) }} /> : <Plaster h={h * 1.12} style={{ rotate: "34deg", width: u(h * 0.44), ...before }} />)}
       <Splash {...star} pale={none || star.pale === true} w={h * (says.length > 2 ? 1.3 : 1.12) * long} h={h} f={f}>
         {says}
       </Splash>
@@ -135,14 +130,16 @@ export const useThing = (name: string): string => {
   return url === null ? "none" : `url("${url}")`;
 };
 
+const CUT = "polygon(0 3%,.7% 0,99.5% 1.5%,100% 97%,99.2% 100%,.4% 98%)";
+const TORN = "polygon(0 3%,.7% 0,99.6% 1.5%,98.9% 9%,99.7% 17%,99% 27%,99.8% 38%,99.1% 47%,100% 58%,99.2% 70%,99.8% 82%,99% 90%,99.5% 98%,.4% 100%)";
 /** A strip of paper `h` px high: what is read or pressed. `end`: what stands on the ink at its left. */
-export function Strip(props: { readonly h: number; readonly f: number; readonly end?: ReactNode; readonly endPad?: string; readonly pad?: string; readonly children?: ReactNode; /** It takes no press now. */ readonly cannot?: boolean; readonly style?: CSSProperties }) {
+export function Strip(props: { readonly h: number; readonly f: number; readonly end?: ReactNode; readonly endPad?: string; readonly pad?: string; readonly children?: ReactNode; /** It takes no press now. */ readonly cannot?: boolean; /** Its right edge is torn: it holds a sentence. */ readonly torn?: boolean; readonly style?: CSSProperties }) {
   const paper = useThing("paper"), no = props.cannot === true;
   return (
     // Under it lies its own shadow, cut as it is.
     <span data-strip="" {...(no ? { "data-cannot": "" } : {})} style={{ position: "relative", display: "inline-flex", flex: "none", height: u(props.h), opacity: no ? 0.34 : undefined, ...props.style }}>
       {!no && <span aria-hidden="true" style={{ position: "absolute", inset: `${u(2)} 0 ${u(-2)}`, background: shade(0.55), boxShadow: `0 ${u(4)} ${u(9)} ${shade(0.5)}` }} />}
-      <span style={{ position: "relative", display: "flex", alignItems: "stretch", background: `${paper}, ${COSTS.sheet}`, backgroundBlendMode: "multiply", color: COSTS.ink, clipPath: "polygon(0 3%,.7% 0,99.5% 1.5%,100% 97%,99.2% 100%,.4% 98%)", fontFamily: "var(--font-display)", fontSize: u(props.f), lineHeight: 1, letterSpacing: "0.02em", textTransform: "uppercase", whiteSpace: "nowrap" }}>
+      <span style={{ position: "relative", display: "flex", alignItems: "stretch", background: `${paper}, ${COSTS.sheet}`, backgroundBlendMode: "multiply", color: COSTS.ink, clipPath: props.torn === true ? TORN : CUT, fontFamily: "var(--font-display)", fontSize: u(props.f), lineHeight: 1, letterSpacing: "0.02em", textTransform: "uppercase", whiteSpace: "nowrap" }}>
         {props.end !== undefined && <span style={{ display: "flex", alignItems: "center", gap: u(8), background: COSTS.ink, color: COSTS.bone, padding: props.endPad ?? `0 ${u(13)}` }}>{props.end}</span>}
         {props.children !== undefined && <span style={{ display: "flex", alignItems: "center", gap: u(9), padding: props.pad ?? `0 ${u(12)}` }}>{props.children}</span>}
       </span>

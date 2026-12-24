@@ -266,7 +266,7 @@ describe("a card bought at the Shop (first-timer 5)", () => {
     stock.cards[0]!.sold = true;
     for (const box of [desk(), phoneBox(844, 390)]) {
       const html = pageOf(s, box);
-      expect(tagsWith(html, "data-sold").length, box.form).toBe(1);
+      expect(tagsWith(html, "data-sold"), box.form).toEqual([expect.stringContaining('data-tip="Sold"')]);
     }
   });
 });

@@ -8,10 +8,8 @@ import { useEffect, useRef, useState } from "react";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { Point, Rect } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { at } from "../../../packages/shell/src/ui/place.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { payOf } from "../mechanics/line/spot-verbs.ts";
@@ -19,11 +17,11 @@ import { rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { GOES_WITH_IT, HOLD } from "./beats.tsx";
-import { payMark, thingGlyph } from "./place-marks.ts";
-import { Claim, EdgeMarks, LAND, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
-import { Num, ON_PAPER, wayInk } from "./num.tsx";
-import { figure, whole } from "./sum.tsx";
-import type { End, FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share } from "./shape.tsx";
+import { payMark } from "./place-marks.ts";
+import type { Priced, SeenPart } from "./costs.ts";
+import { ThingMark } from "./land.tsx";
+import { figure } from "./sum.tsx";
+import type { FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share } from "./shape.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
 import { type Chalk, asked, chalk, play, run, strike } from "./spot-play.ts";
@@ -263,7 +261,7 @@ function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly paid: P
 }
 
 /** What of the trick stands on the page over the stage: the button on a thing she can land on, and the rule's numbers. The ring round the thing is the stage's own (skin/chalk.ts). */
-export function SpotThing(props: { readonly line: LineView; readonly paid: Paid | null; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly live: boolean; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined } | undefined }) {
+export function SpotThing(props: { readonly line: LineView; readonly paid: Paid | null; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly live: boolean; /** What landing on it comes to. */ readonly price: Priced | undefined; /** What it costs her that stands nowhere else on the page (costs.ts `Costs.strips`). */ readonly parts: readonly SeenPart[]; /** Told when that landing is pointed at. */ readonly onAsk: (on: boolean) => void; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined } | undefined }) {
   const trick = props.line.spot.trick;
   if (trick === null) return null;
   const { at: to, own } = thingAt(props.l, trick.key);
@@ -273,7 +271,15 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
   const under = UNDER_THE_RULE + (props.line.next.length > 0 ? NEXT_IN : 0);
   const p = props.phone === true ? { x: to.x, y: Math.min(Math.max(to.y, under), props.l.kerb.y - OVER_KERB) } : to;
   const end = props.turn?.ends.find((e) => e.kind === "thing");
-  if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} thing={rowOf(props.line.spot.trick?.key ?? "")?.thing ?? ""} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} then={props.then?.end} {...(props.phone === true ? { phone: true } : {})} />;
+  if (end !== undefined && props.price !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) {
+    const size = THING[props.phone === true ? "phone" : "desk"];
+    return (
+      <>
+        <div data-drop={DROP.thing} aria-hidden="true" style={{ position: "absolute", left: p.x - size.w / 2, top: p.y - size.h * 0.64, width: size.w, height: size.h, pointerEvents: "none" }} />
+        <ThingMark end={end} on={props.line.thing.name} thing={rowOf(trick.key)?.thing ?? ""} at={p} look={props.phone === true ? "phone" : "wide"} foeName={props.name} hp={props.hp} price={props.price} parts={props.parts} then={props.then?.end} onAsk={props.onAsk} />
+      </>
+    );
+  }
   if (!drawn) return null;
   return (
     <>
@@ -292,52 +298,14 @@ function RingSays(props: { readonly trick: SpotTrickView; readonly at: Point; re
   return <span {...tip} aria-hidden="true" data-says-place="" data-ring-says="" style={{ position: "absolute", left: to.x - r, top: to.y - r, width: r * 2, height: r * 2, borderRadius: "50%", zIndex: 0 }} />;
 }
 
-const THING = { w: 156, h: 76 } as const;
-const THING_TOUCH = { w: 104, h: 44 } as const;
+/** How far about the thing the line may be let go to land on it, on a desk and on a phone. */
+const THING = { desk: { w: 204, h: 170 }, phone: { w: 152, h: 138 } } as const;
 /** On a phone the place's rule is said over the top of the stage: the button and the name of what it does stay under it. */
 const UNDER_THE_RULE = 88;
 /** And under who is next in, who stands there under the rule: that sign lay over LAND on the pots (2026-12-23). */
 const NEXT_IN = 27;
 /** And the button's middle stands this far over the kerb, which covers the foot of the stage. */
 const OVER_KERB = 24;
-
-/** The button that lands the line on the thing in the row that is no foe, and the place it is dropped on. */
-function ThingMark(props: { readonly end: End; readonly name: string; /** The place's thing, as its glyph has it. */ readonly thing: string; readonly at: Point; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly phone?: boolean; readonly then?: EndNumbers | null | undefined }) {
-  const e = props.end;
-  const then = props.then == null ? undefined : written(props.then.deals ?? undefined);
-  const p = props.phone === true;
-  const size = p ? THING_TOUCH : THING;
-  const rect: Rect = { x: Math.round(props.at.x - size.w / 2), y: Math.round(props.at.y - size.h / 2), w: size.w, h: size.h };
-  const lit = props.ready || props.ringed;
-  const took = tookWords(e.took, props.foeName);
-  const tip = useTip({ title: `${LAND} on ${props.name}: ${whole(e.deals ?? 0)} on each of them`, line: `${e.words}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, props.hp)}`}` });
-  return (
-    <>
-      <div data-drop={DROP.thing} aria-hidden="true" style={{ position: "absolute", left: rect.x - 24, top: rect.y - 70, width: rect.w + 48, height: rect.h + 94, pointerEvents: "none" }} />
-      <ActionButton
-        actionKey={e.key}
-        tip={tip}
-        attrs={{ "data-tip-clear": "", "data-land": "thing", ...(props.ringed ? { "data-ringed": "true" } : {}) }}
-        style={{ ...at(rect), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${p ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: p ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "auto", ...(props.ringed ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}) }}
-      >
-        <span className="display" style={{ display: "inline-flex", alignItems: "baseline", gap: p ? 4 : 7, fontSize: p ? 12 : "var(--fs-md)", lineHeight: 1 }}>
-          {LAND}
-          <Num now={figure(e.deals ?? 0)} would={then} by={{ to: "over", size: 0.6 }} ink={wayInk(e.deals ?? 0, props.then?.deals ?? undefined, "less", ON_PAPER)} attrs={{ "data-value-of": VALUE.landsThing }} style={{ fontSize: p ? 15 : 26, lineHeight: 1 }} />
-        </span>
-        {/* The thing, and how many of them it goes over. */}
-        <span className="display" data-lands-on={props.thing} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: p ? 12 : 18, lineHeight: 1 }}>
-          <Glyph name={thingGlyph(props.thing)} size={p ? 14 : 22} />
-          {e.took.length > 0 && `×${e.took.length}`}
-        </span>
-        <LandHarm end={e} hp={props.hp} phone={p} wide={rect.w} then={props.then} />
-        <EdgeMarks end={e} then={props.then ?? null} phone={p} />
-        {claimsOf(e).map((s, i) => (
-          <Claim key={i} says={s} />
-        ))}
-      </ActionButton>
-    </>
-  );
-}
 
 // ---- done ----------------------------------------------------------------------------------------------------------------------
 

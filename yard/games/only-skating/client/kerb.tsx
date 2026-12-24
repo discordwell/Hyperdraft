@@ -12,6 +12,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { RUN } from "../../../packages/shell/src/ui/plate/Fill.tsx";
 import { marginOf } from "./margins.ts";
+import { SPECKS } from "./worn.ts";
 
 /** The kerb at a page's foot, in design px: its iron and the stone under it. */
 export const KERB = { desk: { iron: 16, stone: 86 }, phone: { iron: 8, stone: 46 } } as const;
@@ -27,8 +28,10 @@ export const kerbFalls = (k: { readonly y: number; readonly iron: number }, H: n
 export const useKerbH = (): number => (useForm() === "phone" ? PHONE_KERB_H : KERB_H);
 
 const PIECE = { iron: "thing/kerb_iron", stone: "thing/kerb_stone", tail: "thing/kerb_tail", nuts: "thing/kerb_nuts", radio: "thing/kerb_radio", deck: "thing/kerb_deck", book: "thing/kerb_book", help: "thing/kerb_help" } as const;
+/** Her board from above, which a fight is played on, and the paper that is read and pressed there (tail.tsx, cost.tsx). */
+const BOARD: readonly string[] = ["thing/grip", "thing/tail", "thing/ply", "thing/paper"];
 /** Every piece, those a fight's kerb is made of first. */
-export const KERB_PIECES: readonly string[] = [PIECE.stone, PIECE.iron, PIECE.nuts, PIECE.deck, PIECE.book, PIECE.help, PIECE.radio, PIECE.tail];
+export const KERB_PIECES: readonly string[] = [PIECE.stone, PIECE.iron, PIECE.nuts, PIECE.deck, PIECE.book, PIECE.help, PIECE.radio, ...BOARD, PIECE.tail];
 /** What the line is read on in a fight: the face of the iron under its lit edge, darker. */
 const FACE = "linear-gradient(transparent 16%, color-mix(in srgb, var(--game-night) 62%, transparent) 34%, color-mix(in srgb, var(--game-night) 48%, transparent))";
 /** How large the kerb's two pictures lie: a length of it is half a page. */
@@ -47,25 +50,23 @@ function usePiece(piece: keyof typeof PIECE): string | null {
 }
 const laid = (url: string | null, ground: string, how: string): string => (url === null ? ground : `url("${url}") ${how}, ${ground}`);
 
-/** The kerb itself, `iron` high over `stone`: a picture, never a control. `joint`: where one of its stones ends, in a fight between hers and theirs. */
-export function KerbStone(props: { readonly iron: number; readonly stone: number; readonly joint?: number }) {
-  const iron = usePiece("iron"), stone = usePiece("stone"), W = useDesignBox()?.size.w ?? LENGTH.w * 2, { joint } = props;
-  const stretch = (from: number, to: number, at: "left" | "right"): ReactNode => <div style={{ position: "absolute", left: from, width: to - from, top: props.iron, height: props.stone, background: laid(stone, "var(--game-slate)", `${at} top / ${lengthOn(to - from)}px ${LENGTH.stone}px repeat-x`) }} />;
+/** The kerb itself, `iron` high over `stone`: a picture, never a control. `fight`: where each of its stones ends there, hers before theirs, and a px of the page as drawn. */
+export function KerbStone(props: { readonly iron: number; readonly stone: number; readonly fight?: { readonly joints: readonly number[]; readonly u: number } }) {
+  const iron = usePiece("iron"), stone = usePiece("stone"), W = useDesignBox()?.size.w ?? LENGTH.w * 2, { fight } = props;
+  const ends = fight === undefined ? [] : [0, ...fight.joints, W];
   return (
     <div aria-hidden="true" data-kerb-stone="" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-      {joint === undefined ? stretch(0, W, "left") : <>{stretch(0, joint, "right")}{stretch(joint, W, "left")}</>}
-      <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: props.iron, background: (props.joint === undefined ? "" : `${FACE}, `) + laid(iron, "var(--game-iron)", `0 0 / ${LENGTH.w}px ${LENGTH.iron}px repeat-x`), boxShadow: "0 5px 12px color-mix(in srgb, var(--game-night) 70%, transparent), 0 -8px 18px color-mix(in srgb, var(--game-night) 45%, transparent)" }} />
+      {fight === undefined ? <div style={{ position: "absolute", left: 0, width: W, top: props.iron, height: props.stone, background: laid(stone, "var(--game-slate)", `left top / ${lengthOn(W)}px ${LENGTH.stone}px repeat-x`) }} /> : ends.slice(1).map((to, i) => <Stone key={i} url={stone} from={ends[i]!} to={to} top={props.iron - 2} high={props.stone + 2} nth={i} u={fight.u} />)}
+      <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: props.iron, background: (fight === undefined ? "" : `${FACE}, `) + laid(iron, "var(--game-iron)", fight === undefined ? `0 0 / ${LENGTH.w}px ${LENGTH.iron}px repeat-x` : `${-24 * fight.u}px 0 / ${LENGTH.w * fight.u}px ${LENGTH.iron * fight.u}px repeat-x`), boxShadow: "0 5px 12px color-mix(in srgb, var(--game-night) 70%, transparent), 0 -8px 18px color-mix(in srgb, var(--game-night) 45%, transparent)" }} />
     </div>
   );
 }
+/** One stone of a fight's kerb, lit along its left edge and dark along its right: no joint of the picture lies in it, only its own. */
+function Stone(props: { readonly url: string | null; readonly from: number; readonly to: number; readonly top: number; readonly high: number; readonly nth: number; readonly u: number }) {
+  const { from, to, u } = props, wide = (to - from) / u, along = Math.max(4, Math.min(30 + ((props.nth * 97) % 300), LENGTH.w - 20 - wide));
+  return <div style={{ position: "absolute", left: from, width: to - from, top: props.top, height: props.high, background: `linear-gradient(rgba(9,11,16,.12), rgba(9,11,16,.3)), ${laid(props.url, "#262f3a", `${-along * u}px 0 / ${2 * LENGTH.w * u}px 104%`)}`, boxShadow: "inset 3px 0 0 -1px rgba(150,178,210,.42), inset -4px 0 0 -1px #07090d, inset 0 -5px 6px -2px #07090d" }} />;
+}
 
-/** The holes and specks a stencil leaves in a number, as a mask: a still picture. */
-const SPECKS = `url("data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="120"><path fill-rule="evenodd" d="M0 0H220V120H0Z${Array.from({ length: 150 }, (_, i) => {
-    const x = (i * 73.3 + (i % 7) * 11) % 218, y = (i * 41.7 + (i % 5) * 17) % 118, r = 0.5 + ((i * 37) % 11) / 9;
-    return `M${x.toFixed(1)} ${y.toFixed(1)}h${r.toFixed(1)}v${(r * 1.2).toFixed(1)}h-${r.toFixed(1)}z`;
-  }).join("")}"/></svg>`,
-)}")`;
 /** A number sprayed on the stone. */
 export const STENCIL: CSSProperties = { fontFamily: "var(--font-display)", color: "var(--game-bone)", lineHeight: 0.8, whiteSpace: "nowrap", letterSpacing: 0, maskImage: SPECKS, textShadow: "0 0 5px color-mix(in srgb, var(--game-bone) 40%, transparent)", padding: "4px 3px", margin: "-4px -3px" };
 
