@@ -178,7 +178,7 @@ MANUAL = (
         ("Can the boat that is fired at guard itself?", "Yes, if it is loaded. It is hit, and fires back."),
         ("How hard is the guard hit?", "With the power that is left at its own depth. What it fires back loses {ONE} for each depth too."),
         ("Can two boats guard against one torpedo?", "No, one."),
-        ("Can a boat guard that fired on my turn?", "No. It has one torpedo for both, and loads again when your next turn begins. If you want a guard, leave a boat that has not fired.",
+        ("Can a boat guard that fired on my turn?", "No. It has one torpedo for both, and loads again when your next turn begins, or by a card such as Quick Reload. If you want a guard, leave a boat that has not fired.",
          "can i still block if i already shot this turn", "fire and guard with the same boat", "does firing use up my guard", "i fired with everything and could not guard"),
         ("Can a dark boat guard?", "Yes, and it is seen then."),
         ("What if I do not see who fired?", "A Silent boat can fire and stay dark. You must pay to look at it before anybody can guard."),
@@ -220,7 +220,7 @@ MANUAL = (
         ("What if both Flagships would sink in one exchange of fire?", "The side that fired first wins. Its shot lands first, and nothing is fired back."),
         ("Do I see their Flagship at the start?", "You know that it lies at {STARTS}. To fire at it you must find it."),
         ("Why did my Flagship lose hull without a shot?", "A card did it. Black Sea Doctrine takes {ONE} for each of their dark boats when their turn ends, and Crush-Depth Doctrine {ONE} for each of their "
-         "dives.",
+         "dives. Black Demon hits it as it dives, a Magnetic Mine when their turn begins, and an order such as Implosion or Charge Pattern in the middle of it.",
          "my flagship lost life and nobody shot", "why did my boat take damage at the end of the turn", "why do i lose life each turn",
          "it says sunk by a doctrine but no boat hit me", "a doctrine hit me"),
         ("What is my life?", "The hull of your Flagship, the white number on your largest boat. It starts at {HULL}. When the Flagship sinks, you have lost.",

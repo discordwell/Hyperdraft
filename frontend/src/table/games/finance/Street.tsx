@@ -4,6 +4,7 @@ import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import { Pile, Stat, Thing, usePlay } from '../../kit';
 import type { Who } from '../../types';
+import { isPainted, paints } from './art';
 import { fly } from './bits';
 import { BREATH, OPENS_AFTER, OPENS_MS, holdsBack } from './blow';
 import type { Layout } from './layout';
@@ -13,12 +14,10 @@ import { drawn, list, num, rateOn, telling, type FinanceBoard } from './types';
 
 /** The street in one weather. It comes once it can be drawn, and hides what was there. */
 export function Weathered({ src, on }: { src: string; on: boolean }) {
-  const [there, setThere] = useState(false);
+  const [there, setThere] = useState(() => isPainted(src));
   useEffect(() => {
     let gone = false;
-    const img = new Image();
-    img.src = src;
-    (img.decode?.() ?? Promise.resolve()).catch(() => {}).then(() => { if (!gone) setThere(true); });
+    void paints(src).then(() => { if (!gone) setThere(true); });
     return () => {
       gone = true;
     };
