@@ -29,7 +29,7 @@ const MIDDLE_ROOMS: readonly (readonly [string, readonly string[]])[] = [
   ["A Lamp on the Stair", ["Ravine Climber"]],
   ["The Flooded Stair", ["Crawler"]],
   ["Shell and Climber", ["Hod-carrier"]],
-  ["Miner, Hound and Mender", ["Stone Hound"]],
+  ["Miner, Hound and Mender", ["Stone Hound", "Mender"]],
 ];
 
 const caseOf = (name: string) => Object.values(game.content.cases).find((c) => c.name === name)!;
@@ -113,6 +113,24 @@ describe("the one more foe on Hard", () => {
       return [joins, move];
     });
     expect(turns).toEqual([[["Stone Hound 2", "Lamp-eater 3"], null], [["Lamp-eater 3"], null], [[], "Creep In"], [[], "Reach"]]);
+  });
+
+  // As asked, 2026-12-24: "the Mender comes in with the Hound on turn two, told on turn one".
+  it("Miner, Hound and Mender on Hard: a Hound and the Mender are there all of turn two, a second Hound all of turn three, and nobody else; on Regular the two come on turn three", () => {
+    const by = (difficulty: Difficulty) => {
+      let s = open("Miner, Hound and Mender", difficulty);
+      return Array.from({ length: 4 }, () => {
+        const now = ownOf(s).map((e) => game.content.enemies[e.enemy]!.name);
+        // At a health the four turns cannot take.
+        const well = structuredClone(s);
+        well.run.hp = well.run.maxHp = 500;
+        s = bareTurn(well);
+        return now;
+      });
+    };
+    const two = ["King's Miner", "Stone Hound", "Mender"];
+    expect(by("hard")).toEqual([["King's Miner"], two, [...two, "Stone Hound"], [...two, "Stone Hound"]]);
+    expect(by("regular")).toEqual([["King's Miner"], ["King's Miner"], two, two]);
   });
 
   it.each(ROOMS)("%s on Hard: a Work that fells the first ends no fight, and nothing of it strikes %s", (name, who) => {

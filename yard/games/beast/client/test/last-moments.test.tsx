@@ -16,22 +16,32 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { soundOf } from "../../audio/cues.ts";
+import { FIGHT_TURNS } from "../../content/act3/script.ts";
+import { game } from "../../content/index.ts";
+import type { DareState } from "../../mechanics/types.ts";
+import { DARE } from "../../mechanics/types.ts";
+import { edit } from "../../test/helpers/cage-fixture.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { audio } from "../audio.ts";
 import { GOING } from "../beats.tsx";
+import { HEAD } from "../corners.ts";
 import { DRESS } from "../dress.tsx";
+import { endsNow, scriptRoom } from "../fight.tsx";
 import client from "../index.tsx";
 import { boxOf, freeAt } from "../numbers.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { WALKS_OFF } from "../room-door.ts";
+import { linesAt } from "../script-lines.ts";
+import { scriptTurn } from "../script-shots.ts";
+import { spotsNow } from "../script-stage.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
 import { stanced } from "../skin/foe-acts.ts";
 import { LEAVES } from "../skin/acts.ts";
 import { ROOM_DOOR_ART } from "../skin/names.ts";
 import type { CagedScene } from "../skin/theatre.tsx";
-import { cagedOf, encounterOf, fightLayout, sceneWith, wonByThisStep } from "../table.tsx";
-import { atTheDoor, cageBursts, caught, caughtPart, press } from "./last-room.ts";
+import { cagedOf, encounterOf, fightLayout, sceneWith, standing, wonByThisStep } from "../table.tsx";
+import { atTheDoor, cageBursts, caught, caughtPart, press, spidersIn } from "./last-room.ts";
 
 const FRAME = 50;
 const desk = boxFor({ w: 1728, h: 934 }, "desk"), phone = boxFor({ w: 844, h: 390 }, "phone");
@@ -116,6 +126,24 @@ describe("the run's last fight won", () => {
     expect(fights.at(-1)!.m.told?.gate).toBe("leaves");
   });
 
+  // As asked (2026-12-24): once the run is won nothing costs anything any more. Two dares lost as he walked away took 17 of
+  // his health in the won run, and held the page so long that he stood at home again before it went.
+  it("costs him nothing for a dare still open or a forfeit booked, however little health he has, and tells of none", () => {
+    for (const [how, from, plain] of [["walked away", atTheDoor(), away], ["the spiders shut in", caught(press(cageBursts(caughtPart()), "endTurn:press")), won]] as const)
+      for (const hp of [1, 10, 60]) {
+        const owing = edit(from, (es) => {
+          es.run.hp = hp;
+          const d = es.enc.mech![DARE] as unknown as DareState;
+          d.open.push({ bet: 99, forfeit: 7, pays: 5, card: -1, from: 0 });
+          d.due.push(10);
+        }, game) as BeastState;
+        const after = press(owing, ends(owing));
+        expect([after.screen.screen === "over" && after.screen.result, after.run.hp], `${how} at ${hp}`).toEqual(["won", hp]);
+        const t = told(owing, ends(owing));
+        expect([t.heard, t.turns], `${how} at ${hp}`).toEqual([plain.heard, plain.turns]);
+      }
+  });
+
   it("cuts to the ending at once with motion reduced", () => {
     const still = told(atTheDoor(), ends(atTheDoor()), "reduced");
     expect(still.beats.some((b) => b.beat === "pose" && b.pose === LEAVES)).toBe(false);
@@ -179,4 +207,46 @@ it("puts what a burst gives back over the sign of each on a phone, and so over a
   expect(out.things.filter((t) => t.stand === "cage")).toEqual([]);
   put.forEach((r, i) => expect(r.y + r.h, "over its sign once it is out").toBeLessThanOrEqual(out.phone.intents.get(caged[i]!.uid)!.y));
   expect(new Set(put.map((r) => r.y)).size).toBe(1);
+});
+
+// Regression (his run filmed to its end, 2026-12-24): GO IN pressed, WALK AWAY became END TURN, with the count of his free
+// cards over it, and stood there for the three seconds he walked into the light.
+it("offers no end of a turn from GO IN until the turn in that room begins", () => {
+  const from = atTheDoor(), { pages } = told(from, "endTurn:enter");
+  const offered = ({ m }: { readonly m: Model }): readonly string[] => endsNow((m.shown ?? m.obs)!.turn!, m.legal).map((e) => e.payload);
+  const o = client.engine.observe(from);
+  expect(endsNow(o.turn!, client.engine.legal(o)).map((e) => e.payload).sort()).toEqual(["enter", "press"]);
+  const begins = pages.findIndex((p) => encounterOf(p.m.shown ?? p.m.obs)!.turn > encounterOf(o)!.turn);
+  const walks = pages.slice(0, begins < 0 ? pages.length - 1 : begins);
+  expect(walks.length).toBeGreaterThan(20);
+  for (const p of walks) expect(offered(p), `${p.at} ms`).toEqual([]);
+  expect(offered(pages.at(-1)!)).toEqual(["press"]);
+});
+
+// As asked (2026-12-24): the machine's window opened at the picture's top right, under the strip's keys and over his health and the
+// prices of the cells he had shut.
+it("opens the machine's window under the strip and over no number and no sign that counts, whether he shuts the spiders in or not", () => {
+  const e = client.engine, { shell } = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: createReplayer }).getSnapshot().model;
+  const boxes = ([[1728, 934], [1440, 900], [1280, 720], [1024, 768], [844, 390], [712, 300]] as const).map(([w, h]) => boxFor({ w, h }, w < 900 ? "phone" : "desk"));
+  for (const shuts of [false, true]) {
+    const types: number[] = [];
+    for (let s = press(caughtPart(), "endTurn:press"); s.screen.screen === "encounter"; s = press(shuts ? spidersIn(s, 9999) : s, "endTurn:press")) {
+      const obs = e.observe(s), m = { legal: [], aim: null, rest: null, scene: 0, shell, view: e.present(s), obs, shown: obs, told: null } as unknown as Model;
+      const turn = scriptTurn(obs);
+      if (turn === null || !linesAt(turn, true).some((x) => x.by === "screen" || x.by === "terminal")) continue;
+      types.push(turn);
+      const things = standing(m).map((x) => ({ uid: x.uid as unknown as number, enemy: x.enemy as string }));
+      const enemyOf = (uid: number): string => [...things, ...cagedOf(m)].find((x) => x.uid === uid)!.enemy;
+      for (const b of boxes) {
+        if (!b.ok) throw new Error("no box");
+        const l = fightLayout(DRESS, m, b.box)!, { spots, clear } = spotsNow(scriptRoom({ m, l, things, enemyOf, g: game, dares: null }), null), at = spots.machine;
+        const size = `${b.box.size.w} by ${b.box.size.h}, turn ${turn}, ${shuts ? "each shut in" : "all loose"}`;
+        if (process.env["SHOWS"] !== undefined) console.log(size, [at, spots.lid].map((r) => JSON.stringify([r.x, r.y, r.w, r.h].map(Math.round))).join(" lid "), JSON.stringify(clear.map((r) => [r.x, r.y, r.w, r.h].map(Math.round))));
+        if (!("phone" in l)) expect.soft(at.y, size).toBeGreaterThanOrEqual(HEAD);
+        // The smallest phone has no place for it that is free.
+        if (b.box.size.w > 712) expect.soft(clear.filter((r) => r.x < at.x + at.w && at.x < r.x + r.w && r.y < at.y + at.h && at.y < r.y + r.h), size).toEqual([]);
+      }
+    }
+    expect(types).toEqual([1, ...FIGHT_TURNS]);
+  }
 });

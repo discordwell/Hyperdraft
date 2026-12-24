@@ -113,34 +113,47 @@ function Bay(props: { readonly offer: Offer; readonly at: Rect; readonly heal: n
   const tag = TAG[form];
   const px = barPx(w.n === null ? w.label : `${w.label} +${w.n}`, at.w, form);
   const over = at.h - tagH(form), side = Math.floor(Math.min(at.w * WIDE, over * (1 - 2 * STANDS)));
+  // The bunk's bar is no button till the bunk is taken up: then it is the one that sleeps.
+  const goods = offer.what === "rest";
+  const bar: CSSProperties = { height: tag.bar, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: px * 0.5, fontSize: px, whiteSpace: "nowrap" };
+  const does = (
+    <>
+      <Glyph name={w.glyph} size={Math.round(px * 1.3)} />
+      <span className="display">{w.label}</span>
+      {w.n !== null && (
+        <span className="display">
+          +<span data-value-of={REST_HEAL}>{w.n}</span>
+        </span>
+      )}
+    </>
+  );
   return (
-    <ActionButton actionKey={offer.k} tip={tip} control={`choose-${offer.what}`} style={{ ...BARE, position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, ...(up ? { outline: `3px solid ${PALETTE.pink}` } : {}) }}>
-      <span aria-hidden="true" style={{ height: over, flex: "none", boxSizing: "border-box", paddingBottom: over * STANDS, display: "flex", alignItems: "flex-end", justifyContent: "center", overflow: "hidden", position: "relative" }}>
-        <span data-stands={offer.what} style={{ display: "flex", transformOrigin: "50% 100%" }}>
-          <Thing of={offer.what} side={side} />
+    <>
+      <ActionButton goods={goods} actionKey={offer.k} tip={tip} control={`choose-${offer.what}`} {...(goods ? { label: `${w.label} +${w.n}` } : {})} style={{ ...BARE, position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, ...(up ? { outline: `3px solid ${PALETTE.pink}` } : {}) }}>
+        <span aria-hidden="true" style={{ height: over, flex: "none", boxSizing: "border-box", paddingBottom: over * STANDS, display: "flex", alignItems: "flex-end", justifyContent: "center", overflow: "hidden", position: "relative" }}>
+          <span data-stands={offer.what} style={{ display: "flex", transformOrigin: "50% 100%" }}>
+            <Thing of={offer.what} side={side} />
+          </span>
+          <Alive patches={aliveIn(offer.what, at.w, over, side)} />
         </span>
-        <Alive patches={aliveIn(offer.what, at.w, over, side)} />
-      </span>
-      <span style={{ flex: "none", height: tagH(form), boxSizing: "border-box", padding: tag.pad, display: "flex", flexDirection: "column", gap: tag.pad, background: GLASS, color: PALETTE.paper }}>
-        <span style={{ height: lineH(tag.line), display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: tag.line, lineHeight: `${lineH(tag.line)}px`, whiteSpace: "nowrap" }}>{props.line}</span>
-        <span style={{ height: tag.bar, display: "flex", alignItems: "center", justifyContent: "center", gap: px * 0.5, ...MAIN_FACE, boxSizing: "border-box", fontSize: px, whiteSpace: "nowrap" }}>
-          <Glyph name={w.glyph} size={Math.round(px * 1.3)} />
-          <span className="display">{w.label}</span>
-          {w.n !== null && (
-            <span className="display">
-              +<span data-value-of={REST_HEAL}>{w.n}</span>
-            </span>
-          )}
+        <span style={{ flex: "none", height: tagH(form), boxSizing: "border-box", padding: tag.pad, display: "flex", flexDirection: "column", gap: tag.pad, background: GLASS, color: PALETTE.paper }}>
+          <span style={{ height: lineH(tag.line), display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: tag.line, lineHeight: `${lineH(tag.line)}px`, whiteSpace: "nowrap" }}>{props.line}</span>
+          <span style={{ ...bar, ...(goods ? { border: "var(--stroke) solid currentColor" } : MAIN_FACE), ...(up ? { visibility: "hidden" } : {}) }}>{!up && does}</span>
         </span>
-      </span>
-    </ActionButton>
+      </ActionButton>
+      {goods && up && (
+        <ActionButton pays actionKey={offer.k} tip={tip} control="sleep" style={{ ...bar, ...MAIN_FACE, position: "absolute", left: at.x + tag.pad, top: at.y + at.h - tag.pad - tag.bar, width: at.w - 2 * tag.pad, minHeight: 0, minWidth: 0, padding: 0 }}>
+          {does}
+        </ActionButton>
+      )}
+    </>
   );
 }
 
 /** The room `w` by `h`; `radius`: its window's, which the dark fills; `sleeps`: what the sleep now told heals him, null off one. */
 export function RestRoom(props: { readonly things: readonly Offer[]; readonly sleeps: number | null; readonly hp: number; readonly most: number; readonly heal: number; readonly study: number; readonly w: number; readonly h: number; readonly form: Form; readonly radius?: number; /** The newest observation. */ readonly now: unknown }) {
   const { things, w, h, form, sleeps } = props;
-  // The first press on the bunk takes it up, and the next one sleeps, for that ends the stop. Ruth's page has a way back (2026-12-23).
+  // A press on the bunk takes it up, and SLEEP alone sleeps, for that ends the stop (2026-12-23; 2026-12-24). Ruth's page has a way back.
   const taken = useTaken(props.now);
   const store = useStore();
   const dark = useRef<HTMLDivElement>(null);
