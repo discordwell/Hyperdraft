@@ -156,6 +156,11 @@ const ENDS = 12;
 const LOOK: Look = { most: 1500, grows: 3 };
 
 const fightIn = (state: GameState) => (state.screen.screen === "encounter" ? state.screen.enc : null);
+/** Whether `s` is still in the fight `from` is in. Won, a fight may lead straight into the next one, with no page between (a boss's day in Harrow). */
+function goesOn(from: GameState, s: GameState): boolean {
+  const [was, is] = [fightIn(from), fightIn(s)];
+  return was !== null && is !== null && is.caseId === was.caseId && is.turn >= was.turn;
+}
 const isAnswer = ({ t }: Action): boolean => t === "scryPlace" || t === "chooseCard" || t === "chooseStep" || t === "doneChoosing";
 
 type Line = { readonly state: GameState; readonly line: readonly Action[]; readonly worth: number };
@@ -195,7 +200,7 @@ function ended(game: Game, from: GameState, payload: string): GameState | null {
   const r = core.step(game, from, { t: "endTurn", payload }, { events: false });
   if (!r.ok) return null;
   let s = r.state;
-  for (let i = 0; i < 40 && fightIn(s)?.pending != null; i++) {
+  for (let i = 0; i < 40 && goesOn(from, s) && fightIn(s)?.pending != null; i++) {
     const next = core.step(game, s, pendingChoice(simIn(game, core.cloneState(s, game))), { events: false });
     if (!next.ok) return null;
     s = next.state;
@@ -217,7 +222,7 @@ export function endsOf(game: Game, start: GameState): Ends {
   const turn = fightIn(start)?.turn;
   const { most, grows } = KEPT[game.rules.mechanics.defining.id]?.look ?? LOOK;
   const meets = (state: GameState, line: readonly Action[]): number | null => {
-    if (fightIn(state) !== null) return null;
+    if (goesOn(start, state)) return null;
     if (lost(state)) return -DEATH;
     const worth = total(keptIn(game, state.run));
     if (won === null || worth > won.worth) won = { state, line, worth };
@@ -290,7 +295,7 @@ function ahead(game: Game, start: GameState, most: number, first?: readonly Acti
     if (n === most) break;
     const next = n === 0 && first !== undefined ? replay(game, state, first) : (ends.on[0]?.state ?? null);
     if (next === null || lost(next)) return [...out, ...Array.from({ length: most - n }, () => -DEATH)];
-    if (fightIn(next) === null) return [...out, ...Array.from({ length: most - n }, () => total(keptIn(game, next.run)))];
+    if (!goesOn(state, next)) return [...out, ...Array.from({ length: most - n }, () => total(keptIn(game, next.run)))];
     state = next;
   }
   // Whoever cannot win on the turn he meant to goes on to the next on which he can.
@@ -302,7 +307,7 @@ function ahead(game: Game, start: GameState, most: number, first?: readonly Acti
 export function replay(game: Game, start: GameState, line: readonly Action[]): GameState | null {
   let s: GameState | null = start;
   for (const a of line) {
-    if (s === null || fightIn(s) === null) return s;
+    if (s === null || !goesOn(start, s)) return s;
     s = a.t === "endTurn" ? ended(game, s, a.payload) : core.legalAction(game, s, core.actionKey(a)) === null ? null : played(game, s, a);
   }
   return s;
@@ -340,8 +345,9 @@ export function lineOf(game: Game, model: PublicModel): readonly Action[] | null
   let best: { readonly line: readonly Action[]; readonly at: number } | null = null;
   for (const { line } of tried) {
     const at = mean(Array.from({ length: SAMPLES }, (_, k) => {
-      const s = replay(game, model.sample(k), line);
-      return s === null || lost(s) ? -DEATH : fightIn(s) === null ? total(keptIn(game, s.run)) : worthOn(game, s);
+      const from = model.sample(k);
+      const s = replay(game, from, line);
+      return s === null || lost(s) ? -DEATH : !goesOn(from, s) ? total(keptIn(game, s.run)) : worthOn(game, s);
     }));
     if (best === null || at > best.at) best = { line, at };
   }
@@ -394,17 +400,20 @@ export class StayBot implements Bot {
   }
 
   decide(obs: Observation, model: PublicModel): Decision {
-    if (obs.screen.view !== "encounter") {
-      if (this.staying !== null) this.staying.entry.gain = less(keptIn(this.game, model.sample(0).run), this.staying.now);
+    const now = model.sample(0);
+    const fight = fightIn(now);
+    if (this.staying !== null && (fight === null || fight.caseId !== this.staying.entry.case || fight.turn < this.staying.turn)) {
+      this.staying.entry.gain = less(keptIn(this.game, now.run), this.staying.now);
       this.staying = null;
+    }
+    if (fight === null) {
       this.line = [];
       return this.inner.decide(obs, model);
     }
-    const now = model.sample(0);
     const next = this.line.shift();
     if (next !== undefined && next.at === planKey(this.game, now)) return says(next.action);
     this.line = [];
-    const { turn, caseId, pending } = fightIn(now)!;
+    const { turn, caseId, pending } = fight;
     // A turn it stays by, where something came that the plan did not expect.
     if (this.staying?.turn === turn) {
       if (pending !== null) return says(pendingChoice(simIn(this.game, core.cloneState(now, this.game))));
@@ -445,7 +454,7 @@ export class StayBot implements Bot {
     };
     for (const action of line) {
       if (!go(action)) break;
-      while (action.t !== "endTurn" && fightIn(state)?.pending != null && steps.length < MOST_STEPS) if (!go(pendingChoice(simIn(this.game, core.cloneState(state, this.game))))) break;
+      while (action.t !== "endTurn" && goesOn(start, state) && fightIn(state)?.pending != null && steps.length < MOST_STEPS) if (!go(pendingChoice(simIn(this.game, core.cloneState(state, this.game))))) break;
     }
     const [first, ...rest] = steps;
     this.line = rest;
@@ -466,8 +475,8 @@ export class StayBot implements Bot {
       const next = core.step(this.game, state, legal.action, { events: false });
       if (!next.ok) break;
       state = next.state;
-      const fight = fightIn(state);
-      if (fight === null) return { sure, end: state };
+      if (!goesOn(start, state)) return { sure, end: state };
+      const fight = fightIn(state)!;
       if (fight.turn !== turn) break;
       const d = this.inner.decide(core.observe(this.game, state), publicModel(this.game, state));
       planned &&= d.search === null && d.steps === 0 && fight.pending === null;
