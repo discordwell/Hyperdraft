@@ -269,7 +269,7 @@ describe("a jar is gone once it is used", () => {
     const why = (state: GameState): string | null | undefined => { const { screen } = observe(game, state); return screen.view === "encounter" ? screen.rack!.find((r) => r.card.uid === guts)!.card.why : "no fight"; };
     const offered = (state: GameState): boolean => legalActions(game, state).some(({ key }) => (key as string).startsWith(`play:${guts}`));
     const seen = [fight, press(fight, (k) => k.startsWith("mech:")), press(fight, (k) => k.startsWith(`play:${chalk}`))].map((state) => [offered(state), why(state) ?? null]);
-    expect(seen).toEqual([[true, null], [false, "No Shell on."], [false, "The chalk is still wet."]]);
+    expect(seen).toEqual([[true, null], [false, "No Shell on."], [false, "The plaster is still wet."]]);
   });
   it("and two of them end the fight", () => expect(JARS.filter((jar) => drunk(jar).screen.screen !== "encounter").sort()).toEqual(["guts", "lime"]));
 });

@@ -651,7 +651,7 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   // A hit left when the foe has fallen is lost, as those of core's `damage` are (`repeatHitsRetarget`).
   pierce: (es, _s, n, ctx) => { const to = aimOf(es, ctx); if (to !== null) through(es, to, n, ctx); },
   pierceAll: (es, _s, n, ctx) => foes(es).forEach((uid) => through(es, uid, n, ctx)),
-  hitBack: (es, _s, n, ctx) => { const to = aimOf(es, ctx); if (to !== null) blow(es, ctx, to, n); },
+  hitBack: (es, _s, n, ctx) => { const to = aimOf(es, ctx); if (to !== null && foes(es).includes(to)) blow(es, ctx, to, n); },
   jab: (es, _s, n, ctx) => { const to = foes(es)[0]; if (to !== undefined) blow(es, ctx, to, n); },
   jabAll: (es, _s, n, ctx) => foes(es).forEach((uid) => blow(es, ctx, uid, n)),
   smell: (es, s) => turn(es, s, turners(es), "goes for you."),
@@ -977,7 +977,7 @@ export const RULES = [
   { id: "moult.shell", text: `What is left of your Shell stays on from turn to turn. A shell holds ${TUNING.holds} at first; what goes over is lost.` },
   { id: "moult.moult", text: `Once a turn, for ${TUNING.cost} energy, moult: shed all your Shell. Gain 1 Might for every ${TUNING.per} Shell shed, your shell holds ${TUNING.grows} more, and lost limbs grow back, once a turn. ${DOUBLE}` },
   { id: "moult.smell", text: "Foes smell a moult. One that was not going to attack goes for you instead." },
-  { id: "moult.limb", text: "You draw one card fewer each turn for each limb lost. A moult grows them all back. You start with four and never lose the last." },
+  { id: "moult.limb", text: "You draw one card fewer each turn for each limb lost. The first moult of a turn grows them all back. You start with four and never lose the last." },
   { id: "moult.cast", text: "Your old shell is the last one you shed. Cards use it. One that stands in front of you takes the hits before you do. With one behind you and one in front, cards use the one behind you first." },
 ] as const;
 
@@ -1174,9 +1174,11 @@ const mechanic: Mechanic<Fight & Json> = {
     s.oil = false;
     delete s.broke;
     s.price = cost;
-    const over = (s.slabbed === card ? s.slab!.times : 1) * (1 + s.anyAgain);
-    s.anyAgain = 0;
-    if (defOf(es.game, es.run, card).type !== "attack") return echo(effect, over, 1);
+    const { type } = defOf(es.game, es.run, card), stays = type === "habit";
+    // What stays in play does nothing as it is played, and leaves the pepper for the next card.
+    const over = (s.slabbed === card ? s.slab!.times : 1) * (stays ? 1 : 1 + s.anyAgain);
+    if (!stays) s.anyAgain = 0;
+    if (type !== "attack") return echo(effect, over, 1);
     const whole = over * (1 + s.again), hits = 1 + moreHits(s);
     if (soft(es)) s.softAttacks += 1;
     s.again = 0;
@@ -1259,7 +1261,8 @@ const mechanic: Mechanic<Fight & Json> = {
     turnEnd(es, s) {
       s.knocked = 0;
       s.hurt = 0;
-      s.carry = s.staying ? es.enc.player.energy : 0;
+      // What stays by itself (Long Belt) does not come a second time.
+      s.carry = s.staying ? Math.max(0, es.enc.player.energy - Math.max(0, ...staticsOf(es, "energyCarry").map(({ cap }) => cap))) : 0;
       if (hurdled(es, s)) {
         s.wedge = 1;
         emitMech(es, MOULT, "wedge", 1, () => "She gets down behind the hurdle.");
@@ -1272,24 +1275,25 @@ const mechanic: Mechanic<Fight & Json> = {
       }
       if (soft(es)) for (const { more, times } of s.counts) s.early = { more: s.early.more + more, times: s.early.times * times };
       s.counts = [];
+      // Before the nail gives her Shell back: she has ended her turn Soft for whatever asks that.
+      fireHook(es, { on: "mech", id: MOULT, ev: "dusk" satisfies Happened });
+      drive(es);
+      if (es.enc.outcome !== null) return;
       if (s.hung > 0) addBlock(es, PLAYER, s.hung);
       s.hung = 0;
       for (const { foe, n, might } of [...s.grips]) {
         if (es.enc.outcome !== null) return;
-        const to = enemyByUid(es, foe);
-        if (to === null) continue;
+        if (!foes(es).includes(foe)) continue;
         emitMech(es, MOULT, "pinch", n, () => "", { foe });
         dealHit(es, SELF.source, PLAYER, foeUnit(foe), n, might === true);
       }
       for (const h of [...s.held]) {
         if (es.enc.outcome !== null) return;
-        if (enemyByUid(es, h.foe) === null) continue;
+        if (!foes(es).includes(h.foe)) continue;
         emitMech(es, MOULT, "pinch", h.n, () => "", { foe: h.foe });
         asHeld(es, () => dealHit(es, { src: "card", card: h.card, attack: true }, PLAYER, foeUnit(h.foe), h.n, true));
         h.n += h.more;
       }
-      fireHook(es, { on: "mech", id: MOULT, ev: "dusk" satisfies Happened });
-      drive(es);
       fireHook(es, { on: "turnEnd" });
       drive(es);
       if (s.due > 0 && es.enc.outcome === null) {

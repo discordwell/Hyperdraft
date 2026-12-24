@@ -247,7 +247,7 @@ export const WOOD: Table<WoodRule> = {
   throws: {
     words: {
       name: "The fall",
-      says: (r) => (r.casts === true ? "When it throws you, you lose health equal to your Shell. It throws your old shell at you instead if that has more." : "When it throws you, the fall takes health equal to the Shell you are wearing."),
+      says: (r) => (r.casts === true ? "When it throws you, you lose health equal to your Shell plus its Might. If your old shell has more in it, it throws that instead." : "When it throws you, you lose health equal to the Shell you are wearing, plus its Might."),
     },
     live: true,
     // 2026-12-24: 44 of 73 decks lost nothing to it. A moult in the turn it throws was always the answer; now that leaves something to throw.

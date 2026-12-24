@@ -77,7 +77,7 @@ const tuning: Tuning = { draw: 5, spendLimit: 0, hunch: { threshold: 99, wilds: 
 // `note` is what RULES and the mark under a figure say of it.
 const statuses: StatusTable = [
   { id: "grit", behaviour: "hitBonus", ticks: "never", name: "Might", note: "Might: every hit deals that much more, for the rest of the fight." },
-  { id: "exposed", behaviour: "takesMore", ticks: "sideEnd", sparesFresh: true, name: "Cracked", note: "Cracked: takes half as much again from every hit. Down by 1 each turn." },
+  { id: "exposed", behaviour: "takesMore", ticks: "sideEnd", sparesFresh: true, name: "Cracked", note: "Cracked: takes half as much again from every hit. Down by 1 each turn, on a foe from the turn after you put it on." },
   { id: "shaken", behaviour: "dealsLess", ticks: "sideEnd", name: "Numb", note: "Numb: every hit deals a third less. Down by 1 each turn." },
   { id: "bleeding", behaviour: "overTime", ticks: "afterHurt", name: "Leaking", note: "Leaking: loses that much health as the turn starts, then goes down by 1." },
 ];
