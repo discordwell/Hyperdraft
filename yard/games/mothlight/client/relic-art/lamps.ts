@@ -30,12 +30,6 @@ const ashpan = (p: Pen): string => {
     p.line("M78 60C70 48 88 42 80 28M106 60C98 50 114 42 108 32", rim, 5, 0.35) + p.solid("M14 122H168L150 172Q146 184 132 184H50Q36 184 32 172Z", iron, { shade: 14 }) + p.solid(slab(8, 116, 166, 14, 6), iron) + p.fill(oval(56, 154, 5) + oval(91, 158, 5) + oval(126, 154, 5), hole);
 };
 
-/** A wall bracket with a lantern on it. */
-const hook = (p: Pen): string =>
-  p.solid(slab(18, 12, 36, 176, 6), wood, { shade: 10 }) + p.fill(oval(36, 28, 5) + oval(36, 172, 5), hole) +
-  p.bar("M52 130C90 130 112 104 112 58C112 44 92 44 92 58C92 68 102 70 104 64", iron, 8) + p.bar("M52 40H146C170 40 176 66 158 72C150 74 146 68 148 62", iron, 11) + p.solid(slab(44, 28, 14, 116, 4), iron) +
-  p.glow(146, 128, 54, fires.warm.light, 0.75) + p.bar("M130 98C130 74 162 74 162 98", brass, 5) + p.fill("M126 104H166L170 156H122Z", hole, 0.6) + p.fill("M128 106H164L168 154H124Z", fires.warm.light, 0.55) + p.flame(146, 152, 38, "warm") + p.bar("M127 104L122 156M165 104L170 156", brass, 6) + p.solid("M116 106L132 90H160L176 106Z", brass) + p.solid(slab(114, 153, 64, 14, 5), brass);
-
 /** The lamp over a front door: a tin shade on its bent arm. */
 const porch = (p: Pen): string =>
   p.glow(118, 130, 72, fires.warm.light, 0.85) + p.solid(slab(10, 34, 34, 104, 6), wood, { shade: 9 }) + p.solid(slab(38, 58, 16, 56, 6), iron) + p.bar("M50 86C66 86 64 22 92 16C112 12 118 24 118 44", iron, 11) +
@@ -99,4 +93,4 @@ const candle = (p: Pen): string => {
     p.line("M100 88C100 80 97 78 99 70", iron.light, 6) + p.flame(99, 80, 76, "coal") + p.solid("M28 156Q100 176 172 156Q170 186 134 187H66Q30 186 28 156Z", iron) + p.bar("M168 160C194 154 192 184 162 178", iron, 7) + p.line("M44 172Q100 184 150 174", iron.dark, 4, 0.7);
 };
 
-export const lamps: Readonly<Record<string, (p: Pen) => string>> = { fee, owl, stone, ashpan, hook, porch, honey, trimmer, lens, warmnest, lamp, doublewick, reading, fireflyjar, candle };
+export const lamps: Readonly<Record<string, (p: Pen) => string>> = { fee, owl, stone, ashpan, porch, honey, trimmer, lens, warmnest, lamp, doublewick, reading, fireflyjar, candle };
