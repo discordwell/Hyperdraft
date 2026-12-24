@@ -3,6 +3,7 @@
 // It makes a sheet of them all as well, to be looked at. By hand; it advises. What each does as its turn is played is held in
 // clear.test.tsx, vertex by vertex. On a page served by `pnpm yard play --game pelagic --live --port 5301` or on a built one, from yard/:
 //   node games/pelagic/client/test/clear.browser.ts [--url http://127.0.0.1:5301/] [--phone] [--only a3-spider] [--out DIR]
+// With --film a2-cookies:5 it presses END TURN on that turn instead, and makes a sheet of the whole page as that is played.
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -17,7 +18,7 @@ import { FIGHTS } from "../../content/keys.ts";
 import type { PgState, Shape } from "../shape.tsx";
 import { turnsOf } from "./every-hunt.ts";
 
-const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, phone: { type: "boolean", default: false }, only: { type: "string", multiple: true }, out: { type: "string", default: "/tmp/clear" } } });
+const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, phone: { type: "boolean", default: false }, only: { type: "string", multiple: true }, film: { type: "string", multiple: true }, out: { type: "string", default: "/tmp/clear" } } });
 const { engine } = (await loadClientWith<typeof import("../play.ts")>(readManifest("pelagic"), join(import.meta.dirname, "../play.ts"))).client as unknown as GameClient<Shape>;
 type Win = { __yard: ShellHooks; __animals: HTMLCanvasElement[] };
 const [width, height] = o.phone ? [844, 390] : [1728, 934];
@@ -56,18 +57,37 @@ const under = (): Promise<number> =>
   });
 
 const crop = o.phone ? { x: 420, y: 0, width: 424, height: 260 } : { x: 900, y: 0, width: 828, height: 560 };
-const sheet: { readonly name: string; readonly jpg: string }[] = [];
+const sheet: Shot[] = [];
 const fullest = (all: readonly PgState[]): number => {
   const full = all.map((s) => { const { turn } = engine.observe(s); return 2 * (turn?.outcome?.strikes.length ?? 0) + ((s.inner.screen as unknown as { enc: { enemies: unknown[] } }).enc.enemies.length); });
   return full.indexOf(Math.max(...full.slice(1)), 1);
 };
-for (const { key } of FIGHTS) {
+type Shot = { readonly name: string; readonly jpg: string };
+const shot = async (name: string, clip?: typeof crop): Promise<Shot> => ({ name, jpg: (await page.screenshot({ type: "jpeg", quality: 82, ...(clip === undefined ? {} : { clip }) })).toString("base64") });
+const load = async (state: PgState): Promise<void> => {
+  await page.evaluate((x: unknown) => (window as unknown as Win).__yard.loadSave(x), state as unknown);
+  await still(page);
+};
+const films: { readonly name: string; readonly shots: readonly Shot[] }[] = [];
+for (const film of o.film ?? []) {
+  const [key, turn] = film.split(":") as [string, string];
+  await load(turnsOf(key)[Number(turn) - 1]!);
+  await page.waitForTimeout(1200);
+  const shots = [await shot(`${film} planned`)];
+  const from = Date.now();
+  await page.evaluate(() => document.querySelector<HTMLElement>("[data-control='end-turn']")!.click());
+  while (shots.length < 36 && Date.now() - from < 14_000) {
+    await page.waitForTimeout(60);
+    shots.push(await shot(`${((Date.now() - from) / 1000).toFixed(1)} s, ${await under()} px under`));
+  }
+  films.push({ name: film.replace(":", "-"), shots });
+}
+for (const { key } of o.film === undefined ? FIGHTS : []) {
   if (o.only !== undefined && !o.only.includes(key)) continue;
   const all = turnsOf(key);
   for (const i of [0, fullest(all)]) {
     if (all[i] === undefined) continue;
-    await page.evaluate((x: unknown) => (window as unknown as Win).__yard.loadSave(x), all[i] as unknown);
-    await still(page);
+    await load(all[i]);
     let most = 0;
     for (let n = 0; n < 6; n++) {
       await page.waitForTimeout(600);
@@ -76,14 +96,16 @@ for (const { key } of FIGHTS) {
     const name = `${key} turn ${i + 1}`;
     if (most > 0) faults++;
     console.log(most > 0 ? "UNDER" : "clear", name, most);
-    sheet.push({ name: `${name}${most > 0 ? `: ${most} px under` : ""}`, jpg: (await page.screenshot({ type: "jpeg", quality: 82, clip: crop })).toString("base64") });
+    sheet.push(await shot(`${name}${most > 0 ? `: ${most} px under` : ""}`, crop));
   }
 }
 const on = await (await browser.newContext({ viewport: { width: 1720, height: 900 } })).newPage();
+const lay = async (name: string, shots: readonly Shot[], across: number): Promise<void> => {
+  await on.setContent(`<body style="margin:0;background:#111;color:#fff;font:13px sans-serif;display:grid;grid-template-columns:repeat(${across},1fr);gap:4px">${shots.map((q) => `<div>${q.name}<img src="data:image/jpeg;base64,${q.jpg}" style="width:100%;display:block"></div>`).join("")}</body>`);
+  await on.screenshot({ path: join(o.out, `${o.phone ? "phone" : "desk"}-${name}.jpg`), type: "jpeg", quality: 84, fullPage: true });
+};
 const EACH = 30;
-for (let i = 0; i < sheet.length; i += EACH) {
-  await on.setContent(`<body style="margin:0;background:#111;color:#fff;font:13px sans-serif;display:grid;grid-template-columns:repeat(6,1fr);gap:4px">${sheet.slice(i, i + EACH).map((q) => `<div>${q.name}<img src="data:image/jpeg;base64,${q.jpg}" style="width:100%;display:block"></div>`).join("")}</body>`);
-  await on.screenshot({ path: join(o.out, `${o.phone ? "phone" : "desk"}-${i / EACH + 1}.jpg`), type: "jpeg", quality: 84, fullPage: true });
-}
+for (let i = 0; i < sheet.length; i += EACH) await lay(String(i / EACH + 1), sheet.slice(i, i + EACH), 6);
+for (const { name, shots } of films) await lay(name, shots, 4);
 await browser.close();
 console.log(faults === 0 ? "clear" : `${faults} FAULTS`);
