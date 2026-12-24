@@ -3055,13 +3055,12 @@ test("in the new look a blow with an edge and a blunt one have a sign each, and 
 test("in the new look a bay says beforehand what gets past what is held before it, and the wound lies there already as it will be, closed", async () => {
   const lay = async (n: number, crate: boolean, blunt = false): Promise<{ readonly on: readonly string[]; readonly comes: readonly number[] }> => {
     rests = painted = whole = true; const stage = up(1728, 934, false, false), s = board({ hand: ["palm"], foes: [{ kind: "picket", hull: 90, acts: [{ t: "shot", rib: 2, n, blunt }] }], ...(crate ? { things: [{ kind: "crate", n: 7, rib: 2, in: "a0" }] } : {}), blood: 50, turn: 2 }), her = (stage as unknown as { o: { her: { tell: (what: { readonly comes?: readonly number[] }) => void; place: (id: string) => Spot } } }).o.her, was = her.tell; let comes: readonly number[] = [];
-    her.tell = (what) => { comes = what.comes ?? comes; was(what); }; await lies(stage, s); const top = her.place("blows:2").y - 60;
-    const on = written.filter((q) => q.px === 25 && q.y > top).map((q) => q.s); stage.dispose(); return { on, comes };
+    her.tell = (what) => { comes = what.comes ?? comes; was(what); }; await lies(stage, s); const bay = her.place("blows:2"), on = written.filter((q) => q.px === 25 && Math.hypot(q.x + q.w / 2 - bay.x, q.y - bay.y) < 70).map((q) => q.s); stage.dispose(); return { on, comes };
   };
   expect(await lay(23, false)).toEqual({ on: ["23"], comes: [0, 0, gape(23), 0, 0] });
   expect(await lay(23, true)).toEqual({ on: ["16"], comes: [0, 0, gape(16), 0, 0] });
-  expect(await lay(7, true), "a container is a whole answer to 7").toEqual({ on: [], comes: [] });
-  expect(await lay(23, true, true), "a blunt one leaves no wound").toEqual({ on: ["16"], comes: [] });
+  expect(await lay(7, true), "a container is a whole answer to 7").toEqual({ on: [], comes: [0, 0, 0, 0, 0] });
+  expect(await lay(23, true, true), "a blunt one leaves no wound").toEqual({ on: ["16"], comes: [0, 0, 0, 0, 0] });
 });
 
 // "Hammers rain, edges stab" (asked for so, 2026-12-23): many small blows are one sign at the ship and one number at each bay, and fall one after the other while one blow would.
