@@ -22,5 +22,7 @@
  "relic.gift_foresight": "1f1694cd3cd96d76",
  "relic.sponsors_sticker": "ef141b61b4833fe4",
  "relic.wire_pads": "56f0ed044c1d07fb",
- "scene.a1-home": "b232218bffbb0c1e"
+ "scene.a1-close-any": "8e88b1d2fb9f2173",
+ "scene.a1-home": "b232218bffbb0c1e",
+ "scene.a1-late": "b9948335983e9554"
 }
