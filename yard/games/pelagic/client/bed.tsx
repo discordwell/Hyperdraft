@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { asText } from "../../../packages/shell/src/theme/text.ts";
+import { TEXT_ATTR, asText } from "../../../packages/shell/src/theme/text.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { closes } from "../../../packages/shell/src/ui/click.ts";
 import { CLOSE_TIP } from "../../../packages/shell/src/ui/Drawer.tsx";
@@ -212,7 +212,7 @@ const SHEET = `
 [data-bed] { position: absolute; inset: 0; z-index: var(--z-dialog); display: flex; flex-direction: column; box-sizing: border-box; color: var(--ink); outline: none; user-select: none; -webkit-user-select: none; ${SAND} --who: 62px; --high: 60px; --clam: 140px; --gap: 26px; --title: ${asText(20)}; --word: ${asText(17)}; --note: ${asText(16)}; }
 [data-bed="desk"] { top: 136px; }
 /* A low window has all of it too, with less sand between. */
-@media (max-height: 860px) { [data-bed="desk"] { top: 112px; --clam: 104px; --gap: 12px; } }
+@media (max-height: 860px) { [data-bed="desk"] { top: 112px; --clam: 104px; --gap: 12px; } :root[${TEXT_ATTR}="largest"] [data-bed="desk"] { top: 88px; --gap: 5px; } :root[${TEXT_ATTR}="largest"] [data-bed="desk"] .bed-lies p { line-height: 1.18; } }
 [data-bed="phone"] { top: 26px; --who: 48px; --high: 46px; --clam: 66px; --title: ${asText(15)}; --word: ${asText(13)}; --note: ${asText(13)}; }
 [data-bed][data-comes] { animation: bed-comes 300ms cubic-bezier(.2,.9,.3,1) backwards; }
 @keyframes bed-comes { from { transform: translateY(46px); } }
