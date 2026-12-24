@@ -1,8 +1,9 @@
 /** Pictures outside a match, built from the same sea, boats and plates: the door, and the two of the introduction. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { say } from '../../audio';
+import { areDown, goDown, leaveDown } from './descent';
 import { fetchHulls, hullOf, hullUrl } from './scene/hulls';
-import { bothIn, measure } from './scene/layout';
+import { beginsAt, bothIn, measure } from './scene/layout';
 import { grainOf, seaOf } from './scene/paint';
 import { Guard, Loss, Plate } from './signs';
 
@@ -14,10 +15,12 @@ const At = ({ x, y, children }: { x: number; y: number; children: React.ReactNod
 /** The Flagship of each fleet (`src/cards/depths/fleets/cards.py`). */
 const FLAGSHIPS: Record<string, string> = { wolfpack: 'shadow_vector', silent: 'pressure_hull_veteran', carrier: 'wolf_at_the_door', deep: 'coelacanth_class' };
 
-const thin = (deck: string) => (({ w, h }) => w / h)(hullOf({ art: `${FLAGSHIPS[deck]}.png` }));
+const flagshipOf = (deck: string) => hullOf({ art: `${FLAGSHIPS[deck]}.png` });
+const thin = (deck: string) => (({ w, h }) => w / h)(flagshipOf(deck));
 
-/** The door is the sea itself, painted before your eyes: your Flagship rides in it, and the shadow of theirs goes by. It is there when the match opens. */
-export function DoorSea({ you, foe }: { you: string; foe: string }) {
+/** The door is the sea itself, painted before your eyes: your Flagship rides in it, and the shadow of theirs goes by. Once a match is asked for
+ * both go down to where they lie when it opens (`descent.ts`). */
+export function DoorSea({ you, foe, going = false }: { you: string; foe: string; going?: boolean }) {
   const own = useRef<HTMLSpanElement>(null);
   const [begun, setBegun] = useState(false);
   useEffect(() => {
@@ -53,10 +56,18 @@ export function DoorSea({ you, foe }: { you: string; foe: string }) {
     was.current = { you, foe };
     if (comes) say(comes === 'you' ? 'slides' : 'shadow', { pan: comes === 'you' ? -0.5 : 0.6 });
   }, [you, foe]);
+  const went = useRef(false);
+  useEffect(() => {
+    const m = measure(window.innerWidth, window.innerHeight);
+    if (going) goDown(own.current!, [beginsAt(m, 'you', flagshipOf(you)), beginsAt(m, 'foe', flagshipOf(foe))]);
+    else if (went.current && document.querySelector('.t-door [role=alert]')) areDown(); // the match did not come, and the door says so
+    else if (went.current) leaveDown();
+    went.current = going;
+  }, [going, you, foe]);
   return (
     <span ref={own} className="dp-door" data-arriving={begun ? undefined : ''}>
-      <span key={`you ${you}`} className="dp-door-boat"><img className="dp-pic-hull" decoding="sync" src={hullUrl(hullOf({ art: `${FLAGSHIPS[you]}.png` }))} alt="" /></span>
-      <span key={`foe ${foe}`} className="dp-door-boat" data-dark=""><img className="dp-pic-hull" decoding="sync" data-dark="" src={hullUrl(hullOf({ art: `${FLAGSHIPS[foe]}.png` }))} alt="" /></span>
+      <span key={`you ${you}`} className="dp-door-boat"><img className="dp-pic-hull" decoding="sync" src={hullUrl(flagshipOf(you))} alt="" /></span>
+      <span key={`foe ${foe}`} className="dp-door-boat" data-dark=""><img className="dp-pic-hull" decoding="sync" data-dark="" src={hullUrl(flagshipOf(foe))} alt="" /></span>
     </span>
   );
 }
