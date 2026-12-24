@@ -41,6 +41,7 @@ import { buried, contact, cracked, drawFigure, picture, rimOf, shadow, surface, 
 import { pointed } from "./pointed.ts";
 import { TRICKLE_GOES, clods, coldBreath, trickle, type Trickle, cracksOn, drawPieces, flungStone, looseOre, shines, type Clods, type Cold, type Flung, type RunsOn, type Spilt, type View } from "./pieces.ts";
 import { paintGround } from "./ground.ts";
+import { COMES } from "../her-times.ts";
 import { groundBy, groundKey, groundLater } from "./grounds.ts";
 import type { Lamps } from "./land.ts";
 import { unitOf } from "./rooms.ts";
@@ -225,6 +226,8 @@ export class FightStage {
   constructor(clock: Clock, replay: Pick<Replayer<never>, "progress">, table: Pick<StageTable, "poses" | "looks">, scene: StageScene) {
     this.driver = new StageDriver(clock, replay, { poses: table.poses, looks: table.looks, pictured: () => true });
     this.driver.director.enters = true;
+    // She comes on her own feet, or stands there since the page before (`herComes`).
+    this.driver.director.there = [HERO];
     this.scene = scene;
     this.actor = new Actor(this.ground());
   }
@@ -289,6 +292,12 @@ export class FightStage {
       if (!rigs.has(f.id) && (f.was === undefined || !rigs.has(f.was))) director.beat({ beat: "arrive", who: f.id, from: "right" }, time.now(), 0);
     }
     this.foes.prune(who => rigs.has(who) && !down(rigs.get(who)!));
+  }
+
+  /** She comes to this fight on foot, from the page's side (her-ways.ts), and is in her place before anybody strikes. */
+  herComes() {
+    const { cell, home } = this.actor.ground, t0 = this.driver.time.now();
+    if (this.level !== "off" && !this.actor.busy(t0)) this.actor.comes(Math.min(home, -COMES.off*cell), t0+COMES.after, COMES.ms);
   }
 
   /** Who is held back sets out at `t`, or, where he had a time already, no sooner. */

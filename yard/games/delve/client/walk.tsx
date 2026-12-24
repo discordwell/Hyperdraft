@@ -11,10 +11,10 @@ import type { Walk } from "./hillmap.tsx";
 import { useLively } from "./lively.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { DelveObs, Model, WalkEvent } from "./shape.tsx";
-import { TURN_IN } from "./turns.ts";
+import { COMES } from "./her-times.ts";
 
-/** How long she walks and the page waits for her, ms at Normal, and in how many steps. */
-export const WALK = { ms: 460, holds: 560, steps: 3 } as const;
+/** How long after the press she sets out (the large one at the side is out of the picture by then: skin/her-ways.ts), how long she walks and the page waits for her, ms at Normal, and in how many steps. */
+export const WALK = { after: 190, ms: 400, holds: 640, steps: 3 } as const;
 
 /** When each of her boots comes down, ms after she sets out. */
 export const footfalls: readonly number[] = Array.from({ length: WALK.steps }, (_, i) => Math.round((WALK.ms * (i + 1)) / WALK.steps));
@@ -29,14 +29,14 @@ export function walkOf(before: DelveObs, after: DelveObs): WalkEvent | null {
 /** The page waits while she walks, and each step is heard as it lands. With motion off she is there. */
 export function walkBeats(level: MotionLevel): readonly Beat[] {
   if (level === "off") return [];
-  return [{ beat: "hold", ms: WALK.holds, press: "ends" }, ...footfalls.map((after, i): Beat => ({ beat: "sound", sound: "walk.step", after, ...(i % 2 === 0 ? {} : { rate: 0.92, gain: -1.5 }) }))];
+  return [{ beat: "hold", ms: WALK.holds, press: "ends" }, ...footfalls.map((ms, i): Beat => ({ beat: "sound", sound: "walk.step", after: WALK.after + ms, ...(i % 2 === 0 ? {} : { rate: 0.92, gain: -1.5 }) }))];
 }
 
-/** Her boots on the way from a reward or a stall straight into a fight (turns.ts `walksOn`), while the page closes in on it. Nothing at Instant and with motion off, as on the map. */
+/** Her boots as she comes onto a page with no map before it (turns.ts `walksOn`, and the title), as she is seen to come (skin/her-ways.ts). Nothing at Instant and with motion off, as on the map. */
 export function onSounds(m: Model): readonly SoundAsk[] {
   const { motion, speed } = m.shell.settings, pace = levelOf(motion) === "off" ? 0 : speedFactor[speed];
   if (pace === 0) return [];
-  return footfalls.map((ms, i) => ({ sound: "walk.step", after: Math.round((ms / WALK.ms) * (TURN_IN - 60) * pace), real: true, ...(i % 2 === 0 ? {} : { rate: 0.92, gain: -1.5 }) }));
+  return footfalls.map((ms, i) => ({ sound: "walk.step", after: Math.round((COMES.after + (ms / WALK.ms) * COMES.ms) * pace), real: true, ...(i % 2 === 0 ? {} : { rate: 0.92, gain: -1.5 }) }));
 }
 
 /** The way out of a page's picture, in parts of the window, for its turn to close in on (turns.ts); its middle where it shows none. */
@@ -63,10 +63,10 @@ export function StandsIn(props: { readonly at: { readonly x: number; readonly y:
   return <span ref={room} aria-hidden="true" style={{ position: "absolute", left: x, top: y, width: w, height: h, pointerEvents: "none" }} />;
 }
 
-/** Her walk as the hill's picture takes it (hillmap.tsx), at the player's speed; null while she goes nowhere and with motion off. */
+/** Her walk as the hill's picture takes it (hillmap.tsx), by the replay's own time; null while she goes nowhere and with motion off. */
 export function useWalk(walk: WalkEvent | null | undefined): Walk | null {
   const lively = useLively(), pace = speedFactor[useSnap().shell.settings.speed];
-  return walk == null || !lively || pace === 0 ? null : { to: walk.to, ms: Math.round(WALK.ms * pace), steps: WALK.steps };
+  return walk == null || !lively || pace === 0 ? null : { to: walk.to, after: WALK.after, ms: WALK.ms, steps: WALK.steps };
 }
 
 /** The stop answers as she gets there: a ring opens round its middle, `at`, from its size on. */
@@ -76,7 +76,7 @@ export function Arrives(props: { readonly at: Point; readonly size: number }) {
   return (
     <span aria-hidden="true" data-arrives="" style={{ position: "absolute", left: at.x - size / 2, top: at.y - size / 2, width: size, height: size, pointerEvents: "none", zIndex: 3 }}>
       <style>{"@keyframes delve-walk-there { 0% { transform: scale(0.9); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.7); opacity: 0; } }"}</style>
-      <span ref={ring} style={{ position: "absolute", inset: 0, boxSizing: "border-box", border: "4px solid var(--focus)", borderRadius: "50%", opacity: 0, animation: `delve-walk-there ${300 * pace}ms ease-out ${(WALK.ms - 60) * pace}ms both` }} />
+      <span ref={ring} style={{ position: "absolute", inset: 0, boxSizing: "border-box", border: "4px solid var(--focus)", borderRadius: "50%", opacity: 0, animation: `delve-walk-there ${300 * pace}ms ease-out ${(WALK.after + WALK.ms - 60) * pace}ms both` }} />
     </span>
   );
 }

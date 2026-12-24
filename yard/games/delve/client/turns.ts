@@ -18,6 +18,12 @@ const HOME = new Set(["title", "newRun"]);
  */
 export const walksOn = (from: string, to: string): boolean => to === "fight" && /^(reward|service)\b/.test(from);
 
+/** Whether the page that opens now is one she comes to on foot (skin/her-ways.ts): from the map, from the title, or from a room or a stall straight into a fight. */
+export function comesOnFoot(): boolean {
+  const { turnFrom, turnTo } = typeof document === "undefined" ? {} : document.documentElement.dataset;
+  return turnFrom !== undefined && (turnFrom === "run" || turnFrom === "title" || walksOn(turnFrom, turnTo ?? ""));
+}
+
 /** How long a page closes in on where she goes, ms at Normal. */
 export const TURN_IN = 400;
 

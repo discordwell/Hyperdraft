@@ -14,6 +14,7 @@ import { GROUND, INK as I, tone, type Lighting } from "../skin.tsx";
 import type { Night, Place } from "../shape.tsx";
 import { HERO, HERO_OUT } from "../shape.tsx";
 import { useLively } from "../lively.ts";
+import { comesOnFoot } from "../turns.ts";
 import { live } from "./alive.ts";
 import { STEP } from "./lives.ts";
 import { cellsOf, surface, written } from "./paint.ts";
@@ -518,6 +519,10 @@ export function Theatre(props: StageProps) {
     replay.setPlaced(() => stage.placed());
     const off = replay.subscribe(cue => { stage.cue(cue); end.ask(); }), unpoint = onPointed(() => end.ask());
     place.current();
+    if (comesOnFoot() && !latest.current.frozen) {
+      stage.herComes();
+      draw();
+    }
     latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw });
     let last = 0;
     clock.loop(() => {
