@@ -40,7 +40,7 @@ import { BoardSign, noLanding } from "../board-sign.tsx";
 import type { Over } from "../costs.ts";
 import { OverHim, overSays, overWide, rowsApart } from "../does.tsx";
 import { Pile, Undo, Wheel } from "../grip.tsx";
-import { Asked, LandComes, LandMark, NoLanding, SkateMark, besides, landLook, nearest } from "../land.tsx";
+import { Asked, LandComes, LandMark, NoLanding, SkateMark, besides, landLook, landRoom, nearest } from "../land.tsx";
 import { Board, RideOn } from "../tail.tsx";
 import { u, unit } from "../unit.ts";
 import { BossName, bossName } from "../boss-name.tsx";
@@ -51,7 +51,7 @@ import { OwesMark, PartPops } from "../pops.tsx";
 import { Companion } from "../quits.tsx";
 import { TurnedUp } from "../trace.tsx";
 import { LiftFlight } from "../lifted.tsx";
-import { SignAnswers } from "../answers.tsx";
+import { SignAnswers, goesOut } from "../answers.tsx";
 import { LetOff, saidThen } from "../let-off.tsx";
 import { ThrownCards } from "../thrown.tsx";
 import { PayFlight, PaysHere, SpotMoves, SpotThing, WayUp, guardOf, thingAt, wakes, wouldDo } from "../spot-board.tsx";
@@ -147,11 +147,11 @@ export function overRows(l: FightLayout, foes: readonly { readonly uid: number; 
 const PHONE_UNIT = 0.62;
 
 /** What a foe is about to do, on a phone: one thing to touch, which says all of it. */
-function FoeIntent(props: { readonly figure: FigureId; readonly uid: number; readonly intent: Intent | null; readonly over: Over | undefined; readonly stops: boolean; readonly name: string; readonly at: Point; readonly k: number; /** How high its splash and a deed are, in px of the page as drawn. */ readonly h: number; readonly deed: number; readonly owes: ReactNode; readonly asks: ReactNode; readonly traits: readonly FoeTrait[] | undefined }) {
+function FoeIntent(props: { readonly figure: FigureId; readonly uid: number; readonly intent: Intent | null; readonly over: Over | undefined; readonly stops: boolean; readonly name: string; readonly at: Point; readonly k: number; /** How high its splash and a deed are, in px of the page as drawn. */ readonly h: number; readonly deed: number; readonly owes: ReactNode; readonly asks: ReactNode; readonly traits: readonly FoeTrait[] | undefined; readonly out: CSSProperties }) {
   const { intent, over, stops, k, h, deed } = props;
   const tip = useTip({ title: props.name, line: overSays(intent, stops) }, { focusable: false });
   return (
-    <span data-goes="out" {...BESIDE_HIM} data-tip-clear="others" style={{ position: "absolute", left: props.at.x, top: props.at.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
+    <span data-goes="out" {...BESIDE_HIM} data-tip-clear="others" style={{ position: "absolute", left: props.at.x, top: props.at.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...props.out }}>
       <OverHim figure={props.figure} uid={props.uid} intent={intent} over={over} stops={stops} h={h} deed={deed} whole={tip} style={{ minWidth: PHONE.tap, justifyContent: "center", paddingBottom: Math.max(0, PHONE.tap - h * k), marginBottom: -Math.max(0, PHONE.tap - h * k) }} />
       <PaysHere traits={props.traits} phone />
       {props.asks}
@@ -334,7 +334,7 @@ export function PhoneFight(props: Props) {
   const held = presentedHand(m)!;
   const looks = held.hand.find((h) => (h.uid as number) === looksAt) ?? null;
   const { asked, costs, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, ...(over !== null && onEach.has(over) ? {} : { each: onEach }) });
-  const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, true, besides([...lands.values()], costs), nearest(l.foes) / l.u);
+  const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, true, besides([...lands.values()], costs), nearest(l.foes) / l.u, landRoom(l, box.size.w));
   // What each will do, over his head: nobody's over another's.
   const { does, rows } = overRows(l, foes.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, { costs, lost }), over: costs.blows.get(e.uid as number), stops: stops.has(e.uid as number) })), box.size.w);
   const asksOver = (uid: number): CSSProperties | null => asksAt({ x: rows.get(uid)!, y: l.foes.find((x) => x.uid === uid)!.intent.y }, box.size.w);
@@ -441,7 +441,7 @@ export function PhoneFight(props: Props) {
             {presses !== null && <LandAt actionKey={presses.key} name={whoHeIs(e)} line={plate.tip ?? ""} rect={{ ...dropRect, h: strip.y - dropRect.y }} body={figureRect(f.feet, f.height, l.kerb.y)} />}
             {taking !== null && <TakesRing place={DROP.foe(uid)} at={f.feet} wide={AIM_RING} takes={taking} phone />}
             {/* What he meant to do is over on the frame that fells him, or pays him. */}
-            {plate.hp > 0 && !walksOff(m.said, uid) && <FoeIntent figure={plate.figure} uid={uid} intent={does.get(uid)!.intent} over={costs.blows.get(uid)} stops={stops.has(uid)} name={whoHeIs(e)} at={{ x: rows.get(uid)!, y: f.intent.y }} k={l.u} h={does.get(uid)!.h} deed={does.get(uid)!.deed} traits={e.traits} owes={mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} phone under={owed !== null && over?.top !== undefined} />} asks={owed !== null && over !== null && <Asks debt={owed} then={would?.then.debts[String(owed.id)] ?? null} px={14} style={over} />} />}
+            {plate.hp > 0 && !walksOff(m.said, uid) && <FoeIntent figure={plate.figure} uid={uid} intent={does.get(uid)!.intent} over={costs.blows.get(uid)} stops={stops.has(uid)} out={goesOut(m.draws, uid)} name={whoHeIs(e)} at={{ x: rows.get(uid)!, y: f.intent.y }} k={l.u} h={does.get(uid)!.h} deed={does.get(uid)!.deed} traits={e.traits} owes={mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} phone under={owed !== null && over?.top !== undefined} />} asks={owed !== null && over !== null && <Asks debt={owed} then={would?.then.debts[String(owed.id)] ?? null} px={14} style={over} />} />}
             <div style={{ ["--iron" as string]: `${l.kerb.iron}px`, ...at(f.plate) }}>
               <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} left={lefts.get(uid) ?? null} plate={aimed} name={whoHeIs(e)} k={l.u} wide={f.plate.w} high={f.plate.h} aimed={k !== null} clear actionKey={k ?? presses?.key ?? null} style={{ ...OWN_LAYER, ...(taking !== null ? AIMED_LOOK : {}) }} />
             </div>

@@ -132,7 +132,7 @@ export function drawsAt(d: Pick<Delivered<GameEvent>, "beats" | "replay" | "at">
   const b = d.beats.find((x) => x.beat === "attack");
   if (b?.beat !== "attack" || b.hits === 0 || b.with === BOOT) return draws;
   const foe = foeOfFigure(b.who);
-  return foe === null ? draws : { foe, replay: d.replay, at: d.at };
+  return foe === null ? draws : { foe, replay: d.replay, at: d.at, struck: [...(draws?.struck ?? []), foe] };
 }
 
 /** A card of her next hand as a foe takes it; any other cue leaves the last one's, for its own clock to end. */

@@ -30,6 +30,7 @@ import type { RunKept, RunSaid } from "./session/past.ts";
 import { loadsFinal } from "./art/names.ts";
 import { filesOf } from "./art/resolve.ts";
 import type { FightKept, FightsKept } from "./lookback/kept.ts";
+import type { Line } from "./session/lines.ts";
 import type { Stood } from "./session/stood.ts";
 import type { Delta } from "./session/delta.ts";
 import type { Begins } from "./session/way.ts";
@@ -2505,7 +2506,16 @@ export type GameClient<G extends GameShape> = {
   readonly stood?: (obs: ObsOf<G>) => Stood | null;
   /** The glyph of each kind of stop, as on the game's map: the signs of the way back's lines (session/lines.ts). Absent: the glyph named as the kind is, where there is one. */
   readonly stopGlyphs?: () => Readonly<Record<string, string>>;
+  /**
+   * The lines of the way back (ui/WayBack.tsx) as the game draws them: `Line` is all that stands in one, in place of its sign
+   * and its words, which stay its spoken name. `tall` and `wide`: a line's height and the list's width, in design px. The
+   * list's own ground and its lines' are the game's sheet's (`[data-region="way-back"]`). Absent: the shell's.
+   */
+  readonly wayBack?: { readonly Line: ComponentType<WayLine<G>>; readonly tall: Readonly<Record<Form, number>>; readonly wide: Readonly<Record<Form, number>> };
 };
+
+/** What a game that draws the lines of the way back is handed for each: the line, the page it leads to, and the step that was taken from there, by its key (null: none was yet). */
+export type WayLine<G extends GameShape = GameShape> = { readonly line: Line; readonly obs: ObsOf<G>; readonly step: string | null };
 
 /** Where a look sends a card she does not keep: the word on its switch, the word once it is marked, and the place in a sentence. */
 export type LetGo = { readonly word: string; readonly marked: string; readonly place: string };
