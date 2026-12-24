@@ -19,7 +19,7 @@ const grown = (obs: Observation): readonly Pile[] => {
   return [...had.values()].toReversed();
 };
 /** How far the part in a hand goes beyond the middle of its palm, in her lengths: what is long is held lower, for its name has to go over it, and over that stand her guests (asked for so, 2026-12-23). */
-const reach = (part: string | null): number => { const own = part === null ? null : grownOf(part); return (own !== null ? own.s * Math.hypot(own.tip[0] - own.heel[0], own.tip[1] - own.heel[1]) : ((part === null ? null : toolOf(part))?.long ?? 3.4)) * (KNUCKLES / 2 / LONG); };
+const reach = (part: string | null): number => { const own = part === null ? null : grownOf(part); return (own !== null ? own.s * own.long : ((part === null ? null : toolOf(part))?.long ?? 3.4)) * (KNUCKLES / 2 / LONG); };
 export type Floating = { readonly float: Float; readonly pile: Pile | null };
 /** Her arms from her stern to her bow, as many as she had, and what is in up to six of their hands. A hand that `keeps` a part has it still; what else she got goes into the others, the last of it first. */
 export function floating(obs: Observation, phone: boolean, won: boolean, keeps: readonly (string | null)[] | null = null): readonly Floating[] {

@@ -2,6 +2,7 @@
 // "?" on the bar, a word, a card or a souvenir pointed at), the handbook opens in its place, at the same page. The run
 // under it does not move.
 
+import type { CSSProperties } from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { wiki } from "../../../../packages/shell/src/wiki/store.ts";
@@ -34,6 +35,8 @@ wiki.subscribe(() => {
 /** The "?" itself opens the signs of the page under it, and the wiki lies one press behind them (asked for so, 2026-12-23). */
 function Open({ hers, on }: { readonly hers: Hers | null; readonly on: OnPage | null }) {
   const [at = null] = way.slice(-1);
+  // Its close stands where the sign that opened it stood, so that the same press takes it away again (asked for so by the owner, 2026-12-24).
+  const [sign] = useState(() => document.querySelector('[data-region="corner"] [data-control="rules"]')?.getBoundingClientRect() ?? null);
   const close = useCallback(() => turn([]), []);
   const go = useCallback((page: string | null) => turn([...way, page]), []);
   useLayoutEffect(() => {
@@ -54,7 +57,7 @@ function Open({ hers, on }: { readonly hers: Hers | null; readonly on: OnPage | 
     return () => { for (const type of ["keydown", "keyup"] as const) document.body.removeEventListener(type, onKey); };
   }, [close]);
   return createPortal(
-    <div data-region="handbook" role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, zIndex: 1000 }}>
+    <div data-region="handbook" role="dialog" aria-modal="true" data-same={sign === null ? undefined : ""} style={{ position: "fixed", inset: 0, zIndex: 1000, ...(sign === null ? {} : { "--same-x": `${sign.left}px`, "--same-w": `${sign.width}px`, "--same-h": `${sign.height}px`, "--same-r": `${innerWidth - sign.left}px` }) } as CSSProperties}>
       <style>{BOOK_CSS + LOOK_BOOK_CSS}</style>
       {on !== null && way.length === 1 && at === null ? <Signs on={on} go={go} close={close} /> : <Book at={at} go={go} back={way.length > 1 ? () => turn(way.slice(0, -1)) : undefined} close={close} lesson={() => { close(); begin(); }} hers={hers} />}
     </div>,
@@ -63,8 +66,8 @@ function Open({ hers, on }: { readonly hers: Hers | null; readonly on: OnPage | 
 }
 
 /** `run`: the run it is opened in, so that what she has is marked and can be sifted by; none on the title page. */
-export function Handbook({ run = null }: { readonly run?: (OfRun & OnPage) | null }) {
+export function Handbook({ run = null, over = null }: { readonly run?: (OfRun & OnPage) | null; /** What lies open over the page: its signs are asked for then. */ readonly over?: "her" | "map" | null }) {
   const open = useSyncExternalStore(hear, () => way).length > 0;
   const hers = useMemo(() => (open && run !== null ? hersOf(run) : null), [open, run]);
-  return open ? <Open hers={hers} on={run} /> : null;
+  return open ? <Open hers={hers} on={run === null || over === null ? run : { ...run, page: { at: over === "map" ? "chart" : over } }} /> : null;
 }
