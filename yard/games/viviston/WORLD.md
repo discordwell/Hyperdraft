@@ -190,6 +190,7 @@ Each keeps the question it asks, and its form shows it. Names and peoples stand.
 | wipeYourFeet | Clearance | Court | blade | one straight blade a kilometre wide passes over everything, once, and every hand has let go | a plough: one straight upright blade, wider than the picture, a block behind it |
 | weDontDoThatHere | Edict | Court | press | one square stamp comes down flat on what is forbidden, stays a moment, and lifts | a gate house with one enormous square seal hanging in it |
 | everythingInItsPlace | Absolute | Court | ram | ninety gates along forty kilometres of wall; two open, cold light behind them, and a square ram comes out of each, slowly, and goes back | Absolute: a fortress, a dam, forty kilometres long, ninety gates in one row, its warships specks before it |
+| appeal | Appeal | Court | none | one leaf of a niche after another opens and lets out a ship that has hurt us before; the wall itself never moves, and a third of it breaks off with each ship | a long pale house with a shut door at its head and three open niches, the last the tallest, a ship standing in each |
 | station | Shutter | Court | ram | a gate opens and a square ram comes out as far as the rib; a hand on a shut one holds it shut | one gate in a wall, open with a square ram in it, and shut |
 
 ## Words

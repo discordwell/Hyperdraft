@@ -48,7 +48,7 @@ export type Hull = {
   /** Pointed at, 0 to 1. */
   readonly lit: number;
   /** The Tether only: the ship it holds (its id; null: it runs off the picture), where it is made fast to her, how many lengths are still out and how many there were. */
-  readonly rope?: { readonly from: string | null; readonly to: Spot; readonly left: number; readonly of: number };
+  readonly rope?: { readonly from: string | null; readonly to: Spot; readonly left: number; readonly of: number; /** Of the Capstan's chain: how long a length is on the page, whether her hands hold it, and whether another goes in as this turn ends. */ readonly one?: number; readonly held?: boolean; readonly goes?: boolean };
   /** How far on it is with what it does, 0 to 1, where that is seen on it. Which is which: shows.ts. */
   readonly how?: number;
   /** The places on its picture that show a state (`marks` in `art/index.json`), each from 0 dark or empty to 1. */

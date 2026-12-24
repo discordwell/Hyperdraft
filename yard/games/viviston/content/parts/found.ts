@@ -65,6 +65,7 @@ const ROWS = {
   wipeYourFeet: ["bootScraper", "frontDoor", "bilgePump"],
   weDontDoThatHere: ["sorryGun", "kettleLid", "captainsChair"],
   usualChannels: ["niceGun", "frontDoor", "captainsChair"],
+  capstan: ["tinOpener", "frontDoor", "goodBoots"],
   muster: ["looseOne", "bagOfBolts", "captainsChair"],
   properDistance: ["longNose", "dogLead", "bilgePump"],
   orchard: ["tinOpener", "dogLead", "teaUrn"],
