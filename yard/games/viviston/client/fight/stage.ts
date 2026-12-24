@@ -158,7 +158,7 @@ export type Fx =
   | { readonly k: "ring"; readonly x: number; readonly y: number; readonly r: number; readonly color: string; readonly from: number; readonly life: number };
 
 /** Of this colour are the pieces that break off a ship. */
-const PLATE = "#66727f";
+const PLATE = "#66727f", STONE = "#a7a297";
 /** A blow that was shown before the turn ended: whose, at which rib, and where its way and its number were. */
 type Warned = { readonly id: string; readonly by: string; readonly rib: number; readonly from: Spot; readonly to: Spot; readonly at: Spot; readonly flies: boolean; readonly n: number; readonly weapon: Weapon; readonly as: Struck; readonly px?: number; /** One of many small ones. */ readonly rains?: boolean };
 /** What the ways of many blows are drawn in, by the place of their ship. */
@@ -1992,7 +1992,7 @@ export class Stage {
     return noteAt(sizes, ways.length === 0 ? [about] : ways.flatMap(({ from: a, to: b }) => [0.25, 0.35, 0.45, 0.55, 0.65].map((u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, r: 5 * z }))), this.taken(v), { w, h, top: this.bar }, had);
   }
   /** Of the playing turn (play.ts). */
-  add(fx: Fx): void { if (this.o.calm && (fx.k === "bits" || fx.k === "chips")) return; if (this.fx.length < 90) this.fx.push(fx.k !== "say" ? fx : { ...(fx.of === undefined || isWound(fx.of.id) ? this.besides(fx) : fx), ...(fx.stays === true ? { since: this.sat } : {}) }); }
+  add(fx: Fx): void { if (this.o.calm && (fx.k === "bits" || fx.k === "chips")) return; if (this.fx.length < 90) this.fx.push(fx.k !== "say" ? (/* it is of stone, and no metal comes off it */ fx.k === "chips" && fx.of === HANGS ? { ...fx, color: STONE } : fx) : { ...(fx.of === undefined || isWound(fx.of.id) ? this.besides(fx) : fx), ...(fx.stays === true ? { since: this.sat } : {}) }); }
   /** How far on it is, 0 to 1. */
   private readonly aged = (e: Fx): number => (e.k === "say" && e.since !== undefined ? Math.max(this.sat - e.since, /* what a great one lost goes with it */ this.now - Math.max(e.from, this.ended) - 0.4) : this.now - e.from) / e.life;
   /** When a great one broke that ends slowly; until then never. */ private ended = Infinity;
@@ -2714,7 +2714,7 @@ export class Stage {
   breaks(id: string, into: string | null, last: Leaves | null = null): void {
     if (last !== null) { this.finale = this.now; this.won = true; }
     if (last === "boss" && !this.o.calm) this.past.breaks(this.p(id), this.now);
-    const slab = foeOf(this.view as Fight, id); if (slab?.kind === HANGS) { this.slabs.breaks(slab, this.p(id), this.sky, this.now, slab.hull > 0 ? { text: `${slab.hull}`, at: this.mark(slab), px: 43 * this.small(slab) * this.z } : null); }
+    const slab = foeOf(this.view as Fight, id); if (slab?.kind === HANGS) this.slabs.breaks(slab, this.p(id), this.sky, this.now, slab.hull > 0 ? { text: `${slab.hull}`, at: this.mark(slab), px: 43 * this.small(slab) * this.z } : null);
     if (this.trial && !this.o.calm && this.hulls?.great?.(this.kindOf(id) ?? "") === true) this.ended = this.now;
     { const f = this.view === null ? undefined : foeOf(this.view, id); if (Number(f?.memo?.["blood"] ?? 0) > 0) this.owed = { ...this.p(id), at: this.now }; }
     /* a wall breaks as a wall does (niches.ts, blocks.ts) */ if (this.kindOf(id) !== HAS_WALL && slab?.kind !== HANGS) this.hulls?.breaks(id, into); if (into !== null) this.pieces.set(into, { r: this.radius(id), from: this.now }); if (this.o.calm) return;
