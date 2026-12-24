@@ -2096,8 +2096,8 @@ export class Stage {
   /** What a ship loses or gains sets out on the outer side of its number and goes up and away from it, while the new number stays where it always is: both stood on one place, and then so close that they read as one (asked for so by the lead, 2026-12-23). A ship that is thrown has it at the end that points away from the hit, for the other's is there too. */
   counts(id: string, n: number): void {
     const f = foeOf(this.view as Fight, id); if (f === undefined || n === 0) return;
-    // Two blows in one turn are one number that grows: the second stood on the first (asked for so, 2026-12-23).
-    const had = this.fx.find((e): e is Fx & { readonly k: "say" } => e.k === "say" && e.lost?.id === id && Math.sign(e.lost.n) === Math.sign(n) && this.aged(e) < 1), all = n + (had?.lost?.n ?? 0); if (had !== undefined) this.fx = this.fx.filter((e) => e !== had);
+    // Two blows in one turn are one number that grows: the second stood on the first (asked for so, 2026-12-23). But what it got back in between closes that number: a pane of the Glasshouse was whole again, and a throw of 5 said 17.
+    const last = this.fx.findLast((e): e is Fx & { readonly k: "say" } => e.k === "say" && e.lost?.id === id && this.aged(e) < 1), had = last !== undefined && Math.sign(last.lost!.n) === Math.sign(n) ? last : undefined, all = n + (had?.lost?.n ?? 0); if (had !== undefined) this.fx = this.fx.filter((e) => e !== had);
     const p = this.p(id), of = this.numbered(f, all); this.add({ k: "say", x: p.x + of.x, y: p.y + of.y, of, lost: { id, n: all }, text: signed(all), px: this.lostPx(f, all), color: n < 0 ? C.chalk : WARN, from: this.now, life: 1, stays: true });
   }
   /** How large that is written: at the great number never larger than it. */
