@@ -51,6 +51,7 @@ import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wa
 import { INK } from "./skin.tsx";
 import { capsEms } from "./type.ts";
 import { HAND_WIDEST, READ, NOBODY, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
+import { GasOnBlocks, gasOn } from "./gas.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
@@ -220,8 +221,8 @@ function Block(props: {
       {seamHere !== null && props.seamOver !== true && (
         // On a phone the seam's chip stands in the marks' row over its block, under the foes' plates: 30 px over the face,
         // as on the desk, it stood over the first foe's plate (delve-merge, 2026-12-20; the second touch player). Under a
-        // thing standing on the face it stands in that row's marks (Course `seamOver`).
-        <div data-seam-row={b.at} aria-hidden={phone || undefined} {...seamQuiet} className="row" style={{ position: "absolute", right: 2, ...(phone && s === null ? { top: -c.marks } : seamRowPlace(s !== null, face)), gap: 4, alignItems: "center", flexWrap: "nowrap", ...(phone ? { pointerEvents: "none" } : {}) }}>
+        // thing standing on the face it stands in that row's marks (Course `seamOver`). Over the gas (gas.tsx).
+        <div data-seam-row={b.at} aria-hidden={phone || undefined} {...seamQuiet} className="row" style={{ position: "absolute", right: 2, zIndex: 1, ...(phone && s === null ? { top: -c.marks } : seamRowPlace(s !== null, face)), gap: 4, alignItems: "center", flexWrap: "nowrap", ...(phone ? { pointerEvents: "none" } : {}) }}>
           <SeamChip course={course} cover={b.face || s === null ? null : { name: s.name, now: true }} floor={props.floor} diggers={props.diggers} />
           <SeamTaken n={props.taken} />
         </div>
@@ -1289,6 +1290,8 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     built.set(b.stands.uid, { uid: b.stands.uid, at: has?.at ?? b.at, width: (has?.width ?? 0) + 1, stands: true, ...(b.at === course.len - 1 && course.seam.ore > 0 ? { ore: true } : {}) });
   }
   const bearers: readonly Bearer[] = [...row.laid.map((x) => ({ uid: x.uid, at: x.at, width: widthOf(x.uid), stands: false })), ...built.values()].map((b) => bearer(o, b));
+  // The Gas Toad's gas over her blocks (gas.tsx), and what sets it off this turn.
+  const gas = gasOn(m), gasLit = bearers.find((b) => b.uid === gas?.by) ?? null;
   // On a phone a standing thing's mark is over it, where its block may have marks of its own: it is the first of them then
   // (2026-12-22: the Mason's mark stood over the seam's count).
   const wornAt = new Map<number, Worn & { readonly uid: number }>();
@@ -1392,6 +1395,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
           <Glyph name="ore" size={phone ? 26 : 44} />
         </span>
       )}
+      {gas !== null && <GasOnBlocks gas={gas} lit={gasLit} full={new Set(bearers.filter((b) => b.stands).flatMap((b) => Array.from({ length: b.width }, (_, i) => b.at + i)))} course={l.course} phone={phone} />}
       <SignGround on={signs} course={l.course} cut={cutStones(course)} full={new Set(bearers.flatMap((b) => Array.from({ length: b.width }, (_, i) => b.at + i)))} phone={phone} />
       {rowAt.map((at) => {
         const mark = marks.get(at);

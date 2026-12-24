@@ -9,7 +9,7 @@
 // What a foe leaves on the course for good (a stone) is the course's, not the foe's: `FoeState` goes when it falls.
 
 import type { EncSim, FallenFoe, FoeAttack } from "../../../../../packages/core/src/index.ts";
-import type { AtBlock, Built, CourseCardData, CourseState, Dealt, FoeHit, FoeRef, FoeSign, FoeState, LaidAt, Tallied } from "../../types.ts";
+import type { AtBlock, Built, CourseCardData, CourseState, Dealt, FoeHit, FoeRef, FoeSign, FoeState, LaidAt, OnBlocks, Tallied } from "../../types.ts";
 
 /** What every hook of a foe is given. */
 export type FoeCtx = {
@@ -63,6 +63,8 @@ export type FoeCtx = {
   readonly fall: () => void;
   /** As it falls it goes over onto another foe, and says so: one hit of all the health it came in with, no status in it, the other's Guard first. */
   readonly topple: (onto: FoeRef) => void;
+  /** One hit on itself, and if it still stands one on Wren. Both are the numbers given, whatever statuses anybody has; hers meets her Guard, then her walls. */
+  readonly blast: (it: number, her: number) => void;
   /** Leaves a stone on a block where nothing of hers stands and no foe holds, and says so; false where it cannot. */
   readonly stone: (block: number) => boolean;
 };
@@ -121,6 +123,10 @@ export type Foe = {
   readonly starts?: (x: FoeCtx, laid: readonly LaidAt[]) => void;
   /** The Work comes to a block, before it fires, an empty one too. */
   readonly before?: (x: FoeCtx, at: AtBlock) => void;
+  /** A card or thing of hers on the course is about to hit a foe, or to dig, in the Work. */
+  readonly swings?: (x: FoeCtx, at: OnBlocks) => void;
+  /** The Work has lit a light of hers on a block. */
+  readonly lights?: (x: FoeCtx, at: OnBlocks) => void;
   /** What she is spared as a card of hers breaks a stone it laid: what it would have struck for from there. */
   readonly spares?: (x: FoeCtx) => number;
   /** It stops a hit on any foe, itself or another (true). A stopped hit does nothing at all. */
@@ -164,6 +170,8 @@ export type Foe = {
   readonly spent?: (x: FoeCtx) => number;
   /** What it strikes for a turn by what it holds, on average over its order, before her Guard. */
   readonly blows?: (x: FoeCtx) => number;
+  /** What it strikes for in its next turn alone by what it holds now, before her Guard. */
+  readonly owes?: (x: FoeCtx) => number;
   /** The Works a thing of hers on the course has, the next one with them, before this foe has it down, as things stand; Infinity where it leaves it alone. */
   readonly works?: (x: FoeCtx, thing: Built) => number;
 };

@@ -10,7 +10,7 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { type TipProps, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
-import { menOn } from "./foe-looks.ts";
+import { gasNow, menOn } from "./foe-looks.ts";
 import { SLIDES } from "./foe-things.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import type { CourseView, DelveObs, GlyphName, Model } from "./shape.tsx";
@@ -29,7 +29,7 @@ import { enamel } from "./enamel.ts";
  * the one a Fieldstone faces, the one a Great Digger has cracked, the one The King's staff has, the one a Hall Miner stands
  * on, and the two in the shadow of The King's house.
  */
-type Now = "staffed" | "trodden" | "lit" | "raised" | "hangs" | "laid-pick" | "digs-under" | "waits" | "covers" | "lies" | "faces" | "cracked" | "shaded";
+type Now = "staffed" | "trodden" | "lit" | "raised" | "hangs" | "laid-pick" | "digs-under" | "waits" | "covers" | "lies" | "faces" | "cracked" | "shaded" | "gassed";
 /** The kinds the page draws: what a foe is doing now, and what it will do. */
 export type SignKind = FoeSign["kind"] | Now;
 /** One mark on something of hers: a foe's own sign, or what it is doing already. `away`: on a light the page does not show yet, one a foe still has. */
@@ -43,6 +43,7 @@ export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: r
   // A stone is the course's own: it outlasts the foe that left it, so it names none.
   ...course.blocks.flatMap((b): readonly Sign[] => (b.stone === true ? [{ foe: NOBODY, kind: "lies", on: { block: b.at } }] : [])),
   ...course.foes.flatMap((f): readonly Sign[] => {
+    if (f.gas !== undefined) return f.gas.map((block) => ({ foe: f.uid, kind: "gassed", on: { block } }));
     const kind = f.ask === undefined ? undefined : NOW[f.ask];
     if (kind === undefined) return [];
     if (kind === "laid-pick" && typeof f.mines === "number" && f.at !== undefined) return [{ foe: f.uid, kind: "digs-under", on: { block: f.at } }];
@@ -79,7 +80,7 @@ export function each(signs: readonly Sign[]): readonly Sign[] {
 const MOVES_BY: { readonly [K in Now]?: FoeSign["kind"] } = { lit: "lamp", raised: "lamp", covers: "turns", staffed: "sets" };
 /** What a foe is doing there once `done` has happened: a lamp's light and a shield's shade go with it, and a pick, a bite and a stone are gone once they have struck or broken. */
 const nowAfter = (course: Parameters<typeof signsNow>[0], done: readonly FoeSign[]): readonly Sign[] =>
-  signsNow({ blocks: course.blocks, foes: course.foes.filter((f) => f.ask !== "hallminer") }).flatMap((s) => {
+  signsNow({ blocks: course.blocks, foes: course.foes.filter((f) => f.ask !== "hallminer").map((f) => (f.gas === undefined ? f : { ...f, gas: gasNow(f, done) })) }).flatMap((s) => {
     if (done.some((d) => (s.kind !== "lit" && s.kind !== "raised" && saidThere(s, d)) || (s.kind === "covers" && d.kind === "lowers" && d.foe === s.foe))) return [];
     const by = MOVES_BY[s.kind as Now];
     const moved = by === undefined ? undefined : done.findLast((d) => d.kind === by && d.foe === s.foe);
@@ -215,6 +216,13 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   lamp: { as: "ground", glyph: "lit", title: "Lit next turn", rank: 4 },
   lit: { as: "ground", glyph: "lit", title: "In the lamplight", rank: 5 },
   raised: { as: "ground", glyph: "lit", title: "In the lamplight", rank: 5 },
+  // The Gas Toad's gas is drawn over its blocks, and the blast's two numbers stand by what they take from (gas.tsx).
+  gassed: { as: "ground", glyph: "gas", title: "In the gas", rank: 6 },
+  spreads: { as: "ground", glyph: "gas", title: "Gas comes here next", rank: 5 },
+  burns: { as: "ground", glyph: "gas", title: "Burnt clean", rank: 7, good: true },
+  sparks: { as: "ground", glyph: "blast", title: "Sets off the gas", rank: 79 },
+  looms: { as: "ground", glyph: "blast", title: "Goes off next turn", rank: 40 },
+  blows: { as: "ground", glyph: "blast", title: "Goes off by itself", rank: 41 },
   trodden: { as: "ground", glyph: "stopped", title: "A man stands here", rank: 60 },
   steps: { as: "ground", glyph: "stopped", title: "A man steps here", rank: 61 },
   covers: { as: "range", glyph: "stopped", title: "Under the shield", rank: 60 },
@@ -338,6 +346,7 @@ const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   cracked: (foe) => `${foe} is under this block. It won't come up this turn.`,
   staffed: (foe) => `${foe}'s staff has broken this block open. Nothing comes up through it this turn.`,
   shaded: (foe) => `A foot of ${foe}'s house is over this block. It won't come down this turn.`,
+  gassed: (foe) => `${foe}'s gas lies here. The first card that hits or digs in it sets off all of it.`,
   lies: () => "Any card can be laid here to break it. One that digs still activates. Any other does nothing.",
 };
 /** Of a light no page shows yet, so the log's name for it would name none she sees. */

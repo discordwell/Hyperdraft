@@ -8,11 +8,12 @@
 import type { ActNo, CaseId, EnemyId, FlagId, GameState, MapState, MapStop, StopId } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, NEW_PROFILE, cardId, createLog, dealOnEntry, enemyId, ensureMap, flagId, newRun, relicId, seed } from "../../../packages/core/src/index.ts";
 import { IDS as ACT_ONE } from "../content/act1/index.ts";
+import { fightsIn } from "../content/act2/fights.ts";
 import { act3FightId } from "../content/act3/fights.ts";
 import type { KingsWay } from "../content/act3/ways.ts";
 import { KING_COMES } from "../content/act3/ways.ts";
 import type { BossDeck } from "../content/boss-decks.ts";
-import { ACT_ONE_DECKS, KING_DECKS } from "../content/boss-decks.ts";
+import { ACT_ONE_DECKS, ACT_TWO_DECKS, KING_DECKS } from "../content/boss-decks.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { game } from "../content/index.ts";
 import { KIT } from "../content/kit.ts";
@@ -40,10 +41,12 @@ export type BossPage = {
 };
 
 const kingPage = (way: KingsWay): string => (way === "men" ? "king" : `king-${way}`);
+const AIR = fightsIn("boss").find((f) => f.key === "a2.boss.air")!.id;
 export const BOSS_PAGES: readonly BossPage[] = [
   ...KING_COMES.map(({ way, fight }): BossPage => ({ page: kingPage(way), act: 3, fight, foe: enemyId("delve_stowe"), place: "hall", hour: { gone: 0, round: "place", fight: act3FightId(20) }, title: "The King", whom: "him", line: "The last fight, on Hard. Pick a pack.", before: "The King's hall", decks: KING_DECKS })),
   { page: "boss-badger", act: 1, fight: ACT_ONE.badger, foe: enemyId("delve_badger"), place: "fell", hour: { gone: 1, round: "cave", deep: 6, fight: ACT_ONE.badger }, title: "The Badger", whom: "him", line: "The end of Act 1, on Hard. Pick a pack.", before: "his sett", decks: ACT_ONE_DECKS },
   { page: "boss-adder", act: 1, fight: ACT_ONE.adder, foe: enemyId("delve_adder"), place: "fell", hour: { gone: 1, round: "cave", deep: 6, fight: ACT_ONE.adder }, title: "The Adder", whom: "it", line: "The end of Act 1, on Hard. Pick a pack.", before: "the hole in the mountain", decks: ACT_ONE_DECKS },
+  { page: "boss-air", act: 2, fight: AIR, foe: enemyId("delve_toad"), place: "salt", hour: { gone: 0, round: "place", fight: AIR }, title: "The Gas Toad", whom: "it", line: "The end of Act 2, on Hard. Pick a pack.", before: "its cave", decks: ACT_TWO_DECKS },
 ];
 
 export const startName = (b: BossPage, d: BossDeck): string => `${b.page}-${d.id}`;

@@ -181,6 +181,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   foot: { svg: solid("M9.6 0.6H14.4V9.6H9.6Z") + solid("M7.2 10.8H16.8L22.8 17.4V22.8H1.2V17.4Z"), title: "Foot" },
   // A post going over.
   topples: { svg: `<g transform="rotate(34 8 19)">${solid("M4.8 1.2H11.4V19.2H4.8Z")}</g>` + solid("M1.2 19.8H22.8V23.4H1.2Z"), title: "Falls onto him" },
+  // The Gas Toad's gas over a block; and the blast it goes off in, a flame with its heart cut out (2026-12-24, as asked: one sign for both its numbers, nowhere else in the game).
+  gas: { svg: line("M1.8 6.6C5.2 3 8.4 10.2 12 6.6C15.6 3 18.8 10.2 22.2 6.6M1.8 12.6C5.2 9 8.4 16.2 12 12.6C15.6 9 18.8 16.2 22.2 12.6M1.8 18.6C5.2 15 8.4 22.2 12 18.6C15.6 15 18.8 22.2 22.2 18.6", 2.6), title: "Gas" },
+  blast: { svg: `<path d="M12.6 0.6L17.4 6.6L17 10.2L19.6 7.8L22.2 14.4L19.2 20.4L12 23.4L4.8 20.4L1.8 14.4L4.8 7.8L7 11.4L8.4 5.4ZM12.4 11.4L8.4 16.8L9.6 20.4H14.4L15.6 16.8Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Blast" },
   // Sleep struck through.
   wakes: { svg: line("M2.4 9.6H12.6L2.4 21.6H12.6", 3) + line("M14.4 2.4H21.6L14.4 10.8H21.6", 2.6) + line("M1.8 2.4L22.2 21.6", 2.8), title: "Wakes him" },
   thrown: { svg: `<g transform="rotate(-20 12 7)">${solid("M4.8 2.4H19.2V11.4H4.8Z")}</g>` + solid("M12 23.4L4.2 16.2H9V13.2H15V16.2H19.8Z"), title: "Thrown down" },

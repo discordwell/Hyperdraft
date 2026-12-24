@@ -66,6 +66,9 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   hound: { Bite: (n, rise) => n + rise + 12, Worry: (n, rise) => 2 * (n + rise) + 12, Bay: (n, rise) => n + rise + 12 },
   // Its Break is less for the ore she digs, and never more than its move says.
   maren: {},
+  // Its breath, for each block of gas: four at most, for with every block of the caves' five it goes off before its move.
+  // The blast is no move of its own: test/foes-toad.test.ts has it.
+  toad: { "Breathe Out": (n, rise) => 4 * n + rise },
   // His first hit is through her course or, with nothing marked there, over it (`COMES_UP`).
   stowe: {},
   // Its first steps, which are what its move says: each turn of them strikes twice as hard as the last.

@@ -48,6 +48,7 @@ import { stowe } from "./stowe.ts";
 import { tender } from "./tender.ts";
 import { thaw } from "./thaw.ts";
 import { thief } from "./thief.ts";
+import { toad } from "./toad.ts";
 import { toll } from "./toll.ts";
 import { veined } from "./veined.ts";
 import { watch } from "./watch.ts";
@@ -87,6 +88,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   delver2: kingsDelver,
   thaw,
   thief,
+  toad,
   toll,
   watch,
   // What a kind asks in one fight in place of its own (types.ts `CourseCaseData.asks`).
@@ -286,6 +288,13 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
       const n = losesOf(es, onto, e.maxHp);
       if (n > 0) dealHit(es, by.source, null, { unit: "enemy", uid: onto as EnemyUid }, n, false);
     },
+    blast: (it, her) => {
+      if (e === null || enemyByUid(es, e.uid) === null) return;
+      dealHit(es, by.source, null, { unit: "enemy", uid: e.uid }, it, false);
+      if (enemyByUid(es, e.uid) !== null) dealHit(es, by.source, null, { unit: "player" }, her, false);
+      // One more foe she has felled, as the Work counts them.
+      else if (es.enc.phase === "player") c.fallen = (c.fallen ?? 0) + 1;
+    },
     lands: (amount) => (amount !== undefined ? lands(amount) : blows().reduce((sum, b) => sum + lands(b.amount) * b.times, 0)),
     wouldLand: (move, more) => (e === null ? 0 : blows(moveIdOf(es.game, e.enemy, move)).reduce((sum, b) => sum + lands(b.amount + more) * b.times, 0)),
     meets: (amount) => (e === null ? amount : meets(es, c, e, amount)),
@@ -435,6 +444,14 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
       const c = state();
       if (c !== null) each(es, c, "passed", (hook, x) => (x.move === null ? undefined : hook(x, block)));
     },
+    swings: (at) => {
+      const c = state();
+      if (c !== null) each(es, c, "swings", (hook, x) => hook(x, at));
+    },
+    lights: (at) => {
+      const c = state();
+      if (c !== null) each(es, c, "lights", (hook, x) => hook(x, at));
+    },
     broke: (stones, card, spent) => {
       for (const s of stones) {
         const a = on(s.foe);
@@ -526,14 +543,16 @@ export function foesCount(es: EncSim, c: CourseState, laid: readonly LaidCard[],
 }
 
 /** What only the foes' own states know of the fight to come, for the player's leaf (value.ts `foesHold`): what they strike for a turn by what they hold, the health they have left that is as good as gone, and the health each can still get up. */
-export function foesOwn(es: EncSim, c: CourseState): { readonly blows: number; readonly spent: number; readonly raises: readonly { readonly by: EnemyState; readonly health: number }[] } {
+export function foesOwn(es: EncSim, c: CourseState): { readonly blows: number; readonly owes: number; readonly spent: number; readonly raises: readonly { readonly by: EnemyState; readonly health: number }[] } {
   let blows = 0;
+  let owes = 0;
   let spent = 0;
   const raises: { by: EnemyState; health: number }[] = [];
   each(es, c, "blows", (hook, x) => void (blows += hook(x)));
+  each(es, c, "owes", (hook, x) => void (owes += hook(x)));
   each(es, c, "spent", (hook, x) => void (spent += hook(x)));
   each(es, c, "raises", (hook, x) => void raises.push({ by: enemyByUid(es, x.foe as EnemyUid)!, health: hook(x) }));
-  return { blows, spent, raises };
+  return { blows, owes, spent, raises };
 }
 
 /** The Works each thing on the course has before a foe that stands has it down (`Foe.works`); null where no foe does so. */
