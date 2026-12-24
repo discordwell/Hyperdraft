@@ -1393,6 +1393,8 @@ export function Fight(props: Props) {
     const t = setTimeout(() => setRefusal((r) => (r?.n === refusal.n ? null : r)), REFUSAL_MS);
     return () => clearTimeout(t);
   }, [refusal]);
+  // The words of the card before go as the next is picked up: on a phone they lie over the hand (2026-12-24, seen at 667x331).
+  useEffect(() => { if (dragged !== null) setRefusal(null); }, [dragged]);
   // ADDENDUM-12 part 4: a hand card let go away from every block says why where it was let go.
   useEffect(
     () =>
