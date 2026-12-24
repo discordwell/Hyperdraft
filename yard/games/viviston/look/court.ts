@@ -65,7 +65,7 @@ export const COURT: Readonly<Record<string, Ship>> = {
   duellist: court('champion', [761, 560], {
     over: 'champion-over', dark: 'champion-dark', at: [476.8, 138.9], body: [473.1, 1.9, 286.4, 556.8], door: [611.9, 505.3, 21.1, 33.5], by: 'state', always: true, lights: [[481.7, 143.8, 274.7, 105.4]],
     pieces: [{ cut: [0, 141, 414, 104], goes: [[409.7, 4]], puts: [0] }],
-  }, 3.2, { bow: ['champion-left', 0.6, 0.6, 289, 342] }, { way: STAMPS }),
+  }, 3.2, { bow: ['champion-left', 471.7, 0.6, 289, 342] }, { way: STAMPS }),
   // The Conclave: a cube in two halves, and light only between them. Shut, the upper one lies on the lower one, and nothing hurts it; caught, it still opens and shuts, for in her hands it can be hurt or not as before.
   oyster: court('conclave', [445, 586], {
     over: 'conclave-over', dark: 'conclave-dark', at: [79.4, 320.5], body: [2.5, 318.1, 440.2, 266], door: null, by: 'state', always: true, lights: [[84.3, 325.5, 275.9, 63.9]],
