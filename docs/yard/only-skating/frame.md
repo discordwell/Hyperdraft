@@ -239,7 +239,7 @@ While one of them hides his move, RIDE ON's number is "?", and so is the one in 
   plaster where the landing takes no health.
 - An end that would wipe her out has the falling skater in the plaster's place. Its number is the whole sum, more than she has: so it still adds up, and
   says how much Block she is short of. Where Bail Money pays, the price is the sign of getting up and the health she has then, in mint.
-- A landing that wins the fight has the chequered flag on ink at the strip's left end. Each foe's bar shows what the landing on him scrapes off, and
+- A landing that wins the fight has the chequered flag on ink at the strip's left end. Every strip is as wide as the widest of them can be with what stands before its word (`landLook`); where four stand on a phone the price goes without its plaster for the flag. Each foe's bar shows what the landing on him scrapes off, and
   who falls has his scraped to its end with the sign of it on it, and one more beside that for each other foe the same landing takes.
 - While she points at a landing or at RIDE ON the bars speak of that one alone, in the same way. A landing goes over them in the order it comes to them: the
   number of its blow lies faint on each. Who keeps his red is not touched.
