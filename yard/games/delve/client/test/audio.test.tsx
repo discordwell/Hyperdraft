@@ -175,6 +175,8 @@ describe("the beds block world asks the browser for", () => {
       p.store.send({ kind: "continue" });
       p.store.settleNow();
     }
+    // One nobody has heard yet is let go with its page (packages/shell/src/audio/player.ts).
+    await flush();
     p.store.toTitle();
     p.store.settleNow();
     await flush();
