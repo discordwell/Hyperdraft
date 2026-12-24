@@ -1,14 +1,14 @@
 {
- "commit": "63a1181293438b52c400a23af8c4d89e3c5c5b7b",
+ "commit": "2c1ba99d490e5feee5f9c37be6be08d86195c82e",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-24T15:04:34Z",
+ "moved": "2026-12-24T15:28:56Z",
  "news": {
-  "said": "Eleven signs say what they mean",
-  "at": "2026-12-24T15:04:34Z"
+  "said": "A raised card says what it does",
+  "at": "2026-12-24T15:28:56Z"
  }
 }
