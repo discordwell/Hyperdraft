@@ -690,8 +690,11 @@ const NAMED_ON_STAGE: CSSProperties = { background: "var(--tip)", color: "var(--
 
 /** When one who waits comes in, as his chip says it before his health; null where the turns stand over it. */
 const whenOf = (t: Waiting): string | null => (t.second !== undefined ? `turn ${t.second.turn}` : t.from === "cleared" ? "then" : null);
-/** About how wide a phone draws what stands over one who waits: his name, or his chip. */
-const overWidth = (t: Waiting): number => Math.max(t.second === undefined ? 0 : 8 + 6.2 * t.name.length, 30 + 8.5 * digitsOf(t.hp) + 6 * (whenOf(t)?.length ?? 0));
+/** Whether the turns until he comes stand over his health: one whose sign says his turn needs no count, nor does one the fallen bring. */
+const counted = (t: Waiting): boolean => t.from !== "cleared" && t.second === undefined;
+const turnsIn = (n: number): string => (n <= 1 ? "1 turn" : `${n} turns`);
+/** About how wide a phone draws what stands over one who waits: his name, his chip, or the turns over it. */
+const overWidth = (t: Waiting): number => Math.max(t.second === undefined ? 0 : 8 + 6.2 * t.name.length, 30 + 8.5 * digitsOf(t.hp) + 6 * (whenOf(t)?.length ?? 0), counted(t) ? 12 + 7.5 * turnsIn(t.turns).length : 0);
 
 /**
  * A figure waiting past the light, its chip over its head: what it is, and its health. It waits for its figure. Beside the
@@ -705,24 +708,25 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
   const names = useSnap().shell.settings.labels, phone = useForm() === "phone";
   const when = whenOf(t);
   return (
-    <div data-waiting={t.id} aria-hidden={props.quiet || undefined} style={{ position: "absolute", left: props.p.x, top: props.p.y, display: "flex", alignItems: "flex-start", gap: 3, transform: `translate(min(-50%, calc(${props.right - props.p.x}px - 100%)), -100%)`, zIndex: "var(--z-live)", ...arrivedStyle(arrived), ...(props.quiet ? { pointerEvents: "none" } : {}) }}>
+    <div data-waiting={t.id} aria-hidden={props.quiet || undefined} style={{ position: "absolute", left: props.p.x, top: props.p.y, display: "flex", alignItems: "flex-end", gap: 3, transform: `translate(min(-50%, calc(${props.right - props.p.x}px - 100%)), -100%)`, zIndex: "var(--z-live)", ...arrivedStyle(arrived), ...(props.quiet ? { pointerEvents: "none" } : {}) }}>
       {/* A wave comes once the foes standing have fallen, and the noise's in its own time: one word tells the two apart. */}
       <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
         {t.second !== undefined && <span data-second={t.id} aria-hidden="true" className="small" style={{ ...NAMED_ON_STAGE, padding: "0 4px", whiteSpace: "nowrap" }}>{t.name}</span>}
         {/* As asked (2026-12-23): the time first, then the heart with his health, "turn 2 ♥80". */}
         <Chip glyph="health" {...(when === null ? {} : { before: <span style={{ fontSize: phone ? "0.85em" : READ, marginRight: 2, whiteSpace: "nowrap" }}>{when}</span> })} n={t.hp} field={valueField.hp(t.id)} tip={toldWords(t, props.line)} u={0.8} {...(names ? { style: NAMED_ON_STAGE } : {})} />
+        {(counted(t) || props.held) && (
+          // Over the health and not beside it: the rim is the screen's edge on a phone, and cut the number off (2026-12-22).
+          // 2026-12-23, as asked: the one on its way has "the count of turns", since the one asleep in the rock may have the same health. One whose
+          // sign says its turn needs none, and the count lay over the sign of who waits beside him. It takes its own width of the row, so that
+          // where it is the wider of the two it stands clear of the corner's stones too.
+          <span {...(props.held ? { "data-held-back": t.id } : {})} style={{ order: -1, marginBottom: 2, display: "flex", gap: 2, whiteSpace: "nowrap" }}>
+            {counted(t) && <TurnsTag turns={Math.max(1, t.turns)} words={toldWords(t, props.line)} />}
+            {props.held && <Chip glyph="waits" lead={<span aria-hidden="true">+</span>} n={1} tip={toldWords(t, props.line)} u={0.7} {...(names ? { style: NAMED_ON_STAGE } : {})} />}
+          </span>
+        )}
       </span>
       {/* As a foe standing shows it (ADDENDUM 10 item 4). */}
       {came !== null && came.struck > 0 && <AfterTag figure={t.id} after={{ hp: came.hp, block: came.block, down: came.down, ...(came.flees === true ? { flees: true as const } : {}), lost: false, hit: null, back: [] }} won={false} justIn />}
-      {((t.from !== "cleared" && t.second === undefined) || props.held) && (
-        // Over the health and not beside it: the rim is the screen's edge on a phone, and cut the number off (2026-12-22).
-        // 2026-12-23, as asked: the one on its way has "the count of turns", since the one asleep in the rock may have the same health. One whose
-        // sign says its turn needs none, and the count lay over the sign of who waits beside him.
-        <div {...(props.held ? { "data-held-back": t.id } : {})} style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%)", marginBottom: 2, display: "flex", gap: 2, whiteSpace: "nowrap" }}>
-          {t.from !== "cleared" && t.second === undefined && <TurnsTag turns={Math.max(1, t.turns)} words={toldWords(t, props.line)} />}
-          {props.held && <Chip glyph="waits" lead={<span aria-hidden="true">+</span>} n={1} tip={toldWords(t, props.line)} u={0.7} {...(names ? { style: NAMED_ON_STAGE } : {})} />}
-        </div>
-      )}
     </div>
   );
 }
@@ -732,7 +736,7 @@ function TurnsTag(props: { readonly turns: number; readonly words: TipWords }) {
   const tip = useTip(props.words), phone = useForm() === "phone";
   return (
     <span {...tip} data-turns={props.turns} role="img" aria-label={`${props.words.title}. ${props.words.line}`} className="display" style={{ padding: "1px 5px", fontSize: phone ? 13 : READ, lineHeight: 1.15, ...enamel("iron") }}>
-      {props.turns === 1 ? "1 turn" : `${props.turns} turns`}
+      {turnsIn(props.turns)}
     </span>
   );
 }
@@ -778,7 +782,8 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
   });
   const rows: Listed[] = !phone ? [] : told.map((x): Listed => ({ glyph: "health", title: toldWords(x.t, x.line).title, n: x.t.hp, line: x.line, under: withMoves({ title: "", line: "" }, x.moves).extra }));
   // As asked (2026-12-23): the column is as wide as what stands in it. "then 20" lay left of it, where a finger found nothing.
-  const column = isPhone(l) ? columnOf(l, "rim" as FigureId, l.rim) : l.rim, end = l.rim.x + l.rim.w;
+  // On a phone that column ends at the corner's stones, and what stands over him with it.
+  const column = isPhone(l) ? columnOf(l, "rim" as FigureId, l.rim) : l.rim, end = column.x + column.w - (phone ? 2 : 0);
   const left = Math.floor(Math.min(column.x, ...told.map(({ t, f }) => Math.min(f.intent.x - overWidth(t) / 2, end - overWidth(t)))));
   const rim: Rect = { ...column, x: left, w: column.x + column.w - left };
   return (
@@ -790,7 +795,7 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
         return (
           <span key={t.id}>
             <FigureTip figure={t.id} r={r} words={withMoves({ title: t.name, line }, moves)} quiet={phone} />
-            <Told t={t} p={f.intent} right={l.rim.x + l.rim.w} line={line} came={came} quiet={phone} held={held} />
+            <Told t={t} p={f.intent} right={end} line={line} came={came} quiet={phone} held={held} />
           </span>
         );
       })}
