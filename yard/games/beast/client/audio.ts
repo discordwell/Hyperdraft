@@ -18,6 +18,7 @@ import { inQuiet } from "./quiet.ts";
 import { refuse, refusedBy, stoodUp } from "./skin/no.ts";
 import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, busOf, follows, soundOf, touchSound } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
+import { FAR } from "../mechanics/cage/foes/scp_1471.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { LAST_TURN } from "../content/act3/script.ts";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
@@ -91,7 +92,7 @@ const stepsLeft = (m: Model): number | null => (turnShown(m)?.cage ?? cageOf(m.s
  */
 function stepHeard(from: Model, to: Model): readonly (SoundAsk & { readonly sound: BeastSound })[] {
   const [was, now] = [stepsLeft(from), stepsLeft(to)];
-  return was === null || now === null || now >= was ? [] : follows(now);
+  return was === null || now === null || now >= was || (was === FAR && now === 1) ? [] : follows(now);
 }
 
 /** What the page itself makes heard: `Heard`'s, and the card held as it comes over what it can be played on. */
