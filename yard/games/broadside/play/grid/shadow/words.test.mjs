@@ -87,3 +87,11 @@ test('rubble: a small ship of hers in it is safe from shots and torpedoes, as it
   const torpedo = (s) => lies(s, 'torpedo', [0, 9], { face: 3, run: 6, n: 8 }), bombers = (s, p) => out(s, s.him, 'bombers', s, [0, 7], { on: s.ships[0].id })
   assert.deepEqual([lost(false, torpedo), lost(true, torpedo)], [true, false]); assert.deepEqual([lost(false, bombers), lost(true, bombers)], [true, true])
 })
+
+test('a Repair Ship gives no fuel back: what lies within so many spaces of it burns none, is whole again and has its load, and its card says that and no more', () => {
+  for (const [id, words] of [['tender', 'two'], ['tender2', 'four']]) {
+    for (const face of ['text', 'brief']) { assert.match(WORDS.cards[id][face], new RegExp(`within ${words}\\b.*burn no fuel`)); assert.doesNotMatch(WORDS.cards[id][face], /\bfuels\b|refuel/) }
+    const s = match(), near = CARDS[id].mends, tender = out(s, s, id, s, [0, 5]), flight = out(s, s, 'fighters', s, [0, 5 + near], { fuel: 1 }), far = out(s, s, 'fighters', s, [0, 6 + near], { fuel: 2 }), bombers = out(s, s, 'bombers', s, [1, 5], { fuel: 2, load: 0 }), hurt = out(s, s, 'corvette', s, [-1, 5], { hull: 1 }), after = end(s).state, at = (id) => after.ships.find((p) => `s${p.id}` === id)
+    assert.ok(at(tender)); assert.deepEqual([at(flight).fuel, at(far).fuel, at(bombers).fuel, at(bombers).load, at(hurt).hull], [1, 1, 2, CARDS.bombers.loads, CARDS.corvette.hull])
+  }
+})
