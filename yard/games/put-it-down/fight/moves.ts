@@ -114,8 +114,9 @@ export function goesHome(l: Lay, was: Fight, w: Body, i: number, last: boolean):
     pose(t) {
       // The last one looks at the piano a moment, shrugs, and goes.
       const shrug = last ? arc(part(t, start + 60, start + 260)) : 0;
-      const face = mix(1, out < 0 ? -1 : 1, smooth(part(t, turned - 120, turned)));
-      if (t < turned) return stand(s, { up: shrug * 12, face, ...squash(0.16 * part(t, turned - 80, turned) * (w.place >= 0 ? 1 : 0)) });
+      // He turns round on a small hop, from one picture to its mirror at once: narrower and narrower he was thin as paper half way (a marker, 12-24).
+      const turning = part(t, turned - 130, turned), face = out < 0 && turning >= 0.5 ? -1 : 1, hop = out < 0 ? arc(turning) : 0;
+      if (t < turned) return stand(s, { up: shrug * 12 + hop * 12, face, ...squash(0.16 * part(t, turned - 80, turned) * (w.place >= 0 ? 1 : 0) - 0.07 * hop) });
       if (t < down) return ((u) => stand({ x: mix(s.x, from.x, u), y: mix(s.y, from.y, u * u), turn: s.turn * (1 - u) }, { up: arc(u) * 46, face }))(part(t, turned, down));
       const u = part(t, down, ms), k = steps(u, long);
       return stand({ x: mix(from.x, to, u), y: from.y, turn: k.rock + out * 3 }, { up: k.up, face, ...squash(w.place >= 0 ? 0.3 * ring(t, down, 200) : 0), there: 1 - part(u, 0.86, 1) });

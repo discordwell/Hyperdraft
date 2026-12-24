@@ -16,8 +16,9 @@ export function scenes(w: Body, ev: Ev | null, old: Body = w, gone = false): rea
   // Who walks off is turned round by his box (moves.ts `goesHome`).
   if (gone) return [{ from: 0, ways: ["walks", "stands"], to: 0 }];
   // He sits or stands as he did until it takes him, and is on his feet again before the next moment. In a row of them each is off his feet already as
-  // his turn comes: run into, or slipping. Over the end he falls, lands, and gets up; till those are painted he does it as he slid.
-  if (ev?.t === "slide" && ev.uid === w.uid) return ((t) => [...(ev.chain > 0 ? [] : [{ from: 0, ways: lies(old), to: 0 } as const]), { from: ev.chain > 0 ? 0 : t.wind * 0.6, ways: ev.rides === true ? ["rides", "stands"] : ["slides"], to: ev.rides === true ? 0 : ev.dir }, ...(ev.off === undefined ? [] : [{ from: t.at, ways: ["falls", "slides"], to: ev.dir }, { from: t.land, ways: ["lands", "slides"], to: ev.dir }, { from: t.land + 170, ways: ["stands"], to: look }] as const)])(when(ev));
+  // his turn comes: run into, or slipping. Over the end he falls, lands, and gets up; till those are painted he does it as he slid. Who goes home then has let go of what
+  // he carried: the aunt got up with her crate and walked off without it (a marker, 12-24).
+  if (ev?.t === "slide" && ev.uid === w.uid) return ((t) => [...(ev.chain > 0 ? [] : [{ from: 0, ways: lies(old), to: 0 } as const]), { from: ev.chain > 0 ? 0 : t.wind * 0.6, ways: ev.rides === true ? ["rides", "stands"] : ["slides"], to: ev.rides === true ? 0 : ev.dir }, ...(ev.off === undefined ? [] : [{ from: t.at, ways: ["falls", "slides"], to: ev.dir }, { from: t.land, ways: ["lands", "slides"], to: ev.dir }, { from: t.land + 170, ways: w.want <= 0 ? ["empty", "stands"] : ["stands"], to: look }] as const)])(when(ev));
   // Run into on the lid he is thrown in that instant. Whoever sleeps lies on.
   if (ev?.t === "slide" && ev.hit === w.uid && !sleeps(w)) return ((t) => [one(...rests), { from: t.at, ways: ["struck", "slides"], to: ev.dir }, { from: t.at + 230, ways: rests, to: look }] as const)(when(ev));
   // Under the end he sees it come, and then has it on his head.
