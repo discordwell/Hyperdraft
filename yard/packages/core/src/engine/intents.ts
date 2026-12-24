@@ -3,7 +3,7 @@
 import type { ActionId, EnemyOrigin, EnemyUid } from "../ids.ts";
 import { actionId } from "../ids.ts";
 import type { ActionDef, Difficulty, PatternDef, PatternSwap } from "../content.ts";
-import type { ActorRef } from "../ops.ts";
+import type { ActorRef, Effect } from "../ops.ts";
 import type { EncSim, Game } from "../rules.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
@@ -16,6 +16,7 @@ import { opsIn, progressSteps } from "../query.ts";
 import { hasStatic } from "./triggers.ts";
 import { mechFoeMove, mechHidesIntent } from "../mechanic.ts";
 import { hesitate } from "../ops/changeIntent.ts";
+import { hisHits } from "../ops/playsYours.ts";
 
 /** The built-in Hesitate action (rule 57): does nothing. */
 export const HESITATE: ActionDef = { id: actionId("hesitate"), name: "Hesitate", effect: [] };
@@ -268,12 +269,17 @@ export function intentHidden(es: EncSim, uid: EnemyUid): boolean {
   return hasStatic(es, "hideIntents") || mechHidesIntent(es, uid);
 }
 
-/** Whether this enemy attacks you at the end of this turn, as things stand: what he shows holds an attack, he was not just let in (rule 54) and he does not Hesitate (rule 57). */
-export function aboutToAttack(es: EncSim, e: EnemyState): boolean {
-  if (e.intent === null || e.intent.hesitate || e.justIn) return false;
-  const action = actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty);
-  return opsIn(action.effect).some((op) => op.op === "attack");
+/** What this enemy does at the end of this turn, as things stand: nothing where he was just let in (rule 54) or Hesitates (rule 57). */
+function doesNow(es: EncSim, e: EnemyState): Effect {
+  if (e.intent === null || e.intent.hesitate || e.justIn) return [];
+  return actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty).effect;
 }
+
+/** Whether this enemy attacks you at the end of this turn: what he does holds an attack, or cards of yours that hit in his hands. */
+export const aboutToAttack = (es: EncSim, e: EnemyState): boolean => opsIn(doesNow(es, e)).some((op) => op.op === "attack" || (op.op === "playsYours" && hisHits(es, op).length > 0));
+
+/** How many of your coming cards he plays at you at the end of this turn. */
+export const aboutToPlay = (es: EncSim, e: EnemyState): number => opsIn(doesNow(es, e)).reduce((n, op) => n + (op.op === "playsYours" ? op.n : 0), 0);
 
 /**
  * Whether he swings at the end of this turn at all: at you, or at somebody here who is theirs to hit and not yours

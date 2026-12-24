@@ -1,5 +1,5 @@
 // Work on the deck a closed case paid (core run/off-duty.ts doWork), taken at once and costing no day: a card made better,
-// a card gone, a second one like it. And who to let go, when a fourth comes to owe you, or what a full kit leaves. Study's grid of faces, over the
+// a card gone, a second one like it. And who to let go, when a fourth comes to owe you, or what a full kit leaves. Study's grid of faces, each card as it is, over the
 // room the case was in, the one pointed at large beside it (CardRoom.tsx): a press on a face picks it up, and a second one does the work (PickedUp.tsx).
 
 import { useRef } from "react";
@@ -31,11 +31,11 @@ const WORK: Record<Work, { readonly sym: SymbolName; readonly head: (n: number, 
   letGo: { sym: "owed", head: () => "Three can owe you. Let one go", press: "Let go of", does: "LET GO" },
 };
 
-function Pick(props: { readonly title: string; readonly now: CardFaceView; readonly up?: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly textFloor: number | undefined }) {
+function Pick(props: { readonly title: string; readonly now: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly textFloor: number | undefined }) {
   const tip = useTip({ title: props.title, line: "" });
   return (
     <PickTile actionKey={props.actionKey} tip={tip}>
-      <ScaledCard face={props.up ?? props.now} {...(props.up === undefined ? {} : { was: props.now })} act={props.act} tips={false} textFloor={props.textFloor} />
+      <ScaledCard face={props.now} act={props.act} tips={false} textFloor={props.textFloor} />
     </PickTile>
   );
 }
@@ -89,7 +89,7 @@ function DeckWork(props: { readonly frame: Frame }) {
           <div className="study-grid" ref={grid} style={{ ["--face-k" as string]: faceK }}>
             {tiles.map((t) => (
               <div key={t.id} className="study-slot" {...t.attrs} data-listed={t.id}>
-                <Pick title={t.title} now={t.now} {...(t.up === undefined ? {} : { up: t.up })} act={act} actionKey={t.key} textFloor={floor} />
+                <Pick title={t.title} now={t.now} act={act} actionKey={t.key} textFloor={floor} />
                 <Many n={t.n} />
               </div>
             ))}

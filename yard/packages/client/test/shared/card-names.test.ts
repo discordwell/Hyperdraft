@@ -62,10 +62,10 @@ describe("no page reads a card's bare name", () => {
     expect(bare).toEqual([]);
   });
 
-  it("and a picture of a card with no name on it has the + in its corner", () => {
+  it("and a picture of a card has its name with it, or the + in its corner", () => {
     const drawn = globSync("packages/client/src/**/*.tsx", { cwd: YARD }).map((f) => [f, readFileSync(join(YARD, f), "utf8")] as const).filter(([, src]) => src.includes("`card/${") && /<Art\b/.test(src));
     expect(drawn.length).toBeGreaterThan(2);
-    expect(drawn.filter(([, src]) => !/<Plus\b/.test(src)).map(([f]) => f)).toEqual([]);
+    expect(drawn.filter(([, src]) => !/<(Plus|NameLines|TabName)\b/.test(src)).map(([f]) => f)).toEqual([]);
   });
 });
 
@@ -107,6 +107,8 @@ function shown(state: GameState): Store {
   t.clock.advance(400);
   return t.store;
 }
+/** The chips of a page that stand for a card by its cost and symbols alone (WindowList.tsx), each cut out whole. */
+const chipsOn = (markup: string): string[] => markup.split(/(?=<span[^>]* data-window-index=)/).slice(1).map((x) => x.split(/<\/div>|<button[^>]*data-control/)[0]!);
 const drawer = (store: Store, kind: Parameters<typeof Drawers>[0]["kind"]): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Drawers, { kind })));
 
 describe("a page with a deck of upgraded cards", () => {
@@ -127,6 +129,22 @@ describe("a page with a deck of upgraded cards", () => {
       return [render(store), render(store, phoneFrame()), drawer(store, "draw"), drawer(store, "deck")].flatMap(bareOn).map((x) => `${c.id}: ${x}`);
     });
     expect([...new Set(bare)].slice(0, 40)).toEqual([]);
+  });
+
+  it("shows it on the chip of a card seen on top of the draw pile, and none on a plain one's", async () => {
+    await assets();
+    const s = fight(0);
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    const { piles } = s.screen.enc;
+    const seen = piles.unseen.splice(0, 2);
+    piles.window.push(...seen);
+    (s.run.deck as unknown as Record<string, { tier: number }>)[seen[1] as never]!.tier = 0;
+    const store = shown(s);
+    for (const page of [render(store), render(store, phoneFrame())]) {
+      const plus = chipsOn(page).map((x) => x.includes("data-plus"));
+      expect(plus.length).toBeGreaterThan(0);
+      expect(plus).toEqual([true, false].slice(0, plus.length));
+    }
   });
 
   it("shows it between the cases: in the shop, picked up there, taken out, copied, and on the last page", async () => {

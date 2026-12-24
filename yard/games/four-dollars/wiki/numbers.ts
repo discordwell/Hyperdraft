@@ -27,6 +27,8 @@ export const REST = pct(eco.restHeal);
 export const REST_HP = Math.floor((eco.maxHp * eco.restHeal) / 10000);
 export const HARD_BETWEEN = pct(eco.bossHealMissing.hard);
 export const HARD_HP = pct(eco.hard.eliteBossHp - 10000);
+/** The act from which, on Hard, whoever shows a blow as an ordinary case closes lands it first. */
+export const LAST_BLOWS = Math.min(...Object.values(noir.content.cases).filter((c) => c.lastBlows === true).map((c) => c.act));
 
 /** The Drunk at which an Attack starts to miss, and at which symbols start to die. */
 export const MISS_FROM = tune.missByDrunk.findIndex((x) => x > 0);

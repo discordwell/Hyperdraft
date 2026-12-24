@@ -1,9 +1,9 @@
 // Act 3's fights (docs/yard/four-dollars/fights.md): the act's own rule, people who get up again, as a player meets it.
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, FlagId, Game, GameState, RelicId } from "@yard/core";
+import type { CardDef, FlagId, Game, GameEvent, GameState, RelicId } from "@yard/core";
 import { buildExampleState, cardId, caseId, endTurnPlan, legalAction, legalActions, observe, relicId, step } from "@yard/core";
-import { PAY_BOOK, STRAND_DOWN } from "../src/act3/flags.ts";
+import { LEAGUE_KNOWS, PAY_BOOK, STRAND_DOWN, TENANTS_OUT } from "../src/act3/flags.ts";
 import { LT_STRAND, MRS_SABO } from "../src/favors.ts";
 import { noir } from "../src/index.ts";
 
@@ -18,7 +18,14 @@ const HEAVY = card("test_heavy", ["boot"], { cost: 2, keywords: [], effect: [{ o
 const LOOKS = card("test_looks", ["lens", "key"], { cost: 2, keywords: [], effect: [{ op: "damage", amount: 9, times: 1, target: { sel: "chosen" } }, { op: "block", amount: 5 }] } as unknown as ReturnType<typeof face>);
 /** Neither hits nor covers. */
 const NOTHING = card("test_nothing", ["book"], { cost: 0, keywords: [], effect: [{ op: "gainGrit", n: 1 }] } as unknown as ReturnType<typeof face>);
-const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING } } };
+/** Hits for nine, covers you for five, and costs nothing. */
+const BOTH = card("test_both", ["lips"], { cost: 0, keywords: [], effect: [{ op: "damage", amount: 9, times: 1, target: { sel: "chosen" } }, { op: "block", amount: 5 }] } as unknown as ReturnType<typeof face>);
+/** Hits for nine and covers for the damage it dealt. */
+const COUNTS = card("test_counts", ["lips"], { cost: 0, keywords: [], effect: [{ op: "damage", amount: 9, times: 1, target: { sel: "chosen" } }, { op: "block", amount: { base: 0, per: 1, of: { count: "dealt" } } }] } as unknown as ReturnType<typeof face>);
+/** Makes him Hesitate; and turns him on his own. */
+const HOLDS = card("test_holds", ["lips"], { cost: 0, keywords: [], effect: [{ op: "changeIntent", target: { sel: "chosen" }, to: "hesitate" }] } as unknown as ReturnType<typeof face>);
+const FRIEND = card("test_friend", ["lips"], { cost: 0, keywords: [], effect: [{ op: "turnAround", target: { sel: "chosen" } }] } as unknown as ReturnType<typeof face>);
+const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [COUNTS.id]: COUNTS, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND } } };
 
 const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = [], difficulty: "regular" | "hard" = "regular", length = 20): GameState =>
   buildExampleState(game, { case: caseId(id), difficulty, act: 3, hp, gold: 0, deck: Array.from({ length }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
@@ -371,29 +378,113 @@ describe("Act 3's elites", () => {
     expect([asks(paid), asks(start("the_croupier", LOOKS, [], 900, [], "hard"))]).toEqual([3, 4].map((count) => [{ goal: "symbols", accepts: ["lens", "key"], count }]));
   });
 
-  it("the Other Mr. Sloane: your next three cards hit you and cover him, and one with neither is thrown", () => {
-    // On turns 2 and 3 he signs your name, which is two cards; the turn after he plays all three.
-    const long = (deck: CardDef) => end(end(end(start("the_other_mr_sloane", deck, [], 900, [], "regular", 30))));
-    let s = long(HEAVY);
-    const hp = s.run.hp;
-    s = end(s);
-    expect(hp - s.run.hp).toBe(3 * 9);
-    expect(foe(s, "The Other Mr. Sloane")[0]!.block).toBe(3 * 5);
-    s = long(NOTHING);
-    const now = s.run.hp;
-    expect(now - end(s).run.hp).toBe(3 * 8);
-  });
-
-  it("the Other Mr. Sloane goes first: as turn 1 ends he takes the best cover in your draw pile and stands behind it, and put down he gives it back", () => {
-    const s = start("the_other_mr_sloane", HEAVY);
-    const t = end(s);
+  describe("the Other Mr. Sloane", () => {
+    const CASE = "the_other_mr_sloane";
     const him = (x: GameState) => foe(x, "The Other Mr. Sloane")[0]!;
-    expect([him(s).block, him(t).block, t.run.hp]).toEqual([0, 5, s.run.hp]);
-    const his = him(t).holds!.map((c) => c.uid);
-    expect(his).toHaveLength(1);
-    (t.screen as unknown as { enc: { enemies: { hp: number; block: number }[] } }).enc.enemies[0]!.hp = 1;
-    const down = punch(t, him(t).uid);
-    expect(seen(down).hand.find((c) => c.uid === his[0])).toMatchObject({ cost: 0 });
+    const lost = (s: GameState) => endTurnPlan(game, s, "")!.lost;
+    /** Your turn 2, the first he acts at the end of. */
+    const second = (deck: CardDef, difficulty: "regular" | "hard" = "regular", relics: readonly RelicId[] = []) => end(start(CASE, deck, [], 900, relics, difficulty, 30));
+    /** The signature is one symbol short. */
+    const nearly = (s: GameState): GameState => {
+      const x = structuredClone(s);
+      if (x.screen.screen !== "encounter") throw new Error("over");
+      const signed = x.screen.enc.progress.beats[0]!.steps[0]!;
+      signed.placed = signed.def.goals[0]!.goal === "symbols" ? signed.def.goals[0]!.count - 1 : 0;
+      return x;
+    };
+
+    it("does nothing on turn 1; from turn 2 on he plays your next two cards every turn, three on Hard, and throws one that neither hits nor covers", () => {
+      for (const [difficulty, cards, thrown] of [["regular", 2, 5], ["hard", 3, 10]] as const) {
+        const first = start(CASE, HEAVY, [], 900, [], difficulty, 30);
+        expect([seen(first).faceUp, end(first).run.hp]).toEqual([0, 900]);
+        let s = end(first);
+        for (let turn = 2; turn <= 4; turn++) {
+          const next = end(s);
+          expect([seen(s).faceUp, s.run.hp - next.run.hp, him(next).block]).toEqual([cards, cards * 9, cards * 5]);
+          s = next;
+        }
+        const none = second(NOTHING, difficulty);
+        expect(none.run.hp - end(none).run.hp).toBe(cards * thrown);
+      }
+    });
+
+    it("has your Block until it's settled who signed: it covers him and nothing of it you, and what is left of it then comes back before he acts", () => {
+      const s = second(BOTH);
+      const played = act(s, `play:${seen(s).hand[0]!.uid}:e${him(s).uid}`);
+      expect([seen(played).block, him(played).block, lost(played)]).toEqual([0, 5, 2 * 9]);
+      expect(played.run.hp - end(played).run.hp).toBe(2 * 9);
+      const near = nearly(played), key = `${seen(near).hand[0]!.uid}`;
+      expect(endTurnPlan(game, near, key)!.lost).toBe(2 * 9 - 5);
+      const settled = act(near, `endTurn:${key}`);
+      expect([near.run.hp - settled.run.hp, him(settled).block]).toEqual([2 * 9 - 5, 2 * 5]);
+      // And from then on it is yours, and he has what your cards give him in his own hands.
+      const mine = act(settled, `play:${seen(settled).hand[0]!.uid}:e${him(settled).uid}`);
+      expect([seen(mine).block, him(mine).block]).toEqual([5, 2 * 5 - 9]);
+    });
+
+    it("gives back what you gave him this turn, and keeps what is his own", () => {
+      let s = end(second(BOTH));
+      expect(him(s).block).toBe(10);
+      s = act(s, `play:${seen(s).hand[0]!.uid}:e${him(s).uid}`);
+      expect(him(s).block).toBe(10 - 9 + 5);
+      const near = nearly(s);
+      const l = legalAction(game, near, `endTurn:${seen(near).hand[0]!.uid}`)!, r = step(game, near, l.action);
+      if (!r.ok) throw new Error("not played");
+      const flat = (xs: typeof r.events): readonly GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
+      const over = flat(r.events).flatMap((e) => (e.e === "block" && (e.from ?? e.to) !== undefined ? [[e.unit.unit, e.delta, e.after]] : []));
+      expect(over).toEqual([["enemy", -5, 1], ["player", 5, 5]]);
+    });
+
+    // Regression (seen on the page, 2026-12-24): Gumshoe+ before him says "Gain Block equal to the damage dealt", and he
+    // had none of it: what counted was the damage of your own last card.
+    it("has the Block of a card that counts the damage it dealt by the damage he deals with it", () => {
+      const s = second(COUNTS);
+      expect(endTurnPlan(game, s, "")!.actors.flatMap((a) => (a.intent?.parts ?? []).flatMap((p) => (p.part === "block" ? [p.amount] : [])))).toEqual([9, 9]);
+      expect(him(end(s)).block).toBe(18);
+    });
+
+    it("has the Block a relic gives by itself as well, and what is a turn old does not come back", () => {
+      const s = start(CASE, NOTHING, [], 900, [relicId("umbrella")]);
+      expect([seen(s).block, him(s).block]).toEqual([0, 8]);
+      // Settled on turn 1 it is yours again; on turn 2 yours would long be gone.
+      const fills = (x: GameState) => act(nearly(x), `endTurn:${seen(x).hand[0]!.uid}`);
+      expect(him(fills(s)).block).toBe(0);
+      expect(him(end(s)).block).toBe(8);
+      const before = end(s);
+      expect(before.run.hp - fills(before).run.hp).toBe(2 * 5);
+    });
+
+    it("held for a turn he plays nothing, and no card lies there for him", () => {
+      const s = second(HOLDS);
+      expect(endTurnPlan(game, s, "")!.actors[0]!.plays).toHaveLength(2);
+      const held = act(s, `play:${seen(s).hand[0]!.uid}:e${him(s).uid}`);
+      expect([seen(held).faceUp, endTurnPlan(game, held, "")!.actors[0]!.plays, held.run.hp - end(held).run.hp]).toEqual([0, undefined, 0]);
+    });
+
+    // His cards are blows to come for a card of yours that counts them, and one that counts them is itself among his: in his
+    // hands nobody is about to attack, so it counts none, and nothing asks round in a ring.
+    it("your cards that count who is about to attack count him, and in his own hands they count nobody", () => {
+      for (const upgraded of [false, true]) {
+        const sleeve = { id: cardId("sleeve_card") };
+        const deck = Array.from({ length: 30 }, (_, i) => ({ label: `c${i}`, card: i % 2 === 0 ? sleeve.id : HEAVY.id, upgraded }));
+        let s = buildExampleState(game, { case: caseId(CASE), difficulty: "hard", act: 3, hp: 900, gold: 0, deck, relics: [], flags: [], shuffles: [], picks: [], enemies: {} });
+        s = end(s);
+        const v = seen(s), names = v.window.slice(0, 3).map((c) => s.run.deck[c.uid]!.card);
+        const [hits, thrown] = [names.filter((c) => c === HEAVY.id).length, names.filter((c) => c === sleeve.id).length];
+        const mine = v.hand.find((c) => s.run.deck[c.uid]!.card === sleeve.id)!;
+        const played = act(s, `play:${mine.uid}`);
+        // One man about to attack, or as many blows as he strikes: a thrown card is one as well.
+        expect(him(played).block).toBe(upgraded ? 5 * (hits + thrown) : 5);
+        expect(s.run.hp - end(s).run.hp).toBe(9 * hits + 10 * thrown);
+      }
+    });
+
+    it("turned round by a friend of yours, he hits nobody, alone as he is, and plays nothing; your cards stay on top", () => {
+      const s = second(FRIEND);
+      const turned = act(s, `play:${seen(s).hand[0]!.uid}:e${him(s).uid}`);
+      expect([him(turned).hp, him(turned).intent!.hesitate, seen(turned).window]).toEqual([him(s).hp, true, seen(s).window]);
+      expect(turned.run.hp - end(turned).run.hp).toBe(0);
+    });
   });
 
   // A player, 2026-12-23: his step "began at 4 of 5, and nobody says why". It was a relic of his own.
@@ -771,6 +862,12 @@ describe("Act 3's rooms", () => {
     expect(Object.keys(s.run.deck).length).toBe(cards - 1);
   });
 
+  // Regression (2026-12-24): what a relic gives as the fight opens stayed in front of you.
+  it("Walk Tuesday Home: the Block a relic gives you as you walk in is his too, through your first turn", () => {
+    const s = start("walk_tuesday_home", HEAVY, [], 900, [relicId("umbrella")]);
+    expect([seen(s).block, seen(s).enemies.find((e) => e.name === "Old Tuesday")!.block]).toEqual([0, 8]);
+  });
+
   it("Walk Tuesday Home: they swing at him until you hit one; your Block is his; when he goes down nobody pays", () => {
     let s = act(start("walk_tuesday_home", HEAVY), "endTurn:");
     const tuesday = (x: GameState) => seen(x).enemies.find((e) => e.name === "Old Tuesday")!;
@@ -852,6 +949,22 @@ describe("the Reading Room", () => {
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
     expect(s.run.gold).toBe(40);
     expect(size(s)).toBeLessThan(before);
+  });
+
+  it("whoever comes in later only comes in, on Hard too: every blow takes what is printed on him, and nothing in the room makes all of them heavier", () => {
+    // The Lamplighter who came as turn 1 ended left you 2 Exposed: late in the act the room hit for 166 on turn 2, and it hits for 111.
+    const days: readonly (readonly [readonly FlagId[], number])[] = [[[], 71], [[LEAGUE_KNOWS], 93], [[LEAGUE_KNOWS, TENANTS_OUT], 111]];
+    for (const [flags, onTurn2] of days) {
+      let s = start("the_reading_room", NOTHING, flags, 900, [], "hard");
+      const takes: number[] = [];
+      for (let turn = 2; turn <= 5; turn++) {
+        expect(seen(s).scene.tell?.text ?? "").not.toContain("then");
+        s = act(s, "endTurn:");
+        expect([seen(s).statuses.exposed ?? 0, seen(s).statuses.shaken ?? 0]).toEqual([0, 0]);
+        takes.push(seen(s).incoming.total);
+      }
+      expect(takes[0]).toBe(onTurn2);
+    }
   });
 });
 

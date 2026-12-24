@@ -236,7 +236,7 @@ export const hints: Hints = {
     matron_pruce: "Play no more than three cards a turn and spend others. A key stops Lights Out.",
     ward_sleeper: "Don't hit him, and don't play a fourth card. Fill “The linen room”, and all of the sleepers leave.",
     valentine_orr: "Look at the top card of your draw pile before you end the turn. On red it should cost nothing, on black as much as possible. Each time you fill “The wheel”, his next red is a black. On Hard, let him raise the stake only if you can fill it again and again.",
-    the_other_sloane: "Look at the top cards of your draw pile before you end the turn, for he plays them at you. Draw your big hit yourself, or have Block ready for it.",
+    the_other_sloane: "Look at the top cards of your draw pile before you end the turn, for he plays them at you. Draw your big hit yourself, and settle who signed before you block.",
     ezra_lott: "Fill “Read the writ” first. You get your relics back, and he ties no more tags.",
     the_bailiffs_mover: "Fill “Whose name is on it”, and the Movers leave.",
     dedrick_loom: "Exhaust as little as you can, or only what you want to play again. Every card that comes back makes him hit 3 harder.",

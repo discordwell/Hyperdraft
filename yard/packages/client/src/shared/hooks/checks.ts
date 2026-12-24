@@ -491,7 +491,9 @@ function rows(p: StageProbe, e: EncounterView): string[] {
     const marked = r.el.querySelector("[data-just-in-mark]") !== null && r.el.getAttribute("data-just-in") === "true";
     if (enemy !== undefined && marked !== enemy.justIn) out.push(`enemy ${r.uid} is ${enemy.justIn ? "" : "not "}just in and its chips ${marked ? "say" : "do not say"} so`);
     if (enemy?.intent !== null && enemy?.intent !== undefined) {
-      const hits = enemy.intent.parts.flatMap((q) => (q.part === "hit" && q.hits > 0 ? [`${q.perHit}x${q.hits}`] : []));
+      // Cards of yours in his hands are one number for them all.
+      const cards = enemy.intent.parts.flatMap((q) => (q.part === "hit" && q.card !== undefined && q.hits > 0 ? [q.perHit * q.hits] : []));
+      const hits = [...enemy.intent.parts.flatMap((q) => (q.part === "hit" && q.card === undefined && q.hits > 0 ? [`${q.perHit}x${q.hits}`] : [])), ...(cards.length === 0 ? [] : [`${cards.reduce((a, b) => a + b, 0)}x1`])];
       // A move that does nothing draws its hit with its true 0 (rule 155), as the intent's hit of no hits, which the line
       // above leaves out too (the trunk, 2026-12-07: a Debtor that falls to Bleeding before he acts).
       const drawn = [...r.el.querySelectorAll<HTMLElement>("[data-chip-hit]")].filter((c) => c.dataset["chipHits"] !== "0").map((c) => `${c.dataset["chipHit"]}x${c.dataset["chipHits"] ?? 1}`);

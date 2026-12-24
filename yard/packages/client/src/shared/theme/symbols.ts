@@ -755,13 +755,13 @@ export const HOW_SYMBOL: { readonly [H in HowDone]: SymbolName } = { fist: "fist
   earth: "earth", reach: "reach", hatchet: "hatchet" };
 
 /** What a move or a step tells a fight's own rule (mechanics case/rooms), by the word it says it with. */
-const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", bought: "coin", slow: "spend", crash: "wheel", hatchet: "hatchet", burn: "stove", carry: "mover", back: "mover", habit: "deck", boxed: "deck", stake: "fist" };
+const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", bought: "coin", slow: "spend", crash: "wheel", hatchet: "hatchet", burn: "stove", carry: "mover", back: "mover", habit: "deck", boxed: "deck", stake: "fist", settled: "shield" };
 
 /** What is taken away, a thing or a card of yours: its number is a loss. */
 const TAKEN: readonly string[] = ["carry", "habit", "boxed"];
 
-/** The number beside it where that is no gain (`+n`): what you may spend next turn, what somebody else is hit for, one card burned, a thing carried out, a card of yours taken. */
-export const mechNumber = (ev: string, n: number): string | null => (ev === "slow" ? "1" : ev === "hatchet" ? String(n) : ev === "burn" ? (n > 1 ? String(n) : null) : TAKEN.includes(ev) ? (n === 0 ? "0" : `\u2212${n}`) : `+${n}`);
+/** The number beside it where that is no gain (`+n`): none where there is nothing to count, what you may spend next turn, what somebody else is hit for, one card burned, a thing carried out, a card of yours taken. */
+export const mechNumber = (ev: string, n: number): string | null => (ev === "settled" ? null : ev === "slow" ? "1" : ev === "hatchet" ? String(n) : ev === "burn" ? (n > 1 ? String(n) : null) : TAKEN.includes(ev) ? (n === 0 ? "0" : `\u2212${n}`) : `+${n}`);
 
 /** What of it is against you, so its sign is red: a card of yours taken, a red that costs you more. */
 export const mechHarms = (ev: string): boolean => ev === "habit" || ev === "boxed" || ev === "stake";
@@ -834,6 +834,7 @@ export function partSymbol(p: PartView): SymbolName {
     case "trade":
       return "swap";
     case "giveBack":
+    case "plays":
       return "deck";
     case "junk":
       return "junk";

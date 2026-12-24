@@ -337,7 +337,7 @@ function Explanation(props: { readonly open: Open; readonly place: At | null; re
   const brief = words.only !== undefined && !held;
   const said = brief ? "" : [words.line, held ? "" : (words.press ?? "")].filter((x) => x !== "").join(" ");
   const line = (said !== "" || words.key !== undefined) && (
-    <div style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
+    <div style={words.large === true ? { fontSize: "calc(var(--fs-md) * 1.25)", lineHeight: 1.4, whiteSpace: "pre-line" } : { fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
       {words.story === true ? said : <Words text={said} not={termOf(anchor)} />}
       {words.key !== undefined && (
         <span className="keycap" data-tip-key={words.key} style={{ marginLeft: 6, verticalAlign: "middle" }}>
