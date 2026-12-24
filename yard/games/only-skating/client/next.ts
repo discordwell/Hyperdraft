@@ -1,6 +1,6 @@
 // The pictures the player meets next, nearest first (the shell's `GameClient.nextPictures`: fetched behind the page, one
 // at a time, so a story picture is there as its scene opens on a line of 60 to 90 KB a second; 2026-12-22): before a run
-// the introduction's; the cards of the deck; who stands on the act's map; the act's scenes in the order the map plays
+// the introduction's; the kerb every page stands on; the cards of the deck; who stands on the act's map; the act's scenes in the order the map plays
 // them, with the plate its pages stand on; the cards a win or the shop may offer; each later act's scenes; and at the end
 // every other picture a page draws. A figure's poses beside its idle are the flat stage's alone (`?nowebgl`), so they are
 // never fetched ahead.
@@ -9,6 +9,7 @@ import type { ShellState } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { CUT_OUTS, FINAL_NAMES, art } from "./art.tsx";
 import { INTRO } from "./intro.ts";
+import { KERB_PIECES } from "./kerb.tsx";
 import type { SkateObs } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { standsAt } from "./stop-figure.tsx";
@@ -57,8 +58,11 @@ const cardsOf = (o: SkateObs | null): readonly Picture[] => [...new Set(o === nu
 /** The pictures of these cards, each once. */
 export const picturesOf = (cards: readonly { readonly card: string }[]): readonly string[] => [...new Set(cards.map((c) => card(String(c.card))))].filter((url): url is string => url !== null);
 
-/** The pictures of a new run's first minute as she comes to them: what of the story is before her, and her first cards. */
-export const firstPictures = (): { readonly story: readonly Picture[]; readonly cards: readonly Picture[] } => ({ story: storyLeft(true), cards: cardsOf(null) });
+/** The kerb at the foot of a fight and of every page after it, half of what a first fight brings: it came in under the cards. */
+const kerb = (): readonly Picture[] => KERB_PIECES.map((name) => art.picture(name));
+
+/** The pictures of a new run's first minute as she comes to them: what of the story is before her, and what her first fight is drawn with. */
+export const firstPictures = (): { readonly story: readonly Picture[]; readonly fight: readonly Picture[] } => ({ story: storyLeft(true), fight: [...kerb(), ...cardsOf(null)] });
 
 export function nextPictures(o: SkateObs | null): readonly Picture[] {
   const act = o?.run.act ?? 1;
@@ -66,6 +70,7 @@ export function nextPictures(o: SkateObs | null): readonly Picture[] {
   const later = game.content.acts.map((a) => a.act).filter((a) => a > act);
   const list = [
     ...storyLeft(o === null),
+    ...kerb(),
     ...cardsOf(o),
     ...mapOf(act),
     ...storyOf(act),
