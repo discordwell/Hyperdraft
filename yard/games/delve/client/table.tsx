@@ -1322,6 +1322,10 @@ export function headOf(intent: Intent | null): { readonly over: Intent | null; r
   return { over: { ...intent, chips: over }, rest };
 }
 
+/** The steps of The King's house over his head, by the sign their two blocks have. */
+export const onFeet = (over: Intent | null, f: CourseView["foes"][number] | undefined): Intent | null =>
+  over === null || f?.ask !== "kinghouse" ? over : { ...over, chips: over.chips.map((c) => (BLOW.has(c.glyph) ? { ...c, glyph: "foot" } : c)) };
+
 /**
  * A foe's head with what it snaps back for in the Work as laid beside its blow, as large as the blow (as asked, 2026-12-23,
  * after a stranger who read "a hit of 22, a wall of 16, and I lose 12": the rest was a small 6 on its plate). Nothing where
@@ -1538,7 +1542,7 @@ export function figuresOf({ inner: o, turn }: Pick<DelveObs, "inner" | "turn">):
     { figure: HERO, statuses: held(e.statuses), intent: null },
     ...e.enemies.map((x) => {
       const { over } = headOf(intentOf(bothSides(x.intent, course), x.intentHidden === true, x.justIn, x.intentHidden === true ? nextInDark(x.enemy, x.moves) : undefined));
-      const i = withSnaps(bareBlow(over, goldAhead(course?.foes.find((f) => f.uid === (x.uid as unknown as number)), [])), turn?.after.foes.find((f) => f.uid === (x.uid as unknown as number))?.snaps);
+      const f = course?.foes.find((y) => y.uid === (x.uid as unknown as number)), i = withSnaps(onFeet(bareBlow(over, goldAhead(f, [])), f), turn?.after.foes.find((y) => y.uid === (x.uid as unknown as number))?.snaps);
       return { figure: foeFigure(x.uid as unknown as number), statuses: held(x.statuses), intent: i === null ? null : { unread: i.unread, chips: i.chips.map((c) => ({ glyph: c.glyph, n: c.n, times: c.times })) } };
     }),
   ];

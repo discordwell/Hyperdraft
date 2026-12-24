@@ -69,7 +69,7 @@ import { Breastplate, bareBlow, goldAhead, goldShown } from "./gold.tsx";
 import { AtNotch, NotchCalls } from "./waits.tsx";
 import { OverCourse } from "./house-over.tsx";
 import { Frame, Under } from "./frame/frame.tsx";
-import { READ, aheadWords, withSnaps, darkHead, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, LINE_U, movesLine, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, metByWalls, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
+import { READ, aheadWords, withSnaps, darkHead, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, onFeet, LINE_U, movesLine, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, metByWalls, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, PhonePiles, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
 import type { HeadMark, HeadRow } from "./phone/fight.tsx";
@@ -553,6 +553,13 @@ function FoldedSigns(props: { readonly figure: FigureId; readonly folded: readon
     </span>
   );
 }
+
+/**
+ * What a phone's plate lists under its words: all that its figure's column does. Regression (every sign held by a finger,
+ * 2026-12-23): the plate lies over the column and the signs on it take no press, so a finger held at her lights, at a foe's
+ * "3 more" or at what the row leaves of it was told the health alone.
+ */
+const plateLists = (rows: readonly Listed[]) => ({ extra: listedWords({ title: "", line: "" }, rows).extra, attrs: listsAttrs(rows) });
 
 /**
  * The signs under a foe's feet, in its plate under its health: those that change something this turn, a count of the
@@ -1501,7 +1508,7 @@ export function Fight(props: Props) {
     const shown = foePlate(readNow(e), now, isKing(e.enemy), guard, asksOf(uid));
     // Turned to stone by a card the Work has fired: its move is lost from then on (looker-first-timer F2).
     const plate = stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(bothSides(seen, course), false, e.justIn) };
-    const { over: whole, rest } = headOf(plate.intent), over = bareBlow(whole, goldAhead(course?.foes.find((x) => x.uid === uid), o.turn?.after.signs ?? []));
+    const { over: whole, rest } = headOf(plate.intent), he = course?.foes.find((x) => x.uid === uid), over = onFeet(bareBlow(whole, goldAhead(he, o.turn?.after.signs ?? [])), he);
     const head = darkHead(over, marksAll.find((x) => x.uid === uid)?.marks ?? []);
     return { guard, plate, over: withSnaps(head, afters.get(uid)?.snaps), rest };
   };
@@ -1541,6 +1548,7 @@ export function Fight(props: Props) {
   // Wren's health as her next turn starts, when it differs from what she has (her tag; her column lists it too).
   const wren = heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null);
   const heroNext = after !== null && (after.hero.next !== hp || after.hero.block !== v.block || after.hero.kept > 0 || dark > 0) ? after : null;
+  const heroRows = chipsListed(null, wren.statuses, [], heroNext === null ? null : nextListed(heroNext.hero, hp, dark, heroNext.won));
   return (
     <SheetRoom.Provider value={phone?.phone.sheet ?? null}>
     <div data-region="fight" {...stoneOn(m)} data-was-bare={bare.current ? "" : undefined} data-won={won === null ? undefined : ""} style={won === null ? { ...FIGHT, ...inks } : { ...FIGHT, ...inks, ["--won-after" as never]: `${Math.round(won)}ms`, ["--won-ms" as never]: `${Math.round(HAND_SINKS * pace)}ms` }} {...(phone !== null && (picked !== undefined || read !== undefined) ? putsBack(back) : {})}>
@@ -1550,14 +1558,14 @@ export function Fight(props: Props) {
       <CutFace place={ground} hour={hour} l={l} />
       {frame}
       {phone !== null ? (
-        <PhoneColumn figure={HERO} r={columnOf(phone, HERO, figureBox(hero, figureAspect("hero")))} words={heroSaid(hp, o.inner.run.maxHp)} rows={chipsListed(null, wren.statuses, [], heroNext === null ? null : nextListed(heroNext.hero, hp, dark, heroNext.won))} />
+        <PhoneColumn figure={HERO} r={columnOf(phone, HERO, figureBox(hero, figureAspect("hero")))} words={heroSaid(hp, o.inner.run.maxHp)} rows={heroRows} />
       ) : (
         <FigureTip figure={HERO} r={figureBox(hero, figureAspect("hero"))} words={heroSaid(hp, o.inner.run.maxHp)} />
       )}
       {course?.behind !== undefined && <HoleTip stage={l.stage} hero={hero} says={course.behind.says} />}
       {/* Wren's plate, her Guard, and her health as her next turn starts with the row as laid (ADDENDUM-13 item 1). */}
       {/* A4 r2 (2026-12-18, LN444): the lights lit, the one count of light, on Wren's plate at the page's left. */}
-      <Plate plate={moving(phone !== null ? { ...wren, statuses: [] } : wren, phone !== null ? PHONE.u : 1)} name="Wren" rect={hero.plate} clear {...(phone !== null ? { u: PHONE.u, style: { ...plateStyle, ...shieldRoom(wren.block, PHONE.u) } } : { style: plateStyle })} />
+      <Plate plate={moving(phone !== null ? { ...wren, statuses: [] } : wren, phone !== null ? PHONE.u : 1)} name="Wren" rect={hero.plate} clear {...(phone !== null ? { u: PHONE.u, ...plateLists(heroRows), style: { ...plateStyle, ...shieldRoom(wren.block, PHONE.u) } } : { style: plateStyle })} />
       {phone !== null && <WrenLine chips={wren.statuses} plate={hero.plate} />}
       {heroNext !== null && <NextTag hero={heroNext.hero} hp={hp} dark={dark} won={heroNext.won} r={hero.plate} />}
       {foes.map((e, i) => {
@@ -1589,7 +1597,7 @@ export function Fight(props: Props) {
         const own = course?.foes.find((x) => x.uid === uid), gold = goldShown(m, own);
         const cut = cutOf(own, plate.maxHp, waits?.low!.hp);
         const u = plateScale(f.plate.w, plate.maxHp, plate.maxHp, phone === null ? READ : 0);
-        const drawn = <Plate plate={{ ...moving(plate, u), statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear u={u} style={phone === null ? plateStyle : { ...plateStyle, ...shieldRoom(plate.block, u) }} />;
+        const drawn = <Plate plate={{ ...moving(plate, u), statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear u={u} {...(phone === null ? {} : plateLists(rows))} style={phone === null ? plateStyle : { ...plateStyle, ...shieldRoom(plate.block, u) }} />;
         return (
           <FoeParts key={uid} figure={fig} plate={f.plate}>
             {phone !== null ? (

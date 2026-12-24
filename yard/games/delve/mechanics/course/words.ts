@@ -13,7 +13,7 @@ import type { Counted } from "./forecast.ts";
 import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
 import { cardData, cardWidth } from "./data.ts";
 import { isLent, risesWith } from "./deals.ts";
-import { FED_WORDS, countWords, guardRiseOf, tierPerTiers, timesWord } from "./ops/counts.ts";
+import { FED_WORDS, countNouns, countWords, guardRiseOf, tierPerTiers, timesWord } from "./ops/counts.ts";
 import { isPoolOp, poolWords } from "./ops/index.ts";
 import { REACHED, reachedDo } from "./ops/family.ts";
 import { oneOf } from "./ops/status.ts";
@@ -234,6 +234,11 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
       if (before.op === "tier" || before.op === "tierPer") return `, the next one ${n} more`;
       if (before.op === "twice") return `, and the next one gains ${levels(n)}`;
     }
+  }
+  // Light the Room: the next card always, and from so many lights on every card after it, on top of that. Short, since a list and a slab hold every word of a card.
+  if (op.op === "tierPer" && op.per === "rise" && before.op === "tier" && before.at === "next") {
+    const from = op.from ?? 1, all = (k: number) => `+${tierPerTiers(settled(op, say.own), k)}`;
+    return `. With ${numberWord(from)} ${countNouns(op.count, say)[1]}, all ${all(from)}; with ${numberWord(from + 1)}, ${all(from + 1)}`;
   }
   if (op.op === "tierPer" && op.per !== "rise" && op.from === undefined && before.op === "tier") {
     // Read the Stones: every card a level, the next one more for each Cairn. Night Eyes: the next card a level, and more for each foe in the dark.
@@ -521,6 +526,11 @@ function firstNow(data: CourseCardData, tier: number, t: CourseTuning, own: Tier
       return k === undefined ? null : `${n(op.per) * k} ${statusName(op.status)}`;
     case "tier":
     case "tierPer": {
+      // Light the Room: what it gives every card after it, once enough is lit; until then its words, the next card's level.
+      if (op.op === "tier" && next?.op === "tierPer" && next.per === "rise" && next.at !== op.at) {
+        const all = tierPerTiers(settled(next, own), now[next.count] ?? 0);
+        return all === 0 ? null : `+${all} ${all === 1 ? "level" : "levels"}`;
+      }
       const same = [op, next].filter((o) => o !== undefined && (o.op === "tier" || o.op === "tierPer") && o.at === op.at);
       if (!same.some((o) => o!.op === "tierPer" && now[o.count] !== undefined)) return null;
       const up = same.reduce((sum, o) => sum + (o!.op === "tier" ? n(o!.n) : o!.op === "tierPer" ? tierPerTiers(settled(o!, own), now[o!.count] ?? 0) : 0), 0);
@@ -1068,7 +1078,8 @@ const N_SAID: { readonly [ask: string]: ((n: number) => string) | undefined } = 
  */
 function foeLine(f: CourseView["foes"][number], place: Place, numbered: boolean): string {
   // 2026-12-22: the block a foe's question stands on, and the one it goes to.
-  const at = f.at === undefined ? null : `${f.hangs === true ? "over" : "at"} block ${f.at + 1}${f.next === undefined ? "" : `, block ${f.next + 1} next`}`;
+  // Where the feet of The King's house come down is said whole in what he `has`.
+  const at = f.at === undefined || f.ask === "kinghouse" ? null : `${f.hangs === true ? "over" : "at"} block ${f.at + 1}${f.next === undefined ? "" : `, block ${f.next + 1} next`}`;
   const n = f.ask === undefined || f.n === undefined ? null : (N_SAID[f.as ?? f.ask]?.(f.n) ?? null);
   const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null, at, n];
   return `${f.name}${numbered ? ` ${f.uid}` : ""} (${marks.filter((m) => m !== null).join(", ")})`;

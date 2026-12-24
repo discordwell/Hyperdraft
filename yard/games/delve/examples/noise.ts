@@ -84,11 +84,11 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       // 2 ore dug, 2 heard.
       expect(shown("dug", 4), heard("heard", 2), noiseSaid()),
       work("{Swing}@0,{Room}@1,{Brace10}@3"),
-      // Light the Room fires twice and rings twice; the seam is dug out, so only the rings are heard: 2 and 2 is 4, a
+      // Light the Room fires twice, lifts the Brace after it each time and rings twice; the seam is dug out, so only the rings are heard: 2 and 2 is 4, a
       // mark at 3 and 1 toward the next. The course's own count stands as it was. It goes beside the course after its
       // Work (the integrator, 2026-12-12: LN167 R2, P-lamplight's measure).
       expect(
-        { check: "events", id: COURSE, are: ["fired:1@0/Swing", "fired:1@1/Room", "built:1@1/Room", "rang:1@1/Room", "fired:1@1/Room", "rang:1@1/Room", "fired:1@3/Brace10", "beside:1@1/Room"] },
+        { check: "events", id: COURSE, are: ["fired:1@0/Swing", "fired:1@1/Room", "built:1@1/Room", "rang:1@1/Room", "fired:1@1/Room", "rang:1@1/Room", "fired:3@3/Brace10", "beside:1@1/Room"] },
         noiseSaid("marked:1", "arrived:1"),
         heard("heard", 1),
         heard("level", 1),

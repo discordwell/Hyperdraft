@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncSim } from "../../../packages/core/src/index.ts";
-import { HOUSE } from "../content/act3/index.ts";
+import { HOUSE, stepOf } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { KIT } from "../content/kit.ts";
 import { CRACKS } from "../content/statuses.ts";
@@ -17,8 +17,8 @@ import { asShown, foeFight, headOf, nextTurn, stateOfFoe } from "./helpers/foe-f
 type State = Parameters<typeof read>[0];
 const HARD = 1;
 /** What a foot strikes for at its turn of steps number `k`, from 0. */
-const weighs = (k: number): number => HOUSE.step[HARD] + HOUSE.heavier[HARD] * k;
-const PIECE = HOUSE.piece[HARD];
+const weighs = (k: number): number => stepOf(true, k);
+const PIECE = weighs(0) + HOUSE.piece[HARD];
 /** The house as it steps for the time number `k`, over blocks 1 and 3 where nothing else is said. */
 const fight = (row: Row, { k = 0, before }: { readonly k?: number; readonly before?: (es: EncSim, c: CourseState) => void } = {}): FoeFight =>
   foeFight([{ key: "kinghouse", move: "Step" }], row, {
@@ -111,11 +111,10 @@ describe("the King in his walking house", () => {
   });
 
   it("a piece that breaks is gone, and is in none of her piles", () => {
-    const f = fight(["pick"], { k: 4, before: (es) => void (es.enc.enemies[0]!.hp = Math.floor((HOUSE.hp[HARD] * 3) / 4) + 1) }), turn = asShown(f);
-    expect(turn.signs.some((s) => s.kind === "sheds")).toBe(true);
-    const { enc } = read(turn.next, game), c = courseIn(turn.next, game), [uid] = Object.keys(c.pieces!).map(Number);
-    expect(c.built.some((b) => b.uid === uid)).toBe(false);
-    expect([...enc.piles.discard, ...enc.piles.unseen, ...enc.piles.window, ...enc.piles.hand.map((h) => h.uid)].map(Number)).not.toContain(uid);
+    const f = fight([{ stands: { kind: "wall", tier: 0, health: 5 } }], { before: (_es, c) => void (c.pieces = { [c.built[0]!.uid]: 0 }) }), turn = asShown(f), uid = f.uids[0]!;
+    const { enc } = read(turn.next, game);
+    expect(courseIn(turn.next, game).built).toEqual([]);
+    expect([...enc.piles.discard, ...enc.piles.unseen, ...enc.piles.window, ...enc.piles.hand.map((h) => h.uid)].map(Number)).not.toContain(Number(uid));
   });
 
   it("a notch its Cracks take it past drops a piece before the feet come down", () => {
