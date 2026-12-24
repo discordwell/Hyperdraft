@@ -112,6 +112,10 @@ const CSS = `
 .string-quay button::before { content: ""; position: absolute; left: 50%; top: 50%; width: 190%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(${LAMP}, 0.42), transparent); opacity: 0; transition: opacity 140ms; pointer-events: none; }
 .string-quay button:is(:hover, :focus-visible)::before { opacity: 1; }
 .string-quay button:is(:hover, :focus-visible) img { scale: 1.1; }
+/* How many cards the deck has, on its picture: the one number on the quay. */
+.quay-n { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: 20px; line-height: 1; color: #fff6dc; text-shadow: 0 1px 2px rgba(10, 6, 16, 0.95), 0 0 3px rgba(10, 6, 16, 0.95), 0 0 3px rgba(10, 6, 16, 0.95), 0 0 6px rgba(10, 6, 16, 0.8); }
+[data-form="phone"] .quay-n { font-size: 15px; }
+.string-quay button[aria-pressed="true"]::before { opacity: 1; }
 .string-deal { position: absolute; }
 .string-unsaved { position: absolute; padding: 4px 12px; border-radius: 6px; background: #efe2c6; color: #14284a; font-size: 16px; white-space: nowrap; }
 
