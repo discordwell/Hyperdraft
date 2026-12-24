@@ -20,6 +20,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { chipNumber } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { game } from "../content/index.ts";
 import { aimAmong } from "../mechanics/train/aim.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
@@ -849,15 +850,26 @@ const chipsWide = (chips: readonly IntentChip[]): number => chips.reduce((w, c) 
  * Where a foe's chips stand on a desk `W` wide: over their point (layout.tsx, which keeps room for three), stepped aside
  * from a plate they would lie on. Regression (a player's run, 2026-12-23): the Tie Burner's four lay over Daisy's plate.
  */
-export function meantAt(at: Point, chips: readonly IntentChip[], plates: readonly Rect[], W: number): Point {
-  const w = chipsWide(chips);
+export const meantAt = (at: Point, chips: readonly IntentChip[], plates: readonly Rect[], W: number): Point => asideOf(at, chipsWide(chips), plates, W);
+
+/**
+ * The same on a phone, whose layout keeps room for three too, each of the `n` a tap wide. Regressions: the first of the
+ * Tie Burner's four was half out of the page (2026-12-23), and the first of the Copy Works' four lay on the health Daisy
+ * would have left (a stranger's look, 2026-12-24).
+ */
+export const meantOnPhone = (at: Point, n: number, plates: readonly Rect[], W: number): Point => asideOf(at, chipsAt(at, n, PHONE.tap).w, plates, W);
+
+/** The point nearest `at` where a row `w` wide stands beside every plate, whole inside a page `W` wide. */
+function asideOf(at: Point, w: number, plates: readonly Rect[], W: number): Point {
   const y = at.y - 28;
+  const [least, most] = [w / 2 + 4, W - w / 2 - 4];
   let { x } = at;
   for (const p of plates) {
     if (x + w / 2 <= p.x || x - w / 2 >= p.x + p.w || y >= p.y + p.h || at.y <= p.y) continue;
-    x = x < p.x + p.w / 2 ? p.x - 6 - w / 2 : p.x + p.w + 6 + w / 2;
+    const [before, after] = [p.x - 6 - w / 2, p.x + p.w + 6 + w / 2];
+    x = after > most || (before >= least && x < p.x + p.w / 2) ? before : after;
   }
-  return { x: Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, x)), y: at.y };
+  return { x: Math.max(least, Math.min(most, x)), y: at.y };
 }
 
 /**

@@ -13,13 +13,14 @@ import { flat } from "../../../../packages/sim/src/index.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { game } from "../../content/index.ts";
 import { card, fight } from "../../content/keys.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { at } from "../../mechanics/types.ts";
 import { fightStart } from "../../players/record.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
-import { shownAhead } from "../ahead.tsx";
+import { chipsAt, meantOnPhone, shownAhead } from "../ahead.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
 import { FALLS, valueAt } from "../rail/falls.ts";
@@ -171,6 +172,22 @@ describe("the wheel that is knocked off it", () => {
       const input = { flatcars, cars: {}, foes: [{ uid: 1, kind: "copy_works", place: { at: "alongside" } as FoePlace }] };
       const phone = PHONES.includes(size), box = boxAt(size, phone ? "phone" : "desk");
       const f = (phone ? phoneTrainLayout : trainLayout)(box, input, aspectOf).foes[0]!;
+describe("its signs", () => {
+  // Regression (a stranger's look, 2026-12-24): on a phone the first of its four lay on the health Daisy would have left.
+  it("stand clear of Daisy's plate on a phone, all four of them, and whole on the page", () => {
+    for (const [size, flatcars] of PHONES.flatMap((s) => [4, 6, 8, FLATCARS_MOST].map((n) => [s, n] as const))) {
+      const l = phoneTrainLayout(boxAt(size, "phone"), { flatcars, cars: {}, foes: [{ uid: 1, kind: "copy_works", place: { at: "alongside" } as FoePlace }] }, aspectOf);
+      for (const n of [3, 4]) {
+        const name = `${size.w} by ${size.h}, ${flatcars} flatcars, ${n} signs`;
+        const row = chipsAt(meantOnPhone(l.foes[0]!.intent, n, [l.hero.plate], l.stage.w), n, PHONE.tap);
+        const p = l.hero.plate;
+        expect(row.x < p.x + p.w && p.x < row.x + row.w && row.y < p.y + p.h && p.y < row.y + row.h, name).toBe(false);
+        expect([row.x >= 0, row.x + row.w <= l.stage.w], name).toEqual([true, true]);
+      }
+    }
+  });
+});
+
       const right = f.box.x + (Math.max(...wheel.mended![0]!.shape.filter((_, i) => i % 2 === 0)) + valueAt(wheel.x, FALLS[ART.foe("copy_works")]!.lies + 500)) * f.box.w;
       expect(right, `${size.w} by ${size.h}, ${flatcars} flatcars`).toBeLessThan(-box.offset.x / box.scale);
     }
