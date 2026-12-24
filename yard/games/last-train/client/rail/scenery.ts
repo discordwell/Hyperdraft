@@ -15,7 +15,7 @@ import type { Night } from "../front.ts";
 import type { Running } from "../scene.tsx";
 import type { FieldSeen } from "../last-field.ts";
 import { ROLLS, stageDrew } from "../last-field.ts";
-import { ART, FIG, flatcarOfFigure } from "../shape.tsx";
+import { ART, FIG, flatcarOfFigure, isBoard } from "../shape.tsx";
 import { deckAt } from "../going.ts";
 import type { Size } from "../blow.ts";
 import { DRIVES_MS, HOOKED_MS, LAYS_MS, TEARS_MS, WINDS_MS, shotOf, sizeOf } from "../blow.ts";
@@ -191,8 +191,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const carryOf = (f: StageFigure): Carry | null => {
     if (f.kind === "down") return lying(f);
     const n = place(f.id);
-    // The menu is lettered on its car and the railway's mark on the tender (../title.tsx): nothing that is read sways.
-    if (f.id === FIG.menu || (running.page === "title" && n !== null)) return STILL;
+    // The title is lettered on its cars and the railway's mark on the tender (../title.tsx): nothing that is read sways.
+    if (isBoard(f.id) || (running.page === "title" && n !== null)) return STILL;
     if (n !== null) {
       const c = ride.vehicle(f.id, n, f.feet.x, widthOf(f), running.engine / FULL_ENGINE);
       return { ...travel.brings(c, scaleNow()), value: pass.value(f.id, stage, f.value ?? 1) };
@@ -618,7 +618,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       wayWas = going.way;
       land.draw(drawn === going.scale && landWay === going.way ? going : { ...going, scale: drawn, way: landWay, speed: (going.speed * going.scale) / drawn });
       heaven.draw(going);
-      under.draw(going, (id) => place(id) !== null || id === FIG.menu);
+      under.draw(going, (id) => place(id) !== null || isBoard(id));
       gear.draw(going);
       pass.draw(going, stage);
       night = Math.max(fires.draw(going, light), wide.draw(going, light));

@@ -69,6 +69,7 @@ import { EDGE, INTENT, NUMBER, PLATE, RACK, UNDO, captionRoom, chipClears, crate
 import { punched } from "./lesson.ts";
 import type { LessonSees, Taken } from "./lesson.tsx";
 import { LessonOn } from "./lesson.tsx";
+import { LeaveTutorial, useTutorialEnds } from "./tutorial.tsx";
 import { markOf } from "./held.ts";
 import { PlusAlone } from "./plus.tsx";
 import type { LaidPlace } from "./laid.tsx";
@@ -821,10 +822,7 @@ export function Fight(props: Props) {
   useEffect(() => {
     if (!playsKnown && turnNow !== null && turnNow > PLAYS_BY) taught.tell("plays");
   }, [turnNow]);
-  // A device whose fights taught the lever by a line of its own has had its first fight.
-  useEffect(() => {
-    if (m.lesson !== undefined && m.lesson.over !== true && m.lesson.again !== true && taught.told.includes("lever")) send({ kind: "local", msg: { t: "lesson", to: "skip" } });
-  }, []);
+  useTutorialEnds(m, send);
   // On the way down to what is clicked: the click that plays the last card finds them standing.
   useEffect(() => {
     const on = (e: MouseEvent): void => void (e.detail > 0 && !store.interceptsInput() && hurriesFall(store.getSnapshot().model as Props["model"], e.target instanceof Element ? e.target : null) && store.skip());
@@ -1051,7 +1049,7 @@ export function Fight(props: Props) {
   // The sight's line waits for a carriage that hits: until then a press on a foe changes no number.
   const hits = fight?.end?.cars.some((w) => w.deals.length > 0) === true;
   const settled = m.ending === undefined && choice === null && onNewestTurn(m);
-  // The first fight's lesson comes first; the sight's line waits for the end of it.
+  // The tutorial's lesson comes first; the sight's line waits for the end of it.
   const lesson = m.lesson === undefined || m.lesson.over === true ? null : m.lesson;
   const sightLine = !settled || taught.off || lesson !== null || !hits || taught.told.includes("sight") ? null : sightLesson({ l, phone: phone !== null, lever, box: box.size, aims: [...aims.keys()], drawn });
   stood.current = [...stood.current.filter((turn) => turn !== turnNow), ...(turnNow !== null && sightLine !== null ? [turnNow] : [])];
@@ -1082,7 +1080,8 @@ export function Fight(props: Props) {
         style={{ ...at(l.bar), zIndex: BAR_LAYER }}
         left={
           <>
-            {/* One fight by itself (start.tsx) is on no chart and has no shop after it. */}
+            <LeaveTutorial />
+            {/* One fight by itself (start.tsx, the tutorial) is on no chart and has no shop after it. */}
             {!alone && <Purse money={run.gold} line="Spent at the Cash Cow between fights." />}
             {!sheetUp && !alone && !(onBar && phone !== null && captionAt.x < BAR_PARTS.left) && <BarItem glyph="on" n={`${run.day}/${DAYS}`} valueOf={undefined} label={`Day ${run.day} of ${DAYS}`} tip={whereTip(run.act, run.day, enc.case.name)} />}
           </>
@@ -1285,7 +1284,7 @@ export function Fight(props: Props) {
         kind={kind}
         rides={cars.some((f) => f.marked !== null)}
         held={heldUid === null ? null : places.map((p) => p.rect)}
-        onSkip={() => send({ kind: "local", msg: { t: "lesson", to: "skip" } })}
+        onSkip={() => void store.leaveTutorial()}
         onAgain={() => send({ kind: "turnBack" })}
       />
       {phone === null && now !== null && <NowBlock gained={now.block.gained} plate={l.hero.plate} />}
@@ -1536,7 +1535,7 @@ function sightLesson(p: { readonly l: TrainLayout; readonly phone: boolean; read
 /** The ground a foe's figure stands on: its box, and before it what it leans into or carries in its teeth. */
 const figureRect = (f: FoeSpot): Rect => ({ ...f.box, x: f.box.x - f.box.w * 0.17, w: f.box.w * 1.17 });
 
-/** What the first fight's ticket may not cover: every number, card and control, and what a step's own thing says where it is done. The figures and the train's ends only where there is no other room. */
+/** What the lesson's ticket may not cover: every number, card and control, and what a step's own thing says where it is done. The figures and the train's ends only where there is no other room. */
 function takenOf(p: { readonly l: TrainLayout; readonly phone: PhoneTrainLayout | null; readonly drawn: readonly Rect[]; readonly lever: LeverPlace; readonly beside: readonly Rect[]; readonly box: { readonly w: number; readonly h: number }; readonly pulls: boolean }): Taken {
   const { l, phone, box } = p;
   // The sight's mark stands over the edge of a foe's plate.
