@@ -7,3 +7,11 @@ finance: turn6-played, 80 KB and 25 KB
 cats: turn8, 106 KB and 28 KB
 kindling: turn4-played, 84 KB and 25 KB
 minecraft: turn5, 99 KB and 26 KB
+mtg: turn3, 114 KB and 28 KB
+clankers: turn5, 101 KB and 25 KB
+scp: back1, 88 KB and 24 KB
+pokemon: Error: the match ended before a turn worth a picture
+yugioh: turn4-played, 48 KB and 15 KB
+hearthstone: turn6-played, 106 KB and 29 KB
+pokemon: NOT TAKEN, the old picture stays
+old beside new: /tmp/tmp.CaAPwTyf8q/sheet.png

@@ -19,7 +19,7 @@ const look = () => page.evaluate(() => {
   const crowded = text && text.width && (text.bottom > box.bottom + 1 || box.bottom > slip.getBoundingClientRect().bottom + 1 || (dots && innerWidth < 701 && text.top + 4 < dots.bottom)) ? `${Math.round(text.top)}..${Math.round(text.bottom)} in ${Math.round(box.top)}..${Math.round(box.bottom)}, dots to ${Math.round(dots?.bottom)}, ${getComputedStyle(p).fontSize}` : null
   return { crowded, say: slip?.querySelector('p')?.textContent ?? null, ticked: slip?.hasAttribute('data-ticked'), step: slip?.querySelector('.t-lesson-steps')?.getAttribute('aria-label'), at, strip: document.querySelector('.t-strip')?.innerText.replace(/\s+/g, ' ').slice(0, 80) }
 })
-const hit = (a) => ({ x: a.hand ? Math.max(a.left + Math.min(a.w * .3, 26), 10) : a.x, y: a.hand ? Math.min(a.top + a.h * .3, H - 30) : a.y })
+const hit = (a) => ({ x: a.hand && game !== 'clankers' ? Math.max(a.left + Math.min(a.w * .3, 26), 10) : a.x + (game === 'clankers' && a.hand ? 12 : 0), y: a.hand ? Math.min(a.top + a.h * .3, H - 30) : a.y })
 const press = async (p) => { if (!phone) await page.mouse.move(p.x, p.y, { steps: 4 }); await wait(120); await point('down', p.x, p.y); await wait(60); await point('up', p.x, p.y) }
 await page.goto(`${base}/draft/${game}`); await page.waitForSelector('.t-learn', { timeout: 90000 }); await wait(1200); await page.locator('.t-learn').first().click()
 if (game === 'draft') { // through the packs by the server's own door, then the first match on the page

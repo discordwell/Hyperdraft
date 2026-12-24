@@ -1,0 +1,20 @@
+far: three heavy things run on machine 4, yours waits for a place
+== scp phone
+      The Black Files lays a card in cell 1 | Now it is their turn.
+Step 1 of 4 | Each turn you have three matches, so play Agent No-Name, who can break a door. | lit 1, 1 not there: [data-move="play:49"]:not([data-ghost], [data-raised
+CROWDED 61..105 in 46..110, dots to 57, 14px
+Step 2 of 4 | Carry a match to a cell to break in, though its card may be a lie. | lit 1
+Step 2 of 4 | The door is closed, so let Agent No-Name break it, for money. | lit 2
+Step 2 of 4 | Open the cell, for a monster to steal or a lie. | lit 1
+Step 2 of 4 | Open the cell, for a monster to steal or a lie. | lit 1
+Step 3 of 4 | Do anything else you like, then end your turn. | lit 1
+      The Black Files draws a card | Now it is their turn.
+Step 3 of 4 | Break in again, because 9 points win the match. | lit 1
+Step 3 of 4 | The door is closed, so let Agent No-Name break it, for money. | lit 2
+Step 3 of 4 | Open the cell, for a monster to steal or a lie. | lit 1
+Step 3 of 4 | Open the cell, for a monster to steal or a lie. | lit 1
+Step 4 of 4 | That was a lie, which burned your cards, so draw one, because without cards you lose. | lit 1
+Step 4 of 4 | That was a lie, which burned your cards, so draw one, because without cards you lose. | lit 1
+the slip is gone
+
+== scp desk
