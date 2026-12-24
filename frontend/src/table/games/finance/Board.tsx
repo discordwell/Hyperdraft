@@ -223,7 +223,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <Capital who="you" lay={lay} />
       <KeptRow who="foe" />
       <KeptRow who="you" />
-      <TheirHand />
+      <TheirHand lay={lay} />
       <Lines pairs={aims} under />
       <Lines pairs={pairs} />
       {rows.map(({ zone, who }) => zone.map((c, i) => <Trader key={c.id} id={c.id} ghost={c.ghost} spot={places.get(c.id)!} lay={lay} stood={stood} z={places.get(c.id)!.fights ? 13 : (who === 'you' ? 12 : 4) + (i % 2)} />))}
