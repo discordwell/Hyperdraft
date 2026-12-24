@@ -9,7 +9,8 @@ import { namespaceOf } from "../../shell/src/game.ts";
 import { browserStore } from "../../shell/src/session/save.ts";
 import { fillPress, shareHere } from "../../shell/src/ui/press-fill.ts";
 import type { Filling, Part } from "../../shell/src/ui/press-fill.ts";
-import { Door, keptSettings, storedFacts } from "./run/Door.tsx";
+import { Door, keptLoudness, keptSettings, storedFacts } from "./run/Door.tsx";
+import { doorGone, doorPressed, doorWaits } from "./run/door-press.ts";
 import type { Press } from "./run/TitlePage.tsx";
 import TITLE_STILL from "./run/title-still.webp";
 import { trackInput } from "./shared/app/input.ts";
@@ -70,6 +71,7 @@ let filling: Filling | null = null;
 const press = (what: Press): void => {
   pressed = what;
   filling ??= fillPress(() => document.querySelector<HTMLElement>("[data-control][data-coming]"), () => (asked === null ? 0 : shareHere([...parts.values()], asked, performance.now(), TAKES_MS)));
+  doorPressed(keptLoudness(browserStorage()));
 };
 // The title is set in one face, which the page asks for beside this script (vite.config.ts).
 void document.fonts.load('400 20px "League Gothic"', "Aa0").catch(() => []).then(() => {
@@ -88,6 +90,8 @@ const fetched = (attrs: { readonly rel: string; readonly as?: string }, name: st
     };
     return new Promise<void>((done) => document.head.append(Object.assign(link, { ...attrs, href, onload: here(done), onerror: here(done) })));
   }));
+/** A title that took so long stands a while, and is pressed before the game is here, ms. */
+const SLOWLY = 1500;
 /** The title's picture, here or lost. */
 const pictured = (): Promise<void> => new Promise((done) => { Object.assign(new Image(), { onload: () => done(), onerror: () => done(), src: TITLE_STILL }); });
 /**
@@ -98,6 +102,7 @@ const pictured = (): Promise<void> => new Promise((done) => { Object.assign(new 
 const ahead = async (): Promise<void> => {
   if (!left) await pictured();
   asked = performance.now();
+  if (!left && asked > SLOWLY) void doorWaits();
   await fetched({ rel: "modulepreload" }, "game");
   // The tutorial's place: whoever has pressed a run by now goes to another.
   if (saved() === null && pressed !== "regular" && pressed !== "hard") void fetched({ rel: "preload", as: "image" }, "place");
@@ -109,7 +114,7 @@ const come = async (): Promise<void> => {
   await ahead();
   for (;;) {
     const it = await import("./game.tsx").catch(() => null);
-    if (it !== null) return it.start(root, import.meta.url, () => { game = true; filling?.ends(); return pressed; });
+    if (it !== null) return it.start(root, import.meta.url, () => { game = true; filling?.ends(); doorGone(); return pressed; });
     await new Promise((r) => setTimeout(r, AGAIN_MS));
   }
 };
