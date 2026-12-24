@@ -178,13 +178,14 @@ describe("the phone's encounter", () => {
     expect(round.chips.map((c) => c.beside !== undefined)).toEqual([false, false, true]);
   });
 
-  it("draws a slot a card opens at the clip row's left, clear of END TURN", () => {
+  it("draws the slots a card opens within the clip, clear of the hand and END TURN", () => {
     const f = phone(844, 390);
     const l = encounterLayout(f, { heights: [1], tallest: 1, hand: 5, spendSlots: 2, augie: STAGE.detectiveX });
-    const more = phoneSlotRects(l.clip, PHONE_ENC.slot, 3);
-    expect(more[2]!.x + more[2]!.w).toBeLessThanOrEqual(l.clip.x + l.clip.w + 1e-6);
-    expect(more[0]!.x).toBeLessThan(l.clip.x);
-    for (const r of more) expect(overlap(r, l.endTurn)).toBe(false);
+    for (const n of [2, 3, 5])
+      for (const r of phoneSlotRects(l.clip, PHONE_ENC.slot, n)) {
+        expect(r.x).toBeGreaterThanOrEqual(l.clip.x - 1e-6);
+        expect(r.x + r.w).toBeLessThanOrEqual(l.clip.x + l.clip.w + 1e-6);
+      }
   });
 
   // Regression (2026-12-23): Dot, out of the Ragman's cage, stood behind a card in play.

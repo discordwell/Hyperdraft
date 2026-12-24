@@ -10,8 +10,9 @@ import { fixerCards } from "./fixer.ts";
 import { scholarCards } from "./scholar.ts";
 import { bridgeCards } from "./bridges.ts";
 import { neutralCards } from "./neutral.ts";
+import { laidAsideCards } from "./laid-aside.ts";
 
-export { bruiserCards, legworkCards, grifterCards, fixerCards, scholarCards, bridgeCards, neutralCards };
+export { bruiserCards, legworkCards, grifterCards, fixerCards, scholarCards, bridgeCards, neutralCards, laidAsideCards };
 
 export const rewardCards: readonly CardDef[] = [
   ...bruiserCards, ...legworkCards, ...grifterCards, ...fixerCards, ...scholarCards, ...bridgeCards, ...neutralCards,

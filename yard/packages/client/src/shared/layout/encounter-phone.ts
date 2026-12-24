@@ -143,12 +143,13 @@ export function phoneRaisedRects(l: EncounterLayout, tab: Rect, targets: readonl
 }
 
 /**
- * The phone clip's spend slots, in one row ending at the clip's right end: a card that opens one more (rules 11 and 13)
- * draws it at the row's left, over the hand's end, until it closes.
+ * The phone clip's spend slots, in one row across it: a card that opens more than lie side by side (rules 11 and 13) draws
+ * them all narrower until it closes. Regression (The Old One-Two, 2026-12-24): the one more lay over the hand's last card.
  */
 export function phoneSlotRects(clip: Rect, slot: { readonly w: number; readonly h: number }, n: number): Rect[] {
-  const from = right(clip) - n * (slot.w + TAB_GAP);
-  return Array.from({ length: n }, (_, i) => rect(from + i * (slot.w + TAB_GAP), clip.y, slot.w, slot.h));
+  const w = Math.min(slot.w, (clip.w - TAB_GAP) / Math.max(1, n) - TAB_GAP);
+  const from = right(clip) - n * (w + TAB_GAP);
+  return Array.from({ length: n }, (_, i) => rect(from + i * (w + TAB_GAP), clip.y, w, slot.h));
 }
 
 export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {

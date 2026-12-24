@@ -1348,8 +1348,9 @@ export class Director {
         if (v !== undefined) this.fx.push({ kind: "bottle", who: "augie", to: v.who, t0: goes, t1: blow, colour: flies });
         return;
       }
-      a.approach = v === undefined ? 0 : this.approachTo(a, v);
-      if (v === undefined || this.reduced || (a.throws === "sweep" && a.approach <= 0)) {
+      // One that has no blow yet (it asks first which cards go) finds him ready where he stands: he does not go to the man for nothing.
+      a.approach = v === undefined || hits === null ? 0 : this.approachTo(a, v);
+      if (v === undefined || this.reduced || hits === null || (a.throws === "sweep" && a.approach <= 0)) {
         a.approach = 0;
         this.augieWindUp(a, t);
       } else this.goesIn(a, t, blow);

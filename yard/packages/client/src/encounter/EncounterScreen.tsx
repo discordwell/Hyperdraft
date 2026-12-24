@@ -23,7 +23,8 @@ import { EncounterTeach, TEACH_CSS } from "../run/teach/Teach.tsx";
 import { keepsHim } from "./answer.ts";
 import { BossComes } from "./BossComes.tsx";
 import { CaseBand } from "./CaseBand.tsx";
-import { ChoiceBanner } from "./ChoiceBanner.tsx";
+import { tearsOf } from "./asked.ts";
+import { ChoiceBanner, OverHim } from "./ChoiceBanner.tsx";
 import { FirstFightDemo } from "./Demo.tsx";
 import { Lessons } from "./Lessons.tsx";
 import { dragOf, under } from "./drag.ts";
@@ -105,7 +106,9 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const laid = told === null || store.game.content.cases[told.enc.case.id]?.faceUp !== "his" ? {} : { laid: shown === null ? stillLaid(currentModel(store), told) : laidBy(shown.plan) };
   // The card whose play the screen previews: the one being dragged, else the selected one.
   const previewUid = dragging?.uid ?? snap.selected;
-  const options = now !== null && previewUid !== null && settled ? now.playsOf(previewUid) : [];
+  // While symbols come off the case for a blow, that blow at the man it is for, as it stands.
+  const tears = now === null ? null : tearsOf(now);
+  const options = now === null || !settled ? [] : tears?.target != null ? [{ key: "doneChoosing", target: tears.target }] : previewUid !== null ? now.playsOf(previewUid) : [];
   const aim = aimOf(snap.aiming, snap.aimAt, options, now?.pv.enemies ?? []);
   // Regression (2026-12-03, VERIFY-client defect 9): every plate showed its cut and none looked focused.
   const shownOptions = shownPlays(options, held, aim.focus, snap.aiming !== null);
@@ -202,6 +205,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       </Leaves>
       <ScryPanel m={m} />
       <ChoiceBanner m={m} />
+      <OverHim m={m} />
       <FxLayer act={m.act} size={m.layout.backdrop} />
       <FirstFightDemo m={m} reduced={reducedMotion} />
       <Lessons m={m} reduced={reducedMotion} />

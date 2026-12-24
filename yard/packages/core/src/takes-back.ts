@@ -12,7 +12,7 @@ import type { Game } from "./rules.ts";
 import type { GameState } from "./state.ts";
 
 /** In a fight: a play, an answer, a choice of cards. An end of turn is none, whatever it shows. */
-const IN_FIGHT: ReadonlySet<Action["t"]> = new Set(["play", "answer", "chooseCard", "doneChoosing"]);
+const IN_FIGHT: ReadonlySet<Action["t"]> = new Set(["play", "answer", "chooseCard", "chooseStep", "doneChoosing"]);
 
 function shows(e: GameEvent): boolean {
   switch (e.e) {
