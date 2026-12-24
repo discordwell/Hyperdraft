@@ -121,7 +121,7 @@ export function know(book: FightBook): Known {
 
 const NONE: readonly never[] = [];
 const NOTHING: Memo = {};
-const LETTER: Readonly<Record<ThingKind, string>> = { crate: "c", wreck: "k", shell: "s", plate: "p", gun: "g", scrap: "h" };
+const LETTER: Readonly<Record<ThingKind, string>> = { crate: "c", wreck: "k", shell: "s", plate: "p", gun: "g", scrap: "h", fruit: "b" };
 const quiet = (): Now => ({ let: 0, threw: 0, slip: 0, broke: 0, closed: 0, wounded: 0, bled: 0 });
 const ribOf = (id: string): number => id.charCodeAt(1) - 48;
 /** What hands give to one squeeze, each in its turn: whose, and how much; null: no hand's. */
@@ -1342,6 +1342,13 @@ export class Fight implements C {
   gun(x: number, of: string | null, how?: Put): Thing { return this.made("gun", x, of, how); }
   scrap(x: number, how?: Put): Thing { return this.made("scrap", x, null, how); }
   crate(how?: Put): Thing { return this.made("crate", RULES.crate, null, how); }
+  hang(on: SeenFoe, of: string, n: number): Thing {
+    const x = this.make("fruit", n, of);
+    x.left = null;
+    x.by = on.id;
+    this.ev.push({ t: "hangs", id: x.id, by: on.id, of, n });
+    return x;
+  }
   like(x: SeenThing, n: number, how?: Put): Thing { return this.made(x.kind, n, x.of, how); }
   grow(y: SeenThing, by: number, who = "self"): void {
     const x = y as Thing;
