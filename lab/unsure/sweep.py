@@ -1,4 +1,4 @@
-import collections, json, sys
+import collections, json, sys; sys.path.insert(0, "~/lab/unsure"); import mixed
 from tests.table import test_arrivals as T
 from src.engine import draft_core as D
 from src.engine.types import CardType
@@ -11,7 +11,7 @@ def paths(v, at=()):
         for n, x in enumerate(v): yield from paths(x, at + ("#",))
 kind, part, parts = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 if kind == "draft":
-    names, deal = sorted(D.CARDS), T.drafting
+    names, deal = sorted(D.CARDS), mixed.drafting
 else:
     names, deal = sorted({e.card_name for key in T.DECKS for e in registry._decks()[key].mainboard}), T.magic
 got, errors = collections.defaultdict(set), collections.Counter()

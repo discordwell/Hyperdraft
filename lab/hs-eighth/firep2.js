@@ -1,1 +1,0 @@
-const k=await placeAt('hearth'); return JSON.stringify([k, await page.evaluate(([x,y])=>{const e=document.elementFromPoint(x,y); return [e?.className?.baseVal??e?.className, e?.closest('[data-place]')?.className, [...document.querySelectorAll('[data-place=hearth]')].map(e=>e.className+JSON.stringify(e.getBoundingClientRect()))]},[k.x,k.y])]);

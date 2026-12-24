@@ -1,0 +1,24 @@
+== hearthstone
+A trap is burned, not played | Costs …, you have … | , you have  | Your side is full | Nothing to use it on | The hearth holds … | The hearth holds  | Your hand is full | Once a turn | two cards are called … | two cards are called  | The match is over | It is not in your hand | Choose one | Not now | It is not yours | A Taunt stands in the way | It cannot attack that | That is not a target | It is not in your hearth | Choose one of these | A card is waiting for an answer | It takes no target
+== kindling
+It does not hold these lights | It came this turn | It has grown this turn | One has stepped back this turn | … is asleep |  is asleep | … is held fast |  is held fast | To step back, … must leave … light…. It holds … | To step back,  |  must leave  | . It holds 
+== minecraft
+
+== scp
+There is nothing in this cell | The office is on its guard until your next turn | two cards are called … | two cards are called 
+== cats
+
+== finance
+It cannot attack this turn | It has attacked this turn | You have attacked this turn | It came this turn: it can attack from the next | It attacked: it cannot block until its next turn | It cannot block this turn | … slips past: nobody can block it |  slips past: nobody can block it | One Trader to each attacker: this one is blocked | … Cash short |  Cash short | Your floor is full | No room for another fixture | Three orders already lie face down | You already have this one face down | Used this turn | It came this turn
+== clankers
+Built this turn | It cannot attack | … is on it | Done this turn | Its robot is exhausted | It is sent to attack | Costs …, you have … | , you have  | Nothing to do it to | … holds … cards, not … |  holds  |  cards, not  | two cards are named … | two cards are named 
+== depths
+
+== yugioh
+Nobody attacks on the first turn | The battle is over for this turn | You gave up your attacks this turn | It stands in defence | It has attacked | It is frozen until the end of this turn | It cannot attack this turn | It cannot attack alone | … holds it back |  holds it back | two steps are called … | two steps are called 
+== pokemon
+Your Bench is full | … evolves from … |  evolves from  | Nothing evolves on a player's first turn | … came into play this turn |  came into play this turn | … already evolved this turn |  already evolved this turn | You attached Energy this turn | No Supporter on the very first turn | One Supporter a turn | One Stadium a turn | Scorching Earth: no Stadium this turn | … is already in play |  is already in play | Every Pokémon of yours holds a Tool | Its Ability is silenced | Used this turn | … was used this turn |  was used this turn | Retreating costs … Energy | Retreating costs  | You retreated this turn | Your Bench is empty | … can't retreat this turn |  can't retreat this turn | … can't attack this turn |  can't attack this turn | No attack on the very first turn | Needs … Energy
+== draft
+past walls | the game does not come to rest | the game is over | … is not offered |  is not offered | …: not enough mana | : not enough mana | … asks a question the engine did not expect |  asks a question the engine did not expect | unknown move … | unknown move 
+== mtg
+

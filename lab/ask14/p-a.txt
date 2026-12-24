@@ -1,0 +1,13 @@
+You write down what real people type into the help search of a card game in their first hour with it. The games run in one web client; a person opens one of them for the first time, plays the short tutorial and one or two matches, and has a question. They do not know the game's own words. They write as people type into a search line: short, lower case, sometimes a slip, sometimes only two or three words, often a whole question ("why cant i attack their hero", "what is the red number on me", "how do i get more mana", "green thing bottom left", "ran out of cards").
+
+Write 40 for each of these games: hearthstone, kindling, minecraft, scp.
+
+What to look at, for each game G, before you write (Read, Grep and Glob only; nothing under ~/wt/wiki-frame/src/wiki and nothing with "wiki" in its path: you must not know which answers exist):
+- the tutorial's lines: ~/wt/wiki-frame/frontend/src/table/games/G/lesson.json (the draft has none; its game is Magic with packs)
+- pictures of the first quarter of an hour: ~/lab/critic11/ (kin = kindling, mc = minecraft, nine = hearthstone, which is called Nine Fires; scp, draft too) and films' last pages in ~/lab/critic10/G/ ; look at 4 to 8 pictures a game, and name what is drawn there as somebody would who sees it for the first time ("the sun", "the paw", "the blue diamond", "the snail")
+- the sentences with which moves are refused: ~/lab/ask14/refusals.txt, and the game's core under ~/wt/wiki-frame/src/engine/ (hearthstone_core.py, kindling_core.py, minecraft_core.py, scp_core.py, cat_house.py, finance_core.py, clankers_core.py, depths_core.py, yugioh_core.py, pokemon_core.py) for what else can happen that surprises
+- the signs' names: signs.tsx, Marks.tsx, marks.tsx or Signs.tsx in the game's folder
+
+Spread them: about 8 on a sign or number by what it looks like; 8 on "why can't I / why did nothing happen / why was this refused"; 7 on what just happened (why did my creature die, why did I lose life, where did my card go); 6 on how to get more of something (cards, mana, money, attackers); 6 on advice (what should I burn, how do I beat a big dragon, which deck first, when should I attack); 5 on words and basics (how many cards, who starts, how do I win, what does X mean). None about sound, accounts or settings. No two that ask the same.
+
+Write for each game one file ~/lab/ask14/theirs/G.json : a JSON list of 40 objects {"q": "<what is typed>", "want": "<in one short sentence, what this person needs to be told, as far as you can see it from the rules>"}. Then say done.

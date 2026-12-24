@@ -1,1 +1,0 @@
-hard:tries=300,ahead=99,lines=10 v hard (mirror): 0.562 +-0.175 of 32 | bulwark 0.38(8) ethos 0.62(8) forge 0.50(8) mirth 0.75(8) | turns 13 | ms/move 1074 (longest 27610) v 8 (longest 813) | 392s

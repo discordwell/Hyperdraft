@@ -1,6 +1,0 @@
-type check: exit 0
- Test Files  16 passed (16)
-      Tests  296 passed (296)
-   Duration  20.63s (transform 8.27s, setup 2.23s, collect 8.73s, tests 35.44s, environment 4.52s, prepare 1.35s)
-tests: exit 0
-whole output: /tmp/client-tests-pb2gpU

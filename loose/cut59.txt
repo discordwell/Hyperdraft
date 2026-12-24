@@ -3,3 +3,14 @@ changed on the server: src/ai/mtg/hand.py src/ai/mtg/port.py src/engine/depths_c
 older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
 0 names gone from all of src/cards
 matches: cats phone hearthstone desk pokemon phone mtg desk yugioh phone depths desk scp phone finance desk draft phone clankers desk minecraft phone kindling desk
+ FAIL  src/table/End.test.tsx > cats: given up, it says so; one looks back at the match and comes to the end again
+type check: exit 0
+      Tests  1 failed | 2039 passed (2040)
+FAILED tests/table/test_depths_wiki.py::test_winning_as_the_wiki_tells_it - a...
+3676 tests dealt:
+1838 passed in 208.79s (0:03:28)
+1 failed, 1836 passed, 1 skipped in 130.00s (0:02:10)
+FAILED tests/table/test_depths_wiki.py::test_winning_as_the_wiki_tells_it - a...
+1 failed, 1143 passed, 44 skipped in 132.42s (0:02:12)
+matches: 12 of 12, threw: 0, broke: 0
+10:27

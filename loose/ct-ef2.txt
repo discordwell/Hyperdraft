@@ -1,0 +1,23 @@
+on machine 0 (0 is this one), where the line is shortest
+AssertionError: expected false to be true // Object.is equality
+AssertionError: expected null not to be null
+AssertionError: expected undefined to be 'dies' // Object.is equality
+ FAIL  src/table/Match.test.tsx > a match in the page > Escape puts a dragged card back though the button is still down
+ FAIL  src/table/Match.test.tsx > a match in the page > on a phone the first tap on a target shows, the second does
+ FAIL  src/table/Match.test.tsx > a match in the page > the first of two targets is marked, what comes of stopping there is shown, and "Done" stops there
+ FAIL  src/table/Match.test.tsx > a match in the page > what a card can do is looked at as soon as it is held, one move after another, and there when it is pointed at
+ FAIL  src/table/Match.test.tsx > a match in the page > what is aimed at keeps the place it had before what is foreseen moved it: is clicked
+ FAIL  src/table/Match.test.tsx > a match in the page > what is aimed at keeps the place it had before what is foreseen moved it: is let go of
+ FAIL  src/table/Match.test.tsx > a match in the page > what is foreseen stays foreseen until the blow makes it true > and goes when it comes otherwise, or when the move is refused
+ FAIL  src/table/Match.test.tsx > a match in the page > what is foreseen stays foreseen until the blow makes it true > and is not there again when the move is taken back
+ FAIL  src/table/Match.test.tsx > a match in the page > what is foreseen stays foreseen until the blow makes it true > a skull stays on who will die until the fall
+ FAIL  src/table/Match.test.tsx > a match in the page > what is foreseen stays foreseen until the blow makes it true > through a blow that ends the match
+ FAIL  src/table/Match.test.tsx > a match in the page > what is foreseen stays foreseen until the blow makes it true > through letting go, a slow answer and the wind-up
+ FAIL  src/table/Match.test.tsx > a match in the page > what is foreseen stays foreseen until the blow makes it true > through their answer to a spell, until it does what it was to do
+ FAIL  src/table/Match.test.tsx > a match in the page > what is foreseen stays foreseen until the blow makes it true > through two blows in one move, until the first of them: from there each says its own
+type check: exit 0
+ Test Files  1 failed | 45 passed (46)
+      Tests  13 failed | 785 passed (798)
+   Duration  182.81s (transform 24.65s, setup 8.50s, collect 29.05s, tests 574.28s, environment 20.48s, prepare 6.82s)
+tests: exit 1
+whole output: /tmp/client-tests-vw1kcW
