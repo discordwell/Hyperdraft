@@ -49,7 +49,7 @@ export function SignRow(props: { readonly sign: Sign; readonly size: number }) {
   );
 }
 
-/** `words`: this is the first turn that a player ever has with this hunter. */
+/** `words`: this is the first turn that a player ever has with this hunter, and its rule stands in words under its sign: so they say what that means, and how fast it counts is seen from turn 1. */
 export function RuleSign(props: { readonly h: Hunter; readonly sign: Sign | null; readonly words: boolean; readonly size: number; readonly letter: number; readonly width: number }) {
   const { h, sign, words } = props;
   const { says } = h.own!;
@@ -64,16 +64,14 @@ export function RuleSign(props: { readonly h: Hunter; readonly sign: Sign | null
     return () => clearTimeout(t);
   }, [words, said]);
   if (sign === null && said) return null;
-  const goes = (which: "words" | "sign"): CSSProperties => {
-    const [here, off] = [(which === "words") === words, which === "words" ? "scale(.5, .3)" : "scale(1.7)"];
-    return { transformOrigin: "50% 0", opacity: here ? 1 : 0, transform: here ? "none" : off, transition: `opacity calc(.3s * var(--pace, 1)) ease-in-out ${which === "sign" && here ? "calc(.16s * var(--pace, 1))" : "0s"}, transform calc(.46s * var(--pace, 1)) cubic-bezier(.4, 0, .2, 1)`, ...(here ? {} : { position: "absolute", top: 0, pointerEvents: "none" }) };
-  };
+  // They are drawn up into the sign over them.
+  const goes: CSSProperties = { transformOrigin: "50% 0", transition: "opacity calc(.3s * var(--pace, 1)) ease-in-out, transform calc(.46s * var(--pace, 1)) cubic-bezier(.4, 0, .2, 1)", ...(words ? {} : { opacity: 0, transform: "translateY(-50%) scale(.5, .3)", position: "absolute", top: "100%", pointerEvents: "none" }) };
   return (
-    <span {...tip} data-region="own-rule" data-words={words ? "" : undefined} style={{ position: "relative", display: "inline-flex", justifyContent: "center", pointerEvents: "auto" }}>
+    <span {...tip} data-region="own-rule" data-words={words ? "" : undefined} style={{ position: "relative", display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "auto" }}>
       {/* On a phone a finger finds the row a little beside it too; over it are the beads. */}
       {props.size < 14 && <span aria-hidden="true" style={{ position: "absolute", inset: "-2px -10px -14px" }} />}
-      {!said && <span aria-hidden={words ? undefined : true} className="display" style={{ width: props.width, padding: ".3em .7em", boxSizing: "border-box", borderRadius: 10, fontSize: props.letter, fontWeight: 650, lineHeight: 1.2, textWrap: "balance", textAlign: "center", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", ...goes("words") }}>{says}</span>}
-      {sign !== null && <span aria-hidden={words ? true : undefined} style={{ display: "inline-flex", ...goes("sign") }}><SignRow sign={sign} size={props.size} /></span>}
+      {sign !== null && <span style={{ display: "inline-flex", gap: 6 }}>{sign.by !== undefined && <SignRow sign={sign.by} size={props.size} />}<SignRow sign={sign} size={props.size} /></span>}
+      {!said && <span aria-hidden={words ? undefined : true} className="display" style={{ width: props.width, padding: ".3em .7em", boxSizing: "border-box", borderRadius: 10, fontSize: props.letter, fontWeight: 650, lineHeight: 1.2, textWrap: "balance", textAlign: "center", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", ...goes }}>{says}</span>}
     </span>
   );
 }
