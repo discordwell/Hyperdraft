@@ -264,7 +264,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
         // What is taken off Sentence in the turn it falls comes down on nobody: its blow is said as it will be.
         if (foe.kind === HANGS) foe.acts = foe.acts.map((a) => { const falls = a.t !== "shot" ? undefined : later.find((q) => HITS.has(q.e.t) && q.e.by === id && q.e.rib === a.rib)?.e.n; return falls === undefined ? a : { ...a, n: falls }; });
         if (e.by === "hands") { s.yields(id); break; }
-        s.shake(id, 1); if (!s.flies(id) && !s.flies(e.by ?? "")) bits(at(id), "#8da0b3", 7);
+        s.shake(id, 1); if (!s.flies(id) && !s.flies(e.by ?? "")) { bits(at(id), "#8da0b3", 7); /* whose words it is: that hand shuts on the ship it holds, or goes for the other (asked for so, 2026-12-24) */ const by = handOf(v, e.by ?? ""); if (by !== undefined) { if (holds(by, id)) s.nips(by.id, id); else lunge(by.id, at(id), 9); } }
       }
       break;
     case "mend": if (foe !== undefined) { foe.hull += n; s.counts(id, n); } break;
