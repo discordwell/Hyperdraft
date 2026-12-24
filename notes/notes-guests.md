@@ -10,3 +10,50 @@ Plan: (1) STEPS_IN commit alone. (2) play.ts: aboard drops, full host. (3) board
 # guests, second time: Manta and Says Who? (24 December, UTC)
 10:43 started. Worktree ~/wt/guests on pelagic/guests, fast-forwarded to c827c5308b (pelagic/screen). Ports 5451 to 5453.
 10:48 Manta: the rule (floor.ts shares/servedBy/lentTo, queue host, join wardOf, verb growhosts), 13 rows green; figure in skin/pool/fish.ts. Tools: ~/play/guests2 (up.sh d.sh load.sh mk.ts, page 5451, browser 5452), figure: bash /tmp/fig-guests2/go.sh <key>. Next: FollowerView.lent, Fish.lent, ring + sign on plates, scene picture, wiki, questions, play.
+11:10 Manta on the page: Fish.lent (board.ts), board/lent.tsx (row under the numbers, ring), said.ts tip. Looked at in both sizes (m1 save, boss-2). Next: picture in skin/shots, wiki line + proof, questions, rules.md, play against boss-2, bots, land.
+11:20 Manta played by hand (engine, real mana, ~/play/guests2/glim/play.ts) against the Flasher (boss-2c, 85 health) and Auntie Glim. Small gang (2/5, 3/3, 1/1, 3/2, 1/2): Strike and Guard for all took 15 a turn off the Flasher, and each guard still sank under 8 to 15; the Manta sank on the second turn. Grown gang: 29 damage in the turn against 17 with Pilotfish on the best single follower, 8 health lost against 2. Auntie Glim keeps every striker in her mouth, so there it is a trap. Not easy: the cost stays 4.
+11:25 Manta landed. Says Who? begun: own.ts (hushed entries of each word, ownWritten, hushes, ownStops), verb hush, card row says-who. Next: tests per word, table, sign, ring, picture, wiki, value.ts.
+
+## Says Who?: every hunter's own rule, what a hushed round does, and the row of test/hush.test.ts that plays it (by the word)
+word | hunter | hushed for the round | with the rule -> hushed in the row
+fewer | Barracudinas | as many strikes as they show | 5 -> 6 strikes after a Nip
+leaves | Tiger Shark | what it eats is not counted | 4 -> 2 of 9
+ring | Humpback | all six places; as the ring comes back it closes on as many as stand there | 3 -> 6 places, then 6 followers -> 3
+told | Gannets, Snake Mackerel, Blue Shark, Thresher | nothing to cross out | own test
+tires | Blackfish | nothing to cross out (my addition: its sentence tells its turns too) | own test
+smells | Rattails | no strength for food | 12,10 -> 7,5
+crowds | Fangtooth | no strength for followers | 8,7 -> 5,4
+arms | Brisinga | its turn as written | 4 -> 2 strikes
+buried | Lizardfish | strikers find it, guards do not hit it back | 0 -> 3 damage
+ribbons | Phantom Jelly | those that are down, no new one | 4 -> 3 arms
+breath | Goosebeak | turn as written, no breath spent | 5 -> 6 left
+feeds | The One That Hasn't Eaten | no health for one it sinks | 208 -> 200
+wards | Hairy Crab | hits are whole | Nip 0 -> 2
+curls | Giant Isopod | curled it can be hurt, and hurt it does not curl | 0 -> 6
+carries | Carrier Crab | the Sponge stays at its side and steps before nobody | 0 -> 3
+tall | Long Legs | every strike reaches | 0 -> 3
+hooks | Frozen Squid | a guard is not tired | tired -> not
+slimes | Hagfish Knot | nobody slimed | slimed -> not
+keeps | Lancetfish | what it sinks sinks; who is inside stays | 1 -> 0 inside
+sleeps | Hooded Seal | asleep: sleeps on, not woken, gains nothing; awake: nothing to cross out | woken -> asleep
+cap | Oarfish | whole hits | 4 -> 8
+cuts | Daggertooth | no cuts | krill sinks -> stands
+jets | Long Arms | no limit, and back in reach if it had gone | 20 -> 28
+lights | Stoplight Loosejaw | found | Nip 0 -> 2
+lamps | Dragonfish | clouds light nothing, lit lamps do not strike | 3 -> 2 strikes
+holds | Swallower | swallows nobody (a turn without the swallow is new in content/foes.ts, "still") | moray gone -> stands
+barrels | Pram Bug | takes nobody | gone -> stands
+cannibal | Cold Squid | eats none of its dead, turn as written | 3 -> 2 strikes
+bites | Cookiecutters | the small ones strike Maren as other kin do | 6/5 -> 12/11
+sword | Broadbill | his sword stays his; broken: nothing to cross out | taken -> not
+mouth | Auntie Glim | strikers come home, those inside stay; the dark turn as written; her light out: nothing | in her mouth -> home
+blood | Gloves | his pack bites nobody; those his blood called still come | 13 -> 11 lost
+clasp | Mother Holdfast | no new arm; those that hold stay | 2 -> 0
+smallest | Carmine | eats nobody; 45 a turn and the turn he rises in stay | krill eaten -> stands
+whale | Carmine | eats nothing of the whale | 4 -> 12 food left
+inks | Carmine | covers nothing | 4 -> 2 cards gone
+steals | Sea Lion | takes nothing; what he dropped comes back | 1 -> 0
+parts | Man o' War | no strike harder for the fallen; a fallen body stays down | 9,7 -> 7,5
+blinds | The Flasher | blinds to nothing next turn; this turn's stays | blind -> not
+splits | The Fire Body | does not break this round; broken: nothing to cross out, a fallen half stays down | breaks -> does not
+A mark on health passed in a hushed round is passed as the next round without a hush starts (own test).
