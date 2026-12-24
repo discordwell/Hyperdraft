@@ -1297,8 +1297,10 @@ export function meantBy(o: Observation, foe: number): readonly Meant[] | null {
     const more = /^[^,;]*?damage(?:, (?:twice|\d+ times))?(?:, ([^;]*))?(?:; (.*))?$/.exec(tip.slice(name.length + 2).replace(rules, "").replace(/\.$/, ""));
     // How hard a Bailiff's hook is counts in its number already.
     const words = [more?.[1], ...(more?.[2]?.split("; ") ?? [])].filter((x) => x !== undefined && !x.endsWith("as hard")) as string[];
-    return { hurts: "you", tone: "hurts", say: [hitsYou(n, times), ...words.map((x) => `${x.charAt(0).toUpperCase()}${x.slice(1)}.`)].join(" ") };
-  });
+    // Who has just come in hits her a turn later, and the tip begins with when (`comesNext`): nothing of it is taken in this one.
+    const blow = e.justIn === true ? tip.slice(0, tip.indexOf(". ") + 1 || undefined) : hitsYou(n, times);
+    return { ...(e.justIn === true ? {} : { hurts: "you", tone: "hurts" }), say: [blow, ...words.map((x) => `${x.charAt(0).toUpperCase()}${x.slice(1)}.`)].join(" ") };
+  }).map((m) => (e.justIn === true && HITS.has(m.glyph) ? { ...m, glyph: "grows", n: (m.n ?? 0) * m.times, times: 1 } : m));
 }
 
 /** One sign says that he doesn't hit her, for however many reasons: the one that names no turn he will hit on, or else the first. */

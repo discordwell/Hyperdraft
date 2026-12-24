@@ -23,6 +23,7 @@ import { partyGlyph } from "./shape.tsx";
 import { KIND_INK, PALETTE } from "./skin.tsx";
 import { godMark, icons } from "./skin/flat.ts";
 import { MARKS, THINGS, struck } from "./skin/spot-things.ts";
+import { splash } from "./skin/splash.ts";
 import { STOP_SIGNS, UNDERCITY_SIGN, cut, dot } from "./skin/stop-signs.ts";
 
 type G = { readonly svg: string; readonly title: string };
@@ -66,7 +67,9 @@ const board = (y = 14, x0 = 4, x1 = 20): string => cut(`M${x0 - 1.5} ${y - 3}h3.
 /** What a sign strikes out as well as shows. */
 const UNKNOWN = cut("M5.5 8.5C5.5 4 8.2 1.5 12.2 1.5c4 0 6.8 2.4 6.8 6 0 4-4.7 5-4.7 8h-4.6c0-5 4.6-5.3 4.6-7.7 0-1.3-.9-2.1-2.2-2.1-1.5 0-2.3 1-2.3 2.8ZM9.7 17.8h4.6v4.7H9.7Z");
 const LANDS = cut("M10 1h4v6h4l-6 6.5L6 7h4Z") + board(17);
-const HIT = look("sword"), TRICK = board(13), ARRIVE = cut("M.5 9.8h8.5V4.5l8.5 7.5-8.5 7.5v-5.3H.5ZM19.5 2.5h4v19h-4Z");
+/** The splash that stands over a foe, in the glyph's 24. */
+const splashed = (struck?: boolean): string => `<g transform="translate(12 12) scale(.225 .205)">${splash(struck)}</g>`;
+const HIT = splashed(), TRICK = board(13), ARRIVE = cut("M.5 9.8h8.5V4.5l8.5 7.5-8.5 7.5v-5.3H.5ZM19.5 2.5h4v19h-4Z");
 /** A card with nothing on it. */
 const CARD = cut("M5.3.6H18.7A2 2 0 0 1 20.7 2.6V21.4A2 2 0 0 1 18.7 23.4H5.3A2 2 0 0 1 3.3 21.4V2.6A2 2 0 0 1 5.3.6ZM7 4.3V19.7H17V4.3Z");
 /** One of theirs, from the front; and one of the worst of them, his spikes round him. */
@@ -177,7 +180,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   hush: { svg: cut("M1 13.5C3.5 9 6 7.5 8.5 8v12C5.5 19.5 3 17.3 1 13.5ZM23 13.5C20.5 9 18 7.5 15.5 8v12c3-.5 5.5-2.7 7.5-6.5ZM10 3q2-3 4 0v20h-4Z"), title: "Shh" },
   ...NO,
   // ---- what a place's rule does ----
-  spares: { svg: struck(HIT), title: "Doesn't hit you" },
+  spares: { svg: splashed(true), title: "Doesn't hit you" },
   strikes: { svg: MARKS.strikes, title: "Hits them" },
   over: { svg: MARKS.over, title: "The fight is over" },
   nobody: { svg: struck(ARRIVE), title: "Nobody else comes in" },

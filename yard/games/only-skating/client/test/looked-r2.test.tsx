@@ -162,7 +162,7 @@ describe("a foe's intent and plate", () => {
     for (const c of hits) expect(c.tip).toContain("The Levy");
   });
 
-  // Rules 17: a Sister's hit and her penance were two like bells. One sword is every hit, and one that is more than a hit differs from it.
+  // Rules 17: a Sister's hit and her penance were two like bells. One splash is every hit, and one that is more than a hit differs from it.
   it("draw a hit that does more than hit apart from a plain one", () => {
     const drawn = ["hit", "hit_coin", "cue", "penance", "spares"].map((g) => glyphs[g]!.svg);
     expect(new Set(drawn).size).toBe(drawn.length);
