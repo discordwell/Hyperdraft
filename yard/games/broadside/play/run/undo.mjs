@@ -34,8 +34,8 @@ export const undoNames = (R, words, bays = []) => (s, key) => {
     case 'plates': return 'Mend'
     case 'not': return `${does(w.does[id]).split(',')[0]}, given back`
     case 'place': { const { come, open } = R.see(s).seats, q = open ?? come.at(-1); return `${q ? part(q) : 'The part'}, ${bays[id] ?? 'hung'}` }
-    case 'next': return `${stop(s.at)}, next`
-    case 'after': return `${stop(s.at + 1)}, after that`
+    case 'next': return `next: ${stop(s.at)}`
+    case 'after': return `then: ${stop(s.at + 1)}`
     case 'sail': return 'Go'
     case 'look': return 'Look further in'
     default: return does(key) ?? 'the last choice'
