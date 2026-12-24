@@ -51,7 +51,8 @@ export const PROCESS_WORDS: readonly { readonly re: RegExp; readonly why: string
   { re: /\blint \d+|\blints?\b/i, why: "a lint" },
   { re: /\bretired\b/i, why: "rule history" },
   { re: /\bno longer\b|\bused to\b|\bwas changed\b|\bchanged from\b|\bpreviously\b|\bformerly\b|\bas of (?:v|version|the)\b/i, why: "rule history" },
-  { re: /\b(?:is|are|does|has) now\b|\bnow (?:is|are|does|has|have)\b/i, why: "rule history ('now')" },
+  // "Now" at a clause's end is a rule's own ("for each 10 health it has now"); history goes on from it ("is now 4").
+  { re: /\b(?:is|are|does|has) now\b(?!\s*(?:[.,;:)]|$))|\bnow (?:is|are|does|has|have)\b/i, why: "rule history ('now')" },
   { re: /\bsince (?:v\d|version|the (?:rewrite|change|build|redesign)|20\d\d)/i, why: "rule history ('since')" },
   // "Rewritten" with a capital is the game's word (a Rewrite); in lower case it is the text's own history.
   { re: /\b(?:was |were )?rewritten (?:to|in|for|from)\b/, why: "rule history" },

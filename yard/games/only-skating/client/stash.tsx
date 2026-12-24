@@ -36,10 +36,10 @@ const SEEN: Readonly<Record<DeckWork | "gold", { readonly art: string; readonly 
   upgrade: { art: "thing/hide_upgrade", px: 336 },
   copy: { art: "thing/hide_copy", px: 356 },
   remove: { art: "thing/hide_remove", px: 392 },
-  gold: { art: "thing/hide_gold", px: 336 },
+  gold: { art: "thing/hide_gold", px: 356 },
 };
 const CARD_TALL = 356;
-const COIN = { tip: (n: number) => ({ title: `${n} coin`, line: "A shop takes it." }) } as const;
+const COIN = { tip: (n: number) => ({ title: `${n} coin`, line: "You get it now, to spend at a shop." }) } as const;
 const TAKE = { word: "Take it" } as const;
 
 /** What stands under the ledge, on a desk's page and at the least: the words, and the page's edge. */

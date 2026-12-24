@@ -112,6 +112,18 @@ describe("a part that comes later", () => {
     expect(done).toBe(true);
   });
 
+  // Regression (measured on the owner's line, 2026-12-24).
+  it("lets the pages before the run have their pictures first in a game with no stage too", async () => {
+    const wiki = byHand();
+    let clear = () => {};
+    void behindTitle(null, [later(wiki.fetch)], new Promise<void>((r) => (clear = r)), () => Promise.resolve());
+    await turns();
+    expect(wiki.asks).toHaveLength(0);
+    clear();
+    await turns();
+    expect(wiki.asks).toHaveLength(1);
+  });
+
   it("has the line to itself: the pictures of a page that is gone are let go, those of the page on screen are not", () => {
     const img = (isConnected: boolean, complete: boolean) => {
       const i = { isConnected, complete, src: "a.webp", removeAttribute: () => void (i.src = "") };

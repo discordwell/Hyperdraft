@@ -12,18 +12,22 @@
 //   inner  a click on the control that carries its key      (the run layer, the reward, the forge, the ending; a card
 //                                                             taken out or burned, after a click on what opens the
 //                                                             deck and one on the card: ADDENDUM-12, LN539; a card
-//                                                             Keld raises at the bunk, after a click on her choice)
+//                                                             Keld raises at the bunk, after a click on her choice; what
+//                                                             costs something, after a click on the thing: as asked,
+//                                                             2026-12-24, "only that button ... pays")
 //   inner  a drag of a card of the pack at the trader's onto the one of hers it pays for (stall.tsx; onto the take-out
 //                                                             tile it opens the deck with that card picked). Cards just
 //                                                             alike stand once, so it is a drag of the first of them
 
-import type { Gestures } from "../../../packages/shell/src/game.ts";
+import type { Gestures, Legal } from "../../../packages/shell/src/game.ts";
 import { sel } from "../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
+import { ROAD, keyAt } from "./choice-signs.tsx";
 import { eachOnce } from "./listed.tsx";
 import type { DelveObs, Shape } from "./shape.tsx";
 import { CONTROL, DROP, ZONE } from "./shape.tsx";
+import { FREE } from "./views.tsx";
 
 /** A laid card's selector: the card on its first block. */
 export const laidCard = (uid: number, at: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.block(at)}"]`;
@@ -39,6 +43,19 @@ const firstAlike = (uid: number, o: DelveObs): number => Math.min(...(eachOnce(o
  * wide over its first, one three wide over its second.
  */
 const over = (at: number, width: number): string => sel.drop(DROP.block(at + Math.floor((width - 1) / 2)));
+
+/** Whether an action costs something of hers, so that a press on its thing only takes it up, and the button its price becomes takes the action. */
+export function costs(l: Legal<Shape>, o: DelveObs): boolean {
+  if (l.action.t !== "inner") return false;
+  const a = l.action.action;
+  if (a.t === "buyCard" || a.t === "buyRelic") return true;
+  if (a.t !== "mech") return false;
+  const s = o.inner.screen, raise = s.view === "board" || s.view === "reward" ? s.hub?.find((h) => h.key === (l.key as string)) : undefined;
+  if (raise !== undefined) return /raise:\d+$/.test(raise.key) && raise.instead !== true && raise.price !== FREE;
+  const at = o.event, dig = at?.dig;
+  const signs = at?.choices.find((c) => c.payload === a.payload) ?? dig?.blocks.find((b) => b.swing?.payload === a.payload)?.signs ?? (dig?.out.payload === a.payload ? { ...ROAD, pays: dig.out.pays } : null);
+  return signs !== null && keyAt(signs) !== null;
+}
 
 export const gestures: Gestures<Shape> = (l, o) => {
   const a = l.action;
@@ -60,6 +77,7 @@ export const gestures: Gestures<Shape> = (l, o) => {
       if (a.action.t === "removeCard") return out(TAKE_OUT.open, firstAlike(a.action.card as unknown as number, o));
       const [, night, uid] = (a.action.t === "mech" ? NIGHT_ACT.exec(a.action.payload) : null) ?? [];
       if (night === "burn" || night === "sit") return out(CONTROL[night], Number(uid));
+      if (costs(l, o)) return { kind: "click", at: sel.action(l.key), via: [sel.goods(l.key)] };
       return { kind: "click", at: sel.action(l.key) };
     }
     case "lift":

@@ -8,7 +8,7 @@
 // The arrow is a plain one (the owner, 2026-12-24, of a rope: "the leash look is a bit too annoying"): its point is where the
 // pointer is, and it takes hold of nothing.
 
-import { createElement } from "react";
+import { createElement, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ActionKey, CardFace, Rect } from "../src/game.ts";
@@ -163,6 +163,25 @@ it("is seen over a place that takes the card, though that stands lower than the 
     await page.after(() => drags.set({ uid: 2, from: "hand", x: 90, y, grab: { x: 0, y: 0 }, w: 120, h: 170, over, aims: true }));
     expect([over, y, page.styles("data-arrow")[0]!["opacity"]]).toEqual([over, y, seen]);
   }
+  await page.after(() => drags.set(null));
+});
+
+// Regression (2026-12-24): drawn whole in an element of the page's, it ended in no head over a foe's sign, or over a small card
+// the page showed at the place. The line lies under what the page says; its head, where the pointer is, never does.
+it("has its head over everything, where the page has its line under its numbers", async () => {
+  const Page = () => {
+    const [under, setUnder] = useState<HTMLElement | null>(null);
+    return createElement("div", {}, createElement("div", { ref: setUnder, "data-below": "" }), createElement("div", { "data-above": "" }, under !== null && createElement(AimLayer, { uid: 2, from: FROM, on: () => ({ x: 0, y: 0 }), small: false, under })));
+  };
+  const page = await mounted(createElement(Page));
+  await page.after(() => drags.set({ uid: 2, from: "hand", x: 300, y: 400, grab: { x: 0, y: 0 }, w: 120, h: 170, over: "left", aims: true }));
+  const svgs = page.of("svg"), [cut, ...drawn] = page.of("path").slice(-3).map((p) => String(p["d"]));
+  expect(svgs.map((a) => [a["data-arrow"] !== undefined, a["data-arrow-head"] !== undefined])).toEqual([[true, false], [false, true]]);
+  expect(page.styles("data-arrow-head")[0]).toMatchObject({ opacity: "1", color: "var(--focus)" });
+  expect(drawn).toEqual([arrowOf(FROM, { x: 300, y: 400 }).edge, arrowOf(FROM, { x: 300, y: 400 }).shape]);
+  // All of its head and none of the line but its end.
+  const box = pointsOf(cut!), far = Math.max(...box.map((p) => Math.hypot(p.x - 300, p.y - 400)));
+  expect([far > 28, far < 45]).toEqual([true, true]);
   await page.after(() => drags.set(null));
 });
 

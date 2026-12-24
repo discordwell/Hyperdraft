@@ -79,8 +79,8 @@ export type HandProps = {
   readonly heldOver?: (place: string) => HeldSize | null | undefined;
   /**
    * The arrow of a card that is aimed (`HandCard.aims`), one shape for every game (AimLayer.tsx). `ink`, `on`: its colour,
-   * and the one it has over somebody the card can go to; absent, the skin's. `in`: the element of the page it is drawn in, as large as the page, where it lies under something of the
-   * game's (the plates' numbers); absent, it lies over the table and under the hand's cards.
+   * and the one it has over somebody the card can go to; absent, the skin's. `in`: the element of the page its line is drawn in, as large as the page, where that lies under something of the
+   * game's (the plates' numbers), its head over it all the same; absent, it lies over the table and under the hand's cards.
    */
   readonly arrow?: AimInks & { readonly in?: HTMLElement | null };
   /**
@@ -510,6 +510,8 @@ export function Hand(props: HandProps) {
   /** The card that goes with the mouse, and what ends that; and the click that takes one up, until the page has it up. */
   const carrying = useRef<{ readonly uid: number; readonly stop: Carried } | null>(null);
   const clicked = useRef<{ readonly uid: number; readonly at: { readonly clientX: number; readonly clientY: number }; readonly card: Rect } | null>(null);
+  /** Whether the card that was up until now went with the mouse to the last: put back by Escape, it goes home as a dragged one does and the keys get no hold on it. */
+  const withMouse = useRef(false);
   const ends: Carried = (back, refused) => {
     carrying.current?.stop(back, refused);
     carrying.current = null;
@@ -686,6 +688,7 @@ export function Hand(props: HandProps) {
   useLayoutEffect(() => {
     const was = carrying.current, now = clicked.current;
     clicked.current = null;
+    withMouse.current = was !== null;
     if (was !== null && was.uid !== up?.uid) ends(cardAt(was.uid) !== null);
     if (up === null || now?.uid !== up.uid) return;
     const from = designPoint(now.at.clientX, now.at.clientY), aimed = aims(up), reach = aimed ? SEAM : nearMiss(now.card);
@@ -738,6 +741,12 @@ export function Hand(props: HandProps) {
   // pressed to play a card stood lit, as if aimed at, for the next card picked up.
   useLayoutEffect(() => {
     if (cardAt(focus) === null) setFocus(null);
+    // Nor does a card's control that has become another as its ways did (`CardControl`): the card has the focus still. Regression
+    // (2026-12-24): the keys went on from nowhere, and the card stood up under no pointer for the rest of a fight.
+    else if (document.activeElement === document.body) {
+      focusQuietly(control(focus!));
+      if (document.activeElement === document.body) setFocus(null);
+    }
     if (cardAt(pinned) === null) setPinned(null);
     if (!spots.some((s) => s.id === pointed)) setPointed(null);
     // Regression (ask pelagic2, 2026-12-22): a card played kept its marks, so undone and dragged out once more it was played
@@ -766,7 +775,7 @@ export function Hand(props: HandProps) {
   useLayoutEffect(() => {
     if (toPlaces.current && up !== null && focusPlace(null)) toPlaces.current = false;
     // Put back by the keys while a place had them: the card has them again.
-    if (up === null && upWas.current !== null && inputKind() === "keys") {
+    if (up === null && upWas.current !== null && !withMouse.current && inputKind() === "keys") {
       if (document.activeElement === document.body) focusQuietly(control(upWas.current));
       setBack(upWas.current);
     }
@@ -1055,8 +1064,11 @@ export function Hand(props: HandProps) {
       const said = s.id === s.name ? s.told : undefined;
       return said === undefined ? { x: s.rect.x + s.rect.w / 2, y: s.rect.y + s.rect.h / 2 } : { x: said.x + said.w / 2, y: said.y + said.h + BESIDE };
     };
-    const drawn = <AimLayer uid={points} from={from} on={on} rests={aimed === null ? (lit?.id ?? null) : null} mouse={mouseAt} small={phone} inks={props.arrow ?? {}} />;
-    return props.arrow?.in === undefined ? <div style={{ position: "absolute", inset: 0, zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>{drawn}</div> : createPortal(drawn, props.arrow.in);
+    return (
+      <div style={{ position: "absolute", inset: 0, zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>
+        <AimLayer uid={points} from={from} on={on} rests={aimed === null ? (lit?.id ?? null) : null} mouse={mouseAt} small={phone} inks={props.arrow ?? {}} {...(props.arrow?.in === undefined ? {} : { under: props.arrow.in })} />
+      </div>
+    );
   };
 
   return (

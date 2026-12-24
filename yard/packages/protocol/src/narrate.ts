@@ -5,7 +5,7 @@
 
 import type { BlockKind, CardUid, Content, EncounterView, EndingPanel, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
 import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, midSentence, playerEvents, relicWord, statusKit, statusNameIn, statusSaid, sumSaid, sumShort } from "@yard/core";
-import { endingLine, heldText } from "./text.ts";
+import { endingLine, heldText, twiceSaid } from "./text.ts";
 import { foeName, vocabularyOf } from "./names.ts";
 
 const capital = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
@@ -526,6 +526,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   const takes = (o: Observation): boolean => o.screen.view === "encounter" && o.screen.pending?.choice === "scryPlace" && o.screen.pending.take === 1;
   const looking = takes(after);
   const taking = takes(before);
+  // A card taken from a list (core engine/pick.ts) is chosen and not drawn, from wherever it lay.
+  const list = before.screen.view === "encounter" && before.screen.pending !== null && before.screen.pending.choice !== "scryPlace" ? (before.screen.pending.list?.cards.map((x) => x.card.uid) ?? []) : [];
   let took = false;
   /** A number's new total after a change: "(8)", or ", to 8" (Words.totals, HG). */
   const total = (n: number): string => (w.totals === "to" ? `, to ${n}` : ` (${n})`);
@@ -558,6 +560,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         } else if (taking && !took && e.from === "window" && e.to === "hand") {
           took = true;
           lines.push(`${n.card(e.card)} comes to your hand.`);
+        } else if (list.includes(e.card) && !took && pileName(e.to) !== null) {
+          took = true;
+          lines.push(`${n.card(e.card)} ${e.to === "hand" ? "comes to your hand" : `goes ${pileName(e.to)!}`}.`);
         } else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(e.card);
         else if (e.to === "taken") lines.push(`${n.enemy(e.by!)} takes ${n.card(e.card)}.`);
         else if (e.from === "taken") lines.push(`${n.card(e.card)} comes back${e.to === "hand" ? " to your hand" : ", to your discard pile"}.`);
@@ -639,7 +644,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`Drunk ${e.after}.`);
         break;
       case "answered":
-        lines.push(e.card === null ? `You pay ${n.unit({ unit: "enemy", uid: e.enemy })} ${sumSaid(w, e.gold)}: this turn it does nothing.` : `You answer ${n.unit({ unit: "enemy", uid: e.enemy })} with ${n.card(e.card)}${e.acts === true ? "." : `: ${e.ahead === true ? "next" : "this"} turn it does nothing.`}`);
+        if (e.bribe === true && e.card !== null) lines.push(`You pay ${n.unit({ unit: "enemy", uid: e.enemy })} off with ${n.card(e.card)}: this turn it does nothing.`);
+        else lines.push(e.card === null ? `You pay ${n.unit({ unit: "enemy", uid: e.enemy })} ${sumSaid(w, e.gold)}: this turn it does nothing.` : `You answer ${n.unit({ unit: "enemy", uid: e.enemy })} with ${n.card(e.card)}${e.acts === true ? "." : `: ${e.ahead === true ? "next" : "this"} turn it does nothing.`}`);
         break;
       case "spendLimit":
         lines.push(`Spend limit ${e.delta > 0 ? "+" : ""}${e.delta} this ${e.lasts}.`);
@@ -685,6 +691,18 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "spent":
         pool = "spent";
         lines.push(`Spent ${e.cards.map(n.card).join(" + ")}: ${e.symbols.length === 0 ? "no symbols" : e.symbols.join(", ")}.`);
+        break;
+      case "pinned":
+        lines.push(`You pin it on ${n.enemy(e.enemy)}: Fill ${e.total} when ${n.enemy(e.enemy)} is defeated or you make it flee.`);
+        break;
+      case "sleepsOn":
+        lines.push(`You mean to sleep on it: end this turn with none of your spend limit used, and next turn ${twiceSaid(e.all)}.`);
+        break;
+      case "countsTwice":
+        lines.push(`You slept on it: this turn ${twiceSaid(e.all)}.`);
+        break;
+      case "pinPaid":
+        lines.push(`You had pinned it on ${n.enemy(e.enemy)}: Fill ${e.n}.`);
         break;
       case "hunch":
         pool = "spentHunch";

@@ -25,6 +25,9 @@ function phoneTabs(h: number): Frame["tabs"] {
   return { deck: { top: 5, w: 45, h: deck }, map: { top: 10 + deck, w: 43, h: map }, rules: { top: 15 + deck + map, w: 41, h: rules }, settings: { top: 20 + deck + map + rules, w: 43, h: TAP }, undo: { ...UNDO_PHONE, top: h - UNDO_PHONE.up } };
 }
 
+/** A phone with its browser's bars over the page is not much more than 300 px high (712 by 300, 740 by 310): what is hers there stands closer. */
+export const isLow = (f: Frame): boolean => f.phone && f.tabs.deck.h < 70;
+
 const frames = new WeakMap<DesignBox, Frame>();
 export function frameOf(box: DesignBox): Frame {
   const kept = frames.get(box);

@@ -22,7 +22,7 @@ import type { Body } from "./wren.ts";
 import { wren } from "./wren.ts";
 
 /** Where the face stands in the picture, in cells, and how many of the page's px a cell is. */
-export type Lie = { readonly wide: number; readonly high: number; readonly left: number; readonly foot: number; readonly over: number; readonly cell: number };
+export type Lie = { readonly wide: number; readonly high: number; readonly left: number; readonly foot: number; readonly over: number; readonly cell: number; /** The lamp on the road's sign. */ readonly sign: { readonly x: number; readonly y: number } };
 
 /** The climb out: so long a block, and so long at each that bites. */
 const RUNG = 85, BITE = 190;
@@ -51,7 +51,7 @@ export class DigStage {
   private view: DigView | null = null;
   private pace = 0;
   private place: Place = "fell";
-  private lie: Lie = { wide: 1, high: 1, left: 0, foot: 0, over: 0, cell: 1 };
+  private lie: Lie = { wide: 1, high: 1, left: 0, foot: 0, over: 0, cell: 1, sign: { x: 0, y: 0 } };
   /** The rock as it is drawn from each time on, the last of them for good. */
   private rocks: { readonly from: number; readonly raster: Raster }[] = [];
   private swing: Swing | null = null;

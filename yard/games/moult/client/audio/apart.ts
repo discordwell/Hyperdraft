@@ -10,12 +10,13 @@ import { worked } from "./matter.ts";
 import { levelOf } from "./mix.ts";
 import type { SoundName } from "./table.ts";
 import { MADE } from "./table.ts";
+import { Worker } from "./thread.ts";
 
 export type Asked = { readonly n: number; readonly id: string; readonly variant: number; readonly rate: number };
 export type Answered = { readonly n: number; readonly x: Float32Array<ArrayBuffer> };
 type Waits = { readonly done: (x: Float32Array<ArrayBuffer>) => void; readonly fails: (why: Error) => void };
 
-let worker: Worker | null = null, tried = false;
+let worker: globalThis.Worker | null = null, tried = false;
 const waits = new Map<number, Waits>();
 let asked = 0;
 
@@ -27,8 +28,8 @@ function gone(why: string): void {
   waits.clear();
 }
 
-function made(): Worker | null {
-  if (tried || typeof Worker === "undefined") return worker;
+function made(): globalThis.Worker | null {
+  if (tried || typeof globalThis.Worker === "undefined") return worker;
   tried = true;
   try {
     worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });

@@ -58,7 +58,7 @@ function thingsRead(): Thing[] {
     const n = nth.get(name) ?? 0;
     nth.set(name, n + 1);
     const own = el.hasAttribute("data-region") ? "" : (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 90);
-    const is = [el.matches(":disabled, [aria-disabled=true]") ? "disabled" : "", el.matches('[data-selected="true"], [aria-pressed="true"], [data-raised]') ? "picked" : ""].filter((s) => s !== "").join(" ");
+    const is = [el.matches(":disabled, [aria-disabled=true]") ? "disabled" : "", el.matches('[data-selected="true"], [aria-pressed="true"], [data-raises][data-raised]') ? "picked" : ""].filter((s) => s !== "").join(" ");
     return [{ id: n === 0 ? name : `${name} (${n + 1})`, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), says: own, is }];
   });
 }
@@ -97,7 +97,8 @@ const openNow = async (page: Page): Promise<Open> => {
     wiki: document.querySelector('[data-region="wiki"]') !== null,
     way: document.querySelector('[data-region="way-back"]') !== null,
     closer: document.querySelector('[data-region="closer"], [data-region="take-out-deck"]') !== null,
-    raised: ((el) => (el === null ? null : (el.getAttribute("data-raises") ?? el.getAttribute("data-raised"))))(document.querySelector("[data-raised]")),
+    // A number on a card that the fight has raised is said to be so too.
+    raised: document.querySelector("[data-raises][data-raised]")?.getAttribute("data-raises") ?? null,
     tip: document.querySelector("[data-tip-open]") !== null,
     held: document.querySelector("[data-drag-ghost], [data-arrow]") !== null,
   }));
@@ -191,7 +192,17 @@ export class Amiss extends Error {}
 const wait = (at: Pick<Hands, "page">, ms: number): Promise<void> => at.page.waitForTimeout(ms);
 const press = (at: Hands, p: Point): Promise<void> => (at.by.kind === "touch" ? tap(at.by.finger, p) : at.page.mouse.click(p.x, p.y));
 /** The pointer taken off whatever it is on. */
-const away = async (at: Hands): Promise<void> => void (at.by.kind === "desk" && (await at.page.mouse.move(1, 1)));
+async function away(at: Hands): Promise<void> {
+  if (at.by.kind !== "desk") return;
+  // Moved even where it lay there already.
+  await at.page.mouse.move(6, 6);
+  await at.page.mouse.move(1, 1);
+}
+/** So are the keys: a card they are on stands up, with what playing it would do. */
+async function letGo(at: Hands): Promise<void> {
+  await at.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await away(at);
+}
 const revision = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as Win).__yard.revision());
 
 /** Waits up to `ms` until `ok` holds. */
@@ -441,7 +452,7 @@ const FIDGETS: readonly Fidget[] = [
       await until(at, async () => (await cardsUp(at.page)).length === 0, 1200);
       if ((await cardsUp(at.page)).length > 0) await down();
       if (!(await until(at, async () => (await cardsUp(at.page)).length === 0, 1200))) throw new Amiss(`card ${(await cardsUp(at.page)).join(", ")} stays up`);
-      await away(at);
+      await letGo(at);
     },
   },
   {
@@ -599,8 +610,7 @@ const FIDGETS: readonly Fidget[] = [
       if (o.panel) return;
       at.did.push("Escape");
       await at.page.keyboard.press("Escape");
-      await at.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-      await away(at);
+      await letGo(at);
     },
   },
 ];

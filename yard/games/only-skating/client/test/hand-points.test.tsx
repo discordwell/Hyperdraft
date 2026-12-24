@@ -16,42 +16,8 @@ import { BLESSINGS, KINDS } from "../../mechanics/types.ts";
 import type { FightOpts } from "../../test/helpers/fight.ts";
 import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
-import { handNote, herOf, holdsPart, stampOf, stamped } from "../fight.tsx";
-import client from "../index.tsx";
-import { mechOf } from "../shape.tsx";
-import { pinnedOf } from "../signs.tsx";
-import { encounterOf, faceOf } from "../table.tsx";
+import { done, named } from "./truth/hand.ts";
 
-/** What a card that asks something, or draws, waits for: answered as it comes, till the play is over. */
-function done(s: GameState): GameState {
-  const g = gameForRun(game, s.run);
-  for (let i = 0; i < 12 && s.screen.screen === "encounter" && s.screen.enc.pending !== null; i++) {
-    const r = step(g, s, legalActions(g, s).at(-1)!.action);
-    if (!r.ok) break;
-    s = r.state;
-  }
-  return s;
-}
-type Named = { readonly card: string; /** On its name's strip. */ readonly own: number; readonly raised: string | undefined; /** All it says it brings, or null where its words count something that is no points. */ readonly says: number | null; readonly brings: number; readonly text: string; readonly note: string | undefined };
-/** Every card of the hand that can be played and joins the line: what it says, and what it brings. */
-function named(s: GameState): Named[] {
-  const g = gameForRun(game, s.run), o = client.engine.observe(s), mech = mechOf(o), legal = legalActions(g, s);
-  const lay = (uid: number): number => mech!.line.cards.filter((c) => c.uid === uid).length;
-  return (encounterOf(o)?.hand ?? []).flatMap((h) => {
-    const play = legal.find((k) => k.action.t === "play" && (k.action.card as number) === h.uid), r = play === undefined ? null : step(g, s, play.action);
-    if (r === null || !r.ok) return [];
-    const stamp = stampOf(h, mech, holdsPart(o, "locals_only")), face = stamped(faceOf(h, h.uid, herOf(o, mech)), stamp), points = pinnedOf(face.pinned ?? "").points;
-    const chips = mechOf(client.engine.observe(done(r.state)))?.line.cards.filter((c) => c.uid === h.uid).slice(lay(h.uid)) ?? [];
-    if (chips.length === 0) return [];
-    // "(3 now)" after "a spin on the bar and 5 to the line for each foe" is how many foes there are, and no points.
-    const nothing = stamp?.says === "0", counts = nothing || / on the bar and add \d+ to the line for each/.test(h.text) ? undefined : / to the line[^.]*\((\d+|\?) now\)/.exec(h.text)?.[1];
-    const elsewhere = !nothing && counts === undefined && /add \d+ to the line for each|\+\d+ to the line(?: and [^.]*)? (?:for|equal)|plus \d+ (?:for|equal)|points|Add /.test(h.text);
-    const often = /^\u00d7(\d+)$/.exec(stamp?.says ?? "")?.[1] ?? 1;
-    // What it counts may be more by the second time it happens (the tricks of this turn): that is not said, and it brings no less.
-    const says = elsewhere || counts === "?" || (counts !== undefined && often !== 1) ? null : ((points?.n ?? 0) + Number(counts ?? 0)) * Number(often);
-    return [{ card: `${h.card}${h.tier > 0 ? "+" : ""}`, own: points?.n ?? 0, raised: points?.up, says, text: h.text, brings: chips.reduce((n, c) => n + c.points, 0), note: handNote(h, mech, stamp) }];
-  });
-}
 const wrong = (s: GameState, where: string): string[] => named(s).flatMap((c) => (c.says === null || c.says === c.brings ? [] : [`${where}: ${c.card} says ${c.says} and brings ${c.brings} (${c.text})`]));
 
 const PLAIN = "a1-first-boots";
@@ -124,6 +90,38 @@ describe("where the points are raised", () => {
     expect(wrong(down(SOME, { parts: ["shrine_nose", "heavy_wheels", "locals_only"] }), "and parts")).toEqual([]);
     // The same card again counts half, and its half double.
     expect(wrong(plantHand(game, after(down(["kickflip"]), 1), ["kickflip"], 30), "again")).toEqual([]);
+  });
+  it("a trick done so often that no symbol of it is left has nothing of what a part gives a trick", () => {
+    for (const card of ["double_take", ...SOME]) {
+      let s = dealt(PLAIN, [card], { parts: ["heavy_wheels"] });
+      for (let n = 0; n < 4; n++) {
+        expect(wrong(s, `${card}, done ${n} times`)).toEqual([]);
+        s = plantHand(game, after(s, 1), [card], 30);
+      }
+    }
+  });
+  it("one that waited in her hand tells how often it goes off, with all that does it again, and whatever else its stamp says", () => {
+    const waited = (s: GameState, turns: number, style: string | null = null): GameState => edit(game, s, (es) => {
+      const { piles } = es.enc, line = lineIn(game, es.state);
+      if (style !== null) piles.habits.push(piles.hand.pop()!.uid);
+      line.company = { ...line.company, waits: { uid: piles.hand[0]!.uid as number, turns } };
+    });
+    const parts: FightOpts = { parts: ["finders_keepers"] };
+    const [twice] = named(waited(dealt(PLAIN, ["kickflip", "deja_vu"], parts), 5, "deja_vu")), [drops] = named(waited(dealt("a3-collection", ["kickflip"], parts), 1));
+    expect([twice!.says, twice!.note]).toEqual([twice!.brings, "It has waited in your hand: it goes off 7 times."]);
+    // The first flip there brings the ramp down, and that is on its stamp.
+    expect(drops!.note).toMatch(/ramp.* It has waited in your hand: it goes off 2 times\./);
+    expect(drops!.says).toBe(drops!.brings);
+  });
+  it("the Masks' third trick is its own fourth where it happens twice, and one that ends as the third has half", () => {
+    // It costs nothing, so the Twin Tail does it twice.
+    const [plain] = named(dealt(PLAIN, ["white_knuckles"]));
+    for (const [before, times, note] of [[2, 1.5, "counts twice once there is a fourth"], [1, 0.5, "scores nothing until you play a fourth"]] as const) {
+      const [c] = named(edit(game, dealt("a3-masks", ["white_knuckles"], { parts: ["twin_tail"] }), (es) => void (lineIn(game, es.state).tricksThisTurn = before)));
+      expect([c!.own, c!.says]).toEqual([plain!.own * times, plain!.own * times * 2]);
+      expect(c!.note).toContain("It costs you nothing, so it happens twice.");
+      expect(c!.note).toContain(note);
+    }
   });
   it("and a plain card is raised by nothing", () => {
     const [ollie] = named(down(["ollie"]));

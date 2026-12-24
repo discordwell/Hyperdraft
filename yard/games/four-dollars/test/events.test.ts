@@ -1,15 +1,15 @@
 // Harrow's wiki lists who comes to the office of a morning (wiki/events.ts, written on the wiki's own branch: nothing is
 // asked until the file is there). Each is brought to the door here and each answer taken, and what the run has lost and
-// gained is laid beside what the file says of it.
+// gained is laid beside what the file says of it. The rooms with nobody in them, which the file lists too, are filled the same way.
 
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { ActNo, DoorDef, GameState } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseDef, DoorDef, GameState } from "../../../packages/core/src/index.ts";
 import { createLog, doorOpens, leadId, legalActions, observe } from "../../../packages/core/src/index.ts";
 import { act, morningsOf, noir } from "../../../packages/content-noir/test/callers-kit.ts";
 
 type Way = { readonly name: string; readonly asks?: string; readonly gives: string };
-type Entry = { readonly id: string; readonly name: string; readonly ways?: readonly Way[]; readonly note?: string };
+type Entry = { readonly id: string; readonly kind: string; readonly name: string; readonly ways?: readonly Way[]; readonly note?: string };
 const FILE = new URL("../wiki/events.ts", import.meta.url);
 const there = existsSync(FILE);
 const events = there ? ((await import(/* @vite-ignore */ FILE.href)) as { readonly events: readonly Entry[] }).events : [];
@@ -72,7 +72,7 @@ function told(from: GameState, asks: string, gives: string) {
 
 describe.skipIf(!there)("Harrow's wiki on who comes to the office", () => {
   it("has everybody who calls and everybody who sells at the door, once", () => {
-    expect(events.map((e) => e.id).sort()).toEqual([...callers.map((c) => c.id), ...door.map((d) => `door_${d.id}`)].sort());
+    expect(events.filter((e) => e.kind !== "room").map((e) => e.id).sort()).toEqual([...callers.map((c) => c.id), ...door.map((d) => `door_${d.id}`)].sort());
   });
 
   it("says of every answer what it costs and brings", () => {
@@ -123,5 +123,23 @@ describe.skipIf(!there)("Harrow's wiki on who comes to the office", () => {
     const trimmed = act(study, legalActions(noir, study)[0]!.key);
     expect([cards(trimmed) - cards(s), asks(trimmed) - asks(s), asks(s, 1) > asks(s)]).toEqual([-1, 0, true]);
     expect(events.find((e) => e.id === "door_super")!.ways![0]!.asks).toMatch(/shop/i);
+  });
+});
+
+describe.skipIf(!there)("Harrow's wiki on a fight with nobody in it", () => {
+  const rooms = events.filter((e) => e.kind === "room");
+  it("says of each step what it asks for, and what filling it pays", () => {
+    expect(rooms.length).toBeGreaterThan(0);
+    for (const v of rooms) {
+      const { beats, optional } = noir.content.cases[v.id as never] as CaseDef;
+      const steps = [...beats.flatMap((b) => b.steps), ...(optional === null ? [] : [optional])], ways = v.ways ?? [];
+      expect(ways.length, v.id).toBe(steps.length);
+      for (const [i, s] of steps.entries()) {
+        const { gives, asks = "" } = ways[i]!, goal = "goals" in s ? s.goals[0]! : s.goal;
+        expect(goal.goal === "symbols" && n(asks, /^(\d+) of/) === goal.count, `${v.id}: ${asks}`).toBe(true);
+        const gold = JSON.stringify("goals" in s ? s : s.reward).match(/"grant":"gold","amount":(\d+)/)?.[1];
+        expect(n(gives, /\$(\d+)/), `${v.id}: ${gives}`).toBe(Number(gold ?? 0));
+      }
+    }
   });
 });
