@@ -223,7 +223,7 @@ function tookIn(events: readonly LogEntry[]): Took {
 }
 
 /** What a foe does of itself as the held card hits it: the sign that stands over it and its number, and the same in words. */
-type Heeds = { readonly foe: number; readonly says: string; readonly sign: string; readonly n?: number };
+type Heeds = { readonly foe: number; readonly says: string; readonly sign: string; readonly n?: number; readonly times?: number };
 const HEEDS: Readonly<Record<string, Pick<Heeds, "says" | "sign">>> = {
   squirts: { says: "Your Shell will not count double", sign: "squirts" }, shuts: { says: "It shuts, and no blow comes", sign: "shutDoor" }, looksAway: { says: "Its next run is not doubled", sign: "courses" }, blowStops: { says: "The blow stops here", sign: "strikesFirst" },
 }, STAYS_OPEN = { says: "It stays open", sign: "openDoor" } as const;
@@ -263,13 +263,15 @@ function triesOf(state: GameState, before: Observation): Required<Pick<Tried, "t
     walk(r.events, (e) => {
       const hit = e.e === "hit" && e.target.unit === "enemy" ? e.target.uid : null;
       if (hit !== null && open.includes(hit) && left.some((x) => x.uid === hit && x.hp > 0)) heeds[l.key as string] ??= { foe: hit, ...STAYS_OPEN };
-      // Whose lid the hit breaks comes out with its blow drawn: how hard that lands next turn is known before the card is let go, and was not (two players, 2026-12-23).
-      if (e.e === "mech" && e.ev === "opens") {
-        const { foe } = e.about as { readonly foe: number }, after = observe(g, r.state).screen, next = after.view === "encounter" ? after.enemies.find((x) => x.uid === foe)?.intent?.parts.find((p) => p.part === "mech" && p.n > 0) : undefined;
-        heeds[l.key as string] = next?.part === "mech" ? { foe, says: `It comes out, and hits for ${next.n} next turn`, sign: "winds", n: next.n } : { foe, says: "It comes out", sign: "lid" };
+      // Whose lid the hit shuts or breaks strikes this very turn: what comes is known before the card is let go, and was not (two players, 2026-12-23).
+      if (e.e === "mech" && (e.ev === "opens" || e.ev === "shuts")) {
+        const { foe } = e.about as { readonly foe: number }, after = observe(g, r.state).screen, hit = after.view === "encounter" ? after.enemies.find((x) => x.uid === foe)?.intent?.parts.find((p) => p.part === "hit") : undefined;
+        if (hit?.part === "hit") { heeds[l.key as string] = { foe, says: `${e.ev === "opens" ? "It comes out" : "It shuts itself in"}, and hits for ${hit.perHit}${hit.hits > 1 ? `, ${hit.hits} times,` : ""} this turn`, sign: "hit", n: hit.perHit, ...(hit.hits > 1 ? { times: hit.hits } : {}) }; return false; }
+        if (e.ev === "opens") heeds[l.key as string] = { foe, says: "It comes out", sign: "lid" };
       }
       if (e.e === "mech" && e.ev === "ballOnIt") heeds[l.key as string] = { foe: (e.about as { readonly foe: number }).foe, says: `The ball goes over it: ${e.n}`, sign: "ball", n: e.n };
       if (e.e === "mech" && e.ev === "legsOff") heeds[l.key as string] = { foe: (e.about as { readonly foe: number }).foe, says: `Pairs of legs left: ${e.n}`, sign: "pairs", n: e.n };
+      if (e.e === "mech" && (e.ev === "loosened" || e.ev === "loosens")) heeds[l.key as string] = { foe: (e.about as { readonly foe: number }).foe, ...(e.ev === "loosens" ? { says: e.n === 1 ? "You get a relic back" : `You get ${e.n} relics back`, sign: "loosens", n: e.n } : { says: `${e.n} more damage and you get a relic back`, sign: "carries", n: e.n }) };
       if (e.e !== "mech" || HEEDS[e.ev] === undefined) return false;
       const { foe } = e.about as { readonly foe: number }, kind = (of: readonly { readonly uid: number; readonly enemy: string }[]): string | undefined => of.find((x) => x.uid === foe)?.enemy;
       // At a floor of its health the number says so itself ("no lower").

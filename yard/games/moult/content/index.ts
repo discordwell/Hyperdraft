@@ -10,7 +10,7 @@ import { cards, leans } from "./cards/index.ts";
 import { offerWeight } from "./cards/offers.ts";
 import { beasts1, fights1 } from "./foes/act1.ts";
 import { beasts2, fights2, left2 } from "./foes/act2.ts";
-import { beasts3, fights3 } from "./foes/act3.ts";
+import { beasts3, fights3, left3 } from "./foes/act3.ts";
 import { INTRO, SPEAKERS, endingOf, flagsOf, scenesOf } from "./story.ts";
 import { favors, jarCards, jars } from "./potions.ts";
 import { WEDGE, asks, relics } from "./relics.ts";
@@ -23,12 +23,18 @@ import { withThings } from "../mechanics/things.ts";
 
 // ---- fights: content/foes -------------------------------------------------------------------------------------------
 
-const CARDS: CardDef[] = [...cards, ...jarCards, { type: "junk", id: cardId("grit_in"), name: "Grit in the Joint", rarity: "special", leaves: "never" }, ...left2];
+const CARDS: CardDef[] = [...cards, ...jarCards, { type: "junk", id: cardId("grit_in"), name: "Grit in the Joint", rarity: "special", leaves: "never" }, ...left2, ...left3];
 const FOES = [...beasts1, ...beasts2, ...beasts3];
 const FIGHTS = [...fights1, ...fights2, ...fights3];
 
-/** The two easy fights, one on each of the act's first two rows. */
-const OPENERS = { 1: [caseId("a1_watchman"), caseId("a1_trapjaw")], 2: [caseId("a2_men"), caseId("a2_beetles")], 3: [caseId("a3_seam"), caseId("a3_coursers")] } as const;
+/**
+ * The easy fights of the act's first two rows. The Watchman and the Trap-jaw teach, and one of them is the first of every run. Five runs
+ * by hand on Hard met both every time and lost nothing in either (2026-12-24): there the second is as often one that asks something else.
+ */
+const OPENERS = {
+  1: { two: [caseId("a1_watchman"), caseId("a1_trapjaw")], hard: [caseId("a1_bitten"), caseId("a1_diggers"), caseId("a1_seam")] },
+  2: { two: [caseId("a2_men"), caseId("a2_beetles")] }, 3: { two: [caseId("a3_seam"), caseId("a3_coursers")] },
+} as const;
 /** What the third fight is one of: the lightest of the others to a deck of ten cards. */
 const THIRDS = { 1: [caseId("a1_widow"), caseId("a1_heap"), caseId("a1_keds"), caseId("a1_sextons")] };
 // A run on a map shows no leads, but the act's type asks for a midpoint, an elite, a pool and a street lead.
@@ -38,13 +44,13 @@ const leadOf = (act: ActDef["act"], kind: LeadDef["kind"]) => leadId(`${kind}_${
 const act = (n: 1 | 2 | 3, name: string, leads: readonly [string, string, string, string], bosses: readonly [string, ...string[]]): { readonly act: ActDef; readonly leads: readonly LeadDef[] } => {
   const boss = (c: string) => ({ variants: [], fallback: caseId(c) });
   return {
-    act: { act: n, name, coldOpens: [OPENERS[n][0]], boss: boss(bosses[0]), midpoint: leadOf(n, "midpoint"), elites: [leadOf(n, "elite")], pool: [leadOf(n, "pool")], street: [leadOf(n, "street")], others: { bosses: bosses.slice(1).map(boss) } },
+    act: { act: n, name, coldOpens: [OPENERS[n].two[0]], boss: boss(bosses[0]), midpoint: leadOf(n, "midpoint"), elites: [leadOf(n, "elite")], pool: [leadOf(n, "pool")], street: [leadOf(n, "street")], others: { bosses: bosses.slice(1).map(boss) } },
     leads: KINDS.map((kind, i) => ({ id: leadOf(n, kind), act: n, kind, title: kind, text: kind, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: caseId(leads[i]!) }, reads: [] })),
   };
 };
 const ACTS = [
   act(1, "Hanger Wood", ["a1_sextons", "a1_antlion", "a1_heap", "a1_trapjaw"], ["a1_stag", "a1_wallfish", "a1_hornet", "a1_dor", "a1_forty"]),
-  act(2, "Hasp", ["a2_cellar", "a2_thumb", "a2_tank", "a2_beetles"], ["a2_victualler", "a2_nine", "a2_robber", "a2_upholsterer"]),
+  act(2, "Hasp", ["a2_cellar", "a2_thumb", "a2_tank", "a2_beetles"], ["a2_victualler", "a2_nine", "a2_robber", "a2_upholsterer", "a2_porter"]),
   act(3, "The King", ["a3_vinegar", "a3_aubrey", "a3_corridor", "a3_coursers"], LOYS),
 ] as const;
 
