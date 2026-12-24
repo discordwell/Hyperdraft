@@ -11,7 +11,7 @@ import { cues } from "./beats.tsx";
 import { heard } from "./audio/cues.ts";
 import { audio } from "./audio/index.ts";
 import type { Shape } from "./engine.tsx";
-import { engine } from "./engine.tsx";
+import { engine, stoodIn } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
@@ -68,6 +68,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   wiki: { cardFace, thingPage, why, meant: meantBy },
   lesson,
   engine,
+  stood: stoodIn,
   skin: skins,
   art,
   glyphs,
