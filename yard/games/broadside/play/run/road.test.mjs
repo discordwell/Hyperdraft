@@ -54,7 +54,7 @@ for (const { id, rules, words } of toys) {
   })
   test(`${id}: an act may have several who hold its end: one is drawn for each run, it is known from the first step, and it is whom she meets`, () => { // the owner, 2026-12-23: "multiple act bosses to give players some variety"
     const lasts = [...new Set(T.acts.flatMap((a) => a.end))].filter((id) => !T.heirs?.includes(id)) /* those wait only where a ship was lost before */, R = road({ ...rules, ROAD: { ...T, acts: T.acts.map((a) => ({ ...a, end: lasts })) } }), met = new Set()
-    for (let seed = 1; seed <= 12; seed++) {
+    for (let seed = 1; seed <= 48; seed++) {
       const s = R.start(seed, 'hard'), end = s.chart.end; met.add(end); assert.ok(lasts.includes(end)); assert.equal(road({ ...rules, ROAD: { ...T, acts: T.acts.map((a) => ({ ...a, end: lasts })) } }).start(seed, 'hard').chart.end, end, 'the same run has the same one')
       if (seed < 4) { const there = goes(R, s, (v) => v.stop.kind === 'end', dice(seed, 'end')); if (there) { assert.equal(there.chart.end, end); assert.equal(R.stopAt(there).id, end) } }
     }
@@ -281,6 +281,13 @@ test('where the words of a card change, what lies close together is one change, 
 test('no style of the run reaches past its own sheet', () => {
   const css = readFileSync(new URL('../grid/board/road.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes [\w-]+\{(?:[^{}]*\{[^{}]*\})*\}/g, ''), all = [...css.matchAll(/([^{}]+)\{/g)].flatMap(([, q]) => { let deep = 0; return [...q].map((c) => { deep += (c === '(') - (c === ')'); return c === ',' && !deep ? '\n' : c }).join('').trim().split('\n') /* at a comma, and none that stands in brackets */ }).map((q) => q.trim()).filter(Boolean)
   assert.ok(all.length > 100); assert.deepEqual(all.filter((q) => !/\.road\b|\.on-road\b|\.ends\b|\.maps\b|\.atlas\b/.test(q) /* .maps: the table while the map lies over it */ && !q.startsWith('@')), [])
+})
+test('who holds each end is known from the first stop on, and it is he who waits there; a chart that lies already keeps whom it has', () => { // the bosses, 2026-12-24
+  let there = 0; for (let seed = 1; seed < 16; seed++) {
+    const first = R.start(seed, 'hard', seed % 2 ? { deck: full.DECKS.first, parts: [] } : null), told = [0, 1, 2].map((act) => R.holds(first, act)); assert.equal(told[0], first.chart.end)
+    for (const act of [1, 2]) { const s = goes(R, first, (v) => v.act === act && v.stop.kind === 'end', dice(seed, 'told', act)); if (!s) continue; there++; assert.equal(s.fighting, told[act]); assert.deepEqual([0, 1, 2].map((n) => R.holds(s, n)), told) }
+  }
+  assert.ok(there > 9); const s = R.start(3, 'hard'), old = { ...s, chart: { ...s.chart, end: 'match.salvo' } }; assert.equal(R.holds(old), 'match.salvo'); assert.equal(R.holds(old, 2), R.holds(s, 2))
 })
 test('begun with the ship that was lost last, a run can end at The Other One with her cards and parts, and he says so from the first stop on; begun without, that one never waits there; a save of either goes on', () => { // letters 46 and 47 of the lead, 2026-12-24
   const LOST = 'match.otherLost', ship = { deck: [...full.DECKS.first, 'jammed', 'slow2', 'slow2', 'destroyer2', 'long2'], parts: ['magazine', 'gundeck'] }, hers = ['slow2', 'slow2', 'destroyer2', 'long2']

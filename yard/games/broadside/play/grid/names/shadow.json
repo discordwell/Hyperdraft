@@ -43,7 +43,7 @@
     {"name": "fuel", "means": "Turns a flight can be out. A flight that is not aboard when its fuel is gone is lost for this fight, and in your deck again for the next one."},
     {"name": "with a foe", "means": "Beside it. The ship goes where that foe goes, and after it when it gets away, until you send it elsewhere. A flight with one turn of fuel left goes after nobody by itself."},
     {"name": "full side", "means": "Guns in all three bays of a side. Each brings 1 more, and they break rubble."},
-    {"name": "rubble", "means": "Blocks of rock. No shot goes through, and a torpedo stops at it and breaks one block, so a small ship of yours in it is safe from them. It stays there until you send it on, and goes along when the rubble moves. Into it and out of it each count as two spaces. A torpedo that the rubble comes over is lost. A great ship breaks it, and to swing into it costs her 2 hull."},
+    {"name": "rubble", "means": "Blocks of rock and ice. No shot goes through, and a torpedo stops at it and breaks one block, so a small ship of yours in it is safe from them. It stays there until you send it on, and goes along when the rubble moves. Into it and out of it each count as two spaces. A torpedo that the rubble comes over is lost. A great ship breaks it, and to swing into it costs her 2 hull."},
     {"name": "hull", "means": "What she can lose. At none she stops, and the fight is lost."}
   ],
   "rubble": {"name": "Rubble", "text": ["No shot goes through it, and a small ship of yours in it is safe. To swing into it costs her 2 hull."], "drifts": "It moves a space at the end of every turn.", "comes": "He pushes ice in here this turn. It never lands on a ship, and where a great ship has gone it stays open."},

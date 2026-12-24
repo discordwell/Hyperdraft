@@ -31,5 +31,5 @@ export const shuts = {
   turns: looks,
   /** Nobody is hit by it: where somebody lies by now that part of a plate stays away. */
   moved(s) { const g = grid(s), mines = new Set(s.torps.map((p) => p.y * W + p.x)), at = told(s).filter(([x, y]) => { const n = y * W + x; return !g[n] && !mines.has(n) && !s.wake.includes(n) }); if (!at.length) return; s.rubble = [...s.rubble, ...at.map(([x, y]) => y * W + x)]; say({ t: 'plates', at }) },
-  tells: (s) => ({ cells: told(s) }),
+  tells: (s) => { const n = (s.him.bound?.plates ?? []).length; return { cells: told(s), signs: n ? [{ id: 'ices', n }] : [] } },
 }

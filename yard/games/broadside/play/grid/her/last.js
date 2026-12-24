@@ -37,3 +37,5 @@ export const fails = { breaks: 1.2, dies: 3.0, heels: 0, cuts: [35, -63, -139], 
 export const cools = { breaks: 1.8, dies: 3.0, heels: 0.15, cuts: [35, -63], says: 'fails', lets: [0.5, 0] }
 /** ONE CABLE: the load comes off all at once. He heels over to the side on which it pulled and parts right before his drum, and his bow goes first */
 export const parts = { breaks: 1.4, dies: 2.8, heels: 0.5, cuts: [35, -63], says: 'fails', lets: [0, 0.4] }
+/** FREE FALL: he lets go. Nothing of him is thrown anywhere: claw after claw comes loose, and he goes down in pieces to where everything went that fell toward him. */
+export const sinks = { ...fails, heels: 0.4, engines: undefined, goes: [V(60, -210, 0), V(10, -230, 0), V(-20, -220, 0), V(-70, -200, 0)] }

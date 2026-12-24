@@ -28,6 +28,13 @@ test('Free Fall: a torpedo falls a space toward him after its run, and one that 
   const t = match('fall', [0, 14, 1]), low = Math.min(...B.cells({ shape: 'her', at: [t.him.x, t.him.y], face: t.him.face }).map(([, r]) => r)), high = Math.max(...B.cells({ shape: 'her', at: [t.him.x, t.him.y], face: t.him.face }).map(([, r]) => r)); t.torps.push({ id: 901, kind: 'torpedo', card: 'torpedo', mine: 1, x: t.him.x, y: way > 0 ? low - 1 : high + 1, face: t.face, n: 9, run: 0, turns: 0, hull: 1 })
   const hit = quiet(t); assert.ok(!hit.torps.some((q) => q.id === 901)); assert.ok(hit.him.lights < t.him.lights)
 })
+test('Free Fall: a flight that goes away from him gets about half as far, and toward him as far as ever', () => {
+  const reach = (end) => { let s = newFight(3, [], { deck: Array(5).fill('fighters'), captain: { hull: 40, deck: ['gun'], at: [0, 14, 1], stays: 1, end } }); s = quiet(press({ ...s, waits: 0 }, 'card:1.0:0')); const { cell, cells } = rules.see(s).ships.find((q) => q.mine !== false), way = Math.sign(his(s)[1] - cell[1]), off = cells.map(([, y]) => (y - cell[1]) * way); return { nearer: Math.max(...off), away: -Math.min(...off) } }
+  const falls = reach('fall'), free = reach(null); assert.equal(falls.nearer, free.nearer); assert.ok(falls.away * 2 <= free.away, `${falls.away} spaces away from him, ${free.away} without him`)
+})
+test('Free Fall: the sign in his bar says how many spaces it is, and from turn twelve on it is two', () => {
+  let s = match('fall', [6, 16, 1]); const n = () => rules.see(s).him.end.signs[0].n; assert.equal(n(), 1); while (s.turn < 12) s = quiet(s); assert.equal(n(), 2)
+})
 /** One turn of his, and what is on the board before and after it, in places of the open board. */
 const shut = (s, ...keys) => { const places = (q, cells) => cells.map((n) => String(onBoard(q, n % W, Math.floor(n / W)))), next = { ...press(s, ...keys, 'end'), waits: 0 }, had = new Set(places(s, s.rubble)); return { next, told: rules.see(s).him.end.cells.map(String), fell: places(next, next.rubble).filter((c) => !had.has(c)), lane: new Set(places(next, next.wake)), ships: new Set([next, next.him].flatMap((g) => B.cells({ shape: 'her', at: [g.x, g.y], face: g.face })).map(([x, y]) => String(onBoard(next, x, y)))) } }
 test('He Shuts: the ice comes where it was told and nowhere else, and what of it stays away lies where a great ship is or was', () => {

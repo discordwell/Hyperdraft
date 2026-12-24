@@ -62,6 +62,10 @@ export function plan(t, f, idle = new Map()) {
   }
   for (const q of v.foes) { const to = turn.events.filter((e) => e.t === 'shove' && e.id === q.id).at(-1)?.at; if (to && !same(to, q.at)) arrow(at(q.at), at(to), 3, HERS, 0.8, { dash: 9 }) }
 
+  // what falls toward him when the turn ends (../shadow/ends/fall.mjs): where she comes to lie by herself, and from there, bow, middle and stern, how far she falls. Her torpedoes fall at the end of their own ways
+  const fell = turn.events.filter((e) => e.t === 'shove' && e.id === 'me' && e.by === 'fall'), lies = fell.length ? turn.events.slice(0, turn.events.indexOf(fell[0])).filter((e) => e.id === 'me' && ['go', 'turn', 'shove'].includes(e.t)).at(-1)?.at ?? v.me.at : null
+  if (lies) { const d = fell.at(-1).at.map((n, i) => n - lies[i]); for (const c of turn.after.me.cells.filter((c) => !turn.after.me.cells.some((o) => same(o, c.map((n, i) => n + Math.sign(d[i])))))) arrow(at(c.map((n, i) => n - d[i])), at(c), 2.4, THEIRS, 0.8, { dash: 7 }) }
+
   // what they shoot, at whom, and what stands in the way
   for (const s of turn.shots) {
     if (s.guns || s.mine) continue // a great gun has its own line (guns.js), and that of a ship of hers is there already
