@@ -7,6 +7,7 @@ import type { HTMLAttributes } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { beatOf } from "./seam.ts";
 import type { Snapshot, Store } from "./store.ts";
+import { watchPressed } from "../../../../shell/src/ui/pressed.ts";
 import { StoreContext, useSnap, useStore } from "./context.tsx";
 import type { Ask, Frame, FormResult } from "../layout/screens.ts";
 import { AskLayer, DesignBox, useFrame } from "./frame.tsx";
@@ -131,7 +132,7 @@ function useLiesUnder(onFight: boolean, paid: boolean): boolean {
 const FILE_GOES = 260;
 
 /** The store as it stood at `at`, for a page that is left and still seen. */
-const stoodAt = (store: Store, at: Snapshot): Store => Object.create(store, { getSnapshot: { value: () => at } }) as Store;
+const stoodAt = (store: Store, at: Snapshot): Store => Object.create(store, { getSnapshot: { value: () => at }, drawn: { value: { ...store.drawn, getSnapshot: () => at } } }) as Store;
 
 /** The page of what a case paid: live while it is his, and then for as long as its file takes to go, as it last stood, over the page he has come to. */
 function usePaid(): { readonly store: Store; readonly over: boolean } | null {
@@ -189,6 +190,9 @@ export function App() {
   const wikiAsked = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
   const wikiPart = useLater(WIKI, wikiAsked);
   const wikiOpen = wikiAsked && wikiPart !== null;
+  // Asked for and still on its way, it shows at what he pressed, as a page does (hold.ts).
+  useEffect(() => (wikiAsked && wikiPart === null ? store.drawn.fills([WIKI]) : undefined), [wikiAsked, wikiPart === null]);
+  useEffect(() => watchPressed(() => store.drawn.atWork()), [store]);
   useEffect(() => {
     if (wikiOpen) cancelDrags();
   }, [wikiOpen]);
@@ -245,7 +249,7 @@ export function App() {
   useEffect(() => {
     // Keys go nowhere while the window asks: the page under the ask is out of sight.
     const onKey = (e: KeyboardEvent) => {
-      if (!asking.current) pageKey(e, store);
+      if (!asking.current && !store.drawn.blocks()) pageKey(e, store);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -291,6 +295,14 @@ export function App() {
     onPointerDownCapture: (e) => {
       // A press that never clicked (let go off the window) leaves the next one its click.
       swallowClick.current = false;
+      // The next page is on its way: UNDO alone is heard.
+      if (store.drawn.blocks()) {
+        if (e.target instanceof Element && e.target.closest(".undo-press") !== null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        swallowClick.current = true;
+        return;
+      }
       if (!store.interceptsInput()) {
         // What has just come up under his hand takes no press yet (shared/ui/aim.ts).
         if (e.button !== 0 || aim.press(e.target, e.timeStamp, { x: e.clientX, y: e.clientY }, kindOfPointer(e.pointerType) === "touch")) return;
