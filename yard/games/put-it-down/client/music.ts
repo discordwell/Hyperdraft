@@ -42,12 +42,12 @@ export const audio: GameAudio<Shape> = {
   mix,
   at,
   bed: (page, a): StateName | readonly StateName[] => {
-    if (page === "title" || page === "newRun") return "whole";
+    if (page === "title") return "whole";
     if (page === "ending") return a.part === 1 ? "home" : "theirs";
     return page === "fight" ? fight(a) : wayUp(a);
   },
   // Each takes a quarter of a second or so to draw, in small pieces: it is there when its page is.
-  soon: (page, a): readonly StateName[] => (page === "fight" ? ["theirs", ...(a.boss ? ["home" as const] : []), fight(worse(a))[1]!] : page === "title" || page === "newRun" || page === "ending" ? [] : fight(a)),
+  soon: (page, a): readonly StateName[] => (page === "fight" ? ["theirs", ...(a.boss ? ["home" as const] : []), fight(worse(a))[1]!] : page === "title" || page === "ending" ? [] : fight(a)),
   // A piano that hits the floor has nothing left to say.
   hush: (page, _obs, model) => (page === "fight" && (model?.view?.moment?.fight.down ?? null) !== null ? 60 : 0),
   early: true,

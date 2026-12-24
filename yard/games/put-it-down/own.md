@@ -84,7 +84,7 @@ stands beside her end for a turn before he gets on, five on the lid at most, and
 |---|---|
 | It is the rungs that win, and not who goes home | Everywhere else her end down is a price. Here it is the way, and the people are what makes it dear: whoever she has thrown to stands at the end that has to come up |
 | The cage says how far down her end goes | One deep pull is not the answer of every turn. At a stop of 1 one pulls his end instead, and gets her end empty for the stop of 5 |
-| It moves on only when it has taken her up | A good stop can be waited for, and a second pull in a turn (Get On Then, And Up, Seesaw) meets another height, so there and back wins squares |
+| It moves on only when it has taken her up | A good stop can be waited for, and a second pull in a turn (Get On Then, Everybody Up, Seesaw) meets another height, so there and back wins squares |
 | One more gets out by the turns, and not by the squares | Taking two rungs a turn and waiting was free otherwise |
 | They want it twice what they want on a floor | At the numbers of a floor they were gone by the second turn, and nobody was left to mind |
 
@@ -98,10 +98,10 @@ Each of four has a key that stays for the whole fight and counts the keys of the
 
 | Way | What is counted | Keys that make it | Keys that pay for it | Its thing on the lid |
 |---|---|---|---|---|
-| There and back | keys that throw once more; for Seasick swings: a throw the other way than the one before | Get On Then, And Up, Seesaw, Foot Against It, As We Were | To and Fro (stays), Seasick | the oil tin |
-| Crates | keys with a crate | Toolbox, That Goes Up Too, Stand Back, Counterweight, Coming Through, Round Again | Long Way Down (stays) | the hand truck |
-| Music | keys with music; for Encore each time there was any | Hum Along, Lullaby, Play Something, Keep Playing | Encore, Keep Playing (stays) | the sewing machine |
-| Rungs to spend | keys that break a rung; for Look What You Did the rungs they broke, not those a weight broke | Never Mind My Back, All You've Got, Just for a Second | Already Scratched (stays), Look What You Did | the stepladder |
+| There and back | keys that throw once more; for Seasick swings: a throw the other way than the one before | Get On Then, Everybody Up, Seesaw, Foot Against It, As We Were | To and Fro (stays), Seasick | the oil tin |
+| Crates | keys with a crate | Toolbox, That Goes Up Too, Stand Back, Counterweight, Coming Through, Crates Come Back | Mind Your Heads (stays) | the hand truck |
+| Music | keys with music; for Encore each time there was any | Hum Along, Lullaby, Play Something, Keep Playing | Encore, Keep Playing (stays) | the birdcage |
+| Rungs to spend | keys that break a rung; for Look What You Did the rungs they broke, not those a weight broke | Never Mind My Back, All You've Got, Up, Whatever Breaks | A Scratch Is Nothing (stays), Look What You Did | the stepladder |
 
 No payoff begins at nothing: the first ten hold one key that throws once more and one with a crate.
 

@@ -1,17 +1,16 @@
 // The first page: one stands before the piano. Its maker's name in gold on the black board is the game's, and the keys under it are what
-// can be done (front.tsx): the shell's title page (packages/shell/src/app/Title.tsx) in this game's own frame. And the page after it, how
-// hard it is to be: the same piano, other keys (packages/shell/src/app/NewRun.tsx).
+// can be done (front.tsx): the shell's title page (packages/shell/src/app/Title.tsx) in this game's own frame.
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { GoesOn } from "../../../packages/shell/src/app/GoesOn.tsx";
 import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
-import { RecordNotice, Tunings, difficultyLine } from "../../../packages/shell/src/app/NewRun.tsx";
+import { RecordNotice, difficultyLine } from "../../../packages/shell/src/app/NewRun.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
-import type { Difficulty } from "../../../packages/shell/src/game.ts";
-import { LESSON_LABEL, LESSON_TIP, playLesson } from "../../../packages/shell/src/lesson/play.ts";
-import { DealOffer, DealWall } from "../../../packages/shell/src/ui/Deals.tsx";
+import { SETTINGS_DRAWER, type Store } from "../../../packages/shell/src/app/store.ts";
+import type { Difficulty, GameShape } from "../../../packages/shell/src/game.ts";
+import { hasPlayed, lessonKey, lessonLeft, playLesson } from "../../../packages/shell/src/lesson/play.ts";
+import { DIFFICULTIES, DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
 import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { RULES_TIP, SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
@@ -21,63 +20,64 @@ import type { Props } from "./parts.tsx";
 import { INK } from "./skin.tsx";
 
 /**
- * After START the look goes up the front of the house: the street and the piano's front sink out of the page, and the house of the map comes down
- * from above it. By the names the shell gives a page that turns (packages/shell/src/app/turn.ts), four times as long as it gives a plain one; with
- * the motion setting off there is no turn at all.
+ * As a run begins the look goes up the front of the house: the street and the piano's front sink out of the page, and the house of the map comes
+ * down from above it. By the names the shell gives a page that turns (packages/shell/src/app/turn.ts), four times as long as it gives a plain one;
+ * with the motion setting off there is no turn at all.
  */
 const UP = `
 @keyframes pid-sinks { to { transform: translateY(100%) } }
 @keyframes pid-from-above { from { translate: 0 -100% } to { translate: 0 0 } }
-html[data-turn-from="newRun"][data-turn-to="run"]::view-transition-old(root) { animation: pid-sinks calc(4.2 * var(--turn-ms)) cubic-bezier(.45, 0, .15, 1) both; mix-blend-mode: normal; }
-html[data-turn-from="newRun"][data-turn-to="run"] [data-region="app"] { animation: pid-from-above calc(4.2 * var(--turn-ms)) cubic-bezier(.45, 0, .15, 1) both; }
+html[data-turn-from="title"][data-turn-to="run"]::view-transition-old(root) { animation: pid-sinks calc(4.2 * var(--turn-ms)) cubic-bezier(.45, 0, .15, 1) both; mix-blend-mode: normal; }
+html[data-turn-from="title"][data-turn-to="run"] [data-region="app"] { animation: pid-from-above calc(4.2 * var(--turn-ms)) cubic-bezier(.45, 0, .15, 1) both; }
 `;
 if (typeof document !== "undefined" && document.getElementById("pid-turns") === null) document.head.append(Object.assign(document.createElement("style"), { id: "pid-turns", textContent: UP }));
 
+/** The owner, 12-24: the tutorial does not open by itself. The shell still lays it over a browser's first fight unless it was left once: whoever starts a run without it has left it. */
+function leavesLesson(store: Store<GameShape>): void {
+  try {
+    if (!lessonLeft(store)) store.deviceStore()?.setItem(lessonKey(store.game.ns), "passed");
+  } catch {
+    // A browser that keeps nothing.
+  }
+}
+
+/**
+ * The owner, 12-24: "every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can click on". One press
+ * starts; there is no page with a second START behind it. Only where a run is saved do REGULAR and HARD ask for a second press, in their own
+ * place, and the board says what it gives up. TUTORIAL is the lit key for whoever has never played.
+ */
 export function TitlePage({ box: { size } }: Props) {
   const store = useStore();
-  const snap = useSnap();
+  const { shell } = useSnap();
+  const [asks, ask] = useState<Difficulty | null>(null);
   const { words } = store.game, phone = useForm() === "phone";
-  const { save } = snap.shell;
-  const going = goingOn(save);
-  const onward: Item | null = going === null ? null : press({ control: "continue", tip: going.words, says: <>{going.label}<GoesOn going={going} /></>, go: () => store.send({ kind: "continue" }), first: going.first, moveOn: "continue" });
+  const going = goingOn(shell.save), goes = going?.first === true, wide = phone ? 1 : 2, fresh = !hasPlayed(store) && !lessonLeft(store);
+  /** What starts is written larger than what is beside it. */
+  const large = (says: ReactNode): ReactNode => <span style={phone ? undefined : { fontSize: 25 }}>{says}</span>;
+  const onward: readonly Item[] = going === null ? [] : [press({ control: "continue", span: goes ? (phone ? 2 : 3) : wide, tip: going.words, says: large(<>{going.label}<GoesOn going={going} style={{ display: "block", fontSize: "0.72em", textTransform: "none" }} /></>), go: () => store.send({ kind: "continue" }), first: goes && asks === null, moveOn: "continue" })];
+  const start = (v: Difficulty): Item => press({
+    control: `new-${v}`, span: wide, tip: { title: DIFFICULTY_NAME[v], line: `Start a new run. ${difficultyLine(words, v)}` }, says: large(asks === v ? "Press again" : DIFFICULTY_NAME[v]),
+    first: asks === null ? !goes && !fresh && v === store.lastDifficulty : asks === v, moveOn: "start",
+    go(e) {
+      if (asks !== v && store.givesUp() !== null) return ask(v);
+      // The second half of a double click is no answer.
+      if (asks === v && e.detail > 1) return;
+      leavesLesson(store);
+      store.send({ kind: "newRun", difficulty: v, variant: shell.variant });
+    },
+  });
   const items: readonly Item[] = [
-    ...(onward !== null && going?.first === true ? [onward] : []),
-    press({ control: "new-run", tip: { title: "New run", line: "Choose how hard, then start a run from the beginning." }, says: "NEW RUN", go: () => store.send({ kind: "newRunPage" }), first: going?.first !== true, moveOn: "new-run" }),
-    ...(onward !== null && going?.first === false ? [onward] : []),
-    ...(store.game.lesson === undefined ? [] : [press({ control: "lesson", tip: LESSON_TIP, says: LESSON_LABEL, go: () => playLesson(store) })]),
-    press({ control: "settings", tip: SETTINGS_TIP, says: "SETTINGS", go: () => store.send({ kind: "drawer", open: SETTINGS_DRAWER }) }),
-    press({ control: "rules", tip: RULES_TIP, says: "RULES", go: () => openWiki() }),
+    ...(goes ? onward : []),
+    ...DIFFICULTIES.map(start),
+    press({ control: "lesson", span: wide, tip: { title: "Tutorial", line: "How it is played, one thing at a time, with your own hands. Stop whenever you like." }, says: large("Tutorial"), go: () => playLesson(store), first: !goes && fresh }),
+    ...(goes ? [] : onward),
+    press({ control: "settings", tip: SETTINGS_TIP, says: "Settings", go: () => store.send({ kind: "drawer", open: SETTINGS_DRAWER }) }),
+    press({ control: "rules", tip: RULES_TIP, says: "Rules", go: () => openWiki() }),
   ];
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "clip", background: INK.lacquer }}>
-      <Front size={size} picture="bg/title" title={words.title} says={words.hook} items={items} sinks={phone ? 46 : 0} />
-      <div data-region="past" style={{ position: "absolute", left: phone ? 10 : 24, top: phone ? 8 : 20, color: INK.ivory }}>{store.past.last.length > 0 && <><StreakLine /><LastRuns /></>}{save.kind === "stale" && <SaveRefused save={save} />}</div>
-    </div>
-  );
-}
-
-const HOW: readonly { readonly v: Difficulty; readonly says: string; readonly title: string }[] = [{ v: "regular", says: "REGULAR", title: "Regular" }, { v: "hard", says: "HARD", title: "Hard" }];
-
-export function NewRunPage({ box: { size }, send }: Props) {
-  const store = useStore();
-  const { shell } = useSnap();
-  const { words } = store.game;
-  const [difficulty, setDifficulty] = useState<Difficulty>(store.lastDifficulty);
-  const [variant, setVariant] = useState<string | null>(shell.variant);
-  const hard = difficulty === "hard";
-  const laid = hard && (store.dealsNow()?.offered.length ?? 0) > 0;
-  const items: readonly Item[] = [
-    press({ control: "back", tip: { title: "Back", line: "Return to the title." }, says: "BACK", go: () => store.send({ kind: "title" }) }),
-    ...HOW.map(({ v, says, title }) => press({ control: v, setting: `difficulty-${v}`, tip: { title, line: difficultyLine(words, v) }, says, go: () => setDifficulty(v), picked: difficulty === v })),
-    ...(laid ? [] : [press({ control: "start", tip: { title: "Start", line: `Begin the run on ${hard ? "Hard" : "Regular"}.` }, says: "START", go: () => store.send({ kind: "newRun", difficulty, variant }), first: true, moveOn: "start" })]),
-  ];
-  return (
-    <div data-region="new-run" style={{ position: "absolute", inset: 0, overflow: "clip", background: INK.lacquer, color: INK.ivory }}>
-      <Front size={size} picture="bg/start" title={words.title} says={<>{difficultyLine(words, difficulty)}<StreakLine difficulty={difficulty} /><GivesUp /><RecordNotice style={{ margin: "4px auto 0", fontSize: 16, color: INK.bone }} /></>} items={items}>
-        <Tunings variant={variant} onPick={setVariant} />
-        {laid && <DealOffer send={send} style={{ alignSelf: "stretch", minHeight: 280 }} />}
-        <DealWall shown={hard} />
-      </Front>
+      <Front size={size} picture="bg/title" title={words.title} says={asks === null ? <>{words.hook}<RecordNotice style={{ margin: "4px auto 0", fontSize: phone ? 13 : 16, color: INK.bone }} /></> : <GivesUp />} items={items} sinks={phone ? 46 : 0} />
+      <div data-region="past" style={{ position: "absolute", left: phone ? 10 : 24, top: phone ? 8 : 20, color: INK.ivory }}>{store.past.last.length > 0 && <><StreakLine /><LastRuns /></>}{shell.save.kind === "stale" && <SaveRefused save={shell.save} />}</div>
     </div>
   );
 }
