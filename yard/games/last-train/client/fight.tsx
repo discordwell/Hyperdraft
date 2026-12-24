@@ -54,7 +54,7 @@ import type { ComesRow, Held as HeldOver, Rest } from "./ahead.tsx";
 import { LAYS_MS, PLATE_FALLS_MS, PLATE_STAYS_MS } from "./blow.ts";
 import { paceOf } from "./going.ts";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
-import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, aheadObs, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, givesOver, goneAt, meantAt, neverActs, nowHitRect, shownAhead, strikesFirst, sightOn, sightX, workLine, workOf } from "./ahead.tsx";
+import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, aheadObs, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, givesOver, goneAt, meantAt, neverActs, nowHitRect, shownAhead, shutBy, strikesFirst, sightOn, sightX, workLine, workOf } from "./ahead.tsx";
 import { aspectOf, hasOwnCar } from "./art.tsx";
 import { Purse } from "./clopper.tsx";
 import { BAR_LAYER, DAYS, FittingsHeld, cornerOf } from "./chart.tsx";
@@ -674,24 +674,24 @@ function TrainCount(props: { readonly glyph: string; readonly n: number; readonl
 // ---- the ends of the turn ------------------------------------------------------------------------------------------
 
 /**
- * What each notch of the lever shows and does now: its key while it can be pulled, its price by the rules, why it can't be,
- * what the boiler burns Daisy for there, and off `ahead`, the fight the plates' numbers are read off, what the pull adds to
- * the turn only ended, who falls by it and how many carriages it sets alight.
+ * What each notch of the lever shows and does now, off the fight the plates' numbers are read off: its key while it can be
+ * pulled, its price by the rules, why it can't be, what the boiler burns Daisy for there, what the pull adds to the turn
+ * only ended, who falls by it and how many carriages it sets alight. `shuts`: the notches the card pointed at would shut.
  */
-function notchesOf(fight: FightObs | null, ahead: FightObs | null, foes: readonly { readonly uid: number; readonly kind: string }[], ends: ReturnType<typeof endsOf>, live: boolean): Readonly<Record<Notch, NotchFace>> {
+function notchesOf(fight: FightObs | null, foes: readonly { readonly uid: number; readonly kind: string }[], ends: ReturnType<typeof endsOf>, live: boolean, shuts: readonly Notch[]): Readonly<Record<Notch, NotchFace>> {
   const burns = (n: Notch): number => fight?.[n]?.daisy.boiler ?? 0;
   const makes = fight?.makes ?? { passes: 1, alight: 2, turns: 1 };
   const pull = (n: "highball" | "wide", name: string, does: string, hotkey: string): NotchFace => {
     const p = fight?.pulls[n] ?? { energy: 0, cinders: 0, why: null };
-    const [end, would] = [ahead?.end ?? null, ahead?.pulls[n].would ?? null];
+    const [end, would] = [fight?.end ?? null, fight?.pulls[n].would ?? null];
     const gives = end === null ? [] : givesOver(end, would);
     const fells = fellsOf(would, foes);
     const adds = gives.length === 0 ? "" : `${givesLine(gives)}${fellsLine(fells)}\n`;
-    return { key: live ? ends[n] : null, energy: p.energy, cinders: p.cinders, why: p.why, burns: burns(n), gives, fells, lights: end === null ? 0 : (would?.lit ?? 0), title: `${name}: ${p.energy === 0 ? "no" : p.energy} energy`, line: p.why === ALIGHT_ALREADY ? "" : `${adds}${does}${throwsLine(p.cinders)}${burnsLine(burns(n))}`, hotkey };
+    return { key: live ? ends[n] : null, energy: p.energy, cinders: p.cinders, why: p.why, shuts: shuts.includes(n), burns: burns(n), gives, fells, lights: end === null ? 0 : (would?.lit ?? 0), title: `${name}: ${p.energy === 0 ? "no" : p.energy} energy`, line: p.why === ALIGHT_ALREADY ? "" : `${adds}${does}${throwsLine(p.cinders)}${burnsLine(burns(n))}`, hotkey };
   };
-  const fells = fellsOf(ahead?.end ?? null, foes);
+  const fells = fellsOf(fight?.end ?? null, foes);
   return {
-    end: { key: live ? ends.endTurn : null, energy: 0, cinders: 0, why: null, burns: burns("end"), gives: [], fells, lights: 0, title: "End turn", line: `${fells.length === 0 ? "" : `${fellsLine(fells).trim()}\n`}${END_TURN_LINE}${burnsLine(burns("end"))}`, hotkey: "E" },
+    end: { key: live ? ends.endTurn : null, energy: 0, cinders: 0, why: null, shuts: false, burns: burns("end"), gives: [], fells, lights: 0, title: "End turn", line: `${fells.length === 0 ? "" : `${fellsLine(fells).trim()}\n`}${END_TURN_LINE}${burnsLine(burns("end"))}`, hotkey: "E" },
     highball: pull("highball", "Highball", highballLine(makes.passes), "H"),
     wide: pull("wide", "Wide open", wideLine(makes), "W"),
   };
@@ -865,7 +865,12 @@ export function Fight(props: Props) {
   const turn = shownAhead(m, rests, heldOver);
   /** What the card held does at once, where it is held over a foe or the ground. */
   const now = heldPlay !== null && turn !== null && "now" in turn ? (turn as PlayAhead).now : null;
-  const notches = notchesOf(fight, aheadObs(m)?.fight ?? null, enc.enemies.map((e) => ({ uid: e.uid as unknown as number, kind: String(e.enemy) })), ends, onNewestTurn(m));
+  const newest = onNewestTurn(m);
+  /** What letting go of the card pointed at, held or raised by a finger would do: over its place that one thing, else what it does played, and laid. */
+  const pointed = dragged ?? handShows ?? aim;
+  const lets = !newest || choice !== null ? [] : heldKey !== null ? [heldKey] : pointed === null ? [] : [playsOf(m.legal, pointed)[0], laysOf(m.legal, pointed)[0]].flatMap((x) => x?.key ?? []);
+  const ahead = aheadObs(m)?.fight ?? null;
+  const notches = notchesOf(ahead, enc.enemies.map((e) => ({ uid: e.uid as unknown as number, kind: String(e.enemy) })), ends, newest, ahead === null ? [] : shutBy(ahead, lets));
   const waiting = atRest(m);
   const heldCard = held.hand.find((h) => h.uid === heldUid);
   // Regression (looked at, 2026-12-23): a card of cost 0 held over a carriage left the gauge as it was, and took 1 as it was laid.

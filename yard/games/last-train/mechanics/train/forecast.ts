@@ -816,6 +816,9 @@ function taken(game: Game, state: GameState, draw: Draw, act: string): { readonl
   };
 }
 
+/** The fight once a card is played or laid in the turn (core's own key of it), on a public copy. Null where the train refuses it. */
+export const actAhead = (game: Game, state: GameState, act: string): GameState | null => taken(game, state, 0, act)?.state ?? null;
+
 /** The same reading once an act inside the turn is taken, on a public copy, so a card the act draws is not seen. Null where the train refuses the act or the end. */
 function afterAct(game: Game, state: GameState, act: string, payload: string): TurnAhead | null {
   const next = taken(game, state, 0, `mech:${TRAIN}:${act}`);
