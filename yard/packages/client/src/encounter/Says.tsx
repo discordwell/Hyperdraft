@@ -16,6 +16,7 @@ import { PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { sizesDown, useTextPx } from "../shared/theme/text.ts";
 import { faceUpAt } from "./FaceUp.tsx";
+import { NO_PRESS } from "./hook.ts";
 import { faceBox, speakerHead } from "./LineBubble.tsx";
 import { tuneBox, tuneEnd } from "./Tune.tsx";
 import { PaysList } from "./PaysList.tsx";
@@ -109,8 +110,6 @@ function liesAt(m: EncounterModel, ways: readonly Rect[], letters: number, size:
 
 /** How long the slip takes to go back under the file, as styles.ts .enc-says has it. */
 const BACK = 107;
-
-const NO_PRESS: ReadonlySet<string> = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock"]);
 
 /** Said once more as the last other step fills: from here on any symbol goes on the man himself (laid.ts). */
 const onHimNow = (worth: number): string => `Now any symbol goes on him too, each worth ${worth} of his health.`;

@@ -6,7 +6,8 @@
 // the fight. The intro counts as seen once its last panel shows. The owner, 2026-12-08 (BRIEF 5.17): black opens every
 // run; the words build (W3, 2026-12-09) took its line, a voice from a man the player never sees.
 // The owner, 2026-12-20: the hook is told every run in one line, and 1931 is the only year spoken. Black carries it,
-// Augie's line beside his face (`noirStory.opening`).
+// Augie's line beside his face (`noirStory.opening`); a run begun from the end of the last has no opening, and he says it
+// over its first case (encounter/hook.ts).
 
 import { noirStory } from "@yard/content-noir";
 import type { Passage } from "@yard/content-noir";
