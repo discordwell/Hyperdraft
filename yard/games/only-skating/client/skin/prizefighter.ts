@@ -13,32 +13,32 @@ import { P } from './palette.ts';
  * then both fists at once. He is near black, and his fists and the belt's plate are the light things on him, so that is
  * what is read of him at any size. 100 units is a tall person's height; he faces the skater, to the left.
  */
-const TALL = 138;
+const TALL = 149;
 /** How long the parts of an arm and of a leg are. */
 const ARM = 29, LEG = 31;
-const DYE = { skin: 0x3b3235, tights: 0x1c1e24, sash: 0x4a2026, hair: 0x15130f, tape: P.vellum, worn: P.linen, plate: P.bone } as const;
+const DYE = { skin: 0x39424e, tights: 0x15181e, sash: 0x4a2026, hair: P.aged, tape: P.vellum, worn: P.linen, plate: P.bone } as const;
 
 /** One way he stands: his hips, how far his back and then his chest are bent over them and turned, his head on them, and where his fists are, the near one first. */
 type Stand = { readonly hips: Pt; readonly back: number; readonly chest: number; readonly turn: number; readonly head: number; readonly fists: readonly [Pt, Pt]; readonly feet: readonly [number, number] };
 /** At rest, by how many thirds of his health are gone. */
 const STANDS: readonly [Stand, Stand, Stand] = [
-  { hips: [14, 50, 0], back: .56, chest: .5, turn: -.62, head: -.72, fists: [[-42, 23, 16], [2, 21, 26]], feet: [-17, 24] },
-  { hips: [10, 56, 0], back: .3, chest: .22, turn: -.7, head: -.34, fists: [[-44, 72, 20], [-14, 62, 32]], feet: [-22, 27] },
-  { hips: [4, 61, 0], back: -.02, chest: -.05, turn: -.5, head: .03, fists: [[-53, 118, 16], [40, 122, 12]], feet: [-25, 28] },
+  { hips: [15, 58, 0], back: .58, chest: .5, turn: -.62, head: -.74, fists: [[-43, 27, 16], [4, 25, 28]], feet: [-17, 25] },
+  { hips: [10, 65, 0], back: .3, chest: .22, turn: -.7, head: -.34, fists: [[-46, 82, 20], [-16, 72, 32]], feet: [-22, 27] },
+  { hips: [4, 73, 0], back: -.02, chest: -.05, turn: -.5, head: .03, fists: [[-55, 130, 16], [42, 136, 12]], feet: [-25, 28] },
 ];
 /** Drawn back for his blow, and as it lands: a jab with the near fist, a hook with the far one, both down from over his head. */
 const DRAWN: readonly [Stand, Stand, Stand] = [
-  { hips: [20, 50, 0], back: .44, chest: .42, turn: -.3, head: -.6, fists: [[-8, 58, 20], [6, 34, 28]], feet: [-17, 26] },
-  { hips: [16, 55, 0], back: .16, chest: .1, turn: -.1, head: -.2, fists: [[-34, 86, 22], [54, 78, -6]], feet: [-22, 30] },
-  { hips: [10, 61, 0], back: -.16, chest: -.18, turn: -.42, head: .2, fists: [[-6, 148, 12], [16, 150, 4]], feet: [-25, 31] },
+  { hips: [21, 58, 0], back: .44, chest: .42, turn: -.3, head: -.6, fists: [[-10, 68, 24], [8, 40, 28]], feet: [-17, 27] },
+  { hips: [16, 64, 0], back: .16, chest: .1, turn: -.1, head: -.2, fists: [[-36, 96, 22], [56, 88, -6]], feet: [-22, 30] },
+  { hips: [10, 73, 0], back: -.16, chest: -.18, turn: -.42, head: .2, fists: [[-8, 160, 12], [16, 162, 4]], feet: [-25, 31] },
 ];
 const LANDED: readonly [Stand, Stand, Stand] = [
-  { hips: [0, 49, 0], back: .62, chest: .4, turn: -.95, head: -.8, fists: [[-88, 78, 14], [8, 44, 24]], feet: [-34, 28] },
-  { hips: [0, 52, 0], back: .38, chest: .3, turn: -1.3, head: -.5, fists: [[-30, 60, 26], [-84, 84, 8]], feet: [-34, 26] },
-  { hips: [-4, 52, 0], back: .6, chest: .5, turn: -.6, head: -.6, fists: [[-88, 56, 16], [-78, 60, 2]], feet: [-36, 24] },
+  { hips: [0, 56, 0], back: .62, chest: .4, turn: -.95, head: -.8, fists: [[-90, 86, 14], [8, 50, 24]], feet: [-36, 30] },
+  { hips: [0, 60, 0], back: .38, chest: .3, turn: -1.15, head: -.5, fists: [[-30, 68, 26], [-86, 94, 8]], feet: [-36, 28] },
+  { hips: [-4, 58, 0], back: .6, chest: .5, turn: -.6, head: -.6, fists: [[-92, 60, 16], [-82, 64, 2]], feet: [-38, 26] },
 ];
 /** Down: on his knees, with his head on the ground before him. */
-const DOWN: Stand = { hips: [22, 27, 0], back: 1.02, chest: .5, turn: -.7, head: -.3, fists: [[-52, 9, 24], [-2, 9, 34]], feet: [34, 48] };
+const DOWN: Stand = { hips: [24, 32, 0], back: 1.06, chest: .5, turn: -.7, head: -.3, fists: [[-54, 9, 24], [-4, 9, 34]], feet: [44, 58] };
 
 const between = (a: Stand, b: Stand, t: number): Stand => ({
   hips: blend(a.hips, b.hips, t), back: mix(a.back, b.back, t), chest: mix(a.chest, b.chest, t), turn: mix(a.turn, b.turn, t), head: mix(a.head, b.head, t),
@@ -94,7 +94,7 @@ function face(h: T.Group): void {
     egg(h, DYE.skin, s*9.7, 6, -.4, 2.1, 3.8, 3);
     egg(h, DYE.tape, s*3.7, 6.5, 9.8, 1.35, .8, .8);
     // Each side of it goes out, down and up again to a point.
-    const line: Pt[] = [[0, 2.6, 12], [s*3.6, 1.9, 12], [s*7.4, .5, 10.8], [s*11, 1.5, 9.2], [s*13.4, 4.6, 8.2]], thick = [1.7, 2.3, 1.9, 1.2, .4];
+    const line: Pt[] = [[0, 2.6, 12], [s*3.6, 1.9, 12], [s*7.4, .5, 10.8], [s*11.6, 1.5, 9.4], [s*14.6, 5.4, 8.6]], thick = [2, 2.9, 2.5, 1.7, .5];
     for (let i = 1; i < line.length; i++) rod(h, DYE.hair, line[i-1]!, line[i]!, thick[i-1]!, thick[i]!, 8);
   }
 }
@@ -103,7 +103,7 @@ function face(h: T.Group): void {
 function fist(g: T.Group): void {
   box(g, DYE.tape, 0, 0, 0, 20, 21, 19, 5.6);
   for (let i = 0; i<4; i++) box(g, i%2 ? DYE.worn : DYE.tape, -7.6, 7.6-i*5.1, 1.6, 9.6, 4.9, 17.6, 1.9);
-  rod(g, DYE.skin, [6, 6, 9], [-6.4, -1, 12.4], 3.6, 3.1, 8); egg(g, DYE.skin, -6.6, -1.2, 12.4, 3.3, 2.9, 2.9);
+  rod(g, DYE.worn, [6, 6, 9], [-5, .4, 11.6], 3.4, 2.9, 8); egg(g, DYE.worn, -5.2, .2, 11.6, 3.1, 2.7, 2.7);
   for (const [a, b] of [[6, -.26], [-1, .1], [-7, -.14]] as const) { const turn = ring(g, DYE.worn, 2.6, a, 0, 10.2, .9, true); turn.scale.set(1, .95, 1); turn.rotation.y = b; }
   rod(g, DYE.tape, [8, -9, 4], [12, -20, 6], 1.7, 1.5, 5); rod(g, DYE.worn, [12, -20, 6], [9.4, -30, 7], 1.5, 1, 5);
 }

@@ -7,8 +7,8 @@ export function upAt(share: number): number {
   return Math.min(2, n + 0.22 * (thirds - n));
 }
 
-/** How high his head is at 0, 1 and 2, as a share of how high it is once he is upright. */
-const HEAD = [0.72, 0.87, 1] as const;
+/** How high the top of him is at 0 (his back), 1 and 2 (his head), as a share of how high it is once he is upright. */
+const HEAD = [0.84, 0.92, 1] as const;
 
 /** How high a foe holds his head at the health he has, of his drawing's height: 1 for everybody else. */
 export function headAt(e: { readonly enemy: string; readonly hp: number; readonly maxHp: number }): number {
