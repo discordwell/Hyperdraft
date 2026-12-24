@@ -1879,7 +1879,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     setPeek(uid);
   };
   useLayoutEffect(() => {
-    if (row.on !== null) setPeek(row.on);
+    // The row stands for a card that is aimed until that is let go (`takenOut`), and the pointer is with it and on no card.
+    // Regression (2026-12-24): the one beside a card played on a foe by two clicks stood up, the mouse on the foe.
+    if (row.on !== null && takenOut === null) setPeek(row.on);
     else if (pointed !== null && !stillPointed(cardEls.current.get(pointed))) setPeek(null);
   }, [handSig]);
   // While a card is pointed at, each move of the pointer reads it again once the browser has moved its hover.
@@ -1994,10 +1996,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const room = roomNow(m);
   const dare: DareView | null = shownTurn?.dare ?? ((enc.mech?.["dare"] as unknown as DareView | undefined) ?? null);
   const aim = m.aim;
-  // What a card held, dragged or pointed at would make the numbers.
-  const pvKey = drag !== null || aim !== null ? heldKey : previewKey(m.legal, peek, null);
+  // What a card held, dragged or pointed at would make the numbers. With the pointer on a key that ends the turn no card counts:
+  // the press there plays none, so every number is the turn's as it is (the shell's rule, ui/hand/TurnEnds.tsx).
+  // Regression (2026-12-24): with Stampede carried onto END TURN it said 11, and the press took 18.
+  const pvKey = onEnd !== null ? null : drag !== null || aim !== null ? heldKey : previewKey(m.legal, peek, null);
   const preview: PlayPreview | null = pvKey === null ? null : (nowTurn?.previews[pvKey] ?? null);
-  const card = drag?.uid ?? aim ?? peek;
+  const card = onEnd !== null ? null : (drag?.uid ?? aim ?? peek);
   const burst = m.told?.burst === true;
   const he = changing(m);
   const things = comesInDark(m) ? [] : standing(m).filter((e) => !unfolding(m) || (e.enemy as string) !== BOSSES_LATER.enemies.scp3125);
@@ -2629,9 +2633,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* At END TURN's right hand (asked 2026-12-23: "UNDO beside it"; it stood far off in the corner, small and grey). */}
       {listAsked(m.obs) === null && <UndoButton style={{ ...at(l.undo), ...unlessCome(come, "undo"), fontSize: READ, letterSpacing: 0, padding: 0, minHeight: 0, minWidth: 0 }} />}
       <DragLayer
-        // Over a thing it is seen through, so the thing it is about to be played on stands behind it (2026-12-23).
+        // Over a thing it is seen through, so the thing it is about to be played on stands behind it (2026-12-23); over a key that
+        // ends the turn far more so, for the key and its price are read there and the press plays no card.
         draw={(f, w, h) => <Card face={f} w={w} h={h} />}
-        clear={(over) => (over !== null && over !== DROP.stage ? 0.72 : false)}
+        clear={(over) => (onEnd !== null ? 0.2 : over !== null && over !== DROP.stage ? 0.72 : false)}
         foot={(held) => (pressed === null ? null : plateUnder(l, pressed, held, on))}
         faceOf={(uid) => {
           const h = held.hand.find((x) => x.uid === uid);

@@ -111,7 +111,8 @@ test("a press on a place whose card is still on its way there is that card's", a
   const [at] = await fight(page);
   const uid = await page.evaluate(({ x, y }) => {
     const card = document.elementFromPoint(x, y)!.closest<HTMLElement>("[data-hand-card]")!;
-    for (const other of document.querySelectorAll<HTMLElement>("[data-hand-card]")) other.style.translate = "0 400px";
+    // There at once: a row that glides would still be on its way as the point is looked at.
+    for (const other of document.querySelectorAll<HTMLElement>("[data-hand-card]")) Object.assign(other.style, { transition: "none", translate: "0 400px" });
     return card.dataset["handCard"]!;
   }, at);
   expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-hand-card]") ?? null, at)).toBeNull();
@@ -121,6 +122,28 @@ test("a press on a place whose card is still on its way there is that card's", a
   await page.evaluate(() => document.querySelectorAll<HTMLElement>("[data-hand-card]").forEach((c) => (c.style.translate = "")));
   await page.mouse.up();
   await expect.poll(() => cardsUp(page)).toEqual([uid]);
+});
+
+test.describe("by finger", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 1024, height: 768 } });
+  // Regression (a game by finger, 2026-12-24): the row slid on between a finger's coming down and its lifting, and the neighbour
+  // of the card it was on was picked up, and then played. The browser gives a tap's click to what stands there as it lifts
+  // (ui/kept-click.ts). The place under the cards says nothing of it: here the neighbour lies on that place too.
+  test("a tap on a card whose neighbour has come under the finger before it lifts is that card's", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "no real touch");
+    const [at, next] = await fight(page), f = await finger(page, browserName);
+    const uid = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)!.closest<HTMLElement>("[data-hand-card]")!.dataset["handCard"]!, at);
+    await f.down(at);
+    const there = await page.evaluate(({ at, next }) => {
+      const card = (p: { x: number; y: number }) => document.elementFromPoint(p.x, p.y)!.closest<HTMLElement>("[data-hand-card]")!, [own, other] = [card(at), card(next)];
+      Object.assign(own.style, { transition: "none", translate: "0 400px" });
+      Object.assign(other.style, { transition: "none", translate: `${at.x - next.x}px 0` });
+      return document.elementFromPoint(at.x, at.y)?.closest<HTMLElement>("[data-hand-card]")?.dataset["handCard"] ?? null;
+    }, { at, next });
+    expect([null, uid], "another card stands under the finger").not.toContain(there);
+    await f.up();
+    await expect.poll(() => cardsUp(page)).toEqual([uid]);
+  });
 });
 
 /** A card of the shared hand that is played on the open table, at a point of it in sight; the open table's place covers the page while it is up. */
