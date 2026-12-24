@@ -6,7 +6,7 @@
 
 import type { CardDef, CardFace, CardUid, EncSim, Json, Op, RunState } from "../../../../packages/core/src/index.ts";
 import { cardOf, createCard, gainPlace, toDiscard, toExhausted, topTier } from "../../../../packages/core/src/index.ts";
-import type { CageRun, MadeCard, Remade } from "../types.ts";
+import type { CageRun, MadeCard, PoolCardEv, Remade } from "../types.ts";
 import { CAGE } from "../types.ts";
 
 const blockOf = (run: Pick<RunState, "mech">): CageRun | undefined => run.mech?.[CAGE] as unknown as CageRun | undefined;
@@ -21,9 +21,13 @@ const halfOf = (n: number, times: number): number => {
   return left;
 };
 
+/** The words whose number is not halved: a price, which would then be a gift, and the three cards of a page that says three. */
+const WHOLE: ReadonlySet<string> = new Set<PoolCardEv>(["pickDraw", "pickNew", "pickNewBetter"]);
+
 function madeOp(op: Op, { halved = 0, louder = 0 }: MadeCard): Op {
   if (op.op === "mech") {
     if (typeof op.n !== "number") return op;
+    if (op.id === CAGE && WHOLE.has(op.ev)) return op;
     return { ...op, n: halfOf(op.n, halved) + (op.id === CAGE && op.ev === "loud" ? louder : 0) };
   }
   if (halved === 0) return op;

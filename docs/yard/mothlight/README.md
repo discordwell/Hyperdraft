@@ -65,7 +65,7 @@ An act is a chart of nine rows and then its beacon. Every way on is seen from th
 
 A lit lantern shows what is in the dark water: one row ahead, and one more for each fight in a row it has stayed lit. What it has once shown stays on the chart.
 
-A fight added to an act in `content/coasts.ts` is on the road without another word: the lighter half of an act's ordinary fights may stand anywhere, the heavier half from row 3. Each act has 21 ordinary fights and 4 hard ones: a hard fight has a foe that no ordinary one has (`hardFights` in `content/road.ts`), and two more rooms of each act wait for theirs. A chart holds about 14, and what the last run met is dealt last: with 17 ordinary ones a run met 0.6 of its 13 again in the next, with 12 it met 3.7, and with 3 hard ones three guests of three met the same hard fight in both their runs. Below about 12 a way can meet one fight twice (`mapFaults` in core says what a chart breaks; `test/road.test.ts` asks it of sixty).
+A fight added to an act in `content/coasts.ts` is on the road without another word: the lighter half of an act's ordinary fights may stand anywhere, the heavier half from row 5 in Act 1 and from row 3 after it. Each act has 21 ordinary fights and 4 hard ones: a hard fight has a foe that no ordinary one has (`hardFights` in `content/road.ts`), and two more rooms of each act wait for theirs. A chart holds about 14, and what the last run met is dealt last: with 17 ordinary ones a run met 0.6 of its 13 again in the next, with 12 it met 3.7, and with 3 hard ones three guests of three met the same hard fight in both their runs. Below about 12 a way can meet one fight twice (`mapFaults` in core says what a chart breaks; `test/road.test.ts` asks it of sixty).
 
 A choice is data: two lines and its answers, each a list of `Change`s. The page, the text game and the test players all read what an answer does from that list, so an answer cannot do what it does not say. `worth` in `mechanics/road.ts` puts a rough price in health on each change; the answers of one choice should come out close. An answer cannot be given when its price cannot be paid, or when nothing in it would help; if only a part would do nothing, the rest is still given and the page leaves that part out.
 
@@ -76,6 +76,12 @@ A chart keeps its picture for the whole act: it is drawn from the act's seed and
 The levers, in the order they move the win rate: `healAfterCase` and `bossHealMissing`, `eliteBossHp` (Hard), the prices, how often a cove or a shop stands.
 
 The painted places are drawn once each into a canvas kept off the graphics card (`client/road/place.tsx`): Chrome lost whole layers of the larger drawings when it painted them there, and took thirty times as long.
+
+## Numbers on 2026-12-24
+
+Hard was made gentler for two reasons. Of 120 runs by a beginner (a player that plays the best card it sees and drafts at random) 99 ended in Act 1, half of them in a hard fight; 64 do now. The strongest test player, resting under half its health, won 15 of 80 runs and 26 of the same 80 now: 22 with the blows of Acts 2 and 3 a step down, the rest from two foes far above their neighbours (the Verger, and the last shape of The Light That Walks). What moved nothing: a full heal after a boss, and any change to Act 1 alone. Keeping hard fights out of the first five stops made the strongest worse, from 8 of 40 to 1: it is where a run finds its relics.
+
+Without `--camp 0.5` the strongest player upgrades a card at nearly every cove of Acts 2 and 3, even with a tenth of its health, so its own count says too little of the game.
 
 ## Numbers on 2026-12-23
 
@@ -89,7 +95,7 @@ The seed deals each act its boss, and the one the last run met goes to the botto
 
 The chart says what each fight you can go to now strikes for on turn 1, read from the fight itself begun on a copy of the run (`opensWith` in `mechanics/road.ts`).
 
-What makes a foe of a later act cost something, in the order it helped: its hits (`HARDER` in `content/foes.ts`, and `FIERCER` on Hard alone), Flame at the start while the lantern is dark, more where it stands alone (`DARK` in `content/coasts.ts`), and only then health (`more`). More health alone makes a fight longer and hardly dearer.
+What makes a foe of a later act cost something, in the order it helped: its hits (`HARDER` in `content/foes.ts`, and `FIERCER` on Hard alone, in Act 3 only), Flame at the start while the lantern is dark, more where it stands alone (`DARK` in `content/coasts.ts`), and only then health (`more`). More health alone makes a fight longer and hardly dearer.
 
 A foe that stood alone fell to one long turn before it had moved, however much health it had: new players won a third to a half of the late fights so (22 December). So a room of Act 2 or 3 where one foe stands brings another once it has fallen (`then` in `content/coasts.ts`, `Room` in `mechanics/foes.ts`), behind Block for three quarters of its health, which stands until it has moved: without that, six new players felled nearly every one before it did. If you hold something back as the last foe falls, the next comes with no Block (`heldBack` in `mechanics/foes.ts`): exactly 1 energy, some cards in hand, or some Block, by who comes (`BARE` in `content/coasts.ts`). It makes no move on the turn it comes, and the rest of your hand can strike it. In a hard fight it strikes at once, as a boss's next shape does; nothing hurts it until your next hand, and the plate says what it strikes with before the first falls.
 

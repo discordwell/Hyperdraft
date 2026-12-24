@@ -53,7 +53,6 @@ const F = {
   doubleTake: { aimed: true, ops: [["doubleFright", 0]], loud: 1 },
   rattle: { ops: [["rattle", 50]], loud: 0 },
   behind: { ops: [["blockByBars", 2]], loud: 0 },
-  bigReveal: { ops: [["reveal", 3]], loud: 0 },
   coolDown: { ops: [["cooldown", 3]], loud: 0 },
   unboxing: { aimed: true, ops: [["scare", 6], ["scareByHype", 3]], loud: 1 },
   crowdBarrier: { ops: [["bars", 6], ["barsByHype", 2]], loud: 1 },
@@ -231,9 +230,6 @@ function promise17(apply: ApplyFn): void {
   const behind = fakeRoom([BIG], { s: { bars: 20 } });
   playFace(behind, F.behind, null, apply);
   expect([behind.hero.block, behind.s.bars]).toEqual([10, 20]);
-  const reveal = fakeRoom([BIG], { s: { hype: 6 } });
-  playFace(reveal, F.bigReveal, null, apply);
-  expect([reveal.s.hype, reveal.fright(1)]).toEqual([0, 18]);
   const cool = fakeRoom([BIG], { s: { hype: 6 } });
   playFace(cool, F.coolDown, null, apply);
   expect([cool.s.hype, cool.hero.block]).toEqual([0, 18]);
@@ -758,7 +754,7 @@ describe("Hype and the statuses (3.2, 8.5, 10)", () => {
     expect(r.fright(1)).toBe(b + 5 + 1);
   });
 
-  it("Go Viral doubles Hype, Reaction Shot cashes the panic in the cage and calms it, Crowd Pleaser pays a dare, and Confetti Cannon spends half and The Big Reveal reads what it spent", () => {
+  it("Go Viral doubles Hype, Reaction Shot cashes the panic in the cage and calms it, Crowd Pleaser pays a dare, and Confetti Cannon spends half and Cool Down reads what it spent", () => {
     const r = fakeRoom([at(MOTH, 3), at(MOTH, 2), BIG], { inside: [1, 2], s: { hype: 4 }, ctx: ctxOf({}, ["pleaser", "confetti"]) });
     applyCardEv(r.s, r.port, "doubleHype", 0, null, r.ctx);
     expect(r.s.hype).toBe(8);
@@ -767,9 +763,9 @@ describe("Hype and the statuses (3.2, 8.5, 10)", () => {
     applyCardEv(r.s, r.port, "dared", 0, null, r.ctx);
     expect([r.s.dares, r.s.hype]).toEqual([1, 13 + T.pleaser]);
     const h = r.s.hype;
-    applyCardEv(r.s, r.port, "reveal", 3, null, r.ctx);
+    applyCardEv(r.s, r.port, "cooldown", 3, null, r.ctx);
     expect(r.s.hype).toBe(h - Math.floor(h / 2));
-    expect(r.fright(3)).toBe(3 * Math.floor(h / 2));
+    expect(r.hero.block).toBe(3 * Math.floor(h / 2));
   });
 
   it("promise 15, the rules' half: an aimed card finds a hider and its Loud alone does not", () => {

@@ -257,6 +257,7 @@ const MOVES: readonly SignEntry[] = [
   { sign: "bleeding", name: "Bleeding", line: "On you: you lose that much health as your turn starts, and one less each time." },
   { sign: "junk", name: "Junk", line: "It puts a card you can't play among yours." },
   { sign: "hesitate", name: "Loses its move", line: "It does nothing when you end your turn." },
+  { sign: "goes-under", name: "Falls first", line: "It falls before it can act, so its move never comes." },
 ];
 /** A mark that says something of this turn only, or that several foes have with a number of their own. */
 const MARKS: readonly (readonly [mark: string, name: string, line: string])[] = [

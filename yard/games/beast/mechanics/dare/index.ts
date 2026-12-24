@@ -8,7 +8,8 @@
 //
 // Members: `writes` names `dare` alone (L62); `check` every dare card names a bet and is used up, and carries the cage's
 // `dared`; `init` no open dares, the run's owed forfeits due at the first turn; `run` the forfeits owed (`close` on a
-// win and on a loss, LN229: what was lost as the room cleared is owed); `hooks.turnStart` lands the forfeits due through
+// win and on a loss, LN229: what was lost as the room cleared is owed; nothing once the run is won);
+// `hooks.turnStart` lands the forfeits due through
 // core's `dealHit` with no attacker, and sets every open dare's `from` to 0
 // (the cage empties its marks at its own turn start, which runs after this one); `cardOp` `bet` opens a dare with `from`
 // the marks so far (`turnMarks`), its forfeit raised by the step for each dare open, halved under the Stunt Mat and
@@ -56,7 +57,7 @@ export const dareOf = (s: Json): DareState => s as unknown as DareState;
 export const dareRunOf = (r: Json): DareRun => r as unknown as DareRun;
 
 /** The dare's public events (13.2 `tell`): what the narration says and a screen stamps. */
-export type DareEvent = "taken" | "won" | "lost" | "owed" | "last" | "forfeit";
+export type DareEvent = "taken" | "won" | "lost" | "owed" | "forfeit";
 
 /**
  * A dollar, in the leaf's unit (one point of the Beast's health): the leaf reads an optional step's gold so (sim
@@ -139,9 +140,9 @@ export function lastFight(es: EncSim): boolean {
 
 /**
  * Every open dare the turn's marks judge, paid or billed: a lost one's forfeit lands at the next turn's start, or, lost
- * as the room clears, is owed at the next fight's first turn (`run.close` carries it), or lands as the run's last fight
- * closes (`landLast`). As the room clears every dare still open is lost too: no door shuts again in this fight, and
- * nothing forgives a forfeit.
+ * as the room clears, is owed at the next fight's first turn (`run.close` carries it). As the room clears every dare still
+ * open is lost too: no door shuts again in this fight. Where that wins the run it costs nothing and is not told: the dare
+ * falls away (as asked, 2026-12-24; till then its forfeit landed as the run was won).
  */
 function settle(es: EncSim, d: DareState, clearing: boolean): void {
   const marks = turnMarks(es);
@@ -149,29 +150,13 @@ function settle(es: EncSim, d: DareState, clearing: boolean): void {
   for (const x of d.open) {
     const v = judge(x, marks);
     if (v === "won") pay(es, d, x);
-    else if (v === "lost" || clearing) {
-      emit(es, clearing ? (lastFight(es) ? "last" : "owed") : "lost", x.forfeit, x.card);
+    else if (v !== "lost" && !clearing) left.push(x);
+    else if (!clearing || !lastFight(es)) {
+      emit(es, clearing ? "owed" : "lost", x.forfeit, x.card);
       d.due.push(x.forfeit);
-    } else left.push(x);
+    }
   }
   d.open = left;
-}
-
-/**
- * The run's last fight is won with forfeits booked (lost as its room cleared, or at its last turn's end): each lands now,
- * for no fight comes after it to land them in. A forfeit here never takes the last of his health: the run is won as
- * this fight closes (core rule 102), and a won run ends with him standing. T5 r5 triage F2: they were owed at a next
- * fight that never came, so a dare card's bars and Loud were free at the boss.
- */
-function landLast(es: EncSim, d: DareState, bills: readonly number[]): void {
-  for (const n of bills) {
-    emit(es, "forfeit", n);
-    const lost = Math.min(n, Math.max(0, es.run.hp - 1));
-    if (lost <= 0) continue;
-    es.run.hp -= lost;
-    es.log.emit({ e: "hp", unit: { unit: "player" }, delta: -lost, after: es.run.hp, cause: "bleeding" });
-  }
-  d.due = [];
 }
 
 // ---- content data ------------------------------------------------------------------------------------------------
@@ -235,15 +220,16 @@ function cardFaults(def: CardDef): MechFault[] {
  * health: each dare the turn's marks have met, its pay (prize money at the leaf's price of a dollar, times `runWorth`,
  * the players' price of what the fight carries into the run); each they have lost, and every forfeit booked, minus its
  * forfeit; each still open, minus its forfeit. At a won leaf every dare the marks did not meet is lost (the room's clear
- * judges it so). A forfeit is the one that lands (`forfeitFor`). It reads and writes nothing else.
+ * judges it so), and costs nothing where that wins the run. A forfeit is the one that lands (`forfeitFor`). It reads and writes nothing else.
  *
  * The search reads it after the turn's end and the things' turn, with the cage empty (core `Mechanic.value`; LN354): T5
  * r7 took out the half of an open dare's forfeit it forgave while the cage held as many as its bet, a cage no leaf sees.
  */
 export function dareValue(es: EncSim, d: DareState, runWorth = 1): number {
   const marks = turnMarks(es);
-  let v = -d.due.reduce((a, n) => a + n, 0);
-  for (const x of d.open) v += judge(x, marks) === "won" ? x.pays * GOLD_WORTH * runWorth : -x.forfeit;
+  const free = es.enc.outcome === "victory" && lastFight(es);
+  let v = free ? 0 : -d.due.reduce((a, n) => a + n, 0);
+  for (const x of d.open) v += judge(x, marks) === "won" ? x.pays * GOLD_WORTH * runWorth : free ? 0 : -x.forfeit;
   return v;
 }
 
@@ -358,11 +344,11 @@ export type DareView = {
   /**
    * Where a forfeit booked now lands, as the door at this turn's end leaves the room (T5 r8, looker-screen S3: a dare lost
    * in the middle of a turn said it lands next turn, though the turn's end cleared the room): `turn` at the next turn's
-   * start; `fight` owed at the next fight, the room cleared; `now` as the run's last fight closes. `heldFight` and
-   * `heldNow`: a short cage whose held door would clear the room, so the forfeit lands next turn if the cage bursts, and
-   * as `fight` or `now` if he holds the door.
+   * start; `fight` owed at the next fight, the room cleared; `never` where that wins the run. `heldFight` and
+   * `heldNever`: a short cage whose held door would clear the room, so the forfeit lands next turn if the cage bursts, and
+   * as `fight` or `never` if he holds the door.
    */
-  readonly lands?: "turn" | "fight" | "now" | "heldFight" | "heldNow";
+  readonly lands?: "turn" | "fight" | "never" | "heldFight" | "heldNever";
 };
 
 /**
@@ -370,12 +356,18 @@ export type DareView = {
  * S6: the screen said the door shuts on one beside two dares on three, and not that it loses both): `won` or `lost` by
  * a door that shuts, `burst` lost by a burst, `held` won if he holds the door and lost if he lets the cage burst,
  * `open` lost if he lets it burst and still open if he holds it; null where no door shuts as the turn ends (an empty cage
- * judges nothing).
+ * judges nothing), and where the door that loses it wins the run, whose dares then cost nothing.
  */
 export type DareEnd = "won" | "lost" | "burst" | "held" | "either" | "open" | null;
 
-/** A dare's fate at this turn's end, from the cage's forecast (`endForecast`) and the panic in it. */
+/** A dare's fate at this turn's end: `judgedAt`, but for what the run's last door loses, which costs nothing (`landsNow`). */
 function dareEnd(es: EncSim, d: OpenDare): DareEnd {
+  const end = judgedAt(es, d), lands = landsNow(es);
+  return end === "lost" && lands === "never" ? null : end === "either" && lands === "heldNever" ? "open" : end;
+}
+
+/** How a dare is judged at this turn's end, from the cage's forecast (`endForecast`) and the panic in it. */
+function judgedAt(es: EncSim, d: OpenDare): DareEnd {
   const f = endForecast(es);
   // Nor does one that stays open (Foot in the Door). A door that shuts on nobody judges no dare (cage/rules.ts `door`): SCP-2317 stays in (2026-12-24), or all of them slipped it.
   if (f === null || f.press === "none" || f.press === "holds" || f.press === "open" || (f.press === "shut" && f.heads === 0)) return null;
@@ -397,8 +389,8 @@ function landsNow(es: EncSim): NonNullable<DareView["lands"]> {
   const f = endForecast(es);
   if (f === null || f.press === "open" || f.heads === 0 || f.heads < es.enc.enemies.length) return "turn";
   const last = lastFight(es);
-  if (f.press === "shut") return last ? "now" : "fight";
-  return f.hold === null ? "turn" : last ? "heldNow" : "heldFight";
+  if (f.press === "shut") return last ? "never" : "fight";
+  return f.hold === null ? "turn" : last ? "heldNever" : "heldFight";
 }
 
 /** Why the turn's end loses a tight dare, where it is not why it loses a dare on heads. */
@@ -427,9 +419,9 @@ const endSaid = (d: DareSeen): string => (d.end === undefined || d.end === null 
 const LANDS_SAID: Readonly<Record<NonNullable<DareView["lands"]>, string>> = {
   turn: "lands at the start of next turn",
   fight: "is owed at the next fight, for the door at this turn's end clears the room",
-  now: "lands as the fight closes, for the door at this turn's end clears the last room",
+  never: "never lands, for the door at this turn's end clears the last room",
   heldFight: "lands at the start of next turn if the cage bursts, and is owed at the next fight if you hold the door, which clears the room",
-  heldNow: "lands at the start of next turn if the cage bursts, and as the fight closes if you hold the door, which clears the last room",
+  heldNever: "lands at the start of next turn if the cage bursts, and never if you hold the door, which clears the last room",
 };
 
 /** The text game's lines for the dare's view. */
@@ -456,7 +448,6 @@ const TELLS: Readonly<Record<DareEvent, (n: number) => string>> = {
   // A forfeit names its unit, health, wherever it is said (T5 r2, L16).
   lost: (n) => `Dare lost: a forfeit of ${n} health lands at the start of next turn.`,
   owed: (n) => `Dare lost as the room clears: a forfeit of ${n} health is owed at the next fight.`,
-  last: (n) => `Dare lost as the last room clears: its forfeit of ${n} health lands now.`,
   // The chassis says the health it costs on the next line (T5 r3, S14).
   forfeit: () => "The forfeit lands.",
 };
@@ -522,7 +513,7 @@ const RULES: readonly MechRule[] = [
   { id: "dare.won", text: `Won, a dare pays ${T.paysPerHead} ${MONEY} for each thing it bets on, ${T.tightPays} for a bet on bars to spare, or ${T.cleanPays} for a bet on a calm cage.` },
   { id: "dare.lost", text: "Lost, its forfeit of health lands on you at the start of the next turn." },
   { id: "dare.step", text: `A dare's forfeit is ${T.forfeit} health, and ${T.step} more for each dare still open when you take it. Nothing refuses a dare.` },
-  { id: "dare.cleared", text: "As the room clears, the door that cleared it judges every dare still open. Lost then, its forfeit is owed and lands at the start of your next fight's first turn; in the run's last fight it lands at once, but never takes your last health. Nothing forgives a forfeit." },
+  { id: "dare.cleared", text: "As the room clears, the door that cleared it judges every dare still open. Lost then, its forfeit is owed and lands at the start of your next fight's first turn; in the run's last fight nothing is owed. Nothing else forgives a forfeit." },
   { id: "dare.cage", text: `A dare never touches the cage. It costs you health, or pays you ${MONEY}.` },
 ];
 
@@ -549,11 +540,8 @@ export const dare: Mechanic = {
       if (s === null) return r;
       const d = dareOf(s);
       if (es.enc.outcome === "victory") settle(es, d, true);
-      const owed = [...d.due, ...d.open.map((x) => x.forfeit)];
-      if (es.enc.outcome === "victory" && lastFight(es)) {
-        landLast(es, d, owed);
-        return { owed: [], ...(d.paid === undefined ? {} : { paid: d.paid }) } satisfies DareRun;
-      }
+      // The run is won: a forfeit booked before it falls away too.
+      const owed = es.enc.outcome === "victory" && lastFight(es) ? [] : [...d.due, ...d.open.map((x) => x.forfeit)];
       return { owed, ...(d.paid === undefined ? {} : { paid: d.paid }) } satisfies DareRun;
     },
     // In a fight the run's debt has moved into the fight (it lands at the first turn's start), so the run line says

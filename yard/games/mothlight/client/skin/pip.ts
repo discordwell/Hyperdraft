@@ -161,7 +161,9 @@ export type Joints = Readonly<Record<"flight" | "body" | "head" | "eyes" | "scar
 /** `lamp`: where the lantern's flame burns. `light`: how bright it is, and how much of it falls on Pip; 0 is out. */
 /** Another lantern than Pip's own: one unit high, its middle at 0, and where its fire is from there. */
 export type Other = { readonly root: THREE.Object3D; readonly fire: readonly [across: number, up: number]; burns(time: number, light: number): void };
-export type Pip = { root: THREE.Group; /** Hangs another lantern on the ring in the place of Pip's own: the one the run began with. Null: its own. */ hold(other: Other | null): void; lamp: THREE.Object3D; joints: Joints; /** The two on his head. */ readonly feelers: readonly THREE.Object3D[]; light(burn: number): void; /** How far the lantern swings on its ring, in radians, beside what its arm does. */ swing(by: number): void; /** 0 as in the fights; 1: turned to what he looks at far off, his lantern held up to it. */ lift(by: number): void; /** How worn Pip is by the health lost: 0 well, 1 a little, 2 hurt (tells.ts `wornBy`). `eased`: 0 to 1, some of it has just come back. `fails`: what its wings do about it (falter.ts). */ worn(by: number, eased?: number, fails?: Faltering): void; animate(time: number, attack: number, hit: number): void };
+/** When Pip is drawn for its picture on the title, on its own clock, in s (stills.ts `drawPip`). */
+export const POSED = 4;
+export type Pip = { root: THREE.Group; /** Hangs another lantern on the ring in the place of Pip's own: the one the run began with. Null: its own. */ hold(other: Other | null): void; lamp: THREE.Object3D; joints: Joints; /** The two on his head. */ readonly feelers: readonly THREE.Object3D[]; light(burn: number): void; /** How far the lantern swings on its ring, in radians, beside what its arm does. */ swing(by: number): void; /** 0 as in the fights; 1: turned to what he looks at far off, his lantern held up to it. */ lift(by: number): void; /** How much of its movement it has, 0 (its picture on the title) to 1. */ stirs(by: number): void; /** How worn Pip is by the health lost: 0 well, 1 a little, 2 hurt (tells.ts `wornBy`). `eased`: 0 to 1, some of it has just come back. `fails`: what its wings do about it (falter.ts). */ worn(by: number, eased?: number, fails?: Faltering): void; animate(time: number, attack: number, hit: number): void };
 
 const REST: Faltering = { up: 0, sags: 0 };
 /** How far he turns to what he lifts his lantern to, and his head after it, how high his arm goes and how far out from him, in radians. */
@@ -316,16 +318,21 @@ export function makePip(): Pip {
   let lifted = 0;
   const lift = (by: number) => { lifted = by; };
   let tired = 0, glad = 0, wing: Faltering = REST;
+  /** How far it moves as it does, from 1, down to 0: as in its picture on the title (`POSED`), but for how it hovers. */
+  let moving = 1;
+  const stirs = (by: number) => { moving = by; };
   const worn = (by: number, eased = 0, fails = REST) => { tired = by; glad = eased; wing = fails; };
   function animate(time: number, attack: number, hit: number) {
+    const wave = (of: (t: number) => number): number => (moving === 1 ? of(time) : of(POSED) + (of(time) - of(POSED)) * moving);
     // Hurt, all of it hangs; a blow of its own is still struck whole.
     const low = (tired < 1 ? .28*tired : .28 + .72*(tired-1))*(1-.75*attack), lift = glad*(1-low);
     // The breath comes short: two of them to one, and shallower.
-    const breath = Math.sin(time*3.6)*(1-low) + Math.sin(time*8.4)*.8*low, beat = Math.sin(time*24);
+    const breathes = (t: number) => Math.sin(t*3.6)*(1-low) + Math.sin(t*8.4)*.8*low, breath = wave(breathes), beat = wave(t => Math.sin(t*24));
     // Badly hurt, its wings try to lift it, flutter, and let go.
     const tries = low < .5 ? 0 : low*wing.up, slips = low < .5 ? 0 : low*wing.sags, flutter = tries*Math.sin(time*68);
     const recoil = hit*Math.sin(time*63);
-    flight.rotation.z = .022*breath - .094*attack + .135*hit + .026*recoil + .07*low;
+    // The picture on the title leans as it was drawn, and to and fro as it hovers.
+    flight.rotation.z = .022*(breathes(time) + breathes(POSED)*(1-moving)) - .094*attack + .135*hit + .026*recoil + .07*low;
     flight.rotation.x = .1*low;
     flight.position.y = -.035*low - .05*slips + .055*tries + .02*lift;
     body.scale.set(1+.012*low*breath, 1+.02*low*breath, 1+.03*low*breath);
@@ -339,15 +346,15 @@ export function makePip(): Pip {
       brows[index]!.visible = low > .02;
       brows[index]!.position.y = .062 - .045*low - .014*slips + .02*tries;
       brows[index]!.rotation.z = -side*.34*low;
-      feelers[index]!.rotation.set(.25*low, 0, side*(-1.42*low - .07*slips + .3*tries + .1*lift + .035*Math.sin(time*2.3+index)*(1-low)));
+      feelers[index]!.rotation.set(.25*low, 0, side*(-1.42*low - .07*slips + .3*tries + .1*lift + .035*wave(t => Math.sin(t*2.3+index))*(1-low)));
     });
     scarf.rotation.z = (.123*breath + .036*beat)*(1-.75*low) - .54*attack - .035*hit + .8*low;
     sides.forEach((side,index) => {
-      wings[index]!.rotation.set(0,side*(.39+.43*beat*(1-.86*low)+.5*flutter+.32*attack+.37*hit+.34*low-.12*lift),side*(.055*Math.cos(time*24)-.07*hit-1.68*low+1.05*tries+.2*flutter-.1*slips+.1*lift)-flight.rotation.z*.85,'ZYX');
+      wings[index]!.rotation.set(0,side*(.39+.43*beat*(1-.86*low)+.5*flutter+.32*attack+.37*hit+.34*low-.12*lift),side*(.055*wave(t => Math.cos(t*24))-.07*hit-1.68*low+1.05*tries+.2*flutter-.1*slips+.1*lift)-flight.rotation.z*.85,'ZYX');
       feet[index]!.rotation.set(.32+side*.24*breath*(1-.7*low)+.51*attack-.14*low,0,side*.17-.15*breath-.39*attack);
     });
     arm.rotation.z = -.14+.055*breath*(1-.5*low)+.92*attack-.165*hit-.55*low;
-    lamp.rotation.z = -arm.rotation.z + .13*Math.sin(time*4.1) + .96*attack - .29*hit + swung;
+    lamp.rotation.z = -arm.rotation.z + .13*wave(t => Math.sin(t*4.1)) + .96*attack - .29*hit + swung;
     lamp.rotation.y = -body.rotation.y;
     flight.rotation.y = LIFTS.turn*lifted;
     arm.rotation.y = LIFTS.reach*lifted;
@@ -360,5 +367,5 @@ export function makePip(): Pip {
     cloth.emissive.setRGB(.024+.32*hit,.013+.043*hit,.023+.021*hit);
   }
   animate(0,0,0);
-  return {root, lamp: wick, joints: {flight, body, head, eyes, scarf, arm, hand, lantern: lamp, wings, feet}, feelers, light, swing, lift, worn, hold, animate};
+  return {root, lamp: wick, joints: {flight, body, head, eyes, scarf, arm, hand, lantern: lamp, wings, feet}, feelers, light, swing, lift, stirs, worn, hold, animate};
 }

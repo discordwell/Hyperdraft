@@ -92,7 +92,7 @@ describe("the sign of an offered card", () => {
   it("is on what a deck has to bring, and not on what every deck has", () => {
     const o = engine.observe(reward(["surprise"], DECK));
     const counts = (k: KindKey) => countedBy(o, cardOf(k))?.it ?? null;
-    expect((["contagious", "go_viral", "stage_dive", "double_up", "bury_tape"] as const).map(counts)).toEqual(["Chills", "Hype", "Loud", "bars", "cards used up"]);
+    expect((["contagious", "go_viral", "stage_dive", "double_up", "bargain_bin"] as const).map(counts)).toEqual(["Chills", "Hype", "Loud", "bars", "cards used up"]);
     // Cells, things in the cage, cards played and aims.
     for (const k of ["surprise", "tally_marks", "head_count", "lean_on_it", "peekaboo", "put_up_bars"] as const) expect([k, counts(k)]).toEqual([k, null]);
     // Every card it is on has it in its words.
@@ -126,7 +126,7 @@ describe("the sign of an offered card", () => {
   });
 
   it.each(SIZES)("is on no card of a fight's hand, on %s", (_, w, h) => {
-    const f = foeFight(["monitor", "monitor"], ["contagious", "go_viral", "bury_tape"]);
+    const f = foeFight(["monitor", "monitor"], ["contagious", "go_viral", "bargain_bin"]);
     expect(page(f.s, w, h)).not.toContain("data-in-deck");
   });
 });

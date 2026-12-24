@@ -15,7 +15,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { gameAt } from "./acts.ts";
 import { CorridorAlive } from "./alive.tsx";
 import { look } from "./art.tsx";
-import { useMoves } from "./door.tsx";
+import { useBarsBehind, useMoves } from "./door.tsx";
 import { wholePicture } from "./corners.ts";
 import type { Dress } from "./dress.tsx";
 import { InPicture, farEndOf, sightingOf } from "./in-picture.tsx";
@@ -27,7 +27,9 @@ import type { Model } from "./shape.tsx";
 import { HERO, rodsOf, thingFigure } from "./shape.tsx";
 import { OVER_THE_ROOM } from "./slice.tsx";
 import { tapeScene } from "./rewind.tsx";
+import { CAGE_BODY } from "./shares.ts";
 import { floorOf, litBy } from "./skin/brush.ts";
+import { stoodOn } from "./skin/cage-back.ts";
 import { Corridor } from "./skin/site.tsx";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { cagedOf, encounterOf, fightLayout, pageObs, sceneOf, standOf, standing } from "./table.tsx";
@@ -78,27 +80,28 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
   return { ...scene, won: wonAct(lastDoor(pageObs(won)), pageObs(m)), ...(below > 0 ? { below } : {}), quiet: { alive: page === "reward" ? [] : things.filter((uid) => standOf(won, uid) !== "loose").map(thingFigure) } };
 }
 
-/** What the fight's page drew over its stage that is the room and not a number: his camera, the cells and the cage. */
-export function RoomWon(props: { readonly won: Model; readonly dress: Dress | null; readonly box: DesignBox }) {
+/** What the fight's page drew over its stage that is the room and not a number: his camera, the cells and the cage. `onStage`: it is the room the stage shows now, which draws the cage's back too. */
+export function RoomWon(props: { readonly won: Model; readonly dress: Dress | null; readonly box: DesignBox; readonly onStage: boolean }) {
   const { won } = props;
   const l = fightLayout(props.dress, won, props.box);
   const enc = encounterOf(pageObs(won));
+  const caught = cagedOf(won);
+  // The door that won it shut on what stands in the cage (fight.tsx).
+  // What its last door took of its bars is gone from it, as it was when the page came.
+  const rods = rodsOf(cageNow(won));
+  const shut = l?.things.some((t) => t.stand === "cage" && caught.some((c) => c.uid === t.uid)) === true;
+  useBarsBehind(l === null || enc === null || shut || !props.onStage ? null : { ...stoodOn(l.cage, l.stage), size: { w: l.cage.w, h: l.cage.h }, body: CAGE_BODY, bent: { bow: 0, gate: 1 }, bars: rods, moved: [0, 0] });
   if (l === null || enc === null) return null;
   const g = gameAt(pageObs(won));
-  const caught = cagedOf(won);
   const enemyOf = (figure: string): string => {
     const uid = l.things.find((t) => t.figure === figure)?.uid;
     return [...enc.enemies, ...standing(won)].find((e) => (e.uid as unknown as number) === uid)?.enemy ?? caught.find((c) => c.uid === uid)?.enemy ?? "";
   };
-  // The door that won it shut on what stands in the cage (fight.tsx).
-  // What its last door took of its bars is gone from it, as it was when the page came.
-  const cage = cageNow(won);
-  const shut = l.things.some((t) => t.stand === "cage" && caught.some((c) => c.uid === t.uid));
   return (
     <>
       {"camera" in l && l.camera.w > 24 && <DrawnBox svg={look.camera({ w: l.camera.w, h: l.camera.h })} w={l.camera.w} h={l.camera.h} style={{ position: "absolute", left: l.camera.x, top: l.camera.y }} />}
       {l.cells.map((cell) => <CellOver key={cell[0]} stands={cell.map((f) => l.stands.get(f)!)} enemies={cell.map(enemyOf)} g={g} />)}
-      <DrawnBox svg={shut ? look.cell({ w: l.cage.w, h: l.cage.h }) : look.cage({ w: l.cage.w, h: l.cage.h }, undefined, rodsOf(cage))} w={l.cage.w} h={l.cage.h} attrs={{ "data-cage-behind": shut ? "shut" : "open" }} style={{ position: "absolute", left: l.cage.x, top: l.cage.y, zIndex: 1 }} />
+      <DrawnBox svg={shut ? look.cell({ w: l.cage.w, h: l.cage.h }) : look.cage({ w: l.cage.w, h: l.cage.h }, undefined, rods)} w={l.cage.w} h={l.cage.h} attrs={{ "data-cage-behind": shut ? "shut" : "open" }} style={{ position: "absolute", left: l.cage.x, top: l.cage.y, zIndex: 1 }} />
     </>
   );
 }
@@ -219,7 +222,7 @@ export function RoomBehind(props: { readonly model: Model; readonly dress: Dress
   return (
     // Its own layer, so nothing in it comes over the page; the stage is under it, where the shade's blur reads it.
     <div data-region="behind" data-behind={won === null ? "place" : "won"} aria-hidden="true" style={scene === null ? BEHIND : { ...BEHIND, ...litBy(scene.backdrop) }}>
-      {won !== null && <RoomWon won={won} dress={dress} box={box} />}
+      {won !== null && <RoomWon won={won} dress={dress} box={box} onStage />}
       <Pane at={at} radius={dress?.frame.radius ?? 0} page={`[data-region="${view === "board" ? "rest" : view}"]`} place={won === null ? placeOfStop(props.model) : null} foot={foot} ground={scene?.backdrop} comes={won !== null && moves && props.model.shell.back !== true} frozen={won !== null && view === "reward"} far={farOf(props.model, scene, at)} />
     </div>
   );

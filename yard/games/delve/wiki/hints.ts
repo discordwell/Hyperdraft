@@ -106,7 +106,7 @@ export const hints: Hints = {
     // course.snaps. The Great Tor's snap got through 18 times of 20.
     "You hit a foe that snaps back while no wall stands. Lay a wall left of your hits and it won't snap. Only the Den Mother snaps past walls.",
     // foes/stone.ts. A stranger: "my best card was gone".
-    "You hit the Risen Stone with your best card. The first card that hits it each turn sticks in it and does nothing, so let a weak one go first.",
+    "You hit the Risen Stone with your best card. The first card that hits it each turn sticks in it and does nothing, so let a weak one go first. At three stuck cards it breaks apart and dies.",
     // run.rest. The strongest player slept at 38 health on average, and raised a card at 69.
     "You sleep at a Rest when you are hardly hurt. Raise a card there for free, or burn one you don't want to draw again.",
     // run.trader. A stranger ended with 273 gold and had walked past two Stalls.

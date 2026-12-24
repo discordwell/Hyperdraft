@@ -95,7 +95,8 @@ export const hints: Hints = {
     beast_a2_vents: "Only your first two cards of a turn reach it. Open with your two largest scares, then see to bars and Block.",
     beast_a2_white: "Once he breaks he waits for the first card of your next turn, and pushes with 14, or 15 on Hard. Put those bars up the turn before.",
     beast_a2_quiet: "It takes your noise. Use cards whose words frighten, not their Loud.",
-    beast_a2_scp_914: "It works on the last card you aim at it. Look at its dial first: end with a good card on Fine and Very Fine, and with a poor one on Rough and Coarse.",
+    // Read off twenty decks played against it on Hard, each twice (2026-12-24): whoever was through by turn 5 lived, and of nine still in it on turn 8 seven were ended there.
+    beast_a2_scp_914: "Be quick. Each time its dial is on 1:1 it takes 8 Fright off itself, or lets out a Wrong Copy if you aimed at it. Bring your largest scares, and break it the first time round. On Fine and Very Fine aim a good card last, on Rough and Coarse a poor one.",
     beast_a2_copy: "It pushes 3 harder for each card you aim at anything else, from inside the cage too. Aim at it first, and give it a door of its own.",
     beast_a2_scp_049: "Play four cards in a row that fit his slip, quiet or Loud, and he makes no move. Read the slip before your first card.",
     beast_a2_patient: "It takes the card you aim at SCP-049, but your noise goes round it. In the cage only its extra push counts, so break it with no Fright to spare.",

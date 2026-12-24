@@ -329,25 +329,28 @@ const BIG_MOTH = ACT_THREE_THINGS.big_moth.nerve;
 
 const revealSpends: ModuleExample = {
   id: "reveal-spends",
-  title: `The Big Reveal at Hype ${SHOT} spends all ${SHOT} and frightens each Angle Grinder ${n("big_reveal", "scareLoose") + SHOT * n("big_reveal", "reveal")}; the Hype is 0, and stays 0`,
+  title: `The Big Reveal at Hype ${SHOT} opens the draw pile and takes nothing yet; a card taken from it costs ${n("big_reveal", "pickDraw")}, and the ${SHOT - n("big_reveal", "pickDraw")} left buys no more and stays`,
   teaches: [],
-  // A3 r1: one maker of Hype. The Yard's moths, since its floor and its read would run two guards in (2026-12-24).
   setup: room("a3_floodlights", [R(1), card("Reveal", "big_reveal"), B(1), D(1), S(1), R(2), S(2), B(2), D(2), S(3)], { Moth1: 1, Moth2: 2, Moth3: 3 }, { act: 3 }),
   script: [
     play("Shot1"),
     expect(shown("hype", SHOT)),
     play("Reveal"),
     expect(
-      shown("hype", 0),
-      left("Moth1", BIG_MOTH - n("big_reveal", "scareLoose") - SHOT * n("big_reveal", "reveal") - loudOf("big_reveal")),
-      left("Moth2", BIG_MOTH - n("big_reveal", "scareLoose") - SHOT * n("big_reveal", "reveal") - loudOf("big_reveal")),
-      said(`hypeSpent:${SHOT}/Reveal`),
+      shown("hype", SHOT),
+      hand("Reveal", "Bars1", "Duck1", "Surprise1"),
+    ),
+    choose("Bars2"),
+    expect(
+      shown("hype", SHOT - n("big_reveal", "pickDraw")),
+      hand("Bars1", "Duck1", "Surprise1", "Bars2"),
+      said(`hypeSpent:${n("big_reveal", "pickDraw")}/Reveal`),
     ),
     play("Duck1"),
     play("Bars1"),
     play("Surprise1", "Moth1"),
     end(),
-    expect({ check: "turn", is: 2 }, shown("hype", 0)),
+    expect({ check: "turn", is: 2 }, shown("hype", SHOT - n("big_reveal", "pickDraw"))),
   ],
 };
 

@@ -124,7 +124,7 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
   // Whose page it is stands first: what it does on a turn is what one came to see.
   const lines = [...linesOf(props.rows, hard)].sort((a, b) => Number(b.row.foe === props.me) - Number(a.row.foe === props.me));
   const last = Math.max(0, ...lines.map(lastTold)), lucky = lines.filter((l) => l.course.then !== undefined);
-  // Regression (Delve!'s Wolves at the Door, 2026-12-24): one of three wolves comes on turn 2 and each picks its moves, so the table
+  // Regression (three wolves in one fight, 2026-12-24): one of the three comes on turn 2 and each picks its moves, so the table
   // was one turn wide, with three empty rows. It is as wide as what is luck in it needs.
   const n = last === 0 ? 0 : Math.min(MOST_TURNS, Math.max(last, ...lucky.map((l) => lastTold(l) + LUCK_ROOM)));
   const turns = Array.from({ length: n }, (_, i) => i + 1);

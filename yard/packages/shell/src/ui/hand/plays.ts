@@ -256,26 +256,27 @@ const SEAM = 4;
 const placeAt = (places: readonly Spot[], x: number, y: number): Spot | undefined => places.findLast((s) => holds(s.rect, x, y)) ?? places.findLast((s) => holds(s.rect, x, y, SEAM));
 
 /**
- * Where a dragged card is, by the point of the page its middle is at (drag.ts `DragState`; an arrow's, by its own point):
- * over one of its places, the last given first; else over the one at the height of the finger it hangs clear of (`low`); over
- * the hand (null); with its middle on none, over the one that takes it under the `pointer` itself or just past it, for the open
- * table is everywhere else and never wins over a place (the owner's rule and its one line more, 2026-12-24, drag.ts); just past a
- * place (`reach`), the nearest, and one that is shut last of two as near; over the shut one the pointer is on, which sends it
- * home; over the open table (`TABLE`); or over nothing (null). A place that says itself how far it reaches past its edge
- * (`Place.near`) keeps to that; of the others only one that takes the card does, and only where the open table is none for it itself.
+ * Where a dragged card is, by the point of the page its middle is at (drag.ts `DragState`; an arrow's, by its own point): over
+ * one of its places, the last given first; else over the one at the height of the finger it hangs clear of (`low`); over the
+ * hand (null); with its middle on none, or on one that is shut, over the one that takes it under the `pointer` itself or just
+ * past it, for the open table is everywhere else and never wins over a place (the owner's rule and its one line more,
+ * 2026-12-24, drag.ts); just past a place (`reach`), the nearest, and one that is shut last of two as near; over the shut one
+ * the pointer is on, which sends it home; over the open table (`TABLE`); or over nothing (null). A place that says itself how
+ * far it reaches past its edge (`Place.near`) keeps to that; of the others only one that takes the card does, and only where
+ * the open table is none for it itself.
  */
 export function spotUnder(spots: readonly Spot[], hand: Rect, table: Rect, x: number, y: number, low: number | null = null, reach = SEAM, pointer: { readonly x: number; readonly y: number } | null = null): string | null {
   const own = spots.filter((s) => s.name !== TABLE);
   const under = placeAt(own, x, y) ?? (low === null ? undefined : placeAt(own, x, low));
-  if (under !== undefined) return under.id;
-  if (holds(hand, x, y)) return null;
   const shut = (s: Spot): boolean => s.does.t === "shut";
+  if (under !== undefined && !shut(under)) return under.id;
+  if (under === undefined && holds(hand, x, y)) return null;
   const further = (s: Spot): number => s.near ?? (own.length < spots.length || shut(s) ? 0 : reach);
   const close = (x: number, y: number): Spot | undefined => own.filter((s) => holds(s.rect, x, y, further(s))).sort((a, b) => past(a.rect, x, y) - past(b.rect, x, y) || Number(shut(a)) - Number(shut(b)))[0];
   const pointed = pointer === null || holds(hand, pointer.x, pointer.y) ? undefined : (placeAt(own.filter((s) => !shut(s)), pointer.x, pointer.y) ?? placeAt(own, pointer.x, pointer.y) ?? close(pointer.x, pointer.y));
   if (pointed !== undefined && !shut(pointed)) return pointed.id;
-  // With the pointer on a full one the card is not spent on the ground beside it: it goes home, and that one says why.
-  const by = close(x, y) ?? pointed;
+  // With its middle or the pointer on a full one the card is not spent on the ground beside it: it goes home, and that one says why.
+  const by = under ?? close(x, y) ?? pointed;
   if (by !== undefined) return by.id;
   const open = spots.find((s) => s.name === TABLE && holds(s.rect, x, y, PART_GAP));
   return open !== undefined ? open.id : holds(table, x, y) ? TABLE : null;

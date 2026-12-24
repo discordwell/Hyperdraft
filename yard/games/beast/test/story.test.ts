@@ -398,4 +398,14 @@ describe("the last boss", () => {
     for (const page of ["scp-079", "scp-035", "scp-682", "scp-2317", "scp-3125"]) expect(credits.map((c) => c.path)).toContain(`credits/entries/${page}`);
     expect(credits.find((c) => c.path === "credits/entries/antimemetics-division-hub")?.text).toMatch(/SCP-3125/);
   });
+
+  // 2026-12-24: soldiers and famous numbers took the places of the ordinary creatures, each with its line, and a number that leaves takes its line along.
+  it("credits every number a thing of the pack goes by, no other but the Shop's and the furnace's, and says so in the wiki's licence file", () => {
+    const entries = (story.strings ?? []).filter((s) => s.path.startsWith("credits/"));
+    const credited = entries.flatMap((s) => /^credits\/entries\/(scp-\d+)$/.exec(s.path)?.[1] ?? []);
+    const things = Object.values(game.content.enemies).flatMap((e) => (e.name.startsWith("●") ? ["scp-2521"] : /^SCP-\d+/.exec(e.name)?.[0].toLowerCase() ?? []));
+    expect([...new Set([...things, "scp-261", "scp-457"])].sort()).toEqual([...credited].sort());
+    const file = readFileSync(new URL("../wiki/LICENCE.md", import.meta.url), "utf8").replace(/\s+/g, " ");
+    expect(entries.filter((s) => !file.includes(`- ${s.text}`)).map((s) => s.path)).toEqual([]);
+  });
 });

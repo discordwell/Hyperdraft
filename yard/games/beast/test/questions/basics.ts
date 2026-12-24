@@ -13,7 +13,7 @@ import { BAG, fightId, trophyId } from "../../content/keys.ts";
 import { FREE_CARDS } from "../../mechanics/cage/bag-words.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import type { Proof, Proofs } from "../helpers/proof.ts";
-import { HP, WON, atBoss, board, cageOf, card, end, events, gold, hp, inFight, intent, many, now, onto, play, roomId, seen, take, thing, won } from "../helpers/proof.ts";
+import { HP, WON, atBoss, board, cageOf, card, choose, end, events, gold, hp, inFight, intent, many, now, onto, play, roomId, seen, take, thing, won } from "../helpers/proof.ts";
 
 /** A room of the pack on Regular, the deck drawn in its listed order, five a turn. */
 const fight = (room: ExampleSetup["case"], enemies: Readonly<Record<string, number>>, deck: readonly DeckEntry[]): ExampleSetup => ({ case: room, difficulty: "regular", hp: HP, gold: 0, deck, relics: [], flags: [], shuffles: [deck.map((d) => d.label)], picks: [], enemies });
@@ -438,12 +438,13 @@ export const PROOFS: Proofs = {
   },
   "hype-use": {
     says: "fact",
-    shows: "At 4 Hype Worth the Hype frightens 18 and not its 6, and The Big Reveal frightens each 16 and not its 4, and leaves none. Surprise! frightens 5 with Hype or without.",
+    shows: "At 4 Hype Worth the Hype frightens 18 and not its 6, Cool Down blocks 17 and not its 5, and leaves none, and The Big Reveal takes a card from the draw pile and leaves 1. Surprise! frightens 5 with Hype or without.",
     plays: [
       { setup: fight(roomId("a2_rot"), { Big: 1 }, // SCP-106 is behind the first card, and goes on to the Hype, which gives him no Fright to take twice.
       [card("Behind", "duck"), card("Box1", "unboxing"), card("Hype", "reaction_shot"), card("Box2", "unboxing"), card("Duck", "duck")]), script: [play("Box1", "Big"), now(...thing(0, { fright: 7 })), play("Hype"), now(seen("hype", 4)), play("Box2", "Big"), now(...thing(0, { fright: 7 + 6 + 3 * 4 + 1 }), seen("hype", 4))] },
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "reaction_shot"), card("Reveal", "big_reveal"), ...many(3, "Duck", "duck")]), script: [play("Hype"), play("Reveal"), now(...thing(0, { fright: 4 + 3 * 4 }), ...thing(1, { fright: 4 + 3 * 4 }), seen("hype", 0))] },
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "hype_man"), card("Quiet", "reaction_shot"), card("Surprise", "surprise"), card("Reveal", "big_reveal"), card("Duck", "duck")]), script: [play("Quiet"), play("Surprise", "G1"), now(...thing(0, { fright: 6 }), seen("hype", 4))] },
+      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "reaction_shot"), card("Cool", "cool_down"), ...many(3, "Duck", "duck")]), script: [play("Hype"), play("Cool"), now({ check: "block", is: 5 + 3 * 4 }, seen("hype", 0))] },
+      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "reaction_shot"), card("Reveal", "big_reveal"), ...many(3, "Duck", "duck"), card("Selfie", "selfie")]), script: [play("Hype"), play("Reveal"), choose("Selfie"), now(seen("hype", 4 - 3), { check: "hand", is: ["Duck1", "Duck2", "Duck3", "Selfie"] })] },
+      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "hype_man"), card("Quiet", "reaction_shot"), card("Surprise", "surprise"), card("Cool", "cool_down"), card("Duck", "duck")]), script: [play("Quiet"), play("Surprise", "G1"), now(...thing(0, { fright: 6 }), seen("hype", 4))] },
     ],
   },
   "hype-get": {
