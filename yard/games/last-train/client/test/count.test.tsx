@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
+import { fitting } from "../../content/keys.ts";
 import { asks, between, standing } from "../../test/helpers/road-stops.ts";
 import { waysOf } from "../stopnow.ts";
 import { attr, boxOf, drawnAt, tagsWith } from "./page-at.tsx";
@@ -30,6 +31,26 @@ describe("the train between fights", () => {
       const { x, y, w, h } = boxOf(said[0]!);
       expect(w, `${name}, ${form[0]}`).toBeGreaterThan(form[1].w / 4);
       expect([x + w > 0, x < form[1].w, y >= 0, y + h <= form[1].h], `${name}, ${form[0]}: ${JSON.stringify({ x, y, w, h })}`).toEqual([true, true, true, true]);
+    }
+  });
+});
+
+// Regression (a player's look, 2026-12-24): on a phone the shop's cards cover the train, and nothing there said how many
+// carriages she had while Flying Switch asked 220 to take one.
+describe("a fitting that is offered", () => {
+  const FITTINGS = ["flying_switch", "old_flatcar", "turnstile"] as const;
+  const shop = (money: number): GameState => {
+    const s = standing("shop", { money, train: { flatcars: 6 }, fittings: ["gravity_yard"] });
+    if (s.screen.screen !== "fence") throw new Error("no shop");
+    s.screen.stock.relics = FITTINGS.map((k) => ({ relic: fitting(k), price: 220, sold: false }));
+    return s;
+  };
+
+  it.each([["she can pay", 400], ["she can't pay", 100]])("says what it makes of the count, where it moves it: one %s", (_name, money) => {
+    for (const form of SIZES) {
+      const { markup } = at(shop(money), form);
+      const says = FITTINGS.map((k) => attr(tagsWith(markup, { "data-offer": `relic/${k}` })[0]!, "data-tip-line")!.split("\n").slice(1));
+      expect(says, form[0]).toEqual([["5 of 7 carriages now, 4 of 6 with it."], ["5 of 7 carriages now, 6 of 8 with it."], []]);
     }
   });
 });
