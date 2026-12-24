@@ -26,14 +26,17 @@ export type Marker = {
   words(...texts: readonly string[]): string[];
 };
 
-/** In a line written by hand: a link that stands already, or `[Name]`, which links by the name on a thing's face. */
+/** What stands under a name, or under an address: `name` is the one on its face. */
+export type Named = { readonly to: Address; readonly name: string; readonly act: number };
+
+/** In a line written by hand: a link that stands already; `[Name]`, which links by the name on a thing's face; or `[c:its_id]`, which says that name and links. */
 const WRITTEN = /\[\[[a-z]:[^|\]]+\|[^\]]+\]\]|\[([^[\]|]+)\]/g;
 
 /** The start of a sentence, where every word has a capital. */
 const OPENS = /(^|[.!?:]["”’)]?\s+)$/;
 
 /** `everyday`: what is called by a word of every day, "More": no name where it opens a sentence. */
-export function markerOf(goals: readonly Goal[], byName: ReadonlyMap<string, { readonly to: Address; readonly act: number }>, everyday: ReadonlySet<Address> = new Set()): Marker {
+export function markerOf(goals: readonly Goal[], byName: ReadonlyMap<string, Named>, everyday: ReadonlySet<Address> = new Set()): Marker {
   const plain = (text: string, self: Address | undefined, act: number): Marked => {
     let out = "";
     let at = 0;
@@ -49,9 +52,11 @@ export function markerOf(goals: readonly Goal[], byName: ReadonlyMap<string, { r
       let out = "";
       let at = 0;
       for (const m of text.matchAll(WRITTEN)) {
-        const [whole, name] = m;
-        const named = name === undefined ? undefined : byName.get(name);
-        out += plain(text.slice(at, m.index), self, act) + (name === undefined ? whole : named === undefined || named.to === self || named.act > act ? name : `[[${named.to}|${name}]]`);
+        const [whole, written] = m;
+        const named = written === undefined ? undefined : byName.get(written), byId = written !== undefined && /^[a-z]:\S+$/.test(written);
+        const name = named?.name ?? written;
+        // An id that is nobody's stays a link, so that the file's own check names it.
+        out += plain(text.slice(at, m.index), self, act) + (written === undefined ? whole : named === undefined ? (byId ? `[[${written}|${written}]]` : written) : named.to === self || named.act > act ? name : `[[${named.to}|${name}]]`);
         at = m.index + whole.length;
       }
       return out + plain(text.slice(at), self, act);
