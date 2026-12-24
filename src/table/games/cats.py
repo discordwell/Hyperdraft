@@ -460,9 +460,9 @@ def _taught(board: dict[str, Any]) -> dict[str, Any]:
     bowl takes. While you answer: the cats that win this trick for certain, and whether none can."""
     you, cards, marks = board["you"], board["cards"], board["marks"]
     if board["phase"] == "lead" and board["leader"] == "you":
-        plain = [c for c in you["hand"] if cards[c]["breed"] not in ("scrappy", "sneaky")]
-        return {"plain": max(plain, key=lambda c: marks[c]["couch"], default=None), "hidden": [c for c in you["hand"] if cards[c]["breed"] == "sneaky"],
-                "bowl_takes": max(0, E.FULL - you["counts"]["bowl"])}
+        plain = [c for c in you["hand"] if cards[c]["breed"] not in (E.SCRAPPY, E.SNEAKY)]
+        return {"plain": max(plain, key=lambda c: marks[c]["couch"], default=None), "hidden": [c for c in you["hand"] if cards[c]["breed"] == E.SNEAKY],
+                "bowl_takes": max(0, you["holds"] - you["counts"]["bowl"])}
     if board["phase"] != "answer" or board["leader"] == "you":
         return {}
     won = {}

@@ -2,7 +2,7 @@
 import type { Preview } from '../../here';
 import { changeAt, fatesOf, patched } from '../../kit/compare';
 import type { Beat, Move, Step, Who } from '../../types';
-import { BED_MS, COMING_MS, LAST_MS, blasts, comingOf, dies, known, other, standsAt, type BedAt, type Mats, type McBoard, type McCard } from './board';
+import { BED_MS, COMING_MS, LAST_MS, MOBS, blasts, comingOf, dies, known, other, standsAt, type BedAt, type Mats, type McBoard, type McCard } from './board';
 
 type Log = {
   is: string; id?: string; side?: Who; lane?: number; was?: number; target?: string; n?: number; left?: number; now?: number;
@@ -33,6 +33,16 @@ function into(board: McBoard, id: string, side: Who, place: string): Record<stri
 /** What a strike of `by` down a lane meets first when it is aimed at the base, as the rules say: a square of the column, or the player. */
 export const meets = (board: McBoard, by: Who, lane: number, striker?: McCard): string =>
   standsAt(board[other(by)], board[by].meets?.[striker?.keywords.includes('Climbs') ? 'climbs' : 'walks'][lane]) ?? board[other(by)].id;
+
+/** Whose armor takes its share of a strike of yours: of whoever it falls on in the end, and yours, if you strike a mob that strikes back. Three of
+ *  a sword on somebody in armor took nothing, and that was to be read only afterwards, on a heart that had stayed as it was (2026-12-24). */
+export function armored(board: McBoard, { kind, source, targets, placement }: Move, then: McBoard): Record<Who, boolean> {
+  if (kind !== 'strike' && kind !== 'hit') return { you: false, foe: false };
+  const { you, foe, cards } = board, lane = /^base(\d)$/.exec(placement ?? '')?.[1], victim = cards[targets[0]];
+  const falls = targets.includes(foe.id) || (lane !== undefined && meets(board, 'you', Number(lane), cards[source ?? '']) === foe.id) || then.foe.health < foe.health;
+  const back = kind === 'hit' && !!victim && MOBS.has(victim.kind) && !!victim.attack && !cards[you.gear.weapon ?? '']?.keywords.includes('Ranged');
+  return { you: you.armor > 0 && back, foe: foe.armor > 0 && falls };
+}
 
 /** What an event that is held up will do to whom it is aimed at, as one sees it of a move of one's own; null for anything else. */
 export function soonOf(board: McBoard, { kind, source, targets, board: after }: Step<McBoard>): Preview | null {

@@ -1,5 +1,5 @@
 {
-  "seed": 27,
+  "seed": 8,
   "later": "Do anything else you like, then end your turn.",
   "else": [
     { "say": "They fire, so let {card} take the hit and fire back.", "do": { "kind": "guard" } },
@@ -10,7 +10,7 @@
     { "say": "Drag {card} onto a boat you see, and you win when their Flagship sinks.", "do": { "kind": "fire" },
       "else": [{ "say": "You see none of their boats now, so spend Sonar on a shadow.", "do": { "kind": "look" } }] },
     { "say": "They see a boat that has fired, so drag {card} deeper to hide.", "do": { "kind": "dive", "card": "it" }, "or": [{ "kind": "dive" }] },
-    { "say": "Launch {card} as deep as your Flagship, where it can take a hit for it.", "do": { "kind": "launch", "at": "you.flagship_at" } },
+    { "say": "Launch {card} as deep as your Flagship, where it can take a hit for it.", "do": { "kind": "launch", "card": "you.stand_ins", "at": "you.flagship_at" } },
     { "say": "They fire, so let {card} take the hit and fire back.", "do": { "kind": "guard" }, "or": [{ "kind": "let" }, { "by": "foe", "kind": "end" }],
       "else": [{ "say": "Do anything else you like, then end your turn.", "do": { "kind": "end" } }] }
   ]

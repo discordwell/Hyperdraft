@@ -99,6 +99,13 @@ class Question(_Model):
     """The same in other words, those of somebody who does not know the game's own yet. Nothing shows them, the search finds by them."""
 
 
+class About(Question):
+    """What people ask about one card, or about two together, that its words leave open (`src/wiki/about`)."""
+
+    card: str = Field(min_length=1)
+    """The name on its face, where the question stands."""
+
+
 class ManualSection(_Model):
     id: str = Field(min_length=1)
     heading: str
@@ -145,6 +152,7 @@ class WikiPayload(_Model):
     cards: list[WikiCard]
     decks: list[WikiDeck]
     hints: Hints | None = None
+    about: list[About] = []
 
     @model_validator(mode="after")
     def _consistent(self) -> "WikiPayload":
@@ -157,6 +165,8 @@ class WikiPayload(_Model):
             faults.append(f"deck card {key.name} ({key.module}) has no card entry")
         for key in sorted({c.key for c in self.cards if not c.apart} - deck_keys, key=str):
             faults.append(f"card {key.name} ({key.module}) is in no served deck")
+        for name in sorted({a.card for a in self.about} - {k.name for k in card_keys}):
+            faults.append(f"what is asked about {name} has no card")
         slugs = [glossary_slug(g.term) for g in self.glossary]
         for entry, slug in zip(self.glossary, slugs):
             if not slug:

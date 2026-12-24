@@ -1,5 +1,5 @@
 {
-  "seed": 20186,
+  "seed": 2576,
   "later": "Do anything else you like, then end your turn.",
   "steps": [
     { "say": "Each turn you have three matches, so play {card}, who can break a door.", "do": { "kind": "play", "card": "Agent No-Name" } },
@@ -19,7 +19,7 @@
         { "say": "The guards’ hand lies here, so look at a card of it.", "do": { "kind": "open" } },
         { "say": "You cannot pay for this one, so turn back.", "do": { "kind": "back" } }
       ] },
-    { "say": "That was a lie and burned cards of yours, so draw one, because without cards you lose.", "do": { "kind": "draw" }, "or": [{ "kind": "end_turn" }],
-      "else": [{ "say": "That was a lie and burned cards of yours, so end your turn and draw in the next.", "do": { "kind": "end_turn" } }] }
+    { "say": "That was a lie, which burned your cards, so draw one, because without cards you lose.", "do": { "kind": "draw" }, "or": [{ "kind": "end_turn" }],
+      "else": [{ "say": "That was a lie, which burned your cards, so end your turn and then draw.", "do": { "kind": "end_turn" } }] }
   ]
 }

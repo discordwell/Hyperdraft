@@ -75,16 +75,19 @@ const isTrue = (told: Told, board: Board) => Object.entries(told.if ?? {}).every
   return typeof want === 'number' ? typeof is === 'number' && (want ? is >= want : is === 0) : is === want;
 });
 
+/** The card a move is made with: an attack or an ability of it has an id of its own ("b26:ability"). */
+const cardOf = (source: string) => source.split(':')[0];
+
 /** A line with the words that its braces stand for. */
 const filled = (say: string, board: Board, card?: string | null) => say.replace(/\{([^}]+)\}/g, (_, path: string) => {
-  const is = String(path === 'card' ? card : at(board, path));
+  const is = path === 'card' ? cardOf(String(card)) : String(at(board, path));
   return board.cards[is]?.name ?? is;
 });
 
 function isIt(what: string, id: string | null, boards: readonly Board[]): boolean {
   if (id === null) return false;
   return boards.some((board) => {
-    if (!/^(you|foe)\./.test(what)) return board.cards[id]?.name === what;
+    if (!/^(you|foe)\./.test(what)) return (board.cards[id] ?? board.cards[cardOf(id)])?.name === what;
     const here = at(board, what);
     return Array.isArray(here) ? here.includes(id) : here === id;
   });

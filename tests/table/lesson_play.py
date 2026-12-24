@@ -18,6 +18,7 @@ import json
 import random
 import re
 import sys
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
@@ -34,6 +35,7 @@ ENDS = ("end_turn", "end", "pass", "done")
 ASKED = "Answer this as you like."  # over a question that the lesson has no line for (``lesson-steps.ts``)
 
 
+@lru_cache(maxsize=None)  # as it was when a long count began
 def lesson_of(game: str) -> dict[str, Any]:
     return json.loads(client_source(f"games/{game}/lesson.json"))
 
@@ -62,6 +64,11 @@ def true(told: dict[str, Any], board: dict[str, Any]) -> bool:
     return all(type(here) is int and (here >= want if want else here == 0) if type(want) is int else here == want for here, want in stands)
 
 
+def card_of(board: dict[str, Any], source: Optional[str]) -> dict[str, Any]:
+    """The card a move is made with: an attack or an ability of it has an id of its own ("b26:ability")."""
+    return board["cards"].get(source) or board["cards"].get(str(source).split(":")[0]) or {}
+
+
 def _is(what: str, id: Optional[str], boards: Iterable[dict[str, Any]]) -> bool:
     if id is None:
         return False
@@ -70,7 +77,7 @@ def _is(what: str, id: Optional[str], boards: Iterable[dict[str, Any]]) -> bool:
             here = _at(board, what)
             if id in (here if isinstance(here, (list, tuple)) else [here]):
                 return True
-        elif board["cards"].get(id, {}).get("name") == what:
+        elif card_of(board, id).get("name") == what:
             return True
     return False
 
@@ -129,7 +136,7 @@ def says(lesson: dict[str, Any], at: int, board: dict[str, Any], open_moves: lis
         fits, said = [m for m in open_moves if meets(one["do"], m, [board], it=it)], one["say"]
         if fits and "{card}" in said:
             fits = [m for m in fits if m.source == fits[0].source]
-            said = said.replace("{card}", board["cards"][fits[0].source]["name"])
+            said = said.replace("{card}", card_of(board, fits[0].source)["name"])
         if fits:
             return re.sub(r"\{([^}]+)\}", lambda path: _named(board, _at(board, path[1])), said), fits
     return lesson["later"] if any(m.kind.startswith("end") for m in open_moves) else ASKED, []

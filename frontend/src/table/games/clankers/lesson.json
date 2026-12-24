@@ -1,5 +1,5 @@
 {
-  "seed": 86,
+  "seed": 33,
   "decks": { "you": "forge", "foe": "mirth" },
   "before": [{ "kind": "keep" }],
   "later": "Do anything else you like, then end your turn.",
