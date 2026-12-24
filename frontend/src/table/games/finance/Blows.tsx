@@ -41,6 +41,7 @@ export function outOfCard(draw: string, pile?: HTMLElement | null): DOMRect | un
   return was;
 }
 
+const sized = (it: HTMLElement, px: number) => Object.assign(it.style, { width: `${px}px`, margin: `${-px / 2}px 0 0 ${-px / 2}px` });
 /** It flies there, and rings: it hops on its feet with the hammer, waves go out from it on both sides, and then it is off. */
 function ring(box: HTMLElement, clock: HTMLElement, from: string, to: string, as: number, off: number, ms: number) {
   const all = ms + RINGS_MS + 170, at = (after: number) => (ms + after) / all, strokes = Math.round(RINGS_MS / 38), [x] = to.split(' ');
@@ -52,6 +53,7 @@ function ring(box: HTMLElement, clock: HTMLElement, from: string, to: string, as
   const waves = box.querySelector<HTMLElement>('.fi-rings')?.cloneNode(true) as HTMLElement | undefined;
   if (!waves) return;
   waves.hidden = false;
+  sized(waves, clock.offsetWidth * 1.27);
   fly(box, waves, [0, 1, 2].flatMap((i): Keyframe[] => [{ translate: to, scale: '.72', opacity: 1, offset: i / 3 }, { translate: to, scale: '1.2', opacity: 0, offset: (i + 0.96) / 3 }]), { duration: RINGS_MS, delay: ms, fill: 'none' });
 }
 
@@ -65,6 +67,7 @@ function hurl(box: HTMLElement, draw: string, start: DOMRect, painted: boolean, 
     it.src = s.src;
     it.style.aspectRatio = `${s.w} / ${s.h}`;
     box.append(it);
+    if (rings) sized(it, Math.min(it.offsetWidth, goal.height * 0.75)); // he is seen beside it, on a phone too
     const { offsetWidth: w, offsetHeight: h } = it, as = painted && w && h ? Math.min(start.width / w, start.height / h) : 0.9; // as large as it was painted
     const from = `${start.left + start.width / 2 - base.left}px ${start.top + start.height / 2 - base.top}px`, x = goal.left + goal.width / 2 - base.left + (rings ? ear * Math.min(goal.width * 0.3, w * 0.62) : 0), y = goal.top + (draw === 'riptide' ? goal.height * 0.8 : rings ? goal.height * 0.12 : Math.min(goal.height * 0.42, 130)) - base.top, to = `${x}px ${y}px`; // water comes to his feet
     if (rings) return ring(box, it, from, to, as, y - h * 0.9, ms);

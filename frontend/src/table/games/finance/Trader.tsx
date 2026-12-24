@@ -140,9 +140,10 @@ function signed(it: HTMLElement, signs: HTMLElement[], wait: number, pan: number
 function useChanges(own: MutableRefObject<HTMLElement | null>, air: MutableRefObject<HTMLSpanElement | null>, id: string, ghost: boolean, signs: string[], rest: boolean, awake: boolean, u: number) {
   const { table } = usePlay<FinanceBoard>(), was = useRef<{ signs: string[]; rest: boolean } | null>(null), rings = table.beat?.kind === 'wake' && list(table.beat.targets).includes(id);
   useLayoutEffect(() => {
+    if (table.lookingBack) return;
     const it = own.current?.closest<HTMLElement>('.fi-trader'), before = was.current;
     was.current = ghost ? null : { signs, rest };
-    if (ghost || !before || !it || table.lookingBack) return;
+    if (ghost || !before || !it) return;
     const pan = it.offsetLeft / (it.closest<HTMLElement>('.fi')?.offsetWidth || 1) - 0.4, theirs = it.dataset.who === 'foe', moves = !still() && typeof air.current?.animate === 'function';
     const gets = signs.flatMap((k, i) => (before.signs.includes(k) ? [] : [{ k, sign: it.querySelectorAll<HTMLElement>('.fi-sign')[i] }]));
     signed(it, gets.map(({ sign }) => sign), 0, pan, theirs);
