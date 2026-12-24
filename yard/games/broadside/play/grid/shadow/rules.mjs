@@ -141,9 +141,9 @@ export function refuses(s, id) {
         for (let b = 0; b < 6; b++) if (poor || !at(b)) no(b, poor ?? (s.bays[b]?.what !== 'gun' ? 'No loaded gun there' : s.seal === 1 ? 'Her bays are sealed' : SHUT[shutBy(s, b)] ?? 'That bay sleeps'))
       }
       else if (K.order === 'lanes') {
-        const shut = (K.around ? [2, 0, 1, 3] : [2]).filter((way) => poor || !to.includes(`off${way}`)).map((way) => [way, poor ?? (s.hand.length < 2 ? 'No other card in your hand' : lain(s, way))])
+        const shut = [2, 0, 1, 3].filter((way) => poor || !to.includes(`off${way}`)).map((way) => [way, poor ?? (s.hand.length < 2 ? 'No other card in your hand' : lain(s, way))])
         for (const [way, says] of shut) for (const at of lanes(s, way).flat()) list.push({ to: { cell: at }, why: says })
-        for (let b = 0; b < 6; b++) no(b, !poor && to.length ? `This goes on the spaces ${K.around ? 'beside' : 'behind'} her` : shut[0][1])
+        for (let b = 0; b < 6; b++) no(b, !poor && to.length ? 'This goes on the spaces beside her' : shut[0][1])
       }
       else if (K.order !== 'foe') { if (poor || !to.length) for (let b = 0; b < 6; b++) no(b, why) } else for (let b = 0; b < 6; b++) no(b, poor ?? 'This goes on a foe')
     }

@@ -28,7 +28,7 @@ export const VALUES = {
   // guesses, until the players hand has counted what got another job on 23 December
   torpedo2: 0.5, guard: 0.5, guard2: 0.7,
   spread: 0.8, spread2: 0.9,
-  roll: 0.3, roll2: 0.5, jettison: 0.3, jettison2: 0.6, seam: 0.3, seam2: 0.5,
+  roll: 0.3, roll2: 0.5, jettison: 0.6 /* two of them, 48 matches an act: 1.7, 0.8 and 1.8 */, jettison2: 0.9 /* 3.0, 0.9 and 1.9 */, seam: 0.3, seam2: 0.5,
   loose: 0.3, loose2: 0.5,
 }
 /** What a part is for: the plans whose cards it works with. One that is not here is worth the same in every deck. */

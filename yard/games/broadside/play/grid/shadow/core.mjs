@@ -253,7 +253,7 @@ const flights = (s) => [s.deck, s.pile].flatMap((l) => l.filter((id) => CARDS[id
 export function marksOf(s, id) {
   const K = CARDS[id], now = plain(id)
   if (K.order === 'foe') return [...(s.him && !s.him.grip && between(s) <= K.within && hangs(s) ? ['him'] : []), ...s.foes.filter((f) => FOES[f.kind].go && f.held < K.turns && !f.hook && away(s, f) <= K.within).map(fid), ...(s.him?.ships ?? []).filter((q) => (q.held ?? 0) < K.turns && !q.hook && !inRubble(s, q.x, q.y) && away(s, q) <= K.within).map((q) => `s${q.id}`)]
-  if (K.order === 'lanes') return s.hand.length > 1 ? (K.around ? [2, 0, 3, 1] : [2]).filter((way) => laneOf(s, way)).map((way) => `off${way}`) : []
+  if (K.order === 'lanes') return s.hand.length > 1 ? [2, 0, 3, 1].filter((way) => laneOf(s, way)).map((way) => `off${way}`) : []
   if (K.order === 'wheel') return s.helm ? [] : ['w-1', 'w1'].filter((w) => swings(s, Number(w.slice(1))))
   if (K.order === 'gun') { const all = [0, 1, 2, 3, 4, 5].filter((b) => unbolted(s, b)); return K.side ? [0, 3].filter((q) => all.some((b) => b >= q && b < q + 3)).map((q) => `guns${q}`) : all.map((b) => `gun${b}`) }
   if (now === 'scramble') return flights(s).length ? ['me'] : []
@@ -297,7 +297,7 @@ export function lay(s, i, b, at, far = 1) {
   else if (now === 'rerun') s.rerun = 1
   else if (now === 'seam') s.seam = K.open
   else if (now === 'loose') { const b = Number(at.at(-1)); unbolts(s, K.side ? [b, b + 1, b + 2] : [b]) }
-  else if (now === 'jettison') { s.thrown = { way: Number(at.slice(3)), n: s.hand.length }; s.pile.push(...s.hand.filter((q) => !q.part).map((q) => q.id)); s.hand = [] }
+  else if (now === 'jettison') { s.thrown = { way: Number(at.slice(3)), n: s.hand.length }; (K.back ? s.pile : s.gone).push(...s.hand.filter((q) => !q.part).map((q) => q.id)); s.hand = [] }
   else if (now === 'seal') s.seal = K.opens ? 2 : 1 // 2: her bays open all the same
   else if (now === 'roll') rolls(s, K)
   else if (now === 'hold') s.aim = K.stays ? 2 : 1 // 2: what fires next turn stays loaded

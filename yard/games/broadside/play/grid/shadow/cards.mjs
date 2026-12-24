@@ -35,7 +35,7 @@ export const CARDS = {
   over: { cost: 2, order: 'wheel' }, // once a fight
   seal: { cost: 1, order: 'me', armor: 3 }, // armor: so much more on every side of her this turn, and nothing leaves her bays
   roll: { cost: 0, order: 'me' }, // her port and her starboard bays change places, with all that lies in them (core.mjs, rolls)
-  jettison: { cost: 1, order: 'lanes', hits: 2, within: 3 }, // every other card of the hand flies out behind her before the torpedoes run, and each brings so much to the first foe within so many spaces (ships.mjs, scraps)
+  jettison: { cost: 1, order: 'lanes', hits: 2, within: 3 }, // every other card of the hand flies out of one side of her before the torpedoes run, each brings so much to the first foe within so many spaces (ships.mjs, scraps), and is gone for the fight. (As first made it went out of her stern alone, and the cards to the pile: nobody worth a hand of cards lies there)
   seam: { cost: 1, order: 'me', open: 1 }, // open: what is hit this turn is not whole again in the next, and armor that was used up there stays used up (core.mjs, keeps)
   loose: { cost: 0, order: 'gun' }, // a loaded gun leaves its bay at once and is a small ship, `cannon` below: it goes off out there when she fires, and an order loads it again (ships.mjs, unbolts and shotFrom)
   hold: { cost: 1, order: 'me', reach: 8, adds: 1 }, // no Fire this turn, but each loaded gun stops one torpedo or small ship at its side (core.mjs, parried); next turn every gun reaches so far and brings so much more. (Until 23 December what fired then stayed loaded: ordered in 2 of 100 turns in which it lay open, for he is seldom where her guns reach)
@@ -74,7 +74,7 @@ up('ahead', { pushes: 2 }) // a ram does not stop her: she pushes him on, and ev
 up('over', { cost: 1 })
 up('seal', { opens: 1 }) // what lies in her bays leaves all the same
 up('roll', { reloads: 1 }) // and every empty gun comes round loaded, for no order
-up('jettison', { around: 1 }) // out of any side of her
+up('jettison', { back: 1 }) // what was thrown goes to the pile
 up('seam', { open: 2 }) // and so on, for as long as something hits there again in every turn
 up('loose', { side: 1 }) // every loaded gun of one side
 up('hold', { stays: 1 }) // and what fires then stays loaded

@@ -16,7 +16,7 @@
 | `card:<uid>:<bay>` | lays a ship, a torpedo, a mine or a gun on a bay. It leaves when the turn ends; flights that "leave at once" are out at once, and can be sent in the same turn | the bay is open and empty |
 | `card:<uid>:<foe id>` | an order card for a foe (Grapple); `card:<uid>:him` on the other great ship | at once |
 | `card:<uid>:me` | an order card for her or for all (Scramble, Recall, Again, Run Again, Full Burn, Barrel Roll, No Time to Weld) | at once |
-| `card:<uid>:off<way>` | Jettison, out of one of her sides: 2 astern, and with the (+) 0 ahead, 1 to starboard, 3 to port. `to: { cells }`, the spaces it can fly through | the hand goes to the pile at once, and flies out when the turn ends |
+| `card:<uid>:off<way>` | Jettison, out of one of her sides: 0 ahead, 1 to starboard, 2 astern, 3 to port. `to: { cells }`, the spaces it can fly through | the hand goes to `gone` at once, with the (+) to the pile, and flies out when the turn ends |
 | `card:<uid>:w-1`, `w1` | Swing Now, to port or to starboard | at once |
 | `card:<uid>:gun<bay>`, `card:<uid>:guns0`, `guns3` | Loose Cannon: the loaded gun of that bay is out at once as a ship of the kind `cannon`; with the (+) all of her port side or of her starboard side. `to: { own }`, the bays they leave | at once |
 | `load:s<id>` | such a gun is loaded where it lies, for an order. `to: { id }` | at once |

@@ -232,7 +232,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "loose-lost", q: "If my loose gun is destroyed, is the gun gone for good?", a: `No, for this fight only. Then its card is in your deck again. ${card("loose")} itself is in the pile and comes round again in this fight.`, also: ["do I lose my Gun with Loose Cannon", "what happens when a loose gun is sunk", "does Loose Cannon use up the gun"] },
   ],
   "c:jettison": [
-    { id: "jettison-back", q: "Do the cards I throw out with Jettison come back?", a: `Yes. They go to the pile like a card you have laid, and come round again with the rest of the deck. Only what a part has put into your hand is gone.`, also: ["does Jettison lose my cards for good", "where do the cards go that I throw overboard", "is my hand empty after Jettison"] },
+    { id: "jettison-back", q: "Do the cards I throw out with Jettison come back?", a: `No, they are lost for this fight. In the next one all of them are in your deck again. With ${card("jettison2")} they go to the used pile, like a card you have laid.`, also: ["does Jettison lose my cards for good", "where do the cards go that I throw overboard", "is my hand empty after Jettison"] },
   ],
   "c:seam": [
     { id: "seam-one-turn-off", q: "With No Time to Weld+, does it stay open if I miss a turn?", a: `No. ${card("seam2")} keeps open only what you hit again in every turn. After one turn without a hit a small ship is whole, and so is his armor on that side.`, also: ["how long does No Time to Weld+ last", "when does his armor come back after No Time to Weld", "do I have to hit the same ship every turn"] },

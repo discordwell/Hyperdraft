@@ -10,7 +10,6 @@ export const LIES = {
   her: ['On her', () => 'It works at once and takes no bay.'],
   gun: ['On a loaded gun', () => 'It goes out of its bay at once.'],
   guns: ['On the loaded guns of a side', () => 'They go out of their bays at once.'],
-  behind: ['On the spaces behind her', (n) => `It works when the turn ends, and reaches ${n} spaces.`],
   around: ['Beside her, on any side', (n) => `It works when the turn ends, and reaches ${n} spaces.`],
   swing: ['On the side she swings to', () => 'It works at once and takes no bay.'],
   part: ['On her hull', () => 'It sits at one of her six bays and works in every fight.'],
