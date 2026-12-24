@@ -11,9 +11,9 @@ def one(seed,d):
     def sense(m,moves,told):
         b=m.board(); k=n[0]; n[0]+=1; t=b['trick']; T=total(b)
         if k==0:
-            if b['leader']!='foe' or 'takes both' not in told or (b['cards'][t['lead']]['breed']=='sneaky'): raise No('first')
+            if b['leader']!='foe' or 'takes both' not in told or (b['cards'][t['lead']]['breed']=='sneaky'): raise No('first '+b['leader']+' '+(b['cards'][t['lead']]['breed'] if t and t['lead'] else 'x')+' '+told[:20])
         elif k==1:
-            if b['phase']!='lead' or b['leader']!='you' or T!=[2,0]: raise No('second')
+            if b['phase']!='lead' or b['leader']!='you' or T!=[2,0]: raise No(f'second {T} {b["phase"]} {b["leader"]} '+'')
         elif k==2:
             if b['phase'] not in ('lead','answer') or T not in ([4,0],[2,2]): raise No('third')
     try:

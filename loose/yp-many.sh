@@ -1,1 +1,0 @@
-S="-F $HOME/.ssh/$WORKERS"; for sd in 7:desk 5:desk 9:desk 13:desk 5:phone; do n=${sd/:/-}; ssh $S worker1 "mkdir -p /tmp/yp$n && cd /tmp/yp$n && (WHY=1 timeout 560 node ~/tools/ygplay2.mjs yugioh ${sd#*:} 8335 60 ${sd%:*}) 2>&1" > /tmp/yp-$n.log & done; wait

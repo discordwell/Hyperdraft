@@ -1,1 +1,43 @@
 far: three heavy things run on machine 1, yours waits for a place
+Dragapult 5 won 0 and 0 of 8, idle 2, asked 0, found False
+Dragapult 55 won 0 and 0 of 8, idle 2, asked 0, found False
+Charizard 88 won 8 and 3 of 8, idle 2, asked 0, found True
+Dragapult 85 won 8 and 7 of 8, idle 2, asked 0, found True
+Festival 110 won 5 and 1 of 8, idle 2, asked 0, found False
+Dragapult 110 won 1 and 0 of 8, idle 2, asked 0, found False
+Charizard 122 won 8 and 7 of 8, idle 2, asked 0, found True
+Dragapult 122 won 0 and 0 of 8, idle 2, asked 0, found False
+Dragapult 128 won 8 and 2 of 8, idle 2, asked 0, found True
+Charizard 128 won 0 and 0 of 8, idle 2, asked 0, found True
+Dragapult 195 won 8 and 3 of 8, idle 2, asked 0, found True
+Festival 216 won 8 and 8 of 8, idle 2, asked 0, found True
+Festival 224 won 8 and 6 of 8, idle 3, asked 0, found False
+Dragapult 219 won 1 and 2 of 8, idle 2, asked 0, found True
+Charizard 222 won 7 and 5 of 8, idle 2, asked 0, found True
+Dragapult 225 won 8 and 2 of 8, idle 2, asked 0, found True
+Charizard 233 won 0 and 0 of 8, idle 2, asked 0, found False
+Dragapult 233 won 8 and 4 of 8, idle 2, asked 0, found False
+Dragapult 239 won 8 and 5 of 8, idle 2, asked 0, found False
+Charizard 234 won 8 and 2 of 8, idle 2, asked 0, found False
+Dragapult 245 won 8 and 6 of 8, idle 2, asked 0, found False
+Chien-Pao 234 won 8 and 5 of 8, idle 2, asked 0, found False
+Dragapult 254 won 8 and 6 of 8, idle 2, asked 0, found True
+Dragapult 256 won 0 and 1 of 8, idle 2, asked 0, found True
+Dragapult 262 won 0 and 1 of 8, idle 3, asked 0, found False
+Dragapult 277 won 0 and 0 of 8, idle 2, asked 0, found False
+Festival 274 won 0 and 0 of 8, idle 2, asked 0, found False
+Dragapult 283 won 4 and 2 of 8, idle 2, asked 0, found False
+Dragapult 307 won 8 and 3 of 8, idle 2, asked 0, found True
+Dragapult 298 won 8 and 1 of 8, idle 2, asked 0, found False
+Chien-Pao 330 won 8 and 3 of 8, idle 2, asked 0, found False
+Festival 333 won 8 and 8 of 8, idle 2, asked 0, found False
+Charizard 333 won 0 and 0 of 8, idle 2, asked 0, found False
+Dragapult 377 won 0 and 0 of 8, idle 2, asked 0, found False
+Charizard 377 won 0 and 2 of 8, idle 2, asked 0, found True
+Charizard 400 won 8 and 5 of 8, idle 2, asked 0, found False
+Dragapult 400 won 0 and 1 of 8, idle 2, asked 0, found False
+Charizard [("ValueError('coin')", 201), ('nothing to do for step 1: Choose {card} to fight first, and it stands ', 59), ('the match is over before step 1: Choose {card} to fight first, and it ', 51), ('nothing to do for step 3: Touch the red Ability of {card}, which puts ', 32), ('nothing to do for step 5: Drag the attack of {you.active} onto their P', 26), ('nothing to do for step 4: Energy stays on a Pokémon, so give {you.acti', 14), (None, 9), ('nothing to do for step 2: Give {you.active} an Energy card, which you ', 8)]
+Chien-Pao [("ValueError('coin')", 201), ('the match is over before step 1: Choose {card} to fight first, and it ', 68), ('nothing to do for step 1: Choose {card} to fight first, and it stands ', 34), ('nothing to do for step 5: Drag the attack of {you.active} onto their P', 31), ('nothing to do for step 3: Touch the red Ability of {card}, which puts ', 28), ('nothing to do for step 4: Energy stays on a Pokémon, so give {you.acti', 16), ('nothing to do for step 2: Give {you.active} an Energy card, which you ', 11), ('the match is over before step 3: Touch the red Ability of {card}, whic', 8)]
+Festival [("ValueError('coin')", 201), ('the match is over before step 1: Choose {card} to fight first, and it ', 64), ('nothing to do for step 1: Choose {card} to fight first, and it stands ', 41), ('nothing to do for step 3: Touch the red Ability of {card}, which puts ', 34), ('nothing to do for step 5: Drag the attack of {you.active} onto their P', 30), ('nothing to do for step 4: Energy stays on a Pokémon, so give {you.acti', 13), ('nothing to do for step 2: Give {you.active} an Energy card, which you ', 10), (None, 5)]
+Dragapult [("ValueError('coin')", 201), ('nothing to do for step 1: Choose {card} to fight first, and it stands ', 78), ('nothing to do for step 3: Touch the red Ability of {card}, which puts ', 36), ('nothing to do for step 5: Drag the attack of {you.active} onto their P', 25), ('the match is over before step 1: Choose {card} to fight first, and it ', 22), (None, 21), ('nothing to do for step 2: Give {you.active} an Energy card, which you ', 8), ('nothing to do for step 4: Energy stays on a Pokémon, so give {you.acti', 7)]
+done

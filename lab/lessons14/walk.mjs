@@ -20,6 +20,19 @@ const look = () => page.evaluate(() => {
 const hit = (a) => ({ x: a.x, y: a.hand ? Math.min(a.top + a.h * .3, H - 30) : a.y })
 const press = async (p) => { if (!phone) await page.mouse.move(p.x, p.y, { steps: 4 }); await wait(120); await point('down', p.x, p.y); await wait(60); await point('up', p.x, p.y) }
 await page.goto(`${base}/draft/${game}`); await page.waitForSelector('.t-learn', { timeout: 90000 }); await wait(1200); await page.locator('.t-learn').first().click()
+if (game === 'draft') { // through the packs by the server's own door, then the first match on the page
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('hyperdraft:table:lesson') ?? '{}').draft, null, { timeout: 60000 }); await wait(1500); await shot('first pack')
+  const to = await page.evaluate(async () => {
+    const id = JSON.parse(localStorage.getItem('hyperdraft:table:lesson')).draft, at = `/api/draft/${id}`, ask = async (what, body) => { const r = await fetch(at + what, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error(`${what} ${r.status} ${await r.text()}`); return r.json() }
+    let run = await ask('')
+    for (let i = 0; i < 60 && run.phase === 'pick'; i++) {
+      const worth = (n) => { const c = run.cards[n] ?? {}, own = (c.colors ?? []).every((x) => 'WG'.includes(x)); return (own ? 10 : 0) + (/Creature/.test(c.line) ? 5 : 0) - Math.abs((c.value ?? 3) - 3) }
+      run = await ask('/pick', { made: run.picks.made, cards: [...run.pack].sort((a, b) => worth(b) - worth(a)).slice(0, run.take) })
+    }
+    await ask('/deck', run.suggested); return (await ask('/play', {})).match
+  })
+  console.log('the first match', to); await page.goto(`${base}/play/${to}`)
+}
 await page.waitForSelector('.t-lesson', { timeout: 60000 }); await wait(2600)
 let last = '', same = 0
 for (let i = 0; i < 90; i++) {

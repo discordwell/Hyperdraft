@@ -1,3 +1,0 @@
-✓ built in 18.83s
-left running on worker1, log /tmp/far-hearthstone.log there
-done

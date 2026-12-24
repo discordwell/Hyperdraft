@@ -1,8 +1,0 @@
-type check: exit 0
- Test Files  71 passed (71)
-      Tests  575 passed | 1 skipped (576)
-   Duration  75.68s (transform 20.00s, setup 11.98s, collect 23.44s, tests 111.47s, environment 23.32s, prepare 7.99s)
- Test Files  71 passed (71)
-      Tests  679 passed (679)
-   Duration  50.37s (transform 31.11s, setup 33.18s, collect 52.13s, tests 109.13s, environment 72.31s, prepare 21.85s)
-whole output: /tmp/client-tests-CbcQT7

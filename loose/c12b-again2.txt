@@ -1,0 +1,4 @@
+71 played then: ['send c4', 'fight', 'block c47 c4', 'hold', 'run c39', 'yard c62 c9', 'run c40', 'yard c28 c9']
+    0 ['run c39', 'run c40', 'yard c62 c8', 'yard c18 c4', 'send c8', 'send c4', 'send c9', 'fight']
+    1 ['run c39', 'run c40', 'yard c18 c4', 'yard c62 c4', 'send c8', 'send c4', 'fight']
+    2 ['run c39', 'run c40', 'yard c62 c8', 'yard c18 c4', 'send c8', 'send c4', 'send c9', 'fight']

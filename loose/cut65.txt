@@ -3,3 +3,11 @@ changed on the server: src/table/guides/pokemon/dragapult.md src/wiki/cats.py sr
 older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
 0 names gone from all of src/cards
 matches: pokemon phone depths desk scp phone
+type check: exit 0
+      Tests  2084 passed (2084)
+3685 tests dealt:
+1843 passed in 286.31s (0:04:46)
+1841 passed, 1 skipped in 156.69s (0:02:36)
+1202 passed, 44 skipped in 230.39s (0:03:50)
+matches: 3 of 3, threw: 0, broke: 0
+12:40

@@ -1,0 +1,2 @@
+import { it } from 'vitest';
+it('x', () => { const d = document.createElement('div'); d.innerHTML='<b>4</b>'; const w=document.createTreeWalker(d, NodeFilter.SHOW_TEXT); const t=w.nextNode(); const r=document.createRange(); if(t) r.selectNodeContents(t); console.log('T', t?.nodeValue, r.toString(), r instanceof Range, Object.getOwnPropertyNames(DOMRect.prototype), new DOMRect(1,2,3,4).width, typeof r.getBoundingClientRect); });
