@@ -147,8 +147,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   stepsOver: { ms: 780, aim: "none", at: (t) => ({ up: leap(t, 60, 700, 0.55), tip: -0.3 * swell(t, 40, 360, 740), tall: 1 + 0.12 * swell(t, 0, 340, 740) }) },
   // SCP-4743: the foremost of its balloons bursts, and the rest shrink back from the scream (fodder/balloons.ts).
   pops: { ms: 640, aim: "none", at: (t) => ({ flees: 0.4 * trip(t, 0, 60, L, 520), up: 0.09 * trip(t, 40, L - 40, L + 40, 640), across: 0.05 * trip(t, 40, L - 40, L + 40, 640), eyes: 1 + 0.5 * trip(t, 0, 60, L, 600) }) },
-  // A pin starts as the ball goes in, and goes over; it stays down for as long as it is still there (fodder/king.ts).
-  topples: { ms: 1100, aim: "none", at: (t) => ({ up: leap(t, 0, L, 0.07) + leap(t, 520, 640, 0.02), own: ease(t, 150, 520) }) },
+  // A pin starts as the ball goes in; how it goes over is its going out of the fight (`GOES_OVER`).
+  topples: { ms: 700, aim: "none", at: (t) => ({ up: leap(t, 0, L + 80, 0.07) }) },
   // SCP-3198 lets go with everything it has at whoever stands before it (fodder/scout.ts).
   shoots: { ms: 760, aim: "none", at: (t) => ({ attack: trip(t, 40, 130, 600, 740), across: 0.055 * trip(t, 40, 200, 560, 760) }) },
   // SCP-1661 is down over the bars as they go up, two turns of the pliers, and off with half of them in a neat bundle (fodder/scrap.ts).
@@ -220,7 +220,7 @@ export const GOES_OVER = "goesOver";
 export const GOES_OVER_MS = 1500;
 /** When what sweeps them comes, in ms. */
 const SWEPT = 980;
-const goesOver: FoeAct = { ms: GOES_OVER_MS, aim: "none", at: (t) => ({ up: leap(t, 0, L, 0.07), own: ease(t, 150, 520), across: 14 * (max(0, t - SWEPT) / (GOES_OVER_MS - SWEPT)) ** 2 }) };
+const goesOver: FoeAct = { ms: GOES_OVER_MS, aim: "none", at: (t) => ({ up: leap(t, 0, L, 0.07), own: min(1, t / GOES_OVER_MS), across: 14 * (max(0, t - SWEPT) / (GOES_OVER_MS - SWEPT)) ** 2 }) };
 
 /**
  * SCP-939 comes for him through the air (2026-12-24): one leap for each Loud card he played, and each lands by itself. The

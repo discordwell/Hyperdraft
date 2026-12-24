@@ -219,7 +219,7 @@ export const pin: Build = kit => {
   // Each has another side to the front.
   const side = [0, .5, -.7, 1.1][which]!; one.rotation.y = side;
   const dt = clock(), lean = new Spring(), sway = new Spring();
-  let round = which * 1.7, went: number | null = null, lies = -99;
+  let round = which * 1.7;
   // Which way each goes over, and how late: no two do it alike.
   const falls = [{ way: 2.9, late: .03 }, { way: .18, late: .1 }, { way: 3.4, late: 0 }, { way: -.25, late: .15 }][which]!;
   /** Tipped on the edge of its foot by `tip`, the way `way` goes round it. */
@@ -241,12 +241,11 @@ export const pin: Build = kit => {
     const wobble = sway.to(max(hit * .34, 0), d, 16, .55), shakes = braced * .035 * sin(time * 27 + which) + rattles * .085 * sin(time * 41 + which * 2) + runs * .3 * sin(time * 24 + which * 2) + pens * .02 * sin(time * 3 + which * 2) + shoves * .12 * heave(time * 1000);
     const back = lean.to(.2 * braced * (1 - blow) + .12 * rattles * (1 - blow) - .52 * blow + sleeps * [.17, -.15, .16, -.18][which]! - .2 * shoves * heave(time * 1000), d, 30, .45);
     const jump = 13 * 4 * blow * (1 - blow) + 1.6 * blow + 3 * abs(sin(hop * PI)) * (hop > 0 ? 1 : 0) + 3.4 * runs * abs(sin(time * 12 + which * 1.3)) + rattles * .5 * abs(sin(time * 41 + which * 2));
-    // As the ball goes in it is only a pin: over it goes, twice off the floor, and rolls a little; and there it stays.
+    // As the ball goes in it is only a pin: over it goes, twice off the floor, and rolls a little; and there it stays. It goes by the act
+    // alone (foe-acts.ts `GOES_OVER`), for the stage's clock stands still for one that is out of the fight.
     const over = kit.mood.own;
-    if (over > 0) { went ??= time - over * .2; lies = time; }
-    else if (time - lies > 1.6 || time === 0) went = null;
-    if (went !== null) {
-      const t = max(0, time - went - falls.late), u = min(1, t / .34), landed = max(0, t - .34), hop = landed > 0 ? abs(sin(landed * 17)) * exp(-landed * 7) : 0;
+    if (over > 0) {
+      const t = max(0, over * 1.5 - .15 - falls.late), u = min(1, t / .34), landed = max(0, t - .34), hop = landed > 0 ? abs(sin(landed * 17)) * exp(-landed * 7) : 0;
       tips(1.69 * u * u - .3 * hop * step(.3, 0, landed), falls.way, 2.6 * hop, cos(falls.way) * 3.5 * step(0, .8, landed), sin(falls.way) * 3 * step(0, .8, landed));
       one.rotation.y = side + (which % 2 ? -1 : 1) * 1.5 * step(0, .9, landed);
       return;
