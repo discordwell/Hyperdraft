@@ -72,7 +72,8 @@ export function WayBack(props: { readonly box: DesignBox }) {
   const phone = props.box.form === "phone";
   const rows = (): readonly HTMLElement[] => [...(el.current?.querySelectorAll<HTMLElement>("[data-way]") ?? [])];
   const lineHere = (): HTMLElement | null => el.current?.querySelector<HTMLElement>('[aria-current="step"]') ?? null;
-  // Gone to another moment, the list has other lines (a fight's turns, once one is in it): where one stands is in sight.
+  // Gone to another moment, the list has other lines (a fight's turns, once one is in it): where one stands is in sight, and the
+  // line past it (`scrollPaddingBlock`): at the list's very end it stood under the fade.
   const here = open?.list.at;
   // In braces: a browser of 2026 gives a promise back for a scroll, and React would call it as the effect goes.
   useLayoutEffect(() => {
@@ -146,7 +147,7 @@ export function WayBack(props: { readonly box: DesignBox }) {
         className="tip"
         onKeyDown={onKeyDown}
         onPointerLeave={(e) => e.pointerType === "mouse" && shows(null, OFF_MS)}
-        style={{ position: "absolute", ...at, boxSizing: "border-box", padding: PAD, overflowY: "auto", overscrollBehavior: "contain", border: "var(--stroke) solid var(--line)", boxShadow: "var(--shadow-hard)" }}
+        style={{ position: "absolute", ...at, boxSizing: "border-box", padding: PAD, overflowY: "auto", scrollPaddingBlock: TALL[phone ? "phone" : "desk"], overscrollBehavior: "contain", border: "var(--stroke) solid var(--line)", boxShadow: "var(--shadow-hard)" }}
       >
         {lines.map((l) => (
           <button
