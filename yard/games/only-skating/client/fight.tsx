@@ -74,12 +74,13 @@ import { pointing, pointsAt, tillUp, useAnswered } from "./pointed.ts";
 import { type SmallCard, smallCard } from "./card-plus.tsx";
 import { Companion } from "./quits.tsx";
 import { TurnedUp } from "./trace.tsx";
+import { CarriedCard } from "./carried.tsx";
 import { LiftFlight } from "./lifted.tsx";
 import { SignAnswers, goesOut } from "./answers.tsx";
 import { ThrownCards } from "./thrown.tsx";
 import { LetOff, saidThen } from "./let-off.tsx";
 import { PayFlight, PaysHere, SpotMoves, SpotThing, WayUp, guardOf, liveThings, wakes, wouldDo } from "./spot-board.tsx";
-import { PlaceSign, besideSign, costOf, saidOn, signFoot } from "./spot-sign.tsx";
+import { PlaceSign, besideSign, costOf, onSign, saidOn, signFoot } from "./spot-sign.tsx";
 import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
 import { kerbFalls } from "./kerb.tsx";
@@ -107,10 +108,11 @@ import type { Bar } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { hammersOf } from "./hammers.ts";
 import { Hung, dropsStamp, hangsHere, looseEnd } from "./hung.tsx";
+import { dialIn } from "./hour.tsx";
 import { FightEnds } from "./last.tsx";
 import { usePaceVars } from "./pace.ts";
 import type { HandCard } from "./table.tsx";
-import { IN_PLAY_H, LINES, LOST_CHIP, SLOT_MOST, encounterOf, faceOf, foePlate, handRoom, handRules, handScale, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, overFallen, overFrom, pilesAt, placeIn, placeOf, presentedHand, redrawn, risesAgain, saidRect, saidUnder, standing, whoHeIs } from "./table.tsx";
+import { IN_PLAY_H, LINES, LOST_CHIP, SLOT_MOST, encounterOf, faceOf, foePlate, handRoom, handRules, handScale, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, overFallen, overFrom, pilesAt, placeIn, placeOf, presentedHand, redrawn, risesAgain, saidRect, saidUnder, standing, takesHealth, whoHeIs } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -671,7 +673,9 @@ export const wholeLine = (line: Parameters<typeof spokenLines>[0]): Line_ | null
 export function endsOn(o: SkateObs, enc: EncounterView, would: Would | null, at: { readonly theirs: boolean; readonly line: { readonly over: string | null } | null; readonly ride: boolean; readonly thing: boolean; readonly foe: number | null; readonly each?: ReadonlyMap<string, Would> }) {
   const turn = o.turn, trick = mechOf(o)?.line.spot.trick ?? null, lands = landings(turn), rides = turn?.sticker ?? null;
   const asked = at.theirs ? null : at.line !== null ? (landingAt(lands, at.line.over)?.key ?? null) : at.ride ? rides : at.thing ? (turn?.ends.find((e) => e.kind === "thing")?.key ?? null) : at.foe === null ? null : (lands.get(at.foe)?.key ?? null);
-  const costs = costsOf(turn, would, asked, { hp: o.run.hp, block: enc.block }, costOf(trick?.sign.marks ?? []));
+  const all = costsOf(turn, would, asked, { hp: o.run.hp, block: enc.block }, costOf((trick?.sign.marks ?? []).filter(onSign)));
+  // What stands over the Town Clock and on both ends stands no fourth time in the place's sign (somebody new, 2026-12-24).
+  const costs = enc.enemies.some(takesHealth) ? { ...all, place: null } : all;
   const thing = trick === null ? null : (rowOf(trick.key)?.thing ?? null), them = enc.enemies.map((e) => ({ uid: e.uid as number, hp: e.hp, max: e.maxHp })), { lost, stops } = stopsOf(at.theirs ? null : turn, costs.blows);
   return {
     asked,
@@ -841,7 +845,7 @@ export function Fight(props: Props) {
   const herPlate = heroPlate(o, enc, v, mech), lineThen = would?.then.line ?? rides;
   const falls = kerbFalls(l.kerb, box);
   // Her landing's count climbs over where it begins: lower where pieces hang over her, clear of what each will hit her for.
-  const counted = { landed: m.landed ?? null, obs: o, at: { x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * (looseEnd(trick, l.stage) > 0 ? 0.46 : 0.72) }, on: (uid: number) => chestIn(l, uid), wide: box.size.w };
+  const counted = { landed: m.landed ?? null, obs: o, dial: dialIn(l, enc.enemies), at: { x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * (looseEnd(trick, l.stage) > 0 ? 0.46 : 0.72) }, on: (uid: number) => chestIn(l, uid), wide: box.size.w };
   // Under the place's sign, or under its sentence while that may stand: the Styles in play, and then what is said.
   // Her lesson may ask for it to be read with a line up.
   const fresh = mech !== null && (nothingDone(enc, mech.line, held) || toRead);
@@ -943,6 +947,7 @@ export function Fight(props: Props) {
       {!lineHeld && pointed !== undefined && <WillHit layout={l} wide={box.size.w} end={pointed} />}
       <PayFlight paid={m.paid ?? null} />
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} />
+      <CarriedCard taken={m.taken ?? null} layout={l} />
       <SignAnswers draws={m.draws ?? null} />
       <ThrownCards flung={m.flung ?? null} deck={o.run.deck} l={l} />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null)} size={34} wide={box.size.w} />
@@ -1018,7 +1023,8 @@ export function Fight(props: Props) {
               </>
             );
             // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).
-            const fan = { "data-fan": "hand" };
+            // A press on one she may lift goes through any words that are open, as on a phone.
+            const fan: Readonly<Record<string, string>> = choice === null ? { "data-fan": "hand", "data-tip-through": "" } : { "data-fan": "hand" };
             const one = soleFoePlay(plays);
             const control =
               choice !== null ? (

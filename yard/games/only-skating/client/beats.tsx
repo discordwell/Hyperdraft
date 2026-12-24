@@ -53,7 +53,7 @@ import { FIG, SEVEN_TWENTY, ZONE, cardSlug, foeAt, handsOf, mechOf } from "./sha
 import { blowSays, cardLanding, carries, forceOf, landedIn, landedOn, landingAt, landingOn, placeTimes, playbackOf, reachesNext } from "./playback.ts";
 import { COMES_DOWN, FALL, HAULS_MS, SAND_CART } from "./hung-at.ts";
 import { TIPS } from "./tips.ts";
-import { HELD, JUMPS_OUT, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, volley, withOf } from "./blows.ts";
+import { HELD, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, volley, withOf } from "./blows.ts";
 import { HAULS } from "../mechanics/line/spots-bosses.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
@@ -394,7 +394,11 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
     plate: { sounds: [{ sound: "foe.block", rate: 0.84 }], ms: 150 },
   },
   // The iron man has the bell, and it comes over the square to her (skin/clock.ts `ON`; spot-board.tsx `Struck`).
-  "a1-clock": { bell: { sounds: [{ sound: "clock.strikes", after: STRUCK.on }], ms: STRUCK.there } },
+  // The hand comes loose, runs back over its teeth and drops on one (hour-at.ts).
+  "a1-clock": {
+    bell: { sounds: [{ sound: "clock.strikes", after: STRUCK.on }], ms: STRUCK.there },
+    falls: { sounds: [...[0, 130, 220, 290].map((after, i): SoundAsk => ({ sound: "foe.breech", rate: 1.3 - i * 0.12, gain: -5, after })), { sound: "foe.block", rate: 0.7, gain: -4, after: 385 }], ms: 420 },
+  },
   // One of his two hammers goes up over him, and his blow follows (skin/giant.ts).
   "a1-giant": { hammer_lands: LIFTS, hammer_rides: LIFTS },
   // The next pot is pushed in along the road and set down on the fire.
@@ -604,7 +608,7 @@ const hold = (ms: number, level: MotionLevel | undefined): Beat => ({ beat: "hol
 const stamp = (who: FigureId, glyph: GlyphName, delta = 1, by: number | null = null): Beat => ({ beat: "status", who, glyph, delta: Math.max(1, delta), ...(by === null ? {} : { by: FIG.foe(by) }) });
 
 /** Coin of hers a foe has taken, on its way over to him: three to six pieces for how much of it there was. */
-const toHim = (foe: number, coin: number, after = 0): Beat => ({ ...(after === 0 ? {} : { after }), beat: "status", who: FIG.foe(foe), glyph: "gold", delta: Math.max(1, coin), by: HERO, pieces: Math.min(6, Math.max(Math.min(3, coin), Math.ceil(coin / 5))) });
+const toHim = (foe: number, coin: number): Beat => ({ beat: "status", who: FIG.foe(foe), glyph: "gold", delta: Math.max(1, coin), by: HERO, pieces: Math.min(6, Math.max(Math.min(3, coin), Math.ceil(coin / 5))) });
 
 // ---- a card played -----------------------------------------------------------------------------------------------
 
@@ -721,7 +725,7 @@ function landingBeats(entries: readonly (GameEvent | Block<GameEvent>)[], landed
   if (landing !== null && landing.tally.length > 0) {
     const p = playbackOf(landing, at.level);
     return [
-      ...p.steps.map((s): Beat => ({ beat: "pose", who: HERO, pose: inLine(cardSlug(s.key)), as: AS.trick, after: s.at, ms: Math.round(s.ms * 1.2) })),
+      ...p.steps.flatMap((s): readonly Beat[] => (s.hour === undefined ? [{ beat: "pose", who: HERO, pose: inLine(cardSlug(s.key)), as: AS.trick, after: s.at, ms: Math.round(s.ms * 1.2) }] : [{ beat: "sound", sound: "clock.strikes", gain: -5, after: s.at }])),
       { beat: "pose", who: HERO, pose: slam(landing.seven20, p.force), as: AS.trick, after: p.counted, ...(hits.length > 0 ? {} : { ms: Math.round((p.hit - p.counted) / SLAM_LANDS) }) },
       ...p.steps.flatMap((s): readonly Beat[] => (s.mark === undefined ? [] : [{ beat: "sound", sound: "case.floor", rate: 1.25 - 0.1 * Math.min(6, s.mark.on), gain: -5, after: s.at }])),
       { beat: "hold", ms: p.hit, press: "ends" },
@@ -900,7 +904,7 @@ function lootOf(cue: EventCue, at: At): readonly Beat[] {
   for (let j = i - 1; j >= 0; j--) {
     const x = list[j]!;
     if (isBlock(x) || x.e === "hit") break;
-    if (x.e === "gold" && x.delta < 0) out.unshift(toHim(by, -x.delta, shakesHer(madeWith(by, at)) ? JUMPS_OUT : 0));
+    if (x.e === "gold" && x.delta < 0) out.unshift(toHim(by, -x.delta));
   }
   return out;
 }

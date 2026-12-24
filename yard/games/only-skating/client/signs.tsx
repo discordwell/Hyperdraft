@@ -119,39 +119,46 @@ export function TakeMarks(props: { readonly takes: readonly Take[] }) {
 }
 
 /**
+ * Its number on its name's strip and its signs and its price on its picture, where the two stand now: whoever gives the
+ * picture more of the card after that asks again (hand-face.tsx).
+ */
+export function placeSigns(card: HTMLElement): void {
+  const [bar, picture, number, plate, price] = [".card-bar", ".card-window", ":scope > [data-card-points]", ":scope > [data-card-signs]", ":scope > [data-card-takes]"].map((q) => card.querySelector<HTMLElement>(q));
+  const topOf = (el: HTMLElement): number => el.offsetTop + ((el.offsetParent as HTMLElement | null)?.offsetTop ?? 0);
+  // Before the plate: the name is fitted to the room the number leaves it (stickers.ts `--points`), and the strip of a card with no words to its height.
+  if (number != null) {
+    number.style.visibility = bar == null ? "hidden" : "";
+    if (bar != null) {
+      bar.style.setProperty("--points", `${number.offsetWidth}px`);
+      bar.style.setProperty("--points-high", `${number.offsetHeight}px`);
+      number.style.top = `${topOf(bar) + (bar.offsetHeight - number.offsetHeight) / 2}px`;
+    }
+  }
+  for (const el of [plate, price]) {
+    if (el == null) continue;
+    const hides = picture == null ? 1 : (el.offsetHeight * el.offsetWidth) / (picture.offsetHeight * picture.offsetWidth);
+    const holds = picture != null && picture.offsetHeight >= el.offsetHeight + INSIDE && (hides <= LIES_ON || !wordsShow(card, (el.dataset["cardSigns"] ?? "").split(" ") as Kind[]));
+    el.style.visibility = holds || el === price ? "" : "hidden";
+    if (picture != null && el === plate) el.style.scale = String(plateScale(el.offsetWidth, picture.offsetWidth));
+    if (picture != null) el.style.top = `${topOf(picture) + picture.offsetHeight - el.offsetHeight - INSIDE}px`;
+  }
+}
+
+/**
  * The cut of a card `h` px high, and its signs where it lays more than one, in the lower corner of its picture. Where the
  * picture is low and the card's words show the same signs, they stand in the words alone: a plate over a low picture hides
  * her, to say again what is said a line below.
  */
 export function CardSigns(props: { readonly pinned: string; readonly h: number; /** The cut alone: its number and its signs stand elsewhere on the card. */ readonly cutOnly?: boolean }) {
   const { symbols: all, points, takes } = pinnedOf(props.pinned);
-  const each = [...new Set(all)];
   const plate = useRef<HTMLSpanElement>(null);
   const price = useRef<HTMLSpanElement>(null);
   const number = useRef<HTMLSpanElement | null>(null);
   const cut = useRef<HTMLSpanElement>(null);
-  // Before the plate: the name is fitted to the room the number leaves it (stickers.ts `--points`), and the strip of a card with no words to its height.
+  // The card fits itself as it is laid out, and is drawn again for each step: its strip and its picture are found after each.
   useLayoutEffect(() => {
-    const el = number.current;
-    if (el == null) return;
-    const bar = el.closest(".card")?.querySelector<HTMLElement>(".card-bar");
-    el.style.visibility = bar == null ? "hidden" : "";
-    if (bar == null) return;
-    bar.style.setProperty("--points", `${el.offsetWidth}px`);
-    bar.style.setProperty("--points-high", `${el.offsetHeight}px`);
-    el.style.top = `${bar.offsetTop + ((bar.offsetParent as HTMLElement | null)?.offsetTop ?? 0) + (bar.offsetHeight - el.offsetHeight) / 2}px`;
-  });
-  // The card fits itself as it is laid out, and is drawn again for each step: its picture is found after each.
-  useLayoutEffect(() => {
-    for (const el of [plate.current, price.current]) {
-      const card = el?.closest<HTMLElement>(".card") ?? null, picture = card?.querySelector<HTMLElement>(".card-window");
-      if (el == null) continue;
-      const hides = picture == null ? 1 : (el.offsetHeight * el.offsetWidth) / (picture.offsetHeight * picture.offsetWidth);
-      const holds = picture != null && picture.offsetHeight >= el.offsetHeight + INSIDE && (hides <= LIES_ON || !wordsShow(card, each));
-      el.style.visibility = holds || el === price.current ? "" : "hidden";
-      if (picture != null && el === plate.current) el.style.scale = String(plateScale(el.offsetWidth, picture.offsetWidth));
-      if (picture != null) el.style.top = `${picture.offsetTop + ((picture.offsetParent as HTMLElement | null)?.offsetTop ?? 0) + picture.offsetHeight - el.offsetHeight - INSIDE}px`;
-    }
+    const card = (number.current ?? plate.current ?? price.current)?.closest<HTMLElement>(".card") ?? null;
+    if (card !== null) placeSigns(card);
   });
   // On a narrow card and on a phone they stand among what the card gives (the frame's marks), raised there as here.
   const raised = points?.up !== undefined;

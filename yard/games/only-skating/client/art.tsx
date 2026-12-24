@@ -25,6 +25,7 @@ import type { Look } from "./shape.tsx";
 import { ART, SEVEN_TWENTY, flatPlate, heroGodsOf } from "./shape.tsx";
 import { Theatre } from "./skin/site.tsx";
 import { SPANS } from "./spans.ts";
+import { cardMiddle } from "./middles.ts";
 import { figureId, standIn, standInOrMissing } from "./standins.tsx";
 
 // ---- the finals ---------------------------------------------------------------------------------------------------------
@@ -157,7 +158,8 @@ export const art: ArtTable = {
     return (size) => sized(none ? NOTHING : standInOrMissing(key), size);
   },
   // A page is wider than a story picture: what it cannot show is cut from the ground, never from their heads.
-  middle: (key) => (/^(scene|panel)\//.test(key) ? sceneMiddle(key) : null),
+  // A card says where its own is (middles.ts).
+  middle: (key) => (/^(scene|panel)\//.test(key) ? sceneMiddle(key) : key.startsWith("card/") ? cardMiddle(key) : null),
 };
 
 /**

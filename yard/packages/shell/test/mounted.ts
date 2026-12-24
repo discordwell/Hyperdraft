@@ -66,6 +66,8 @@ class Knot {
   querySelectorAll() { return []; }
   focus() {}
   scrollIntoView() {}
+  /** A canvas nothing is painted on. */
+  getContext() { return null; }
   /** Of the selectors a page asks up the tree for: tags, and attributes with their values or without (`button, [data-x="1"]`). */
   closest(what: string): Knot | null { return this.matches(what) ? this : (this.parentNode?.closest(what) ?? null); }
   matches(what: string): boolean {
@@ -115,7 +117,7 @@ export async function mounted(node: ReactNode) {
   vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "" }));
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const root = createRoot(body as unknown as HTMLElement);
-  leave = () => act(async () => root.unmount());
+  stand.push(root);
   await act(async () => root.render(node));
   let under: Knot | null = null;
   const fire = (type: string, target: Knot | null, relatedTarget: Knot | null, how: { readonly down?: boolean } & object = {}) => act(async () => {
@@ -183,9 +185,9 @@ export async function mounted(node: ReactNode) {
   };
 }
 
-let leave: (() => Promise<void>) | null = null;
+/** Every page a test has stood up: one left mounted would go on hearing its store once the test's window is gone. */
+const stand: ReturnType<typeof createRoot>[] = [];
 afterEach(async () => {
-  await leave?.();
-  leave = null;
+  if (stand.length > 0) await act(async () => stand.splice(0).forEach((root) => root.unmount()));
   vi.unstubAllGlobals();
 });
