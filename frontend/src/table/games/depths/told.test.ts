@@ -193,6 +193,36 @@ it('lets one Drone follow on the other, and counts the hull down one by one', ()
   }
 });
 
+// On 2026-12-24 each of my Drones took 3.2 s where somebody could step in: 0.6 to be fired, 1.5 thought about, 1.1 to get there.
+it('runs a shot for 1 home at once when they have answered it, and takes no longer where nobody could', () => {
+  const { board } = steps[0], me = board.you.flagship, foe = board.foe.flagship;
+  const at = (n: number, damage: number, guards: Record<string, null> = { g: null }): DepthsBoard => ({ ...board, shot: n === 1 ? { from: 'd', to: foe, power: damage, damage, hull_left: {}, seen: true, look: 0, guards: {} } : null, you: { ...board.you, boats: [me, 'd'] },
+    cards: { ...board.cards, d: { name: 'Drone', kind: 'boat', keys: ['Aircraft'], depth: 0, power: damage, hull: 1, left: 1, damage: 0, seen: true, known: true, loaded: n === 0, ...(n === 0 ? { aims: { [foe]: { damage, loss: 0, hull_left: {}, steps_in: false, guards } } } : {}) }, [foe]: { ...board.cards[foe], damage: n === 2 ? damage : 0, left: 25 - (n === 2 ? damage : 0) } } }) as unknown as DepthsBoard;
+  const of = (kind: string) => ({ kind, source: 'd', target: foe });
+  const told = (damage: number) => {
+    const step = (n: number, by: 'you' | 'foe', kind: string, board: DepthsBoard, beats: object[]) => ({ n, by, kind, label: '', source: kind === 'fire' ? 'd' : null, targets: kind === 'fire' ? [foe] : [], placement: null, undoes: null, board, beats }) as unknown as Step<DepthsBoard>;
+    const deal = { ...steps[0], n: 0, board: at(0, damage) }, hurt = { kind: 'hurt', target: foe, n: damage };
+    const seconds = (all: Step<DepthsBoard>[]) => all.slice(1).map((_, i) => { const { before, stands, beats } = toldTo(all, i + 1); return (before + stands + beats.reduce((sum, b) => sum + b, 0)) * 1.3; });
+    return { asked: seconds([deal, step(1, 'you', 'fire', at(1, damage), [of('fire')]), step(2, 'foe', 'let', at(2, damage), [of('run'), hurt])]), nobody: seconds([deal, step(1, 'you', 'fire', at(2, damage), [of('fire'), of('run'), hurt])]) };
+  };
+  const { asked: [fired, home], nobody: [all] } = told(1);
+  expect(fired).toBeLessThan(0.2);
+  expect(home).toBeLessThan(0.5);
+  expect(Math.abs(fired + home + 0.3 - all)).toBeLessThan(0.1); // they think for so long (\`SMALL\` in src/ai/depths/bot.py): the time tells nothing
+  expect(told(3).nobody[0]).toBeGreaterThan(1.5);
+});
+
+// On 2026-12-24 three of their four shapes stayed black at the end, and nobody ever learnt what they had been.
+it('takes the light to the bottom while the Flagship goes down, and shows every shape', () => {
+  const { board } = steps[0], foe = board.foe.flagship, dark = { name: 'Contact 1', kind: 'dark', depth: 3, seen: false, known: false, damage: 0 };
+  const before = { ...board, foe: { ...board.foe, boats: [foe, 'x'] }, cards: { ...board.cards, x: dark, [foe]: { ...board.cards[foe], left: 1, damage: 24 } } } as unknown as DepthsBoard;
+  const after = { ...before, light: 4, light_sinks_in: null, foe: { ...before.foe, boats: ['x'] }, cards: { ...before.cards, x: { ...dark, name: 'Triton', kind: 'boat', hull: 8, left: 8, seen: true, known: true } } } as unknown as DepthsBoard;
+  const step = { ...steps[0], n: 1, by: 'you', kind: 'fire', board: after, beats: [{ kind: 'hurt', target: foe, n: 1 }, { kind: 'sunk', target: foe }] } as unknown as Step<DepthsBoard>;
+  const [hurt, sunk] = played(step, before, beat as never).map((b) => b.board as unknown as DepthsBoard);
+  expect([hurt.light, hurt.cards.x.name]).toEqual([before.light, 'Contact 1']);
+  expect([sunk.light, sunk.cards.x.name, sunk.cards.x.left, foe in sunk.cards]).toEqual([4, 'Triton', 8, true]);
+});
+
 // On 2026-12-24 a dive done twice read "-6" and then "-3" once more, and nobody saw which ship had thrown the barrels.
 it('tells each blow of a card with its own number, and the second close on the first', () => {
   const { board } = steps[0], me = board.you.flagship, foe = board.foe.flagship;

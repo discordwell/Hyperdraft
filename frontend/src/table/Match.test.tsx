@@ -1923,6 +1923,36 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'end']));
   });
 
+  // While they thought about each shot of a Drone all lamps went out, the button said "Thinking" and then "Next", and a press was lost (Depths, 2026-12-24).
+  it('while they answer a thing you used, your turn stands there as it was, and what is pressed has its turn afterwards', async () => {
+    const own = (more: object = {}, foe: object = {}) => board({ active: 'you', ...more }, foe);
+    const pause = (ms: number) => act(async () => { await new Promise((ok) => setTimeout(ok, ms)); });
+    first = page([step(0, own())], { moves: [MOVES[0], move('rock-imp', { source: 'rock', targets: ['imp'] }), MOVES[2]] });
+    await sit();
+    under(screen.getByLabelText('Imp'));
+    moved = page([step(1, own(), { source: 'bolt', targets: ['imp'] })], { turn: 'foe', moves: [], moving: 'foe' });
+    first = page([step(2, own({}, { units: [] }), { by: 'foe', kind: 'let', targets: ['imp'] })], { moves: [MOVES[2]] });
+    let answer = () => {};
+    const get = fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (init?.method !== 'POST' && sent.length) await new Promise<void>((done) => { answer = done; });
+      return get(url, init);
+    });
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+    await pause(120);
+    expect(screen.getByLabelText('Rock').dataset.can).toBe('use');
+    expect(document.querySelector('.t-play')!.hasAttribute('data-watching')).toBe(false);
+    expect([screen.queryByText('Thinking'), screen.queryByText('Beta is thinking')]).toEqual([null, null]);
+    fireEvent.click(screen.getByRole('button', { name: 'End turn' }), { detail: 1, clientX: 600, clientY: 500 });
+    await pause(60);
+    expect(moves()).toEqual(['bolt-imp']);
+    answer();
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'end']));
+  });
+
   // Two quick drags were lost while Finance still told what the first had done (2026-12-23).
   it('a card pulled while the last move is still being shown is taken up at once, and that is over', async () => {
     vi.mocked(loadGame).mockResolvedValue({ ...small, beat: (raw) => raw as unknown as Beat });
