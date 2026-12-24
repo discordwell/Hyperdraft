@@ -1,15 +1,11 @@
 import { p } from '../palette.ts'
 import { path } from '../sea.ts'
-import { at, body, cord, flat, pierced, ridge, ring, spot, stretch, trim, type Treasures } from './kit.ts'
+import { at, body, cord, flat, food, pierced, ridge, ring, spot, stretch, trim, type Treasures } from './kit.ts'
 
-function picked() {
-  let a = ''
-  for (let i=0; i<5; i++) {
-    const y = i*13-29
-    a += body(`M-5 ${y}q-28 -12 -33 -24q-1 20 33 32H6q28 -9 26 -31q-5 16 -37 23Z`)
-  }
-  return a + body('M-6 -38H4L10 38H-3Z')
-}
+// A knob of bone out of either side, and meat all round the middle; a crumb of it is over.
+const knob = (x: number, y: number, angle: number) => at(x,y,body('M-6 0V-16Q-20 -16 -17 -28Q-12 -38 0 -31Q12 -38 17 -28Q20 -16 6 -16V0Z'),angle)
+const meaty = knob(-20,13,-122) + knob(20,-13,58) + trim('M-30 14Q-36 -8 -18 -24Q4 -38 24 -26Q38 -12 30 8Q22 28 0 32Q-22 32 -30 14Z') +
+  ridge('M-20 -4Q-12 -20 6 -22',p.foam,5) + ridge('M-10 20Q8 20 18 4M-2 8Q8 6 12 -4',p.wine,4) + food(33,33,10)
 
 function jaws() {
   let a = pierced('M-13 -42Q0 -47 13 -42C30 -36 37 -22 35 -8L46 2L39 15C32 31 17 45 0 45C-17 45 -32 31 -39 15L-46 2L-35 -8C-37 -22 -30 -36 -13 -42Z' + ring(0,3,26,31))
@@ -18,9 +14,11 @@ function jaws() {
   return a + ridge('M-28 -20Q-23 -31 -12 -36',p.foam,4)
 }
 
-const cuttle = body('M-6 36L0 47L6 36Z') + body('M0 -45C30 -40 35 6 18 30Q10 41 0 41Q-10 41 -18 30C-35 6 -30 -40 0 -45Z') +
-  flat('M0 -36C20 -30 23 4 12 25Q7 33 0 33Q-7 33 -12 25C-23 4 -20 -30 0 -36Z',p.foam,2) +
-  ridge('M-15 -2Q0 -20 15 -2M-14 9Q0 -8 14 9M-11 20Q0 4 11 20',p.lilac,4) + ridge('M0 -27V-21',p.lilac,4)
+// Dipped into ink, and it runs down. The edge of the ink is lighter than the ink, as on the blot (living.ts).
+const inked = 'M-9 -4Q-4 -10 0 -3Q5 6 9 -5V26Q28 24 24 39Q16 51 0 41Q-16 51 -24 39Q-28 24 -9 26Z'
+const dipped = body('M-9 -26Q-28 -24 -24 -39Q-16 -51 0 -41Q16 -51 24 -39Q28 -24 9 -26V26Q28 24 24 39Q16 51 0 41Q-16 51 -24 39Q-28 24 -9 26Z') + ridge('M-15 -35Q-8 -40 -2 -34',p.foam,4) +
+  path(inked,'#734477',p.drift,3.5) + ridge('M-3 8V28M-17 36Q-12 41 -6 37','#a97fc0',4)
+const drop = (x: number, y: number, k: number) => at(x,y,path('M0 -11Q9 1 8 6Q4 12 0 12Q-4 12 -8 6Q-9 1 0 -11Z','#734477',p.drift,3),0,k)
 
 const tooth = body('M-24 34C-27 6 -20 -26 11 -45C15 -20 33 6 27 32Q24 43 2 44Q-20 44 -24 34Z') + flat(ring(1,35,20,7),p.plum) +
   // A whale's tail, scratched in by somebody.
@@ -65,9 +63,9 @@ const claw = body('M-13 33Q-1 28 11 33L8 46H-10Z') + body('M22 12C42 4 48 -22 26
   ridge('M-27 6Q-29 -12 -21 -25',p.foam,5) + ridge('M33 -8Q36 -18 33 -26',p.foam,4) + spot(-8,17,3,p.wine) + spot(3,25,3,p.wine) + spot(10,16,3,p.wine)
 
 export const bones: Treasures = {
-  picked_bones: { tint: p.drift, angle: -14, art: at(2,3,picked(),0,.95) },
+  picked_bones: { tint: p.cream, trim: '#d8574a', art: at(0,-1,meaty,0,.9) },
   jawbone: { tint: p.cream, art: jaws() },
-  cuttlebone: { tint: p.pearl, angle: -24, art: cuttle },
+  cuttlebone: { tint: p.cream, art: at(5,-5,dipped,28,.92) + drop(12,38,.85) + drop(-36,2,.6) },
   whale_tooth: { tint: p.cream, angle: 14, art: tooth },
   whale_rib: { tint: p.pearl, art: at(5,0,rib,0,.92) },
   rib_cage: { tint: p.drift, trim: p.lilac, art: cage() },

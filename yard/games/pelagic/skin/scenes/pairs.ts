@@ -1,5 +1,5 @@
-import { along, animal, at, beams, blob, bubbles, coat, eye, falling, fireLight, food, glow, ground, inked, lilac,
-  line, oval, p, path, ring, scene, sequence, shadow, shape, stroke, type At, type Scenes } from './kit.ts'
+import { along, animal, at, beams, blob, bubbles, burst, coat, eye, falling, fireLight, food, glow, ground, inked, lilac,
+  line, oval, p, path, ring, scene, sequence, shadow, shape, stroke, swimmer, type At, type Scenes } from './kit.ts'
 
 /** The tricks of two colours. */
 const dusk = ['#43325f','#6d4d78','#b98a8e'], vents = '#ffe98a'
@@ -41,15 +41,11 @@ export const pairs: Scenes = {
       more(130,250,0,.94) + more(450,242,4,.98) + more(795,262,38) + more(1040,420,78) + more(1190,606,112,.94) +
       stroke('M880 90L960 170M1080 190L1130 280M1290 390L1310 480',p.foam,14,.6)
   }),lilac),
-  // A claw cuts a long bone open along its length, and what was inside it glows.
-  carve_the_marrow: () => scene(['#5a3a5c','#a5607a','#6d4268'],inked('sparks',() => {
-    const whole = shape('M-380 -100C-410 -230 -570 -220 -570 -92C-680 -60 -660 110 -548 98C-520 210 -400 190 -376 96H376C400 190 520 210 548 98C660 110 680 -60 570 -92C570 -220 410 -230 380 -100Z',coat(p.cream,'#cfa9ae'))
-    const slot = blob([[-420,-20],[-330,-58],[-120,-44],[60,-62],[300,-50],[420,-10],[340,44],[90,52],[-140,40],[-340,50]])
-    const claw = shape('M-60 -420C-190 -330 -190 -140 -70 -60L-20 40L20 -70Q-40 -140 -10 -230Q60 -170 30 -50L90 10C190 -110 190 -330 90 -420Z',coat('#cf3a45','#ff9a7a')) +
-      path(ring(-90,-250,14)+ring(-96,-180,11)+ring(100,-260,14)+ring(112,-190,11),'#ffb09a')
-    return glow(780,420,860,470,'#ff9a4a') + at(780,440,whole + shape(slot,coat('#ff9d2e','#ffe98a')) + path(blob([[-330,-20],[-120,-22],[60,-36],[260,-26],[120,4],[-160,2]]),'#ffe98a') +
-      stroke('M-540 -120Q-500 -160 -450 -120',p.foam,20,.9),-9) +
-      at(900,410,claw,16,1.02) + falling(690,640,44,120,'#ffb52e') + falling(560,690,34,100,'#ffb52e')
+  // It comes in with a bang, and the same bang again, and then it is gone.
+  carve_the_marrow: () => scene(['#d79aa0','#8a4f7a','#2f1a3c'],inked('sparks',() => {
+    const it = (dead: boolean) => swimmer('#3f9aa6','#c9ecd8','#26647a',dead)
+    return glow(800,200,800,360,'#ffe0a8') + `<defs><g id="come">${shape(burst(0,0,10,212,116,.2),'#ffd23a') + path(burst(0,0,10,132,72,.2),p.foam) + at(0,0,it(false),-20,.84)}</g></defs><use href="#come" x="610" y="215"/><use href="#come" x="990" y="215"/>` +
+      stroke('M690 440V490M800 400V460M910 440V490',p.foam,18,.75) + at(800,620,it(true),156,1.4) + bubbles([520,560,34],[460,480,22],[1110,550,30],[1150,460,20])
   })),
   // Three lamps on one crumb, and it catches fire.
   hot_light: () => scene(['#2f3d24','#5c5f26','#8f7a2c'],(() => {

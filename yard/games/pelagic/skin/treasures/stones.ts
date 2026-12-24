@@ -1,3 +1,4 @@
+import { stamp } from '../marks.ts'
 import { p } from '../palette.ts'
 import { at, body, cord, flat, glint, pierced, ridge, ring, spot, trim, type Treasures } from './kit.ts'
 import { path } from '../sea.ts'
@@ -45,11 +46,10 @@ function cairn() {
     ridge('M-30 31H-12M-22 10H-8M-9 -10H3',p.foam)
 }
 
-function nodule() {
-  const heart = 'M0 41C-10 31 -25 27 -31 16C-44 8 -45 -11 -36 -20C-33 -35 -14 -40 -4 -27Q0 -23 2 -19Q10 -37 25 -34C41 -31 45 -14 38 -3C38 13 24 20 18 28C12 32 5 34 0 41Z'
-  return body(heart) + at(0,-2,flat(heart,p.plum,2),0,.74) + at(0,-3,flat(heart,p.lilac,2),0,.54) +
-    at(0,-4,flat(heart,p.plum,2),0,.36) + at(0,-4,path(heart,p.lure),0,.2) + glint(-26,-22,4)
-}
+// Of three places for a source the first is taken before anybody has laid one: a rough stone with the mark of its mana.
+const first = ridge(ring(22,25,8.5)+ring(41,25,6),p.lilac,3).replace('/>',' stroke-dasharray="4 4.6"/>') + spot(-15,0,33,p.leaf+'33') +
+  body('M-47 8L-42 -20L-22 -37L4 -33L19 -10L13 20L-6 33L-34 31Z') + flat('M-42 -20L-22 -37L4 -33L-6 -21L-31 -14Z',p.pearl,2) + flat('M4 -33L19 -10L13 20L4 12L-6 -21Z',p.dusk,2) +
+  ridge('M-31 -14L-36 24L-34 31M-36 24L4 12',p.ink,2) + stamp('glow',-16,2,29) + ridge('M-36 -22L-23 -32',p.foam,4)
 
 // Whales make it round the squid beaks they cannot digest, and it still smells.
 const beak = (x: number, y: number, angle: number, k = 1) => at(x,y,flat('M-8 10Q-11 -8 10 -15Q3 -4 5 0Q10 3 6 10Z',p.plum) + ridge('M-4 4Q-4 -4 2 -9',p.lilac),angle,k)
@@ -78,7 +78,7 @@ export const stones: Treasures = {
   pumice: { tint: p.belly, art: pumice() },
   cracked_stone: { tint: p.lilac, art: cracked() },
   cairn: { tint: p.drift, trim: p.grouper, art: cairn() },
-  manganese_heart: { tint: p.dusk, angle: 8, art: nodule() },
+  manganese_heart: { tint: p.lilac, art: first },
   ambergris: { tint: p.cream, art: ambergris },
   bit_of_amber: { tint: p.lemon, shade: p.rose, angle: 10, art: amber() },
   twin_pearl: { tint: p.pearl, art: pearls },

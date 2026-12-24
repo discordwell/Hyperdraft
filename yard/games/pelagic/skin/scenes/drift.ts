@@ -1,5 +1,16 @@
 import { animal, arm, at, band, beams, blob, bubbles, coat, cord, edge, eye, falling, food, freckles, glow, ground,
-  inked, lilac, line, oval, p, path, ring, scene, sequence, shape, stroke, type At, type Scenes } from './kit.ts'
+  inked, lilac, line, oval, p, path, ring, scene, sequence, shape, stroke, swimmer, type At, type Scenes } from './kit.ts'
+
+/** The bare back half of a fish that swims to the right, with `n` pairs of ribs, its spine as far as `to`. */
+function spine(n: number, to: number) {
+  const d = ([[-92,34],[-54,52],[-14,60]] as const).slice(0,n).map(([x,h]) => `M${x} 0Q${x+26} ${-h*.7} ${x-6} ${-h}M${x} 0Q${x+26} ${h*.7} ${x-6} ${h}`).join('') + `M-128 0H${to}`
+  return stroke(d,line(),38) + shape('M-122 0L-182 -52Q-164 0 -182 52Z',p.cream,11) + stroke(d,p.cream,16)
+}
+/** A fish of nothing but bones, as large as `swimmer`, a light in its eye. */
+const bones = () => spine(3,40) + shape('M24 -52C74 -78 142 -56 164 -12Q172 2 158 12L104 18L130 34Q96 62 52 56Q20 48 18 0Q18 -36 24 -52Z',coat(p.cream,'#cbb3c4'),11) + oval(84,-16,28,28,line()) + oval(88,-16,13,13,p.leaf)
+/** One that has its flesh again as far as the gills. */
+const risen = (skin: string, belly: string) => spine(2,0) + shape('M-22 -76L-2 -50L-26 -24L0 0L-26 28L-4 50L-18 74C20 84 66 74 100 58Q160 34 168 4Q164 -28 104 -62C66 -82 20 -88 -22 -76Z',coat(skin,belly),11) +
+  stroke('M44 -40Q22 0 44 42',line(),9,.7) + eye(92,-16,27,[.1,-.1]) + stroke('M160 18Q136 30 118 24',line(),9)
 
 /** The tricks of Drift. */
 export const drift: Scenes = {
@@ -44,13 +55,14 @@ export const drift: Scenes = {
     path('M330 640Q520 520 800 560T1270 640Q1040 726 800 726T330 640Z','#e08aa8',line(),12) + stroke('M800 574V700','#a84a74',12) +
     path([-5,-4,-3,-2,-1,0,1,2,3,4,5].map(i => `M${800+i*98-34} ${110+i*i*9}L${800+i*88} ${200+i*i*10}L${800+i*98+34} ${110+i*i*9}Z`).join(''),p.foam,line(),10) +
     eye(196,196,58,[.2,.2],p.iris) + eye(1404,196,58,[-.2,.2],p.iris) + falling(800,430,72,210) + falling(610,350,58,170,p.pink) + falling(1000,360,62,180,p.pink) + food(710,560,42) + food(900,540,36,p.pink))),
-  // It has slept so long that it has a hill on its head.
-  marine_snow: () => scene(['#53498f','#7567ae','#a99bd4'],inked('sparks',() => {
-    const r = sequence(12), rows = [10,16,24,32].map((w,j) => stroke(Array.from({ length: 16 },() => `M${Math.round(r()*1600)} ${Math.round(r()*(j > 2 ? 420 : 700))}h0`).join(''),p.foam,w,.65+j*.1)).join('')
-    return rows + shape('M330 800C260 520 420 330 800 330S1340 520 1270 800Z',coat('#5e8f9c','#c9dfe0')) + shape('M350 640Q180 600 150 720Q260 780 400 740ZM1250 640Q1420 600 1450 720Q1340 780 1200 740Z',coat('#46727f')) +
-      eye(560,500,74,[-.06,-.3],'#e9d77e') + eye(1040,500,74,[.06,-.3],'#e9d77e') + path('M470 470Q560 400 650 470L650 450Q560 370 470 450ZM950 470Q1040 400 1130 470L1130 450Q1040 370 950 450Z',line()) + stroke('M640 660Q800 590 960 660',line(),18) +
-      shape('M380 440Q400 340 500 330Q500 230 620 220Q650 90 800 80Q940 90 980 220Q1100 230 1110 330Q1210 350 1230 440Q1120 400 1040 430Q960 380 880 430Q800 370 720 420Q620 380 560 430Q470 390 380 440Z',coat('#e6e0f4','#ffffff')) +
-      path('M-20 740q180 -80 330 -20q200 60 420 0t470 10t420 -10V820H-20Z',p.foam)
+  // Food comes down like snow and lies in drifts, and somebody has only to open his mouth.
+  marine_snow: () => scene(['#3f3a7d','#6a5da6','#a99bd4'],inked('sparks',() => {
+    const r = sequence(5)
+    const flakes = [[170,200,50],[350,110,40],[390,330,54],[590,180,50],[1010,190,50],[1240,120,42],[1220,330,54],[1450,220,52],[120,460,40],[1500,480,42]] as const
+    const drift = Array.from({ length: 13 },(_,i) => food(Math.round(131*i+15+30*r()),Math.round(770+40*r()),Math.round(54+24*r()),i%3 ? p.cream : p.pink)).join('')
+    return flakes.map(([x,y,w],i) => falling(x,y,w,w*2.6,i%3 === 1 ? p.pink : p.cream)).join('') + shape('M300 900C260 540 460 400 800 400S1340 540 1300 900Z',coat('#5e8f9c','#c9dfe0')) +
+      eye(440,540,70,[.12,-.4],'#e9d77e') + eye(1160,540,70,[-.12,-.4],'#e9d77e') + shape('M540 540C580 420 1020 420 1060 540C1060 680 950 740 800 740S540 680 540 540Z','#7a2348',16) +
+      shape('M640 620C640 540 960 540 960 620C960 770 900 810 800 810S640 770 640 620Z','#e8799a',13) + stroke('M800 640V730','#b84d72',12) + food(738,610,48,p.pink) + food(858,604,52) + falling(800,280,82,220) + drift
   }),p.foam),
   // She stirs the mud like soup, and what was at the bottom comes up.
   stir_the_silt: () => scene(['#d9cdea','#c3acd0','#a98ba8'],inked('sparks',() => {
@@ -59,13 +71,11 @@ export const drift: Scenes = {
       [[330,430,66,0],[560,590,82,1],[1010,600,76,0],[1290,470,64,1],[480,350,44,1],[1180,340,40,0]].map(([x,y,r,c]) => food(x!,y!,r!,c ? p.pink : p.cream) + stroke(`M${x!-r!*1.3} ${y!+r!*.66}Q${x} ${y!+r!*1.3} ${x!+r!*1.3} ${y!+r!*.66}`,'#e0bcb8',16)).join('') +
       arm([[1360,-60],[1240,80],[1080,130],[930,220],[850,360],[790,480]],96,52,1) + stroke('M690 500Q790 560 900 490',"#e0bcb8",24)
   }),p.foam),
-  // Something very large has finished, and comes down among them. They all get up to meet it.
-  whale_fall: () => scene(['#6f7fb8','#4a4f8c','#241f4a'],inked('sparks',() => beams(700,1000,6) + (() => {
-    const ghost = path('M-70 0L-120 -40L-106 0L-120 40ZM-74 0Q10 -70 100 0Q10 70 -74 0Z','#d2f878').replace('/>',' opacity=".8"/>') + oval(56,-8,11,11,'#1c1a3e')
-    return shape('M1640 170L1480 260C1330 190 1000 110 620 160C330 190 90 300 70 420C60 520 200 590 420 600C800 620 1200 520 1470 360L1640 420Q1560 300 1640 170Z',coat('#5f6f96','#3a4470')) +
-      path('M620 164C330 194 92 300 76 412Q300 440 560 390T980 250Q900 150 620 164Z','#dfe3ea',line(),10) + stroke('M130 380Q400 380 640 300T930 210M180 330Q420 320 620 260T860 180M260 280Q440 260 700 190',"#9aa6c4",12) + shape('M720 420Q700 200 800 90Q860 230 840 410Z',coat('#5f6f96','#3a4470')) +
-      stroke('M300 492Q336 520 376 490',line(),16) + `<defs><g id="ghost">${ghost}</g></defs>` + [[180,690,-50,1],[420,700,-70,1.1],[660,690,-84,1.15],[900,680,-96,1.1],[1130,640,-110,1.05],[1340,560,-124,.95],[540,560,-80,.7],[1010,520,-100,.7],[300,600,-60,.7]].map(([x,y,a,k]) => `<use href="#ghost" transform="translate(${x} ${y}) rotate(${a}) scale(${k})"/>`).join('')
-  })()),lilac),
+  // The dead swim up out of the dark, and the nearer the light, the more of each is there again.
+  whale_fall: () => scene(['#b7c8ee','#565aa0','#171332'],inked('sparks',() => glow(800,20,900,460,'#f7ffc8') + beams(900,900,6) + `<defs><g id="dead">${bones()}</g></defs>` +
+    ([[400,200,-70,.62],[1200,200,-110,.62],[800,580,-90,1.08],[310,500,-60,.9],[1290,500,-120,.9],[490,680,-74,1],[1110,680,-106,1],[650,790,-82,.95],[950,790,-98,.95]] as const)
+      .map(([x,y,a,k]) => `<use href="#dead" transform="translate(${x} ${y}) rotate(${a}) scale(${k})"/>`).join('') +
+    at(800,210,swimmer('#e0713f','#ffd9a0','#b0444a'),-86,1.04) + at(555,345,risen('#3f9aa6','#c9ecd8'),-72,1.05) + at(1050,355,risen('#c46ab0','#f6cfe6'),-106,1.05)),lilac),
   // Three open mouths and one fall, and each of them is given all of it.
   what_falls: () => scene(['#7f6bb4','#5f4d92','#3b2c66'],inked('sparks',() => {
     const beak = (skin: string, belly: string) => shape('M-190 560C-260 330 -270 130 -210 -60Q-90 40 0 210Q90 40 210 -60C270 130 260 330 190 560Z',coat(skin,belly)) + shape('M-196 -30Q-90 60 0 230Q90 60 196 -30Q150 -76 0 -70T-196 -30Z','#d8567e',10) + path('M-120 26Q-60 90 0 200Q60 90 120 26Q60 -10 0 -8T-120 26Z','#7a2348') +
