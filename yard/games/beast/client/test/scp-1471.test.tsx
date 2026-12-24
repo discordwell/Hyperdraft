@@ -10,6 +10,7 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { edit, read } from "../../test/helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts } from "../../test/helpers/foe-fight.ts";
@@ -25,7 +26,7 @@ import { heldFace } from "../phone/fight.tsx";
 import type { CageTold, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
-import { layoutOf, sceneOf } from "../table.tsx";
+import { carriedOff, lastShut, layoutOf, sceneOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 
 const HAND = ["duck", "put_up_bars", "surprise"] as const;
@@ -177,5 +178,31 @@ describe("SCP-1471 in the cage", () => {
     expect(s.feet.y - (SKULL.up - SKULL.high / 2) * s.height).toBeLessThanOrEqual(l.cage.y);
     expect(s.intent.y).toBeLessThanOrEqual(s.feet.y - s.height);
     expect(s.height).toBeGreaterThan(0.95 * him.height);
+  });
+
+  // Seen on the pages, 2026-12-24: the shut cell ended at its chest and grew round it as it was carried off, and on a phone its steps stood over the cage again from the press on.
+  it.each(SIZES)("is whole in its cell from the slam that wins the fight, which sets out as tall as it stood, and has no steps to go on the way: %s", (_, w, h) => {
+    const f = foeFight([{ key: "scp_1471", in: true }], ["put_up_bars"], { bars: 90, room: "a2_boss_1471" }), id = thingFigure(f.things[0]!), clock = new ManualClock();
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
+    store.loadFixture(f.s as Shape["state"]);
+    store.send({ kind: "act", key: "endTurn:press" as never });
+    let slammed = 0, off = 0, cell: number | null = null;
+    for (let t = 0; store.replayer.busy() && t < 6000; t += 100, clock.advance(100)) {
+      const m = store.getSnapshot().model, l = layoutOf(m, boxOf([w, h])) as FightLayout | null;
+      if (l === null || l.stands === undefined) break;
+      const s = l.stands.get(id);
+      if (lastShut(m) !== null) {
+        slammed++;
+        expect(l.cage.y, `${t} ms`).toBeLessThan(s!.feet.y - s!.height);
+        expect(l.cage.y, `${t} ms`).toBeGreaterThanOrEqual(l.stage.y);
+        cell = l.cage.h;
+      } else if (carriedOff(m)) {
+        off++;
+        expect(l.stood!.h, `${t} ms`).toBe(cell);
+      }
+      const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxOf([w, h]) })));
+      expect(markup, `${t} ms`).not.toContain('data-chip-glyph="steps"');
+    }
+    expect([slammed > 5, off > 5]).toEqual([true, true]);
   });
 });
