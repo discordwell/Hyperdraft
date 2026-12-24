@@ -207,7 +207,7 @@ export function hornTip({ n, hush, soFar }: Horn, noiseIn: boolean): { readonly 
 export function Loud(props: { readonly horn: Horn; readonly was?: CardFace["was"] | undefined; readonly noiseIn?: boolean; readonly small?: boolean; readonly edged?: boolean }) {
   const { horn, was } = props, { n } = horn;
   const tip = useCardPart(hornTip(horn, props.noiseIn === true));
-  if (horn.hush !== undefined) return <LoudMark {...tip} n={n} small={props.small} edged={props.edged} struck data-hushed={n} role="img" aria-label={`Loud ${n}, quiet now`} />;
+  if (horn.hush !== undefined) return <LoudMark {...tip} n={n} small={props.small} edged={props.edged} struck data-quiet-now={n} role="img" aria-label={`Loud ${n}, quiet now`} />;
   // On a card made better, a mark that is not what it was is marked as the shell marks a new word.
   const other = was !== undefined && (was.cost ?? 0) !== n, fresh = other && was.now !== true;
   return <LoudMark {...tip} n={n} small={props.small} edged={props.edged} fresh={fresh} by={!other || fresh ? undefined : n < (was.cost ?? 0) ? "less" : "more"} data-loud={n} data-new={fresh ? "" : undefined} role="img" aria-label={`Loud ${n}`} />;

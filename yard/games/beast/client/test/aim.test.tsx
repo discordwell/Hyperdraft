@@ -509,6 +509,26 @@ describe("a card picked up, before it is over anything", () => {
     const f = foeFight(["runner", "monitor", caged("eyes")], ["switcheroo", "duck"]);
     expect(ringsOn(dragged(table(f.s), f.hand[0] as unknown as number, DROP.thing(f.things[1]!)), f)).toEqual(["solid", undefined, "solid"]);
   });
+
+  it.each(FORMS)("Hold It In lights whoever would hear it, the cage too, each with the Fright it would have, on a %s", (form, w, h) => {
+    const f = foeFight(["monitor", "eyes", { key: "moth", in: true }], ["hold_it_in", "hello", "duck"]);
+    const card = f.hand[0] as unknown as number;
+    // Nothing saved, nobody hears it.
+    const none = dragged(table(f.s, boxAt(w, h, form)), card, null, false);
+    expect([ringsOn(none, f), ringOf(none, "cage")]).toEqual([[undefined, undefined, undefined], undefined]);
+    const r = engine.step(f.s as BeastState, `play:${f.hand[1]}` as ActionKey);
+    if (!r.ok) throw new Error("Hello, Everybody! is not played");
+    const page = dragged(table(r.state, boxAt(w, h, form)), card, null, false);
+    expect(ringsOn(page, f)).toEqual(["dashed", "dashed", undefined]);
+    expect(ringOf(page, "cage")).toBeDefined();
+    const o = engine.observe(r.state), then = o.turn!.previews[`play:${card}`]!.things;
+    const was = o.turn!.cage.things;
+    expect(was.map((x) => then[x.uid]!.fright - x.fright)).toEqual([2, 2, 2]);
+    // Played, they have just that.
+    const done = engine.step(r.state, `play:${card}` as ActionKey);
+    if (!done.ok) throw new Error("Hold It In is not played");
+    expect(engine.observe(done.state).turn!.cage.things.map((x) => x.fright)).toEqual(was.map((x) => then[x.uid]!.fright));
+  });
 });
 
 describe("a card in the air, and a click on the hand", () => {

@@ -117,7 +117,7 @@ export function TabMarks(props: { readonly numbers: readonly CardNumber[]; reado
         </span>
       ))}
       {loud !== null && (
-        <span style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 1, marginLeft: "auto", ...props.paper }}>
+        <span data-tab-loud={loud} style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 1, marginLeft: "auto", ...props.paper }}>
           <Glyph name="loud" size={MARK_PX} />
           {loud}
           {props.struck === true && <Struck />}

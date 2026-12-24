@@ -1220,7 +1220,7 @@ export function goesOn(lights: Pick<Lights, "cage" | "caged" | "loose" | "heard"
   const gives = pv !== null && (pv.block > now.block || pv.hp > now.hp);
   return { cage: onCage, him: gives || (!onCage && things.length === 0), things };
 }
-const touched = (x: CageView["things"][number], then: ThingAfter | undefined): boolean => then !== undefined && (then.inCage || then.fright !== x.fright || (then.pulls ?? 0) !== (x.pulls ?? 0) || then.move !== undefined || Object.entries(then.marks ?? {}).some(([id, n]) => (x.marks.find((m) => m.id === id)?.n ?? 0) !== n));
+const touched = (x: CageView["things"][number], then: ThingAfter | undefined): boolean => then !== undefined && (then.inCage !== x.inCage || then.fright !== x.fright || (then.pulls ?? 0) !== (x.pulls ?? 0) || then.move !== undefined || Object.entries(then.marks ?? {}).some(([id, n]) => (x.marks.find((m) => m.id === id)?.n ?? 0) !== n));
 
 /**
  * The room above the hand while a card that aims at no thing is held or dragged: a click anywhere in it plays the card

@@ -20,7 +20,7 @@ import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { kindId } from "../../mechanics/cage/cards.ts";
+import { KINDS, KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
@@ -118,6 +118,46 @@ describe("how loud a card is now", () => {
     const heard = (x: BeastState): number => cageOf(engine.observe(x))!.things[1]!.fright;
     const landed = heard(press(s, key)) - heard(s);
     expect({ horn: loudNow(o, { card: kindId(k), tier, uid: uidOf(s, k) } as never) ?? 0, words, landed }).toEqual({ horn: loud, words: loud, landed: loud });
+  });
+});
+
+/** The element whose opening tag begins at `from`, with all that is in it. */
+function elementAt(page: string, from: number): string {
+  let deep = 0;
+  for (const t of page.slice(from).matchAll(/<(\/?)(\w+)[^>]*?(\/?)>/g)) {
+    deep += t[1] === "/" ? -1 : t[3] === "/" || ["img", "input", "br"].includes(t[2]!) ? 0 : 1;
+    if (deep === 0) return page.slice(from, from + t.index + t[0].length);
+  }
+  throw new Error("an element with no end");
+}
+
+/** The horn each card of the hand has on the page, by its name: "3" for a loud one, "x3" for one struck through, "" for none. */
+function hornsOn(page: string, s: BeastState): Readonly<Partial<Record<KindKey, string>>> {
+  return Object.fromEntries(encOf(s).piles.hand.map((h) => {
+    const card = s.run.deck[h.uid]!.card, drawn = elementAt(page, page.lastIndexOf("<", page.indexOf(`data-card-uid="${h.uid as unknown as number}"`)));
+    const horn = /data-(?:loud|quiet-now|tab-loud)="(\d+)"/.exec(drawn);
+    return [KIND_KEYS.find((k) => kindId(k) === card)!, horn === null ? "" : `${drawn.includes("data-struck") ? "x" : ""}${horn[1]}`];
+  }));
+}
+
+describe("Hold It In in the hand", () => {
+  // As asked, 2026-12-24: at every card what it will not do now is seen, by the horn that is on it already.
+  it.each([[1728, 934], [1024, 700], [844, 390], [667, 375]] as const)("strikes the horn of every other card through, and its own counts up with each one played, at %i by %i", (w, h) => {
+    const s = room([["hold_it_in", 0], ["surprise", 1], ["encore", 0], ["hype_man", 0], ["duck", 0]]);
+    expect(hornsOn(pageOf(s, w, h), s)).toEqual({ hold_it_in: "0", surprise: "x1", encore: "x3", hype_man: "x3", duck: "" });
+    const one = press(s, `play:${uidOf(s, "hype_man")}`);
+    expect(hornsOn(pageOf(one, w, h), one)).toEqual({ hold_it_in: "3", surprise: "x1", encore: "x3", duck: "" });
+    const out = press(one, `play:${uidOf(one, "hold_it_in")}`);
+    expect(hornsOn(pageOf(out, w, h), out)).toEqual({ surprise: "1", encore: "3", duck: "" });
+  });
+
+  it("strikes them through on a hand so full that the cards lie one over the other", () => {
+    const loud = (["encore", "hype_man", "surprise", "hello", "lights_out", "air_horn", "found_you"] as const).filter((k) => KINDS[k].base.loud > 0);
+    const s = room([["hold_it_in", 0], ...loud.map((k) => [k, 0] as const)]);
+    const p = encOf(s).piles;
+    p.hand.push(...p.unseen.splice(0).map((uid) => ({ uid, paired: false })));
+    for (const [w, h] of [[1280, 800], [750, 340]] as const)
+      expect(hornsOn(pageOf(s, w, h), s), `${w}x${h}`).toEqual({ hold_it_in: "0", ...Object.fromEntries(loud.map((k) => [k, `x${KINDS[k].base.loud}`])) });
   });
 });
 
