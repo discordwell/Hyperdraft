@@ -72,6 +72,10 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
     "Most dors dig a hole under the dung and are content. The large ones roll it home, sometimes for a whole night, and will not let go of it for anybody. What is in the way is rolled over.",
     "Whatever you do to it, the ball does with you: strike it and the ball goes back. Leave off for a turn and it is on you, heavier than before.",
   ],
+  forty_legs: [
+    "Nobody who has counted them got to forty. It has fifteen pairs, as all of its kind in these woods have, and sheds a leg to get out of any grip as easily as another beast lets go of a leaf.",
+    "One great blow costs it one pair, and so does a pinch. It grows a few back when it casts its skin, and does nothing else that turn.",
+  ],
   hornet: [
     "She lives on sap and windfalls herself. The hunting is for her children, who eat meat. Of what she catches she wants only the middle, and bites off the rest because it is awkward to carry.",
     "She takes an arm each time she gets through your plate, until she can lift what is left. Moult, and they grow again, and she puts you down.",

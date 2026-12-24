@@ -131,6 +131,8 @@ export const hints: Hints = {
     stag: "Moult on the turn it Throws you, because without Shell the fall takes nothing. Don't moult the turn before, while it gets its horns under you. Then put on all the Shell you can for the next turn, when it comes down on you.",
     wallfish: "Moult while it is behind its door, because it cannot smell you there. Have Shell ready for the turn after the lid breaks, when the Dart comes.",
     hornet: "Have enough Shell on that its bites do not reach your health, and moult while you still have a limb to spare. A moult also gives back every limb it has taken.",
+    dor: "Hit it every turn, even if only a little, because what you do not roll away comes back heavier. On a turn when the ball will reach you, have Shell on for its whole weight.",
+    forty_legs: "Hit it as often as you can, because a small hit takes off a pair of legs just as a big one does. Moult when most of them are off: when it smells you it also attacks once for each pair.",
 
     // ---- Act 2 ----
     victuallers_man: `Keep some Shell on while they sharpen. Have as much as you can on turn ${rule("victuallers_man", "waits").until}, and in the turn you kill the first of them, because that is when the others cut.`,

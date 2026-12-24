@@ -3,11 +3,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { createLog, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, createLog, dealtAct, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { beastsIn } from "../../mechanics/beasts.ts";
 import type { Tried } from "../engine.tsx";
 import { engine } from "../engine.tsx";
+import { STARTS } from "../starts.ts";
 
 const enc = (state: GameState) => {
   if (state.screen.screen !== "encounter") throw new Error("the fight is over");
@@ -97,6 +98,50 @@ describe("the Dor and its ball", () => {
   });
 });
 
+describe("Forty-legs", () => {
+  const left = (state: GameState): number => seen(state).enemies[0]!.traits!.find((t) => (t.id as string) === "pairsLeft")!.n!;
+  const blow = (state: GameState) => seen(state).enemies[0]!.intent!.parts.find((p) => p.part === "hit");
+  const move = (state: GameState): string => seen(state).enemies[0]!.intent!.action as string;
+
+  it.each([["a pinch", 0], ["a great blow", 60]])("%s takes off one pair, and the card says how many are left", (_, might) => {
+    let state = strong(facing("a1_forty"), might);
+    for (let n = 14; n > 11; n--) {
+      const key = keyOf(state, "play");
+      expect(page(state).heeds![key as string]).toMatchObject({ sign: "pairs", n });
+      state = does(state, key);
+      expect(left(state)).toBe(n);
+      expect(blow(state)).toMatchObject({ hits: n });
+    }
+  });
+
+  it("it hits her once for each pair, as its sign says and End turn", () => {
+    let state = facing("a1_forty");
+    for (let n = 0; n < 6; n++) {
+      const hit = blow(state), was = state.run.hp, { least, most } = page(state).ends!(null)!;
+      if (hit?.part === "hit") expect(hit.hits).toBe(left(state));
+      state = ends(state);
+      expect(was - state.run.hp).toBe(hit?.part === "hit" ? hit.hits * hit.perHit : 0);
+      expect([least, most]).toEqual([was - state.run.hp, was - state.run.hp]);
+      state = strong(state, 0);
+      state = plays(plays(state));
+    }
+  });
+
+  it("with none left it does not attack, and sheds: as many grow back as the sign says", () => {
+    let state = facing("a1_forty");
+    for (let n = 0; n < 40 && left(state) > 0; n++) {
+      state = strong(state, 0);
+      state = enc(state).piles.hand.length === 0 ? ends(state) : plays(state);
+      enc(state).enemies[0]!.hp = 300;
+    }
+    expect(move(state)).toBe("sheds");
+    const part = seen(state).enemies[0]!.intent!.parts.find((p) => p.part === "mech"), was = state.run.hp;
+    state = ends(state);
+    expect(state.run.hp).toBe(was);
+    expect(left(state)).toBe(part!.part === "mech" ? part!.n : -1);
+  });
+});
+
 describe("Loy, card for card", () => {
   it.each(["cut", "plate", "crusher", "under"])("the sign with a card pointed at is the sign once it is played: %s", (card) => {
     const state = facing("a3_loy_you", card), key = keyOf(state, "play");
@@ -104,4 +149,9 @@ describe("Loy, card for card", () => {
     expect(told).toEqual(seen(plays(state)).enemies[0]!.intent);
     expect(told).not.toEqual(seen(state).enemies[0]!.intent);
   });
+});
+
+it("every boss has a way to be opened at his door: ?start=", () => {
+  const doors = Object.values(STARTS).map((opens) => { const { run } = opens(1), at = run.map!.stops.find((x) => x.id === run.map!.at)!; expect(run.map!.stops.find((x) => x.id === at.to[0])!.kind).toBe(LAST_STOP); return dealtAct(game.content.acts.find((a) => a.act === run.act)!, run).boss.fallback; });
+  expect(doors.sort()).toEqual(Object.values(game.content.cases).filter((c) => c.tier === "boss").map((c) => c.id).sort());
 });
