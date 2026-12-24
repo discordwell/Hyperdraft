@@ -12,8 +12,8 @@ import { UP } from "./drag.ts";
 import { handPlaces } from "./hand-places.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
 import { at as placed } from "./place.ts";
-import type { Held } from "./places.ts";
-import { ROOM, manAt, placesOf, stopsHim } from "./places.ts";
+import type { Held, Places } from "./places.ts";
+import { ROOM, boxAt, manAt, placesOf, stopsHim } from "./places.ts";
 import type { Aim } from "./targeting.ts";
 
 /** The point on a target the line ends at: its chest (the mock's 45% down from the head). */
@@ -30,6 +30,9 @@ export function aimedAt(options: readonly PlayOption[], held: Held | null, carri
   const targets = options.flatMap((o) => (o.target === null ? [] : [o.target]));
   return targets.length === 1 ? targets[0]! : null;
 }
+
+/** Whether the move of his that a card stops is a blow. */
+const strongAt = (places: Places, uid: number): boolean => (places.get(boxAt(uid, false)) ?? places.get(boxAt(uid, true)))?.strong === true;
 
 /** Half a ring's height, at u = 1. */
 const RY = 19;
@@ -74,11 +77,13 @@ export function AimLayer(props: { readonly m: EncounterModel; readonly options: 
   const H = l.backdrop.h;
   const wide = (plate: Rect, own: Rect): number => Math.min(plate.w, own.w) * 0.46;
   const men = [...m.pv.enemies.map((e, k) => ({ uid: e.uid as number, feet: l.enemyFeet[k]!, rx: wide(l.enemyPlates[k]!, l.enemySlots[k]!) })), ...m.lying.map((d) => ({ uid: d.uid, feet: d.feet, rx: wide(d.plate, d.slot) }))];
-  const room = places.get(ROOM);
+  const room = props.aim.stops === true ? undefined : places.get(ROOM);
   return (
     <>
       <svg data-region="aim-rings" aria-hidden="true" width={W} height={H} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", overflow: "visible" }}>
         {men.map((e) => {
+          // Given to one of several, only they are lit, he himself where his box takes it.
+          if (props.aim.stops === true) return props.aim.keys.has(e.uid) ? <Ring key={e.uid} uid={e.uid} at={e.feet} rx={e.rx} u={u} on={e.uid === props.aim.focus} strong={strongAt(places, e.uid)} stops /> : null;
           const spot = places.get(manAt(e.uid));
           // Whoever stands in front of the one it is aimed at wears its ring though it cannot be aimed at him.
           if (spot === undefined && e.uid !== solid) return null;

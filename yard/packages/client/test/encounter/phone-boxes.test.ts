@@ -148,6 +148,37 @@ describe("a card raised on a phone whose symbol stops somebody", () => {
     expect(enc(store).hand.map((h) => h.uid)).not.toContain(uid);
   });
 
+  // Regression (the Wake, 2026-12-24): the press asked HIRED MOURNER 3 or HIRED MOURNER 5, no number stood on the men, and
+  // the raised card lay over one of them.
+  it("lights the men where more than one would take it, with the card out of their way, and the one pressed gets it", () => {
+    let state = firstTurnState(noir, "the_wake_for_augie_sloane", { hard: true, day: 20, cards: Array<string>(12).fill("cross_reference") });
+    for (let turn = 1; turn < 3; turn++) state = end(noir, state);
+    const store = on(state);
+    const { uid } = enc(store).hand.find((h) => h.card === "cross_reference")!;
+    const m = encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!;
+    const men = stopsOf(m, uid).map((s) => s.uid);
+    expect(men).toHaveLength(2);
+    store.select(uid);
+    const raised = render(store, phoneFrame());
+    expect(raised).toContain("data-stop-asks");
+    for (const { uid: he, name } of enc(store).enemies) expect(raised.slice(raised.indexOf("data-card-controls")), `${he}`).not.toContain(name.toUpperCase());
+    store.aim(uid, true);
+    const asks = render(store, phoneFrame());
+    expect(asks).not.toContain("data-raised=");
+    expect([...asks.matchAll(/data-aim-ring="(\d+)"/g)].map((x) => Number(x[1]))).toEqual(men);
+    expect(asks).not.toContain('data-aim-solid="true"');
+    expect([...asks.matchAll(/data-aim-target="true"/g)]).toHaveLength(2);
+    const presses = [...new Set(pressed(asks))];
+    expect(presses).toEqual(men.map((he) => `answer:e${he}:${uid}`));
+    const held = enc(store).enemies.find((e) => e.uid === men[1])!.holds;
+    expect(held).not.toEqual([]);
+    expect(store.press(presses[1]!)).toBeNull();
+    store.timeline.finish();
+    expect(enc(store).enemies.find((e) => e.uid === men[1])!.holds ?? []).toEqual([]);
+    expect(enc(store).enemies.find((e) => e.uid === men[0])!.holds).not.toEqual([]);
+    expect(store.getSnapshot().aiming).toBeNull();
+  });
+
   it("has none where nobody waits for its symbol", () => {
     const { markup } = beside("jab");
     expect(markup).not.toContain("data-stop-press");

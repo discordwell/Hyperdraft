@@ -50,6 +50,8 @@ type PlatesProps = {
   /** A card that goes for somebody is held out: whoever it cannot reach refuses it. */
   readonly held: boolean;
   readonly cut: ReadonlyMap<number, number>;
+  /** The card held out is for one of them, and over none yet: what it would do to each stands as a choice, and nobody's health falls. */
+  readonly either: boolean;
   /** Who the previewed card sends off (targeting.ts sentOff). */
   readonly off: ReadonlySet<number>;
   readonly ghostChips: ReadonlyMap<number, Partial<Statuses>>;
@@ -161,6 +163,20 @@ function Whose(props: { readonly name: string; readonly reduced: boolean; readon
   return <span {...tip} data-whose={props.name} style={{ display: "inline-flex", flex: "none" }}>{props.children}</span>;
 }
 
+/**
+ * What a card for one man would leave of him were he the one, while it is over nobody: on his bar, which stays whole, in the
+ * dashes of the ring at his feet, which mean that he can be picked. Regression (a phone at the Molly B., 2026-12-24): with a
+ * card raised both men's health fell at once, as if it hit both.
+ */
+function Could(props: { readonly n: number | "flees"; readonly u: number }) {
+  const { n, u } = props;
+  return (
+    <span data-hp-could={n} aria-hidden="true" className="display foe-could" style={{ fontSize: Math.max(12, 17 * u), padding: `${1 * u}px ${5 * u}px`, borderRadius: 5 * u }}>
+      → {n === "flees" ? <Sym name="flee" size={17 * u} /> : n}
+    </span>
+  );
+}
+
 /** What his health takes of a phone's plate: the numbers, two figures and two, and the bar at its least. */
 const HP_LEAST = 84;
 
@@ -177,8 +193,9 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const max = m.maxHpOf(uid) ?? e.hp;
   const aim = props.aim.keys.get(uid);
   const focus = aim !== undefined && props.aim.focus === uid;
-  const cut = props.cut.get(uid);
-  const off = props.off.has(uid);
+  const could = !props.either ? null : props.off.has(uid) ? "flees" : (props.cut.get(uid) ?? null);
+  const cut = props.either ? undefined : props.cut.get(uid);
+  const off = !props.either && props.off.has(uid);
   // Whoever you keep shows what this turn's end leaves him, as you do: your Block on him raises it.
   const kept = known !== null && store.game.content.enemies[known.enemy as EnemyId]?.healthShows === true;
   // So does whoever is hurt as it ends, by a step you fill or by the room. Regression (a first half hour, 2026-12-24): with the wheel about to
@@ -190,6 +207,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const to = cut ?? last;
   const then = cut === undefined ? undefined : last;
   const after = off ? ", flees after this card" : to === undefined ? "" : `, ${to} ${cut === undefined ? "as this turn ends" : "after this card"}${then === undefined ? "" : `, then ${then} as this turn ends`}`;
+  const were = could === null ? "" : could === "flees" ? ", flees if you pick this one" : `, ${could} if you pick this one`;
   const no = aim !== undefined ? props.aim.order.indexOf(uid) + 1 : null;
   const name = m.enemyName(uid);
   const cast = known?.cast ?? null;
@@ -243,7 +261,8 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
       <span
         style={{ display: "flex", alignItems: "center", gap: 6 * u }}
       >
-        {no !== null && (
+        {/* The number is a key's, and a phone has none. */}
+        {no !== null && !phone && (
           <span className="enc-badge" data-aim-no={no} style={{ flex: "none", ...(focus ? { background: "var(--on-plate)", color: "var(--plate)" } : {}) }}>
             {no}
           </span>
@@ -259,7 +278,12 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
             </span>
           )}
         </HpNumbers>}
-        {!untouchable && <HpBar hp={e.hp} max={max} cutTo={off ? 0 : (then ?? to ?? null)} height={12 * u} label={`${name} HP ${e.hp} of ${max}${after}`} />}
+        {!untouchable && (
+          <span style={{ flex: 1, minWidth: 36, display: "flex", alignItems: "center", position: "relative" }}>
+            <HpBar hp={e.hp} max={max} cutTo={off ? 0 : (then ?? to ?? null)} height={12 * u} label={`${name} HP ${e.hp} of ${max}${after}${were}`} />
+            {could !== null && <Could n={could} u={u} />}
+          </span>
+        )}
       </span>
       {/* On a phone the plate stands on the hand and grows upward, where a rule's line lies: a first meeting's name shares the statuses' row. */}
       {(phone && (label !== null || tight)) || swap !== null ? (
