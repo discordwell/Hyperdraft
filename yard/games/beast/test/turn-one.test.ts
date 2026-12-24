@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Difficulty, EncounterView, GameState } from "../../../packages/core/src/index.ts";
 import { observe, step } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
-import { ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
+import { ACT_ONE, ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
 import { ACT_THREE_PIECES } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
@@ -70,6 +70,23 @@ describe.each(["regular", "hard"] as const)("turn one in Act 1 on %s", (difficul
       expect(first.run.hp - endTurn(first).run.hp, p.key).toBe(said.reduce((n, x) => n + x.hits, 0));
       const second = signs(endTurn(first));
       for (const [i, x] of said.entries()) if (x.winds !== null) expect([p.key, second[i]!.hits, second[i]!.winds]).toEqual([p.key, x.winds, null]);
+    }
+  });
+});
+
+// Regression (a new player on Hard, 2026-12-24): both guards of Two Guards, a run's third fight, wound up on turn one and
+// struck together on turn two, for 30. He had each one point short of running in, and lost 25 health.
+describe.each(["regular", "hard"] as const)("a plain room of Act 1's first four rows on %s", (difficulty) => {
+  it("brings no more than 26 on any one turn, with nothing shut in", () => {
+    const early = DEALT.filter((p) => ["open", "fight", "odd"].includes(p.kind) && (ACT_ONE.caseRows[pieceCaseId(p)] ?? 0) < 4);
+    expect(early.map((p) => p.key)).toEqual(expect.arrayContaining(["guards", "drain", "chairs", "moths", "showers"]));
+    for (const p of early) {
+      let s = enter(p.key, difficulty, 400);
+      for (let t = 1; t <= 4 && s.screen.screen === "encounter"; t++) {
+        const hp = s.run.hp;
+        s = endTurn(s);
+        expect(hp - s.run.hp, `${p.key}, turn ${t}`).toBeLessThanOrEqual(26);
+      }
     }
   });
 });
@@ -163,12 +180,12 @@ describe("a thing that winds up", () => {
   it("says so as it does it, once each, for what it will hit for", () => {
     const s = enter("guards", "regular");
     const said = flat(act(s, "endTurn:press", game).events).flatMap((e) => signIn(e) ?? []);
-    expect(said.map((x) => [x.foe, x.kind, x.n])).toEqual(view(s).enemies.map((e) => [e.uid, "winds", 15]));
+    expect(said.map((x) => [x.foe, x.kind, x.n])).toEqual(view(s).enemies.map((e, i) => [e.uid, i === 0 ? "winds" : "windsLong", 15]));
   });
 
   it("goes round its own order from the start once the blow is done, and says the wind-up on the screen", () => {
     let s = enter("guards", "regular");
-    expect(view(s).enemies.map((e) => e.intent!.text)).toEqual(Array(2).fill("Roll Up His Sleeves: winds up, and hits for 15 next turn"));
+    expect(view(s).enemies.map((e) => e.intent!.text)).toEqual(["next turn", "the turn after next"].map((when) => `Roll Up His Sleeves: winds up, and hits for 15 ${when}`));
     expect(view(s).incoming).toMatchObject({ total: 0 });
     const names: string[] = [];
     for (let t = 0; t < 4; t++) {

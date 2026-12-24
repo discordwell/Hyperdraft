@@ -287,13 +287,13 @@ const hypeHolds: ModuleExample = {
     expect(left("G1", 8), left("G2", 13), shown("hype", 2 * SHOT)),
     play("Duck1"),
     play("Bars1"),
-    // Both guards wind up.
+    // Both guards wind up, the second for two turns.
     end(),
     expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, shown("hype", 2 * SHOT)),
     play("Duck2"),
-    // Two blows of 15, 30 into 5 Block. Nothing has run in, so nobody cuts a bar.
+    // The first one's blow, 15 into 5 Block. Nothing has run in, so nobody cuts a bar.
     end(),
-    expect({ check: "turn", is: 3 }, { check: "hp", is: 45 }, shown("bars", 6), shown("hype", 2 * SHOT)),
+    expect({ check: "turn", is: 3 }, { check: "hp", is: 60 }, shown("bars", 6), shown("hype", 2 * SHOT)),
   ],
 };
 

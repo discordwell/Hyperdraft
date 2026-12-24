@@ -13,6 +13,15 @@ import { leftByPointer } from "./input.ts";
 import type { Store } from "./store.ts";
 import { sendOf } from "./store.ts";
 
+/**
+ * The corner's two drawers by their keys: the map and the deck, on every page of a run (2026-12-24, asked for so: "You
+ * should always have a map button that you can pull up because sometimes when you're taking a card, you have to decide on
+ * the map"). A game whose drawers have these names has the keys.
+ */
+export const CORNER_KEYS = { map: "M", deck: "D" } as const;
+type Corner = keyof typeof CORNER_KEYS;
+const CORNER = Object.keys(CORNER_KEYS) as readonly Corner[];
+
 /** The part of a key press the router reads; a browser's KeyboardEvent is one. */
 export type KeyPress = Pick<KeyboardEvent, "key" | "repeat" | "metaKey" | "altKey" | "ctrlKey" | "shiftKey" | "target" | "preventDefault">;
 
@@ -62,6 +71,14 @@ export function pressesAgain(e: Pick<KeyPress, "key" | "repeat" | "target">): bo
   return (button.closest(IN_HAND) ?? button.querySelector(IN_HAND)) === null || e.repeat;
 }
 
+/** The corner's drawer this key is for, or null: a game without it, another key, and the map's on the map's own page. */
+function cornerOf<G extends GameShape>(store: Store<G>, e: KeyPress): Corner | null {
+  const name = e.ctrlKey || e.metaKey ? undefined : CORNER.find((c) => CORNER_KEYS[c] === e.key.toUpperCase());
+  if (name === undefined || store.game.views.drawers[name] === undefined) return null;
+  const { model, shell } = store.getSnapshot();
+  return name === "map" && store.game.views.route(model, shell).view === "run" ? null : name;
+}
+
 /** Routes one key press. True when the page took it. */
 export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boolean {
   // The button is not pressed again; the key goes on to the game and the hand, as from anywhere on the page.
@@ -81,7 +98,14 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
   }
   // §6.10: during a replay the player did not start, keys only skip.
   if (store.interceptsInput()) return false;
-  if (pageTakenBy(store) !== null) return false;
+  const taken = pageTakenBy(store), corner = cornerOf(store, e);
+  if (taken !== null) {
+    // Over a drawer of the corner its own key puts it away, and the other's opens that one in its place.
+    if (corner === null || !CORNER.some((c) => taken === `drawer:${c}`)) return false;
+    store.openDrawer(corner);
+    e.preventDefault();
+    return true;
+  }
   // A card in the air is the pointer's: it is let go, or Escape puts it back (ui/drag.ts), and no key spends the turn
   // under it. Regression (a player's look, 2026-12-22): E ended the turn with a card still held over a foe.
   // One taken up by a click is up as one the keys took up is.
@@ -93,7 +117,10 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
     return true;
   }
   if (now.shell.screen !== "game") return false;
-  if (!store.game.views.keys(e as KeyboardEvent, now.model, sendOf(store)) && !handKey(e)) return false;
+  if (!store.game.views.keys(e as KeyboardEvent, now.model, sendOf(store)) && !handKey(e)) {
+    if (corner === null) return false;
+    store.openDrawer(corner);
+  }
   e.preventDefault();
   return true;
 }

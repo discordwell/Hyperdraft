@@ -1,11 +1,11 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, spell, steam } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 import { night } from "./yard.ts";
 
 // The Loading Dock (2026-12-23): three steel shutters down for the night, and one of them is not: something has lifted it from
-// the foot, its slats are bent, and the light that is on behind it lies out over the ground. Low things go by in the gap.
+// the foot, its slats are bent, and the light that is on behind it lies out over the ground. One of them goes by in the gap.
 
 const { deep, light, signal } = ROOM_INKS.dock;
 
@@ -46,11 +46,12 @@ function inside(b: Brush): void {
   b.rect(HIS - WIDE / 2, FOOT - 16, WIDE, 16, "#fff8dc");
 }
 
+/** What of the lifted shutter is left hanging, and `more` px past its foot. */
+const EDGE = Array.from({ length: 29 }, (_, k) => -280 + k * 20);
+const hangs = (more: number): Path2D => new Path2D(`${EDGE.map((dx, k) => `${k === 0 ? "M" : "L"}${HIS + dx} ${lifted(dx) + more}`).join("")}L${HIS + WIDE / 2} ${HEAD}H${HIS - WIDE / 2}Z`);
 /** The shutter as it was lifted: whole at its head, its slats drawn up over the gap and bent, light between the lowest. */
 function bent(b: Brush, pen: Pen): void {
-  const edge = Array.from({ length: 29 }, (_, k) => -280 + k * 20), line = (up: number): string => edge.map((dx, k) => `${k === 0 ? "M" : "L"}${HIS + dx} ${lifted(dx) - up}`).join("");
-  const whole = new Path2D(`${line(0)}L${HIS + WIDE / 2} ${HEAD}H${HIS - WIDE / 2}Z`);
-  b.within(whole, () => {
+  b.within(hangs(0), () => {
     b.rect(HIS - WIDE / 2, HEAD, WIDE, FOOT - HEAD, b.across(HIS - WIDE / 2, HIS + WIDE / 2, "#7fa3b2", "#94b7c4", "#6b8e9e", "#4d6d7e"));
     // The upper slats hang as they did; the lower the nearer they come to its foot's own line.
     pen.lineCap = "butt";
@@ -58,17 +59,23 @@ function bent(b: Brush, pen: Pen): void {
       pen.strokeStyle = color;
       pen.lineWidth = width;
       pen.beginPath();
-      for (let k = 0; k < 18; k++) { const u = k / 17; for (const [n, dx] of edge.entries()) { const y = HEAD + 6 + dy + (lifted(dx) - HEAD - 26) * u * (1 - 0.12 * u * (1 - u)); if (n === 0) pen.moveTo(HIS + dx, y); else pen.lineTo(HIS + dx, y); } }
+      for (let k = 0; k < 18; k++) { const u = k / 17; for (const [n, dx] of EDGE.entries()) { const y = HEAD + 6 + dy + (lifted(dx) - HEAD - 26) * u * (1 - 0.12 * u * (1 - u)); if (n === 0) pen.moveTo(HIS + dx, y); else pen.lineTo(HIS + dx, y); } }
       pen.stroke();
     }
-    for (const [n, wide] of [[14, 3], [15, 5], [16, 8]] as const) { const u = n / 17; b.stroke("#ffe08a", wide, ...edge.slice(6, 23).map((dx) => [HIS + dx, HEAD + 25 + (lifted(dx) - HEAD - 26) * u * (1 - 0.12 * u * (1 - u))] as const)); }
+    for (const [n, wide] of [[14, 3], [15, 5], [16, 8]] as const) { const u = n / 17; b.stroke("#ffe08a", wide, ...EDGE.slice(6, 23).map((dx) => [HIS + dx, HEAD + 25 + (lifted(dx) - HEAD - 26) * u * (1 - 0.12 * u * (1 - u))] as const)); }
   });
-  const foot = edge.map((dx) => [HIS + dx, lifted(dx)] as const);
+  const foot = EDGE.map((dx) => [HIS + dx, lifted(dx)] as const);
   b.stroke("#0d1822", 17, ...foot);
   b.stroke("#a9c6d0", 9, ...foot);
   b.stroke("#fff0b4", 3, ...foot.map(([x, y]) => [x, y + 6] as const));
   // Where it was taken hold of: three dents from under it.
   for (const dx of [-92, -8, 78]) b.form("#142736", "M-15 6C-17 -16 -9 -30 0 -30C9 -30 17 -16 15 6Z", HIS + dx, lifted(dx) - 4, 1);
+}
+
+/** The light that comes from inside, over all that stands round it. */
+function lights(b: Brush): void {
+  b.glow(HIS, 580, 470, 250, `${signal}66`);
+  b.glow(HIS, 620, 260, 90, `${light}40`);
 }
 
 function wall(pen: Pen): void {
@@ -88,9 +95,25 @@ function wall(pen: Pen): void {
   inside(b);
   bent(b, pen);
   bay(b, HIS);
-  b.glow(HIS, 580, 470, 250, `${signal}66`);
-  b.glow(HIS, 620, 260, 90, `${light}40`);
+  lights(b);
   b.shape(b.shade(FOOT, FLOOR, "#fff0b8d0", "#ffcf6a70"), [HIS - 236, FOOT], [HIS + 236, FOOT], [HIS + 292, FLOOR], [HIS - 292, FLOOR]);
+}
+
+/** One more of them, rolled up, dark before the light, on its toes. */
+function rolled(b: Brush, pen: Pen): void {
+  b.round(18, 10, 214, 66, 30, "#4a2c18");
+  b.oval(214, 43, 25, 33, "#5c3a22");
+  pen.strokeStyle = "#3a2010";
+  pen.lineWidth = 5;
+  for (const r of [0.72, 0.4]) { pen.beginPath(); pen.ellipse(214, 43, 25 * r, 33 * r, 0, 0, Math.PI * 2); pen.stroke(); }
+  b.form("#5c3a22", "M8 74C60 52 150 52 196 66L190 78H10Z", 0, 0, 1);
+  for (let k = 0; k < 9; k++) b.round(6 + k * 20, 70, 17, 18, 8, "#4a2c18");
+}
+/** The lifted shutter's lower part, as the wall has it, over what goes by inside. */
+function shutter(pen: Pen): void {
+  const b = brush(pen, ROOM_INKS.dock);
+  bent(b, pen);
+  b.within(hangs(8), () => lights(b));
 }
 
 export const dock: Room = {
@@ -111,34 +134,10 @@ export const dock: Room = {
     color += shine(pos, vec2(.02,.08)) * (.05 + .3*oil);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const glow = patch({ x: HIS - 480, y: 300, w: 960, h: 560 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    // What goes by inside: long and low, on too many legs, dark before the light and never out of the gap.
-    const w = 560, h = 160, y = FOOT - 160;
-    const walk = { value: -1 }, gap = picture(w, h, (pen) => { pen.fillStyle = "#fff"; pen.beginPath(); for (let dx = -280; dx <= 280; dx += 20) pen.lineTo(dx + 280, Math.max(0, lifted(dx) + 9 - y)); pen.lineTo(w, h); pen.lineTo(0, h); pen.fill(); });
-    patch({ x: HIS - w / 2, y, w, h }, 2, new THREE.ShaderMaterial({ uniforms: { walk, gap: { value: gap } }, vertexShader: plain, fragmentShader: goesBy, transparent: true, depthWrite: false }));
-    return (time) => {
-      const t = (time + 2) % 9.1;
-      walk.value = t < 5 ? -0.35 + (t / 5) * 1.7 : -1;
-      glow.material.opacity = 0.2 + 0.015 * Math.sin(time * 1.6);
-    };
-  },
+  moves: [
+    { w: 960, h: 560, at: [HIS, 580], color: signal, lit: true, does: shines({ seen: 0.2, by: 0.015, every: 4.1 }) },
+    // What goes by inside, long and low, dark before the light and never out of the gap.
+    { w: 250, h: 90, at: [HIS - 150, FOOT + 1], hold: [125, 88], does: spell({ every: 9.1, from: 7.9, to: 13.9 }, steam({ up: 0, right: 300, sways: 0, every: 6, seen: 1, grows: 0 })), paint: (pen) => rolled(brush(pen, ROOM_INKS.dock), pen) },
+    { w: WIDE, h: 176, at: [HIS, 480], hold: [WIDE / 2, 0], paint(pen) { pen.translate(WIDE / 2 - HIS, -480); shutter(pen); } },
+  ],
 };
-
-const plain = "varying vec2 tex; void main(){ tex = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }";
-/** A low back and eight legs under it, at `walk` across the gap. */
-const goesBy = `
-  varying vec2 tex;
-  uniform sampler2D gap;
-  uniform float walk;
-  void main(){
-    vec2 at = vec2((tex.x - walk)*3.5, tex.y);
-    float body = smoothstep(1.,.86,length(vec2(at.x/.78, (at.y-.36)/.2)));
-    float legs = 0.;
-    for (int k = 0; k < 8; k++) {
-      float n = float(k), foot = (n-3.5)*.23 + .07*sin(walk*60. + n*2.1), hip = (n-3.5)*.15, u = clamp(1. - at.y/.4, 0., 1.);
-      legs = max(legs, smoothstep(.035,.015,abs(at.x - mix(hip, foot, u) - .09*sin(u*3.14)*sign(n-3.5))) * step(at.y,.4));
-    }
-    gl_FragColor = vec4(.16,.08,.04, max(body,legs) * .92 * texture2D(gap, tex).a);
-    #include <colorspace_fragment>
-  }`;

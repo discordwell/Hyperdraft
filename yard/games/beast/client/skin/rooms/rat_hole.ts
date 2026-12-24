@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { flame, light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
@@ -74,14 +74,11 @@ export const rat_hole: Room = {
     color += shine(pos, vec2(.012,.04)) * .16;
     return color * (.95+.1*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const x = HOLE.x - 10, flame = patch({ x: x - 9, y: 492, w: 18, h: 34 }, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(72, 136, (pen) => { for (const [s, c] of [[1, "#ff9a30"], [0.7, "#ffe070"], [0.4, "#fffdf0"]] as const) { pen.fillStyle = c; pen.beginPath(); pen.moveTo(36, 132 - 128 * s); pen.bezierCurveTo(36 + 40 * s, 132 - 60 * s, 36 + 34 * s, 132, 36, 132); pen.bezierCurveTo(36 - 34 * s, 132, 36 - 40 * s, 132 - 60 * s, 36, 132 - 128 * s); pen.fill(); } }) }));
-    const glow = patch({ x: HOLE.x - 330, y: 270, w: 660, h: 520 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      const flick = 0.12 * Math.sin(time * 8.3) * Math.sin(time * 2.9);
-      flame.scale.set(0.18 * (1 - flick * 0.5), 0.34 * (1 + flick), 1);
-      flame.position.y = (540 - (526 - 17 * (1 + flick))) / 100;
-      glow.material.opacity = 0.13 + 0.14 * flick;
-    };
-  },
+  moves: [
+    {
+      w: 18, h: 36, at: [HOLE.x - 10, 526], hold: [9, 35], fine: 4, does: flame({ leans: 0.1, every: 3.3, ducks: 11 }),
+      paint(pen) { pen.scale(0.25, 0.25); pen.translate(0, 8); for (const [s, c] of [[1, "#ff9a30"], [0.7, "#ffe070"], [0.4, "#fffdf0"]] as const) { pen.fillStyle = c; pen.beginPath(); pen.moveTo(36, 132 - 128 * s); pen.bezierCurveTo(36 + 40 * s, 132 - 60 * s, 36 + 34 * s, 132, 36, 132); pen.bezierCurveTo(36 - 34 * s, 132, 36 - 40 * s, 132 - 60 * s, 36, 132 - 128 * s); pen.fill(); } },
+    },
+    { w: 660, h: 520, at: [HOLE.x, 530], color: signal, lit: true, does: shines({ seen: 0.135, by: 0.025, every: 3.3, sways: 14, dips: 11 }) },
+  ],
 };

@@ -1,7 +1,7 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, twitch, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
-import { disc, dusk } from "./strokes.ts";
+import { TAU, disc, dusk } from "./strokes.ts";
 import { night } from "./yard.ts";
 
 // The Storm Drains (2026-12-23): the concrete channel out by the motor pool. A car is in the great drain, nose first, its hazard
@@ -15,7 +15,7 @@ const DRAIN = { x: -600, y: 408, r: 236 } as const;
 /** The car's own middle in it, and how it leans. */
 const CAR = { x: DRAIN.x + 6, y: 424, a: -0.2 } as const;
 /** Its hazard lights, by its own middle. */
-const HAZARD = [[-140, 22], [140, 22]] as const;
+const HAZARD = [[-140, 22], [140, 22]] as const, BLINKS = 2.8;
 
 /** The back of a small car, its nose down the drain. */
 function car(b: Brush, pen: Pen): void {
@@ -121,21 +121,15 @@ export const storm_drains: Room = {
     color = mix(color, color*.45, water);
     color += shine(pos + vec2(.012,.05)*run*water, vec2(.006,.03)) * (.06 + .5*water);
     float over = length(vec2(pos.x + ${(-DRAIN.x / 100).toFixed(2)}, (pos.y + 5.)*1.3));
-    color += lamp * (.45+.55*step(.5,fract(clock*.62+.25))) * .15 * exp(-over*over*.12) * (.6+.7*water);
+    color += lamp * (.72+.28*cos(clock*${(TAU / BLINKS).toFixed(4)})) * .15 * exp(-over*over*.12) * (.6+.7*water);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
+  moves: [
     // The car, over the painted one, for when it is pulled; its two lights, on and off as somebody left them.
-    const w = 440, h = 420;
-    const drawn = patch({ x: CAR.x - w / 2, y: CAR.y - h / 2, w, h }, 1, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w, h, (pen) => { pen.translate(w / 2 - CAR.x, h / 2 - CAR.y); car(brush(pen, ROOM_INKS.storm_drains), pen); }) }));
-    const still = drawn.position.clone(), c = Math.cos(CAR.a), s = Math.sin(CAR.a);
-    const lights = HAZARD.map(([hx, hy]) => { const x = CAR.x + hx * c - (hy - 12) * s, y = CAR.y + hx * s + (hy - 12) * c; return { on: patch({ x: x - 190, y: y - 170, w: 380, h: 340 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })), off: patch({ x: x - 24, y: y - 18, w: 48, h: 36 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: "#3a1512", transparent: true, depthWrite: false })) }; });
-    return (time) => {
-      const lit = (time * 0.62 + 0.25) % 1, on = lit < 0.5 ? Math.min(1, lit * 14) : Math.max(0, 1 - (lit - 0.5) * 9);
-      for (const l of lights) { l.on.material.opacity = 0.5 * on; l.off.material.opacity = 0.95 * (1 - on); }
-      const t = time % 9.5, tug = t > 6 && t < 7.4 ? Math.exp(-(t - 6) * 2.6) * Math.sin((t - 6) * 21) : 0;
-      drawn.position.set(still.x + 0.02 * tug, still.y - 0.045 * Math.abs(tug), still.z);
-      drawn.rotation.z = 0.02 * tug;
-    };
-  },
+    { w: 440, h: 420, at: [CAR.x, CAR.y], does: twitch({ turn: 0.015, down: -4, every: 9.5, times: 2 }), paint(pen) { pen.translate(220 - CAR.x, 210 - CAR.y); car(brush(pen, ROOM_INKS.storm_drains), pen); } },
+    ...HAZARD.flatMap(([hx, hy]): Part[] => {
+      const c = Math.cos(CAR.a), s = Math.sin(CAR.a), at = [CAR.x + hx * c - (hy - 12) * s, CAR.y + hx * s + (hy - 12) * c] as const;
+      return [{ w: 48, h: 36, at, color: "#3a1512", does: shines({ seen: 0.47, by: 0.47, every: BLINKS, late: 0.75 }) }, { w: 380, h: 340, at, color: signal, lit: true, does: shines({ seen: 0.24, by: 0.24, every: BLINKS, late: 0.25 }) }];
+    }),
+  ],
 };

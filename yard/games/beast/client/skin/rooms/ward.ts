@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { breath, light as shines, spell, twitch } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk, placed } from "./strokes.ts";
 
@@ -101,21 +101,14 @@ export const ward: Room = {
     color += shine(pos, vec2(.015,.05)) * .14;
     return color * (.94+.1*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const paper = (w: number, h: number, draw: (b: Brush, pen: Pen) => void) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w, h, (pen) => draw(brush(pen, ROOM_INKS.ward), pen)) });
-    const toe = patch({ x: FOOT.x - 44, y: FOOT.y - 74, w: 88, h: 110 }, 1, paper(88, 110, (b, pen) => placed(pen, 44, 74, 0, 1, () => foot(b))));
-    const W = 480, H = 400, body = patch({ x: HIP - 140, y: BED.top - 312, w: W, h: H }, 2, paper(W, H, (b, pen) => placed(pen, 140, 312, 0, 1, () => sitting(b))));
-    const ticket = patch({ x: FOOT.x - 10, y: FOOT.y - 66, w: 52, h: 92 }, 3, paper(52, 92, (b) => { b.stroke("#1a1222", 4, [18, 2], [27, 34]); b.round(6, 32, 42, 56, 5, "#1a1222"); b.round(9, 35, 36, 50, 3, "#f0cf92"); b.rect(15, 50, 24, 4, "#8a5a50"); b.rect(15, 60, 16, 4, "#8a5a50"); }));
-    const glow = patch({ x: LAMP.x - 380, y: 40, w: 760, h: 640 }, 4, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      // He breathes, for the first time in a while: in with a start, and out slowly. The toe tries itself.
-      const t = (time * 0.24) % 1, breath = t < 0.18 ? t / 0.18 : (1 - (t - 0.18) / 0.82) ** 1.6;
-      body.scale.y = (H / 100) * (1 + 0.022 * breath);
-      body.position.y = (540 - (BED.top + 88) + (H * (1 + 0.022 * breath)) / 2) / 100;
-      const wag = Math.max(0, Math.sin(time * 1.3)) * Math.sin(time * 9);
-      toe.rotation.z = 0.07 * wag;
-      ticket.rotation.z = 0.16 * wag + 0.05 * Math.sin(time * 2.1);
-      glow.material.opacity = 0.09 + 0.012 * Math.sin(time * 1.4);
-    };
-  },
+  moves: [
+    // The toe tries itself, with its ticket; and he breathes, for the first time in a while.
+    { w: 88, h: 110, at: [FOOT.x, FOOT.y], hold: [44, 74], does: twitch({ turn: 0.08, every: 14, times: 2 }), paint: (pen) => placed(pen, 44, 74, 0, 1, () => foot(brush(pen, ROOM_INKS.ward))) },
+    { w: 480, h: 400, at: [HIP + 100, BED.top + 88], hold: [240, 400], does: spell({ every: 14, from: 2, to: 13 }, breath({ tall: 0.012, every: 5.5 })), paint: (pen) => placed(pen, 140, 312, 0, 1, () => sitting(brush(pen, ROOM_INKS.ward))) },
+    {
+      w: 52, h: 92, at: [FOOT.x + 8, FOOT.y - 64], hold: [18, 2], does: twitch({ turn: 0.17, every: 14, times: 2 }),
+      paint(pen) { const b = brush(pen, ROOM_INKS.ward); b.stroke("#1a1222", 4, [18, 2], [27, 34]); b.round(6, 32, 42, 56, 5, "#1a1222"); b.round(9, 35, 36, 50, 3, "#f0cf92"); b.rect(15, 50, 24, 4, "#8a5a50"); b.rect(15, 60, 16, 4, "#8a5a50"); },
+    },
+    { w: 760, h: 640, at: [LAMP.x, 360], color: signal, lit: true, does: shines({ seen: 0.09, by: 0.012, every: 4.5 }) },
+  ],
 };

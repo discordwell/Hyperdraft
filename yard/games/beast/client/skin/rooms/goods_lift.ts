@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { swing } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk, placed } from "./strokes.ts";
 
@@ -107,16 +107,9 @@ export const goods_lift: Room = {
     color += shine(pos, vec2(.01,.04)) * .08;
     return color * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const bulb = patch({ x: LAMP.x - 34, y: LAMP.y - 40, w: 68, h: 130 }, 1, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(68, 130, (pen) => { const b = brush(pen, ROOM_INKS.goods_lift); b.stroke("#3a1c0c", 5, [34, 0], [34, 70]); b.form("#5a3014", "M-13 -16H13L30 14H-30Z", 34, 78, 1, ["#2a1208", 4]); b.oval(34, 96, 13, 14, "#fffbe0"); }) }));
-    const glow = patch({ x: LAMP.x - 300, y: -60, w: 600, h: 460 }, 1.5, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      // The car gives a little, and somebody holds it.
-      const jolt = (time * 0.19) % 1, a = 0.09 * Math.sin(time * 1.9) + 0.16 * Math.exp(-5 * jolt) * Math.sin(jolt * 40), down = 65;
-      bulb.rotation.z = a;
-      bulb.position.set((LAMP.x + Math.sin(a) * down) / 100, (540 - LAMP.y + 40 - Math.cos(a) * down) / 100, bulb.position.z);
-      glow.position.x = (LAMP.x + Math.sin(a) * 140) / 100;
-      glow.material.opacity = 0.2 + 0.02 * Math.sin(time * 2.7);
-    };
-  },
+  moves: [
+    // The car gives a little, and somebody holds it.
+    { w: 68, h: 130, at: [LAMP.x, LAMP.y - 40], hold: [34, 0], does: swing({ by: 0.09, every: 3.8 }), paint(pen) { const b = brush(pen, ROOM_INKS.goods_lift); b.stroke("#3a1c0c", 5, [34, 0], [34, 70]); b.form("#5a3014", "M-13 -16H13L30 14H-30Z", 34, 78, 1, ["#2a1208", 4]); b.oval(34, 96, 13, 14, "#fffbe0"); } },
+    { w: 600, h: 460, at: [LAMP.x, LAMP.y - 40], hold: [300, 116], color: light, lit: true, does: swing({ by: 0.09, every: 3.8, seen: 0.2 }) },
+  ],
 };
