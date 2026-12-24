@@ -80,7 +80,7 @@ export function tookAfter(was: Took | null, { key, before }: Pick<Committed<Shap
 const atHome = (o: PgObs): readonly number[] => (o.deck?.cards ?? []).flatMap((c) => (c.home ? [c.uid] : []));
 
 /**
- * Who came back by themselves and who grew for the run in a step (`Local.went`), told until she travels on or changes the
+ * Who came back by themselves, who grew for the run and who joined for the last fight in a step (`Local.went`), told until she travels on or changes the
  * deck by hand; a later step that moves none leaves the note as it was.
  */
 export function wentAfter(was: Went | null, c: Pick<Committed<Shape>, "action" | "before" | "after">): Went | null {
@@ -90,5 +90,7 @@ export function wentAfter(was: Went | null, c: Pick<Committed<Shape>, "action" |
   const back = atHome(c.before).filter((uid) => !after.includes(uid) && c.after.deck?.cards.some((x) => x.uid === uid) === true);
   const had = new Map((c.before.deck?.cards ?? []).map((x) => [x.uid, x.grown]));
   const grew = (c.after.deck?.cards ?? []).filter((x) => x.grown > (had.get(x.uid) ?? 0)).map((x) => x.uid);
-  return back.length + grew.length > 0 ? { back, grew, act: c.after.run.act, least: c.after.deck?.least ?? 0 } : act === "travel" ? null : was;
+  // Regression (a stranger, 2026-12-24): three little fish hung on her line after a hunt, "nothing told me what or why".
+  const come = c.before.screen.view !== "encounter" ? [] : (c.after.deck?.kit ?? []).filter((name) => c.before.deck?.kit.includes(name) !== true);
+  return back.length + grew.length + come.length > 0 ? { back, grew, come, act: c.after.run.act, least: c.after.deck?.least ?? 0 } : act === "travel" ? null : was;
 }

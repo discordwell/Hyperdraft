@@ -415,7 +415,7 @@ describe("who joins", () => {
   });
 });
 
-describe("the food her Kettle will burn", () => {
+describe("the food her stove will burn", () => {
   // The lead, 2026-12-23: nothing on the page said which food that was.
   it("is what fell this turn, simmers from then on, and is what goes up as the turn ends; what lay there stays cold", () => {
     const t = played({ hand: ["settle", "boil-up"], food: 4, keepsakes: ["kettle"] });
