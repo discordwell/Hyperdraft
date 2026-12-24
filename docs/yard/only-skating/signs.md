@@ -75,6 +75,10 @@ and 18, and 18 and 14 for the marks.
 
 - **The number is alive**: what is left to do (holes 2), how far (cards 3/8), what a landing must be (0–12, 90–120, 90+).
   It is never a number that has to be added to another in one's head: half the line is written as what half the line is now.
+- **At rest it has only what she decides by this turn** (2026-12-24). What everybody there wears stands on them and not here
+  as well: his splash struck out, how hard a boss hits, how many still stand. What isn't so yet comes when it is so: what
+  the tram does to them stands there on the turn it comes. All of it is still in words under the pointer, and on the map,
+  where nobody stands beside it. In the rows (`mechanics/line/spots*.ts`) such a mark is `wordsOnly(…)`.
 - **It wakes** (`--hot`, the colour the ring on the thing wakes in) when the line on the bar would do it, or when the place
   does it this turn. It is `wouldDo` and `wakes` as they are, for the board's edge, the thing and its number.
 - **In the colour of a loss** where the number is a bad one: the next trick wakes a Crawler, the next is a fist.
@@ -83,8 +87,9 @@ and 18, and 18 and 14 for the marks.
 - **No longer to be done**: the thing alone stays, dim and struck out. Where a price of the place outlives its trick
   (`still`), the thing stays with that price. Pointed at, either says which it is. The kinds that count here stay in
   either case, for the whole fight.
-- **The kinds this place favours go into the sign**, at its end, each with what it gives: a grind the shield and +3, a hand
-  trick the hit that closes in and −1 (for each Grip), a flip one more kept at the turn's end, a spin +1/3 in place of +1/4.
+- **The kinds this place favours go into the sign**, at its end, each its picture alone. What it gives is under the pointer:
+  3 more Block for a grind, 1 off the hit that closes in for each Grip, one more kept at the turn's end for a flip, 1/3 in
+  place of 1/4 for a spin. The page has it counted already in every number of a card, a line and a blow.
   It counts in eight fights with a rule of their own (The Pay Wagon; Old No; Suet the Cook; The Teeming, Grown; The
   Oathless; Private View; Lord Alabaster; The Last Park) and in four without one: The Provost, The Walking Cathedral, The
   Unbending and The Huntsman have a sign of these kinds alone. In the other 49 the kind gives nothing, and it stands in the
@@ -104,7 +109,7 @@ What a rule does is one of these, always with the same picture. The first three 
 
 | Mark | Means | Its picture |
 | --- | --- | --- |
-| spares | he does not hit her this turn | the red splash that is every hit, struck out (`client/skin/splash.ts`) |
+| spares | he does not hit her this turn: on the map and under the pointer, for in a fight his own splash says it | the red splash that is every hit, struck out (`client/skin/splash.ts`) |
 | over | the fight is over | new: a chequered flag |
 | strikes | it hits them, for so much | new: a man and the blow on him |
 | points | the points of one kind of trick, so many times over | the sign points have in the wiki: the line |
@@ -126,37 +131,38 @@ What a place **pays** has its pictures already (`payMark`), on its paper stamp.
 
 ## Every place's sign
 
-The numbers are examples, on Hard. What a place pays is in words here and a picture on the sign.
+The numbers are examples, on Hard. What a place pays is in words here and a picture on the sign. What stands in brackets is
+on the map and under the pointer, and not on the sign in a fight.
 
 
 ### Act 1
 
 | Place | The thing | Its number | It wakes when | Marks | It pays |
 | --- | --- | --- | --- | --- | --- |
-| Boots on the Stair | `helmets` | 2: men behind the front one, two at most | a line up, so she can ride on | **does not hit** |  |
-| Wrights at the Bottom | `pram` | 1: the Wright who would run after it: 1 with an energy left, else 0 | an energy left | **does not hit** |  |
-| The Morning Bell | `bell` | 1: turns until it rings; no number on the turn it rings | the turn it rings | **does not hit** |  |
-| Pressed Men | `doors` | 2: his men still up | a landing that fells the Sergeant with one of them up | **over**; **gate** −100, 50 for each of them, off whoever waits at the gate | health off whoever waits at the gate |
+| Boots on the Stair | `helmets` | (2: men behind the front one, two at most) | a line up, so she can ride on | (**does not hit**) |  |
+| Wrights at the Bottom | `pram` | (1: the Wright who would run after it) | an energy left | (**does not hit**) |  |
+| The Morning Bell | `bell` | 1: turns until it rings; no number on the turn it rings | the turn it rings | (**does not hit**) |  |
+| Pressed Men | `doors` | (2: his men still up) | a landing that fells the Sergeant with one of them up | **over**; (**gate** −100, 50 for each of them, off whoever waits at the gate) | health off whoever waits at the gate |
 | The Holy Stair | `steps` | =1: tricks a landing must have | exactly one trick on the line | none: it only pays | a second card |
 | Sisters on the Stair | `flight` | >24: the landing to beat, once there is one; before that 0/3 | a landing bigger than that | none: it only pays | a Throw |
 | The Wrights' Shrine | `wheels` | 2/3: tricks on the line, of the three it wants, and beside it the kind they have to end with; with three and another kind last it stays 2/3, in red | three or more, first and last of one kind | none: it only pays | 25 coin |
-| Wrights | `wheel` | 2: turns he must still stand; his picture of her trick once he has it | he has it | **takes a trick**, until he has one | a Fix |
-| Wanted | `poster` | none | while she has not played the kind | **not here** (a flip); **does not hit** | a free first turn at every Provost this act |
+| Wrights | `wheel` | 2: turns he must still stand; his picture of her trick once he has it | he has it | (**takes a trick**, until he has one) | a Fix |
+| Wanted | `poster` | none | while she has not played the kind | **not here** (a flip); (**does not hit**) | a free first turn at every Provost this act |
 | The Bell Tower | `great-bell` | 3: bells still up (their own numbers are chalked on them) | one, two or three tricks on the line, and that bell still up | **hits them** 18 | one more part to pick from at the next hard fight |
-| After the Bell | `windows` | none | until her first landing; then it goes | **does not hit** |  |
-| Fair Shares | `scales` | =1: how many a landing must fell | a landing that fells just one | **does not hit** |  |
-| Pressed Men Again | `tram` | 1: turns until it comes; no number on the turn it comes | the turn it comes | **hits them** 25; **health** −25, she has landed this turn, or LAND is pointed at |  |
+| After the Bell | `windows` | none | until her first landing; then it goes | (**does not hit**) |  |
+| Fair Shares | `scales` | =1: how many a landing must fell | a landing that fells just one | (**does not hit**) |  |
+| Pressed Men Again | `tram` | 1: turns until it comes; no number on the turn it comes | the turn it comes | on the turn it comes: **hits them** 25; **health** −25, she has landed this turn, or LAND is pointed at |  |
 | The Nave | `reflection` | none | a ride that leaves her first trick on the line | none: it only pays | a Double |
 | Spoken For | `stopper` | none | the kind not yet played this turn | **not here** (a grind) 0; **hits them** 12 |  |
 | The Statue | `statue` | 0–12: the most a landing on the knight may be | a landing on him that small | **out** 1 |  |
-| The Closed Bridge | `parapet` | none | he shows his Hammer | **does not hit** | any stop you like next |
-| Brother Many | `bones` | 2: what he is once felled | never | **not here** (a spin) 0 |  |
+| The Closed Bridge | `parapet` | none | he shows his Hammer | (**does not hit**) | any stop you like next |
+| Brother Many | `bones` | (2: what he is once felled) | never | (**not here** (a spin) 0): each of him wears it |  |
 | Health and Safety | `rules` | 12+: what a landing must be for the Inspector | a landing that big | **harder** +3, for each turn she rides |  |
-| The Reading Room | `lamp` | 2/3: tricks played this turn | the next trick is the third | **not here** 0 |  |
-| Old No | `signs` | 3: signs that stand | a landing that takes one down | **gets up** |  |
-| The Pay Wagon | `doors` | 3: men who still want their pay | her Block stops one of them | **plate** 40; **harder** +4, on every shot from her next turn |  |
+| The Reading Room | `lamp` | 2/3: tricks played this turn | the next trick is the third | (**not here** 0) |  |
+| Old No | `signs` | (3: signs that stand) | a landing that takes one down | (**gets up**) |  |
+| The Pay Wagon | `doors` | (2: men who still want their pay) | her Block stops all of a man's hit | **plate** 40; **harder** +4, on every shot from her next turn |  |
 | The Town Clock | `hour` | 5: the hour its hand shows | never | none: what the hour costs stands over the clock, in LAND and on RIDE ON |  |
-| The Giant at the Gate | `hammers` | none: what each takes stands on the hammer itself, and on LAND and RIDE ON | never | **harder** +8, for the one that hits |  |
+| The Giant at the Gate | `hammers` | none: what each takes stands on the hammer itself, and on LAND and RIDE ON | never | **heavier** +8, a hammer: the one that hit her |  |
 
 ### Act 2
 
@@ -166,26 +172,26 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | The Teeming | `holes` | 2: holes still open | a landing that stops in one | **over** |  |
 | The Licensed | `stamp` | none | a landing on a Privateer that leaves him up; then it goes | **health** −4 | 15 coin |
 | More Licences | `forms` | 2: pages he has still to read | a landing on him that leaves him up | **health** −5, while he reads; **harder** ×2, once he has read them all |  |
-| The Crater | `chains` | 1/3: rides before her first landing, and so how much less a hit takes: one third, two, all of it | a line up, so she can ride on | **does not hit** | a card offered already Fixed, and a part |
+| The Crater | `chains` | 1/3: rides before her first landing, and so how much less a hit takes: one third, two, all of it | a line up, so she can ride on | (**does not hit**) | a card offered already Fixed, and a part |
 | The Floating Man | `floater` | 2/4: tricks running, each worth more than the last | four of them | **nobody else** | 25 coin |
-| The Bought | `letters` | 1/3: letters he has; beside it the kind of his trick | her last trick is of his kind | **does not hit**; **health** −4, it is not | your oldest debt goes with him, or 40 coin |
+| The Bought | `letters` | 1/3: letters he has; beside it the kind of his trick | her last trick is of his kind | (**does not hit**); **health** −4, it is not | your oldest debt goes with him, or 40 coin |
 | Gravy | `lid` | 3/8: cards played | the next card is the eighth | **hits them** 80; **health** −12 |  |
-| Two Licences | `poles` | 1: how much longer her longest row is than the next; no number once they are level | they are level | **does not hit** | 25 coin |
-| The Larder | `shelves` | 4: shelves still full | two tricks or more on the line, all of one kind | **does not hit** | 20 coin |
+| Two Licences | `poles` | 1: how much longer her longest row is than the next; no number once they are level | they are level | (**does not hit**) | 25 coin |
+| The Larder | `shelves` | 4: shelves still full | two tricks or more on the line, all of one kind | (**does not hit**) | 20 coin |
 | Acquired | `steps` | 4: steps left | a Crawler will be up as the turn ends | **over** | the Velvet Rope |
 | The Long Trench | `daylight` | 2: rides still to go, one straight after the other | a line up, so she can ride on | **over** | a second card |
 | The Field Kitchen | `pots` | none | a landing on the pots | **hits them** 34, half the line; **health** −7, a tenth of it, ten at most | one more part to pick from at the next hard fight |
 | The Flyover | `gap` | 90–120: what a landing must be | the line lands between the two | **nobody else**; **health** −6 | 30 coin |
 | The Teeming, Grown | `eyes` | 3: tricks until the next one wakes | in the colour of a loss when it is one | **one more comes**; **health** −8 |  |
-| Suet the Cook | `pot` | 150+: the heat of the pot: what a landing on it must be | a landing that big | **hits them** 150 |  |
-| The Prizefighter | `fists` | 8: what he hits for now, with what waits in her line | a line that leaves him standing | **hits you harder** 23, on the landing: the blow that comes back after it |  |
-| The Two Brothers | `plank` | 12: what the one with more health left hits for now | landing on the one who has less: it sets them further apart | **hits you harder** 28, on the landing: the blow that comes back after it |  |
+| Suet the Cook | `pot` | 150+: the heat of the pot: what a landing on it must be | a landing that big | (**hits them** 150); **health** −1, the splash |  |
+| The Prizefighter | `fists` | (8: what he hits for now): it stands over him | a line that leaves him standing | **hits you harder** 23, on the landing: the blow that comes back after it |  |
+| The Two Brothers | `plank` | (12: what the one with more health left hits for now): it stands over him | landing on the one who has less: it sets them further apart | **hits you harder** 28, on the landing: the blow that comes back after it |  |
 
 ### Act 3
 
 | Place | The thing | Its number | It wakes when | Marks | It pays |
 | --- | --- | --- | --- | --- | --- |
-| Attendants | `case` | 2: last tricks they would take | a line up, so she can ride on | **takes a trick**; **does not hit** |  |
+| Attendants | `case` | 2: last tricks they would take | a line up, so she can ride on | **takes a trick**; (**does not hit**) |  |
 | The Play | `sea` | 1/3: tricks on the line, each of another kind | the line is three such and no more | **out** 1 | one foe fewer, and 20 coin |
 | The Plaza | `ledges` | 3/6: tricks on the line | exactly six | **health** −6, counted from the line | a rare card |
 | More Attendants | `rope` | 2: Attendants still to step in; beside it the trick that lies last | in the colour of a loss while this line would clear the room | **thrown** −1, or **unfixed** −1 where that trick is Fixed |  |
@@ -203,8 +209,8 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | The Oathless | `hand` | 3: tricks until the next fist | in the colour of a loss when it is one | **health** −4, all the fists there are, counted |  |
 | Private View | `cloth` | the kind her bar has most of, and by how many; none while two are level | in the colour of a loss while this line would clear the room | what clearing it costs with the bar as it is: **health** −16, **coin** 50 or **short** 2 |  |
 | Lord Alabaster, The Clean Floor | `marks` | 2/4: marks on his floor, of those it wants before she can land on him; from then on only how many | it has them | **hits them** 160, 80 a mark, as the turn ends; **health** −2, 1 a mark, 2 on the last floor |  |
-| Lord Alabaster, The Deep End | `deep` | ×2: what the step she is on counts, for her landing and his blow alike | on every step under the first | **hits them** harder, **you** harder. While a turn plays it turns with the wall and the lamp. What a landing's sand takes past her Block, 4 from turn 2, stands on LAND after his hit; RIDE ON has the next step's ×3 and its own sand |  |
-| Lord Alabaster, The Collection | `hung` | 4: pieces of the park still over the pool | never | **harder** +25, a piece that falls, while one hangs; **points** ×2, those of a kind whose piece is down |  |
+| Lord Alabaster, The Deep End | `deep` | ×2: what the step she is on counts, for her landing and his blow alike | on every step under the first | (**hits them** harder, **you** harder) and nothing else. While a turn plays it turns with the wall and the lamp. What a landing's sand takes past her Block, 4 from turn 2, stands on LAND after his hit; RIDE ON has the next step's ×3 and its own sand |  |
+| Lord Alabaster, The Collection | `hung` | (4: pieces of the park still over the pool) | never | (**harder** +25, a piece that falls, while one hangs): it stands on each of them; **points** ×2, those of a kind whose piece is down, from the first that is |  |
 
 ### The Last Park
 

@@ -7,7 +7,7 @@ import { enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
 import { foe } from "../../content/keys.ts";
 import { REGULAR } from "../../content/level.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { acts, figure, isHard, kindOf, moved, placeCostsHer, waits, wakes } from "./spot-verbs.ts";
+import { acts, figure, isHard, kindOf, moved, placeCostsHer, wordsOnly, waits, wakes } from "./spot-verbs.ts";
 
 /**
  * His numbers on Hard; Regular's shares of them are the act's (content/level.ts). `blow` is what a cart hits her for on the
@@ -45,7 +45,7 @@ export const DEEP_POOL: SpotRow = {
   more: (hard) => `Some of the sand gets past your Block: ${sandOf(hard)} health a step. Fell him from step ${DEEP.bottom} or deeper, or he gets back up.`,
   name: "Deeper",
   thing: "deep",
-  sign: (_, at) => figure(at === null ? "×2 ×3 ×4" : timesOf(stepOf(at)), [{ does: "strikes" }, { does: "harder" }]),
+  sign: (_, at) => figure(at === null ? "×2 ×3 ×4" : timesOf(stepOf(at)), [wordsOnly({ does: "strikes" }), wordsOnly({ does: "harder" })]),
   signAt: (far) => timesOf(Math.round(downFrom(far)) + 1),
   pays: [],
   allFight: true,
