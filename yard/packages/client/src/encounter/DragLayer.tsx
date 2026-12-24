@@ -37,15 +37,18 @@ function drawnAt(selector: string): Rect | null {
 /** How large it lies on a man, against his height; under a box or a step, and on a phone's low slot, against its own. */
 const LIES = { onHim: 0.4, most: 0.55, least: 0.32, hangs: 0.46, slot: 0.36 } as const;
 
+/** How far what a step does as it fills hangs under it, at u = 1. */
+const TAG = 30;
+
 /** Where the card lies in the place it is over, or null: over none, or in the room, which is all round it. */
 function liesAt(m: EncounterModel, h: Held, slot: number): Place | null {
   const l = m.layout;
   const { w, h: high } = l.card;
-  /** Hung under what takes it, so that this is still seen. */
-  const under = (r: Rect | null): Place | null => {
+  /** Hung under what takes it, so that this is still seen, and the tag that hangs from a step too. */
+  const under = (r: Rect | null, tag = 0): Place | null => {
     if (r === null) return null;
     const half = (w * LIES.hangs) / 2;
-    return { x: Math.max(half + 4, Math.min(l.backdrop.w - half - 4, r.x + r.w / 2)), y: r.y + r.h + 8 * l.u + (high * LIES.hangs) / 2, k: LIES.hangs };
+    return { x: Math.max(half + 4, Math.min(l.backdrop.w - half - 4, r.x + r.w / 2)), y: r.y + r.h + (8 + tag) * l.u + (high * LIES.hangs) / 2, k: LIES.hangs };
   };
   if (h.zone === null) return null;
   if (h.zone === "play") {
@@ -59,8 +62,8 @@ function liesAt(m: EncounterModel, h: Held, slot: number): Place | null {
     return { x: feet.x, y: feet.y - tall * 0.5, k: Math.max(LIES.least, Math.min(LIES.most, (tall * LIES.onHim) / high)) };
   }
   if (stopsHim(h.zone)) return under(drawnAt(`[data-answer-of="${h.target}"]${h.zone === "ahead" ? "[data-answer-later]" : ":not([data-answer-later])"}`));
-  if (h.zone === "optional") return under(drawnAt("[data-control=optional-first]"));
-  if (h.step != null) return under(drawnAt(`[data-step-key="${h.step}"]`));
+  if (h.zone === "optional") return under(drawnAt("[data-control=optional-first]"), TAG);
+  if (h.step != null) return under(drawnAt(`[data-step-key="${h.step}"]`), TAG);
   const r = l.clipSlots[slot];
   return r === undefined ? null : { ...middle(r), k: Math.max(LIES.slot, Math.min(r.w / w, r.h / high)) };
 }
