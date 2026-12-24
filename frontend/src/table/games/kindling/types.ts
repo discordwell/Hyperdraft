@@ -18,6 +18,8 @@ export interface Attack {
   times: number;
   text: string;
   lights_short?: number;
+  /** Of one in front: whom on the other bench it strikes as well, without being asked. */
+  also?: string[];
   fells?: boolean;
   /** Of a creature in play, or of a form it may become: its number in words, and what it is made of. */
   says?: string;

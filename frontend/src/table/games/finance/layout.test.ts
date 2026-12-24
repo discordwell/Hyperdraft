@@ -80,6 +80,17 @@ it.each(SIZES)('on a %s whoever stands keeps his place while the turn lasts, and
   expect(wrong).toEqual([]);
 });
 
+// Undertow took their Unicorn, and she stood on in their row until the turn was over; Buyout took a Loan Shark, and he stood on among mine (a critic, 2026-12-24).
+it.each(SIZES)('on a %s whoever is taken stands with the one who took him at once, and nobody else moves', (_, w, h) => {
+  const lay = layoutOf(w, h), before = { you: side('y', 2), foe: side('f', 3) }, was = seated(lay, before, null, true);
+  for (const [from, to, who] of [['foe', 'you', 'f1'], ['you', 'foe', 'y0']] as const) {
+    const after = { ...before, [from]: before[from].filter((t) => t.id !== who), [to]: [...before[to], ...before[from].filter((t) => t.id === who)] }, now = seated(lay, after, was, false);
+    const { y } = now.spots.get(who)!, box = now.half[to];
+    expect(y > box.y && y <= box.y + box.h, `${who} at ${y}, ${to} from ${box.y} to ${box.y + box.h}`).toBe(true);
+    expect([...after.you, ...after.foe].filter((t) => t.id !== who && now.spots.get(t.id)!.x !== was.spots.get(t.id)!.x).map((t) => t.id)).toEqual([]);
+  }
+});
+
 it('takes the free end, and a block sends nobody away who looks on', () => {
   const lay = layoutOf(390, 800), none = { you: side('y', 0), foe: side('f', 2) }, one = seated(lay, { ...none, you: side('y', 1) }, null, true), two = seated(lay, { ...none, you: side('y', 2) }, one, false), three = seated(lay, { ...none, you: side('y', 3) }, two, false);
   expect([one, two, three].map((s) => ['y0', 'y1', 'y2'].map((id) => Math.round(s.spots.get(id)?.x ?? 0)))).toEqual([[222, 0, 0], [222, 331, 0], [222, 331, 113]]);

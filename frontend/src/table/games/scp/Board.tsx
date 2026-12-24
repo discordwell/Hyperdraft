@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { say } from '../../audio';
 import type { BoardProps } from '../../module';
 import { MoveButton, newView, usePlay } from '../../kit';
-import { usePaintings } from './ahead';
+import { deckAhead, usePaintings } from './ahead';
 import { useArrived } from './Climb';
 import { BACK_MS, travel, wayIn } from './camera';
 import { Corridor } from './Corridor';
@@ -180,6 +180,8 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const peek = useLeaving(beat?.kind === 'look' ? (beat as Looked) : null, 260);
   const run = scene.gone && veil.shown ? null : scene.shown; // left behind the curtain
   usePaintings(table.steps);
+  const { you: mine, foe: theirs } = table.page?.decks ?? {};
+  useEffect(() => [theirs, mine].forEach((deck) => deck && deckAhead(deck.id)), [mine, theirs]); // of theirs several cards are seen with every turn, of yours one is drawn
   const hangs = run && !run.office ? board.cells[placeNumber(run.place) - 1]?.heat : undefined, at = run ? placeNumber(run.place) + 1 : 0;
   useEffect(() => { // the great curtain is painted while they are still at the doors
     if (hangs !== undefined) warmGreat(s, greatPower(hangs), at);
