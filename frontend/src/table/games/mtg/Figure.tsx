@@ -1,7 +1,7 @@
 /** A creature cut from its painting and woven into the cloth; its numbers and signs lie over everything woven. */
 import { memo, useId, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Painting, Skull, Thing, usePlay } from '../../kit';
-import { Moon, SignOf, cardAt, drawn, has, meaning, signsOf, withSigns, type Card, type MagicBoard } from '../../magic';
+import { Cost, Moon, TERMS, SignOf, cardAt, countersSay, drawn, has, meaning, signsOf, type Card, type MagicBoard } from '../../magic';
 import { useAir } from '../../magic/clock';
 import { useGift } from '../../magic/gift';
 import { useBaked, type Job } from './cloth/bake';
@@ -149,13 +149,11 @@ export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, c
         <span className="ty-pt" aria-label={`${was.p} power, ${was.t} toughness left${fall?.dies ? ': it dies' : changes ? `, would be ${will.p} and ${will.t}` : ''}`}>
           {fall?.dies ? <em className="ty-will" data-dies=""><Skull /></em> : changes && <em className="ty-will"><b data-way={goes(will.p, was.p)}>{will.p}</b><i>/</i><b data-way={goes(will.t, was.t)}>{will.t}</b></em>}
           <b data-way={way(was.p, p0)}>{was.p}</b><i>/</i><b data-way={way(was.t, t0)}>{was.t}</b>
-          {!!more && <em className="ty-more" title={`${more} +1/+1 counters`}>+{more}</em>}
+          {!!more && <em className="ty-more" data-say={countersSay(stays ? next! : card)}>{more}</em>}
         </span>
         {(all.length > half || (spot.bare && waits(card, mine))) && <span className="ty-signs">{all.slice(half).map(sign)}{spot.bare && waits(card, mine) && SNAIL}</span>}
         {warped && !fall?.dies && (
-          <span className="ty-leaves" title={`Cast for its warp cost: it leaves at end of turn, and ${mine ? 'you' : 'they'} may cast it again on a later turn.`}>
-            {ghost && <span>{withSigns(`Warp ${warped}`)}</span>}<span><Moon />Leaves at end of turn</span>{ghost && <span>Cast it again later</span>}
-          </span>
+          <span className="ty-leaves" data-say={ghost ? `Warp: ${TERMS.Warp}` : `It leaves when this turn ends. ${mine ? 'You' : 'They'} may cast it again later, from exile.`}><Moon />{ghost && <Cost of={warped} />}</span>
         )}
         {count > 1 && <span className="ty-count">×{count}</span>}
       </span>

@@ -195,7 +195,7 @@ def test_casting_as_the_wiki_tells_it():
     for wary in (False, True):
         match = table({"board": ["Forest", "Mountain"], "hand": [ELVES, "Shock"]}, {})
         if wary:
-            do(match, "Keep priority")
+            do(match, "Stop after your own spells")
         do(match, f"Cast {ELVES}")
         assert bool(match.board()["stack"]) is wary, "asked after one's own spells too"
 

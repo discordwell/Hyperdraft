@@ -22,7 +22,7 @@ from tests.table.mtg_table import Hard, Passer, do, foe_moves, labels, names, ta
 
 def moves(match) -> list[str]:
     """What the person may do, without the settings and the taps by hand."""
-    return [l for l in labels(match) if not l.startswith(("Tap ", "Stop at", "Do not stop", "Keep priority"))]
+    return [l for l in labels(match) if not l.startswith(("Tap ", "Stop at", "Do not stop", "Stop after"))]
 
 
 def story(match, since: int = 0) -> list[tuple]:
@@ -303,7 +303,7 @@ def test_mistrise_village_shields_a_spell_while_an_ability_waits():
     """The spell its ability shields stopped the match when a triggered ability was waiting too."""
     match = table({"board": ["Hallowed Fountain"] * 8 + ["Mistrise Village", "Artist's Talent"],
                    "hand": ["Consult the Star Charts"] * 2}, {})
-    for start in ("Keep priority", "Cast Consult", "Mistrise Village: ", "Let Mistrise Village's", "Cast Consult"):
+    for start in ("Stop after your own spells", "Cast Consult", "Mistrise Village: ", "Let Mistrise Village's", "Cast Consult"):
         do(match, start)
     assert not match.faults and any(step.kind == "resolve" and step.label.startswith("Consult the Star Charts") for step in match.steps)
 
