@@ -322,6 +322,22 @@ numbers are (`PUNCH`); his health is in `content/act2.ts`.
 - **A turn-1 kill** is a line of 3,400 on turn 1.
 - **To make him harder or easier:** his health first; then `PUNCH.each`, which is all of the last third of the fight.
 - **On Regular:** 2,210 health, 4 and 1 more for each 90.
+- **LAND's number is his blow as it will come:** it is read off a copy of the landing, so what a card does as she lands is in
+  it (Yank halves it), as `asksAfter` says.
+
+Counted by the careful player on Hard, one fight from each of the same dozen decks of act 2, small ones and big ones:
+
+| Counted | Turns | Health | Fights lost | Hardest for |
+| --- | --- | --- | --- | --- |
+| 2,400 health, 8 and 1 for each 50 | 4.7 | 10.6 | 1 of 12 | a small deck with a Bailiff behind her |
+| 3,400, 10 and 1 for each 70 | 5.8 | 11.7 | 0 of 12 | the same, and one that lands small |
+| Suet, for comparison | 7.2 | 12.5 | 0 of 11 | other decks than these: a middling one on turn 13 |
+
+As built he hits for 8 at the start and not 10, since nothing she can do stops the first turn's blow.
+- **Played, in the engine:** *a strong deck with long grinds* rode five turns for nothing, landed 1,787 on turn 6, then had 34 to
+  45 coming each turn, and won on turn 11. *A small one with a Bailiff behind her* landed through him on turn 3, rode three
+  more and brought the old man down on turn 7. *A weak one* landed 190 a turn behind 18 to 20 Block: about seventeen turns,
+  and it holds.
 
 ## 3. Lord Alabaster (`a3-boss`): built
 > **Each trick marks his floor. Each turn a mark costs him 80 and you 1 health.**
