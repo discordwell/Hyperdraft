@@ -66,7 +66,7 @@ export function modelDrawn(m: ModelAnswer, reason: string | null): Drawn {
  */
 const ROW_CSS = `
 .wiki-row { display: block; position: relative; box-sizing: border-box; width: 100%; margin: 0; padding: 7px 22px 7px 4px; border: none; border-top: var(--stroke-hair) solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 0; background: none; color: inherit; font-family: var(--font-body); font-size: inherit; line-height: inherit; letter-spacing: normal; text-align: left; text-transform: none; }
-.wiki-row:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+@media (hover: hover) { .wiki-row:hover { background: color-mix(in srgb, currentColor 12%, transparent); } }
 .wiki-row::after { content: "›"; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 1.3em; opacity: 0.6; }
 .wiki-row .kw { margin-right: 0.35em; border-bottom: none; font-size: 1.15em; font-weight: 700; cursor: inherit; }
 [data-wiki-head] > h2:not(:only-child) { display: none; }
@@ -162,14 +162,14 @@ export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElem
           naming.length === 0 && (
             <>
               {store.game.wiki?.front !== undefined && <FrontRow {...store.game.wiki.front} tap={tap} onAsk={(msg) => (wiki.close(), store.send({ kind: "local", msg }))} />}
-              {Index === undefined ? <WordsIndex pages={pages} terms={given} tap={tap} /> : <section data-wiki-page="index"><Index stood={stoodNow()} tap={tap} /></section>}
+              {Index === undefined ? <WordsIndex pages={pages} terms={given} tap={tap} all={store.game.wiki?.lettered === undefined || (tops.current[0] ?? 0) > 0} /> : <section data-wiki-page="index"><Index stood={stoodNow()} tap={tap} /></section>}
             </>
           )
         ) : (
           <PageView id={place} byId={byId} tap={tap} coming={file === undefined} />
         )}
       </div>
-      {props.more === true && <ScrollMore list={body} name="wiki" />}
+      {props.more === true && <ScrollMore list={body} name="wiki" whole=".wiki-row" />}
     </>
   );
 }
@@ -393,11 +393,30 @@ function Like(props: { readonly of: readonly Answered[]; readonly tap: number; r
   );
 }
 
+/** With how many words the list opens where all of them at once are slow to draw: twice what any page shows. */
+export const WORDS_FIRST = 24;
+/** The others come once what opens it has come to rest, or as it is first scrolled. */
+const OTHERS_MS = 500;
+
 /**
  * The game's words, each a way to its page: the panel opened from its Rules control. They stand in the order the game
- * lists its terms in, before the wiki file is read and after, so the list does not move under the player.
+ * lists its terms in, before the wiki file is read and after, so the list does not move under the player. `all` false: it
+ * opens with the first of them (`WORDS_FIRST`). Regression (a game's rules, 2026-12-23): seventy names cut into
+ * letters took two and a half times as long to open as the same names in words.
  */
-export function WordsIndex(props: { readonly pages: readonly AskPage[]; readonly terms?: GameTerms | undefined; readonly tap: number }) {
+export function WordsIndex(props: { readonly pages: readonly AskPage[]; readonly terms?: GameTerms | undefined; readonly tap: number; readonly all?: boolean }) {
+  const [all, setAll] = useState(props.all !== false);
+  useEffect(() => {
+    if (all) return;
+    const come = () => setAll(true);
+    const at = setTimeout(come, OTHERS_MS);
+    // A scroll is not told to what holds the thing scrolled, but is seen on its way down to it.
+    window.addEventListener("scroll", come, { capture: true, once: true });
+    return () => {
+      clearTimeout(at);
+      window.removeEventListener("scroll", come, { capture: true });
+    };
+  }, [all]);
   const place = new Map(props.terms?.terms.map((t, i) => [`t:${t.id}`, i]));
   const at = (p: AskPage) => place.get(p.id) ?? place.size;
   const termsOf = props.pages.filter((p) => p.kind === "term").sort((a, b) => at(a) - at(b));
@@ -406,7 +425,7 @@ export function WordsIndex(props: { readonly pages: readonly AskPage[]; readonly
       <h3 style={{ margin: "0 0 6px", fontSize: "var(--fs-md)" }}>
         <Name of={WIKI_WORDS.words} at="part" />
       </h3>
-      {termsOf.map((p) => (
+      {(all ? termsOf : termsOf.slice(0, WORDS_FIRST)).map((p) => (
         <PageRow key={p.id} page={p} says={p.short ?? ""} tap={props.tap} />
       ))}
     </section>
