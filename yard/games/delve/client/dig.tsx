@@ -36,7 +36,7 @@ import type { Lie } from "./skin/digstage.ts";
 import { DigStage, pickArt } from "./skin/digstage.ts";
 import { bufferSize } from "./skin/theatre.tsx";
 import { faceOf, pageObs } from "./table.tsx";
-import { keepsakePage } from "./things.tsx";
+import { foePage, keepsakePage } from "./things.tsx";
 import { CARD_BUTTON, Gain, Leftover, ON_SLAB, leftOver, pageLegal } from "./views.tsx";
 import { WaitFigure, nextWords } from "./waits.tsx";
 import { enamel } from "./enamel.ts";
@@ -247,7 +247,7 @@ function Noise(props: { readonly noise: DigView["noise"]; readonly place: Place;
 function InNext(props: { readonly who: NonNullable<DigView["next"]>; readonly h: number }) {
   const { who } = props;
   const words = nextWords(who);
-  const tip = useTip(words, { focusable: false });
+  const tip = useTip(words, { focusable: false, page: foePage(who.kind) });
   return (
     <span {...tip} role="img" aria-label={`${words.title}. ${words.line}`} data-next-wait="" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
       <Glyph name="fight" size={Math.round(props.h * 0.5)} />

@@ -19,8 +19,9 @@ import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { MapDrawn, StopWho } from "../../../packages/shell/src/ui/RunMap.tsx";
-import { RunMap, StopHead, stopLine, stopSays } from "../../../packages/shell/src/ui/RunMap.tsx";
+import { RunMap, StopHead, stopLine, stopSays, useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { stopPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { game } from "../content/index.ts";
 import { PLACES, TIER_NAMES } from "../mechanics/types.ts";
 import { metalInk } from "./bar.tsx";
@@ -138,6 +139,12 @@ export function wayWords(stop: MapFacts["stops"][number], word: string, who?: st
   return { title: word, line: [who, says === "" ? undefined : `${says[0]!.toUpperCase()}${says.slice(1)}`].flatMap((x) => (x === undefined ? [] : [`${x.replace(/\.$/, "")}.`])).join(" ") };
 }
 
+/** The page a stop leads to: his who waits there, else what the shell finds for the stop, by the name the map gives it or by its kind. */
+export function useWayPage(stop: MapFacts["stops"][number], word: string, who: StopWho | undefined): string | null {
+  const page = useStopPage(stop, word);
+  return who?.page ?? page;
+}
+
 /** The act's map as the shell's `RunMap` is told it: each stop's one line (`wayWords`) in the place of its title's own words. */
 const mapSaid = (map: MapFacts, heads: MapHeads | undefined): MapFacts => ({ ...map, stops: map.stops.map((s) => ({ ...s, says: "", name: wayWords(s, map.kinds[s.kind] ?? s.kind, whoSaid(heads?.[s.id])).line })) });
 
@@ -182,8 +189,8 @@ export const markH = (signs: number): number => (signs >= 56 ? 28 : 22);
 export const markTop = (y: number, size: number): number => y + size * 0.56 - 2;
 
 /** What a stop pays, side by side under its sign; its sentence a tooltip, as the stop's own says it. */
-export function PayMark(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly who: string | undefined; readonly x: number; readonly y: number; readonly size: number; readonly high: number; readonly faint: boolean }) {
-  const tip = useTip(wayWords(props.stop, props.word, props.who), { focusable: false });
+export function PayMark(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly who: string | undefined; readonly waits: StopWho | undefined; readonly x: number; readonly y: number; readonly size: number; readonly high: number; readonly faint: boolean }) {
+  const tip = useTip(wayWords(props.stop, props.word, props.who), { focusable: false, page: useWayPage(props.stop, props.word, props.waits) });
   return (
     <span
       {...tip}
@@ -204,7 +211,7 @@ export const WAY = 60;
 function WayOn(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly k: ActionKey; readonly glyph: GlyphName; readonly who: StopWho | undefined }) {
   const s = props.stop;
   const marked = payMarked(s), cell = frameCell(usePixels(), useForm() === "phone");
-  const tip = useTip(wayWords(s, props.word, props.who?.name));
+  const tip = useTip(wayWords(s, props.word, props.who?.name), { page: useWayPage(s, props.word, props.who) });
   return (
     <span className="col" style={{ alignItems: "center", gap: 6, width: WAY + 40 }}>
       <ActionButton
@@ -253,8 +260,9 @@ export function WaysOn(props: { readonly map: MapFacts; readonly place: Place; r
 export function ActMap(props: { readonly map: MapFacts; readonly place: Place; readonly open: Readonly<Record<string, ActionKey>>; readonly places: HillPlaces; readonly w: number; readonly h: number; readonly hero?: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined; readonly walk?: WalkEvent | null }) {
   const { map, places, w, h } = props, { signs, rooms, size, beside } = places, cell = useHillCell(h, "desk");
   const goes = props.walk == null ? undefined : signs.get(props.walk.to);
-  const here = map.at === null ? undefined : rooms.get(map.at), states = roomStates(map, props.open);
+  const here = map.at === null ? undefined : rooms.get(map.at), states = roomStates(map, props.open), who = mapWho(props.heads);
   const drawn: MapDrawn = {
+    page: ({ id, kind }) => who[id]?.page ?? stopPage(map.stops.find((s) => s.id === id)!, map.kinds[kind] ?? kind),
     at: (id) => signs.get(id) ?? { x: 0, y: 0 },
     size,
     glyph: 0.68,
@@ -279,7 +287,7 @@ export function ActMap(props: { readonly map: MapFacts; readonly place: Place; r
       {paysAhead(map).map((s) => {
         const c = signs.get(s.id);
         if (c === undefined) return null;
-        return <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} who={whoSaid(props.heads?.[s.id])} x={c.x} y={c.y} size={props.open[s.id] === undefined ? size : size * 1.12} high={markH(size)} faint={states.get(s.id) === "passed"} />;
+        return <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} who={whoSaid(props.heads?.[s.id])} waits={who[s.id]} x={c.x} y={c.y} size={props.open[s.id] === undefined ? size : size * 1.12} high={markH(size)} faint={states.get(s.id) === "passed"} />;
       })}
     </div>
   );

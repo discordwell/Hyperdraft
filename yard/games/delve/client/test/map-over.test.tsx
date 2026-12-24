@@ -13,6 +13,10 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { entriesRead } from "../../../../packages/shell/test/helpers.ts";
+import { forgetPages } from "../../../../packages/shell/src/wiki/pages.ts";
+import { game } from "../../content/index.ts";
+import { stops } from "../../wiki/events.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { mapOver } from "../map-over.tsx";
@@ -90,6 +94,25 @@ describe("the act's map over a page", () => {
       store.openDrawer(DRAWER.map);
       const over = drawnIn(store, b, client.views.drawers[DRAWER.map]! as ComponentType<ViewProps<Shape>>, { model: store.getSnapshot().model, send: store.send, box: b } as ViewProps<Shape>);
       for (const stop of store.obs()!.ahead!.map.stops) expect(over, `${stop.id}, ${b.form}`).toContain(`data-stop="${stop.id}"`);
+    }
+  });
+
+  // The owner's Mac, 2026-12-24: "whatever says a name on the page can be looked up from there, the map included".
+  it("leads from every stop to who waits there, else to what such a stop is", async () => {
+    const { s } = saves.find((f) => f.id === FRAME.opening)!;
+    await entriesRead({ stops, foes: Object.values(game.content.enemies).map(({ id, name, role }) => ({ id, name, act: 1, role, fights: [] })) as never });
+    try {
+      for (const b of BOXES) {
+        const store = opened(s);
+        store.openDrawer(DRAWER.map);
+        const over = drawnIn(store, b, client.views.drawers[DRAWER.map]! as ComponentType<ViewProps<Shape>>, { model: store.getSnapshot().model, send: store.send, box: b } as ViewProps<Shape>), { map, heads } = store.obs()!.ahead!;
+        const named = (stop: string) => new RegExp(`<[^>]*data-stop="${stop}"[^>]*>`).exec(over)?.[0].match(/data-thing="([^"]*)"/)?.[1];
+        expect(Object.keys(heads!).length, b.form).toBeGreaterThan(1);
+        const ofKind = (kind: string) => `s:${stops.find((x) => x.name === game.content.map!.kinds[kind]?.word)?.id}`;
+        for (const { id, kind } of map.stops) expect(named(id), `${kind} ${id}, ${b.form}`).toBe(heads![id] === undefined ? ofKind(kind) : `e:${heads![id]!.foe}`);
+      }
+    } finally {
+      forgetPages();
     }
   });
 
