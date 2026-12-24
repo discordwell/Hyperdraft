@@ -19,6 +19,7 @@ import { position } from "../lesson.ts";
 import { NOTHING } from "../line.tsx";
 import { PhoneFight } from "../phone/fight.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
+import { raisedIn } from "../raise.tsx";
 import type { Shape } from "../shape.tsx";
 import { pinnedOf, plateOf, plateScale } from "../signs.tsx";
 
@@ -63,6 +64,16 @@ it("the first tap on a card a fight pays raises it, and only the second takes it
   expect([raised(), deck()]).toEqual([[key], had]);
   await on.click();
   expect(deck()).toBe(had + 1);
+});
+
+// Regression (2026-12-24, 712 by 300): the card grew past the page's foot, which began to scroll, its way down over the words.
+it("what is raised keeps to the room under it, TAKE and all", () => {
+  for (const [free, tall] of [[0, 180], [6, 186], [20, 180], [200, 190]] as const) {
+    const { grows, out } = raisedIn(free, tall, 1.16);
+    expect([grows >= 1, grows <= 1.16, out >= 0], `${free} under ${tall}`).toEqual([true, true, true]);
+    expect((tall + out) * grows - tall, `${free} under ${tall}`).toBeLessThanOrEqual(free + 1e-9);
+  }
+  expect(raisedIn(200, 190, 1.16).grows).toBe(1.16);
 });
 
 it("a press on LAND lands through an explanation that is open; one on what spends a turn only closes it", async () => {

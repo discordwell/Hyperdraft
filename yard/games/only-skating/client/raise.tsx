@@ -34,8 +34,20 @@ export function useRaised(): Raised {
   return { up, raise: (key) => setAt({ key, shown }) };
 }
 
-/** One of them. `grows`: how much larger it is once it is raised, from where it stands (`about`). */
-export function Raise(props: { readonly k: ActionKey | null; readonly raised: Raised; readonly name: string; readonly line: string; readonly page?: string; readonly grows: number; readonly about?: string; readonly moveOn?: string; readonly style?: CSSProperties; readonly children: ReactNode }) {
+/** How far TAKE hangs out under what is raised, in px. */
+const TAB_OUT = 13;
+/**
+ * How much a thing `tall` px high grows when it is raised, `most` where the page has the room under it (`free`, px), and
+ * how far TAKE hangs out there. More than that and the page began to scroll under the finger: at 712 by 300 the first tap
+ * on a card brought up the way down over the words it was tapped for (2026-12-24).
+ */
+export function raisedIn(free: number, tall: number, most: number): { readonly grows: number; readonly out: number } {
+  const grows = Math.max(1, Math.min(most, (free + tall) / (tall + TAB_OUT)));
+  return { grows, out: Math.max(0, Math.min(TAB_OUT, free / grows)) };
+}
+
+/** One of them. `grows`: how much larger it is once it is raised, from where it stands (`about`). `out`: how far TAKE hangs out under it. */
+export function Raise(props: { readonly k: ActionKey | null; readonly raised: Raised; readonly name: string; readonly line: string; readonly page?: string; readonly grows: number; readonly out?: number; readonly about?: string; readonly moveOn?: string; readonly style?: CSSProperties; readonly children: ReactNode }) {
   const { k, raised } = props;
   const store = useStore(), { offered } = useSnap();
   const legal = k !== null && offered.some((l) => l.key === k), up = legal && raised.up === k;
@@ -53,7 +65,7 @@ export function Raise(props: { readonly k: ActionKey | null; readonly raised: Ra
       >
         {props.children}
         {up && (
-          <span className="display" aria-hidden="true" {...{ [TAB]: "" }} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, 45%) scale(${1 / props.grows})`, padding: "5px 22px 6px", borderRadius: "var(--radius)", background: "var(--hot)", color: "var(--on-hot)", border: "2px solid var(--ink)", fontSize: "var(--fs-lg)", lineHeight: 1, whiteSpace: "nowrap", textTransform: "uppercase" }}>
+          <span className="display" aria-hidden="true" {...{ [TAB]: "" }} style={{ position: "absolute", left: "50%", bottom: -(props.out ?? TAB_OUT), transform: `translateX(-50%) scale(${1 / props.grows})`, transformOrigin: "50% 100%", padding: "5px 22px 6px", borderRadius: "var(--radius)", background: "var(--hot)", color: "var(--on-hot)", border: "2px solid var(--ink)", fontSize: "var(--fs-lg)", lineHeight: 1, whiteSpace: "nowrap", textTransform: "uppercase" }}>
             Take
           </span>
         )}
