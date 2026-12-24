@@ -674,8 +674,8 @@ function AtTheStart(props: { readonly x: number; readonly y: number; readonly ge
 
 /** Where Lord Alabaster's dome stands on an act's page, in stops: how wide, and how far its foot is over the road's end. Inside it (Act 3) and past it, nowhere. */
 const DOME: Readonly<Record<number, { readonly wide: number; readonly up: number }>> = { 1: { wide: 3.7, up: 1.15 }, 2: { wide: 6.6, up: 0.4 } };
-/** How large a boss may stand at the road's end, and how far below its middle his feet are, in the last stop's rings. */
-const BOSS_IN_RINGS = { tall: 1.4, broad: 1.45, foot: 0.46 } as const;
+/** How large a boss may stand at the road's end, and how far below its middle his feet are, in the last stop's rings: under the sign of what he does who stands before the dome (`AT_THE_DOME`). */
+const BOSS_IN_RINGS = { tall: 1.24, broad: 1.45, foot: 0.46 } as const;
 /**
  * Where he whose dome it is stands before it: so many stops tall, and off the last stop so many stops to the left and
  * rings up, between the roads' last column and the head of whoever waits there.
