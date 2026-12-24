@@ -360,6 +360,22 @@ export const TOGETHER: Proofs = {
       script: [play("Bourbon"), ...played.map((h) => play(h)), check(energy(2)), endTurn(), after(mugger(MUGGER - (played[0] === "Rainy" ? 2 * says("rainy_day_fund", "block").per : 0)), hp(HP - (SWING + JOSTLE - 2 * says("rainy_day_fund", "block").per)))],
     })),
   },
+  "switch-when": {
+    says: "fact",
+    shows: "First: 2 energy and 3 Jabs on the case. After three Jabs: 2 energy again, and 1 card to spend.",
+    plays: [
+      { setup: ninth([card("Switch", "switcheroo"), ...jabs(4)]), script: [play("Switch"), check(energy(LIMIT), { check: "spendLimit", is: NRG }), endTurn("J1", "J2", "J3"), check({ check: "turn", is: 2 })] },
+      {
+        setup: ninth([card("Switch", "switcheroo"), ...jabs(4)]),
+        script: [play("J1", "Mugger"), play("J2", "Mugger"), play("J3", "Mugger"), check(energy(0)), play("Switch"), check(energy(LIMIT), { check: "spendLimit", is: 1 })],
+      },
+    ],
+  },
+  "switch-zero": {
+    says: "no",
+    shows: "At no energy the limit is 1 and not 0.",
+    plays: [{ setup: ninth([card("Switch", "switcheroo"), ...jabs(4)]), script: [play("J1", "Mugger"), play("J2", "Mugger"), play("J3", "Mugger"), play("Switch"), check({ check: "spendLimit", is: 1 }), endTurn("J4"), check({ check: "turn", is: 2 })] }],
+  },
   "fix-piles": {
     says: "yes",
     shows: "Nothing spent on turns 1 and 2: the limit is one turn's more each time, and six Jabs go on the case on turn 3. After them it is back to one turn's.",

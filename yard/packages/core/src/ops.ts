@@ -316,6 +316,8 @@ export type SoberUpOp = { readonly op: "soberUp" };
 export type ThisTurnOp = { readonly op: "thisTurn"; readonly rule: "hand" | "paired" | "both" | "block" | "wild" };
 /** The cards you spent last turn (EncounterState.spentLast) come back to your hand, Paired, from the discard pile or the draw pile; `free`: and cost nothing (HandCard.free). One already in your hand becomes Paired. */
 export type TakeBackOp = { readonly op: "takeBack"; readonly free?: true };
+/** Your energy and your spend limit change places for this turn; `up`: the lower of the two rises to match the other. */
+export type ChangePlacesOp = { readonly op: "changePlaces"; readonly up?: true };
 /** The next cards of the draw pile lie in your window, as if you had scried them and kept them all. No choice, so a relic may do it. */
 export type TurnUpOp = { readonly op: "turnUp"; readonly n: number };
 /** A Hunch now, without the symbols (rule 26): its wilds are placed as a Fill's are, and what watches for a Hunch happens. */
@@ -467,6 +469,7 @@ export type Op =
   | SoberUpOp
   | ThisTurnOp
   | TakeBackOp
+  | ChangePlacesOp
   | AttackOp
   | GainBlockOp
   | MendOp
@@ -530,7 +533,7 @@ export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
     "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "drawUntil", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
-    "comeBack", "takeGrit", "shakeOff", "bleedNow", "soberUp", "thisTurn", "takeBack", "flee", "heal",
+    "comeBack", "takeGrit", "shakeOff", "bleedNow", "soberUp", "thisTurn", "takeBack", "changePlaces", "flee", "heal",
   ],
   /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */
   favor: ["damage", "block", "draw", "scry", "gainEnergy", "applyStatus", "changeIntent", "fill", "delay", "heal", "takeAway", "getOut", "anySymbol", "if"],

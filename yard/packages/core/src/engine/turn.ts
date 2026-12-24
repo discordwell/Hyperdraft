@@ -227,9 +227,25 @@ export function energyCarryCap(es: EncSim): number {
  * 2026-12-03).
  */
 export function spendLimit(es: EncSim): number {
-  const limit = es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta + es.enc.encounterSpendDelta + staticTotal(es, "spendLimitAlways");
   // A card pitched at an enemy is one of the turn's spends (answer.ts), the last one included.
-  return Math.max(0, mechSpendLimit(es, Math.max(1, limit)) - (es.enc.turnState.answered ?? 0));
+  return Math.max(0, mechSpendLimit(es, Math.max(1, limitSet(es))) - (es.enc.turnState.answered ?? 0));
+}
+
+/** The limit as the numbers set it, before a room has its word. */
+const limitSet = (es: EncSim): number =>
+  es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta + es.enc.encounterSpendDelta + staticTotal(es, "spendLimitAlways");
+
+/**
+ * Sets this turn's limit to `to`, as near as the rules let it come: never below 1 before the cards pitched already, and
+ * where a room holds it, it stays, with nothing kept back for when the room lets go. Returns what it moved by.
+ */
+export function moveSpendLimit(es: EncSim, to: number): number {
+  const turn = es.enc.turnState;
+  const [was, before] = [turn.spendDelta, spendLimit(es)];
+  turn.spendDelta += Math.max(1, Math.max(1, limitSet(es)) + to - before) - limitSet(es);
+  const moved = spendLimit(es) - before;
+  if (moved === 0) turn.spendDelta = was;
+  return moved;
 }
 
 /** Which of the open steps a spent card was put on, by its uid, where he said so; the rule places the others (27). */

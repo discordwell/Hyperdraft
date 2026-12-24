@@ -286,6 +286,7 @@ export const hints: Hints = {
     master_plan: { cards: ["connections"], relics: ["matchbook", "two_headed_coin"], line: "Every card you draw is Paired, so every card you draw deals 3 to everybody, or gives you 2 Block, or makes everybody bleed." },
     connections: { cards: ["on_the_payroll"], relics: ["lamp_pin"], line: "Both draw you more cards, and each Paired one hits everybody." },
     range_finder: { cards: ["dead_to_rights", "short_fuse", "mean_drunk"], relics: ["flashlight"], line: "It hits everybody each time you gain Grit, and harder for each card in your window." },
+    switcheroo: { cards: ["bourbon", "the_fix_is_in"], relics: ["skeleton_key"], line: "The further apart your energy and your spend limit are, the more it gives. After a Bourbon, everything left in your hand can go on the case." },
     swizzle_stick: { cards: ["word_gets_around"], line: "Every Drink card puts 1 Exposed and 4 Bleeding on everybody." },
     two_headed_coin: { relics: ["switchblade"], line: "Each Paired card you draw makes everybody bleed, and Switchblade deals 3 each time." },
     corner_booth: { cards: ["long_way_round"], line: "Every Drink card scries, and every scry draws a card." },

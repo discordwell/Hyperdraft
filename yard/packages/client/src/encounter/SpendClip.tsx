@@ -246,7 +246,7 @@ function useToSpend(): CardUid | null {
 /**
  * An open slot: a dashed outline with the spend glyph. Pressed (or Enter on it) with a spendable card selected, it
  * stages that card, so the slots are reachable by keyboard as by mouse. The next one to fill is lit while he has a card
- * in hand that can be spent. A slot this card would close (Under the Table) is cracked; one it would open is dotted with
+ * in hand that can be spent. A slot this card would close (Switcheroo at 1 energy) is cracked; one it would open is dotted with
  * a plus. Its words begin with what it costs. Regression (2026-12-24, a first player): "SPEND 2" over the second one was
  * read as a price of 2 energy.
  */
@@ -344,7 +344,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const forecast = useTip(f === null ? { title: "", line: "" } : forecastWords({ plan: f, m, staged: spent }), { reduced });
   const said = f === null || pending || asking ? undefined : forecast;
   const closes = f?.closes === true;
-  // A card that closes a spend slot for the turn (Under the Table) shows the slot it closes; a drink closes none.
+  // A card that closes a spend slot for the turn (Switcheroo at 1 energy) shows the slot it closes; a drink closes none.
   const cracked = after !== null && after.spendLimit < limit ? limit - after.spendLimit : 0;
   const label = armed ? "THIS KILLS YOU. PRESS AGAIN" : closes ? "CLOSE THE CASE" : "END TURN";
   const pennant = skin.parts.endTurn === "pennant";

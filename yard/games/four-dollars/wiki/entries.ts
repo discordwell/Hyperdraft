@@ -439,7 +439,7 @@ const signs: readonly SignEntry[] = [
 ];
 
 /** The cards a run can offer: a special one is only ever given. */
-const TO_FIND = Object.values(content.cards).filter((c) => (c.rarity as string) !== "special").length;
+const TO_FIND = Object.values(content.cards).filter((c) => (c.rarity as string) !== "special" && content.notOffered?.includes(c.id) !== true).length;
 
 /** The thing whose picture says best what a word means. */
 const SHOWS: OwnEntries["shows"] = {

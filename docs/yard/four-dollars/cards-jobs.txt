@@ -87,6 +87,7 @@ Curtains|cash in the Bleeding
 Pick the Lock|free card, two if Paired
 Lie Low|Block, and free if Paired
 Sleeve Card|kept until the crowd swings
+Switcheroo|energy for pitches, or pitches for energy
 Jimmy|take back what you pitched last turn, and pitch one more
 Palm a Card|put two back, draw three
 Pass the Hat|Block for each Paired card held
@@ -95,7 +96,6 @@ Blackjack|kept until it is Paired
 Grease Palm|pitch it to pitch three next turn
 Ace in the Hole|kept, a card for each Paired card held
 Inside Job|play the next card and pitch it too
-Under the Table|energy and cards for a pitch less
 Rainy Day Fund|unspent energy is Block
 Marked Bill|kept until it is Paired, then energy
 On the Payroll|Paired cards draw each turn

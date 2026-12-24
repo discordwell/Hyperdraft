@@ -283,7 +283,7 @@ style packet and the story's descriptions and each image's status on disk.
   keywords read the wiki's rules, until request K9 exports them. A run
   example's actions are found by matching each step of its trace.
   `hooks/scenarios.ts` adds the client's own examples for moments no example
-  or seeded run reaches (Under the Table's closed spend slot).
+  or seeded run reaches (Switcheroo's closed spend slot).
 - A played card hangs at three quarters of hand size, high on the stage
   between Augie's reach and the first enemy's slot, under the intent lane
   (SPEC §8.4 says "above Augie"); hung at hand size beside him, it hid the

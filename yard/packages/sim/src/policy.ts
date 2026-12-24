@@ -346,6 +346,11 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         // An encounter-long change counts for the turns an encounter has left, about half of them.
         add(x, "spend", op.delta * (op.lasts === "encounter" ? Math.max(1, r.turns / 2) : 1) * mult);
         break;
+      case "changePlaces":
+        // A turn opens on one energy more than its spends: a spend, for an energy you were as often as not short of. Raised, for nothing.
+        add(x, "spend", mult);
+        if (op.up !== true) add(x, "energy", -0.5 * mult);
+        break;
       case "giveBoth":
         // The next card played is spent as well (rule 7): one spend more, which the table prices as a spend limit of one.
         add(x, taught ? "spend" : "misc", mult);

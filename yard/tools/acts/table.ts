@@ -66,6 +66,7 @@ function one(op: Op, w: Ways): void {
     case "thisTurn": if (op.rule === "both") w.give += 1.5; else if (op.rule === "hand") w.back += CARD * 2; else if (op.rule === "block") w.save += HALF; else w.notes.push(op.rule === "paired" ? "draws Paired" : "symbols wild"); break;
     case "setPaired": w.notes.push(op.all === true ? "hand Paired" : "draws Paired"); break;
     case "comeBack": w.back += CARD; break;
+    case "changePlaces": { const apart = noir.content.economy.energy - noir.content.tuning.spendLimit; w.give += apart * PITCH; if (op.up !== true) w.pays += apart * ENERGY; break; }
     case "takeBack": w.back += 2 * (CARD + (op.free === true ? ENERGY : 0)); break;
     case "giveBack": w.back += CARD * 2; break;
     case "topdeck": w.notes.push("puts cards back"); break;

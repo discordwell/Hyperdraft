@@ -221,6 +221,10 @@ export function effectWorth(effect: Effect): number {
       case "spendLimit":
         v += op.delta * (op.lasts === "encounter" ? 8 : 4);
         break;
+      case "changePlaces":
+        // At a turn's three energy and two spends: a spend for an energy, or, raised, a spend for nothing.
+        v += op.up === true ? 5 : 3;
+        break;
       case "gainGrit":
         v += amountOf(op.n) * 4;
         break;

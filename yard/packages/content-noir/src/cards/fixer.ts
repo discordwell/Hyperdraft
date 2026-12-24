@@ -59,6 +59,13 @@ export const fixerCards: readonly CardDef[] = [
     upgraded: face(1, [{ op: "takeBack", free: true }, raise], ["onceATurn"]),
   },
   {
+    // One card that gives energy for spends or spends for energy, whichever of the two you are short of. Once a turn: at no
+    // energy and a limit of 1, where the limit goes no lower, each further play gave an energy for nothing.
+    id: cardId("switcheroo"), name: "Switcheroo", rarity: "common", archetype: "fixer", type: "skill", symbols: ["key"],
+    base: face(0, [{ op: "changePlaces" }], ["onceATurn"]),
+    upgraded: face(0, [{ op: "changePlaces", up: true }], ["onceATurn"]),
+  },
+  {
     id: cardId("grease_palm"), name: "Grease Palm", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
     base: { ...face(1, [draw(2)]), spent: nextTurn(raise) },
     upgraded: { ...face(1, [draw(2)]), spent: [{ op: "delay", effect: [raise], turns: 3 }] },
@@ -72,13 +79,6 @@ export const fixerCards: readonly CardDef[] = [
     id: cardId("inside_job"), name: "Inside Job", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["book"],
     base: face(1, [{ op: "giveBoth" }, draw(1)]),
     upgraded: face(1, [{ op: "thisTurn", rule: "both" }, draw(1)], ["exhaust"]),
-  },
-  {
-    id: cardId("under_the_table"), name: "Under the Table", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips"],
-    // 2026-12-03 maintainer's ruling on loops: Exhaust, so it declares one fight turn. Repeated, two copies gave
-    // 1 energy and 1 card a play and drew each other back for ever.
-    base: face(1, [{ op: "spendLimit", delta: -1, lasts: "turn" }, gainEnergy(2), draw(2)], ["exhaust"]),
-    upgraded: face(1, [gainEnergy(2), draw(2)], ["exhaust"]),
   },
   {
     id: cardId("rainy_day_fund"), name: "Rainy Day Fund", rarity: "uncommon", archetype: "fixer", type: "habit", symbols: ["key"],
