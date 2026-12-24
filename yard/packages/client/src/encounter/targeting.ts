@@ -145,6 +145,19 @@ export function putOn(session: Session | null, options: readonly PlayOption[]): 
   return one !== undefined && rest.every((x) => x.size === one.size && [...one].every(([k, n]) => x.get(k) === n)) ? one : new Map();
 }
 
+/**
+ * Whether the next press closes the case with its optional step not filled: the play of the card held out, on whomever it is
+ * let go, or else the end of the turn. Regression (a player on Hard, 2026-12-24): the case shut on a cake at 2 of 3 without a word.
+ */
+export function leftBehind(session: Session | null, options: readonly PlayOption[], ends: Pick<EndTurnPlan, "closes" | "landing"> | null, optional: { readonly key: StepKey; readonly size: number | null; readonly filled: boolean } | null): boolean {
+  if (session === null || optional === null || optional.filled) return false;
+  const closes = (o: PlayOption): boolean => {
+    const p = session.previewPlay(o.key);
+    return (p?.cleared?.then === "cracked" || p?.cleared?.then === "passed") && !eventsOf(p.events).some(({ e }) => e.e === "placed" && e.step === optional.key && e.after >= (optional.size ?? 0));
+  };
+  return (options.length > 0 && options.every(closes)) || (ends?.closes === true && !ends.landing.filled.some((f) => f.optional));
+}
+
 /** What each man a card can be pinned on would then be worth to the case (Pin It on Him), with what is on him already. */
 export function pinnedOn(session: Session | null, options: readonly PlayOption[]): Map<number, number> {
   const out = new Map<number, number>();

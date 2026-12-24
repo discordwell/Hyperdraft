@@ -330,8 +330,9 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   const plainEnd = ends > 1 && w.plainEnd !== undefined ? w.plainEnd : null;
   const card: CardLine = known === undefined ? fullCard : (c) => (known.has(cardTextKey(c)) ? cardHead(c) : fullCard(c));
   // Rule 13: the energy you have over the energy each turn starts with, as the screen's "3/3" shows it.
-  // Rules 81, 165, 172: the drinks in you, the debuff while either chance is above 0, and the refusal at the cap.
-  const drunk = v.drinking.debuff ?? `Drunk ${v.drunk}`;
+  // Rules 81, 172: the drinks in you and the refusal at the cap. Its chances are the next hand's, and the line for the next
+  // turn has them: beside the drinks they were read as this hand's (a player on Hard, 2026-12-24, over five Attacks that could not miss).
+  const drunk = `Drunk ${v.drunk}`;
   // X4b: a part of the chassis's that the game does not use is not shown (core chassis.ts unusedParts).
   const uses = (p: ChassisPart) => !(v.unused ?? []).includes(p);
   const you = [
@@ -410,7 +411,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   });
   const unnamed = hidden.length > named.length ? ", and what the hidden intents bring" : "";
   // Without Block the sum of the foes' numbers is nobody's: the module's lines say what will reach the hero.
-  if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}${plainEnd === null ? lostInAll(v, w) : ""}`);
+  if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}${fromHand(v)}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}${plainEnd === null ? lostInAll(v, w) : ""}${v.lastSwings === undefined || v.incoming.total === 0 ? "" : v.lastSwings === "land" ? "; closing the case does not stop a swing that is coming" : "; closing the case stops every swing"}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
   if (v.job !== undefined) lines.push(`${v.job.name}. ${v.job.says}`);

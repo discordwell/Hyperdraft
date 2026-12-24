@@ -578,6 +578,11 @@ export type EncounterView = {
    */
   readonly fightWaits?: "untouchable" | "rises" | "comes";
   /**
+   * On Hard, in an act where some cases close only after the swings that are coming (content CaseDef `lastBlows`): whether they
+   * still land as this one's last step fills, or filling it stops them. Absent where a case that closes always stops them.
+   */
+  readonly lastSwings?: "land" | "stop";
+  /**
    * The foes whose fall alone wins the fight, where a module's rules end it before every foe falls (mechanic.ts
    * `fellToWin`; last-train's Company Town): the goal line names them in place of a count. Absent when none.
    */
@@ -1465,6 +1470,17 @@ function fightHeldUp(es: EncSim): "untouchable" | "comes" | null {
   return enc.waves.some((w, i) => w.came === 0 && brings(i)) ? "comes" : null;
 }
 
+const LAST_SWINGS = new WeakMap<Game["content"], ReadonlySet<number>>();
+/** `EncounterView.lastSwings`. */
+function lastSwingsView(es: EncSim): EncounterView["lastSwings"] {
+  if (es.run.difficulty !== "hard") return undefined;
+  const { content } = es.game;
+  const acts = LAST_SWINGS.get(content) ?? new Set(Object.values(content.cases).flatMap((c) => (c.lastBlows === true ? [c.act] : [])));
+  LAST_SWINGS.set(content, acts);
+  const kase = caseHere(es);
+  return !acts.has(kase.act) ? undefined : kase.lastBlows === true ? "land" : "stop";
+}
+
 /** `EncounterView.fightWaits`: `cleared` is what beating them all now would do. */
 function fightWaitsView(es: EncSim, cleared: IfClearedView | null): EncounterView["fightWaits"] {
   if (!fightsThrough(es) || cleared?.then === "cracked" || cleared?.then === "passed") return undefined;
@@ -1753,6 +1769,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     // And where their fall is what the last open step asks for, beating them closes the case, whoever was still to come.
     fightThrough: cleared !== null && (cleared.comes.length > 0 || cleared.then === "up") ? null : fightThroughView(es, cleared),
     ...((waits) => (waits === undefined ? {} : { fightWaits: waits }))(fightWaitsView(es, cleared)),
+    ...((swings) => (swings === undefined ? {} : { lastSwings: swings }))(lastSwingsView(es)),
     ...((fell) => (fell.length === 0 ? {} : { fellToWin: fell }))(mechFellToWin(es)),
     beats,
     held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },

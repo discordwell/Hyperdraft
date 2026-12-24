@@ -640,7 +640,7 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
     case "enemyStatusesStay":
       return `${andList(statusKit(statusTableOf(tc.game)).sideEnd.map((d) => d.name))} on enemies do not drop.`;
     case "deadSpendWild":
-      return "Cards with dead symbols can be spent, and each shows 1 wild.";
+      return "A card that lost its symbols can be spent, and shows 1 wild.";
     case "missPaid":
       return `When Drunk would make an Attack miss, it costs ${mod.extraCost} more energy and hits instead.`;
     case "drunkSweep":
