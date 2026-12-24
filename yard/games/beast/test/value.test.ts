@@ -199,6 +199,21 @@ describe("the cage's value: its state in health at a search's leaf", () => {
     expect(inCage(THING.moth.push + THING.eyes.push)).toBeCloseTo(inCage(0), 9);
   });
 
+  it("who waits in the cage behind Foot in the Door is worth the cell the bars up will shut on it, more with one loose beside it, and less where they are short", () => {
+    const at = (key: "eyes" | "moth", foot: boolean, bars: number) =>
+      value(emptyHand(edit(fightOf(key, STARTER_DECK), (es, c) => {
+        putIn(es, c, es.enc.enemies[0]!.uid);
+        c.bars = bars;
+        if (foot) c.fam = { ...c.fam, build: { ...c.fam?.build, ajar: true } } as NonNullable<typeof c.fam>;
+      })));
+    const push = THING.moth.push, alone = prizeWorth(read(fightOf("moth", STARTER_DECK), fixture));
+    expect(at("moth", true, push) - at("moth", false, push)).toBeCloseTo(FOE_STANDS + alone, 9);
+    expect(at("moth", true, push + 5)).toBeCloseTo(at("moth", true, push), 9);
+    expect(at("moth", true, 0)).toBeLessThan(at("moth", true, push));
+    const beside = (foot: boolean) => at("eyes", foot, THING.eyes.push);
+    expect(beside(true) - beside(false)).toBeGreaterThan(FOE_STANDS + alone - BAR * THING.moth.push);
+  });
+
   it("a Cornered thing costs its worse hits on its next move", () => {
     const at = (stacks: number) =>
       value(edit(fightOf("moth", STARTER_DECK), (es) => {

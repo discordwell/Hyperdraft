@@ -41,7 +41,7 @@ import { BEHIND, FAR } from "../mechanics/cage/foes/scp_1471.ts";
 import { SCP_1471, blowOn, stepsOf, stoodAt } from "./from-far.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { cardPrinted, harder, holdsNoise, loudSaid, nameList, numberWord, risesOf, shownFace } from "../mechanics/cage/words.ts";
+import { cardPrinted, harder, holdsNoise, loudSaid, nameList, numberWord, risesOf, savesUp, shownFace } from "../mechanics/cage/words.ts";
 import { madeCard, madeFace } from "../mechanics/cage/made.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
@@ -1567,11 +1567,17 @@ export function faceDef(o: Pick<Observation, "run"> | null, c: OfCard) {
  * A card's Loud number at its tier (2.3: shown on the card as a speaker and a number): the one its own words say under
  * the run's trophies, or null for a quiet card or one that is never played (Hard's junk).
  * Regression (a first-time player, 2026-12-22): it was the number printed, so under Second Camera an aimed card's horn
- * said 1 and its words Loud 2.
+ * said 1 and its words Loud 2. Hold It In's counts from 0 up, so its 0 is a number.
  */
 export function loudNumber(o: Pick<Observation, "run"> | null, c: OfCard): number | null {
   const n = loudWorded(o, c);
-  return n === null || n <= 0 ? null : n;
+  return n === null || (n <= 0 && !countsUp(o, c)) ? null : n;
+}
+
+/** Whether a card's Loud is what it has saved up in his hand (Hold It In). */
+function countsUp(o: Pick<Observation, "run"> | null, c: OfCard): boolean {
+  const face = faceDef(o, c);
+  return face !== null && savesUp(face);
 }
 
 /** The Loud a card's words end on: 0 where they say it is quiet, null for one that says neither. */
@@ -1580,23 +1586,35 @@ function loudWorded(o: Pick<Observation, "run"> | null, c: OfCard): number | nul
   return def === null ? null : loudSaid(gameAt(o), madeCard(def, madeHere(o, c.uid)), c.tier, o?.run.relics.map((r) => r.relic as string));
 }
 
-/** A card in the hand's Loud as it stands now, where its words say another number now ("Loud 1 (2 now)"), else the one they print; null for none. */
-export function loudNow(o: BeastObs | null, h: Pick<CardFaceView, "card" | "tier"> & { readonly uid: number }): number | null {
+type InHand = Pick<CardFaceView, "card" | "tier"> & { readonly uid: number };
+/** What is said now of a hand card's Loud, where that is not as its face prints it. */
+function loudMade(o: BeastObs | null, h: InHand): AmountNow | undefined {
   const effect = faceDef(o, h)?.effect ?? [];
-  const made = o?.numbers?.[String(h.uid)]?.find((a) => {
+  return o?.numbers?.[String(h.uid)]?.find((a) => {
     const op = effect[a.op];
     return op?.op === "mech" && op.ev === "loud";
   });
+}
+
+/** A card in the hand's Loud as it stands now, where its words say another number now ("Loud 1 (2 now)"), else the one they print; null for none. */
+export function loudNow(o: BeastObs | null, h: InHand): number | null {
+  const made = loudMade(o, h);
   return made === undefined ? loudNumber(o, h) : made.n > 0 ? made.n : null;
+}
+
+/** The Loud a card in his hand would have now if nothing kept it quiet, and whether a Hold It In saves that up; undefined for one that nothing hushes. */
+export function hushedNow(o: BeastObs | null, h: InHand): BeastFace["hushed"] {
+  const made = loudMade(o, h);
+  return made?.hushed === undefined ? undefined : { n: made.hushed, saved: made.saved === true };
 }
 
 /**
  * Each cage word a face shows, as its glyph: the first act of a card names its glyph, and a narrow face draws the
  * numbers of up to three (`cardNumbers`). A word with no glyph of its own (the powers' rules) draws the power's mark;
  * a scaler's number is so much for each of what it counts (`per`), `n` one its words say and it carries
- * none, `plus` what its words say over its number, and `and` is a second thing the word does.
+ * none, `plus` what its words say over its number, `and` is a second thing the word does, and `more` one that its number is for, where it has one.
  */
-const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly per?: GlyphName; readonly bare?: true; readonly n?: number; readonly plus?: number; readonly as?: CardNumber["as"]; readonly and?: CardNumber }>> = {
+const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly per?: GlyphName; readonly bare?: true; readonly n?: number; readonly plus?: number; readonly as?: CardNumber["as"]; readonly and?: CardNumber; readonly more?: { readonly glyph: GlyphName; readonly per: GlyphName } }>> = {
   scare: { glyph: "scare" },
   scareLoose: { glyph: "scare" },
   scareByHype: { glyph: "scare", per: "hype" },
@@ -1661,6 +1679,8 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   scareByBlow: { glyph: "scare", per: "hit" },
   spookLoose: { glyph: "spooked", bare: true },
   hushNext: { glyph: "quiet", bare: true },
+  // Hold It In: the others are quiet.
+  saves: { glyph: "quiet", bare: true },
   hypeByNoise: { glyph: "hype", per: "noise", as: "share" },
   premiere: { glyph: "scare", per: "hype" },
   mosh: { glyph: "scare", per: "push", as: "share" },
@@ -1712,6 +1732,9 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   hypeByLeft: { glyph: "hype", per: "deck" },
   blockByLeft: { glyph: "block", per: "deck" },
   leftBack: { glyph: "box", bare: true },
+  takeBack: { glyph: "played", bare: true, more: { glyph: "loud", per: "played" } },
+  takeBetter: { glyph: "played", bare: true, more: { glyph: "loud", per: "played" } },
+  payIn: { glyph: "prize", per: "scare", as: "every", and: { glyph: "runs", n: null } },
   // The pool's powers, each the power's mark, as the probe's are.
   drawMore: { glyph: "power", bare: true },
   stream: { glyph: "power", bare: true },
@@ -1756,6 +1779,12 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   tug: { glyph: "bars", per: "push", as: "share" },
   swap: { glyph: "runs", bare: true },
   swapNear: { glyph: "runs", bare: true },
+  // The three door cards (2026-12-24): what is in the cage waits, one push alone counts, a burst frightens by the push.
+  ajar: { glyph: "waits", bare: true },
+  barsNextByHeads: { glyph: "bars", per: "cage" },
+  jam: { glyph: "push", bare: true },
+  jamLeast: { glyph: "push", bare: true },
+  stampede: { glyph: "scare", per: "push", as: "share" },
   // Turn It Up: each card he plays after it is so much louder. Counted by the card, so it is not read as its own Loud beside it.
   loudUp: { glyph: "loud", per: "played" },
 };
@@ -1780,7 +1809,7 @@ function actsOf(face: { readonly effect: readonly Op[] }, now: readonly AmountNo
     const said = WORD_GLYPH[op.ev];
     if (said === undefined) return [];
     const n = said.n ?? (typeof op.n === "number" && op.n > 0 && said.bare !== true ? op.n + (said.plus ?? 0) : null);
-    return [{ glyph: said.glyph, n, ...(said.per === undefined || n === null ? {} : { per: said.per, scaled: true }), ...(said.as === undefined || n === null ? {} : { as: said.as }) }, ...(said.and === undefined ? [] : [said.and])];
+    return [{ glyph: said.glyph, n, ...(said.per === undefined || n === null ? {} : { per: said.per, scaled: true }), ...(said.as === undefined || n === null ? {} : { as: said.as }) }, ...(said.and === undefined ? [] : [said.and]), ...(said.more === undefined || typeof op.n !== "number" || op.n <= 0 ? [] : [{ ...said.more, n: op.n, scaled: true }])];
   });
 }
 
@@ -1886,10 +1915,11 @@ export const KIND_WORD: Readonly<Record<string, string>> = { attack: "scare", sk
 
 /**
  * The beast's face: the shell's, its Loud (null for none; `quiet`: its words say so, which junk's do not; `noiseIn`: the
- * number it frightens by has it in it), and its pack card and tier (`id`, `tier`: kit/shell-things' CardFace fields,
+ * number it frightens by has it in it; `hushed`: something keeps it quiet now, and `n` is the Loud it would have; `saves`: its
+ * Loud is what it has saved up so far), and its pack card and tier (`id`, `tier`: kit/shell-things' CardFace fields,
  * by which the wiki finds a card's page `c:<id>` and its upgrades; wiki.tsx `upgradesFor`).
  */
-export type BeastFace = CardFace & { readonly loud: number | null; readonly quiet?: boolean; readonly noiseIn?: boolean; /** On a card offered: how many cards of the deck give what it counts. */ readonly inDeck?: InDeck; readonly id: string; readonly tier: number };
+export type BeastFace = CardFace & { readonly loud: number | null; readonly quiet?: boolean; readonly noiseIn?: boolean; readonly hushed?: { readonly n: number; readonly saved: boolean } | undefined; readonly saves?: true; /** On a card offered: how many cards of the deck give what it counts. */ readonly inDeck?: InDeck; readonly id: string; readonly tier: number };
 
 /**
  * A card's face as the shell's frame draws it: its Loud number, which the skin draws over its picture's corner (skin.tsx
@@ -1900,7 +1930,9 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
   const { word, plus } = c.tierMark;
   const title = word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`;
   // The Loud its count makes now, where the whole observation is given: a card in the hand of a fight.
-  const loud = o !== null && "screen" in o ? loudNow(o as BeastObs, { ...c, uid }) : loudNumber(o, c);
+  const here = o !== null && "screen" in o ? (o as BeastObs) : null;
+  const loud = here !== null ? loudNow(here, { ...c, uid }) : loudNumber(o, c);
+  const hushed = here === null ? undefined : hushedNow(here, { ...c, uid });
   return {
     uid,
     title,
@@ -1912,6 +1944,8 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     cost: null,
     loud,
     quiet: loud === null && loudWorded(o, { ...c, uid }) !== null,
+    ...(hushed === undefined ? {} : { hushed }),
+    ...(countsUp(o, { ...c, uid }) ? { saves: true as const } : {}),
     noiseIn: ((face) => face !== null && holdsNoise(face))(faceDef(o, c)),
     upgraded: plus > 0,
     id: c.card as string,
@@ -2101,6 +2135,10 @@ export function withHarder(i: Intent | null, ends: readonly FoeSign[], uid: numb
 
 /** What the cage chip says over a thing in the cage that every end of the turn shuts in. It said "never moves again" until 2026-12-23: the Masked Man burns the last cell open. */
 export const CAUGHT_TIP = "It's in the cage, and the door shuts on it as you end the turn.";
+/** One in the cage whose door stays open (Foot in the Door, 2026-12-24). */
+export const WAITS_TIP = "The door stays open, so it waits in the cage and makes no move.";
+/** One in a cage that is short, with Stampede down (2026-12-24): a fist over it told a hit that does not come. */
+export const OUT_TIP = "If the cage bursts as your turn ends, it gets out and makes no move.";
 /** The same over the Doorman's first form, which no cell holds. Regression (2026-12-22): it said he was caught in a cell and never moved again, and the press brought in his second form. */
 export const UNLOCKS_TIP = "He's in the cage, and the door shuts on him when you end the turn: he unlocks the cell and comes back changed.";
 
@@ -2110,13 +2148,15 @@ export const UNLOCKS_TIP = "He's in the cage, and the door shuts on him when you
  * next move (core's Hesitate) a move lost, and why (`lost`, the mark it wears for it: `lostTip`), or that it waits behind
  * another and what it would hit for; else each part. Null for a thing with none.
  */
-export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses" | "enemy">>, caught = false, g: Game = game, waiting: readonly string[] = [], lost: LostBy = null): Intent | null {
+export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses" | "enemy">>, caught: ReturnType<typeof caughtByEvery> = false, g: Game = game, waiting: readonly string[] = [], lost: LostBy = null): Intent | null {
   const i = intentSays(e, caught, g, waiting, lost);
   const name = e.enemy === undefined ? "" : g.content.enemies[e.enemy]!.name;
   return i === null ? null : { ...i, chips: i.chips.map((c) => ({ ...c, tip: asWho(name, c.tip) })) };
 }
 
-function intentSays(e: Parameters<typeof intentOf>[0], caught: boolean, g: Game, waiting: readonly string[], lost: LostBy): Intent | null {
+function intentSays(e: Parameters<typeof intentOf>[0], caught: ReturnType<typeof caughtByEvery>, g: Game, waiting: readonly string[], lost: LostBy): Intent | null {
+  if (caught === "waits") return { chips: [{ glyph: "waits", n: null, times: 1, tip: WAITS_TIP }], unread: false };
+  if (caught === "out") return { chips: [{ glyph: "lost", n: null, times: 1, tip: OUT_TIP }], unread: false };
   if (caught) return { chips: [e.enemy === actThreeThingId("gate_one") ? { glyph: "key", n: null, times: 1, tip: UNLOCKS_TIP } : { glyph: "cage", n: null, times: 1, tip: CAUGHT_TIP }], unread: false };
   if (e.intentHidden === true) return { chips: [], unread: true };
   const i = e.intent;
@@ -2191,9 +2231,16 @@ export function hoverSays(t: { readonly enemy: string; readonly stands: string; 
   return ways.find(hoverHolds) ?? ways.at(-1)!;
 }
 
-/** Whether every end of the turn offered now shuts a thing in (it is caught whatever he picks): its intent is the cage. */
-export function caughtByEvery(t: Pick<CageTurn, "ends"> | null, uid: number): boolean {
-  return t !== null && t.ends.length > 0 && t.ends.every((e) => e.caught.includes(uid));
+/**
+ * Whether every end of the turn offered now shuts a thing in (it is caught whatever he picks): its intent is the cage.
+ * "waits" for one in the cage whose door stays open: it makes no move either, and waits there (Foot in the Door, 2026-12-24).
+ * "out" for one that a burst lets out and stops (Stampede, 2026-12-24), but for what no door holds, which comes at him.
+ */
+export function caughtByEvery(t: Pick<CageTurn, "ends" | "cage"> | null, uid: number): boolean | "waits" | "out" {
+  if (t === null || t.ends.length === 0) return false;
+  if (t.ends.every((e) => e.does === "open")) return "waits";
+  if (t.ends.every((e) => e.caught.includes(uid))) return true;
+  return t.cage.door.stays?.uid !== uid && t.ends.every((e) => e.caught.includes(uid) || e.tramples !== undefined) && "out";
 }
 
 /** The presented numbers of the fight. */

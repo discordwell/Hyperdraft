@@ -55,4 +55,6 @@ export const PLAIN_KINDS = {
   quiet_set: { name: "Quiet on Set!", group: "plain", aimed: false, rarity: "uncommon", base: face(0, c("calm"), c("hushNext", 1), c("draw", 1)), upgraded: face(0, c("calm"), c("hushNext", 2), c("draw", 1)) },
   // Draft-1 109 (Counting Gloves, draft-1 443; Sixth Sense, draft-2 545): a card more every turn for the rest of the fight.
   night_shift: { name: "Night Shift", group: "plain", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(0, c("drawMore", 1)), upgraded: face(0, c("drawMore", 1), c("draw", 1)) },
+  // As asked, 2026-12-24. Used up, so what it takes back can never be another of itself.
+  just_a_rehearsal: { name: "Just a Rehearsal", group: "plain", aimed: false, usedUp: true, rarity: "rare", base: face(0, c("takeBack", 2)), upgraded: face(0, c("takeBetter", 2)) },
 } as const satisfies Record<string, Kind>;

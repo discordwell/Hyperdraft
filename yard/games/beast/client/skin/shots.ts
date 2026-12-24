@@ -101,10 +101,13 @@ export function stagedShot(staged: Staged): Shot {
   return { ...PLAIN, kind, tone, face: middle, burst, marks, crowd, staged, ...(edge === undefined ? {} : { edge }), ...(floor === undefined ? {} : { floor }) };
 }
 
+/** The cards that have no picture of their own yet, and whose they show until it comes. */
+export const BORROWED: Readonly<Record<string, string>> = { foot_in_the_door: "steel_bars", traffic_jam: "packed_house", stampede: "mosh_pit", hold_it_in: "quiet_set", just_a_rehearsal: "night_shift", pay_you_to_get_in: "bet_cant" };
+
 /** How a card's picture is taken, by its key in the pool; a card with no row yet is a scare. */
 export function shotOf(card: string): Shot {
-  const staged = STAGED[card];
+  const as = BORROWED[card] ?? card, staged = STAGED[as];
   if (staged !== undefined) return stagedShot(staged);
-  const [kind, own] = SHOTS[card] ?? ["scare"];
+  const [kind, own] = SHOTS[as] ?? ["scare"];
   return { kind, ...PLAIN, ...KINDS[kind], ...own };
 }

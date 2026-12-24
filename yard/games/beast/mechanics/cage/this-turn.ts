@@ -11,6 +11,9 @@ const walled = (s: CageState): boolean => (s.fam?.volume?.wall ?? 0) > 0;
 /** Whether a thing hears the noise of his cards now, `caged` where it stands in the cage: Louder!'s one alone, and nothing behind Wall of Sound. */
 export const hearsCards = (s: CageState, uid: number, caged: boolean): boolean => (s.ear === undefined || s.ear === uid) && !(caged && walled(s));
 
+/** Whether anything on this side of the bars, loose or `inside`, hears it at all: what eats noise there has something to eat. */
+export const sideHears = (s: CageState, inside: boolean): boolean => (s.ear === undefined ? !(inside && walled(s)) : s.inCage.includes(s.ear) === inside);
+
 /** Whether those asleep in the cage hear it (`CageState.stored`): no card is aimed at one of them. */
 export const sleepersHear = (s: CageState): boolean => s.ear === undefined && !walled(s);
 

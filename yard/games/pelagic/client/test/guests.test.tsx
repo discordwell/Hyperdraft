@@ -25,7 +25,7 @@ import { engine } from "../engine.tsx";
 import { phonePeek, phonePeekX } from "../hand.tsx";
 import client from "../index.tsx";
 import type { Model, PgState, Shape } from "../shape.tsx";
-import { FIG } from "../shape.tsx";
+import { FIG, mechOf } from "../shape.tsx";
 import { figureOf } from "../../skin/roster.ts";
 import { layoutFor } from "../table.tsx";
 import { NO_DRAFT } from "../turn.tsx";
@@ -231,6 +231,27 @@ describe("a guest card tapped on a phone", () => {
     const p = pins.get(`plate:${f.fig}`)!;
     expect(stepAside(u, p, f)).toBe(0);
     expect(stepAside(u, p, { ...f, then: { ...f.plate, power: 12, toughness: 12 } })).toBeGreaterThan(0);
+  });
+});
+
+describe("a guest held over the Manta", () => {
+  const w = new Water({ hunt: "a1-tiger", floor: ["manta", "krill", "fry"], hand: ["pilotfish", "cloak-anemone"] });
+  const s = stateOf(w);
+  /** Whom each of hers is served by from another's back, and whether that is only to come. */
+  const lent = (st: PgState, held: string | null, host = "manta"): readonly unknown[] => {
+    const uid = mechOf(engine.observe(st))!.fall.hand.find((h) => h.name === held)?.card;
+    const b = boardOf(modelOf(st), held === null ? null : { t: "key", key: `play:${uid}>on=f${w.follower(host).id}` as never })!;
+    return b.fish.map((f) => [f.name, ...f.lent.map((x) => `${x.name} ${x.gives.map((g) => g.does).join("+")}${x.comes ? " comes" : ""}`)]);
+  };
+  it("shows on each of hers what it would have, and on nobody else's plate what it cannot use", () => {
+    expect(lent(s, "Pilotfish")).toEqual([["Manta"], ["Krill", "Pilotfish wake comes"], ["Fry", "Pilotfish wake comes"]]);
+    // Nobody sinks for a body with no card.
+    expect(lent(s, "Cloak Anemone")).toEqual([["Manta"], ["Krill", "Cloak Anemone saves comes"], ["Fry"]]);
+    expect(lent(s, "Pilotfish", "krill")).toEqual([["Manta"], ["Krill"], ["Fry"]]);
+  });
+  it("is seen there once it rides", () => {
+    const uid = mechOf(engine.observe(s))!.fall.hand.find((h) => h.name === "Pilotfish")!.card;
+    expect(lent(ordered(s, `play:${uid}>on=f${w.follower("manta").id}`), null)).toEqual([["Manta"], ["Krill", "Pilotfish wake"], ["Fry", "Pilotfish wake"]]);
   });
 });
 

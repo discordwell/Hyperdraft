@@ -135,7 +135,7 @@ function does(card: string): readonly string[] {
   const has = (what: RegExp): boolean => evs.some((e) => what.test(e));
   return Object.entries({
     "frighten one": has(/^(scare(By[A-Z]\w*)?|doubleFright|premiere|aimByNoise|prize)$/),
-    "frighten all": has(/^(scareLoose\w*|reveal|mosh|rattle|tickNow|scareRun|giveaway|scareClass|passOn|echo)$/),
+    "frighten all": has(/^(scareLoose\w*|reveal|mosh|rattle|tickNow|scareRun|giveaway|scareClass|passOn|echo|saves|stampede)$/),
     bars: has(/^(bars(?!Up)\w*|double|stack|blockToBars|barsUp|tug)$/),
     block: has(/^(block(?!ToBars)\w*|cooldown|hypeBlock)$/),
     draw: has(/^(draw\w*|scry)$/),
@@ -144,8 +144,8 @@ function does(card: string): readonly string[] {
     calm: has(/^(calm\w*|soothe|mosh|hypeByPanic)$/),
     "stops a move": has(/^(prize|prizeAll|edge)$/),
     "shuts the door": has(/^(shutNow|holdNow|lockOne)$/),
-    "brings them in": has(/^(runNow|runAll|swap|swapNear)$/),
-    noise: loudOf(`c:${card}`) >= 3 || has(/^(louder|loudUp|amp)$/),
+    "brings them in": has(/^(runNow|runAll|swap|swapNear|payIn)$/),
+    noise: loudOf(`c:${card}`) >= 3 || has(/^(louder|loudUp|amp|saves|takeBack|takeBetter)$/),
     money: has(/^dared$/),
     marks: has(/^(star|starLoose|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/),
   }).flatMap(([what, yes]) => (yes ? [what] : []));
@@ -156,7 +156,7 @@ function does(card: string): readonly string[] {
 /** What cards and trophies make, and what others make of it, by the ops that do either. */
 const STUFF: readonly { readonly makes: readonly [RegExp, string]; readonly uses: readonly [RegExp, string]; readonly loud?: number }[] = [
   { makes: [/^(hype(?!Block|Loud)\w*|stream|wild|onCamera\w*)$/, "These use Hype"], uses: [/ByHype$|^(reveal|cooldown|megaphone|hypeBlock|hypeLoud|premiere|doubleHype)$/, "These give Hype"] },
-  { makes: [/^(louder|loudUp|amp)$/, "These count noise"], uses: [/ByNoise$|^stack$/, "These are loud"], loud: 3 },
+  { makes: [/^(louder|loudUp|amp|takeBack|takeBetter)$/, "These count noise"], uses: [/ByNoise$|^stack$/, "These are loud"], loud: 3 },
   { makes: [/^(creep|creepLoose|creepBy\w+|creepLooseBy\w+|haunt|contagion)$/, "These make more of Chills"], uses: [/ByCreep$|^(doubleCreep\w*|tickNow|creepGrows|doubleTick|copyCreep)$/, "These give Chills"] },
   { makes: [/^(guest|runNow|runAll|scareRun|passOn)$/, "These count what is in your cage"], uses: [/ByHeads$|^barsByClasses$/, "These fill your cage"] },
   { makes: [/^(exhaustFromHand|giveAll)$/, "These count used-up cards"], uses: [/ByUsed$|^giveaway$/, "These use up cards"] },

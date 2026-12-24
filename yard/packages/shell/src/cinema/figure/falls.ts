@@ -49,6 +49,8 @@ export type Fall = {
   readonly tails?: true;
   /** By when what goes its own way as he falls lies (joints.ts `Apart`), ms: absent, as he does. */
   readonly apart?: number;
+  /** He goes over from where his feet are: no blow throws him up or back as he falls, however heavy (stage/director.ts `DirectorEnv.stays`). */
+  readonly stays?: true;
   /** What of that stays his all the same, by its joint's name: what he strikes with, in the hand that has it. */
   readonly keeps?: RegExp;
   /** He looks after what he lets go of as he falls, as his file has it (joints.ts `Glance`). */
@@ -126,7 +128,7 @@ export const FALLS = {
   /** Thin, leaning back already, and too proud to put a foot behind him: he lets go of what he holds, leans further back than anybody can, hangs there, and goes over in one piece. */
   topples: {
     knocks: [{ at: TOPPLED, hard: 1 }],
-    apart: CROSSED, tails: true,
+    apart: CROSSED, tails: true, stays: true,
     at(ms) {
       const down = part(ms, 0, TOPPLED), jars = jar(ms, TOPPLED, 200);
       return { ...UP, over: 0.07 * soft(part(down, 0, 0.26)) + 1.43 * down ** 2.8 - 0.07 * jars, crown: -0.2 * soft(part(down, 0.1, 0.8)) + 0.1 * jars, chest: 0.04 * jars, limp: soft(part(ms, 0.42 * TOPPLED, TOPPLED + 120)) };

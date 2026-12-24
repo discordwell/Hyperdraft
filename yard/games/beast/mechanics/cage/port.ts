@@ -9,11 +9,11 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { ActionDef, ActionId, CardFace, CardUid, CaseDef, EffectSource, EncSim, EnemyId, EnemySlot, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, gainGold, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, FoeState, ThingData, ThingView } from "../types.ts";
 import { CAGE, key } from "../types.ts";
-import { handToBox, outOfBox, usedUp } from "./box.ts";
+import { handToBox, inHandAnew, outOfBox, usedUp } from "./box.ts";
 import { firstBlockIsQuiet, drawsNothing } from "./deals.ts";
 import { remake } from "./made.ts";
 import { cardSaid } from "./named.ts";
@@ -345,6 +345,9 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     remake: () => (touch(true), true),
     biggestOn: real.biggestOn,
     give: (cards) => touch(cards.length > 0),
+    playedOut: real.playedOut,
+    purse: real.purse,
+    pay: (n) => touch(n > 0),
     letOut: (kinds) => {
       touch(kinds.length > 0);
       return [];
@@ -525,10 +528,21 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     remake: (uid, to, n) => remake(es, uid as CardUid, to, n),
     biggestOn: (uid) => biggestOn(es, uid as CardUid),
     give: (cards) => {
-      // One it took this turn has come this turn once already.
-      const back = (uid: number): boolean => cage()?.tookNow?.includes(uid) === true;
-      const into = (uid: number): void => toHandOrDiscard(es, uid as CardUid);
+      // One it took this turn has come this turn once already, and so has one he played (Just a Rehearsal).
+      const back = (uid: number): boolean => cage()?.tookNow?.includes(uid) === true || es.enc.turnState.out?.includes(uid as CardUid) === true;
+      const into = (uid: number): void => {
+        toHandOrDiscard(es, uid as CardUid);
+        inHandAnew(es, uid as CardUid);
+      };
       for (const uid of cards) if (back(uid)) into(uid); else extra(() => into(uid));
+    },
+    playedOut: () => {
+      const { discard } = es.enc.piles;
+      return [...new Set(es.enc.turnState.out ?? [])].filter((uid) => discard.includes(uid));
+    },
+    purse: () => es.run.gold,
+    pay: (n) => {
+      if (n > 0) gainGold(es, -n);
     },
     // The last cell's are the last the chassis caged: each comes in now, and is among the caged no more.
     letOut: (kinds) => {

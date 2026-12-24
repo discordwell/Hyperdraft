@@ -68,8 +68,10 @@ function playKey(r: Rand, h: HandView): ActionKey {
 const mech = (text: string): ActionKey => `mech:${FALL}:${text}` as ActionKey;
 
 function inkKey(r: Rand, v: FallView): ActionKey | null {
-  if (v.ink.done || v.hand.length < v.ink.takes) return null;
-  return mech(actText({ act: "ink", cards: some(r, v.hand, v.ink.takes).map((h) => ({ card: h.card, ...(h.clouds.length > 0 ? {} : { colour: pick<Colour>(r, COLOURS) }) })) }));
+  // One that fills every arm is given last, and so not among others here.
+  const hand = v.hand.filter((h) => h.fills === 0);
+  if (v.ink.done || hand.length < v.ink.takes) return null;
+  return mech(actText({ act: "ink", cards: some(r, hand, v.ink.takes).map((h) => ({ card: h.card, ...(h.clouds.length > 0 ? {} : { colour: pick<Colour>(r, COLOURS) }) })) }));
 }
 
 /** Keys she might send now, some of each kind: her cards in any way, an ink, the Acts of her fish, her stones, a look's answers. The engine may refuse one. */

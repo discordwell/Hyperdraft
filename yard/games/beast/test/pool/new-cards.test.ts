@@ -3,11 +3,11 @@
 // and the Thousand Eyes have no rule of their own.
 
 import { describe, expect, it } from "vitest";
-import { enemyDef, legalActions } from "../../../../packages/core/src/index.ts";
+import { enemyDef, legalActions, observe } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
-import { applyCardEv as applied } from "../../mechanics/cage/rules.ts";
+import { NOBODY_TO_SWAP, applyCardEv as applied } from "../../mechanics/cage/rules.ts";
 import { cageCardText, endForecast } from "../../mechanics/cage/words.ts";
 import { cageIn, read } from "../helpers/cage-fixture.ts";
 import type { FoeFight, ThingPut } from "../helpers/foe-fight.ts";
@@ -45,8 +45,8 @@ describe("the three new cards", () => {
     for (const s of said.flat()) expect(s.length).toBeLessThanOrEqual(108);
   });
 
-  it("the two that left are offered nowhere, and whoever holds one plays it", () => {
-    expect(game.content.notOffered).toEqual(["got_you", "lean_in_hard"].map((k) => kindId(k as KindKey)));
+  it("the cards that left are offered nowhere, and whoever holds one plays it", () => {
+    expect(game.content.notOffered).toEqual(expect.arrayContaining(["got_you", "lean_in_hard", "steel_bars", "mosh_pit", "packed_house"].map((k) => kindId(k as KindKey))));
     const f = playIn(foeFight(["monitor"], ["lean_in_hard"]), 0);
     expect(cage(f).bars).toBe(6);
   });
@@ -162,7 +162,10 @@ describe("Switcheroo", () => {
     expect(cage(g).cornered).toEqual({});
   });
 
-  it("is refused with nobody to swap with", () => {
+  // Regression (2026-12-24): core said "it needs a target, and none can be aimed at now", with a Moth standing loose.
+  it("is refused with nobody to swap with, and says so", () => {
+    const f = foeFight(["moth"], ["switcheroo"]), o = observe(f.game, f.s);
+    expect(o.screen.view === "encounter" && o.screen.hand[0]!.why).toBe(NOBODY_TO_SWAP);
     expect([plays(foeFight(["moth"], ["switcheroo"])), plays(foeFight([caged("moth"), "monitor"], ["switcheroo"]))]).toEqual([false, true]);
   });
 

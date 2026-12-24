@@ -26,8 +26,8 @@ import { SPOTS3 } from "./spots3.ts";
 import { SPOTS4 } from "./spots4.ts";
 import { HARD_SPOTS } from "./spots-hard.ts";
 import { BOSS_SPOTS } from "./spots-bosses.ts";
-import type { Rises, Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
-import { LICENCE_TRAIT, NO_PART, TIP_PARTS, callOff, gateOf, greatest, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, payOf, placeCostsHer, placeHits, placeHitsHer, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
+import type { Falls, Rises, Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
+import { LICENCE_TRAIT, NO_PART, TIP_PARTS, callOff, gateOf, greatest, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, payOf, placeCostsHer, placeHits, placeHitsHer, showing, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
 export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? SPOTS4[key] ?? HARD_SPOTS[key] ?? BOSS_SPOTS[key] ?? null;
@@ -156,10 +156,13 @@ export function targetNow(es: EncSim, s: LineState): ThingNow | null {
   if (at === null || target === undefined) return null;
   if (target.all === undefined) return target;
   const all = target.all(at);
-  return all > 0 ? { name: target.name, ...(target.held === true ? { held: true } : {}), all } : null;
+  if (all <= 0) return null;
+  // As it hangs now: the row's own count goes on as it tips, and only then does what was in it come down.
+  const was: SpotAt = { ...at, now: { ...at.now, on: [...at.now.on] } };
+  return { name: target.name, ...(target.held === true ? { held: true } : {}), all, falls: (comes) => target.falls(was, comes) };
 }
 /** The thing in the row as it is now: each of them gets a share of the landing, or `all`, what it holds, from a landing that comes to that much. */
-export type ThingNow = { readonly name: string; readonly held?: true; readonly share?: number; readonly all?: number };
+export type ThingNow = { readonly name: string; readonly held?: true } & ({ readonly share: number; readonly all?: never } | { readonly all: number; readonly falls: (comes: number) => Falls; readonly share?: never });
 
 // ---- done ------------------------------------------------------------------------------------------------------------------
 
@@ -351,10 +354,10 @@ export const spotBrings = (es: EncSim, s: LineState): number => {
   return at?.row.brings?.(at) ?? 0;
 };
 
-/** The one a boss's fight is about, while he stands: the fight is over when he is down. */
-export function bossHere(es: EncSim, s: LineState): number | null {
+/** Those a boss's fight is about who still stand, mostly one: the fight is over when the last of them is down. */
+export function bossesHere(es: EncSim, s: LineState): readonly number[] {
   const k = openAt(es, s)?.row.boss;
-  return k === undefined ? null : (kindOf(es, k)[0] ?? null);
+  return k === undefined ? [] : kindOf(es, k);
 }
 
 /** One of them has made his move, and what it took off her is still known. */
@@ -393,6 +396,11 @@ export const spotAttack = (es: EncSim, s: LineState, uid: EnemyUid, as: FoeAttac
   const his = share === 1 ? as : { ...as, amount: Math.round(as.amount * share) };
   return at?.row.attack?.(at, uid as number, his) ?? (share === 1 ? null : his);
 };
+
+/** What is said of a move that does nothing this turn, because the place holds its hit back: his sign's words are the same (client/table.tsx `chipOf`). */
+export const NO_HIT = "doesn't hit you this turn";
+export const spotIntentText = (es: EncSim, s: LineState, uid: EnemyUid): string | null =>
+  spotAttack(es, s, uid, { amount: 1, times: 1, flags: [] })?.times === 0 ? `${showing(es, uid as number)}: ${NO_HIT}` : null;
 
 /** The men she sent home (Pressed Men) who have been at the act's boss, as his fight opens. */
 const atTheGate = (es: EncSim, s: LineState): number => (es.enc.turn === 1 && caseDef(es.game.content, es.enc.caseId).tier === "boss" ? holdsMark(s, "home") : 0);

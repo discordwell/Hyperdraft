@@ -23,17 +23,24 @@ export const VOLUME_KINDS = {
   // 2026-12-24: played before the loud cards, where it was one more reader played after them: this turn their noise pays the
   // cage's bill in place of raising it.
   wall_of_sound: { name: "Wall of Sound", group: "volume", route: "volume", role: "converter", aimed: false, rarity: "common", base: face(0, c("wall", 1)), upgraded: face(0, c("wall", 2)) },
+  // 2026-12-24: a card he holds and does not play, so the others are quiet, and one turn of his choosing gets all their noise.
+  // As asked, 2026-12-24: its better face saves what the plain one saves, and the cage does not hear it when it comes out. At 2 more
+  // for each card, a deck of twelve with Echo and Encore frightened one thing by 535 in a turn, and by 60 without it.
+  hold_it_in: { name: "Hold It In", group: "volume", route: "volume", role: "maker", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("saves", 0)), upgraded: face(0, c("saves", 1)) },
   // B3, TT-0.1 (synthesis 3, 10): copies on one thing stack, and with Make Some Noise! they add and never multiply. `louder`
   // is P-rules' (rules.ts). 2026-12-24: aimed. The rest of the turn's noise lands on that one thing alone, so the room or the
   // big one is his to choose, and the cage keeps still where it is loose.
   louder: { name: "Louder!", group: "volume", route: "volume", role: "multiplier", aimed: true, rarity: "uncommon", base: face(1, c("louder", 2)), upgraded: face(1, c("louder", 3)) },
-  // 2026-12-22 (the cards round): its better face is as loud as the loudest card before it, as printed, so it cannot chain.
+  // 2026-12-22 (the cards round): its better face is as loud as the highest Loud printed on a card before it, so it cannot chain.
   // Its count is read before its draw: a face says no number past a draw it cannot know (core text/hand.ts `playParts`).
   encore: { name: "Encore", group: "volume", route: "volume", role: "maker", aimed: false, rarity: "common", base: face(3, c("draw", 1)), upgraded: face(3, c("loudAsTop", 1), c("draw", 1)) },
   // The route's converter (draft-1 144; it takes draft-2's Feedback and the codex draft's Two at a Time): the panic a
   // loud turn put on the cage, its own cost, becomes Fright on what is loose, and the cage is calmed.
   // Its upgrade is that Fright's rate.
   mosh_pit: { name: "Shake It Off", group: "volume", route: "volume", role: "converter", aimed: false, rarity: "uncommon", base: face(0, c("scareLoose", 4), c("mosh", 100)), upgraded: face(0, c("scareLoose", 4), c("mosh", 150)) },
+  // As asked, 2026-12-24, in these words: for one turn the cage is to be too full. Its own noise is small, so that it adds to
+  // the push and does not run the last one in. It is used up, so that bursting is no safe way to wait.
+  stampede: { name: "Stampede", group: "volume", route: "volume", role: "converter", aimed: false, usedUp: true, rarity: "uncommon", base: face(2, c("stampede", 100)), upgraded: face(2, c("stampede", 200)) },
   // The route's aimed reader (draft-2 340), for a boss: its floor is a scare, and the turn's Loud lands on one thing.
   // 2026-12-22: common, so the Volume starts on more than rares; and never past its thing's nerve, so the biggest noise ends
   // in a clean break.

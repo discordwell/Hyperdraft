@@ -48,6 +48,8 @@ export const BUILD_KINDS = {
   // nobody fights: the strongest test player took it once in 87 offers without them. As asked, 2026-12-24: each loses the
   // smaller push, and none of it is Block.
   cage_match: { name: "Cage Match", ...route, role: "converter", aimed: false, rarity: "rare", base: face(0, c("bars", 6), c("brawl")), upgraded: face(0, c("bars", 9), c("brawl")) },
+  // As asked, 2026-12-24, in these words: nobody is shut in yet, and next turn one door shuts on all of them.
+  foot_in_the_door: { name: "Foot in the Door", ...route, role: "maker", aimed: false, rarity: "common", base: face(0, c("ajar")), upgraded: face(0, c("ajar"), c("barsNextByHeads", 4)) },
   // Every bars card puts up half again, twice as many at its better face (d1 208; takes Rebar d1 426 and Paper Walls cx 309); the fixer's F2 floor after it.
   deluxe_cage: { name: "Deluxe Cage", ...route, role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(0, c("barsUp", 50), c("bars", 4)), upgraded: face(0, c("barsUp", 100), c("bars", 4)) },
 } as const satisfies Record<string, Kind>;

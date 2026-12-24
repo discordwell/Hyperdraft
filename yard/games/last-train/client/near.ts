@@ -91,8 +91,8 @@ type Plate = { readonly name: string; readonly text: string };
 /** A plate's own measures: its line of words over their size, what stands round them, its picture's column and the price under that, how tall and how wide. */
 export const PLATE = {
   line: 1.18,
-  desk: { top: 8, foot: 8, right: 10, border: 3, column: 118, price: 36, tag: 100, name: [24, 21, 18], words: [18, 17, 16, 15, 14, 13, 12] },
-  phone: { top: 3, foot: 4, right: 5, border: 2, column: 65, price: 22, tag: 62, name: [14], words: [12, 11.5, 11] },
+  desk: { top: 8, foot: 8, right: 10, border: 3, column: 118, price: 36, tag: 88, name: [24, 21, 18], words: [18, 17, 16, 15, 14, 13, 12] },
+  phone: { top: 3, foot: 4, right: 5, border: 2, column: 65, price: 22, tag: 52, name: [14], words: [12, 11.5, 11] },
 } as const;
 type Measures = (typeof PLATE)["desk" | "phone"];
 /** A letter of a plate's words over their size: `wrap` counts a wide one, and a plate is as large as its words need. */
@@ -105,7 +105,7 @@ export function plateNeeds(f: Plate, w: number, px: number, m: Measures, column:
 /** Its picture and its price in a plate `h` tall. */
 const onPlate = (h: number, m: Measures, column: number, name: number, words: number) => ({
   picture: { x: m.border + 4, y: m.border + 2, w: column - 10, h: h - m.price - 2 * m.border - 6 },
-  // A price of three figures (`tag` wide) hangs over the plate's edge in a narrow window before it touches a word.
+  // A price of two figures (`tag` wide) hangs over the plate's edge in a narrow window before it touches a word.
   price: { x: m.border + Math.min(column / 2, column - m.tag / 2), y: h - m.price - m.border - 2 },
   words: column,
   px: { name, words },

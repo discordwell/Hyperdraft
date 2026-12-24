@@ -18,8 +18,8 @@
 // index.ts: index.ts reads `CAGE_RULES` as it loads, so a cycle through it would read the list before it is made.
 
 import type { Amount, CardDef, CardFace, CardNow, CardUid, EncSim, EnemyDef, EnemyId, EnemyUid, Game, Json, MechEvent, MechRule, Op, TextCtx, Words } from "../../../../packages/core/src/index.ts";
-import { blockWord, enemyDef, faceOf, fightOffer, quantity, sentence, wordsOf } from "../../../../packages/core/src/index.ts";
-import type { BuiltTrophyKey, CageEnemyEv, CagePort, CageState, CageTuning, DoorPayload, FoeState, IdleWhy, MadeCard, PoolCardEv, RuleCtx, ThingClass, ThingView } from "../types.ts";
+import { blockWord, faceNow, faceOf, fightOffer, quantity, sentence, wordsOf, enemyDef } from "../../../../packages/core/src/index.ts";
+import type { BuiltTrophyKey, CagePort, CageState, CageTuning, DoorPayload, FoeState, IdleWhy, MadeCard, PoolCardEv, RuleCtx, ThingClass, ThingView, CageEnemyEv } from "../types.ts";
 import type { Trophies, TrophyKey } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, LOUD_BY, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
@@ -42,9 +42,9 @@ import { madeCard, madeOf, madeSeen } from "./made.ts";
 import { cardDefOf, kindId } from "./cards.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { PRIZE_DOES } from "./ops/aims.ts";
-import { boutNow, doorBars } from "./ops/build.ts";
+import { FOOT_IN, ajarNow, boutNow, doorBars } from "./ops/build.ts";
 import { halvedNow, stoppedNow } from "./ops/clean.ts";
-import { guestTitle } from "./ops/crowd.ts";
+import { guestTitle, stampedeNow } from "./ops/crowd.ts";
 import { creepedNow } from "./ops/dread.ts";
 import { jitteryTitle } from "./ops/marks.ts";
 import { GIVES_HYPE, onCameraNow } from "./ops/show.ts";
@@ -62,7 +62,7 @@ import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
 import type { AtDoor, OneHandView, OneMore, RungView } from "./one-hand.ts";
 import type { HoldRefused } from "./rules.ts";
-import { NOBODY_TO_SHUT, barsLeftBy, barsLeftStanding, besideBars, besideOf, cagePush, caged, frightOf, headsOf, halvedBy, holdPrice, holdRefused, inCage, loose, panicIn, pickCalm, pickLock, pickRunners, pullAs, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
+import { NOBODY_TO_SHUT, barsLeftBy, barsLeftStanding, brokenOpen, cagePush, countsAlone, frightOf, halvedBy, holdPrice, holdRefused, inCage, loose, panicIn, pickCalm, pickLock, pickRunners, pullAs, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf, caged, headsOf, besideBars, besideOf } from "./rules.ts";
 import type { CagePays } from "./pays.ts";
 import { fullestCell, paysOf } from "./pays.ts";
 import { CAGE_POOL, CAGE_TUNING, CRISP, STORAGE, burstFright, cageTuning, popperRule } from "./tuning.ts";
@@ -443,14 +443,17 @@ function otherClause(tc: TextCtx, op: Extract<Op, { op: "mech" }>, held: readonl
 
 /** A clause of a card as its face says it, with its place on the face (now.ts `ClauseAt`); `also` what else in it counts, a second word beside its first (Lean on It); `sum` the Fright a card's hits print together, where it hits more than once; `tail` what is said after the number it makes now. */
 type Clause = { ev: string; text: string; op: number; floor: number | null; also?: readonly ClauseAt[]; sum?: number; tail?: string };
-/** A card's Loud as its last sentence says it: its place on the face, its number under the run's trophies, 0 for a quiet card, and whether another word's count makes it (Encore). */
-type LoudSaid = { readonly text: string; readonly op: number; readonly n: number; readonly counted: boolean };
+/** A card's Loud as its last sentence says it: its place on the face, its number under the run's trophies, 0 for a quiet card, and whether another word's count makes it (Encore); `soFar`, it is what the card has saved up, and 0 is a number too (Hold It In). */
+type LoudSaid = { readonly text: string; readonly op: number; readonly n: number; readonly counted: boolean; readonly soFar?: true };
 /** A face's words, clause by clause: another module's first, each clause of its own, its Loud's last; `shown`, its operations with the numbers the words say. */
 type Worded = { readonly face: CardFace; readonly shown: readonly Op[]; readonly lead: readonly string[]; readonly body: readonly Clause[]; readonly loud: LoudSaid | null };
 
 const isCage = (op: Op | undefined): op is Extract<Op, { op: "mech" }> => op?.op === "mech" && op.id === CAGE;
 const evAt = (effect: readonly Op[], i: number): string => ((op) => (isCage(op) ? op.ev : ""))(effect[i]);
 const numberAt = (effect: readonly Op[], i: number): number => ((n) => (typeof n === "number" ? n : 0))((effect[i] as { readonly n?: unknown } | undefined)?.n);
+
+/** Whether a card saves up the Loud of the others while he holds it (Hold It In): its own Loud is what it has saved, from none up. */
+export const savesUp = ({ effect }: Pick<CardFace, "effect">): boolean => effect.some((_, i) => evAt(effect, i) === "saves");
 
 /** A card's Loud under the run's trophies (A3 r2, TT-4): Second Camera's on an aimed card, then The Bullhorn's on whatever is loud (rules.ts `loudOf`); none where Indoor Voice keeps a Loud of 1 silent. */
 function loudPrinted(game: Game, effect: readonly Op[], said: Said): { readonly lifted: number; readonly lands: number } {
@@ -550,6 +553,11 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       const own = loudPrinted(game, face.effect, said);
       const words = (ev: string, n: number): string => clauseOf(ev, n, (noun) => quantity(tc, n, noun), "it", said);
       const n = by === null ? (now.get(i) ?? own.lands) : own.lands;
+      // As asked, 2026-12-24: "Loud 0 so far" on the shelf and in the deck, the live number in a fight.
+      if (savesUp(face)) {
+        loud = { text: `Loud ${n} so far`, op: i, n, counted: false, soFar: true };
+        continue;
+      }
       const text = by?.ev === "loudAsTop" ? words(by.ev, own.lifted) : by !== null ? words(by.ev, by.n) : n === 0 ? "quiet" : words("loud", n);
       loud = { text, op: i, n, counted: by !== null };
       continue;
@@ -753,6 +761,10 @@ function numbersNow(game: Game, card: CardDef, tier: number, held: readonly stri
   const { it, other, known } = body.some(frightens) ? landsNow(now.fight, now.inHand, on, body.some((b) => b.op !== main && (b.ev === "scareLoose" || b.ev === "scareClass"))) : { it: null, other: null, known: false };
   // The Big Reveal's Hype has its own number beside what the card gives without it.
   const reveal = body.find((b) => b.ev === "reveal"), spent = reveal === undefined ? 0 : Math.min(it ?? 0, counts(reveal)[0]?.n ?? 0);
+  // What a hush takes off its Loud goes with the number, one that is as printed too: its horn says it struck through.
+  const noise = loud === null ? null : read({ op: loud.op, floor: null });
+  const louds = loud === null || noise === null ? [] : loud.counted ? (noise.n === loud.n && noise.hushed === undefined ? [] : [noise]) : put(loud.op, noise.n, loud.n);
+  const hushed = loud === null || noise?.hushed === undefined ? louds : [{ ...(louds[0] ?? { op: loud.op, floor: null, n: noise.n, was: numberAt(printed, loud.op) }), hushed: noise.hushed, ...(noise.saved === true ? { saved: true as const } : {}) }];
   return [
     ...body.flatMap((b): readonly AmountNow[] => {
       if (b === reveal) return counts(b).map((a) => ({ ...a, n: spent }));
@@ -765,7 +777,7 @@ function numbersNow(game: Game, card: CardDef, tier: number, held: readonly stri
       const prints = b.sum ?? (b.floor !== null ? numberAt(shown, b.floor) : AGAIN.has(b.ev) ? numberAt(shown, b.op) : null);
       return it === prints ? [] : [{ op: b.op, floor: b.floor, n: it }];
     }),
-    ...(loud === null ? [] : loud.counted ? counts({ ev: "loud", text: "", op: loud.op, floor: null }).filter((a) => a.n !== loud.n) : put(loud.op, read({ op: loud.op, floor: null })?.n ?? null, loud.n)),
+    ...hushed,
   ];
 }
 
@@ -808,7 +820,10 @@ export function cardWith(game: Game, card: CardDef, tier: number, held: readonly
   // A3 r2 (judge-true-text, minor): "Stays in your hand." after the act read as the card staying once played; core's
   // `pocket` keeps it only where it is not played.
   if (face.keywords.includes("pocket") && !holdsWholeDeck(game)) sentences.push("Stays until played.");
-  if (loud !== null) sentences.push(sentence(beside([loud.op]).reduce((text, n) => `${text} (${n === 0 ? "quiet" : n} now)`, loud.text)));
+  // One that another keeps quiet says what it has saved, and that it is quiet now.
+  const quiet = loud?.soFar === true ? amounts.find((a) => a.op === loud.op)?.hushed : undefined;
+  if (quiet !== undefined) sentences.push(`Loud ${quiet} so far (quiet now).`);
+  else if (loud !== null) sentences.push(sentence(beside([loud.op]).reduce((text, n) => `${text} (${n === 0 ? "quiet" : n} now)`, loud.text)));
   return sentences.join(" ");
 }
 
@@ -820,6 +835,14 @@ export function cageAmounts(es: EncSim, uid: CardUid, on: EnemyUid | null = null
   const inst = es.run.deck[uid];
   const def = inst === undefined ? undefined : es.game.content.cards[inst.card];
   return inst === undefined || def === undefined ? [] : numbersNow(es.game, def, inst.tier, es.run.relics, { run: es.run, fight: es, inHand: uid, card: uid }, on);
+}
+
+/** What a hand card's horn says now, 0 for a quiet card, and what a hush keeps in of it (Hold It In). */
+export function hornNow(es: EncSim, uid: CardUid): { readonly n: number; readonly hushed?: number } {
+  const effect = faceNow(es, uid)?.effect ?? [];
+  const at = effect.findIndex((o) => o.op === "mech" && o.id === CAGE && o.ev === "loud"), op = effect[at];
+  const said = cageAmounts(es, uid).find((a) => a.op === at);
+  return { n: said?.n ?? (op?.op === "mech" && typeof op.n === "number" ? op.n : 0), ...(said?.hushed === undefined ? {} : { hushed: said.hushed }) };
 }
 
 /** The biggest number on a card of his hand, as its words read now, its Loud and what its counts make now among them; 0 where they say none, and on a copy a card is played on to read its words. */
@@ -885,7 +908,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.cornered", text: `A thing hits ${harder(t0.cornerBps)} for each burst it got out in, until a door shuts on it.` },
   // cage/foes (2026-12-22): rules.ts `getOut`.
   { id: "cage.out", text: "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half the Fright it breaks at, or at the Fright it had if that is less, with no extra push, and hits no harder for it. A thing gets out that way twice in a fight at most." },
-  { id: "cage.their-turn", text: "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move, and so does a thing Cliffhanger stops." },
+  { id: "cage.their-turn", text: "On the things' turn everything not shut in acts, but what waits in the cage behind a door you kept open. A thing holding a prize loses that move, and so does a thing Cliffhanger stops." },
   // Promise 9's boss that counts (rules.ts `turnStartRules`, LN249): the count is the status Counted (content/statuses.ts).
   // A3 r1: "which never comes down" went with the pool, whose Lose Count lowers the count.
   // 2026-12-22: the rule named O-5, whose own words say when hers rises (foes/director.ts). The manual quotes every rule and
@@ -1184,8 +1207,10 @@ export type DoorForecast = {
   readonly heads: number;
   /** Bars short of the push (0: they hold). */
   readonly short: number;
-  /** `press`: the door shuts, the cage bursts, or the cage is empty and nothing happens. `holds`: nobody is in there but what stays (cage/foes `stays`), and the bars hold it. */
-  readonly press: "shut" | "burst" | "none" | "holds";
+  /** `press`: the door shuts, the cage bursts, or the cage is empty and nothing happens. `holds`: nobody is in there but what stays (cage/foes `stays`), and the bars hold it. `open`: his foot is in the door, and who is in there waits (2026-12-24). */
+  readonly press: "shut" | "burst" | "none" | "holds" | "open";
+  /** His foot is in the door this turn (Foot in the Door), so a door he holds has it out first; absent otherwise. */
+  readonly foot?: true;
   /** What stays in the cage (cage/foes `stays`; 2026-12-24), by uid: `hits`, what it hits for past the bars if he lets it burst, before his Block. Absent with nothing in there for good. */
   readonly stays?: { readonly uid: number; readonly hits: number };
   /** `hold`: the health it costs, or null where it is not offered. */
@@ -1220,20 +1245,20 @@ function besideShown(s: CageState, port: CagePort, ctx: RuleCtx): Beside {
 export function doorForecast(s: CageState, port: CagePort, ctx: RuleCtx): DoorForecast {
   const inside = shutsOn(s);
   const by = short(s, port, ctx);
-  const press = s.inCage.length === 0 ? "none" : by > 0 ? "burst" : inside === 0 ? "holds" : "shut";
+  const press = s.inCage.length === 0 ? "none" : by > 0 ? "burst" : inside === 0 ? "holds" : ajarNow(s) ? "open" : "shut";
   const push = cagePush(s, port, ctx);
   const huge = port.things().find((th) => foeStays(s, th.uid));
-  const slips = press === "none" ? [] : slipping(s, port, ctx, { held: press === "burst", mid: false, own: null }).map((x) => x.uid);
+  const slips = press === "none" || press === "open" ? [] : slipping(s, port, ctx, { held: press === "burst", mid: false, own: null }).map((x) => x.uid);
   const heads = press === "shut" ? inside - slips.length : inside;
   const off = holdRefused(s, port, ctx);
   const hold = off === null ? holdPrice(s, port, ctx) : null;
   const holdOff = off === "would-end-run" ? holdPrice(s, port, ctx) : null;
   // As rules.ts `door` takes them (`barsLeftBy`): every bar, or all but the share of the surplus it keeps.
   const beside = besideBars(s, port, ctx);
-  const takes = press === "holds" ? s.bars - barsLeftStanding(push, s.bars, beside) : press !== "shut" ? 0 : s.bars - barsLeftBy(s, ctx, { held: false, mid: false }, push, s.bars, beside);
+  const takes = press === "open" ? brokenOpen(s, port, ctx) : press === "holds" ? s.bars - barsLeftStanding(push, s.bars, beside) : press !== "shut" ? 0 : s.bars - barsLeftBy(s, ctx, { held: false, mid: false }, push, s.bars, beside);
   const leaves = hold === null || inside === 0 ? 0 : barsLeftBy(s, ctx, { held: true, mid: false }, push, s.bars, beside);
   const stays = huge === undefined ? {} : { stays: { uid: huge.uid, hits: Math.max(0, pushOf(s, port, ctx, huge) - s.bars) } };
-  return { heads, short: by, press, ...stays, hold, holdOff, ...(off === "keeps-nobody" ? { keepsNobody: true } : {}), takes, ...(leaves > 0 ? { leaves } : {}), ...(slips.length > 0 ? { slips } : {}) };
+  return { heads, short: by, press, ...(ajarNow(s) ? { foot: true } : {}), ...stays, hold, holdOff, ...(off === "keeps-nobody" ? { keepsNobody: true } : {}), takes, ...(leaves > 0 ? { leaves } : {}), ...(slips.length > 0 ? { slips } : {}) };
 }
 
 /**
@@ -1280,9 +1305,11 @@ export function panicNow(es: EncSim): number {
 
 /** The control's words for a payload, given the door's forecast (or none, off a fight): LN17, LN24, it says what it does. */
 export function doorName(payload: DoorPayload | string, f: DoorForecast | null): string {
-  if (payload === "hold") return f === null || f.hold === null ? "End turn: hold the door" : `End turn: hold the door (take ${f.hold})`;
+  if (payload === "hold") return `End turn: hold the door${f?.foot === true ? ", foot out" : ""}${f === null || f.hold === null ? "" : ` (take ${f.hold})`}`;
   if (f === null || f.press === "none") return "End turn";
   if (f.press === "shut") return `End turn: shut the door on ${f.heads === 0 ? "nobody" : numberWord(f.heads)}`;
+  // As asked, 2026-12-24, in these words.
+  if (f.press === "open") return "End turn: the door stays open";
   if (f.press === "holds") return `End turn: the bars hold (${f.takes} ${f.takes === 1 ? "breaks" : "break"})`;
   if (f.stays !== undefined && f.heads === 0) return `End turn: the bars give (it hits for ${f.stays.hits})`;
   return `End turn: the cage bursts (${f.heads} ${f.heads === 1 ? "gets" : "get"} out)`;
@@ -1311,11 +1338,14 @@ export const REFUSED = {
   unknown: (payload: string): string => `"${payload}" does not end the turn: press, or hold the door.`,
   /** A press typed as what it does (`shut`, `burst`) where press would do `does`: what the end of the turn does now. */
   press: (typed: "shut" | "burst", does: DoorForecast["press"]): string =>
-    `${typed === "shut" ? "The door would not shut" : "The cage would not burst"}: ${does === "none" ? "the cage is empty, so ending the turn shuts nothing" : does === "holds" ? "the bars hold, and nobody in the cage can be shut in" : does === "shut" ? "the bars hold, so ending the turn shuts the door" : "the bars are short, so pressing on lets the cage burst"}.`,
+    `${typed === "shut" ? "The door would not shut" : "The cage would not burst"}: ${does === "none" ? "the cage is empty, so ending the turn shuts nothing" : does === "open" ? FOOT_IN : does === "holds" ? "the bars hold, and nobody in the cage can be shut in" : does === "shut" ? "the bars hold, so ending the turn shuts the door" : "the bars are short, so pressing on lets the cage burst"}.`,
   // A card's refusal is said after "cannot play:", lower case as core's are (T5 r7, looker-screen S11).
   lockEmpty: (empty = true): string => (empty ? "the cage is empty: there is nothing to shut in a cell of its own" : NOBODY_TO_SHUT),
   pushEmpty: (): string => "the cage is empty: there is no push to read",
   runNone: (): string => "no loose thing is halfway to breaking",
+  // I'll Pay You to Get In (2026-12-24): nobody loose would walk in for what he has, or whatever he paid.
+  tooDear: (least: number, has: number): string => `the cheapest here asks ${least} prize money, and you have ${has}`,
+  allKept: (): string => "something keeps every loose thing from walking in",
   // A used-up card that would do nothing now (cage.picks' edge, index.ts `spentForNothing`): its own act's reason, and
   // its noise's where it has a Loud (a card of Loud 1 under Indoor Voice).
   hypeNone: (loud = false): string => `you have no Hype to double${loud ? NO_NOISE : ""}`,
@@ -1444,6 +1474,8 @@ export type CageThing = {
   readonly leans?: true;
   /** What it pulls for at your door while it is loose (Tug of War, rules.ts `pullAs`; 2026-12-24). Absent: nothing. */
   readonly pulls?: number;
+  /** Its push is on the bars and does not count this turn (Traffic Jam, rules.ts `countsAlone`; 2026-12-24). */
+  readonly idle?: true;
 };
 
 /** The cage as a player sees it (13.1 `observe`; asks T3-cage-screen, T3-noise-count, T4-cage-marks). */
@@ -1451,8 +1483,10 @@ export type CageView = {
   readonly bars: number;
   /** Where a thing here lets only some of the bars up count at its door (cage/foes `counts`): how many do, the thing's name, and whether it is in the cage, so that the door is judged on them. Absent where all of them count. */
   readonly counted?: { readonly bars: number; readonly by: string; readonly inside: boolean };
-  /** What everything in the cage pushes with, summed: the plate's "bars 6 / push 7". */
+  /** What everything in the cage pushes with, summed: the plate's "bars 6 / push 7". Under Traffic Jam the one push that counts (`CageThing.idle`). */
   readonly push: number;
+  /** Stampede is down, so a cage that bursts this turn frightens everything (2026-12-24). */
+  readonly stampede?: true;
   /** Under Same Again Porridge: the cards of his hand that playing now makes better, by uid (deals.ts). Absent: none. */
   readonly better?: readonly number[];
   readonly door: DoorForecast;
@@ -1592,6 +1626,7 @@ export function cageView(
 ): CageView {
   const [runNow, runNext] = hand.has("runNow") ? pickRunners(s, port, runs) : [];
   const hugged = halvedBy(s, port, ctx);
+  const alone = countsAlone(s, port, ctx);
   const leaning = new Set(s.inCage.length === 0 ? [] : foesOutside(s, loose(s, port)).map((th) => th.uid));
   const waitsOf = (by: number | null, uid: number): Pick<CageThing, "waits" | "keptBy"> => (by === null ? {} : { waits: true, ...(by === uid ? {} : { keptBy: names.get(by) ?? "another thing" }) });
   const lines = things.map((th): CageThing => {
@@ -1638,6 +1673,7 @@ export function cageView(
       ...waitsOf(foeKeeps(s, port, th), th.uid),
       ...(leaning.has(th.uid) ? { leans: true as const } : {}),
       ...((n) => (n === 0 ? {} : { pulls: n }))(inCage(s, th.uid) ? 0 : pullAs(s, port, ctx, th)),
+      ...(alone !== null && alone.of !== th.uid && (inCage(s, th.uid) || leaning.has(th.uid)) ? { idle: true as const } : {}),
     };
   });
   const pairs = pairsIn(s, port, ctx);
@@ -1659,7 +1695,8 @@ export function cageView(
   const say = (ev: PoolCardEv, n: number): string => clauseOf(ev, n, () => String(n), "it", said).replace(/^this (?:fight|turn), /, "");
   const pool = poolShown(s, ctx, say);
   fight.push(...pool.fight);
-  turn.push(...pool.turn);
+  // The list is headed "This turn", so a sentence that says it once more leaves it out here.
+  turn.push(...pool.turn.map((x) => x.replace(/ this turn(?=[.,;]|$)/, "")));
   const counted = foesCount(s).filter((x) => x.bars < s.bars).sort((a, b) => Number(inCage(s, b.uid)) - Number(inCage(s, a.uid)) || a.bars - b.bars)[0];
   const gap = inTheGap(s);
   return {
@@ -1667,6 +1704,7 @@ export function cageView(
     ...besideShown(s, port, ctx),
     ...(counted === undefined ? {} : { counted: { bars: counted.bars, by: names.get(counted.uid) ?? "A thing here", inside: inCage(s, counted.uid) } }),
     push: cagePush(s, port, ctx),
+    ...(stampedeNow(s) > 0 ? { stampede: true as const } : {}),
     door: doorForecast(s, port, ctx),
     ...(gap === undefined || wornOut(s, gap) ? {} : { gap }),
     hype: hypeShown(deck, ctx.r) ? s.hype : null,
@@ -1822,6 +1860,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   }
   if (v.door.press === "none") lines.push("  End of turn: the cage is empty, and its bars stay up.");
   else if (v.door.press === "holds") lines.push(`  End of turn: the bars hold${v.door.takes === 0 ? "" : `, and ${v.door.takes === up ? "every bar breaks" : `${v.door.takes} ${v.door.takes === 1 ? "bar breaks" : "bars break"}`}`}.`);
+  else if (v.door.press === "open") lines.push(`  End of turn: the door stays open, and ${v.door.heads === 1 ? "what is in the cage waits" : `the ${numberWord(v.door.heads)} in the cage wait`} there${v.door.takes === 0 ? "" : `. ${v.door.takes} ${v.door.takes === 1 ? "bar breaks" : "bars break"}`}.`);
   // The Old Padlock is named only where it leaves bars standing (T5 r9, looker-first-timer F4: "takes every bar (The Old
   // Padlock leaves the bars it does not need)" where the push met the bars). A3 r1: half of them, at every door.
   else if (v.door.press === "shut") lines.push(`  End of turn: the door shuts on ${v.door.heads === 0 ? "nobody" : numberWord(v.door.heads)}${takes(v.door.takes)}${v.padlock && v.door.takes < up ? " (The Old Padlock leaves half the bars it does not need)" : ""}.`);

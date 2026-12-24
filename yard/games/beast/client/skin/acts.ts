@@ -71,6 +71,12 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   got_your_nose: { motion: "tiptoe", stand: "front" },
   tug_of_war: { motion: "slam", stand: "door", fly: "dust" },
   switcheroo: { motion: "dance", stand: "behind", fly: "none" },
+  // The three of the door: his foot down in it, his arms round the whole cage, and flat down as they come out over him.
+  foot_in_the_door: { motion: "stomp", stand: "door", fly: "none" },
+  traffic_jam: { motion: "hug", stand: "cage", fly: "none" },
+  stampede: { motion: "duck", stand: "door", fly: "dust" },
+  just_a_rehearsal: { motion: "wave", hand: "megaphone", stand: "cage", fly: "none" },
+  pay_you_to_get_in: { motion: "gift", hand: "cheque", stand: "front", fly: "money" },
 
   // ---- the cage and the marks
   last_one: { motion: "point", hand: "wands", stand: "cage", fly: "none" },
@@ -114,8 +120,11 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   // ---- the Volume
   make_noise: { motion: "bang", hand: "cymbals", stand: "end", fly: "rings" },
   air_horn: { motion: "shout", stand: "home", fly: "rings" },
+  // 2026-12-24: all of it out at once, in the shout that was there until its own comes with his new body.
+  hold_it_in: { motion: "shout", stand: "cage", fly: "rings" },
   wall_of_sound: { motion: "bars", hand: "speaker", fly: "rings" },
-  louder: { motion: "shout", hand: "gramophone", size: 1.2, stand: "home" },
+  // 2026-12-24: aimed, so he brings the horn to the one that hears him from now on.
+  louder: { motion: "shout", hand: "gramophone", size: 1.2 },
   encore: { motion: "dance", hand: "guitar", stand: "end", fly: "notes" },
   mosh_pit: { motion: "stomp", hand: "headband", stand: "end", fly: "dust" },
   stage_dive: { motion: "stomp", stand: "over", fly: "bang" },

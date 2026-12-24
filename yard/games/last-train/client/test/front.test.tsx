@@ -1,12 +1,13 @@
-// The title and the new-run page (front.ts, title.tsx): the numbers they stand by, on every box of both forms. From yard/:
+// The title (front.ts, title.tsx): the numbers it stands by, on every box of both forms, with a run that waits and
+// without. From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/front.test.tsx
 
 import { describe, expect, it } from "vitest";
 import { gridOf } from "../../../../packages/shell/node/early.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
-import { GRID, newRunLayout, titleLayout } from "../front.ts";
-import { TAP, TEXT_LEAST, inside, least, meets, textW } from "../phone/rect.tsx";
+import { EMS, GRID, MENU_CAR, titleLayout } from "../front.ts";
+import { TAP, TEXT_LEAST, inside, least, meets } from "../phone/rect.tsx";
 
 const FORMS = ["desk", "phone"] as const;
 /** Every box of the build's grid, and those between its lines. */
@@ -25,7 +26,7 @@ function apart(parts: Readonly<Record<string, Rect>>, box: Size, where: string):
   }
 }
 
-describe("the title and the new-run page, wherever they are drawn", () => {
+describe("the title, wherever it is drawn", () => {
   it("knows the boxes the build draws them at before the script", () => {
     for (const form of FORMS) expect(GRID[form]).toEqual(gridOf(form, true));
   });
@@ -34,7 +35,7 @@ describe("the title and the new-run page, wherever they are drawn", () => {
   it("moves in a straight line between two of those boxes", () => {
     for (const form of FORMS) {
       const { w, h } = GRID[form];
-      const read = (s: Size): readonly number[] => [titleLayout(s, form), newRunLayout(s, form, false), newRunLayout(s, form, true)].flatMap((l) => (JSON.stringify(l).match(/-?\d+(\.\d+)?(e-?\d+)?/g) ?? []).map(Number));
+      const read = (s: Size): readonly number[] => [titleLayout(s, form, false), titleLayout(s, form, true)].flatMap((l) => (JSON.stringify(l).match(/-?\d+(\.\d+)?(e-?\d+)?/g) ?? []).map(Number));
       for (let i = 1; i < w.length; i++)
         for (let j = 1; j < h.length; j++) {
           const corners = [[w[i - 1]!, h[j - 1]!], [w[i]!, h[j - 1]!], [w[i - 1]!, h[j]!], [w[i]!, h[j]!]].map(([a, b]) => read({ w: a!, h: b! }));
@@ -44,42 +45,36 @@ describe("the title and the new-run page, wherever they are drawn", () => {
     }
   });
 
-  it("stands the title's words and buttons whole and apart, each a finger tall on a phone", () => {
+  it("stands its words and buttons whole and apart, each a finger tall on a phone, and the last car whole in the window", () => {
     for (const form of FORMS)
-      for (const box of boxes(form)) {
-        const l = titleLayout(box, form);
-        const where = at(form, box);
-        const line: Rect = { x: l.line.x, y: l.line.y, w: 1, h: l.line.px * 1.2 };
-        const menu = { first: l.first, second: l.second, small: l.small };
-        apart({ ...menu, logo: l.logo, authority: l.authority, start: { x: l.start.x, y: l.start.y, w: 100, h: 44 } }, box, where);
-        expect(inside(line, box) && l.line.y >= l.logo.y + l.logo.h - 1, where).toBe(true);
-        // The engine stands on the rail under them, whole.
-        expect(l.pictures.engine.y, where).toBeGreaterThan(l.past.y);
-        expect(l.pictures.engine.y + l.pictures.engine.h - l.rail, where).toBeLessThan(4);
-        if (form === "phone") for (const [name, r] of Object.entries({ ...menu, railway: l.railway, authority: l.authority })) expect(least(r), `${name} at ${where}`).toBeGreaterThanOrEqual(TAP - 0.01);
-        for (const px of [l.line.px, l.px.where, l.px.small, l.start.px, l.past.px]) expect(px, where).toBeGreaterThanOrEqual(form === "phone" ? TEXT_LEAST : 11);
-      }
-  });
-
-  it("stands how hard, BACK and START whole and apart, whichever is picked", () => {
-    for (const form of FORMS)
-      for (const box of boxes(form))
-        for (const hard of [false, true]) {
-          const { back, regular, hard: h, start, px, rail } = newRunLayout(box, form, hard);
-          const where = `${at(form, box)}, ${hard ? "Hard" : "Regular"}`;
-          apart({ back, regular, hard: h, start }, box, where);
-          expect(Math.min(back.y, regular.y, h.y, start.y), `on the ground, ${where}`).toBeGreaterThan(rail);
-          if (form === "phone") for (const r of [back, regular, h, start]) expect(least(r), where).toBeGreaterThanOrEqual(TAP);
-          // Regression (played by touch, 2026-12-22): the letters were larger than the room their buttons were given.
-          for (const [r, word, size] of [[back, "BACK", px.back], [regular, "REGULAR", px.pick], [h, "HARD", px.pick], [start, "START", px.start]] as const) expect(r.w, `${word} at ${where}`).toBeGreaterThan(textW(word.length, size, "display"));
-          expect(Math.min(px.line, px.says), where).toBeGreaterThanOrEqual(form === "phone" ? TEXT_LEAST : 13);
+      for (const saved of [false, true])
+        for (const box of boxes(form)) {
+          const l = titleLayout(box, form, saved);
+          const where = `${at(form, box)}${saved ? ", with a run" : ""}`;
+          const line: Rect = { x: l.line.x, y: l.line.y, w: 1, h: l.line.px * 1.2 };
+          const boards = Object.fromEntries(l.boards.map((b) => [b.id, b.room]));
+          expect(Object.keys(boards), where).toEqual([...(saved ? ["continue"] : []), "regular", "hard", "tutorial"]);
+          apart({ ...boards, logo: l.logo, authority: l.authority, start: { x: l.start.x, y: l.start.y, w: 100, h: 44 }, small: { x: l.small.x, y: l.small.y, w: 100, h: l.small.h } }, box, where);
+          expect(inside(line, box) && l.line.y >= l.logo.y + l.logo.h - 1, where).toBe(true);
+          const last = l.boards.at(-1)!.car;
+          expect(last.x + last.w, where).toBeLessThanOrEqual(box.w + 0.5);
+          expect(inside(l.pictures.daisy, box), `Daisy at ${where}`).toBe(true);
+          // The first of them is the largest, and the letters of each keep to its panel.
+          expect(l.boards.every((b) => b.room.h <= l.boards[0]!.room.h), where).toBe(true);
+          for (const b of l.boards) expect(EMS[b.id] * b.px, `${b.id} at ${where}`).toBeLessThan((b.car.w * (MENU_CAR.panel[2] - MENU_CAR.panel[0])) / MENU_CAR.w);
+          // The engine stands on the rail under them, whole.
+          expect(l.pictures.engine.y, where).toBeGreaterThan(l.past.y);
+          expect(l.pictures.engine.y + l.pictures.engine.h - l.rail, where).toBeLessThan(4);
+          if (form === "phone") for (const [name, r] of Object.entries({ ...boards, railway: l.railway, authority: l.authority, small: { ...l.small, w: TAP } })) expect(least(r), `${name} at ${where}`).toBeGreaterThanOrEqual(TAP - 0.01);
+          for (const px of [l.line.px, l.small.px, l.start.px, l.past.px, ...l.boards.flatMap((b) => [b.px, b.line, b.asks.word, b.asks.line])]) expect(px, where).toBeGreaterThanOrEqual(form === "phone" ? TEXT_LEAST : 11);
         }
   });
 
   it("writes nothing under 16 px where a desk's window is 1728 wide", () => {
     const box = { w: 1665, h: 900 };
-    const drawn = 1728 / box.w;
-    const [t, n] = [titleLayout(box, "desk"), newRunLayout(box, "desk", true)];
-    for (const px of [t.line.px, t.px.where, t.px.small, t.start.px, t.past.px, n.px.line, n.px.says, n.px.back]) expect(px * drawn).toBeGreaterThanOrEqual(16);
+    for (const saved of [false, true]) {
+      const l = titleLayout(box, "desk", saved);
+      for (const px of [l.line.px, l.small.px, l.start.px, l.past.px, ...l.boards.flatMap((b) => [b.px, b.line, b.asks.word, b.asks.line])]) expect((px * 1728) / box.w).toBeGreaterThanOrEqual(16);
+    }
   });
 });

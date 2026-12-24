@@ -302,10 +302,22 @@ export function trophiesOf(es: Pick<EncSim, "run">): Trophies {
   return out;
 }
 
-/** The rules' context in this fight: the game's cage tuning, the run's trophies, its difficulty, and who asks nothing in this room. */
+/** The cards that hush the others while he holds them and save up their Loud (`saves`; Hold It In, 2026-12-24), by id. */
+const savers = fact((content: Game["content"]): ReadonlySet<string> =>
+  new Set(Object.values(content.cards as Readonly<Record<string, CardDef>>).flatMap((c) => (c.type !== "junk" && cageOps(c.base.effect).some((o) => o.ev === "saves") ? [c.id as string] : []))),
+);
+
+/** Those of them in his hand. */
+function savingNow(es: Pick<EncSim, "game" | "run" | "enc">): readonly number[] {
+  const by = savers(es.game.content);
+  return es.enc.piles.hand.flatMap(({ uid }) => (by.has(es.run.deck[uid]?.card ?? "") ? [uid] : []));
+}
+
+/** The rules' context in this fight: the game's cage tuning, the run's trophies, its difficulty, who asks nothing in this room, and which cards in his hand hush the others. */
 export function ruleCtx(es: Pick<EncSim, "game" | "run" | "enc">): RuleCtx {
   const { plain, slips } = caseDataOf(es.game, es.enc.caseId);
-  return { t: cageTuning(es.game), r: trophiesOf(es), ...(es.run.difficulty === "hard" ? { hard: true as const } : {}), ...(plain === undefined ? {} : { plain }), ...(slips === undefined ? {} : { slips }), ...(pairsOff(es.game) ? { pairsOff: true as const } : {}) };
+  const saving = savingNow(es);
+  return { t: cageTuning(es.game), r: trophiesOf(es), ...(es.run.difficulty === "hard" ? { hard: true as const } : {}), ...(plain === undefined ? {} : { plain }), ...(slips === undefined ? {} : { slips }), ...(pairsOff(es.game) ? { pairsOff: true as const } : {}), ...(saving.length === 0 ? {} : { saving }) };
 }
 
 // ---- the check -----------------------------------------------------------------------------------------------------
@@ -327,7 +339,7 @@ const KEPT: readonly KindKey[] = ["put_up_bars", "duck", "hello"];
 /** The cage's words that pick their own thing by a rule the card states (13.5, G2): a card never names the thing. */
 const PICKED: readonly string[] = ["runNow", "lockOne", "soothe", "sootheRoom"];
 /** The cage's words that take a thing's move (section 9): the card is used up. */
-const TAKES_MOVE: readonly string[] = ["prize", "prizeAll", "prizeBack", "prizeAllBack", "edge"];
+const TAKES_MOVE: readonly string[] = ["prize", "prizeAll", "prizeBack", "prizeAllBack", "edge", "stampede"];
 
 /** The starter deck's cards, each at its base face. */
 function starterFaces(game: Game): CardFace[] {

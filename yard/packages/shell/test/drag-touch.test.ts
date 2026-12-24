@@ -5,7 +5,7 @@
 // was lifted on goes. The browser's own touch is gfx/input/drag.touch.spec.ts and page-change.touch.spec.ts.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DragStore, drags, putDown, startDrag } from "../src/ui/drag.ts";
+import { DragStore, FINGER_UP, drags, putDown, startDrag } from "../src/ui/drag.ts";
 import { TIP_PRESS_MS, TIP_SLOP, tips } from "../src/ui/Tip.tsx";
 
 type Win = EventTarget;
@@ -123,6 +123,26 @@ describe("a drag the browser takes away", () => {
   // a card past the drag's 6 px, still inside the tooltips' 10 px slop, and rested there 400 ms opened the card's words
   // over the lifted card, pinned; once the card sprang back the words stayed, and the next tap (on END TURN) only closed
   // them. A press that has lifted its card is a drag: it holds nothing.
+  // Regression (2026-12-24): it waited for the finger's next move, and one that made none was let go with nothing held.
+  it("is in the air as a finger that read the hand leaves the row, and lands where that one move took it", () => {
+    const store = new DragStore(), drops: (string | null)[] = [];
+    const to = pointer("pointermove", { x: 300, y: 200 }) as unknown as PointerEvent;
+    startDrag({
+      uid: 7,
+      from: "hand",
+      event: pointer("pointerdown", { x: 100, y: 600 }) as unknown as PointerEvent,
+      card: { x: 80, y: 560, w: 120, h: 170 },
+      blocked: () => false,
+      over: (x, y) => (x > 250 && y < 300 ? "foe" : null),
+      onDrop: (_, target) => (drops.push(target), "taken"),
+      now: to,
+      store,
+    });
+    expect(store.get()).toMatchObject({ uid: 7, at: { x: 300, y: 200 }, over: "foe" });
+    win.dispatchEvent(pointer("pointerup", { x: 300, y: 200 }));
+    expect(drops).toEqual(["foe"]);
+  });
+
   it("holds nothing once the press has lifted its card: the card's words never open over it", () => {
     vi.useFakeTimers();
     const card = { isConnected: true } as HTMLElement;
@@ -249,5 +269,46 @@ describe("a hand wider than its row, under a finger", () => {
       expect(row.scrollLeft).toBe(at);
       win.dispatchEvent(pointer("pointercancel", { x: 60, y: 630 }));
     }
+  });
+});
+
+// Regressions (a player's look by finger, 2026-12-24): what the arrow's point was on, 56 px over the finger, was asked first.
+// With the finger on a foe's head the card was laid on the carriage behind him, though a tap there struck him; and brought
+// back to the hand it struck the foe whose plate stands over it.
+describe("a card a finger aims", () => {
+  const PLACES = { car: { x: 100, y: 160, w: 200, h: 100 }, foe: { x: 100, y: 300, w: 200, h: 120 } } as const, HAND = { x: 0, y: 440, w: 800, h: 160 };
+  const holds = (r: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }, x: number, y: number): boolean => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  const aimed = () => {
+    class Hand extends EventTarget {
+      getBoundingClientRect = () => ({ left: HAND.x, top: HAND.y, right: HAND.x + HAND.w, bottom: HAND.y + HAND.h });
+    }
+    vi.stubGlobal("Element", Hand);
+    Object.assign(doc, { querySelector: (what: string) => (what.includes("hand") ? new Hand() : null) });
+    const store = new DragStore(), drops: (string | null)[] = [];
+    const over = (x: number, y: number) => (Object.keys(PLACES) as (keyof typeof PLACES)[]).find((k) => holds(PLACES[k], x, y)) ?? null;
+    startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", { x: 100, y: 540 }) as unknown as PointerEvent, card: { x: 80, y: 460, w: 120, h: 130 }, blocked: () => false, aims: true, away: true, over, stands: (k) => PLACES[k as keyof typeof PLACES], onDrop: (_, target) => (drops.push(target), "taken"), store });
+    return { store, drops, to: (x: number, y: number) => (win.dispatchEvent(pointer("pointermove", { x, y })), store.get()!) };
+  };
+
+  it("is on what the finger is on, else on what the arrow's point over it is on, and the point is always on it", () => {
+    const { to } = aimed();
+    for (let y = 110; y < HAND.y; y += 5) {
+      const now = to(200, y), under = holds(PLACES.foe, 200, y) ? "foe" : holds(PLACES.car, 200, y) ? "car" : null;
+      if (under !== null) expect([y, now.over]).toEqual([y, under]);
+      if (now.over !== null) expect([y, holds(PLACES[now.over as keyof typeof PLACES], now.x, now.y)]).toEqual([y, true]);
+      else expect([y, now.y]).toEqual([y, y - FINGER_UP]);
+      expect(y - now.y, `the point over a finger at ${y}`).toBeLessThanOrEqual(FINGER_UP);
+    }
+    // Under the foe, and between the two.
+    expect(to(200, 435).over).toBe("foe");
+    expect(to(200, 280).over).toBe("car");
+  });
+
+  it("is on nothing once the finger is back over the hand, whatever stands over that", () => {
+    const { drops, to } = aimed();
+    expect(to(200, 380).over).toBe("foe");
+    expect(to(200, HAND.y + 5).over).toBeNull();
+    win.dispatchEvent(pointer("pointerup", { x: 200, y: HAND.y + 5 }));
+    expect(drops).toEqual([null]);
   });
 });

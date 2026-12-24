@@ -51,6 +51,11 @@ describe("the Quiet Thing", () => {
     expect(playIn(foeFight(room(true), ["encore"], { trophies: ["earplugs"] }), 0).signs).toEqual([]);
   });
 
+  it("and so behind Wall of Sound, and in the cage while one that is loose alone hears him", () => {
+    expect(playIn(playIn(foeFight(room(true), ["wall_of_sound", "encore"]), 0), 1).signs).toEqual([]);
+    expect(playIn(playIn(foeFight(room(true), ["louder", "encore"]), 0, 1), 1).signs).toEqual([]);
+  });
+
   it("it no longer mends: Eat the Noise hits 4 and Hush 9, and its Fright stays", () => {
     const f = foeFight([{ key: "quiet", fright: 10 }]);
     const one = asShown(f);

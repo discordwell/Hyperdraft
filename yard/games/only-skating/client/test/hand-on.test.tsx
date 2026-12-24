@@ -9,6 +9,8 @@ import { HAND_PLACE, KEPT_MS, SETS_OUT_MS, useHandOn } from "../hand-on.ts";
 import { HAND_ROW } from "../table.tsx";
 
 const ROOM = 1300;
+/** The focus as it comes to a card, and whether the browser shows it (`:focus-visible`): it does for the keys, and not after a press. */
+const focus = (seen: boolean) => ({ target: { matches: () => seen } as unknown as HTMLElement });
 /** The hand's element, as wide as its row and at the page's left edge. */
 const ZONE = { offsetWidth: ROOM, getBoundingClientRect: () => ({ left: 0, width: ROOM }) } as HTMLDivElement;
 
@@ -29,12 +31,29 @@ it("the card the pointer rests on is up again once another was played by its num
   const third = lies.row.spots[2]!;
   await act(async () => on.zone.onPointerMove({ pointerType: "mouse", clientX: third.x + third.w / 2, target: null } as unknown as PointerEvent));
   expect(up()).toBe(3);
-  await act(async () => on.focused(4));
+  await act(async () => on.focused(4, focus(true)));
   expect(up()).toBe(4);
   await act(async () => holds([1, 2, 3, 5, 6]));
   expect(up()).toBe(3);
   await act(async () => on.zone.onPointerLeave({ pointerType: "mouse" } as unknown as PointerEvent));
   expect(up()).toBeNull();
+});
+
+// Regression (Act 1 played on the page, 2026-12-24): a Scry answered by the mouse gave the focus back to the first card, which stood up
+// under no pointer, and the energy beside the hand said 2 for 3.
+it("a card the page gives the focus back to comes up for the keys, and not for one who has the mouse", async () => {
+  let on!: ReturnType<typeof useHandOn>, lies!: HandLies;
+  const Hand = () => {
+    on = useHandOn();
+    on.zone.ref.current = ZONE;
+    lies = on.lay([1, 2, 3], ROOM, HAND_ROW, null, false);
+    return null;
+  };
+  await mounted(<Hand />);
+  await act(async () => on.focused(1, focus(false)));
+  expect(lies.at).toBe(-1);
+  await act(async () => on.focused(1, focus(true)));
+  expect(lies.at).toBe(0);
 });
 
 // Regression (played by thumb at 844 by 390, 2026-12-24): each card played had the others spread anew at once, and the thumb

@@ -94,6 +94,8 @@ export type RuleKit = {
   /** How many heads a thing counts as in the cage (the `heads` point folded in; 1 without it), and the heads in the cage as a card counts them (the `headsRead` point folded in: Tally Counter). */
   readonly headsOf: (th: ThingView) => number;
   readonly heads: () => number;
+  /** Cards have come to his hand in the middle of his turn that he did not draw: whatever reads his hand hears of them as of a draw (cage/foes `drew`). */
+  readonly gotCards: () => void;
   /** Put up n bars, told. */
   readonly addBars: (n: number) => void;
   /** Take n bars down as a thing's cut does, through the `cut` point and no lower than none: returns what it took, which the caller tells. */
@@ -198,7 +200,7 @@ export type Points = {
   /**
    * A card's Loud once every family's `loud` has folded it (the registry's `at.loud` folds this after): Quiet on Set!'s
    * hush, so a card hushed to none stays at none under Turn It Up, Superfan and Second Camera (A3 r1, P-volume's report:
-   * folded among the lifts, in the families' order, the hush came first and every lift after it). Returns the Loud.
+   * folded among the lifts, in the families' order, the hush came first and every lift after it), and Hold It In's. Returns the Loud.
    */
   readonly hush?: (p: FoldCtx & { readonly card: CardInfo | null; readonly n: number }) => number;
   /** What a noise frightens one thing by, `n` as every thing hears it (once more for each Jumpy on it): a thing's own ears (cage/foes). Returns the Fright. */
@@ -207,8 +209,8 @@ export type Points = {
   readonly afterNoise?: (p: PointCtx & { readonly card: CardInfo | null; readonly loud: number; readonly landed: number; readonly heard: readonly number[]; readonly big: boolean }) => void;
   /** A card's run-in is done, before the things on the board read the card (`RuleKit`, cage/foes `done`): Got Your Nose!. */
   readonly ranIn?: (p: PointCtx) => void;
-  /** A card's `loud` step is done (its run-in run): what counts a card played (a used-up card for the Giveaway's trophies; On Camera's once a card). `landed`: its Loud as it landed, 0 for a card that made no noise. */
-  readonly played?: (p: PointCtx & { readonly card: CardInfo | null; readonly landed: number }) => void;
+  /** A card's `loud` step is done (its run-in run): what counts a card played (a used-up card for the Giveaway's trophies; On Camera's once a card). `landed`: its Loud as it landed, 0 for a card that made no noise. `hushed`: the Loud a hush took off it, every lift in it. */
+  readonly played?: (p: PointCtx & { readonly card: CardInfo | null; readonly landed: number; readonly hushed: number }) => void;
   /**
    * A card is aimed at a loose thing (after Star Power's Fright): Jittery, The Seeker's Lamp, Prop Box. Called for each hit
    * of a card that hits more than once; `th` is the thing as it stood before the look took its move.
@@ -252,6 +254,8 @@ export type Points = {
   readonly out?: (p: PointCtx & { readonly th: ThingView }) => void;
   /** A burst let a thing out (at its half nerve, Cornered once more), after `out`: Ice Pack, Catch and Release. */
   readonly burst?: (p: PointCtx & { readonly th: ThingView }) => void;
+  /** The cage has burst and everybody it let out (`out`) is out: Stampede. `push`: what the cage pushed as it burst. */
+  readonly burstOver?: (p: PointCtx & { readonly push: number; readonly out: readonly number[] }) => void;
   /** The health holding the door costs, `price` as the cage prices it for `short` bars: Force It Shut's, Clown Car's and Shoulder Pads' prices. Returns the price. */
   readonly holdPrice?: (p: FoldCtx & { readonly short: number; readonly price: number }) => number;
   /** A held door cost `paid` health: Shoulder Pads' Block. */
