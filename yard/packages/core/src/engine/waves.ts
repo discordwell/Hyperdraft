@@ -12,7 +12,7 @@
 // still to come, so a kill never drags a later wave's own turn forward.
 
 import type { EnemyId, EnemyOrigin } from "../ids.ts";
-import type { CaseDef, EnemySlot, WaveDef } from "../content.ts";
+import type { CaseDef, EnemySlot } from "../content.ts";
 import type { Effect } from "../ops.ts";
 import type { EncounterWay, WaveWhy } from "../events.ts";
 import type { EncSim } from "../rules.ts";
@@ -122,25 +122,18 @@ export function grownHealth(base: number, bps: Bps, times: number): number {
   return Math.max(1, hp);
 }
 
-/** On Hard, where the wave says so (content `WaveDef.ifQuiet`): nobody is left standing who would ever hit you. */
-function isQuiet(es: EncSim, def: WaveDef): boolean {
-  if (es.run.difficulty !== "hard" || def.ifQuiet !== true) return false;
-  const hits = (enemy: EnemyId): boolean => enemyDef(es.game.content, enemy).pattern.actions.some((a) => opsIn(a.effect).some((op) => op.op === "attack"));
-  return !es.enc.enemies.some((e) => hits(e.enemy));
-}
-
-/** Somebody it comes for is down, lying or for good (content `WaveDef.afterFall`). */
-const isMissed = (es: EncSim, who: NonNullable<WaveDef["afterFall"]>): boolean => [...lying(es).map((d) => d.enemy.enemy), ...es.enc.defeated.map((d) => d.enemy)].some((enemy) => who === "anybody" || enemy === who);
-
 /**
- * The next wave comes sooner where the room calls for it (`isQuiet`, `isMissed`): with your next turn, and its tell shows
- * from the moment it does. One that falls while they act leaves you the turn after to see who comes.
+ * On Hard, with nobody left standing who would ever hit you, the next wave comes sooner where it says so (content
+ * `WaveDef.ifQuiet`): with your next turn, and its tell shows from the moment the last of them is down. One that falls
+ * while they act leaves you the turn after to see who comes.
  */
-function comeSooner(es: EncSim): void {
+function comeIfQuiet(es: EncSim): void {
   const { enc } = es;
   const next = enc.waves.findIndex((w) => w.came === 0);
-  const [w, def] = [enc.waves[next], caseHere(es).waves[next]];
-  if (w === undefined || def === undefined || !(def.afterFall === undefined ? isQuiet(es, def) : isMissed(es, def.afterFall))) return;
+  const w = enc.waves[next];
+  if (w === undefined || es.run.difficulty !== "hard" || caseHere(es).waves[next]?.ifQuiet !== true) return;
+  const hits = (enemy: EnemyId): boolean => enemyDef(es.game.content, enemy).pattern.actions.some((a) => opsIn(a.effect).some((op) => op.op === "attack"));
+  if (enc.enemies.some((e) => hits(e.enemy))) return;
   const soon = enc.turn + (enc.phase === "player" ? 1 : 2);
   if (typeof w.due === "number" && w.due <= soon) return;
   w.due = soon;
@@ -186,7 +179,7 @@ export function checkCleared(es: EncSim): void {
   // Lint 19: a case with no enemies has no waves and no room to clear; its Scene is the pressure. Nor is there one where
   // nobody is here yet and what you carry keeps out all who were to come (run/worn.ts `nobodyComes`).
   if ((def.enemies.length === 0 && enc.waves.length === 0) || def.shut === true) return;
-  if (enc.outcome === null) comeSooner(es);
+  if (enc.outcome === null) comeIfQuiet(es);
   for (;;) {
     if (enc.outcome !== null || enc.enemies.length > 0) return;
     const next = enc.waves.findIndex((w) => w.came === 0);
