@@ -134,6 +134,16 @@ export function settle(): void {
 
 export type Playing = { readonly root: HTMLElement; readonly air: HTMLElement; readonly l: Lay; readonly was: Fight; /** How high the ends were drawn till now. */ readonly drawn: Two; readonly shown: Shown; /** 1 at Normal, less where all goes faster. */ readonly pace: number; /** How many times as fast a press has made the replay. */ readonly quick: number; /** How much larger than the landing what is read on it is drawn (phone.ts `Fit`). */ readonly q: number; readonly glides: boolean; /** How far down the bar comes. */ readonly bar: number; /** Where it says that all have gone home, or will as soon as this has been seen: nothing that falls may stand there. */ readonly notice: Stood | null };
 
+/** For how long a number that fell can still be read, in ms. */
+export const staysFor = (el: HTMLElement): number => Math.max(0, ...el.getAnimations().map((a) => (Number(a.effect?.getComputedTiming().endTime ?? 0) - Number(a.currentTime ?? 0)) / (a.playbackRate || 1)));
+/** Where the words of each stand, in the board's own px. */
+function saidIn(root: HTMLElement): readonly Stood[] {
+  const page = root.getBoundingClientRect(), k = page.width / (root.offsetWidth || 1);
+  return [...root.querySelectorAll<HTMLElement>("[data-chip] > [data-tip-clear]")].flatMap((e) => {
+    const b = e.getBoundingClientRect();
+    return b.width === 0 ? [] : [{ x: (b.x + b.width / 2 - page.x) / k, top: (b.y - page.y) / k, half: b.width / 2 / k, high: b.height / k }];
+  });
+}
 export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, bar, notice }: Playing): void {
   const { fight: now, ev } = shown;
   if (ev === null) return;
@@ -193,7 +203,9 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
   const inside = fallIn(falling.filter((o) => caged.has(o.uid)), { ...cabin, top: l.floor - CABIN.h, h: CABIN.h }, q), least = bar + LANDS * q;
   // What fell just before and is still to be read: his own goes up, clear of this one, and its sum has been read. Where there is no room for that it stays, and this one stands beside it: it
   // went half under the bar (12-24). In the lift it goes as this one lands.
-  const airs = [...air.querySelectorAll<HTMLElement>("[data-fell]:not([data-caged])")];
+  // One that will be gone when the first of these lands takes no room from them: the boy's stood on his face, clear of a "-40" that was no longer there (12-24).
+  const lands = glides ? Math.min(...falling.filter((o) => !caged.has(o.uid)).map((o) => onFrame(moves.falls.get(o.uid) ?? 0))) / rate : 0;
+  const there = [...air.querySelectorAll<HTMLElement>("[data-fell]:not([data-caged])")], airs = there.filter((o) => staysFor(o) > lands), passing = there.filter((o) => !airs.includes(o));
   for (const { uid, falls: { high } } of falling) if (!caged.has(uid)) for (const older of airs.filter((o) => o.dataset["fell"] === uid)) {
     const up = goesUp({ ...fell.get(older)!, high: Number.parseFloat(older.style.fontSize) }, high, least, airs.filter((o) => o !== older).map((o) => fell.get(o)!));
     if (up === null) continue;
@@ -201,10 +213,11 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
     older.style.top = `${up.top}px`;
     fell.set(older, up);
   }
-  const free = falling.filter((o) => !caged.has(o.uid)), clear = standClear(free.map((o) => o.falls), [...airs.map((o) => fell.get(o)!), ...(notice === null ? [] : [notice])], [8, (root.offsetWidth || 1e4) - 8], least, 6 * q);
+  // With motion off a number stays where it is while others come to stand under it: it makes room for the notice, and for what they say ("7 x 5" lay on her "167", 12-24).
+  const still: readonly Stood[] = glides ? [] : [...(notice === null ? [] : [notice]), ...saidIn(root)];
+  const free = falling.filter((o) => !caged.has(o.uid)), clear = standClear(free.map((o) => o.falls), [...airs.map((o) => fell.get(o)!), ...still], [8, (root.offsetWidth || 1e4) - 8], least, 6 * q);
   const places = new Map(free.map((o, i) => [o.uid, clear[i]!]));
-  // One that was there before the notice makes room for it.
-  if (notice !== null) for (const o of airs) ((it, to) => { if (to.top !== it.top || to.x !== it.x) Object.assign(o.style, { left: `${to.x - 80 * q}px`, top: `${to.top}px` }), fell.set(o, to); })(fell.get(o)!, standClear([{ ...fell.get(o)!, his: fell.get(o)!.x }], [notice, ...airs.filter((x) => x !== o).map((x) => fell.get(x)!), ...clear], [8, (root.offsetWidth || 1e4) - 8], least, 6 * q)[0]!);
+  if (still.length > 0) for (const o of airs) ((it, to) => { if (to.top !== it.top || to.x !== it.x) Object.assign(o.style, { left: `${to.x - 80 * q}px`, top: `${to.top}px` }), fell.set(o, to); })(fell.get(o)!, standClear([{ ...fell.get(o)!, his: fell.get(o)!.x }], [...still, ...airs.filter((x) => x !== o).map((x) => fell.get(x)!), ...clear], [8, (root.offsetWidth || 1e4) - 8], least, 6 * q)[0]!);
   for (const { uid, n, sum, size: own } of falling) {
     const from = glides ? onFrame(moves.falls.get(uid) ?? 0) : 0, cage = inside.get(uid);
     const size = cage?.size ?? own;
@@ -226,6 +239,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
     if (delay > 0) soon(el.animate([{ visibility: "hidden" }, { visibility: "visible" }], { duration: delay + 1, easing: "steps(1, end)" }));
     // What others say where it stands goes for as long as it can be read.
     const over = (): void => {
+      for (const o of passing) o.remove();
       if (cage !== undefined) for (const older of before) older.remove();
       // The number is narrower than the box it stands in.
       const mine = el.getBoundingClientRect(), [from, to] = [mine.x + mine.width * 0.18, mine.right - mine.width * 0.18];
