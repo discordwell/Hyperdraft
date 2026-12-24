@@ -105,20 +105,20 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.06, down: 0.1, faces: 26 }, trunk: { bent: 31, turned: 40 }, head: { faces: 14, down: -4 }, front: foot(0.19), back: foot(0, 36), hand: hand(14, 1.05), holds: 158, other: hand(-10, 0.8) },
     hangs: { hips: { ahead: 0.02, down: 0.02 }, trunk: { bent: 5 }, hand: { at: -5 }, holds: 8 },
   },
-  /** A hammer that stands beside him as high as he is, by one as stiff as a door: up over his shoulder, and over and down on whoever it is, its shaft running out through his fist. It is up there already while he waits for it. */
+  /** A hammer that stands beside him as high as he is, by one as stiff as a door: up over his shoulder, and over and down on whoever it is, its shaft running out through his fist. While he waits for it he has it off the floor and leaning over to that one, clear of what stands over his head. */
   fells: {
     drawn: { hips: { ahead: -0.07, down: 0.1, faces: 60 }, trunk: { bent: -15, turned: -24 }, head: { faces: 40, down: 0 }, front: foot(0.13), back: foot(-0.13), hand: hand(62, 1), holds: 142, other: hand(-112, 0.92, 0.04) },
     lands: { hips: { ahead: 0.05, down: 0.12, faces: 44 }, trunk: { bent: 19, turned: 30 }, head: { faces: 30, down: 0 }, front: foot(0.2), back: foot(0, 20), hand: hand(4, 1.05), holds: -4, other: hand(-128, 0.92, 0.06), grips: { hand: 0, other: 1 } },
     hangs: { hips: { ahead: 0.01 }, trunk: { bent: 4 }, hand: { at: -5 }, holds: -8 },
     slides: -0.42, tips: 0.8,
-    waits: { pose: { hips: { ahead: -0.02, down: 0.03, faces: 57 }, trunk: { bent: -5, turned: -9 }, head: { faces: 50, down: 0 }, front: foot(0.08), back: foot(-0.12), hand: hand(30, 0.95), holds: 124, other: hand(-98, 0.92) }, open: 0 },
+    waits: { pose: { hips: { ahead: -0.02, down: 0.03, faces: 57 }, trunk: { bent: -5, turned: -9 }, head: { faces: 50, down: 0 }, front: foot(0.08), back: foot(-0.12), hand: hand(14, 1, -0.13), holds: 63, other: hand(-98, 0.92) }, open: 0 },
   },
   /** The same one draws himself together behind his own planks, his hammer set down close before him and his free arm across them, and then all of that front comes on at whoever it is. */
   walls: {
     drawn: { hips: { ahead: -0.06, down: 0.3, faces: 50 }, trunk: { bent: -7, turned: 0 }, head: { faces: 40, down: 0 }, front: foot(0.08), back: foot(-0.14), hand: hand(-30, 0.8), holds: 88, other: hand(-52, 0.72, 0.06), grips: { hand: 0, other: 1 } },
-    lands: { hips: { ahead: 0.11, down: 0.2, faces: 26 }, trunk: { bent: 25, turned: -10 }, head: { faces: 20, down: 0 }, front: foot(0.2), back: foot(0, 18), hand: hand(-70, 0.8, 0.05), holds: 84, other: hand(-62, 0.6, 0.06), grips: { hand: 0, other: 1 } },
+    lands: { hips: { ahead: 0.11, down: 0.2, faces: 26 }, trunk: { bent: 13, turned: -10 }, head: { faces: 20, down: 0 }, front: foot(0.2), back: foot(0, 18), hand: hand(-92, 0.8, 0.05), holds: 88, other: hand(-62, 0.6, 0.06), grips: { hand: 0, other: 1 } },
     hangs: { hips: { ahead: 0.015 }, trunk: { bent: 4 } },
-    ends: "trunk", frees: true,
+    ends: "trunk", at: 0.95, frees: true,
     waits: { pose: { hips: { ahead: 0, down: 0.42, faces: 48 }, trunk: { bent: 12, turned: 4 }, head: { faces: 40, down: 0 }, front: foot(0.09), back: foot(-0.13), hand: hand(-28, 0.7, 0.02), holds: 90, other: hand(-50, 0.72, 0.03), grips: { hand: 0, other: 1 } }, open: 0 },
   },
   /** The same one is slow to come round: he waits with his side to whoever it is and his free arm out behind him, and brings all of him round with it, level and stiff, like a gate. */

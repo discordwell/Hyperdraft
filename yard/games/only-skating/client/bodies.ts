@@ -73,8 +73,8 @@ export const STRIKES = {
 /** The bib of a Greedygut, from the strap over his chest to its torn end at his knees. */
 const BIB: Outline = [[0.11, 1.46], [0.19, 1.5], [0.274, 1.42], [0.333, 1.33], [0.352, 1.12], [0.385, 0.83], [0.345, 0.62], [0.305, 0.52], [0.18, 0.45], [0.083, 0.38], [-0.045, 0.39], [-0.16, 0.6], [-0.182, 0.8], [-0.216, 0.874], [-0.21, 1.028], [-0.043, 1.01], [-0.066, 1.152], [0.046, 1.231], [0.096, 1.331]];
 
-/** Each of his three moves is told by how he stands: the hammer is up over his shoulder; he draws himself together; or he has his side to her, for he is slow to come round, and his free arm hangs back to be swung with him. */
-const DOOR = { falls: "slams", goes: "stamps", foot: "foe.step.iron", plate: "foe.plate", lies: "foe.hammer", away: 20, hurt: "rocks", top: 1.02, strikes: { blow: "fells", club: "fells", wall: "walls", turn: "gates", guard: "walls", [BOOT]: "tramps" } } as const satisfies Body;
+/** Each of his three moves is told by how he stands: the hammer is up off the floor and leans over to her; he draws himself together; or he has his side to her, for he is slow to come round, and his free arm hangs back to be swung with him. */
+const DOOR = { falls: "slams", goes: "stamps", foot: "foe.step.iron", plate: "foe.plate", lies: "foe.hammer", away: 20, rim: 0.12, hurt: "rocks", top: 1.03, strikes: { blow: "fells", club: "fells", wall: "walls", turn: "gates", guard: "walls", [BOOT]: "tramps" } } as const satisfies Body;
 
 export const BODIES = {
   // All he has in his hands is the crate, and he takes hold of her with it.
@@ -90,7 +90,7 @@ export const BODIES = {
   // In iron made of torn doors: one sword, and in the bare hand the paper he holds out all the time.
   oathless: { falls: "cupboard", goes: "stamps", foot: "foe.step.iron", plate: "foe.plate", lies: "foe.door", idles: "glances", away: 20, rim: 0.12, top: 1.05, strikes: { blow: "chop", club: "chop", great: "great", back: "back", offer: "offer", [BOOT]: "tread" } },
   // He stands in a frame as high as he is, a mallet in his other hand. Each of his three moves is told by how he has them: it hangs crooked, the mallet stands up, or it is held out at her (the shell's cinema/figure/blows.ts `waits`).
-  framer: { falls: "wreck", goes: "stamps", foot: "foe.step.heavy", plate: "foe.frame", lies: "foe.wreck", idles: "frames", away: 20, top: 1.14, strikes: { blow: "nail", club: "nail", reach: "frames", straighten: "straighten", nail: "nail", frames: "frames", guard: "straighten", [BOOT]: "shove" } },
+  framer: { falls: "wreck", goes: "stamps", foot: "foe.step.heavy", plate: "foe.frame", lies: "foe.wreck", idles: "frames", away: 20, top: 1.15, strikes: { blow: "nail", club: "nail", reach: "frames", straighten: "straighten", nail: "nail", frames: "frames", guard: "straighten", [BOOT]: "shove" } },
   // A cleaver in one hand and the lid of his pot in the other: the one stands up beside his head as he stands and comes down on her; the other claps down over her, or comes off the pot.
   cook: { falls: "sits", goes: "stamps", foot: "foe.step.heavy", lies: "foe.lid", idles: "minds", away: 20, top: 1.17, raises: true, strikes: { blow: "cleave", knife: "cleave", grab: "clap", flame: "dips", shot: "dips", gong: "gongs", [BOOT]: "stomp", guard: "hunch" } },
   // A quill as large as he is, its nib on the boards before him. He stabs with it, strikes something out with it from where he stands, or is at the point of it with his thumb.
