@@ -5,6 +5,7 @@
 import { p as C } from "../../skin/palette.ts";
 import type { OrderChoice, StrikeRef } from "../shape.tsx";
 import type { Board, Fish } from "./board.ts";
+import { slotsBox } from "./ink/skin-arms.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { nearWay } from "./measure.ts";
 import type { Moving, Scene } from "./scene.ts";
@@ -33,7 +34,7 @@ const acts = (o: OrderChoice): boolean => o.kind === "s" || o.kind === "e";
  * Where each shield belongs, with the bodies where `body` has them. `stands`: the strike a follower stands before himself,
  * who needs none there. One that is not given hangs by him while there is a strike to put it before.
  */
-export function shieldsAt(b: Pick<Board, "fish" | "lanes" | "planning">, m: Measure, ways: ReadonlyMap<StrikeRef, LaneWay>, body: (f: Fish) => (Pt & { readonly w: number; readonly h: number }) | undefined, stands: (f: Fish) => StrikeRef | null): ReadonlyMap<number, ShieldSpot> {
+export function shieldsAt(b: Pick<Board, "fish" | "lanes" | "maren" | "planning">, m: Measure, ways: ReadonlyMap<StrikeRef, LaneWay>, body: (f: Fish) => (Pt & { readonly w: number; readonly h: number }) | undefined, stands: (f: Fish) => StrikeRef | null): ReadonlyMap<number, ShieldSpot> {
   const out = new Map<number, ShieldSpot>();
   const open = b.planning && b.lanes.some((l) => (l.comes || l.hidden) && !l.flags.includes("squeeze"));
   for (const f of b.fish) {
@@ -47,7 +48,11 @@ export function shieldsAt(b: Pick<Board, "fish" | "lanes" | "planning">, m: Meas
       out.set(f.id, { x: q.x, y: q.y, s: q.s, ref });
     } else if (open && f.view.both && acts(f.order)) {
       const a = body(f);
-      if (a !== undefined) out.set(f.id, { x: a.x - a.w * 0.5 - shieldR(m) * 0.7, y: a.y - a.h * 0.06, s: 0, ref: null });
+      if (a === undefined) continue;
+      // Behind him; over his back where Maren's raised arm is behind him, which would cover it.
+      const [r, arm] = [shieldR(m), slotsBox(Math.max(1, b.maren.arms), m)], x = a.x - a.w * 0.5 - r * 0.7;
+      const over = x - r < arm.r && a.x > arm.l && a.y - r < arm.b && a.y + r > arm.t;
+      out.set(f.id, { x: over ? a.x : x, y: over ? a.y - a.h * 0.5 - r * 0.7 : a.y - a.h * 0.06, s: 0, ref: null });
     }
   }
   return out;

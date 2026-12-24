@@ -242,8 +242,9 @@ describe("a fish let go", () => {
         expect(press(String(i + 1), m)).toEqual({ kind: "local", msg: { t: "pick", follower: f.id } });
         const picked: Model = { ...m, local: { ...m.local, pick: f.id } };
         for (const [letter_, kind] of [["a", "s"], ["w", "w"], ["e", "e"], ["g", "g"]] as const) {
-          // One that may strike or eat and still guard keeps what it does as a guard is put to it.
-          const ways = t.choices[f.id]!.filter((c) => c.key !== null && (c.order.kind === kind || (kind === "g" && c.order.guards !== undefined)));
+          // One that may strike or eat and still guard keeps what it does as a guard is put to it; and doing both, the letter of the one again leaves the other.
+          const has = orderOf(t.draft, f.id), alone: OrderChoice | null = has.kind === "g" || has.guards === undefined ? null : kind === "g" ? { kind: has.kind } : has.kind === kind ? { kind: "g", guards: has.guards } : null;
+          const ways = t.choices[f.id]!.filter((c) => c.key !== null && (c.order.kind === kind || (kind === "g" && c.order.guards !== undefined) || (alone !== null && sameOrder(c.order, alone))));
           const got = press(letter_, picked);
           if (ways.length === 0) expect(got).toBeNull();
           else {
@@ -251,18 +252,18 @@ describe("a fish let go", () => {
             given++;
           }
         }
-        // G again and again meets every strike it may guard.
+        // G again and again meets every strike it may guard, and of one that does something besides, once round, no strike.
         const guards = t.choices[f.id]!.filter((c) => c.order.kind === "g" && c.key !== null).map((c) => c.key as string);
         const seen = new Set<string>();
         let q = s;
-        for (let n = 0; n < guards.length; n++) {
+        for (let n = 0; n <= guards.length; n++) {
           const key = (press("g", { ...modelOf(q), local: { ...m.local, pick: f.id } }) as unknown as { key: string }).key;
           seen.add(key);
           const r = engine.step(q, key as never);
           if (r.ok) q = r.state;
         }
-        const strikeOf = (key: string): string => key.split(">")[1]!;
-        expect([...seen].map(strikeOf).sort()).toEqual(guards.map(strikeOf).sort());
+        const strikesOf = (keys: Iterable<string>): string[] => [...new Set([...keys].flatMap((key) => key.split(">").slice(1)))].sort();
+        expect(strikesOf(seen)).toEqual(strikesOf(guards));
       });
     }
     expect(given).toBeGreaterThan(40);
@@ -273,7 +274,8 @@ describe("a fish held where it may not act", () => {
   it("is told why: it is new, tired, eats nothing, or there is nothing to eat; and never where it may act", () => {
     // Regression (Pelagic's screen, 2026-12-22): a fish let go where it may not act swam home without a word. A tired one still did (2026-12-24), or was told of food it could not have eaten.
     const met = new Map<string, number>();
-    for (const s of turns.filter((_, i) => i % 5 === 0)) {
+    // A tired one is rare in them: every turn that has one is asked.
+    for (const s of turns.filter((s, i) => i % 5 === 0 || mechOf(engine.observe(s))!.fall.followers.some((f) => f.tapped))) {
       const { b, u } = at(modelOf(s));
       const t = engine.observe(s).turn!;
       const scene = new Scene(b, u, new Map());
