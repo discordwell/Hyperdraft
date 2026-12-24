@@ -2,6 +2,7 @@
 // before it is pressed. While a card is held or a rung pointed at, both show the turn with it done.
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { PointerEvent, ReactNode } from "react";
 import type { Rect, Size } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -159,7 +160,31 @@ function useLastPress(...other: readonly (string | number | null)[]): { readonly
   return { asks: asked !== null && asked === store.currentSession()?.revision, first };
 }
 
+/**
+ * Whoever takes a key while his own throw still plays has seen enough of it: it is over at once, and the key can go where he takes it. It could be lifted and let
+ * go then, and nothing came of it and nothing said why (a stranger, twice, 12-24). The hand draws a key that can be played as another thing than one that cannot
+ * yet, so the press is made again on the key that stands there now. What the others do as a turn ends the shell hurries itself.
+ */
+function useSeenEnough(): void {
+  const store = useStore();
+  useEffect(() => {
+    const press = (e: globalThis.PointerEvent): void => {
+      const on = e.target, uid = on instanceof Element ? on.closest("[data-hand-card]")?.getAttribute("data-hand-card") ?? null : null;
+      if (!(on instanceof Element) || uid === null || e.button !== 0 || !store.getSnapshot().shell.busy || store.interceptsInput()) return;
+      flushSync(() => (store.skipToEnd(), store.goOn()));
+      if (on.isConnected) return;
+      e.stopImmediatePropagation();
+      const { pointerId, pointerType, isPrimary, clientX, clientY, button, buttons } = e;
+      const key = document.querySelector(`[data-hand-card="${uid}"]`), at = document.elementFromPoint(clientX, clientY);
+      (key?.contains(at) === true ? at : key?.querySelector("[data-card-uid]") ?? key)?.dispatchEvent(new window.PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerId, pointerType, isPrimary, clientX, clientY, button, buttons }));
+    };
+    addEventListener("pointerdown", press, true);
+    return () => removeEventListener("pointerdown", press, true);
+  }, [store]);
+}
+
 export function FightPage(props: Props) {
+  useSeenEnough();
   const { model: m, send, box: { size: { w, h } } } = props;
   const held = useHandNow((n) => (n === null || n.by === "read" ? null : (n.key as string | null)));
   /** The card in the hand of the player that has nowhere to go yet. */
