@@ -15,6 +15,7 @@ import type { CaseView, RuleSign } from "@yard/mechanics";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { cardName } from "../shared/ui/card/words.ts";
 import { stepsOf } from "./beats.ts";
+import type { Then } from "./places.ts";
 
 /** The plan the screen draws, and whether a spend is staged: with one, only moves that land are drawn. */
 export type ScreenPlan = { readonly plan: EndTurnPlan; readonly staged: boolean };
@@ -53,6 +54,21 @@ export function hookAsEnds(enc: EncounterView, plan: EndTurnPlan): EncounterView
   });
   const says = { ...view.says, short: now.short, sign: { ...view.says.sign, ...now.sign } };
   return { ...enc, enemies, mech: { ...enc.mech, case: { ...view, says } as unknown as Json } };
+}
+
+/**
+ * The plan as it would be with the card he has in hand let go where it is (places.ts `thenOf`): whoever it fells stands
+ * there still, and his move comes to nothing. Where the fight would end with it nobody acts at all. A play whose
+ * end cannot be said beforehand leaves the plan as it is.
+ */
+export function asLetGo(now: ScreenPlan, then: Then): ScreenPlan {
+  const gone = (a: PlanActor): PlanActor => ({ ...a, acts: false, hits: 0 });
+  if (then.over) return { plan: { ...now.plan, lost: 0, falls: false, closes: true, total: 0, afterBlock: 0, bleedNext: 0, unknown: [], actors: now.plan.actors.map(gone) }, staged: true };
+  if (then.plan === null) return now;
+  const { actors } = then.plan;
+  const stays = new Set(actors.flatMap((a) => (a.uid === null || a.arrival !== null ? [] : [a.uid])));
+  const felled = now.plan.actors.filter((a) => a.uid !== null && a.arrival === null && !stays.has(a.uid)).map(gone);
+  return { plan: felled.length === 0 ? then.plan : { ...then.plan, actors: [...actors.slice(0, -1), ...felled, ...actors.slice(-1)] }, staged: then.spend.length > 0 || felled.length > 0 };
 }
 
 /** The plan's actor for an enemy on the board now. */
