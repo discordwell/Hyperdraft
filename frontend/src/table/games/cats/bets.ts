@@ -100,12 +100,12 @@ export function ticketSays({ by: [least, usual, most], who, kind = 'points', pla
   return sure ? whole : `${whole} ${asks ? `${asks === 'you' ? 'You' : 'They'} still choose something then.` : 'It hangs on the cat that meets yours.'}`;
 }
 
-/** What a lead brings when they answer it well, in words: "Count on 3 points for you. Their best answer brings them 5." */
+/** What a lead brings when they answer it well, in words: "You can count on 3 points. The best answer they are likely to have brings them 5 points." */
 export function answeredSays({ you, foe }: Answered): string {
   const points = (n: number) => `${Math.abs(n)} point${Math.abs(n) === 1 ? '' : 's'}`, step = (n: number) => `${Math.abs(n)} ${n > 0 ? 'better' : 'worse'}`;
-  const mine = you.points > 0 ? `Count on ${points(you.points)} for you.` : you.points < 0 ? `It may well cost you ${points(you.points)}.` : you.better ? `Count on your cats being ${step(you.better)}.` : 'Do not count on anything for you.';
+  const mine = you.points > 0 ? `You can count on ${points(you.points)}.` : you.points < 0 ? `It may well cost you ${points(you.points)}.` : you.better ? `You can count on your cats getting ${step(you.better)}.` : 'You cannot count on anything.';
   const theirs = foe.points > 0 ? `brings them ${points(foe.points)}` : foe.points < 0 ? `costs them ${points(foe.points)}` : foe.better ? `makes their cats ${step(foe.better)}` : 'brings them nothing';
-  return `${mine} Their best answer, as far as anybody can tell, ${theirs}.`;
+  return `${mine} The best answer they are likely to have ${theirs}.`;
 }
 
 /** What "7/10" says, in words. */

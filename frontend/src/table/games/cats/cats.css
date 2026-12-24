@@ -49,7 +49,7 @@
 .cats-shade { position: absolute; border-radius: 40%; animation: t-in .22s var(--late, 0ms) backwards; }
 .cats[data-asking] .cats-shade { pointer-events: none; }
 .cats-shade > * { pointer-events: none; }
-.cats-shade .cats-cat { opacity: .56; }
+.cats-shade .cats-act { opacity: .66; }
 .cats-shade > .cats-mark { position: absolute; left: 50%; bottom: 0; translate: -50% 20%; }
 .cats-thing[data-ghost] { opacity: 1; }
 .cats-thing[data-ghost] .cats-act { opacity: .58; filter: drop-shadow(0 0 5px #fff6d8); }

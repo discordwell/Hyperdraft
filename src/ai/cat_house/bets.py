@@ -40,11 +40,13 @@ def _brought(h: E.House, me: int, best: int, other: int, winner: int) -> list[Op
 Worth = tuple[int, ...]
 
 
-#: How likely it is at least that they hold an answer as good for them as the one a lead is told by.
-LIKELY = 0.5
+#: How likely it is at least that they hold an answer as good for them as the one a lead is told by. In matches of Hard
+#: against Hard (more than 1000 leads) what stood over a cat for its own house was then kept or bettered 95 times of 100,
+#: and no more came to the other house 95 times of 100. By the middle of all answers it was 52 and 80 of 100. With nothing
+#: but what is sure whatever they answer, two of three leads would promise nothing.
+LIKELY = 0.3
 #: What it is worth to a house, in points, that its cats are 1 better.
 BETTER_IS = 0.5
-
 
 
 def swing(end: Worth) -> float:

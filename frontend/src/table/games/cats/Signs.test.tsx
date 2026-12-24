@@ -74,10 +74,10 @@ it('tells of a cat you lead one number for each house, what comes when they answ
 });
 
 it('says what kind of number that is', () => {
-  expect(answeredSays(answered([3, 0], [5, 0]))).toBe('Count on 3 points for you. Their best answer, as far as anybody can tell, brings them 5 points.');
-  expect(answeredSays(answered([0, 0], [1, 2]))).toBe('Do not count on anything for you. Their best answer, as far as anybody can tell, brings them 1 point.');
-  expect(answeredSays(answered([0, 1], [0, 0]))).toBe('Count on your cats being 1 better. Their best answer, as far as anybody can tell, brings them nothing.');
-  expect(answeredSays(answered([-4, 0], [0, 2]))).toBe('It may well cost you 4 points. Their best answer, as far as anybody can tell, makes their cats 2 better.');
+  expect(answeredSays(answered([3, 0], [5, 0]))).toBe('You can count on 3 points. The best answer they are likely to have brings them 5 points.');
+  expect(answeredSays(answered([0, 0], [1, 2]))).toBe('You cannot count on anything. The best answer they are likely to have brings them 1 point.');
+  expect(answeredSays(answered([0, 1], [0, 0]))).toBe('You can count on your cats getting 1 better. The best answer they are likely to have brings them nothing.');
+  expect(answeredSays(answered([-4, 0], [0, 2]))).toBe('It may well cost you 4 points. The best answer they are likely to have makes their cats 2 better.');
 });
 
 it('says in words how many of theirs a cat beats', () => {

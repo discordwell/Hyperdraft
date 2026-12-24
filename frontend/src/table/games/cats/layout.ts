@@ -169,13 +169,13 @@ function small(H: number): Omit<Layout, 's'> {
       couch: { x: 152, y: 452 + top + room * 0.5, w: 232 },
       beam: [[134, floor], [262, floor], [384, 590 + more], [196, 590 + more]],
       beamFrom: 0.56,
-      bowl: { x: 83, y: 552 + top + room * 0.8, w: 84 },
+      bowl: { x: 92, y: 552 + top + room * 0.8, w: 84 },
       head: { x: 40, y: 396 + top + room * 0.3, u: headU }, // on a short phone smaller: its ears stay clear of the signs under their cat (`marks`)
       shelf: { x: 40, y: 396 + top + room * 0.3, w: 70 },
       score: { x: 109, y: 372 + top + room * 0.3, h: 42 },
       next: [80, 351 + top + room * 0.3],
       rule: { x: 6, y: 404 + top + room * 0.3, w: 140, h: 40 },
-      signs: { couch: { x: 268, y: 441 + top + room * 0.5 }, sunbeam: { x: 371, y: 467 + top + room * 0.5 + Math.min(0, more) * 0.17 }, bowl: { x: 83, y: 541 + top + room * 0.8 } },
+      signs: { couch: { x: 268, y: 441 + top + room * 0.5 }, sunbeam: { x: 371, y: 467 + top + room * 0.5 + Math.min(0, more) * 0.17 }, bowl: { x: 92, y: 541 + top + room * 0.8 } },
       sign: 25,
       touch: {
         couch: { x: 148, y: 326 + top + room * 0.4, w: 240, h: 132 },
@@ -269,9 +269,10 @@ export function seats(at: HouseAt, place: PlaceName, ids: string[], keys: (id: s
     });
   }
   const { x, y, w } = at.bowl, u = at.u * (n <= 4 ? 0.86 : n <= 7 ? 0.74 : 0.6);
+  // The two before it lie beside the row that says how full it is, not under it.
   const ring: [number, number, PoseName][] = [
     [-0.86, 0.12, 'eat'], [0.86, 0.12, 'eat'], [-0.42, -0.3, 'eatfront'], [0.42, -0.3, 'eatfront'],
-    [-0.36, 0.34, 'eat'], [0.42, 0.36, 'eat'], [-1.15, -0.22, 'eat'], [1.15, -0.22, 'eat'],
+    [-0.5, 0.46, 'eat'], [0.54, 0.48, 'eat'], [-1.15, -0.22, 'eat'], [1.15, -0.22, 'eat'],
     [0, -0.36, 'eatfront'], [-1.08, 0.42, 'loaf'], [1.08, 0.42, 'loaf'],
   ];
   return ids.map((id, i) => {
