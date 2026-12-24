@@ -49,7 +49,7 @@ minion(P, "drill_captain", "Drill Captain", 4, 4, 4,
 
 minion(P, "candle_priestess", "Candle Priestess", 3, 2, 4,
        "At the end of your turn, restore 2 Health to your hero and your minions. Glow: When the enemy's turn ends and you have no minion, summon two Retainers.",
-       "kamigawa/greater_kami_wakening",
+       "ravnica/selesnya_evangel",
        on={"end": lambda g, me, m, seat, info: seat == me and [g.heal(i, 2, me) for i in (own_hero(g, me), *(x.id for x in g.sides[me].board))]},
        glow={"end": lambda g, me, stone, seat, info: seat != me and not g.sides[me].board and g.summon(me, R, 2)}, worth=1,
        across="At the end of their turn, they restore 2 Health to their hero and their minions. Glow: When your turn ends and they have no minion, they summon two Retainers.")

@@ -167,7 +167,7 @@
 .t-read:not([data-up]) { width: max-content; max-width: min(var(--t-read-words, 320px), calc(100vw - 16px)); animation: t-tells .1s ease-out; }
 .t-read[data-way=table][data-up] { width: var(--t-read-small, 220px); animation: t-tells .1s ease-out; }
 .t-read[data-pinned] { pointer-events: auto !important; }
-.t-read-shade { z-index: 69; }
+.t-read-shade { z-index: 69; touch-action: none; } /* a card is pulled out from under it: the browser took the finger for scrolling and put an end to it */
 .t-table[data-asked] .t-board :is([data-say], [title], [data-titled], [role=img], .t-stat):not([data-thing], [data-look], .t-place) { pointer-events: auto !important; } /* for the one question of what is drawn at a point (kit/signs.ts) */
 .t-read-face { flex: none; align-self: center; width: calc(100% * var(--fit, 1)); }
 .t-read-words { position: relative; display: grid; align-content: start; gap: 6px; padding: 10px 14px 12px; background: var(--t-panel); color: var(--t-panel-ink); font: 500 16px/1.32 var(--t-font); text-wrap: pretty; }
