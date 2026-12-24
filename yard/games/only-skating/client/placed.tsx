@@ -18,19 +18,17 @@ export type Room = { readonly w: number; readonly h: number };
 /** A place as it lies on a page's room: how large its picture is drawn and from where, its room's left, width and top, and its ledge. */
 export type Laid = { readonly k: number; readonly left: number; readonly up: number; readonly x: number; readonly w: number; readonly top: number; readonly ledge: number };
 
-/** The picture covers the room with the place's middle at `centre` of it; `foot` is what the page needs under the ledge, for its words and the way on. Where things hang, the pipe they hang from is in sight first (`hangs`). */
-export function placeIn(frame: Frame, room: Room, foot: number, centre = room.w / 2, hangs = false): Laid {
+/** The picture covers the room with the place's middle at `centre` of it; `foot` is what the page needs under the ledge, for its words and the way on. Where things hang, the pipe they hang from is in sight first, with `pipe` of the page over it. */
+export function placeIn(frame: Frame, room: Room, foot: number, centre = room.w / 2, pipe: number | null = null): Laid {
   const k = Math.max(room.w / frame.w, room.h / frame.h, centre / (frame.w * frame.mid), (room.w - centre) / (frame.w * (1 - frame.mid))), w = frame.w * k, h = frame.h * k;
   const held = (at: number, least: number): number => Math.min(0, Math.max(least, at));
   const left = held(centre - frame.mid * w, room.w - w);
   const low = Math.min((room.h - h) / 2, room.h - foot - frame.ledge * h);
-  const up = held(hangs ? Math.max(low, PIPE * k - frame.top * h) : low, room.h - h);
+  const up = held(pipe === null ? low : Math.max(low, pipe - frame.top * h), room.h - h);
   const x = Math.max(EDGE, left + frame.left * w), right = Math.min(room.w - EDGE, left + frame.right * w);
   return { k, left, up, x, w: right - x, top: up + frame.top * h, ledge: up + frame.ledge * h };
 }
 const EDGE = 8;
-/** What a pipe that things hang from needs over the line they hang on. */
-const PIPE = 40;
 
 /** The place's picture under a page, never a control. */
 export function PlacePicture(props: { readonly art: string; readonly frame: Frame; readonly at: Laid; /** What of it moves by itself. */ readonly children?: ReactNode }) {

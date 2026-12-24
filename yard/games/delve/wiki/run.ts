@@ -26,7 +26,7 @@ export const ON_EVERY_PATH = "Every path passes a fight on the first row and on 
  * from the map's kinds and the economy.
  */
 export const STOPS: readonly { readonly id: string; readonly name: string; readonly line: string; readonly said: readonly string[] }[] = [
-  { id: "fight", name: "Fight", line: "It holds a fight. Won, it pays ore beyond what you dig in it.", said: ["Fights"] },
+  { id: "fight", name: "Fight", line: "It holds a fight. Won, one you choose pays ore beyond what you dig in it. Those on the first and the fourth row, which every path passes, pay only what you dig.", said: ["Fights"] },
   {
     id: "hard-fight",
     name: "Hard fight",
@@ -57,7 +57,7 @@ export const RUN_PAGES: readonly OwnPage[] = [
     asks: ["stalls", "trader", "crusher", "shop", "shops", "store", "merchant", "vendor", "buy", "sell", "trade", "trading", "swap", "remove a card", "remove cards", "get rid of a card"],
   },
   { id: "run.hard-fight", title: "Hard fight", text: stop("hard-fight").replace("It holds a harder fight.", "A stop on the map with a harder fight. The map shows who waits in it."), asks: ["elite", "elites", "hard fights"] },
-  { id: "run.fight", title: "A fight", text: "Each turn you draw a hand and lay cards on the blocks. Work activates them from left to right, then the foes act. You win when every foe has fallen.", asks: ["battle", "combat"] },
+  { id: "run.fight", title: "A fight", text: "Each turn you draw a hand and lay cards on the blocks. Work activates them from left to right, then the foes act. You win when every foe has fallen, and a boss's fight as soon as the boss falls.", asks: ["battle", "combat"] },
   { id: "run.event", title: "Event", text: stop("event"), asks: ["events", "gamble"] },
   {
     id: "run.map",

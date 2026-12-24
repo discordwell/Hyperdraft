@@ -26,6 +26,7 @@ import { chassisOf } from "../../ui/sort.ts";
 import { hostedPage } from "../ask-site.ts";
 import { litNow, onLit } from "../Framed.tsx";
 import { isLooking } from "../glance.ts";
+import type { LitThing } from "../lit-thing.ts";
 import { standsAt } from "../lit.ts";
 import { pagesNow, reachedNow, subscribePages } from "../pages.ts";
 import { stoodBack } from "../room.ts";
@@ -55,6 +56,15 @@ function facesOf(store: Store<GameShape>, id: string): readonly CardFace[] {
   const faces = face === null ? [] : [face, ...against(face, game.upgradesOf?.(face, store.getSnapshot().model) ?? [])];
   known.set(id, faces);
   return faces;
+}
+
+/**
+ * Which of its faces a card on the page has, 0 as found. Regression (2026-12-24): a game may count its tiers from 1 (core
+ * `Tuning.starterTier`), and the list of what stands on the page had each card of the hand a level higher than it was.
+ */
+export function stepAmong(faces: readonly Pick<CardFace, "tier">[], has: NonNullable<LitThing["face"]>): number {
+  const at = has.tier === undefined ? -1 : faces.findIndex((f) => f.tier === has.tier);
+  return at >= 0 ? at : (has.tier ?? (has.upgraded ? 1 : 0));
 }
 
 /** A card's height for its width of 1, as the shell's pages offer it. */
@@ -114,6 +124,7 @@ const drawOf = (store: Store<GameShape>, dress: WikiFrame): Draw => ({
   ...(dress.Eyes === undefined ? {} : { Eyes: dress.Eyes }),
   ...(dress.Placed === undefined ? {} : { Placed: dress.Placed }),
   ...(dress.bare === undefined ? {} : { bare: dress.bare }),
+  ...(dress.right === undefined ? {} : { right: dress.right }),
 });
 
 // ---- the page under it -------------------------------------------------------------------------------------------------
@@ -158,7 +169,10 @@ export function WikiFrameView(props: { readonly state: WikiState; readonly entri
   const fight = view === "encounter" && at !== undefined && turn !== undefined ? at.id : null;
   // Read before anybody knew what has an entry, it may be, and more may come to the page while the wiki stands over it.
   const read = useSyncExternalStore(onLit, litNow, litNow);
-  const things = useMemo(() => read.map((t) => ({ ...t, to: nowAt(w, t.to) })).filter((t) => w.at.has(t.to) && !untold(w.at.get(t.to), reached)), [w, read]);
+  const things = useMemo(() => {
+    const faced = (t: LitThing): LitThing => (t.face === undefined || !t.to.startsWith("c:") ? t : { ...t, face: { ...t.face, tier: stepAmong(facesOf(store, t.to.slice(2)), t.face) } });
+    return read.map((t) => ({ ...t, to: nowAt(w, t.to) })).filter((t) => w.at.has(t.to) && !untold(w.at.get(t.to), reached)).map(faced);
+  }, [w, read]);
   const lit = useMemo(
     (): LitPage => ({
       things,

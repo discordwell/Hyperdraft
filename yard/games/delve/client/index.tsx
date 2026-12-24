@@ -6,6 +6,7 @@
 
 import { starterTier } from "../../../packages/core/src/index.ts";
 import type { GameWords } from "../../../packages/shell/src/game.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { CREDIT_PARTS } from "../audio/credits.ts";
 import { game } from "../content/index.ts";
@@ -36,7 +37,7 @@ import { blockCss } from "./blocks.ts";
 import { goesOn, runSaid, stood, views } from "./views.tsx";
 import { HARD_SAYS } from "../content/second.ts";
 import { hardLine } from "./hard.ts";
-import { GUIDE_CSS, cardFace, cardPicture, tutorial, upgradesOf, why } from "./wiki.tsx";
+import { cardFace, cardPicture, upgradesOf, why } from "./wiki.tsx";
 import { boards } from "./lesson.ts";
 import { meantBy } from "./meant.ts";
 import { terms } from "../wiki/terms.ts";
@@ -118,7 +119,7 @@ const NOTES_CSS = "@media (hover: hover) { .tip { --fs-sm: 17px; } }\n";
 if (typeof document !== "undefined") {
   const dress = document.createElement("style");
   dress.dataset["turns"] = "";
-  dress.textContent = TURN_CSS + ANSWERS_CSS + NOTES_CSS + NO_CSS + GUIDE_CSS;
+  dress.textContent = TURN_CSS + ANSWERS_CSS + NOTES_CSS + NO_CSS;
   document.head.append(dress);
   // The built page's title is drawn in Node, where a document stands in for the sheets and nobody presses. Regression
   // (2026-12-23): this listened on a window there, and the built game opened on a bare waiting page.
@@ -133,12 +134,14 @@ export default defineGame<Shape>({
   ns: namespaceOf(id),
   // The game's terms (the YARD kit's design 2.1; wiki/terms.ts, the lane's registry): every sentence drawn marks them.
   words: { ...words, terms, hard: hardLine(game), starts: { hard: HARD_SAYS } },
-  // The in-game wiki's parts, each card's upgrades and the first fight's guide (client/wiki.tsx).
-  wiki: { cardFace, cardPicture, meant: meantBy, why },
+  // The in-game wiki's parts and each card's upgrades (client/wiki.tsx).
+  // `frame`: the wiki every game is to have, in this game's dress, which comes with it.
+  wiki: { cardFace, cardPicture, meant: meantBy, why, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   upgradesOf: (face, m) => upgradesOf(face, m),
-  tutorial,
   boards,
   engine,
+  // "Why did I lose?" (packages/lookback): the workers it is worked out in, made when a player presses it.
+  lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
   skin: { skins: [dressed], pick: () => dressed },
   art,
   // Every picture of it is drawn in code, so there is none to fetch. Left to look for one, the shell had each foe drawn in
