@@ -101,8 +101,9 @@ export type Thing = {
  * name from the foe's own `does`. `rib` null: nobody knows yet. `id`: what it is aimed at. `of`: the kind of foe it calls.
  * `in`: turns until it happens. `if`: only while that foe is there and not caught. `always`: done though this foe is caught.
  * `blunt`: the blow is of the other kind than its ship's are, for one that strikes with the weapon of another.
+ * `counts`: its number says how many there are of something on the board, and neither the difficulty nor the siege makes it another one (asked for so, 2026-12-23).
  */
-export type Act = { readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly id?: string; readonly of?: string; readonly most?: number; readonly in?: number; readonly if?: string; readonly always?: boolean };
+export type Act = { readonly counts?: true; readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly id?: string; readonly of?: string; readonly most?: number; readonly in?: number; readonly if?: string; readonly always?: boolean };
 
 export type Foe = {
   readonly id: string;
@@ -206,7 +207,7 @@ export type State = {
   letBy: readonly string[];
   /** Hands to go among the spent as the turn ends. */
   later: readonly Card[];
-  /** Ships of this fight that are still to come. Left out: a fight from a build where all were there at once. */
+  /** Ships of this fight that are still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it, or, from `RULES.foes` on, where it waits behind the row. Left out: a fight from a build where all were there at once. */
   comes?: readonly Coming[];
   /** What each kind of ship has cost her in this fight, in blood: its blows, what its wounds bled, its burns. A fight saved before 24 December 2026 has none. */
   cost?: Readonly<Record<string, number>>;

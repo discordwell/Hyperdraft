@@ -12,8 +12,8 @@ export type FightSetup = {
   /** The foe group's id, and its foes'. */
   readonly group: string;
   readonly foes: readonly string[];
-  /** Which of them comes later, and with which turn. */
-  readonly arrives?: Arrives;
+  /** Which of them come later, and with which turn. */
+  readonly arrives?: readonly Arrives[];
   /** Who comes back besides, one after another. */
   readonly back?: readonly ComesBack[];
   readonly deck: readonly CardInDeck[];

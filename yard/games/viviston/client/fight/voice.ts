@@ -4,6 +4,7 @@
 import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
 import { biteOf } from "../sound/bites.ts";
+import { momentsOf } from "../sound/bosses.ts";
 import { OFF } from "../sound/harrow.ts";
 import type { Bite } from "../sound/bites.ts";
 import type { How } from "../sound/mouth.ts";
@@ -14,6 +15,7 @@ import type { Weapon } from "../weapons.ts";
 import { isOfNewLook, takesOf, weaponOf } from "../weapons.ts";
 import type { Ev, Fight, Foe, Thing } from "./seam.ts";
 import { torn } from "./shows.ts";
+import { great } from "./voice-great.ts";
 
 /** Between two lights that go out together. */
 const LIGHT = 450;
@@ -41,8 +43,6 @@ const EDGES: Readonly<Record<string, Weapon>> = { snip: "shears", needles: "saw"
 /** In the new look: whose missile, or who as one, comes nearer all the while. */
 const NEARS: ReadonlySet<string> = new Set(["tagalong", "fireship"]);
 
-/** What is put away, by its id. */
-const away = (id: string): "box" | "wreck" => (id[0] === "c" ? "box" : "wreck");
 
 /** Who sent a missile is known of it, though nothing that is drawn asks for it. */
 type Sent = Thing & { readonly by?: string | null };
@@ -58,6 +58,11 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
   let burnt = -ONE, closed = -CHORD;
   /** Who has been known to be on the way, and is not here yet. A turn's board is told before the turn is played, and whoever came in it is not on the way there any more. */
   const due: string[] = [];
+  /** What was something else before it was a container. */
+  const boxes = new Set<string>(), isBox = (id: string): boolean => id[0] === "c" || boxes.has(id);
+  /** What is put away, by its id. */
+  const away = (id: string): "box" | "wreck" => (isBox(id) ? "box" : "wreck");
+  const last = great(caught);
   /** What was thrown last. */
   let thrown: string | null = null;
 
@@ -76,20 +81,20 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
     return torn(x, f) !== null || (waits === x.id && torn(x, { turn: f.turn - 1 }) === "rams") ? x.id : null;
   };
 
-  /** What stood open over her and waited strikes: that is the ram. */
+  /** What stood open over her and waited strikes: that is the ram, or the press of the Capstan. */
   const rams = (by: string | null | undefined): boolean => { if (waits === null || by !== waits) return false; waitsFor(null); rammed = performance.now(); return true; };
 
   /** Whose blow was the last, when, and which of its row it was. */
   const NONE = { by: "", at: -ROW, nth: 0 };
   let row = NONE;
   /** How softly one more blow is heard that comes after others of the same ship. */
-  const inRow = (by: string | null | undefined): How => { const at = performance.now(), nth = by != null && by === row.by && at - row.at < ROW ? row.nth + 1 : 0; row = { by: by ?? "", at, nth }; return nth === 0 ? {} : { less: SOFTER[Math.min(nth, SOFTER.length) - 1]! }; };
+  const inRow = (by: string | null | undefined): How => { const at = performance.now(), /* those of the Muster strike as one, and are one row */ who = kinds.get(by ?? "") === "muster" ? "muster" : (by ?? ""), nth = who !== "" && who === row.by && at - row.at < ROW ? row.nth + 1 : 0; row = { by: who, at, nth }; return nth === 0 ? {} : { less: SOFTER[Math.min(nth, SOFTER.length) - 1]! }; };
 
   /** What somebody strikes her with is in the rib now; what has no weapon is heard by the wound alone. */
   const strikes = (by: string | null | undefined, n: number, how: How = {}, blunt = false): void => {
     const kind = kinds.get(by ?? "") ?? "", weapon = weaponOf(kind), heavy = touches(by);
     // One that goes off has been heard as it went ("blast").
-    if (rams(by)) return sound.rams(n, how);
+    if (rams(by)) return kind === "chain" ? sound.presses(n, how) : sound.rams(n, how);
     // What a container has stopped in part is one blow.
     if (isHarrow(by) && performance.now() - rammed < ONE) return;
     if (blunt && !DULL.has(isOfNewLook(kind) ? biteOf(kind) : (weapon ?? "blade"))) return;
@@ -107,7 +112,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
   /** A hand closes on something: on a wound, a container, a wreck; on a ship it goes through her shield first, slowly. */
   const holds = (id: string): void => {
     if (id[0] === "w") return sound.shut();
-    if (id[0] === "c") return sound.leaves();
+    if (isBox(id)) return sound.leaves();
     if (id[0] === "f") sound.through();
     sound.grip({ ...whose(id), after: id[0] === "f" ? 160 : 0 });
   };
@@ -142,9 +147,9 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       // The last ship of the act hauls at the hands that hold it, and tears itself loose of them.
       case "strains": return isHarrow(id) ? sound.strains(strained++) : undefined;
       case "tears": if (!isHarrow(id)) return; flung = 0; return sound.tears();
-      case "put": return id[0] === "c" ? sound.rack() : sound.lay();
+      case "put": return isBox(id) ? sound.rack() : sound.lay();
       // Put away. A hand carries a thing in, which is quiet: it is heard as it stands ("stowed"), and after it the hand, which is weaker now. What the words put into her is there at once (asked for so, 2026-12-23). What her hands still hold as a fight is won has no cubicle (`rib`): it is only laid by.
-      case "stow": return e.arm !== undefined ? undefined : e.rib != null ? sound.stows(away(id)) : id[0] === "c" ? sound.rack() : sound.lay();
+      case "stow": return e.arm !== undefined ? undefined : e.rib != null ? sound.stows(away(id)) : isBox(id) ? sound.rack() : sound.lay();
       case "stowed": sound.stows(away(id)); return sound.letGo({ after: TIRED, gain: -8, rate: 0.88 });
       case "sit": return sound.lay();
       // Taken up, and put back where it was.
@@ -156,7 +161,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       // What she throws.
       case "throw": thrown = id; return sound.tumble(id[0] === "f" ? { rate: 0.86 } : {});
       // A container that is no more bursts, whatever it was thrown at; the hull it struck says so by itself.
-      case "gone": return id[0] === "c" ? sound.burst(10) : undefined;
+      case "gone": return isBox(id) ? sound.burst(10) : undefined;
       case "blast": return isOfNewLook(kinds.get(id) ?? "") ? sound.bite(biteOf(kinds.get(id) ?? ""), n + 8, { gain: 2 }) : sound.blow("missile", n + 8, { ...whose(id), gain: 2 });
       case "gun": return strikes(id, n, { gain: -5 });
       case "lob": return sound.tumble();
@@ -167,7 +172,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       // The city asks for a quarter of itself, over the radio; the ship it hits says the rest.
       case "city": return sound.word();
       // What holds is heard as a weight that she takes in the bone; what does not says so as it is gone (asked for so, 2026-12-23).
-      case "block": { const how = hits(e.by, n); return id[0] !== "c" || e.left === 0 ? undefined : sound.rack({ ...how, gain: 4, rate: 0.88 }); }
+      case "block": { const how = hits(e.by, n); return !isBox(id) || e.left === 0 ? undefined : sound.rack({ ...how, gain: 4, rate: 0.88 }); }
       // What her hands do to a hull is heard as they press.
       case "hurt": {
         if (n <= 0 || e.by === "hands" || e.by === "bleeding") return;
@@ -183,8 +188,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       // The last one is the loudest thing there is, and then her voices close; for a boss there are more of them, and lower.
       case "break": {
         // The last ship of the act has an end of its own: it comes down on her, and only when her hands are rid of it do her voices close. Who wants it quick has the next page by then.
-        const later = isHarrow(id) && !brief() ? OFF : 0;
-        if (isHarrow(id)) { waitsFor(null); sound.sinks(); } else sound.hull(e.why === undefined ? whose(id) : { ...whose(id), gain: 3 });
+        const own = e.why === undefined ? null : momentsOf(kinds.get(id) ?? ""), later = brief() ? 0 : isHarrow(id) ? OFF : (own?.off ?? 0);
+        if (isHarrow(id)) { waitsFor(null); sound.sinks(); } else if (own !== null) sound.great(own.breaks); else sound.hull(e.why === undefined ? whose(id) : { ...whose(id), gain: 3 });
         if (e.why !== undefined) { closed = performance.now() + later; sound.chord({ after: 420 + later }); }
         return e.why === "boss" ? sound.chord({ after: 330 + later, rate: 0.75, gain: -2 }) : undefined;
       }
@@ -207,7 +212,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       case "beats": return isHarrow(id) ? undefined : sound.once({ gain: 2, rate: 0.8 });
       // Then it shuts its rake once over her, before anybody has moved.
       case "snaps": return isHarrow(id) ? sound.snaps() : undefined;
-      case "pushes": sound.hold(false); sound.again(); return isHarrow(id) ? undefined : sound.comes({ ...whose(id), gain: 2, rate: GREAT });
+      case "pushes": sound.hold(false); sound.again(); { const own = momentsOf(kinds.get(id) ?? ""); return isHarrow(id) ? undefined : own !== null ? sound.great(own.comes) : sound.comes({ ...whose(id), gain: 2, rate: GREAT }); }
       case "undone": return sound.again();
       // The music goes. Her heart beats twice more; then nothing is heard, until she goes.
       case "lost": sound.blood(null); sound.open(0); sound.creeps(null); return sound.still(500);
@@ -236,10 +241,11 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
     knows: (f) => {
       for (const x of f.foes) kinds.set(x.id, x.kind);
       const things: readonly Sent[] = f.things;
-      for (const x of things) if (x.of) kinds.set(x.id, x.of); else alike(x.id, x.by);
+      for (const x of things) if (x.kind === "crate") boxes.add(x.id); else if (x.of) kinds.set(x.id, x.of); else alike(x.id, x.by);
       const { comes = [] } = f as Fight & Expects; for (const { kind } of comes) if (!due.includes(kind)) due.push(kind);
       sound.creeps(creeping(f));
-      const open = gapes(f); if (open !== waits) waitsFor(open);
+      last.knows(f);
+      const open = last.waits(f) ?? gapes(f); if (open !== waits) waitsFor(open);
     },
     say: (e) => {
       if (e.t !== "strains" && e.t !== "over") strained = 0;
@@ -249,7 +255,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       if (e.t === "break") alike(e.wreck, e.id);
       if (e.t === "snatch") alike(e.id, e.from);
       if (e.t === "lob") alike(e.id, e.by);
-      says(e);
+      if (e.t === "change" && e.kind === "crate" && e.id !== undefined) boxes.add(e.id);
+      if (!last.says(e)) says(e);
     },
   };
 }

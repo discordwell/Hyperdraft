@@ -131,8 +131,8 @@ export type Group = {
   readonly late?: number;
   /** Foe ids. */
   readonly foes: readonly string[];
-  /** One of them is not there as the fight begins: it comes in with this turn (asked for so, 2026-12-23: not all of them at once, in about every third fight). */
-  readonly arrives?: Arrives;
+  /** These are not there as the fight begins: each comes in with its turn (asked for so, 2026-12-23: not all of them at once, in about every third fight). */
+  readonly arrives?: readonly Arrives[];
   /** So many ships come back in it: those that have cost her the most blood in this run, the worst last. Where fewer have, these (asked for so, 2026-12-23). */
   readonly back?: readonly string[];
 };

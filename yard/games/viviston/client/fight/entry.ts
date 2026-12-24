@@ -19,13 +19,16 @@ const SPENT = 3.7, GIVES = 3, OVER = PUSHES + Math.PI / GIVES;
 /** The shutters: how many, one after the other by so much, each down in so long; and when the last one is. */
 const STRIPS = 7, APIECE = 0.25, DROPS = 0.2, SHUT = FALLS + (STRIPS - 1) * APIECE + DROPS;
 /** What becomes of the light, when the ship sets out, and when its one sound and its music begin. `stiff`: her hands don't draw in, they stop. */
-type Way = { readonly light: "shadow" | "cold" | "strips" | "niches"; readonly comes: number; readonly heard: number; readonly stiff: boolean; /** When it rests. */ readonly over: number };
+type Way = { readonly light: "shadow" | "cold" | "strips" | "ranks" | "niches"; readonly comes: number; readonly heard: number; readonly stiff: boolean; /** When it rests. */ readonly over: number };
 /** The Harrow (asked for so, 2026-12-23): its shadow lies on her after so long; it sets out, and is above its place; it leans down over her, its rake opens, and shuts; it goes back up, and rests. */
 const HARROW = { lies: 1.5, sets: 1.2, there: 2.5, leans: [1.8, 3.0], opens: [2.1, 2.95], shuts: 3.12, back: [3.55, 4.6] } as const;
 const SHADOW: Way = { light: "shadow", comes: HARROW.sets, heard: HARROW.shuts, stiff: false, over: HARROW.back[1] };
+/** The Muster (asked for so, 2026-12-23): one great dark ship slides in over her tail, is there, and hangs still for as long as one takes it for one ship. Then it comes apart: the first of three falls off it, and the others so long after each other. */
+const MUSTER = { sets: 0.2, there: 1.45, parts: 1.95, apart: 0.24, falls: 0.5 } as const;
 /** Appeal: when it is heard, and its wall stands so long after that; when each of its niches is light, as its ship is heard behind it (client/sound/appeal.ts), and how long that takes; and when the first ship comes out. */
 const HEARD = 0.6, CASES = { heart: 0.25, stone: 0.7, at: [HEARD + 1.12, HEARD + 1.54, HEARD + 1.96], in: 0.26, sets: HEARD + 2.5 } as const;
 const WAYS: Readonly<Record<string, Way>> = {
+  muster: { light: "ranks", comes: MUSTER.sets, heard: MUSTER.there, stiff: false, over: MUSTER.parts + 2 * MUSTER.apart + MUSTER.falls },
   appeal: { light: "niches", comes: CASES.sets, heard: HEARD, stiff: false, over: CASES.sets + 0.75 },
   usualChannels: SHADOW,
   properDistance: { light: "cold", comes: PUSHES, heard: OVER - 0.1, stiff: true, over: OVER },
@@ -63,15 +66,19 @@ export class Entry {
   written(now: number): boolean { return this.t(now) >= this.way.over - 0.1; }
   /** What is heard now, each once: its shadow, for so many ms as it passes; her heart; and the ship with its music, which is owed to whoever cuts it short. */
   tells(now: number, cut = false): readonly Ev[] {
-    const t = this.t(now), { id } = this, all = ([[FALLS, { t: "shadows", id, n: 1000 * HARROW.sets * this.quick }], [this.way.light === "niches" ? CASES.heart : HEART, { t: "beats", id }], [this.way.heard, { t: "pushes", id }], ...(this.way.light === "shadow" ? [[HARROW.shuts, { t: "snaps", id }] as const] : [])] as const)
+    const t = this.t(now), { id } = this, all = ([[FALLS, { t: "shadows", id, n: 1000 * HARROW.sets * this.quick }], [this.way.light === "niches" ? CASES.heart : HEART, { t: "beats", id }], [this.way.heard, { t: "pushes", id }], ...(this.way.light === "shadow" ? [[HARROW.shuts, { t: "snaps", id }] as const] : []), ...(this.way.light === "ranks" ? [[MUSTER.parts, { t: "parts", id }] as const] : [])] as const)
       .filter(([at, e]) => !this.told.has(at) && (e.t !== "shadows" || this.way.light === "shadow") && (cut ? e.t === "pushes" : t >= at));
     for (const [at] of all) this.told.add(at); return all.map(([, e]) => e);
   }
   /** Her hands stand still: the cold is at them. */
   stiff(now: number): boolean { return this.way.stiff && this.t(now) >= FALLS + 0.8 * PASSES; }
+  /** One that is many ships, plate to plate: how far all of it still is from its place, 1 to 0, and how many of them have fallen off it. Null: it is one ship. */
+  ranked(now: number): { readonly off: number; readonly gone: number } | null {
+    if (this.way.light !== "ranks") return null; const t = this.t(now), q = share((t - MUSTER.sets) / (MUSTER.there - MUSTER.sets)); return { off: (1 - q) ** 2.6, gone: Math.max(0, Math.floor((t - MUSTER.parts) / MUSTER.apart) + 1) };
+  }
   /** How far a ship still is from its place, 1 out of the picture to 0; null: it goes there by itself. `rides`: it is a part of the great one, or hangs on it. */
   off(id: string, rides: boolean, now: number): number | null {
-    const t = this.t(now) - this.way.comes;
+    const t = this.t(now) - this.way.comes; if (this.way.light === "ranks") return null;
     // The wall is where it is, and its ships stand in it.
     if (this.way.light === "niches") return id === this.id ? 0 : null;
     if ((id === this.id || rides) && this.way.light === "shadow") { const q = share(t / (HARROW.there - HARROW.sets)); return (1 - q) ** 2.4; }
@@ -98,7 +105,7 @@ export class Entry {
   private lit: CanvasRenderingContext2D | null = null; private asked = false; private cast: HTMLCanvasElement | null = null; private laid: CanvasRenderingContext2D | null = null;
   /** Looks at her for as long as that lasts, for she moves. What she has drawn is there to be read only until the page shows it: after her own drawing, in the same frame. */
   looks(w: number, h: number, now: number, seen: () => readonly (HTMLCanvasElement | null)[]): void {
-    const t = this.t(now) - FALLS; if (this.asked || this.way.light === "strips" || this.way.light === "niches" || t < -0.1 || t > this.way.over - FALLS || seen()[0] == null) return;
+    const t = this.t(now) - FALLS; if (this.asked || this.way.light === "strips" || this.way.light === "ranks" || this.way.light === "niches" || t < -0.1 || t > this.way.over - FALLS || seen()[0] == null) return;
     this.asked = true;
     setTimeout(() => requestAnimationFrame(() => {
       this.asked = false; this.lit ??= paper(w / 4, h / 4);
@@ -125,6 +132,8 @@ export class Entry {
     l.globalCompositeOperation = "copy"; l.drawImage(this.lit.canvas, 0, 0); l.globalCompositeOperation = "source-in"; lays(l);
     g.save(); g.globalAlpha = alpha; g.imageSmoothingQuality = "high"; g.drawImage(l.canvas, 0, 0, width, height, 0, 0, w, h); g.restore();
   }
+  /** Many small ones take no light from her. */
+  private ranks(): void {}
   /** It goes over her from her head to her tail and lies on her, until what throws it goes back up. */
   private shadow(g: CanvasRenderingContext2D, w: number, h: number, now: number): void {
     const t = this.t(now), q = share((t - FALLS) / HARROW.lies), dark = DARK * (1 - ease((t - HARROW.back[0]) / (HARROW.back[1] - HARROW.back[0]))); if (q <= 0 || dark <= 0) return;

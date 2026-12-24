@@ -5,7 +5,7 @@ export type People = "melk" | "bitaxi" | "court";
 export const LIGHT: Readonly<Record<People, string>> = { melk: "#d9702a", bitaxi: "#5fbf8a", court: "#d8cfa2" };
 
 const SHIPS: Readonly<Record<People, readonly string[]>> = {
-  melk: ["picket", "greaser", "bailiff", "tagalong", "bumboat", "wrecker", "limpet", "fireship", "seenAndNotHeard", "handsToYourself", "usualChannels", "clerk", "ram", "lighter"],
+  melk: ["picket", "greaser", "bailiff", "tagalong", "bumboat", "wrecker", "limpet", "fireship", "seenAndNotHeard", "handsToYourself", "usualChannels", "clerk", "muster", "ram", "lighter"],
   bitaxi: ["boom", "cutter", "kettle", "loft", "pigeon", "bouncer", "tick", "pressBoat", "leastSaid", "hospital", "porter", "properDistance", "cable"],
   court: ["bosun", "ifEveryoneDidThat", "turretA", "turretB", "turretC", "turretD", "knowYourStation", "thankYouForWaiting", "monitor", "oyster", "relief", "blockship", "duellist", "lightsOutAtNine", "wipeYourFeet", "weDontDoThatHere", "everythingInItsPlace", "station", "appeal"],
 };

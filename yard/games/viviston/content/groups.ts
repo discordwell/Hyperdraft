@@ -9,7 +9,7 @@ const hard = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "
 const boss = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "boss", foes });
 
 /** The ship at this place of the group comes on this turn, and is seen from the start as an outline (asked for so, 2026-12-23). */
-const later = (group: Group, foe: number, turn: number): Group => ({ ...group, arrives: { foe, turn } });
+const later = (group: Group, foe: number, turn: number): Group => ({ ...group, arrives: [{ foe, turn }] });
 
 export const GROUPS: Readonly<Record<string, Group>> = {
   // Three plain corvettes, for the trial of the new look alone (asked for so, 2026-12-23): of no act, so no chart draws it.
@@ -46,6 +46,8 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   handsToYourself: hard(1, "handsToYourself"),
 
   usualChannels: boss(1, "usualChannels"),
+  // Twelve small ones by threes, on turns 1 to 4 (asked for so, 2026-12-23).
+  muster: { ...boss(1, ...Array.from({ length: 12 }, () => "muster")), arrives: Array.from({ length: 9 }, (_, i) => ({ foe: 3 + i, turn: 2 + Math.floor(i / 3) })) },
 
   // One hull can't be finished alone, and hands are in one place.
   ringBothEnds: soft(2, "boom", "boom"),
