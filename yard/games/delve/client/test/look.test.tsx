@@ -50,8 +50,8 @@ const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "turf", "turf-flat", "
 const MATERIALS: readonly Material[] = [...TIER_NAMES, "lampstone"];
 /** Every keepsake the pack offers, and what the King's folk leave Wren for his fight (content/kit.ts), by id. */
 const KEEPSAKE_PICTURES: readonly string[] = [...Object.keys(game.content.relics), ...Object.values(KIT)];
-/** The glyphs G2 adds (shape.tsx `GLYPHS`): the depth, the statistics, a hint, the house, the kit, a peek. */
-const G2_GLYPHS: readonly GlyphName[] = ["depth", "stats", "hint", "house", "kit", "peek"];
+/** The glyphs G2 adds (shape.tsx `GLYPHS`): the depth, the statistics, the house, the kit, a peek. */
+const G2_GLYPHS: readonly GlyphName[] = ["depth", "stats", "house", "kit", "peek"];
 
 /** Every ink the skin names. */
 const INKS = new Set(

@@ -9,8 +9,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { cornerKey } from "../../../packages/shell/src/app/corner.ts";
 import { LIES_OVER } from "../../../packages/shell/src/app/held.ts";
-import type { DesignBox } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, Rect } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { isWikiKey } from "../../../packages/shell/src/wiki/glance.ts";
@@ -100,6 +101,17 @@ export function saidOn(trick: Rule, box: DesignBox, l: Pick<FightLayout, "hero" 
 }
 /** How far down the page the sign itself reaches. */
 export const signFoot = (box: DesignBox): number => (sizeOf(box).y + sizeOf(box).h) * unitOf(box);
+/**
+ * Where the Styles in play stand at a place whose own things hang where they do anywhere else (hung.tsx `hangsHere`): along
+ * the page's top, close by the signs at its corner, a row `h` high; a full one reaches back to the place's sign. Regression
+ * (2026-12-24): on a phone two of them stood on the ×2 of a piece in the pool.
+ */
+export function besideSign(line: LineView, price: Seen | null, box: DesignBox, h: number): Rect {
+  const { y, h: high } = sizeOf(box), k = unitOf(box), x = Math.ceil(signEnd(line, price, box) * SHORT * k), to = Math.floor(cornerSizes(box.size.w, box.form === "phone").x) - 2 * PHONE.gap;
+  return { x, y: Math.round((y + high / 2) * k - h / 2), w: Math.max(0, to - x), h };
+}
+/** How much wider than it is reckoned the sign may come out. */
+const SHORT = 1.15;
 /** What of the place stands on its sign. */
 function signHas(line: LineView) {
   const { spot } = line, trick = spot.trick, gone = trick !== null && trick.state !== "open" && !(trick.state === "done" && rowOf(trick.key)?.again === true);

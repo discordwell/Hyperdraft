@@ -104,6 +104,8 @@ export const BODIES = {
   lord: { falls: "lets", goes: "shuffles", foot: "foe.step.man", lies: "foe.rod", idles: "sees", looks: 18, away: 20, top: 1.09, strikes: { blow: "prods", reach: "prods", order: "snaps", carts: "tips", pieces: "drops", [BOOT]: "prods" } },
   // She hangs in the air on her board, one hand in her pocket: it is out of there only where she no longer holds herself up (`hauled`: at 1, what has hold of her has her by the collar). She goes over the floor without a step.
   velvet: { falls: "dropped", goes: "glides", foot: null, top: 1.09, raises: true, strikes: { blow: "pushes", fist: "pushes", reach: "proffers", offer: "proffers", held: "hauled", sit: "seated", [BOOT]: "pushes" } },
+  // He stands on his wagon (`ABOARD`) and points: at her, at the men behind him, and everybody goes. His trumpet up at his mouth, and they come; his arm up, and the gun is laid; and for whoever rides by too close the back of his hand, with the iron on his back turned to them.
+  grimshaw: { falls: "perches", goes: "stamps", foot: "foe.step.man", idles: "wipes", away: 20, top: 1.06, raises: true, strikes: { blow: "swats", order: "sends", fires: "fires", [BOOT]: "swats" } },
   // Scuff, on a board of her own file's.
   scuff: { posed: true },
 } as const satisfies Readonly<Record<string, Body>>;
@@ -176,17 +178,32 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   swarm_mother: { body: "crawler", tall: 1, swells: 1.6, goes: "hauls", foot: "foe.step.heavy", dust: { color: 0xd9cbbd, much: 0.15 }, top: 1.07 },
 };
 
-/** The row of whoever is drawn under a key (`enemy/brute`, `player~spin`), or null. */
-export const whoseBody = (key: string): Wears | null => WHOSE[key.slice(key.lastIndexOf("/") + 1).split("~")[0]!] ?? null;
+/**
+ * Who stands on a foe that is no body itself: whose blows he gives the order for, and who goes down with it. That one goes,
+ * is heard and falls as it always did. `tall`: how high he is and `stands` how high his feet are, as shares of the height
+ * the foe is drawn at.
+ */
+export type Rider = Pick<Wears, "body" | "tall"> & { readonly stands: number };
+export const ABOARD: Readonly<Partial<Record<string, Rider>>> = {
+  pay_wagon: { body: "grimshaw", tall: 0.87, stands: 0.715 },
+};
+const nameOf = (key: string): string => key.slice(key.lastIndexOf("/") + 1).split("~")[0]!;
+/** Who stands on whoever is drawn under a key, or null. */
+export const aboardOf = (key: string): Rider | null => ABOARD[nameOf(key)] ?? null;
 
-/** How high whoever is drawn under a key stands under what hangs over his head, in heights of his from sole to crown, or null for one drawn in code. */
+/** The row of whoever is drawn under a key (`enemy/brute`, `player~spin`), or null. */
+export const whoseBody = (key: string): Wears | null => WHOSE[nameOf(key)] ?? null;
+
+/** How high whoever is drawn under a key stands under what hangs over his head, with who stands on him, in heights of his from sole to crown, or null for one drawn in code. */
 export function topOf(key: string): number | null {
+  const rider = aboardOf(key);
+  if (rider !== null) return rider.stands + rider.tall * (BODIES[rider.body] as ByItself).top;
   const row = whoseBody(key), body: Body | null = row && BODIES[row.body];
   return row === null || body === null || body.posed ? null : row.tall * (row.top ?? body.top);
 }
 
-/** The bodies of all these, by their keys, each once. */
-export const bodiesOf = (keys: Iterable<string>): readonly BodyId[] => [...new Set([...keys].flatMap((key) => whoseBody(key)?.body ?? []))];
+/** The bodies of all these and of who stands on them, by their keys, each once. */
+export const bodiesOf = (keys: Iterable<string>): readonly BodyId[] => [...new Set([...keys].flatMap((key) => (whoseBody(key) ?? aboardOf(key))?.body ?? []))];
 
 /** The bodies the fight on the stage stands its foes in: those that are here. */
 let standing: ReadonlySet<BodyId> = new Set();
@@ -215,9 +232,9 @@ export const fallsFor = (foe: string, back = false): number => {
   return row === null || row.posed ? GOES_DOWN.fall : liesAfter(back ? fallBack(row.falls) : row.falls);
 };
 
-/** Whether a foe holds something up before his head as he stands (`ByItself`). */
+/** Whether a foe, or who stands on it, holds something up before his head as he stands (`ByItself`). */
 export const raisesOf = (foe: string): boolean => {
-  const row = whoseBody(foe), body: Body | null = row && BODIES[row.body];
+  const row = whoseBody(foe) ?? aboardOf(foe), body: Body | null = row && BODIES[row.body];
   return body !== null && !body.posed && body.raises === true;
 };
 

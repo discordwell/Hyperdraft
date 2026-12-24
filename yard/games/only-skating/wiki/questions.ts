@@ -1792,7 +1792,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "bailiff-hits-harder",
       q: "Why does the Bailiff hit harder every turn?",
       a: "His hit doubles each turn he stands. Knock him out and he's gone until the next fight. Pay the debt and he's gone for good.",
-      also: ["Why did the Bailiff's hit double?", "Why does the Bailiff hit so hard?", "Why does the Bailiff's hit go up?", "Why did the Bailiff hit me for so much?", "The Bailiff hits twice as hard now, why?"],
+      also: ["Why did the Bailiff's hit double?", "Why does the Bailiff hit so hard?", "Why does the Bailiff's hit go up?", "Why did the Bailiff hit me for so much?", "The Bailiff hits twice as hard now, why?", "What does the Bailiff do?", "What does the Carver's Bailiff do?", "What does the Scab's Bailiff do?", "What does the Catch's Bailiff do?", "What does the Kick's Bailiff do?"],
     },
   ],
 };

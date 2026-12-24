@@ -10,10 +10,13 @@ import { changes } from './changes.ts';
 import type { TrickMark } from './ui.ts';
 import { batches } from './batches.ts';
 import { clockRig } from './clock.ts';
+import { giantRig } from './giant.ts';
 import * as T from 'three';
 import { asked } from '../spot-play.ts';
 import { GUNS_SHOWN } from '../../mechanics/line/spots-bosses.ts';
 import { buildAt, weather, finish, group, box, egg, loft, rod, ring, both, v, type Pt, type XY } from './materials.ts';
+import { DECK, PERCH } from './aboard.ts';
+import { TURNS_OVER } from './plays.ts';
 import { payWagon } from './world.ts';
 import { P, random, step as defaultStep, type Step } from './palette.ts';
 import { human } from './heads.ts';
@@ -29,7 +32,7 @@ import { TALL, TREADS, type Stance } from './tricks.ts';
  * Wheels wears a short shawl, with an upright cart at her side.
  */
 export const aliases: Record<string, string> = {
-  holder: 'receiver', brother_right: 'brother', mentor: 'wheels', hero: 'scuff', player: 'scuff', grimshaw: 'levy',
+  holder: 'receiver', brother_right: 'brother', mentor: 'wheels', hero: 'scuff', player: 'scuff',
 };
 const dyes: Record<string, number> = { scuff: P.teal, wheels: P.sulphur, levy: P.drab };
 
@@ -50,7 +53,7 @@ function wagonRig(step: Step) {
     hull.position.y = -.5 + rests(-z)/198;
     hull.position.x = .03*h*(1-over) - 104*Math.sin(down)/198;
     cannon.position.x = kick*31;
-    cannon.rotation.z = -.125+.22*kick-.23*h+.02*Math.sin(t*1.31)+.55*Math.max(0,over*3-2);
+    cannon.rotation.z = -.125+.22*kick-.23*h+.02*Math.sin(t*1.31)-.8*Math.max(0,over*3-2);
     chest.show(t, over);
     side.show(t, kick);
   };
@@ -63,10 +66,13 @@ function wagonRig(step: Step) {
   if(step==='beyond') finish(root,0,step);
   batches(hull,[cannon,...chest.joints,...side.joints],true);
   group(cannon,-182,0,0).name='muzzle';
+  // Where its colonel stands in it, up to his shins in the hatch before the gun; and where he sits once that end of it is up (aboard.ts).
+  group(hull,8,144,24).name=DECK;
+  group(hull,-84,112,44).name=PERCH;
   return { root, pose, animate, plays: (name: string) => name === DIE };
 }
 /** When it goes, and when it is down, of its end: the two knocks of `boss.falls` (audio/patches.ts; beats.tsx `END`). */
-const GOES = .4, LIES = .686;
+const { from: GOES, lies: LIES } = TURNS_OVER;
 /** How far a thing leaned over to its right has to be lifted for the lowest of it to lie on the ground it stood on, by the angle in radians. */
 function restsOn(hull: T.Group): (angle: number) => number {
   const STEPS = 48, most = Math.PI/2, low = new Array<number>(STEPS+1).fill(0), at = new T.Vector3(), into = new T.Matrix4();
@@ -145,6 +151,8 @@ function strongbox(hull: T.Object3D) {
   // Laid like a roof's tiles from the top down, each a little askew, over the whole of its front.
   const plates = Array.from({ length: PLATES }, (_, i) => {
     const at: XY = [[-46, 128], [0, 132], [46, 127], [-25, 92], [24, 94], [-62, 88], [63, 90]][i]! as XY, g = new T.Group(); g.name = 'armour'; front.add(g);
+    // At its place while none of it is to be seen, too: how high the wagon stands is measured by all it has.
+    g.position.set(at[0], at[1], 9);
     const w = 47+r()*5, h = 43+r()*4;
     box(g, i%3 === 1 ? P.steel : P.iron, 0, 0, 0, w, h, 5); box(g, P.edge, 0, h/2-1.4, 1, w-3, 1.6, 4.6);
     for (const x of [-1, 1]) for (const y of [-1, 1]) egg(g, P.nickel, x*(w/2-6), y*(h/2-6), 3, 2.6, 2.6, 2);
@@ -189,6 +197,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
   if(name==='brother') return brother(key, raw !== name);
   if (raw === 'pay_wagon') return wagonRig(step);
   if (raw === 'town_clock') return clockRig(tips);
+  if (raw === 'giant') return giantRig(key);
   if (isBelow(name)) return belowRig(key, name, rank);
   if (isParty(name)) return partyRig(key, name, rank, step);
   const id = dyes[name] !== undefined ? name : 'plain';

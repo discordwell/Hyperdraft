@@ -93,7 +93,7 @@ const KNOWN: Readonly<Record<string, string>> = {
 /** A word said to somebody who knows none of the others. */
 const PLAIN: OwnEntries["plain"] = {
   ...KNOWN,
-  hard: "From Act 2 on all have more health and hit harder. Elites and bosses have more from the start, others come a turn sooner, leads go cold a day sooner, and you heal less. It pays the same.",
+  hard: "From Act 2 on they hit harder and the steps ask for more. Hard cases and bosses have more health, others come a turn sooner, leads go cold a day sooner, and you heal less. It pays the same.",
   grit: "Every hit does that much more damage, until the fight is over. They can have it, too.",
   exposed: "Every hit on whoever has it does half as much again. It wears off, a turn at a time.",
   shaken: "Whoever has it hits a third less hard. It wears off, a turn at a time.",
@@ -539,6 +539,8 @@ const SHOWS: OwnEntries["shows"] = {
 };
 
 export const entries: OwnEntries = {
+  // A blow's sign is named after what it draws.
+  signLooks: Object.fromEntries(BLOWS.map((sign) => [sign, sign])),
   say: {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: "dollars",
     acts: content.acts.map((a) => ({ name: a.name, ground: `bg/act/${a.act}` })),
@@ -572,6 +574,7 @@ export const entries: OwnEntries = {
   asks: {
     "t:block": ["armour", "armor", "shield", "defence"], "t:grit": ["strength", "more damage"], "t:exposed": ["vulnerable"], "t:shaken": ["weak"], "t:bleeding": ["poison", "bleed"], "t:exhaust": ["exile", "remove from the fight"], "t:pocket": ["retain", "keep a card"], "t:energy": ["mana"], "t:habit": ["power"],
     "t:rest": ["campfire", "heal"], "t:elite": ["hard fight"], "t:fence": ["buy", "pawnshop", "merchant"], "t:gold": ["dollars", "coins"], "t:spend": ["discard for a symbol", "symbol", "put on the case"], "t:step": ["objective", "goal", "circles"], "t:wild": ["diamond", "joker"], "t:scry": ["look at the deck"], "t:rival": ["red boxes", "timer"],
+    "t:favor": ["favor"], "t:incoming": ["broken heart"], "t:undo": ["take back", "how do I undo"],
   },
   beside: BESIDE,
   pairsBy: PAIRS,

@@ -155,7 +155,8 @@ export function rollFrom<T>(run: RunState, key: RngKey, pool: readonly T[], id: 
  */
 export function rollShuffle(run: RunState, key: RngKey, uids: readonly CardUid[]): CardUid[] {
   const forced = run.forced[key];
-  if (forced === undefined) {
+  if (forced === undefined || forced.forced === "first") {
+    const first = (uid: CardUid): number => { const at = forced === undefined ? -1 : forced.uids.indexOf(uid); return at === -1 ? Infinity : at; };
     const shared = hash32(run.seed, key, 0);
     const pile = uids.map((uid) => {
       const card = run.deck[uid];
@@ -163,7 +164,8 @@ export function rollShuffle(run: RunState, key: RngKey, uids: readonly CardUid[]
       return { uid, origin: card.origin, roll: itemsRoll(shared, card.origin) };
     });
     // Lower roll first, the lower origin on a tie, as `byItemRoll` orders.
-    return pile.sort((a, b) => a.roll - b.roll || (a.origin < b.origin ? -1 : a.origin > b.origin ? 1 : 0)).map((c) => c.uid);
+    pile.sort((a, b) => a.roll - b.roll || (a.origin < b.origin ? -1 : a.origin > b.origin ? 1 : 0));
+    return (forced === undefined ? pile : pile.sort((a, b) => (first(a.uid) === first(b.uid) ? 0 : first(a.uid) - first(b.uid)))).map((c) => c.uid);
   }
   if (forced.forced !== "order") throw new Error(`forced roll ${key} is a ${forced.forced}, not a shuffle order`);
   const byUid = (a: CardUid, b: CardUid) => a - b;

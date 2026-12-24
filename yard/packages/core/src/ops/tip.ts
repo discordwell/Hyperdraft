@@ -9,8 +9,8 @@
 import type { OpModule } from "../rules.ts";
 import { gainGold } from "../run/rewards.ts";
 import { TIP_GOLD, tipLead, tipPays } from "../run/leads.ts";
-import { voiceOf } from "../text/grammar.ts";
-import { sumSaid, wordsOf } from "../text/words.ts";
+import { article, voiceOf } from "../text/grammar.ts";
+import { hardFight, sumSaid, wordsOf } from "../text/words.ts";
 
 export const tip: OpModule<"tip"> = {
   execute(_op, _ctx, es) {
@@ -22,6 +22,7 @@ export const tip: OpModule<"tip"> = {
     const it = voiceOf(tc) === "it";
     const es = tc.combat?.es;
     if (es !== undefined && tipPays(es.game, es.run) === null) return `${it ? "gives" : "gain"} ${sumSaid(wordsOf(es.game), TIP_GOLD)}`;
-    return `${it ? "gives" : "get"} a hot tip: an elite lead tomorrow, for one day`;
+    const hard = hardFight(wordsOf(tc.game));
+    return `${it ? "gives" : "get"} a hot tip: ${hard === undefined ? "an elite lead" : article(hard)} tomorrow, for one day`;
   },
 };

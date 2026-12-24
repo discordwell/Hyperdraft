@@ -15,7 +15,7 @@
 //
 // Pure: the same box, foes and place give the same layout.
 
-import { raisesOf } from "../bodies.ts";
+import { raisesOf, topOf } from "../bodies.ts";
 import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { HandRules } from "../hand-row.ts";
@@ -112,9 +112,10 @@ function phoneLine(box: DesignBox): FightLayout["line"] {
 
 /**
  * How a phone's hand lies (../hand-row.ts): a card is too small for its words there, so each is told by its cost, its
- * picture, its name and its signs (../hand-slim.tsx), and one pressed or picked up is `large`, whole, over the row's foot.
+ * picture, its name and its signs (../hand-slim.tsx), and one pressed or picked up is `large`, whole, over the row's foot. The others may then show a
+ * fifth less than at rest, so that at rest five of them stand as wide as drawn (the owner's sheet, 2026-12-24: step 93).
  */
-export const phoneRow = (card: { readonly w: number }, large: number): HandRules => ({ most: card.w, whole: Number.POSITIVE_INFINITY, sight: PHONE.tap, gap: PHONE.gap, lap: 8, grows: 1, large });
+export const phoneRow = (card: { readonly w: number }, large: number): HandRules => ({ most: card.w, whole: Number.POSITIVE_INFINITY, sight: PHONE.tap, gap: PHONE.gap, lap: 8, grows: 1, large, gives: 0.8 });
 
 // ---- the foes on the set ----------------------------------------------------------------------------------------------------
 
@@ -284,10 +285,10 @@ const hasEnds = (place: FightPlace): boolean => SET[place].perches.length === 2 
 
 /** The least Scuff is drawn on a phone, as a share of the box's height: a fourteenth, beside a boss twice her height. */
 export const LEAST_HERO = 1 / 14;
-/** The least the tallest of a fight's foes is, up to three of them. */
+/** The least the tallest of a fight's foes is, up to three of them, with who stands on him. */
 const LEAST_FOE = 1 / 7;
 /** Whose face is the fight: as large as the page has room for up to so much of its height, and what he does beside him, so far from his middle in shares of his height. Velvet stands last, on her perch: what she does is on the side nobody stands on. */
-const FACES: Readonly<Record<string, { readonly high: number; readonly side: number }>> = { town_clock: { high: 0.32, side: 0.3 }, prizefighter: { high: 0.32, side: 0.3 } };
+const FACES: Readonly<Record<string, { readonly high: number; readonly side: number }>> = { town_clock: { high: 0.32, side: 0.3 }, giant: { high: 0.27, side: 0.3 }, prizefighter: { high: 0.32, side: 0.3 } };
 
 function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, perch: Perched, /** Whoever stands under the signs at the page's corner: his intent is under them. */ low: ReadonlySet<number>): FightLayout {
   const { w: W, h: H } = box.size;
@@ -320,7 +321,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const under = (top: (uid: number) => number): number => foes.reduce((a, f) => Math.min(a, (contactOf(f.uid) - top(f.uid) - stage.y) / (scale.get(f.uid)! * crest.get(f.uid)!)), Math.max(1, hero.y - TOP.foot));
   let u = Math.max(
     under((uid) => over(uid) + (asking.has(uid) ? OVER_HORNS : 0)),
-    Math.min(Math.max(LEAST_HERO, LEAST_FOE / Math.max(...foes.map((f) => scale.get(f.uid)!)), ...foes.map((f) => (FACES[f.enemy]?.high ?? 0) / scale.get(f.uid)!)) * H + 1, under((uid) => (low.has(uid) ? underCorner(W, true) : 0))),
+    Math.min(Math.max(LEAST_HERO, LEAST_FOE / Math.max(...foes.map((f) => scale.get(f.uid)! * Math.max(1, topOf(f.enemy) ?? 1))), ...foes.map((f) => (FACES[f.enemy]?.high ?? 0) / scale.get(f.uid)!)) * H + 1, under((uid) => (low.has(uid) ? underCorner(W, true) : 0))),
   );
   const rooms = foes.reduce((a, f) => a + scale.get(f.uid)! * wide(f.uid), 0);
   if (rooms > 0) {

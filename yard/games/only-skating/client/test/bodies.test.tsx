@@ -765,6 +765,7 @@ describe("the bodies out of files", () => {
   });
 
   // Regression (filmed 2026-12-24): his train and his broken rod went a twentieth of his height into the floor, so that he was laid that far over it, on nothing.
+  // Regression (filmed 2026-12-24): where he keeps it over his arm, to get up again, the end of his train stood up on its edge, a quarter of his height over the floor, and swung round him so.
   it("lets Lord Alabaster go down on his knees and hands with his train and his rod on the floor, for good and to get up again", async () => {
     const row = WHOSE["lord"]!, body = BODIES[row.body] as Extract<Body, { readonly falls: unknown }>;
     for (const back of [false, true]) {
@@ -772,6 +773,8 @@ describe("the bodies out of files", () => {
       for (const ms of [120, 300, 450, 600, 800, 1000, 1400, 5000]) {
         animate(1 + ms / 1000, 0, 0, null, { struck: null, walked: null, felled: { ms, left: 1, ...(back ? { back: true, again: true } : {}) } });
         expect(groundReach(root)!.low, `${back ? "to get up again" : "for good"}, ${ms} ms`).toBeGreaterThan(-0.03);
+        const ends = meshesOf(root).flatMap((m) => Array.from({ length: Math.ceil(m.geometry.getAttribute("position").count / 3) }, (_, i) => i * 3).flatMap((i) => (/^hang-trainl/.test(holderOf(m, i)) ? [cornerOf(m, i, new Vector3()).y] : [])));
+        if (ms > 500) expect(Math.max(...ends), `the end of his train, ${ms} ms`).toBeLessThan(0.06);
       }
     }
   });
@@ -782,7 +785,7 @@ describe("the bodies out of files", () => {
       const body: Body = BODIES[row.body];
       if (body.posed || body.falls !== "lets") continue;
       const strikes = { ...STRIKES, ...body.strikes }, of = (cast: Cast, name: string): number => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3()).y, high = (cast: Cast): number => of(cast, "fist1") - of(cast, "sleeve1");
-      for (const ready of [undefined, ...Object.keys(body.strikes)]) for (const back of [false, true]) {
+      for (const ready of [undefined, ...Object.keys(body.strikes ?? {})]) for (const back of [false, true]) {
         const cast = stand(await read(row.body), { height: 1, ground: 0, turn: -33, falls: body.falls, goes: body.goes, strikes }), told = { struck: null, walked: null, ...(ready === undefined ? {} : { ready }) };
         for (let i = 0; i < 40; i++) cast.animate(1 + i * 0.02, 0, 0, null, told);
         settle(cast.root);
@@ -848,7 +851,7 @@ describe("the bodies out of files", () => {
     expect(bodiesAhead([stop("s", larder)], { s: true }, 2).slice(0, 2)).toEqual(["scuff", "brute"]);
     expect(bodiesAt("larder")).toEqual(["scuff", "brute"]);
     // A debt's Bailiff may step into any of them; from Act 1 on, those of Act 2 come last.
-    expect(bodiesAhead([], {}, 1)).toEqual(["scuff", "bailiff", "trooper", "attendant", "knight", "captain", "brute", "crawler", "cook"]);
+    expect(bodiesAhead([], {}, 1)).toEqual(["scuff", "bailiff", "trooper", "attendant", "grimshaw", "knight", "captain", "brute", "crawler", "cook"]);
     expect(bodiesIn("a3_early")).toEqual(["scuff", "bailiff"]);
   });
 

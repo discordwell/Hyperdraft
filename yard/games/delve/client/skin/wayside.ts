@@ -2,16 +2,17 @@
 // the thing itself). Each is painted whole on the act's own ground, as the bunk is (bunkhouse.ts): what can be had there on
 // its own spot, side by side, and at the right the road that goes on. In texels, as world.ts.
 
-import { INK as I } from "../skin.tsx";
+import { INK as I, LIGHT } from "../skin.tsx";
 import type { Place } from "../shape.tsx";
 import { card, type Glow, type Rooms } from "./bunkhouse.ts";
 import { fir, groundAt, heights, land, room, type Lamps } from "./land.ts";
+import { rimOf } from "./paint.ts";
 import { villager } from "./portraits.ts";
 import { noise, type Grain, type Kind, type Raster } from "./voxels.ts";
 import { night, yard } from "./world.ts";
 
-/** The events that are painted so, by their ids (content/events.ts). */
-const STOPS = ["bench", "cottage", "tinker", "melt", "camp"] as const;
+/** The events that are painted so, by their ids (content/events.ts): every one that is not dug. */
+const STOPS = ["bench", "cottage", "tinker", "melt", "camp", "cups"] as const;
 export type Stop = (typeof STOPS)[number];
 export const stopOf = (id: string): Stop | null => STOPS.find((s) => s === id) ?? null;
 
@@ -38,11 +39,16 @@ const unit = (h: number, { pitch, foot }: Rooms): number => Math.max(1,Math.floo
 /** From the page's foot to the top of what stands there, in texels, on a page `h` high. */
 export const topOf = (h: number, rooms: Rooms): number => rooms.foot+HIGH*unit(h,rooms);
 
+/** How far left of its spot's corner each of a place's things begins, in units, so that it stands in the middle of its share of the page, over its signs: what stands deep in the picture reaches right of where it begins. */
+const BEGINS: Readonly<Record<Stop, readonly [number, number, number]>> = { cottage: [10,12,0], bench: [6,1,0], tinker: [3,4,0], camp: [5.5,3.5,0], cups: [4.5,6,0], melt: [3,7,0] };
 /** Where the spots stand on the ground, each in the middle of its share of the page and a step back from the one before it, so all are at one height. */
-const stands = (w: number, h: number, rooms: Rooms) => {
+const stands = (stop: Stop, w: number, h: number, rooms: Rooms) => {
   const { left, pitch, foot } = rooms, u = unit(h,rooms);
-  return [0,1,2].map((i) => groundAt({ w },left+i*pitch+(pitch*.95-LONG*u)/2,foot+LONG*u/4,1));
+  return BEGINS[stop].map((back, i) => groundAt({ w },left+i*pitch+(pitch*.95-LONG*u)/2-back*u,foot+LONG*u/4,1));
 };
+
+/** What reaches out before its spot is set so far back, that the signs under it cover none of it. */
+const SET_BACK = 5;
 
 /** A stone with its corners off. */
 function stone(put: Put, a: number, b: number, c: number, w: number, h: number, d: number, ink: string, light = 0) {
@@ -129,8 +135,8 @@ function bench(puts: readonly [Put, Put], glow: Glows, sold: number | null) {
 
 /** Where what one pays for the choice of the spot `took` goes at a stop, on a page `w` by `h`: its middle in texels from the page's left and top, and how wide it is. */
 export function paidAt(stop: Stop, took: number | null, w: number, h: number, rooms: Rooms) {
-  const [spot, a, b, c] = stop === "melt" ? (took === 0 ? [0,11,13,1] as const : [1,12,16,3] as const) : stop === "tinker" ? [1,-3.5,3.5,-5] as const : [1,-3,10.75,-5.25] as const;
-  const u = unit(h,rooms), at = stands(w,h,rooms)[spot]!, along = at.x+a*u, deep = at.z+c*u;
+  const [spot, a, b, c] = stop === "melt" ? (took === 0 ? [0,11,13,1] as const : [1,12,16,3+SET_BACK] as const) : stop === "cups" ? [1,5.5,3.5,-2.5] as const : stop === "tinker" ? [1,-3.5,3.5,-5] as const : [1,-3,10.75,-5.25] as const;
+  const u = unit(h,rooms), at = stands(stop,w,h,rooms)[spot]!, along = at.x+a*u, deep = at.z+c*u;
   return { x: Math.floor(w/2)+along+deep*5/8, y: h-(b*u-along/4+deep/2), w: 3*u };
 }
 /** How high a trestle's top stands over the page's foot, in texels: where what she bought is seen first. */
@@ -189,18 +195,24 @@ export function tin(put: Put, open: boolean) {
 /** The heaps are set back so far, and in the second the tin lies there, and stands there once it is open. */
 const BACK = 12, SHUT = [9,3.5,0] as const, OPEN = [9,0,-5] as const;
 
-/** Where things are dug there, on a page `w` by `h`, in texels from its left and its top: the stones before the anvil, the tin's foot in the heap and where it is set down, and her feet before the heap `i` as she stands at `x`. */
-export function digSpots(w: number, h: number, rooms: Rooms) {
-  const u = unit(h,rooms), at = stands(w,h,rooms);
+/** Where a point of a stop's things is seen on a page `w` by `h`, in texels from its left and its top: `seen`, by its spot and its place there; and `floor`, her feet as she stands at `x`, `c` units into the spot `i`. */
+function seenOn(stop: Stop, w: number, h: number, rooms: Rooms) {
+  const u = unit(h,rooms), at = stands(stop,w,h,rooms);
   const seen = (i: number, a: number, b: number, c: number) => {
     const along = at[i]!.x+a*u, deep = at[i]!.z+c*u;
     return { x: Math.floor(w/2)+along+deep*5/8, y: h-(b*u-along/4+deep/2) };
   };
-  const floor = (i: number, x: number) => {
-    const deep = at[i]!.z+7*u;
+  const floor = (i: number, x: number, c: number) => {
+    const deep = at[i]!.z+c*u;
     return h-(deep/2-(x-Math.floor(w/2)-deep*5/8)/4);
   };
-  return { unit: u, anvil: seen(0,14,7,BACK-2), tin: seen(1,SHUT[0]+6,SHUT[1],BACK+SHUT[2]), sets: seen(1,OPEN[0]+6,OPEN[1],BACK+OPEN[2]), floor };
+  return { unit: u, seen, floor };
+}
+
+/** Where things are dug there, on a page `w` by `h`: the stones before the anvil, the tin's foot in the heap and where it is set down, and her feet before the heap `i` as she stands at `x`. */
+export function digSpots(w: number, h: number, rooms: Rooms) {
+  const { unit: u, seen, floor } = seenOn("cottage",w,h,rooms);
+  return { unit: u, anvil: seen(0,14,7,BACK-2), tin: seen(1,SHUT[0]+6,SHUT[1],BACK+SHUT[2]), sets: seen(1,OPEN[0]+6,OPEN[1],BACK+OPEN[2]), floor: (i: number, x: number) => floor(i,x,7) };
 }
 
 /** The cottage's two heaps: what it stood on and had over it, and in each the thing that can be had. `how` it went with the one she tried. */
@@ -302,12 +314,63 @@ function tinker(r: Raster, puts: readonly [Put, Put], at: { readonly x: number; 
   villager("tinker",true).place(r,at.x+Math.round(4*u),10,at.z+Math.round(5*u));
   chest(from(puts[1],19,0,-1),took === 1);
   crook(from(puts[1],26,0,9),30,glow[1]);
-  // The bowl for his pay.
-  const bowl = from(puts[1],-6.5,0,-7);
-  bowl(1,0,1,4,1,4,I.brass,"steel",-1);
-  bowl(0,1,0,6,2,6,I.brass,"steel",1);
-  bowl(1,3,1,4,.25,4,I.soot,"rock",-6);
-  bowl(2,3,2,1.5,.5,1.5,I.gold,"glass",2);
+  bowl(from(puts[1],-6.5,0,-7));
+}
+
+/** The bowl for his pay. */
+function bowl(put: Put) {
+  put(1,0,1,4,1,4,I.brass,"steel",-1);
+  put(0,1,0,6,2,6,I.brass,"steel",1);
+  put(1,3,1,4,.25,4,I.soot,"rock",-6);
+  put(2,3,2,1.5,.5,1.5,I.gold,"glass",2);
+}
+
+// ---- the tinker's cups -------------------------------------------------------------------------------------------------
+
+/** One of his cups: on its mouth, as he sets it down, or turned `up`, with nothing in it. */
+function cup(put: Put, up: boolean) {
+  const rings = [[10,2,9,I.brass],[8.5,3.5,7.5,I.gold],[7,3.5,6,I.gold],[4.5,1.5,4,I.brass]] as const;
+  let b = 0;
+  for (const [w,h,d,ink] of up ? [...rings].reverse() : rings) {
+    put((10-w)/2,b,(9-d)/2,w,h,d,ink,"steel",ink === I.gold ? 1 : 0);
+    b += h;
+  }
+  if (up) put(1,b,1,8,.25,7,I.soot,"rock",-8);
+}
+
+/** His best piece, whatever it is: tied up in the bundle every keepsake's sign is. */
+function bestPiece(put: Put) {
+  put(0,0,0,9,6.5,7,I.scarf,"weave");
+  put(1,6.5,1,7,1,5,I.scarf,"weave",1);
+  put(3.25,7.5,2.25,2.5,1.5,2.5,I.scarf,"weave",-3);
+  put(.75,8.5,2.5,3,2.5,1.5,I.scarf,"weave",2);
+  put(5.25,8.5,2.5,3,2.5,1.5,I.scarf,"weave",2);
+  for (const [a,b] of [[1.25,4],[4,1.25],[6.5,3.75],[3.75,5]] as const) put(a,b,-.25,1.25,1.25,.25,I.paper,"weave",1);
+}
+
+/** Two cups and one stone on his rug, before a cloth he has hung up so that they are looked at, and beside him on a cushion the best piece he has. Once she has bet, the cup she took is turned up: the stone lay under it, or under the other. */
+function cups(r: Raster, puts: readonly [Put, Put], at: { readonly x: number; readonly z: number }, u: number, glow: Glows, took: number | null, how: How) {
+  const [rug, by] = puts, won = took !== null && how === "well", lost = took !== null && how === "ill";
+  crook(from(rug,-2,0,14),33,glow[0]);
+  for (const a of [1,25.5]) rug(a,0,13,1.5,24,1.5,I.wood,"grain",-1);
+  rug(-.5,24,12.75,29,1.5,2,I.oak,"grain",1);
+  rug(2.5,5,13,23,19,1,I.wine,"weave",-2);
+  for (const b of [6,21.5]) rug(2.5,b,12.75,23,1,.25,I.gold,"weave",-1);
+  rug(0,0,-2,27,.5,14,I.hot,"weave");
+  for (const c of [-2,11]) rug(0,.5,c,27,.25,1,I.gold,"weave");
+  cup(from(rug,1.5,.5,won || lost ? 4.5 : 2),won || lost);
+  cup(from(rug,15,.5,lost ? 4.5 : 2),lost);
+  rug(won ? 5.5 : lost ? 18 : 11,.5,won || lost ? -.75 : -1.75,4,3.5,4,I.bluesilver,"glass",2);
+  if (won && took === 0) for (const [a,c] of [[1.5,-1],[3,1.5],[10.5,-1.5],[12,1.5],[9.5,.75]] as const) rug(a,.5,c,1.75,.5,1.75,I.gold,"glass",2);
+  villager("tinker",true).place(r,at.x+Math.round(4*u),10,at.z+Math.round(5*u));
+  const stand = from(by,18.5,0,-1);
+  stand(1,0,1,10,6,8,I.bark,"grain",-1);
+  stand(0,6,0,12,.75,10,I.oak,"end",1);
+  stand(.5,6.75,.75,11,2,8.5,I.wine,"weave",2);
+  for (const a of [.25,10.75]) stand(a,7.25,.5,1,1,1,I.gold,"steel",1);
+  if (!(won && took === 1)) bestPiece(from(stand,1.5,8.75,1.5));
+  crook(from(by,26,0,9),30,glow[1]);
+  bowl(from(by,2.5,0,-4.5));
 }
 
 // ---- the lit forge ------------------------------------------------------------------------------------------------------
@@ -369,11 +432,11 @@ function crucible(put: Put, glow: Glow, poured: boolean) {
 /** The forge somebody left lit: the furnace for a card, the pot for gold. */
 function melt(puts: readonly [Put, Put], lives: LivesAt, glow: Glows, took: number | null) {
   furnace(puts[0],glow[0],took === 0);
-  crucible(from(puts[1],2),glow[1],took === 1);
-  crook(from(puts[1],-1,0,12),27,glow[1]);
+  crucible(from(puts[1],2,0,SET_BACK),glow[1],took === 1);
+  crook(from(puts[1],-1,0,12+SET_BACK),27,glow[1]);
   lives(0,"fire",4,5,4,16,11,8);
   lives(0,"smoke",9,42,7.5,6,1.5,3);
-  lives(1,"fire",7,1.5,2,13,5,3);
+  lives(1,"fire",7,1.5,2+SET_BACK,13,5,3);
 }
 
 // ---- the old camp ------------------------------------------------------------------------------------------------------
@@ -409,6 +472,26 @@ function leanTo(put: Put, glow: Glow, slept: boolean, ill: boolean) {
   put(19.5,17,-2.25,4,1,4,I.brass,"steel");
 }
 
+/** The pan on its hook: its face is to the page, a rim, the bottom it has inside, where the light is on it, and its long handle. */
+export function pan(put: Put) {
+  const across = (r: number, b: number): number => Math.round(Math.sqrt(Math.max(0,r*r-(b+.5)**2))*2)/2;
+  for (let b=-7;b<7;b++) {
+    const rim = across(7.25,b), floor = across(5.5,b);
+    put(13-rim,10+b,2,2*rim,1,2.5,I.stone,"rock",b > 3 ? 1 : b < -4 ? -3 : -1);
+    if (floor > 0) put(13-floor,10+b,1.75,2*floor,1,.25,I.soot,"rock",b > 1 ? -7 : -5);
+    if (floor > 3 && b > -4 && b < 3) put(13-floor+1,10+b,1.5,1,1,.25,I.stone,"rock",-3);
+  }
+  put(12,17,2.25,2,6,1.25,I.stone,"rock");
+}
+
+/** The camp's fire stands so far left of its spot. */
+const FIRE_AT = -1;
+/** Where she takes things at the camp, on a page `w` by `h`: the top of the pan's handle on its hook, the middle of the bedroll, and her feet before the spot `i` as she stands at `x`. */
+export function campSpots(w: number, h: number, rooms: Rooms) {
+  const { unit: u, seen, floor } = seenOn("camp",w,h,rooms);
+  return { unit: u, hook: seen(1,13+FIRE_AT,23,2+SET_BACK), bed: seen(0,14,4,SET_BACK-1), floor: (i: number, x: number) => floor(i,x,i === 0 ? SET_BACK-8 : SET_BACK-3) };
+}
+
 /** The ash of a fire long cold in its ring, the pan hung over it, and the lamp with no light in it. `gone`: she carries the pan. */
 function coldFire(put: Put, gone: boolean) {
   for (const [a,c] of [[1,-2],[4,-6],[9,-8],[15,-8],[20,-5],[22,-1],[3,3],[9,5],[15,5],[20,3]] as const) stone(put,a,0,c,4.5,2+noise(a,c,5)%3*.5,4,I.stone,-1-a%2);
@@ -424,17 +507,7 @@ function coldFire(put: Put, gone: boolean) {
   put(-3,26,3.25,33,1.5,1.5,I.oak,"grain",1);
   put(12.5,23,2.5,1,4.5,1,I.iron,"steel",1);
   put(12.5,22.5,1.5,1,1,1.75,I.iron,"steel",2);
-  if (!gone) {
-    // Its face is to the page: a rim, the bottom it has inside, where the light is on it, and its long handle.
-    const across = (r: number, b: number): number => Math.round(Math.sqrt(Math.max(0,r*r-(b+.5)**2))*2)/2;
-    for (let b=-7;b<7;b++) {
-      const rim = across(7.25,b), floor = across(5.5,b);
-      put(13-rim,10+b,2,2*rim,1,2.5,I.stone,"rock",b > 3 ? 1 : b < -4 ? -3 : -1);
-      if (floor > 0) put(13-floor,10+b,1.75,2*floor,1,.25,I.soot,"rock",b > 1 ? -7 : -5);
-      if (floor > 3 && b > -4 && b < 3) put(13-floor+1,10+b,1.5,1,1,.25,I.stone,"rock",-3);
-    }
-    put(12,17,2.25,2,6,1.25,I.stone,"rock");
-  }
+  if (!gone) pan(put);
   put(28,0,-6,5,1.5,5,I.brass,"steel",-1);
   put(28.5,1.5,-5.5,4,5,4,I.wine,"glass",-3);
   put(28,6.5,-6,5,1.25,5,I.brass,"steel",-1);
@@ -443,8 +516,8 @@ function coldFire(put: Put, gone: boolean) {
 
 // ---- the road ------------------------------------------------------------------------------------------------------------
 
-/** The road on: from before the page to the back of the picture, which is `deep` off; a lamp beside it, and a board that points along it. */
-function road(put: Put, deep: number, place: Place, glow: Glow) {
+/** The road on: from before the page to the back of the picture, which is `deep` off. */
+function road(put: Put, deep: number, place: Place) {
   const [ink, light] = place === "fell" ? [I.oak,-1] as const : [I.stone,-4] as const;
   for (let c=-40;c<deep;c+=4) for (let a=0;a<4;a++) {
     const seed = noise(a,c,4);
@@ -454,6 +527,10 @@ function road(put: Put, deep: number, place: Place, glow: Glow) {
     const seed = noise(a,c,8);
     if (seed%4) stone(put,a+seed%2,0,c+seed%3,2.5,1.5+seed%2,2.5,I.stone,-2);
   }
+}
+
+/** What stands beside it: a lamp, and a board that points along it. */
+function signpost(put: Put, glow: Glow) {
   crook(from(put,2,0,4),31,glow);
   put(-1,17,3,9,4,.75,I.wood,"grain",1);
   put(8,17.5,3,1.5,3,.75,I.wood,"grain",1);
@@ -462,7 +539,7 @@ function road(put: Put, deep: number, place: Place, glow: Glow) {
 
 /** `took`: the choice already taken, by its spot, and `how` it went. */
 export function wayside(stop: Stop, place: Place, w: number, h: number, rooms: Rooms, glow: Glows = ["lit","lit","lit"], took: number | null = null, how: How = "well"): Raster {
-  const u = unit(h,rooms), at = stands(w,h,rooms), deep = Math.max(11,Math.ceil((rooms.foot+18*u)/6));
+  const u = unit(h,rooms), at = stands(stop,w,h,rooms), deep = Math.max(11,Math.ceil((rooms.foot+18*u)/6));
   const lights: NonNullable<Lamps["also"]> = at.flatMap(({ x, z }, i) => glow[i] === "out" ? [] : [[x+(i === 2 ? 7 : 5)*u,20*u,z+(i === 2 ? 0 : 6)*u,(glow[i] === "up" ? 32 : 22)*u] as const]);
   const r = place === "fell" ? land(w,h) : room(place,w,h,false,{ burning: 0, none: true, also: lights },deep);
   const foot = groundAt(r,rooms.left+rooms.pitch*.86-46,rooms.foot+4,1);
@@ -477,24 +554,37 @@ export function wayside(stop: Stop, place: Place, w: number, h: number, rooms: R
       fir(r,x,0,z,i%3 ? 2 : 1.5,i,-4);
     }
   } else r.layer();
-  const puts = at.map(({ x, z }, i): Put => {
+  const on = (to: Raster, only: (i: number) => boolean) => at.map(({ x, z }, i): Put => {
+    if (!only(i)) return () => {};
     const lit = glow[i] === "out" ? -4 : glow[i] === "up" ? 2 : 0;
     return (a,b,c,wide,high,deep,ink,grain = "grain",light = 0) => {
       const box = [x+a*u,b*u,z+c*u,wide*u,high*u,deep*u] as const;
-      r.box(...box,ink,grain,light+lit,Math.abs(Math.round(a+b+c)));
-      if (ink === I.lamp) r.lives("lamp",...box);
+      to.box(...box,ink,grain,light+lit,Math.abs(Math.round(a+b+c)));
+      if (ink === I.lamp) to.lives("lamp",...box);
     };
   }) as [Put, Put, Put];
-  const lives: LivesAt = (i,what,a,b,c,wide,high,far) => { if (glow[i] !== "out") r.lives(what,at[i]!.x+a*u,b*u,at[i]!.z+c*u,wide*u,high*u,far*u); };
-  road(puts[2],(12*(deep+1)-at[2]!.z+at[2]!.x/2)/u,place,glow[2]);
-  if (stop === "cottage") {
-    print(r,foot.x,foot.z);
-    cottage([puts[0],puts[1]],glow,took,how);
-  } else if (stop === "tinker") tinker(r,[puts[0],puts[1]],at[1]!,u,glow,took);
-  else if (stop === "melt") melt([puts[0],puts[1]],lives,glow,took);
-  else if (stop === "camp") {
-    leanTo(puts[0],glow[0],took === 0,how === "ill");
-    coldFire(from(puts[1],-1),took === 1);
-  } else bench([puts[0],puts[1]],glow,took);
-  return r.contact();
+  const things = (to: Raster, only: (i: number) => boolean) => {
+    const [first, second, last] = on(to,only), puts = [first,second] as const;
+    const lives: LivesAt = (i,what,a,b,c,wide,high,far) => { if (glow[i] !== "out") to.lives(what,at[i]!.x+a*u,b*u,at[i]!.z+c*u,wide*u,high*u,far*u); };
+    signpost(last,glow[2]);
+    if (stop === "cottage") cottage(puts,glow,took,how);
+    else if (stop === "tinker") tinker(to,puts,at[1]!,u,glow,took);
+    else if (stop === "cups") cups(to,puts,at[1]!,u,glow,took,how);
+    else if (stop === "melt") melt(puts,lives,glow,took);
+    else if (stop === "camp") {
+      leanTo(from(first,0,0,SET_BACK),glow[0],took === 0,how === "ill");
+      coldFire(from(second,FIRE_AT,0,SET_BACK),took === 1);
+    } else bench(puts,glow,took);
+  };
+  road(on(r,() => true)[2],(12*(deep+1)-at[2]!.z+at[2]!.x/2)/u,place);
+  if (stop === "cottage") print(r,foot.x,foot.z);
+  things(r,() => true);
+  r.contact();
+  const answers = (i: number): boolean => glow[i] === "up";
+  if (!glow.some((_, i) => answers(i))) return r;
+  // Pointed at, each catches the light on its edge, one block wide, as a foe does (paint.ts `rimOf`; as asked, 2026-12-24: "with the same lit edge as every other press in this game").
+  const alone = land(w,h);
+  things(alone,answers);
+  rimOf(alone,LIGHT[place]).pixels.forEach((ink, i) => { if (ink) r.pixels[i] = ink; });
+  return r;
 }
