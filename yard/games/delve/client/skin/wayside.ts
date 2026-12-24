@@ -7,7 +7,7 @@ import type { Place } from "../shape.tsx";
 import { card, type Glow, type Rooms } from "./bunkhouse.ts";
 import { fir, groundAt, heights, land, room, type Lamps } from "./land.ts";
 import { villager } from "./portraits.ts";
-import { noise, type Grain, type Lives, type Raster } from "./voxels.ts";
+import { noise, type Grain, type Kind, type Raster } from "./voxels.ts";
 import { night, yard } from "./world.ts";
 
 /** The events that are painted so, by their ids (content/events.ts). */
@@ -23,7 +23,7 @@ export type How = "well" | "ill" | "gone";
 type Put = (a: number, b: number, c: number, w: number, h: number, d: number, ink: string, grain?: Grain, light?: number) => void;
 
 /** What lives at a spot, in the spot's own units; nothing where it is dark. */
-type LivesAt = (spot: number, what: Lives["what"], a: number, b: number, c: number, w: number, h: number, d: number) => void;
+type LivesAt = (spot: number, what: Kind, a: number, b: number, c: number, w: number, h: number, d: number) => void;
 
 /** `put`, moved by so much. */
 const from = (put: Put, x: number, y = 0, z = 0): Put => (a,b,c,...of) => put(a+x,b+y,c+z,...of);
