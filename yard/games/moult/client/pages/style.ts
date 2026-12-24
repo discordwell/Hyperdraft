@@ -130,7 +130,7 @@ const TOLD = `
 .m-plate { position: absolute; z-index: 2; color: ${INK.iron}; }
 .m-sheet { position: absolute; inset: 0; }
 .m-told .m-plate { left: calc(96 * var(--u)); right: calc(64 * var(--u)); bottom: calc(34 * var(--u)); height: calc(200 * var(--u)); display: flex; align-items: center; justify-content: space-between; gap: calc(48 * var(--u)); }
-body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-control="rules"], [data-region^="drawer-"]:not([data-region="drawer-settings"]) [data-control="rules"] { display: none; }
+body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-control="rules"], [data-region^="drawer-"]:not([data-region="drawer-settings"]) [data-control="rules"]:not(.m-tab) { display: none; }
 /* What lies under an open drawer is shut to the hand; it does not go pale for that. */
 [inert] .m-page button:not(:disabled) { opacity: 1; }
 .m-told .m-plate[data-bare] { height: calc(56 * var(--u)); justify-content: flex-end; }
@@ -325,7 +325,7 @@ const RULES = `
 const EVENT = `
 .m-event { display: flex; flex-direction: column; align-items: flex-start; padding: calc(44 * var(--u)) calc(72 * var(--u)) calc(24 * var(--u)); gap: calc(28 * var(--u)); overflow-y: auto; }
 .m-event .m-head { box-sizing: border-box; gap: calc(18 * var(--u)); }
-.m-event .m-head p { max-width: none; font-size: max(15px, calc(28 * var(--u))); line-height: 1.32; }
+.m-event .m-head p { font-size: max(15px, calc(28 * var(--u))); line-height: 1.32; }
 .m-event .m-head p b { display: block; margin-bottom: calc(8 * var(--u)); color: ${INK.lobster}; font-weight: 700; }
 `;
 
