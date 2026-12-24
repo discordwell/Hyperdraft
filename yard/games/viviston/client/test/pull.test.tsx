@@ -11,5 +11,6 @@ it("stays taken for as long as the page waits for the next one", () => {
   vi.useFakeTimers(); vi.stubGlobal("document", { documentElement: { hasAttribute: (name: string) => marks.has(name) } });
   rests(2000, free);
   vi.advanceTimersByTime(5000); expect(free).not.toHaveBeenCalled();
-  marks.clear(); vi.advanceTimersByTime(200); expect(free).toHaveBeenCalledOnce();
+  marks.clear(); vi.advanceTimersByTime(1000); expect(free, "the next one is only just coming").not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1000); expect(free).toHaveBeenCalledOnce();
 });

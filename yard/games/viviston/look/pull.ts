@@ -25,10 +25,10 @@ export const meant = (held: Held | null): boolean => held !== null && (held.is =
 const MEANT = 0.66, LIFTS = 0.34, DONE = 320, STAYS = 1700, LOOKS = 100;
 const stop = (e: Event): void => { e.preventDefault(); e.stopPropagation(); };
 
-/** What was taken is at rest again after so many ms, but not while the page waits for what the next one needs: there it looked as if nobody had taken it (asked for so, 2026-12-24). Returns what stops it. */
+/** What was taken is at rest again after so many ms, but not while the page waits for what the next one needs, nor right after it: there it looked as if nobody had taken it (asked for so, 2026-12-24). Returns what stops it. */
 export function rests(ms: number, free: () => void): () => void {
-  let t = setTimeout(function looks() { if (document.documentElement.hasAttribute(WAITS)) t = setTimeout(looks, LOOKS); else free(); }, ms);
-  return () => clearTimeout(t);
+  const looks = (): void => { ms = document.documentElement.hasAttribute(WAITS) ? STAYS : ms - LOOKS; if (ms > 0) t = setTimeout(looks, LOOKS); else free(); };
+  let t = setTimeout(looks, Math.min(ms, LOOKS)); return () => clearTimeout(t);
 }
 
 /** `root`: the page's own element, in which each has an element with its id as `data-deed`, and in that the button that does it. */
