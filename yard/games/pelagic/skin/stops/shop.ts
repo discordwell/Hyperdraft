@@ -1,6 +1,6 @@
 import type { Act } from '../palette.ts'
 import { alive, flat, hangs, moves, part, still, together, type Box, type Own, type Piece, type Way } from '../alive.ts'
-import { at, bubbles, coat, cos, glow, gradient, inked, ledge, line, lit, oval, p, path, ring, round, sequence, shape, sin, stand, standHer, stroke, trail, type At } from '../unknowns/kit.ts'
+import { at, bubbles, coat, cos, drawn, glow, gradient, inked, ledge, line, lit, oval, p, path, ring, round, sequence, shape, sin, stand, standHer, stroke, trail, type At } from '../unknowns/kit.ts'
 import { weed } from '../story/growth.ts'
 import { flecks, rising } from '../story/water.ts'
 import { shines, shrimpAt, tooth, wrasseAt } from './cleaners.ts'
@@ -57,6 +57,9 @@ function mouth(w: number, h: number): readonly At[] {
   const over = upper.filter(([x]) => x < w*.44)
   return [...over,[w/2,h*.004],...across(over),...across(lower).reverse(),[w/2,h*.948],...[...lower].reverse(),upper[0]!]
 }
+/** The arm she puts out for what she wants, and how it lies on its way in between his teeth and all the way in: `x`, and `y` in heights of the picture. */
+const REACHES: Readonly<Record<Act,number>> = { blue: 3, sparks: 3, bottom: 3 }
+const WANTS: readonly (readonly At[])[] = [[[250,.872],[322,.842],[362,.856]],[[256,.868],[346,.822],[432,.806],[462,.782],[444,.768]]]
 type Edge = ReturnType<typeof trail>
 /** The line `out` beyond the edge all the way round, or within it. */
 const beside = (edge: Edge, out: (e: Edge[number]) => number) => edge.map((e,i) => `${i ? 'L' : 'M'}${round(e.x+out(e)*sin(e.turn))} ${round(e.y-out(e)*cos(e.turn))}`).join('') + 'Z'
@@ -93,6 +96,7 @@ export function shopPieces(act: Act, w: number, h: number): readonly (Piece | Ow
     const m = w/2, tongue = shape(`M${m-460} ${h+20}C${m-430} ${y(.89)} ${m-200} ${y(.85)} ${m} ${y(.868)}C${m+200} ${y(.85)} ${m+430} ${y(.89)} ${m+460} ${h+20}Z`,coat(...c.tongue),6) + stroke(`M${m} ${y(.884)}Q${m-8} ${y(.93)} ${m} ${h}`,line(),6,.35)
     /** What she pays with, held up for when they call her; lower where the keepsakes stand over her. */
     const pay = sides ? [[250,.8],[286,.756],[268,.708]] as const : [[236,.842],[272,.826],[270,.8]] as const
+    const her = (wants?: readonly At[]) => standHer(act,150,y(.846),270,{ arms: { [act === 'bottom' ? 5 : 4]: { to: pay.map(([u,v]) => [u,round(v*h)] as const) }, ...(wants ? { [REACHES[act]]: { to: wants, front: true } } : {}) } })
     // It breathes with its mouth open: the lower jaw goes down as the water comes in, and what hangs in the water comes and goes with it.
     const breath: Way = { ms: 6100, ease: 'ease-in-out', about: [m,0], steps: [{},{ at: .42, tall: 1.011, size: 1.0015 },{ at: .54, tall: 1.011, size: 1.0015 },{}] }
     // One of them has pinched it (Codex's idea, 2026-12-23).
@@ -106,11 +110,12 @@ export function shopPieces(act: Act, w: number, h: number): readonly (Piece | Ow
     return [
       still(gradient('skin',[...c.skin]) + path(`M0 0H${w}V${h}H0Z`,'url(#skin)') + c.marks(w,h) +
         `<radialGradient id="maw" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(${m} ${y(.5)}) scale(${round(w*.54)} ${round(h*.62)})"><stop offset=".45" stop-color="${c.maw[0]}"/><stop offset=".78" stop-color="${c.maw[1]}"/><stop offset="1" stop-color="${c.maw[2]}"/></radialGradient>${clip}` +
-          path(beside(edge,() => 24),'url(#maw)') + `<g clip-path="url(#in)">${folds}</g>`),
+          path(beside(edge,e => e.y < h*.3 ? 3 : 24),'url(#maw)') + `<g clip-path="url(#in)">${folds}</g>`),
       ...gaps.flatMap((box,i) => together(c.drifts(box,i),drawnIn(i ? -1 : 1))),
       // Its tongue lies still but for a swallow now and then, when a feeler has tickled it.
       moves(`${clip}<g clip-path="url(#in)">${tongue}</g>`,[m-480,y(.8),960,h-y(.8)],winces,breath,{ ms: 19000, from: 12500, ease: 'ease-in-out', about: [m,h], steps: [{},{ at: .7 },{ at: .725, tall: 1.16, size: .985 },{ at: .75, tall: .95 },{ at: .775, tall: 1.09 },{ at: .82 },{}] }),
-      moves(`${clip}<g clip-path="url(#in)">${path(rim,'none',c.gum,44)}${teeth}</g>` + lip,undefined,winces,breath),
+      // It shuts them by a finger's breadth at who cannot pay (client/shop.tsx `NO`).
+      part('mouth',[m,y(.5)],[moves(`${clip}<g clip-path="url(#in)">${path(rim,'none',c.gum,44)}${teeth}</g>` + lip,undefined,winces,breath)]),
       ...eye(118,1), ...eye(w-118,-1),
       ...(sides ? [tuft(262,y(.225),66,-30,3100), tuft(332,y(.9),74,18,3700), tuft(612,y(.905),58,-14,2900)] : []),
       ...(sides ? [
@@ -122,7 +127,9 @@ export function shopPieces(act: Act, w: number, h: number): readonly (Piece | Ow
       ...(sides ? rising((x0,y0,r0) => bubbles([x0,y0,r0]),[[236,y(.5),8],[w-228,y(.62),7],[w-250,y(.58),11]],{ up: 240, ms: 9700 }) : []),
       shines(w-96,y(.36),36,7900,0), shines(m+470,y(.86),32,11300,3700), shines(w-330,y(.87),26,9100,2300), shines(w-420,y(.1),22,13700,6100),
       still(ledge(act,[[-20,y(.925)],[150,y(.92)],[290,y(.945)],[390,y(1.03)]])),
-      alive(standHer(act,150,y(.846),270,{ arms: { [act === 'bottom' ? 5 : 4]: { to: pay.map(([u,v]) => [u,round(v*h)] as const) } } }),{ from: 1200, ways: [{ ms: 3900, back: true, ease: 'ease-in-out', about: [150,y(.93)], steps: [{ tall: .988 },{ tall: 1.018, turn: .5 }] }] }),
+      // An arm more goes in after what she wants, and comes back empty (client/shop.tsx `NO`): it is drawn on its way and there.
+      ...WANTS.map((way,i): Piece => ({ ...part(`reach-${i+1}`,[150,y(.9)],[still(drawn(her(way.map(([u,v]) => [u,round(v*h)] as const))),[0,y(.52),620,y(.46)])]), only: true })),
+      part('hers',[150,y(.9)],[alive(her(),{ from: 1200, ways: [{ ms: 3900, back: true, ease: 'ease-in-out', about: [150,y(.93)], steps: [{ tall: .988 },{ tall: 1.018, turn: .5 }] }] })]),
       alive(stand('lanternfish',act,pay[2][0]-2,y(pay[2][1]-.02),84,{ angle: 60 }),{ ways: [hangs(1,2,1900,0,3,[pay[2][0],y(pay[2][1])])] }),
     ]
   })

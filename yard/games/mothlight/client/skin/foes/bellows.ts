@@ -21,7 +21,7 @@ export const bellows: Build = (kit) => {
   const full = { now: 1 };
   // The pump comes first: all else is set by how full it is.
   kit.moves(({ time, wind, strike, hit, move, tell }) => {
-    const breath = 0.5 + 0.5 * sin(time * 1.6), swell = clamp(tell("swells") / FULL, 0, 1.25), blow = move === 0 ? strike : 0, gulp = move === 1 ? strike : 0;
+    const breath = 0.5 + 0.5 * sin(time * 1.6), swell = clamp(tell("swells") / FULL, 0, 1.25), blow = move === 0 ? strike : move === 2 ? 1.35 * strike : 0, gulp = move === 1 ? strike : 0;
     full.now = Math.max(0.3, 0.86 + 0.08 * breath + 0.7 * swell + 0.18 * wind + 0.22 * gulp + 0.12 * hit - 0.55 * blow);
     bag.scale.set(1 + 0.12 * swell, full.now, 1 + 0.3 * swell + 0.06 * breath + 0.1 * wind - 0.16 * blow);
     spines.scale.set(bag.scale.x, full.now, bag.scale.z * mix(0.8, 1.14, clamp(swell * 1.5 + hit)));
@@ -82,7 +82,7 @@ export const bellows: Build = (kit) => {
   nozzle.ring(bronze, 0, 8, 0, 7.4, 1.2, true);
   nozzle.ring(bronze, 0, -1, 0, 14, 1.5, true);
   kit.moves(({ time, strike, move, tell }) => {
-    const swell = clamp(tell("swells") / FULL, 0, 1.25), blow = move === 0 ? strike : 0;
+    const swell = clamp(tell("swells") / FULL, 0, 1.25), blow = move === 0 ? strike : move === 2 ? 1.35 * strike : 0;
     nozzle.scale.set(1 + 0.12 * swell, 1 + 0.35 * blow, 1 + 0.12 * swell);
     nozzle.rotation.x = 0.03 * swell * sin(time * 37);
     nozzle.position.x = -28 * bag.scale.x;

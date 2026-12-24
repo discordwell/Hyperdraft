@@ -65,6 +65,7 @@ const MARKS = {
   close: <path d="M12 12L36 36M36 12L12 36" {...S} strokeWidth={4} />,
   sound: <><path d="M6 18V30H14L25 39V9L14 18Z" fill="currentColor" /><path d="M31 17A10 10 0 0 1 31 31M36 11A18 18 0 0 1 36 37" {...S} strokeWidth={3.4} /></>,
   mute: <><path d="M6 18V30H14L25 39V9L14 18Z" fill="currentColor" /><path d="M32 18L43 30M43 18L32 30" {...S} strokeWidth={3.4} /></>,
+  map: <><path d="M10 37L20 22L38 31M20 22L33 9" {...S} strokeWidth={3.2} />{dot(10, 37, 5.4)}{dot(20, 22, 5.4)}{dot(38.4, 31.4, 5.4)}{dot(33.6, 9, 5.4)}</>,
   settings: <path d="M8 14H40M8 24H40M8 34H40M17 9V19M31 19V29M20 29V39" {...S} strokeWidth={3.6} />,
   // Her outline: a blunt head to the right and two sails at the stern, nothing else. Ribs or arms on it, small and dark, make an insect (seen so by a fresh player, 2026-12-23).
   her: <path d="M9 25.4L18 20.4C25 16.4 36 15.4 43 17.4C46.6 18.4 47.4 21 47.4 25.4S46.6 32.4 43 33.4C36 35.4 25 34.4 18 30.4ZM17 20.4L1 7L25 16.8ZM17 30.4L1 43.8L25 34Z" fill="currentColor" />,

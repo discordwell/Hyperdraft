@@ -37,12 +37,15 @@ export const OUTSIDE = CASTS.far.reduce<number>((sum, n) => sum + n, 0);
 const HEARD = 0.6, CASES = { heart: 0.25, stone: 0.7, at: [HEARD + 1.12, HEARD + 1.54, HEARD + 1.96], in: 0.26, sets: HEARD + 2.5 } as const;
 /** Sentence (asked for so, 2026-12-24): when it is heard, from when to when its line is drawn, and the joints over it; and when the stone is there, with the first beat of what hangs in it (client/sound/sentence.ts). */
 const LINES = { heart: 0.2, heard: 0.5, line: [0.55, 1.3], joints: [1.15, 1.7], stone: [1.76, 1.9], over: 2.5 } as const;
+/** The Glasshouse (asked for so, 2026-12-24): it sets out, and is heard when its bare frame stands over her: with that sound its nine panes go home, three and three and three (look/corvettes.ts). */
+const GLASS = { sets: 0.7, stands: 1.27, over: 3 } as const;
 /** The Orchard (asked for so, 2026-12-24): its long bough slides in bare over her and rests; then its fruit swells out of it, the green one first and the ripe one last, which lights as it hangs there. */
 const BEARS = { sets: 0.2, first: 1.6, apart: 0.34, swells: 0.8 } as const;
 const WAYS: Readonly<Record<string, Way>> = {
   sentence: { light: "lines", comes: LINES.stone[0], heard: LINES.heard, stiff: false, over: LINES.over },
   orchard: { light: "none", comes: BEARS.sets, heard: 0.55, stiff: false, over: BEARS.first + RIPE * BEARS.apart + BEARS.swells },
   capstan: { light: "none", comes: CASTS.heard, heard: CASTS.heard, stiff: false, over: CASTS.over },
+  glasshouse: { light: "none", comes: GLASS.sets, heard: GLASS.stands, stiff: false, over: GLASS.over },
   muster: { light: "ranks", comes: MUSTER.sets, heard: MUSTER.there, stiff: false, over: MUSTER.parts + 3 * MUSTER.apart + MUSTER.falls },
   appeal: { light: "niches", comes: CASES.sets, heard: HEARD, stiff: false, over: CASES.sets + 0.75 },
   usualChannels: SHADOW,

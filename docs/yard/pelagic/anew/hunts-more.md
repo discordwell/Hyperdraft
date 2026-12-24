@@ -31,8 +31,8 @@ Each asks for something that would be wrong in an ordinary hunt. Twelve do it by
 | 3, plain | They're Not Waving | Hairy Crab | Each Waver that stands takes 2 off every hit on it. | the kin first, before one blow at the crab | M |
 | 3, plain | It's Carrying Something | Carrier Crab | It holds its Sponge out before your biggest striker, whoever that is. | whom to spend on it, and be ready for the turn it has none | J |
 | 3, hard | Eleven Arms | Brisinga | It strikes once more for each of yours that strikes. | send only who is worth an arm | A |
-| 3, hard | One Breath | Goosebeak | After turn 7 it must go up for air, and you win. | last seven turns | B |
-| 3, hard | Four Ribbons | Phantom Jelly | Each turn one more of its four arms comes down. | which body for which arm | none |
+| 3, hard | One Breath | Goosebeak | A guard that lives through its first strike costs it a breath. | last seven turns | B |
+| 3, hard | Four Ribbons | Phantom Jelly | Each turn one more arm comes down, unless you ink. | which body for which arm | none |
 
 ## What the rules need, in the order to build it
 
@@ -388,7 +388,7 @@ A giant squid that is touched does not stay to fight. It empties its whole mantl
 - **Shell and Legs** (Giant Isopod, an old hunt that had no sentence). "Strike it, and nothing hurts it in your next turn." (Word O, `curls`.) A Vent, a trick and Sting do not curl it up, and do nothing to it either while it is curled. So she holds back until one turn can carry everything, and stands guard with everybody on the turn after.
 - **Long Legs** (an old hunt). "It stands taller each turn, and only strong strikes reach it." (Word P, `tall`, in place of a sentence about its Isopods; none come any more.) A sea spider's body hangs between eight legs ten times as long, and what is small swims under it. A strike of 3 reaches it on turn 2, 4 on turn 3, 5 on turn 4, and the plate says this turn's and the next one's. It is the strike that counts, with Shoal and all else that is on it. The rest have a use, since four strikes come. A Vent, a trick and Sting reach it as ever.
 - **Frozen Squid** (an old hunt that had no sentence). "Whoever guards against it stays tapped in your next turn." (Word Q, `hooks`.) The hooks on a colossal squid's arms turn in their sockets and do not let go. A thick guard is what any other hunt wants there; here it pays with its next turn, and a thin one that sinks pays nothing.
-- **Hagfish** (an old hunt that had no sentence). "Whoever strikes it comes back slimed: half power until they eat." (Word R, `slimes`.) A shark that bites a hagfish lets go with its mouth full. So hers strike one turn and eat the next, not all of them on the same turn, and Gulp washes it off by itself. The slime is on the follower's own number, on guard too.
+- **Hagfish** (an old hunt that had no sentence). "Whoever strikes it comes back slimed: half power until they eat." (Word R, `slimes`.) A shark that bites a hagfish lets go with its mouth full. So hers strike one turn and eat the next, not all of them on the same turn, and Gulp washes it off by itself. The slime is on the follower's own number, on guard too. **Since later that day (three cards a turn): "Your strikers and guards come back slimed: half power until they eat."** In 11 of 20 fights nobody of hers was slimed before the last turn, because a strong deck holds back until one turn ends it; a guard meets it every turn.
 - **The Carrier.** Its Sponge has no eyes, and nothing Dazzles it (`blind`, a kin's own). Glim's Rod used to put it off its one task on every turn.
 - **Four Ribbons.** The first arm is down on turn 1, though it does nothing yet, so two strike on turn 2, three on turn 3 and all four from turn 4, and it has 150 health. The hunt was over with two of them still rolled up.
 - **Eleven Arms.** It strikes harder by itself, 10 and 7 on turn 2 and 16 and 9 on turn 3, so that sending nobody is no answer either. An arm is 3 and not 4: at 4 a floor of small ones lost whatever it did.
@@ -404,6 +404,16 @@ What the crab's plate said when the Sponge was gone, what the Rattails had "Grow
 - **The One That Hasn't Eaten** eats at full health too: the first ones it sank gave it nothing, and the sentence was not true.
 - **The Wavers** take nothing off Sting, as no shell does. **The Lizardfish** is found by whatever strikes it in its own turn, as the Alarm Jelly's friend does.
 - **Said better.** The forecast names whom a Beckon pulls in its way and off which strike; nothing "hits for 7" after it is defeated; a count of one is "1 follower"; the Rattails' plate gives the food there is now and what there will be as it strikes.
+
+**Mended a fourth time on 2026-12-23: the five hard ones, against 28 decks of whole runs as they came to a hard hunt of this act.** A hard hunt here cost less than one of Act 2 and ended no run. Each was turned by the thing it is about.
+
+- **Four Ribbons.** On a turn she inks no arm comes down. So two are down from the start, and they are the two that go Through: a light 9, and a light 8 that Beckons. The third is a heavy 7 and the last a heavy 8 that Gapes. With one arm down at first, three clouds of ink kept the whole hunt to one harmless strike.
+- **One Breath.** A guard that lives through the first strike of its turn costs it a breath, so a floor with one great guard is done on turn 5. What comes beside the first strike is half as strong again for it, and more.
+- **Eleven Arms.** An arm is 5, and what it strikes with by itself is as it was, give or take 1. With an arm at 5 and 1 less on each of its own it was easier than at 3, since then she sends fewer. Three decks of only small ones lose no more to it at 5 than at 3 (48 and 50 health, 10 and 8 of 21 lost); they are as weak against the act's other hard hunts.
+- **The One That Hasn't Eaten.** 8 health again for each it sinks, 1 or 2 more on the strikes beside its mouth, and 100 health instead of 108: a hunt lost to its meals is lost sooner, and one without them is not longer.
+- **Long Legs.** It stands one higher from the start, 4 on turn 2, and strikes 1 less for it.
+
+**They're Not Waving, the same day.** Fourteen decks of whole runs that met it lost 20 health to it, twice what the act's other plain hunts take, and the runs it ended went on to turn 8 and beyond. The crab strikes about a quarter softer from turn 4 on. The Wavers, its health and its first two hunting turns are as they were.
 
 ### They Can Smell It (`a3-rattails`, plain)
 
@@ -501,6 +511,7 @@ The goose-beaked whale goes deeper than any other animal that breathes air, almo
 - **Figure.** A big thick body, brown behind and pale as old teeth at the head, crossed by long white scars; a short beak, two small teeth at the tip of the lower jaw, a mouth like a small smile, a tiny fin far back. A row of seven round bubbles over it goes out one by one: they are parts of the figure and must be countable at 97 by 60, so about five pixels each. idle: hangs level, hardly moving. strike: a slow heavy swing of head and shoulders. Leaving: tips up and rises out of the top edge.
 - **Engine.** Word B again, by the turn: asked as her turn starts, before anything of that turn happens (after huntRests in turn.ts), and the start of her turn has to stop there when the fight is over.
 - **In the tries.** Cost 17.8, 6.8 turns.
+- **Since.** A guard that lives through the first strike of its turn costs it a breath more, and with the last one gone it goes up at once. So one great body on guard shortens the hunt, and the turns are as content/foes.ts has them.
 
 ### Four Ribbons (`a3-phantom`, hard)
 
@@ -511,7 +522,7 @@ The giant phantom jelly has no stinging threads, only four arms like ribbons, ea
 - **Kin.** None.
 - **Turns.** grow(1) / heavy(7) / heavy(7), heavy(7) / heavy(7), heavy(7), heavy(7) / heavy(7), heavy(7), heavy(7), heavy(7) / heavy(7), heavy(7), heavy(7), heavy(7)
 - **Frenzy.** From turn 7: heavy(7), heavy(7), heavy(7), heavy(7), all Through as in every frenzy; grows 1.
-- **Since.** The four arms differ, see above; the lines below are of four alike.
+- **Since.** The four arms differ, see above; the lines below are of four alike. And on a turn she inks no arm comes down, so the ink has something to say here.
 - **What it asks.** She counts bodies, not size: each arm wants one guard, and any guard will do. Turn 4 shows three arms of 8. Bosun 4/5, Herring Ball 4/7, Wreckfish 4/4 and two Coelacanths 7/6 strike for 26, a ghost stops one arm as well as a Coelacanth would, and 16 gets through; and turn 5 brings four arms, 32. So from turn 3 on she casts the cheapest bodies she has and gives them up, and the great ones strike.
 - **Who shines.** Lifts Shoal, Bones and the ghosts of Drift ink: four 1/1 stop four arms. A floor of two or three great bodies is the wrong floor for once: two arms stopped, two land.
 - **What is seen.** Under a dark bell as wide as the water hang four ribbons, rolled up. Each turn one more comes down and stays down, and each one down is one strike, all with the same number.

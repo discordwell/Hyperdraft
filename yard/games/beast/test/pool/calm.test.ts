@@ -137,8 +137,8 @@ describe("the line a calm tells", () => {
       const after = edit(s, (es, c) => putIn(es, c, uid, left));
       return cageSay(read(after), cageIn(after), "calmed", n);
     };
-    expect(line(1, 2)).toBe("The cage calms: 2 panic comes off, and 1 stays.");
-    expect(line(0, 3)).toBe("The cage calms: 3 panic comes off.");
-    expect(line(0, 0)).toBe("The cage calms, but nothing in it is past its nerve.");
+    expect(line(1, 2)).toBe("The cage calms: 2 extra push comes off, and 1 stays.");
+    expect(line(0, 3)).toBe("The cage calms: 3 extra push comes off.");
+    expect(line(0, 0)).toBe("The cage calms, but there is no extra push in it.");
   });
 });

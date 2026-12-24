@@ -6,6 +6,8 @@ import { DECK_CARDS } from "../content/index.ts";
 import { NAMED_CARDS } from "../content/cards.ts";
 import { STEPS_IN } from "../content/pool.ts";
 import { fallRunOf } from "../mechanics/state.ts";
+import { NAMED_KEEPSAKES } from "../content/keepsakes.ts";
+import { KEEPSAKE_WITH } from "../wiki/keepsakes.ts";
 import { GOOD_WITH } from "../wiki/cards.ts";
 import { packWith } from "./helpers/fight.ts";
 import type { Row } from "./helpers/water.ts";
@@ -348,7 +350,6 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   ],
   "black-smoker": [
     [{ hand: ["black-smoker", "hot-plume"], food: 8 }, (w) => w.cast("black-smoker").cast("hot-plume"), { dealt: 52 }],
-    [{ hand: ["black-smoker"], food: 8, keepsakes: ["kettle"] }, (w) => w.cast("black-smoker").end(), { dealt: 52, food: 0 }],
     [{ hand: ["hot-plume"], food: 8 }, (w) => w.cast("hot-plume"), { dealt: 24 }],
   ],
   "elephant-seal": [[{ hand: ["elephant-seal", "gobble"], food: 5 }, (w) => { w.cast("elephant-seal").cast("gobble", { name: ["elephant-seal"] }).act("elephant-seal"); expect(w.paid).toBe(4 + 3 - 5); w.end().act("elephant-seal"); }, { paid: -5 }]],
@@ -417,6 +418,11 @@ describe("what each card is good with", () => {
       return away!.filter((name) => new RegExp(`\\b${name}\\b`).test(rest)).map((name) => `${k}: ${name}`);
     });
     expect(missed).toEqual([]);
+  });
+
+  it("and each keepsake's are cards on offer, none twice", () => {
+    expect(Object.keys(KEEPSAKE_WITH).filter((k) => NAMED_KEEPSAKES[k] === undefined)).toEqual([]);
+    expect(Object.entries(KEEPSAKE_WITH).filter(([, cards]) => cards.length === 0 || cards.length > 4 || new Set(cards).size < cards.length || cards.some((c) => DECK_CARDS[c] === undefined)).map(([k]) => k)).toEqual([]);
   });
 
   for (const [key, rows] of Object.entries(PLAYS))

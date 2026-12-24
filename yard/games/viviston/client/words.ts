@@ -55,6 +55,7 @@ export const BAR = {
   // On the bar it is a mark and its number (asked for so, 2026-12-23).
   day: (n: number, costs: number | null): { readonly title: string; readonly line: string } => ({ title: `Day ${n}`, line: costs === null ? "Each day one light of the city goes out." : CHART.dark(costs) }),
   her: { title: "Your parts", line: "Every part you have, and both ways it can get better." },
+  map: { title: "The map", line: "Every stop of this act, and the ways between them." },
   wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
   sound: { on: { title: "Sound is on", line: "Press to turn it off." }, off: { title: "Sound is off", line: "Press to turn it on." } },
   settings: { title: "Settings", line: "Speed, motion and sound." },
@@ -170,9 +171,10 @@ export const ARM = {
   under: (arms: number, more: boolean): string => { const nth = ["fifth", "sixth", "seventh", "eighth"][arms - 5] ?? `${arms}th`; return more ? `A ${nth} arm, and a hand more each turn.` : `A ${nth} arm: an empty hand moves into it for nothing, if it fits.`; },
 } as const;
 /** What the next press does, on the name of what is picked (asked for so, 2026-12-23): alone, and with what it is done to. */
-const low = (name: string): string => name.replace(/^(A|An|The|Our) /, (a) => a.toLowerCase()), pick = (does: string, deed: (name: string) => string) => (name: string): { readonly does: string; readonly deed: string } => ({ does, deed: deed(low(name)) });
+const low = (name: string): string => name.replace(/^(A|An|The|Your) /, (a) => a.toLowerCase()), pick = (does: string, deed: (name: string) => string) => (name: string): { readonly does: string; readonly deed: string } => ({ does, deed: deed(low(name)) });
 export const PICKS = {
   take: pick("Take", (name) => `Take ${name}`), back: pick("Put back", (name) => `Put ${name} back`), hire: pick("Hire", (name) => `Hire ${name}`), grow: pick("Grow", (name) => `Grow ${name}`),
+  /* it said "Grow" there, as for a new part (one word for one act: decided by the lead, 2026-12-24) */ better: pick("Make better", (name) => `Make ${name} better`), way: pick("Choose", (name) => `Choose ${name}`),
   home: pick("Leave here", (name) => `Leave ${name} here`), loose: pick("Cut loose", (name) => `Cut ${name} loose`), eat: "Eat", strip: "Strip",
 } as const;
 export const PARTS = { grow: "What do you grow?", signal: "Take one", none: "None of them" } as const;
@@ -223,7 +225,7 @@ export const END = {
   aboard: "Still aboard", nobody: "Nobody", again: (hard: boolean): string => `Once more, ${hard ? "Hard" : "Regular"}`, fresh: (hard: boolean): string => `New run, ${hard ? "Hard" : "Regular"}`,
   bled: (n: number, wounds: number): string => `You bled ${n} on the last turn${wounds === 0 ? "" : wounds === 1 ? ", out of one wound" : `, out of ${wounds} wounds`}.`, title: "Title", /** `where` she was lost; null when she arrived. */ days: (n: number, where: string | null): string => `${n === 1 ? "day" : "days"}, ${where === null ? "to Viviston" : `as far as ${where}`}`,
 } as const;
-export const HER = { title: "Your parts", close: "Close", hint: "Right-click a part to see both ways it can grow.", deck: (n: number): string => `${n} parts` } as const;
+export const HER = { title: "Your parts", hint: "Right-click a part to see both ways it can grow.", deck: (n: number): string => `${n} parts` } as const;
 export const PAIR = { now: "Now", own: "Better, your way", metal: "Grown the metal's way", none: "It cannot be made better." } as const;
 export const FIGHT = { end: { title: "End the turn", line: "Then the ships do what they show." },
   /** From the turn on which each end of a turn puts a light out, the button says so, and what that costs (asked for so by the lead, 2026-12-22). */

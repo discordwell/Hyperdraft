@@ -790,6 +790,24 @@
     "hit"
    ]
   },
+  "doc_asleep": {
+   "height": 0.3668,
+   "canvas": [
+    280,
+    698
+   ],
+   "baseline": 694,
+   "anchor": 144,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.3983,
+    0.1489,
+    0.0863
+   ]
+  },
   "dominic": {
    "height": 0.4789,
    "canvas": [
@@ -1286,6 +1304,24 @@
     0.5696,
     0.235,
     0.1102
+   ]
+  },
+  "ida_asleep": {
+   "height": 0.3568,
+   "canvas": [
+    252,
+    680
+   ],
+   "baseline": 676,
+   "anchor": 135,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4019,
+    0.1517,
+    0.0851
    ]
   },
   "janos_sabo": {
@@ -1960,6 +1996,24 @@
     0.0734
    ]
   },
+  "nell_asleep": {
+   "height": 0.38,
+   "canvas": [
+    250,
+    723
+   ],
+   "baseline": 719,
+   "anchor": 134,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4103,
+    0.1499,
+    0.0845
+   ]
+  },
   "nickels": {
    "height": 0.4116,
    "canvas": [
@@ -2337,6 +2391,24 @@
     0.5002,
     0.3435,
     0.0693
+   ]
+  },
+  "rosa_asleep": {
+   "height": 0.3868,
+   "canvas": [
+    223,
+    736
+   ],
+   "baseline": 732,
+   "anchor": 106,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.3949,
+    0.1381,
+    0.0814
    ]
   },
   "roy_dolan": {
@@ -2897,6 +2969,24 @@
     0.0835
    ]
   },
+  "tuesday_asleep": {
+   "height": 0.3732,
+   "canvas": [
+    268,
+    710
+   ],
+   "baseline": 706,
+   "anchor": 126,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.31,
+    0.14,
+    0.0887
+   ]
+  },
   "usher": {
    "height": 0.4284,
    "canvas": [
@@ -3111,96 +3201,6 @@
     "attack",
     "hit",
     "contact"
-   ]
-  },
-  "nell_asleep": {
-   "height": 0.38,
-   "canvas": [
-    250,
-    723
-   ],
-   "baseline": 719,
-   "anchor": 134,
-   "facing": "left",
-   "poses": [
-    "idle"
-   ],
-   "head": [
-    0.4103,
-    0.1499,
-    0.0845
-   ]
-  },
-  "doc_asleep": {
-   "height": 0.3668,
-   "canvas": [
-    280,
-    698
-   ],
-   "baseline": 694,
-   "anchor": 144,
-   "facing": "left",
-   "poses": [
-    "idle"
-   ],
-   "head": [
-    0.3983,
-    0.1489,
-    0.0863
-   ]
-  },
-  "rosa_asleep": {
-   "height": 0.3868,
-   "canvas": [
-    223,
-    736
-   ],
-   "baseline": 732,
-   "anchor": 106,
-   "facing": "left",
-   "poses": [
-    "idle"
-   ],
-   "head": [
-    0.3949,
-    0.1381,
-    0.0814
-   ]
-  },
-  "tuesday_asleep": {
-   "height": 0.3732,
-   "canvas": [
-    268,
-    710
-   ],
-   "baseline": 706,
-   "anchor": 126,
-   "facing": "left",
-   "poses": [
-    "idle"
-   ],
-   "head": [
-    0.31,
-    0.14,
-    0.0887
-   ]
-  },
-  "ida_asleep": {
-   "height": 0.3568,
-   "canvas": [
-    252,
-    680
-   ],
-   "baseline": 676,
-   "anchor": 135,
-   "facing": "left",
-   "poses": [
-    "idle"
-   ],
-   "head": [
-    0.4019,
-    0.1517,
-    0.0851
    ]
   }
  },

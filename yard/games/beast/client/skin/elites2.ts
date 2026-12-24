@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { paintedTexture } from '../../../../packages/shell/src/cinema/painted-texture.ts';
 import type { Build, Kit, Piece, Point } from './kit.ts';
 import type { Stance } from './foe-acts.ts';
 import { coat, cream, ink, pool, sides, steel, white } from './kit.ts';
@@ -446,21 +447,16 @@ function clockworks(kit: Kit) {
     height: number, draw: (ctx: CanvasRenderingContext2D) => void) {
     const material = new THREE.MeshBasicMaterial({ color: cream });
     if (typeof document !== 'undefined') {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
+      material.color.setHex(0xffffff);
+      material.map = paintedTexture(512, height, ctx => {
         ctx.fillStyle = '#ffedbf';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillRect(0, 0, 512, height);
         ctx.fillStyle = '#271421';
         ctx.textBaseline = 'middle';
         ctx.textAlign = 'center';
         draw(ctx);
-        material.color.setHex(0xffffff);
-        material.map = new THREE.CanvasTexture(canvas);
-        material.map.colorSpace = THREE.SRGBColorSpace;
-      }
+      });
+      material.map.colorSpace = THREE.SRGBColorSpace;
     }
     const lettering = new THREE.Mesh(geometry, material);
     lettering.position.set(x, y, z);

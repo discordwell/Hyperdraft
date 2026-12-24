@@ -3,6 +3,7 @@
 
 import { INK as I } from "../skin.tsx";
 import { lampPost } from "./land.ts";
+import { thingsOf } from "./lives.ts";
 import { Raster, noise } from "./voxels.ts";
 
 /** The picture's size, and its row where what the page writes under the name begins, in texels from the top. */
@@ -24,6 +25,27 @@ const LEDGE = { deep: 17, courses: 4, end: 146 } as const, COURSE = 12;
 /** The V among the letters, and how far (texels) each row of its legs has leaned in. */
 const V = 3, LEANS = [0, 2, 4, 6, 0] as const;
 const INKS = [I.work, I.work, I.gold, I.work, I.flame] as const;
+
+/** How many steps (lives.ts `STEP`) the lantern's light goes before it begins again, and which of a lamp's steps is its first. */
+const TURN = { steps: 96, from: 0 } as const;
+/**
+ * The lantern's light, for a page that nothing but its rules move, as none does before the script (2026-12-23): how it lies
+ * over the name at its brighter and its darker, each as large as the name and beside the last, the first of them nothing, and
+ * which one is seen at each step.
+ */
+export function lantern(of: Raster = name()): { readonly looks: Raster; readonly many: number; readonly seen: readonly number[] } {
+  const light = thingsOf(of)[0]!, looks: (Raster | null)[] = [null];
+  const seen = Array.from({ length: TURN.steps }, (_, step) => {
+    const now = light.at(TURN.from+step), had = looks.indexOf(now);
+    return had < 0 ? looks.push(now)-1 : had;
+  });
+  const all = new Raster(of.w*looks.length, of.h);
+  for (const [n, look] of looks.entries()) look?.pixels.forEach((ink, i) => {
+    const x = light.x+i%look.w, y = light.y+Math.floor(i/look.w);
+    if (ink !== "" && x >= 0 && x < of.w && y >= 0 && y < of.h) all.pixels[y*all.w+n*of.w+x] = ink;
+  });
+  return { looks: all, many: looks.length, seen };
+}
 
 export function name(): Raster {
   const r = new Raster(NAME.w, NAME.h, { x: 1, y: NAME.h-SIDE*5-DEEP-3, cell: 0 });

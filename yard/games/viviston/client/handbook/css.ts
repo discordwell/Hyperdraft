@@ -66,6 +66,9 @@ export const BOOK_CSS = `
 .hb-signs > footer { display: flex; justify-content: center; } .hb-signs > footer .hb-press { height: 46px; padding: 0 26px !important; border-radius: 23px !important; font: 700 19px/1 var(--font-display); }
 @media (max-height: 500px) { .hb.hb-signs { padding: 8px 14px 10px; font-size: 15px; } .hb-signs h1 { font-size: 19px; } .hb-signs > div { gap: 0 14px; } .hb-signs ul { gap: 5px 12px; } .hb-signs ul + ul { padding-left: 14px; } .hb-signs li > * { grid-template-columns: 58px auto; gap: 8px; min-height: 41px !important; } .hb-signs li > * > span:last-child { max-width: 12em; line-height: 1.12; } .hb-signs > footer .hb-press { height: 38px; font-size: 16px; } }
 
+/* Opened from the corner of a page, its close stands at the place of that sign (over.tsx). */
+[data-same] .hb-top, [data-same] .hb.hb-signs > header { padding-right: calc(var(--same-r) + 8px); } [data-same] .hb.hb-signs > header { margin-right: -44px; } [data-same] .hb :is(.hb-close, .hb-signs-close) { position: absolute; z-index: 2; left: var(--same-x); top: 0; width: var(--same-w); height: var(--same-h); margin: 0; }
+
 /* Parts. */
 .hb-sift { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 26px; padding-bottom: 18px; margin-bottom: 22px; border-bottom: 1.5px solid var(--rule); }
 .hb-sift :is(legend, label) { font-size: max(var(--least), 14.5px); color: color-mix(in srgb, var(--game-ink) 76%, var(--stock)); } .hb-sift legend { margin-bottom: 5px !important; float: left; width: 100%; } .hb-sift fieldset { min-width: 0; } .hb-sift fieldset > button { float: left; margin-right: 5px !important; display: inline-flex; align-items: center; gap: 8px; }

@@ -12,7 +12,7 @@ export const vents: Foe = {
   more: [
     "Any card counts as one of the two, whatever it does.",
     "The rest miss it whole: their Fright, their Loud, and whatever else they would do to it. They still do what they do to you and your cage.",
-    "It's the same in the cage, so there your third card's noise gives it no panic.",
+    "It's the same in the cage, so there your third card's noise adds nothing to its push.",
     "Fright that no card gives still lands on it, as Creeped Out's does.",
   ],
   misses: ({ s }) => (s.fam?.turn?.plays ?? 0) >= REACH,

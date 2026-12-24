@@ -12,7 +12,7 @@ export const STOP_HITTING_YOURSELF: DealFile = {
   sets: {
     "firstChoice.cards": (["fold", "rampart", "lightroom", "spit"] as const).map(kindId),
     // The Fold's walls gain and strike nobody here, so what is said of its partners is said again.
-    [`firstChoice.partners.${kindId("fold")}.0.says`]: "This wall gets up again, so there is always one to send a blow back.",
+    [`firstChoice.partners.${kindId("fold")}.0.says`]: "This wall stands up again, so there is always one to send a blow back.",
     [`firstChoice.partners.${kindId("fold")}.2.says`]: "Every wall gains health at once, and each stops more to send back.",
   },
   leaves: [

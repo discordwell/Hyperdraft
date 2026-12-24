@@ -41,6 +41,8 @@ function heldOf(name: string, hand: Handed): Held {
 const all = new Map<string, Held | null>();
 /** The hand that keeps this part, by the name of its picture; null: it has none, and what she grows herself is a bare hand. */
 function held(part: string): Held | null { const name = partOf(part) ?? ''; let it = all.get(name); if (it === undefined) { const hand = name.startsWith('arm-') ? undefined : partIn(part)?.hand; all.set(name, (it = OWN[name] ?? (hand === undefined ? null : heldOf(name, hand)))); } return it; }
+/** A hand she has grown is itself the part. In a fight it is a bare one like the others; where her hands are shown for what they are it is seen as it is painted. Null: the part is no such hand, or has no picture yet. */
+export function grownOf(part: string): Held | null { const name = partOf(part) ?? '', hand = name.startsWith('arm-') ? partIn(part)?.hand : undefined; if (hand === undefined) return null; const it = heldOf(name, hand), /* all of it works: it goes from its heel to its fingertips */ tip = turned(hand, hand.wrist.x, 4); return { ...it, tip, long: Math.hypot(tip[0] - it.heel[0], tip[1] - it.heel[1]) }; }
 /** The name of the picture of the hand that keeps this part; null: it has none, and the hand is empty. */
 export const gripOf = (part: string | undefined): string | null => (part === undefined || held(part) === null ? null : partOf(part));
 /** A painted hand turned so that its forearm comes from the left, and that cut close behind its wrist, where it fades: between the columns of `wrist` and `whole`, whose middles and halves are read from the picture. What is beside the forearm or behind it is whole. */
@@ -53,14 +55,14 @@ export function laidFlat<T extends Pick<Held, 'wrist' | 'whole' | 'heel' | 'set'
   g.globalCompositeOperation = 'destination-in'; const fades = g.createLinearGradient(a, 0, b, 0); fades.addColorStop(0, 'rgba(0,0,0,0)'); fades.addColorStop(1, '#000'); g.fillStyle = fades; g.fillRect(0, 0, c.width, high); g.globalCompositeOperation = 'source-over'; g.drawImage(rest, 0, 0);
   return { picture: c, held: { ...it, wrist, whole, heel }, arm };
 }
-/** The picture of that hand for the fight, its forearm cut close behind its wrist, and where its forearm is in it. */
+/** The picture of that hand, or of the hand she has grown, its forearm cut close behind its wrist, and where its forearm is in it. */
 export function gripIn(part: string): Promise<Gripped> { let it = cut.get(part); if (it === undefined) { cut.set(part, (it = cutFor(part))); it.catch(() => cut.delete(part)); } return it; }
 type Gripped = { readonly picture: HTMLImageElement | HTMLCanvasElement; readonly held: Held };
 /** Each is cut once. */
 const cut = new Map<string, Promise<Gripped>>();
 async function cutFor(part: string): Promise<Gripped> {
-  const name = partOf(part)!, it = held(part)!; if (OWN[name] !== undefined) return { picture: await picture(`grip-${name}`), held: it };
-  const flat = laidFlat(await picture(`part-${name}`), it); return name === 'net' ? { ...flat, held: { ...flat.held, heel: it.heel } } : flat;
+  const name = partOf(part)!, it = (held(part) ?? grownOf(part))!; if (OWN[name] !== undefined) return { picture: await picture(`grip-${name}`), held: it };
+  const flat = laidFlat(await picture(name.startsWith('arm-') ? name : `part-${name}`), it); return name === 'net' ? { ...flat, held: { ...flat.held, heel: it.heel } } : flat;
 }
 /** The hands she grows herself, each with an outline of its own, so that one tells them apart in a fight at a glance (asked for so, 2026-12-24). In a fight a hand is empty: `fight-` is that picture, on the very dots of the one it is shown by at a dock, `arm-`; these have nothing in them there either and are taken as they are. One that has neither is a plain hand. */
 const BARE = new Set(['shared-tendon', 'relay-muscle', 'clot', 'callus', 'bleeding-bud', 'late-bud', 'shed-limb', 'bone-plate', 'feeder-artery', 'pain-reflex', 'storing-tendon', 'lash', 'mimic-bud', 'new-hand', 'scar-bud', 'startle-reflex', 'settling-copy']);

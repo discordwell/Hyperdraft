@@ -22,8 +22,12 @@ export type Difficulty = "regular" | "hard";
  * `fleeting`: the card lives only in the hand. When the turn ends, or anything would move it to a pile, it leaves the
  * run; one played or Exhausted is Exhausted. `unplayable`: it takes a place in the hand and cannot be played.
  */
-/** `steady`: an Attack that never misses, however drunk you are (rule 167). */
-export type Keyword = "exhaust" | "both" | "pocket" | "fleeting" | "unplayable" | "steady";
+/**
+ * `steady`: an Attack that never misses, however drunk you are (rule 167). `onceATurn`: once played it stays in the
+ * discard pile until the turn ends, whatever is shuffled, so what a card gives for nothing is not had again and again in
+ * one turn.
+ */
+export type Keyword = "exhaust" | "both" | "pocket" | "fleeting" | "unplayable" | "steady" | "onceATurn";
 
 export type Rarity = "starter" | "common" | "uncommon" | "rare" | "special";
 export type Archetype = "bruiser" | "legwork" | "grifter" | "fixer" | "scholar" | "bridge" | "neutral" | "drink" | "starter";
@@ -225,6 +229,8 @@ export type ActionDef = {
   readonly how?: HowDone;
   /** What you can give him in your turn so that he does not do it (engine/answer.ts). */
   readonly answer?: Answer;
+  /** He shows it a turn before he does it as well, beside what he does now (`EnemyView.next`): it is a move on what you are at, and wants time to answer, or a blow nothing else would tell of in time. */
+  readonly ahead?: true;
   /** Another of his pattern's actions, which he does instead this turn once you do what he minds (engine/second.ts). */
   readonly second?: SecondMove;
 };
@@ -302,7 +308,12 @@ export type EnemyDef = {
    * Beaten, he lies still for your next `after` turns, then stands with this share of his full health, until his part in
    * the case is done (engine/down.ts). Absent: beaten is beaten.
    */
-  readonly getsUp?: { readonly after: number; readonly healthBps: Bps };
+  readonly getsUp?: {
+    readonly after: number;
+    readonly healthBps: Bps;
+    /** On Hard, with none of these standing, he is up with your next turn whatever `after` says. */
+    readonly soonWithout?: EnemyId;
+  };
   /** One of several who are the same man: health any of them loses, and a status any of them gets, all of his kind here lose and get. */
   readonly shares?: true;
   /** Not yours to hit: no card aims at him, and a hit or a status on every enemy passes him by. A trait of his says why. */
@@ -387,6 +398,8 @@ export type StepDef = {
   readonly goals: StepGoals;
   /** Rule 138: happens the moment the step fills, before remaining symbols move on. */
   readonly onFill: Effect;
+  /** On Hard, that in place of `onFill` (as an action's `hardEffect`). */
+  readonly hardOnFill?: Effect;
   /** Rule 141: progress at the start of the encounter for each set flag, capped at the step's size. */
   readonly startProgress: readonly { readonly flag: FlagId; readonly amount: number }[];
   /**
@@ -636,6 +649,18 @@ export type EnemySlot = {
   readonly skip?: number;
   /** Moves of its kind it makes once, in this order, before its own order begins (the Beast, 2026-12-22: the room says who winds up first, and its order says nothing of it); absent, none. */
   readonly opensWith?: readonly ActionId[];
+  /** The health he has in this room, where it isn't his kind's (only-skating, 2026-12-23: a Bailiff who comes for nobody's debt). */
+  readonly hp?: number;
+  /**
+   * On Hard, a move of his kind he makes once before he begins his order: one of the first wave is at it as you walk in,
+   * on turn 1, where nobody swings (Tuning.firstInWait), and one who comes in later comes to make it. For a move that is no swing.
+   */
+  readonly hardAtIt?: ActionId;
+  /**
+   * On Hard, what he does as he comes in with a wave, the first time it comes and after what the wave itself does
+   * (WaveDef.onIn), whose tell and preview say it too. One a wave: the first of those who come who has something.
+   */
+  readonly hardOnIn?: Effect;
 };
 
 export type CaseTier = "normal" | "elite" | "boss";
@@ -787,6 +812,8 @@ export type CaseDef = {
   readonly dealt?: number;
   /** Beating everybody closes nothing: you are still shut in. Only the steps end it. */
   readonly shut?: true;
+  /** On Hard, filling the last step does not stop a man in the middle of his swing: whoever shows a blow lands it as the turn ends, and then the case closes (engine/enemy-turn.ts `blowsToCome`). */
+  readonly lastBlows?: true;
   /** The fall of the one it asks you to beat does not end this one (`Content.fallEndsCase`): why, a sentence its page says. */
   readonly goesOn?: string;
   /** Somebody in the room who is not an enemy at heart: beat them, and the case pays no relic. */
@@ -1432,10 +1459,12 @@ export type MapRules = {
   readonly passed?: Readonly<Record<CaseId, FlagId>>;
   /** Scenes each played as the run comes to a row of an act's map, whatever stop it then takes. */
   readonly scenes?: readonly RowScene[];
-  /** The scenes of no row: what is said at an event stop that waits, as its module names them (mechanic.ts `HubActs.scenes`), by id. */
+  /** The scenes of no row, by id: what is said at an event stop that waits, or as a module's acts come to stand on the board, as the module names them (mechanic.ts `HubActs.scenes`, `opens`). */
   readonly stopScenes?: Readonly<Record<string, readonly EndingSlot[]>>;
   /** The lowest row each case may stand on, by case, counted from 0 as the spacing counts (a pool piece's own row). */
   readonly caseRows?: Readonly<Record<CaseId, number>>;
+  /** On this many of the first act's first rows stands no fight the player's last run opened with (deal.ts `Deal.opened`), while another may stand there. */
+  readonly unlikeLast?: number;
   /**
    * A follow-up and the case it follows, by case: it is dealt only once its first piece has been closed this run, so
    * it stands only on a kind dealt as the player enters (`StopKindDef.dealt`).

@@ -22,6 +22,14 @@ export const LIGHT_FALLS = 450;
 export const STANDS_EMPTY = 400;
 export const UNFOLDS = 900;
 
+/**
+ * Walking away from it (2026-12-23, asked for so), in ms at Normal, about two seconds: he looks at the door once more, turns,
+ * and is out of the picture at his own pace; its light lies on the empty floor, and it is quiet. The door does not shut.
+ */
+export const WALKS_OFF = { turns: 700, out: 1800, over: 2400, /** Longer than the page stands, so he never comes home from it. */ ms: 3000 } as const;
+/** How far he is gone by `out`, in his own heights, and how far each step takes him: one in 330 ms, as they are heard (audio/patches.ts `room.left`). */
+export const WALKS_FAR = 0.95, STEPS_FAR = 0.285;
+
 /** In the Beast's heights: how tall it is drawn, far off by the fence; and how far up the floor of the room (`top` to `ground`) it stands. */
 const AT = { tall: 0.62, up: 0.24, clear: 0.03 };
 

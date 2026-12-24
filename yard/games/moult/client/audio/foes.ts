@@ -77,7 +77,9 @@ const FOES: Readonly<Record<string, Foe>> = {
   annis: { on: "on.plates", size: 1, voice: "annis.voice", hit: "blow.crusher", hits: { wedge: "wedge", mallet: "mallet", pulls: "prised", cutter: "blow.nip", cutter2: "blow.nip", kicks: "blow.body" }, moves: { mallet: "annis.voice", waits: "annis.voice" }, falls: "falls.big" },
   stag: { on: "on.dome", size: 0.72, voice: "stag.voice", hit: "charge", hits: { throws: "stag.throws", lands: "she.falls" }, moves: { under: "stag.under" }, falls: "falls.boss" },
   wallfish: { on: "on.chalk", size: 0.8, voice: "snail.voice", hit: "slater.leans", hits: { rasps: "snail.rasps", dart: "snail.dart", rolls: "slater.leans" }, moves: { draws: "snail.draws" }, says: { shuts: "snail.shuts", opens: "snail.draws" }, falls: "falls.boss" },
+  forty_legs: { on: "on.plates", size: 0.9, voice: "legs.voice", hit: "legs.taps", hits: {}, moves: { sheds: "moult.quick" }, says: { legsOff: "limb.pinch" }, falls: "falls.boss" },
   hornet: { on: "on.dome", size: 0.95, voice: "hornet.voice", hit: "bite", hits: { sting: "hornet.stings" }, moves: { circles: "hornet.circles", carries: "hornet.circles" }, says: { takesLimb: "limb.pinch" }, falls: "falls.boss" },
+  dor: { on: "on.dome", size: 0.78, voice: "dor.voice", hit: "charge", hits: { over: "slater.leans" }, moves: { rolls: "slater.leans" }, says: { ballOnIt: "slater.leans" }, falls: "falls.boss" },
 
   // ---- Hasp ----
   victuallers_man: { on: "on.cloth", size: 1, voice: "man.voice", comes: "man.walks", hit: "man.cuts", hits: { opens: "mallet" }, moves: { sharpens: "man.sharpens" }, says: { stops: "man.voice" }, falls: "down.man" },
@@ -103,9 +105,9 @@ const FOES: Readonly<Record<string, Foe>> = {
   courser: { on: "on.thin", size: 1, voice: "courser.voice", hit: "courser.bites", hits: {}, moves: { looks: "courser.voice", runs: "courser.voice", runs_on: "courser.voice" }, says: { seen: "courser.seen" }, falls: "down.light" },
   doorhead: { on: "on.held", size: 0.9, voice: "door.voice", hit: "door.butts", hits: {}, moves: { shut: "door.shuts" }, falls: "door.falls" },
   master_gunner: { on: "on.brass", size: 0.95, voice: "gun.loads", hit: "gun.fires", hits: {}, moves: { loads: "gun.loads" }, falls: "gun.falls" },
-  barber_surgeon: { on: "on.thin", size: 1.1, voice: "barber.voice", hit: "barber.razor", hits: {}, says: { trims: "barber.trims" }, falls: "barber.falls" },
+  barber_surgeon: { on: "on.thin", size: 1.1, voice: "barber.voice", hit: "barber.razor", hits: {}, says: { trims: "barber.trims", sews: "barber.sews", seam: "barber.seam" }, falls: "barber.falls" },
   taster: { on: "on.cloth", size: 1, voice: "taster.voice", hit: "taster.fork", hits: {}, moves: { wipes: "taster.voice", whets: "taster.voice" }, says: { tasted: "taster.ate" }, falls: "down.sits" },
-  headsman: { on: "on.thin", size: 0.95, voice: "headsman.voice", hit: "headsman.strikes", hits: { holds: "headsman.holds" }, moves: { sways: "headsman.voice" }, says: { head: "headsman.takes" }, falls: "down.floor" },
+  headsman: { on: "on.thin", size: 0.95, voice: "headsman.voice", hit: "headsman.strikes", hits: { holds: "headsman.holds" }, moves: { sways: "headsman.voice", spares: "headsman.voice" }, says: { cutsOther: "headsman.takes" }, falls: "down.floor" },
   petitioner: { on: "on.jelly", size: 1, voice: "petitioner.voice", hit: "louse.drinks", hits: {}, says: { fastens: "petitioner.fastens", waves: "petitioner.voice" }, falls: "down.wet" },
   sir_aubrey: { on: "on.brass", size: 0.92, voice: "aubrey.voice", hit: "sword", hits: {}, says: { fans: "aubrey.fans", sits: "aubrey.voice" }, falls: "down.floor" },
   sac: { on: "on.jelly", size: 0.85, voice: "sac.voice", hit: "louse.drinks", hits: {}, says: { takesRoot: "petitioner.fastens", bursts: "chinch.bursts" }, falls: "down.wet" },
@@ -122,6 +124,7 @@ const FOES: Readonly<Record<string, Foe>> = {
   // ---- Perkin Loy, in what he has to hand ----
   loy_king: { ...LOY, size: 0.62, voice: "loy.hauls", hit: "levers.legs", hits: { arm: "loy.arm" }, moves: { lifts: "loy.hauls", ropes: "loy.hauls" } },
   loy_her: { ...LOY, size: 0.95, voice: "loy.gets_in", hit: "blow.cut", hits: { ...LOY_FALLS.hits, crusher: "blow.crusher" }, moves: LOY_FALLS.moves },
+  loy_you: { ...LOY, size: 0.95, voice: "loy.gets_in", hit: "blow.cut", hits: {} },
   loy_cast: { ...LOY, on: "on.held", size: 1, voice: "loy.gets_in", hit: "pole", hits: {} },
   loy_open: {
     ...LOY, falls: "down.man", on: "on.flesh", size: 1.1, voice: "loy.runs", hit: "blow.body",

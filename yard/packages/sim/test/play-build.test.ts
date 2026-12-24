@@ -321,6 +321,26 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(rowsOf("changed.jsonl")[0]!.commit).toMatch(new RegExp(`^${head}-dirty-`));
   });
 
+  it("plays the build under a tuning it names, says so in its rows, goes through them again under it, and refuses a name it has not", () => {
+    const { yard } = aBuild("tuned");
+    const map = join(yard, "games/stub-map/content/index.ts");
+    const list = `[{ name: "base", title: "Base", about: "", sets: {} }, { name: "poor", title: "Poor", about: "", measure: true, sets: { "economy.startGold": 1 } }]`;
+    writeFileSync(map, readFileSync(map, "utf8").replace("{ ...scaffold, content };", `{ ...scaffold, content, tunings: { base: content, list: ${list} } } as unknown as Game;`));
+    const mine = ["--tree", "--player", "--bot random", "--runs", "2"];
+    const first = (out: string) => rowsOf(out).map((r) => [r.tuning, r.fights[0]!.held!.gold]);
+    // One file holds a run once a tuning.
+    expect(playIn(yard, "u.jsonl", mine)).toMatchObject({ code: 0 });
+    const whole = first("u.jsonl");
+    expect(playIn(yard, "u.jsonl", [...mine, "--tuning", "poor", "--acts"])).toMatchObject({ code: 0, said: expect.stringContaining("under poor") });
+    expect(first("u.jsonl")).toEqual([...whole, ["poor", 1], ["poor", 1]]);
+    expect(whole.every(([tuning, gold]) => tuning === undefined && Number(gold) > 1)).toBe(true);
+    expect(playIn(yard, "v.jsonl", ["--tree", "--player", "--bot greedy", "--again", join(dir, "u.jsonl")])).toMatchObject({ code: 0 });
+    const ends = (rows: readonly KitRow[]) => same(rows).map((r) => [r.seed, r.tuning, r.result, r.act, r.day, r.fights.map((f) => f.hpOut)]);
+    expect(ends(rowsOf("v.jsonl"))).toEqual(ends(rowsOf("u.jsonl").slice(2)));
+    const not = playIn(yard, "n.jsonl", [...mine, "--tuning", "rich"]);
+    expect([not.code, not.said.trim()]).toEqual([1, 'this build of stub-map has no tuning "rich": it has base, poor']);
+  });
+
   it("ends when its minutes are up, with the rows it has and how many of how many they are", () => {
     const r = play("t.jsonl", "--player", "--bot random", "--runs", "10000", "--minutes", "0.1");
     expect(r.code).toBe(0);

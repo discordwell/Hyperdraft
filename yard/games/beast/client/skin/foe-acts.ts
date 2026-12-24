@@ -427,10 +427,17 @@ export function standing(ways: readonly Way[], blow: number, body: BodyKind = "s
   return { ...out, attack: out.attack + blow };
 }
 /** A thing's art key as it stands, and back: the figure alone, and every way it stands. */
-export const stanced = (key: string, ...stances: readonly (Stance | null)[]): string => [key, ...stances.filter((x) => x !== null)].join("+");
+export const stanced = (key: string, ...stances: readonly (Stance | `to${number}` | null)[]): string => [key, ...stances.filter((x) => x !== null)].join("+");
 export const unstanced = (key: string): readonly [key: string, stances: readonly Stance[]] => {
   const [bare, ...stances] = key.split("+") as [string, ...string[]];
   return [bare, stances.filter((x): x is Stance => Object.hasOwn(STANCES, x))];
+};
+
+/** How far off whom it holds has its foot, in its own heights, as its key says it beside its stances (table.tsx `reaches`), and back; null for one that holds nobody. */
+export const holdsAt = (far: number): `to${number}` => `to${Math.round(100 * Math.max(0.4, far))}`;
+export const heldAt = (key: string): number | null => {
+  const to = /\+to(\d+)/.exec(key)?.[1];
+  return to === undefined ? null : Number(to) / 100;
 };
 
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);

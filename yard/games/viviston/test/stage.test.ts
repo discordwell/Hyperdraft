@@ -357,7 +357,7 @@ test("an act taken back leaves the board at the fight before it, also when the a
 // 2026-12-22: Undo, Undo, and a drag while that still ran: no hand could be taken up any more.
 // Asked for so by the lead, 2026-12-23.
 test("what Sunny has bet stands by the end of the turn: until when it must be won, and that it is lost", async () => {
-  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const [turn, says] of [[1, /Sunny's bet: win by turn 3/], [3, /Sunny's bet: win by turn 3/], [4, /Bet lost\. Sunny takes a container if we don't win by turn 6/], [7, /Bet lost\. Sunny takes a container$/]] as const) {
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const [turn, says] of [[1, /Sunny's bet: win by turn 3/], [3, /Sunny's bet: win by turn 3/], [4, /Bet lost\. Sunny takes a container if you don't win by turn 6/], [7, /Bet lost\. Sunny takes a container$/]] as const) {
     const stage = up(w, h, phone), all = (): string => rules.stands(s as unknown as Fight)[0]?.says ?? "", s = board({ hand: ["palm", "palm"], deck: ["palm", "palm", "palm", "palm"], foes: ["picket"], turn, people: ["sunny"] });
     await lies(stage, s);
     expect(all()).toMatch(says);
@@ -1433,7 +1433,7 @@ test("where one hand can hold another or take over from it, both places are lit 
 
 test("a hand that can grab a bare rib takes it anywhere in its column, over her back or on her belly", async () => {
   // A player (2026-12-22) let go of Thick Skin over a rib twice: "There is nothing to hold here."
-  const s = board({ hand: ["thickSkin", "palm"], foes: ["cutter"], wounds: { 3: 4 }, turn: 3 }), stage = up(), seen = stage as unknown as { p(id: string): Spot; rib(r: number): Spot; frontOf(r: number): Spot };
+  const s = board({ hand: ["thickSkin", "palm"], foes: [{ kind: "cutter", /* it can only grab a bay that something is aimed at */ acts: [0, 1, 2, 4].map((rib) => ({ t: "shot", n: 5, rib })) }], wounds: { 3: 4 }, turn: 3 }), stage = up(), seen = stage as unknown as { p(id: string): Spot; rib(r: number): Spot; frontOf(r: number): Spot };
   await lies(stage, s);
   for (const r of [0, 1, 2, 4]) for (const at of [seen.frontOf(r), seen.rib(r), { x: seen.rib(r).x + 20, y: (seen.frontOf(r).y + seen.rib(r).y) / 2 }]) {
     done = [];
@@ -1983,7 +1983,7 @@ test("a turn that puts a light out says so, and no other does", async () => {
   }
   const said = (f: Fight): string | undefined => { const it = line(f, rules, null); return it?.what === "light" ? it.text : undefined; };
   expect([said(at(RULES.dark - 1)), said(at(RULES.dark))]).toEqual([undefined, expect.stringContaining("in the last fight")]);
-  expect(said(at(RULES.dark, 13, 13))).toMatch(/burn them with\.$/);
+  expect(said(at(RULES.dark, 13, 13))).toMatch(/Each light left helps\.$/);
 });
 
 test("the hint about the open shutter lies on no shutter's name", async () => {
@@ -2363,7 +2363,7 @@ test("in the new look the ring with its number says what catches a ship, it fill
     };
     const pull = rules.pull(at({}) as unknown as Fight, (at({}) as unknown as Fight).foes[0]!)!, open = await seen(at({})), half = await seen(at({ a0: "f1" })), shut = await seen(at({ a1: "f1" })), where = `${w}`;
     expect(open.words, where).toContain(`${pull}`); expect(open.colors.has(gold), where).toBe(false); expect(open.told, where).toBe(`Grip ${pull} catches it.`);
-    expect(half.words, where).toContain(`4/${pull}`); expect(half.colors.size, `${where}: filled and open`).toBeGreaterThan(open.colors.size); expect(half.colors.has(gold), where).toBe(false); expect(half.told, where).toContain("Our hands have 4 on it.");
+    expect(half.words, where).toContain(`4/${pull}`); expect(half.colors.size, `${where}: filled and open`).toBeGreaterThan(open.colors.size); expect(half.colors.has(gold), where).toBe(false); expect(half.told, where).toContain("Your hands have 4 on it.");
     expect(shut.colors.has(gold), where).toBe(true); expect([...shut.colors].some((c) => c === "rgba(235,228,216,.34)"), `${where}: closed`).toBe(false); expect(shut.told, where).toMatch(/^Caught/);
   }
 });

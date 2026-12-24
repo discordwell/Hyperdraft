@@ -76,9 +76,9 @@ it("says each number a card for every foe deals, and how often Low Flight lands"
   expect(says(s, "Sootfall")).toContain(`Deal ${one} or ${two} damage to every foe`);
   const low = play(fight(["swoop+", "fold", "fold", "fold", "fold"], { room: "1_beacon" }), "play:2", "play:3");
   const [blow] = nums("swoop+") as [number];
-  expect(says(low, "Low Flight")).toBe(`Deal ${blow} damage. With 0 energy left, hit 2 more times.`);
+  expect(says(low, "Low Flight")).toBe(`Deal ${blow} damage. With 0 energy left, hit 2 more times, once for each card you play first.`);
   expect(lost(play(low, "play:1:e1"))).toEqual([3 * blow]);
-  expect(says(fight(["swoop+", "fold", "fold", "fold", "fold"]), "Low Flight")).toBe(`Deal ${blow} damage. With 0 energy left, hit again for each other card you played this turn.`);
+  expect(says(fight(["swoop+", "fold", "fold", "fold", "fold"]), "Low Flight")).toBe(`Deal ${blow} damage. With 0 energy left, hit again for each card you play first.`);
 });
 
 it("reads energy after payment and applies the wick's Flame through Anchor Light before the enemy strikes", () => {
@@ -104,7 +104,7 @@ it("a lit Night Watch pays on the following turn only, in addition to Oil Jar", 
 it("uses Block already built and the Block on Breakwater itself, without consuming either", () => {
   const defended = play(fight(["fold", "jetty"]), "play:1");
   const [more] = nums("jetty") as [number];
-  expect(says(defended, "Breakwater")).toBe(`Gain ${more} Block. Deal ${cocoon() + more} damage.`);
+  expect(says(defended, "Breakwater")).toBe(`Gain ${more} Block. Deal ${cocoon() + more} damage: your Block.`);
   const struck = play(defended, "play:2:e1");
   expect([page(struck).block, lost(struck)]).toEqual([cocoon() + more, [cocoon() + more]]);
 });
@@ -130,7 +130,7 @@ it("counts the cards chosen for Moult before resolving, including Soot, and allo
   expect(page(play(one, "endTurn:")).energy).toBe(4);
   const two = play(pending, "chooseCard:2", "chooseCard:3", "doneChoosing");
   expect(page(two)).toMatchObject({ block: bare + 2 * each, exhausted: [{ name: "Soot" }, { name: "First Light" }] });
-  expect(says(two, "Live Ember")).toBe(`Deal ${nums("ember")[0]! + 2 * nums("ember")[1]!} damage.`);
+  expect(says(two, "Live Ember")).toBe(`Deal ${nums("ember")[0]! + 2 * nums("ember")[1]!} damage: ${nums("ember")[0]}, ${nums("ember")[1]} more for each card burned this fight.`);
   expect(page(play(two, "endTurn:")).energy).toBe(4);
 });
 

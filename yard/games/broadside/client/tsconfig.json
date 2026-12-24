@@ -9,5 +9,5 @@
     "typeRoots": ["../../../packages/shell/node_modules/@types"],
     "paths": { "*": ["../../../packages/shell/node_modules/@types/*", "../../../packages/shell/node_modules/*"] }
   },
-  "include": ["**/*.tsx", "**/*.ts"]
+  "include": ["**/*.tsx", "**/*.ts", "../play.d.ts"]
 }

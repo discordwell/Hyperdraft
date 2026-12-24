@@ -4,8 +4,18 @@ import type { CourseState, LaidAt } from "../../types.ts";
 import type { Foe, FoeCtx, WorkDone } from "./foe.ts";
 import { inHerWork } from "./foe.ts";
 
-/** What the Shock hits for on each block, Regular and Hard: the number its line says, so content/hard.ts grows no more on it. */
-export const SHOCK = [4, 8] as const;
+/**
+ * What the Shock hits for on each block, Regular and Hard: the number its line says, so content/hard.ts grows no more on it.
+ * 6 on Hard since 2026-12-23: at 8 a full row took 40 at once, and Out of the Lake took 34 of 70 from the strongest player in thirty whole
+ * runs and ended two that came in with all 70.
+ */
+export const SHOCK = [4, 6] as const;
+
+/**
+ * What it hits for on each block in a harder fight on Hard: The Thing in the Lake, whose noise wakes it. 2026-12-23, as asked ("give the
+ * hard fight its 8 back, the ordinary rooms keep 6"): with 6 there too that room went from 25.7 health to 11.6 for the strongest player.
+ */
+export const SHOCK_HARDER = 8;
 
 /** The blocks a card or a thing lies on. */
 const blocksOf = (x: LaidAt): readonly number[] => Array.from({ length: x.width }, (_, i) => x.at + i);
@@ -37,9 +47,9 @@ function runBack(x: FoeCtx): { readonly from: number; readonly to: number } | nu
 }
 
 export const eel: Foe = {
-  says: (hard) => `Its shock runs your row's longest unbroken stretch, ${SHOCK[hard ? 1 : 0]} a block${hard ? `, and ${LAST[1]} a block from the card that fells it` : ""}.`,
+  says: (hard) => `Its shock runs your row's longest unbroken stretch, ${SHOCK[hard ? 1 : 0]} a block${hard ? ` (${SHOCK_HARDER} in a harder fight), and ${LAST[1]} a block from the card that fells it` : ""}.`,
   more: [
-    "A block counts if you laid a card on it this Work or something of yours stands on it, flat or not. A wide card counts each of its blocks.",
+    "A block counts if you laid a card on it this Work or something of yours is on it, a wall that is down too. A wide card counts each of its blocks.",
     "An empty block, a frozen one or a foe's stone breaks the stretch. With nothing laid and nothing standing there is no Shock.",
     "The Shock is one hit, so Rise and Ravenous add to it once. Two Lake Eels that shock in one turn each run the same stretch.",
     `On Hard, felled in your Work, it Shocks once more as it falls: ${LAST[1]} for each block from the card that felled it back toward you, to the first empty one. Guard and walls to the left of that card meet it. Felled by Cracks, in the foes' turn, from beside the course or with its move lost, it does not.`,
@@ -65,7 +75,11 @@ export const eel: Foe = {
     Object.assign(x.me, run);
     x.sign("stretch", { block: run.from, to: run.to }, x.lands());
   },
-  blow: (x, as) => (!as.flags.includes("stretch") || x.me.n === undefined ? as : { amount: as.amount * x.me.n, times: x.me.n === 0 ? 0 : as.times }),
+  blow: (x, as) => {
+    if (!as.flags.includes("stretch") || x.me.n === undefined) return as;
+    const each = as.amount + (x.hard && x.es.enc.tier === "elite" ? SHOCK_HARDER - SHOCK[1] : 0);
+    return { amount: each * x.me.n, times: x.me.n === 0 ? 0 : as.times };
+  },
   after: (x) => {
     delete x.me.n;
     delete x.me.from;

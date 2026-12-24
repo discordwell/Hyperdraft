@@ -194,7 +194,7 @@ describe("T5 r5 triage: the cage pack's defects the players found", () => {
     }, pack);
     const burst = told(shortCage, (k) => k === "endTurn:press");
     expect(burst.lines.filter((l) => /\bmends\b/.test(l))).toEqual([]);
-    expect(burst.lines.join("\n"), "the fall is said as the nerve it gets back").toMatch(/gets back \d+ nerve, to \d+\./);
+    expect(burst.lines.join("\n"), "the fall is said as the nerve it gets back").toMatch(/gets back \d+ Fright to break, to \d+\./);
   });
 
   // F11 (LN255, the triage's pick; models a and d, first-timer-a and -b): Put Up Bars, Duck and Hello, Everybody! are
