@@ -14,7 +14,7 @@ import type { CSSProperties, HTMLAttributes, PointerEvent, ReactNode } from "rea
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { EnemyId, EnemyView, IntentView, MovesView } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, FigureId, PlateModel, Rect, StatusChip as StatusChipModel, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, FigureId, PlateModel, Rect, Size, StatusChip as StatusChipModel, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -1238,20 +1238,22 @@ export function putsBack(back: () => void): Pick<HTMLAttributes<HTMLElement>, "o
   };
 }
 
+/** Where the ground's cut face lies on the page, and how large a block of it is, in px. */
+export function faceUnder(l: FightLayout): Size & { readonly top: number; readonly block: number } {
+  const top = l.stage.y + l.stage.h;
+  return { top, w: l.size.w, h: Math.max(0, l.size.h - top), block: cutFaceBlock(l.stage) };
+}
+
 /**
  * The ground's cut face under the stage, from the stage's foot to the page's, in the place's strata (packet sections 3
  * and 4): the page behind the plates, the course and the hand, its blocks the plate's own size (T7 r9 integrator,
  * 2026-12-11, the look unit's `cutFace`, which no page drew: the fight stood on the run bar's flat slab).
  */
 function CutFace(props: { readonly place: Ground; readonly hour: Hour; readonly l: FightLayout }) {
-  const { l, place, hour } = props;
-  const top = l.stage.y + l.stage.h;
-  const w = l.size.w;
-  const h = Math.max(0, l.size.h - top);
-  const block = cutFaceBlock(l.stage);
+  const { l, place, hour } = props, { top, block, ...size } = faceUnder(l);
   return (
-    <div data-region="ground" aria-hidden="true" style={{ position: "absolute", left: 0, top, width: w, height: h, pointerEvents: "none" }}>
-      <div dangerouslySetInnerHTML={{ __html: cutFace(place, block, hour)({ w, h }) }} />
+    <div data-region="ground" aria-hidden="true" style={{ position: "absolute", left: 0, top, width: size.w, height: size.h, pointerEvents: "none" }}>
+      <div dangerouslySetInnerHTML={{ __html: cutFace(place, block, hour)(size) }} />
       {/* The hall's lamps go out over it as well (skin/theatre.tsx), under all that is read. */}
       <div data-dusk="" style={{ position: "absolute", inset: 0, background: INK.coal, opacity: 0 }} />
     </div>

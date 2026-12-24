@@ -228,6 +228,11 @@ export function phoneNightRooms(size: Size): NightRooms {
   const w = Math.floor(c.w / (3 + EAVES.right)) - NIGHT_CHOICE.gap;
   return { x: c.x, y: c.y, w, h: c.h, gap: NIGHT_CHOICE.gap, words: w < NIGHT_CHOICE.narrow ? NIGHT_CHOICE.tall : NIGHT_CHOICE.words };
 }
+/** The same as the whole page has them (bunk.tsx `NightsOpen`). */
+export function phoneBunk(size: Size): NightRooms {
+  const rooms = phoneNightRooms(phoneRoom(size, PAST));
+  return { ...rooms, x: rooms.x + PAST };
+}
 
 /** The room the arrow takes between a card picked to raise and its raise, on a phone. */
 const PICKED_ARROW = 56;

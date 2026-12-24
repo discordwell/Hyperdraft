@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import type { StageProps, StageProbe } from "../../../../packages/shell/src/game.ts";
+import type { Size, StageProps, StageProbe } from "../../../../packages/shell/src/game.ts";
 import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
@@ -19,17 +19,18 @@ import { STEP } from "./lives.ts";
 import { cellsOf, surface, written } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
 import { HIS_HALL } from "./places/hall.ts";
-import { brink, room as placeRoom, unitOf } from "./rooms.ts";
+import { groundBy, groundKey, groundLater, groundSoon } from "./grounds.ts";
+import { room as placeRoom, unitOf } from "./rooms.ts";
 import { OVER_ROW, groundOf, rowOf, type Hour } from "../plan.ts";
 import { drawLies, rock, type Lies, type Rock } from "./rock.ts";
 import { FightStage } from "./stage.ts";
 import { onPointed } from "./pointed.ts";
-import { bunkhouse, type Glow, type Rooms } from "./bunkhouse.ts";
+import type { Glow, Rooms } from "./bunkhouse.ts";
 import { DARK } from "./nights.ts";
 import type { CartAt } from "./stall.ts";
-import { cached, type Raster } from "./voxels.ts";
-import { wayside, type Glows, type How, type Stop } from "./wayside.ts";
-import { entrance, garden, roadside, titleHero } from "./world.ts";
+import type { Raster } from "./voxels.ts";
+import type { How, Stop } from "./wayside.ts";
+import { entrance, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
 import { benchTop, type Bench } from "./bench.ts";
 import { NAME, lantern, name } from "./name.ts";
@@ -138,7 +139,7 @@ function AtTheGate() {
     ctx.imageSmoothingEnabled = false;
     life = new TitleLife(MINE.w, MINE.h, mine(MINE.w, MINE.h));
     draw();
-    const early = setTimeout(() => lively && life?.ready(), KNOCK.first/2);
+    const early = setTimeout(() => lively && life?.isReady === false && groundLater(groundKey("gate", MINE.w, MINE.h), (paints) => void life?.ready(paints)), KNOCK.first/2);
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
       if (now-last < TITLE_FRAME) return;
@@ -164,9 +165,11 @@ function Behind({ scene, paints, place }: { readonly scene: Scene; readonly pain
   return <div data-behind="" data-place={place} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}><Scenery scene={scene} paints={paints} /></div>;
 }
 
+const gardenKey = (w: number, h: number): string => groundKey("garden", w, h);
+const inGarden: Painting = (w, h) => groundBy(gardenKey(w, h));
 /** Where a run begins and she finds her first pair of cards: the garden of the cottage, its wall trodden flat under one huge footprint. Nobody says whose (2026-12-23). */
 export function Garden() {
-  return <Behind scene="garden" paints={garden} />;
+  return <Behind scene="garden" paints={inGarden} />;
 }
 
 /** The face that stands open in the room after a fight, as the page has it, and where in the room it is. */
@@ -247,17 +250,11 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
 /** The won fight's room behind her: `cells` across. */
 function behind(stamp: Stamp, { place, hour, high, rock: r, lies }: WonPaint, { unit, home, floor, w: cells }: DigRoom, open: boolean) {
   const rw = Math.ceil(cells), rh = Math.ceil(high/unit), low = r.h-Math.round(high/unit);
-  stamp(surface(fought(JSON.stringify([place, rw, rh, hour]))), 0, high/unit-rh, rw, rh);
-  stamp(surface(edge(JSON.stringify([groundOf(place, hour), rw, low, hour]))), 0, high/unit, rw, low);
+  stamp(surface(groundBy(groundKey("fight", place, rw, rh, false, { burning: 3 }, hour))), 0, high/unit-rh, rw, rh);
+  stamp(surface(groundBy(groundKey("brink", groundOf(place, hour), rw, low, hour))), 0, high/unit, rw, low);
   stamp(surface(rock(r, open)), 0, 0, r.w, r.h);
   if (lies !== null) drawLies(stamp, lies, { x: home, y: floor });
 }
-const fought = cached(3, key => {
-  const [place, w, h, hour] = JSON.parse(key) as [Place, number, number, Hour];
-  return placeRoom(place, w, h, false, { burning: 3 }, undefined, hour);
-});
-
-const edge = cached(3, key => brink(...JSON.parse(key) as Parameters<typeof brink>));
 
 const hall: Painting = (w, h) => placeRoom("hall", w, h, false, undefined, undefined, HIS_HALL);
 /** The King's hall as his fight has it, with nobody in it (king-page.tsx). */
@@ -271,18 +268,31 @@ export function Workbench({ bench }: { readonly bench: Bench }) {
   return <Behind scene="bench" paints={paints} />;
 }
 
+/** What stands behind a page `page` px large as it opens (grounds.ts): the garden, the stall, the bunk with its night still to spend, and an event with none of its choices taken. */
+export const gardenBehind = (page: Size): string => gardenKey(texelsAcross(page.w, page.h), ROWS);
+export const stallBehind = (place: Place, cart: CartAt, page: Size): string => groundKey("stall", place, texelsAcross(page.w, page.h), ROWS, cart);
+export function bunkBehind(place: Place, rooms: Rooms, out: readonly number[], page: Size): string {
+  const wide = texelsAcross(page.w, page.h);
+  return groundKey("bunk", place, wide, ROWS, inTexels(rooms, wide, ROWS), glows(out, "lit"), false);
+}
+export function stopBehind(stop: Stop, place: Place, rooms: Rooms, out: readonly number[], page: Size): string {
+  const wide = texelsAcross(page.w, page.h);
+  return groundKey("stop", stop, place, wide, ROWS, inTexels(rooms, wide, ROWS), glows(out, "lit"), null, "well");
+}
+
 /** The trader's stall by the road (world.ts `roadside`; 2026-12-23), on the act's own ground, its cart where the page's wares stand on it. Nobody is there. */
 export function RoadsideStall({ place, cart }: { readonly place: Place; readonly cart: CartAt }) {
   const stands = JSON.stringify(cart);
-  const paints = useMemo((): Painting => (w, h) => roadside(place, w, h, JSON.parse(stands) as CartAt), [place, stands]);
+  const paints = useMemo((): Painting => (w, h) => groundBy(groundKey("stall", place, w, h, JSON.parse(stands) as CartAt)), [place, stands]);
   return <Behind scene="trader" place={place} paints={paints} />;
 }
 
-/** The bunk's last few paintings, so a night that passes over it waits for none (`useNightAhead`). */
-const bunks = cached(6, key => bunkhouse(...JSON.parse(key) as Parameters<typeof bunkhouse>));
 /** `rooms` in shares of the page, as texels of a page `w` by `h`. */
 export const inTexels = ({ left, pitch, foot }: Rooms, w: number, h: number): Rooms => ({ left: left*w, pitch: pitch*w, foot: foot*h });
-const bunkPaints = (place: Place, rooms: Rooms, glow: readonly [Glow, Glow, Glow], day = false): Painting => (w, h) => bunks(JSON.stringify([place, w, h, inTexels(rooms, w, h), glow, day]));
+const bunkIn = (place: Place, rooms: Rooms, glow: readonly [Glow, Glow, Glow], day: boolean, w: number, h: number): string => groundKey("bunk", place, w, h, inTexels(rooms, w, h), glow, day);
+const bunkPaints = (place: Place, rooms: Rooms, glow: readonly [Glow, Glow, Glow], day = false): Painting => (w, h) => groundBy(bunkIn(place, rooms, glow, day, w, h));
+/** The three parts of a place, those `out` dark. */
+const glows = <G extends Glow>(out: readonly number[], glow: G) => [0, 1, 2].map((i) => out.includes(i) ? "out" : glow) as unknown as readonly [G | "out", G | "out", G | "out"];
 
 /** The fire that burns the night through, where she sits up at it; the others are out, and where she sleeps all are. */
 const NIGHT_GLOW: Readonly<Record<Night, readonly [Glow, Glow, Glow]>> = { sleep: ["out", "out", "out"], sit: ["out", "up", "out"], burn: ["out", "out", "up"] };
@@ -293,13 +303,25 @@ export function BunkAtNight({ on, place, rooms: { left, pitch, foot } }: { reado
   return <Scenery scene="rest" paints={paints} light={DARK} />;
 }
 
-/** Paints the night that `on` would be, and the morning after it, on a page `w` by `h` px once that stands still: neither is waited for at the press. */
-export function useNightAhead(on: Night, place: Place, { left, pitch, foot }: Rooms, w: number, h: number) {
+/** Has what a page shows next painted beside it, one after another, once it stands still. */
+function soon(all: readonly (readonly [key: string, light?: Lighting])[]): () => void {
+  const stops: (() => void)[] = [], waits = all.map(([key, light], i) => setTimeout(() => void stops.push(groundSoon(key, light)), 400+250*i));
+  return () => {
+    waits.forEach(clearTimeout);
+    for (const stop of stops) stop();
+  };
+}
+
+/**
+ * Paints what the bunk shows next, on a page `w` by `h` px: under a mouse a room that burns up, but those `out`; the night
+ * that `on` would be, and the morning after it. None is waited for at the press.
+ */
+export function useNightAhead(on: Night, place: Place, { left, pitch, foot }: Rooms, w: number, h: number, out: readonly number[]) {
+  const mouse = useForm() === "desk", dark = JSON.stringify(out);
   useEffect(() => {
-    const rooms = { left, pitch, foot }, wide = texelsAcross(w, h);
-    const waits = [() => surface(bunkPaints(place, rooms, NIGHT_GLOW[on])(wide, ROWS), DARK), () => surface(bunkPaints(place, rooms, LIT, true)(wide, ROWS))].map((paint, i) => setTimeout(paint, 500+350*i));
-    return () => waits.forEach(clearTimeout);
-  }, [on, place, left, pitch, foot, w, h]);
+    const wide = texelsAcross(w, h), at = (glow: readonly [Glow, Glow, Glow], day = false) => bunkIn(place, { left, pitch, foot }, glow, day, wide, ROWS);
+    return soon([...(mouse ? [[at(glows(JSON.parse(dark) as number[], "up"))] as const] : []), [at(NIGHT_GLOW[on]), DARK], [at(LIT, true)]]);
+  }, [on, place, left, pitch, foot, w, h, mouse, dark]);
 }
 
 const LIT = ["lit", "lit", "lit"] as const;
@@ -311,11 +333,8 @@ const LIT = ["lit", "lit", "lit"] as const;
  * brighter), and the one that cannot be used now is dark".
  */
 export function Bunkhouse(props: { readonly place: Place; readonly rooms: Rooms; readonly out?: readonly number[]; readonly up?: number | null; /** The morning after. */ readonly day?: boolean }) {
-  const { place, rooms: { left, pitch, foot }, up = null, day = false } = props, out = (props.out ?? []).join();
-  const [lit, bright] = useMemo(() => {
-    const of = (i: number, glow: Glow): Glow => out.includes(String(i)) ? "out" : glow;
-    return (["lit", "up"] as const).map((glow) => bunkPaints(place, { left, pitch, foot }, [of(0, glow), of(1, glow), of(2, glow)], day)) as [Painting, Painting];
-  }, [place, left, pitch, foot, out, day]);
+  const { place, rooms: { left, pitch, foot }, up = null, day = false } = props, out = JSON.stringify(props.out ?? []);
+  const [lit, bright] = useMemo(() => (["lit", "up"] as const).map((glow) => bunkPaints(place, { left, pitch, foot }, glows(JSON.parse(out) as number[], glow), day)) as [Painting, Painting], [place, left, pitch, foot, out, day]);
   return <Answers scene="rest" place={place} left={left} pitch={pitch} up={up} lit={lit} bright={bright} />;
 }
 
@@ -332,23 +351,25 @@ function Answers({ scene, place, left, pitch, up, lit, bright }: { readonly scen
   </>;
 }
 
-const stops = cached(8, key => wayside(...JSON.parse(key) as Parameters<typeof wayside>));
-/** Paints how a place of an event may stand once a choice there is taken, on a page `w` by `h` px once that stands still: it is not waited for at the press. */
-export function useStopAhead(stop: Stop, place: Place, { left, pitch, foot }: Rooms, w: number, h: number, ways: readonly (readonly [took: number, how: How])[]) {
-  const key = JSON.stringify(ways);
+/**
+ * Paints what an event's place shows next, on a page `w` by `h` px: under a mouse a spot that burns up, and how it stands
+ * once a choice there is taken (`ways`), where none is yet. None is waited for at the press.
+ */
+export function useStopAhead(at: { readonly stop: Stop; readonly place: Place; readonly rooms: Rooms; readonly out: readonly number[]; readonly took: number | null; readonly how: How }, w: number, h: number, ways: readonly (readonly [took: number, how: How])[]) {
+  const mouse = useForm() === "desk", key = JSON.stringify([at, ways]);
   useEffect(() => {
-    const wide = texelsAcross(w, h), waits = ways.map(([took, how], i) => setTimeout(() => surface(stops(JSON.stringify([stop, place, wide, ROWS, inTexels({ left, pitch, foot }, wide, ROWS), LIT, took, how]))), 400+250*i));
-    return () => waits.forEach(clearTimeout);
-  }, [stop, place, left, pitch, foot, w, h, key]);
+    const [{ stop, place, rooms, out, took, how }, all] = JSON.parse(key) as [typeof at, typeof ways], wide = texelsAcross(w, h);
+    const stands = (...as: readonly [glow: readonly [Glow, Glow, Glow], took: number | null, how: How]) => [groundKey("stop", stop, place, wide, ROWS, inTexels(rooms, wide, ROWS), ...as)] as const;
+    return soon([...(mouse ? [stands(glows(out, "up"), took, how)] : []), ...(took === null ? all.map((way) => stands(LIT, ...way)) : [])]);
+  }, [key, w, h, mouse]);
 }
 
 /** An event's place (wayside.ts), its spots as `Bunkhouse`'s rooms: `out`, those that can't be had now; `took`, the one she has had, and `how` it went. */
 export function Wayside(props: { readonly stop: Stop; readonly place: Place; readonly rooms: Rooms; readonly out: readonly number[]; readonly up: number | null; readonly took: number | null; readonly how: How }) {
-  const { stop, place, rooms: { left, pitch, foot }, up, took, how } = props, out = props.out.join();
-  const [lit, bright] = useMemo(() => (["lit", "up"] as const).map((glow): Painting => {
-    const glows = [0, 1, 2].map(i => out.includes(String(i)) ? "out" : glow) as unknown as Glows;
-    return (w, h) => stops(JSON.stringify([stop, place, w, h, inTexels({ left, pitch, foot }, w, h), glows, took, how]));
-  }) as [Painting, Painting], [stop, place, left, pitch, foot, out, took, how]);
+  const { stop, place, rooms: { left, pitch, foot }, up, took, how } = props, out = JSON.stringify(props.out);
+  const [lit, bright] = useMemo(() => (["lit", "up"] as const).map((glow): Painting =>
+    (w, h) => groundBy(groundKey("stop", stop, place, w, h, inTexels({ left, pitch, foot }, w, h), glows(JSON.parse(out) as number[], glow), took, how)),
+  ) as [Painting, Painting], [stop, place, left, pitch, foot, out, took, how]);
   return <Answers scene="event" place={place} left={left} pitch={pitch} up={up} lit={lit} bright={bright} />;
 }
 
