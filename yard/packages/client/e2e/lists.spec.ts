@@ -101,7 +101,7 @@ test.describe("on a phone", () => {
       const count = () => all.filter((c) => { const [q, r] = [c.querySelector("[data-card]")!.getBoundingClientRect(), room.getBoundingClientRect()]; return q.top >= r.top - 1 && q.bottom <= r.bottom + 1 && q.bottom <= innerHeight && q.left >= r.left - 1 && q.right <= r.right + 1; }).length;
       const rows = [...new Set(all.map((c) => Math.round(c.getBoundingClientRect().top)))].sort((a, b) => a - b);
       const at = [count()];
-      if (rows.length > 1) {
+      if (all.length >= 6) {
         room.scrollTop += rows[1]! - rows[0]!;
         at.push(count());
         room.scrollTop = 0;
@@ -109,9 +109,9 @@ test.describe("on a phone", () => {
       return at;
     });
 
-  for (const [name, does] of [
-    ["study", "upgrade"],
-    ["fence", "removeCard"],
+  for (const [example, name, does] of [
+    ["study", "study", "upgrade"],
+    ["the-fence", "fence", "removeCard"],
   ] as const)
     test(`the cards of ${name === "study" ? "Study and the deck" : "the shop's take-out"} are read at once, three whole ones in sight`, async ({ page }) => {
       const errors = watchErrors(page);
@@ -120,7 +120,7 @@ test.describe("on a phone", () => {
       await hooks(page, (y) => y.setSpeed("instant"));
       let found = false;
       for (let at = 0; at < 80 && !found; at++) {
-        await page.evaluate(([name, at]) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load({ example: name, at }), [name, at] as const);
+        await page.evaluate(([example, at]) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load({ example, at }), [example, at] as const);
         found = await page.evaluate(([name, does]) => { const o = (window as unknown as { __yard: { observation(): { screen: { view: string }; legal: readonly { action: { t: string } }[] } } }).__yard.observation(); return o.screen.view === name && o.legal.some((l) => l.action.t === does); }, [name, does] as const);
       }
       expect(found).toBe(true);
