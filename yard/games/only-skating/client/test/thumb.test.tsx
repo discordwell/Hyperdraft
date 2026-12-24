@@ -20,6 +20,7 @@ import { NOTHING } from "../line.tsx";
 import { PhoneFight } from "../phone/fight.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
 import type { Shape } from "../shape.tsx";
+import { SHEET } from "../sheet.ts";
 import { pinnedOf, plateOf, plateScale } from "../signs.tsx";
 
 const phone = boxFor({ w: 844, h: 390 }, "phone");
@@ -48,6 +49,14 @@ it("a tap on what lies over the stage plays the card that is up, and nothing whi
   await none.point("data-sign");
   await none.click();
   expect(done).toEqual(["play:9"]);
+});
+
+// A thumb beside SKIP, with a card up over the stage, ended the whole lesson (2026-12-24): SKIP stood where the card is played.
+it("the lesson's words on a phone take no press while a card is up, and SKIP does not stand under the button that goes on", () => {
+  const says = (selector: string) => SHEET.split("\n").find((x) => x.startsWith(`${selector} {`))?.slice(selector.length);
+  const box = `[data-region="lesson"][data-form="phone"]`;
+  expect(says(`body:has([data-peek-of]) ${box}`)).toContain("pointer-events: none");
+  expect(says(`${box}[data-good] [data-is="skip"]`)).toContain("display: none");
 });
 
 it("the first tap on a card a fight pays raises it, and only the second takes it", async () => {
