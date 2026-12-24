@@ -861,25 +861,81 @@ def test_every_blow_of_a_card_is_told_with_the_boat_it_comes_out_of():
 ])
 def test_a_shot_that_nobody_would_answer_runs_on(target, guard, asked):
     """On 2026-12-24 each of a Carrier's Drones waited for the same press on "Let it hit"."""
+    match, to = _fired_at(target, guard, extra=1 if target == "Pressure Probe" else 0)
+    assert (match.now.mover == match.you) is asked and (match.game.sea.boats[to.id].damage == 0) is asked
+    assert asked or [step.kind for step in match.now.seen[match.you][-2:]] == ["fire", "alone"]
+
+
+@pytest.mark.parametrize("guard, extra, asked", [
+    (None, 5, False),  # it sinks whatever is answered, and its own torpedo does 1 to the Drone
+    (None, 2, True),  # it lives, and may keep its torpedo
+    ("Pressure Probe", 5, True),  # another boat could save it
+])
+def test_a_boat_that_nobody_can_save_fires_back_unasked(guard, extra, asked):
+    """On 2026-12-24 Hunter-Killer was hit for all it had left, and the question was whether it fires back for 4 or for nothing."""
+    match, to = _fired_at("Hammerhead", guard, extra, loaded=True)
+    assert (match.now.mover == match.you) is asked
+    if not asked:
+        assert to.id not in match.game.sea.boats and "drone" not in match.game.sea.boats
+        fire, answer = match.now.seen[match.you][-2:]
+        assert (fire.kind, answer.kind) == ("fire", "alone") and "guards" in answer.label and match.now.undo_refusal
+
+
+@pytest.mark.parametrize("hits, longest", [(1, 1.0), (2, 4.0)])
+def test_a_shot_for_one_is_answered_at_once(hits, longest):
+    """On 2026-12-24 the person waited 1.5 s for the answer to each of three Drones, which did 1 damage each. The clock here goes on by
+    0.1 s each time it is looked at."""
+    s = sea({"Pressure Probe": MID, "Wolf Cub": PERISCOPE})
+    drone = s.put(1, CARDS["Drone"], MID, "drone")
+    drone.found, drone.fresh, drone.extra, s.boats["f0"].found = True, False, hits - 1, True
+    C.do(s, Move("end"))
+    C.do(s, next(m for m in C.moves(s) if (m.kind, m.source, m.targets) == ("fire", "drone", ("f0",))))
+    game, bot, gone = DepthsGame(s), Bot("p1", "hard", random.Random(1)), []
+    bot.clock = lambda: gone.append(0.1) or sum(gone)
+    bot.decide(game, PORT.decision(game), PORT)
+    assert hits - 1 < sum(gone) <= longest
+
+
+def _fired_at(target: str, guard: str | None, extra: int, loaded: bool = False) -> tuple[Match, C.Boat]:
+    """A Drone of theirs, with so much power more, has fired at my ``target`` at Mid; ``guard`` lies loaded on the way."""
     match = Match("0" * 16, Setup("depths", ("deep", "carrier"), None, "regular", 3, guest=0))
     s, you, foe = match.game.sea, 0, 1
     if s.active == you:
         C.do(s, Move("end"))
     drone, to = s.put(foe, CARDS["Drone"], SURFACE, "drone"), s.boats[C.FLAG_IDS[you]]
-    s.put(you, CARDS[guard], PERISCOPE, "guard")
+    if guard:
+        s.put(you, CARDS[guard], PERISCOPE, "guard")
     if target != "the Flagship":
         to = s.put(you, CARDS[target], MID, "target")
-    drone.extra = 1 if target == "Pressure Probe" else 0
-    to.loaded = s.boats[C.FLAG_IDS[you]].loaded = False
-    to.depth = MID
+    drone.extra = extra
+    s.boats[C.FLAG_IDS[you]].loaded = False
+    to.loaded, to.depth = loaded, MID
     for boat in s.boats.values():
         boat.found = boat.known = True
     match.bots[match.seats[foe]].decide = lambda game, d, port: next(a for a in port.legal(game, d) if a.id == f"fire:drone:{to.id}")
-    left = to.left
     match.now = replace(match.now, mover=match.seats[foe], moves=PORT.legal(match.game, PORT.decision(match.game)))
     match.foe_step()
-    assert (match.now.mover == match.you) is asked and (match.game.sea.boats[to.id].left == left) is asked
-    assert asked or [step.kind for step in match.now.seen[match.you][-2:]] == ["fire", "alone"]
+    return match, to
+
+
+@pytest.mark.parametrize("given_up", [False, True])
+def test_at_the_end_the_light_goes_to_the_bottom_and_every_shape_turns_over(given_up):
+    """On 2026-12-24 three of four shapes stayed black, and the person wanted to know what had lain there for 3 Torpedoes."""
+    match = Match("0" * 16, Setup("depths", ("deep", "carrier"), None, "regular", 3, guest=0))
+    s, foe = match.game.sea, 1
+    if s.active != 0:
+        C.do(s, Move("end"))
+    s.put(foe, CARDS["Light Carrier"], CRUSH, "deep one")
+    assert match.board()["cards"]["deep one"]["name"] == "Contact 1"
+    if given_up:
+        match.concede()
+    else:
+        s.boats["f1"].damage, s.boats["f1"].depth, s.boats["f1"].found = 24, s.boats["f0"].depth, True
+        match.now = replace(match.now, mover=match.you, moves=PORT.legal(match.game, PORT.decision(match.game)))
+        assert match.act("fire:f0:f1") is None
+    last = match.steps[-1]
+    lies = last.board["cards"]["deep one"]
+    assert (last.kind, lies["name"], lies["seen"], last.board["light"]) == ("over", "Light Carrier", True, CRUSH)
 
 
 def test_an_order_to_dive_is_told_as_one():

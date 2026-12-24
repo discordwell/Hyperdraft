@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { insideOf } from '../Log';
 import type { GameModule } from '../module';
-import type { Page, Step } from '../types';
+import type { Move, Page, Step } from '../types';
 import { magic, outOf } from './rules';
 import type { MagicBoard } from './shape';
 
@@ -48,4 +48,14 @@ it('what nobody played comes from where it was: its pile, who made it, or the li
   expect([from('cub'), from('wolf'), from('bat'), from('wood')]).toEqual(['zone:foe.graveyard', 'thing:elf', 'zone:foe.library', null]);
   expect(from('wolf', null)).toBeNull(); // nobody says who made it
   expect(outOf('bat', { source: 'elf' }, { ...before, foe: { ...before.foe, hand_size: 3 } } as unknown as MagicBoard, now)).toBeNull(); // it was in their hand
+});
+
+// Burst Lightning let go in the middle of the table burned one's own Hired Claw, which lay nearest (2026-12-24).
+it('a spell that hurts asks first when it is let go on your own, and one that helps does not', () => {
+  const texts = { burn: 'Kicker {4}\nThis spell deals 2 damage to any target.', kill: 'Destroy target creature or planeswalker.', shrink: 'Target creature gets -3/-3 until end of turn.', path: 'Exile target creature. Its controller gains life.',
+    blink: 'Exile target creature you control, then return it to the battlefield.', grow: 'Target creature gets +3/+3 until end of turn.', bite: 'Target creature you control deals damage equal to its power to target creature you don\u2019t control.' };
+  const table = { you: { id: 'p1', ...side(['cub']) }, foe: { id: 'p2', ...side(['elf']) }, cards: Object.fromEntries(Object.entries(texts).map(([id, text]) => [id, { text }])) } as unknown as MagicBoard;
+  const asks = (source: string, at: string, kind = 'cast') => magic.asksFirst!({ kind, source, targets: [at] } as unknown as Move, table);
+  expect(Object.keys(texts).filter((id) => asks(id, 'cub'))).toEqual(['burn', 'kill', 'shrink', 'path']);
+  expect([asks('burn', 'elf'), asks('burn', 'p2'), asks('burn', 'p1'), asks('burn', 'cub', 'act')]).toEqual([false, false, true, false]);
 });

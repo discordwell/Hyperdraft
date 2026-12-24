@@ -236,9 +236,12 @@
 .fi-trader[data-who=foe][data-lined] .fi-pin > img { transform: rotate(180deg) scale(1.12); }
 button.fi-pin { cursor: pointer; }
 .fi .fi-pin:hover:is(button) { transform: scale(1.12); filter: none; }
-.fi-gear { position: absolute; width: 38%; height: 42%; }
+.fi-gear { position: absolute; width: 38%; height: 42%; transition: transform .18s, opacity .18s; }
+.fi-gear[data-going] { opacity: .5; transform: translate(26%, -34%) rotate(24deg); }
 .fi-signs { position: absolute; z-index: 14; pointer-events: auto; left: 0; bottom: calc(52 * var(--u)); display: grid; gap: calc(2 * var(--u)); }
 .fi-sign { display: grid; place-items: center; width: calc(24 * var(--u)); aspect-ratio: 1; border-radius: 50%; background: var(--cream); box-shadow: 0 1px 3px rgb(20 10 40 / .5); }
+.fi-sign { transition: transform .18s cubic-bezier(.3, 1.7, .5, 1); transform-origin: 30% 100%; }
+.fi-sign[data-saves] { transform: scale(2.3); box-shadow: 0 0 0 1.5px #1f8a55, 0 2px 5px rgb(20 10 40 / .5); }
 .fi-sign svg { width: 72%; fill: none; stroke: var(--ink-dark); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .fi-name { position: absolute; left: 50%; top: calc(100% + 2px); z-index: 5; padding: 2px 9px 3px; border-radius: 6px; background: var(--ink-dark); color: var(--cream); font: 700 calc(15 * var(--u)) / 1.15 var(--t-display); white-space: nowrap; opacity: 0; transform: translateX(-50%); pointer-events: none; transition: opacity .1s; }
 :is(.fi-trader, .fi-kept):is(:hover, [data-aimed], [data-held], [data-acting], [data-does], :focus-visible) > .fi-name { opacity: 1; }
