@@ -3,7 +3,7 @@
 // foes, their health and their moves are content/act1.ts's; numbers here are Hard's with Regular's beside them.
 
 import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { andList, blowsOf, enemyByUid, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
+import { andList, blowsOf, capitalize, enemyByUid, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
 import { foe } from "../../content/keys.ts";
 import { REGULAR } from "../../content/level.ts";
 import type { Kind, Landing, SpotMark } from "../types.ts";
@@ -305,11 +305,13 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     // How much is left of what the shut doors put up (`n`), and the guns that are run out: as the number over it goes up.
     things: (at) => ({ plates: platesLeft(at), guns: Math.min(1, guns(at).fire / GUNS_SHOWN) }),
   },
-  // A tower at the gate with nobody in it but the iron man who strikes the bell. Its hand goes on with whatever she does.
+  // A tower at the gate with nobody in it but the iron man who strikes the bell. Its hand goes on with whatever she does. The
+  // hour is what she loses and what she lands with, and a landing uses it up: so at each turn's end it is land or ride on.
   "a1-clock": {
-    says: (hard) => (hard ? "Each trick moves the hand an hour. From turn 2 you lose the hour in health." : "Each trick moves the hand. From turn 2 you lose half the hour in health."),
-    rule: (hard) => `The hand starts at ${numberWord(CLOCK.opens)}. Each trick moves it one hour on, and after twelve comes one. From turn ${CLOCK.from} it strikes as your turn ends, whether you land or ride on: you lose ${hard ? "as much health as the hour" : "half the hour in health, rounded up"}, and Block doesn't stop it. A landing that fells it comes before it strikes.`,
-    more: "It strikes as your turn ends, and Block doesn't stop it. After twelve comes one.",
+    says: "Each trick is an hour. Hours cost you health each turn until you land them.",
+    ahead: "Each trick is an hour: a late one lands bigger but costs more health a turn, past Block. After twelve comes one.",
+    rule: `The hand starts at ${numberWord(CLOCK.opens)}. Each trick moves it one hour on, and after twelve comes one; a card that is no trick, like an Ollie, leaves it where it is. The hour is added to your multiplier. From turn ${CLOCK.from} it strikes as your turn ends, whether you land or ride on: on Hard you lose as much health as the hour, on Regular half of that, rounded up, and Block doesn't stop it. Then, if you landed, the hand drops back to ${numberWord(CLOCK.opens)}; if you rode on, it stays where it is. A landing that fells the clock comes before it strikes.`,
+    more: "Land, and the hour is added to your multiplier; then the hand drops to one, as after twelve. An Ollie doesn't move it, and Block doesn't stop the strike.",
     name: "The Hour",
     thing: "hour",
     // The hour alone: what it costs stands over the clock and on both buttons.
@@ -321,17 +323,30 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     boss: "town_clock",
     opens: ({ now }) => void (now.n = CLOCK.opens),
     joined: ({ now }) => void (now.n = nextHour(now.n)),
-    // What either end of her turn costs is heard from the strike itself, on the copy that prices it.
-    hears: (_, heard) => {
-      const struck = heard.find((h) => h.ev === LINE_EV.spotMoved && h.at === "end");
-      return struck === undefined ? null : { n: struck.n, later: true, says: struck.told, mark: costs(struck.n) };
+    adds: ({ now }) => now.n,
+    // A landing uses the hour up, one in the middle of her turn too: once it has struck, the hand drops.
+    ended: ({ now }, end) => {
+      if (end.t !== "ride") now.on = [1];
+    },
+    // What either end of her turn costs, and where that leaves the hand, is heard from the strike and the drop themselves, on the copy that prices it.
+    hears: ({ now }, heard) => {
+      const [struck, drops] = (["bell", "falls"] as const).map((thing) => heard.find((h) => h.ev === LINE_EV.spotMoved && h.thing === thing && h.at === "end"));
+      if (struck === undefined && drops === undefined) return null;
+      const after = drops?.n ?? now.n, hand = `the hand ${drops === undefined ? "stays at" : "drops back to"} ${numberWord(after)}.`;
+      return { n: struck?.n ?? after, later: true, says: struck === undefined ? capitalize(hand) : `The clock strikes: you lose ${struck.n} health, and ${hand}`, mark: { does: "costs", n: `${after}`, most: true } };
     },
     hearsLandings: true,
     turnEnds: (at) => {
-      const n = strikeOf(at);
-      if (n === 0) return;
-      moved(at.es, n, 1, () => `The clock strikes: you lose ${n} health.`, kindOf(at.es, "town_clock")[0], "bell");
-      placeCostsHer(at, n);
+      const n = strikeOf(at), tower = kindOf(at.es, "town_clock")[0];
+      if (n > 0) {
+        moved(at.es, n, 1, () => `The clock strikes: you lose ${n} health.`, tower, "bell");
+        placeCostsHer(at, n);
+      }
+      const landed = at.now.on.length > 0;
+      at.now.on = [];
+      if (!landed || at.now.n === CLOCK.opens) return;
+      at.now.n = CLOCK.opens;
+      moved(at.es, CLOCK.opens, CLOCK.opens / 12, () => `The hand drops back to ${numberWord(CLOCK.opens)}.`, tower, "falls");
     },
     at: ({ now }) => now.n / 12,
     // What a foe's sign says of his hit: the hour as it stands, and on her first turn what it would cost on her next.

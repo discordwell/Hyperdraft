@@ -125,7 +125,7 @@ describe("the sign on a desk", () => {
         for (const { intent } of l.foes) {
           if (intent.y - 74 * k >= signFoot(b.box)) continue;
           near++;
-          expect(signEnd(line, b.box) * k, `${key} at ${w}`).toBeLessThanOrEqual(intent.x - 86 * k);
+          expect(signEnd(line, null, b.box) * k, `${key} at ${w}`).toBeLessThanOrEqual(intent.x - 86 * k);
         }
       }
     expect(near).toBeGreaterThan(0);

@@ -22,7 +22,7 @@ import { endThen, endWith, landsWith, signsBy, sureOf } from "./would.ts";
 export type Seen = { readonly n: N | null; readonly pale: boolean; readonly would: boolean };
 /** What one of them does to her: if she lands, and by riding where that is another number. 0: that end lets him do nothing to her. */
 export type Over = Seen & { readonly ride?: Seen; /** What her Block has him do. `pale`: not by the end she points at. */ readonly sign?: Omit<Seen, "n"> & { readonly is: SpotSign } };
-export type SeenPart = Seen & { readonly key: string; readonly part: BillPart };
+export type SeenPart = Seen & { readonly key: string; readonly part: BillPart; /** By its sign: the number the whole fight is about as this end leaves it, where that is not what it costs her. */ readonly stays?: string };
 /** An end's price; `would`: the card looked at makes it so. */
 export type Priced = { readonly comes: Comes; readonly would: boolean };
 export type Costs = {
@@ -134,7 +134,9 @@ export function costsOf(turn: LineTurn | null, would: Would | null, asked: strin
   const strips = new Map(lands.map((x): [string, readonly SeenPart[]] => [x.key, [...x.bill.parts.values()].filter((p) => !(same && p.part.why === "place")).map((p) => ({ ...p, pale: p.part.why !== "place" && p.part.through !== true && x.bill.held })).sort(inOrder)]));
 
   // The tail has the ride's own parts and no landing's: a strip has its own (2026-12-24: with LAND pointed at, a blessing's price for landing stood on RIDE ON).
-  const tail = [...(ride?.bill.parts.values() ?? [])].map((p): SeenPart => ({ ...p, pale: landing || (p.part.through !== true && ride!.bill.held && p.part.why !== "grip" && p.part.why !== "mends" && p.part.why !== "block") })).sort(inOrder);
+  // LAND has the hour the Town Clock's hand drops to in a sign of its own; here it is the hour it stays at, half of which she loses on Regular.
+  const about = ride?.end?.trick?.mark, will = endThen(would, END.ride)?.then?.mark ?? about?.n, stays = about?.most === true && typeof will === "string" && will !== UNSURE ? will : undefined;
+  const tail = [...(ride?.bill.parts.values() ?? [])].map((p): SeenPart => ({ ...p, ...(p.part.why === "place" && stays !== undefined && stays !== String(p.n) ? { stays } : {}), pale: landing || (p.part.through !== true && ride!.bill.held && p.part.why !== "grip" && p.part.why !== "mends" && p.part.why !== "block") })).sort(inOrder);
   const prices = new Map([...new Set([...bills.keys(), ...Object.keys(would?.then.ends ?? {})])].flatMap((key): [string, Priced][] => {
     const e = bills.get(key)?.end ?? undefined, w = endThen(would, key), then = w === undefined ? landsWith(would, key) : w.then;
     const now = e === undefined ? null : comesOf({ ...e, gains: e.gains ?? 0 }, e.bill, her.hp, her.block);

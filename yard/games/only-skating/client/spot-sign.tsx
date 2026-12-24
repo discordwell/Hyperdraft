@@ -103,8 +103,8 @@ export const signFoot = (box: DesignBox): number => (sizeOf(box).y + sizeOf(box)
  * the page's top, close by the signs at its corner, a row `h` high; a full one reaches back to the place's sign. Regression
  * (2026-12-24): on a phone two of them stood on the ×2 of a piece in the pool.
  */
-export function besideSign(line: LineView, box: DesignBox, h: number): Rect {
-  const { y, h: high } = sizeOf(box), k = unitOf(box), x = Math.ceil(signEnd(line, box) * SHORT * k), to = Math.floor(cornerSizes(box.size.w, box.form === "phone").x) - 2 * PHONE.gap;
+export function besideSign(line: LineView, price: Seen | null, box: DesignBox, h: number): Rect {
+  const { y, h: high } = sizeOf(box), k = unitOf(box), x = Math.ceil(signEnd(line, price, box) * SHORT * k), to = Math.floor(cornerSizes(box.size.w, box.form === "phone").x) - 2 * PHONE.gap;
   return { x, y: Math.round((y + high / 2) * k - h / 2), w: Math.max(0, to - x), h };
 }
 /** How much wider than it is reckoned the sign may come out. */
@@ -128,11 +128,11 @@ const FIGURE = 0.44;
  * mark each, what it pays and the kinds that count for more. Regression (2026-12-24): on a phone who is next in hung over
  * the coin a landing costs in the Private View.
  */
-export function signEnd(line: LineView, box: Pick<DesignBox, "form">): number {
+export function signEnd(line: LineView, price: Seen | null, box: Pick<DesignBox, "form">): number {
   const z = sizeOf(box), { says, over, kinds, pays } = signHas(line), sign = says?.sign, marks = (sign?.marks ?? []).filter(onSign);
   if (says === null && over === null && kinds.length === 0) return z.x;
   const wide = (n: string | undefined, px: number): number => (n === undefined ? 0 : n.length * FIGURE * px);
-  const costs = marks.some((m) => m.does === "costs") ? [z.price * 1.65] : [];
+  const costs = price !== null || marks.some((m) => m.does === "costs") ? [z.price * 1.65] : [];
   const does = [...costs, ...marks.filter((m) => m.does !== "costs").map((m) => z.mark + (m.n === undefined ? 0 : z.gap / 2 + wide(m.n, z.markN)))];
   const paid = pays.map(payMark).filter((x) => x.glyphs.length > 0).map((x) => x.glyphs.length * (z.pay + z.gap / 2) + wide(`${x.n}`, z.payN));
   const more = kinds.map(() => z.mark);
@@ -209,10 +209,10 @@ export const costOf = (marks: readonly SpotMark[]): number | null => {
 };
 /** What of a rule the sign has on it in a fight; the rest is under the pointer. */
 export const onSign = (m: SpotMark): boolean => m.wordsOnly !== true;
-/** The price of a landing here (costs.ts `Costs.place`), or, before there is one, what the sign says it is. None where the row has no mark for it: it stands over whoever takes it (the Town Clock). */
+/** The price of a landing here (costs.ts `Costs.place`), or, before there is one, what the sign says it is. */
 function Costs(props: { readonly marks: readonly SpotMark[]; readonly size: Size; readonly price: Seen | null }) {
   const { marks, price, size } = props;
-  if (!marks.some((m) => m.does === "costs")) return null;
+  if (price === null && !marks.some((m) => m.does === "costs")) return null;
   const n = price?.n ?? costOf(marks) ?? UNSURE;
   return (
     <span data-mark="costs" style={{ display: "inline-flex", margin: `0 ${u(-2)}` }}>
@@ -366,9 +366,9 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const ink = bad ? WORSE_INK : lit || goes ? "var(--hot)" : undefined;
   const open = (first || asked) && says !== null, text = says === null ? null : saidOn(says, box, props.l), beside = text?.beside ?? null;
   /** The sentence stands over what the sign says after its thing, or ends before it does: that waits until it has folded. */
-  const short = open && (beside !== null || text!.end < signEnd(line, box) * unitOf(box));
+  const short = open && (beside !== null || text!.end < signEnd(line, props.price, box) * unitOf(box));
   const card = says?.sign.card === undefined ? null : props.card(says.sign.card), thing = says === null ? null : { thing: row!.thing, figure: says.sign, then: then?.sign ?? null, card };
-  const marks = (says?.sign.marks ?? []).filter(onSign), costs = marks.some((m) => m.does === "costs"), paying = pays.some((x) => payMark(x).glyphs.length > 0), paper = !short && (costs || marks.length > 0 || paying || kinds.length > 0);
+  const marks = (says?.sign.marks ?? []).filter(onSign), costs = props.price !== null || marks.some((m) => m.does === "costs"), paying = pays.some((x) => payMark(x).glyphs.length > 0), paper = !short && (costs || marks.length > 0 || paying || kinds.length > 0);
   const end = `0 ${u(z.end[1])} 0 ${u(z.end[0])}`;
   return (
     <div data-region="place-sign" {...{ [SAYS_PLACE]: "" }} {...(trick === null ? {} : { "data-spot-trick": trick.key, "data-trick-state": trick.state })} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: u(z.x), top: u(z.y), zIndex: "var(--z-live)", pointerEvents: "none", opacity: spoilt || says?.sign.rests === true ? 0.5 : 1, transition: "opacity var(--would-ms, 0ms)" }}>
