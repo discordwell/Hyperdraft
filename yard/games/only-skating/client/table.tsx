@@ -624,7 +624,7 @@ export function inPlayRect(l: Pick<FightLayout, "stage" | "foes" | "hero" | "ker
   const said = saidRect(l, box);
   return { ...said, y: Math.max(said.y, under + GAP), h: IN_PLAY_H };
 }
-const IN_PLAY_H = 30;
+export const IN_PLAY_H = 30;
 /** Where a line is said with `n` Styles in play: in their row's place (`r`), or under it. */
 export const saidUnder = (r: Rect, n: number, h: number): Rect => ({ ...r, y: n === 0 ? r.y : r.y + IN_PLAY_H + GAP, h });
 
@@ -957,7 +957,8 @@ export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?:
   const { word, plus } = c.tierMark;
   const own = pointsSaid(c.text);
   const { symbols, takes } = signsOf(c, her, uid);
-  const signs = signsPinned(symbols, c.text, own, takes);
+  const now = her?.brings?.[uid], raised = own !== null && now?.from != null && now.times > 0;
+  const signs = signsPinned(symbols, c.text, raised ? { ...own, up: now.from } : own, takes);
   const face = {
     uid,
     id: c.card as string,

@@ -26,6 +26,7 @@ import type { CardAct, CardLine, Clause, Do, LineTuning, Reader } from "../types
 import { CARD_ACTS, KINDS, LINE } from "../types.ts";
 import { spinTimes } from "./bar.ts";
 import { countsTimes } from "./boards.ts";
+import { bringsNow } from "./brings.ts";
 import { crowdAdds } from "./crowd.ts";
 import { cardFxOf, cardLineOf, isPlain, lineHeld } from "./data.ts";
 import { ACTS, COUNTS, MOMENTS, clauseWords, countSaid, perSaid, plainCounts, shareOf } from "./effects.ts";
@@ -150,8 +151,8 @@ export function lineCardText(game: Game, card: CardDef, tier: number, held?: rea
   // Again in the same line, a card of her hand says what is left of it (`stale.ts`).
   const s = now?.fight == null || now.inHand === undefined || now.card === undefined ? null : lineOf(now.fight);
   const share = s === null ? 1 : shareNext(now!.fight!, s, now!.card!);
-  // The ground she skates it on is known only in a fight.
-  const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight), ...(share === 1 ? {} : { worn: { [now!.card!]: share } }) }, now?.card);
+  // The ground she skates it on, and what the fight makes of it, are known only in a fight.
+  const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight), ...(share === 1 ? {} : { worn: { [now!.card!]: share } }), ...(s === null ? {} : { brings: { [now!.card!]: bringsNow(now!.fight!, s, now!.card!) } }) }, now?.card);
   const d = her !== null ? her.d : own === null ? (share === 1 ? null : { kind: null, symbols: [{}, {}] as const }) : { ...own, symbols: [{}, {}] as const, ...(share === 1 ? {} : { fx: wornFx(own.fx, share) }) };
   // The Best Trick Medal changes what the words mean, so it changes the words.
   const words = d === null ? null : dataWords(game, card, d, tier, held, snaps, her?.more, share, s !== null && plainCounts(now!.fight!, s));

@@ -56,9 +56,10 @@ export type Laid = {
 };
 
 /** What a page that ended so shows of the last fight. */
-export function laidEnd(m: Pick<Model, "obs" | "shown" | "stood">, ending: Ending, box: DesignBox): Laid {
+export function laidEnd(m: Pick<Model, "obs" | "shown" | "stood" | "ends">, ending: Ending, box: DesignBox): Laid {
   const stood = m.stood ?? null, act = pageObs(m)?.run.act ?? 1, place = stood?.place ?? placeOfFight(act, ""), l = layoutAt(box, stood?.foes ?? [], place), { w: W, h: H } = box.size, { hero } = l;
-  const seen = ending === "lost" ? leftStanding() : null;
+  // Who struck the blow that was seen to end her, before whom the run's last step has for it.
+  const struck = m.ends?.how === "lost" ? m.ends.by : stood?.by == null ? null : FIG.foe(stood.by), seen = ending === "lost" ? leftStanding(struck) : null;
   const at = l.foes.find((f) => (seen?.him == null ? f.uid === stood?.by : FIG.foe(f.uid) === seen.him.who)), laid = stood?.foes.find((f) => f.uid === at?.uid), enemy = laid?.enemy;
   // Where the last blow threw her: how far, the stage says.
   const fell: Standing = { feet: { x: hero.feet.x + (seen?.her.thrown ?? 0) * hero.height, y: hero.feet.y }, height: hero.height };
@@ -79,14 +80,11 @@ const reachOf = (enemy: string): ReturnType<typeof spanOf> => spanOf(look.figure
 /** Whether he goes on legs, so that he comes to stand over her: one whose body is out of a file does. */
 const hasLegs = (enemy: string): boolean => whoseBody(look.figureArt(enemy)) !== null;
 
-/** Where he stands who felled her: where the fight's last picture has him, or as that would have him: over her, where he has legs. */
+/** Where he stands who felled her: over her where his steps end, or where nothing of them is known, and he has legs, as they would; else where he stood. */
 function cameTo(his: Standing, fell: Standing, enemy: string, seen: LastPicture | null): { readonly feet: Point; readonly over: boolean } {
-  const { y } = his.feet, stays = { feet: his.feet, over: false };
-  if (seen !== null) {
-    const x = seen.him === null ? his.feet.x : fell.feet.x + ((seen.him.feet.x - seen.her.feet.x) * fell.height) / seen.her.height;
-    return Math.abs(x - his.feet.x) < 1 ? stays : { feet: { x, y }, over: true };
-  }
-  return hasLegs(enemy) ? { feet: { x: Math.min(his.feet.x, fell.feet.x + OVER_HER * his.height), y }, over: true } : stays;
+  const { y } = his.feet;
+  if (seen?.him?.over === true) return { feet: { x: fell.feet.x + ((seen.him.feet.x - seen.her.feet.x) * fell.height) / seen.her.height, y }, over: true };
+  return (seen === null || seen.him !== null) && hasLegs(enemy) ? { feet: { x: Math.min(his.feet.x, fell.feet.x + OVER_HER * his.height), y }, over: true } : { feet: his.feet, over: false };
 }
 
 /** How the last page stands: after a win on Hard the boards Wheels lays out take most of it (ui/Again.tsx `useEndingOffer`). */

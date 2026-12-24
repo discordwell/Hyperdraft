@@ -16,7 +16,7 @@ import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { part } from "../content/keys.ts";
 import type { SpotMark } from "../mechanics/types.ts";
 import type { NoLand } from "./board-sign.tsx";
-import { STRIP_GAP, Strip, WOULD_LINE, energyWide, figureOf, u } from "./cost.tsx";
+import { BOLT, STRIP_GAP, Strip, WOULD_LINE, energyWide, figureOf, u } from "./cost.tsx";
 import { landLine } from "./bill-words.ts";
 import type { Costs, Left, Priced, SeenPart } from "./costs.ts";
 import { byWeight, isAll } from "./costs.ts";
@@ -59,7 +59,7 @@ export const landWide = (look: LandLook): number => {
 };
 /** How near the word the energy stands. */
 const NEXT_TO = 3;
-/** So far, of how large the energy's sign is, its figure stands off the points of the splash; and so much nearer the word stands the bolt where it is alone, narrow in its place as it is. */
+/** So far, of how large the energy's sign is, its figure stands off the points of the splash; the bolt that is alone gives it that room, nearer the word and nearer its figure (`BOLT`). */
 const THIN = 0.25;
 export const landOut = (look: LandLook): number => LOOKS[look.size].out;
 /** How near each other the middles of two who stand beside each other are, at the nearest. */
@@ -190,7 +190,7 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
         {does}
         {signed(look) ? !props.wins && <Glyph name="land" style={{ width: "1em", height: "1em" }} /> : LAND}
         {props.on}
-        {energy !== undefined && <span style={{ display: "inline-flex", marginLeft: u(NEXT_TO - (look.bolt === true ? THIN * z.part : 0) - STRIP_GAP) }}><PartTold part={energy} h={z.part} thing={props.thing} all={false} paper bolt={look.bolt === true} /></span>}
+        {energy !== undefined && <span style={{ display: "inline-flex", marginLeft: u(NEXT_TO - (look.bolt === true ? (THIN - BOLT) * z.part : 0) - STRIP_GAP) }}><PartTold part={energy} h={z.part} thing={props.thing} all={false} paper bolt={look.bolt === true} /></span>}
         {door !== null && (
           <span data-spare={door.spare} {...(door.fits ? { "data-fits": "" } : {})} style={{ ...beside, gap: u(4), fontSize: u(z.part * 0.86), color: door.fits ? COSTS.ink : COSTS.grey, ...(door.fits ? { background: COSTS.hers } : {}) }}>
             <Glyph name="shut" style={{ width: "1.1em", height: "1.1em" }} />
