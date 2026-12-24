@@ -138,7 +138,8 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
     if (a.on !== null) {
       if (a.on === to || a.also.includes(to)) return null;
       // What it took this turn it throws from the next on: that is why, and not that it is full (asked for so by the lead, 2026-12-22: a player let the turn end and thought the throw was laid on).
-      if (foe !== undefined && flings(f, a.on)) return no("It can throw this next turn.");
+      // Of a ship in its grip it is not the throw that is asked for: the hand is pulled alone, and wants to go over.
+      if (foe !== undefined && e.foe(a.on) === undefined && flings(f, a.on)) return no("It can throw this next turn.");
       // Until it has acted it can go over to something else.
       if (a.acted) return else_(`${it} has had its act this turn.`);
       // Which hand holds what: "It holds something already." was read three times (asked for so by the lead, 2026-12-22).
