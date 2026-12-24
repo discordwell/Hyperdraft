@@ -430,7 +430,7 @@ export function SignTag(props: { readonly sign: Sign; readonly tip?: TipProps | 
   const t = TAG[props.phone ? "phone" : "desk"];
   const k = props.k ?? 1;
   return (
-    <span data-sign={sign.kind} data-sign-n={n ?? undefined} {...props.tip} aria-hidden="true" className="display" style={{ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", gap: 3 * k, boxSizing: "border-box", height: t.h * k, minWidth: t.h * k, padding: `0 ${t.pad * k}px`, fontSize: t.px * k, lineHeight: 1, whiteSpace: "nowrap", ...enamel(s.good === true ? "moss" : "rose"), pointerEvents: props.tip === undefined ? "none" : "auto", ...(sign.kind === "faces" ? { opacity: 0.65 } : {}), ...props.style }}>
+    <span data-sign={sign.kind} data-sign-n={n ?? undefined} {...props.tip} aria-hidden="true" className="display" style={{ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", gap: 3 * k, boxSizing: "border-box", height: t.h * k, minWidth: t.h * k, padding: `0 ${t.pad * k}px`, fontSize: t.px * k, lineHeight: 1, whiteSpace: "nowrap", ...enamel(s.good === true ? "moss" : "rose"), pointerEvents: props.tip === undefined ? "none" : "auto", ...(sign.kind === "faces" ? { opacity: 0.65 } : {}), ...(s.glyph === "noise" ? ({ "--noise-ink": "currentColor" } as CSSProperties) : {}), ...props.style }}>
       <Glyph name={s.glyph} size={t.glyph * k} />
       {n !== null && <span style={props.struck === true || sign.kind === "closes" ? { textDecoration: "line-through", textDecorationThickness: Math.max(2, 3.5 * k) } : undefined}>{n}</span>}
     </span>
