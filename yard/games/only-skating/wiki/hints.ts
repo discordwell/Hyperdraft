@@ -101,7 +101,7 @@ export const hints: Hints = {
     critic: "Every trick past your sixth in a turn hits you. Play your best six and stop. After Two Stars, change the kind with every trick, because the second of two in a row scores nothing.",
     framer: "He takes the Block you have left after Straighten It, so don't play more than you need. If he has framed your best trick, land on him, because it scores on nobody else.",
     oathless: "He hits harder for each debt you owe, so pay your debts before you meet him. Have your Block up when he shows the Great Swing. The knights who come after the first all start with it.",
-    lord: "You can't land on him until there are enough marks on his floor, and every trick makes one, so play your cheap tricks. The marks hurt him every turn, and you too. A landing takes one of his three floors at most, so land as soon as it fells him.",
+    lord: "You can't land on him until there are enough marks on his floor, and every trick makes one. After that play few, strong tricks: every mark costs you health each turn, and Block doesn't help. A landing takes one of his three floors at most, so land as soon as it fells him.",
     bailiff_spin: "He hits half again as hard as the others, and twice as hard each turn. He waits out his first turn, so use it: pay the debt or fell him first.",
     bailiff_grind: "Half your Block rots before he hits. Don't try to sit behind Block. Pay him or fell him.",
     bailiff_hands: "If his hit gets through, it takes a Grip. Block it whole if you mean to ride, or have a Grip to spare.",

@@ -376,6 +376,8 @@ export type FightSpec = {
   readonly under?: true;
   /** A boss's other way to fight: the fight whose scene, name, spot and place on the page it has. Its rule, its room and its moves are its own. */
   readonly like?: string;
+  /** One of the ways he fights: its name, small under his in the largest letters and on the map, and what he says as it opens, where that isn't the scene's own line. */
+  readonly way?: { readonly name: string; readonly opens?: string };
 };
 
 /** The fight at the undercity's way in. */
@@ -395,7 +397,7 @@ export const BOSSES: Readonly<Record<string, FightSpec>> = {
   "a1-boss": { act: 1, tier: "boss", party: "conscripts", spot: "gap", first: false },
   "a2-boss": { act: 2, tier: "boss", party: "brutes", spot: "bowl", first: false },
   "a2-ring": { act: 2, tier: "boss", party: "conscripts", spot: "bowl", first: false },
-  "a3-boss": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false },
+  "a3-boss": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, way: { name: "The Clean Floor" } },
   // The Last Park (2.10): every spot's bonus and the Ultimate bonus; Velvet, the rails' Bailiffs, then the Receiver.
   "a4-park": { act: 4, tier: "boss", party: "collectors", spot: "bowl", first: false },
 };
@@ -410,6 +412,8 @@ export const FIGHTS: Readonly<Record<string, FightSpec>> = {
 export const FIGHT_KEYS = Object.keys(FIGHTS);
 /** The fight whose scene, spot and place on the page one has: its own, or the boss's it is another way of. */
 export const likeOf = (key: string): string => FIGHTS[key]?.like ?? key;
+/** The name of the way a boss fights in this fight, by its key or its case's id, or null for one who has only the one. */
+export const wayOf = (k: string): string | null => FIGHTS[k.replace(/_/g, "-")]?.way?.name ?? null;
 /** A fight's case id: its page key with each hyphen an underscore, since a content id holds none (core `isContentId`). */
 export const fight = (k: string): CaseId => {
   if (FIGHTS[k] === undefined) throw new Error(`content/keys.ts: no fight ${k}`);
