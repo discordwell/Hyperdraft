@@ -149,7 +149,8 @@ export function buildEntries(from: EntriesFrom): Entries {
   const fights = fightsOf(foeFrom, m);
   const cards = cardsOf(game, own, m, wiki.own.cardType);
   const wordGroups = wordGroupsOf(from);
-  const words = wordsOf(from, m, wordGroups, cards);
+  const behind = new Set<Address>([...[...waits].flatMap(([id, w]) => (w === undefined ? [] : [`e:${id}` as Address])), ...(own.events ?? []).flatMap((v) => (v.waits === undefined ? [] : [`v:${v.id}` as Address]))]);
+  const words = wordsOf(from, m, wordGroups, cards, (to) => behind.has(to));
   const foes = foesOf(foeFrom, fights, m).map((f) => (told.helps[f.id] === undefined ? f : { ...f, hint: told.helps[f.id]! }));
   const { asks, pages } = questionsOf(from, m, told.pairs, called);
   const thing = <T extends { readonly id: string; readonly goes?: readonly Row[] }>(kind: "c" | "r", x: T): T => {
