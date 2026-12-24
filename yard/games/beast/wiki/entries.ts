@@ -221,6 +221,8 @@ export const entries: OwnEntries = {
     relic: ["trophy", "trophies"], upgraded: "Made better", money: "prize money",
     acts: game.content.acts.map((a, i) => ({ name: a.name, ground: GROUND[i]! })),
     examples: ["how many bars do I need", "what does Loud do", "how do I stop a burst", "moth", "Hype", "how do I get more prize money"],
+    // Who says the hints: he does, to whoever watches (asked for so, 2026-12-24).
+    helper: { name: "The Beast", pic: "face/host" },
   },
   sections: {
     how: { pic: "char/player/idle" },

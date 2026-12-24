@@ -11,6 +11,7 @@ import { cardTextAt, relicText, topTier } from "../../../packages/core/src/index
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { art, look, stage } from "./art.tsx";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import { audio } from "./audio.ts";
 import { numbers } from "./numbers.tsx";
 import { cues } from "./beats.tsx";
@@ -131,8 +132,9 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // The game's terms (wiki/terms.ts), marked in every sentence the shell and the client draw (ui/Words.tsx).
   words: { ...words, terms },
   // The in-game wiki's cards and foes drawn as the game draws them, the fight a refused action's Why sends, the page of a
-  // tooltip the shell draws from the game's words, and the first fight's guide (wiki.tsx).
-  wiki: { cardFace, meant: meantBy, why, thingPage: tipPage, foes: { stills, key: look.figureArt } },
+  // tooltip the shell draws from the game's words, and the first fight's guide (wiki.tsx). `frame`: the wiki every game is
+  // to have, in this game's dress, which comes with it.
+  wiki: { cardFace, meant: meantBy, why, thingPage: tipPage, foes: { stills, key: look.figureArt }, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   // A card offered shows its upgrades in the shell's held explanation (the explanation grammar's rule 7; wiki.tsx).
   upgradesOf: (face, m) => upgradesFor(face, m?.obs == null ? game : playedGame(m.obs)),
   tutorial,

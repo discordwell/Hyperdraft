@@ -5,6 +5,7 @@ import { composed } from "./compose-away.ts";
 import { Piece, blue, chalk, coat, cream, emerald, gloss, grape, ink, lilac, navy, pool, sides, slate, steel, teal, white } from "./kit.ts";
 import { buildProp, type PropName } from "./props.ts";
 import { pictureQueue, type Pictures } from "./queue.ts";
+import { SECTION_THINGS, buildSectionThing } from "./wiki-things.ts";
 
 // Each trophy as the object it is named for, built from the shapes the cast and his props are (kit.ts), and its picture
 // for a locker, the machine and the bag. The same object as its small drawing (art.tsx `TROPHY_DRAWN`), which the bar
@@ -424,14 +425,21 @@ function shoot({ renderer, scene, camera }: Studio, root: THREE.Group, stands: b
   return coming as Promise<Uint8Array<ArrayBuffer>>;
 }
 
-/** Each trophy's picture by its id, and each thing's of the Rest room by its name, drawn once for the page's life; `none` for one with no build here. */
+/** What stands for a section of the wiki: `section/foes`, and `section/foes/small`. */
+const sectionIn = (name: string): string | null => { const [at, section = ""] = name.split("/"); return at === "section" && section in SECTION_THINGS ? section : null; };
+function build(name: string, material: THREE.Material): THREE.Group {
+  const section = sectionIn(name);
+  return (section === null ? buildTrophy(name, material) : buildSectionThing(section, material, name.endsWith("/small")))!;
+}
+
+/** Each trophy's picture by its id, each thing's of the Rest room and of the wiki's sections by its name, drawn once for the page's life; `none` for one with no build here. */
 function makeTrophies(): Omit<Pictures, "soon"> & { /** Has every one drawn in the page's idle moments, so no locker, tray or bay stands empty as its page opens. */ readonly soon: () => void } {
   let studio: Studio | null = null;
   const queue = pictureQueue(async (relic, pause) => {
     await pause();
     if (studio?.renderer.getContext().isContextLost()) studio = null;
     studio ??= open();
-    const { renderer } = studio, stands = relic in ROOM_THINGS, pixels = await shoot(studio, buildTrophy(relic, studio.material)!, stands);
+    const { renderer } = studio, stands = relic in ROOM_THINGS, pixels = await shoot(studio, build(relic, studio.material), stands);
     if (renderer.getContext().isContextLost()) throw new Error("the browser took the canvas back");
     // Decoded before a page has it, and held with it (stills.ts), so its place is never empty for a frame.
     const url = URL.createObjectURL(await composed({ name: `trophy/${relic}`, side: stands ? BAY_SIDE : SIDE, pixels }, pause)), image = new Image();
@@ -439,7 +447,7 @@ function makeTrophies(): Omit<Pictures, "soon"> & { /** Has every one drawn in t
     await image.decode();
     return { url, image };
   });
-  const none = (relic: string): boolean => unavailable() || rowOf(relic) === undefined;
+  const none = (relic: string): boolean => unavailable() || (rowOf(relic) === undefined && sectionIn(relic) === null);
   return {
     of: (relic) => (none(relic) ? "none" : queue.of(nameOf(relic))),
     ask: (relic, told) => (none(relic) ? () => {} : queue.ask(nameOf(relic), told)),

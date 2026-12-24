@@ -14,9 +14,8 @@ const TAU = PI * 2;
 
 type Put = (thing: THREE.Object3D, x: number, y: number, z: number, high: number, turn?: number) => void;
 type Build = (p: Piece, put: Put) => void;
-/** `small`: what is left of a group where it is drawn under `SMALL` px: the front one alone (as asked, 2026-12-24). */
+/** `small`: what is left of a group where it is drawn small (../skin-wiki.tsx `SMALL`): the front one alone (as asked, 2026-12-24). */
 type Row = { readonly build: Build; readonly small?: Build; readonly turn?: number; readonly nod?: number };
-export const SMALL = 40;
 
 /** An outline cut out of a sheet so thick, its face to us. */
 const sheet = (thick: number, outline: readonly (readonly [number, number])[]): THREE.BufferGeometry => {
@@ -91,8 +90,11 @@ export const SECTION_THINGS = {
   }, small: (_, put) => put(makeCast("enemy/hall_moth").root, 0, 0, 0, 100, 0) },
   relics: { turn: -.34, nod: .14, build: (p, put) => {
     p.box(navy, 0, -5, 0, 124, 9, 44); p.box(steel, 0, -1, 21, 124, 3, 4);
-    const cup = buildProp("cup"), popper = buildProp("popcorn"), teddy = buildProp("teddy");
-    put(teddy, -42, 0, -8, 52, .3); put(popper, 43, 0, -8, 52, -.2); put(cup, 0, 0, 6, 86, .1);
+    const cup = buildProp("cup"), teddy = buildProp("teddy"), corn = new Piece();
+    corn.shape(white, new THREE.CylinderGeometry(15, 11, 26, 20), 0, 0, 0);
+    for (let k = 0; k < 10; k++) { const a = k * PI / 5; corn.box(red, sin(a) * 12.6, 0, cos(a) * 12.6, 3.4, 26, 3.4); }
+    for (let k = 0; k < 14; k++) corn.ball(k % 3 === 0 ? lemon : cream, sin(k * 2.4) * (3 + k * .7), 15 + (k % 4) * 2, cos(k * 2.4) * (3 + k * .7), 4.6);
+    put(teddy, -42, 0, -8, 52, .3); put(corn, 43, 0, -8, 52, -.2); put(cup, 0, 0, 6, 86, .1);
   }, small: (_, put) => put(buildProp("cup"), 0, 0, 0, 100, .1) },
   // A room's door, standing open on what nobody knows yet.
   events: { turn: -.3, nod: .1, build: (p) => {
