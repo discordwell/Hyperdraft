@@ -25,4 +25,4 @@ Good: the Red-String Office (your best first card), the Archive Sprint, the Anom
 
 ## Against the sites
 
-The Night Shift is your best match, six wins in ten: open cells early, before the heat is there. The other three are even. Against the Black Files hold cards: one crew in five burns out there. Two Safehouses, then the Oracle on what is hot, and leave a cell alone when it would burn more than half of your hand. Against the Second Chance break into the office too: you find a monster there about once a match.
+All four matches are even. Against the Night Shift open cells early, before the heat is there. Against the Black Files hold cards: one crew in five burns out there. Two Safehouses, then the Oracle on what is hot, and leave a cell alone when it would burn more than half of your hand. Against the Second Chance break into the office too: you find a monster there about once a match.

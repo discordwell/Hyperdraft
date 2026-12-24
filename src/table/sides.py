@@ -53,3 +53,37 @@ def across(text: str) -> str:
     """The other reading, or "" where nothing changes. What stands in quotes stays."""
     turned = "".join(part if i % 2 else _turn(part) for i, part in enumerate(_QUOTED.split(text)))
     return "" if turned == text else turned
+
+
+# ── where the sides have names ───────────────────────────────────────────────────────────────────────────────────────
+#: What a card may tell its owner to do, in a game that names its sides.
+_ORDERS = TOLD | {"burn", "close", "point", "show", "wreck"}
+_SAID = re.compile(rf"(?P<lead>^|[:]\s+|,\s+(?:then\s+)?)(?P<told>(?:{'|'.join(sorted(_ORDERS))})\b)|\b(?P<you>yours?|you)\b", re.I)
+_SENTENCE = re.compile(r"(?<=[.!?])\s+")
+
+
+def told_to(text: str, who: str, other: str) -> str:
+    """The words of a card of ``who`` ("the guards") as ``other`` ("the thieves") reads them, or "" where they are the same.
+    Every "you" on it is ``who``, and so is whoever it tells to do something; they are named once, and in every sentence
+    anew where the card speaks of the other side too."""
+    both, named, out = re.search(rf"\b(?:{other}|they|them)\b", text, re.I), False, []
+
+    def said(m: re.Match[str]) -> str:
+        nonlocal named
+        again, named = named, True
+        if m["told"]:
+            by = "they" if again else who
+            return f"{m['lead']}{_like(by, m['told'])} {m['told'].lower()}"
+        word = m["you"].lower()
+        if word == "you":
+            whom = _WHOM.search(m.string[:m.start()]) and not _DOES.match(m.string[m.end():])
+            return _like(("them" if whom else "they") if again else who, m["you"])
+        if word == "your":
+            return _like("their" if again else f"{who}'", m["you"])
+        return "theirs" if again else who if re.search(r"\bof\s$", m.string[:m.start()]) else f"{who}'"
+
+    for sentence in _SENTENCE.split(text):
+        named = named and not both
+        out.append(_SAID.sub(said, sentence))
+    turned = " ".join(out)
+    return "" if turned == text else turned

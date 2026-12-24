@@ -66,6 +66,9 @@
   "Tungsten Walker": "price -1",
   "Whirring Initiate": "card"
  },
+ "machines": {
+  "Workshop Sprinkler": "water 4"
+ },
  "again": {
   "Diagnostic Sweep": "lock",
   "Garbage Collector": "takes",

@@ -26,4 +26,4 @@ Good: the Oracle Mold, the Recursive Hallway, the Night Desk. A lone Paperclip C
 
 ## Against the crews
 
-The Graves Job is your hardest match, four wins in ten: it steals five or six monsters a match, so lock up the first one you can. The other three are even. The Serpent's Hand burns out in four matches of ten, the Wrecking Crew in one of four.
+All four matches are even. The Graves Job steals five or six monsters a match, so lock up the first one you can. The Serpent's Hand burns out in four matches of ten, the Wrecking Crew in one of four.
