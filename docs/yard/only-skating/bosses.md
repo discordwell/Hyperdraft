@@ -343,6 +343,10 @@ took nothing from him at any health: they rode behind their Block, which stopped
 down, so his blow had never grown. Since then what waits in her line is in it (`waits`). He hits for 8 at the start and not
 10, since many a deck can do nothing about the first turn's blow.
 
+Counted again as he is, by the careful player before twelve other decks that came to his door: 4.0 turns, 15.3 health, 1 of 12
+lost. Two or three strong decks still pay nothing, since their Block grows as fast as his blow; one with little Block
+paid 38.
+
 ## 3. Lord Alabaster (`a3-boss`): built
 > **Each trick marks his floor. Each turn a mark costs him 80 and you 1 health.**
 
