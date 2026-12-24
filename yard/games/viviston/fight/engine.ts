@@ -2380,7 +2380,7 @@ export class Fight implements C {
   private arrive(): void {
     const { s } = this;
     if (s.comes === undefined || s.comes.length === 0) return;
-    const alone = !s.foes.some((f) => !this.kind(f).meek), near = s.comes.map((x) => (x.sent ? x : { ...x, in: Math.max(0, x.in - 1) })), next = alone ? Math.min(...near.flatMap((x) => (x.sent ? [] : [x.in]))) : 0, now = (x: Coming): boolean => x.in <= (x.sent ? 0 : next);
+    const alone = !s.foes.some((f) => !this.kind(f).meek), lets = s.foes.some((f) => this.kind(f).lets === true), near = s.comes.map((x): Coming => { if (x.sent && lets) return x; const { sent: _, ...own } = x; return { ...own, in: Math.max(0, x.in - 1) }; }), next = alone ? Math.min(...near.flatMap((x) => (x.sent ? [] : [x.in]))) : 0, now = (x: Coming): boolean => x.in <= (x.sent ? 0 : next);
     s.comes = near.filter((x) => !now(x));
     for (const x of near) if (now(x) && this.enter(x.kind, x.slot, x.blood, x.harder) === undefined) s.comes = [...s.comes, { ...x, in: x.sent ? 0 : 1 }].sort((a, b) => a.slot - b.slot);
   }

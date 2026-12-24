@@ -578,6 +578,8 @@ export type FoeOf<N> = {
   readonly tally?: boolean;
   /** Its number is a count of something and no hull: nothing of ours but what its own line names takes it down. So it is never "the ship with the least hull", nor the next one where something goes on to that (2026-12-24). */
   readonly counted?: true;
+  /** Those who wait behind it come when it lets them out. Where no such ship is there any more they come by themselves (asked for so, 2026-12-24). */
+  readonly lets?: true;
   /** While it is there and not caught, another foe is out of reach: 1, or the share of it that is. For the players: it comes first. */
   readonly bars?: number;
   /** It strikes with a hammer, a ram, a weight or a press: what gets through takes the blood at once and leaves no wound. Left out, its weapon has an edge, and opens one. (asked for so, 2026-12-23). */
