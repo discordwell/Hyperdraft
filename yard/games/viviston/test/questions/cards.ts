@@ -9,6 +9,8 @@ import { PEOPLE } from "../../content/people.ts";
 import { resultOf } from "../../fight/door.ts";
 import { RULES } from "../../fight/engine.ts";
 import type { Act, State } from "../../fight/types.ts";
+import { BLUNT } from "../../wiki/questions.ts";
+import { actsOf } from "../../wiki/source.ts";
 import { allowed, ask, type Board, board, end, K, night, press, stowKey } from "../board.ts";
 import { arm, caught, hull, palms, type Proofs, shot, wound } from "./proof.ts";
 
@@ -271,6 +273,16 @@ export const PROOFS: Proofs = {
       expect(end(end(press(s, "put:f1:2"))).foes.length, "with the container in the bay").toBe(2);
       expect([fed.foes.length, fed.things.filter((x) => x.home === 2).length]).toEqual([1, 2]);
       expect(press(fed, stowKey(fed, "c0")).things.find((x) => x.id === "c0")?.home).toBe(0);
+    },
+  },
+  "thin-ships": {
+    says: "fact", shows: "The same blow from every kind of ship, with Thin Skin on another ship and with a Palm there: from those that are named it takes no blood and opens a wound of half as much, from every other one it opens the same wound with either.",
+    run: () => {
+      const after = (kind: string, hand: string): readonly [blood: number, wound: number] => { const s = night(on({ hand: [hand], foes: [{ kind, acts: [shot(4, 9)] }, { hull: 900 }], on: { a0: "f2" }, blood: 900 })); return [900 - s.blood, wound(s, 4)]; };
+      const named = [...new Set(BLUNT.flat())], others = Object.keys(KINDS).filter((id) => actsOf(id).length > 0 && !named.includes(id) && after(id, "palm")[1] > 0);
+      expect(BLUNT.every((ids) => ids.length > 0)).toBe(true); expect(others.length).toBeGreaterThan(10);
+      for (const id of named) { const [blood, cut] = after(id, "palm"); expect([id, blood > 0, cut, ...after(id, "softSpot")]).toEqual([id, true, 0, 0, Math.ceil(blood / 2)]); }
+      for (const id of others) expect([id, ...after(id, "softSpot")]).toEqual([id, ...after(id, "palm")]);
     },
   },
   "thin-when": {
