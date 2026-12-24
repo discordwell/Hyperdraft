@@ -9,7 +9,7 @@ Three bosses and two hard fights got a new idea: the Pay Wagon, Suet the Cook, L
 Velvet and the Receiver keep theirs, because it is right. Numbers are for Hard as the page shows them, with the act's level
 already in; Regular's stand beside them.
 
-**In the game:** the Pay Wagon, the Town Clock, Suet, Lord Alabaster and a second way he fights, the Last Park and Old No. Their sections say what stands.
+**In the game:** the Pay Wagon, the Town Clock, Suet, the Prizefighter, Lord Alabaster and a second way he fights, the Last Park and Old No. Their sections say what stands.
 **Not yet:** the Huntsman, whose section is still a plan.
 
 Beside a number stands where it comes from. **Counted:** 28 whole runs of the careful player on Hard. **Tried:** the
@@ -96,8 +96,8 @@ one goes below it.
    if he stood there before her.
 7. Pictures, from `yard/`: `client/skin/render/render.ts --only char.town_clock.idle,char.town_clock.attack,char.town_clock.hit`
    kept as webp in `art-runs/yard-only-skating/final/vigil/`, the last two with a line each in its `.gitattributes`; then
-   `client/skin/render/wiki.ts town_clock,a1-clock` cuts out the one that
-   stands on the map (`foe.town_clock`) and his place's page (`place.a1-clock`).
+   `client/skin/render/wiki.ts town_clock,a1-clock` cuts out the one that stands on the map (`foe.town_clock`) and his
+   place's page (`place.a1-clock`).
 
 **A way Lord Alabaster fights** (`a3-deep`, `lord_deep`) has his name, his figure, his place and his story already:
 
@@ -265,6 +265,28 @@ the other four went on for 9 turns and more: what a long fight costs is his clea
 pots in four turns, hotter ones than now, and him in the fifth, 19 health.
 
 Only one newcomer in the kept runs came as far as him, so nothing is known of how he meets one.
+
+## 2b. The Prizefighter (`a2-ring`): built
+> **The more you have hurt him, the harder he hits: 1 more for each 50 health.**
+
+Act 2's second boss: a run meets him or Suet. Built on 2026-12-24 in `mechanics/line/spots-bosses.ts`, where his blow's
+numbers are (`PUNCH`); his health is in `content/act2.ts`.
+- **On the stage, before a card:** a huge man alone, bent over, his taped fists hanging at his knees, in a ring roped off
+  with chains beside the crater she rides the rim of. The Levy stand behind the chains with money on it.
+- **The rule:** as her turn ends he hits her once, after her landing: 8, and 1 more for each 50 health he has lost. That
+  landing counts. Block stops it, and no turn that goes by makes it more. He never gets health back.
+- **What she sees as she plays:** over his head the blow as it is now, and on LAND, large, the one that comes back if she
+  lands this, live with every card, or that he falls. RIDE ON has today's blow and the closing in, as in every fight.
+- **He stands up.** With every third of his health he stands up straighter and hits another way: a jab, a hook, both fists.
+  His size on the page is how much is off him.
+- **It is no reason not to land.** 100 off him is 2 more in his blow for the rest of the fight, less than one trick's Block.
+  Small landings behind Block win: slower, and each turn asks for a little more Block than the last. What costs her is a
+  middling landing with no Block left after it.
+- **It asks a small deck** to have Block and points in the same turn. **It asks a big deck** whether this is the landing that
+  fells him, or one ride more is worth 8 and the closing in.
+- **A turn-1 kill** is a line of 2,400 on turn 1.
+- **To make him harder or easier:** his health first; then `PUNCH.each`, which is all of the last third of the fight.
+- **On Regular:** 1,560 health, 4 and 1 more for each 60.
 
 ## 3. Lord Alabaster (`a3-boss`): built
 > **Each trick marks his floor. Each turn a mark costs him 80 and you 1 health.**
@@ -492,6 +514,7 @@ every sign that stood and into him, and he never got up: 8 health.
 |---|---|---|---|---|---|
 | The Pay Wagon | the queue, and the gun | the cannon, 8, 13, 18: over its head from the turn before, as today | stand there behind Block | through them, or wait? | 1, then 2 |
 | Suet the Cook | each next pot | the dip, 3 for each 100 of heat: the heat from turn 1, his hand on her a turn before | now, or hotter? | four landings, not one | 0 or 1, then 5 |
+| The Prizefighter | his one blow, with what she has taken off him | the blow after her landing: on the button, live with every card | small ones behind Block, or save up? | is it enough to fell him? | built new: one a turn |
 | Lord Alabaster | the marks | none: 1 for each mark, every turn, on the floor as she plays | leave them polishing? | is one more trick worth it? | 0, then 2 |
 | The Receiver | its parts, and what it wears | its next hit, over its head: harder each turn, and half of the Block she keeps | how much Block to keep | which cards to put it down with | as today |
 | Old No | the signs | none: his No, 16 and 4 more each time, and the small one first | which one first? | pay for your favourite | 1, then 2 |

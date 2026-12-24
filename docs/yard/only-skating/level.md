@@ -43,7 +43,8 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 | hard | 1.68, 1.43 | 5, 1.9 | 4.8, 1.75 |
 | last | 1.68, 1.65 | 5, 1.6 | 9.5, 2.4 |
 
-The lord's floors and marks are `LORD` (600, 900 and 1,300; a mark costs her 1, 1 and 2), his health and his cart's blow in
+The Prizefighter's health is Suet's kind of number (480 before the level, 2,400 on Hard) and his blow is `PUNCH` (8, and 1 more for
+each 50 he has lost). The lord's floors and marks are `LORD` (600, 900 and 1,300; a mark costs her 1, 1 and 2), his health and his cart's blow in
 the Deep Pool are `DEEP`, Suet's pots are `POT` (a landing
 of 150 for the first, 70 more for each next one, 25 more for each turn over the fire), the Last Park's are `PARK_LEVEL`, the
 hard rooms' are in `spots-hard.ts`. All the Receiver does to her in one turn has a top, `turn`: 35 health on Hard while it is

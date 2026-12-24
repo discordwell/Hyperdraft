@@ -52,8 +52,10 @@ export function portraitWindow(key: string, moves: readonly Move[]): Window {
   actor.root.position.y = size / 2;
   for (const move of moves) {
     actor.pose(move, 0);
-    actor.settle(); actor.root.updateWorldMatrix(true, true);
+    actor.settle();
     const rail = move === 'sit' ? seat(actor.root) : null;
+    // One drawn in code settles nothing: his size is not yet in where his parts are (a picture of half of him, 2026-12-24).
+    actor.root.updateMatrixWorld(true);
     actor.root.traverseVisible(o => { if (o instanceof T.Mesh) limits.expandByObject(o, true); });
     rail?.removeFromParent();
   }

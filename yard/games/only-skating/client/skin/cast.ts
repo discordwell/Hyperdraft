@@ -4,6 +4,7 @@ import { belowRig } from './below/index.ts';
 import { DIE, isBelow } from './below/names.ts';
 import { partyRig, isParty } from './parties.ts';
 import { receiver } from './receiver.ts';
+import { prizefighter } from './prizefighter.ts';
 import { heroGodsOf, KINDS } from '../shape.tsx';
 import { sign } from './signs.ts';
 import { changes } from './changes.ts';
@@ -167,6 +168,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
   if (blessings?.length) gods = blessings;
   if (name === 'bailiff' && raw !== 'bailiff') gods = KINDS.filter(kind => raw === 'bailiff_' + kind);
   if(name==='receiver') return receiver(key);
+  if(name==='prizefighter') return prizefighter(key);
   if (raw === 'pay_wagon') return wagonRig(step);
   if (raw === 'town_clock') return clockRig(step, tips);
   if (isBelow(name)) return belowRig(key, name, rank);

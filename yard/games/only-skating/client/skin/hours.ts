@@ -38,6 +38,8 @@ export const HOURS: Readonly<Record<string, Hour>> = {
   'sunless-evening': { sky: [.62, .5, .62], far: .5, rim: [1, .56, .3], haze: { her: [.3, .3, .38], them: [.24, .22, .3] }, falls: 'ash', flares: false },
   // Night, and what light there is comes up out of a hole.
   'searchlight-under': { sky: [.4, .46, .56], far: .42, rim: [.8, .95, .7], haze: { her: [.2, .3, .34], them: [.2, .28, .26] }, falls: 'nothing', flares: false },
+  // Night again, and one great lamp hung over the ring with everybody's smoke in it.
+  'ring-lamp': { sky: [.34, .4, .56], far: .4, rim: [1, .74, .36], haze: { her: [.2, .26, .36], them: [.56, .47, .3] }, falls: 'ash', flares: false },
   // The one blue day there has been.
   'still-blue': { sky: [.8, 1.24, 1.8], far: .7, rim: [.8, .9, 1], haze: { her: [.24, .38, .58], them: [.2, .3, .46] }, falls: 'nothing', flares: false },
   // The same day, after.

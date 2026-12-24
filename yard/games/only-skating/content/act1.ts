@@ -316,6 +316,7 @@ export const SPOT_KINDS: Readonly<Record<string, readonly Kind[]>> = {
   "a2-road": ["spin", "grind"],
   // The Cook's cleaver is the Kick's (story `gods.flip.bought`).
   "a2-boss": ["spin", "flip"],
+  "a2-ring": ["spin", "hands"],
   // Act 3: firsts spin 6, grind 5, flip 4, Hands 3; worn in all, grind 9, flip 9, spin 9, Hands 7.
   "a3-first-brooms": ["grind", "flip"],
   "a3-first-play": ["flip", "hands"],

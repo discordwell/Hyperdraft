@@ -8,7 +8,7 @@ import { game } from "../content/index.ts";
 import { fight, foe } from "../content/keys.ts";
 import type { FoeKey } from "../content/keys.ts";
 import { LEVEL } from "../content/level.ts";
-import { CLOCK, COLLECTION, LORD, POT } from "../mechanics/line/spots-bosses.ts";
+import { CLOCK, COLLECTION, LORD, POT, PUNCH } from "../mechanics/line/spots-bosses.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { viewOf } from "./helpers/spots.ts";
@@ -354,6 +354,46 @@ describe("Suet the Cook", () => {
     const s = tipped(start("a2-boss"), 4);
     expect([heat(s), viewOf(s).spot.trick!.note]).toEqual([null, "The last one is over"]);
     expect(viewOf(having(s, 0, 10)).lands.map((l) => l.foe)).toContain(cook(s).uid);
+  });
+});
+
+describe("the Prizefighter", () => {
+  const he = (s: GameState) => one(s, "prizefighter");
+  /** His blow as his sign has it. */
+  const shown = (s: GameState): number => read(game, s).enc.enemies.length === 0 ? 0 : (observe(game, s).screen as unknown as { enemies: { intent: { parts: { part: string; perHit?: number }[] } }[] }).enemies[0]!.intent.parts.find((p) => p.part === "hit")!.perHit!;
+  const land = (s: GameState) => viewOf(s).lands[0]!;
+  const landed = (s: GameState): GameState => endTurn(game, s, `land:${he(s).uid}`).state;
+
+  it("hits her once as her turn ends, for more by what she has taken off him, this landing too; LAND says how hard, and that is what comes", () => {
+    for (const [d, difficulty] of [[0, "regular"], [1, "hard"]] as const) {
+      let s = start("a2-ring", difficulty), off = 0;
+      expect(shown(s)).toBe(PUNCH.whole[d]);
+      for (const points of [PUNCH.each[d] - 1, 1, 170, 900]) {
+        off += points;
+        const before = edit(game, having(s, 0, points), (es) => void (es.enc.player.block = 0));
+        const comes = PUNCH.whole[d] + Math.floor(off / PUNCH.each[d]);
+        expect(land(before).landing.trick?.mark, `${difficulty}, ${points}`).toEqual({ does: "harder", n: `${comes}`, most: true });
+        const after = landed(before);
+        expect([he(after).maxHp - he(after).hp, before.run.hp - after.run.hp, shown(after)], `${difficulty}, ${points}`).toEqual([off, comes, comes]);
+        s = edit(game, after, (es) => void (es.run.hp = 90));
+      }
+    }
+  });
+  it("hits her for what he has now when she rides, and no harder for the turn gone by", () => {
+    const hurt = edit(game, start("a2-ring"), (es) => void (es.enc.enemies[0]!.hp -= 10 * PUNCH.each[1]));
+    const rode = ride(having(hurt, 0));
+    expect([90 - rode.run.hp, shown(rode)]).toEqual([PUNCH.whole[1] + 10, PUNCH.whole[1] + 10]);
+  });
+  it("gives nothing back for the landing that brings him down, and says so", () => {
+    const s = edit(game, having(start("a2-ring"), 0, 5000), (es) => void (es.enc.player.block = 0));
+    expect([land(s).landing.endsFight, land(s).landing.trick?.mark]).toEqual([true, undefined]);
+    const won = landed(s);
+    expect([won.run.lastEncounter?.result, won.run.hp]).toEqual(["victory", 90]);
+  });
+  it("is stopped by Block, so small landings behind it cost her nothing", () => {
+    let s = start("a2-ring");
+    for (let i = 0; i < 3; i++) s = landed(having(s, 14, 100));
+    expect([he(s).maxHp - he(s).hp, s.run.hp]).toEqual([300, 90]);
   });
 });
 

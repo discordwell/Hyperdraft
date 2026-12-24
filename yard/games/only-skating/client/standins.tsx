@@ -596,6 +596,8 @@ const PRIVATEER: Person = {
   arms: { idle: [70, 10], attack: [150, 70], hit: [-30, -60] },
 };
 
+/** The Prizefighter, plain: twice as wide as anybody, with his fists in white tape. */
+const FIGHTER: Person = { h: 218, wide: 0.23, hem: 0.15, hemAt: 0.3, coat: P.key, shade: K, legs: P.key, feet: K, skin: P.key, hands: P.paper };
 const HUNTSMAN: Person = {
   h: 215,
   wide: 0.14,
@@ -900,6 +902,7 @@ const FIGURES: Readonly<Record<string, FigureSpec>> = {
   // ---- the Greedyguts (brutes) ----
   brute: { w: 320, draw: (p) => brute(p, false) },
   cook: { w: 320, draw: (p) => brute(p, true) },
+  prizefighter: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(FIGHTER, p, PERSON_W / 2)) },
   // ---- the Teeming (swarm) ----
   crawler: { w: 320, draw: (p) => teeming(p, false, "crawler") },
   swarm_mother: { w: 320, draw: (p) => teeming(p, true, "swarm_mother") },

@@ -41,7 +41,7 @@ import { glyphs } from "../glyphs.tsx";
 import { blankCanvas } from "./canvas.ts";
 import { home, stash } from "../skin/home.ts";
 import { mapPage } from "../skin/map.ts";
-import { type Stage, portraitDensity, portraitWindow, stage } from "../skin/stage.ts";
+import { portraitDensity, portraitWindow, type Stage, stage } from "../skin/stage.ts";
 import * as ui from "../skin/ui.ts";
 import { actGods, type FightState, fight, fights, fightOverlay, godNames, icons, kicktail, lastPark, lineReadout, narration, type Offer, offers, overlayHeight, runs, type TrickMark, trickNames, violet } from "../skin/ui.ts";
 import { makeWorld, places } from "../skin/world.ts";
@@ -50,7 +50,7 @@ const ROOT = join(import.meta.dirname, "../../../../..");
 const STYLE = "vigil";
 const ENEMIES = Object.keys(game.content.enemies);
 /** The parties the style stage built a figure for, by the cast's own names. */
-const BUILT = ["scuff", "velvet", "wheels", "levy", "unbending", "attendant", "alabaster", "greedygut", "bailiff", "pay_wagon", "receiver", ...BELOW_IDS];
+const BUILT = ["scuff", "velvet", "wheels", "levy", "unbending", "attendant", "alabaster", "greedygut", "bailiff", "pay_wagon", "receiver", "prizefighter", ...BELOW_IDS];
 /** The foes of the pack whose party is not built yet: each draws the plain stand-in (the packet's glance table). */
 const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "crawler", "bought", "privateer", "huntsman", "swarm_mother", "mummer", "critic", "seer"];
 
@@ -101,6 +101,11 @@ describe("the kept look, vigil", () => {
       rig.root.traverse((o) => void ((o as { isMesh?: boolean }).isMesh === true && meshes++));
       expect(meshes, id).toBeGreaterThan(0);
     }
+  });
+
+  // 2026-12-24: the Prizefighter's cut-out for the map was his legs. The window was measured before his size was in it.
+  it("takes the whole of a foe drawn in code into his portrait, as large as he is", () => {
+    for (const id of ["prizefighter", "cook", "town_clock"]) expect(portraitWindow(id, ["idle", "attack", "hit"]).baseline, id).toBeGreaterThan(0.75 * heights[id]! * portraitDensity);
   });
 
   it("has two settings, the asked step and one step beyond (L138), each a plug for the shell's stage", () => {
@@ -519,11 +524,6 @@ describe("the composed screens as the lookers of T6 r4 read them", () => {
     const has = (s: readonly [number, number]): boolean => SCREEN_SIZES.some(([w, h]) => w === s[0] && h === s[1]);
     expect(has(least), `${least[0]}x${least[1]}`).toBe(true);
     expect(has(SIZE_GRID[0]) && has(SIZE_GRID[SIZE_GRID.length - 1]!)).toBe(true);
-  });
-
-  // The Town Clock's cut-out was a window as high as a man, its face cut off (2026-12-24): one built here was measured as he was made, before he had his height.
-  it("cuts a figure built in code out whole, whatever his height", () => {
-    for (const id of ["town_clock", "pay_wagon", "receiver"]) expect(portraitWindow(id, ["idle"]).height, id).toBeGreaterThan(heights[id]! * portraitDensity);
   });
 
   it("puts both speakers of the wagon scene in its picture, with Velvet small, skating off past the wagon (story a1-boss)", () => {
