@@ -91,6 +91,9 @@ export function wholeOf(f: Frame): Frame {
   return { ...f, size: { w: p.left + f.size.w + p.right, h: p.top + f.size.h + p.bottom }, past: NO_INSETS };
 }
 
+/** The `inset` of what lies over the whole window and not the box alone, whatever its shape: the dark behind a sheet, a press outside it. The box or the root cuts it off. */
+export const OVER_WINDOW = "-60vw";
+
 /** Whether a frame is the phone's. */
 export const isPhone = (f: { readonly form?: Form } | null | undefined): boolean => f?.form === "phone";
 
