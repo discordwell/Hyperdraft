@@ -11,12 +11,12 @@ import type { Kind, Landing, LineCard, LineState, SpotPay } from "../types.ts";
 import { KINDS } from "../types.ts";
 import { alikes, cuts, hangsBest, ropesOff, sawIt, seenBefore, takesBlock, takesCoin, throwsLast } from "./arrives.ts";
 import { rideTrickOf } from "./bar.ts";
-import { FOE_EV, foeName, polish } from "./foes.ts";
+import { FOE_EV, foeName, inHealth, polish } from "./foes.ts";
 import { wouldHit } from "./grows.ts";
 import { landsNow } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { OVER, SPARES, acts, bad, callOff, costs, empties, figure, goes, isHard, justIn, kindOf, leftUp, lotsLeft, moved, paysDebts, placeCostsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
+import { OVER, SPARES, acts, bad, callOff, comeNext, costs, empties, figure, goes, isHard, justIn, kindOf, leftUp, lotsLeft, moved, paysDebts, placeCostsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
 
 /** Who of them would do something at the end of this turn. */
 const active = ({ es }: SpotAt): number[] => theirs(es).filter((uid) => acts(es, uid));
@@ -492,8 +492,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-lost": {
     says: (h) => "Ride on with just one of them left: he goes home, and the fight is won.",
-    rule: (h) => `While the first three are here: end your turn on a ride with exactly one of them left standing. He goes home, and those still to come go with him. With nobody to turn them round they have come all this way, and each of them takes ${longWay(h)} coin as he steps in.`,
-    more: (h) => `Do it while the first three are here, and nobody else comes. Otherwise each one who steps in after them takes ${longWay(h)} coin.`,
+    rule: (h) => `While the first three are here: end your turn on a ride with exactly one of them left standing. He goes home, and those still to come go with him. With nobody to turn them round they have come all this way, and each of them takes ${longWay(h)} coin as he steps in, or ${inHealth(longWay(h))} health if you can't pay him.`,
+    more: (h) => `Do it while the first three are here, and nobody else comes. Otherwise each one who steps in after them takes ${longWay(h)} coin, or ${inHealth(longWay(h))} health if you can't pay.`,
     name: "He goes home",
     thing: "bag",
     sign: (_, at) => figure(at === null ? 2 : Math.max(0, theirs(at.es).length - 1), [OVER]),
@@ -502,8 +502,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     allFight: true,
     does: ({ es }, end) => (end.t === "ride" && firstRoom(es) && theirs(es).length === 1 ? { n: 1, foe: theirs(es)[0]!, ends: true, says: "He goes home and takes the others with him: the fight is over." } : null),
     did: ({ es }) => walkOff(es),
-    arrives: ({ es }) => takesCoin(longWay(isHard(es))),
-    still: ({ es }) => toCome(es, `Each to come takes ${longWay(isHard(es))} coin.`),
+    arrives: ({ es }) => takesCoin(es, longWay(isHard(es)), comeNext(es)),
+    still: ({ es }) => toCome(es, `Each to come takes ${longWay(isHard(es))} coin, or ${inHealth(longWay(isHard(es)))} health if you can't pay.`),
     came: ({ es, now }) => {
       if (!firstRoom(es)) now.state = "gone";
     },

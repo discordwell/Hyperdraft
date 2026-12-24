@@ -53,7 +53,8 @@ describe("a lost run's last page", () => {
   it("has whoever felled her over her in the place of that fight, both in the picture beside the words and over the kerb", () => {
     const m = lost("regular").getSnapshot().model, o = pageObs(m)!, stood = m.stood!;
     expect(o.screen.view).toBe("over");
-    expect(stood.foes.map((f) => f.uid)).toContain(stood.by);
+    // They close in, and the first of them puts his boot into her.
+    expect(stood.by).toBe(stood.foes[0]!.uid);
     for (const size of sizes) {
       const box = boxOf(size), { her, him, part, l } = laidEnd(m, "lost", box), { w, h } = box.size, k = w / part.w, scene = client.views.stage(m, box, "ending")!;
       expect(scene.figures.map((f) => f.id)).toEqual([FIG.hero, FIG.foe(stood.by!)]);
