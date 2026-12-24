@@ -13,6 +13,7 @@ from src.ai.pokemon.policy import Policy
 from src.ai.pokemon.think import run_on
 from src.cards.pokemon.printed.cards import CARDS
 from src.cards.pokemon.printed.decks import FACES, LINES
+from src.cards.pokemon.printed.effects import brain_gives
 from src.engine import pokemon_core as C
 from src.engine.pokemon_core import Attack, Card, Game, Mon
 from src.table.game import Dealt, Deck, Setup, TableGame
@@ -159,6 +160,12 @@ def as_it_lies(g: Game) -> tuple:
         len(s.prizes)) for s in g.seats))
 
 
+def gives(g: Game, me: int) -> dict[str, int]:
+    """Who may give Adrena-Brain damage counters, and how many at most; of several that are the same the one the rules take."""
+    each = brain_gives(g, me)
+    return dict([next(iter(each.items()))]) if len(each) > 1 and g.alike(tuple(each)) else each
+
+
 def laid(a: C.Ask) -> Optional[dict[str, Any]]:
     """A question that comes again for each of several like things to lay down: ``many`` are left, each a damage counter of
     ``each`` or an Energy; ``put`` is where the counters of this attack lie. In what order they are laid is all the same, so a
@@ -229,7 +236,7 @@ class Pokemon(TableGame):
         return [Deck(key, key, LINES[key], picture(CARDS[FACES[key]])) for key in LINES]
 
     def first_match(self) -> tuple[str, str]:
-        return "Miraidon", "Gardevoir"
+        return "Miraidon", "Dragapult"  # against Gardevoir 19 of 40 first matches were won, against it 26 (2026-12-24)
 
     def printed(self) -> dict[str, Any]:
         return CARDS
@@ -401,6 +408,7 @@ class Pokemon(TableGame):
                 cards[o]["copies_here"] = there[g.cards[o].name]
         return {"words": a.prompt, "where": a.where, "options": list(a.options), "picked": picked, "source": a.source or None,
                 "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": looked, "lay": laid(a),
+                "gives": gives(g, a.seat) if a.source == "Adrena-Brain" and a.where == "play" else None,
                 "final": [o for o in a.options if Pokemon._lasts(g, a.seat, o)]}
 
     @staticmethod
@@ -467,6 +475,8 @@ class Pokemon(TableGame):
             "new": m.came == g.turn, "evolved_this_turn": bool(m.grew) and m.grew == g.turn,
             "ability_used": bool(ability and ability.once and m.used == g.turn),
             "ability_silenced": card.ability is not None and ability is None}
+        if whose == me and ability is not None and ability.name == "Adrena-Brain" and not cards[m.id]["ability_used"]:
+            cards[m.id]["gives"] = gives(g, me)
         if m.id in down(g):
             cards[m.id]["fallen"] = True
         if cards[m.id]["ability_silenced"]:

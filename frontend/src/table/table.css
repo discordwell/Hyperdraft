@@ -132,6 +132,7 @@
 .t-menu-pace { display: flex; align-items: center; gap: 8px; }
 .t-menu-pace span { margin-right: auto; }
 .t-menu-pace > * { white-space: nowrap; }
+.t-menu-more > span { white-space: normal; } .t-menu-more small { display: block; max-width: 17em; font-size: 14.5px; opacity: .8; }
 .t-menu-air { display: none; } /* it stands in the strip, beside the switch */
 .t-menu-ways { display: grid; gap: 12px; min-width: min(330px, 100%); }
 

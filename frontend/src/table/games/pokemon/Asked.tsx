@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { MoveButton, Thing, usePlay } from '../../kit';
 import { yesOf } from '../../kit/acting';
 import type { Move } from '../../types';
+import { between } from './gives';
 import { Tray } from './lay';
 import { Bead } from './signs';
 import { Scan } from './Mon';
@@ -126,7 +127,7 @@ export function Asked({ board }: { board: PokemonBoard }) {
   useWayFor(box);
   const { ask } = board;
   const kept = useRef<{ words: string; moves: Move[] } | null>(null), [answer, setAnswer] = useState<string | null>(null);
-  if (table.lookingBack) return null;
+  if (table.lookingBack || (between(board) && !table.yours)) return null; // answered with the press before it: nothing lies over what flies
   if (!ask) {
     const wait = board.foe_is_asked && board.whose_turn !== 'foe' && !table.over ? 'They choose' : board.second_attack && table.yours ? 'Attack once more' : null;
     return wait ? <div className="pk-asked"><strong>{wait}</strong></div> : null;

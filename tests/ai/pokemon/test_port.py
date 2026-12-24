@@ -386,7 +386,7 @@ def test_whoever_is_the_only_one_is_taken():
     box = position(["Mimikyu"], ["Miraidon ex"], hand=["Secret Box", "Ultra Ball", "Iono", "Rare Candy"],
                    deck=["Nest Ball", "Switch", "Rescue Board", "Iono", "Arven", "Artazon"])
     C.make(box, ("play", box.seats[0].hand[0]))
-    assert len(alone(box)) == 3 and box.asked.prompt == "Secret Box: take an Item"  # the whole hand goes, and there are two of these
+    assert alone(box) and not box.seats[0].hand and box.asked.prompt == "Secret Box: take an Item"  # there are two of these
     C.make(box, ("pick", box.asked.options[0]))
     assert alone(box) == ["Take Rescue Board"] and box.asked.prompt == "Secret Box: take a Supporter"
     C.make(box, ("pick", box.asked.options[0]))
@@ -449,6 +449,28 @@ def test_no_question_is_asked_whose_every_answer_leads_to_the_same_table():
                     pass
             C.make(g, listed[0] if len(listed) == 1 else policy.best(g, seat, listed))
     assert seen["alone"] > 20 and seen["asked"] > 200, seen
+
+
+@pytest.mark.parametrize("hurt, gives", [
+    ((60, 0, 0), {0: 3}),
+    ((60, 10, 20), {0: 3, 1: 1, 2: 2}),
+    ((0, 20, 20), {1: 2}),  # the same to the last point: the rules take the first
+])
+def test_the_page_knows_whose_damage_counters_stand_ready_and_how_many(hurt, gives):
+    """It answers from whom and how many with the press on whom they are for: what it says must be what is asked."""
+    g = position([("Munkidori", "D", hurt[0]), ("Mimikyu", "", hurt[1]), ("Mimikyu", "", hurt[2])], ["Miraidon ex"])
+    mine, theirs = [m.id for m in g.seats[0].mons()], g.seats[1].active.id
+    ready = {mine[i]: n for i, n in gives.items()}
+    giver, most = next(iter(ready.items()))
+    assert GAME.board(g, "p1")["cards"][mine[0]]["gives"] == ready
+    C.make(g, ("ability", mine[0], theirs))
+    if len(ready) > 1:
+        assert GAME.board(g, "p1")["ask"]["gives"] == ready and set(g.asked.options) == set(ready)
+        C.make(g, ("pick", giver))
+    assert g.asked.options == tuple(str(n) for n in range(most, 0, -1))
+    C.make(g, ("pick", str(most)))
+    after = GAME.board(g, "p1")["cards"]
+    assert after[theirs]["damage"] == 10 * most and "gives" not in after[mine[0]]
 
 
 def test_who_is_seen_to_fall_at_a_question_is_knocked_out_whatever_is_answered():
