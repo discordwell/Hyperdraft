@@ -69,7 +69,7 @@ it.each(games)('%s: won, it says so and why, and Again deals the match again', a
 
 it.each(games)('%s: given up, it says so; one looks back at the match and comes to the end again', async (_, kept) => {
   // Who gives up leaves a board on which the match goes on: Cats counts the points only where they have decided it.
-  const board = (kept.board as { phase?: string }).phase === 'over' ? { ...(kept.board as object), phase: 'lead' } : kept.board;
+  const board = (kept.board as { phase?: string }).phase === 'over' ? { ...(kept.board as object), phase: 'lead' } as Kept['board'] : kept.board;
   const it_is = await end(pageOf({ ...kept, board }, { over: { ...kept.over!, won: false, cause: 'conceded' } }));
   expect(it_is.getByRole('heading', { name: 'You lost' })).toBeInTheDocument();
   expect(it_is.getByText('You gave up')).toBeInTheDocument();
