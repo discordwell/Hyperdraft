@@ -1,0 +1,33 @@
+Commit 8b10f77060 on pelagic/screen (hunts, Tide Table, Barreleye). Old = 00042733ba. Hard. Rows in 42/, tools arrive.ts, door.ts, doorread.py, setturns.py (~/coordinator/value-tools).
+DOORS: the state (deck, home, keepsakes, growth, health) at every fight of the players' forty runs on 00042733ba, replayed key by key: 778 fights, health and cost equal to the rows.
+~/coordinator/value/doors-00042733ba.jsonl. New dice at each door. The searching bot, 5000 steps. 10 to 20 fights a hunt: trust differences of 8 and more, not of 3.
+
+HOW FAR THE MEASURE STANDS FROM THE RUNS (the old build, each of the 110 boss doors fought once more, health lost: count / runs)
+Broadbill 7.4 / 9.4   Gloves 5.7 / 7.4   Glim 16.6 / 18.2   Holdfast 13.3 / 10.9   Carmine 23.4 / 21.5   all 14.0 / 13.8 (+0.3 +-1.4)
+WHY THE COUNT BEFORE SAID 16, 36 AND 39: its decks. At the boss of Act 1 9.4 cards, 1.3 practised, 0.7 keepsakes (runs 11.0, 3.8, 2.1); of Act 2 15.1, 3.0, 3.0 (15, 7.2, 5.3);
+Carmine's from an older build, taken at a hard hunt in the middle of Act 3 (19.8, 9.8, 7.8; runs 19.4, 10.7, 8.5). A lost fight counting only what was left is worth 1.6 of it.
+
+                 old, runs   new, from doors (seeds 98000; Act 1 again on 99000, not tuned on)
+Barracudinas        2.6      4.4 | 3.7
+Gannets             0.0      4.3 | 2.5
+Snake Mackerel      0.0      3.9 | 3.4
+Tiger               0.1      2.5 | 1.6
+Jelly               0.0      3.2 | 0.6
+Pack Squid          0.1      3.1 | 1.5
+Fangs               0.3      2.8 | 4.1      ordinary, fresh dice: 2.5 +-0.4 (aim 4: STILL UNDER IT)
+Biggest             0.7      9.9 | 13.1
+Humpback            0.3      8.8 | 7.4
+Long Arms           0.0      9.5 | 9.3
+Shark               0.7      9.7 | 14.1
+Thresher           -0.1      12.0 | 10.7     hard, fresh dice: 10.9 +-1.5 (aim 9 to 11), none of 50 lost
+Broadbill       9.4 (7.4)    15.2 +-3.0, 0 of 16 lost                     (aim 16 to 20)
+Auntie Glim    18.2 (16.6)   26.6 +-4.6, 1 of 16 lost                     (aim 26 to 32)
+Carmine        21.5 (23.4)   27.4 of the 55 they bring, 8 of 20 lost; from full health 42.9 (hits 44.0 +-6.7), 4 of 20 lost   (aim 35 to 42)
+Four Ribbons        7.8      13.7 +-2.9, 0 of 10
+One Breath         31.3      17.1 +-6.2, 1 of 10
+The Unfed          26.6      18.5 +-4.2, 0 of 10
+Gloves, Holdfast: not changed.
+Bosses, the Phantom, the Goosebeak and the Unfed: on the seeds they were set by (98000), so a little flattering, as Act 1 shows.
+
+ONE WHO LOOKS NO FURTHER THAN THE TURN (greedy) in a run's first two fights, 11 a hunt: 15.7 a fight, none lost (old build 4.1).
+THE STARTER ALONE, full health: Broadbill 35.0, Gloves 29.3, 0 of 8 lost each. Hard hunts of Act 1: 14.9 to 24.6, none lost.

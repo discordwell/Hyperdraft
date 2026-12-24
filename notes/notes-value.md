@@ -473,3 +473,8 @@ LOOKED AT AND LEFT. Nine Brains (3 a turn for 2, but fights are a turn shorter: 
 ## 23:50 (began 22:38) THE LEAD'S CORRECTION AFTER THE PLAYERS' FORTY (build 00042733ba; in progress, branch pelagic/flow, not landed yet)
 - **New measure**: ~/coordinator/value-tools/arrive.ts replays run rows by keys and writes the state at every fight's door (doors-00042733ba.jsonl, 778 fights, all equal to the rows); door.ts fights any hunt from any door; doorread.py reads. On the build as it is, 110 boss doors with new dice against what the runs paid: Broadbill 7.4 / 9.4, Gloves 5.7 / 7.4, Glim 16.6 / 18.2, Holdfast 13.3 / 10.9, Carmine 23.4 / 21.5; all 14.0 / 13.8 (+0.3 +-1.4).
 - Changed, by strikes: Act 1 from turn 3 on, Broadbill, Glim, Carmine, three hard hunts of Act 3; Tide Table turn 3, Barreleye every second strike. Specs in content/foes.ts, commits 17a5051040 .. on pelagic/flow.
+### 00:05 (24 Dec) LANDED 8b10f77060. Table 42, rows in 42/. Board 00:04. players may play the same twenty starts.
+- On fresh dice Act 1's ordinary hunts come to 2.5, not 4 (they were set on seeds 98000: 3.5). Not corrected again: one round, and players' runs decide.
+- plan.test timed out at 300 s here under load; on the worker both parts take 48 s and 27 s, green.
+- Page tests that play on many turns now give her 400 health (sparks, water); hunts.test's Phantom from turn 1, Broadbill's lobster +12.
+- If players' numbers ask for more: ordinary hunts of Act 1 are the first place (Jelly 0.6, Pack Squid 1.5, Tiger 1.6), then Broadbill (15 at the low edge). Carmine is right at full health and ends 8 of 20 because they come to him with 55.
