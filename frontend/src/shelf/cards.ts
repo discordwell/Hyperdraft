@@ -32,7 +32,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'The door is the match’s own room', at: '2026-12-24T21:13:46Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'Each deck’s strongest creature stands at the door', at: '2026-12-24T19:22:47Z' } },
+    news: { said: 'It asks only when it matters', at: '2026-12-24T22:54:12Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'Lightning strikes across the table, and cracks', at: '2026-12-24T17:50:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
