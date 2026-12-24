@@ -55,7 +55,9 @@ import type { Wholes } from "./whole.ts";
 import { DAY_ONE, wholeOf, wholesIn } from "./whole.ts";
 import { unstanced } from "./skin/foe-acts.ts";
 import { everyDoorShut, everyoneLeaves, heldByTheBook, letOut, onEveryScreen, onEveryScreenLoose } from "./skin/leaving.ts";
-import { CAST_AIR, CAST_FEET, CAST_REACH, CAST_RIGHT } from "./skin/reach.ts";
+import type { Round } from "./skin/cast-drawn.ts";
+import { CAST_DRAWN } from "./skin/cast-drawn.ts";
+import { CAST_AIR, CAST_FEET, CAST_REACH } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
 import hisFace from "./skin/face.jpg?inline";
 import titleHall from "./skin/title-hall.jpg?url";
@@ -270,8 +272,20 @@ export const reachDrawn = (key: string): boolean => figureUrl(key, "idle") === n
 /** How far off the floor a thing that hops is in the air, in its own heights (skin/reach.ts `CAST_AIR`); 0 for one that does not. */
 export const figureAir = (key: string): number => CAST_AIR[key] ?? 0;
 
-/** How far right of its place in the row it is drawn at the most (skin/reach.ts `CAST_RIGHT`); as far as it reaches, where nobody has measured it. */
-export const figureRight = (key: string): number => CAST_RIGHT[key] ?? figureReach(key);
+/**
+ * How far right of its place in the row it is drawn at the most, in its own heights, however its rule or its next move has it
+ * stand there: before a blow it leans back, always to the right. The last of a row ends inside the picture by these (table.tsx
+ * `closesUp`). As far as it reaches, where nobody has measured it.
+ */
+export const figureRight = (key: string): number => (CAST_DRAWN[key] === undefined ? figureReach(key) : Math.max(...Object.values(CAST_DRAWN[key]).map((of) => of[1])) - figureFeet(key));
+
+/** How far round its place the 3D stage draws a figure standing as its art key says (skin/cast-drawn.ts); null for one nobody has measured. */
+export function figureDrawn(art: string): Round | null {
+  const [key, ...ways] = art.split("+") as [string, ...string[]], of = CAST_DRAWN[key];
+  if (of === undefined) return null;
+  const known = ways.filter((so) => of[so] !== undefined), boxes = [...(known.length === 0 ? ["rest"] : known), known.join("+")].flatMap((so) => (of[so] === undefined ? [] : [of[so]]));
+  return [0, 1, 2].map((side) => Math.max(...boxes.map((box) => box[side]!))) as unknown as Round;
+}
 /** How far right of the middle of all it is drawn with its feet are (skin/reach.ts `CAST_FEET`). */
 export const figureFeet = (key: string): number => CAST_FEET[key] ?? 0;
 

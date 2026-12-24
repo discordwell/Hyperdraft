@@ -11,20 +11,22 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { FOES, keyOf, staysIn } from "../../mechanics/cage/foes/index.ts";
+import { FOES } from "../../mechanics/cage/foes/index.ts";
 import { foeFight, playIn } from "../../test/helpers/foe-fight.ts";
-import { figureFeet, look } from "../art.tsx";
+import { figureRight } from "../art.tsx";
 import { DRESS } from "../dress.tsx";
 import client from "../index.tsx";
 import type { Model, Shape } from "../shape.tsx";
-import { HERO, thingFigure } from "../shape.tsx";
-import type { Stance } from "../skin/foe-acts.ts";
-import { DOORMAN_READY, LEAPS, READY, stanced } from "../skin/foe-acts.ts";
+import { DROP, HERO, thingFigure } from "../shape.tsx";
+import { bodies, landsAt, roomOf } from "../aim.ts";
+import { ringAround } from "../fight.tsx";
+import type { PhoneFightLayout } from "../phone/fight.tsx";
+import { CAST_DRAWN } from "../skin/cast-drawn.ts";
+import { LEAPS, stanced } from "../skin/foe-acts.ts";
 import { SIDE_DOOR } from "../skin/names.ts";
-import { CAST_RIGHT } from "../skin/reach.ts";
 import { inFight } from "../skin/theatre.tsx";
-import { fightLayout, sceneWith } from "../table.tsx";
-import { MIDDLE, UNIT, drawnOf } from "./drawn.ts";
+import { fightLayout, sceneWith, standing } from "../table.tsx";
+import { MIDDLE, UNIT, drawnOf, measured } from "./drawn.ts";
 
 const SIZES = [[1728, 934, "desk"], [1440, 900, "desk"], [844, 390, "phone"], [667, 331, "phone"]] as const;
 const BOXES = SIZES.map(([w, h, form]) => {
@@ -75,6 +77,48 @@ describe("everybody in a fight", () => {
   }, 120_000);
 });
 
+/** How far an arm of The Hands reaches to whom it holds, in an art key: it lies on that one, and a press there is that one's. */
+const REACHES = /\+to\d+/;
+
+/** Whatever of a loose thing is drawn outside the ring round it, by more than a px. */
+function outOfRing(name: string, m: Model): readonly string[] {
+  return BOXES.flatMap(({ size, box }) => {
+    const scene = sceneWith(DRESS)(m, box)!, l = fightLayout(DRESS, m, box)!, body = bodies(l, scene, enemyIn(m), game), phone = (l as Partial<PhoneFightLayout>).phone;
+    return scene.figures.flatMap((f) => {
+      const t = l.things.find((x) => x.figure === f.id), own = body.get(f.id);
+      if (own === undefined || t?.stand !== "loose") return [];
+      const plate = phone?.columns.find((c) => c.id === f.id)?.r ?? l.lines.get(t.uid)!;
+      const ring = ringAround(own, plate, 0), { left, right, up } = drawnOf(f.art.replace(REACHES, "")), x = l.stage.x + f.feet.x;
+      const past = Math.max(ring.x - x + left * f.height, x + right * f.height - ring.x - ring.w, ring.y - l.stage.y - f.feet.y + up * f.height);
+      return past > 1 ? [`${name}, ${size}: ${f.art} by ${Math.round(past)}`] : [];
+    });
+  });
+}
+const enemyIn = (m: Model) => (uid: number): string => (standing(m).find((e) => (e.uid as unknown as number) === uid)?.enemy as string | undefined) ?? "";
+
+// "It can be taken by any part of it that is drawn" (2026-12-24). Regression: The Tapper's slab leaned a third of itself out of its ring.
+describe("the ring round a thing", () => {
+  it("has all that is drawn of it, in every fight as it begins and in a row of three of each", () => {
+    const deck = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
+    const fights = Object.keys(game.content.cases).flatMap((id) => outOfRing(id, modelOf(encounterState(game, { caseId: id as CaseId, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 5))));
+    const rows = Object.keys(FOES).flatMap((key) => outOfRing(`3 of ${key}`, modelOf(foeFight([key, key, key], ["duck"]).s)));
+    expect([...fights, ...rows]).toEqual([]);
+  }, 120_000);
+
+  it("is met by a press on the farthest corner of it", () => {
+    for (const key of Object.keys(FOES)) {
+      const m = modelOf(foeFight([key], ["duck"]).s);
+      for (const { size, box } of BOXES) {
+        const scene = sceneWith(DRESS)(m, box)!, l = fightLayout(DRESS, m, box)! as PhoneFightLayout, t = l.things.find((x) => x.stand === "loose"), f = scene.figures.find((x) => x.id === t?.figure);
+        if (t === undefined || f === undefined) continue;
+        const room = roomOf(l, box.form === "phone" ? l.hand.y : l.bandTop, bodies(l, scene, enemyIn(m), game)), { right, up } = drawnOf(f.art);
+        const corner = { x: l.stage.x + f.feet.x + right * f.height - 1, y: l.stage.y + f.feet.y - up * f.height + 1 };
+        expect([key, size, landsAt({ ...room, beside: 0 }, corner)]).toEqual([key, size, DROP.thing(t.uid)]);
+      }
+    }
+  }, 120_000);
+});
+
 describe("the way SCP-939 comes for him", () => {
   // Asked for so (2026-12-24): its way to him must not pass through the cage's front.
   it("goes over the top of the cage, there and home", () => {
@@ -100,24 +144,11 @@ describe("the way SCP-939 comes for him", () => {
   });
 });
 
-/** How a thing stands in the row by its own rule (table.tsx `stanceOf`), beside how it stands before a blow (`READY`). */
-const BY_RULE: Readonly<Record<string, readonly Stance[]>> = {
-  hands: ["holds"], clerk: ["snaps"], copy: ["apes"], vents: ["hides"], kennel_dog: ["listens"], head: ["order"], big_moth: ["leans"], spider: ["thins"],
-  scp_2006: ["seen_it"], scp_1471: ["lays_by"], scp_939: ["hears"], scp_3199: ["egg"], scp_096: ["sobs", "seen"], scp_173: ["watched"], scp_035: ["fell"], scp_049: ["writes"], scp_106: ["in_wall"], scp_914: ["ajar", "gapes", "fine", "veryFine", "rough", "coarse"],
-  gate_one: Object.values(DOORMAN_READY), gate_two: Object.values(DOORMAN_READY), gate_chains: Object.values(DOORMAN_READY), gate_fire: Object.values(DOORMAN_READY),
-};
-
-describe("the room a figure leaning back is given", () => {
-  // The line to write in skin/reach.ts for a figure whose shape or stance changed, or a new one, is in the failure.
-  it("is as far right as it is drawn, however it stands", () => {
-    // One that stays in the cage is drawn there and never in the row.
-    const measured = Object.keys(game.content.enemies).filter((id) => !staysIn(id)).map((id) => {
-      const art = look.figureArt(id), ready = READY[keyOf(id)] ?? [];
-      const ways = [...(typeof ready === "string" ? [ready] : Object.values(ready)), ...(BY_RULE[keyOf(id)] ?? [])];
-      const right = Math.max(...[art, ...ways.map((so) => stanced(art, so)), stanced(art, ...ways.slice(0, 2))].map((key) => drawnOf(key).right));
-      return [art, Math.ceil((right - figureFeet(art)) * 100) / 100] as const;
-    });
-    expect(CAST_RIGHT).toEqual(Object.fromEntries(measured));
-    expect(CAST_RIGHT[HERO]).toBeUndefined();
-  });
+describe("the room round a figure", () => {
+  // The line to write in skin/cast-drawn.ts for a figure whose shape or stance changed, or a new one, is in the failure.
+  it("is as much as is drawn of it, however it stands", () => {
+    expect(CAST_DRAWN).toEqual(measured());
+    // The farthest right it is drawn: The Tapper's slab before its blow.
+    expect(figureRight("enemy/beast_tapper")).toBe(CAST_DRAWN["enemy/beast_tapper"]!["tilts"]![1]);
+  }, 120_000);
 });
