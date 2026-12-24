@@ -1,0 +1,13 @@
+import sys; sys.path.insert(0,'~/lab/ask18')
+from way import way; from rep import rep; from hint import ask
+rep("src/wiki/looks/clankers.json",('"[back]": ["This will be left in their next turn, if all of them attack and your ready robots block.", "the arrow that turns back over a workshop",','"[back]": ["This will be left of the workshop if all robots of the other side attack in their next turn and the ready ones here block.", "the grey number next to a workshop", "the grey number next to my health", "grey 28 next to my health", "the second number at my workshop", "the arrow that turns back over a workshop",'))
+way("clankers","How many parts can a robot carry?","little white and red dots under the robot","the small dots under a robot","the coloured dots between the numbers of a robot","what do the white dots under my robot mean")
+way("clankers","Does Reroute Power give a second attack?","can i attack twice with reroute power","attack again after reroute power","two attacks with reroute power")
+way("clankers","What does Containment Baffle not stop?","does big swing get past the max 5 damage thing","what gets past the max 5 damage thing","how do i get more than 5 damage through","does <program> get past the max 5 damage")
+way("clankers","Which robots may attack at once with Quickforge Drudge?","does quickforge drudge count for skitterswarm's little ones","quickforge drudge and the tinkerlings")
+ask("clankers","Subroutine Core or Containment Scribe first?","[Subroutine Core]: it is the stronger robot from the start, and each program you run gives it 2 power for the turn. [Containment Scribe] when you can run two or three programs in one turn, because each then takes 2 from their workshop without an attack.",
+ "subroutine core or containment scribe first")
+ask("clankers","Which of two robots should I build first?","The one that helps those that come after it, such as [Quickforge Drudge] or [Hum-Swarm Alpha]. If neither does, the one with which you spend all your compute this turn: a cheap one and a part for it are often better than one dear robot.",
+ "<chassis> or <chassis> first","which robot first","which one do i build first")
+STAY=("will the computer leave a robot home to block","does the computer keep blockers","does the computer keep someone at home","will the computer leave someone home to block")
+ask("clankers","Does the computer keep robots home to block?","Yes. It attacks with a robot only when that brings more than the robot is worth to it as a blocker. On Hard it also looks at what you could do in your next turn. If its attack wins, it sends everybody it needs.",*STAY)

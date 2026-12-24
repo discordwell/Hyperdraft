@@ -1,0 +1,9 @@
+warning: origin/main...HEAD: multiple merge bases, using 13603b595b01dca499439dd24de2d76661e74a59
+## 18:14 (24 December), from ygo-17: one word more on `opening` (abe2cff8ca)
+`GameModule.opening` counts now for a game with `dealsItself: true` as well: its own deal is in those ms, and they do not begin and nobody is called before it is over; a press or a key ends the wait. Without `opening` such a game is as it was. Yu-Gi-Oh! gives 1350 (a coin says who begins while both hands are dealt).
+on-cards-main
+goes into main without a join by hand
+kindling {'id': '1c1d5c5e530d4376', 'made': 4, 'slowest_s': 0.5, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 
+1366
+put up 19:02
+waits for: Pick a deck and its balloon rises over the street

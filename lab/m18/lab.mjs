@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 export const BASE = process.env.BASE ?? 'http://127.0.0.1:5997', OUT = '~/lab/m18/out'
 export async function lab(size = 'desk', { calm = false, storage = {} } = {}) {
-  const phone = size === 'phone' || size === 'side', W = size === 'side' ? 844 : phone ? 390 : 1728, H = size === 'side' ? 390 : phone ? 844 : 934
+  const phone = size === 'phone' || size === 'side' || size === '360x640', W = /^\d+x\d+$/.test(size) ? +size.split('x')[0] : size === 'side' ? 844 : phone ? 390 : 1728, H = /^\d+x\d+$/.test(size) ? +size.split('x')[1] : size === 'side' ? 390 : phone ? 844 : 934
   const b = await chromium.launch({ args: ['--disable-gpu', '--mute-audio'] })
   const c = await b.newContext({ viewport: { width: W, height: H }, hasTouch: phone, isMobile: phone, deviceScaleFactor: 1, reducedMotion: calm ? 'reduce' : 'no-preference' })
   const p = await c.newPage(), cdp = await c.newCDPSession(p), wrong = []
