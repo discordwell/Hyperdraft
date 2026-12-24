@@ -135,7 +135,7 @@ function tell(step: Step<DuelBoard>, before: DuelBoard): string {
     case 'flip': return `turns up ${name(step.source)}`;
     case 'turn': return `turns ${name(step.source)}`;
     case 'pass': return 'lets it happen';
-    case 'pick': return picked(step, before, name);
+    case 'pick': case 'alone': return picked(step, before, name); // alone: the same came of every answer, and the table gave one
     case 'guess': {
       const { said, right } = (step.beats.find((b) => (b as { what?: string }).what === 'guess') ?? {}) as { said?: string; right?: boolean };
       return `guesses that a face-down card answers ${said === 'neither' ? 'neither an attack nor a summon' : MOMENTS[said ?? '']?.words ?? 'something'}: ${right ? 'right' : 'wrong'}`;
@@ -182,6 +182,7 @@ export default defineGame<DuelBoard>({
   reads,
   modeName,
   pickWord,
+  atOnce: (move, _board, touch) => !touch && move.kind === 'flip' && !move.chance, // the pointer has shown what stands up there, and Undo lays it down again
   sole: (move) => (move.kind === 'summon' || move.kind === 'set') && move.targets.length > 0, // lead, 2026-12-24 (polish-14): the king takes the only one there is to give
   ends: (steps) => {
     cutAhead(steps);

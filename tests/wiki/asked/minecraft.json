@@ -153,7 +153,7 @@
  "Why can't I put a monster into their base?": ["cant put a monster in their base"],
  "Why can't I put this mob there?": ["why cant i play this monster", "why cant i put it there", "why cant i put my zombie in the forest", "cant put my villager in the cave", "cant put my skeleton on the grass", "zombie wont go anywhere its daytime"],
  "Why can't I strike the player?": ["why cant i attack the player", "it makes me hit the other guy first", "why cant i strike"],
- "Why can't my mob attack?": ["why cant my guy attack again", "new monster wont attack", "moved my guy and now he cant attack", "my skeleton wont shoot i just put him there", "cant attack with the guy i just played"],
+ "Why can't my mob attack?": ["why cant my guy attack again", "new monster wont attack", "moved my guy and now he cant attack", "my skeleton wont shoot i just put him there", "cant attack with the guy i just played", "why cant i strike"],
  "Why can't my worker mine?": ["why did my villager not mine"],
  "Why did I lose health?": ["lost a heart in the night and nobody hit me", "where does the damage go if nobody blocks"],
  "Why did my attack do nothing?": ["why did my attack do nothing", "hit went into the wall not into him"],
@@ -162,6 +162,7 @@
  "Why do I get more there the next time?": ["there were 2 logs at the tree and now there are 4"],
  "Why do they have full health again?": ["why did they come back to life", "he was at 0 and now has 20 again", "got the miner down to 0 hearts and he came back"],
  "Why does my worker always bring the same?": ["worker keeps getting the same, mine doesnt level up"],
+ "Why is the heart cracked while the Bed still stands?": ["what is the cracked heart"],
  "Why was I hit though I have walls?": ["i got hit and i have walls", "lost a heart in the night and nobody hit me"],
  "Worker": ["what does the pickaxe mean", "what does the pickaxe on a card mean"]
 }

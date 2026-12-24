@@ -263,7 +263,7 @@ def _token(token: str) -> Row:
     ask = f"Where does {token} come from?" if token == "Ragavan" else f"Where does the {token} come from?"
     return (token, ask, f"From another card: {listed(by, 'or') if len(by) < 7 else listed([*by[:6], 'others'], 'or')}. It is {what}." if c.creature else
             f"From another card: {listed(by, 'or') if len(by) < 7 else listed([*by[:6], 'others'], 'or')}. What it is for: {what}.",
-            f"{token} token", f"why does he have a {token}", f"which card makes a {token}")
+            f"{token} token", f"what is a {token} for", f"what does the {token} token do", f"why does he have a {token}", f"which card makes a {token}")
 
 
 FIGHTS = ("Prey Upon", "Epic Confrontation", "Affectionate Indrik", "Ram Through", "Domri's Ambush")
@@ -461,6 +461,8 @@ def about() -> list[Row]:
         ("#cards", "How does ninjutsu work?", "Attack with a small creature. If nobody blocks it, pay the ninja's ninjutsu cost: the creature goes back to your hand, and the ninja is there in its place, attacking, and deals its damage in this same fight. "
          "Mana Leak and Exclude cannot stop that, because nothing is cast. The creature you took back you can cast again, and it does again what it does as it arrives.",
          "if i swap in a ninja does it hit right away", "can he counter my ninja when it sneaks in", "how do i use a ninja", "ninja from my hand", "when do i play the ninja", *(f"{n} ninjutsu" for n in NINJAS)),
+        ("#cards", "Are tokens real creatures?", "A creature token is: it attacks, blocks and dies like any other, can be sacrificed, and counts for every card that counts creatures, such as Overrun. When it leaves the table it is gone for good, so sent back to a hand it is as good as dead.",
+         "do tokens count as creatures", "can i block with a token", "what is a token", "what happens to a token in my hand", "can a token attack", "what happens to a token when it goes back to my hand"),
         ("#cards", "What happens to a token I take back for a ninja?", "It is gone for good, because a token never goes to a hand. You may still pay with it, and the ninja comes. A creature that does something as it arrives is worth more: you cast it again.",
          "used a token for ninjitsu where is it", "ninjutsu with a token", "my token disappeared", "token returned to hand"),
         ("#cards", "Why did my creature with evolve not grow?", "The new creature must have more power or more toughness than it has now. One of the two is enough, the same size is not. So play the small ones first and then each time a larger one. A token counts, and a creature of theirs does not.",

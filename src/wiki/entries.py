@@ -176,11 +176,11 @@ def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
             continue
         if not says:
             word = by[sign["to"]]
-            word["asks"] = [*word.get("asks", []), *looks, *map(meaning, looks)]
+            word["asks"] = [*word.get("asks", []), *looks, *map(meaning, looks), f"{looks[0]} icon symbol sign picture"]
         else:
             id = f"sign-{slug(key)}"  # `{heart 3 ×}` has no letter that `{heart 3}` has not
             id += f"--{n + 1}" if (n := sum(re.sub(r"--\d+$", "", a["id"]) == id for a in out)) else ""
-            out.append({"id": id, "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": looks[1:]})
+            out.append({"id": id, "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": [*looks[1:], f"{looks[0]} icon symbol sign picture"]})
     return out
 
 

@@ -96,13 +96,18 @@
  "How do I get rid of Marshmallon?": ["how do i beat marshmallon"],
  "When can I use Mirror Force?": ["should i use mirror force now"],
  "Can Chaos Sorcerer attack after he has banished a monster?": ["how do i summon chaos sorcerer"],
- "How do I beat Five-Headed Dragon?": ["how do i beat five headed dragon"],
+ "How do I beat Five-Headed Dragon?": ["how do i beat five headed dragon", "does five headed dragon die to light"],
  "What can I do with a monster I took with Snatch Steal?": ["when should i use snatch steal"],
  "How many can lie in the small row?": ["can i set two traps"],
  "When can I use Scapegoat?": ["what does scapegoat do for me"],
- "When can I use Book of Moon?": ["how do i use book of moon"],
- "Which monster can I use for Metamorphosis?": ["how do i use metamorphosis"],
+ "When can I use Book of Moon?": ["how do i use book of moon", "book of moon on his attacker does the attack stop"],
+ "Which monster can I use for Metamorphosis?": ["how do i use metamorphosis", "what do i need for metamorphosis", "can i use a sheep for metamorphosis"],
  "Which two cards should I discard for Graceful Charity?": ["what do i discard for graceful charity"],
  "How do I use Kuriboh?": ["is kuriboh any good"],
- "How do I beat a monster in defence?": ["how do i beat a monster in defense"]
+ "How do I beat a monster in defence?": ["how do i beat a monster in defense"],
+ "When can I use Enemy Controller?": ["when to use enemy controller"],
+ "When can I use Ojama Trio?": ["ojama trio what is it good for"],
+ "How do I get rid of the Ojamas on my side?": ["ojamas block my field how do i get rid of them"],
+ "Whom can I bring back with Monster Reborn?": ["which monster should i bring back with monster reborn", "can i take a monster from his graveyard"],
+ "When should I fire Wave-Motion Cannon?": ["wave motion cannon how long should i wait", "how do i stop wave motion cannon", "when does the wave motion cannon fire", "can he destroy my wave motion cannon"]
 }

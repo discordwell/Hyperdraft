@@ -5,6 +5,7 @@ import re
 
 from src.cards.pokemon.printed.cards import CARDS
 from src.engine import pokemon_core as C
+from src.table.games.pokemon import TYPES
 from src.wiki import about, pokemon
 from src.wiki.about.pokemon import ALWAYS, MONS, RULES, SERVED
 from tests.cards.pokemon.test_printed_cards import attack, hand_card, name, pick, position
@@ -58,6 +59,17 @@ def test_what_is_said_to_beat_a_card_does_double_damage():
         for foe in re.findall(r"\[([^\]]+)\]", prey):
             g = position([(card.name, "")], [foe])
             assert g.dealt(0, g.seats[0].active, g.seats[1].active, 50) in (100, 0), (card.name, foe)  # 0: a Mimikyu before an ex
+
+
+def test_what_an_attack_is_said_to_need_is_enough_for_it():
+    letter = {name: k for k, name in TYPES.items()}
+    many = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+    for card in MONS:
+        for i, a in enumerate(card.attacks):
+            needs = re.search(rf"{re.escape(a.name)} needs (.*?)(?: and does (\d+))?\. ?", SAID[card.name, f"How much damage does {card.name} do?"])
+            paid = "".join(letter.get(kind, "R") * many[n] for n, kind in re.findall(rf"({'|'.join(many)}) (\w+)", needs[1]))
+            g, short = position([(card.name, paid)], ["Raikou"]), position([(card.name, paid[1:])], ["Raikou"])
+            assert C.why_attack(g, 0, i) is None and C.why_attack(short, 0, i), (card.name, a.name, paid)
 
 
 def test_who_reaches_the_bench_and_what_keeps_it_off():

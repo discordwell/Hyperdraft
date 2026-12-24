@@ -33,7 +33,7 @@ const askerOf = (steps: readonly Step[], now: number, moves: readonly Move[]) =>
 };
 
 export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
-  const { game, board, card, el, landed, table } = usePlay();
+  const { game, board, card, el, landed, table, rest, pointer } = usePlay();
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = own.current;
@@ -80,9 +80,15 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
   const row = ([shared, some]: [string, Move[]]) => (
     <div key={shared} className="t-choice-row" role={shared ? 'group' : undefined} aria-label={shared || undefined}>
       {shared && <div className="t-choice-shared">{shared}</div>}
-      {some.map((m) => <MoveButton key={m.id} move={m} twice={game.atOnce?.(m, board, true) ? false : faces ? 'card' : true} verb={verbOf(m)} autoFocus={m === moves[0]} className="t-choice-one">{(children ?? face)(m)}</MoveButton>)}
+      {some.map((m) => <MoveButton key={m.id} move={m} twice={game.atOnce?.(m, board, true) || m === only ? false : faces ? 'card' : true} verb={verbOf(m)} autoFocus={m === moves[0]} className="t-choice-one">{(children ?? face)(m)}</MoveButton>)}
     </div>
   );
+  /** The only way there is: the finger that brought it up has asked already, so that what it does is shown at once and the first touch does it. */
+  const only = !faces && moves.length === 1 && moves[0].why_not === null ? moves[0] : null, meant = useRef(only);
+  meant.current = only;
+  useEffect(() => {
+    if (meant.current && pointer.current.touch) rest(meant.current);
+  }, [only?.id, rest, pointer]);
   const since = useRef(performance.now()), touched = useRef(false);
   /** The one that is taken comes to the hand from here: it lies on the table already, and nothing is drawn; nor does it go away with the rest. */
   const taken = (e: MouseEvent) => {
