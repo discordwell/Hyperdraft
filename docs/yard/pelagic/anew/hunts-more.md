@@ -421,6 +421,11 @@ What the crab's plate said when the Sponge was gone, what the Rattails had "Grow
 - **One Breath.** The strike added to its third and its fifth turn is gone.
 - **The One That Hasn't Eaten.** It strikes three times a turn and not four.
 
+**The same two a step up, 2026-12-24**, when Carmine came down one, so that the act's cost lies less in its last fight.
+
+- **Four Ribbons.** Its light strikes are 10 and 9, and its last arm 9.
+- **The One That Hasn't Eaten.** From turn 3 a fourth strike comes, a light 4, and its first is 1 harder on turns 2 and 3.
+
 ### They Can Smell It (`a3-rattails`, plain)
 
 **Rattails**, health 88, family slime. **Its strikes are 1 stronger for each food in the fall.**
