@@ -435,8 +435,8 @@ export type AddCardOp = { readonly op: "addCard"; readonly card: CardId; readonl
 export type SetFlagOp = { readonly op: "setFlag"; readonly flag: FlagId };
 export type RewardOp = { readonly op: "reward"; readonly grant: RewardGrant };
 export type HealOp = { readonly op: "heal"; readonly amount: Amount };
-/** Rule 139. */
-export type SwapActionOp = { readonly op: "swapAction"; readonly actor: ActorRef; readonly from: ActionId; readonly to: ActionId };
+/** Rule 139. `says`: what comes of it, as a clause, where the names of the two moves tell nothing to whoever has not seen them. */
+export type SwapActionOp = { readonly op: "swapAction"; readonly actor: ActorRef; readonly from: ActionId; readonly to: ActionId; readonly says?: string };
 /**
  * Rules 138, 176: the next wave still to come comes in now; nothing when none is left. With `upTo`, wave after wave comes
  * in until that many enemies stand in the room: a car that holds three (Harrow's Going Up). With `waves`, so many of them

@@ -10,7 +10,7 @@ export const notBegun = (): readonly Animation[] =>
  * Holds `moves` at their first instant until the page has been seen so, then lets them go together, and says `began` as they
  * do: what is heard of them begins there, and whatever keeps time with them. What it gives back leaves `began` unsaid.
  */
-export function seenFirst(moves: readonly Animation[], began: () => void): () => void {
+export function seenFirst(moves: readonly Animation[], began: () => void, frame: (then: () => void) => void = (then) => void requestAnimationFrame(then)): () => void {
   for (const a of moves) a.pause();
   let on = true;
   const go = (): void => {
@@ -20,7 +20,7 @@ export function seenFirst(moves: readonly Animation[], began: () => void): () =>
     void Promise.allSettled(left.map((a) => a.ready)).then(() => on && began());
   };
   // It is drawn in the first frame, and seen as the second begins.
-  requestAnimationFrame(() => requestAnimationFrame(go));
+  frame(() => frame(go));
   return () => {
     on = false;
   };

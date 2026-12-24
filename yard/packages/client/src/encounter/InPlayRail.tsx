@@ -65,7 +65,7 @@ export function InPlayRail(props: { readonly m: EncounterModel }) {
   return (
     <div data-region="in-play" role="group" aria-label="In play" style={at(layout.inPlay, { gap: 4, zIndex: "var(--z-live)", height: "auto", ...flow })}>
       {pv.habits.slice(0, shown).map((uid) => (
-        <Habit key={uid} uid={uid} face={faceOf(uid)} />
+        <Habit key={uid} uid={uid} face={faceOf(uid)} twice={enc.habits.some((h) => h.uid === uid && h.twice === true)} />
       ))}
       {pv.habits.length > shown && (
         <More names={pv.habits.slice(shown).map(name)} all={shown === 0} box={!phone ? { minHeight: 28 } : { minHeight: PHONE.tap, ...(shown === 0 ? { width: layout.inPlay.w, padding: 0, whiteSpace: "normal" as const, lineHeight: 1.1 } : {}) }} onOpen={() => store.openDrawer("deck")} />
@@ -100,7 +100,7 @@ const PLAQUE_CORNER = 20;
  * 2026-12-06: 13 of the 20 rares are Habits, and in play they showed as plain name plaques; the owner, BRIEF 5.14:
  * "Also card rarity should have a visual indication").
  */
-function Habit(props: { readonly uid: number; readonly face: CardFaceView | null }) {
+function Habit(props: { readonly uid: number; readonly face: CardFaceView | null; readonly twice: boolean }) {
   const f = props.face;
   const name = f === null ? "" : cardName(f);
   // On a phone the plaque is a tap tall, and its printed corner takes no tap of its own (under a finger it would take
@@ -110,7 +110,7 @@ function Habit(props: { readonly uid: number; readonly face: CardFaceView | null
   const rarity = f === null ? "special" : f.rarity;
   const said = phone ? raritySaid(rarity) : "";
   // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
-  const tip = useTip(f === null ? { title: name, line: "" } : { ...cardWords(f), line: `${f.text}${said === "" ? "" : ` ${said}`}` });
+  const tip = useTip(f === null ? { title: name, line: "" } : { ...cardWords(f), line: `${props.twice ? "Happens twice. " : ""}${f.text}${said === "" ? "" : ` ${said}`}` });
   const frame = rarityFrame(rarity);
   return (
     <div
@@ -120,7 +120,7 @@ function Habit(props: { readonly uid: number; readonly face: CardFaceView | null
       data-habit-plaque="true"
       data-rarity={rarity}
       className="paper display"
-      aria-label={`${name}. ${f?.text ?? ""}`}
+      aria-label={`${name}${props.twice ? ", twice" : ""}. ${f?.text ?? ""}`}
       style={{
         position: "relative",
         overflow: "hidden",
@@ -137,8 +137,10 @@ function Habit(props: { readonly uid: number; readonly face: CardFaceView | null
     >
       <RarityCorner rarity={rarity} w={0} radius={0} fit={PLAQUE_CORNER} quiet={phone} />
       {f !== null && (
+        // One thing in the phone's row: loose there, the last word of a long name stood in a column of its own.
         <span>
           <NameLines face={f} />
+          {props.twice && " \u00d72"}
         </span>
       )}
     </div>

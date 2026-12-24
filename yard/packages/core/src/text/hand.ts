@@ -44,7 +44,7 @@ import { evalCondition, runEffect } from "../engine/interpreter.ts";
 import { SCREEN_SEED, redrawPiles } from "../engine/public-sample.ts";
 import { activeTriggers } from "../engine/triggers.ts";
 import type { PartCtx } from "./render.ts";
-import { cardText, countedSentences, effectSentences } from "./render.ts";
+import { cardText, countedSentences, effectSentences, opLess } from "./render.ts";
 import { mechCardText } from "../mechanic.ts";
 
 const quiet = createLog(false);
@@ -76,7 +76,8 @@ export function handCardText(es: EncSim, uid: CardUid): HandText {
   const face = faceNow(es, uid);
   if (face === null) return { text: cardText(later, def, upgraded), against: [], rule: null };
   const aimed = needsTarget(face);
-  const blind = effectSentences(playParts(es, uid, null), face.effect);
+  const parts = playParts(es, uid, null);
+  const blind = effectSentences(parts, face.effect);
   const targets = aimed ? targetsOf(es, uid, face) : [];
   const each = aimed ? targets.map((target) => effectSentences(playParts(es, uid, target), face.effect)) : [blind];
   const body = blind.map((s, k) => (each.length > 0 && each.every((t) => t[k] === each[0]![k]) ? each[0]![k]! : s));
@@ -86,7 +87,10 @@ export function handCardText(es: EncSim, uid: CardUid): HandText {
   const counted = countedSentences(face.effect);
   const printed = effectSentences(() => ({ game: es.game, combat: null }), face.effect);
   const rule = body.length !== printed.length ? [] : printed.filter((s, k) => counted[k]! && s !== body[k]);
-  return { text, against, rule: rule.length === 0 ? null : rule.join(" ") };
+  // One that does less than is printed on it says why.
+  const less = face.effect.map((op, i) => opLess(parts(i), op)).find((s) => s !== null) ?? null;
+  const said = less === null ? rule : [...(rule.length > 0 ? rule : printed.filter((s, k) => s !== body[k])), less];
+  return { text, against, rule: said.length === 0 ? null : said.join(" ") };
 }
 
 /**

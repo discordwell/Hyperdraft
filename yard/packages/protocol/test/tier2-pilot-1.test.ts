@@ -240,7 +240,7 @@ describe("missing information 18 and H1: pilot 1's lock under Hair of the Dog is
   it("at Drunk 4 the spend limit stays 2, the screen gives the debuff and the next turn's Drunk, and Drunk drops", () => {
     const v = screen(noir, s);
     expect(v.spendLimit).toBe(2);
-    expect(lines(s)).toContain("You: Energy 3/3, Block 0, Drunk 4: 20% miss, 20% dead symbols, Spend limit 2");
+    expect(lines(s)).toContain("You: Energy 3/3, Block 0, Drunk 4, Spend limit 2");
     expect(lines(s)).toContain("Next turn reads Drunk 4: 20% miss, 20% dead symbols; then Drunk 3: 20% miss, 0% dead symbols (rule 172).");
     const next = end(noir, s);
     expect([screen(noir, next).drunk, screen(noir, next).spendLimit]).toEqual([3, 2]);

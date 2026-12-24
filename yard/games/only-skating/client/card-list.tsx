@@ -12,9 +12,10 @@ import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { wordsOf } from "../../../packages/shell/src/ui/card/faces.ts";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
+import { Card, roomier } from "./card.tsx";
 import { CardBarred } from "./barred.tsx";
 import { faceTitle } from "./card-plus.tsx";
 import { CLOSER } from "./closer-names.ts";
@@ -59,10 +60,10 @@ type Shape = (typeof LISTED)[keyof typeof LISTED];
 
 /** A card with its words whole, in a list or on a phone's shelf. The dearer the taller, all of a row on one foot and with their names on one line (stickers.ts). */
 export function ListFace(props: { readonly face: CardFace; readonly zone: string; readonly at: Shape }) {
-  const { face, at } = props, h = tallIn(at.h, face.cost);
+  const { face, at } = props, h = tallIn(at.h, face.cost), text = useTextFactor();
   return (
     <CardBarred face={face} w={at.w}>
-      <span {...oneLine(lineFor(at.w, at.room), { display: "flow-root", width: at.w, height: at.h })}>
+      <span {...oneLine(roomier(lineFor(at.w, at.room), h, text), { display: "flow-root", width: at.w, height: at.h })}>
         <Card face={face} w={at.w} h={h} zone={props.zone} kindWord={false} pick style={{ marginTop: at.h - h, "--askew": `${askew(face.uid)}deg` } as CSSProperties} />
       </span>
     </CardBarred>

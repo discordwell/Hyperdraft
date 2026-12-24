@@ -18,7 +18,7 @@ import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import type { Chip } from "../../src/encounter/chips.ts";
-import { intentChips, statusChips, tellChips } from "../../src/encounter/chips.ts";
+import { intentChips, passes, statusChips, tellChips, waitsInLine } from "../../src/encounter/chips.ts";
 import { rowFit } from "../../src/encounter/IntentChips.tsx";
 import { heartOf } from "../../src/encounter/plan.ts";
 import { end } from "../../../protocol/test/truth/helpers.ts";
@@ -92,6 +92,18 @@ it("draws one who does nothing as the pause, whatever the reason, and over one w
 
 // Regression (a reader, 2026-12-24): at Dutch Albrecht's Funeral four men's "+1" and "if you hit him" chips ran into one
 // another in one row, his 3x1 in letters 11 px high.
+// Regression (somebody new, 2026-12-24): over the men behind the first on the stairs it said twice that they do nothing this
+// turn, and nowhere that each of them hits as he comes to the front.
+it("says of one who waits behind the man in front that he hits once he stands there, and of no other", () => {
+  const stairs = encOf(firstTurnState(noir, "five_on_the_stairs")), behind = stairs.enemies.filter((e) => e.traits?.some((t) => t.id === "at_the_front") !== true);
+  expect(behind.length).toBeGreaterThan(1);
+  expect(stairs.enemies.filter((e) => waitsInLine(stairs, e.uid))).toEqual(behind);
+  expect(passes(null, waitsInLine(stairs, behind[0]!.uid)).tip.line).toBe("Does nothing this turn. He waits in line, and hits once he stands in front.");
+  const elsewhere = ref("v2-elite");
+  expect(elsewhere.enemies.some((e) => waitsInLine(elsewhere, e.uid))).toBe(false);
+  expect(passes(null).tip.line).toBe("Does nothing this turn.");
+});
+
 it("a man's row too long for his place stands in two lines before it is drawn smaller", () => {
   const at = (own: number, tail: number, w: number, lids: readonly { x: number; y: number; w: number; h: number }[] = []) => rowFit({ own, tail, line: 37, high: 80 }, 6, { x: 400, w, foot: 200 }, 24, lids);
   // Dutch's men have 179 each: "+1" is 78 wide and what your hit makes of it 96 to 108.
@@ -195,6 +207,12 @@ describe("an intent's chips", () => {
     // Nobody comes, so nobody is announced: no face and no 0.
     expect(pick.map(look)).toEqual([{ family: "none", sym: "hesitate", times: null, n: null, riders: [], byThen: null, faces: [] }]);
     expect(pick[0]!.tip.line).toBe("1 Sewer Rat arrives, up to 4 Sewer Rats. Nothing this turn.");
+  });
+
+  it("says why one rat put down brings two: only so many of them can be here at once", () => {
+    const first = observe(noir, firstTurnState(noir, "wine_cellar")).screen as EncounterView;
+    const comes = intentChips(first.scene.intent!, { actor: null, you: first.statuses, meter: first.meter, steps: [] });
+    expect(comes[0]!.tip.line).toBe("At the end of the enemy turn. They act next turn. Only 4 of them can be here at once, so one you beat makes room for another.");
   });
 
   // Screen look 1, defect 10: the by-then mark was the status's bare glyph, about 7 px, and did not say which way the

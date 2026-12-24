@@ -5,7 +5,7 @@ import { freshTurnState } from "../../src/index.ts";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { C, R, A, E, calls, capture, labels, sim, uid } from "./harness.ts";
 import { setFinishCardPlay } from "./fakes/interpreter.ts";
-import { endTurn, spendPayload, startPlayerTurn } from "../../src/engine/turn.ts";
+import { endTurn, parseSpendPayload, spendPayload, startPlayerTurn } from "../../src/engine/turn.ts";
 import { finishCardPlay } from "../../src/engine/encounter.ts";
 
 vi.mock("../../src/engine/interpreter.ts", () => import("./fakes/interpreter.ts"));
@@ -145,5 +145,19 @@ describe("ending your turn", () => {
     expect(es.enc.piles.hand.length).toBe(2);
     expect(es.run.hp).toBe(70);
     expect(es.enc.turn).toBe(1);
+  });
+
+  // Regression (2026-12-24): the reader of the first game's spends threw on the numbers after the "@", so no turn with a
+  // card laid could be ended in Delve! or The Last Train.
+  it("ends on another game's payload, which is no list of cards spent", () => {
+    const base = sim({ deck: [C.jab, C.duck], hand: [1, 2], enemies: [{ enemy: E.dummy, intent: A.jab }] });
+    const laid: string[] = [];
+    const { defining: first } = base.game.rules.mechanics;
+    const defining: typeof first = { ...first, hooks: { turnEnd: (_, __, end) => void laid.push(end.payload) } };
+    const es = { ...base, game: { ...base.game, rules: { ...base.game.rules, mechanics: { ...base.game.rules.mechanics, defining } } } };
+    endTurn(es, "1@0,2@3:hb");
+    expect(laid).toEqual(["1@0,2@3:hb"]);
+    expect(es.enc.turn).toBe(2);
+    expect(["1@0", "1@0,2@3:hb", "1@a@b"].map(parseSpendPayload)).toEqual([null, null, null]);
   });
 });

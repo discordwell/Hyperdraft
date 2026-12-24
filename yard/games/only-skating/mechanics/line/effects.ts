@@ -60,7 +60,7 @@ export type At = {
   /** Block gained (`blockGained`). */
   readonly gained: number;
   readonly foe: EnemyUid | null;
-  /** Who stood there as her landing came down (`fell`): one the fall lets in is none of "the others" (2026-12-24: Dominoes felled him as he stepped in, and LAND had said what he would do to her). */
+  /** Who stood there beside the one who falls, as her landing came down (`fell`): neither he, up again, nor one the fall lets in is one of "the others" (2026-12-24: Dominoes felled him as he stepped in, and LAND had said what he would do to her). */
   readonly others: ReadonlySet<number> | null;
   /** The foe the card was aimed at as it was played. */
   readonly aim: EnemyUid | null;
@@ -119,10 +119,13 @@ export const lastsRun = (es: EncSim, uid: number): boolean => es.run.deck[uid as
 
 /** The points more, for good, that a trick has of a Fix that is Fixed already. */
 export const GOLDER = 4;
-/** A trick of hers is Fixed for good: she is offered that as the fight is won, and one that is Fixed, or has been given it in this fight, has `GOLDER` more points. */
+/** Whether a trick of hers is Fixed, or has been given its Fix in this fight and gets it as the fight is won. */
+export const fixedByNow = (es: EncSim, uid: number): boolean =>
+  es.run.deck[uid as CardUid]!.tier > 0 || es.enc.bonusRewards.some((g) => g.grant === "deck" && g.does === "upgrade" && g.of?.length === 1 && g.of[0] === uid);
+/** A trick of hers is Fixed for good: she is offered that as the fight is won, and one that is Fixed by now has `GOLDER` more points. */
 function fixForGood(es: EncSim, s: LineState, uid: number): void {
-  const card = es.run.deck[uid as CardUid]!, given = es.enc.bonusRewards.some((g) => g.grant === "deck" && g.does === "upgrade" && g.of?.length === 1 && g.of[0] === card.uid);
-  if (card.tier > 0 || given) s.notches = { ...s.notches, [uid]: (s.notches[uid] ?? 0) + GOLDER };
+  const card = es.run.deck[uid as CardUid]!;
+  if (fixedByNow(es, uid)) s.notches = { ...s.notches, [uid]: (s.notches[uid] ?? 0) + GOLDER };
   else es.enc.bonusRewards.push({ grant: "deck", does: "upgrade", n: 1, of: [card.uid] });
 }
 
@@ -1178,10 +1181,9 @@ export function keepsOut(es: EncSim, s: LineState, spare: number): { readonly mo
   return each.length === 0 ? null : { most: Math.max(...each), shuts: each.filter((most) => most >= Math.max(1, spare)).length };
 }
 
-/** The tricks of the line that a landing the golden hand comes for makes better for good, by the cards of it that ask for the hand (`fixes`). */
-export const wouldFix = (es: EncSim, s: LineState): readonly number[] => [
-  ...new Set(s.cards.flatMap((c) => clausesOf(es, c.uid as CardUid).flatMap((x) => (x.on !== "land" || x.if !== "hand" ? [] : x.do.flatMap((d) => (d.act === "fixes" ? tricksBefore(es, s, s.cards, c, wornAct(d.act, d.n, countsFor(c))) : [])))))),
-].filter((uid) => lastsRun(es, uid));
+/** The tricks of the line that a landing the golden hand comes for makes better for good, by the cards of it that ask for the hand (`fixes`): one that two of them ask for stands there twice. */
+export const wouldFix = (es: EncSim, s: LineState): readonly number[] =>
+  s.cards.flatMap((c) => clausesOf(es, c.uid as CardUid).flatMap((x) => (x.on !== "land" || x.if !== "hand" ? [] : x.do.flatMap((d) => (d.act === "fixes" ? tricksBefore(es, s, s.cards, c, wornAct(d.act, d.n, countsFor(c))) : []))))).filter((uid) => lastsRun(es, uid));
 
 /** Whether a card in the line or a Style in play listens for a moment. */
 export const listens = (es: EncSim, s: LineState, on: Moment): boolean => [...s.cards.map((c) => c.uid as CardUid), ...es.enc.piles.habits].some((uid) => clausesOf(es, uid).some((c) => c.on === on));
