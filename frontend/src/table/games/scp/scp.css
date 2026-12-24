@@ -920,11 +920,12 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .t-seat-decks:has(.scp-deckface) { grid-template-columns: 4.6em repeat(4, minmax(0, 108px)); align-items: center; }
 .t-seat-decks:has(.scp-deckface)::before, .t-seat-decks:has(.scp-deckface)::after { content: 'Guards'; grid-area: 1 / 1; font: 700 16px/1 var(--t-display); color: var(--t-ink); }
 .t-seat-decks:has(.scp-deckface)::after { content: 'Thieves'; grid-area: 2 / 1; }
-@media (max-width: 700px) { /* they lie in one row there, and slide */
-  .t-seat-decks:has(.scp-deckface)::before, .t-seat-decks:has(.scp-deckface)::after { writing-mode: vertical-rl; rotate: 180deg; text-align: center; }
-  .t-seat-decks:has(.scp-deckface)::after { order: 1; }
+@media (max-width: 700px), (max-height: 500px) { /* they lie in one row there, and slide */
+  .t-table[data-game=scp] .t-door-seats .t-seat-decks::before, .t-table[data-game=scp] .t-door-seats .t-seat-decks::after { content: 'Guards'; writing-mode: vertical-rl; rotate: 180deg; text-align: center; }
+  .t-table[data-game=scp] .t-door-seats .t-seat-decks::after { content: 'Thieves'; order: 1; }
   .t-seat-deck:has([data-side=thieves]) { order: 2; }
 }
+@media (max-height: 500px) and (min-width: 701px) { .t-table[data-game=scp] .t-door-record { color: #fff6ea; text-shadow: 0 1px 3px rgb(60 0 14 / .8); } .t-table[data-game=scp] .t-door-seats .t-seat-decks::before, .t-table[data-game=scp] .t-door-seats .t-seat-decks::after { flex: none; font-size: 14px; } } /* the record hangs on the curtain there */
 
 /* ---- a phone */
 .scp[data-phone] .scp-stage { width: calc(390 * var(--u)); height: calc(800 * var(--u)); }

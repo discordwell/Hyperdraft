@@ -562,10 +562,31 @@ def aimed(st: State, side: int, aim: str, actor: Optional[Being], before: tuple[
     raise ValueError(aim)
 
 
-def _aims(st: State, side: int, aim: tuple[str, ...], actor: Optional[Being], without: str = "") -> list[tuple[str, ...]]:
+def sheltered(st: State, side: int, b: Being) -> bool:
+    """Whether the one in front of ``side`` keeps ``b``, who sits on the bench behind it, from being hurt by the other side."""
+    front = st.sides[side].front
+    return front is not None and front is not b and own(st, front, "bench safe") > 0
+
+
+def reached(st: State, side: int, does: tuple[Do, ...], able: list[str]) -> list[str]:
+    """Of those an aim allows, whoever what is done can do anything to: nobody is offered who would be hurt and is sheltered."""
+    if not any(d.op == "hurt" and d.who == "target" for d in does):
+        return able
+    safe = [b.id for b in st.sides[1 - side].bench if sheltered(st, 1 - side, b)]
+    return [id for id in able if id not in safe]
+
+
+def hits_too(st: State, side: int, b: Being, a: Attack) -> list[str]:
+    """Whom of the other side an attack hurts without being asked, besides the one in front."""
+    foe = st.sides[1 - side]
+    found = [x for d in a.does if d.op == "hurt" and d.who not in ("target", "second") for x in _whom(st, side, b, d.who, ())]
+    return [x.id for x in foe.bench if any(x is y for y in found) and not sheltered(st, 1 - side, x)]
+
+
+def _aims(st: State, side: int, aim: tuple[str, ...], actor: Optional[Being], without: str = "", does: tuple[Do, ...] = ()) -> list[tuple[str, ...]]:
     lines: list[tuple[str, ...]] = [()]
     for one in aim:
-        lines = [line + (t,) for line in lines for t in aimed(st, side, one, actor, line) if t != without]
+        lines = [line + (t,) for line in lines for t in reached(st, side, () if line else does, aimed(st, side, one, actor, line)) if t != without]
     return lines
 
 
@@ -610,7 +631,7 @@ def moves(st: State) -> list[Move]:
         if not b.asleep:
             for n, p in enumerate(traits(st, b).once):
                 if n not in b.used and all(holds(st, who, b, d.when) for d in p.does[:1]):
-                    out += [Move("power", b.id, t, n=n) for t in _aims(st, who, p.aim, b)]
+                    out += [Move("power", b.id, t, n=n) for t in _aims(st, who, p.aim, b, does=p.does)]
     front = me.front
     if front is not None and not front.asleep:
         if me.bench and not why_not_step(st, who):
@@ -619,7 +640,7 @@ def moves(st: State) -> list[Move]:
             foe = st.sides[1 - who]
             for n, a in enumerate(front.form.attacks):
                 if len(front.lights) >= cost(st, who, a):
-                    aims: list[tuple[str, ...]] = [(t,) for t in aimed(st, who, a.aim, front)] if a.aim else []
+                    aims: list[tuple[str, ...]] = [(t,) for t in reached(st, who, a.does, aimed(st, who, a.aim, front))] if a.aim else []
                     out += [Move("attack", front.id, t, n=n) for t in aims or [()]]
     out.append(Move("end"))
     return out
@@ -682,7 +703,7 @@ def speaks_of(st: State, side: int, card: Card) -> list[str]:
 
 def _plays(st: State, side: int, id: str, card: Card) -> list[Move]:
     out = []
-    for targets in _aims(st, side, card.aim, None, without=id):
+    for targets in _aims(st, side, card.aim, None, id, card.does):
         if any(d.op == "grow" for d in card.does):
             _, b = st.find(targets[0])
             out += [Move("play", id, targets, form=f.id) for f in forms(st, b)]
@@ -1040,8 +1061,7 @@ def _to_one(st: State, side: int, b: Optional[Being], d: Do, op: str, n: int, x:
     owner = 0 if any(x is y for y in st.sides[0].beings()) else 1
     me = st.sides[side]
     if op == "hurt":
-        shield = st.sides[owner].front
-        if owner == side or shield is None or shield is x or not own(st, shield, "bench safe"):
+        if owner == side or not sheltered(st, owner, x):
             _hurt(st, owner, x, n, b)
     elif op == "heal":
         _heal(st, x, n)

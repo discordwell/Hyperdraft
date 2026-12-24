@@ -1,5 +1,6 @@
 /** What is drawn by hand in Kindling: the five lights, hearts, paws, cups, candles, matches, the bell and the spool. */
 import { useId, type CSSProperties, type ReactNode } from 'react';
+import { Skull } from '../../kit/icons';
 import { MARKS, type Mark, type Need } from './types';
 
 export const COLOURS: Record<Need, string> = { ember: '#ff6b2c', rain: '#3f8ff2', leaf: '#5fb544', sun: '#ffc531', moon: '#a273ea', any: '#fff0c4' };
@@ -223,7 +224,7 @@ export const Spool = () => (
 const IN_TEXT: Record<string, (...more: string[]) => ReactNode> = {
   seal: (of) => <Bead of={of as Need} />,
   cup: (of, empty) => <Cup of={of as Need} empty={!!empty} />,
-  heart: (now, then) => <><Heart share={then === '×' ? 0.4 : 1} then={then === '×' ? 0 : then ? Number(then) / Number(now) : undefined}>{now}</Heart>{then && <em className="kin-will" data-way="down" data-last={then === '×' ? '' : undefined}>{then}</em>}</>,
+  heart: (now, then) => <><Heart share={then === 'falls' ? 0.4 : 1} then={then === 'falls' ? 0 : then ? Number(then) / Number(now) : undefined}>{now}</Heart>{then && <em className="kin-will" data-way="down" data-last={then === 'falls' ? '' : undefined}>{then === 'falls' ? <Skull /> : then}</em>}</>,
   paw: (n) => <Paw>{n}</Paw>,
   dots: (n) => <Paw cost={2} has={1}>{n}</Paw>,
   burst: (n) => <span className="kin-blow"><Burst /><b>{n}</b></span>,

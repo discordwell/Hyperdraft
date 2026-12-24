@@ -1,6 +1,6 @@
 /** A creature on the table: cut paper on its feet, with its heart, what it hits for, its cups of light, and what is the matter with it. */
 import type { CSSProperties } from 'react';
-import { Place, Thing, useArrival, usePlay } from '../../kit';
+import { Place, Skull, Thing, useArrival, usePlay } from '../../kit';
 import { thing } from '../../kit/acting';
 import type { Who } from '../../types';
 import { measure, outline, paper, shadow, turned } from './figures';
@@ -23,12 +23,13 @@ const TORN = 'M52.3 41.7 54.2 33.5 47.5 30.1 51.2 23.3 46.6 15.3 49.1 8.5 44.1 2
 
 /** Its health in its heart, and what a move will leave of it beside that until it has. `out`: the candles that go out when it falls. */
 function Life({ id, who, ghost, health, left, most, out, falls, style }: { id: string; who: Who; ghost: boolean; health: number; left: number; most: number; out: number; falls: boolean; style: CSSProperties }) {
-  const { bind, lands } = usePlay<KinBoard>(), { now, then, went, came } = useArrival(health, ghost || (left === health && !falls) ? null : falls ? 0 : left, lands), will = then ?? went;
+  const { bind, lands, sent, table: { coming } } = usePlay<KinBoard>(), { now, then, went, came } = useArrival(health, ghost || (left === health && !falls) ? null : falls ? 0 : left, lands), will = then ?? went, made = sent || !!coming;
   return (
     <span className="kin-at" data-then={then !== null ? '' : undefined} data-came={came ? '' : undefined} ref={ghost ? undefined : bind(`stat:${id}.health`)} data-good="up" role="img" aria-label={`Health ${now}${then !== null ? `, would be ${then}` : ''}`}
       data-own-touch="" data-say={`${now} of ${most} health left. At 0 it falls, and ${out === 1 ? 'one' : out} of ${who === 'you' ? 'your' : 'their'} candles go${out === 1 ? 'es' : ''} out.`} style={style}>
       <Heart share={now / Math.max(1, most)} then={then === null ? undefined : then / Math.max(1, most)}>{now}</Heart>
-      {will !== null && <em className="kin-will" data-way={will > now ? 'up' : 'down'} data-last={will <= 0 ? '' : undefined} data-went={then === null ? '' : undefined}>{will <= 0 ? '×' : will}</em>}
+      {/* A skull, and no cross: that read as the button which closes a box. It goes as the blow is dealt, for the torn paper says it from then on (2026-12-24). */}
+      {will !== null && !(will <= 0 && made) && <em className="kin-will" data-way={will > now ? 'up' : 'down'} data-last={will <= 0 ? '' : undefined} data-went={then === null ? '' : undefined}>{will <= 0 ? <Skull /> : will}</em>}
     </span>
   );
 }
