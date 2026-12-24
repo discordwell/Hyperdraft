@@ -1,14 +1,14 @@
 {
- "commit": "18d2e1a14e030017378e305c334ee6bb691d6953",
+ "commit": "041d978645c97289b628a837a916b881956f1203",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-24T13:04:23Z",
+ "moved": "2026-12-24T13:32:01Z",
  "news": {
-  "said": "June opens in a small window",
-  "at": "2026-12-24T13:04:23Z"
+  "said": "Signs that show what they mean",
+  "at": "2026-12-24T13:32:01Z"
  }
 }
