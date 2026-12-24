@@ -1,7 +1,8 @@
 // The page's own rules, over the shell's (packages/shell/src/theme/css.ts `Skin.sheet`): how a button answers a hand, the
-// title and the new-run page round her sprayed name, and how one page gives way to the next (turns.ts). It is part of the
+// title and the page of boards round her sprayed name, and how one page gives way to the next (turns.ts). It is part of the
 // skin's stylesheet, so the title that stands before the script has it too. Colours are the skin's, by name.
 
+import { LIT, WAY } from "../../../packages/shell/src/app/begins.ts";
 import { CORNER_KEY } from "../../../packages/shell/src/app/corner.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { DESK_EDGE, UNDER_SIGN, marginOf } from "./margins.ts";
@@ -22,64 +23,72 @@ const PULL = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://w
 const BARE = "background: none; border: none; border-radius: 4px; padding: 0 4px; margin-inline: -4px; letter-spacing: 0.05em; color: var(--game-bone-dim); opacity: 0.86";
 const PLATE = "background: var(--paper); border: none; border-radius: 6px; color: var(--on-paper); letter-spacing: 0.04em; opacity: 1";
 
+/** A stroke of the can, pulled under a word. */
+const STROKE = `content: ""; position: absolute; inset: auto -8px var(--stroke, -5px); height: var(--stroke-high, 14px); background: var(--game-spray); mask: ${PULL} 0 0 / 100% 100%; animation: skate-pull var(--short) var(--ride-ease) both; pointer-events: none;`;
+/** The title's smallest lines: as large as the rest of it is drawn, but never under 13 px of the glass (`--k`, cover.tsx). */
+const LINE = "max(18px, calc(13px / var(--k, 1)))";
+const WAYS = `${TITLE} [data-row="ways"]`, QUIET = `${TITLE} [data-row="quiet"]`, SAID = `${TITLE} [data-row="said"]`;
+
 /**
- * The title: the shell's own words and controls, laid out under the name (cover.tsx) in the px of a page 1728 by 934. The
- * first control is the plate, NEW RUN beside a run to go on with is larger than the rest, and the rest stand in one row.
+ * The title (title.tsx), laid out under the name (cover.tsx) in the px of a page 1728 by 934: the ways to begin in one row,
+ * the lit one on the plate and the others in bare letters, TUTORIAL a step smaller; the can marks the one under the hand,
+ * the one that asks, and one pressed before the script stood. While one asks, the others stand on beside it, and what is
+ * given up lies under the row.
  */
 const title = `
-${TITLE} { display: flex !important; flex-flow: row wrap !important; align-items: center !important; align-content: flex-start; justify-content: flex-start !important; gap: 0 34px !important; padding: 0 !important; inset: 548px 0 0 100px !important; text-align: left !important; }
-${TITLE} > .col:not([data-save-refused]), ${TITLE} > .row, ${TITLE} > .col > .col { display: contents !important; }
+${TITLE} { position: absolute; inset: 548px 0 0 100px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
 ${TITLE} h1, ${NEW_RUN} h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-${TITLE} p { flex: 1 0 100%; max-width: none !important; font: 400 25px/34px var(--font-body) !important; white-space: nowrap; }
-${TITLE}::before, ${TITLE}::after { content: ""; flex: 1 0 100%; order: 2; height: 18px; }
-${TITLE}::after { order: 4; }
-${TITLE} button { order: 3; ${BARE}; font-size: ${gothic(28)}; }
-${TITLE} :is([data-control="new-run"], [data-control="continue"]) { order: 1; margin-top: 58px; height: 74px; font-size: ${gothic(40)}; }
-${TITLE} .col > button:first-child { ${PLATE}; width: 340px; margin-inline: 0; font-size: ${gothic(52)}; }
-${TITLE} [data-region="past"] { order: 5; flex: 1 0 100%; align-items: flex-start !important; gap: 4px !important; margin-top: 10px; }
-${TITLE} [data-region="past"] p { font: 400 18px/24px var(--font-body) !important; }
-/* PLAN A RUN stands in the title's row. */
-body:has(${TITLE}) [data-region="page-rules"] [data-control="plan"] { display: none; }
+${TITLE} p { margin: 0; max-width: 880px !important; text-align: left !important; font: 400 ${LINE}/1.33 var(--font-body) !important; }
+${TITLE} > p { max-width: none !important; font: 400 25px/34px var(--font-body) !important; white-space: nowrap; }
+${WAYS} { display: flex; align-items: center; gap: 34px; height: 74px; margin-top: 58px; }
+${WAYS} button { ${BARE}; position: relative; flex: none; opacity: 1; font-size: ${gothic(40)}; white-space: nowrap; }
+${WAYS} [${WAY}="tutorial"] { font-size: ${gothic(34)}; }
+${WAYS} [${LIT}]:not([data-asks]) { ${PLATE}; width: 270px; height: 74px; margin-inline: 0; font-size: ${gothic(52)}; }
+${WAYS} [${WAY}="continue"][${LIT}] { width: 340px; }
+${WAYS} button:has(> [data-region="goes-on"]) { line-height: 1; font-size: ${gothic(42)} !important; }
+${WAYS} [data-region="goes-on"] { font-size: ${LINE}; line-height: 1.15; }
+${WAYS} :is(button:focus-visible, [data-kept-press], [data-asks])::after, ${QUIET} [data-kept-press]::after { ${STROKE} }
+@media (hover: hover) { ${WAYS} button:hover::after { ${STROKE} } }
+${TITLE} [data-kept-press] { translate: 0 2px; }
+${WAYS} [data-asks] { color: var(--game-bone); }
+${WAYS} [data-asks] > small { position: absolute; left: 4px; top: calc(100% + 8px); width: max-content; max-width: 400px; white-space: normal; letter-spacing: normal; text-align: left; text-transform: none; font: 400 ${LINE}/1.2 var(--font-body); }
+${SAID} { min-height: calc(${LINE} * 1.33); margin-top: 18px; }
+${QUIET} { display: flex; align-items: center; gap: 34px; margin-top: 10px; }
+${QUIET} button { ${BARE}; position: relative; font-size: ${gothic(28)}; }
+${TITLE} [data-region="past"] { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 14px; }
+@keyframes skate-pull { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -4px 0 0); } }
+/* PLAN A RUN and THE STORY stand in the title's row. */
+body:has(${TITLE}) [data-region="page-rules"] button { display: none; }
 body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline: 8px; font-size: ${gothic(26)}; }
-[data-form="phone"] ${TITLE} { inset: var(--under-name) 0 0 24px !important; gap: 0 22px !important; }
-[data-form="phone"] ${TITLE} p { font: 400 15px/22px var(--font-body) !important; }
-[data-form="phone"] ${TITLE} button { font-size: ${gothic(20)}; }
-[data-form="phone"] ${TITLE} :is([data-control="new-run"], [data-control="continue"]) { margin-top: 8px; height: 46px; font-size: ${gothic(26)}; }
-[data-form="phone"] ${TITLE} .col > button:first-child { width: 210px; font-size: ${gothic(32)}; }
-[data-form="phone"] ${TITLE}::before { height: 2px; }
-/* Under CONTINUE stands where her run does, and beside the last row how many she has won: neither had room (2026-12-23). */
-${TITLE} button:has(> [data-region="goes-on"]) { line-height: 1; }
-${TITLE} .col > button:first-child:has(> [data-region="goes-on"]) { font-size: ${gothic(42)}; }
-[data-form="phone"] ${TITLE} button:has(> [data-region="goes-on"]) { height: 50px !important; font-size: ${gothic(27)} !important; }
+[data-form="phone"] ${TITLE} { inset: var(--under-name) 0 0 24px; --stroke: 0px; --stroke-high: 9px; }
+[data-form="phone"] ${TITLE} p { max-width: 500px !important; font: 400 13px/18px var(--font-body) !important; }
+[data-form="phone"] ${TITLE} > p { max-width: none !important; font: 400 15px/22px var(--font-body) !important; }
+[data-form="phone"] ${WAYS} { gap: 22px; height: 50px; margin-top: 4px; }
+[data-form="phone"] ${WAYS} button { font-size: ${gothic(26)}; }
+[data-form="phone"] ${WAYS} [${WAY}="tutorial"] { font-size: ${gothic(23)}; }
+[data-form="phone"] ${WAYS} [${LIT}]:not([data-asks]) { width: 160px; height: 46px; font-size: ${gothic(32)}; }
+[data-form="phone"] ${WAYS} [${WAY}="continue"][${LIT}] { width: 190px; height: 50px; }
+[data-form="phone"] ${WAYS} button:has(> [data-region="goes-on"]) { font-size: ${gothic(27)} !important; }
 [data-form="phone"] ${TITLE} [data-region="goes-on"] { font-size: 14px; line-height: 16px; }
-[data-form="phone"] ${TITLE}::after, [data-form="phone"] ${TITLE} [data-region="last-runs"] { display: none !important; }
-[data-form="phone"] ${TITLE} [data-region="past"] { order: 4; flex: none; align-items: center !important; align-self: center !important; margin: 0; }
-[data-form="phone"] ${TITLE} [data-region="past"] p { font: 400 14px/20px var(--font-body) !important; }
+[data-form="phone"] ${WAYS} [data-asks] > small { top: calc(100% + 2px); max-width: 330px; font: 400 14px/16px var(--font-body); }
+[data-form="phone"] ${SAID} { min-height: 18px; margin-top: 4px; }
+[data-form="phone"] ${QUIET} { gap: 22px; margin-top: 0; }
+[data-form="phone"] ${QUIET} button { font-size: ${gothic(20)}; }
+/* How many she has won stands beside the last row of a phone, and the marks of her last runs have no room there. */
+[data-form="phone"] ${TITLE} [data-region="past"] { position: absolute; right: 24px; bottom: 12px; margin: 0; }
+[data-form="phone"] ${TITLE} [data-region="last-runs"] { display: none !important; }
 `;
 
-/** The new-run page: how hard in bare letters, the one she chose with a stroke of the can under it, and START on the plate where no control of the title stood. */
+/** The page of boards a run on Hard may begin with: hers under the name, the wall of them all, and the way back in bare letters at the foot. */
 const newRun = `
-${NEW_RUN} { align-items: flex-start !important; justify-content: flex-start !important; gap: 14px !important; padding: 0 !important; inset: 330px auto 80px 100px !important; width: 860px; }
-${NEW_RUN} [role="radiogroup"] { gap: 44px !important; align-items: flex-start; flex-wrap: nowrap; }
-${NEW_RUN} [data-does] p { margin: 12px 0 0; white-space: nowrap; color: var(--game-bone); }
-${NEW_RUN} [data-does]:has([data-selected="true"]) ~ [data-does] p, ${NEW_RUN} [data-does]:has(~ [data-does] [data-selected="true"]) p { opacity: 0.86; }
-${NEW_RUN} [role="radio"] { ${BARE}; position: relative; height: 56px; font-size: ${gothic(40)}; }
-${NEW_RUN} [role="radio"][data-selected="true"] { outline: none; opacity: 1; color: var(--game-bone); }
-${NEW_RUN} [role="radio"][data-selected="true"]::after { content: ""; position: absolute; inset: auto -8px -5px; height: 14px; background: var(--game-spray); mask: ${PULL} 0 0 / 100% 100%; animation: skate-pull var(--short) var(--ride-ease) both; }
-@keyframes skate-pull { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -4px 0 0); } }
+${NEW_RUN} { position: absolute; inset: 330px auto 80px 100px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; width: 860px; }
 ${NEW_RUN} :is(p, .small) { max-width: 560px !important; text-align: left !important; font: 400 18px/24px var(--font-body) !important; }
 ${NEW_RUN} [data-region="deals"] { justify-content: flex-start !important; }
 ${NEW_RUN} [data-region="deal-wall"] { background: none !important; padding: 0 !important; }
-${NEW_RUN} > .row:last-child { flex-direction: row-reverse; align-items: center; gap: 34px !important; margin-top: auto; }
-${NEW_RUN} [data-control="back"] { ${BARE}; font-size: ${gothic(28)}; }
-${NEW_RUN} button[data-control="start"]:not([data-deal]) { ${PLATE}; width: 340px; height: 74px; font-size: ${gothic(52)}; }
-[data-form="phone"] ${NEW_RUN} { inset: var(--under-name) auto 12px 24px !important; width: auto; gap: 4px !important; }
-[data-form="phone"] ${NEW_RUN} [role="radiogroup"] { gap: 28px !important; }
-[data-form="phone"] ${NEW_RUN} [data-does] p { margin-top: 6px; white-space: normal; max-width: 250px !important; }
-[data-form="phone"] ${NEW_RUN} [role="radio"] { height: 44px; font-size: ${gothic(28)}; }
+${NEW_RUN} [data-control="back"] { ${BARE}; margin-top: auto; font-size: ${gothic(28)}; }
+[data-form="phone"] ${NEW_RUN} { inset: var(--under-name) auto 12px 24px; width: auto; gap: 4px; }
 [data-form="phone"] ${NEW_RUN} :is(p, .small) { font: 400 15px/19px var(--font-body) !important; max-width: 460px !important; }
 [data-form="phone"] ${NEW_RUN} [data-control="back"] { font-size: ${gothic(20)}; }
-[data-form="phone"] ${NEW_RUN} button[data-control="start"]:not([data-deal]) { width: 210px; height: 46px; font-size: ${gothic(32)}; }
 `;
 
 /**

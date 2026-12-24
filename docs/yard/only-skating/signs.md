@@ -153,7 +153,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | Health and Safety | `rules` | 12+: what a landing must be for the Inspector | a landing that big | **harder** +3, for each turn she rides |  |
 | The Reading Room | `lamp` | 2/3: tricks played this turn | the next trick is the third | **not here** 0 |  |
 | Old No | `signs` | 3: signs that stand | a landing that takes one down | **gets up** |  |
-| The Pay Wagon | `doors` | 3: men who still want their pay | her Block stops one of them | **plate** 40 |  |
+| The Pay Wagon | `doors` | 3: men who still want their pay | her Block stops one of them | **plate** 40; **harder** +4, on every shot from her next turn |  |
 | The Town Clock | `hour` | 5: the hour its hand shows | never | none: what the hour costs stands over the clock, in LAND and on RIDE ON |  |
 
 ### Act 2
@@ -176,7 +176,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | The Flyover | `gap` | 90–120: what a landing must be | the line lands between the two | **nobody else**; **health** −6 | 30 coin |
 | The Teeming, Grown | `eyes` | 3: tricks until the next one wakes | in the colour of a loss when it is one | **one more comes**; **health** −8 |  |
 | Suet the Cook | `pot` | 150+: the heat of the pot: what a landing on it must be | a landing that big | **hits them** 150 |  |
-| The Prizefighter | `fists` | 8: what he hits for now | a line that leaves him standing | **hits you harder** 23, on the landing and large: the blow that comes back after it |  |
+| The Prizefighter | `fists` | 8: what he hits for now, with what waits in her line | a line that leaves him standing | **hits you harder** 23, on the landing: the blow that comes back after it |  |
 
 ### Act 3
 

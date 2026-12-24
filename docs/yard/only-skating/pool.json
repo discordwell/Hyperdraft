@@ -150,7 +150,7 @@
  },
  {
   "key": "bail_out",
-  "name": "Bail Out",
+  "name": "Tuck and Roll",
   "kind": "trick",
   "rarity": "common",
   "family": null,
@@ -938,7 +938,7 @@
  },
  {
   "key": "red_mist",
-  "name": "Red Mist",
+  "name": "Who's Next?",
   "kind": "trick",
   "rarity": "uncommon",
   "family": "spin",
@@ -1088,7 +1088,7 @@
  },
  {
   "key": "sparks",
-  "name": "Sparks",
+  "name": "Hot to the Touch",
   "kind": "trick",
   "rarity": "common",
   "family": "grind",
@@ -1417,7 +1417,7 @@
  },
  {
   "key": "yank",
-  "name": "Yank",
+  "name": "Disarm",
   "kind": "trick",
   "rarity": "uncommon",
   "family": "hands",
@@ -1835,7 +1835,7 @@
  },
  {
   "key": "owe_it",
-  "name": "Owe It",
+  "name": "Count Your Blessings",
   "kind": "trick",
   "rarity": "uncommon",
   "family": null,
@@ -2008,7 +2008,7 @@
  },
  {
   "key": "drop_in",
-  "name": "Drop In",
+  "name": "Learn the Hard Way",
   "kind": "trick",
   "rarity": "common",
   "family": null,
@@ -2398,7 +2398,7 @@
  },
  {
   "key": "victory_lap",
-  "name": "Victory Lap",
+  "name": "Second Wind",
   "kind": "trick",
   "rarity": "uncommon",
   "family": null,
@@ -2503,7 +2503,7 @@
  },
  {
   "key": "money_talks",
-  "name": "Money Talks",
+  "name": "Big Spender",
   "kind": "style",
   "rarity": "uncommon",
   "family": null,
@@ -3333,7 +3333,7 @@
  },
  {
   "key": "say_yes",
-  "name": "Say Yes",
+  "name": "The More the Merrier",
   "kind": "trick",
   "rarity": "uncommon",
   "family": null,
@@ -3678,7 +3678,7 @@
  },
  {
   "key": "bank_it",
-  "name": "Bank It",
+  "name": "All In",
   "kind": "trick",
   "rarity": "common",
   "family": null,
@@ -4772,7 +4772,7 @@
  },
  {
   "key": "sponsors_sticker",
-  "name": "Sponsor's Sticker",
+  "name": "Pay to Play",
   "kind": "keepsake",
   "rarity": "uncommon",
   "text": "Each fight takes 15 coin from you and gives 1 more energy every turn.",
@@ -4922,7 +4922,7 @@
  },
  {
   "key": "pit_pass",
-  "name": "Pit Pass",
+  "name": "Mosh Pit Pass",
   "kind": "keepsake",
   "rarity": "uncommon",
   "text": "When they close in, every foe takes twice the hit.",
@@ -5083,7 +5083,7 @@
  },
  {
   "key": "crossed_ledger",
-  "name": "Crossed Ledger",
+  "name": "Hit List",
   "kind": "keepsake",
   "rarity": "rare",
   "text": "Your Bailiffs hit the other foes, not you, while any stand.",

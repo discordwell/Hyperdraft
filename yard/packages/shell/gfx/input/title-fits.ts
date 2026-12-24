@@ -6,6 +6,7 @@
 
 import type { Locator } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { TITLE_BEGINS, isDirect, waysIn } from "./begin.ts";
 
 const NONE = { now: 0, best: 0, wins: 0, runs: 0 };
 const PAST = {
@@ -21,8 +22,10 @@ export function fits(sizes: readonly [Size, ...Size[]], press: (what: Locator) =
     test.setTimeout(120_000);
     await page.setViewportSize(sizes[0]);
     await page.goto("index.html");
-    await press(page.locator('[data-control="new-run"]:not([data-early] *)').first());
-    const start = page.locator('[data-control="start"]:not([data-early] *)');
+    const begins = page.locator(`${TITLE_BEGINS}:not([data-early] *)`).first();
+    await begins.waitFor();
+    const start = page.locator(`${(await waysIn(page)).at(-1)!}:not([data-early] *)`);
+    if (!(await isDirect(page))) await press(begins);
     // START that has only just come up takes no press (`GameClient.settleMs`): it is pressed again.
     await expect(async () => {
       await page.waitForTimeout(500);

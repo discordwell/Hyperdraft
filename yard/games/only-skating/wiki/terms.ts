@@ -426,7 +426,7 @@ export function termsFor(g: Game): GameTerms {
     mark("grabbed", "Grabbed"),
     mark("roped", "Roped"),
     mark("whistled", "Whistled"),
-    mark("marked", "Marked"),
+    mark("marked", "Off Balance"),
     mark("heckled", "Heckled"),
     mark("shorthanded", "Shorthanded"),
     mark("framed", "Framed"),

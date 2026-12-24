@@ -51,10 +51,11 @@ import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/typ
 import type { Ends, GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, foeAt, handsOf, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, placeTimes, playbackOf } from "./playback.ts";
-import { FALL } from "./hung-at.ts";
+import { FALL, HAULS_MS } from "./hung-at.ts";
 import { flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, volley, withOf } from "./blows.ts";
+import { HAULS } from "../mechanics/line/spots-bosses.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
-import { BOOT, DIE, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
+import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, guards, inLine, slam, trickFor } from "./skin/plays.ts";
 import { LET_OFF_MS } from "./let-off.tsx";
 import { PACE } from "./pace.ts";
@@ -360,10 +361,14 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
     sand2: { sounds: [{ sound: "mark.sanded", rate: 0.72 }, { sound: "case.floor", rate: 0.55, after: 520 }], ms: 900 },
   },
   // A piece jerks off its catch and rides over her on the crane; and comes down on her, then on the bottom of the pool (skin/spots/hung.ts).
-  "a3-collection": Object.fromEntries(KINDS.flatMap((k, i) => [
-    [`loose-${k}`, { sounds: [{ sound: "foe.breech", rate: 0.8 + i * 0.04 }, { sound: "foe.block", rate: 0.55, gain: -7, after: 420 }], ms: 200 }],
-    [`fall-${k}`, { sounds: [{ sound: "foe.breech", rate: 0.9 + i * 0.04, gain: -7 }, { sound: "case.floor", rate: 0.5 + i * 0.03, after: FALL.strikes - 5 }, { sound: "foe.block", rate: 0.5, gain: -4, after: FALL.strikes }, { sound: "case.floor", rate: 0.8, gain: -5, after: FALL.strikes + 420 }], ms: 240 }],
-  ] as const)),
+  "a3-collection": {
+    ...Object.fromEntries(KINDS.flatMap((k, i) => [
+      [`loose-${k}`, { sounds: [{ sound: "foe.breech", rate: 0.8 + i * 0.04 }, { sound: "foe.block", rate: 0.55, gain: -7, after: 420 }], ms: 200 }],
+      [`fall-${k}`, { sounds: [{ sound: "foe.breech", rate: 0.9 + i * 0.04, gain: -7 }, { sound: "case.floor", rate: 0.5 + i * 0.03, after: FALL.strikes - 5 }, { sound: "foe.block", rate: 0.5, gain: -4, after: FALL.strikes }, { sound: "case.floor", rate: 0.8, gain: -5, after: FALL.strikes + 420 }], ms: 240 }],
+    ] as const)),
+    // The chains come for what stands in the pool, take hold, and up it goes.
+    [HAULS]: { sounds: [{ sound: "foe.block", rate: 0.62, gain: -5, after: 250 }, { sound: "foe.breech", rate: 0.62, after: 330 }, { sound: "foe.block", rate: 0.5, gain: -7, after: HAULS_MS - 60 }], ms: HAULS_MS },
+  },
   // The wall goes past her, lower with every step (the way up again is her landing's own, `landingBeats`); and his cart,
   // whose sand is on her as his blow lands: heavier the deeper she is.
   "a3-deep": {
@@ -378,6 +383,12 @@ const comesOver = (at: At): boolean =>
 const keyAt = (at: At): string | undefined => mechOf(at.before ?? null)?.line.spot.trick?.key;
 /** A Crawler's meal (the shell's cinema/figure/crawl.ts), ms at Normal: how long, when its teeth close on it, and how far one's is behind the next one's. */
 const EATS = "eats", MEAL = { ms: 720, taken: 230, apart: 70 } as const;
+/** The Cook calls the next pot in, on his lid, as long as it is on its way (`BOSS_MOVES`). */
+const CALLS = 620;
+function calledIn(at: At): readonly Beat[] {
+  const cook = keyAt(at) === "a2-boss" && at.level !== "off" ? at.view.encounter?.enemies.find((x) => x.hp > 0 && foeAt(at, FIG.foe(x.uid)) === "cook") : undefined;
+  return cook === undefined ? [] : [{ beat: "pose", who: FIG.foe(cook.uid), pose: GONG, as: "idle", ms: CALLS }, { beat: "sound", sound: "foe.gong", after: Math.round(CALLS * STRIKES_AT), dip: 4 }];
+}
 /** The place does something by itself: a boss's own move, else the floor under what came down; and Old No's hammer on his floor, for a sign to come up. */
 function movedBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   const thing = (e.about?.own as SpotMoved | undefined)?.thing;
@@ -394,7 +405,7 @@ function movedBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   const own = BOSS_MOVES[keyAt(at) ?? ""]?.[thing ?? ""];
   if (own !== undefined) {
     const { sounds, ms } = typeof own === "function" ? own(e.n) : own;
-    return [...sounds.map((s): Beat => ({ beat: "sound", ...s })), hold(ms, at.level)];
+    return [...(thing === undefined ? calledIn(at) : []), ...sounds.map((s): Beat => ({ beat: "sound", ...s })), hold(ms, at.level)];
   }
   return [{ beat: "sound", ...PLACE }, ...thrownBy(e, cue, at), hold(thing === undefined ? HOLD.place : HOLD.comes, at.level)];
 }

@@ -60,9 +60,11 @@ const mapOf = (act: number, o: SkateObs | null): readonly Picture[] => [
 
 /** What the page's store says of the story: whether it was told here before, and where the page stands (app/store.ts). */
 type Told = { readonly story: boolean; getSnapshot(): { readonly shell: Pick<ShellState, "intro" | "introAt" | "screen"> } };
-let told: Told | null = null;
-/** The title gives its store (cover.tsx): a run opens with the story only for somebody who has not had it. Null: a page with no title. */
-export const storyFrom = (store: Told | null): void => void (told = store);
+let told: Told | null = null, isNew = false;
+/** The title gives its store (cover.tsx): a run opens with the story only for somebody who has not had it, and TUTORIAL is lit for one who has `never` played. Null: a page with no title. */
+export const storyFrom = (store: Told | null, never = false): void => void ([told, isNew] = [store, never]);
+/** Whether nobody has played here, so that the tutorial is what comes first (first.ts). */
+export const neverPlayed = (): boolean => isNew;
 
 /** The pictures of the introduction still before her, in its order: the one that stands there now is the page's own. */
 function storyLeft(before: boolean): readonly Picture[] {
