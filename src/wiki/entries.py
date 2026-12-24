@@ -178,7 +178,9 @@ def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
             word = by[sign["to"]]
             word["asks"] = [*word.get("asks", []), *looks, *map(meaning, looks)]
         else:
-            out.append({"id": f"sign-{slug(key)}", "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": looks[1:]})
+            id = f"sign-{slug(key)}"  # `{heart 3 ×}` has no letter that `{heart 3}` has not
+            id += f"--{n + 1}" if (n := sum(re.sub(r"--\d+$", "", a["id"]) == id for a in out)) else ""
+            out.append({"id": id, "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": looks[1:]})
     return out
 
 
@@ -341,6 +343,7 @@ def entries(wiki: WikiPayload) -> dict:
 def faults(e: dict) -> list[str]:
     """What stands there twice or leads nowhere. The whole list is `entryFaults`; this is what a change to a game can break."""
     ids = Counter(f"{k}:{x['id']}" for k, part in (("c", "cards"), ("d", "decks"), ("t", "words"), ("u", "pages")) for x in e[part])
+    ids.update(f"the question {a['id']}" for a in e["asks"])
     lost = {a for a in re.findall(r"\[\[([a-z]:[^|\]]+)\|", json.dumps(e, ensure_ascii=False)) if a not in ids}
     lost |= {a for s in [s for part in e["how"].values() for s in part] for a in s.get("shows", []) if not a.startswith("glyph:") and a not in ids}
     lost |= {a["on"] for a in e["asks"] if a["on"] not in ids}

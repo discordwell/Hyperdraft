@@ -331,3 +331,32 @@ def test_every_card_of_the_decks_is_there_with_its_picture():
     shown = {c.key.name: c for c in page.cards}
     assert {e.key.name for deck in page.decks for e in deck.cards} == set(shown) and len(page.decks) == 8
     assert all(c.art.startswith("mtg/art/") and (c.rules_text or c.face.stats) and c.group for c in page.cards)
+
+
+def test_a_card_does_from_the_graveyard_what_it_says_whichever_way_it_came_there():
+    """Until 2026-12-24 only a Qarsi Revenant that had died offered its renew: thrown away, milled or put there from the top of
+    the library, it lay there and did nothing."""
+    revenant, lands = "Qarsi Revenant", [ELVES] + ["Swamp"] * 6 + ["Mountain"] * 3 + ["Forest"] * 3
+
+    def lies_there(match) -> bool:
+        assert revenant in names(match, "you", "graveyard")
+        return may(match, f"{revenant} on")
+
+    match = table({"board": lands, "hand": ["Bitter Triumph", revenant]}, {"board": [SENTINEL]})
+    do(match, "Cast Bitter Triumph"), do(match, "Bitter Triumph: discard a card"), do(match, f"Choose your {revenant}")
+    assert lies_there(match), "thrown away to pay for a spell"
+    match = table({"board": lands, "hand": ["Tersa Lightshatter", revenant]}, {"board": [SENTINEL]})
+    do(match, "Cast Tersa Lightshatter"), do(match, f"Choose your {revenant}")
+    if may(match, "Done"):
+        do(match, "Done")
+    assert lies_there(match), "thrown away because a card says so"
+    match = table({"board": lands, "hand": [SENTINEL], "library": [revenant] * 4}, {})
+    do(match, f"Cast {SENTINEL}"), do(match, f"Map on your {SENTINEL}"), do(match, f"Map: Put {revenant} into your graveyard")
+    assert lies_there(match), "explored"
+    match = table({"board": [*lands, "Icetill Explorer"], "hand": ["Forest"], "library": [revenant] * 4}, {"board": [SENTINEL]})
+    do(match, "Play Forest")
+    assert lies_there(match), "milled"
+    match = table({"board": lands, "hand": ["Undercity Sewers"], "library": [revenant] * 4}, {"board": [SENTINEL]})
+    do(match, "Play Undercity Sewers")
+    do(match, next(l for l in labels(match) if "graveyard" in l))
+    assert lies_there(match), "surveil"

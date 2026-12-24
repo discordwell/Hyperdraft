@@ -31,7 +31,7 @@ class Cats(TableGame):
         return [Deck(d.name, d.name, d.line, art=f"cat:{d.head.key}") for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
-        return "Couch Empire", "Greg's Diary"
+        return "Couch Empire", "Snack Rush"  # Greg lets whoever loses begin again: not what one meets first (25 of 40 first matches won, 23 against him; 2026-12-24)
 
     def printed(self) -> dict[str, Any]:
         return {**E._CATS, **{f"head of the house: {key}": head for key, head in E._HEADS.items()}}

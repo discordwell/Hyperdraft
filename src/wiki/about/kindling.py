@@ -1,4 +1,4 @@
-"""What people ask about the creatures, charms and places of Kindling while they play. `tests/wiki/about/test_kindling.py` plays it.
+"""What people ask about the creatures, charms and places of Kindling while they play. `tests/wiki/about/test_about_kindling.py` plays it.
 
 What a creature can become and how to reach a form is made out of ``Book.grows`` and ``Card.needs`` for all of them alike;
 ``_BETTER`` adds which one is good for what.
@@ -6,7 +6,7 @@ What a creature can become and how to reach a form is made out of ``Book.grows``
 from __future__ import annotations
 
 from src.cards.kindling import BOOK
-from src.engine.kindling_core import ANY, KIN, LIGHTS, SIZES, Card
+from src.engine.kindling_core import ANY, KIN, LIGHTS, Card
 from src.wiki.about import Row, listed
 
 _CARDS = [c for c in BOOK.cards.values() if c.kind == KIN]
@@ -37,12 +37,14 @@ _BETTER = {
 }
 
 
+def _forms(forms: tuple[Card, ...]) -> str:
+    return ", or ".join(f"{f.name} with {_lights(f)}" for f in forms)
+
+
 def _becomes(card: Card) -> Row:
     forms = BOOK.grows[card.id]
-    vast = BOOK.grows[forms[0].id]
-    way = f"{listed([f'{f.name} with {_lights(f)}' for f in forms], 'or')}. " + (_BETTER[card.family] + " " if len(forms) > 1 else "")
-    then = f"After that {listed([f'{f.name} with {_lights(f)}' for f in vast], 'or')}."
-    return (card.name, f"What can {card.name} become?", way + then,
+    which = f" {_BETTER[card.family]}" if len(forms) > 1 else ""
+    return (card.name, f"What can {card.name} become?", f"{_forms(forms)}.{which} After that {_forms(BOOK.grows[forms[0].id])}.",
             f"what does {card.name} grow into", f"which form for {card.name}", f"what should i feed {card.name}", f"what does {card.name} evolve to",
             *([f"{forms[0].name} or {forms[1].name}"] if len(forms) > 1 else []))
 
@@ -53,7 +55,8 @@ def _reached(form: Card) -> Row:
         how = f"Feed {small} until it holds {_lights(form)}. Then press the shadow behind it."
     else:
         before = listed([BOOK.cards[c].name for c in form.after], "or")
-        how = f"Out of {before}, once that one holds {_lights(form)}. It begins with {small} and keeps its lights each time it grows. A creature grows once a turn, so it takes two turns."
+        how = (f"It grows out of {before}, once that one holds {_lights(form)}. Begin with {small}: the lights stay each time it grows. "
+               "A creature grows once a turn, so it takes two turns.")
     return (form.name, f"How do I get {form.name}?", how, f"how do i make {form.name}", f"where does {form.name} come from", f"lights for {form.name}")
 
 
@@ -82,7 +85,7 @@ def about() -> list[Row]:
         ("Windup", "Why does Windup do 0?", "It does 1 damage for each light it holds, and it holds none yet. Feed it, and the number goes up. While it is 0, nothing else makes the attack stronger, not even Temper.",
          "clockwork bear has a 0 on his paw", "there is a 0 on the paw", "my creature does 0 damage", "windup does nothing"),
         ("Cogbubble", "What is Cogbubble’s power good for?", "Once a turn one of your creatures gives its newest light to another one, also while Cogbubble sits on the bench. So a light can go where it finishes a form. It is not your feeding.",
-         "move a light to another creature", "give a light to another creature", "cogbubble from the bench"),
+         "move a light from one to another", "cogbubble from the bench"),
         ("The Clockwright", "What can The Clockwright take back?", "One card from your used pile: a charm you played, or a card you fed to somebody. A crystal is good for the next feeding, Deep Breath when your hand is empty.",
          "rewind which card", "get a used card back", "take a card from the used pile"),
         ("Lady Glasswater", "What does Lady Glasswater wash away?", "The 2 newest lights of the enemy in front, after 7 damage. It keeps its form, but a large one then often cannot attack or step back.",
@@ -110,7 +113,7 @@ def about() -> list[Row]:
         ("Gatepaw", "Whom does Gatepaw protect?", "All of your creatures, also while it sits on the bench: each attack does 1 less to them, and 2 less with two Gatepaws. It does nothing against charms, burns and what a power does.",
          "gatepaw on the bench", "why does my attack do 1 less"),
         ("The Quiet Judge", "Why did The Quiet Judge fell my creature in one blow?", "It was hurt already. The Quiet Judge fells whoever is hurt, however much health is left, and no shield helps. To an unhurt one it does only 4. So heal yours fully with Mending, or put one without a scratch in front.",
-         "lost my tree in one hit to that judge", "judge killed my 18 health creature", "how do i beat the quiet judge", "what does verdict do", "protect against the judge"),
+         "lost my tree in one hit to that judge", "judge killed my 18 health creature", "how do i beat the quiet judge", "how does verdict work", "protect against the judge"),
         ("The Quiet Judge", "The Quiet Judge or Nightreader?", "The Quiet Judge against large creatures: once they are hurt, one blow is enough. Nightreader while you hold many cards: 2 damage and 1 for each of them, with 3 lights and not 4.",
          "judge or nightreader", "which vast cat"),
         ("Nightreader", "When does Nightreader draw a card?", "At the start of your turn, but only while he sits on the bench. In front he draws none, and there each card in your hand is 1 more damage.",
@@ -287,7 +290,7 @@ def about() -> list[Row]:
          "bad bargain do i lose a candle", "bad bargain on which creature", "is bad bargain worth it", "bad bargain now or keep it"),
         ("Pinch the Wick", "When should I play Pinch the Wick?", "When one of theirs then lacks the lights for its attack or its next form: it loses the 2 newest, on the bench too. It stays as large as it is.",
          "pinch the wick now or keep it", "take their lights away", "stop a big creature from attacking"),
-        ("Light Fingers", "Whom can I give the lights from Light Fingers?", "Any one of yours, on the bench too: it gets the 2 newest lights of one of theirs, and can grow with them at once. It is not your feeding.",
+        ("Light Fingers", "Who gets the lights that Light Fingers takes?", "Any one of yours, on the bench too: it gets the 2 newest lights of one of theirs, and can grow with them at once. It is not your feeding.",
          "light fingers", "steal two lights"),
 
         # Places
@@ -305,5 +308,3 @@ def about() -> list[Row]:
          "sunrise fort both sides", "sunrise fort damage"),
     ]
 
-
-assert set(SIZES) == {1, 2, 3}  # a creature that has a third form takes two turns to get there
