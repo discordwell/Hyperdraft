@@ -577,7 +577,7 @@ const RULES: Proofs = {
         setup: ninth(jabs(5), { shuffles: again(JS), enemies: { ...FOES, Mack: 3, Second: 4 } }),
         ...bothWays((d) => [
           ...(d === "hard" ? [] : [endTurn()]), check({ check: "turn", is: d === "hard" ? 1 : 2 }, { check: "tell", is: null }),
-          endTurn(), check({ check: "turn", is: d === "hard" ? 2 : 3 }, { check: "tell", is: "1 Mack and 1 Mugger come in" }, { check: "enemies", are: ["Mugger", "Pickpocket"] }),
+          endTurn(), check({ check: "turn", is: d === "hard" ? 2 : 3 }, { check: "tell", is: "The collector and 1 Mugger come in" }, { check: "enemies", are: ["Mugger", "Pickpocket"] }),
           endTurn(), after({ check: "enemies", are: ["Mugger", "Pickpocket", "Mack", "Second"] }),
         ]),
       },
@@ -673,7 +673,7 @@ const RULES: Proofs = {
         const hard = difficulty === "hard";
         const both: readonly Play[] = [
           { setup: inCase("the_ledger_cage", { difficulty, day: 12, deck: jabs(5), shuffles: [JS], enemies: { Debtor: 1, Ragman: 2 } }), script: [check({ check: "enemyHp", enemy: "Ragman", is: hard ? 264 : 240 })] },
-          { setup: ninth(jabs(5), { difficulty, shuffles: again(JS), enemies: { ...FOES, Mack: 3, Second: 4 } }), script: [endTurn(), check({ check: "tell", is: hard ? "1 Mack and 1 Mugger come in" : null })] },
+          { setup: ninth(jabs(5), { difficulty, shuffles: again(JS), enemies: { ...FOES, Mack: 3, Second: 4 } }), script: [endTurn(), check({ check: "tell", is: hard ? "The collector and 1 Mugger come in" : null })] },
           { setup: { difficulty, seed: 6, start: { at: "morning", day: 2 } }, script: [check({ check: "lead", lead: leadId("a1_8_sorkin_writes_everything_down"), lastDay: hard ? 4 : 5 }, { check: "deck", size: hard ? 11 : 10 })] },
           { setup: wine([...solved, ...jabs(3)], { difficulty, hp: 40 }), script: [endTurn("CrossRef", "IndexCards"), check({ check: "hp", is: 40 + eco.healAfterCase[difficulty] })] },
           { setup: { ...vera, difficulty }, script: [check({ check: "intent", actor: "Torpedo", is: `Spray: ${SPRAY[difficulty]} damage 3 times and gains 1 Grit` }, { check: "case", steps: [[0, hard ? 5 : 3], "open", "open"] })] },

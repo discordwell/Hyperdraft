@@ -24,6 +24,7 @@ import { HandCard } from "./HandCard.tsx";
 import { handTags } from "./Holds.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { tips, useTip } from "../shared/ui/Tip.tsx";
+import { pageOfCase } from "../shared/wiki/pages.ts";
 import { useVeil } from "./veil.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -58,7 +59,7 @@ export function pullsOf(m: EncounterModel): readonly CardUid[] {
 export function Cuffs(props: { readonly m: EncounterModel; readonly rectOf: (uid: CardUid, i: number) => Rect | undefined; readonly side?: number; readonly hangs?: number }) {
   const { m, rectOf, side = LINK, hangs = HANGS } = props;
   const says = (m.enc.mech?.["case"] as { readonly says?: { readonly line: string } | null } | null | undefined)?.says;
-  const tip = useTip({ page: "t:odd-rule", title: "The odd rule here", line: says?.line ?? "" }, { focusable: false });
+  const tip = useTip({ page: pageOfCase(m.enc.case.id), title: "The odd rule here", line: says?.line ?? "" }, { focusable: false });
   const pulls = new Set(m.live ? pullsOf(m) : []);
   return m.hand.map((h, i) => {
     const next = m.hand[i + 1];
