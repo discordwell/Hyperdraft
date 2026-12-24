@@ -184,6 +184,15 @@ describe("a body takes a blow", () => {
     for (const sole of ["sole1", "sole-1"]) expect(Math.min(...lies[sole]!.map((c) => c[1]!)), sole).toBeLessThan(0.06);
   });
 
+  it("says how far he is down on his own legs, for the shadow that is under him then and not under his boots", () => {
+    const cast = stand(figureOf(file(), []), { height: 1, ground: 0, turn: -33, falls: "heap", goes: "runs", strikes: { blow: "chop" } }), sunk = (by: Partial<Told>): number => (told(cast, by), cast.sunk!());
+    expect(sunk({})).toBe(0);
+    expect(sunk({ felled: { ms: 90, left: 1 } })).toBeGreaterThan(0);
+    expect(sunk({ felled: { ms: 2000, left: 1 } })).toBe(1);
+    expect(sunk({ felled: { ms: 2000, left: 0.5 } })).toBe(0.5);
+    expect(sunk({})).toBe(0);
+  });
+
   // Regression (2026-12-23, seen by the maker of the Oathless Knight): one who gets up again went from lying to standing in a jump.
   for (const falls of (Object.keys(FALLS) as Falls[]).filter((by) => "rises" in FALLS[by]))
     it(`gets up again from "${falls}" by way of a knee, no part of him further from one picture to the next than as he fell`, () => {
