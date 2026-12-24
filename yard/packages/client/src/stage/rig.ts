@@ -224,8 +224,10 @@ export function strideAt(t: number, w: Rig["walk"]): Stride | null {
 
 /** He turns by the side you see: half the way round as he stands, and the other half as he will run. */
 function turned(r: Rig, t: number): { readonly mirrored: boolean; readonly yaw: number } {
-  if (r.flees === null || t < r.flees || mannerOf(r.id) !== null) return { mirrored: false, yaw: 0 };
-  const u = Math.min(1, (t - r.flees) / TURNS);
+  const from = r.flees ?? r.about?.t0 ?? null;
+  if (from === null || mannerOf(r.id) !== null) return { mirrored: false, yaw: 0 };
+  const by = Math.max(0, Math.min(1, (t - from) / TURNS));
+  const u = r.flees === null && r.about?.away === false ? 1 - by : by;
   return { mirrored: u >= 0.5, yaw: -r.side * HALFWAY * (u < 0.5 ? smooth(0, 0.5, u) : 1 - smooth(0.5, 1, u)) };
 }
 

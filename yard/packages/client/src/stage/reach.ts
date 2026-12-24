@@ -31,6 +31,8 @@ export type StageReach = {
   readonly struck: (who: "augie" | number) => { readonly x: number; readonly y: number } | null;
   /** Augie on his way over the floor: how much longer it takes him, and when each of his feet comes down, in ms from now; null while he stands. */
   readonly walks: () => Walks | null;
+  /** What is still to be heard of his steps on his way out of the room, each told once: in how many ms, and how much less than a step of his, in dB. */
+  readonly leaves: () => readonly { readonly ms: number; readonly less: number }[];
   /** A foe who stands in the room unseen comes in from its edge now (a boss, as his light comes). */
   readonly enters: (uid: number) => void;
   /** Where a foe is on his way now, or null for one who is not on the stage: his bar and his chips go with him (encounter/Along.tsx). */

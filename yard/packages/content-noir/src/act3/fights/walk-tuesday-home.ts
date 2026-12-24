@@ -41,7 +41,7 @@ export const walkTuesdayHome: Fight = {
     scene: { name: "Under the Viaduct", pattern: null },
     beats: inOrder(
       step("keep_walking", "Keep walking", [symbols(5, "boot", "lips")], { at: 0.2, pose: "boot" }),
-      step("the_mission_door", "The mission door", [symbols(5, "key", "boot")], { at: 0.17, pose: "boot", faces: "left", subject: { thing: "the mission door", at: 0.09 } }),
+      step("the_mission_door", "The mission door", [symbols(5, "key", "boot")], { at: 0.17, out: 0.09, pose: "boot", faces: "left", subject: { thing: "the mission door", at: 0.09 } }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [{ when: [], says: "He's home", gold: { min: 10, max: 14 }, card: true, owes: OLD_TUESDAY }],
