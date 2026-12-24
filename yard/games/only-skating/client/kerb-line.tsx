@@ -175,9 +175,9 @@ export function stuckLay(t: LineChip, w: number, text = 1) {
   let sign = large;
   while (!apart && sign > least && wide(sign) + number > room) sign--;
   if (signs.length === 0 || (!apart && wide(sign) + number <= room)) return { adds, apart, px, signs, sign, beside: true, band: apart ? h : px + 1 };
-  // One over the other in the height there is inside its edge, the signs in what the number leaves them.
+  // One over the other in the height there is inside its edge, the signs in what the number leaves them, small enough for her to be seen beside them.
   const foot = Math.min(px, Math.round(h * 0.54));
-  sign = Math.min(large, h - foot - 1);
+  sign = Math.min(Math.round(13 * text), h - foot - 1);
   while (sign > 8 && wide(sign) > room) sign--;
   return { adds, apart, px: foot, signs, sign, beside: false, band: apart ? h : foot + 1 };
 }
@@ -225,7 +225,7 @@ export function Stuck(props: { readonly card: LineChip; readonly room?: number }
     <span className="display" style={faceOf(t)}>
       {t.art != null && <Seen art={t.art} w={seen} h={band === high ? high : high - band} />}
       {t.fixed === true && <PicturePlus h={CARD.h} {...(t.loses === undefined && room === CARD.w ? {} : { style: { right: "auto", left: 0 } })} />}
-      {!beside && put.length > 0 && <span style={{ ...ROW, width: seen, bottom: px + 1, filter: "drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 2px var(--ink))" }}>{put}</span>}
+      {!beside && put.length > 0 && <span style={{ ...ROW, justifyContent: "flex-start", width: seen, bottom: px + 1, filter: "drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 2px var(--ink))" }}>{put}</span>}
       <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: band, background: "color-mix(in srgb, var(--ink) 78%, transparent)" }} />
       <span data-adds={adds.map((x) => x.text).join("")} style={{ ...ROW, width: seen, bottom: 0, minHeight: px + 1, flexDirection: apart ? "column" : "row", fontSize: px }}>
         {beside && put}
