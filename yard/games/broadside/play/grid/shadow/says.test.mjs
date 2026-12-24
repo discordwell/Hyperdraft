@@ -15,6 +15,7 @@ import { WORDS } from './words.mjs'
 
 const says = (s) => { const q = see(s), foe = q.foes[0]; return refuses(s, q.ships[0].id).find((r) => r.to.cell && String(r.to.cell) === String(foe.at))?.why }
 test('out of reach, and how far it goes', () => { assert.equal(says(board([['chaser', 13, 1, 2]], { ships: [['tug', 3, 10]] })), `Out of reach: goes ${CARDS.tug.go}`) }) // the lead's words, 2026-12-23, letter 41
+test('and how many spaces are missing, for the sign', () => { const s = board([['chaser', 13, 1, 2]], { ships: [['tug', 3, 10]] }), { is, n } = refuses(s, see(s).ships[0].id).find((r) => r.to.cell); assert.deepEqual([is, n], ['far', 10 + 9 - 1 - CARDS.tug.go]) }) // letter 53, 2026-12-24
 test('no room beside it', () => { const at = [9, 9], round = [[8, 9], [10, 9], [9, 8], [9, 10]]; assert.equal(says(board([['chaser', ...at, 0], ...round.map(([x, y]) => ['chaser', x, y, 0])], { ships: [['corvette', 7, 9]] })), 'no room') })
 test('one that can go there is refused nowhere near it', () => { assert.equal(says(board([['chaser', 9, 9, 0]], { ships: [['corvette', 7, 9]] })), undefined) })
 
