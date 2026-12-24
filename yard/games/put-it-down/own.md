@@ -137,10 +137,16 @@ No payoff begins at nothing: the first ten hold one key that throws once more an
   under the piano, with a ring that fills as the first slide of the turn is made: And Again adds its places to every slide after that one, whoever slides and whatever made him.
 - **A key for one person is aimed.** It stays in the hand and an arrow goes to him, so that nothing lies over his number. Whom it can go to stands on a gold board; where a crate is in the way it says
   so and nothing is played. Whoever would slide and is stopped has the sign of what stops him under his feet.
+- **A key that is dragged has half the landing for each end; one that is only pressed goes to the piano and to who stands on it** (`endsOf` in `fight/board.tsx`). On the bare wall under it
+  nothing is played, and the key lies where it lay.
+- **A finger that stays reads, one that taps takes,** at the open door too: held, a key for sale says its words, each of them explained. A grip that is only clicked nods the way it goes, and
+  the rungs it can go to are gold as long.
 - **What is shown while something is held is what happens when it is let go.** What the turn's end adds to it, the widow's tune and music of our own, stands under a line of its own.
 - **The two are never bent.** Each was painted in four holds, from the knees to over the head, and the height of his end says which one is seen (`holdAt` in `client/moving.ts`).
 - **The ladder beside each of them is his share of the rungs.** The dots under him are his strength, the squares over them are what weighs on his end, and the arrows are the rungs it has to be
   taken up again.
+- **In the key picture and on the first page the piano is in the air on all its legs,** and whoever is on it lies or stands on the lid with a shadow as hard as every other in the painting
+  (`art/key.py` makes both out of the first painting and the figures of the fight).
 - **The piano is seen from the side its keys are on,** all along: it is a piano at once, and its keys are the keys in the hand. The same front is the frame of every page but the fight and the map.
 - **Behind the first page's keys it is the piano still.** In the settings every choice is a key, with a lamp on the one that is on, and the two volumes are slid on the board. The rules are the wiki
   every game has, in black lacquer with a keyboard for its shelf (`client/skin-wiki.tsx`), and `wiki/book.ts` writes it out of the game's own rules.

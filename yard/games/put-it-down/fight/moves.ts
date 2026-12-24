@@ -2,7 +2,7 @@
 // here draws; board.tsx reads it frame by frame into the page's own animations. A figure is a box that stands on its feet: it is carried,
 // leaned, squashed and turned round, and never bent, so any picture can stand in it. When things happen is said by times.ts.
 
-import { type Body, ENDS, type End, type Fight, MID, PLACES, type Shown, TOP, halfOf, holdsOn, inIt, isThing, kindOf, onFloor, other, sleeps, slope, under as underOf } from "./beam.ts";
+import { type Body, ENDS, type End, type Fight, MID, PLACES, type Shown, TOP, halfOf, holdsOn, inIt, isThing, kindOf, letGo, onFloor, other, sleeps, slope, towards, under as underOf } from "./beam.ts";
 import { TRIPS } from "./foes.ts";
 import { CAKE_MS, GO_EACH, HERS_LATER, JAMS, PRESS, ROLLS, STRUCK_MS, falls, passes, setsDown, when } from "./times.ts";
 
@@ -181,7 +181,7 @@ export function hangsAt(l: Lay, f: Pick<Fight, "who"> & { readonly h: Two }, b: 
   return stand({ x: x - holds[0] * Math.cos(turn) - long * Math.sin(turn), y: y - holds[0] * Math.sin(turn) + long * Math.cos(turn), turn: (turn * 180) / Math.PI }, { said: { x, y: y + long } });
 }
 /** Which way he turns for what he does when a turn ends, 1 to the right: on the lid to the end it is done at, from the landing to the piano. */
-export const turnsTo = (b: Body): -1 | 1 => ((b.place >= 0 && b.plan !== null && "end" in b.plan ? b.plan.end : other(b.side)) === 1 ? 1 : -1);
+export const turnsTo = (b: Body): -1 | 1 => (((b.place >= 0 ? towards(b) : null) ?? other(b.side)) === 1 ? 1 : -1);
 /** Whoever gets on is on his way after this much of the draw-back: he went from standing to three hundred px in a tenth of a second (12-24). */
 export const GOES_UP = 0.35;
 /** She lets go of her crate so long after she has it up. */
@@ -191,7 +191,7 @@ const THROWN = 0.36, CREEPS = 0.5, SLIPS = 0.92;
 /** Whether he goes on down the lid by himself, now that whoever was before him is gone: he can't hold on where it slopes so, and the next place is free. `struck`: whoever was run into lets go. */
 export function slipping(f: Fight, w: Body, struck = false): boolean {
   const k = slope(f), dir = k > 0 ? -1 : 1, next = w.place + dir;
-  if (k === 0 || w.place < 0 || isThing(w) || (struck ? sleeps(w) : !w.loose && (kindOf(w).way === "jump" || (f.stay.slick === 0 && holdsOn(w, Math.abs(k)))))) return false;
+  if (k === 0 || w.place < 0 || isThing(w) || (struck ? sleeps(w) : !w.loose && (kindOf(w).way === "jump" || (!letGo(f, w) && holdsOn(w, Math.abs(k)))))) return false;
   return next < 0 || next >= PLACES ? !f.shut[dir < 0 ? 0 : 1] : f.who.every((x) => x.place !== next);
 }
 /** The crate that has just come down beside whoever this takes from (beam.ts `put`), if that is what it is. */

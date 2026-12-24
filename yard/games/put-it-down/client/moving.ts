@@ -138,6 +138,8 @@ export type Playing = { readonly root: HTMLElement; readonly air: HTMLElement; r
 
 /** For how long a number that fell can still be read, in ms. */
 export const staysFor = (el: HTMLElement): number => Math.max(0, ...el.getAnimations().map((a) => (Number(a.effect?.getComputedTiming().endTime ?? 0) - Number(a.currentTime ?? 0)) / (a.playbackRate || 1)));
+/** Whether it keeps its place from those that land in `lands` ms: what has less than a third of its time left then has been read. */
+export const keepsPlace = (el: HTMLElement, lands: number): boolean => staysFor(el) > lands + 0.3 * READ;
 /** Where the words of each stand, in the board's own px. */
 function saidIn(root: HTMLElement): readonly Stood[] {
   const page = root.getBoundingClientRect(), k = page.width / (root.offsetWidth || 1);
@@ -205,10 +207,10 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
   const inside = fallIn(falling.filter((o) => caged.has(o.uid)), { ...cabin, top: l.floor - CABIN.h, h: CABIN.h }, q), least = bar + LANDS * q;
   // What fell just before and is still to be read: his own goes up, clear of this one, and its sum has been read. Where there is no room for that it stays, and this one stands beside it: it
   // went half under the bar (12-24). In the lift it goes as this one lands.
-  // One that will be gone when the first of these lands takes no room from them: the boy's stood on his face, clear of a "-40" that was no longer there (12-24).
+  // One that will be gone when the first of these lands, or soon after, takes no room from them (two numbers stood over the piano, and both they were of at the door, 12-24): the boy's stood on his face, clear of a "-40" that was no longer there (12-24).
   // With motion off those of the moment before go as these come, for all stand still.
   const lone = falling.filter((o) => !caged.has(o.uid)), lands = lone.length === 0 ? 0 : glides ? Math.min(...lone.map((o) => onFrame(moves.falls.get(o.uid) ?? 0))) / rate : Infinity;
-  const there = [...air.querySelectorAll<HTMLElement>("[data-fell]:not([data-caged])")], airs = there.filter((o) => staysFor(o) > lands), passing = there.filter((o) => !airs.includes(o));
+  const there = [...air.querySelectorAll<HTMLElement>("[data-fell]:not([data-caged])")], airs = there.filter((o) => keepsPlace(o, lands)), passing = there.filter((o) => !airs.includes(o));
   if (!glides) for (const o of passing) o.remove();
   for (const { uid, falls: { high } } of falling) if (!caged.has(uid)) for (const older of airs.filter((o) => o.dataset["fell"] === uid)) {
     const up = goesUp({ ...fell.get(older)!, high: Number.parseFloat(older.style.fontSize) }, high, least, airs.filter((o) => o !== older).map((o) => fell.get(o)!));

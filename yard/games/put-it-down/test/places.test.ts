@@ -51,8 +51,8 @@ test("with no time left to put it down they stand still for a breath, once, for 
 });
 
 test("a morning spent to its last minute where nobody is home is as gone as one spent in a fight", () => {
-  expect(after(home(20, 5), "rest:down").own.late).toBe(true);
-  expect(after(home(21, 5), "rest:down").own.late).toBe(false);
+  expect(after(after(home(20, 5), "rest:down"), "leave").own.late).toBe(true);
+  expect(after(after(home(21, 5), "rest:down"), "leave").own.late).toBe(false);
 });
 
 /** A run that has come so many floors up, the last of them where nobody is home. */
