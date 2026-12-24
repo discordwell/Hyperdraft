@@ -26,9 +26,10 @@ import { plain, type Dress } from './dress';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
 import { ranks, standAside, type Row, type Spot } from './ranks';
 import { Rip } from './rip';
+import { countersSay, lifeSays, throughSays } from './says';
 import { Signs } from './signs';
 import type { Hit } from './strikes';
-import { athome, buriedIn, cardAt, COLOURS, drawn, fightOf, has, weighed, type Card, type Colour, type Combat, type Item, type MagicBoard, type Lane, type Side } from './shape';
+import { OUT, athome, buriedIn, cardAt, COLOURS, drawn, fightOf, has, weighed, type Card, type Colour, type Combat, type Item, type MagicBoard, type Lane, type Side } from './shape';
 
 const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
 const Worn = createContext<Dress>(plain);
@@ -68,7 +69,7 @@ function useChosen(id: string): boolean {
   const { marked, board } = usePlay<MagicBoard>();
   return !!marked?.targets.includes(id) || !!board.ask?.picked.includes(id);
 }
-const Chosen = () => <span className="t-chosen"><Tick /></span>;
+const Chosen = () => <span className="t-chosen" data-say="Chosen. Press it again to take it back."><Tick /></span>;
 
 // ------------------------------------------------------------------------------------------------ what stands on the table
 
@@ -106,12 +107,12 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
             <span data-way={more(card.power, p)}>{ghost ? card.power : <Stat of={`${id}.power`} label="Power" floats={false} />}</span><i>/</i><span data-way={more(card.toughness, t)}>{ghost ? card.toughness : <Stat of={`${id}.toughness`} label="Toughness" floats={false} />}</span>
           </span>
         )}
-        {!!counters && <span className="mx-counters" title={`${counters} +1/+1 counters`}><Stat of={`${id}.counters.+1/+1`}>+</Stat></span>}
-        {!!card?.damage && <span className="mx-damage" title="Damage this turn"><Stat of={`${id}.damage`} good="down" floats={false} /></span>}
-        {hurt > 0 && !falls && <span className="mx-damage mx-hurt">−{hurt}</span>}
+        {!!counters && <span className="mx-counters" data-say={countersSay(card!)}><Stat of={`${id}.counters.+1/+1`} /></span>}
+        {!!card?.damage && <span className="mx-damage" data-say="Damage it has taken. When the turn ends it is whole again."><Stat of={`${id}.damage`} good="down" floats={false} /></span>}
+        {hurt > 0 && !falls && <span className="mx-damage mx-hurt" data-say={`It takes ${hurt} damage and lives.`}>−{hurt}</span>}
       </span>
       {falls ? <Rip /> : met !== null && <Rip after={met} />}
-      {maybe && <span className="mx-skull" title="It may fall"><Question /></span>}
+      {maybe && <span className="mx-skull" data-say="It may die: that depends on what is still to be chosen."><Question /></span>}
       {chosen && <Chosen />}
       {mark}
     </Thing>
@@ -184,14 +185,14 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
   const { Life, Portrait } = useContext(Worn);
   const side = board[who];
   const [least, most] = fight?.result?.between?.[who] ?? [fight?.result?.[who], fight?.result?.[who]];
-  const { then: will, went } = useArrival(side.life, least !== undefined && most !== undefined && (least !== side.life || most !== side.life) && !preview?.change(`${who}.life`) ? { least, most } : null, 0), after = will ?? went;
-  const ends = who === 'you' ? 'At 0 you lose.' : 'At 0 they lose.';
+  const { then: will, went } = useArrival(side.life, least !== undefined && most !== undefined && (least !== side.life || most !== side.life) && !preview?.change(`${who}.life`) ? { least, most, asked: !!board.ask /* told anew then: a part of it may have come true already */ } : null, 0), after = will ?? went;
+  const change = preview?.change(`${who}.life`), to = typeof change?.to === 'number' ? change.to : null, says = lifeSays(board, who, after ?? (to === null ? null : { least: to, most: to }), after && fight);
   const waits = board.ask?.kind === 'mulligan' ? board.active === who : who === 'you' && table.yours; // before the first turn, who begins
   return (
-    <Thing id={side.id} className="mx-player" data-who={who} data-low={side.life <= 5 ? '' : undefined} label={name} data-say={ends}>
+    <Thing id={side.id} className="mx-player" data-who={who} data-low={side.life <= 5 ? '' : undefined} label={name} data-say={says}>
       {Portrait && <Portrait who={who} name={name} deck={table.page!.decks[who].id} waits={waits} />}
       <span className="mx-who">{name}</span>
-      <span className="mx-life" data-say={ends}>
+      <span className="mx-life" data-say={says}>
         <Life
           who={who} now={<Stat of={`${who}.life`} label="Life" held late={table.beat?.kind === 'blow' ? Math.round(clockOf(table.beatMs, table.beat).felt) : undefined} />}
           after={after && (
@@ -217,7 +218,7 @@ function LaneOf({ lane, by, now }: { lane: Lane; by: Who; now: Combat | null }) 
     <div className="mx-end" key="b" data-open={lane.blockers.length ? undefined : ''}>
       {lane.blockers.length
         ? lane.blockers.map((b) => <Creature key={b} id={b} ghost={!real?.blockers.includes(b)} doom={lane.kills.includes(b)} maybe={lane.maybe?.includes(b)} />)
-        : (lane.most ?? lane.through) > 0 && <span className="mx-through" data-to={other(by)} data-open={lane.open ? '' : undefined} aria-label={`${through} ${lane.open ? 'if nobody blocks' : 'gets through'}`}><i /><b>{through}</b></span>}
+        : (lane.most ?? lane.through) > 0 && <span className="mx-through" data-to={other(by)} data-open={lane.open ? '' : undefined} aria-label={`${through} ${lane.open ? 'if nobody blocks' : 'gets through'}`} data-say={throughSays(board, lane, by)}><i /><b>{through}</b></span>}
     </div>
   );
   const spills = lane.blockers.length > 0 && (lane.most ?? lane.through) > 0;
@@ -225,7 +226,7 @@ function LaneOf({ lane, by, now }: { lane: Lane; by: Who; now: Combat | null }) 
   return (
     <div className="mx-lane" data-by={by} style={{ '--m': Math.max(1, lane.blockers.length) } as CSSProperties} aria-label={board.cards[lane.attacker]?.name}>
       {by === 'you' ? [block, tie, attacker] : [attacker, tie, block]}
-      {spills && <span className="mx-spill" data-to={other(by)}>{through}</span>}
+      {spills && <span className="mx-spill" data-to={other(by)} data-say={throughSays(board, lane, by)}>{through}</span>}
     </div>
   );
 }
@@ -552,7 +553,7 @@ function Buttons() {
     <div className="mx-buttons">
       <div className="mx-beside">
         {moves.filter((m) => BESIDE.includes(m.kind) && m !== main).map((m) => <MoveButton key={m.id} move={m} className="mx-small">{WORDS[m.kind] ?? answerOf(m)}</MoveButton>)}
-        {hold && <MoveButton move={hold} className={`mx-small mx-stop ${wary ? 'mx-on' : ''}`}><span title={hold.label} aria-hidden>Ask me</span><span className="mx-hidden">{hold.label}</span></MoveButton>}
+        {hold && <MoveButton move={hold} className={`mx-small mx-stop ${wary ? 'mx-on' : ''}`}><span data-say={wary ? 'On: you are asked each time you could answer. Off: only where it matters.' : 'Off: you are asked only where it matters. On: each time you could answer.'}>Ask me</span></MoveButton>}
       </div>
       <Controls />
     </div>
@@ -721,7 +722,7 @@ function Heaps({ who, side }: { who: Who; side: Side }) {
     <div className="mx-heaps" data-who={who}>
       <Pile of={`${who}.library`} label={`${whose} library${side.library <= 5 ? '. Whoever has to draw and cannot loses the game' : ''}`} className={side.library <= 5 ? 'mx-low' : ''}>{back}</Pile>
       <Pile of={`${who}.graveyard`} label={`${whose} graveyard`} says={buriedIn(who)} className="mx-grave" />
-      {side.exile.length > 0 && <Pile of={`${who}.exile`} label={`${whose} exiled cards`} className="mx-exile" />}
+      {side.exile.length > 0 && <Pile of={`${who}.exile`} label={`${whose} exiled cards`} says={OUT} className="mx-exile" />}
     </div>
   );
 }
