@@ -9,14 +9,14 @@ const ADDS = { transparent: true, depthWrite: false, blending: THREE.CustomBlend
 const lit = (l: Light) => ({ lampAt: l.lamp, power: l.power, warmth: l.warm, clock: l.clock });
 const HEAD = "uniform vec3 lampAt, warmth; uniform float power, clock;";
 
-/** The glow round the lantern: wide and faint, and close and strong. It stands behind the lantern and whoever sits by it, so that they are seen against it. */
-export function halo(l: Light, wide = 1): THREE.Mesh {
+/** The glow round the lantern: wide and faint, and close and strong. It stands behind the lantern and whoever sits by it, so that they are seen against it. `water`: where water that lies quite still would cut it off. */
+export function halo(l: Light, wide = 1, water = -99): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    uniforms: { ...lit(l), wide: { value: wide } }, ...ADDS, depthTest: true,
-    vertexShader: `${HEAD} uniform float wide; varying vec2 at; void main() { at = position.xy; vec4 p = viewMatrix * vec4(lampAt, 1.); p.xy += position.xy * 2.7 * wide; p.z -= .62; gl_Position = projectionMatrix * p; }`,
-    fragmentShader: `${HEAD} varying vec2 at; void main() { float r = length(at), rays = .9 + .1 * sin(atan(at.y, at.x) * 6. + clock * .3);
+    uniforms: { ...lit(l), wide: { value: wide }, water: { value: water } }, ...ADDS, depthTest: true,
+    vertexShader: `${HEAD} uniform float wide; varying vec2 at; varying float high; void main() { at = position.xy; high = lampAt.y + position.y * 2.7 * wide; vec4 p = viewMatrix * vec4(lampAt, 1.); p.xy += position.xy * 2.7 * wide; p.z -= .62; gl_Position = projectionMatrix * p; }`,
+    fragmentShader: `${HEAD} uniform float water; varying vec2 at; varying float high; void main() { float r = length(at), rays = .9 + .1 * sin(atan(at.y, at.x) * 6. + clock * .3);
       float a = max(0., 1. - r); float g = .30 * a * a * a + .55 * exp(-r * r * 42.) * rays + .10 * exp(-r * r * 9.);
-      gl_FragColor = vec4(warmth * g * power * a, 1.);
+      gl_FragColor = vec4(warmth * g * power * a * smoothstep(water, water + .4, high), 1.);
       #include <colorspace_fragment>
     }`,
   }));
