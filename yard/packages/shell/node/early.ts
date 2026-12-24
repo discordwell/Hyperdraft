@@ -329,12 +329,17 @@ export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string
   const asked = faces.flatMap((f) => f.files).map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${f}">`);
   const sheets = (at: OwnSheet["at"]) => t.sheets.filter((s) => s.at === at).map((s) => sheetFor(s, urlOf)).join("");
   const look = `${asked.join("")}<style>${[...faces.map((f) => f.css), ...t.sheets.flatMap((s) => ownFaces(s, urlOf))].join("\n")}${t.early}</style><style id="${SKIN_STYLE}">${t.css}</style>${sheets("head")}`;
-  const withLook = html.slice(0, end) + `${sheets("body")}<script>${t.script}</script>\n  ` + html.slice(end);
-  return withLook.replace("</head>", () => `${look}</head>`).replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/, `<link rel="modulepreload" crossorigin ${LATER} href="$1">`);
+  return withStart(html.slice(0, end) + sheets("body") + html.slice(end), t.script).replace("</head>", () => `${look}</head>`);
 }
 
-/** The script that stands them, whole in itself, as an inline script may hold it. */
-export async function scriptOf(titles: EarlyTitles): Promise<string> {
+/** A built page whose script is started, and watched until it runs, by `script` (`scriptOf`): a link stands for its tag. */
+export const withStart = (html: string, script: string): string =>
+  html
+    .replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/, `<link rel="modulepreload" crossorigin ${LATER} href="$1">`)
+    .replace(/(?=<\/body>(?![^]*<\/body>))/, () => `<script>${script}</script>\n  `);
+
+/** The script that stands them, whole in itself, as an inline script may hold it. Null: a page that waits without a title. */
+export async function scriptOf(titles: EarlyTitles | null): Promise<string> {
   const id = "virtual:yard-early";
   const built = await build({
     root: SHELL,
@@ -344,7 +349,7 @@ export async function scriptOf(titles: EarlyTitles): Promise<string> {
       {
         name: "yard-early",
         resolveId: (x) => (x === id ? `\0${id}` : null),
-        load: (x) => (x === `\0${id}` ? `import { standEarly, startScript } from ${JSON.stringify(STAND)};\nconst root = document.getElementById("root");\ntry { standEarly(${JSON.stringify(titles)}, root); } finally { startScript(root); }` : null),
+        load: (x) => (x === `\0${id}` ? `import { standEarly, startScript } from ${JSON.stringify(STAND)};\nconst root = document.getElementById("root");\n${titles === null ? "" : `try { standEarly(${JSON.stringify(titles)}, root); } finally `}{ startScript(root); }` : null),
       },
     ],
     build: { write: false, target: "es2023", modulePreload: false, rolldownOptions: { input: id, output: { format: "iife" } } },
