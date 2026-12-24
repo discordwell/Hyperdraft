@@ -15,6 +15,7 @@ import { ofTheCorner } from "../shared/ui/Corner.tsx";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { pageOfCase } from "../shared/wiki/pages.ts";
 import { paced } from "../shared/app/pace.ts";
+import { behindPictures } from "../shared/app/store.ts";
 import { PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { bottom, overlaps } from "../shared/layout/screens.ts";
@@ -155,12 +156,15 @@ function useSlip(m: EncounterModel): { readonly line: string; /** It is the rule
   // The press that ends the first fight's showing (Demo.tsx) folds nothing: what the slip says is read after it.
   const showing = useRef(false);
   showing.current = demoOwed(snap);
+  // Black, a picture or an act's card before the fight waits for a press of its own, and he has not seen the slip yet.
+  // Regression (2026-12-24, by finger from the title): the press that took the hook's black page away folded the rule under it.
+  const seen = m.live && !behindPictures(snap);
   useEffect(() => {
-    if (!out || !m.live) return;
+    if (!out || !seen) return;
     const press = (e: PointerEvent | KeyboardEvent) => {
       // A look at his deck or the map is no press on the fight: the slip lies as it lay when he comes back.
       if (ofTheCorner(e) || overThePage(e.target)) return;
-      if (("key" in e ? NO_PRESS.has(e.key) : e.button !== 0) || showing.current) return;
+      if (("key" in e ? e.repeat || NO_PRESS.has(e.key) : e.button !== 0) || showing.current) return;
       if (tells) store.markTaught("step");
       opens.fold();
       if (first) setFolded(m.enc.case.id);
@@ -171,7 +175,7 @@ function useSlip(m: EncounterModel): { readonly line: string; /** It is the rule
       window.removeEventListener("pointerdown", press, { capture: true });
       window.removeEventListener("keydown", press, { capture: true });
     };
-  }, [out, tells, m.live, m.enc.case.id]);
+  }, [out, tells, seen, m.enc.case.id]);
   // Gone back, it is no longer there.
   const waits = first && !dealt;
   const [back, setBack] = useState(!out && !waits);

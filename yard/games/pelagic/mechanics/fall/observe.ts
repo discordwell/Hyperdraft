@@ -30,7 +30,7 @@ import { TWIN, cloudTimes, cloudsOf, fallActs, fallPlays, fillsInk, inkTakes, ri
 import type { Count } from "./scales.ts";
 import { bearerId } from "./queue.ts";
 import { countsRead } from "./scales.ts";
-import { deedDone, deedHas, fightDeeds } from "./run.ts";
+import { deedDone, fightDeeds } from "./run.ts";
 import { KEYWORD_WORD, STAGE_WORD, creatureName, deedSaid, withPlus } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
 import { homeOf } from "./verbs/card.ts";
@@ -387,7 +387,7 @@ export type FallView = {
   readonly armsOff: number;
   /** Food her side dropped this turn. */
   readonly putDown: number;
-  /** Food in the fall that a keepsake of hers will Vent as her turn ends (Kettle). */
+  /** Food in the fall that a keepsake of hers will Vent as her turn ends (Ship's Stove). */
   readonly simmers: number;
   /** Strikes at Maren that will miss. */
   readonly misses: number;
@@ -451,8 +451,8 @@ export type FallView = {
   readonly keepsakes: readonly KeepsakeView[];
   /** Kit pieces waiting for a place on a full floor, by name. */
   readonly kitWaiting: readonly string[];
-  /** The fight's deeds: each pays that much catch more if it stands so as she wins, whether it does now, and `has`, what of it does (run.ts `deedHas`). */
-  readonly deeds: readonly { readonly deed: FightDeed; readonly says: string; readonly pays: number; readonly now: boolean; readonly has: readonly boolean[] }[];
+  /** The fight's deeds: each pays that much catch more if it is still so as she wins, and whether it is now (run.ts `deedDone`). */
+  readonly deeds: readonly { readonly deed: FightDeed; readonly says: string; readonly pays: number; readonly now: boolean }[];
   /** While she looks at the top of her deck: where the cards she does not take go. */
   readonly look: { readonly letGo: "bottom" | "spent" } | null;
 };
@@ -959,7 +959,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
       return { relic: id, name: def.name, text: relicText({ game, combat: null }, def), spent: keepsakeSpent(es, s, id) };
     }),
     kitWaiting: s.kitWaiting.map((k) => creatureName(game, k)),
-    deeds: fightDeeds(es).map((d) => ({ deed: d, says: deedSaid(game, d), pays: t.deedPays, now: deedDone(s, d), has: deedHas(s, d) })),
+    deeds: fightDeeds(es).map((d) => ({ deed: d, says: deedSaid(game, d), pays: t.deedPays, now: deedDone(es, s, d) })),
     look: es.enc.pending?.choice.choice !== "scryPlace" || s.looks[0] === undefined ? null : { letGo: s.looks[0].spend ? "spent" : "bottom" },
   };
 }
@@ -969,7 +969,7 @@ function lootOf(es: EncSim, uid: number): LootView | null {
   return card === null ? null : { card: uid, kind: card.key, name: cardNamed(es, uid), tier: card.tier };
 }
 
-/** Kettle Vents the food that fell this turn: what fell since is burnt before what lay there. */
+/** The Ship's Stove Vents the food that fell this turn: what fell since is burnt before what lay there. */
 const simmers = (es: EncSim, s: FallState): number => (keepsakesHeld(es.game, es.run).some(({ keepsake }) => keepsake.rule.some((line) => line.includes("vent(fell)"))) ? Math.min(s.ledger.turn.fell, s.fall) : 0);
 
 export function fallObserve(es: EncSim, s: FallState): Json {

@@ -13,11 +13,10 @@ import { foeLineOf } from "./data.ts";
 import { cardName } from "./card-name.ts";
 import { FOE_EV, FOE_STATUS, foeName, setStacks } from "./foes.ts";
 import { habitN, partsLeft, standsAgain } from "./park.ts";
-import { KIND_WORD, numberWord } from "./say.ts";
+import { KIND_WORD, NTH, numberWord } from "./say.ts";
 import { spotRises } from "./spots.ts";
 import { lineOf } from "../state.ts";
 
-const NTH = ["", "first", "second", "third", "fourth", "fifth"] as const;
 
 /** A habit as the foe's own trait says it. */
 export function habitTrait(h: FoeHabit): TraitDef {
@@ -167,11 +166,17 @@ export function seenShare(es: EncSim, s: LineState, uid: EnemyUid, n: number): n
   return h?.does === "seen" && n <= (s.biggestOn[uid - 1] ?? 0) ? h.n : 1;
 }
 
-/** What spits back at her for a landing that takes `took` health off a foe. */
+/** What spits back at her for a landing that takes `took` health off a foe, before what makes his hits less or more. */
 export function spitsBack(es: EncSim, uid: EnemyUid, took: number): number {
   const e = enemyByUid(es, uid);
   const h = e === null ? null : habitOf(es.game, e.enemy);
   return h?.does === "fat" ? Math.floor(took / h.n) : 0;
+}
+
+/** The same as it hits her: Disarmed, he spits half. */
+export function spitHits(es: EncSim, uid: EnemyUid, took: number): number {
+  const e = enemyByUid(es, uid), n = spitsBack(es, uid, took);
+  return e === null || n === 0 ? 0 : hitOf(es, e, n);
 }
 
 /**

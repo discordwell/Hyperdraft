@@ -747,11 +747,11 @@ export function shieldOf(r: number, wider = 1): Path2D {
 }
 
 /**
- * The faint picture of what a place is for: a claw and the way it goes; a shut eye; a mouth and food; a shield, or one
- * struck through where nothing can be guarded. Cased in ink, so it is seen on water of any colour (Pelagic's screen,
+ * The faint picture of what a place is for: a claw and the way it goes; a shut eye; a mouth and food; a shield, one
+ * with an arrow through it where what the guard does not stop goes on to her, or one struck through where nothing can be guarded. Cased in ink, so it is seen on water of any colour (Pelagic's screen,
  * 2026-12-22: the claw was white on the whale's white ribs).
  */
-export function sign(g: G, kind: "attack" | "wait" | "bed" | "guard" | "noguard", x: number, y: number, r: number, alpha: number, clock: number): void {
+export function sign(g: G, kind: "attack" | "wait" | "bed" | "guard" | "through" | "noguard", x: number, y: number, r: number, alpha: number, clock: number): void {
   if (alpha < 0.02) return;
   g.save();
   g.shadowColor = "rgba(27,65,53,.9)";
@@ -800,6 +800,17 @@ export function sign(g: G, kind: "attack" | "wait" | "bed" | "guard" | "noguard"
     const shield = shieldOf(1);
     shield.addPath(shieldOf(0.6));
     g.fill(shield, "evenodd");
+    // Regression (two strangers, 2026-12-24): by the number alone the sign was understood in the ninth fight, when a guard was about to die for 2 less.
+    // It goes the way the strike does, to her.
+    if (kind === "through") {
+      const arrow = new Path2D("M1.55 -.17H-.72V-.52L-1.66 0L-.72 .52V.17H1.55Z");
+      g.shadowBlur = 0;
+      g.lineWidth = 0.34;
+      g.strokeStyle = C.ink;
+      g.stroke(arrow);
+      g.fillStyle = LOSS;
+      g.fill(arrow);
+    }
     if (kind === "noguard") for (const [col, w] of [[C.ink, 0.62], [LOSS, 0.32]] as const) {
       g.strokeStyle = col;
       g.lineWidth = w;

@@ -135,9 +135,9 @@ const SAME = 0.06;
 const RAINS: Readonly<Record<string, { readonly raining: boolean }>> = { "bg/case/the_man_in_the_rain": { raining: true } };
 
 /** Painted to its frame's edge, with nothing to cut out; and who has a body: a face, a light to read, a way he looks. */
-const WHOLE = /^(?:bg|card|dayoff)\./;
+const WHOLE = /^(?:bg|card|dayoff|close)\./;
 /** Of those, what fills the screen: a fight's room, and a page between fights. */
-const SCENE = /^(?:bg|dayoff)\./;
+const SCENE = /^(?:bg|dayoff|close)\./;
 const SOMEBODY = /^(?:char|person)\./;
 
 /** Painted looking away from whom he fights, though asked for looking at him: turned round. */
@@ -173,7 +173,7 @@ const ledger: Record<string, string> = existsSync(ledgerFile) ? (JSON.parse(read
 /** The raw paintings on hand by key, each with the start of its hash. */
 const raw = new Map<string, { readonly file: string; readonly sha: string; readonly turned: boolean }>();
 for (const f of readdirSync(from).sort()) {
-  const m = /^((?:char|person|bust|bg|card|relic|dayoff)\..+)\.(webp|png)$/.exec(f);
+  const m = /^((?:char|person|bust|bg|card|relic|dayoff|close)\..+)\.(webp|png)$/.exec(f);
   const key = m === null ? undefined : (FIGHTERS[m[1]!] ?? m[1]!);
   if (key !== undefined && !raw.has(key)) raw.set(key, { file: join(from, f), sha: createHash("sha256").update(readFileSync(join(from, f))).digest("hex").slice(0, 16), turned: m![1] !== key || TURNED.has(key) });
 }

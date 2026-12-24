@@ -313,7 +313,7 @@ const LIBRARY = [
   "A wide landscape interior painting for a game screen, wider than tall, at eye height.",
   "Scene: the basement stacks of a city's public library in 1931, at night, with nobody in it.",
   "Rows of grey steel shelving run back into the room, full of tall municipal ledgers bound in faded cloth of dull blue, green and grey; in the middle a long, plain oak reading table with two chairs, under a green-shaded lamp hanging low on its cord, lit: the one light source and the focal point, its light a clear white and pale cream on the table, never orange or amber.",
-  "At the right, an old kettle stands on an iron radiator under the pipes; high at the upper left one narrow window at street level shows the night pavement and the feet of the railings.",
+  "At the right, three returned library books, tied together with a strap, lie on an iron radiator under the pipes; high at the upper left one narrow window at street level shows the night pavement and the feet of the railings.",
   "The ground colour is the plastered walls' strong, clear duck-egg blue, going to a deep teal in the shade; the shelves a cool grey-green.",
 ];
 
@@ -531,7 +531,7 @@ export const HUB: Readonly<Record<string, HubPicture>> = {
     closing: { own: ROOM_CLOSING },
     last: "noText",
     final: { kind: "flat", size: PLATE },
-    asks: "dayoff/library: the Public Library's basement stacks, ledgers on steel shelves, a reading table under a green lamp, a kettle on a radiator, one high window",
+    asks: "dayoff/library: the Public Library's basement stacks, ledgers on steel shelves, a reading table under a green lamp, three returned books in a strap on a radiator, one high window",
   },
 };
 

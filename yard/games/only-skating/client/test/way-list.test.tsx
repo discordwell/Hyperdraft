@@ -129,6 +129,7 @@ describe("the way back's strips", () => {
         const paid = at !== null && "stop" in at && at.stop === "the reward";
         if (came.length > 0) expect(words.toLowerCase().split(", ").sort(), line.says).toEqual(came.map((x) => x.toLowerCase()).sort());
         else if (paid) expect(words, on(line.at).step ?? "").not.toBe(line.name);
+        expect(words, line.says).not.toMatch(/walked on/i);
         if (came.length > 0) left.with++;
         if (words === "Took nothing") left.without++;
         if (next === undefined || (at !== null && "turn" in at)) expect(words).toBe(line.name);

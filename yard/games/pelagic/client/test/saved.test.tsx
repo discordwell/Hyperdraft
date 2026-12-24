@@ -144,9 +144,9 @@ describe("a run an earlier build saved", () => {
     const act = (s: Session<Shape>, key: string): void => expect(s.act(key as never), key).toMatchObject({ ok: true });
     const store = memoryStore(), before = new Session<Shape>(client, base, { ...init, store, by: "earlier", mode: "run", profile: engine.profiles.fresh, fights: keptAt(engine, base) });
     const { fall } = mechOf(before.obs())!, nip = fall.hand.find((c) => c.name === "Nip")!.card;
-    act(before, inkKey([{ card: nip, colour: "glow" }]));
     act(before, KEY.order(fall.followers[0]!.id, { kind: "g", guards: "h" }));
-    const { draft, lights, outcome, end } = before.obs().turn!;
+    act(before, inkKey([{ card: nip, colour: "glow" }]));
+    const { draft: { light: _, ...draft }, lights, outcome, end } = before.obs().turn!;
     // This build puts it past the guard, and its END TURN says so.
     expect(lights.lit).not.toContain("h");
     expect(end.key).toBe(KEY.endTurn({ ...draft, light: lights.lit }));
@@ -164,6 +164,21 @@ describe("a run an earlier build saved", () => {
     expect(s.undoDepth()).toBe(3);
     while (s.undoDepth() > 0) s.undo();
     expect(hp(s)).toBe(w.state.run.hp);
+  });
+
+  it("goes back over the end of a turn whose Dazzle had gone to another strike with her orders", () => {
+    // Till the evening of 2026-12-24 it did, and END TURN said where it lay; in this build it stays where it came down.
+    const w = new Water({ hunt: "boss-1b", floor: ["grouper^3", "rockfish"], hand: ["nip", "krill"], food: 6 });
+    w.end();
+    const store = memoryStore(), init = { runlog: null, client: null, kept: () => null, at: () => null };
+    const s = new Session<Shape>(client, { inner: w.state, draft: NO_DRAFT, spending: false }, { ...init, store, by: "earlier", mode: "run", profile: engine.profiles.fresh, fights: null });
+    const { fall } = mechOf(s.obs())!, nip = fall.hand.find((c) => c.name === "Nip")!.card;
+    expect(s.act(inkKey([{ card: nip, colour: "glow" }]))).toMatchObject({ ok: true });
+    expect(s.act(KEY.order(fall.followers[0]!.id, { kind: "g", guards: "h" }))).toMatchObject({ ok: true });
+    const { draft, lights } = s.obs().turn!;
+    expect(lights.lit).toEqual(["h"]);
+    expect(s.act(KEY.endTurn({ ...draft, light: [lights.may[0]!, lights.may[1]!] })), "not two where there is one").toMatchObject({ ok: false });
+    expect(s.act(KEY.endTurn({ ...draft, light: [lights.may[0]!] }))).toMatchObject({ ok: true });
   });
 
   it("stands in the spend step as it was left, with the card named and the way back", () => {

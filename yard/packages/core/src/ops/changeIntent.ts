@@ -56,6 +56,22 @@ export function showAgain(es: EncSim, uid: EnemyUid): boolean {
   return true;
 }
 
+/**
+ * What an enemy shows on its next turns: these moves, `turns` times over, before its order goes on from where it stood. One
+ * that moves more than once a turn has a move of each of its times in `moves`. Turns it was to do them in already count, so
+ * two that ask the same of one turn are one. A verb a module calls once the foes have acted, and before they show what is
+ * next (`hooks.foesDone`): called sooner, a foe that moves again would make the move in the same turn.
+ */
+export function showsNext(es: EncSim, uid: EnemyUid, moves: readonly ActionId[], turns: number): void {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  if (e === undefined || moves.length === 0) return;
+  const first = e.cursor.first ?? [];
+  let there = 0;
+  while (there < turns && moves.every((m, i) => first[there * moves.length + i] === m)) there += 1;
+  const more = Array.from({ length: turns - there }, () => moves).flat();
+  if (more.length > 0) e.cursor.first = [...more, ...first];
+}
+
 export const changeIntent: OpModule<"changeIntent"> = {
   execute(op, ctx, es) {
     for (const uid of selectEnemies(es, op.target, ctx)) hesitate(es, uid);

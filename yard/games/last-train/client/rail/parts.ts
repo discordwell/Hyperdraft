@@ -17,7 +17,7 @@ import type { Loop, Stride } from "./strides.ts";
 export const saltOf = (who: FigureId): number => hash01(who, 11);
 
 /** A figure of the scene where it stands this frame, its ride counted: the middle of its foot, and its size. */
-export type Standing = { readonly id: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly turn: number; /** With no pale rim (`StageFigure.bare`). */ readonly bare?: boolean };
+export type Standing = { readonly id: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly turn: number; /** With no pale rim (`StageFigure.bare`). */ readonly bare?: boolean; /** The row of the ground he stands on, whatever lifts him off it; none for one on the train or on his way up to it. */ readonly row?: number };
 
 /**
  * What rides a carriage beside its card, by the card (its uid), so a fire and a herd go where their card goes: `who` is the
@@ -112,10 +112,15 @@ export type Going = {
   readonly out: boolean;
   /** One of them falls by a way of his own (rail/falls.ts): the track he ran on lies there still. */
   readonly falls: boolean;
+  /** How much of the page that track has yet to be laid over, from the right end on, 1 to 0: the car under one thrown brings it with it. */
+  readonly unlaid: number;
   /** The row the far bank of a river lies at (rail/river.ts); 0 for none. */
   readonly shore: number;
   /** How far the dark has come over the land as an act's last boss lies in it (rail/falls.ts), 0 to 1. */
   readonly dark: number;
+  /** How much of a cruise she rolls at, 0 as she stands to 1; and whether what comes out of her goes on while she does. */
+  readonly rolls: number;
+  readonly idles: boolean;
   /** 0 cruising to 1 at a highball's height: what blurs, streaks and throws sparks. */
   readonly rush: number;
   /** How large the train is drawn against its largest (1): the land on the rail is drawn to the same scale. */
@@ -167,7 +172,8 @@ export type Land = {
 /**
  * The running gear: wheels and rods on each figure's own drawing, `turned` where that is drawn left for right; true for
  * one it draws whole. `man`: where his feet are drawn this frame, and where in his drawing they are. `loop`: how the rope
- * over his head is held as he throws it, null while it is out of his hand (ropes.ts).
+ * over his head is held as he throws it, null while it is out of his hand (ropes.ts). `trips`: how far his forelegs have
+ * gone from under him, a share of his height (stumble.ts).
  */
 export type Gear = {
   /** The painted horses, cut in pieces, once they are in. */
@@ -176,7 +182,7 @@ export type Gear = {
   strideOf(art: string): Stride | null;
   /** What carries a man on the rails: it lies behind the figures, on the line. */
   readonly back: Container;
-  dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, g: Going, turned?: boolean, man?: { readonly x: number; readonly y: number; readonly feet: number }, loop?: Loop | null): boolean;
+  dress(who: FigureId, at: { readonly art: string; readonly pose: string; readonly w: number; readonly h: number }, layer: Container, g: Going, turned?: boolean, man?: { readonly x: number; readonly y: number; readonly feet: number; readonly behind?: number; readonly struck?: number | null }, loop?: Loop | null, trips?: number): boolean;
   /** Each frame, before the figures are dressed. */
   draw(g: Going): void;
   destroy(): void;

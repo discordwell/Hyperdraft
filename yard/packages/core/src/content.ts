@@ -1483,6 +1483,13 @@ export type MapSpacing = {
    * more than one stop there leads to something else as well, so the last fork is a choice. Default: none is asked for.
    */
   readonly lastFork?: StopKind;
+  /**
+   * A kind every way can turn to on a row before the last, as `lastFork` on the last: each stop of the row before leads to
+   * one, and to something else as well where it leads to more than one stop. It stands on that row whatever its `from`
+   * (Mothlight, 2026-12-24: of 200 beginners the second room of Act 2 ended 45 of the 85 who came to it, all with no way
+   * to health before it). `acts` absent: every act. Default: none.
+   */
+  readonly forks?: readonly { readonly row: number; readonly kind: StopKind; readonly acts?: readonly ActNo[] }[];
   /** Kinds never met twice in a row along a path. Default: every kind but the plain fights. */
   readonly notTwice: readonly StopKind[];
   /** The first row a kind may stand on, by kind. Default: harder fights and rests from row 2, shops and studies from row 1. */
