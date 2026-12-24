@@ -1212,14 +1212,16 @@ export function Fight(props: Props) {
           </span>
           {/* Over the draw pile, which it is emptied into. */}
           <Pan {...panShown} />
-          <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
+          {/* What is kept for next turn stands under the draw pile, so that neither count ever moves. Regression (a stranger's fight,
+              2026-12-24): beside it, it pushed the discard pile's number under a hand of six. */}
+          <span className="row" style={{ position: "relative", gap: 8, alignItems: "center", flexWrap: "nowrap", lineHeight: 1 }}>
             <DrawPile n={held.draw} />
-            {turn !== null && <NextTurn of="draw" n={turn.next.draw} back={turn.next.back} />}
+            {turn !== null && <span style={{ position: "absolute", left: 0, top: "100%", display: "flex" }}><NextTurn of="draw" n={turn.next.draw} back={turn.next.back} /></span>}
             <Counter glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
           </span>
         </div>
         {choice !== null && <ChoicePrompt choice={choice} />}
-        <Details on={details} onToggle={() => send({ kind: "local", msg: { t: "details", on: !details } })} style={{ position: "absolute", left: 14, bottom: RACK.lip + 5 }} />
+        <Details on={details} onToggle={() => send({ kind: "local", msg: { t: "details", on: !details } })} style={{ position: "absolute", left: 14, bottom: RACK.lip + 1 }} />
         {done !== null && <span style={{ position: "absolute", right: 20, bottom: 24 }}><Done actionKey={done} /></span>}
         <span style={{ position: "absolute", left: undoPlace(lever).x, top: undoPlace(lever).y - l.bandTop }}>
           <UndoButton style={{ minWidth: UNDO.w, minHeight: UNDO.h, padding: "2px 3px", fontSize: 15.5, ["--edge" as string]: `${UNDO.edge}px` }} />
