@@ -464,6 +464,21 @@ export type Views<G extends GameShape> = {
   /** Those of them that hold a list of cards with the one pointed at large beside it (ui/CardList.tsx): on a desk they stand wide (ui/Drawer.tsx `wideDrawer`). */
   readonly wide?: readonly string[];
   /**
+   * Those of them that take the whole page, as the act's map does: on a desk a strip of the page stays in sight round them.
+   * By their names, each stands in the shell's frame, and its room is ui/Drawer.tsx `fullDrawer`; where a game says the
+   * place (design px), a drawing stands there alone, with nothing of the shell's round it. Null where it does not take the
+   * page (`box.form`: a map that does so only on a phone): it is a drawer like the others there.
+   * (`length` tells it from a list of names, which has a `map` of its own: the `box` of a drawer called so had no type.)
+   */
+  readonly full?: readonly string[] | (Readonly<Record<string, (box: DesignBox) => Rect | null>> & { readonly length?: never });
+  /**
+   * The corner at the top right of every page of a run: deck, map, wiki, menu, in this order (the owner, 2026-12-24:
+   * app/corner.ts), made of ui/Corner.tsx's signs in the game's own drawing. The shell lays it over every page of a run and
+   * over an open drawer, the game leaves the four out of its own bar, and ui/RunBar.tsx keeps its place free. The keys D
+   * and M press the first two. Absent: the bar has the shell's two at its end, as before, and no key opens a drawer.
+   */
+  readonly corner?: View<G>;
+  /**
    * How wide a drawer of the game's is, px of the page, where what it holds asks for more than the shell's width: a list
    * of cards read whole, with the one pointed at large beside it. Null or absent: the shell's (`wide`, ui/Drawer.tsx `drawerWidth`).
    */
@@ -479,9 +494,9 @@ export type Views<G extends GameShape> = {
    * look at the fourth game, 2026-12-21: its last boss lost a fifth of his health behind the card before him.)
    * `says`: what a screen reader hears while it stands there, in place of the step's own lines, which it hears once the
    * panel is gone. (A player's run of the same game, 2026-12-22: every line of a scene was read out before its first
-   * page was shown.)
+   * page was shown.) `bar`: it leaves the run bar's place in sight, and the corner (`corner`) stays live over it.
    */
-  over(model: ModelOf<G>): { readonly name: string; readonly view: View<G>; readonly holds?: true; readonly says?: readonly string[] } | null;
+  over(model: ModelOf<G>): { readonly name: string; readonly view: View<G>; readonly holds?: true; readonly says?: readonly string[]; readonly bar?: true } | null;
   /**
    * Whether a step's replay waits for the scene now: a fight that opens only once its foes are seen (`Waiting`). Absent:
    * it never does.
