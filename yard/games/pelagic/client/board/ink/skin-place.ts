@@ -7,6 +7,7 @@ import type { Pt } from "../measure.ts";
 import { TAU, clamp, lerp, smooth } from "../measure.ts";
 import type { Act } from "../../../skin/palette.ts";
 import { p as C } from "../../../skin/palette.ts";
+import { FACE } from "../../../skin/type.ts";
 import { sign } from "../skin-paint.ts";
 import { eyesOf, IN_INK, PAD, ghostly } from "../skin-cloud.ts";
 
@@ -213,4 +214,43 @@ export function choice(g: G, act: Act, c: Colour, at: Pt, r: number, on: number,
   }
   g.restore();
   emblem(g, act, c, at, k * lerp(0.92, 0.7, drop), clock, alpha * lerp(0.9, 1, clamp(on + 0.4)));
+}
+
+/**
+ * What a card in her arm gives, on its face: its colour's sign, `r` round, and its number. `done`: how much of the ink is
+ * there, and so of the sign; the rest is a shade of it. `on`: how lit it is.
+ */
+export function tag(g: G, act: Act, c: Colour, at: Pt, r: number, says: string, o: { readonly on: number; readonly done: number }, alpha: number, clock: number): void {
+  if (alpha < 0.02) return;
+  const { on, done } = o;
+  const [px, high] = [r * 1.15, r * 1.7];
+  g.save();
+  g.font = `800 ${px}px ${FACE}`;
+  g.textAlign = "left";
+  g.textBaseline = "middle";
+  // As wide as the widest of them, so that three stand as a column.
+  const w = g.measureText("0/0").width;
+  const all = 2 * r + w + px * 0.42;
+  const left = at.x - all / 2;
+  g.globalAlpha = alpha;
+  g.beginPath();
+  g.roundRect(left, at.y - high / 2, all, high, high / 2);
+  g.fillStyle = C.ink;
+  g.fill();
+  g.strokeStyle = on > 0.5 ? C.foam : IN_INK[c];
+  g.lineWidth = high * lerp(0.06, 0.1, on);
+  g.stroke();
+  g.globalAlpha = alpha * lerp(0.62, 1, done);
+  g.fillStyle = C.foam;
+  g.fillText(says, left + 2 * r + (w - g.measureText(says).width) / 2, at.y + px * 0.04);
+  g.restore();
+  const q = { x: left + r * 0.86, y: at.y };
+  if (done > 0.98) return choice(g, act, c, q, r, 0.6 * on, 1, alpha, clock);
+  choice(g, act, c, q, r, 0, 1, alpha * 0.45, clock);
+  g.save();
+  g.beginPath();
+  g.rect(q.x - 2 * r, q.y + 1.25 * r - 2.5 * r * done, 4 * r, 2.5 * r * done + r);
+  g.clip();
+  choice(g, act, c, q, r, 0.6 * on, 1, alpha, clock);
+  g.restore();
 }

@@ -17,7 +17,7 @@ import type { Action, CardDef, CardFaceView, CardId, HubView, Observation } from
 import { mechCardHead, mechCardText, relicsOffered, tierMark } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, Rect, Send, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE, pressRoom } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -36,6 +36,7 @@ import { frame, spots } from "../skin/unknowns/frame.ts";
 import { Won } from "./later.tsx";
 import { RunBar, lostNow } from "./bar.tsx";
 import { faceOf } from "./cards.tsx";
+import { ComesWith, comesSaid, comesWith } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
 import { fallPayload, stepOf } from "./hub.ts";
 import { LINE_W, PHONE_LINE_W } from "./frame.ts";
@@ -452,18 +453,23 @@ export function Hung(props: { readonly id: string; readonly name: string; readon
 
 function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly size: Size; readonly returned: boolean }) {
   const c = props.c;
-  const tip = useCardTip(c.face);
+  const comes = comesWith(pageObs(useSnap().model as Model), c.face);
+  const tip = useCardTip(c.face, { also: comesSaid(comes) });
   // On a phone a tap on the card opens the card's own words, never a keyword's inside it (LN4012, the slice's fixer,
   // 2026-12-20: a tap on Pumice for sale opened "Vent"); its words are read whole on its face.
   const tips = useForm() !== "phone";
+  // Over the corner its price stands in; by what it costs in the great mouth on a phone, whose cards touch the page's top.
+  const corner = tips || c.over !== undefined;
+  const badge = comes.length === 0 ? null : <ComesWith all={comes} size={tips ? 20 : 15} />;
   return (
     <span className="col" data-offered="" {...(props.returned ? { "data-returned": "" } : {})} {...(c.short === true ? { "data-short": "", ...whyNot(c.lacks) } : {})} {...(c.over === undefined ? {} : { "data-rises": "" })} style={{ alignItems: "center", gap: 4, ...c.over?.rises }}>
       <ActionButton actionKey={c.key} tip={tip} style={{ padding: c.over === undefined ? 0 : `${c.over.high}px 0 0`, position: "relative", border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         {c.over?.who}
+        {corner && badge !== null && <span style={{ position: "absolute", left: 0, top: (c.over?.high ?? 0) - (tips ? 30 : 23), zIndex: 2 }}>{badge}</span>}
         {/* No kind word: the head says the kind (cards.tsx); a word on the face too was the template's double. */}
         <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
       </ActionButton>
-      {c.under}
+      {corner || badge === null ? c.under : <span className="row" style={{ gap: 8 }}>{c.under}{badge}</span>}
     </span>
   );
 }

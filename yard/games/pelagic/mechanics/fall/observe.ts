@@ -283,8 +283,8 @@ export type FallView = {
   readonly mana: ManaPool;
   /** The mana she may spend now. */
   readonly manaNow: number;
-  /** Her ink: how many cards this one takes, whether it is done this turn, the inks of this fight, and what each colour's cloud does. */
-  readonly ink: { readonly takes: number; readonly done: boolean; readonly inks: number; readonly does: Readonly<Record<Colour, string>> };
+  /** Her ink: how many cards this one takes, whether it is done this turn, the inks of this fight, what a card of each colour does in it, and the number of that: the part of a strike it leaves, the ghost's body, what a kin takes or, where none stands, the hunter. */
+  readonly ink: { readonly takes: number; readonly done: boolean; readonly inks: number; readonly does: Readonly<Record<Colour, string>>; readonly gives: Readonly<Record<Colour, string>> };
   readonly kept: readonly KeptView[];
   /** Every trick in her hand costs nothing now, and only the next she plays will have. */
   readonly nextFree: NextFree;
@@ -738,6 +738,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
   const { proposed, orders } = shownOrders(es, s);
   const followers = [...s.followers].sort((a, b) => a.joined - b.joined).map((f, i) => followerView(es, s, f, i, perRow, orders));
   const met = kinBlocks(es, s, orders);
+  const kin = kinViews(es, s, met);
   const named = (uid: number): string => cardNamed(es, uid);
   const end = proposed === null ? null : endAhead(es, proposed);
   const strikes = strikesOn(es, s, orders);
@@ -752,7 +753,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     ...purseOf(es, s),
     laysEach: laysEach(es, s),
     stones: { n: s.stones.n, colours: s.stones.colours, wait: s.stones.n > 0 && s.stones.colours === null },
-    ink: { takes: inkTakes(es, s), done: s.ledger.turn.inked > 0, inks: s.ledger.fight.inks, does: { glow: "Dazzles every foe: the hunter's kin do nothing this turn, and one of the hunter's strikes is halved", drift: `a 0/${t.ink.ghost} ghost joins you, to guard`, heat: `each of the hunter's kin takes ${t.ink.kin}, and the hunter ${t.ink.hunter}` } },
+    ink: { takes: inkTakes(es, s), done: s.ledger.turn.inked > 0, inks: s.ledger.fight.inks, does: { glow: "Dazzles every foe: the hunter's kin do nothing this turn, and one of the hunter's strikes is halved", drift: `a 0/${t.ink.ghost} ghost joins you, to guard`, heat: `each of the hunter's kin takes ${t.ink.kin}, and the hunter ${t.ink.hunter}` }, gives: { glow: "½", drift: `0/${t.ink.ghost}`, heat: `${kin.length > 0 ? t.ink.kin : t.ink.hunter}` } },
     kept: s.kept.map((k) => {
       const fc = cardOf(game, idOf(k.key) as never);
       const face = fc === null ? null : faceAt(fc, k.tier);
@@ -766,7 +767,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     misses: s.flags["turn.miss"] ?? 0,
     handLimit: handLimit(game, es.run),
     hunter: hunterView(es, s),
-    kin: kinViews(es, s, met),
+    kin,
     grown: Object.fromEntries(Object.entries(s.foes).flatMap(([uid, f]) => (f.growth > 0 ? [[uid, f.growth]] : []))),
     arrivals: arrivalsOf(es, s),
     strikes: strikes.map((x) => ({ ref: x.ref, foe: Number(x.foe), says: strikeName(x.ref, es), n: x.hidden === true ? null : x.amount, flags: x.flags as readonly HitFlag[], guards: orders.flatMap((o) => (o.guards === x.ref && followers.some((f) => f.id === o.follower) ? [o.follower] : [])), pulls: pulls(x) })),

@@ -61,11 +61,11 @@ const SAYS = new Map<string, string>();
 /**
  * The tooltip of a card that is read: what its own words mean, under its name; none for one with no such word, but held
  * (a right click, a finger) with the way to its page. `title`: what a press on it does, where the page does not show that.
- * `small`: its face is too small to read, and its words come first. `why`: why it does nothing now, where it has no such words: a press on it says that too. `extra`: what is drawn under them.
+ * `small`: its face is too small to read, and its words come first. `why`: why it does nothing now, where it has no such words: a press on it says that too. `also`: what comes with it. `extra`: what is drawn under them.
  */
-export function useCardTip(card: { readonly card: string; readonly name: string; readonly text: string }, o: { readonly title?: string; readonly small?: boolean; readonly why?: string; readonly extra?: TipExtra } & Pick<NonNullable<Parameters<typeof useTip>[1]>, "focusOpens" | "focusable" | "acts" | "hovers"> = {}): TipProps {
-  const { title, small = false, why = "", extra, ...opts } = o;
+export function useCardTip(card: { readonly card: string; readonly name: string; readonly text: string }, o: { readonly title?: string; readonly small?: boolean; readonly why?: string; readonly also?: string; readonly extra?: TipExtra } & Pick<NonNullable<Parameters<typeof useTip>[1]>, "focusOpens" | "focusable" | "acts" | "hovers"> = {}): TipProps {
+  const { title, small = false, why = "", also = "", extra, ...opts } = o;
   const own = ownWords(useTerms(), card.text);
-  const line = [small ? card.text : "", own || why].filter((x) => x !== "").join("\n");
+  const line = [small ? card.text : "", own || why, also].filter((x) => x !== "").join("\n");
   return useTip({ title: title ?? card.name, line, extra: { key: "", node: null, wide: WIDE, ...extra } }, { hovers: line !== "" || title !== undefined, ...opts, page: THING.card(card.card) });
 }

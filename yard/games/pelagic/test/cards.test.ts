@@ -207,9 +207,9 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["grenadier"], hand: ["cleaner-shrimp+"] }, (w) => w.cast("cleaner-shrimp+", { name: ["grenadier"] }).end([["grenadier", "s>h"]]), { dealt: 4 }]],
   },
   "comb-jelly": {
-    // When it joins, gain 1 mana of any colour for each that joined this turn. (Two fry, a jelly: 3. The run costs 2, she costs 2.)
+    // When it joins, gain 1 mana of any colour for each that joined this turn, counting itself. (Two fry, a jelly: 3. The run costs 2, she costs 2.)
     plain: [[{ hand: ["spawning-run", "comb-jelly"] }, (w) => w.cast("spawning-run").cast("comb-jelly"), { paid: 2 + 2 - 3 }]],
-    // When it joins, gain 1 mana of any colour for each follower that joined or sank this turn. (One fry sank for 2 mana.)
+    // When it joins, gain 1 mana of any colour for each follower that joined or sank this turn, counting itself. (One fry sank for 2 mana.)
     practised: [[{ floor: ["fry"], hand: ["let-go", "comb-jelly+"] }, (w) => w.cast("let-go", { name: ["fry"] }).cast("comb-jelly+"), { paid: 2 + 2 - 2 }]],
   },
   "spawn-and-die": {
@@ -1269,7 +1269,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["krill", "rockfish"], hand: ["megamouth"] }, (w) => w.cast("megamouth"), { floor: ["krill 2/2", "rockfish 3/3", "megamouth 4/5"], paid: 5 }],
       [{ floor: ["krill"], hand: ["megamouth"] }, (w) => w.cast("megamouth", { young: true }), { floor: ["krill 1/1", "megamouth 1/1"], paid: 1 }],
     ],
-    // Young 3. When it joins, your others each grow 1 for each that joined this turn. (It joined too.)
+    // Young 3. When it joins, your others each grow 1 for each that joined this turn, counting itself. (It joined too.)
     practised: [[{ floor: ["rockfish"], hand: ["megamouth+"], turn: { joined: 2 } }, (w) => w.cast("megamouth+"), { floor: ["rockfish 5/5", "megamouth 4/5"] }]],
   },
   "sixgill-shark": {
@@ -1781,7 +1781,7 @@ describe("a count beside its words", () => {
       return mechTextNow(w.es, uid, game.rules.mechanics.defining.cardText!(game, def, 0)!);
     });
     expect(said).toEqual([
-      "When it joins, gain 1 mana of any colour for each that joined this turn (3 now).",
+      "When it joins, gain 1 mana of any colour for each that joined this turn (3 now), counting itself.",
       "Rise. When it joins, draw a card for each time it joined this fight (1 now).",
     ]);
   });

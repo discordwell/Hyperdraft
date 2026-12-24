@@ -13,7 +13,7 @@
 
 import type { Game, Op } from "../../../packages/core/src/index.ts";
 import { opsIn } from "../../../packages/core/src/index.ts";
-import type { GameTerm, GameTerms, OwnPage, Ref, TermKind } from "../../../packages/wiki/src/registry.ts";
+import type { GameTerm, GameTerms, Ref, TermKind } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
@@ -27,6 +27,7 @@ import { cardQuestions } from "../wiki/cards.ts";
 import { keepsakeQuestions } from "../wiki/keepsakes.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { DECK_CARDS, game } from "./index.ts";
+import { OWN_PAGES } from "./own-pages.ts";
 import { MARK_SAID } from "./statuses.ts";
 import { TERM } from "./term-ids.ts";
 
@@ -290,9 +291,9 @@ export function termsOf(g: Game): GameTerms {
       "A tired follower is rested again as your turn starts, and a tired kin as the hunt's turn starts.",
     ], "tapped wears"),
     row(TERM.quick, "Quick", "keyword", ["Quick"], "It can strike, eat and Act on the turn it joins.", [], "quick new"),
-    row(TERM.young, "Young N", "keyword", ["Young"], `You can cast it for ${t.young} mana. It is then a 1/1 with no words until it has eaten N food.`, [
+    row(TERM.young, "Young N", "keyword", ["Young"], `You can cast it for ${t.young} mana as a 1/1. Until it has eaten N food it does nothing its card says, not even as it joins.`, [
       `A Young follower can be cast whole for its cost, or small for ${t.young} mana.`,
-      "Once a Young one has eaten enough it has its full body and words, and it joins.",
+      "Once a Young one has eaten enough it has its full body and words, and it joins: what its card does as it joins, it does then.",
     ], "young fed"),
     ...(printed(g, "guest") ? [row(TERM.guest, "Guest", "keyword", ["Guest", "guests?"], "Play it on to one of your followers, and the two are one creature with both bodies. Or play it by itself.", ["A guest takes no place on your floor.", `A follower carries ${numberWord(t.guests)} guests at most.`, "When its host leaves, a guest stands by itself, unhurt."], "guest")] : []),
     row(TERM.shoal, "Shoal", "keyword", ["Shoal"], "When it strikes, it has +1 power for each other follower that strikes this turn.", ["Shoal adds power for that strike alone."], "shoal"),
@@ -339,6 +340,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.heat, "Heat", "term", ["Heat"], `The colour of damage that passes the hunter's kin. In the ink it scalds each of them for ${t.ink.kin} and the hunter for ${t.ink.hunter}.`, [], "ink-heat"),
     row(TERM.ink, "Ink", "term", ["inks?", "inked", "inking", "Ink"], "Once a turn, give Maren cards: Glow stops the hunter's kin, Heat burns them, Drift makes a guard.", [
       "The first ink of a fight takes one card, the second two, and so on.",
+      "Two cards of one colour in an ink do twice what that colour does.",
       "The cards you ink with go to your spent pile.",
       "A card of no colour does in the ink what the colour you pick does.",
     ], "ink ink-colours"),
@@ -364,13 +366,8 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.unknown, "Unknown", "term", ["Unknowns?"], stop.unknown, ["An Unknown hides no cost, and a way you cannot pay for is not shown."], "stop-unknown"),
     row(TERM.kit, "The kit", "term", ["the kit"], "Those you met on the way. They stand with you in the last fight.", ["The kit joins as the last fight opens, as many as your floor has places for.", "The rest of the kit joins as places come free."], ""),
   ];
-  // What a sign or a place of the page is, that no text of the game's names: a page, and no word marked in a sentence.
-  const pages: OwnPage[] = [
-    { id: "health", title: "Health", text: "What Maren has left. Every strike that nobody guards against takes it, and when it is gone the run is over.\nIt carries over from fight to fight. A Rest heals it.", asks: ["health", "hp", "life", "heal", "hit points"] },
-    { id: "boss", title: "Boss", text: "The hunter at the foot of an act's map, which every way down leads to. Win, and you go down to the next act.\nAn act can have more than one boss, and each run meets one of them.\nIts own rule changes its turns once in the fight.", asks: ["boss", "bosses", "last fight", "end of the act"] },
-  ];
   const gone = (rule: string | undefined): boolean => rule !== undefined && idle.has(rule.slice(FALL.length + 1));
-  return { game: "pelagic", terms: terms.flatMap((x) => (gone(x.rules[0]) ? [] : [{ ...x, rules: x.rules.filter((id) => !gone(id)) }])), pages, names: thingNames(g), questions: { ...QUESTIONS, ...cardQuestions(DECK_CARDS), ...keepsakeQuestions(g) } };
+  return { game: "pelagic", terms: terms.flatMap((x) => (gone(x.rules[0]) ? [] : [{ ...x, rules: x.rules.filter((id) => !gone(id)) }])), pages: OWN_PAGES, names: thingNames(g), questions: { ...QUESTIONS, ...cardQuestions(DECK_CARDS), ...keepsakeQuestions(g) } };
 }
 
 /** Pelagic's terms, read from the pack. */
