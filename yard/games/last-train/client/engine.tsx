@@ -26,6 +26,7 @@ import {
   cloneState,
   foldEvents,
   gameForRun,
+  intentNow,
   legalAction,
   mechActProblem,
   newRun,
@@ -312,6 +313,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   const then: TrainCtx = { ...ctx, s: { ...ts, cars: { ...ts.cars, ...Object.fromEntries(ts.laid.map((l) => [at(l.flatcar), l.card])) } } };
   const ahead = (lever: Lever) => (legal.some((l) => l.key === endKey(lever)) ? turnAhead(g, s.inner, payloadOf({ lays: [], lever })) : null);
   const [highball, wide] = [ahead("highball"), ahead("wide")];
+  const struck = o.screen.enemies.flatMap((e) => (e.intent?.nothing === "falls" ? [[String(e.uid), intentNow(es, e.uid)!] as const] : []));
   const fight: FightObs = {
     train,
     ash: (o.screen.mech?.[ASH] ?? null) as unknown as AshView | null,
@@ -330,6 +332,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     ...(third === null || third === 3 ? {} : { third }),
     ...(took.length === 0 ? {} : { took }),
     ...(train.seesTwo ? { after: movesAfter(g, s.inner) } : {}),
+    ...(struck.length === 0 ? {} : { struck: Object.fromEntries(struck) }),
   };
   // Any other end of the turn (a card held over a carriage, a foe or the ground), and what a card held is about there, is
   // read when the page asks for it, from this state.

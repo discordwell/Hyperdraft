@@ -10,7 +10,7 @@
 
 import { expect } from "vitest";
 import type { CardUid, Difficulty, ExampleSetup, GameState, Json, StopKind } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deckCards, initialRun, legalAction, legalActions, makeMap, newRun, observe, seed, standOnStop } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deckCards, initialRun, legalAction, legalActions, makeMap, newRun, observe, seed, standOnStop, step } from "../../../../packages/core/src/index.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { FOES, PRESS, RATTLED, STRENGTH, startOf } from "../../content/foes.ts";
@@ -499,15 +499,18 @@ export const PROOFS: Proofs = {
   },
   "turn-left": {
     says: "fact",
-    shows: `With a Headbutt coupled the Drovers' second number is ${BUTT} below their health, which is what they have after the next pass. With ${BUTT} health left they are under the skull, and the pass wins the fight.`,
+    shows: `With a Headbutt coupled the Drovers' second number is ${BUTT} below their health, which is what they have after the next pass. With ${BUTT} health left they are under the skull with their move as it stands, and it lands before the pass wins the fight. With the Headbutt only just laid the train fells them as the turn ends: the same skull, their whole move struck out, and nothing lands.`,
     run: async () => {
+      const standing = (s: GameState, hp: number): GameState => {
+        if (s.screen.screen !== "encounter") throw new Error("the Headbutt won the fight");
+        const { enc } = s.screen;
+        return { ...s, screen: { ...s.screen, enc: { ...enc, enemies: enc.enemies.map((e) => ({ ...e, hp })) } } };
+      };
       const fought = (hp: number): GameState => {
         const s = buildExampleState(game, fightOf("a3_drovers", DROVE, [c("Head", "headbutt"), ...spare(9)]));
         if (s.screen.screen !== "encounter") throw new Error("the Drovers' fight has no fight");
         const { state: laid } = take(s, `endTurn:${s.screen.enc.piles.hand[0]!.uid}@1,${s.screen.enc.piles.hand[1]!.uid}@2`);
-        if (laid.screen.screen !== "encounter") throw new Error("the Headbutt won the fight");
-        const { enc } = laid.screen;
-        return { ...laid, screen: { ...laid.screen, enc: { ...enc, enemies: enc.enemies.map((e) => ({ ...e, hp })) } } };
+        return standing(laid, hp);
       };
       const ended = (s: GameState): GameState => take(s, "endTurn:").state;
       const well = fought(50);
@@ -515,8 +518,21 @@ export const PROOFS: Proofs = {
       const next = ended(well);
       expect(next.screen.screen === "encounter" && next.screen.enc.enemies[0]!.hp).toBe(50 - BUTT);
       const low = fought(BUTT);
-      expect((await signsOf(low)).left(1)).toEqual({ n: 0, skull: true });
-      expect(ended(low).screen.screen).not.toBe("encounter");
+      const under = await signsOf(low);
+      expect(under.left(1)).toEqual({ n: 0, skull: true });
+      expect(under.next(1).filter((x) => x.struck)).toEqual([]);
+      const won = ended(low);
+      expect([won.screen.screen === "encounter", won.run.hp < low.run.hp]).toEqual([false, true]);
+      // Laid and not coupled yet, it hits as the turn ends, before they act.
+      const dealt = standing(buildExampleState(game, fightOf("a3_drovers", DROVE, [c("Head", "headbutt"), ...spare(9)])), BUTT);
+      const laid = step(game, dealt, { t: "mech", id: TRAIN, payload: "lay:1@1" });
+      if (!laid.ok) throw new Error(laid.rejected.reason);
+      const first = laid.state, gone = await signsOf(first);
+      expect(gone.left(1)).toEqual({ n: 0, skull: true });
+      expect(gone.next(1).length).toBeGreaterThan(0);
+      expect(gone.next(1).filter((x) => !x.struck)).toEqual([]);
+      const freed = ended(first);
+      expect([freed.screen.screen === "encounter", freed.run.hp < first.run.hp]).toEqual([false, false]);
     },
   },
   "turn-last-foe": {

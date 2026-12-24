@@ -52,6 +52,7 @@ import { Heap } from "./coal.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { LEVER } from "./layout.tsx";
 import { CONTROL, FALLS_HOME_MS, WIDE_STOP_MS } from "./shape.tsx";
+import type { Fell } from "./table.tsx";
 import { LEVER_HEARD, takesNone } from "./touch.ts";
 import { LEVER_GRIP } from "./words.tsx";
 
@@ -76,8 +77,8 @@ export type NotchFace = {
   readonly burns: number;
   /** What the pull gives in all (ahead.tsx `givesInAll`): none on End turn, and while nothing is forecast. */
   readonly gives: readonly Given[];
-  /** Who falls by it, a sign for each (table.tsx `fellsOf`). */
-  readonly fells: readonly string[];
+  /** Who falls by it (table.tsx `fellsOf`). */
+  readonly fells: readonly Fell[];
   /** How many carriages it sets alight. */
   readonly lights: number;
   /** Its words when it is pointed at. */
@@ -462,9 +463,10 @@ function Burns(props: { readonly notch: Notch; readonly n: number }) {
 
 /** Where the middle of a notch's marks stands on its rim, in degrees: Highball's clear of UNDO, whose corner is at 42. */
 const FELLS_AT = { end: 25, highball: 53, wide: 76 } as const;
-/** Who falls by a pull, stamped on the notch's rim: the mark that stands on the foe himself, one for each; where they are more than there is room for, one of a kind and how many. */
-function Fells(props: { readonly notch: Notch; readonly fells: readonly string[]; readonly poor: boolean; readonly phone: boolean }) {
-  const { notch, fells, phone } = props;
+/** Who falls by a pull, stamped on the notch's rim: the mark that stands on the foe himself, one for each, and its own for one who fights on; where they are more than there is room for, one of a kind and how many. */
+function Fells(props: { readonly notch: Notch; readonly fells: readonly Fell[]; readonly poor: boolean; readonly phone: boolean }) {
+  const { notch, phone } = props;
+  const fells = props.fells.map((how) => (how === "then" ? "then" : "falls"));
   const half = phone ? 15 : 11.5;
   // On a phone nothing of it reaches past the lever's press room.
   const r = phone ? LEVER.press - half : RIM[notch] + 6 - half;

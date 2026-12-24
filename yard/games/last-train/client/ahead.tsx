@@ -226,21 +226,24 @@ export function daisyAfterLine(a: TurnAhead | null, fitting: (key: string) => st
 /** Whether her train fells a foe this turn; one that leaves (the house her train runs into) is not felled. */
 export const fells = (a: TurnAhead | null, uid: number): boolean => ["before", "after"].includes(a?.foes[String(uid)]?.falls ?? "");
 
-/** Whether a foe never acts this turn: it falls first. */
-export const neverActs = (a: TurnAhead | null, uid: number): boolean => a?.foes[String(uid)]?.falls === "before";
-
 /**
- * The move of a foe the train fells only after it has struck: the skull last in the row of its signs, behind the arrow of
- * what is to come. Regression (a player's run, 2026-12-23): "11, 1 and a skull" was read as 1 lost, where 11 came: the
- * skull stood right of the Strength's 1 as if it were its sign. One felled before it can act has the skull on its body and no move (fight.tsx `FallsMark`).
- * Regression (a player's run, 2026-12-23): both had the skull on the body, and she took 3 from a foe she held for dead.
- * The house her train runs into has it too. Regression (a player's look, 2026-12-24): with that alone left, ending the
- * turn won the fight, and nothing on the page said so.
+ * The move of a foe that falls this turn: struck out and gray where it falls before it can act, for none of it comes, and as
+ * it stands where it acts first, for all of it does. The skull on its body says that it falls (fight.tsx `FallsMark`), and is
+ * the same for both. The house her train runs into is one that acts first.
+ * 2026-12-24, asked for: "its blow is what should change: struck out, gone gray. Then nobody needs to compare skulls". Regressions
+ * (three players' runs, 2026-12-23 and 24): one that fell first had no move over it and the other a second skull behind an
+ * arrow, which read as the same skull; and before that she took 3 from a foe with a skull she held for dead.
  */
-export function strikesFirst<C extends Omit<IntentChip, "tip">>(chips: readonly C[], a: TurnAhead | null, uid: number): readonly (C | IntentChip)[] {
-  const falls = a?.foes[String(uid)]?.falls;
-  if (falls !== "after" && falls !== "leaves") return chips;
-  return [...chips, { glyph: "then-falls", n: null, times: 1, tip: falls === "leaves" ? "You run into it, and then it is gone." : goesBroke(a, uid) ? "She can't pay, and she falls." : burstsIn(a, uid) ? "It bursts, and then it falls." : "It does this first, and then your train fells it." }];
+export function asItFalls<C extends Omit<IntentChip, "tip"> & { readonly tip?: string }>(chips: readonly C[], a: TurnAhead | null, uid: number): readonly C[] {
+  const falls = a?.foes[String(uid)]?.falls ?? null;
+  if (falls === null) return chips;
+  const says =
+    falls === "before" ? "It falls before it can act."
+    : falls === "leaves" ? "You run into it, and then it is gone."
+    : goesBroke(a, uid) ? "She can't pay, and she falls."
+    : burstsIn(a, uid) ? "It bursts, and then it falls."
+    : "It does this first, and then your train fells it.";
+  return chips.map((c) => ({ ...c, ...(falls === "before" ? { misses: true as const } : {}), ...(c.tip === undefined ? {} : { tip: `${c.tip}\n${says}` }) }));
 }
 
 /** A count's number then, where it changes: the Heat, the Drag. "?" where the turn does not say. */

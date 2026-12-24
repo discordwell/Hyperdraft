@@ -520,14 +520,17 @@ export function becomes(turn: TurnAhead | null, uid: number, kind: string): Turn
   return next === undefined || turn?.foes[String(uid)]?.falls == null ? null : (turn.arrives.find((x) => x.key === next) ?? null);
 }
 
+/** How a foe falls by a turn's end (`fellsOf`). */
+export type Fell = "before" | "after" | "then";
+
 /**
- * Who falls by a turn's end, a sign each, in the order they stand: the skull for one that never acts, the skull behind an
- * arrow for one that acts first and for the house she runs into (ahead.tsx `strikesFirst`), and its own for one that falls and fights on.
+ * Who falls by a turn's end, in the order they stand: before it can act, once it has acted (the house she runs into too), or
+ * to fight on.
  */
-export const fellsOf = (turn: TurnAhead | null, foes: readonly { readonly uid: number; readonly kind: string }[]): readonly string[] =>
+export const fellsOf = (turn: TurnAhead | null, foes: readonly { readonly uid: number; readonly kind: string }[]): readonly Fell[] =>
   foes.flatMap(({ uid, kind }) => {
     const falls = turn?.foes[String(uid)]?.falls ?? null;
-    return falls === null ? [] : [becomes(turn, uid, kind) !== null ? "then" : falls === "before" ? "falls" : "then-falls"];
+    return falls === null ? [] : [becomes(turn, uid, kind) !== null ? "then" : falls === "before" ? "before" : "after"];
   });
 
 /**

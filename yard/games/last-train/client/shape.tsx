@@ -176,6 +176,8 @@ export type FightObs = {
   readonly foes: Readonly<Record<string, FoeData | null>>;
   /** Each foe's move after the one it shows (forecast.ts `movesAfter`), while something lets the player see two; absent otherwise. */
   readonly after?: Readonly<Record<string, IntentView>>;
+  /** The move of each foe that falls before it can act if the turn is only ended, as it would land: the pack's own view of it has no number left. Absent with none. */
+  readonly struck?: Readonly<Record<string, IntentView>>;
 };
 
 export type LtObs = {
@@ -587,7 +589,7 @@ export const GLYPHS = [
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
   "air", "pricks", "twice", "mends", "mad", "then", "house", "bursts", "beside", "moon-dark", "moon-half", "moon-full",
   // the turn as it is laid out (ahead.tsx)
-  "falls", "then-falls", "later", "aim", "light", "in-the-way", "play-line", "move",
+  "falls", "later", "aim", "light", "in-the-way", "play-line", "move",
   // Rattled, on a foe's plate by the status's id
   "shaken",
   // the chart
