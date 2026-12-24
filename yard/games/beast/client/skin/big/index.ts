@@ -4,10 +4,11 @@ import { scp2006 } from './scp_2006.ts';
 import { oldAI } from './scp_079.ts';
 import { spider } from './spider.ts';
 import { part } from './scp_3125.ts';
+import { unlocked } from './gate_two.ts';
 
 /**
  * The big, well-known SCPs as they are being made anew (2026-12-24), a file each, by the key behind `enemy/` and `beast_`
  * (`scp_096`, `a3_scp_682`). cast.ts reads this list last: a line here stands in the place of the figure's first builder,
  * which goes from its own file then.
  */
-export const BIG: Readonly<Record<string, Build>> = { a2_scp_914: clockworks, scp_2006: scp2006, scp_3125: part, a3_spider: spider, a3_scp_079: oldAI };
+export const BIG: Readonly<Record<string, Build>> = { a3_gate_two: unlocked, a2_scp_914: clockworks, scp_2006: scp2006, scp_3125: part, a3_spider: spider, a3_scp_079: oldAI };

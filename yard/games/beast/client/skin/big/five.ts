@@ -110,29 +110,29 @@ export const FINGERS = [
 export const fingerAt = (k: number, side: number): { readonly root: V3; readonly turn: number; readonly half: number } => { const f = FINGERS[k]!; return { root: [side * f.at[0], f.at[1], 0], turn: side * f.turn, half: f.long * .5 }; };
 /**
  * A hand down from its wrist, the back of it at +z, `side` 1 with its thumb at +x: the wrist, the fan of its bones under the
- * skin, the knuckles, five fingers with three joints each and a nail. `hand`, `wrist` and `fingers` are the bones it hangs on.
+ * skin, the knuckles, five fingers with three joints each and a nail. `hand`, `wrist` and `fingers` are the bones it hangs on; `full`: how much thicker than bones it is, as a glove, in the colour `tone`.
  */
-export function hand(cut: Cut, side: number, hand_: number, wrist: number, fingers: readonly (readonly [root: number, half: number])[], { rows = 9, cols = 16, ring = 7, fine = 13, uv = [0, .9, 1, .1] as readonly [number, number, number, number] } = {}): void {
+export function hand(cut: Cut, side: number, hand_: number, wrist: number, fingers: readonly (readonly [root: number, half: number])[], { rows = 9, cols = 16, ring = 7, fine = 13, uv = [0, .9, 1, .1] as readonly [number, number, number, number], full = 1, tone = [1, 1, 1] as V3, coat = BONE } = {}): void {
   const palm = [[-2.6, .75, .75], [-.8, 1.1, 1.02], [1.2, 1.55, 1.25], [3.2, 2.3, 1.18], [5.2, 3.05, 1.12], [7, 3.25, 1.0], [8.5, 2.6, .7]] as const, here: number[] = [];
   cut.sheet(rows + 2, cols, (u, v) => {
     const t = clamp((u * (rows + 2) - 1) / rows), end = u === 0 || u === 1, y = 2.6 - 11.1 * t, a = v * 2 * PI, s = sin(a), c = cos(a);
     along(palm, -y, here);
-    const x = s * here[0]!, fan = step(1.5, 6, -y);
+    const x = s * here[0]! * (.5 + .5 * full), fan = step(1.5, 6, -y);
     // The bones of the hand stand out on its back like the ribs of a fan.
     let ribs = 0;
     for (const f of FINGERS.slice(1)) ribs = max(ribs, exp(-(((x - side * f.at[0] * (.35 + .65 * step(0, 7, -y))) / .42) ** 2)));
     const k = end ? 0 : 1;
-    return [k * x + side * .5 * step(.5, 3, -y) * (1 - step(4, 8, -y)), y, k * (c * here[1]! * (c < 0 ? .72 : 1) + max(0, c) * fan * (.62 * ribs - .24))];
-  }, (_u, _v, p) => { const k = step(1.8, -1, -p[1]); return [[hand_, 1 - k], [wrist, k]]; }, { uv, coat: BONE, tint: (_u, v, p) => { const back = cos(v * 2 * PI), k = 1 - .16 * step(5, 8, -p[1]) - (back < 0 ? .22 * -back : 0); return [k, k * .97, k * .95]; } });
+    return [k * x + side * .5 * step(.5, 3, -y) * (1 - step(4, 8, -y)), y, k * (c * here[1]! * full * (c < 0 ? .72 : 1) + max(0, c) * fan * (.62 * ribs - .24) / full)];
+  }, (_u, _v, p) => { const k = step(1.8, -1, -p[1]); return [[hand_, 1 - k], [wrist, k]]; }, { uv, coat, tint: (_u, v, p) => { const back = cos(v * 2 * PI), k = 1 - .16 * step(5, 8, -p[1]) - (back < 0 ? .22 * -back : 0); return [k * tone[0], k * .97 * tone[1], k * .95 * tone[2]]; } });
   FINGERS.forEach((f, n) => {
     const from = cut.points, [root, half] = fingers[n]!, l = f.long, girth = [[-.17 * l, .25, .25], [-.09 * l, .86, .8], [0, 1.2, 1.16], [.09 * l, 1.0, .96], [.27 * l, .76, .74], [.44 * l, .9, .86], [.5 * l, 1.02, .98], [.57 * l, .84, .8], [.68 * l, .68, .64], [.76 * l, .8, .72], [.83 * l, .72, .62], [.93 * l, .62, .5], [l, .3, .26]] as const;
     cut.sheet(fine, ring, (u, v) => {
       const down = mix(-.17 * l, l, u), a = v * 2 * PI, end = u === 0 || u === 1 ? 0 : 1;
       along(girth, down, here);
       const c = cos(a), pad = c < 0 ? .12 * step(.74 * l, .9 * l, down) : 0;
-      return [sin(a) * here[0]! * f.thick * end, -down, (c * here[1]! * (1 + pad) + (c > 0 ? .1 * step(.8 * l, .95 * l, down) : 0)) * f.thick * end];
+      return [sin(a) * here[0]! * f.thick * full * end, -down, (c * here[1]! * (1 + pad) + (c > 0 ? .1 * step(.8 * l, .95 * l, down) : 0)) * f.thick * full * end];
     }, (_u, _v, p) => { const k = step(-.06 * l, .06 * l, -p[1] - .5 * l); return [[root, 1 - k], [half, k]]; }, {
-      uv, coat: BONE, tint: (_u, v, p) => { const down = -p[1] / l, back = cos(v * 2 * PI), nail = back > .5 && down > .84 ? 1 : 0, crease = exp(-(((down - .5) / .03) ** 2)) + exp(-(((down - .76) / .025) ** 2)), k = 1 - .2 * crease * max(0, back) - .3 * step(.08, -.08, down) - .2 * max(0, -back) - .25 * nail; return [k, k * (nail > 0 ? .86 : .96), k * (nail > 0 ? .8 : .93)]; },
+      uv, coat, tint: (_u, v, p) => { const down = -p[1] / l, back = cos(v * 2 * PI), nail = full === 1 && back > .5 && down > .84 ? 1 : 0, crease = exp(-(((down - .5) / .03) ** 2)) + exp(-(((down - .76) / .025) ** 2)), k = 1 - .2 * crease * max(0, back) - .3 * step(.08, -.08, down) - .2 * max(0, -back) - .25 * nail; return [k * tone[0], k * (nail > 0 ? .86 : .96) * tone[1], k * (nail > 0 ? .8 : .93) * tone[2]]; },
     });
     const { root: at, turn } = fingerAt(n, side);
     cut.moved(from, new THREE.Matrix4().makeRotationZ(turn).setPosition(...at));
