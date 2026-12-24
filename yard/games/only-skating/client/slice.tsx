@@ -74,13 +74,13 @@ function slotPictures(slots: readonly EndingSlot[]): SeamPicture[] {
   });
 }
 
-/** The seam after act `from` as the pack places it, for a frame of it (facts.tsx `seam:<act>`). */
+/** The seam after act `from` as the pack places it, for a frame of it (facts.tsx `seam:<act>`): of a boss's scene and the one in its place for a run without him, his. */
 export function seamFromContent(from: number): readonly SeamPicture[] | null {
   const acts = game.content.acts;
   const ended = acts.find((a) => a.act === from);
   const next = acts.find((a) => a.act === from + 1);
   if (ended === undefined || next === undefined) return null;
-  return [...slotPictures(ended.closing ?? []), ...slotPictures(next.opening ?? [])];
+  return slotPictures([...(ended.closing ?? []), ...(next.opening ?? [])].filter((slot) => !slot[0].when.some((c) => c.cond === "boss" && !c.dealt)));
 }
 
 /** The gods' moments said over the stage (fight.tsx `saidLines`), by the debt's own event (types.ts `DEBT_EV`). */

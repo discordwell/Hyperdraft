@@ -9,7 +9,7 @@ Three bosses and two hard fights got a new idea: the Pay Wagon, Suet the Cook, L
 Velvet and the Receiver keep theirs, because it is right. Numbers are for Hard as the page shows them, with the act's level
 already in; Regular's stand beside them.
 
-**In the game:** the Pay Wagon, Suet, the Prizefighter, Lord Alabaster and a second way he fights, the Last Park and Old No. Their sections say what stands.
+**In the game:** the Pay Wagon, the Town Clock, Suet, the Prizefighter, Lord Alabaster and a second way he fights, the Last Park and Old No. Their sections say what stands.
 **Not yet:** the Huntsman, whose section is still a plan.
 
 Beside a number stands where it comes from. **Counted:** 28 whole runs of the careful player on Hard. **Tried:** the
@@ -91,10 +91,13 @@ one goes below it.
    place's thing as a glyph in `client/skin/spot-things.ts` if it is a new one; where its number is chalked in
    `client/spot-board.tsx` (`CHALKED`); how its blows sound in `client/beats.tsx` (`BOSS_MOVES`).
 6. His figure: a body in `client/skin/cast.ts` and his height in `client/skin/pictures.ts` and `client/table.tsx`
-   (`FOE_SCALE`), his name in the portraits of `client/skin/render/page.ts`.
+   (`FOE_SCALE`), his name in the portraits of `client/skin/render/page.ts`. If he is a thing and not a man, he is in
+   `staysPut` (`client/skin/below/names.ts`) and in `goesOver` if he falls as one piece, and in `BUILT` (`client/art.tsx`)
+   if he stood there before her.
 7. Pictures, from `yard/`: `client/skin/render/render.ts --only char.town_clock.idle,char.town_clock.attack,char.town_clock.hit`
-   kept as webp in `art-runs/yard-only-skating/final/vigil/`; then `client/skin/render/wiki.ts new` cuts out the one that
-   stands on the map (`foe.town_clock`) and his place's page (`place.a1-clock`).
+   kept as webp in `art-runs/yard-only-skating/final/vigil/`, the last two with a line each in its `.gitattributes`; then
+   `client/skin/render/wiki.ts town_clock,a1-clock` cuts out the one that stands on the map (`foe.town_clock`) and his
+   place's page (`place.a1-clock`).
 
 **A way Lord Alabaster fights** (`a3-deep`, `lord_deep`) has his name, his figure, his place and his story already:
 
@@ -183,6 +186,26 @@ Where the page led away from the plan: what a man will do is on him as a sign (a
 plates that makes before she takes it, so the Wagon's own bar doesn't show it as well. One number, in one place, is enough.
 Every LAND says the same of the men it leaves standing, because that is the choice each turn: three felled, or three plates.
 When the plates are what brings it down, both say **Down it goes**.
+
+## The Town Clock (`a1-clock`, the other boss of Act 1): built
+> **Every trick of hers moves its hand an hour. When her turn ends it strikes, and takes the hour out of her.**
+- **On the stage, before a card:** a black tower before the only gate, its lit face as wide as the tower, one thick hand at
+  one, and the hour written in the middle of it. Under the face an iron man with a hammer stands beside a bell.
+- **The rule:** each trick moves the hand one hour, and after twelve comes one. It is never set back: where a turn leaves it,
+  the next one begins. From turn 2 it strikes as her turn ends, whether she lands or rides: she loses the hour in health, on
+  Regular half of it, and Block doesn't stop it. A card that is no trick moves nothing. A landing that fells it comes first.
+- **It asks, each turn, for a number.** Everything else in the game says one more trick is better. Here the next trick costs
+  one more until twelve, and the one after that makes it one. So a small hand stops early or saves its Block, a big one goes
+  round, and both have to look at the clock before the first card.
+- **Turn 1 costs nothing.** Tried both ways by hand with three decks of Act 1's end: struck from turn 1 it took 3 to 5
+  health for an ordinary first hand, and nothing to do about it but play fewer tricks. That is a fee. Left alone, turn 1 is
+  where the hand is set: it stands at 3 to 5 as turn 2 begins, and that is already the question.
+- **Never a limit.** Twelve is the worst hour and one trick from the best one. Nothing says "up to twelve", and nothing ends
+  her turn: the clock in Slay the Spire that does is what this is not.
+- **What she sees as she plays:** the hand goes on and past a little, as a big hand does, the hour changes in its middle, and
+  the iron man's hammer goes up. LAND and RIDE ON both have the strike in them, because it comes with both.
+- **Its end:** it goes over like a tree, its hand running, and lies there with its face dark.
+- **To make it harder or easier:** its health, which is how many strikes there are.
 
 ## 2. Suet the Cook (`a2-boss`): built
 > **He's behind four pots. Land on one for its heat to tip it on them all.**
@@ -351,7 +374,8 @@ scene before it, the reward and the story are the ones of every way; his first l
   there with a ×2 on it, and every trick of that kind counts double. A card of two kinds brings two pieces down; one with no
   symbol, none. If the landing fells him, nothing falls.
 - **What he does himself:** nothing on turn 1, and 16 a turn from turn 2 on. All that comes is one number over his head: his
-  own blow and the pieces that have come loose. LAND and RIDE ON say the same number, because both end the turn.
+  own blow and the pieces that have come loose. LAND and RIDE ON say the same number, because both end the turn. He lets
+  the pieces go with his own move: if she takes his turn from him, those that came loose hang there until he has one.
 - **What she sees as she plays:** a card of a kind that still hangs says +20 in her hand, and under the pointer the piece
   turns red and his number says what it would be.
 - **Why:** he took the park apart because people wore it out. Whatever she skates, he drops on her, and then it is hers to
