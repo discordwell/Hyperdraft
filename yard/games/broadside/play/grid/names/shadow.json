@@ -46,7 +46,7 @@
     {"name": "rubble", "means": "Blocks of rock and ice. No shot goes through, and a torpedo stops at it and breaks one block, so a small ship of yours in it is safe from them. It stays there until you send it on, and goes along when the rubble moves. Into it and out of it each count as two spaces. A torpedo that the rubble comes over is lost. A great ship breaks it, and to swing into it costs her 2 hull."},
     {"name": "hull", "means": "What she can lose. At none she stops, and the fight is lost."}
   ],
-  "rubble": {"name": "Rubble", "text": ["No shot goes through it, and a small ship of yours in it is safe. To swing into it costs her 2 hull."], "drifts": "It moves a space at the end of every turn.", "comes": "He pushes ice in here this turn. It never lands on a ship, and where a great ship has gone it stays open."},
+  "rubble": {"name": "Rubble", "text": ["No shot goes through it, and a small ship of yours in it is safe from shots and torpedoes. To swing into it costs her 2 hull."], "drifts": "It moves a space at the end of every turn.", "comes": "He pushes ice in here this turn. It never lands on a ship, and where a great ship has gone it stays open."},
   "mass": {"name": "The dark mass", "text": ["Nothing goes through it.", "Inside the line a torpedo turns toward it when the turn ends, once, and a great ship that swings toward it swings at once."]},
   "ground": ["Rubble lies here and there.", "The rubble moves, a space every turn.", "A dark mass pulls at whatever comes near."],
   "notes": {

@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as rules from './rules.mjs'
 import { CARDS, PARTS } from './cards.mjs'
-import { FOES, cell } from './core.mjs'
+import { FOES, W, cell } from './core.mjs'
 import { board } from './lessons.mjs'
 import { rel } from './ships.mjs'
 import { RULE } from './ends/rake.mjs'
@@ -79,4 +79,11 @@ test('a Minelayer\'s mine goes off under a ship of hers that lies on it, goes ov
     assert.deepEqual(took(make, 'fighters', [0, 5], [0, 7], to(0, 7)), []); assert.deepEqual(took(make, 'corvette', [0, 5], [0, 8]), [])
   }
   assert.match(WORDS.theirMine.text, new RegExp(`\\b${lays}\\b`)); assert.match(WORDS.kinds.minelayer.text, new RegExp(`\\b${lays}\\b`))
+})
+
+test('rubble: a small ship of hers in it is safe from shots and torpedoes, as its box says, and a ship of his that goes to it strikes it', () => {
+  assert.match(WORDS.rubble.text.join(' '), /safe from shots and torpedoes/)
+  const lost = (hides, ...of) => { const s = match(), p = out(s, s, 'corvette', s, [0, 6], { on: hides ? 'here' : null }), [x, y] = cell(s, 0, 6); if (hides) s.rubble = [y * W + x]; for (const f of of) f(s, p); return !end(s).state.ships.some((q) => `s${q.id}` === p) }
+  const torpedo = (s) => lies(s, 'torpedo', [0, 9], { face: 3, run: 6, n: 8 }), bombers = (s, p) => out(s, s.him, 'bombers', s, [0, 7], { on: s.ships[0].id })
+  assert.deepEqual([lost(false, torpedo), lost(true, torpedo)], [true, false]); assert.deepEqual([lost(false, bombers), lost(true, bombers)], [true, true])
 })
