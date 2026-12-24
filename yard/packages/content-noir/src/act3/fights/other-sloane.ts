@@ -52,7 +52,8 @@ export const otherSloane: Fight = {
         step(DRAWER, "The open drawer", [symbols(4, "boot", "key")], { at: 0.22, pose: "force", faces: "left", subject: { thing: "the filing cabinet", at: 0.07 }, onFill: [exposes(OTHER, 3)] }),
       ),
       // Two men with one name, and yours is the one that holds: you beat him, or you go on until he has nothing left to say.
-      { steps: [step(OUTSIDE, "Throw him out", [defeat(OTHER), symbols(OUT, ...SYMBOLS)], { at: 0.36, pose: "boot", names: OTHER })] },
+      // You stay on your own side of the desk: his cards lie between you, and nearer to him they have no room.
+      { steps: [step(OUTSIDE, "Throw him out", [defeat(OTHER), symbols(OUT, ...SYMBOLS)], { at: 0.23, pose: "boot", names: OTHER })] },
     ],
     optional: null, rival: null, onClose: [eliteTake], followUps: [],
   },
