@@ -7,7 +7,7 @@ import { useStore } from "../../shared/app/context.tsx";
 import { Glyph } from "../../shared/ui/Glyph.tsx";
 import { Card, CardBack } from "../../shared/ui/card/Card.tsx";
 import type { Item } from "./fx.ts";
-import { DISC, LOSS, ease, fxOf, poseAt, shieldAt, tokenAt } from "./fx.ts";
+import { DISC, LOSS, ease, fxOf, lossGoing, poseAt, shieldAt, tokenAt } from "./fx.ts";
 import { closedAt } from "../../shared/layout/closed.ts";
 import type { Size } from "../../shared/layout/screens.ts";
 import { ClosedStamp } from "../../shared/ui/ClosedStamp.tsx";
@@ -63,7 +63,7 @@ function Loss(props: { readonly it: Extract<Item, { kind: "loss" }>; readonly t:
   const { it, t, still } = props;
   const rises = it.his && !it.blocked ? LOSS.his : LOSS.up;
   const up = still ? 1 : ease(t / rises);
-  const going = still ? 0 : Math.max(0, (t - rises - LOSS.stays) / LOSS.goes);
+  const going = still ? 0 : lossGoing(t, rises);
   const at = { x: it.starts.x + (it.at.x - it.starts.x) * up, y: it.starts.y + (it.at.y - it.starts.y) * up };
   const edge = Math.max(5, it.size * 0.13);
   const [fill, rim] = it.his && !it.blocked ? ["var(--hp)", "var(--paper)"] : ["var(--paper)", "var(--ink)"];

@@ -157,8 +157,11 @@ export async function mounted(node: ReactNode) {
       for (let k: Knot | null = focused(); k !== null && k !== body; k = k.parentNode) if (k.attrs.has(attr)) all.push(k.attrs.get(attr)!);
       return all;
     },
-    /** It moves, over that element. */
-    moves: (attr: string, value: string, how: object) => fire("pointermove", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
+    /** It moves, over that element: whoever listens on the page's window hears it first, and the element the same move, before anything is drawn anew. */
+    moves: (attr: string, value: string, how: object) => act(async () => {
+      for (const on of [...(hears.get("pointermove") ?? [])]) on({ type: "pointermove", ...how });
+      await fire("pointermove", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how);
+    }),
     /** It goes up again, over that element. */
     release: (attr: string, value: string, how: object) => fire("pointerup", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** A pointer moves on the first element with this attribute, `how`: what the browser says of it. */
