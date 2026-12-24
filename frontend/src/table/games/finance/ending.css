@@ -18,7 +18,7 @@
 .fi-last-why { display: flex; align-items: center; gap: calc(18 * var(--u)); min-width: 0; }
 .fi-last-why > div { display: grid; gap: calc(9 * var(--u)); min-width: 0; }
 .fi-last-why p { text-wrap: balance; font: 600 calc(21 * var(--u)) / 1.25 var(--t-display); }
-.fi-last-why p:first-child { font: 900 calc(38 * var(--u)) / 1.05 var(--t-display); color: #ffe08a; } /* in one line, so that three more fit under it */
+.fi-last-why p:first-child { font: 900 calc(38 * var(--u)) / 1.05 var(--t-display); color: #ffe08a; white-space: nowrap; } /* in one line, so that three more fit under it: in two the last of them was cut off at 1728 x 934 */
 .fi-last[data-mood=lost] .fi-last-why p:first-child { color: #dfe8ff; }
 .fi-last-did { flex: none; width: calc(184 * var(--u)); height: calc(188 * var(--u)); margin-top: calc(-84 * var(--u)); filter: drop-shadow(0 calc(8 * var(--u)) calc(8 * var(--u)) rgb(6 20 30 / .45)); }
 /* The bell opens the next day. */
@@ -76,7 +76,7 @@
   .fi-last-why { gap: calc(12 * var(--u)); }
   .fi-last-why > div { gap: calc(5 * var(--u)); }
   .fi-last-why p { font-size: calc(14 * var(--u)); }
-  .fi-last-why p:first-child { font-size: calc(26 * var(--u)); }
+  .fi-last-why p:first-child { font-size: calc(26 * var(--u)); white-space: normal; }
   .fi-last-why:not(:has(.fi-last-did)) { text-align: center; justify-content: center; }
   .fi-last-did { width: calc(92 * var(--u)); height: calc(88 * var(--u)); margin-top: calc(-26 * var(--u)); }
   .fi-last .t-end-again { width: 100%; min-width: 0; min-height: calc(62 * var(--u)); margin: 0; padding: 4px 16px 7px calc(96 * var(--u)); border-radius: 16px; font-size: calc(22 * var(--u)); }
