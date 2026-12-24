@@ -28,8 +28,8 @@ export const kerbH = (box: Pick<DesignBox, "form" | "size">): number => { const 
 export const kerbFalls = (k: { readonly y: number; readonly iron: number }, box: Pick<DesignBox, "form" | "size">): number => Math.max(0, box.size.h - kerbOf(box).stone - k.iron - k.y);
 
 const PIECE = { iron: "thing/kerb_iron", stone: "thing/kerb_stone", nuts: "thing/kerb_nuts", radio: "thing/kerb_radio", deck: "thing/kerb_deck" } as const;
-/** Her board from above, which a fight is played on and whose tail is every page's way on, and the paper that is read and pressed there (tail.tsx, way-on.tsx, cost.tsx). */
-const BOARD: readonly string[] = ["thing/tail", "thing/paper", "thing/grip", "thing/ply"];
+/** Her board from above, which a fight is played on and whose tail is every page's way on, and the paper that is read and pressed there (tail.tsx, way-on.tsx, cost.tsx); the last is what her line rides on (kerb-line.tsx). */
+const BOARD: readonly string[] = ["thing/tail", "thing/paper", "thing/grip", "thing/ply", "thing/wax"];
 /** Every piece, those a fight's kerb is made of first. */
 export const KERB_PIECES: readonly string[] = [PIECE.stone, PIECE.iron, PIECE.nuts, PIECE.deck, PIECE.radio, ...BOARD];
 /** What the iron is under its lit edge, darker: a line is read on it in a fight. */
