@@ -25,6 +25,7 @@ import type { RoomData } from "../mechanics/beasts.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import { TUNING } from "../mechanics/moult.ts";
 import { hints } from "./hints.ts";
+import { once } from "./once.ts";
 import { LAST, said } from "./run.ts";
 import { moveSigns, symbols } from "./signs.ts";
 import { signs } from "./pictures.ts";
@@ -273,7 +274,7 @@ export const entries: OwnEntries = {
   foes: FOES,
   aims: { limbs: "your limbs", cast: "your old shell", shell: "your Shell", hand: "your cards", relics: "your relics" },
   unsaid: Object.keys(content.enemies).filter((id) => LAST.is(id)),
-  when,
+  when, once,
   events, eventKinds, stops,
   questions: QUESTIONS,
   signs: keyOfSigns(),
