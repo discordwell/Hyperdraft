@@ -16,6 +16,8 @@ const BEARER = enemyId("pallbearer");
 const HITS = { base: 10, per: 6 };
 const HITS_ON_HARD = { base: 14, per: 8 };
 const beaten = { of: { count: "beaten" } } as const;
+/** On Hard the register is the way round it: a son it sends home is no man beaten. */
+const putDown = { of: { count: "beaten", only: "down" } } as const;
 const rule = (h: typeof HITS): CaseRules => ({ says: { line: `He hits for ${h.base}, and ${h.per} more for every man you've beaten here.`, short: `+${h.per} for each man beaten`, sign: { pic: "coffin", n: `+${h.per}` } } });
 /** How many men carry a box. */
 const BEARERS = 3;
@@ -25,7 +27,7 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 /** The box you are at, and what two nails more are. */
 const BOX = "the_one_thats_nailed_shut";
 const NAILS = 2;
-const measure = onHard([attack({ ...HITS_ON_HARD, ...beaten })], action("takes_your_measure", "Takes Your Measure", [attack({ ...HITS, ...beaten })], "club"));
+const measure = onHard([attack({ ...HITS_ON_HARD, ...putDown })], action("takes_your_measure", "Takes Your Measure", [attack({ ...HITS, ...beaten })], "club"));
 /** On Hard he has your best card in it as he nails it the first time, and it comes back when the box is open. */
 const nails = onHard([asksMore(NAILS, BOX), { op: "mech", id: "case", ev: "boxed", n: 1 }], onTheCase("key", action("nails_it_shut", "Nails It Shut", [asksMore(NAILS, BOX)])));
 const nailsAgain = onTheCase("key", action("nails_it_shut_again", "Nails It Shut Again", [asksMore(NAILS, BOX)]));

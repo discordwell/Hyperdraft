@@ -14,6 +14,8 @@ const game = { ...made, content: { ...made.content, tuning: shipped.content.tuni
 const open = (kase: string, difficulty: "hard" | "regular", card = "one_lips"): GameState =>
   edit(start(game, { case: kase, deck: Array<string>(40).fill(card), difficulty }), (x) => { x.run.hp = x.run.maxHp = 500; });
 const asks = (s: GameState, key: string): number => { const g = progressSteps(enc(s).progress).find((x) => x.key === key)!.def.goals.find((x) => x.goal === "symbols")!; return g.goal === "symbols" ? g.count : 0; };
+/** What Amos Crale says he hits for. */
+const shownHit = (s: GameState): number | undefined => { const v = observe(game, s).screen; const p = v.view === "encounter" ? v.enemies.find((e) => e.enemy === "amos_crale")?.intent?.parts[0] : undefined; return p?.part === "hit" ? p.perHit : undefined; };
 /** Makes this card of the deck another. */
 const print = (x: GameState, uid: number, card: string): void => { (x.run.deck as unknown as Record<number, { card: string }>)[uid]!.card = card; };
 const of = (s: GameState, enemy: string) => enc(s).enemies.find((e) => e.enemy === enemy)!;
@@ -147,6 +149,19 @@ describe("whoever is up again with your next turn, on Hard (core `EnemyDef.getsU
       expect([of(read, "pallbearer"), of(read, "amos_crale"), upIn(read)]).toEqual([undefined, undefined, 2]);
       expect(stands(near) === 1 && stands(read) === 2).toBe(true);
     });
+  });
+});
+
+describe("What Amos Crale hits for on Hard", () => {
+  it("is 8 more for each of the sons you beat, and nothing more for those the register sends home", () => {
+    const s = end(game, open("the_undertaker", "hard", "one_book"));
+    const beat = edit(s, (x) => { print(x, 1, "one_blow"); for (const e of enc(x).enemies) if (e.enemy === "pallbearer") e.hp = 1; });
+    const son = of(beat, "pallbearer").uid;
+    const one = act(game, setHand(beat, [1]), { t: "play", card: 1 as CardUid, target: son }).state;
+    expect([shownHit(s), shownHit(one)]).toEqual([14, 22]);
+    const near = setHand(edit(s, (x) => { print(x, 2, "one_book"); progressSteps(enc(x).progress).find((st) => st.key === "the_register")!.placed = asks(x, "the_register") - 1; }), [2]);
+    const read = end(game, near, [2]);
+    expect([of(read, "pallbearer"), shownHit(read), near.run.hp - read.run.hp]).toEqual([undefined, 14, 14]);
   });
 });
 
