@@ -43,6 +43,8 @@ export type Told = {
   readonly dead?: Dead | null;
   /** Something struck her there just now, and it costs her so much blood. `room`: so many seconds until she is struck again, and has to lie level; left out, as long as she needs. `null`: the turn is over, and if she still swings she comes home at once. */
   readonly struck?: { readonly at: Spot; readonly harm: number; readonly room?: number; /** It was a blunt one and leaves no wound: that way it pushes her, so long as 1. The leaf over that place is knocked in and springs back (asked for so, 2026-12-23). */ readonly push?: Spot } | null;
+  /** The doors over the bay that is nearest to `x` rise for what she swallows there, and shut behind it; it is inside in `lead` seconds (asked for so, 2026-12-24). */
+  readonly swallows?: { readonly x: number; readonly lead: number };
   /** She beats her tail, once. */
   readonly beats?: true;
   /** Lamps in two of her bays at the most, each in the one nearest to `x`, and how bright. They stay as they were told last. */

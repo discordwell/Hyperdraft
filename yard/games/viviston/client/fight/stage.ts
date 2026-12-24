@@ -18,6 +18,7 @@ import { holdsNext, laidOf, nextTurn, takesNext } from "./laid.ts";
 import { type Back, backOf, takesBack, tries } from "./takeback.ts";
 import type { Icon } from "../../look/icons.ts";
 import type { Since } from "../../rules/fight-door.ts";
+import { boxPaint } from "../racks.ts";
 import type { Weapon } from "../weapons.ts";
 import { NO_HOLD, takesOf, weaponOf } from "../weapons.ts";
 import { BLOWS, mark, missile, type Way } from "./blows.ts";
@@ -111,7 +112,7 @@ const when = (turns: number): string => (turns <= 1 ? "next turn" : `in ${turns}
 export type Her = Pick<Answers & HerBody, "place" | "coming" | "under" | "paint" | "canvas" | "arms" | "grasps" | "rests" | "stacks" | "shard" | "tool"> & Partial<Pick<Answers, "pick" | "falls">> & {
   /** The run ends, and her hands will leave her back (`HerBody.loosens`). */
   readonly loosens?: (won: boolean) => Loosens | null;
-  tell(what: Pick<ToHer, "wounds" | "struck" | "dead" | "hang" | "golden" | "dented" | "lights" | "sees" | "pulled" | "open" | "swings">): void;
+  tell(what: Pick<ToHer, "wounds" | "struck" | "dead" | "hang" | "golden" | "dented" | "lights" | "sees" | "pulled" | "open" | "swings" | "swallows">): void;
   /** The containers on her back, as she is drawn: their part ids. */
   boxes(): readonly string[];
   /** These of them are not on her back any more. */
@@ -2368,7 +2369,7 @@ export class Stage {
     const p = this.p(id), bay = [0, 1].flatMap((i) => this.o.her.place(`cubicle:${4 * rib + i}`) ?? []), to = bay.length === 0 ? this.rib(rib) : { x: bay.reduce((n, q) => n + q.x, 0) / bay.length, y: bay[0]!.y };
     // Its bow is what it strikes with: that goes in first.
     const f = foeOf(this.view as Fight, id), gun = f === undefined ? null : (this.hulls?.gun(id) ?? null), bow = gun === null ? Math.PI : Math.atan2(gun.y - p.y, gun.x - p.x), lean = Math.atan2(Math.sin(Math.PI / 2 - bow), Math.cos(Math.PI / 2 - bow));
-    this.gulps.add(id, { x: to.x - p.x, y: to.y - p.y }, 0.25 * this.radius(id), 0.8 * lean, this.now, lead); this.happens = { at: () => this.p(id), until: this.now + lead + 0.6 };
+    this.gulps.add(id, { x: to.x - p.x, y: to.y - p.y }, 0.25 * this.radius(id), 0.8 * lean, this.now, lead); this.happens = { at: () => this.p(id), until: this.now + lead + 0.6 }; this.o.her.tell({ swallows: { x: to.x, lead: lead / this.rate } });
     this.add({ k: "ring", x: to.x, y: to.y, r: 80 * this.z, color: "rgba(255,190,178,.55)", from: this.now + 0.92 * lead, life: 0.45 });
   }
   shake(id: string, how: number): void { const q = this.pos.get(id); if (q !== undefined) q.shake = how; }
@@ -2444,7 +2445,7 @@ export class Stage {
     const at = this.berths.get(id), now = at === undefined ? null : this.o.her.paint(at);
     // Once it is lifted she no longer has it to look at.
     if (now !== null) this.paints.set(id, now);
-    return now ?? this.paints.get(id) ?? null;
+    /* one that was made in this fight, and has never stood in her */ return now ?? this.paints.get(id) ?? (/^c\d+$/.test(id) ? boxPaint(Number(id.slice(1)) % 16) : null);
   }
   private readonly paints = new Map<string, string>();
   /** How far home a thing is, 0 to 1. */
