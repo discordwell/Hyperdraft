@@ -212,6 +212,16 @@ describe("a card a click of the mouse takes up", () => {
     expect([drags.get(), handNow.get()]).toMatchObject([null, { uid: 2, by: "up", over: "right", key: "play:2:right" }]);
   });
 
+  // Regression (2026-12-24): while the row glided a press between two cards met nothing.
+  it("is taken up from its place too, where the card has not come to yet", async () => {
+    const h = await hand("attack");
+    await h.page.press("data-place-of", "2", pointer(IN_HAND, { buttons: 1 }));
+    await h.page.tells("pointermove", pointer(ON_LEFT, { buttons: 1 }));
+    expect(drags.get()).toMatchObject({ uid: 2, from: "hand" });
+    await h.page.tells("pointerup", pointer(ON_LEFT, { timeStamp: 2000 }));
+    expect(drags.get()).toBeNull();
+  });
+
   it("does not go with the mouse where the game did not take it up", async () => {
     const h = await hand("attack", { takesUp: () => false });
     await h.takes();

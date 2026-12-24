@@ -164,7 +164,8 @@ export async function mounted(node: ReactNode) {
     /** Tells whoever listens on the page's window of `kind`, and lets the page take in what comes of it; how many heard it. */
     tells: async (kind: string, e: object) => {
       const all = [...(hears.get(kind) ?? [])];
-      await act(async () => all.forEach((on) => on(e)));
+      // As in a browser, one that another took away meanwhile hears it no more.
+      await act(async () => all.forEach((on) => hears.get(kind)?.has(on) === true && on(e)));
       return all.length;
     },
     /** A key pressed on the page: those who listen on its window hear it, first those who asked for it first, until one stops it; then `then`. */

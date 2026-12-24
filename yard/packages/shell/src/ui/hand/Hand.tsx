@@ -23,7 +23,7 @@ import { AimLayer, BESIDE } from "../AimLayer.tsx";
 import { ActionButton, UiButton } from "../Button.tsx";
 import { Card, useFlying } from "../card/Card.tsx";
 import { titleOf } from "../card/name.ts";
-import { lastPress, swallowAgain } from "../click.ts";
+import { clickFor, lastPress, swallowAgain } from "../click.ts";
 import { DragLayer } from "../DragLayer.tsx";
 import type { Carried, HeldSize } from "../drag.ts";
 import { CLICK, SEAM, cancelDrags, carry, designPoint, designRect, drags, pressFor, reachOf as nearMiss, startDrag } from "../drag.ts";
@@ -130,8 +130,8 @@ export type HandProps = {
   readonly kindWord?: (card: HandCard) => boolean;
 };
 
-/** What of the hand answers a click itself while a card goes with the mouse: its cards, the one read large, and the arrows at the row's ends. */
-const OF_THE_ROW = "[data-hand-card], [data-raised], [data-peek], [data-own-look], [data-row-more]";
+/** What of the hand answers a click itself while a card goes with the mouse: its cards and their places, the one read large, and the arrows at the row's ends. */
+const OF_THE_ROW = "[data-hand-card], [data-place-of], [data-raised], [data-peek], [data-own-look], [data-row-more]";
 /** How far a picked card stands out of its row. */
 const LIFT = 12;
 /** What to do next with it: as wide as it is written, or a little more. */
@@ -836,12 +836,12 @@ export function Hand(props: HandProps) {
     const from = designRect(large);
     return { x: p.x - ((p.x - from.x) / from.w) * s.w, y: p.y - ((p.y - from.y) / from.h) * s.h, w: s.w, h: s.h };
   };
-  const press = (pressed: HandCard) => (e: Press<HTMLDivElement>) => {
+  const press = (pressed: HandCard, bare = false) => (e: Press<HTMLDivElement>) => {
     const card = meant(pressed, e);
     const large = raisedEl(card.uid);
     // It is aimed from where it stands under the press, wherever the row would have it as the pointer goes.
     taken.current = aims(card) ? { uid: card.uid, of: laid, stand, raised: cards[raisedAt]?.uid === card.uid ? raised : null } : null;
-    const lifted = (): void => void ((card.answer === undefined || lifts(card)) && lift(card.uid, card === pressed ? e.nativeEvent : pressFor(e.nativeEvent), holdOf(card, e, large)));
+    const lifted = (): void => void ((card.answer === undefined || lifts(card)) && lift(card.uid, card === pressed && !bare ? e.nativeEvent : pressFor(e.nativeEvent), holdOf(card, e, large)));
     if (e.pointerType === "mouse" || !e.isPrimary || large !== null) return lifted();
     // Asked before the drag at each of the finger's moves: one that comes after the hold's time is no drag.
     readByFinger({
@@ -1092,6 +1092,12 @@ export function Hand(props: HandProps) {
       <div ref={zone} data-zone="hand" data-goes-aside={beside ? (kept.on === null ? "" : "read") : undefined} onScroll={readMore} onPointerLeave={leave} style={{ ...at({ ...row, y: row.y - pad, h: row.h + pad + (scrolls ? SCROLL_FOOT : 0) }), isolation: "isolate", ...(scrolls ? { overflowX: "auto", overflowY: "hidden", overscrollBehavior: "contain" } : {}) }}>
         {/* What stands over the row is the table's: only the row itself takes a finger between its cards. */}
         {scrolls && <div aria-hidden="true" style={{ position: "absolute", left: 0, top: pad, width: span, height: row.h, pointerEvents: "auto" }} />}
+        {/* Under the cards the place each will have: while they glide there it answers between them, as the card it is of. At rest
+            the card covers it. Regression (2026-12-24): for the 130 ms the row closed up a press there met nothing. */}
+        {cards.map((c, i) => {
+          const [s, hit] = [stand[i], hits[i]];
+          return s === undefined || hit === undefined ? null : <div key={`place:${c.uid}`} data-place-of={c.uid} aria-hidden="true" onPointerDown={press(c, true)} onClick={(e) => ((on) => on !== null && clickFor(on, e))(control(c.uid))} style={{ position: "absolute", left: hit.x, top: s.y + pad, width: hit.w, height: s.h, pointerEvents: "auto", touchAction: scrolls && c.answer !== undefined ? "pan-x" : "none" }} />;
+        })}
         {cards.map((c, i) => {
           const [s, hit] = [stand[i], hits[i]];
           if (s === undefined || hit === undefined) return null;

@@ -106,6 +106,23 @@ test("two quick clicks on one card play nothing, and a click on another card tak
   expect(await revision(page)).toBe(before);
 });
 
+// Regression (2026-12-24): for the time the row closes up, a press between two cards met nothing. Here the card is held on its way.
+test("a press on a place whose card is still on its way there is that card's", async ({ page }) => {
+  const [at] = await fight(page);
+  const uid = await page.evaluate(({ x, y }) => {
+    const card = document.elementFromPoint(x, y)!.closest<HTMLElement>("[data-hand-card]")!;
+    for (const other of document.querySelectorAll<HTMLElement>("[data-hand-card]")) other.style.translate = "0 400px";
+    return card.dataset["handCard"]!;
+  }, at);
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-hand-card]") ?? null, at)).toBeNull();
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  // It arrives under the press.
+  await page.evaluate(() => document.querySelectorAll<HTMLElement>("[data-hand-card]").forEach((c) => (c.style.translate = "")));
+  await page.mouse.up();
+  await expect.poll(() => cardsUp(page)).toEqual([uid]);
+});
+
 /** A card of the shared hand that is played on the open table, at a point of it in sight; the open table's place covers the page while it is up. */
 const forTheTable = async (page: Page, press: (at: Point) => Promise<void>): Promise<boolean> => {
   for (const at of await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-hand-card]:not([data-cant])")].map((card) => {
