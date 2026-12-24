@@ -665,8 +665,9 @@ describe("what an offer says before the press is what comes of it", () => {
       const [fresh, again, third] = [words([]), words([how]), words([how, how])];
       if (fresh === null || again === null || third === null) continue;
       seen++;
-      const says = (w: string) => ["Second fight from now", "Third fight from now", "that was so already"].filter((x) => w.includes(x));
-      expect([fresh, again, third].map(says), `${id}, ${choice.id}`).toEqual(how === "weak" ? [[], ["that was so already"], ["that was so already"]] : [[], ["Second fight from now"], ["Third fight from now"]]);
+      const says = (w: string) => ["Next fight", "Next two fights", "Second fight from now", "Second and third fight from now", "Third fight from now", "Third and fourth fight from now", "that was so already"].filter((x) => w.includes(x));
+      const twice = [...(choice.price ?? []), ...choice.gain].filter((x) => x.v === "next" && x["how"] === how).length === 2, others = [...(choice.price ?? []), ...choice.gain].some((x) => x.v === "next" && x["how"] !== how) ? ["Next fight"] : [];
+      expect([fresh, again, third].map(says), `${id}, ${choice.id}`).toEqual(how === "weak" ? [[], ["that was so already"], ["that was so already"]] : twice ? [["Next two fights"], ["Second and third fight from now"], ["Third and fourth fight from now"]] : [["Next fight"], [...others, "Second fight from now"], [...others, "Third fight from now"]]);
     }
     expect(seen).toBeGreaterThan(5);
   });

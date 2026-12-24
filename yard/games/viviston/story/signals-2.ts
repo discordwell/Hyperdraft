@@ -27,8 +27,8 @@ export const NEW_TALES = {
   },
   sprout: {
     acts: [1],
-    picture: "One of your containers, burst open, and a new arm out of it that holds on to your side.",
-    says: ["One of your containers got too warm, and what was in it has grown into an arm.", "It has taken hold of you."],
+    picture: "One of your containers, burst open, and a new arm out of it.",
+    says: ["One of your containers got too warm, and what was in it has grown into an arm."],
     choices: [
       { id: "grow", label: "Let it grow on to you", price: [{ v: "pay", n: 1 }], gain: [{ v: "parts", family: "grown", rarity: null, n: 1 }] },
       { id: "eat", label: "Eat it", price: [{ v: "pay", n: 1 }], gain: [{ v: "heal", n: 16 }] },
@@ -90,7 +90,7 @@ export const NEW_TALES = {
   baitAll: {
     inside: "bait",
     picture: "Three stacks in your hands, and the last one alone behind you.",
-    says: ["All three good stacks are out, and the last had weapons in it.", "Only the one that blows up is left."],
+    says: ["All three good stacks are out, the last with weapons.", "Only the one that blows up is left."],
     choices: [{ id: "take", label: "Take it all", must: true, price: [], gain: [{ v: "containers", n: 2 }, { v: "heal", n: 14 }, { v: "parts", family: "taken", rarity: "rare" }] }],
   },
   baitBlast: {
