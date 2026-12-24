@@ -57,6 +57,7 @@ import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt,
 import { LIFTS, art, look } from "./art.tsx";
 import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
 import { HELD, withOf } from "./blows.ts";
+import { DARK, litBy } from "./boss-comes.ts";
 import { aboardOf, hangsInAir, topOf, whoseBody } from "./bodies.ts";
 import { HITS, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import type { MarkOn } from "./marks.tsx";
@@ -680,6 +681,12 @@ export function encounterOf(o: Observation | null): EncounterView | null {
 }
 
 /** The foes standing as the replay has folded them: none before the fight's start folds in (the recipe's step 6). */
+/** The boss who stands dark in his place until he is lit (boss-comes.ts): his fight's first picture has him, before he has been told of. */
+function inTheDark(m: { readonly obs: Observation | null; readonly view: View | null }, enc: EncounterView): readonly EnemyView[] {
+  const v = m.view?.encounter ?? null;
+  return enc.turn !== 1 || (v?.turn ?? 0) !== 0 || encounterOf(m.obs) === null ? [] : enc.enemies.filter((e) => litBy(e.enemy as string) !== null && !(v?.enemies ?? []).some((x) => x.uid === e.uid));
+}
+
 export function standing(enc: EncounterView, v: View | null): readonly EnemyView[] {
   const shown = v?.encounter ?? null;
   return enc.enemies.filter((e) => shown !== null && shown.enemies.some((x) => x.uid === e.uid));
@@ -800,7 +807,7 @@ export const sceneOf: SceneOf = (m, box) => {
   const o = pageObs(m);
   const enc = laidFoes(m);
   if (o === null || enc === null) return null;
-  const foes = standing(enc, m.view);
+  const waits = inTheDark(m, enc), foes = [...standing(enc, m.view), ...waits];
   const l = layoutFor(box, enc);
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   // What lies on her bar would end the fight, and LAND says so (land.tsx).
@@ -822,8 +829,8 @@ export const sceneOf: SceneOf = (m, box) => {
         const f = placeOf(l, e.uid as number);
         const figure = look.figureArt(drawnAs(e));
         const ready = heldNow(e, m.view) ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
-        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}) };
-        return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...lifts(figure), ...drawn(figure) };
+        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}), ...(waits.includes(e) ? { [DARK]: 1 } : {}) };
+        return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...(waits.includes(e) ? { value: litBy(e.enemy as string)!.dark } : {}), ...lifts(figure), ...drawn(figure) };
       }),
     ],
     acting: null,

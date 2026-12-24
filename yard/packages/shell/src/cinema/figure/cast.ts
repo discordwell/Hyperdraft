@@ -55,8 +55,8 @@ export type Stands = {
   readonly coat?: number | undefined;
   /** What lies on them. */
   readonly dust?: Dust | undefined;
-  /** Told as a foot of his comes down, and whether he is on his way home. */
-  readonly foot?: ((home: boolean) => void) | undefined;
+  /** Told as a foot of his comes down, whether he is on his way home, and whether it is the last of them, with which he stands. */
+  readonly foot?: ((home: boolean, last: boolean) => void) | undefined;
   /** How it strikes (blows.ts), by what it strikes with where the stage names that, else by how (game.ts `Swing`). What stands in neither is `blow`. Absent: by the clip `attack` of its file. */
   readonly strikes?: Strikes | undefined;
   /** How it takes a blow (strike.ts `HURTS`). Absent: it is thrown back off it. */
@@ -88,6 +88,13 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new TH
 
 /** How far those of a kind who stand side by side differ: degrees, a share of the height, radians. */
 const DIFFER = { turn: 13, size: 0.028, look: 0.24, bend: 0.07, holds: 0.1 } as const;
+
+/**
+ * And what tells two who come in one behind the other apart at a glance: the second starts on his other foot with longer
+ * strides, and stands larger, further round, his weapon lower and his head the other way; the third the other way round.
+ */
+const NEXT = { turn: 10, size: 0.05, look: 0.22, holds: 0.26, stride: 1.12 } as const;
+const SIDES = [0, 1, -1] as const;
 
 /** How much further round than the rest of its kind each on many feet lies, one after another, degrees: they are all of a height, so that is what tells them apart first. */
 const ASIDE = [0, 9, -8, 4, -12, 13] as const;
@@ -306,7 +313,8 @@ export function stand(figure: Figure, as: Stands): Cast {
   const kind = KINDS.get(figure) ?? { stood: 0, among: AMONG(), turns: TURNS() };
   KINDS.set(figure, kind);
   const n = kind.stood++, own = (0.13 + n * 0.618) % 1, differs = (by: number, salt: number): number => by * 2 * ((0.5 + n * [0.618, 0.755, 0.57, 0.43, 0.29][salt]!) % 1 - 0.5);
-  const size = (as.height / figure.tall) * (1 + differs(DIFFER.size, 0)), front = as.turn + differs(DIFFER.turn, 1), faces = as.turn <= 0 ? -1 : 1;
+  const other = SIDES[n % SIDES.length]!;
+  const size = (as.height / figure.tall) * (1 + differs(DIFFER.size, 0) + NEXT.size * other), front = as.turn + differs(DIFFER.turn, 1) - NEXT.turn * other, faces = as.turn <= 0 ? -1 : 1;
   if (figure.crawl !== null) return crawler(figure, as, { n, own, size, front: as.turn + ASIDE[n % ASIDE.length]! });
   const behind: Behind = { value: 1 }, model = copyOf(figure, as, behind);
   // From the outside in: over in the picture's plane from its soles; round its upright; and the file, its soles at 0.
@@ -388,9 +396,9 @@ export function stand(figure: Figure, as: Stands): Cast {
   function footfalls(steps: Told["steps"] | null): void {
     const was = walked;
     walked = steps;
-    if (was && (steps ? steps.at >= was.at && Math.floor(steps.at) > Math.floor(was.at) : was.of - was.at < 1)) as.foot?.(was.way !== faces);
+    if (was && (steps ? steps.at >= was.at && Math.floor(steps.at) > Math.floor(was.at) : was.of - was.at < 1)) as.foot?.(was.way !== faces, !steps);
   }
-  const looks = differs(DIFFER.look, 2), bend = differs(DIFFER.bend, 3), holds = differs(DIFFER.holds, 4);
+  const looks = differs(DIFFER.look, 2) + NEXT.look * other, bend = differs(DIFFER.bend, 3), holds = differs(DIFFER.holds, 4) + NEXT.holds * other;
 
   /** Bends each leg back from its hip, brought in under it by a share of how far it stands out. */
   function legs(back: readonly [number, number], close: number): void {
@@ -675,7 +683,7 @@ export function stand(figure: Figure, as: Stands): Cast {
     root,
     ...(muzzle === null ? {} : { muzzle }),
     footing: kind.footing,
-    gait: goes,
+    gait: other === 0 ? goes : { stride: goes.stride * NEXT.stride, jolt: goes.jolt },
     falls: forGood, fallsBack: forNow,
     ...(forNow.rises === undefined || body === null || !kneed ? {} : { rises: forNow.rises.ms }),
     lies: () => lies,
@@ -687,7 +695,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       falls = felled?.back ? forNow : forGood;
       // Home from a blow he backs off with his front and what he carries towards her: a stride out, run the other way. Off for good he turns and goes.
       const flees = steps?.off === true && steps.way !== faces, backs = steps !== null && steps.way !== faces && !flees, trod = steps && (backs ? steps.of - steps.at : steps.at);
-      const stride = steps && goes.at(trod!, steps.of);
+      const stride = steps && goes.at(trod!, steps.of, other === 0 ? 1 : -1);
       footfalls(steps);
       if (felled) laid ??= layLegs();
       // As he stands among the others of his kind; in his blow he is the clip's alone.
