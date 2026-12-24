@@ -6,6 +6,7 @@ import type { FightBook, Known } from "./engine.ts";
 import { can, Fight, forecast, guess, heldBy, keys, know, racksIn, start, step } from "./engine.ts";
 import { value } from "./players.ts";
 import { fullHull, type State, type Thing } from "./types.ts";
+import { named, without } from "./without.ts";
 import { actText, tell, type Told } from "./words.ts";
 
 /** What stands on the board, asked of the rules. */
@@ -66,6 +67,8 @@ export function door(book: FightBook): Door {
       const r = step(k, s, a.key);
       return { state: r.state, events: r.events, reveals: r.showed || a.kind === "end" };
     },
+    noted: (s, a, since) => ({ from: since?.from ?? s, acts: [...(since?.acts ?? []), named(k, s, a.key)] }),
+    without: (since, hand) => without(k, since, hand),
     forecast: (s) => forecast(k, s).state,
     over: (s) => s.over,
     health: (s) => { const coming = (s.comes ?? []).reduce((n, x) => n + fullHull(k.foes.get(x.kind)!, s.hulls ?? 1) + (x.blood ?? 0), 0); return { you: s.blood, youMax: s.max, foes: s.foes.reduce((n, f) => n + f.hull, coming), foesMax: s.foes.reduce((n, f) => n + f.max, coming) }; },

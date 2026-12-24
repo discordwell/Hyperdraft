@@ -3,7 +3,7 @@
 
 import type { Book } from "./book.ts";
 import { journeys } from "./chart.ts";
-import type { Meeting } from "./fight-door.ts";
+import type { Meeting, Since } from "./fight-door.ts";
 import { rollAt } from "./dice.ts";
 import { asked, backIn, choiceNo, daysCost, daysMore, eatOf, fedBy, furtherable, freeRacks, grafted, healOf, homeFor, joinedParts, liftOf, meetingOf, relitAt, rulesOf } from "./reckon.ts";
 import { harderAt, nextAt, type Tightening } from "./siege.ts";
@@ -120,7 +120,7 @@ export type Page =
   | { readonly ask: "home"; readonly back: boolean; /** Containers it costs. */ readonly price: number; readonly cards: readonly { readonly uid: string; readonly frees: boolean; readonly gives: string }[] }
   /** `feed`: what eating a container here would give and leave; null when it would give nothing. */
   | { readonly at: "chart"; readonly feed: { readonly n: number; readonly containers: number; readonly days: number; readonly after: { readonly lights: number; readonly blood: number; readonly harder: number } } | null }
-  | { readonly at: "fight"; readonly rank: Rank; readonly group: string; readonly fight: unknown }
+  | { readonly at: "fight"; readonly rank: Rank; readonly group: string; readonly fight: unknown; /** Her acts that can still be taken back, each by itself. */ readonly since?: Since<unknown> }
   | { readonly at: "port"; readonly deals: readonly ({ readonly key: string; readonly who: string; /** What it costs now. */ readonly price: number; readonly goods: Goods; readonly done: boolean; /** For blood: how much of it she would get now, exactly. */ readonly gets: number } & Can)[]; readonly home: Can & { /** Containers it costs now, and what the one after it will. */ readonly price: number; readonly next: number } }
   | {
       readonly at: "quiet";
@@ -311,7 +311,7 @@ function pageOf(book: Book, s: RunState, press: Press): Page {
       return { at: "chart", feed: n === 0 ? null : { n, containers: s.containers - containers, days, after: { ...then, blood: then.blood + n } } };
     }
     case "fight":
-      return { at: "fight", rank: place.rank, group: place.group, fight: book.door.see(place.fight) };
+      return { at: "fight", rank: place.rank, group: place.group, fight: book.door.see(place.fight), ...(place.since === undefined ? {} : { since: { from: book.door.see(place.since.from), acts: place.since.acts } }) };
     case "port":
       return {
         at: "port",

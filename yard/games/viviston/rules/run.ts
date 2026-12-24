@@ -8,7 +8,7 @@
 import type { Book } from "./book.ts";
 import { drawChart, journeys, stopOf } from "./chart.ts";
 import { die, newDice, pick, some, whole } from "./dice.ts";
-import type { FightAct, FightResult } from "./fight-door.ts";
+import { type FightAct, type FightResult, TAKE_BACK } from "./fight-door.ts";
 import { dealNo, homeNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
 import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, meetingOf, relitAt, rulesOf, untold } from "./reckon.ts";
 import type { Hands } from "./run-verbs.ts";
@@ -114,7 +114,9 @@ export function runOf(book: Book): Run {
   const step = (s: RunState, key: string): Stepped | Refused => {
     // A fight's step copies only the fight: it is made thousands of times a second by the test players.
     if (s.place.at === "fight" && s.asks.length === 0) {
-      const act = key.startsWith("f:") ? door.read(s.place.fight, key.slice(2)) : null;
+      const own = key.startsWith("f:") ? key.slice(2) : "";
+      if (own.startsWith(TAKE_BACK)) return takesBack(s, s.place, own.slice(TAKE_BACK.length));
+      const act = own === "" ? null : door.read(s.place.fight, own);
       return act ? fightStep(s, act) : { ok: false, why: `"${key}" cannot be done in this fight now` };
     }
     const act = legal(s).find((a) => a.key === key);
@@ -125,12 +127,21 @@ export function runOf(book: Book): Run {
     return { ok: true, state: w.s, events: w.log, did: w.did, reveals: rolls(w.s) !== rolls(s) };
   };
 
+  /** One step, also where the hand does something else instead: UNDO brings the act back, and the run's record plays it again. `what`: the hand, and the key of what it does instead. */
+  function takesBack(s: RunState, { since: had, ...place }: PlaceOf<"fight">, what: string): Stepped | Refused {
+    const [hand = ""] = what.split(":", 1), instead = what.slice(hand.length + 1), r = had === undefined ? null : door.without(had, hand);
+    if (r === null) return { ok: false, why: `nothing of "${hand}" can be taken back now` };
+    const back: RunState = { ...s, place: { ...place, fight: r.state, ...(r.since === null ? {} : { since: r.since }) } };
+    if (instead === "") return { ok: true, state: back, events: [], did: NOTHING, reveals: false };
+    const act = door.read(r.state, instead);
+    return act === null ? { ok: false, why: `"${instead}" cannot be done with the act of "${hand}" taken back` } : fightStep(back, act);
+  }
   function fightStep(s: RunState, act: FightAct): Stepped {
-    const place = s.place as PlaceOf<"fight">;
+    const { since, ...place } = s.place as PlaceOf<"fight">;
     const r = door.step(place.fight, act);
     const events = r.events.map((event): RunEvent => ({ e: "fight", event }));
     const over = door.over(r.state);
-    if (over === null) return { ok: true, state: { ...s, place: { ...place, fight: r.state } }, events, did: NOTHING, reveals: r.reveals };
+    if (over === null) return { ok: true, state: { ...s, place: { ...place, fight: r.state, ...(r.reveals ? {} : { since: door.noted(place.fight, act, since) }) } }, events, did: NOTHING, reveals: r.reveals };
     const w = new Work(book, structuredClone({ ...s, place: { ...place, fight: null } }));
     w.fightOver(over, door.result(r.state));
     w.settle();
