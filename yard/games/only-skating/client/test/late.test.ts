@@ -9,7 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { world } from "../../../../packages/shell/src/cinema/scene.tsx";
 import type { Figure } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { cornerOf, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
-import { BODIES, WHOSE } from "../bodies.ts";
+import { ABOARD, BODIES, WHOSE } from "../bodies.ts";
 import { LEAVES } from "../skin/below/names.ts";
 import { blankCanvas } from "./canvas.ts";
 import { readBare } from "./glb.ts";
@@ -71,8 +71,8 @@ describe("whoever has a body out of a file, with the files late", () => {
     expect([...before].filter(([, { as }]) => as !== "outline")).toEqual([]);
     expect(who(await pass(ms - 10))).toEqual(["outline"]);
     // One after another on the line, however many stand there.
-    const after = await pass((ms + 10) * Object.keys(BODIES).length);
-    expect(line.asked.toSorted()).toEqual(Object.keys(BODIES).toSorted());
+    const theirs = [...new Set(Object.values(WHOSE).map((w) => w!.body as string))].toSorted(), after = await pass((ms + 10) * theirs.length);
+    expect(line.asked.toSorted()).toEqual(theirs);
     const off: string[] = [];
     for (const [key, group] of after) {
       const is = standsIn(group), was = before.get(key)!.box;
@@ -92,6 +92,18 @@ describe("whoever has a body out of a file, with the files late", () => {
     void Promise.all(stage.coming()).then(() => (taken = true));
     expect([who(await pass(19_000)), taken]).toEqual([["outline"], false]);
     expect([who(await pass(2000)), taken]).toEqual([["outline"], true]);
+  });
+
+  it("leaves what he stands on to stand and be fought without him, and is on it once he is here", async () => {
+    line.ms = 1000;
+    for (const [foe, rider] of Object.entries(ABOARD)) {
+      line.asked.length = 0;
+      const { stage, draw, pass } = await stageOf([foe]), him = (stands: Map<string, T.Group>): number => meshesOf(stands.get(foe)!).filter((m) => seen(m) && filed(m)).length;
+      expect(meshesOf(draw().get(foe)!).filter(seen).length, foe).toBeGreaterThan(0);
+      expect([him(await pass(990)), stage.coming().length > 0], foe).toEqual([0, true]);
+      expect(him(await pass(20)), foe).toBeGreaterThan(0);
+      expect([line.asked, stage.coming()], foe).toEqual([[rider.body], []]);
+    }
   });
 
   it("is asked for again where the line fails, and stands there in the end", async () => {

@@ -145,13 +145,16 @@ export const BACKS = {
   pipe({ far }) { for (let i = 0; i < 8; i++) far.ring(i%2 ? .1 : .27, i*2.4, 62-i*2, 172-i*19, 19.4); far.disc(1, 19, 47, 21); for (let i = 0; i < 12; i++) { const a = i/12*Math.PI*2+.2; far.line(.05, [[19+Math.cos(a)*21, 47+Math.sin(a)*21], [Math.cos(a)*180, 62+Math.sin(a)*180]], 1.8); } },
   /** The viaduct, over her head. */
   arches({ far, mid }) { skyline(far, .34, 83, 60); mid.rect(.1, 0, 118, 420, 20, -.05); mid.rect(.5, 0, 129.5, 420, 1.6, -.05); for (let i = -2; i <= 2; i++) { const x = i*78+20, y = 110-i*3.9; mid.rect(.1, x, y/2-10, 13, y+20); mid.poly(.1, [[x-39, y], [x-39, y-4], ...arc(x-39, y-40, 33, Math.PI/2, 0, 10), [x, y-40], ...arc(x+39, y-40, 33, Math.PI, Math.PI/2, 10), [x+39, y]]); } },
-  /** Knights with their hammers up. */
+  /** Unbendings: doors on two legs with a bell for a head, their hammers of two bells up. */
   knights({ far, mid }) {
     skyline(far, .34, 11, 48);
     for (const [x, k, s] of [[-84, 1.25, 1], [88, 1.4, -1], [-34, .8, 1]] as const) {
       const at = (a: number, b: number): XY => [x+a*k*s, b*k-12]; const t = k < 1 ? .22 : .1;
-      mid.poly(t, [at(-26, 0), at(-24, 52), at(-34, 70), at(-22, 88), at(-9, 92), at(-9, 106), at(0, 114), at(9, 106), at(9, 92), at(22, 88), at(34, 70), at(24, 52), at(26, 0)]);
-      mid.line(t, [at(26, 74), at(40, 60), at(44, 84)], 11*k); mid.line(t, [at(42, 40), at(48, 128)], 5*k); mid.poly(t, [at(28, 122), at(28, 146), at(70, 148), at(74, 118)]); mid.line(.95, [at(-6, 101), at(7, 101)], 2.2*k);
+      for (const a of [-14, 13]) mid.poly(t, [at(a-10, 0), at(a-7, 32), at(a+7, 32), at(a+10, 0)]);
+      mid.poly(t, [at(-31, 26), at(-28, 88), at(28, 88), at(31, 26)]);
+      mid.poly(t, [at(-24, 87), at(-17, 94), at(-13, 108), at(-7, 115), at(7, 115), at(13, 108), at(17, 94), at(24, 87)]); mid.ring(t, ...at(0, 119), 5*k, 2.2*k);
+      mid.line(t, [at(-30, 80), at(-41, 62), at(-38, 40)], 11*k); mid.line(t, [at(27, 78), at(43, 66), at(47, 88)], 11*k); mid.line(t, [at(42, 40), at(49, 130)], 5*k);
+      mid.poly(t, [at(23, 117), at(23, 151), at(43, 139), at(56, 139), at(76, 151), at(76, 117), at(56, 129), at(43, 129)]); mid.line(.95, [at(-8, 99), at(5, 99)], 2.4*k);
     }
   },
   /** Barbed wire and nothing else. */

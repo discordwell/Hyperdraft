@@ -149,7 +149,7 @@ export function overRows(l: FightLayout, foes: readonly { readonly uid: number; 
 const ONTO_HEAD: CSSProperties = { position: "absolute", left: 0, top: 0, width: 0, height: 0, zIndex: "calc(var(--z-live) + 1)", transition: GOES_UP };
 
 /** The size of a landing's count and of a blow's number, against a desk's. */
-const PHONE_UNIT = 0.62;
+export const PHONE_UNIT = 0.62;
 
 /** What a foe is about to do, on a phone: one thing to touch, which says all of it. */
 function FoeIntent(props: { readonly figure: FigureId; readonly uid: number; readonly intent: Intent | null; readonly over: Over | undefined; readonly stops: boolean; readonly name: string; readonly at: Point; readonly k: number; /** How high its splash and a deed are, in px of the page as drawn. */ readonly h: number; readonly deed: number; readonly owes: ReactNode; readonly asks: ReactNode; readonly traits: readonly FoeTrait[] | undefined; readonly out: CSSProperties }) {

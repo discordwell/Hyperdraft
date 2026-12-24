@@ -53,7 +53,8 @@
 // say what it says with the mouse off it. A fault says what was done before it, and its pictures (before and after) and the save it began from lie in
 // `faults` beside the act's file. The same seed does the same again, from any action (--from-action). Off unless named.
 // --fidget-every N: before about every Nth move (3). --fidget-only NAME: this one alone, or several. --picture-every N: a
-// picture of the page after every Nth action, into `pics` there, to be looked at.
+// picture of the page after every Nth action, into `pics` there, to be looked at. Without --flat, a browser that draws 3D by
+// the processor makes the stage and draws it for these pictures alone.
 //
 // The client must be built (loops/full.ts builds it first). It serves the build on YARD_GFX_PORT (4831), one browser.
 // Output, not in git: loops/.cache/<id>/full/record.json.
@@ -86,6 +87,7 @@ import type { Hands, Told } from "./fidget.ts";
 import { FIDGET_NAMES, Fidgets, chanceOf, keepsPress, lastOf, leftThere, pressAgain, pressAhead, putDown, takenUp } from "./fidget.ts";
 import type { KeptSession, Walk } from "./one-act.ts";
 import { keptWalk, lineLog, saveAfter, sessionAfter, stateAfter, through, walk } from "./one-act.ts";
+import { drawsSlowly, drawsWhenAsked, pictureOf } from "./no-3d.ts";
 import { openUp } from "./page-up.ts";
 import type { EnginePlayer } from "./player.ts";
 import { enginePlayer, playOut } from "./player.ts";
@@ -283,7 +285,7 @@ async function compare(page: Page, client: Client, s: unknown, at: number, after
 }
 
 /** A piece of a run whose keys are known: from its `from`th to its `to`th, begun from the save it had there. */
-type Piece = { readonly walk: Walk; readonly from: number; readonly to: number; readonly save: { readonly key: string; readonly slot: string } | null; readonly log: (line: string) => void; /** When it stops itself, by `performance.now()`. */ readonly until: number; /** Somebody who does other things between the moves, the game's session beside the page's, and where what is found is told. */ readonly fidget?: { readonly does: Fidgets; readonly twin: KeptSession; readonly found: (n: number, told: Told, page: Page) => Promise<void> }; /** A picture after every so many actions. */ readonly pictures?: { readonly every: number; readonly dir: string } };
+type Piece = { readonly walk: Walk; readonly from: number; readonly to: number; readonly save: { readonly key: string; readonly slot: string } | null; readonly log: (line: string) => void; /** When it stops itself, by `performance.now()`. */ readonly until: number; /** Somebody who does other things between the moves, the game's session beside the page's, and where what is found is told. */ readonly fidget?: { readonly does: Fidgets; readonly twin: KeptSession; readonly found: (n: number, told: Told, page: Page) => Promise<void> }; /** A picture after every so many actions. */ readonly pictures?: { readonly every: number; readonly dir: string }; /** The 3D is made, and drawn for the pictures alone (no-3d.ts). */ readonly whenAsked?: true };
 type RunOpts = { readonly game: string; readonly difficulty: Difficulty; readonly size: string; readonly seed: number; readonly plant: PlantId | null; readonly touch?: boolean; readonly piece?: Piece };
 
 async function playRun(browser: Browser, url: string, client: Client, pack: Game, newPlayer: () => EnginePlayer<GameShape>, o: RunOpts): Promise<WholeRun> {
@@ -294,6 +296,7 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
   const by: By = { ...(o.touch === true ? { kind: "touch", finger: await finger(page, "chromium") } : DESK), held: true };
   const { piece } = o, fidget = piece?.fidget;
   if (fidget !== undefined) await page.addInitScript(keepsPress), page.setDefaultTimeout(FIDGET_WAIT_MS);
+  if (piece?.whenAsked === true) await page.addInitScript(drawsWhenAsked);
   const sent: RunLogLine[] = [];
   await page.route("**/runlog", async (route) => {
     const chunk = route.request().postDataJSON() as { readonly lines: readonly RunLogLine[] };
@@ -425,7 +428,7 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
           break run;
         }
         diverged = await compare(page, client, s, n, how === "plain" ? key : `${key}, ${how}`);
-        if (piece?.pictures !== undefined && n % piece.pictures.every === 0) await page.screenshot({ path: join(piece.pictures.dir, `${String(n).padStart(4, "0")}.png`) }).catch(() => undefined);
+        if (piece?.pictures !== undefined && n % piece.pictures.every === 0) await pictureOf(page, join(piece.pictures.dir, `${String(n).padStart(4, "0")}.png`)).catch(() => undefined);
         piece?.log(`${String(n).padStart(4)} ${key}${how === "plain" ? "" : ` (${how})`}: act ${act}, ${await kindOf(page)}, ${Math.round(performance.now() - at)} ms (its gesture ${Math.round(pressed - at)}, still ${Math.round(stood - pressed)}, compared ${Math.round(performance.now() - stood)})`);
         if (diverged !== null) break run;
         const ended = e.ended(r.log);
@@ -550,6 +553,8 @@ async function fromAct(m: ReturnType<typeof loopGame>, dist: string, given: numb
   const does = argv.includes("--fidget") ? new Fidgets({ seed: fidgetSeed, every: Number(flag("--fidget-every") ?? 3), only }) : null;
   const pictures = flag("--picture-every") === undefined ? null : { every: Number(flag("--picture-every")), dir: join(cache, "pics", name) };
   if (pictures !== null) mkdirSync(pictures.dir, { recursive: true });
+  const whenAsked = !FLAT && (await drawsSlowly(browser));
+  if (whenAsked) console.log("this browser draws 3D by the processor: the stage is made as ever, and drawn for the pictures alone");
   /** What stands otherwise after a fidget though the run goes on; each is told once, by its words without their numbers. */
   const looks = new Map<string, string>();
   const found = async (at: number, told: Told, page: Page): Promise<void> => {
@@ -559,7 +564,7 @@ async function fromAct(m: ReturnType<typeof loopGame>, dist: string, given: numb
     if (told.fault === null && news.length === 0) return;
     mkdirSync(dir, { recursive: true });
     if (told.before !== null) writeFileSync(join(dir, `${of}-before.jpeg`), told.before);
-    await page.screenshot({ path: join(dir, `${of}-after.png`) }).catch(() => undefined);
+    await pictureOf(page, join(dir, `${of}-after.png`)).catch(() => undefined);
     writeFileSync(join(dir, `${of}.json`), `${JSON.stringify({ seed: w.seed, difficulty, size, action: at, fidget: fidgetSeed, did: told.did, fault: told.fault, looks: told.looks, save: at === 0 && laid === null ? null : await saveAfter(client, w, at) })}\n`);
   };
   const wrong: string[] = [], pages = new Set<string>(), gestures: Record<string, number> = {};
@@ -570,7 +575,7 @@ async function fromAct(m: ReturnType<typeof loopGame>, dist: string, given: numb
       if (!browser.isConnected()) browser = await launch();
       const save = n === 0 && laid === null ? null : await saveAfter(client, w, n);
       const fidget = does === null ? undefined : { does, twin: (await sessionAfter(client, w, n)).session, found };
-      r = await playRun(browser, server.url, client, pack, newPlayer, { game: m.id, difficulty: difficulty as Difficulty, size, seed: w.seed, plant: null, touch: argv.includes("--touch"), piece: { walk: w, from: n, to, save, log, until: over, ...(fidget === undefined ? {} : { fidget }), ...(pictures === null ? {} : { pictures }) } });
+      r = await playRun(browser, server.url, client, pack, newPlayer, { game: m.id, difficulty: difficulty as Difficulty, size, seed: w.seed, plant: null, touch: argv.includes("--touch"), piece: { walk: w, from: n, to, save, log, until: over, ...(fidget === undefined ? {} : { fidget }), ...(pictures === null ? {} : { pictures }), ...(whenAsked ? { whenAsked } : {}) } });
       for (const k of r.pages) pages.add(k);
       for (const [k, v] of Object.entries(r.gestures)) gestures[k] = (gestures[k] ?? 0) + v;
       const fault = r.error ?? (r.diverged === null ? null : divergenceText(r.diverged));
