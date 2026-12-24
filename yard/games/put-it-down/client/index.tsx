@@ -26,6 +26,7 @@ import { SettingsPage } from "./settings.tsx";
 import { skins } from "./skin.tsx";
 import { cueOf } from "./sound.ts";
 import { TitlePage } from "./title.tsx";
+import { stood } from "./way-back.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 const id = env["VITE_YARD_GAME"] ?? "ground";
@@ -88,6 +89,9 @@ export default defineGame<Shape>({
   upgradesOf: ({ id: card, tier }) => (card === undefined || CARDS[card] === undefined ? null : words.more(card, tier ?? 0) ? [faceOf(card, (tier ?? 0) + 1)] : []),
   wiki: { cardFace: (card) => (CARDS[card] === undefined ? null : faceOf(card, 0)), frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   runSaid: (obs, end) => ((o) => ({ where: `on floor ${floorNow(o)}`, by: "at" in o.page && o.page.at === "fight" ? { name: GROUP_NAMES[o.page.group] ?? o.page.group, foe: null } : null }))(end?.before ?? obs),
+  stood,
+  // A line of the way back in one row: the place, its floor and what was still to do there.
+  wayBack: { desk: { wide: 440, tall: 30 }, phone: { wide: 380, tall: 44 } },
   slice: {
     init: () => ({ up: null }),
     model: (i): Model => ({ obs: i.shown ?? i.obs, view: i.view, legal: new Set<string>(i.legal.map((l) => l.key)), local: i.local, shell: i.shell }),

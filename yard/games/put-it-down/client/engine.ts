@@ -15,6 +15,7 @@ import type { Fight, Shown } from "../fight/door.ts";
 import { cardOf, door, upToDate } from "../fight/door.ts";
 import { pitch } from "../fight/cards.ts";
 import { GROUPS, KINDS } from "../fight/foes.ts";
+import { did } from "./way-back.ts";
 
 const run = game.rules;
 
@@ -230,6 +231,7 @@ export const engine: Engine<Shape> = {
   fold: (v, e) => (e.e === "now" ? e.view : e.e === "climbs" ? { ...v, climbs: e.to } : e.e === "flies" ? { ...v, flies: e.flies } : e.e === "moment" || e.e === "opens" || e.e === "key" ? { ...v, health: door.health(e.shown.fight).you, moment: e.shown, deals: e.e === "moment" ? undefined : e.deals } : v) as View,
   differ: (a, b) => (JSON.stringify(a) === JSON.stringify(b) ? null : "the page's numbers are not the run's"),
   shown: (log) => log,
+  did,
   name(o, key) {
     const act = o.legal.find((a) => a.key === key);
     return act === undefined ? "" : said(o, act);
