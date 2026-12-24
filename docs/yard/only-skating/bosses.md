@@ -366,7 +366,7 @@ paid 38.
 
 Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers are (`LORD`).
 - **On the stage, before a card:** the Deep End, white from the coping to the drain without a line on it, two Attendants
-  with their cloths, and the lord at the far side with his lens. The number on the floor is 0. Two sand carts stand full.
+  with their cloths, and the lord at the far side with his long rod. The number on the floor is 0. Two sand carts stand full.
   A mark is the two thick tracks of her wheels, each trick's its own, up the far wall or over the flat; the first dozen lie
   where nobody stands (`client/skin/spots/pool.ts` `STROKES`), so they can be counted by eye.
 - **The rule:** each trick she does leaves a black mark on the plaster, and it stays. As her turn ends each Attendant
