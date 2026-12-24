@@ -128,20 +128,6 @@ export function rifle(p: Object3D, hunting = false) {
   rod(sight,P.flare,[.6,4,0],[.6,5.2,0],1.81);
   cord(p, P.hide, [[0, -17, -1], [-9, 1, -1], [-8, 19, -1], [0, 33, -1]], .62);
 }
-export function cleaver(p: Object3D) {
-  shaft(p, -10, 14, 2.51);
-  plate(p, P.scrap, [[3, 11], [-2, 11], [-8, 16], [-21, 17], [-23, 42], [-20, 53], [4, 51]], -2.14, 4.28, .66);
-  plate(p, P.edge, [[-20, 16], [-21, 30], [-20, 31], [-21, 34], [-22, 45], [-20, 53], [-24, 43], [-24, 29], [-23, 17]], 2.08, .48);
-  box(p, P.iron, 2, 30, 2, 3, 42, 2, .51);
-  for (let i = 0; i<4; i++) egg(p, P.brass, 2, 15+i*9, 3.1, 1.14);
-  ring(p, P.steel, -4, 44, 2.53, 2.86, .69);
-  rod(p, P.deep, [-4, 44, 2], [-4, 44, 2.64], 2.79);
-  for (let j = 0; j<22; j++) {
-    const x = Math.sin(j*7.91)*6-13, y = 24+Math.sin(j*11.36)*6+j*.74;
-    egg(p, P.stain, x, y, 2.19, .24+(j%3)*.4, .31+(j%5)*.59, .08);
-  }
-  for (let i = 0; i<7; i++) rod(p, P.steel, [-21, 20+i*4, 2.45], [-9, 26+i*4, 2.27], .24, .06);
-}
 export function whistle(p: Object3D) {
   cord(p,P.linen,[[-7,28,10],[-2,21,13],[3,17,14],[9,22,11],[7,28,8]],.38);
   const whistle=pipe(group(p,3,17,14));

@@ -205,12 +205,9 @@ export function fire(s:Stage,his=true) {
   poolOfLight(p,P.fill,-1.71,.77,-3.35,5.73,4.79,.43);
   poolOfLight(p,P.wick,-1.74,-.04,-3.28,4.35,3.94,.28);
   if(his) {
-    const cook=stand(s,'cook',2.57,-1.27,.11,2.29);
-    const blade=joint(cook,'weapon');
-    blade.position.set(-48,45,24);
-    blade.rotation.z=.19;
-    reach(cook,-1,[-44,57,4],[-48,45,27]);
-    poolOfLight(blade,P.violet,-11,32,-3,69,79,.63);
+    const cook=stand(s,'cook',1.86,-1.27,.11,2.78);
+    reach(cook,-1,[-38,46,8],[-56,37,22]);
+    poolOfLight(limbs(cook).hand(-1),P.violet,-4,26,-9,62,70,.63);
   }
   const v=stand(s,'velvet',-.52,-1.29,1.04,2.32,'idle',.17);
   hover(v,-1.29,.042);
@@ -315,20 +312,21 @@ export function road(s:Stage) {
   box(table,P.bone,-2.6,-.206,.33,.53,.59,.053,.027);
   weather(table,1.4,-54);
   // The two who brought him in: one shoves him on, one looks on from behind.
-  const shoves=player(s,'brute',-1.32,-.98,-1.2,2.2,'idle',0,true,1), pushed=unladen(shoves);
+  const shoves=player(s,'brute',-.32,-.98,-1.2,2.2,'idle',0,true,1), pushed=unladen(shoves);
   pushed.turn('chest',0,0,.34);
   reach(shoves,-1,[-40,50,24],[-66,46,30]);
-  const looks=player(s,'brute',1.02,-.72,-2,2.3,'idle',-.12,false,3), down=unladen(looks);
+  const looks=player(s,'brute',1.22,-.72,-2,2.3,'idle',-.12,false,3), down=unladen(looks);
   down.turn('chest',0,0,-.08);
   down.turn('crown',.1,0,.24);
-  const boy=nibs(s,-.16,-1.22,.1,1.8), his=limbs(boy);
+  const boy=nibs(s,1.04,-1.22,.1,1.8), his=limbs(boy);
   boy.scale.x*=-1;
   his.turn('chest',0,0,-.1);
   his.turn('crown',0,.12,-.12);
   reach(boy,-1,[-36,42,18],[-34,18,26]);
-  const cook=stand(s,'cook',2.72,-1.31,.5,2.2,'idle',-.024);
-  joint(cook,'weapon').visible=false;
-  reach(cook,-1,[-45,40,9],[-64,38,20]);
+  const cook=stand(s,'cook',2.42,-1.31,.5,2.5,'idle',-.024);
+  // Nothing in the hand he has him by.
+  joint(cook,'weapon').scale.setScalar(1e-4);
+  reach(cook,-1,[-40,43,9],[-58,24,20]);
   poolOfLight(p,P.flare,.17,.32,-1.63,3.96,2.64,.31);
 }
 
@@ -338,7 +336,7 @@ export function journey(s:Stage,his=true) {
   dome(p,-.27,.06,-6.34,6.16);
   load(p,-1.36,1.27,-4.05,.88,false);
   load(p,.29,.76,-3.43,1.04);
-  for(let j=0;j<4;j++) player(s,his&&j===3?'cook':'brute',3.06+j*.42,.5+j*.035,-2.8,.432,'march',2.72,false,j);
+  for(let j=0;j<4;j++) player(s,his&&j===3?'cook':'brute',2.92+j*.4,.5+j*.035,-2.8,.432,'march',2.72,false,j);
   ledge(p,2.99,.56,-3.04,3.12,.61).rotation.z=.067;
   stand(s,'wheels',-2.36,-1.28,.36,1.72);
   stand(s,'hero',-.78,-1.36,1.22,1.46,'idle',.16);

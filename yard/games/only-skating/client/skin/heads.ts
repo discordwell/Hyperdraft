@@ -211,30 +211,3 @@ export function horn(p:Object3D, s:number, body:Paint, ridge:Paint) {
     last = next;
   }
 }
-
-export function beast(p: Object3D) {
-  const skin = P.green, shade = P.darkGreen;
-  loft(p, skin, [[-9, 4, 3, 0, 4], [-6, 7, 6, 0, 1], [-1, 8.1, 7], [5, 8, 7], [8, 5, 5], [9, 1, 2]], .8);
-  for (const s of both) {
-    plate(p, skin, [[s*5, -4], [s*9, -1], [s*13, 4], [s*6, 2]], 0, 1.6);
-    egg(p, shade, s*3.8, .25, 6.27, 3, 1.9, 1, .41*s);
-    egg(p, P.wax, s*3.86, 0, 7.2, 1.27, .68, .47, .35*s);
-    egg(p, P.deep, s*3.67, 0, 7.6, .38, .61, .35);
-    rod(p, skin, [s*.66, 1.19, 7.83], [s*7.4, 3.44, 4.87], 1.33, 2, 8);
-    rod(p, skin, [s*6.9, -.81, 5], [s*3, -3.7, 6.4], 1.62, 1.2, 8);
-  }
-  egg(p, skin, 0, -2.47, 7.76, 3.55, 1.83, 2.06);
-  for (const s of both) egg(p, shade, s*1.8, -3, 9.33, .86, .57, .51);
-  box(p, P.deep, 0, -5.77, 6.8, 15.64, 4.16, 6.21, 2);
-  box(p, P.green, 0, -8.57, 5.61, 17.1, 7.32, 10.6, 3.3);
-  for (const s of both) {
-    rod(p, P.bone, [s*5.8, -6.42, 10.28], [s*6.42, -3.22, 11.2], 1.5, 1.01);
-    rod(p, P.wax, [s*6.42, -3.22, 11.2], [s*6.28, .45, 10.41], 1.03, .05);
-    for (let i = 0; i<3; i++) rod(p, P.bone, [s*(1+i*1.53), -5.88, 10.58], [s*(1+i*1.62), -4.21-(i%2)*.55, 10.64], .73, .19, 6);
-  }
-  for (let i = 0; i<3; i++) {
-    rod(p, P.stain, [3+i, 5, 5.87-i*.51], [4.46+i, 1, 6.74-i*.5], .24, .07);
-    rod(p, P.lightGreen, [3.37+i, 5, 5.87-i*.51], [4.75+i, 1, 6.74-i*.5], .12, .06);
-  }
-  ring(p, P.brass, 0, -3.87, 9.83, 1.67, .41);
-}

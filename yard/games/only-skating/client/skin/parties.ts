@@ -133,7 +133,7 @@ function person(base:T.Group,id:Person,rank:number) {
         return g;
       }
       if(priest && lower) return skeletalLimb(base,arm,lower,false);
-      const g=limb(base,arm?dye:lower&&!skater?P.boot:P.asphalt,r*(arm?.93:1)*(lower?.89:1),arm,lower,false);
+      const g=limb(base,arm?dye:lower&&!skater?P.boot:P.asphalt,r*(arm?.93:1)*(lower?.89:1),arm,lower);
       if(priest && arm) loft(g,P.stone,[[0,6,6],[12,7,7],[22,9,9]],.86,.071,2);
       if(skater && !arm && lower) box(g,P.rubber,0,2,4,8,8,4,1.41);
       return g;

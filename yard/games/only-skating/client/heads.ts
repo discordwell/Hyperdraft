@@ -19,6 +19,7 @@ export const HEADS: Readonly<Partial<Record<string, HeadBox>>> = {
   deep_attendant: ATTENDANT,
   mummer: { x: 146, y: 0, side: 190 },
   oathless: { x: 134, y: 0, side: 140 },
+  cook: { x: 144, y: 48, side: 154 },
   prizefighter: { x: 28, y: 0, side: 118 },
   // All mouth, at the end of it that goes first.
   crawler: { x: 36, y: 66, side: 155 },

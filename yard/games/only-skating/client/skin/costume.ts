@@ -1,4 +1,4 @@
-import { apron, cuirass, hanging } from './armour.ts';
+import { cuirass, hanging } from './armour.ts';
 import { keeper } from './bones.ts';
 import type { Group, Object3D } from 'three';
 import { both, box, egg, loft, rod, cord, plate, ring, group } from './materials.ts';
@@ -42,7 +42,7 @@ function belt(p: Object3D, w: number, d: number) {
 }
 export function dress(p: Group, id: string, dye: number, raw: string, rank = 0) {
   const scuff = id === 'scuff', old = id === 'wheels', lord = id === 'alabaster',
-    brute = id === 'greedygut', knight = id === 'unbending', levy = id === 'levy', dealer = id === 'velvet';
+    knight = id === 'unbending', levy = id === 'levy', dealer = id === 'velvet';
   if (knight) { cuirass(p, rank);
     if (raw === 'knight_captain') {
       const mantle = group(p, 0, 32, -11);
@@ -54,20 +54,7 @@ export function dress(p: Group, id: string, dye: number, raw: string, rank = 0) 
     }
      return; }
   if (lord) { keeper(p); return; }
-  rod(p, brute ? P.green : P.skin, [0, 25, 0], [0, 38, 1], 4.3, 3.15);
-  if (brute) {
-    loft(p, P.green, [[-10, 17, 12], [2, 23, 18], [11, 25, 20], [24, 27, 18], [32, 28, 14], [37, 19, 12], [39, 9, 9]], .89, .018);
-    for (const s of both) {
-      box(p, P.scrap, s*20, 29, 10, 13, 14, 13, 1, .39*s).userData['matte'] = true;
-      box(p, P.iron, s*23, 23, 16, 8, 10, 3, .5, -.24*s).userData['matte'] = true;
-      for (let i = 0; i<3; i++) egg(p, P.steel, s*(16+i*4), 30, 16.97, 1.09);
-    }
-    const bib = group(p, 0, 29, 21);
-    bib.name = 'bib';
-    apron(group(bib, 0, -29, -21));
-    belt(p, 24, 18);
-    return;
-  }
+  rod(p, P.skin, [0, 25, 0], [0, 38, 1], 4.3, 3.15);
   if (scuff) {
     loft(p, dye, [[-10, 16, 13], [-7, 17, 13], [-4, 16, 12], [1, 15, 11], [4, 13, 10], [11, 14, 11], [21, 16, 11], [26, 14, 10], [30, 8, 8]], .86, .044, 1.1);
     cord(p, P.moss, [[0, -10, 13], [0, 7, 10.83], [0, 21, 11.5], [0, 29, 9]], .81);
