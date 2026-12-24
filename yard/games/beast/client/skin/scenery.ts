@@ -228,6 +228,24 @@ const BUILDS = {
     p.cord(plum, 15, [0, 10, 0], [2, -30, 0], [8, -100, 0]);
     for (let k = 0; k < 8; k++) for (const side of [-1, 1]) p.tuft(k % 2 === 0 ? plum : 0x934387, side * 14 + k * .6, -8 - k * 9, 4, 6, 19, PI + side * -.4);
   },
+  /** The end of a black dress coat's sleeve, limp, with nobody's arm in it: folds, a white cuff open at its foot, a gilt link, and red lining that goes dark further in. */
+  empty_sleeve: (p) => {
+    const limp = (color: number, outline: readonly (readonly [wide: number, high: number])[]): void => {
+      const g = new THREE.LatheGeometry(outline.map((at) => new THREE.Vector2(...at)), 48), at = g.getAttribute("position");
+      for (let k = 0; k < at.count; k++) at.setXYZ(k, at.getX(k) - Math.max(0, at.getY(k) - 20) ** 2 * .0012, at.getY(k), at.getZ(k) * .8);
+      g.computeVertexNormals(); p.shape(color, g, 0, 0, 0);
+    };
+    const folds = Array.from({ length: 56 }, (_, k): [number, number] => [41 + k * .42 + Math.sin(k * .8 + (k > 14 ? 1.7 : 0)) * .7 + (k === 6 || k === 7 || k === 19 ? 2 : 0), k * 4.4]);
+    limp(ink, [[36, 1], [40, -2], ...folds]);
+    limp(paper, [[32.6, 12], [33, -17], [33.6, -21], [35.6, -21], [37, -18], [36.5, 8], [34, 10]]);
+    limp(red, [[31, 46], [32, 26], [32.5, 4]]); limp(dark, [[.1, 50], [18, 48], [31.4, 38]]);
+    p.ball(gilt, 6, -8, 30, 5); for (const k of [0, 1, 2]) p.ball(gilt, 12, 12 + k * 14, 34 + k * .6, 4.2);
+  },
+  /** A card of his from its back: a plum field in a cream edge, and a cage's bars on it. */
+  one_card: (p) => {
+    board(p, paper, 0, 0, 0, 46, 66, 2.4); board(p, plum, 0, 0, 1.2, 38, 58, 1.4);
+    for (const k of [-1, 0, 1]) board(p, lilac, k * 10, 0, 2.2, 3.4, 40, 1); for (const k of [-1, 1]) board(p, lilac, 0, k * 20, 2.3, 28, 3.4, 1);
+  },
   /** A box from straight over it, its four flaps thrown back, and the light that comes up out of it. */
   from_over: (p) => {
     board(p, beam, 0, 0, -30, 82, 60, 2);

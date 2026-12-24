@@ -199,6 +199,11 @@ function faceIn(game: Game, state: GameState, card: number): CardFace | null {
   return def === undefined || def.type === "junk" ? null : held!.tier > 0 ? def.upgraded : def.base;
 }
 
+/** The dares that lie open in a fight as the page is shown them. */
+const daresIn = (o: Observation): DareView["open"] => (o.screen.view === "encounter" ? ((o.screen.mech?.[DARE] as unknown as DareView | undefined)?.open ?? []) : []);
+/** Whether a dare on an empty hand is among them, which every card that leaves his hand changes. */
+const onHand = (open: DareView["open"]): boolean => open.some((d) => d.empty !== undefined && d.now === "open");
+
 /** The words that have an end of the turn pay or give Hype (mechanics/cage/ops/show.ts), and the one that scares things as it ends (ops/dread.ts `strikesAlone`). */
 const ENDS_HYPE: ReadonlySet<string> = new Set(["hypeByHits", "hypeHolds"]), ENDS_SCARE = "alone";
 
@@ -206,16 +211,17 @@ const ENDS_HYPE: ReadonlySet<string> = new Set(["hypeByHits", "hypeHolds"]), END
  * The ends as a card would leave them, once it lies there (`PlayPreview.ends`): those that lose the dare it takes, whose
  * cost stood under END TURN only when the card was down and could not be taken back (a first-time player lost 7 health so,
  * 2026-12-24); those that pay or give Hype by it; and every end of one that changes what the door does, or who runs in as the turn ends, or puts him in the cage.
+ * `lies`: a dare on an empty hand is open now, so every card changes the ends, and what that dare's own sign says.
  */
-function endsAfter(game: Game, state: GameState, card: number, r: { readonly state: GameState; readonly events: readonly (GameEvent | EventBlock)[] }): Pick<PlayPreview, "ends"> {
+function endsAfter(game: Game, state: GameState, card: number, r: { readonly state: GameState; readonly events: readonly (GameEvent | EventBlock)[] }, lies: boolean): Pick<PlayPreview, "ends" | "dares"> {
   const face = faceIn(game, state, card), said = face?.effect.flatMap((op) => (op.op === "mech" ? [op.id === DARE ? DARE : op.ev] : [])) ?? [];
   const hides = cageStateOf(state)?.heHides !== true && cageStateOf(r.state)?.heHides === true;
-  const everyEnd = hides || (face !== null && lightsOf(face).door !== null) || said.includes(ENDS_SCARE);
+  const everyEnd = lies || hides || (face !== null && lightsOf(face).door !== null) || said.includes(ENDS_SCARE);
   if (!everyEnd && !said.some((ev) => ev === DARE || ENDS_HYPE.has(ev))) return {};
   const after = chosen(game, r).state, o = observe(game, after);
   const cage = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as unknown as CageView | undefined) : undefined;
   const ends = cage === undefined ? [] : endsOf(game, after, o, cage).filter((e) => everyEnd || e.dare.lost.length > 0 || e.hype.pays + e.hype.gets > 0);
-  return ends.length === 0 ? {} : { ends };
+  return { ...(ends.length === 0 ? {} : { ends }), ...(lies ? { dares: daresIn(o) } : {}) };
 }
 
 /**
@@ -459,6 +465,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
   const seen = observeMech(encSim({ game, state, log: createLog(false) }))?.[CAGE] as unknown as CageView | undefined;
   const asks = cageStateOf(state)?.foes !== undefined || fieldNow(encSim({ game, state, log: createLog(false) })) !== null;
   const steps = Object.values(cageStateOf(state)?.foes ?? {}).some((f) => f.away !== undefined);
+  const lies = onHand(daresIn(observe(game, state)));
   /** What a sign draws of a move: its words' reasons (`byThen`) change with no number of it changing. */
   const drawn = (i: EnemyView["intent"]): string => JSON.stringify(i, (k, v: unknown) => (k === "byThen" || k === "text" ? undefined : v));
   for (const l of legal) {
@@ -495,7 +502,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       ...numbersOf(r.state, cage, next),
       ...(opens ? { opens: true as const, hype: cageStateOf(state)?.hype ?? null } : {}),
       ...(strikes === null ? {} : { hp: end!.state.run.hp, strikes }),
-      ...endsAfter(game, state, l.action.card, r),
+      ...endsAfter(game, state, l.action.card, r, lies),
       runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !was.has(u)),
       shutsIn: (seen?.things ?? []).map((t) => t.uid).filter((u) => u !== moves.moves?.uid && !cage.things.some((t) => t.uid === u)),
       ...(returns.length === 0 ? {} : { returns, ...asTheyStand(state, left, cage) }),
@@ -532,6 +539,7 @@ export function turnFrom(game: Game, state: GameState, o: Observation, ahead = t
     kept: now.kept,
     doors: now.doors,
     dare: (o.screen.mech?.[DARE] as unknown as DareView | undefined) ?? NO_DARE,
+    ...(o.legal.every((l) => l.action.t === "endTurn") ? { stuck: true as const } : {}),
     ends: endsOf(game, state, o, cage),
     previews: ahead ? previewsOf(game, state, o.legal, now) : {},
     played: (state.screen.enc.turnState.out ?? []).map((u) => u as unknown as number),

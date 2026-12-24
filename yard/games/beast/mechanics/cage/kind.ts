@@ -76,6 +76,8 @@ export const bet = (n: number): KindOp => ({ bet: n, as: "bet" });
 export const betTight = (n: number): KindOp => ({ bet: n, as: "betTight" });
 /** The dare on a door with no panic in the cage. */
 export const betClean = (): KindOp => ({ bet: 0, as: "betClean" });
+/** The dare on a door that shuts with his hand empty. */
+export const betEmpty = (): KindOp => ({ bet: 0, as: "betEmpty" });
 /** A card that hits more than once (2026-12-22): its act `times` times, each hit after the first one more card aimed at its thing (ops/aims.ts `aimAgain`). */
 export const hits = (times: number, ...ops: KindOp[]): readonly KindOp[] => Array.from({ length: times }, (_, i) => (i === 0 ? ops : [c("aimAgain"), ...ops])).flat();
 /** A face: its Loud number, then its operations. */

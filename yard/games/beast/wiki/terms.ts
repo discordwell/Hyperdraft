@@ -917,8 +917,8 @@ export const terms: GameTerms = {
       // W1 r1, looker-rules F16: the door that clears the room moves a lost dare's forfeit to the next fight (rule dare.cleared).
       short: "A bet on your next door, and its card is used up. A cage that bursts first loses it.",
       page: [
-        "It bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that the cage is calm. That door judges it, held or not.",
-        `A dare you win pays ${dare.paysPerHead} prize money for each thing it bets on: ${dareSizes.map((n) => `${dare.paysPerHead * n} for ${numberWord(n)}`).join(", ")}. A bet on bars to spare pays ${dare.tightPays}, and one on a calm cage ${dare.cleanPays}.`,
+        "It bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, that the cage is calm, or that your hand is empty. That door judges it, held or not.",
+        `A dare you win pays ${dare.paysPerHead} prize money for each thing it bets on: ${dareSizes.map((n) => `${dare.paysPerHead * n} for ${numberWord(n)}`).join(", ")}. A bet on bars to spare pays ${dare.tightPays}, one on a calm cage ${dare.cleanPays}, and one on an empty hand ${dare.emptyPays}.`,
       ],
       rules: ["dare.bet", "dare.door", "dare.burst", "dare.won", "dare.lost", "dare.step", "dare.cleared", "dare.cage"],
     }),

@@ -27,9 +27,10 @@ import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, CardInfo, 
 import { IDLE_WHY, cageHears, key } from "../types.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { ajarNow, bracedNow, doorBars, jamNow, tugNow } from "./ops/build.ts";
+import { comesBack } from "./ops/clean.ts";
 import { stillNow } from "./ops/dread.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk, takenBy } from "./foes/index.ts";
+import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesHandBack, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk, takenBy } from "./foes/index.ts";
 import { STORAGE, burstFright, corneredBy } from "./tuning.ts";
 import { asleepIn } from "./deals.ts";
 import { hearsCards, sleepersHear } from "./this-turn.ts";
@@ -774,6 +775,15 @@ export const slipping = (s: CageState, port: CagePort, ctx: RuleCtx, how: DoorHo
   s.foes === undefined || how.own !== null ? [] : foesSlip(pointCtx(s, port, ctx), { bars: barsCounting(s, port, ctx), push: cagePush(s, port, ctx), held: how.held, mid: how.mid }).filter((x) => !wornOut(s, x.uid));
 
 /**
+ * The cards in his hand as a door shuts now (the dare on an empty hand, 2026-12-24): every one that lies there, one that
+ * can't be played or stays there by its own rule too, and the card being played where it goes back there once it is done.
+ */
+export function handAtDoor(s: CageState, port: CagePort): number {
+  const card = port.card()?.uid;
+  return port.handSize() + (card !== undefined && (comesBack(s, card) || foesHandBack(s, card)) ? 1 : 0);
+}
+
+/**
  * A door shuts on `who` (every thing in the cage, or A Hundred Days' one): its mark first, then the bars the cell takes,
  * the cell, the chassis's one `cage`, and what a door pays. A cell takes every bar, only those it needs under
  * `cellBars: "needed"` or Scaffolding, all but half the surplus under The Old Padlock (`barsLeftBy`), and none for A
@@ -807,7 +817,7 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
     else if (gone > 0) port.emit("taken", gone);
     return null;
   }
-  const mark: TurnMark = { kind: "door", heads, held: how.held, mid: how.mid, ...(how.held || how.own !== null ? {} : { spare: before + beside - push }), ...(panic > 0 ? { panic } : {}) };
+  const mark: TurnMark = { kind: "door", heads, held: how.held, mid: how.mid, ...(how.held || how.own !== null ? {} : { spare: before + beside - push }), ...(panic > 0 ? { panic } : {}), hand: handAtDoor(s, port) };
   s.marks.push(mark);
   if (how.own === null) {
     s.bars = barsLeftBy(s, ctx, how, push, before, beside);

@@ -52,7 +52,7 @@ const BUFFERING: JunkCardDef = {
 const GONE: readonly KindKey[] = ["got_you", "lean_in_hard", "steel_bars", "mosh_pit", "packed_house", "quiet_set", "night_shift", "bet_cant", "shout_out", "check_locks", "gift_card", "bet_i_can"];
 
 /** Cards that are built and offered nowhere yet. */
-const WAITING: readonly KindKey[] = ["leave_the_light_on"];
+const WAITING: readonly KindKey[] = ["leave_the_light_on", "nothing_up"];
 
 const CARDS: readonly CardDef[] = [...KIND_KEYS.map(cardDefOf), BUFFERING];
 

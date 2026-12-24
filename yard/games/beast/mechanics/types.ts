@@ -490,9 +490,10 @@ export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "
 /**
  * A card's word to the dare (6, 13.2), each one bet. `bet` n: the next door shuts on n heads or more. `betTight` n: the next door shuts, not held, with n bars to spare or fewer
  * (Double Dare). `betClean` n: the next door shuts with no panic in the cage, its n read
- * by nobody (Don't Flinch; dare/clean.ts). The last two are the cards round's, 2026-12-22.
+ * by nobody (Don't Flinch; dare/clean.ts). Those two are the cards round's, 2026-12-22. `betEmpty`, its n read by nobody
+ * either: the next door shuts with his hand empty (Nothing Up My Sleeve, 2026-12-24; dare/empty.ts).
  */
-export const DARE_CARD_EVS = ["bet", "betTight", "betClean"] as const;
+export const DARE_CARD_EVS = ["bet", "betTight", "betClean", "betEmpty"] as const;
 export type DareCardEv = (typeof DARE_CARD_EVS)[number];
 
 // ---- what the cage's `scales` names (8.7; LN14; B5.24-scales-said) ------------------------------------------------
@@ -540,12 +541,13 @@ export const PAYLOADS: readonly DoorPayload[] = ["press", "hold"];
  * turn (`mid`: Slam the Door, A Hundred Days) and the door at the turn's end are each one mark; a held door is a door.
  * The cage appends a mark before it cages anyone (core `defeatEnemies`), so a door that clears the room is in the list
  * before the fight closes. The dare reads the list (`turnMarks`) and writes nothing of it. `panic`: the panic in the cage as
- * the door shut (Don't Flinch's dare); absent, none.
+ * the door shut (Don't Flinch's dare); absent, none. `hand`: the cards in his hand as the door shut (Nothing Up My Sleeve's;
+ * cage/rules.ts `handAtDoor`); absent in a fight saved before it.
  */
 export type TurnMark =
   // `spare`: the bars there were past the push of what it shut on, where the bars held it (2026-12-22: Double Dare's bet
   // reads it); absent at a held door and at A Hundred Days', which no bars hold, and in a fight saved before it.
-  | { readonly kind: "door"; readonly heads: number; readonly held: boolean; readonly mid: boolean; readonly spare?: number; readonly panic?: number }
+  | { readonly kind: "door"; readonly heads: number; readonly held: boolean; readonly mid: boolean; readonly spare?: number; readonly panic?: number; readonly hand?: number }
   | { readonly kind: "burst"; readonly out: number };
 
 /**
@@ -1185,6 +1187,8 @@ export type OpenDare = {
   readonly tight?: true;
   /** A dare on a door with no panic in the cage (dare/clean.ts). */
   readonly clean?: true;
+  /** A dare on a door that shuts with his hand empty (dare/empty.ts; 2026-12-24). */
+  readonly empty?: true;
 };
 
 export type DareState = {

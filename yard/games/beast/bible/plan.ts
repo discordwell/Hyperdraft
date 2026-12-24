@@ -165,8 +165,8 @@ export const WAITING = {
 } as const;
 
 /**
- * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 131 reward kinds (47
- * common, 51 uncommon, 33 rare; the probe's 49 kept and 82 new, the last ten of 2026-12-24. 2026-12-22, a build starts on more than rares: Everybody
+ * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 132 reward kinds (48
+ * common, 51 uncommon, 33 rare; the probe's 49 kept and 83 new, the last eleven of 2026-12-24. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common, and so did
  * Wall of Sound, Brace Yourself, Ringing Ears, Boo!, Mixed Company, Behind the Bars, Bars on the House and Double Dare on
  * 2026-12-24, as easy to use with no partner in the deck); 62
@@ -185,7 +185,7 @@ export const WAITING = {
  * Double Take, Extra! Extra! and Trending, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): the Shop's own 4 cards, sold on its
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 139, relics: 62, scalers: 81 } as const;
+const DECIDED = { cards: 140, relics: 62, scalers: 81 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {

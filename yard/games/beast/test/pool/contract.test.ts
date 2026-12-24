@@ -25,12 +25,12 @@ const trophyKeys = Object.keys(TROPHIES) as (keyof typeof TROPHIES)[];
 const count = <T>(xs: readonly T[], f: (x: T) => boolean): number => xs.filter(f).length;
 
 describe("the skeleton: the decided pool as typed entries (A3 r1 synthesis 5 to 7, the fixer's amendments)", () => {
-  it("holds the starter's 4 kinds, 128 reward cards (47 common, 51 uncommon, 30 rare), the Shop's own 4 (2 uncommon, 2 rare), 58 trophies and 10 statuses and marks, as the plan counts them", () => {
+  it("holds the starter's 4 kinds, 129 reward cards (48 common, 51 uncommon, 30 rare), the Shop's own 4 (2 uncommon, 2 rare), 58 trophies and 10 statuses and marks, as the plan counts them", () => {
     const own = (k: (typeof cardKeys)[number]): boolean => (CARDS[k] as { readonly fenceOnly?: true }).fenceOnly === true;
     const reward = cardKeys.filter((k) => CARDS[k].rarity !== "starter" && !own(k));
     const nan = cardKeys.filter(own);
-    expect([cardKeys.length - reward.length - nan.length, reward.length, nan.length]).toEqual([4, 128, 4]);
-    expect(["common", "uncommon", "rare"].map((r) => count(reward, (k) => CARDS[k].rarity === r))).toEqual([47, 51, 30]);
+    expect([cardKeys.length - reward.length - nan.length, reward.length, nan.length]).toEqual([4, 129, 4]);
+    expect(["common", "uncommon", "rare"].map((r) => count(reward, (k) => CARDS[k].rarity === r))).toEqual([48, 51, 30]);
     // A5 (2026-12-19, LN538): the Shop's own shelf.
     expect(["common", "uncommon", "rare"].map((r) => count(nan, (k) => CARDS[k].rarity === r))).toEqual([0, 2, 2]);
     // A3 r2 referee (G2): Everything Must Go, a rare.
@@ -44,7 +44,7 @@ describe("the skeleton: the decided pool as typed entries (A3 r1 synthesis 5 to 
   // 2026-12-24: easy cards of its own for each way, whatever leaves the pool.
   it("offers each way at least three commons, and four where it has four", () => {
     const offered = cardKeys.filter((k) => game.content.cards[kindId(k)]!.rarity === "common" && !game.content.notOffered!.includes(kindId(k)));
-    const floor = { show: 4, marks: 4, volume: 4, dread: 4, crowd: 4, build: 4, giveaway: 3, dare: 3 };
+    const floor = { show: 4, marks: 4, volume: 4, dread: 4, crowd: 4, build: 4, giveaway: 3, dare: 4 };
     expect(Object.entries(floor).filter(([way, least]) => count(offered, (k) => CARDS[k].group === way) < least)).toEqual([]);
   });
 

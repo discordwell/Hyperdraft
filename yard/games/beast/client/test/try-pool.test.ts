@@ -15,13 +15,13 @@ describe("a start with a wave of the pool's cards", () => {
     expect(WAVES[name as keyof typeof WAVES].filter((k) => !deck.includes(kindId(k)))).toEqual([]);
     expect(engine.legal(engine.observe(s)).length).toBeGreaterThan(0);
   });
-  it("try-pool-2 has its eight in the first two hands", () => {
+  it.each(["try-pool-2", "try-pool-3"] as const)("%s has its cards in the first two hands", (name) => {
     const named = (o: ReturnType<typeof engine.observe>) => encounterOf(o)!.hand.map((h) => (h.card as string).slice(6));
-    const start = engine.starts!["try-pool-2"]!(1), first = engine.observe(start);
+    const start = engine.starts![name]!(1), first = engine.observe(start);
     const next = engine.step(start, engine.legal(first).find((l) => l.action.t === "endTurn")!.key);
     if (!next.ok) throw new Error("the first turn does not end");
     const hands = [named(first), named(engine.observe(next.state))];
     expect(hands.map((h) => h.length)).toEqual([5, 5]);
-    expect(hands.flat()).toEqual(expect.arrayContaining([...WAVES["try-pool-2"]]));
+    expect(hands.flat()).toEqual(expect.arrayContaining([...WAVES[name]]));
   });
 });
