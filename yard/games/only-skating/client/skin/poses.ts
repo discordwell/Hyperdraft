@@ -56,8 +56,17 @@ export function swing(who: string, a: number, h: number): Hold {
 /** How much of a body goes back with its weapon as it draws back: it leans into its blow far more than out of it. */
 export const bent = (a: number): number => a < 0 ? .45*a : a;
 
-/** Legs under way: how many steps are done, how much of the gait they are in, 0 standing to 1, and how far the near one is into a kick, -1 its knee up for it to 1 as it lands. */
-export type Steps = { readonly at: number; readonly by: number; readonly kick: number };
+/**
+ * What an officer does that is no blow (parties.ts), and how far his hands are there, 0 to 1: `aims` his pistol at whoever
+ * it is for, `kicks` how far that has thrown his arm up as it went off; `whistles`, `kicks` how far he is bent over her
+ * behind it; `orders` those who are to come.
+ */
+export type Does = { readonly what: 'aims' | 'whistles' | 'orders'; readonly by: number; readonly kicks: number };
+/**
+ * Legs under way: how many steps are done, how much of the gait they are in, 0 standing to 1, and how far the near one is into a kick, -1 its knee up for it to 1 as it lands.
+ * `does`: what his hands are at meanwhile. `opens`: how far what takes hold of her stands open, 0 shut to 1.
+ */
+export type Steps = { readonly at: number; readonly by: number; readonly kick: number; readonly does?: Does; readonly opens?: number };
 /** Takes a foot (`s`: -1 the near one, 1 the far) to where it is in its step or its kick, in the rig's units, and gives how far its knee goes with it. A foot in the air goes forward, to the left. */
 export function treads(steps: Steps, s: number, ankle: Pt): Pt {
   const at = -steps.at*Math.PI, up = Math.max(0, s*Math.cos(at))*14*steps.by, knee: Pt = [-.55*up, .3*up, 0];

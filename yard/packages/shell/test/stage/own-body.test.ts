@@ -45,6 +45,60 @@ describe("a body that goes and falls by itself", () => {
     expect(lands[1]).toEqual(lands[0]);
   });
 
+  // Regression (a stranger's film, 2026-12-23): she was thrown back on the very frame a bayonet landed, which so ended in
+  // the air before her.
+  it("has what it struck with on a body that answers for a moment, two pictures at the least at either pace, and only then throws it, who is home when it always was", () => {
+    for (const speed of ["normal", "fast"] as const) {
+      const runs = [{ ...BODY }, { ...BODY, strikes: () => true, answers: () => true }].map((env) => {
+        const m = mount(CAST, { env, speed });
+        m.play(act("foe", "hero", { amount: 5 }));
+        const shoved: number[] = [], on: (number | undefined)[] = [];
+        let lands = -1, home = -1;
+        for (let t = 0; t < 3000; t += 8) {
+          m.run(8, 8);
+          const hero = m.driver.director.rigs.get("hero")!, at = m.now();
+          if (hero.took === null) continue;
+          if (lands < 0) lands = hero.took.t;
+          shoved.push(Math.abs(hero.knock.at(at)));
+          on.push(m.driver.director.toldOf(hero, at)?.struck?.on);
+          if (home < 0 && at > lands + 100 && hero.knock.at(at) === 0) home = at - lands;
+        }
+        return { shoved, on, lands, home, cues: m.cues.map((c) => Math.round(c.t)) };
+      }), [other, own] = runs as [(typeof runs)[number], (typeof runs)[number]];
+      expect(own.cues, speed).toEqual(other.cues);
+      expect(other.shoved[0], speed).toBeGreaterThan(5);
+      const still = own.shoved.findIndex((by) => by > 0) * 8;
+      expect(still, speed).toBeGreaterThanOrEqual(speed === "fast" ? 48 : 80);
+      expect(still, speed).toBeLessThan(130);
+      expect(Math.max(...own.shoved), speed).toBeGreaterThan(0.8 * Math.max(...other.shoved));
+      expect(own.on[0], speed).toBeGreaterThanOrEqual(still - 8);
+      expect(own.home, speed).toBeLessThanOrEqual(other.home + 8);
+    }
+  });
+
+  it("has hold of one that answers where its attack says it pulls: brought to it, let go, and in its place again no later than one that is thrown", () => {
+    const [thrown, pulled] = [false, true].map((pulls) => {
+      const d = new Director({ ...tableEnv(), ...BODY, strikes: () => true, answers: () => true });
+      d.place(scene(CAST), 0);
+      for (let t = 0; t <= 800; t += 16) d.present(t);
+      const lands = 1200, foe = d.rigs.get("foe")!, hero = d.rigs.get("hero")!;
+      d.beat({ beat: "attack", who: "foe", at: ["hero"], hits: 1, swing: "blow", weight: "medium", ...(pulls ? { pulls: true } : {}) }, 800, lands - 800, []);
+      d.beat({ beat: "hit", who: "hero", amount: 6, blocked: false, by: "medium" }, lands, 296, []);
+      const all = Array.from({ length: 80 }, (_, i) => lands + 8 * i).map((t) => ({ t: t - lands, by: hero.knock.at(t), foe: foe.lunge.at(t), told: d.toldOf(hero, t)?.struck ?? null }));
+      return { all, home: all.findLast((a) => Math.abs(a.by) > 0.5)!.t };
+    }) as [{ all: { t: number; by: number; foe: number; told: Told["struck"] }[]; home: number }, { all: { t: number; by: number; foe: number; told: Told["struck"] }[]; home: number }];
+    const most = (of: typeof pulled, sign: 1 | -1): number => Math.max(...of.all.map((a) => sign * a.by));
+    expect(most(thrown, 1)).toBeGreaterThan(10);
+    expect(most(pulled, 1)).toBeLessThan(1);
+    expect(most(pulled, -1)).toBeGreaterThan(10);
+    expect(pulled.all[1]!.told).toMatchObject({ pulled: true });
+    expect(thrown.all[1]!.told).not.toHaveProperty("pulled");
+    // It goes back with whom it has, so that neither goes through the other.
+    const at = pulled.all.find((a) => a.by === -most(pulled, -1))!;
+    expect(pulled.all[0]!.foe - at.foe).toBeGreaterThan(0.6 * most(pulled, -1));
+    expect(pulled.home).toBeLessThanOrEqual(thrown.home);
+  });
+
   it("is told how long it has been falling, and is gone from the stage no later than any other", () => {
     const gone = [{}, BODY].map((env) => {
       const m = mount(CAST, { env, prune: true });

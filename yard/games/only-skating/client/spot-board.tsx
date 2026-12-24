@@ -12,16 +12,18 @@ import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { depthAt } from "../mechanics/line/deep-pool.ts";
 import { payOf } from "../mechanics/line/spot-verbs.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { GOES_WITH_IT, HOLD } from "./beats.tsx";
+import { landingOn, placeTimes, playbackOf } from "./playback.ts";
 import { payMark } from "./place-marks.ts";
 import type { Priced, SeenPart } from "./costs.ts";
 import { ThingMark } from "./land.tsx";
 import { figure } from "./sum.tsx";
-import type { FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share } from "./shape.tsx";
+import type { FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share, SkateObs } from "./shape.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
 import { type Chalk, asked, chalk, play, run, strike } from "./spot-play.ts";
@@ -187,6 +189,26 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
     if (down !== null && !asked.has(LOOSE)) run(LOOSE, 0.9);
   }, [down]);
   return paid !== null && paid.to === null && paid.thing === "wall" ? <NewNumber paid={paid} stage={stage} over={props.l.hero.plate.y} /> : null;
+}
+
+/**
+ * Up out of the Deep Pool with a landing: the wall goes back past her a step at a time as the count beside her takes each
+ * (playback.ts `mark`), and at the blow what it does to the place (skin/spots/deep.ts `boom`).
+ */
+export function WayUp(props: { readonly landed: Landed | null; readonly obs: SkateObs }) {
+  const { landed, obs } = props;
+  const level = levelOf(useSnap().shell.settings.motion), t = useSince(landed);
+  const landing = landed === null ? null : (landed.own ?? landingOn(obs, landed.foe));
+  const p = landing === null || placeTimes(landing) === 1 ? null : playbackOf(landing, level);
+  const steps = p === null || t === null ? 0 : p.steps.filter((s) => s.mark !== undefined && s.at <= t).length, hit = p !== null && t !== null && t >= p.hit;
+  useEffect(() => {
+    if (p === null || level === "off") return;
+    if (steps > 0) play("deep", depthAt((p.steps.filter((s) => s.mark !== undefined)[steps - 1]?.mark?.on ?? 1) - 1));
+  }, [steps]);
+  useEffect(() => {
+    if (hit && level !== "off") run("boom", 1.1);
+  }, [hit]);
+  return null;
 }
 
 /** What stands loose on a stair and rolls to its foot as she first comes down there; where the pram is the trick's own thing, the trick has it. */
