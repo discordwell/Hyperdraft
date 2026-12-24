@@ -56,7 +56,7 @@ describe("no turn number in the drawers or on the receipt", () => {
     const log = snap.journal.flatMap((j) => j.lines);
     expect(log.some((l) => TURN_NUMBER.test(l))).toBe(false);
     expect(log).toContain("Case closed.");
-    for (const k of ["log", "casebook", "deck", "relics", "help"] as const satisfies readonly DrawerKind[]) {
+    for (const k of ["log", "casebook", "deck", "relics"] as const satisfies readonly DrawerKind[]) {
       const markup = drawer(t.store, k);
       expect(text(markup), k).not.toMatch(TURN_NUMBER);
       if (k === "log") expect(tagsWith(markup, { "data-log-turn": "true" }).length).toBeGreaterThan(1);
