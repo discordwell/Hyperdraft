@@ -353,7 +353,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "regular-missiles", q: "On Regular, do missiles I throw back do less, too?", a: `Yes. A missile hurts by the number it came with, and a planter of ${glasshouse} has ${planterOn("regular")} on Regular and ${planterOn("hard")} on Hard. Your hands, containers and wrecks do the same on both.`, also: ["is Regular harder in any way", `do planters hurt ${glasshouse} less on Regular`, "does Regular change my own damage"] },
   ],
   "t:undo": [
-    { id: "end-of-turn", q: "Can I take back the end of a turn?", a: "Yes, on Regular. On Hard it stands, for it has shown you what comes next.", also: ["I ended the turn too early", "can I undo End the turn", "can I replay the last turn"] },
+    { id: "end-of-turn", q: "Can I take back the end of a turn?", a: "Yes, on Regular. On Hard it stands, for it has shown you what comes next.", also: ["I ended the turn too early", "can I undo ending the turn", "can I replay the last turn"] },
     { id: "one-hand-back", q: "Can I take back one hand and leave the others where they are?", a: "Yes, as long as you've seen nothing new since. Press that hand and its act is taken back, with whatever rested on it. Or pull it elsewhere and it does that instead.", also: ["do I have to undo everything to fix one hand", "can I move a hand that has already acted", "I put the wrong hand on it"] },
   ],
 };
