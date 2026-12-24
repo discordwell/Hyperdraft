@@ -215,10 +215,10 @@ function actorStatuses(es: EncSim, ctx: EffectCtx): StatusStacks | null {
   return ctx.source.src === "enemy" ? (enemyByUid(es, ctx.source.enemy)?.statuses ?? null) : null;
 }
 
-/** Hits on you as they would land: the statuses of the two read, and those that count by then. No hits, no number. */
-function landing(at: PartsAt, amount: number, hits: number, actor: StatusStacks | null, attack: boolean): Extract<PartView, { part: "hit" }> {
+/** Hits on you as they would land: the statuses of the two read, and those that count by then. No hits, no number, but where they are still being counted (`counting`). */
+function landing(at: PartsAt, amount: number, hits: number, actor: StatusStacks | null, attack: boolean, counting = false): Extract<PartView, { part: "hit" }> {
   const { es, how } = at;
-  if (hits === 0) return { part: "hit", how, hits, perHit: 0, byThen: [] };
+  if (hits === 0 && !counting) return { part: "hit", how, hits, perHit: 0, byThen: [] };
   const perHit = computeHit(amount, actor, es.enc.player.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
   return { part: "hit", how, hits, perHit, byThen: byThen(at, actor, attack) };
 }
@@ -241,7 +241,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       const hits = Math.max(0, evalAmount(es, op.times, ctx));
       const base = evalAmount(es, op.amount, ctx);
       const flags = op.op === "attack" && op.flags !== undefined && op.flags.length > 0 ? { flags: [...op.flags] } : {};
-      return { ...landing(at, op.op === "attack" ? foeDeals(es, ctx.source, base) : base, hits, actor, isAttack(ctx.source, op.op)), ...flags };
+      return { ...landing(at, op.op === "attack" ? foeDeals(es, ctx.source, base) : base, hits, actor, isAttack(ctx.source, op.op), op.op === "attack" && op.counting === true), ...flags };
     }
     case "gainBlock": {
       const amount = selectEnemies(es, op.target, ctx).length === 0 ? 0 : Math.max(0, op.amount);

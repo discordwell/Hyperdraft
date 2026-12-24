@@ -403,6 +403,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   twin: "cocks",
   old_wing: "cocks",
   bear: "cocks",
+  scp_939: "crouches",
   masked: "cocks",
   head: "cocks",
   vents: "crouches",
