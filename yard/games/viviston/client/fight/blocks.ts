@@ -1,7 +1,8 @@
 // Sentence is a wall of twelve square blocks, six long and two high, that hangs over her and is a step nearer each turn (asked for
 // so, 2026-12-24). One stone, as long as nothing is missing: a block comes loose for each twelfth of its hull, the light in it
 // is seen where that was, and the joint of the next one to go is lit for as much of it as is done. Then it lets go and falls on
-// her, all of it, and comes apart. The stage says when; where it hangs and how large it is, is said here.
+// her, all of it. The first time it lies there for a moment, lifts off and draws itself up to where it began; the second time it
+// comes apart on her. The stage says when; where it hangs and how large it is, is said here.
 
 import { picture } from "../../look/art.ts";
 import type { Spot } from "./arms-types.ts";
@@ -15,10 +16,12 @@ export const slabIn = (v: Fight): Foe | undefined => v.foes.find((f) => f.kind =
 const COLS = 6, ROWS = 2, CELL = { w: 240, h: 196, left: 18, right: 4, top: 4, low: 42 } as const, MANY = COLS * ROWS;
 /** Which comes loose after which, as row and column: from its ends to the middle, where its number stands. */
 const ORDER = [[1, 0], [0, 5], [1, 5], [0, 0], [1, 4], [0, 1], [1, 1], [0, 4], [1, 2], [0, 3], [1, 3], [0, 2]] as const;
-/** The turns it waits, the light in it, and how large it is on the first turn for what it is on the last. */
-const WAITS = 7, GOLD = "255,214,138", FAR = 0.56, /** So much lower it hangs on the last. */ LOWERS = 58;
+/** The turns it waits before each fall, the light in it, and how large it is on the first turn for what it is on the last. */
+const WAITS = 3, GOLD = "255,214,138", FAR = 0.56, /** So much lower it hangs on the last. */ LOWERS = 58;
 /** Seconds: it moves a step nearer and stands; it draws back, and is down on her; it lies there; its pieces are gone. */
 export const STEPS = 0.34, RISES = 0.26, FALLS = 0.9, LIES = 1.6, DRIFTS = 3.4;
+/** After the first fall it lies there, and has lifted off her; and is up again where it began. */
+export const RESTS = 0.6, LIFTS = 0.55, CLIMBS = 0.8;
 
 /** How large the page is, where it ends at the top, and how low the wall may hang on its last turn. */
 export type Room = { readonly w: number; readonly bar: number; readonly k: number; readonly foot: number };
@@ -40,7 +43,7 @@ export class Blocks {
   /** How near it is, 0 on the first turn to 1 on the last; and the step it is just making. */
   private near: number | null = null; private step: { readonly from: number; readonly to: number; readonly t: number } | null = null; private sets = false;
   /** Since when it falls, and since when what is left of it drifts off. */
-  private fell: number | null = null; private apart: { readonly t: number; readonly all: readonly Piece[]; readonly on: number | null } | null = null;
+  private fell: number | null = null; private rose: number | null = null; /** So far under its place it is now. */ private under = 0; private apart: { readonly t: number; readonly all: readonly Piece[]; readonly on: number | null } | null = null;
   /** When each block came loose. */
   private readonly went = new Map<number, number>();
   constructor() { void picture("sentence-blocks").then((im) => { this.art = im; }).catch(() => undefined); }
@@ -52,8 +55,8 @@ export class Blocks {
     if (is === null || calm) { this.step = null; return (this.near = to); }
     if (to !== (this.step?.to ?? is)) this.step = { from: is, to, t: now };
     if (this.step === null) return is;
-    // It sets out slowly, and stops at once, as a weight does that is let down on a chain.
-    const u = share((now - this.step.t) / STEPS); this.near = this.step.from + (this.step.to - this.step.from) * u * u; if (u >= 1) this.step = null; return this.near;
+    // It sets out slowly, and stops at once, as a weight does that is let down on a chain; up it goes evenly.
+    const up = this.step.to < this.step.from, u = share((now - this.step.t) / (up ? CLIMBS : STEPS)); this.near = this.step.from + (this.step.to - this.step.from) * (up ? ease(u) : u * u); if (u >= 1) this.step = null; return this.near;
   }
   /** Its middle, and half as wide and half as high as it is. */
   lies(room: Room): { readonly x: number; readonly y: number; readonly wide: number; readonly high: number; readonly k: number } {
@@ -66,9 +69,16 @@ export class Blocks {
   cell(n: number, at: Spot, room: Room): Spot & { readonly r: number } { const { k } = this.lies(room), [row, col] = ORDER[Math.min(n, MANY - 1)]!; return { x: at.x + (col + 0.5 - COLS / 2) * CELL.w * k, y: at.y + (row + 0.5 - ROWS / 2) * CELL.h * k, r: 0.5 * CELL.w * k }; }
 
   /** It lets go of the sky. */
-  falls(now: number): void { this.fell = now; }
+  falls(now: number): void { this.fell = now; this.rose = null; }
+  /** It does not stay on her this time. */
+  rises(now: number): void { this.rose = now; }
+  /** So far under its place it is, with its number and the hands that are on it. */
+  get drops(): number { return this.under; }
   /** So far above its place, less than 0, or under it, 1 as it lies on her. */
-  private down(now: number): number { if (this.fell === null) return 0; const t = now - this.fell; return t < RISES ? -0.06 * ease(t / RISES) : t < FALLS ? -0.06 + 1.06 * ((t - RISES) / (FALLS - RISES)) ** 2.3 : 1; }
+  private down(now: number): number {
+    if (this.fell === null) return 0;
+    if (this.rose !== null) { const u = (now - this.rose - RESTS) / LIFTS; if (u < 1) return 1 - ease(u); this.fell = this.rose = null; return 0; }
+    const t = now - this.fell; return t < RISES ? -0.06 * ease(t / RISES) : t < FALLS ? -0.06 + 1.06 * ((t - RISES) / (FALLS - RISES)) ** 2.3 : 1; }
   /** It comes apart: `on`, over her, or where it hangs. */
   breaks(f: Foe, at: Spot, room: Room, now: number, on: number | null): void {
     const { k } = this.lies(room), y = at.y + (on === null ? 0 : Math.max(0, on - room.foot));
@@ -83,8 +93,8 @@ export class Blocks {
   /** `at`: its middle, as it hangs and shakes there; `back`: how high the line of her back is there. True: with this picture it sets out one step nearer. */
   draw(g: CanvasRenderingContext2D, f: Foe | undefined, at: Spot | null, room: Room, back: number, now: number, calm: boolean, how: { readonly alpha: number; readonly comes: Drawn | null }): boolean {
     if (this.apart !== null) this.scatters(g, now, calm);
-    if (f === undefined || at === null) return false;
-    const near = this.steps(f, now, calm), { k } = this.lies(room), w = CELL.w * k, h = CELL.h * k, x0 = at.x - (COLS * w) / 2, y0 = at.y - (ROWS * h) / 2 + this.down(now) * Math.max(0, back - room.foot + 0.12 * h), { line, joints, stone } = how.comes ?? WHOLE, gone = loose(f), there = new Set(this.there(f));
+    if (f === undefined || at === null) { this.under = 0; return false; }
+    const near = this.steps(f, now, calm), { k } = this.lies(room), w = CELL.w * k, h = CELL.h * k, x0 = at.x - (COLS * w) / 2, under = (this.under = this.down(now) * Math.max(0, back - room.foot + 0.12 * h)), y0 = at.y - (ROWS * h) / 2 + under, { line, joints, stone } = how.comes ?? WHOLE, gone = loose(f), there = new Set(this.there(f));
     if (gone < this.went.size) this.went.clear(); for (let n = this.went.size; n < gone; n++) this.went.set(n, now);
     g.save(); g.globalAlpha = how.alpha * stone;
     // The light in it is seen where a block is gone: first bright, then as a glow that stays.
