@@ -74,7 +74,7 @@ describe("the Ash cards", () => {
     expect([after("hot_hooves"), after("hot_hooves+")]).toEqual([3 + 6, 3 + 9]);
   });
 
-  it("Shake the Grate: two Cinders in hand and Heat; coupled, a card for each Cinder drawn, or two", () => {
+  it("Hot Potato: two Cinders in hand and Heat; coupled, a card for each Cinder drawn, or two", () => {
     expect(playCard(ride({ hand: ["shake_the_grate"] }), 0)).toMatchObject({ cinders: 2, heat: 6 });
     expect(playCard(ride({ hand: ["shake_the_grate+"] }), 0)).toMatchObject({ cinders: 2, heat: 9 });
     expect(end(ride({ cars: ["shake_the_grate"], draw: ashes(2) }))).toMatchObject({ cards: 5 + 2, cinders: 2 });

@@ -295,7 +295,7 @@ export const PROOFS: Proofs = {
   },
   "cinder-why": {
     says: "fact",
-    shows: `A Highball with a carriage drops one, and so does Wide open. Open Her Up played drops them as its Highball does, and Blowdown played drops ${BLOWS}. As carriages, each of the two drops one as it couples and one in the pass. The cards that give any, played or laid, are those the answer names, and no foe in any fight gives one.`,
+    shows: `A Highball with a carriage drops one, and so does Wide open. Open Her Up played drops them as its Highball does, and Second Wind played drops ${BLOWS}. As carriages, each of the two drops one as it couples and one in the pass. The cards that give any, played or laid, are those the answer names, and no foe in any fight gives one.`,
     plays: [
       ...([":hb", ":wo"] as const).map((lever): Play => ({ setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(14)]), script: [end("{Head}@1"), now(cindersAre(0)), end(lever), now(ashEvents("dropped:1"), panIs(1))] })),
       { setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(4), c("Open", "open_her_up"), ...spare(9, 5)]), script: [end("{Head}@1"), play("Open"), now(ashEvents("dropped:1"), panIs(1))] },
@@ -520,7 +520,7 @@ export const PROOFS: Proofs = {
   },
   "energy-coupled": {
     says: "yes",
-    shows: "Blowdown gives 1 energy as it couples: too late to pay for a Highball, and there next turn. In the pass it gives 1 more to spend.",
+    shows: "Second Wind gives 1 energy as it couples: too late to pay for a Highball, and there next turn. In the pass it gives 1 more to spend.",
     plays: [
       {
         setup: fightOf("a2_model", ONE, [c("Blow", "blowdown"), ...spare(9)]),

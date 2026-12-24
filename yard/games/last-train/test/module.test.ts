@@ -365,7 +365,7 @@ describe("the sight, an act inside the turn", () => {
 });
 
 describe("nothing the train gives as the turn ends is lost", () => {
-  it("a laid Blowdown's energy is there next turn, over the turn's own", () => {
+  it("a laid Second Wind's energy is there next turn, over the turn's own", () => {
     const s = fightOf("first", Array.from({ length: 10 }, (): CardKey => "blowdown"));
     const { payload } = layFirst(read(s), 1);
     const two = endTurn(s, payload).state;
@@ -375,9 +375,9 @@ describe("nothing the train gives as the turn ends is lost", () => {
   });
 
   // Regression: Cinders were billed as the turn ended, so what a carriage set off in the foes' turn threw was forgotten, and
-  // Blowdown gave its energy for nothing.
+  // Second Wind gave its energy for nothing.
   it("nor is what it costs: a Cinder thrown in the foes' turn drops into the ash pan like any other", () => {
-    // The Heeler takes Dead Man's Switch off the back, and it sets off the Blowdown.
+    // The Heeler takes Dead Man's Switch off the back, and it sets off the Second Wind.
     const s = coupled(fightOf("second", ["blowdown", "dead_mans_switch", "brace", "brace", "brace"]), ["blowdown", "dead_mans_switch"]);
     const two = endTurn(s).state;
     expect(Object.keys(trainIn(two).cars)).toEqual(["1"]);
