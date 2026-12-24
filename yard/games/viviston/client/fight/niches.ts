@@ -14,7 +14,7 @@ type P = readonly [number, number];
 export const HAS_WALL = "appeal";
 export const walled = (v: Fight): boolean => v.foes.some((f) => f.kind === HAS_WALL);
 
-/** Its pictures are twice as large as these numbers, which are the pixels of a page 1728 wide. */
+/** In pixels of a page 1728 wide; its pictures are as fine as they like. A new picture of it needs these: how large it is, where each opening and the door stand in it, and where one third ends. */
 const HEAD = { w: 300, h: 330, r: 144 }, WALL = { w: 1240, h: 330, floor: 262, cut: 46 };
 const NICHES = [{ x: 190, w: 276, top: 66 }, { x: 544, w: 276, top: 42 }, { x: 898, w: 276, top: 18 }] as const;
 /** Where one third ends and the next begins. */
@@ -102,10 +102,12 @@ export class Niches {
   }
   /** How far its third has gone: seconds since it leans out, below 0 before that. */
   private leant(i: number, now: number): number { const { is, since, last } = this.at[i]!; return is !== "broken" || last ? -9 : now - since - LEANS; }
+  /** The same of the line between this third and the next; the two ends of the wall have none. */
+  private parted(j: number, now: number): number { return j < 0 || j + 1 >= THIRDS.length ? -9 : Math.max(this.leant(j, now), this.leant(j + 1, now)); }
   /** Behind all that is drawn on `g` already. How hard the page is shaken by it in this picture, 0 to 1. */
   draw(g: CanvasRenderingContext2D, v: Fight, page: Page, now: number, dt: number, calm: boolean, held: boolean, gone: boolean, rises: Rises = WHOLE): number {
     this.looks(v, now, gone, rises.full); this.shut = calm ? Number(held) : share(this.shut + (held ? dt : -dt) / SHUTS);
-    const stone = this.art.get("appeal-wall"); if (stone === undefined) return 0;
+    const stone = this.art.get("appeal-wall"); if (stone === undefined) return 0; const fine = stone.naturalWidth / WALL.w;
     const d = g.getTransform().a, { k } = page, c = this.sheet, w = Math.ceil(g.canvas.width), h = Math.ceil((top(page) + (WALL.h + 220) * k) * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const s = c.getContext("2d") as CanvasRenderingContext2D; s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(0, 0, w, h); s.imageSmoothingQuality = "high";
     const t = this.ended === null ? -9 : now - this.ended, falls = t >= END.cracks;
@@ -115,7 +117,7 @@ export class Niches {
     }, still = { x: 0, y: 0, turn: 0, far: 0 }, fades = (q: number): number => 1 - ease((q - 1.2) / (SEEN - 1.2));
     const third = (i: number, seen: number): void => {
       const [from, to] = THIRDS[i]!, { is, since } = this.at[i]!, n = NICHES[i]!;
-      s.globalAlpha = seen; s.drawImage(stone, (from - 20) * 2, 0, (to - from + 40) * 2, WALL.h * 2, from - 20, 0, to - from + 40, WALL.h); this.edges(s, i, now);
+      s.globalAlpha = seen; s.drawImage(stone, (from - 20) * fine, 0, (to - from + 40) * fine, stone.naturalHeight, from - 20, 0, to - from + 40, WALL.h); this.edges(s, i, now);
       // Behind who waits there it is light; behind who has come out it is as dark as the sky.
       this.opening(s, n); s.clip(); const lit = is === "waits" ? rises.niches[i]! : is === "broken" ? 0 : 1 - ease((now - since) / DIMS), light = s.createRadialGradient(n.x - 30, n.top + 60, 10, n.x, n.top + 110, 210);
       s.globalAlpha = (1 - lit) * 0.8 * seen; s.fillStyle = DARK; s.fillRect(n.x - 150, 0, 300, WALL.h);
@@ -123,7 +125,7 @@ export class Niches {
     }, head = (seen: number): void => {
       const im = this.art.get("appeal"); if (im === undefined) return; s.globalAlpha = seen; s.drawImage(im, -HEAD.w, 0, HEAD.w, HEAD.h);
       s.translate(-HEAD.w, 0); s.save(); this.opening(s, DOORWAY); s.clip(); const wide = ease(t / END.opens), lit = t < END.dark ? 1 : 0; s.fillStyle = DARK; s.fillRect(0, 0, HEAD.w, HEAD.h); s.fillStyle = `rgba(196,201,214,${0.8 * lit})`; s.fillRect(0, 0, HEAD.w, HEAD.h);
-      for (const side of [-1, 1]) { const x = side < 0 ? DOOR.x - DOOR.half : DOOR.x; s.drawImage(im, x * 2, 0, DOOR.half * 2, HEAD.h * 2, x + side * DOOR.half * wide, 0, DOOR.half, HEAD.h); } s.restore(); s.translate(HEAD.w, 0);
+      for (const side of [-1, 1]) { const x = side < 0 ? DOOR.x - DOOR.half : DOOR.x; s.drawImage(im, x * (im.naturalWidth / HEAD.w), 0, DOOR.half * (im.naturalWidth / HEAD.w), im.naturalHeight, x + side * DOOR.half * wide, 0, DOOR.half, HEAD.h); } s.restore(); s.translate(HEAD.w, 0);
     }, unlit = (from: number, to: number): void => { if (t < END.dark) return; s.globalCompositeOperation = "source-atop"; s.globalAlpha = 0.5; s.fillStyle = DARK; s.fillRect(from, 0, to - from, WALL.h); s.globalCompositeOperation = "source-over"; };
     for (const i of [0, 1, 2]) {
       const { is, last } = this.at[i]!, q = this.leant(i, now), [from, to] = THIRDS[i]!; if (is === "broken" && (last || calm)) continue; if (q > SEEN) continue;
@@ -147,13 +149,13 @@ export class Niches {
   /** Where a third of it is torn off, and where the line runs that it will be torn off at. */
   private edges(s: CanvasRenderingContext2D, i: number, now: number): void {
     for (const j of [i - 1, i]) {
-      const x = THIRDS[j]?.[1], q = Math.max(this.leant(j, now), this.at[j + 1] === undefined ? -9 : this.leant(j + 1, now)); if (x === undefined || this.at[j + 1] === undefined) continue; const u = share((q + LEANS - SPLITS) / (LEANS - SPLITS)); if (q <= SPLITS - LEANS) continue;
-      const line = jagged([x, 0], [x, WALL.h]); s.save(); s.beginPath(); path(s, line.slice(0, Math.ceil(line.length * u))); s.lineJoin = "round"; for (const [wide, tone] of BROKEN) { s.lineWidth = wide; s.strokeStyle = tone; s.stroke(); } s.restore();
+      const q = this.parted(j, now); if (q <= SPLITS - LEANS) continue;
+      const x = THIRDS[j]![1], u = share((q + LEANS - SPLITS) / (LEANS - SPLITS)), line = jagged([x, 0], [x, WALL.h]); s.save(); s.beginPath(); path(s, line.slice(0, Math.ceil(line.length * u))); s.lineJoin = "round"; for (const [wide, tone] of BROKEN) { s.lineWidth = wide; s.strokeStyle = tone; s.stroke(); } s.restore();
     }
   }
   /** A third of it: its sides are torn where one of the two beside it has gone. */
   private outline(s: CanvasRenderingContext2D, i: number, now: number): void {
-    const [from, to] = THIRDS[i]!, side = (j: number, x: number): P[] => (this.at[j] !== undefined && this.at[j + 1] !== undefined && Math.max(this.leant(j, now), this.leant(j + 1, now)) >= 0 ? jagged([x, 0], [x, WALL.h]) : [[x, 0], [x, WALL.h]]);
+    const [from, to] = THIRDS[i]!, side = (j: number, x: number): P[] => (this.parted(j, now) >= 0 ? jagged([x, 0], [x, WALL.h]) : [[x, 0], [x, WALL.h]]);
     s.beginPath(); path(s, [...side(i - 1, from), ...side(i, to).toReversed()]); s.closePath();
   }
   /** The leaves, over those that wait. */
@@ -162,7 +164,7 @@ export class Niches {
     this.at.forEach(({ is }, i) => {
       if (is !== "waits") return; const n = NICHES[i]!, half = n.w / 2 + 2, { k } = page;
       t.save(); t.globalAlpha = alpha; t.translate(left(page) + HEAD.w * k, top(page)); t.scale(k, k); this.opening(t, n); t.clip();
-      for (const side of [-1, 1]) t.drawImage(im, (side < 0 ? n.x - half : n.x) * 2, 0, half * 2, WALL.h * 2, (side < 0 ? n.x - half : n.x) + side * half * (1 - q), 0, half, WALL.h);
+      for (const side of [-1, 1]) t.drawImage(im, (side < 0 ? n.x - half : n.x) * (im.naturalWidth / WALL.w), 0, half * (im.naturalWidth / WALL.w), im.naturalHeight, (side < 0 ? n.x - half : n.x) + side * half * (1 - q), 0, half, WALL.h);
       t.restore();
     });
   }
