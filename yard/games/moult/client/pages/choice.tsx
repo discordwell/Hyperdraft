@@ -17,9 +17,9 @@ import type { CameAt, ChoiceAt, Told } from "../../mechanics/road.ts";
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
 import { cardFace, underRelics, upgradesOf, withArt } from "../pack.tsx";
-import { Costs, Initial, Slip, nameOf } from "./entry.tsx";
+import { Costs, Initial, Slip, nameOf, useFace } from "./entry.tsx";
 import { Marked } from "./marked.tsx";
-import { useTipOn } from "./meaning.tsx";
+import { useTipOfCard, useTipOn } from "./meaning.tsx";
 import { isCut } from "./more.ts";
 import { STRUCK } from "./strikes.ts";
 import { Lasting, markOf, signed } from "./waiting.tsx";
@@ -55,17 +55,20 @@ function faceAt(relics: Relics, id: string, tier: number, from = tier): CardFace
   return face === null ? null : withArt(was === null ? face : { ...face, was: { text: was.text, cost: was.cost } });
 }
 
-/** A card in a trade, as an entry; one that leaves her deck has its name struck out, as at the dealer's (out.tsx). */
-const Entered = (props: { readonly face: CardFace; readonly leaves?: boolean; readonly mini: boolean }): ReactNode => (
-  <span className="m-entered" data-leaves={props.leaves === true ? "" : undefined} data-kind={props.face.kind} data-rarity={props.face.rarity}>
-    <Initial cost={props.face.cost} />
-    <span>
-      {props.mini && <span className="m-entered-mini"><Art artKey={props.face.art ?? ""} w={300} h={200} fit="cover" style={{ objectPosition: "50% 6%" }} /></span>}
-      <b><span>{nameOf(props.face)}</span></b>
-      <span data-words="rules"><Costs face={props.face} /><RulesText text={props.face.text} size={20} tips={false} was={props.face.was?.text} /></span>
+/** A card in a trade, as an entry; one that leaves her deck has its name struck out, as at the dealer's (out.tsx). Held, it answers for itself, within the choice it stands in; a press on it is the choice's. */
+function Entered(props: { readonly face: CardFace; readonly leaves?: boolean; readonly mini: boolean }): ReactNode {
+  const { face } = props, el = useFace(face), tip = useTipOfCard(face, { acts: true, focusable: false });
+  return (
+    <span ref={el} {...tip} className="m-entered" data-leaves={props.leaves === true ? "" : undefined} data-kind={face.kind} data-rarity={face.rarity}>
+      <Initial cost={face.cost} />
+      <span>
+        {props.mini && <span className="m-entered-mini"><Art artKey={face.art ?? ""} w={300} h={200} fit="cover" style={{ objectPosition: "50% 6%" }} /></span>}
+        <b><span>{nameOf(face)}</span></b>
+        <span data-words="rules"><Costs face={face} /><RulesText text={face.text} size={20} tips={false} was={face.was?.text} /></span>
+      </span>
     </span>
-  </span>
-);
+  );
+}
 
 /** One thing of a trade: its sign and its number, or what it is. `leaves`: a card that goes out of her deck; `did`: it is done, and `gone` if she has it no more. */
 export function Thing(props: { readonly of: Told; readonly relics: Relics; readonly phone: boolean; readonly leaves: boolean; readonly did?: boolean; readonly gone?: boolean }): ReactNode {
