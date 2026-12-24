@@ -8,6 +8,7 @@ import type { Aimed, Told } from "../../stage/director.ts";
 import type { Blow, Borne, Foot, Hand, Pose, Sinks } from "./blows.ts";
 import { BLOWS, SEEN } from "./blows.ts";
 import type { Fallen } from "./falls.ts";
+import type { fingersOf } from "./features.ts";
 import type { Copying } from "./copies.ts";
 import type { Jaws } from "./hinge.ts";
 import type { Limb, Stands } from "./limbs.ts";
@@ -24,11 +25,11 @@ export type Stance = { readonly blow: Blow | null; readonly far: number };
 export type Ready = Stance & { readonly breath: number; /** What he copies as he stands (copies.ts), laid over that. */ readonly copies?: Copying | null };
 const UNREADY: Ready = { blow: null, far: 0, breath: 0 };
 type Part = keyof Pose;
-const PARTS = ["hips", "trunk", "head", "front", "back", "hand", "holds", "other", "bears", "rides", "grips"] as const satisfies readonly Part[];
+const PARTS = ["hips", "trunk", "head", "front", "back", "hand", "holds", "other", "bears", "rides", "grips", "carved"] as const satisfies readonly Part[];
 /** What he bears as it stands beside him at rest. */
 const STOOD: Borne = { ahead: 0, up: 0, tips: 0 };
 /** What a pose has of the parts it says nothing of. */
-const ABSENT: Partial<Record<Part, object>> = { bears: STOOD, rides: STOOD, grips: { hand: 0, other: 0 } };
+const ABSENT: Partial<Record<Part, object | number>> = { bears: STOOD, rides: STOOD, grips: { hand: 0, other: 0 }, carved: 0 };
 
 const rad = THREE.MathUtils.degToRad, deg = THREE.MathUtils.radToDeg, lerp = THREE.MathUtils.lerp;
 const part = (u: number, from: number, to: number): number => Math.min(1, Math.max(0, (u - from) / (to - from)));
@@ -57,8 +58,8 @@ function sunk(a: Pose, by: Sinks, far: number | Felt): Pose {
 }
 
 /** When each part of him goes, in the time from drawn back to the blow, and from the blow to standing: the hips first and what he carries last; and back, what he carries first and the foot he stepped out with last. */
-const STRIKES: Readonly<Record<Part, readonly [number, number]>> = { front: [0, 0.8], back: [0, 0.9], hips: [0, 0.92], head: [0, 1], trunk: [0.08, 1], other: [0, 1], hand: [0.12, 1], holds: [0.2, 1], bears: [0, 1], rides: [0, 0.9], grips: [0, 0.6] };
-const GATHERS: Readonly<Record<Part, readonly [number, number]>> = { hand: [0, 0.8], holds: [0, 0.8], other: [0, 0.8], trunk: [0.05, 0.85], head: [0, 0.7], hips: [0.1, 0.95], back: [0.3, 1], front: [0.35, 1], bears: [0.1, 1], rides: [0.1, 1], grips: [0.2, 1] };
+const STRIKES: Readonly<Record<Part, readonly [number, number]>> = { front: [0, 0.8], back: [0, 0.9], hips: [0, 0.92], head: [0, 1], trunk: [0.08, 1], other: [0, 1], hand: [0.12, 1], holds: [0.2, 1], bears: [0, 1], rides: [0, 0.9], grips: [0, 0.6], carved: [0.82, 1] };
+const GATHERS: Readonly<Record<Part, readonly [number, number]>> = { hand: [0, 0.8], holds: [0, 0.8], other: [0, 0.8], trunk: [0.05, 0.85], head: [0, 0.7], hips: [0.1, 0.95], back: [0.3, 1], front: [0.35, 1], bears: [0.1, 1], rides: [0.1, 1], grips: [0.2, 1], carved: [0.3, 1] };
 
 /** How much sooner his hand is off what he bears than it is down, as he falls. */
 const OFF_IT = 3;
@@ -106,7 +107,7 @@ export const HURTS = {
   /** His trunk goes back off it and his head after, what he holds is thrown up, and his knees give. */
   thrown: { hips: { ahead: -0.05, down: 0.08 }, trunk: { bent: -28, turned: -12 }, head: { down: -20 }, front: { ahead: 0.02 }, back: { ahead: -0.05 }, hand: { at: 34, out: 0.08 }, other: { at: 26, out: 0.12 }, bears: { ahead: -0.03, up: 0.02, tips: -9 }, rides: { ahead: -0.06, tips: 9 } },
   /** One who is long and thin folds over it, where it found him: his middle goes back from under him and his knees give, and his chest, his head and his arms come on over that. */
-  folds: { hips: { ahead: -0.12, down: 0.17 }, trunk: { bent: 28, turned: -8 }, head: { down: 20 }, front: { ahead: 0.03 }, back: { ahead: -0.04 }, hand: { at: 22, out: 0.05 }, other: { at: 20, out: 0.05 }, bears: { ahead: -0.03, up: 0.02, tips: -9 }, rides: { ahead: -0.06, tips: 9 } },
+  folds: { hips: { ahead: -0.145, down: 0.16 }, trunk: { bent: 25, turned: -4 }, head: { down: 20 }, front: { ahead: 0.03 }, back: { ahead: -0.04 }, hand: { at: 22, out: 0.05 }, other: { at: 20, out: 0.05 }, bears: { ahead: -0.03, up: 0.02, tips: -9 }, rides: { ahead: -0.06, tips: 9 } },
 } as const satisfies Readonly<Record<string, Sinks>>;
 export type HurtBy = keyof typeof HURTS;
 type Feels = Readonly<Record<Part, readonly [late: number, takes: number, keeps: number]>>;
@@ -115,14 +116,14 @@ type Feels = Readonly<Record<Part, readonly [late: number, takes: number, keeps:
  * longer than the stage bends him it is on it, above 1: his chest goes at once and is first to be back, his knees give under
  * that, what he holds comes after, and his head goes last and is up last.
  */
-const THROWN_BACK: Feels = { trunk: [-18, 58, 1], front: [0, 50, 1], back: [0, 50, 1], hips: [14, 66, 1.3], hand: [10, 60, 1.2], other: [10, 60, 1.2], holds: [10, 60, 1.2], bears: [10, 60, 1.2], head: [36, 74, 1.8], rides: [14, 66, 1.3], grips: [0, 50, 1] };
+const THROWN_BACK: Feels = { trunk: [-18, 58, 1], front: [0, 50, 1], back: [0, 50, 1], hips: [14, 66, 1.3], hand: [10, 60, 1.2], other: [10, 60, 1.2], holds: [10, 60, 1.2], bears: [10, 60, 1.2], head: [36, 74, 1.8], rides: [14, 66, 1.3], grips: [0, 50, 1], carved: [0, 50, 1] };
 /** One who folds has it from his middle out. */
 const FEELS: Readonly<Record<HurtBy, Feels>> = { thrown: THROWN_BACK, folds: { ...THROWN_BACK, hips: THROWN_BACK.trunk, trunk: [8, 66, 1.3] } };
 /** How far into a blow that hit him each part of him is: 1 as far as an ordinary one has it. */
 export type Felt = Readonly<Record<Part, number>>;
 /** How much of him is the blow's, 0 to 1. */
 const most = (far: Felt): number => Math.min(1, Math.max(...Object.values(far)));
-const UNHURT: Felt = { hips: 0, trunk: 0, head: 0, front: 0, back: 0, hand: 0, holds: 0, other: 0, bears: 0, rides: 0, grips: 0 };
+const UNHURT: Felt = { hips: 0, trunk: 0, head: 0, front: 0, back: 0, hand: 0, holds: 0, other: 0, bears: 0, rides: 0, grips: 0, carved: 0 };
 /**
  * What tells how far each part of him is into the blow he took last, picture after picture: `bend`, how far the stage
  * bends him by it, 0 to 1; `whole`, what that is of a blow so big; `ms`, how long ago it landed, or undefined for one that
@@ -203,7 +204,7 @@ type Of = {
   /** The board he hangs in the air on, which hand of his is in a pocket, and how his fingers are shut (read.ts `Figure`, features.ts). */
   readonly rides: string | null;
   readonly pocket: { readonly hand: string; readonly on: string } | null;
-  readonly fingers: ((side: 1 | -1, shut: number) => void) | null;
+  readonly fingers: ReturnType<typeof fingersOf>;
   /** How he takes a blow. */
   readonly hurt: HurtBy;
 };
@@ -248,8 +249,8 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     for (const mesh of carried) if (mesh instanceof THREE.SkinnedMesh) return boneOf(holderOf(mesh, 0));
     return null;
   })();
-  /** What is on a hinge ends nowhere of its own: it is the other's length he lays. */
-  const first = jaws === null ? carried : carried.filter((mesh) => holderOf(mesh, 0) !== jaws.bone.name);
+  /** What is on a hinge and in his other hand ends nowhere of its own: it is the other's length he lays. The far half of a rod is part of that. */
+  const first = jaws === null || jaws.hand === null ? carried : carried.filter((mesh) => holderOf(mesh, 0) !== jaws.bone.name);
   function farOf(from: THREE.Vector3, of = carried): { readonly end: THREE.Vector3; readonly middle: THREE.Vector3; readonly near: number } | null {
     const end = from.clone(), sum = new THREE.Vector3();
     let n = 0, near = Number.POSITIVE_INFINITY;
@@ -579,6 +580,7 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
         leg.bone.position.lerp(hung, walks);
       }
     }
+    if (p.carved !== undefined) is.fingers?.("carved", p.carved * mine);
     if (is.fingers !== null && p.grips !== undefined) for (const [arm, shut] of [[striking, p.grips.hand], [idle, p.grips.other]] as const) if (arm?.as === "bends") is.fingers(arm.limb.bones[2].name.endsWith("-1") ? -1 : 1, shut * mine);
     // Out of how he stands, and back into it.
     const has = lerpBorne(goesWith, p.bears ?? STOOD, mine);
@@ -657,10 +659,10 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
       jaws?.opens(lerp(jaws.now() + ready * (blow?.waits?.open ?? 0), jaws.by.gape ?? 0, Math.min(1, far.holds)));
       pose(bentOutOf(stood, far), ready > 0 && blow?.waits?.keeps === true, Math.max(most(far), ready), 0, 0, 1 - ready, ready === 0 || blow?.takes === undefined ? null : { thing: blow.takes, pulls: 0 }, most(far));
     },
-    sinks(ends, { legs: sits, trunk, head, hands }, far, stood) {
+    sinks(ends, { legs: sits, trunk, head, hands, holds = 0 }, far, stood) {
       settle(root);
       jaws?.opens(lerp(stood.far * (stood.blow?.waits?.open ?? 0), jaws.by.gape ?? 0, Math.min(1, far.holds)));
-      const from = bentOutOf(stood, far), share = { hips: sits, front: sits, back: sits, trunk, head, hand: hands, other: hands, holds: 0, bears: 0, rides: sits, grips: hands } satisfies Record<Part, number>;
+      const from = bentOutOf(stood, far), share = { hips: sits, front: sits, back: sits, trunk, head, hand: hands, other: hands, holds, bears: 0, rides: sits, grips: hands, carved: hands } satisfies Record<Part, number>;
       leaves = borne !== null;
       // All of the way down is his here, whatever his coat takes of a blow's.
       pose(between(from, { ...ends, hips: { ...ends.hips, down: ends.hips.down / (crouch || 1) } }, (name) => share[name]), sits > 0, Math.max(most(far), sits, stood.far), 0, 0, 1 - stood.far);

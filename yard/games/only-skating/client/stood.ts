@@ -5,6 +5,7 @@
 import type { Committed, DesignBox, Point, Rect, StageFigure, StageScene } from "../../../packages/shell/src/game.ts";
 import type { PageKind } from "../../../packages/shell/src/page.ts";
 import { game } from "../content/index.ts";
+import { foe as foeId } from "../content/keys.ts";
 import { BUILT, LIFTS, look } from "./art.tsx";
 import { topOf } from "./bodies.ts";
 import { overHer } from "./counted.ts";
@@ -109,7 +110,7 @@ export function endScene(m: Model, box: DesignBox): StageScene | null {
   const local = (p: Point): Point => ({ x: p.x - stage.x, y: p.y - stage.y });
   const lost = ending === "lost", art = heroArt(godsHeld(o.gods)), playing = m.scene < overPictures(m).length;
   const her: StageFigure = { id: lost ? FIG.hero : FIG.won, art, faces: "right", feet: local(hero.feet), height: hero.height, weight: "small", kind: "fighter", dark: false, mood: lost ? { down: 1 } : { glad: 1 }, ...(LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] }) };
-  const his = him === null ? null : ({ id: FIG.foe(him.uid), art: look.figureArt(him.enemy), faces: "left", feet: local(him.feet), height: him.height, weight: weightOf(him.enemy), kind: "fighter", dark: false, ...(him.over ? { over: true } : {}) } satisfies StageFigure);
+  const his = him === null ? null : ({ id: FIG.foe(him.uid), art: look.figureArt(him.enemy), faces: "left", feet: local(him.feet), height: him.height, weight: weightOf(him.enemy), kind: "fighter", dark: false, ...(him.over ? { over: true } : {}), ...(him.enemy === VELVET ? { mood: { cold: 1 } } : {}) } satisfies StageFigure);
   const figures = playing ? [] : his === null ? [her] : [her, his];
   return {
     rect: stage,
@@ -123,6 +124,9 @@ export function endScene(m: Model, box: DesignBox): StageScene | null {
     ...(playing ? {} : { shot: { part, who: figures.map((f) => f.id), stands: true, over: last === null ? 0 : COMES_NEARER } }),
   };
 }
+
+/** Whose breath is seen, as in her fight. */
+const VELVET: string = foeId("velvet");
 
 /** The scene of each page the stage stands on (laid.tsx `Views.stage`). */
 export const stageScene = (m: Model, box: DesignBox, page: PageKind = "fight"): StageScene | null => (page === "ending" ? endScene(m, box) : sceneOf(m, box));
