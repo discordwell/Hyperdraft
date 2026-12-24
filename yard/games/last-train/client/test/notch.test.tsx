@@ -166,6 +166,21 @@ describe("what stands on a notch", () => {
     expect(fellsLine(["falls", "falls", "then"])).toBe(" 2 foes fall before they act. A foe falls and fights on.");
   });
 
+  // Regression (a player's look, 2026-12-24): "Adds \u22122 damage", true with a Coal Scuttle, which hits for each energy left, and
+  // read as a mistake: nothing said why.
+  it("names what does less for the energy a pull spends, where the pull takes some away", () => {
+    const heads = Array.from({ length: 10 }, () => "headbutt" as const);
+    const after = (relics: readonly FittingKey[]) => {
+      const s = start("a1_gate", heads, 5, relics);
+      const laid = press(s, keysOf(s).find((k) => /^lay:\d+@1$/.test(k))!);
+      const { fight } = client.engine.observe(press(laid, keysOf(laid).find((k) => k.startsWith("endTurn"))!));
+      return givesLine(givesOver(fight!.end!, fight!.pulls.wide.would), fight!.paidByEnergy);
+    };
+    expect(after(["coal_scuttle"])).toBe("Adds \u22122 damage: Coal Scuttle does less with less energy left.");
+    expect(after([])).toBe("Adds 4 damage.");
+    expect(givesLine([{ glyph: "hit", n: 4, sure: true }, { glyph: "draw", n: -4, sure: true }], [{ name: "Coal Scuttle", glyph: "hit" }, { name: "Chew the Cud", glyph: "draw" }])).toBe("Adds 4 damage and \u22124 cards next turn: Chew the Cud does less with less energy left.");
+  });
+
   it("holds two things at the most, damage and Block before the rest, and a number not known for sure as so much or more", () => {
     const left = (n: number, sure = true) => ({ n, sure });
     const at = (damage: number, block: number, draw: number, heat: number, sure = true) => ({ byFoes: { damage: left(damage, sure), block: left(block), draw: left(draw), energy: left(0), heat: left(heat) } }) as never;

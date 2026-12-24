@@ -686,7 +686,7 @@ function notchesOf(fight: FightObs | null, foes: readonly { readonly uid: number
     const [end, would] = [fight?.end ?? null, fight?.pulls[n].would ?? null];
     const gives = end === null ? [] : givesOver(end, would);
     const fells = fellsOf(would, foes);
-    const adds = gives.length === 0 ? "" : `${givesLine(gives)}${fellsLine(fells)}\n`;
+    const adds = gives.length === 0 ? "" : `${givesLine(gives, p.energy > 0 ? fight?.paidByEnergy : [])}${fellsLine(fells)}\n`;
     return { key: live ? ends[n] : null, energy: p.energy, cinders: p.cinders, why: p.why, shuts: shuts.includes(n), burns: burns(n), gives, fells, lights: end === null ? 0 : (would?.lit ?? 0), title: `${name}: ${p.energy === 0 ? "no" : p.energy} energy`, line: p.why === ALIGHT_ALREADY ? "" : `${adds}${does}${throwsLine(p.cinders)}${burnsLine(burns(n))}`, hotkey };
   };
   const fells = fellsOf(fight?.end ?? null, foes);

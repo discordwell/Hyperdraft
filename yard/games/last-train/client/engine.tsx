@@ -13,7 +13,7 @@
 // events, so a car coupled at the whistle stands on the stage before it fires. The shown log wraps each car's fire and
 // its acts in a `car` block, so the cue table sets the car's pose and shot before its hits (contract.md, `shown`).
 
-import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile, RunState, View } from "../../../packages/core/src/index.ts";
+import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile, RelicId, RunState, View } from "../../../packages/core/src/index.ts";
 import {
   NEW_PROFILE,
   actionKey,
@@ -66,13 +66,14 @@ import { ctxOf, trainIn } from "../mechanics/train/port.ts";
 import { boltedOf } from "../mechanics/train/bolted.ts";
 import { berthCards, fightFlatcars } from "../mechanics/train/runstate.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
-import type { AshState, Lever, TrainCtx, TrainRun } from "../mechanics/types.ts";
-import { ASH, LEVERS, TRAIN, at } from "../mechanics/types.ts";
+import { sideOf } from "../mechanics/train/side.ts";
+import type { Act, AshState, Lever, TrainCtx, TrainRun } from "../mechanics/types.ts";
+import { ASH, LEVERS, TRAIN, at, countsOf, hearsOf } from "../mechanics/types.ts";
 import { keepAhead } from "./ahead.tsx";
 import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
-import type { AshView, BurntBackEvent, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TrainView, TurnAhead } from "./shape.tsx";
+import type { AshView, BurntBackEvent, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, PaidByEnergy, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TrainView, TurnAhead } from "./shape.tsx";
 import { BLOCK, berthOfPayload, layKey, liftKey, openKey, readKey } from "./shape.tsx";
 import { ALIGHT_ALREADY } from "./words.tsx";
 
@@ -209,6 +210,21 @@ function legalOf(g: Game, s: LtState, o: Observation): Legal<Shape>[] {
   return out;
 }
 
+/** What an act gives by the energy left, as the sign a notch says it with; null for one that gives nothing by it. */
+function givenByEnergy(a: Act): PaidByEnergy["glyph"] | null {
+  if (!countsOf(a).includes("energy")) return null;
+  return a.do === "hit" ? "hit" : a.do === "block" ? "guard" : a.do === "next" && a.what === "draw" ? "draw" : null;
+}
+
+/** `FightObs.paidByEnergy`, each name once. */
+function paidByEnergyOf(g: Game, o: Observation, ctx: TrainCtx): readonly PaidByEnergy[] {
+  const fittings = ctx.port.bolted().map((b) => ({ name: g.content.relics[b.key as RelicId]?.name ?? "", acts: b.rules }));
+  const cards = Object.values(ctx.s.cars).map((card) => ({ name: cardName(o, card), acts: sideOf(ctx, card) ?? [] }));
+  const pays = [...fittings, ...cards].flatMap(({ name, acts }) =>
+    acts.flatMap((a) => (a.do === "on" && hearsOf(a).includes("turnEnd") ? a.then : [])).flatMap((a) => givenByEnergy(a) ?? []).map((glyph) => ({ name, glyph })));
+  return pays.filter((p, i) => pays.findIndex((q) => q.name === p.name && q.glyph === p.glyph) === i);
+}
+
 /** The fight as the screen reads it beside the pack's encounter view; null off a fight, and before the train is made. */
 function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shape>[]): FightObs | null {
   if (o.screen.view !== "encounter" || s.inner.screen.screen !== "encounter") return null;
@@ -221,6 +237,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   const third = foesCar(ctx, "third", null);
   // What holds once the cards laid are coupled, as they are before the lever's pass.
   const then: TrainCtx = { ...ctx, s: { ...ts, cars: { ...ts.cars, ...Object.fromEntries(ts.laid.map((l) => [at(l.flatcar), l.card])) } } };
+  const paid = o.screen.energy > 0 ? paidByEnergyOf(g, o, then) : [];
   const ahead = (lever: Lever) => (legal.some((l) => l.key === endKey(lever)) ? turnAhead(g, s.inner, payloadOf({ lays: [], lever })) : null);
   const [highball, wide] = [ahead("highball"), ahead("wide")];
   const fight: FightObs = {
@@ -237,6 +254,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     unreached: Object.fromEntries(sights(g, s.inner).flatMap((x) => (x.why === null ? [] : [[String(x.foe), sentence(x.why)]]))),
     aim: aimOf(ctx),
     foes: Object.fromEntries(o.screen.enemies.map((e) => [String(e.enemy), ctx.foe(String(e.enemy))])),
+    ...(paid.length === 0 ? {} : { paidByEnergy: paid }),
     ...(decoy === null ? {} : { decoy }),
     ...(third === null || third === 3 ? {} : { third }),
     ...(train.seesTwo ? { after: movesAfter(g, s.inner) } : {}),
