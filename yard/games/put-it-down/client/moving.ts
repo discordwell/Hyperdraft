@@ -4,8 +4,8 @@
 
 import { type Body, ENDS, type End, type Fight, type Shown, TOP, inLift, isThing } from "../fight/beam.ts";
 import { BACK, boardAt, standing } from "../fight/lid.tsx";
-import { BODY, CABIN, type Grip, type Lay, type Pose, THICK, type Two, type Hangs, cabinIn, deep, goesHome, hisIn, isStuck, movesOf, tilt, yOf } from "../fight/moves.ts";
-import { SUM, type Stood, fallIn, goesUp, long, standsClear } from "../fight/talks.ts";
+import { BODY, CABIN, type Grip, type Lay, type Pose, THICK, type Two, type Hangs, cabinIn, deep, goesHome, hisIn, isStuck, SQUARE, leaps, movesOf, strikes, tilt, yOf } from "../fight/moves.ts";
+import { SUM, type Stood, fallIn, goesUp, long, standClear, wide } from "../fight/talks.ts";
 import { GLAD, HERS_LATER, JAMS, PRESS, falls, passes, setsDown, when } from "../fight/times.ts";
 import { type Painted, figureOf, painted, shapeOf } from "./art.tsx";
 import { INK } from "./skin.tsx";
@@ -96,6 +96,8 @@ const FRAME = 1000 / 60;
 const onFrame = (t: number): number => Math.ceil(t / FRAME) * FRAME;
 /** How long a number that fell can be read, whatever the pace. */
 const READ = 900;
+/** So far under the bar a number stands at least: it comes down on a bounce. */
+const LANDS = 14;
 /** Where each number stands that is still to be read. */
 const fell = new WeakMap<HTMLElement, Stood>();
 
@@ -126,9 +128,9 @@ export function settle(): void {
   }
 }
 
-export type Playing = { readonly root: HTMLElement; readonly air: HTMLElement; readonly l: Lay; readonly was: Fight; /** How high the ends were drawn till now. */ readonly drawn: Two; readonly shown: Shown; /** 1 at Normal, less where all goes faster. */ readonly pace: number; /** How many times as fast a press has made the replay. */ readonly quick: number; /** How much larger than the landing what is read on it is drawn (phone.ts `Fit`). */ readonly q: number; readonly glides: boolean };
+export type Playing = { readonly root: HTMLElement; readonly air: HTMLElement; readonly l: Lay; readonly was: Fight; /** How high the ends were drawn till now. */ readonly drawn: Two; readonly shown: Shown; /** 1 at Normal, less where all goes faster. */ readonly pace: number; /** How many times as fast a press has made the replay. */ readonly quick: number; /** How much larger than the landing what is read on it is drawn (phone.ts `Fit`). */ readonly q: number; readonly glides: boolean; /** How far down the bar comes. */ readonly bar: number; /** Where it says that all have gone home, or will as soon as this has been seen: nothing that falls may stand there. */ readonly notice: Stood | null };
 
-export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }: Playing): void {
+export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, bar, notice }: Playing): void {
   const { fight: now, ev } = shown;
   if (ev === null) return;
   if ((shown.nth ?? 0) === 0) slid = new Map();
@@ -171,42 +173,42 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
   };
 
   const lost = "lost" in ev ? ev.lost : {};
-  /** Where the numbers of this moment stand, so that two who stand close do not lose theirs in one place. */
-  const stood: Stood[] = [], stoodNow = new Set<HTMLElement>();
+  const stoodNow = new Set<HTMLElement>();
+  const caged = new Set(inLift(now).filter((x) => x.hung !== true).map((x) => x.uid)), cabin = cabinIn(l);
   const falling = Object.entries(lost).flatMap(([uid, n]) => {
     const b = now.who.find((x) => x.uid === uid) ?? was.who.find((x) => x.uid === uid);
     if (b === undefined || n <= 0) return [];
     // One number over each head: this one stands where he will stand when the moment is over, in the place of what he says, which comes back
     // after it. It is never over his face, nor over whoever is under him as it falls.
-    const p = moves.body(b, Math.max(shown.ms, when(ev).ms));
+    const p = moves.body(b, Math.max(shown.ms, when(ev).ms)), at = p.said ?? p;
     // As high as he is when it is over: whoever slid stands up again.
-    const head = p.y - p.up - (figureOf(b.id, b.place >= 0 ? "sits" : "stands", "stands")?.h ?? BODY);
-    return [{ uid, b, n, x: p.x, head, sum: ev.t === "slide" && ev.each > 1 && n === ev.counts * ev.each ? `${ev.counts} × ${ev.each}` : null }];
+    const head = at.y - p.up - (figureOf(b.id, b.place >= 0 ? "sits" : "stands", "stands")?.h ?? BODY), sum = ev.t === "slide" && ev.each > 1 && n === ev.counts * ev.each ? `${ev.counts} × ${ev.each}` : null;
+    const size = q * Math.min(66, 36 + n), high = size + (sum === null ? 0 : SUM.high * q);
+    return [{ uid, n, x: at.x, head, sum, size, falls: { his: at.x, top: head - 6 - high, half: Math.max(long(n) * size + 8 * q, sum === null ? 0 : wide(sum) * SUM.size * q + 6 * q) / 2, high } }];
   });
-  const caged = new Set(inLift(now).filter((x) => x.hung !== true).map((x) => x.uid)), cabin = cabinIn(l);
-  const inside = fallIn(falling.filter((o) => caged.has(o.uid)), { ...cabin, top: l.floor - CABIN.h, h: CABIN.h }, q);
-  for (const { uid, n, x: his, head, sum } of falling) {
+  const inside = fallIn(falling.filter((o) => caged.has(o.uid)), { ...cabin, top: l.floor - CABIN.h, h: CABIN.h }, q), least = bar + LANDS * q;
+  // What fell just before and is still to be read: his own goes up, clear of this one, and its sum has been read. Where there is no room for that it stays, and this one stands beside it: it
+  // went half under the bar (12-24). In the lift it goes as this one lands.
+  const airs = [...air.querySelectorAll<HTMLElement>("[data-fell]:not([data-caged])")];
+  for (const { uid, falls: { high } } of falling) if (!caged.has(uid)) for (const older of airs.filter((o) => o.dataset["fell"] === uid)) {
+    const up = goesUp({ ...fell.get(older)!, high: Number.parseFloat(older.style.fontSize) }, high, least, airs.filter((o) => o !== older).map((o) => fell.get(o)!));
+    if (up === null) continue;
+    older.querySelector("div")?.remove();
+    older.style.top = `${up.top}px`;
+    fell.set(older, up);
+  }
+  const free = falling.filter((o) => !caged.has(o.uid)), clear = standClear(free.map((o) => o.falls), [...airs.map((o) => fell.get(o)!), ...(notice === null ? [] : [notice])], [8, (root.offsetWidth || 1e4) - 8], least, 6 * q);
+  const places = new Map(free.map((o, i) => [o.uid, clear[i]!]));
+  // One that was there before the notice makes room for it.
+  if (notice !== null) for (const o of airs) ((it, to) => { if (to.top !== it.top || to.x !== it.x) Object.assign(o.style, { left: `${to.x - 80 * q}px`, top: `${to.top}px` }), fell.set(o, to); })(fell.get(o)!, standClear([{ ...fell.get(o)!, his: fell.get(o)!.x }], [notice, ...airs.filter((x) => x !== o).map((x) => fell.get(x)!), ...clear], [8, (root.offsetWidth || 1e4) - 8], least, 6 * q)[0]!);
+  for (const { uid, n, sum, size: own } of falling) {
     const from = glides ? onFrame(moves.falls.get(uid) ?? 0) : 0, cage = inside.get(uid);
-    const size = cage?.size ?? q * Math.min(66, 36 + n);
+    const size = cage?.size ?? own;
     const says = root.querySelector<HTMLElement>(`[data-chip="${uid}"] > [data-tip-clear]`);
-    const foot = head - 6;
-    const high = size + (sum === null ? 0 : SUM.high * q);
-    // What fell off him just before goes up, clear of this one, and its sum has been read. In the lift there is no room for that: it goes as this one lands.
-    const before = [...air.querySelectorAll<HTMLElement>(cage === undefined ? `[data-fell="${uid}"]` : "[data-caged]")].filter((o) => !stoodNow.has(o));
-    // Where the page ends over it, it stays, and this one stands beside it: it went half under the bar (12-24).
-    const stays: Stood[] = [];
-    for (const older of cage === undefined ? before : []) {
-      const it = fell.get(older)!, up = goesUp(it, high);
-      if (up === null) { stays.push(it); continue; }
-      older.querySelector("div")?.remove();
-      older.style.top = `${up.top}px`;
-      fell.set(older, up);
-    }
-    const el = document.createElement("span");
+    const before = cage === undefined ? [] : [...air.querySelectorAll<HTMLElement>("[data-caged]")].filter((o) => !stoodNow.has(o));
+    const el = document.createElement("span"), { x, top } = cage ?? places.get(uid)!;
     stoodNow.add(el);
-    const half = (long(n) * size + 8 * q) / 2, { x, top } = cage ?? standsClear(his, Math.max(62, foot - high), half, high, [...stood, ...stays], [8, (root.offsetWidth || 1e4) - 8], 62, 6 * q);
-    stood.push({ x, top, half, high });
-    fell.set(el, { x, top, half, high });
+    if (cage === undefined) fell.set(el, places.get(uid)!);
     el.className = "display";
     el.dataset["fell"] = uid;
     if (cage !== undefined) el.dataset["caged"] = "";
@@ -377,16 +379,21 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
     /** Where a thing of the page stands, in the landing's own px: it may be drawn smaller, and what is read on it larger again. */
     const on = root.getBoundingClientRect(), by = on.width / root.offsetWidth || 1;
     const places = (el: Element | null): { readonly x: number; readonly y: number; readonly w: number } | null => ((r) => (r === undefined ? null : { x: (r.x - on.x) / by, y: (r.y + r.height / 2 - on.y) / by, w: r.width / by }))(el?.getBoundingClientRect());
+    /** Who hangs before the piano's front there, and what he says. */
+    const taken = now.who.filter((x) => x.hung === true && x.side === e).flatMap((x): Two[] => {
+      const at = moves.body(x, 0), says = find(`data-chip="${x.uid}"`)?.querySelector("[data-tip-clear]")?.getBoundingClientRect(), mid = at.said?.x ?? at.x;
+      return [[mid - 36, mid + 36], ...(says === undefined ? [] : [[(says.x - on.x) / by, (says.right - on.x) / by] as const])];
+    }), xs = strikes(l, e, n, taken);
     for (let k = 0; k < n; k++) {
       const hits = onFrame(PRESS.first + PRESS.each * k), leaves = hits - 320;
       const red = places(find(`data-red="${e}-${k}"`)), x0 = red === null ? l.x[e] : red.x + red.w / 2, y0 = red?.y ?? l.floor + 25;
-      const x1 = l.x[e] + (e === 0 ? 1 : -1) * (24 + 6 * (k % 2));
+      const x1 = xs[k]!, along = (x1 - l.x[0]) / (l.x[1] - l.x[0]);
       film(find(`data-red="${e}-${k}"`), ms, (t) => ({ opacity: t < leaves ? 1 : 0, easing: "step-end" }));
-      fly({ width: "34px", height: "34px", boxSizing: "border-box", borderRadius: "5px", background: "var(--hot)", border: `3px solid ${INK.ivory}`, transformOrigin: "50% 100%" }, ms, (t) => {
-        const u = Math.max(0, Math.min(1, (t - leaves) / 320)), lid = yOf(l, moves.h(t)[e]) - THICK - 30 * k;
+      fly({ width: `${SQUARE}px`, height: `${SQUARE}px`, boxSizing: "border-box", borderRadius: "5px", background: "var(--hot)", border: `3px solid ${INK.ivory}` }, ms, (t) => {
+        const u = Math.max(0, Math.min(1, (t - leaves) / 320)), h = moves.h(t), [x, y] = leaps([x0, y0], [x1, yOf(l, h[0] + (h[1] - h[0]) * along) - THICK / 2], u);
         const flat = t < hits ? 0 : 0.5 * Math.max(0, 1 - (t - hits) / 150);
-        return { transform: `translate(${x0 + (x1 - x0) * u - 17}px, ${y0 + (lid - y0) * u ** 0.8 - 150 * 4 * u * (1 - u) - 34}px) scale(${0.6 + 0.4 * u + flat * 0.5}, ${0.6 + 0.4 * u - flat * 0.8}) rotate(${t < hits ? 180 * u : 0}deg)`, opacity: t < leaves ? 0 : 1 - Math.max(0, (t - ms + 170) / 170) };
-      });
+        return { transform: `translate(${x - SQUARE / 2}px, ${y - SQUARE / 2}px) scale(${0.6 + 0.4 * u + flat * 0.5}, ${0.6 + 0.4 * u - flat * 0.8}) rotate(${t < hits ? 180 * u : 0}deg)`, opacity: t < leaves ? 0 : 1 - Math.max(0, (t - ms + 170) / 170) };
+      }).dataset["press"] = `${e}-${k}`;
       const high = was.reach[e] - k;
       if (high <= 0) continue;
       const rung = places([...(find(`data-rung="${e}-${high}"`)?.querySelectorAll("span") ?? [])].at(-1) ?? null);

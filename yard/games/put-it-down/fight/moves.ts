@@ -84,6 +84,24 @@ export type Moves = {
   readonly falls: ReadonlyMap<string, number>;
 };
 
+/** How large a weight is that nobody holds as it strikes, and how far apart two of them do. */
+export const SQUARE = 34;
+const NEXT = SQUARE + 2;
+/**
+ * Where each of `n` weights that nobody holds strikes an end: on the piano's front, one beside the other from the end inwards. They stood on the lid, one on another, before her face
+ * and before whoever sat on the last place, for up to a second (a player, 12-24). `taken`: from where to where somebody hangs before the front, or a number of his stands there.
+ */
+export function strikes(l: Lay, e: End, n: number, taken: readonly Two[] = []): readonly number[] {
+  const s = e === 0 ? 1 : -1, half = SQUARE / 2, out: number[] = [];
+  for (let x = l.x[e] + s * (24 + half); out.length < n; x += s * NEXT) {
+    for (let on = taken.find(([a, b]) => x + half > a && x - half < b); on !== undefined; on = taken.find(([a, b]) => x + half > a && x - half < b)) x = s > 0 ? on[1] + half + 0.5 : on[0] - half - 0.5;
+    out.push(x);
+  }
+  return out;
+}
+/** The way there from the row it stood in, `u` 0 to 1: along the floor first and then up under the piano, clear of the one who holds the end. Its middle. */
+export const leaps = (from: Two, to: Two, u: number): Two => [mix(from[0], to[0], soft(Math.min(1, u / 0.55))), mix(from[1], to[1], part(1000 * u, 160, 1000) ** 1.7) - 14 * arc(Math.min(1, u / 0.4))];
+
 const part = (t: number, from: number, to: number): number => Math.max(0, Math.min(1, (t - from) / Math.max(1, to - from)));
 const mix = (a: number, b: number, u: number): number => a + (b - a) * u;
 const smooth = (u: number): number => u * u * (3 - 2 * u);

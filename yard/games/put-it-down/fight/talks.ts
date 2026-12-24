@@ -18,7 +18,7 @@ export const OVER = 8;
  */
 export function talks(all: readonly Says[], most: number, q = 1, /** What stands there already and is read as well. */ taken: readonly Box[] = []): ReadonlyMap<string, Talk> {
   const out = first(all, most, q), boxes = all.map((w) => boxOf(w, out.get(w.uid)!, most));
-  if (boxes.every((b, i) => taken.every((o) => !lies(b, o)) && boxes.every((o, k) => k <= i || !lies(b, o)))) return out;
+  if (boxes.every((b, i) => taken.every((o) => !lies(b, o)) && boxes.every((o, k) => k <= i || !lies(b, o)) && all.every((o, k) => k === i || !lies(b, faceOf(o))))) return out;
   // Somebody's words lie on another's: those who say it beside their heads were set down without a look at the rest, and one stood on his neighbour's number (a stranger, 12-24).
   const best = orders(all).map((order) => cleared(order, all, out, most, q, taken)).reduce((a, b) => (b.cost < a.cost ? b : a));
   return new Map(best.at.map(({ w, talk }) => [w.uid, talk]));
@@ -27,6 +27,8 @@ export function talks(all: readonly Says[], most: number, q = 1, /** What stands
 /** A piece of the page: from its left and upper edge to its right and lower one. */
 export type Box = readonly [left: number, top: number, right: number, low: number];
 const lies = (a: Box, b: Box): boolean => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1;
+/** Where his face is: nobody else's words stand on it while there is room beside it. */
+export const faceOf = (w: Pick<Says, "x" | "head">): Box => [w.x - 22, w.head, w.x + 22, w.head + 44];
 /** How far from the middle of him his words begin that stand beside his head, and how far under its top their middle is. */
 export const BESIDE = 36, CHEEK = 30;
 /** Where the words lie on the page: board.tsx draws them there. */
@@ -50,7 +52,7 @@ function cleared(order: readonly Says[], all: readonly Says[], was: ReadonlyMap<
     }
     const one = tries.map((talk) => {
       const box = boxOf(w, talk, most), tail: Box | null = talk.beside === 0 && talk.up > 4 ? [w.x - 4, box[3], w.x + 4, w.head] : null, over = (talk.beside === 0 ? (w.top ?? most) : most) - box[1];
-      const faces = all.filter((o) => o !== w && lies(box, [o.x - 22, o.head, o.x + 22, o.head + 44])).length, crossed = at.filter((o) => (tail !== null && lies(tail, o.box)) || (o.tail !== null && lies(o.tail, box))).length;
+      const faces = all.filter((o) => o !== w && lies(box, faceOf(o))).length, crossed = at.filter((o) => (tail !== null && lies(tail, o.box)) || (o.tail !== null && lies(o.tail, box))).length;
       const past = Math.max(0, w.from - box[0]) + Math.max(0, box[2] - w.to);
       return { w, talk, box, tail, cost: Math.abs(talk.aside) + Math.abs(talk.up) + (talk.beside === was.get(w.uid)!.beside ? 0 : 20) + there.filter((b) => lies(box, b)).length * 4000 + faces * 150 + crossed * 400 + Math.max(0, over) * 100 + past * (w.ends === true ? 40 : 1) };
     }).reduce((a, b) => (b.cost < a.cost ? b : a));
@@ -146,26 +148,37 @@ export type FellAt = { readonly x: number; readonly top: number; readonly size: 
 /** How large the sum under a number is, and how much room it takes; the pale line round a number; and from the top of a head to under its chin. */
 export const SUM = { size: 24, high: 26 } as const;
 const LINE = 7, FACE = 52;
-/**
- * Where a number that falls stands so that it lies on none that is there already: over his head, or beside the other as far as both are wide, on his own side of it, and where
- * the page ends there over it. A fixed step let two of three digits run into each other (a marker, 12-24). `half`: half of what it is wide. `ends`: the page's two sides.
- */
+/** A number that fell, or what else is read and may not lie under one: its middle, its upper edge, half of what it is wide with its sum, and how high it is with it. */
 export type Stood = { readonly x: number; readonly top: number; readonly half: number; readonly high: number };
-export function standsClear(his: number, top: number, half: number, high: number, others: readonly Stood[], ends: readonly [number, number], least: number, gap: number): { readonly x: number; readonly top: number } {
-  const within = (x: number): number => Math.max(ends[0] + half, Math.min(ends[1] - half, x)), on = (x: number, y: number): Stood | undefined => others.find((o) => Math.abs(o.x - x) < o.half + half + gap && y < o.top + o.high && y + high > o.top);
-  const at = within(his), other = on(at, top);
-  if (other === undefined) return { x: at, top };
-  const d = other.half + half + gap, way = his < other.x ? -1 : 1;
-  for (const x of [other.x + way * d, other.x - way * d]) if (within(x) === x && on(x, top) === undefined) return { x, top };
-  return { x: at, top: Math.max(least, Math.min(...others.map((o) => o.top)) - high - gap) };
+/** One that falls: `his`, over whom, and where it stands with nothing near it. */
+export type Falls = { readonly his: number; readonly top: number; readonly half: number; readonly high: number };
+/** One as near to its own place as it goes, on none of the `others`. To a side is nearer than up, and up nearer than down, where his face is. */
+function near(it: Falls, others: readonly Stood[], ends: readonly [number, number], least: number, gap: number): Stood & { readonly cost: number } {
+  const { his, half, high } = it, within = (x: number): number => Math.max(ends[0] + half, Math.min(ends[1] - half, x)), top = Math.max(least, it.top);
+  const xs = [his, ...others.flatMap((o) => [o.x - o.half - half - gap, o.x + o.half + half + gap])].map(within), tops = [top, ...others.flatMap((o) => [o.top - high - gap, o.top + o.high + gap])].filter((y) => y >= least);
+  const lies = (x: number, y: number): number => others.filter((o) => Math.abs(o.x - x) < o.half + half + gap - 0.1 && y < o.top + o.high && y + high > o.top).length;
+  return xs.flatMap((x) => tops.map((y) => ({ x, top: y, half, high, cost: Math.abs(x - his) + (y < top ? 1.6 * (top - y) : 2.4 * (y - top)) + 4000 * lies(x, y) }))).reduce((a, b) => (b.cost < a.cost ? b : a));
 }
-/** The bar ends here: a number that goes higher is half gone. */
-const UNDER_BAR = 44;
-/** Where a number goes that makes room for the next one, `high`, over the same head; null where the bar would cover it: then it stays, and the next stands beside it. */
-export const goesUp = (it: Stood, high: number): Stood | null => (it.top - high - 8 < UNDER_BAR ? null : { ...it, top: it.top - high - 8 });
+/**
+ * Where the numbers stand that fall in one moment, so that none lies on another or on what is there already: each over his head, or as near to it as all of them can be. One after
+ * the other each took the first free place, and the fourth of four stood on the third (12-24). `ends`: the page's two sides. `least`: under the bar.
+ */
+export function standClear(all: readonly Falls[], taken: readonly Stood[], ends: readonly [number, number], least: number, gap: number): readonly Stood[] {
+  const each = all.map((_, i) => i), ways = (some: readonly number[]): readonly (readonly number[])[] => (some.length < 2 || some.length > 5 ? [some] : some.flatMap((i) => ways(some.filter((o) => o !== i)).map((rest) => [i, ...rest])));
+  let best: { readonly at: ReadonlyMap<number, Stood>; readonly cost: number } | null = null;
+  for (const order of ways(each)) {
+    const at = new Map<number, Stood>();
+    let cost = 0;
+    for (const i of order) ((one) => { at.set(i, one); cost += one.cost; })(near(all[i]!, [...taken, ...at.values()], ends, least, gap));
+    if (best === null || cost < best.cost) best = { at, cost };
+  }
+  return each.map((i) => (({ x, top, half, high }) => ({ x, top, half, high }))(best!.at.get(i)!));
+}
+/** Where a number goes that makes room for the next one, `high`, over the same head; null where the bar would cover it, or another stands there: then it stays, and the next stands beside it. */
+export const goesUp = (it: Stood, high: number, least: number, others: readonly Stood[] = []): Stood | null => ((up) => (up.top < least || others.some((o) => Math.abs(o.x - up.x) < o.half + up.half && up.top < o.top + o.high && up.top + up.high > o.top) ? null : up))({ ...it, top: it.top - high - 8 });
 /** How wide a number with its minus stands, or a sum, for a digit 1 high. */
 export const long = (n: number): number => 0.4 + 0.6 * String(n).length;
-const wide = (sum: string): number => [...sum].reduce((n, c) => n + (c === " " ? 0.26 : 0.6), 0);
+export const wide = (sum: string): number => [...sum].reduce((n, c) => n + (c === " " ? 0.26 : 0.6), 0);
 /**
  * Each in a part of the cabin of its own, side by side as they stand, and as large as that lets it be; over his head where that is under
  * the lamps, and else under his face. `room`: the inside of the cabin. Two of them ran into each other and stood on the lamps (12-24).
