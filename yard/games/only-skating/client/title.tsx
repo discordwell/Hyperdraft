@@ -19,10 +19,11 @@ import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
 import { DealOffer, DealWall } from "../../../packages/shell/src/ui/Deals.tsx";
 import { LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
-import { PLAN_TIP, RULES_TIP, SETTINGS_TIP, storyTip } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { PLAN_TIP, SETTINGS_TIP, WIKI_TIP, storyTip } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PLAN_PAGE, openWiki } from "../../../packages/shell/src/wiki/store.ts";
+import { PaperOf } from "./cost.tsx";
 import type { Asked } from "./gives-up.ts";
 import { READS_MS, comesTo, givesUpWords, lapsed } from "./gives-up.ts";
 
@@ -113,6 +114,9 @@ function Begins(props: { readonly way: Difficulty; readonly lit: boolean; readon
   );
 }
 
+/** What pointing at the tutorial says where no run is saved: the shell's own line goes on to say that one waits. */
+const TUTORIAL_ALONE = { ...TUTORIAL_TIP, line: "How the game is played, by playing it." } as const;
+
 /**
  * The ways to begin, always in this order, one of them lit. The owner, 2026-12-24, for every game's title:
  * "general rule instead of the hard/easy start where you have to click new game and then difficulty every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can click on"
@@ -139,7 +143,7 @@ function Ways(props: { readonly ride: RidesOut }) {
       )}
       <Begins way="regular" lit={lit === "regular"} {...both} onBegin={begin("regular")} />
       <Begins way="hard" lit={lit === "hard"} {...both} onBegin={begin("hard")} />
-      <TipButton words={TUTORIAL_TIP} {...way("tutorial")} onClick={() => store.openTutorial()}>
+      <TipButton words={going === null ? TUTORIAL_ALONE : TUTORIAL_TIP} {...way("tutorial")} onClick={() => store.openTutorial()}>
         TUTORIAL
       </TipButton>
     </div>
@@ -157,7 +161,7 @@ function Quiet() {
           {won.label}
         </TipButton>
       )}
-      <TipButton words={{ ...RULES_TIP, title: "Wiki" }} data-control="rules" onClick={() => openWiki()}>
+      <TipButton words={WIKI_TIP} data-control="rules" onClick={() => openWiki()}>
         WIKI
       </TipButton>
       <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
@@ -199,6 +203,7 @@ export function TitleWords(props: { readonly ride: RidesOut }) {
           <LastRuns />
         </div>
       )}
+      <PaperOf />
     </div>
   );
 }

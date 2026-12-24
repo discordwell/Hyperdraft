@@ -2,14 +2,16 @@
 // 2026-12-14). What a view holds before an action: the card picked up and waiting for its foe; a rest just taken, shown
 // on its own page until the next step (or over the page the run went straight on to, until it is pressed); and how far
 // the player has gone through the scenes the run plays now. The model is what a player may see, the numbers as
-// presented, and those. A step clears the pick and the scenes gone through; a pick whose card left the hand goes; Escape
-// lets go of it. The run is travelled on the map, which the observation holds with its scene; a
-// seam between acts is the step's log alone, so a reload keeps the seam not yet gone through (`kept`). During a replay it
+// presented, and those. A step clears the pick; a pick whose card left the hand goes; Escape lets go of it. The run is
+// travelled on the map, which the observation holds with its scene; a seam between acts is the step's log alone, so a
+// reload keeps the seam not yet gone through (`kept`). What the run remembers of itself is no part of it (diary.ts).
+// During a replay it
 // also holds what the replay has shown so far that the step's first observation does not: the gods' moment said over the
 // stage (T7 r2; since T4 r4 the line is never lost, so nothing of it is drawn lost: LN501).
 
-import type { Action, EndingPanel, EndingSlot, GameEvent } from "../../../packages/core/src/index.ts";
+import type { EndingPanel, EndingSlot, GameEvent } from "../../../packages/core/src/index.ts";
 import type { Block, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
+import { stateHash } from "../../../packages/protocol/src/runlog/hash.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { bossIn, endingIn } from "./beats.tsx";
@@ -18,18 +20,16 @@ import type { PartPop } from "./pops.tsx";
 import { poppedAt } from "./pops.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import { blessingDef } from "../mechanics/debt/blessings.ts";
 import type { Hung, Polished } from "../mechanics/line/foes.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import type { Thrown } from "../mechanics/line/park.ts";
-import type { SpotDone, SpotMoved, SpotPay } from "../mechanics/types.ts";
-import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
-import { bestOf, bestRead, leftOf, leftRead } from "./counted.ts";
-import { NEW_ROAD, hindsight, roadAfter, roadRead } from "./hindsight.ts";
+import type { SpotDone, SpotMoved } from "../mechanics/types.ts";
+import { DEBT, DEBT_EV, LINE, LINE_EV } from "../mechanics/types.ts";
+import { NEW_DIARY } from "./diary.ts";
 import { cardLanding, landedIn, landedOn } from "./playback.ts";
 import { risesFor } from "./bodies.ts";
-import type { Beaten, Draws, EndingKey, Fallen, Flung, Framed, Landed, Lifted, Local, Paid, PlacePaid, Said, SeamPicture, Shape, SkateObs, Wiped } from "./shape.tsx";
-import { ART, FIG, foeOfFigure, placeOfFight, readHub } from "./shape.tsx";
+import type { Draws, Fallen, Flung, Framed, Landed, Lifted, Local, Model, Paid, Said, SeamPicture, Shape, SkateObs, Wiped } from "./shape.tsx";
+import { FIG, foeOfFigure } from "./shape.tsx";
 import { BOOT } from "./skin/below/names.ts";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, said: null, seam: null };
@@ -222,94 +222,6 @@ function seamRead(raw: unknown): readonly SeamPicture[] | null {
   return ok ? (raw as readonly SeamPicture[]) : null;
 }
 
-/** What the spot's tricks done in a step paid, one after another. */
-const paidIn = (evs: readonly GameEvent[]): readonly SpotPay[] => evs.flatMap((e) => (e.e === "mech" && e.by === LINE && e.ev === LINE_EV.spotDone ? ((e.about?.own as unknown as SpotDone | undefined)?.pays ?? []) : []));
-const coinOf = (pays: readonly SpotPay[]): number => pays.reduce((n, p) => n + (p.pays === "coin" ? p.n : 0), 0);
-
-/**
- * What a fight won says on its reward pages: the coin it paid (T7 r2, first-timer 12: the fight's 15 coin arrived with no
- * word). A step from one reward page to the next (a hard fight's part, then its card) keeps it (looker-screen 10,
- * first-timer 11: the part page after a hard fight had no heading and no coin line). The coin its place paid is never in
- * it: that stands beside it by the place's name (`placeOf`). Regression (2026-12-23, a fresh player): it was counted in
- * where the trick came with the last blow, and nowhere where it came before.
- */
-export function wonOf(step: { readonly before: Pick<SkateObsLike, "screen" | "run">; readonly after: Pick<SkateObsLike, "screen" | "run">; readonly shown?: Log<GameEvent> }, local: Pick<Local, "won">): number | null {
-  if (step.before.screen.view === "encounter" && step.after.screen.view === "reward") return Math.max(0, step.after.run.gold - step.before.run.gold - coinOf(paidIn(flat(step.shown ?? []))));
-  return paysFight(step.before.screen) && paysFight(step.after.screen) ? (local.won ?? null) : null;
-}
-
-/**
- * Who a fight won was, where it was a boss (`Beaten`). Regression (2026-12-22): a boss won like any trooper, "Fight won"
- * and the coin.
- */
-export function beatenOf(step: { readonly before: { readonly screen: { readonly view: string; readonly case?: { readonly id: unknown } } }; readonly after: { readonly screen: { readonly view: string } } }, local: Pick<Local, "beaten">): Beaten | null {
-  if (step.after.screen.view !== "reward") return null;
-  if (step.before.screen.view !== "encounter") return paysFight(step.before.screen) && paysFight(step.after.screen) && local.beaten != null ? local.beaten : null;
-  const fight = game.content.cases[step.before.screen.case?.id as keyof typeof game.content.cases];
-  // Most of them come in last, behind their own people's rooms.
-  const enemy = fight?.tier === "boss" ? [fight, ...fight.waves].flatMap((room) => room.enemies).find((e) => game.content.enemies[e.enemy]?.role === "boss")?.enemy : undefined;
-  return enemy === undefined ? null : { enemy: String(enemy), name: game.content.enemies[enemy]!.name };
-}
-
-/** What each work on a card of the deck is as a pay. */
-const WORKS: Readonly<Record<string, SpotPay["pays"]>> = { upgrade: "fix", remove: "throw", copy: "double" };
-
-/** Which of what a place paid a page of the fight's pay is there for, or null: its own cards come after the fight's, or on them where a hard fight's are its take; then the work on her deck. */
-function hereOf(s: SkateObsLike["screen"], pays: readonly SpotPay[], cards: number): number | null {
-  const at = (is: (p: SpotPay) => boolean, n = 0): number | null => pays.flatMap((p, i) => (is(p) ? [i] : []))[n] ?? null;
-  if (s.view === "study") return at((p) => p.pays === WORKS[s.does ?? "upgrade"]);
-  // Of the fights whose trick pays a part none is a hard one, which has parts of its own.
-  if (s.choice?.choice === "eliteRelic") return at((p) => p.pays === "part");
-  if (s.choice?.choice !== "card") return null;
-  return s.choice.take != null ? at((p) => p.pays === "rare") : cards === 0 ? null : at((p) => p.pays === "card" || p.pays === "rare", cards - 1);
-}
-
-/**
- * What the place of a fight has paid for its trick, as the fight goes and on every page it pays after it: who paid, in the
- * place's own name, and what. Null for a fight whose trick paid nothing. Regressions (2026-12-23, fresh players): the
- * trick a run was proudest of was never seen to pay at all; the Crater's part was on her board without a word.
- */
-export function placeOf(step: { readonly before: { readonly screen: SkateObsLike["screen"] }; readonly after: { readonly screen: SkateObsLike["screen"] }; readonly shown: Log<GameEvent> }, local: Pick<Local, "place">): PlacePaid | null {
-  const [b, a] = [step.before.screen, step.after.screen];
-  const paysOn = paysFight(a) || (a.view === "study" && a.paid === true);
-  if (b.view !== "encounter" && a.view !== "encounter") {
-    const was = paysOn ? (local.place ?? null) : null;
-    if (was === null) return null;
-    const cards = was.cards + (b.choice?.choice === "card" ? 1 : 0);
-    return { ...was, cards, here: hereOf(a, was.pays, cards) };
-  }
-  if (a.view !== "encounter" && !paysOn) return null;
-  const evs = flat(step.shown), begun = evs.findLastIndex((e) => e.e === "encounterStarted");
-  const was = begun >= 0 || b.view !== "encounter" ? null : (local.place ?? null);
-  const pays = [...(was?.pays ?? []), ...paidIn(evs.slice(begun + 1))];
-  const place = (b.view === "encounter" && begun < 0 ? b : a).case?.name;
-  if (pays.length === 0 || place === undefined) return null;
-  const coin = coinOf(pays), rest = pays.filter((p) => p.pays !== "coin");
-  const all: readonly SpotPay[] = coin === 0 ? rest : [...rest, { pays: "coin", n: coin }];
-  return { place, pays: all, here: hereOf(a, all, 0), cards: 0 };
-}
-
-/**
- * Whether a page is a fight's pay: a reward page of cards or of a hard fight's or a boss's part. A Stash's things and the
- * run's first pick are no fight's pay, though they are reward pages too. T7 r6 (looker-screen 6): a run that went from
- * a fight's cards straight into a Stash headed the Stash "Fight won +15", the fight's coin said again over parts it did
- * not pay.
- */
-const paysFight = (s: SkateObsLike["screen"]): boolean => s.view === "reward" && s.opening !== true && s.choice?.choice !== "prizeRelic" && s.choice?.choice !== "thing";
-
-/**
- * The story's ending a step that won the run in the Last Park plays: the secret one (`a4-free`) where the line skated
- * with Velvet (LN622: the line's `skated`), else Down at Last (`a4-down`); null for any other step. T7 r5 p1 (looker-rules
- * 4, looker-screen 2): a run won by Skate with her ended on a bare "You won" over Act 3's dome, as a plain win did.
- */
-export function endingOf(step: { readonly before: SkateObs; readonly after: SkateObs; readonly shown: Log<GameEvent> }): EndingKey | null {
-  const b = step.before.screen;
-  const a = step.after.screen;
-  if (b.view !== "encounter" || a.view !== "over" || a.result !== "won") return null;
-  if (placeOfFight(step.before.run.act, String(b.case.id)) !== "last-park") return null;
-  return flat(step.shown).some((e) => e.e === "mech" && e.by === LINE && e.ev === LINE_EV.skated) ? "a4-free" : "a4-down";
-}
-
 /** The ordinal a line's note gives the picture it opens ("the fourth picture: ..."), or null. */
 const ORDINAL: Readonly<Record<string, number>> = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8 };
 const pictureNo = (when: string | undefined): number | null => {
@@ -356,42 +268,36 @@ export function bibleScene(key: string): readonly SeamPicture[] {
 /** Her name as the scenes say it. */
 const HERO_NAME = game.words?.hero ?? "Scuff";
 
-/** The parts of an observation `wonOf` reads. */
-type SkateObsLike = { readonly screen: { readonly view: string; readonly case?: { readonly id?: unknown; readonly name?: string }; readonly opening?: true; readonly paid?: boolean; readonly does?: string; readonly choice?: { readonly choice: string; readonly take?: string | null } }; readonly run: { readonly gold: number; readonly maxHp: number } };
-
 const NO_POPS: readonly PartPop[] = [];
-const NO_STOPS: readonly string[] = [];
 const kept = (raw: unknown, key: string): unknown => (typeof raw === "object" && raw !== null ? (raw as Readonly<Record<string, unknown>>)[key] : undefined);
 
 const numberRead = (raw: unknown, key: string): number | null => ((x) => (typeof x === "number" && Number.isInteger(x) && x >= 0 ? x : null))(kept(raw, key));
-/** Who went down in the fight just won, as a save keeps it. */
-function beatenRead(raw: unknown): Beaten | null {
-  const enemy = kept(raw, "enemy"), def = typeof enemy === "string" ? game.content.enemies[enemy as keyof typeof game.content.enemies] : undefined;
-  return def === undefined ? null : { enemy: enemy as string, name: def.name };
-}
-/** What a place paid as a save keeps it, each part checked, or null. */
-function placeRead(raw: unknown): PlacePaid | null {
-  const x = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Record<keyof PlacePaid, unknown>>;
-  const ok = typeof x.place === "string" && Array.isArray(x.pays) && x.pays.every((p) => PAYS.has((p as { readonly pays?: unknown } | null)?.pays as string)) && typeof x.cards === "number";
-  return ok ? { place: x.place as string, pays: x.pays as readonly SpotPay[], cards: x.cards as number, here: typeof x.here === "number" ? x.here : null } : null;
-}
-const PAYS: ReadonlySet<string> = new Set<SpotPay["pays"]>(["coin", "most", "card", "rare", "fixed", "tip", "fix", "throw", "double", "part", "better", "here"]);
+/**
+ * What of the story she has gone on from on the map, by the map and where on it she stood: how many of its scenes, and
+ * whether the pictures between two acts. What was told stays told wherever UNDO leads and whatever is chosen there then,
+ * so it is no part of the run's state but kept beside it, over a reload too.
+ */
+let told: Readonly<Record<string, number>> = {};
+/** A run comes to fewer places that tell anything. */
+const TOLD_AT_MOST = 64;
+const tell = (at: string | null, n: number): void => void (at !== null && (told = Object.fromEntries([...Object.entries(told).filter(([k]) => k !== at), [at, n]].slice(-TOLD_AT_MOST))));
+const mapOf = (o: SkateObs): readonly unknown[] => [o.run.act, o.run.map?.stops.map((s) => [s.id, s.kind])];
+/** The scenes a page plays, by name; null for one that plays none. */
+const scenesOf = (o: SkateObs | null): string | null => (o?.run.map?.scenes === undefined ? null : stateHash([mapOf(o), o.run.map.at, o.run.map.scenes.map((x) => x.id)]));
+/** The pictures between two acts, by the act they lead to. */
+const roadTo = (o: SkateObs): string => stateHash(["to", mapOf(o)]);
+const toldOf = (at: string | null): number => (at === null ? 0 : (told[at] ?? 0));
 
-/** What a fight paid and who went down in it, as the page that stands says it: a step's page keeps its own until the next one is drawn. */
-const paidNow = (i: { readonly obs: unknown; readonly shown: unknown; readonly local: Local }): { readonly won: number | null; readonly beaten: Beaten | null; readonly place: PlacePaid | null } => {
-  const of = i.shown === i.obs ? i.local : i.local.was;
-  return { won: of?.won ?? null, beaten: of?.beaten ?? null, place: of?.place ?? null };
+/** What the run has written down (diary.ts): of what a fight paid, as the page that stands says it, and of the run as it is now. */
+const written = (i: { readonly obs: SkateObs | null; readonly shown: SkateObs | null; readonly local: Local }): Pick<Model, "won" | "beaten" | "place" | "ending" | "best" | "left" | "came" | "hindsight" | "stood"> => {
+  const { won, beaten, place } = (i.shown ?? i.obs)?.diary ?? NEW_DIARY;
+  const { best, left, road, hindsight, ending, stood } = i.obs?.diary ?? NEW_DIARY;
+  return { won, beaten, place, best, left, hindsight, came: road.came, ending: i.local.ending ?? ending, stood };
 };
-
-/** The scene of a map last gone on from, and how far; kept with the run (`saved`: read from its save), so that an undo after a reload plays none of it again. */
-let told: { readonly of: string | null; readonly scene: number; readonly saved?: true } = { of: null, scene: 0 };
-/** A scene by the run's map and where on it she stands; null for a page that plays none. */
-const sceneOf = (o: SkateObs | null): string | null => (o?.run.map?.scenes === undefined ? null : JSON.stringify([o.run.act, o.run.map.at, o.run.map.stops.map((s) => [s.id, s.kind]), o.run.map.scenes.map((x) => x.id)]));
-const toldOf = (o: SkateObs): number => (told.of !== null && told.of === sceneOf(o) ? told.scene : 0);
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, play: i.local.play ?? null, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, ends: i.local.ends ?? null, comes: i.local.comes ?? null, fallen: i.local.fallen ?? null, paid: i.local.paid ?? null, lifted: i.local.lifted ?? null, wiped: i.local.wiped ?? NONE_WIPED, framed: i.local.framed ?? NONE_FRAMED, draws: i.local.draws ?? null, flung: i.local.flung ?? null, seam: i.local.seam ?? null, ...paidNow(i), ending: i.local.ending ?? null, fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, best: i.local.best ?? null, left: i.local.left ?? null, came: i.local.road?.came ?? NO_STOPS, hindsight: i.local.hindsight ?? null, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, play: i.local.play ?? null, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, ends: i.local.ends ?? null, comes: i.local.comes ?? null, fallen: i.local.fallen ?? null, paid: i.local.paid ?? null, lifted: i.local.lifted ?? null, wiped: i.local.wiped ?? NONE_WIPED, framed: i.local.framed ?? NONE_FRAMED, draws: i.local.draws ?? null, flung: i.local.flung ?? null, seam: i.local.seam ?? null, ...written(i), fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, shell: i.shell }),
   update: (local, msg, obs) => {
     switch (msg.t) {
       case "aim":
@@ -406,9 +312,13 @@ export const slice: Slice<Shape> = {
         // The seam's pictures come first (views.tsx `overPictures`): gone on from its last, it is done, and the scenes
         // the map plays count from their first.
         const seam = msg.seam ?? local.seam?.length ?? 0;
-        if (seam > 0) return local.scene + 1 >= seam ? { ...local, seam: null, scene: 0 } : { ...local, scene: local.scene + 1 };
-        told = { of: sceneOf(obs), scene: local.scene + 1 };
-        return { ...local, scene: told.scene };
+        if (seam > 0) {
+          if (local.scene + 1 < seam) return { ...local, scene: local.scene + 1 };
+          if (obs !== null) tell(roadTo(obs), 1);
+          return { ...local, seam: null, scene: toldOf(scenesOf(obs)) };
+        }
+        tell(scenesOf(obs), local.scene + 1);
+        return { ...local, scene: local.scene + 1 };
       }
       case "seamOf":
         return { ...local, seam: seamFromContent(msg.act), scene: 0 };
@@ -424,9 +334,7 @@ export const slice: Slice<Shape> = {
     const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" ? null : healedBefore(step.shown);
     // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet, but where she took
     // the choice before it back and made another.
-    const left = leftOf(step);
-    const road = roadAfter({ ...step, came: flat(step.shown).some((e) => e.e === "mech" && e.by === LINE && e.ev === LINE_EV.spotDone) }, local.road ?? NEW_ROAD);
-    return { aim: null, play: step.action.t === "play" ? step.key : null, rest: healed === null ? null : { heal: healed }, scene: toldOf(step.after), said: null, seam: seamOf(step.shown), won: wonOf(step, local), beaten: beatenOf(step, local), place: placeOf(step, local), was: { won: local.won ?? null, beaten: local.beaten ?? null, place: local.place ?? null }, ending: endingOf(step), best: bestOf(step, local.best ?? null), left, road, hindsight: hindsight(step, left, road) };
+    return { aim: null, play: step.action.t === "play" ? step.key : null, rest: healed === null ? null : { heal: healed }, scene: toldOf(scenesOf(step.after)), said: null, seam: toldOf(roadTo(step.after)) > 0 ? null : seamOf(step.shown) };
   },
   onCue: (d, local) => {
     // The golden hand has the stage to itself: what is said over it, and the landing's sum, step aside until it is gone.
@@ -448,20 +356,17 @@ export const slice: Slice<Shape> = {
     return said === local.said && landed === (local.landed ?? null) && ends === (local.ends ?? null) && comes === (local.comes ?? null) && fallen === (local.fallen ?? null) && paid === (local.paid ?? null) && lifted === (local.lifted ?? null) && wiped === (local.wiped ?? NONE_WIPED) && framed === (local.framed ?? NONE_FRAMED) && draws === (local.draws ?? null) && flung === (local.flung ?? null) && fired === (local.fired ?? null) && pops === (local.pops ?? NO_POPS) ? local : { ...local, said, landed, ends, comes, fallen, paid, lifted, wiped, framed, draws, flung, fired, pops, greeted: said === local.said && local.greeted === true };
   },
   // Once the player can act, nothing is said over the stage any more, but the last fight's turns (`SAID_TO_READ`): a line said is a moment of the replay, never a word at rest.
-  // A page an undo brings back after a reload has no memory of its own from before the choice: its scene is as far as it was told.
-  onSettle: (obs, local) => ({ ...local, ...(told.saved === true && local.scene === 0 && local.seam == null ? { scene: toldOf(obs) } : {}), said: toRead(local.said) ? local.said : null, landed: null, ends: null, comes: null, fallen: null, paid: null, lifted: null, wiped: NONE_WIPED, framed: NONE_FRAMED, draws: null, flung: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
+  // A page gone back to plays nothing of the story again that she had gone on from.
+  onSettle: (obs, local) => ({ ...local, ...(local.seam == null ? { scene: Math.max(local.scene, toldOf(scenesOf(obs))) } : {}), said: toRead(local.said) ? local.said : null, landed: null, ends: null, comes: null, fallen: null, paid: null, lifted: null, wiped: NONE_WIPED, framed: NONE_FRAMED, draws: null, flung: null, greeted: false, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
   cancel,
-  // A seam not yet gone through: core keeps it in the step's log alone, so a reload on it would lose it. How many of a
-  // scene's pictures were gone on from, so that none is shown again; and what a fight paid, which its pages say.
-  // The story's ending a Last Park win plays: the step chose it, and the over view does not say which (`endingOf`).
+  // A seam not yet gone through: core keeps it in the step's log alone, so a reload on it would lose it. And what she has
+  // gone on from.
   kept: {
-    write: (local) => ({ seam: local.seam ?? null, ...(local.ending == null ? {} : { ending: local.ending }), ...(local.best == null ? {} : { best: local.best }), ...(local.left == null ? {} : { left: local.left }), ...(local.road === undefined ? {} : { road: local.road }), ...(local.hindsight == null ? {} : { hindsight: local.hindsight }), ...(local.place == null ? {} : { place: local.place }), ...(local.won == null ? {} : { won: local.won }), ...(local.beaten == null ? {} : { beaten: local.beaten }), ...(local.scene === 0 ? {} : { scene: local.scene }), ...(told.of === null ? {} : { told: { of: told.of, scene: told.scene } }) }),
+    write: (local) => ({ seam: local.seam ?? null, ...(local.scene === 0 ? {} : { scene: local.scene }), ...(Object.keys(told).length === 0 ? {} : { told }) }),
     read: (raw) => {
-      const seam = typeof raw === "object" && raw !== null ? seamRead((raw as { readonly seam?: unknown }).seam) : null;
-      const e = typeof raw === "object" && raw !== null ? (raw as { readonly ending?: unknown }).ending : null;
-      const of = kept(kept(raw, "told"), "of");
-      told = { of: typeof of === "string" ? of : null, scene: numberRead(kept(raw, "told"), "scene") ?? 0, saved: true };
-      return { ...NONE, seam, ending: e === "a4-free" || e === "a4-down" ? e : null, best: bestRead(raw), left: leftRead(raw), road: roadRead(kept(raw, "road")), hindsight: typeof kept(raw, "hindsight") === "string" ? (kept(raw, "hindsight") as string) : null, place: placeRead(kept(raw, "place")), won: numberRead(raw, "won"), beaten: beatenRead(kept(raw, "beaten")), scene: numberRead(raw, "scene") ?? 0 };
+      const was = kept(raw, "told");
+      told = Object.fromEntries(Object.entries(typeof was === "object" && was !== null ? was : {}).filter((x): x is [string, number] => typeof x[1] === "number"));
+      return { ...NONE, seam: seamRead(kept(raw, "seam")), scene: numberRead(raw, "scene") ?? 0 };
     },
   },
 };

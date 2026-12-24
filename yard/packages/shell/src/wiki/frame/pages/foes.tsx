@@ -46,7 +46,7 @@ export function FoesPage() {
                     {g.foes.map(({ id, n }) => {
                       const f = entry(w, "e", id)!, hidden = shut(w.at.get(`e:${id}`));
                       const size = TALL[form][f.role];
-                      const beside = hidden === null ? apart.get(`e:${id}`) : undefined;
+                      const beside = hidden === null ? (apart.get(`e:${id}`) ?? f.beside) : undefined;
                       const drawn = (name: string) => (
                         <>
                           <Pic pic={`e:${id}`} w={size} h={size} alt={hidden === null ? f.name : ""} />
@@ -266,7 +266,8 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
               </span>
               <span>
                 Act {f.act}
-                {fight !== null && `, ${fight.name}`}
+                {f.beside !== undefined && `, ${f.beside}`}
+                {fight !== null && fight.name !== f.name && `, ${fight.name}`}
                 {fight?.where !== undefined && `, ${fight.where}`}
               </span>
               <Copy />

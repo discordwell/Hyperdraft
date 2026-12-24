@@ -47,6 +47,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-prose { max-width: 880px; }
 .wk-prose > p { margin: 0 0 12px; font-size: 19px; }
 .wk-prose > .wk-big { font-size: 24px; }
+.wk-pictured > .wk-pic { float: right; margin: 0 0 12px 28px; max-width: 46%; }
 .wk-smalls { margin: 0 0 26px; }
 .wk-prose .wk-smalls { margin-top: 26px; }
 .wk-smalls > p { margin: 0 0 8px; font-size: 19px; }

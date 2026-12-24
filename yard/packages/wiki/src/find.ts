@@ -186,7 +186,7 @@ function near(a: string, b: string): boolean {
 }
 
 /** A typed word, made ready to be held against many: what it may stand for besides, and how telling it is. */
-type Typed = { readonly word: string; readonly stem: string; readonly same: readonly string[]; readonly tells: number };
+type Typed = { readonly word: string; readonly stem: string; readonly same: readonly string[]; readonly tells: number; /** It stands somewhere in this wiki as it was typed, so it is no slip for another: "clock" is not "block". */ readonly known: boolean };
 
 /** How well a typed word is met by a set of words: 1 as written, less for its ending, another word for it, its beginning, a slip. */
 function meets(t: Typed, words: ReadonlySet<string>): number {
@@ -195,7 +195,7 @@ function meets(t: Typed, words: ReadonlySet<string>): number {
   if (t.same.some((s) => words.has(s))) return 0.8;
   if (/\d/.test(t.word) || t.word === "not") return 0;
   if (t.word.length >= 2) for (const w of words) if (w.startsWith(t.word)) return 0.7;
-  if (t.word.length >= 5) for (const w of words) if (w.length >= 4 && near(t.word, w)) return 0.5;
+  if (t.word.length >= 5 && !t.known) for (const w of words) if (w.length >= 4 && near(t.word, w)) return 0.5;
   return 0;
 }
 
@@ -210,7 +210,7 @@ function typed(index: Index, word: string): Typed {
     for (const w of index.stands.keys()) if (w.startsWith(word) || (word.length >= 5 && w.length >= 4 && near(word, w))) return true;
     return false;
   };
-  return { word, stem: s, same: [...new Set(same.flatMap((x) => [x, stem(x)]))], tells: tellsOf(index, word) * (index.stands.has(s) || same.length > 0 || known() ? 1 : TELLS.unknown) };
+  return { word, stem: s, known: index.stands.has(s), same: [...new Set(same.flatMap((x) => [x, stem(x)]))], tells: tellsOf(index, word) * (index.stands.has(s) || same.length > 0 || known() ? 1 : TELLS.unknown) };
 }
 
 /** `sum`: what it is sorted by. `exact`: the line is its name, or a way it has been asked for before, word for word. */
@@ -225,6 +225,8 @@ export type Found = {
   readonly who: boolean;
   /** The word whose meaning is asked for, and nothing else. */
   readonly means: string | null;
+  /** Whom it asks how to beat, "the town clock", and nothing else. */
+  readonly beats: string | null;
   readonly words: readonly string[];
 };
 
@@ -276,6 +278,10 @@ function meansOf(line: string): string | null {
   return m === null ? null : m[1]!;
 }
 
+/** "How do I beat the Town Clock", "beat alabaster": his page is the answer, and no question about fights is. */
+const BEATS = /^\s*(?:(?:how|what)\s+(?:do|can|should|would)\s+(?:i|you|we)\s+(?:do\s+)?|how\s+to\s+|(?:tips?|help)\s+(?:for|with|against)\s+)?(?:beat|fight|kill|defeat|win\s+against|against|get\s+past|deal\s+with|handle)\s+(?:the\s+|a\s+|an\s+)?(.+?)\s*\??\s*$/i;
+const beatsOf = (line: string): string | null => BEATS.exec(line)?.[1] ?? null;
+
 /** What an entry gains by its name: the line is its name, is a way it has been asked for, begins it, stands in it; and by having the line in its text as it stands. */
 const NAMED = { name: 2, asked: 1.5, begins: 0.6, has: 0.25, says: 0.18 } as const;
 /** What is found answers so much of the line at the least. A long text answers so much less of a question by having a word of it. Who does something is a foe, and nothing else to so much. */
@@ -309,7 +315,7 @@ export function find(index: Index, line: string): Found | null {
     if (sum > LEAST.asked) asks.push({ ask: a.ask, sum, exact: [a.ask.q, ...(a.ask.also ?? [])].some((q) => plain(q) === whole) });
   }
   asks.sort((a, b) => Number(b.exact) - Number(a.exact) || b.sum - a.sum);
-  return { hits, asks, asked, who, means: meansOf(line), words };
+  return { hits, asks, asked, who, means: meansOf(line), beats: beatsOf(line), words };
 }
 
 // ---- what of it is shown ---------------------------------------------------------------------------------------------
@@ -337,18 +343,26 @@ const FIRST = { sure: 0.8, less: 1.3, more: 0.3 } as const;
 export function shownOf(f: Found): Shown {
   const best = Math.max(0, ...f.hits.map((h) => h.base));
   const topAsk = f.asks[0]?.sum ?? 0, { least, most } = f.asked ? SHOWS.asked : SHOWS.named;
-  const asks = f.asks.filter((a) => a.exact || (a.sum > least && a.sum > topAsk * SHOWS.share)).slice(0, most);
   // "What does Drag do" wants the word itself; every other question wants its answer.
   const word = f.means === null ? undefined : f.hits.find((h) => h.doc.section === "words" && stem(tokens(h.doc.name).join("")) === stem(tokens(f.means!).join("")));
+  // Whoever asks how to beat somebody wants that foe: the ones all of the words name.
+  const whom = f.beats === null ? [] : sought(f.beats).map(stem);
+  const isHim = ({ doc: { entry, name } }: Hit): boolean => {
+    if (whom.length === 0 || entry?.kind !== "e") return false;
+    const called = tokens(`${name} ${entry.it.beside ?? ""}`).map(stem);
+    return whom.every((w) => called.includes(w));
+  };
+  const him = f.hits.some(isHim);
+  const asks = f.asks.filter((a) => a.exact || (!him && a.sum > least && a.sum > topAsk * SHOWS.share)).slice(0, most);
   const leads = f.who ? topAsk > best : f.asked ? topAsk >= FIRST.sure || topAsk * FIRST.less >= best : topAsk > best + FIRST.more;
-  const asksFirst = asks.length > 0 && word === undefined && (f.asks[0]?.exact === true || (f.hits[0]?.exact !== true && leads));
+  const asksFirst = asks.length > 0 && word === undefined && !him && (f.asks[0]?.exact === true || (f.hits[0]?.exact !== true && leads));
   const by = new Map<SectionId, Hit[]>();
   for (const h of f.hits) by.set(h.doc.section, [...(by.get(h.doc.section) ?? []), h]);
   const groups = [...by].map(([section, hits]) => ({ section, hits: word !== undefined && section === "words" ? [word, ...hits.filter((h) => h !== word)] : hits }))
-    .sort((a, b) => (word === undefined ? 0 : Number(b.section === "words") - Number(a.section === "words")) || b.hits[0]!.sum - a.hits[0]!.sum)
+    .sort((a, b) => (him ? Number(b.section === "foes") - Number(a.section === "foes") : 0) || (word === undefined ? 0 : Number(b.section === "words") - Number(a.section === "words")) || b.hits[0]!.sum - a.hits[0]!.sum)
     .flatMap(({ section, hits }): FoundGroup[] => {
       const fit = hits.filter((h) => h.exact || h.sum > best * (f.asked ? ENTRY.asked : ENTRY.named));
-      const cut = fit.slice(0, !f.asked ? MOST[section] : f.who && section === "foes" ? WHO : FEW);
+      const cut = fit.slice(0, !f.asked ? MOST[section] : (f.who || him) && section === "foes" ? WHO : FEW);
       return cut.length === 0 ? [] : [{ section, hits: cut, ...(!f.asked && section === "cards" && fit.length > cut.length ? { all: fit.length } : {}) }];
     });
   return { asks, asksFirst, groups, many: asks.length + groups.reduce((n, g) => n + g.hits.length, 0) };

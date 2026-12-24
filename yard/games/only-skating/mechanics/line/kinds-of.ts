@@ -10,8 +10,8 @@ export type Reads = (c: PoolCard) => boolean;
 
 /** What a clause waits for that only a ride brings: the ride itself, and their turn with her still in the air. */
 const RIDING: ReadonlySet<Moment> = new Set(["ride", "hurt", "hit"]);
-/** What a clause does with a ride's closing-in hit, and with the whole bar. */
-const HANGS: ReadonlySet<ActKey> = new Set(["hang"]);
+/** What a clause does with a ride's closing-in hit, with what a ride brings, and with the whole bar. */
+const HANGS: ReadonlySet<ActKey> = new Set(["hang", "closingTimes", "lap"]);
 const MIXES: ReadonlySet<ActKey> = new Set(["fill", "double"]);
 /** The kind a reader counts, for the plain cards that print none; and the count that is a ride's. */
 const COUNTS: Readonly<Partial<Record<Reader["count"], Kind>>> = { grindBlock: "grind", otherGrinds: "grind", otherSpins: "spin", otherFlips: "flip", handsWithGrip: "hands" };

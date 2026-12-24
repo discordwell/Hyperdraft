@@ -36,7 +36,8 @@ import { edit, endTurn, fightOf, read } from "../../test/helpers/fight.ts";
 import { AIMED_LOOK, AIM_LINE, PLAY_LINE, clickOnCard, freePlay, playAt, playsOf, putsBack } from "../fight.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
-import type { Shape } from "../shape.tsx";
+import type { Perch, Shape } from "../shape.tsx";
+import { hangsInAir } from "../bodies.ts";
 import { glyphs } from "../glyphs.tsx";
 import { SHEET } from "../sheet.ts";
 import type { FightPlace } from "../shape.tsx";
@@ -45,7 +46,7 @@ import { KIND_FOR, LINE_UID, SKATE_WITH_HER } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { stands } from "../hand-moves.tsx";
-import { SCUFF_SHARE, TAIL, intentOf, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
+import { SCUFF_SHARE, TAIL, encounterOf, intentOf, layoutFor, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
 import { perchOf } from "../phone/table.ts";
 import { handBoxes, lookedAtBox } from "./hand-boxes.ts";
 import { turnOf } from "../turn.tsx";
@@ -173,9 +174,6 @@ describe("the fight's layout", () => {
         const large = lookedAtBox(l, 10, i);
         expect(large.x + large.w, `card ${i + 1} pointed at, at ${name}`).toBeLessThanOrEqual(l.hand.x + l.hand.w + 1);
       });
-      // The line sits under her feet.
-      expect(l.line.x).toBeLessThan(l.hero.feet.x);
-      expect(l.line.x + l.line.w).toBeGreaterThan(l.hero.feet.x);
     });
 
     it(`stands the tallest figure of every fight over half the figure band at ${name}`, () => {
@@ -233,6 +231,8 @@ describe("the fight's set", () => {
   const PLACES = [...new Map((Object.keys(SET) as FightPlace[]).reverse().map((p) => [JSON.stringify([SET[p].hero, SET[p].floor, SET[p].perches]), p])).values()].reverse();
   /** Where a figure's wheels or soles touch the set: its feet passed less `FEET_DROP` of its drawn height. */
   const contact = (f: { readonly feet: { readonly y: number }; readonly height: number }): number => f.feet.y - FEET_DROP * f.height * DRAWN_SHARE;
+  /** Whether wheels at `c` are on this perch, or in the air over it for one who hangs there; `y`: a share of the stage's height as a height. */
+  const onPerch = (p: Perch, enemy: string, c: number, y: (share: number) => number): boolean => Math.abs(c - y(hangsInAir(enemy) ? (p.air ?? p.y) : p.y)) <= 1.5;
   const fights: readonly (readonly string[])[] = [["trooper", "trooper", "trooper"], ["trooper", "trooper", "sergeant", "trooper"], ["pay_wagon", String(foe("bailiff_spin"))], ["knight"], ["brute", String(foe("bailiff_spin"))], ["lord"], ["velvet", String(foe("rails_bailiff")), String(foe("rails_bailiff"))], ["receiver"], ["swarm_mother", "crawler", "crawler", "crawler"]];
 
   for (const place of PLACES)
@@ -248,7 +248,7 @@ describe("the fight's set", () => {
           expect(Math.abs(contact(l.hero) - y(set.hero.y)), `her wheels on the rail: ${at}`).toBeLessThanOrEqual(1.5);
           for (const f of l.foes) {
             const c = contact(f);
-            const perch = set.perches.findIndex((p) => Math.abs(c - y(p.y)) <= 1.5 && Math.abs(f.feet.x - (l.stage.x + p.x * l.stage.w)) <= 1);
+            const perch = set.perches.findIndex((p) => onPerch(p, kinds[f.uid - 1]!, c, y) && Math.abs(f.feet.x - (l.stage.x + p.x * l.stage.w)) <= 1);
             if (perch >= 0) perched++;
             else expect(Math.abs(c - y(set.floor)), `foe ${f.uid} on the floor: ${at}`).toBeLessThanOrEqual(1.5);
             // Every head and its intent's row stand on the stage.
@@ -265,11 +265,35 @@ describe("the fight's set", () => {
           expect(Math.max(l.hero.height, ...l.foes.map((f) => f.height)), `the tallest: ${at}`).toBeGreaterThanOrEqual(FIGURE_LEAST * box.size.h);
         }
       // Each set's perch takes a foe somewhere: on the grid, or on a phone. A boss as high as the body of his file may have
-      // no room over his head on a desk's perch (Velvet, Lord Alabaster), and stands on the floor before it.
+      // no room over his head on a desk's perch, and stands on the floor before it.
       const phone = boxFor({ w: 844, h: 390 }, "phone");
       if (!phone.ok) throw new Error("a phone has no box");
       if (set.perches.length > 0) expect(perched + fights.filter((kinds) => perchOf(phone.box, kinds.map((enemy, i) => ({ uid: i + 1, enemy })), place) !== null).length, place).toBeGreaterThan(0);
     });
+
+  // Regression (2026-12-24): her new body had no room on the perch, and she stood on the floor, the smallest of all.
+  it("hangs Velvet in the air over the Last Park, her wheels over the Bailiffs' and the kerb's sign, at every size of a desk", () => {
+    for (const { name, box } of boxes) {
+      const l = layoutOf(box, ["velvet", String(foe("rails_bailiff")), String(foe("rails_bailiff"))].map((enemy, i) => ({ uid: i + 1, enemy })), "last-park"), [velvet, ...bailiffs] = l.foes;
+      for (const b of bailiffs) expect(contact(b) - contact(velvet!), name).toBeGreaterThan(0.05 * l.stage.h);
+    }
+  });
+
+  // Lord Alabaster comes with two Attendants, loses them and calls others: his step is under him all that time. (His body out of
+  // a file had no room over its head on it, so he stood before it, and alone half beside it.)
+  it("keeps Lord Alabaster on his own step, whoever stands with him", () => {
+    const sizes = [[1728, 934], [1440, 900], [1280, 720]] as const;
+    for (const [place, lord] of [["pool", "lord"], ["hung", "lord_collection"], ["deep", "lord_deep"]] as const)
+      for (const beside of place === "pool" ? [0, 1, 2] : [0])
+        for (const [w, h] of sizes) {
+          const b = boxFor({ w, h }, "desk");
+          if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+          const l = layoutOf(b.box, [...Array.from({ length: beside }, () => "deep_attendant"), lord].map((enemy, i) => ({ uid: i + 1, enemy })), place);
+          const [step] = SET[place].perches, he = l.foes.at(-1)!, at = `${lord} with ${beside} beside him at ${w} by ${h}`;
+          expect(Math.abs(he.feet.x - (l.stage.x + step!.x * l.stage.w)), at).toBeLessThanOrEqual(1);
+          expect(Math.abs(contact(he) - (l.stage.y + step!.y * l.stage.h)), at).toBeLessThanOrEqual(1.5);
+        }
+  });
 
   // T7 r5 integrator: three crawlers leave Scuff the tallest, and the stage draws her picture about 0.92 of her layout
   // height, so at the old least share (0.22) the gate read her at 20.2% of the screen against its 20.8%. A small crowd's
@@ -297,7 +321,7 @@ describe("the fight's set", () => {
           if (!b.ok) continue;
           const l = layoutOf(b.box, kinds.map((enemy, i) => ({ uid: i + 1, enemy })), place);
           const y = (share: number) => l.stage.y + share * l.stage.h;
-          const where = l.foes.map((f) => SET[place].perches.findIndex((p) => Math.abs(contact(f) - y(p.y)) <= 1.5 && Math.abs(f.feet.x - (l.stage.x + p.x * l.stage.w)) <= 1)).join(",");
+          const where = l.foes.map((f) => SET[place].perches.findIndex((p) => onPerch(p, kinds[f.uid - 1]!, contact(f), y) && Math.abs(f.feet.x - (l.stage.x + p.x * l.stage.w)) <= 1)).join(",");
           seen.set(where, seen.get(where) ?? `${w}x${h}`);
         }
         expect([...seen.entries()], `${kinds.join(", ")} on ${place}`).toHaveLength(1);
@@ -463,35 +487,17 @@ describe("a card with no foe", () => {
 // LN496, LN606 (2026-12-19): each thing on the line that has a meaning anchors its term, a kind's popout saying first
 // what the kind is for, and a mouse's click opens its page (the term's id on `data-term-of`).
 describe("the line's terms", () => {
-  it("anchors each kind on the bar and the line's points to its term, a kind's words opening with what it is for", () => {
-    const s = troopersWithALine();
-    const m = page(s, [1440, 900]);
-    const terms = client.words.terms!;
-    const { bar } = mechOf(client.engine.observe(s))!.line;
-    for (const k of KINDS) {
-      const t = tagsWith(m, "data-bar-kind").find((x) => x.value === k);
-      // A kind that is not in the line is not on the page.
-      expect(t !== undefined, k).toBe(bar[k] > 0);
-      if (t === undefined) continue;
-      expect(t.tag, k).toContain(`data-term-of="${TERM.kind[k]}"`);
-      const short = terms.terms.find((x) => x.id === TERM.kind[k])?.short ?? KIND_FOR[k];
-      expect(/data-tip-line="([^"]*)"/.exec(t.tag)![1]!.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&"), k).toMatch(new RegExp(`^${short.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
-    }
-    const spins = page(troopersFourSpins(), [1440, 900]);
-    const at = spins.indexOf(tagsWith(spins, "data-value-of").find((x) => x.value === VALUE.line)!.tag);
-    expect(spins.slice(spins.lastIndexOf("<span", spins.lastIndexOf('role="img"', at)), at)).toContain(`data-term-of="${TERM.line}"`);
-    // Every id the line anchors is one of the game's terms.
-    for (const id of new Set(tagsWith(m, "data-term-of").map((t) => t.value))) expect(terms.terms.some((x) => x.id === id), id).toBe(true);
+  it("anchors what it comes to, and every mark on her that has one, to its term", () => {
+    const m = page(troopersFourSpins(), [1440, 900]), terms = client.words.terms!.terms;
+    const at = m.indexOf(tagsWith(m, "data-line-total")[0]!.tag);
+    expect(m.slice(0, at)).toContain(`data-term-of="${TERM.line}"`);
+    for (const id of new Set(tagsWith(m, "data-term-of").map((t) => t.value))) expect(terms.some((x) => x.id === id), id).toBe(true);
   });
 
-  it("draws a kind of the line as many times as it lies there, four at most", () => {
-    const four = troopersFourSpins();
-    const { bar } = mechOf(client.engine.observe(four))!.line;
-    const m = page(four, [1440, 900]);
-    for (const k of KINDS.filter((x) => bar[x] > 0)) {
-      const at = m.indexOf(tagsWith(m, "data-bar-kind").find((x) => x.value === k)!.tag);
-      expect(m.slice(at, m.indexOf(">+", at)).split(`data-glyph="${kindGlyph(k)}"`).length - 1, k).toBe(Math.min(4, bar[k]));
-    }
+  it("draws each kind on the bar as many times as it lies there, on the cards that put it there", () => {
+    const four = troopersFourSpins(), { bar } = mechOf(client.engine.observe(four))!.line;
+    const puts = [...page(four, [1440, 900]).matchAll(/data-puts="(\w+):(\d+)"/g)];
+    for (const k of KINDS) expect(puts.filter((x) => x[1] === k).reduce((n, x) => n + Number(x[2]), 0), k).toBe(bar[k]);
   });
 });
 
@@ -499,16 +505,16 @@ describe("the line's sum on the page", () => {
   // Regression (2026-12-23, the owner: "Two numbers stand alone and say nothing of what they are"; and a person's look at the
   // lesson): a yellow 0 stood in the middle of the wall, and after a landing the sum that was, till the page had drawn again.
   it.each([[1728, 934], [1024, 768], [844, 390]] as const)("stands there only while something lies on the line, at %i by %i", (w, h) => {
-    const sum = (s: GameState): string => tagsWith(page(s, [w, h]), "data-value-of").find((x) => x.value === VALUE.line)!.tag;
-    expect(sum(troopers())).toContain("visibility:hidden");
-    expect(sum(troopersFourSpins())).not.toContain("visibility:hidden");
+    const total = (s: GameState): readonly string[] => tagsWith(page(s, [w, h]), "data-line-total").map((x) => x.value);
+    expect(total(troopers())).toEqual([]);
+    expect(total(troopersFourSpins())).toEqual([String(turnOf(troopersFourSpins())!.ends.find((e) => e.kind === "land")!.deals)]);
   });
 
   // Seen 2026-12-22: "14 ×1.58" stood over landings of 16, since the multiplier raises the tricks' points alone.
   it("comes to what a landing deals, with plain cards and tricks in one line", () => {
     const spin = tricksOf("spin")[0]!;
     const s = lay(troopers(), ["ollie", spin, "ollie", "brace", "brace"], ["ollie", spin, "ollie"], 9);
-    const m = page(s);
+    const m = page(s, [1728, 934]);
     const read1 = (of: string): number => {
       const at = m.indexOf(`data-value-of="${of}"`);
       expect(at, of).toBeGreaterThan(-1);
@@ -518,6 +524,7 @@ describe("the line's sum on the page", () => {
     const deals = turnOf(s)!.ends.find((e) => e.kind === "land")!.deals!;
     expect(times).toBeGreaterThan(1);
     expect(Math.floor(read1(VALUE.line) * times) + read1(VALUE.linePlain)).toBe(deals);
+    expect(Number(tagsWith(m, "data-line-total")[0]!.value)).toBe(deals);
   });
 });
 
@@ -600,6 +607,30 @@ describe("a landing mark", () => {
     } finally {
       drags.set(null);
     }
+  });
+
+  // Regression (2026-12-24, somebody who had read every sign for an evening): dragged, the line was a white lens 640 px wide with half the word LINE in it, across the legs of whom she aimed at, and showed no sum.
+  it.each([[1728, 934], [1440, 800], [844, 390]] as const)("lies in the air as its tricks and its total: over one of them on the iron under his feet, at %i by %i", (w, h) => {
+    const s = troopersWithALine(), enc = encounterOf(engine.observe(s))!, fits = boxFor({ w, h }, h < 500 ? "phone" : "desk"), l = layoutFor(fits.ok ? fits.box : boxes[0]!.box, enc), foe = enc.enemies.at(-1)!, his = l.foes.find((f) => f.uid === foe.uid)!.plate;
+    const held = (x: number, y: number, over: string | null) => {
+      drags.set({ uid: LINE_UID, from: ZONE.line, x, y, grab: { x: 100, y: 20 }, w: 200, h: 40, over });
+      try {
+        const m = page(s, [w, h]), at = m.slice(m.indexOf("data-drag-ghost=")), n = (r: RegExp): number => Number(r.exec(at)![1]);
+        return { m, total: tagsWith(m, "data-held-total")[0]!.value, x: n(/translate:(-?[\d.]+)px 0/), y: n(/translate:0 (-?[\d.]+)px/), w: n(/;width:([\d.]+)px/), h: n(/;height:([\d.]+)px/) };
+      } finally {
+        drags.set(null);
+      }
+    };
+    const on = held(his.x + 10, l.foes[0]!.feet.y - 60, `e${foe.uid}`);
+    expect(on.total).toBe(String(turnOf(s)!.ends.find((e) => e.foe === foe.uid)!.deals));
+    expect(on.y).toBeGreaterThanOrEqual(l.kerb.y);
+    expect(on.y + on.h).toBeLessThanOrEqual(l.kerb.y + l.kerb.iron);
+    if (his.x + his.w / 2 + on.w / 2 < w - 4) expect(on.x + on.w / 2).toBeCloseTo(his.x + his.w / 2, 0);
+    expect(on.w).toBeLessThan(w * 0.25);
+    // Over her side of the street its middle is at the pointer.
+    const off = held(w * 0.25, h * 0.3, null);
+    expect([off.x + off.w / 2, off.y + off.h / 2]).toEqual([expect.closeTo(w * 0.25, 0), expect.closeTo(h * 0.3, 0)]);
+    expect(page(s, [w, h])).not.toContain("data-held-total");
   });
 
   // LN509 (2026-12-19): a line that lands four tricks of one kind is an Ultimate, a named thing with its own star, which stands before the line's total (the owner's sheet, 2026-12-24).

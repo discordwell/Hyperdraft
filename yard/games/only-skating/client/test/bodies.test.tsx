@@ -19,14 +19,14 @@ import { figureOf, stand } from "../../../../packages/shell/src/cinema/figure/in
 import { cornerOf, holderOf, isWeapon, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import { GETS_UP_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { blowPause } from "../../../../packages/shell/src/stage/weight.ts";
-import { lay } from "../../../../packages/shell/src/cinema/ground.ts";
+import { lay, reachOf as groundReach } from "../../../../packages/shell/src/cinema/ground.ts";
 import type { Cast } from "../../../../packages/shell/src/cinema/scene.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { PATCHES } from "../../audio/patches.ts";
 import { BAILIFF_OF } from "../../content/gods.ts";
 import { game } from "../../content/index.ts";
 import type { Body, BodyId } from "../bodies.ts";
-import { BODIES, STRIKES, WHOSE, bodiesAt, bodiesIn, bodiesOf, hasLegs, standsIn, whoseBody } from "../bodies.ts";
+import { BODIES, STRIKES, WHOSE, bodiesAt, bodiesIn, bodiesOf, hangsInAir, hasLegs, standsIn, whoseBody } from "../bodies.ts";
 import { LESSON_FOES, fightIn, lesson, steps } from "../lesson.ts";
 import { bodiesAhead } from "../sets-ahead.ts";
 import { FOES, reachOf } from "../../art/spans/reach.ts";
@@ -227,6 +227,9 @@ describe("the bodies out of files", () => {
     const lowest = Math.min(...meshesOf(one!.root).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / 3) }, (_, i) => cornerOf(m, i * 3, new Vector3()).y)));
     expect(plate).toBeGreaterThan(0.1);
     expect(lowest).toBeGreaterThan(-0.05);
+    // And what it held lies on the floor beside it (2026-12-24: it hung in the air there, as high as the back it lies on had lifted all of it).
+    const chunk = Math.min(...meshesOf(one!.root).flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => i).filter((i) => holderOf(m, i) === "stone").map((i) => cornerOf(m, i, new Vector3()).y)));
+    expect(Math.abs(chunk)).toBeLessThan(0.03);
     expect(at(one!, "foot4").y).toBeGreaterThan(at(one!, "ring6").y - 0.05);
     const turned = feet.map((name) => one!.root.getObjectByName(name)!.getWorldQuaternion(new Quaternion()));
     turned.forEach((a, i) => turned.slice(i + 1).forEach((b) => expect(a.angleTo(b)).toBeGreaterThan(0.05)));
@@ -398,6 +401,23 @@ describe("the bodies out of files", () => {
       settle(cast.root);
       const down = ["skirt1", "skirt-1"].map((name) => along(cast, name)).map((strip) => strip[0]!.y - strip.at(-1)!.y);
       expect(Math.max(...down), `home ${ms}`).toBeGreaterThan(0.16);
+    }
+  });
+
+  // Regression (2026-12-24, filmed in the Larder): the Greedygut went to her and home with both feet off the floor over his shadow through
+  // every stride, the Trooper too, and those with knees at the end of each.
+  it("has a foot on the floor at every moment of a walk, whoever has feet", async () => {
+    for (const id of IDS) {
+      const row: Body = BODIES[id];
+      if (row.posed || row.foot === null || row.goes === "scuttles" || row.goes === "hauls") continue;
+      const cast = stand(await read(id), { height: 1, ground: 0, turn: -33, falls: row.falls, goes: row.goes, strikes: { ...STRIKES, ...row.strikes } }), told = { struck: null, walked: null };
+      const low = (): number => Math.min(...meshesOf(cast.root).flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => cornerOf(m, i, new Vector3()).y)));
+      cast.animate(0, 0, 0, null, told);
+      for (const way of [-1, 1] as const) for (let at = 0; at < 3; at += 0.23) {
+        cast.animate(1 + at, 0, 0, null, { ...told, steps: { at, of: 3, way } });
+        settle(cast.root);
+        expect(low(), `${id} ${way} at ${at}`).toBeLessThan(0.01);
+      }
     }
   });
 
@@ -702,6 +722,18 @@ describe("the bodies out of files", () => {
     }
   });
 
+  // Regression (filmed 2026-12-24): his train and his broken rod went a twentieth of his height into the floor, so that he was laid that far over it, on nothing.
+  it("lets Lord Alabaster go down on his knees and hands with his train and his rod on the floor, for good and to get up again", async () => {
+    const row = WHOSE.lord!, body: Body = BODIES[row.body];
+    for (const back of [false, true]) {
+      const { root, animate } = stand(await read(row.body), { height: 1, ground: 0, turn: -33, falls: body.falls, goes: body.goes, strikes: { ...STRIKES, ...body.strikes } });
+      for (const ms of [120, 300, 450, 600, 800, 1000, 1400, 5000]) {
+        animate(1 + ms / 1000, 0, 0, null, { struck: null, walked: null, felled: { ms, left: 1, ...(back ? { back: true, again: true } : {}) } });
+        expect(groundReach(root)!.low, `${back ? "to get up again" : "for good"}, ${ms} ms`).toBeGreaterThan(-0.03);
+      }
+    }
+  });
+
   it("has the ground it lies on under everybody of every fight, on a desk and on a phone", () => {
     const cases = game.content.cases as unknown as Readonly<Record<string, { readonly enemies: readonly { readonly enemy: string }[] }>>;
     const boxes = [[{ size: { w: 1728, h: 934 }, form: "desk" }, layoutOf], [{ size: { w: 844, h: 390 }, form: "phone" }, phoneLayoutOf]] as unknown as readonly (readonly [DesignBox, LayoutOf])[];
@@ -709,7 +741,9 @@ describe("the bodies out of files", () => {
       const place = placeIn({ case: { id } } as unknown as Parameters<typeof placeIn>[0]), laid = of(box, enemies.map((e, uid) => ({ uid, enemy: e.enemy })), place), { floor, raised } = groundOf(laid, place);
       for (const [i, f] of laid.foes.entries()) {
         const x = f.feet.x - laid.stage.x, y = f.feet.y - laid.stage.y, tops = [floor, ...raised.filter((r) => x > r.from && x < r.to).map((r) => r.top)];
-        expect(Math.min(...tops.map((top) => Math.abs(top - y))) / laid.stage.h, `${enemies[i]!.enemy} in ${id}, ${box.form}`).toBeLessThan(0.05);
+        // One who hangs in the air has it under her, further down.
+        const far = Math.min(...tops.map((top) => (hangsInAir(enemies[i]!.enemy) && top > y ? 0 : Math.abs(top - y))));
+        expect(far / laid.stage.h, `${enemies[i]!.enemy} in ${id}, ${box.form}`).toBeLessThan(0.05);
       }
     }
   });

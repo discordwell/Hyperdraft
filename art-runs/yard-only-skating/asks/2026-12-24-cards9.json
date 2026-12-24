@@ -1,0 +1,428 @@
+{
+ "for": "The nine new cards of Only Skating (2026-12-24), all of them, as one list. The cards beside them are planned in 2026-12-24-deck.json, and `told_from` names those that come nearest. Until a picture is here its card stands on a stand-in, so nothing waits for them.",
+ "how": "Goes to the hand with every row's `what`. Paint it the way the first picture is painted. One thing, large, close and sharp, finished down to the threads, with real weight: worn cloth, cracked leather and scratched wood in muted teal, brown and bone. Warm light from the front and above, and a thin bright edge all round that lifts it off the ground. The place behind it is quite flat: two or three shapes as if cut out of paper, in tones of ONE colour, with a little grain. All detail is in the thing itself and none in the ground. The picture is twice as wide as it is high and fills its whole frame, with no border. What it is about stands close together in the middle, a little to the left, in a piece as wide as the picture is high, and fills that piece; to the left and right of the piece is only ground, or the ends of things that run on. Over every head is a strip of plain ground, a sixth of the picture high. The thing it is about is clearly lighter than the ground behind it.",
+ "how_by_kind": {
+  "spin": "The two upper corners of the picture are only ground.",
+  "grind": "The upper right corner of the picture, down to its middle, is only ground, and no head stands in the upper fifth.",
+  "hands": "A head stands a little to the left or to the right of the picture's middle, not right in it.",
+  "flip": "In the middle the upper two fifths of the picture are only ground, or the ends of things that run on out of it: the thing itself and every face stand in the lower three fifths."
+ },
+ "who_sends": "For whoever sends the jobs, never for the hand. A job is `how`, then `how_by_kind` for the row's `kind` where there is one, then the row's `pictures_say`, then its `what`, all as they are, with the picture `hand` first and those of `also_send` after it in their order. All of them are files in art-runs/yard-only-skating/final/vigil, <key>.webp. `same_person_as` says who somebody is, never how they stand. Do not send a picture's own painting of today, its idea comes back with it; where a real trick needs it for the feet, the hands and the turn of the board, the row names it under `pose_only`, and it goes last. The ground's colour is the card's kind and stays: pink for no kind, gold for spins, rust red for grinds, green for hand tricks, blue for flips, violet for what is the gods'. In this list no picture goes along for a pose, because none of the nine has an older picture. A name with wiki/ before it lies in that folder there.",
+ "order_says": "The numbers are the order in which the cards come into the game; they can also go all at once. Two are blue (card.any_second_now, card.on_the_nose), and no blue card is painted yet: they are best sent when card.ollie_flip is right, with it as one more picture for the blue; otherwise as they stand.",
+ "who_judges": "For whoever judges a picture, never for the hand. First make it `read_at` px large, cut as `where` says, and look: `shape_in_the_hand` must be told there; if it is not, the picture is wrong, however good it is large. Then show it to somebody who does not know the card and ask what happens: the answer must be `told`. `told_from` names the pictures one could take it for, `where` says where things stand, `keep_out` what must not be in it; `keep_out` is never sent, because a hand often paints what it is told to leave out. Whoever skates must find the right foot, the right hand, the right side of the board and the right turn: she rides with her left foot in front. Then make it 46 px high and look once more: at that size the shape alone must still tell it from the cards in `told_from`.",
+ "where_says": "For whoever judges, never for the hand. Shares are of the picture's width from the left and of its height from the top. What must be seen in every hand, on the desk and on a phone, is a nearly square piece a little left of the middle: from 24% to 66% across and from 14% to 82% down, without its lower left corner (up to 40% across, from 66% down), where the price lies. What tells the card lies whole inside it. The rest of the width is seen in a small hand and at a reward (300 px wide), and may be ground. A head stands at about 24% down and never near 10%: the low windows of the list, of a card pointed at and of a phone cut it there. On a phone the price takes more: everything of the piece from 25% to 48% across, from 52% down. So what tells the card stands over it or right of it.",
+ "cut_by_kind": {
+  "none": "This kind's card has a straight upper edge.",
+  "spin": "This kind's card is a dome: in a hand of five its two upper corners are cut off, down to half the height at the very edge and to nothing at a quarter of the width.",
+  "grind": "This kind's card slants: its upper edge falls from the left to the right, in a hand of five down to a quarter of the height in the middle and to nearly half of it at the right end. A head stands at about 31% down, or left of the middle.",
+  "hands": "This kind's card has knuckles: its upper edge is four round bumps, and in a hand of five the notches between them, at a quarter, a half and three quarters of the width, reach down to 29% of the height. A head stands at about 38% or 62% across, never right in the middle.",
+  "flip": "This kind's card has a bite out of the middle of its upper edge, from 20% to 80% of the width: in a hand of five it reaches down to 43% of the height (48% on a card that costs 0, 37% on one that costs 2 or more), in a hand of ten to 24%. What tells the card, and every face, stands under that."
+ },
+ "lessons": [
+  "Heads at about 24% down: the first sixteen came back with them near 10%, and four had to be given more ground.",
+  "What tells the card lies whole inside the piece: a wall behind her shoulder was a brown corner in the hand, and Bluntslide a plain grind.",
+  "A wall or an object that tells the card is larger and paler than she is.",
+  "A lump is not a thing: the block of wax could be cheese. The outline alone must say what it is.",
+  "Not every picture needs all of her, or her at all.",
+  "No two pictures of one colour have the same eye on the same thing, and no eye has more than a fifth of a colour.",
+  "The first four of the deck, 24 December: brown on dark crimson was a lump at 46 px. The thing is lighter than its ground, and every row says which part is the lightest.",
+  "A rear boot that is off the board while the front one stays on it, or the wrong foot on the ground, is another trick to whoever skates. Where feet do not tell the card, they stand still or are not in the picture.",
+  "The first Ollie came back as the crouch of the picture that was sent as its hand. No row here sends a picture in which she crouches as the hand."
+ ],
+ "cut_out_says": "None is cut out: each picture fills its whole frame, with no border.",
+ "size_says": "A new picture is a new file, <key>.webp in art-runs/yard-only-skating/final/vigil, `size` large. `paint_at` is what to paint, in the same shape; if the hand gives another shape, leave ground at the sides or above, never cut the thing. Whoever puts it in makes it small, webp, about 25 kB, as a plain file.",
+ "never": "For whoever judges a picture, never for the hand. No text, letters or numbers, no money sign, unless the card is about it. Nothing from Warhammer or Games Workshop, no name, character, emblem or look. Nobody's emblem and nobody's known character. No skull, eagle, wing, cogwheel sign or wax seal on anybody; no round armoured shoulders, no powered or metal fists; no red cross. No blood. She is a grown woman in her twenties, small and slight, and no child. She is called Scuff.",
+ "subjects": [
+  {
+   "key": "card.lap_of_honour",
+   "no": 1,
+   "name": "Lap of Honour",
+   "rarity": "uncommon",
+   "kind": "none",
+   "ground": "magenta pink",
+   "cost": 0,
+   "does": "Everything in your line that says Ride happens now. They close in, and your turn goes on.",
+   "told": "She rides round as the winner, with a bunch of dead flowers, and nobody has come but one soldier.",
+   "today": "A new card: it stands on a stand-in, and there is no picture of it to send.",
+   "seen_from": "the eyes of the one she comes at",
+   "what": "Seen from right in front of her, as high as her chest, close: she comes rolling at us and is seen from the belt up. She is a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists. She has thrown both arms up as a winner does, so that they stand over her like a wide letter V, and between them is her face, the chin up, laughing with her whole mouth. Nearest and largest is what she holds in the hand at the right of the picture: a bunch of three big sunflowers, long dead and dry, pale as straw. Each flower is as large as her face; their stalks have given way, and all three heads hang down over her fist, and a few dry petals fall. Her other hand, at the left, is open, its fingers spread. The place behind is flat, as if cut out of paper, in two or three tones of one clear deep magenta pink: empty rows of benches that run in a wide bend round behind her from the left edge to the right one. On the lowest bench, far away at the right and all alone, sits one soldier in a flat steel helmet, small, and claps. Warm light from the upper left and in front lies on her face, on the pale flowers and on the bandages, with a thin bright edge all round her; the flowers are the lightest thing in the picture. The thing itself stands between a fifth and two thirds of the picture's width; in the right third is only ground and the far benches with the one small soldier. Nothing is written on anything.",
+   "shape_in_the_hand": "two arms up in a V, a laughing face between them, three great drooping flowers in one fist",
+   "read_at": [
+    88,
+    80
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 60 px, all of the width and from 12% to 82% of the height; in a hand of ten 88 by 80 px are seen, from 14% to 71% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has a straight upper edge. On a phone the price lies over the piece from 25% to 48% across, from 52% down. Her face at 45% across and 42% down. The open hand at 31% across and 22% down, the fist with the flowers at 58% across and 24% down; the flower heads hang from there between 51% and 66% across and 24% and 54% down. The soldier at 86% across and 50% down, no higher than a sixth of the picture.",
+   "cut_out": false,
+   "hand": "card.bank_it",
+   "also_send": [
+    "char.player.title"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands.",
+   "pose_only": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.victory_lap, which is called Second Wind (the whole of her on her board, the coat spread as a sail)",
+    "card.too_cool as it is planned (a calm face with black glasses, hands in her pockets)",
+    "card.when_in_rome as it is planned (one arm up, a statue in a sheet)"
+   ],
+   "note": "All In is for the pink, for her face from the front and for the light; its wheels are not wanted. Do not send Second Wind: it is the other lap of the deck, and its coat comes along.",
+   "keep_out": "Her board or her legs; fresh or red flowers; a cup, a medal or a wreath; a crowd; a second soldier; her coat spread like a sail; a flag."
+  },
+  {
+   "key": "card.back_to_basics",
+   "no": 2,
+   "name": "Back to Basics",
+   "rarity": "common",
+   "kind": "none",
+   "ground": "magenta pink",
+   "cost": 1,
+   "does": "+8 damage. In the line: the damage of your plain cards is multiplied too.",
+   "told": "She has only hopped, and the big gun she came down on is bent.",
+   "today": "A new card: it stands on a stand-in, and there is no picture of it to send.",
+   "seen_from": "close on wheels and boots",
+   "what": "Seen from the side, close, the eye as high as her wheels. Nearest and largest is the long barrel of a big old field gun, as thick as a tree, of pale grey steel rubbed bright. It comes in from the left edge, and in the middle of the picture it is bent down like a wet straw into a deep wide dip, with a few folds in the steel at the lowest place; from there it goes steeply up again to the right and ends in its round mouth, a thick bright ring with a black hole, that now points helplessly up at the sky and a little towards us. In the dip, right across it, stands a skateboard, quite level: a scratched dark teal edge, four fat cream wheels, two of them near us. On it stand two heavy brown boots, side by side and quite still, as neat as on a doormat, with the ends of wide brown trousers going up out of the picture: she has made one small plain hop and come down, nothing more. A little pale dust still flies from under the wheels. The place behind is flat, as if cut out of paper, in two or three tones of one clear deep magenta pink: a low bank of earth along the foot and a wide empty sky. Warm light from the upper left and in front lies along the pale steel and on the toes of the boots, with a thin bright edge all round them; the barrel is the lightest thing in the picture. The thing itself stands between a fifth and two thirds of the picture's width; the right third is only ground. Nothing is written on anything.",
+   "shape_in_the_hand": "a pale gun barrel bent into a V, a board with two boots in its dip",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has a straight upper edge. On a phone the price lies over the piece from 25% to 48% across, from 52% down. The dip of the barrel at 48% across and 78% down. From there it goes up to the left edge at 40% down, and at the right to its mouth at 64% across and 26% down. The board from 36% to 60% across at 56% down, the two boots at 44% and 53% across between 32% and 54% down.",
+   "cut_out": false,
+   "hand": "card.pebble",
+   "also_send": [],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted.",
+   "pose_only": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.stomp as it is planned (a level board between two bursts of broken slabs)",
+    "card.pebble (a round stone before one wheel)",
+    "card.ollie (a board from below, she over it)",
+    "card.too_easy as it is planned (straight into the black mouth of a gun)"
+   ],
+   "note": "Pebble is for the boot, the wood, the wheels and the pink; its stone and how near it stands are not wanted. The joke is that there is no trick at all: if the board stands slantwise or she crouches, the picture is wrong.",
+   "keep_out": "Her face or hands; the board tilted; fire or a shot; a gun that is broken in two; more than one gun; the barrel straight; dark steel."
+  },
+  {
+   "key": "card.any_second_now",
+   "no": 3,
+   "name": "Any Second Now",
+   "rarity": "uncommon",
+   "kind": "flip",
+   "ground": "sky blue",
+   "cost": 1,
+   "does": "+2 to the line. A flip. In the line: the next closing-in hit is added to the multiplier.",
+   "told": "They are all but upon her with their bayonets, and she looks what time it is.",
+   "today": "A new card: it stands on a stand-in, and there is no picture of it to send.",
+   "seen_from": "close on a hand",
+   "what": "Seen from right in front of her hand, very close. Nearest and largest is a big old pocket watch that she holds up to us: a round white face as wide as two fifths of the picture's height, with a thick brass rim and a ring at its top, twelve short black strokes round its edge and two plain black hands, both nearly upright, the longer one a hair's breadth before the topmost stroke. A bandaged hand holds it from below and from the right: the thumb on the rim, the fingers behind it, a worn sheepskin cuff at the lower edge. From the left and from the right five long steel bayonets come into the picture, bright and sharp, each from another height, and all of them point at the watch and stop a finger's breadth before its rim; none touches it. One sees only the blades, not who holds them. High over the watch, smaller and out of the light, her skateboard hangs in the air, upside down and quite still, its four cream wheels up, as if it were waiting too. The place behind is flat, as if cut out of paper, in two or three tones of one clear middle sky blue, neither navy nor grey, with broad rays that go out from behind the watch. Warm light from the upper left and in front lies on the white face, on the brass and on the edges of the blades, with a thin bright edge all round the hand; the face of the watch is the lightest thing in the picture. The thing itself stands between a fifth and two thirds of the picture's width; in the right third is only ground and the ends of the blades. Nothing is written on anything.",
+   "shape_in_the_hand": "a white watch in a hand, blade points all round it",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has a bite out of the middle of its upper edge, from 20% to 80% of the width: in a hand of five it reaches down to 43% of the height (48% on a card that costs 0, 37% on one that costs 2 or more), in a hand of ten to 24%. What tells the card, and every face, stands under that. On a phone the price lies over the piece from 25% to 48% across, from 52% down. The face of the watch at 55% across and 66% down, from 45% to 65% across, its upper rim at 45% down. The hand under it and at its right, down to the lower edge. Two blades from the left, their points at 42% across, one at 38% and one at 60% down; three from the right, their points at 68% across, between 36% and 80% down. The board from 28% to 58% across at 26% down: a hand of five cuts it away, and the picture says the same without it.",
+   "cut_out": false,
+   "hand": "card.yank",
+   "also_send": [
+    "card.hangtime"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the long blade and for the board with its wheels.",
+   "pose_only": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.steeze as it is planned (a round mirror with her face in it)",
+    "card.come_at_me as it is planned (a hand that beckons, blades at both edges)",
+    "card.double_take as it is planned (two round glasses in a face)"
+   ],
+   "note": "Disarm is for the bandaged hand and for the light; its rifle, its soldier and the green are not wanted. As soon as card.ollie_flip is right, send it as the third, for the blue. A face with strokes and two hands is a watch at any size; with numbers it would be small print.",
+   "keep_out": "Numbers or letters on the watch; a wrist watch; a third hand; a chain round the picture; soldiers' faces; a blade that touches the hand or the watch; blood; a wall clock or a tower."
+  },
+  {
+   "key": "card.from_the_top",
+   "no": 4,
+   "name": "From the Top",
+   "rarity": "uncommon",
+   "kind": "grind",
+   "ground": "rust red",
+   "cost": 1,
+   "does": "+3 to the line. A grind. Gain 4 Block. Land: put this line on top of your draw pile.",
+   "told": "She has ridden over them, and now she comes up the stair again to do it once more.",
+   "today": "A new card: it stands on a stand-in, and there is no picture of it to send.",
+   "seen_from": "close on one of them",
+   "what": "Seen from the stair itself, the eye just over the edge of a step, very close. Nearest and largest is a stern grown woman who lies flat on her belly on the steps, her chin on the edge of the step before us. On her head is a huge stiff bonnet of white linen that frames her face; its two wide corners, which ought to stand up, are pressed flat to both sides, and across the white go three dusty wheel tracks, one beside the other. She is not hurt, only flattened and very cross. Her face is turned to us, but her eyes are rolled up as far as they will go to the left, to what is coming past her: a big heavy brown boot, as high as her face, that has just been set down on the next step beside her head and goes on up the stair to the left. Over the boot is the end of a wide brown trouser leg, and beside it, out of the picture's upper edge at the left, hangs the round tail of a skateboard with two cream wheels, carried under an arm. Lower down on the stair, at the right and much smaller, lie two more such women with the same flattened white bonnets, one below the other, and look up too. The place behind is flat, as if cut out of paper, in two or three tones of one clear dark rust red: broad plain steps, and nothing over them. Warm light from the upper left and in front lies on the white linen, on her face and on the toe of the boot, with a thin bright edge all round them; the bonnet is the lightest thing in the picture. The thing itself stands between a fifth and two thirds of the picture's width; in the right third is only ground and the steps with the two others, small. Nothing is written on anything.",
+   "shape_in_the_hand": "a cross face in a flattened white bonnet with wheel tracks on it, a boot stepping past",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card slants: its upper edge falls from the left to the right, in a hand of five down to a quarter of the height in the middle and to nearly half of it at the right end. A head stands at about 31% down, or left of the middle. On a phone the price lies over the piece from 25% to 48% across, from 52% down. Her face at 53% across and 60% down, the bonnet from 39% to 67% across and from 40% to 76% down. The boot from 22% to 40% across and from 26% to 50% down, its toe to the left; the tail of the board over it at 30% across, above 24% down. The two others at 80% and 90% across, between 70% and 90% down.",
+   "cut_out": false,
+   "hand": "card.wax",
+   "also_send": [
+    "wiki/foe.sister",
+    "card.pebble"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who the woman is and for her bonnet; her sword, her bell and her shield are not wanted. The third is only for the boot, the board and its wheels.",
+   "pose_only": null,
+   "same_person_as": null,
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.run_it_back as it is planned (green, her back going up a stair with the board under her arm)",
+    "card.sparks as it is planned (a soldier blowing on his fingers)",
+    "card.rot as it is planned (an old soldier with mushrooms on his helmet)",
+    "card.handrail as it is planned (down a stair over her shoulder)"
+   ],
+   "note": "Her back as she climbs a stair is Run It Back already, so here one sees it from the side of those it happens to. She is a Sister of the Stair: Act 1 is full of them. Wax is for the red and for the light; its hand and its rail are not wanted. wiki/foe.sister lies in the same folder, in wiki/.",
+   "keep_out": "The climbing woman's face or back; blood, a wound or a dead face; a cross, beads or anything of a church; a sword or a bell; the bonnet standing up; a rail before the face; the boot on her."
+  },
+  {
+   "key": "card.crumple_zone",
+   "no": 5,
+   "name": "Crumple Zone",
+   "rarity": "common",
+   "kind": "grind",
+   "ground": "rust red",
+   "cost": 1,
+   "does": "+4 to the line. A grind. Gain 4 Block. Ride: what gets past your Block comes off the line first, not off you.",
+   "told": "The front of her board is folded up like the bonnet of a car, and she stands behind it unhurt.",
+   "today": "A new card: it stands on a stand-in, and there is no picture of it to send.",
+   "seen_from": "close on wheels and boots",
+   "what": "Seen from the side, close, the eye as high as her wheels. Nearest and largest is a skateboard on a low ledge of stone that has been hit from the front like a car that has met a wall. Its rear half, at the left, is whole and level, with its two cream wheels on the stone. Its front half, at the right, is folded up like a paper fan: four or five sharp steep folds of pale fresh wood, one close behind the other, standing up higher than her boots and nearly half as high as the picture, with splinters at their edges, and the round nose of the board pushed back on top of them. The steel axle under it is bent, one cream wheel has come off and rolls away to us, and a small white puff of steam rises out of the folds. Hard against the folds, from the right edge of the picture, lies the thick round head of a heavy wooden club that has struck and stopped there. On the whole half, right behind the folds, stand two heavy brown boots, close together and without a scratch, with the ends of wide brown trousers that go up out of the picture. The place behind is flat, as if cut out of paper, in two or three tones of one clear dark rust red: the ledge, a low wall, and nothing over it. Warm light from the upper left and in front lies on the pale broken wood and on the toes of the boots, with a thin bright edge all round them; the folds are the lightest thing in the picture. The thing itself stands between a fifth and two thirds of the picture's width; in the right third is only ground and the end of the club. Nothing is written on anything.",
+   "shape_in_the_hand": "a board folded up like a fan at one end, two boots on the other",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card slants: its upper edge falls from the left to the right, in a hand of five down to a quarter of the height in the middle and to nearly half of it at the right end. A head stands at about 31% down, or left of the middle. On a phone the price lies over the piece from 25% to 48% across, from 52% down. The folds from 46% to 66% across and from 34% to 78% down, their highest point at 50% across. The two boots at 32% and 40% across between 30% and 54% down. The board under them at 58% down, from 24% across. The club from 66% across to the right edge at 56% down. Right of 60% across there is only ground above 45% down.",
+   "cut_out": false,
+   "hand": "card.wax",
+   "also_send": [
+    "card.pebble"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the boots, the board and its wheels.",
+   "pose_only": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.darkslide as it is planned (a board on its back, a boot at each end)",
+    "card.smith as it is planned (a board nose down over a rail)",
+    "card.dig_in as it is planned (a furrow in stone)",
+    "card.hospital_flip as it is planned (blue, a cracked board with plaster on it)"
+   ],
+   "note": "Wax is for the red and for the light; its hand and its rail are not wanted. The fresh inside of the wood is much paler than the board's paint: that is what makes the folds seen on the red. Her front is at the right: the folded end is the nose, she stands over the rear wheels.",
+   "keep_out": "Her face or hands; a car; fire; the board broken in two; the folds at the end she stands on; a soldier; a spiked club; blood."
+  },
+  {
+   "key": "card.one_of_these_days",
+   "no": 6,
+   "name": "One of These Days",
+   "rarity": "common",
+   "kind": "spin",
+   "ground": "warm gold yellow",
+   "cost": 1,
+   "does": "+5 to the line. A spin. In the line: once a fight, when you wipe out, this has 5 more points for good.",
+   "told": "She has fallen again and again, and chalks one more stroke on the wall.",
+   "today": "A new card: it stands on a stand-in, and there is no picture of it to send.",
+   "seen_from": "her shadow or her trace",
+   "what": "Seen from the side, the eye close over the ground, right before a wall. Largest is the wall itself, smooth and plain: it is covered from edge to edge with thick white chalk strokes, drawn by hand, four upright ones side by side and a fifth slantwise across them, bundle after bundle, each bundle as high as a third of the picture, a few large ones in the middle and more and more of them to both sides. At the foot of the wall lies who made them: a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists. She lies flat on her back, her head at the middle of the picture, her body going out to the right; one sees her face from the side, dusty, tired and quite sure of herself, with a small lump on the forehead. She has not got up; she has only stretched one arm straight up, and with a thick piece of white chalk in her bandaged fingers she draws the next stroke, the first one of a new bundle. At the right edge, small, her board lies on its back, and one of its cream wheels still spins. The wall and the ground are flat, as if cut out of paper, in two or three tones of one clear warm gold yellow, the wall a deep dark gold so that the white stands out on it. Warm light from the upper left and in front lies on her arm and on her face, with a thin bright edge all round her; the chalk strokes are the lightest thing in the picture. The thing itself stands between a fifth and two thirds of the picture's width; in the right third is only ground and the wall with its strokes, the rest of her and the small board. Nothing is written on anything.",
+   "shape_in_the_hand": "white bundles of five strokes on a wall, an arm from below that draws one more",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card is a dome: in a hand of five its two upper corners are cut off, down to half the height at the very edge and to nothing at a quarter of the width. On a phone the price lies over the piece from 25% to 48% across, from 52% down. Two whole bundles in the piece, one from 25% to 41% across, one from 44% to 58% across, both between 16% and 48% down. The new stroke at 63% across, the hand with the chalk at 62% across and 46% down, the arm straight down from it. Her face at 55% across and 74% down. The board at 88% across and 82% down.",
+   "cut_out": false,
+   "hand": "card.red_mist",
+   "also_send": [
+    "char.player.title"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands.",
+   "pose_only": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.ambidextrous as it is planned (green, two great white curls, both arms up)",
+    "card.drop_in (pink, she lies spread out, from above)",
+    "card.revert as it is planned (two black stripes in a bend)"
+   ],
+   "note": "Who's Next? is for the gold, for her and for the light; its pointing hand and its soldier are not wanted. The strokes are a count and no letters, and the card is about counting. If there are so many small ones that the wall is only grey in the hand, the picture is wrong: two bundles, large.",
+   "keep_out": "Numbers, letters or drawings on the wall; small or thin strokes; black strokes; a crying or a hurt face; blood; her standing or sitting; anybody else."
+  },
+  {
+   "key": "card.doing_great",
+   "no": 7,
+   "name": "You're Doing Great",
+   "rarity": "common",
+   "kind": "hands",
+   "ground": "leaf green",
+   "cost": 1,
+   "does": "+4 to the line. A hand trick. In the line: the foe you pick only makes its weakest hit.",
+   "told": "She gives a huge knight a thumb up, because he hits so nicely with a tiny hammer.",
+   "today": "A new card: it stands on a stand-in, and there is no picture of it to send.",
+   "seen_from": "her own eyes",
+   "what": "Seen through her own eyes. Nearest and largest is her own hand, held out at arm's length before us, at the right of the picture's middle: a bandaged fist seen from its thumb side, the four fingers closed and lying one over the other at the left of it, and over them the thumb straight up, short, thick and pale, a little bent back at its tip, as one says well done. It comes up from the lower edge with a worn sheepskin cuff and the end of a patched teal sleeve. Past it, at the left, one sees whom it is meant for: an enormous knight who bends down to us, his plain round steel helmet with one narrow slit for the eyes, and his broad ribbed breastplate, swollen with pride; the rest of him goes out of the picture. With the thumb and one finger of a clumsy brown leather mitten he holds up a tiny wooden toy hammer, no longer than her thumb, as daintily as a teaspoon, and out of the slit of the helmet look two round, bright, hopeful eyes. The place behind is flat, as if cut out of paper, in two or three tones of one clear deep leaf green: a low wall along the foot and rays that come from behind the knight; at the left edge, leaning on the wall and forgotten, stands his real hammer, as large as a barrel, only a dark shape. Warm light from the upper left and in front lies on the thumb first, then on the edge of the helmet and on the little hammer, with a thin bright edge all round them; the hand is the lightest thing in the picture. The thing itself stands between a fifth and two thirds of the picture's width; the right third is only ground. Nothing is written on anything.",
+   "shape_in_the_hand": "a great thumb up, and behind it a helmet with two round eyes",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has knuckles: its upper edge is four round bumps, and in a hand of five the notches between them, at a quarter, a half and three quarters of the width, reach down to 29% of the height. A head stands at about 38% or 62% across, never right in the middle. On a phone the price lies over the piece from 25% to 48% across, from 52% down. The thumb at 60% across, its tip at 24% down, the fist from 52% to 68% across and from 48% to 78% down. The helmet at 37% across and 33% down, from 28% to 46% across, its slit at 34% down. The toy hammer at 47% across and 48% down. The great hammer at 10% across.",
+   "cut_out": false,
+   "hand": "card.yank",
+   "also_send": [
+    "char.knight.idle"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the knight's helmet, his breastplate and the colour of his steel; his great hammer, his arms and how he stands are not wanted.",
+   "pose_only": null,
+   "same_person_as": "char.knight.idle",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.yank, which is called Disarm (a fist round a rifle, a soldier beside it)",
+    "card.kinetic as it is planned (gold, one finger with a wheel on it)",
+    "card.look_no_hands as it is planned (blue, a face between two open hands)",
+    "card.slam_section as it is planned (pink, two boots and a small thumb)"
+   ],
+   "note": "Through her own eyes one thumb is enough, and it is large; the toy hammer says 'his weakest hit' without a word. Disarm is for the bandaged hand, the green and the light; the rifle is not wanted. It is her right hand: thumb up, the four closed fingers at the left, one over the other, the back of the hand at the right. Look at this first: if one could take the thumb for another finger, the picture is wrong.",
+   "keep_out": "An iron fist or iron fingers; great round shoulder plates; an emblem, a skull or wings on him; a second hand of hers; her face; any other finger held up in the place of the thumb; the thumb down; six fingers; the great hammer in his hand."
+  },
+  {
+   "key": "card.on_the_nose",
+   "no": 8,
+   "name": "On the Nose",
+   "rarity": "uncommon",
+   "kind": "flip",
+   "ground": "sky blue",
+   "cost": 1,
+   "does": "+7 to the line. A flip. Land: clear the room with 10 or less to spare, and whoever is next in stays out.",
+   "told": "Her board has stopped dead on the tip of a soldier's nose.",
+   "today": "A new card: it stands on a stand-in, and there is no picture of it to send.",
+   "seen_from": "close on one of them",
+   "what": "Seen from the side and very close, the eye as high as his mouth. Nearest and largest, a little right of the middle, is the face of a soldier under a flat steel helmet, half turned to us and to the left: a long pale face with a big round nose, the lips pressed together, the cheeks blown up because he does not dare to breathe. Both his eyes are turned in as far as they will go to the tip of his nose, so that he squints badly. For there stands the round nose of a skateboard: the board comes down slantwise from the upper left, long and straight, its scratched dark teal belly with the front axle and two cream wheels half turned to us, and with its foremost edge it just touches the tip of his nose, which gives a little, like dough. It has stopped dead there. One heavy brown boot stands on the board, far up at the left, and goes out over the picture's edge. Two short white ticks at the place where they touch show that it was exact. Far behind him at the right, small, is a doorway in a wall: the next soldier stands in it, has seen it all, and quietly pulls the door shut again. The place behind is flat, as if cut out of paper, in two or three tones of one clear middle sky blue, neither navy nor grey: a plain wall with that one doorway. Warm light from the upper left and in front lies on his nose and his cheeks and along the edge of the board, with a thin bright edge all round both; his face is the lightest thing in the picture. The thing itself stands between a fifth and two thirds of the picture's width; in the right third is only ground and the wall with its small doorway. Nothing is written on anything.",
+   "shape_in_the_hand": "the tip of a board on the tip of a nose, two eyes squinting at it",
+   "read_at": [
+    88,
+    92
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 70 px, all of the width and from 7% to 90% of the height; in a hand of ten 88 by 92 px are seen, from 19% to 69% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has a bite out of the middle of its upper edge, from 20% to 80% of the width: in a hand of five it reaches down to 43% of the height (48% on a card that costs 0, 37% on one that costs 2 or more), in a hand of ten to 24%. What tells the card, and every face, stands under that. On a phone the price lies over the piece from 25% to 48% across, from 52% down. The two noses meet at 50% across and 66% down. His face from 48% to 67% across and from 49% to 90% down, his eyes at 58% down, the brim of the helmet at 48% down, its top not above 30%. The board from there up to the left, its wheels at 37% across and 50% down, the boot at 20% across and 20% down. The doorway from 80% to 90% across.",
+   "cut_out": false,
+   "hand": "card.yank",
+   "also_send": [
+    "card.pebble"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for the boot, the board and its wheels.",
+   "pose_only": null,
+   "same_person_as": "char.trooper.idle",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.loose_board as it is planned (pink, a board that flies in our own face)",
+    "card.did_you_see_that as it is planned (gold, a soldier's face with its mouth wide open)",
+    "card.rot as it is planned (rust red, a cross-eyed old man with mushrooms)",
+    "card.do_a_kickflip as it is planned (a funnel before a face)"
+   ],
+   "note": "Disarm is for the soldier, his helmet and the light; the rifle and the green are not wanted. As soon as card.ollie_flip is right, send it as the third, for the blue. Nobody is hurt: board and nose touch as two fingertips do.",
+   "keep_out": "Blood or a broken nose; the board hitting his mouth or his helmet; his hands; her face; more than two people; a gap between the board and the nose; eyes that look at us."
+  },
+  {
+   "key": "card.high_five",
+   "no": 9,
+   "name": "High Five",
+   "rarity": "common",
+   "kind": "hands",
+   "ground": "leaf green",
+   "cost": 0,
+   "does": "+2 to the line. A hand trick. Land: if the golden hand comes down, it fixes the trick before this for good.",
+   "told": "A giant golden hand out of the sky gives her a high five.",
+   "today": "A new card: it stands on a stand-in, and there is no picture of it to send.",
+   "seen_from": "beside her",
+   "what": "Seen from the side, high in the air over a town. Nearest and largest is a giant open hand of solid gold, as high as three quarters of the picture. Its thick golden wrist comes out of a torn dark cloud at the left edge; the hand stands upright, its five fingers up and a little apart, its palm turned to the right and half to us, so that one sees the thumb nearest to us and the deep lines of the palm. The gold is old, smooth and warm, bright on every fingertip and brown in the lines. From the right somebody has jumped up to meet it, seen whole and no longer than its fingers: a small slight young woman with chin-length black hair, brass goggles pushed up on her forehead, a patched teal coat with worn sheepskin cuffs, bandages wound round both hands and wrists, wide brown trousers, heavy brown boots. She hangs at the top of her leap, the knees drawn up, laughing, her coat flying out behind her to the right, one arm stretched out as far as it goes, and she has clapped her small open palm flat against the middle of the golden one. Right there a short white star of light bursts, no larger than her head. Her skateboard hangs in the air under her boots, its cream wheels down. The place behind is flat, as if cut out of paper, in two or three tones of one clear deep leaf green: small roofs far below along the lower edge, and broad rays that go out from the place where the two hands meet. Warm light from the upper left and in front lies on the gold and on her face, with a thin bright edge all round both; the golden hand is the lightest thing in the picture. The thing itself stands between a fifth and two thirds of the picture's width; the right third is only ground. Nothing is written on anything.",
+   "shape_in_the_hand": "a great golden open hand, somebody small who claps her hand on it",
+   "read_at": [
+    88,
+    80
+   ],
+   "where": "In the card's window over its name. In a hand of five on the desk it is 168 by 60 px, all of the width and from 12% to 82% of the height; in a hand of ten 88 by 80 px are seen, from 14% to 71% of the width, with the price on a round disc in the lower left corner of that piece. This kind's card has knuckles: its upper edge is four round bumps, and in a hand of five the notches between them, at a quarter, a half and three quarters of the width, reach down to 29% of the height. A head stands at about 38% or 62% across, never right in the middle. On a phone the price lies over the piece from 25% to 48% across, from 52% down. The golden hand from 24% to 50% across and from 14% to 80% down, its fingertips between 14% and 24% down, so that all five are seen over the price. The two palms meet at 52% across and 46% down. She from 53% to 70% across and from 30% to 76% down, her face at 61% across and 38% down, the board under her at 76% down. The cloud left of 14% across.",
+   "cut_out": false,
+   "hand": "card.yank",
+   "also_send": [
+    "char.player.title"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for its light; the things in it are not wanted. The second is only for who she is and what she wears, not for how she stands.",
+   "pose_only": null,
+   "same_person_as": "char.player.title",
+   "size": [
+    640,
+    320
+   ],
+   "paint_at": [
+    1280,
+    640
+   ],
+   "told_from": [
+    "card.owe_it (violet, her own bandaged hand with five small things on its fingers)",
+    "card.let_go as it is planned (she falls with arms and legs wide open)",
+    "card.nosebone as it is planned (a stiff leg with a board at its end)"
+   ],
+   "note": "Seen from beside, because from above she would be a dot under the hand. Disarm is for the green, for her bandaged hand and for the light; the rifle and the soldier are not wanted. The game has this golden hand already, it comes down when one lands the longest line of the run: solid gold, a plain human hand. It is a left hand, so its thumb is on our side.",
+   "keep_out": "Two fingertips that touch, or a pointing finger; a fist; a face or a god in the clouds; rings, a sleeve or an iron glove on the golden hand; four or six fingers; a second golden hand; coins; anybody else."
+  }
+ ]
+}

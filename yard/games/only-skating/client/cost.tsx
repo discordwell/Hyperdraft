@@ -22,7 +22,7 @@ import { u } from "./unit.ts";
 
 export { u, unit, unitOf } from "./unit.ts";
 
-const shade = (a: number): string => `rgba(${COSTS.shade},${a})`;
+export const shade = (a: number): string => `rgba(${COSTS.shade},${a})`;
 
 /** Six uneven stars of eleven points, in a box of 100 about its middle. */
 const STARS = [
@@ -120,12 +120,16 @@ export function Price(props: Star & { readonly comes: Comes; readonly h: number;
 
 /** Its four slightly crooked corners, and the same one rim wider. */
 const CROOKED = "polygon(0 6%,97% 0,100% 93%,3% 100%)";
+const DEED = { rim: 1.5, gap: 5, side: (h: number): number => (h < 20 ? 4 : h < 40 ? 7 : 9), type: 30 / 42 } as const;
+/** How wide that stands, `h` px high, with so many signs and letters in it. */
+export const deedWide = (h: number, signs: number, letters: number): number =>
+  2 * (DEED.rim + DEED.side(h)) + signs * h * DEED.type + letters * h * 0.32 + DEED.gap * Math.max(0, signs + (letters > 0 ? 1 : 0) - 1);
 /** What else somebody does, or has done to her: its sign and its number in bone on ink, 42 px high, or 34. `gods`: it is the dark gods'. `on`: another ground than ink, `rim`: another edge and writing than bone. */
 export function Deed(props: { readonly children: ReactNode; readonly h?: number; readonly gods?: boolean; readonly on?: string; readonly rim?: string; readonly would?: boolean; readonly style?: CSSProperties; readonly attrs?: object }) {
   const h = props.h ?? 42, rim = props.rim ?? (props.gods === true ? COSTS.gods : COSTS.bone);
   return (
-    <span data-deed="" {...props.attrs} style={{ display: "inline-flex", flex: "none", boxSizing: "border-box", padding: u(1.5), background: rim, clipPath: CROOKED, ...props.style }}>
-      <span style={{ display: "inline-flex", alignItems: "center", gap: u(5), boxSizing: "border-box", height: u(h), padding: `0 ${u(h < 40 ? 7 : 9)}`, background: props.on ?? COSTS.ink, color: rim, clipPath: CROOKED, fontFamily: "var(--font-display)", fontSize: u((h * 30) / 42), lineHeight: 1, whiteSpace: "nowrap" }}>{props.children}</span>
+    <span data-deed="" {...props.attrs} style={{ display: "inline-flex", flex: "none", boxSizing: "border-box", padding: u(DEED.rim), background: rim, clipPath: CROOKED, ...props.style }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: u(DEED.gap), boxSizing: "border-box", height: u(h), padding: `0 ${u(DEED.side(h))}`, background: props.on ?? COSTS.ink, color: rim, clipPath: CROOKED, fontFamily: "var(--font-display)", fontSize: u(h * DEED.type), lineHeight: 1, whiteSpace: "nowrap" }}>{props.children}</span>
     </span>
   );
 }
@@ -137,6 +141,9 @@ export const useThing = (name: string): string => {
   const url = useStore().game.art.picture(`thing/${name}`);
   return url === null ? "none" : `url("${url}")`;
 };
+
+/** The paper for what the shell itself draws on the page (sheet.ts `--paper-of`: its drawers), whose texture no stylesheet can name. */
+export const PaperOf = () => <style>{`:root { --paper-of: ${useThing("paper")}; }`}</style>;
 
 /** The strip of paper UNDO is, in a fight and between fights, with its arrow `sign` px high (sheet.ts `[data-undo]`): the button lies in it. */
 export function UndoPaper(props: { readonly sign: number; readonly style: CSSProperties; readonly children: ReactNode; readonly attrs?: object }) {
@@ -154,22 +161,22 @@ export function Strip(props: { readonly h: number; readonly f: number; readonly 
       {!no && <span aria-hidden="true" style={{ position: "absolute", inset: `${u(2)} 0 ${u(-2)}`, background: shade(0.55), boxShadow: `0 ${u(4)} ${u(9)} ${shade(0.5)}` }} />}
       <span style={{ position: "relative", display: "flex", alignItems: "stretch", background: `${paper}, ${COSTS.sheet}`, backgroundBlendMode: "multiply", color: COSTS.ink, clipPath: props.torn === true ? TORN : CUT, fontFamily: "var(--font-display)", fontSize: u(props.f), lineHeight: 1, letterSpacing: "0.02em", textTransform: "uppercase", whiteSpace: "nowrap" }}>
         {props.end !== undefined && <span style={{ display: "flex", alignItems: "center", gap: u(8), background: COSTS.ink, color: COSTS.bone, padding: props.endPad ?? `0 ${u(13)}` }}>{props.end}</span>}
-        {props.children !== undefined && <span style={{ display: "flex", alignItems: "center", gap: u(9), padding: props.pad ?? `0 ${u(12)}` }}>{props.children}</span>}
+        {props.children !== undefined && <span data-on-paper="" style={{ display: "flex", alignItems: "center", gap: u(9), padding: props.pad ?? `0 ${u(12)}` }}>{props.children}</span>}
       </span>
     </span>
   );
 }
 
 /** Her Block, given or taken off her: a shield with `+4` or `−4` in it. */
-function Shield(props: { readonly h: number; readonly says: string; readonly gives: boolean }) {
+export function Shield(props: { readonly h: number; readonly says: string; /** Block that comes or goes; absent, Block there is. */ readonly gives?: boolean; readonly would?: boolean; readonly attrs?: object }) {
   const { h } = props;
   return (
-    <span style={{ position: "relative", display: "inline-grid", placeItems: "center", flex: "none", width: u(h * 0.84), height: u(h), fontFamily: "var(--font-display)", fontSize: u(h * (props.says.length > 2 ? 0.46 : 0.56)), lineHeight: 1, color: props.gives ? COSTS.hersDeep : COSTS.theirs }}>
+    <span style={{ position: "relative", display: "inline-grid", placeItems: "center", flex: "none", width: u(h * 0.84), height: u(h), fontFamily: "var(--font-display)", fontSize: u(h * (props.says.length > 2 ? 0.46 : 0.56)), lineHeight: 1, color: props.gives === undefined ? COSTS.ink : props.gives ? COSTS.hersDeep : COSTS.theirs }}>
       <svg aria-hidden="true" viewBox="0 0 42 50" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible" }}>
-        <path d="M21 1.5L39 8 37.5 27Q35 40 21 48.5 7 40 4.5 27L3 8Z" fill={COSTS.bone} stroke={props.gives ? COSTS.hers : COSTS.outline} strokeWidth={2.5} />
+        <path d="M21 1.5L39 8 37.5 27Q35 40 21 48.5 7 40 4.5 27L3 8Z" fill={COSTS.bone} stroke={props.gives === true ? COSTS.hers : COSTS.outline} strokeWidth={2.5} />
         <path d="M21 6.5L34.7 11.3 33.5 26.5Q31.3 36.5 21 43.2 10.7 36.5 8.5 26.5L7.3 11.3Z" fill="none" stroke={COSTS.steel} strokeWidth={1.8} />
       </svg>
-      <span style={{ position: "relative", top: u(h * -0.04) }}>{props.says}</span>
+      <span {...props.attrs} style={{ position: "relative", top: u(h * -0.04), ...(props.would === true ? { ...WOULD_LINE, backgroundImage: "linear-gradient(currentColor, currentColor)" } : {}) }}>{props.says}</span>
     </span>
   );
 }
@@ -190,7 +197,7 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
   if (why === "block" || why === "bares") return <span {...attrs} style={box}><Shield h={h * 1.18} says={`${why === "block" ? "+" : "−"}${says}`} gives={why === "block"} /></span>;
   if (why === "mends") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Plaster h={h * 0.94} />+{says}</span>;
   if (why === "grip") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Glyph name="grip" style={look} />{says}</span>;
-  const { god } = p.part, sign = god !== undefined ? godGlyph(god) : why === "place" ? (thing === null ? "land" : thingGlyph(thing)) : SIGN[why]!;
+  const { god } = p.part, sign = god !== undefined ? godGlyph(god) : why === "place" ? (thing === null ? "land" : thingGlyph(thing)) : p.part.foe === true ? "fee" : SIGN[why]!;
   return (
     <span {...attrs} style={box}>
       {why === "asks" && art !== undefined ? (

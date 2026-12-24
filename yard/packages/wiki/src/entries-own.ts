@@ -9,7 +9,7 @@
 // Browser-safe: it imports types only.
 
 import type { GameState } from "@yard/core";
-import type { Address, DeckEntry, Entries, EventEntry, EventKind, Group, Mistake, Plan, Row, Section, SectionId, Side, Say, SignEntry, StopEntry } from "./entries.ts";
+import type { Address, DeckEntry, Entries, EventEntry, EventKind, Group, Mistake, PageEntry, Plan, Row, Section, SectionId, Side, Say, SignEntry, StopEntry } from "./entries.ts";
 
 /** A foe as a person tells it. */
 export type OwnFoe = {
@@ -101,6 +101,8 @@ export type OwnEntries = {
   readonly eventKinds?: readonly EventKind[];
   readonly stops?: readonly StopEntry[];
 
+  /** Pages beside those of its terms: the people one meets who are no foes, or not yet. */
+  readonly pages?: readonly PageEntry[];
   readonly plans?: readonly Plan[];
   readonly mistakes?: readonly Mistake[];
   /** Questions beside those of the game's terms. */
