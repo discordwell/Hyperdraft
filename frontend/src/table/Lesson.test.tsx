@@ -7,7 +7,7 @@ import DoorPage from './Door';
 import { Controls, Hand, Thing } from './kit';
 import { follow, type Lesson } from './lesson-steps';
 import MatchPage from './Match';
-import { beginLesson, keepPicked, lastPicked, leftMatches } from './memory';
+import { beginLesson, keepPicked, lastPicked, leftMatches, lessonIn } from './memory';
 import { defineGame, loadGame } from './module';
 
 vi.mock('./module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
@@ -107,15 +107,16 @@ const page = (steps: Step[], moves: Move[], more: Partial<Page> = {}): Page => (
 });
 const served: GameOnTable = { id: 'small', name: 'Small', decks: ['a', 'b', 'c'].map((id) => ({ id, name: `Deck ${id}` })), first: { you: 'a', foe: 'b' }, levels: ['regular', 'hard'] };
 
-let sent: { path: string; body: Record<string, unknown> }[], after: Page;
+let sent: { path: string; body: Record<string, unknown> }[], after: Page, first: Partial<Page>;
 beforeEach(() => {
+  first = {};
   localStorage.clear();
   vi.mocked(loadGame).mockResolvedValue(small);
   sent = [];
   after = page([step(1, 'you', BURN)], [STRIKE, RING, END]);
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const path = url.replace(/^\/api\/table/, '').replace(/\?.*/, '');
-    if (init?.method !== 'POST') return new Response(JSON.stringify(path === '/games' ? { games: [served] } : page([step(0, null)], [BURN, RING, END], { id: path.slice(1) })));
+    if (init?.method !== 'POST') return new Response(JSON.stringify(path === '/games' ? { games: [served] } : page([step(0, null)], [BURN, RING, END], { id: path.slice(1), ...first })));
     sent.push({ path, body: JSON.parse(init.body as string) });
     return new Response(JSON.stringify(path === '' ? page([step(0, null)], [BURN, RING, END], { id: `m${sent.length}` }) : path.endsWith('/preview') ? { ok: false, reason: 'late' } : after));
   });
@@ -173,6 +174,19 @@ describe('the lesson in a match', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
     await waitFor(() => expect(lesson()).toHaveTextContent('Now it is their turn.'), { timeout: 4000 });
     expect(follow(LESSON, [step(0, null), theirs], [move('none', 'done'), move('pick', 'choose', 'log')])).toMatchObject({ say: 'Answer this as you like.', moves: [] });
+  });
+
+  // The draft's tutorial ended when the deck stood, and the first match taught nothing (2026-12-24).
+  it('comes in the first match of a draft that was the tutorial, and in that one only', async () => {
+    lessonIn('small', 'r1');
+    first = { run: 'r1' };
+    const seen = at('/play/m2');
+    await waitFor(() => expect(lesson()).toHaveTextContent('Burn a card.'));
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    seen.unmount();
+    at('/play/m3');
+    await waitFor(() => expect(lit('Bell')).toBe('use'));
+    expect(lesson()).toBeNull();
   });
 
   it('is gone for good with one press of Skip', async () => {
