@@ -13,12 +13,10 @@ const WORDS: Record<string, string> = { open: 'Who begins in front?', promote: '
 export function Asked({ board }: { board: KinBoard }) {
   const { table, hold } = usePlay<KinBoard>();
   const plan = usePlan();
-  const [x, y] = plan.half.you.front;
   if (board.deciding === 'take') return <Taking />;
   if (!table.yours || !board.deciding || !(board.deciding in WORDS)) return null;
   return (
-    // Whoever is asked for will stand where the question lies.
-    <div className="kin-asks" data-of={board.deciding} data-holding={hold ? '' : undefined} style={at(plan, [x + (plan.wide ? 40 : 0), y])}>
+    <div className="kin-asks" data-of={board.deciding} data-holding={hold ? '' : undefined} style={at(plan, plan.asks)}>
       <b>{WORDS[board.deciding]}{board.turn_of === 'foe' && board.attack_may_come && <small>They have not attacked yet</small>}</b>
     </div>
   );
