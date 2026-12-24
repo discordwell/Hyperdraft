@@ -41,6 +41,7 @@ import { changesGame } from "./foe-words/bets.ts";
 import { burst } from "./foe-words/bursts.ts";
 import { keepsAll } from "./foe-words/moon.ts";
 import { foesCar } from "./foe-words/cars.ts";
+import { heatHere, noteHeat } from "./heat-here.ts";
 import { endsTheFight, enemyOpApply, enemyOpHit, enemyOpNow, enemyOpText, movesAgain, roomEmpties, settleFoes, smoked, throwsAtHalf } from "./foes.ts";
 import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
 import { hearWon } from "./hear.ts";
@@ -121,8 +122,12 @@ function cardsOf(es: EncSim, s: TrainState): Record<string, ObservedCard> {
 /** The face a Cinder is played with where something lets it be: the train's own play, aimed at a foe. */
 const CINDER_FACE: CardFace = { cost: 0, keywords: [], effect: [{ op: "mech", id: TRAIN, ev: "play", n: 0, target: { sel: "chosen" } }] };
 
+/** The run as it goes on from a fight, which keeps that Heat was something to it. */
+const withHeat = (es: EncSim, s: TrainState | null, r: TrainRun): TrainRun => (s === null || r.heat === true || !heatHere(es, s) ? r : { ...r, heat: true });
+
 /** A fight closes: one won is heard by what is bolted on, and the cows it spared ride with the run from now on (`notes.spared`, which the foes keep). Then the road's part (mechanics/road/fights.ts). */
-function closes(es: EncSim, s: TrainState | null, r: TrainRun): TrainRun {
+function closes(es: EncSim, s: TrainState | null, was: TrainRun): TrainRun {
+  const r = withHeat(es, s, was);
   if (s === null || es.enc.outcome !== "victory") return fightCloses(es, s, r, trainRunClose(es, s, r));
   // The cards made for the fight alone (a Cinder laid, a copy) have left the deck, and take their carriages with them.
   for (const [k, uid] of Object.entries(s.cars)) if (es.run.deck[uid as CardUid] === undefined) delete s.cars[k];
@@ -174,6 +179,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
     boxcarsRide(es, s, boltedHolds(bolted, "boxcars", 0));
     onTop(es, [...berthsIn(es, s).map((b) => b.card), ...(r.brought === undefined ? [] : [r.brought])]);
     fightStarts(es, s, r);
+    noteHeat(es, s);
     return s;
   },
   run: { init: trainRunInit, close: closes, carried: (game, r, _fight, run) => (run === undefined ? null : trainCarried(game, r, run)), settle: settleRoad },
@@ -182,7 +188,10 @@ const typed: Mechanic<TrainState, TrainRun> = {
   economy: roadNumber,
   earned: (sim, r, n) => tabTakes(sim, r ?? trainRunInit(sim.game, sim.state.run), n),
   hooks: {
-    turnStart: (es, s) => turnStarts(ctxOf(es, s)),
+    turnStart: (es, s) => {
+      noteHeat(es, s);
+      turnStarts(ctxOf(es, s));
+    },
     afterDraw: (es, s) => handDrawn(ctxOf(es, s), berthsIn(es, s)),
     turnEnd: (es, s, end) => whistle(ctxOf(es, s), parsePayload(end.payload) ?? { lays: [], lever: "end" }),
   },
@@ -306,7 +315,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   relicText: (game, relic, run) => relicWords(game, relic, run),
   scales: (game, card) => trainScales(game, card),
   counts: TRAIN_COUNTS,
-  observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s), carsAimed(es, s), holdsNow(ctxOf(es, s), "seeTwo"), ctxOf(es, s)),
+  observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s), carsAimed(es, s), holdsNow(ctxOf(es, s), "seeTwo"), ctxOf(es, s), heatHere(es, s)),
   narrate: (view, words) => trainNarrate(view, words),
   tell: (ev, words) => trainTell(ev, words),
 };

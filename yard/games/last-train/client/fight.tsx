@@ -1300,8 +1300,8 @@ export function Fight(props: Props) {
           </div>
         );
       })}
-      {/* As he in the moon goes, her engine leaves its place (rail/lamp.ts), and its Heat would stand there alone. */}
-      {fight !== null && v !== null && !(l.moon !== undefined && v.enemies.every((e) => e.hp <= 0)) && <TrainCount glyph="heat" n={v.turn === 0 ? 0 : fight.train.heat} valueOf={VALUE.heat} rect={l.heat} style={trainIn} after={turn === null ? null : countAfter(fight.train.heat, turn.heat)} ink="var(--game-heat)" title="Heat" line={HEAT_LINE} />}
+      {/* As he in the moon goes, her engine leaves its place (rail/lamp.ts), and its Heat would stand there alone. No number before Heat is anything to the run (mechanics/train/heat-here.ts). */}
+      {fight !== null && fight.train.heats && v !== null && !(l.moon !== undefined && v.enemies.every((e) => e.hp <= 0)) && <TrainCount glyph="heat" n={v.turn === 0 ? 0 : fight.train.heat} valueOf={VALUE.heat} rect={l.heat} style={trainIn} after={turn === null ? null : countAfter(fight.train.heat, turn.heat)} ink="var(--game-heat)" title="Heat" line={HEAT_LINE} />}
       {phone !== null && aim !== null && aimPlays.some((x) => x.target !== null) && <style>{HELD_AT_RULE}</style>}
       {fight !== null && v !== null && (fight.train.drag > 0 || (turn !== null && turn.drag > 0)) && <TrainCount glyph="drag" n={fight.train.drag} valueOf={VALUE.drag} rect={l.drag} style={trainIn} after={turn === null ? null : countAfter(fight.train.drag, { n: turn.drag, sure: !turn.daisy.unseen })} ink="var(--game-drag)" title="Drag" line={DRAG_LINE} />}
       {phone !== null && (

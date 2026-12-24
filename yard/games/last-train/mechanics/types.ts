@@ -390,6 +390,7 @@ export type Landing = { readonly struck: Lay | null; none: number; readonly took
  *   on it, for one that `holds` so much in all.
  * - `notes`: a number a foe's own word keeps, by a name of its own. `worked`: how often each card's carriage has activated.
  * - `blockLeft`: the Block she still had (`n`) as a turn started (`turn`), before it went; absent until she has some.
+ * - `heat`: something in it makes Heat or uses it, or has (train/heat-here.ts); absent until something does.
  */
 export type FightTally = {
   count: Counted;
@@ -404,6 +405,7 @@ export type FightTally = {
   notes: Record<string, number>;
   worked: Record<string, number>;
   blockLeft?: { readonly turn: number; readonly n: number };
+  heat?: true;
 };
 
 /**
@@ -500,6 +502,7 @@ export type TrainState = {
  * - `cows`: the cows that ride with her for good: in the cab as each fight starts.
  * - `done`: what happens once a run and has happened, by the key of what did it (a `lastStand`).
  * - `road`: what the stops between the fights keep of the run (`RoadRun`); absent until one does.
+ * - `heat`: a fight of it had something that makes Heat or uses it (train/heat-here.ts); absent until one does.
  * - `byFive`: its money is counted in the small sums of 24 December 2026. A run saved before that has none, and what it
  *   holds is divided once as it is opened (client/carried.ts).
  */
@@ -515,6 +518,7 @@ export type TrainRun = {
   readonly cows?: number;
   readonly done?: readonly string[];
   readonly road?: RoadRun;
+  readonly heat?: true;
   readonly byFive: true;
 };
 

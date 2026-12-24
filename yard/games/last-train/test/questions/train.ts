@@ -173,8 +173,9 @@ export const PROOFS: Proofs = {
   },
   "locomotive-flame": {
     says: "fact",
-    shows: `The flame's number is the Heat the train holds: 0, then ${SHOVEL_BETTER} with a Coal Shovel+ played, less once a Steam Hammer has spent some, and what is left is still there next turn.`,
+    shows: `The flame's number is the Heat the train holds: 0, then ${SHOVEL_BETTER} with a Coal Shovel+ played, less once a Steam Hammer has spent some, and what is left is still there next turn. With neither in the deck there is no flame.`,
     run: async () => {
+      expect((await signsOf(buildExampleState(game, drovers(spares(10))))).flame).toBe(null);
       let s = buildExampleState(game, drovers([c("Shovel", "coal_shovel", true), c("Hammer", "steam_hammer"), ...spares(8)]));
       const flame = async (is: number): Promise<void> => expect([(await signsOf(s)).flame, fightTrain(s).heat]).toEqual([is, is]);
       await flame(0);
