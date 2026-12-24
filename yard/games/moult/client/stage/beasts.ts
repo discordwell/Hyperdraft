@@ -236,7 +236,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
     ...PLAIN, breath: [3300, 0.012], heavy: 0.9, falls: HUSK,
     moves: {
       all: rush({ wind: 420, wait: 160, go: 130, stop: 200, stay: 140, back: 520, draw: { x: -0.14, lean: -0.12 }, hit: { lean: 0.22, reach: 0.16 }, poses: ["rest", "blow"], mark: "crush", at: 0.6, force: 0.95 }),
-      cuts: bite({ wind: 170, wait: 40, go: 60, stop: 60, stay: 60, back: 320, draw: { x: -0.12, lean: -0.08 }, hit: { lean: 0.16, reach: 0.12 }, poses: ["rest", "rest"], at: 0.62, force: 0.4 }),
+      cuts: bite({ wind: 170, wait: 40, go: 60, stop: 60, stay: 60, back: 320, draw: { x: -0.12, lean: -0.08 }, hit: { lean: 0.04, reach: 0.06 }, poses: ["rest", "cuts"], at: 0.62, force: 0.4 }),
     },
   },
   loy_cast: { ...PLAIN, breath: [3000, 0.006], falls: HUSK, moves: { pokes: point({ wind: 260, wait: 120, go: 70, stop: 110, stay: 90, back: 380, draw: { x: -0.12, lean: -0.08 }, poses: ["rest", "rest"], at: 0.6, force: 0.6 }) } },
