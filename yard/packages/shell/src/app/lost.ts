@@ -33,7 +33,7 @@ function say(root: HTMLElement): void {
   const again = document.createElement("button");
   again.type = "button";
   again.textContent = "Try again";
-  again.style.cssText = "min-height:44px;padding:0 18px;border:0;border-radius:22px;background:color-mix(in srgb,currentColor 18%,transparent);color:inherit;font:inherit;font-weight:700;opacity:1;cursor:pointer";
+  again.style.cssText = "min-height:44px;padding:0 18px;border:0;border-radius:22px;background:color-mix(in srgb,currentColor 18%,transparent);color:inherit;font:inherit;font-weight:700;letter-spacing:normal;text-transform:none;opacity:1;cursor:pointer";
   again.addEventListener("click", () => location.reload());
   words.append("The game did not load.", again);
   line.closest("[aria-label]")?.removeAttribute("aria-label");
