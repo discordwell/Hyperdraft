@@ -136,6 +136,15 @@ describe("what a page still lacks", () => {
     expect(lacks()).toEqual(LACKS_NOTHING);
   });
 
+  // Regression (a first fight filmed on a slow line, 2026-12-24): it waited for the pictures of its blows (test/stage/stands.test.ts).
+  it("is of a stage that says so only what that stands there with", async () => {
+    const api = { ready: () => new Promise<void>(() => {}), stands: () => Promise.resolve() };
+    const lacks = lacking(stage({ scene: {}, stageApi: api, stageSays: true }), true);
+    expect(lacks().made).toBe(true);
+    await settled();
+    expect(lacks()).toEqual(LACKS_NOTHING);
+  });
+
   it("is a picture by its file's name; what has no ending the machine makes itself", () => {
     vi.stubGlobal("Image", class {});
     askFor("assets/foe-1a2b.webp");
