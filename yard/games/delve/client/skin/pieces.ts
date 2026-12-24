@@ -371,7 +371,7 @@ function job(v: View, r: Running, actor: Actor, layer: Layer) {
   puffs(v, mark+10*cell, s-110, r.seed, 16);
 }
 /** It leans at them so long (ms) before it breaks. */
-const LEANS = 190;
+export const LEANS = 190;
 /** Cleared before it was thrown down, it sinks as anything of hers does. */
 const sunkBy = (v: View, r: Running) => (r.cleared === null ? 0 : sunk(v, r));
 
