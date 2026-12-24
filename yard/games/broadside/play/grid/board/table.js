@@ -174,12 +174,16 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   /** An end of him: his bow or his stern, as far as it is drawn as one. */
   const third = (n) => ((l = V.him.long ?? [-3, 3], end = l[+(n === 'bow')]) => (Math.abs(end) < 3 ? [end] /* half of a ship is short: its last row */ : [end - Math.sign(end), end]))().flatMap((s) => [-1, 0, 1].map((o) => { const [a, b] = V.him.facing; return [V.him.at[0] + a * s - o * b, V.him.at[1] + b * s + o * a] }))
-  /** Where a ship can be sent: [{ key, cells, pts, who | bay | place }]. */
+  /** An end of him and the bays that lie in it have the same points. The end goes before them, until the ship has been sent there this turn: taken up again it finds the bays there, and after that the end. Which part goes before part n for ship q, or undefined.
+   *  (The lead, 2026-12-24: "Every order the rules allow must be possible by hand". With his bow in reach no press gave his foremost bays.) */
+  const SHARE = { bow: [0, 3], stern: [2, 5] }
+  function before(q, n) { const end = Object.keys(SHARE).find((k) => k === n || SHARE[k].includes(n)), again = q.sent && q.on === 'him' && q.with === end; return !q.him.includes(end) ? undefined : n !== end ? (again ? undefined : end) : again ? SHARE[end].find((b) => q.him.includes(b)) : undefined }
+  /** Where a ship can be sent: [{ key, cells, pts, who | bay | place, below: the key that goes before it at the same points }]. */
   function sends(q) {
     const at = (c) => sc.px(sc.flat(c)), may = (t) => !guide || guide.only(t.key), K = `send:${q.id}:`
     return [
-      // an end of him is his whole last third, as onHim has it, and the bays that lie there are lit only where the end cannot be reached
-      ...(q.him ?? []).map((n) => { const c = V.him.bays[n]?.cells ?? third(n), end = { 0: 'bow', 2: 'stern' }[n % 3]; return { key: `${K}him:${n}`, him: n, cells: c, ...(q.him.includes(end) && { below: true }), pts: c.map((q) => sc.px(sc.flat(q), sc.UP)) } }),
+      // an end of him is his whole last third, as onHim has it, and of the end and the bays that lie there only those are lit that a press there gives
+      ...(q.him ?? []).map((n) => { const c = V.him.bays[n]?.cells ?? third(n), over = before(q, n); return { key: `${K}him:${n}`, him: n, cells: c, ...(over !== undefined && { below: `${K}him:${over}` }), pts: c.map((q) => sc.px(sc.flat(q), sc.UP)) } }),
       ...[...(q.foes ?? []), ...legal.filter((k) => k.ship === q.id && k.key === `${K}${k.to?.id}` && !q.foes?.includes(k.to.id)).map((k) => k.to.id) /* a torpedo that Fighters can take out is no foe in `see`, and one could not let them go on it (a stranger, 2026-12-23) */].filter((id) => id !== 'him').map((id) => bodies(V).find((b) => b.id === id)).filter(Boolean).map((b) => ({ key: K + b.id, who: b, cells: b.cells, pts: [...b.cells.map(at), at(b.at)] })),
       ...(q.bays ?? []).map((n) => ({ key: `${K}b${n}`, own: true, bay: n, cells: V.me.bays[n].cells, pts: V.me.bays[n].cells.map((c) => sc.px(sc.flat(c), sc.UP)) })),
       ...(q.cells ?? []).map((c) => ({ key: `${K}c${c[0]},${c[1]}`, place: true, cells: [c], pts: [at(c)] })),
@@ -415,7 +419,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const all = V.him && ship(drag?.uid ?? lifted) ? spots() : null; if (!all || (drawn && drawn.id !== 'him')) return null
     const [t, o] = along(V.him, seen('him', x, y, drawn)); const [aft, fore] = V.him.long ?? [-3, 3]; if (!drawn && (t > fore + 0.6 || t < aft - 0.6 || Math.abs(o) > 1.6)) return null
     const end = t > (fore < 3 ? fore - 0.5 : 1.5) ? 'bow' : t < (aft > -3 ? aft + 0.5 : -1.5) ? 'stern' : null, bay = (o < 0 ? 0 : 3) + (t > 1.5 ? 0 : t < -1.5 ? 2 : 1), to = (n) => all.find((q) => q.him === n)
-    const c = [0, 1].map((i) => V.him.at[i] + (end ? (end === 'bow' ? fore : aft) * V.him.facing[i] : (o < 0 ? -1 : 1) * [-V.him.facing[1], V.him.facing[0]][i])), r = no.find((r) => r.to.cell && same(r.to.cell, c)); return to(end ?? bay) ?? (end && (!r /* a Pod: it goes to no end */ || Math.abs(o) > 0.5) ? to(bay) : null) ?? (r ? { why: r.why, is: r.is, n: r.n, at: c, cells: end ? third(end) : V.him.bays[bay]?.cells } : null)
+    const c = [0, 1].map((i) => V.him.at[i] + (end ? (end === 'bow' ? fore : aft) * V.him.facing[i] : (o < 0 ? -1 : 1) * [-V.him.facing[1], V.him.facing[0]][i])), r = no.find((r) => r.to.cell && same(r.to.cell, c)), first = to(end ?? bay); return (first?.below && to(bay)) ?? first ?? (end && (!r /* a Pod: it goes to no end */ || Math.abs(o) > 0.5) ? to(bay) : null) ?? (r ? { why: r.why, is: r.is, n: r.n, at: c, cells: end ? third(end) : V.him.bays[bay]?.cells } : null)
   }
   /** Whoever holds that bay of hers shut, as the place for what is held, if it can go to him: his arms lie over the bay, and nothing else there takes anything. (By hand, 2026-12-24: Fighters let go on the Boarding Pod in her bay were told "held shut", three times.) */
   function keeper(x, y, no, at) { const by = V.me.bays?.find((c) => c.by && c.cells.some((q) => same(q, at)))?.by, out = ship(drag?.uid ?? lifted), t = by && (out ? onThing(out, x, y, no, spots(), by) : spots().find((q) => q.who?.id === by)); return t?.key ? t : null }
@@ -445,9 +449,11 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const key = options.meets?.(api, out.id, b.id), t = (key && all.find((t) => t.key === key)) ?? all.find((t) => t.who?.id === b.id); if (t) return { ...t, on: b.id }
     if (b.mine && flat) return flat /* there is nothing it could do to one of hers, and the space beside that one is lit */; const r = no.find((r) => r.to.cell && b.cells.some((c) => same(c, r.to.cell))), [u, v] = sc.px(sc.flat(b.at)), { why, is, n } = r ?? shutTo(out, u, v) ?? { why: 'no room', is: 'full' }; return { why, is, n, at: b.at, cell: r?.cell ?? b.at, cells: b.cells }
   }
+  /** Whoever small is seen there: neither of the great ships, and not the one that is held. */
+  const smallAt = (x, y, but, body = sc.bodyUnder(x, y, but)) => bodies(V).find((b) => !['me', 'him', but].includes(b.id) && (b.id === body?.id || sc.outside(b.id, x, y) <= 0))
   /** The place under the finger, if there is one near enough. Where the toy `refuses` the card and that is nearer, it is no place but says why: { why, at }. */
   function under(x, y, reach = phone ? 46 : 44) {
-    const uid = drag?.uid ?? lifted, out = ship(uid), body = sc.bodyUnder(x, y, out?.id), small = bodies(V).some((b) => !['me', 'him', out?.id].includes(b.id) && (b.id === body?.id || sc.outside(b.id, x, y) <= 0)) // whoever small is seen there is meant before the sign of another one
+    const uid = drag?.uid ?? lifted, out = ship(uid), body = sc.bodyUnder(x, y, out?.id), small = !!smallAt(x, y, out?.id, body) // whoever small is seen there is meant before the sign of another one
     const sign = small ? null : onSign(x, y, [...signed(uid), ...handles.all.filter((s) => s.onto)]); if (sign) return sign
     const t = placeAt(x, y, reach, out, body); return small || (t && !t.why) ? t : onSign(x, y, handles.all) ?? t
   }
@@ -465,7 +471,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const row = all.find((t) => t.box && x >= t.box.x && x <= t.box.right && y >= t.box.y && y <= t.box.bottom); if (row) return row
     if (!flat) for (const [key, e] of aims) { const q = e.getBoundingClientRect(); if (x > q.left - 10 && x < q.right + 10 && y > q.top - 10 && y < q.bottom + 10) return all.find((t) => t.key === key) }
     if (flat) return flat // what is lit takes it, at any point of it: the middles lie askew, and at a corner the next one's was nearer (the same)
-    for (const t of all) { if (t.board && y < hand.getBoundingClientRect().top - 10) return t; for (const p of t.pts) { const far = Math.hypot(p[0] - x, p[1] - y), k = far - eases(t, p); if (k < d) { d = k; best = t } } }
+    for (const t of all) { if (t.below) continue; if (t.board && y < hand.getBoundingClientRect().top - 10) return t; for (const p of t.pts) { const far = Math.hypot(p[0] - x, p[1] - y), k = far - eases(t, p); if (k < d) { d = k; best = t } } }
     return best
   }
   /** Why the card in hand cannot go where it is held: said while it is there, and who lies in the way is marked. (A fresh player, 2026-12-22: a Torpedo that is dragged and cannot go says nothing.) */
@@ -861,7 +867,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (!lifted) hurry()
     // The second press is the place of a lifted card. With none lifted, a press on a side that is ready tells it to fire, and the next one to hold.
     // A press on a ship of hers picks it up and sends nothing: it goes when it is let go over a place, or with a second press.
-    const tapped = e.pointerType === 'touch' && !lifted && !ready(e.clientX, e.clientY).length /* no sign ever lies over a ship of hers for the finger (the lead, 2026-12-23, letter 42) */ && options.taps?.(api, e.clientX, e.clientY); if (tapped) return point(tapped) // a number that says more when it is pressed
+    const tapped = e.pointerType === 'touch' && !lifted && !ready(e.clientX, e.clientY).length /* no sign ever lies over a ship of hers for the finger (the lead, 2026-12-23, letter 42) */ && options.taps?.(api, e.clientX, e.clientY)
+    if (tapped) { const his = smallAt(e.clientX, e.clientY); return point(his && focus !== his.id ? his.id : tapped) } // a number that says more when it is pressed. A small ship that is seen under the finger goes before it, and the next press there goes on to the number (2026-12-24: one finger in ten on a ship of his got the number of the great ship beside it)
     const all = ready(e.clientX, e.clientY), i = all.findIndex((q) => q.id === lifted), other = e.pointerType !== 'touch' && oneOf(e.clientX, e.clientY) ? null /* what one sees under the pointer is what one takes, also the second time; only a finger lies on both (the lead, 2026-12-23, letter 42) */ : i >= 0 ? all.length > 1 && grip && Math.hypot(grip.x - e.clientX, grip.y - e.clientY) < 26 ? all[(i + 1) % all.length] : null : lifted ? null : behind(e.clientX, e.clientY), mine = other ?? ship(whoAt(e.clientX, e.clientY)); const goes = lifted && under(e.clientX, e.clientY), there = whoIs(lifted) && goes?.who?.id !== mine?.id && sc.bodyUnder(e.clientX, e.clientY)?.id === mine?.id /* one of hers is in the hand and another one is pressed: that one is meant, and not the space it lies in */; if (sendable(mine) && mine.id !== whoIs(lifted) && (other || there || !goes?.key)) { grip = { id: mine.id, turn: V.turn, x: e.clientX, y: e.clientY }; whose = null; hand.querySelectorAll('.up').forEach((c) => c.classList.remove('up')); lifted = null; drag = { uid: mine.id, ship: true, x: e.clientX, y: e.clientY, moved: false, was: false, id: e.pointerId }; { const why = bars(mine); if (why) stays({ here: true, why, at: mine.cell }, false) } focus = mine.id; root.setPointerCapture(e.pointerId); about(); draw(); return }
     if (lifted) { if (goes?.pick) return choose(goes.pick, lifted); if (goes?.key) return void press(goes.key); if (goes) stays(goes); else nowhere(e.clientX, e.clientY, lifted); return puts() }
     else if (V.me.sides) { const on = sideAt(e.clientX, e.clientY), k = on && legal.find((q) => q.to?.side === on && !q.card); if (e.pointerType === 'touch') { hot = on; about() } if (k) { press(k.key); return } if (on) { draw(); return } }
