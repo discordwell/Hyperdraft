@@ -405,6 +405,15 @@ describe("the water's chips", () => {
   });
 });
 
+describe("an offer", () => {
+  it("shows what it gives you as a gift and what it costs you in red (the Croupier raises the stake)", () => {
+    const parts = [{ part: "energy", n: 2 }, { part: "mech", by: "case", ev: "stake", n: 14, text: "every red costs you 14 more" }] as never;
+    const chips = intentChips({ action: "raises_the_stake" as never, name: "Raises the Stake", text: "Raises the Stake", hesitate: false, nothing: null, parts }, { actor: null, you: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 }, meter: null, steps: [] });
+    expect(chips.map((c) => [c.family, look(c).sym, look(c).n])).toEqual([["case", "energy", "+2"], ["harm", "fist", "+14"]]);
+    expect(chips[1]!.tip.line).toBe("Every red costs you 14 more.");
+  });
+});
+
 // Her Mark 4d (the split's ruling 10): the Diver's Stand Between gives Mayor Hale its Block wherever the Diver stands, and
 // its chip says so. Before, every Block given away read "the enemy on its left", the second Diver's shielding the first.
 describe("a Block given to someone by name", () => {
