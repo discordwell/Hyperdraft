@@ -57,7 +57,7 @@ describe("a card taken by hand", () => {
     const kinds = kindsAsked(o);
     expect(kinds.map((k) => `${k.card.name} ${k.n}`)).toEqual(["Nip 2", "Scraps 1", "Rockfish 3", "Wreckfish 2"]);
     const page = shown(store, form);
-    const each = page.split('<span data-one=').slice(1).map((x) => x.slice(0, x.indexOf("</button>")));
+    const each = page.split(/<span (?=[^>]*data-one=)/).slice(1).map((x) => x.slice(0, x.indexOf("</button>")));
     expect(each).toHaveLength(kinds.length);
     for (const k of kinds) expect(page).toContain(`data-action-key="${moveKey(k.card.uid as number, "home")}"`);
     const marks = /aria-(pressed|selected|checked|current)|data-(marked|selected|picked|lit)|disabled|autofocus/;

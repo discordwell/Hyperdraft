@@ -151,10 +151,10 @@ export const acts = [
     plain("pool", "Moon Pools", [c.moon, [c.moon, 1]], -32),
     // Two ordinary rooms that cost what a hard fight costs, 28 and 22 health, and each ended 2 of the few runs that met it (players' lead, 2026-12-23): Two Lights was at -20, Glass Shallows at -8.
     // At -30 Two Lights cost as much: both struck on turn 1 in 80 of 80 fights, and every fight lost was lost there (players' lead, 2026-12-23). So the Angler hangs still in that turn.
-    plain("lights", "Two Lights", [[c.angler, 2], c.gloam], -20),
+    plain("lights", "Two Lights", [[c.angler, 2], [c.gloam, 2]], -20),
     plain("trench", "The Trench", [[c.urchin, 1], c.lamprey], -22),
     plain("wreck", "The Wreck", [c.weight, c.urchin], -10),
-    plain("kelp", "Black Kelp", [[c.lamprey, 2], c.gloam], -12),
+    plain("kelp", "Black Kelp", [[c.lamprey, 2], [c.gloam, 2]], -12),
     plain("jetty", "Cold Mooring", [[c.heron, 1], [c.pearl, 1]], -22),
     // It ended 9 of the strongest player's 18 (2026-12-24), one from 46 health on turn 2, when the Drop and the Stab came down together. So the Heron begins with Bank.
     plain("reef", "Anchor Ground", [c.weight, [c.heron, 2]], -30),

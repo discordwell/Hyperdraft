@@ -1,10 +1,10 @@
-# PONDEROUS: b5687220c (live since 14:09), read by 14:17 UTC on 24 December 2026
+# PONDEROUS: 713e98237 (live), read by 21:50 UTC on 24 December 2026
 
-- **A strong human should win about half the runs on Hard.** Our strongest test player won 22 of 40. On this morning's rules it won 16 of the same 40.
-- **Jettison makes most of that difference.** With Jettison left out of the offers the same forty starts give 17 wins. Of the twenty runs that ended with it in the deck, sixteen were won; the same twenty starts give nine without it.
-- **Full Side is the lightest captain of Act 1 now.** 15 of 18 matches with him cost nothing. He sends his ships at her from the start, but four in five break on her plates, and his guns no longer take anything.
-- **Long Fuse ends nobody any more.** He takes 1.6 hull, and three matches of twenty cost 8 or more.
-- **Interceptor is the dearest captain of Act 1,** 3.9 hull and two runs ended.
-- **Act 3 ends ten of the eighteen lost runs,** eight of them at The Other One.
-- **What to change first:** Full Side. His guns have to come to bear while his Drones are at her.
-- How: 40 whole runs on Hard by the game's own strongest test player, from the same starts on both builds, and 40 more with Jettison taken out of the offers. Barrel Roll and No Time to Weld were in nine and six decks, too few to say more. Regular was not played. Captain by captain: [broadside-captains.md](broadside-captains.md).
+- **A strong human should win about half the runs on Hard**, as before the eleven new cards. Our strongest test player won 21 of 40, and 22 of the same 40 before them. Somebody on a first evening wins 2 of 40, and most of the others end in Act 1 or Act 2.
+- **Act 1 costs more than it did and Act 3 less.** The strongest loses four runs in Act 1 now, nine in Act 2 and six in Act 3.
+- **Interceptor is the hardest captain of Act 1.** He takes a third of a full hull on average and ended three runs. Spearhead ended as many in Act 2.
+- **No single card carries the game.** With Sidestep taken out of the offers the same starts give 23 wins.
+- **Worth taking among the new cards:** Sidestep, Loose Cannon, Hit and Run, Jettison and Barrel Roll go into the deck about every second time they are offered. No Time to Weld, Wrecking Ball and Called It are nearly always left for something else.
+- **Close Gun and Boarding Pod are never taken** when there is anything beside them, Gun and Grapple hardly ever.
+- **What to change first:** Interceptor.
+- How: 40 whole runs on Hard by the game's own strongest test player, 40 by one who plays as on a first evening, and 40 more of the strongest with Sidestep left out, all from the same starts as the build before (3007d1e237, whose fights are those of the live one). Regular was not played. Captain by captain, on an older build: [broadside-captains.md](broadside-captains.md).

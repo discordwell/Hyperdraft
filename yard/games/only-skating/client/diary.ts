@@ -5,6 +5,7 @@
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Block, Log } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
+import type { MapStopFacts } from "../../../packages/shell/src/page.ts";
 import { game } from "../content/index.ts";
 import type { SpotDone, SpotPay } from "../mechanics/types.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
@@ -17,7 +18,14 @@ import type { Beaten, EndingKey, FightPlace, LaidFoe, PlacePaid, SkateObs } from
 import { placeOfFight } from "./shape.tsx";
 import { laidIn } from "./table.tsx";
 
-/** `won`, `beaten`, `place`: what a fight won says on each page it pays. `left`, `hindsight`: of a run lost. `ending`: of one won in the Last Park. `stood`: the fight either ended in. */
+/** An act she has been through: where she stood in it, in order, as its map had it. The map a run holds is only its act's own. */
+export type Walked = { readonly act: number; readonly stops: readonly Pick<MapStopFacts, "id" | "kind" | "name" | "case">[] };
+export function walkedIn(run: Pick<SkateObs["run"], "act" | "map">): Walked {
+  const stops = (run.map?.stops ?? []) as readonly MapStopFacts[];
+  return { act: run.act, stops: stops.filter((s) => s.been === "taken" || s.id === (run.map?.at as string | null | undefined)).sort((a, b) => (a.row ?? 0) - (b.row ?? 0)).map(({ id, kind, name, case: kase }) => ({ id, kind, ...(name === undefined ? {} : { name }), ...(kase === undefined ? {} : { case: kase }) })) };
+}
+
+/** `won`, `beaten`, `place`: what a fight won says on each page it pays. `left`, `hindsight`: of a run lost. `ending`: of one won in the Last Park. `stood`: the fight either ended in. `walked`: the acts behind her. */
 export type Diary = {
   readonly won: number | null;
   readonly beaten: Beaten | null;
@@ -28,6 +36,7 @@ export type Diary = {
   readonly hindsight: string | null;
   readonly ending: EndingKey | null;
   readonly stood: Stood | null;
+  readonly walked?: readonly Walked[];
 };
 export const NEW_DIARY: Diary = { won: null, beaten: null, place: null, best: null, road: NEW_ROAD, left: null, hindsight: null, ending: null, stood: null };
 
@@ -38,7 +47,7 @@ export function diaryAfter(step: Step, was: Diary): Diary {
   const left = leftOf(step);
   const came = flat(step.shown).some((e) => e.e === "mech" && e.by === LINE && e.ev === LINE_EV.spotDone);
   const road = roadAfter({ ...step, came }, was.road);
-  return { won: wonOf(step, was), beaten: beatenOf(step, was), place: placeOf(step, was), best: bestOf(step, was.best), road, left, hindsight: hindsight(step, left, road), ending: endingOf(step), stood: stoodOf(step) };
+  return { won: wonOf(step, was), beaten: beatenOf(step, was), place: placeOf(step, was), best: bestOf(step, was.best), road, left, hindsight: hindsight(step, left, road), ending: endingOf(step), stood: stoodOf(step), walked: step.after.run.act === step.before.run.act ? (was.walked ?? []) : [...(was.walked ?? []), walkedIn(step.before.run)] };
 }
 
 /** Every event of a step's log, depth first. */

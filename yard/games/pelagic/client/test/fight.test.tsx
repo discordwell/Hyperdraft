@@ -659,14 +659,17 @@ describe("a Dazzle on the hunter", () => {
   const strikes = (s: State) => turnOf(s).outcome!.strikes.filter((x) => typeof x.ref === "string");
   const keys = (s: State): readonly string[] => engine.legal(engine.observe(s)).map((l) => l.key);
 
-  it("lies where it saves her the most, goes elsewhere as a guard comes there, and stays where she has put it", () => {
+  // Regression (a stranger, 2026-12-24, on the Fire Body): she guarded the halved strike with one that lives through the half, and the half jumped to another.
+  it("lies where it saves her the most, stays there as a guard comes, and stays where she has put it", () => {
     const whole = strikes(lit);
     expect(whole.length).toBeGreaterThan(2);
-    const [first, second] = whole.map((x) => x.ref);
+    const [first] = whole.map((x) => x.ref);
     expect(turnOf(lit).lights.lit).toEqual([first]);
     const guard = mechOf(engine.observe(lit))!.fall.followers[0]!.id;
-    const guarded = go(lit, KEY.order(guard, { kind: "g", guards: first! }));
-    expect(turnOf(guarded).lights.lit).toEqual([second]);
+    const before = { kind: "g", guards: first! } as const;
+    expect(ahead(turnOf(lit), { t: "fish", follower: guard, order: before })!.outcome!.strikes.filter((x) => x.lit).map((x) => x.ref), "as it is held there").toEqual([first]);
+    const guarded = go(lit, KEY.order(guard, before));
+    expect(turnOf(guarded).lights.lit).toEqual([first]);
     // Put on the third, it lies there whatever she orders then; and an order of hers says nothing of it.
     const third = whole[2]!.ref;
     const put = go(guarded, KEY.light([third]));
