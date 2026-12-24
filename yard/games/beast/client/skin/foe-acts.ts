@@ -24,9 +24,10 @@ export type FoeAct = {
   readonly ms: number;
   /** Whom it goes for: him, the thing its sign is on or the cell of it, or nobody. */
   readonly aim: "him" | "on" | "none";
-  /** How it stands `t` ms in. */
-  readonly at: (t: number, to: Aimed | null) => FoePose;
+  /** How it stands `t` ms in; one timed by its blows is halfway from the first of them that lands to the last, and `blows` says how far it is from one to the next (stage/director.ts `Act`). */
+  readonly at: (t: number, to: Aimed | null, blows?: Blows) => FoePose;
 };
+export type Blows = { readonly landed: number; readonly of: number; readonly next: number };
 
 const { sin, cos, PI, max, min } = Math;
 /** How far short of the one it goes for it stops. */
@@ -189,6 +190,35 @@ const runsOff: FoeAct = {
   },
 };
 
+/**
+ * SCP-939 comes for him through the air (2026-12-24): one leap for each Loud card he played, and each lands by itself. The
+ * cage stands between them, so it goes over the top of it, there and back, and never past its front; from one blow to the next
+ * it is thrown back off him and comes down on him again.
+ */
+export const LEAPS = "leaps";
+const OVER = 0.3, ARC = 0.34, REACHES = 0.72;
+const leapsAt: FoeAct = {
+  ms: 1000, aim: "him",
+  at: (t, to, blows = { landed: 0, of: 1, next: 0 }) => {
+    const there = to === null ? -2 : min(0, to.across + REACHES);
+    if (t < 500) {
+      const u = max(0, t / 500 - 0.34) / 0.66;
+      return { across: there * u, up: OVER * ease(u, 0, 0.7) + leap(u, 0, 1, ARC), tall: 1 - 0.1 * swell(t, 0, 110, 200), wide: 1 + 0.05 * swell(t, 0, 110, 200), attack: ease(u, 0, 0.4) };
+    }
+    if (blows.landed < blows.of) {
+      const u = max(0, blows.next - 0.14) / 0.86;
+      return { across: there + leap(u, 0, 1, 0.5), up: OVER + leap(u, 0, 1, 0.26), attack: 1 - 0.55 * swell(u, 0, 0.45, 1) };
+    }
+    const u = min(1, (t - 500) / 380);
+    return { across: there * (1 - u), up: OVER * (1 - ease(u, 0.3, 1)) + leap(u, 0, 1, ARC), attack: 1 - ease(u, 0.5, 1), tall: 1 - 0.1 * swell(t, 860, 900, 1000) };
+  },
+};
+
+/** SCP-939 after a turn that was quiet (2026-12-24): it finds nobody. Its ears are up, its head goes from side to side, and it does nothing else. */
+export const SEARCHES = "searches";
+export const SEARCHES_MS = 1500;
+const searches: FoeAct = { ms: SEARCHES_MS, aim: "none", at: (t) => ({ seeks: sin((t / SEARCHES_MS) * 3 * PI) * trip(t, 0, 160, SEARCHES_MS - 200, SEARCHES_MS) }) };
+
 /** The Doorman in his open cell as what is under his livery begins to push (mechanics/cage/gate.ts), till `UNLOCKS` takes it from there. */
 export const SEAMS = "seams";
 const seams: FoeAct = {
@@ -242,6 +272,11 @@ export const STANCES = {
   hides: (t: number): FoePose => ({ up: 0.34 * ease(t, 0, 320) + 0.01 * sin(t / 420), tall: 1 - 0.36 * ease(t, 0, 320), wide: 1 - 0.26 * ease(t, 0, 320), tip: 0.03 * sin(t / 700) }),
   // The last Kennel Dog of a pack sits back with its head up while it waits for tomorrow (2026-12-22), and is quite still: its eyes stay on him.
   listens: (t: number): FoePose => ({ tip: -0.26 * ease(t, 0, 320), tall: 1 + 0.05 * ease(t, 0, 320), across: 0.06 * ease(t, 0, 320) }),
+  // SCP-939 with a Loud card held (2026-12-24): a paw up and both ears on him; with one played, down in front with its jaw open, for that is a
+  // turn it bites in; and in the cage it lies with its ears out over the top (its body is scp_939.ts's).
+  hears: ofItsBody,
+  springs: (t: number): FoePose => ({ across: 0.05 * ease(t, 0, 320) }),
+  curls: ofItsBody,
   // The Grey Man while the next card costs him one of his hand (asked for so, 2026-12-24): his arm is half up already, the palm open for it
   // (grey_man.ts's), he leans to it a little, and his field's own act goes on from there (room-acts.ts `palms`).
   asks: (t: number): FoePose => ({ tip: 0.04 * ease(t, 0, 320) }),
@@ -440,7 +475,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   twin: "cocks",
   old_wing: "cocks",
   bear: "cocks",
-  scp_939: "crouches",
+  scp_939: "springs",
   scp_2006: { "Say Boo": "boos", "Drop the Sheet": "gathers" },
   scp_1471: "lays",
   scp_3199: "tilts",
@@ -491,7 +526,7 @@ export const heldAt = (key: string): number | null => {
 
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);
 /** The act a move's name says, or null. */
-export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === UNLOCKS ? unlocks : name === SEAMS ? seams : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
+export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === LEAPS ? leapsAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
 
 /** Where a body stands from its place, tipped on its foot and grown from the floor: its middle, half its height over the floor at rest. */
 export function middleOf(p: FoePose): readonly [across: number, up: number] {
