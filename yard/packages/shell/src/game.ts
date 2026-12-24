@@ -1975,6 +1975,11 @@ export type GameClient<G extends GameShape> = {
    */
   readonly fillsWindow?: boolean;
   /**
+   * How wide the box of its title and of the page before a run may be, in design px, where their picture goes on past
+   * `WIDEST` (a screen of 21 by 9 is 2150). Absent: as wide as every other page of it.
+   */
+  readonly titleFills?: number;
+  /**
    * Whether its phone pages draw their scenery out to the window's edges: the box then says what lies past it
    * (`DesignBox.bleed`) and does not clip. Absent: the box is clipped, and the page's ground stands round it.
    */

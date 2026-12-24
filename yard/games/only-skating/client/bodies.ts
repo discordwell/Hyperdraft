@@ -150,7 +150,7 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   critic: { body: "critic", tall: 1 },
   crawler: { body: "crawler", tall: 1.06 },
   // The same creature that has eaten: more than twice as big, the rings behind its neck pushed apart, pale as what is stretched, and slow.
-  swarm_mother: { body: "crawler", tall: 1, swells: 1.6, goes: "hauls", foot: "foe.step.heavy", dust: { color: 0xd9cbbd, much: 0.3 }, top: 1.07 },
+  swarm_mother: { body: "crawler", tall: 1, swells: 1.6, goes: "hauls", foot: "foe.step.heavy", dust: { color: 0xd9cbbd, much: 0.15 }, top: 1.07 },
 };
 
 /** The row of whoever is drawn under a key (`enemy/brute`, `player~spin`), or null. */

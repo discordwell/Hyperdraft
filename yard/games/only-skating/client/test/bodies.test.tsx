@@ -552,6 +552,11 @@ describe("the bodies out of files", () => {
         expect(end, what).toBeLessThan(1.05);
         if (using === "grab") expect(high(lidOf(cast)), what).toBeLessThan(0.24);
       }
+      // Fire comes out from under the lid, not out of his apron.
+      const boils = stood();
+      boils.goesOn({ swing: { at: 0.9, left: 1, by: "blow", with: "flame" } });
+      settle(boils.cast.root);
+      expect(boils.cast.muzzle!.getWorldPosition(new Vector3()).distanceTo(middle(lidOf(boils.cast))), `${runs}`).toBeLessThan(0.1);
       // What he knows of the fight is in his face, and Block on him takes none of it.
       const plain = stood(), grim = stood();
       plain.goesOn({});

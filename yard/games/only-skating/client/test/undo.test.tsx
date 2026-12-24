@@ -27,14 +27,17 @@ const begun = (seed: number, difficulty: (typeof DIFFICULTIES)[number]): GameSta
 const at = (state: GameState) => Session.fixture(client, state, profile);
 const stateOf = (s: object): GameState => (s as { readonly state: GameState }).state;
 /** Where a run stands, for a table of its steps: the page, and what it asks. */
-const page = ({ screen: s }: GameState): string => (s.screen === "reward" ? `reward ${s.queue[0]?.choice ?? "none"}` : s.screen === "study" ? `study ${s.does ?? "upgrade"}` : s.screen);
+const page = ({ screen: s }: GameState): string => (s.screen === "reward" ? `reward ${s.queue[0]?.choice ?? "none"}` : s.screen === "study" ? (atRest(s) ? "rest fix" : `study ${s.does ?? "upgrade"}`) : s.screen);
+/** The deck opened at a Rest to fix a card, by her own choice of what the Rest offers. */
+const atRest = (s: GameState["screen"]): boolean => s.screen === "study" && s.then === undefined && s.does === undefined;
 const hub = (s: GameState): string => JSON.stringify(((engine.observe(s).screen as { readonly hub?: readonly { readonly key: string }[] }).hub ?? []).map((o) => o.key));
 
 /** Whether a step showed what nobody could know or left the stop, told by its pages: another page of the same reward, the gods come with an offer, a stop or an act further on. */
 function stands(before: GameState, after: GameState): boolean {
   const [b, a] = [before.screen, after.screen];
   if (before.run.act !== after.run.act || before.run.map?.at !== after.run.map?.at || a.screen === "encounter" || a.screen === "over") return true;
-  if (hub(after) !== "[]" && hub(before) === "[]") return true;
+  // At a Rest she saw what the gods offer before she opened the deck. Regression (2026-12-24): a card fixed there stood.
+  if (!atRest(b) && hub(after) !== "[]" && hub(before) === "[]") return true;
   return a.screen === "reward" && !(b.screen === "study" && b.then !== undefined) && b.screen === "reward";
 }
 
@@ -50,6 +53,7 @@ const KINDS = {
   "a stash's thing taken": "reward thing: takeThing",
   rested: "board: rest",
   "a card fixed": "study upgrade: upgrade",
+  "a card fixed at a Rest": "rest fix: upgrade",
   "a debt taken on": "board: take",
   "a debt walked past": "board: walk",
   "setting out": "board: travel",
@@ -101,7 +105,7 @@ describe("a choice at a stop", () => {
     // Each kind of choice by its name; one that also stands has at times shown the next offer.
     const how = (kind: string): string => [...(kinds.get(kind) ?? ["never met"])].sort().join(" or ");
     const said = Object.fromEntries(Object.entries(KINDS).map(([name, kind]) => [name, how(kind)]));
-    expect(said).toMatchObject({ "a card bought": "goes back", "a part bought": "goes back", "a card removed": "goes back", "the shop left": "goes back", rested: "goes back", "a stash's thing taken": "goes back", "a debt taken on": "goes back", "a debt walked past": "goes back", "setting out": "stands", "a boss's part taken": "stands" });
+    expect(said).toMatchObject({ "a card bought": "goes back", "a part bought": "goes back", "a card removed": "goes back", "the shop left": "goes back", rested: "goes back", "a card fixed at a Rest": "goes back", "a stash's thing taken": "goes back", "a debt taken on": "goes back", "a debt walked past": "goes back", "setting out": "stands", "a boss's part taken": "stands" });
     for (const name of ["a card taken", "a card skipped", "a card fixed"] as const) expect(said[name], name).toContain("goes back");
   });
 
