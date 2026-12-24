@@ -2,7 +2,7 @@
 // over and it gives a slight tooltip"; ask T7-tip-every-control: with a control's tooltip removed every client test passed,
 // while no check read whether a control had one). Each scripted frame is loaded as the graphics loop loads it
 // (packages/shell/src/hooks/hooks.ts `loadSave`, `place`) and drawn at every size of the grid: the page, the shell's own
-// title and new-run pages, the run's introduction, a panel over the page and an open drawer. A control is what the facts
+// title, the run's introduction, a panel over the page and an open drawer. A control is what the facts
 // walker takes for one (packages/shell/gfx/facts.ts `CONTROL`), less a bare `[tabindex]`, which is a tooltip's own
 // anchor; it anchors one when it, an element round it, or an element inside it carries `data-tip` with a title. The gate
 // over the recorded pages is `screen.tip-every-control`. From yard/:
@@ -170,7 +170,7 @@ describe("every control this client draws", () => {
     expect([...new Set(twice)]).toEqual([]);
   });
 
-  it("reads the shell's own title, settings and new-run pages and the introduction", () => {
+  it("reads the title, the settings and the introduction", () => {
     const ids = new Set(frames.filter((f) => f.save === null || f.tags.includes(INTRO_TAG)).map((f) => f.id));
     expect(ids.size).toBeGreaterThan(2);
   });

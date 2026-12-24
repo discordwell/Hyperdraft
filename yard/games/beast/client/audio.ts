@@ -233,8 +233,9 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     // Mac's browser check of the hosted build): the press that unlocks sound on the title made every bed's element, and
     // the browser fetched all seven beds (about 15 MB) before the run had played one.
     loads: "wanted",
-    // The bed of the fight behind START is fetched while the run is set up, and nothing on the title (asked for so, 2026-12-23).
-    fetches: (page) => (page === "newRun" ? [bedFor("fight", { act: 1, boss: false })].filter((id) => beds[id] !== undefined) : []),
+    // The bed of a run's first fight is fetched on the page the run is started from, once that page's own plays: on a first
+    // visit that fight had no music for 4.5 s (asked for so, 2026-12-23). Since 2026-12-24 the title starts the runs.
+    fetches: (page) => (page === "title" || page === "newRun" ? [bedFor("fight", { act: 1, boss: false })].filter((id) => beds[id] !== undefined) : []),
   };
 }
 

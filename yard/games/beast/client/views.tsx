@@ -1541,7 +1541,7 @@ function Ending(props: Dressed) {
   // What the run did to his wins in a row (the owner, 2026-12-22: "I want to try streaking on these runs."): under the end
   // card's words; on a lost run's pages on the picture, with what beat him; over the picture's foot on a phone whose
   // picture his block takes.
-  const ended = useStore().ended(), end = ended?.end ?? null;
+  const store = useStore(), ended = store.ended(), end = ended?.end ?? null;
   const row = end === null ? null : endLine(end);
   // Drawn from the page's first moment, long before the card with it falls in. Regression (filmed on a slow machine,
   // 2026-12-24): his name hung there for half a second with no picture beside it.
@@ -1955,12 +1955,11 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   // One component for the scene's panel, made once, so a picture is not drawn again at every change of the page.
   const sceneView = at(SceneOver);
   const restedView = at(RestedOver);
-  // One for the title and the new-run page on it, so his picture goes on from the one to the other.
+  // One for the title and the page of contracts, so his picture goes on from the one to the other.
   const cover = at(Cover);
   return {
-    // The title as his video's cover, and the new-run page on it (cover.tsx).
+    // The title as his video's cover (cover.tsx), and on the same page his sponsors' contracts, the first of a run on Hard.
     title: cover,
-    newRun: cover,
     run: byForm(Run, PhoneRun),
     layer: layerOf,
     // The fight draws its own replay: it is told from the page after it by its cards and its ends (fight.tsx `endsNow`).
@@ -1973,7 +1972,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     rest: inPlace(RestPage, PhoneRest),
     services: { fence: inPlace(Shop, PhoneShop), study: inPlace(byWork(Study), byWork(PhoneStudy)) },
     ending: at(Ending),
-    deals: DEALS_DRESS,
+    deals: { ...DEALS_DRESS, Page: cover },
     // G2: past videos and the Site's book, opened from the cover (history.tsx).
     drawers: { [DRAWER.deck]: Deck, [DRAWER.map]: MapDrawer, [DRAWER.videos]: Videos, [DRAWER.book]: Book, [DRAWER.draw]: DrawDrawer, [DRAWER.discard]: DiscardDrawer },
     wide: [DRAWER.deck, DRAWER.videos, DRAWER.draw, DRAWER.discard],
