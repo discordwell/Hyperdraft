@@ -124,6 +124,18 @@ it("who comes once the last of them has left with his debt finds the line landed
   expect(to.run.hp).toBe(s.run.hp);
 });
 
+it("who comes once the place has sent the last of them home with his debt finds the line still there", () => {
+  const at = unhurt(spotFight("a3-early", owes("upTheSleeve"))), s = edit(game, tricksFor(at, [[2, "spin"], [2, "spin"]]), (es) => {
+    const [first] = es.enc.enemies, last = es.enc.enemies.at(-1)!;
+    Object.assign(first!, { hp: 1, block: 0 });
+    es.enc.enemies = [first!, last];
+  });
+  const { uid } = read(game, s).enc.enemies[0]!, l = viewOf(s).lands.find((x) => x.foe === (uid as number))!, to = endTurn(game, s, `land:${uid}`).state;
+  expect([l.letsGo, read(game, to).enc.enemies.length]).toEqual([0, 1]);
+  expect(l.words).toContain("you lose 4 health");
+  expect(s.run.hp - to.run.hp).toBe(4);
+});
+
 it("the Whistle takes every foe's turn, his too whose kind of trick is done again as she rides", () => {
   // Ghost Ride does the trick before it again: a hand trick, and the Bailiff who has come about those does nothing in a turn without one.
   const s = edit(game, unhurt(spotFight("a3-early", { parts: ["provosts_whistle"] }, ["ghost_ride", ...Array.from({ length: 8 }, () => "ollie")])), (es) => {
