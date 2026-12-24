@@ -74,3 +74,11 @@ it("says the energy the next turn starts with while it is owed, and that is what
   }
   expect(afterAll(obsOf(fight(["fold", ...FILL], { room: "1_shore" })), ["play:1"])!.next).toBeNull();
 });
+
+it("says of a boss who would get up again with how much health he does, and not that he falls (2026-12-24)", () => {
+  const king = (energy: number) => withEnergy(fight(["ember", ...FILL], { room: "1_beacon", foes: [5] }), energy), key = "play:1:e1";
+  const up = outcomeOf(obsOf(king(2)), key)!.foes[1]!, now = page(play(king(2), key)).enemies.map((e) => e.hp);
+  expect([up.falls, up.up, up.lost]).toEqual([false, now[0], 11]);
+  expect(outcomeOf(obsOf(king(3)), key)!.foes[1]).toMatchObject({ falls: true });
+  expect(outcomeOf(obsOf(king(3)), key)!.foes[1]).not.toHaveProperty("up");
+});
