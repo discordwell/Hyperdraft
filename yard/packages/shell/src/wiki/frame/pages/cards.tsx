@@ -13,7 +13,6 @@ import { cap, headOf, once, rarer, sideOf, untold } from "../made.ts";
 import type { Filter, Reading, Sort } from "../state.ts";
 import { NO_FILTER, SORTS, reading, useFrame, useReading } from "../state.ts";
 import { Sign as FrameSign } from "../../signs.tsx";
-import { ROOM } from "../../room.ts";
 
 const COUNT = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"] as const;
 const count = (n: number): string => COUNT[n] ?? String(n);
@@ -182,22 +181,27 @@ export function CardsPage() {
   );
 }
 
+/** From so many faces on a card's page on a phone has its words under them: beside four they had a column of 40 px (seen 2026-12-24). */
+const UNDER_FROM = 3;
+/** The sign between two of its faces, and the least width a face is read at, on a phone. */
+const BETWEEN = 36, FACE_LEAST = 140;
 /** How wide the card on its own page stands, so that its upgrade beside it and its words have room. */
-function pageWide(box: { readonly w: number }, form: "desk" | "phone", many: number): number {
-  const leaf = box.w - ROOM[form].rail - 2 * ROOM[form].gut, most = CARD_W[form].page;
+export function pageWide(leaf: number, form: "desk" | "phone", many: number): number {
+  const most = CARD_W[form].page;
+  if (form === "phone" && many >= UNDER_FROM) return Math.min(most, Math.max(FACE_LEAST, Math.floor((leaf - (many - 1) * BETWEEN) / many)));
   return Math.round(Math.max(form === "phone" ? 150 : 180, Math.min(most, (leaf * (many > 2 ? 0.62 : 0.52)) / Math.max(2, many) - 20)));
 }
 
 export function CardPage(props: { readonly id: string; readonly ask: string | null }) {
-  const { w, draw, box, form } = useFrame();
+  const { w, draw, leaf, form } = useFrame();
   const c = w.e.cards.find((x) => x.id === props.id);
   if (c === undefined) return null;
-  const tiers = Math.max(1, Math.min(draw.tiers(c.id) || c.tiers.length, c.tiers.length)), wide = pageWide(box, form, tiers);
+  const tiers = Math.max(1, Math.min(draw.tiers(c.id) || c.tiers.length, c.tiers.length)), wide = pageWide(leaf, form, tiers);
   const g = c.group === undefined ? undefined : w.groups.get(c.group);
   const { say } = w.e;
   return (
     <div className="wk-one">
-      <div className="wk-onetop">
+      <div className={cls("wk-onetop", form === "phone" && tiers >= UNDER_FROM && "wk-below")}>
         <div className="wk-lc">
           <div className="wk-pair">
             {Array.from({ length: tiers }, (_, i) => (

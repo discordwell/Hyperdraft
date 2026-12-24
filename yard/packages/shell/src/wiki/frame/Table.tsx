@@ -118,7 +118,7 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
     });
   });
   const holes = order.map((i) => {
-    const b = at[i]!, crisp = lit.things[i]!.kind === "card" || lit.things[i]!.kind === "sign";
+    const b = at[i]!, crisp = lit.things[i]!.kind === "card" || lit.things[i]!.kind === "sign" || lit.things[i]!.face !== undefined;
     const m = crisp ? 2 : -4, width = Math.max(2, b.w * k + 2 * m), height = Math.max(2, b.h * k + 2 * m);
     return { i, crisp, hole: <rect key={i} x={b.x * k - m} y={b.y * k - m} width={width} height={height} rx={crisp ? 8 : Math.min(width, height) / 2.6} /> };
   });

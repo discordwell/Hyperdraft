@@ -8,10 +8,11 @@ import { ALL_SEEN, noEntries } from "../../wiki/src/entries.ts";
 import { few, listWide } from "../src/wiki/frame/bits.tsx";
 import { madeOf, placeFrom, shutBy } from "../src/wiki/frame/made.ts";
 import { besides, fewTurns, nowSaid } from "../src/wiki/frame/Peek.tsx";
-import { costOf } from "../src/wiki/frame/pages/cards.tsx";
+import { costOf, pageWide } from "../src/wiki/frame/pages/cards.tsx";
 import { namedAs, namesAt, readingOrder, tagOf } from "../src/wiki/frame/Table.tsx";
 import { ENTRIES } from "../src/wiki/entries.ts";
 import { cardsIn, standsAt, standsIn, together } from "../src/wiki/lit.ts";
+import { reading } from "../src/wiki/frame/state.ts";
 import { entryPages, hasPage, setFramed } from "../src/wiki/pages.ts";
 import { stoodBack } from "../src/wiki/room.ts";
 import type { WikiState } from "../src/wiki/store.ts";
@@ -222,6 +223,17 @@ describe("a list of the wiki's", () => {
   });
 });
 
+describe("a card's own page on a phone", () => {
+  // Regression (Delve!'s, 2026-12-24): beside a card's four faces its words had a column of 40 px.
+  it("has its faces side by side where they can be read, and is never wider than the page", () => {
+    for (const leaf of [517, 694]) {
+      const wide = pageWide(leaf, "phone", 4), inRow = Math.floor((leaf + 36) / (wide + 36));
+      expect([leaf, wide >= 140, inRow >= 3, inRow * wide + (inRow - 1) * 36 <= leaf]).toEqual([leaf, true, true, true]);
+    }
+    expect(pageWide(694, "phone", 4)).toBe(146);
+  });
+});
+
 describe("what has a page in the wiki", () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -275,6 +287,40 @@ describe("what a game draws in the wiki itself", () => {
     expect(tagsWith(m, { "data-own-card": "Brace" }).length).toBeGreaterThan(0);
     expect(tagsWith(m, { "data-own-pic": "r:cup" }).length).toBeGreaterThan(0);
     expect(m).not.toContain('data-art="relic/cup"');
+  });
+
+  // Regression (the Starving Wolf's page, 2026-12-24): the row of a foe that picks its moves was empty, and "If you stop none
+  // of it" counted the other foe alone.
+  it("shows in a foe's row what it picks its moves from, and adds up only the turns that are sure", () => {
+    const hits = (n: number) => ({ name: "Bite", signs: [{ sign: "hit", n: String(n), say: `Hits you for ${n}.` }], takes: n });
+    const foe = (id: string, name: string) => ({ id, name, act: 1, role: "plain", health: { regular: "20" }, rule: "It hits.", fights: ["den"] });
+    const then = { line: "One of these, as the luck falls.", moves: [{ ...hits(10), chance: 0.5 }, { ...hits(12), chance: 0.5 }] };
+    const table = (turns: readonly unknown[]) => {
+      const fights = [{ id: "den", name: "The Den", act: 1, kind: "plain", rows: [{ foe: "bear", regular: { turns: [hits(7), hits(6)] } }, { foe: "wolf", regular: { turns, then } }] }];
+      const m = drawn({}, { ...entries, foes: [foe("bear", "Bear"), foe("wolf", "Wolf")], fights } as unknown as Entries, "e:wolf");
+      return { rows: m.split('class="wk-trow').slice(1).map((r) => r.split('class="wk-tsum')[0]!.includes("as the luck falls")), under: m.includes('class="wk-then"'), sum: /class="wk-tsum">(.*?)<\/div>/.exec(m)?.[1]!.match(/\d+/g) ?? [] };
+    };
+    expect(table([])).toEqual({ rows: [false, true], under: false, sum: [] });
+    expect(table([hits(3)])).toEqual({ rows: [false, true], under: false, sum: ["10"] });
+  });
+
+  // Regression (Fieldstone's page, 2026-12-24): the sum of turn 1 counted a foe that comes in once nobody else is standing.
+  it("adds up only who is there: nobody that something else brings, and on Regular nobody that only Hard has", () => {
+    const bite = (n: number) => ({ name: "Bite", signs: [{ sign: "hit", n: String(n), say: `Hits you for ${n}.` }], takes: n });
+    const foe = (id: string, name: string) => ({ id, name, act: 1, role: "plain", health: { regular: "20" }, rule: "It hits.", fights: ["den"] });
+    const rows = [
+      { foe: "bear", regular: { turns: [bite(7), bite(6)] } },
+      { foe: "wolf", when: "Once nobody else is standing", regular: { turns: [bite(20), bite(20)] } },
+      { foe: "crow", when: "Only on Hard", from: 2, regular: { turns: [bite(3)] } },
+    ];
+    const den = { ...entries, foes: [foe("bear", "Bear"), foe("wolf", "Wolf"), foe("crow", "Crow")], fights: [{ id: "den", name: "The Den", act: 1, kind: "plain", rows }] } as unknown as Entries;
+    const sum = (hard: boolean) => {
+      reading.set({ hard });
+      return /class="wk-tsum">(.*?)<\/div>/.exec(drawn({}, den, "e:bear"))?.[1]!.match(/\d+/g);
+    };
+    expect(sum(false)).toEqual(["7", "6"]);
+    expect(sum(true)).toEqual(["7", "9"]);
+    reading.set({ hard: null });
   });
 
   it("is the shell's card and the game's table of pictures where its dress says nothing", () => {

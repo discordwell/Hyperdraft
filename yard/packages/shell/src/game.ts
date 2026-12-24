@@ -2696,6 +2696,8 @@ export type WikiFrame = {
   readonly bare?: readonly string[];
   /** The card as the game's pages draw it, where that is more than the shell's: one that asks for its picture as it is first shown. */
   readonly Card?: ComponentType<{ readonly face: CardFace; readonly w: number; readonly h: number; readonly read: true; readonly tips: false; readonly textLeast: number; readonly wordsFirst: true; readonly kindWord: boolean }>;
+  /** How wide a strip its pages leave free at their right, px: where the corner's signs stand in a column there, one under another, and not in a row beside the search. */
+  readonly right?: Readonly<Record<"desk" | "phone", number>>;
   /** A picture as the game draws it itself, by an entry's address or a key of its own. `otherwise`: what the frame has for it. */
   readonly Pic?: ComponentType<PicLook & { readonly otherwise: ReactNode }>;
 };

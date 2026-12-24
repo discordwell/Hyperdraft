@@ -92,8 +92,24 @@ const linesOf = (rows: readonly FightRow[], hard: boolean): readonly Line[] =>
 /** What each of a row's turns is, by the fight's own count: nothing before the turn it comes in. */
 const turnAt = (l: Line, turn: number): Turn | null => l.course.turns[turn - (l.row.from ?? 1)] ?? null;
 
+/** Whether it stands there by a turn's own count: what another thing brings may never come, and what only Hard has does not on Regular. */
+const comes = (l: Line, hard: boolean): boolean => l.row.when === undefined || (hard && l.row.from !== undefined);
+
 /** The most turns a table shows. */
 const MOST_TURNS = 8;
+
+/** The moves one of which comes, as the luck falls, each with how often. */
+const Picks = (props: { readonly of: NonNullable<Course["then"]>["moves"] }) => (
+  <ul>
+    {props.of.map((m, j) => (
+      <li key={j}>
+        <TurnSigns turn={m} at />
+        {m.name !== undefined && <span>{m.name}</span>}
+        {m.chance !== undefined && <b>{pct(m.chance)}%</b>}
+      </li>
+    ))}
+  </ul>
+);
 
 function Track(props: { readonly rows: readonly FightRow[]; readonly me: string }) {
   const { w, hard, form } = useFrame();
@@ -101,9 +117,17 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
   const lines = linesOf(props.rows, hard);
   const n = Math.min(MOST_TURNS, Math.max(0, ...lines.map((l) => l.course.turns.length + (l.row.from ?? 1) - 1)));
   const turns = Array.from({ length: n }, (_, i) => i + 1);
-  const sum = turns.map((t) => lines.reduce((s, l) => ({ takes: s.takes + (turnAt(l, t)?.takes ?? 0), other: s.other + (turnAt(l, t)?.takesOther ?? 0) }), { takes: 0, other: 0 }));
-  const told = lines.some((l) => l.course.turns.some((t) => t.takes !== undefined || t.takesOther !== undefined));
-  const picked = lines.filter((l) => l.course.then !== undefined);
+  // Regression (Fieldstone's page, 2026-12-24): 18 stood under turn 1, where two foes hit for 12: the third comes in once nobody
+  // else is standing.
+  const there = lines.filter((l) => comes(l, hard));
+  const sum = turns.map((t) => there.reduce((s, l) => ({ takes: s.takes + (turnAt(l, t)?.takes ?? 0), other: s.other + (turnAt(l, t)?.takesOther ?? 0) }), { takes: 0, other: 0 }));
+  // Regression (seen on the Starving Wolf's page, 2026-12-24): its row was empty, for it picks its moves, and the sum under it
+  // counted the other foe alone. What it picks from stands in its row, and no sum is said of a turn nobody can know.
+  const luck = (l: Line): number => (l.course.then === undefined ? n + 1 : l.course.turns.length + (l.row.from ?? 1));
+  const sure = Math.min(n, ...there.map((l) => luck(l) - 1));
+  const told = sum.slice(0, sure).some((s) => s.takes > 0 || s.other > 0);
+  const said = (l: Line): string => JSON.stringify([l.row.foe, l.course.then]);
+  const picked = lines.filter((l, i) => l.course.then !== undefined && luck(l) > n && lines.findIndex((x) => said(x) === said(l)) === i);
   return (
     <>
       {n > 0 && (
@@ -126,7 +150,7 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
                     {l.row.when !== undefined ? <i>{l.row.when}</i> : (l.row.from ?? 1) > 1 && <i>comes on turn {l.row.from}</i>}
                   </b>
                 </To>
-                {turns.map((t) => {
+                {turns.filter((t) => t < luck(l)).map((t) => {
                   const turn = turnAt(l, t);
                   return (
                     <div key={t} className={cls("wk-tc", turn !== null && turn.signs.length === 0 && "wk-nowt")}>
@@ -135,13 +159,19 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
                     </div>
                   );
                 })}
+                {luck(l) <= n && (
+                  <div className="wk-tc wk-tl" style={{ gridColumn: `${luck(l) + 1} / -1` }}>
+                    <i>{l.course.then!.line}</i>
+                    <Picks of={l.course.then!.moves} />
+                  </div>
+                )}
               </div>
             );
           })}
           {told && (
             <div className="wk-tsum">
               <span>If you stop none of it</span>
-              {sum.map((s, i) => (
+              {sum.slice(0, sure).map((s, i) => (
                 <b key={i}>
                   {s.takes > 0 ? s.takes : s.other > 0 ? "" : "–"}
                   {s.other > 0 && (
@@ -162,15 +192,7 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
             {picked.length > 1 && <b>{entry(w, "e", l.row.foe)?.name}: </b>}
             {l.course.then!.line}
           </p>
-          <ul>
-            {l.course.then!.moves.map((m, j) => (
-              <li key={j}>
-                <TurnSigns turn={m} at />
-                {m.name !== undefined && <span>{m.name}</span>}
-                {m.chance !== undefined && <b>{pct(m.chance)}%</b>}
-              </li>
-            ))}
-          </ul>
+          <Picks of={l.course.then!.moves} />
         </div>
       ))}
     </>

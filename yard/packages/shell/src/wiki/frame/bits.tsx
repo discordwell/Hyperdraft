@@ -6,7 +6,6 @@ import type { CSSProperties, ReactNode } from "react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { Address, AnyEntry, Marked, Pic as PicKey, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
 import { bare, runs } from "../../../../wiki/src/entries.ts";
-import { ROOM } from "../room.ts";
 import { Sign as FrameSign } from "../signs.tsx";
 import { addressOf, cap, entry, everywhere, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
 import { reading, useFrame, useReading } from "./state.ts";
@@ -248,8 +247,8 @@ export function listWide(leaf: number, list: number, pairs = false): number {
 const BAR = { desk: 18, phone: 0 } as const;
 /** The width a list of cards has on a page of the wiki. */
 export const useListWide = (pairs = false): number => {
-  const { box, form } = useFrame(), r = ROOM[form];
-  return listWide(box.w - r.rail - 2 * r.gut - BAR[form], CARD_W[form].list, pairs);
+  const { leaf, form } = useFrame();
+  return listWide(leaf - BAR[form], CARD_W[form].list, pairs);
 };
 
 /** Cards beside each other, over as many rows as they need. */

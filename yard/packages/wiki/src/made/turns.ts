@@ -211,7 +211,7 @@ export function rowsOf(game: Game, caseId: string, read: Reader, seeds: readonly
     const [easy, h] = [course(regular, r.foe, k)!, course(hard, r.foe, k)];
     return { foe: r.foe, ...(r.from > 1 ? { from: r.from } : {}), regular: easy, ...(h === null || same(h, easy) ? {} : { hard: h }) };
   });
-  const more = numbered(hard[0]!).filter(([r, k]) => course(regular, r.foe, k) === null).map(([r, k]): FightRow => ({ foe: r.foe, ...(r.from > 1 ? { from: r.from } : {}), when: "Only on Hard", regular: course(hard, r.foe, k)! }));
+  const more = numbered(hard[0]!).filter(([r, k]) => course(regular, r.foe, k) === null).map(([r, k]): FightRow => ({ foe: r.foe, from: r.from, when: "Only on Hard", regular: course(hard, r.foe, k)! }));
   return foldAgain([...rows, ...more]);
 }
 
