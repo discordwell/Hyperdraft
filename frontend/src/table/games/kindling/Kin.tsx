@@ -2,7 +2,7 @@
 import type { CSSProperties } from 'react';
 import { Place, Thing, useArrival, usePlay } from '../../kit';
 import type { Who } from '../../types';
-import { measure, paper, shadow, turned } from './figures';
+import { measure, outline, paper, shadow, turned } from './figures';
 import { Mouth, useHalves } from './Halves';
 import { LEAST, at, least, u, usePlan } from './layout';
 import { Picture } from './Picture';
@@ -107,12 +107,15 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
       onPointerEnter={(e) => { halves.comes('body'); if (e.pointerType === 'mouse') onPoint?.(id, e); }} onPointerLeave={(e) => { halves.comes(null); if (e.pointerType === 'mouse') onPoint?.(null, e); }}
       style={{ width: u(h * m.r), height: vast ? `calc(${gap} + ${u(h - cut)})` : u(h) }}
     >
+      {/* Two of the vast overlap where they face each other: a wing is whose it is, and the empty corner of the other's picture is not in its way (2026-12-24). */}
+      {vast && <i className="kin-hit" style={{ clipPath: outline(c.form, turned(c.form, half.faces), (share) => u(h * share)) }} />}
       <i className="kin-foot" />
       {!front && grows && <i className="kin-looms" data-turned={turned(grows.form, half.faces) ? '' : undefined}
         style={{ width: u(h * 1.5 * (measure(grows.form).shadow?.r ?? 1)), height: u(h * 1.5), WebkitMaskImage: `url(${shadow(grows.form)})`, maskImage: `url(${shadow(grows.form)})` }} />}
       {vast ? <span className="kin-behind" style={{ height: u(h - cut) }}>{figure}</span> : figure}
       {struck && <span className="kin-blow" style={{ '--s': u(num * 1.5) } as CSSProperties}><Burst /><b>{health - left}</b></span>}
-      <span className="kin-cups" data-rows={rows} style={{ ...(front ? off(...plan.cups) : under(0, least(plan.under.cups, LEAST.cups))), width: u(room), '--c': u(cup) } as CSSProperties}>
+      {/* They hang below where one feeds it (`Mouth`), and the light of them below that: with a card over them they are no part of the creature, or there it would be played and not fed (2026-12-24). */}
+      <span className="kin-cups" data-rows={rows} style={{ ...(front ? off(...plan.cups) : under(0, least(plan.under.cups, LEAST.cups))), width: u(room), '--c': u(cup), pointerEvents: eats || halves.full ? 'none' : undefined } as CSSProperties}>
         {cups.map((l, i) => <Cup key={i} of={l.of} state={l.state} empty={l.state === 'asked'} />)}
       </span>
       <Life id={id} who={who} out={c.candles_if_it_falls ?? 1} ghost={ghost} health={health} left={left} most={most} falls={falls}
@@ -143,7 +146,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
     <Place name={own && !eats ? `mouth_${id}` : undefined} theirs={who === 'foe' ? `mouth_${id}` : undefined} exact className="kin-spot" data-front={front ? '' : undefined}
       data-size={size} data-glows={doing === 'feed' || (doing === 'play' && halves.meant) ? 'on' : eats || halves.meant || also === 'lay' ? '' : undefined} style={{ ...at(plan, point), '--h': u(h) } as CSSProperties}>
       {body}
-      {own && <Mouth id={id} halves={halves} lower={part} whole={[h, part[1], Math.max(h * m.r, part[2])]} />}
+      {own && <Mouth id={id} halves={halves} lower={part} whole={[vast ? h - cut + half.front[1] - half.edge : h, part[1], Math.max(h * m.r, part[2])]} />}
     </Place>
   );
 }
