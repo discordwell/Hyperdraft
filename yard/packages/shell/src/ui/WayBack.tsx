@@ -18,8 +18,10 @@ const REST_MS = 120, OFF_MS = 160;
 /** The room between the list and the button, and to the page's edge, design px; the list's width, its inner edge and a line's least height. */
 const GAP = 6, EDGE = 8, WIDE = { desk: 320, phone: 264 } as const, PAD = 6, TALL = { desk: 30, phone: PHONE.tap } as const;
 
-/** The most a list takes of a room this high: it ends in the middle of a line, which says that there are more below. */
-const most = (room: number, tall: number): number => PAD + (Math.floor((room - PAD) / tall - 0.5) + 0.5) * tall;
+/** The share of a line that shows at the end of a list too long for its room, its words cut through: so one sees that there are more below. */
+const CUT = 0.65;
+/** The most a list takes of a room this high. */
+const most = (room: number, tall: number): number => PAD + (Math.floor((room - PAD) / tall - CUT) + CUT) * tall;
 
 /** Where the list stands: up from a button in the page's lower half, down from one above, its side at the button's. */
 function placed(box: DesignBox, by: HTMLElement | null): CSSProperties {
