@@ -10,8 +10,10 @@ import type { Settings as SettingsT, Volumes } from "../shared/session/save.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import { useFrameNow } from "../shared/layout/phone.ts";
+import { useCornerRoom } from "../shared/ui/Corner.tsx";
 import { Sheet } from "../shared/ui/Drawer.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { openWiki } from "../shared/wiki/store.ts";
 import { startLessons } from "./teach/course.ts";
 import NAVY from "./pocket/navy.webp";
 import PAPER from "./pocket/paper.webp";
@@ -123,6 +125,8 @@ export function Settings() {
   const inRun = snap.obs !== null && snap.mode === "run";
   const phone = frame?.form === "phone";
   const k = frame === null || phone ? 1 : Math.min(frame.size.h, 900) / SHEET.of;
+  // The corner's signs lie over its binding, the menu's own among them: the press that let the pad down draws it up.
+  const corner = useCornerRoom();
   const lesson = useTip({ page: null, title: "TUTORIAL", line: `Six turns that show you how to play, in about three minutes.${inRun ? " Your run waits where it is." : ""}` });
   const title = useTip({ page: null, title: "TITLE", line: "The run is saved after every action. CONTINUE on the title returns to this moment." });
   const at: CSSProperties = phone ? {} : { width: SHEET.w, height: SHEET.h, right: 40 * k, transform: `scale(${k})` };
@@ -132,7 +136,7 @@ export function Settings() {
         <i className="pad-under" />
         <i className="pad-under" data-second="true" />
         <i className="pad-paper" style={{ backgroundImage: `url(${PAPER})` }} />
-        <div className="pad-top" style={{ backgroundImage: `url(${NAVY})` }}>
+        <div className="pad-top" style={{ backgroundImage: `url(${NAVY})`, ...(corner === null ? {} : { paddingRight: `calc((${corner} - ${phone ? 0 : 40 * k}px) / ${k} + 8px)` }) }}>
           <i className="pad-tack" style={{ backgroundImage: `url(${TACK})` }} />
           <h2>SETTINGS</h2>
           <button type="button" onClick={() => store.openDrawer(null)} aria-label="Close">
@@ -194,9 +198,14 @@ export function Settings() {
                 TUTORIAL
               </button>
             )}
-            <a href={skin.wikiHref} target="_blank" rel="noreferrer">
+            <button type="button" data-control="wiki" onClick={() => openWiki("/how")}>
               THE WIKI
-            </a>
+            </button>
+            {!phone && snap.obs !== null && (
+              <button type="button" data-control="keys" onClick={() => store.openDrawer("help")}>
+                KEYS
+              </button>
+            )}
             {snap.obs !== null && (
               <button type="button" data-control="to-title" {...(inRun ? title : {})} onClick={() => store.toTitle()}>
                 TITLE

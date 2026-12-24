@@ -3,46 +3,42 @@
 // END TURN forecast closes when the turn ends under a resting pointer.
 
 import { expect, test } from "@playwright/test";
+import type { CardId } from "@yard/core";
+import { noir } from "@yard/content-noir";
 import { waitIdle } from "../../e2e/drive.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
 
 const S1 = { newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } } as const;
 
-async function opens(page: import("@playwright/test").Page, href: string): Promise<number> {
-  return page.evaluate((h) => fetch(new URL(h, location.href)).then((r) => r.status), href);
-}
-
 // Regression (2026-12-03): the build left the wiki out, so the title's WIKI button and every inspect panel's wiki link opened a 404.
-// Those open the wiki inside the game now (shared/wiki/Panel.tsx), whose pages are the file beside the site; Settings
-// keeps the way to the whole wiki.
-test("every way to the wiki opens a page of it inside the game, and the whole wiki stands beside the site", async ({ page }) => {
+// Those open the wiki over the page he is on (shared/wiki/Frame.tsx), and so does its address beside the site.
+test("every way to the wiki opens a page of it over the game", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   const wiki = page.locator("[data-region=wiki]");
-  const opened = async (id: string) => {
-    await expect(wiki.locator(`[data-wiki-page="${id}"]`)).toBeVisible();
-    await expect(wiki).not.toContainText("No page for that here.");
+  const opened = async (head: string) => {
+    await expect(wiki.locator(".wk-leaf")).toContainText(head);
     await page.keyboard.press("Escape");
     await expect(wiki).toHaveCount(0);
   };
   await page.locator("[data-control=wiki]").click();
-  await opened("index");
+  await opened("How to play");
   await page.locator("[data-control=settings]").click();
-  const href = await page.locator("[data-region=drawer-settings] a[target=_blank]").first().getAttribute("href");
-  expect(await opens(page, href!), href!).toBe(200);
+  await page.locator("[data-region=drawer-settings] [data-control=wiki]").click();
+  await opened("How to play");
   await page.keyboard.press("Escape");
   await hooks(page, (y) => y.load({ newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }));
   // The Ragpicker's panel, then a card's held explanation, a click inside it.
   await page.locator("[data-enemy-uid]").first().click();
   await page.locator("[data-region=inspect] [data-inspect-wiki]").click();
-  await opened("e:ragpicker");
+  await opened("Ragpicker");
   await page.keyboard.press("Escape");
   await page.locator("[data-hand-uid] [data-select]").first().click({ button: "right" });
   const held = page.locator("[data-explain='1'][data-pinned]");
   const card = (await held.locator("[data-explain-card]").getAttribute("data-explain-card"))!;
   await held.locator("[data-tip-wiki]").click();
-  await opened(`c:${card}`);
+  await opened(noir.content.cards[card as CardId]!.name);
   expect(errors).toEqual([]);
 });
 

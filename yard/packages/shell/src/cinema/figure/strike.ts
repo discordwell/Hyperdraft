@@ -5,6 +5,7 @@
 
 import * as THREE from "three";
 import type { Aimed, Told } from "../../stage/director.ts";
+import { shaken } from "../../stage/weight.ts";
 import type { Blow, Borne, Foot, Hand, Pose, Sinks } from "./blows.ts";
 import { BLOWS, SEEN } from "./blows.ts";
 import type { Fallen } from "./falls.ts";
@@ -176,8 +177,8 @@ export type Struck = {
   rests(limp: number, props: number, through: ReadonlyMap<string, number>): void;
   /** Has the hand that holds what is on a hinge go with it as he only stands, and what he bears stand where it stands. `out`: how far he holds that out for what is in it to be seen, 0 to 1. */
   holdsOn(out: number): void;
-  /** His feet as a stride has them, where he has knees. */
-  readonly steps: ((stride: Stride) => void) | null;
+  /** His feet as a stride has them, where he has knees. `lands`: sets all of him down on them, before what he bears is placed. */
+  readonly steps: ((stride: Stride, lands: () => void) => void) | null;
   /** Where a blow ends as he stands in it now: which corner of him that is, how far ahead of his own place, in the figure's units, and how high over his ground, in his heights; null for one that ends nowhere. */
   ends(blow: Blow): End | null;
   /** Has him bring a blow so much higher from now on, in his heights, than its row has it. */
@@ -628,7 +629,7 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     }
     // The foot he pushed off with stays where it stood as he set out, and both where they stand from the blow on, however the stage carries him.
     const behind = blow.drawn.back.ahead - went * (1 - (blow.drags ?? 0)), stays = (p: Pose): Pose => ({ ...p, back: { ...p.back, ahead: behind - gone }, front: { ...p.front, ahead: p.front.ahead - gone } });
-    const u = at * 2 - 1, sinks = blow.gives === undefined ? 1 - (1 - held) ** 2 : soft(part(held, GIVEN, 1)), sank = sunk(sunk(blow.lands, blow.hangs, sinks * (1 - off)), THROWN, off);
+    const u = at * 2 - 1, sinks = blow.shakes === true ? shaken(held) : blow.gives === undefined ? 1 - (1 - held) ** 2 : soft(part(held, GIVEN, 1)), sank = sunk(sunk(blow.lands, blow.hangs, sinks * (1 - off)), THROWN, off);
     const lands = blow.gives === undefined ? sank : { ...sank, other: between(sank, { ...sank, other: blow.gives.fetches }, () => sinks).other }, to = stays(lifted(blow, lands, lifts.get(blow) ?? 0));
     if (left >= 1) return { pose: between(blow.drawn, to, (name) => (name === "hand" || name === "holds" ? part(u, ...STRIKES[name]) ** 1.6 : soft(part(u, ...STRIKES[name])))), on: 1, slid: (blow.slides ?? 0) * soft(part(u, 0.4, 1)) };
     const g = 1 - left, home = between(to, rest, (name) => soft(part(g, ...GATHERS[name])));
@@ -650,7 +651,8 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
   };
   const ENDS = { weapon: /^$/, head: /^crown/, hands: /^(fist|curl|thumb|weapon-hold|weapon-arm)/, borne: is.bears === null ? /^$/ : new RegExp(`^${is.bears}`), foot: /^(shoe|leg|shin)/ } as const;
   return {
-    strikes(blow, swing, legs, ready = UNREADY) {
+    strikes(blow, told, legs, ready = UNREADY) {
+      const swing = blow.looses === true ? { ...told, at: Math.min(1, 2 * told.at) } : told;
       const { pose: p, on, slid } = poseAt(blow, swing, ready);
       settle(root);
       const { held = 0, left } = swing, given = blow.gives === undefined || swing.at < 1 ? null : boneOf(blow.gives.thing);
@@ -722,13 +724,15 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
       reaches(both, at, angleOf(at.clone().sub(shoulderOf(both))));
       fistGoes(both.limb);
     },
-    steps: board === null && legs.length === 2 && legs.every((leg) => leg.as === "bends") ? (stride) => {
+    steps: board === null && legs.length === 2 && legs.every((leg) => leg.as === "bends") ? (stride, lands) => {
       settle(root);
       legs.forEach((leg, i) => {
         if (leg.as !== "bends") return;
         const hip = standsOf(leg.limb.bones[0], root).at, long = hip.y - ground, swings = stride.legs[i]!, ahead = lerp(footAt(leg).x * toward, hip.x * toward + 0.9 * long * Math.sin(swings), Math.min(1, stride.on));
         treads(leg, { ahead: ahead / tall, up: stride.lifts[i]! * 0.09 + stands.get(leg)! * (1 - Math.min(1, stride.on)), heel: Math.max(0, -deg(swings)) * 0.9 }, round.rotation.y, hip.z * 1.1);
       });
+      lands();
+      settle(root);
       if (borne === null) return;
       const on = Math.min(1, stride.on);
       goesWith = { ahead: 0, up: BORNE.up * on, tips: BORNE.tips * on + BORNE.sways * Math.sin(stride.legs[0]! - stride.legs[1]!) * on };

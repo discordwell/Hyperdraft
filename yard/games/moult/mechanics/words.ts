@@ -27,7 +27,7 @@ import type { Amount, CardDef, CardFace, CardNow, CardUid, DelayedEffect, Effect
 import { cloneState, createLog, defOf, encSim, evalAmount, evalCount, legalActions, mechHitBonus, observe, partsNow, step } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
-import { NOBODY, asHeld, asPaid, fightOf, shellPrice, strikes } from "./moult.ts";
+import { NOBODY, asHeld, asPaid, fightOf, keepsOver, shellPrice, strikes } from "./moult.ts";
 
 /** The fight as a place's words begin, and what is played there. */
 type Now = { readonly es: EncSim; readonly ctx: EffectCtx };
@@ -205,7 +205,8 @@ function land(op: Op, now: Now, n: number, before: Effect): number {
   if (ev === "wear" || ev === "wearKeep") return Math.min(count(now, "cast"), count(now, "room"));
   if (ev !== null && MIGHTY.has(ev)) return strikes(now.es, now.ctx.source, n, true);
   if (ev !== null && HELD.has(ev)) return asHeld(now.es, () => strikes(now.es, now.ctx.source, n, true));
-  return op.op === "block" ? Math.min(n, count(now, "room")) : n;
+  // What she has no room for is worth something with Keep the Scraps: a Plate on a full shell said 0 and put 7 before her.
+  return op.op === "block" ? (keepsOver(now.es) ? n : Math.min(n, count(now, "room"))) : n;
 }
 const count = (now: Now, of: CountOf): number => evalCount(now.es, { count: "mech", id: MOULT, of }, now.ctx);
 
