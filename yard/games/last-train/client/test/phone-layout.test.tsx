@@ -7,10 +7,12 @@
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/phone-layout.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
+import { TABLE, spotUnder } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
+import { stageDrop } from "../held.ts";
 import { ROOMS } from "../../content/fights.ts";
 import type { FightKey } from "../../content/keys.ts";
 import { fight } from "../../content/keys.ts";
@@ -227,6 +229,19 @@ describe("the fight on a phone", () => {
         if (lands === null || lands.startsWith("flatcar")) faults.push(`${size.w}x${size.h} ${name}: the stage's aim lands on ${lands}`);
       }
     expect(faults.slice(0, 40)).toEqual([]);
+  });
+
+  // Regression (a player's look by finger, 2026-12-24): the ground reached down over the counters to the tabs, so a card
+  // pulled up a little and let go beside them was played.
+  it("plays no card let go beside the counters, and leaves it the ground over them", () => {
+    for (const size of PHONE_GRID) {
+      const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [] }, aspectOf);
+      const ground = stageDrop(l), spots = [{ id: TABLE, name: TABLE, rect: ground, says: "", exact: false, does: { t: "play", key: "play" as ActionKey } }] as const;
+      const over = (y: number): string | null => spotUnder(spots, l.hand, ground, l.counters.x + l.counters.w + 30, y);
+      expect([size, over(l.counters.y + l.phone.piles[2].h / 2)]).toEqual([size, null]);
+      expect([size, over(l.counters.y - 10)]).toEqual([size, TABLE]);
+      expect(ground.h).toBeGreaterThan(100);
+    }
   });
 
   it("keeps the lever in the bottom right corner and the hand along the bottom, under the thumbs", () => {
