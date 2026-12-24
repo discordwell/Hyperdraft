@@ -32,8 +32,11 @@ function play(shown: readonly number[], g: Gesture): string {
       lifted = null;
     } else if (d !== null) {
       const uid = Number(d[1]);
+      // A phone's two rows show it on the lifted card alone; a press on it puts the card down.
+      if (lifted !== uid) throw new Error(`the switch of ${uid} may not be in sight`);
       if (out.has(uid)) out.delete(uid);
       else out.add(uid);
+      lifted = null;
     } else if (s.at.startsWith(sortSel.done)) sent = sortKey(order, out);
     else throw new Error(`no part of the look is ${s.at}`);
   }
@@ -58,11 +61,19 @@ describe("the shared look, its pure part", () => {
 
   // The owner, 2026-12-24, of every game in which something is carried: "The thing's own middle decides the place", and "Let go anywhere else, it goes home".
   it("a card dragged is over the place its middle is over, the end ones a little past their edge, and over none clear of the row", () => {
-    const row = { n: 3, pitch: 150, w: 120, h: 170 };
+    const row = { n: 3, across: 3, pitch: 150, down: 0, w: 120, h: 170 };
     expect([0, 70, 80, 220, 230, 300].map((dx) => placeOver(row, 0, dx, 0))).toEqual([0, 0, 1, 1, 2, 2]);
     expect([-70, -80, 0, 80].map((dx) => placeOver(row, 1, dx, 20))).toEqual([1, 0, 1, 2]);
     expect([0, 110, 125].map((dx) => placeOver(row, 2, dx, 0))).toEqual([2, 2, null]);
     expect([0, -140, 140, -150, 150].map((dy) => placeOver(row, 1, 0, dy))).toEqual([1, 1, 1, null, null]);
+  });
+
+  it("in two rows it is over the nearest place of either, the second row's after the first's, and past the last card over that one", () => {
+    const two = { n: 7, across: 4, pitch: 100, down: 180, w: 80, h: 110 };
+    // From the second card: the one under it, the one before that, over the gap to the nearer row, and past both rows.
+    expect([[0, 180], [-100, 180], [0, 80], [0, 100], [0, -90], [0, -100], [0, 270], [0, 280]].map(([dx, dy]) => placeOver(two, 1, dx!, dy!))).toEqual([5, 4, 1, 5, 1, null, 5, null]);
+    // The second row's fourth place has no card.
+    expect([placeOver(two, 1, 200, 180), placeOver(two, 6, 100, 0), placeOver(two, 6, 100, -180)]).toEqual([6, 6, 3]);
   });
 
   it("answers with the kept cards front first, as core's key, and reads such a key back", () => {
