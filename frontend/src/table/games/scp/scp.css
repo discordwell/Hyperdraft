@@ -265,6 +265,35 @@
 .scp-hand .t-hand-card { border-radius: 5px; }
 .scp-hand .t-hand-card:is([data-held=drag], [data-held=click]) { pointer-events: none; } /* it stands up into the lowest doors, and one of them may be what it is aimed at */
 .scp-hand .t-hand-card[data-can=use]::after { display: none; }
+/* what a card holds out to you, one low row over your lowered hand (`Offers`). Each takes the pointer with its own strip alone, so that the one that is up hides no other */
+.scp-hand .t-hand { transition: translate .22s cubic-bezier(.3, .7, .2, 1); }
+.scp-hand[data-low] .t-hand { translate: 0 calc(var(--t-card-w) * .92); }
+.scp[data-phone] .scp-hand[data-low] .t-hand { translate: 0 calc(var(--t-card-w) * 1.14); }
+.scp-offers { position: absolute; z-index: 40; pointer-events: none; animation: scp-in .16s backwards; }
+.scp-offers[data-gone] { opacity: 0; translate: 0 calc(16 * var(--u)); transition: opacity .16s, translate .18s ease-in; }
+.scp-offered { position: relative; height: calc(var(--card) * 1.4); }
+.scp-offer { position: absolute; top: 0; width: var(--card); height: 100%; }
+.scp-offer:hover, .scp-offer:has([data-aimed]) { z-index: 1; }
+.scp-offer > i { position: absolute; inset: 0; }
+.scp .scp-take { display: block; position: relative; width: var(--strip); height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; pointer-events: auto; }
+.scp-offers[data-gone] .scp-take { pointer-events: none; }
+.scp-offer .scp-card { width: var(--card); transform-origin: var(--along) 0; transition: transform .14s cubic-bezier(.25, 1.35, .45, 1); } /* it grows down over the hand: over it stand the words, or on a phone the buttons */
+.scp-offer .scp-card-in { box-shadow: 0 0 0 calc(2.5 * var(--u)) var(--tape), 0 calc(5 * var(--u)) calc(12 * var(--u)) rgb(0 0 0 / .45); }
+.scp-take > .scp-tape { position: absolute; z-index: 2; left: calc(var(--card) / 2); bottom: calc(-43 * var(--u)); translate: -50% 0; padding: .5em .9em .44em; opacity: 0; font-size: max(11px, calc(19 * var(--u))); pointer-events: none; }
+.scp-take > .t-again-word { display: none; }
+.scp-offer em { position: absolute; z-index: 2; left: 0; top: calc(var(--card) * .28); padding: .16em .36em .08em; border-radius: calc(4 * var(--u)); background: #26241c; color: #f7e26a; font: 700 calc(21 * var(--u)) / 1 var(--t-display); pointer-events: none; }
+.scp-take[data-aimed] > .scp-card { transform: translateY(calc(-6 * var(--u))) scale(1.16); }
+.scp-take[data-aimed] > .scp-tape { opacity: 1; }
+.scp-offers-by { position: absolute; left: calc(50% - 27 * var(--u)); bottom: calc(100% + 9 * var(--u)); translate: -50% 0; display: flex; align-items: center; gap: calc(10 * var(--u)); padding: calc(5 * var(--u)) calc(16 * var(--u)) calc(5 * var(--u)) calc(9 * var(--u)); white-space: nowrap; pointer-events: auto; }
+.scp-offers-by > span { width: calc(27 * var(--u)); }
+.scp-offers-by > b { font: 700 max(11px, calc(20 * var(--u))) / 1.1 var(--t-display); }
+/* under a finger it is larger, and the words stand by the pile the cards came from */
+.scp[data-phone] .scp-take[data-aimed] > .scp-card { transform: translateY(calc(-3 * var(--u))) scale(1.42); }
+.scp[data-phone] .scp-take > .scp-tape { bottom: auto; top: calc(38 * var(--u)); padding: .7em 1em .62em; font-size: calc(13 * var(--u)); }
+.scp[data-phone] .scp-offer em { font-size: calc(14 * var(--u)); }
+.scp[data-phone] .scp-offers-by { left: calc(111 * var(--u)); bottom: calc(100% + 5 * var(--u)); width: calc(109 * var(--u)); height: calc(45 * var(--u)); box-sizing: border-box; translate: none; gap: calc(6 * var(--u)); padding: 0 calc(7 * var(--u)); white-space: normal; }
+.scp[data-phone] .scp-offers-by > span { flex: none; width: calc(22 * var(--u)); }
+.scp[data-phone] .scp-offers-by > b { font-size: calc(13.5 * var(--u)); text-wrap: balance; }
 .scp-water { position: absolute; left: calc(-900 * var(--u)); width: calc(3600 * var(--u)); height: calc(3 * var(--u)); margin-top: calc(-1.5 * var(--u)); background: linear-gradient(90deg, rgb(150 215 215 / .3), rgb(190 235 235 / .6) 45%, rgb(150 215 215 / .3)); pointer-events: none; }
 .scp-hand .t-hand-card:not([data-can]) { filter: brightness(.7); }
 .scp-hand .t-hand-card[data-can=no]:not([data-raised], [data-held]) .scp-card-in { background: #aaa79e; color: #1b1a14; } /* the card is dim, its price is not: that is what is missing */
