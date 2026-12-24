@@ -348,7 +348,7 @@ function playTrick(es: EncSim, s: FallState, uid: number, named: Named, cause: C
 export function castTrick(es: EncSim, s: FallState, uid: number, o: { readonly times: number; readonly cause: Cause }): void {
   const card = cardByUid(es, uid);
   if (card === null) return;
-  happens(es, s, uid, NOTHING_NAMED, { by: "card", key: card.key, id: uid }, o.times);
+  happens(es, s, uid, ITSELF, { by: "card", key: card.key, id: uid }, o.times);
   if (lies(es, uid, s) === "floor" && !s.kept.some((k) => k.card === uid)) moveCard(es, s, uid, "spent");
 }
 
@@ -382,7 +382,7 @@ export function runLine(es: EncSim, s: FallState, line: CardLine, me: CardRef | 
   oneThing(es, s, () => {
     const c = new Ctx(es, s, cause);
     c.me = me;
-    [c.aim, c.aims, c.picked] = namedNow(es, s, named);
+    [c.aim, c.aims, c.picked] = namedNow(es, s, named === ITSELF ? pickedAlone(es, s, me) : named);
     if (c.aim === null && line.aimFor !== null) c.aim = itself(es, s, line, me);
     if (line.cond === null || line.cond(c)) line.run!(c);
   });
@@ -420,6 +420,27 @@ function itself(es: EncSim, s: FallState, line: CardLine, me: CardRef | Follower
   return line.aimFor === "sinks" ? smallest(es, s, but) : biggest(es, s, but);
 }
 
+/** What a card names that nobody played: it was set aside, or a follower lets it out. Where it asks for several it picks them itself (`pickedAlone`). */
+const ITSELF: Named = { aim: null, aims: [], picked: 0 };
+/**
+ * Of a card that asks for several and plays itself: as few as it may take, one at least, each picked as the rule `aim` has it.
+ * Regression (played on the Mac, 2026-12-24): One Body, Quake and their like took nobody, did nothing and were spent.
+ */
+function pickedAlone(es: EncSim, s: FallState, me: CardRef | Follower): Named {
+  const card = isFollower(me) ? null : cardByUid(es, me.uid);
+  const ask = card === null ? undefined : faceAt(card.data, card.tier).ask;
+  if (ask === undefined || ask.most === 1) return NOTHING_NAMED;
+  const n = Math.max(1, ask.least), bySize = [...s.followers].sort((a, b) => sizeOf(es, s, b) - sizeOf(es, s, a) || a.joined - b.joined);
+  const sinks = card !== null && wordsOf(es.game, card.key, card.tier).on.cast?.some((l) => l.calls.has("down")) === true;
+  const of: readonly (Follower | CardRef)[] =
+    ask.of === "mine" ? (sinks ? bySize.reverse() : bySize)
+    : ask.of === "sources" ? s.sources.map((x) => ({ uid: x.card }))
+    : ask.of === "hand" ? [...handOf(es)].sort((a, b) => missed(es, s, a) - missed(es, s, b)).map((uid) => ({ uid }))
+    : [];
+  const aims = of.slice(0, n);
+  return aims.length < n ? NOTHING_NAMED : { aim: aims[0]!, aims, picked: aims.length };
+}
+
 /** As her turn starts: the cards set aside whose wait is over are played, and what a keepsake has kept comes back to her hand. */
 export function playAside(es: EncSim, s: FallState): void {
   for (const a of s.aside.filter((x) => x.turn <= es.enc.turn)) {
@@ -434,7 +455,7 @@ export function playAside(es: EncSim, s: FallState): void {
     if (card.data.kind === "follower") oneThing(es, s, () => void join(es, s, { card: a.card }, { cause }));
     else if (card.data.kind === "source") lay(es, s, a.card, cause);
     else {
-      playTrick(es, s, a.card, NOTHING_NAMED, cause);
+      playTrick(es, s, a.card, ITSELF, cause);
       if (lies(es, a.card, s) === "floor" && !s.kept.some((k) => k.card === a.card)) moveCard(es, s, a.card, "spent");
     }
   }

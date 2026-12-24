@@ -116,6 +116,10 @@ function count(s: FallState, ev: Ev, body: Body | null): void {
       return countTurn(l, "joined");
     case "lifted":
       return countTurn(l, "lifted");
+    case "sourcesinks":
+      countTurn(l, "sunkany");
+      countFight(l, "sourcessunk");
+      return countFight(l, "allsunk");
     case "sinks":
       countTurn(l, "sunkany");
       countFight(l, "allsunk");
@@ -185,19 +189,21 @@ function gather(es: EncSim, s: FallState, ev: Ev, x: Told, into: Item[]): void {
       into.push({ line, me, cause, n: ev.n, it, sub, foe, blocked: ev.blocked === true, raked: ev.raked === true, named: body !== null && me === body ? (x.named ?? null) : null, from: ev.cause, own: f !== null && body !== null && isFollower(body) && (f === body || topOf(s, f) === topOf(s, body)) });
     }
   };
-  for (const k of s.kept) add(keptWords(es, k).on[what], "keep", k, null, { by: "card", key: k.key, id: k.card });
+  // A source that sinks is something that sinks, for whoever waits for anything to.
+  const heard = (on: CardOn): readonly CardLine[] | undefined => (ev.what !== "sourcesinks" ? on[what] : [...(on.sourcesinks ?? []), ...(on.sinks ?? []).filter((l) => l.whom === "any")]);
+  for (const k of s.kept) add(heard(keptWords(es, k).on), "keep", k, null, { by: "card", key: k.key, id: k.card });
   // One that is gone (it sank, it left) answers in its own place among the others.
   let own = body !== null && isFollower(body) && !stands(s, body) ? body : null;
   for (const f of allMine(s)) {
     if (own !== null && own.joined < topOf(s, f).joined) {
-      add(wordsNow(es, own).on[what], "floor", own, own, causeOf(own));
+      add(heard(wordsNow(es, own).on), "floor", own, own, causeOf(own));
       own = null;
     }
-    const on = wordsNow(es, f).on[what];
+    const on = heard(wordsNow(es, f).on);
     if (on !== undefined) add(on, "floor", f, f, causeOf(f));
   }
-  if (own !== null) add(wordsNow(es, own).on[what], "floor", own, own, causeOf(own));
-  for (const w of keepsakeWords(es.game, es.run)) add(w.on[what], "floor", null, null, { by: "keepsake", key: w.key });
+  if (own !== null) add(heard(wordsNow(es, own).on), "floor", own, own, causeOf(own));
+  for (const w of keepsakeWords(es.game, es.run)) add(heard(w.on), "floor", null, null, { by: "keepsake", key: w.key });
   if (FROM_PILES.has(ev.what)) fromPiles(es, s, ev.what, (uid, words, spent, held) => {
     const cause: Cause = { by: "card", key: words.key, id: uid };
     const me: CardRef = { uid };

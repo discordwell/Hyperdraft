@@ -68,9 +68,6 @@ export function unlay(es: EncSim, s: FallState, card: number, to: "spent" | "han
   moveCard(es, s, card, to, cause);
   const who = { c: card };
   tell(es, s, FALL_EV.unlay, card, { who, cause });
-  if (to === "spent") {
-    countFight(s.ledger, "sourcessunk");
-    happen(es, s, { what: "sourcesinks", who, n: 1, cause });
-  }
+  if (to === "spent") happen(es, s, { what: "sourcesinks", who, n: 1, cause });
   return true;
 }

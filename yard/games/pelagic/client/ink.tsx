@@ -121,7 +121,7 @@ function InkCardGoes(props: { readonly it: Wrung; readonly face: CardFace; reado
   }, []);
   return (
     <div ref={el} aria-hidden="true" data-ink-card={it.card} style={{ position: "absolute", left: slot.x, top: slot.y, width: slot.w, height: slot.h, zIndex: "var(--z-flight)", pointerEvents: "none" }}>
-      <Card face={props.face} w={slot.w} h={slot.h} playable kindWord={false} brief={props.phone ? true : "cut"} />
+      <Card face={props.face} w={slot.w} h={slot.h} playable kindWord={false} brief />
     </div>
   );
 }
@@ -179,7 +179,7 @@ function CardGoesHome(props: { readonly it: Home; readonly phone: boolean; reado
   }, []);
   return (
     <div ref={el} aria-hidden="true" data-goes-home={it.card} style={{ position: "absolute", left: it.from.x, top: it.from.y, width: it.from.w, height: it.from.h, zIndex: "var(--z-flight)", pointerEvents: "none" }}>
-      <Card face={it.face} w={it.from.w} h={it.from.h} playable kindWord={false} brief={phone ? true : "cut"} />
+      <Card face={it.face} w={it.from.w} h={it.from.h} playable kindWord={false} brief />
     </div>
   );
 }
@@ -415,7 +415,7 @@ export function Ink(props: Props) {
         return face === null ? null : (
           <div key={c.card} data-in-arm={c.card} style={{ position: "absolute", left: stage.x + s.x * u.k - w / 2, top: stage.y + s.y * u.k - h / 2, width: w, height: h, transform: `rotate(${s.rot}rad)`, zIndex: 4 }}>
             <UiButton control={`arm:${c.card}`} label={`${face.title}, in her arm. Press to take it back.`} onClick={() => takeBack(c.card)} style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minWidth: 0, minHeight: 0, textTransform: "none" }}>
-              <Card face={face} w={w} h={h} zone="arms" playable kindWord={false} brief={phone ? true : "cut"} onPointerDown={drag(c.card)} />
+              <Card face={face} w={w} h={h} zone="arms" playable kindWord={false} brief onPointerDown={drag(c.card)} />
             </UiButton>
           </div>
         );
