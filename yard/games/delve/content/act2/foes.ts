@@ -122,6 +122,14 @@ export const FOES_TWO = {
     ],
     order: [3, 0, 1, 2],
   },
+  // The Gas Toad (boss, 2026-12-24): its gas is its rule (mechanics/course/foes/toad.ts), and grows with every turn she
+  // waits, so its own blows are plain ones that never grow. It has no Guard: what the blast would take from it is what it
+  // loses.
+  toad: {
+    name: "Gas Toad", hp: [420, 740], night: false, role: "boss",
+    opener: move("Lick", "reach", hit([8, 12])),
+    moves: [move("Tongue Lash", "reach", hit([12, 18])), move("Slap", "fist", hit([7, 10], 2)), move("Belly Flop", "earth", hit([16, 25]))],
+  },
   // New, 2026-12-18 (A4, story 7.2, The Scaffold: "The Mason's crew is hauling stone up a scaffold"). The crew's
   // hod-carrier shores up the watch beside him (core's gainBlock gives Guard to itself, the foe to its left or a kind),
   // then tips his load of stone onto Wren's walls.

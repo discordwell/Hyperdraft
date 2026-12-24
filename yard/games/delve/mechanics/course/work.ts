@@ -261,6 +261,9 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     if (r.noHits === true || !port.foes().includes(f)) return null;
     const own = amount(f);
     if (own <= 0) return null;
+    // A foe may answer the blow before it lands (course/foes `swings`), and fall to its own answer.
+    if ((opts.block ?? -1) >= 0) port.foesAsk?.swings({ card, block: opts.block!, width: slots[opts.block!]?.width ?? 1 });
+    if (port.over() || !port.foes().includes(f)) return null;
     const lift = own + lifted(card, f, opts);
     const hit = { card, block: opts.block ?? -1, width: slots[opts.block ?? -1]?.width ?? 1, laid: laidNow.has(card), edge: opts.edge === true, amount: lift, ...(opts.sweeps === true ? { sweeps: true as const } : {}) };
     // A foe may stop a hit (2026-12-22, course/foes): a stopped hit does nothing, and nothing rides on it.
@@ -458,7 +461,10 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
       built.lamp = true;
       port.emit("lamped", 1, { card: lamp.card });
     }
-    if (built.lamp === true || isLight(s.data)) lightSet(c, s.uid);
+    if (built.lamp === true || isLight(s.data)) {
+      lightSet(c, s.uid);
+      port.foesAsk?.lights({ card: s.uid, block: b, width: s.width });
+    }
     return built;
   };
 

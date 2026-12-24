@@ -1,0 +1,108 @@
+// The Gas Toad (2026-12-24): the second boss of Act 2. It breathes gas out over her blocks, one more each turn, from the last
+// one towards her. The first card or thing of hers that hits or digs in the gas sets off all of it, and the toad takes twice
+// what she does.
+//
+// When to set it off is the whole fight, so what the blast would do to her and to it stand on the page all the time, and
+// grow together (`FoeState.n`, and twice that). What a card lays before the one that sets it off is up by then: Guard and
+// walls to its left meet the blast. Left alone the gas has every block after four turns, and in the fifth it reaches her
+// and goes off by itself.
+
+import type { FoeState } from "../../types.ts";
+import { lightStands } from "../ops/counts.ts";
+import type { Foe, FoeCtx } from "./foe.ts";
+
+/** What the first block of gas is worth to the blast that strikes her, and how much more each further block is worth than the one before it: Regular, Hard. */
+export const GAS = { first: [4, 6], grows: [1, 2] } as const;
+/** How many times as hard the blast strikes the toad. */
+export const TWICE = 2;
+/** What the blast strikes her for with gas over `blocks` blocks: on Hard 6, 14, 24, 36, 50. */
+export function blastOf(hard: boolean, blocks: number): number {
+  const on = hard ? 1 : 0;
+  return blocks * GAS.first[on] + (GAS.grows[on] * blocks * (blocks - 1)) / 2;
+}
+
+const gasOf = (me: FoeState): readonly number[] => me.gas ?? [];
+
+/** The blocks it can still spread over, the nearest to it first: gas lies over none where a light stands. */
+function clear({ c, data, me }: FoeCtx): number[] {
+  const lit = c.built.filter((b) => b.at >= 0 && lightStands(b, data));
+  return Array.from({ length: c.len }, (_, i) => c.len - 1 - i).filter((b) => !gasOf(me).includes(b) && !lit.some((l) => l.at <= b && b < l.at + l.width));
+}
+
+/** Its gas lies over these blocks now, and all the page reads of it follows. */
+function lies(x: FoeCtx, blocks: readonly number[]): void {
+  const { me } = x;
+  me.gas = [...blocks].sort((a, b) => a - b);
+  me.n = blastOf(x.hard, blocks.length);
+  const [next, ...then] = clear(x);
+  if (next === undefined) delete me.next;
+  else me.next = next;
+  if (next !== undefined && then.length > 0) delete me.due;
+  else if (blocks.length > 0) me.due = next === undefined ? 1 : 2;
+  else delete me.due;
+}
+
+/** All of it goes off: it is gone before the blast strikes, so nothing that answers the blast sets it off again. */
+function goesOff(x: FoeCtx): void {
+  const n = x.me.n ?? 0;
+  lies(x, []);
+  x.blast(TWICE * n, n);
+}
+
+const said = (n: number): string => `${n} from you and ${TWICE * n} from it`;
+const blocksOf = (gas: readonly number[]): string => {
+  const [first, last] = [gas[0]! + 1, gas.at(-1)! + 1];
+  if (gas.length === 1) return `block ${first}`;
+  return last - first + 1 === gas.length ? `blocks ${first} to ${last}` : `blocks ${gas.slice(0, -1).map((b) => b + 1).join(", ")} and ${last}`;
+};
+
+export const toad: Foe = {
+  says: () => "Each turn its gas spreads over one more block. The first card that hits or digs there sets off all of it, and it takes twice what you take.",
+  more: [
+    `The blast strikes you for ${GAS.first[0]} with gas over one block, ${[2, 3, 4, 5].map((k) => blastOf(false, k)).join(", ")} over two, three, four and five. On Hard for ${GAS.first[1]}, then ${[2, 3, 4, 5].map((k) => blastOf(true, k)).join(", ")}.`,
+    "It goes off before the card that set it off does anything. The toad is struck first, and if that fells it you take nothing.",
+    "Your Guard meets the blast, then your walls. Only what has activated by then counts, so lay Guard and walls to the left of the card that sets it off.",
+    "Cards and things that neither hit nor dig are safe in the gas. A wall can stand there, and so can a Cairn.",
+    "A light burns the gas off its own block as it is lit, and no gas spreads over a block where a light stands. Lights beside your blocks change nothing.",
+    "After a blast the air is clear, and the gas starts again at the last block.",
+    "With gas over every block it goes off by itself on the toad's next turn, before its move.",
+    "When it loses its move, the gas does not spread and does not go off by itself. A card can still set it off.",
+  ],
+  has: (me) => {
+    const gas = gasOf(me);
+    if (gas.length === 0) return null;
+    const off = me.due === 1 ? " It goes off by itself this turn." : me.due === 2 ? " It goes off by itself next turn." : "";
+    return `Its gas lies over ${blocksOf(gas)}. Set off now, it takes ${said(me.n ?? 0)}.${off}`;
+  },
+  // Where its gas lies and what it would do is on her own blocks, in the dark as well.
+  seen: true,
+  enters: (x) => lies(x, [x.c.len - 1]),
+  // Her course may have grown, or a light may have gone.
+  readies: (x) => lies(x, gasOf(x.me)),
+  swings: (x, { card, block, width }) => {
+    if (!gasOf(x.me).some((b) => block <= b && b < block + width)) return;
+    x.sign("sparks", { card }, x.me.n);
+    goesOff(x);
+  },
+  lights: (x, { card, block, width }) => {
+    const burnt = gasOf(x.me).filter((b) => block <= b && b < block + width);
+    if (burnt.length === 0) return;
+    lies(x, gasOf(x.me).filter((b) => !burnt.includes(b)));
+    for (const b of burnt) x.sign("burns", { block: b }, undefined, card);
+  },
+  acts: (x) => {
+    // What her Work left of it: a light may have taken the block it was to spread over next.
+    lies(x, gasOf(x.me));
+    if (x.me.due !== 1) return;
+    x.sign("blows", { block: 0 }, x.me.n);
+    goesOff(x);
+    return x.es.enc.outcome !== null || !x.es.enc.enemies.some((e) => e.uid === (x.foe as number));
+  },
+  after: (x) => {
+    const [next] = clear(x);
+    if (next !== undefined) {
+      x.sign("spreads", { block: next });
+      lies(x, [...gasOf(x.me), next]);
+    }
+  },
+};

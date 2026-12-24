@@ -1,0 +1,138 @@
+// The Gas Toad (mechanics/course/foes/toad.ts; 2026-12-24): each turn played as it was shown, on Hard, where the blast
+// strikes her for 6, 14, 24, 36 and 50 and the toad for twice that.
+
+import { describe, expect, it } from "vitest";
+import type { EncSim } from "../../../packages/core/src/index.ts";
+import { fightsIn } from "../content/act2/fights.ts";
+import { game } from "../content/index.ts";
+import { BLINDED, UNDERMINED } from "../content/statuses.ts";
+import { hasOf } from "../mechanics/course/foes/index.ts";
+import { blastOf } from "../mechanics/course/foes/toad.ts";
+import type { CourseState } from "../mechanics/types.ts";
+import { courseIn, edit } from "./helpers/course-fixture.ts";
+import type { FoeFight, FoePut, Row } from "./helpers/foe-fight.ts";
+import { asShown, foeFight, nextTurn, press, stateOfFoe } from "./helpers/foe-fight.ts";
+
+const ROOM = fightsIn("boss").find((f) => f.foes.includes("toad"))!.id;
+const HARD = { hard: true, room: ROOM } as const;
+const FULL = 1000;
+/** Its move strikes nobody here, so what she loses is the blast's. */
+const STILL: FoePut = { key: "toad", full: FULL, stilled: true };
+/** Its gas over the last `n` blocks as her turn starts. */
+const gas = (n: number, more?: (es: EncSim, c: CourseState) => void) => (es: EncSim, c: CourseState): void => {
+  more?.(es, c);
+  c.foes![es.enc.enemies[0]!.uid]!.gas = Array.from({ length: n }, (_, i) => c.len - n + i);
+};
+const fight = (n: number, row: Row, put: FoePut = STILL) => foeFight([put], row, { ...HARD, before: gas(n) });
+const kinds = (t: ReturnType<typeof asShown>) => t.signs.map((s) => s.kind);
+const lies = (f: FoeFight, t: ReturnType<typeof asShown>) => stateOfFoe(t.next, f.foes[0]!)!;
+const blasts = (f: FoeFight, t: ReturnType<typeof asShown>) => t.hits.filter(([foe, n]) => foe === f.foes[0] && [12, 28, 48, 72, 100].includes(n)).map(([, n]) => n);
+
+describe("The Gas Toad", () => {
+  it("lies over the last block as the fight opens, and over one more after each of its turns", () => {
+    let f = foeFight([{ key: "toad" }], [], HARD);
+    expect(stateOfFoe(f.s, f.foes[0]!)).toMatchObject({ gas: [4], n: 6, next: 3 });
+    for (const [blocks, n, due] of [[[3, 4], 14, undefined], [[2, 3, 4], 24, undefined], [[1, 2, 3, 4], 36, 2], [[0, 1, 2, 3, 4], 50, 1]] as const) {
+      const t = asShown(f);
+      expect(kinds(t)).toEqual(["spreads"]);
+      expect(lies(f, t)).toMatchObject({ gas: blocks, n });
+      expect(lies(f, t).due).toBe(due);
+      f = nextTurn(f, edit(t.next, (es) => void (es.run.hp = 70), game), []);
+    }
+  });
+
+  it("goes off by itself in the turn after it has every block, before its move, and starts again at the last one", () => {
+    const f = fight(5, [], { key: "toad", full: FULL, move: "Tongue Lash" });
+    const t = asShown(f);
+    expect(kinds(t)).toEqual(["blows", "spreads"]);
+    expect([t.lost, blasts(f, t)]).toEqual([50 + 18, [100]]);
+    expect(lies(f, t)).toMatchObject({ gas: [4], n: 6 });
+  });
+
+  it.each([1, 2, 3, 4, 5])("the first card that hits from %i blocks of gas sets all of it off before it lands, and the next finds none", (n) => {
+    const f = fight(n, [null, null, null, "drive", "drive"]);
+    const t = asShown(f);
+    expect(t.signs).toEqual([{ foe: f.foes[0], kind: "sparks", on: { card: f.uids[n > 1 ? 3 : 4] }, n: blastOf(true, n) }]);
+    expect(t.lost).toBe(blastOf(true, n));
+    expect(t.hits[n > 1 ? 0 : 1]).toEqual([f.foes[0], 2 * blastOf(true, n)]);
+    expect(lies(f, t).gas).toEqual([]);
+  });
+
+  it("is not set off from a block it does not lie over, or by what neither hits nor digs", () => {
+    const f = fight(2, [{ stands: "cairn" }, "drive", "chisel", "brace", "wall"]);
+    const t = asShown(f);
+    expect([t.signs, t.lost]).toEqual([[], 0]);
+    expect(lies(f, t)).toMatchObject({ gas: [3, 4], n: 14 });
+  });
+
+  it("is set off by a wide card with one of its blocks in the gas", () => {
+    expect(kinds(asShown(fight(2, [null, null, "mattock"])))).toEqual(["sparks"]);
+  });
+
+  it("is set off by a dig on the face, which then digs", () => {
+    const f = fight(3, [null, null, null, null, { kind: "pick", tier: 3 }]);
+    const t = asShown(f);
+    expect([kinds(t), t.lost, blasts(f, t)]).toEqual([["sparks"], 24, [48]]);
+    expect(courseIn(t.next, game).dug).toBeGreaterThan(0);
+  });
+
+  it("meets the Guard and the walls that are up by then, and none laid to the right of what sets it off", () => {
+    const guard = (row: Row) => asShown(fight(4, row)).lost;
+    const before = guard(["brace", "drive"]), after = guard([null, "drive", "brace"]);
+    expect(after).toBe(36);
+    expect(before).toBeLessThan(36);
+    expect(guard(["wall", "drive"])).toBeLessThan(36);
+    expect(guard([null, "drive", "wall"])).toBe(36);
+    // All of it, by a wall with the health for it.
+    const f = fight(4, [{ stands: { kind: "wall", health: 60 } }, "drive"]), t = asShown(f);
+    // It mends 5 as it fires.
+    expect([t.lost, blasts(f, t), courseIn(t.next, game).built[0]!.health]).toEqual([0, [72], 60 + 5 - 36]);
+  });
+
+  it("strikes the toad first, and her not at all where that fells it", () => {
+    const f = fight(4, [null, "drive"], { ...STILL, hp: 72 });
+    const t = press(f);
+    expect([t.lost, t.next.screen.screen === "encounter"]).toEqual([0, false]);
+  });
+
+  it("takes twice what she takes whatever makes hits on it harder", () => {
+    const f = foeFight([STILL], [null, null, null, null, "drive"], { ...HARD, before: gas(3, (es) => void (es.enc.enemies[0]!.statuses = { ...es.enc.enemies[0]!.statuses, [UNDERMINED]: 3, [BLINDED]: 3 })) });
+    const t = asShown(f);
+    expect([t.lost, t.hits[0]![1]]).toEqual([24, 48]);
+  });
+
+  it("a light burns its own block clean as it is lit, before what lies to its right sets the rest off", () => {
+    const f = fight(3, [null, null, null, "lamp", "drive"]);
+    const t = asShown(f);
+    expect(t.signs).toEqual([
+      { foe: f.foes[0], kind: "burns", on: { block: 3 }, by: f.uids[3] },
+      { foe: f.foes[0], kind: "sparks", on: { card: f.uids[4] }, n: 14 },
+    ]);
+    expect(t.lost).toBe(14);
+  });
+
+  it("does not spread over a block where a light stands, and goes on past it", () => {
+    const f = foeFight([{ key: "toad", full: FULL }], [null, null, null, { stands: "waymark" }], { ...HARD, before: gas(1) });
+    expect(stateOfFoe(f.s, f.foes[0]!)).toMatchObject({ gas: [4], next: 2 });
+    expect(lies(f, asShown(f))).toMatchObject({ gas: [2, 4], next: 1 });
+  });
+
+  it("stays as it is while the toad loses its move, with every block too, and a card still sets it off", () => {
+    const t = asShown(fight(5, []));
+    expect([t.signs, t.lost]).toEqual([[], 0]);
+    expect(kinds(asShown(fight(5, ["drive"])))).toEqual(["sparks"]);
+  });
+
+  it("says where it lies, what it would do now, and when it goes off by itself", () => {
+    const says = (n: number): string | null => {
+      let heard: string | null = null;
+      const f = fight(n, []);
+      edit(f.s, (es, c) => void (heard = hasOf(es, c, f.foes[0]!)), game);
+      return heard;
+    };
+    expect(says(0)).toBeNull();
+    expect(says(1)).toBe("Its gas lies over block 5. Set off now, it takes 6 from you and 12 from it.");
+    expect(says(4)).toBe("Its gas lies over blocks 2 to 5. Set off now, it takes 36 from you and 72 from it. It goes off by itself next turn.");
+    expect(says(5)).toBe("Its gas lies over blocks 1 to 5. Set off now, it takes 50 from you and 100 from it. It goes off by itself this turn.");
+  });
+});

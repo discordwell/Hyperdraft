@@ -70,6 +70,14 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} takes ${at}.`;
     case "eats":
       return `${foe} eats ${at}'s light.`;
+    case "spreads":
+      return `${foe}'s gas spreads over ${at}.`;
+    case "burns":
+      return `${s.by === undefined ? "A light" : thing(s.by)} burns the gas off ${at}.`;
+    case "sparks":
+      return `${at} sets off the gas: ${n} at you, ${2 * n} at ${foe}.`;
+    case "blows":
+      return `The gas reaches you and goes off: ${n} at you, ${2 * n} at ${foe}.`;
     case "stretch":
       return `${foe}'s shock runs ${at}${for_}.`;
     case "opens":

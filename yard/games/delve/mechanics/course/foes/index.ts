@@ -43,6 +43,7 @@ import { stowe } from "./stowe.ts";
 import { tender } from "./tender.ts";
 import { thaw } from "./thaw.ts";
 import { thief } from "./thief.ts";
+import { toad } from "./toad.ts";
 import { toll } from "./toll.ts";
 import { veined } from "./veined.ts";
 import { watch } from "./watch.ts";
@@ -78,6 +79,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   delver2: kingsDelver,
   thaw,
   thief,
+  toad,
   toll,
   watch,
   // What a kind asks in one fight in place of its own (types.ts `CourseCaseData.asks`).
@@ -268,6 +270,13 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
       sign("topples", { foe: onto }, e.maxHp);
       dealHit(es, by.source, null, { unit: "enemy", uid: onto as EnemyUid }, e.maxHp, false);
     },
+    blast: (it, her) => {
+      if (e === null || enemyByUid(es, e.uid) === null) return;
+      dealHit(es, by.source, null, { unit: "enemy", uid: e.uid }, it, false);
+      if (enemyByUid(es, e.uid) !== null) dealHit(es, by.source, null, { unit: "player" }, her, false);
+      // One more foe she has felled, as the Work counts them.
+      else if (es.enc.phase === "player") c.fallen = (c.fallen ?? 0) + 1;
+    },
     lands: (amount) => (amount !== undefined ? lands(amount) : blows().reduce((sum, b) => sum + lands(b.amount) * b.times, 0)),
     rise: e?.statuses[RISE] ?? 0,
     drawn: drawnIn(es),
@@ -413,6 +422,14 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
     passed: (block) => {
       const c = state();
       if (c !== null) each(es, c, "passed", (hook, x) => (x.move === null ? undefined : hook(x, block)));
+    },
+    swings: (at) => {
+      const c = state();
+      if (c !== null) each(es, c, "swings", (hook, x) => hook(x, at));
+    },
+    lights: (at) => {
+      const c = state();
+      if (c !== null) each(es, c, "lights", (hook, x) => hook(x, at));
     },
     broke: (stones, card, spent) => {
       for (const s of stones) {

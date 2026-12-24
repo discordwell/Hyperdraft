@@ -682,7 +682,13 @@ export type FoeSign = {
     /** As he falls he goes over onto the foe behind him. */
     | "topples"
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
-    | "opens" | "crumbles";
+    | "opens" | "crumbles"
+    /**
+     * The Gas Toad's gas (2026-12-24). It spreads over a block; a light burns its block clean (`by`: the light); a card or
+     * thing of hers sets all of it off, or it has reached her and goes off by itself. `n`: what the blast strikes her for,
+     * and the toad for twice that.
+     */
+    | "spreads" | "burns" | "sparks" | "blows";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */
@@ -724,6 +730,10 @@ export type FoeState = {
   lamp?: true;
   /** Its weapon is still up this turn: nothing laid on its block `at` draws a blow. */
   up?: true;
+  /** The blocks its gas lies over, from hers to its own; `n` is what the blast would strike her for, and `next` the block it spreads over next. */
+  gas?: readonly number[];
+  /** Its gas goes off by itself in its next turn (1), or in the one after (2). */
+  due?: 1 | 2;
   /** What it alone reads, never shown. */
   own?: { readonly [key: string]: Json };
 };
@@ -741,6 +751,9 @@ export type AtBlock = {
   /** How many times what is laid here fires, as the Work has it so far. */
   readonly times: number;
 };
+
+/** A card or thing of hers, by its uid, on its blocks: the first of them, and how many. */
+export type OnBlocks = { readonly card: number; readonly block: number; readonly width: number };
 
 /** A card laid this Work, by its uid: its first block and how many it lies on. */
 export type LaidAt = { readonly uid: number; readonly at: number; readonly width: number };
@@ -761,6 +774,10 @@ export type FoesInWork = {
   readonly fired: (at: AtBlock) => void;
   /** The Work is done with a block, an empty one too. */
   readonly passed: (block: number) => void;
+  /** A card or thing on these blocks is about to hit a foe, or to dig. */
+  readonly swings: (at: OnBlocks) => void;
+  /** A light has been lit on these blocks. */
+  readonly lights: (at: OnBlocks) => void;
   /** A card laid on a stone, or on several, has broken them; `spent`, it digs none and does not fire. */
   readonly broke: (stones: readonly { readonly block: number; readonly foe: FoeRef }[], card: number, spent: boolean) => void;
   /** The Work has come to a card or thing under a foe's shield that does not dig there, or under a foe's feet, so it does nothing. */
