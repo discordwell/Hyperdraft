@@ -13,7 +13,6 @@ import type { ComponentType, MouseEvent, ReactNode, Ref } from "react";
 import type { Credits } from "../../protocol/src/credits.ts";
 import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Says, Size, StageProbe, AheadFacts } from "./page.ts";
 import type { Stills } from "./cinema/use-still.ts";
-import type { TipWords } from "./ui/Tip.tsx";
 import type { DesignBox, Form } from "./layout/screens.ts";
 import type { AskPage, GameTerms } from "../../wiki/src/registry.ts";
 import type { Later } from "./app/later.ts";
@@ -554,12 +553,15 @@ export type Views<G extends GameShape> = {
 /** Where a drawer that is one picture stands on the page (`Views.spread`), and how tall the run bar over it is. */
 export type Spread = { readonly at: Rect; readonly bar: number };
 
+/** The words of one of the corner's signs, as ui/Tip.tsx shows them. Written here: a game's tables read this file, and compile with no page in them. */
+export type SignWords = { readonly title: string; readonly line: string; readonly key?: string };
+
 /** What the corner of a run's page says (`Views.corner`): the words of its first two signs are the game's own. */
 export type CornerSays = {
   /** The cards in the deck. `shown`: the number drawn while a card is still on its way there. `field`: the engine's field that number shows (page.ts `data-value-of`). */
-  readonly deck: { readonly n: number; readonly shown?: number; readonly field?: string | undefined; readonly tip: TipWords };
+  readonly deck: { readonly n: number; readonly shown?: number; readonly field?: string | undefined; readonly tip: SignWords };
   /** `here`: the map is the page itself, so its sign stands pressed and a press does nothing. Null: this run is on no map, and has no sign for one. */
-  readonly map: { readonly tip: TipWords; readonly here?: boolean } | null;
+  readonly map: { readonly tip: SignWords; readonly here?: boolean } | null;
 };
 
 /** The scene as `Views.waits` reads it. */
