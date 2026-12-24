@@ -444,6 +444,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       const n = tricksOf(s).filter((c) => c.put.spin > 0).length * dues(isHard(es));
       return { n, noHit: true, says: n === 0 ? "" : `Who steps in has come about the spins you land: you lose ${n} health.` };
     },
+    stills: ["bailiff_grind", "bailiff_hands", "bailiff_flip", "bailiff_spin"],
     turnStarts: (at) => {
       // Who has had his due this turn.
       at.now.on = [];

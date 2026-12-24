@@ -124,6 +124,8 @@ export type SpotRow = {
   readonly opens?: (at: SpotAt) => void;
   /** What it gives is a trick their turn has just done for her. */
   readonly turnStarts?: (at: SpotAt) => SpotDid | null | void;
+  /** Who does nothing on a turn that the place's own sentence says he does nothing on: his sign says that sentence, for he has lost no turn. */
+  readonly stills?: readonly FoeKey[];
   readonly ended?: (at: SpotAt, end: SpotEnd) => void;
   /** What it answers is done then: `does` said it on the button, as `later`. */
   readonly turnEnds?: (at: SpotAt) => SpotDid | null | void;

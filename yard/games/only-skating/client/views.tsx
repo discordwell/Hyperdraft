@@ -54,7 +54,7 @@ import { OfferedInAir, Raise, TakeIt, useOfferedInAir, useRaised } from "./raise
 import { TakesSlot } from "./takes.tsx";
 import { DropIn, RestPlace, restThings, useKept } from "./rest.tsx";
 import { BOLTED, Bolted } from "./bolted.tsx";
-import { PERSON_CANVAS, FirstParts } from "./sellers.tsx";
+import { FirstParts, HOME_PEOPLE, PERSON_CANVAS, Person } from "./sellers.tsx";
 import { fixedFrom } from "./signs.tsx";
 import { PlacePays } from "./spot-board.tsx";
 import { StashPlace, WORK } from "./stash.tsx";
@@ -96,10 +96,11 @@ function OfferAtFoot(props: Props & { readonly o: SkateObs | null }) {
   const o = props.o, { box } = props, k = unitOf(box);
   if (offerOf(o).length === 0 || o === null) return null;
   const offer = { offer: offerOf(o), gods: o.gods, act: o.run.act, deck: deckTricks(o) }, x = OFFER_EDGE * k;
-  return <WithCloser room={box.size} zone="offer" find={(key) => blessingCloser(offer, key)} page={(look) => <><Offer {...offer} k={k} w={Math.min(GODS_SLIP.desk.w, (box.size.w - tailW(box) - 2 * x) / k)} onLook={look} style={{ position: "absolute", left: x, bottom: kerbH(box) + GODS_SLIP.desk.apart * k }} /><WalkTail offer={offer.offer} /></>} />;
+  return <WithCloser room={box.size} zone="offer" find={(key) => blessingCloser(offer, key)} page={(look) => <><Offer {...offer} k={k} w={slipW(box)} onLook={look} style={{ position: "absolute", left: x, bottom: kerbH(box) + GODS_SLIP.desk.apart * k }} /><WalkTail offer={offer.offer} /></>} />;
 }
-/** How far from the page's edge its slips begin, in px of the page as drawn. */
+/** How far from the page's edge its slips begin, and how wide one is, in px of the page as drawn. */
 const OFFER_EDGE = 28;
+const slipW = (box: Props["box"]): number => Math.min(GODS_SLIP.desk.w, (box.size.w - tailW(box)) / unitOf(box) - 2 * OFFER_EDGE);
 
 /**
  * The way past the gods' offer, on the tail; gone while something is up over the page, whose own way on is there then.
@@ -167,17 +168,21 @@ function Run(props: Props) {
     <>
       <KerbBar {...props} />
       <div data-region="run" style={{ position: "absolute", left: 0, top: 0, width: r.w, height: r.h }}>
-        {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} reads={readsOf(o.run, m.came)} bound={offTo(m.shown, m.obs)} />}
+        {o !== null && map !== undefined && <ZineMap map={map} open={stopsOpen(m.legal)} w={r.w} h={r.h} act={o.run.act} reads={readsOf(o.run, m.came)} bound={offTo(m.shown, m.obs)} wall={whole.h} />}
         {o !== null && (
           <div style={{ position: "absolute", left: 48, top: 30, ...WRITTEN }}>
             <PartNote part="bolt_cutters" relics={o.run.relics} />
           </div>
         )}
       </div>
+      {band !== undefined && !atPump(o) && <Person who={{ ...HOME_PEOPLE.velvet, shadow: false }} x={besideOffer(props.box)} feet={whole.h + 6} h={band + VELVET_OVER * unitOf(props.box)} />}
       <OfferAtFoot {...props} o={o} />
     </>
   );
 }
+/** Velvet beside the slips she sells, on the map's page: how far her horns stand over their first line, in px of the page as drawn, so that she covers no stop of the map; and the middle of the room between them and the way past them. */
+const VELVET_OVER = 26;
+const besideOffer = (box: Props["box"]): number => { const k = unitOf(box), end = box.size.w - tailW(box); return (OFFER_EDGE * k + slipW(box) * k + end) / 2; };
 
 /** The act's page over any page of the run (map-over.tsx). */
 function MapDrawer(props: Props) {

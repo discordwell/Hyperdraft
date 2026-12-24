@@ -125,6 +125,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     sign: (_, at) => (at !== null && second(at) ? figure(null, [SPARES], { awake: true }) : figure(1, [SPARES])),
     pays: [],
     place: true,
+    stills: ["sister"],
     turnStarts: (at) => {
       if (!second(at)) return;
       moved(at.es, 1, 1, () => "The bell rings, and the Sisters kneel.", undefined, "bell");
@@ -280,6 +281,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       const k = mostOf(lineRunOf(es.run)?.tally?.did ?? NONE) ?? "spin";
       now.on = [KINDS.indexOf(k)];
     },
+    stills: ["provost"],
     turnStarts: ({ es }) => kindOf(es, "provost").forEach((uid) => waits(es, uid)),
     played: ({ es, s, now }) => {
       if ((s.cards.at(-1)?.put[KINDS[now.on[0]!]!] ?? 0) === 0) return;
