@@ -15,8 +15,11 @@ import { find, indexOf, shownOf } from "../../src/find.ts";
 import { straysOf } from "../../src/made/strays.ts";
 import { playFight } from "../../src/made/turns.ts";
 
-/** The page fetches the file as the wiki is opened; packed as the site sends it (packages/shell/node/weigh.ts). */
-const MOST_PACKED = 96 * 1024;
+/**
+ * The page fetches the file once, behind the title (packages/shell/src/wiki/entries.ts); packed as the site sends it
+ * (packages/shell/node/weigh.ts). Harrow's is the largest: 148 fights and 194 answered questions in 102 KB.
+ */
+const MOST_PACKED = 128 * 1024;
 
 const nameOf = (x: string): RegExp => new RegExp(`(^|[^A-Za-z])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^A-Za-z])`);
 

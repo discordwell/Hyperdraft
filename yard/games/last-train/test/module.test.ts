@@ -108,7 +108,7 @@ function lingers(game: Game): { readonly built: { readonly heat: number; readonl
 }
 
 const leavesNothing = (r: ReturnType<typeof lingers>): boolean =>
-  r.next.heat === 0 && r.next.drag === 0 && Object.keys(r.next.cars).length === 0 && r.next.hook.length === 0 && r.cindersAfter === 0 && Object.keys(r.runTrain).filter((k) => k !== "road").sort().join(",") === "backCar,berths,flatcars";
+  r.next.heat === 0 && r.next.drag === 0 && Object.keys(r.next.cars).length === 0 && r.next.hook.length === 0 && r.cindersAfter === 0 && Object.keys(r.runTrain).filter((k) => k !== "road").sort().join(",") === "backCar,berths,byFive,flatcars";
 
 // ---- promise 21 ----------------------------------------------------------------------------------------------------
 
@@ -184,7 +184,7 @@ describe("the train over the fight", () => {
     expect(r.next.cars).toEqual({});
     expect(r.cindersAfter).toBe(0);
     // What the run remembers of the fight is which cards' carriages activated, for the Devil's bill, and where they stood, for the pictures: it gives nothing.
-    expect(r.runTrain).toEqual({ flatcars: TRAIN_TUNING.startFlatcars, backCar: "home", berths: {}, road: { worked: expect.any(Object), stood: expect.any(Object) } });
+    expect(r.runTrain).toEqual({ flatcars: TRAIN_TUNING.startFlatcars, backCar: "home", berths: {}, byFive: true, road: { worked: expect.any(Object), stood: expect.any(Object) } });
     expect(leavesNothing(r)).toBe(true);
   });
 
@@ -365,7 +365,7 @@ describe("the sight, an act inside the turn", () => {
 });
 
 describe("nothing the train gives as the turn ends is lost", () => {
-  it("a laid Blowdown's energy is there next turn, over the turn's own", () => {
+  it("a laid Second Wind's energy is there next turn, over the turn's own", () => {
     const s = fightOf("first", Array.from({ length: 10 }, (): CardKey => "blowdown"));
     const { payload } = layFirst(read(s), 1);
     const two = endTurn(s, payload).state;
@@ -375,9 +375,9 @@ describe("nothing the train gives as the turn ends is lost", () => {
   });
 
   // Regression: Cinders were billed as the turn ended, so what a carriage set off in the foes' turn threw was forgotten, and
-  // Blowdown gave its energy for nothing.
+  // Second Wind gave its energy for nothing.
   it("nor is what it costs: a Cinder thrown in the foes' turn drops into the ash pan like any other", () => {
-    // The Heeler takes Dead Man's Switch off the back, and it sets off the Blowdown.
+    // The Heeler takes Dead Man's Switch off the back, and it sets off the Second Wind.
     const s = coupled(fightOf("second", ["blowdown", "dead_mans_switch", "brace", "brace", "brace"]), ["blowdown", "dead_mans_switch"]);
     const two = endTurn(s).state;
     expect(Object.keys(trainIn(two).cars)).toEqual(["1"]);

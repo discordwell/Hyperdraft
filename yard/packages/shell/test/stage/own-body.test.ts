@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Told } from "../../src/stage/director.ts";
 import { Director } from "../../src/stage/director.ts";
 import type { Cast } from "./fixture.ts";
-import { act, scene, tableEnv } from "./fixture.ts";
+import { act, fixtureTable, scene, tableEnv } from "./fixture.ts";
 import type { Mounted } from "./stage-harness.ts";
 import { mount } from "./stage-harness.ts";
 
@@ -125,6 +125,23 @@ describe("a body that goes and falls by itself", () => {
     expect(plain.told(20).hero.struck!.hard).toBeLessThan(0.3);
     expect(plain.told(WAY).foe?.over).toBeUndefined();
     expect(Math.abs(plain.home)).toBeLessThan(1);
+  });
+
+  // Regression: the second of two stabs went up into the air over her, as the first had, which her Block had thrown off.
+  it("has its blow thrown up by the Block that met it, and not the next one of the same attack, which goes through", () => {
+    const table = fixtureTable(), looks = (art: string) => ({ ...table.looks(art), ...(art === "duelist" ? { blocks: "stands" as const } : {}) });
+    const off = [[true, true], [true, false], [false, true]].map((met) => {
+      const d = new Director({ ...tableEnv({ ...table, looks }), ...BODY, strikes: () => true, answers: () => true });
+      d.place(scene(CAST), 0);
+      for (let t = 0; t <= 800; t += 16) d.present(t);
+      const foe = d.rigs.get("foe")!, lands = 1200, apart = 500;
+      d.beat({ beat: "attack", who: "foe", at: ["hero"], hits: 2, swing: "blow", weight: "medium" }, 800, lands - 800, []);
+      for (const [i, blocked] of met.entries()) d.beat({ beat: "hit", who: "hero", amount: 6, blocked, by: "medium" }, lands + apart * i, apart, []);
+      return Math.max(...Array.from({ length: 30 }, (_, i) => d.toldOf(foe, lands + apart + 8 * i)?.swing?.off ?? 0));
+    });
+    expect(off[0]).toBeGreaterThan(0.5);
+    expect(off[1]).toBe(0);
+    expect(off[2]).toBeGreaterThan(0.5);
   });
 
   it("stands on over them where it has come to, on the page that says so, without a step", () => {

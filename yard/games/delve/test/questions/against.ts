@@ -533,6 +533,31 @@ export const PROOFS: Proofs = {
       expect(under(n - 5)).toEqual({ cost: n + 5, over: 0, stands: false });
     },
   },
+  "house-kicks": {
+    says: "fact",
+    shows: "a wall under one foot: the other foot's block is kicked in its next turn; a wall under both: the left foot's; a wall there with more health than the kick's takes all of it and the house does not fall over again, a smaller one lets the rest through to her",
+    play: () => {
+      const n = stepOf(false, 1), grows = fight([["wall", 4]], LONG).work("wall@1").work().on(1)!.health - wallHealth(4);
+      /** The turn it lies in: the block it kicks, as a foot's, what that costs her, and whether it falls over again. `wall` is the health of a wall there once the Work is done. */
+      const kicked = (held: "left" | "right" | "both", wall: number | null = null) => {
+        const f = fight([["wall", 4], ["wall", 4]], { ...LONG, room: act3FightId(308) }).work("wall@5 wall2@6"), { at, next } = f.own(f.foes[0]!), [one, two] = f.state.built, free = held === "left" ? next! : at!;
+        Object.assign(one!, { at: held === "right" ? next : at, health: 500 });
+        if (held === "both") Object.assign(two!, { at: next, health: 500 });
+        else f.state.built.splice(1, 1);
+        f.work();
+        expect([f.signs("falls").length, f.next()]).toEqual([1, "Kick"]);
+        if (held === "both") f.state.built.splice(0, 2);
+        if (wall !== null) f.state.built.push({ ...two!, at: free, health: wall - grows });
+        const cost = f.costs();
+        return { foot: f.signs("kicks").map((s) => ("block" in s.on ? (s.on.block === at ? "left" : s.on.block === next ? "right" : null) : null)), cost, again: f.signs("falls").length };
+      };
+      expect(kicked("left")).toEqual({ foot: ["right"], cost: n, again: 0 });
+      expect(kicked("right")).toEqual({ foot: ["left"], cost: n, again: 0 });
+      expect(kicked("both")).toEqual({ foot: ["left"], cost: n, again: 0 });
+      expect(kicked("left", n + 1)).toEqual({ foot: ["right"], cost: 0, again: 0 });
+      expect(kicked("left", n - 5)).toEqual({ foot: ["right"], cost: 5, again: 0 });
+    },
+  },
   "same-boss": {
     says: "no",
     shows: "one player's runs one after another: each of an act's bosses comes once before any comes again, act by act, and the last act's are all the King",

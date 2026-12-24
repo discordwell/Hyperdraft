@@ -42,7 +42,7 @@ import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { MADE, STONE_FLIES, heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { OF_HOUSE, houseBeats } from "./house-beats.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "./gold-moves.ts";
-import { HOUSE_COMES, HOUSE_LIFTS, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES } from "./house-moves.ts";
+import { HOUSE_COMES, HOUSE_DRAWS, HOUSE_LIFTS, HOUSE_MS, HOUSE_NEARS } from "./house-moves.ts";
 import { giltAt } from "./skin/gilded.ts";
 import { type Within, giftBeats, partBeats } from "./keeps.tsx";
 import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
@@ -366,7 +366,7 @@ function goesFirst(act: Block<DelveEvent>, at: At): readonly Beat[] | null {
     // He comes up his steps before he heaves, each a blow of its own (`signBeats`).
     if (kind === "treads") return [];
     // So does each foot of his house.
-    if (kind === "stomps") return [];
+    if (kind === "stomps" || kind === "kicks" || kind === "stands") return [];
     if (KING_FIRST.has(kind) && actDef(foe, act, at)?.id === VILLAIN) return [];
     if (kind === "pushes" || (kind === "throws" && actDef(foe, act, at)?.id === MASON)) return [{ beat: "own", move: MASON_HAULS, who, ms: HOLD.hauls }];
     if (kind === "digs" && "block" in on) return [{ beat: "own", move: DIGS_SEAM, who, n: on.block, ms: HOLD.digs }];
@@ -541,24 +541,24 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   [TOAD]: {},
   [MASON]: { "First Step": MASON_STEPS, Break: MASON_BREAKS, Spear: MASON_SPEARS, "Call the Watch": MASON_CALLS, "Stand and Jab": MASON_STANDS },
   [VILLAIN]: { "Call the Rows": KING_CALLS, "Stand in the Dark": KING_DARKENS, Blow: KING_STRIKES, "The Great Blow": KING_CRASHES },
-  [HOUSED]: { "Come Nearer": HOUSE_NEARS, "Get Up": HOUSE_RISES },
+  [HOUSED]: { "Come Nearer": HOUSE_NEARS },
   // His fist and how he puts the gold on are his as he strikes and as he strikes nobody (skin/foes.ts).
   [GILDED]: { "The Great Blow": KING_CRASHES },
   // Which it makes is told by the ore left in it: her Work has changed it since the page showed one.
   [GEODE_ID]: {},
 };
-/** The moves of the King's house that strike nobody, and how long each takes; its steps are told by its own signs (house-beats.ts). */
-const STRIKES_NOBODY: ReadonlyMap<string, number> = new Map([[HOUSE_NEARS, HOUSE_MS.nears], [HOUSE_RISES, HOUSE_MS.rises]]);
+/** The move of the King's house that strikes nobody, and how long it takes; its steps, its kick and its getting up are told by its own signs (house-beats.ts). */
+const STRIKES_NOBODY: ReadonlyMap<string, number> = new Map([[HOUSE_NEARS, HOUSE_MS.nears]]);
 /** What a boss does from where he stands, and how long (ms) it takes to go to her by itself. */
 const FROM_HOME: ReadonlyMap<string, number> = new Map([[KING_DARKENS, HOLD.bossStays], [KING_CRASHES, HOLD.bossStays], [TOR_HAILS, HOLD.hails], [GEODE_THROWS, HOLD.hails]]);
 /** What an act did for him who made it, and whether it drove him out of a stand he had taken. */
-type Did = { readonly guard: number; readonly rise: number; readonly hits: number; readonly called: boolean; readonly loosened: boolean; readonly stood: boolean; readonly lay: boolean; readonly ore: number };
+type Did = { readonly guard: number; readonly rise: number; readonly hits: number; readonly called: boolean; readonly loosened: boolean; readonly stood: boolean; readonly ore: number };
 /** Each boss's move by what it did, where the page did not know its name: only a stand gives Guard, and of the rest only a call raises The King or strikes nobody, whose blow out of the dark is the Blow. */
 const BY_DEED: Readonly<Record<string, ((d: Did) => string) | undefined>> = {
   [TOR]: (d) => (d.guard > 0 ? TOR_GATHERS : d.hits > 1 ? TOR_HAILS : TOR_SLAMS),
   [MASON]: (d) => (d.guard > 16 ? MASON_STANDS : d.guard > 0 ? MASON_STEPS : d.called ? MASON_CALLS : d.loosened ? MASON_BREAKS : MASON_SPEARS),
   [VILLAIN]: (d) => (d.guard > 0 ? KING_DARKENS : d.rise > 0 || d.hits === 0 ? KING_CALLS : d.stood ? KING_STRIKES : KING_CRASHES),
-  [HOUSED]: (d) => (d.lay ? HOUSE_RISES : HOUSE_NEARS),
+  [HOUSED]: () => HOUSE_NEARS,
   [GEODE_ID]: (d) => (d.ore > 0 ? GEODE_THROWS : GEODE_SNAPS),
 };
 /** The ore her Work has left in the seam as the foes' turn comes. */
@@ -587,8 +587,8 @@ function ruledMove(d: EnemyDef, uid: number, at: At): string | undefined {
   const shown = asShown(uid, at)?.intent, id = at.view.moves?.[uid] ?? (shown?.hesitate === true ? undefined : shown?.action);
   return d.pattern.actions.find((a) => a.id === id)?.name;
 }
-/** The moves of The King's which may leave nothing in the log: his call, which on turn one brings nobody and raises nothing (content/act3/foes.ts `opener`); his house coming nearer, and getting up with nobody to patch it. */
-const LEAVES_NOTHING: Readonly<Record<string, readonly string[]>> = { [VILLAIN]: [KING_CALLS], [HOUSED]: [HOUSE_NEARS, HOUSE_RISES] };
+/** The moves of The King's which may leave nothing in the log: his call, which on turn one brings nobody and raises nothing (content/act3/foes.ts `opener`); his house coming nearer. */
+const LEAVES_NOTHING: Readonly<Record<string, readonly string[]>> = { [VILLAIN]: [KING_CALLS], [HOUSED]: [HOUSE_NEARS] };
 /** Whether an act with nothing in its log is one of those. Where the page kept no move, it is unless he was seen to have lost his. */
 function atRest(d: EnemyDef, uid: number, at: At): boolean {
   const moves = LEAVES_NOTHING[d.id];
@@ -610,7 +610,7 @@ function bossMove(d: EnemyDef | undefined, evs: readonly DelveEvent[], uid: numb
   return BY_DEED[d.id]?.({
     guard: sum(evs.flatMap((e) => (e.e === "block" && his(e.unit) ? [e.delta] : []))), rise: sum(evs.flatMap((e) => (e.e === "status" && e.status === RISE && his(e.unit) ? [e.delta] : []))),
     hits: overCourse(evs), called: evs.some((e) => e.e === "arrived"), loosened: evs.some((e) => e.e === "mech" && signIn(e)?.kind === "loosens"), stood: (asShown(uid, at)?.block ?? 0) > 0,
-    lay: d.id === HOUSED && courseOf(at.before ?? null)?.foes.find((f) => f.uid === uid)?.down === true, ore: d.id === GEODE_ID ? oreLeft(at) : 0,
+    ore: d.id === GEODE_ID ? oreLeft(at) : 0,
   });
 }
 
@@ -1170,10 +1170,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   }
 }
 
-/** The King's house has a foot up over her blocks from the start of her turn on. */
+/** The King's house has a foot up over her blocks from the start of her turn on, or, while it lies, the leg it kicks with drawn back. */
 function houseLifts(at: At): readonly Beat[] {
-  const house = "level" in at && at.level === "off" ? undefined : courseOf(at.obs ?? null)?.foes.find((f) => f.ask === "kinghouse" && f.at !== undefined);
-  return house === undefined ? [] : [{ beat: "own", move: HOUSE_LIFTS, who: foeFigure(house.uid), ms: 0 }];
+  const house = "level" in at && at.level === "off" ? undefined : courseOf(at.obs ?? null)?.foes.find((f) => f.ask === "kinghouse" && (f.at ?? f.next) !== undefined);
+  return house === undefined ? [] : [{ beat: "own", move: house.down === true ? HOUSE_DRAWS : HOUSE_LIFTS, who: foeFigure(house.uid), ms: 0 }];
 }
 
 /** The quiet before the act's boss, on the ground he will stand on (foe-looks.ts `NEARS`); a press goes on to his coming. */

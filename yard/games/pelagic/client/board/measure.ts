@@ -31,6 +31,8 @@ export type Measure = {
   readonly marenBar: Pt;
   readonly hunter: Pt;
   readonly hunterBar: Pt;
+  /** Where the run's signs begin across the water, and how far down it they come: nothing of a hunter lies past the one and over the other. */
+  readonly roof: Pt;
   /** By how much he and his life lie lower than the water alone would have them, for the run's signs over him. */
   readonly low: number;
   readonly zone: { readonly l: number; readonly t: number; readonly r: number; readonly b: number; readonly cx: number; readonly cy: number };
@@ -52,15 +54,23 @@ export type Measure = {
 };
 
 /**
- * How far under the run's four signs (client/corner.tsx) the middle of a hunter is at the least, and of a boss, in units: half
- * of what the highest is. On a phone the water has no room for that, and the back or the fin of the highest goes under them,
- * but not the head of a boss who holds it up: no sign lies over a face.
+ * Nothing of a hunter lies under the run's four signs (client/corner.tsx), whatever it does; on a phone the water has no room
+ * for that, and only its face does not. `clear`: how far under them the highest of it stays, in units. `slope`: before their
+ * row it may come up, by so much for each unit it is further off, so that nothing jumps as it swims in under them.
  */
-const HALF = { desk: { hunter: 106, boss: 150, upright: 150 }, phone: { hunter: 88, boss: 100, upright: 146 } } as const;
-export type Tall = keyof (typeof HALF)["desk"];
+export const ROOF = { clear: 8, slope: 1.2 } as const;
+/** How high whoever hunts here comes over its own middle (stand.ts `tallOf`), in units: what of it is past `from` across from there, and its face. `phone`: on a phone it lies no lower than this for the signs, but for its face. */
+export type Tall = { readonly top: (from: number) => number; readonly face: number; readonly phone: number };
+const NOBODY: Tall = { top: () => 98, face: 0, phone: 80 };
 
-/** `tall`: how high whoever hunts here stands (size.ts `tallOf`): he and his life lie lower for it. */
-export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean, tall: Tall = "hunter"): Measure {
+/** How far down a hunter lies at the least, as many times as large as it was, for the signs over it. */
+export function lowest(m: Pick<Measure, "roof" | "phone" | "W">, tall: Tall, s = 1): number {
+  const top = s * tall.top((m.roof.x - (m.W - 236)) / s);
+  return m.roof.y + ROOF.clear + (m.phone ? Math.max(s * tall.face, Math.min(top, tall.phone)) : top);
+}
+
+/** `tall`: how high whoever hunts here comes: he and his life lie lower for it. */
+export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean, tall: Tall = NOBODY): Measure {
   const k = Math.max(0.05, Math.min(stage.w / LEAST.w, stage.h / LEAST.h));
   const W = stage.w / k;
   const H = stage.h / k;
@@ -71,7 +81,9 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean, tall: Ta
   const left = lineW(phone) / k;
   const wide = left + 2 * col;
   const front = W - 498;
-  const hunter = { x: W - 236, y: Math.max(y(158), cornerRoom(phone).foot / k + HALF[phone ? "phone" : "desk"][tall]) };
+  const corner = cornerRoom(phone);
+  const roof = { x: W - corner.wide / k, y: corner.foot / k };
+  const hunter = { x: W - 236, y: Math.max(y(158), lowest({ roof, phone, W }, tall)) };
   const l = wide + 10;
   const zone = { l, t: y(24), r: Math.min(l + (phone ? 744 : 614), front - 200), b: y(262) };
   const life = Math.max(320 * k, letterOf(k, 27, 15) * 9.4) / 2 / k;
@@ -80,7 +92,7 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean, tall: Ta
     k, W, H, phone, y, col, left,
     maren: { x: wide + 134, y: y(396) },
     marenBar: { x: wide + 8 + life, y: y(534) },
-    hunter,
+    hunter, roof,
     hunterBar: { x: W - 200, y: y(292) + hunter.y - y(158) },
     low: hunter.y - y(158),
     zone: { ...zone, cx: (zone.l + zone.r) / 2, cy: (zone.t + zone.b) / 2 },
@@ -108,6 +120,11 @@ export const plateH = (m: Measure): number => (letter(m, 20, 13) / m.k) * 1.46;
 /** How wide a creature's numbers are, "2/3" or "2/3 → 4/5", in letters of `px`. */
 export const plateWide = (px: number, p: PlateNumbers, then: PlateNumbers | null): number => px * (`${p.power}/${p.toughness}`.length * 0.56 + 0.9) + (then === null ? 0 : 4 + px * (`${then.power}/${then.toughness}`.length * 0.56 + 1.2));
 
+/** Food counted out over the heap for the card that takes it: how many in a row, and from one to the next (Paid in Fish). */
+export const COUNTED = { n: 8, step: 27 } as const;
+/** Where the longest such row ends at the right, in the stage's units. */
+export const countedEnd = (m: Pick<Measure, "food">): number => m.food.x + (COUNTED.n / 2) * COUNTED.step + 6;
+
 /** The size of a rule written under a hunter's life. */
 export const ruleLetter = (m: Measure): number => letter(m, 15.2, 11);
 
@@ -121,6 +138,9 @@ export function lifeBox(m: Measure, o: { readonly moves: boolean; readonly doubt
   const more = Math.max(0, Math.round(size * ((o.moves ? 7.8 : 5.4) + (o.doubt ? 1.5 : 0) + 1.5 * o.marks)) + 24 - base);
   return { w: base + more, h: Math.round(size * 1.5), more };
 }
+
+/** Where the hunter's life begins, in design pixels down the water: `named`, a boss's name stands on it on a desk. */
+export const lifeTop = (m: Measure, named: boolean): number => m.hunterBar.y * m.k - lifeBox(m, { moves: true, doubt: false, marks: 0 }).h / 2 - (named && !m.phone ? 1.25 * letter(m, 17, 11) : 0) - 4;
 
 /** The row of its hunt's turns: under its life on a desk; on a phone over it, at the page's edge, since its kin crowd up to the life; `top`: there at the top of the water, over a hunter whose rule is told by what hangs under it (stand.ts `hangs`). */
 export function stagesAt(m: Measure, top = false): { readonly l: number; readonly t: number; readonly r: number; readonly b: number } {
@@ -204,5 +224,4 @@ export const nearWay = (way: Way, p: Pt): number => way.pts.reduce((best, q) => 
 /** What an animal strikes with, facing left, from its middle and in its own heights: its foremost point as it strikes, and the end of its tail. */
 export type Fore = { readonly at: Pt; readonly tail: Pt; /** Its foremost once its jaws have shut (`SHUT`). */ readonly shut: Pt };
 export const FORE: Fore = { at: { x: -0.8, y: 0 }, tail: { x: 0.8, y: 0 }, shut: { x: -0.8, y: 0 } };
-/** How much of its strike an animal's drawing still has as its jaws have shut. */
-export const SHUT = 0.2;
+export { SHUT } from "../../skin/jaws.ts";

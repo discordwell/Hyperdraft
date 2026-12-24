@@ -1247,6 +1247,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: "No. The wall has to have more health than the foot strikes for, so that it still stands afterwards. If it breaks, the rest of the step hits you.",
       also: ["How much health must a wall have to trip the house?", "Why didn't the house fall over?"],
     },
+    {
+      id: "house-kicks",
+      q: "Which block does the King's house kick while it lies on the ground?",
+      a: "The one where a foot came down and no wall held it. If walls held both feet, it is the left foot's block. A wall there with more health than the kick strikes for takes all of it.",
+      also: ["Why does the King's house hit me after it fell over?", "How do I stop the kick of the King's house?", "Can I trip the house again while it lies?"],
+    },
   ],
 
   // ---- the run --------------------------------------------------------------------------------------------------------

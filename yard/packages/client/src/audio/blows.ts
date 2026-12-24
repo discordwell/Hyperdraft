@@ -20,11 +20,12 @@ export const CARD_BLOWS: Readonly<Record<string, Doer>> = {
   by_the_book: "book",
   paper_trail: "book",
   public_record: "book",
+  the_murder_weapon: "club",
 };
 
 /** The attack cards that are his hands and feet. */
 export const FISTS: ReadonlySet<string> = new Set([
-  "jab", "rough_up", "gumshoe", "flurry", "haymaker", "spit_on_your_hands", "sucker_punch", "combination", "low_blow", "throw_him_out", "kidney_punch", "stiff_arm", "make_an_example", "pile_on", "one_for_the_road",
+  "jab", "rough_up", "gumshoe", "flurry", "haymaker", "spit_on_your_hands", "sucker_punch", "combination", "low_blow", "throw_him_out", "kidney_punch", "the_old_one_two", "stiff_arm", "make_an_example", "pile_on", "one_for_the_road",
   "shoe_leather", "dragnet", "tail_him", "caught_red_handed", "cheap_shot", "every_angle", "twist_the_knife", "kick_him_when_down", "curtains", "spare_no_expense", "telegraphed", "theory", "knock_heads", "shake_him_down",
   "brass_tacks", "closing_in", "bender", "roundhouse", "the_hard_way", "knock_down_drag_out", "wade_in",
 ]);

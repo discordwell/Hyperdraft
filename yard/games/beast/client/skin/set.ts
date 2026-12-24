@@ -20,7 +20,7 @@ import type { At, Shade, Staged, Turn } from "./staged.ts";
 export type Set = {
   readonly scene: THREE.Scene;
   readonly him: ReturnType<typeof makeCast>;
-  /** The thing he does it to, stood once in `crowd` for each that is in the picture; its eyelids, and its mouth as it cries out. */
+  /** The thing he does it to, stood once in `crowd` for each that is in the picture; its eyelids, its mouth as it cries out, and its eyes on its own nose. */
   readonly thing: ReturnType<typeof makeCast>;
   readonly lids: THREE.Object3D;
   readonly gasp: THREE.Object3D;
@@ -33,6 +33,8 @@ export type Set = {
   readonly lamps: Lamps;
   /** What stands about, built once each. */
   readonly built: Map<string, THREE.Object3D>;
+  /** Who else of the cast has been in a picture, built once each. */
+  readonly cast: Map<string, ReturnType<typeof makeCast>>;
   readonly material: THREE.Material;
 };
 type Lamps = { readonly sky: THREE.HemisphereLight; readonly rim: THREE.DirectionalLight; readonly key: THREE.DirectionalLight; readonly spark: THREE.PointLight; /** As every picture has them. */ readonly own: { readonly sky: number; readonly rim: number; readonly key: number; readonly from: THREE.Vector3 } };
@@ -65,7 +67,7 @@ export function makeSet(him: Set["him"], thing: Set["thing"]): Set {
   plain.visible = false;
   scene.add(him.root, crowd, spark, plain);
   return {
-    scene, him, thing, lids, gasp, mane, crowd, material, built: new Map(),
+    scene, him, thing, lids, gasp, mane, crowd, material, built: new Map(), cast: new Map(),
     flat: new THREE.OrthographicCamera(0, 1, 0, -1, .01, 60), eye: new THREE.PerspectiveCamera(40, WIDE / HIGH, .02, 60),
     lamps: { sky, rim, key, spark, own: { sky: sky.intensity, rim: rim.intensity, key: key.intensity, from: key.position.clone() } },
   };
@@ -187,6 +189,17 @@ function turned(it: THREE.Object3D, [about, over = 0, aside = 0]: Turn = [0]): v
   it.rotation.set(over, about, aside, "ZYX");
 }
 
+function other(set: Set, who: string): ReturnType<typeof makeCast> {
+  const it = set.cast.get(who) ?? makeCast(who);
+  set.cast.set(who, it);
+  return it;
+}
+/** What the picture needs that no picture before it had, each a piece of work of its own: SCP-682 alone is as much as he is. */
+export const lacks = (set: Set, { staged: shot }: Shot): readonly (() => void)[] => [
+  ...(shot?.others ?? []).filter(({ who }) => !set.cast.has(who)).map(({ who }) => () => { other(set, who); }),
+  ...(shot?.things ?? []).filter(({ name }) => !set.built.has(name)).map(({ name }) => () => { thingOf(set, name); }),
+];
+
 function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
   const { him, thing, crowd, eye } = set, body = shot.him;
   him.root.visible = body !== undefined;
@@ -214,6 +227,13 @@ function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
   }
   // The flash of a blow is in the coat all of them share: out, or whoever is thrown makes every one of them white.
   thing.animate(.5, 0, 0);
+  for (const { who, at, tall, turn, blow = 0 } of shot.others ?? []) {
+    const it = other(set, who);
+    it.animate(0, blow, 0);
+    const one = it.root.clone();
+    stood(one, at, tall, turn, undefined);
+    crowd.add(one);
+  }
   for (const { name, at, size = 1, turn, shade } of shot.things ?? []) {
     const one = new THREE.Group().add(thingOf(set, name));
     stood(one, at, size * UNIT, turn, shade);
