@@ -272,6 +272,8 @@ export type WordEntry = Entry & {
   readonly group?: string;
   /** One of those that are needed first: 1 is the first of them. */
   readonly first?: number;
+  /** The thing whose picture shows best what it means: a card, a foe, a relic, an event or a stop, never another word. */
+  readonly shows?: Address;
 };
 
 export type DeckEntry = Entry & { readonly line: string; readonly text?: readonly Marked[]; readonly cards: readonly { readonly id: string; readonly n: number }[]; readonly pic?: Pic };
@@ -360,6 +362,8 @@ export type Entries = {
   readonly wordGroups: readonly { readonly id: string; readonly name: string }[];
   readonly signs: readonly SignEntry[];
   readonly pages: readonly PageEntry[];
+  /** Addresses that lead to another entry, each with that entry's: a page of the game's own that an event or a stop tells. Whoever opens the first is shown the second. */
+  readonly moved: Readonly<Partial<Record<Address, Address>>>;
   readonly asks: readonly Ask[];
   readonly plans: readonly Plan[];
   readonly mistakes: readonly Mistake[];
@@ -368,7 +372,7 @@ export type Entries = {
 /** A game's wiki with nothing in it yet. */
 export const noEntries = (game: Entries["game"]): Entries => ({
   v: ENTRIES_V, game, say: {}, sections: {}, how: null, cards: [], groups: [], decks: [], foes: [], fights: [], aims: {}, relics: [], events: [], eventKinds: [],
-  stops: [], words: [], wordGroups: [], signs: [], pages: [], asks: [], plans: [], mistakes: [],
+  stops: [], words: [], wordGroups: [], signs: [], pages: [], moved: {}, asks: [], plans: [], mistakes: [],
 });
 
 /** The file as it was read: what is missing in it is empty. Null where it is no such file, or a newer one than this page knows. */
@@ -493,10 +497,16 @@ export function entryFaults(e: Entries): string[] {
   for (const s of e.stops) { texts(`s:${s.id}`, ...(s.text ?? [])); words(`s:${s.id}`, s.word === undefined ? [] : [s.word]); }
   for (const w of e.words) {
     texts(`t:${w.id}`, w.short, ...(w.exact ?? []), ...(w.later ?? []));
+    if (w.shows !== undefined && !/^[cervs]:/.test(w.shows)) out.push(`t:${w.id}: is shown by ${w.shows}, which has no picture of its own`);
+    leads(`t:${w.id}`, w.shows === undefined ? [] : [w.shows]);
     if (w.plain !== undefined && w.plain.length > PLAIN_MOST) out.push(`t:${w.id}: its plain words take ${w.plain.length} letters, more than two sentences`);
   }
   for (const d of e.decks) { texts(`d:${d.id}`, ...(d.text ?? [])); leads(`d:${d.id}`, d.cards.map((c) => `c:${c.id}`)); }
   for (const p of e.pages) texts(`u:${p.id}`, ...p.text);
+  for (const [was, to] of Object.entries(e.moved)) {
+    leads(`${was}, moved`, to === undefined ? [] : [to]);
+    if (at.has(was)) out.push(`${was}: stands there and is said to have moved`);
+  }
   for (const s of e.signs) if (s.to !== undefined) leads(`sign ${s.sign}`, [s.to]);
   const asked = new Set<string>();
   for (const a of e.asks) {

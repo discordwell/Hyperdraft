@@ -14,6 +14,7 @@ import { fightsOf, foeWaits, foesOf } from "./made/foes.ts";
 import { goesBy } from "./made/goes.ts";
 import type { Goal, Marker } from "./made/mark.ts";
 import { foeGoal, markerOf, nameGoal, wordGoal } from "./made/mark.ts";
+import { movedPages } from "./made/moved.ts";
 import { seenBy } from "./made/odds.ts";
 import { wordGroupsOf, wordsOf } from "./made/words.ts";
 import type { Told } from "./made/told.ts";
@@ -74,7 +75,7 @@ function goalsOf({ game, terms, own, title }: EntriesFrom, waitsOf: (id: string)
  * The questions of the terms, each on the page it is about; a rule's stand on a page of that rule, unless the game puts
  * them elsewhere. One whose answer its page gives already, over a row of what goes with it or in one, is left out.
  */
-function questionsOf({ game, terms, own, rules }: EntriesFrom, m: Marker, rowsOf: ReadonlyMap<Address, readonly Row[]>, called: (to: Address) => string): { readonly asks: readonly Ask[]; readonly pages: readonly PageEntry[] } {
+function questionsOf({ game, terms, own, rules }: EntriesFrom, m: Marker, rowsOf: ReadonlyMap<Address, readonly Row[]>, called: (to: Address) => string, moved: ReadonlyMap<Address, Address>): { readonly asks: readonly Ask[]; readonly pages: readonly PageEntry[] } {
   const given = new Set((terms.pages ?? []).map((p) => `u:${p.id}`));
   const book: ReadonlyMap<string, AskRule> = new Map([...moduleRules(game), ...(rules ?? [])].map((r) => [`u:${r.id}`, r] as const));
   const inRows = (page: Address, a: string): boolean => {
@@ -82,10 +83,10 @@ function questionsOf({ game, terms, own, rules }: EntriesFrom, m: Marker, rowsOf
     const names = rows.flatMap((r) => r.with).map(called).sort((x, y) => y.length - x.length);
     return rows.some((r) => r.head === a) || (rows.length > 0 && /^(\s|,|and|or)*\.?$/.test(names.reduce((left, name) => left.replaceAll(name, ""), a)));
   };
-  const asks = Object.entries(terms.questions ?? {}).flatMap(([page, qs]) => qs.filter((q) => !inRows(page as Address, q.a)).map((q): Ask => ({ id: q.id, on: own.questionsOn?.[page as Address] ?? (page as Address), q: q.q, a: m.mark(q.a), ...(q.also === undefined ? {} : { also: q.also }) })));
+  const asks = Object.entries(terms.questions ?? {}).flatMap(([page, qs]) => qs.filter((q) => !inRows(page as Address, q.a)).map((q): Ask => ({ id: q.id, on: own.questionsOn?.[page as Address] ?? moved.get(page as Address) ?? (page as Address), q: q.q, a: m.mark(q.a), ...(q.also === undefined ? {} : { also: q.also }) })));
   const ruled = [...new Set(asks.map((a) => a.on))].filter((to) => to.startsWith("u:") && !given.has(to)).flatMap((to) => book.get(to) ?? []);
   const pages = [
-    ...(terms.pages ?? []).filter((p) => own.without?.[`u:${p.id}`] === undefined).map((p): PageEntry => ({ id: p.id, name: p.title, ...(p.act === undefined || p.act <= 1 ? {} : { waits: { act: p.act } }), asks: p.asks, text: p.text.split("\n").map((x) => m.mark(x, `u:${p.id}`, p.act ?? 1)) })),
+    ...(terms.pages ?? []).filter((p) => own.without?.[`u:${p.id}`] === undefined && !moved.has(`u:${p.id}`)).map((p): PageEntry => ({ id: p.id, name: p.title, ...(p.act === undefined || p.act <= 1 ? {} : { waits: { act: p.act } }), asks: p.asks, text: p.text.split("\n").map((x) => m.mark(x, `u:${p.id}`, p.act ?? 1)) })),
     ...ruled.map((r): PageEntry => ({ id: r.id, name: r.title, text: r.text.split("\n").map((x) => m.mark(x, `u:${r.id}`)) })),
   ];
   return { asks: [...(own.questions ?? []).map((q) => ({ ...q, a: m.mark(q.a) })), ...asks], pages };
@@ -154,7 +155,16 @@ export function buildEntries(from: EntriesFrom): Entries {
   const behind = new Set<Address>([...[...waits].flatMap(([id, w]) => (w === undefined ? [] : [`e:${id}` as Address])), ...(own.events ?? []).flatMap((v) => (v.waits === undefined ? [] : [`v:${v.id}` as Address]))]);
   const words = wordsOf(from, m, wordGroups, cards, (to) => behind.has(to));
   const foes = foesOf(foeFrom, fights, m).map((f) => (told.helps[f.id] === undefined ? f : { ...f, hint: told.helps[f.id]! }));
-  const { asks, pages } = questionsOf(from, m, told.pairs, called);
+  const moved = movedPages(terms.pages ?? [], [
+    ...(own.events ?? []).map((v) => ({ to: `v:${v.id}` as Address, name: v.name })),
+    ...(own.stops ?? []).map((s) => ({ to: `s:${s.id}` as Address, name: s.name })),
+    ...words.map((w) => ({ to: `t:${w.id}` as Address, name: w.name })),
+    ...Object.values(c.cards).map((d) => ({ to: `c:${d.id}` as Address, name: d.name })),
+    ...Object.values(c.relics).map((d) => ({ to: `r:${d.id}` as Address, name: d.name })),
+    ...foes.filter((f) => f.waits?.unsaid !== true).map((f) => ({ to: `e:${f.id}` as Address, name: f.name })),
+  ].filter((x) => own.without?.[x.to] === undefined));
+  const typedFor = (to: Address): readonly string[] => (terms.pages ?? []).filter((p) => moved.get(`u:${p.id}`) === to).flatMap((p) => p.asks);
+  const { asks, pages } = questionsOf(from, m, told.pairs, called, moved);
   const thing = <T extends { readonly id: string; readonly goes?: readonly Row[] }>(kind: "c" | "r", x: T): T => {
     const to = `${kind}:${x.id}` as Address;
     const [goes, odds] = [rowsBy(own.goesToo?.(to), told.pairs.get(to), x.goes, goesWith(to)), seen.get(to)];
@@ -163,7 +173,7 @@ export function buildEntries(from: EntriesFrom): Entries {
   /** What every entry may have beside its own: the words a player types for it, what it looks like, what tells it from its namesake. */
   const known = <T extends { readonly id: string; readonly asks?: readonly string[]; readonly looks?: string }>(kind: AnyEntry["kind"], x: T): T => {
     const to = `${kind}:${x.id}` as Address;
-    const typed = [...new Set([...(x.asks ?? []), ...(terms.asks?.[to] ?? []), ...(told.asks[to] ?? []), ...(own.asks?.[to] ?? [])])];
+    const typed = [...new Set([...(x.asks ?? []), ...(terms.asks?.[to] ?? []), ...(told.asks[to] ?? []), ...(own.asks?.[to] ?? []), ...typedFor(to)])];
     const [looks, beside] = [[own.looks?.[to] ?? x.looks, own.once?.[to]].filter((s) => s !== undefined).join(", "), own.beside?.[to]];
     return { ...x, ...(beside === undefined ? {} : { beside }), ...(typed.length === 0 ? {} : { asks: typed }), ...(looks === "" ? {} : { looks }) };
   };
@@ -188,6 +198,7 @@ export function buildEntries(from: EntriesFrom): Entries {
     wordGroups: wordGroups.map(({ id, name }) => ({ id, name })),
     signs: signsOf(from, { fights, foes, words }),
     pages: pages.map((x) => known("u", x)),
+    moved: Object.fromEntries(moved),
     asks,
     plans: (told.plans.length > 0 ? told.plans : (own.plans ?? [])).map((p) => ({ ...p, text: p.text.map((x) => m.mark(x, undefined, 1)) })),
     mistakes: (told.mistakes.length > 0 ? told.mistakes : (own.mistakes ?? [])).map((x) => {
