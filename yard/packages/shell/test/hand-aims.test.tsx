@@ -150,6 +150,25 @@ it("keeps what is said of the blow beside its point, clear of its line and head 
   expect({ bad: bad.length, some: bad.slice(0, 12) }).toEqual({ bad: 0, some: [] });
 });
 
+// Regression (a player's look by finger, 2026-12-24): under a finger the point stands near the upper edge of a foe, and the
+// number over it stood on the signs over his head, which say what he will do.
+it("keeps what is said of the blow inside the foe's mark and off the signs over it, beside the point, and lets it leap nowhere", () => {
+  const wide = 844, bad: string[] = [];
+  for (const size of [{ w: 52, h: 29 }, { w: 99, h: 29 }])
+    for (const mark of [{ x: 9, y: 83, w: 146, h: 109 }, { x: 351, y: 201, w: 163, h: 107 }, { x: 514, y: 201, w: 162, h: 107 }, { x: 660, y: 201, w: 180, h: 107 }])
+      for (const from of [80, 230, 520])
+        for (let x = mark.x + 4; x < mark.x + mark.w; x += 12)
+          for (let y = mark.y + mark.h, was: { readonly x: number; readonly y: number } | null = null; y >= mark.y; y--) {
+            const at = besideArrow({ x, y }, size, wide, { mark, from }), say = `${size.w} wide, from ${from} to ${x},${y} of ${mark.x}`;
+            if (at.y - size.h / 2 < mark.y) bad.push(`over the mark: ${say}`);
+            if (at.x - size.w / 2 < 0 || at.x + size.w / 2 > wide) bad.push(`off the page: ${say}`);
+            if (Math.abs(at.x - x) < size.w / 2 && Math.abs(at.y - y) < size.h / 2) bad.push(`on the point: ${say}`);
+            if (was !== null && Math.hypot(at.x - was.x, at.y - was.y) > 6) bad.push(`a leap: ${say}`);
+            was = at;
+          }
+  expect({ bad: bad.length, some: bad.slice(0, 12) }).toEqual({ bad: 0, some: [] });
+});
+
 // Regression (a player's look, 2026-12-24): "Click where it goes." stood on the health of the foe behind the card.
 it("says what to do next with a card that is up beside the places of the table, and over them only for a game that lets it", () => {
   const hint = (foes: readonly { readonly name: string; readonly rect: Rect }[], hintClear = true) => {

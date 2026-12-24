@@ -190,8 +190,9 @@ where the row, the open table and the places stand, and keeps which card is up i
   absent, the skin's `--paper` and `--focus`; its edge is `--ink`). `arrow.in` is the element of the page it is drawn in, where it
   lies under something of the game's. It has `data-arrow`, and `data-holds` while it is over a place that takes the card; there
   is no `data-drag-ghost` then.
-- What a page says of the blow stands right over the arrow's point, never under it: `useBesideArrow(ref, on, { size, wide })` (`src/ui/AimLayer.tsx`)
-  keeps an element there in the arrow's own frame. For a place chosen with a key, `told` on it is where those words stand, and
+- What a page says of the blow stands right over the arrow's point, never under it: `useBesideArrow(ref, on, { size, wide, mark })` (`src/ui/AimLayer.tsx`)
+  keeps an element there in the arrow's own frame. With `mark`, the box a foe is marked by, it stays inside that and off the signs
+  over his head: near the box's upper edge it goes round the point to its side. For a place chosen with a key, `told` on it is where those words stand, and
   the arrow points up at them.
 - A hand of a game's own has the same from `startDrag({ aims: true, ... })` (`src/ui/drag.ts`) and `<AimLayer>`, which is told where
   it starts and which places take the card, and draws itself as the pointer moves. One that says itself what is under a point
