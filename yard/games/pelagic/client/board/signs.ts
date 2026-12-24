@@ -6,6 +6,7 @@
 // A mark is the same thing here as wherever else it stands, and every number is the board's (own.ts, board.ts). A rule the
 // page has no sign for is null: a boss's stands in words, and the Snake Mackerel's is in the beads of its turns (`beadsOf`).
 
+import type { EnemyId } from "../../../../packages/core/src/index.ts";
 import { andList, enemyDef } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { foeOf, idOf } from "../../mechanics/fall/data.ts";
@@ -53,7 +54,7 @@ const more = (n: number): string => (n === 1 ? "one strike more" : `${n} strikes
 const isOf = (k: Kin, key: string): boolean => k.foe.enemy === idOf(key);
 /** So many of its kin that are there as her next turn begins: those the plan leaves, and who joins then. Regression (a sign that counted only the first, 2026-12-24): "3 shine now, and 1 after this turn", and two shone. */
 const andWhoJoins = (b: Board, left: number, key?: string): number =>
-  left + b.comes.filter((x) => x.turn === b.turn + 1).flatMap((x) => x.kin).filter((k) => key === undefined || k.name === enemyDef(game.content, idOf(key)).name).length;
+  left + b.comes.filter((x) => x.turn === b.turn + 1).flatMap((x) => x.kin).filter((k) => key === undefined || k.name === enemyDef(game.content, idOf(key) as EnemyId).name).length;
 
 type Of<W extends OwnWord> = Extract<OwnRule, { readonly word: W }>;
 const SIGNS: { readonly [W in OwnWord]: ((at: At<Of<W>>) => Sign | null) | null } = {
