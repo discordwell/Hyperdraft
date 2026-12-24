@@ -193,8 +193,10 @@ where the row, the open table and the places stand, and keeps which card is up i
   card is over no place before it is 24 px from there, so a click that slips spends none (`CLICK` in `src/ui/drag.ts`).
 - A card that needs a foe is aimed and not carried (the owner, 2026-12-24): `aims: true` on its `HandCard`. It stays in the hand,
   raised, where it was taken up, and one arrow goes from its upper edge to the pointer. Let go over a place that takes it, it is
-  played there; let go anywhere else, the open table too, nothing is played, though only one foe stands. Under a finger the
-  arrow's point stands 56 px over it (`FINGER_UP`).
+  played there; let go anywhere else, the open table too, nothing is played, though only one foe stands.
+- A finger that aims covers what it is on, so the arrow's point stands 56 px over it (`FINGER_UP`). What the finger itself is on
+  still comes first, as it does for a tap, and the point goes no higher than that place. Over nothing, the finger may stand under
+  what the point is on. Over the hand it is over nothing at all, wherever the point is.
 - The arrow looks alike in every game (the owner, 2026-12-24, of a rope with a hook: "the leash look is a bit too annoying"): one
   slim curve that goes straight up out of the card and then over, out of nothing at the card's end, a little broader toward the
   tip, with a solid head whose point is where the pointer is, in every frame. It is no thing: it does not swing, stretch, lag or
@@ -202,11 +204,16 @@ where the row, the open table and the places stand, and keeps which card is up i
   absent, the skin's `--paper` and `--focus`; its edge is `--ink`). `arrow.in` is the element of the page it is drawn in, where it
   lies under something of the game's. It has `data-arrow`, and `data-holds` while it is over a place that takes the card; there
   is no `data-drag-ghost` then.
-- What a page says of the blow stands right over the arrow's point, never under it: `useBesideArrow(ref, on, { size, wide })` (`src/ui/AimLayer.tsx`)
-  keeps an element there in the arrow's own frame. For a place chosen with a key, `told` on it is where those words stand, and
+- What a page says of the blow stands right over the arrow's point, never under it: `useBesideArrow(ref, on, { size, wide, mark })` (`src/ui/AimLayer.tsx`)
+  keeps an element there in the arrow's own frame. With `mark`, the box a foe is marked by, it stays inside that and off the signs
+  over his head: near the box's upper edge it goes round the point to its side. For a place chosen with a key, `told` on it is where those words stand, and
   the arrow points up at them.
 - A hand of a game's own has the same from `startDrag({ aims: true, ... })` (`src/ui/drag.ts`) and `<AimLayer>`, which is told where
-  it starts and which places take the card, and draws itself as the pointer moves.
+  it starts and which places take the card, and draws itself as the pointer moves. One that says itself what is under a point
+  (`over`) says with `stands` where that is, for a finger's arrow to stay on it.
+- What to do next with a card picked up (`[data-where-it-goes]`) is said over the card, and goes aside for the table's `places`.
+  Where they leave it no room it stands on them, unless the game shows by itself where the card goes (`hintClear`): there it is not said.
+- The place a game gives for a foe is the box it marks him by, all of it: whatever looks to be his takes the card.
 - `heldOver` is how a card that goes with the pointer is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
   there. It is asked for the open table too (`TABLE`), for a card that does something to whoever stands there.
 - A card that can't be played has its reason in `why`, and it is said when the card comes back.

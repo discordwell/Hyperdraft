@@ -240,7 +240,7 @@ const SEAM = 4;
 
 /**
  * Where a dragged card is, at a point of the page: over one of its places, the last given first; over the hand (null);
- * just past a place that takes a slip (`Place.near`); over the open table (`TABLE`); or over nothing (null).
+ * just past a place that takes a slip (`Place.near`), one that is shut last of two as near; over the open table (`TABLE`); or over nothing (null).
  */
 export function spotUnder(spots: readonly Spot[], hand: Rect, table: Rect, x: number, y: number): string | null {
   for (const by of [0, SEAM]) {
@@ -250,7 +250,8 @@ export function spotUnder(spots: readonly Spot[], hand: Rect, table: Rect, x: nu
     }
   }
   if (holds(hand, x, y)) return null;
-  const close = spots.filter((s) => s.name !== TABLE && s.near !== undefined && holds(s.rect, x, y, s.near)).sort((a, b) => past(a.rect, x, y) - past(b.rect, x, y))[0];
+  const shut = (s: Spot): number => Number(s.does.t === "shut");
+  const close = spots.filter((s) => s.name !== TABLE && s.near !== undefined && holds(s.rect, x, y, s.near)).sort((a, b) => past(a.rect, x, y) - past(b.rect, x, y) || shut(a) - shut(b))[0];
   if (close !== undefined) return close.id;
   const open = spots.find((s) => s.name === TABLE && holds(s.rect, x, y, PART_GAP));
   return open !== undefined ? open.id : holds(table, x, y) ? TABLE : null;
