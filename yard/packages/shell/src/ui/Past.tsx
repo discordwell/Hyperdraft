@@ -12,7 +12,7 @@ import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { KeptRun } from "../kept/shelf.ts";
 import type { PastRun } from "../session/past.ts";
-import { DIFFICULTIES, beatSaid, endLine, givesUpLine, PAST_RUNS, pastRunWords, streakLine } from "../session/past.ts";
+import { DIFFICULTIES, endLine, givesUpLine, PAST_RUNS, pastRunWords, streakLine } from "../session/past.ts";
 import { PHONE } from "../theme/css.ts";
 import { TipButton } from "./Button.tsx";
 import { FoePicture } from "./Foe.tsx";
@@ -141,7 +141,7 @@ export function BeatBy(props: { readonly size?: number; readonly style?: CSSProp
   if (by === null) return null;
   const px = props.size ?? (phone ? PHONE.tap : 64);
   return (
-    <span {...tip} role="img" aria-label={beatSaid(by)} data-region="beat-by" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", ...(phone ? { minHeight: PHONE.tap } : {}), ...props.style }}>
+    <span {...tip} role="img" aria-label={by.says ?? `${by.name} beat you`} data-region="beat-by" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", ...(phone ? { minHeight: PHONE.tap } : {}), ...props.style }}>
       {by.foe !== null && <FoePicture foe={by.foe} px={px} />}
       <span>{by.name}</span>
     </span>

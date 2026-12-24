@@ -24,9 +24,6 @@ export type Streak = { readonly now: number; readonly best: number; readonly win
  */
 export type Beater = { readonly name: string; readonly foe: string | null; readonly says?: string };
 
-/** A lost run's end as a sentence. */
-export const beatSaid = (by: Beater): string => by.says ?? `${by.name} beat you.`;
-
 /**
  * What a game says of a run (game.ts `GameClient.runSaid`): `where` it stands, with its own preposition ("on day 4", "in act two"),
  * so a sentence takes it as it is; `by`, what beat it, on a lost run's last observation.
@@ -168,7 +165,7 @@ export function whenOf(at: string | null, now: Date = new Date()): string | null
 /** A run of the last few, as its mark's tooltip says it: when it ended; how and on which difficulty, how far, and what beat it. */
 export function pastRunWords(r: PastRun): { readonly title: string; readonly line: string } {
   const how = `${r.won ? "Won" : r.left === true ? "Given up" : "Lost"} on ${DIFFICULTY_NAME[r.difficulty]}`, when = whenOf(r.at);
-  const rest = r.won ? [] : [r.where === null ? null : `It ended ${r.where}.`, r.by === null ? null : beatSaid({ name: r.by, foe: null, ...(r.says === undefined ? {} : { says: r.says }) })];
+  const rest = r.won ? [] : [r.where === null ? null : `It ended ${r.where}.`, r.says ?? (r.by === null ? null : `${r.by} beat you.`)];
   return { title: when ?? how, line: [when === null ? null : `${how}.`, ...rest].filter((x) => x !== null).join(" ") };
 }
 
