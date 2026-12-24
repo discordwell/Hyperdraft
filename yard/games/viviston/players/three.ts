@@ -23,6 +23,7 @@ import type { State } from "../fight/types.ts";
 import type { Door } from "../fight/door.ts";
 import { choose, HABITS } from "./captain.ts";
 import type { Fighter } from "./fighter.ts";
+import { addsNone } from "./first.ts";
 import { pilot, play } from "./run.ts";
 import { columns } from "./table.ts";
 import { tryOut } from "./try.ts";
@@ -65,23 +66,6 @@ type Row = { readonly who: Who; readonly seed: number; readonly won: boolean; re
 
 /** A fight that is lost took all she had, and this much more. */
 const SUNK = 25;
-/** Without the parts in it: what a player that adds none sees. */
-function bare(s: RunState): RunState {
-  const [ask, ...rest] = s.asks;
-  const plain = <T extends { readonly parts: readonly CardOffer[] }>(w: T): T => ({ ...w, parts: [] });
-  const asks = ask?.ask === "wrecks" ? [{ ...ask, wrecks: ask.wrecks.map(plain) }, ...rest] : ask?.ask === "parts" ? [{ ...ask, cards: [] }, ...rest] : s.asks;
-  const place = s.place.at === "graveyard" ? { ...s.place, things: s.place.things.map((t) => ({ ...t, card: null })) } : s.place;
-  return { ...s, asks, place } as RunState;
-}
-/** The keys that would add one. */
-function adds(s: RunState, key: string): boolean {
-  const [act, which] = key.split(":");
-  if (act === "graft" || act === "take" || key === "grow") return true;
-  if (act === "deal" && s.place.at === "port") return s.place.deals[Number(which)]?.goods.kind === "part";
-  if (act === "choose" && s.place.at === "signal") return (book.signals[s.place.id]?.choices.find((c) => c.id === which)?.gain ?? []).some((g) => ["card", "parts", "twin"].includes(g.v));
-  return false;
-}
-
 function one(who: Who, seed: number, difficulty: Difficulty, head: Fighter): Row {
   const habits = { ...HABITS, taste: who === "looks" ? "looks" : "known" } as const;
   const saves = SAVES as Record<string, readonly [number, number, number]>;
@@ -126,9 +110,7 @@ function one(who: Who, seed: number, difficulty: Difficulty, head: Fighter): Row
       // Whatever grows is a Palm, while one can.
       const palms = s.deck.filter((c) => c.id === "palm");
       if (who === "palms" && s.asks[0]?.ask === "further" && palms.some((c) => c.level === 0)) return choose({ ...s, deck: palms }, run.legal(s), habits);
-      const legal = run.legal(s), may = legal.filter((a) => !adds(s, a.key));
-      if (s.asks[0]?.ask === "parts") return may[0]?.key ?? (legal[0] as { key: string }).key;
-      return choose(bare(s), may.length > 0 ? may : legal, habits);
+      return addsNone(s, habits);
     });
     const { deck, people } = p.end;
     const more = (first: boolean): number => deck.filter((c) => c.level > 0 && starter(c.id) === first).length;
