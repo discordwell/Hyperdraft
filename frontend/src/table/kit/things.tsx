@@ -216,6 +216,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       ref={bind(`move:${move.id}`)}
       data-move={move.id}
       data-say={says}
+      data-own-touch={says && ''}
       className={`t-button ${className}`}
       autoFocus={autoFocus}
       aria-disabled={off || undefined}
