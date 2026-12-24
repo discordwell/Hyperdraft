@@ -21,7 +21,7 @@ import { FIVES, isFive, type Trick } from "./skin/tricks.ts";
 import { fallsFor, hasLegs, treadOf, wornBy } from "./bodies.ts";
 import { litBy } from "./boss-comes.ts";
 import { PACE } from "./pace.ts";
-import { HOLDS } from "./turns.ts";
+import { DEALT_AFTER, HOLDS } from "./turns.ts";
 import { breathOf } from "./playback.ts";
 import { SLAM_LANDS, trickFor } from "./skin/plays.ts";
 import { BOOT, DIE, LEAVES, goesOver } from "./skin/below/names.ts";
@@ -461,7 +461,7 @@ function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[
       // The cards she may take one of come in and are turned over, with the coin, over the sound of a fight won. One that
       // wins the run is heard as the run's.
       if (e.result !== "victory" || at.obs?.screen.view === "over") return [];
-      return [{ sound: "fight.won", after: 120 }, ...dealtAsks(at, PAGE)];
+      return [{ sound: "fight.won", after: 120 }, ...dealtAsks(at, DEALT_AFTER)];
     case "runEnded":
       // The last of them is still falling as the page turns; one lost is heard from the blow that ends her on (`herEnd`).
       return e.result === "won" ? [{ sound: "run.won", after: 420, dip: 14 }] : [];
