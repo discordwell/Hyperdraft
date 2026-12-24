@@ -1124,8 +1124,8 @@ function mendsBy(e: EnemyView, name: string): Pick<Meant, "n" | "say"> | null {
  */
 export function meantBy(o: Observation, foe: number): readonly Meant[] | null {
   const e = o.screen.view === "encounter" ? o.screen.enemies.find((x) => (x.uid as number) === foe) : undefined;
-  if (o.screen.view !== "encounter" || e?.intent == null) return null;
-  const { name } = e.intent, rules = ` ${traitWords(e)}`;
+  if (o.screen.view !== "encounter" || e === undefined) return null;
+  const name = e.intent?.name ?? "", rules = ` ${traitWords(e)}`;
   const stands = (tip: string): boolean => (e.traits ?? []).some((t) => tip.startsWith(`${t.name}. `));
   return meantOf(intentOf(e, o.screen)?.chips ?? [], name, ({ glyph, n, times, tip }) => {
     if (glyph === "spares") return tip === LOST_CHIP.tip ? { n: null, say: "Does nothing this turn." } : { n: null };
