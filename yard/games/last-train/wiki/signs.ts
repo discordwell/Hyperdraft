@@ -10,7 +10,7 @@ import type { FoeKey } from "../content/keys.ts";
 import { FOE_KEYS } from "../content/keys.ts";
 import type { FoeTrait } from "../mechanics/train/foe-words/rows.ts";
 import { traitsOf } from "../mechanics/train/foe-words/table.ts";
-import { FOES } from "../content/foes.ts";
+import { HARD } from "../content/foes.ts";
 import { traitOnBoth } from "./parts.ts";
 
 /** What each drawing of a thing a foe has of its own looks like. Absent: it is the drawing of a word or of a move, and found by that. */
@@ -28,8 +28,8 @@ const TRAIT_LOOKS: Readonly<Partial<Record<FoeTrait, string>>> = {
   quick: "a horseshoe, a ball on a post",
 };
 
-/** The first foe that has it, as the acts bring them. */
-const whose = (t: FoeTrait): FoeKey => FOE_KEYS.find((k) => traitsOf(FOES[k].data).includes(t))!;
+/** The first foe that has it, as the acts bring them. Hard has every one; a few are Hard's alone. */
+const whose = (t: FoeTrait): FoeKey => FOE_KEYS.find((k) => traitsOf(HARD[k].data).includes(t))!;
 const under = (head: string, all: readonly SignEntry[]): SignEntry[] => all.map((s) => ({ ...s, under: head }));
 const MOON = `e:${whose("moon")}` as const;
 

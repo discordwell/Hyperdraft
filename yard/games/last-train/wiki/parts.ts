@@ -20,7 +20,7 @@ import { fight } from "../content/keys.ts";
 import { LEAN } from "../content/lean.ts";
 import { CHART } from "../content/map.ts";
 import type { FoeTrait } from "../mechanics/train/foe-words/rows.ts";
-import { foeTraitSays, foeTraitsTell } from "../mechanics/train/foe-words/table.ts";
+import { foeTraitSays, foeTraitsTell, traitsOf } from "../mechanics/train/foe-words/table.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { numberWord } from "../mechanics/train/say.ts";
 import type { CaseData, FoeData, Trouble } from "../mechanics/types.ts";
@@ -65,10 +65,12 @@ const onBoth = (regular: string, hard: string): string => {
     return h === undefined || h === n ? n : `${n} (${h} on Hard)`;
   });
 };
+/** A sentence of what is so on Hard alone. */
+const onHardAlone = (x: string): string => `On Hard, ${x.charAt(0).toLowerCase()}${x.slice(1)}`;
 /** The rule of a thing a foe has of its own, as its badge says it in the first line, with Hard's numbers beside Regular's. */
 export const traitOnBoth = (foe: FoeKey, t: FoeTrait): string => {
   const [regular, hard] = [FOES, HARD].map((all) => foeTraitSays(all[foe].data, t, (k) => one(FOES[k as FoeKey].name)).split("\n")[0]!) as [string, string];
-  return onBoth(regular, hard);
+  return traitsOf(FOES[foe].data).includes(t) ? onBoth(regular, hard) : onHardAlone(hard);
 };
 /** What a foe's place does to the train, and a boss's own way with it. */
 export function foeParts(id: string): OwnPart[] {
@@ -76,7 +78,7 @@ export function foeParts(id: string): OwnPart[] {
   if (both === undefined) return [];
   const [shared, alone] = split(HARD[id as FoeKey].data, both);
   const [regular, hard] = [partsOf(id, FOES), partsOf(id, { ...HARD, [id]: { ...HARD[id as FoeKey], data: shared } })];
-  const onHard = foeTraitsTell({ at: both.at, ...alone }, String).map((x) => `On Hard, ${x.charAt(0).toLowerCase()}${x.slice(1)}`);
+  const onHard = foeTraitsTell({ at: both.at, ...alone }, String).map(onHardAlone);
   return regular.map((p, i) => ({ ...p, lines: [...p.lines.map((x, j) => onBoth(x, hard[i]!.lines[j]!)), ...(i === 0 ? onHard : [])] }));
 }
 /** What a foe has of its own on Hard: what Regular's has too, and what it has there alone. */
