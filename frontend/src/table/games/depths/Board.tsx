@@ -17,11 +17,11 @@ import { Face, fetchPaintings } from './Face';
 import { dearer, forecast, risks, savedBy, type Risk } from './forecast';
 import { says } from './losses';
 import glassUrl from './paint/glass.webp?url';
-import { fetchHulls, hullOf, hullUrl } from './scene/hulls';
+import { fetchHulls, hullOf, hullUrl, outlineOf } from './scene/hulls';
 import { Berths, lightEdge, measure, type Berth, type Metrics } from './scene/layout';
 import { clamp, mix, type XY } from './scene/maths';
 import { Stage, type Errand, type Held, type Pose, type View } from './scene/stage';
-import { Again, Chart, Disc, Eye, Guard, Loss, Plate, Price, To, Wreck } from './signs';
+import { Again, Chart, Disc, Eye, Guard, Loss, Pennant, Plate, Price, To, Wreck } from './signs';
 
 type P = Play<DepthsBoard>;
 type Move = P['table']['moves'][number];
@@ -209,11 +209,12 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const guards = shot ? Object.keys(shot.guards) : [];
   const mark = held?.target ? held.card.aims?.[held.target] : undefined;
   const asksThings = !!hold && [...play.asked.spots.keys()].some((s) => s.startsWith('thing:'));
-  /** While I choose what to fire, load or give up, each boat of mine that can guard on their turn wears a shield; and whenever a move would change that. */
-  const minds = asksThings && board.active === 'you' && (held?.can.fire || board.you.boats.some((id) => play.asked.spots.has(`thing:${id}`)));
+  /** A shield says who may step in now, and so while I aim only theirs wear one (critic-13c, 2026-12-24). Which of mine can guard on their turn
+   * shows as soon as "End turn" is touched, where I choose which of them to give up or load, and when a move would change it. */
+  const minds = play.aimed?.kind === 'end' || (asksThings && !held?.can.fire && board.active === 'you' && board.you.boats.some((id) => play.asked.spots.has(`thing:${id}`)));
   const guardsLater = (id: string): boolean | undefined => {
-    const now = board.cards[id].steps_in, then = id === held?.id && mark ? mark.steps_in : play.preview?.change(`${id}.steps_in`)?.to as boolean | undefined;
-    return !now && !then ? undefined : then ?? (minds ? now : undefined);
+    const now = board.cards[id].steps_in, then = !minds && play.preview?.move.kind !== 'fire' ? play.preview?.change(`${id}.steps_in`)?.to as boolean | undefined : undefined;
+    return minds ? now || undefined : then;
   };
 
   /** Who might step in front of my shot, for all I know: they are in the light with it until somebody has decided, whether one of them can or not. */
@@ -443,6 +444,15 @@ const guardSays = (answer: Answer | null, sinks: boolean, own: boolean, later: b
 /** How high the part of a boat is that can be taken hold of. */
 const tall = (b: Berth, m: Metrics): number => clamp(b.high * 0.62, m.phone ? 34 : 52, m.pitch * 0.94);
 
+/** The whole of a boat as it is drawn, with its tower: two taps on the tower of a shape in the dark did nothing (2026-12-24). `h`: how high the box is it stands in. */
+function shape({ card, seen, who, long, grip }: Berth, h: number): CSSProperties {
+  const { top, foot } = outlineOf(seen === 'dark' ? null : hullOf(card)), [up, down] = [Math.min(...top), Math.max(...foot)], more = 0.02;
+  const at = (i: number) => (who === 'you' ? i : 8 - i) * 12.5, high = (y: number) => ((y - up + more) / (down - up + 2 * more)) * 100;
+  const edge = (side: readonly number[], by: number) => side.flatMap((y, i) => [[at(i), high(y + by)], [at(i + 1), high(y + by)]]);
+  const all = [...edge(top, -more), ...edge(foot, more).reverse()].map(([x, y]) => `${x.toFixed(1)}% ${y.toFixed(1)}%`);
+  return { left: (grip - long) / 2, top: h / 2 + (up - more) * long, width: long, height: (down - up + 2 * more) * long, clipPath: `polygon(${all.join(', ')})` };
+}
+
 const GUARDED = 'hyperdraft:depths:guarded', AIMED = 'hyperdraft:depths:aimed';
 /** What the shields mean is said the first time somebody's boat can guard, and the first time one aims past one that can; never again: after
  * that the signs say it alone. `least`: so many ms it must have stood there to be read. */
@@ -540,9 +550,10 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, stepsIn
     <Thing
       id={id} className="dp-boat" data-own-way="" data-side={who} data-seen={b.seen} data-dark={dark ? '' : undefined} data-flag={card.flagship ? '' : undefined}
       data-quiet={quiet ? '' : undefined} data-saved={saved ? '' : undefined} data-told={told ? '' : undefined} data-lensed={lensed ? '' : undefined} data-spot={spot ? '' : undefined} data-usable={usable ? '' : undefined} data-small={b.k < 0.8 ? '' : undefined} data-lowest={b.depth === LOWEST ? '' : undefined}
-      style={{ width: w, height: h, zIndex: usable && table.board?.shot ? 19 : spot ? 18 : (mine ? 14 : 12) + (changes ? 4 : 0) }} // who can step in, or be fired at, lies on top
+      style={{ width: w, height: h, zIndex: usable && table.board?.shot ? 19 : spot ? 18 : (mine ? 14 : dark ? 11 : 12) + (changes ? 4 : 0) }} // who can step in, or be fired at, lies on top
       label={card.name}
     >
+      <i className="dp-shape" style={shape(b, h)} />
       <span className="dp-tags">
         {guards !== undefined && <Guard who={later ? 'later' : guards ? 'can' : 'may'} data-say={guardSays(guards, guards?.hull_left[id] === 0, own, later)} />}
         {stepsIn !== undefined && <Guard key={`${stepsIn}`} who="can" data-goes={stepsIn ? undefined : ''} data-say="It can step in on their turn. Once it has fired, it cannot." />}
@@ -685,6 +696,7 @@ function Orders({ side, who, comes }: { side: Side; who: 'you' | 'foe'; comes?: 
     <div className="dp-orders" data-side={who}>
       {side.standing.map((id) => (
         <Thing key={id} id={id} className="dp-order" data-own-way="" style={{ visibility: id === comes ? 'hidden' : undefined }}><Painting art={board.cards[id]?.art} width={170} />{/* the one its card had in the hand: it is there at once */}
+          {board.cards[id]?.at !== undefined && <Pennant depth={board.cards[id].at!} />}
           {board.cards[id]?.next?.hits !== undefined && <Hits next={board.cards[id].next!} who={who} />}</Thing>
       ))}
       {side.unguarded && <span className="dp-flag"><Guard who="nobody" data-say={`Nobody can guard against ${who === 'you' ? 'your' : 'their'} shots this turn.`} /></span>}
@@ -810,7 +822,7 @@ function useLens(root: React.RefObject<HTMLDivElement>) {
       on = null;
       if (!was || Math.hypot(e.clientX - was.x, e.clientY - was.y) > 12) return;
       const { lies: l, play: p } = now.current;
-      const move = l?.over && onGlass(was.x, was.y) ? l.over : under(was.x, was.y, 0);
+      const move = l?.over && onGlass(was.x, was.y) ? l.over : under(was.x, was.y, 0) ?? now.current.looks.find((x) => x.targets[0] === was.id) ?? null;
       if (!move || (l?.armed && l.over === move)) use(move);
       else if (move.why_not) p.note(move.why_not, 'sonar');
       else {

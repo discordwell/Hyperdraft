@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import random
+import re
 import time
 from collections import Counter
 from typing import Any, Optional, Sequence
@@ -95,8 +96,8 @@ def _next(sea: Sea, me: int, side: int, card: Card, boat: Optional[Boat] = None)
 
 
 def _aims(sea: Sea, boat: Boat, me: int) -> dict[str, Any]:
-    """What this boat of mine would do to each enemy it can fire at if nobody steps in, and whether it can still guard then; and what
-    comes of it when one of theirs in the torpedo's way does: None for a dark shape, which may be anything."""
+    """What this boat of mine would do to each enemy it can fire at if nobody steps in, and what comes of it when one of theirs in the
+    torpedo's way does: None for a dark shape, which may be anything."""
     power, aims = sea.power(boat), {}
     if sea.active != me or sea.shot is not None or not boat.loaded or _waits(sea, boat):
         return aims
@@ -109,8 +110,7 @@ def _aims(sea: Sea, boat: Boat, me: int) -> dict[str, Any]:
         fire = Move("fire", boat.id, (other.id,))
         fired = sea.copy()  # firing may do something of its own before anybody answers
         C.do(fired, fire)
-        after = landed(sea, fire)
-        aims[other.id] = {"damage": n, "loss": power - n, "hull_left": hull_left(sea, after, me), "steps_in": _steps_in(after, boat.id),
+        aims[other.id] = {"damage": n, "loss": power - n, "hull_left": hull_left(sea, landed(sea, fire), me),
                           "guards": {**{b.id: None for b in in_the_way(sea, boat, other) if not b.known}, **_answers(sea, fired, me)}}
     return aims
 
@@ -178,6 +178,12 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
         held(h, i == me)
         if does := _next(sea, me, i, h.card):
             cards[h.id]["next"] = does
+        if h.card.aim == "depth":  # it lies there, and says so where it asked for a depth
+            nth = [x.id for x in sea.sides[i].standing if x.card.aim == "depth"].index(h.id)
+            at = [depth for depth, whose in sea.cold if whose == i][nth]
+            there = f"It lies at {'the ' if at == C.SURFACE else ''}{DEPTH_NAMES[at]}."
+            shown = cards[h.id]
+            shown.update({"at": at}, **{key: re.sub(r"^(Choose|They choose) a depth\.", there, shown[key]) for key in ("text", "across") if key in shown})
         return h.id
 
     def side(i: int) -> dict[str, Any]:
