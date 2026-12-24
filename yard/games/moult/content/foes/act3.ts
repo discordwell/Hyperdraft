@@ -304,8 +304,10 @@ export const left3: CardDef[] = [
 const SOON = 4;
 
 export const fights3: CaseDef[] = [
-  fight(3, "a3_seam", "Three Gentlemen of the Seam", "normal", "seam_louse", "seam_louse", "seam_louse"),
-  or(fight(3, "a3_coursers", "Two Coursers", "normal", "courser@runs", "courser@runs_on"), "courser", "courser"),
+  // All three want hitting before she moults, and the Taster eats the first card of a turn.
+  late(fight(3, "a3_seam", "Three Gentlemen of the Seam", "normal", "seam_louse", "seam_louse", "seam_louse"), SOON, { comes: ["taster@fork"], after: 1, strikes: true }),
+  // Limbs are what she answers the runs with. He comes from the second stop on: the two alone cost nobody anything (2026-12-24, 36 of 41).
+  late(or(fight(3, "a3_coursers", "Two Coursers", "normal", "courser@runs", "courser@runs_on"), "courser", "courser"), 2, { comes: ["barber_surgeon"], after: 1, strikes: true }),
   or(fight(3, "a3_vinegar", "Vinegaroon and Taster", "normal", "vinegaroon", "taster"), "vinegaroon", "taster@forks"),
   // The Doorhead opens to a hit of 20 or more, and the Gentleman drinks the Might that makes it one.
   late(fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead@butts", "vinegaroon@claws"), SOON, { comes: ["seam_louse"], after: 1, strikes: true }),
@@ -325,12 +327,18 @@ export const fights3: CaseDef[] = [
   late(or(fight(3, "a3_petitions", "Petitioner and Courser", "normal", "petitioner", "courser"), "petitioner", "courser@runs_on"), SOON, { comes: ["taster@fork"], after: 1, strikes: true }),
   // Limbs are what she answers the claws and the runs with, and the Barber-Surgeon takes them off.
   late(or(fight(3, "a3_kennels", "Courser and Vinegaroon", "normal", "courser", "vinegaroon@claws"), "courser", "vinegaroon"), SOON, { comes: ["barber_surgeon"], after: 1, strikes: true }),
-  fight(3, "a3_aubrey", "Sir Aubrey, Brooding", "elite", "sir_aubrey", "sac"),
-  fight(3, "a3_boxer", "Bet Hannaway, the King's Boxer", "elite", "bet_hannaway", "stinger", "stinger"),
-  fight(3, "a3_back", "The King Scratches", "elite", "lord_left", "lord_right", "lord_nape", "kings_leg@comes"),
+  // Company at the hard fights, as in act2.ts. It sprays off what she wears against the sword.
+  late(fight(3, "a3_aubrey", "Sir Aubrey, Brooding", "elite", "sir_aubrey", "sac"), 1, { comes: ["vinegaroon@claws"], after: 1, strikes: true }),
+  // Her second. He takes the limbs she would have both Stingers down with.
+  late(fight(3, "a3_boxer", "Bet Hannaway, the King's Boxer", "elite", "bet_hannaway", "stinger", "stinger"), 1, { comes: ["barber_surgeon"], strikes: true }),
+  // Thick Shell answers the leg, and brings the Petitioner on to her arm.
+  late(fight(3, "a3_back", "The King Scratches", "elite", "lord_left", "lord_right", "lord_nape", "kings_leg@comes"), 1, { comes: ["petitioner"], after: 1, strikes: true }),
+  // It gives its orders two at a time.
   fight(3, "a3_tongue", "The King's Tongue", "elite", "kings_tongue"),
-  fight(3, "a3_dowager", "The Dowager", "elite", "dowager_1"),
-  fight(3, "a3_nineteen", "The King at Nineteen", "elite", "king_at_nineteen", "lord_claw", "lord_legs", "lord_head"),
+  // Three sizes to break, and her Taster eats the first card of every turn.
+  late(fight(3, "a3_dowager", "The Dowager", "elite", "dowager_1"), 1, { comes: ["taster@fork"], after: 1, strikes: true }),
+  // A moult a turn kept the suit on its knees. The first time she ends a turn in Shell he sews her up, and the next moult costs her.
+  late(fight(3, "a3_nineteen", "The King at Nineteen", "elite", "king_at_nineteen", "lord_claw", "lord_legs", "lord_head"), 1, { comes: ["barber_surgeon"], after: 1, strikes: true }),
   // A run draws one of these for its end. On the map it goes by its name, so each has its own.
   fight(3, "a3_loy", "Loy, in four shells", "boss", "loy_king"),
   fight(3, "a3_loy_you", "Loy, card for card", "boss", "loy_you"),
