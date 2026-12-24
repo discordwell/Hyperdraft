@@ -10,7 +10,7 @@ import type { Shape } from "./shape.tsx";
 const part = (ms: number, of: number): string => `calc(var(--turn-ms) * ${(ms / of).toFixed(4)})`;
 const turning = (from: string, to: string): string => `html[data-turn-from="${from}"][data-turn-to="${to}"]`;
 
-/** From the title to the new-run page and back: her name goes to its other place, the old words leave to the left, and the new ones ride in after them. */
+/** From the title to the page of boards and back: her name goes to its other place, the old words leave to the left, and the new ones ride in after them. */
 const WORDS_MS = 340;
 const words = (from: string, to: string, went: string, comes: string, each: string): string => {
   const at = turning(from, to);
@@ -26,9 +26,11 @@ ${at} [data-region="${comes}"] ${each} { animation: skate-rides-in ${part(160, W
 ${[2, 3, 4, 5, 6].map((n) => `${at} [data-region="${comes}"] ${each}:nth-child(${n}) { animation-delay: ${part(35 * (n - 1), WORDS_MS)}; }`).join("\n")}`;
 };
 
+/** On the page's root once she has ridden out of the title's picture, or the boards', for the run that begins (cover.tsx). */
+export const RODE_OUT = "data-rode-out";
 /** She has ridden out to the right, and the first picture comes from behind her: the page that goes is taken off from its left. */
 const BEHIND_MS = 240;
-const behindHer = ["intro", "fight", "run"].map((to) => `${turning("newRun", to)}::view-transition-old(root)`).join(", ");
+const behindHer = ["title", "newRun"].flatMap((from) => ["intro", "fight", "run"].map((to) => `${turning(from, to)}[${RODE_OUT}]::view-transition-old(root)`)).join(", ");
 
 /** On the map she pushes off, ms at Normal, and then is on her way. */
 const PUSH = 80;
@@ -145,13 +147,13 @@ ${drawers}
 ${behindHer} { mask: linear-gradient(to right, transparent 45%, black 55%) 0 0 / 220% 100% no-repeat; animation: skate-behind-her var(--turn-ms) linear both; }
 [data-rides-out] > * { transition: translate var(--short) var(--ride-ease), opacity var(--short) linear; translate: -72px 0; opacity: 0; }
 ${words("title", "newRun", "title", "new-run", "> *")}
-${words("newRun", "title", "new-run", "title", ":is(p, button)")}
+${words("newRun", "title", "new-run", "title", "> *")}
 `;
 
 export const turn: NonNullable<Exclude<GameClient<Shape>["turn"], false>> = (from, to) => {
   if ((from === "title" && to === "newRun") || (from === "newRun" && to === "title")) return { ms: WORDS_MS };
-  if (from === "newRun") return { ms: BEHIND_MS };
   if (to.startsWith("drawer:")) return { ms: PACE.flip };
   if (from.startsWith("drawer:")) return { ms: PACE.letGo };
+  if (from === "newRun" || from === "title") return { ms: BEHIND_MS };
   return from === "run" && !to.startsWith("over:") ? { ms: RING_MS } : undefined;
 };

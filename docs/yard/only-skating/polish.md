@@ -187,18 +187,20 @@ Why: one evening's work, and it is on every page.
 **2. The title (1, but the first thing anybody sees).**
 Now: ONLY SKATING in one line of plain capitals, a sentence, four grey boxes. The still of her that stands first is half the size of the one who then moves, so for a moment there are two of her.
 Shall be: her name is sprayed on the page by the hand that sprayed the board over the Stash: verdigris, two lines, letters 164 and 184 high, 850 wide, turned by -3°, paint that ran down in three places. Tried on the page; it holds against the cathedral and leaves her the right half. As an SVG of 3 kB it is printed by the build with the rest of the page, so it stands at once.
-Under it the sentence in Source Serif italic, 25. Under that one bone plate, 340 by 74, letters 52: CONTINUE where there is a run, else NEW RUN. The others are bare bone letters of 28 in one row, 34 apart, PLAN A RUN too. All of it from x 100: the name from 66 to 520 down the page, the sentence at 548, the plate at 640, the row at 754.
+Under it the sentence in Source Serif italic, 25. Under that the ways to begin in one row, 34 apart, always in this order: CONTINUE where there is a run, REGULAR, HARD, TUTORIAL. One of them is lit, on the bone plate, 270 by 74 (CONTINUE 340), letters 52: the run to go on with, else what was played last, else TUTORIAL for somebody new. The others are bare bone letters of 40, TUTORIAL 34, and the can pulls a stroke under the one the pointer is on. Under them, small: WIKI, SETTINGS, CREDITS in bare letters of 28, PLAN A RUN too. All of it from x 100: the name from 66 to 520 down the page, the sentence at 548, the ways at 640, the row at 766.
+(The owner, 2026-12-24, for every game's title: "general rule instead of the hard/easy start where you have to click new game and then difficulty every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can click on".)
 The still of her is drawn at the size and place of the living one and fades under her in 160.
 How: a sheet in `cover.tsx` over the shell's `Title`, whose `h1` stays for a screen reader. The strokes are at the end of this page. A blur of 3 for the soft edge; a fine noise takes out pores; a second blur of 15 through a coarse noise gives the mist.
 Sound: her wheels and tricks, quietly, once a press has let the page sound.
 Why: today the name is the only thing on the page that nobody drew.
 
-**3. NEW RUN and START (1).**
-Now: the left side is another in one step, with the name at 20 px, and four small buttons.
-Shall be: the name stays. It goes up to .5 of its size at the top left in 200 (`view-transition-name`). The old choices leave to the left in 120, the new ones ride in from the left in 160, 35 apart. REGULAR and HARD are bare letters of 40, the chosen one with a sprayed stroke under it that is drawn in 120. START is the bone plate, and it does not stand where NEW RUN was, so that a double press starts nothing. On START she pushes off, 120, and rides out of the picture to the right in 420, and the first picture comes from behind her.
-Files: `cover.tsx`, `skin/cover.tsx`, `index.tsx` (`turn`).
+**3. REGULAR and HARD (1).**
+One press begins the run: she pushes off, 120, and rides out of the picture to the right in 420, and the first picture comes from behind her. A press before the script is here is kept, with the stroke under it, and done as it comes.
+While a run is saved the first press asks, in the button's own place: START ON HARD? with what is given up in small letters under it ("Gives up your run in Act 2, and your 4 wins in a row on Hard."). The second press begins. A press elsewhere, Escape, or 4 seconds with the pointer elsewhere (8 for a finger) and it is the button again; a second press sooner than 500 is a double click's and answers nothing. Nothing else on the page moves meanwhile.
+Whoever has boards of Wheels's to choose from begins a run on Hard with their page. The name goes up to .5 of its size at the top left in 200 (`view-transition-name`), the old words leave to the left in 120, the new ones ride in from the left in 160, 35 apart.
+TUTORIAL never begins by itself, and is left by Skip or Escape at any moment, for the title with REGULAR lit.
+Files: `title.tsx`, `gives-up.ts`, `cover.tsx`, `skin/cover.tsx`, `turns.ts`.
 Sound: `board.push`, then wheels that go.
-Why: the picture already rides on from one page to the other. The rest should.
 
 **4. Buttons (200).**
 Now: over, one line changes. Pressed and let go, nothing.

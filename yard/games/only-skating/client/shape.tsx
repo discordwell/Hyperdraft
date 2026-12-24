@@ -533,8 +533,6 @@ export const CONTROL = {
   /** The wiki's sign, by the name the shell gives its way in on every page. */
   wiki: "rules",
   toTitle: "to-title",
-  newRun: "new-run",
-  continueRun: "continue",
   settings: "settings",
   credits: "credits",
 } as const;
@@ -748,7 +746,7 @@ export type UpgradesOf = (card: CardFaceView) => readonly CardFaceView[];
 // phone/table.ts  `phoneLayoutOf: LayoutOf` (T7 r5)
 // phone/fight.tsx `PhoneFight: View<Shape>` (T7 r5)
 // phone/pages.tsx `PHONE_PAGES: PagesBetween` (T7 r5)
-// cover.tsx     `Cover: View<Shape>`: the title and the new-run page, the shell's words over skin/cover.tsx's picture
+// cover.tsx     `Cover: View<Shape>`: the title and the page of boards, title.tsx's words over skin/cover.tsx's picture
 // beats.tsx     `cues: CueTable<Shape>`
 // art.tsx       `art: ArtTable`, `stage: StageTable` (`renderer: Theatre` from skin/theatre.tsx, LN369), `look: Look`
 // standins.tsx  `standIn(art)`: every plate, card and part with no final, drawn in code in vigil's inks
