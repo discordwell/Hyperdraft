@@ -210,7 +210,9 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
   const u = l.u;
   const half = (s.w * u) / 2;
   const spot = s.spot;
-  const enemies: Span[] = l.chips.flatMap((c) => (c === undefined ? [] : [{ from: c.over - COLUMN_HALF * u, to: c.over + COLUMN_HALF * u, foot: c.foot }]));
+  // A man's column is as wide as his row, and no narrower than one chip.
+  const wide = rowsAt(m);
+  const enemies: Span[] = l.chips.map((c, i) => ({ from: Math.min(wide[i]!.x, c.over - COLUMN_HALF * u), to: Math.max(wide[i]!.x + wide[i]!.w, c.over + COLUMN_HALF * u), foot: c.foot }));
   // On a phone the IN PLAY rail stands from the stage's top beside the left column: a row keeps off it as off a column
   // (unit hermark-phone, mend r1: a wave's clock lay over the rail's MORE).
   const rail: Span[] = l.phone === true && m.pv.habits.length > 0 ? [{ from: l.inPlay.x, to: l.inPlay.x + l.inPlay.w, foot: l.inPlay.y + l.inPlay.h }] : [];
