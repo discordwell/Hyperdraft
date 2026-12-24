@@ -252,6 +252,8 @@ Two cards are outside it on purpose. Slow Grind triples when she rides, and Musc
 
 Tried against (whole, half, half, half), which never stops adding, and against going by the card's name, which makes three of the first deck's ten cards stale before any has come round.
 
+Tried too, with the cards and the energy: whole until the card counts for nothing, and then none (branch `skate/try-stale-last`). It ends the same turns, but later: 26 cards for the nine at no cost, and of 17,900 small decks 97 have a turn of forty moves or more, where the halves leave 13. The halves stay, since they cost a strong player no wins: 10 of 17 runs, beside 11 and 12 from the same starts on the two builds before.
+
 | What a line deals, all of it landed at once | first lap | second | third | fourth | tenth |
 |---|---|---|---|---|---|
 | Six different tricks, without the rule | 114 | 312 | 594 | 1152 | 5760 |
