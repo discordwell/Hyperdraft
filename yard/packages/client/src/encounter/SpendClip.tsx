@@ -429,9 +429,9 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const foot = slips ?? last;
   const rowsTop = foot === undefined ? layout.clip.y + 8 : foot.y + foot.h + 6 * u;
   // On the phone the clip is one row beside END TURN: what it holds, gains and loses stands over it, from its foot up. A
-  // clip as tall as the hand has them beside it, over UNDO and END TURN. What cards with Both still give takes several
-  // lines, and those stand over END TURN alone, where no foe's plate does.
-  const rowsFrom = slips !== undefined ? right(layout.clip) + 8 : enc.bothSpends.length > 0 ? layout.endTurn.x : layout.clip.x;
+  // clip as tall as the hand has them beside it, over UNDO and END TURN; so has what cards with Both still give, whose
+  // lines would reach a foe's plate over the slots.
+  const rowsFrom = slips !== undefined || enc.bothSpends.length > 0 ? right(layout.clip) + 8 : layout.clip.x;
   const rowsAt: CSSProperties =
     layout.phone === true
       ? { left: rowsFrom, width: right(layout.endTurn) - rowsFrom, bottom: layout.backdrop.h - layout.endTurn.y + 8, maxHeight: layout.endTurn.y - layout.stage.y, alignContent: "flex-end", justifyContent: "flex-end" }

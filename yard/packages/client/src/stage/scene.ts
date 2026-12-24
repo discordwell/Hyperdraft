@@ -126,7 +126,7 @@ export type StageScene = {
   /** His pose as drawn: the step's, or its left-facing painting ("lips.left") where the step faces left and the art has it. */
   /** The detective, `lies` where the fight has him on his back. */
   /** `as`: the figure he is drawn as, in a fight he is dressed otherwise for (assets `dressed`). */
-  readonly augie: { readonly as?: string; readonly feet: Point; readonly height: number; readonly pose: string; readonly lies?: true; readonly to?: DoneTo };
+  readonly augie: { readonly as?: string; readonly feet: Point; readonly height: number; readonly pose: string; readonly lies?: true; /** He is still outside the picture's left edge, on his way in. */ readonly outside?: true; readonly to?: DoneTo };
   readonly enemies: readonly StageActor[];
   /** Who has been in this fight and has left it, beaten or not. */
   readonly gone?: ReadonlySet<number>;
@@ -167,6 +167,8 @@ export type SceneInput = {
   readonly pose: AugiePose;
   readonly faces: Facing;
   readonly step: StepKey;
+  /** He is on his way into the case and not in its picture yet (stage/reach.ts `wayIn`). */
+  readonly outside?: boolean;
   /** The stage as presented (shared/app/stage.ts); null before an encounter's first observation. */
   readonly stage: PresentedStage | null;
   /** The room's intent as presented (store `intents`' "scene"): who it brings in stands at its spot's opening. */
@@ -503,7 +505,7 @@ export function sceneOf(i: SceneInput): StageScene {
     unit: layout.unit,
     bandTop: layout.bottom.y,
     floor: layout.floor,
-    augie: { ...dressedIn(enc.case.id, layout.augie.height), feet: layout.augie.feet, ...(ON_HIS_BACK_IN.has(enc.case.id) ? { pose: "idle", lies: true as const } : { pose: drawnPose(i.pose, i.faces) }), ...doneTo(i, standers.people) },
+    augie: { ...dressedIn(enc.case.id, layout.augie.height), feet: layout.augie.feet, ...(ON_HIS_BACK_IN.has(enc.case.id) ? { pose: "idle", lies: true as const } : { pose: drawnPose(i.pose, i.faces) }), ...(i.outside === true ? { outside: true as const } : {}), ...doneTo(i, standers.people) },
     enemies: [...presented.enemies.map((e, n) => ({ uid: e.uid, feet: layout.enemyFeet[n], height: layout.enemyHeights[n], slot: layout.enemySlots[n], down: false })), ...i.lying.map((d) => ({ uid: d.uid, feet: d.feet, height: d.height, slot: d.slot, down: true }))].map((e) => {
       const def = i.kindOf(e.uid);
       const role = def === null ? "minion" : (content.enemies[def as EnemyId]?.role ?? "minion");
