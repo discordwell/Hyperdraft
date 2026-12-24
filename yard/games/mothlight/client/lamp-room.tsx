@@ -14,6 +14,7 @@ import type { Shape } from "./engine.tsx";
 import { WICK, tableLamp, wheel, wheelRim, wickFlame, wickOut } from "./relic-art/table-lamp.ts";
 import { lampSvg, lineSvg, paperOf } from "./road/skin/way-line.ts";
 import { lampRoomStyle, panesSvg } from "./skin/lamp-room.ts";
+import { grows } from "./skin/grows.ts";
 
 /** How this room says what the shell lets a player set (its settings.ts): shorter where a lantern's foot is narrow, and in which paper. A row not named here hangs in a paper of its own, as the shell says it. */
 const SAID: Partial<Record<SettingRow["id"], { readonly title?: string; readonly paper: string; readonly words?: Readonly<Record<string, string>> }>> = {
@@ -173,7 +174,7 @@ export function SettingsPage({ box, model, send }: ViewProps<Shape>) {
   } as CSSProperties;
   return (
     <div ref={ref} tabIndex={-1} role="dialog" aria-label="Settings" data-region="drawer-settings" className="lamp-room" onKeyDown={arrows} style={vars}>
-      <style>{lampRoomStyle}</style>
+      <style>{grows(lampRoomStyle)}</style>
       <span aria-hidden="true" className="room-panes" dangerouslySetInnerHTML={{ __html: panesSvg(box.size.w, box.size.h, phone ? 150 : 330) }} />
       <i aria-hidden="true" className="room-light" />
       <h2>Settings</h2>
