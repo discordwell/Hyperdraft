@@ -2675,8 +2675,10 @@ export class Director {
     const r = this.rigs.get(uid);
     if (r === undefined) return null;
     // The bar of one who runs stays where he stood, and goes out as he turns.
-    if (r.flees !== null) return { off: 0, comes: false, light: Math.max(0, 1 - (t - r.flees) / (2 * RUNS.turns)) };
-    return { off: r.slot.at(t) - r.slot.final(), comes: t < r.standsAt, light: r.leaveAt === null ? 1 : Math.min(r.alpha.at(t), 1 - r.drain.at(t)) };
+    if (r.flees !== null) return { off: 0, comes: false, light: Math.max(0, 1 - (t - r.flees) / (2 * RUNS.turns)), runs: true };
+    // One who stays lying keeps his body and loses the light.
+    const lit = r.value.final() === CLOSED_VALUE ? (r.value.at(t) - CLOSED_VALUE) / (1 - CLOSED_VALUE) : 1;
+    return { off: r.slot.at(t) - r.slot.final(), comes: t < r.standsAt, light: r.leaveAt === null ? 1 : Math.max(0, Math.min(r.alpha.at(t), 1 - r.drain.at(t), lit)) };
   }
 
   /** A foe takes a card of yours. One in his seat strikes nobody, and his painted blow is him reaching for it. */

@@ -917,6 +917,15 @@ describe("a hit taken", () => {
     expect(d.foot(2, rig(d, 2).walk!.t1)!.off).toBe(0);
   });
 
+  it("puts out the bar of one who stays lying with his light, though his body stays", () => {
+    const d = new Director({ ...env(), painted: () => true });
+    d.place(scene([{ uid: 1, id: "goon", x: 900 }]), 0);
+    d.defeat(1, "killed", 1000, false, true);
+    expect(d.foot(1, 1000)!.light).toBe(1);
+    expect(d.foot(1, 2100)!.light).toBe(0);
+    expect(look(d, 1, 2100).alpha).toBe(1);
+  });
+
   it("walks each class in with its own stride and lands it with a settle", () => {
     for (const c of CLASSES) {
       const d = new Director(env());

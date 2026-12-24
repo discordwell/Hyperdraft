@@ -198,11 +198,11 @@ describe("the director", () => {
       d.place(scene([1]), 1000);
       const end = r.leaveAt!;
       const at = (t: number) => sample(r, t, { now: 0, reduced: false, drunk: 0 });
-      expect(at((1000 + end) / 2).walks).not.toBeNull();
+      expect(at((1000 + end) / 2).stride).toBeTruthy();
       expect(at((1000 + end) / 2).alpha).toBe(1);
       if ("door" in own) {
-        expect(at(end - 1).x).toBeCloseTo(144, 0);
-        expect(at(end - 1).height).toBeLessThan(at(1000).height);
+        expect(at(end).x).toBeCloseTo(144);
+        expect(at(end).sy).toBeLessThan(at(1000).sy);
       } else expect(at(end - 1).x < 0 || at(end - 1).x > 1440).toBe(true);
     }
   });
