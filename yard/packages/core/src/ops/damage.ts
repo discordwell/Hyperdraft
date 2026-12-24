@@ -26,7 +26,7 @@ import { touchable } from "../engine/lookup.ts";
 import { statusesOf } from "../engine/statuses.ts";
 import { computeHit, dealHit, hitFactors, hitOn, isAttack } from "../engine/damage.ts";
 import { actorOf, aimedAt, evalAmount, pushInOrder, selectUnits } from "../engine/interpreter.ts";
-import { EACH_ENEMY, andList, besideAmount, besideHits, hitsPhrase, quantity, saysEqual, shownAmount, times, unitPhrase, voiceOf, words } from "../text/grammar.ts";
+import { EACH_ENEMY, andList, hitsPhrase, quantity, saysEqual, shownAmount, times, unitPhrase, voiceOf, words } from "../text/grammar.ts";
 
 export const damage: OpModule<"damage"> = {
   execute(op, ctx, es) {
@@ -150,7 +150,7 @@ function landedText(tc: TextCtx, op: DamageOp, to: string): string | null {
   }
   const often = (n: number): string => (n === 1 ? "" : times(n));
   const [first, ...rest] = runs;
-  return words([words("deal", first!.hit, "damage", to, often(first!.n)), ...rest.map((r) => words(r.hit, r.n > 2 ? "damage" : "", often(r.n)))].join(", then "), besideAmount(tc, op.amount), besideHits(tc, op.times));
+  return [words("deal", first!.hit, "damage", to, often(first!.n)), ...rest.map((r) => words(r.hit, r.n > 2 ? "damage" : "", often(r.n)))].join(", then ");
 }
 
 /** Rule 47: in combat, the number a hit would deal now, before Block. */

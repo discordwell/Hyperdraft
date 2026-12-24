@@ -64,8 +64,8 @@ export type MechAbout = {
  */
 export type MechEvent = { readonly by: MechanicId; readonly ev: string; readonly n: number; readonly about?: MechAbout };
 
-/** A foe as it left the board, and the foes that stood behind it in the line then, front to back. */
-export type FallenFoe = { readonly was: EnemyState; readonly behind: readonly EnemyUid[] };
+/** A foe as it left the board, the foes that stood behind it in the line then, front to back, and whether it walked (fled, or was taken) and was not put down. */
+export type FallenFoe = { readonly was: EnemyState; readonly behind: readonly EnemyUid[]; readonly left: boolean };
 
 /** A foe's attack as its move says it: what each hit deals before statuses, how many hits, and the words on it. */
 export type FoeAttack = { readonly amount: number; readonly times: number; readonly flags: readonly string[] };
@@ -96,7 +96,7 @@ export type FoeTrait = { readonly id: string; readonly name: string; readonly sa
 export type FoeRules<S = Json> = {
   /** It came in once the fight had opened (a wave, a summon, a module's arrival), before it shows a move. */
   readonly came?: (es: EncSim, s: S, foe: EnemyUid) => void;
-  /** It has left the board, felled or fled, whatever felled it; `was` is all the board held of it, for `raiseFallen`. */
+  /** It has left the board, felled or fled, whatever felled it, to get up again or not (engine/down.ts; `was.was.falls`: how often it fell before); `was` is all the board held of it, for `raiseFallen`. */
   readonly gone?: (es: EncSim, s: S, foe: EnemyUid, was: FallenFoe) => void;
   /** Who picks up what it held of yours (engine/taken.ts) as it leaves the board; null, and it comes back to you. Asked once it is off. */
   readonly heir?: (es: EncSim, s: S, foe: EnemyUid) => EnemyUid | null;

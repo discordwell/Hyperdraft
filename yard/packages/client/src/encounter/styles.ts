@@ -211,25 +211,12 @@ button.enc-block { --tick: 1.05; }
   border: var(--stroke-hair) dashed var(--paper); color: var(--paper); display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 6px;
 }
-.enc-zone {
-  position: absolute; pointer-events: none; border: var(--stroke-heavy) dashed var(--paper);
-  display: flex; align-items: flex-start; justify-content: center;
-}
-/* The room, for a card that names nobody: its frame comes in as the card is lifted, in the red of what is played on
-   somebody, heavier where the play fells one of them, and whole once the card is over it. It lies on the floor's own
-   layer, as the rings do, so that no number is under it. The ring on the one it will hit closes on him. */
-.enc-zone-play { animation: enc-zone-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); --from: 0, 22px; border-color: var(--aim-ring); outline: 2px solid var(--aim-halo); }
-.enc-zone-play[data-strong="true"] { box-shadow: inset 0 0 0 4px var(--aim-halo), inset 0 0 0 9px var(--aim-ring); }
-@keyframes enc-zone-in { from { transform: translate(var(--from)); } }
+/* The room, for a card that names nobody (RoomFrame.tsx): its frame comes in as the card is lifted. It lies on the floor's
+   own layer, as the rings do, and the ring on the one it will hit closes on him. */
+.enc-room { position: absolute; left: 0; top: 0; pointer-events: none; animation: enc-room-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+@keyframes enc-room-in { from { transform: translate(0, 22px); } }
 [data-aim-solid] { transform-box: fill-box; transform-origin: center; animation: enc-ring-closes calc(90ms * var(--pace)) cubic-bezier(0.3, 0, 0.9, 0.6); }
 @keyframes enc-ring-closes { from { transform: scale(1.25); } }
-.enc-zone[data-hot="true"] { border-style: solid; }
-.enc-zone-label {
-  margin-top: 10px; padding: 2px 14px; background: var(--ink); color: var(--paper);
-  font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: var(--track-display);
-  border: var(--stroke) solid var(--paper);
-}
-.enc-zone[data-hot="true"] .enc-zone-label { background: var(--aim-ring); color: var(--aim-halo); border-color: var(--aim-halo); }
 /* The case band (ui-v2 D9 to D11; final/tools/screen.css #band): one panel of tiles at the picture's top left, every
    size a multiple of the screen's u (--u, set on the panel). A tray holds a beat of steps open together. */
 .enc-case {
@@ -325,7 +312,10 @@ button.enc-block { --tick: 1.05; }
 .tile-extra { display: flex; flex-direction: column; gap: 3px; }
 .tile-extra-piece { display: inline-flex; align-items: center; gap: 6px; }
 .tile-extra-start { display: block; padding-left: 10px; border-left: 2px solid currentColor; }
-.enc-tile-coming { align-items: center; gap: calc(2 * var(--u)); padding: calc(1 * var(--u)) calc(3 * var(--u)); top: calc(-21 * var(--u)); right: calc(-8 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); --glyph: var(--chip-case-glyph); --cut: var(--chip-case); border: calc(1.5 * var(--u)) dashed var(--chip-case-rim); box-shadow: 0 0 0 1.5px var(--chip-ring); border-radius: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1; }
+/* As far over its tile as the page's edge leaves it (--over: what lies above a tile). */
+.enc-tile-coming { align-items: center; gap: calc(2 * var(--u)); padding: calc(1 * var(--u)) calc(3 * var(--u)); top: calc(-1 * min(21 * var(--u), var(--over))); right: calc(-8 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); --glyph: var(--chip-case-glyph); --cut: var(--chip-case); border: calc(1.5 * var(--u)) dashed var(--chip-case-rim); box-shadow: 0 0 0 1.5px var(--chip-ring); border-radius: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1; }
+/* It ends over the step's name, which stands a little lower under it. */
+.enc-tile:has(> .enc-tile-coming) .enc-tile-name { translate: 0 calc(3 * var(--u)); }
 /* Yellow is for what is done for you: longer, or something off it, is against you. */
 .enc-tile-coming[data-against] { background: var(--chip-harm); color: var(--on-chip-harm); --glyph: var(--on-chip-harm); --cut: var(--chip-harm); border-color: var(--chip-harm-rim); }
 /* Next turn's, in the grey of a move that is not this turn's; and what stops it, in the slot it is given in on him. */
@@ -362,6 +352,8 @@ button.enc-clip-slot[data-hot="true"] { border-style: solid; }
 button.enc-clip-card[data-waste="true"] { transform: rotate(-11deg) translateY(9%); filter: grayscale(0.9) brightness(0.72); }
 .enc-clip-card:hover { outline: var(--stroke) solid var(--spot); }
 .enc-line { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: var(--track-display); line-height: 1.1; }
+/* What a card for one man would leave him, on his bar, while it is over nobody. */
+.foe-could { position: absolute; left: 50%; top: 50%; translate: -50% -50%; line-height: 1; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; color: var(--on-plate); background: var(--plate); --cut: var(--plate); border: 1.5px dashed var(--aim-ring); box-shadow: 0 0 0 1.5px var(--aim-halo); }
 /* The sign on somebody no blow can reach yet: over his health's foot, and grown while a card is held out at him. */
 .foe-lock { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--plate); color: var(--on-plate); --cut: var(--plate); border: 2px solid var(--on-plate); box-sizing: border-box; transition: scale 120ms var(--ease-out), background 120ms, color 120ms; }
 .foe-lock[data-refuses] { scale: 1.6; background: var(--mark); color: var(--paper); --cut: var(--mark); border-color: var(--paper); z-index: 1; }

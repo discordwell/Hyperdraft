@@ -75,6 +75,8 @@ export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot): bo
   const hand = enc.hand;
   const digit = k === "0" ? 10 : /^[1-9]$/.test(k) ? Number(k) : null;
   if (snap.aiming !== null) {
+    // Given to one of the men it stops (a phone's press): the man himself is pressed.
+    if (snap.aimStops) return false;
     // Targets as the plates number them, left to right (SPEC §6.2). Left and Right move the aim, Enter plays on it.
     // Regression (2026-12-03, VERIFY-client defect 9): only number keys worked while aiming.
     const order = (snap.view?.encounter?.enemies ?? enc.enemies).map((e) => e.uid);

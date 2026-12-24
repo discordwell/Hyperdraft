@@ -257,7 +257,8 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
     <>
       {/* The stage behind the panel goes back a step, so what the panel stands over reads as behind it, not cut. */}
       <div data-scry-scrim="true" aria-hidden="true" style={at(layout.stage, { zIndex: "var(--z-dialog)", background: "var(--ink)", opacity: 0.45, pointerEvents: "none" })} />
-      <div data-region="scry-panel" className="ink" role="dialog" aria-label={`Scry: ${shown.length} cards on top of your draw pile`} data-picked={a.picked ?? undefined} style={at(g.panel, { zIndex: "var(--z-dialog)", border: "var(--stroke-heavy) solid var(--spot)", boxShadow: "var(--shadow-hard)", boxSizing: "border-box" })}>
+      {/* Its frame is drawn inside its edge, where the pad is: as a border it pushed the cards and the tray onto its own far sides. */}
+      <div data-region="scry-panel" className="ink" role="dialog" aria-label={`Scry: ${shown.length} cards on top of your draw pile`} data-picked={a.picked ?? undefined} style={at(g.panel, { zIndex: "var(--z-dialog)", boxShadow: "inset 0 0 0 var(--stroke-heavy) var(--spot), var(--shadow-hard)" })}>
         <Head p={p} a={a} g={g} glyph={glyph} phone={layout.phone === true} onReset={() => set(fresh(p))} />
         {/* The row's ground: a tap on it, after a card is picked, puts that card at the place under it. */}
         <div data-scry-row="true" aria-hidden="true" onClick={(e) => {

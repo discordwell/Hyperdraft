@@ -66,6 +66,8 @@ export type CardInstance = {
 export type ForcedRoll =
   /** A shuffle's result, top of the new draw pile first. Must be a permutation of the shuffled cards. */
   | { readonly forced: "order"; readonly uids: readonly CardUid[] }
+  /** These first in this order, as many of them as are in the pile, and the rest as rolled: how a sample lays the cards nobody has seen (engine/public-sample.ts). */
+  | { readonly forced: "first"; readonly uids: readonly CardUid[] }
   /** A pattern's random pick. */
   | { readonly forced: "pick"; readonly action: ActionId }
   /** Any other roll: the index it lands on. */
