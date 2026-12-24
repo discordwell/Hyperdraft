@@ -17,6 +17,7 @@ from src.table.games.hearthstone import COUNTS, GAME, Hearthstone, _cheaper, _st
 from src.table.guest import Guest, Seat, new_code
 from src.table.match import Match
 from src.table.thinking import look_twice, think, weigh
+from tests.client import client_source
 
 
 def table(mine: str = "Mage", theirs: str = "Warrior") -> tuple[Hearth, int, int]:
@@ -1090,6 +1091,62 @@ def test_what_a_card_comes_to_is_what_it_then_does(key):
         assert (lies["attack"], lies["health"]) == (shown["attack"], shown["health"])
 
 
+STONES = ("old_river", "coal_thrower", "moon_spark", "ember_mountain")  # a dear and a cheap minion, a spell with an Ember, a dear one
+CHOOSE = sorted({k for k, d in CARDS.items() if d.target in ("own:stone", "foe:stone")} | {"pour", "feed_the_fire", "blood_rite", "star_charts", "grandmaster", "demon_gate"})
+
+
+@pytest.mark.parametrize("key", CHOOSE)
+def test_what_a_stone_wears_while_one_is_asked_for_is_what_choosing_it_does(key):
+    """Molten Steel asked for a stone, and each wore what it costs taken back (2, 0, 3) and not the blow (5, 2, 4) (critic-14b, 2026-12-24)."""
+    game, me, foe = table("Warrior", "Mage")
+    g, s, them = game.core, game.core.sides[me], game.core.sides[foe]
+    s.mana = 9
+    for seat in (me, foe):
+        lay(game, seat, *STONES)
+    if key == "trapper":
+        lay(game, me, next(k for k, d in CARDS.items() if d.is_trap))
+    hold(game, me, "smelt", "old_river", "moon_spark")
+    prey = stand(game, foe, "old_river")
+    [card] = hold(game, me, key)
+    says = GAME.board(game, "p1")["cards"][str(card)].get("does")
+    aimed = CARDS[key].target in ("own:stone", "foe:stone")
+    if not aimed:
+        ways = [a.id for a in HAND.legal(game, HAND.decision(game)) if a.id.startswith(f"play:{card}")]
+        make(game, next((id for id in ways if id.endswith(f":{prey}")), ways[0]))
+        says = GAME.board(game, "p1")["ask"]["does"]
+    if key in ("stone_breaker", "trapper"):
+        assert says is None, "melted for them, or set again: nothing is counted"
+        return
+    picks = {(a.targets or (a.source,))[0]: a for a in HAND.legal(game, HAND.decision(game)) if (a.targets and a.source == str(card) if aimed else a.kind == "pick") and not a.disabled_reason}
+    assert says and set(says) <= set(picks)
+    for id, does in says.items():
+        after = game.copied()
+        make(after, picks[id].id)
+        was, now, a = GAME.board(game, "p1"), GAME.board(after, "p1"), after.core
+        lost = lambda w: now[w]["damage_this_turn"] - was[w]["damage_this_turn"]
+        hit = sum(CARDS["old_river"].hp - m.hp for m in a.sides[foe].board if m.id == prey) if any(m.id == prey for m in a.sides[foe].board) else None
+        n = does.get("n")
+        if does["as"] == "damage":
+            assert n == CARDS[next(c.key for c in was_cards(game, me) if str(c.id) == id)].cost and hit in (n, None)
+        elif does["as"] == "hurts":
+            assert n == lost("you")
+        elif does["as"] == "armor":
+            assert n == now["you"]["armor"] - was["you"]["armor"]
+        elif does["as"] == "attack":
+            assert n == next(m.atk for m in a.sides[me].board if m.id == card) - CARDS[key].atk
+        elif does["as"] == "body":
+            assert (does["attack"], does["health"]) in {(now["cards"][m]["attack"], now["cards"][m]["health"]) for m in now["you"]["minions"]}
+        elif does["as"] == "cost":
+            assert n in {now["cards"][c]["cost"] for c in [*now["you"]["hand"], *now["you"]["hearth"]] if now["cards"][c]["name"] == was["cards"][id]["name"]}
+        else:
+            assert does["as"] == "ember" and n == (2 if key == "star_charts" else 1)
+
+
+def was_cards(game: Hearth, seat: int) -> list:
+    s = game.core.sides[seat]
+    return [*s.hand, *(x.card for x in s.hearth)]
+
+
 def test_a_number_that_is_not_the_printed_one_says_why():
     """A card a trap had sent back cost 2 more, in the gold of a gain, and nothing said why (a critic's match, 2026-12-23)."""
     game, me, foe = table("Paladin", "Druid")
@@ -1202,3 +1259,9 @@ def test_a_bot_leaves_mirror_maiden_what_she_is_beside_a_smaller_minion(level):
     maiden = hold(game, me, "mirror_maiden")[0]
     game.core.sides[me].mana, game.core.sides[me].tended = 5, "burn"
     assert f"play:{maiden}" in bots_turn(game, me, "Mage", level)
+
+
+def test_every_painting_of_the_game_has_its_figure_cut_out():
+    """Without an outline the whole painting is set in lead, and at the size of the table nobody sees who stands there."""
+    cut = json.loads(client_source("games/hearthstone/glass/outlines.json"))
+    assert {c.art.split("/")[-1] for c in CARDS.values()} - set(cut) == set()

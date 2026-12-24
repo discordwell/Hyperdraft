@@ -29,7 +29,7 @@ export function bodyOf({ who, card, seen, x, y, long }: Lies): Box[] {
 export function numbersOf(b: Lies, m: Metrics, light: number): Box {
   const small = b.k < 0.8, s = (m.phone ? 27 : 38) * (small ? 0.82 : 1), gap = m.phone ? 3 : 6, { card } = b, dark = b.who === 'foe' && !card.seen;
   const flag = card.flagship ? (small ? 1.28 : 1.42) : 1, [torpedoes, sonar] = card.paid ?? [1, 0];
-  const has = b.seen === 'dark' ? [1.28, torpedoes || !sonar ? 1.76 : 0, sonar ? 0.94 : 0] : [1.04 * flag, card.kind === 'boat' ? 1.26 : 0, b.who === 'you' && b.depth > light ? 0.75 : 0, dark ? 1.28 : 0];
+  const has = b.seen === 'dark' ? [1.28, torpedoes && sonar ? 2.2 : 1.32] : [1.04 * flag, card.kind === 'boat' ? 1.26 : 0, b.who === 'you' && b.depth > light ? 0.75 : 0, dark ? 1.28 : 0];
   const wide = has.filter(Boolean), w = wide.reduce((sum, n) => sum + n * s, 0) + (wide.length - 1) * gap, h = s * Math.max(flag, dark ? 1.28 : 1), at = hangs(b, tall(b, m), h);
   return { x: b.x + at.x, y: b.y + at.y, w, h };
 }
@@ -58,9 +58,19 @@ export function nameAt(y: number, x: number, m: Metrics, light: number, boats: I
 /** Up or down by so many heights, aside by so many widths. */
 const SHIFTS = [0, -0.3, 0.3, -0.6, 0.6, -1.05, 1.05, -1.6, -2.1].flatMap((dy) => [0, -0.12, 0.12, -0.25, 0.25, -0.38, 0.38, -0.5, 0.5, -0.7, 0.7].map((dx): [number, number] => [dy, dx]));
 export interface Tags { b: Berth; at: { x: number; y: number }; w: number; h: number; tall: number; grip: number; /** Who is first to choose. */ rank: number }
-/** No boat's numbers lie on another's, nor on another boat. Each keeps its own by its boat, and gives way where something lies already: first
- * those the moment is about. What comes out is by how much each has moved, and where it lies, from the middle of its boat. */
-export function spread(all: readonly Tags[], m: Metrics, taken: readonly Box[]): Map<string, Box & { dx: number; dy: number }> {
+/** The boat that one more tap is for, and what lies there meanwhile: the ring over it, the same under a finger, or the Sonar glass (`.dp-again` and `.dp-lens` in depths.css). */
+export interface Ringed { id: string; by: 'ring' | 'finger' | 'glass' }
+function ringOver({ at, b, tall: high }: Tags, by: Ringed['by'], m: Metrics): Box {
+  const s = m.phone ? 27 : 38, w = by === 'glass' ? (m.phone ? 92 : 122) : s * 1.9;
+  return { x: at.x, y: by === 'glass' ? at.y - (m.phone ? 30 : 0) : by === 'finger' ? at.y : at.y - high / 2 - s * (b.depth === LOWEST ? 1.5 : 0.72), w, h: w };
+}
+/** So much water stands between the numbers of two boats: "5>3 0" and "5>3 0" were read as one (critic-14e, 2026-12-24). */
+export const APART = (m: Metrics): number => (m.phone ? 13 : 22);
+
+/** No boat's numbers lie on another's, nor on another boat, nor under the ring of the one that is tapped again. Each keeps its own by its boat, and
+ * gives way where something lies already: first those the moment is about. What comes out is by how much each has moved, and where it lies, from the middle of its boat. */
+export function spread(all: readonly Tags[], m: Metrics, taken: readonly Box[], ringed: Ringed | null = null): Map<string, Box & { dx: number; dy: number }> {
+  const on = all.find(({ b }) => b.id === ringed?.id), ring = on && ringOver(on, ringed!.by, m);
   const out = new Map<string, Box & { dx: number; dy: number }>(), laid = [...taken], bodies = all.map(({ b, at }) => ({ id: b.id, parts: bodyOf({ ...b, x: at.x, y: at.y }) }));
   for (const { b, at, w, h, tall: high, grip } of [...all].sort((x, y) => x.rank - y.rank)) {
     const own = hangs({ ...b, grip }, high, h), wait = b.card.waits ? h * 0.3 : 0; // its sandglass stands out above
@@ -71,7 +81,7 @@ export function spread(all: readonly Tags[], m: Metrics, taken: readonly Box[]):
     for (const [dy, sx] of SHIFTS) {
       const dx = side + sx * w, here = box(dx, dy * h);
       if (Math.abs(here.x - m.W / 2) > m.W / 2 - w / 2 + 1) continue;
-      const cost = laid.reduce((n, o) => n + covers(here, o), 0) + near.reduce((n, o) => n + covers(here, o), 0) * 0.45 + (Math.abs(dy * h) + Math.abs(sx * w) * 0.6) * h * 0.22;
+      const free = { ...here, w: w + APART(m) }, cost = laid.reduce((n, o) => n + covers(free, o), 0) + (ring && b.id !== ringed!.id ? 2 * covers(here, ring) : 0) + near.reduce((n, o) => n + covers(here, o), 0) * 0.45 + (Math.abs(dy * h) + Math.abs(sx * w) * 0.6) * h * 0.22;
       if (cost < best.cost) best = { dx, dy: dy * h, cost };
     }
     const here = box(best.dx, best.dy);

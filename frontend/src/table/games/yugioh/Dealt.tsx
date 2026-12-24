@@ -1,8 +1,10 @@
-/** The match begins: both hands are dealt from their decks, a card on each knock of the sound that goes with it (`deal`), and a coin says who begins. */
+/** The match begins: both hands are dealt from their decks, a card on each knock of the sound that goes with it (`deal`), a coin says who begins, and
+ *  the leaders of both decks go into the stones (sinks.ts). */
 import { useLayoutEffect, useRef } from 'react';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { toss } from './coin';
+import { leaders } from './sinks';
 import { useCourt } from './Slab';
 import type { DuelBoard } from './types';
 
@@ -29,10 +31,12 @@ export function Dealt() {
     const court = document.querySelector<HTMLElement>('.yg-court');
     if (!court || table.step?.n !== 0 || table.coming || typeof court.animate !== 'function') return;
     let frame = 0;
+    const both = leaders(table.page?.decks);
     const covered = () => !!document.querySelector('.t-covered');
     const begin = () => {
       frame = requestAnimationFrame(() => { // everything has its place by then
         if (!still()) deal();
+        both?.fall(now.current);
         toss(now.current, board.active);
         delete court.dataset.deals;
       });
@@ -48,6 +52,7 @@ export function Dealt() {
     return () => {
       watch.disconnect();
       cancelAnimationFrame(frame);
+      both?.away();
       delete court.dataset.deals;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

@@ -109,7 +109,7 @@ export function paintBody(L: Leaf, s: Drawn, P: Pose) {
     ink = lum(s.coat) < 0.3 ? 'rgba(170,175,220,.3)' : 'rgba(60,35,70,.42)';
   const B: Limbs = {
     body(line, m) {
-      const p = curve(X(line));
+      const own = P.step ? rng(s.id + 'walks') : R, p = curve(X(line));
       const b = bounds(p);
       const o = {
         body: true,
@@ -119,7 +119,7 @@ export function paintBody(L: Leaf, s: Drawn, P: Pose) {
         swirl: m.swirl && [m.swirl[0] * W, m.swirl[1] * H, m.swirl[2]],
         badge: m.badge && [m.badge[0] * W, m.badge[1] * H, m.badge[2]],
       };
-      part(L, furry(p, amp, per, R, 0.8), s.coat, (g) => coatOn(g, s, o, R, b), { R, flow, len: 3.6 + (s.fur || 0) * 3 });
+      part(L, furry(p, amp, per, own, 0.8), s.coat, (g) => coatOn(g, s, o, own, b), { R: own, flow, len: 3.6 + (s.fur || 0) * 3 });
     },
     leg(line, w, _front, air) {
       const p = X(line);
@@ -659,4 +659,13 @@ export function paintCat(key: string, name: PoseName, px: number, mood: Mood = '
   const open = face({ eyes: sick || P.dizzy ? 'dizzy' : P.wide ? 'wide' : P.half ? 'half' : P.happy ? 'happy' : P.sleep || P.down ? 'shut' : 'open', ears, sick, cross: mood === 'cross' });
   const shut = P.sleep || sick || P.dizzy || P.down || P.happy ? open : face({ eyes: 'shut', ears });
   return { box, body: body.c, tail: tail.c, open, shut };
+}
+
+/** Another face for a head whose body stays as it is: it looks aside, or yawns. */
+export type Face = 'left' | 'right' | 'yawn';
+
+export function paintFace(key: string, name: PoseName, px: number, face: Face): Sheet {
+  const s: Drawn = { ...coatOf(key), id: key }, L = leaf(HEADBOX, px);
+  paintHead(L, face === 'yawn' ? { ...s, yowl: true } : s, face === 'yawn' ? { eyes: 'happy', ears: 'back' } : { eyes: POSE[name].half ? 'half' : 'open', look: face === 'left' ? -1.7 : 1.7 });
+  return L.c;
 }

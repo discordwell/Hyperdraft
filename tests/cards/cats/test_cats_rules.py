@@ -134,3 +134,12 @@ def test_the_introduction_shows_the_numbers_of_the_rules():
     assert json.loads((SCREEN / "rules.json").read_text(encoding="utf-8")) == {
         "rounds": E.ROUNDS, "hand": E.HAND, "couch": E.Head.couch_gives, "sunbeam": E.SUN_POINTS, "bowl": E.BOWL_POINTS,
         "holds": E.BOWL_HOLDS, "sick": E.SICK_POINTS, "leads": E.SLEEK_LEADS, "words": {g.term: g.sentence for g in wiki.build().glossary}}
+
+
+def test_on_the_door_every_deck_is_at_home_with_cats_of_its_own():
+    homes = json.loads((SCREEN / "door" / "homes.json").read_text(encoding="utf-8"))
+    assert set(homes) == set(DECKS)
+    for name, home in homes.items():
+        deck, lie = DECKS[name], [k for place in ("couch", "back", "shelf", "sun", "bowl") for k in home[place]]
+        assert home["head"] == deck.head.key
+        assert len(lie) == len(set(lie)) and set(lie) <= {c.key for c in deck.cats}, name

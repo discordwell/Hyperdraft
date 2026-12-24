@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { aboutOf } from '../../module';
+import { isUnsure } from '../../types';
 import { foresee } from './foresee';
 import clankers from './index';
 import type { Card, Clankers } from './types';
@@ -44,9 +45,20 @@ it('the number beside a workshop that is attacked says what it hangs on where on
     const plain = attacked(by), board = { ...plain, phase, you: { ...plain.you, core: 'mine', workshop_if_they_all_strike_back: back }, foe: { ...plain.foe, core: 'theirs' } } as unknown as Clankers;
     return ['mine', 'theirs'].map((id) => aboutOf(clankers, { name: 'FORGE', kind: 'core', text: '', art: '/x/forge_delta.png' } as unknown as Card, id, board).now);
   };
-  expect(told('you', 'attacking', 5)).toEqual(['[back] If all of them attack next turn and your ready robots block, this workshop is down to 5.', '[open] If nobody blocks, this workshop is down to 7.']);
-  expect(told('foe', 'blocks')).toEqual(['[end] At the end of this turn, with all that fires then, this workshop is down to 4.', undefined]);
+  expect(told('you', 'attacking', 5)).toEqual(['[back] If all of them attack next turn and your ready robots block, this workshop is down to 5 or less.', '[open] If nobody blocks, this workshop is down to 7.']);
+  expect(told('foe', 'blocks')).toEqual(['[end] At the end of this turn, with all that fires then, this workshop is down to 4 or less.', undefined]);
   expect(told('you', 'blocks')[1]).toBe('As the attack stands, this workshop is down to 7.'); // nothing explained the ring while they attack (2026-12-23)
+});
+
+// The grey number said 5, a robot built beside Quickforge Drudge attacked at once, and the match was lost (a critic, 2026-12-24).
+it('where a robot they build may attack at once, no number is told of what their next turn leaves', () => {
+  const plain = attacked('you'), board = (back: number) => ({ ...plain, phase: 'attacking', you: { ...plain.you, core: 'mine', workshop_if_they_all_strike_back: back }, foe: { ...plain.foe, new_robots_attack_at_once_by: 'Quickforge Drudge' } }) as unknown as Clankers;
+  for (const back of [5, plain.you.workshop]) { // also where none that stands there now would come through
+    const { shop, if: on } = foresee(board(back), null);
+    expect([isUnsure(shop.you), on.you]).toEqual([true, 'dash']);
+  }
+  expect(foresee(board(-2), null).shop.you).toBe(-2); // lost it is all the same
+  expect(aboutOf(clankers, { name: 'FORGE', kind: 'core', text: '', art: '/x/forge_delta.png' } as unknown as Card, 'mine', board(5)).now).toBe('[dash] Their Quickforge Drudge lets a robot attack the turn it is built, so nobody can tell what their next turn leaves of this workshop.');
 });
 
 it('a robot in an attack reads the power it hits with, and says it where one points at it', () => {

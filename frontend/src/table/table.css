@@ -289,13 +289,18 @@
   .t-door-head h1 { font-size: 36px; } .t-door-head p { margin-top: 2px; font-size: 15px; line-height: 1.25; max-width: none; text-wrap: balance; }
   .t-table .t-door-seats { --face: 84px; align-self: start; gap: 20px; }
   .t-seat { gap: 6px; } .t-seat-now { gap: 14px; } .t-seat-words small { font-size: 14px; line-height: 1.1; } .t-seat-words strong { font-size: 25px; } .t-seat-words p { margin-top: 3px; max-width: none; font-size: 15px; line-height: 1.2; }
-  .t-table:not([data-game=clankers]) .t-door-seats .t-seat-decks { position: relative; display: flex; gap: 8px; margin: 0 -8px; padding: 6px 8px 7px; overflow-x: auto; scrollbar-width: none; }
-  .t-table:not([data-game=clankers]) .t-door-seats .t-seat-decks::before, .t-table:not([data-game=clankers]) .t-door-seats .t-seat-decks::after { content: none; }
-  .t-table:not([data-game=clankers]) .t-door-seats .t-seat-deck { flex: 0 0 44px; width: 44px; height: 44px; aspect-ratio: auto; translate: none; } .t-table:not([data-game=clankers]) .t-door-seats .t-seat-deck > span:last-child { display: none; } /* no name fits: the chosen one's stands over the row. Clankers has room beside its robots (door.css there) */
+  .t-table:not([data-game=clankers], [data-game=cats]) .t-door-seats .t-seat-decks { position: relative; display: flex; gap: 8px; margin: 0 -8px; padding: 6px 8px 7px; overflow-x: auto; scrollbar-width: none; }
+  .t-table:not([data-game=clankers], [data-game=cats]) .t-door-seats .t-seat-decks::before, .t-table:not([data-game=clankers], [data-game=cats]) .t-door-seats .t-seat-decks::after { content: none; }
+  .t-table:not([data-game=clankers], [data-game=cats]) .t-door-seats .t-seat-deck { flex: 0 0 44px; width: 44px; height: 44px; aspect-ratio: auto; translate: none; } .t-table:not([data-game=clankers], [data-game=cats]) .t-door-seats .t-seat-deck > span:last-child { display: none; } /* no name fits: the chosen one's stands over the row. Clankers has room beside its robots, and in Cats they stand in the picture (door.css there) */
   .t-seat-deck .t-record-deck { --sign: 14px; top: 3px; right: 3px; gap: 1px; }
   .t-door-foot { flex-wrap: nowrap; padding-block: 8px; }
   .t-door-ai { flex: 1 1 auto; flex-wrap: nowrap; gap: 10px; margin: 0; } .t-door-ai > .t-button { min-height: 44px; padding-inline: 12px; } .t-door-ai .t-watch { font-size: 14px; }
   .t-ways > .t-button.t-button { min-width: max-content; min-height: 48px; padding-inline: 16px; } .t-ways > .t-start { font-size: 21px; }
+}
+@media (max-height: 380px) and (min-width: 701px) { /* a smaller phone on its side: what the game is about stands beside its name, or the decks lie under the ways to begin */
+  .t-door { gap: 4px; padding-top: 4px; } .t-table .t-door-head > .t-door-record { top: 4px; } .t-door-foot { padding-block: 4px; }
+  .t-table:not([data-game=clankers], [data-game=cats], [data-game=draft]) .t-door > .t-door-head { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 20px; }
+  .t-table:not([data-game=clankers], [data-game=cats], [data-game=draft]) .t-door > .t-door-head > p { grid-column: 2; margin: 0; font-size: 14px; }
 }
 
 @keyframes t-in { from { opacity: 0; } }

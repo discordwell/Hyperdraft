@@ -35,7 +35,7 @@ def _bolt(g, me, src, t):
 
 
 spell(S, "thunder_bolt", "Thunderbolt", 1, "Deal {3} damage to any target. Dim 1. Ember: The same.",
-      "kamigawa/path_to_exile", _bolt, "any:character", ember=_bolt, ember_target="any:character",
+      "ravnica/ral_storm_conduit", _bolt, "any:character", ember=_bolt, ember_target="any:character",
       across="They deal {3} damage to any target. They Dim 1 of their stones. Ember: The same.")
 
 
@@ -57,7 +57,7 @@ def _foxes(g, me, src, t):
 
 
 spell(S, "fox_spirits", "Fox Spirits", 3, "Summon two 2/3 Fox Spirits with Taunt. Dim 1.",
-      "kamigawa/imperial_mobilization", _foxes,
+      "kamigawa/kitsune_diviner", _foxes,
       across="They summon two 2/3 Fox Spirits with Taunt. They Dim 1 of their stones.")
 
 token(S, "frog", "Frog", 0, 0, 1, "Taunt.", "ravnica/plaxcaster_frogling", "Taunt")

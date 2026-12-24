@@ -1,0 +1,135 @@
+/* The door is the room of the match (Home.tsx). What is written and chosen on it lies where home.ts says: --sill-x and the others are px, --s is the scale of the room. */
+.t-table[data-game=cats] .t-door { --strip: 40px; --ink: #2a2236; --paper: #fdf6e4; display: block; flex: none; max-width: none; height: 100dvh; min-height: 0; padding: 0; overflow: clip; }
+.t-table[data-game=cats] .t-door-picture { position: absolute; inset: var(--strip) 0 0; z-index: 0; }
+.t-table[data-game=cats] .t-door-nav { position: absolute; z-index: 2; inset: 0 0 auto; height: var(--strip); gap: 12px; padding: 0 48px; background: var(--t-ground); }
+.t-table[data-game=cats] .t-door-nav a:not(.t-button) { color: #fff6e2; }
+.t-table[data-game=cats] .t-door-nav .t-button { min-height: 32px; }
+.t-table[data-game=cats] .t-door-head { display: block; }
+.t-table[data-game=cats] .t-door-head > * { position: absolute; z-index: 2; margin: 0; }
+.t-table[data-game=cats] .t-door-head > .t-door-record { top: 0; right: 48px; z-index: 3; display: flex; align-items: center; gap: 24px; height: var(--strip); margin: 0; color: #fff6e2; font-size: 14.5px; }
+.t-table[data-game=cats] .t-door :is(h1, .t-seat-words strong) { color: #fff; font-weight: 800; -webkit-text-stroke: .14em var(--ink); paint-order: stroke fill; }
+.t-table[data-game=cats] .t-door :is(.t-door-head p, .t-seat-words :is(p, small)) { max-width: none; opacity: 1; color: #fff6e2; font-weight: 700; font-size: max(13px, calc(18px * var(--s))); line-height: 1.25; text-wrap: balance; text-shadow: 0 1px 2px var(--ink), 0 0 5px var(--ink), 0 0 12px rgb(42 34 54 / .8); }
+.t-table[data-game=cats] .t-door-head h1 { left: calc(var(--title-x) + 8px * var(--s)); top: calc(var(--strip) + 16px * var(--s)); font-size: calc(116px * var(--s)); line-height: .95; }
+.t-table[data-game=cats] .t-door-head p { left: calc(var(--title-x) + 10px * var(--s)); right: calc(24px * var(--s)); top: calc(var(--strip) + 132px * var(--s)); }
+.t-table[data-game=cats] :is(.t-door-v, .t-seat-face) { display: none; }
+.t-table[data-game=cats] .t-seat-words { position: absolute; z-index: 2; left: var(--wall-x); top: calc(var(--strip) + var(--under-y)); width: calc(464px * var(--s)); }
+.t-table[data-game=cats] .t-seat-words small { display: inline; margin-right: .5em; font-size: max(13px, calc(19px * var(--s))); }
+.t-table[data-game=cats] .t-seat-words strong { display: inline; font-size: calc(48px * var(--s)); }
+.t-table[data-game=cats] .t-seat-words p { margin-top: calc(6px * var(--s)); }
+.t-table[data-game=cats] .t-seat ~ .t-seat .t-seat-words { left: calc(var(--house-x)); top: calc(var(--strip) + var(--house-y)); width: auto; }
+.t-table[data-game=cats] .t-seat ~ .t-seat .t-seat-words strong { font-size: calc(38px * var(--s)); }
+.t-table[data-game=cats] .t-seat ~ .t-seat .t-seat-words p { display: none; }
+
+/* Six to press, twice: whoever is in the picture there is what one presses, and the name is a tag of paper. */
+.t-table[data-game=cats] .t-seat-decks { position: absolute; z-index: 2; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; left: var(--row-x); width: var(--row-w); top: calc(var(--strip) + var(--lap-y) - 26px * var(--s)); height: calc(212px * var(--s)); margin: 0; padding: 0; overflow: visible; }
+.t-table[data-game=cats] .t-seat ~ .t-seat .t-seat-decks { left: var(--sill-x); width: var(--sill-w); top: calc(var(--strip) + var(--sill-y) - 84px * var(--s)); height: calc(132px * var(--s)); }
+.t-table[data-game=cats] .t-seat-deck { aspect-ratio: auto; border-radius: 16px; background: none; box-shadow: none; overflow: visible; }
+.t-table[data-game=cats] .t-seat-deck > span:last-child { position: absolute; inset: auto auto 26px 50%; inset-block-end: calc(26px * var(--s)); width: max-content; height: auto; padding: .1em .55em .22em; translate: -50% 0; border-radius: 5px; background: var(--paper); color: #3a2d45; box-shadow: 0 2px 5px rgb(15 10 50 / .4); font: italic 700 max(12.5px, calc(17px * var(--s)))/1.05 var(--t-display); letter-spacing: -.01em; }
+.t-table[data-game=cats] .t-seat ~ .t-seat .t-seat-deck > span:last-child { inset-block-end: calc(18px * var(--s)); }
+.t-table[data-game=cats] .t-seat-deck > .t-record-deck { inset: auto auto calc(26px * var(--s) + 27px) 50%; width: auto; height: auto; translate: -50% 0; }
+.t-table[data-game=cats] .t-seat-deck[aria-checked=true] { translate: none; box-shadow: none; }
+.t-table[data-game=cats] .t-seat-deck[aria-checked=true] > span:last-child { background: var(--t-accent); color: #fff8ea; box-shadow: 0 0 0 2.5px #fff6e2, 0 3px 9px rgb(15 10 50 / .55); }
+.t-table[data-game=cats] .t-seat-deck:focus-visible { outline: 3px solid #ffe08a; outline-offset: -3px; }
+
+/* What one presses to begin is sewn to the blanket. */
+.t-table[data-game=cats] .t-door-foot { position: absolute; z-index: 3; left: calc(var(--row-x) + var(--row-w) + 12px); right: max(16px, calc(44px * var(--s))); top: calc(var(--strip) + var(--lap-y) + 40px * var(--s)); bottom: calc(10px * var(--s)); display: flex; flex-flow: row wrap; align-content: center; justify-content: flex-end; gap: 10px 12px; margin: 0; padding: 0; background: none; box-shadow: none; color: #fff6e2; }
+.t-table[data-game=cats] .t-ways { order: -1; flex: 1 0 100%; justify-content: flex-end; }
+.t-table[data-game=cats] .t-door-ai { margin: 0; }
+.t-table[data-game=cats] .t-continue { margin: 0 auto 0 0; min-height: 44px; }
+.t-table[data-game=cats] .t-door-foot .t-button { background: #2d3a86; color: #fff6e2; border-radius: 12px; outline: 2px dashed rgb(255 246 226 / .5); outline-offset: -5px; box-shadow: 0 3px 7px rgb(15 10 50 / .45); }
+.t-table[data-game=cats] .t-door-foot .t-button.t-main { background: #c43f63; outline-color: rgb(255 246 226 / .8); }
+.t-table[data-game=cats] .t-door-foot .t-button:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
+
+/* A phone: the title is on the wall under the window, what the deck does is written on the blanket under the baskets. */
+.t-table[data-game=cats] .t-door:is([data-plan=phone], [data-plan=short]) {
+  --strip: 44px;
+  .t-door-nav { padding: 0 12px 0 16px; }
+  .t-door-nav .t-button { padding-inline: 12px; }
+  .t-door-head > .t-door-record { top: calc(var(--strip) + var(--sill-y) + 38px * var(--s)); left: 12px; right: auto; height: auto; }
+  .t-door-record :is(.t-record-guest, .t-record-last > :nth-last-child(n + 7)) { display: none; }
+  .t-record.t-record { --sign: 18px; gap: 8px; flex-wrap: nowrap; text-shadow: 0 1px 2px var(--ink), 0 0 5px var(--ink); }
+  .t-record-deck.t-record-deck { --sign: 14px; gap: 1px; }
+  .t-seat-deck > .t-record-deck { inset: auto -2px 27px auto; flex-direction: column-reverse; translate: none; z-index: 1; }
+  .t-door-seats:has(~ .t-door-foot .t-continue) .t-seat-words { display: none; }
+  .t-door-head h1 { left: 26px; top: calc(var(--strip) + var(--lawn-y) + 2px); font-size: 44px; }
+  .t-door-head p { left: 122px; right: 24px; top: calc(var(--strip) + var(--lawn-y)); line-height: 1.14; }
+  .t-door-head p, .t-seat-words p { font-size: 14px; }
+  .t-seat-words { left: 14px; right: 12px; top: calc(var(--strip) + var(--lap-y) + 54px * var(--s)); width: auto; }
+  .t-seat-words :is(strong, small), .t-seat ~ .t-seat .t-seat-words { display: none; }
+  .t-seat-words p { margin: 0; line-height: 1.2; }
+  .t-seat-decks { top: calc(var(--strip) + var(--lap-y) - 34px * var(--s)); height: calc(82px * var(--s)); }
+  .t-seat ~ .t-seat .t-seat-decks { top: calc(var(--strip) + var(--sill-y) - 42px * var(--s)); height: calc(74px * var(--s)); }
+  .t-seat-deck > span:last-child { width: min-content; inset-block-end: -2px; text-align: center; font-size: 12.5px; line-height: .98; }
+  .t-seat ~ .t-seat .t-seat-deck > span:last-child { inset-block: calc(46px * var(--s)) auto; }
+  .t-door-foot { left: 12px; right: 12px; top: auto; bottom: max(8px, env(safe-area-inset-bottom)); gap: 6px 10px; }
+  .t-ways { flex: 1 0 100%; }
+  .t-ways > .t-button { min-height: 48px; }
+  .t-ways > .t-start { flex: 1 1 0; }
+  .t-door-ai { order: 0; flex: 1 0 100%; flex-wrap: nowrap; justify-content: space-between; }
+  .t-door-ai > .t-button { min-height: 40px; }
+  .t-watch { min-height: 40px; }
+  .t-continue { order: -2; flex: 1 0 100%; }
+}
+.t-table[data-game=cats] .t-door[data-plan=short] {
+  .t-door-head h1 { left: auto; right: 14px; top: 6px; z-index: 3; font-size: 32px; }
+  .t-door-head p { display: none; }
+  .t-door-head > .t-door-record { top: 0; left: auto; right: 86px; height: var(--strip); }
+  .t-door-record :is(.t-record-now, .t-record-last > :nth-last-child(n + 5)) { display: none; }
+}
+/* A phone on its side: small room, large thumbs. */
+.t-table[data-game=cats] .t-door[data-plan=low] {
+  .t-door-nav { padding: 0 16px; }
+  .t-door-head > .t-door-record { right: 16px; }
+  .t-door-record .t-record-guest { display: none; }
+  .t-door-head p { line-height: 1.15; right: 10px; }
+  @media (max-height: 380px) { .t-door-head h1 { top: calc(var(--strip) + 3px); font-size: 32px; } .t-door-head p { top: calc(var(--strip) + 34px); } } /* its last line lay under your deck's name */
+  .t-seat-words { width: var(--wall-w); }
+  .t-seat-words strong { font-size: 22px; }
+  .t-seat-words p { margin-top: 1px; line-height: 1.15; }
+  .t-seat ~ .t-seat .t-seat-words strong { font-size: 17px; }
+  .t-seat-decks { top: auto; bottom: 0; height: calc(var(--lap-h) + 14px); }
+  .t-seat ~ .t-seat .t-seat-decks { top: calc(var(--strip) + var(--sill-y) - 100px * var(--s)); bottom: auto; }
+  .t-seat-deck > span:last-child { width: min-content; inset-block-end: 6px; text-align: center; font-size: 12.5px; line-height: .98; }
+  .t-seat ~ .t-seat .t-seat-deck > span:last-child { inset-block: calc(82px * var(--s)) auto; }
+  .t-door-foot { top: auto; bottom: 4px; gap: 4px 8px; }
+  .t-ways > .t-button.t-button { min-height: 42px; padding-inline: 14px; font-size: 18px; }
+  .t-ways > .t-learn.t-learn { font-size: 15px; }
+  .t-door-ai > .t-button, .t-watch { min-height: 32px; font-size: 13.5px; }
+  .t-continue { position: fixed; top: 3px; left: 230px; min-height: 34px; }
+}
+
+/* Who is in the picture, and what they do there (Home.tsx, life.ts). */
+.cats-home .cats-plain { display: none; }
+.cats-house { position: absolute; left: 0; top: 0; }
+.cats-lives { z-index: var(--over, var(--z)); } /* `--over`: while it is on its way (runs.ts) */
+.cats-basketed { z-index: 27; }
+.cats-house[data-who=foe] { overflow: hidden; pointer-events: none; }
+.cats-pressed { position: absolute; border-radius: 40%; pointer-events: auto; cursor: pointer; }
+.cats-says { position: absolute; left: 0; translate: -50% -100%; white-space: nowrap; pointer-events: none; font: italic 800 25px/1 var(--t-display); color: #fff; -webkit-text-stroke: .2em #2a2236; paint-order: stroke fill; animation: cats-says 1.25s both; }
+@keyframes cats-says { 0% { opacity: 0; transform: translateY(60%) scale(.5) rotate(-9deg); } 14% { opacity: 1; transform: translateY(-14%) scale(1.14) rotate(-5deg); } 24%, 78% { opacity: 1; transform: rotate(-4deg); } 100% { opacity: 0; transform: translateY(-30%) rotate(-4deg); } }
+.cats-home .cats-nod { transform: var(--looks, none); transition: transform .28s ease-out; }
+[data-does=yawns] .cats-nod { animation: cats-yawns 1.5s ease-in-out; }
+@keyframes cats-yawns { 22%, 70% { transform: translateY(-3%) rotate(-9deg) scale(1.04); } }
+[data-does=washes] .cats-nod { animation: cats-washes .42s ease-in-out 7 alternate; }
+@keyframes cats-washes { from { transform: translateY(-2px) rotate(-3deg); } to { transform: translateY(3px) rotate(6deg); } }
+.cats-walks { position: absolute; animation: cats-bobs .17s ease-in-out infinite alternate; }
+.cats-walks > .cats-cat { animation: cats-steps .34s steps(1) infinite; }
+.cats-walks > .cats-cat + .cats-cat { animation-delay: -.17s; }
+.cats-walks .cats-tail { animation: cats-tail 1.4s ease-in-out infinite; }
+@keyframes cats-steps { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes cats-bobs { to { transform: translateY(-1.5px); } }
+.cats-peek { clip-path: inset(-300px -300px 0 -300px); }
+.cats-peek-up { transition: translate .24s cubic-bezier(.3, .9, .4, 1.35); }
+.cats-peek:not([data-out]) > .cats-peek-up { transition-delay: .42s; }
+.cats-peek[data-out] > .cats-peek-up { translate: 0 var(--deep); }
+.cats-filled { animation: cats-came .2s .62s backwards; }
+
+/* The room lies over the page while that turns (cover.ts): over all of it, but for the strip. */
+.cats-cover { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; transition: opacity .24s ease-out; font-family: var(--t-font); }
+.cats-cover[data-thins] { opacity: 0; }
+.cats-cover * { animation: none !important; }
+
+/* They are off: what is written goes with them. */
+.t-table[data-game=cats] .t-door :is(.t-door-head, .t-door-seats, .t-door-foot) { transition: opacity .2s; }
+.t-table[data-game=cats] .t-door[data-leaves] :is(.t-door-head, .t-door-seats, .t-door-foot) { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .cats-peek-up.cats-peek-up, .cats-home .cats-nod { transition: none; } }

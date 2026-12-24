@@ -174,7 +174,69 @@ def test_who_asks_in_text_is_told_that_number_in_the_words_of_the_page(s):
     stand(s, 1, "Smelter Frame", "Riot Mortar")
     for seat, side, whose in (("p1", "you", "all of them attack next turn and your"), ("p2", "foe", "all of yours attack next turn and their")):
         board = told(s, seat)
-        assert f"If {whose} ready robots block, this workshop is down to {board[side]['workshop_if_they_all_strike_back']}." in GAME.tell(board)
+        assert f"If {whose} ready robots block, this workshop is down to {board[side]['workshop_if_they_all_strike_back']} or less." in GAME.tell(board)
+
+
+def everywhere() -> list[tuple[C.Card, C.State]]:
+    """Every card of the game that can stand somewhere, standing over there."""
+    out = []
+    for c in C.catalog().values():
+        s = floor()
+        if c.kind == C.CHASSIS:
+            stand(s, 1, c.name)
+        elif c.kind in C.PARTS:
+            stand(s, 1, "Heavy Assembly", c.name)
+        elif c.kind == C.MACHINE:
+            s.seats[1].machines.append(C.Piece(C.new_id(s), c))
+        elif c.kind == C.CORE:
+            s.seats[1].core = c
+        else:
+            continue
+        out.append((c, s))
+    return out
+
+
+def test_no_number_is_told_of_their_next_turn_where_a_robot_they_build_in_it_attacks():
+    """The number said 5; a robot was built beside Quickforge Drudge, attacked at once, and the match was lost (2026-12-24)."""
+    woke = 0
+    for c, s in everywhere():
+        board = told(s, "p1")
+        C.do(s, ("end",))
+        nothing(s)
+        s.seats[1].compute, card = 10, give(s, 1, "Tinkerling")
+        C.do(s, ("build", card))
+        nothing(s)
+        attacks = ("send", s.seats[1].floor[-1].id) in C.moves(s)
+        assert (board["foe"]["new_robots_attack_at_once_by"] == c.name) == attacks, c.name
+        assert ("nobody can tell" in GAME.tell(board)) == attacks and not (attacks and "or less" in GAME.tell(board)), c.name
+        woke += attacks
+    assert woke
+
+
+def test_what_they_build_weld_or_run_next_turn_only_brings_that_number_down():
+    """Any card of theirs, in the hand and in the yard: the number is the most that is left, and says so."""
+    lowers = set()
+    for c in C.catalog().values():
+        for where in ("hand", "yard"):
+            if c.kind == C.CORE or where == "yard" and c.kind not in C.PARTS:
+                continue
+            s = floor()
+            stand(s, 1, "Smelter Frame", "Forge-Cannon")
+            stand(s, 0, "Tinkerling")
+            if where == "yard":
+                s.yard.append(C.Piece(C.new_id(s), c))
+            else:
+                give(s, 1, c.name)
+            board = told(s, "p1")
+            n = board["you"]["workshop_if_they_all_strike_back"]
+            C.do(s, ("end",))
+            nothing(s)
+            s.seats[1].compute = 12
+            used = [m for m in C.moves(s) if m[0] not in ("send", "end")]
+            least = min((they_attack(done(s, m), 0) for m in used), default=n)
+            assert f"is down to {n} or less." in GAME.tell(board), c.name
+            lowers |= {(c.name, where)} if least < n else set()
+    assert len(lowers) > 40 and {where for _, where in lowers} == {"hand", "yard"}
 
 
 def test_an_attack_says_with_what_each_robot_hits_when_they_meet(s):

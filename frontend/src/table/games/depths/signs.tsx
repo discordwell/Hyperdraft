@@ -138,6 +138,26 @@ export function Price({ of: [torpedoes, sonar], className = '' }: { of: readonly
 
 interface Says { 'data-say'?: string; 'data-goes'?: string }
 
+/** What they paid for a boat nobody has found: the corner torn off its card with the price on it. No disc and no plate, for those say what
+ * something costs, and a shape bought with Sonar wore two alike (critic-14e, 2026-12-24). */
+export const Paid = ({ of: [torpedoes, sonar], ...says }: { of: readonly [number, number] } & Says) => {
+  const all = [...(torpedoes > 0 || !sonar ? [[torpedoes, 'torpedo'] as const] : []), ...(sonar > 0 ? [[sonar, 'sonar'] as const] : [])], w = 20 + 40 * all.length;
+  const torn = `L${w - 7} 11L${w - 3} 17L${w - 11} 25L${w - 8} 31L${w - 17} 41L${w - 25} 38.500L${w - 33} 44L${w * 0.36} 40.500L${w * 0.24} 44.500L13 41L`;
+  return (
+    <svg className="dp-paid" viewBox={`0 0 ${w} 48`} role="img" aria-label={`Paid: ${all.map(([n, of]) => `${n} ${of === 'sonar' ? 'Sonar' : n === 1 ? 'Torpedo' : 'Torpedoes'}`).join(' and ')}`} {...says}>
+      <path d={`M3 46V8Q3 3 8 3H${w - 1}${torn}3 46Z`} fill="#e9dfc3" stroke="#0b1a20" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d={`M7 40V10Q7 7 10 7H${w - 7}L${w - 11.5} 12L${w - 8} 17.500L${w - 15.5} 25L${w - 13} 30.500L${w - 19} 37L${w - 26} 34.500L${w - 34} 39.500L${w * 0.36} 36.500L${w * 0.24} 40L13 37Z`} fill="#2b4a55" />
+      {all.map(([n, of], i) => (
+        <g key={of} transform={`translate(${9 + i * 38} 0)`}>
+          {of === 'torpedo' ? <path d="M9 11C12.500 13.500 13 17 13 20V28L16 33H2L5 28V20C5 17 5.500 13.500 9 11Z" fill="#dcae58" stroke="#2a1b07" strokeWidth="1.300" strokeLinejoin="round" />
+            : <g fill="none" stroke="#9fe6d2" strokeWidth="2.600" strokeLinecap="round"><circle cx="4" cy="23" r="1.400" fill="#9fe6d2" /><path d="M8 17.500Q11.500 23 8 28.500M12.500 13.500Q18 23 12.500 32.500" /></g>}
+          <text x="26.500" y="33">{n}</text>
+        </g>
+      ))}
+    </svg>
+  );
+};
+
 /** Seen by the other side, or out of its sight. */
 export const Eye = ({ shut = false, then = false, ...says }: { shut?: boolean; then?: boolean } & Says) => (
   <svg key={shut ? 'shut' : 'open'} className="dp-eye" data-open={shut ? undefined : ''} data-then={then ? '' : undefined} viewBox="0 0 44 28" aria-hidden {...says}>
@@ -155,11 +175,13 @@ export const Loss = ({ n }: { n: number }) => (
   <span className="dp-loss">−{n}<svg viewBox="0 0 20 34" aria-hidden>{['#06202a', '#f6efd8'].map((ink, i) => <path key={ink} d="M10 3V31M4 9L10 3L16 9M4 25L10 31L16 25M5 17H15" fill="none" stroke={ink} strokeWidth={i ? 2.8 : 6} strokeLinecap="round" strokeLinejoin="round" />)}</svg></span>
 );
 
-/** Who can step into a torpedo's way and take it: this one; perhaps, for nobody can know; this one, once it is known who fired; nobody. */
-export const GUARDS = ['can', 'may', 'later', 'nobody'] as const;
+/** Who can step into a torpedo's way and take it: this one; the one it is meant for, which is hit all the same and only fires back; perhaps, for
+ * nobody can know; this one, once it is known who fired; nobody. */
+export const GUARDS = ['can', 'back', 'may', 'later', 'nobody'] as const;
 export type Guards = (typeof GUARDS)[number];
 const SHIELDS: Record<Guards, { fill: string; dash?: string; on: ReactNode }> = {
   can: { fill: '#2d7377', on: <path d="M14 22H32M25 14L33 22L25 30" fill="none" stroke="#f1ead3" strokeWidth="4" /> },
+  back: { fill: '#2d7377', on: <><path d="M20 14H27C33.500 14 38 18 38.500 22C38 26 33.500 30 27 30H20Z" fill="#c24b31" stroke="#f1ead3" strokeWidth="2.400" strokeLinejoin="round" /><path d="M10 17.500H15M8.500 22H15M10 26.500H15" stroke="#f1ead3" strokeWidth="2.600" strokeLinecap="round" /></> },
   may: { fill: '#16363f', dash: '6 4', on: <path d="M17 18a7 7 0 1 1 10 6.500c-2.300 1.200-3.200 2.300-3.200 4.500M23.800 34.500v.5" fill="none" stroke="#f1ead3" strokeWidth="4" strokeLinecap="round" /> },
   later: { fill: '#16363f', on: <><path d="M11 22C16 14.500 32 14.500 37 22C32 29.500 16 29.500 11 22Z" fill="none" stroke="#f1ead3" strokeWidth="2.8" /><path d="M15 30L33 14" stroke="#f1ead3" strokeWidth="3" /></> },
   nobody: { fill: '#5b2016', on: <path d="M15 14L33 32M33 14L15 32" fill="none" stroke="#f1ead3" strokeWidth="4.600" strokeLinecap="round" /> },
@@ -230,12 +252,14 @@ export const SIGNS: Readonly<Record<string, (n?: number) => ReactNode>> = {
   shut: () => <Eye shut />,
   glass: (n = 2) => <Plate is="sonar">{n}</Plate>,
   brass: (n = 2) => <Plate is="torpedo">{n}</Plate>,
+  torn: (n = 2) => <Paid of={[n, 0]} />,
   to: () => <To />,
   skull: () => <Skull />,
   dashed: (n = 4) => <Plate is="hull" maybe>{n}</Plate>,
   depths: (n = 2) => <Loss n={n} />,
   again: () => <Again />,
   shield: () => <Guard who="can" />,
+  back: () => <Guard who="back" />,
   asks: () => <Guard who="may" />,
   later: () => <Guard who="later" />,
   nobody: () => <Guard who="nobody" />,

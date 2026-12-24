@@ -248,11 +248,11 @@ const DRAW: Record<string, (g: Brush, m: Mark, w: number) => void> = {
   },
   room: (g, { n, also }) => {
     const up = also.has('theirs') ? 4 : 0;
-    bowl(g, -3, 6 - up, 84, 0.85, false);
-    g.fillStyle = '#231940';
-    g.fill(rr(-45, -7 - up, 90, 50, 25));
-    fill(g, ell(-27, 18 - up, 9, 9), '#ffd978');
-    num(g, n ?? '', 12, 18 - up, 47, '#fff6e0');
+    bowl(g, 0, 10 - up, 96, 0.85, false);
+    // The number itself before the bowl, and no dark plate round it: that with the food on top was taken for a pot with its lid on (the owner, 2026-12-24: no teakettles).
+    const at = 20 - up, high = 50;
+    for (const [dx, dy] of ell(0, 0, 6, 6, 0, 12)) num(g, n ?? '', dx, at + dy, high, '#231940');
+    num(g, n ?? '', 0, at, high, '#fff6e0');
   },
   head: (g, { n, also }) => {
     const up = also.has('theirs') ? 14 : 0;

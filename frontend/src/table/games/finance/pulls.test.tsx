@@ -2,7 +2,7 @@
  * A Trader pulled up the street, and let go at every height. It went back without a word until it was over the enemy's feet, under a sign
  * "Attack" that looked the same all the way (2026-12-24). What is lit is done when it is let go, and nothing else is; half the way is enough.
  */
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import MatchPage from '../../Match';
@@ -73,6 +73,15 @@ async function pull(scene: 'ready' | 'lined' | 'two', name: string, by: string, 
   return { lit, made };
 }
 
+const mine = (name: string) => document.querySelector<HTMLElement>(`.fi-trader[data-thing="${idOf(name, 'ready')}"]`)!;
+async function press(by: string, ...names: string[]) {
+  for (const name of names) {
+    const it = mine(name), r = styled(it), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    for (const [type, on] of [['pointerdown', it], ['pointerup', window]] as const) point(type, on, x, y, by);
+  }
+  await later(60);
+}
+
 describe.each(['desk', 'phone'] as const)('at a %s', (at) => {
   beforeEach(() => { size = at; });
 
@@ -116,6 +125,61 @@ describe.each(['desk', 'phone'] as const)('at a %s', (at) => {
     expect(swept.asked.some((line) => line.split('\n').length === swept.made.length)).toBe(true); // what all of them do, asked of the rules
     expect((await stroke(name, 0, along, (row) => [row[0].left + row[0].width / 2, middle(row[0])])).made).toEqual([]); // let go where it was taken
     expect((await stroke(name, 1, (row, edge) => [row[0].left + row[0].width / 2, edge - 60])).made).toEqual([`Line up ${name} to attack`]);
+  }, 30_000);
+
+  // The second one pressed let go of the first (2026-12-24).
+  it.each(['mouse', 'touch'])('pressed one after another they all attack, and one of them pressed again goes home, with a %s', async (by) => {
+    const forward = () => [...document.querySelectorAll<HTMLElement>('.fi-trader[data-who=you][data-lined]')].length;
+    await sit('ready');
+    await press(by, 'Stag');
+    expect([sent, forward()]).toEqual([[], 0]); // held, as before: it may be for the pump
+    await press(by, 'Bear Cub', 'Bear Cub'); // a double click is one
+    await waitFor(() => expect(sent).toEqual(['Line up Stag to attack', 'Line up Bear Cub to attack']), { timeout: 5000 });
+    cleanup();
+    sent = [];
+    await sit('lined');
+    expect(forward()).toBe(1);
+    await press(by, 'Bear Cub');
+    await waitFor(() => expect(sent).toEqual(['Line up Bear Cub to attack']), { timeout: 5000 });
+    await later(400);
+    await press(by, 'Stag');
+    await waitFor(() => expect(sent).toEqual(['Line up Bear Cub to attack', 'Call Stag back']), { timeout: 5000 });
+  }, 30_000);
+
+  // Who else could go along was not to be seen, and with Stag lined up a press on Magpie sent her into the attack: her own use could only be dragged (2026-12-24).
+  it('while one is held those that would go along are lit; and one with a use of its own is taken up, whoever is lined up', async () => {
+    await sit('ready');
+    const lit = () => ['Stag', 'Unicorn', 'Bear Cub', 'Magpie'].filter((name) => mine(name).dataset.can === 'use');
+    await press('mouse', 'Stag');
+    expect(lit()).toEqual(['Unicorn', 'Bear Cub', 'Magpie']);
+    cleanup();
+    await sit('lined');
+    await press('mouse', 'Magpie');
+    await later(400);
+    expect(sent).toEqual([]);
+    await press('mouse', 'Bear Cub');
+    await waitFor(() => expect(sent).toHaveLength(1), { timeout: 5000 });
+    expect(sent[0]).toMatch(/^Use Magpie/);
+  }, 30_000);
+
+  // Toxic Loan was tapped and then their Squirrel, and nothing said that she was only aimed at (2026-12-24).
+  it('a finger that has only aimed is told so at the one it aimed at, and the next touch does it', async () => {
+    await sit('ready');
+    await press('touch', 'Magpie');
+    expect(screen.queryByText('Tap again')).toBeNull();
+    await press('touch', 'Stag');
+    expect(mine('Stag')).toContainElement(screen.getByText('Tap again'));
+    expect(sent).toEqual([]);
+    await later(400);
+    await press('touch', 'Stag');
+    await waitFor(() => expect(sent).toHaveLength(1), { timeout: 5000 });
+    expect(sent[0]).toMatch(/^Use Magpie/);
+    cleanup();
+    sent = [];
+    await sit('ready');
+    await press('mouse', 'Magpie');
+    await press('mouse', 'Stag'); // what a mouse does it has seen
+    await waitFor(() => expect(sent).toHaveLength(1), { timeout: 5000 });
   }, 30_000);
 
   it('one that is only moved aside stays where it is', async () => {

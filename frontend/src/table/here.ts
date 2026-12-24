@@ -81,6 +81,8 @@ export interface Play<B extends Board = Board> {
   takeFewer: (id: string, fewer: number) => void;
   /** Clicks and buttons that still wait for their turn. */
   queued: boolean;
+  /** The moves you have made whose steps have not come yet, in order: the one the server has, and those that wait for it. */
+  going: readonly Move[];
   /** What a card raised to answer them does now: the big button does it, and so does a second touch where it needs no target. */
   fires: Move | null;
   /** The hand card under the pointer or finger. */

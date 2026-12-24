@@ -46,10 +46,10 @@ export function Sounds({ covered = false, opens = false, ends = false }: { cover
     // Only what follows from what was on the screen: not looking back, nor several steps at once, nor a move taken back.
     if (!prev || lookingBack || prev.lookingBack || acting.undoes !== null || acting.n < prev.n || acting.n > prev.n + 1) return;
     const theirs = acting.by === 'foe';
-    const hear = (moment: Omit<Moment, 'step' | 'theirs'>) => {
+    const hear = (moment: Omit<Moment, 'step' | 'steps' | 'theirs' | 'told'>) => {
       let own: Cue[] | null | undefined;
       try {
-        own = soundsOf(game.id)?.hears?.({ ...moment, step: acting, theirs });
+        own = soundsOf(game.id)?.hears?.({ ...moment, step: acting, steps, theirs, told: theirs || !!table.page?.watch });
       } catch { /* a board it did not expect: as the frame reads it */ }
       for (const cue of own === undefined ? moment.usual : own ?? []) letHear(cue, theirs);
     };
