@@ -15,6 +15,7 @@ import { useFrameNow } from "../shared/layout/phone.ts";
 import { COVER_WIDE, titlePicture, titleWords } from "../shared/layout/title-picture.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
+import { useLaid } from "../shared/ui/Laid.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import type { Past } from "../shared/session/past.ts";
@@ -33,8 +34,8 @@ export function TitleStill(props: { readonly at?: string; readonly sharp?: strin
   const frame = useFrameNow();
   const r = frame === null || props.at !== undefined ? null : titlePicture(frame.size.w, frame.size.h);
   const at = r === null ? `${props.at ?? "center"} / cover no-repeat` : `${r.x}px ${r.y}px / ${r.w}px ${r.h}px no-repeat`;
-  const stills = [...(props.sharp === undefined ? [] : [props.sharp]), TITLE_STILL, TITLE_TINY];
-  return <div data-title-still="" aria-hidden="true" style={{ position: "absolute", inset: 0, background: stills.map((s) => `${at} url(${s})`).join(", ") }} />;
+  const stills = [useLaid(props.sharp ?? null), useLaid(TITLE_STILL), `url(${TITLE_TINY})`];
+  return <div data-title-still="" aria-hidden="true" style={{ position: "absolute", inset: 0, background: stills.map((s) => `${at} ${s}`).join(", ") }} />;
 }
 
 /** The words over what is `behind` them: the title's own and the new run's. `size`: the name's on a phone, or none there. */

@@ -5,7 +5,7 @@ import type { CSSProperties, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { again } from "./again.ts";
 import type { Painted } from "./coming.ts";
-import { drawnEarly, hasCome, hasGone, hasLanded, paintedStill, stillOf } from "./coming.ts";
+import { NOTHING, drawnEarly, hasCome, hasGone, hasLanded, paintedStill, stillOf } from "./coming.ts";
 
 /** What an `<img>` wears and is given while its picture comes, and what tells it the picture is here or did not come. */
 export type Coming = {
@@ -22,12 +22,6 @@ export type Coming = {
 
 /** How a picture lies in its frame: how wide the frame is, in design px, and the `<img>`'s own fit and place. */
 export type Lies = { readonly across: number; readonly fit: "cover" | "contain" | "fill"; readonly at?: string };
-
-/**
- * A picture with nothing in it, for an `<img>` whose own did not come. With no address at all Chrome still draws its torn
- * picture over the stand-in, and with the failed one Safari its question mark (seen in both, 2026-12-23).
- */
-const NOTHING = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
 /**
  * An `<img>`'s stand-in until its picture is here: its own small copy where the page was opened with one (coming.ts

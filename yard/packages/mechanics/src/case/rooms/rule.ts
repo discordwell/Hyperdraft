@@ -6,10 +6,18 @@ import { caseDef, enemyDef } from "@yard/core";
 import type { Pool } from "../place.ts";
 
 /**
- * A fight's odd rule in words: `line`, said large before the first card, and `short`, which stays by END TURN for the
- * whole fight, or "" where the table shows it all along. A fight with neither has no odd rule. The numbers in them are the data's own, written in from it.
+ * A fight's odd rule: `line`, said large as the fight begins, `short`, the same in a few words, or "" where the table shows
+ * it all along, and the `sign` it folds into with his first press. The numbers in them are the data's own, written in from it.
  */
-export type Says = { readonly line: string; readonly short: string };
+export type Says = { readonly line: string; readonly short: string; readonly sign: RuleSign };
+
+/**
+ * The small sign an odd rule folds into: `pic`, a thing of the place by the name of its drawing (the client's symbols,
+ * traits and rule-things.ts), and what counts of it as things stand: a number, whom the thing is over or with (and `then`,
+ * whom next), or the name of the card it is about; `off` once the rule has nothing more to say, `done` where you have done
+ * what it asks. The case gives the picture and what never changes (`Says`); the rule says the rest as it goes (`now.sign`).
+ */
+export type RuleSign = { readonly pic: string; readonly n?: number | string; readonly who?: EnemyUid | "you"; readonly then?: EnemyUid | "you"; readonly word?: string; readonly off?: true; readonly done?: true };
 
 /** Money is a symbol here (../buy.ts): this much gold is 1 on a step, on these steps, or with none named on every step that asks for symbols. */
 export type GoldForSymbols = { readonly price: number; readonly steps?: readonly StepKey[]; /** One a turn, and no more. */ readonly onceATurn?: true; /** One for every enemy you've met this fight, and no more. */ readonly onceEach?: true };
@@ -33,8 +41,8 @@ export type CaseRules = { readonly says?: Says; readonly gold?: GoldForSymbols; 
  * own (core mechanic.ts, where each is described), handed on by ../module.ts for the fight that names it: one more of the
  * contract's is one more line there. What it has to remember through the fight it keeps with `keep` and reads as `s`, null
  * until then. `observe` is what the screens need to show of it (the observation's `mech.case.now`; a `left: { n, of }`
- * in it is drawn as pips beside the short rule, a `dead` list of symbols as those struck out, a `short` stands in place of
- * the short rule; with `wild` a step that takes any symbol shows a wild, as every card does; with `near`, 0 to 1, their
+ * in it is the number on the rule's sign, a `dead` list of symbols stands there struck out, a `short` stands in place of
+ * the short rule, and what a `sign` in it says (RuleSign) in place of the sign's own; with `wild` a step that takes any symbol shows a wild, as every card does; with `near`, 0 to 1, their
  * whole row stands that much closer to you), and `narrate` says that in the text game.
  */
 export type RoomRule<S extends Json = Json> = {

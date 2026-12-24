@@ -14,6 +14,7 @@ import { makeReady } from "../assets/ready.ts";
 import { knowsAll, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import type { Later } from "./later.tsx";
 import type { Cutscene } from "./seam.ts";
+import type { Session } from "../session/session.ts";
 import { lessonsOwed } from "../../run/teach/course.ts";
 import { peopleFirst } from "./people-first.ts";
 import { BETWEEN, FIGHT, OPENING, PICTURES, STAGE, TITLE_PICTURE, WIKI } from "./parts.ts";
@@ -28,6 +29,16 @@ function offeredIn(at: Observation["screen"]): string[] {
   if (c.choice === "card") return c.options.map((o) => `card/${o.card}`);
   if (c.choice === "thing") return c.options.flatMap((t) => (t.gives === "card" ? [`card/${t.card.card}`] : t.gives === "relic" ? [`relic/${t.relic}`] : []));
   return relicsOffered(c).map((r) => `relic/${r.relic}`);
+}
+
+/** The pictures of what a shop has out. */
+const stockOf = (at: Observation["screen"] | undefined): string[] => (at?.view !== "fence" ? [] : [...at.cards.map((c) => `card/${c.card.card}`), ...at.relics.map((r) => `relic/${r.relic}`)]);
+
+/** What the shop has out next, known from the fight before it on (session.ts `lookDayOff`); none on any other page. */
+export function stockNext(session: Session | null): string[] {
+  const view = session?.obs().screen.view;
+  if (session === null || (view !== "board" && view !== "encounter")) return [];
+  return stockOf((session.lookDayOff("fence") ?? session.lookClosedDayOff("fence"))?.screen);
 }
 
 /** The painted files the page after a won fight stands on: the face on its receipt and what it offers. */
@@ -64,8 +75,9 @@ export function installFetchAhead(store: Store): void {
   const follow = () => {
     const snap = store.getSnapshot();
     const tomorrow = store.currentSession()?.tomorrowsRoom() ?? undefined;
-    const here = { ...hereOf(snap), ...(tomorrow === undefined ? {} : { tomorrow }) };
-    const now = [timesLearnt(), tomorrow, here.screen, here.act, here.encounter?.case.id, here.prologue !== null, here.deck.length, here.reading, here.dayOff, ...here.seam, ...here.offered, ...here.leads].join(" ");
+    const stock = stockNext(store.currentSession());
+    const here = { ...hereOf(snap), stock, ...(tomorrow === undefined ? {} : { tomorrow }) };
+    const now = [timesLearnt(), tomorrow, ...stock, here.screen, here.act, here.encounter?.case.id, here.prologue !== null, here.deck.length, here.reading, here.dayOff, ...here.seam, ...here.offered, ...here.leads].join(" ");
     if (now === was) return;
     was = now;
     unheard();

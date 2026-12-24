@@ -177,6 +177,25 @@ function TraitPart(props: { readonly trait: TraitView; readonly u: number; reado
   return <TraitChip id={t.id} {...(t.n === undefined ? {} : { n: t.n })} label={`${t.name}. ${t.says}`} scale={props.u} attrs={tip} />;
 }
 
+/** The traits that keep every blow off him: shown as a padlock where his health is, not with his other marks. */
+const LOCKS: ReadonlySet<string> = new Set(["under_his_eye"]);
+export const lockOf = (traits: readonly TraitView[]): TraitView | undefined => traits.find((t) => LOCKS.has(t.id));
+
+/**
+ * The padlock on somebody no blow can reach yet, where one would land; large while a card that hits is held out
+ * (`refuses`). Regression (a player's first half hour, 2026-12-23): "Hear June's story first" beside the slots was read as a
+ * step that is shut, and his best blow was meant for her.
+ */
+export function Lock(props: { readonly trait: TraitView; readonly refuses: boolean; readonly u: number; readonly reduced: boolean }) {
+  const { trait: t, u } = props;
+  const tip = useTip({ title: t.name, line: t.says, page: termPage("trait") }, { reduced: props.reduced });
+  return (
+    <span {...tip} data-lock={t.id} data-refuses={props.refuses ? "true" : undefined} role="img" aria-label={`${t.name}. ${t.says}`} className="foe-lock" style={{ width: 30 * u, height: 30 * u }}>
+      <Sym name="closed" size={22 * u} />
+    </span>
+  );
+}
+
 /** A chip of the status row that is not a status (the Drunk chip, Reeling, the next turn's marks) with its tooltip. */
 export function RowChip(props: { readonly sym: Parameters<typeof Sym>[0]["name"]; readonly n: number | string | null; readonly kind: "hurt" | "help" | "board"; readonly tip: TipWords; readonly u: number; readonly reduced: boolean; readonly ghost?: boolean; readonly attrs?: PartAttrs; readonly children?: ReactNode }) {
   const tip = useTip({ page: SYMBOL_PAGE[props.sym], ...props.tip }, { reduced: props.reduced });

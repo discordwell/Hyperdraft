@@ -31,7 +31,7 @@ export const dayTwenty: Fight = {
   case: {
     id: CASE, name: "The Man on the Flagpole", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says(`Each Attack you play is 1 Sway, and so is each man on the saw. At ${FALLS} he comes down, and nobody pays.`, "Each Attack you play: 1 Sway", {
+    mech: says(`Each Attack you play is 1 Sway, and so is each man on the saw. At ${FALLS} he comes down, and nobody pays.`, "Each Attack you play: 1 Sway", { pic: "saw" }, {
       rule: { id: "sway", falls: FALLS, each: 1, kind: KIND },
     }),
     place: { plate: "bg/case/day_twenty", mirror: false, ways: [] },

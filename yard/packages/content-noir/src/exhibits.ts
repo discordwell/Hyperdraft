@@ -22,6 +22,6 @@ export const exhibitFlags: readonly FlagDef[] = [
   { id: TONIC_BOTTLE, name: "the company doctor's tonic", meaning: "You have a bottle of the company doctor's tonic, with salt water in it." },
   { id: DOCS_CARBONS, name: "Doc's copies", meaning: "You have Doc's copies of nine death certificates, signed the day before." },
   { id: TUESDAYS_MAP, name: "a map of the chalked doors", meaning: "You have a map of every door in Harrow with a chalk mark on it." },
-  { id: DEAD_MANS_RECEIPT, name: "a dead man's receipt", meaning: "You have the receipt out of a dead man's pocket." },
+  { id: DEAD_MANS_RECEIPT, name: "a dead man's receipt", meaning: "You have a receipt out of a dead man's pocket. He had paid the Ragman back in full." },
   { id: BLACK_GLASS_SLAB, name: "a slab of black glass", meaning: "You have a slab of black glass out of the trunk under Pier Six." },
 ];

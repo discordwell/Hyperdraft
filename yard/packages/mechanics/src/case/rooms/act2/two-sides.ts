@@ -7,7 +7,7 @@ import type { ActionId, EncSim, EnemyId, EnemyState, StepKey } from "@yard/core"
 import { enemyByUid, progressSteps, showMove } from "@yard/core";
 import { closeNow } from "../../steps.ts";
 import { roomOf } from "../rule.ts";
-import type { RoomRule } from "../rule.ts";
+import type { RoomRule, RuleSign } from "../rule.ts";
 
 /** One side: who they are, whom they are against, the swing each has at each of those (by the name he goes by here, or his kind), what one does with nobody left to swing at, and what one does with nobody across from him. */
 type Side = { readonly who: EnemyId; readonly against: readonly EnemyId[]; readonly at: Readonly<Record<string, ActionId>>; readonly alone: ActionId; readonly spare?: ActionId };
@@ -27,14 +27,14 @@ export function swingOf(es: EncSim, e: EnemyState): ActionId | null {
   return side.at[him.cast ?? him.enemy] ?? side.alone;
 }
 
-/** What comes on until its step is filled, and what is said by END TURN while it does. */
-type Third = { readonly until: StepKey; readonly short: string };
+/** What comes on until its step is filled, and what the rule's sign says while it does. */
+type Third = { readonly until: StepKey; readonly short: string; readonly sign: RuleSign };
 const thirdOf = (es: EncSim): Third => (roomOf(es).rule as unknown as { readonly third: Third }).third;
 const comesOn = (es: EncSim): boolean => progressSteps(es.enc.progress).some((x) => x.key === thirdOf(es).until && !x.filled);
 
 export const twoSidesRule: RoomRule = {
   id: "two_sides",
-  observe: (es) => (comesOn(es) ? { short: thirdOf(es).short } : null),
+  observe: (es) => (comesOn(es) ? { short: thirdOf(es).short, sign: thirdOf(es).sign } : null),
   // They show their first moves before anybody asks the room (../../module.ts), so the first turn asks again.
   hooks: { turnStart: (es) => { if (es.enc.turn === 1) for (const e of es.enc.enemies) showMove(es, e.uid, swingOf(es, e) ?? e.intent!.action); } },
   foes: {

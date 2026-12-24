@@ -45,7 +45,9 @@ function roomsOf(k: string, difficulty: "regular" | "hard"): GameState[] {
       s = marked(play(game, on, inHand(game, on, "ollie")[0]!).state, { bar: { spin: 1, grind: 1, hands: 1, flip: 0 }, trickPoints: 1e6, sand: 0, grabbedBy: null });
       const { lands, thing } = viewOf(s);
       const first = read(game, s).enc.enemies[0]!.uid as number;
-      s = rested(endTurn(game, s, thing !== null && !lands.some((l) => l.foe === first) ? "thing" : `land:${(lands.find((l) => l.foe === first) ?? lands[0]!).foe}`).state);
+      const reached = lands.find((l) => l.foe === first) ?? lands[0];
+      // Nobody is in reach of a landing while the third Oathless alone stands behind his sword: she rides, and he comes out.
+      s = rested(endTurn(game, s, thing !== null && reached?.foe !== first ? "thing" : reached === undefined ? "ride" : `land:${reached.foe}`).state);
     }
     out.push(s);
   }

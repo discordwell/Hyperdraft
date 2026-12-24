@@ -7,6 +7,7 @@ import type { CardFaceView } from "../../../packages/core/src/index.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Kind } from "./shape.tsx";
 import { KINDS } from "./shape.tsx";
+import { pinnedOf } from "./signs.tsx";
 import { askew, cutKinds, cutLine, cutPath } from "./stickers.ts";
 import { faceOf } from "./table.tsx";
 
@@ -21,7 +22,7 @@ const THREE_ROWS = 21;
 /** Next to each other they keep this much of a sticker between them, and each second row starts this much further in. */
 const PITCH = 1.1, IN = 0.15;
 
-const kindsOf = (c: Owned): readonly Kind[] => cutKinds(((faceOf(c).pinned ?? "").split(" ").filter((k) => k !== "")) as Kind[]);
+const kindsOf = (c: Owned): readonly Kind[] => cutKinds(pinnedOf(faceOf(c).pinned ?? "").symbols);
 /** By kind: those that lay nothing first, then the page's order of kinds, the same cards side by side. */
 const order = (kinds: readonly Kind[]): number => (kinds.length === 0 ? 0 : 1 + KINDS.indexOf(kinds[0]!) * 4 + kinds.length);
 

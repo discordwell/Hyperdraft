@@ -52,7 +52,7 @@ export function setLinePoints(s: LineState, n: number): void {
     return;
   }
   const r = want / total;
-  s.cards = s.cards.map((c) => ({ ...c, points: whole(c.points * r) }));
+  s.cards = s.cards.map((c) => ({ ...c, points: whole(c.points * r), ...(c.into === undefined ? {} : { into: whole(c.into * r) }) }));
   s.trickPoints = whole(s.trickPoints * r);
   s.plainPoints = want - s.trickPoints;
 }

@@ -860,7 +860,7 @@ A drawer slides over the right 384 px (344 at 1024) and keeps the screen behind 
 
 - **Deck**: every owned face, sortable by symbol, type and cost, with a count.
 - **Relics**: each relic's emblem, name and text, in the order gained.
-- **Casebook**: each set flag's `meaning` from content, newest first.
+- **Casebook**: what you have found out, the newest day first and what you have not looked at yet marked and first in its day: what the steps turned up, what people said that matters later (`content-noir/src/story/found.ts`) and each set flag's `meaning`, each line once. Beside it, the promises made to you and today's leads. The tab's red number counts the lines not looked at, and opening the casebook clears it. LOG opens the log.
 - **Log**: the journal's narration lines for this encounter or day, newest at the bottom, the last 200 kept on screen.
 - **Piles**: the window, the draw pile, the discard and the exhausted pile, as §6.11 says.
 
