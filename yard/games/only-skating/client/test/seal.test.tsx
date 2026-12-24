@@ -14,7 +14,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { FIGHTS, STARTER, fight } from "../../content/keys.ts";
+import { FIGHTS, STARTER, fight, foe } from "../../content/keys.ts";
 import { bringBailiff } from "../../mechanics/debt/bailiff.ts";
 import { stepsIn } from "../../mechanics/line/spot-verbs.ts";
 import type { Kind } from "../../mechanics/types.ts";
@@ -25,7 +25,7 @@ import client from "../index.tsx";
 import type { Costs } from "../costs.ts";
 import { costsOf } from "../costs.ts";
 import { sumLine } from "../bill-words.ts";
-import { LandMark } from "../land.tsx";
+import { LandMark, ThingMark } from "../land.tsx";
 import type { End, Shape } from "../shape.tsx";
 import { ThrownCards } from "../thrown.tsx";
 import { turnOf } from "../turn.tsx";
@@ -199,6 +199,13 @@ describe("a landing's button", () => {
     const html = (s: GameState): readonly string[] => lands(s).map((e) => strip(s, e)), floods = (keep: (n: number) => boolean) => html(tricksFor(at("a3-ditch", 3, keep), [[900, "spin"]]));
     expect(floods((n) => n === 0).map((x) => /data-land-asks="out".*?>(\d+)<\/span><\/span>/.exec(x)?.[1])).toEqual(["0"]);
     for (const x of floods(() => true)) expect(x).not.toContain('data-land-asks="out"');
+    const pots = (who: (enemy: string) => boolean): string => {
+      const s = lineFor(edit(game, at("a2-pots", 2, () => true), (es) => void (es.enc.enemies = es.enc.enemies.filter((e) => who(e.enemy as string)))), 100), e = turnOf(s)!.ends.find((x) => x.key === "endTurn:thing")!;
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(ThingMark, { end: e, at: { x: 0, y: 0 }, look: { size: "wide", parts: 1 }, on: "the pots", thing: "pots", foeName: () => "", hp: s.run.hp, block: 0, price: costs(s).prices.get(e.key)!, parts: [], taken: false, onAsk: () => undefined })));
+    };
+    const eats = foe("brute") as string;
+    expect(pots((k) => k === eats)).toMatch(/nobody in front.*×0/);
+    expect(pots(() => true)).toMatch(/on each of them.*×[1-9]/);
   });
 
   it("says it on every landing of the kept fights", () => {
