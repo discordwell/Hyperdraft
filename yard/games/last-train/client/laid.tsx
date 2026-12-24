@@ -8,7 +8,7 @@
 import type { ReactNode, PointerEvent } from "react";
 import { useSyncExternalStore } from "react";
 import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
-import { drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { drags, heldAt, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import type { Held } from "./ahead.tsx";
 import { ZONE, layKey, liftKey } from "./shape.tsx";
 
@@ -63,8 +63,8 @@ export function liftLaid(e: PointerEvent, o: { readonly card: number; readonly f
     card: o.rect,
     away: true,
     blocked: o.blocked,
-    // Its own middle says where it is, wherever it was taken hold of (the owner, 2026-12-24).
-    middle: true,
+    // By its own middle, wherever it was taken hold of, and on the carriage that is on alone: let go beside one it goes back
+    // to the hand (the owner, 2026-12-24: "let go anywhere else, it goes home").
     over: (x, y) => nameOf(laidTo(o.places, x, y)),
     onDrop: (_, over) => {
       const act = laidAct(o.card, readName(over));
@@ -83,9 +83,9 @@ export function LaidGhost(props: { readonly face: (card: number, over: number | 
   const d = useSyncExternalStore(drags.subscribe, drags.get, drags.get);
   if (d === null || !d.from.startsWith(LAID)) return null;
   const to = readName(d.over);
-  const lies = to.to === "carriage" ? props.on(to.flatcar) : null;
+  const lies = to.to === "carriage" ? props.on(to.flatcar) : null, at = lies ?? heldAt(d);
   return (
-    <div data-drag-ghost={d.uid} data-lies={lies === null ? undefined : ""} aria-hidden="true" style={{ position: "absolute", left: lies?.x ?? d.x - d.grab.x, top: lies?.y ?? d.y - d.grab.y, width: d.w, height: d.h, zIndex: "var(--z-flight)", pointerEvents: "none", transform: lies === null ? "rotate(-3deg)" : undefined }}>
+    <div data-drag-ghost={d.uid} data-lies={lies === null ? undefined : ""} aria-hidden="true" style={{ position: "absolute", left: at.x, top: at.y, width: d.w, height: d.h, zIndex: "var(--z-flight)", pointerEvents: "none", transform: lies === null ? "rotate(-3deg)" : undefined }}>
       {props.face(d.uid, to.to === "carriage" ? to.flatcar : null)}
     </div>
   );
