@@ -1,13 +1,13 @@
 // The pictures of which there is a small copy, which stands softly in the place of one that is still on its way when its page goes up (`look/softly.ts`): she herself and all that a chart and a fight are seen by. The build packs them into a few sheets
-// (the shell's `node/small.ts`), so that all of a fight comes in the time of two or three of its pictures (asked for so, 2026-12-24). It reads this file by itself: nothing may be imported here. What is small enough to come by itself has none (her
-// jibs, the seats of her parts), nor has what a page shows that no page is held up for. `client/test/needs.test.tsx` says what is wanting.
+// (the shell's `node/small.ts`), so that all of a fight comes in the time of two or three of its pictures (asked for so, 2026-12-24). It reads this file by itself: nothing may be imported here. What is small enough to come by itself has none (the
+// seats of her parts), nor has what a page shows that no page is held up for. `client/test/needs.test.tsx` says what is wanting.
 
 /** On which sheet, how tall at most, in dots, and how many times wider that may be. */
 type Size = readonly [sheet: number, tall: number, wide: number];
 const SIZES: readonly (readonly [RegExp, Size])[] = [
   // She lies on every page, and what the first chart shows is on her sheet.
-  [/^bays-sperm(-bare|-closed)?$/, [0, 96, 4.4]], [/^bays-sperm-doors$/, [0, 60, 6.6]], [/^box-\d$/, [0, 30, 3]],
-  [/^corrigan$/, [0, 200, 1]], [/^corrigan-rings$/, [0, 230, 1]], [/^moon-/, [0, 32, 1]], [/^city-far$/, [0, 88, 2]], [/^(absolute|appeal|sentence)-page$/, [0, 40, 4.6]], [/^stop-/, [0, 40, 3]],
+  [/^bays-sperm(-bare|-closed)?$/, [0, 96, 4.4]], [/^bays-sperm-doors$/, [0, 60, 6.6]], [/^box-\d$/, [0, 30, 3]], [/^jib-\d$/, [0, 160, 1]], [/^jib-hand-/, [0, 56, 1]],
+  [/^corrigan$/, [0, 200, 1]], [/^corrigan-rings$/, [0, 230, 1]], [/^moon-/, [0, 32, 1]], [/^city-far$/, [0, 88, 2]], [/^((absolute|appeal|sentence)-page|absolute-far)$/, [0, 40, 4.6]], [/^stop-/, [0, 40, 3]],
   [/^(harrow|muster-whole|capstan-(over|jaw|beak|body))$/, [0, 60, 4]], [/^((ship|jaw|beak)-\d|snatcher-page|slick|lurker|catcher)$/, [0, 42, 5]],
   // The fights of the first act, her bare hands, and the parts of whoever begins.
   [/^(bare|hold-thumb$|hand-(hold|rest|lies|hang|tired)$)/, [1, 70, 2]], [/^(arm|fight|hang)-(great-arm|sling|suture)$/, [1, 76, 2]],

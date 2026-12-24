@@ -15,9 +15,9 @@ export const TAKES = { fill: "rgba(255,226,190,.09)", bright: "rgba(255,226,190,
 /** The same frame round a bay where a part of hers does something for what stands there, in the green of its words (asked for so, 2026-12-24). */
 export const GAINS = { fill: "rgba(143,188,178,.34)", line: "#a9f2df", quiet: "rgba(143,188,178,.16)", edge: "rgba(143,188,178,.8)", words: "#bff5e6" } as const;
 
-const SERIF = '"Averia Serif", Georgia, serif', SANS = '"Averia Sans", "Trebuchet MS", sans-serif', ORDER = '"Bodoni", "Bodoni 72", Didot, serif';
-export type Face = "serif" | "sans" | "order";
-const FACE: Readonly<Record<Face, string>> = { serif: SERIF, sans: SANS, order: ORDER };
+const SERIF = '"Averia Serif", Georgia, serif', SANS = '"Averia Sans", "Trebuchet MS", sans-serif';
+export type Face = "serif" | "sans";
+const FACE: Readonly<Record<Face, string>> = { serif: SERIF, sans: SANS };
 
 /** As a canvas has it. */
 export const font = (px: number, face: Face = "serif", weight = 700): string => `${weight} ${px}px ${FACE[face]}`;
