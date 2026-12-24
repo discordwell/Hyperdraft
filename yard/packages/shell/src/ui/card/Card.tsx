@@ -411,7 +411,8 @@ export function RulesText(props: RulesProps) {
       {now.map((s, i) => (
         <div key={i} data-side={i}>
           <span data-side-name="">
-            <PlainRules {...props} text={s.name} />
+            {/* A part whose own cost is another says what it was, as the words under it do; a cost it only now has to say is none. */}
+            <SaidRules {...props} text={s.name} was={props.inPlace === true && sameWords(before?.[i]?.name, s.name) ? before?.[i]?.name : undefined} />
           </span>
           <span style={{ fontSize: 0 }}>{s.mark}</span>
           <SaidRules {...props} text={s.text.trimEnd()} was={before === null ? props.was : before[i]?.text.trimEnd()} />
@@ -422,6 +423,9 @@ export function RulesText(props: RulesProps) {
     </>
   );
 }
+
+/** Whether two names of a part are the same words, their numbers aside. */
+const sameWords = (was: string | undefined, now: string): boolean => was?.replace(/\d+/g, "#") === now.replace(/\d+/g, "#");
 
 /** How strongly what would come to nothing now is drawn: a sentence of a card's words, and its mark on a narrow face. */
 export const IDLE = 0.42;

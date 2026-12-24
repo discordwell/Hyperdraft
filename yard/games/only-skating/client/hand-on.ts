@@ -69,6 +69,13 @@ export function useHandOn() {
   /** The row whose cards close up soon, and what does it. */
   const closes = useRef<{ readonly row: HandRow; readonly timer: ReturnType<typeof setTimeout> } | null>(null);
 
+  /**
+   * The card a mouse comes onto from off the hand: the one it sees there, which may be on its way to another place still.
+   * Regression (2026-12-24, a machine that fidgets): a card pressed while more came was going aside for them, and the one that
+   * was to stand there was picked up in its place, and played.
+   */
+  const comesOnto = (e: Press): number | null => (rests.current === null ? touched(e) : null);
+
   /** The row as it is seen now, those gone aside where they stand. */
   const seenRow = (row: HandRow, cards = row.uids): HandRow => rowLeft(row, cards, shown.current?.row.uids.join() === row.uids.join() ? shown.current.way?.by : []);
   /**
@@ -124,7 +131,8 @@ export function useHandOn() {
       // By the row as the pointer's last move left it, which a press that comes with that move meets before it is drawn.
       under: (e, finger) => {
         const now = laid.current ?? row;
-        if (finger || zone.current === null) return finger ? touched(e) : null;
+        const sees = finger ? touched(e) : comesOnto(e);
+        if (finger || sees !== null || zone.current === null) return sees;
         const x = along(zone.current, e.clientX), seen = seenAt(lies, x);
         // Past the row's ends is no place, but a card gone aside there reaches out over them.
         return (lies.at >= 0 && seen === lies.at ? row.uids[seen] : (now.uids[onAt(now, x)] ?? row.uids[seen])) ?? null;
@@ -157,7 +165,7 @@ export function useHandOn() {
     if (e.pointerType === "touch" || onlyLies(e) || now === null || row === null || zone.current === null) return;
     finger.current = { last: false, down: false };
     const x = along(zone.current, e.clientX), up = now.at < 0 ? undefined : row.uids[now.at];
-    const place = row.uids[onAt(row, x)] ?? null, seen = now.row.uids[seenAt(now, x)] ?? null;
+    const place = row.uids[onAt(row, x)] ?? null, seen = comesOnto(e) ?? now.row.uids[seenAt(now, x)] ?? null;
     // It is on the card that is seen there: one come up large as far as it is drawn, over its neighbours' places too, so that
     // it can be taken by any part of it (the owner, 2026-12-24), and one that has gone aside where that has gone to. One it
     // has not brought up itself (picked up, or gone to by the keys) it comes onto there; in a gap the places say.

@@ -1,6 +1,6 @@
 // Where on the table a held card can go: the open ground, and the box marked round a foe or a carriage. Pure.
 
-import type { Rect } from "../../../packages/shell/src/game.ts";
+import type { Point, Rect, Size } from "../../../packages/shell/src/game.ts";
 import type { Place } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { meets, plateRow } from "./layout.tsx";
 import { PLATE_ROW, isPhoneLayout } from "./phone/fight.tsx";
@@ -22,12 +22,13 @@ const grown = (r: Rect, by: number): Rect => ({ x: r.x - by, y: r.y - by, w: r.w
 const rowOf = (l: TrainLayout, f: Pick<FoeSpot, "plate">): Rect => (isPhoneLayout(l) ? plateRow(f.plate, PLATE_ROW) : plateRow(f.plate));
 
 /**
- * Where a card with no target is let go: from the bar down to the hand. On a phone the counters stand over the tabs in a row
- * that is the hand's too, and the ground ends over them. Regression (a player's look by finger, 2026-12-24): a card pulled up
- * a little and let go beside the counters was played.
+ * Where a card with no target is let go: from the bar down to the hand, on a phone too, where the counts stand on that ground
+ * and the card hangs over the finger: it is home for as long as the finger is on the hand, or near where it took it (drag.ts).
+ * Regression (a player's look by finger, 2026-12-24): the ground ended at the top of the counts, which stand in a column as
+ * high as the field, so it was the train's strip alone, and a card let go over the grass or a foe went home.
  */
-export function stageDrop(l: Pick<TrainLayout, "bar" | "bandTop" | "stage" | "counters">): Rect {
-  return { x: l.stage.x, y: foot(l.bar), w: l.stage.w, h: Math.min(l.bandTop, l.counters.y) - foot(l.bar) };
+export function stageDrop(l: Pick<TrainLayout, "bar" | "bandTop" | "stage">): Rect {
+  return { x: l.stage.x, y: foot(l.bar), w: l.stage.w, h: l.bandTop - foot(l.bar) };
 }
 
 /**
@@ -60,6 +61,15 @@ export function carDrop(l: TrainLayout, flatcar: number, takes: boolean): Rect {
   const { drop } = l.cars.find((c) => c.flatcar === flatcar)!;
   return takes ? joined(drop, markOf(l, { name: DROP.flatcar(flatcar) }) ?? drop) : drop;
 }
+
+/**
+ * A card of the hand as the mouse lifts it, its middle on the pointer wherever on it it was taken: what is held goes by its own
+ * middle (the owner, 2026-12-24), and over a carriage it lies there small, so the pointer is all that shows where it is. A
+ * finger's hangs over the finger (phone/band.tsx `tabGhost`).
+ * Regression (a player's look, 2026-12-24): a Brace taken by its left edge and let go with the mouse on the middle of an empty
+ * carriage was coupled on the next one, 15 times in 30.
+ */
+export const onPointer = (press: Point, { w, h }: Size): Rect => ({ x: press.x - w / 2, y: press.y - h / 2, w, h });
 
 /** The least a foe's place is high. */
 const LEAST = 24;
