@@ -219,7 +219,7 @@ export function Ahead(props: { readonly to: string; readonly why: "act" | "met";
 }
 
 /** How high the scene at the head of a foe's page is, how high the foe stands in it, and how many others there are, and how high they stand: its name and what it looks at stand clear of all of them. */
-const SCENE = { desk: { high: 340, foe: 300, other: 190, others: 3 }, phone: { high: 178, foe: 150, other: 88, others: 1 }, tall: { high: 292, foe: 176, other: 96, others: 1 } } as const;
+const SCENE = { desk: { high: 340, foe: 300, other: 190, others: 3 }, phone: { high: 178, foe: 150, other: 88, others: 1 }, tall: { high: 280, foe: 176, other: 96, others: 1 } } as const;
 
 export function FoePage(props: { readonly id: string; readonly ask: string | null; readonly lit: LitPage }) {
   const { w, hard, form, lost } = useFrame();
@@ -272,9 +272,10 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
               <Copy />
             </p>
           </div>
-          <Eyes of={f} others={others} />
+          {form !== "tall" && <Eyes of={f} others={others} />}
         </div>
       </div>
+      {form === "tall" && <Eyes of={f} others={others} />}
       <div className="wk-rule">
         <p className="wk-big">
           <Plain text={f.rule} />

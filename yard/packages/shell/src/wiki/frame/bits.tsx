@@ -161,13 +161,17 @@ export function Face(props: { readonly id: string; readonly tier: number; readon
   return draw.tiers(props.id) > props.tier ? <draw.Card {...props} /> : <PlainCard {...props} />;
 }
 
+/** Under this width a plain card has room for its name, its cost and its picture alone. */
+const READABLE = 130;
+
 function PlainCard(props: { readonly id: string; readonly tier: number; readonly w: number }) {
   const { w, draw } = useFrame();
   const c = entry(w, "c", props.id);
   const tier = c?.tiers[props.tier] ?? c?.tiers[0];
   if (c === null || tier === undefined) return null;
+  const reads = props.w >= READABLE;
   return (
-    <div className="wk-plain">
+    <div className={cls("wk-plain", !reads && "wk-plain-small")}>
       <b>
         <span>{tier.name ?? c.name}</span>
         <span>
@@ -179,7 +183,7 @@ function PlainCard(props: { readonly id: string; readonly tier: number; readonly
           <draw.Pic pic={c.art} w={props.w} h={Math.round(props.w * 0.5)} fit="cover" />
         </span>
       )}
-      {tier.text.map((s, i) => (
+      {reads && tier.text.map((s, i) => (
         <p key={i}>
           {s.side !== undefined && <strong>{s.side} </strong>}
           <Txt text={s.text} still />
@@ -194,7 +198,7 @@ function PlainCard(props: { readonly id: string; readonly tier: number; readonly
           ))}
         </p>
       )}
-      {c.flavor !== undefined && <p className="wk-flavor">{c.flavor}</p>}
+      {reads && c.flavor !== undefined && <p className="wk-flavor">{c.flavor}</p>}
     </div>
   );
 }

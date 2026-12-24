@@ -40,16 +40,31 @@ export function besides(near: Near, size: Size, room: Size): { readonly x: numbe
   return { x: mid, y: under + size.h <= room.h - EDGE ? under : Math.max(EDGE, over) };
 }
 
-/** Lays its box beside `near` once its size is known, before it is seen. `sheet`: on a phone held upright it lies over the foot, as wide as the page, and under the line where it would hide there what it explains. */
+/** The least a sheet is given of the page's height, px: what is over that is read by sliding it. */
+const SHEET = 240;
+/** What the name of a lit thing takes under it. */
+const NAMED = 26;
+/**
+ * A phone held upright: the short answer is a sheet as wide as the page. It stands on the foot, or hangs from the line
+ * where only there it leaves what it explains in sight, and is no higher than it can be beside that.
+ */
+export function sheetAt(near: Near, high: number, room: Size): { readonly y: number; readonly most: number; readonly hangs: boolean } {
+  const { line, foot } = ROOM.tall, low = room.h - foot;
+  const under = low - (near.y + near.h + NAMED), over = near.y - GAP - line, hangs = high > under && over > under;
+  const most = Math.max(SHEET, hangs ? over : under);
+  return { y: hangs ? line : low - Math.min(high, most), most, hangs };
+}
+
+/** Lays its box beside `near` once its size is known, before it is seen. `sheet`: on a phone held upright it is one (`sheetAt`). */
 export function useBeside(near: Near, sheet = false) {
   const { box, form } = useFrame();
   const el = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const e = el.current!;
     if (sheet && form === "tall") {
-      const over = near.y + near.h > box.h - e.offsetHeight && near.y > ROOM.tall.line + e.offsetHeight;
-      e.style.left = "0";
-      e.style.top = `${over ? ROOM.tall.line : box.h - e.offsetHeight}px`;
+      const { y, most, hangs } = sheetAt(near, e.scrollHeight, box);
+      e.toggleAttribute("data-wk-hangs", hangs);
+      Object.assign(e.style, { left: "0", top: `${y}px`, maxHeight: `${most}px` });
       return;
     }
     const at = besides(near, { w: e.offsetWidth, h: e.offsetHeight }, box);

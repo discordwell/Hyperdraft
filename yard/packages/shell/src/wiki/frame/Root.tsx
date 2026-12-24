@@ -219,8 +219,9 @@ export function WikiRoot(props: WikiRootProps) {
   // ---- what is asked ----
   const found = useResults(lists ? line : "", frame);
   useEffect(() => (pick(null), choose(0)), [line]);
-  /** Asks what is typed: the lists come with it. */
+  /** Asks what is typed: the lists come with it, and what was pointed at goes. */
   const ask = (q: string): void => {
+    clear();
     setLine(q);
     setLists(true);
   };

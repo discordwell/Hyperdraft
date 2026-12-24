@@ -16,6 +16,7 @@ import type { LitThing } from "../../src/wiki/lit-thing.ts";
 import { stoodBack } from "../../src/wiki/room.ts";
 
 const INKS = `
+  *, *::before, *::after { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; }
   body { --ground: darkslategray; --paper: ivory; --shadow: black; --tip: ivory; --on-tip: darkslategray; --hot: gold; --on-hot: black; --focus: gold; --card: ivory; --on-card: black; --radius-card: 8px; --track-display: .02em;
     --font-display: Impact, "Arial Narrow", sans-serif; --font-body: Arial, sans-serif; --rarity-common: gray; --rarity-uncommon: teal; --rarity-rare: gold; --rarity-special: crimson; --rarity-starter: gray; color: var(--paper); background: var(--ground); font: 16px/1.3 var(--font-body); }
