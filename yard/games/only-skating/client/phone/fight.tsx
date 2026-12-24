@@ -60,7 +60,7 @@ import { LetOff, saidThen } from "../let-off.tsx";
 import { ThrownCards } from "../thrown.tsx";
 import { PayFlight, PaysHere, SpotMoves, SpotThing, WayUp, guardOf, liveThings, thingAt, wakes, wouldDo } from "../spot-board.tsx";
 import { PlaceSign, besideSign, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
-import { FallenWords, FoePlate, walksOff } from "../fallen.tsx";
+import { FallenWords, FoePlate, shortOf, walksOff } from "../fallen.tsx";
 import { FightKerb } from "../kerb-fight.tsx";
 import { kerbFalls } from "../kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, WillHit, chestIn } from "../sum.tsx";
@@ -538,7 +538,7 @@ export function PhoneFight(props: Props) {
       <CarriedCard taken={m.taken ?? null} layout={l} />
       <SignAnswers draws={m.draws ?? null} />
       <ThrownCards flung={m.flung ?? null} deck={o.run.deck} l={l} phone />
-      <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null)} size={20} wide={box.size.w} />
+      <FallenWords fallen={m.fallen ?? null} short={shortOf(trick)} at={overFallen(l, m.fallen ?? null)} size={20} wide={box.size.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
       {(held.inPlay.length > 0 || styleHeld !== null) && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={{ ...at(styles), ...(hangsHere(trick) ? { justifyContent: "flex-end" } : {}) }} {...styleLies(styleHeld, onHer, true)} />}
       {held.inPlay.length > 0 && <CutPlus on={`${held.inPlay.map(faceTitle).join()} ${styles.w}`} />}

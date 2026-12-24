@@ -52,6 +52,7 @@ export const DEEP_POOL: SpotRow = {
   again: true,
   boss: "lord_deep",
   wholeOnLand: true,
+  fallsShort: (n) => (n + 1 < DEEP.bottom ? `${n + 1}/${DEEP.bottom}` : null),
   multiplies: (at) => ({ n: stepOf(at), words: `on step ${stepOf(at)}` }),
   does: (at, end) => (end.t === "ride" ? { n: at.now.n + 1, step: true, name: `×${stepOf(at) + 1}`, says: `Down to step ${stepOf(at) + 1}: your next landing counts ×${stepOf(at) + 1}.` } : null),
   did: (at) => {

@@ -7,8 +7,12 @@ import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { GETS_UP_MS } from "../../../packages/shell/src/stage/timing.ts";
 import { UP_SAYS } from "../mechanics/line/habits.ts";
+import type { SpotTrickView } from "../mechanics/types.ts";
+import { rowOf } from "../mechanics/line/spots.ts";
 import { HOLD, PAID } from "./beats.tsx";
+import { Deed, DeedSign } from "./cost.tsx";
 import { StonePlate } from "./kerb-fight.tsx";
+import { thingGlyph } from "./place-marks.ts";
 import type { Fallen, Said } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
 import { INK_EDGE, clamp01, slam, useSince } from "./sum.tsx";
@@ -33,8 +37,16 @@ const GOES_MS = 160;
 /** What the words keep clear of the page's edges. */
 const EDGE = 8;
 
-/** The words over the foe that falls: `at` their middle, `size` their letters, kept inside a page `wide`. */
-export function FallenWords(props: { readonly fallen: Fallen | null; readonly at: { readonly x: number; readonly y: number } | null; readonly size: number; readonly wide: number }) {
+/** Why he gets up again, where the place says (spots.ts `fallsShort`): its own sign, as in its corner, and how far she was of how far it takes. */
+export type Short = { readonly glyph: string; readonly says: string };
+/** `trick`: the place's as the step began, for that is where she landed from. */
+export function shortOf(trick: SpotTrickView | null): Short | null {
+  const row = trick === null ? null : rowOf(trick.key), says = row?.fallsShort?.(trick!.n) ?? null;
+  return row === null || says === null ? null : { glyph: thingGlyph(row.thing), says };
+}
+
+/** The words over the foe that falls: `at` their middle, `size` their letters, kept inside a page `wide`; and `short` beside them, where he gets up. */
+export function FallenWords(props: { readonly fallen: Fallen | null; readonly short: Short | null; readonly at: { readonly x: number; readonly y: number } | null; readonly size: number; readonly wide: number }) {
   const { fallen, at, size, wide } = props;
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   const t = useSince(fallen);
@@ -42,12 +54,17 @@ export function FallenWords(props: { readonly fallen: Fallen | null; readonly at
   const rises = fallen.up !== null;
   const stands = rises ? Math.max(fallen.ms ?? 0, GETS_UP_MS + HOLD.up) : HOLD.forGood;
   if (t < 0 || t >= stands + GOES_MS) return null;
-  const words = rises ? UP_SAYS.up : UP_SAYS.down;
+  const words = rises ? UP_SAYS.up : UP_SAYS.down, short = rises ? props.short : null;
   // Over him, or as near as their own width lets them stand.
   const across = `clamp(${EDGE - at.x}px, -50%, calc(${wide - EDGE - at.x}px - 100%))`;
   return (
     <div data-fallen={rises ? "up" : "down"} aria-hidden="true" className="display" style={{ position: "absolute", left: at.x, top: at.y, fontSize: size, lineHeight: 1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: INK_EDGE, zIndex: "var(--z-live)", pointerEvents: "none", opacity: 1 - clamp01((t - stands) / GOES_MS), transform: `translate(${across}, -50%) scale(${still ? 1 : slam(t, 1.7)})` }}>
-      {words}
+      {short === null ? words : (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: size * 0.3, ["--u" as string]: "1px" }}>
+          {words}
+          <Deed h={size * 1.2} attrs={{ "data-fallen-short": short.says }} style={{ textShadow: "none" }}><DeedSign name={short.glyph} />{short.says}</Deed>
+        </span>
+      )}
     </div>
   );
 }

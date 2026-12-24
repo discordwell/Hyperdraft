@@ -557,7 +557,8 @@ first step and what of it gets past Block, the step from which he stays down, an
   still worth something: it is one of the two steps.
 - **What she sees as she plays:** ×2 on the sign and on the wall, which turn together, over him what he hits for if she
   rides, on every turn, on his plate what he gets back up with, LAND with the landing multiplied, whether he stays down and
-  its price with the hit and the sand it is made of, RIDE ON with ×3 and the price of that step.
+  its price with the hit and the sand it is made of, RIDE ON with ×3 and the price of that step. When he gets back up the
+  words over him have the stair beside them and 2/3: how deep she was, of how deep it takes.
 - **Why he does it:** he owns the pool. Whoever wants to go deeper in it does so under his sand.
 - **It asks a small deck** to put two or three small lines together before it lands them once.
 - **It asks a big deck** when to go down: two turns for its Block, its Grip and a move that costs him his turn. No landing

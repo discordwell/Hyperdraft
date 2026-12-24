@@ -105,6 +105,8 @@ export type SpotRow = {
   readonly boss?: FoeKey;
   /** Every ride makes its boss's blow another than a landing's is: the one over him is what he hits for if she rides, on every turn, and all that a landing costs her stands on LAND, his blow and the place's price. */
   readonly wholeOnLand?: true;
+  /** What her count is of the one from which its boss stays down when he falls, `2/3`, and null from there on: it stands by the words over him as he gets back up. */
+  readonly fallsShort?: (n: number) => string | null;
   /** A hard fight's: the spot keeps its bonus by kind beside it. */
   readonly hard?: true;
   /** The last fight's: the same, and its boss is on nobody's board yet as it begins, so no row's `boss` can name it. */
