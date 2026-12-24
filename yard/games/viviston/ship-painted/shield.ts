@@ -73,6 +73,8 @@ export type Shield = {
 type Seat = Pick<Shield, "field" | "at" | "R" | "turn">;
 /** How deep in one a place of the canvas lies, in pixels; below 0 it is outside. */
 export function deepIn(s: Seat & { readonly pressed?: number }, p: Spot): number { const c = Math.cos(s.turn), n = Math.sin(s.turn), x = (p.x - s.at.x) / s.R, y = (p.y - s.at.y) / s.R; return (deepAt(s.field, c * x + n * y, -n * x + c * y) - OFF * (s.pressed ?? 0)) * s.R * s.field.unit; }
+/** How far a place of the canvas is from the hull it is held round, in pixels; below 0 it is on it. */
+export const offHull = (s: Seat, p: Spot): number => OFF * s.R * s.field.unit - deepIn({ ...s, pressed: 0 }, p);
 /** Where something on its way from one place to another meets it, and which way the skin runs there; null: it goes past. */
 export function meets(s: Seat, from: Spot, to: Spot): Pick<Blow, "at" | "way"> | null {
   const dx = to.x - from.x, dy = to.y - from.y, one = s.R * s.field.unit, at = (t: number): Spot => ({ x: from.x + dx * t, y: from.y + dy * t }); if (deepIn(s, from) >= 0) return null;
