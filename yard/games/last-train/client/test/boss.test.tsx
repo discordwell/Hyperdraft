@@ -16,7 +16,7 @@ import type { CardKey, FightKey } from "../../content/keys.ts";
 import { card, fight as fightId } from "../../content/keys.ts";
 import { fightStart } from "../../players/record.ts";
 import { comingOf } from "../arrival.ts";
-import { isPainted } from "../art.tsx";
+import { aspectOf, isPainted } from "../art.tsx";
 import { hurriesFall } from "../fight.tsx";
 import { client } from "../index.tsx";
 import { Arrival } from "../rail/arrival.ts";
@@ -25,6 +25,7 @@ import { makeScenery } from "../rail/scenery.ts";
 import type { SmokeAtlas } from "../rail/smoke-atlas.ts";
 import { Travel } from "../rail/travel.ts";
 import { openingStands } from "../said.ts";
+import { reachOf } from "../reach.ts";
 import type { Shape } from "../shape.tsx";
 import { ART } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
@@ -311,6 +312,27 @@ describe("a boss on his way", () => {
     expect([a.comes("e2" as FigureId, 1400), off(4990) < 5, off(5000)]).toEqual([true, true, 0]);
     a.place("train", [figure("e1", 800), figure("e2", 1200)], VIEW, 5900, true);
     expect([a.comes("e1" as FigureId, 5900), off(5900)]).toEqual([false, 0]);
+  });
+
+  it("is there when the stage says so, however slow the frames are", () => {
+    // Regression (a player's look, 2026-12-24): with frames slower than 100 ms his plate stood over the empty line for a second and a half.
+    const a = new Arrival({ soot: Texture.EMPTY } as unknown as SmokeAtlas);
+    a.place("train", [figure("e1", 900)], VIEW, 0, true);
+    const travel = new Travel();
+    for (let t = 0; t < 4000; t += 250) travel.step(100, 200, a.step(travel.clock, 100, 250));
+    expect([travel.clock, a.carry(STANDS, travel.clock).dx]).toEqual([4000, 0]);
+    // After it, the land goes on as it does.
+    expect(a.step(travel.clock, 100, 250)).toBe(100);
+  });
+
+  it("is all past the page's edge until he comes, whatever of him stands before his feet", () => {
+    // Regression (a player's look, 2026-12-24): the tip of the Riverboat Queen's rake lay at the edge for 3.5 s.
+    for (const kind of ["riverboat_queen", "hangman", "company_town"] as const) {
+      const f = { ...figure("e1", 1200), art: ART.foe(kind), height: 300, faces: "left" } as StageFigure;
+      const a = new Arrival({ soot: Texture.EMPTY } as unknown as SmokeAtlas);
+      a.place("boat", [f], VIEW, 0, true);
+      expect(f.feet.x + a.carry(STANDS, 1000).dx - reachOf(f.art, "left").left * f.height * aspectOf(f.art), kind).toBeGreaterThan(VIEW.right);
+    }
   });
 
   it("is there within a fifth of a second of a press, without a jump", () => {

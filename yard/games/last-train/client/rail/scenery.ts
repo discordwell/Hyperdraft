@@ -18,7 +18,7 @@ import { ROLLS, stageDrew } from "../last-field.ts";
 import { ART, FIG, flatcarOfFigure, isBoard } from "../shape.tsx";
 import { deckAt } from "../going.ts";
 import type { Size } from "../blow.ts";
-import { DRIVES_MS, GIVES, HOOKED_MS, LAYS_MS, SHOT_MS, TEARS_MS, WINDS_MS, shotOf, sizeOf } from "../blow.ts";
+import { DRIVES_MS, GIVES, HOOKED_MS, LAYS_MS, NEW_GAME_MS, SHOT_MS, TEARS_MS, WINDS_MS, shotOf, sizeOf } from "../blow.ts";
 import { signOf } from "../gains.tsx";
 import { isCoal } from "../thrown.tsx";
 import { KINDS } from "../../mechanics/train/cards.ts";
@@ -51,7 +51,7 @@ import { CRUISE, FULL_ENGINE, NOBODY, aboardIn, saltOf } from "./parts.ts";
 import { Pass } from "./pass.ts";
 import { Plates } from "./plates.ts";
 import type { Pots } from "./pot.ts";
-import { Pot, tipsBack } from "./pot.ts";
+import { CHIP_INK, EMPTY_MS, Pot, tipsBack } from "./pot.ts";
 import { Ride, afloat, onRails } from "./ride.ts";
 import { River } from "./river.ts";
 import { Ropes } from "./ropes.ts";
@@ -242,11 +242,12 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   };
   /** The top deck of the Riverboat Queen's boat, before its funnels. */
   const decked = (s: Standing): Point => ({ x: s.x - 0.02 * s.w, y: s.y - 0.68 * s.h });
-  /** What lies on `who`'s rake tips over onto her own top deck. */
-  const tips = (who: FigureId, starts: number, lands: number): void => {
+  /** What lies on `who`'s rake tips over onto her own top deck, and her next bet is set down at `back`. */
+  const tips = (who: FigureId, starts: number, lands: number, back = lands + EMPTY_MS): void => {
     const at = figure(who);
     if (at === null) return;
-    tipsBack(marks, { n: pot.goes(who, starts, lands), from: () => Pot.rake(figure(who) ?? at, "idle"), to: () => decked(figure(who) ?? at), r: Pot.rake(at, "idle").r, starts, lands });
+    const { n, on } = pot.goes(who, starts, back);
+    tipsBack(marks, { n, ink: CHIP_INK[on], from: () => Pot.rake(figure(who) ?? at, "idle"), to: () => decked(figure(who) ?? at), r: Pot.rake(at, "idle").r, starts, lands });
   };
   /** Where a shot leaves the train, and where a blow from there meets a foe: on his body, where the shell's star bursts. */
   const muzzle = (id: FigureId): Point => {
@@ -361,8 +362,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const f = scene?.figures.find((x) => x.id === who);
       if (f === undefined) return true;
       const n = b.n ?? 0, first = blow[1] === "drives", at = figure(who);
-      pot.goes(who, t + dur - SHOT_MS, t + dur);
-      drives.strikes(f, { lands: t + dur, pace: Math.min(1, dur / (first ? DRIVES_MS : AGAIN_MS)), first, size: Number(blow[2]) as Size, at: () => figure(who), hangs: () => lost.hangs(who), to: () => loadOf(n === 0 ? FIG.hero : FIG.car(n)), room: at === null ? 0 : f.faces === "right" ? at.x - at.w / 2 - view.left : view.right - at.x - at.w / 2, ahead: at === null || copies.of === who ? 0 : clearAhead(at, f.faces === "right" ? 1 : -1), k });
+      const { on } = pot.goes(who, t + dur - SHOT_MS, t + dur + EMPTY_MS);
+      drives.strikes(f, { chips: CHIP_INK[on], lands: t + dur, pace: Math.min(1, dur / (first ? DRIVES_MS : AGAIN_MS)), first, size: Number(blow[2]) as Size, at: () => figure(who), hangs: () => lost.hangs(who), to: () => loadOf(n === 0 ? FIG.hero : FIG.car(n)), room: at === null ? 0 : f.faces === "right" ? at.x - at.w / 2 - view.left : view.right - at.x - at.w / 2, ahead: at === null || copies.of === who ? 0 : clearAhead(at, f.faces === "right" ? 1 : -1), k });
       return true;
     }
     const at = figure(who);
@@ -394,6 +395,12 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       // Her own bet, lost: it goes over off the rake onto her top deck.
       case "pays": {
         tips(who, t, t + dur);
+        return true;
+      }
+      // She calls it off: she rakes it back over onto her deck, and sets down another once she has laughed.
+      case "newGame": {
+        const pace = dur / NEW_GAME_MS.all;
+        tips(who, t, t + NEW_GAME_MS.rakes * pace, t + NEW_GAME_MS.sets * pace);
         return true;
       }
       case "bursts":
@@ -656,7 +663,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
           const e = figure(FIG.engine);
           if (e !== null) smoke.burst("whistle", e);
         }
-        travel.step(f.dt, Math.max(f.dt, Math.min(200, staged)));
+        // The stage's time runs from before its first frame.
+        travel.step(f.dt, Math.max(f.dt, Math.min(200, staged)), arrival.step(travel.clock, f.dt, staged < f.t ? staged : f.dt));
         // The cars run up on each other as she stands, and what steam she had goes out of her.
         if (!stands && travel.stands) {
           ride.jolt(6);
@@ -811,6 +819,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       fires.destroy();
       cows.destroy();
       outlines.destroy();
+      pot.destroy();
       wide.destroy();
       kit.destroy();
       light.destroy();

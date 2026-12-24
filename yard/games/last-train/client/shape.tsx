@@ -23,6 +23,7 @@ import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
 import type { TrainCount } from "../mechanics/train/carriages.ts";
+import type { Bet } from "../mechanics/train/foe-words/bets.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import type { StopAhead, StopNow } from "../mechanics/road/stops.ts";
 import { layOf, layPayload, liftOf, liftPayload } from "../mechanics/train/lays.ts";
@@ -232,6 +233,8 @@ export type LtView = {
   readonly thrown: { readonly foe: number | null; readonly up: boolean; readonly met?: true } | null;
   /** The furnace that has burst in this fight: its pot is `cracked` from then on, and not yet while it is only about to go. */
   readonly burst: { readonly foe: number; readonly cracked: boolean } | null;
+  /** The bets that stand (`TrainView.bets`), as each is settled or called off: what lies on her rake (rail/pot.ts). */
+  readonly bets: readonly Pick<Bet, "foe" | "nth" | "on" | "chips">[];
 };
 
 // ---- the views' own state ------------------------------------------------------------------------------------------
@@ -569,7 +572,7 @@ export const GLYPHS = [
   "heat", "drag", "cinder", "cows", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
-  "freeze", "turn", "rob", "halve", "ash", "cast", "tip", "cut", "kick", "bet",
+  "freeze", "turn", "rob", "halve", "ash", "cast", "tip", "cut", "kick", "bet", "bet-block",
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
   "air", "pricks", "twice", "mends", "mad", "then", "house", "bursts",
   // the turn as it is laid out (ahead.tsx)

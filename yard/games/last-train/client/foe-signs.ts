@@ -10,6 +10,7 @@
 import type { Content, EnemyDef } from "../../../packages/core/src/index.ts";
 import type { HitGlyph, MechChips } from "../../../packages/wiki/src/intents.ts";
 import { actionChips } from "../../../packages/wiki/src/intents.ts";
+import type { BetOn } from "../mechanics/train/foe-words/bets.ts";
 import type { FoeTrait, FoeWord } from "../mechanics/train/foe-words/rows.ts";
 import type { FoeData } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
@@ -35,6 +36,7 @@ export const SIGN_SAYS = {
   cut: { title: "Destroys your back carriage", line: "It destroys your back carriage, unless you Highball this turn." },
   kick: { title: "Destroys a carriage and moves up", line: "It destroys the carriage it stands on and climbs aboard the one ahead. From your front carriage it hits you instead." },
   bet: { title: "Bets on your damage", line: "Deal her as much damage this turn as she bets, and she loses that much health again and doesn't hit you. Deal less, and she hits you for what she bet." },
+  "bet-block": { title: "Bets on your Block", line: "Have as much Block as she bets when your turn ends, and she loses that much health and doesn't hit you. Have less, and she hits you for what she bet." },
   arrive: { title: "Calls in a helper", line: "While the helper stands, it hits you instead." },
 } as const satisfies Readonly<Record<string, { readonly title: string; readonly line: string }>>;
 
@@ -68,6 +70,9 @@ const SIGNS: Readonly<Record<FoeWord, FoeSign>> = {
 
 /** A word's sign, whatever carriage it names after its colon ("board:rear"); null for a word that is no foe's. */
 export const foeSign = (ev: string): FoeSign | null => (SIGNS as Readonly<Record<string, FoeSign | undefined>>)[ev.split(":")[0]!] ?? null;
+
+/** The sign of a bet, by what it is on (foe-words/bets.ts). */
+export const BET_SIGNS: Readonly<Record<BetOn, SignName>> = { damage: "bet", block: "bet-block" };
 
 /** The number that stands beside a word's sign, or null for none. */
 export const signNumber = (ev: string, n: number): number | null => (n > 0 && (foeSign(ev)?.number ?? true) ? n : null);

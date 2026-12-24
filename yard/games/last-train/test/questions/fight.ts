@@ -146,12 +146,12 @@ const GAINS = FOES.bessemer.cycle[0]!.grow!;
 const QUEEN = { Queen: 1 };
 /** What the Riverboat Queen bets first, and how much higher she starts after a bet that is not met. */
 const { first: BET, step: QUEENS_STEP } = FOES.riverboat_queen.data.bets!;
-/** Her health, her bet and what is dealt towards it. */
+/** Her health, her bet, what it is on and how much of that there is. */
 const hers = (s: GameState) => {
   const { screen } = observe(game, s);
   if (screen.view !== "encounter") throw new Error("her fight is over");
-  const { n, dealt } = (screen.mech![TRAIN] as unknown as TrainView).bets[0]!;
-  return { hp: screen.enemies[0]!.hp, bet: n, dealt };
+  const { on, n, count } = (screen.mech![TRAIN] as unknown as TrainView).bets[0]!;
+  return { hp: screen.enemies[0]!.hp, on, bet: n, count };
 };
 /** Her fight with this much health taken off her, as damage does, in each turn that ends. */
 const river = (...dealt: readonly number[]): GameState => dealt.reduce((s, n) => take(edit(s, (es) => void (es.enc.enemies[0]!.hp -= n), game), "endTurn:").state, buildExampleState(game, fightOf("a1_queen", QUEEN, spare(30))));
@@ -1244,6 +1244,25 @@ export const PROOFS: Proofs = {
       expect([hers(short).hp, short.run.hp]).toEqual([healthOf("riverboat_queen") - BET + 1, HP - BET]);
     },
   },
+  "queen-half": {
+    says: "fact",
+    shows: "A Headbutt that takes her to half with her bet not met calls it off, and she bets on Block, a step above her first bet. As much Block as that when the turn ends costs her as much health and no hit lands. With 1 Block she hits for the bet less that 1.",
+    run: () => {
+      const half = Math.floor(healthOf("riverboat_queen") / 2);
+      const start = edit(buildExampleState(game, fightOf("a1_queen", QUEEN, [...many("Head", "headbutt", 5), ...spare(25)])), (es, t) => {
+        const her = es.enc.enemies[0]!;
+        her.hp = half + HEADBUTT;
+        t.fight.notes[`betMark:${her.uid}`] = her.hp;
+      }, game);
+      const played = take(start, `play:${Object.values(start.run.deck)[0]!.uid}:e1`).state;
+      const second = BET + QUEENS_STEP;
+      expect([hers(start), hers(played)]).toEqual([{ hp: half + HEADBUTT, on: "damage", bet: BET, count: 0 }, { hp: half, on: "block", bet: second, count: 0 }]);
+      const after = (block: number) => take(edit(played, (es) => void (es.enc.player.block = block), game), "endTurn:").state;
+      const [met, less] = [after(second), after(1)];
+      expect([hers(met), met.run.hp]).toMatchObject([{ hp: half - second, on: "block", bet: 2 * second }, HP]);
+      expect([hers(less), less.run.hp]).toMatchObject([{ hp: half, on: "block", bet: second + QUEENS_STEP }, HP - (second - 1)]);
+    },
+  },
   "queen-next": {
     says: "fact",
     shows: "Met twice, she bets four times her first. Then not met, she starts again a step above her first start. Never met, she climbs by the step, and by more from the fifth bet on.",
@@ -1262,11 +1281,11 @@ export const PROOFS: Proofs = {
       const start = buildExampleState(game, fightOf("a1_queen", QUEEN, [...many("Head", "headbutt", 5), ...spare(25)]));
       const [a, b] = Object.values(start.run.deck).map((x) => x.uid);
       const played = take(start, `play:${a}:e1`).state;
-      expect(hers(played).dealt).toBe(HEADBUTT);
+      expect(hers(played).count).toBe(HEADBUTT);
       // It activates as it is coupled, on the pass of a Highball, and as the next turn starts, for the next bet.
       const [plain, pulled] = ["", ":hb"].map((notch) => hers(take(start, `endTurn:${b}@1${notch}`).state));
-      expect([plain, pulled].map((x) => [healthOf("riverboat_queen") - x!.hp, x!.dealt])).toEqual([[2 * BUTT, BUTT], [3 * BUTT, BUTT]]);
-      expect(hers(river(BET)).dealt).toBe(0);
+      expect([plain, pulled].map((x) => [healthOf("riverboat_queen") - x!.hp, x!.count])).toEqual([[2 * BUTT, BUTT], [3 * BUTT, BUTT]]);
+      expect(hers(river(BET)).count).toBe(0);
     },
   },
   "queen-miss": {

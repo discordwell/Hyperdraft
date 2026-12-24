@@ -164,7 +164,7 @@ export function daisyAfter(a: TurnAhead | null): PlateModel["after"] {
 }
 
 /** Whether a foe falls this turn to a bet it pays with the last of its health, and not to the train. */
-const goesBroke = (a: TurnAhead | null, uid: number): boolean => a?.foes[String(uid)]?.falls === "after" && a.acts.some(({ foe, bet }) => foe === uid && bet !== undefined && bet.last && bet.dealt >= bet.n);
+const goesBroke = (a: TurnAhead | null, uid: number): boolean => a?.foes[String(uid)]?.falls === "after" && a.acts.some(({ foe, bet }) => foe === uid && bet !== undefined && bet.last && bet.count >= bet.n);
 /** Whether a foe bursts in place of its move this turn: what fells it then may be that, and not the train. */
 const burstsIn = (a: TurnAhead | null, uid: number): boolean => a?.acts.some((x) => x.foe === uid && x.bursts !== undefined) === true;
 
@@ -222,9 +222,9 @@ export type Given = { readonly glyph: string; readonly n: number; readonly sure:
 /** What a pull may give, in the order a notch has room for it: what a card in the hand says of itself too, damage and Block first. */
 const GIVES = [["hit", "damage"], ["guard", "block"], ["draw", "draw"], ["energy", "energy"], ["heat", "heat"]] as const;
 
-/** What a pull gives in all (forecast.ts `givenBy`), two things at the most; one that gives nothing says 0 damage. */
-export function givesInAll(pulled: TurnAhead | null): readonly Given[] {
-  const by = pulled === null ? null : givenBy(pulled);
+/** What a pull gives in all, its damage as far as `till` (forecast.ts `givenBy`), two things at the most; one that gives nothing says 0 damage. */
+export function givesInAll(pulled: TurnAhead | null, till: "foes" | "next" = "next"): readonly Given[] {
+  const by = pulled === null ? null : givenBy(pulled, till);
   const all = GIVES.map(([glyph, of]) => ({ glyph, ...(by?.[of] ?? { n: 0, sure: true }) }));
   const some = all.filter((g) => g.n !== 0 || !g.sure).slice(0, 2);
   return some.length > 0 ? some : all.slice(0, 1);
@@ -745,8 +745,8 @@ export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; r
 }
 
 /**
- * What a foe does once it is down to half its health, as a small house on the line across its bar with the health that
- * comes with beside it (table.tsx `halfOf`): lit where the turn as it is laid out brings it there, and cracked as it goes.
+ * What a foe does once it is down to half its health, as a small sign on the line across its bar: a house with the health
+ * that comes with beside it, or a chip with a shield (table.tsx `halfOf`): lit where the turn as it is laid out brings it there, and cracked as it goes.
  * A finger finds more round it than is drawn. Regression (a player's look, 2026-12-24): the number stood in the wiki alone,
  * and whoever chose the turn to set it off, the pointer on the lever, had no way to know what would come.
  */
@@ -754,11 +754,11 @@ export function HalfMark(props: { readonly half: Half; readonly lit: boolean; re
   const { half, lit, goes, u } = props;
   const tip = useTip({ title: half.title, line: half.line }, { focusable: false });
   return (
-    <span {...tip} data-half-mark={goes ? "goes" : lit ? "lit" : ""} role="img" aria-label={`${half.title}, ${half.n} health`} style={{ position: "relative", display: "block", lineHeight: 0, color: lit || goes ? "var(--game-ink-lemon)" : "var(--on-plate)", filter: "drop-shadow(0 0 1px var(--plate)) drop-shadow(0 0 1px var(--plate))" }}>
+    <span {...tip} data-half-mark={goes ? "goes" : lit ? "lit" : ""} role="img" aria-label={half.n === null ? half.title : `${half.title}, ${half.n} health`} style={{ position: "relative", display: "block", lineHeight: 0, color: lit || goes ? "var(--game-ink-lemon)" : "var(--on-plate)", filter: "drop-shadow(0 0 1px var(--plate)) drop-shadow(0 0 1px var(--plate))" }}>
       <span aria-hidden="true" style={{ position: "absolute", inset: `${-8 * u}px ${-28 * u}px ${-14 * u}px ${-10 * u}px` }} />
       <Glyph name={half.glyph} size={17 * u} />
       {/* Beside the house, which stands on its line. */}
-      <span className="num" data-half-n={half.n} style={{ position: "absolute", left: "100%", bottom: 0, marginLeft: 2, fontSize: Math.max(12, 15 * u), lineHeight: 1, fontWeight: 700, whiteSpace: "nowrap" }}>{half.n}</span>
+      {half.n !== null && <span className="num" data-half-n={half.n} style={{ position: "absolute", left: "100%", bottom: 0, marginLeft: 2, fontSize: Math.max(12, 15 * u), lineHeight: 1, fontWeight: 700, whiteSpace: "nowrap" }}>{half.n}</span>}
       {goes && (
         <svg viewBox="0 0 24 24" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
           <path d="M13 5L10 10.5L14.500 13L10.500 22" fill="none" stroke="var(--plate)" strokeWidth={2.2} strokeLinejoin="round" />

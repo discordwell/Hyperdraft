@@ -64,7 +64,7 @@ export type TrainView = {
   readonly named: readonly number[];
   /** Whether each foe's move after the one it shows is to be read beside it (`seeTwo`): the order of its moves is the observation's own (core `MovesView`). */
   readonly seesTwo: boolean;
-  /** The bets that stand (`FoeData.bets`): what each foe bets, what she has been dealt towards it, and what she bets next either way. */
+  /** The bets that stand (`FoeData.bets`): what each foe bets and on what, how much of it there is, and what she bets next either way. */
   readonly bets: readonly Bet[];
   /** What a foe has thrown in this fight (the Company Town's house), `up` until it is down on the line; null while nothing was. It is said after it is gone, too: it is thrown once. */
   readonly thrown: { readonly foe: number; readonly up: boolean } | null;
@@ -184,7 +184,7 @@ export function trainNarrate(view: Json, words: Words): readonly string[] {
   if (v.repeats > 0) lines.push(`  Repeats this turn: ${v.repeats}.`);
   if (v.drawnPast > 0) lines.push(`  Extra cards drawn this turn: ${v.drawnPast}.`);
   if (v.hook.length > 0) lines.push(`  On the hook: ${v.hook.join(", ")}.`);
-  for (const b of v.bets) lines.push(`  The bet: ${b.dealt} of ${b.n} damage dealt. Met, the next is ${b.met}; not met, ${b.missed}.`);
+  for (const b of v.bets) lines.push(`  The bet: ${b.count} of ${b.n} ${b.on === "block" ? "Block" : "damage dealt"}. Met, the next is ${b.met}; not met, ${b.missed}.${b.turns === null ? "" : ` ${b.turns} more damage takes her to half her health and calls it off.`}`);
   if (v.thrown?.up === true) lines.push(`  ${COMING_DOWN.replace("It is", "The house is")}`);
   if (v.built > 0) lines.push(`  Models the Company Town has built: ${v.built}.`);
   return lines;
