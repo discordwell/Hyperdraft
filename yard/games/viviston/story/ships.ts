@@ -275,6 +275,14 @@ export const BOSSES = {
     asks: "How many hands do you put on the tether, with holes in you?",
     parts: ["longNose", "dogLead", "niceGun"],
   },
+  orchard: {
+    name: "The Orchard", act: 2, frees: "obuya",
+    looks: "One long bough of white spars, and under it green bulbs of glass, each the size of a house.",
+    does: "A fruit ripens on it every turn. Pick it with a free hand, and we get blood, grip or a container. Leave it, and the ship gets stronger.",
+    half: "All its fruit is ripe at once.",
+    asks: "Which hand is free to pick, and what do you leave it?",
+    parts: ["tinOpener", "dogLead", "teaUrn"],
+  },
   // One of nine hundred is left in it, the Provost, and he runs from shutter to shutter (WORLD.md). Nobody says so, but it can be
   // seen: only two shutters are ever open, the next ones along open after them, and he goes round a hand.
   everythingInItsPlace: {

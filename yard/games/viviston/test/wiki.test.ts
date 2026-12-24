@@ -870,6 +870,13 @@ const NAMED: Readonly<Record<string, () => void>> = {
     const near = { ...s, foes: s.foes.filter((f) => f.kind !== "cable") }, again = end(press(near, `grab:${freeHands(near)[0]}:f1`));
     expect([hullOf(again) > 0, hullOf(again) < hullOf(s), cables(again)]).toEqual([true, true, 0]);
   },
+  orchard: () => {
+    const t = board({ hand: ["palm:200"], foes: ["orchard"], on: { a0: "f1" } }), hung = t.things.map((x) => x.id), s = end(t);
+    expect([s.over, hung.length > 1]).toEqual(["won", true]);
+    const half = end(board({ hand: ["palm:60"], foes: [{ kind: "orchard", hull: 100 }], on: { a0: "f1" } })), left = half.things.filter((x) => x.kind === "fruit").map((x) => x.id);
+    expect([hullOf(half) > 0, left.length, half.foes[0]?.acts.flatMap((a) => a.id ?? [])]).toEqual([true, hung.length, left]);
+    expect(hung.map((id) => s.things.find((x) => x.id === id)).map((x) => [x?.kind, x?.n, x?.home !== null])).toEqual(hung.map(() => ["crate", numberOf("orchard", "box2"), true]));
+  },
   thankYouForWaiting: () => {
     let s = end(board({ hand: [], deck: [...DECK, "palm+metal"], foes: ["thankYouForWaiting"], crates: 3 }));
     const free = s.foes[0]?.acts.find((a) => a.t === "queue")?.n ?? 0, seen = [shotsOf(s).length];

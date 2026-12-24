@@ -57,7 +57,8 @@ export type Arm = { -readonly [K in keyof Card]: Card[K] } & {
   memo: Memo;
 };
 
-export type ThingKind = "crate" | "wreck" | "shell" | "plate" | "gun" | "scrap";
+/** `fruit`: it hangs on the ship `by` that grew it, drifts nowhere, and any hand can take it; that ship says what comes of it. `of`: what is in it. */
+export type ThingKind = "crate" | "wreck" | "shell" | "plate" | "gun" | "scrap" | "fruit";
 export type Thing = {
   readonly id: string;
   kind: ThingKind;
@@ -562,6 +563,8 @@ export type FoeOf<N> = {
   /** Acts of its own, by the name `plan` gives them. */
   readonly does?: Readonly<Record<string, { readonly text: string; run(c: C, f: SeenFoe, n: N, act: Act): void }>>;
   readonly on?: FoeHooks<N>;
+  /** What hangs on it, by a fruit's `of`: its name, what comes of it with its number as `{x}`, and how long that is still to be had. */
+  readonly fruits?: Readonly<Record<string, { readonly name: string; readonly text: string; when(x: SeenThing, n: N): string }>>;
 };
 export type FoeKind = FoeOf<any>;
 export const foe = <N extends Record<string, number>>(f: FoeOf<N>): FoeOf<N> => f;
@@ -715,6 +718,8 @@ export interface C {
   gun(x: number, of: string | null, how?: Put): SeenThing;
   scrap(x: number, how?: Put): SeenThing;
   crate(how?: Put): SeenThing;
+  /** A fruit that hangs on this ship, with `x` of something in it: it stays there until a hand takes it, or that ship does something with it. */
+  hang(on: SeenFoe, of: string, x: number): SeenThing;
   /** Another of the same kind, with this number. */
   like(x: SeenThing, n: number, how?: Put): SeenThing;
   /** Its number changes; at 0 it breaks. */

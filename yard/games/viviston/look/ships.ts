@@ -51,6 +51,7 @@ export type Ship = {
   /** The middle of the back end of each engine, and how high its flame is. */ readonly fires: readonly (readonly [number, number, number])[];
   /** How it hangs there, in radians, if not as the Melk do; the middle of its glass, that is lit from inside; and its flame, if it is not theirs. */ readonly turn?: number; readonly glass?: P; readonly flame?: string; /** From where to where it is no more than a spar. */ readonly spar?: P; /** Its toothed line leaves its drum here and runs to the next one of its kind. */ readonly line?: P;
   /** A tether is made fast to it here. */ readonly tied?: P;
+  /** Its fruit hangs here, under its bough: the places in the order in which the rules fill them. */ readonly bears?: readonly P[];
   /** Her hand does not tire it: its engine burns on in there, and it shakes. */ readonly pulls?: true;
   /** What it has on her for as long as it is there: feeds.ts. */ readonly feeds?: 'drinks' | 'rubs';
   /** How thick its hull is where a hand crushes it. */ readonly thick: number;
@@ -114,6 +115,8 @@ const OWN: Readonly<Record<string, Ship>> = {
   leastSaid: { made: { t: 'rasp', rest: 'eider', strikes: 'eider-strikes', wide: 620 }, way: RUBS, feeds: 'rubs', w: 1240, mid: [623, 153], bow: [421, 229], fires: [[1238, 163, 50]], ...BITAXI, glass: [745, 163], thick: 160, left: { x: 701, hulls: [[156, 170]] }, long: { far: 5.6, held: 5.8 } },
   // Winter Garden: four windows on a wood, and a bow of long spars. It stays where it is; one spar shoots out as far as she is, and for a great blow a thick one. A tether of four strands holds it (asked for so, 2026-12-23).
   properDistance: { made: { t: 'spears', rest: 'winter-garden', strikes: 'winter-garden-strikes', spar: 'garden-spar', high: 24, roots: [[423, 140], [352, 242], [390, 194]] }, tied: [1398, 296], way: SPEARS, w: 1500, mid: [752, 185], bow: [4, 262], fires: [[1502, 265, 66]], ...BITAXI, turn: -0.1, glass: [636, 180], thick: 215, left: { x: 742, hulls: [[180, 190], [306, 34, 0]] }, long: { far: 5.6, held: 5.8 } },
+  // Orchard: a bough of one long spar, a gallery on the back half of it, and its fruit under the front half. A stand-in laid together of other pictures until it is painted.
+  orchard: { made: { t: 'spears', rest: 'orchard', strikes: 'orchard', spar: 'garden-spar', high: 24, roots: [[850, 132], [970, 134], [910, 133]] }, bears: [[700, 130], [250, 128], [475, 130]], way: SPEARS, w: 1560, mid: [980, 84], bow: [840, 134], fires: [[1556, 82, 50], [1550, 104, 36]], ...BITAXI, turn: -0.05, glass: [1100, 70], thick: 120, left: { x: 900, hulls: [[116, 60], [62, 60]] }, long: { far: 8, held: 8.2 } },
   // Rookery: one long gallery, and eight small ships on perches under its keel.
   loft: { made: { t: 'perches', rest: 'rookery', empty: 'rookery-perches', y: 160, at: [0, 192, 326, 459, 592, 726, 860, 995, 1245], sits: 203, lets: 'pigeon' }, way: STAYS, w: 1245, mid: [622, 104], bow: [3, 144], fires: [[1238, 79, 40], [1238, 102, 40]], ...BITAXI, glass: [560, 105], thick: 112, left: { x: 566, hulls: [[100, 112]] }, long: { far: 6.2, held: 6.4 } },
   // Rook: a point, a pane of glass and an engine, and nothing smaller flies.

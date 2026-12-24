@@ -14,7 +14,7 @@ const STRIKE: Readonly<Record<Weapon, readonly string[]>> = {
   weight: ["bailiff", "wrecker", "lightsOutAtNine"],
   lance: ["kettle", "pigeon", "properDistance", "duellist"],
   drill: ["limpet", "clerk", "tick"],
-  blade: ["leastSaid", "porter", "wipeYourFeet"],
+  blade: ["leastSaid", "porter", "wipeYourFeet", "orchard"],
   shears: ["cutter"],
   missile: ["tagalong", "fireship", "loft"],
 };
