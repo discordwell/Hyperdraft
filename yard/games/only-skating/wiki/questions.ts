@@ -616,7 +616,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "one-kind-or-a-mix",
       q: "Should I play one kind of trick or a mix?",
       a: `Either works. Four spins land at ${times(lands(t.seven20))}, one of each kind at ${times(lands(1, 3, 4))}. Look at what your parts want and go that way.`,
-      also: ["Should I play one kind or mix?", "Should I mix my tricks?", "Should I mix kinds?", "Should I mix tricks?", "Should I stick to one kind?", "Should I stick to one kind of trick?", "Is it better to mix or play one kind?", "Is it better to play one kind of trick?", "Is it good to mix kinds?", "Which kind is best?", "Which kind of trick is best?", "Which kind should I play?", "What deck should I build?", "What kind of trick is best?"],
+      also: ["Should I play one kind or mix?", "Should I mix my tricks?", "Should I mix kinds?", "Should I mix tricks?", "Should I stick to one kind?", "Should I stick to one kind of trick?", "Is it better to mix or play one kind?", "Is it better to play one kind of trick?", "Is it good to mix kinds?", "Which kind is best?", "Which kind of trick is best?", "Which kind should I play?", "What kind of trick is best?"],
     },
     {
       id: "own-symbol",
