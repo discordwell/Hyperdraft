@@ -32,6 +32,8 @@ export interface McCard {
   keywords: string[];
   says: string;
   text: string;
+  /** What it says on a card of theirs, to you who read it (kit/sides.ts). */
+  across?: string;
   [key: string]: unknown;
 }
 
