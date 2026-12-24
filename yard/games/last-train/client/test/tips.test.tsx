@@ -53,7 +53,6 @@ function loaded(f: { readonly tags: readonly string[]; readonly save: unknown })
   else store.loadFixture(f.save as Shape["state"]);
   store.settleNow();
   const tag = (k: string): string | undefined => f.tags.find((t) => t.startsWith(`${k}:`))?.slice(k.length + 1);
-  if (tag("page") === "newRun") store.openNewRun();
   const drawer = tag("drawer");
   if (drawer !== undefined) store.openDrawer(drawer);
   if (f.tags.includes(INTRO_TAG)) store.openIntro(introScreenOf(f.tags));
@@ -108,7 +107,7 @@ describe("every control this client draws", () => {
     expect([...new Set(bare)]).toEqual([]);
   });
 
-  it("reads the shell's own title, settings and new-run pages and the introduction", () => {
+  it("reads the title, the settings and the introduction", () => {
     const ids = new Set(frames.filter((f) => f.save === null || f.tags.includes(INTRO_TAG)).map((f) => f.id));
     expect(ids.size).toBeGreaterThan(2);
   });

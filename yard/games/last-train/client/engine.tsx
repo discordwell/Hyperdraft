@@ -654,8 +654,8 @@ function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly o
 /** The start with a page of its own, as it waits at its fight. */
 const starts = { slag: (n: number): LtState => ({ inner: startRun(game, "slag", n), seam: [], start: { id: "slag", opened: false } }) };
 
-/** The tutorial's fight on its first turn, the same for everybody: the shell lays it over whatever stands (index.tsx `guided`). */
-export const tutorialBegins = (): LtState => ({ inner: startState(game, "tutorial", 1), seam: [], start: { id: "tutorial", opened: true } });
+/** The tutorial's fight on its first turn, on a seed: the same for everybody where the shell lays it over what stands (index.tsx `guided`). */
+export const tutorialBegins = (n = 1): LtState => ({ inner: startState(game, "tutorial", n), seam: [], start: { id: "tutorial", opened: true } });
 
 /**
  * A run another build saved, as this one goes on with it: written as this build keeps one (carried.ts), the pack's state

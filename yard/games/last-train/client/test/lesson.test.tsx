@@ -1,16 +1,15 @@
-// The first fight's lesson as a player meets it: which step the page asks for, where its ticket stands, and when it says
-// nothing. Every seed's first hand, either opening, any of Buck's cards, by a mouse and by a finger.
+// The tutorial's lesson as a player meets it: which step the page asks for, where its ticket stands, and when it says
+// nothing; by a mouse and by a finger, on several seeds, though a player always has the same. What a run has of it: nothing.
 // From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/lesson.test.tsx --maxWorkers 2
 
 import { describe, expect, it } from "vitest";
-import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import type { ActionKey, Rect, Size } from "../../../../packages/shell/src/game.ts";
-import { storageKey } from "../../../../packages/shell/src/game.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { tutorialBegins } from "../engine.tsx";
 import client from "../index.tsx";
 import { aspectOf } from "../art.tsx";
 import { intentRect, leverPlace, leverRows, meets } from "../layout.tsx";
@@ -25,9 +24,9 @@ import { redraw } from "./page-at.tsx";
 const DESK: Size = { w: 1728, h: 934 };
 const PHONE: Size = { w: 844, h: 390 };
 
-/** The game's page opened on what a browser keeps. */
-function page(storage: KeyValueStore, seed = 1): Store<Shape> {
-  const store = new Store<Shape>({ randomSeed: () => seed, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
+/** The game's page, its tutorial on a seed. */
+function page(seed = 1): Store<Shape> {
+  const store = new Store<Shape>({ randomSeed: () => seed, strict: true, game: { ...client, guided: { begins: () => tutorialBegins(seed), own: true } }, clock: new ManualClock(), storage: memoryStore(), replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   return store;
 }
@@ -38,13 +37,19 @@ function act(s: Store<Shape>, key: ActionKey | null | undefined): void {
   if (refused !== null) throw new Error(refused);
   s.settleNow();
 }
-/** A run begun, its opening passed and Buck's `buck`th card taken (0: none), in its first fight. */
-function begun(s: Store<Shape>, seed: number, buck = 1): Store<Shape> {
+/** The tutorial, on its first turn. */
+function begun(seed = 1): Store<Shape> {
+  const s = page(seed);
+  expect(s.openTutorial()).toBe(true);
+  s.settleNow();
+  return s;
+}
+/** A run begun, its opening passed and Buck's first card taken, in its first fight. */
+function aRun(s: Store<Shape>, seed: number): Store<Shape> {
   s.newRun("regular", { seed });
   s.closeIntro();
   s.settleNow();
-  const his = s.getSnapshot().legal.map((l) => l.key as string).filter((k) => k.includes(":buck:"));
-  act(s, (buck === 0 ? his.find((k) => k.endsWith(":pass")) : his.filter((k) => !k.endsWith(":pass"))[buck - 1]) as ActionKey);
+  act(s, s.getSnapshot().legal.find((l) => (l.key as string).includes(":buck:"))!.key);
   if (encounterOf(modelOf(s).obs) === null) throw new Error("the run does not open on a fight");
   return s;
 }
@@ -55,13 +60,13 @@ function ways(s: Store<Shape>) {
   const plays = uids.flatMap((u) => playsOf(legal, u));
   return { foe: plays.find((p) => p.target !== null)?.key, ground: plays.find((p) => p.target === null)?.key, lay: uids.flatMap((u) => laysOf(legal, u)).find((l) => l.over !== true)?.key, ...endsOf(legal) };
 }
-const fighting = (s: Store<Shape>): boolean => encounterOf(modelOf(s).obs) !== null;
+const fighting = (s: Store<Shape>): boolean => encounterOf(modelOf(s).obs) !== null && !s.guidedOver();
 /** Nothing rides the train, and nothing is laid to. */
 const bare = (s: Store<Shape>): boolean => modelOf(s).obs!.fight!.train.flatcars.every((f) => f.card === null) && modelOf(s).obs!.lays.length === 0;
 /** The holes in the ticket's stub. */
 const holes = (s: Store<Shape>): readonly Step[] => punched(modelOf(s).lesson!);
 
-/** The first fight played as each ticket asks; without one, any card, then END TURN. */
+/** The fight played as each ticket asks; without one, any card, then END TURN. */
 function follows(s: Store<Shape>, each: (step: Step) => void = () => undefined): readonly Step[] {
   const told: Step[] = [];
   for (let i = 0; i < 80 && fighting(s) && modelOf(s).lesson?.over !== true; i++) {
@@ -91,14 +96,11 @@ function needed(s: Store<Shape>, size: Size, form: "desk" | "phone"): readonly R
   return [l.bar, l.hero.plate, l.hero.box, l.heat, ...leverRows(lever), ...l.foes.flatMap((f) => [f.plate, intentRect(f.intent)]), ...l.cars.map((c) => c.box), ...counts];
 }
 
-describe("the first fight's lesson", () => {
-  it("leads through its six steps in the fight itself, whatever the hand, the opening and Buck's card, each ticket clear of all a player needs", () => {
+describe("the tutorial's lesson", () => {
+  it("leads through its six steps in the fight itself, each ticket clear of all a player needs", () => {
     const shown = new Set<Step>();
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-      const storage = memoryStore();
-      // The second of two runs left at once opens on the other fight.
-      const s = begun(page(storage), seed, seed % 4);
-      if (seed % 2 === 0) begun(s, seed, seed % 4);
+      const s = begun(seed);
       const told = follows(s, (step) => {
         shown.add(step);
         // The lay again only where a foe has knocked everything off the train.
@@ -120,7 +122,7 @@ describe("the first fight's lesson", () => {
 
   it("stands in no way of a player who does something else, and asks for no step twice but the empty carriage's", () => {
     for (const seed of [11, 12, 13, 14]) {
-      const s = begun(page(memoryStore()), seed);
+      const s = begun(seed);
       const told: Step[] = [];
       for (let i = 0; i < 60 && fighting(s); i++) {
         const step = asked(s);
@@ -139,11 +141,11 @@ describe("the first fight's lesson", () => {
   // pull was punched, and the next ticket said that the turn had gone wrong.
   it("asks for no turn's end with nothing on the train, and punches a hole only for what was done", () => {
     for (const seed of [1, 2, 3, 4]) {
-      const s = begun(page(memoryStore()), seed);
+      const s = begun(seed);
       for (let w = ways(s); (w.foe ?? w.ground) !== undefined; w = ways(s)) act(s, w.foe ?? w.ground);
       expect(asked(s), `seed ${seed}`).toBeNull();
     }
-    const s = begun(page(memoryStore()), 1);
+    const s = begun(1);
     act(s, ways(s).lay);
     expect([asked(s), holes(s)]).toEqual(["foe", ["lay"]]);
     const from = modelOf(s);
@@ -164,7 +166,7 @@ describe("the first fight's lesson", () => {
   it("asks for the lay again in a turn that begins with everything knocked off the train, and once more in no other", () => {
     let lost = 0;
     for (const seed of [1, 2, 3, 4, 5, 6]) {
-      const s = begun(page(memoryStore()), seed);
+      const s = begun(seed);
       laysNone(s);
       act(s, ways(s).lay);
       while (ways(s).foe !== undefined) act(s, ways(s).foe);
@@ -181,7 +183,7 @@ describe("the first fight's lesson", () => {
   // Regression (filmed, 2026-12-23): with the game's own Motion off the ticket slid in and its light went on breathing.
   it("stands still with motion off: the ticket only comes and goes, and its light is steady", () => {
     const moves = (motion: "reduced" | "lively") => {
-      const s = begun(page(memoryStore()), 1);
+      const s = begun(1);
       s.setSettings({ motion });
       const last = new Map([...redraw(s, DESK, "desk").markup.matchAll(/@keyframes (lesson-[a-z]+)\{((?:[^{}]*\{[^{}]*\})*)\}/g)].map((m) => [m[1]!, m[2]!]));
       return { slides: [...last.values()].some((k) => k.includes("transform")), breathes: new Set((last.get("lesson-lit") ?? "").match(/opacity:[\d.]+/g)).size > 1 };
@@ -190,47 +192,39 @@ describe("the first fight's lesson", () => {
     expect(moves("reduced")).toEqual({ slides: false, breathes: false });
   });
 
-  it("goes on where it was when the page is opened again, and UNDO asks for no step twice", () => {
-    const storage = memoryStore();
-    const s = begun(page(storage), 3);
+  it("asks for no step twice after UNDO", () => {
+    const s = begun(3);
     expect(asked(s)).toBe("lay");
     act(s, ways(s).lay);
     expect(asked(s)).toBe("foe");
     s.undo();
     expect(asked(s)).toBe("foe");
-    const again = page(storage);
-    expect(again.continueRun()).toBe(true);
-    again.settleNow();
-    expect(asked(again)).toBe("foe");
   });
 
-  it("ends for good at SKIP, and comes again from its first step when the rules are asked for it, on the title too", () => {
-    const storage = memoryStore();
-    const s = begun(page(storage), 5);
-    s.send({ kind: "local", msg: { t: "lesson", to: "skip" } });
-    expect(asked(s)).toBeNull();
-    const next = page(storage);
-    expect(asked(begun(next, 6))).toBeNull();
-    next.toTitle();
-    next.send({ kind: "local", msg: client.wiki!.front!.msg });
-    expect(asked(begun(page(storage), 7))).toBe("lay");
-    // In the middle of a fight it begins at once.
-    s.send({ kind: "local", msg: client.wiki!.front!.msg });
-    expect(asked(s)).toBe("lay");
-  });
-
-  it("says nothing in a second run", () => {
-    const storage = memoryStore();
-    const s = begun(page(storage), 9);
-    for (let i = 0; i < 80 && s.getSnapshot().legal.length > 0 && fighting(s); i++) act(s, ways(s).endTurn);
-    expect(modelOf(s).obs?.inner.screen.view).toBe("over");
-    s.toTitle();
-    expect(modelOf(begun(s, 10)).lesson).toBeUndefined();
+  it("begins at its first step however often it is opened, and is in no run: not in the first on a device, nor in one after it", () => {
+    const s = begun();
+    act(s, ways(s).lay);
+    expect(s.leaveTutorial()).toBe(true);
+    s.openTutorial();
+    s.settleNow();
+    expect([asked(s), holes(s)]).toEqual(["lay", []]);
+    s.leaveTutorial();
+    for (const store of [page(), s])
+      for (const seed of [1, 9]) {
+        aRun(store, seed);
+        laysNone(store);
+        expect([modelOf(store).lesson, store.turnBack()]).toEqual([undefined, false]);
+      }
   });
 });
 
-/** The run's state as the browser keeps it: every pile in its order, every die still to be thrown. */
-const stateIn = (storage: KeyValueStore): unknown => (JSON.parse(storage.getItem(storageKey(client.ns, "save"))!) as { readonly state: unknown }).state;
+/** The turn as it stands and what its end would bring: every pile in its order, every die still to be thrown. */
+function stands(s: Store<Shape>): unknown {
+  const on = s.currentSession()!.copy();
+  const now = on.obs();
+  on.act(ways(s).endTurn!);
+  return [now, on.obs()];
+}
 const missed = (s: Store<Shape>): string | null => modelOf(s).lesson?.missed ?? null;
 const pressesAgain = (s: Store<Shape>): string | null => (s.send({ kind: "turnBack" }), s.settleNow(), missed(s));
 /** Every card of the turn played and none laid, then END TURN. */
@@ -242,10 +236,8 @@ function laysNone(s: Store<Shape>): void {
 describe("a turn of the lesson that comes again", () => {
   it("is the turn it was, to the last card of the draw pile and the last number on the page, after a turn with nothing laid", () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
-      const storage = memoryStore();
-      const s = begun(page(storage), seed, seed % 4);
-      if (seed % 2 === 0) begun(s, seed, seed % 4);
-      const began = stateIn(storage);
+      const s = begun(seed);
+      const began = stands(s);
       const pages = [redraw(s, DESK, "desk").markup, redraw(s, PHONE, "phone").markup];
       laysNone(s);
       expect(missed(s), `seed ${seed}`).toBe("lay");
@@ -254,9 +246,9 @@ describe("a turn of the lesson that comes again", () => {
         expect(at, `seed ${seed}, ${form}`).not.toBeNull();
         expect(needed(s, size, form).filter((r) => meets(r, at!)), `seed ${seed}, ${form}, ${JSON.stringify(at)}`).toEqual([]);
       }
-      expect(stateIn(storage)).not.toEqual(began);
+      expect(stands(s)).not.toEqual(began);
       expect(pressesAgain(s)).toBeNull();
-      expect(stateIn(storage), `seed ${seed}`).toEqual(began);
+      expect(stands(s), `seed ${seed}`).toEqual(began);
       expect([redraw(s, DESK, "desk").markup, redraw(s, PHONE, "phone").markup], `seed ${seed}`).toEqual(pages);
       // Played as the ticket asks, it is offered no more.
       expect(asked(s)).toBe("lay");
@@ -267,28 +259,8 @@ describe("a turn of the lesson that comes again", () => {
     }
   });
 
-  it("comes again after the page was closed on it, in the turn and past its end", () => {
-    const storage = memoryStore();
-    const began = ((s) => (act(s, ways(s).foe), s))(begun(page(storage), 3));
-    began.undo();
-    const state = stateIn(storage);
-    act(began, ways(began).foe);
-    const second = page(storage);
-    second.continueRun();
-    laysNone(second);
-    const third = page(storage);
-    third.continueRun();
-    expect(missed(third)).toBe("lay");
-    expect(pressesAgain(third)).toBeNull();
-    expect(stateIn(storage)).toEqual(state);
-    expect(asked(third)).toBe("lay");
-    const fourth = page(storage);
-    fourth.continueRun();
-    expect([asked(fourth), missed(fourth)]).toEqual(["lay", null]);
-  });
-
   it("is offered once the turn has played out, not while it plays", () => {
-    const s = begun(page(memoryStore()), 2);
+    const s = begun(2);
     s.setSettings({ speed: "normal" });
     expect(s.press(ways(s).endTurn!)).toBeNull();
     expect([s.getSnapshot().shell.busy, missed(s)]).toEqual([true, null]);
@@ -300,7 +272,7 @@ describe("a turn of the lesson that comes again", () => {
   // where the offer was passed over; the card on a carriage, which the turn was offered again for, was asked for only then.
   it("asks for the card on a carriage, on the second turn too, and where the player went on instead", () => {
     for (const goesOn of [false, true]) {
-      const s = begun(page(memoryStore()), 1);
+      const s = begun(1);
       laysNone(s);
       act(s, ways(s).endTurn);
       expect([encounterOf(modelOf(s).obs)!.turn, missed(s)]).toEqual([3, "lay"]);
@@ -314,7 +286,7 @@ describe("a turn of the lesson that comes again", () => {
 
   it("is heard as two hands changing places, one card after another, and not at all with motion off", () => {
     for (const motion of ["lively", "reduced"] as const) {
-      const s = begun(page(memoryStore()), 1);
+      const s = begun(1);
       s.setSettings({ speed: "normal", motion });
       laysNone(s);
       const from = modelOf(s);
@@ -327,7 +299,7 @@ describe("a turn of the lesson that comes again", () => {
   });
 
   it("is offered for energy left while a card could still be played at a foe", () => {
-    const s = begun(page(memoryStore()), 1);
+    const s = begun(1);
     act(s, ways(s).lay);
     expect([asked(s), encounterOf(modelOf(s).obs)!.energy > 0]).toEqual(["foe", true]);
     act(s, ways(s).endTurn);
@@ -336,13 +308,11 @@ describe("a turn of the lesson that comes again", () => {
     expect(asked(s)).toBe("lay");
   });
 
-  it("stands as it was played once the player goes on, skips the lesson or has had two turns", () => {
-    for (const goes of ["play", "end", "skip"] as const) {
-      const storage = memoryStore();
-      const s = begun(page(storage), 4);
+  it("stands as it was played once the player goes on or has had two turns", () => {
+    for (const goes of ["play", "end"] as const) {
+      const s = begun(4);
       laysNone(s);
       if (goes === "play") act(s, ways(s).foe ?? ways(s).ground);
-      else if (goes === "skip") s.send({ kind: "local", msg: { t: "lesson", to: "skip" } });
       else act(s, ways(s).endTurn);
       // Of the second turn, ended the same way, it is offered; the first is gone.
       expect(missed(s), goes).toBe(goes === "end" ? "lay" : null);
@@ -352,20 +322,9 @@ describe("a turn of the lesson that comes again", () => {
       act(s, ways(s).endTurn);
       act(s, ways(s).endTurn);
       expect([encounterOf(modelOf(s).obs)!.turn, missed(s)]).toEqual([4, null]);
-      const now = stateIn(storage);
+      const now = stands(s);
       s.send({ kind: "turnBack" });
-      expect(stateIn(storage)).toEqual(now);
+      expect(stands(s)).toEqual(now);
     }
-  });
-
-  it("is in no run past a device's first, where the lesson says nothing", () => {
-    const storage = memoryStore();
-    const s = begun(page(storage), 9);
-    for (let i = 0; i < 80 && s.getSnapshot().legal.length > 0 && fighting(s); i++) act(s, ways(s).endTurn);
-    s.toTitle();
-    begun(s, 10);
-    laysNone(s);
-    expect(modelOf(s).lesson).toBeUndefined();
-    expect(s.turnBack()).toBe(false);
   });
 });

@@ -44,7 +44,6 @@ const has = (at: BedAt, part: number): boolean => ((at.part ?? 0) & part) !== 0;
 export function bedsUnder(page: PageKind, at: BedAt): readonly BedName[] {
   const low = has(at, PART.low) ? (["bell.low"] as const) : [];
   switch (page) {
-    // The shell's own page behind a NEW RUN is this game's title again (views.tsx).
     case "title":
     case "newRun":
       return ["roll.near", TRACK];

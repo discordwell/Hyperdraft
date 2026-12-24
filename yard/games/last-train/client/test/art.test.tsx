@@ -12,13 +12,14 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameShape, Skin } from "../../../../packages/shell/src/game.ts";
-import { SAVE_REFUSED, introScreens } from "../../../../packages/shell/src/game.ts";
-import type { Store } from "../../../../packages/shell/src/app/store.ts";
-import { NO_PAST } from "../../../../packages/shell/src/session/past.ts";
+import { KEY, SAVE_REFUSED, introScreens, storageKey } from "../../../../packages/shell/src/game.ts";
+import { REGULAR_UNDO } from "../../../../packages/shell/src/app/starts.ts";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
 import { backdropSource } from "../../../../packages/shell/src/stage/place.ts";
-import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { Frame } from "../../../../packages/shell/gfx/frames.ts";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import type { Line } from "../../../../packages/core/src/index.ts";
@@ -41,11 +42,14 @@ import { MOUTHS } from "../scenes.tsx";
 import { panelKey } from "../pages.tsx";
 import { STOP_SCENES } from "../../content/seams.ts";
 import { Front, PAINTED_LOW, painted, shownOf } from "../staged.tsx";
-import { GLYPHS, type Model } from "../shape.tsx";
+import { client } from "../index.tsx";
+import type { Shape } from "../shape.tsx";
+import { GLYPHS } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
 import { ALL_INKS, INK, NIGHT, PAINT, RARITY, nightLine, skins } from "../skin.tsx";
 import { START_LINK } from "../start.tsx";
-import { MARK_TIPS, TITLE_LINE, Title } from "../title.tsx";
+import { MARK_TIPS, TITLE_LINE } from "../title.tsx";
+import { redraw } from "./page-at.tsx";
 
 const YARD = join(import.meta.dirname, "../../../..");
 const CLIENT = join(import.meta.dirname, "..");
@@ -512,17 +516,18 @@ describe("the introduction's paintings", () => {
 });
 
 describe("the title page", () => {
-  const render = (save: Model["shell"]["save"], credits: readonly unknown[] = []): string => {
-    const store = { game: { art, words: { title: "Last Train", credits } }, past: NO_PAST, goesOnAt: () => null } as unknown as Store<GameShape>;
-    const box = boxFor({ w: 1440, h: 900 }, "desk", true);
-    if (!box.ok) throw new Error("no box");
-    const model = { shell: { save } } as unknown as Model;
-    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Title, { box: box.box, model, send: () => undefined })));
+  /** The title of a browser that keeps `kept` as its save, or (`saved`) a run left at its start. */
+  const render = (of: { readonly saved?: true; readonly kept?: string; readonly credits?: NonNullable<(typeof client.words)["credits"]> } = {}): string => {
+    const storage = memoryStore();
+    const store = (): Store<Shape> => new Store<Shape>({ randomSeed: () => 1, strict: true, game: { ...client, words: { ...client.words, credits: of.credits ?? [] } }, clock: new ManualClock(), storage, replayer: fakeReplayer });
+    if (of.saved) store().newRun("regular", { seed: 1 });
+    if (of.kept !== undefined) storage.setItem(storageKey(client.ns, KEY.save), of.kept);
+    return redraw(store(), { w: 1440, h: 900 }, "desk").markup;
   };
 
   // LN311, LN312, LN313: the title is Last Train, drawn as its logo; LN305, LN308: the railway's and the authority's marks.
   it("draws the logo as the title, the pitch's line under it, and the railway's and the authority's marks", () => {
-    const html = render({ kind: "none" });
+    const html = render();
     expect(html).toMatch(/<img src="[^"]*logo\.last_train[^"]*" alt="Last Train" draggable="false" data-art="logo\/last_train" data-art-status="real"/);
     expect(TITLE_LINE).toBe(story.strings?.find((s) => s.path === "title/line")?.text);
     expect(TITLE_LINE).toBe("You stole a locomotive from the Devil. He's noticed.");
@@ -531,25 +536,23 @@ describe("the title page", () => {
       expect(html).toContain(`data-logo="${name}"`);
       expect(html).toMatch(new RegExp(`<img src="[^"]*logo\\.${name}[^"]*" alt="${alt}"[^>]*data-art="logo/${name}" data-art-status="real"`));
     }
-    for (const key of ["land/1-sky", "page/moon", "char/devil/idle", "char/engine/idle", "page/menu_car"]) expect(html).toContain(`data-art="${key}" data-art-status="real"`);
+    for (const key of ["land/1-sky", "page/moon", "char/devil/idle", "char/engine/idle", "page/menu_car", "page/menu_car_hard", "page/menu_car_small"]) expect(html).toContain(`data-art="${key}" data-art-status="real"`);
     for (const t of Object.values(MARK_TIPS)) expect(t.line.split(" ").length).toBeLessThanOrEqual(18);
   });
 
   it("offers the shell's title controls, CONTINUE only for a save this build loads and CREDITS only for a game with credits", () => {
-    const fresh = render({ kind: "none" });
-    expect(fresh).toContain('data-control="new-run"');
-    expect(fresh).toContain('data-control="settings"');
+    const fresh = render();
+    for (const c of ["new-regular", "new-hard", "lesson", "settings"]) expect(fresh).toContain(`data-control="${c}"`);
     expect(fresh).not.toContain('data-control="continue"');
     expect(fresh).not.toContain('data-control="credits"');
-    expect(render({ kind: "ok", variant: null })).toContain('data-control="continue"');
-    expect(render({ kind: "none" }, [{ what: "x" }])).toContain('data-control="credits"');
-    const stale = render({ kind: "stale", why: "it was made by another build", said: SAVE_REFUSED.version });
-    expect(stale).toContain(`data-why="it was made by another build"`);
-    expect(stale).toContain(SAVE_REFUSED.version.replace("'", "&#x27;"));
+    expect(render({ saved: true })).toContain('data-control="continue"');
+    expect(render({ credits: client.words.credits! })).toContain('data-control="credits"');
+    const stale = render({ kept: "no save" });
+    expect(stale).toContain(SAVE_REFUSED.unread.replaceAll("'", "&#x27;"));
     expect(stale).not.toContain("Save not loaded");
-    // the page's words: the pitch's line, the controls' words and the Slag Run's link; the rest is pictures and their tooltips
-    const words = fresh.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").split(/\s+/).filter((w) => w !== "");
-    expect(words.join(" ")).toBe(`${TITLE_LINE} ${START_LINK} NEW RUN SETTINGS`);
+    // The page's words: the pitch's line, the Slag Run's link, the controls' words and the owner's clause under REGULAR; the rest is pictures and their tooltips.
+    const words = fresh.replace(/<style[^>]*>.*?<\/style>/gs, " ").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").split(/\s+/).filter((w) => w !== "");
+    expect(words.join(" ")).toBe(`${TITLE_LINE} ${START_LINK} SETTINGS RULES REGULAR ${REGULAR_UNDO} HARD TUTORIAL`);
   });
 });
 

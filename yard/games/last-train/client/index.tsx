@@ -85,7 +85,7 @@ export const client: GameClient<Shape> = {
   gestures,
   // 2026-12-24, the owner: "as well as a tutorial that you can click on": the first fight with its lesson (lesson.ts), and a way
   // out of it on its page at every moment (fight.tsx).
-  guided: { begins: tutorialBegins, own: true },
+  guided: { begins: () => tutorialBegins(), own: true },
   frames,
   facts,
   audio,

@@ -106,10 +106,10 @@ export function titleLayout(box: Size, form: Form, saved: boolean) {
     const [l, t, r, b] = MENU_CAR.body;
     const [pl, pt, pr, pb] = MENU_CAR.panel;
     const across = (pr - pl - 48) * c;
-    const line = desk ? (id === "continue" ? at(24) : 6.5 + at(10.5)) : 6 + at(5);
+    const line = desk ? (id === "continue" ? at(24) : 6.5 + at(10.5)) : 11;
     // The word fills its panel, over the line it has.
     const px = Math.min(across / EMS[id], id === "tutorial" ? Infinity : ((pb - pt) * c - line) / 1.02);
-    return { id, car, room: { x: car.x + l * c, y: car.y + t * c, w: (r - l) * c, h: (b - t) * c }, side: (pl - l) * c, px, line, asks: { word: desk ? at(26) : at(13), line } };
+    return { id, car, room: { x: car.x + l * c, y: car.y + t * c, w: (r - l) * c, h: (b - t) * c }, side: (pl - l) * c, px, line, asks: { word: desk ? at(26) : 5 + at(8), line } };
   });
   const moon = desk ? { x: W - at(438), y: at(300) + HIGHER * spare, r: at(290) } : { x: W - at(204), y: at(118) + HIGHER * spare, r: at(108) };
   const logoW = at(desk ? 860 : 350);
