@@ -35,7 +35,7 @@ try {
   let n = 0; const step = (s) => page.evaluate((s) => window.step(s), s), still = async (s = 0) => { if (s) await step(s); await page.screenshot({ path: join(out, `${String(++n).padStart(2, '0')}.png`), timeout: 120000 }) }
   const stands = (s) => page.evaluate((s) => { window.table.road.state = s; if (s.place === 'stop') window.table.road.act('side:chart') }, s), sails = () => page.evaluate(() => window.table.road.act('sail'))
   const [first, one, two, three] = begun(7)
-  for (const [s, under] of [[first, 0.4], [one, 0.9], [two, 1.5]]) { await stands(s); await still(3); await sails(); await still(under); if (s === first) await still(0.5); await step(3) } // the map, he pushes, and she breaks the ice
+  for (const [s, under] of [[first, 0.35], [one, 1.3], [two, 1.5]]) { await stands(s); await still(3); await sails(); await still(under); if (s === first) await still(1.1); await step(3) } // the map, what she leaves flies to him, he shuts the gap a little more, and she breaks the ice
   await stands(three); await still(3)
   await stands(dying(act - 1)); await step(4); await page.evaluate(() => document.querySelector('.tb-end').click()); let waits = 0; while (!(await page.evaluate(() => !!document.querySelector('.road.through')))) { await step(0.25); await page.evaluate(() => document.querySelector('.tb-panel:not([hidden]) [data-do=on]')?.click()); if (++waits > 100) throw new Error('he does not fall'); if (waits === 14) await still() } // he breaks
   for (const s of [0.9, 0.7, 0.7]) await still(s); await still(4) // the eye goes up, they go through past her, and what comes after it
