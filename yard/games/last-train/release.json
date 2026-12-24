@@ -1,14 +1,14 @@
 {
- "commit": "2455e7559202e79a82b9a05cb1cb46cda1c92ed2",
+ "commit": "9ae118202ab385056b7a86c5e480545d1a0a4c56",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-24T04:55:57Z",
+ "moved": "2026-12-24T06:51:01Z",
  "news": {
-  "said": "Undo at every stop, 7 new cards",
-  "at": "2026-12-24T04:55:57Z"
+  "said": "New title, and a tutorial",
+  "at": "2026-12-24T06:51:01Z"
  }
 }
