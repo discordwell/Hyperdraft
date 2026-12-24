@@ -70,6 +70,7 @@ const drawn = (s: LtState) => {
   return elements(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box: DESK, model: store.getSnapshot().model as Model, send: sendOf(store) }))));
 };
 const copiesOn = (s: LtState): string[] => drawn(s).flatMap((e) => e.attrs["data-copy-of"] ?? []);
+const emptyOn = (s: LtState): string[] => drawn(s).flatMap((e) => e.attrs["data-no-copy"] ?? []);
 const sharesOn = (s: LtState): number[] => drawn(s).flatMap((e) => (e.attrs["data-copy-gives"] === undefined ? [] : [Number(e.attrs["data-copy-gives"])]));
 
 const TRAIN = ["slag_shot", "headbutt", "brace"] as const;
@@ -133,6 +134,16 @@ describe("the Copy Works' signs", () => {
     expect(modelOf(works(TRAIN)).obs!.fight!.train.flatcars.every((x) => x.copied === undefined)).toBe(true);
   });
 
+  // Regression (a stranger's look, 2026-12-24): the empty iron flatcars said nothing when pointed at.
+  it("say of each flatcar of its own what stands there: a copy, or none yet", () => {
+    const first = works(TRAIN), all = modelOf(first).obs!.fight!.train.flatcars.map((_, i) => String(i + 1));
+    expect(all.length).toBeGreaterThan(TRAIN.length);
+    expect(emptyOn(first)).toEqual(all);
+    const second = step(first, "endTurn:").state;
+    expect([...copiesOn(second), ...emptyOn(second)]).toEqual(all);
+    expect(emptyOn(second)).toEqual(all.slice(TRAIN.length));
+  });
+
   it("show no copy once the carriages have burned up", () => {
     expect(copiesOn(alight())).toEqual(["1", "2", "3"]);
     expect(copiesOn(step(alight(), "endTurn:").state)).toEqual([]);
@@ -161,17 +172,6 @@ describe("where its train stands", () => {
   });
 });
 
-describe("the wheel that is knocked off it", () => {
-  const wheel = FALLS[ART.foe("copy_works")]!.parts.find((p) => p.name === "wheel")!;
-
-  // Regression (its fall filmed on a phone, 2026-12-24): it rolled so many times its own length, which took it off a wide
-  // page; on a phone, where it stands farther from the page's end for its size, a piece of it stood there still as the prizes came.
-  it("rolls off the page, whatever its size, and is gone before the prizes come", () => {
-    const sizes = [{ w: 1728, h: 934 }, { w: 1280, h: 720 }, { w: 2560, h: 1080 }, { w: 3440, h: 1440 }, ...PHONES];
-    for (const [size, flatcars] of sizes.flatMap((s) => [4, 8].map((n) => [s, n] as const))) {
-      const input = { flatcars, cars: {}, foes: [{ uid: 1, kind: "copy_works", place: { at: "alongside" } as FoePlace }] };
-      const phone = PHONES.includes(size), box = boxAt(size, phone ? "phone" : "desk");
-      const f = (phone ? phoneTrainLayout : trainLayout)(box, input, aspectOf).foes[0]!;
 describe("its signs", () => {
   // Regression (a stranger's look, 2026-12-24): on a phone the first of its four lay on the health Daisy would have left.
   it("stand clear of Daisy's plate on a phone, all four of them, and whole on the page", () => {
@@ -188,6 +188,17 @@ describe("its signs", () => {
   });
 });
 
+describe("the wheel that is knocked off it", () => {
+  const wheel = FALLS[ART.foe("copy_works")]!.parts.find((p) => p.name === "wheel")!;
+
+  // Regression (its fall filmed on a phone, 2026-12-24): it rolled so many times its own length, which took it off a wide
+  // page; on a phone, where it stands farther from the page's end for its size, a piece of it stood there still as the prizes came.
+  it("rolls off the page, whatever its size, and is gone before the prizes come", () => {
+    const sizes = [{ w: 1728, h: 934 }, { w: 1280, h: 720 }, { w: 2560, h: 1080 }, { w: 3440, h: 1440 }, ...PHONES];
+    for (const [size, flatcars] of sizes.flatMap((s) => [4, 8].map((n) => [s, n] as const))) {
+      const input = { flatcars, cars: {}, foes: [{ uid: 1, kind: "copy_works", place: { at: "alongside" } as FoePlace }] };
+      const phone = PHONES.includes(size), box = boxAt(size, phone ? "phone" : "desk");
+      const f = (phone ? phoneTrainLayout : trainLayout)(box, input, aspectOf).foes[0]!;
       const right = f.box.x + (Math.max(...wheel.mended![0]!.shape.filter((_, i) => i % 2 === 0)) + valueAt(wheel.x, FALLS[ART.foe("copy_works")]!.lies + 500)) * f.box.w;
       expect(right, `${size.w} by ${size.h}, ${flatcars} flatcars`).toBeLessThan(-box.offset.x / box.scale);
     }
