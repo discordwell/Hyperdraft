@@ -46,6 +46,8 @@ function tosses(events: readonly Ev[]): Tossed {
     else if (e.t === "hurt" && e.by != null && (e.by === of.id || (e.id === of.id && e.by === of.to))) along.set(e, { of, after: hits });
     // It is gone only where it hits last.
     else if (e.t === "gone" && e.id === of.id) along.set(e, { of: last, after: flies.get(last) as number });
+    // What goes through a ship is larger as it comes out of it.
+    else if (e.t === "grow" && e.id === of.id && of !== last) along.set(e, { of, after: hits });
     else if (e.t === "home" && e.id === of.id) along.set(e, { of: last, after: (flies.get(last) as number) + 40 });
   }
   return { flies, along };

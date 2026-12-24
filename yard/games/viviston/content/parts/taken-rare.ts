@@ -111,24 +111,26 @@ export const somebodysAnchor = part({
 });
 
 /** Turns a thing has been held, this one counted. */
-const ticks = (x: SeenThing): number => x.held + 1;
+/** Doubled for each turn it was held before this one. */
+const ticks = (x: SeenThing, n: { readonly x: number; readonly most: number }): number => Math.min(n.most, n.x ** x.held);
 export const stillTicking = part({
-  id: "stillTicking", name: "Slow Fuse", family: "taken", rarity: "rare", looks: "heart", grip: 3, places: 1, n: {},
-  text: "Throws a container, wreck or missile for its number times the turns it has been held, from the turn of the grab to this one.",
+  id: "stillTicking", name: "Slow Fuse", family: "taken", rarity: "rare", looks: "heart", grip: 2, places: 1, n: { x: 2, most: 8 },
+  // It doubles, and lets go sooner: what keeps a hand from tiring makes it (asked for so, 2026-12-24).
+  text: "Throws a container, wreck or missile {x:times} as hard for each turn it was held before, up to {most:times}.",
   job: "waiting multiplies",
   // Its first word was asked for so by the lead, 2026-12-22: "0 now." was read as its squeeze.
-  now: { text: "Thrown: {sum} now.", n: (c, a) => { const x = c.thing(a.on); return { sum: x ? x.n * ticks(x) : 0 }; } },
+  now: { text: "Thrown: {sum} now.", n: (c, a, n) => { const x = c.thing(a.on); return { sum: x ? x.n * ticks(x, n) : 0 }; } },
   on: {
     // Of several on one thing, one ticks.
-    weight: (c, a, _n, w, id) => { const x = c.thing(id); return x && c.holders(id).find((h) => has(h, "stillTicking"))?.id === a.id ? w * ticks(x) : w; },
+    weight: (c, a, n, w, id) => { const x = c.thing(id); return x && c.holders(id).find((h) => has(h, "stillTicking"))?.id === a.id ? w * ticks(x, n) : w; },
   },
   own: {
     name: "Common Fuse", grip: 4, text: "While it holds, every other hand throws so, too.",
     on: {
-      weightOther: (c, a, _n, w, id) => {
+      weightOther: (c, a, n, w, id) => {
         const x = c.thing(id);
         const ticking = c.holders(id).some((h) => has(h, "stillTicking"));
-        return x && !ticking && c.s.arms.find((h) => h.on !== null && has(h, "stillTicking", "own"))?.id === a.id ? w * ticks(x) : w;
+        return x && !ticking && c.s.arms.find((h) => h.on !== null && has(h, "stillTicking", "own"))?.id === a.id ? w * ticks(x, n) : w;
       },
     },
   },
@@ -188,12 +190,12 @@ export const bilgePump = part({
 // ---------------------------------------------------------------------------
 // With one place of their own.
 
-/** What it weighs when it is drawn: `fell`: how often it was thrown or broke in this fight; `iron`: what it took from the ships it broke. */
-const weighs = (a: Hand | Card, n: { readonly x: number; readonly more: number }): number => n.x + n.more * Number(a.ever["fell"] ?? 0) + Number(a.ever["iron"] ?? 0);
+/** What it weighs when it is drawn: `iron`: what it has gained in this fight. */
+const weighs = (a: Hand | Card, n: { readonly x: number }): number => n.x + Number(a.ever["iron"] ?? 0);
 export const paperweight = part({
   id: "paperweight", name: "Hull Iron", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 7, more: 7 },
-  // It counts by its own throws (asked for so, 2026-12-24): the first is one container's, the third is three.
-  text: "Can't grab. Another hand can grab it and throw it in the same turn, like a missile of {x}. Each time it is thrown, it comes back {more} larger.",
+  // It grows by its own hits (asked for so, 2026-12-24): one ship a turn makes 7, 14, 21, and whoever throws it through three makes three steps at once.
+  text: "Can't grab. Another hand can grab it and throw it in the same turn, like a missile of {x}. It comes back {more} larger for each ship it hits.",
   job: "the stone that comes home",
   // The engine does the rest: such a thing takes a place, and goes among the spent when it breaks or nobody holds it.
   on: {
@@ -203,11 +205,11 @@ export const paperweight = part({
       if (x) c.memo(x, "swift", 1);
       if (x && has(a, "paperweight", "own")) c.memo(x, "free", 1);
     },
-    goesHome: (c, card, n, broke, back) => {
-      const iron = has(card, "paperweight", "metal") ? broke : 0;
+    goesHome: (c, card, n, { hit, broke }, back) => {
+      const more = n.more * hit + (has(card, "paperweight", "metal") ? broke : 0);
       c.ever(card, "soon", 1);
-      if (iron > 0) c.ever(card, "iron", Number(card.ever["iron"] ?? 0) + iron);
-      if (back) c.grow(back, n.more + iron);
+      c.ever(card, "iron", Number(card.ever["iron"] ?? 0) + more);
+      if (back) c.grow(back, more);
       return weighs(card, n);
     },
   },
@@ -383,7 +385,8 @@ export const wisdomTooth = part({
 
 export const churchOrgan = part({
   id: "churchOrgan", name: "Full Rank", family: "taken", rarity: "rare", looks: "battery", grip: 4, places: 2, n: { twice: 2 },
-  text: "When it throws at a ship, every container in her bays is thrown at that ship, too.",
+  // They come back if it breaks the ship: whatever throws hard feeds it (asked for so, 2026-12-24).
+  text: "When it throws at a ship, every container in her bays is thrown at it, too. If it breaks, they are in her bays again.",
   job: "the whole delivery as one throw",
   on: {
     threw: (c, a, n, t) => {
@@ -403,7 +406,7 @@ export const churchOrgan = part({
         c.hurl(x.id, f.id, twice);
       }
       // What is left of one is made whole again; what broke is there anew.
-      if (has(a, "churchOrgan", "own") && !c.foe(t.to)) for (const { id, n, pays } of flew.reverse()) {
+      if (has(a, "churchOrgan", "own") || !c.foe(t.to)) for (const { id, n, pays } of flew.reverse()) {
         const x = c.thing(id) ?? c.crate();
         c.grow(x, n - x.n);
         if (pays !== undefined) c.memo(x, "pays", pays);
@@ -411,7 +414,7 @@ export const churchOrgan = part({
       }
     },
   },
-  own: { name: "Recall", grip: 5, text: "If that ship breaks, all those containers are in her bays again." },
+  own: { name: "Recall", grip: 5, text: "They are in her bays again even if it does not break." },
   metal: { name: "Iron Broadside", grip: 5, text: "So is every wreck in her bays, {twice:times} as large." },
 });
 
