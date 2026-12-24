@@ -642,7 +642,7 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
     case "deadSpendWild":
       return "Cards with dead symbols can be spent, and each shows 1 wild.";
     case "missPaid":
-      return `Attack cards that will miss cost ${mod.extraCost} more energy and hit.`;
+      return `When Drunk would make an Attack miss, it costs ${mod.extraCost} more energy and hits instead.`;
     case "drunkSweep":
       return `Whenever an Attack card misses, it hits all enemies${mod.times === 1 ? "" : ` ${times(mod.times)}`} instead.`;
     case "bribe":

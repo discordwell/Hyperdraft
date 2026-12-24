@@ -30,7 +30,8 @@ function ending(game: Game, state: GameState, spend: readonly CardUid[], optiona
     listen(e) {
       if (e.e === "cardMoved") went.set(e.card, e.to);
       // That a card was spent, that it gave a wild and that symbols were lost is no use in itself: what a wild does is told
-      // by the step it goes on.
+      // by the step it goes on, and which symbol it is that lies there makes no difference.
+      else if (e.e === "placed") said.push([e.step, e.n, e.after]);
       else if (!TALLY.has(e.e)) said.push(e);
     },
   });
