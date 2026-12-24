@@ -123,6 +123,9 @@ describe.each(['some', 'none', 'full'] as const)('with %s on the bench', (bench)
         if (cups.made === 'feed') expect([card, id, cups.says]).toEqual([card, id, ['Feed']]);
         (both[`${card} on ${id}`] ??= []).push(body);
       }
+      // An aimed charm says it at one of theirs as well: that was the one place where letting go did something without a word (2026-12-24).
+      const theirs = all[name][card].moves.filter(([, kind, , targets, , why_not]) => kind === 'play' && why_not === null && targets.join() === 'x1').length; // several: it asks for what
+      if (theirs) expect([card, await drop(card, 'x1', 'body')]).toMatchObject([card, { made: theirs > 1 ? null : 'play', says: ['Play'] }]);
       const wall = await drop(card, '', 'wall');
       if (bench === 'none') expect([card, wall.made]).not.toEqual([card, 'feed']); // the only one there is to feed
       if (!aimless(all[name][card])) continue;
@@ -179,21 +182,27 @@ it('Lamplighter asks whom it lights only where there are two', async () => {
   expect(await drop('lamplighter', '', 'bench')).toMatchObject({ made: null, says: ['Lay'] });
 });
 
-it('the word on the wall is pressed itself, for whoever can grow stands before the shadow', async () => {
+it.each([['the word on the wall', 'button.kin-verb'], ['with a finger also the shadow under it', 'button.kin-cast']])('%s is pressed itself, for whoever can grow stands before it', async (_, what) => {
   const grown = { ...creature('twinbough', 'grown'), form: 'twinbough', needs: ['leaf', 'sun'] };
   const x0 = { ...creature('x0', 'small'), lights: ['leaf', 'sun'], can_become: [{ form: 'twinbough', name: 'Twinbough', short_of: [], ready: true }] };
   await sit('none, fed', ['temper'], { cards: { x0, twinbough: grown }, moves: [{ id: 'grow:x0:twinbough', label: 'Twiglet grows into Twinbough', kind: 'grow', source: 'x0', targets: [], placement: 'form_twinbough' }] });
-  const being = document.querySelector('[data-thing=x0]')!;
-  expect(being.querySelector<HTMLElement>('.kin-hit')!.style.clipPath).toContain('polygon'); // past his head one touches the wall
-  const touch = (type: string) => fireEvent(being, new PointerEvent(type, { bubbles: true, cancelable: true, clientX: 620, clientY: 600, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerType: 'touch', pointerId: 1, isPrimary: true }));
-  lies = being;
-  touch('pointerdown');
-  touch('pointerup');
-  const word = await waitFor(() => { const e = document.querySelector('button.kin-verb')!; expect(e).toHaveTextContent('Grow'); return e; });
-  fireEvent.click(word); // the second of two quick ones is not meant for it
+  expect(document.querySelector<HTMLElement>('[data-thing=x0] .kin-hit')!.style.clipPath).toContain('polygon'); // past his head one touches the wall
+  /** As a browser does it: what is pressed takes the focus, unless it says no to that. */
+  const touch = (on: HTMLElement) => {
+    const event = (type: string) => new PointerEvent(type, { bubbles: true, cancelable: true, clientX: 620, clientY: 300, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerType: 'touch', pointerId: 1, isPrimary: true, detail: 1 });
+    lies = on;
+    fireEvent(on, event('pointerdown'));
+    fireEvent(on, event('pointerup'));
+    if (fireEvent.mouseDown(on)) act(() => on.focus());
+    if (on.isConnected) fireEvent(on, event('click'));
+  };
+  await act(async () => { await new Promise((ok) => setTimeout(ok, 700)); }); // the button on the wall is not new any more
+  touch(document.querySelector<HTMLElement>('.kin-step-in')!);
+  await waitFor(() => expect(document.querySelector('button.kin-verb')).toHaveTextContent('Grow'));
+  touch(document.querySelector<HTMLElement>(what)!); // the second of two quick ones is not meant for it
   expect(sent).toEqual([]);
   await act(async () => { await new Promise((ok) => setTimeout(ok, 320)); });
-  fireEvent.click(document.querySelector('button.kin-verb')!);
+  touch(document.querySelector<HTMLElement>(what)!);
   await waitFor(() => expect(sent).toEqual(['grow:x0:twinbough']));
 });
 
