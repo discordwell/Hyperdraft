@@ -5,6 +5,7 @@
 import { useEffect } from "react";
 import { sparing } from "../../../packages/shell/src/art/ahead.ts";
 import { hasCome } from "../../../packages/shell/src/art/coming.ts";
+import { slowLine } from "../../../packages/shell/src/art/line.ts";
 import { preloadArt } from "../../../packages/shell/src/art/resolve.ts";
 import { later } from "../../../packages/shell/src/app/later.ts";
 import type { GameClient } from "../../../packages/shell/src/game.ts";
@@ -13,7 +14,7 @@ import { bodiesAt, bodiesOf } from "./bodies.ts";
 import { pageNeeds } from "./laid.tsx";
 import { LESSON_FIGHTS, LESSON_FOES } from "./lesson.ts";
 import { lessonFirst, told } from "./newcomer.ts";
-import { firstPictures, headsOf, picturesOf } from "./next.ts";
+import { firstPictures, headsOf, offeredOn, picturesOf } from "./next.ts";
 import type { Shape } from "./shape.tsx";
 import { allCame, comesFirst, fightNeeds, wantBodies, wantBodiesSoon, wantSets } from "./skin/site.tsx";
 import type { SpotId } from "./spots.ts";
@@ -54,11 +55,13 @@ function firstMinute(): readonly Errand[] {
     { name: `who is in ${of.name}`, go: () => wantBodiesSoon(of.bodies).then(() => drawn(of === FIGHT ? cards : [])) },
   ];
   const [now, then] = lessonFirst() ? [TUTORIAL, FIGHT] : [FIGHT, TUTORIAL];
+  // In a run on a slow line what comes after its first fight has the line: she has a first copy of herself, and whoever goes to the tutorial after all waits for it there.
+  const inRun = slowLine() && told()?.getSnapshot().shell.screen === "game" && told()?.inTutorial() === null;
   return [
     { name: "the map", go: async () => drawn(map) },
     ...errandsOf(now),
     // A slow line has brought a first copy of her; the title stands her in the whole one.
-    ...(sparing() ? [] : [...errandsOf(then), { name: "all of her", go: () => wantBodies(HERS) }]),
+    ...(sparing() || inRun ? [] : [...errandsOf(then), { name: "all of her", go: () => wantBodies(HERS) }]),
   ];
 }
 
@@ -86,8 +89,9 @@ comesFirst(
     await beside;
     return true;
   }),
-  // Under the story the fight is not drawn before the bodies are here: its page would ask for its cards' pictures at once, beside them.
+  // Under the story the fight is not drawn before the bodies are here: its page would ask for its cards' pictures at once, beside them on a slow line.
   () => {
+    if (!slowLine()) return true;
     const shell = told()?.getSnapshot().shell;
     return shell?.screen !== "game" || !shell.intro || allCame(FIGHT.spots, [...HERS, ...FIGHT.bodies]);
   },
@@ -100,10 +104,14 @@ export function useNextRun(): void {
       await wantSets(FIGHT.spots);
       await wantBodiesSoon([...HERS, ...FIGHT.bodies]);
       if (!sparing()) await preloadArt(missing([...firstPictures().map, ...firstPictures().kerb, ...firstPictures().cards]));
+      // The title he goes back to stands her in the whole copy.
+      await wantBodies(HERS);
     })();
   }, []);
 }
 
+/** How long a won fight stays for what its page offers, ms: on 130 KB a second three cards take 900. */
+const OFFER_MS = 1200;
 /** The fight that was waited for last: it is waited for once, as it begins. */
 let waited: string | null = null;
 /** The fight whose cards were asked for last. */
@@ -112,6 +120,12 @@ let dealt: string | null = null;
 /** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), and a fight with its place and who is in it. Its cards are dealt a second after it comes: their pictures, the kerb's and the heads of who comes are asked for behind all that, and nothing waits for them. */
 export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
   const drawn = pageNeeds(page);
+  // On a slow line a won fight stays a moment for the pictures of what the page after it offers, and they come whole with it.
+  if (obs !== null && page.split(":")[0] === "reward") {
+    const offered = slowLine() && !sparing() ? missing(offeredOn(obs)) : [];
+    if (offered.length === 0) return drawn;
+    return Promise.all([drawn, Promise.race([preloadArt(offered), new Promise((r) => setTimeout(r, OFFER_MS))])]);
+  }
   const enc = page.split(":")[0] === "fight" ? encounterOf(obs) : null;
   if (obs === null || enc === null) return drawn;
   const place = placeIn(enc, obs.run.act);

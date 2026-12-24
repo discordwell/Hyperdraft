@@ -104,7 +104,7 @@ function watch(): void {
 }
 
 /** What of a page's test hooks is used here. */
-type Hooked = { readonly __yard: { act(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>; driveTo(view: string): Promise<boolean> } };
+type Hooked = { readonly __yard: { act(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>; driveTo(view: string, steps: number): Promise<boolean> } };
 const plan = opt.keys === undefined ? null : (JSON.parse(readFileSync(opt.keys, "utf8")) as { readonly runs: readonly { readonly seed: number; readonly keys: readonly string[] }[] }).runs[0]!;
 
 type Got = { readonly url: string; readonly at: number; done: number | null; bytes: number; ended?: string };
@@ -145,9 +145,12 @@ async function visit(url: string, sum: string, film: string | null) {
     await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: Number(opt.ms), downloadThroughput: Number(opt.kb) * 1024, uploadThroughput: Number(opt.kb) * 1024 });
     if (film !== null) await cdp.send("Page.startScreencast", { format: "jpeg", quality: 55, maxWidth: opt.phone ? 844 : 864, everyNthFrame: 1 });
     wall = Date.now() / 1000;
-    const at: Record<string, { s: number; kb: number; files: number }> = {};
+    const at: Record<string, { s: number; kb: number; files: number; work: number }> = {};
+    await cdp.send("Performance.enable");
+    /** Seconds the page's own thread has worked: they tell a page that does more from a machine that is shared. */
+    const work = async () => +((await cdp.send("Performance.getMetrics")).metrics.find((m) => m.name === "ThreadTime")?.value ?? 0).toFixed(1);
     const now = () => page.evaluate(() => performance.now() / 1000);
-    const mark = async (name: string) => { const s = await now(); at[name] = { s: +s.toFixed(1), kb: Math.round([...got.values()].reduce((n, g) => n + g.bytes, 0) / 1024), files: [...got.values()].filter((g) => g.at <= s).length }; };
+    const mark = async (name: string) => { const s = await now(); at[name] = { s: +s.toFixed(1), kb: Math.round([...got.values()].reduce((n, g) => n + g.bytes, 0) / 1024), files: [...got.values()].filter((g) => g.at <= s).length, work: await work() }; };
     const kind = () => page.evaluate(() => (window as unknown as { __slow: Watch }).__slow.now);
     const until = async (what: string, is: (n: Watch["now"]) => boolean, ms = 240_000) => { for (const t = Date.now(); !is(await kind()); await page.waitForTimeout(60)) if (Date.now() - t > ms) throw new Error(`no ${what} after ${ms / 1000} s: ${JSON.stringify(await kind())}`); await mark(what); };
     void page.goto(`${url}?sharp=0.25${/reward|map/.test(opt.to) ? (plan === null ? "&hooks=stage" : `&hooks=1&seed=${plan.seed}`) : ""}`, { waitUntil: "commit" }).catch((e: Error) => errors.push(e.message.split("\n")[0]!));
@@ -172,12 +175,14 @@ async function visit(url: string, sum: string, film: string | null) {
       await reading;
       if (opt.to !== "fight") {
         const keys = [...(plan?.keys ?? [])];
-        /** Plays on to a page of this kind: a key every two seconds and what it plays, as somebody would who knows the game. */
+        /** Plays on to a page of this kind: a key every two seconds and what it plays, as somebody would who knows the game; with no plan the page's own hook chooses each. */
         const playTo = async (view: string, there: RegExp) => {
-          if (plan === null) return void (await page.evaluate((v) => (window as unknown as Hooked).__yard.driveTo(v), view));
-          while (keys.length > 0 && !there.test((await kind()).kind)) {
-            const took = await page.evaluate((k) => (window as unknown as Hooked).__yard.act(k), keys.shift()!);
-            if (!took.ok) throw new Error(`the page refused a key: ${took.reason}`);
+          for (let left = 400; left > 0 && (plan === null || keys.length > 0) && !there.test((await kind()).kind); left--) {
+            if (plan === null) await page.evaluate((v) => (window as unknown as Hooked).__yard.driveTo(v, 1), view);
+            else {
+              const took = await page.evaluate((k) => (window as unknown as Hooked).__yard.act(k), keys.shift()!);
+              if (!took.ok) throw new Error(`the page refused a key: ${took.reason}`);
+            }
             await page.waitForTimeout(2000);
           }
         };
@@ -214,7 +219,7 @@ async function sheets(shots: readonly { at: number; data: string }[], to: string
 const from = positionals[0] ?? "", served = /^https?:/.test(from) ? { url: from.replace(/\/?$/, "/"), sum: "" } : await site(resolve(from));
 for (let i = 1; i <= Number(opt.runs); i++) {
   const v = await visit(served.url, served.sum, opt.film ?? null);
-  console.log(`${opt.mark} ${i}: ${Object.entries(v.at).map(([k, a]) => `${k} ${a.s} s, ${a.kb} KB in ${a.files} files`).join(" | ")}${v.errors.length > 0 ? ` | ERRORS ${v.errors.join(" / ")}` : ""}`);
+  console.log(`${opt.mark} ${i}: ${Object.entries(v.at).map(([k, a]) => `${k} ${a.s} s, ${a.kb} KB in ${a.files} files, ${a.work} s of work`).join(" | ")}${v.errors.length > 0 ? ` | ERRORS ${v.errors.join(" / ")}` : ""}`);
   if (opt.list) {
     for (const g of v.got) console.log(`  ${g.at.toFixed(2).padStart(7)} ${(g.done ?? NaN).toFixed(2).padStart(7)} ${(g.bytes / 1024).toFixed(1).padStart(7)} KB ${g.ended === undefined ? "" : `[${g.ended}] `}${g.url}`);
     for (const s of v.said) console.log(`  ${(s.at / 1000).toFixed(2).padStart(7)}  ${s.what}`);

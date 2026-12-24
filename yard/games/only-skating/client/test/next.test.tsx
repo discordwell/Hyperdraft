@@ -14,7 +14,7 @@ import type { SkateObs } from "../shape.tsx";
 import { ART } from "../shape.tsx";
 
 /** A run on an act with a deck, as the order reads one. */
-const runOn = (act: number, deck: readonly string[]) => ({ run: { act, deck: deck.map((card) => ({ card })) } }) as unknown as SkateObs;
+const runOn = (act: number, deck: readonly string[], relics: readonly string[] = []) => ({ run: { act, relics, deck: deck.map((card) => ({ card })) } }) as unknown as SkateObs;
 const at = (list: readonly (string | null)[], key: string): number => {
   const url = art.picture(key);
   expect(url, key).not.toBeNull();
@@ -69,15 +69,25 @@ describe("the pictures that come next", () => {
   });
 
   // Regression (2026-12-24): the 38 heads of the signs, 1 KB each, were letters in the first page's script, 42 KB of it.
-  it("has a head for every sign, each a file of its own, before who stands on the map", () => {
-    const list = nextPictures(null), heads = CUT_OUTS.filter((n) => n.startsWith("sign/"));
+  it("has a head for every sign, each a file of its own", () => {
+    const heads = CUT_OUTS.filter((n) => n.startsWith("sign/"));
     expect(heads.length).toBeGreaterThan(30);
     for (const head of heads) expect(art.picture(head), head).toMatch(/\.webp$/);
-    expect(Math.max(...heads.map((h) => at(list, h)))).toBeLessThan(at(list, "scene.a1-home"));
+  });
+
+  // Regression (130 KB a second and 350 ms away, 2026-12-24): 45 heads, one way there and back each, had the line all through
+  // the first fight, and the reward's board, Wheels with the first parts and the act's map each came in halves after it.
+  it("in a run: what the page after a won fight stands on, then the map, before any sign's head, which a fight asks for itself", () => {
+    const list = nextPictures(runOn(1, ["ollie"])), heads = CUT_OUTS.filter((n) => n.startsWith("sign/")).map((h) => at(list, h));
+    const won = ["thing/her_board", "thing/wall", "person/wheels/home", "thing/bolt", ...game.content.firstChoice!.relics!.map((r) => ART.part(String(r)))].map((k) => at(list, k));
+    expect(Math.max(...won)).toBeLessThan(Math.min(...["thing/map_print1", "thing/dome", "person/player"].map((k) => at(list, k))));
+    expect(at(list, "scene.a1-close")).toBeLessThan(Math.min(...heads));
+    // Whoever has a part has had the first ones offered.
+    expect(at(nextPictures(runOn(1, ["ollie"], ["worn_in_deck"])), "person/wheels/home")).toBeGreaterThan(at(list, "scene.a1-close"));
   });
 
   it("fetches no scene of a boss who was dealt to another run among her own act's", () => {
-    const waits = (kase: string) => ({ run: { act: 2, deck: [], map: { stops: [{ kind: LAST_STOP, case: kase }] } } }) as unknown as SkateObs;
+    const waits = (kase: string) => ({ run: { act: 2, relics: [], deck: [], map: { stops: [{ kind: LAST_STOP, case: kase }] } } }) as unknown as SkateObs;
     const his = nextPictures(waits("a2_boss")), other = nextPictures(waits("a2_another"));
     const home = (list: readonly (string | null)[]) => at(list, "scene.a3-open");
     expect(at(his, "scene.a2-mid")).toBeLessThan(home(his));
