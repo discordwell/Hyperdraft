@@ -9,6 +9,7 @@ import { caughtIn, type Ev, type Fight, type Move, moveOf } from "../client/figh
 import { counts } from "../client/fight/left.ts";
 import { hush, line } from "../client/fight/teach.ts";
 import type { Hull } from "../client/fight/hulls-types.ts";
+import { mouthOf } from "../look/ships.ts";
 import type { Goes, Living, Shown, Stage } from "../client/fight/stage.ts";
 import { KINDS } from "../content/foes.ts";
 import { does } from "../client/fight/foretell.ts";
@@ -2294,6 +2295,18 @@ test("a painted ship is told what it has of ours, and what it catches in its net
   expect(of("f1")?.load).toMatchObject({ wreck: null });
   const f = seen.p("f1"); expect(Math.hypot((last as unknown as Spot).x - f.x, (last as unknown as Spot).y - f.y)).toBeLessThan(140);
   expect(burst).not.toContain("chips");
+  stage.dispose();
+});
+
+// Its ring, its number and our hands lay beside the chain, for the stage took the mouth of the plain shape while the painted ship was seen (2026-12-24).
+test("the middle of the Capstan's chain is halfway from the hook to the mouth of its press as it is painted, however much is in", async () => {
+  const ways = await import("../look/moves.ts"), s = board({ hand: ["palm"], foes: ["capstan", "chain"] }), stage = up(1728, 934, false, true), seen = stage as unknown as { hulls: unknown; p(id: string): Spot }; let hulls: readonly Hull[] = [];
+  seen.hulls = { draw: (all: readonly Hull[]) => { hulls = all; }, way: (kind: string) => (kind === "capstan" ? ways.BITES : null), gun: () => null, breaks: () => undefined, size: () => undefined, dispose: () => undefined };
+  for (const left of [5, 3]) {
+    await lies(stage, { ...s, foes: s.foes.map((f) => (f.kind === "chain" ? { ...f, hull: left } : f)) }); for (let i = 0; i < 60; i++) frame?.(90_000 - left * 10_000 + i * 16);
+    const ship = hulls.find((q) => q.kind === "capstan")!, rope = hulls.find((q) => q.kind === "chain")!.rope!, mouth = mouthOf("capstan")!, chain = seen.p("f2"), /* a ship about to strike draws back a little */ near = 16;
+    expect(Math.abs(chain.x - (rope.to.x + ship.at.x + mouth.x * ship.r) / 2)).toBeLessThan(near); expect(Math.abs(chain.y - (rope.to.y + ship.at.y + mouth.y * ship.r) / 2)).toBeLessThan(near);
+  }
   stage.dispose();
 });
 

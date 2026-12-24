@@ -84,14 +84,15 @@ describe("Somebody's Anchor", () => {
 });
 
 describe("Still Ticking", () => {
-  it("throws a thing for its number times the turns it was held", () => {
-    const s = press(board({ hand: ["stillTicking"], foes: [{}], crates: 1 }), "grab:a0:c0", "end");
+  it("throws a thing twice as hard for each turn it was held before, and never more than eight times", () => {
+    const s = press(board({ hand: ["stillTicking:9"], foes: [{}], crates: 1 }), "grab:a0:c0", "end");
     expect(hull(press(s, "throw:c0:f1"), "f1")).toBe(100 - 14);
-    expect(hull(press(s, "end", "throw:c0:f1"), "f1")).toBe(100 - 21);
+    expect(hull(press(s, "end", "throw:c0:f1"), "f1")).toBe(100 - 28);
+    expect(hull(press(s, "end", "end", "end", "throw:c0:f1"), "f1")).toBe(100 - 56);
   });
   it("the turns go with the thing from hand to hand, and are gone when it drifts", () => {
     const s = press(board({ hand: ["palm", "stillTicking"], foes: [{}], crates: 1 }), "grab:a0:c0", "end");
-    expect(hull(press(s, "pass:a1:c0:a0", "end", "throw:c0:f1"), "f1")).toBe(100 - 21);
+    expect(hull(press(s, "pass:a1:c0:a0", "end", "throw:c0:f1"), "f1")).toBe(100 - 28);
     expect(hull(press(s, "drop:a0", "grab:a1:c0", "end", "throw:c0:f1"), "f1")).toBe(100 - 14);
   });
   it("Tick Tock: while it holds, so does every hand", () => {
@@ -375,14 +376,14 @@ describe("Church Organ", () => {
     expect([hull(one, "f1"), back(one)]).toEqual([100 - 28, 0]);
     expect(hull(press(s, "throw:c0:f2"), "f1")).toBe(100 - 14);
   });
-  it("what is not needed stays on her back; Full Stops: if the foe breaks, so does what was", () => {
+  it("what is not needed stays on her back; what was comes back if the foe breaks; Recall: also if it does not", () => {
     const s = (way: string, hull: number): State => press(board({ hand: [`churchOrgan${way}`], foes: [{ hull }, {}], crates: 4 }), "grab:a0:c0", "end", "throw:c0:f1");
     const alone = (way: string): number => back(press(board({ hand: [`churchOrgan${way}`], foes: [{ hull: 14 }], crates: 4 }), "grab:a0:c0", "end", "throw:c0:f1"));
-    expect([alone(""), alone("+own")]).toEqual([2, 3]);
+    expect([alone(""), alone("+own")]).toEqual([3, 3]);
     // The first breaks at 10 and 4 of a container are left over; the other two hit the second foe, and come back too.
-    const broke = s("+own", 10);
+    const broke = s("", 10);
     expect([hull(broke, "f2"), back(broke), broke.things.filter((x) => x.kind === "crate").map((x) => x.n)]).toEqual([100 - 14, 3, [7, 7, 7]]);
-    expect(back(s("+own", 60))).toBe(0);
+    expect([back(s("", 60)), back(s("+own", 60))]).toEqual([0, 3]);
   });
   it("grown with metal: every wreck in her bays flies too, twice as large", () => {
     const s = board({ hand: ["churchOrgan+metal", "palm"], foes: [{}], crates: 2, things: [{ kind: "wreck", n: 5, in: "a1" }] }), k = s.things.find((x) => x.kind === "wreck")!.id;

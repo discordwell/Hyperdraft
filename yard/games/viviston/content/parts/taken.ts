@@ -459,18 +459,18 @@ export const longNose = part({
 /** This shoots at the weakest foe, and stays. */
 const shoots = (c: C, a: Hand, x: number): void => { const f = c.weakest(); if (f) c.hurt(f, x, a); };
 export const niceGun = part({
-  id: "niceGun", name: "Wreck Lance", family: "taken", rarity: "uncommon", looks: "gun", grip: 4, places: 1, n: { less: 3 },
-  text: "Instead of a squeeze, a wreck it holds strikes the ship with the least hull for its number each turn, and loses nothing by it.",
+  id: "niceGun", name: "Wreck Lance", family: "taken", rarity: "uncommon", looks: "gun", grip: 4, places: 1, n: { x: 2, less: 3 },
+  text: "Instead of a squeeze, a wreck it holds strikes the ship with the least hull for {x:times} its number each turn, and loses nothing by it.",
   job: "a wreck is a weapon until it is pay",
-  on: { work: (c, a, _n, id) => { const x = c.thing(id); if (x?.kind !== "wreck") return; shoots(c, a, x.n); return 0; } },
+  on: { work: (c, a, n, id) => { const x = c.thing(id); if (x?.kind !== "wreck") return; shoots(c, a, x.n * n.x); return 0; } },
   own: {
     name: "Linked Lances", grip: 5, text: "So does a wreck in any other hand.",
     on: {
-      after: (c, a) => {
+      after: (c, a, n) => {
         // Each wreck shoots once: those in a Nice Gun have, and of two Full Sets one does it.
         if (a.limp || c.s.arms.find((b) => !b.limp && has(b, "niceGun", "own"))?.id !== a.id) return;
         const wrecks = c.s.things.filter((x) => x.kind === "wreck" && c.holders(x.id).length > 0 && !c.holders(x.id).some((b) => has(b, "niceGun")));
-        for (const x of wrecks) shoots(c, a, x.n);
+        for (const x of wrecks) shoots(c, a, x.n * n.x);
       },
     },
   },
@@ -480,7 +480,7 @@ export const niceGun = part({
       work: (c, a, n, id) => {
         const x = c.thing(id);
         if (!x || x.kind === "gun") return;
-        shoots(c, a, x.n);
+        shoots(c, a, x.n * n.x);
         if (x.kind !== "wreck") c.grow(x, -Math.min(n.less, x.n), a.id);
         return 0;
       },

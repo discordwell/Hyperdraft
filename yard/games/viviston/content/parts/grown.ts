@@ -192,7 +192,7 @@ const gains = (c: C, a: Hand, x: number): void => {
   c.grip(a, x);
 };
 export const idleHands = part({
-  id: "idleHands", name: "Storing Tendon", family: "grown", rarity: "uncommon", looks: "arm", grip: 1, places: 1, n: { more: 4 },
+  id: "idleHands", name: "Storing Tendon", family: "grown", rarity: "uncommon", looks: "arm", grip: 1, places: 1, n: { more: 6 },
   text: "While it is empty it stays and gains {more} grip a turn. Once it lets go, its grip is {grip} again.",
   job: "better for every turn it is left alone",
   on: {
