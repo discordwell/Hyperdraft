@@ -88,6 +88,29 @@ export const RULE = '.enc-says, [data-region="his-health"], [data-name-under]';
  */
 export const PRESSES = "[data-pin], [data-pin-tag], [data-step-key], [data-fist], [data-fist-barred], [data-dayoff], .enc-hand-card";
 
+/**
+ * What he chooses from on a page between two cases, and who offers it: each card, relic, piece and answer whole, its picture
+ * with its words, each button, what is said, and whoever says it; the case's receipt; and the picture that fills the page of
+ * somebody who calls or of what was found. A note never lies on any of them. One about his own things, which hang on every
+ * page, waits for a page with room for it (2026-12-24, an act played: the kit's first note lay for its six seconds on the
+ * words of a card in Study, on the shopkeeper, and on a morning's picture).
+ */
+export const OFFERED = [
+  ".run-body button",
+  ".run-body [data-words]",
+  ".run-body .enc-card",
+  ".run-body [data-relic-face]",
+  ".run-body .ware",
+  ".rosa-bust",
+  ".reward-receipt > *",
+  ".caller-room",
+  ".caller-who",
+  ".caller-way",
+  "[data-close-picture]",
+  '[data-region="close-card"]',
+  '[data-region="close-slip"]',
+].join(", ");
+
 /** Who stands in the picture: a note never lies on a face (2026-12-22: the landlady's, in the last case's hall). */
 export const FACES = "[data-stander], [data-enemy-hit]";
 
