@@ -299,6 +299,10 @@ describe("where an explanation stands", () => {
     expect(placeTip({ x: 400, y: 380, w: 150, h: 212 }, { w: 300, h: 200 }, room, { beside: true })).toEqual({ x: 558, y: 380 });
     expect(placeTip({ x: 840, y: 380, w: 150, h: 212 }, { w: 300, h: 200 }, room, { beside: true })).toEqual({ x: 532, y: 380 });
     expect(placeTip({ x: 0, y: 300, w: 40, h: 40 }, { w: 300, h: 100 }, room).x).toBe(8);
+    // Under a step a raised card lies in the place he points at: the words stand beside it. Clear of it they stand as ever.
+    const step = { x: 130, y: 20, w: 160, h: 70 };
+    expect(placeTip(step, { w: 300, h: 200 }, room, { lies: { x: 160, y: 120, w: 100, h: 110 } })).toEqual({ x: 298, y: 20 });
+    expect(placeTip(step, { w: 300, h: 200 }, room, { lies: { x: 700, y: 400, w: 100, h: 110 } })).toEqual(placeTip(step, { w: 300, h: 200 }, room));
   });
 
   it("stands a hand card's words beside the row at the nearer end, never on another card, and over the card in a full hand", () => {
