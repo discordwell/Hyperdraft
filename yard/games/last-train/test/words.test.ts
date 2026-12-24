@@ -409,14 +409,14 @@ describe("what the player sees of the train", () => {
   });
   const cards = { "11": { name: "Coal Shovel", key: "coal_shovel", tier: 0 }, "12": { name: "Steam Hammer", key: "steam_hammer", tier: 1 }, "13": { name: "Salvage Crew", key: "salvage_crew", tier: 0 }, "14": { name: "Brace", key: "brace", tier: 0 } };
 
-  it("each carriage with its card, paint and chip; a carriage that sits out says why; the hook's cards and the models built", () => {
+  it("each carriage with its card, paint and chip; a carriage that sits out says why, and what goes on all the same; the hook's cards and the models built", () => {
     const v = trainObserve(game, state(), cards) as unknown as TrainView;
     expect([v.heat, v.drag, v.free, v.hook, v.built]).toEqual([4, 1, 1, ["Brace"], 2]);
     expect(v.flatcars.map((f) => [f.flatcar, f.card?.name ?? null, f.card?.paint ?? null, f.sits, f.chip])).toEqual([
       [1, "Coal Shovel", "lemon", null, "Generate 3 Heat."],
       [2, "Steam Hammer", "azure", "boarder", "Sits out: a foe stands on it."],
       [3, null, null, null, "empty"],
-      [4, "Salvage Crew", "jade", "drag", "Sits out: Drag."],
+      [4, "Salvage Crew", "jade", "drag", "Sits out: Drag. Outside the pass it still works: Whenever a carriage deals damage, draw a card."],
     ]);
     const clear = trainObserve(game, { ...state(), drag: 0, boarders: {} }, cards) as unknown as TrainView;
     expect(clear.flatcars[1]!.chip).toBe("Spend 2 Heat to deal 24 damage.");
@@ -448,7 +448,7 @@ describe("what the player sees of the train", () => {
     // Heat takes no cows, and a card's own face, on no carriage, reads none.
     expect(carWords(game, "coal_shovel", 0, { flatcar: 1, coupled: [1], cows: 3 })).toBe("Generate 3 Heat.");
     const sitting = trainObserve(game, { ...s, drag: 4 }, named) as unknown as TrainView;
-    expect(sitting.flatcars[0]!.chip).toBe("Sits out: Drag. Alight: it burns up as your next turn ends.");
+    expect(sitting.flatcars[0]!.chip).toBe("Sits out: Drag. Outside the pass it still works: Whenever you couple another card, this carriage activates again. Alight: it burns up as your next turn ends.");
   });
 
   // Regression (ask T7-car-words; early slice, verifier r4 finding 1): Coupling Rod on flatcar 1 beside Brace on 2 said
@@ -510,7 +510,7 @@ describe("what the player sees of the train", () => {
       "  Carriage 1: Coal Shovel (lemon). Generate 3 Heat.",
       "  Carriage 2: Steam Hammer (azure). Sits out: a foe stands on it.",
       "  Carriage 3: empty.",
-      "  Carriage 4: Salvage Crew (jade). Sits out: Drag.",
+      "  Carriage 4: Salvage Crew (jade). Sits out: Drag. Outside the pass it still works: Whenever a carriage deals damage, draw a card.",
       "  On the hook: Brace.",
       "  Models the Company Town has built: 2.",
     ]);

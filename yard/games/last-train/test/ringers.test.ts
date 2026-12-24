@@ -112,6 +112,25 @@ describe("Dead Ringers, coupled", () => {
     expect([s.train, chips(s)[1]]).toEqual([["headbutt", "cinder"], "A dead carriage."]);
   });
 
+  // Regression (a stranger's look, 2026-12-24): Drag takes the back carriage first, which Dead Ringers mostly is. Its
+  // carriage went dark and said "Sits out: Drag." and no more, while the Cinders it has work went on hitting each turn.
+  it("goes on under Drag and under a foe's feet, and its carriage says so", () => {
+    const says = "It needs no activation for this: Each dead carriage does what the carriage ahead of it does.";
+    const s = scene({ cars: ["headbutt", "cinder", "dead_ringers"], drag: 1 });
+    expect(viewOf(s).flatcars.slice(1, 3).map((f) => [f.sits, f.unstopped === true, f.chip])).toEqual([
+      [null, false, `Does what carriage 1 does: Deal ${HEAD} damage.`],
+      ["drag", true, `Sits out: Drag. ${says}`],
+    ]);
+    expect(dealt(s.end())).toBe(2 * HEAD);
+    const under = scene({ cars: ["headbutt", "cinder", "dead_ringers"], foes: [idle(), idle()], aboard: { 3: 1 } });
+    expect(chips(under)[2]).toBe(`Sits out: a foe stands on it. ${says}`);
+    expect(dealt(under.end())).toBe(2 * HEAD);
+    // The Cinder itself is stopped by Drag like any carriage that activates.
+    const both = scene({ cars: ["headbutt", "cinder", "dead_ringers"], drag: 2 });
+    expect(viewOf(both).flatcars.slice(1, 3).map((f) => [f.unstopped === true, f.chip])).toEqual([[false, "Sits out: Drag."], [true, `Sits out: Drag. ${says}`]]);
+    expect(dealt(both.end())).toBe(HEAD);
+  });
+
   it("counts for a Highball: what it says it drops is what it drops", () => {
     const cinders = (s: Scene): number | null => {
       const es = read(s.s, s.game);
@@ -202,5 +221,31 @@ describe("Cowpower, coupled", () => {
     expect(marks(s, "cowpower", 4).carriages).toEqual([2]);
     const better = scene({ cars: ["coal_shovel", "brace"], hand: ["cowpower+"], cows: { 1: 1 }, flatcars: 5 });
     expect(marks(better, "cowpower", 4).carriages).toEqual([1]);
+  });
+});
+
+// The same look, 2026-12-24: whatever a carriage goes on doing while it sits out, it says, and nothing that stops.
+describe("a carriage that sits out", () => {
+  const last = (s: Scene): string => chips(s)[s.train.length - 1]!;
+  it("still has the cows ahead add to Heat, as Cowpower's says", () => {
+    const heat = (drag: number): number => scene({ cars: ["coal_shovel", "cowpower"], cows: { 1: 3 }, drag }).end().heat;
+    expect(heat(1)).toBe(heat(0));
+    expect(last(scene({ cars: ["coal_shovel", "cowpower"], drag: 1 }))).toBe("Sits out: Drag. It needs no activation for this: Cows on the carriage ahead add to Heat and cards too.");
+  });
+
+  it("goes on hearing outside the pass under Drag, and says so; with a foe on it it hears nothing", () => {
+    const held = scene({ cars: ["kitchen_car"], hand: ["brace"], drag: 1 });
+    expect(last(held)).toBe("Sits out: Drag. Outside the pass it still works: Whenever you play a card, deal 4 damage.");
+    expect(dealt(held.play("brace"))).toBe(4);
+    const under = scene({ cars: ["kitchen_car"], hand: ["brace"], foes: [idle(), idle()], aboard: { 1: 1 } });
+    expect(last(under)).toBe("Sits out: a foe stands on it.");
+    expect(dealt(under.play("brace"))).toBe(0);
+  });
+
+  it("says of a line in two parts the one that goes on, and nothing where it works in the pass alone", () => {
+    expect(last(scene({ cars: ["iron_hide"], drag: 1 }))).toBe("Sits out: Drag. It needs no activation for this: You keep your Block between turns.");
+    const yard = scene({ cars: ["yardmaster"], drag: 1 });
+    expect(last(yard)).toBe("Sits out: Drag.");
+    expect(yard.end().train).toEqual(["yardmaster"]);
   });
 });

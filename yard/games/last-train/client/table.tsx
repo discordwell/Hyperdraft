@@ -835,6 +835,7 @@ export type TrainCard = {
   /** The foe it is, by its kind, where one joined the train; null for a card. */
   readonly hired: string | null;
   readonly sits: FlatcarView["sits"];
+  readonly unstopped?: FlatcarView["unstopped"];
   /** The cows aboard its carriage, and how many of the player's turns' ends it has left where it is alight (null: it is not). */
   readonly cows: number;
   /** What the cows give each of its damage and Block numbers, and what else of it they add to (mechanics/train/view.ts `gives`). */
@@ -846,6 +847,9 @@ export type TrainCard = {
   /** Whether its fire goes out then, and leaves it. */
   readonly goesOut: boolean;
 };
+
+/** Whether a carriage is drawn in the dark: it sits out, and that stops something of what it does. */
+export const isDark = (c: Pick<TrainCard, "sits" | "unstopped">): boolean => c.sits !== null && c.unstopped !== true;
 
 /** What holds a card laid this turn where it is: a card played since has counted it, or a foe has climbed onto it. */
 export type StaysFor = "counted" | "foe";
@@ -874,7 +878,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const f = i + 1;
     const uid = m.view?.cars[String(f)];
     const held = views.map((vs) => vs.find((x) => x.flatcar === f && x.card?.uid === uid)).find((x) => x !== undefined) ?? null;
-    const coupled: TrainCard | null = uid === undefined ? null : { ...card(uid), line: held?.chip ?? "", sits: held?.sits ?? null, cows: held?.cows ?? 0, herd: held?.herd ?? 0, alight: held?.alight ?? null, goesOut: held?.goesOut === true, ...works(held) };
+    const coupled: TrainCard | null = uid === undefined ? null : { ...card(uid), line: held?.chip ?? "", sits: held?.sits ?? null, ...(held?.unstopped === true ? { unstopped: true as const } : {}), cows: held?.cows ?? 0, herd: held?.herd ?? 0, alight: held?.alight ?? null, goesOut: held?.goesOut === true, ...works(held) };
     const lay = m.view?.lays.find((l) => l.flatcar === f) ?? null;
     const lift = lay === null ? null : (m.legal.find((l) => l.key === liftKey(lay.card))?.key ?? null);
     const laid = lay === null ? null : card(lay.card);

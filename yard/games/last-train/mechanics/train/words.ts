@@ -7,6 +7,7 @@
 //   (`plan.scalesSaid`). The Cinder's face and Hard's Ear Tag's are here too.
 // - `carWords`: a coupled card's words where it stands (`Place`): the carriages its acts reach by number, its numbers with
 //   its cows aboard, and that it is alight.
+// - `stillWords`: of those, what goes on while its carriage sits out.
 // - `relicWords` (the module's `relicText`): a fitting's words, said from its rules as a card's are from its acts.
 //
 // The rules' words are rulebook.ts, the log's tells.ts, the view's view.ts, the stops' offers.ts.
@@ -29,8 +30,9 @@ import { faceWords } from "./face.ts";
 import { ownAt, ownWords } from "./own.ts";
 import type { Face, Place } from "./rows.ts";
 import type { NextTurn } from "./marks.ts";
+import type { Sits } from "./view.ts";
 import { andList, numberWord, times } from "./say.ts";
-import { tierOf } from "./side.ts";
+import { goesOn, tierOf } from "./side.ts";
 import { TRAIN_TUNING, trainTuning } from "./tuning.ts";
 
 /** How the next turn starts, where it starts as no other does: that no hand is drawn, that turn or in every one, by which carriages, and what brings it back. */
@@ -140,6 +142,24 @@ export function cardWords(game: Game, card: CardDef, tier: number, held: readonl
 export function carWords(game: Game, key: string, tier: number, place: Place): string | null {
   const d = dataOf(game)(key);
   return d === null ? null : `${sideWords(withBlow(d, place.blow), "coupled", tierOf(tier), trainTuning(game), ashTuning(game), place)}${aflame(place.alight, place.alightTimes ?? 2, place.goesOut)}`;
+}
+
+/**
+ * What of a coupled card's words goes on while its carriage sits out (side.ts `goesOn`), to stand after why it does; "" where all
+ * of it stops. `whose`: said before its line, for a carriage that does another's.
+ */
+export function stillWords(game: Game, key: string, tier: number, place: Place, sits: Sits, whose = ""): string {
+  const data = dataOf(game)(key);
+  if (data === null) return "";
+  const d = withBlow(data, place.blow);
+  const [t, a] = [trainTuning(game), ashTuning(game)];
+  const acts = d.coupled[tierOf(tier)];
+  const said = (when: "on" | "outside", lead: string): string => {
+    const still = acts.filter((x) => goesOn(x, sits) === when);
+    if (still.length === 0) return "";
+    return ` ${lead}: ${whose}${still.length === acts.length ? sideWords(d, "coupled", tierOf(tier), t, a, place) : faceWords(still, "coupled", t, place, a)}`;
+  };
+  return said("on", "It needs no activation for this") + said("outside", "Outside the pass it still works");
 }
 
 /** A fitting's words: its own sentence where it has one, else its rules', as a carriage would say them. */
