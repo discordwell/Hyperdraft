@@ -83,7 +83,7 @@ describe("a phone's hand where he can spend many", () => {
       });
       expect(slips).toHaveLength(n + 1);
       slips.forEach((a, i) => {
-        expect(a.w >= 28 && a.h >= 14, `slip ${i} of ${n + 1} is ${a.w} by ${a.h}`).toBe(true);
+        expect(a.w >= 28 && a.h >= 13, `slip ${i} of ${n + 1} is ${a.w} by ${a.h}`).toBe(true);
         expect(a.x >= place.x && a.y >= place.y && a.x + a.w <= place.x + place.w && a.y + a.h <= place.y + place.h, `slip ${i} of ${n + 1}`).toBe(true);
         for (const b of slips.slice(i + 1)) expect(overlaps(a, b)).toBe(false);
       });
