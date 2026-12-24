@@ -466,7 +466,7 @@
 .yg-tray[data-few] { width: fit-content; min-width: 428px; }
 .yg-tray[data-few] .yg-tray-head { flex-wrap: wrap; width: 0; min-width: 100%; }
 .yg-tray[data-few] :is(.yg-tray-cards, .yg-tray-cards section > div) { justify-content: center; }
-.yg-tray[data-small] { max-width: min(1280px, calc(100% - 16px)); }
+.yg-tray[data-small] { width: max-content; max-width: min(1280px, calc(100% - 16px)); }
 .yg-tray[data-small] .yg-tray-cards section > div { gap: 14px; }
 .yg-tray[data-small] .yg-pick { width: 86px; } .yg-tray[data-small] .yg-answer-name { font-size: 13px; }
 .yg-tray[data-beside] { left: auto; right: 12px; top: 8px; max-width: 428px; max-height: calc(100% - 8px - 150 * var(--s)); transform: none; }
@@ -614,7 +614,9 @@
 .yg[data-phone] .yg-asks[data-hand-asked] { bottom: calc(100% - var(--yg-line) + 8px); }
 /* It ends above Undo and the button that says yes. */
 .yg[data-phone] .yg-tray { top: 0; width: calc(100% - 12px); max-height: calc(var(--yg-room) - 16px); padding: 12px; transform: translate(-50%, 6px); }
-.yg[data-phone] .yg-tray[data-clear] { top: var(--yg-from); }
+.yg[data-phone] .yg-tray[data-clear] { top: var(--yg-from); max-height: calc(var(--yg-room) - 10px); padding-bottom: 8px; }
+.yg[data-phone] .yg-tray[data-clear] .yg-pick { width: clamp(76px, calc((var(--yg-room) - 142px) / 1.32), 92px); } /* as large as leaves room for a name of three lines */
+.yg[data-phone] .yg-tray[data-clear] .yg-answer-name { font-size: 12px; }
 /* One row that a finger slides along, so that the field is still seen. */
 .yg[data-phone] .yg-tray-cards { flex-wrap: nowrap; gap: 18px; margin: 0 -12px; padding: 0 16px 4px; overflow: auto hidden; scrollbar-width: none; }
 .yg[data-phone] .yg-tray-cards section > div { flex-wrap: nowrap; gap: 14px; }
@@ -676,7 +678,7 @@
 .yg-begin { flex: none; min-width: 250px; padding: .5em 1em .36em; border: 0; background: #1f3585; color: #fff8e8; font: 400 44px/1 Nib, var(--t-font); text-transform: uppercase; box-shadow: 0 13px 0 #131f52, 0 24px 18px rgb(20 20 50 / .4); cursor: pointer; animation: yg-in .2s .5s backwards; transition: transform .1s; }
 .yg-begin:hover { background: #2a45a6; }
 .yg-begin:active { transform: translateY(8px); }
-.t-table:has(.yg-opening) .yg-corner { visibility: hidden; } /* one button at a time */
+.t-table:has(.yg-opening) :is(.yg-corner, .t-ending) { visibility: hidden; } /* one button at a time, and no "You won" over the slabs */
 .yg-opening[data-waits] > * { visibility: hidden; animation: none; }
 .yg-opening[data-goes] > * { opacity: 0; transform: translateY(16px) scale(.97); transition: opacity .19s, transform .19s ease-in; }
 .yg-opening .yg-piece * { animation-iteration-count: 1 !important; }
