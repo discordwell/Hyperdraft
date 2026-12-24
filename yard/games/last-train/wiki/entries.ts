@@ -12,12 +12,13 @@ import { ACT2_FOES } from "../content/foes/act2.ts";
 import { ACT3_FOES } from "../content/foes/act3.ts";
 import type { CardKey } from "../content/keys.ts";
 import { CARD_KEYS, buildOf } from "../content/keys.ts";
+import { ashTuning } from "../mechanics/ash/tuning.ts";
 import { FOE_CAR } from "../mechanics/train/foe-words/cars.ts";
 import { relicRules } from "../mechanics/train/bolted.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import type { Feeds, Stuff } from "../mechanics/train/feeds.ts";
 import { feedsOf } from "../mechanics/train/feeds.ts";
-import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
+import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { TrainState } from "../mechanics/types.ts";
 import { TRAIN, flatActs } from "../mechanics/types.ts";
 import { eventKinds, events, stops } from "./happenings.ts";
@@ -365,17 +366,19 @@ const GROUPS: OwnEntries["groups"] = [
   { id: "junk", name: "Dead weight", chip: "Junk", line: "Nobody asked for these." },
 ];
 
+const [LEVER, ASH] = [trainTuning(game), ashTuning(game)];
+
 const HOW: OwnEntries["how"] = {
   turn: [
     { head: "Look what is coming", text: "The signs over a foe say what it does when you end your turn: whom it hits, and for how much.", shows: ["glyph:hit", "glyph:car-hit", "e:yard_bull"] },
-    { head: "Throw a card", text: "You have five cards and 3 [[t:energy|energy]]. Pull one onto a foe and it does its upper line, [[t:play|Play]], once.", shows: ["c:headbutt", "glyph:act"] },
+    { head: "Throw a card", text: "Each turn you have five cards and 3 [[t:energy|energy]], and what you don't use is gone. Pull a card onto a foe and it does its upper line, [[t:play|Play]], once.", shows: ["c:headbutt", "glyph:act"] },
     { head: "Or put it on the train", text: "Put it on an empty [[t:carriage|carriage]]. Now it does its lower line, [[t:couple|Couple]], every turn, for nothing.", shows: ["c:headbutt", "glyph:couple"] },
-    { head: "End your turn", text: "What you put on the train works once, straight away. Then the foes move.", shows: ["glyph:flatcar"] },
-    { head: "The train goes to work", text: "As every turn begins, your [[t:pass|train activates]]: each carriage does its lower line, from the front to the back.", shows: ["glyph:whistle"] },
-    { head: "Or pull the lever", text: "For 1 energy the whole train goes once more before the foes move: a [[t:highball|Highball]]. It drops burnt coal into your [[t:ash-pan|ash pan]], a [[t:cinder|Cinder]] for every carriage that worked, and it comes back when you shuffle.", shows: ["glyph:highball", "c:cinder"] },
+    { head: "End your turn", text: "What you put on the train works once, straight away. Then the foes move. As your next turn begins the whole [[t:pass|train activates]]: each carriage does its lower line, from the front to the back. So what makes Heat goes ahead of what spends it.", shows: ["glyph:flatcar", "glyph:whistle"] },
+    { head: "Or pull the lever", text: `For ${LEVER.highball} energy the whole train goes once more before the foes move: a [[t:highball|Highball]]. It leaves burnt coal in your [[t:ash-pan|ash pan]], a [[t:cinder|Cinder]] for every carriage that worked, and it comes back when you shuffle. Each one still in your hand as your turn ends burns you for ${ASH.burn}.`, shows: ["glyph:highball", "c:cinder"] },
+    { head: "Or pull it all the way", text: `For ${LEVER.highball + LEVER.wideOpen} energy the whole train catches fire: [[t:wide-open|Wide open]]. Every carriage works twice now and twice as your next turn begins, and when that turn ends the train is gone. The cards come back to your hand, but you pay to couple them again. Pull it when it wins the fight.`, shows: ["glyph:fire"] },
   ],
   hard: [
-    { head: "They want your train", text: "Foes go for the first carriage, the last, the best. Your [[t:block|Block]] guards them all.", shows: ["glyph:car-hit"] },
+    { head: "They want your train", text: "Foes go for the first carriage, the last, the best. Your [[t:block|Block]] guards them all, and you, until your next turn begins.", shows: ["glyph:car-hit"] },
     { head: "They slow you down", text: "[[t:drag|Drag]] stops your last carriages. A Highball shakes it off.", shows: ["glyph:drag"] },
     { head: "They get stronger", text: "Most hit harder with every move. A long fight is a lost one.", shows: ["glyph:grit"] },
   ],

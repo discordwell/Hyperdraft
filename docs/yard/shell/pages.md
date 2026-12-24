@@ -300,8 +300,8 @@ the whole of it the button. `words` puts the game's own drawing in place of the 
 A game's script takes five seconds and more on a poor line. The build draws the title in Node, for each size and for what a
 browser keeps, and puts it into the page (`node/early.ts`, `src/app/early.ts`). A press on any of its buttons is kept, the button
 lit, and made once the script stands. The title's letters and the script are asked for after the title itself, and the script
-starts once the title is on the screen. `display: "block"` on a `FontFace` has the title's words wait for their letters, absent
-they swap. A game does nothing for it. It loses it where its title cannot be drawn in Node, and the build says so.
+starts once the title is on the screen. `display: "block"` on a `FontFace` has its words wait for it there too; absent they swap.
+A game does nothing for all this. It loses it where its title cannot be drawn in Node, and the build says so.
 
 ## Pictures
 

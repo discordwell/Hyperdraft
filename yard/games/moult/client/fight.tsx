@@ -126,8 +126,8 @@ function Counter(props: { /** What it would be after a moult, while the moult is
 }
 
 /** A foe, or she, where the figure stands: pointing at it says what its plate says. */
-function FigureTip(props: { readonly foe: boolean; readonly name: string; readonly line: string; /** All that is on it, its own rules among that. */ readonly own: Parameters<typeof rulesOf>[0]; readonly rect: Rect }) {
-  const tip = useTip({ title: props.name, line: props.line, extra: rulesOf(props.own) });
+function FigureTip(props: { readonly foe: boolean; /** Its page in the wiki. */ readonly page?: string; readonly name: string; readonly line: string; /** All that is on it, its own rules among that. */ readonly own: Parameters<typeof rulesOf>[0]; readonly rect: Rect }) {
+  const tip = useTip({ title: props.name, line: props.line, extra: rulesOf(props.own) }, props.page === undefined ? {} : { page: props.page });
   // A tip opens over no other foe, if there is room: his figure went under the words of the one beside him (a player, 2026-12-23).
   return <span {...tip} data-tip-spare={props.foe ? "foe" : undefined} aria-hidden="true" style={at(props.rect)} />;
 }
@@ -614,14 +614,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         return (
           <div key={e.uid}>
             {runs !== null && (e.enemy as string) === OPEN && <ShellAway ahead={aheadOf(runs.shell)!} rect={shellAway(runs.shell, f)} />}
-            <FigureTip foe name={e.name} line={plate.tip ?? ""} own={toldOf(plate)} rect={bodyRect(f)} />
+            <FigureTip foe page={`e:${e.enemy}`} name={e.name} line={plate.tip ?? ""} own={toldOf(plate)} rect={bodyRect(f)} />
             <Slip f={f} rows={l.written!.get(f.id)!.rows ?? 0} phone={phone} still={o === m.obs} />
             <div data-tip-clear="" data-goes-with={enemyId(e.uid)} data-over={stands === undefined ? undefined : ""} style={{ position: "absolute", left: stands?.x ?? f.intent.x, top: stands?.foot ?? f.intent.y, transform: `scale(${stands?.scale ?? 1}) translate(-50%, -100%)`, transformOrigin: "0 0", zIndex: "var(--z-live)", display: (e.enemy as string) === SUIT ? "none" : "flex", ...(goes === null ? SIGN.stands : goes === "lit" ? { ...SIGN.lit, scale: String(most) } : SIGN.gone) }}>
               <Means plate={plate} intent={sign} name={e.name} style={{ transformOrigin: "50% 100%", ...(turned ? { scale: String(enemies.length > 1 ? Math.min(1.2, most) : 1.7), outline: "3px solid var(--focus)", outlineOffset: 3, borderRadius: 6, boxShadow: `0 0 0 ${enemies.length > 1 ? 6 : 9}px var(--paper)` } : {}) }} />
               {/* Out of the row, so that the blow that comes stands over its beast. */}
               {across !== null && goes === null && <span style={{ position: "absolute", display: "flex", ...(stands?.other === "over" ? { left: 0, bottom: stands.second } : { left: `calc(100% + ${BESIDE}px)`, bottom: 0 }), whiteSpace: "nowrap" }}><OtherBlow intent={across} soft={!bare} phone={phone} /></span>}
             </div>
-            <AtFeet plate={plate} name={name} rect={f.plate} written={l.written!.get(f.id)!} ahead={ahead} />
+            <AtFeet plate={plate} name={name} page={`e:${e.enemy}`} rect={f.plate} written={l.written!.get(f.id)!} ahead={ahead} />
             {plays.length > 0 ? plays : atOnce !== undefined && <AtOnce n={atOnce} style={{ left: f.feet.x, top: f.plate.y - 44, translate: "-50% 0", zIndex: "var(--z-live)" }} />}
           </div>
         );

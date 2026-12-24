@@ -12,7 +12,7 @@ import { game } from "../content/index.ts";
 import { startState } from "../content/starts.ts";
 import { panOf, takeCinder } from "../mechanics/ash/pan.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
-import { aimAhead, playAhead, turnAhead } from "../mechanics/train/forecast.ts";
+import { addsTo, aimAhead, playAhead, turnAhead } from "../mechanics/train/forecast.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { fightStart, trainOf } from "../players/record.ts";
@@ -70,6 +70,8 @@ describe("what the page says an end of the turn will do", () => {
     let burned = 0;
     let aims = 0;
     let plays = 0;
+    let pulls = 0;
+    let told = 0;
     for (const key of FIGHT_KEYS)
       for (let n = 0; n < 40; n++) {
         const roll = roller(7919 * (n + 1) + 104729 * (FIGHT_KEYS.indexOf(key) + 1));
@@ -127,6 +129,23 @@ describe("what the page says an end of the turn will do", () => {
           expect(JSON.stringify(s)).toBe(kept);
           const d = done(game, s, payload);
           if (hold(where, a, d)) sure++;
+          // What a pull adds to the turn only ended, on a few of them.
+          if (n < 4 && promised === null) {
+            const plain = done(game, s, "");
+            for (const lever of [":hb", ":wo"]) {
+              const pull = turnAhead(game, s, lever);
+              if (pull === null) continue;
+              const adds = addsTo(turnAhead(game, s, "")!, pull);
+              const p = done(game, s, lever);
+              for (const [k, by] of [["damage", p.damage - plain.damage], ["block", p.by.block - plain.by.block]] as const) {
+                if (adds[k].sure) expect(`${where}: ${lever} adds ${by} ${k}`).toBe(`${where}: ${lever} adds ${adds[k].n} ${k}`);
+                // An unknown card on the train may do in the end only ended what the pull would have added.
+                else if (pull.fromPile.length === 0) expect(by, `${where}: ${lever} adds ${k}, at least`).toBeGreaterThanOrEqual(adds[k].n);
+              }
+              pulls++;
+              if (adds.damage.sure) told++;
+            }
+          }
           burned += holdFire(game, where, a, d);
           turns++;
           if (payload.endsWith(":hb")) highballs++;
@@ -144,6 +163,8 @@ describe("what the page says an end of the turn will do", () => {
     expect(plays).toBeGreaterThan(500);
     expect(felled).toBeGreaterThan(50);
     expect(sure / turns).toBeGreaterThan(0.9);
+    expect(pulls).toBeGreaterThan(100);
+    expect(told / pulls).toBeGreaterThan(0.85);
   });
 });
 

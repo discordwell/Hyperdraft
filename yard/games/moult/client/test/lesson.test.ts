@@ -15,7 +15,7 @@ import { LOOK, lessonOf, startOf, withLesson } from "../lesson/engine.ts";
 import type { Ends } from "../lesson/steps.ts";
 import { STEPS, isEnd } from "../lesson/steps.ts";
 import type { Page } from "../lesson/way.ts";
-import { begin, leave } from "../lesson/way.ts";
+import { goTo } from "../lesson/way.ts";
 
 const engine = withLesson(plain);
 /** All that is seen: what End turn costs her, and how she wakes, is counted when it is asked. */
@@ -171,7 +171,7 @@ describe("the lesson", () => {
 });
 
 describe("the way to the tutorial and back", () => {
-  /** A browser nobody has played in, its player just past the opening of a new run. */
+  /** A browser with a run just begun, past its opening. */
   const clock = new ManualClock();
   function begun(): Page {
     const store = new Store({ randomSeed: () => 1, strict: true, game: client, clock, storage: memoryStore(), replayer: fakeReplayer }) as unknown as Page;
@@ -179,18 +179,19 @@ describe("the way to the tutorial and back", () => {
     store.closeIntro();
     return store;
   }
-  const saved = (store: Page): unknown => (JSON.parse(store.deviceStore()!.getItem(storageKey(client.ns, "save"))!) as { readonly state: unknown }).state;
+  const saved = (store: Page): string | null => store.deviceStore()!.getItem(storageKey(client.ns, "save"));
 
   // It opened by itself on a browser's first run until the owner had every game's title offer it (2026-12-24).
   it("does not come by itself: a first run goes from its opening to the road", () => {
     const store = begun();
-    expect([store.sessionMode(), lessonOf(store.obs() as Observation)]).toEqual(["run", null]);
+    expect([store.sessionMode(), store.inTutorial(), lessonOf(store.obs() as Observation)]).toEqual(["run", null, null]);
   });
 
   it.each([1, 2, 3, 4, 5, 6])("left at step %i, the run is the one it was", (n) => {
     const store = begun(), before = saved(store), seen = told(store.obs());
-    begin(store);
-    store.send({ kind: "start", name: startOf(n) });
+    store.openTutorial();
+    expect(lessonOf(store.obs() as Observation)!.n).toBe(1);
+    goTo(store, n);
     for (const key of right(n)[0]!.keys) {
       // The foe's turn plays out, and the page takes a moment more before it takes a press.
       clock.advance(5000);
@@ -198,9 +199,10 @@ describe("the way to the tutorial and back", () => {
       expect(store.send({ kind: "act", key: key as ActionKey })).toBe(null);
     }
     expect(isEnd(lessonOf(store.obs() as Observation)!.now)).toBe(true);
-    expect(saved(store)).toEqual(before);
-    leave(store);
-    expect(saved(store)).toEqual(before);
+    expect(saved(store)).toBe(before);
+    store.leaveTutorial();
+    expect([store.sessionMode(), store.inTutorial()]).toEqual(["run", null]);
+    expect(saved(store)).toBe(before);
     expect(told(store.obs())).toEqual(seen);
     expect(store.past.last).toEqual([]);
   });
@@ -208,8 +210,8 @@ describe("the way to the tutorial and back", () => {
   it("goes back to the title when it was begun there, and the run still waits", () => {
     const store = begun(), before = saved(store);
     store.send({ kind: "title" });
-    begin(store);
-    leave(store);
+    store.openTutorial();
+    store.leaveTutorial();
     expect([store.sessionMode(), store.getSnapshot().shell.screen, saved(store)]).toEqual([null, "title", before]);
   });
 });

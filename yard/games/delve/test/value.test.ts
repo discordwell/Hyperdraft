@@ -82,16 +82,9 @@ describe("the course's value: its state in HP at a search's leaf", () => {
     expect(orePrice(fixture, big, "fell")).toBeLessThan(orePrice(fixture, small, "fell"));
   });
 
-  // 2026-12-24: the meadow's dark hides a move and nothing more, so a light there no longer pays for a block by itself.
-  it("on the Fell a standing Lampstone is worth the move it shows, of a wolf in the dark and not of the one in front, and less than the block it holds", () => {
-    const at = (key: string, lit = false) => {
-      const s = edit(fightOf(key, ["lamp", ...BRACES]), (_es, c) => void (lit && Object.assign(c, { litAlways: true })));
-      return value(edit(s, (es, c) => raise(es, c, deckOf(s, "lamp")[0]!, 0))) - value(s);
-    };
-    // Where every foe is lit already it shows nothing.
-    expect(at("pack")).toBeGreaterThan(at("pack", true));
-    expect(at("wolf")).toBeCloseTo(at("wolf", true), 9);
-    expect(at("pack")).toBeLessThan(0);
+  it("on the Fell a standing Lampstone is worth more than the block it holds, against a wolf in the dark", () => {
+    const s = fightOf("pack", ["lamp", ...BRACES]);
+    expect(value(edit(s, (es, c) => raise(es, c, deckOf(s, "lamp")[0]!, 0)))).toBeGreaterThan(0);
   });
 
   it("what stands is priced over six Works at most: a spike against the Great Tor is worth the same at ten times its health", () => {
@@ -760,7 +753,7 @@ describe("what stands beside the course at the leaf: it yields at every Work and
     const planted = await plantedLeaf(fixture, BESIDE_WORTH_NOTHING, BESIDE_LIGHT_NOTHING);
     expect(laid(planted, lampOrChisel(planted))).toEqual(["chisel"]);
     const v = await plantedValue(BESIDE_WORTH_NOTHING, BESIDE_LIGHT_NOTHING);
-    expect(lampStanding(true, v)).toBeLessThan(lampStanding(true));
+    expect(lampStanding(true, v)).toBeLessThan(lampStanding(false, v));
   });
 
   it("break: a thing beside the course billed a block it does not hold, caught by its value beside no more than on a block", async () => {

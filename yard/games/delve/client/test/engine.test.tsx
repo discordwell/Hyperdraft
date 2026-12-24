@@ -280,8 +280,7 @@ describe("the names a player hears", () => {
   // T7 r1 fixer, 2026-12-09 (the verifier's finding 2): the protocol's words come back capitalised ("Let the day pass",
   // "Follow The Bread Store"), so a lower-case pattern never met them. The words are matched in any case, and a lead is
   // named by its title alone.
-  // As asked, 2026-12-24, a raised card's name has a + behind it for each raise, here as on its face.
-  const FIRST_GAME = /#\d|\w\+\d|\[|let the day pass|^follow /i;
+  const FIRST_GAME = /#\d|\w\+|\[|let the day pass|^follow /i;
 
   it("names every action of a run with no card number, tier mark or key", () => {
     const names = new Set<string>();

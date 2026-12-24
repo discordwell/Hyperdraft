@@ -83,9 +83,6 @@ function saidByItsFace(e: El): boolean {
   return false;
 }
 
-/** A tray in the Shop: each thing on it and its price say their own words (as asked, 2026-12-24), so the button round them says none, and has its name for a reader. */
-const saidByItsParts = (e: El): boolean => (e.attrs["data-control"] ?? "").startsWith("tray-") && e.kids.length > 0 && e.kids.every((row) => tipped(row) || (row.kids.length > 0 && row.kids.every(tipped)) || row.kids.some((x) => "data-buy" in x.attrs));
-
 /** How a sentence names a control. */
 const nameOf = (e: El): string => e.attrs["data-control"] ?? e.attrs["data-action-key"] ?? e.attrs["aria-label"] ?? e.text.trim().slice(0, 30);
 
@@ -144,7 +141,7 @@ describe("every control this client draws", () => {
       for (const [w, h] of SIZE_GRID) {
         for (const e of elements(rendered(store, w, h)).filter(isControl)) {
           read++;
-          if (!anchorsTip(e) && !saidInAList(e) && !saidByItsFace(e) && !saidByItsParts(e)) bare.push(`${f.id} at ${w}x${h}: ${nameOf(e)}`);
+          if (!anchorsTip(e) && !saidInAList(e) && !saidByItsFace(e)) bare.push(`${f.id} at ${w}x${h}: ${nameOf(e)}`);
         }
       }
     }
