@@ -7,14 +7,14 @@ import { subjectOf } from "../../skin/cast.ts";
 import { cornerRoom } from "../frame.ts";
 import type { StrikeRef } from "../shape.tsx";
 import type { Board, Fish, Hunter, Kin, Lane, Ghost } from "./board.ts";
-import type { Measure, Pt, Way } from "./measure.ts";
+import type { Measure, Pt, Tall, Way } from "./measure.ts";
 import { TOP, along, clamp, inZone, lerp, letter, plateH, plateWide, ruleLetter, lifeBox, lifeLeft, reachX, stagesAt, swimway } from "./measure.ts";
 import { slotsBox, slotsEnd } from "./ink/skin-arms.ts";
 import { hangsAt } from "./parts.ts";
 import { plateOf } from "./own.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Size } from "./size.ts";
-import { sizeOf } from "./size.ts";
+import { RESTS, eyeAt, highOf, sizeOf } from "./size.ts";
 
 /** Where the player let a fish go: in the attack zone (0 to 1 across and down), on a side of the food, and when (the newest keeps its place). */
 export type Spot = { readonly x: number; readonly y: number; readonly side: 1 | -1; readonly at: number };
@@ -32,7 +32,8 @@ export const carried = (k: Pick<Kin, "art">): boolean => animal(k.art) === "spon
 /** Kin that wave their arms, and have them a size bigger with every wave (skin/pool/hunters_bottom.ts). */
 export const waves = (k: Pick<Kin, "art">): boolean => animal(k.art) === "waver";
 /** Its two of its last legs, turned up over it like hooks: what they hold lies on its back. */
-export const backOf = (m: Measure): Pt => ({ x: m.hunter.x + 24, y: m.hunter.y - (m.phone ? 60 : 68) });
+export const backOf = (m: Measure): Pt => ({ x: m.hunter.x + 24, y: m.hunter.y - (m.phone ? 60 : ONBACK) });
+const ONBACK = 68;
 
 type Homed = Pick<Kin, "uid" | "does" | "tapped" | "art" | "then"> & { readonly view: Pick<Kin["view"], "growth"> };
 /**
@@ -452,7 +453,7 @@ export const falls = (k: { readonly art: string }): boolean => animal(k.art) ===
 /** One whose sword is the longest thing in the water: he lies back, so that all of it is seen, and it points along the strike it makes. */
 export const levels = (h: Pick<Hunter, "art"> | null): boolean => h !== null && animal(h.art) === "broadbill";
 /** How far back he lies, and how much his sword dips toward Maren. */
-const LEVELLED = { back: 78, rot: -0.27 } as const;
+const LEVELLED = { back: 78, low: 20, rot: -0.27 } as const;
 /** Those that lie further in than where a hunter's middle is: a long one, or one with others hanging under it, to be seen whole. */
 const IN_BY: Readonly<Record<string, number>> = { war_sail: 96, fire_body: 96, flasher: 24 };
 /** Where the point of his sword is as he lies there, and how it is turned. */
@@ -463,14 +464,29 @@ export function swordAt(b: Pick<Board, "hunter">, m: Measure): Pt & { readonly r
   return { x: lair.x - half * Math.cos(rot), y: lair.y - half * Math.sin(rot), rot };
 }
 
+/** How far in from where a hunter's middle is this one's lies, and how it is turned there. */
+const liesIn = (h: Pick<Hunter, "art">): { readonly by: number; readonly rot: number } => (levels(h) ? { by: LEVELLED.back, rot: LEVELLED.rot } : { by: trails(h) ? AHEAD : (IN_BY[animal(h.art)] ?? 0), rot: RESTS });
+/** Those that hold their head up have no eye that their drawing knows of: all of the head is their face. */
+const HEADS_UP: readonly string[] = ["sea_lion", "hooded_seal"];
+/** How high whoever hunts here comes over where it lies, for the signs over it (measure.ts): with what it carries on its back. */
+export function tallOf(h: Pick<Hunter, "art" | "boss"> | null | undefined): Tall | undefined {
+  if (h === null || h === undefined) return undefined;
+  const size = sizeOf(h.art, h.boss ? "boss" : "hunter");
+  const { by, rot } = liesIn(h);
+  const back = animal(h.art) === "carrier_crab" ? ONBACK + highOf("sponge", kinSize({ art: "sponge" }).h, 0) : 0;
+  const eye = eyeAt(h.art);
+  const face = HEADS_UP.includes(animal(h.art)) ? highOf(h.art, size.h, rot) : eye === null ? 0 : eye.x * size.w * Math.sin(rot) + (2.2 * eye.r - eye.y * Math.cos(rot)) * size.h;
+  const low = levels(h) ? LEVELLED.low : 0;
+  return { top: (from) => Math.max(highOf(h.art, size.h, rot, from + by), back) - low, face: face - low, phone: h.boss ? 92 : 80 };
+}
+
 /** Where the hunter is this turn. */
 export function den(b: Pick<Board, "hunter">, m: Measure): Pt {
   const h = b.hunter;
-  if (atTheTop(h)) return { x: m.hunter.x, y: cornerRoom(m.phone).foot / m.k + hunterSize(b).h * 0.5 - 4 };
-  if (trails(h)) return { x: m.hunter.x - AHEAD, y: m.hunter.y };
-  if (levels(h)) return { x: m.hunter.x - LEVELLED.back, y: m.hunter.y + 20 };
+  if (atTheTop(h)) return { x: m.hunter.x, y: m.phone ? m.roof.y + hunterSize(b).h * 0.5 - 4 : m.hunter.y };
   // Only its back is seen there, dark along the foot of the water.
-  return isUnder(h) ? { x: m.hunter.x, y: m.H - hunterSize(b).h * 0.62 } : { x: m.hunter.x - (h === null ? 0 : (IN_BY[animal(h.art)] ?? 0)), y: m.hunter.y };
+  if (isUnder(h)) return { x: m.hunter.x, y: m.H - hunterSize(b).h * 0.62 };
+  return h === null ? m.hunter : { x: m.hunter.x - liesIn(h).by, y: m.hunter.y + (levels(h) ? LEVELLED.low : 0) };
 }
 
 /** What the water still shows of one that has dived, its back along the foot of it: its middle, and how large that is. */

@@ -10,12 +10,13 @@ import { Water } from "../../test/helpers/water.ts";
 import { cues } from "../beats.tsx";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
-import { cast3d } from "../board/cast.ts";
+import { cast3d, eyeMark } from "../board/cast.ts";
 import { figuresNow } from "../board/draw.ts";
 import type { Measure } from "../board/measure.ts";
 import { measureOf } from "../board/measure.ts";
 import { Scene } from "../board/scene.ts";
-import { tallOf } from "../board/size.ts";
+import { eyeAt } from "../board/size.ts";
+import { tallOf } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import { cornerRoom } from "../frame.ts";
 import type { FallPayload, Model, PgState, Shape } from "../shape.tsx";
@@ -63,9 +64,16 @@ function look(s: Scene, m: Measure, phone: boolean, cast: ReturnType<typeof cast
       }
     });
     const a = s.actor(x.id as never);
+    const push = m.H / 2 - (g as T.Object3D).position.y / unit - x.y;
+    if (push > 0.5) tell(`${x.id} PUSH`, push * m.k, x.x * m.k, x.y * m.k, 0, `c${x.motion.coil.toFixed(2)} s${x.motion.strike.toFixed(2)} r${x.motion.recoil.toFixed(2)} n${x.motion.n?.toFixed(2)} h${Math.round(x.h)} rot ${x.rot.toFixed(2)}${a?.end != null ? " END" : ""}`);
     tell(x.id, foot - low, at, ay, top, `rot ${x.rot.toFixed(2)} c${x.motion.coil.toFixed(2)} s${x.motion.strike.toFixed(2)} r${x.motion.recoil.toFixed(2)} k${x.motion.sink.toFixed(2)} l${x.motion.leave.toFixed(2)} h${Math.round(x.h)} dx${a === undefined ? "?" : Math.round(x.x - m.hunter.x)} dy${a === undefined ? "?" : Math.round(x.y - m.hunter.y)}${a?.end != null ? " END" : ""}`);
   };
   cast.draw(list, m);
+  for (const x of list) {
+    const eye = cast.marks().get(eyeMark(x.id)), r = (eyeAt(x.art)?.r ?? 0) * x.h;
+    if (!x.id.startsWith("e") || eye === undefined || eye.x + r < m.roof.x) continue;
+    tell(`${x.id} FACE`, foot - (eye.y - r) * m.k, eye.x * m.k, eye.y * m.k, 0, "");
+  }
 }
 
 describe("clear", () => {
@@ -84,7 +92,7 @@ describe("clear", () => {
         if (was === null) break;
         const u = measureOf(layoutFor(m, box)!.stage, phone, tallOf(was.hunter));
         const say = (what: string) => (id: string, over: number, x: number, y: number, top: number, how: string): void => {
-          const name = `${id === was.hunter?.fig ? "HUNTER" : "kin"} ${what}`;
+          const name = `${id === was.hunter?.fig ? "HUNTER" : id.endsWith("FACE") ? "face" : id.endsWith("PUSH") ? "push" : "kin"} ${what}`;
           const had = worst.get(name);
           if (had === undefined || had.over < over) worst.set(name, { over, at: 0, who: id, what: `t${turn} top ${Math.round(top)} ${how}`, x, y });
         };
@@ -107,12 +115,11 @@ describe("clear", () => {
         if (b0 === null) break;
         s.set(b0);
         let next = 0;
-        const beat = { now: "" };
         for (let at = 0; at <= total; at += 33) {
           for (; next < laid.length && laid[next]!.at <= at; next++) {
             const q = shown(laid[next]!.view);
             if (q !== null) s.set(q);
-            for (const b of laid[next]!.beats) { beat.now = (b as { what?: string }).what ?? b.t ?? ""; s.play(b, laid[next]!.dur / 1000); }
+            for (const b of laid[next]!.beats) { s.play(b, laid[next]!.dur / 1000); }
           }
           s.step(0.033);
           look(s, u, phone, cast, box.size.w, say("turn"));

@@ -31,6 +31,8 @@ export type Measure = {
   readonly marenBar: Pt;
   readonly hunter: Pt;
   readonly hunterBar: Pt;
+  /** Where the run's signs begin across the water, and how far down it they come: nothing of a hunter lies past the one and over the other. */
+  readonly roof: Pt;
   /** By how much he and his life lie lower than the water alone would have them, for the run's signs over him. */
   readonly low: number;
   readonly zone: { readonly l: number; readonly t: number; readonly r: number; readonly b: number; readonly cx: number; readonly cy: number };
@@ -52,15 +54,23 @@ export type Measure = {
 };
 
 /**
- * How far under the run's four signs (client/corner.tsx) the middle of a hunter is at the least, and of a boss, in units: half
- * of what the highest is. On a phone the water has no room for that, and the back or the fin of the highest goes under them,
- * but not the head of a boss who holds it up: no sign lies over a face.
+ * Nothing of a hunter lies under the run's four signs (client/corner.tsx), whatever it does; on a phone the water has no room
+ * for that, and only its face does not. `clear`: how far under them the highest of it stays, in units. `slope`: before their
+ * row it may come up, by so much for each unit it is further off, so that nothing jumps as it swims in under them.
  */
-const HALF = { desk: { hunter: 106, boss: 150, upright: 150 }, phone: { hunter: 88, boss: 100, upright: 146 } } as const;
-export type Tall = keyof (typeof HALF)["desk"];
+export const ROOF = { clear: 8, slope: 1.2 } as const;
+/** How high whoever hunts here comes over its own middle (stand.ts `tallOf`), in units: what of it is past `from` across from there, and its face. `phone`: on a phone it lies no lower than this for the signs, but for its face. */
+export type Tall = { readonly top: (from: number) => number; readonly face: number; readonly phone: number };
+const NOBODY: Tall = { top: () => 98, face: 0, phone: 80 };
 
-/** `tall`: how high whoever hunts here stands (size.ts `tallOf`): he and his life lie lower for it. */
-export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean, tall: Tall = "hunter"): Measure {
+/** How far down a hunter lies at the least, as many times as large as it was, for the signs over it. */
+export function lowest(m: Pick<Measure, "roof" | "phone" | "W">, tall: Tall, s = 1): number {
+  const top = s * tall.top((m.roof.x - (m.W - 236)) / s);
+  return m.roof.y + ROOF.clear + (m.phone ? Math.max(s * tall.face, Math.min(top, tall.phone)) : top);
+}
+
+/** `tall`: how high whoever hunts here comes: he and his life lie lower for it. */
+export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean, tall: Tall = NOBODY): Measure {
   const k = Math.max(0.05, Math.min(stage.w / LEAST.w, stage.h / LEAST.h));
   const W = stage.w / k;
   const H = stage.h / k;
@@ -71,7 +81,9 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean, tall: Ta
   const left = lineW(phone) / k;
   const wide = left + 2 * col;
   const front = W - 498;
-  const hunter = { x: W - 236, y: Math.max(y(158), cornerRoom(phone).foot / k + HALF[phone ? "phone" : "desk"][tall]) };
+  const corner = cornerRoom(phone);
+  const roof = { x: W - corner.wide / k, y: corner.foot / k };
+  const hunter = { x: W - 236, y: Math.max(y(158), lowest({ roof, phone, W }, tall)) };
   const l = wide + 10;
   const zone = { l, t: y(24), r: Math.min(l + (phone ? 744 : 614), front - 200), b: y(262) };
   const life = Math.max(320 * k, letterOf(k, 27, 15) * 9.4) / 2 / k;
@@ -80,7 +92,7 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean, tall: Ta
     k, W, H, phone, y, col, left,
     maren: { x: wide + 134, y: y(396) },
     marenBar: { x: wide + 8 + life, y: y(534) },
-    hunter,
+    hunter, roof,
     hunterBar: { x: W - 200, y: y(292) + hunter.y - y(158) },
     low: hunter.y - y(158),
     zone: { ...zone, cx: (zone.l + zone.r) / 2, cy: (zone.t + zone.b) / 2 },

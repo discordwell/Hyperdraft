@@ -15,7 +15,7 @@ import { flashOf, laidAt } from "./end.ts";
 import { goesFor } from "./gloves.ts";
 import type { Pt, Way } from "./measure.ts";
 import type { Out } from "./limbs.ts";
-import { TAU, along, clamp, lerp, smooth, swimway, wayThrough } from "./measure.ts";
+import { ROOF, TAU, along, clamp, lerp, smooth, swimway, wayThrough } from "./measure.ts";
 import { goneBy } from "./onward.ts";
 import { IN_INK, blinded, eyeOn, flash, ghost, out, pooled, scald, veil } from "./skin-cloud.ts";
 import type { Deed, G } from "./skin-paint.ts";
@@ -73,6 +73,8 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     // Whoever has been bitten hollow is that much paler, for as long as it lives.
     pale: Math.max(end?.pale ?? 0, a.end === null ? (a.flash > 0.04 ? 1 + 0.96 * clamp(a.flash) : 0) : 2 * flashOf(a.end, clock), 0.86 * clamp(a.dead), 0.72 * clamp(a.wan), a.side === "hers" && a.id !== FIG.hero ? 0.1 * Math.min(5, s.holes.get(a.id) ?? 0) : 0),
     ...(limb === null ? {} : { limb }),
+    // On a phone there is no room for all of it, and its face alone keeps out from under the signs.
+    ...(a.side === "hunt" ? { under: { x: s.m.roof.x, y: s.m.roof.y + ROOF.clear / 2, face: s.m.phone } } : {}),
     glass: clamp(a.glass),
     // Where Maren falls the light is hers alone.
     dark: clamp(Math.max(a.haunt, a.id === FIG.hero ? 0 : (a.side === "hers" ? 0.5 : 0.86) * s.down)),
