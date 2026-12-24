@@ -486,6 +486,8 @@ export class Stage {
   /** When the board last became another one. */
   private shifted = 0;
   private stowing: ReadonlySet<string> = new Set();
+  /** The hand whose act was just taken back by itself, and which act of the page that was. */
+  private turned: { readonly hand: string; readonly n: number } | null = null;
   /** The containers she had as this fight began, or as she set out if those were more. */
   private cargo = 0;
   show(s: Shown): void {
@@ -525,7 +527,7 @@ export class Stage {
     } else {
       // Taken back before its first picture, it never begins: nothing is waited for, and on a slow machine that was a dead fight of many seconds (2026-12-22).
       const undone = (s.played?.n ?? 0) < this.played || takes !== null;
-      this.played = s.played?.n ?? 0;
+      this.played = s.played?.n ?? 0; if (takes !== null) this.turned = { hand: takes.hand, n: this.played };
       if (this.left !== null && this.left.n > this.played) this.left = null;
       if (undone) { this.givers.clear(); this.given.clear(); this.o.say({ t: "undone" }); }
       if (undone || (s.see !== was.see && (this.playing === null || s.clock() === null))) this.settle(s, undone);
@@ -2520,11 +2522,12 @@ export class Stage {
   /** The hands whose act goes back with what is aimed at: paler, each with the sign of it, for as long as nobody has let go (asked for so, 2026-12-24). */
   private goBack: ReadonlySet<string> = new Set();
   private goingBack(v: Fight): ReadonlySet<string> { const it = this.busy ? null : takesBack(this.aimed), back = it === null ? null : this.backFor(it.hand); return new Set(back === null ? [] : [...back.goes, ...(it?.instead === "" ? [back.hand] : [])].filter((id) => handOf(v, id) !== undefined)); }
-  /** A closed ring round the number of each of the fewest free hands that fill the ring of the ship which is pointed at, or which a hand is held over: that hand is counted then, and those that are still missing are marked (asked for so, 2026-12-24). */
-  private fills(t: CanvasRenderingContext2D, v: Fight): void {
+  /** A light behind each of the fewest free hands that fill the ring of the ship which is pointed at, or which a hand is held over: that hand is counted then, and those that are still missing are marked (asked for so, 2026-12-24). */
+  private fills(v: Fight): void {
     const aim = this.grab === null ? null : this.over(), ship = this.busy || !this.iconic || leads() ? undefined : this.grab === null ? foeOf(v, this.hot) : aim?.verb === "grab" || aim?.verb === "move" ? foeOf(v, aim.to) : undefined; if (ship === undefined) return;
-    const z = this.z, hands = enough(this.o.rules, this.grab === null ? (this.shown as Shown).see : (this.outlook?.then ?? (this.shown as Shown).see), ship.id), them = hands.flatMap((id) => { const a = handOf(v, id); return a === undefined || a.on !== null || this.drags(id) ? [] : [a]; }); if (them.length < hands.length) return;
-    t.save(); for (const a of them) { const p = this.onWrist(a) ?? this.p(a.id), ring = (wide: number, color: string): void => { t.strokeStyle = color; t.lineWidth = wide; t.beginPath(); t.arc(p.x, p.y, this.phone ? 13 : 27 * z, 0, 7); t.stroke(); }, wide = this.phone ? 2.4 : 5 * z; ring(2 * wide, "rgba(4,6,10,.62)"); ring(wide, C.flesh); } t.restore();
+    const hands = enough(this.o.rules, this.grab === null ? (this.shown as Shown).see : (this.outlook?.then ?? (this.shown as Shown).see), ship.id), them = hands.flatMap((id) => { const a = handOf(v, id); return a === undefined || a.on !== null || this.drags(id) ? [] : [a]; }); if (them.length < hands.length) return;
+    // It falls on all of the hand and past its outline: a ring round its number was read as what catches a ship (asked for so, 2026-12-24).
+    const g = this.g, r = 118 * this.z; for (const a of them) { const p = this.p(a.id), light = g.createRadialGradient(0, 0, 0, 0, 0, r); for (const [at, much] of [[0, 0.44], [0.3, 0.34], [0.55, 0.17], [0.78, 0.05], [1, 0]] as const) light.addColorStop(at, `rgba(255,222,150,${much})`); g.save(); g.globalAlpha = this.come(a.id); g.translate(p.x, p.y + 14 * this.z); g.scale(this.o.rules.places(a) > 1 ? 1.35 : 1, 1); g.fillStyle = light; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.restore(); }
   }
   /** The sign at each hand that goes back, and at the one that is pointed at and could (asked for so, 2026-12-24). */
   private signsBack(t: CanvasRenderingContext2D, v: Fight): void {
@@ -3337,7 +3340,7 @@ export class Stage {
     });
     // One that works or is on its way says its name beside its number, off all that is read there, and over the other hands.
     for (const a of atWork) this.namedAtWork(t, v, a, read);
-    this.signsBack(t, v); this.fills(t, v);
+    this.signsBack(t, v); this.fills(v);
   }
   private namedAtWork(t: CanvasRenderingContext2D, v: Fight, a: Hand, read: readonly Mark[]): void {
     const { z } = this, s = this.palm(a.id), p = this.drags(a.id) ? (this.own ?? this.p(a.id)) : (this.onWrist(a) ?? this.p(a.id)), name = this.name(a, this.phone ? SAYS : SAYS * z), high = (name.lines.length - 1) * name.px;
@@ -3438,7 +3441,7 @@ export class Stage {
     if (this.busy || this.legible < 1 || this.cleared !== null || s.see.over !== null) { this.o.note(null); this.lesson = null; return; }
     if (this.refusal !== null) { this.speak(v, this.refusal); return; }
     // The line about what is new. It goes for good when it is pressed away, or when what it is about has passed.
-    const now = line(v, this.o.rules, this.grab?.id ?? null, new Map([...this.dropped].flatMap(([id, { what, turn }]) => (turn === v.turn ? [[id, what] as const] : []))), crates(v) < this.cargo, s.act);
+    const now = line(v, this.o.rules, this.grab?.id ?? null, new Map([...this.dropped].flatMap(([id, { what, turn }]) => (turn === v.turn ? [[id, what] as const] : []))), crates(v) < this.cargo, s.act, this.turned?.n === this.played ? this.turned.hand : null);
     if (this.said !== null && this.grab === null && !stays(this.said, now, v.turn)) { learnt(this.said.what); this.said = null; }
     this.said = this.said !== null ? asNow(this.said, now) : now === null || known(now.what) ? null : { ...now, turn: null };
     // Beside a piece that is still under way it would run along.

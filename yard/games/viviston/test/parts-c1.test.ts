@@ -469,7 +469,7 @@ describe("taken uncommons", () => {
     expect(s.foes.map((f) => f.max - f.hull)).toEqual([7, 0, 7]);
   });
   it("Long Lance: a ship it holds is thrown as by any hand, at one ship, and not in the turn of the grab", () => {
-    const s = press(board({ hand: ["longNose"], foes: [{ pull: 2, hull: 30 }, {}, {}] }), "grab:a0:f1");
+    const s = press(board({ hand: ["longNose"], foes: [{ pull: 1, hull: 30 }, {}, {}] }), "grab:a0:f1");
     expect(allowed(s, "throw:f1:f2")).toBe(false);
     expect(hulls(press(s, "end", "throw:f1:f2"))).toEqual([100 - (30 - TAKEN.longNose.grip), 100]);
   });
