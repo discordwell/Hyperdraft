@@ -3,7 +3,6 @@
 // skin's stylesheet, so the title that stands before the script has it too. Colours are the skin's, by name.
 
 import { CORNER_KEY } from "../../../packages/shell/src/app/corner.ts";
-import { DESK_EDGE, UNDER_SIGN, marginOf } from "./margins.ts";
 import { CURVE } from "./pace.ts";
 import { DRAWER } from "./shape.tsx";
 import { STICKERS } from "./stickers.ts";
@@ -197,12 +196,14 @@ ${OVER}:active { transform: translateY(2px); }
 [data-region="fight"] .plate { border-color: transparent; background: none; }
 [data-region="fight"] .plate > button { background: none !important; }
 [data-region="fight"] [data-aimed] .plate > button { background: color-mix(in srgb, var(--hot) 16%, transparent) !important; }
-/* The lesson's words hang under the place's sign on her side of a desk and end before the foes begin: a tall man's signs stand at the page's top. */
-[data-region="lesson"][data-form="desk"] { top: ${UNDER_SIGN}px; left: ${DESK_EDGE}; transform: none; max-width: 41%; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 4px 6px 8px 16px; }
-[data-region="lesson"][data-form="desk"] > p { order: 1; flex: 1 0 100%; }
-/* On a phone too they stand on her side, beside what the foes will do, in one row; the last step's stand low, by the shell. */
-[data-region="lesson"][data-form="phone"]:not([data-low]) { left: ${marginOf(0, true)}px; transform: none; max-width: calc(48% - ${marginOf(0, true)}px); }
-[data-region="lesson"][data-form="phone"]:not([data-low]) > span { flex-direction: column; align-items: flex-start; gap: 0; }
+/* The lesson's words stand where neither she nor what they speak of is, at every step (two eyes, 2026-12-24: over her they hid the trick they asked for).
+   On a desk that is the wall under her, between her health and the first foe's: from the stone's edge (table.tsx \`LINES.stone\`) to the tray. */
+[data-region="lesson"][data-form="desk"] { top: 60%; left: 22.5%; transform: none; max-width: 22%; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 4px 6px 6px 14px; }
+/* On a phone the wall has no room for them: they hang from the page's top beside her, before the foes begin. */
+[data-region="lesson"][data-form="phone"]:not([data-low][data-waits]) { left: 23%; transform: none; max-width: 25%; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; padding: 0 4px 5px 10px; }
+[data-region="lesson"]:is([data-form="desk"], :not([data-low][data-waits])) > p { order: 1; flex: 1 0 100%; }
+/* The step that asks her to read the place's sentence, which hangs over both, has them on her tray, whose cards are still to come. */
+[data-region="lesson"][data-form="desk"][data-low][data-waits] { top: auto; bottom: 8%; max-width: 41%; }
 /* While a card is up the stage is one place to play it (fight.tsx StageTake), her words over it too: a thumb beside SKIP ended the lesson (played by thumb, 2026-12-24). Once a step is played its one button goes on, with no SKIP under the same thumb. */
 body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] { pointer-events: none; }
 body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] button { opacity: 0.4; }
