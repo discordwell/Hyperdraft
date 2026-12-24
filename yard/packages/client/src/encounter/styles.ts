@@ -25,13 +25,17 @@ export const ENCOUNTER_CSS = `
 button.enc-block { position: absolute; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; background-size: 102.5% auto; background-repeat: no-repeat; container-type: size; }
 button.enc-block:hover { filter: none; translate: 0 -2px; }
 button.enc-loose { position: absolute; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; display: grid; place-items: center; font-family: var(--font-display); color: var(--slip-ink); line-height: 1; }
-button.enc-loose[data-pile-count="0"] { visibility: hidden; }
+button.enc-loose[data-pile-count="0"]:not([data-face-up]) { visibility: hidden; }
 button.enc-loose > i { position: absolute; inset: 0; background: var(--slip); border: 2px solid var(--sym-lit-ink); border-radius: 5px; box-shadow: 2px 3px 0 color-mix(in srgb, var(--paper-shade) 40%, transparent); }
 button.enc-loose > i:nth-of-type(1) { rotate: -13deg; translate: -5px 3px; }
 button.enc-loose > i:nth-of-type(2) { rotate: 9deg; translate: 3px 2px; }
 button.enc-loose > i:nth-of-type(3) { rotate: -3deg; }
 button.enc-loose > span { position: relative; display: grid; justify-items: center; gap: 1px; --cut: var(--slip); }
 button.enc-loose:hover > i { background: var(--slip-lit); }
+/* The card played last, face up on the pile while the next press closes the case: turned over as it comes to lie there. */
+button.enc-loose > .enc-played-last { position: absolute; right: -4px; bottom: -2px; z-index: 1; rotate: 3deg; text-align: left; font-weight: inherit; animation: enc-turns-up calc(200ms * var(--pace)) cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+@keyframes enc-turns-up { from { scale: 0 1; } }
+button.enc-loose > span[data-under] { position: absolute; right: -8px; bottom: -8px; z-index: 2; }
 /* A case no lead card named: its name over the first frame as the hand is dealt (BUILD-WORDS W3), on a band of ink
    across the stage so it reads on any picture. A cut in and a cut out, as every hover here is. */
 .case-name { display: flex; justify-content: center; z-index: var(--z-flight); }
@@ -276,7 +280,7 @@ button.enc-block { --tick: 1.05; }
 .enc-optional:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
 .enc-optional[data-control] .enc-pay { border-radius: calc(5 * var(--u)); padding-right: calc(5 * var(--u)); }
 /* The next press closes the case without it: struck through, its pay too. */
-.enc-optional[data-leaves="true"]::after { content: ""; position: absolute; inset: calc(-2 * var(--u)); border-radius: inherit; pointer-events: none; z-index: 1; background: linear-gradient(to top right, transparent calc(50% - 2.5px), var(--chip-harm-rim) calc(50% - 2.5px) calc(50% + 2.5px), transparent calc(50% + 2.5px)); }
+.enc-optional[data-leaves="true"]::after { content: ""; position: absolute; inset: calc(-2 * var(--u)); border-radius: inherit; pointer-events: none; z-index: 1; background: linear-gradient(to top right, transparent calc(50% - 2.5px), var(--chip-harm) calc(50% - 2.5px) calc(50% + 2.5px), transparent calc(50% + 2.5px)); }
 .enc-optional[data-leaves="true"] .enc-tile, .enc-optional[data-leaves="true"] .enc-pay { opacity: 0.6; }
 .enc-optional[data-fills="true"] .enc-pay { background: var(--step-done); }
 .enc-optional[data-fills="true"] .enc-reward { color: var(--on-step-done); --cut: var(--step-done); }

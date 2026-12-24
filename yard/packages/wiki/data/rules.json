@@ -192,6 +192,7 @@
         175,
         96,
         97,
+        198,
         98,
         99,
         100,
@@ -1130,10 +1131,12 @@
     {
       "n": 95,
       "section": "2.10",
-      "text": "An encounter starts in this order: the opening line, if any, is said; your deck is shuffled to form your draw pile; your Drunk, Block and statuses are cleared; start-of-encounter effects happen in the order you got them; every enemy and the Scene show their first intents; and your first turn starts.",
+      "text": "An encounter starts in this order: the opening line, if any, is said; your deck is shuffled to form your draw pile; the card that comes along is in your hand (rule 198); your Drunk, Block and statuses are cleared; start-of-encounter effects happen in the order you got them; every enemy and the Scene show their first intents; and your first turn starts.",
       "order": true,
       "terms": [],
-      "cites": []
+      "cites": [
+        198
+      ]
     },
     {
       "n": 96,
@@ -2056,6 +2059,16 @@
       "text": "With Captain Royce, the Ragman, the Professor, Victor and Soldier Dace, once every other step is full, any symbol goes on the man's own step too. Each is worth 6 of his health, so what you put there and what you hit add up. His Block, and whoever stands before him, make no difference to it.",
       "order": false,
       "terms": [],
+      "cites": []
+    },
+    {
+      "n": 198,
+      "section": "2.10",
+      "text": "**The last card comes along:** the last card of your deck that you play before a case closes is in your hand as the next case begins, beside the cards you draw. It costs nothing, and stays there until you use it. Spending a card is not playing it, and a favor does not count. If the card has left your deck by then, nothing comes.",
+      "order": false,
+      "terms": [
+        "The last card comes along"
+      ],
       "cites": []
     }
   ]

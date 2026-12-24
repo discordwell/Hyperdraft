@@ -182,6 +182,8 @@ export type EncounterLayout = {
   readonly leftColumn: Rect;
   readonly hand: Rect;
   readonly handCards: readonly Rect[];
+  /** The left end of the hand, where the card that comes along to the next case lies once this one is closed. */
+  readonly along: Rect;
   /** How high a card under the pointer stands: under his health, whether it stood up before or lay low. */
   readonly raisedTop: number;
   /** And how wide it is there. */
@@ -856,6 +858,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     leftColumn,
     hand,
     handCards,
+    along: handCardRects(hand, lowY, card, 1)[0]!,
     raisedTop: risesTo - 6,
     raisedW: handRow(hand, card, c.hand).raised,
     card,
