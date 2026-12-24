@@ -14,7 +14,7 @@ import { FORMER } from "./former.ts";
 import { BEGIN_MORE, MANY, WORDS } from "./fight.ts";
 import { QUESTIONS } from "./questions.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "./rulings.ts";
-import { ACT_NAMES, BERTH, STOP_NAMES, TITLE, actsOf, besideLast, book, calledBy, exactOf, nameOf, sheetOf, signalName, tongue } from "./source.ts";
+import { ACT_NAMES, BERTH, STOP_NAMES, TITLE, actsOf, besideLast, book, calledBy, exactOf, hardSheetOf, nameOf, sheetOf, signalName, tongue } from "./source.ts";
 import { STORIES } from "./signals.ts";
 import type { Rule, Shelf } from "./words.ts";
 import { BEGINS, FOLLOWS_SAY, HANDS_BY, PARTS_SAY, RULES, SHIPS_SAY, STOPS_SAY, STOP_LINES } from "./words.ts";
@@ -90,11 +90,13 @@ export const onlyWith = (foe: string): readonly string[] => {
 export const holdsBack = (foe: string): "all" | "turns" | null => (besideLast(foe) ? "turns" : sheetOf(foe).last ? "all" : null);
 /** What the wiki calls a ship before anybody asked for its name. */
 const calledOf = (foe: string): string => (holdsBack(foe) === "all" ? SHIPS_SAY.holdsLast(BERTH).replace(/^./, (c) => c.toUpperCase()) : nameOf(foe));
+/** Its rule in one line, and after it the one it has on Hard where that is another. */
+const ruleOf = (foe: string): string => { const hard = hardSheetOf(foe); return hard === null ? sheetOf(foe).rule : `${sheetOf(foe).rule} ${SHIPS_SAY.on.hard}: ${hard.rule}`; };
 /** Everything a ship's page says without a press. */
 const toldOf = (foe: string): string => {
-  const s = sheetOf(foe), held = holdsBack(foe), where = actsOf(foe).map((a) => ACTS[a - 1]);
+  const sheets = [sheetOf(foe), hardSheetOf(foe)].filter((s) => s !== null), held = holdsBack(foe), where = actsOf(foe).map((a) => ACTS[a - 1]);
   if (held === "all") return where.join(" ");
-  return [...(held === null ? [s.rule, ...s.always, ...exactOf(foe), ...s.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))] : []), ...(foes[foe]?.parts ?? []).map(nameOf), ...where, ...asked(`e:${foe}`)].join(" ");
+  return [...(held === null ? [...exactOf(foe), ...sheets.flatMap((s) => [s.rule, ...s.always, ...s.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))])] : []), ...(foes[foe]?.parts ?? []).map(nameOf), ...where, ...asked(`e:${foe}`)].join(" ");
 };
 /** The ship somebody is locked up in; undefined for whoever is met elsewhere. */
 export const cellOf = (person: string): string | undefined => Object.keys(foes).find((f) => foes[f]?.frees === person);
@@ -128,7 +130,7 @@ export const entries = once((): readonly Entry[] => [
   }),
   ...Object.keys(people).map((id) => entry({ id: `r:${id}`, kind: "person", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_PEOPLE[id] ?? "", ...(RULED_PEOPLE[id] ?? []), ...asked(`r:${id}`)].join(" "), later: people[id]?.tier === "signal" && signalsWith(id).every((g) => signals[g]?.after !== undefined) })),
   ...Object.keys(arms).filter((id) => id !== "plain").map((id) => entry({ id: `a:${id}`, kind: "arm", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_ARMS[id] ?? "", ...(RULED_ARMS[id] ?? []), ...asked(`a:${id}`)].join(" ") })),
-  ...Object.keys(foes).map((id) => entry({ id: `e:${id}`, kind: "foe", shelf: "ships", title: calledOf(id), short: holdsBack(id) === null ? sheetOf(id).rule : holdsBack(id) === "all" ? SHIPS_SAY.press : SHIPS_SAY.besideLast, text: toldOf(id), later: besideLast(id) })),
+  ...Object.keys(foes).map((id) => entry({ id: `e:${id}`, kind: "foe", shelf: "ships", title: calledOf(id), short: holdsBack(id) === null ? ruleOf(id) : holdsBack(id) === "all" ? SHIPS_SAY.press : SHIPS_SAY.besideLast, text: toldOf(id), later: besideLast(id) })),
   ...STOPS.map((k) => entry({ id: `t:${k}`, kind: "stop", shelf: "stops", title: STOP_NAMES[k], short: linesOf[k][0] ?? "", text: [...linesOf[k], ...asked(`t:${k}`)].join(" "), forms: STOP_FORMS[k] })),
   // What a signal says, costs and gives is a surprise: it is found by its name, and read on its page.
   ...Object.keys(signals).map((id) => entry({ id: `u:${id}`, kind: "signal", shelf: "stops", title: signalName(id), short: STOPS_SAY.press, later: signals[id]?.after !== undefined })),

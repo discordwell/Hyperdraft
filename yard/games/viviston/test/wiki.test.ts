@@ -27,14 +27,14 @@ import { hints } from "../wiki/hints.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { NAMES, SIGNAL_NAMES } from "../content/names.ts";
 import { GROUPS } from "../content/groups.ts";
-import { nameOf as inFight } from "../fight/words.ts";
+import { nameOf as inFight, tell } from "../fight/words.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "../wiki/rulings.ts";
 import { SIGNED, signsOf } from "../wiki/signs.ts";
 import { hersOf } from "../wiki/hers.ts";
 import { NEW_TALES } from "../story/signals-2.ts";
 import { outcomesOf, rootOf, toldAt } from "../wiki/signals.ts";
 import { SIEGE } from "../rules/siege.ts";
-import { ACT_NAMES, actsOf, elsewhere, exactOf, homeOf, nameOf, sheetOf, signalName, taleOf } from "../wiki/source.ts";
+import { ACT_NAMES, actsOf, elsewhere, exactOf, hardSheetOf, homeOf, nameOf, sheetOf, signalName, taleOf } from "../wiki/source.ts";
 import { USUAL } from "../wiki/usual.ts";
 import { buildHandbook } from "../wiki/build.ts";
 import { trip, waterOf } from "../wiki/waters.ts";
@@ -84,8 +84,8 @@ describe("the wiki", () => {
   });
 
   it("shows each ship on both difficulties", () => {
-    for (const id of Object.keys(book.foes)) {
-      const s = sheetOf(id);
+    for (const [id, s] of Object.keys(book.foes).flatMap((id) => [sheetOf(id), hardSheetOf(id)].flatMap((s) => (s === null ? [] : [[id, s] as const])))) {
+      expect(s.rule, id).not.toMatch(/^$|undefined|NaN|[{}]/);
       expect(s.hull * s.pull, id).toBeGreaterThan(0);
       for (const r of s.rounds) for (const m of r.moves) for (const d of ["hard", "regular"] as const) expect(m.words[d], id).not.toMatch(/^$|undefined|NaN|[{}]/);
       expect(s.rounds.length, id).toBeGreaterThan(0);
@@ -99,7 +99,7 @@ describe("the wiki", () => {
     expect(last.length).toBeGreaterThan(1);
     for (const id of bosses) {
       const s = sheetOf(id), { title, short, text } = at(`e:${id}`), open = `${title} ${short} ${text}`;
-      for (const line of [s.rule, ...s.always, ...s.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))]) expect(open, id).not.toContain(line);
+      for (const it of [s, hardSheetOf(id) ?? s]) for (const line of [it.rule, ...it.always, ...it.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))]) expect(open, id).not.toContain(line);
       if (!last.includes(id)) continue;
       for (const line of [nameOf(id), ...(KINDS[id]?.tally === true ? [] : [String(s.hull)])]) for (const e of entries()) expect(`${e.title} ${e.short} ${e.text}`, `${e.id}: ${line}`).not.toContain(line);
       expect(lookUp(nameOf(id))[0]?.id).toBe(`e:${id}`);
@@ -111,8 +111,20 @@ describe("the wiki", () => {
     }
   });
 
+  // Some ships are otherwise on Hard (asked for so, 2026-12-24): who looks one up reads both, each with the numbers it has there.
+  it("says of a ship that is otherwise on Hard what it does on either", () => {
+    const two = Object.keys(book.foes).filter((id) => hardSheetOf(id) !== null);
+    expect(two).toEqual(Object.keys(book.foes).filter((id) => KINDS[id]?.hard !== undefined));
+    for (const id of two.filter((id) => holdsBack(id) === null)) {
+      const { short, text } = at(`e:${id}`), hard = hardSheetOf(id)!;
+      for (const s of [sheetOf(id), hard]) for (const x of [short, text]) expect(x, id).toContain(s.rule);
+      expect(hard.rule, id).not.toBe(sheetOf(id).rule);
+      for (const d of [false, true]) expect((d ? hard : sheetOf(id)).rule, id).toBe(tell(K, board({ hand: [], foes: [id], hits: hitsIn(book, homeOf(id), d ? "hard" : "regular"), hard: d }), "f1")?.words);
+    }
+  });
+
   it("gives no order in a ship's line", () => {
-    for (const id of Object.keys(book.foes)) for (const line of sheetOf(id).rule.split(/(?<=[.:])\s+/)) expect(line, id).not.toMatch(/^(Hit|Put|Throw|Take|Catch|Grab|Hold|Keep|Break|Let|Use|Kill)\b|\bfirst\.$/);
+    for (const id of Object.keys(book.foes)) for (const line of [sheetOf(id), hardSheetOf(id)].flatMap((s) => s?.rule.split(/(?<=[.:])\s+/) ?? [])) expect(line, id).not.toMatch(/^(Hit|Put|Throw|Take|Catch|Grab|Hold|Keep|Break|Let|Use|Kill)\b|\bfirst\.$/);
   });
 
   it("says which arms each boss always shows, as a run shows them", () => {
@@ -198,10 +210,9 @@ describe("the wiki", () => {
     const after = (when: string, turn: number): boolean => (when === "Every turn after" ? turn > 1 : /^Every turn from/.test(when));
     const said = (words: string): string => [...words.matchAll(/(?:[Ss]trikes(?: (twice|\w+ times))? for|[Mm]issile of|(\w+) missiles of) (\d+)\b(?! next turn| in \d)/g)].map((m) => [m[0], m[1] ?? (m[2] === undefined ? undefined : `${m[2]} times`), m[3]]).flatMap(([, often, x]) => Array<string>(often === undefined ? 1 : often === "twice" ? 2 : ["three", "four", "five", "six"].indexOf(often.split(" ")[0] as string) + 3).fill(x as string)).sort().join();
     let held = 0;
-    for (const id of Object.keys(book.foes)) for (const act of actsOf(id)) {
-      const sheet = sheetOf(id, act);
-      if (sheet.minds || sheet.fires?.how === "blast") continue;
-      let s = board({ hand: [], foes: [id], blood: 9999, lights: 40, hits: hitsIn(book, act, "hard") });
+    for (const id of Object.keys(book.foes)) for (const act of actsOf(id)) for (const sheet of [sheetOf(id, act), hardSheetOf(id, act)]) {
+      if (sheet === null || sheet.minds || sheet.fires?.how === "blast") continue;
+      let s = board({ hand: [], foes: [id], blood: 9999, lights: 40, hits: hitsIn(book, act, "hard"), hard: sheet === hardSheetOf(id, act) });
       for (let turn = 1; turn <= 8 && s.over === null; turn++, s = end(s)) {
         const moves = sheet.rounds[0]?.moves ?? [], move = moves.find((m) => on(m.when, turn)) ?? moves.find((m) => after(m.when, turn));
         const does = (s.foes.find((f) => f.id === "f1")?.acts ?? []).filter((a) => (a.t === "shot" || a.t === "lob") && (a.in ?? 0) === 0).map((a) => String(a.n)).sort().join();
