@@ -103,6 +103,33 @@ const covers = (n: number): number => Math.min(1, n / FLOOR_HOLDS);
 /** His fight in a sentence, with what a mark costs on the floor he has now. */
 const floorSays = (hard: boolean, her: number): string => `Each trick marks his floor. Each turn a mark costs him ${lords(LORD.him, hard)} and you ${her} health.`;
 
+// ---- The Town Clock ------------------------------------------------------------------------------------------------------
+
+/** The Town Clock's numbers: where its hand stands as the fight begins, the turn it strikes from, and what an hour costs her. */
+export const CLOCK = { opens: 1, from: 2, per: { hard: 1, regular: 0.5 } } as const;
+/** The hour after this one: past twelve it is one again. */
+export const nextHour = (h: number): number => (h % 12) + 1;
+/** What it costs her as her turn ends at this hour. */
+const strikeAt = (h: number, hard: boolean): number => Math.ceil(h * (hard ? CLOCK.per.hard : CLOCK.per.regular));
+const strikeOf = ({ es, now }: SpotAt): number => (es.enc.turn < CLOCK.from ? 0 : strikeAt(now.n, isHard(es)));
+
+// ---- the Prizefighter ----------------------------------------------------------------------------------------------------
+
+/**
+ * His one blow a turn, on Regular and on Hard: what it is while he is whole, and how much health taken off him is 1 more
+ * in it. Hers to set: no turn that goes by makes it more, only what she has landed (docs/yard/only-skating/bosses.md).
+ */
+export const PUNCH = { whole: [4, 8], each: [60, 50] } as const;
+const fighterOf = ({ es }: Pick<SpotAt, "es">): EnemyInFight | null => {
+  const uid = kindOf(es, "prizefighter")[0];
+  return uid === undefined ? null : enemyByUid(es, uid as EnemyUid);
+};
+type EnemyInFight = NonNullable<ReturnType<typeof enemyByUid>>;
+/** What it has cost him so far, once `landing` too has hit him. */
+const lost = (he: EnemyInFight, landing?: Landing): number => Math.max(0, he.maxHp - he.hp + Math.max(0, (landing?.hurts[he.uid] ?? 0) - (landing === undefined ? 0 : he.block)));
+/** What his next blow is with that in it. */
+const punch = (at: SpotAt, he: EnemyInFight, landing?: Landing): number => PUNCH.whole[+isHard(at.es)]! + Math.floor(lost(he, landing) / PUNCH.each[+isHard(at.es)]!);
+
 /**
  * Lord Alabaster's other way (`a3-collection`): four pieces of the park he took hang over the pool, one for each kind of
  * trick. `piece` is what one hits her for as it comes down, once in the fight, and `counts` how many times over its kind
@@ -165,6 +192,45 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     // How much is left of what the shut doors put up (`n`).
     things: (at) => ({ plates: platesLeft(at) }),
   },
+  // A tower at the gate with nobody in it but the iron man who strikes the bell. Its hand goes on with whatever she does.
+  "a1-clock": {
+    says: (hard) => (hard ? "Each trick moves the hand an hour. From turn 2 you lose the hour in health." : "Each trick moves the hand. From turn 2 you lose half the hour in health."),
+    rule: (hard) => `The hand starts at ${numberWord(CLOCK.opens)}. Each trick moves it one hour on, and after twelve comes one. From turn ${CLOCK.from} it strikes as your turn ends, whether you land or ride on: you lose ${hard ? "as much health as the hour" : "half the hour in health, rounded up"}, and Block doesn't stop it. A landing that fells it comes before it strikes.`,
+    more: "It strikes as your turn ends, and Block doesn't stop it. After twelve comes one.",
+    name: "The Hour",
+    thing: "hour",
+    sign: (_, at) => {
+      const cost = at === null ? 0 : strikeOf(at);
+      return figure(at === null ? CLOCK.opens : at.now.n, cost === 0 ? [] : [costs(cost)]);
+    },
+    pays: [],
+    place: true,
+    allFight: true,
+    again: true,
+    boss: "town_clock",
+    opens: ({ now }) => void (now.n = CLOCK.opens),
+    joined: ({ now }) => void (now.n = nextHour(now.n)),
+    // What either end of her turn costs is heard from the strike itself, on the copy that prices it.
+    hears: (_, heard) => {
+      const struck = heard.find((h) => h.ev === LINE_EV.spotMoved && h.at === "end");
+      return struck === undefined ? null : { n: struck.n, later: true, says: struck.told, mark: costs(struck.n) };
+    },
+    hearsLandings: true,
+    turnEnds: (at) => {
+      const n = strikeOf(at);
+      if (n === 0) return;
+      moved(at.es, n, 1, () => `The clock strikes: you lose ${n} health.`, kindOf(at.es, "town_clock")[0], "bell");
+      placeCostsHer(at, n);
+    },
+    at: ({ now }) => now.n / 12,
+    // What a foe's sign says of his hit: the hour as it stands, and on her first turn what it would cost on her next.
+    stands: (at) => {
+      const n = strikeAt(at.now.n, isHard(at.es));
+      return at.es.enc.turn < CLOCK.from
+        ? [{ id: "strikes_next", name: "Strikes the Hour", says: `From turn ${CLOCK.from} it strikes as your turn ends. If the hand stays here, you lose ${n} health then.`, n }]
+        : [{ id: "strikes_hour", name: "Strikes the Hour", says: `As your turn ends you lose ${n} health, and Block doesn't stop it.`, n }];
+    },
+  },
   // Nobody eats before it's hot, and he cooks for everybody: a pot over the road, him behind it, and the next one on its
   // way as soon as she has had that one over. No number gets past a pot: each is a landing of its own.
   "a2-boss": {
@@ -224,6 +290,39 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       return at.now.n === 0 ? (left > 0 ? null : "The last one is over") : left === 0 ? "The last one" : `${left} more to come`;
     },
     brings: (at) => potsLeft(at) * enemyMaxHp(at.es.game, at.es.run, enemyDef(at.es.game.content, foe("brute"))),
+  },
+  // He has never gone down, and he wakes up as he is hit. The Levy's front line puts up the purse, and the hole they fight
+  // in was a street until somebody bought it: it hangs by four chains, and the chains are his ropes.
+  "a2-ring": {
+    says: (hard) => `The more you have hurt him, the harder he hits: 1 more for each ${PUNCH.each[+hard]} health.`,
+    rule: (hard) => `As your turn ends he hits you once: for ${PUNCH.whole[+hard]}, and 1 more for each ${PUNCH.each[+hard]} health he has lost. Your landing counts before he hits. Block stops it.`,
+    more: "He hits you once a turn, after your landing, so that counts too. Block stops it.",
+    name: "He hits back",
+    thing: "fists",
+    sign: (h, at) => {
+      const he = at === null ? null : fighterOf(at);
+      return figure(at === null || he === null ? PUNCH.whole[+h]! : punch(at, he), [{ does: "harder" }]);
+    },
+    pays: [],
+    place: true,
+    allFight: true,
+    again: true,
+    boss: "prizefighter",
+    attack: (at, uid, as) => {
+      const he = fighterOf(at);
+      return he === null || uid !== he.uid ? null : { ...as, amount: punch(at, he) };
+    },
+    // The blow that comes back after it, on every LAND that leaves him standing.
+    does: (at, end) => {
+      const he = fighterOf(at);
+      if (he === null || end.t === "ride" || end.landing.fells.includes(he.uid)) return null;
+      const n = punch(at, he, end.landing);
+      return { n, later: true, says: `Then he hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } };
+    },
+    at: (at) => {
+      const he = fighterOf(at);
+      return he === null ? 1 : lost(he) / he.maxHp;
+    },
   },
   // He took the place out of the world so that nobody would leave a mark on it, and he can't look at one. He won't set foot
   // on it clean, in case the first is his. The sand in his carts was to fill it in; there are two loads.

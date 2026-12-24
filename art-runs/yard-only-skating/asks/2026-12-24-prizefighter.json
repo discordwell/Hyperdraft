@@ -1,0 +1,199 @@
+{
+ "for": "The Prizefighter, the second boss of Act 2 of Only Skating: six pictures. Before every other list.",
+ "how": "As in 2026-12-23-bodies.json: `what` is the thing and goes to the hand as it is; `hand` is the picture to send with it, for the way it is painted, the light and the grey ground: trooper-hero.jpg. `shape_at_120px` is what must be told in black and white at 120 pixels high; if the picture does not show it, the picture is wrong. `keep_out` is for whoever judges the picture and is never sent: a hand often paints what it is told to leave out. `beside_trooper` is the height in troopers, and is for the model: every figure fills its own picture. Paint 1 first; 2 to 5 are made with it as `also_send`, so that he stays the same man. `movements` are the stage's own names with their lengths today at Normal, in milliseconds; Fast halves them.",
+ "cut_out_says": "Not cut out: the whole figure on the plain grey ground of trooper-hero.jpg, with its soft shadow on the floor, as each job says. The sixth is a place and fills its picture.",
+ "never": "For whoever judges a picture, never for the hand. Nobody's emblem and nobody's known character. No skull, eagle, wing, cogwheel sign or wax seal on anybody; no round armoured shoulders, no powered fists, no metal limbs, no tubes in the skin. No writing, numbers, badge or emblem. He is a man, not a green brute.",
+ "met_says": "Two bosses share Act 2, so half the runs that reach its end meet him.",
+ "stands_now": "A dark figure in the game's own drawing (yard/games/only-skating/client/skin/prizefighter.ts), in the three stances 1 to 3 ask for, with these colours. Where a picture is better than the figure, the picture is right.",
+ "subjects": [
+  {
+   "key": "prizefighter-hero",
+   "no": 1,
+   "name": "The Prizefighter, whole",
+   "id": "prizefighter",
+   "who": "He is in Act 2, in the runs he is dealt to, and is its last fight. The more he is hurt, the harder he hits.",
+   "what": "An old bare-knuckle prizefighter, champion of something a very long time ago, half as big again as anybody alive. His two fists are what one would remember: wrapped in layers of dirty white tape until each is as big as his head, and so heavy that he lets them hang; they reach down to his knees. He stands bent over, his back round like a hill, his head hung out in front of it, and looks up at her from under white eyebrows, without anger and without hurry. Nobody has hit him yet today and he is half asleep. White hair cropped short, a white moustache with its ends turned up, a nose that has been broken more than once, small thick ears. He is bare to the waist, his skin cold and grey like slate, heavy shoulders and long arms, old flesh over a great deal of muscle. Long close-fitting dark tights down to the ankles, soft lace-up boots with thin soles, and round his waist a wide dark red cloth sash with one plain round pale plate on it, the size of a dinner plate, dented and with nothing on it. Materials: linen tape gone grey at the knuckles, worn wool, dull tin, chalk dust. His colour is slate grey, and the light things on him are the fists, the plate, the hair and the moustache. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+   "shape_at_120px": "a round back with no neck, and two pale balls hanging at the knees",
+   "where": "Alone on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width. Behind him a lamp's cone of dusty light, three dark rows of men and the ropes of the ring.",
+   "cut_out": false,
+   "hand": "trooper-hero",
+   "also_send": null,
+   "same_person_as": null,
+   "size": [
+    1193,
+    1319
+   ],
+   "beside_trooper": 1.65,
+   "upright_beside_trooper": 2.05,
+   "met": 0.4,
+   "met_in_fights": 0.4,
+   "movements": [
+    {
+     "name": "idle",
+     "ms": 3200,
+     "what": "breathes, a loop; three of them, one for each third of his health: bent with his fists at his knees; half up with them before his chest; upright with them over his head"
+    },
+    {
+     "name": "arrive",
+     "ms": 350,
+     "what": "walks in from the right, slowly, bent"
+    },
+    {
+     "name": "rise",
+     "ms": 700,
+     "what": "Stands up straighter as a third of his health goes: from the first idle to the second, from the second to the third"
+    },
+    {
+     "name": "attack",
+     "ms": 750,
+     "what": "Punch, over two thirds of his health: a jab with the near fist; goes up to her, strikes, walks back"
+    },
+    {
+     "name": "attack",
+     "ms": 750,
+     "what": "Punch, over one third: a hook with the far fist, his whole body turning after it"
+    },
+    {
+     "name": "attack",
+     "ms": 750,
+     "what": "Punch, at the end: both fists together, down from over his head"
+    },
+    {
+     "name": "hit",
+     "ms": 300,
+     "what": "takes a blow: thrown back and held"
+    },
+    {
+     "name": "recover",
+     "ms": 400,
+     "what": "back to where he stands now"
+    },
+    {
+     "name": "guard",
+     "ms": 180,
+     "what": "his Block takes it"
+    },
+    {
+     "name": "defeat",
+     "ms": 1200,
+     "what": "sways for 400, then down on his knees and his head to the ground in 800"
+    }
+   ],
+   "fights": [
+    "The Prizefighter (Act 2's last fight, in the runs he is dealt to)"
+   ],
+   "swap": null,
+   "loose": "The round plate of the belt, the two taped fists (each one piece with its hand inside), the loose end of tape on the near one.",
+   "keep_out": "No gloves, no gown, no crown, no mouthguard. No armour, no metal limbs, no skulls, no tubes. Not a brute: a man, old, human ears and teeth.",
+   "note": "2.05 is his height upright. The stage scales him by that and he bends: as he is painted here the top of his back is at about 1.65.",
+   "for": "The finished picture of one figure; its four sheets and its model are made after it."
+  },
+  {
+   "key": "prizefighter-half",
+   "no": 2,
+   "name": "The Prizefighter, a third of him gone",
+   "id": "prizefighter",
+   "who": "He is in Act 2, in the runs he is dealt to, and is its last fight. The more he is hurt, the harder he hits.",
+   "what": "The same man as in prizefighter-hero, the same clothes and tapes, the same light and the same distance from us. He has been hit hard once and it has woken him up. He has come half upright: the back is still bent, but the head is over the chest now and not in front of it, and he has lifted both taped fists before his chest, the near one a little further out, elbows down. One eyebrow is split. He looks at her with interest. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+   "shape_at_120px": "a man half bent, two pale balls held up before the chest",
+   "where": "Alone on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width. Behind him a lamp's cone of dusty light, three dark rows of men and the ropes of the ring.",
+   "cut_out": false,
+   "hand": "trooper-hero",
+   "also_send": "prizefighter-hero, as painted",
+   "same_person_as": "prizefighter-hero",
+   "size": [
+    1193,
+    1319
+   ],
+   "beside_trooper": 1.85,
+   "keep_out": "No blood running, no gloves, no smile.",
+   "for": "His second way of standing, for the model's second idle."
+  },
+  {
+   "key": "prizefighter-up",
+   "no": 3,
+   "name": "The Prizefighter, at his full height",
+   "id": "prizefighter",
+   "who": "He is in Act 2, in the runs he is dealt to, and is its last fight. The more he is hurt, the harder he hits.",
+   "what": "The same man as in prizefighter-hero, the same clothes and tapes, the same light and the same distance from us. He is nearly beaten, and he stands up as he has not stood for thirty years: straight, at his full height, chest out, both taped fists lifted over his head, elbows wide, one a little in front of the other. The tape has come loose at one wrist and a long end of it hangs down. He is cut over the eye, his moustache is out of shape, and he is wide awake and entirely happy. We look up at him a little. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+   "shape_at_120px": "a tall man with both arms up in a wide U, two pale balls at the top of it",
+   "where": "Alone on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width. Behind him a lamp's cone of dusty light, three dark rows of men and the ropes of the ring.",
+   "cut_out": false,
+   "hand": "trooper-hero",
+   "also_send": "prizefighter-hero, as painted",
+   "same_person_as": "prizefighter-hero",
+   "size": [
+    1193,
+    1491
+   ],
+   "beside_trooper": 2.05,
+   "keep_out": "No victory pose with a belt held up, no crowd, no blood running.",
+   "for": "His third way of standing, for the model's third idle; and the picture that says what the fight is about."
+  },
+  {
+   "key": "prizefighter-blow",
+   "no": 4,
+   "name": "The Prizefighter's last blow",
+   "id": "prizefighter",
+   "who": "He is in Act 2, in the runs he is dealt to, and is its last fight. The more he is hurt, the harder he hits.",
+   "what": "The same man as in prizefighter-hero, the same clothes and tapes, the same light and the same distance from us. The moment both fists land. He has thrown himself forward to the left, off his back foot, his whole long body one slanting line from the heel to the knuckles, and both taped fists come down side by side at the height of a tall girl's chest, at the very left of him. There is nobody there: only the fists, a burst of chalk dust and splinters of light where they hit, and the loose end of tape flying behind. His face is behind his own arms. The whole figure, one foot on the floor and one just off it, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+   "shape_at_120px": "one slanting line with two pale balls at its lower left end",
+   "where": "Alone on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width. Behind him a lamp's cone of dusty light, three dark rows of men and the ropes of the ring.",
+   "cut_out": false,
+   "hand": "trooper-hero",
+   "also_send": "prizefighter-hero, as painted",
+   "same_person_as": "prizefighter-hero",
+   "size": [
+    1491,
+    1193
+   ],
+   "beside_trooper": 1.6,
+   "keep_out": "No girl, no motion lines, no explosion.",
+   "for": "The pose his heaviest attack is held in."
+  },
+  {
+   "key": "prizefighter-down",
+   "no": 5,
+   "name": "The Prizefighter, down",
+   "id": "prizefighter",
+   "who": "He is in Act 2, in the runs he is dealt to, and is its last fight. The more he is hurt, the harder he hits.",
+   "what": "The same man as in prizefighter-hero, the same clothes and tapes, the same light and the same distance from us. He has lost. He has gone down on both knees and folded forward until his forehead lies on the ground, his great round back the highest thing of him, his arms out in front with the two taped fists lying open on the floor at last, palms up. His eyes are shut and under the bent moustache he is smiling a little, like somebody who has been let go home. The whole figure, on its knees, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+   "shape_at_120px": "a round boulder with two pale balls lying in front of it",
+   "where": "Alone on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width. Behind him a lamp's cone of dusty light, three dark rows of men and the ropes of the ring.",
+   "cut_out": false,
+   "hand": "trooper-hero",
+   "also_send": "prizefighter-hero, as painted",
+   "same_person_as": "prizefighter-hero",
+   "size": [
+    1491,
+    1193
+   ],
+   "beside_trooper": 0.75,
+   "keep_out": "No blood, no broken bones: he is asleep.",
+   "for": "How he lies when he has lost, for the model's last pose."
+  },
+  {
+   "key": "prizefighter-ring",
+   "no": 6,
+   "name": "His ring, with nobody in it",
+   "id": "a2-ring",
+   "who": "The place he is fought in: a bomb crater that has been cut out of the ground and lifted into the night on four chains.",
+   "what": "A round bomb crater of dark clay, wide and shallow like a dish, cut out of the ground whole and hung in the night sky on four enormous black chains, one at each corner; roots and broken pipes hang from under its edge. Seen from inside, standing on its floor, straight ahead, eyes at the height of a tall girl's. Somebody has made a boxing ring of it: from chain to chain run three sagging ropes, themselves thin old chain, and in the far left corner stand a low three-legged stool and a tin bucket. Over the middle, a single big lamp under a wide tin shade hangs on a wire and throws down one cone of warm dusty light onto trampled clay; everything outside it is dark. Along the rim behind the ropes stand three rows of men in flat caps and long coats, only shapes, black against a dull amber haze, shoulder to shoulder; no face can be seen. The floor is bare and nearly level from edge to edge, with the near rim curving up a little at both sides like the wall of a skate bowl. Nobody is inside the ropes. The left third and the right two thirds of the floor are kept clear. Colours: black clay, cold slate, one warm lamp. Nothing is written on anything.",
+   "shape_at_120px": "one cone of light on a dark dish, three thin lines across it, a row of heads behind",
+   "where": "The whole stage behind the figures: 16 by 9, the floor's line at 73.6% of its height, Scuff at 16.5% of its width and the Prizefighter at about 74.5%, under the lamp.",
+   "cut_out": false,
+   "hand": "trooper-hero",
+   "also_send": null,
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "fights": [
+    "The Prizefighter"
+   ],
+   "keep_out": "No stadium, no spotlights, no ring girls, no canvas floor, no posts with padding, no flags, no signs, no faces.",
+   "for": "The finished picture of the place: its things and its light are modelled after it."
+  }
+ ]
+}

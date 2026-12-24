@@ -481,7 +481,7 @@ export function ZineMap(props: ZineMapProps) {
         })}
       </svg>
       {start !== null && way === null && <AtTheStart {...start} geo={geo} />}
-      <Dome map={map} geo={geo} act={props.act} w={w} hard={reads.hard} />
+      {geo.orient === "across" && <Dome map={map} geo={geo} act={props.act} w={w} hard={reads.hard} />}
       {geo.orient === "across" && down && <RoadSigns map={map} geo={geo} />}
       {geo.past !== null && held !== null && held.stop.been !== "taken" && <WantsOut relic={held.relic} {...geo.past} faded={held.stop.been === "passed"} says={down} />}
       {map.stops.map((s) => {
@@ -651,7 +651,7 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }
 }
 
 /** How far under an act's first stops she stands as its page opens, in stops. */
-const BEFORE_FIRST = 1.95;
+const BEFORE_FIRST = 2.2;
 
 /** Where she stands before an act's first stops: under the lowest of them. Null where the page has no room there. */
 function startOf(first: readonly { readonly x: number; readonly y: number }[], geo: ZineGeometry, h: number): { readonly x: number; readonly y: number } | null {
@@ -686,24 +686,23 @@ const DOME_PICTURE = { wide: 1200 / 480, foot: 0.03, fills: 0.95 } as const;
 
 /**
  * The dome over the Deep End, lit, on the horizon behind the last stop: far off in Act 1 and near in Act 2, so she rides
- * toward it all the way and nobody has to say where she is going; and he who keeps it. Down a drawer's column it is small,
- * in the corner beside whoever waits there. A picture, never a control.
+ * toward it all the way and nobody has to say where she is going; and he who keeps it. A picture, never a control.
  */
 function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; readonly act: number; readonly w: number; readonly hard: boolean }) {
-  const { map, geo, w } = props;
+  const { map, geo } = props;
   const last = map.stops.find((s) => s.kind === LAST_STOP), size = DOME[props.act];
   if (last === undefined || size === undefined) return null;
-  const p = geo.at(last.id), ring = geo.sizeOf(last, false), across = geo.orient === "across";
-  const wide = across ? (geo.stop * size.wide) / DOME_PICTURE.fills : w / 2 - (ring * BOSS_IN_RINGS.broad) / 2, high = wide / DOME_PICTURE.wide;
+  const p = geo.at(last.id);
+  const wide = (geo.stop * size.wide) / DOME_PICTURE.fills, high = wide / DOME_PICTURE.wide;
   // As near the road's end as the page is wide enough for, a little of it past the edge where it is near.
-  const left = across ? Math.min(p.x - wide / 2, w - wide * 0.94) : w - wide, foot = across ? p.y - geo.stop * size.up : p.y + ring * BOSS_IN_RINGS.foot;
-  const him = map.bosses?.[0], at = across ? { x: p.x - geo.stop * AT_THE_DOME.left, y: p.y - ring * AT_THE_DOME.up } : { x: left + wide / 2, y: foot - high * 0.2 };
+  const left = Math.min(p.x - wide / 2, props.w - wide * 0.94);
+  const him = map.bosses?.[0], top = p.y - geo.stop * size.up - high * (1 - DOME_PICTURE.foot), tall = geo.stop * AT_THE_DOME.tall;
   return (
     <>
-      <div data-region="dome" aria-hidden="true" style={{ position: "absolute", left, top: foot - high * (1 - DOME_PICTURE.foot), width: Math.min(wide, w - left), height: high, overflow: "hidden", pointerEvents: "none", maskImage: "linear-gradient(#000 84%, transparent)" }}>
+      <div data-region="dome" aria-hidden="true" style={{ position: "absolute", left, top, width: Math.min(wide, props.w - left), height: high, overflow: "hidden", pointerEvents: "none", maskImage: "linear-gradient(#000 84%, transparent)" }}>
         <Art artKey="thing/dome" w={wide} h={high} fit="contain" />
       </div>
-      {him !== undefined && <AtTheDome kase={him.case} name={him.name} act={him.act} hard={props.hard} {...at} tall={geo.stop * AT_THE_DOME.tall} />}
+      {him !== undefined && <AtTheDome kase={him.case} name={him.name} act={him.act} hard={props.hard} x={p.x - geo.stop * AT_THE_DOME.left} y={p.y - geo.sizeOf(last, false) * AT_THE_DOME.up} tall={tall} />}
     </>
   );
 }
@@ -718,7 +717,7 @@ function AtTheDome(props: { readonly kase: string; readonly name: string; readon
     <div {...tip} role="img" aria-label={props.name} data-region="at-the-dome" data-case={kase} style={{ position: "absolute", left: props.x - broad / 2, top: props.y - tall, width: broad, height: tall }}>
       <span style={{ position: "absolute", left: "50%", top: "100%" }}>
         <StopFigure who={{ art: cutOut(who) }} most={{ tall, broad }} />
-        <DoesTag kase={kase} hard={props.hard} px={px} y={0} />
+        <DoesTag kase={kase} hard={props.hard} px={px} y={0} left={tall * 0.36} />
       </span>
     </div>
   );
@@ -737,17 +736,17 @@ function AtTheEnd(props: { readonly map: MapFacts; readonly geo: ZineGeometry; r
   return (
     <div data-region="at-the-end" aria-hidden="true" style={{ position: "absolute", left: p.x, top: p.y + ring * BOSS_IN_RINGS.foot, pointerEvents: "none" }}>
       <StopFigure who={{ art: cutOut(who) }} most={most} edge={props.w - 2 - p.x} />
-      <DoesTag kase={last.case!} hard={props.hard} px={px} y={2} />
+      <DoesTag kase={last.case!} hard={props.hard} px={px} y={2} left={ring * 0.6} />
     </div>
   );
 }
 
-/** What a boss does, as his place's sign has it before anybody is in his fight: its thing and the number that counts. */
-function DoesTag(props: { readonly kase: string; readonly hard: boolean; readonly px: number; readonly y: number }) {
+/** What a boss does, as his place's sign has it before anybody is in his fight: its thing and the number that counts. `left`: the most of it to the left of its middle, where a wide one would lie on what stands there. */
+function DoesTag(props: { readonly kase: string; readonly hard: boolean; readonly px: number; readonly y: number; readonly left: number }) {
   const key = trickOf({ case: props.kase }), sign = key === null ? null : spotSign(key, props.hard);
   if (key === null || sign === null) return null;
   return (
-    <span data-does={key} className="display" style={tagAt(0, props.y, props.px)}>
+    <span data-does={key} className="display" style={{ ...tagAt(0, props.y, props.px), transform: `translateX(max(-50%, ${-props.left}px))` }}>
       <Glyph name={thingGlyph(sign.thing)} size={props.px} />
       {sign.figure.n}
     </span>
