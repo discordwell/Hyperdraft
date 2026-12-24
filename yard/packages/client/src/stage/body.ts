@@ -15,6 +15,7 @@ import type { Lying } from "./lying.ts";
 import { liftAt, lying, yielding } from "./lying.ts";
 import { MADE } from "./made.ts";
 import { loadRelief } from "./relief.ts";
+import type { Bends } from "./rig.ts";
 import { smooth } from "./rig.ts";
 
 export { JOINTS, unpack };
@@ -80,7 +81,7 @@ async function fetchBlows(): Promise<void> {
   await ahead.settled();
   const rank = (file: string): number => {
     const i = OFTEN.indexOf(file.split(".").slice(2).join("."));
-    return i < 0 ? OFTEN.length : i;
+    return i >= 0 ? i : OFTEN.length + (file.startsWith("things/") ? 1 : 0);
   };
   while (blows.length > 0) {
     blows.sort((a, b) => rank(a.file) - rank(b.file));
@@ -117,6 +118,20 @@ export function loadBody(file: string, feet: Feet): Promise<Body | null> {
     asked.set(file, p);
   }
   return p;
+}
+
+/** A thing somebody holds (things.ts), its grip where a body has its feet; fetched after every blow asked for by then, and null where it did not come. */
+export function loadThing(path: string): Promise<Body | null> {
+  const get = async (): Promise<Body> => {
+    const [bin, sheet] = await Promise.all([bytes(fileAt(`${path}.bin`)), again(() => new THREE.TextureLoader().loadAsync(fileAt(`${path}.webp`)))]);
+    const read = await unpack(bin);
+    const [x, y] = read.head.joints[0]!;
+    return bodyWith(read, sheet, { x, y });
+  };
+  return new Promise((done) => {
+    blows.push({ file: path, go: () => get().catch((e: unknown) => (console.error(`no ${path}:`, e), null)).then(done) });
+    void fetchBlows();
+  });
 }
 
 /**
@@ -231,6 +246,11 @@ export type Move = {
   readonly winds?: { readonly pose: string; readonly at: number } | null;
   /** How far the wind lifts his coat, radians, positive to the screen's right. */
   readonly wind?: number;
+  /** What his blow is with a thing in his hand (things.ts), in place of his body's own `strike`; `shot`: the gun has just spoken, and throws it up. */
+  readonly strike?: Strike | null;
+  readonly shot?: boolean;
+  /** What his joints do over a body that neither strikes nor is struck (rig.ts `Bends`). */
+  readonly bends?: Bends | null;
   /** Asleep on his feet: he hangs as he is painted, and only his breath moves him. */
   readonly asleep?: boolean;
 };
@@ -588,17 +608,21 @@ export function turnsOf(body: Body, m: Move): Pose {
     if (m.did !== undefined && m.did !== "" && left > 0) out = sum(out, homeward(actOf(body, m.did, dir).lands, (m.did === "hit" ? 0.8 : m.did === "move" ? 0.4 : 1) * left));
     if (before !== null && left > 0) out = sum(out, before, (kind === "idle" ? 0.7 : 0.35) * left);
     if (m.stride !== null) out = sum(out, walking(m.stride, dir));
+    const bends = m.bends ?? null;
+    if (bends !== null) out = sum(out, (bends.by < 0 ? bends.gesture.under : bends.gesture.over) ?? {}, Math.abs(bends.by));
   } else if (blow) {
     // The stage cuts to a strike as it lands, so his arm, drawn back until then, is almost there; a raise (one with a
     // contact painting to come) takes its time.
     const raise = kind !== "contact" && MADE.has(m.file.replace(/\w+$/, "contact"));
-    const through = body.strike?.takes ?? (raise ? 0.16 : 0.07);
+    const strike = m.strike ?? body.strike;
+    const through = strike?.takes ?? (raise ? 0.16 : 0.07);
     const u = ease((s + (through > 0.07 ? 0.012 : 0.03)) / through);
     const rest = 1 - ease((s - through - 0.03) / 0.3);
-    const its = (p: "wound" | "past"): Pose => body.strike?.[p] ?? (dir === -1 ? BLOW[p] : mirrored(BLOW[p]));
+    const its = (p: "wound" | "past"): Pose => strike?.[p] ?? (dir === -1 ? BLOW[p] : mirrored(BLOW[p]));
     const wound = its("wound");
     const past = its("past");
-    out = sum(sum(out, wound, 1 - u), past, u * rest);
+    // A gun comes level, and only its shot throws it past that.
+    out = m.shot === undefined ? sum(sum(out, wound, 1 - u), past, u * rest) : m.shot ? sum(out, past, Math.exp(-7 * s)) : sum(out, wound, 1 - u);
     if (before !== null) out = sum(out, before, 0.62 * (1 - u));
   } else {
     // The blow turns him away from it: his body first, then his head, his arms and his coat, each swinging back to the painted flinch.

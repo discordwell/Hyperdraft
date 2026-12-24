@@ -8,6 +8,7 @@
 
 import * as THREE from "three";
 import type { Body } from "./rig.ts";
+import { deformAt } from "./rig.ts";
 import type { Drawn, Stance } from "./actors.ts";
 import { RIM_PX } from "./figure-shade.ts";
 import type { Relief } from "./relief.ts";
@@ -18,6 +19,7 @@ import { bodyOf, down, JOINTS, lyingOf, pose, reversed, turnsOf } from "./body.t
 import { outlineOf } from "./made.ts";
 import { TIE_GLSL, TIE_HUE } from "./tie-hue.ts";
 import { Diver } from "./diver.ts";
+import { USES, inHand, thingBody, turnOf } from "./things.ts";
 import type { Air } from "./scene.ts";
 
 /** The depth tile's whole range, as a share of the figure's height (tools/relief writes it so). */
@@ -329,7 +331,7 @@ function bodyMaterial(u: Uniforms): THREE.MeshStandardMaterial {
         float bright = dot(fall, vec3(0.2126, 0.7152, 0.0722));
         vec3 hue = fall / max(bright, 0.001);
         outgoingLight = diffuseColor.rgb * mix(vec3(1.0), hue, 0.4) * (uSelf * ${LIT.self} + ${LIT.much} * bright / (1.0 + ${LIT.soft} * bright)) + reflectedLight.directSpecular * 0.12;
-        outgoingLight *= mix(0.8, 1.0, smoothstep(0.0, 0.25, vUp / uFigure));
+        outgoingLight *= mix(0.8, 1.0, smoothstep(0.0, 0.25, abs(vUp) / uFigure));
         outgoingLight = mix(outgoingLight, uTint.rgb, uTint.a);
         #include <opaque_fragment>`,
       );
@@ -498,6 +500,7 @@ function darkMaterial(u: Uniforms): THREE.ShaderMaterial {
 const REST: Body = { rise: 0, nod: 0, waist: 0, hem: 0 };
 
 const Q = new THREE.Quaternion();
+const HELD = new THREE.Matrix4();
 
 /** Each joint's matrix as a turn and a shift (the shader's `uJoints`). */
 function mixable(joints: readonly THREE.Matrix4[], out: readonly THREE.Vector4[]): void {
@@ -541,6 +544,8 @@ export class Standing {
    */
   private shown: { file: string; does: string; blow: number; since: number; was: Solid | null; did: string; flipped: boolean } = { file: "", does: "", blow: 0, since: 0, was: null, did: "", flipped: false };
   private readonly joints = JOINTS.map(() => new THREE.Matrix4());
+  /** What he has in his hand, lit and coloured as he is and moved by his hand alone; made the first time he has something. */
+  private held: { readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; readonly u: Uniforms } | null = null;
   private readonly paint = paintMaterial(this.u);
   private readonly flesh = bodyMaterial(this.u);
   private readonly cast = shadowMaterial(this.u);
@@ -589,6 +594,7 @@ export class Standing {
     const blow = s.blow ?? 0;
     const flipped = s.flipped === true;
     const now = this.shown;
+    const holds = s.holds ?? null;
     if (now.file !== s.file || now.flipped !== flipped) {
       const was = bodyOf(now.file);
       this.shown = { file: s.file, does, blow, since: now.file === "" ? o.time - 10 : o.time, was: was !== null && now.flipped !== flipped ? reversed(was) : was, did: "", flipped };
@@ -596,7 +602,8 @@ export class Standing {
     if (body !== null) {
       // Seen the other way round, what leans to the right on the screen leans to the left in him.
       const as = flipped ? -1 : 1;
-      pose(body, turnsOf(body, { file: s.file, now: o.now, since: o.time - this.shown.since, lean: as * s.lean, side: o.side, was: this.shown.was, left: s.from?.left ?? null, stride: s.stride ?? null, turn: o.turn ?? 0, does, did: this.shown.did, winds: s.winds ?? null, wind: as * (o.wind ?? 0), asleep: o.asleep === true }), this.joints);
+      const how = holds?.strikes !== "out" ? {} : { strike: USES[holds.thing].strike, ...(USES[holds.thing].aims === true ? { shot: this.shown.was === null } : {}) };
+      pose(body, turnsOf(body, { ...how, file: s.file, now: o.now, since: o.time - this.shown.since, lean: as * s.lean, side: o.side, was: this.shown.was, left: s.from?.left ?? null, stride: s.stride ?? null, turn: o.turn ?? 0, does, did: this.shown.did, winds: s.winds ?? null, bends: s.bends ?? null, wind: as * (o.wind ?? 0), asleep: o.asleep === true }), this.joints);
       mixable(this.joints, this.u.uJoints.value);
       this.stir(body, s.file, does, o);
       this.wear(this.flesh, body.geometry, body.sheet);
@@ -668,6 +675,7 @@ export class Standing {
     const st = -Math.sin(s.turn) * kx;
     this.figure.matrix.set(ct * c, over, ct * n, x, st * c, up, st * n, (cy - s.y) * unit, -n * wideK, 0, c * wideK, z, 0, 0, 0, 1);
     this.figure.renderOrder = 10 + rank;
+    this.hold(body, s, o);
     this.dive(body, s.file, o);
     this.shadow.matrix.set(kx, Math.sin(s.lean + s.turn) * ky * 0.4, 0, x, 0, ky, 0, (cy - s.ground) * unit, 0, 0, 1, -8, 0, 0, 0, 1);
     this.shadow.renderOrder = 1;
@@ -705,6 +713,52 @@ export class Standing {
     const s = o.time - this.shown.since;
     this.u.uWet.value = does === "hit" || file.endsWith(".hit") ? 2.5 * Math.exp(-3 * s) : file.endsWith(".defeat") ? 6 * Math.min(1, s / 0.6) : 0;
     for (const [to, from] of [[this.u.uStirs.value, body.stirs], [this.u.uRuns.value, body.runs]] as const) for (const [i, v] of to.entries()) from[i] === undefined ? v.set(0, 0, 0, 0) : v.copy(from[i]);
+  }
+
+  /** Puts the thing he has into his hand as he stands now. */
+  private hold(body: Solid | null, s: Stance, o: Shown): void {
+    const h = s.holds ?? null;
+    const thing = h === null ? null : thingBody(h.thing);
+    if (this.held !== null) this.held.mesh.visible = false;
+    if (h === null || thing === null || body === null || o.dark === true) return;
+    if (this.held === null) {
+      const own = (n: number): THREE.Vector4[] => Array.from({ length: n }, () => new THREE.Vector4());
+      // It has no breath, folds or paint that runs, and is as dark near the floor as away from it: next to no height.
+      const u: Uniforms = {
+        ...this.u,
+        uBody: { value: new THREE.Vector4() },
+        uFigure: { value: 1e-3 },
+        uRelief: { value: null },
+        uCarved: { value: 0 },
+        uKeep: { value: 1e6 },
+        uHue: { value: -1 },
+        uWet: { value: 0 },
+        uStirs: { value: own(STIRS * 2) },
+        uRuns: { value: own(STIRS * 2) },
+        uJoints: { value: own(JOINTS.length * 2) },
+      };
+      const mesh = new THREE.Mesh(thing.geometry, bodyMaterial(u));
+      mesh.matrixAutoUpdate = false;
+      mesh.frustumCulled = false;
+      this.held = { mesh, u };
+      this.root.add(mesh);
+    }
+    const { mesh, u } = this.held;
+    const m = mesh.material;
+    if (m.map === null) m.needsUpdate = true;
+    m.map = thing.sheet;
+    m.color.copy(this.flesh.color);
+    m.opacity = this.flesh.opacity;
+    mesh.geometry = thing.geometry;
+    const turn = turnOf(h.thing, { strikes: h.strikes, since: o.time - this.shown.since, shot: USES[h.thing].aims === true && this.shown.was === null, drawn: s.winds?.at ?? 0, left: s.from?.left ?? 0 });
+    // His breath lifts his fist, and what is in it.
+    const at = inHand(body, this.joints, h, turn, HELD).elements;
+    const breath = deformAt(at[12]!, at[13]!, this.u.uFigure.value, s.body ?? REST);
+    [at[12], at[13]] = [breath.x, breath.y];
+    mixable([HELD], u.uJoints.value);
+    mesh.matrix.copy(this.figure.matrix);
+    mesh.renderOrder = this.figure.renderOrder;
+    mesh.visible = true;
   }
 
   /** Lets his breath and his hose go up from him as he stands now, under water. */
@@ -767,6 +821,7 @@ export class Standing {
     }
     this.under.material.dispose();
     this.pool.material.dispose();
+    this.held?.mesh.material.dispose();
     this.diver?.destroy();
   }
 }
