@@ -34,11 +34,11 @@ const box = (u: number): CSSProperties => ({
   boxShadow: "0 0 0 1.5px var(--chip-ring)",
 });
 
-/** What will stop the move of somebody at the door, beside its grey chips: a card let go on it goes home. */
+/** What will stop the move of somebody at the door (`uid` null) or just in, beside its grey chips: a card let go on it goes home. */
 export function StopLater(props: { readonly stop: StopView; readonly uid: number | null; readonly u: number; readonly reduced: boolean }) {
   const { stop, u } = props;
   const what = answerThing(stop, {});
-  const tip = useTip({ page: "t:stop-move", title: `Next turn · ${stop.symbol !== null && stop.does !== undefined ? `${stop.does.name}: ${what}` : `${what} ${stop.symbol === "lips" ? "stop" : "stops"} this`}`, line: "He takes it once he is here." }, { reduced: props.reduced, holderClicks: true });
+  const tip = useTip({ page: "t:stop-move", title: `Next turn · ${stop.symbol !== null && stop.does !== undefined ? `${stop.does.name}: ${what}` : `${what} ${stop.symbol === "lips" ? "stop" : "stops"} this`}`, line: props.uid === null ? "He takes it once he is here." : "He takes it next turn." }, { reduced: props.reduced, holderClicks: true });
   return (
     <span {...tip} data-answer-of={props.uid ?? undefined} data-answer-later="true" data-stop={stop.symbol ?? "gold"} role="img" style={{ ...chipColours("board"), ...({ "--cut": "var(--panel)" } as object), ...box(u), background: "var(--panel)", color: "var(--paper)", border: "var(--stroke) dashed var(--paper)", filter: "grayscale(0.9)" }}>
       <Sym name={stop.symbol ?? "coin"} size={26 * u} />

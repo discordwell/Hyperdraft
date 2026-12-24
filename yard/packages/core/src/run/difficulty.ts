@@ -71,13 +71,20 @@ export function shiftedTurn(turn: WaveTurn, by: number): WaveTurn {
 
 const onHard = new WeakMap<CaseDef, CaseDef>();
 /**
- * The case on this difficulty: on Hard with the waves only Hard has (content `hardWaves`) after its own, and with whoever
- * is there from the start on Hard (`WaveDef.hardFromTheStart`) in the room.
+ * The case on this difficulty: on Hard with the waves and the beats only Hard has (content `hardWaves`, `hardBeats`) after
+ * its own, and with whoever is there from the start on Hard (`WaveDef.hardFromTheStart`) in the room.
  */
 export function onDifficulty(def: CaseDef, difficulty: Difficulty): CaseDef {
   const there = def.waves.filter((w) => w.hardFromTheStart === true);
-  if (difficulty !== "hard" || (def.hardWaves === undefined && there.length === 0)) return def;
-  const made = onHard.get(def) ?? { ...def, enemies: [...def.enemies, ...there.flatMap((w) => w.enemies)], waves: [...def.waves.filter((w) => w.hardFromTheStart !== true), ...(def.hardWaves ?? [])] };
+  if (difficulty !== "hard" || (def.hardWaves === undefined && def.hardBeats === undefined && there.length === 0 && def.beats.every((b) => b.nextTurn !== "hard"))) return def;
+  // The beats are in with the rest from here on, so what was made says no more of them.
+  const { hardBeats = [], ...own } = def;
+  const made = onHard.get(def) ?? {
+    ...own,
+    enemies: [...def.enemies, ...there.flatMap((w) => w.enemies)],
+    waves: [...def.waves.filter((w) => w.hardFromTheStart !== true), ...(def.hardWaves ?? [])],
+    beats: [...def.beats, ...hardBeats].map((b) => (b.nextTurn === "hard" ? { ...b, nextTurn: true as const } : b)) as unknown as typeof def.beats,
+  };
   onHard.set(def, made);
   return made;
 }

@@ -411,7 +411,13 @@ export type MeterState = {
 };
 
 /** Rule 183: one beat of the case as it now stands, its steps in the case's order. */
-export type BeatState = { readonly steps: StepState[]; /** Any one of them closes it (BeatDef `any`). */ readonly any?: true };
+export type BeatState = {
+  readonly steps: StepState[];
+  /** Any one of them closes it (BeatDef `any`). */
+  readonly any?: true;
+  /** It has yet to open, which it does as a turn starts (BeatDef `nextTurn`); gone once it has. */
+  nextTurn?: true;
+};
 
 /** Rules 30, 183: the open beat is the first whose steps have not all filled, so it is derived, not stored (query.ts openSteps). */
 export type CaseProgress = {
@@ -583,9 +589,10 @@ export type EffectCtx = {
   readonly misses?: true;
   /**
    * It is read in the hands of somebody who plays it at you (ops/playsYours.ts): nobody is about to attack him, so what
-   * counts blows to come counts none, and `dealt` is what this card's own hits have dealt you so far. Absent otherwise.
+   * counts blows to come counts none, `dealt` is what this card's own hits have dealt you so far, and `grit` the Grit of
+   * whoever plays it, which the card reads for yours. Absent otherwise.
    */
-  readonly his?: { readonly dealt: number };
+  readonly his?: { readonly dealt: number; readonly grit: number };
   /**
    * Rule 70 where the game re-aims (Tuning.repeatHitsRetarget): a hit of a damage part on all enemies, or on any enemy
    * but the chosen one, aimed at one of them (`target`), so it is not re-aimed once that enemy is gone. Absent otherwise,

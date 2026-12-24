@@ -9,7 +9,7 @@ import { HUB_CSS } from "./hub/style.ts";
 import { HIS_CSS } from "../shared/ui/his/style.ts";
 import { PAGE_CSS, TITLE_CSS, WORDS_CSS, installRunCss } from "./title-style.ts";
 import { PAD_CSS } from "./pocket/style.ts";
-import { LOSS_CSS } from "./loss/style.ts";
+import { END_CSS } from "./end/style.ts";
 
 /** A zigzag bottom edge: a soured lead's torn folder (SPEC §4.2 `soured`) and the bottom of a receipt. */
 function zigzag(teeth: number, depth: string): string {
@@ -282,39 +282,11 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 @keyframes plus-falls { from { visibility: hidden; scale: 1.8; } 1% { visibility: visible; } }
 .plus-stamp .fact { color: var(--on-spot); --cut: var(--spot); }
 
-/* The summary (SPEC §7.8, screen R4): the run as a row of days, the deck, the relics. */
 /* The act's card: its painting comes up, and its number slides in from the side it stands at. */
 .act-card { animation: act-comes calc(240ms * var(--pace)) linear; }
 @keyframes act-comes { from { opacity: 0; } }
 .act-word { animation: act-word calc(160ms * var(--pace)) var(--ease-out) calc(80ms * var(--pace)) backwards; }
 @keyframes act-word { from { translate: -140% 0; } }
-.over-days { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
-/* A run past its first act: an act to a row, so its deck and its relics stand on the page under it. */
-@media (min-width: 1600px) {
-  .over-days[data-acts="true"] { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
-  .over-days[data-acts="true"] .day-tile { padding: 3px; gap: 2px; }
-}
-/* Who finished him, or whoever came home with him. */
-.end-people { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 18px; margin-block: auto; }
-.end-face { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.end-face figcaption { font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: 0.04em; text-transform: uppercase; }
-[data-form="phone"] .end-people { flex-wrap: nowrap; justify-content: flex-start; gap: 8px; }
-[data-form="phone"] .end-face { flex-direction: row; }
-/* On a phone several stand in one row, their names a tap away. */
-[data-form="phone"] .end-face:not(:only-child) figcaption { display: none; }
-.day-tile { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 4px; background: var(--ground); border: var(--stroke-hair) solid var(--line); border-radius: var(--radius); }
-.day-tile:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
-.day-pic { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 2px; }
-.day-hp { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: var(--fs-md); }
-.day-hp .fact, .day-off .fact { --cut: var(--ground); }
-.day-off { align-items: center; justify-content: center; min-height: 64px; border-style: dashed; }
-.over-deck { display: flex; gap: 14px; align-items: flex-start; min-height: 0; overflow-y: auto; }
-.over-deck .fact, .over-relics .fact { --cut: var(--ink); }
-.deck-list { flex: 1; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.2; }
-.deck-list li { list-style: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; background: var(--card); color: var(--on-card); border-radius: 4px; }
-.over-relics { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.over-relic { display: block; width: 44px; height: 44px; }
-.over-relic:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 
 /* Screen grids at 1440, then their 1024 rules (the design box equals the viewport between the two sizes). */
 /* The offers stand on the screen's middle, the receipt left of them: a third column as wide as the receipt's, empty,
@@ -469,7 +441,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .remove-foot > .serif { width: 100%; min-height: 0; overflow-wrap: anywhere; }
 [data-form="phone"] :is(.study-head, .remove-foot) button { width: 100%; padding-inline: 6px; font-size: var(--fs-lg); line-height: 1.1; }
 [data-form="phone"] .many { top: 0; }
-.over-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 440px 1fr; gap: 28px; padding: 24px 28px; }
 @media (max-width: 1279px) {
   .reward-grid { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; padding: 12px; gap: 12px; }
   .reward-receipt { max-width: none; }
@@ -487,9 +458,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
   .fence-relics .relic-face { padding: 8px; gap: 6px; }
   .fence-relics .relic-face .emblem { width: 44px; height: 44px; }
   .fence-relics .tx { font-size: var(--fs-sm) !important; }
-  .over-grid { grid-template-columns: 300px 1fr; gap: 18px; padding: 16px; }
-  .over-days { gap: 6px; }
-  .deck-list { font-size: var(--fs-sm); }
   .lead-hook { font-size: var(--fs-sm); }
   .lead-body { padding: 8px 8px 10px; gap: 6px; }
   .lead-title { font-size: var(--fs-lg); }
@@ -526,55 +494,11 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .fence-rosa .rosa-bust { width: 72px !important; align-self: center; }
 [data-form="phone"] .fence-rosa .rosa-line { font-size: var(--fs-sm) !important; }
 [data-form="phone"] .fence-shelves { justify-content: flex-start; min-height: 0; overflow-y: auto; gap: 12px; padding-bottom: 8px; }
+/* UNDO lies over the foot of a phone's lists: their last row can be drawn up clear of it. */
+[data-form="phone"]:has(.undo-press) :is(.study-grid, .remove-grid, .fence-shelves) { padding-bottom: 60px; }
 [data-form="phone"] .fence-cards { gap: 8px; }
 [data-form="phone"] .fence-relics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 [data-form="phone"] .fence-relics .tx { font-size: var(--fs-sm) !important; }
-/* The run's end on a phone: the ending's picture and Strand's face drawn smaller, and the left column scrolls, so NEW
-   RUN and TITLE stand on the screen (unit hermark-phone, verify r1: TITLE ran 27 px past the foot of a 390 window). */
-[data-form="phone"] .over-grid { grid-template-columns: 280px minmax(0, 1fr); gap: 16px; padding: 12px; }
-[data-form="phone"] .over-grid > section:first-child { overflow-y: auto; gap: 10px !important; }
-[data-form="phone"] .over-ending { width: auto !important; height: 78px; flex: none; align-self: flex-start; }
-/* A day's tile on a phone is some 55 px within its padding: what the case cost and what its close healed stand closer and
-   smaller there. Regression (2026-12-21, at 750 by 340): "−7 +5" ran over both edges of its tile. */
-[data-form="phone"] .day-hp { gap: 2px; justify-content: space-evenly; }
-[data-form="phone"] .day-hp .fact { gap: 1px; }
-[data-form="phone"] .day-hp .fact svg { width: 11px; height: 11px; }
-[data-form="phone"] .day-hp .fact-n { font-size: 12px !important; }
-/* A card of the deck explains itself to a tap, so on a phone its name stands a tap high. */
-[data-form="phone"] .deck-list li { min-height: 44px; }
-[data-form="phone"] .over-grid [data-portrait] { width: 72px !important; height: 72px !important; }
-[data-form="phone"] .over-grid [data-region="strand"] blockquote { font-size: var(--fs-md) !important; }
-/* A run won on Hard (Bench.tsx): the run above, Strand, and the bench of four under him, each of them one button. The
-   sizes are shares of the page, so four cards hold the same words at 1024 and at 1920. */
-.won { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; gap: clamp(8px, 2vh, 24px); padding: clamp(12px, 2.6vh, 32px) clamp(16px, 2.3vw, 48px); overflow-y: auto; }
-.won-head { display: flex; gap: clamp(16px, 2.1vw, 44px); align-items: flex-start; }
-.won-ending { flex: none; width: min(27.7vw, 48vh); aspect-ratio: 16 / 9; border: var(--stroke) solid var(--paper); }
-.won-result { flex: 0 1 19vw; min-width: 190px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-.won-result h1 { margin: 0; font-size: calc(var(--fs-title) * 0.9); line-height: 0.95; }
-.won-head .over-days { flex: 1; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
-/* A run of one act (June Lacey's) fills the same place with half as many to a row. */
-.won-head .over-days:not([data-acts]) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.won-head .day-tile { padding: 3px; gap: 2px; }
-.won-head .day-hp { flex-direction: column; gap: 0; font-size: var(--fs-sm); }
-.won-head .day-hp .fact svg { width: 12px; height: 12px; }
-.deck-peek { position: relative; display: inline-block; }
-.deck-peek > button { padding: 4px 0; font-size: var(--fs-md); border: none; border-bottom: var(--stroke-hair) solid var(--line); min-height: 0; background: none; color: inherit; font-family: var(--font-body); }
-.deck-peek-list { position: absolute; left: 0; top: 100%; z-index: 5; width: min(60vw, 960px); max-height: 46vh; overflow-y: auto; padding: 14px; background: var(--ink); border: var(--stroke) solid var(--paper); }
-.won-strand { display: flex; gap: 20px; align-items: center; }
-.won-bust { flex: none; width: clamp(64px, 5.6vw, 120px); aspect-ratio: 1; border: var(--stroke) solid var(--paper); background: var(--ink); overflow: hidden; }
-.won-strand blockquote { margin: 0; display: flex; flex-direction: column; gap: 6px; font-family: var(--font-body); font-style: italic; }
-.won-kept { font-family: var(--font-body); font-style: italic; font-size: clamp(16px, 1.2vw, 26px); line-height: 1.3; opacity: 0.85; }
-.won-call { font-family: var(--font-body); font-style: italic; font-size: clamp(19px, 1.62vw, 34px); line-height: 1.25; }
-.bench { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(10px, 1.16vw, 24px); }
-.called { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; gap: clamp(8px, 1.6vh, 20px) clamp(10px, 1.05vw, 22px); padding: clamp(10px, 1vw, 22px); align-items: start; text-align: left; background: var(--ground); color: var(--paper); border: var(--stroke) solid var(--line); text-transform: none; letter-spacing: normal; white-space: normal; cursor: pointer; }
-.called[data-first="true"] { border-color: var(--spot); }
-.called:hover, .called:focus-visible { border-color: var(--paper); background: color-mix(in srgb, var(--paper) 9%, var(--ground)); }
-.called-face { width: clamp(72px, 8.56vw, 180px); aspect-ratio: 1; border: var(--stroke) solid var(--paper); background: var(--ink); overflow: hidden; }
-.called-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.called-name { font-size: clamp(22px, 2.2vw, 46px); line-height: 1; text-transform: uppercase; }
-.called-rule { grid-column: 1 / -1; font-family: var(--font-body); font-size: clamp(14px, 1.1vw, 23px); line-height: 1.4; }
-.won-foot { display: flex; gap: 10px; }
-.over-head { flex: 1 0 auto; display: flex; flex-direction: column; gap: 14px; }
 /* Everybody who tells it another way (Tellers.tsx), a signature under one who has signed. */
 .folder { display: grid; grid-template-columns: repeat(4, max-content); gap: 8px; }
 button.filed { position: relative; width: 48px; height: 48px; min-height: 0; padding: 0; background: var(--ink); border: var(--stroke-hair) solid var(--line); overflow: visible; }
@@ -583,35 +507,9 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 .filed-face { display: block; width: 100%; height: 100%; overflow: hidden; }
 .filed[data-seen="false"] .filed-face { filter: brightness(0); opacity: 0.7; }
 .filed-signed { position: absolute; left: -4%; bottom: -14%; width: 112%; height: 37%; color: var(--paper); filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink)); }
-[data-form="phone"] .won { padding: 6px 10px; gap: 6px; }
-[data-form="phone"] .won-head { gap: 14px; align-items: center; }
-[data-form="phone"] .won-result { flex: 0 1 200px; gap: 2px; min-width: 0; }
-[data-form="phone"] .won-result h1 { font-size: 32px; }
-[data-form="phone"] .won-result [data-region="run-count"] svg { height: 16px; width: auto; }
-[data-form="phone"] .won-result [data-region="run-count"] span { font-size: 13.5px !important; line-height: 1.2 !important; }
-[data-form="phone"] .won-strand { flex: 1; min-width: 0; gap: 10px; }
-[data-form="phone"] .won-bust { width: 48px; }
-[data-form="phone"] .won-strand blockquote { gap: 2px; }
-[data-form="phone"] .won-kept { font-size: 14px; }
-[data-form="phone"] .won-call { font-size: 16.5px; line-height: 1.2; }
-[data-form="phone"] .bench { flex: 1; gap: 8px; }
-[data-form="phone"] .called { padding: 8px; gap: 6px 8px; grid-template-rows: auto auto 1fr; align-items: center; }
-[data-form="phone"] .called-face { width: 52px; }
-[data-form="phone"] .called-who { display: contents; }
-[data-form="phone"] .called-name { font-size: 21px; }
-[data-form="phone"] .called-rule { font-size: 13.5px; line-height: 1.3; align-self: start; }
-[data-form="phone"] .over-head { flex: none; }
-[data-form="phone"] .won-sheet { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 10px; }
-[data-form="phone"] .won-sheet > button { position: sticky; bottom: 0; align-self: flex-start; background: var(--ink); }
 /* Room 9 out of the dark: the bulb catches, goes, and holds. A press goes on through it. */
 .bulb-on { position: absolute; inset: 0; z-index: 2; pointer-events: none; animation: bulb-on calc(620ms * var(--pace)) step-end both; }
 @keyframes bulb-on { 0% { opacity: 1; } 48.5% { opacity: 0.25; } 57% { opacity: 0.94; } 68% { opacity: 0.2; } 74% { opacity: 0.7; } 82% { opacity: 0.12; } 100% { opacity: 0; } }
-/* The statement comes down the page line by line, as it is typed. */
-.typed-row { animation: typed-row calc(110ms * var(--pace)) linear calc(var(--at, 0ms) * var(--pace)) backwards; }
-@keyframes typed-row { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
-/* The paper lands on the page. */
-.paper-drops { animation: paper-drops calc(320ms * var(--pace)) cubic-bezier(0.5, 0, 0.8, 0.6) backwards; }
-@keyframes paper-drops { from { translate: 0 -110vh; rotate: -16deg; } }
 /* Room 9's two ways on: the next run, large and lit, and the statement of the last. Room 9 shows no act's colour. */
 .room9-proved { display: block; margin-top: 4px; }
 /* The draft a run opens with (Draft.tsx): a page of cards or relics all in sight, a tick on each picked up. */
@@ -707,4 +605,4 @@ ${TITLE_CSS}
 .receipt-exhibit-name { font-size: var(--fs-md); line-height: 1.15; }
 `;
 
-installRunCss(RUN_CSS + TEACH_CSS + HUB_CSS + PAD_CSS + HIS_CSS + LOSS_CSS);
+installRunCss(RUN_CSS + TEACH_CSS + HUB_CSS + PAD_CSS + HIS_CSS + END_CSS);

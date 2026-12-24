@@ -575,14 +575,13 @@ test("S15 boss-relic, S17 study, S18 room9, S19 over-lost", async ({ page }) =>
     errors = await open(page, WIDE, { newRun: { seed: 2, difficulty: "hard" } }, { save: true });
     await hooks(page, (y) => y.driveTo("over", 3000));
     await waitIdle(page);
-    // The words build (BUILD-WORDS W10): no heading; the scene is the thing on the table, Strand's face beside his line.
+    // The words build (BUILD-WORDS W10): no heading; the scene is the thing on the table before Strand.
     const line = await text(page, '[data-region=room9] [data-room9-line]');
-    check("S18 1440", "Room 9 shows no heading, Strand's face and the From the Top scene's line on a new profile", (await page.locator("body").getAttribute("data-screen")) === "room9" && (await page.locator("[data-region=room9] h2").count()) === 0 && (await page.locator('[data-region=room9] [data-face="strand"]').count()) === 1 && /drinking my coffee/i.test(line), line);
+    check("S18 1440", "Room 9 shows no heading, the coffee and the From the Top scene's line on a new profile", (await page.locator("body").getAttribute("data-screen")) === "room9" && (await page.locator("[data-region=room9] h2").count()) === 0 && (await page.locator('[data-region=room9] [data-on-table="coffee"]').count()) === 1 && /drinking my coffee/i.test(line), line);
     await shoot(page, "S18-room9");
     const over = await text(page, "[data-region=room9]");
-    // Read by eye (screen R4): the run is a row of days, each case its picture and its cost in HP.
-    // The words build (BUILD-WORDS W10): no seed and no COPY; the struck tile says where he died, under the pointer.
-    check("S19 1440", "It shows each case worked as a day, the lost one stamped, no seed or COPY, and AGAIN, FROM THE TOP", (await page.locator("[data-region=account] [data-day-tile]").count()) > 0 && (await page.locator('[data-region=account] [data-fatal="true"]').count()) === 1 && !/SEED/i.test(over) && !over.includes("COPY") && /AGAIN, FROM THE TOP/i.test(over), over.slice(0, 200));
+    // The words build (BUILD-WORDS W10): no seed and no COPY; the leaf's day says where he died, under the pointer.
+    check("S19 1440", "It shows the day the run ended on, whoever ended it and him, no seed or COPY, and AGAIN, FROM THE TOP", (await page.locator("[data-stands]").count()) === 2 && (await page.locator('[data-region=account] [data-fatal="true"]').count()) === 1 && !/SEED/i.test(over) && !over.includes("COPY") && /AGAIN, FROM THE TOP/i.test(over), over.slice(0, 200));
     await shoot(page, "S19-over-lost");
     check("console", "No console error", errors.length === 0, errors.join("; "));
   }),

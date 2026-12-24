@@ -97,7 +97,7 @@ export function WindowList(props: { readonly m: EncounterModel; readonly reduced
   const front = props.m.pv.window[0];
   const rows = front === undefined || !store.spendable().has(front) ? props.m.pv.window.filter((uid) => !laid.includes(uid)) : props.m.pv.window;
   const { u, leftColumn } = props.m.layout;
-  const eye = useTip(words("eye", { n: rows.length }), { reduced: props.reduced });
+  const eye = useTip(words("window", { n: rows.length }), { reduced: props.reduced });
   const eyePad = useTapPad(true);
   const box = useRef<HTMLDivElement>(null);
   // How many chips fit (null: every one); measured again whenever the window or the column changes.
@@ -115,8 +115,8 @@ export function WindowList(props: { readonly m: EncounterModel; readonly reduced
   if (rows.length === 0) return null;
   return (
     <div ref={box} data-region="window" data-shown={n} style={{ pointerEvents: "auto", flex: "1 1 0", display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", gap: 4 * u, minHeight: 0, overflow: "hidden", ...(phone ? { flex: "1 0 auto", minHeight: PHONE.tap, maxHeight: 2 * PHONE.tap + 4 } : {}) }}>
-      <span {...eye} role="img" aria-label={`${words("eye", { n: rows.length }).title}. ${words("eye", { n: rows.length }).line}`} style={{ ...eyePad.style, display: "inline-flex", alignItems: "center", gap: 2 * u, fontFamily: "var(--font-display)", fontSize: Math.max(12, 20 * u), lineHeight: 1 }}>
-        <Sym name="eye" size={Math.max(12, 22 * u)} />
+      <span {...eye} role="img" aria-label={`${words("window", { n: rows.length }).title}. ${words("window", { n: rows.length }).line}`} style={{ ...eyePad.style, display: "inline-flex", alignItems: "center", gap: 2 * u, fontFamily: "var(--font-display)", fontSize: Math.max(12, 20 * u), lineHeight: 1 }}>
+        <Sym name="window" size={Math.max(12, 22 * u)} />
         {rows.length}
         {eyePad.node}
       </span>
