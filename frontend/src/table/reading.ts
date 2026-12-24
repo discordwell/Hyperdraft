@@ -48,7 +48,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       const card = readable(el);
       return card && isCard(card.id) ? card : null;
     };
-    const asked = (x: number, y: number, touch: boolean) => page && toldAt(page, x, y, touch, isCard);
+    const asked = (x: number, y: number, touch: boolean) => (page && Number.isFinite(x) ? toldAt(page, x, y, touch, isCard) : null); // a card can be focused before any mouse has moved
     /** What the mouse points at while that is told of: a sign, or what a card wears outside of itself (a mob's plate). Nothing: a card is read that is itself under the mouse. */
     let on: Element | null = null;
     const show = (it: Asked) => {
