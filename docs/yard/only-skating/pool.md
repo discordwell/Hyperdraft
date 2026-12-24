@@ -32,6 +32,14 @@ I played on Hard with the mouse before I chose: Act 1 twice, and Act 2 to its th
 
 The best turn made something, spent it and repeated it: Hang On's Grip, Reach for It, then Déjà Vu. In the best shop I counted my coin twice, because my deck had a plan and the shelf had its card. I held each card here to those two moments.
 
+## The names
+
+A name and its picture point at what the thing does, for somebody who knows nothing of skating (the owner, 24 December 2026). The name of a real trick may stay where nobody expects something else of it. That day a reader who was shown only names and pictures said what each name and picture led them to expect, and the names that led them wrong were changed. Ids did not change, so a save and a record still load, and the drafts under `mechanic/` keep the old names.
+
+- **Cards:** Owe It → Count Your Blessings; Red Mist → Who's Next?; Long Game → Think Ahead; Victory Lap → Second Wind; Yank → Disarm; Sparks → Hot to the Touch; Money Talks → Big Spender; Rail Burn → No Pain, No Gain; Feeble → Flip and Grind; Bail Out → Tuck and Roll; Bank It → All In; Drop In → Learn the Hard Way; White Knuckles → Reach for It; Hurricane → Corkscrew; Say Yes → The More the Merrier; Handrail → Down the Banister; Mixtape → Press Play; Switch Up → Fresh Hand; Blindside → Toss It All; Gravel Rash → The Best Defence.
+- **Parts:** Crossed Ledger → Hit List; Dumpster Key → Key to the Dump; Sponsor's Sticker → Pay to Play; Wire Pads → Spare Pads; Flat Bar → Flat Rate; No Skating Sign → One Kind Only; Pit Pass → Mosh Pit Pass; Razor Tail → Price Cutter; Loose Trucks → A Screw Loose; Kicker → Follow-Through; Organ Trucks → Guard Rail.
+- **Gifts and statuses:** Foresight → On Guard; Yanked → Disarmed; Marked → Off Balance; Firmer Each Time → Louder Each Time; Reloads → Better Aim Each Time; Unbending → Harder Each Time.
+
 ## Before you build
 
 1. One table is one landing. One check and one mend, then it goes up.
