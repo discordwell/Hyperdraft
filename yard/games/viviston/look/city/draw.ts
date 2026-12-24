@@ -157,5 +157,18 @@ export function lamp(c: CanvasRenderingContext2D, q: number, at: Spot, px: numbe
 }
 /** What of a quarter is lit but its one great light: from far off what that one shines on, nearer all the small ones, and near by their windows. */
 export const burning = (c: CanvasRenderingContext2D, q: number, px: number, near: Nearness, strong?: (one: Light) => number): void => (near === "far" ? shone(c, quarterOf(q), strong) : lit(c, quarterOf(q), px, strong, near === "near"));
+/** A light on its way to a quarter, from where she lies: `t` of the way, 0 to 1. It rises out of her, bends over and falls in, with the way it came still glowing behind it. */
+export function flies(c: CanvasRenderingContext2D, from: Spot, to: Spot, t: number, px: number): void {
+  const [dx, dy] = [to.x - from.x, to.y - from.y], bends = { x: from.x + dx * 0.35 + dy * 0.12, y: from.y + dy * 0.35 - Math.abs(dx) * 0.2 - 60 };
+  const at = (u: number): Spot => { const e = u * u * (3 - 2 * u), r = 1 - e; return { x: r * r * from.x + 2 * r * e * bends.x + e * e * to.x, y: r * r * from.y + 2 * r * e * bends.y + e * e * to.y }; };
+  c.globalCompositeOperation = "source-over";
+  for (let i = 14; i >= 0; i--) {
+    const u = t - i * 0.022; if (u <= 0) continue;
+    const p = at(u), k = (1 - i / 15) ** 1.6 * Math.min(1, t / 0.12), glow = (i === 0 ? 17 : 9) / px;
+    c.globalAlpha = k * (i === 0 ? 1 : 0.75); c.drawImage(glows(), p.x - glow, p.y - glow, glow * 2, glow * 2);
+    if (i === 0) disc(c, p, 2.6 / px, "#fff6e2");
+  }
+  c.globalAlpha = 1;
+}
 /** Where a light hangs that has gone out it can still be seen that there was one. */
 export const unlit = (c: CanvasRenderingContext2D, at: Spot, px: number, near: Nearness): void => { const k = LAMPS[near][1][0] / LAMPS.far[1][0]; disc(c, at, Math.max(9 * k, 0.9 / px), "#0b1216"); disc(c, at, Math.max(6 * k, 0.55 / px), "#53656c"); };

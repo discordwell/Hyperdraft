@@ -305,7 +305,7 @@ export function ChartPage(props: Props) {
       <div className="pl" data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
         {!l.phone && <header className="pl-head" style={{ left: 40, right: box.size.w * 0.24, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span>{told}</header>}
         {l.phone && told}
-        <CityOnMap obs={obs} lights={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} shown={box.scale} at={cityAt(obs.act, box.size, l)} phone={l.phone} />
+        <CityOnMap box={box} obs={obs} lights={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} her={sails === null ? null : berthAt(sails.way.at(-1) ?? "")} at={cityAt(obs.act, box.size, l)} phone={l.phone} />
         <svg className="pl-ways" width={box.size.w} height={box.size.h} aria-hidden="true" data-pointed={to !== null}>
           {fine.map((d) => <path key={d} d={d} className="v-twig" />)}
           {flows.map((x) => {
@@ -376,7 +376,7 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
   if (stop === null) {
     if (phone) return null;
     // At rest the chart is alone on the page: what a stop is, its card says (the trial of the new look, 2026-12-23).
-    return <p className="pl-hint">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)} </b>}{begins.map((b) => <b key={b}>{b}. </b>)}{obs.lights > 0 && begins.length === 0 && !went() && !hasGone(obs) && CHART.point}</p>;
+    return <p className="pl-hint">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)} </b>}{begins.map((b) => <b key={b}>{b}. </b>)}{/* Only on the first run, as she first sets out (asked for so, 2026-12-24). */ obs.act === 1 && obs.lights > 0 && begins.length === 0 && !went() && !hasGone(obs) && CHART.point}</p>;
   }
   const { pays } = stop;
   const last = stop.kind === "boss" && obs.act === obs.acts, hull = hullOf(stop.foes[0]?.id ?? "", obs.rules.foeHull);
