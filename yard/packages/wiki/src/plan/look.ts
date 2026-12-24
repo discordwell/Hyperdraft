@@ -102,8 +102,19 @@ export const PLAN_CSS = `
 .pl-tabs button:hover { border-bottom-color: var(--pl-line); }
 .pl-strip { display: grid; grid-template-columns: 270px 1fr; gap: 18px; padding: 8px 0 6px; }
 .pl-pick .pl-picked { font: 26px/1.1 var(--pl-head); }
+/* All he has picked, where that is more than one thing. */
+.pl-picks { display: flex; gap: 6px 10px; align-items: center; padding: 0 0 6px; font: 14px/1.3 var(--pl-num); }
+.pl-picks[hidden], .pl:not([data-live]) .pl-take { display: none; }
+.pl-picks > span:first-child { color: var(--pl-soft); white-space: nowrap; }
+.pl-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.pl-chip { display: inline-flex; align-items: center; gap: 7px; padding-left: 9px; white-space: nowrap; border: 1px solid var(--pl-line); border-radius: var(--pl-round); }
+.pl-chip a { text-decoration: none; }
+.pl-chip a:hover { text-decoration: underline; }
+.pl-chip button { background: none; border: 0; padding: 0; min-width: 28px; min-height: 28px; cursor: pointer; color: var(--pl-soft); }
+.pl-chip button:hover { color: var(--pl-ink); }
+.pl-name .pl-take { margin: 4px 0 0 10px; }
 .pl-only { font: 13px/1.3 var(--pl-num); color: var(--pl-soft); white-space: nowrap; }
-.pl-key { display: flex; gap: 6px; }
+.pl-key { display: flex; gap: 6px; margin: 0 0 6px; }
 .pl-press { background: transparent; border: 1px solid var(--pl-line); border-radius: var(--pl-round); padding: 3px 9px; min-height: 30px; font: 14px/1.3 var(--pl-num) !important; cursor: pointer; }
 .pl-press[aria-pressed=true] { background: var(--pl-ink); color: var(--pl-paper); border-color: var(--pl-ink); }
 .pl-press:hover { border-color: var(--pl-ink); }
@@ -127,6 +138,35 @@ export const PLAN_CSS = `
 .pl-tip { position: fixed; z-index: 20; background: var(--pl-ink); color: var(--pl-paper); font: 14px/1.35 var(--pl-num); padding: 7px 10px; border-radius: min(var(--pl-round), 12px); max-width: 300px; pointer-events: none; }
 .pl-tip span { display: block; }
 .pl-tip span:first-child { opacity: .8; }
+
+/* What the chances count: over the page, under the strip, till he presses anything else. */
+.pl .pl-why { margin: 0; }
+.pl .pl-why summary { display: flex; align-items: center; list-style: none; padding: 3px 11px; }
+.pl-why summary::-webkit-details-marker { display: none; }
+.pl-why[open] summary { background: var(--pl-ink); color: var(--pl-paper); border-color: var(--pl-ink); }
+.pl .pl-taken { position: absolute; z-index: 6; top: 100%; left: 0; margin: 0; padding: 12px 16px; max-width: min(100%, 62em); background: var(--pl-panel); border: 1px solid var(--pl-ink); font-size: 15px; }
+
+/* Nothing picked: no chance stands there, and the field to pick by is one line. */
+.pl[data-picked="0"] :is(.pl-bars, .pl-pick > p:first-child), .pl[data-picked="0"][data-on=aims] .pl-strip { display: none; }
+.pl[data-picked="0"] .pl-strip { grid-template-columns: 1fr; }
+.pl[data-picked="0"] .pl-pick { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.pl[data-picked="0"] .pl-key { margin: 0; }
+.pl[data-picked="0"] .pl-type { width: 250px; }
+
+/* The decks to go for: all of them, or the one he pressed with its things. */
+.pl-aims { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr)); gap: 4px 34px; align-items: start; scroll-margin-top: calc(var(--pl-top) + 8px); }
+.pl-aims > .pl-row-of, .pl-aim[data-open] { grid-column: 1 / -1; }
+.pl-aims:not([data-open]) > .pl-row-of, .pl-aims[data-open] > .pl-aim:not([data-open]), .pl-aim[data-open] :is(h2, .pl-built > p), .pl-aim:not([data-open]) .pl-list { display: none; }
+.pl-aim { border-top: 2px solid var(--pl-ink); padding: 10px 0 16px; }
+.pl-aim:not([data-open]) { cursor: pointer; }
+.pl-aim:not([data-open]):hover h2 { text-decoration: underline; text-underline-offset: 4px; }
+.pl-aim[data-open] { border-top: 0; }
+.pl-aim > p { max-width: 70ch; }
+.pl .pl-aim h2 { color: var(--pl-ink); font: 28px/1.1 var(--pl-head); margin: 0 0 6px; border: 0; padding: 0; text-transform: none; }
+.pl-aim h2 button { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+.pl-built { display: grid; grid-template-columns: 100px 1fr; }
+.pl .pl-built h3 { font: 15px/1.7 var(--pl-num); color: var(--pl-soft); margin: 0; border: 0; padding: 0; text-transform: none; }
+.pl-aim[data-open] .pl-built { display: block; margin-top: 12px; }
 
 /* The way: an act a table. */
 .pl-say { color: var(--pl-soft); }
@@ -212,7 +252,7 @@ export const PLAN_CSS = `
 /* How many a run meets of those found, its columns over the rows' own. */
 .pl-met { margin: 0 8px 0 auto; }
 /* Of the way or the words before: dim, once working it out again takes long enough to see. */
-.pl-met[data-old], .pl-bars[data-old] { opacity: .45; transition: opacity 0s .15s; }
+.pl-met[data-old], .pl-bars[data-old], .pl-row[data-old] .pl-ends b { opacity: .45; transition: opacity 0s .15s; }
 /* With none to count it keeps its place, so that the list does not jump as he types. */
 .pl-met[hidden] { display: block; visibility: hidden; }
 .pl-met table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -234,6 +274,9 @@ export const PLAN_CSS = `
 .pl-pic img, .pl-pic .pic { display: block; width: 100%; height: 100%; object-fit: cover; border: 0; }
 .pl-forms { display: grid; grid-template-columns: repeat(var(--f), minmax(0, 1fr)); gap: 6px 22px; }
 .pl-form { min-width: 0; font-size: 17px; line-height: 1.4; }
+/* Of more steps than stand side by side a row shows the first, and the others once he has pressed it. */
+.pl[data-live] .pl-row:not([data-open]) .pl-levels .pl-form ~ .pl-form, .pl:not([data-live]) .pl-higher, .pl-row[data-open] .pl-higher { display: none; }
+.pl-higher::before { content: "\\25B8\\00A0"; }
 .pl-step { display: block; font: 12px/1.3 var(--pl-num); color: var(--pl-soft); margin-bottom: 2px; }
 .pl-figs { display: inline-flex; gap: 6px; margin-right: 8px; font: 13px/1.3 var(--pl-num); }
 .pl-figs > span { border: 1px solid var(--pl-line); border-radius: min(var(--pl-round), 3px); padding: 1px 6px; }
@@ -254,7 +297,6 @@ export const PLAN_CSS = `
 .pl-src caption { text-align: left; color: var(--pl-soft); font-size: 15px; padding-bottom: 2px; }
 .pl-src th, .pl-src td { text-align: left; padding: 3px 18px 3px 0; border: 0; background: none; font-weight: 400; }
 .pl-src thead th { color: var(--pl-soft); font: 13px/1.3 var(--pl-num); }
-.pl .pl-taken { margin: 0 0 14px; color: var(--pl-soft); font-size: 15px; max-width: 57em; }
 
 /*
  * On a desk nothing one has to read stands under 16 px (asked for on 2026-12-23): the small sizes above are a phone's,
@@ -264,7 +306,8 @@ export const PLAN_CSS = `
   .pl-press, .pl-type { font-size: 16px !important; }
   .pl .pl-bar-head, .pl-only, .pl-tip, .pl .pl-sum, .pl .pl-paid, .pl-grid, .pl-gh, .pl-n, .pl-rh, .pl-crew, .pl-gr[data-of] .pl-rh,
   .pl-who dl, .pl .pl-crowd, .pl-crowd b, .pl-how, .pl .pl-small, .pl-find, .pl-met th, .pl-met td, .pl-met thead th, .pl-name small,
-  .pl-step, .pl-figs, .pl .pl-chance p, .pl-ends small, .pl .pl-from, .pl-src, .pl-src caption, .pl-src thead th, .pl .pl-taken { font-size: 16px; }
+  .pl-step, .pl-figs, .pl .pl-built h3, .pl .pl-chance p, .pl-ends small, .pl .pl-from, .pl-src, .pl-src caption, .pl-src thead th, .pl .pl-taken { font-size: 16px; }
+  .pl-picks { font-size: 16px; }
   .pl-bar-head b, .pl-met td { font-size: 18px; }
   .pl-gr { grid-template-columns: minmax(118px, 1.2fr) repeat(var(--n), minmax(0, 34px)) repeat(var(--k), 52px); }
 }
@@ -282,10 +325,8 @@ export const PLAN_CSS = `
 }
 @media (max-width: 640px) {
   .pl-main { padding: 10px 12px 40px; }
+  .pl-tabs { font-size: 18px; gap: 2px 14px; }
   .pl-strip { grid-template-columns: 1fr; gap: 4px; }
-  .pl-pick label { display: none; }
-  .pl-pick { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .pl-pick p { margin: 0; }
   .pl-bars { gap: 10px; }
   .pl-bars li svg { width: 100%; max-width: 13px; }
   .pl-signs .pl-bars li svg { width: 100%; max-width: 17px; }
@@ -314,24 +355,50 @@ main.wide:has(> .pl), body:has(.pl) :is(.masthead-inner, .sitenav) { max-width: 
 @media (max-height: 480px) {
   .pl-tabs { font-size: 19px; gap: 2px 16px; }
   .pl-tabs button { min-height: 30px; padding: 2px 0; }
-  .pl-strip { padding: 3px 0 4px; }
-  .pl-pick label { display: none; }
-  .pl .pl-pick p { margin: 0 0 3px; }
-  .pl-pick .pl-picked { font-size: 20px; }
+  .pl-strip { grid-template-columns: minmax(310px, 9fr) 11fr; padding: 3px 0 4px; }
   .pl-col { height: 26px; }
+  .pl-bars li svg, .pl-signs .pl-bars li svg { width: 100%; max-width: 17px; }
   .pl-cell { min-height: 32px; }
   .pl-form { font-size: 15px; }
   .pl-row { padding: 7px 8px; }
   .pl-name b { font-size: 21px; }
   .pl-pic { width: 48px; height: 48px; }
   /* In the panel its own bar takes a sixth of the window: there the page's head goes up with the page. */
-  .pl-in .pl-top { position: static; }
+  .pl-in .pl-top { position: relative; }
+}
+/* A phone, either way up: one line to pick by, in whose field stands what he picked (browser.ts paintStrip). */
+@media (max-width: 640px), (max-height: 480px) {
+  .pl .pl-pick { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
+  .pl-pick .pl-picked, .pl-pick p:has(.pl-only[hidden]), .pl-type::-webkit-calendar-picker-indicator { display: none !important; }
+  .pl .pl-pick p, .pl .pl-key { margin: 0; }
+  .pl-pick label { order: -1; flex: 1 1 0; min-width: 0; }
+  .pl .pl-pick .pl-type { width: 100%; max-width: none; text-overflow: ellipsis; }
+  .pl:not([data-picked="0"]) .pl-type::placeholder { color: var(--pl-ink); opacity: 1; font-weight: 600; }
+  .pl .pl-key .pl-press { padding-inline: 8px; white-space: nowrap; }
+  .pl .pl-key summary { padding-inline: 13px; }
+  .pl-aims > .pl-row-of span { display: none; }
+  .pl-chips { flex-wrap: nowrap; overflow-x: auto; }
+  /* The map first, then what is said of all of it. */
+  .pl-view[data-view=way]:not([hidden]) { display: flex; flex-direction: column; }
+  .pl-ways { display: contents; }
+  .pl-ways > .pl-row-of { margin-bottom: 4px; }
+  .pl-ways > .pl-paid, .pl-every { order: 1; }
+  .pl .pl-sum { margin-bottom: 8px; }
+}
+/* On the smallest, held sideways, the acts' ends alone: the stops stand on the map. */
+@media (max-height: 480px) and (max-width: 720px) {
+  .pl-strip { grid-template-columns: 1fr 296px; }
+  .pl-bars ol { display: none; }
+  .pl-bars { align-items: center; }
+  .pl .pl-bar-head { display: block; white-space: nowrap; }
 }
 /* Under a finger a press is a fingertip tall, and a little over: a game draws its pages smaller on a small phone. */
 @media (pointer: coarse) {
-  .pl-tabs button, .pl-press, .pl-crew, .pl-type, .pl-find input, .pl-find select { min-height: 48px; }
+  .pl-tabs button, .pl-press, .pl-aim h2 button, .pl-crew, .pl-type, .pl-find input, .pl-find select { min-height: 48px; }
   .pl-press { padding-inline: 12px; }
   .pl summary { padding-block: 13px; }
+  .pl .pl-why summary { min-height: 48px; }
+  .pl-chip button { min-width: 44px; min-height: 44px; }
   .pl-cell { min-height: 38px; }
 }
 `;
