@@ -180,7 +180,7 @@ function Pins({ board }: { board: KinBoard }) {
   const then = known((preview?.board as KinBoard | undefined)?.foe.hand_size) ?? n;
   const step = Math.min(plan.wide ? 50 : 19, (plan.wide ? 300 : 96) / Math.max(1, n));
   return (
-    <div className="kin-pins" data-their-hand="" ref={bind('kin:hand:foe')} style={at(plan, plan.half.foe.hand)} title={`They hold ${n} cards`} aria-label={`They hold ${n} cards`}>
+    <div className="kin-pins" data-their-hand="" ref={bind('kin:hand:foe')} style={at(plan, plan.half.foe.hand)} title={`They hold ${n} card${n === 1 ? '' : 's'}.`} aria-label={`Their hand: ${n}`}>
       {Array.from({ length: n }, (_, i) => <span key={i} data-goes={i >= then ? '' : undefined} style={{ left: u((i - (n - 1) / 2) * step), rotate: `${[-3, 2, -1.5, 3.5, -2.5, 1][i % 6]}deg` }}><Back /></span>)}
     </div>
   );
@@ -212,7 +212,7 @@ function Piles({ who }: { who: Who }) {
   return (
     <div className="kin-piles" data-who={who}>
       <Pile of={`${who}.deck`} label={`${whose} deck`} className="kin-deck"><span className="kin-stack"><Back /><Back /><Back /></span></Pile>
-      <Pile of={`${who}.used`} label={`${whose} used cards`} className={`kin-used ${top ? '' : 'kin-none'}`}>{top && <Slip id={top.id} card={board.cards[top.id]} size="tiny" />}</Pile>
+      <Pile of={`${who}.used`} label={`${whose} used cards`} says={`What ${who === 'you' ? 'you' : 'they'} have fed or played lies here.`} className={`kin-used ${top ? '' : 'kin-none'}`}>{top && <Slip id={top.id} card={board.cards[top.id]} size="tiny" />}</Pile>
     </div>
   );
 }
@@ -239,9 +239,10 @@ function Matches({ who, board }: { who: Who; board: KinBoard }) {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n]);
-  const [says, may] = who === 'you' ? ['Cards you may still feed', 'You may'] : ['Cards they may still feed', 'They may'];
+  const [name, whom] = who === 'you' ? ['Your matches', 'You'] : ['Their matches', 'They'];
+  const says = n ? `${whom} may feed ${n} more card${n === 1 ? '' : 's'} this turn.` : `A match lies here for each card ${whom.toLowerCase()} may still feed${board[who].cards_to_feed === undefined ? '' : ' this turn'}.`;
   return (
-    <div className="kin-matches" data-who={who} ref={bind(lie)} title={n ? `${may} feed ${n === 1 ? 'one more card' : `${n} more cards`} this turn` : undefined} aria-label={`${says}: ${n}`}>
+    <div className="kin-matches" data-who={who} ref={bind(lie)} data-say={says} aria-label={`${name}: ${n}`}>
       {Array.from({ length: most }, (_, i) => <span key={i} data-goes={i >= then ? '' : undefined} data-comes={i >= n ? '' : undefined} style={{ '--i': i } as CSSProperties}><Match /></span>)}
     </div>
   );
