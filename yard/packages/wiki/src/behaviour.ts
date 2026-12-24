@@ -319,7 +319,7 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
     clauses.set(s.to, [...(clauses.get(s.to) ?? []), named]);
     into.set(key, clauses);
   }
-  const each = (clauses: Map<ActionId, string[]>) => [...clauses].flatMap(([to, froms], i): Part[] => [...(i === 0 ? [] : [", and "]), part(to), ` replaces ${andList(froms)}`]);
+  const each = (clauses: Map<ActionId, string[]>) => [...clauses].flatMap(([to, froms], i): Part[] => [...(i === 0 ? [] : [i === clauses.size - 1 ? ", and " : ", "]), part(to), ` replaces ${andList(froms)}`]);
   for (const [step, clauses] of byStep) sentences.push([`Once the step “${stepName(game, step)}” fills, `, ...each(clauses), "."]);
   for (const [flag, clauses] of byFlag) {
     // A meaning that cannot stand as a clause makes no sentence (checks.ts `checkFlagClauses` fails the build for it).

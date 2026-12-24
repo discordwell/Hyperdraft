@@ -65,6 +65,17 @@ describe("whenever you spend 2 or more cards and none fits", () => {
     const shaken = flatEvents(events).filter((e) => e.e === "status" && e["status"] === "shaken" && (e["delta"] as number) > 0).length;
     expect([enc(state).piles.hand.length, shaken]).toEqual(fires ? [6, 2] : [5, 0]);
   });
+
+  // Desk Job leaves a spend limit of 1, so one card in which nothing fits is enough.
+  it("pays what an upgraded Working Stiff and a Desk Job say, a Fill the same turn or not, and nothing when the card fits", () => {
+    const pays = (spent: string, fills: boolean) => {
+      const deck = [{ card: "working_stiff", upgraded: true }, { card: "desk_job", upgraded: false }, "deduce", spent, ...Array<string>(11).fill("duck")];
+      const set = play(noir, play(noir, energy(start(noir, { case: "ninth_street_shakedown", deck }), 9), 1), 2);
+      const s = fills ? play(noir, set, 3) : set, next = act(noir, s, spendAction([cardUid(4)])).state;
+      return [enc(next).player.statuses.grit - enc(s).player.statuses.grit, enc(next).piles.hand.length];
+    };
+    expect([pays("duck", false), pays("duck", true), pays("case_file", false)]).toEqual([[2, 8], [2, 8], [0, 5]]);
+  });
 });
 
 describe("what a relic gives for the start of a case", () => {

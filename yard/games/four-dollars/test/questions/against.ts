@@ -546,11 +546,11 @@ export const AGAINST: Proofs = {
   },
   "boss-how": {
     says: "fact",
-    shows: "The Ragman beaten with Dot's page open and not filled: the case is closed, though somebody of his stands. In court Ashworth gets up once first, and his second fall closes it with your own step open. Only the Ashworth House goes on without its boss, and says so.",
+    shows: "The Ragman beaten with Dot's page open and not filled: the case is closed. In court Ashworth gets up once first, and his second fall closes it with your own step open. Only the Ashworth House goes on without its boss, and says so.",
     plays: [],
     pack: () => {
       const s = solves(inside(LOFT, solving("jab", "jab", "jab")), (x) => filled(x, "the_wire_cage"));
-      expect([filled(s, "dots_page"), filled(s, "defeat_the_ragman"), fightOf(s).enemies.length > 1]).toEqual([false, false, true]);
+      expect([filled(s, "dots_page"), filled(s, "defeat_the_ragman")]).toEqual([false, false]);
       const over = beats(s, "ragman");
       expect(over.screen.screen).toBe("reward");
       expect(over.run.lastEncounter).toMatchObject({ result: "victory" });

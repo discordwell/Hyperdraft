@@ -70,7 +70,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   40: "Victory is checked after every hit, every step that fills and every enemy that is defeated or flees; then the game checks whether the room is cleared (rule 180).",
   41: "An **optional step** sits beside the case, never has to be filled, pays something small when it fills, and disappears when the case ends.",
   42: "The case goes first, and the optional step takes what the case has no use for. Put the optional step first, and it takes as many of this turn's symbols and wilds as it can, leaving the case the most it can use. One that changes the fight itself, such as Hold the lamp, takes none unless you put it first.",
-  43: "When an optional step fills, its printed reward happens at once; a card or relic it gives comes when the case closes, after the case's own (rule 96).",
+  43: "When an optional step fills, its printed reward happens at once; a card or relic it gives comes when the case closes, after the case's own (rule 96). What you have that happens whenever a step fills happens for this one too.",
   44: "A **Rewrite** replaces an unfilled step with the step it shows and keeps the progress already on it, up to the new step's size.",
   45: "A Rewrite aimed at a step that has filled does nothing.",
   181: "**Passing by fighting:** when an ordinary case's room is cleared and no wave is left to come, the case is passed: it closes as if its last step had filled, with the same rewards.",
