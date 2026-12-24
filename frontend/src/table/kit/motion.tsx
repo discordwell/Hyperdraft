@@ -190,7 +190,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
 
   componentDidMount() {
     const { step, play, opens, covered } = this.props;
-    if ((step?.n !== 0 && !opens) || play.game.dealsItself || play.table.lookingBack || still() || typeof document.body.animate !== 'function' || !handOf(play.board).length) return;
+    if ((step?.n !== 0 && (!opens || play.game.dealsItself)) || play.game.dealsItself === true || play.table.lookingBack || still() || typeof document.body.animate !== 'function' || !handOf(play.board).length) return;
     this.deals('waits');
     if (!covered) this.deals('leaves');
   }
@@ -201,7 +201,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
 
   /** What is in the hand in the first picture has come there: out of the deck, one after the other, turning over on the way, each heard as it lies down. */
   private deals(on: Mover['dealing']) {
-    const { play, onDeals } = this.props, table = play.el('zone:board')?.closest<HTMLElement>('.t-play');
+    const { play, onDeals } = this.props, own = play.game.dealsItself, table = own ? undefined : play.el('zone:board')?.closest<HTMLElement>('.t-play');
     cancelAnimationFrame(this.then.frame ?? 0);
     clearTimeout(this.then.timer);
     this.dealing = on;
@@ -209,6 +209,11 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
     if (on !== 'leaves') {
       if (on === null) delete table?.dataset.deals;
       onDeals?.(on !== null);
+      return;
+    }
+    if (own) { // the game does it, and is given its time; a press anywhere is enough of it
+      this.then.timer = setTimeout(() => this.deals(null), Number(own));
+      document.addEventListener('pointerdown', () => { if (this.dealing === 'leaves') this.deals(null); }, { once: true });
       return;
     }
     this.then.frame = requestAnimationFrame(() => { // everything has its place by then

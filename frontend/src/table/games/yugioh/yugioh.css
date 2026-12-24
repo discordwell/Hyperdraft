@@ -157,6 +157,25 @@
 /* one of 2500 and more comes down (towers.ts) */
 .yg-nightfall { position: absolute; inset: 0; z-index: -3; background: rgb(22 18 56 / .5); pointer-events: none; }
 .yg-looms { position: absolute; z-index: -1; inset: 22% -8% -12%; border-radius: 50%; background: radial-gradient(closest-side, rgb(16 12 40 / .82) 40%, rgb(16 12 40 / .5) 72%, transparent); pointer-events: none; }
+.yg-appears { position: absolute; z-index: -2; pointer-events: none; mask: radial-gradient(closest-side, #000 46%, rgb(0 0 0 / .72) 68%, transparent); }
+.yg-appears img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.yg-appears::after { content: ''; position: absolute; inset: 0; background: radial-gradient(closest-side, transparent 52%, var(--el)); mix-blend-mode: soft-light; }
+.yg-wells { position: absolute; z-index: -2; translate: -50% -50%; background: radial-gradient(closest-side, var(--el) 26%, color-mix(in srgb, var(--el) 52%, transparent) 56%, transparent); pointer-events: none; }
+.yg-iced { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.yg-burning { position: absolute; z-index: 12; pointer-events: none; }
+.yg-paints { position: absolute; pointer-events: none; }
+.yg-coin { position: absolute; z-index: 45; pointer-events: none; perspective: 900px; }
+.yg-coin-disc { position: absolute; inset: 0; transform-style: preserve-3d; }
+.yg-coin-disc b { position: absolute; inset: 0; border-radius: 50%; background: #b9ad9a; }
+.yg-coin-disc b[data-face] { display: grid; background: #f3ecdf; box-shadow: inset 0 0 0 .22em #fffaf0; color: #b08a3c; backface-visibility: hidden; }
+.yg-coin-disc b[data-face=foe] { background: #9c4b55; box-shadow: inset 0 0 0 .22em #b9636c; color: #ffd9b0; }
+.yg-coin-disc svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 4; }
+.yg-coin-disc circle { stroke-width: 2; opacity: .6; }
+.yg-coin-shade { position: absolute; inset: 22% -2% 8%; border-radius: 50%; background: rgb(24 20 48 / .55); filter: blur(5px); }
+.yg-rest { position: absolute; inset: 0; z-index: -3; overflow: clip; pointer-events: none; }
+.yg-rest i { position: absolute; left: 0; top: 0; will-change: transform; }
+.yg-rest svg { display: block; width: 100%; margin: -30% 0 0 -50%; overflow: visible; }
+.yg-bird svg { fill: rgb(30 24 62 / .3); filter: blur(4px); }
 .yg-split { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .yg-eye { position: absolute; z-index: 1; aspect-ratio: 200 / 124; transform-origin: 50% 50%; pointer-events: none; }
 .yg-eye svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -532,7 +551,7 @@
 @media (max-width: 700px) { .t-table:has(.yg) .t-strip-name { font-size: 14.5px; } }
 @media (max-width: 380px) { .t-table:has(.yg) .t-strip:has(.t-strip-said:not(:empty)) .t-strip-name { display: none; } } /* "Your answer" whole: the name goes, as in every game where the words need its room */
 .t-table:has(.yg) .t-note { padding: .5em .8em .36em; border-radius: 0; background: #f3ecdf; color: #1c2140; font: 400 21px/1.1 Nib, var(--t-font); text-transform: uppercase; box-shadow: inset 0 0 0 1px #fffaf0, 0 6px 0 #cabda8, 0 12px 12px rgb(20 20 50 / .38); }
-.t-table:has(.yg-door) .t-door-foot .t-button:not(.t-main) { background: rgb(247 241 227 / .16); color: #f7f1e3; }
+.t-table:has(.yg-door) .t-door-foot :is(.t-button:not(.t-main), .t-watch) { background: rgb(28 33 64 / .84); color: #f7f1e3; } .t-table:has(.yg-door) .t-watch { padding: 0 14px 0 10px; min-height: 44px; } /* they stand on the painting */
 .t-table:has(.yg-door) :is(.t-seat-face, .t-seat-deck) { border-radius: 3px; }
 .t-table:has(.yg-door) .t-seat-deck[aria-checked=true] { box-shadow: 0 0 0 4px #f0bf4c; }
 .t-table .t-shade .t-sheet, .t-table .t-choice { border-radius: 4px; }
@@ -656,6 +675,7 @@
 .yg-ruin svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .yg-ruin path, .yg-split path { fill: #120f1f; }
 .yg-ruin .yg-ruin-light, .yg-split .yg-ruin-light { fill: rgb(255 246 228 / .6); transform: translate(1px, 1.6px); }
+.yg-split .yg-ruin-light { fill: var(--el); stroke: var(--el); stroke-width: calc(5 * var(--s)); stroke-linejoin: round; transform: none; }
 .yg-ruin[data-seen] i { animation: yg-in .12s; }
 .yg-ruin[data-shown] svg { animation: yg-splits .55s cubic-bezier(.2, .7, .4, 1) both; }
 .yg-court:has(> .yg-ruin[data-shown]) { animation: yg-jolt .34s; }
@@ -722,7 +742,30 @@
 .yg-piece-court { position: absolute; display: block; isolation: isolate; }
 .yg-piece .yg-body { position: absolute; }
 .yg-door { position: absolute; inset: 0; overflow: clip; background: #1c2140; }
-.yg-door img { width: 100%; height: 100%; object-fit: cover; opacity: .5; }
+.yg-door-floor { width: 100%; height: 100%; object-fit: cover; opacity: .5; }
+.yg-mural { position: absolute; right: 0; top: 0; width: min(68%, 116vh); height: 100%; }
+.yg-mural[data-plain] { object-fit: cover; object-position: 50% 42%; mask: linear-gradient(90deg, transparent 4%, #000 34%); }
+.yg-fan { position: fixed; z-index: 20; pointer-events: none; animation: yg-in .1s; }
+.yg-fan .yg-deck-stone { position: absolute; left: calc(var(--w) * -.5); top: calc(var(--w) * -.64); width: var(--w); height: calc(var(--w) * 1.28); box-shadow: 0 calc(var(--w) * .05) 0 var(--front), 0 calc(var(--w) * .1) calc(var(--w) * .12) rgb(14 14 40 / .5); transform: translate(calc(var(--i) * var(--w) * .8), calc(var(--far) * var(--far) * var(--w) * .055)) rotate(calc(var(--i) * 6deg)); animation: yg-fans .34s calc(var(--far) * 38ms) backwards cubic-bezier(.2, .8, .3, 1.08); }
+.t-seat-face .yg-deck-stone { animation: yg-set .3s cubic-bezier(.3, 0, .3, 1); }
+@keyframes yg-fans { from { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(.5); } 45% { opacity: 1; } }
+@keyframes yg-set { from { transform: translateY(-12%) scale(1.14); } 62% { transform: none; } 80% { transform: translateY(1.5%) scale(1.02, .98); } }
+/* The wall has the right of a wide window to itself, and stands behind the head of the page on a phone. */
+@media (min-width: 1100px) {
+  .t-table:has(.yg-door) .t-door { --face: 96px; grid-template: auto auto auto 1fr / minmax(0, 620px) minmax(0, 1fr); gap: 16px 0; max-width: none; }
+  .t-table:has(.yg-door) .t-door > * { grid-column: 1; }
+  .t-table:has(.yg-door) .t-door > .t-door-foot { grid-column: 1 / -1; align-self: end; }
+  .t-table:has(.yg-door) .t-door-head { grid-template-columns: minmax(0, 1fr); }
+  .t-table:has(.yg-door) .t-door-head > .t-door-record { grid-area: auto; justify-items: start; margin-top: 10px; }
+  .t-table:has(.yg-door) .t-door-seats { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .t-table:has(.yg-door) .t-seat { gap: 12px; }
+  .t-table:has(.yg-door) .t-seat-decks { grid-template-columns: repeat(5, 1fr); }
+  .t-table:has(.yg-door) :is(.t-door-v, .t-seat:first-child .t-seat-face) { display: none; } /* yours is the one on the wall */
+}
+@media (max-width: 1099px) { .yg-mural { opacity: .5; } }
+@media (max-width: 700px) {
+  .yg-mural { left: 0; width: 100%; height: min(112vw, 56dvh); opacity: 1; }
+}
 .yg-deck-stone { position: relative; display: block; width: 100%; height: 100%; background: #f3ecdf; --front: #d6cbb8; --cut: rgb(28 33 64 / .3); }
 .yg-deck-stone .yg-paint { margin: 0; inset: 4%; }
 .t-table:has(.yg[data-dull]) .t-announce-card { display: none; }

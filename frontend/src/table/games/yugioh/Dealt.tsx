@@ -1,7 +1,9 @@
-/** The match begins: both hands are dealt from their decks, a card on each knock of the sound that goes with it (`deal`). */
+/** The match begins: both hands are dealt from their decks, a card on each knock of the sound that goes with it (`deal`), and a coin says who begins. */
 import { useLayoutEffect } from 'react';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
+import { toss } from './coin';
+import { useCourt } from './Slab';
 import type { DuelBoard } from './types';
 
 /** The frame begins the sound this long after the match; in it a card comes down every so often (sound.ts), and flies that long before. */
@@ -21,15 +23,16 @@ function deal() {
 }
 
 export function Dealt() {
-  const { table } = usePlay<DuelBoard>();
+  const { board, table } = usePlay<DuelBoard>(), place = useCourt();
   useLayoutEffect(() => {
     const court = document.querySelector<HTMLElement>('.yg-court');
-    if (!court || table.step?.n !== 0 || table.coming || still() || typeof court.animate !== 'function') return;
+    if (!court || table.step?.n !== 0 || table.coming || typeof court.animate !== 'function') return;
     let frame = 0;
     const covered = () => !!document.querySelector('.t-covered');
     const begin = () => {
       frame = requestAnimationFrame(() => { // everything has its place by then
-        deal();
+        if (!still()) deal();
+        toss(place, board.active);
         delete court.dataset.deals;
       });
     };
