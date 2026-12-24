@@ -226,7 +226,7 @@ export type Paid = { readonly pays: readonly SpotPay[]; /** The trick's own coun
 export type PlacePaid = { readonly place: string; readonly pays: readonly SpotPay[]; readonly here: number | null; readonly cards: number };
 
 /** A foe drawing back for the blow his sign promises, as it happens (slice.tsx `onCue`; answers.tsx): who, and when, on which replay's clock. */
-export type Draws = { readonly foe: number; readonly replay: number; readonly at: number };
+export type Draws = { readonly foe: number; readonly replay: number; readonly at: number; /** Everybody who has struck in this turn of theirs, him with them: what stands over their heads is done, till they show the next. */ readonly struck: readonly number[] };
 
 /** A foe taking a card of her next hand, as it happens (slice.tsx `onCue`; lifted.tsx): who, and when, on which replay's clock. */
 export type Lifted = { readonly foe: number; /** How many go at once. */ readonly n: number; readonly replay: number; readonly at: number };
@@ -443,7 +443,9 @@ export type Share = { readonly x: number; readonly y: number };
  * the Theatre's set (client/skin/world.ts) builds what she rides at `hero` and a perch under each of `perches`, at the
  * stage's aspect on every box, desk and phone, so no figure stands on air. The numbers are the composed screens' contacts.
  */
-export type SetLevels = { readonly hero: Share; readonly floor: number; readonly perches: readonly Share[] };
+/** `air`: how high one who hangs in the air over it has the wheels under her on a desk, where the perch itself leaves no room over her head. */
+export type Perch = Share & { readonly air?: number };
+export type SetLevels = { readonly hero: Share; readonly floor: number; readonly perches: readonly Perch[] };
 
 export const SET: Readonly<Record<FightPlace, SetLevels>> = { ...LEVELS, ...SPOTS };
 

@@ -24,7 +24,7 @@ import type { LineState } from "../../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
 import { edit, fightOf, inHand, lineIn, play, read } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight, standing, unhurt } from "../../test/helpers/spots.ts";
-import { liftsOf, volley } from "../blows.ts";
+import { HELD, liftsOf, volley } from "../blows.ts";
 import { BODIES, fallsFor, standsIn } from "../bodies.ts";
 import { AS, HANG_POSE, HOLD, PAID, STRUCK, WIPE_OUT_POSE, cues, endingIn } from "../beats.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
@@ -40,7 +40,7 @@ import { fallenAt, slice } from "../slice.tsx";
 import { darkAt, lastPicture, lightOf } from "../last.tsx";
 import { encounterOf, layoutFor, sceneOf } from "../table.tsx";
 import { BOOT, LEAVES } from "../skin/below/names.ts";
-import { BOSS_GOES, inLine } from "../skin/plays.ts";
+import { BOSS_GOES, inLine, trickFor } from "../skin/plays.ts";
 import { DIE, RISE, STRIKES } from "../skin/below/names.ts";
 import { claimsOf, leavesAt, tookWords, upAt } from "../line.tsx";
 import { godsOfRun, turnOf } from "../turn.tsx";
@@ -198,6 +198,20 @@ describe("a card played", () => {
       expect(only(beatsOf(st.laid, "card"), "flights"), k).toMatchObject({ from: ZONE.hand, to: joins ? ZONE.line : ZONE.discard });
     }
   });
+
+  // Regression (filmed, 2026-12-24): the first of them had struck her before she was past him, and no lap was to be seen.
+  it("has a lap go all the way round before it pays and before anybody closes in, once and twice", () => {
+    for (const tier of [0, 1]) {
+      const on = plays(fightOf(game, fight("a1-first-boots"), STARTER, { seed: SEED }), ["slow_grind", "lap_of_honour"], ["slow_grind"]).state;
+      const s = edit(game, on, (es) => void Object.values(es.run.deck).filter((c) => (c.card as string) === "lap_of_honour").forEach((c) => Object.assign(c, { tier })));
+      const { laid } = take(s, `play:${handUid(s, "lap_of_honour")}`), long = trickFor("lap_of_honour").ms;
+      const sets = laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "pose" && b.who === FIG.hero && b.pose === "lap_of_honour" ? [c.at] : [])));
+      const blow = laid.find((c) => c.beats.some((b) => b.beat === "attack" && b.who !== FIG.hero))!;
+      expect(sets, `tier ${tier}`).toHaveLength(tier + 1);
+      expect(blow.at - sets.at(-1)!, "they step up to her once she is back").toBeGreaterThanOrEqual(long * 0.9);
+      if (tier === 1) expect(sets[1]! - sets[0]!, "and she goes again once she is back").toBeGreaterThanOrEqual(long * 0.9);
+    }
+  });
 });
 
 /** The poses of a landing's cue: the line's tricks again, then the one she lands on. */
@@ -353,6 +367,24 @@ describe("a landing", () => {
       const goes = laid.find((c) => beatsOf([c], "defeat").some((b) => b.how === "flee"))!;
       expect(goes.at - paid.at, "he walks off under it").toBeLessThan(LET_OFF_MS / 2);
     }
+  });
+
+  // Regression (2026-12-24): a landing in the foes' turn (Kick Out) paid nothing. It is paid as any other, and seen so.
+  it("in the foes' own turn pays the debt under the same line, and his Bailiff walks off before anybody else moves", () => {
+    const owes = fightOf(game, fight("a1-first-boots"), [...STARTER, "kick_out", "hang_on"], { seed: SEED, debt: (r) => owing(r, [blessingOfGod("hands")]) });
+    const s = edit(game, plays(owes, ["kick_out", "hang_on"], ["kick_out", "hang_on"]).state, (es) => {
+      for (const e of es.enc.enemies) e.hp = 90;
+    });
+    const { laid } = take(s, "endTurn:ride");
+    const letGo = only(laid.filter((c) => isMech(c, DEBT, DEBT_EV.letGo)), "debts let go");
+    expect(letGo.beats).toEqual([{ beat: "hold", ms: PAID.after }]);
+    const kicked = only(laid.filter((c) => isMech(c, LINE, LINE_EV.landed)), "landings");
+    expect(kicked.at).toBeLessThan(letGo.at);
+    const goes = only(laid.filter((c) => beatsOf([c], "defeat").some((b) => b.by?.pose === LEAVES)), "Bailiffs walking off");
+    expect(goes.at - letGo.at).toBeGreaterThanOrEqual(0);
+    expect(goes.at - letGo.at, "he walks off under it").toBeLessThan(LET_OFF_MS / 2);
+    const next = laid.find((c) => c.at > letGo.at && c.beats.some((b) => b.beat === "attack"));
+    if (next !== undefined) expect(next.at).toBeGreaterThanOrEqual(goes.at);
   });
 
   it("that ends the fight on the feat itself keeps the page until the gods' line is read", () => {
@@ -957,6 +989,16 @@ describe("the Last Park", () => {
     expect(at, "the velvet event").toBeDefined();
     expect(at!.beats).toEqual(expect.arrayContaining([{ beat: "pose", who: FIG.foe(v), pose: HANG_POSE, as: "hit" }, { beat: "hold", ms: HOLD.hang }]));
     expect(read(game, land.state).enc.enemies.find((e) => e.uid === v)!.hp).toBe(1);
+  });
+
+  // Regression (2026-12-24): held up by her collar at 1, she put her hand in her pocket and came over to shove Scuff as the others closed in.
+  it("leaves the boot to the next one after Velvet while she hangs at 1, and has what holds her reach out where only she is left", () => {
+    const boots = (s: GameState) => take(s, "endTurn:ride").laid.filter((c) => isMech(c, LINE, LINE_EV.rode) || isMech(c, LINE, LINE_EV.closedIn)).flatMap((c) => beatsOf([c], "attack"));
+    const up = park(5), hung = park(1), v = FIG.foe(foeUid(up, "velvet")), next = read(game, hung).enc.enemies.find((e) => e.enemy !== foe("velvet"))!;
+    expect(boots(up).map((b) => [b.who, b.with])).toEqual([[v, BOOT]]);
+    expect(boots(hung).map((b) => [b.who, b.with])).toEqual([[FIG.foe(next.uid), BOOT]]);
+    const alone = edit(game, hung, (es) => { es.enc.enemies = es.enc.enemies.filter((e) => e.enemy === foe("velvet")); });
+    expect(boots(alone)).toMatchObject([{ who: v, swing: "sweep", with: HELD, sends: "cord" }]);
   });
 
   it("stamps the gods' crack on Velvet hit at 1, holds for the Receiver, and takes her down into her shadow, never off the stage", () => {

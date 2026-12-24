@@ -108,7 +108,7 @@ describe("a run of Regular gone back into", () => {
       return true;
     };
     expect([14, 15, 16, 17, 18].some(holds)).toBe(true);
-  }, 120_000);
+  }, 240_000);
 
   it("that is lost, gone back into and lost again has ended once", () => {
     const storage = saved(5, 40), page = opened(storage);

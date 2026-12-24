@@ -20,6 +20,7 @@ import { askWords, asked } from "../mechanics/feats.ts";
 import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
 import type { BlessingId, DebtRun, Kind, LineState } from "../mechanics/types.ts";
 import { emptyBar } from "../mechanics/types.ts";
+import { energyOver } from "../mechanics/line/cardop.ts";
 import { nameOfCard } from "../mechanics/line/card-name.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
@@ -27,15 +28,15 @@ import { rowOf } from "../mechanics/line/spots.ts";
 import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TurnOf, Took, UpgradesOf } from "./shape.tsx";
 import { ART, mechOf, planHides, readEnd } from "./shape.tsx";
 import { look } from "./art.tsx";
-import { Counted, blowsOf, withFall, withGrip } from "./bill.ts";
-import type { BillPart } from "./bill.ts";
+import { Counted, blowsOf, withEnergy, withFall, withGrip } from "./bill.ts";
+import type { Bill, BillPart } from "./bill.ts";
 import { fixedFrom } from "./signs.tsx";
 import { faceOf, viewOfFace } from "./table.tsx";
 
 /** What one end's step did. */
 type Read = {
-  /** By foe, in the order the step first touched its health: what it is down, whether it fell, and the health it got back up with. */
-  readonly foes: Map<number, { down: number; falls: boolean; goes: boolean; healed: number; up: number; twice: boolean }>;
+  /** By foe, in the order the step first touched him: what he is down, whether he fell, whether something besides a blow took him out of the fight, before their turn or (`late`) as hers starts again, and the health he got back up with. */
+  readonly foes: Map<number, { down: number; falls: boolean; goes: boolean; late: boolean; healed: number; up: number; twice: boolean }>;
   /** Her health and coin, as the step moved them (negative: taken). */
   hers: number;
   coin: number;
@@ -71,7 +72,7 @@ type Read = {
 };
 
 const foeAt = (r: Read, uid: number) => {
-  const at = r.foes.get(uid) ?? { down: 0, falls: false, goes: false, healed: 0, up: 0, twice: false };
+  const at = r.foes.get(uid) ?? { down: 0, falls: false, goes: false, late: false, healed: 0, up: 0, twice: false };
   r.foes.set(uid, at);
   return at;
 };
@@ -113,6 +114,7 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
         f.twice = f.up > 0;
         f.falls = true;
       } else if (!r.theirs) foeAt(r, e.enemy).goes = true;
+      else if (r.over) foeAt(r, e.enemy).late = true;
       return;
     case "hit":
       if (e.target.unit !== "player") return;
@@ -207,14 +209,24 @@ function asker(g: Game, state: GameState, by: EffectSource): Asker {
   return { name, ...(art === null ? {} : { art }), ...(tierMark(g, cardDef(g.content, card.card), card.tier).plus > 0 ? { fixed: true as const } : {}) };
 }
 
-/** One end of the turn, priced by its own step, with the line's words for it. */
-function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: FightMech | null): End | null {
+/** The energy the turn after an end begins with, as its step went; while a move of theirs is hidden, only what is owed of it by now; null where no turn comes after it. */
+function beginsWith(before: GameState, after: GameState, usual: number, hidden: boolean): number | null {
+  if (after.screen.screen !== "encounter" || before.screen.screen !== "encounter" || after.screen.enc.outcome !== null || after.screen.enc.turn === before.screen.enc.turn) return null;
+  return hidden ? Math.max(0, usual + Math.min(0, lineInFight(before)?.next.energy ?? 0)) : after.screen.enc.player.energy;
+}
+
+/** One end of the turn, priced by its own step, with the line's words for it. `usual`: the energy a turn of hers begins with. */
+function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: FightMech | null, usual: number): End | null {
   const end = readEnd(l.key);
   if (end === null || l.action.t !== "endTurn") return null;
   const done = step(g, state, l.action);
   if (!done.ok) throw new Error(`turn.tsx: the engine refused ${l.key}, which it lists as legal`);
   const r = readStep(done.events, (by) => asker(g, state, by));
-  const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 || f.healed > 0 ? [{ uid, hp: Math.max(0, f.down), falls: f.falls, ...(f.goes && !f.falls ? { goes: true as const } : {}), ...(f.healed > 0 ? { healed: f.healed } : {}), ...(f.up > 0 ? { up: f.up } : {}), ...(f.twice ? { twice: true as const } : {}) }] : []));
+  // Their turn as core's own plan of this end has it: who strikes, for how much, and whose move is hidden.
+  const plan = r.theirs ? endTurnPlan(g, state, l.action.payload) : null, hidden = planHides(plan);
+  // Whoever the place takes away is out of it with a health nothing touched; one who goes by what their turn did to her says so only where that is known.
+  const goes = (f: { readonly goes: boolean; readonly late: boolean; readonly falls: boolean }): boolean => !f.falls && (f.goes || (f.late && !hidden));
+  const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 || f.healed > 0 || goes(f) ? [{ uid, hp: Math.max(0, f.down), falls: f.falls, ...(goes(f) ? { goes: true as const } : {}), ...(f.healed > 0 ? { healed: f.healed } : {}), ...(f.up > 0 ? { up: f.up } : {}), ...(f.twice ? { twice: true as const } : {}) }] : []));
   const known = { takes: Math.max(0, -r.hers), blocked: r.blocked, coin: Math.max(0, -r.coin), grip: r.grip, wipeOut: r.wipeOut, held: r.held, ...(r.price > 0 && r.price < -r.hers ? { price: r.price } : {}), ...(r.bail > 0 ? { bail: r.bail } : {}) };
   const line = mech?.line ?? null;
   const land = end.t === "land" ? (line?.lands.find((x) => x.foe === end.foe) ?? null) : null;
@@ -226,11 +238,11 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const lets = did === undefined && !r.won ? land?.lets : undefined, own = lets === undefined ? null : rowOf(line?.spot.trick?.key ?? "");
   // A fight that something the landing set off has won asks nothing at the place (line/payload.ts `landOn`).
   const costs = r.won ? ((land ?? thing)?.costs ?? null) : null;
-  // Their turn as core's own plan of this end has it: who strikes, for how much, and whose move is hidden.
-  const plan = r.theirs ? endTurnPlan(g, state, l.action.payload) : null, hidden = planHides(plan);
   const block = state.screen.screen === "encounter" ? state.screen.enc.player.block : 0;
   // The skate's words are the pack's own name for it (the bible's `fight/redeem`): the line's view holds its payload alone.
   const words = end.t === "ride" ? (line?.ride.words ?? name) : end.t === "skate" ? name : ((land ?? thing)?.words.replace(costs === null ? "" : ` ${costs}`, "") ?? name);
+  const bill: Bill = hidden ? { blows: blowsOf(plan!.actors), parts: r.known } : r.bill.bill(plan === null ? [] : blowsOf(plan.actors), block);
+  const fell = withFall(withGrip(bill, end.t === "ride" && !r.wipeOut ? r.grip : 0), end.t === "ride" && r.wipeOut && !hidden && !r.won && (line?.ride.less ?? 0) > 0);
   return {
     key: l.key as string as ActionKey,
     kind: end.t,
@@ -255,7 +267,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     after: hidden ? null : known,
     ...(end.t !== "ride" || line === null ? {} : { rides: { more: line.ride.more ?? "" } }),
     ...(hidden && r.own > 0 ? { own: r.own } : {}),
-    bill: withFall(withGrip(hidden ? { blows: blowsOf(plan!.actors), parts: r.known } : r.bill.bill(plan === null ? [] : blowsOf(plan.actors), block), end.t === "ride" && !r.wipeOut ? r.grip : 0), end.t === "ride" && r.wipeOut && !hidden && !r.won ? (line?.ride.less ?? 0) : 0),
+    bill: withEnergy(fell, beginsWith(state, done.state, usual, hidden) ?? usual, usual),
     ...(r.hers > 0 && !hidden ? { gains: r.hers } : {}),
   };
 }
@@ -281,7 +293,8 @@ export function turnIn(g: Game, state: GameState, obs: Observation): LineTurn | 
   const legal = obs.legal.filter((l) => l.action.t === "endTurn");
   if (legal.length === 0) return null;
   const mech = mechOf(obs);
-  const ends = legal.flatMap((l) => priced(g, state, l, obs.endTurnNames?.[l.key] ?? spokenName(obs, l.key), mech) ?? []);
+  const usual = (obs.screen.view === "encounter" ? obs.screen.energyPerTurn : 0) + energyOver(encSim({ game: g, state, log: createLog(false) }));
+  const ends = legal.flatMap((l) => priced(g, state, l, obs.endTurnNames?.[l.key] ?? spokenName(obs, l.key), mech, usual) ?? []);
   const ride = ends.find((e) => e.kind === "ride")?.key ?? null;
   return { ends, sticker: ride, noRide: ride === null ? noRideOf(g, state, obs) : null };
 }

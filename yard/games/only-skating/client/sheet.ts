@@ -5,7 +5,9 @@
 import { CORNER_KEY } from "../../../packages/shell/src/app/corner.ts";
 import { CURVE } from "./pace.ts";
 import { DRAWER } from "./shape.tsx";
+import { KINDS } from "../mechanics/types.ts";
 import { STICKERS } from "./stickers.ts";
+import { STICKER } from "./skin/inks.ts";
 import { WEAR } from "./worn.ts";
 import { TURNS } from "./turns.ts";
 
@@ -45,12 +47,14 @@ ${WAYS} button { position: relative; flex: none; width: 200px; height: 74px; mar
 ${WAYS} [data-lit] { ${PLATE}; box-shadow: none; }
 ${WAYS} [data-control="continue"] { width: 340px; margin-right: 200px; font-size: ${gothic(44)}; }
 ${WAYS} [data-region="goes-on"] { font-size: ${LINE}; line-height: 1.15; }
-${WAYS} :is(button:focus-visible, [data-kept-press]):not([data-asks])::after, ${QUIET} [data-kept-press]::after { ${STROKE} }
-@media (hover: hover) { ${WAYS} button:hover:not([data-asks])::after { ${STROKE} } }
+${WAYS} :is(button:focus-visible, [data-kept-press]):not([data-asking])::after, ${QUIET} [data-kept-press]::after { ${STROKE} }
+@media (hover: hover) { ${WAYS} button:hover:not([data-asking])::after { ${STROKE} } }
 ${TITLE} [data-kept-press] { translate: 0 2px; }
-${WAYS} [data-asks] { padding-inline: 36px; background: var(--game-spray); box-shadow: none; color: var(--on-paper); font-size: ${gothic(33)}; white-space: normal; }
-${WAYS} [data-asks] > small { position: absolute; left: 0; top: calc(100% + 8px); width: max-content; max-width: 520px; color: var(--game-bone); letter-spacing: normal; text-align: left; text-transform: none; font: 400 ${LINE}/1.2 var(--font-body); }
+${WAYS} [data-asking] { background: var(--game-spray); box-shadow: none; color: var(--on-paper); }
+${WAYS} [data-start-line] { position: absolute; left: 0; top: calc(100% + 8px); width: max-content; max-width: 520px; color: var(--game-bone); letter-spacing: normal; text-align: left; text-transform: none; font: 400 ${LINE}/1.2 var(--font-body); }
 ${SAID} { min-height: calc(${LINE} * 1.33); margin-top: 18px; }
+/* What a way asks lies where that line is, and has its place alone while it asks. */
+${WAYS}:has([data-asking]) ~ [data-row="said"] { visibility: hidden; }
 ${QUIET} { --stroke: -12px; --stroke-sides: -8px; display: flex; align-items: center; gap: 34px; margin-top: 10px; }
 ${QUIET} button { ${BARE}; position: relative; font-size: ${gothic(28)}; }
 ${TITLE} [data-region="past"] { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 14px; }
@@ -68,8 +72,7 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
 [data-form="phone"] ${WAYS}:has([data-control="continue"]) button { font-size: calc(5.8cqi / 1.25); }
 [data-form="phone"] ${WAYS} [data-control="continue"] { flex: 0 0 31%; margin: 0; }
 [data-form="phone"] ${TITLE} [data-region="goes-on"] { font-size: 14px; line-height: 16px; }
-[data-form="phone"] ${WAYS} [data-asks] { padding-inline: 4px; font-size: ${gothic(22)} !important; }
-[data-form="phone"] ${WAYS} [data-asks] > small { top: calc(100% + 3px); max-width: 330px; font: 400 14px/16px var(--font-body); }
+[data-form="phone"] ${WAYS} [data-start-line] { top: calc(100% + 3px); max-width: 330px; font: 400 14px/16px var(--font-body); }
 [data-form="phone"] ${SAID} { min-height: 18px; margin-top: 4px; }
 /* One line in any face: a second pushes the row under it onto the loading bar, and back as the game's own face comes. */
 [data-form="phone"] ${SAID} [data-region="record-notice"] { max-width: none !important; white-space: nowrap; }
@@ -238,6 +241,9 @@ ${its} > [data-shield] { grid-area: 1 / 2; z-index: 1; justify-self: start; marg
 ${of}`; };
 /** What ends the turn, each a thing she lays a hand on: her board's tail tips under it, a strip of paper lifts; pressed, both give. */
 const TAILS = `:is([data-tail], ${ON})`, RIDES = `${TAILS}:not(:disabled)`, LANDS = "[data-land] > *";
+/** The paper of the small strips, and the list UNDO opens held, one of them a line. */
+const UNDO_PAPER = "background: var(--paper-of), #e9dfc6 !important; background-blend-mode: multiply !important; color: #171b25; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); line-height: 1; transition: transform .12s ease-out;";
+const LIST = '[data-region="way-back"] > .tip';
 const kerb = `
 ${ON} { position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; border: none; border-radius: 0; background: var(--tail) 0 0 / 100% 100% no-repeat; clip-path: polygon(2.1% 0, 100% 0, 100% 100%, .4% 100%); color: var(--game-bone); font-family: var(--font-display); letter-spacing: 0; opacity: 1; }
 ${ON}:focus-visible { outline: none; filter: brightness(1.35); }
@@ -279,19 +285,51 @@ ${row(`${LAID.desk} > :first-child > [data-status-row] { grid-area: 1 / 1 / 2 / 
 ${row(`${LAID.phone} > [data-status-row] { position: absolute; left: 50%; translate: -50% 0; bottom: calc(100% + var(--iron)); width: max-content; }`, "phone")}
 [data-form="phone"] ${FOES} { position: relative; }
 ${TAILS} { transform-origin: 0 70%; transition: transform .12s ease-out, filter .12s ease-out !important; }
-${LANDS} { transition: translate .12s ease-out; }
-@media (hover: hover) { ${RIDES}:hover { transform: rotate(-1.6deg) translateY(-4px); } [data-land]:hover > * { translate: 0 -5px; } }
+${LANDS}, [data-answer] > * { transition: translate .12s ease-out; }
+@media (hover: hover) { ${RIDES}:hover { transform: rotate(-1.6deg) translateY(-4px); } [data-land]:hover > *, [data-answer]:hover > * { translate: 0 -5px; } }
 [data-land][data-points] > * { translate: 0 -5px; }
 ${RIDES}:active { transform: rotate(1deg) translateY(3px); transition-duration: 0s !important; }
-[data-land]:active > * { translate: 0 2px; transition-duration: 0s; }
-/* UNDO is a strip of paper, there only while there is something to take back. */
-[data-undo] button { background: var(--paper-of), #e9dfc6 !important; background-blend-mode: multiply !important; color: #171b25; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); line-height: 1; transition: transform .12s ease-out; }
-/* Its own arrow, and not the small one in its corner that opens the whole way back (ui/UndoButton.tsx): as large as this one it lay over the word. */
-[data-undo] button svg:not([data-way-arrow]) { width: var(--sign); height: var(--sign); }
-[data-undo] [data-way-arrow] { top: calc(var(--sign) * .42); right: calc(var(--sign) * .22) !important; bottom: auto !important; }
-[data-undo] button:disabled { visibility: hidden; }
-@media (hover: hover) { [data-undo] button:hover { transform: rotate(-2deg) translateY(-4px); filter: none; translate: none; } }
-[data-undo] button:active { transform: translateY(2px); }
+:is([data-land], [data-answer]):active > * { translate: 0 2px; transition-duration: 0s; }
+/* UNDO is a strip of paper; it is grey only where the way back begins. Its small arrow stands clear of its letters and points where the list opens. */
+[data-undo] button { ${UNDO_PAPER} }
+[data-undo] button svg:first-child { width: var(--sign); height: var(--sign); }
+[data-undo] button:disabled { opacity: 0.55; cursor: default; }
+[data-undo] [data-way-arrow] { border-width: calc(var(--sign) * .3) calc(var(--sign) * .21) 0 !important; }
+[data-undo="row"] [data-way-arrow] { position: static !important; }
+[data-undo="over"] [data-way-arrow] { inset: auto !important; translate: calc(var(--sign) * .95) calc(var(--sign) * -.55); }
+@media (hover: hover) { [data-undo] button:not(:disabled):hover { transform: rotate(-2deg) translateY(-4px); filter: none; translate: none; } }
+[data-undo] button:not(:disabled):active { transform: translateY(2px); }
+/* Its list is a stack of such strips (way-back.tsx), the one she stands on in ink; what it ends with is written on the ink under them. */
+${LIST} { padding: 0 6px !important; border: none !important; background: none !important; box-shadow: none !important; filter: drop-shadow(0 3px 3px rgb(0 0 0 / .75)); scrollbar-width: none; }
+${LIST} > [data-way] { padding: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+${LIST} > [data-way-where="ahead"] { opacity: 1 !important; }
+${LIST} > [data-way-where="ahead"] > [data-way-strip] { filter: brightness(.66); }
+[data-way-strip] { ${UNDO_PAPER} display: flex; flex: 1; min-width: 0; align-items: center; box-sizing: border-box; padding: 0 14px 0 4px; }
+${LIST} > :nth-child(even) > [data-way-strip] { clip-path: polygon(1% 0,100% 6%,99% 100%,0 95%); }
+${LIST} > [data-way-where="here"] > [data-way-strip] { background: #11151d !important; color: #f1ebd8; }
+@media (hover: hover) { ${LIST} > [data-way]:hover > [data-way-strip] { transform: translateX(5px) rotate(-.6deg); } }
+${LIST} > [data-way]:active > [data-way-strip] { transform: translateY(2px); }
+${LIST} > p { margin: 2px 0 0 !important; padding: 7px 12px 8px !important; background: #11151d; color: #f1ebd8; opacity: 1 !important; clip-path: polygon(.6% 0,100% 3%,99.4% 100%,0 96%); }
+`;
+
+/** An explanation: a slip of paper, its name on a band of ink (the owner's sheet, 2026-12-24). Its size, `--u`, and its paper are skin.tsx's. */
+const SLIP = `
+.tip[data-slip] { --fs-sm: calc(var(--u) * 18); background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; clip-path: polygon(0 1%,.8% 0,99.4% .8%,100% 99%,98.8% 100%,.6% 99.3%); }
+[data-form="phone"] .tip[data-slip] { --fs-sm: calc(var(--u) * 15); }
+.tip[data-slip] [data-tip-band] { background: #171b25; color: #f1ebd8; font: 400 calc(var(--u) * 22)/1 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; padding: calc(var(--u) * 7) calc(var(--u) * 12) calc(var(--u) * 6); }
+.tip[data-slip] [data-tip-band] .display { letter-spacing: inherit; }
+.tip[data-slip] [data-tip-band] button { background: none; border: none; color: inherit; }
+/* A finger's controls are 44 high and their band is not: they reach a little over the body. */
+[data-form="phone"] .tip[data-slip] [data-tip-head] { align-items: center; }
+[data-form="phone"] .tip[data-slip][data-pinned] [data-tip-band] { padding-block: 0; }
+[data-form="phone"] .tip[data-slip][data-pinned] [data-tip-band] .display { padding-block: calc(var(--u) * 8) calc(var(--u) * 7) !important; }
+[data-form="phone"] .tip[data-slip] [data-tip-band] button { margin: 0 0 -7px !important; }
+.tip[data-slip] [data-tip-body] { font: 400 var(--fs-sm)/1.24 var(--font-body); padding: calc(var(--u) * 8) calc(var(--u) * 12) calc(var(--u) * 11); text-wrap: pretty; }
+.tip[data-slip] .kw:not(.kw-chip, [data-card] *) { font-weight: 400; }
+.tip[data-slip] .kw:not(.kw-chip, .kw-in, [data-card] *) { border-bottom: 1.5px dotted #6b6350; }
+.tip[data-slip] .kw-in:not(.kw-chip) { text-decoration: underline dotted #6b6350 1.5px; }
+/* A kind's sign on any paper is its darker ink, as on a card's (stickers.ts). */
+${KINDS.map((k) => `:is([data-on-paper], .tip[data-slip] [data-tip-body]) [data-glyph="${k}"] path { fill: ${STICKER.ink[k]}; }`).join("\n")}
 `;
 
 /**
@@ -310,4 +348,4 @@ const refused = `
 [data-refused] { animation: yard-refused var(--roll, 380ms) linear; }
 `;
 
-export const SHEET = [letters, STICKERS, leaves, refused, buttons, corner, kerb, drawers, title, newRun, ending, picture, story, TURNS].join("\n");
+export const SHEET = [letters, STICKERS, leaves, SLIP, refused, buttons, corner, kerb, drawers, title, newRun, ending, picture, story, TURNS].join("\n");
