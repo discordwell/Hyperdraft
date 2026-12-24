@@ -175,7 +175,7 @@ export const voice = {
   },
   /** The whole refit of a card, by the seconds the picture has (board/weld.js). It gives back what hushes it, for whoever presses on. */
   welds({ cut, falls, arc, done }) {
-    if (!A) return; const was = new Set(page.live)
+    if (!A) return () => {}; const was = new Set(page.live)
     for (const [at, what, sec] of [[cut, 'cut', falls - cut], [falls, 'falls'], [arc, 'seam', done - arc], [done, 'cools']]) wait(at, () => voice.refit(what, sec))
     const its = [...page.live].filter((q) => !was.has(q)); return () => { for (const q of its) q.stop(now() + 0.04) }
   },

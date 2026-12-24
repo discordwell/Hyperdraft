@@ -9,3 +9,4 @@ test('whatever the page asks for without sound, nothing throws', () => {
   const threw = Object.keys(voice).filter((name) => { try { voice[name](...(SAID[name] ?? [1, 1, 1])); return false } catch (e) { console.error(name, e.message); return true } })
   voice.paces(1); assert.deepEqual(threw, [])
 })
+test('without sound a press during the weld has something to hush', () => { hear(false); assert.doesNotThrow(() => voice.welds(...SAID.welds)()) }) // it had nothing, and the page threw at each such press (2026-12-24)
