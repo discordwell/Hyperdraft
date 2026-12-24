@@ -1,7 +1,7 @@
 // The Doorman at the end of every map of the run (2026-12-24, asked for so): small, before an open door, and in the door
 // what he brings this time: whom he walked past, the thing on its seven chains, or the burning man (content/act3/ways.ts).
 // A deck is built towards it, so it is there from the first map on, in the lower right corner of every one, and says
-// nothing until it is pointed at. Its place is `placeOf`'s alone, so the plan may lie or stand as it likes.
+// nothing until it is pointed at. Its place is `placeOnLine`'s on a desk's map page and `placeOnPlan`'s on a phone's.
 
 import type { ReactNode } from "react";
 import type { Rect, Size } from "../../../packages/shell/src/game.ts";
@@ -17,6 +17,8 @@ import { bagOf } from "./bag.tsx";
 import { lastActOf, lastCaseOf } from "./behind.ts";
 import { corners, underCorners } from "./corners.ts";
 import { layerOf } from "./grid.tsx";
+import type { PlanGeometry } from "./plan-lies.ts";
+import { sheetOf } from "./plan-lies.ts";
 import type { BeastObs, Model } from "./shape.tsx";
 import { PALETTE } from "./skin/palette.ts";
 import { stills } from "./skin/site.tsx";
@@ -33,16 +35,15 @@ export function placeOnLine(size: Size): Rect {
   return { x: route.x + route.w - DESK.w - page.x, y: route.y - DESK.h - page.y, ...DESK };
 }
 
-/** In the corner of a plan the last two rooms leave free, `last` their boxes: under them where it lies, beside them where it stands. */
-export function placeOnPlan(plan: Rect, last: readonly Rect[]): Rect | null {
-  const right = plan.x + plan.w - AIR;
+/** In the lower right corner of the plan as `geometry` lays it (plan-lies.ts): under its last two rooms, which stand in the middle. */
+export function placeOnPlan(map: MapFacts, geometry: PlanGeometry): Rect | null {
+  const { paper, rooms } = sheetOf(map, geometry);
+  const last = lastRooms(map).flatMap((s) => rooms.get(s.id)?.box ?? []);
   if (last.length === 0) return null;
-  const lies = new Set(last.map((r) => r.y)).size === 1;
-  const x = lies ? Math.min(...last.map((r) => r.x)) : Math.max(...last.map((r) => r.x + r.w)) + AIR;
-  const y = lies ? Math.max(...last.map((r) => r.y + r.h)) + AIR : plan.y + AIR;
-  const foot = lies ? plan.y + plan.h - AIR : Math.max(...last.map((r) => r.y + r.h));
+  const right = paper.w - AIR, foot = paper.h - AIR;
+  const x = Math.min(...last.map((r) => r.x)), y = Math.max(...last.map((r) => r.y + r.h)) + AIR;
   const scale = Math.min(1, (right - x) / CORNER.w, (foot - y) / CORNER.h), w = Math.round(CORNER.w * scale), h = Math.round(CORNER.h * scale);
-  return { x: right - w, y: foot - h, w, h };
+  return { x: paper.x + right - w, y: paper.y + foot - h, w, h };
 }
 
 /** The last two rooms of an act's plan: each alone in its row, in the middle (the rest room and the boss's). */

@@ -17,3 +17,5 @@ export const CHANGES = 1200;
 export const GIVES_WAY = 260;
 /** He steps out of what is left of it to his place, and it lies at the side, open and empty. */
 export const GOES = 420;
+/** Where he comes back with his furnace (furnace.tsx), it stands there from that step on, and its door swings open: this long after, and as long as this. */
+export const FURNACE_OPENS = { after: 180, ms: 460 } as const;

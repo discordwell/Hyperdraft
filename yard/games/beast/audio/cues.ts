@@ -15,6 +15,7 @@
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, BedAt, PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
+import { RISEN } from "../content/act3/index.ts";
 import { fromTheDoor } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { CORNERED, COUNTED, PREFIX, STARSTRUCK, thingId } from "../content/keys.ts";
@@ -43,6 +44,8 @@ export const SOUNDS = [
   "status.cornered", "status.star", "status.counted", "status.other",
   // The cage's bars
   "cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut",
+  // A chain off SCP-2317
+  "chain.falls",
   // The door, and a thing caged
   "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "room.left", "price.counts", "cell.sits", "cell.head", "lens.lands", "lens.knock",
   // The show: Hype, the noise, and the trophies that change them
@@ -263,9 +266,11 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   overflows: "fright.panic", caught: "fright.panic", forgets: "thing.calms",
   // The cards it takes, hands back and changes.
   takes: "card.discard", leaves: "card.discard", handsBack: "card.draw", givesBack: "card.draw", misses: "card.back",
-  doubles: "card.shuffle", refines: "status.star", wrecks: "card.spent", halves: "bars.cut",
+  doubles: "card.shuffle", refines: "status.star", wrecks: "card.spent", feeds: "thing.lunge", halves: "bars.cut",
   // The bars and the cells.
-  noBars: "bars.down", burns: "bars.broken",
+  noBars: "bars.down", burns: "bars.broken", leans: "bars.broken",
+  // SCP-2317: a chain off it, and what the bars could not hold (2026-12-24).
+  chainOff: "chain.falls", breaksIn: "thing.lunge",
   // The noise, eaten.
   eatsInside: "show.hush", eatsOutside: "show.hush",
   // SCP-106: behind another card of the hand, and down into the wall with one.
@@ -273,7 +278,7 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   tomorrow: "status.counted",
   // A small mark, made.
   sits: "status.other", types: "status.other", rolls: "status.other", caps: "status.other",
-  ticks: "status.other", blots: "status.other", fills: "status.other",
+  learns: "status.other", ticks: "status.other", blots: "status.other", fills: "status.other",
 };
 
 /**
@@ -288,6 +293,9 @@ export function slam(force: number): readonly (SoundAsk & { readonly sound: Beas
 
 /** The door that wins a boss's fight (client/last-door.ts; 2026-12-23, as asked): a slam of its own, the lowest in the game, and the music ends with it. */
 export const BOSS_SLAM: readonly (SoundAsk & { readonly sound: BeastSound })[] = [{ sound: "door.boss", dip: 30 }];
+
+/** The Doorman's furnace (client/furnace.tsx; 2026-12-24, as asked): the roar as its door swings open, and one short rush as a card burns. */
+export const FURNACE = { opens: { sound: "thing.lunge", rate: 0.45, gain: 4 }, burns: { sound: "thing.lunge", rate: 1.4 } } as const satisfies Readonly<Record<string, SoundAsk & { readonly sound: BeastSound }>>;
 
 /** From this much of a blow (client/beats.tsx `blowForce`) the room under it is heard too: 9 and more. */
 const RINGS = 0.4;
@@ -333,7 +341,7 @@ export const PACK_BOSSES: ReadonlySet<string> = new Set(Object.values(game.conte
  * is a beat's, client/beats.tsx), the Doorman's second form out of its cell, the door of the room, which opens, and the way
  * through it, which he goes before what is in there is seen.
  */
-const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_portal: "star.tears", beast_a3_spider: "spider.comes", beast_a3_terminal: "ruth.runs", beast_a3_gate_two: "gate.unlocks", beast_a3_door: "room.opens", beast_a3_scp_3125: "room.takes" };
+const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_portal: "star.tears", beast_a3_spider: "spider.comes", beast_a3_terminal: "ruth.runs", ...Object.fromEntries(Object.values(RISEN).map((x) => [x, "gate.unlocks" as const])), beast_a3_door: "room.opens", beast_a3_scp_3125: "room.takes" };
 
 /** A status put on: Cornered, Starstruck and the Counting Man's count each have their own; any other is a stamp. */
 export function statusSound(status: string): BeastSound {
