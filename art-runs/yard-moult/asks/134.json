@@ -1,0 +1,55 @@
+[
+ {
+  "out": "../book/foe/ked/on.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/ked/rest.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest. The contour is firm: about one part in 125 of the figure's height. What it is: The SECOND reference picture is this same animal, a deer ked as big as a cat: keep its umber, its form, its six hooked legs and its short beak exactly, drawn by the same hand at the same scale. Here it has thrown its wings off for good and holds on: NO wings at all, the bare flat leathery back of the hind body to be seen, broad and ribbed, swollen a little with what it has drunk; all six legs drawn in close and clenched downward, every claw hooked into what it sits on (which is not shown), the head bowed and the beak straight down. It is turned to the LEFT. At a glance nobody may take it for the one with wings. Where it lives on the page: on the edge of a letter, holding on to it. From where one looks: from the side and a little from above. That is where it will stand; the picture itself is still this one figure, whole and cut out. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's eye is one plain dark bead. Shells are smooth. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/loy-you/rest.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/loy-hers.png",
+   "../book/hero/idle.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest. The contour is firm: about one part in 125 of the figure's height. What it is: The SECOND reference picture is this same figure: keep the shell, its blue and horn-yellow plates, the claws, the small face in the collar, the build and the colours exactly, drawn by the same hand at the same scale. Only the pose is new. Facing LEFT, the whole figure in the picture. The THIRD picture is the woman the shell was grown by: the figure stands as she does there, weight on the right foot, the great crusher claw low and forward, the smaller claw held back, and does it a little better than she. Where it lives on the page: standing on the lower line at its outer end. From where one looks: level, from the side. That is where it will stand; the picture itself is still this one figure, whole and cut out. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/loy-you/cut.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/loy-hers.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest. The contour is firm: about one part in 125 of the figure's height. What it is: The SECOND reference picture is this same figure: keep the shell, its blue and horn-yellow plates, the claws, the small face in the collar, the build and the colours exactly, drawn by the same hand at the same scale. Only the pose is new. Facing LEFT, the whole figure in the picture. One long step forward to the left, the smaller claw thrust out straight at the height of the breast, open, the great claw held back behind the hip, the body in one line from the hind foot to that claw. Where it lives on the page: along the lower line, the thin claw running in under the words. From where one looks: level and from the side: the arm is the longest line in the picture. That is where it will stand; the picture itself is still this one figure, whole and cut out. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/loy-you/plate.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/loy-hers.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest. The contour is firm: about one part in 125 of the figure's height. What it is: The SECOND reference picture is this same figure: keep the shell, its blue and horn-yellow plates, the claws, the small face in the collar, the build and the colours exactly, drawn by the same hand at the same scale. Only the pose is new. Facing LEFT, the whole figure in the picture. Feet together and planted, knees bent, both arms drawn in before the chest so that the plates of the forearms and the back of the great claw close into one wall, the head sunk behind it: only the eyes look over the edge. Where it lives on the page: shut like a clasp at the outer edge. From where one looks: from in front and a little to one side. That is where it will stand; the picture itself is still this one figure, whole and cut out. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/loy-you/moult.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/foe/loy-hers.png",
+   "../book/person/loy.png",
+   "../book/person/loy-head.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a figure of a fight in a game: it stands on a field of gold, deep blue or near black, about 450 px high on the screen, cut out, on full transparency. One figure alone, whole, nothing cut off by the edge, on a fully transparent background with clean real alpha down to the finest hair and spine. No ground, no cast shadow, no other object. What it strikes with lies clear of the body, with bare paper to be seen all round it from the joint outward; the joint is a narrow crease or ring that is plainly drawn; no limb crosses the face or the chest. The contour is firm: about one part in 125 of the figure's height. What it is: The SECOND reference picture is the shell, a suit of blue and horn-yellow grown plate with a great crusher claw: it stands upright and EMPTY here, split down its back, its collar bare, in the same plates and colours. The THIRD and FOURTH pictures are the small thin man who wore it: he is half out of the split in its back, on the RIGHT side of the shell, drawing one leg after him, bent, in a plain linen shirt and grey hose, wet through, and looks back over his shoulder at whoever stands to the left. The shell faces LEFT. Where it lives on the page: the empty shell on the lower line, the man climbing out toward the margin. From where one looks: level, from the side, so that shell and man are seen clear of each other. That is where it will stand; the picture itself is still this one figure, whole and cut out. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ }
+]
