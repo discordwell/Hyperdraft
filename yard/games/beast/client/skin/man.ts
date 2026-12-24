@@ -70,6 +70,31 @@ export function folds(seed: number, deep: number, ...at: readonly (readonly [at:
   };
 }
 
+/** Cloth that hangs open: a part of a loft from one angle round it to another (0 at +x, a quarter turn at its front), seen from both sides, `thick` through. */
+export function hanging(rings: readonly Ring[], [start, stop]: readonly [number, number], { round = 16, steps = 4, fold, thick = .5 }: { round?: number; steps?: number; fold?: Fold; thick?: number } = {}): THREE.BufferGeometry {
+  const last = rings.length - 1, rows = last * steps + 1, points: number[] = [], tints: number[] = [], index: number[] = [];
+  const of = (i: number, u: number, k: number, none: number): number => between(rings[max(0, i - 1)]![k] ?? none, rings[i]![k] ?? none, rings[min(last, i + 1)]![k] ?? none, rings[min(last, i + 2)]![k] ?? none, u);
+  for (const side of [0, 1]) for (let r = 0; r < rows; r++) {
+    const i = min(last - 1, Math.floor(r / steps)), u = r / steps - i, along = r / (rows - 1), power = 2 / max(1.2, of(i, u, 4, 2));
+    for (let k = 0; k <= round; k++) {
+      const a = start + (stop - start) * k / round, c = cos(a), s = sin(a), out = (fold?.(a, along, of(i, u, 0, 0)) ?? 0) - side * thick * min(1, .3 + sin(k / round * PI) * 3);
+      points.push(of(i, u, 5, 0) + sign(c) * abs(c) ** power * of(i, u, 1, 0) + c * out, of(i, u, 0, 0), of(i, u, 3, 0) + sign(s) * abs(s) ** power * of(i, u, 2, 0) + s * out);
+      const tint = side === 1 ? .55 : min(1.18, max(.42, 1 + .8 * out)); tints.push(tint, tint, tint);
+    }
+  }
+  const n = round + 1, falls = rings[last]![0] < rings[0]![0];
+  for (const side of [0, 1]) for (let r = 0; r < rows - 1; r++) for (let k = 0; k < round; k++) {
+    const a = side * rows * n + r * n + k, b = a + 1, c = a + n, d = c + 1;
+    if (falls === (side === 0)) index.push(a, b, c, b, d, c); else index.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setIndex(index);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(tints, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 /** Every face of it flat, with a hard edge between: what is made of steel or plate. */
 export function flat(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
   const g = geometry.index === null ? geometry : geometry.toNonIndexed();
@@ -203,12 +228,14 @@ export function letters(piece: Piece, color: number, says: string, [x, y, z]: Po
 // ---- bones -------------------------------------------------------------------------------------------------------------
 
 /** His measures, in hundredths of his height: where a joint is on the part it hangs from, and how long each bone is. */
-export const BONES = { hip: [5.4, -1.2, 0], thigh: 24, shin: 22.4, ankle: 5.2, waist: 7, shoulder: [11.8, 20.4, -.4], arm: 16.4, fore: 13.8, wrist: 4.6, neck: 26.6 } as const;
+export const BONES = { hip: [5.4, -1.2, 0], thigh: 24, shin: 22.4, ankle: 5.2, waist: 7, shoulder: [11.7, 18.9, -.4], arm: 16.4, fore: 13.8, wrist: 4.6, neck: 26.6 } as const;
 
 /** Where a foot stands: across, ahead and off the floor, how far it is turned out from straight ahead, and tipped with its heel up. */
 export type Foot = readonly [across: number, ahead: number, up: number, turned: number, tipped: number];
 /** Where something is and how it is turned (about x, y and z), from the chest. */
 export type Spot = readonly [x: number, y: number, z: number, rx: number, ry: number, rz: number];
+/** Where a hand is: the middle of its fist, the way its fingers go from the wrist, and the way its palm looks. */
+export type Hold = readonly [x: number, y: number, z: number, fx: number, fy: number, fz: number, px: number, py: number, pz: number];
 /** A way he stands. His right is the first of a pair: it is on the left of the picture. */
 export type Pose = {
   /** Where his hips are: across, over the floor and ahead. */
@@ -219,8 +246,8 @@ export type Pose = {
   readonly feet: readonly [Foot, Foot];
   /** What he holds. */
   readonly tool: Spot;
-  /** Where his hands are when they hold nothing, and how far each has let go, 0 to 1. */
-  readonly hands: readonly [Spot, Spot];
+  /** Where his hands are, from the chest, when they hold nothing, and how far each has let go, 0 to 1. */
+  readonly hands: readonly [Hold, Hold];
   readonly free: readonly [number, number];
   /** Which way each elbow and each knee points. */
   readonly elbows: readonly [Point, Point];
@@ -238,8 +265,8 @@ function blend<T extends Numbers>(a: T, b: T, k: number): T {
 }
 export const toward = (a: Pose, b: Pose, k: number): Pose => (k <= 0 ? a : k >= 1 ? b : blend(a, b, k));
 
-/** Where a hand holds what he holds, on the tool: the middle of the fist, and how the fist is turned there. */
-export type Grip = Spot;
+/** Where a hand holds what he holds, on the tool. */
+export type Grip = Hold;
 
 /** The pieces of him, all of them hung from `stage`, which stands still on the floor whatever the kit does to its body. */
 export type Man = {
@@ -292,6 +319,14 @@ export function man(kit: Kit, turn: number, bones = BONES): Man {
     lay(lower, mid, way.copy(to).sub(mid).normalize());
     upper.scale.y = lower.scale.y = grow;
   };
+  /** How a hand is turned. */
+  const looking = (h: Hold): THREE.Quaternion => {
+    y.set(h[3], h[4], h[5]).normalize();
+    z.set(h[6], h[7], h[8]);
+    z.addScaledVector(y, -z.dot(y)).normalize();
+    x.crossVectors(y, z);
+    return loose.setFromRotationMatrix(basis.makeBasis(x, y, z));
+  };
   const put = (piece: Piece, spot: Spot): void => { piece.position.set(spot[0], spot[1], spot[2]); piece.rotation.set(spot[3], spot[4], spot[5]); };
 
   const stand: Man['stand'] = (pose, grips = [null, null], runs = 0) => {
@@ -324,10 +359,10 @@ export function man(kit: Kit, turn: number, bones = BONES): Man {
       limb(thighs[k], shins[k], bones.thigh, bones.shin);
 
       const grip = grips[k], hand = hands[k], gone = grip === null ? 1 : pose.free[k];
-      own.copy(chestTurn).multiply(loose.setFromEuler(euler.set(pose.hands[k][3], pose.hands[k][4], pose.hands[k][5])));
+      own.copy(chestTurn).multiply(looking(pose.hands[k]));
       free.set(pose.hands[k][0], pose.hands[k][1], pose.hands[k][2]).applyMatrix4(mat.chest);
       if (grip !== null) {
-        held.copy(toolTurn).multiply(loose.setFromEuler(euler.set(grip[3], grip[4], grip[5])));
+        held.copy(toolTurn).multiply(looking(grip));
         to.set(grip[0], grip[1], grip[2]).applyMatrix4(mat.tool);
         free.lerp(to, 1 - gone);
         own.slerp(held, 1 - gone);

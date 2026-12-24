@@ -19,6 +19,9 @@ import { SCP_1471_FIGURE } from './scp_1471.ts';
 import { SCP_3199_FIGURE } from './scp_3199.ts';
 import { SIDE_DOOR_FIGURE } from './side_door.ts';
 import { MTF_FIGURES } from './mtf.ts';
+import { STAFF_FIGURES, prisonerBuild } from './staff.ts';
+import { UNITS_ONE } from './units1.ts';
+import { prisonerOf } from './prisoners.ts';
 import { makeGiant } from './scp_2317.ts';
 import { WON, type Won } from './acts.ts';
 import { actGoes, buildHero, type Hero } from './hero.ts';
@@ -99,7 +102,7 @@ const FIGURES: Readonly<Record<string, Build>> = {
   ...SCP_3199_FIGURE,
   ...SIDE_DOOR_FIGURE,
   // The Mobile Task Forces (2026-12-24).
-  ...MTF_FIGURES,
+  ...MTF_FIGURES, ...STAFF_FIGURES, ...UNITS_ONE,
 };
 
 /** SCP-2317, which has a builder of its own: it has no feet, and stands in its cage as the page says (chains-now.ts). */
@@ -295,7 +298,7 @@ export function makeCast(key: string, close = false): Figure {
     return !measured || way === undefined ? 0 : into(way, last);
   };
   const stands: Kit['stands'] = (so, time) => wears(so, time) * (1 - blow);
-  const build = FIGURES[kind];
+  const build = kind === 'hall_moth' ? prisonerBuild(key) : FIGURES[kind];
   if (build !== undefined) {
     const face: Kit['face'] = (head, aside = 0) => { faces.push({ head, own: head.quaternion.clone(), to: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), aside) }); };
     const kit: Kit = { body, joint, eyes, face, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, wears, mood, turn: value => { turn = value; }, facing };
@@ -766,7 +769,7 @@ export function makeCast(key: string, close = false): Figure {
   measured = true;
   const becomes = (next: string): boolean => {
     const [figure, stances] = unstanced(next);
-    if (figure !== unstanced(key)[0] || coatOf(next) !== coatOf(key)) return false;
+    if (figure !== unstanced(key)[0] || coatOf(next) !== coatOf(key) || prisonerOf(next) !== prisonerOf(key)) return false;
     // Let go, the arm comes back from where it was.
     reach = heldAt(next) ?? reach;
     for (const so of new Set([...ways.keys(), ...stances])) {

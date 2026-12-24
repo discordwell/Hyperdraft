@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Build, Kit, Piece, Point } from './kit.ts';
 import { sides } from './kit.ts';
 import { KNEELS, drill, like } from './drill.ts';
-import { block, cloth, dome, flat, folds, hard, lit, loft, man, plate, rod, strap, type Grip, type Man, type Pose } from './man.ts';
+import { block, cloth, dome, flat, folds, hard, lit, loft, man, plate, rod, strap, type Grip, type Man, type Pose, type Ring } from './man.ts';
 
 // The Mobile Task Forces (2026-12-24, as asked for: "like the guys with the nets are fine but they should be more like MTF
 // task force"). One trained man on the bones of man.ts, in cloth that folds and plates that do not, and each unit a way to
@@ -13,21 +13,25 @@ const BACK = PI / 2;
 
 /** What a soldier's kit is made of. */
 export type Look = { readonly cloth: number; readonly dark: number; readonly gear: number; readonly web: number; readonly glove: number; readonly boot: number; readonly hood: number };
-const FOX: Look = { cloth: cloth(0x5b6468), dark: cloth(0x434a4e), gear: hard(0x373d47, .1), web: cloth(0x2b3038), glove: cloth(0x2a2e35), boot: hard(0x24272d, .1), hood: cloth(0x23272e) };
+export const FOX: Look = { cloth: cloth(0x5b6468), dark: cloth(0x434a4e), gear: hard(0x373d47, .1), web: cloth(0x2b3038), glove: cloth(0x2a2e35), boot: hard(0x24272d, .1), hood: cloth(0x23272e) };
 
 // ---- what he wears -----------------------------------------------------------------------------------------------------
 
 /** Trousers with folds at the hip and the knee, tucked into laced boots. */
-function legs(him: Man, look: Look, pads = true): void {
-  him.pelvis.shape(look.cloth, loft([[-7, 5.6, 5], [-3, 9.2, 6.6, -.3], [2, 9.4, 6.6, -.2], [7.5, 8.7, 6]], { round: 32, steps: 5, fold: folds(3, .8, [.3, .4, 1]) }), 0, 0, 0);
+export function legs(him: Man, look: Look, { pads = true, loose = 1, shoes = boot }: { pads?: boolean; loose?: number; shoes?: ((foot: Piece, color: number) => void) | null } = {}): void {
+  const w = loose, tucked = shoes === boot;
+  him.pelvis.shape(look.cloth, loft([[-7, 5.6, 5], [-3, 9.2 * w, 6.6 * w, -.3], [2, 9.4 * w, 6.6 * w, -.2], [7.5, 8.7 * w, 6 * w]], { round: 32, steps: 5, fold: folds(3, .8, [.3, .4, 1]) }), 0, 0, 0);
   sides.forEach((side, k) => {
     const thigh = him.thighs[k]!, shin = him.shins[k]!, foot = him.feet[k]!;
-    thigh.shape(look.cloth, loft([[4.6, 1.6, 2], [3.4, 4, 4.6], [.6, 5.6, 6.1], [-6, 5.9, 6.4], [-13, 5.3, 5.8], [-20, 4.7, 5.1], [-24.6, 4.5, 4.9], [-27.4, 2.6, 3]], { round: 30, steps: 6, fold: folds(side + 5, .95, [.12, .16, .9], [.9, .2, 1.1]) }), 0, 0, 0);
-    // A pocket on the outside of it.
-    thigh.shape(look.cloth, block(2, 8.4, 6.6, .5), side * 5.9, -13.6, .2);
-    thigh.shape(look.dark, block(2.3, 2.4, 7, .4), side * 6, -10, .2);
-    shin.shape(look.cloth, loft([[3, 2.4, 2.6], [1, 4.3, 4.6], [-4, 4.5, 4.9, -.4], [-9, 4.4, 4.9, -.8], [-13.4, 4.9, 5.2, -.2], [-16.2, 4.8, 5], [-17.4, 3.2, 3.6]], { round: 30, steps: 6, fold: folds(side + 11, .95, [.06, .16, .9], [.84, .2, 1.3]) }), 0, 0, 0);
-    boot(foot, look.boot);
+    thigh.shape(look.cloth, loft([[4.6, 1.6, 2], [3.4, 4, 4.6], [.6, 5.6 * w, 6.1 * w], [-6, 5.9 * w, 6.4 * w], [-13, 5.3 * w, 5.8 * w], [-20, 4.7 * w, 5.1 * w], [-24.6, 4.5 * w, 4.9 * w], [-27.4, 2.6, 3]], { round: 30, steps: 6, fold: folds(side + 5, .95, [.12, .16, .9], [.9, .2, 1.1]) }), 0, 0, 0);
+    if (tucked) {
+      // A pocket on the outside of it.
+      thigh.shape(look.cloth, block(2, 8.4, 6.6, .5), side * 5.9 * w, -13.6, .2);
+      thigh.shape(look.dark, block(2.3, 2.4, 7, .4), side * 6 * w, -10, .2);
+    }
+    const calf: Ring[] = [[3, 2.4, 2.6], [1, 4.3 * w, 4.6 * w], [-4, 4.5 * w, 4.9 * w, -.4], [-9, 4.4 * w, 4.9 * w, -.8]];
+    shin.shape(look.cloth, loft([...calf, ...(tucked ? [[-13.4, 4.9, 5.2, -.2], [-16.2, 4.8, 5], [-17.4, 3.2, 3.6]] : [[-15, 4.6 * w, 5 * w, -.6], [-20.4, 4.7 * w, 5.4 * w, 0], [-22.4, 4.5 * w, 5.3 * w, .2], [-22.8, 3.4, 3.8, .2]]) as Ring[]], { round: 30, steps: 6, fold: folds(side + 11, .95, [.06, .16, .9], [.84, .2, 1.3]) }), 0, 0, 0);
+    shoes?.(foot, look.boot);
     if (!pads) return;
     // His knee's own shell, on two straps.
     shin.shape(look.gear, block(7.4, 8.6, 2, .7, 5.2, 1.08), 0, -.6, 5);
@@ -50,12 +54,13 @@ export function boot(foot: Piece, color: number): void {
 }
 
 /** A combat shirt: its body, two sleeves to the wrist, and a shell on each elbow. */
-function shirt(him: Man, look: Look, pads = true): void {
-  him.chest.shape(look.cloth, loft([[-3, 8.5, 5.9], [3, 8.5, 6], [9, 9.6, 6.8, .2], [15, 11.4, 7.3, .3], [19.6, 12.2, 6.6, 0, 2.3], [22.6, 10, 5.2, -.4], [24.8, 5.6, 4.6, -.4], [27, 4.2, 4.4]], { round: 36, steps: 5, fold: folds(1, .8, [.12, .2, 1.1], [.75, .2, .5]) }), 0, 0, 0);
+export function shirt(him: Man, look: Look, { pads = true, broad = 1, loose = 1, collar = true }: { pads?: boolean; broad?: number; loose?: number; collar?: boolean } = {}): void {
+  const b = broad * loose, w = loose * (.5 + .5 * broad);
+  him.chest.shape(look.cloth, loft([[-3, 8.5 * b, 5.9 * w], [3, 8.5 * b, 6 * w], [9, 9.6 * b, 6.8 * w, .2], [15, 11.4 * b, 7.3 * w, .3], [19.6, 12.2 * broad, 6.6 * w, 0, 2.3], [22.6, 10 * broad, 5.2, -.4], [24.8, 5.6, 4.6, -.4], ...((collar ? [[27, 4.2, 4.4]] : [[25.6, 4.6, 4.2, -.4]]) as Ring[])], { round: 36, steps: 5, fold: folds(1, .8, [.12, .2, 1.1], [.75, .2, .5]) }), 0, 0, 0);
   sides.forEach((side, k) => {
     const arm = him.arms[k]!, fore = him.fores[k]!;
-    arm.shape(look.cloth, loft([[3.9, 1.2, 1.4], [3, 3, 3.1], [1, 4.3, 4.4], [-2.4, 4.6, 4.7], [-6, 4.2, 4.4], [-11, 3.6, 3.9], [-16, 3.5, 3.7], [-18.4, 2, 2.2]], { round: 26, steps: 5, fold: folds(side + 7, .8, [.2, .16, .8], [.84, .2, 1.2]) }), 0, 0, 0);
-    fore.shape(look.cloth, loft([[1.8, 2.4, 2.5], [0, 3.6, 3.7], [-4, 3.6, 3.6], [-9, 2.9, 3], [-12.4, 2.5, 2.7], [-13.4, 2.5, 2.7]], { round: 24, steps: 5, fold: folds(side + 9, .7, [.1, .2, 1.2], [.75, .3, .7]) }), 0, 0, 0);
+    arm.shape(look.cloth, loft([[3.9, 1.2, 1.4], [3, 3, 3.1], [1, 4 * w, 4.1 * w], [-2.4, 4.4 * w, 4.5 * w], [-6, 4.1 * w, 4.3 * w], [-11, 3.6 * w, 3.9 * w], [-16, 3.5 * w, 3.7 * w], [-18.4, 2, 2.2]], { round: 26, steps: 5, fold: folds(side + 7, .8, [.2, .16, .8], [.84, .2, 1.2]) }), 0, 0, 0);
+    fore.shape(look.cloth, loft([[1.8, 2.4, 2.5], [0, 3.6 * w, 3.7 * w], [-4, 3.6 * w, 3.6 * w], [-9, 2.9 * w, 3 * w], [-12.4, 2.5 * w, 2.7 * w], [-13.4, 2.5 * w, 2.7 * w]], { round: 24, steps: 5, fold: folds(side + 9, .7, [.1, .2, 1.2], [.75, .3, .7]) }), 0, 0, 0);
     if (!pads) return;
     fore.shape(look.gear, block(5.4, 6.4, 1.8, .6, 4, 1.05).rotateY(PI), 0, .4, -3.9);
     fore.shape(look.web, loft([[-3, 3.95, 4], [-1.9, 3.95, 4]], { round: 18, steps: 1 }), 0, 0, 0);
@@ -86,7 +91,7 @@ export function open(hand: Piece, side: number, color: number, curl = .3): void 
 }
 
 /** The plates over his chest and his back, what holds them, and what hangs on them. */
-function carrier(him: Man, look: Look, { pouches = true, radio = true } = {}): void {
+export function carrier(him: Man, look: Look, { pouches = true, radio = true }: { pouches?: boolean; radio?: boolean } = {}): void {
   const { chest, pelvis } = him;
   const cut = [[-6.9, -8], [-7.4, 3], [-4.4, 8.4], [4.4, 8.4], [7.4, 3], [6.9, -8]] as const;
   chest.shape(look.gear, plate(cut, 3, .8), 0, 11.4, 8);
@@ -118,7 +123,7 @@ function carrier(him: Man, look: Look, { pouches = true, radio = true } = {}): v
 }
 
 /** A pistol on his right thigh. */
-function holster(him: Man, look: Look): void {
+export function holster(him: Man, look: Look): void {
   const at = him.thighs[0];
   at.shape(look.gear, block(2.8, 10, 4.6, .6, 0, 1.2), -6.9, -8, 1);
   at.shape(hard(0x1b1e23, .25), block(1.8, 4.2, 2.6, .4), -7, -1.6, -.4, .1);
@@ -132,7 +137,7 @@ export function hood(head: Piece, color: number): void {
 }
 
 /** A helmet cut high over the ears, with rails, what holds the lenses, and a set over each ear. */
-function helmet(head: Piece, look: Look, { set = true } = {}): void {
+export function helmet(head: Piece, look: Look, { set = true } = {}): void {
   const shell = look.gear;
   const rim = (a: number): number => { const f = sin(a), front = max(0, f), rear = max(0, -f), ear = 1 - abs(f); return 1.36 + .06 * front + .56 * rear ** 1.4 - .1 * ear ** 2; };
   head.shape(shell, dome(6.2, 7.6, 7.5, rim, .7), 0, 8.4, -.3);
@@ -151,7 +156,7 @@ function helmet(head: Piece, look: Look, { set = true } = {}): void {
 }
 
 /** Four lenses on an arm from the brim of his helmet, two ahead and two to the sides, lit; they go dark while he sleeps. */
-function fourEyes(kit: Kit, head: Piece, color: number): void {
+export function fourEyes(kit: Kit, head: Piece, color: number): void {
   const tube = hard(0x1b1e23, .22), glass = lit(color, 1.1), dead = hard(0x16301f, .3, 0);
   const arm = kit.joint(head, 0, 7.2, 6.6);
   arm.shape(tube, block(2.4, 4.6, 2, .4), 0, 3, .4);
@@ -174,7 +179,7 @@ export const EASY: Pose = {
   hips: [0, 50.6, 0], pelvis: [.02, -.2, 0], chest: [.1, -.12, 0], head: [-.04, .3, 0],
   feet: [[-9.4, -6, 0, -.6, 0], [8.4, 7.5, 0, .1, 0]],
   tool: [-3.4, 8.6, 15, .5, .5, 0],
-  hands: [[-14, 2, 5, 0, 0, 0], [14, 2, 5, 0, 0, 0]], free: [0, 0],
+  hands: [[-15, -3, 3, .1, -1, .2, 1, 0, .2], [15, -3, 3, -.1, -1, .2, -1, 0, .2]], free: [0, 0],
   elbows: [[-1, -.55, -.5], [.9, -.7, -.2]],
   knees: [[-.35, 0, 1], [.25, 0, 1]],
 };
@@ -194,16 +199,16 @@ function rifle(tool: Piece, look: Look): { readonly grips: readonly [Grip, Grip]
   tool.shape(steel, block(2, 1, 20, .3), 0, 6, 8);
   tool.shape(steel, block(2.6, 3.2, 5.4, .6), 0, 7.8, 3);
   tool.shape(lit(0x7dffb0), block(1.4, 1.6, .3, .1), 0, 7.9, 5.8);
-  return { grips: [[0, -1.2, -.6, 0, BACK, BACK], [.4, 3, 12.6, 0, -BACK, -.35]] };
+  return { grips: [[0, -1.2, -.6, 0, 0, 1, 1, 0, 0], [.4, 3, 12.6, .1, .94, .34, -1, 0, 0]] };
 }
 
 /** The rifle at his shoulder: his left foot ahead, his weight on it, his cheek on the stock. */
-const AIMED: Pose = like(EASY, {
+export const AIMED: Pose = like(EASY, {
   hips: [0, 47, 2.6], pelvis: [.05, -.42, 0], chest: [.16, -.16, .02], head: [.02, .5, -.16],
   feet: [[-9.5, -11, 0, -.85, 0], [8.5, 12, 0, .05, 0]],
   tool: [-3.6, 19.6, 17.5, -.06, .56, 0], elbows: [[-1, -.5, -.3], [.5, -1, .1]], knees: [[-.55, 0, 1], [.2, 0, 1]],
 });
-const THROWN: Pose = like(EASY, {
+export const THROWN: Pose = like(EASY, {
   hips: [-2, 48, -5], pelvis: [-.1, -.35, .04], chest: [-.24, -.2, -.08], head: [.2, .3, .1],
   feet: [[-10, -14, 0, -.6, 0], [8, 7, 1, .1, -.12]], tool: [-3, 14, 15, -.5, .2, .3], elbows: [[-1, -.2, -.3], [1, -.1, 0]],
 });
