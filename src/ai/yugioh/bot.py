@@ -16,7 +16,7 @@ from src.ai.yugioh import judge, sense, win
 from src.ai.yugioh.port import SEATS, move_id
 from src.ai.yugioh.win import alike
 from src.engine import yugioh_core as Y
-from src.engine.yugioh_core import Duel, Move
+from src.engine.yugioh_core import Duel, Mon, Move
 from src.engine.yugioh_strike import strike
 
 
@@ -52,9 +52,9 @@ def choices(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Opt
     line, looked = win.winning(d, mind.sees, out_of_time)
     if line is not None:
         return [line[0]]
-    ranked = weigh(d, seat, rng, replace(mind, tries=max(mind.tries // 3, mind.tries - looked // 5)), out_of_time)
+    ranked = sheltered(d, seat, weigh(d, seat, rng, replace(mind, tries=max(mind.tries // 3, mind.tries - looked // 5)), out_of_time))
     if ranked[0] == END:
-        ranked = weigh(d, seat, rng, replace(mind, habit=mind.habit / 5), out_of_time, last=True)  # what differs by one move is told apart better
+        ranked = sheltered(d, seat, weigh(d, seat, rng, replace(mind, habit=mind.habit / 5), out_of_time, last=True))  # what differs by one move is told apart better
         low = lies_down(d, seat) if ranked[0] == END else None
         if low is not None:
             return [low] + [m for m in ranked if m != low]
@@ -67,6 +67,17 @@ def choices(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Opt
     return [better] + [m for m in ranked if m != better]
 
 
+def through(d: Duel, seat: int, m: Mon) -> int:
+    """How much more life their monsters could take next turn with this one standing in attack than with it lying in defence;
+    0 where only lying there would let it fall."""
+    then = d.copy()
+    low = then.mon(m.id)
+    low.pos = Y.DEF
+    if any([Y.clash_of(then, f, low).target_falls and not Y.clash_of(d, f, m).target_falls for f in d.up(1 - seat)]):
+        return 0
+    return strike(d, 1 - seat, seat) - strike(then, 1 - seat, seat)
+
+
 def lies_down(d: Duel, seat: int) -> Optional[Move]:
     """The monster that is better turned to defence before the turn ends: as it stands their monsters could take a lot of life
     through it, and lying down it gives them no more than before. The look ahead sees bait in it: the quick player runs into
@@ -77,15 +88,38 @@ def lies_down(d: Duel, seat: int) -> Optional[Move]:
         m = d.mon(move[1]) if move[0] == "turn" else None
         if m is None or m.pos != Y.ATK or "slain" in m.card.on:
             continue
-        then = d.copy()
-        low = then.mon(m.id)
-        low.pos = Y.DEF
-        if any([Y.clash_of(then, f, low).target_falls and not Y.clash_of(d, f, m).target_falls for f in d.up(1 - seat)]):
-            continue
-        spared = strike(d, 1 - seat, seat) - strike(then, 1 - seat, seat)
+        spared = through(d, seat, m)
         if spared > most:
             best, most = move, spared
     return best
+
+
+COMES: dict[str, tuple[str, ...]] = {"summon": ("normal", "tribute"), "flip": ("flip",), "turn": ()}  # what may happen as a monster comes up
+
+
+def stands_open(d: Duel, seat: int, move: Move) -> bool:
+    """Whether a monster would come up into attack only to be struck there: nothing happens as it comes up or falls, it does
+    nothing for the others and can do nothing itself this turn, and their monsters could take a lot of life through it. It could not be laid down again before the turn ends."""
+    verb, cid, _ = move
+    if verb not in COMES or verb == "turn" and d.mon(cid).pos == Y.ATK:
+        return False
+    card = d.card(cid)
+    if any([hook is not None for hook in (card.use, card.aura, card.lock, card.guard)]) or any([what in card.on for what in ("slain", *COMES[verb])]):
+        return False
+    then = d.copy()
+    Y.take(then, move)
+    m = then.mon(cid)
+    if m is None or m.pos != Y.ATK:
+        return False
+    return not sense.has_prey(then, seat, m) and through(then, seat, m) >= MUCH
+
+
+def sheltered(d: Duel, seat: int, ranked: list[Move]) -> list[Move]:
+    """The same moves, but none first that only sets a monster up to be struck."""
+    if not stands_open(d, seat, ranked[0]):
+        return ranked
+    kept = [m for m in ranked if not stands_open(d, seat, m)]
+    return kept + [m for m in ranked if m not in kept]
 
 
 def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optional[Callable[[], bool]] = None, last: bool = False) -> list[Move]:
