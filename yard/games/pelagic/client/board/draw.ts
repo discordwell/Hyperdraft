@@ -23,6 +23,7 @@ import type { Actor, Rope, Scene } from "./scene.ts";
 import { inInk } from "./scene.ts";
 import { eyeAt } from "./size.ts";
 import { paintBoarding, paintPale } from "./skin-pale.ts";
+import { paintStalks } from "./parts.ts";
 import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-boss.ts";
 import { paintBottomOver, paintBottomUnder, paintBottomWater, slidesOff, thins } from "./skin-bottom.ts";
 import { paintEndOver, paintEndUnder } from "./skin-end.ts";
@@ -46,7 +47,7 @@ function motionOf(a: Actor, calm: boolean, end: Laid | null): Motion {
   const t = calm ? 0 : a.beat + a.seed;
   if (end !== null) return { t, breath: calm ? 0 : Math.sin(t * 1.74) * end.beat, strike: end.strike, coil: 0, recoil: end.recoil, sink: end.sink, leave: end.leave, held: 0, ...(a.count === null ? {} : { n: a.count.n, then: a.count.then }) };
   const breath = calm ? 0 : Math.sin(t * 1.74) * (1 - clamp(a.dead));
-  return { t, breath: lerp(breath, -0.5, limp(a)), strike: clamp(Math.max(a.strike, 0.72 * a.reach)), coil: clamp(Math.max(a.coil, 0.62 * a.tense)), recoil: clamp(Math.max(a.hit, a.side === "hunt" ? 0.25 * a.dead : 0)), sink: 0, leave: clamp(a.leave), held: 0, ...(a.count === null ? (a.far > 0.01 ? { n: clamp(a.far) } : {}) : { n: a.count.n, then: a.count.then }) };
+  return { t, breath: lerp(breath, -0.5, limp(a)), strike: clamp(Math.max(a.strike, 0.72 * a.reach)), coil: clamp(Math.max(a.coil, 0.62 * a.tense)), recoil: clamp(Math.max(a.hit, a.side === "hunt" ? 0.25 * a.dead : 0)), sink: a.side === "hunt" ? 0.85 * clamp(a.doze) : 0, leave: clamp(a.leave), held: 0, ...(a.count === null ? (a.far > 0.01 ? { n: clamp(a.far) } : {}) : { n: a.count.n, then: a.count.then }) };
 }
 
 export function figureOfActor(a: Actor, s: Scene): Figure {
@@ -262,6 +263,7 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
   }
   paintLimb(g, s);
   paintWorksUnder(g, s, act);
+  paintStalks(g, s);
   paintBossUnder(g, s, act);
 
   // Where a held fish would stand in each of them: a gap in the current; at rest its own small shade and picture, as every place has.
@@ -463,7 +465,7 @@ export const paintOver = passing((g, s, act) => {
     // A doomed creature's eye is crossed out; one's that waits is shut, a tired one's half.
     const gone = clamp(a.dead * 1.15) * clamp(a.fade);
     const tired = clamp(a.tired) * (1 - gone);
-    const dozes = clamp(a.doze) * (1 - gone) * (1 - tired);
+    const dozes = a.side === "hunt" ? 0 : clamp(a.doze) * (1 - gone) * (1 - tired);
     if (dozes > 0.3 && !s.calm) breath(g, a.x + a.f * a.w * 0.46, a.y - a.h * 0.1, (clock * 0.24 + a.seed) % 1, dozes);
     // Maren has lids of her own (`shut`).
     const e = a.id === FIG.hero ? null : eyeAt(a.art);

@@ -35,7 +35,16 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null, finge
   const rect = (l: number, t: number, r: number, b: number): number => Math.hypot(Math.max(l - p.x, 0, p.x - r), Math.max(t - p.y, 0, p.y - b));
   const put = (order: OrderChoice, d: number, hold = 16): void => void list.push({ order, d: d - (cur !== null && sameOrder(cur, order) ? hold : 0) });
   const may = (o: OrderChoice): boolean => sameOrder(f.order, o) || s.may(f.id, o);
-  put({ kind: "s" }, rect(m.zone.l - 10, -80, m.W + 80, m.zone.b + 8));
+  // Of a hunter that is several bodies, over one of them it strikes that one. It goes for that one still where it is only
+  // moved about before them, till it is held over the hunter's own.
+  const over = s.board.kin.filter((k) => k.part && k.dies !== "now").flatMap((k) => {
+    const a = s.actor(k.fig);
+    const d = a === undefined ? Infinity : rect(a.x - a.w * 0.5, a.y - a.h * 0.5, a.x + a.w * 0.5, a.y + a.h * 0.5);
+    return d < 26 ? [{ at: k.uid, d }] : [];
+  }).sort((x, y) => x.d - y.d)[0];
+  const keeps = over === undefined && told.kind === "s" && told.at !== undefined && p.x < m.zone.r ? { at: told.at } : {};
+  put({ kind: "s", ...keeps }, rect(m.zone.l - 10, -80, m.W + 80, m.zone.b + 8));
+  if (over !== undefined) put({ kind: "s", at: over.at }, -200);
   put({ kind: "w" }, Math.min(rect(-80, -80, m.wait.x + m.wait.rx - 4, m.H + 80), Math.hypot((p.x - m.maren.x + 10) / 1.12, p.y - m.maren.y) - 96));
   const ways = [...s.lanes.values()].filter((l) => p.x >= m.maren.x + 96 && p.x <= l.way.way.pts[0]!.x + 90).map(({ way: { lane, way, wide } }) => ({ lane, off: nearWay(way, p), half: wide * 0.5 }));
   // Where two lie over each other it is in the one whose middle is nearest, and the last one holds it less, least on a phone, where they cross; one that will not
@@ -46,7 +55,7 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null, finge
   const down = rect(m.bed.l, m.bed.t, m.bed.r, m.H + 80);
   put({ kind: "e" }, down);
   // The attack holds nobody who has left its zone for the middle of a strike: of five strikes the first runs close under it.
-  const out = cur?.kind === "s" && list.some((x) => x.order.kind === "s" && x.d > -16) && list.some((x) => x.order.kind === "g" && x.d <= 0);
+  const out = over === undefined && cur?.kind === "s" && list.some((x) => x.order.kind === "s" && x.d > -16) && list.some((x) => x.order.kind === "g" && x.d <= 0);
   const best = (out ? list.filter((x) => x.order.kind !== "s") : list).sort((a, b) => a.d - b.d)[0]!;
   if (best.d > REACH) return null;
   return may(best.order) ? { order: best.order, side, does: null } : null;
