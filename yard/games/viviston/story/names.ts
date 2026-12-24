@@ -105,6 +105,7 @@ export const TAKEN = {
   hatStand: { name: "Perch", is: "a hollow spar with a grip on it, on which another arm can sit" },
   inTow: { name: "In Tow", is: "a towing eye off a Bitaxi garden and three turns of its cable, that carry what many arms had to hold" },
   jackInTheBox: { name: "Burst Hatch", is: "a ring of cutters on a short arm, that folds into one of our containers and comes out when the container breaks" },
+  keelhaul: { name: "Keelhaul", is: "the shackle and chain with which the Melk drag a ship they have caught along the whole length of their own" },
   kettleLid: { name: "Heavy Lid", is: "a black slab that lies over a ship's weapon, and nothing comes out" },
   letterbox: { name: "Shutter Trap", is: "a shutter that opens a moment before a blow lands, and closes on it" },
   longNose: { name: "Long Lance", is: "a straight black lance: what leaves along it does not leave its line" },

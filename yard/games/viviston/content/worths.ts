@@ -54,6 +54,7 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
   boa: [0.3, 1.3, 1.2],
   bootScraper: [1.7, 2, 2],
   breastbone: [2, 2.6, 3.3],
+  keelhaul: [2, 3, 3],
   burningGlass: [1.6, 2, 2.1],
   captainsChair: [2.2, 2.7, 2.8],
   cargoVise: [0.7, 1.3, 1.3],

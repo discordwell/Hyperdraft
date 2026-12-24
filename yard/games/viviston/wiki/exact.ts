@@ -141,6 +141,11 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     own: "In front of any bay but the ship's own.",
     metal: "By the pull it has at that moment. A ship that no grip can catch adds nothing.",
   },
+  keelhaul: {
+    as: "From the bay it stands at to the one where you let go of it, one after the other. If it stands nowhere yet, it is only set down. At each bay the hands on it squeeze as they do when the turn ends, with all that a hand does at that bay only. Then each of them loses grip. If what is left doesn't hold the ship, it comes loose at that bay. It costs no hand its act.",
+    own: "The grip is lost at every bay of both.",
+    metal: "Each by its number, also at the bay where the ship is let go of. It is no squeeze.",
+  },
   dogLead: {
     as: "You choose the bay, as with a caught ship. If it is not caught, it still does what it showed. Its own blow at that bay goes past it, whole, and reaches you. The blows of the others land on it. The last ship loses to its own shutters what they strike for, not twice that.",
     own: "If something else stands at one of those bays, that is struck.",

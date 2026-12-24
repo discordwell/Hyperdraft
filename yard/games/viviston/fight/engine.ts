@@ -1199,6 +1199,25 @@ export class Fight implements C {
     (a as Arm).ever = { ...a.ever, [key]: value };
   }
 
+  /**
+   * A ship is dragged along her: at every bay on the way the hands on it squeeze as at the end of a turn, and then lose so much grip. It stops where they
+   * have it no longer. It passes over what stands before those bays, and only where it stays does that make room.
+   */
+  private haul(f: Foe, to: number, less: number): void {
+    const from = f.rib as number, there = (): boolean => this.s.foes.includes(f), other = this.at(to);
+    for (let nth = 0; f.rib !== null && f.rib !== to; nth++) {
+      f.rib += Math.sign(to - f.rib);
+      const on = this.holders(f.id).filter((a) => a.stuck === null && a.out <= 0), given = on.map((a) => { const g = this.power(a, f.id); return { a, g, x: this.work(a, f.id, g, true) }; });
+      this.ev.push({ t: "haul", id: f.id, rib: f.rib });
+      this.press1(f.id, given.reduce((n, h) => n + h.x, 0), given.flatMap((h) => gives(h.a.id, h.g, h.x)));
+      for (const a of on) if (there() && holds(a, f.id)) this.moment("hauled", a, f, nth);
+      this.together(() => { for (const a of on) if (there() && holds(a, f.id)) this.grip(a, -less); });
+      if (!there()) return;
+      if (!this.standing(f)) f.rib = null;
+    }
+    if (other !== undefined && f.rib === to) other.rib = from;
+  }
+
   /** What one hand gives to the squeeze of one thing it holds. */
   private work(a: Arm, id: string, g: number, ends = false): number {
     let x = g;
@@ -1987,6 +2006,8 @@ export class Fight implements C {
       }
       case "put": {
         const x = (this.thing(who) ?? this.foe(who)) as Thing | Foe;
+        const f = this.foe(who), less = f === undefined || f.rib === null ? [] : this.holders(who).flatMap((b) => this.defs(b).flatMap((d) => d.on.hauls?.(this, b, d.n, who) ?? []));
+        if (f !== undefined && less.length > 0) return this.haul(f, Number(to), Math.min(...less));
         const other = this.at(Number(to));
         if (other && other !== x) other.rib = x.rib;
         x.rib = Number(to);
