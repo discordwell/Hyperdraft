@@ -21,7 +21,7 @@ import { actOn, numberOn } from "./reads.ts";
 
 const t = trainTuning(game);
 const ash = ashTuning(game);
-const BURSTS = FOES.bessemer.data.bursts;
+const BURSTS = FOES.bessemer.data.bursts!;
 const { energy, handCap } = game.content.economy;
 const c = (k: CardKey): string => KINDS[k].name;
 const fit = (k: FittingKey): string => FITTINGS[k].name;
