@@ -19,7 +19,7 @@ export const KERB = { desk: { iron: 16, stone: 86 }, phone: { iron: 8, stone: 46
 export const KERB_H = KERB.desk.iron + KERB.desk.stone;
 export const PHONE_KERB_H = KERB.phone.iron + KERB.phone.stone;
 /** The tail over its right end; it stands at the page's margin (margins.ts). */
-export const TAIL = { desk: { w: 184, h: 96 }, phone: { w: 132, h: 54 } } as const;
+export const TAIL = { desk: { w: 236, h: 96 }, phone: { w: 132, h: 54 } } as const;
 
 /** How far down a fight's kerb, its iron from `y` on, comes to stand as every other page's does, on a page `H` high. */
 export const kerbFalls = (k: { readonly y: number; readonly iron: number }, H: number, form: keyof typeof KERB): number => Math.max(0, H - KERB[form].stone - k.iron - k.y);
