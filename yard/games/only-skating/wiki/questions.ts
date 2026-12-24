@@ -370,7 +370,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "What happens to damage left over?",
       a: "It goes on to the next foe on the right, then round from the left. Each one's Block stops some of it.",
       also: [
-        "Can one landing hit two of them?", "Can one landing hit two foes?", "Can I hit more than one foe?",
+        "Can one landing hit two of them?", "Can one landing hit two foes?",
         "What happens to extra damage?", "What happens to spare damage?", "What happens to the leftover damage?", "What happens to overkill?", "Does leftover damage hit the next guy?", "Does extra damage hit the next foe?", "Does extra damage carry over?", "Does spare damage carry on?", "Does damage carry over?",
         "Does damage carry over to the next enemy?", "Is extra damage wasted?", "Is the extra damage lost?", "Is overkill wasted?", "How do I hit more than one enemy?", "How do I hit all the enemies?", "Can I hit more than one foe?", "Does a landing hit everyone?", "Does my landing hit all of them?",
         "If I overkill one does the rest hit the others?", "If I overkill one, does the rest carry over?", "Does overkill carry over?", "Does overkill hit the others?", "Does extra damage hit the others?", "Does the rest hit the next one?", "Does spare damage carry over?", "Can I hit two foes at once?", "Can I hit everyone at once?", "Does landing hit everyone?",
