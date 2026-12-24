@@ -155,12 +155,14 @@ export class Pictures {
   }
 }
 
+/** Nothing on it any more. */
+export const wipe = (gl: GL, canvas: HTMLCanvasElement): void => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
 /** The canvas they are drawn on. It keeps the page's pace, coarser together with all the others when pictures come too slowly, and it rests while nothing on it changes. */
 export class Sheet {
   w = 1; h = 1; private dpr = 1; private last: string | null = null; private readonly canvas: HTMLCanvasElement;
   constructor(canvas: HTMLCanvasElement) { this.canvas = canvas; }
-  /** Off the page: small and empty until it is drawn again. */
-  rest(): void { this.canvas.width = this.canvas.height = 1; this.last = null; }
+  /** Off the page, until it is drawn again. It keeps its size, and whoever draws on it empties it: one that shrinks here grows again as the next fight opens, and the page waits then for all that the card has still to do (measured 2026-12-24: from half a second to five, in every fight but the first). */
+  rest(): void { this.last = null; }
   /** What lies under it is another: it is drawn once more, also where nothing on it has changed. */
   again(): void { this.last = null; }
   size(w: number, h: number, dpr: number): void { this.w = Math.max(1, w); this.h = Math.max(1, h); this.dpr = dpr; }
