@@ -303,6 +303,22 @@ type Look = { readonly tint?: (x: number, y: number, z: number) => number; reado
 /** What is shaped already, by the figure's name: several of a kind, a card's picture and the Site's book all have the one. */
 const SHAPED = new Map<string, THREE.BufferGeometry>();
 
+/** A figure that was shaped beside the page (forge-ahead.ts), as numbers. */
+export type Forged = { readonly name: string; readonly index: Uint32Array; readonly all: readonly (readonly [attribute: string, numbers: Float32Array | Uint16Array | Uint8Array, wide: number, share: boolean])[] };
+/** What has been shaped so far, each told once. */
+export function* forgedSoFar(told: Set<string>): Generator<Forged> {
+  for (const [name, g] of SHAPED) if (!told.has(name)) { told.add(name); yield { name, index: g.index!.array as Uint32Array, all: Object.entries(g.attributes).map(([key, a]) => [key, a.array as Float32Array, a.itemSize, a.normalized] as const) }; }
+}
+/** Puts such numbers where the page finds them, unless it was quicker. */
+export function takesForged({ name, index, all }: Forged): void {
+  if (SHAPED.has(name)) return;
+  const g = new THREE.BufferGeometry();
+  g.setIndex(new THREE.BufferAttribute(index, 1));
+  for (const [key, numbers, wide, share] of all) g.setAttribute(key, new THREE.BufferAttribute(numbers, wide, share));
+  g.computeBoundingBox();
+  SHAPED.set(name, g);
+}
+
 /** Numbers that go on growing. */
 class Row<T extends Float32Array | Uint32Array | Uint16Array | Uint8Array> {
   all: T; at = 0;
@@ -357,8 +373,10 @@ export class Forge {
   /**
    * Has it stand straight and as tall as it is, whatever way the stage and the cast lean and flatten it for a blow: one whose feet
    * stay on the floor leans by its own parts, and iron is not squashed. The stage turns its figures after they have moved, so this is seen to as it is drawn.
+   * `turn`: how far it is turned to him, for one of which no more than its head looks round at who points at it.
    */
-  upright({ body }: Kit): void {
+  upright({ body, move }: Kit, turn?: number): void {
+    if (turn !== undefined) move(() => { body.rotation.y = -turn; });
     const update = THREE.Object3D.prototype.updateMatrixWorld;
     body.updateMatrixWorld = function (force) {
       const rig = body.parent, stage = rig?.parent?.parent?.parent ?? null, { x, y, z } = stage?.scale ?? { x: 1, y: 1, z: 1 };
@@ -447,8 +465,8 @@ export class Forge {
     }
   }
 
-  /** Makes one mesh of it, once everything is on it. `cells`: how finely it is asked what lies in whose shadow. */
-  finish(cells = 44): void {
+  /** Makes one mesh of it, once everything is on it. `cells`: how finely it is asked what lies in whose shadow; `body`: the box it is measured by, where something of it lies out beside it. */
+  finish(cells = 44, body?: readonly [low: Point, high: Point]): void {
     let geometry = SHAPED.get(this.name);
     if (geometry === undefined) {
       const points = this.points.done(), normals = this.normals.done(), index = this.index.done();
@@ -472,7 +490,7 @@ export class Forge {
     this.stage.add(mesh);
     mesh.bind(new THREE.Skeleton(this.bones, inverses), new THREE.Matrix4());
     this.mesh = mesh;
-    if (this.ofCast) measuredOnce(mesh);
+    if (this.ofCast) measuredOnce(mesh, body === undefined ? geometry.boundingBox! : new THREE.Box3(V(...body[0]), V(...body[1])));
   }
 }
 
@@ -480,8 +498,8 @@ export class Forge {
  * As a figure is built its box is measured point by point, each led by its bones (../cast.ts): a twentieth of a second for one of these, every time
  * one is built. It stands then as it was shaped, so that one time each point answers with a corner of the box it was shaped in.
  */
-function measuredOnce(mesh: THREE.SkinnedMesh): void {
-  const { min: a, max: b } = mesh.geometry.boundingBox!, last = mesh.geometry.getAttribute('position').count - 1;
+function measuredOnce(mesh: THREE.SkinnedMesh, { min: a, max: b }: THREE.Box3): void {
+  const last = mesh.geometry.getAttribute('position').count - 1;
   mesh.getVertexPosition = (k, to) => {
     if (k === last) delete (mesh as { getVertexPosition?: unknown }).getVertexPosition;
     return to.set(k & 1 ? b.x : a.x, k & 2 ? b.y : a.y, k & 4 ? b.z : a.z);

@@ -3,6 +3,7 @@ import type { Build, Point } from '../kit.ts';
 import type { Stance } from '../foe-acts.ts';
 import { heave } from '../foe-pose.ts';
 import { Spring, clock } from '../fodder/coats.ts';
+import { Thrust } from './bend.ts';
 import { type Bead, type Flat, Forge, TAU, V, bar, box, dice, hull, mix, nut, plate, rivet, set, step, turned } from './forge.ts';
 
 // SCP-914 (2026-12-24, after its page: https://scp-wiki.wikidot.com/scp-914, and the painter's picture of it): a clockwork as big
@@ -306,15 +307,16 @@ export const clockworks: Build = kit => {
   it.finish();
   // It never crosses the floor to him: what goes out to him is the ram.
   kit.reaches(-150);
-  it.upright(kit);
+  it.upright(kit, TURN);
 
   // How far each setting is from 1:1, by the way the machine stands on it; on 1:1 its right door is open a crack, and wide once he has aimed at it (foe-acts.ts `STANCES`).
   const settings: readonly (readonly [Stance, number])[] = [['rough', -2], ['coarse', -1], ['ajar', 0], ['gapes', 0], ['fine', 1], ['veryFine', 2]];
   const tick = clock(), shuts = new Spring(), swings = new Spring(-2.1), jolts = new Spring(), swayed = weights.map(() => new Spring());
-  let dial: number | null = null, was: number | null = null, ran = 0, cuts = false, landed = false;
+  let dial: number | null = null, was: number | null = null, ran = 0, cuts = false;
+  const thrust = new Thrust();
   const MAIN = WHEELS[0]![4];
   kit.move((time, attack, hit) => {
-    const dt = tick(time), { mood } = kit, down = mood.down, own = max(0, mood.own), runs = max(0, mood.flees), out = max(0, -mood.flees), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), push = shoves * heave(time * 1000), blow = min(1.1, max(0, attack)) * (1 - shoves);
+    const dt = tick(time), { mood } = kit, down = max(mood.down, kit.stands('penned', time)), own = max(0, mood.own), runs = max(0, mood.flees), out = max(0, -mood.flees), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), push = shoves * heave(time * 1000), blow = min(1.1, max(0, attack)) * (1 - shoves);
     // Its hand turns from the setting it was on to the one it is on, and stays there; with no fight to say one, it goes from mark to mark.
     let held = 0, sum = 0;
     for (const [so, at] of settings) { const part = kit.wears(so, time); held += part; sum += part * at; }
@@ -355,12 +357,12 @@ export const clockworks: Build = kit => {
     lamp.rotation.z = .12 * swayed[0]!.now + .1 * hit * sin(time * 31);
 
     // The ram: back a hand's breadth, and out through the side; for the finer work the saw is on it.
-    const fine = kit.wears('fine', time) + kit.wears('veryFine', time) > .4;
-    if (blow < .04) { cuts = fine; landed = false; }
-    if (blow > .9) landed = true;
-    const far = landed ? step(0, 1, blow) : step(.28, .95, blow), winds = landed ? 0 : step(0, .2, blow) * (1 - step(.2, .4, blow));
-    ram.position.x = -60 + 3.5 * winds - 92 * far - (cuts ? 1 : 0) - 6 * push - .5 * abs(knock);
-    blade.position.x = ram.position.x - 5 + (cuts ? 0 : 8); blade.scale.setScalar(cuts ? min(1, .02 + far * 3) : .001);
+    const saws = kit.stands('braced', time), ready = max(saws, kit.stands('braced_2', time));
+    if (blow < .04) { cuts = saws > .1 || kit.wears('fine', time) + kit.wears('veryFine', time) > .4; }
+    const winds = thrust.landed ? 0 : step(0, .2, blow) * (1 - step(.2, .4, blow)), far = thrust.at(step(.28, .95, blow), blow, dt);
+    // Before it strikes the ram stands out of the side by a hand's breadth, and trembles.
+    ram.position.x = -60 + 3.5 * winds - 92 * far - 9 * ready * (1 - far) - .35 * ready * sin(time * 53) - 6 * push - .5 * abs(knock);
+    blade.position.x = ram.position.x - 5 + (cuts ? 0 : 8); blade.scale.setScalar(cuts ? min(1, .001 + max(far * 3, saws)) : .001);
     blade.rotation.z = time * 30;
 
     // All of it on its feet: a thing this heavy goes from one end to the other, one end off the floor at a time.

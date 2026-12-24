@@ -562,6 +562,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   scp_1048: { "Wave Hello": "braced", "Big Hug": "braced_2" },
   bear: "braced",
   scp_939: "springs",
+  scp_914: { Fine: "braced", "Very Fine": "braced", Rough: "braced_2", Coarse: "braced_2" },
   scp_079: { "Out.": "braced", "Override the Lock": "braced_2", "Slam Every Door": "braced_3" },
   scp_2006: { "Say Boo": "boos", "Drop the Sheet": "gathers" },
   scp_1471: "lays",

@@ -20,10 +20,10 @@ export const STONE: Recipe = {
     vec3 q = p + (vec3(lump(p * .11), lump(p * .11 + 31.), lump(p * .11 + 67.)) - .5) * 12.;
     vec2 big = cells(q * vec3(.050, .078, .050)), small = cells(q * .20 + 9.);
     // Which cracks are open: long ones that run on from plate to plate, and between them only hairs.
-    float torn = smoothstep(.42, .60, lumps(p * .035 + 8., px * .035)), wide = (.012 + .040 * torn) + px * .035, crack = (1. - smoothstep(wide * .3, wide * 1.6, big.x)) * (.45 + .55 * torn), thin = (1. - smoothstep(.0, .05 + px * .16, small.x)) * (1. - smoothstep(.5, 1.5, px)) * smoothstep(.35, .7, dirt * .6 + fine * .4);
+    float torn = smoothstep(.42, .60, lumps(p * .035 + 8., px * .035)) * (kind == ${ROCK} ? mix(1., .35, smoothstep(-118., -88., p.y)) : 1.), wide = (.012 + .040 * torn) + px * .035, crack = (1. - smoothstep(wide * .3, wide * 1.6, big.x)) * (.45 + .55 * torn), thin = (1. - smoothstep(.0, .05 + px * .16, small.x)) * (1. - smoothstep(.5, 1.5, px)) * smoothstep(.35, .7, dirt * .6 + fine * .4);
     float grain = lumps(p * 2.1, px * 3.), rough_ = lumps(p * .42 + 5., px * 1.4);
     if (kind == ${NAIL}) { crack *= .4; thin *= .5; }
-    m.c = mix(vec3(.165, .036, .026), vec3(.540, .138, .082), smoothstep(.22, .78, dirt * .5 + fine * .25 + rough_ * .3)) * (.86 + .24 * big.y) * (.90 + .18 * small.y);
+    m.c = mix(vec3(.140, .034, .026), vec3(.450, .122, .078), smoothstep(.22, .78, dirt * .5 + fine * .25 + rough_ * .3)) * (.86 + .24 * big.y) * (.90 + .18 * small.y);
     // Where it is worn: on what stands out, along the lip of a crack.
     m.c += vec3(.12, .060, .040) * smoothstep(.07, .01, abs(big.x - wide * 2.2)) * torn * fine * sunk.x * (1. - smoothstep(.4, 1.4, px));
     if (kind == ${NAIL}) m.c = mix(vec3(.30, .235, .20), vec3(.13, .085, .07), fine * .7 + dirt * .3);
@@ -33,6 +33,8 @@ export const STONE: Recipe = {
     float tongues = lumps(vec3(p.x * .085, 1., p.z * .085), px * .1) * 17. + lumps(vec3(p.x * .4, p.y * .16, p.z * .4), px * .4) * 11. - 14.;
     float lies = 1. - smoothstep(10., 14., -p.y + tongues * 1.15), dusts = smoothstep(.55, .95, faces.y) * smoothstep(-95., -10., p.y) * smoothstep(.35, .6, fine);
     if (kind == ${ROCK}) { float white = max(lies, dusts * .4); m.c = mix(m.c, vec3(.60, .535, .51) * (.50 + .5 * grain + .4 * rough_) * mix(.45, 1., sunk.x) * (1. - .5 * smoothstep(.45, 1., faces.y)), white); m.high = mix(m.high, grain * .5 + rough_ * 2., lies); m.rough = mix(m.rough, .95, white); m.rim = mix(m.rim, .2, white); }
+    // The deep lines of its face hold no light: its mouth, and what is under its brow.
+    if (kind == ${ROCK}) m.c *= 1. - .85 * w.x;
     // One lamp of the hall is low at its left.
     m.lit = m.c * vec3(1.15, .56, .22) * max(0., dot(faces, vec3(-.86, .05, .50))) * sunk.x;
   } else if (kind == ${IRON}) {
@@ -43,9 +45,9 @@ export const STONE: Recipe = {
     m.c = mix(vec3(.23, .125, .062), vec3(.075, .038, .022), grain) * (.75 + .5 * thrown(vec3(plank, 1., 2.))) * (1. - .8 * gap); m.rough = .75; m.high = grain * .4 - gap;
   } else if (kind == ${EYE}) {
     vec3 n = normalize(w.xyz); float r = length(n.xy), ray = lumps(vec3(atan(n.y, n.x) * 3., r * 5., 1.), 0.);
-    vec3 iris = mix(vec3(.30, .34, .33), vec3(.66, .68, .60), ray) * smoothstep(.66, .52, r) + vec3(.17, .095, .075) * smoothstep(.52, .66, r);
-    m.c = (iris * mix(.12, 1., smoothstep(.12, .24, r)) * mix(1., .25, smoothstep(.46, .54, r) * (1. - smoothstep(.54, .66, r))) + .004) * mix(.35, 1., sunk.x);
-    m.rough = .10; m.high = 0.; m.lit = m.c * .45; m.rim = 0.;
+    vec3 iris = mix(vec3(.20, .215, .19), vec3(.50, .50, .40), ray) * smoothstep(.66, .52, r) + vec3(.17, .095, .075) * smoothstep(.52, .66, r);
+    m.c = (iris * mix(.12, 1., smoothstep(.15, .27, r)) * mix(1., .25, smoothstep(.46, .54, r) * (1. - smoothstep(.54, .66, r))) + .004) * mix(.35, 1., sunk.x);
+    m.rough = .10; m.high = 0.; m.lit = m.c * .95; m.rim = 0.;
   } else if (kind == ${MAW}) {
     m.c = vec3(.050, .010, .008) * smoothstep(38., 66., p.z) * (.5 + .7 * fine); m.metal = 1.; m.rough = 1.; m.rim = -1.;
   } else if (kind == ${SLAB}) {
@@ -82,7 +84,7 @@ const JAW: Line = [[-150, 101], [-119, 104], [-98, 107], [-67, 109], [-31, 105],
 export const FOLD = 23, CORNER = [-8, 77.5] as const;
 /** The crease its brow hangs over. */
 const BROW: Line = [[-150, 34], [-120, 36.5], [-81, 36], [-45, 40], [-28, 40], [-14, 34], [0, 33.5], [17, 30.6], [34, 27.6], [54, 24.5], [80, 23]];
-export const EYES = [[-119, 42], [7, 41]] as const;
+export const EYES = [[-109, 42], [7, 41]] as const;
 
 /** How far a point is from a line that is drawn from place to place, and how far along it that is, 0 to 1. */
 function near(line: readonly (readonly [number, number])[], x: number, y: number): readonly [far: number, at: number] {
@@ -152,7 +154,7 @@ export function shard(throwOf: () => number, size: number): THREE.BufferGeometry
 export function rockOf(on: THREE.Object3D, alone: boolean): { readonly it: Forge; readonly bones: Skeleton2317 } {
   const it = new Forge(on, alone ? 'scp_2317 alone' : 'scp_2317', .12, STONE), deep = alone ? 178 : 540;
   const neck = it.bone(), head = it.bone(), jaw = it.bone([CORNER[0], -CORNER[1], 20], head), floor = it.bone([0, alone ? 0 : -500, 0]);
-  const eyes = EYES.map(([x, d]) => { const [px, py, pz] = skinAt(sideOf(x, d), d), at: Point = [px + (x < -100 ? 4 : 0), py + .5, pz - 8]; return { ball: it.bone(at, head), lid: it.bone(at, head), under: it.bone(at, head) }; });
+  const eyes = EYES.map(([x, d]) => { const [px, py, pz] = skinAt(sideOf(x, d), d), at: Point = [px + (x < -100 ? 2 : 0), py + .5, pz - (x < -100 ? 9 : 8)]; return { ball: it.bone(at, head), lid: it.bone(at, head), under: it.bone(at, head) }; });
   const bones: Skeleton2317 = { neck, head, jaw, eyes, floor };
   it.stands();
   if (it.first) {
@@ -161,16 +163,22 @@ export function rockOf(on: THREE.Object3D, alone: boolean): { readonly it: Forge
       return [[neck, 1 - up], [head, up * (1 - opens)], [jaw, up * opens]];
     };
     const upper = Array.from({ length: 64 }, (_, k) => k / 63), lower = [...Array.from({ length: 34 }, (_, k) => k / 34 * .5), ...Array.from({ length: Math.ceil((deep - 130) / 2.6) + 1 }, (_, k) => .5 + k)];
+    /** How deep in one of the dark lines of its face a point of either sheet is. */
+    const lines = (row: (n: number) => number, whole: (v: number) => number) => (n: number): readonly [number, number] => {
+      const v = whole(row(Math.floor(n / 151))), s = sin((-1 + 2 * (n % 151) / 150) * PI / 2), at = along(MOUTH, s * 135), d = v <= 1 ? -3 + (at + 3) * v ** .92 : v < 1.5 ? mix(at, 130, (v - 1) * 2) : 999, x = s * (s < 0 ? along(LEFT, min(d, 600)) : along(RIGHT, min(d, 600)));
+      const mouth = step(8, -20, x) * Math.exp(-(((d - at) / 2.6) ** 2)), brow = d - along(BROW, x), under = (1 - step(40, 78, x)) * step(-1.5, .8, brow) * (1 - step(1.2, 6.5, brow));
+      return [min(1, max(mouth, .62 * under)), 0];
+    };
     it.soft(ROCK, 0xffffff, sheet(150, upper, (side, v) => {
       const s = sin(side * PI / 2), at = along(MOUTH, s * 135), d = -3 + (at + 3) * v ** .92, [x, y, z] = skinAt(side, d);
       return v === 1 ? [x, y, z - 5 * step(4, -12, x)] : [x, y + x * TILTS * (1 - step(8, 60, d)), z];
-    }), (x, y) => hold(x, y, false));
+    }), (x, y) => hold(x, y, false), { at: lines(n => upper[n]!, v => v) });
     it.soft(ROCK, 0xffffff, sheet(150, lower, (side, v) => {
       const s = sin(side * PI / 2), at = along(MOUTH, s * 135), d = v < .5 ? mix(at, 130, v * 2) : 130 + (v - .5) * 2.6, [x, y, z] = skinAt(side, d);
       return v === 0 ? [x, y, z - 5 * step(4, -12, x)] : [x, y, z];
-    }), (x, y) => hold(x, y, true));
+    }), (x, y) => hold(x, y, true), { at: lines(n => lower[n]!, v => 1 + v) });
     // The top of its crown, back to where it goes over.
-    it.soft(ROCK, 0xffffff, sheet(80, [0, .3, .6, 1], (side, v) => { const [x, , z] = skinAt(side, -3); return [x * (1 - .05 * v), 3 + x * TILTS + 2.5 * sin(v * PI / 2) * (1 - abs(side) ** 6) + 3.2 * lumps(x / 7, v * 5) * sin(min(1, v * 3) * PI / 2), mix(-30, z, 1 - v)]; }), () => [[head, 1]]);
+    it.soft(ROCK, 0xffffff, sheet(80, [0, .3, .6, 1], (side, v) => { const [x, , z] = skinAt(side, -3); return [x * (1 - .05 * v), 3 + x * TILTS + 2.5 * sin(v * PI / 2) * (1 - abs(side) ** 6) + 3.2 * lumps(x / 7, v * 5) * sin(min(1, v * 3) * PI / 2), mix(-30, z, 1 - v)]; }), () => [[head, 1]], { at: () => [0, 0] });
     // Within its mouth: a way in with no light at its end.
     it.soft(MAW, 0xffffff, sheet(70, [0, .12, .3, .5, .7, .88, 1], (side, v) => {
       const u = (side + 1) / 2, sx = mix(-1, sideOf(4, 78), u), [x, y, z] = skinAt(sx, along(MOUTH, sin(sx * PI / 2) * 135)), inn = sin(v * PI);
@@ -178,8 +186,8 @@ export function rockOf(on: THREE.Object3D, alone: boolean): { readonly it: Forge
     }), (x, _y, _z, n) => { const v = [0, .12, .3, .5, .7, .88, 1][Math.floor(n / 71)]!, opens = step(4, -34, x); return [[head, 1 - v * opens], [jaw, v * opens]]; });
     for (const { ball, lid, under } of eyes) {
       it.put(ball, EYE, 0xffffff, new THREE.SphereGeometry(11.4, 30, 20));
-      it.put(lid, ROCK, 0xffffff, new THREE.SphereGeometry(12.6, 30, 10, 0, TAU, 0, PI / 2).scale(1.26, 1, 1));
-      it.put(under, ROCK, 0xffffff, new THREE.SphereGeometry(12.4, 30, 10, 0, TAU, PI / 2, PI / 2).scale(1.26, 1, 1));
+      it.put(lid, ROCK, 0xffffff, new THREE.SphereGeometry(12.6, 30, 10, 0, TAU, 0, PI / 2).scale(1.26, 1, 1), { at: () => [0, 0] });
+      it.put(under, ROCK, 0xffffff, new THREE.SphereGeometry(12.4, 30, 10, 0, TAU, PI / 2, PI / 2).scale(1.26, 1, 1), { at: () => [0, 0] });
     }
     // The posts with their rings, and the door.
     for (let i = 0; i < 7; i++) {

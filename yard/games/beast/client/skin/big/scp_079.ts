@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Build, Piece, Point } from '../kit.ts';
 import { heave } from '../foe-pose.ts';
 import { Spring, clock } from '../fodder/coats.ts';
-import { Bend } from './bend.ts';
+import { Bend, Thrust } from './bend.ts';
 import { type Bead, type Flat, Forge, type Hold, TAU, V, type Vec, bar, box, dice, hull, mix, nut, plate, rivet, set, skin, step, turned } from './forge.ts';
 
 // SCP-079 (2026-12-24, after its page: https://scp-wiki.wikidot.com/scp-079, and the painter's picture of it): a home computer
@@ -319,15 +319,16 @@ export const oldAI: Build = kit => {
   kit.face(head as unknown as Piece);
   // It strikes from where it stands: what goes out to him is the one bundle.
   kit.reaches(-150);
-  it.upright(kit);
+  it.upright(kit, TURN);
 
   const tick = clock(), gait = new Gait(), bends = LIMBS.map((limb, n) => new Bend(limbs[n]!, limb)), hips = LIMBS.map(({ hip }) => hip.clone().sub(HEAP)), hip = V(), ankle = V(), out = V(), lag = V(), hand = V();
   const nods = new Spring(), swings = new Spring(), shows = [new Spring(), new Spring(), new Spring()] as const;
   /** Which of its three moves it stands ready for, and whether that blow has landed. */
   let which = 1, landed = false, seen = 0;
+  const thrust = new Thrust();
   const RIGHT = V(cos(TURN), 0, -sin(TURN));
   kit.move((time, attack, hit) => {
-    const dt = tick(time), { mood } = kit, down = mood.down, own = max(0, mood.own), runs = max(0, mood.flees), leaps = max(0, -mood.flees), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), push = shoves * heave(time * 1000);
+    const dt = tick(time), { mood } = kit, down = max(mood.down, kit.stands('penned', time)), own = max(0, mood.own), runs = max(0, mood.flees), leaps = max(0, -mood.flees), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), push = shoves * heave(time * 1000);
     const blow = min(1.1, max(0, attack)) * (1 - shoves), ready = [kit.stands('braced', time), kit.stands('braced_2', time), kit.stands('braced_3', time)] as const;
     if (blow < .04) { landed = false; const n = ready.findIndex(r => r > .3); if (n >= 0) which = n + 1; }
     if (blow > .9) landed = true;
@@ -379,7 +380,7 @@ export const oldAI: Build = kit => {
     hand.lerp(out.set(-58 + 4 * sin(time * .8), 66 + 15 * sin(time * .55) + 1.2 * sin(time * 11) * max(0, sin(time * .55)), 58), feels);
     hand.lerp(out.set(-40, 48, 46), runs); hand.lerp(out.set(-68, 27, 46), sleeps); hand.lerp(out.set(-66 + 5 * shakes, 112, 30), own); hand.lerp(out.set(-60, 74, 62), shoves);
     // Back a little, and out along the shortest way.
-    const winds = landed ? 0 : step(0, .22, blow) * (1 - step(.2, .5, blow)) * (slams ? 0 : 1), far = landed ? step(0, 1, lash) : step(.3, .95, lash);
+    const winds = thrust.landed ? 0 : step(0, .22, blow) * (1 - step(.2, .5, blow)) * (slams ? 0 : 1), out_ = thrust.at(step(.3, .95, blow), blow, dt), far = slams ? 0 : out_;
     hand.lerp(out.set(-34, 78, 26), winds * .7);
     hand.lerp(out.set(-172, 58, 78), far);
     hand.x += 9 * hit; hand.y += 6 * hit + 4 * shakes;

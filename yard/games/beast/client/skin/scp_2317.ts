@@ -115,6 +115,7 @@ export function makeGiant(key: string, now: (() => Chains2317 | null) | null): G
     jaw.position.set(CORNER[0] + 1.6 * m.leans * sin(time * 13), -CORNER[1], 20);
     for (const [k, { ball, lid, under: low }] of eyes.entries()) {
       const shut = max(m.lids, max(0, sin(time * .53 + 2)) ** 300), looks = (k === 0 ? -.72 : -.55) + .10 * sin(time * .21) - .25 * m.glares;
+      if (k === 0) for (const part of [ball, lid, low]) part.scale.setScalar(.84);
       ball.rotation.set(.05 + .28 * m.bows - .10 * m.opens, looks, 0);
       lid.rotation.set(-.30 + .42 * shut - .22 * m.glares - .3 * m.opens + .2 * m.bows + .05 * sin(time * .31), k === 0 ? -.35 : 0, k === 0 ? .08 : -.08);
       low.rotation.set(.20 - .26 * shut + .10 * m.glares + .2 * m.opens, k === 0 ? -.35 : 0, 0);
@@ -140,7 +141,7 @@ export function makeGiant(key: string, now: (() => Chains2317 | null) | null): G
       ring.set(px, py + 6.5, 0).applyMatrix4(head.matrix);
       if (alone) {
         const [ax, ay] = anchorAt(i), dx = ax - ring.x, dy = ay + 9 - ring.y, long = hypot(dx, dy), hangs = Math.atan2(dx, -dy);
-        for (let s = LINK.apart * .5, j = 0; s < (i === 0 ? long * .52 : long); s += LINK.apart, j++) put(ring.x + dx * s / long, ring.y + dy * s / long, before + 8 * s / long, hangs, j % 2 === 1);
+        for (let s = LINK.apart * .5, j = 0; s < (i === 0 ? long * .17 : long); s += LINK.apart, j++) put(ring.x + dx * s / long, ring.y + dy * s / long, before + 8 * s / long, hangs, j % 2 === 1);
         // What came off the first of them lies on the floor.
         if (i === 0) for (const [x, y, turned] of [[-136, 3, 1.5], [-127, 1, 1.9], [-117, 4, 1.2], [-141, 15, .5]] as const) put(x, ALONE + y, 112, turned, turned > 1.4);
         continue;

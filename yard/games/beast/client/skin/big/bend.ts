@@ -42,3 +42,21 @@ function laid(bone: THREE.Bone, { x, y, z }: Vec, long: number): void {
   if (long > 1.001) bone.matrix.multiply(DRAWN.set(t + k * x * x, k * x * y, k * x * z, 0, k * x * y, t + k * y * y, k * y * z, 0, k * x * z, k * y * z, t + k * z * z, 0, 0, 0, 0, 1));
   bone.matrixWorldNeedsUpdate = true;
 }
+
+/**
+ * What goes out to him and comes back: the stage has a blow at its height for a picture or two, and between two of them hardly at all, so
+ * that whatever went by that alone was home again as the hit was seen (filmed, 2026-12-24). It stays out for a moment after each that lands.
+ */
+export class Thrust {
+  /** Whether this blow has landed, till the next one draws back. */
+  landed = false;
+  private since = 9;
+  /** How far out it is, once a picture: `far` by the blow alone, `blow` how far that is. */
+  at(far: number, blow: number, dt: number): number {
+    this.since += dt;
+    if (blow > .9 && !this.landed) { this.landed = true; this.since = 0; }
+    if (blow < .35) this.landed = false;
+    const u = min(1, max(0, (this.since - .16) / .26));
+    return max(far, 1 - u * u * (3 - 2 * u));
+  }
+}

@@ -1,4 +1,5 @@
 import type { Build } from '../kit.ts';
+import { forgeAhead } from './forge-ahead.ts';
 import { sculpture } from './scp_173.ts';
 import { shapeAhead } from './ahead.ts';
 import { layer } from './scp_3199.ts';
@@ -16,6 +17,8 @@ import { unlocked } from './gate_two.ts';
 
 // Those out of clay are shaped beside the page before anybody meets one.
 shapeAhead();
+
+forgeAhead();
 
 /**
  * The big, well-known SCPs as they are being made anew (2026-12-24), a file each, by the key behind `enemy/` and `beast_`
