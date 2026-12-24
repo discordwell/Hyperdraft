@@ -30,9 +30,16 @@ const SIGN = 118;
 /** How high the wheel it hangs from stands over its sign. */
 const ROOF = 34;
 
+/** What the lift says of itself, wherever one points at it: at its sign, and into its cabin (a stranger found nothing there for twenty seconds, 12-24). `shows`: with the held act done. */
+const useLiftTip = (f: Fight, shows: Fight) => ((more) => useTip({ title: "The lift", line: `Whoever falls off her end stands in it, and each weight lights a square. With all ${signOf(shows)} lit it goes down with them. ${more === 1 ? "1 more trip" : `${more} trips`}, and it is won: nothing else wins here. ${everySo(risesOf(f))} one more gets out of it.` }, { page: "e:lift" }))(TRIPS.length - (shows.lift?.gone ?? 0));
+/** The same of the cage. */
+const useCageTip = (f: Fight) => ((left, now) => useTip({ title: KINDS["cage"]!.name, line: `Pull her end down as far as it hangs, ${now} ${now === 1 ? "rung" : "rungs"} at most. The lift takes it up again, which costs her nothing, and each rung lights a square. ${left} more, and the piano goes in: nothing else wins here. ${everySo(risesOf(f))} one more gets out.` }, { page: "e:cage" }))(CAGE.squares - (f.cage?.lit ?? 0), f.cage === undefined ? 0 : stopAt(f.cage));
+/** The cabin's whole front as a place to point at, behind whoever stands in it: the sign has the same to say. */
+const Front = ({ l, tip }: { readonly l: Lay; readonly tip: ReturnType<typeof useTip> }) => ((c) => <div {...tip} data-lift-front="" style={{ position: "absolute", left: c.x, top: l.floor - CABIN.h, width: c.w, height: CABIN.h, pointerEvents: "auto" }} />)(cabinIn(l));
+
 /** The tower it runs in, and the inside of the cabin: behind the people. `still`: the tower alone, as it is painted behind a phone's bar, which would else be hidden by it. */
 export function Cabin({ l, f, under = 0, still = false }: { readonly l: Lay; readonly f: Fight; readonly under?: number; readonly still?: boolean }) {
-  const { x, w } = cabinIn(l), wide = w + 2 * FRAME;
+  const { x, w } = cabinIn(l), wide = w + 2 * FRAME, tip = useLiftTip(f, f);
   return (
     <>
       <div aria-hidden="true" style={shaft(l, under)}>
@@ -47,6 +54,7 @@ export function Cabin({ l, f, under = 0, still = false }: { readonly l: Lay; rea
           <img src={whole("lift.cabin") ?? undefined} alt="" draggable={false} style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h }} />
         </div>
       </div>
+      {!still && f.lift?.here === true && <Front l={l} tip={tip} />}
       {/* Its light falls out over the landing. */}
       {f.lift?.here === true && !still && <div aria-hidden="true" style={{ position: "absolute", left: x - 150, top: l.floor - 30, width: w + 220, height: 120, borderRadius: "50%", background: `radial-gradient(closest-side, ${INK.lamp}, transparent)`, opacity: 0.5, mixBlendMode: "soft-light", pointerEvents: "none" }} />}
     </>
@@ -110,7 +118,7 @@ export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly un
   const ends = isStuck(f) && setsDown(ev) !== null;
   const squares = Math.min(24, Math.floor((w - 22) / n) - 4);
   const more = TRIPS.length - shows.lift!.gone;
-  const tip = useTip({ title: "The lift", line: `Everything on the floor at her end stands in it, and each weight lights a square. When all ${n} are lit it goes down with them, and they are home. Nothing else wins here. ${staysDown(more)}${more > 1 ? `: the next one takes ${TRIPS[shows.lift!.gone + 1]!.takes}` : ""}. ${everySo(risesOf(f))} one more of them gets out of it, and at once when somebody goes home by himself.` }, { page: "e:lift" });
+  const tip = useLiftTip(f, shows);
   const away = useTip({ title: "The lift is away", line: `It is back when this turn ends, with others in it. ${staysDown(more)}.` }, { page: "e:lift" });
   return (
     <>
@@ -154,7 +162,7 @@ const PLATE = 15;
 /** Behind the people. `still`: the tower alone. */
 export function Hung({ l, f, under = 0, still = false, glides = false }: { readonly l: Lay; readonly f: Fight; readonly under?: number; readonly still?: boolean; readonly glides?: boolean }) {
   const cage = f.cage!, { x, w } = cabinIn(l), wide = w + 2 * FRAME, up = floorAt(l, cage), go = { transform: `translateY(${-up}px)`, transition: glides ? MOVES : undefined } as const;
-  const next = comesOut(f)!, who = figureOf(next.id, "stands"), from = l.x[1] - (1 - LEGS[2]) * (l.x[1] - l.x[0]) - 52, long = x + 26 - from;
+  const next = comesOut(f)!, who = figureOf(next.id, "stands"), from = l.x[1] - (1 - LEGS[2]) * (l.x[1] - l.x[0]) - 52, long = x + 26 - from, tip = useCageTip(f);
   return (
     <>
       <div aria-hidden="true" style={shaft(l, under)}>
@@ -168,6 +176,7 @@ export function Hung({ l, f, under = 0, still = false, glides = false }: { reado
           </div>
         </div>}
       </div>
+      {!still && <Front l={l} tip={tip} />}
       {!still && (
         <svg aria-hidden="true" data-step={stopAt(cage)} width={long} height={PLATE} style={{ position: "absolute", left: from, top: l.floor, overflow: "visible", pointerEvents: "none", ...go }}>
           <defs><pattern id="pid-step" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="22" height="22" fill={INK.ochre} /><rect width="11" height="22" fill={INK.lacquer} /></pattern></defs>
@@ -198,7 +207,7 @@ const Next = ({ id, turns, size }: { readonly id: string; readonly turns: number
 export function StepSign({ l, f, end, fit, under = 0 }: { readonly under?: number; readonly l: Lay; readonly f: Fight; readonly end: Fight; readonly fit: Fit }) {
   const cage = f.cage!, { w } = cabinIn(l), now = stopAt(cage), then = stopAt(cage, 1), all = CAGE.squares, on = Math.min(all, cage.lit), soon = Math.min(all, end.cage!.lit), next = comesOut(f)!;
   const row = Math.ceil(all / Math.ceil(all / 12)), size = Math.min(15, Math.floor((w - 24) / row) - 4), left = all - on;
-  const tip = useTip({ title: KINDS["cage"]!.name, line: `It hangs ${now} ${now === 1 ? "rung" : "rungs"} down, and her end goes down no further than that. When it is level again it was the lift that took it up: she carries nothing for it, and each rung lights a square. Then the cage hangs ${then} down. ${left === 1 ? "1 more, and the piano goes in" : `${left} more, and the piano goes in`}. Nothing else wins here. ${everySo(risesOf(f))} one more of them gets out, and at once when nobody is left up here. Next comes ${((name) => `${name.charAt(0).toLowerCase()}${name.slice(1)}`)(KINDS[next.id]!.name)}, ${next.in === 1 ? "when this turn ends" : `in ${next.in} turns`}.` }, { page: "e:cage" });
+  const tip = useCageTip(f);
   /** As the fight begins its squares light up one after the other, as those of the other way do. */
   const opens = f.turn === 1 && on === 0;
   return (
