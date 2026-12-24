@@ -200,8 +200,8 @@ export const crab: Build = kit => {
   for (const stalk of stalks) kit.face(stalk as unknown as Piece, 1.1);
 
   kit.move((time, attack, hit) => {
-    const { down, flees, eyes, across } = kit.mood, still = time === 0, t = clock.at(time), d = dt(time);
-    const penned = max(kit.wears('penned', time), kit.wears('shoves', time)), one = kit.stands('braced', time) * (1 - .8 * penned), two = kit.stands('braced_2', time) * (1 - .8 * penned), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * heave(time * 1000), runs = min(1, max(0, flees)), out = min(1, max(0, -flees)), pulls = min(1, abs(across) * 1.6), holds = kit.wears('claw_in', time) * (1 - penned) * (1 - down);
+    const { down, flees, eyes, across, own } = kit.mood, still = time === 0, t = clock.at(time), d = dt(time);
+    const penned = max(kit.wears('penned', time), kit.wears('shoves', time)), one = kit.stands('braced', time) * (1 - .8 * penned), two = kit.stands('braced_2', time) * (1 - .8 * penned), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * heave(time * 1000), runs = min(1, max(0, flees)), out = min(1, max(0, -flees)), pulls = trip(own, .02, .28, .56, .96), holds = kit.wears('claw_in', time) * (1 - penned) * (1 - down);
     const blow = pulls > 0 ? 0 : max(0, min(1, attack)); if (one + two > .1) both = two > one; if (blow > .06 && before <= .06) setOut = t; before = blow;
     if (hit > .05 && was <= .05 && !still) since = t; was = hit;
     // Struck, it is in; one eye looks out; and it gets up again.
@@ -215,9 +215,9 @@ export const crab: Build = kit => {
     go(now, { b: [16, 82, -13], bd: [-.3, 1, .2], bb: [26, 6, -6], bo: [.35 + .5 * ease(u, .2, .3)] }, tower); go(now, { b: [-14, 81, -2], bd: [-.55, -1, .3], bb: [28, 16, -10], bo: [.85] }, tries); now.b[0]! += 1.6 * sin(t * 7) * tries * trip(u, .6, .63, .7, .74);
     now.a[1]! += 2 * sigh * calm; now.a[0]! += 1.5 * sin(t * .8 + 1) * calm; now.ao[0]! += .16 * sin(t * 1.7) * calm; now.at[1]! += .7 * sigh * (1 - inside); now.boat[1]! += .6 * sin(t * 1.3 - .5) * (1 - inside) * (still ? 0 : 1);
     now.eyes[0]! -= .8 * tower; now.eyes[1]! += .1 * tower; now.eyes[0]! -= 1 * tries;
-    // A claw is on whoever ran in last.
-    go(now, { a: [-93, 52, 6], ad: [-.45, -1, 0], ab: [0, 26, 8], ao: [.35 + (still ? 0 : .12 * sin(t * 2.4))], at: [-24, 32, 0, .1], eyes: [.75, -.05, .15] }, holds * (1 - one) * (1 - two) * (1 - blow) * (1 - inside));
     go(now, SPREADS, two); if (one + two > 0 && !still) { now.ao[0]! += .12 * sin(t * 9) * (one + two); now.a[1]! += 1.2 * sin(t * 3) * (one + two); }
+    // A claw is between the bars, on whoever ran in last, whatever else it is about to do.
+    go(now, { a: [-138, 48, 8], ad: [-.35, -1, 0], ab: [0, 18, 8], ao: [.35 + (still ? 0 : .12 * sin(t * 2.4))], at: [-43, 29, 0, .13], boat: [1, 32, -3, .1, -.1, -.05], eyes: [.8, -.05, .15] }, holds * (1 - blow) * (1 - inside));
     go(now, FITS, penned * (1 - down));
     // It turns round till it fits: a little one way, knocks, a little the other.
     const w = still ? .3 : t / 2.4, k = floor(w), way = (i: number): number => .62 * sin(i * 2.2), fits = penned * (1 - down) * (1 - blow), turning = trip(w - k, 0, .12, .4, .5) * fits, yaw = (way(k - 1) + (way(k) - way(k - 1)) * ease(w - k, 0, .5)) * fits, knocks = still ? 0 : fits * trip(w - k, .46, .5, .52, .62);
@@ -234,8 +234,8 @@ export const crab: Build = kit => {
     // The stage has it stop short of him by as much as its claws go out.
     kit.reaches(both ? -104 : -117);
     // It reaches in from where it stands: the claw goes all the way, and the rest of it only as far as the arm is too short.
-    const far = -across * 104, stays = min(far, 46) * pulls;
-    if (pulls > 0) go(now, { a: [-88 - stays * .1, 46, 8], ad: [-.7, -1, 0], ab: [0, 26, 8], ao: [.12], at: [-22, 33, 0, .12], eyes: [.8, -.1, .1] }, pulls);
+    const far = -across * 104, stays = min(far * .4, 46) * pulls;
+    if (pulls > 0) go(now, { a: [-122, 46, 8], ad: [-.7, -1, 0], ab: [0, 20, 8], ao: [.1], at: [-38, 31, 0, .13], boat: [6, 33, -3, .1, -.1, -.05], eyes: [.8, -.1, .1] }, pulls);
 
     // The boat comes after, and goes on when it stops.
     const moves = max(runs, out), boatX = lag.to(now.boat[0]!, d, moves > .1 ? 10 : 17, .45), boatY = drop.to(now.boat[1]!, d, 26, .5), leaned = tips.to(now.boat[5]!, d, 17, .55);

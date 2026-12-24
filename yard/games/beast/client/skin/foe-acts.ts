@@ -17,7 +17,7 @@ import { ROOM_ACTS, isRoomAct } from "./room-acts.ts";
 export const FOE_LEAD = 300;
 
 /** Whom the act is aimed at, from the thing's place in its own heights: right is positive, him at the left end. */
-export type Aimed = { readonly across: number; readonly up: number; readonly tall: number };
+export type Aimed = { readonly across: number; readonly up: number; readonly tall: number; readonly who?: string };
 
 export type FoeAct = {
   /** How long it runs, in ms at Normal. */
@@ -33,8 +33,14 @@ const { sin, cos, PI, max, min } = Math;
 /** How far short of the one it goes for it stops. */
 const short = (to: Aimed | null, by: number, none: number): number => (to === null ? none : to.across - Math.sign(to.across) * min(by, Math.abs(to.across)));
 
-const L = FOE_LEAD;
+/**
+ * The open cage, for an act that goes to it: who is in it, or, where the stage names him instead, the place beside him where it stands. Regression (logged in the
+ * page, 2026-12-24): SCP-1568 reached for his feet and not into the cage, for its own blow comes next, and the stage says whom that is on before whom the act is on
+ * (packages/shell/src/stage/director.ts `toward`).
+ */
+const cageBy = (to: Aimed | null): Aimed | null => (to?.who === "hero" ? { ...to, across: to.across + 0.96 * to.tall } : to);
 
+const L = FOE_LEAD;
 /** A machine at work: it draws itself up, shakes on its feet and has its door thrown open. */
 const churns: FoeAct = { ms: 700, aim: "none", at: (t) => ({ attack: 0.7 * trip(t, 60, L, 480, 700), tall: 1 + 0.1 * swell(t, 0, 200, 460) + 0.02 * sin(t / 14) * trip(t, 0, 120, 420, 620), wide: 1 - 0.06 * swell(t, 0, 200, 460), tip: 0.05 * sin(t / 17) * trip(t, 0, 120, 420, 620) }) };
 
@@ -114,7 +120,7 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   tomorrow: { ms: 900, aim: "none", at: (t) => ({ spin: 2.6 * trip(t, 0, L, 620, 900), tall: 1 - 0.12 * trip(t, 60, L, 620, 900) }) },
   // SCP-8647 goes to the cell and lays its head against the bars, and the lock falls out (scps/snake.ts; it was the Fire Eater's until 2026-12-24, who
   // leaned his torch into them).
-  burns: { ms: 1100, aim: "on", at: (t, to) => ({ own: t / 1100, attack: trip(t, 100, 240, 700, 900), across: short(to, 0.8, -0.35) * trip(t, 0, 240, 720, 1100) }) },
+  burns: { ms: 1100, aim: "on", at: (t, to) => ({ own: t / 1100, attack: trip(t, 100, 240, 700, 900), across: short(cageBy(to), 1.1, -0.35) * trip(t, 0, 240, 720, 1100) }) },
 
   // ---- Act 3
   // SCP-2662 rolls in front of the one he aims at, stands there for the card, and goes back.
@@ -141,7 +147,7 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   barks: { ms: 600, aim: "none", at: (t) => ({ attack: swell(t, 20, 130, 240) + swell(t, 250, 360, 540), up: leap(t, 20, 230, 0.16) + leap(t, 250, 470, 0.2), across: -0.1 * (swell(t, 20, 130, 240) + swell(t, 250, 360, 540)) }) },
   // SCP-1568's claw goes in between the bars and takes one out again, all of it but the claw staying as far back as its arm is long (scps/crab.ts; it was a
   // Field Medic's until 2026-12-24, who dragged him out).
-  pulled: { ms: 980, aim: "on", at: (t, to) => ({ across: short(to, 0.55, -1.2) * trip(t, 0, L, 380, 900), attack: trip(t, 60, L, 560, 900), own: t / 980 }) },
+  pulled: { ms: 980, aim: "on", at: (t, to) => ({ across: short(cageBy(to), 0.95, -0.4) * trip(t, 0, L, 380, 900), attack: trip(t, 60, L, 560, 900), own: t / 980 }) },
   // The pole sways with all it can take.
   caps: { ms: 860, aim: "none", at: (t) => ({ tip: 0.2 * sin((t / 860) * 5 * PI) * (1 - t / 860), tall: 1 - 0.05 * swell(t, 0, 90, 300) }) },
   // The Crawler folds flat and is through.
