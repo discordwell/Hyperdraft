@@ -72,7 +72,7 @@ describe("why a card cannot be played, on the screen", () => {
     expect(store.getSnapshot().status).toBe("Nobody to hit.");
     store.setStatus(null);
     const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
-    expect(drop(store, m, { uid: attack!.uid, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, k: 1, zone: "play", target: null })).toBe("refused");
+    expect(drop(store, m, { uid: attack!.uid, from: "hand", x: m.layout.stage.x + 300, y: m.layout.stage.y + 60, zone: null, target: null })).toBe("refused");
     expect(store.getSnapshot().status).toBe("Nobody to hit.");
   });
 });

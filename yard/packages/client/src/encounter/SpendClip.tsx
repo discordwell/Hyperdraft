@@ -43,6 +43,7 @@ import { guideMarks } from "./guide.ts";
 import { hunchWith, kindsOf } from "./hunch.ts";
 import { badHandWhy, lostWhy, poolWords, receiptRows, wasteWhy } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
+import { SLOT, useInHand } from "./places.ts";
 import { PaysNow } from "./PaysList.tsx";
 import { GoneNow, LastSwings, goneNow } from "./Says.tsx";
 import { currentModel } from "./model.ts";
@@ -244,17 +245,15 @@ function useToSpend(): CardUid | null {
 
 /**
  * An open slot: a dashed outline with the spend glyph. Pressed (or Enter on it) with a spendable card selected, it
- * stages that card, so the slots are reachable by keyboard as by mouse. The next one to fill is lit once a card is lifted
- * by its symbols, or by the lesson that spends it: the press that spends it is there. A slot this card would close (Under
- * the Table) is cracked; one it would open is dotted with a plus. Its words begin with what it costs. Regression
- * (2026-12-24, a first player): "SPEND 2" over the second one was read as a price of 2 energy.
+ * stages that card, so the slots are reachable by keyboard as by mouse. The next one to fill is lit while he has a card
+ * in hand that can be spent. A slot this card would close (Under the Table) is cracked; one it would open is dotted with
+ * a plus. Its words begin with what it costs. Regression (2026-12-24, a first player): "SPEND 2" over the second one was
+ * read as a price of 2 energy.
  */
-function EmptySlot(props: { readonly i: number; readonly r: Rect; readonly closes: boolean; readonly opens: boolean; readonly u: number; readonly reduced: boolean }) {
+function EmptySlot(props: { readonly i: number; readonly r: Rect; readonly closes: boolean; readonly opens: boolean; /** It takes the card he has in hand, which lies in it now (`hot`), and does much there (`strong`). */ readonly lit: { readonly hot: boolean; readonly strong: boolean } | null; readonly u: number; readonly reduced: boolean }) {
   const store = useStore();
-  const snap = useSnap();
   const selected = useToSpend();
   const can = selected !== null;
-  const lit = can && !props.opens && props.i === snap.staging.spend.length && (dragOf(store).bySymbols === selected || guideMarks(snap)?.spend.includes(selected) === true);
   const base = words("spend");
   const w: TipWords = props.closes
     ? { page: "t:spend-limit", title: "Closed if you play this card", line: "Play it and you can spend one card fewer this turn." }
@@ -270,7 +269,9 @@ function EmptySlot(props: { readonly i: number; readonly r: Rect; readonly close
       className="enc-clip-slot"
       data-slot={props.i}
       data-cracked={props.closes ? "true" : undefined}
-      data-lit={lit ? "true" : undefined}
+      data-lit={props.lit !== null ? "true" : undefined}
+      data-strong={props.lit?.strong === true ? "true" : undefined}
+      data-hot={props.lit?.hot === true ? "true" : undefined}
       data-preview={props.closes || props.opens ? "true" : undefined}
       aria-label={`${w.title}. ${w.line}`}
       onClick={() => {
@@ -311,7 +312,7 @@ export function wildRow(w: { readonly comes: number; readonly near: { readonly c
   return { is: "rest", n: rule.wilds, tip: { page: "t:hunch", title: `${kinds.size} of ${rule.threshold} for a wild`, line: `${rule.threshold} different symbols spent in one turn give you ${rule.wilds} wild, all five give ${rule.allFive}.${bad}` }, attrs: { "data-hunch-has": kinds.size } };
 }
 
-export function SpendClip(props: { readonly m: EncounterModel; readonly plan: EndTurnPlan | null; readonly after: PlayAfter | null; readonly reduced: boolean }) {
+export function SpendClip(props: { readonly m: EncounterModel; readonly plan: EndTurnPlan | null; /** What is spent if he lets go what he has in hand: what lies in the slots, and that. */ readonly spend: readonly CardUid[]; readonly after: PlayAfter | null; readonly reduced: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const drag = dragOf(store);
@@ -322,38 +323,41 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const u = layout.u;
   const pending = m.live && enc.pending !== null;
   const staged = snap.staging.spend;
+  const spent = props.spend;
+  const hand = useInHand(m);
+  const spot = hand?.places.get(SLOT);
+  const over = spot !== undefined && hand!.held?.zone === "spend" && hand!.held.step == null;
   const limit = enc.spendLimit;
   const nSlots = Math.max(limit, staged.length, after?.spendLimit ?? 0);
   const slots = (layout.phone === true ? phoneSlotRects : spendSlotRects)(layout.clip, layout.spendSlot, nSlots);
-  const kinds = new Set<SymId>(kindsOf(m, staged));
+  const kinds = new Set<SymId>(kindsOf(m, spent));
   for (const b of enc.bothSpends) for (const sym of b.symbols) if (sym !== "wild") kinds.add(sym);
   const key = pending ? null : store.endTurnKey();
   const s = f?.landing ?? null;
-  const near = f === null || staged.length === 0 ? null : hunchWith(m, store.currentSession(), staged, store.spendable());
+  const near = f === null || spent.length === 0 ? null : hunchWith(m, store.currentSession(), spent, store.spendable());
   const adds = kindsOf(m, near === null ? [] : [near.card]);
   // The same guard the E key meets (endturn.ts); the arm button carries the key it will send (SPEC §14.1).
   const guard = f === null || !m.live ? null : endTurnGuard(store, snap);
   const armed = guard === "kills" && snap.endArmed === "kills";
   const asking = guard === "ask" && snap.endArmed === "ask";
   // Its words wait till the pointer has rested on it (Tip.tsx): on his way to press he reads nothing. Nor do they lie on the question he is asked.
-  const forecast = useTip(f === null ? { title: "", line: "" } : forecastWords({ plan: f, m, staged }), { reduced });
+  const forecast = useTip(f === null ? { title: "", line: "" } : forecastWords({ plan: f, m, staged: spent }), { reduced });
   const said = f === null || pending || asking ? undefined : forecast;
   const closes = f?.closes === true;
   // A card that closes a spend slot for the turn (Under the Table) shows the slot it closes; a drink closes none.
   const cracked = after !== null && after.spendLimit < limit ? limit - after.spendLimit : 0;
-  const hot = dragging !== null && dragging.zone === "spend";
   const label = armed ? "THIS KILLS YOU. PRESS AGAIN" : closes ? "CLOSE THE CASE" : "END TURN";
   const pennant = skin.parts.endTurn === "pennant";
   const legal = key !== null && store.isLegal(key);
-  const spending = staged.length + enc.bothSpends.length > 0;
+  const spending = spent.length + enc.bothSpends.length > 0;
   // Until he has the run's first hand there is no turn to end (shared/ui/aim.ts).
   const dealing = snap.busy && snap.acting === null;
   // Rule 28 (ruling 10): what is held for a later beat once this spend is placed, or, with nothing staged, what earlier
   // turns hold now as presented, so a replay fills and empties the tray as its `held` events land (the symbols fly in
   // and out of it, fx.ts); what the staged spend loses. Nothing is said about spends until a card is staged.
   const held: SymbolPool = s !== null && spending ? s.held : m.pv.held;
-  const wasted = s !== null && staged.length > 0 ? (store.currentSession()?.wasted(staged, snap.staging.optionalFirst, snap.staging.sent) ?? []) : [];
-  const struck = struckOn(s !== null && spending ? s.lost : { symbols: [], wilds: 0 }, [...enc.bothSpends, ...staged.map((uid) => ({ uid, symbols: m.faceOf(uid)?.symbols ?? [] }))], wasted);
+  const wasted = s !== null && spent.length > 0 ? (store.currentSession()?.wasted(spent, snap.staging.optionalFirst, snap.staging.sent) ?? []) : [];
+  const struck = struckOn(s !== null && spending ? s.lost : { symbols: [], wilds: 0 }, [...enc.bothSpends, ...spent.map((uid) => ({ uid, symbols: m.faceOf(uid)?.symbols ?? [] }))], wasted);
   // Lost, and on no card: a wild the rules gave that no step takes.
   const lost: SymbolPool | null = struck.rest.symbols.length + struck.rest.wilds > 0 ? struck.rest : null;
   const sym = Math.max(16, 22 * u);
@@ -393,11 +397,11 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   return (
     <>
       {/* A press beside its slots is meant for them. */}
-      <div data-region="clip" className="enc-file" onClick={() => toSpend !== null && store.stage(toSpend)} style={at(layout.phone === true ? { x: layout.clip.x - 3, y: layout.clip.y - 5, w: layout.clip.w + 6, h: layout.clip.h + 10 } : layout.clip, { outline: hot ? "var(--stroke-heavy) solid var(--spot)" : undefined })} />
+      <div data-region="clip" className="enc-file" onClick={() => toSpend !== null && store.stage(toSpend)} style={at(layout.phone === true ? { x: layout.clip.x - 3, y: layout.clip.y - 5, w: layout.clip.w + 6, h: layout.clip.h + 10 } : layout.clip, { outline: over ? "var(--stroke-heavy) solid var(--spot)" : undefined })} />
       {slots.map((r, i) => {
         const uid = staged[i];
         if (uid !== undefined && m.faceOf(uid) !== null) return <SlotCard key={uid} m={m} uid={uid} r={r} i={i} struck={struck.on.get(uid)} waste={s !== null && wasted.includes(uid) ? wasteWhy(s, enc, m.faceOf(uid)!.symbols) : null} hidden={dragging?.uid === uid} reduced={reduced} />;
-        return <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit} u={u} reduced={reduced} />;
+        return <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit} lit={spot !== undefined && i === staged.length ? { hot: over, strong: spot.strong } : null} u={u} reduced={reduced} />;
       })}
       {layout.phone !== true && slots.map((r, i) => <Clip key={`wire${i}`} className="enc-paper-clip" style={{ left: r.x + r.w / 2 - 12, top: r.y - 32 }} />)}
       {/* On the phone the last man's plate stands over END TURN: the rule and the pay go under the bar, over the heads,
@@ -447,7 +451,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </Part>
         )}
         {s !== null && floorLands > 0 && (
-          <Part tip={{ page: "t:floor", title: `+${floorLands} wild`, line: badHandWhy(s, staged.length + enc.bothSpends.length) }} reduced={reduced} family="case" u={u} attrs={{ "data-floor": floorLands, "data-preview": "true" }}>
+          <Part tip={{ page: "t:floor", title: `+${floorLands} wild`, line: badHandWhy(s, spent.length + enc.bothSpends.length) }} reduced={reduced} family="case" u={u} attrs={{ "data-floor": floorLands, "data-preview": "true" }}>
             +{floorLands}
             <Sym name="wild" size={sym} style={{ color: "var(--glyph)" }} />
           </Part>

@@ -75,6 +75,7 @@ export async function start(root: Root, script: string, pressed: () => Press | n
     randomSeed: () => crypto.getRandomValues(new Uint32Array(1))[0]!,
     runlog,
     uncounted: params.has("hooks"),
+    wikiOpen: wiki.isOpen,
     ...(newest === null ? {} : { newest: newest.begin }),
   });
   trackWikiLinks(document);
