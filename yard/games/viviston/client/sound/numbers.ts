@@ -225,6 +225,8 @@ export const SOUNDS = {
     "free.iron": ["effects", 2, 900, -11],
   },
   DEEDS: {
+    "stone.lies": ["effects", 3, 560, 0],
+    "stone.rises": ["effects", 2, 1400, -18],
     drags: ["effects", 3, 900, -1],
     "pull.flesh": ["effects", 4, 420, -7],
     "free.flesh": ["effects", 2, 1000, -5],

@@ -2769,6 +2769,19 @@ test("a ship that is dragged past her bays is heard to fall off each rib as its 
   }
 });
 
+test("a stone of the Court is heard to go up again as it is seen to, and not at all where it stays down", async () => {
+  const { heftIn, risesIn } = await import("../look/ships.ts"), { sealed } = await import("../look/moves.ts");
+  for (const [kind, goesUp] of [["bosun", true], ["lightsOutAtNine", true], ["thankYouForWaiting", false], ["monitor", false], ["weDontDoThatHere", false]] as const) {
+    const s = board({ hand: ["palm"], foes: [{ kind, acts: [] }], turn: 2 }), stage = up(1728, 934, false, false), it = stage as unknown as { now: number; hulls: unknown; o: { say: (e: Ev) => void } }, heard: Ev[] = []; let now = 1000, landed: { id: string; piece: number }[] = [];
+    stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set() }); await opens(stage);
+    it.hulls = { draw: () => undefined, breaks: () => null, dispose: () => undefined, heft: heftIn, rises: risesIn, landed: () => { const all = landed; landed = []; return all; } }; it.o.say = (e) => { if (e.t === "seals") heard.push(e); };
+    for (let i = 0; i < 80; i++) { if (i === 20) { if (goesUp) stage.orders("f1", 0.2, 0); else landed = [{ id: "f1", piece: 0 }]; } frame?.((now += 16)); }
+    expect(heard.map((e) => e.n), kind).toEqual([heftIn(kind, 0)]); const { up: rises } = heard[0]!;
+    if (!goesUp) { expect(rises, kind).toBeUndefined(); stage.dispose(); continue; }
+    const after = rises! / 1000; expect([sealed(after - 0.02), sealed(after + 0.2) < 0.95], kind).toEqual([1, true]); stage.dispose();
+  }
+});
+
 test("as the fight is won what is left of the last ship goes into the nearest free cubicle of her upper row, and where none is free it stays in the hand", async () => {
   for (const crates of [3, 20]) {
     const s = board({ hand: ["palm:3", "palm"], on: { a0: "f1" }, foes: [{ kind: "picket", hull: 3 }], crates, turn: 2 }), it = await breaking(s, "end"), free = Array.from({ length: 20 }, (_, n) => n).filter((n) => !s.things.some((q) => q.rack === n)); let ms = 0;

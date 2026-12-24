@@ -3294,7 +3294,7 @@ export class Stage {
     for (const { id, piece } of this.hulls?.landed?.() ?? []) this.weights.push({ id, at: this.now, by: "state", piece, heft: this.heft(id, piece) ?? 1, felt: false });
     if (this.weights.length === 0) return; this.weights = this.weights.filter((q) => this.now - q.at < 4);
     for (const q of this.weights) if (!q.felt && this.now >= q.at) {
-      q.felt = true; const from = this.pos.get(q.id); if (from === undefined || this.view === null) continue; if (q.by !== "own") this.voice({ t: "seals", id: q.id, n: q.heft }); this.jolt(0.55 * q.heft ** 2);
+      q.felt = true; const from = this.pos.get(q.id); if (from === undefined || this.view === null) continue; const rises = this.hulls?.rises?.(foeOf(this.view, q.id)?.kind ?? ""); if (q.by !== "own") this.voice({ t: "seals", id: q.id, n: q.heft, ...(rises === undefined ? {} : { up: Math.round((1000 * this.lasts(rises)) / this.rate) }) }); this.jolt(0.55 * q.heft ** 2);
       for (const f of this.view.foes) { const p = f.id === q.id ? undefined : this.pos.get(f.id); if (p !== undefined) p.vy += 420 * q.heft ** 2 * this.z * Math.exp(-Math.hypot(p.x - from.x, p.y - from.y) / (420 * this.z)); }
     }
   }

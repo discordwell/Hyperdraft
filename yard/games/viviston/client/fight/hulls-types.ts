@@ -95,6 +95,8 @@ export type Hulls = {
   frame?(kind: string): { readonly top: number; readonly left: number; readonly over: number; readonly brow: number } | null;
   /** Of one of the Court: how heavy a loose piece of a ship of this kind is, 0 to 1; undefined: it has none (look/stone.ts; asked for so, 2026-12-24). */
   heft?(kind: string, piece?: number): number | undefined;
+  /** And in how many seconds such a piece goes up again; undefined: it stays where it came down. */
+  rises?(kind: string): number | undefined;
   /** The pieces that came down since this was last asked, where the board says where they stand (`down`). */
   landed?(): readonly { readonly id: string; readonly piece: number }[];
   /** Its bow, or where else its weapon is made fast, in the last picture; null: it has not been drawn. */

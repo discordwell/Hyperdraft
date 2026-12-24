@@ -1,7 +1,7 @@
 // What her hands do at a signal in the new look (asked for so, 2026-12-23): an answer that is a deed is done with her hand on the thing itself, and is heard
 // through that hand. Which of them belongs to which answer is in mouth.ts (`there`); what else is heard there was heard before (signals.ts, strikes.ts, places.ts).
 
-import { finger, rubs, slab, trembles, yields } from "./bites.ts";
+import { finger, lies, rises, rubs, slab, trembles, yields } from "./bites.ts";
 import type { Drawn } from "./flesh.ts";
 import { grains, gust, inside, stretch, strike, thud, wet } from "./flesh.ts";
 import { PLATE } from "./kit.ts";
@@ -12,6 +12,10 @@ import { grind, near, tock } from "./them.ts";
 const OVER = MEETS.drag;
 
 export const DEEDS = {
+  /** A loose piece of a ship of the Court is down in its place, and stays there (`stone` in mouth.ts). */
+  "stone.lies": { bus: "effects", takes: 3, ms: 560, level: 0, draw: (b, take, out) => lies(b, [1, 0.94, 1.06][take]!, near(b, 0.16, out)) },
+  /** And where it goes up again: that way alone. */
+  "stone.rises": { bus: "effects", takes: 2, ms: 1400, level: -18, draw: (b, take, out) => rises(b, 0, [1, 0.94][take]!, near(b, 0.16, out)) },
   /** A ship is dragged along her, past one bay (Keelhaul): its keel squeals up a rib of hers, falls off the far side of it with all its tons, and slides on, lower and lower (asked for so, 2026-12-24). */
   "drags": {
     bus: "effects", takes: 3, ms: 900, level: -1,

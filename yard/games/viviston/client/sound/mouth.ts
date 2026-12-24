@@ -30,8 +30,8 @@ const CHOICES: ReadonlySet<string> = new Set(["signal", "aboard", "arm", "parts"
 
 /** Made as the page loads, so that the first press makes every sound ready and the first blow is not late. */
 if (typeof window !== "undefined") {
-  // Its limiter stands lower than the shell's: what the two of them play is added up outside of both.
-  const audio: GameAudio<Shape> = { sounds: SAID, beds: {}, mix: { ...SOUND.mix, truePeak: -3 }, bed: () => null };
+  // Its limiter stands lower than the shell's: what the two of them play is added up outside of both, and nothing limits that. At -3 five sessions went over -1 dB, each somewhere else; played over again with -5.5 none of the three tried did (2026-12-24).
+  const audio: GameAudio<Shape> = { sounds: SAID, beds: {}, mix: { ...SOUND.mix, truePeak: -5.5 }, bed: () => null };
   const player = (mouth = new AudioPlayer<Shape>(audio, world(), settings()));
   pageShown((on) => player.shown(on));
   windowPresses(() => player.unlock());
@@ -54,6 +54,8 @@ export type Touch = { readonly in?: number };
 export type Whose = How & { readonly whose?: People };
 /** With so many hauls the Capstan is where it stays (`tight`, client/fight/entry.ts). */
 const HAULS = 5;
+/** So long a stone of the Court stands in its place at the pace of a turn. ms */
+const STOOD = 500;
 /** How much higher each of several is that climb: most of a semitone. */
 const STEP = 1.05;
 /** Says it, never twice alike in a row (varied.ts). The music, which the shell plays, gives way by `dip`. */
@@ -335,9 +337,15 @@ export const sound = {
   great: (id: Its, how: How = {}): void => say(id, { dip: 9, ...how }),
   /** The hook of the Capstan goes into her, before anybody has seen whose it is. */
   hooked: (how: How = {}): void => say("capstan.hooked", { dip: 6, ...how }),
-  /** As it comes it winds itself in: the `i`th of its five hauls, each lower and heavier; with the last it stands. */
+  /** Stone is down in its place, 0 to 1 heavy: the lighter, the higher and the softer. In `up` ms it is drawn up again, and as fast as it stands short; if not said, it stays (asked for so, 2026-12-24). */
+  stone: (heft: number, up?: number): void => {
+    const k = Math.max(0.2, heft), gain = -2 + 14 * Math.log10(k);
+    say("stone.lies", { rate: k ** -0.5, gain, dip: 4 * k ** 2 });
+    if (up !== undefined) say("stone.rises", { after: up, rate: Math.max(1, STOOD / up), gain });
+  },
   /** A ship is dragged past one more bay of hers, the `nth` on its way: deeper and heavier each time. */
   drags: (nth: number, { in: when }: Touch = {}): void => say("drags", { rate: 1.09 * 0.955 ** (nth - 1), gain: 0.5 * (nth - 1) - 1.5, dip: 3 }, laid(AT.meets.drag, when)),
+  /** As it comes it winds itself in: the `i`th of its five hauls, each lower and heavier; with the last it stands. */
   tugs: (i: number): void => (i < HAULS ? say("capstan.tugs", { rate: 1.26 * 0.86 ** (i - 1), gain: 1.4 * (i - 1) - 2.5, dip: 3 }) : say("capstan.drawn", { dip: 8 })),
   /** And shuts its press once, on nothing. */
   clacks: (how: How = {}): void => say("capstan.clacks", { dip: 6, ...how }),
