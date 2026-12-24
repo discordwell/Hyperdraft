@@ -13,6 +13,7 @@ import { cap, headOf, once, rarer, sideOf, untold } from "../made.ts";
 import type { Filter, Reading, Sort } from "../state.ts";
 import { NO_FILTER, SORTS, reading, useFrame, useReading } from "../state.ts";
 import { Sign as FrameSign } from "../../signs.tsx";
+import type { WikiForm } from "../../room.ts";
 import { ROOM } from "../../room.ts";
 
 const COUNT = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"] as const;
@@ -182,10 +183,14 @@ export function CardsPage() {
   );
 }
 
+/** The sign between a card and what it becomes, on a phone held upright. */
+const ARROW = 26;
 /** How wide the card on its own page stands, so that its upgrade beside it and its words have room. */
-function pageWide(box: { readonly w: number }, form: "desk" | "phone", many: number): number {
+function pageWide(box: { readonly w: number }, form: WikiForm, many: number): number {
   const leaf = box.w - ROOM[form].rail - 2 * ROOM[form].gut, most = CARD_W[form].page;
-  return Math.round(Math.max(form === "phone" ? 150 : 180, Math.min(most, (leaf * (many > 2 ? 0.62 : 0.52)) / Math.max(2, many) - 20)));
+  // Upright its words stand under it, and it has the whole width with what it becomes.
+  if (form === "tall") return Math.floor(Math.min(most, (leaf - ARROW * (Math.min(many, 2) - 1)) / Math.min(many, 2)));
+  return Math.round(Math.max(form !== "desk" ? 150 : 180, Math.min(most, (leaf * (many > 2 ? 0.62 : 0.52)) / Math.max(2, many) - 20)));
 }
 
 export function CardPage(props: { readonly id: string; readonly ask: string | null }) {

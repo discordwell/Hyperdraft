@@ -174,7 +174,7 @@ function Shows(props: { readonly of: AnyEntry }) {
   const shut = useShut();
   const { of } = props, by = shownBy(w, of), x = by === null || shut(by) !== null ? of : by;
   if (shut(x) !== null) return null;
-  const k = form === "phone" ? 0.5 : 1, px = (n: number): number => Math.round(n * k);
+  const k = form !== "desk" ? 0.5 : 1, px = (n: number): number => Math.round(n * k);
   const drawn = ((): ReactNode => {
     switch (x.kind) {
       case "c": {
@@ -184,7 +184,7 @@ function Shows(props: { readonly of: AnyEntry }) {
               <draw.Placed card={x.it.id} />
             </div>
           );
-        const wide = form === "phone" ? CARD_W.phone.step : CARD_W.desk.step;
+        const wide = form !== "desk" ? CARD_W.phone.step : CARD_W.desk.step;
         return (
           <div style={{ width: wide, height: Math.round(wide / draw.shape) }}>
             <Face id={x.it.id} tier={0} w={wide} />
@@ -206,7 +206,7 @@ function Shows(props: { readonly of: AnyEntry }) {
   return (
     <div className="wk-shows">
       {drawn}
-      {sign !== undefined && <Gl name={sign} size={form === "phone" ? 26 : 42} />}
+      {sign !== undefined && <Gl name={sign} size={form !== "desk" ? 26 : 42} />}
     </div>
   );
 }
@@ -278,7 +278,7 @@ function Told(props: { readonly x: AnyEntry; readonly lit: LitPage }) {
   const { x } = props;
   switch (x.kind) {
     case "c": {
-      const width = form === "phone" ? CARD_W.phone.pair : CARD_W.desk.pair, high = Math.round(width / draw.shape), tiers = Math.max(draw.tiers(x.it.id), x.it.tiers.length);
+      const width = form !== "desk" ? CARD_W.phone.pair : CARD_W.desk.pair, high = Math.round(width / draw.shape), tiers = Math.max(draw.tiers(x.it.id), x.it.tiers.length);
       return (
         <div className="wk-two">
           {[0, 1].filter((t) => t < tiers).map((t) => (

@@ -150,6 +150,8 @@ export function Near(props: { readonly w: number; readonly h: number; readonly c
 export const CARD_W = {
   desk: { list: 208, page: 300, pair: 240, peek: 224, tray: 172, step: 150 },
   phone: { list: 168, page: 196, pair: 168, peek: 176, tray: 120, step: 96 },
+  // Two stand beside each other on the narrowest phone held upright.
+  tall: { list: 150, page: 230, pair: 158, peek: 158, tray: 84, step: 104 },
 } as const;
 export type CardPlace = keyof (typeof CARD_W)["desk"];
 
@@ -245,7 +247,7 @@ export function listWide(leaf: number, list: number, pairs = false): number {
 }
 
 /** What a scroll bar takes from a page's width, where a browser draws one beside it. */
-const BAR = { desk: 18, phone: 0 } as const;
+const BAR = { desk: 18, phone: 0, tall: 0 } as const;
 /** The width a list of cards has on a page of the wiki. */
 export const useListWide = (pairs = false): number => {
   const { box, form } = useFrame(), r = ROOM[form];
@@ -281,7 +283,7 @@ export function TurnSignOf(props: { readonly s: TurnSign; readonly at?: boolean 
   const { s } = props;
   return (
     <span className={cls("wk-sg", s.tone !== undefined && `wk-sg-${s.tone}`)} data-wk-say={s.say} tabIndex={0} role="img" aria-label={s.say}>
-      <draw.Sign name={s.sign} size={form === "phone" ? 17 : 21} />
+      <draw.Sign name={s.sign} size={form !== "desk" ? 17 : 21} />
       {s.n !== undefined && (
         <b>
           {s.n}

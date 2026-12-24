@@ -9,7 +9,7 @@ export function RelicsPage() {
   const shut = useShut();
   const { say, relics } = w.e;
   const told = relics.filter((r) => !untold(w.at.get(`r:${r.id}`), reached));
-  const size = form === "phone" ? 54 : 74;
+  const size = form !== "desk" ? 54 : 74;
   return (
     <div className="wk-relics">
       <Head name={w.e.sections.relics?.name ?? cap(say.relic?.[1] ?? headOf(w, "relics"))}>
@@ -55,7 +55,7 @@ export function RelicPage(props: { readonly id: string; readonly ask: string | n
   const { say } = w.e;
   const r = entry(w, "r", props.id);
   if (r === null) return null;
-  const size = form === "phone" ? 130 : 260;
+  const size = form !== "desk" ? 130 : 260;
   return (
     <div className="wk-one">
       <div className="wk-onetop">

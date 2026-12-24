@@ -74,7 +74,7 @@ export function HintsPage(props: { readonly asked: string | null }) {
           <ol className="wk-wrongs">
             {mistakes.map((m) => (
               <li key={m.head} {...marks(m.head, "wk-wrong")}>
-                <Pic pic={m.pic ?? say.helper?.pic ?? null} w={form === "phone" ? 72 : 104} h={form === "phone" ? 60 : 84} />
+                <Pic pic={m.pic ?? say.helper?.pic ?? null} w={form !== "desk" ? 72 : 104} h={form !== "desk" ? 60 : 84} />
                 <div>
                   <b>{m.head}</b>
                   <p>
@@ -97,7 +97,7 @@ function DeckTile(props: { readonly of: DeckEntry }) {
   const { of } = props;
   return (
     <To to={`d:${of.id}`} className="wk-evt">
-      <Pic pic={of.pic ?? (of.cards[0] === undefined ? null : `c:${of.cards[0].id}`)} w={form === "phone" ? 180 : 260} h={form === "phone" ? 100 : 146} fit="cover" />
+      <Pic pic={of.pic ?? (of.cards[0] === undefined ? null : `c:${of.cards[0].id}`)} w={form !== "desk" ? 180 : 260} h={form !== "desk" ? 100 : 146} fit="cover" />
       <b>{of.name}</b>
       <p>
         <Plain text={of.line} />

@@ -8,7 +8,7 @@ import { headOf } from "../made.ts";
 import { useFrame } from "../state.ts";
 
 /** How high the panel of a step is within its edges, and how large a thing stands in it that has it for itself. */
-const PANEL = { desk: { high: 200, sign: 116, foe: 196 }, phone: { high: 126, sign: 74, foe: 122 } } as const;
+const PANEL = { desk: { high: 200, sign: 116, foe: 196 }, phone: { high: 126, sign: 74, foe: 122 }, tall: { high: 146, sign: 84, foe: 142 } } as const;
 
 /** What stands beside a step, of what it names: a card this wiki does not have is not drawn. */
 const shownIn = (w: Wiki, s: Step): readonly PicKey[] => (s.shows ?? []).filter((p) => !p.startsWith("c:") || w.at.has(p));
@@ -58,7 +58,7 @@ function StepOf(props: { readonly s: Step; readonly n: number | null }) {
 export function HowPage() {
   const { w, form, tutorial } = useFrame();
   const { how, pages, game } = w.e;
-  const sign = form === "phone" ? 44 : 62;
+  const sign = form !== "desk" ? 44 : 62;
   return (
     <div className="wk-how">
       <Head name={how === null ? game.title : headOf(w, "how")}>
