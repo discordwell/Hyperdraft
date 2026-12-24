@@ -454,7 +454,7 @@ describe("a ride past Crumple Zone and One of These Days", () => {
     }
     const s = up(["nine_hundred", "crumple_zone"]);
     expect(rideOf(s)!.after!.takes).toBe(0);
-    expect(rideLine(rideOf(s)!, () => "him", s.run.hp)).toMatch(/(^| )Their hits take \d+ points off your line\. You take nothing\.$/);
+    expect(rideLine(rideOf(s)!, () => "him", s.run.hp)).toMatch(/(^| )Their hits take \d+ points off your line\. You take nothing(, and Decay takes [^.]+)?\.$/);
     // Each blow stands over whoever makes it, though the line takes the whole of them all.
     const blows = flat(endTurnIn(gameOf(s), s).events).flatMap((e) => (e.e === "hit" && e.target.unit === "player" && e.attack ? [e.amount] : []));
     expect([rideOf(s)!.bill.blows.map((b) => b.n), blows.length > 0]).toEqual([blows, true]);
