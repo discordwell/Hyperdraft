@@ -8,7 +8,7 @@
 // The page contract (page.ts): `data-card` (its words count as a card's), `data-card-uid`, `data-card-zone`.
 
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
-import { Fragment, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFace, CardMark, CardSlots, FaceReads, SlotAt } from "../../game.ts";
 import type { Says } from "../../page.ts";
 import { saysAttrs } from "../../page.ts";
@@ -29,6 +29,7 @@ import { useTerms } from "../../wiki/terms.ts";
 import type { Change, NowRun } from "./diff.ts";
 import { changeIn, movedIn, newIn } from "./diff.ts";
 import { setCardFace, wordsOf } from "./faces.ts";
+import { flat } from "./flat.ts";
 import type { Keyword, TextPart, WordSource } from "./keywords.ts";
 import { STOPS_ON, glyphGroups, textParts, wordsMarked } from "./keywords.ts";
 import { NAME_IN_SIGHT } from "../hand.ts";
@@ -758,39 +759,6 @@ type Worded = { readonly px: number; readonly first: number; readonly broken: bo
 /** How a face of words is drawn: its words as set, and its window's height. */
 type WordedFit = Omit<Worded, "tall"> & { readonly high: number; /** How many of its sentences are drawn: all, but on a small face (`CardProps.short`). */ readonly lines: number };
 
-/** What a card asks of the level its row's words begin on: how tall its words stand at the size they are read at, and the room under its name and the most of that its picture takes. */
-export type Asks = { readonly need: number; readonly room: number; readonly most: number };
-/** How tall words stand under a picture, so that every card's begin on one level: as the longest needs, and no lower than the tallest picture leaves them. */
-export const levelOf = (all: readonly Asks[]): number => (all.length === 0 ? 0 : Math.max(...all.map((a) => a.need), Math.max(...all.map((a) => a.room)) - Math.min(...all.map((a) => a.most))));
-
-/** The cards of one row, and the level their words begin on. */
-type Level = { readonly set: (card: number, asks: Asks | null) => void; readonly get: () => number; readonly subscribe: (tell: () => void) => () => void };
-const LevelContext = createContext<Level | null>(null);
-/**
- * The cards in it say what they do on one level (as asked, 2026-12-23): it is set by the longest of them, and the pictures over it
- * have all the rest. A card too long to keep a picture sets none, and neither does one with no words of this kind.
- */
-export function CardsLevel(props: { readonly children: ReactNode }) {
-  const [level] = useState((): Level => {
-    const all = new Map<number, Asks>(), heard = new Set<() => void>();
-    let now = 0;
-    return {
-      get: () => now,
-      subscribe: (tell) => (heard.add(tell), () => void heard.delete(tell)),
-      set: (card, asks) => {
-        if (asks === null) all.delete(card);
-        else all.set(card, asks);
-        const next = levelOf([...all.values()]);
-        if (next === now) return;
-        now = next;
-        for (const tell of [...heard]) tell();
-      },
-    };
-  });
-  return <LevelContext.Provider value={level}>{props.children}</LevelContext.Provider>;
-}
-const NO_LEVEL = { get: () => 0, subscribe: () => () => {} };
-
 /** Whether the words that go on from the first thing stand on its line whole. */
 function goesOn(text: HTMLElement): boolean {
   const on = text.querySelector("[data-card-on]"), first = text.querySelector(".card-first");
@@ -835,8 +803,8 @@ export const pictureMost = (w: number, h: number): number => Math.round(Math.min
 /** A face's words as they can be set: how many sentences there are, whether they open on a first thing, and the first `lines` of them at a size, null where they are wider than the face. The page measures them; a test may reckon them. */
 export type Settable = { readonly lines: number; readonly opens: boolean; readonly at: (px: number, lines: number) => Worded | null };
 
-/** How a face `h` tall shares its `room` under its name: what it asks of its row (null for one that keeps no picture), and once the row's `level` is known, its words' size and its picture's height. `one`: they are read at `least` and at no size over it. */
-export function shareFace(words: Settable, h: number, room: number, most: number, least: number, short: CardProps["short"], level: (own: Asks | null) => number, one = false): WordedFit {
+/** How a face `h` tall shares its `room` under its name: its words' size and its picture's height. `one`: they are read at `least` and at no size over it. */
+export function shareFace(words: Settable, h: number, room: number, most: number, least: number, short: CardProps["short"], one = false): WordedFit {
   // Which of its sentences are tried, all first: on a small face fewer, but the first thing always, and in a list the first sentence of a card with none.
   const tries = short === undefined ? [words.lines] : short === "first" ? [words.lines, 0] : Array.from({ length: words.lines + 1 }, (_, i) => words.lines - i).filter((n) => n > 0 || words.opens);
   const top = one ? least : Math.max(least, Math.round(h / WORDED.perPx)), sizes = [...new Set([...WORDED.sizes, least])].filter((n) => n <= top).sort((x, y) => y - x), lowest = Math.min(WORDED.picture, Math.round(h * WORDED.low));
@@ -852,10 +820,9 @@ export function shareFace(words: Settable, h: number, room: number, most: number
     const none = lines === 0 && !words.opens;
     const need = none ? 0 : (words.at(read.at(-1) ?? least, lines)?.tall ?? Infinity);
     if (free - need < lowest) continue;
-    const tall = none ? 0 : Math.min(Math.max(level({ need, room: free, most }), need, free - most), free - lowest), at = within(tall, read, lines);
+    const tall = none ? 0 : Math.min(Math.max(need, free - most), free - lowest), at = within(tall, read, lines);
     if (at !== null) return { px: at.px, first: at.first, broken: at.broken, high: free - tall, lines };
   }
-  level(null);
   for (const lines of tries) {
     const at = within(room, read, lines);
     if (at !== null) return { px: at.px, first: at.first, broken: at.broken, high: 0, lines };
@@ -1036,9 +1003,6 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
   };
 }
 
-/** Cards drawn so far, each known to its row by its number (`CardsLevel`). */
-let cardsDrawn = 0;
-
 /**
  * What the page has measured of its faces: how each was drawn in the end, and each measure on the way there, by all a face
  * is drawn from. Regression (measured 2026-12-23): a card that left the hand gave the others another width, and each was
@@ -1154,17 +1118,14 @@ function ShellCard(props: CardProps) {
   /** Its words stand under `first`, with no signs among them, and its window has what they leave (`WORDED`). */
   const worded = f.first !== undefined, wordsLeast = textLeast ?? (phone ? Math.max(PHONE.rules, Math.min(WORDED.phone.most, Math.round(h / WORDED.phone.perPx))) : TEXT_SIZES.at(-1)!);
   const lastFoot = worded && band === 0 ? WORDS_FOOT : 0;
-  const row = useContext(LevelContext), rowsLevel = useSyncExternalStore((row ?? NO_LEVEL).subscribe, (row ?? NO_LEVEL).get, (row ?? NO_LEVEL).get), me = useRef(0);
-  if (me.current === 0) me.current = ++cardsDrawn;
-  useLayoutEffect(() => () => row?.set(me.current, null), [row]);
   const fonts = useFontsIn();
   // A spine with its name in sight: the name across the top of what is in sight, the rest of the face left to the peek.
   const named = props.spine === true && props.inSight !== undefined && props.inSight >= NAME_IN_SIGHT ? props.inSight : null;
-  const fitKey = `${f.first ?? ""}|${props.short ?? ""}|${worded ? rowsLevel : 0}|${title}|${pluses}|${f.upgraded}|${f.text}|${read?.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${kept?.first ?? 0}|${one}|${kept?.level ?? 0}|${wordsFirst}|${band}|${grows}|${props.wordsClear ?? ""}`;
+  const fitKey = `${f.first ?? ""}|${props.short ?? ""}|${title}|${pluses}|${f.upgraded}|${f.text}|${read?.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${kept?.first ?? 0}|${one}|${wordsFirst}|${band}|${grows}|${props.wordsClear ?? ""}`;
   // All a face is drawn from: every slot of the game's is asked with the face, its size and the form alone.
   const about = useMemo(() => JSON.stringify({ ...f, uid: 0 }), [f]), inside = useContext(ExplainContext);
   const faceKey = [about, form, w, h, fonts, labels, named, props.spine, props.inSight, props.tips, inside?.held, props.brief, props.kindWord, props.short, props.wordsFirst, props.textLeast, props.nameLeast, props.windowMost, props.wordsClear, props.reads === undefined ? "" : JSON.stringify(props.reads), globalThis.devicePixelRatio].join("|");
-  const settled = `${faceKey}|${worded ? rowsLevel : 0}`, known = fit.key === fitKey ? undefined : fits.get(settled);
+  const known = fit.key === fitKey ? undefined : fits.get(faceKey);
   const now = fit.key === fitKey ? fit.fit : (known ?? start);
   const said: WordedFit = now.words ?? fit.fit.words ?? { px: wordsLeast, first: wordsLeast, broken: false, high: Math.round(h * 0.3), lines: Infinity };
   const rules = now.whole === true ? f.text : (read?.text ?? f.text);
@@ -1186,26 +1147,25 @@ function ShellCard(props: CardProps) {
     const text = textRef.current;
     const pic = windowRef.current;
     if (name === null || text === null || pic === null) return;
+    flat(text, () => fitFace(name, text, pic));
+  }, [fitKey, now]);
+  /** Tries the face as it is drawn now, and draws it anew where another step fits it better. */
+  function fitFace(name: HTMLElement, text: HTMLElement, pic: HTMLElement): void {
     let next: Fit = now;
     // On a page that is not laid out every size fits, so nothing measured there is kept.
     const laid = text.clientWidth > 0;
     const once: Once = (what, measure) => (laid ? (measures.of(`${faceKey}|${now.name}|${now.names}|${now.whole}|${what}`, measure) as ReturnType<typeof measure>) : measure());
     const settle = (): void => {
-      if (next === now && laid) fits.set(settled, now);
+      if (next === now && laid) fits.set(faceKey, now);
       if (next !== now || (fit.key !== fitKey && now !== known)) setFit({ key: fitKey, fit: next });
     };
     if (!nameFits(name) && now.name < names.length - 1) next = { ...next, name: one ? nextNameStep(names, now.name, name.scrollWidth, name.clientWidth) : now.name + 1 };
     if (worded) {
       const column = text.parentElement!, bar = column.firstElementChild as HTMLElement;
-      // A name still stepping down gives the words other room, and asks nothing of the row yet.
+      // A name still stepping down gives the words other room.
       if (next === now) {
-        const room = column.clientHeight - lastFoot - bar.offsetHeight - 2 * (narrow ? 2 : 3), level = (own: Asks | null): number => {
-          // A game that gives its sizes gives the level with them, so that no card's picture moves as another is laid.
-          if (one) return kept!.level ?? 0;
-          row?.set(me.current, own);
-          return row?.get() ?? 0;
-        };
-        const words = measured(text, once, one && kept!.first !== undefined ? kept!.first / kept!.words : null, (of) => shareFace(of, h, room, pictureMost(w, h), wordsLeast, props.short, level, one));
+        const room = column.clientHeight - lastFoot - bar.offsetHeight - 2 * (narrow ? 2 : 3);
+        const words = measured(text, once, one && kept!.first !== undefined ? kept!.first / kept!.words : null, (of) => shareFace(of, h, room, pictureMost(w, h), wordsLeast, props.short, one));
         const had = now.words;
         if (had === undefined || had.px !== words.px || had.first !== words.first || had.broken !== words.broken || had.high !== words.high || had.lines !== words.lines) next = { ...next, words };
       }
@@ -1235,7 +1195,7 @@ function ShellCard(props: CardProps) {
     settle();
     // A title still stepping down gives the words more room yet, and so do names not yet written after their glyphs.
     if ((!t.fits || sizeAt(t.text) < (props.readAt ?? 0)) && next.name === now.name && next.names === now.names) props.onCut?.();
-  }, [fitKey, now]);
+  }
   if (props.faceDown === true) return <CardBack w={w} h={h} />;
   const stroke = 3;
   const marksIn = props.marksIn ?? props.inSight ?? 0;

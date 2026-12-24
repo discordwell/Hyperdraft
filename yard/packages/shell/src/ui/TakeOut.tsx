@@ -261,7 +261,7 @@ export function TakeOut(props: {
             <div ref={list} data-region="take-out-deck" style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${props.list!.tabLeast}px, 1fr))`, gridAutoRows: "max-content", gap: 6, padding: "6px 2px 2px", overflowY: "auto", minHeight: 0 }}>
               {listed.map((p) => row(p, true))}
             </div>
-            <ScrollMore list={list} name="take-out-deck" bare />
+            <ScrollMore list={list} name="take-out-deck" bare pieces="button" />
           </div>
         ) : (
         <div data-take-out-deck="" className="col" style={{ flex: "0 1 auto", minHeight: 0, alignItems: "center" }}>

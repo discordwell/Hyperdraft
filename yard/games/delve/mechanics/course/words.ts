@@ -480,9 +480,9 @@ export function faceOf(said: string): FaceWords {
  * A card's face while it digs: the ore it takes in this Work, the largest, then what it does as it digs, and what of its own
  * words holds either way. 2026-12-23, as asked: "Dig 2" largest, "and nothing of a hit it will not make".
  */
-export function digFace({ digs: _, onFace = [], ...data }: CourseCardData, took: number, tier: number, t: CourseTuning, own: Tier = tier): FaceWords {
+export function digFace(name: string, { digs: _, onFace = [], ...data }: CourseCardData, took: number, tier: number, t: CourseTuning, own: Tier = tier): FaceWords {
   const does = sentences(onFace, tier, t, { spike: false, grows: 0, beside: false, edges: "", starter: STONE, tier, own, t, n: (s) => amountAt(t, s, tier, own), each: "", ring: ONE_NOISE.ring });
-  return { first: `Dig ${took}`, rest: [...does, ...saidOf({ ...data, ops: [] }, tier, t, "", STONE, ONE_NOISE, undefined, own)].map((x) => `${x}.`) };
+  return { first: `Dig ${took}`, rest: [...does, ...saidOf({ ...data, ops: [] }, tier, t, "", STONE, ONE_NOISE, name, own)].map((x) => `${x}.`) };
 }
 
 /** What a card's counts come to in the turn as it stands (client/table.tsx `LaidCounts`): each count it reads, the hits of a card whose hits climb (`times`), and what Wren's Rise adds to a hit that is one count's worth. */
@@ -490,10 +490,12 @@ export type CountsNow = Counted & { readonly times?: number; readonly rise?: num
 
 /**
  * A card's face at a tier (client/card.tsx): the first thing it does, and the rest. With `now`, `first` of a card that opens on a
- * count is the number as it stands ("Hit 15"), and the line under it stays the rule ("5 per Cairn.").
+ * count is the number as it stands ("Hit 15"), and the line under it stays the rule ("5 per Cairn."). `name` is asked for, since
+ * what a card counts as goes by it (`countsAs`). Regression (2026-12-24): a face said none, and Through-Stone, a wall that is
+ * also a Cairn, read as the Drystone Wall does.
  */
-export function faceWords(data: CourseCardData, tier: number, t: CourseTuning, own: Tier = tier, now?: CountsNow): FaceWords {
-  const said = courseText(data, tier, t, undefined, undefined, undefined, undefined, own);
+export function faceWords(name: string, data: CourseCardData, tier: number, t: CourseTuning, own: Tier = tier, now?: CountsNow): FaceWords {
+  const said = courseText(data, tier, t, undefined, undefined, undefined, name, own);
   const first = now === undefined ? null : firstNow(data, tier, t, own, now);
   if (first === null || first.length > FIRST) return faceOf(said);
   // Whom it is on, then what one count gives: "every foe, 5 per light", for the number before it is the turn's own.
@@ -1082,7 +1084,8 @@ function foeLine(f: CourseView["foes"][number], place: Place, numbered: boolean)
   // Where the feet of The King's house come down is said whole in what he `has`.
   const at = f.at === undefined || f.ask === "kinghouse" ? null : `${f.hangs === true ? "over" : "at"} block ${f.at + 1}${f.next === undefined ? "" : `, block ${f.next + 1} next`}`;
   const n = f.ask === undefined || f.n === undefined ? null : (N_SAID[f.as ?? f.ask]?.(f.n) ?? null);
-  const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null, at, n];
+  const pieces = f.pieces === undefined ? null : `its pieces from block 1 on: ${f.pieces.map((h) => (h === 0 ? "fallen" : `${h} health`)).join(", ")}`;
+  const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null, at, n, pieces];
   return `${f.name}${numbered ? ` ${f.uid}` : ""} (${marks.filter((m) => m !== null).join(", ")})`;
 }
 
@@ -1125,7 +1128,7 @@ function blockLine(b: BlockView): string {
  */
 const DARK: Readonly<Record<Place, string>> = {
   // Ask T7-lamp-words: the condition the lights' words say, here too.
-  fell: "The foes behind the front are in the dark. You can't see what they will do, and their hits get past your Guard, though walls still stop them. A light you set down lights them all, and a night thing still in the dark when the light reaches it loses its next move.",
+  fell: "The foes behind the front are in the dark. You can't see what they will do. A light you set down lights them all, and a night thing still in the dark when the light reaches it loses its next move.",
   // A light settles them: it ends Ravenous and nothing more (2.11; ask T7-sleep-words: "back to sleep" read as a foe
   // that does nothing).
   salt: "Night things in the dark are Ravenous: their hits deal more. A light you set down settles them, so they are no longer Ravenous.",

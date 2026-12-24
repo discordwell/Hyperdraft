@@ -69,14 +69,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "light-this-turn",
       q: "Does a light help on the turn I lay it?",
-      a: "Yes. The foes act after the Work, so they are lit when they hit: on the meadow your Guard takes their hits, and in the caves no night thing is Ravenous.",
+      a: "Yes. The foes act after the Work, so they are lit by then: on the meadow a night thing that stood in the dark loses its move, and in the caves none is Ravenous.",
       also: [
         "Does a Lampstone work right away?",
         "Does a light work the same turn?",
         "Can I still lay a light this turn to see them?",
         "Does a light start at once?",
         "When does a light start to work?",
-        "Will a light stop them hitting through my Guard this turn?",
       ],
     },
   ],
@@ -143,7 +142,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "guard-reach",
       q: "Does Guard stop a hit that reaches past my walls?",
-      a: "Yes. Reach passes only your walls. But on the meadow a foe in the dark also hits past Guard, so there a hit that reaches meets neither until you set a light. Get Behind the Wall or a Gatepost has your walls meet it.",
+      a: "Yes. Reach passes only your walls. Get Behind the Wall or a Gatepost has your walls meet it.",
       also: [
         "Does my Guard work against reach?",
         "Can I block a hit that reaches?",
@@ -479,7 +478,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "dig-on-pays",
       q: "What does digging on after a fight do?",
-      a: "It gives you ore, and gives health to whoever waits with the act's boss. The button shows both before you press: the ore, and who will wait there, with the health it comes with. The louder the fight was, the more health a dig gives, and each dig there is louder than the one before. It steps in front of the boss on turn 2, or as soon as he has lost half his health.",
+      a: "It gives you ore, and gives health to whoever waits with the act's boss. The button shows both before you press: the ore, and who will wait there, with the health it comes with. The louder the fight was, the more health a dig gives, and each dig there is louder than the one before. You can dig on three times after a fight, until you have taken or skipped all it offers. The one who waits steps in front of the boss on turn 2, or as soon as he has lost half his health.",
       also: [
         "Should I dig on after a fight?",
         "What does Dig on do?",

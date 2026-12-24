@@ -1502,12 +1502,6 @@ export type FaceReads = {
   readonly one?: true;
   readonly first?: number;
   readonly nameLeast?: number;
-  /**
-   * How high the words' part is at the least where a picture stands over it, with `one`: so all pictures are of one height
-   * but those of the cards with more to say, whatever other cards lie beside them. Absent, each picture has all that its own
-   * card's words leave. A row's own level (ui/card/Card.tsx `CardsLevel`) is not asked for then.
-   */
-  readonly level?: number;
 };
 
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
@@ -1583,6 +1577,8 @@ export type IntentChip = {
   readonly later?: true;
   /** The glyph of what its `times` count up (a boss that hits once for each loud card): both are drawn from none on, "7 ×(glyph)0", and it is faint while there are none. */
   readonly per?: string;
+  /** A second glyph after its number, where two things are one sign. */
+  readonly ends?: string;
   /** The wiki page of what it shows where its glyph's name says none (a move that is one foe's own: the foe's `e:<id>`). */
   readonly page?: string;
   /** Nothing comes of it as the turn stands: it is drawn faint, and its tip says so. */

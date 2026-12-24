@@ -1,8 +1,8 @@
 // The Work's port onto the fight (types.ts WorkPort), over core's exported verbs: the one way the Work reads and
 // writes the encounter. Owned by the T4 unit "course".
 
-import type { CardUid, EncSim, EnemyUid, Json, MechAbout } from "../../../../packages/core/src/index.ts";
-import { addBlock, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFactors, removeFromHand, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, Game, Json, MechAbout, RunState } from "../../../../packages/core/src/index.ts";
+import { addBlock, cardLabel, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFactors, removeFromHand, statusTableOf, tierMark, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { About, CourseEvent, CourseState, Dealt, FoeHit, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
@@ -15,11 +15,12 @@ import { behindHits } from "./ops/row.ts";
 import { courseTuning } from "./tuning.ts";
 import { actText, edgeNames, fireText, noiseWords, tellAbout, tiered } from "./words.ts";
 
-/** A card by its name, as the Work's lines say it ("Drive Home"). */
-export function cardName(es: EncSim, card: number): string {
-  const id = es.run.deck[card as CardUid]?.card;
-  return id === undefined ? `card #${card}` : (es.game.content.cards[id]?.name ?? id);
+/** A card of the run by its name, with a + for each raise of its own ("Drive Home+"; core `cardLabel`), whatever level a Work lifts it to. */
+export function ownName(game: Game, deck: RunState["deck"], card: number): string {
+  const own = deck[card as CardUid], def = own === undefined ? undefined : game.content.cards[own.card];
+  return own === undefined ? `card #${card}` : def === undefined ? own.card : cardLabel({ name: def.name, tierMark: tierMark(game, def, own.tier) });
 }
+export const cardName = (es: EncSim, card: number): string => ownName(es.game, es.run.deck, card);
 
 /** Whether a card's numbers come from its tier, so its lines say the tier. */
 function byTier(es: EncSim, card: number): boolean {
@@ -119,7 +120,10 @@ export function watchingWork<T>(w: WorkWatch, run: () => T): T {
 
 /** The port the course module gives the Work: core's verbs on this encounter. */
 export function coursePort(es: EncSim): WorkPort {
-  const foesAsk = foesInWork(es, () => courseState(es));
+  const asks = foesInWork(es, () => courseState(es));
+  /** The foe a watched hit is made on, as it stood before it: the card that splits a Risen Stone is stopped by one who has fallen (2026-12-24: it read "Hit 0"). */
+  let struck: ReturnType<typeof enemyByUid> = null;
+  const foesAsk: typeof asks = watch === null ? asks : { ...asks, lets: (foe, hit) => ((struck = enemyByUid(es, foe as EnemyUid)), asks.lets(foe, hit)) };
   /** What a hit of `n` is with Rise and the foe's statuses in it, as core deals it (2026-12-22: a Crowbar carries on what its hit dealt past the foe, not its own size). */
   const onFoe = (n: number, e: NonNullable<ReturnType<typeof enemyByUid>>): number => computeHit(n, es.enc.player.statuses, e.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
   return {
@@ -167,7 +171,7 @@ export function coursePort(es: EncSim): WorkPort {
     counts: (card, count, n) => watch?.counts(card, count, n),
     ...(watch === null ? {} : { lifts: watch.lifts }),
     stopped: (card, foe, n) => {
-      const e = watch === null ? null : enemyByUid(es, foe as EnemyUid);
+      const e = watch === null ? null : (enemyByUid(es, foe as EnemyUid) ?? (struck?.uid === foe ? struck : null));
       if (e !== null) watch!.stopped(card, foe, meets(es, courseState(es), e, n));
     },
     stone: (foe) => hesitate(es, foe as EnemyUid),
@@ -222,9 +226,13 @@ export const OF_THE_COURSE = 0;
 export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit): void {
   const amount = getsIn(es, c, foe, hit);
   const port = coursePort(es);
-  const most = amount <= 0 ? 0 : port.foesAsk!.most(foe, hit);
-  const dealt = most <= 0 ? null : port.hit(hit.card, foe, amount, most);
-  if (dealt !== null) port.foesAsk!.landed(foe, hit, dealt);
+  if (amount <= 0) return;
+  for (const piece of port.foesAsk!.pieces(foe, hit.block, hit.block < 0 ? hit.block : hit.block + hit.width - 1, false) ?? [undefined]) {
+    const one = piece === undefined ? hit : { ...hit, piece };
+    const most = port.foesAsk!.most(foe, one);
+    const dealt = most <= 0 ? null : port.hit(hit.card, foe, amount, most);
+    if (dealt !== null) port.foesAsk!.landed(foe, one, dealt);
+  }
 }
 
 /** Get Behind the Wall (2026-12-22): as Wren's next turn starts, the Guard the foes left her hits the front foe (ops/row.ts `behindHits`). The foes' turn shown before Work ends with the same hits (forecast.ts `foesTurn`). */

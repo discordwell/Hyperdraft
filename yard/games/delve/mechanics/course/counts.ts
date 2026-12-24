@@ -109,9 +109,9 @@ export function courseCounts(): readonly CountDef[] {
       on: "fight",
       read: (es, s) => lightsLit(stateOf(s), heldData(es)),
       set: (es, s, n) => throwDownTo(es, stateOf(s), "light", whole(n)),
-      says: "Each light I set stays lit and lights every foe, so foes in the dark cannot get past my Guard, and the lamplight cards count the lights lit.",
-      // Set as the Work fires; a light on a block goes when laid over or thrown down. Taken away, foes are in the dark and
-      // their hits pass Guard. The first reading (24 Hard runs, 80 fights): it showed in 72, at the turn's end, and the
+      says: "Each light I set stays lit and lights every foe, so I see each one's next move and the caves' night things hit no harder for the dark, and the lamplight cards count the lights lit.",
+      // Set as the Work fires; a light on a block goes when laid over or thrown down. Taken away, foes are in the dark,
+      // where the caves' night things hit harder. The first reading (24 Hard runs, 80 fights): it showed in 72, at the turn's end, and the
       // lamplight cards that count it met no run, so their hits are not claimed.
       claims: { raisedBy: ["turn"], loweredBy: [], does: [{ move: "guards", when: "turn-end" }] },
       mechanic: "lamplight",
