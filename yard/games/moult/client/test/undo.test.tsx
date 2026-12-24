@@ -25,6 +25,10 @@ function undoable(state: GameState, does: string): boolean {
 
 describe("undo", () => {
   it.each(["a1_watchman", "a1_trapjaw", "a2_men"])("a foe stops to eat: %s", (fight) => expect(undoable(holding(fight, "chew"), "play:")).toBe(true));
+  it("a moult, though a foe that smells her now means to lunge: the page said so before", () => {
+    const state = holding("a1_watchman", "plate"), worn = engine.step(state, engine.legal(engine.observe(state)).find((l) => l.key.startsWith("play:"))!.key);
+    expect(worn.ok && undoable(worn.state, "mech:moult:moult")).toBe(true);
+  });
   it("not once a card was drawn", () => expect(undoable(holding("a1_watchman", "comeon"), "play:")).toBe(false));
 });
 
@@ -85,10 +89,10 @@ describe("undo at a stop", () => {
 
 describe("undo after a fight", () => {
   const CARDS = { choice: "card", options: ["crusher", "brace", "bigger"].map((card) => ({ card, tier: 0 })) }, RELIC = { choice: "eliteRelic", options: ["sinkers"] };
-  /** What a fight won at the first stop of this kind leaves her to choose from, one page after another. */
-  function spoils(kind: string, queue: readonly object[]): Session<Shape> {
+  /** What a fight won at the first stop of this kind leaves her to choose from; cards that come `later` are not drawn yet. */
+  function spoils(kind: string, queue: readonly object[], later: readonly object[] = []): Session<Shape> {
     const { run } = newRun(game, { seed: seed(11), difficulty: "hard" }), map = run.map!, at = map.stops.find((x) => x.kind === kind)!.id;
-    return standing({ run: { ...run, map: { ...map, at, taken: [at] } }, screen: { screen: "reward", queue, later: [], followUps: [], bossClosed: kind === "last" } });
+    return standing({ run: { ...run, map: { ...map, at, taken: [at] } }, screen: { screen: "reward", queue, later, followUps: [], bossClosed: kind === "last" } });
   }
   it("a card taken, or none", () => {
     expect(thereAndBack(spoils("fight", [CARDS]), ["takeCard:crusher"])).toEqual(["Take Crusher"]);
@@ -96,7 +100,7 @@ describe("undo after a fight", () => {
   });
   it("a relic taken or left stands where the cards come after it, and the card then does not", () => {
     for (const answer of ["takeRelic", "leaveRelic"]) {
-      const s = spoils("hard", [RELIC, CARDS]);
+      const s = spoils("hard", [RELIC], [{ choice: "card", key: "offer/a1_annis@a1d6", tier: "elite" }]);
       expect(does(s, answer)).toBe(null);
       thereAndBack(s, ["takeCard"]);
     }
