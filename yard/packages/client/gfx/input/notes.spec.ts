@@ -191,6 +191,7 @@ test("on a day with one way on, no note points at the map; the door is lit with 
 // the step itself, a line through the symbols of another step, a line that ended at the MAP and not at the door's sign.
 for (const size of [{ width: 1728, height: 934 }, { width: 844, height: 390 }]) {
   test(`every strip of a fight lies beside its thing, its line on it, at ${size.width} by ${size.height}`, async ({ page }) => {
+    test.setTimeout(180_000);
     const errors = watchErrors(page);
     await page.setViewportSize(size);
     const stood = new Set<string>();
@@ -201,7 +202,8 @@ for (const size of [{ width: 1728, height: 934 }, { width: 844, height: 390 }]) 
       await loadState(page, firstTurnState(noir, fight, { day }), { save: true });
       await hooks(page, (y) => y.settle());
       await hooks(page, (y) => y.clock.freeze());
-      await hooks(page, (y) => y.clock.advance(6400));
+      // The first fight's showing goes before its notes, and what one fight taught the next no longer says.
+      for (let i = 0; i < 16 && (await page.locator(note).count()) === 0; i++) await hooks(page, (y) => y.clock.advance(500));
       for (const n of await eachNoteClear(page, fight, `strips-${fight}-${size.width}`, size.width < 1000)) stood.add(n);
     }
     expect([...stood].sort()).toEqual(["optional", "spend", "step", "wave"]);

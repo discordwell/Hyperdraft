@@ -139,6 +139,7 @@ function MenuButton(props: { readonly control: Press; readonly pressed: boolean;
       {...(words === undefined ? {} : tip)}
       data-control={props.control}
       data-coming={props.pressed ? "true" : undefined}
+      data-lit={first ? "" : undefined}
       data-asks={asks === null ? undefined : "true"}
       onClick={props.onClick}
       // Held down, a key is one press and not many.

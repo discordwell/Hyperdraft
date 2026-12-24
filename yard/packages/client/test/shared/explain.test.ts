@@ -103,6 +103,19 @@ describe("a held explanation", () => {
     expect(tips.get()?.pinned).toBe(true);
   });
 
+  // Regression (a look at the title by keyboard, 2026-12-24): HARD's four lines stood beside the question HARD had turned into.
+  it("goes, unless it is held, once its anchor has nothing more to say", () => {
+    const { tips } = page();
+    const hard = held(tips, "Hard");
+    const asks = { title: "Hard", line: "", only: null };
+    tips.show(hard.id, { title: "Hard", line: "" }, hard.el, false, undefined, "keys");
+    tips.show(hard.id, asks, hard.el, false);
+    expect(titles(tips)).toEqual([]);
+    tips.hold(hard, "keys");
+    tips.show(hard.id, asks, hard.el, true);
+    expect(titles(tips)).toEqual(["Hard"]);
+  });
+
   it("opens a word's own beside it, which a sibling's replaces, kept while the pointer crosses to it", () => {
     const { tips } = page();
     tips.hold(held(tips, "Big Sal"), "mouse");

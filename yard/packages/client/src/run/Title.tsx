@@ -22,6 +22,7 @@ import { Tellers, tellersOf } from "./Tellers.tsx";
 import { hardDoes } from "./hard-does.ts";
 import type { TitleRun } from "./starts.ts";
 import { firstTime, givesUpOf } from "./starts.ts";
+import { titleComes } from "./title-key.ts";
 import { slotEnvelope } from "../shared/session/save.ts";
 import { useForm } from "../shared/layout/phone.ts";
 import { paced } from "../shared/app/pace.ts";
@@ -113,6 +114,7 @@ export function Front() {
   const { save, past, screen, coming } = snap;
   const still = !useAnim();
   const phone = useForm() === "phone";
+  useEffect(() => titleComes(store.getSnapshot().session > 0), [store]);
   const page = screen === "tellers" ? "tellers" : "title";
   const [at, setAt] = useState<{ readonly page: "tellers" | "title"; readonly was: "tellers" | "title" | null }>({ page, was: null });
   // Read as it is drawn, so no frame shows the new choices alone before the old ones begin to go.
