@@ -225,9 +225,11 @@ export const engine: Engine<Shape> = {
     const events = r.events.flatMap((e) => (e.e === "fight" ? [e.event] : []));
     const rest = r.events.filter((e): e is Exclude<RunEvent, { e: "fight" }> => e.e !== "fight");
     const over = r.state.place.at !== "fight" || r.state.asks.length > 0;
+    // "It should also let you undo shopping decisions and choices when you haven't moved on yet" (asked for so, 2026-12-24): on Regular that holds also for a choice that showed something, until she sets out.
+    const chosen = s.difficulty === "regular" && s.place.at !== "fight" && r.state.place.at !== "fight" && action.do !== "go" && action.do !== "on";
     const near = run.ended(r.state) !== null && s.place.at === "fight" && s.place.rank === "boss" ? nearOf((s.place.fight as Fight | null)?.foes ?? [], events, GROUPS[s.place.group]?.foes, (s.place.fight as Fight | null)?.comes) : null;
     const fought: readonly Fought[] = action.do === "fight" ? [{ e: "fought", key: key.slice(FIGHT.length), kind: (action.fight as FightAct).kind, events, over, near }] : [];
-    return { ok: true, state: r.state, action, log: [...fought, ...rest, { e: "now", purse: purseOf(r.state), reveals: r.reveals }] };
+    return { ok: true, state: r.state, action, log: [...fought, ...rest, { e: "now", purse: purseOf(r.state), reveals: r.reveals && !chosen }] };
   },
   present: purseOf,
   fold(p, e) {
