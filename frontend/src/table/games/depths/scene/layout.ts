@@ -4,6 +4,7 @@
  */
 import { DEPTHS, SIDES, howSeen, type Card, type DepthsBoard, type Seen } from '../board-state';
 import type { Who } from '../../../types';
+import { LOWEST, crowds, lain } from './crowd';
 import { hullOf } from './hulls';
 import { clamp, mix } from './maths';
 
@@ -90,9 +91,45 @@ const LOOSE = 1.08, TIGHT = 0.88;
 /** What a dark shape measures: the more was paid, the more there is of it. */
 export const darkLength = (card: Card): number => 0.68 + 0.055 * Math.min(8, (card.paid?.[0] ?? 0) + (card.paid?.[1] ?? 0));
 
+type Rows = { you: string[]; foe: string[] }[];
+/** Since the turn began: where a boat lay at a depth, against its middle line, and how small. */
+interface Stood { x: number; y: number; k: number }
+/** How much worse than the best a place may be before a boat gives up her own, as a share, and in squares of a plate. */
+const STAYS = 1.35, AND = 2;
+/** At so many places along her row a gap is looked for; and by so many of her lengths she eases aside. */
+const STEPS = 18, EASES = [0, -0.07, 0.07, -0.14, 0.14, -0.22, 0.22, -0.32, 0.32];
+
+/** The torpedo looks this far out of her tube: it is seen as well, right across the water. */
+const tip = (m: Metrics): number => (m.phone ? 12 : 30);
+/** The height of an ordinary number. */
+const plate = (m: Metrics): number => (m.phone ? 27 : 38);
+const rowsOf = ({ you, foe, cards }: DepthsBoard): Rows => DEPTHS.map((d) => ({ you: you.boats.filter((id) => cards[id]?.depth === d), foe: foe.boats.filter((id) => cards[id]?.depth === d) }));
+const lengthOf = (card: Card, who: Who): number => (howSeen(card, who === 'you') === 'dark' ? darkLength(card) : hullOf(card).long);
+/** A boat `k` times as large as it is mostly drawn. */
+const sized = (card: Card, who: Who, k: number, m: Metrics): Pick<Berth, 'card' | 'seen' | 'k' | 'long' | 'high' | 'grip'> => {
+  const seen = howSeen(card, who === 'you'), hull = hullOf(card), long = lengthOf(card, who) * m.boat * k;
+  return { card, seen, k, long, high: seen === 'dark' ? long * 0.34 : (long * hull.h) / hull.w, grip: long };
+};
+/** How much lies on each other in all this water. */
+const worth = (all: ReadonlyMap<string, Berth>, m: Metrics, light: number): number => {
+  const lie = [...all.values()].map((b) => lain(b, m, light));
+  return lie.reduce((sum, a, i) => sum + lie.slice(i + 1).reduce((n, b) => n + crowds(a, b), 0), 0);
+};
+/** Where two lie close, each is touched on its own half. */
+const grips = (all: Map<string, Berth>, m: Metrics): Map<string, Berth> => {
+  for (const a of all.values()) for (const b of all.values()) {
+    if (a !== b && a.depth === b.depth && Math.abs(a.y - b.y) < m.pitch * 0.3) a.grip = Math.min(a.grip, Math.max(m.phone ? 34 : 48, Math.abs(a.x - b.x)));
+  }
+  return all;
+};
+
 export class Berths {
   /** Where along the width each boat would like to lie, 0 at the far left and 1 at the far right. */
   private wants = new Map<string, number>();
+  /** Whoever stands keeps the place until the turn ends: boats do not slide about under a finger (critic-13c, 2026-12-24). By boat and depth, so that one that is taken back finds hers. */
+  private stood = new Map<string, Stood>();
+  private turn = '';
+  private size = '';
 
   /** The person put it down here. */
   put(id: string, x: number, m: Metrics): void {
@@ -103,71 +140,126 @@ export class Berths {
     for (const id of this.wants.keys()) if (!alive(id)) this.wants.delete(id);
   }
 
-  lay(board: DepthsBoard, m: Metrics): Map<string, Berth> {
-    const out = new Map<string, Berth>();
-    const rows = DEPTHS.map((d) => ({
-      you: board.you.boats.filter((id) => board.cards[id]?.depth === d),
-      foe: board.foe.boats.filter((id) => board.cards[id]?.depth === d),
-    }));
-    const long = (id: string, who: Who) => {
-      const card = board.cards[id];
-      return m.boat * (howSeen(card, who === 'you') === 'dark' ? darkLength(card) : hullOf(card).long);
-    };
-    /** How long this row is, bow to stern. */
-    const needs = (d: number, who: Who) => rows[d][who].reduce((sum, id) => sum + long(id, who), 0);
-    for (const who of SIDES) {
-      for (const d of DEPTHS) {
-        const ids = rows[d][who];
-        if (!ids.length) continue;
-        const [from, end] = this.span(m, who, needs(d, 'you'), needs(d, 'foe'));
-        const to = d === 4 && m.W >= 700 ? Math.min(end, m.right - 150) : end; // the big button stands there
-        const row = ids.map((id) => {
-          const card = board.cards[id];
-          return { id, card, seen: howSeen(card, who === 'you'), hull: hullOf(card), long: long(id, who), x: this.want(id, who, d, long(id, who), m, rows, out) * m.W, y: 0 };
-        }).sort((a, b) => a.x - b.x);
-        const half = (i: number) => (row[i - 1].long + row[i].long) / 2;
-        const ends = (row[0].long + row[row.length - 1].long) / 2;
-        const between = row.reduce((sum, _, i) => sum + (i ? half(i) : 0), 0);
-        // Bows and sterns may cross a little; past that the row lies in files, and then it is drawn smaller. At the Surface there is no room for files.
-        const files = (to - from) / (between * TIGHT + ends) > (d ? 0.8 : 0.5) ? 1 : Math.min(3, Math.ceil(row.length / (m.phone ? 2 : 3)));
-        const tuck = files === 1 ? clamp((to - from - ends) / (between || 1), TIGHT, LOOSE) : [0, 0.52, 0.42][files - 1];
-        const gap = (i: number) => half(i) * tuck;
-        const need = between * tuck + ends;
-        const k = Math.min([1, 0.86, 0.76][files - 1], (to - from) / need);
-        // At Crush the last file keeps to the middle line: below it lies the hand.
-        row.forEach((b, i) => { b.y = ((i % files) - (d === 4 ? files - 1 : (files - 1) / 2)) * (files === 3 ? 0.31 : 0.46) * m.pitch; });
-        // Each as near to where it wants to lie as its neighbours let it: pushed apart from either end, and the mean of both.
-        const lo = (b: { long: number }) => from + (b.long * k) / 2;
-        const hi = (b: { long: number }) => to - (b.long * k) / 2;
-        const inside = row.map((b) => clamp(b.x, lo(b), hi(b)));
-        const right = [...inside];
-        const left = [...inside];
-        const settle = (x: number[], first: 'up' | 'down') => {
-          const up = () => { for (let i = 1; i < x.length; i++) x[i] = Math.max(x[i], x[i - 1] + gap(i) * k); };
-          const down = () => { for (let i = x.length - 2; i >= 0; i--) x[i] = Math.min(x[i], x[i + 1] - gap(i + 1) * k); };
-          if (first === 'up') { up(); x[x.length - 1] = Math.min(x[x.length - 1], hi(row[row.length - 1])); down(); } else { down(); x[0] = Math.max(x[0], lo(row[0])); up(); }
-        };
-        settle(right, 'up');
-        settle(left, 'down');
-        row.forEach((b, i) => { b.x = (right[i] + left[i]) / 2; });
-        // Neighbours lie a little higher and lower, so that a fleet is seen and not one long hull.
-        if (files === 1 && d) row.forEach((b, i) => { if ([i, i + 1].some((n) => n > 0 && n < row.length && row[n].x - row[n - 1].x < half(n) * k * 1.3)) b.y = ((i % 2) - (d === 4 ? 1 : 0.5)) * 0.32 * m.pitch; });
-        for (const b of row) {
-          const long = b.long * k;
-          out.set(b.id, { id: b.id, who, card: b.card, seen: b.seen, depth: d, k, long, grip: long, high: b.seen === 'dark' ? long * 0.34 : (long * b.hull.h) / b.hull.w, x: b.x, y: m.band[d] + (d ? b.y : Math.max(0, b.y)) });
+  /** Where every boat lies. `shown`: one that is only held over a depth, or shown there: she finds the gap that she will get, by `x` if she hangs
+   * on the pointer, and nobody remembers it. */
+  lay(board: DepthsBoard, m: Metrics, shown?: string, x?: number): Map<string, Berth> {
+    const rows = rowsOf(board), size = `${m.W} ${m.H}`, turn = `${board.round} ${board.active}`;
+    if (size !== this.size) this.stood.clear();
+    this.size = size;
+    const out = new Map<string, Berth>(), news: Berth[] = [];
+    if (!this.stood.size) for (const [id, b] of this.all(board, m, rows)) out.set(id, b);
+    else {
+      for (const d of DEPTHS) for (const who of SIDES) for (const id of rows[d][who]) {
+        const was = id === shown ? undefined : this.stood.get(`${id} ${d}`), b = { id, who, depth: d, x: 0, y: 0, ...sized(board.cards[id], who, was?.k ?? 1, m) };
+        if (was) out.set(id, { ...b, x: was.x, y: m.band[d] + was.y });
+        else news.push(b);
+      }
+      for (const b of news) out.set(b.id, this.gap(b, x ?? this.want(b.id, b.who, b.depth, b.long, m, rows, out) * m.W, board, m, rows, out));
+      if (turn !== this.turn && shown === undefined) { // between two turns they lie down anew, where that is much better
+        const all = this.all(board, m, rows);
+        if (worth(out, m, board.light) > worth(all, m, board.light) * STAYS + AND * plate(m) ** 2) for (const [id, b] of all) out.set(id, b);
+        this.stood.clear();
+      }
+    }
+    if (shown === undefined) {
+      this.turn = turn;
+      for (const b of out.values()) {
+        this.stood.set(`${b.id} ${b.depth}`, { x: b.x, y: b.y - m.band[b.depth], k: b.k });
+        this.wants.set(b.id, b.x / m.W);
+      }
+    }
+    return grips(out, m);
+  }
+
+  /** The gap that one more boat gets, near `x` and where she covers least; smaller, where there is none for all of her. The others stay where they are. */
+  private gap(b: Berth, x: number, board: DepthsBoard, m: Metrics, rows: Rows, laid: ReadonlyMap<string, Berth>): Berth {
+    const { who, depth: d } = b, card = board.cards[b.id], others = [...laid.values()].filter((o) => o.id !== b.id), near = others.filter((o) => Math.abs(o.depth - d) < 2).map((o) => lain(o, m, board.light));
+    const [from, to] = this.reaches(m, d, who, rows, board), row = others.filter((o) => o.depth === d && o.who === who), k0 = Math.min(1, ...row.map((o) => o.k));
+    let best = b, least = Infinity;
+    for (const k of [...new Set([k0, k0 * 0.9, k0 * 0.8, 0.7])]) {
+      if (k > k0 || (k < 0.6 && k < k0)) continue;
+      const it: Berth = { ...b, ...sized(card, who, k, m), x: 0, y: m.band[d] }, me = lain(it, m, board.light), half = it.long / 2, span = Math.max(0, to - from - it.long);
+      for (let i = -1; i <= STEPS; i++) {
+        const at = i < 0 ? clamp(x, from + half, Math.max(from + half, to - half)) : from + half + (span * i) / STEPS;
+        for (const up of d === 0 ? [0] : d === LOWEST ? [0, -0.16, -0.32] : [0, -0.16, 0.16, -0.27, 0.27]) {
+          const off = up * m.pitch, cost = near.reduce((n, o) => n + crowds(me, o, at, off), 0) + (Math.abs(at - x) * 0.22 + Math.abs(off) * 0.1 + (k0 - k) * it.long * 0.8) * plate(m);
+          if (cost < least) [best, least] = [{ ...it, x: at, y: it.y + off }, cost];
         }
       }
     }
-    for (const a of out.values()) {
-      for (const b of out.values()) {
-        const near = Math.abs(a.y - b.y) < m.pitch * 0.3 && a.depth === b.depth;
-        if (a !== b && near) a.grip = Math.min(a.grip, Math.max(m.phone ? 34 : 48, Math.abs(a.x - b.x)));
+    return best;
+  }
+
+  /** As if nobody had lain anywhere yet: each row by itself, and then every boat a little aside where that frees a number. */
+  private all(board: DepthsBoard, m: Metrics, rows: Rows): Map<string, Berth> {
+    const out = new Map<string, Berth>();
+    for (const who of SIDES) for (const d of DEPTHS) for (const b of this.row(d, who, board, m, rows, out)) out.set(b.id, b);
+    const lie = new Map([...out].map(([id, b]) => [id, lain(b, m, board.light)]));
+    for (let turn = 0; turn < 2; turn++) {
+      for (const b of [...out.values()]) {
+        const me = lie.get(b.id)!, near = [...out.values()].filter((o) => o.id !== b.id && Math.abs(o.depth - b.depth) < 2).map((o) => lie.get(o.id)!), half = b.long / 2, off = b.y - m.band[b.depth];
+        const [lo, hi] = [Math.min(b.x, m.left + half), Math.max(b.x, (b.depth === LOWEST && m.W >= 700 ? m.right - 150 : m.right - (b.who === 'you' ? tip(m) : 0)) - half)];
+        let best = { dx: 0, dy: 0 }, least = Infinity;
+        for (const to of EASES) for (const up of b.depth === 0 ? [0] : [0, -0.12, 0.12]) {
+          const dx = clamp(b.x + to * b.long, lo, hi) - b.x, dy = clamp(off + up * m.pitch, -0.33 * m.pitch, (b.depth === LOWEST ? 0 : 0.33) * m.pitch) - off;
+          const cost = near.reduce((n, o) => n + crowds(me, o, dx, dy), 0) + (Math.abs(dx) + Math.abs(dy)) * 0.3 * plate(m);
+          if (cost < least) [best, least] = [{ dx, dy }, cost];
+        }
+        if (!best.dx && !best.dy) continue;
+        const moved = { ...b, x: b.x + best.dx, y: b.y + best.dy };
+        out.set(b.id, moved);
+        lie.set(b.id, lain(moved, m, board.light));
       }
     }
     return out;
   }
 
-  /** From where to where a side lies at a depth: its own half, and of the other's what its row needs and that one leaves. */
+  /** One side's boats at one depth, bow to stern: each as near to where she wants to lie, or lies, as her neighbours let her. */
+  private row(d: number, who: Who, board: DepthsBoard, m: Metrics, rows: Rows, out: ReadonlyMap<string, Berth>): Berth[] {
+    const ids = rows[d][who];
+    if (!ids.length) return [];
+    const [from, to] = this.reaches(m, d, who, rows, board);
+    const row = ids.map((id) => {
+      const card = board.cards[id], long = lengthOf(card, who) * m.boat, at = out.get(id);
+      return { id, card, long, x: at?.depth === d ? at.x : this.want(id, who, d, long, m, rows, out) * m.W, y: 0 };
+    }).sort((a, b) => a.x - b.x);
+    const half = (i: number) => (row[i - 1].long + row[i].long) / 2;
+    const ends = (row[0].long + row[row.length - 1].long) / 2;
+    const between = row.reduce((sum, _, i) => sum + (i ? half(i) : 0), 0);
+    // Bows and sterns may cross a little; past that the row lies in files, and then it is drawn smaller. At the Surface there is no room for files.
+    const files = (to - from) / (between * TIGHT + ends) > (d ? 0.8 : 0.5) ? 1 : Math.min(3, Math.ceil(row.length / (m.phone ? 2 : 3)));
+    const tuck = files === 1 ? clamp((to - from - ends) / (between || 1), TIGHT, LOOSE) : [0, 0.52, 0.42][files - 1];
+    const gap = (i: number) => half(i) * tuck;
+    const need = between * tuck + ends;
+    const k = Math.min([1, 0.86, 0.76][files - 1], (to - from) / need);
+    // At Crush the last file keeps to the middle line: below it lies the hand.
+    row.forEach((b, i) => { b.y = ((i % files) - (d === LOWEST ? files - 1 : (files - 1) / 2)) * (files === 3 ? 0.31 : 0.46) * m.pitch; });
+    // Each as near to where it wants to lie as its neighbours let it: pushed apart from either end, and the mean of both.
+    const lo = (b: { long: number }) => from + (b.long * k) / 2;
+    const hi = (b: { long: number }) => to - (b.long * k) / 2;
+    const inside = row.map((b) => clamp(b.x, lo(b), hi(b)));
+    const right = [...inside];
+    const left = [...inside];
+    const settle = (x: number[], first: 'up' | 'down') => {
+      const up = () => { for (let i = 1; i < x.length; i++) x[i] = Math.max(x[i], x[i - 1] + gap(i) * k); };
+      const down = () => { for (let i = x.length - 2; i >= 0; i--) x[i] = Math.min(x[i], x[i + 1] - gap(i + 1) * k); };
+      if (first === 'up') { up(); x[x.length - 1] = Math.min(x[x.length - 1], hi(row[row.length - 1])); down(); } else { down(); x[0] = Math.max(x[0], lo(row[0])); up(); }
+    };
+    settle(right, 'up');
+    settle(left, 'down');
+    row.forEach((b, i) => { b.x = (right[i] + left[i]) / 2; });
+    // Neighbours lie a little higher and lower, so that a fleet is seen and not one long hull.
+    if (files === 1 && d) row.forEach((b, i) => { if ([i, i + 1].some((n) => n > 0 && n < row.length && row[n].x - row[n - 1].x < half(n) * k * 1.3)) b.y = ((i % 2) - (d === LOWEST ? 1 : 0.5)) * 0.32 * m.pitch; });
+    return row.map((b) => ({ id: b.id, who, depth: d, ...sized(b.card, who, k, m), x: b.x, y: m.band[d] + (d ? b.y : Math.max(0, b.y)) }));
+  }
+
+  /** From where to where a side lies at a depth. */
+  private reaches(m: Metrics, d: number, who: Who, rows: Rows, board: DepthsBoard): [number, number] {
+    const needs = (side: Who) => rows[d][side].reduce((sum, id) => sum + lengthOf(board.cards[id], side) * m.boat, 0), [from, end] = this.span(m, who, needs('you'), needs('foe'));
+    return [who === 'foe' ? Math.max(from, m.left + tip(m)) : from, d === LOWEST && m.W >= 700 ? Math.min(end, m.right - 150) : who === 'you' ? Math.min(end, m.right - tip(m)) : end]; // at Crush the big button stands there
+  }
+
+  /** Its own half, and of the other's what its row needs and that one leaves. */
   private span(m: Metrics, who: Who, you: number, foe: number): [number, number] {
     const all = m.right - m.left;
     if (!you || !foe) {
@@ -181,7 +273,7 @@ export class Berths {
   }
 
   /** Where a boat lies along the width: where it was, or for a new one the emptiest water of its own half. */
-  private want(id: string, who: Who, depth: number, long: number, m: Metrics, rows: { you: string[]; foe: string[] }[], laid: Map<string, Berth>): number {
+  private want(id: string, who: Who, depth: number, long: number, m: Metrics, rows: Rows, laid: ReadonlyMap<string, Berth>): number {
     const known = this.wants.get(id);
     if (known !== undefined) return known;
     const [from, to] = who === 'you' ? [m.left, m.middle] : [m.middle, m.right];
@@ -211,4 +303,19 @@ export class Berths {
     this.wants.set(id, best / m.W);
     return best / m.W;
   }
+}
+
+type Spot = { x: number; y: number; w: number; h: number };
+/** Where the largest boat fits that touches nothing `taken`, as near to `near` as can be: on its half of the page, under the water. `goes` is how far she moves ahead, in lengths of herself. */
+export function openWater(sea: { w: number; h: number; water: number; taken: Spot[] }, thin: number, near: { x: number; y: number }, goes = 0): { x: number; y: number; w: number } {
+  const AIR = 14, STEP = 10, right = near.x > sea.w / 2;
+  for (let w = Math.min(sea.w * 0.3, 470); w > 40; w *= 0.94) {
+    const h = w / thin; let best = null, far = Infinity;
+    for (let y = sea.water + AIR + h / 2; y <= sea.h - AIR - h / 2; y += STEP) for (let x = right ? sea.w / 2 : w / 2 + AIR; x <= (right ? sea.w - w / 2 : sea.w / 2); x += STEP) {
+      const d = Math.hypot(x - near.x, y - near.y);
+      if (d < far && !sea.taken.some((t) => t.x < x + w / 2 + AIR && t.x + t.w > x - w * (0.5 + goes) - AIR && t.y < y + h / 2 + AIR && t.y + t.h > y - h / 2 - AIR)) { best = { x, y, w }; far = d; }
+    }
+    if (best) return best;
+  }
+  return { x: near.x, y: near.y, w: 0 };
 }

@@ -43,7 +43,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'The cats you may choose sit up and look', at: '2026-12-24T17:34:17Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'A dive’s arrow keeps clear of the numbers', at: '2026-12-24T16:37:46Z' } },
+    news: { said: 'The number over a target is now always true', at: '2026-12-24T18:06:04Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'The curtain of the door opens onto the table', at: '2026-12-24T17:27:00Z' } },
