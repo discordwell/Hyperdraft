@@ -20,7 +20,7 @@ import { harderAt } from "../../rules/siege.ts";
 import type { Difficulty } from "../../rules/types.ts";
 import { DARKER, HOLD, holdsFor, LAST, NEXT, planterOn, QUESTIONS } from "../../wiki/questions.ts";
 import { NEVER } from "../../wiki/shape.ts";
-import { homeOf, nameOf, sheetOf } from "../../wiki/source.ts";
+import { homeOf, sheetOf } from "../../wiki/source.ts";
 import { allowed, ask, type Board, board, end, events, K, type OnBoard, press, stowKey } from "../board.ts";
 import { begin } from "../quick.ts";
 import { arm, caught, hull, meet, nextFight, palms, type Proofs, shot, wound } from "./proof.ts";
@@ -606,7 +606,6 @@ export const PROOFS: Proofs = {
       expect(can).toHaveLength(1);
       const { pull } = KINDS[can[0]!]!;
       expect([caught(s(can[0]!, pull / 2)), caught(s(can[0]!, pull / 2 - 1))]).toEqual([true, false]);
-      expect(QUESTIONS["t:boss"]!.find((q) => q.id === "last-caught")!.a).toContain(`Only if it is ${nameOf(can[0]!)},`);
     },
   },
   "regular-missiles": {

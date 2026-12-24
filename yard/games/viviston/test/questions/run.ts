@@ -53,6 +53,8 @@ const undone = (s: RunState, difficulty: Difficulty, ...pressed: readonly string
   const depth = page.undoDepth();
   return { depth, back: page.undo() && seen() === was };
 };
+/** A fight whose only ship breaks as this turn ends, with a hand on it. */
+const nearly = (kind: string): State => board({ hand: ["palm:9"], deck: DECK, foes: [{ kind, hull: 1 }], on: { a0: "f1" } });
 
 export const PROOFS: Proofs = {
   // ---- how far Undo goes ---------------------------------------------------------------------------------------------------
@@ -62,6 +64,18 @@ export const PROOFS: Proofs = {
       const s = fighting(board({ hand: palms(2), deck: DECK, foes: ["picket"] })), at = (d: Difficulty) => undone(s, d, "f:grab:a0:f1", "f:end");
       expect([at("regular"), at("hard")]).toEqual([{ depth: 2, back: true }, { depth: 0, back: false }]);
       expect(undone(s, "hard", "f:grab:a0:f1"), "what shows nothing new goes back on Hard too").toEqual({ depth: 1, back: true });
+    },
+  },
+  "undo-on-regular": {
+    says: "fact", shows: "A fight won and a run lost go back on Regular and stand on Hard. The great ship at a way out, once broken, stands on both.",
+    run: () => {
+      const both = (s: RunState, ...keys: readonly string[]) => (["regular", "hard"] as const).map((d) => undone(s, d, ...keys));
+      const won = fighting(nearly("picket")), lost = fighting(board({ hand: palms(2), deck: DECK, foes: ["picket"], wounds: { 2: 9 }, blood: 2 })), boss = fighting(nearly("usualChannels"), begun(), "boss", "usualChannels");
+      expect(both(won, "f:end")).toEqual([{ depth: 1, back: true }, { depth: 0, back: false }]);
+      expect(run.ended(go(lost, "f:end"))).toBe("lost");
+      expect(both(lost, "f:end")).toEqual([{ depth: 1, back: true }, { depth: 0, back: false }]);
+      expect(go(boss, "f:end").asks.map((a) => a.ask)).toContain("arm");
+      expect(both(boss, "f:end")).toEqual([{ depth: 0, back: false }, { depth: 0, back: false }]);
     },
   },
   // ---- out of a fight and into the next ----------------------------------------------------------------------------------

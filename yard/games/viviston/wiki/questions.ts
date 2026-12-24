@@ -23,7 +23,6 @@ import { fill } from "../rules/fill.ts";
 import { hitsIn } from "../rules/reckon.ts";
 import { harderAt } from "../rules/siege.ts";
 import type { Difficulty } from "../rules/types.ts";
-import { NEVER } from "./shape.ts";
 import { book, homeOf, nameOf } from "./source.ts";
 import { WHICH_HAND, words } from "./words.ts";
 
@@ -62,7 +61,6 @@ export const DARKER = { foe: "greaser", lights: 20 } as const;
 const blow = Math.round(ship(DARKER.foe, "hit") * hitsIn(book, homeOf(DARKER.foe), "hard"));
 /** The great ships that can stand at the end of the last act. */
 export const LAST: readonly string[] = Object.values(book.groups).filter((g) => g.rank === "boss" && g.act === NUMBERS.acts).map((g) => g.foes[0] as string);
-const canCatch = (id: string): boolean => KINDS[id]!.pull < NEVER;
 /** The lights that one relay mirror lights. */
 export const MIRROR: number = SALVAGE.beacon.does[0].n;
 
@@ -286,7 +284,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "fruit-hand", q: "Can the hand that picked a fruit do anything else this turn?", a: "No, picking it is that hand's act. A container it picked can be thrown next turn, a hand that got grip stays for the next turn too, and one that got blood is spent.", also: ["does picking a fruit use up my hand", "can I throw the container I just picked", "does the hand stay after I pick a fruit"] },
   ],
   "t:boss": [
-    { id: "last-caught", q: "Can I catch the last ship?", a: `Only if it is ${LAST.filter(canCatch).map(nameOf).join(" or ")}, which is caught like any other. Nothing catches ${LAST.filter((id) => !canCatch(id)).map(nameOf).join(" or ")}.`, also: ["is it possible to hold the final boss", "does catching work in the last fight", "how do I stop the last boss from attacking"] },
+    { id: "last-caught", q: "Can I catch the last ship?", a: `That depends on the ship: of the ${word(LAST.length)} that can lie there, one is caught like any other, and nothing catches the other ${word(LAST.length - 1)}.`, also: ["is it possible to hold the final boss", "does catching work in the last fight", "how do I stop the last boss from attacking"] },
   ],
 
   // ---- the lights and the days ------------------------------------------------------------------------------------------
@@ -352,6 +350,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "unseen-boss", q: "Does 'they do nothing on the first turn' work on the ship at the way out, too?", a: "Yes. It waits for your next fight, whichever that is and however many days off.", also: [`does the ${nameOf("logbook").replace(/^A /, "")} work on a boss`, "can I save it for the boss", "does it wear off if I don't fight soon"] },
   ],
   "t:difficulty": [
+    { id: "undo-on-regular", q: "How much further does Undo go on Regular?", a: "As far back as the last boss: over the ends of turns, whole fights, stops and even a lost run. On Hard it stops at the last time you saw something new.", also: ["what is different on Regular", "can I undo a whole fight", "can I undo when I died", "why can't I undo on Hard"] },
     { id: "regular-missiles", q: "On Regular, do missiles I throw back do less, too?", a: `Yes. A missile hurts by the number it came with, and a planter of ${glasshouse} comes with ${planterOn("regular")} on Regular and ${planterOn("hard")} on Hard. Your hands, containers and wrecks do the same on both.`, also: ["is Regular harder in any way", `do planters hurt ${glasshouse} less on Regular`, "does Regular change my own damage"] },
   ],
   "t:undo": [
