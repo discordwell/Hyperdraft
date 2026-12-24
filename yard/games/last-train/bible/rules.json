@@ -35,7 +35,7 @@
     {
       "id": "train.leaves",
       "by": "train",
-      "text": "A carriage is destroyed when it leaves your train, whichever way it went: hit, burned up, hooked, pulled off by a foe, or uncoupled. Its card goes to your discard pile and comes round again, unless a card put it in your hand or the hook holds it.",
+      "text": "A carriage is destroyed when it leaves your train, whichever way it went: hit, burned up, hooked, pulled off by a foe, or uncoupled. Its card goes to your discard pile and comes round again, unless it burned up, a card put it in your hand, or the hook holds it.",
       "kind": "pile",
       "examples": [
         "loose-comes-round",
@@ -141,7 +141,7 @@
     {
       "id": "train.alight",
       "by": "train",
-      "text": "An alight carriage activates twice in each pass, and the second is a repeat. As your next turn ends it burns up: it is destroyed, and every foe takes 3 damage. Setting it alight again changes nothing.",
+      "text": "An alight carriage activates twice in each pass, and the second is a repeat. As your next turn ends it burns up: it is destroyed and deals 3 damage to every foe, and its card comes back to your hand as the turn after starts. Setting it alight again changes nothing.",
       "kind": "exact",
       "examples": [
         "alight-twice"
@@ -330,7 +330,7 @@
       ]
     },
     {
-      "id": "ash.pan",
+      "id": "ash.shuffle",
       "by": "ash",
       "text": "When you shuffle your discard pile into your draw pile, every Cinder in your ash pan goes in with it. With no discard pile there is no shuffle, and they stay in the pan.",
       "kind": "pile",
@@ -481,7 +481,7 @@
       "text": "A highball's Cinders, one for every carriage that ran in it, drop into the ash pan, and the next hand is real cards. They go into the draw pile when the discard pile is shuffled into it. What uses Cinders takes the hand's first, then the pan's. A Cinder in the hand as the turn ends burns away and costs 2 health before the foes act. Cinders are gone when the fight ends.",
       "rules": [
         "ash.throw",
-        "ash.pan",
+        "ash.shuffle",
         "ash.hand",
         "ash.burn",
         "ash.gone"

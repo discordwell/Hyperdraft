@@ -56,10 +56,11 @@ import { LAYS_MS, PLATE_FALLS_MS, PLATE_STAYS_MS } from "./blow.ts";
 import { paceOf } from "./going.ts";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
 import { withCount } from "./train-said.tsx";
-import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, goneAt, meantAt, neverActs, nowHitRect, shownAhead, strikesFirst, sightOn, sightX, workLine, workOf } from "./ahead.tsx";
+import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, aheadObs, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, givesOver, goneAt, meantAt, neverActs, nowHitRect, shownAhead, strikesFirst, sightOn, sightX, workLine, workOf } from "./ahead.tsx";
 import { aspectOf, hasOwnCar } from "./art.tsx";
 import { Purse } from "./clopper.tsx";
-import { BAR_LAYER, DAYS, FittingsHeld, cornerOf } from "./chart.tsx";
+import { BAR_LAYER, DAYS, FittingsHeld } from "./chart.tsx";
+import { CLAIMED_GREY, ClaimedBy, ClaimedCar, claimsOf, hatRect } from "./claimed.tsx";
 import { StruckSigns, TORN, movedOff, struckOf } from "./struck.tsx";
 import { over as sceneOver } from "./pages.tsx";
 import type { LeverPlace } from "./layout.tsx";
@@ -72,7 +73,7 @@ import { PlusAlone } from "./plus.tsx";
 import type { LaidPlace } from "./laid.tsx";
 import { LumpGhost, LumpPlaces, liftLump, lumpKey, lumpOf, useLumpDragged } from "./fling.tsx";
 import type { AshPanProps } from "./pan.tsx";
-import { AshPan, PAN, usePanAir } from "./pan.tsx";
+import { AshPan, PAN, tipped, usePanAir } from "./pan.tsx";
 import { LaidGhost, laidHeld as laidOver, liftLaid, useLaidHeld } from "./laid.tsx";
 import type { NotchFace } from "./lever.tsx";
 import { BILL } from "./road.tsx";
@@ -95,11 +96,11 @@ import type { Points } from "./taught.tsx";
 import { PLAYS_BY, Ticket, useHurry, useTaught } from "./taught.tsx";
 import { pullsByKey, takesNone } from "./touch.ts";
 import type { SignName } from "./foe-signs.ts";
-import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, IDLE_LINE, LEVER_REMINDER, PAN_LINE, SIGHT_LESSON, SIGHT_LINE, burnsLine, highballLine, throwsLine, wideLine } from "./words.tsx";
+import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, IDLE_LINE, PAN_LINE, PAN_TIPS, SIGHT_LESSON, SIGHT_LINE, burnsLine, fellsLine, givesLine, highballLine, throwsLine, wideLine } from "./words.tsx";
 import { CONTROL, DROP, FIG, VALUE, ZONE, faceOf, pageObs, paintToken, troubleOf } from "./shape.tsx";
 import type { FlatcarCards, HandCard as HeldCard, Holds, TrainCard } from "./table.tsx";
 import type { PhoneTrainLayout } from "./phone/fight.tsx";
-import { PAN_LUMP, aimsOf, badgeOf, becomes, carsNumbered, deadCar, encounterOf, endsOf, enemyPlate, flatcarCards, foesOf, heroPlate, holdsFor, hookedBy, hookedLine, intentOf, laysOf, layoutOfModel, placesOf, playsOf, presentedHand, stageAim, stageDrop, takenBy, waysOf } from "./table.tsx";
+import { PAN_LUMP, aimsOf, badgeOf, becomes, carsNumbered, deadCar, encounterOf, endsOf, enemyPlate, fellsOf, flatcarCards, foesOf, heroPlate, holdsFor, hookedBy, hookedLine, intentOf, laysOf, layoutOfModel, placesOf, playsOf, presentedHand, stageAim, stageDrop, takenBy, waysOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -454,7 +455,7 @@ function ChipNumber(props: { readonly flatcar: number; readonly size: number; re
 }
 
 /** A card's small face over its car: its picture framed in its paint, its flatcar's number, the ring of the next to fire. `number`: what the number says. */
-function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard; readonly flatcar: number; readonly zone: string; readonly rect: Rect; readonly next: boolean; readonly marked: boolean; readonly torn?: boolean; readonly says?: Says | null; readonly held?: HeldBack | null }) {
+function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard; readonly flatcar: number; readonly zone: string; readonly rect: Rect; readonly next: boolean; readonly marked: boolean; readonly torn?: boolean; readonly says?: Says | null; readonly held?: HeldBack | null; readonly claimed?: boolean }) {
   const { rect, card } = props;
   const n = Math.max(NUMBER.least, Math.min(NUMBER.most, Math.round(rect.h * NUMBER.share)));
   return (
@@ -476,7 +477,7 @@ function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard;
       }}
     >
       {(props.torn === true ? [TORN.left, TORN.right] : [{}]).map((half, i) => (
-        <span key={i} data-torn={props.torn === true ? card.uid : undefined} aria-hidden={i > 0 ? true : undefined} style={{ position: "absolute", inset: 0, boxSizing: "border-box", borderRadius: 4, overflow: "hidden", background: "var(--plate)", border: `2px ${props.marked ? "dashed" : "solid"} ${card.paint === null ? "var(--line)" : paintToken(card.paint)}`, ...half }}>
+        <span key={i} data-torn={props.torn === true ? card.uid : undefined} aria-hidden={i > 0 ? true : undefined} style={{ position: "absolute", inset: 0, boxSizing: "border-box", borderRadius: 4, overflow: "hidden", background: "var(--plate)", border: `2px ${props.marked ? "dashed" : "solid"} ${card.paint === null ? "var(--line)" : paintToken(card.paint)}`, ...half, ...(props.claimed === true ? { filter: CLAIMED_GREY } : {}) }}>
           {card.kind !== null && <Art artKey={`card/${card.kind}`} w={rect.w} h={rect.h} fit="cover" alt={i > 0 ? "" : card.name} />}
         </span>
       ))}
@@ -538,13 +539,13 @@ function CarriageSaid(props: { readonly flatcar: number; readonly rect: Rect; re
 }
 
 /** A card coupled on its flatcar: its small face over its car, its name and what its car does as its tooltip. */
-function CoupledChip(props: { readonly count: TrainCount | undefined; readonly f: FlatcarCards; readonly card: TrainCard; readonly rect: Rect; readonly words: TipWords; readonly torn: boolean; readonly held: HeldBack | null; readonly marks: ReactNode; readonly onRest: (on: boolean) => void }) {
+function CoupledChip(props: { readonly count: TrainCount | undefined; readonly f: FlatcarCards; readonly card: TrainCard; readonly rect: Rect; readonly words: TipWords; readonly torn: boolean; readonly held: HeldBack | null; readonly claimed: boolean; readonly marks: ReactNode; readonly onRest: (on: boolean) => void }) {
   const { f, card } = props;
   const tip = useTip(props.words, { focusable: false });
   return (
     <Rests onRest={props.onRest}>
       <span {...tip} style={{ ...at(props.rect), zIndex: "var(--z-live)" }}>
-        <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.car(f.flatcar)} rect={props.rect} next={f.next} marked={false} torn={props.torn} held={props.held} number={withCount(props.words, props.count)} />
+        <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.car(f.flatcar)} rect={props.rect} next={f.next} marked={false} torn={props.torn} held={props.held} claimed={props.claimed} number={withCount(props.words, props.count)} />
         {props.marks}
       </span>
     </Rests>
@@ -566,7 +567,7 @@ export function markedLine(flatcar: number, does: string, kind: InputKind = "mou
 const COMES_DOWN = "@keyframes lt-comes-down { from { transform: translateY(-34px) scale(2.1) rotate(-4deg); opacity: .8 } to { transform: none; opacity: 1 } }";
 
 /** A card laid on its flatcar, to couple as the turn ends: its small face, which takes it back to the hand when pressed and moves it when dragged (laid.tsx). */
-function MarkedChip(props: { readonly count: TrainCount | undefined; readonly f: FlatcarCards; readonly card: TrainCard & { readonly lift: ActionKey | null; readonly stays: boolean }; readonly rect: Rect; readonly work: string; readonly torn: boolean; readonly held: HeldBack | null; readonly marks: ReactNode; readonly places: readonly LaidPlace[]; readonly aloft: boolean; readonly onRest: (on: boolean) => void }) {
+function MarkedChip(props: { readonly count: TrainCount | undefined; readonly f: FlatcarCards; readonly card: TrainCard & { readonly lift: ActionKey | null; readonly stays: boolean }; readonly rect: Rect; readonly work: string; readonly torn: boolean; readonly held: HeldBack | null; readonly claimed: boolean; readonly marks: ReactNode; readonly places: readonly LaidPlace[]; readonly aloft: boolean; readonly onRest: (on: boolean) => void }) {
   const { f, card } = props;
   const store = useStore();
   const lift = (e: Press): void => {
@@ -581,7 +582,7 @@ function MarkedChip(props: { readonly count: TrainCount | undefined; readonly f:
         <ActionButton actionKey={card.lift} tip={tip} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, border: "none", background: "transparent", zIndex: "var(--z-live)", touchAction: "none", ...(props.aloft ? { opacity: 0.35 } : {}) }}>
           {ms > 0 && <style>{COMES_DOWN}</style>}
           <span style={{ display: "block", ...(ms > 0 ? { animation: `lt-comes-down ${ms}ms cubic-bezier(.6, 0, .9, .5)`, transformOrigin: "50% 100%" } : {}) }}>
-            <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={props.rect} next={f.next} marked torn={props.torn} says={liftSays(card.uid, card.lift)} held={props.held} number={withCount(words, props.count)} />
+            <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={props.rect} next={f.next} marked torn={props.torn} says={liftSays(card.uid, card.lift)} held={props.held} claimed={props.claimed} number={withCount(words, props.count)} />
             {props.marks}
           </span>
         </ActionButton>
@@ -685,16 +686,25 @@ function TrainCount(props: { readonly glyph: string; readonly n: number; readonl
 
 // ---- the ends of the turn ------------------------------------------------------------------------------------------
 
-/** What each notch of the lever shows and does now: its key while it can be pulled, its price by the rules, why it can't be, and what the boiler burns Daisy for there. */
-function notchesOf(fight: FightObs | null, ends: ReturnType<typeof endsOf>, live: boolean): Readonly<Record<Notch, NotchFace>> {
+/**
+ * What each notch of the lever shows and does now: its key while it can be pulled, its price by the rules, why it can't be,
+ * what the boiler burns Daisy for there, and off `ahead`, the fight the plates' numbers are read off, what the pull adds to
+ * the turn only ended, who falls by it and how many carriages it sets alight.
+ */
+function notchesOf(fight: FightObs | null, ahead: FightObs | null, foes: readonly { readonly uid: number; readonly kind: string }[], ends: ReturnType<typeof endsOf>, live: boolean): Readonly<Record<Notch, NotchFace>> {
   const burns = (n: Notch): number => fight?.[n]?.daisy.boiler ?? 0;
   const makes = fight?.makes ?? { passes: 1, alight: 2, turns: 1 };
   const pull = (n: "highball" | "wide", name: string, does: string, hotkey: string): NotchFace => {
     const p = fight?.pulls[n] ?? { energy: 0, cinders: 0, why: null };
-    return { key: live ? ends[n] : null, energy: p.energy, cinders: p.cinders, why: p.why, burns: burns(n), title: `${name}: ${p.energy === 0 ? "no" : p.energy} energy`, line: p.why === ALIGHT_ALREADY ? "" : `${does}${throwsLine(p.cinders)}${burnsLine(burns(n))}`, hotkey };
+    const [end, would] = [ahead?.end ?? null, ahead?.pulls[n].would ?? null];
+    const gives = end === null ? [] : givesOver(end, would);
+    const fells = fellsOf(would, foes);
+    const adds = gives.length === 0 ? "" : `${givesLine(gives)}${fellsLine(fells)}\n`;
+    return { key: live ? ends[n] : null, energy: p.energy, cinders: p.cinders, why: p.why, burns: burns(n), gives, fells, lights: end === null ? 0 : (would?.lit ?? 0), title: `${name}: ${p.energy === 0 ? "no" : p.energy} energy`, line: p.why === ALIGHT_ALREADY ? "" : `${adds}${does}${throwsLine(p.cinders)}${burnsLine(burns(n))}`, hotkey };
   };
+  const fells = fellsOf(ahead?.end ?? null, foes);
   return {
-    end: { key: live ? ends.endTurn : null, energy: 0, cinders: 0, why: null, burns: burns("end"), title: "End turn", line: `${END_TURN_LINE}${burnsLine(burns("end"))}`, hotkey: "E" },
+    end: { key: live ? ends.endTurn : null, energy: 0, cinders: 0, why: null, burns: burns("end"), gives: [], fells, lights: 0, title: "End turn", line: `${fells.length === 0 ? "" : `${fellsLine(fells).trim()}\n`}${END_TURN_LINE}${burnsLine(burns("end"))}`, hotkey: "E" },
     highball: pull("highball", "Highball", highballLine(makes.passes), "H"),
     wide: pull("wide", "Wide open", wideLine(makes), "W"),
   };
@@ -862,7 +872,7 @@ export function Fight(props: Props) {
   const turn = shownAhead(m, rests, heldOver);
   /** What the card held does at once, where it is held over a foe or the ground. */
   const now = heldPlay !== null && turn !== null && "now" in turn ? (turn as PlayAhead).now : null;
-  const notches = notchesOf(fight, ends, onNewestTurn(m));
+  const notches = notchesOf(fight, aheadObs(m)?.fight ?? null, enc.enemies.map((e) => ({ uid: e.uid as unknown as number, kind: String(e.enemy) })), ends, onNewestTurn(m));
   const waiting = atRest(m);
   const heldCard = held.hand.find((h) => h.uid === heldUid);
   // Regression (looked at, 2026-12-23): a card of cost 0 held over a carriage left the gauge as it was, and took 1 as it was laid.
@@ -1009,12 +1019,16 @@ export function Fight(props: Props) {
     return rect === null ? null : <PlaceMark rect={rect} lit={lit} ground={place === TABLE} form={phone === null ? "desk" : "phone"} />;
   };
   const alightNow = (f: FlatcarCards): boolean => f.marked === null && f.coupled?.alight != null;
+  /** The carriages foes will climb onto as this turn ends; not while a turn plays, nor before the one that falls stands there. */
+  const claims = claimsOf(m.shell.busy ? null : turn, [...foes.values()].filter((e) => stands(e.uid as unknown as number)));
+  /** What a carriage does this turn, after who climbs onto it. */
+  const worksAt = (flatcar: number, card: number): string => `${claims.has(flatcar) ? `\n${claims.get(flatcar)!.words.line}` : ""}${turn === null ? "" : workLine(turn.cars, card, nameOfFoe)}`;
   /** What each coupled carriage says of itself, on its small card and on the carriage. */
   const coupled = new Map(
     cars.flatMap((f) =>
       f.coupled === null
         ? []
-        : [[f.flatcar, coupledWords({ flatcar: f.flatcar, card: f.coupled, boarder: boarders.get(f.flatcar) ?? null, held: f.marked === null ? heldBy(f) : null, work: turn === null ? "" : workLine(turn.cars, f.coupled.uid, nameOfFoe) })] as const],
+        : [[f.flatcar, coupledWords({ flatcar: f.flatcar, card: f.coupled, boarder: boarders.get(f.flatcar) ?? null, held: f.marked === null ? heldBy(f) : null, work: worksAt(f.flatcar, f.coupled.uid) })] as const],
     ),
   );
   // On a desk, what the lever's words would stand over: the hand and UNDO. Regression (played, 2026-12-22): END TURN's
@@ -1070,12 +1084,12 @@ export function Fight(props: Props) {
           </>
         }
         variant={run.tuning?.name ?? null}
-        corner={cornerOf(m)}
       />
       {v !== null && <NameBoard key={run.day} m={m} enc={enc} day={run.day} opens={v.turn === 0} at={{ left: -(box.bleed?.left ?? 0), right: box.size.w + (box.bleed?.right ?? 0), clear: Math.min(box.size.w, ...l.foes.flatMap((f) => [f.box.x, f.plate.x])), top: l.rail, foot: l.bandTop }} phone={phone !== null} onGone={() => setNamed(run.day)} />}
       <div data-aim="stage" aria-hidden="true" style={{ ...at(stageAim(l)), pointerEvents: "none" }} />
       {aim === null && choice === null && <StageWords l={l} foe={(uid) => foes.get(uid)} plateOf={plateOf} aimed={phone === null && aims.size > 0 ? sighted : null} count={o.count} />}
       {aim === null && choice === null && cars.map((f) => (f.coupled === null || f.marked !== null ? null : <CarriageSaid key={f.flatcar} flatcar={f.flatcar} rect={l.cars[f.flatcar - 1]!.box} words={coupled.get(f.flatcar)!} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />))}
+      {[...claims.keys()].map((n) => (l.cars[n - 1] === undefined ? null : <ClaimedCar key={n} flatcar={n} car={l.cars[n - 1]!} />))}
       {l.foes.map((f) => {
         const [e, key] = [foes.get(f.uid), aims.get(f.uid)];
         return e === undefined || key === undefined ? null : <AimSight key={f.uid} foe={e} line={plateOf(e, f.place).tip} actionKey={key} rect={phone === null ? f.box : pressed(f.box)} pointer={() => pointer.current} onRest={resting({ on: "foe", uid: f.uid, sight: true })} onAim={() => taught.tell("sight")} />;
@@ -1146,29 +1160,39 @@ export function Fight(props: Props) {
         const top = f.marked ?? f.coupled;
         const gone = goneFrom(f);
         const alight = alightNow(f);
+        const claim = claims.get(f.flatcar);
+        const raised = f.coupled !== null && f.marked !== null ? { ...spot.chip, y: Math.max(l.bar.h + 2, spot.chip.y - spot.chip.h - NUMBER.over - 4) } : spot.chip;
+        const hatAt = claim === undefined ? null : hatRect(claim, raised, l.bar.h, (f.coupled?.cows ?? 0) > 0 ? 12 : 0);
+        const hat = hatAt === null ? null : <ClaimedBy flatcar={f.flatcar} claim={claim!} rect={{ ...hatAt, x: hatAt.x - raised.x, y: hatAt.y - raised.y }} />;
+        /** What the carriage does stands over its small card, and over a hat on that. */
+        const workGap = phone !== null || hatAt === null ? 10 : Math.max(10, raised.y - hatAt.y + 4);
         const marks = (
           <>
-            {gone !== null && <GoneMark at={gone} now={alight} times={fight?.makes?.alight ?? 2} chip={spot.chip} />}
+            {gone !== null && <GoneMark gone={gone} now={alight} times={fight?.makes?.alight ?? 2} chip={spot.chip} />}
+            {hat}
             <CowsMark n={f.coupled?.cows ?? 0} herd={f.coupled?.herd ?? 0} />
           </>
         );
-        const raised = f.coupled !== null && f.marked !== null ? { ...spot.chip, y: Math.max(l.bar.h + 2, spot.chip.y - spot.chip.h - NUMBER.over - 4) } : spot.chip;
         return (
           <div key={f.flatcar} style={trainIn}>
             {/* On a phone a finger's size at least about its middle: ten flatcars at 750 by 340 stood 43.5 wide, 43 tall at 712 by 300 (last-train-phone verify r1). */}
             {f.coupled === null && f.marked === null && aim === null && <FreeFlatcar flatcar={f.flatcar} rect={phone === null ? spot.drop : pressed(spot.drop)} count={o.count} />}
             {f.coupled !== null && f.coupled.kind !== null && !hasOwnCar(f.coupled.kind) && <CarLoad flatcar={f.flatcar} card={f.coupled} car={spot.box} />}
+            {/* Where a card that burned up on it comes back from (beats.tsx), with nothing on it any more. */}
+            <span data-zone={ZONE.car(f.flatcar)} aria-hidden="true" style={{ ...at(spot.chip), pointerEvents: "none" }} />
             {/* The carriage pointed at: its words stand clear of its small card and of what it does over that. */}
             {phone === null && top !== null && rest?.on === "carriage" && rest.flatcar === f.flatcar && <span data-tip-clear="" aria-hidden="true" style={{ ...at(raised), pointerEvents: "none" }} />}
             {f.coupled !== null && f.coupled.sits !== null && <SitsOut flatcar={f.flatcar} rect={spot.box} />}
-            {f.coupled !== null && <CoupledChip count={o.count} f={f} card={f.coupled} rect={spot.chip} words={coupled.get(f.flatcar)!} torn={loses.has(f.coupled.uid)} held={f.marked === null ? heldBy(f) : null} marks={f.marked === null ? marks : null} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
+            {f.coupled !== null && <CoupledChip count={o.count} f={f} card={f.coupled} rect={spot.chip} words={coupled.get(f.flatcar)!} torn={loses.has(f.coupled.uid)} held={f.marked === null ? heldBy(f) : null} claimed={claim !== undefined && f.marked === null} marks={f.marked === null ? marks : null} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
             {f.coupled === null && f.marked === null && lostNow.get(f.flatcar) !== undefined && <LostCar lost={lostNow.get(f.flatcar)!} card={cardName(lostNow.get(f.flatcar)!.card)} onHook={hook.includes(cardName(lostNow.get(f.flatcar)!.card))} rect={spot.chip} />}
-            {f.marked !== null && <MarkedChip count={o.count} f={f} card={f.marked} rect={raised} work={turn === null ? "" : workLine(turn.cars, f.marked.uid, nameOfFoe)} marks={marks} torn={loses.has(f.marked.uid)} held={heldBy(f)} places={laidPlaces} aloft={laidHeld?.card === f.marked.uid} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
+            {f.marked !== null && <MarkedChip count={o.count} f={f} card={f.marked} rect={raised} work={worksAt(f.flatcar, f.marked.uid)} marks={marks} torn={loses.has(f.marked.uid)} held={heldBy(f)} claimed={claim !== undefined} places={laidPlaces} aloft={laidHeld?.card === f.marked.uid} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
+            {/* A card held over a free carriage is not on it yet, and the hat is where it will be. */}
+            {top === null && hat !== null && <span style={{ ...at(raised), pointerEvents: "none", zIndex: "var(--z-live)" }}>{hat}</span>}
             {laidHeld !== null && f.coupled === null && f.marked === null && (laidHeld.to.to !== "carriage" || laidHeld.to.flatcar === f.flatcar) && <span data-laid-mark="" style={{ position: "relative", zIndex: "calc(var(--z-live) + 1)" }}>{markFor(DROP.flatcar(f.flatcar), laidHeld.to.to === "carriage")}</span>}
             {alight && <PlainFire car={spot.box} />}
             <StruckSigns signs={struckAt.filter((s) => s.flatcar === f.flatcar)} car={spot.box} card={phone !== null && spot.chip.y > l.rail ? spot.chip : null} u={phone === null ? 1 : PHONE.u} />
-            {turn !== null && top !== null && (details || heldAt === f.flatcar || (rest?.on === "carriage" && rest.flatcar === f.flatcar)) && <CarriageWork chips={workOf(turn.cars, heldAt === f.flatcar ? heldUid! : top.uid)} over={raised} gap={10} under={phone !== null} held={heldAt === f.flatcar} />}
-            {turn !== null && top === null && heldAt === f.flatcar && <CarriageWork chips={workOf(turn.cars, heldUid!)} over={raised} gap={10} under={phone !== null} held />}
+            {turn !== null && top !== null && (details || heldAt === f.flatcar || (rest?.on === "carriage" && rest.flatcar === f.flatcar)) && <CarriageWork chips={workOf(turn.cars, heldAt === f.flatcar ? heldUid! : top.uid)} over={raised} gap={workGap} under={phone !== null} held={heldAt === f.flatcar} />}
+            {turn !== null && top === null && heldAt === f.flatcar && <CarriageWork chips={workOf(turn.cars, heldUid!)} over={raised} gap={workGap} under={phone !== null} held />}
           </div>
         );
       })}
@@ -1203,7 +1227,7 @@ export function Fight(props: Props) {
           <Pan {...panShown} />
           <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
             <DrawPile n={held.draw} />
-            {turn !== null && <NextTurn of="draw" n={turn.next.draw} />}
+            {turn !== null && <NextTurn of="draw" n={turn.next.draw} back={turn.next.back} />}
             <Counter glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
           </span>
         </div>
@@ -1247,12 +1271,11 @@ export function Fight(props: Props) {
         still={levelOf(m.shell.settings.motion) === "off"}
         knocks={knocks}
         kind={kind}
-        says={{ highball: fight?.pulls.highball.energy ?? 1, rides: cars.some((f) => f.marked !== null) }}
+        rides={cars.some((f) => f.marked !== null)}
         held={heldUid === null ? null : places.map((p) => p.rect)}
         onSkip={() => send({ kind: "local", msg: { t: "lesson", to: "skip" } })}
         onAgain={() => send({ kind: "turnBack" })}
       />
-      {lesson === null && !taught.off && phone === null && choice === null && lever.hub.x - 201 * lever.k - handTo >= REMINDER.w + 2 * REMINDER.gap && <Reminder right={box.size.w - (lever.hub.x - 201 * lever.k) + REMINDER.gap} bottom={34} />}
       {phone === null && now !== null && <NowBlock gained={now.block.gained} plate={l.hero.plate} />}
       {working !== null && <Comes place={working} />}
       <WorkLines lines={lines} w={box.size.w} h={box.size.h} />
@@ -1326,7 +1349,7 @@ function Pan(props: PanShown) {
   const labels = useSnap().shell.settings.labels;
   const phone = useForm() === "phone";
   const can = lump.lump.spots.length > 0;
-  const tip = useTip({ title: "Ash pan", line: can ? `${PAN_LINE}\n${FLING_LINE}` : PAN_LINE });
+  const tip = useTip({ title: "Ash pan", line: [PAN_LINE, ...(tipped(props) ? [PAN_TIPS] : []), ...(can ? [FLING_LINE] : [])].join("\n") });
   const { box } = PAN[phone ? "phone" : "desk"];
   const k = labels ? NAMED_PAN : 1;
   return (
@@ -1467,18 +1490,6 @@ function AimSight(props: { readonly foe: EnemyView; readonly line: string; reado
   );
 }
 
-/** The two notches past End turn in a few words, left of the grip, once the lesson is over. */
-const REMINDER = { w: 178, gap: 14 } as const;
-function Reminder(props: { readonly right: number; readonly bottom: number }) {
-  return (
-    <span data-lever-reminder="" data-words="line" style={{ position: "absolute", right: props.right, bottom: props.bottom, width: REMINDER.w, textAlign: "right", fontSize: 15.5, lineHeight: 1.35, color: "var(--paper)", opacity: 0.8, pointerEvents: "none" }}>
-      {LEVER_REMINDER.map((x) => (
-        <span key={x} style={{ display: "block" }}>{x}</span>
-      ))}
-    </span>
-  );
-}
-
 /** Where Daisy's health after the turn is written on her plate: at its right, under the bar on a desk, on its row on a phone. */
 const afterRect = (row: Rect): Rect => ({ x: row.x + row.w - 46, y: row.y + 3, w: 42, h: row.h - 6 });
 
@@ -1577,7 +1588,7 @@ function PhoneParts(props: {
       <PhoneBandGround l={l} />
       <GroundCount r={p.piles[0]}>
         <DrawPile style={PILE_FILL} n={held.draw} />
-        {props.next !== null && <NextTurn of="draw" n={props.next.draw} corner />}
+        {props.next !== null && <NextTurn of="draw" n={props.next.draw} back={props.next.back} corner />}
       </GroundCount>
       <GroundCount r={p.piles[1]}>
         <Counter style={PILE_FILL} glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />

@@ -10,6 +10,7 @@
 // Nothing here waits, so a press at any moment goes on and the movement ends under it.
 //
 //   useGoings(model, box, bar)   the bar of every page between fights (chart.tsx `TrainBar`): what its numbers show now
+//   useShown(model, has)         the same numbers for what stands beside that bar (chart.tsx `RunCorner`)
 //
 // With the motion off, at Instant and on a page that stands still for a picture nothing moves and every number is there.
 
@@ -33,7 +34,7 @@ import { OFF_CARS, RIDER_TALL, SUNK, drawnTrain } from "./road.tsx";
 import { INK } from "./skin.tsx";
 import { stopOf } from "./stopnow.ts";
 import type { LtObs, Model, RunTrain } from "./shape.tsx";
-import { ART, FIG, VALUE, ZONE, atStation, keptDeck, pageObs } from "./shape.tsx";
+import { ART, FIG, VALUE, ZONE, atStation, cameBy, keptDeck, pageObs } from "./shape.tsx";
 
 /** How long each takes, in ms at Normal. */
 export const GOES = {
@@ -116,7 +117,7 @@ export function staysFor(was: LtObs, now: LtObs): number {
 }
 
 /** Whether the page the last step left stands still before the chart comes in its place. */
-export const stoodStill = (m: Model): boolean => m.before !== undefined && pageObs(m) !== null && paceOf(m.shell) > 0 && staysFor(m.before, pageObs(m)!) > 0;
+export const stoodStill = (m: Model): boolean => cameBy(m) !== undefined && pageObs(m) !== null && paceOf(m.shell) > 0 && staysFor(cameBy(m)!, pageObs(m)!) > 0;
 
 // ---- the bar's numbers ------------------------------------------------------------------------------------------------
 
@@ -178,7 +179,7 @@ export function shownNow(m: Model, has: BarNumbers, pace = paceOf(m.shell), cloc
     if (page !== null) showed = { page, hp: n.hp };
     return { n, runs };
   };
-  const step = m.before;
+  const step = cameBy(m);
   if (page === null || step === undefined || step === page || step.inner.run.act !== page.inner.run.act) return shows(now, false);
   if (running?.step !== step) {
     // A fight's pay is counted from the health she won it with, not from what she had as its last turn began.
@@ -591,7 +592,7 @@ function useGivesWay(over: RefObject<HTMLElement | null>, how: (copy: HTMLElemen
     return () => {
       const m = store.getSnapshot().model as unknown as Model;
       const [app, pace] = [appOf(), paceOf(m.shell)];
-      if (el === null || app === null || pace === 0) return;
+      if (el === null || app === null || pace === 0 || m.back === true) return;
       const { box } = held(el, app);
       box.style.zIndex = "calc(var(--z-flight) - 1)";
       box.style.overflow = "hidden";
@@ -646,7 +647,7 @@ export function usePutBack(bench: RefObject<HTMLElement | null>): void {
     return () => {
       const m = store.getSnapshot().model as unknown as Model;
       const [app, pace, now, deck] = [appOf(), paceOf(m.shell), pageObs(m), valueAt(VALUE.deck)];
-      if (el === null || app === null || pace === 0 || now === null || deck === null || kindOf(m) !== "stop") return;
+      if (el === null || app === null || pace === 0 || now === null || deck === null || kindOf(m) !== "stop" || m.back === true) return;
       const lost = m.before === undefined ? [] : gaveBy(m.before.inner, now.inner).lost;
       const to = standsAt(deck, app);
       const cards = [...el.querySelectorAll<HTMLElement>("[data-from-deck]")].filter((x) => {
@@ -825,20 +826,26 @@ function paysSooner(ms: number): void {
   if (running !== null) running = { ...running, begun: running.begun - ms };
 }
 
-/**
- * The numbers the bar of a page between fights shows now. `bar`: what the bar is drawn in. `up`: how
- * far a won fight's train goes up on its reward's page.
- */
-export function useGoings(m: Model, box: DesignBox | null, bar: RefObject<HTMLElement | null>, now: BarNumbers, up: number): BarNumbers {
-  const store = useStore();
+/** The numbers a page between fights shows now, drawn again for as long as one of them runs. */
+export function useShown(m: Model, now: BarNumbers): BarNumbers {
   const [, again] = useReducer((n: number) => n + 1, 0);
-  const page = pageObs(m);
   const { n, runs } = shownNow(m, now);
   useLayoutEffect(() => {
     if (!runs) return;
     const at = requestAnimationFrame(again);
     return () => cancelAnimationFrame(at);
   });
+  return n;
+}
+
+/**
+ * The numbers the bar of a page between fights shows now. `bar`: what the bar is drawn in. `up`: how
+ * far a won fight's train goes up on its reward's page.
+ */
+export function useGoings(m: Model, box: DesignBox | null, bar: RefObject<HTMLElement | null>, now: BarNumbers, up: number): BarNumbers {
+  const store = useStore();
+  const page = pageObs(m);
+  const n = useShown(m, now);
   const seen = useMemo(() => ({ model: m }), []);
   seen.model = m;
   useLayoutEffect(
@@ -846,7 +853,7 @@ export function useGoings(m: Model, box: DesignBox | null, bar: RefObject<HTMLEl
       store.subscribe(() => {
         const next = store.getSnapshot().model as unknown as Model;
         const [a, b] = [pageObs(seen.model), pageObs(next)];
-        if (a === null || b === null || a === b || lifted?.to === b || bar.current === null || paceOf(next.shell) === 0) return;
+        if (a === null || b === null || a === b || lifted?.to === b || bar.current === null || paceOf(next.shell) === 0 || next.back === true) return;
         lifted = lift(bar.current, seen.model, next, store.lastStep()?.key ?? null);
       }),
     [store],
@@ -862,7 +869,7 @@ export function useGoings(m: Model, box: DesignBox | null, bar: RefObject<HTMLEl
       return;
     }
     // A fight just won: what it paid comes from where its last foe fell.
-    const step = m.before;
+    const step = cameBy(m);
     if (m.land === undefined || step === undefined || step === paid || step.inner.screen.view !== "encounter" || page.inner.screen.view !== "reward") return;
     paid = step;
     const app = appOf();
@@ -895,7 +902,7 @@ export function useUnfolds(board: RefObject<HTMLElement | null>, from: Spot, key
   useLayoutEffect(() => {
     const { model, shell } = store.getSnapshot() as unknown as { readonly model: Model; readonly shell: Pick<ShellState, "settings"> };
     const pace = paceOf(shell);
-    if (board.current === null || pace === 0 || model.before === undefined) return;
+    if (board.current === null || pace === 0 || cameBy(model) === undefined) return;
     board.current.animate([{ transformOrigin: `${from.x}px ${from.y}px`, scale: 0.2, opacity: 0 }, { opacity: 1, offset: 0.4 }, { transformOrigin: `${from.x}px ${from.y}px`, scale: 1, opacity: 1 }], { duration: GOES.unfolds * pace, easing: "cubic-bezier(.2, .9, .3, 1.15)" });
   }, [key]);
 }
@@ -977,8 +984,9 @@ export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: str
     const el = page.current;
     const pace = paceOf(m.shell);
     seenFrom(performance.now());
-    if (el === null || pace === 0 || m.before === undefined || m.before === pageObs(m)) return;
-    const was = m.before.inner.screen.view;
+    const step = cameBy(m);
+    if (el === null || pace === 0 || step === undefined || step === pageObs(m)) return;
+    const was = step.inner.screen.view;
     const waits = was === "encounter" ? GOES.after : was === "reward" ? GOES.clears : 0;
     const moves: Animation[] = [];
     el.querySelectorAll<HTMLElement>("[data-comes]").forEach((x, i) => {
@@ -1094,10 +1102,11 @@ export function useOpens(chart: RefObject<HTMLElement | null>, m: Model, has: "s
     const goes = (): void => {
       if (m.stands === true) send({ kind: "local", msg: { t: "goes" } });
     };
-    if (el === null || pace === 0 || m.before === undefined || !underChart(m.before) || m.before === pageObs(m)) return void (goes(), covered());
+    const step = cameBy(m);
+    if (el === null || pace === 0 || step === undefined || !underChart(step) || step === pageObs(m)) return void (goes(), covered());
     // It waits for the page that stands still first, and the land under both till it is up over most of what the shed's
     // arches show of it, on a phone over all. Regression (a film, 2026-12-23): the land changed at the press, behind a page at rest.
-    const stays = staysFor(m.before, pageObs(m)!) * pace;
+    const stays = staysFor(step, pageObs(m)!) * pace;
     const pulled = byLever === pageObs(m);
     const { waits, ms } = opensFor(pulled);
     const up = "cubic-bezier(.45, 0, .25, 1)";

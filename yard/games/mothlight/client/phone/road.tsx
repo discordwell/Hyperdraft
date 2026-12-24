@@ -74,11 +74,11 @@ export function PhoneRoad(props: Props) {
   return <><PhoneChart key={act} box={box} map={map} road={o.road} lantern={o.lantern} act={act} open={stopsOpen(legal)} moving={moves(props)} note={model.rest === null ? moves(props) && map.at !== null ? null : model.got : `+${model.rest.heal} health`} />{bar}</>;
 }
 
-/** The chart held open over a fight or another page. */
+/** The chart as the drawer named `map` has it, over a fight or another page. */
 export function PhoneChartOver(props: Props) {
   const o = obsOf(props);
   if (o?.run.map === undefined) return null;
-  return <><PhoneChart box={props.box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={{}} moving={false} close={() => props.send({ kind: "local", msg: { t: "chart", open: false } })} />{props.bar}</>;
+  return <><PhoneChart box={props.box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={{}} moving={false} close={() => props.send({ kind: "drawer", open: "map" })} />{props.bar}</>;
 }
 
 function Ground(props: { readonly box: DesignBox; readonly of?: Picture; readonly goes?: (() => void) | null | undefined; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children?: ReactNode }) {

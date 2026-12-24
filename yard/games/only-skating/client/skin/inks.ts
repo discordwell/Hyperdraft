@@ -34,7 +34,7 @@ export const PALETTE = {
   rose: "#ff8fbe",
   /** The landing ring's well. */
   roseDeep: "#451c34",
-  /** A foe's health on its plate, in the war light's shade. */
+  /** The war light's shade, on paper: what a fight had left, and where she fell. */
   roseShade: "#581c3f",
   // ---- Scuff's ----
   /** Weathered verdigris (ui.ts `sea`): her plate, her health's ink, the focus, her pen. */

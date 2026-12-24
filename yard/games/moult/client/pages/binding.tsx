@@ -27,6 +27,7 @@ import type { Tab } from "./leather.ts";
 import { useTipOn } from "./meaning.tsx";
 import { moreOf } from "./more.ts";
 import { SewnOn } from "./sewn.tsx";
+import { TAB_KEYS } from "./tabkeys.ts";
 import { PEARL, SLEEPS, TRADES } from "./times.ts";
 import { tradeOf, tradedAt } from "./trade.ts";
 import { Waiting, marksOf } from "./waiting.tsx";
@@ -69,8 +70,8 @@ export function Binding(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> 
         }
         right={
           <>
-            <Tabbed tab="deck" word="Deck" n={run.deck.length} onClick={opens("deck")} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "" }} />
-            {run.map !== undefined && <Tabbed tab="map" word="Map" open={props.map === true} {...(props.map === true ? {} : { onClick: opens("map") })} tip={{ title: "The map", line: "" }} />}
+            <Tabbed tab="deck" word="Deck" n={run.deck.length} onClick={opens("deck")} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "", key: TAB_KEYS.deck }} />
+            {run.map !== undefined && <Tabbed tab="map" word="Map" open={props.map === true} {...(props.map === true ? {} : { onClick: opens("map") })} tip={{ title: "The map", line: "", key: TAB_KEYS.map }} />}
           </>
         }
         variant={run.tuning?.name ?? null}
@@ -138,7 +139,9 @@ function NoJar() {
 
 /** What waits for her and her relics: each by itself as long as there is room for all of them, else the relics are one badge with their number, and a press opens them. */
 function Hers(props: { readonly o: Observation; readonly f: Frame; readonly fight: boolean; readonly onAll: () => void }) {
-  const { o, f, fight } = props, { relics } = o.run, waits = fight ? 0 : marksOf(moreOf(o).owed).length;
+  const { o, f, fight } = props, waits = fight ? 0 : marksOf(moreOf(o).owed).length;
+  // What somebody has taken off her hangs on him (stage/Worn.tsx).
+  const relics = fight ? o.run.relics.filter((r) => r.off !== true) : o.run.relics;
   const cells = roomIn(f, fight), all = relics.length + (f.phone ? waits : 0) <= cells, last = relics[relics.length - 1];
   // Where they do not fit two by two on a desk they stand three by three.
   const small = !f.phone && relics.length + 2 * waits > cells;
@@ -191,8 +194,8 @@ export function TabsOver(props: { readonly box: Box; readonly open: string; read
   const store = useStore(), go = (name: string) => () => store.openDrawer(name);
   return (
     <nav className="m-tabs-over" data-region="run-bar">
-      <Tabbed tab="deck" word="Deck" n={props.deck} open={props.open === "deck"} onClick={go("deck")} tip={{ title: "Your deck", line: "" }} />
-      <Tabbed tab="map" word="Map" open={props.open === "map"} onClick={go("map")} tip={{ title: "The map", line: "" }} />
+      <Tabbed tab="deck" word="Deck" n={props.deck} open={props.open === "deck"} onClick={go("deck")} tip={{ title: "Your deck", line: "", key: TAB_KEYS.deck }} />
+      <Tabbed tab="map" word="Map" open={props.open === "map"} onClick={go("map")} tip={{ title: "The map", line: "", key: TAB_KEYS.map }} />
       <Tabbed tab="rules" word="Rules" onClick={() => openWiki()} tip={RULES_TIP} />
       <Tabbed tab="settings" word="Settings" onClick={go(SETTINGS_DRAWER)} tip={SETTINGS_TIP} />
     </nav>

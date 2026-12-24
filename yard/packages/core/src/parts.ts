@@ -26,7 +26,7 @@ import { arriving } from "./engine/forecast.ts";
 import { foeDeals, mechEnemyOpHit, mechEnemyOpNow, mechEnemyOpText } from "./mechanic.ts";
 import { attackNow } from "./ops/attack.ts";
 import { walkMove } from "./engine/walk.ts";
-import { waveSlots } from "./engine/waves.ts";
+import { calledWaves, onInAt, waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
 import { beatenHere } from "./engine/down.ts";
@@ -95,6 +95,8 @@ export type PartView =
   | { readonly part: "drinks"; readonly n: number }
   /** Rule 60: boxes it fills on the rival's meter. */
   | { readonly part: "advance"; readonly n: number }
+  /** Rule 38: wild symbols it puts on the case for you. */
+  | { readonly part: "fill"; readonly n: number }
   /** Damage to the enemies of one kind it names, before Block: a Scene's (rule 60's water), or a man's own blow at another, done as `how` says. */
   | { readonly part: "harm"; readonly enemy: EnemyId; readonly name: string; readonly amount: number; readonly how?: HowDone }
   /** Rule 57: every enemy loses the move it shows. */
@@ -161,6 +163,8 @@ export function landingAndStopped(at: PartsAt, effect: Effect): { readonly lands
     else {
       const p = partOf(here, op);
       if (p !== null) out.push(p);
+      // Whoever a call brings in does something as he comes.
+      if (op.op === "call" && op.upTo === undefined) for (const n of calledWaves(here.es, op.waves)) out.push(...partsOf({ ...here, ctx: { source: { src: "case" }, target: null, subject: null, paired: false } }, onInAt(here.es, n) ?? []));
     }
   });
   return { lands: out, stopped };
@@ -276,7 +280,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "addJunk":
       return { part: "junk", card: op.card, name: cardDef(es.game.content, op.card).name, to: op.to };
     case "addCard":
-      return { part: "card", card: op.card, name: cardDef(es.game.content, op.card).name };
+      return { part: "card", card: op.card, name: `${cardDef(es.game.content, op.card).name}${op.upgraded ? "+" : ""}` };
     case "addDrunk": {
       const cap = es.game.content.tuning.drunkCap;
       const drunk = es.enc.player.drunk;
@@ -284,6 +288,8 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     }
     case "advance":
       return { part: "advance", n: advanced(es, ctx, op.n) };
+    case "fill":
+      return { part: "fill", n: evalAmount(es, op.n, ctx) };
     case "meter":
       return { part: "drain", n: Math.min(Math.max(0, op.n), es.enc.progress.meter?.filled ?? 0) };
     case "rewriteStep": {
@@ -296,7 +302,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "swapAction":
       return { part: "swap", actor: op.actor.actor === "scene" ? null : op.actor.enemy, from: op.from, to: op.to };
     case "call":
-      return { part: "call", arrivals: op.upTo === undefined ? nextWave(es) : wavesUpTo(es, op.upTo) };
+      return { part: "call", arrivals: op.upTo === undefined ? calledIn(es, op.waves) : wavesUpTo(es, op.upTo) };
     case "setFlag":
       return { part: "flag", flag: op.flag, meaning: es.game.content.flags[op.flag]?.meaning ?? op.flag };
     case "reward":
@@ -308,7 +314,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "getOut":
       return { part: "getOut", paid: op.paid === true };
     case "nextEnergy":
-      return { part: "energy", n: Math.max(0, evalAmount(es, op.n, ctx)) };
+      return { part: "energy", n: evalAmount(es, op.n, ctx) };
     case "tag": {
       const relic = nextToTag(es);
       return { part: "tag", relic, name: relic === null ? "" : relicDef(es.game.content, relic).name, leaves: relic !== null && (es.enc.tagged?.length ?? 0) + 1 >= op.of };
@@ -421,11 +427,9 @@ export function goalsOf(es: EncSim, def: StepDef, deeds = 0): GoalView[] {
   });
 }
 
-/** Rules 138 and 176: who the first wave still to come would bring if it came in now (a told wave, what its tell said, ruling 24). */
-function nextWave(es: EncSim): ArrivalView[] {
-  const i = es.enc.waves.findIndex((w) => w.came === 0);
-  const def = caseHere(es).waves[i];
-  return def === undefined ? [] : waveArrivals(es, waveSlots(es, i), def.upTo, false);
+/** Rules 138 and 176: who a call would bring if it came now (a told wave, what its tell said, ruling 24). */
+function calledIn(es: EncSim, waves?: number): ArrivalView[] {
+  return calledWaves(es, waves).flatMap((i) => waveArrivals(es, waveSlots(es, i), caseHere(es).waves[i]!.upTo, false));
 }
 
 /** Who a call with `upTo` brings in now, wave after wave until `n` stand; with the room full, who is next, 0 of them. */

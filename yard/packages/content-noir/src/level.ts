@@ -189,7 +189,7 @@ export function levelledCase(c: CaseDef, act: 2 | 3): CaseDef {
   const who: Who = c.tier === "boss" ? "boss" : c.tier === "elite" ? "hard" : "ordinary";
   const { grows, asks, lastBlows, stepsIn } = { ...LEVEL[act][who], grows: GROWS[act][who], lastBlows: who === "ordinary", stepsIn: act === 3 && who !== "boss", ...CASES[c.id] };
   const scene = c.scene.pattern === null ? c.scene : { ...c.scene, pattern: harderMoves(c.scene.pattern, ROOM, 1) };
-  const waves = !stepsIn ? c.waves : c.waves.map((w) => ({ ...w, enemies: w.enemies.map((e) => (STEPS_IN[e.enemy] === undefined ? e : { hardOnIn: STEPS_IN[e.enemy]!, ...e })) as unknown as typeof w.enemies }));
+  const waves = !stepsIn ? c.waves : c.waves.map((w) => ({ ...w, enemies: w.enemies.map((e) => (STEPS_IN[e.enemy] === undefined || e.hardAtIt !== undefined ? e : { hardOnIn: STEPS_IN[e.enemy]!, ...e })) as unknown as typeof w.enemies }));
   const more = { ...c, scene, waves, beats: askingMore(c.beats, asks), ...(lastBlows ? { lastBlows: true as const } : {}) };
   return grows === undefined ? more : { grows, ...more };
 }

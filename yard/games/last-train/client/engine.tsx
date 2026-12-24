@@ -23,6 +23,7 @@ import {
   continueRetired,
   createLog,
   encSim,
+  cloneState,
   foldEvents,
   gameForRun,
   legalAction,
@@ -49,7 +50,7 @@ import type { StartId } from "../content/starts.ts";
 import { STARTS, openFight, startRun } from "../content/starts.ts";
 import { asKeptNow, laidAgain } from "./carried.ts";
 import { roadOf, trainRunOf } from "../mechanics/road/state.ts";
-import { stopNow } from "../mechanics/road/stops.ts";
+import { stopNow, stopsAhead } from "../mechanics/road/stops.ts";
 import { carriedWords } from "../mechanics/road/terms.ts";
 import { standsOnTrain } from "../mechanics/road/train.ts";
 import { aimOf, aimPayload, aimedAt } from "../mechanics/train/aim.ts";
@@ -71,8 +72,9 @@ import { keepAhead } from "./ahead.tsx";
 import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
-import type { AshView, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TrainView } from "./shape.tsx";
+import type { AshView, BurntBackEvent, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TrainView, TurnAhead } from "./shape.tsx";
 import { BLOCK, berthOfPayload, layKey, liftKey, openKey, readKey } from "./shape.tsx";
+import { stopGoesBack } from "./stop-back.ts";
 import { ALIGHT_ALREADY } from "./words.tsx";
 
 const STATUSES = statusTableOf(game);
@@ -122,8 +124,19 @@ function pullRefused(g: Game, s: GameState, lever: Pull): string | null {
   return lever === "wide" ? ALIGHT_ALREADY : "No carriage holds a card yet, so there is no pass to make.";
 }
 
-/** A pull's price as the module reckons it (payload.ts `whistlePrice`), and why it can't be made. */
-const pullPrice = (g: Game, s: GameState, ctx: TrainCtx, lever: Pull): PullPrice => ({ energy: leverCost(ctx, lever), cinders: whistlePrice(ctx, { lays: [], lever }).cinders ?? 0, why: pullRefused(g, s, lever) });
+/** A pull's price as the module reckons it (payload.ts `whistlePrice`), why it can't be made, and what it would do. */
+function pullPrice(g: Game, s: GameState, ctx: TrainCtx, lever: Pull, pulled: TurnAhead | null): PullPrice {
+  const energy = leverCost(ctx, lever);
+  return { energy, cinders: whistlePrice(ctx, { lays: [], lever }).cinders ?? 0, why: pullRefused(g, s, lever), would: pulled ?? wereItPaid(g, s, lever, energy) };
+}
+
+/** What a pull there is too little energy for would do, were there just enough; null for one that does nothing. */
+function wereItPaid(g: Game, s: GameState, lever: Pull, energy: number): TurnAhead | null {
+  const paid = cloneState(s);
+  if (paid.screen.screen !== "encounter" || paid.screen.enc.player.energy >= energy) return null;
+  paid.screen.enc.player.energy = energy;
+  return pulls(g, paid, lever) ? turnAhead(g, paid, payloadOf({ lays: [], lever })) : null;
+}
 
 /** The sight set on a foe, as the pack's own act. */
 const aimAct = (foe: number): Action => ({ t: "mech", id: TRAIN, payload: aimPayload(foe) });
@@ -199,6 +212,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   // What holds once the cards laid are coupled, as they are before the lever's pass.
   const then: TrainCtx = { ...ctx, s: { ...ts, cars: { ...ts.cars, ...Object.fromEntries(ts.laid.map((l) => [at(l.flatcar), l.card])) } } };
   const ahead = (lever: Lever) => (legal.some((l) => l.key === endKey(lever)) ? turnAhead(g, s.inner, payloadOf({ lays: [], lever })) : null);
+  const [highball, wide] = [ahead("highball"), ahead("wide")];
   const fight: FightObs = {
     train,
     ash: (o.screen.mech?.[ASH] ?? null) as unknown as AshView | null,
@@ -206,9 +220,9 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     highballCost: leverCost(ctx, "highball"),
     fewerCinders: holding(ctx, "fewerCinders", 0),
     end: ahead("end"),
-    highball: ahead("highball"),
-    wide: ahead("wide"),
-    pulls: { highball: pullPrice(g, s.inner, ctx, "highball"), wide: pullPrice(g, s.inner, ctx, "wide") },
+    highball,
+    wide,
+    pulls: { highball: pullPrice(g, s.inner, ctx, "highball", highball), wide: pullPrice(g, s.inner, ctx, "wide", wide) },
     makes: { passes: 1 + holding(then, "morePasses", 0), alight: holding(then, "alightTimes", 2), turns: 1 + holding(then, "burnLate", 0) },
     unreached: Object.fromEntries(sights(g, s.inner).flatMap((x) => (x.why === null ? [] : [[String(x.foe), sentence(x.why)]]))),
     aim: aimOf(ctx),
@@ -409,6 +423,19 @@ function withBoxcars(entries: readonly LogEntry[], after: Observation): readonly
   return walked(entries);
 }
 
+/** A step's log with every card that burned up in it, and is back in the hand as the next turn starts, told with the carriage it burned on (shape.tsx `BurntBackEvent`). */
+function withBurntBack(entries: readonly LogEntry[]): readonly LogEntry[] {
+  const on = new Map<number, number>();
+  const walked = (xs: readonly LogEntry[]): LogEntry[] =>
+    xs.map((x): LogEntry => {
+      if ("block" in x) return { ...x, children: walked(x.children) };
+      if (trainEvent(x) && x.ev === "burnUp" && x.about?.card !== undefined) on.set(x.about.card as number, flatcarOf(x)!);
+      const burntOn = x.e === "cardMoved" && x.to === "hand" ? on.get(x.card as number) : undefined;
+      return burntOn === undefined ? x : ({ ...x, burntOn } as BurntBackEvent);
+    });
+  return walked(entries);
+}
+
 /**
  * What a boss says as it falls for good, told just before that fall (shape.tsx `WordsEvent`), wherever in the step it
  * comes: the Devil on his horse is only thrown onto the train (`then`), and says nothing yet; nor does what a boss brought.
@@ -553,7 +580,7 @@ function nameOf(o: LtObs, key: ActionKey): string {
 
 // ---- the engine ----------------------------------------------------------------------------------------------------
 
-/** Undo (SPEC §6.9): a play, a Cinder thrown out of the ash pan, a hand choice or a move of the sight is undoable when its events revealed nothing (the template's rule). */
+/** Undo (SPEC §6.9) in a fight, a stop's own is in stop-back.ts: a play, a Cinder thrown out of the ash pan, a hand choice or a move of the sight is undoable when its events revealed nothing (the template's rule). */
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
 function reveals(e: GameEvent): boolean {
   switch (e.e) {
@@ -628,7 +655,8 @@ function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly o
   if (!r.ok) return { ok: false, reason: REFUSED };
   const did = didOnRoad(g, s.inner.run, r.state.run, r.events);
   const went = wentOn(g, s, r.state.run);
-  return { ok: true, state: { inner: r.state, seam: seamOf(r.events), ...(did === null ? {} : { did }), ...(went === undefined ? {} : { went }) }, action: a, log: r.events as unknown as Log<LtEvent> };
+  const back = a.t === "inner" ? stopGoesBack(s.inner, a.action, r.state, r.events) : null;
+  return { ok: true, state: { inner: r.state, seam: seamOf(r.events), ...(did === null ? {} : { did }), ...(went === undefined ? {} : { went }) }, action: a.t === "inner" && back !== null ? { ...a, back } : a, log: r.events as unknown as Log<LtEvent> };
 }
 
 /** Each start as it waits at its fight. */
@@ -674,7 +702,8 @@ export const engine: Engine<Shape> = {
     const flatcars = train === null ? 0 : fightFlatcars(trainTuning(g), train, boltedOf(g, s.inner.run));
     const start = startAt(s);
     const { run } = s.inner;
-    const road: RoadObs | null = train === null ? null : { stop: s.inner.screen.screen === "encounter" ? null : stopNow(g, run), train: trainOf(g, run), ...s.did };
+    const known = stopsAhead(g, run);
+    const road: RoadObs | null = train === null ? null : { stop: s.inner.screen.screen === "encounter" ? null : stopNow(g, run), train: trainOf(g, run), ...(known === null ? {} : { known }), ...s.did };
     const { bills = [] } = roadOf(train);
     const aboard = (train?.riders ?? []).filter(isRider).map((key) => ({ key, name: RIDERS[key].name, text: carriedWords(g, RIDERS[key]) }));
     return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { count: trainCount(g, run, train), carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(s.went === undefined ? {} : { went: s.went }), bosses: g.content.acts.map((a) => String(bossCase(g, { ...run, act: a.act }))) };
@@ -702,14 +731,14 @@ export const engine: Engine<Shape> = {
     for (const k of ["cars", "boarders", "lays", "pan", "riding"] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) keys.push(k);
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
-  shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBoxcars(withLastWords(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[])), before.inner), after.inner)] as unknown as Log<LtEvent>,
+  shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBurntBack(withBoxcars(withLastWords(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[])), before.inner), after.inner))] as unknown as Log<LtEvent>,
   name: nameOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   // A scene between acts is said by its own pages as they come (pages.tsx `over`), not all at once with the step.
   narrate: (log, before, after) => narrate(sceneless(blocksOf(log)), before.inner, after.inner, { turns: "rule" }),
   own: (a) => a.t === "lay" || a.t === "lift" || (a.t === "inner" && OWN.has(a.action.t)),
   // A lay is taken back like any step; one over a loaded carriage may draw as the old card leaves.
-  undoable: (a, log) => a.t !== "open" && (a.t !== "inner" || UNDOABLE.has(a.action.t) || aimed(a.action) !== null || flung(a.action)) && !walk(blocksOf(log), reveals),
+  undoable: (a, log) => a.t === "inner" && a.back !== undefined ? a.back : a.t !== "open" && (a.t !== "inner" || UNDOABLE.has(a.action.t) || aimed(a.action) !== null || flung(a.action)) && !walk(blocksOf(log), reveals),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(blocksOf(log), (e) => {

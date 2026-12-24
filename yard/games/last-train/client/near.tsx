@@ -8,7 +8,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { GOES, paceOf } from "./going.ts";
 import type { Model } from "./shape.tsx";
-import { ART, pageObs } from "./shape.tsx";
+import { ART, cameBy, pageObs } from "./shape.tsx";
 import { Filled } from "./staged.tsx";
 
 /** A part of the page in its place. */
@@ -46,7 +46,7 @@ export const Reach = (props: { readonly by: RefObject<HTMLSpanElement | null>; r
 );
 
 /** Whether this page was come to by a step of the run just now, and is not one drawn again or opened from the save. */
-export const comeTo = (m: Model): boolean => m.before !== undefined && m.before !== pageObs(m);
+export const comeTo = (m: Model): boolean => cameBy(m) !== undefined && m.before !== pageObs(m);
 
 const ROLLS = "cubic-bezier(.12, .8, .3, 1)";
 

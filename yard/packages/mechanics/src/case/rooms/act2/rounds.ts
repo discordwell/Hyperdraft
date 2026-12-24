@@ -26,6 +26,6 @@ export const roundsRule: RoomRule = {
   },
   observe: (es) => {
     const n = served(es);
-    return { short: n === 0 ? (es.enc.enemies.length === 0 ? "Nobody left to drink" : "You can't stand a round") : `${n} ${n === 1 ? "drink" : "drinks"} on you: $${n * priceOf(es)}` };
+    return { short: n === 0 ? (es.enc.enemies.length === 0 ? "Nobody left to drink" : "You can't stand a round") : `${n} ${n === 1 ? "drink" : "drinks"} on you: $${n * priceOf(es)}`, sign: n === 0 ? { off: true } : { n: `$${n * priceOf(es)}` } };
   },
 };

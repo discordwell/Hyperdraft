@@ -28,6 +28,7 @@ import { partDid } from "./parts.ts";
 import type { ThingNow } from "./spots.ts";
 import { beforeBlow, bossHere, spotCounts, spotOut, spotStopsAtOne, withTrick } from "./spots.ts";
 import { shareWord } from "./say.ts";
+import { theirs } from "./spot-verbs.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The line's own source in the narration: "loses 25 to the line". */
@@ -92,8 +93,10 @@ export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], l
   let plain = 0;
   return s.cards.map((c, i) => {
     for (const k of KINDS) bar[k] += puts[i]![k];
-    if (c.plain) plain += c.points;
-    else tricks += c.points * line.times(c);
+    if (c.plain) {
+      plain += c.points - (c.into ?? 0);
+      tricks += c.into ?? 0;
+    } else tricks += c.points * line.times(c);
     const last = i === s.cards.length - 1;
     const read = barLanded(es, bar);
     const spins = spinsCounted(es, s, read);
@@ -195,7 +198,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number | null, on: Thin
     deals = floorOf(deals * on.share);
     items.push({ what: "thing", n: on.share, words: `${shareWord(on.share)} on each` });
   } else if (on?.all !== undefined) {
-    items.push({ what: "thing", n: on.all, words: `${on.name}'s ${on.all} on each` });
+    items.push({ what: "thing", n: on.all, whole: true, words: `${on.name}'s ${on.all} on each` });
     deals = on.all;
   }
 
@@ -218,6 +221,21 @@ export function landingOf(es: EncSim, s: LineState, foe: number | null, on: Thin
     ...(carry.putsDown ? { keeps: wouldTake(es, s.cards).length } : {}),
   };
   return withTrick(es, s, foe, landing, carry.clears);
+}
+
+/** What it lands on each of them it reaches, and that as the one landing it is: each has the whole of it against his own Block, and nothing carries on. Reads, never writes. */
+const onEach = (es: EncSim, s: LineState): readonly { readonly uid: EnemyUid; readonly landing: Landing }[] => es.enc.enemies.filter((e) => e.hp > 0 && inReach(es, s).includes(e.uid)).map((e) => ({ uid: e.uid, landing: landingOf(es, s, e.uid) }));
+export function landingOnAll(es: EncSim, s: LineState): Landing {
+  const each = onEach(es, s), first = each[0]!.landing;
+  const fells = each.filter((x) => x.landing.fells.includes(x.uid)).map((x) => x.uid), up = fells.filter((uid) => each.find((x) => x.uid === uid)!.landing.up.includes(uid));
+  const endsFight = each.some((x) => x.landing.endsFight) || (up.length === 0 && es.enc.enemies.every((e) => e.hp <= 0 || fells.includes(e.uid)) && es.enc.waves.every((w) => w.came > 0));
+  return { ...first, fells, up, endsFight, heldLands: endsFight ? 0 : s.held };
+}
+
+/** What the line as it stands lands on the first of the fight's own, or null with nothing on it: for whatever goes by its size, whoever it is on. */
+export function landsNow(es: EncSim, s: LineState): Landing | null {
+  const first = theirs(es)[0];
+  return s.cards.length === 0 || first === undefined ? null : landingOf(es, s, first);
 }
 
 /** Those a landing can reach, left to right: all of them but one the place has put out of reach. */
@@ -310,7 +328,7 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, ti
     if (!r.fells) hurts[uid] = off;
     if (r.fells) {
       fells.push(uid);
-      const back = getsUpWith(es, s, e);
+      const back = getsUpWith(es, s, e, fells);
       if (back > 0 && !keepsDown(es, s, e)) up.push(uid);
       else takes += back;
     }
@@ -417,7 +435,7 @@ function hitWith(es: EncSim, s: LineState, uid: EnemyUid, left: number, hers = t
  * Blood In is paid once, and the foes it fells are all of them it fells.
  */
 export function dealAll(es: EncSim, s: LineState): Landing {
-  const each = es.enc.enemies.filter((e) => e.hp > 0 && inReach(es, s).includes(e.uid)).map((e) => ({ uid: e.uid, landing: landingOf(es, s, e.uid) }));
+  const each = onEach(es, s);
   const was = new Map(es.enc.enemies.map((e) => [e.uid, e.enemy]));
   beforeBlow(es, s, each[0]!.landing);
   if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));

@@ -29,6 +29,8 @@ export const BLOCK_WORDS: { readonly word: string; readonly line: string } = { w
 export const HEAT_LINE: string = term("heat").short;
 /** The ash pan's: the owner's own words (wiki/terms.ts). */
 export const PAN_LINE: string = term("ash-pan").short;
+/** Said under it while it hangs aslant. Regression (a stranger's look, 2026-12-24): it tipped, and its explanation was the level pan's. */
+export const PAN_TIPS = "It tips now: your next hand needs a shuffle.";
 
 const TRAIN = trainTuning(game);
 
@@ -50,7 +52,7 @@ export const often = (n: number): string => (n === 2 ? "twice" : `${n} times`);
 
 /** What Wide open does, and what it costs him later (shape.tsx `FightObs.makes`). Regression (a player's look, 2026-12-22): "activates twice, in it and in your next turn's" took three readings. */
 export const wideLine = (m: { readonly passes: number; readonly alight: number; readonly turns: number }): string =>
-  `Sets your whole train alight. Every carriage activates ${often(m.passes * m.alight)} now and ${often(m.alight)} ${m.turns === 1 ? "next turn" : `on each of your next ${m.turns} turns`}, then burns up: it is destroyed and deals ${TRAIN.burnUp} damage to every foe.`;
+  `Every carriage is set alight, and activates ${often(m.passes * m.alight)} now and ${often(m.alight)} ${m.turns === 1 ? "next turn" : `on each of your next ${m.turns} turns`}. Then it burns up for ${TRAIN.burnUp} damage to every foe, and its card comes back to your hand.`;
 
 /** Why it can't be pulled again: all there is to say of it then. */
 export const ALIGHT_ALREADY = "Your whole train is alight already.";
@@ -62,19 +64,36 @@ export const IDLE_LINE = "No carriage is coupled yet, so played now it does noth
 // 2026-12-23: "It drops 2 Cinders into your ash pan." is the owner's own sentence.
 export const throwsLine = (cinders: number): string => ` It drops ${cinders === 0 ? "no Cinder" : cinders === 1 ? "1 Cinder" : `${cinders} Cinders`} into your ash pan.`;
 
+/** On the carriage a foe will climb onto in place of one the turn fells (claimed.tsx). */
+// 2026-12-24, as asked: this sentence, on the carriage he will take.
+export const climbsHere = (who: string, he: "he" | "it"): string => `If ${who} falls this turn ${he} climbs on here. This carriage does nothing while ${he} stands on it.`;
+
 /** The arm's grip, pointed at: the two ways to pull it. */
 export const LEVER_GRIP = { mouse: "Pull it to a notch and let go, or press the notch itself.", touch: "Pull it to a notch and let go, or tap the notch itself.", keys: "Press a notch to end the turn there." } as const;
 
 /** What Runaway Boiler does as the turn ends there. */
 export const burnsLine = (n: number): string => (n === 0 ? "" : ` Your boiler burns you for ${n}.`);
 
-/** The two notches past End turn, in a few words beside the lever, on a device that has had the first fight's lesson. */
-export const LEVER_REMINDER = ["Further: one more pass.", "All the way: alight."] as const;
+const GIVEN: Readonly<Record<string, (n: string) => string>> = { hit: (n) => `${n} damage`, guard: (n) => `${n} Block`, draw: (n) => (n === "1" ? "1 card next turn" : `${n} cards next turn`), energy: (n) => `${n} energy next turn`, heat: (n) => `${n} Heat` };
+const listed = (xs: readonly string[]): string => xs.join(" and ");
+
+/** The signs a pull's notch has for what it adds, in words. */
+export const givesLine = (gives: readonly { readonly glyph: string; readonly n: number; readonly sure: boolean }[]): string =>
+  `Adds ${listed(gives.map((g) => GIVEN[g.glyph]!(g.n === 0 && g.sure ? "no" : `${g.sure ? "" : "at least "}${g.n < 0 ? `\u2212${-g.n}` : g.n}`)))}.`;
+
+/** The signs on a notch for who falls by it, in words. */
+export const fellsLine = (fells: readonly string[]): string =>
+  ([["falls", "before it acts", "before they act"], ["then-falls", "after it acts", "after they act"], ["then", "and fights on", "and fight on"]] as const)
+    .flatMap(([glyph, one, all]) => {
+      const n = fells.filter((x) => x === glyph).length;
+      return n === 0 ? [] : [n === 1 ? ` A foe falls ${one}.` : ` ${n} foes fall ${all}.`];
+    })
+    .join("");
 
 // ---- the first fight's lesson --------------------------------------------------------------------------------------------
 
 /** What each step of the lesson says beside its thing: one thing, in ten words at most. `rides`: a carriage activates as the turn ends. */
-export function lessonLine(step: Step, kind: InputKind, now: { readonly highball: number; readonly rides: boolean }): string {
+export function lessonLine(step: Step, kind: InputKind, rides: boolean): string {
   const drag = kind === "touch" ? "Slide" : "Drag";
   switch (step) {
     case "foe":
@@ -82,11 +101,12 @@ export function lessonLine(step: Step, kind: InputKind, now: { readonly highball
     case "lay":
       return `${drag} a card onto a carriage. It works every turn.`;
     case "end":
-      return now.rides ? "Pull to END TURN: your train activates, then they hit." : "Pull to END TURN, then they hit.";
+      return rides ? "Pull to END TURN: your train activates, then they hit." : "Pull to END TURN, then they hit.";
     case "after":
       return "The health Daisy will have when this turn ends.";
     case "highball":
-      return `HIGHBALL: your train activates once more, for ${now.highball === 0 ? "no" : now.highball} energy.`;
+      // Its price stands on the notch.
+      return "HIGHBALL: your train activates once more.";
     case "wide":
       return "WIDE OPEN: twice now, twice next turn, then burns up.";
   }

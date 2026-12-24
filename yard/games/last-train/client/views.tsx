@@ -8,7 +8,7 @@ import type { PageKind, View, ViewProps, Views, Waiting } from "../../../package
 import { game } from "../content/index.ts";
 import { pageWaits } from "./arrive.ts";
 import { hasOwnCar } from "./art.tsx";
-import { MapOver, RunPage, cornerOf, layerOf, mapSpread } from "./chart.tsx";
+import { MapOver, RunCorner, RunPage, layerOf, mapPlace } from "./chart.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { giftOver } from "./gift.tsx";
 import { Offer } from "./offer.tsx";
@@ -102,8 +102,8 @@ export const views: Views<Shape> = {
   services: { fence: behindIris(onLine("service", Shop)), study: behindIris(onLine("service", Shed)), station: behindIris(onLine("service", Station)) },
   ending: onStart(Ending),
   drawers: { deck: DeckDrawer, map: MapOver },
-  spread: { map: mapSpread },
-  corner: cornerOf,
+  full: { map: mapPlace },
+  corner: RunCorner,
   // One board over the page for all three, its flaps turning from one to the next (rows.tsx).
   settings: SettingsBoard,
   credits: CreditsBoard,

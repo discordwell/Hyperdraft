@@ -12,6 +12,7 @@ import { noir } from "@yard/content-noir";
 import { CAST_AS } from "../src/assets/cast.ts";
 import { hashed } from "../src/shared/assets/carried.ts";
 import { namesOf } from "../src/shared/assets/catalog.ts";
+import { middleOf } from "../src/shared/assets/middles.ts";
 import "../src/shared/assets/drawings.ts";
 import { artBase, artStatus, catalogRow, initAssets, isReal, resolveAsset } from "../src/shared/assets/resolve.ts";
 import { skin } from "../src/shared/theme/skin.ts";
@@ -113,7 +114,8 @@ for (const page of htmlFiles(wiki)) {
       const file = fileOf(key);
       if (file === null) return all;
       const s = shown(key, file);
-      return `<img src="${up}${s.file}" data-art="${key}"${s.more}`;
+      const at = middleOf(key);
+      return `<img src="${up}${s.file}" data-art="${key}"${at === null ? "" : ` style="object-position:${at}"`}${s.more}`;
     })
     .replace("</body>", `<script src="${up}wiki/assets/paint.js" data-art="${up}art/${skin.art}/"></script>\n</body>`);
   writeFileSync(page, filled);

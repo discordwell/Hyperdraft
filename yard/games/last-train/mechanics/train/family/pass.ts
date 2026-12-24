@@ -234,7 +234,7 @@ export const mayAnswer = (hears: string): boolean => (MAY_ACTIVATE as readonly s
 
 export const PASS: Family<
   "activate" | "swap" | "highball" | "sitOut" | "tune" | "copy" | "drag",
-  "repeatsTurn" | "repeatsSince" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "cars" | "full" | "atBack",
+  "repeatsTurn" | "repeatsSince" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "worked" | "cars" | "full" | "atBack",
   "pass" | "repeat" | "turnStart" | "turnEnd",
   "twice" | "moreCars" | "highballCost" | "alightTimes" | "worksBoarded" | "morePasses" | "mirror" | "tuned" | "boxcars" | "noWideOpen" | "dragSlips"
 > = {
@@ -329,6 +329,14 @@ export const PASS: Family<
       asks: (least) => `if it has activated ${numberWord(least)} times this turn`,
       mean: 2,
       grows: SCALE_COUNTS.repeats,
+    },
+    // Kept by the card, so one that was destroyed counts on when it is laid again.
+    worked: {
+      reads: (ctx, d) => (d.at.face === "bolted" ? 0 : (ctx.s.fight.worked[String(d.at.card)] ?? 0)),
+      each: "time it has activated this fight",
+      many: "times it has activated this fight",
+      asks: (least) => `if it has activated${least === 1 ? "" : ` ${times(least)}`} this fight`,
+      mean: 2.5,
     },
     cars: {
       reads: (ctx) => Object.keys(loadedCars(ctx)).length,

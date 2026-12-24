@@ -25,6 +25,7 @@ import { at } from "../types.ts";
 import { doActs } from "./acts.ts";
 import { answer, happens, hear, tallied } from "./hear.ts";
 import { held, holding, holdsNow, stays, wear } from "./holds.ts";
+import { isBack } from "./lays.ts";
 import { isBoxcar, sideOf } from "./side.ts";
 import { standing } from "./strike.ts";
 import { carAt, carriages, coupledFlatcars, flatcarOf } from "./who.ts";
@@ -256,7 +257,10 @@ export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "
   s.resting = s.resting.filter((x) => x !== uid);
   chain?.pass.rest?.delete(uid);
   if (to === "discard") port.toDiscard(uid);
-  else if (to === "hand") port.toHand(uid);
+  else if (to === "hand") {
+    port.toHand(uid);
+    if (!isBoxcar(ctx, uid)) isBack(ctx, uid);
+  }
   // The hook keeps the cards it takes, and a boxcar is none.
   else if (!isBoxcar(ctx, uid)) s.hook.push(uid);
   const nth = tallied(ctx, "lost");

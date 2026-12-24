@@ -105,7 +105,7 @@ export const own: OwnPlan = {
     },
   },
   hidden: { 1: [{ title: "What happens on the way", lines: runParts()[0]!.lines.filter((l) => l.startsWith("On day ")) }] },
-  taken: `What an Unknown can give is not counted, nor that cards of the builds you hold most come up more often, nor what ${orList(widens.map((d) => d.name))} does to a page of cards.`,
+  taken: `Four things are not counted: what an Unknown can give, that the first fight offers no card your deck cannot use yet, that cards of the builds you hold most come up more often, and what ${orList(widens.map((d) => d.name))} does to a page of cards.`,
   deal: {
     game: counted,
     lays: (state) => {

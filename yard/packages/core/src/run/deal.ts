@@ -74,9 +74,6 @@ export function dealFor(game: Game, setup: { readonly seed: Seed; readonly diffi
   return Object.keys(places).length === 0 && lastMet.length === 0 && opened.length === 0 ? undefined : { places, last, ...(relics.length === 0 ? {} : { relics }), ...(opened.length === 0 ? {} : { opened }) };
 }
 
-/** Whether the run was dealt this boss (ops.ts Condition `boss`). */
-export const dealtBoss = (run: Pick<RunState, "deal">, id: CaseId): boolean => Object.values(run.deal?.places ?? {}).some((p) => p.boss === id);
-
 /** The dealt bosses a run on a map has shown its player: a map shows who waits at the end of its act from the first step. */
 export const bossesShown = (run: RunState): readonly CaseId[] =>
   run.map === undefined ? [] : Object.entries(run.deal?.places ?? {}).flatMap(([act, p]) => (Number(act) <= run.act && p.boss !== undefined ? [p.boss] : []));

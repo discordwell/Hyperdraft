@@ -58,5 +58,5 @@ ${note} :is([data-tip-hold-mouse], [data-tip-hold-key]) { display: none; }${r.ti
 ${note}:not([data-pinned]) > .display { display: none; }`}${phone ? `
 ${note} { --fs-sm: ${AS.phone.px}px; --lh-body: ${AS.phone.line / AS.phone.px}; }
 ${note} { padding: 3px 10px 5px !important; }
-${note} :is([data-tip-head], [data-tip-terms]) { display: none !important; }` : ""}`;
+${note} :is([data-tip-head], [data-tip-terms], [data-tip-fades]) { display: none !important; }` : ""}`;
 };

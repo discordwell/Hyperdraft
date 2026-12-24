@@ -61,8 +61,8 @@ export const WRECKERS_CARDS = {
       [{ do: "hit", n: 7, per: "lostFight", plus: 5 }],
     ],
     coupled: [
-      [{ do: "hit", n: 2, per: "lostFight" }],
-      [{ do: "hit", n: 3, per: "lostFight" }],
+      [{ do: "hit", n: 4, per: "lostFight" }],
+      [{ do: "hit", n: 6, per: "lostFight" }],
     ],
   },
   wrecking_crane: {
@@ -76,6 +76,21 @@ export const WRECKERS_CARDS = {
       [{ do: "destroy", who: "ahead", then: [{ do: "hit", n: 18 }] }],
     ],
     own: { played: "Deal {hit} damage. Destroy your back carriage to deal {hit#2} more." },
+  },
+  kindling: {
+    name: "Kindling", rarity: "uncommon", cost: [1, 1], paint: "lemon",
+    played: [
+      [{ do: "hit", n: 8 }, { do: "heat", n: 5, per: "lostLately" }],
+      [{ do: "hit", n: 11 }, { do: "heat", n: 7, per: "lostLately" }],
+    ],
+    coupled: [
+      [{ do: "hit", n: 3 }, { do: "on", hears: "lost", who: "others", then: [{ do: "heat", n: 5 }] }],
+      [{ do: "hit", n: 3 }, { do: "on", hears: "lost", who: "others", then: [{ do: "heat", n: 8 }] }],
+    ],
+    own: {
+      played: "Deal {hit} damage. Each carriage destroyed since last turn generates {heat} Heat.",
+      coupled: "Deal {hit} damage. Each other one destroyed generates {heat} Heat.",
+    },
   },
   spare_parts: {
     name: "Spare Parts", rarity: "uncommon", cost: [1, 1], paint: "bone",

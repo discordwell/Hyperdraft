@@ -19,7 +19,10 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { CINDER } from "../../content/keys.ts";
-import type { TrainState } from "../../mechanics/types.ts";
+import { ASH_TUNING } from "../../mechanics/ash/tuning.ts";
+import { cinderWords } from "../../mechanics/train/words.ts";
+import type { AshState, TrainState } from "../../mechanics/types.ts";
+import { ASH } from "../../mechanics/types.ts";
 import { art, aspectOf, stage } from "../art.tsx";
 import { Fight } from "../fight.tsx";
 import { givesOf, layPrice, only } from "../gives.ts";
@@ -31,8 +34,12 @@ import { cardSides } from "../sides.ts";
 import { skins } from "../skin.tsx";
 import { viewAt } from "../table.tsx";
 import { standsIn } from "../ticket.tsx";
+import { PAN_LINE, PAN_TIPS } from "../words.tsx";
+import { elements } from "./elements.ts";
 
 const trainOf = (g: GameState): TrainState | null => (g.screen.screen === "encounter" ? ((g.screen.enc.mech as Record<string, unknown>)["train"] as TrainState) : null);
+
+const ashOf = (g: GameState): AshState | null => (g.screen.screen === "encounter" ? ((g.screen.enc.mech as Record<string, unknown>)[ASH] as AshState) : null);
 
 /** The page's observation of a state: the pack's, its plays and ends of the turn, nothing laid. */
 function look(s: LtState): LtObs {
@@ -40,12 +47,12 @@ function look(s: LtState): LtObs {
   const legal = o.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: { t: "inner" as const, action: l.action } }));
   if (o.screen.view !== "encounter") return { inner: o, lays: [], seam: [], fight: null, legal };
   const mech = o.screen.mech as Record<string, unknown>;
-  return { inner: o, lays: [], seam: [], legal, fight: { train: mech["train"] as TrainView, ash: (mech["ash"] ?? null) as AshView | null, energy: o.screen.energy, highballCost: 0, end: null, highball: null, wide: null, pulls: { highball: { energy: 0, cinders: 0, why: null }, wide: { energy: 0, cinders: 0, why: null } }, makes: { passes: 1, alight: 2, turns: 1 }, unreached: {}, fewerCinders: 0, aim: null, foes: {} } };
+  return { inner: o, lays: [], seam: [], legal, fight: { train: mech["train"] as TrainView, ash: (mech["ash"] ?? null) as AshView | null, energy: o.screen.energy, highballCost: 0, end: null, highball: null, wide: null, pulls: { highball: { energy: 0, cinders: 0, why: null, would: null }, wide: { energy: 0, cinders: 0, why: null, would: null } }, makes: { passes: 1, alight: 2, turns: 1 }, unreached: {}, fewerCinders: 0, aim: null, foes: {} } };
 }
 
 function present(s: LtState): LtView {
   const t = trainOf(s.inner);
-  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, lays: [], pan: 0, riding: t === null ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab } };
+  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, lays: [], pan: ashOf(s.inner)?.pan ?? 0, riding: t === null ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab } };
 }
 
 const client = {
@@ -62,6 +69,7 @@ const client = {
     update: (l: object) => l,
   },
   stage,
+  views: {},
 } as unknown as GameClient<Shape>;
 
 /** The fight's markup for a state at a box, as the store presents it at rest. */
@@ -140,6 +148,21 @@ describe("a slot a played card left", () => {
   });
 });
 
+describe("the ash pan's explanation", () => {
+  // Regression (a stranger's look, 2026-12-24): the pan hung aslant, and its explanation was the level one's.
+  it("says why it hangs aslant, for as long as it does", () => {
+    const pan = (n: number, drawPile: "full" | "empty") => {
+      const s = drawPile === "full" ? structuredClone(fight) : withHand(fight, 5);
+      ashOf(s)!.pan = n;
+      const of = elements(drawn(s, box(1440, 900)));
+      return { aslant: Number(of.find((e) => "data-ash-pan" in e.attrs)!.attrs["data-lean"]) !== 0, says: of.find((e) => e.attrs["data-tip"] === "Ash pan")!.attrs["data-tip-line"]!.split("\n") };
+    };
+    expect(pan(3, "full")).toEqual({ aslant: false, says: [PAN_LINE] });
+    expect(pan(3, "empty")).toEqual({ aslant: true, says: [PAN_LINE, PAN_TIPS] });
+    expect(pan(0, "empty")).toEqual({ aslant: false, says: [PAN_LINE] });
+  });
+});
+
 // A hand of more cards than stand whole, and every hand on a phone, shows each by its name and signs (ticket.tsx).
 describe("the signs on a card too small for its words", () => {
   const playable = Object.values(game.content.cards).filter((d) => d.type !== "junk");
@@ -167,7 +190,6 @@ describe("the signs on a card too small for its words", () => {
     expect(gives("crankshaft")).toBe("hit 4, + / hit 2, +");
     expect(gives("cowcatcher", 1)).toBe("guard 11 / guard 5, +");
     expect(gives("kerosene")).toBe("light 2, + / for 1, light 1, +");
-    expect(givesOf(viewAt(game.content.cards[CINDER]!, 0).text)[0]).toEqual({ signs: [], more: true });
   });
 
   // Regression (a stranger's look, 2026-12-23): nineteen cards of cost 0 take 1 energy to couple, and only a fold hinted at it.
@@ -184,9 +206,15 @@ describe("the signs on a card too small for its words", () => {
   it("have a number that waits for something apart from one that is given", () => {
     expect(gives("graze")).toBe("guard 7, + / (guard 10)");
     expect(gives("powder_car")).toBe("hit 6, + / (hit 18)");
-    expect(gives("clinkers_rake")).toBe("(hit 9), (draw 1) / for 1, (hit 7), (draw 1)");
+    expect(gives("clinkers_rake")).toBe("(hit 9), (draw 1) / for 1, (hit 7), (heat 3)");
     expect(gives("hot_box")).toBe("heat 2, guard 6 / heat 2, (guard 2)");
     expect(gives("insurance_job")).toBe("(energy 2), (draw 2) / (energy 1), (draw 1)");
+  });
+
+  // Regression (a stranger's look at a phone, 2026-12-24): a Cinder was a name alone among cards that each have a sign and its number.
+  it("say what a Cinder costs if it is held, and what it deals where it can be played", () => {
+    expect(givesOf(viewAt(game.content.cards[CINDER]!, 0).text)[0]).toEqual({ signs: [{ glyph: "health", text: `−${ASH_TUNING.burn}`, waits: true }], more: false });
+    expect(givesOf(cinderWords(undefined, undefined, 1, 4))[0]).toEqual({ signs: [{ glyph: "hit", text: "4" }], more: true });
   });
 
   // Two marks that both say "there is more" made the fold stand on nine halves of ten, where it said nothing.

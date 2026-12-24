@@ -16,7 +16,7 @@ import { amount, cowsOf, doAll } from "../acts.ts";
 import { couple, settleIn } from "../couple.ts";
 import { counted, inner, withCows } from "../face.ts";
 import { happens, hear, tallied } from "../hear.ts";
-import { laysCounted } from "../lays.ts";
+import { isBack, laysCounted } from "../lays.ts";
 import { emptyPlaces } from "../places.ts";
 import type { Family, Part } from "../rows.ts";
 import { nextCinder } from "./load.ts";
@@ -166,6 +166,7 @@ function comesBack(ctx: TrainCtx, a: ActOf<"return">, d: Doing): void {
   }
   if (held || port.room() <= 0) return;
   port.toHand(card);
+  isBack(ctx, card);
   port.emit("returned", 0, { card });
 }
 

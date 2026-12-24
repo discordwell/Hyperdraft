@@ -15,9 +15,10 @@ export type Action =
   | { readonly t: "play"; readonly card: CardUid; readonly target: EnemyUid | null; readonly how?: string }
   /**
    * Gives an enemy what his shown intent asks (content ActionDef.answer), so that he Hesitates: a card of the hand
-   * pitched at him, or with `card` null, the gold.
+   * pitched at him, or with `card` null, the gold. `ahead`: a card for the move he shows a turn before he makes it
+   * (ActionDef.ahead), which he will then Hesitate over.
    */
-  | { readonly t: "answer"; readonly enemy: EnemyUid; readonly card: CardUid | null }
+  | { readonly t: "answer"; readonly enemy: EnemyUid; readonly card: CardUid | null; readonly ahead?: true }
   /**
    * The end of the turn, with the defining module's payload (mechanic.ts EndTurnPayloads): its own text, so the
    * key `endTurn:<payload>` names no game's fields. The first game's is its spend: "4,9", "4,9:opt", "".

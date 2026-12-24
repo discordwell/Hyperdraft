@@ -196,8 +196,8 @@ Built first as the owner gave them (LN611, 2026-12-19):
   and needs another kind's Ultimate or the Hat Trick for the second.
 - **Whose feat a god takes:** the god's own kind is in it. An Ultimate of it, a Hat Trick with it, a 4x4 led by it; the
   Groove is every god's.
-- **The counter** (LN615). The rule is never printed. While she owes, once the bar is within three symbols of letting
-  the next debt go, a line under the bar says so: "Land 2 more grinds to clear the debt", and with one feat on the bar
+- **The counter** (LN615). The rule is never printed. While she owes, a line under the bar says how many symbols let the
+  next debt go, whether its Bailiff stands there or not: "Land 2 more grinds to clear the debt", and with one feat on the bar
   and a second debt owed, "Land 3 more to clear both debts". It names a kind only when no other kind would do: where
   a grind or a flip clears both, it says "Land 1 more" (7.1).
 - **What each debt asks stands on his Bailiff** as pictures of the tricks, each lit once the line has it for him. The

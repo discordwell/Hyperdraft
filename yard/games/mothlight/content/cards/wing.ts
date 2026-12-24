@@ -1,7 +1,7 @@
 // The Wings: many cheap plays in a turn, Fireflies among them.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { hit, sweep, block, draw, oil, does, when, either, atLeast, left, opener, sparked, kill, plays, heat, own, scale, just, on, rule, card, habit } from "./kit.ts";
+import { hit, sweep, block, draw, oil, status, does, when, either, atLeast, left, opener, sparked, kill, plays, heat, own, scale, just, on, rule, card, habit } from "./kit.ts";
 
 export const wingCards: CardDef[] = [
   card("openjar", "Open the Jar", "common", 1, (up) => [block(4), up ? either(sparked, [does("firefly", 5)], [does("firefly", 3)]) : does("firefly", 3)],
@@ -22,6 +22,10 @@ export const wingCards: CardDef[] = [
   card("diver", "Kingfisher", "common", 1, (up) => [hit(16), when(kill, oil(1), draw(2), ...(up ? [does("back")] : []))],
     ["Deal $0. If it fells the foe, gain $1.0 and draw $1.1.",
     "Deal $0. If it fells the foe, gain $1.0, draw $1.1 and take this card back."]),
+  card("sandflies", "Sandflies", "common", 1, (up) => [status("bleeding", scale(plays, 4, 2 + up))],
+    "Apply $0."),
+  card("round", "Round the Lamp", "uncommon", 1, (up) => [does("firefly", 2), when(sparked, does("brighter", 3 + 2 * up))],
+    "Put $0 in your hand. With 1 energy left, Fireflies deal #1.0 more this fight."),
   card("stream", "Slipstream", "uncommon", 4, (up) => [hit(12, 2 + up)],
     "Deal $0. Costs 1 less for each card you played this turn.", { less: () => ({ by: just(plays) }) }),
   habit("dance", "Moth Dance", "uncommon", 2, () => [does("firefly", 2)], (up) => [on("free", [sweep(5 + 3 * up)])],

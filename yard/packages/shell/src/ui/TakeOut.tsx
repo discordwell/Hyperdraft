@@ -139,8 +139,7 @@ export function TakeOut(props: {
   const [pointed, point] = useState<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const { onBack } = props;
-  const root = useRef<HTMLDivElement>(null);
-  useEscape(root, onBack);
+  useEscape(onBack);
   // The press that opened the deck may be the first of two quick ones: the second picks no card and shuts nothing.
   useOpenedByPress();
   const outside = (e: MouseEvent<HTMLDivElement>) => {
@@ -218,7 +217,7 @@ export function TakeOut(props: {
     </span>
   );
   return (
-    <div ref={root} data-region="take-out" role="dialog" aria-label={props.words.ask} className="row" onClick={outside} style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: props.top, zIndex: 3, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap", gap: phone ? 10 : 32, padding: phone ? PHONE.edge : "24px 32px", boxSizing: "border-box", background: `color-mix(in srgb, var(--back) ${phone ? 96 : 84}%, transparent)`, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", color: "var(--on-back)" }}>
+    <div data-region="take-out" role="dialog" aria-label={props.words.ask} className="row" onClick={outside} style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: props.top, zIndex: 3, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap", gap: phone ? 10 : 32, padding: phone ? PHONE.edge : "24px 32px", boxSizing: "border-box", background: `color-mix(in srgb, var(--back) ${phone ? 96 : 84}%, transparent)`, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", color: "var(--on-back)" }}>
       <div className="col" style={{ flex: phone ? "1 1 0" : "0 1 auto", minWidth: 0, minHeight: 0, gap: phone ? 0 : at.gap, alignItems: "center", justifyContent: phone ? "flex-start" : "center" }}>
         {phone ? (
           // Back stands on the ask's row, so the column beside the deck is the picked card's whole.

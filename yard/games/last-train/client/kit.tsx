@@ -217,9 +217,6 @@ body[data-page-kind="title"]:has([data-lettered][data-control="plan"]) [data-reg
 [data-say="left"]::after, [data-say="right"]::after { left: auto; top: calc(var(--mouth) - 12px); height: 24px; width: 24px; }
 [data-say="left"]::after { right: calc(100% - 1px); clip-path: polygon(100% 0, 100% 100%, 0 50%); }
 [data-say="right"]::after { left: calc(100% - 1px); clip-path: polygon(0 0, 0 100%, 100% 50%); }
-/* The settings' sign on a bar: three lines as heavy as the letters beside it. */
-[data-region="corner"] [data-control="settings"]:not(:has(*)) { font-size: 0 !important; }
-[data-region="corner"] [data-control="settings"]:not(:has(*))::before { content: ""; display: block; width: 17px; height: 13px; margin: auto; background: repeating-linear-gradient(currentColor 0 2.6px, transparent 2.6px 5.2px); }
 [data-form="phone"] [data-say] { font-size: 13.5px; padding: 6px 10px 7px; border-radius: 4px; }
 [data-form="phone"] [data-say]::after { width: 14px; height: 13px; }
 [data-form="phone"] :is([data-say="left"], [data-say="right"])::after { top: calc(var(--mouth) - 6.5px); width: 13px; height: 13px; }

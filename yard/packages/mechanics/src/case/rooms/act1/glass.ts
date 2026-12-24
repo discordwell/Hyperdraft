@@ -82,7 +82,7 @@ export const glassRule: RoomRule<Glass | null> = {
   },
   observe: (es, was) => {
     const s = glass(was);
-    return { glass: s.holder, short: s.hits > 0 ? "The hatchet is for you now" : s.holder === null ? "You hold the glass" : `${named(es, s.holder)} holds the glass` };
+    return { glass: s.holder, sign: { who: s.hits > 0 || s.holder === null ? "you" : s.holder }, short: s.hits > 0 ? "The hatchet is for you now" : s.holder === null ? "You hold the glass" : `${named(es, s.holder)} holds the glass` };
   },
   carries: true,
   value: (_es, s) => (glass(s).hits > 0 ? -OWED : 0),

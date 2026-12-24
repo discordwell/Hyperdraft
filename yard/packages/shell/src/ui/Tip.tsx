@@ -1833,7 +1833,7 @@ export function TipLayer() {
     // own words' tooltips may stand over it.
     const mine = rel(root.el.getBoundingClientRect());
     const on = (r: Box): boolean => meets({ x: mine.x + mine.w / 2, y: mine.y + mine.h / 2, w: 0, h: 0 }, r);
-    // On a picture spread over the page (ui/Drawer.tsx `SpreadDrawer`) only what stands on it counts: what it lies over is out of sight.
+    // On a drawing that takes the page (ui/Drawer.tsx) only what stands on it counts: what it lies over is out of sight.
     const seen: Element = root.el.closest("[data-spread]") ?? host;
     const boxesOf = (attr: string): readonly Box[] =>
       [...seen.querySelectorAll(`[${attr}]`)].flatMap((el) => {
