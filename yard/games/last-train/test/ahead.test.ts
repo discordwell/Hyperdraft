@@ -16,7 +16,7 @@ import { aimAhead, givenBy, playAhead, turnAhead } from "../mechanics/train/fore
 import { parsePayload } from "../mechanics/train/payload.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { fightStart, trainOf } from "../players/record.ts";
-import { block, drag, hit, move } from "../content/foes/rows.ts";
+import { block, drag, hit, move, onCar } from "../content/foes/rows.ts";
 import { done, encOf, endsAsSaid, flat, hold, holdFire, holdNow, keeps, playsAsSaid } from "./helpers/ahead.ts";
 import { fightWith, gameWith, seen } from "./helpers/own-cards.ts";
 import { gameOfFoes } from "./helpers/own-foes.ts";
@@ -427,6 +427,15 @@ describe("what the page promises, played", () => {
     const hurt = edit(s, (es) => void (es.run.hp = 30), own);
     const { said, state } = endsAsSaid(own, hurt);
     expect([said.daisy.sure, state.run.hp]).toEqual([false, 39]);
+  });
+
+  // Regression (the turns above, 2026-12-24): a carriage's hit lifted the smoke, and an Armour Plate behind it counted the move
+  // nobody had seen: the page had said 2 Block as sure, and it was 5.
+  it("a carriage that counts what a foe goes for, once a hit has lifted the smoke, gives at least what is said", () => {
+    const own = gameWith({ headbutt: { coupled: [{ do: "hit", n: 4 }] }, armour_plate: { coupled: [{ do: "block", n: 3, per: "named", plus: 2 }] } }, {}, gameOfFoes({ rider: { name: "Rider", role: "regular", hp: 40, data: { at: "alongside", smoke: true }, cycle: [move("Reach", null, [onCar(1, "car:rear")])] } }));
+    const { s } = fightWith(own, { foes: "second", hand: [], cars: ["headbutt", "armour_plate"] });
+    const { said } = endsAsSaid(own, s, ":hb");
+    expect([givenBy(said).block, done(own, s, ":hb").by.block]).toEqual([{ n: 0, sure: false }, 5]);
   });
 
   // Regression (the turns above, 2026-12-22): with Fourth Stomach on and a card nobody knows coupling, she was said to have

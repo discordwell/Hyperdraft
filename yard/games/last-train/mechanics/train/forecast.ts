@@ -33,7 +33,7 @@ import { holdsNow } from "./holds.ts";
 import { layPayload, liftPayload } from "./lays.ts";
 import { parsePayload } from "./payload.ts";
 import { ctxOf } from "./port.ts";
-import { tierOf } from "./side.ts";
+import { dataOfCard, tierOf } from "./side.ts";
 
 export function forecastWork(game: Game, state: GameState, payload: string): { readonly events: readonly EventBlock[]; readonly after: GameState } | null {
   if (state.screen.screen !== "encounter") return null;
@@ -380,6 +380,12 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   const moment = (): Moment => ({ hp: new Map(hp), daisy: daisy.n });
   const work = (flatcar: number, card: number, alight: boolean): Write<CarWork> => ({ when, flatcar, card, alight, deals: [], heat: 0, block: 0, draws: 0, energy: 0 });
 
+  /** Whether a carriage's work counts the carriages the foes go for. */
+  const countsMoves = (card: number): boolean => {
+    const c = dataOfCard(ctxOf(es, s), card);
+    return c !== null && flatActs(c.data.coupled[c.tier]).some((a) => countsOf(a).some((of) => of === "named" || of === "goesForTrain"));
+  };
+
   /** The carriages that burn up as a turn ends, and the foes that fall as each does. */
   const onBurn = (e: GameEvent, at: Gone["at"]): void => {
     if (e.e === "defeated") burning?.fells.push(e.enemy as number);
@@ -399,6 +405,11 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         return;
       case "firing": {
         if (flatcar === null || card === null) return;
+        // A carriage's hit lifts the smoke at once, and a carriage that counts what the foes go for counts a move nobody saw.
+        if (countsMoves(card) && [...hidden].some((uid) => s.turn.hitFoes.includes(uid))) {
+          blinded ??= { ...moment(), acted: beforeDraw !== null };
+          guessed ??= sureOf();
+        }
         const w = work(flatcar, card, e.n === 1);
         cars.push(w);
         firing.push(w);
