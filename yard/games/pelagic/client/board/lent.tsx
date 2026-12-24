@@ -47,7 +47,7 @@ export function LentRow(props: { readonly lent: readonly Lent[]; readonly size: 
   return (
     <span data-lent={n} style={{ position: "absolute", left: "50%", top: "calc(100% - 1px)", translate: "-50% 0", width: "max-content", height: tall, display: "flex", overflow: "hidden", borderRadius: tall, boxSizing: "border-box", border: `2px solid ${all ? "var(--ink)" : "var(--line)"}`, fontSize: size, pointerEvents: "none" }}>
       {props.lent.map((x, i) => (
-        <span key={x.id} data-lent-of={x.id} data-comes={x.comes ? "" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: n > 1 ? 1 : 2, whiteSpace: "nowrap", padding: `0 ${Math.round(size * (i === n - 1 ? 0.34 : 0.1))}px 0 ${bare && i === 0 ? Math.round(size * 0.34) : 2}px`, background: x.comes ? PLATE.marked : "var(--ink)", color: x.comes ? "var(--ink)" : "var(--paper)" }}>
+        <span key={x.id} data-lent-of={x.id} data-comes={x.comes ? "" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: n > 1 ? 1 : 2, whiteSpace: "nowrap", padding: `0 ${Math.round(size * (i === n - 1 ? 0.34 : 0.1))}px 0 ${i > 0 ? 2 : bare ? Math.round(size * 0.34) : n > 1 ? 5 : 2}px`, background: x.comes ? PLATE.marked : "var(--ink)", color: x.comes ? "var(--ink)" : "var(--paper)" }}>
           {(!bare || x.gives.some((g) => g.does === "saves")) && <Art artKey={ART.crew(x.kind)} w={fish} h={tall * 0.92} fit="contain" />}
           {x.gives.map((g) => !(bare && g.does === "saves") && <Sign key={g.does} gift={g} size={size} />)}
         </span>

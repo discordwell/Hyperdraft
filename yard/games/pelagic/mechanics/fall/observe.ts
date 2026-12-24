@@ -679,6 +679,23 @@ function arrivalsOf(es: EncSim, s: FallState): FallView["arrivals"] {
     .sort((a, b) => a.turn - b.turn);
 }
 
+/**
+ * The body a card would come to have, grown off the floor by `grown`. Where one more beside it makes it another, it is read
+ * off the floor its own joining leaves. Regression (played, 2026-12-24): with the practised Loneliest Whale out, a Krill
+ * said 5/5 in the hand and came as 3/3, for its fry took a place too.
+ */
+function bodyComing(es: EncSim, s: FallState, uid: CardUid, printed: Body, grown: number): Body {
+  const { card, tier } = es.run.deck[uid]!;
+  const [size, on] = [{ power: printed.power + grown, toughness: printed.toughness + grown }, (at: EncSim, st: FallState, beside = 0): Body => bodyToJoin(at, st, card, tier, size, beside)];
+  const [now, crowded] = [on(es, s), on(es, s, 1)];
+  if (now.power === crowded.power && now.toughness === crowded.toughness) return now;
+  const played = ahead(es.game, es.state, { t: "play", card: uid, target: null });
+  if (played === null || played.after.screen.screen !== "encounter") return now;
+  const then = encSim({ game: es.game, state: played.after, log: es.log });
+  const there = fallOf(then)!;
+  return there.followers.some((f) => f.card === Number(uid)) ? on(then, { ...there, followers: there.followers.filter((f) => f.card !== Number(uid)) }) : now;
+}
+
 function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
   const { game } = es;
   const inst = es.run.deck[uid];
@@ -692,14 +709,13 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
     fallPlays.problem(es, s, uid, { target: target as EnemyUid | null, how: howText({ way, things, ...(wantsPlace(es, s, uid, fc, way) ? { place: s.followers[0]!.id } : {}) }) }) === null;
   const guest = face.keywords.some((k) => k.kw === "guest");
   const printed = face.body ?? null;
-  const grown = grownBefore(es.run, s, uid);
   return {
     card: Number(uid),
     name,
     kind: fc.kind,
     cost: fc.kind === "source" ? null : { now: costNow(es, s, uid), printed: face.cost },
     takes: fc.kind === "source" || foodPays(es, s) === 0 ? 0 : foodFor(es, s, costNow(es, s, uid, need !== undefined && payProblem(es, s, costNow(es, s, uid)) !== null)),
-    body: printed === null ? null : { now: bodyToJoin(es, s, inst.card, inst.tier, { power: printed.power + grown, toughness: printed.toughness + grown }), printed },
+    body: printed === null ? null : { now: bodyComing(es, s, uid, printed, grownBefore(es.run, s, uid)), printed },
     rooms: roomsOf(es, inst.card, inst.tier),
     hushes: hushOf(es, s, face.rule),
     young: need === undefined || !("n" in need) || !youngAsked(es, s, uid, fc, face) ? null : { cost: fallTuning(game).young, food: foodToGrow(es, s, inst.card, inst.tier), joins: joinDeed(es, inst.card, inst.tier) },
