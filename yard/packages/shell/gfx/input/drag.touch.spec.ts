@@ -35,11 +35,16 @@ test("every card a legal action drags takes no pan of the browser's, and the pag
   await fightWhere(page, draggable);
   const read = await page.evaluate(() => {
     const y = (window as unknown as Win).__yard;
+    // A box round the card that takes no pan takes the card's too.
+    const allowed = (el: HTMLElement): string => {
+      for (let at: HTMLElement | null = el; at !== null; at = at.parentElement) if (getComputedStyle(at).touchAction === "none") return "none";
+      return getComputedStyle(el).touchAction;
+    };
     const sources = y
       .legal()
       .map((l) => y.gesture(l.key))
       .flatMap((g) => (g?.kind === "drag" ? [...document.querySelectorAll<HTMLElement>(g.from)] : []));
-    return { page: getComputedStyle(document.documentElement).touchAction, body: getComputedStyle(document.body).touchAction, overscroll: getComputedStyle(document.documentElement).overscrollBehaviorY, sources: sources.map((el) => [el.getAttribute("data-card-uid"), getComputedStyle(el).touchAction]) };
+    return { page: getComputedStyle(document.documentElement).touchAction, body: getComputedStyle(document.body).touchAction, overscroll: getComputedStyle(document.documentElement).overscrollBehaviorY, sources: sources.map((el) => [el.getAttribute("data-card-uid"), allowed(el)]) };
   });
   expect(read.sources.length, "a card a legal action drags").toBeGreaterThan(0);
   for (const [uid, action] of read.sources) expect(action, `card ${uid}'s touch-action`).toBe("none");
@@ -168,4 +173,72 @@ test("a drawer's list still scrolls by a finger, and the page under it does not"
   await f.up();
   await expect.poll(() => page.evaluate(() => document.querySelector("[data-spec-list]")!.scrollTop), { message: "the list scrolled under the finger" }).toBeGreaterThan(0);
   expect(await view(page)).toEqual(still);
+});
+
+// Regression (the beast's phone run, 2026-12-22): in a hand wider than its row the browser was let to pan the row, so a card
+// drawn from its left to a foe on the right, more along than up, was taken for a scroll in Chromium's real touches: the
+// card sprang back however often it was tried. Now such a card's row slides under the finger by the drag's own code
+// (ui/drag.ts `handRow`), and the card lifts once the finger leaves the row or the row has no more to show.
+test.describe("on a phone, a hand wider than its row", () => {
+  test.use({ viewport: { width: 750, height: 340 }, deviceScaleFactor: 2 });
+
+  type Along = { readonly key: string; readonly from: string; readonly to: string; readonly start: Point; readonly end: Point };
+
+  /** A card drawn whole at the row's start whose drag goes further along than up, in a hand whose row scrolls. */
+  const along = (): Along | null => {
+    const y = (window as unknown as Win).__yard;
+    const row = [...document.querySelectorAll<HTMLElement>('[data-zone="hand"], [data-zone="hand"] *')].find((el) => el.scrollWidth - el.clientWidth > 1 && /auto|scroll/.test(getComputedStyle(el).overflowX));
+    if (row === undefined) return null;
+    row.setAttribute("data-spec-row", "");
+    row.scrollLeft = 0;
+    for (const l of y.legal()) {
+      const g = y.gesture(l.key);
+      if (g?.kind !== "drag") continue;
+      const card = document.querySelector(g.from)?.getBoundingClientRect();
+      const target = document.querySelector(g.to)?.getBoundingClientRect();
+      if (card === undefined || target === undefined || !row.contains(document.querySelector(g.from))) continue;
+      const start = { x: card.left + card.width / 2, y: card.top + card.height / 2 };
+      const end = { x: target.left + target.width / 2, y: target.top + target.height / 2 };
+      if (card.right <= row.getBoundingClientRect().right && Math.abs(end.x - start.x) > 1.2 * Math.abs(end.y - start.y)) return { key: l.key, from: g.from, to: g.to, start, end };
+    }
+    return null;
+  };
+  /** `along` in the first of the frames that draws one; null where no frame's hand is that wide. */
+  const found = (page: Parameters<typeof fightWhere>[0]): Promise<Along | null> => fightWhere(page, along).catch(() => null);
+  const slid = (page: Parameters<typeof fightWhere>[0]): Promise<number> => page.evaluate(() => document.querySelector("[data-spec-row]")!.scrollLeft);
+
+  test("plays the card drawn along it to its target", async ({ page, browserName }) => {
+    await opened(page);
+    const drag = await found(page);
+    test.skip(drag === null, "no scripted frame's hand is wider than its row on a phone");
+    const kept = (s: string) => {
+      for (let at = document.querySelector(s); at !== null; at = at.parentElement) if (getComputedStyle(at).touchAction === "none") return true;
+      return false;
+    };
+    expect(await page.evaluate(kept, drag!.from), "the browser takes no pan from the card").toBe(true);
+    const f = await finger(page, browserName);
+    const before = await revision(page);
+    await f.down(drag!.start);
+    await slide(f, drag!.start, drag!.end);
+    await expect(page.locator("[data-drag-ghost]"), "the card lifted under the finger").toHaveCount(1);
+    await f.up();
+    await expect.poll(() => revision(page), { message: `${drag!.key} played by the drop`, timeout: ACT_MS }).toBeGreaterThan(before);
+  });
+
+  test("slides under a finger that stays in it, and the release presses nothing", async ({ page, browserName }) => {
+    await opened(page);
+    const drag = await found(page);
+    test.skip(drag === null, "no scripted frame's hand is wider than its row on a phone");
+    const f = await finger(page, browserName);
+    const before = await revision(page);
+    const over = await page.evaluate(() => document.querySelector("[data-spec-row]")!.scrollWidth - document.querySelector("[data-spec-row]")!.clientWidth);
+    await f.down(drag!.start);
+    await slide(f, drag!.start, { x: drag!.start.x - 30, y: drag!.start.y });
+    await expect.poll(() => slid(page), { message: "the row went with the finger, its last step a frame after it" }).toBeCloseTo(Math.min(30, over), 0);
+    await expect(page.locator("[data-drag-ghost]"), "no card lifted").toHaveCount(0);
+    await f.up();
+    await page.waitForTimeout(400);
+    expect(await revision(page), "nothing played").toBe(before);
+    expect(await openTip(page), "no words opened").toBeNull();
+  });
 });

@@ -3,9 +3,7 @@
 // alone, that remake read every fight back from the fights the old module had played. Here a module's rule changes
 // while the content stays (fixtures/strength-engine.ts), and the measure's own key, `strengthSalt`, keeps them apart.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { contentHash } from "@yard/core";
@@ -13,8 +11,9 @@ import { DiskCache, Lab, Pool, startOf } from "../src/index.ts";
 import type { Gauntlet, Pilot } from "../src/index.ts";
 import { strengthSalt } from "../src/strength.ts";
 import { burning } from "./fixtures/strength-engine.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "yard-strength-cache-"));
+const dir = testDir("yard-strength-cache-");
 afterAll(() => {
   delete process.env["STRENGTH_TEST_BURN"];
   rmSync(dir, { recursive: true, force: true });

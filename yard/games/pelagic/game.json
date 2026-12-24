@@ -1,0 +1,32 @@
+{
+  "id": "pelagic",
+  "title": "Pelagic",
+  "hook": "You are an octopus fighting your way down to a dead whale. Cast fish that stay and fight beside you, then choose who strikes, who guards and who eats.",
+  "pack": {
+    "module": "yard/games/pelagic/content/index.ts",
+    "export": "game"
+  },
+  "docs": "docs/yard/pelagic",
+  "client": "yard/games/pelagic/client/index.tsx",
+  "wiki": "yard/games/pelagic/wiki/index.ts",
+  "art": {
+    "run": "art-runs/yard-pelagic",
+    "style": "lime-mat",
+    "references": "docs/yard/pelagic/style/references.json",
+    "table": "content",
+    "screens": "yard/games/pelagic/art/screens.ts"
+  },
+  "lanes": {
+    "gameplay": [
+      "yard/games/pelagic/test/**",
+      "yard/games/pelagic/tsconfig.json",
+      "yard/games/pelagic/game.json"
+    ],
+    "graphics": [
+      "yard/games/pelagic/game.json"
+    ],
+    "words": [
+      "yard/games/pelagic/game.json"
+    ]
+  }
+}

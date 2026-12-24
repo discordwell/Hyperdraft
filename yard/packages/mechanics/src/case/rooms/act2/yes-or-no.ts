@@ -1,0 +1,30 @@
+// Yes or No, Mr. Sloane (fights.md 33): in the witness box a card that shows one symbol counts twice, and counsel swings
+// for every different symbol you pitched.
+
+import type { EncSim, EnemyId } from "@yard/core";
+import { keep, roomOf } from "../rule.ts";
+import type { RoomRule } from "../rule.ts";
+
+/** Who asks the questions, and what each different symbol puts on his swing. */
+type Data = { readonly enemy: EnemyId; readonly each: number };
+const dataOf = (es: EncSim): Data => roomOf(es).rule as unknown as Data;
+
+/** How many different symbols the turn's cards were pitched for. */
+type Said = { readonly kinds: number };
+
+export const yesOrNoRule: RoomRule<Said | null> = {
+  id: "yes_or_no",
+  pitched: (es, _s, symbols) => keep(es, { kinds: new Set(symbols.filter((x) => x !== "wild")).size }),
+  symbolsOf: (_es, _s, _card, shows) => (shows.length === 1 ? [shows[0]!, shows[0]!] : shows),
+  foes: {
+    attack: (es, s, foe, as) => {
+      const { enemy, each } = dataOf(es);
+      const he = es.enc.enemies.some((e) => e.uid === foe && e.enemy === enemy);
+      return he ? { amount: as.amount + each * (s?.kinds ?? 0), times: as.times } : null;
+    },
+    traits: (es, _s, foe) => {
+      const { enemy, each } = dataOf(es);
+      return es.enc.enemies.some((e) => e.uid === foe && e.enemy === enemy) ? [{ id: "hates_long_answers", name: "Hates a long answer", says: `His swing is ${each} more for each different symbol you spend.` }] : [];
+    },
+  },
+};

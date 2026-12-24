@@ -13,26 +13,40 @@ async function opens(page: import("@playwright/test").Page, href: string): Promi
 }
 
 // Regression (2026-12-03): the build left the wiki out, so the title's WIKI button and every inspect panel's wiki link opened a 404.
-test("every wiki link opens a page of the wiki beside the site", async ({ page }) => {
+// Those open the wiki inside the game now (shared/wiki/Panel.tsx), whose pages are the file beside the site; Settings
+// keeps the way to the whole wiki.
+test("every way to the wiki opens a page of it inside the game, and the whole wiki stands beside the site", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
-  const hrefs = [await page.locator("[data-control=wiki]").getAttribute("href")];
+  const wiki = page.locator("[data-region=wiki]");
+  const opened = async (id: string) => {
+    await expect(wiki.locator(`[data-wiki-page="${id}"]`)).toBeVisible();
+    await expect(wiki).not.toContainText("No page for that here.");
+    await page.keyboard.press("Escape");
+    await expect(wiki).toHaveCount(0);
+  };
+  await page.locator("[data-control=wiki]").click();
+  await opened("index");
+  await page.locator("[data-control=settings]").click();
+  const href = await page.locator("[data-region=drawer-settings] a[target=_blank]").first().getAttribute("href");
+  expect(await opens(page, href!), href!).toBe(200);
+  await page.keyboard.press("Escape");
   await page.locator("[data-control=new-run]").click();
-  hrefs.push(await page.locator('a[aria-label="The difficulty page"]').getAttribute("href"));
+  await page.locator("[data-control=hard-rules]").click();
+  await opened("t:hard");
   await page.locator("[data-control=back]").click();
   await hooks(page, (y) => y.load({ newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }));
-  // S22: the Ragpicker's panel, then a card's peek.
-  await page.locator("[data-enemy-uid]").first().click({ button: "right" });
-  hrefs.push(await page.locator("[data-region=inspect] a").first().getAttribute("href"));
+  // The Ragpicker's panel, then a card's held explanation, a click inside it.
+  await page.locator("[data-enemy-uid]").first().click();
+  await page.locator("[data-region=inspect] [data-inspect-wiki]").click();
+  await opened("e:ragpicker");
   await page.keyboard.press("Escape");
-  // A card's panel is its peek (the owner, 2026-12-06).
-  await page.locator("[data-hand-uid]").first().click({ button: "right" });
-  hrefs.push(...(await page.locator("[data-region=peek] a").evaluateAll((as) => as.map((a) => a.getAttribute("href")))));
-  for (const h of hrefs) {
-    expect(h, "a link").not.toBeNull();
-    expect(await opens(page, h!), h!).toBe(200);
-  }
+  await page.locator("[data-hand-uid] [data-select]").first().click({ button: "right" });
+  const held = page.locator("[data-explain='1'][data-pinned]");
+  const card = (await held.locator("[data-explain-card]").getAttribute("data-explain-card"))!;
+  await held.locator("[data-tip-wiki]").click();
+  await opened(`c:${card}`);
   expect(errors).toEqual([]);
 });
 

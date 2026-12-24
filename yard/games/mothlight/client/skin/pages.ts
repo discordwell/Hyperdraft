@@ -1,0 +1,240 @@
+// How the pages between fights look (shore.tsx, pages/). Sizes are in `--u`, a design px of a page 900 high, with a floor
+// where a small window would make words too small to read. One warm light: `--lamp` marks what is lit and what goes on.
+
+import { fires } from "../skin-sprites.ts";
+
+const NIGHT = "7, 13, 34";
+const LAMP = "255, 207, 120";
+const MOON = "214, 236, 246";
+/** What a right click holds open on a page or in the deck, where a card has an upgrade to show. */
+const PAIR = `body:has(.shore, .road-pick, [data-region="drawer-deck"]) .tip[data-pinned]:has([data-upgrade])`;
+const u = (n: number, least?: number): string => (least === undefined ? `calc(${n} * var(--u))` : `max(${least}px, calc(${n} * var(--u)))`);
+const fireInks = Object.entries(fires).map(([name, f]) => `[data-fire="${name}"] { --fire: ${f.light}; --heart: ${f.heart}; }`).join("\n");
+
+export const PAGE_CSS = `
+/* The type, everywhere in the game: words as they are written, never in capitals. */
+body h1, body h2, body h3, body .display, body button { text-transform: none; letter-spacing: 0.005em; }
+body .kw { font-variant-caps: normal; letter-spacing: 0; font-weight: 700; border-bottom: 1px dotted currentColor; }
+body .card { font-family: var(--font-body); font-weight: 500; letter-spacing: 0; }
+body .card .display { letter-spacing: 0; }
+body .card-text { text-wrap: pretty; box-sizing: border-box; padding: 0 3px 3px; }
+body .card-kind { font-family: var(--font-body); font-weight: 700; font-size: 10.5px; letter-spacing: 0.01em; padding: 0 7px; background: var(--kind, var(--card)); color: var(--card); }
+body .card-kind::first-letter { text-transform: uppercase; }
+/* A long text leaves its picture a lower window: it shows the picture's middle, where the thing itself stands (card-art/kit.ts). */
+body .card-window { border-radius: 4px !important; border-color: var(--kind, var(--card-frame)); grid-template-rows: minmax(0, 1fr); }
+/* What an explanation says: a card's upgrade stands beside the card, whose own words are there to read. */
+body .tip { padding: 10px 14px !important; --fs-sm: 16px; --fs-xs: 14px; }
+body .tip .display:not(.card *) { text-transform: none !important; letter-spacing: 0 !important; font-size: 21px !important; line-height: 1.2 !important; }
+body .tip [data-upgrades] > .small { text-transform: none !important; letter-spacing: 0 !important; font-size: 15px !important; font-weight: 700; }
+body .tip:has([data-upgrade]) [data-explain-words] { display: none; }
+/* A right click on a page of cards: the card and what it becomes stand side by side, and the rest of the page goes dark. */
+${PAIR} { background: none; border-color: transparent !important; box-shadow: none !important; outline: none !important; overflow: visible !important; padding: 0 !important; }
+${PAIR} :is([data-tip-head] .display, [data-held-mark]) { display: none !important; }
+${PAIR} [data-explain-card], ${PAIR} [data-upgrades] { margin: 0 !important; }
+${PAIR} [data-upgrades] > .small { position: absolute; left: 4px; top: -34px; font-family: var(--font-display); font-weight: 400 !important; font-size: 23px !important; line-height: 1.2; color: rgb(${LAMP}); text-shadow: 0 0 12px rgb(${NIGHT}), 0 0 4px rgb(${NIGHT}); }
+${PAIR} [data-tip-close] { position: absolute; right: 0; top: -38px; margin: 0 !important; width: 32px; height: 32px; min-height: 0 !important; border-radius: 50%; font-size: 15px; background: rgba(${NIGHT}, 0.7); border-color: rgba(${MOON}, 0.4); color: var(--paper); }
+${PAIR} [data-upgrade-faces] { overflow: visible !important; padding: 0 !important; }
+${PAIR} [data-upgrade] .card { box-shadow: 0 0 34px rgba(${LAMP}, 0.5); border-radius: 12px; }
+body:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .road-picture, .road-pick:not(:has([data-held-card])), .road-answer, .road-quiet) { filter: brightness(0.42) saturate(0.8); }
+.gem { position: absolute; left: 50%; bottom: -5px; width: 18px; height: 18px; transform: translateX(-50%); z-index: 1; }
+.gem svg { display: block; overflow: visible; }
+.card { --kind: #44607c; isolation: isolate; }
+.card[data-card-kind="attack" i] { --kind: #a8404a; }
+.card[data-card-kind="skill" i] { --kind: #1f7183; }
+.card[data-card-kind="power" i] { --kind: #6b4a8f; }
+.card[data-card-kind="junk" i] { --kind: #5b5a63; }
+body .card-cost { background: #14284a; border-color: #14284a; color: #fff4d6; }
+body .card-cost[data-playable="false"] { background: transparent; color: var(--on-card); border: 1.5px dashed #7d8794; }
+${fireInks}
+
+/* The coast */
+.shore { position: absolute; inset: 0; overflow: hidden; isolation: isolate; color: var(--paper); background: rgb(${NIGHT}); font-family: var(--font-body); font-weight: 500; }
+.shore-coast { position: absolute; inset: 0; pointer-events: none; }
+.shore-coast canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.shore-coast i { position: absolute; display: block; }
+.shore-quiet { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(${NIGHT}, 0.72), rgba(${NIGHT}, 0.6) 60%, rgba(${NIGHT}, 0.8)); }
+.shore-star { width: ${u(4)}; height: ${u(4)}; margin: ${u(-2)} 0 0 ${u(-2)}; border-radius: 50%; background: rgb(${MOON}); box-shadow: 0 0 ${u(8)} rgba(${MOON}, 0.8); animation: shore-twinkle 5s ease-in-out infinite; }
+.shore-glitter { border-radius: 50%; background: rgba(${MOON}, 0.7); animation: shore-twinkle 4s ease-in-out infinite; }
+.shore-mist { left: -20%; width: 140%; background: radial-gradient(50% 50% at 34% 50%, rgba(${MOON}, 0.13), transparent), radial-gradient(38% 50% at 74% 56%, rgba(${MOON}, 0.12), transparent); position: absolute; animation: shore-drift 48s ease-in-out infinite alternate; }
+.beacon { position: absolute; width: 0; height: 0; --lamp-size: ${u(17)}; }
+.beacon[data-far] { --lamp-size: ${u(8)}; }
+.beacon-lamp { left: calc(var(--lamp-size) / -2); top: calc(var(--lamp-size) / -2); width: var(--lamp-size); height: var(--lamp-size); border-radius: 50%; background: radial-gradient(#fffbe6 30%, rgb(${LAMP}) 70%); box-shadow: 0 0 calc(var(--lamp-size) * 1.6) calc(var(--lamp-size) * 0.5) rgba(${LAMP}, 0.75); }
+.beacon-glow { left: calc(var(--reach) * -0.36); top: calc(var(--reach) * -0.36); width: calc(var(--reach) * 0.72); height: calc(var(--reach) * 0.72); background: radial-gradient(closest-side, rgba(${LAMP}, 0.5), rgba(${LAMP}, 0.13) 42%, transparent); animation: beacon-pulse 9s cubic-bezier(0.37, 0, 0.63, 1) var(--lag) infinite alternate; }
+.beacon-beam { left: 0; top: calc(var(--reach) * -0.13); width: var(--reach); height: calc(var(--reach) * 0.26); transform-origin: 0 50%; transform: rotate(3deg) scaleX(-1); clip-path: polygon(0 48.5%, 100% 0, 100% 100%, 0 51.5%); filter: blur(${u(2)}); background: linear-gradient(90deg, rgba(${LAMP}, 0.62), rgba(${LAMP}, 0.22) 38%, transparent 96%); animation: beacon-sweep 9s cubic-bezier(0.37, 0, 0.63, 1) var(--lag) infinite alternate; }
+.beacon-water { left: calc(var(--reach) * -0.05); width: calc(var(--reach) * 0.1); height: calc(var(--reach) * 0.24); background: radial-gradient(50% 100% at 50% 0, rgba(${LAMP}, 0.8), rgba(${LAMP}, 0.22) 55%, transparent); -webkit-mask: repeating-linear-gradient(179.2deg, #000 0 2.5px, transparent 4px 7px); mask: repeating-linear-gradient(179.2deg, #000 0 2.5px, transparent 4px 7px); }
+@keyframes shore-twinkle { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.95; } }
+@keyframes shore-drift { from { transform: translateX(-7%); } to { transform: translateX(7%); } }
+@keyframes beacon-sweep { from { transform: rotate(3deg) scaleX(-1); } to { transform: rotate(-3deg) scaleX(1); } }
+@keyframes beacon-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; transform: scale(1.35); } }
+
+/* Where a page's things stand on it */
+.shore-page { position: absolute; inset: var(--bar) 0 0 0; display: grid; grid-template: "head head head" auto "left main right" minmax(0, 1fr) "foot foot foot" minmax(max(52px, ${u(88)}), auto) / ${u(272, 124)} minmax(0, 1fr) ${u(272, 124)}; }
+.shore-page[data-wide] { grid-template: "head" auto "main" minmax(0, 1fr) "foot" minmax(max(52px, ${u(88)}), auto) / minmax(0, 1fr); }
+.shore-head { grid-area: head; text-align: center; padding: ${u(34, 8)} ${u(24)} 0; text-shadow: 0 0 ${u(24)} rgba(${NIGHT}, 0.9); }
+.shore-head h2 { font-size: ${u(40, 21)}; line-height: 1.15; }
+.shore-head p { margin: ${u(6)} 0 0; font-size: ${u(20, 13)}; color: var(--line); }
+.shore-main { grid-area: main; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.shore-page[data-stand="quay"] .shore-main { justify-content: flex-end; }
+.shore-side { grid-area: left; align-self: end; display: flex; justify-content: center; min-width: 0; }
+.shore-side[data-at="right"] { grid-area: right; }
+.shore-foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: ${u(14, 8)}; padding-bottom: ${u(14)}; }
+
+/* What is pressed to go on, and what is pressed to do without */
+.shore button.go, .shore button.quiet { font-size: ${u(23, 15)}; min-height: ${u(52, 44)}; padding: 0 ${u(30, 16)}; border-radius: 999px; line-height: 1; transition: background 140ms, border-color 140ms, color 140ms; }
+.shore button.go { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; box-shadow: 0 0 ${u(34)} rgba(${LAMP}, 0.32); }
+.shore button.go:hover { background: #ffe0a4; }
+.shore button.quiet { background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); }
+.shore button.quiet:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
+
+/* The shell's way to the rules and the plan, at the corner of a page with no run bar */
+[data-region="page-rules"] button { text-transform: lowercase; font-size: 19px; min-height: 44px; padding: 0 20px; border-radius: 999px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
+[data-region="page-rules"] button::first-letter { text-transform: uppercase; }
+[data-region="page-rules"] button:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
+
+/* The run bar lies on the coast, not over it. */
+.shore [data-region="run-bar"] { background: linear-gradient(180deg, rgba(${NIGHT}, 0.88), rgba(${NIGHT}, 0.55)); border-bottom: none !important; border-radius: 0; }
+.shore [data-region="run-bar"] button { background: transparent; }
+.shore [data-region="run-bar"] button:hover { color: rgb(${LAMP}); }
+
+/* The lantern, and whatever else stands at the side */
+.stand { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.stand-thing { position: relative; width: ${u(188, 84)}; aspect-ratio: 1; }
+.stand-thing > img { position: relative; display: block; width: 100%; height: 100%; }
+.stand-glow { position: absolute; left: 50%; top: 58%; width: calc((3 + 0.35 * var(--lit)) * 100%); aspect-ratio: 1; transform: translate(-50%, -50%); background: radial-gradient(closest-side, color-mix(in srgb, var(--fire) 42%, transparent), color-mix(in srgb, var(--fire) 12%, transparent) 38%, transparent); pointer-events: none; animation: flicker 3.4s ease-in-out infinite; }
+.stand-pool { position: absolute; left: 50%; bottom: -4%; width: 190%; height: 26%; transform: translate(-50%, 34%); background: radial-gradient(closest-side, color-mix(in srgb, var(--fire) 62%, transparent), transparent); pointer-events: none; }
+.stand-words { min-height: max(62px, ${u(118)}); padding-top: ${u(12, 4)}; display: flex; flex-direction: column; align-items: center; gap: ${u(3)}; line-height: 1.2; }
+.stand-words b { font-family: var(--font-display); font-weight: 400; font-size: ${u(25, 15)}; }
+.stand-words span { font-size: ${u(18, 12)}; color: var(--line); max-width: ${u(250, 118)}; }
+.stand-words :is(b, span) { text-wrap: balance; }
+.stand-words .lit { color: rgb(${LAMP}); }
+@keyframes flicker { 0%, 100% { opacity: 0.9; } 38% { opacity: 1; } 52% { opacity: 0.82; } 70% { opacity: 0.97; } }
+.moth { position: absolute; left: 50%; top: 40%; width: 0; height: 0; animation: moth-x var(--t) ease-in-out var(--lag) infinite alternate; }
+.moth > i { position: absolute; animation: moth-y calc(var(--t) * 0.63) ease-in-out var(--lag) infinite alternate; }
+.moth svg { display: block; width: ${u(26, 11)}; margin: ${u(-10)} 0 0 ${u(-13)}; overflow: visible; fill: #fff0cc; filter: drop-shadow(0 0 ${u(5)} var(--fire)); animation: moth-flap 0.22s linear infinite alternate; }
+@keyframes moth-x { from { transform: translateX(calc(var(--r) * -1)); } to { transform: translateX(var(--r)); } }
+@keyframes moth-y { from { transform: translateY(calc(var(--r) * -0.62)) rotate(-24deg); } to { transform: translateY(calc(var(--r) * 0.5)) rotate(22deg); } }
+@keyframes moth-flap { from { transform: scaleX(1); } to { transform: scaleX(0.35); } }
+
+/* What a fight paid */
+.paid { display: flex; flex-direction: column; gap: ${u(4)}; align-items: flex-start; }
+.paid-row { display: flex; align-items: center; justify-content: flex-start; gap: ${u(10, 5)}; font-family: var(--font-display); font-size: ${u(34, 17)}; line-height: 1; }
+.paid-row i { display: block; width: ${u(68, 32)}; height: ${u(68, 32)}; }
+
+/* Things to choose, standing on the quay with their words under them */
+.things { display: flex; justify-content: center; gap: ${u(18, 6)}; width: 100%; }
+.shore button.thing { flex: 0 1 ${u(400, 210)}; min-width: 0; padding: 0; background: none; border: none; color: inherit; font-family: var(--font-body); font-weight: 500; display: flex; flex-direction: column; align-items: center; border-radius: ${u(20)}; transition: filter 180ms; }
+.thing-picture { position: relative; width: ${u(300, 132)}; aspect-ratio: 1; transition: transform 200ms cubic-bezier(0.2, 0.8, 0.3, 1); }
+.things[data-of="lantern"] .thing-picture { width: ${u(350, 140)}; }
+.thing-picture > img { position: relative; display: block; width: 100%; height: 100%; }
+.thing-picture::before { content: ""; position: absolute; left: 50%; bottom: 1%; width: 118%; height: 17%; transform: translate(-50%, 44%); background: radial-gradient(closest-side, color-mix(in srgb, var(--fire, rgb(${MOON})) 46%, transparent), transparent); }
+.thing-picture::after { content: ""; position: absolute; z-index: -1; left: 50%; top: 56%; width: 190%; aspect-ratio: 1; transform: translate(-50%, -50%); background: radial-gradient(closest-side, color-mix(in srgb, var(--fire, rgb(${MOON})) var(--shine, 20%), transparent), transparent); transition: opacity 200ms; opacity: 0.8; }
+.things[data-of="lantern"] .thing-picture { --shine: 40%; }
+.thing-words { min-height: max(64px, ${u(126)}); padding: ${u(16, 4)} ${u(10)} 0; display: flex; flex-direction: column; align-items: center; gap: ${u(6, 2)}; text-align: center; line-height: 1.28; }
+.thing-words b { font-family: var(--font-display); font-weight: 400; font-size: ${u(31, 17)}; line-height: 1.1; }
+.thing-words .rule { font-size: ${u(20, 13)}; color: var(--paper); text-wrap: balance; }
+.thing-words .asks { font-size: ${u(19, 12)}; color: color-mix(in srgb, var(--fire) 82%, rgb(${MOON})); }
+@media (hover: hover) {
+  .things:has(.thing:hover) .thing:not(:hover) { filter: brightness(0.62) saturate(0.75); }
+  .thing:hover .thing-picture { transform: translateY(${u(-8)}) scale(1.03); }
+  .thing:hover .thing-picture::after { opacity: 1.6; }
+}
+.shore button.thing:focus-visible { outline-offset: ${u(6)}; }
+
+
+/* Cards to choose: the cards are the page */
+.deal { display: flex; flex-wrap: wrap; align-content: safe center; justify-content: center; width: 100%; max-height: 100%; }
+.deal[data-scrolls] { overflow-y: auto; align-content: flex-start; width: calc(100% + 24px); padding: ${u(16)} 12px; scrollbar-width: thin; scrollbar-color: rgba(${MOON}, 0.4) transparent; }
+.shore button.deal-card, .deal-card { position: relative; flex: none; padding: 0; border: none; background: none; min-width: 0; min-height: 0; border-radius: ${u(14)}; font-family: var(--font-body); font-weight: 500; filter: drop-shadow(0 ${u(10)} ${u(16)} rgba(${NIGHT}, 0.6)); transition: transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1), filter 180ms; }
+.deal-card > .deal-face { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.shore button.deal-card:disabled { opacity: 1; }
+.shore button.deal-card:disabled .deal-face { filter: brightness(0.62) saturate(0.7); }
+@media (hover: hover) {
+  .shore button.deal-card:not(:disabled):is(:hover, :has([data-held-card])) { transform: translateY(${u(-10)}); filter: drop-shadow(0 0 ${u(26)} rgba(${LAMP}, 0.55)); z-index: 1; }
+}
+
+/* Setting out: Pip on the quay, and how hard */
+.setting-out { display: flex; align-items: flex-end; justify-content: center; gap: ${u(90, 20)}; width: 100%; }
+.setting-out .pip { position: relative; flex: none; width: ${u(470, 180)}; }
+.setting-out .pip::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: 12%; height: 12%; background: radial-gradient(closest-side, rgba(${LAMP}, 0.42), transparent); }
+.setting-out .pip img { position: relative; display: block; width: 100%; animation: pip-hover 5s ease-in-out infinite alternate; }
+@keyframes pip-hover { from { transform: translateY(0); } to { transform: translateY(${u(-12)}); } }
+.setting-how { width: ${u(560, 300)}; padding-bottom: ${u(56, 4)}; }
+.ways { display: flex; flex-direction: column; gap: ${u(16, 8)}; }
+.shore button.way { text-align: left; background: rgba(${NIGHT}, 0.46); border: 1.5px solid rgba(${MOON}, 0.22); border-radius: ${u(20, 12)}; padding: ${u(20, 8)} ${u(28, 14)}; display: flex; flex-direction: column; gap: ${u(4)}; color: var(--line); transition: background 140ms, border-color 140ms; line-height: 1.3; }
+.way b { font-family: var(--font-display); font-weight: 400; font-size: ${u(31, 18)}; line-height: 1.1; color: var(--paper); }
+.way span { font-family: var(--font-body); font-weight: 500; font-size: ${u(19, 12.5)}; }
+.shore button.way[data-on] { border-color: rgb(${LAMP}); background: rgba(${LAMP}, 0.1); color: var(--paper); }
+.shore button.way[data-on] b { color: rgb(${LAMP}); }
+.shore button.way:not([data-on]):hover { border-color: rgba(${MOON}, 0.6); }
+.ways[data-small] { flex-direction: row; flex-wrap: wrap; margin-top: ${u(16)}; }
+.ways[data-small] .way { padding: ${u(8)} ${u(16)}; }
+.ways[data-small] .way span { display: none; }
+.ways[data-small] .way b { font-size: ${u(20, 13)}; }
+.ways-notes { margin-top: ${u(18, 6)}; text-align: center; font-size: ${u(17, 12)}; color: var(--line); }
+.ways-notes p { margin: 0; max-width: 36em; }
+.ways-wall { margin-top: ${u(16, 6)}; }
+.setting-out[data-deals] { flex-direction: column; align-items: center; justify-content: center; gap: ${u(34, 8)}; }
+.setting-out[data-deals] .pip { display: none; }
+.setting-out[data-deals] .setting-how { width: ${u(900, 520)}; padding-bottom: 0; }
+.setting-out[data-deals] .ways { flex-direction: row; }
+.setting-out[data-deals] .ways > * { flex: 1 1 0; }
+.run-said { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: ${u(16, 8)}; padding-bottom: ${u(30, 8)}; font-family: var(--font-display); font-size: ${u(30, 16)}; text-align: center; }
+
+/* The story's pictures fill the window, and are told on the quay */
+[data-region="intro"] > div:has([data-region="intro-picture"]:not([data-intro-share])) { position: absolute; inset: 0; justify-content: flex-end; padding: 0 0 116px; animation: none !important; }
+[data-region="intro"] > div > .col:not([data-region]) { min-height: 0 !important; }
+[data-region="intro"] [data-region="intro-picture"] { border: none !important; }
+[data-region="intro"] [data-region="intro-picture"]:not([data-intro-share]) { position: absolute; inset: 0; width: 100% !important; height: 100% !important; border-radius: 0 !important; animation: intro-in 700ms ease-out both; }
+/* The words stand on the dark of the water. */
+[data-region="intro"] [data-region="intro-picture"]:not([data-intro-share])::after { content: ""; position: absolute; inset: 60% 0 0; background: linear-gradient(0deg, rgba(${NIGHT}, 0.95) 15%, rgba(${NIGHT}, 0.78) 62%, transparent); }
+[data-region="intro"] [data-words] { position: relative; text-shadow: 0 1px 10px rgb(${NIGHT}); }
+[data-region="intro"] p[data-words="story"] { font-size: 23px !important; text-wrap: balance; }
+[data-region="intro"] [data-intro-by] { font-size: 17px !important; color: rgb(${LAMP}); }
+[data-region="intro"] > .row { position: relative; }
+[data-region="intro"] button { text-transform: lowercase; border-radius: 999px; padding: 0 26px; min-height: 50px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); font-size: 21px; }
+[data-region="intro"] button::first-letter { text-transform: uppercase; }
+[data-region="intro"] button[data-control="intro-continue"] { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; }
+@keyframes intro-in { from { opacity: 0; } to { opacity: 1; } }
+/* A ring round what has the focus is for the keys: a hand on the mouse sees what it is over. */
+:root:not([data-input="keys"]) :is(.shore, .harbour, [data-region="intro"]) button:focus-visible { outline: none; box-shadow: none; }
+:is(.shore, .harbour) button:hover:not(:focus-visible) { outline: none !important; }
+
+/* The deck: a sheet, wide enough to see a run's cards at once */
+[data-region="drawer-deck"] { width: min(1160px, 78%) !important; background: linear-gradient(200deg, #12294c, rgb(${NIGHT}) 70%); border-left: none !important; border-radius: 0; box-shadow: 0 0 60px 20px rgba(${NIGHT}, 0.8); padding: 14px 22px 0 !important; }
+[data-region="drawer-deck"][data-sheet] { padding: 6px 12px 0 !important; }
+[data-region="drawer-deck"] h2 { font-size: 30px; text-transform: lowercase; }
+[data-region="drawer-deck"] h2::first-letter { text-transform: uppercase; }
+.deck { display: flex; flex-wrap: wrap; gap: 26px 18px; justify-content: center; align-content: flex-start; padding: 14px 4px 30px; }
+.deck-pile { position: relative; }
+.deck-pile > .under { position: absolute; border-radius: 10px; background: var(--card); border: 1.5px solid var(--card-frame); inset: 0; }
+.shore .deck-pile > .edge { position: absolute; top: 0; width: 4px; height: calc(100% - 24px); min-width: 0; min-height: 0; padding: 0; border: none; background: none; }
+.deck-pile > .count { position: absolute; right: -9px; bottom: -11px; min-width: 38px; height: 30px; padding: 0 9px; border-radius: 15px; display: grid; place-items: center; background: #14284a; color: #fff4d6; border: 1.5px solid var(--card); font-family: var(--font-display); font-size: 18px; line-height: 1; z-index: 2; }
+
+/* The Verger's lock on a card of the hand (locks.tsx). One that has sprung ends unseen, so that it is gone at once where nothing moves. */
+.lock { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; display: grid; grid-template-rows: 25% auto; justify-items: center; pointer-events: none; border-radius: 10px; background: rgba(46, 54, 80, 0.66); animation: lock-veil 260ms ease-out; }
+.lock-body { grid-row: 2; overflow: visible; filter: drop-shadow(0 2px 3px rgba(${NIGHT}, 0.7)); animation: lock-shut 300ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+.lock text { font-family: var(--font-display); }
+.lock[data-lock="sprung"] { background: transparent; animation: lock-clear 360ms ease-out; }
+.lock[data-lock="sprung"] .lock-body { opacity: 0; animation: lock-fall 620ms ease-in; }
+.lock[data-lock="sprung"] .lock-bow { transform-origin: 29px 24px; transform: rotate(38deg) translateY(-5px); animation: lock-bow 140ms cubic-bezier(0.3, 1.8, 0.5, 1); }
+@keyframes lock-veil { from { background: transparent; } }
+@keyframes lock-shut { from { opacity: 0; transform: translateY(-14px) scale(1.5); } }
+@keyframes lock-clear { from { background: rgba(46, 54, 80, 0.66); } }
+@keyframes lock-fall { 0% { opacity: 1; transform: none; } 14% { transform: translateY(-5px) scale(1.12); } 34% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(74px) rotate(24deg); } }
+@keyframes lock-bow { from { transform: none; } }
+
+.shore[data-still] *, .shore[data-still] *::before, .shore[data-still] *::after { animation: none !important; }
+.shore[data-still] .shore-star, .shore[data-still] .shore-glitter { opacity: 0.5; }
+`;
+
+let installed = false;
+
+/** Adds the pages' styles to the document once. Nothing in Node, where tests render to markup. */
+export function installPageCss(doc: Document | undefined = globalThis.document): void {
+  if (installed || doc === undefined) return;
+  installed = true;
+  const el = doc.createElement("style");
+  el.id = "mothlight-pages";
+  el.textContent = PAGE_CSS;
+  doc.head.appendChild(el);
+}

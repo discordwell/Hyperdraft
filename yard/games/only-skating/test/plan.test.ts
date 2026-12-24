@@ -1,12 +1,13 @@
-// The plan as data (bible/plan.ts) against the pack it plans (T4 unit pack, round 1): what the plan promises a check
+// The plan as data (bible/plan.ts) against the pack it plans (T4 unit pack, round 4): what the plan promises a check
 // counts is what the probe pack holds. The pack's cards a run can deal, its parts, foes and fights; its acts; the two
-// modules by id; the scalers the line's `scales` names; the growth systems, the promises and the forks. And the break
-// the reading catches: a pack one card past its plan.
+// modules by id; the scalers the
+// line's `scales` names; the growth systems, the promises and the forks. And the break the reading catches: a pack one
+// card past its plan.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Game } from "../../../packages/core/src/index.ts";
-import type { Plan } from "../../../harness/checks/types.ts";
+import type { Plan } from "../../../packages/lint/src/types.ts";
 import { PROMISES, plan } from "../bible/plan.ts";
 import { game } from "../content/index.ts";
 import { CARD_DEFS } from "../mechanics/line/cards.ts";
@@ -35,10 +36,13 @@ export function planGaps(p: Pick<Plan, "counts" | "mechanics">, g: Game): string
   return out;
 }
 
+/** The cards a run can be offered: the near copies of `OUT` are in the pack for the pages that draw them, and no offer deals them. */
+const OFFERED = CARD_DEFS.filter((d) => d.rarity !== "special").length;
+
 describe("the plan against the probe pack", () => {
   it("counts the pack's cards, parts, foes, fights, acts and scalers, and names its two modules", () => {
     expect(planGaps(plan, game)).toEqual([]);
-    expect(plan.counts["cards"]).toBe(CARD_DEFS.length);
+    expect(plan.counts["cards"]).toBe(OFFERED);
   });
 
   it("counts its own growth systems, archetypes, promises and forks", () => {
@@ -50,6 +54,6 @@ describe("the plan against the probe pack", () => {
   it("break: a pack one card past its plan, caught by the plan's reading", () => {
     const extra = { ...CARD_DEFS[1]!, id: "brace_again" } as (typeof CARD_DEFS)[number];
     const more: Game = { ...game, content: { ...game.content, cards: { ...game.content.cards, [extra.id]: extra } } };
-    expect(planGaps(plan, more)).toEqual([`cards: the plan counts ${CARD_DEFS.length}, the pack holds ${CARD_DEFS.length + 1}`]);
+    expect(planGaps(plan, more)).toEqual([`cards: the plan counts ${OFFERED}, the pack holds ${OFFERED + 1}`]);
   });
 });

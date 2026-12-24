@@ -125,3 +125,87 @@ describe("a drag the browser takes away", () => {
     expect(tips.get()).toBeNull();
   });
 });
+
+// Regression (beast phone run in Chromium at 750 by 340, 2026-12-22): the tabs of a hand wider than its row let the browser
+// pan the row, and a card drawn from the left of the hand to a foe on the right goes more along than up. The browser took
+// the finger for its scroll (`pointercancel`), and the card sprang back however often it was tried.
+describe("a hand wider than its row, under a finger", () => {
+  /** The hand's row as `handRow` finds it: its box at 600 to 656, more cards than it shows, `at` its scroll. */
+  class Box {
+    parentElement: Box | null = null;
+    scrollLeft = 0;
+    scrollWidth = 800;
+    clientWidth = 600;
+    overflowX = "auto";
+    closest(): Box {
+      return this;
+    }
+    contains(): boolean {
+      return true;
+    }
+    getBoundingClientRect() {
+      return { left: 0, top: 600, right: 600, bottom: 656, width: 600, height: 56 };
+    }
+  }
+
+  function pressed(at: number, more: Partial<Box> = {}, pointerType = "touch") {
+    vi.stubGlobal("HTMLElement", Box);
+    vi.stubGlobal("getComputedStyle", (el: Box) => ({ overflowX: el.overflowX }));
+    const row = Object.assign(new Box(), { scrollLeft: at }, more);
+    const store = new DragStore();
+    const drops: (string | null)[] = [];
+    const down = Object.assign(pointer("pointerdown", { x: 100, y: 630 }), { pointerType });
+    Object.defineProperty(down, "target", { value: row });
+    startDrag({ uid: 7, from: "hand", event: down as unknown as PointerEvent, card: { x: 80, y: 600, w: 90, h: 56 }, blocked: () => false, onDrop: (_, target) => (drops.push(target), "taken"), store });
+    return { row, store, drops };
+  }
+  const to = (x: number, y: number) => win.dispatchEvent(pointer("pointermove", { x, y }));
+
+  it("lifts the card drawn to the right from the row's start, where the row has no more to show that way", () => {
+    const { row, store } = pressed(0);
+    to(130, 620);
+    expect(store.get()).toMatchObject({ uid: 7, x: 130, y: 620 });
+    expect(row.scrollLeft).toBe(0);
+  });
+
+  it("slides the row under a finger that goes along it, and lifts the card once the finger leaves the row", () => {
+    const { row, store } = pressed(0);
+    to(70, 628);
+    expect(store.get()).toBeNull();
+    expect(row.scrollLeft).toBe(30);
+    to(40, 604);
+    expect(row.scrollLeft).toBe(60);
+    to(200, 590);
+    expect(store.get()).toMatchObject({ uid: 7, x: 200, y: 590 });
+    expect(row.scrollLeft, "the row stays where the finger left it").toBe(60);
+  });
+
+  it("lifts the card at once where the finger goes up, wherever the row stands", () => {
+    const { row, store } = pressed(100);
+    to(104, 618);
+    expect(store.get()).toMatchObject({ uid: 7 });
+    expect(row.scrollLeft).toBe(100);
+  });
+
+  it("presses nothing as the finger that slid the row lifts, and drops nothing", () => {
+    const { store, drops } = pressed(0);
+    to(60, 630);
+    win.dispatchEvent(pointer("pointerup", { x: 60, y: 630 }));
+    const click = new Event("click", { cancelable: true });
+    win.dispatchEvent(click);
+    expect(click.defaultPrevented, "the release's click").toBe(true);
+    expect(store.getBack()).toBeNull();
+    expect(drops).toEqual([]);
+  });
+
+  it("slides nothing for a mouse, nor for a hand that fits its row", () => {
+    for (const press of [() => pressed(50, {}, "mouse"), () => pressed(0, { scrollWidth: 600 })]) {
+      const { store, row } = press();
+      const at = row.scrollLeft;
+      to(60, 630);
+      expect(store.get()).toMatchObject({ uid: 7 });
+      expect(row.scrollLeft).toBe(at);
+      win.dispatchEvent(pointer("pointercancel", { x: 60, y: 630 }));
+    }
+  });
+});

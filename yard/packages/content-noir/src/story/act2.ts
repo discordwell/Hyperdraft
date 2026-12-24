@@ -6,9 +6,10 @@
 import { leadId } from "@yard/core";
 import { WALT_HOME } from "../act2/flags.ts";
 import { BENNYS_ENVELOPE, DEACONS_FURNACE, GLASS_PLATES, HILL_ACCOUNT, LAST_CALL_AT_THE_GILDED_BELL, MOLLY_B, POUR_NIGHT, ROSA_HEARS, STEWARD } from "../act2/cases.ts";
+import { fightCaseStories, fightLeadStories } from "../act2/fights/index.ts";
 import { DOWN_NUMBER_NINE, SECTION_FOUR, SLUICE_GATE_NINE, UNION_HALL_THE_LAST_RALLY } from "../act2/spine.ts";
 import { BAG_MAN, PICKET_COFFEE, POLICY_WRITER, RAID_WAGON, RYE_ON_THE_TROLLEY, RYE_UNDER_THE_BREAD, TUNNEL_MOUTH, WAKE_AT_THE_ANCHOR } from "../act2/street.ts";
-import { A2_1, A2_10, A2_1B, A2_2, A2_3, A2_3B, A2_4, A2_5, A2_6, A2_7, A2_MIDPOINT } from "../act2/leads.ts";
+import { A2_1, A2_10, A2_11, A2_1B, A2_2, A2_3, A2_3B, A2_4, A2_5, A2_6, A2_7, A2_MIDPOINT } from "../act2/leads.ts";
 import { on } from "./act1.ts";
 import type { ActStory, CaseStory, DayOffStory, LeadStory } from "./types.ts";
 
@@ -21,12 +22,14 @@ export const act2Cases: readonly CaseStory[] = [
     hands: {},
   },
 
-  // --- The midpoint (story v2 C4): no portrait and no words (act2.pictures.md); the black glass and the crates carry it,
-  // and Walt beside Nell when he came up. Nell, at the cage, hands on one more.
+  // --- The midpoint (story v2 C4): the black glass and the crates, and Walt beside Nell when he came up. Nell, at the
+  // cage, hands on one more.
   {
-    case: DOWN_NUMBER_NINE, speaker: "augie", knows: ["cut"],
+    case: DOWN_NUMBER_NINE, speaker: "bust/nell", knows: ["cut"],
     picture: { cracked: "close/down_number_nine", when: [{ when: [on(WALT_HOME)], then: "close/down_number_nine.walt_home" }] },
-    cracked: [],
+    cracked: ["That's not my Walt. He's somebody's, though."],
+    passed: ["You came back up by yourself. So I'll leave the lamp lit."],
+    swap: [{ when: [on(WALT_HOME)], then: { cracked: ["He knows me. He's asked me twice what month it is."] } }],
     hands: { by: "bust/nell" },
   },
 
@@ -47,10 +50,10 @@ export const act2Cases: readonly CaseStory[] = [
     hands: {},
   },
   {
-    case: STEWARD, speaker: "augie", knows: ["cut"],
+    case: STEWARD, speaker: "bust/nell", knows: ["cut"],
     picture: { cracked: "close/stewards_report" },
-    cracked: [],
-    passed: [],
+    cracked: ["Four reports, and every one is stamped. So they read them."],
+    passed: ["You knocked them all down, and not one of them would say his name?"],
   },
   {
     case: GLASS_PLATES, speaker: "bust/ostrow", knows: ["cut", "press", "hill"],
@@ -83,9 +86,9 @@ export const act2Cases: readonly CaseStory[] = [
 
   // --- The elites (never passed, rule 182)
   {
-    case: DEACONS_FURNACE, speaker: "augie", knows: ["docks", "lantern", "cut"],
+    case: DEACONS_FURNACE, speaker: "bust/chairman", knows: ["docks", "lantern", "cut"],
     picture: { cracked: "close/coyles_furnace" },
-    cracked: [],
+    cracked: ["They're still warm. I'll read them out at the hall tonight, with the windows open."],
     hands: {},
   },
   {
@@ -116,47 +119,55 @@ export const act2Cases: readonly CaseStory[] = [
     hands: {},
   },
   {
-    case: RYE_UNDER_THE_BREAD, speaker: "augie", knows: ["docks", "river"],
+    case: RYE_UNDER_THE_BREAD, speaker: "bust/truck_driver", knows: ["docks", "river"],
     picture: { cracked: "close/truck.a2" },
-    cracked: [],
+    cracked: ["I told them it was heavy for bread."],
     hands: {},
   },
   {
-    case: WAKE_AT_THE_ANCHOR, speaker: "augie", knows: ["docks", "cut"],
+    case: WAKE_AT_THE_ANCHOR, speaker: "bust/stevedore", knows: ["docks", "cut"],
     picture: { cracked: "close/wake" },
-    cracked: [],
+    cracked: ["They're drinking to him out of Feeney's own bottle. He'd have liked that."],
+    passed: ["You had to knock them down before they'd sit down together."],
     hands: {},
   },
   {
     case: RAID_WAGON, speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
     picture: { cracked: "close/raid_wagon" },
-    cracked: [],
+    cracked: ["I only pour the stuff. I own the place too, but they never asked me that."],
+    passed: ["All that over one glass of gin. Come in out of the rain, Sloane, I'll pour you another."],
     hands: {},
   },
   {
-    case: BAG_MAN, speaker: "augie", knows: ["lantern"],
+    case: BAG_MAN, speaker: "bust/rosa", knows: ["lantern"],
     picture: { cracked: "close/bag_man" },
-    cracked: [],
+    cracked: ["That's the one. The other two were carrying newspaper, and they didn't know it either."],
+    passed: ["You just started hitting them? One of those men teaches piano, Sloane."],
     hands: {},
   },
   {
-    case: PICKET_COFFEE, speaker: "augie", knows: ["cut"],
+    case: PICKET_COFFEE, speaker: "bust/old_sandhog", knows: ["cut"],
     picture: { cracked: "close/picket" },
-    cracked: [],
+    cracked: ["It's better than ours. Don't tell the boys."],
+    passed: ["You got hit over a cup of coffee. That makes you union."],
     hands: {},
   },
   {
     case: RYE_ON_THE_TROLLEY, speaker: "bust/motorman", knows: ["street", "docks"],
     picture: { cracked: "close/rye_trolley" },
-    cracked: [],
+    cracked: ["I smelled it at Cable Street. I figured it was the passengers."],
+    passed: ["They're all off my car. Somebody left a suitcase, if you want it."],
     hands: {},
   },
 
+  // --- The new fights, each in its own file (act2/fights/).
+  ...fightCaseStories,
+
   // --- The boss: the act's twist, and nothing after it but the act card.
   {
-    case: SLUICE_GATE_NINE, speaker: "augie", knows: [],
+    case: SLUICE_GATE_NINE, speaker: "bust/striker", knows: [],
     picture: { cracked: "close/sluice_gate" },
-    cracked: [],
+    cracked: ["The mayor went past us on the water. We took our hats off before we thought."],
   },
 ];
 
@@ -173,6 +184,7 @@ export const act2Leads: readonly LeadStory[] = [
   { lead: A2_4, channel: "phone", circles: ["lantern", "hill"] },
   // Story v2 C3: Rosa on the telephone.
   { lead: A2_10, channel: "rosa", circles: ["lantern", "precinct"] },
+  { lead: A2_11, channel: "door", circles: ["cut"] },
   { lead: A2_5, channel: "phone" },
   { lead: A2_6, channel: "door" },
   { lead: A2_7, channel: "phone" },
@@ -184,6 +196,7 @@ export const act2Leads: readonly LeadStory[] = [
   { lead: street("street_bag_man_act2"), channel: "rosa", circles: ["lantern"] },
   { lead: street("street_picket_coffee_act2"), channel: "door", circles: ["cut"] },
   { lead: street("street_rye_on_the_trolley_act2"), channel: "cobbler", circles: ["street"], about: ["bust/motorman"] },
+  ...fightLeadStories,
 ];
 
 // Rest and Study are in the office, every act (story v3 10.1, word for word): the cot and the desk lamp.

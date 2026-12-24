@@ -1,10 +1,12 @@
 // The wiki builds, with every check holding, on the content that exists now.
 
 import { describe, expect, it } from "vitest";
+import type { CardDef } from "@yard/core";
+import { isFavorCard } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { loadSource, wikiGame } from "../src/game.ts";
 import { buildWiki, report } from "../src/build.ts";
-import { checkLinks, checkOnFill, collisions } from "../src/checks.ts";
+import { checkLinks, checkOnFill, collisions, effectKey } from "../src/checks.ts";
 import { buildModel } from "../src/model.ts";
 import { loadRules } from "../src/rules.ts";
 import { slugOf } from "../src/glossary.ts";
@@ -20,7 +22,7 @@ describe("wiki build", () => {
 
   it("has a page for every card, relic and enemy in the content, and the fixed pages", () => {
     const c = noir.content;
-    for (const id of Object.keys(c.cards)) expect(result.files.has(`cards/${slugOf(id)}.html`), id).toBe(true);
+    for (const [id, def] of Object.entries(c.cards)) if (!isFavorCard(def)) expect(result.files.has(`cards/${slugOf(id)}.html`), id).toBe(true);
     for (const id of Object.keys(c.relics)) expect(result.files.has(`relics/${slugOf(id)}.html`), id).toBe(true);
     for (const id of Object.keys(c.enemies)) expect(result.files.has(`enemies/${slugOf(id)}.html`), id).toBe(true);
     for (const p of ["index.html", "differ.html", "order.html", "glossary.html", "people.html", "cards/index.html", "relics/index.html", "enemies/index.html", "rules/index.html", "assets/search-index.js", "assets/tips.js"]) {
@@ -90,6 +92,13 @@ describe("link check", () => {
     ]);
     expect(checkLinks(files).details).toEqual(["index.html: link to cards/x.html, which does not exist", "index.html: link to a/b.html#gone, whose anchor does not exist"]);
   });
+
+  // Regression (2026-12-22): a row of the page a run is planned from has a colon in its id, and a link to it that writes
+  // the colon as an address may was counted as missing.
+  it("reads an anchor as a browser does, its escapes and all", () => {
+    const files = new Map([["index.html", '<a href="plan.html#c%3Apick">Pick</a> <a href="plan.html#c:pick">Pick</a> <a href="plan.html#c%3Agone">x</a> <a href="plan.html#50%">x</a>'], ["plan.html", '<li id="c:pick"></li>']]);
+    expect(checkLinks(files).details).toEqual(["index.html: link to plan.html#c%3Agone, whose anchor does not exist", "index.html: link to plan.html#50%, whose anchor does not exist"]);
+  });
 });
 
 describe("text collision check", () => {
@@ -106,5 +115,14 @@ describe("text collision check", () => {
       "same text, different effects: “Deal 6 damage.” on A, B / C",
       "same effects, different text: “Gain 5 Block.” (D) vs “Gain 5 Block now.” (E)",
     ]);
+  });
+
+  // Regression (2026-12-22): Closing In comes back to the hand whenever a step fills, and was taken for a card that does
+  // nothing more than Jab.
+  it("reads everything a face does, and not what it costs or shows", () => {
+    const face = { cost: 1, keywords: [], effect: [] };
+    const key = (more: object): string => effectKey({ type: "attack", base: { ...face, ...more }, upgraded: face } as unknown as CardDef, false);
+    for (const more of [{ returns: "stepFilled" }, { held: [] }, { once: true }]) expect(key(more), JSON.stringify(more)).not.toBe(key({}));
+    expect(key({ cost: 2, symbols: ["key"], spent: [] })).toBe(key({}));
   });
 });

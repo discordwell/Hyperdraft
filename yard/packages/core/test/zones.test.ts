@@ -20,6 +20,7 @@ import {
   formDrawPile,
   removeFromHand,
   shuffleDiscardIntoDraw,
+  shuffleIn,
   toDiscard,
   toDrawTop,
   toHandOrDiscard,
@@ -149,6 +150,7 @@ const CONTENT = {
   tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkCap: 10, missByDrunk: [0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000, 8000], deadByDrunk: [0, 0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000] },
   cards: Object.fromEntries(CARDS.map((c) => [c.id, c])),
   relics: Object.fromEntries(RELICS.map((r) => [r.id, r])),
+  cases: {},
 } as unknown as Content;
 
 type Built = { es: EncSim; events: GameEvent[]; u: (label: string) => CardUid; label: (uid: CardUid) => string };
@@ -180,7 +182,7 @@ function build(deck: Record<string, string>, relics: string[] = []): Built {
   const events: GameEvent[] = [];
   const log = { enabled: true, emit: (e: GameEvent) => void events.push(e), open() {}, close() {}, take: () => [] };
   if (state.screen.screen !== "encounter") throw new Error("unreachable");
-  const es: EncSim = { game: { content: CONTENT, rules: {} as never }, state, log, enc: state.screen.enc, run: state.run, stack: [] };
+  const es: EncSim = { game: { content: CONTENT, rules: { mechanics: { defining: { hooks: {} } } } as never }, state, log, enc: state.screen.enc, run: state.run, stack: [] };
   const u = (label: string): CardUid => {
     const uid = labels.get(label);
     if (uid === undefined) throw new Error(`no card ${label}`);
@@ -342,6 +344,17 @@ describe("drawing (rules 14, 18-20, 88)", () => {
     expect([names(b, b.es.enc.piles.window), names(b, b.es.enc.piles.unseen), b.es.enc.piles.discard]).toEqual([["JabA"], ["DuckA"], []]);
   });
 
+  it("a module's shuffle sends the discard pile into what is left of the draw pile, below a window, and does nothing with none to send", () => {
+    const b = build(CELLAR_DECK);
+    put(b, "window", ["Snoop"]);
+    put(b, "unseen", ["JabA"]);
+    expect([shuffleIn(b.es), b.es.enc.shuffles, names(b, b.es.enc.piles.unseen)]).toEqual([0, 0, ["JabA"]]);
+    put(b, "discard", ["DuckA", "RoughUp"]);
+    expect([shuffleIn(b.es), b.es.enc.shuffles, b.es.enc.piles.discard]).toEqual([2, 1, []]);
+    expect(names(b, b.es.enc.piles.window)).toEqual(["Snoop"]);
+    expect(names(b, b.es.enc.piles.unseen).sort()).toEqual(["DuckA", "JabA", "RoughUp"]);
+  });
+
   it("hooks (order): each drawn card's pair check runs before its cardDrawn hook, and its triggers finish before the next card is drawn", () => {
     const b = build(CELLAR_DECK);
     putHand(b, ["JabA"]);
@@ -416,6 +429,12 @@ describe("moving cards (rules 8, 16, 25, 63, 89, 144)", () => {
     toHandOrDiscard(b.es, extra);
     expect(b.es.enc.piles.hand).toHaveLength(10);
     expect(b.es.enc.piles.discard).toEqual([extra]);
+    // A card a module puts back where it stood goes there; past the end is the end.
+    putHand(b, ["JabA", "DuckA"]);
+    put(b, "discard", ["Shot", "Snoop"]);
+    toHandOrDiscard(b.es, b.u("Shot"), 1);
+    toHandOrDiscard(b.es, b.u("Snoop"), 9);
+    expect(b.es.enc.piles.hand.map((h) => h.uid)).toEqual([b.u("JabA"), b.u("Shot"), b.u("DuckA"), b.u("Snoop")]);
   });
 
   it("rule 8: at the end of the turn the hand is discarded left to right, except Pocket cards, which keep their place and Paired (rule 93)", () => {

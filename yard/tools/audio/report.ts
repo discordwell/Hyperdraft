@@ -15,8 +15,8 @@
 // A game's built beds and its downloads are ignored by git, so a checkout where its bed build never ran held none: the
 // gate passed in the lane that built them and failed in any other (the second game's audio stage, 2026-12-12, ask
 // G5-bed-build). So the report builds the beds not built here first, with the build its table names (`bedBuild`): from
-// the downloads kept here, else downloading them against their pinned hashes. Where neither can be done here, the gate
-// examined nothing and says the command (`audioVerdict`): it holds, and opens no round, for no lane's work is at fault.
+// the downloads kept here, else downloading them against their pinned hashes. Where neither can be done here, the
+// bed's line says the command.
 
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
@@ -26,8 +26,6 @@ import { pathToFileURL } from "node:url";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { ManifestError, gameArg, readManifest } from "../../packages/core/node/manifest.ts";
 import { measure } from "../../packages/client/tools/audio/loudness.ts";
-import type { Ctx, Verdict } from "../../harness/checks/types.ts";
-import { nothingExamined } from "../../harness/run/verdict.ts";
 import { engineEvents } from "./events.ts";
 
 /** A bed: a music track or an ambience loop, downloaded under CC0 and built for the client. */
@@ -81,8 +79,9 @@ export type AudioTable = {
   sourceFile(bed: Bed): string;
   /**
    * The game's bed build, each a command run from yard/: `offline` builds every bed from the downloads kept in
-   * `sourceDir` alone; `online` first downloads what is not kept, refusing a file without its pinned sha256. Absent: the
-   * beds are built with the game's client, as the first game's are, and a bed not built here is the report's fault.
+   * `sourceDir` alone; `online` first downloads what is not kept, refusing a file without its pinned sha256. Either with
+   * a bed's id after it builds that bed alone (the site's build, site-beds.ts). Absent: the beds are built with the game's
+   * client, as the first game's are, and a bed not built here is the report's fault.
    */
   readonly bedBuild?: { readonly offline: readonly string[]; readonly online: readonly string[] };
 };
@@ -169,7 +168,7 @@ export function auditBeds(t: AudioTable, o: { readonly bedDir: string | null; re
     const src = o.sourceDir === null ? null : join(o.sourceDir, t.sourceFile(b));
     if (src === null || !existsSync(src)) problems.push("the downloaded source is not here: its pinned hash is not checked");
     else if (sha256(src) !== b.sha256) problems.push(`the source's sha256 is not the pinned ${b.sha256.slice(0, 12)}`);
-    const built = o.bedDir === null ? [] : ["webm", "m4a"].map((x) => join(o.bedDir!, `${b.file}.${x}`));
+    const built = o.bedDir === null ? [] : FORMATS.map((x) => join(o.bedDir!, `${b.file}.${x}`));
     if (built.length === 0 || built.some((f) => !existsSync(f))) problems.push(NOT_BUILT);
     else
       for (const f of built) {
@@ -184,11 +183,15 @@ export function auditBeds(t: AudioTable, o: { readonly bedDir: string | null; re
 
 export const NOT_JUDGED = "Whether the music suits the game is not judged.";
 
-/** The line a bed not built here carries, which `audioVerdict` reads. */
+/** The line a bed not built here carries. */
 export const NOT_BUILT = "not built here: its loudness is not measured";
 
-const builtHere = (t: Pick<AudioTable, "bedDir">, b: Bed): boolean => t.bedDir !== null && ["webm", "m4a"].every((x) => existsSync(join(t.bedDir!, `${b.file}.${x}`)));
-const keptHere = (t: Pick<AudioTable, "sourceDir" | "sourceFile">, b: Bed): boolean => t.sourceDir !== null && existsSync(join(t.sourceDir, t.sourceFile(b))) && sha256(join(t.sourceDir, t.sourceFile(b))) === b.sha256;
+/** The two files a bed is built as, for the browsers that play one and not the other. */
+export const FORMATS = ["webm", "m4a"] as const;
+
+/** Whether both of a bed's files are built here; whether its download is kept here, with its pinned hash. */
+export const builtHere = (t: Pick<AudioTable, "bedDir">, b: Bed): boolean => t.bedDir !== null && FORMATS.every((x) => existsSync(join(t.bedDir!, `${b.file}.${x}`)));
+export const keptHere = (t: Pick<AudioTable, "sourceDir" | "sourceFile">, b: Bed): boolean => t.sourceDir !== null && existsSync(join(t.sourceDir, t.sourceFile(b))) && sha256(join(t.sourceDir, t.sourceFile(b))) === b.sha256;
 
 /** How a command runs: its exit code and the end of what it said. */
 export type RunCommand = (cmd: readonly string[], cwd: string) => { readonly code: number; readonly said: string };
@@ -255,31 +258,6 @@ export function formatReport(r: Report): string {
   for (const n of r.notes) out.push(`  ${n}`);
   out.push(r.pass ? "PASS" : "FAIL");
   return out.join("\n");
-}
-
-// ---------------------------------------------------------------------------
-// The registered check `audio.report` (harness/checks/audio/report.check.ts) wraps this: a plant hands its table in
-// `ctx.audio`; otherwise the game's own is read through its manifest.
-
-export type AudioCtx = Ctx & {
-  readonly audio?: AudioTable;
-  readonly bedDir?: string | null;
-  readonly sourceDir?: string | null;
-  readonly loudness?: (path: string) => { readonly integrated: number; readonly truePeak: number };
-};
-
-export async function audioVerdict(ctx: AudioCtx & { readonly run?: RunCommand; readonly yard?: string }): Promise<Verdict> {
-  const m = ctx.audio === undefined ? readManifest(ctx.gameId) : null;
-  const t = ctx.audio ?? (await loadAudio(m!));
-  const base = { check: "audio.report", stamp: ctx.stamp };
-  if (t === null) return { ...base, state: "fail", examined: 0, evidence: `${ctx.gameId} has no audio table (yard/games/${ctx.gameId}/audio/table.ts)` };
-  const yard = ctx.yard ?? (m === null ? undefined : join(m.root, "yard"));
-  const r = await audioReport(ctx.gameId, t, { ...(ctx.bedDir === undefined ? {} : { bedDir: ctx.bedDir }), ...(ctx.sourceDir === undefined ? {} : { sourceDir: ctx.sourceDir }), ...(ctx.loudness === undefined ? {} : { loudness: ctx.loudness }), ...(yard === undefined ? {} : { yard }), ...(ctx.run === undefined ? {} : { run: ctx.run }) });
-  const faults = r.lines.flatMap((l) => l.problems.map((p) => ({ code: `audio.${l.part}`, path: l.what.split(" ")[0]!, message: p, row: "L47" as const, fix: null })));
-  // Beds its own build could not make here, and nothing else wrong: no lane's work is at fault, and the gate holds.
-  const unbuilt = faults.filter((f) => f.message.startsWith(`${NOT_BUILT}: \``));
-  if (unbuilt.length > 0 && unbuilt.length === faults.length) return { ...nothingExamined({ id: "audio.report" }, ctx.stamp, `the beds ${unbuilt.map((f) => f.path).join(", ")} are not built here and could not be built here (${unbuilt[0]!.message.slice(NOT_BUILT.length + 2)})`), evidence: formatReport(r) };
-  return { ...base, state: r.pass ? "pass" : "fail", examined: r.lines.length, faults, evidence: formatReport(r) };
 }
 
 /** A game's audio folder: `yard/games/<id>/audio/`. */

@@ -8,10 +8,12 @@
 // last one standing reads as this blow's, not as one more tell. It stands
 // under the plates and chips, so the line never hides a number it crosses.
 
-import { useSnap } from "../shared/app/context.tsx";
+import type { CardUid } from "@yard/core";
+import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import type { DragState } from "./drag.ts";
-import { AIM_LIFT } from "./drag.ts";
+import { AIM_LIFT, designPoint } from "./drag.ts";
+import { handPlaces } from "./hand-places.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
 import type { Aim } from "./targeting.ts";
 
@@ -21,28 +23,39 @@ function chest(m: EncounterModel, i: number): { readonly x: number; readonly y: 
   return { x: feet.x, y: feet.y - (m.layout.enemyDrawn[i] ?? m.layout.figureH) * 0.55 };
 }
 
+/** Where the line ends over an answer slot (AnswerSlot.tsx): the slot's middle, in design pixels. */
+function slotOf(uid: number): { readonly x: number; readonly y: number } | null {
+  const r = document.querySelector(`[data-answer-of="${uid}"]`)?.getBoundingClientRect();
+  return r === undefined ? null : designPoint(r.left + r.width / 2, r.top + r.height / 2);
+}
+
 /** The enemy the card will hit: the hot one under a dragged card, the one in focus while aiming, or a card's only target. */
 export function aimedAt(options: readonly PlayOption[], drag: DragState | null, aiming: boolean, aim: Aim): number | null {
-  if (drag !== null) return drag.target;
+  if (drag !== null) return drag.zone === "answer" ? null : drag.target;
   if (aiming) return aim.focus;
   const targets = options.flatMap((o) => (o.target === null ? [] : [o.target]));
   return targets.length === 1 ? targets[0]! : null;
 }
 
 export function AimLayer(props: { readonly m: EncounterModel; readonly options: readonly PlayOption[]; readonly aim: Aim; readonly drag: DragState | null; readonly parked: Rect | null }) {
+  const store = useStore();
   const snap = useSnap();
   const { m, options, drag } = props;
   const l = m.layout;
   const u = l.u;
   const reach = new Set(options.flatMap((o) => (o.target === null ? [] : [o.target])));
   if (reach.size === 0) return null;
-  const solid = aimedAt(options, drag, snap.aiming !== null, props.aim);
   // The card's top: lifted in its place while dragged over the stage, or lifted in the hand while selected or aimed.
   const uid = drag?.uid ?? snap.selected;
-  const slot = uid === null || drag !== null ? null : l.handCards[m.hand.findIndex((h) => h.uid === uid)];
+  const at = aimedAt(options, drag, snap.aiming !== null, props.aim);
+  // A blow at a man who keeps somebody in front of him lands on them, and the line says so.
+  const front = uid !== null && m.faceOf(uid)?.type === "attack" ? m.enc.enemies.find((e) => e.uid === at)?.coveredBy : undefined;
+  const solid = front ?? at;
+  const slot = uid === null || drag !== null ? null : handPlaces(store).of(m).get(uid as CardUid);
   const card = drag !== null ? props.parked : slot === undefined || slot === null ? null : { ...slot, y: slot.y - AIM_LIFT * u };
   const i = solid === null ? -1 : m.pv.enemies.findIndex((e) => e.uid === solid);
-  const to = i >= 0 ? chest(m, i) : drag !== null && props.parked !== null ? { x: drag.x, y: drag.y } : null;
+  const answers = drag !== null && drag.zone === "answer" && drag.target !== null ? slotOf(drag.target) : null;
+  const to = answers !== null ? answers : i >= 0 ? chest(m, i) : drag !== null && props.parked !== null ? { x: drag.x, y: drag.y } : null;
   const from = card === null ? null : { x: card.x + card.w / 2, y: card.y };
   const W = l.backdrop.w;
   const H = l.backdrop.h;

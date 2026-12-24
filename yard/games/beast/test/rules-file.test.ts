@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { RulesFile } from "../../../packages/core/src/index.ts";
 import { parseRulesFile, rulesFileFaults, rulesJson, syncRules } from "../../../packages/core/src/index.ts";
-import { workshopFaults } from "../../../harness/checks/engine/player-text-words.check.ts";
+import { workshopFaults } from "../../../packages/lint/src/player-text-words.ts";
 import { TARGETS } from "../../../harness/targets.ts";
 import { PROMISES } from "../bible/plan.ts";
 import { RULES_FILE } from "../bible/sync-rules.ts";

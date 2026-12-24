@@ -12,14 +12,13 @@
 // --parts a,b         only these parts: hue, vibrancy, busyness, coverage, consistency, weather, likeness
 // --workers N         measure.py's processes (default 2)
 // --json <file>       write the reports as JSON too
-// --measure           a job's measurement (harness/jobs/T6.job.ts): exit 0 whatever the verdicts; the gate decides
+// --measure           measure alone: exit 0 whatever the verdicts
 //
 // The art run comes from YARD_ART_RUNS, else `art-runs/<game>` at the repository's root. The batch verdict fails when
 // a part that decides fails (hue, vibrancy, busyness, coverage, consistency); weather and likeness are lists. Last it
 // prints each style's red-plus-orange share beside the two discarded palettes and, with two or more batches, whether
 // the styles differ in dominant hue (L58). Exit 0 when every batch passes, 1 when one fails, 2 on misuse. A batch that
-// is not the game's kept finals is read with them for the floor of strong colour, as the gate reads it (ask
-// T7-batch-floor; harness/checks/art/run.ts).
+// is not the game's kept finals is read with them for the floor of strong colour.
 
 import { existsSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -31,7 +30,7 @@ import { GAME_ART, artRuns, referencesAt, refsLine, wantedFor } from "../../tool
 import type { Part } from "../../tools/art/check/rules.ts";
 import { TARGETS } from "../targets.ts";
 import { gameIds } from "../../packages/core/node/manifest.ts";
-import { loadGame } from "./check.ts";
+import { loadGame } from "../run/load-game.ts";
 
 /** The kept finals a batch is read with for the floor of strong colour: the game's, unless the batch is them. */
 export function keptDir(finals: string | null, batch: string): string | null {

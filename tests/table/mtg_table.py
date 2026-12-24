@@ -1,9 +1,11 @@
 """A Magic match on the table from a position laid by hand, for the tests of its rules and its bot."""
 from __future__ import annotations
 
+import random
 from typing import Any, Callable, Iterable, Optional, Union
 
 from src.ai.mtg import port as P
+from src.ai.mtg.bot import Bot
 from src.ai.mtg.hand import sit
 from tests.mtg_small_cards import CARDS
 from src.engine.game import Game
@@ -32,6 +34,17 @@ class Passer:
             if (hit := next((a for a in actions if a.id == idle), None)) is not None:
                 return hit
         return actions[0]
+
+
+class Hard:
+    """The other side is our own bot on Hard."""
+
+    def __init__(self) -> None:
+        self.bot: Optional[Bot] = None
+
+    def decide(self, game: Any, d: Any, port: Any) -> Any:
+        self.bot = self.bot or Bot(d.seat, "hard", random.Random(1))
+        return self.bot.decide(game, d, port)
 
 
 def lay(you: dict[str, Any], foe: dict[str, Any], *, turn: int = 9, active: str = "you", at: str = "main1") -> tuple[Any, str, str]:
@@ -65,8 +78,8 @@ def lay(you: dict[str, Any], foe: dict[str, Any], *, turn: int = 9, active: str 
     return game, seats[0], seats[1]
 
 
-def table(you: dict[str, Any], foe: dict[str, Any], *, bot: Optional[Callable[[], Any]] = None, **how: Any) -> Match:
-    """The match from that position, with a person as ``you``."""
+def table(you: dict[str, Any], foe: dict[str, Any], *, bot: Optional[Callable[[], Any]] = None, guest: bool = False, **how: Any) -> Match:
+    """The match from that position, with a person as ``you``, or a visiting AI (``guest``)."""
 
     class Laid(MagicTable):
         def deal(self, setup: Setup) -> Dealt:
@@ -74,7 +87,7 @@ def table(you: dict[str, Any], foe: dict[str, Any], *, bot: Optional[Callable[[]
             sit(game, me)
             return Dealt(game, (me, other), {other: (bot or Passer)()})
 
-    match = Match("laid", Setup("mtg", ("", ""), 0, "hard", 1), Laid())
+    match = Match("laid", Setup("mtg", ("", ""), None if guest else 0, "hard", 1, guest=0 if guest else None), Laid())
     foe_moves(match)
     return match
 

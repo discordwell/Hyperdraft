@@ -1,0 +1,305 @@
+{
+  "about": "Orders nobody has given for centuries. She starts able to go ahead and to turn once, slowly; each page of the Order Book adds one way to move. `does`: what no other order can. `how`: how a thing her size does it. `lives`: what people have built in that machine since it was last used. `costs`: never a number, and each a different kind. `why`: what keeps it from being the best thing to do every turn. `first`: the line when it works for the first time. `board`: a turn at a time on 13 squares by 13; she is three wide and seven long, `at` is her middle, `turn` is degrees to the right from straight up.",
+  "pages": [
+    {
+      "id": "about",
+      "name": "About",
+      "plate": "Bring her about",
+      "page": "The Harbor",
+      "to": "hale",
+      "at": "bow",
+      "turns": 2,
+      "does": "She faces the other way in the squares she stands in. Who was behind her is in front, and her two sides have changed places.",
+      "how": "Eight harbor tugs lean on her, four at the bow and four at the stern, and push opposite ways.",
+      "lives": "They were sent to hold her back, and never untied. Their crews eat aboard now.",
+      "costs": {"kind":"speed","says":"Her speed. The tugs will not touch her until she has stopped, and afterward she starts again from nothing."},
+      "why": "For a turn she lies across everything with her whole length showing. Nobody hides like that.",
+      "first": {"who":"hale","says":"She's facing where she came from. That's our own lane. It's very straight."},
+      "given": ["Tugs to the bow. Tugs to the stern. Gently, all of you.",{"who":"wheelhouse","says":"All the way round? Is there room?"}],
+      "begun": ["They're leaning. It's like pushing a hill.",{"who":"orr","says":"To everyone. The morning side will be the evening side."}],
+      "done": [{"who":"wheelhouse","says":"We're the other way round, and nobody spilled anything."},"Eight tugs did that. I've sent them down a dinner."],
+      "board": {
+        "frames": [
+          {"at":[6,6],"turn":0,"says":"She has stopped. Eight tugs."},
+          {"at":[6,6],"turn":90,"says":"Across the whole road. What stood in the corner has moved.","tugs":true},
+          {"at":[6,6],"turn":180,"says":"The other way, in the squares she started from.","tugs":true}
+        ],
+        "things": [
+          {"is":"foe","at":[[8,4],[10,2],[10,2]],"ends":"shoved"},
+          {"is":"foe","at":[[4,9],[2,10],[2,10]],"ends":"shoved"},
+          {"is":"foe","at":[[6,12],[6,12],[6,11]],"ends":"ahead"}
+        ]
+      }
+    },
+    {
+      "id": "astern",
+      "name": "Astern",
+      "plate": "Take her astern",
+      "page": "The Harbor",
+      "to": "hale",
+      "at": "stern",
+      "turns": 3,
+      "does": "She goes back, a square a turn, with her bow still pointing at them. What is behind her is pushed along.",
+      "how": "The great valves are turned against themselves, and the engines breathe in.",
+      "lives": "The valve hall has been a school for four hundred years. The children help. They know where everything is.",
+      "costs": {"kind":"card","says":"An order from your hand, every turn. Nobody on the bridge can see behind her, so one goes to the stern and looks out."},
+      "why": "Backing away is safe, and it eats the hand she would have hurt them with.",
+      "first": {"who":"hale","says":"It's in the book. We all thought it was a mistake."},
+      "given": ["Backward. There is a page for it. Somebody dust it.",{"who":"fires","says":"Breathe in! No, the other in!"}],
+      "begun": [{"who":"orr","says":"To everyone. We are going backward. It is on purpose."},"She's going back. She's never seen this side of it."],
+      "done": ["That's far enough. She didn't care for it.",{"who":"orr","says":"The stern reports that it saw everything first, for once."}],
+      "board": {
+        "frames": [
+          {"at":[6,5],"turn":0,"says":"One of them is right behind her."},
+          {"at":[6,6],"turn":0,"says":"A square back, and it is pushed along."},
+          {"at":[6,7],"turn":0,"says":"Her bow still points at the one ahead."},
+          {"at":[6,8],"turn":0,"says":"Three turns, three squares, three orders."}
+        ],
+        "things": [
+          {"is":"foe","at":[[6,9],[6,10],[6,11],[6,12]],"ends":"shoved"},
+          {"is":"foe","at":[[6,0],[6,0],[6,0],[6,0]],"ends":"ahead"}
+        ]
+      }
+    },
+    {
+      "id": "over",
+      "name": "Set Her Over",
+      "plate": "Set her over to {side}",
+      "page": "The Harbor",
+      "to": "marsh",
+      "at": "ports",
+      "turns": 1,
+      "does": "She goes straight sideways, two squares, without turning. A row the length of her moves over too.",
+      "how": "Forty thrusters down one side let go together. They draw on the same wind as the pipes.",
+      "lives": "They are always a little warm, so every one of them has been a bakery since before anyone can say.",
+      "costs": {"kind":"side","says":"A side. The one that pushes cannot fire this turn: the wind has gone out of it."},
+      "why": "The side that can still fire is the one she moves toward. She steps up to them, never away.",
+      "first": {"who":"marsh","says":"Sideways. I felt it in my shoulder. So did eleven miles of us."},
+      "given": ["You're taking my wind. All right. Forty doors.",{"who":"orr","says":"To the bakeries. Everything out of the ovens, please. Now."}],
+      "begun": [{"who":"ports","says":"Forty doors, all blowing! Mind the bread!"},{"who":"hale","says":"There's flour coming out of her side. You can see it from the bridge."}],
+      "done": [{"who":"wheelhouse","says":"We went sideways. We didn't know she could."},{"who":"orr","says":"We have moved over. There will be no bread until Thursday."}],
+      "board": {
+        "frames": [
+          {"at":[8,6],"turn":0,"says":"Two beside her, and one she wants beyond them."},
+          {"at":[6,6],"turn":0,"says":"Two squares over. The two have been moved.","thrust":"right"}
+        ],
+        "things": [
+          {"is":"foe","at":[[6,4],[4,4]],"ends":"shoved"},
+          {"is":"foe","at":[[5,8],[4,8]],"ends":"shoved"},
+          {"is":"foe","at":[[3,6],[3,6]],"ends":"ahead"}
+        ]
+      }
+    },
+    {
+      "id": "stand",
+      "name": "Stand",
+      "plate": "Stand",
+      "page": "The Harbor",
+      "to": "orr",
+      "at": "fires",
+      "turns": 0,
+      "does": "She stops this turn. It is the only order aboard that does not wait. Who aimed at where she would be hits nothing, and who was close behind finds out.",
+      "how": "She digs her heels in. Two hundred plates along her keel are pushed down into the ice, and it takes the wind of both sides to do it.",
+      "lives": "The largest plate is a floor a mile across. It is the best floor in the ship, and everybody aboard learned to dance on it.",
+      "costs": {"kind":"loaded","says":"What you have filled. All the wind in both sides goes into the plates, and you begin again."},
+      "why": "It is a dodge, once. After it she has no way on and nothing in her pipes, and they are still there.",
+      "first": {"who":"orr","says":"We have stopped. All of us, at the same time. Please look around you."},
+      "given": ["Everybody hold on. Now.",{"who":"hale","says":"Off the dance floor! Everybody off! Now!"}],
+      "begun": [{"who":"fires","says":"She's stopped. She's as surprised as we are."}],
+      "done": [{"who":"marsh","says":"They're empty. That was everything I had. It was very sudden."},"What was loose is in the bow. Please come and find yours."],
+      "board": {
+        "frames": [
+          {"at":[6,9],"turn":0,"says":"They aim at where she will be."},
+          {"at":[6,8],"turn":0,"says":"She isn't there. The one behind her is, though.","spill":true}
+        ],
+        "things": [
+          {"is":"aim","at":[[5,2],[5,2]]},
+          {"is":"aim","at":[[6,2],[6,2]]},
+          {"is":"aim","at":[[7,2],[7,2]]},
+          {"is":"aim","at":[[5,3],[5,3]]},
+          {"is":"aim","at":[[6,3],[6,3]]},
+          {"is":"aim","at":[[7,3],[7,3]]},
+          {"is":"foe","at":[[2,1],[2,1]],"ends":"ahead"},
+          {"is":"foe","at":[[6,13],[6,12]],"ends":"crashed"}
+        ]
+      }
+    },
+    {
+      "id": "anchor",
+      "name": "Let Go the Anchor",
+      "plate": "Let go the anchor",
+      "page": "The Cracks",
+      "to": "hale",
+      "at": "bow",
+      "turns": 1,
+      "does": "A quarter circle, six squares, in one turn, around something heavy enough to hold her. No other order takes her so far or turns her so fast.",
+      "how": "The anchor goes into a moon and holds. She swings around it on nine miles of chain.",
+      "lives": "There is a village on the anchor, called Fluke. Two hundred people. They have asked to stay on.",
+      "costs": {"kind":"part","says":"A machine's place. The anchor needs the room, and it stays in the moon until she comes back for it."},
+      "why": "Once. Then it is over there, and so is everything it is good for. And there has to be a moon.",
+      "first": {"who":"hale","says":"It held. Nine hundred years on the crane, and it held."},
+      "given": ["The anchor. Into that. Tell the village on it to come indoors.",{"who":"wheelhouse","says":"Let go? While she is moving?"}],
+      "begun": [{"who":"orr","says":"To everyone. In a moment everything will lean to one side. Then the other."},"Chain's running. You can hear it in every room there is."],
+      "done": [{"who":"marsh","says":"The chain was a G. The moon was a little under."},{"who":"orr","says":"Fluke has moved to a moon. They say the view is good."}],
+      "board": {
+        "frames": [
+          {"at":[5,9],"turn":0,"says":"A moon off her bow, and three of them around the corner."},
+          {"at":[5,3],"turn":90,"about":[8,6],"anchor":[8,6],"says":"Around it in one turn, and her whole side is there."}
+        ],
+        "things": [
+          {"is":"moon","at":[[8,6],[8,6]]},
+          {"is":"foe","at":[[5,0],[5,0]],"ends":"ahead"},
+          {"is":"foe","at":[[8,0],[8,0]],"ends":"ahead"},
+          {"is":"foe","at":[[4,3],[1,2]],"ends":"shoved"}
+        ]
+      }
+    },
+    {
+      "id": "roll",
+      "name": "Roll",
+      "plate": "Roll her over",
+      "page": "The Cracks",
+      "to": "orr",
+      "at": "decks",
+      "turns": 2,
+      "does": "She turns over along her own length, and her two sides change places. The full side is where the empty one was. She does not turn and she does not leave her squares.",
+      "how": "Fifth Water is let out of its bed and runs across to the other side of her. All she has to do is follow it.",
+      "lives": "It is a lake. People have boats on it, and there is a bench.",
+      "costs": {"kind":"district","says":"A district. A lake goes through it. Everybody is out first, and nobody can go back until it is mended."},
+      "why": "It hurts her more than most of them can. It is for the turn when the right side is the wrong side.",
+      "first": {"who":"orr","says":"To everyone. The sky is going around. It's meant to."},
+      "given": ["To Fifth Water. Come up the hill, please. Bring the bench.",{"who":"hale","says":"Let the lake go. All of it. I know."}],
+      "begun": [{"who":"wheelhouse","says":"Which way is up? It was that way!"},"Everybody is walking on the wall. It is an inch at a time."],
+      "done": [{"who":"marsh","says":"They're all still full, and they're all on the other side."},{"who":"hale","says":"She's come right over. The lake has found somewhere to lie down."}],
+      "board": {
+        "frames": [
+          {"at":[6,6],"turn":0,"full":"left","says":"Her full side is the left one. They are all on the right."},
+          {"at":[6,6],"turn":0,"full":"left","roll":0.5,"says":"The lake is running across. She follows it."},
+          {"at":[6,6],"turn":0,"full":"right","says":"The same squares. The other side."}
+        ],
+        "things": [
+          {"is":"foe","at":[[10,4],[10,4],[9,4]],"ends":"ahead"},
+          {"is":"foe","at":[[11,6],[10,6],[9,6]],"ends":"ahead"},
+          {"is":"foe","at":[[10,9],[10,8],[9,8]],"ends":"ahead"}
+        ]
+      }
+    },
+    {
+      "id": "drift",
+      "name": "Drift",
+      "plate": "Let her drift",
+      "page": "The Cracks",
+      "to": "hale",
+      "at": "fires",
+      "turns": 2,
+      "does": "She faces one way and goes another. It is the only time her whole side points up the road she is going down.",
+      "how": "The engines are taken off the shafts, the tugs give the bow a push, and nothing holds her to her course but her own weight.",
+      "lives": "Nobody living has felt the deck go still. The whole ship gets up to feel it.",
+      "costs": {"kind":"wheel","says":"The wheel. No order to it or to the engines does anything for two turns."},
+      "why": "Everybody can see where she will be, two turns ahead. It pays only if they are still there when she arrives.",
+      "first": {"who":"hale","says":"Nobody's steering. Listen to that. It's only her."},
+      "given": ["Engines off the shafts. She knows the way for a while.",{"who":"fires","says":"Off? You want them off? Say that again?"}],
+      "begun": [{"who":"wheelhouse","says":"The wheel's stopped doing anything. We're still holding it."},{"who":"orr","says":"The windows are going past sideways. That is correct."}],
+      "done": [{"who":"fires","says":"They've caught! They've caught. We weren't worried."},"She's got hold of the road again."],
+      "board": {
+        "frames": [
+          {"at":[6,9],"turn":0,"says":"Two of them, straight ahead."},
+          {"at":[6,7],"turn":90,"says":"Her bow has turned. The rest of her hasn't heard.","drift":true},
+          {"at":[6,5],"turn":90,"says":"Still going up the road, with her whole left side first.","drift":true}
+        ],
+        "things": [
+          {"is":"foe","at":[[4,1],[4,1],[4,1]],"ends":"ahead"},
+          {"is":"foe","at":[[8,1],[8,1],[8,1]],"ends":"ahead"}
+        ]
+      }
+    },
+    {
+      "id": "makeWay",
+      "name": "Make Way",
+      "plate": "Make way",
+      "page": "The Cracks",
+      "to": "orr",
+      "at": "bow",
+      "turns": 2,
+      "does": "She goes in where there is no room. It is the only way into squares that are taken without breaking anybody: both neighbors move over, and stay beside her.",
+      "how": "The crane at her bow swings out, and her anchor hangs over the place where she means to be. Then she keeps coming.",
+      "lives": "The crane house has been a reading room for six hundred years. Nobody had noticed what the big wheel was for.",
+      "costs": {"kind":"surprise","says":"The surprise. The anchor is out a turn before, and everybody plans for where it hangs."},
+      "why": "It ends between two of them, with both her sides to fire and both to be hit.",
+      "first": {"who":"orr","says":"They moved. We asked, and they moved."},
+      "given": ["To the reading room. Books away, please. Stand clear of the wheel.",{"who":"hale","says":"The bow crane. I'll need a bigger oil can."}],
+      "begun": [{"who":"wheelhouse","says":"They can see where we are going! They are looking up at it!"}],
+      "done": [{"who":"ports","says":"They're right there! Both sides! You could hand them a cup!"},"We are in. Good evening to both sides."],
+      "board": {
+        "frames": [
+          {"at":[6,9],"turn":0,"says":"One square between them. She needs three."},
+          {"at":[6,7],"turn":0,"says":"The anchor is out. Everybody has seen it.","signal":true},
+          {"at":[6,4],"turn":0,"says":"In. They found the room."}
+        ],
+        "things": [
+          {"is":"longfoe","at":[[5,3],[5,3],[4,3]],"ends":"shoved"},
+          {"is":"longfoe","at":[[7,3],[7,3],[8,3]],"ends":"shoved"}
+        ]
+      }
+    },
+    {
+      "id": "letThemBy",
+      "name": "Let Them By",
+      "plate": "Let them by",
+      "page": "The Last Mile",
+      "to": "orr",
+      "at": "decks",
+      "turns": 1,
+      "does": "Everybody else goes first this turn, and she goes last. It is the only order that changes who goes when.",
+      "how": "She hangs out the oldest signal there is, a white cloth. Hers is forty thousand tablecloths, sewn.",
+      "lives": "It was sewn for a wedding. It has been used at every one since.",
+      "costs": {"kind":"turn","says":"The first word. Whatever is aimed at her lands before anything she does."},
+      "why": "She sees everything and she takes everything. It is for the turn when knowing is worth more than being missed.",
+      "first": {"who":"orr","says":"They went by. Some of them took their hats off."},
+      "given": ["Hang it out. Yes, the wedding one.",{"who":"wheelhouse","says":"After them? All of them?"}],
+      "begun": [{"who":"hale","says":"They're going across. I could count the rivets."}],
+      "done": [{"who":"marsh","says":"That's all of them. May I?"},"They have gone by. It is our turn."],
+      "board": {
+        "frames": [
+          {"at":[6,9],"turn":0,"says":"Two of them, both about to cross."},
+          {"at":[6,9],"turn":0,"says":"They go. She waits.","flags":true},
+          {"at":[6,7],"turn":0,"says":"Now she goes, and both are beside her guns."}
+        ],
+        "things": [
+          {"is":"foe","n":1,"at":[[1,5],[4,5],[4,5]],"ends":"ahead"},
+          {"is":"foe","n":2,"at":[[12,7],[8,7],[8,7]],"ends":"ahead"}
+        ]
+      }
+    },
+    {
+      "id": "castOff",
+      "name": "Cast Off",
+      "plate": "Cast off the last mile",
+      "page": "The Last Mile",
+      "to": "hale",
+      "at": "stern",
+      "turns": 1,
+      "does": "She leaves her last mile behind her, standing across the road. Nothing gets past it or shoots through it. She is lighter, and quicker by a square, from now on.",
+      "how": "Six hundred bolts, each as thick as a house. There is one wrench.",
+      "lives": "It is West Ferry, the Observatory and Old Bakery. They have an hour to move, and they take their front doors.",
+      "costs": {"kind":"length","says":"Her. She is a row shorter for the rest of the run, and the pipes that were there stay there."},
+      "why": "It can be done twice in a life. Then she is not the largest thing ever made, only nearly.",
+      "first": {"who":"hale","says":"That was a mile of us."},
+      "given": [{"who":"orr","says":"To the last three districts. We are moving you forward. Please bring your doors."},"Get the wrench. It takes nine to lift it."],
+      "begun": ["Five hundred and ninety-nine. That's the last one."],
+      "done": [{"who":"orr","says":"Everybody who lived there is here. We read the names twice."},{"who":"kit","says":"I can see a gap. You've got an end now. I've seen one end of you."}],
+      "board": {
+        "frames": [
+          {"at":[6,6],"turn":0,"long":7,"says":"Two of them, close behind."},
+          {"at":[6,3.5],"turn":0,"long":6,"says":"She goes on. A mile of her stays."},
+          {"at":[6,2.5],"turn":0,"long":6,"says":"It stands there. They had other plans."}
+        ],
+        "things": [
+          {"is":"mile","at":[null,[6,9],[6,9]]},
+          {"is":"foe","at":[[5,12],[5,10],[5,10]],"ends":"crashed"},
+          {"is":"foe","at":[[7,13],[7,11],[7,10]],"ends":"crashed"}
+        ]
+      }
+    }
+  ]
+}

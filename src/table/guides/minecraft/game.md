@@ -6,7 +6,7 @@ Each turn your own figure acts once: it mines a lane (which gets deeper and give
 
 A strike down a lane must be aimed at an awake enemy mob there, if there is one. The rest of it goes on through the base column behind (front, middle, back square), then into the player. The Bed stands on the back hills square.
 
-By day forest, hills and both bases are lit, the cave never; at night only torches give light. Folk come and work in lit lanes. Monsters come in dark lanes, and at night onto any dark empty square of the enemy base, where they strike the player past all walls. A torch lights its lane for both sides, or its base square and those beside it.
+By day forest, hills and both bases are lit, the cave never; at night only torches give light. Folk come and work in lit lanes. Monsters come in dark lanes, and at night onto any dark empty square of the enemy base, where they strike the player past all walls. A torch lights its lane for both sides, or its base square and those beside it. One strike, yours or a mob's, puts it out; in a lane, once no guard is awake there. Two of the Horrors put torches out as they come, guard or no guard: Lost Soul the one in its lane, Herobrine every one.
 
 Where your figure acted it stands until your next turn; with no guard awake there it can be struck past your walls.
 

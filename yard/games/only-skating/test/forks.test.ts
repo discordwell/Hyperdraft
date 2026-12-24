@@ -1,49 +1,49 @@
 // The forks' runner (players/forks.ts, record.ts, decks.ts) and the job that runs it (bible/forks.json's `job`). The
 // forks file is read as T5 reads it; every fork has its population and every arm its chunk; the populations are built
-// without playing; every arm's sets apply to the contract's content (the cards of mechanics/line/cards.ts and both
-// tunings over the scaffold's chassis), and a path that does not exist is refused. The last block plays a handful of
-// the pack's fights through the recorder with the forks' own seats.
+// without playing; every arm's sets apply to the contract's content (both tunings over the scaffold's chassis), and a
+// path that does not exist is refused. The plans are read on made-up cards. The last block plays one unit of each kind
+// on the pack through the recorder with the forks' own seats. Carried from round 1: the file's reading, the job's
+// parse, the arms' sets, the threads, the lift table's place, a step's log, the neutral foe; round 1's routes, hands
+// and decks of half turns are gone with their rules.
 
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { EnemyDef, Game, GameEvent, LogEntry } from "../../../packages/core/src/index.ts";
 import { contentAt } from "../../../packages/core/src/index.ts";
-import { parseSpec } from "../../../harness/cmd/job.ts";
-import { forksJob } from "../../../harness/jobs/T5.job.ts";
+import { parseSpec } from "../../../packages/sim/src/forks-file.ts";
+import { forksJob } from "../../../packages/sim/src/forks-file.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
-import type { CardKey } from "../content/keys.ts";
-import { CARD_KEYS, FIGHTS, FIGHT_KEYS, PART_KEYS, STARTER, fight } from "../content/keys.ts";
-import { CARD_DEFS, KINDS } from "../mechanics/line/cards.ts";
+import { FIGHTS, STARTER, fight } from "../content/keys.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
-import type { LineState } from "../mechanics/types.ts";
-import { DEBT, DEBT_EV, LINE, LINE_EV } from "../mechanics/types.ts";
-import { ACT_SIZE, DECKS, DECK_NAMES, FILLER, HANDS, ROUTES, ROUTE_DECKS, SMALLER_BY, deckHalves, deckSpec, handOf, pairOf, routesOf } from "../players/decks.ts";
-import type { Unit } from "../players/forks.ts";
-import { ACT1_PLAIN, FIGHT_SEEDS, FORKS_FILE, PARTY_SEEDS, POPULATIONS, ROUTES_FIGHTS, Seats, applySets, armGame, dealt, fightSeed, gather, liftTableFor, loadPack, offerGame, playUnit, readForks, seedsAt } from "../players/forks.ts";
-import { debtOf, fightStart, lineOf, neutralEnd, neutralFoe, neutralState, playFight, readStep } from "../players/record.ts";
+import type { Kind } from "../mechanics/types.ts";
+import { BLESSINGS, DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
+import type { CardRead, PlanName } from "../players/decks.ts";
+import { ACT_SIZE, CENSUS, CENSUS_ADDS, PLANS, SPLASH, cardRead, familyOf, kitBlessings, kitDeck, kitParts, planKind, planPick, planTakes, planWant } from "../players/decks.ts";
+import type { PopCtx, Unit } from "../players/forks.ts";
+import { BOSS_OF, FORKS_FILE, PLAIN_OF, POPULATIONS, SEEDS_OF, Seats, applySets, armGame, dealt, fightSeed, forcedStart, gather, liftTableFor, loadPack, offerGame, playUnit, popCtx, readForks, seedsAt, twoSpinGame } from "../players/forks.ts";
+import type { RunRecord, WaitRecord } from "../players/record.ts";
+import { debtOf, debtRunOf, fightStart, lineOf, neutralFoe, neutralState, playFight, readStep } from "../players/record.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const raw = JSON.parse(readFileSync(FORKS_FILE, "utf8")) as { forks: unknown[]; job: Record<string, unknown> };
 const forks = readForks(raw);
 const SEEDS = seedsAt("dev", 0, 60);
-const CONFIRM = seedsAt("confirm", 0, 60);
 
-/** The content the contract states: the scaffold's chassis with the line's cards and both modules' tunings, as the pack states them. */
+/** The content the contract states: the scaffold's chassis with both modules' tunings, as the pack states them. */
 const contract: Game = {
   ...scaffold,
-  content: {
-    ...scaffold.content,
-    cards: Object.fromEntries(CARD_DEFS.map((d) => [d.id, d])) as unknown as Game["content"]["cards"],
-    tuning: { ...scaffold.content.tuning, mech: { line: LINE_TUNING, debt: DEBT_TUNING } } as Game["content"]["tuning"],
-  },
+  content: { ...scaffold.content, tuning: { ...scaffold.content.tuning, mech: { line: LINE_TUNING, debt: DEBT_TUNING } } as Game["content"]["tuning"] },
 };
+
+/** A population's context with every fight in the content, or these. */
+const ctxOf = (cases?: readonly string[]): PopCtx => ({ arm: "built", cases: new Set(cases ?? Object.keys(FIGHTS).map((k) => fight(k) as string)) });
 
 describe("the forks file", () => {
   it("is read as the probes stage reads it, and every fork has a population and every population a fork", () => {
     expect(() => forksJob(raw, "bible/forks.json")).not.toThrow();
-    expect(forks.map((f) => f.id).sort()).toEqual(Object.keys(POPULATIONS).sort());
+    expect([...forks.map((f) => f.id), "decks"].sort()).toEqual(Object.keys(POPULATIONS).sort());
   });
 
   it("names each arm once, with sets, and builds the first arm of each fork as the pack stands", () => {
@@ -63,6 +63,7 @@ describe("the job", () => {
     expect(spec.chunks.map((c) => c.id)).toEqual(arms);
     expect(spec.arms).toBe(arms.length);
     for (const c of spec.chunks) expect([c.from, c.to]).toEqual([0, job["seeds"]]);
+    expect(spec.chunkThreadSeconds).toBeGreaterThan(0);
   });
 
   it("runs this command for each chunk: its fork and arm, the dev pool, and the job's placeholders", () => {
@@ -102,148 +103,123 @@ describe("the arms apply", () => {
 });
 
 describe("the populations", () => {
-  const unitsOf = (fork: string, arm: string, seeds = SEEDS, confirm = CONFIRM): Unit[] => POPULATIONS[fork]!.units(arm, seeds, confirm);
+  const unitsOf = (fork: string, c: PopCtx = ctxOf(), seeds = SEEDS): Unit[] => POPULATIONS[fork]!.units(c, seeds);
   const runs = (us: readonly Unit[]) => us.filter((u): u is Extract<Unit, { kind: "run" }> => u.kind === "run");
+  const tags = (us: readonly Unit[]) => [...new Set(us.map((u) => u.tag))];
 
-  it("are built the same way twice, with the forks' own decks and fights", () => {
-    for (const f of forks)
-      for (const a of f.arms) {
-        const us = unitsOf(f.id, a.name);
-        expect(us.length, `${f.id} ${a.name}`).toBeGreaterThan(0);
-        expect(unitsOf(f.id, a.name)).toEqual(us);
-        for (const u of us)
-          if (u.kind !== "run") {
-            expect(DECK_NAMES, `${f.id}: ${u.deck}`).toContain(u.deck);
-            expect(FIGHT_KEYS, `${f.id}: ${u.fight}`).toContain(u.fight);
-          }
-      }
-  });
-
-  it("play every arm's base runs on every seed, reading the parties on the pool's first seeds (all of ride-pays's)", () => {
+  it("are built the same way twice, each plan, fight and blessing one the pack names", () => {
     for (const f of forks) {
-      const base = runs(unitsOf(f.id, f.arms[0]!.name)).filter((u) => u.tag === "run");
+      const us = unitsOf(f.id);
+      expect(us.length, f.id).toBeGreaterThan(0);
+      expect(unitsOf(f.id)).toEqual(us);
+      for (const u of us) {
+        if (u.kind !== "run") expect(FIGHTS[u.fight], `${f.id}: ${u.fight}`).toBeDefined();
+        if ("plan" in u && u.plan !== undefined) expect(PLANS).toContain(u.plan);
+      }
+    }
+  });
+
+  it("play every arm's base runs on every seed by the reference player, the parties read on the pool's first seeds, and the starter-alone level (LN640)", () => {
+    for (const f of forks) {
+      const base = runs(unitsOf(f.id)).filter((u) => u.tag === "run");
       expect(base.map((u) => u.seed), f.id).toEqual(SEEDS.map((s) => s.seed));
-      expect(base.filter((u) => u.neutral).length, f.id).toBe(f.id === "ride-pays" ? SEEDS.length : PARTY_SEEDS);
-      expect(base.every((u) => u.player === "reference" && u.offer === null)).toBe(true);
+      expect(base.filter((u) => u.neutral).length, f.id).toBe(Math.min(SEEDS.length, SEEDS_OF.party));
+      expect(base.every((u) => u.player === "reference" && u.offer === undefined && u.plan === undefined)).toBe(true);
+      const level = runs(unitsOf(f.id)).filter((u) => u.tag === "starter-alone");
+      expect(level).toHaveLength(Math.min(SEEDS.length, SEEDS_OF.level));
+      expect(level.every((u) => u.census === "starter")).toBe(true);
     }
   });
 
-  it("play the offers each fork's measure compares, the lookahead for fork offer, and the dead gift for fork gift-size", () => {
-    const offers = (fork: string) => [...new Set(runs(unitsOf(fork, "x")).map((u) => u.offer))].sort();
-    expect(offers("letoff-when")).toEqual(["always", "never", null]);
-    expect(offers("gift-size")).toEqual(["never", null]);
-    expect(offers("breath")).toEqual(["never", null]);
-    expect(new Set(runs(unitsOf("offer", "weighed")).map((u) => u.player))).toEqual(new Set(["reference", "lookahead"]));
-    expect(runs(unitsOf("gift-size", "small")).filter((u) => u.tag === "run").every((u) => u.dead)).toBe(true);
+  it("read the pool's first seeds by place, so a job cut into chunks reads each unit once", () => {
+    for (const f of forks) {
+      const key = (us: readonly Unit[]) => us.map((u) => JSON.stringify(u)).sort();
+      const whole = key(unitsOf(f.id, ctxOf(), seedsAt("dev", 0, 120)));
+      const cut = [...key(unitsOf(f.id, ctxOf(), seedsAt("dev", 0, 7))), ...key(unitsOf(f.id, ctxOf(), seedsAt("dev", 7, 120)))].sort();
+      expect(cut, f.id).toEqual(whole);
+    }
   });
 
-  it("read the routes measure on the pool's first seeds alone, so a job cut into chunks reads each fight once", () => {
-    const dummies = (us: readonly Unit[]) => us.filter((u) => u.kind === "dummy").map((u) => JSON.stringify(u)).sort();
-    const whole = dummies(unitsOf("step-720", "four", seedsAt("dev", 0, 100)));
-    const cut = [...dummies(unitsOf("step-720", "four", seedsAt("dev", 0, 30))), ...dummies(unitsOf("step-720", "four", seedsAt("dev", 30, 100)))].sort();
-    expect(cut).toEqual(whole);
-    const hands = unitsOf("step-720", "four").filter((u): u is Extract<Unit, { kind: "dummy" }> => u.kind === "dummy" && u.tag === "hand:seven-twenty");
-    expect(new Set(hands.map((u) => u.handNo)).size).toBe(HANDS);
-    expect(hands.every((u) => u.hand[0] === "three_sixty")).toBe(true);
+  it("bargain: the offers, the power with no debt, the staller, the lookahead, each blessing forced alone, and the kits placed at each boss the content holds", () => {
+    const us = unitsOf("bargain");
+    expect(tags(us).filter((t) => !t.startsWith("forced:")).sort()).toEqual(["lookahead", "offer-always", "offer-never", "placed", "run", "stall", "starter-alone", "unbound"]);
+    expect(runs(us).filter((u) => u.tag === "lookahead").every((u) => u.player === "lookahead")).toBe(true);
+    const forced = runs(us).filter((u) => u.forced !== undefined);
+    expect([...new Set(forced.map((u) => u.forced))].sort()).toEqual([...BLESSINGS].sort());
+    expect(forced.every((u) => u.offer === "never")).toBe(true);
+    const placed = us.filter((u): u is Extract<Unit, { kind: "placed" }> => u.kind === "placed");
+    expect(placed).toHaveLength(Math.min(SEEDS.length, SEEDS_OF.placed) * PLANS.length * 4);
+    expect(placed.every((u) => u.fight === BOSS_OF[u.act])).toBe(true);
+    const noPark = unitsOf("bargain", ctxOf(Object.keys(FIGHTS).filter((k) => FIGHTS[k]!.act !== 4).map((k) => fight(k) as string)));
+    expect(noPark.filter((u) => u.kind === "placed" && u.act === 4)).toEqual([]);
   });
 
-  it("read the Quick Line on confirm seeds beside dev seeds", () => {
-    const us = unitsOf("quick-line", "six").filter((u): u is Extract<Unit, { kind: "dummy" }> => u.kind === "dummy");
-    expect(new Set(us.map((u) => u.pool))).toEqual(new Set(["dev", "confirm"]));
-    expect(us.filter((u) => u.pool === "confirm").map((u) => u.seed).every((s) => CONFIRM.some((c) => c.seed === s))).toBe(true);
+  it("decks: every deck plan, and the waiters in each act's plain fights (kept from god-tricks, closed at T5 r7)", () => {
+    expect(tags(unitsOf("decks")).filter((t) => t.startsWith("plan:")).sort()).toEqual(PLANS.map((p) => `plan:${p}`).sort());
+    const waits = unitsOf("decks").filter((u): u is Extract<Unit, { kind: "wait" }> => u.kind === "wait");
+    expect(waits).toHaveLength(Math.min(SEEDS.length, SEEDS_OF.wait) * 2 * 3);
+    expect(waits.every((u) => PLAIN_OF(u.act).includes(u.fight))).toBe(true);
+    expect(unitsOf("bargain").some((u) => u.kind === "wait")).toBe(false);
   });
 
-  it("give ride-pays the starter in Act 1's plain fights on the pool's first 40 seeds", () => {
-    const fs = unitsOf("ride-pays", "gifts").filter((u): u is Extract<Unit, { kind: "fight" }> => u.kind === "fight");
-    expect(fs).toHaveLength(FIGHT_SEEDS * ACT1_PLAIN.length);
-    expect(new Set(fs.map((u) => u.deck))).toEqual(new Set(["starter"]));
-    expect(fs.every((u) => FIGHTS[u.fight]!.act === 1 && FIGHTS[u.fight]!.tier === "normal")).toBe(true);
+  it("decks: the 540 census's decks (kept from spin-on, closed at T5 r7)", () => {
+    const census = [...new Set(runs(unitsOf("decks")).flatMap((u) => (u.tag.startsWith("census:") ? [u.census] : [])))];
+    expect(census.sort()).toEqual([...CENSUS].sort());
+    expect(CENSUS_ADDS["540"]).toEqual(["five_forty"]);
+    expect(CENSUS_ADDS["two-540s"]).toEqual(["five_forty", "five_forty"]);
   });
 
-  it("give draw-grows each route's deck at each act's size against its smaller self, in that act's fights", () => {
-    const fs = unitsOf("draw-grows", "flat").filter((u): u is Extract<Unit, { kind: "fight" }> => u.kind === "fight");
-    for (const route of ROUTES)
-      for (const act of [1, 2, 3] as const) {
-        const grown = fs.filter((u) => u.deck === `${route}-act${act}`);
-        const less = fs.filter((u) => u.deck === `${route}-act${act}-less`);
-        expect(grown).toHaveLength(FIGHT_SEEDS);
-        expect(less.map((u) => [u.fight, u.seed])).toEqual(grown.map((u) => [u.fight, u.seed]));
-        expect(grown.every((u) => FIGHTS[u.fight]!.act === act)).toBe(true);
-      }
-  });
-
-  it("read the routes measure's fights: every hard fight and boss", () => {
-    expect(ROUTES_FIGHTS.length).toBeGreaterThan(0);
-    expect(ROUTES_FIGHTS.every((k) => FIGHTS[k]!.tier !== "normal")).toBe(true);
-    expect(ROUTES_FIGHTS).toHaveLength(FIGHT_KEYS.filter((k) => FIGHTS[k]!.tier !== "normal").length);
+  it("pair a placed fight's and a wait's shuffle by the seed and the fight, never by the arm or the player", () => {
+    expect(fightSeed(3, "a1-boss")).toBe(fightSeed(3, "a1-boss"));
+    expect(fightSeed(3, "a1-boss")).not.toBe(fightSeed(3, "a2-boss"));
   });
 });
 
-describe("the decks", () => {
-  it("hold only the pack's kinds and parts", () => {
-    for (const name of DECK_NAMES) {
-      for (const c of DECKS[name]!.cards) expect(CARD_KEYS, `${name}: ${c}`).toContain(c);
-      for (const p of DECKS[name]!.parts) expect(PART_KEYS, `${name}: ${p}`).toContain(p);
-    }
+describe("the deck plans", () => {
+  const c = (id: string, bar: Partial<Record<Kind, number>>, points = 5): CardRead => {
+    const b = { spin: 0, grind: 0, hands: 0, flip: 0, ...bar };
+    const kinds = KINDS.filter((k) => b[k] > 0);
+    return { id, bar: b, kinds, kind: kinds[0] ?? null, points };
+  };
+  const starter = [c("ollie", {}, 6), c("brace", {}, 0)];
+  const spin = c("three_sixty", { spin: 2 });
+  const spinFlip = c("body_varial", { spin: 1, flip: 1 });
+  const grind = c("fifty_fifty", { grind: 1 });
+  const plain = c("scout", {}, 0);
+
+  it("name a strict deck and a splash of each kind, and an even mix", () => {
+    expect(PLANS).toHaveLength(2 * KINDS.length + 1);
+    expect(PLANS.map(familyOf).filter((f) => f === "mix")).toHaveLength(1);
+    expect(KINDS.every((k) => PLANS.includes(`strict-${k}` as PlanName) && PLANS.includes(`splash-${k}` as PlanName))).toBe(true);
+    expect(planKind("splash-hands")).toBe("hands");
+    expect(planKind("mix")).toBeNull();
   });
 
-  it("build each route's partner deck as 15.4 reads it: the starter, two scalers, the partners and the parts", () => {
-    for (const route of ROUTES) {
-      const r = ROUTE_DECKS[route];
-      expect(deckOfCards(route)).toEqual([...STARTER, r.scaler, r.scaler, ...r.partners]);
-      expect(deckOfCards(`${route}-alone`)).toEqual([...STARTER, r.scaler, r.scaler, r.scaler]);
-    }
-    expect(deckSpec("bargain").gifts).toEqual(["speed", "luck", "nerve"]);
-    expect(deckSpec("seven-twenty").parts).toEqual(["bell_metal_bearings"]);
+  it("take no plain card; strict takes a trick of its kind alone; splash takes its kind and joins, and a few tricks of other kinds", () => {
+    for (const p of PLANS) expect(planTakes(p, plain, starter)).toBe(false);
+    expect(planTakes("strict-spin", spin, starter)).toBe(true);
+    expect(planTakes("strict-spin", spinFlip, starter)).toBe(false);
+    expect(planTakes("strict-spin", grind, starter)).toBe(false);
+    expect(planTakes("splash-spin", spinFlip, starter)).toBe(true);
+    expect(planTakes("splash-spin", grind, starter)).toBe(true);
+    const splashed = [...starter, ...Array.from({ length: SPLASH }, (_, i) => c(`g${i}`, { grind: 1 }))];
+    expect(planTakes("splash-spin", grind, splashed)).toBe(false);
+    expect(planTakes("splash-spin", spin, splashed)).toBe(true);
   });
 
-  it("size an act's deck as the act does, and its smaller self five cards less, never below the starter", () => {
-    for (const route of ROUTES)
-      for (const act of [1, 2, 3] as const) {
-        const grown = deckOfCards(`${route}-act${act}`);
-        const less = deckOfCards(`${route}-act${act}-less`);
-        expect(grown).toHaveLength(ACT_SIZE[act]);
-        expect(less).toHaveLength(Math.max(STARTER.length, ACT_SIZE[act] - SMALLER_BY));
-        expect(grown.slice(0, less.length)).toEqual(less);
-      }
+  it("make the mix take a kind it holds least of", () => {
+    const deck = [...starter, spin, grind, c("tail_grab", { hands: 1 })];
+    expect(planTakes("mix", c("kickflip", { flip: 1 }), deck)).toBe(true);
+    expect(planTakes("mix", c("kick_turn", { spin: 1 }), deck)).toBe(false);
+    expect(planTakes("mix", spinFlip, deck)).toBe(true);
   });
 
-  it("make scout-twice's decks differ by their Scouts alone", () => {
-    const none = deckOfCards("spin-scout-0");
-    expect(none).not.toContain("scout_the_spot");
-    expect(deckOfCards("spin-scout-1")).toEqual([...none, "scout_the_spot"]);
-    expect(deckOfCards("spin-scout-2")).toEqual([...none, "scout_the_spot", "scout_the_spot"]);
-  });
-
-  it("draw a hand as its scaler and three cards that are no scaler and no starter card, the same each time", () => {
-    for (let h = 0; h < HANDS; h++) {
-      const hand = handOf("three_sixty", h);
-      expect(hand[0]).toBe("three_sixty");
-      expect(hand).toHaveLength(4);
-      for (const c of hand.slice(1)) expect(FILLER).toContain(c);
-    }
-    expect(FILLER.every((c) => KINDS[c].reader === undefined && KINDS[c].rarity !== "starter")).toBe(true);
-    expect(handOf("hang_on", 3)).toEqual(handOf("hang_on", 3));
-    expect(new Set(Array.from({ length: HANDS }, (_, h) => handOf("three_sixty", h).join(","))).size).toBeGreaterThan(HANDS / 2);
-  });
-
-  it("read a deck's half turns and the routes it holds", () => {
-    expect(deckHalves(STARTER, [])).toBe(0);
-    expect(deckHalves(["three_sixty", "five_forty", "wind_up"], ["bell_metal_bearings"])).toBe(7);
-    expect(routesOf([...STARTER, "five_forty", "three_sixty"], [], 0, 5)).toEqual(["seven-twenty"]);
-    expect(routesOf([...STARTER, "pop_out", "fifty_fifty", "nosegrind", "owe_it"], [], 0, 5)).toEqual(["long-line"]);
-    expect(routesOf([...STARTER, "owe_it"], [], 1, 5)).toEqual(["bargain"]);
-    expect(routesOf([...STARTER, "hang_on", "tail_grab"], [], 0, 5)).toEqual([]);
-  });
-
-  it("pair shuffles by the deck's size, never by the arm or the player", () => {
-    expect(pairOf("spin-scout-1")).not.toBe(pairOf("spin-scout-2"));
-    expect(fightSeed(3, "a1-sacks", "long-line-act2")).toBe(fightSeed(3, "a1-sacks", "bargain-act2"));
-    expect(fightSeed(3, "a1-sacks", "starter")).not.toBe(fightSeed(3, "a1-hung", "starter"));
+  it("pick the card it wants most: its kind's symbols first, then all, then points; none where it takes none", () => {
+    expect(planPick("strict-spin", [c("kick_turn", { spin: 1 }, 7), spin, grind], starter)?.id).toBe("three_sixty");
+    expect(planWant("splash-spin", spinFlip, starter)).toBeLessThan(planWant("splash-spin", spin, starter));
+    expect(planPick("strict-flip", [spin, grind, plain], starter)).toBeNull();
   });
 });
-
-const deckOfCards = (name: string): readonly CardKey[] => deckSpec(name).cards;
 
 describe("the threads", () => {
   it("are dealt the units in turn, and the records come back in the units' order", () => {
@@ -252,11 +228,17 @@ describe("the threads", () => {
     expect(parts).toEqual([[0, 4, 8], [1, 5, 9], [2, 6, 10], [3, 7]]);
     expect(gather(parts, units.length)).toEqual(units);
   });
+
+  it("are given their work under a name that holds no title (LN557)", () => {
+    const text = readFileSync(new URL("../players/forks.ts", import.meta.url), "utf8");
+    expect(text).not.toMatch(/onlySkating|OnlySkating/);
+    expect(text).toContain("forkThread");
+  });
 });
 
 describe("the selective drafter's table", () => {
   it("is found beside the job's chunks in the run folder, or not at all", () => {
-    const runsDir = mkdtempSync(join(tmpdir(), "forks-"));
+    const runsDir = testDir("forks-");
     const out = join(runsDir, "only-skating", "jobs", "T5", "r1", "p0", "x.json.out.1.tmp");
     expect(liftTableFor(out, undefined)).toBeNull();
     mkdirSync(join(runsDir, "only-skating", "lab"), { recursive: true });
@@ -274,19 +256,25 @@ describe("a step's log, read", () => {
   // A foe's act as core logs it: an `enemyAct` block labelled by its name, its hits' `hp` events naming no source.
   const acts = (name: string, children: LogEntry[]): LogEntry => ({ block: "enemyAct", label: name, children });
 
-  it("reads the landing, its spin and 720s, Hold, bails, the debts' words and the health the Bailiffs took", () => {
-    const r = readStep(
-      [said(LINE, LINE_EV.landed, 40), said(LINE, LINE_EV.spun, 4), said(DEBT, DEBT_EV.letOff, 1), block([said(LINE, LINE_EV.held, 0), said(LINE, LINE_EV.bailed, 12), acts("Bailiff", [hit(-5)]), acts("Trooper", [hit(-3)])]), said(DEBT, DEBT_EV.bailiff, 1, 7), said(DEBT, DEBT_EV.owed, 2), said(DEBT, DEBT_EV.paid, 1)],
-      4,
-    );
-    expect([r.dealt, r.half, r.seven20s, r.held, r.bailed, r.letOffs, r.opened, r.paid, r.lost]).toEqual([40, 4, 1, 1, 1, 1, 1, 1, 8]);
+  it("reads the landing, its Ultimates, the ride, Grip, a wipe-out, decay, the debts' words and the health the Bailiffs took", () => {
+    const r = readStep([
+      said(LINE, LINE_EV.landed, 0),
+      said(LINE, LINE_EV.ultimate, 1),
+      said(DEBT, DEBT_EV.letGo, 1),
+      said(DEBT, DEBT_EV.seen, 1),
+      block([said(LINE, LINE_EV.rode, 4), said(LINE, LINE_EV.held, 8), said(LINE, LINE_EV.held, 16), acts("Bailiff", [hit(-5)]), acts("Trooper", [hit(-3)]), said(LINE, LINE_EV.grip, 0), said(LINE, LINE_EV.wipedOut, 4), said(LINE, LINE_EV.decayed, 2)]),
+      said(DEBT, DEBT_EV.bailiff, 1, 7),
+      said(LINE, LINE_EV.skated, 1),
+    ]);
+    expect([r.landed, r.closingHit, r.held, r.grip, r.wipedOut, r.decayed, r.letGo, r.seen, r.lost, r.skated]).toEqual([1, 4, 16, 1, true, 2, 1, 1, 8, true]);
+    expect(r.ultimates).toEqual(["grind"]);
     expect(r.bailiffs).toEqual([7]);
-    expect(r.lostTo("Bailiff")).toBe(5);
-    expect(readStep([said(LINE, LINE_EV.spun, 3)], 4).seven20s).toBe(0);
+    expect(r.lostTo(new Set(["Bailiff"]))).toBe(5);
+    expect(readStep([]).held).toBeNull();
   });
 });
 
-describe("the matched neutral foe (synthesis 15.5)", () => {
+describe("the matched neutral foe (LN352)", () => {
   const foe: EnemyDef = {
     id: "f" as never, name: "F", acts: [1], role: "regular", hp: 30, triggers: [{} as never], traits: [{ id: "t", name: "T", says: "" }],
     pattern: {
@@ -312,50 +300,95 @@ describe("on the pack", () => {
   // Loaded before the block's tests, so a pack that does not load fails these and no other.
   let pack: Game;
   let seats: Seats;
-  let hp: number;
   beforeAll(async () => {
     pack = await loadPack();
     seats = new Seats(pack, null);
-    hp = pack.content.economy.maxHp;
   });
-  const start = (key: string, deck: readonly CardKey[] = STARTER, extra: Partial<Parameters<typeof fightStart>[1]> = {}) => fightStart(pack, { caseId: fight(key), deck, hp, maxHp: hp, seed: 7, ...extra });
+  const seed = SEEDS[0]!.seed;
 
-  it("starts a fight with the parts held and the gifts owed, each its own debt", () => {
-    const s = start("a1-sacks", deckOfCards("bargain"), { parts: ["cracked_deck"], gifts: ["speed", "luck", "nerve"] });
-    expect(s.run.relics).toContain("cracked_deck");
-    expect(debtOf(s)?.owed.map((d) => d.gift)).toEqual(["speed", "luck", "nerve"]);
-    expect(lineOf(s)?.tricks).toEqual([]);
+  it("builds every plan's kit at each act's size, a strict kit printing its kind alone, with its parts and two blessings an act", () => {
+    for (const p of PLANS)
+      for (const a of [1, 2, 3, 4] as const) {
+        const deck = kitDeck(pack, p, ACT_SIZE[a]);
+        expect(deck.slice(0, STARTER.length)).toEqual([...STARTER]);
+        expect(deck.length, `${p} at act ${a}`).toBeGreaterThan(STARTER.length);
+        expect(deck.length).toBeLessThanOrEqual(ACT_SIZE[a]);
+        const k = planKind(p);
+        if (familyOf(p) === "strict") for (const id of deck.slice(STARTER.length)) expect(cardRead(pack, id)!.kinds, `${p}: ${id}`).toEqual([k]);
+        for (const part of kitParts(p, a)) expect(Object.keys(pack.content.relics)).toContain(part);
+        expect(kitBlessings(p, a)).toHaveLength(2 * a);
+      }
+    expect(kitBlessings("strict-grind", 1).every((b) => b.god === "grind")).toBe(true);
   });
 
-  it("clears her marks of the parties, opens the spot and takes the foes' Block off for a neutral read", () => {
-    const s = start("a1-sacks");
+  it("starts a placed fight free and clear: the blessings held, every debt let go, no Bailiff", () => {
+    const u: Unit = { kind: "placed", tag: "placed", seed, plan: "strict-spin", act: 1, fight: BOSS_OF[1] };
+    const f = playUnit(seats, u) as ReturnType<typeof playFight>["record"];
+    expect(f.blessings).toBe(2);
+    expect(f.owedStart).toBe(0);
+    expect(f.bailiffs).toBe(0);
+    expect(f.turns.length).toBeGreaterThan(0);
+    for (const t of f.turns) expect(["land", "ride", "stay", "skate"]).toContain(t.end);
+  });
+
+  it("waits: rides on for its first turns, recording health lost, the hit held and whether a landing would end the fight", () => {
+    const w = playUnit(seats, { kind: "wait", tag: "wait", seed, waiter: "hands", act: 1, fight: PLAIN_OF(1)[0]! }) as WaitRecord;
+    expect(w.waited).toBeGreaterThan(0);
+    expect(w.lostBy).toHaveLength(w.waited);
+    expect(w.heldBy).toHaveLength(w.waited);
+    expect(w.fellsAllBy).toHaveLength(w.waited);
+    for (let i = 1; i < w.lostBy.length; i++) expect(w.lostBy[i]!).toBeGreaterThanOrEqual(0);
+  });
+
+  it("plays a census run from the starter and one 540, taking no card, and plants a forced blessing's debt", () => {
+    const r = playUnit(seats, { kind: "run", tag: "census:540", seed, player: "reference", census: "540" }) as RunRecord;
+    expect(r.fights.length).toBeGreaterThan(0);
+    const added = r.deck.filter((c) => !(pack.content.starterDeck as readonly string[]).includes(c) && c !== pack.content.hardJunk);
+    // No other card came in. The 540 itself can go for good: Wood Chipper takes the first card she plays.
+    expect(added.filter((c) => c !== "five_forty")).toEqual([]);
+    const id = BLESSINGS[1];
+    const s = forcedStart(pack, seed, id);
+    expect(debtRunOf(s.run).owed.map((d) => d.blessing)).toEqual([id]);
+    expect(debtRunOf(s.run).blessings.map((b) => b.id)).toEqual([id]);
+  });
+
+  it("records each offer the run met as the screen listed it, refused by moving on or taken (LN322, LN323)", () => {
+    // The run's own record of answered offers stays empty for an offer left by moving on, so the refusals by act were read
+    // as no offer at all (T4 round 4); the recorder reads the listing.
+    const never = playUnit(seats, { kind: "run", tag: "offer-never", seed, player: "reference", offer: "never" }) as RunRecord;
+    expect(never.offers.length).toBeGreaterThan(0);
+    expect(never.offers.every((o) => o.taken === 0 && o.shown > 0)).toBe(true);
+    expect(never.offers[0]!.act).toBe(1);
+    const always = playUnit(seats, { kind: "run", tag: "offer-always", seed, player: "reference", offer: "always" }) as RunRecord;
+    expect(always.offers.some((o) => o.taken > 0)).toBe(true);
+    expect(always.debts.filter((d) => d.from === "stash" || d.from === "rest" || d.from === "pump").length).toBe(always.offers.reduce((n, o) => n + o.taken, 0));
+  });
+
+  it("sets the 540 to two spins by path, and leaves every other card as it is", () => {
+    const g = twoSpinGame(pack);
+    expect(cardRead(g, "five_forty")!.bar.spin).toBe(2);
+    expect(cardRead(g, "three_sixty")).toEqual(cardRead(pack, "three_sixty"));
+  });
+
+  it("drafts a strict plan's run by its kind alone", () => {
+    const r = playUnit(seats, { kind: "run", tag: "plan:strict-grind", seed, player: "reference", plan: "strict-grind" }) as RunRecord;
+    for (const id of r.deck) {
+      const read = cardRead(pack, id);
+      // The starter's one trick of each kind (LN661) is dealt, not drafted.
+      if (read !== null && read.kinds.length > 0 && !(STARTER as readonly string[]).includes(id)) expect(read.kinds, id).toEqual(["grind"]);
+    }
+  });
+
+  it("reads a fight's start: the debts owed and her line empty; and a neutral read clears her marks and the foes' Block", () => {
+    const key = PLAIN_OF(1)[0]!;
+    const hp = pack.content.economy.maxHp;
+    const s = fightStart(pack, { caseId: fight(key), deck: [...STARTER], hp, maxHp: hp, seed });
+    expect(lineOf(s)?.cards).toEqual([]);
+    expect(debtOf(s)?.owed ?? []).toEqual([]);
     if (s.screen.screen !== "encounter") throw new Error("not a fight");
-    const line = s.screen.enc.mech![LINE] as unknown as LineState;
-    line.grabbedBy = 1;
-    line.roped = true;
-    line.spot.open = false;
     s.screen.enc.enemies[0]!.block = 9;
     const n = neutralState(s);
-    expect(lineOf(n)).toMatchObject({ grabbedBy: null, roped: false, spot: { open: true } });
     expect(n.screen.screen === "encounter" && n.screen.enc.enemies[0]!.block).toBe(0);
-    expect(line.roped).toBe(true);
-  });
-
-  it("plays a fight to its end with the reference player, each turn ended as the line's payload says", () => {
-    const { record } = playFight(seats.seat("reference"), start(ACT1_PLAIN[0]!), { tag: "t", deck: "starter", player: "reference", seed: 7 });
-    expect(record.turns.length).toBeGreaterThan(0);
-    expect(record.capped).toBe(false);
-    for (const t of record.turns) expect(["land", "ride", "none"]).toContain(t.end);
-    expect(record.party).toBe(FIGHTS[ACT1_PLAIN[0]!]!.party);
-  });
-
-  it("reads how the turn ends against the neutral foes", () => {
-    expect(["land", "ride", "none"]).toContain(neutralEnd(seats.seat("reference", null, "neutral"), start(ACT1_PLAIN[0]!)));
-  });
-
-  it("reads a deck in the routes measure's shape to the late window's end", () => {
-    const d = playUnit(seats, { kind: "dummy", tag: "starter", deck: "starter", hand: [], handNo: -1, pool: "dev", fight: ROUTES_FIGHTS[0]!, seed: SEEDS[0]!.seed }) as { turns: number; dealt: readonly number[] };
-    expect(d.turns).toBeGreaterThanOrEqual(7);
-    expect(d.dealt.some((x) => x > 0)).toBe(true);
+    expect(popCtx("built", pack).cases.has(fight(key) as string)).toBe(true);
   });
 });

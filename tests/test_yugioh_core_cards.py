@@ -186,8 +186,9 @@ def _():
 
 @plays("Sinister Serpent")
 def _():
-    s = Scene(grave=["Sinister Serpent"], first=1).do("end")
-    assert s.at("Sinister Serpent") == "hand"
+    assert Scene(grave=["Sinister Serpent"], first=1).do("end").pick("yes").at("Sinister Serpent") == "hand"
+    s = Scene(grave=["Sinister Serpent"], first=1).do("end").pick()
+    assert s.at("Sinister Serpent") == "grave" and s.asked == (0, "main")
 
 
 @plays("Spirit Reaper")
@@ -712,8 +713,23 @@ def _():
     s = Scene(backs=["Scapegoat"], hand=["Caius the Shadow Monarch"], first=1).do("end").do("answer", "Scapegoat")
     sheep = s.tokens(0, "Sheep Token")
     assert len(sheep) == 4 and all(m.pos == "def" for m in sheep) and not s.can("summon", "Caius the Shadow Monarch")
-    s = Scene(hand=["Scapegoat", "Sangan"]).do("play", "Scapegoat")
-    assert not s.can("summon", "Sangan")
+    # Metamorphosis made a sheep into Thousand-Eyes Restrict in the same turn, against the printed card (2026-12-22).
+    assert not Scene(mine=["Sangan/set"], hand=["Scapegoat"]).do("play", "Scapegoat").moves("flip")
+    s = Scene(hand=["Scapegoat", "Caius the Shadow Monarch", "Marauding Captain", "Metamorphosis", "Monster Reborn"],
+              extra=["Thousand-Eyes Restrict"], grave=["Luster Dragon", "Treeborn Frog"], turn=4).do("play", "Scapegoat")
+    assert not s.moves("summon") and not s.moves("call") and not s.moves("play")
+    assert s.do("set", "Marauding Captain").stands("Marauding Captain") == "set"
+    s.do("end").do("end")
+    assert s.can("play", "Metamorphosis") and s.can("flip", "Marauding Captain")
+    s = Scene(hand=["Scapegoat", "Monster Reborn"], grave=["Luster Dragon"])
+    s.do("play", "Monster Reborn", "Luster Dragon", "atk")
+    assert not s.can("play", "Scapegoat")  # nor after any summon in that turn
+
+
+def test_nobody_comes_out_of_the_deck_on_the_turn_of_a_scapegoat():
+    s = Scene(mine=["Mystic Tomato"], backs=["Scapegoat"], theirs=["Luster Dragon", "Spear Dragon"], deck=["Sangan"], first=1)
+    s.do("attack", "their Luster Dragon", "Mystic Tomato").do("answer", "Scapegoat")
+    assert s.d.mon("Mystic Tomato") is None and len(s.tokens(0, "Sheep Token")) == 4 and s.asked == (1, "main")
 
 
 @plays("Book of Moon")
@@ -789,7 +805,11 @@ def _():
 def _():
     s = Scene(hand=["Messenger of Peace"], theirs=["Vorse Raider", "Sangan"]).do("play", "Messenger of Peace").do("end")
     assert not s.can("attack", "their Vorse Raider") and s.can("attack", "their Sangan")
-    assert s.do("end").life == (7900, 8000)
+    assert s.do("end").pick("yes").life == (7900, 8000) and s.at("Messenger of Peace") == "field"
+    s.do("end").do("end").pick()
+    assert s.life == (7900, 8000) and s.at("Messenger of Peace") == "grave" and s.asked == (0, "main")
+    s = Scene(up=["Messenger of Peace"], life=(100, 8000), first=1).do("end")
+    assert s.at("Messenger of Peace") == "grave" and s.life[0] == 100  # it cannot be paid for: nothing is asked
 
 
 @plays("Level Limit - Area B")

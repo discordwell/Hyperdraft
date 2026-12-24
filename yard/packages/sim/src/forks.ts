@@ -18,6 +18,7 @@ import type { CardUid, Difficulty, EncSim, Game, GameState } from "@yard/core";
 import { cloneState, faceOf, legalAction, newRun, observe, placeScried, seed, step } from "@yard/core";
 import { evaluate } from "./eval.ts";
 import { publicModel, simIn } from "./model.ts";
+import { nothingDone } from "./moves.ts";
 import type { BotSpec, GameRef } from "./task.ts";
 import { botOptions, loadGame, makeBot } from "./task.ts";
 import type { Plan, T2Params } from "./turn-search.ts";
@@ -136,7 +137,7 @@ export function forkRuns(game: Game, spec: BotSpec, seeds: readonly number[], di
           const c = scryCase(game, model.sample(0), t2);
           if (c !== null) scries.push(c);
         }
-        if (enc.pending === null && enc.outcome === null && enc.turnState.played === 0 && turnStarts++ % spendEvery === 0) spends.push(spendCase(game, model.sample(0), t2));
+        if (enc.pending === null && enc.outcome === null && nothingDone(enc) && turnStarts++ % spendEvery === 0) spends.push(spendCase(game, model.sample(0), t2));
       }
       const d = bot.decide(obs, model);
       const legal = legalAction(game, state, d.key);

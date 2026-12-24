@@ -1,10 +1,10 @@
-// The bench (DESIGN 2.5, L86): how much the machine's load from outside the harness slows a loop, read before the
+// The bench: how much the machine's load from outside the harness slows a loop, read before the
 // loop runs, as a scale for its budget. At most `loop.bench-scale` (2), and never for load the harness put there.
 //
 // The workload is fixed and owes nothing to the repository's code (an integer hash loop, the same forever), so a loop
 // that got slower by its own tests earns no longer budget: the bench reads the same on its tree as on the last one.
 //
-//   1. The load split (reap.ts `loadSplit`): cores busy on the machine, and the share of them the harness's own process
+//   1. The load split (load.ts `loadSplit`): cores busy on the machine, and the share of them the harness's own process
 //      tree uses (processes that work in a lane, or name one, and their children).
 //   2. The workload on `threads` threads (a loop's own width; default the worker lock's slots). Each thread does the
 //      same fixed work and reports its wall time and the CPU time it got.
@@ -15,9 +15,7 @@
 //      the harness scales nothing; a machine loaded only from outside scales by the whole slowdown, up to 2.
 //   5. The memory: the pressure level the system itself reports, and its swap. The workload is a tight loop that pages
 //      nothing, so a machine out of memory reads as fast here while a loop's test workers wait on the disk for their
-//      pages. On 2026-12-12 a system process held 48 GB, swap was full, the bench read a scale of 1.04, and a loop ran
-//      past four times its budget: the stage was held at fault for it. A machine the system reports as short of memory
-//      before the loop begins is the machine's fault for a loop that then runs to its hard stop (stage.ts).
+//      pages.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -26,7 +24,7 @@ import { dirname, join } from "node:path";
 import { Worker } from "node:worker_threads";
 import { capacity } from "../../packages/lock/src/index.ts";
 import { LIMITS } from "../targets.ts";
-import { type Load, loadSplit } from "./reap.ts";
+import { type Load, loadSplit } from "./load.ts";
 
 /** The workload's version: change it and every stored best speed is set aside. */
 export const WORKLOAD = "fnv-imul-1";

@@ -33,13 +33,14 @@ import { game } from "../../content/index.ts";
 import { STARTER, fight } from "../../content/keys.ts";
 import { OWNER_LINE } from "../../mechanics/debt/observe.ts";
 import { cardLineOf } from "../../mechanics/line/data.ts";
-import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
+import { DEBT, DEBT_EV, LINE } from "../../mechanics/types.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
+import { lay as layIn } from "./pack.tsx";
 import { HOLD } from "../beats.tsx";
 import { script } from "../facts.tsx";
-import { lostLine } from "../fight.tsx";
+import { lineChips } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
-import client, { keywordsOf } from "../index.tsx";
+import client, { termsOf } from "../index.tsx";
 import { LAND_TO_END, Sticker, afterLine, chipsIn, countsW, offWords } from "../line.tsx";
 import { godsAnswer } from "../offer.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
@@ -130,7 +131,7 @@ describe("a foe's intent and plate", () => {
     const enc = encounterOf(o)!;
     const e = enc.enemies[0]!;
     expect(traitWords(e)).toContain("The Levy");
-    expect(foePlate(e, enc, null, null).tip).toContain("The Levy");
+    expect(foePlate(e, enc, null, null, o.gods).tip).toContain("The Levy");
     const hits = intentOf(e, enc)!.chips.filter((c) => c.n !== null && c.glyph !== "waits");
     expect(hits.length).toBeGreaterThan(0);
     for (const c of hits) expect(c.tip).toContain("The Levy");
@@ -155,14 +156,20 @@ describe("a foe's intent and plate", () => {
 
 describe("a card's glyph", () => {
   // Rules 6, first-timer 10: Wind Up, Ask Them, Scout the Spot and Sign Here wore the Block shield; Sign Here, which
-  // leaves the deck once played, looked like Brace, which stays.
-  it("is the Block shield only on a card that gives Block", () => {
+  // leaves the deck once played, looked like Brace, which stays. LN617: a trick wears its kind's one symbol.
+  it("is its kind's symbol on a trick, and the Block shield only on a card of no kind that gives Block", () => {
     for (const def of Object.values(game.content.cards)) {
       if (def.type === "junk") continue;
       const line = cardLineOf(game, def);
-      if (line?.trick === true) continue;
-      const block = [...def.base.effect, ...def.upgraded.effect].some((o) => o.op === "block") || (line?.acts ?? []).includes("bailOut");
-      expect(cardGlyph({ type: def.type, card: def.id }) === "guard", def.name).toBe(block);
+      const glyph = cardGlyph({ type: def.type, card: def.id });
+      if (line !== null && line.kind !== null) {
+        expect(glyph, def.name).toBe(line.kind);
+        continue;
+      }
+      const ops = [...def.base.effect, ...def.upgraded.effect];
+      const debt = ops.some((o) => o.op === "mech" && (o as { readonly id?: string }).id === DEBT);
+      const block = !debt && ops.some((o) => o.op === "block");
+      expect(glyph === "guard", def.name).toBe(block);
     }
   });
 });
@@ -170,29 +177,32 @@ describe("a card's glyph", () => {
 // ---- words ----------------------------------------------------------------------------------------------------------------
 
 describe("the words of the line and the turn", () => {
-  // Rules 11: since T5 one Hold spent keeps the line through the rest of their turn; the page said it saves one hit.
-  it("say a Hold keeps the line through the rest of their turn", () => {
-    expect(keywordsOf(game)["bail"]).toContain("rest of their turn");
-    expect(keywordsOf(game)["bail"]).not.toContain("one such hit");
+  // LN501: riding on keeps every trick; the page said a hit past her Block lost the line.
+  it("say a ride keeps the line, and Grip saves her from a wipe-out", () => {
+    expect(termsOf(game)["ride"]).toContain("you keep every trick");
+    expect(termsOf(game)["ride"]).not.toMatch(/\bbail|loses? (it|the line)/);
+    expect(termsOf(game)["Grip"]).toContain("wipe out");
   });
 
   // Rules 5: at 1400 ms the owner's line stood about 1.5 s, 54 letters, too short to read.
   it("hold the gods' line long enough to read it", () => {
-    expect(HOLD.letOff).toBeGreaterThanOrEqual(1000 + 50 * OWNER_LINE.length);
+    expect(HOLD.letGo).toBeGreaterThanOrEqual(1000 + 50 * OWNER_LINE.length);
   });
 
   // First-timer 8: at 8 health the landing and the ride said "Their turn takes 8 of your health", and not that she goes down.
   it("say an end that takes all her health ends the run", () => {
-    const end = { key: "endTurn:ride", kind: "ride", foe: null, name: "Ride on", deals: null, half: 0, took: [], letsGo: null, after: { takes: 8, coin: 0, meets: null } } as unknown as End;
-    expect(afterLine(end, () => "him", false, 8)).toContain("you go down");
-    expect(afterLine(end, () => "him", false, 9)).not.toContain("you go down");
+    const end = { key: "endTurn:ride", kind: "ride", foe: null, name: "Ride on", words: "", deals: null, ultimates: [], took: [], letsGo: 0, after: { takes: 8, coin: 0, grip: 0, wipeOut: true, held: 0 } } as unknown as End;
+    expect(afterLine(end, 8)).toContain("you go down");
+    expect(afterLine(end, 9)).not.toContain("you go down");
+    expect(afterLine(end, 9)).toContain("wipe out");
   });
 
   // First-timer 7: Whistled with a line open, END TURN went grey and nothing said how to end the turn.
   it("say how the turn ends while she cannot ride", () => {
-    expect(offWords({ grabbedBy: null, whistled: true })).toBe("Whistled: land the line");
+    const marks = { grabbedBy: null, roped: false, whistled: true, sand: 0, marked: false, heckled: false };
+    expect(offWords({ marks })).toBe("Whistled: land the line");
     const turn = { sticker: null, noRide: "You are Whistled: you can't ride on this turn.", ends: [] };
-    const m = wrap(storeOf(troopers()), createElement(Sticker, { turn: turn as never, open: true, name: () => "him", offWords: offWords({ grabbedBy: null, whistled: true }) }));
+    const m = wrap(storeOf(troopers()), createElement(Sticker, { turn: turn as never, open: true, offWords: offWords({ marks }) }));
     expect(unescape(m)).toContain(LAND_TO_END);
   });
 });
@@ -214,6 +224,10 @@ describe("the pages between fights", () => {
     const people = tagsWith(m, "data-person");
     expect(people.map((p) => p.value).sort()).toEqual(["mentor", "villain"]);
     expect(people.find((p) => p.value === "villain")!.tag).toContain('data-tip="Velvet"');
+    // T7 r5 (unit pages; LN629: Velvet is a woman in every word): her tooltip said "He sells the dark gods' gifts".
+    expect(people.find((p) => p.value === "villain")!.tag).toMatch(/data-tip-line="She sells/);
+    // Her shadow lies on the flags bigger than she is (story 7.5; packet 5).
+    expect(m).toContain('data-shadow-of="villain"');
     // A picture, never a control: no tab stop.
     for (const p of people) expect(p.tag).not.toContain(`tabindex="0"`);
     const say = m.slice(m.indexOf("data-gods-say"));
@@ -244,10 +258,10 @@ describe("the pages between fights", () => {
   it("draw the gods' answer in the band once their offer is closed", () => {
     const store = storeOf(frame("run"));
     const m = store.getSnapshot().model;
-    const refused = godsAnswer(1, "refused")!;
+    const refused = godsAnswer(1, { t: "refused" })!;
     expect(refused).not.toBeNull();
     const draw = (model: Model) => words(wrap(store, createElement(client.views.run, { model, send: () => undefined, box: box1024 })));
-    expect(draw({ ...m, answer: "refused" })).toContain(refused);
+    expect(draw({ ...m, answer: { t: "refused" } })).toContain(refused);
     expect(draw(m)).not.toContain(refused);
   });
 });
@@ -255,29 +269,22 @@ describe("the pages between fights", () => {
 // ---- the replay -----------------------------------------------------------------------------------------------------------
 
 describe("the replay of their turn", () => {
-  // First-timer 9: a bail while she owes drew no line; the Bailiff was told a whole turn later, and each debt line went
-  // as the next foe acted.
-  it("tells the Bailiff on the bail while she owes, and keeps a debt's line through their turn", () => {
-    const bailed = at(mech(LINE, LINE_EV.bailed), []);
-    expect(saidAt(bailed, null, true)).toEqual({ ev: "told", n: 1 });
-    expect(saidAt(bailed, null, false)).toBeNull();
-    const told = { ev: "told" as const, n: 1 };
-    expect(saidAt(at(ev({ e: "hit" }), [{ beat: "turn", who: FIG.foe(2) }]), told)).toBe(told);
-    expect(saidAt(at(ev({ e: "turnStarted" }), [{ beat: "turn", who: FIG.hero }]), told)).toBeNull();
-    expect(saidAt(at(mech(DEBT, DEBT_EV.paid), [{ beat: "hold" }]), null)).toEqual({ ev: "paid", n: 1 });
-    expect(HOLD.paid).toBeGreaterThanOrEqual(2000);
+  // First-timer 9: each debt line went as the next foe acted. A Bailiff come in stays said through their turn.
+  it("keeps a Bailiff's coming said through their turn, to her own", () => {
+    const came = at(mech(DEBT, DEBT_EV.bailiff), [{ beat: "hold" }]);
+    const said = saidAt(came, null);
+    expect(said).toEqual({ ev: "bailiff", n: 1 });
+    expect(saidAt(at(ev({ e: "hit" }), [{ beat: "turn", who: FIG.foe(2) }]), said)).toBe(said);
+    expect(saidAt(at(ev({ e: "turnStarted" }), [{ beat: "turn", who: FIG.hero }]), said)).toBeNull();
   });
 
-  // Screen 2: after a bail the line kept its three chips and 18, and the bar its coin, for about four seconds.
-  it("draws the line lost from the bail, and the coin as the replay folds it", () => {
+  // LN501: the line is never lost, so the slice draws nothing of it lost; the coin is drawn as the replay folds it.
+  it("keeps the line through a ride, and draws the coin as the replay folds it", () => {
     const local = slice.init();
-    const lost = slice.onCue!({ cue: at(mech(LINE, LINE_EV.bailed)).cue, beats: [] } as never, local);
-    expect(lost.lost).toBe(true);
-    const s = frame("ride-bail");
+    expect(slice.onCue!({ cue: at(mech(LINE, "rode")).cue, beats: [] } as never, local)).toBe(local);
+    const s = frame("line-ridden");
     const line = mechOf(engine.observe(s))!.line;
-    expect(line.tricks.length).toBeGreaterThan(0);
-    expect(lostLine(line)).toMatchObject({ tricks: [], line: 0, ridden: 0 });
-    expect(slice.onSettle!(engine.observe(s), lost).lost).toBe(false);
+    expect(line.cards.length).toBeGreaterThan(0);
     const store = storeOf(s);
     const m = store.getSnapshot().model;
     const drawn = (model: Model) => {
@@ -313,12 +320,12 @@ describe("the replay of their turn", () => {
 
   // Screen 4: at 1024 by 768 a line of five tricks drew every chip too narrow for its number.
   it("draws a long line's chips with their numbers at 1024 by 768", () => {
-    const s = frame("line-held");
+    const s = layIn(troopers(), ["ollie", "ollie", "ollie", "ollie", "ollie"], ["ollie", "ollie", "ollie", "ollie", "ollie"]);
     const o = engine.observe(s);
     const line = mechOf(o)!.line;
-    expect(line.tricks.length).toBeGreaterThanOrEqual(5);
+    expect(line.cards.length).toBe(5);
     const l = layoutFor(box1024, encounterOf(o)!);
-    const { shown, more } = chipsIn(l.line.w - countsW(line, true), line.tricks);
+    const { shown, more } = chipsIn(l.line.w - countsW(line, true), lineChips(line, o));
     expect(more).toEqual([]);
     expect(shown.w).toBeGreaterThanOrEqual(34);
   });

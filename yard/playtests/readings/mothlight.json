@@ -1,0 +1,285 @@
+{
+ "v": 2,
+ "same": null,
+ "game": "mothlight",
+ "title": "Mothlight",
+ "commit": "f11bbef8dc1855ed4a7435713c288a1481eb0506",
+ "built": "2026-12-22",
+ "read": "2026-12-22",
+ "minutes": 16,
+ "runs": 893,
+ "kit": "8d20afca",
+ "pilot": {"quick": false, "runs": 4, "strongestAlone": 0, "quickAlone": 0, "times": 0.8},
+ "players": [
+  {
+   "who": "strongest",
+   "won": 16,
+   "runs": 186,
+   "acts": [
+    {"act": 1, "lost": 0},
+    {"act": 2, "lost": 58},
+    {"act": 3, "lost": 112}
+   ],
+   "ends": [
+    {"act": 3, "case": "moth_3_light", "name": "The Light That Walks", "tier": "boss", "lost": 34, "met": 42, "hpIn": 21, "hpWon": 32, "maxHp": 64},
+    {"act": 3, "case": "moth_3_beacon", "name": "Call Them Home", "tier": "boss", "lost": 25, "met": 33, "hpIn": 13, "hpWon": 41, "maxHp": 64},
+    {"act": 2, "case": "moth_2_beacon", "name": "Wake the Choir", "tier": "boss", "lost": 18, "met": 73, "hpIn": 19, "hpWon": 51, "maxHp": 64},
+    {"act": 2, "case": "moth_2_window", "name": "West Window", "tier": "elite", "lost": 17, "met": 67, "hpIn": 48, "hpWon": 58, "maxHp": 64},
+    {"act": 3, "case": "moth_3_deep", "name": "Noon Hole", "tier": "elite", "lost": 16, "met": 41, "hpIn": 44, "hpWon": 54, "maxHp": 64},
+    {"act": 2, "case": "moth_2_organ", "name": "All the Stops", "tier": "boss", "lost": 13, "met": 86, "hpIn": 12, "hpWon": 50, "maxHp": 64},
+    {"act": 3, "case": "moth_3_wake", "name": "The Wake", "tier": "elite", "lost": 11, "met": 37, "hpIn": 39, "hpWon": 49, "maxHp": 64},
+    {"act": 3, "case": "moth_3_pier", "name": "Last Pier", "tier": "normal", "lost": 8, "met": 83, "hpIn": 5, "hpWon": 30, "maxHp": 64},
+    {"act": 3, "case": "moth_3_compass", "name": "The Still Point", "tier": "elite", "lost": 7, "met": 46, "hpIn": 22, "hpWon": 49, "maxHp": 64},
+    {"act": 2, "case": "moth_2_deep", "name": "Organ Pit", "tier": "elite", "lost": 4, "met": 49, "hpIn": 19, "hpWon": 60, "maxHp": 64},
+    {"act": 2, "case": "moth_2_pier", "name": "Fallen Arch", "tier": "normal", "lost": 3, "met": 162, "hpIn": 5, "hpWon": 44, "maxHp": 64},
+    {"act": 3, "case": "moth_3_jetty", "name": "Cold Mooring", "tier": "normal", "lost": 3, "met": 19, "hpIn": 28, "hpWon": 49, "maxHp": 64},
+    {"act": 3, "case": "moth_3_pool", "name": "Moon Pools", "tier": "normal", "lost": 3, "met": 16, "hpIn": 21, "hpWon": 50, "maxHp": 64},
+    {"act": 2, "case": "moth_2_reef", "name": "The Tombs", "tier": "normal", "lost": 2, "met": 14, "hpIn": 25, "hpWon": 60, "maxHp": 64},
+    {"act": 3, "case": "moth_3_reef", "name": "Anchor Ground", "tier": "normal", "lost": 2, "met": 14, "hpIn": 8, "hpWon": 44, "maxHp": 64},
+    {"act": 2, "case": "moth_2_stalls", "name": "First Rehearsal", "tier": "elite", "lost": 1, "met": 70, "hpIn": 31, "hpWon": 59, "maxHp": 64},
+    {"act": 3, "case": "moth_3_kelp", "name": "Black Kelp", "tier": "normal", "lost": 1, "met": 16, "hpIn": 33, "hpWon": 49, "maxHp": 64},
+    {"act": 3, "case": "moth_3_lights", "name": "Two Lights", "tier": "normal", "lost": 1, "met": 13, "hpIn": 44, "hpWon": 55, "maxHp": 64},
+    {"act": 3, "case": "moth_3_mast", "name": "Dead Mast", "tier": "normal", "lost": 1, "met": 13, "hpIn": 10, "hpWon": 51, "maxHp": 64}
+   ],
+   "costs": [
+    {"act": 1, "nth": 1, "runs": 186, "mean": 0.7, "spread": 1.2},
+    {"act": 1, "nth": 2, "runs": 186, "mean": 6.5, "spread": 6.1},
+    {"act": 1, "nth": 3, "runs": 186, "mean": 4.4, "spread": 6},
+    {"act": 1, "nth": 4, "runs": 186, "mean": 1.7, "spread": 2.4},
+    {"act": 1, "nth": 5, "runs": 186, "mean": 12.2, "spread": 7.7},
+    {"act": 2, "nth": 1, "runs": 186, "mean": 2.9, "spread": 3.8},
+    {"act": 2, "nth": 2, "runs": 186, "mean": 18.6, "spread": 15.6},
+    {"act": 2, "nth": 3, "runs": 178, "mean": 13.6, "spread": 13},
+    {"act": 2, "nth": 4, "runs": 162, "mean": 3.1, "spread": 4.4},
+    {"act": 2, "nth": 5, "runs": 159, "mean": 22.5, "spread": 13.4},
+    {"act": 3, "nth": 1, "runs": 128, "mean": 3.5, "spread": 5.5},
+    {"act": 3, "nth": 2, "runs": 128, "mean": 24, "spread": 16.8},
+    {"act": 3, "nth": 3, "runs": 111, "mean": 20, "spread": 12.9},
+    {"act": 3, "nth": 4, "runs": 83, "mean": 7.9, "spread": 7.6},
+    {"act": 3, "nth": 5, "runs": 75, "mean": 23, "spread": 13.1}
+   ],
+   "unfinished": 0,
+   "mostlyWon": false
+  },
+  {
+   "who": "habits",
+   "won": 7,
+   "runs": 180,
+   "acts": [
+    {"act": 1, "lost": 0},
+    {"act": 2, "lost": 70},
+    {"act": 3, "lost": 103}
+   ],
+   "ends": [
+    {"act": 3, "case": "moth_3_light", "name": "The Light That Walks", "tier": "boss", "lost": 30, "met": 32, "hpIn": 18, "hpWon": 43, "maxHp": 64},
+    {"act": 2, "case": "moth_2_organ", "name": "All the Stops", "tier": "boss", "lost": 24, "met": 84, "hpIn": 20, "hpWon": 45, "maxHp": 64},
+    {"act": 2, "case": "moth_2_beacon", "name": "Wake the Choir", "tier": "boss", "lost": 22, "met": 72, "hpIn": 23, "hpWon": 41, "maxHp": 64},
+    {"act": 3, "case": "moth_3_beacon", "name": "Call Them Home", "tier": "boss", "lost": 18, "met": 23, "hpIn": 12, "hpWon": 35, "maxHp": 64},
+    {"act": 3, "case": "moth_3_deep", "name": "Noon Hole", "tier": "elite", "lost": 17, "met": 34, "hpIn": 42, "hpWon": 49, "maxHp": 64},
+    {"act": 3, "case": "moth_3_wake", "name": "The Wake", "tier": "elite", "lost": 15, "met": 32, "hpIn": 40, "hpWon": 49, "maxHp": 64},
+    {"act": 2, "case": "moth_2_window", "name": "West Window", "tier": "elite", "lost": 14, "met": 65, "hpIn": 40, "hpWon": 57, "maxHp": 64},
+    {"act": 3, "case": "moth_3_pier", "name": "Last Pier", "tier": "normal", "lost": 7, "met": 62, "hpIn": 10, "hpWon": 25, "maxHp": 64},
+    {"act": 3, "case": "moth_3_compass", "name": "The Still Point", "tier": "elite", "lost": 6, "met": 37, "hpIn": 35, "hpWon": 46, "maxHp": 64},
+    {"act": 2, "case": "moth_2_deep", "name": "Organ Pit", "tier": "elite", "lost": 3, "met": 46, "hpIn": 21, "hpWon": 60, "maxHp": 64},
+    {"act": 2, "case": "moth_2_stalls", "name": "First Rehearsal", "tier": "elite", "lost": 3, "met": 69, "hpIn": 31, "hpWon": 58, "maxHp": 64},
+    {"act": 3, "case": "moth_3_jetty", "name": "Cold Mooring", "tier": "normal", "lost": 3, "met": 12, "hpIn": 33, "hpWon": 41, "maxHp": 64},
+    {"act": 3, "case": "moth_3_lights", "name": "Two Lights", "tier": "normal", "lost": 3, "met": 12, "hpIn": 40, "hpWon": 54, "maxHp": 64},
+    {"act": 2, "case": "moth_2_pier", "name": "Fallen Arch", "tier": "normal", "lost": 2, "met": 158, "hpIn": 4, "hpWon": 34, "maxHp": 64},
+    {"act": 2, "case": "moth_2_nave", "name": "The Nave", "tier": "normal", "lost": 1, "met": 18, "hpIn": 21, "hpWon": 57, "maxHp": 64},
+    {"act": 2, "case": "moth_2_reef", "name": "The Tombs", "tier": "normal", "lost": 1, "met": 14, "hpIn": 26, "hpWon": 59, "maxHp": 64},
+    {"act": 3, "case": "moth_3_kelp", "name": "Black Kelp", "tier": "normal", "lost": 1, "met": 13, "hpIn": 42, "hpWon": 46, "maxHp": 64},
+    {"act": 3, "case": "moth_3_pool", "name": "Moon Pools", "tier": "normal", "lost": 1, "met": 15, "hpIn": 25, "hpWon": 49, "maxHp": 64},
+    {"act": 3, "case": "moth_3_reef", "name": "Anchor Ground", "tier": "normal", "lost": 1, "met": 12, "hpIn": 33, "hpWon": 46, "maxHp": 64},
+    {"act": 3, "case": "moth_3_trench", "name": "The Trench", "tier": "normal", "lost": 1, "met": 11, "hpIn": 40, "hpWon": 44, "maxHp": 64}
+   ],
+   "costs": [
+    {"act": 1, "nth": 1, "runs": 180, "mean": 0.7, "spread": 1.2},
+    {"act": 1, "nth": 2, "runs": 180, "mean": 6.4, "spread": 6.1},
+    {"act": 1, "nth": 3, "runs": 180, "mean": 4.7, "spread": 5.9},
+    {"act": 1, "nth": 4, "runs": 180, "mean": 1.9, "spread": 2.5},
+    {"act": 1, "nth": 5, "runs": 180, "mean": 13, "spread": 7.7},
+    {"act": 2, "nth": 1, "runs": 180, "mean": 3.3, "spread": 3.8},
+    {"act": 2, "nth": 2, "runs": 180, "mean": 19.1, "spread": 15.6},
+    {"act": 2, "nth": 3, "runs": 175, "mean": 15.8, "spread": 13.6},
+    {"act": 2, "nth": 4, "runs": 158, "mean": 3.7, "spread": 4.4},
+    {"act": 2, "nth": 5, "runs": 156, "mean": 22.7, "spread": 12},
+    {"act": 3, "nth": 1, "runs": 110, "mean": 4.8, "spread": 5.8},
+    {"act": 3, "nth": 2, "runs": 110, "mean": 24.9, "spread": 15.7},
+    {"act": 3, "nth": 3, "runs": 91, "mean": 20.6, "spread": 14.6},
+    {"act": 3, "nth": 4, "runs": 62, "mean": 10.5, "spread": 8},
+    {"act": 3, "nth": 5, "runs": 55, "mean": 21, "spread": 16}
+   ],
+   "unfinished": 0,
+   "mostlyWon": false
+  }
+ ],
+ "without": [],
+ "before": {
+  "commit": "b98fd8050fef180243be03bc69edf2568fcfe621",
+  "built": "2026-12-22",
+  "players": [
+   {
+    "who": "strongest",
+    "won": 11,
+    "runs": 80,
+    "acts": [
+     {"act": 1, "lost": 0},
+     {"act": 2, "lost": 39},
+     {"act": 3, "lost": 30}
+    ],
+    "ends": [
+     {"act": 2, "case": "moth_2_beacon", "name": "Wake the Choir", "tier": "boss", "lost": 31, "met": 72, "hpIn": 27, "hpWon": 50, "maxHp": 64},
+     {"act": 3, "case": "moth_3_beacon", "name": "Call Them Home", "tier": "boss", "lost": 22, "met": 33, "hpIn": 25, "hpWon": 46, "maxHp": 64},
+     {"act": 3, "case": "moth_3_pier", "name": "Broken Pier", "tier": "normal", "lost": 5, "met": 38, "hpIn": 9, "hpWon": 38, "maxHp": 64},
+     {"act": 2, "case": "moth_2_deep", "name": "Deep Channel", "tier": "elite", "lost": 4, "met": 79, "hpIn": 8, "hpWon": 59, "maxHp": 64},
+     {"act": 2, "case": "moth_2_reef", "name": "White Reef", "tier": "normal", "lost": 2, "met": 19, "hpIn": 13, "hpWon": 52, "maxHp": 64},
+     {"act": 3, "case": "moth_3_deep", "name": "Deep Channel", "tier": "elite", "lost": 2, "met": 41, "hpIn": 18, "hpWon": 48, "maxHp": 64},
+     {"act": 2, "case": "moth_2_mast", "name": "Crow's Nest", "tier": "normal", "lost": 1, "met": 25, "hpIn": 4, "hpWon": 50, "maxHp": 64},
+     {"act": 2, "case": "moth_2_pier", "name": "Broken Pier", "tier": "normal", "lost": 1, "met": 73, "hpIn": 6, "hpWon": 41, "maxHp": 64},
+     {"act": 3, "case": "moth_3_reef", "name": "White Reef", "tier": "normal", "lost": 1, "met": 10, "hpIn": 33, "hpWon": 53, "maxHp": 64}
+    ],
+    "costs": [
+     {"act": 1, "nth": 1, "runs": 80, "mean": 0.3, "spread": 0.5},
+     {"act": 1, "nth": 2, "runs": 80, "mean": 7.2, "spread": 6},
+     {"act": 1, "nth": 3, "runs": 80, "mean": 5, "spread": 5.6},
+     {"act": 1, "nth": 4, "runs": 80, "mean": 0.5, "spread": 1.2},
+     {"act": 1, "nth": 5, "runs": 80, "mean": 12.6, "spread": 8.4},
+     {"act": 2, "nth": 1, "runs": 80, "mean": 3.8, "spread": 4.6},
+     {"act": 2, "nth": 2, "runs": 80, "mean": 17.3, "spread": 13.6},
+     {"act": 2, "nth": 3, "runs": 79, "mean": 13.4, "spread": 13.8},
+     {"act": 2, "nth": 4, "runs": 73, "mean": 4.3, "spread": 4.9},
+     {"act": 2, "nth": 5, "runs": 72, "mean": 26.5, "spread": 13.8},
+     {"act": 3, "nth": 1, "runs": 41, "mean": 4.6, "spread": 5.5},
+     {"act": 3, "nth": 2, "runs": 41, "mean": 15.8, "spread": 11.8},
+     {"act": 3, "nth": 3, "runs": 41, "mean": 14.1, "spread": 13.1},
+     {"act": 3, "nth": 4, "runs": 38, "mean": 8.1, "spread": 7.1},
+     {"act": 3, "nth": 5, "runs": 33, "mean": 27.1, "spread": 13.5}
+    ],
+    "unfinished": 0,
+    "mostlyWon": false
+   },
+   {
+    "who": "habits",
+    "won": 5,
+    "runs": 80,
+    "acts": [
+     {"act": 1, "lost": 0},
+     {"act": 2, "lost": 43},
+     {"act": 3, "lost": 32}
+    ],
+    "ends": [
+     {"act": 2, "case": "moth_2_beacon", "name": "Wake the Choir", "tier": "boss", "lost": 27, "met": 64, "hpIn": 26, "hpWon": 48, "maxHp": 64},
+     {"act": 3, "case": "moth_3_beacon", "name": "Call Them Home", "tier": "boss", "lost": 21, "met": 26, "hpIn": 23, "hpWon": 47, "maxHp": 64},
+     {"act": 2, "case": "moth_2_deep", "name": "Deep Channel", "tier": "elite", "lost": 8, "met": 79, "hpIn": 26, "hpWon": 58, "maxHp": 64},
+     {"act": 2, "case": "moth_2_reef", "name": "White Reef", "tier": "normal", "lost": 7, "met": 19, "hpIn": 39, "hpWon": 55, "maxHp": 64},
+     {"act": 3, "case": "moth_3_deep", "name": "Deep Channel", "tier": "elite", "lost": 5, "met": 36, "hpIn": 19, "hpWon": 44, "maxHp": 64},
+     {"act": 3, "case": "moth_3_pier", "name": "Broken Pier", "tier": "normal", "lost": 4, "met": 30, "hpIn": 9, "hpWon": 32, "maxHp": 64},
+     {"act": 2, "case": "moth_2_jetty", "name": "Old Jetty", "tier": "normal", "lost": 1, "met": 17, "hpIn": 15, "hpWon": 57, "maxHp": 64},
+     {"act": 3, "case": "moth_3_jetty", "name": "Old Jetty", "tier": "normal", "lost": 1, "met": 7, "hpIn": 27, "hpWon": 37, "maxHp": 64},
+     {"act": 3, "case": "moth_3_reef", "name": "White Reef", "tier": "normal", "lost": 1, "met": 8, "hpIn": 39, "hpWon": 51, "maxHp": 64}
+    ],
+    "costs": [
+     {"act": 1, "nth": 1, "runs": 80, "mean": 0.3, "spread": 0.5},
+     {"act": 1, "nth": 2, "runs": 80, "mean": 8, "spread": 6.5},
+     {"act": 1, "nth": 3, "runs": 80, "mean": 5.7, "spread": 6.2},
+     {"act": 1, "nth": 4, "runs": 80, "mean": 0.8, "spread": 1.6},
+     {"act": 1, "nth": 5, "runs": 80, "mean": 11.8, "spread": 7.8},
+     {"act": 2, "nth": 1, "runs": 80, "mean": 4.4, "spread": 5.1},
+     {"act": 2, "nth": 2, "runs": 80, "mean": 16.6, "spread": 12.6},
+     {"act": 2, "nth": 3, "runs": 79, "mean": 15, "spread": 13.2},
+     {"act": 2, "nth": 4, "runs": 64, "mean": 4.5, "spread": 5.2},
+     {"act": 2, "nth": 5, "runs": 64, "mean": 26.5, "spread": 14},
+     {"act": 3, "nth": 1, "runs": 37, "mean": 4.7, "spread": 6.1},
+     {"act": 3, "nth": 2, "runs": 37, "mean": 23.5, "spread": 14.7},
+     {"act": 3, "nth": 3, "runs": 34, "mean": 17, "spread": 11.4},
+     {"act": 3, "nth": 4, "runs": 30, "mean": 9.8, "spread": 7.8},
+     {"act": 3, "nth": 5, "runs": 26, "mean": 25.1, "spread": 12.5}
+    ],
+    "unfinished": 0,
+    "mostlyWon": false
+   }
+  ],
+  "broke": 0,
+  "drawn": null
+ },
+ "broken": [
+  {"how": "endless", "runs": 1, "who": "strongest", "fight": "Wake the Choir", "act": 2, "seed": 2000024, "why": ""}
+ ],
+ "picks": {
+  "by": "won",
+  "own": {"won": 16, "runs": 186, "fights": 11.6},
+  "drawn": {"won": 16, "runs": 75, "fights": 11.7},
+  "p": 0.006626180475275263
+ },
+ "blind": {
+  "runs": 75,
+  "paid": false,
+  "acts": [
+   {"act": 1, "rewards": 375, "more": 0.93, "low": 0.12, "high": 1.75, "p": 0.049263688517823395},
+   {"act": 2, "rewards": 333, "more": 0.39, "low": -0.14, "high": 0.93, "p": 0.1487275902707492},
+   {"act": 3, "rewards": 150, "more": 0.75, "low": 0.31, "high": 1.19, "p": 0.002543048406865751}
+  ]
+ },
+ "kinds": [
+  {
+   "name": "the Wick",
+   "cards": ["moth_mist", "moth_wisp", "moth_fan", "moth_sun", "moth_spark", "moth_lens", "moth_locket", "moth_pilot", "moth_trim", "moth_stump", "moth_flurry", "moth_dusk", "moth_gale", "moth_keeper", "moth_anchor", "moth_vigil", "moth_furnace", "moth_tiller", "moth_kiln", "moth_tonight", "moth_full", "moth_swarm", "moth_echo", "moth_mirror"]
+  },
+  {
+   "name": "the Wall",
+   "cards": ["moth_shellback", "moth_jetty", "moth_reef", "moth_raft", "moth_silk", "moth_glass", "moth_breakers", "moth_tiller", "moth_wall", "moth_mirror", "moth_mist", "moth_keeper", "moth_anchor", "moth_mooring", "moth_shoals", "moth_cinder", "moth_foam", "moth_launch"]
+  },
+  {
+   "name": "the Ash",
+   "cards": ["moth_ember", "moth_cinder", "moth_sunrise", "moth_moult", "moth_kindling", "moth_hull", "moth_sootfall", "moth_char", "moth_shavings", "moth_kiln", "moth_fireflies", "moth_tinder", "moth_bonfire", "moth_wisp", "moth_fan", "moth_silk", "moth_flash", "moth_shard"]
+  },
+  {
+   "name": "the Brine",
+   "cards": ["moth_prism", "moth_salt", "moth_barb", "moth_sting", "moth_drift", "moth_buoy", "moth_rust", "moth_squid", "moth_tangle", "moth_spines", "moth_shells", "moth_shoal", "moth_red", "moth_shark", "moth_char", "moth_sootfall", "moth_fog", "moth_comet", "moth_breakers", "moth_shard"]
+  },
+  {
+   "name": "the Tide",
+   "cards": ["moth_fog", "moth_bell", "moth_soundings", "moth_mooring", "moth_flare", "moth_shoals", "moth_ripples", "moth_hush", "moth_highwater", "moth_comet", "moth_tonight", "moth_still", "moth_dusk", "moth_vigil", "moth_raft"]
+  },
+  {
+   "name": "the Wings",
+   "cards": ["moth_flash", "moth_foam", "moth_skim", "moth_sweep", "moth_arc", "moth_echo", "moth_diver", "moth_shard", "moth_launch", "moth_swoop", "moth_twins", "moth_hail", "moth_stream", "moth_full", "moth_swarm", "moth_chorus", "moth_wisp", "moth_fan", "moth_locket", "moth_sun", "moth_silk", "moth_kindling", "moth_sootfall", "moth_barb", "moth_buoy", "moth_bell", "moth_soundings"]
+  }
+ ],
+ "stated": true,
+ "decks": {
+  "by": "far",
+  "own": {"won": 16, "runs": 186, "fights": 11.6},
+  "tried": [
+   {"name": "the Wall", "won": 13, "runs": 40, "fights": 12, "p": 0.7912651738225649, "stands": "wins"},
+   {"name": "the Wick", "won": 12, "runs": 40, "fights": 11.1, "p": 1, "stands": "wins"},
+   {"name": "the Tide", "won": 4, "runs": 39, "fights": 10.5, "p": 0.23362689099248427, "stands": "wins"},
+   {"name": "the Ash", "won": 4, "runs": 40, "fights": 10.2, "p": 0.07497000210173166, "stands": "wins"},
+   {"name": "the Wings", "won": 0, "runs": 40, "fights": 10, "p": 0.0033725533347358366, "stands": "short"},
+   {"name": "the Brine", "won": 0, "runs": 40, "fights": 9.6, "p": 0.0005366288605559807, "stands": "short"}
+  ]
+ },
+ "held": null,
+ "cards": {
+  "who": "strongest",
+  "by": "far",
+  "pool": 82,
+  "drawn": 75,
+  "tried": [
+   {
+    "id": "moth_barb",
+    "name": "Fishhook",
+    "always": {"won": 1, "runs": 8, "fights": 12.4},
+    "never": {"won": 0, "runs": 8, "fights": 12.8},
+    "p": 1
+   },
+   {
+    "id": "moth_red",
+    "name": "Red Tide",
+    "always": {"won": 1, "runs": 7, "fights": 11.7},
+    "never": {"won": 0, "runs": 7, "fights": 12.7},
+    "p": 1
+   }
+  ]
+ }
+}

@@ -1,0 +1,160 @@
+// Pelagic's sound: every event of the fall and of the engine is heard or silent on purpose, every sound can be heard and
+// draws, a long chain gathers and never piles up, every place has a bed, and a bed builds.
+
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, test } from "vitest";
+import type { GameEvent } from "../../../packages/core/src/index.ts";
+import { seconds } from "../../../packages/client/tools/audio/measure.ts";
+import { renderPatch } from "../../../packages/client/tools/audio/render-sfx.ts";
+import type { Beat } from "../../../packages/shell/src/game.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
+import { engineEvents } from "../../../tools/audio/events.ts";
+import { COLOURS, FALL, FALL_EV } from "../mechanics/types.ts";
+import { BEDS } from "./beds.ts";
+import { buildBed } from "./build.ts";
+import { SMALL_MOST, conductor } from "./chain.ts";
+import type { Cue, PelagicSound } from "./cues.ts";
+import { CUES, FALL_CUES, LADDERS, ONES, RUNGS, SOUNDS, bedFor, busOf, cueOf, cueOfBeat, isLadder, rungOf } from "./cues.ts";
+import { PATCHES } from "./patches.ts";
+import { MIX, SOUND_TABLE, bedsOf, pelagicAudio } from "./play.ts";
+
+const ev = (e: Record<string, unknown>): GameEvent => e as unknown as GameEvent;
+const was = (power: number, toughness: number) => ({ key: "x", side: "mine", power, toughness, growth: 0, card: null });
+const fall = (name: string, n = 1, own?: object): GameEvent => ev({ e: "mech", by: FALL, ev: name, n, ...(own === undefined ? {} : { about: { own } }) });
+const PLAYER = { unit: "player" };
+
+/** Each of the fall's events as big, as small and as fully or barely told as it comes. */
+const FALLS = Object.values(FALL_EV).flatMap((name) =>
+  [undefined, {}, { was: was(1, 1) }, { was: was(3, 4) }, { was: was(8, 9) }, { cause: { by: "card", key: "x" } }, { was: was(2, 3), cause: { by: "foe", key: "x" } }, ...COLOURS.map((colour) => ({ colour }))].flatMap((own) => [0, 1, 2, 3, 5, 12].map((n) => fall(name, n, own))),
+);
+const CORE = [
+  ...Object.keys(CUES).filter((e) => e !== "mech").map((e) => ev({ e, target: PLAYER, unit: PLAYER, amount: 0, absorbed: 0, delta: 0 })),
+  ev({ e: "cardMoved", card: 1, from: "unseen", to: "hand", index: 0 }),
+  ev({ e: "cardMoved", card: 1, from: "hand", to: "resolving", index: 0 }),
+  ...[3, 9].map((amount) => ev({ e: "hit", target: PLAYER, amount, attack: true, absorbed: 0 })),
+  ev({ e: "hp", unit: PLAYER, delta: 4, after: 30, cause: "heal" }),
+  ev({ e: "encounterEnded", result: "victory", way: null, turn: 3 }),
+  ...["won", "lost"].map((result) => ev({ e: "runEnded", result })),
+  ...[-20, 20].map((delta) => ev({ e: "gold", delta })),
+];
+const BEATS = ["hunt", "wind", "rake"].map((move) => ({ beat: "own", move }) as unknown as Beat);
+
+const isCue = (c: Cue | null): boolean => c === null || (isLadder(c) ? RUNGS.every((r) => SOUND_TABLE[rungOf(c, r)] !== undefined) : SOUND_TABLE[c] !== undefined);
+
+describe("the cues", () => {
+  test("every event of the fall is heard, or named silent on purpose", () => {
+    expect(Object.keys(FALL_CUES).sort()).toEqual(Object.values(FALL_EV).sort());
+    for (const e of FALLS) {
+      const c = cueOf(e);
+      expect(isCue(c), JSON.stringify(e)).toBe(true);
+      expect(c === null, JSON.stringify(e)).toBe(e.e === "mech" && FALL_CUES[e.ev as keyof typeof FALL_CUES] === "silent");
+    }
+  });
+
+  test("every event of the engine has its row", () => {
+    expect(Object.keys(CUES).sort()).toEqual([...engineEvents()].sort());
+    for (const e of CORE) expect(isCue(cueOf(e)), JSON.stringify(e)).toBe(true);
+  });
+
+  test("an event nobody has named yet is not heard, and does not throw", () => {
+    for (const e of [ev({ e: "newer" }), fall("newer"), fall("toString"), ev({ e: "mech", by: "other", ev: "join", n: 1 })]) expect(cueOf(e)).toBeNull();
+  });
+
+  test("every sound but a chain's own is some event's", () => {
+    const heard = new Set([...FALLS, ...CORE].map(cueOf).concat(BEATS.map(cueOfBeat)));
+    expect([...LADDERS, ...ONES].filter((c) => !heard.has(c))).toEqual([]);
+  });
+
+  test("a blow on Maren that the engine and the fall both tell is heard once", () => {
+    const conduct = conductor(() => 1000, () => 500);
+    const told = [ev({ e: "hit", target: PLAYER, amount: 9, attack: true, absorbed: 0 }), fall("reaches", 9)].map((e) => conduct(cueOf(e)!));
+    expect(told).toEqual(["maren.heavy", null]);
+  });
+
+  test("size, weight, a guard's end and a cloud's colour are each heard", () => {
+    const of = (...es: GameEvent[]) => es.map(cueOf);
+    expect(of(fall("join", 1, { was: was(1, 1) }), fall("join", 1, { was: was(3, 4) }), fall("join", 1, { was: was(8, 9) }))).toEqual(["join.small", "join.mid", "join.big"]);
+    expect(of(fall("strike", 2), fall("strike", 6), fall("strike", 15))).toEqual(["strike.light", "strike.mid", "strike.heavy"]);
+    const killed = { was: was(1, 3), cause: { by: "foe", key: "x" } };
+    expect(of(fall("guard", 2), fall("sink", 1, killed), fall("sink", 1, { ...killed, was: { ...killed.was, side: "kin" } }), fall("sink", 1, { ...killed, cause: { by: "rule", key: "room" } }))).toEqual(["guard.holds", "guard.dies", "sink", "sink"]);
+    expect(new Set(COLOURS.map((colour) => cueOf(fall("cloud", 7, { colour })))).size).toBe(COLOURS.length);
+  });
+
+  test("every take draws, and is neither silent nor over full scale", async () => {
+    for (const id of SOUNDS)
+      for (let v = 0; v < PATCHES[id].variants; v++) {
+        const x = await renderPatch(id, PATCHES[id], v, MIX.busPeak[busOf(id)]);
+        const peak = x.reduce((m, y) => Math.max(m, Math.abs(y)), 0);
+        expect(peak, `${id}.${v}`).toBeGreaterThan(0.01);
+        expect(peak, `${id}.${v}`).toBeLessThanOrEqual(1);
+      }
+  });
+});
+
+/** `n` events, `gap` ms apart, through the conductor: what started, when. */
+function chain(n: number, gap: number, cue: (i: number) => Cue): { readonly at: number; readonly id: PelagicSound }[] {
+  let clock = 1000;
+  const conduct = conductor(() => clock, (id) => PATCHES[id].ms);
+  return Array.from({ length: n }, (_, i) => {
+    clock = 1000 + i * gap;
+    return { at: clock, id: conduct(cue(i)) };
+  }).filter((x): x is { at: number; id: PelagicSound } => x.id !== null);
+}
+const atOnce = (heard: readonly { readonly at: number; readonly id: PelagicSound }[], which: (id: PelagicSound) => boolean): number =>
+  Math.max(...heard.map((x) => heard.filter((y) => which(y.id) && y.at <= x.at && y.at + PATCHES[y.id].ms > x.at).length));
+
+describe("a chain", () => {
+  const mixed = (i: number): Cue => (["join.small", "sounds", "eat", "grow"] as const)[i % 4]!;
+
+  test("of five climbs one rung an event", () => {
+    expect(chain(5, 200, mixed).map((x) => x.id)).toEqual(["join.small.0", "sounds.1", "eat.2", "grow.3", "join.small.4"]);
+  });
+
+  test("starts again from the bottom after a breath, and at each card played", () => {
+    let clock = 0;
+    const conduct = conductor(() => clock, () => 100);
+    const at = (t: number, c: Cue) => ((clock = t), conduct(c));
+    expect([at(0, "eat"), at(200, "eat"), at(2000, "eat"), at(2200, "eat"), at(2400, "card.play"), at(2600, "eat")]).toEqual(["eat.0", "eat.1", "eat.0", "eat.1", "card.play", "eat.0"]);
+  });
+
+  test.each([0, 16, 40, 90, 200])("of 200, %i ms apart, gathers and never piles up", (gap) => {
+    const heard = chain(200, gap, mixed);
+    // Its waves come to the greatest, and none is smaller than the one before it.
+    const waves = heard.map((x) => x.id).filter((id) => id.startsWith("wash."));
+    expect(waves.at(-1)).toBe("wash.5");
+    expect(waves).toEqual([...waves].sort());
+    expect(atOnce(heard, (id) => !/^(wash|run)\./.test(id))).toBeLessThanOrEqual(SMALL_MOST);
+    // Fewer than twenty a second is still drops; more is a rattle.
+    expect(Math.max(...heard.map((x) => heard.filter((y) => y.at >= x.at && y.at < x.at + 1000).length))).toBeLessThan(20);
+  });
+
+  test("never hides what is heavy", () => {
+    const heard = chain(200, 30, (i) => (i % 50 === 49 ? "strike.heavy" : mixed(i)));
+    expect(heard.filter((x) => x.id === "strike.heavy")).toHaveLength(4);
+  });
+});
+
+describe("the beds", () => {
+  test("every depth has its calm, its fight and its boss, and each bed is some place's", () => {
+    const places = [1, 2, 3].flatMap((act) => [bedFor("run", { act, boss: false }), bedFor("fight", { act, boss: false }), bedFor("fight", { act, boss: true })]);
+    expect([...places].sort()).toEqual(BEDS.map((b) => b.id).sort());
+    expect(bedFor("title", { act: null, boss: false })).toBe("blue");
+  });
+
+  test("a checkout that has not built them plays none, and one that has names the smaller file first", () => {
+    const at = () => ({ act: 1, boss: false });
+    expect(pelagicAudio(at, {}).bed("run", { act: 1, boss: false })).toBeNull();
+    const beds = bedsOf({ "./built/blue.m4a": "/b.m4a", "./built/blue.webm": "/b.webm" });
+    expect(beds).toEqual({ blue: { files: ["/b.webm", "/b.m4a"] } });
+    expect(pelagicAudio(at, beds).bed("run", { act: 1, boss: false })).toBe("blue");
+  });
+
+  test("a bed builds, as long and as loud as it says", () => {
+    const to = testDir("pelagic-beds-");
+    const b = BEDS.find((x) => x.id === "blue-fight")!;
+    expect(buildBed(b, to)).toContain(`${b.lufs} LUFS`);
+    expect(existsSync(join(to, `${b.id}.m4a`))).toBe(true);
+    expect(seconds(join(to, `${b.id}.webm`))).toBeCloseTo(b.seconds, 0);
+  });
+});

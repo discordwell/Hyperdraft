@@ -1,0 +1,23 @@
+/* The card under the pointer (kit/Inspect.tsx): the pane itself in the light, and its words on dark glass between bars of lead that hangs from it. */
+.t-table[data-game=hearthstone] { --t-read-w: calc(258 * var(--u)); --t-read-words: 330px; --t-read-small: calc(190 * var(--u)); }
+.t-table[data-game=hearthstone] .t-read-face { padding: calc(8 * var(--u)) calc(6 * var(--u)) 0; box-sizing: border-box; }
+.t-table[data-game=hearthstone] .t-read .hs-up-words { display: none; }
+.t-table[data-game=hearthstone] .t-read .hs-tabs { top: 38cqw; } .t-table[data-game=hearthstone] .t-read .hs-tab { font-size: 9cqw; } .t-table[data-game=hearthstone] .t-read .hs-tab .hs-effect { font-size: 9cqw; }
+.t-table[data-game=hearthstone] .t-stuff {
+  --mine: #7fe3a8; --theirs: #ff8f7c; --rim: 14px; --key: linear-gradient(rgb(196 216 255 / .3), rgb(120 150 214 / .14)); --key-ink: #fff3da; --key-edge: inset 0 0 0 1px rgb(220 232 255 / .4), 0 0 0 3px #39343f, 0 0 0 4px #17141a; --key-round: 1px; font: 400 17px/1.28 var(--t-font);
+  --lead: linear-gradient(#8b8695, #5d5866 22%, #39343f 60%, #17141a); --pane: 25px; --bar: 5px;
+  border: var(--bar) solid #39343f; border-image: var(--lead) 1; border-radius: 0; color: #f3ead6;
+  background: repeating-linear-gradient(62deg, transparent 0 var(--pane), rgb(23 20 26 / .5) var(--pane) calc(var(--pane) + 2px)), repeating-linear-gradient(-62deg, transparent 0 var(--pane), rgb(23 20 26 / .5) var(--pane) calc(var(--pane) + 2px)), radial-gradient(130% 160% at 50% 0, #35405f, #232a44 58%, #1a1e33);
+  box-shadow: 0 0 0 1px #17141a, inset 0 0 0 1px #17141a, inset 0 10px 22px rgb(190 214 255 / .1), 0 10px 22px rgb(10 6 8 / .5);
+}
+.t-table[data-game=hearthstone] .t-read-words { gap: 5px; padding: 11px 16px 13px; text-align: center; text-wrap: balance; }
+/* An open pile: a window of the same dark glass, its panes laid in it. */
+.t-table[data-game=hearthstone] .t-stuff.t-large { --pane: 58px; --bar: 9px; padding: 13px 22px 24px; box-shadow: 0 0 0 2px #17141a, inset 0 0 0 2px #17141a, inset 0 26px 60px rgb(190 214 255 / .13), 0 24px 50px rgb(10 6 8 / .6); }
+.t-table[data-game=hearthstone] .t-stuff :is(.t-sheet-head, .t-choice-head) { font-size: 22px; color: #ffe6ae; }
+/* Two bars of lead from the pane down to its words. */
+.t-table[data-game=hearthstone] .t-read[data-up] .t-read-words { margin-top: calc(20 * var(--u)); }
+.t-table[data-game=hearthstone] .t-read[data-up] .t-read-words::before { content: ''; position: absolute; left: 27%; right: 27%; bottom: calc(100% + 4px); height: calc(24 * var(--u)); border: solid #39343f; border-width: 0 5px; }
+.t-table[data-game=hearthstone] .t-read-name { color: #ffe6ae; font-size: 22px; }
+.t-table[data-game=hearthstone] .t-read-why { color: #ffb4a2; }
+.t-table[data-game=hearthstone] .t-read-terms { font-size: 16px; color: #cfd6ea; opacity: 1; } .t-table[data-game=hearthstone] .t-read-terms dt { color: #ffe6ae; }
+.t-table[data-game=hearthstone] .t-read[data-pinned] .t-read-name { padding-inline: 26px; }

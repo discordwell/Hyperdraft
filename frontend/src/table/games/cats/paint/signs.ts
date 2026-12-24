@@ -1,7 +1,7 @@
 /** The things that stand about in the room: the food bowl, the ball of wool, the alarm clock, the basket. */
 import { PAL, couch, rr } from './room';
 import { INK } from './coats';
-import { TAU, brushOf, canvas, curve, ell, furry, gouache, mix, pathOf, rgba, rng, type Brush, type Sheet } from './tools';
+import { TAU, brushOf, canvas, curve, ell, furry, gouache, mix, num, pathOf, rgba, rng, type Brush, type Sheet } from './tools';
 
 const KIB = (() => {
   const R = rng(77);
@@ -454,16 +454,128 @@ export function dust(g: Brush, x: number, y: number, r: number) {
   g.restore();
 }
 
-export type Sign = 'couch' | 'sunbeam' | 'bowl' | 'sick' | 'yarn' | 'yarn-off' | 'clock' | 'clock-off' | 'basket' | 'basket-empty' | 'blanket' | 'drape' | 'dust';
+/** The four kinds of cat, each a patch of felt with a picture of what the kind changes. */
+export const PATCH = { sleek: '#23808f', fluffy: '#a9527f', scrappy: '#94391f', sneaky: '#453a75' } as const;
+export type Kind = keyof typeof PATCH;
+
+/** The rosette of a show, `r` its middle: who has won hangs in it. `torn`: grey, in two halves. */
+export function rosette(g: Brush, x: number, y: number, r: number, torn: boolean) {
+  const [light, dark, deep] = torn ? ['#b9b3c4', '#8f879f', '#665d78'] : ['#f08fa9', '#e04b72', '#a92c55'];
+  const whole = () => {
+    for (const S of [-1, 1]) {
+      g.fillStyle = S < 0 ? deep : dark;
+      g.fill(pathOf([[S * r * 0.15, r * 0.7], [S * r * 0.95, r * 1.86], [S * r * 0.45, r * 1.68], [S * r * 0.1, r * 1.95], [-S * r * 0.45, r * 0.8]]));
+    }
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * TAU;
+      g.fillStyle = i % 2 ? dark : light;
+      g.fill(pathOf(ell(Math.cos(a) * r, Math.sin(a) * r, r * 0.32, r * 0.32)));
+    }
+    g.fillStyle = deep;
+    g.fill(pathOf(ell(0, 0, r * 0.98, r * 0.98, 0, 40)));
+    g.fillStyle = torn ? '#d9d4de' : '#fff6e4';
+    g.fill(pathOf(ell(0, 0, r * 0.8, r * 0.8, 0, 40)));
+    g.fillStyle = torn ? '#8f879f' : '#e0a52e'; // a paw
+    g.fill(pathOf(curve([[0, -r * 0.08], [r * 0.34, r * 0.24], [r * 0.24, r * 0.48], [0, r * 0.42], [-r * 0.24, r * 0.48], [-r * 0.34, r * 0.24]])));
+    for (const [a, b] of [[-0.44, -0.08], [-0.17, -0.38], [0.17, -0.38], [0.44, -0.08]]) g.fill(pathOf(ell(a * r, b * r, r * 0.13, r * 0.19)));
+  };
+  g.save();
+  g.translate(x, y);
+  if (!torn) whole();
+  else for (const S of [-1, 1]) {
+    const crack = [[0, -60], [6, -34], [-7, -18], [8, -2], [-6, 14], [7, 30], [0, 70]];
+    g.save();
+    g.translate(S * r * 0.2, S * r * 0.12);
+    g.rotate(S * 0.16);
+    g.clip(pathOf([...crack, [S * 90, 70], [S * 90, -60]]));
+    whole();
+    g.restore();
+  }
+  g.restore();
+}
+
+/** A brass tag as a cat wears it, `r` large; `won` in a rosette. */
+export function tag(g: Brush, x: number, y: number, r: number, n: number, won: boolean) {
+  if (won) {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU;
+      g.fillStyle = i % 2 ? '#e04b72' : '#f08fa9';
+      g.fill(pathOf(ell(x + Math.cos(a) * r * 1.22, y + Math.sin(a) * r * 1.22, r * 0.42, r * 0.42)));
+    }
+    g.fillStyle = '#fff6e4';
+    g.fill(pathOf(ell(x, y, r * 1.2, r * 1.2, 0, 40)));
+  } else {
+    g.fillStyle = '#7a4a20';
+    g.fill(pathOf(ell(x, y, r * 1.14, r * 1.14, 0, 40)));
+  }
+  g.fillStyle = won ? '#f5cd55' : '#b99a86';
+  g.fill(pathOf(ell(x, y, r, r, 0, 40)));
+  num(g, n, x, y, r * 1.36, won ? '#2a2236' : '#5a3a26');
+}
+
+export function patch(g: Brush, kind: Kind, leads = 0) {
+  const R = rng(kind), felt = rr(-43, -43, 86, 86, 25), cream = '#fff4dc';
+  g.save();
+  g.lineCap = g.lineJoin = 'round';
+  g.fillStyle = 'rgba(25,12,45,.4)';
+  g.fill(rr(-44, -41, 92, 91, 28));
+  g.fillStyle = cream;
+  g.fill(rr(-48, -48, 96, 96, 29));
+  gouache(g, felt, PATCH[kind], { tex: 0.4, near: [mix(PATCH[kind], '#ffffff', 0.8), mix(PATCH[kind], '#1d1238', 0.75)], n: 26, box: [-44, -44, 88, 88], R, w: 7, len: 34, a: 0.28, ang: 0.8 });
+  if (kind === 'sleek') { // it leads, and is so much better
+    num(g, leads ? `+${leads}` : '+', -3, -9, 62, cream); // on a cat that lies in a house a number would look like what it does there
+    g.strokeStyle = '#f5cd55';
+    g.lineWidth = 9;
+    g.stroke(pathOf([[-26, 30], [24, 30]], false));
+    g.stroke(pathOf([[13, 19], [26, 30], [13, 41]], false));
+  } else if (kind === 'fluffy') { // it goes home, whoever wins
+    g.fillStyle = cream;
+    g.fill(pathOf([[-27, -4], [27, -4], [27, 33], [-27, 33]]));
+    g.strokeStyle = cream;
+    g.lineWidth = 12;
+    g.stroke(pathOf([[-33, -3], [0, -31], [33, -3]], false));
+    g.fill(pathOf([[-30, -2], [0, -29], [30, -2]]));
+    g.fillStyle = PATCH.fluffy;
+    g.fill(pathOf(ell(0, 18, 12, 10.5))); // a paw in the door
+    for (const [x, y] of [[-15, 4], [-5.5, -4], [5.5, -4], [15, 4]]) g.fill(pathOf(ell(x, y, 4.6, 6.4)));
+  } else if (kind === 'scrappy') { // the small one wins
+    tag(g, 15, -13, 22, 9, false);
+    tag(g, -13, 13, 18, 3, true);
+  } else { // two eyes under a blanket
+    g.save();
+    g.clip(felt);
+    g.fillStyle = '#1b1433';
+    g.fillRect(-43, -43, 86, 86);
+    for (const x of [-17, 17]) {
+      g.fillStyle = '#ffe07a';
+      g.fill(pathOf(ell(x, 19, 11.5, 10.5)));
+      g.fillStyle = '#1b1433';
+      g.fill(pathOf(ell(x, 19, 3, 9)));
+    }
+    const cloth = pathOf(curve([[-52, 14], [-46, -14], [-33, -40], [-14, -28], [0, -30], [14, -28], [33, -40], [46, -14], [52, 14], [34, 6], [17, 9], [0, 4], [-17, 9], [-34, 6]]));
+    gouache(g, cloth, '#f3e7cc', { tex: 0.35 });
+    g.clip(cloth);
+    for (const [y, colour] of [[-20, '#4d68b8'], [-5, '#c93654']] as const) {
+      g.strokeStyle = colour;
+      g.lineWidth = 7;
+      g.stroke(pathOf(curve([[-52, y + 9], [0, y], [52, y + 9]], false), false));
+    }
+    g.restore();
+  }
+  g.restore();
+}
+
+export type Sign = Kind | 'couch' | 'sunbeam' | 'bowl' | 'sick' | 'yarn' | 'yarn-off' | 'clock' | 'clock-off' | 'basket' | 'basket-empty' | 'blanket' | 'drape' | 'dust';
 
 /** The box of each, in units of its own: x, y, width, height round the origin the painter goes by. */
 export const SIGN_BOX: Record<Sign, [number, number, number, number]> = {
   couch: [-60, -62, 120, 72], sunbeam: [-54, -54, 108, 108], bowl: [-60, -74, 120, 92], sick: [-60, -74, 120, 92],
   yarn: [-50, -50, 100, 100], 'yarn-off': [-50, -50, 100, 100], clock: [-56, -68, 112, 124], 'clock-off': [-56, -68, 112, 124],
   basket: [-88, -112, 176, 130], 'basket-empty': [-88, -112, 176, 130], blanket: [-60, -114, 138, 130], drape: [-60, -52, 122, 66], dust: [-108, -104, 216, 208],
+  sleek: [-50, -50, 100, 100], fluffy: [-50, -50, 100, 100], scrappy: [-50, -50, 100, 100], sneaky: [-50, -50, 100, 100],
 };
 
-/** One of the things above on a sheet of its own; `n` is the round on the clock. */
+/** One of the things above on a sheet of its own; `n` is the round on the clock, or how much better a Sleek cat leads. */
 export function paintSign(name: Sign, px: number, n = 0): Sheet {
   const [x, y, w, h] = SIGN_BOX[name], c = canvas(w * px, h * px), g = brushOf(c);
   g.scale(px, px);
@@ -476,7 +588,8 @@ export function paintSign(name: Sign, px: number, n = 0): Sheet {
   else if (name.startsWith('basket')) basket(g, 0, 0, 170, name === 'basket');
   else if (name === 'blanket') blanket(g, 0, 0, 1);
   else if (name === 'drape') drape(g, 0, 0, 1);
-  else dust(g, 0, 0, 100);
+  else if (name === 'dust') dust(g, 0, 0, 100);
+  else patch(g, name as Kind, n || undefined);
   return c;
 }
 

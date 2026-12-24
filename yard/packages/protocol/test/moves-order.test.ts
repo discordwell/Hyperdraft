@@ -104,4 +104,23 @@ describe("a foe's moves in order in the text game", () => {
     const seen = lines(withPattern(opening, false), 3);
     for (const [, next] of seen) expect(next).not.toContain("Moves:");
   });
+
+  it("a foe whose slot opens further on starts there and runs on in order, and that move is marked before it has moved, unread or not", () => {
+    const dark: RelicDef = { id: relicId("scaffold_dark"), name: "Dark", rarity: "common", passives: { triggers: [], statics: [{ mod: "hideIntents" }] } };
+    const open = (g: Game): Game => ({ ...g, content: { ...g.content, cases: Object.fromEntries(Object.entries(g.content.cases).map(([id, c]) => [id, { ...c, enemies: c.enemies.map((x) => ({ ...x, opensOn: actionId("brace") })) }])) } });
+    const seen = lines(open(withPattern((p) => p)), 3);
+    expect(seen.map(([, moves]) => moves)).toEqual(["    Moves: Swing, Brace (next) over and over", "    Moves: Swing (next), Brace over and over", "    Moves: Swing, Brace (next) over and over"]);
+    const g = open(withPattern((p) => p, true, [dark], true));
+    expect(renderObservation(observe(g, newRun(g, { seed: seed(4), difficulty: "regular", relics: [dark.id] })))).toContain("    Moves: Swing, Brace (next) over and over\n");
+  });
+
+  it("a shown move that is none of its order's is said to stand in its place, and none is marked", () => {
+    const g = withPattern((p) => ({ ...p, then: { kind: "cycle", order: [actionId("swing")] } }));
+    const [[, moves]] = lines(g, 1, (s) => {
+      const c = structuredClone(s);
+      if (c.screen.screen === "encounter") c.screen.enc.enemies[0]!.intent = { action: actionId("brace"), hesitate: false };
+      return c;
+    }) as [[string, string]];
+    expect(moves).toBe("    Moves: Swing every turn; this turn Brace instead");
+  });
 });

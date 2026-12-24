@@ -9,14 +9,14 @@
 // - a player that wins few runs has its run policy read too, and on the full sample the reading is judged as before.
 
 import { describe, expect, it } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll } from "vitest";
 import type { BotSpec, WatchRead } from "@yard/sim";
 import { NO_OVERRIDES, PLAYER_CAUSE_LIMITS, seedsOf } from "@yard/sim";
 import { CAUSE_ARMS, MeasureBudget, emptyAgg, measureCause } from "../src/index.ts";
 import type { CauseJob, CauseMeasured, CauseRun, CensusChunk, Pool } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const FULL = 80;
 const SEEDS = seedsOf("dev", FULL, 0);
@@ -64,7 +64,7 @@ class PlantPool {
 
 const spec: BotSpec = { bot: "t2", t2: { beam: 2, maxNodes: 10 } };
 const game = { module: "test:id-plants", export: "game" };
-const root = mkdtempSync(join(tmpdir(), "yard-id-cause-"));
+const root = testDir("yard-id-cause-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 /** The reading on `pool` with `budget` thread-seconds (null: none); every reading each pass wrote, as text. */

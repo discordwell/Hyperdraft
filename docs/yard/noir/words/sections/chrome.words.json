@@ -68,8 +68,8 @@
  {
   "key": "yard/packages/client/index.html:6",
   "old": "Her Mark",
-  "new": "Her Mark",
-  "why": "cold read r1 asked; it stands: the title is kept by the brief, and Ida's mark on panel 4 pays it off"
+  "new": "Harrow, 1931",
+  "why": "the owner, 2026-12-20: the title is Harrow, 1931 (it was Her Mark); the tab names the game as the title does"
  },
  {
   "key": "yard/packages/client/src/run/NewRun.tsx:62",
@@ -1101,6 +1101,84 @@
   "key": "content.cards[mind_palace].name",
   "old": "Mind Palace",
   "new": "Mind Palace",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[shorthand].name",
+  "old": "Shorthand",
+  "new": "Shorthand",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[weed_out].name",
+  "old": "Weed Out",
+  "new": "Weed Out",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[by_the_book].name",
+  "old": "By the Book",
+  "new": "By the Book",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[see_through_him].name",
+  "old": "See Through Him",
+  "new": "See Through Him",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[the_big_picture].name",
+  "old": "The Big Picture",
+  "new": "The Big Picture",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[public_record].name",
+  "old": "Public Record",
+  "new": "Public Record",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[breakthrough].name",
+  "old": "Breakthrough",
+  "new": "Breakthrough",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[blue_pencil].name",
+  "old": "Blue Pencil",
+  "new": "Blue Pencil",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[midnight_oil].name",
+  "old": "Midnight Oil",
+  "new": "Midnight Oil",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[jack_of_all_trades].name",
+  "old": "Jack of All Trades",
+  "new": "Jack of All Trades",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[private_collection].name",
+  "old": "Private Collection",
+  "new": "Private Collection",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[closing_argument].name",
+  "old": "Closing Argument",
+  "new": "Closing Argument",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[the_whole_story].name",
+  "old": "The Whole Story",
+  "new": "The Whole Story",
   "why": "passes: a name a newcomer reads, beside the card's picture and text"
  },
  {
@@ -6222,6 +6300,84 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text"
  },
  {
+  "key": "content.cards[kidney_punch].name",
+  "old": "Kidney Punch",
+  "new": "Kidney Punch",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[stare_down].name",
+  "old": "Stare Down",
+  "new": "Stare Down",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[lead_with_your_chin].name",
+  "old": "Lead With Your Chin",
+  "new": "Lead With Your Chin",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[stiff_arm].name",
+  "old": "Stiff-Arm",
+  "new": "Stiff-Arm",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[short_fuse].name",
+  "old": "Hothead",
+  "new": "Hothead",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[working_stiff].name",
+  "old": "Working Stiff",
+  "new": "Working Stiff",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[make_an_example].name",
+  "old": "Make an Example",
+  "new": "Make an Example",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[rope_a_dope].name",
+  "old": "Play Possum",
+  "new": "Play Possum",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[pile_on].name",
+  "old": "Pile On",
+  "new": "Pile On",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[mop_the_floor].name",
+  "old": "Mop the Floor",
+  "new": "Mop the Floor",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[one_for_the_road].name",
+  "old": "One for the Road",
+  "new": "One for the Road",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[last_man_standing].name",
+  "old": "Last Man Standing",
+  "new": "Last Man Standing",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[hard_boiled].name",
+  "old": "Hard-Boiled",
+  "new": "Hard-Boiled",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
   "key": "content.cards[canvass].name",
   "old": "Canvass",
   "new": "Canvass",
@@ -6264,6 +6420,84 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text"
  },
  {
+  "key": "content.cards[keep_an_eye_out].name",
+  "old": "Keep an Eye Out",
+  "new": "Keep an Eye Out",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[police_whistle].name",
+  "old": "Police Whistle",
+  "new": "Police Whistle",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[plant_a_tail].name",
+  "old": "Plant a Tail",
+  "new": "Plant a Tail",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[tail_him].name",
+  "old": "Tail Him",
+  "new": "Tail Him",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[casing_the_joint].name",
+  "old": "Casing the Joint",
+  "new": "Casing the Joint",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[every_move_he_makes].name",
+  "old": "Every Move He Makes",
+  "new": "Every Move He Makes",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[legman].name",
+  "old": "Legman",
+  "new": "Legman",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[sweat_him].name",
+  "old": "Sweat Him",
+  "new": "Sweat Him",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[second_look].name",
+  "old": "Second Look",
+  "new": "Second Look",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[throw_out_the_duds].name",
+  "old": "Throw Out the Duds",
+  "new": "Throw Out the Duds",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[read_his_moves].name",
+  "old": "Read His Moves",
+  "new": "Read His Moves",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[caught_red_handed].name",
+  "old": "Caught Red-Handed",
+  "new": "Caught Red-Handed",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[same_time_tomorrow].name",
+  "old": "Same Time Tomorrow",
+  "new": "Same Time Tomorrow",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
   "key": "content.cards[mark].name",
   "old": "Size Him Up",
   "new": "Size Him Up",
@@ -6288,6 +6522,84 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text"
  },
  {
+  "key": "content.cards[kick_him_when_down].name",
+  "old": "Kick Him When He's Down",
+  "new": "Kick Him When He's Down",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[bad_alibi].name",
+  "old": "Bad Alibi",
+  "new": "Bad Alibi",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[spill_it].name",
+  "old": "Spill It",
+  "new": "Spill It",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[a_little_pressure].name",
+  "old": "A Little Pressure",
+  "new": "A Little Pressure",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[word_gets_around].name",
+  "old": "Word Gets Around",
+  "new": "Word Gets Around",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[lose_his_nerve].name",
+  "old": "Lose His Nerve",
+  "new": "Lose His Nerve",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[bleed_him_dry].name",
+  "old": "Bleed Him Dry",
+  "new": "Bleed Him Dry",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[buy_him_a_drink].name",
+  "old": "Buy Him a Drink",
+  "new": "Buy Him a Drink",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[lean_on_him].name",
+  "old": "Put the Screws On",
+  "new": "Put the Screws On",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[the_dirt_on_him].name",
+  "old": "The Dirt on Him",
+  "new": "The Dirt on Him",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[fast_talk].name",
+  "old": "Fast Talk",
+  "new": "Fast Talk",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[long_memory].name",
+  "old": "Long Memory",
+  "new": "Long Memory",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[curtains].name",
+  "old": "Curtains",
+  "new": "Curtains",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
   "key": "content.cards[ace_in_the_hole].name",
   "old": "Ace in the Hole",
   "new": "Ace in the Hole",
@@ -6309,6 +6621,84 @@
   "key": "content.cards[the_fix_is_in].name",
   "old": "The Fix Is In",
   "new": "The Fix Is In",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[palm_a_card].name",
+  "old": "Palm a Card",
+  "new": "Palm a Card",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[pass_the_hat].name",
+  "old": "Pass the Hat",
+  "new": "Pass the Hat",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[two_fingers].name",
+  "old": "Two Fingers",
+  "new": "Two Fingers",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[blackjack].name",
+  "old": "Blackjack",
+  "new": "Blackjack",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[connections].name",
+  "old": "Connections",
+  "new": "Connections",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[kickback].name",
+  "old": "Kickback",
+  "new": "Kickback",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[cut_me_in].name",
+  "old": "Cut Me In",
+  "new": "Cut Me In",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[hush_money].name",
+  "old": "Hush Money",
+  "new": "Hush Money",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[spare_no_expense].name",
+  "old": "Spare No Expense",
+  "new": "Spare No Expense",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[dot_the_is].name",
+  "old": "Dot the I's",
+  "new": "Dot the I's",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[payday].name",
+  "old": "Payday",
+  "new": "Payday",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[friends_in_low_places].name",
+  "old": "Friends in Low Places",
+  "new": "Friends in Low Places",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[two_timer].name",
+  "old": "Two-Timer",
+  "new": "Two-Timer",
   "why": "passes: a name a newcomer reads, beside the card's picture and text"
  },
  {
@@ -6396,6 +6786,66 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text"
  },
  {
+  "key": "content.cards[called_shot].name",
+  "old": "Called Shot",
+  "new": "Called Shot",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[mean_streak].name",
+  "old": "Mean Streak",
+  "new": "Mean Streak",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[knock_heads].name",
+  "old": "Knock Heads",
+  "new": "Knock Heads",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[shake_him_down].name",
+  "old": "Shake Him Down",
+  "new": "Shake Him Down",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[stool_pigeon].name",
+  "old": "Stool Pigeon",
+  "new": "Stool Pigeon",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[spotter].name",
+  "old": "Spotter",
+  "new": "Spotter",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[cast_a_wide_net].name",
+  "old": "Cast a Wide Net",
+  "new": "Cast a Wide Net",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[three_card_monte].name",
+  "old": "Three-Card Monte",
+  "new": "Three-Card Monte",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[get_it_in_writing].name",
+  "old": "Get It in Writing",
+  "new": "Get It in Writing",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[double_entry].name",
+  "old": "Double Entry",
+  "new": "Double Entry",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
   "key": "content.cards[needle_beer].name",
   "old": "Needle Beer",
   "new": "Needle Beer",
@@ -6450,6 +6900,156 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text"
  },
  {
+  "key": "content.cards[red_eye].name",
+  "old": "Red Eye",
+  "new": "Red Eye",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[gin_rickey].name",
+  "old": "Gin Rickey",
+  "new": "Gin Rickey",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[hot_toddy].name",
+  "old": "Hot Toddy",
+  "new": "Hot Toddy",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[chaser].name",
+  "old": "Chaser",
+  "new": "Chaser",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[bender].name",
+  "old": "Bender",
+  "new": "Bender",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[firewater].name",
+  "old": "Firewater",
+  "new": "Firewater",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[last_call].name",
+  "old": "Last Call",
+  "new": "Last Call",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[moonshine].name",
+  "old": "Moonshine",
+  "new": "Moonshine",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[roundhouse].name",
+  "old": "Roundhouse",
+  "new": "Roundhouse",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[burn_the_letter].name",
+  "old": "Burn the Letter",
+  "new": "Burn the Letter",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[clipping].name",
+  "old": "Clipping",
+  "new": "Clipping",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[run_for_it].name",
+  "old": "Run For It",
+  "new": "Run For It",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[dig_in].name",
+  "old": "Dig In",
+  "new": "Dig In",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[the_hard_way].name",
+  "old": "The Hard Way",
+  "new": "The Hard Way",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[settle_the_score].name",
+  "old": "Settle the Score",
+  "new": "Settle the Score",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[clean_slate].name",
+  "old": "Clean Slate",
+  "new": "Clean Slate",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[morning_edition].name",
+  "old": "Morning Edition",
+  "new": "Morning Edition",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[forty_winks].name",
+  "old": "Forty Winks",
+  "new": "Forty Winks",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[knock_down_drag_out].name",
+  "old": "Knock Down, Drag Out",
+  "new": "Knock Down, Drag Out",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[on_a_roll].name",
+  "old": "On a Roll",
+  "new": "On a Roll",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[ricochet].name",
+  "old": "Ricochet",
+  "new": "Ricochet",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[wade_in].name",
+  "old": "Wade In",
+  "new": "Wade In",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[up_in_smoke].name",
+  "old": "Up in Smoke",
+  "new": "Up in Smoke",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[big_score].name",
+  "old": "Big Score",
+  "new": "Big Score",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
+  "key": "content.cards[desk_job].name",
+  "old": "Desk Job",
+  "new": "Desk Job",
+  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+ },
+ {
   "key": "content.cards[bruise].name",
   "old": "Bruise",
   "new": "Bruise",
@@ -6480,6 +7080,18 @@
   "why": "passes: an object a newcomer can picture, beside its picture and text"
  },
  {
+  "key": "content.relics[fight_card].name",
+  "old": "Fight Card",
+  "new": "Fight Card",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[steel_toes].name",
+  "old": "Steel Toes",
+  "new": "Steel Toes",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
   "key": "content.relics[pocket_loupe].name",
   "old": "Pocket Loupe",
   "new": "Pocket Loupe",
@@ -6495,6 +7107,18 @@
   "key": "content.relics[bellboys_tip].name",
   "old": "Bellboy's Tip",
   "new": "Bellboy's Tip",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[monocle].name",
+  "old": "Monocle",
+  "new": "Monocle",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[range_finder].name",
+  "old": "Range Finder",
+  "new": "Range Finder",
   "why": "passes: an object a newcomer can picture, beside its picture and text"
  },
  {
@@ -6516,6 +7140,18 @@
   "why": "passes: an object a newcomer can picture, beside its picture and text"
  },
  {
+  "key": "content.relics[party_line].name",
+  "old": "Party Line",
+  "new": "Party Line",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[dossier].name",
+  "old": "Dossier",
+  "new": "Dossier",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
   "key": "content.relics[skeleton_key].name",
   "old": "Skeleton Key",
   "new": "Skeleton Key",
@@ -6526,6 +7162,18 @@
   "old": "Sleeve Holdout",
   "new": "Sleeve Holdout",
   "why": "a holdout is a card cheat's device a newcomer cannot read; the relic keeps a card in your hand, as Pocket does Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); the relic's picture is the rig up a sleeve, holding a card."
+ },
+ {
+  "key": "content.relics[two_headed_coin].name",
+  "old": "Two-Headed Coin",
+  "new": "Two-Headed Coin",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[shiner].name",
+  "old": "Shiner",
+  "new": "Shiner",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
  },
  {
   "key": "content.relics[reading_glasses].name",
@@ -6552,6 +7200,18 @@
   "why": "the little black book is Dot's, the story's own object; a relic of the same name says the player holds it (rule 5: one name, one thing)"
  },
  {
+  "key": "content.relics[ink_blotter].name",
+  "old": "Ink Blotter",
+  "new": "Ink Blotter",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[police_gazette].name",
+  "old": "Police Gazette",
+  "new": "Police Gazette",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
   "key": "content.relics[hip_flask].name",
   "old": "Hip Flask",
   "new": "Hip Flask",
@@ -6573,6 +7233,42 @@
   "key": "content.relics[bootleggers_truck].name",
   "old": "Bootlegger's Truck",
   "new": "Bootlegger's Truck",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[shot_glass].name",
+  "old": "Shot Glass",
+  "new": "Shot Glass",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[corner_booth].name",
+  "old": "Corner Booth",
+  "new": "Corner Booth",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[bar_mirror].name",
+  "old": "Bar Mirror",
+  "new": "Bar Mirror",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[bar_napkin].name",
+  "old": "Bar Napkin",
+  "new": "Bar Napkin",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[corkscrew].name",
+  "old": "Corkscrew",
+  "new": "Corkscrew",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[smelling_salts].name",
+  "old": "Smelling Salts",
+  "new": "Smelling Salts",
   "why": "passes: an object a newcomer can picture, beside its picture and text"
  },
  {
@@ -6630,6 +7326,30 @@
   "why": "passes: an object a newcomer can picture, beside its picture and text"
  },
  {
+  "key": "content.relics[gossip_column].name",
+  "old": "Gossip Column",
+  "new": "Gossip Column",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[gold_tooth].name",
+  "old": "Gold Tooth",
+  "new": "Gold Tooth",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[sap_gloves].name",
+  "old": "Sap Gloves",
+  "new": "Sap Gloves",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[roll_of_nickels].name",
+  "old": "Roll of Nickels",
+  "new": "Roll of Nickels",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
   "key": "content.relics[loaded_dice].name",
   "old": "Loaded Dice",
   "new": "Loaded Dice",
@@ -6660,6 +7380,12 @@
   "why": "passes: an object a newcomer can picture, beside its picture and text"
  },
  {
+  "key": "content.relics[pullman_ticket].name",
+  "old": "Pullman Ticket",
+  "new": "Pullman Ticket",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
   "key": "content.relics[gin_mill].name",
   "old": "Gin Mill",
   "new": "Gin Mill",
@@ -6681,6 +7407,18 @@
   "key": "content.relics[retainer].name",
   "old": "Retainer",
   "new": "Retainer",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[old_badge].name",
+  "old": "Old Badge",
+  "new": "Old Badge",
+  "why": "passes: an object a newcomer can picture, beside its picture and text"
+ },
+ {
+  "key": "content.relics[revolver].name",
+  "old": "Revolver",
+  "new": "Revolver",
   "why": "passes: an object a newcomer can picture, beside its picture and text"
  },
  {
@@ -6944,14 +7682,14 @@
  {
   "key": "wiki.title",
   "old": "Her Mark",
-  "new": "Her Mark",
-  "why": "cold read r1 asked; it stands: as index.html:6"
+  "new": "Harrow, 1931",
+  "why": "the owner, 2026-12-20: the title is Harrow, 1931 (it was Her Mark); as index.html:6"
  },
  {
   "key": "wiki.tagline",
   "old": "Harrow, 1931. A detective deckbuilder in three acts: you play Augie Sloane.",
-  "new": "Harrow, 1931. A detective deckbuilder in three acts: you play Augie Sloane.",
-  "why": "passes: the wiki's reference text, plain and exact, read by a player who opened it"
+  "new": "A detective deckbuilder in three acts: you play Augie Sloane.",
+  "why": "the owner, 2026-12-20: the title is Harrow, 1931 (it was Her Mark), so the tagline no longer says the town and year after it"
  },
  {
   "key": "wiki.sectionTitles.2.15",
@@ -6986,8 +7724,8 @@
  {
   "key": "wiki.differ.lede",
   "old": "Her Mark is a roguelike deckbuilder: you play Augie Sloane, an ex-cop working as a detective in Harrow, 1931. If you have played one, most of it is familiar; this page is the part that is not.",
-  "new": "Her Mark is a roguelike deckbuilder. You play Augie Sloane, an ex-cop working as a private detective in Harrow in 1931. If you've played a deckbuilder before, most of it will be familiar. This page is about what's different.",
-  "why": "cold read r2: «this page is the part that is not» read as a website's; whole sentences"
+  "new": "Harrow, 1931 is a roguelike deckbuilder. You play Augie Sloane, an ex-cop working as a private detective. If you've played a deckbuilder before, most of it will be familiar. This page is about what's different.",
+  "why": "the owner, 2026-12-20: the title is Harrow, 1931 (it was Her Mark), which names the town and year, so the lede no longer says them again. Before: cold read r2: «this page is the part that is not» read as a website's; whole sentences"
  },
  {
   "key": "wiki.differ.standard[0]",

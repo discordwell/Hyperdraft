@@ -1,54 +1,55 @@
-// The chunk command of only-skating's forks job (bible/forks.json `job`; the probes stage runs it, harness/jobs/T5.job.ts):
+// The chunk command of only-skating's forks job (bible/forks.json `job`):
 // one arm of one fork on its population, for the fork's players, on a range of a seed pool.
 //
 //   node games/only-skating/players/forks.ts --fork <id> --arm <name> --pool dev --from <n> --to <n> --workers <n> [--out <file>] [--lift <file>]
 //
 // From yard/. In steps: read bible/forks.json; apply the arm's `sets` (content paths, core `applyOverrides`; a path that
-// does not exist is refused); build the arm's population (`POPULATIONS`: whole runs, fights, fights in the routes
-// measure's shape, from decks.ts); play each with its player, recording (record.ts); compute the fork's measure, LN315's
-// five readings and T5's rows (measures.ts); write `{ fork, arm, seeds, n, measures }` as JSON to --out, or print it.
+// does not exist is refused); build the arm's population (`POPULATIONS`); play each unit with its player, recording
+// (record.ts); compute the fork's measure, LN315's five readings, T5's rows and the starter-alone level (measures.ts);
+// write `{ fork, arm, seeds, n, measures }` as JSON to --out, or print it.
 //
-// The players (forks.json `player`): the reference player is the engine's searching player (`makeBot(game, { bot: "t2"
-// })`), whose leaf adds both modules' value and whose run policy answers the gods' offer as the menu orders it (the
-// first listed until none, Walk on among them); the lookahead (`bot: "p4"`) answers it by its rollouts, fork offer's
-// second pass (LN345). Both draft by the harness's selective drafter where the census's lift table is found (`--lift`,
-// else `<runs>/<game>/lab/lift.json` beside the job's chunks), read on any content (an arm changes the content's hash);
-// with none, by the run policy, and the result says which.
-//
-// Every arm plays whole runs as it stands (tag "run"), so LN315's five readings and T5's rows are read on every arm on
-// the same seeds; the parties' reading (the matched neutral foe, synthesis 15.5) on the first `PARTY_SEEDS` of them (on
-// all of fork ride-pays's). A fork whose measure asks for an offer other than the arm's plays its runs again under it
-// ("offer-<arm>").
+// The players (forks.json `player`): the reference player is the ladder's reference rung, else its search rung
+// (harness/jobs/ladder.ts `rungsOf`), whose leaf adds both modules' value and whose run policy answers the gods' offer as
+// the module's weighing lists it; the lookahead is the ladder's measuring player (`measuringRung`), whose rollouts answer
+// the offer in the weighing's place (LN345, LN642). Both draft by the harness's selective drafter where the census's lift
+// table is found (`--lift`, else `<runs>/<game>/lab/lift.json` beside the job's chunks; T5's job runs the census first),
+// with none by the run policy, and the result says which. A deck plan drafts as the reference player does and takes, of
+// the cards offered, only what its plan takes (`PlanBot`); the 540 census and the starter-alone level take no card.
 //
 // It holds `--workers` slots of the machine's worker lock while it plays (inside the job, the job's own lease covers it)
 // and plays on that many threads, the units dealt to them in turn; each unit's record is its own, so the result does not
-// depend on the count.
-// Seeds are paired: a run's seed is the pool's; a fight's is keyed by the pool's seed, the fight and the deck's size;
-// never by the arm or the player, so every arm meets the same shuffles.
+// depend on the count. Seeds are paired: a run's seed is the pool's; a placed fight's or a wait's is keyed by the pool's
+// seed and the fight, never by the arm or the player, so every arm meets the same shuffles.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import type { Game, Json } from "../../../packages/core/src/index.ts";
-import { applyOverrides, contentAt } from "../../../packages/core/src/index.ts";
-import type { Bot, BotSpec, DraftSpec, PoolName } from "../../../packages/sim/src/index.ts";
-import { isPoolName, makeBot, mix, mixString, seedsOf } from "../../../packages/sim/src/index.ts";
+import type { Action, ActionKey, Game, GameState, Json, Observation } from "../../../packages/core/src/index.ts";
+import { applyOverrides, contentAt, newRun, seed as seedOf } from "../../../packages/core/src/index.ts";
+import type { Bot, BotSpec, Decision, DraftSpec, PoolName, PublicModel } from "../../../packages/sim/src/index.ts";
+import { isPoolName, makeBot, mix, mixString, parseFlags, seedsOf } from "../../../packages/sim/src/index.ts";
 import { withSlots } from "../../../packages/lock/src/index.ts";
-import { ROUTE_SHAPE } from "../../../packages/discover/src/routes.ts";
-import { shaped } from "../../../packages/discover/src/shape.ts";
-import { forksJob } from "../../../harness/jobs/T5.job.ts";
-import { TARGETS } from "../../../harness/targets.ts";
-import type { CardKey } from "../content/keys.ts";
+import { withDead } from "../../../packages/discover/src/census.ts";
+import { readManifest } from "../../../packages/core/node/manifest.ts";
+import { forksJob } from "../../../packages/sim/src/forks-file.ts";
+import { measuringRung, rungsOf } from "../../../harness/jobs/ladder.ts";
+import { LIMITS, TARGETS } from "../../../harness/targets.ts";
 import { FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";
+import { featsOn } from "../mechanics/feats.ts";
+import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
-import type { DebtTuning } from "../mechanics/types.ts";
-import type { DeckName, RouteName } from "./decks.ts";
-import { HANDS, ROUTES, ROUTE_DECKS, deckSpec, handOf, pairOf } from "./decks.ts";
+import type { BlessingId, DebtRun, DebtTuning, LineView, Symbols } from "../mechanics/types.ts";
+import { BLESSINGS, DEBT } from "../mechanics/types.ts";
+import { cardLineOf } from "../mechanics/line/data.ts";
+import type { Act, CensusDeck, PlanName, Waiter } from "./decks.ts";
+import { ACT_SIZE, CENSUS, CENSUS_ADDS, PLANS, TWO_SPINS, WAITERS, cardRead, kitBlessings, kitDeck, kitParts, planPick, planTakes, waiterPlan } from "./decks.ts";
 import type { MeasureCtx, Records } from "./measures.ts";
 import { measuresOf } from "./measures.ts";
-import type { DummyRecord, FightRecord, RunPlan, RunRecord, Seat } from "./record.ts";
-import { fightStart, neutralGame, playDummy, playFight, playRun } from "./record.ts";
+import type { FightRecord, RunPlan, RunRecord, Seat, WaitRecord } from "./record.ts";
+import { debtRunOf, fightStart, freeAndClear, lineView, neutralGame, playFight, playRun, playWait } from "./record.ts";
+
+const GAME_ID = "only-skating";
 
 // ---- the forks file ---------------------------------------------------------------------------------------------------
 
@@ -103,21 +104,40 @@ export function applySets(game: Game, sets: Readonly<Record<string, Json>>, name
 /** The arm's game: the pack (or `base`) with the arm's sets. */
 export const armGame = (fork: ForkDef, arm: Arm, base: Game): Game => applySets(base, arm.sets, `fork ${fork.id}, arm ${arm.name}`);
 
-/** The arm's game played under another offer (fork letoff-when's, gift-size's and breath's measures). */
-export const offerGame = (game: Game, offer: DebtTuning["offer"] | null): Game => (offer === null ? game : applySets(game, { "tuning.mech.debt.offer": offer }, `the offer ${offer}`));
+type Offer = DebtTuning["offer"];
+
+/** The arm's game played under another offer (the debt's own switch: `always`, `never`). */
+export const offerGame = (game: Game, offer: Offer | null): Game => (offer === null ? game : applySets(game, { "tuning.mech.debt.offer": offer }, `the offer ${offer}`));
+
+/** The arm's game with the 540 printing `TWO_SPINS` spins at every tier (LN646), set on its line data by path. */
+export function twoSpinGame(game: Game): Game {
+  const def = (game.content.cards as Readonly<Record<string, Parameters<typeof cardLineOf>[1]>>)["five_forty"] ?? fail("the 540 is not in the pack");
+  const line = cardLineOf(game, def) ?? fail("the 540 carries no line data");
+  const symbols = line.symbols.map((s: Symbols) => ({ ...s, spin: TWO_SPINS })) as unknown as Json;
+  return applySets(game, { "cards.five_forty.mech.line.symbols": symbols }, "the 540 at two spins");
+}
 
 /** The probe pack, loaded when a chunk plays: the forks file, its arms and its populations are read without it. */
 export const loadPack = async (): Promise<Game> => (await import("../content/index.ts")).game;
 
 // ---- the players ------------------------------------------------------------------------------------------------------
 
-/** The forks' players (forks.json `player`): the searching player with the run policy, and with the lookahead (P4). */
+/** The forks' players (forks.json `player`): the ladder's reference (or search) rung, and its measuring player with rollouts. */
 export const PLAYERS = ["reference", "lookahead"] as const;
 export type PlayerName = (typeof PLAYERS)[number];
 
+/** Each player's sim flags, as the ladder states them for this game. */
+export function playerFlags(player: PlayerName): readonly string[] {
+  const m = readManifest(GAME_ID);
+  if (player === "lookahead") return (measuringRung(m) ?? fail("the ladder names no measuring player for this game")).flags;
+  const { rungs } = rungsOf(m);
+  return (rungs.find((r) => r.id === "reference") ?? rungs.find((r) => r.id === "search") ?? fail("the ladder names no search rung")).flags;
+}
+
+/** A player's spec: its flags read by the sim, with the drafter given. */
 export function specFor(player: PlayerName, draft: DraftSpec | null): BotSpec {
-  const bot = player === "reference" ? "t2" : "p4";
-  return draft === null ? { bot } : { bot, draft };
+  const spec = parseFlags(["--game", GAME_ID, ...playerFlags(player)]).spec;
+  return draft === null ? spec : { ...spec, draft };
 }
 
 /** The lift table the selective drafter reads: `--lift`, else the run folder's beside the job's chunks (`<runs>/<game>/jobs/...` to `<runs>/<game>/lab/lift.json`). */
@@ -131,134 +151,240 @@ export function liftTableFor(out: string | undefined, lift: string | undefined):
   return existsSync(file) ? file : null;
 }
 
+const keyed = (obs: Observation, key: string) => obs.legal.find((l) => l.key === key)?.action ?? null;
+const decision = (key: ActionKey, d: Decision): Decision => ({ key, steps: d.steps, search: null });
+
+/**
+ * A deck plan's drafter (decks.ts): `inner` everywhere, except that a card it takes or buys that the plan does not take
+ * is swapped for the card the plan wants most of the same offer, or for skipping the reward (leaving the shop) where the
+ * plan takes none. A card the inner player skips stays skipped.
+ */
+export class PlanBot implements Bot {
+  readonly name: string;
+  private readonly game: Game;
+  private readonly inner: Bot;
+  private readonly plan: PlanName;
+  constructor(game: Game, inner: Bot, plan: PlanName) {
+    this.game = game;
+    this.inner = inner;
+    this.plan = plan;
+    this.name = `${inner.name}, drafting ${plan}`;
+  }
+  reset(): void {
+    this.inner.reset();
+  }
+  decide(obs: Observation, model: PublicModel): Decision {
+    const d = this.inner.decide(obs, model);
+    const a = keyed(obs, d.key);
+    if (a === null || (a.t !== "takeCard" && a.t !== "buyCard")) return d;
+    const deck = obs.run.deck.flatMap((c) => {
+      const r = cardRead(this.game, c.card as string, c.tier);
+      return r === null ? [] : [r];
+    });
+    const read = cardRead(this.game, a.card as string);
+    if (read !== null && planTakes(this.plan, read, deck)) return d;
+    const same = obs.legal.filter((l) => l.action.t === a.t);
+    const offered = same.flatMap((l) => {
+      const r = cardRead(this.game, (l.action as Extract<Action, { t: "takeCard" | "buyCard" }>).card as string);
+      return r === null ? [] : [{ l, r }];
+    });
+    const pick = planPick(this.plan, offered.map((x) => x.r), deck);
+    if (pick !== null) return decision(offered.find((x) => x.r === pick)!.l.key, d);
+    const away = obs.legal.find((l) => l.action.t === (a.t === "takeCard" ? "skipCard" : "leaveFence"));
+    return away === undefined ? d : decision(away.key, d);
+  }
+}
+
+/** A player that takes no card (the 540 census, the starter-alone level): `inner` everywhere, but a card it would take or buy is skipped, or the shop left. */
+export class NoCardBot implements Bot {
+  readonly name: string;
+  private readonly inner: Bot;
+  constructor(inner: Bot) {
+    this.inner = inner;
+    this.name = `${inner.name}, taking no card`;
+  }
+  reset(): void {
+    this.inner.reset();
+  }
+  decide(obs: Observation, model: PublicModel): Decision {
+    const d = this.inner.decide(obs, model);
+    const a = keyed(obs, d.key);
+    if (a === null || (a.t !== "takeCard" && a.t !== "buyCard")) return d;
+    const away = obs.legal.find((l) => l.action.t === (a.t === "takeCard" ? "skipCard" : "leaveFence"));
+    return away === undefined ? d : decision(away.key, d);
+  }
+}
+
+/**
+ * The staller (Q1, synthesis 13.2's "the staller, against the judge"): `inner` everywhere, except that while a Bailiff
+ * of hers stands and no landing listed would let a debt go, it rides on wherever riding is listed and their turn would
+ * leave her standing.
+ */
+export class StallBot implements Bot {
+  readonly name: string;
+  private readonly inner: Bot;
+  constructor(inner: Bot) {
+    this.inner = inner;
+    this.name = `${inner.name}, stalling for the feat`;
+  }
+  reset(): void {
+    this.inner.reset();
+  }
+  decide(obs: Observation, model: PublicModel): Decision {
+    const d = this.inner.decide(obs, model);
+    const a = keyed(obs, d.key);
+    if (a === null || a.t !== "endTurn" || obs.screen.view !== "encounter") return d;
+    const view: LineView | null = lineView(obs);
+    const gods = obs.screen.mech?.[DEBT] as unknown as { readonly owed?: readonly { readonly bailiff: string | null }[] } | undefined;
+    const standing = (gods?.owed ?? []).some((x) => x.bailiff === "standing");
+    if (view === null || !standing || view.lands.some((l) => l.letsGo > 0) || view.ride.takes >= obs.run.hp) return d;
+    const ride = obs.legal.find((l) => l.action.t === "endTurn" && l.action.payload === "ride");
+    return ride === undefined ? d : decision(ride.key, d);
+  }
+}
+
 // ---- the units --------------------------------------------------------------------------------------------------------
 
-type Offer = DebtTuning["offer"];
-
-/** One thing played: a whole run; a fight from full health; a fight in the routes measure's shape. */
+/**
+ * One thing played. A run: by a player, under an offer, drafting by a plan, from a census deck taking no card, with a
+ * blessing forced on it from the start, with every blessing's debt dropped as it is taken (`unbound`), by the staller,
+ * with its turns read against the neutral foes. A placed fight: a plan's kit at an act's boss (or the Last Park), free
+ * and clear. A wait: a waiter's kit in one of an act's plain fights.
+ */
 export type Unit =
-  | { readonly kind: "run"; readonly tag: string; readonly player: PlayerName; readonly offer: Offer | null; readonly dead: boolean; readonly neutral: boolean; readonly seed: number }
-  | { readonly kind: "fight"; readonly tag: string; readonly deck: DeckName; readonly player: PlayerName; readonly fight: string; readonly seed: number }
-  | { readonly kind: "dummy"; readonly tag: string; readonly deck: DeckName; readonly hand: readonly CardKey[]; readonly handNo: number; readonly pool: PoolName; readonly fight: string; readonly seed: number };
+  | {
+      readonly kind: "run";
+      readonly tag: string;
+      readonly seed: number;
+      readonly player: PlayerName;
+      readonly offer?: Offer;
+      readonly plan?: PlanName;
+      readonly census?: CensusDeck;
+      readonly forced?: BlessingId;
+      readonly unbound?: true;
+      readonly stall?: true;
+      readonly neutral?: true;
+    }
+  | { readonly kind: "placed"; readonly tag: "placed"; readonly seed: number; readonly plan: PlanName; readonly act: Act; readonly fight: string }
+  | { readonly kind: "wait"; readonly tag: "wait"; readonly seed: number; readonly waiter: Waiter; readonly act: 1 | 2 | 3; readonly fight: string };
 
-export type Played = RunRecord | FightRecord | DummyRecord;
-
-/** The routes measure's fights (`pnpm discover:routes`): every hard fight and boss. */
-export const ROUTES_FIGHTS: readonly string[] = FIGHT_KEYS.filter((k) => FIGHTS[k]!.tier !== "normal");
-/** Each act's fights, and Act 1's plain fights (fork ride-pays's starter). */
-export const ACT_FIGHTS = (act: number): readonly string[] => FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === act);
-export const ACT1_PLAIN: readonly string[] = FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === 1 && FIGHTS[k]!.tier === "normal");
-
-/** The pool's first seeds the parties' reading is made on (synthesis 15.5: 16 seeds a case). */
-export const PARTY_SEEDS = 16;
-/** The pool's first seeds fights from full health are played on (forks.json: "x 40 dev seeds"). */
-export const FIGHT_SEEDS = 40;
+export type Played = RunRecord | FightRecord | WaitRecord;
 
 /** A seed of the chunk and its place in the pool, so a population reads "the pool's first N" the same however the job is cut. */
 export type Seed = { readonly seed: number; readonly at: number };
 
-const runsOf = (seeds: readonly Seed[], tag: string, o: { readonly player?: PlayerName; readonly offer?: Offer | null; readonly dead?: boolean; readonly neutral?: (s: Seed) => boolean } = {}): Unit[] =>
-  seeds.map((s): Unit => ({ kind: "run", tag, player: o.player ?? "reference", offer: o.offer ?? null, dead: o.dead ?? false, neutral: o.neutral?.(s) ?? false, seed: s.seed }));
+/**
+ * How many of the pool's first seeds each part of a population is played on (forks.json `population`). Timed on the
+ * pack at T4 round 4 (one thread): a whole run about 1 s, the lookahead's about 2 s, a census run 0.4 s, a placed fight
+ * at an act's boss under 0.1 s and at the Last Park about 9 s, a wait under 0.1 s; so each part is read on enough seeds
+ * for a share to about 0.1 either way, the Last Park's on fewer.
+ */
+export const SEEDS_OF = {
+  /** The parties' neutral read on the base runs (LN352; 16 seeds a case). */
+  party: 16,
+  /** The starter-alone level (LN640). */
+  level: 100,
+  /** Each deck plan's whole runs. */
+  plan: 100,
+  /** The 540 census's decks. */
+  census: 200,
+  /** The staller's runs. */
+  stall: 200,
+  /** The lookahead's runs. */
+  lookahead: 100,
+  /** Each blessing forced alone. */
+  forced: 40,
+  /** Each kit at each act's boss and the Last Park (a fight at the Last Park runs about 9 s, up to 30). */
+  placed: 10,
+  /** Each waiter in each act's plain fights, one a seed. */
+  wait: 100,
+} as const;
 
-/** The arm's base runs: every seed, the parties' reading on the pool's first `PARTY_SEEDS`. */
-const base = (seeds: readonly Seed[], o: { readonly dead?: boolean; readonly neutral?: boolean } = {}): Unit[] => runsOf(seeds, "run", { dead: o.dead ?? false, neutral: (s) => o.neutral ?? s.at < PARTY_SEEDS });
+/** Turns a waiter rides on (LN644's table read eight). */
+export const WAIT_TURNS = 8;
 
-/** Fights of the routes measure for a named deck: the pool's first `ROUTE_SHAPE.fights` seeds, one fight each, the fights in turn. */
-const deckReads = (seeds: readonly Seed[], deck: DeckName, pool: PoolName = "dev"): Unit[] =>
-  seeds.filter((s) => s.at < ROUTE_SHAPE.fights).map((s): Unit => ({ kind: "dummy", tag: deck, deck, hand: [], handNo: -1, pool, fight: ROUTES_FIGHTS[s.at % ROUTES_FIGHTS.length]!, seed: s.seed }));
+const first = (seeds: readonly Seed[], n: number): readonly Seed[] => seeds.filter((s) => s.at < n);
 
-/** The random hands of a route's scaler: each of `HANDS` hands on the pool's first `ROUTE_SHAPE.quick` seeds, one fight each. */
-const handReads = (seeds: readonly Seed[], route: RouteName): Unit[] =>
-  seeds.filter((s) => s.at < ROUTE_SHAPE.quick).flatMap((s) =>
-    Array.from({ length: HANDS }, (_, h): Unit => ({ kind: "dummy", tag: `hand:${route}`, deck: "starter", hand: handOf(ROUTE_DECKS[route].scaler, h), handNo: h, pool: "dev", fight: ROUTES_FIGHTS[(s.at + h) % ROUTES_FIGHTS.length]!, seed: s.seed })),
+/** What a population knows of the arm it is built for: the arm's name, and the fights its content holds. */
+export type PopCtx = { readonly arm: string; readonly cases: ReadonlySet<string> };
+
+type RunOpts = Omit<Extract<Unit, { kind: "run" }>, "kind" | "tag" | "seed" | "player"> & { readonly player?: PlayerName };
+const runsOf = (seeds: readonly Seed[], tag: string, o: RunOpts = {}): Unit[] => seeds.map((s): Unit => ({ kind: "run", tag, seed: s.seed, player: "reference", ...o }));
+
+/** The arm's base runs (every seed, the parties' read on the pool's first `SEEDS_OF.party`), and the starter-alone level (LN640). */
+const base = (seeds: readonly Seed[]): Unit[] => [
+  ...seeds.map((s): Unit => ({ kind: "run", tag: "run", seed: s.seed, player: "reference", ...(s.at < SEEDS_OF.party ? { neutral: true as const } : {}) })),
+  ...runsOf(first(seeds, SEEDS_OF.level), "starter-alone", { census: "starter" }),
+];
+
+/** A grind waiter and a Hands waiter in each act's plain fights (LN644), on the pool's first `SEEDS_OF.wait` seeds. */
+const waits = (seeds: readonly Seed[]): Unit[] =>
+  first(seeds, SEEDS_OF.wait).flatMap((s) =>
+    WAITERS.flatMap((w) =>
+      ([1, 2, 3] as const).flatMap((a) => {
+        const fights = PLAIN_OF(a);
+        return fights.length === 0 ? [] : [{ kind: "wait", tag: "wait", seed: s.seed, waiter: w, act: a, fight: fights[s.at % fights.length]! } satisfies Unit];
+      }),
+    ),
   );
 
-/** A route's reading three ways: the starter (the base), the partner deck, the scaler alone; and its hands where asked. */
-const routeReads = (seeds: readonly Seed[], route: RouteName, hands: boolean, pool: PoolName = "dev"): Unit[] => [
-  ...deckReads(seeds, "starter", pool),
-  ...deckReads(seeds, route, pool),
-  ...deckReads(seeds, `${route}-alone`, pool),
-  ...(hands ? handReads(seeds, route) : []),
-];
+/** The 540 census's decks (LN512, LN646). */
+const census540 = (seeds: readonly Seed[]): Unit[] =>
+  CENSUS.flatMap((d) => runsOf(first(seeds, SEEDS_OF.census), `census:${d}`, { census: d }));
+
+/** Each deck plan's whole runs on the pool's first `SEEDS_OF.plan` seeds. */
+const plans = (seeds: readonly Seed[]): Unit[] => PLANS.flatMap((p) => runsOf(first(seeds, SEEDS_OF.plan), `plan:${p}`, { plan: p }));
+
+/** The bosses' fights by act, and the Last Park's, where the content holds them. */
+export const BOSS_OF: Readonly<Record<Act, string>> = Object.fromEntries(([1, 2, 3, 4] as const).map((a) => [a, FIGHT_KEYS.find((k) => FIGHTS[k]!.act === a && FIGHTS[k]!.tier === "boss") ?? ""])) as Record<Act, string>;
+/** Each act's plain fights. */
+export const PLAIN_OF = (act: number): readonly string[] => FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === act && FIGHTS[k]!.tier === "normal");
+
+const has = (c: PopCtx, key: string): boolean => key !== "" && c.cases.has(fight(key) as string);
 
 export type Population = {
   readonly about: string;
-  /** The units of the arm on the chunk's seeds; `confirm`, the same places in the confirm pool (fork quick-line). */
-  readonly units: (arm: string, seeds: readonly Seed[], confirm: readonly Seed[]) => Unit[];
+  /** The units of the arm on the chunk's seeds. */
+  readonly units: (c: PopCtx, seeds: readonly Seed[]) => Unit[];
 };
 
-/** Each fork's population, as forks.json words it, beside the arm's base runs. */
+/** Each fork's population, as forks.json words it, beside the arm's base runs and the starter-alone level; and `decks`, no fork's. */
 export const POPULATIONS: Readonly<Record<string, Population>> = {
-  "step-720": {
-    about: "the starter, the 720's partner deck and its 360 alone, each on the routes measure's fights (every hard fight and boss, foes and her health times its stress) on the pool's first 48 seeds; 48 random hands of a 360 and three cards that are no scaler, each on its first 12; whole runs",
-    units: (_arm, seeds) => [...routeReads(seeds, "seven-twenty", true), ...base(seeds)],
-  },
-  unwind: {
-    about: "whole runs, three acts",
-    units: (_arm, seeds) => base(seeds),
-  },
-  "letoff-when": {
-    about: "whole runs, three acts, under the weighed offer (the arm as it stands), take-everything and never",
-    units: (_arm, seeds) => [...base(seeds), ...runsOf(seeds, "offer-always", { offer: "always" }), ...runsOf(seeds, "offer-never", { offer: "never" })],
-  },
-  "gift-size": {
-    about: "whole runs, three acts, under the weighed offer with each plain fight after a let-off played again with the freed gifts dealt dead, and under never",
-    units: (_arm, seeds) => [...base(seeds, { dead: true }), ...runsOf(seeds, "offer-never", { offer: "never" })],
-  },
-  breath: {
-    about: "whole runs, three acts, under the weighed offer and under never",
-    units: (_arm, seeds) => [...base(seeds), ...runsOf(seeds, "offer-never", { offer: "never" })],
-  },
-  "ride-pays": {
-    about: "the starter in Act 1's plain fights from full health on the pool's first 40 seeds; whole runs with every turn's end also read against the matched neutral foes",
-    units: (_arm, seeds) => [
-      ...seeds.filter((s) => s.at < FIGHT_SEEDS).flatMap((s) => ACT1_PLAIN.map((f): Unit => ({ kind: "fight", tag: "starter-act1", deck: "starter", player: "reference", fight: f, seed: s.seed }))),
-      ...base(seeds, { neutral: true }),
-    ],
-  },
-  "quick-line": {
-    about: "the starter, the Quick Line's partner deck and its Roll Away alone on the routes measure's fights, on dev and confirm seeds; whole runs",
-    units: (_arm, seeds, confirm) => [...routeReads(seeds, "quick-line", false), ...routeReads(confirm, "quick-line", false, "confirm"), ...base(seeds)],
-  },
-  "draw-grows": {
-    about: "each route's deck at each act's size and five cards smaller, from full health in that act's fights (one a seed, in turn) on the pool's first 40 seeds; whole runs for the readings",
-    units: (_arm, seeds) => [
-      ...seeds.filter((s) => s.at < FIGHT_SEEDS).flatMap((s) =>
-        ROUTES.flatMap((route) =>
-          ([1, 2, 3] as const).flatMap((act) => {
-            const fights = ACT_FIGHTS(act);
-            const f = fights[s.at % fights.length]!;
-            return [
-              { kind: "fight", tag: "grown", deck: `${route}-act${act}`, player: "reference", fight: f, seed: s.seed } as const,
-              { kind: "fight", tag: "smaller", deck: `${route}-act${act}-less`, player: "reference", fight: f, seed: s.seed } as const,
-            ];
-          }),
-        ),
-      ),
+  bargain: {
+    about:
+      "whole runs by the reference player under the weighing, taking every offer and never; the power with no debt (each blessing's debt dropped as taken); the staller; the lookahead's rollouts in the weighing's place; each blessing forced alone from the start, offers refused after; each deck plan's kit placed free and clear at each act's boss and the Last Park",
+    units: (c, seeds) => [
       ...base(seeds),
+      ...runsOf(seeds, "offer-always", { offer: "always" }),
+      ...runsOf(seeds, "offer-never", { offer: "never" }),
+      ...runsOf(seeds, "unbound", { unbound: true }),
+      ...runsOf(first(seeds, SEEDS_OF.stall), "stall", { stall: true }),
+      ...runsOf(first(seeds, SEEDS_OF.lookahead), "lookahead", { player: "lookahead" }),
+      ...BLESSINGS.flatMap((b) => runsOf(first(seeds, SEEDS_OF.forced), `forced:${b}`, { forced: b, offer: "never" })),
+      ...first(seeds, SEEDS_OF.placed).flatMap((s) => PLANS.flatMap((p) => ([1, 2, 3, 4] as const).filter((a) => has(c, BOSS_OF[a])).map((a): Unit => ({ kind: "placed", tag: "placed", seed: s.seed, plan: p, act: a, fight: BOSS_OF[a] })))),
     ],
   },
-  "scout-twice": {
-    about: "the spin deck with none, one and two Scout the Spot, from full health in a hard fight or boss a seed (in turn); whole runs",
-    units: (_arm, seeds) => [
-      ...seeds.flatMap((s) => ([0, 1, 2] as const).map((n): Unit => ({ kind: "fight", tag: "scout", deck: `spin-scout-${n}`, player: "reference", fight: ROUTES_FIGHTS[s.at % ROUTES_FIGHTS.length]!, seed: s.seed }))),
-      ...base(seeds),
-    ],
-  },
-  offer: {
-    about: "whole runs, three acts, by the run policy's reference player and again by the lookahead (P4)",
-    units: (_arm, seeds) => [...base(seeds), ...runsOf(seeds, "lookahead", { player: "lookahead" })],
+  // No fork: which kind of deck wins, read on the game as it stands, with the waiters and the 540 census beside it.
+  decks: {
+    about:
+      "whole runs by each deck plan (a strict one-kind deck of each kind, one kind and a splash of each, an even mix); beside them, a grind waiter and a Hands waiter riding on for their first turns in each act's plain fights (LN644), and the 540 census: whole runs from the starter, the starter and one 540, the 540 at two spins, a dead card in its place and two 540s, each taking no card after (LN512, LN646)",
+    units: (_c, seeds) => [...base(seeds), ...plans(seeds), ...waits(seeds), ...census540(seeds)],
   },
 };
 
 // ---- playing the units ------------------------------------------------------------------------------------------------
 
-/** A fight's run seed: the pool's seed, the fight and the deck's size; never the arm or the player. */
-export const fightSeed = (seed: number, fightKey: string, deck: DeckName): number => mix(seed, mixString(fightKey), mixString(pairOf(deck)));
+/** A placed fight's or a wait's run seed: the pool's seed and the fight; never the arm or the player. */
+export const fightSeed = (seed: number, fightKey: string): number => mix(seed, mixString(fightKey));
 
-/** The seats a thread plays from: a player on the arm's game (under an offer, shaped, or neutral), each made when first asked for. */
+/** The game a unit plays: the arm's under its offer, with the census's dead card or the two-spin 540, or neutral. */
+type Way = "plain" | "neutral" | "dead" | "two-spins";
+const wayOf = (census: CensusDeck | undefined): Way => (census === "dead" ? "dead" : census === "540-two-spins" ? "two-spins" : "plain");
+
+/** The seats a thread plays from, each made when first asked for. */
 export class Seats {
   private readonly made = new Map<string, Seat>();
+  private readonly games = new Map<string, Game>();
   private readonly arm: Game;
   private readonly draft: DraftSpec | null;
   constructor(arm: Game, draft: DraftSpec | null) {
@@ -266,22 +392,47 @@ export class Seats {
     this.draft = draft;
   }
 
-  private game(offer: Offer | null, way: "plain" | "shaped" | "neutral"): Game {
-    const g = offerGame(this.arm, offer);
-    return way === "shaped" ? shaped(g, { masks: [], stress: ROUTE_SHAPE.stress }) : way === "neutral" ? neutralGame(g) : g;
+  game(offer: Offer | null, way: Way): Game {
+    const key = `${offer}|${way}`;
+    let g = this.games.get(key);
+    if (g === undefined) {
+      const o = offerGame(this.arm, offer);
+      g = way === "neutral" ? neutralGame(o) : way === "dead" ? withDead(o) : way === "two-spins" ? twoSpinGame(o) : o;
+      this.games.set(key, g);
+    }
+    return g;
   }
 
-  seat(player: PlayerName, offer: Offer | null = null, way: "plain" | "shaped" | "neutral" = "plain"): Seat {
-    const key = `${player}|${offer}|${way}`;
+  /** A seat: the player on the game; `draws`: "none" takes no card and removes none (the census), else the arm's drafter; `wrap`: a plan or the staller. */
+  seat(player: PlayerName, offer: Offer | null, way: Way, draws: "drafter" | "none", wrap: PlanName | "stall" | null): Seat {
+    const key = `${player}|${offer}|${way}|${draws}|${wrap}`;
     let s = this.made.get(key);
     if (s === undefined) {
       const game = this.game(offer, way);
-      // Fights in the routes measure's shape play no run: they draft nothing.
-      const bot: Bot = makeBot(game, specFor(player, way === "shaped" ? null : this.draft));
+      const spec = draws === "none" ? { ...specFor(player, { kind: "none" }), removesNone: true as const } : specFor(player, this.draft);
+      const made = makeBot(game, spec);
+      const inner = draws === "none" ? new NoCardBot(made) : made;
+      const bot = wrap === null ? inner : wrap === "stall" ? new StallBot(inner) : new PlanBot(game, inner, wrap);
       this.made.set(key, (s = { game, bot }));
     }
     return s;
   }
+}
+
+/** A new run with a blessing forced on it as if taken at Act 1's stash: its debt owed. */
+export function forcedStart(game: Game, runSeed: number, blessing: BlessingId): GameState {
+  const state = newRun(game, { seed: seedOf(runSeed), difficulty: "hard" });
+  const r = debtRunOf(state.run);
+  const god = blessingDef(blessing).god;
+  const id = r.nextId;
+  const next: DebtRun = {
+    ...r,
+    blessings: [...r.blessings, { id: blessing, god, act: 1, debt: id }],
+    owed: [...r.owed, { id, god, blessing, act: 1, from: "stash" }],
+    nextId: id + 1,
+  };
+  state.run.mech = { ...state.run.mech, [DEBT]: next as never };
+  return state;
 }
 
 const maxHpOf = (game: Game): number => game.content.economy.maxHp;
@@ -290,23 +441,36 @@ const maxHpOf = (game: Game): number => game.content.economy.maxHp;
 export function playUnit(seats: Seats, u: Unit): Played {
   switch (u.kind) {
     case "run": {
-      const seat = seats.seat(u.player, u.offer);
-      const plan: RunPlan = { dead: u.dead, neutral: u.neutral ? seats.seat(u.player, u.offer, "neutral") : null, difficulty: "hard" };
-      return playRun(seat, plan, u.seed, { tag: u.tag, player: u.player });
+      const offer = u.offer ?? null;
+      const way = wayOf(u.census);
+      const seat = seats.seat(u.player, offer, way, u.census === undefined ? "drafter" : "none", u.plan ?? (u.stall === true ? "stall" : null));
+      const plan: RunPlan = {
+        neutral: u.neutral === true ? seats.seat(u.player, offer, "neutral", "drafter", null) : null,
+        difficulty: "hard",
+        ...(u.unbound === true ? { unbound: true } : {}),
+        ...(u.census === undefined ? {} : { deck: CENSUS_ADDS[u.census] }),
+        plan: u.plan ?? null,
+      };
+      const from = u.forced === undefined ? undefined : forcedStart(seat.game, u.seed, u.forced);
+      return playRun(seat, plan, u.seed, { tag: u.tag, player: u.player }, from);
     }
-    case "fight": {
-      const seat = seats.seat(u.player);
-      const d = deckSpec(u.deck);
-      const hp = maxHpOf(seat.game);
-      const start = fightStart(seat.game, { caseId: fight(u.fight), deck: d.cards, parts: d.parts, gifts: d.gifts, hp, maxHp: hp, seed: fightSeed(u.seed, u.fight, u.deck) });
-      return playFight(seat, start, { tag: u.tag, deck: u.deck, player: u.player, seed: u.seed }).record;
+    case "placed": {
+      const seat = seats.seat("reference", null, "plain", "drafter", null);
+      const g = seat.game;
+      const hp = maxHpOf(g);
+      const start = fightStart(g, {
+        caseId: fight(u.fight), deck: kitDeck(g, u.plan, ACT_SIZE[u.act]), parts: kitParts(u.plan, u.act),
+        debt: freeAndClear(kitBlessings(u.plan, u.act), u.act), hp, maxHp: hp, seed: fightSeed(u.seed, u.fight),
+      });
+      return playFight(seat, start, { tag: "placed", deck: u.plan, player: "reference", seed: u.seed }).record;
     }
-    case "dummy": {
-      const seat = seats.seat("reference", null, "shaped");
-      const d = deckSpec(u.deck);
-      const hp = maxHpOf(seat.game) * ROUTE_SHAPE.stress;
-      const setup = { caseId: fight(u.fight), deck: [...d.cards, ...u.hand], parts: d.parts, gifts: d.gifts, hp, maxHp: hp, seed: mix(u.seed, mixString(u.fight)) };
-      return playDummy(seat, setup, ROUTE_SHAPE.late[1], { tag: u.tag, deck: u.deck, hand: u.hand, handNo: u.handNo, pool: u.pool, player: "reference", seed: u.seed, fight: u.fight });
+    case "wait": {
+      const seat = seats.seat("reference", null, "plain", "drafter", null);
+      const g = seat.game;
+      const hp = maxHpOf(g);
+      const plan = waiterPlan(u.waiter);
+      const start = fightStart(g, { caseId: fight(u.fight), deck: kitDeck(g, plan, ACT_SIZE[u.act]), parts: kitParts(plan, u.act), hp, maxHp: hp, seed: fightSeed(u.seed, u.fight) });
+      return playWait(seat, start, WAIT_TURNS, { tag: "wait", deck: plan, fight: u.fight, act: u.act, seed: u.seed });
     }
   }
 }
@@ -320,7 +484,7 @@ export function playUnits(arm: Game, draft: DraftSpec | null, units: readonly Un
 /** The records of a population, sorted by what each is. */
 export function sortRecords(units: readonly Unit[], played: readonly Played[]): Records {
   const of = <T>(kind: Unit["kind"]): T[] => played.filter((_, i) => units[i]!.kind === kind) as T[];
-  return { runs: of<RunRecord>("run"), fights: of<FightRecord>("fight"), dummies: of<DummyRecord>("dummy") };
+  return { runs: of<RunRecord>("run"), fights: of<FightRecord>("placed"), waits: of<WaitRecord>("wait") };
 }
 
 export function lookup(forkId: string, armName: string): { fork: ForkDef; arm: Arm; pop: Population } {
@@ -331,15 +495,19 @@ export function lookup(forkId: string, armName: string): { fork: ForkDef; arm: A
   return { fork, arm, pop };
 }
 
+/** What a population is built from for an arm's game. */
+export const popCtx = (arm: string, game: Game): PopCtx => ({ arm, cases: new Set(Object.keys(game.content.cases)) });
+
 /** The chunk's seeds of a pool, each with its place in it. */
 export const seedsAt = (pool: PoolName, from: number, to: number): Seed[] => seedsOf(pool, to - from, from).map((seed, i) => ({ seed, at: from + i }));
 
+/** A thread's work: the fork and arm it plays (each thread loads the pack and applies the arm itself), its drafter and units. */
 type Job = { readonly fork: string; readonly arm: string; readonly draft: DraftSpec | null; readonly units: readonly Unit[] };
 
 /**
- * The units dealt to `k` threads in turn (unit i to thread i mod k), so a population whose costly units come last (fork
- * offer's lookahead runs, twelve times a reference run) is spread over every thread; `gather` puts the records back in
- * the units' order.
+ * The units dealt to `k` threads in turn (unit i to thread i mod k), so a population whose costly units come together
+ * (the lookahead's runs, about ten times a reference run) is spread over every thread; `gather` puts the records back
+ * in the units' order.
  */
 export const dealt = <T>(units: readonly T[], k: number): T[][] => Array.from({ length: k }, (_, t) => units.filter((_, i) => i % k === t));
 export function gather<T>(parts: readonly (readonly T[])[], n: number): T[] {
@@ -355,7 +523,7 @@ async function playAll(game: Game, job: Job, threads: number): Promise<Played[]>
     dealt(job.units, k).map(
       (units) =>
         new Promise<Played[]>((ok, no) => {
-          const w = new Worker(new URL(import.meta.url), { workerData: { onlySkatingForks: { ...job, units } satisfies Job } });
+          const w = new Worker(new URL(import.meta.url), { workerData: { forkThread: { ...job, units } satisfies Job } });
           w.once("message", (m: Played[]) => ok(m));
           w.once("error", no);
           w.once("exit", (code) => (code === 0 ? undefined : no(new Error(`a fork thread exited ${code}`))));
@@ -370,17 +538,24 @@ export type ForkResult = {
   readonly arm: string;
   readonly seeds: { readonly pool: PoolName; readonly from: number; readonly to: number };
   /** Units played, by kind. */
-  readonly n: { readonly runs: number; readonly fights: number; readonly dummies: number };
+  readonly n: { readonly runs: number; readonly fights: number; readonly waits: number };
   readonly population: string;
-  /** Who drafted the whole runs: the selective drafter's table, or the run policy. */
+  /** Who played, and who drafted the whole runs: the selective drafter's table, or the run policy. */
+  readonly players: Readonly<Record<PlayerName, string>>;
   readonly drafter: string;
-  /** The fork's measure, LN315's five readings and T5's rows on the arm's base runs (measures.ts `measuresOf`). */
+  /** The fork's measure, LN315's five readings, T5's rows and the starter-alone level (measures.ts `measuresOf`). */
   readonly measures: ReturnType<typeof measuresOf>;
   readonly seconds: number;
 };
 
-/** The measure's windows and line, read from the harness at run time; the 720's half turns from the game's tuning. */
-export const measureCtx = (game: Game): MeasureCtx => ({ windows: { early: ROUTE_SHAPE.early, late: ROUTE_SHAPE.late }, line: TARGETS["routes.line"].value, halvesFor: debtTuning(game).weigh.halvesFor });
+/** What the measures read beside the records: the feats (mechanics/feats.ts), the run's blessings, and the safe wait's turns and cost from the harness at run time. */
+export const measureCtx = (game: Game): MeasureCtx => ({
+  featOn: (bar, act) => featsOn(bar, act).length > 0,
+  perRun: debtTuning(game).perRun,
+  waitTurns: WAIT_TURNS,
+  waitAt: LIMITS["wait.turns"].value,
+  waitCost: TARGETS["wait.cost"].value as number,
+});
 
 /** One chunk: the arm of the fork on seeds [from, to) of the pool, on `threads` threads. */
 export async function runChunk(forkId: string, armName: string, pool: PoolName, from: number, to: number, threads: number, lift: string | null): Promise<ForkResult> {
@@ -388,14 +563,15 @@ export async function runChunk(forkId: string, armName: string, pool: PoolName, 
   const { fork, arm, pop } = lookup(forkId, armName);
   const game = armGame(fork, arm, await loadPack());
   const draft: DraftSpec | null = lift === null ? null : { kind: "lift", table: lift, anyContent: true };
-  const units = pop.units(arm.name, seedsAt(pool, from, to), seedsAt("confirm", from, to));
+  const units = pop.units(popCtx(arm.name, game), seedsAt(pool, from, to));
   const records = sortRecords(units, await playAll(game, { fork: fork.id, arm: arm.name, draft, units }, threads));
   return {
     fork: fork.id,
     arm: arm.name,
     seeds: { pool, from, to },
-    n: { runs: records.runs.length, fights: records.fights.length, dummies: records.dummies.length },
+    n: { runs: records.runs.length, fights: records.fights.length, waits: records.waits.length },
     population: pop.about,
+    players: { reference: playerFlags("reference").join(" "), lookahead: playerFlags("lookahead").join(" ") },
     drafter: lift === null ? "the reference player's run policy (no census lift table found)" : `the selective drafter on ${lift}`,
     measures: measuresOf(fork.id, records, measureCtx(game)),
     seconds: Math.round((Date.now() - t0) / 100) / 10,
@@ -434,8 +610,9 @@ export async function main(argv: readonly string[]): Promise<number> {
   return 0;
 }
 
-if (!isMainThread && (workerData as { onlySkatingForks?: Job } | null)?.onlySkatingForks !== undefined) {
-  const job = (workerData as { onlySkatingForks: Job }).onlySkatingForks;
+// LN557: a thread's work is named for what it is, never by the game's title.
+if (!isMainThread && (workerData as { forkThread?: Job } | null)?.forkThread !== undefined) {
+  const job = (workerData as { forkThread: Job }).forkThread;
   const { fork, arm } = lookup(job.fork, job.arm);
   const pack = await loadPack();
   parentPort!.postMessage(playUnits(armGame(fork, arm, pack), job.draft, job.units));

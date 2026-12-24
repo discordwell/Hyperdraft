@@ -12,6 +12,7 @@ import type { Action, CardId, CaseId, Game, GameState, LegalAction, RelicId } fr
 import { cardId, createLog, encSim, faceOf, legalActions, payloadForecast, payloadsOf, step } from "@yard/core";
 import type { EncounterSetup, Rand } from "./bot.ts";
 import { encounterState, rand } from "./bot.ts";
+import { listsMoves, nothingDone } from "./moves.ts";
 
 export type DeckEntry = { readonly card: CardId; readonly upgraded: boolean };
 
@@ -88,6 +89,9 @@ export function probeDefaults(game: Game): ProbeOptions {
   return { tries: 6, stopAt: 60, turns: 3, fillers: [], caseId: probeCase(game), baseSeed: 1 };
 }
 
+/** Acts the loop-seeking policy does in one turn. */
+const LOOP_ACTS = 40;
+
 /** The loop-seeking policy: answer choices so the held cards go first, play the cheapest playable card, else end the turn spending nothing. */
 function loopPolicy(game: Game, state: GameState, legal: readonly LegalAction[], held: (uid: number) => boolean, r: Rand): LegalAction {
   if (state.screen.screen !== "encounter") throw new Error("not in an encounter");
@@ -107,10 +111,14 @@ function loopPolicy(game: Game, state: GameState, legal: readonly LegalAction[],
     const pool = r.chance(0.8) ? plays.filter((l) => cost(l) === cheapest) : plays;
     return pool[r.below(pool.length)]!;
   }
+  // Out of plays, a module's acts: one may bring a card back or pay for another. An act that changes nothing can be done
+  // for ever and is no loop of cards, so a turn does only so many.
+  const acts = (enc.turnState.acts ?? 0) < LOOP_ACTS && listsMoves(game) ? legal.filter((l) => l.action.t === "mech") : [];
+  if (acts.length > 0) return acts[r.below(acts.length)]!;
   // A game whose turn is laid in its end (the defining module grows its payloads; ask delve A1-loops-blind: every card
   // of the second game is laid in its Work, so this policy laid nothing and read 0 loops by construction): the largest
   // payload the module grows, each card laid that can be. Read only where the turn began with nothing to play.
-  const laid = enc.turnState.played === 0 ? layAll(game, state) : null;
+  const laid = nothingDone(enc) ? layAll(game, state) : null;
   if (laid !== null) return { key: "", action: laid } as LegalAction;
   // A game whose turn ends only on a payload of its own (the third game's cage: press, or hold the door; its A3 found the
   // probe threw here on every deck): the first end it lists, as a plain end of the turn.

@@ -228,8 +228,11 @@ class HearthPort:
         card = next(c for c in s.hand if c.id == m.src)
         name = self._held(s, card) if self.person else card.d.name
         if kind == "burn":
-            return self._burned(name, card) + (f", Ember{on}" if on else "")
+            none = card.d.ember_may if not on and card.d.ember_target and g.targets(card.d.ember_target, g.active) else ""
+            return self._burned(name, card) + (f", Ember{on}" if on else f": {none.lower()}" if none else "")
         option = f": {card.d.options[m.option].text.replace('{', '').replace('}', '')}" if m.option >= 0 else ""
+        if card.d.may and not on and g.targets(card.d.target, g.active, card.d.target_if):
+            on = f": {card.d.may.lower()}"
         return f"Play {name}{option}{on}"
 
     def _burned(self, name: str, card: Card) -> str:

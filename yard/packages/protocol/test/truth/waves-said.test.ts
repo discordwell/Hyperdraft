@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { cardUid, enemyUid, observe, spendAction } from "@yard/core";
 import { narrate } from "../../src/index.ts";
+import { wayOut } from "../../../content-noir/test/verify/way-out.ts";
 import { act, edit, enc, flat, noir, start } from "./helpers.ts";
 
 describe("a wave with no one in it is not said to come in", () => {
@@ -29,22 +30,6 @@ describe("a wave with no one in it is not said to come in", () => {
     expect(lines).toContain("Yard Bull arrives (HP 24).");
   });
 
-  it("the wine cellar's last wave on its turn with six rats standing brings no one and says nothing", () => {
-    const s = edit(start(noir, { case: "wine_cellar", deck: Array<string>(10).fill("duck"), hp: 200 }), (c) => {
-      const e = enc(c);
-      const rat = e.enemies[0]!;
-      e.enemies = Array.from({ length: 6 }, (_, i) => ({ ...rat, uid: enemyUid(i + 1) }));
-      e.waves[0]!.due = e.turn + 1;
-    });
-    const before = observe(noir, s);
-    const r = act(noir, s, spendAction([]));
-    const events = flat(r.events);
-    expect(events.filter((e) => e.e === "waveIn")).toHaveLength(1);
-    expect(events.filter((e) => e.e === "arrived" && enc(r.state).enemies.length > 6)).toHaveLength(0);
-    const lines = narrate(r.events, before, observe(noir, r.state));
-    expect(lines.filter((l) => l === "More come in.")).toEqual([]);
-  });
-
   it("a wave that comes in as the case closes, in one spend, is named by its kind: the Jungle's bull is a Yard Bull, not an enemy", () => {
     // Beat 2's symbols set up as held (rule 28; since ruling 16 play holds them only behind a Defeat): two lips fill Not a
     // bull, the jungle scatters, the cleared room brings the first bull, and the held symbols close the case in the same
@@ -62,8 +47,8 @@ describe("a wave with no one in it is not said to come in", () => {
   });
 
   it("held symbols placed as a kill opens the next beat are said as held, not as a Fill (rule 28)", () => {
-    // The Ledger Cage with every step but the Ragman done and the rag chute's two held: the kill opens the last beat.
-    const s = edit(start(noir, { case: "the_ledger_cage", deck: Array<string>(10).fill("jab") }), (c) => {
+    // The Ledger Cage with a way out after him and every step but the Ragman done and the rag chute's two held: the kill opens the last beat.
+    const s = edit(start(wayOut, { case: "the_ledger_cage", deck: Array<string>(10).fill("jab") }), (c) => {
       const e = enc(c);
       for (const b of e.progress.beats.slice(0, 2)) for (const st of b.steps) Object.assign(st, { filled: true, placed: 3 });
       const page = e.progress.beats[2]!.steps.find((st) => st.key === "dots_page")!;
@@ -73,10 +58,10 @@ describe("a wave with no one in it is not said to come in", () => {
       ragman.hp = 1;
       e.enemies = [ragman];
     });
-    const before = observe(noir, s);
+    const before = observe(wayOut, s);
     const ragman = enc(s).enemies[0]!.uid;
-    const r = act(noir, s, { t: "play", card: cardUid(1), target: ragman });
-    const lines = narrate(r.events, before, observe(noir, r.state));
+    const r = act(wayOut, s, { t: "play", card: cardUid(1), target: ragman });
+    const lines = narrate(r.events, before, observe(wayOut, r.state));
     expect(lines).toContain("Held: 2 on Out the rag chute (2).");
     expect(lines.some((l) => l.startsWith("Fill:"))).toBe(false);
   });

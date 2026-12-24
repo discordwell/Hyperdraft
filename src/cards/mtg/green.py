@@ -2,10 +2,10 @@
 
 from src.cards.card_factories import make_artifact_creature, make_planeswalker, make_sorcery
 from src.cards.interceptor_helpers import (
-    basic_land_filter, left_battlefield, make_activated_ability, make_additional_land_play, make_as_enters,
+    aimed, basic_land_filter, left_battlefield, make_activated_ability, make_additional_land_play, make_as_enters,
     make_attack_trigger, make_cost_reduction, make_emblem_setup, make_etb_trigger, make_keyword_grant,
-    make_leaves_battlefield_trigger, make_static_pt_boost, make_warp_setup, mana_value, open_library_search,
-    resolving, target_ids,
+    make_leaves_battlefield_trigger, make_static_pt_boost, make_warp_setup, mana_value, map_token,
+    open_library_search, resolving, target_ids,
 )
 from src.engine import (
     CardType, Color, Event, EventType, GameObject, GameState, get_power, get_toughness, has_ability, Interceptor,
@@ -16,7 +16,8 @@ from src.engine.bending import earthbend, make_earthbend_etb_trigger
 from src.engine.mana import ManaType
 from src.engine.pending_choice_helpers import create_choice_and_resolve
 from src.engine.planeswalker import make_loyalty_ability, make_planeswalker_setup
-from src.engine.queries import has_ability, is_creature
+from src.engine.queries import get_subtypes, has_ability, is_creature
+from src.engine.steady import kept
 from src.engine.targeting import target_creature, TargetFilter, TargetingSystem, TargetRequirement
 from src.engine.turn_state import _get_rng
 from .shared import caster_and_spell, on_battlefield
@@ -31,14 +32,11 @@ def analyze_the_pollen_resolve(targets: list, state: GameState) -> list[Event]:
     caster_id, spell_id = caster_and_spell(state, "Analyze the Pollen")
     spell = state.objects.get(spell_id)
     if spell is not None and getattr(spell.state, 'evidence_collected', False):
-        search = {'filter': 'creature_or_land'}
+        found, wanted = (lambda o, st: bool({CardType.CREATURE, CardType.LAND} & o.characteristics.types)), "creature or land"
     else:
-        search = {'card_type': CardType.LAND, 'basic_only': True}
-    return [Event(
-        type=EventType.SEARCH_LIBRARY,
-        payload={'player': caster_id, 'destination': 'hand', 'reveal': True, **search},
-        source=spell_id,
-    )]
+        found, wanted = basic_land_filter(), "basic land"
+    return open_library_search(state, caster_id, spell_id, filter_fn=found, destination='hand', reveal=True,
+                               prompt=f"Analyze the Pollen: search for a {wanted} card")
 
 
 ANALYZE_THE_POLLEN = make_sorcery(
@@ -124,7 +122,7 @@ def bristly_bill_spine_sower_setup(obj: GameObject, state: GameState) -> list[In
 
     register_activated_ability(obj, cost="{3}{G}{G}", effect_fn=double,
                                description="{3}{G}{G}: Double the number of +1/+1 counters on each creature you control.")
-    return [make_etb_trigger(obj, land_etb_effect, land_etb_filter)]
+    return [aimed(make_etb_trigger(obj, land_etb_effect, land_etb_filter))]
 
 
 BRISTLY_BILL_SPINE_SOWER = make_creature(
@@ -229,13 +227,19 @@ EARTHBENDER_ASCENSION = make_enchantment(
 )
 
 
+def _lands_of(st: GameState, player_id: str) -> int:
+    table = (st.objects[i] for i in st.zones['battlefield'].objects)
+    return sum(1 for o in table if o.controller == player_id and CardType.LAND in o.characteristics.types)
+
+
 def fecund_greenshell_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """With ten or more lands, your creatures get +2/+2. When it or another
     creature of yours with toughness greater than its power enters: the top
     card of your library goes onto the battlefield tapped if it is a land you
     choose to put there, else into your hand."""
     def etb_filter(event: Event, state: GameState, source: GameObject) -> bool:
-        if event.type != EventType.ZONE_CHANGE:
+        # A token enters by OBJECT_CREATED, a card by ZONE_CHANGE.
+        if event.type not in (EventType.ZONE_CHANGE, EventType.OBJECT_CREATED):
             return False
         if event.payload.get('to_zone_type') != ZoneType.BATTLEFIELD:
             return False
@@ -273,8 +277,8 @@ def fecund_greenshell_setup(obj: GameObject, state: GameState) -> list[Intercept
 
         return create_choice_and_resolve(
             st, choice_type="shockland", player_id=obj.controller,
-            prompt=f"Fecund Greenshell: put {top.name} onto the battlefield tapped? (No: into your hand)",
-            options=[True, False], source_id=obj.id, handler=chosen, heuristic_pick=[True],
+            prompt=f"Fecund Greenshell: where does {top.name} go?",
+            options=[True, False], says=("Onto the battlefield, tapped", "Into your hand"), source_id=obj.id, handler=chosen, heuristic_pick=[True],
         )
 
     def ten_lands(target: GameObject, st: GameState) -> bool:
@@ -282,8 +286,7 @@ def fecund_greenshell_setup(obj: GameObject, state: GameState) -> list[Intercept
             return False
         if not is_creature(target, st):
             return False
-        return sum(1 for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD
-                   and o.controller == obj.controller and CardType.LAND in o.characteristics.types) >= 10
+        return kept(st, ("lands of", obj.controller), _lands_of, st, obj.controller) >= 10
 
     return [make_etb_trigger(obj, look, etb_filter)] + make_static_pt_boost(obj, 2, 2, ten_lands)
 
@@ -523,7 +526,7 @@ def mightform_harmonizer_setup(obj: GameObject, state: GameState) -> list[Interc
             options=[{"id": o.id, "label": o.name, "name": o.name} for o in legal],
             source_id=obj.id, handler=double, heuristic_pick=[strongest.id],
         )
-    return [make_etb_trigger(obj, landfall_effect, filter_fn=landfall_filter)]
+    return [aimed(make_etb_trigger(obj, landfall_effect, filter_fn=landfall_filter))]
 
 
 MIGHTFORM_HARMONIZER = make_creature(
@@ -611,7 +614,7 @@ def _treefolk_token_event(source: GameObject) -> Event:
     return Event(
         type=EventType.OBJECT_CREATED,
         payload={
-            'name': 'Treefolk Token', 'controller': source.controller,
+            'name': 'Treefolk', 'controller': source.controller,
             'power': 3, 'toughness': 4,
             'types': [CardType.CREATURE], 'subtypes': ['Treefolk'],
             'colors': [Color.GREEN], 'keywords': ['reach'],
@@ -643,7 +646,7 @@ def sapling_nursery_setup(obj: GameObject, state: GameState) -> list[Interceptor
                       source=o.id)
                 for p in st.objects.values()
                 if p.zone == ZoneType.BATTLEFIELD and p.controller == o.controller
-                and ({'Treefolk', 'Forest'} & set(p.characteristics.subtypes))]
+                and ({'Treefolk', 'Forest'} & get_subtypes(p, st))]
 
     register_activated_ability(
         obj, cost="{1}{G}, Exile this enchantment", effect_fn=harden,
@@ -704,17 +707,7 @@ SAZHS_CHOCOBO = make_creature(
 def sentinel_of_the_nameless_city_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Whenever this creature enters or attacks, create a Map token."""
     def create_map(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.OBJECT_CREATED,
-            payload={
-                'name': 'Map Token',
-                'controller': obj.controller,
-                'types': [CardType.ARTIFACT],
-                'subtypes': ['Map'],
-                'colors': []
-            },
-            source=obj.id
-        )]
+        return [map_token(obj.controller, obj.id)]
     return [
         make_etb_trigger(obj, create_map),
         make_attack_trigger(obj, create_map)
@@ -766,7 +759,7 @@ def vivien_reid_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
             st, choice_type="target", player_id=o.controller,
             prompt="Vivien Reid: you may put a creature or land card into your hand (the rest go to the bottom)",
             options=[{"id": oid, "label": st.objects[oid].name, "name": st.objects[oid].name} for oid in revealable],
-            source_id=o.id, min_choices=0, max_choices=1, handler=chosen, heuristic_pick=[best],
+            source_id=o.id, min_choices=0, max_choices=1, handler=chosen, heuristic_pick=[best], none="All to the bottom",
         )
 
     def minus_three(o: GameObject, st: GameState, targets) -> list[Event]:

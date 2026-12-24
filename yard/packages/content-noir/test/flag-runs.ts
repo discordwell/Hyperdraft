@@ -18,8 +18,8 @@
 // judged apart from the search: each read is live, and each write is read when
 // some case reads its flag.
 
-import type { CaseDef, CaseId, Condition, Content, Effect, FlagId, LeadDef, LeadId, PatternSwap } from "@yard/core";
-import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "@yard/core";
+import type { ActDef, BossDef, CaseDef, CaseId, Condition, Content, Effect, FlagId, LeadDef, LeadId, PatternSwap } from "@yard/core";
+import { bossesOf, caseEffects, caseSlots, caseSteps, casesOfBoss, enemiesOfCase, lateCasesOf, midpointsOf, opsIn } from "@yard/core";
 
 /** Where a read or a write is, as the lint names it. */
 type Site = string;
@@ -171,9 +171,9 @@ export function flagRuns(content: Content): FlagRuns {
   // Cases and leads that matter: those touching flags, the targets of consequence leads, and what leads to them.
   const touches = (c: CaseDef) => readsOf.get(c.id)!.size > 0 || caseEffects(c).some(effectWritesAny) || flagsOf.get(c.id)!.maybe.some((m) => effectWritesAny(m.effect));
   const relevant = new Set<CaseId>(cases.filter((c) => touches(c) || consequences.some((l) => routeCases(l).includes(c.id))).map((c) => c.id));
-  for (const act of content.acts) relevant.add(routeCases(content.leads[act.midpoint]!)[0]!);
+  for (const act of content.acts) for (const l of midpointsOf(act)) relevant.add(routeCases(content.leads[l]!)[0]!);
   // Rule 107 (Her Mark 4b): an act's late case, day 11, is played in every run that reaches it.
-  for (const act of content.acts) if (act.lateCase !== undefined) relevant.add(act.lateCase);
+  for (const act of content.acts) for (const c of lateCasesOf(act)) relevant.add(c);
   for (let grew = true; grew; ) {
     grew = false;
     for (const c of cases) {
@@ -193,12 +193,47 @@ export function flagRuns(content: Content): FlagRuns {
 
   /** The run layer's flagStillRead: a playable case of this act on the board, this act's boss, or a later act reads it. */
   const stillRead = (s: State, flag: FlagId): boolean =>
-    content.acts.some((act) => act.act >= s.act && (act.boss.variants.some((v) => flagConditions(v.when).includes(flag)) || [...act.boss.variants.map((v) => v.case), act.boss.fallback, ...(act.lateCase === undefined ? [] : [act.lateCase])].some((c) => readsOf.get(c)!.has(flag)))) ||
+    content.acts.some((act) => act.act >= s.act && (bossesOf(act).some((b) => b.variants.some((v) => flagConditions(v.when).includes(flag))) || [...bossesOf(act).flatMap(casesOfBoss), ...lateCasesOf(act)].some((c) => readsOf.get(c)!.has(flag)))) ||
     cases.some((c) => c.tier !== "boss" && (c.act > s.act || (c.act === s.act && s.phase === "board" && playable(s, c.id))) && readsOf.get(c.id)!.has(flag));
 
   const key = (s: State) => `${s.act}/${s.phase}/${[...s.flags].sort().join(",")}/${[...s.closed].sort().join(",")}/${[...s.used].sort().join(",")}`;
   const plays = (s: State, c: CaseId, next: (flags: ReadonlySet<FlagId>, closed: ReadonlySet<CaseId>) => State | null, boss: string | null = null): Step[] =>
     playCase(c, flagsOf.get(c)!, s.flags).map((p) => ({ next: next(p.flags, new Set([...s.closed, c])), reads: p.reads, writes: p.writes, boss }));
+
+  /** Every way one of the act's bosses can go from here (a run is dealt one of them). */
+  const playBoss = (s: State, act: ActDef, boss: BossDef, nextAct: ActDef | undefined): Step[] => {
+    const reads: Staged[] = [];
+    // Rule 193 (Her Mark 4c): the last boss's form is the kit's, which flags do not decide, so each form the kit can
+    // make is played; a form flags choose (Acts 1 and 2) is the one. Before the house the model read a piece condition
+    // as false and reached only its fallback.
+    const chosen: CaseId[] = [];
+    for (const v of boss.variants) {
+      for (const flag of flagConditions(v.when)) if (s.flags.has(flag)) reads.push({ flag, site: `act ${act.act} boss variant ${v.case}`, stage: 0 });
+      if (!v.when.every((c) => c.cond !== "flag" || s.flags.has(c.flag) === c.set)) continue;
+      chosen.push(v.case);
+      if (v.when.every((c) => c.cond === "flag")) break;
+    }
+    if (chosen.length === 0) chosen.push(boss.fallback);
+    const after = (flags: ReadonlySet<FlagId>): State | null => (nextAct === undefined ? null : { act: nextAct.act, phase: "open", flags, closed: new Set(), used: new Set() });
+    // The last act's ending (ActDef.ending, run-whole.md R9) reads its flags as the boss case closes, and so does every
+    // act's closing cutscene (rule 186): Act 2's dawn shows Walt with walt_home (story v2 C4). Before C4 no closing read
+    // a flag, so the model left closings out and called Say Nell's name's walt_home a write nothing reads.
+    const ending = nextAct === undefined ? endingFlags(act) : [];
+    const closing = closingFlags(act);
+    return chosen.flatMap((form) =>
+      playCase(form, flagsOf.get(form)!, s.flags).map((p) => ({
+        next: after(p.flags),
+        reads: [
+          ...reads,
+          ...p.reads,
+          ...ending.filter((flag) => p.flags.has(flag)).map((flag): Staged => ({ flag, site: `act ${act.act} ending`, stage: 2 })),
+          ...closing.filter((flag) => p.flags.has(flag)).map((flag): Staged => ({ flag, site: `act ${act.act} closing`, stage: 2 })),
+        ],
+        writes: p.writes,
+        boss: `act ${act.act} boss ${form}`,
+      })),
+    );
+  };
 
   const steps = (s: State): Step[] => {
     const act = content.acts.find((a) => a.act === s.act)!;
@@ -213,45 +248,13 @@ export function flagRuns(content: Content): FlagRuns {
     // Rule 107: day 11's late case (Act 2's Last Rally), between the board and the boss. Before Her Mark 4b no act had one,
     // and the model played none: the Rally's lapel_lamp was a write no run reached, and the Ball's read of it dead.
     if (s.phase === "late") {
-      const late = act.lateCase!;
-      return plays(s, late, (flags, closed) => ({ ...s, phase: "boss", flags, closed }));
+      return lateCasesOf(act).flatMap((late) => plays(s, late, (flags, closed) => ({ ...s, phase: "boss", flags, closed })));
     }
     if (s.phase === "boss") {
-      const reads: Staged[] = [];
-      // Rule 193 (Her Mark 4c): the last boss's form is the kit's, which flags do not decide, so each form the kit can
-      // make is played; a form flags choose (Acts 1 and 2) is the one. Before the house the model read a piece condition
-      // as false and reached only its fallback.
-      const chosen: CaseId[] = [];
-      for (const v of act.boss.variants) {
-        for (const flag of flagConditions(v.when)) if (s.flags.has(flag)) reads.push({ flag, site: `act ${act.act} boss variant ${v.case}`, stage: 0 });
-        if (!v.when.every((c) => c.cond !== "flag" || s.flags.has(c.flag) === c.set)) continue;
-        chosen.push(v.case);
-        if (v.when.every((c) => c.cond === "flag")) break;
-      }
-      if (chosen.length === 0) chosen.push(act.boss.fallback);
-      const after = (flags: ReadonlySet<FlagId>): State | null => (nextAct === undefined ? null : { act: nextAct.act, phase: "open", flags, closed: new Set(), used: new Set() });
-      // The last act's ending (ActDef.ending, run-whole.md R9) reads its flags as the boss case closes, and so does every
-      // act's closing cutscene (rule 186): Act 2's dawn shows Walt with walt_home (story v2 C4). Before C4 no closing read
-      // a flag, so the model left closings out and called Say Nell's name's walt_home a write nothing reads.
-      const ending = nextAct === undefined ? endingFlags(act) : [];
-      const closing = closingFlags(act);
-      return chosen.flatMap((form) =>
-        playCase(form, flagsOf.get(form)!, s.flags).map((p) => ({
-          next: after(p.flags),
-          reads: [
-            ...reads,
-            ...p.reads,
-            ...ending.filter((flag) => p.flags.has(flag)).map((flag): Staged => ({ flag, site: `act ${act.act} ending`, stage: 2 })),
-            ...closing.filter((flag) => p.flags.has(flag)).map((flag): Staged => ({ flag, site: `act ${act.act} closing`, stage: 2 })),
-          ],
-          writes: p.writes,
-          boss: `act ${act.act} boss ${form}`,
-        })),
-      );
+      return bossesOf(act).flatMap((b) => playBoss(s, act, b, nextAct));
     }
     const out: Step[] = [];
-    const midpoint = routeCases(content.leads[act.midpoint]!)[0]!;
-    if (s.closed.has(midpoint)) out.push({ next: { ...s, phase: act.lateCase === undefined ? "boss" : "late" }, reads: [], writes: [], boss: null });
+    if (midpointsOf(act).some((l) => s.closed.has(routeCases(content.leads[l]!)[0]!))) out.push({ next: { ...s, phase: act.lateCase === undefined ? "boss" : "late" }, reads: [], writes: [], boss: null });
     for (const l of boardLeads(s.act)) {
       if (!open(s, l)) continue;
       const used = l.kind === "street" ? s.used : new Set([...s.used, l.id]);
@@ -269,7 +272,7 @@ export function flagRuns(content: Content): FlagRuns {
   const reads = new Map<string, boolean>();
   const writes = new Map<string, boolean>();
   const bosses = new Map<string, boolean>();
-  for (const act of content.acts) for (const c of [...act.boss.variants.map((v) => v.case), act.boss.fallback]) bosses.set(`act ${act.act} boss ${c}`, false);
+  for (const act of content.acts) for (const c of bossesOf(act).flatMap(casesOfBoss)) bosses.set(`act ${act.act} boss ${c}`, false);
   for (const c of cases) {
     const f = flagsOf.get(c.id)!;
     for (const r of f.starts) reads.set(at(r), false);
@@ -281,7 +284,7 @@ export function flagRuns(content: Content): FlagRuns {
     for (const op of opsIn(c.onClose)) if (op.op === "setFlag") writes.set(at({ flag: op.flag, site: `case ${c.id} onClose` }), false);
   }
   for (const l of consequences) if (l.cold.cold === "consequence") writes.set(at({ flag: l.cold.flag, site: `lead ${l.id} cold` }), false);
-  for (const act of content.acts) for (const v of act.boss.variants) for (const flag of flagConditions(v.when)) reads.set(at({ flag, site: `act ${act.act} boss variant ${v.case}` }), false);
+  for (const act of content.acts) for (const v of bossesOf(act).flatMap((b) => b.variants)) for (const flag of flagConditions(v.when)) reads.set(at({ flag, site: `act ${act.act} boss variant ${v.case}` }), false);
   for (const flag of endingFlags(content.acts[content.acts.length - 1]!)) reads.set(at({ flag, site: `act ${content.acts[content.acts.length - 1]!.act} ending` }), false);
   for (const act of content.acts) for (const flag of carriedFlags(act)) reads.set(at({ flag, site: `act ${act.act} carried` }), false);
 

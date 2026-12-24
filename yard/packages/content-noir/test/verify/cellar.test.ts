@@ -6,9 +6,24 @@
 // a lens that once filled the bottle now leaves it at 1 of 3.
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "@yard/core";
+import type { CaseDef, CaseId, EnemyDef, EnemyId, Game, GameState } from "@yard/core";
 import { cardUid, observe, scryShown, spendAction } from "@yard/core";
-import { act, caseShape, enc, end, flatEvents, noir, play, start } from "./helpers.ts";
+import { wave } from "../../src/dsl.ts";
+import { act, caseShape, enc, end, flatEvents, noir as atOnce, play, start } from "./helpers.ts";
+
+/**
+ * The bible's own cellar, its rats alone, biting for 2, with three more of them on turn 5, so its sums by hand hold
+ * whatever the game's cellar does (act1-fights.test.ts plays that one, with its candle).
+ */
+const noir: Game = (() => {
+  const rat = atOnce.content.enemies["sewer_rat" as EnemyId]!;
+  const [bite] = rat.pattern.actions;
+  const pattern = { ...rat.pattern, actions: [{ ...bite, effect: [{ op: "attack", amount: 2, times: 1 }] }] } as EnemyDef["pattern"];
+  const { mech: _candle, ...room } = atOnce.content.cases["wine_cellar" as CaseId]!;
+  const rats = room.enemies.filter((e) => "enemy" in e && e.enemy === rat.id) as unknown as Parameters<typeof wave>[0];
+  const cellar: CaseDef = { ...room, enemies: rats, waves: [wave(rats, 5)] };
+  return { ...atOnce, content: { ...atOnce.content, cases: { ...atOnce.content.cases, [cellar.id]: cellar }, enemies: { ...atOnce.content.enemies, [rat.id]: { ...rat, pattern } } } };
+})();
 
 // Deck order is the stated shuffle 1, so uids are: JabA 1, DuckA 2, RoughUp 3,
 // Snoop 4, Shot 5, DuckB 6, CaseFile 7, JabB 8, Gumshoe 9, SweetTalk 10.
@@ -22,8 +37,6 @@ function cellar(stated = true): GameState {
     deck: DECK,
     // Shuffle 2, at turn 3: Snoop DuckA DuckB JabA RoughUp Shot CaseFile Gumshoe SweetTalk JabB (0-based deck indices).
     shuffles: [[Snoop - 1, DuckA - 1, DuckB - 1, JabA - 1, RoughUp - 1, Shot - 1, CaseFile - 1, Gumshoe - 1, SweetTalk - 1, JabB - 1]],
-    // The last wave's coin: turn 5, so no tell on turn 3 (rules 178, 179).
-    coins: [{ wave: 0, later: true }],
     // Arrivals 1, 2, 1 are the Scene's picks for turns 1, 2 and 3.
     picks: [{ actor: "scene", turn: 1, action: "one_rat" }, { actor: "scene", turn: 2, action: "two_rats" }, { actor: "scene", turn: 3, action: "one_rat" }],
   });

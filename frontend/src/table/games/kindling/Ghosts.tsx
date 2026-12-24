@@ -4,11 +4,12 @@ import { Thing, usePlay } from '../../kit';
 import type { Who } from '../../types';
 import { measure, smoke, turned } from './figures';
 import { at, u, usePlan } from './layout';
+import { Picture } from './Picture';
 import { Bead, HauntSign } from './signs';
 import type { KinBoard } from './types';
 
 export function Ghosts({ who }: { who: Who }) {
-  const { zone, card } = usePlay<KinBoard>();
+  const { zone, card, table: { beat } } = usePlay<KinBoard>();
   const plan = usePlan();
   const { from, to, y, h } = plan.half[who].ghosts;
   const all = zone(`${who}.ghosts`);
@@ -18,14 +19,15 @@ export function Ghosts({ who }: { who: Who }) {
       {all.map(({ id, ghost }, i) => {
         const c = card(id);
         if (!c?.form) return null;
-        const tall = h * (c.size === 'small' ? 0.78 : 1) * (all.length > 3 ? 0.8 : 1);
+        const tall = h * (c.size === 'small' ? 0.78 : 1) * (all.length > 3 ? 0.8 : 1), wide = tall * measure(c.form).ghost;
+        const { left, top } = at(plan, [from + step * i, y + (i % 2) * h * 0.24]);
         return (
-          <span key={id} className="kin-ghost-at" style={at(plan, [from + step * i, y + (i % 2) * h * 0.24])}>
-            <Thing id={id} ghost={ghost} className="kin-ghost" data-who={who} style={{ width: u(tall * measure(c.form).ghost), height: u(tall), '--i': i } as CSSProperties}>
-              <span className="kin-drifts"><img src={smoke(c.form)} alt="" draggable={false} data-turned={turned(c.form, plan.half[who].faces) ? '' : undefined} /></span>
+          <span key={id} className="kin-ghost-at" style={{ top, left: `clamp(${u(wide / 2)}, ${left}, 100% - ${u(wide / 2)})` }}>
+            <Thing id={id} ghost={ghost} className="kin-ghost" data-who={who} data-own-way={beat?.kind === 'fall' && beat.id === id ? '' : undefined} style={{ width: u(wide), height: u(tall), '--i': i } as CSSProperties}>
+              <span className="kin-drifts"><Picture src={smoke(c.form)} turned={turned(c.form, plan.half[who].faces)} /></span>
               <span className="kin-ghost-gives">
                 {(c.gives ?? c.ghost?.gives ?? []).map((l, k) => <Bead key={k} of={l} />)}
-                {(c.haunt ?? undefined) && <HauntSign name={c.haunt!.name} words={c.haunt!.text} />}
+                {(c.haunt ?? undefined) && <HauntSign name={c.haunt!.name} />}
               </span>
             </Thing>
           </span>

@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Callable, Optional
 
 from src.engine.finance_core import (
-    CARDS, DEFAULTS, FAST, FIXTURE, FLOOR_MOST, GEAR, HIDDEN, INSURED, ONE_DAY, ORDER, SLIPS, TRADER, TRAMPLES, Ask, Card, Floor, Piece,
+    CARDS, DEFAULTS, FAST, FIXTURE, FLOOR_MOST, GEAR, HIDDEN, INSURED, LEAVE, ONE_DAY, ORDER, SLIPS, TRADER, TRAMPLES, Ask, Card, Floor, Piece,
     ready_again,
 )
 
@@ -90,11 +90,18 @@ _trader("Night Owl", 3, 2, 3, 2, "When it comes, draw a card.", play=_draws())
 
 
 def _groundhog(f, me, aims):
-    f.tape[f.day + 1] = f.tape[f.day]
-    f.tell("tape", day=f.day + 2, rate=f.tape[f.day])
+    if aims != LEAVE:
+        f.tape[f.day + 1] = f.tape[f.day]
+        f.tell("tape", day=f.day + 2, rate=f.tape[f.day])
 
 
-_trader("Groundhog", 2, 2, 2, 1, "When it comes, tomorrow's Rate becomes the same as today's.", play=_groundhog)
+def _tomorrow(f, seat):
+    """The Rates as the weather cards show them, before a Dove or the like makes them another for one side."""
+    return f"Rate {f.tape[f.day]} tomorrow", f"leave the Rate at {f.tape[f.day + 1]}"
+
+
+_trader("Groundhog", 2, 2, 2, 1, "When it comes, you may make tomorrow's Rate the same as today's.", play=_groundhog,
+        aim=lambda f, seat: [(), LEAVE] if f.tape[f.day + 1] != f.tape[f.day] else _nobody, ways=_tomorrow)
 
 _order("Foreclose", 1, "Destroy a Trader with 3 or more Debt.", _destroy, aim=_aim("any", lambda f, p: p.debt >= 3))
 
@@ -195,7 +202,7 @@ _order("Bailout", 2, "Wipe out all your Debt.", _bailout, BULL, aim=lambda f, se
 
 
 TOO_BIG = 8
-_fixture("Too Big to Fail", 2, f"While you have {TOO_BIG} Debt or more, your Rate is 0 and none of it falls due.", BULL,
+_fixture("Too Big to Fail", 2, f"While you have {TOO_BIG} Debt or more, your Rate is 0 and none of it falls due.", BULL, single=True,
          bails=lambda f, me, debt: debt >= TOO_BIG,
          rate=lambda f, me, seat: -99 if seat == me.seat and f.seats[seat].debt >= TOO_BIG else 0)
 
@@ -346,7 +353,8 @@ def _piggy_break(f, me, aims):
 
 
 _fixture("Piggy Bank", 1, "Cash you do not spend goes in, up to 6. Break it: a Trader of yours gets +1/+1 for each, for good.",
-         CAT, turn_end=_piggy_save, use=_piggy_break, use_aim=lambda f, seat, me: _aim("mine")(f, seat) if me.mark else [])
+         CAT, turn_end=_piggy_save, use=_piggy_break, use_aim=lambda f, seat, me: _aim("mine")(f, seat) if me.mark else [],
+        across="Cash they do not spend goes in, up to 6. They can break it: a Trader of theirs gets +1/+1 for each, for good.")
 _trader("Cash Cow", 3, 2, 5, 1, "When your turn starts, you get 1 more Cash.", CAT,
         turn_start=lambda f, me: f.cash(me.seat, 1))
 _trader("Golden Goose", 3, 1, 5, 1, "When your turn ends and you have no Debt, draw a card.", CAT,
@@ -568,7 +576,7 @@ def _split(f, me, aims):
         f.indebt(q, half)
 
 
-_order("Stock Split", 2, "A Trader of yours becomes two of the same. They share its Debt.", _split, HARE,
+_order("Stock Split", 2, "A Trader of yours becomes two of the same. The two share its Debt.", _split, HARE,
        aim=lambda f, seat: _aim("mine")(f, seat) if len(f.seats[seat].floor) < FLOOR_MOST else [])
 
 
@@ -664,21 +672,21 @@ _hidden("Poison Pill", 1, "When they attack: each attacker gets 3 Debt, and no C
 # ---------------------------------------------------------------- the decks
 
 DECKS: dict[str, dict[str, int]] = {
-    "Bull Run": {"Day Trader": 2, "Bull Calf": 2, "Dove": 2, "Stag": 2, "Golden Calf": 2, "Charging Bull": 2, "Unicorn": 2,
-                 "Groundhog": 2, "To the Moon": 2, "Rocket Boots": 2, "Golden Parachute": 1, "Merger": 2,
-                 "Bailout": 2, "Buyout": 2, "Umbrella": 1, "Too Big to Fail": 2},
-    "Bear Raid": {"Bear Cub": 2, "Weasel": 2, "Hedgehog": 2, "Bloodhound": 2, "Grizzly": 2, "Black Swan": 2, "Toxic Loan": 2,
-                  "Margin Call": 2, "Downgrade": 2, "Rate Hike": 2, "Compound Interest": 1, "Night Owl": 1, "Bear Market": 2, "Foreclose": 2,
-                  "Short Sale": 2, "Forced Sale": 2},
-    "Old Money": {"Squirrel": 2, "Hedgehog": 1, "Cash Cow": 2, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2, "Landlord": 2,
-                  "Elephant": 2, "Piggy Bank": 2, "Trust Fund": 2, "Monopoly": 1, "Dividend": 2, "Hot Tip": 2, "Short Sale": 2,
+    "Bull Run": {"Day Trader": 2, "Bull Calf": 2, "Dove": 2, "Stag": 2, "Golden Calf": 2, "Charging Bull": 1, "Unicorn": 2,
+                 "Night Owl": 1, "Groundhog": 2, "To the Moon": 2, "Rocket Boots": 2, "Golden Parachute": 2, "Merger": 2,
+                 "Bailout": 2, "Buyout": 2, "Umbrella": 1, "Too Big to Fail": 1},
+    "Bear Raid": {"Bear Cub": 2, "Weasel": 2, "Hedgehog": 2, "Bloodhound": 2, "Grizzly": 2, "Black Swan": 1, "Toxic Loan": 2,
+                  "Margin Call": 2, "Downgrade": 1, "Rate Hike": 2, "Compound Interest": 1, "Night Owl": 2, "Bear Market": 2, "Audit": 1,
+                  "Foreclose": 2, "Short Sale": 2, "Forced Sale": 2},
+    "Old Money": {"Day Trader": 1, "Squirrel": 2, "Hedgehog": 1, "Night Owl": 1, "Cash Cow": 1, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2,
+                  "Landlord": 2, "Elephant": 2, "Piggy Bank": 1, "Trust Fund": 2, "Monopoly": 1, "Dividend": 2, "Hot Tip": 2, "Short Sale": 2,
                   "Forced Sale": 2, "Crash": 2},
-    "Vulture Fund": {"Cockroach": 2, "Lemmings": 2, "Vulture": 2, "Hyena": 2, "Magpie": 2, "Zombie Company": 2,
-                     "Phoenix": 2, "Night Owl": 2, "Dead Cat Bounce": 2, "Default": 2, "Chapter Eleven": 2, "Estate Sale": 2,
-                     "Crash": 2, "Short Sale": 2, "Forced Sale": 2},
-    "Quick Money": {"Hare": 2, "Grasshopper": 2, "Hummingbird": 2, "Fox": 2, "Lone Wolf": 2, "Cheetah": 2, "Overdraft": 2,
-                    "After Hours": 2, "Bluff": 2, "Hot Tip": 2, "Stock Split": 2, "Ticker": 2, "Short Sale": 2, "Pump and Dump": 2,
-                    "Umbrella": 2},
+    "Vulture Fund": {"Day Trader": 1, "Cockroach": 2, "Hedgehog": 1, "Lemmings": 2, "Vulture": 2, "Hyena": 2, "Magpie": 2,
+                     "Zombie Company": 2, "Phoenix": 1, "Night Owl": 2, "Dead Cat Bounce": 2, "Default": 2, "Chapter Eleven": 2, "Estate Sale": 2,
+                     "Crash": 1, "Short Sale": 2, "Forced Sale": 2},
+    "Quick Money": {"Hare": 2, "Day Trader": 1, "Grasshopper": 1, "Hummingbird": 2, "Fox": 2, "Lone Wolf": 2, "Cheetah": 1,
+                    "Overdraft": 2, "After Hours": 2, "Bluff": 2, "Hot Tip": 2, "Stock Split": 2, "Ticker": 2, "Short Sale": 2, "Pump and Dump": 2,
+                    "Umbrella": 2, "Forced Sale": 1},
     "The Deep End": {"Pilot Fish": 2, "Anglerfish": 2, "Jellyfish": 2, "Loan Shark": 2, "Pike": 2, "Crocodile": 2, "Whale": 2,
                      "Dark Pool": 2, "Piranhas": 2, "Riptide": 2, "Tripwire": 2, "Undertow": 2, "Poison Pill": 2,
                      "Foreclose": 1, "Forced Sale": 1, "Audit": 1, "Short Sale": 1},
@@ -692,12 +700,12 @@ def deck(name: str) -> list[Card]:
 assert all(sum(d.values()) == 30 for d in DECKS.values())
 
 DECK_LINE = {
-    "Bull Run": "Borrow everything today and win before the bill comes.",
-    "Bear Raid": "Lend them money, then call it in.",
-    "Old Money": "Owe nothing, draw more, and own the place in the end.",
-    "Vulture Fund": "Your dead pay, and somebody else covers their Debt.",
-    "Quick Money": "One fast attacker and a handful of tricks.",
-    "The Deep End": "Orders lie face down in the water until they come too close.",
+    "Bull Run": "Borrow on every Trader: each Debt gives you Cash and 1 Attack now. You pay for it every turn, so win fast.",
+    "Bear Raid": "Put Debt on their Traders, so that they pay for it every turn. Then destroy the Traders that have it.",
+    "Old Money": "Do not borrow. While you have no Debt your Traders grow, draw cards and bring you Capital.",
+    "Vulture Fund": "Let your small Traders die. Their deaths draw you cards, make others stronger and cost them Capital.",
+    "Quick Money": "Attack from your first turns. Cheap orders make a Trader hit harder, attack twice or get past theirs.",
+    "The Deep End": "Lay orders face down. They go off when the enemy attacks, borrows or plays a Trader.",
 }
 DECK_FACE = {"Bull Run": "charging-bull", "Bear Raid": "grizzly", "Old Money": "fat-cat", "Vulture Fund": "vulture",
              "Quick Money": "cheetah", "The Deep End": "loan-shark"}

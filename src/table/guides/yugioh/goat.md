@@ -1,26 +1,32 @@
 ## The plan
 
-Win by cards, late. Matches of 18 turns and more you win six in ten, short ones four in ten. Scapegoat in their turn gives four walls and the food for Metamorphosis: a sheep becomes Thousand-Eyes Restrict, which swallows their best monster and stops every other attack. Black Luster Soldier ends it: matches in which he came were won three times in four.
+Win by cards, late. Matches of 18 turns and more you win 54 in a hundred, the others 46. Scapegoat in their turn gives four walls and the food for Metamorphosis: a sheep becomes Thousand-Eyes Restrict, which swallows their best monster and stops every other attack. Black Luster Soldier ends it: matches in which he came were won seven times in ten.
 
 ## What to keep
 
-Tribe-Infecting Virus and Metamorphosis are the best cards in a first hand after Pot of Greed.
+Graceful Charity, Sangan and Tribe-Infecting Virus are the best cards in a first hand.
 
-A LIGHT and a DARK monster in the graveyard for Black Luster Soldier or Chaos Sorcerer. Half of the time they never come. Only four are LIGHT beside the Soldier: Airknight Parshath, two Magicians of Faith and D.D. Warrior Lady.
+A LIGHT and a DARK monster in the graveyard for Black Luster Soldier or Chaos Sorcerer. Drawn, the Soldier came six times in ten. Six are LIGHT beside him: Airknight Parshath, two Blade Knights, two Magicians of Faith and D.D. Warrior Lady.
 
 One sheep for Metamorphosis.
 
 ## Lines
 
-Scapegoat in their turn, Metamorphosis in yours on a sheep. Both together won six in ten, one without the other four.
+Scapegoat in their turn, Metamorphosis in yours on a sheep. Both together won 57 in a hundred, one without the other or neither of them 46.
+
+Cannon Soldier shoots 500 for each monster you give up, and a sheep is one: four sheep are 2000.
+
+Blade Knight has 2000 ATK while you hold one card or none. Lay your traps before he attacks.
 
 Airknight Parshath pierces and draws. When he has hit, or is about to fall, Metamorphosis turns him into Dark Balter.
 
 Magician of Faith takes back Metamorphosis or Graceful Charity.
 
-Sinister Serpent comes back every turn: it is the card to discard, to Tribe-Infecting Virus above all.
+At the start of each of your turns you may take Sinister Serpent back from the graveyard: it is the card to discard, to Raigeki Break and Tribe-Infecting Virus above all.
 
 ## Traps
+
+Two monsters and nothing laid down is no safe end of a turn, at 8000 life either: Brain Control and Enemy Controller turn both on you. Lay Scapegoat.
 
 You cannot summon on the turn you play Scapegoat, so play it in theirs. Sheep cannot be tributed.
 
@@ -28,16 +34,16 @@ Spirit Reaper falls to anything aimed at it, your own cards too.
 
 ## Against Warriors
 
-They must win by turn 11. Tribe-Infecting Virus naming Warrior, and Man-Eater Bug, are what holds them.
+Up to turn 15 they win six in ten, from turn 16 on you win two in three. Tribe-Infecting Virus naming Warrior holds them, Thousand-Eyes Restrict and Airknight Parshath win it.
 
 ## Against Monarchs
 
-Sinister Serpent keeps your hand full while the kings break things.
+The early turns are theirs: from turn 16 on you win 54 in a hundred. Magician of Faith and Dekoichi replace what the kings break.
 
 ## Against Burn
 
-Your worst match. Dust Tornado and Mystical Space Typhoon for the locks, Airknight Parshath to end it: here you are the one who must hurry.
+Even, and the haste is yours: from turn 18 on they win. Heavy Storm, Mystical Space Typhoon and Raigeki Break for the locks, Airknight Parshath or Black Luster Soldier to end it. Scapegoat and Metamorphosis do least here.
 
 ## Against Dragons
 
-Your best. Ring of Destruction or Man-Eater Bug for the Blue-Eyes.
+They are quick, you are ahead: from turn 12 on you win two in three. Thousand-Eyes Restrict swallows the Blue-Eyes; Ring of Destruction or Man-Eater Bug if it does not come.

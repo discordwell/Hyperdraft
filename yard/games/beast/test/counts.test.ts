@@ -8,11 +8,12 @@ import { describe, expect, it } from "vitest";
 import type { CountDef, EncSim, GameState, Json, StatusStacks } from "../../../packages/core/src/index.ts";
 import { COUNT_GATES, COUNT_MOVES, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import type { CountRef } from "../../../packages/sim/src/index.ts";
-import { countRefs, makeBot, movesOf, publicModel, readCount, readCounts, withCount } from "../../../packages/sim/src/index.ts";
+import { countRefs, makeBot, movesOf, newStats, playMeasuredRun, publicModel, readCount, readCounts, withCount } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { CORNERED } from "../content/keys.ts";
+import { answersTo } from "../content/statuses.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
-import { kindId } from "../mechanics/cage/cards.ts";
+import { KINDS, kindId } from "../mechanics/cage/cards.ts";
 import { CAGE_COUNT_IDS, CORE_MECHANICS, cageCounts } from "../mechanics/cage/counts.ts";
 import { cage } from "../mechanics/cage/index.ts";
 import { trophiesOf } from "../mechanics/cage/data.ts";
@@ -182,7 +183,8 @@ describe("the cage's counts: one for each count a fight shows", () => {
     expect(on(play(moth, inHand(moth, "surprise")[0]!, thingAt(moth, 0)).state, "fright", 0)).toBeGreaterThan(on(moth, "fright", 0));
     const panicky = edit(moth, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 3));
     expect(on(play(panicky, inHand(panicky, "duck")[0]!).state, "fright", 0)).toBeLessThan(on(panicky, "fright", 0));
-    expect(on(play(panicky, inHand(panicky, "duck")[0]!).state, "panic", 0)).toBe(0);
+    // Duck takes half of it off, and the rest stays as panic (LN743).
+    expect(on(play(panicky, inHand(panicky, "duck")[0]!).state, "panic", 0)).toBe(1);
     expect(on(endTurn(panicky, "press").state, "fright", 0)).toBeLessThan(on(panicky, "fright", 0));
     expect(on(endTurn(panicky, "press").state, "panic", 0)).toBe(0);
     // Panic and the push: a loud card after a thing is in the cage raises both; Duck lowers both.
@@ -190,7 +192,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     const loud = play(inside, inHand(inside, "hello")[0]!).state;
     expect(on(loud, "panic", 1)).toBeGreaterThan(0);
     expect(count(loud, "push")).toBeGreaterThan(count(inside, "push") as number);
-    expect(count(play(loud, inHand(loud, "duck")[0]!).state, "push")).toBe(THING.moth.push);
+    expect(count(play(loud, inHand(loud, "duck")[0]!).state, "push")).toBe(THING.moth.push + Math.floor(on(loud, "panic", 1) / 2));
     // The push: a thing running in raises it, with the panic Surprise! put past its nerve: 4 from its 5, and its Loud 1.
     const near = handOf(edit(fightOf("moth", STARTER_DECK), (es) => frighten(es, es.enc.enemies[0]!.uid, THING.moth.nerve - 1)), ["surprise"]);
     expect(count(near, "push")).toBe(0);
@@ -237,7 +239,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     };
     const playOf = (s: GameState, k: KindKey, at?: number): GameState => play(s, inHand(s, k)[0]!, at === undefined ? null : thingAt(s, at)).state;
     // A moth alone and a big thing beside two moths, each with the starter and every card a source needs.
-    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn", "lights_out", "creepy_mask"];
+    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn", "lights_out", "creepy_mask", "head_count"];
     const moth = handOf(fightOf("moth", deck), ["surprise", "duck"]);
     step1("fright", "card", moth, playOf(moth, "surprise", 0), 0);
     const panicky = edit(moth, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 3));
@@ -282,9 +284,11 @@ describe("the cage's counts: one for each count a fight shows", () => {
     const out = endTurn(corner, "press").state;
     step1("cornered", "turn", corner, out, 0);
     step1("cornered", "turn", out, endTurn(out, "press").state, 0);
-    // A3 r1: There, There takes it off a thing that got out (P-marks).
-    const calmed = handOf(edit(fightOf("moths", [...STARTER_DECK, "there_there"]), (es, c) => def("cornered").set(es, c as unknown as Json, 1, es.enc.enemies[0]!.uid)), ["there_there"]);
-    step1("cornered", "card", calmed, playOf(calmed, "there_there", 0), 0);
+    // A card takes it off a thing that got out, where the pack has one that answers Cornered.
+    for (const k of (Object.keys(KINDS) as KindKey[]).filter((x) => answersTo(CORNERED, [KINDS[x]]).length > 0)) {
+      const out = handOf(edit(fightOf("moths", [...STARTER_DECK, k]), (es, c) => def("cornered").set(es, c as unknown as Json, 1, es.enc.enemies[0]!.uid)), [k]);
+      step1("cornered", "card", out, playOf(out, k, 0), 0);
+    }
 
     for (const id of CAGE_COUNT_IDS) {
       const { raisedBy, loweredBy } = def(id).claims;
@@ -331,9 +335,26 @@ describe("the cage's counts: one for each count a fight shows", () => {
 // raised it in 10 fights, and its sentence does not say so").
 describe("the counts reading reads a choice a card's play pauses for as that card's", () => {
   it("Give It Away's pick raises Used up as a card, never as the turn", () => {
-    const r = readCounts(pack, makeBot(pack, { bot: "greedy" }), "give-aways", { seeds: [1, 2], difficulty: "hard", steps: 40, fightTurns: 6, cards: [kindId("give_away"), kindId("give_away"), kindId("give_away")] });
+    const seeds = [1, 2], runs = { difficulty: "hard", fightTurns: 6, cards: [kindId("give_away"), kindId("give_away"), kindId("give_away")] } as const;
+    const r = readCounts(pack, makeBot(pack, { bot: "greedy" }), "give-aways", { seeds, steps: 40, ...runs });
     const used = r.counts.find((c) => c.key === "cage.used")!;
-    expect(used.raised.turn).toBe(0);
-    expect(used.raised.cards[kindId("give_away")]).toBeGreaterThan(0);
-  });
+    // A thing may take a card as the turn ends (a Clerk, SCP-914's Rough): the turn raised it in those fights alone.
+    const taken = new Set<number>();
+    let fight = 0;
+    const said = countRefs(pack).find((c) => c.key === "cage.used")!;
+    const pile = (s: GameState): number => (s.screen.screen === "encounter" ? total(readCount(pack, s, said)) : 0);
+    for (const seed of seeds) {
+      playMeasuredRun(pack, seed, makeBot(pack, { bot: "greedy" }), newStats(), {
+        cap: 20_000,
+        tier0: "off",
+        ...runs,
+        onStep: ({ before, action, after }) => {
+          if (before.screen.screen !== "encounter") fight++;
+          else if (action.t === "endTurn" && pile(after) > pile(before)) taken.add(fight);
+        },
+      });
+    }
+    expect(used.raised.turn).toBe(taken.size);
+    expect(used.raised.cards[kindId("give_away")]).toBeGreaterThan(taken.size);
+  }, 180_000);
 });

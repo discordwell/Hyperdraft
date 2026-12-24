@@ -1,0 +1,308 @@
+/**
+ * What a hand does to the Active. On 2026-12-22 a pull by the middle of its card, to attack or to retreat, used its Ability,
+ * which cannot be taken back. The positions are the server's own (`recorded/pokemon.json`).
+ */
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import MatchPage from '../../Match';
+import { markIntro } from '../../memory';
+import type { Move } from '../../types';
+import { loadGame } from '../../module';
+import recorded from '../../recorded/pokemon.json';
+import { pickWord } from './Asked';
+
+declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: string, coding: 'utf8'): string } };
+const css = process.getBuiltinModule('fs').readFileSync('src/table/games/pokemon/pokemon.css', 'utf8');
+
+beforeAll(async () => { await loadGame('pokemon'); }, 30_000);
+
+type Name = keyof typeof recorded;
+let sent: string[];
+let then: object[]; // the steps a move brings
+let foreseen: object | null; // the board a move is said to lead to
+let lies: Element | null; // under the pointer
+let waits: boolean; // the server has not answered yet
+beforeEach(() => {
+  waits = false;
+  sent = [];
+  then = [];
+  foreseen = null;
+  lies = null;
+  markIntro('pokemon');
+  document.elementFromPoint = () => lies;
+  Element.prototype.setPointerCapture = () => {};
+  Element.prototype.releasePointerCapture = () => {};
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const WHERE = { mine: [100, 300], theirs: [700, 300], bench: [100, 700] } as const;
+const boxOf = ([x, y]: readonly [number, number]) => new DOMRect(x - 90, y - 90, 180, 180);
+
+async function sit(name: Name, change: { board?: object; moves?: object[] } = {}) {
+  const board = { ...recorded[name].board, ...change.board }, moves = change.moves ?? recorded[name].moves;
+  const step = { n: 0, by: null, kind: 'deal', label: 'The cards are dealt', source: null, targets: [], placement: null, board, beats: [], undoes: null };
+  const page = {
+    id: 'm1', game: 'pokemon', level: 'hard', decks: { you: { id: 'Miraidon', name: 'Miraidon' }, foe: { id: 'Gardevoir', name: 'Gardevoir' } }, last: 0,
+    steps: [step], turn: 'you', ask: 'main', moves, undo: { can: false, why: '' }, over: null, watch: false, moving: 'you', guest: null,
+  };
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/move')) sent.push(JSON.parse(init!.body as string).move);
+    if (url.endsWith('/move') && waits) return new Promise(() => {});
+    return new Response(JSON.stringify(url.endsWith('/preview') ? { ok: true, sure: true, board: foreseen ?? board } : url.endsWith('/move') && then.length ? { ...page, steps: then, last: then.length } : page));
+  });
+  render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+  await waitFor(() => expect(document.querySelector('.pk [data-can=use], .pk [data-can=spot], .pk-asked button')).toBeTruthy(), { timeout: 5000 });
+  const at = (sel: string, spot: readonly [number, number]) => {
+    const e = document.querySelector<HTMLElement>(sel);
+    if (e) e.getBoundingClientRect = () => boxOf(spot);
+    return e!;
+  };
+  return { mine: at('.pk-front[data-who=you] .pk-mon', WHERE.mine), theirs: at('.pk-front[data-who=foe] .pk-mon', WHERE.theirs), bench: at('.pk-bench[data-who=you]', WHERE.bench) };
+}
+
+const point = (type: string, on: Element | Window, [x, y]: readonly [number, number], pointerType: string) =>
+  fireEvent(on, new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerType, pointerId: 1, isPrimary: true }));
+/** Pressed on `part` and let go over `to`. What is captured hears of it as the window does. */
+function pull(part: Element, to: Element, spot: readonly [number, number], by: string) {
+  const [x, y] = WHERE.mine;
+  lies = part;
+  point('pointerdown', part, [x, y], by);
+  for (const k of [0.1, 0.5, 1]) {
+    if (k === 1) lies = to;
+    point('pointermove', part, [x + (spot[0] - x) * k, y + (spot[1] - y) * k], by);
+  }
+  point('pointerup', part, spot, by);
+}
+const press = (on: Element, by: string) => {
+  lies = on;
+  point('pointerdown', on, WHERE.mine, by);
+  point('pointerup', on, WHERE.mine, by);
+};
+const later = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+
+const PARTS = { 'the picture': '.pk-scan', 'the Ability': '.pk-power', 'the name of the Ability': '.pk-power b', 'the attack': '.pk-strike' };
+describe.each(['mouse', 'touch'])('with a %s, the Active is pulled by', (by) => {
+  it.each(Object.entries(PARTS))('%s at theirs, and attacks', async (_, sel) => {
+    const { mine, theirs } = await sit('fight');
+    pull(mine.querySelector(sel)!, theirs, WHERE.theirs, by);
+    await waitFor(() => expect(sent).toEqual(['attack|0']));
+  });
+
+  it.each(Object.entries(PARTS))('%s to the Bench, and retreats', async (_, sel) => {
+    const { mine } = await sit('fight');
+    const raikou = document.querySelector<HTMLElement>('.pk-bench[data-who=you] .pk-mon')!;
+    pull(mine.querySelector(sel)!, raikou, WHERE.bench, by);
+    await waitFor(() => expect(sent).toEqual([`retreat|${raikou.dataset.thing}|c1`]));
+  });
+
+  it.each(Object.entries(PARTS))('%s and let go on itself, and nothing happens', async (_, sel) => {
+    const { mine } = await sit('fight');
+    pull(mine.querySelector(sel)!, mine, [130, 330], by);
+    await later(80);
+    expect(sent).toEqual([]);
+  });
+});
+
+describe.each(['mouse', 'touch'])('with a %s, an Ability', (by) => {
+  const box = () => document.querySelector('.pk-front[data-who=you] .pk-power')!;
+  it('that has no target is pointed out by a press, and used by a second one', async () => {
+    await sit('fight');
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(performance.now()); // however slow the machine
+    press(box(), by);
+    press(box(), by); // a double click is one press
+    clock.mockRestore();
+    await later(400);
+    expect(sent).toEqual([]);
+    expect(screen.getByText('Use Tandem Unit').closest('button')).toBeTruthy();
+    press(box(), by);
+    await waitFor(() => expect(sent).toEqual(['ability|c0']));
+  });
+
+  it('is used by the big button, or let be by a press elsewhere', async () => {
+    await sit('fight');
+    press(box(), by);
+    const use = await screen.findByText('Use Tandem Unit');
+    press(document.querySelector('.pk-front[data-who=foe] .pk-scan')!, by);
+    await waitFor(() => expect(screen.queryByText('Use Tandem Unit')).toBeNull());
+    expect(use.isConnected).toBe(false);
+    press(box(), by);
+    fireEvent.click(await screen.findByText('Use Tandem Unit'));
+    await waitFor(() => expect(sent).toEqual(['ability|c0']));
+  });
+
+  it('stays pointed out when its big button comes up under a mouse that lies on "End turn"', async () => {
+    await sit('fight');
+    const end = document.querySelector('.t-controls .t-end[data-move]')!;
+    press(box(), by);
+    await screen.findByText('Use Tandem Unit');
+    fireEvent.pointerLeave(end, { pointerType: 'mouse' });
+    expect(screen.queryByText('Use Tandem Unit')).toBeTruthy();
+  });
+
+  it('that is aimed is pulled onto its target', async () => {
+    const { theirs } = await sit('aims');
+    pull(box(), theirs, WHERE.theirs, by);
+    await waitFor(() => expect(sent).toEqual(['ability|c0|c14']));
+  });
+
+  it('that is aimed at theirs only does not keep its Pokémon from the Bench', async () => {
+    await sit('aims');
+    const ralts = document.querySelector<HTMLElement>('.pk-bench[data-who=you] .pk-mon')!;
+    pull(box(), ralts, WHERE.bench, by);
+    await screen.findByRole('dialog'); // which Energy pays for it
+    expect(sent).toEqual([]);
+  });
+});
+
+it.each(['mouse', 'touch'])('an attack that was pressed strikes whom is pressed next, wherever on its card that is (%s)', async (by) => {
+  const { mine, theirs } = await sit('fight');
+  press(mine.querySelector('.pk-strike')!, by);
+  const whom = await waitFor(() => { const e = theirs.querySelector<HTMLElement>('.pk-whom'); expect(e).toBeTruthy(); return e!; });
+  const sheet = document.head.appendChild(document.createElement('style'));
+  sheet.textContent = css;
+  const layer = (e: Element) => Number(getComputedStyle(e).zIndex) || 0;
+  expect(layer(whom)).toBeGreaterThan(Math.max(...[...whom.parentElement!.children].filter((e) => e !== whom).map(layer))); // once it lay under the attacks' words
+  sheet.remove();
+  press(whom, by);
+  await waitFor(() => expect(sent).toEqual(['attack|0']));
+});
+
+it('an attack that does nothing says 0 and why, and nobody is sent into it', async () => {
+  const { mine } = await sit('wall');
+  expect(mine.querySelector('.pk-force')!.textContent).toBe('0');
+  expect(mine.querySelector<HTMLElement>('.pk-strike')!.dataset.say).toMatch(/^0 damage: Safeguard lets no damage from a Pokémon ex through\./);
+  expect(screen.queryByText(/ttack to end your turn|then attack/)).toBeNull();
+});
+
+it.each(['mouse', 'touch'])('after a Knock Out a Benched Pokémon is dragged to the front (%s)', async (by) => {
+  await sit('fallen');
+  const raikou = document.querySelector<HTMLElement>('.pk-bench[data-who=you] .pk-mon')!, front = document.querySelector('.pk-front[data-who=you]')!;
+  pull(raikou, front, [400, 300], by);
+  await waitFor(() => expect(sent).toEqual([`pick|${raikou.dataset.thing}`]));
+});
+
+// Cruel Arrow went for their Active before it had asked whom it hits, and "Evolution", which hurts nobody, did too (2026-12-23).
+it('an attack that has hit nobody yet does not go for their Active', async () => {
+  await sit('fight');
+  const { board } = recorded.fight, told = vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty');
+  HTMLElement.prototype.animate = () => ({}) as Animation;
+  then = [{ n: 1, by: 'you', kind: 'attack', label: 'Cruel Arrow', source: board.you.active, targets: [board.foe.active], placement: null, board, beats: [], undoes: null }];
+  const attack = document.querySelector('.pk-strike[role=button]:not([aria-disabled])')!;
+  press(attack, 'mouse');
+  await later(400);
+  press(attack, 'mouse');
+  await waitFor(() => expect(sent).toHaveLength(1));
+  await later(700);
+  Reflect.deleteProperty(HTMLElement.prototype, 'animate');
+  expect(told.mock.calls.filter(([name]) => name.startsWith('--blow'))).toEqual([]);
+});
+
+// One let go of the attack, their bar filled up again, and went down a second time under the blow (2026-12-23).
+it('what an attack will leave stays foreseen until it hits', async () => {
+  await sit('fight');
+  const { board } = recorded.fight, foe = board.foe.active, cards = board.cards as Record<string, { hp_left?: number }>;
+  const after = { ...board, you: { ...board.you, hand: [...board.you.hand, 'drawn'] }, cards: { ...cards, [foe]: { ...cards[foe], hp_left: 30 } } }, whole = String(cards[foe].hp_left);
+  foreseen = after;
+  then = [{ n: 1, by: 'you', kind: 'attack', label: 'Photon Blaster', source: board.you.active, targets: [foe], placement: null, board: after, undoes: null,
+    beats: [{ kind: 'strike', by: board.you.active, at: [foe], name: 'Tackle', type: 'Lightning', n: 80 }, { kind: 'damage', by: board.you.active, on: foe, n: 80, left: 30 }] }];
+  const said: string[] = [], early: string[] = []; // backs of cards that have not been drawn yet, once it is let go
+  const look = () => { const bar = document.querySelector('.pk-front[data-who=foe] .pk-hp')!, will = bar.querySelector('em:not([data-went])'), now = bar.querySelector('b')!.textContent! + (will ? ` then ${will.textContent}` : ''); if (said[said.length - 1] !== now) said.push(now); if (sent.length) early.push(...[...document.querySelectorAll<HTMLElement>('.pk-hand [data-ghost]')].map((e) => e.dataset.thing!)); };
+  look();
+  const watch = setInterval(look, 10);
+  const attack = document.querySelector('.pk-strike[role=button]:not([aria-disabled])')!;
+  press(attack, 'mouse');
+  await waitFor(() => expect(said).toHaveLength(2));
+  await later(400);
+  press(attack, 'mouse');
+  await waitFor(() => expect(said[said.length - 1]).toBe('30'), { timeout: 5000 });
+  clearInterval(watch);
+  expect(said.slice(0, 2)).toEqual([whole, `${whole} then 30`]);
+  expect(said.slice(2)).not.toContain(whole); // it only counts down now
+  expect(early).toEqual([]);
+});
+
+// So did the number of their attack that yours changes (2026-12-23).
+it('what their attack will do after yours stays foreseen until it hits', async () => {
+  const { mine, theirs } = await sit('fight');
+  const { board } = recorded.fight, foe = board.foe.active, cards = board.cards as unknown as Record<string, { attacks: object[] }>;
+  const after = { ...board, cards: { ...cards, [foe]: { ...cards[foe], hp_left: 30, attacks: [{ ...cards[foe].attacks[0], now: 90, now_most: 90 }] } } };
+  foreseen = after;
+  then = [{ n: 1, by: 'you', kind: 'attack', label: 'Photon Blaster', source: board.you.active, targets: [foe], placement: null, board: after, undoes: null,
+    beats: [{ kind: 'strike', by: board.you.active, at: [foe], name: 'Tackle', type: 'Lightning', n: 80 }, { kind: 'damage', by: board.you.active, on: foe, n: 80, left: 30 }] }];
+  const said = ['60'], look = () => { const now = document.querySelector('.pk-front[data-who=foe] .pk-force')!.textContent!; if (said[said.length - 1] !== now) said.push(now); };
+  const watch = setInterval(look, 10), tap = (part: Element, spot: readonly [number, number]) => { lies = part; point('pointerdown', part, spot, 'touch'); point('pointerup', part, spot, 'touch'); };
+  tap(mine.querySelector('.pk-scan')!, WHERE.mine);
+  await later(200);
+  tap(theirs.querySelector('.pk-scan')!, WHERE.theirs);
+  await waitFor(() => expect(said).toEqual(['60', '90']));
+  await later(400);
+  tap(theirs.querySelector('.pk-scan')!, WHERE.theirs);
+  await waitFor(() => expect(document.querySelector('.pk-front[data-who=foe] .pk-hp b')!.textContent).toBe('30'), { timeout: 5000 });
+  await later(300);
+  clearInterval(watch);
+  expect(sent).toEqual(['attack|0']);
+  expect(said).toEqual(['60', '90']);
+});
+
+// On a phone a first tap on the attack unfolded its words in it and pushed the Ability up: the second tap hit what the first had not seen (2026-12-23).
+it.each(['mouse', 'touch'])('what a plate says stands in no box among them, and why it cannot be used stands over it (%s)', async (by) => {
+  const why = 'Needs 2 Lightning';
+  const { mine } = await sit('fight', { moves: recorded.fight.moves.map((m) => (m.kind === 'attack' ? { ...m, why_not: why } : m.kind === 'retreat' ? { ...m, why_not: 'Not now' } : m)) });
+  expect([...mine.querySelector('.pk-plates')!.children].every((e) => e.matches('.pk-power, .pk-strike'))).toBe(true);
+  const attack = mine.querySelector<HTMLElement>('.pk-strike')!;
+  attack.getBoundingClientRect = () => new DOMRect(20, 200, 150, 40);
+  press(attack, by);
+  expect((await screen.findByText(why)).style.top).toBe('190px');
+  expect(sent).toEqual([]);
+  press(mine.querySelector('.pk-power')!, by); // on to the one beside it: only that one speaks
+  await screen.findByText('Use Tandem Unit');
+  expect(screen.queryByText(why)).toBeNull();
+});
+
+it('every plate says itself, on both sides, and not while its Pokémon is what a touch means', async () => {
+  const { mine, theirs } = await sit('fight');
+  const says = (mon: Element, sel: string) => { const e = mon.querySelector<HTMLElement>(sel)!; return [e.getAttribute('aria-label'), 'ownTouch' in e.dataset ? e.dataset.say!.replace(/\u00a0/g, ' ') : undefined]; };
+  expect(says(mine, '.pk-strike')).toEqual(['Photon Blaster', expect.stringMatching(/^220 damage to Munkidori, which has 110 HP: Knocked Out\.\n/)]);
+  expect(says(mine, '.pk-power')).toEqual(['Tandem Unit', expect.stringMatching(/Basic Lightning Pokémon/)]);
+  expect(says(theirs, '.pk-strike')).toEqual(['Mind Bend', expect.stringMatching(/^Needs .*Then 60 damage to Miraidon ex: 220 → 160 HP\./)]);
+  press(mine.querySelector('.pk-strike')!, 'mouse');
+  await waitFor(() => expect(says(theirs, '.pk-strike')[1]).toBeUndefined());
+});
+
+// Answered, "Who goes first?" shrank into the small box over the Active Spot and stood there until the hands were dealt (2026-12-23).
+it('a question that is answered stands as it was, the answer lit in it', async () => {
+  waits = true;
+  const ask = { words: 'You won the coin flip.', where: 'words', options: ['first', 'second'], picked: [], source: null, option_words: ['Go first', 'Go second'], may_stop: null, lay: null, looked_at: [] };
+  const move = (to: string) => ({ ...recorded.fallen.moves[0], id: `pick|${to}`, kind: 'pick', label: `You choose: ${to}`, source: null, targets: [], placement: null, why_not: null });
+  await sit('fallen', { board: { ask, turn: 0, whose_turn: null, phase: 'setup' }, moves: [move('first'), move('second')] });
+  await later(400); // a button that has just come up is not pressed
+  fireEvent.click(screen.getByText('Go second'));
+  await waitFor(() => expect(sent).toEqual(['pick|second']));
+  await later(100);
+  const box = document.querySelector<HTMLElement>('.pk-asked')!;
+  expect([box.dataset.big, box.dataset.place]).toEqual(['', undefined]);
+  expect([...box.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Go first', 'Go second']);
+});
+
+it('what is lit in the pile or in the hand need not be named on the button', () => {
+  const word = (label: string) => pickWord({ label } as Move);
+  expect(['Put Fezandipiti ex on the Bench', 'Take Basic Lightning Energy', 'Take back Iono', 'Shuffle back Raikou', 'Discard Nest Ball', 'Move Lightning Energy from Raikou (Bench 1)'].map(word)).toEqual(['Bench it', 'Take it', 'Take it back', 'Shuffle it back', 'Discard it', 'Move it']);
+  expect(['Send in Raikou (Bench 2)', 'Attach to Miraidon ex (Active)', 'Move it to Latias ex (Bench 3)', 'Take from Ralts (Bench 1)', 'Lightning Energy to Raikou (Bench 1)', 'Discard Fire Energy: 60 more'].map(word)).toEqual(['Send in Raikou', 'Attach to Miraidon ex', 'Move it to Latias ex', 'Take from Ralts', 'To Raikou', 'Discard it: +60']);
+});
+
+it('the sign for the Energy of a turn has the rim of what can be done until it is attached', async () => {
+  const sign = () => document.querySelector<HTMLElement>('.pk-once > span')!;
+  await sit('fight');
+  expect([sign().dataset.can, sign().dataset.used, sign().dataset.say]).toEqual(['', undefined, expect.stringMatching(/^One Energy a turn.*You still can\.$/)]);
+  document.body.innerHTML = '';
+  await sit('fight', { board: { you: { ...recorded.fight.board.you, energy_attached_this_turn: true } } });
+  expect([sign().dataset.can, sign().dataset.used, sign().dataset.say]).toEqual([undefined, '', expect.stringMatching(/Done for this turn\.$/)]);
+});
+
+// It lay over "End turn" until one had taken a first Prize card: still there in turn 8 (2026-12-23).
+it.each([[2, true], [5, false]])('what wins is said to a newcomer until the first own turn is over (turn %i: %s)', async (turn, said) => {
+  localStorage.clear();
+  await sit('fight', { board: { turn, you: { ...recorded.fight.board.you, prizes_left: 6 } } });
+  expect(!!screen.queryByText(/and six win/)).toBe(said);
+});

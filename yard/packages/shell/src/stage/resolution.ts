@@ -30,10 +30,19 @@ export const STAGE_MAX_RESOLUTION = STAGE_CAPS.desk.pixi;
 export const THREE_WIDEST = 2048;
 
 /**
+ * `?sharp=0.4` in the address draws every stage at that share of its buffer: for a look at the page on a machine with no
+ * graphics card, where a whole buffer takes seconds a frame. 1 without it, and never more.
+ */
+export const SHARP: number = ((): number => {
+  const asked = typeof location === "undefined" ? NaN : Number(new URLSearchParams(location.search).get("sharp") ?? NaN);
+  return asked > 0 && asked < 1 ? asked : 1;
+})();
+
+/**
  * The stage's resolution for the window's pixel ratio, the design box's scale and form, and the stage that draws; the
  * 3D stage's also no more than `THREE_WIDEST` buffer pixels across its `width` (design px).
  */
 export function stageResolution(dpr: number, scale: number, form: Form = "desk", stage: StageKind = "pixi", width = 0): number {
   const r = Math.min(STAGE_CAPS[form][stage], (dpr || 1) * scale);
-  return stage === "three" ? Math.min(r, THREE_WIDEST / Math.max(1, width)) : r;
+  return SHARP * (stage === "three" ? Math.min(r, THREE_WIDEST / Math.max(1, width)) : r);
 }

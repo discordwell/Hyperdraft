@@ -20,6 +20,8 @@ function board(day: number, leads: readonly Open[], opts: { closed?: readonly st
   s.run.offered = leads.map((l) => l.lead);
   s.run.closed = (opts.closed ?? []).map((c) => c as never);
   s.run.relics = (opts.relics ?? []).map(relicId);
+  // Whoever was in the office this morning has had his answer.
+  s.run.called = [{ id: "", way: "", act: s.run.act, day }];
   // A mid-act board: a lead already followed this act, so a day off may be taken (rule 109, ruling 22).
   s.run.actLog = { followed: 1, lastOffDuty: 0 };
   return s;
@@ -43,7 +45,7 @@ const gone = (events: readonly GameEvent[]) => events.flatMap((e) => (e.e === "l
 describe("rule 118: a consequence lead (Smoke Over Tar Street, A1-7)", () => {
   it("goes cold and the fire is unanswered: The Fire Bell leaves the board, and Tar Street can no longer be followed", () => {
     const s = board(3, [{ lead: A1_7, lastDay: 3 }, { lead: A1_7B, lastDay: 4 }]);
-    expect(coldShown(s, A1_7)).toBe("The Jungle Under the Viaduct gets one more enemy.");
+    expect(coldShown(s, A1_7)).toBe("One of the men who set it turns up at a big case later.");
     const { state, events } = rest(s);
     expect(state.run.flags).toContain(FIRE_UNANSWERED);
     expect(gone(events)).toEqual([`${A1_7}:consequence`, `${A1_7B}:closedRoute`]);
@@ -57,7 +59,7 @@ describe("rule 118: a consequence lead (Smoke Over Tar Street, A1-7)", () => {
   it("on day 11, with the midpoint still open, it names the flag: it goes cold on the boss's day, when only Act 3 reads it", () => {
     const s = board(11, [{ lead: A1_7, lastDay: 11 }, { lead: A1_MIDPOINT, lastDay: 11 }]);
     expect(coldShown(s, A1_7)).toBe("Nobody answered the fire on Tar Street.");
-    expect(coldShown(board(10, [{ lead: A1_7, lastDay: 10 }, { lead: A1_MIDPOINT, lastDay: 11 }]), A1_7)).toBe("The Jungle Under the Viaduct gets one more enemy.");
+    expect(coldShown(board(10, [{ lead: A1_7, lastDay: 10 }, { lead: A1_MIDPOINT, lastDay: 11 }]), A1_7)).toBe("One of the men who set it turns up at a big case later.");
   });
 
   it("arriving after the midpoint has closed, it names the flag, and it is set: Act 3's Stop the Presses reads it", () => {

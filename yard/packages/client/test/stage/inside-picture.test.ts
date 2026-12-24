@@ -28,9 +28,9 @@ const content = noir.content;
 const kase = content.cases[GLASS_PLATES as CaseId]!;
 const door = kase.place.ways[0]!.at;
 const who = [
-  { enemy: "bootlegger" as EnemyId, name: "Bootlegger", count: 1 },
-  { enemy: "torpedo" as EnemyId, name: "Torpedo", count: 1 },
-  { enemy: "goon" as EnemyId, name: "Goon", count: 1 },
+  { enemy: "bootlegger" as EnemyId, name: "Bootlegger", count: 1, said: "1 Bootlegger" },
+  { enemy: "torpedo" as EnemyId, name: "Torpedo", count: 1, said: "1 Torpedo" },
+  { enemy: "goon" as EnemyId, name: "Goon", count: 1, said: "1 Goon" },
 ];
 
 function standing(told: boolean, at: Mark): Standing {

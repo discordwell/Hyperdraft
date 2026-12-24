@@ -64,5 +64,63 @@ describe("an offer a player may leave", () => {
     const bot = new LookaheadBot(game, BOT_DEFAULTS, { ...LOOKAHEAD_DEFAULTS, kinds: ["hub"], samples: 2, horizon: 0 });
     const d = bot.decide(observe(game, s), publicModel(game, s));
     expect(d.key.startsWith("mech:")).toBe(false);
-  }, 300_000);
+  });
+});
+
+/**
+ * A module whose raise is to be taken (the first listed, once) and whose curse alone may be left (`HubOffer.leave`;
+ * delve's dig on beside its forge, 2026-12-22): `worth` its price.
+ */
+function withBoth(worth: number): Game {
+  const both = {
+    id: "gift",
+    role: "risk",
+    secondWay: false,
+    writes: ["gift"],
+    tuning: {},
+    rules: [{ id: "gift.offer", text: "Between fights a smith raises the hero once, and a god offers a gift that leaves him on 1 health." }],
+    check: () => [],
+    init: () => null,
+    hooks: {},
+    hub: {
+      menu: (_g: Game, run: RunState, r: Json | null) => [
+        ...(run.hp > 1 ? [{ payload: "curse", name: "A Curse", price: "all but 1 health", leave: { worth } }] : []),
+        ...(r === null ? [{ payload: "raise", name: "A Raise", price: "nothing" }] : []),
+      ],
+      apply: (sim: Sim, r: Json | null, payload: string) => {
+        if (payload === "raise") return true;
+        sim.state.run.hp = 1;
+        return r as Json;
+      },
+    },
+  } as unknown as Mechanic;
+  return { ...scaffold, rules: { ...scaffold.rules, mechanics: { ...scaffold.rules.mechanics, risk: both } } } as Game;
+}
+
+describe("one offer that may be left, in a module whose others are to be taken (HubOffer.leave)", () => {
+  const RAISE = "mech:gift:raise";
+  const CURSE = "mech:gift:curse";
+  const after = (game: Game, s: GameState, key: string): GameState => {
+    const r = step(game, s, legalAction(game, s, key as never)!.action, { events: false });
+    if (!r.ok) throw new Error("rejected");
+    return r.state;
+  };
+
+  it("waits behind what is to be taken, then is taken at a worth above 0 and left at none", () => {
+    for (const [worth, then] of [[3, true], [0, false], [-2, false]] as const) {
+      const game = withBoth(worth);
+      const s = atOffer(game);
+      expect(runChoice(game, observe(game, s))[0]!.legal.key).toBe(RAISE);
+      expect(runChoice(game, observe(game, after(game, s, RAISE)))[0]!.legal.key === CURSE, `worth ${worth}`).toBe(then);
+    }
+  });
+
+  it("the lookahead takes what is to be taken without weighing it against leaving, and leaves the gift that loses the run whatever its worth says", () => {
+    const game = withBoth(50);
+    const s = atOffer(game);
+    const bot = new LookaheadBot(game, BOT_DEFAULTS, { ...LOOKAHEAD_DEFAULTS, kinds: ["hub"], samples: 2, horizon: 0 });
+    expect(bot.decide(observe(game, s), publicModel(game, s)).key).toBe(RAISE);
+    const raised = after(game, s, RAISE);
+    expect(bot.decide(observe(game, raised), publicModel(game, raised)).key).not.toBe(CURSE);
+  });
 });

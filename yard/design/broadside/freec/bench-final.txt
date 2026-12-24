@@ -1,0 +1,35 @@
+freec: Every course leaves a ribbon in space that becomes the next shot, trap, and steering wheel.
+speed: 50837 steps a second
+
+156 of 156 fights in 18 s
+
+fight / deck               player   n  won   lost health  turns | moved  move worth  same plan again  good plans  choices
+first / starter            best     6 100%    0.8 of 30    6.7 | 95%      34.7      3%               3.3         22.3
+hard / starter             best     6 100%    1.2 of 30    7.2 | 98%      32.0      5%               3.0         21.3
+hard / starter             still    6 0%     30.0 of 30   14.5 | 0%
+hard / starter             adrift   6 0%     30.0 of 30    8.3 | 0%
+hard / starter             greedy   6 100%    7.2 of 30    9.8 | 93%
+hard / wakewright          best     6 100%    2.8 of 30    8.5 | 90%      12.5      0%               2.9         23.2
+hard / wakewright          still    6 0%     28.0 of 30   19.3 | 0%
+hard / wakewright          adrift   6 17%    29.5 of 30    8.7 | 0%
+hard / wakewright          greedy   6 67%    14.5 of 30   15.5 | 94%
+hard / harrier             best     6 100%    0.8 of 30    3.0 | 94%      73.0      8%               3.7         31.7
+hard / harrier             still    6 0%     30.0 of 30    8.2 | 0%
+hard / harrier             adrift   6 67%    19.2 of 30    5.7 | 0%
+hard / harrier             greedy   6 100%    0.0 of 30    4.5 | 96%
+hard / anchor              best     6 100%    0.0 of 30    5.7 | 94%      38.3      0%               2.2         21.8
+hard / anchor              still    6 0%     30.0 of 30   12.0 | 0%
+hard / anchor              adrift   6 67%    23.3 of 30   10.7 | 0%
+hard / anchor              greedy   6 100%    5.8 of 30   10.0 | 93%
+hard / bridge              best     6 100%    0.0 of 30    5.2 | 90%      25.4      0%               3.3         19.5
+hard / bridge              still    6 0%     30.0 of 30   15.7 | 0%
+hard / bridge              adrift   6 83%    21.5 of 30    7.2 | 0%
+hard / bridge              greedy   6 100%    0.2 of 30    6.8 | 88%
+boss / starter             best     6 100%    8.5 of 30    7.0 | 88%      33.3      8%               3.5         22.1
+boss / wakewright          best     6 100%   10.3 of 30   10.2 | 92%      15.6      0%               2.8         22.4
+boss / harrier             best     6 100%    9.2 of 30    3.2 | 100%    101.1      0%               4.1         29.6
+boss / anchor              best     6 100%    3.7 of 30    5.0 | 90%      41.6      8%               2.9         21.3
+boss / bridge              best     6 100%    6.2 of 30    4.2 | 100%     75.8      0%               2.9         19.2
+
+played by best: ping 132, turnfire 98, brace 60, crossfire 44, towline 44, pursuit 43, wakebrand 38, afterglow 29, ramjet 28, keelshot 24, lantern 23, stitch 23, retrace 19, dragnet 18, ballast 10, crosswake 9, wakeburst 9, slipangle 8, slipstream 8, rudder 7, oversteer 6, wakecut 5, anchorpoint 2, mooring 1, gravitywell 1
+its plans, most often first: route up, ping+turnfire (13); route across, ping (13); route up, ping (12); route up, towline (10); route up, wake watch (9); route across, wake watch (9); route up, ping+ramjet (8); route up, wakebrand (8); route across, turnfire (7); route up, turnfire (7)

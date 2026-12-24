@@ -159,12 +159,7 @@ test("Room 9 shows the scene's painting of the table, Strand's face beside his l
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
-  const real = await page.evaluate(() =>
-    fetch("art/B/status.json")
-      .then((r) => r.json())
-      .then((s: { real: Record<string, string> }) => "panel.room9.last_page" in s.real)
-      .catch(() => false),
-  );
+  const real = await page.evaluate(() => "panel.room9.last_page" in (window as unknown as { __yard: { art(): { real: Record<string, string> } } }).__yard.art().real);
   test.skip(!real, "Room 9's scene paintings are not on disk");
   await hooks(page, (y) => y.load({ example: "run-lost", at: "start" }));
   await hooks(page, (y) => y.setSpeed("instant"));

@@ -31,8 +31,8 @@ You can take a move back until something hidden has been shown or the other side
 | Golgari Midrange | one good creature a turn, a kill spell for theirs, Unholy Annex drawing | being raced in the air |
 | Simic Ouroboroid | mana creatures, then Ouroboroid with four friends beside it | losing the mana creatures early |
 | Mono-Green Landfall | a land every turn and two from the fetches, with a landfall card in play | a hand of lands and nothing to feed |
-| Izzet Lessons | three lessons in the graveyard, fire for the small creatures, then Nova Hellkite and Quantum Riddler | big creatures it cannot burn |
-| Dimir Excruciator | kill everything, then the demon: six cards left in each library | drawing too much once it has landed |
+| Izzet Lessons | a small creature early, fire for theirs, then Nova Hellkite and Quantum Riddler | big creatures it cannot burn |
+| Dimir Excruciator | kill everything, a Qarsi Revenant in the air, then the demon: six cards left in each library | drawing too much once it has landed |
 | Azorius Control | mana open on your turn, a sweeper for three creatures, a dragon at the end | two threats in one turn |
 | Jeskai Control | an answer each turn until Jeskai Revelation | burn, and creatures that come back |
 
@@ -42,4 +42,4 @@ Both life totals, hands (theirs as a number), libraries, graveyards and exile (c
 
 ## The opponent
 
-Hard thinks through its whole turn, plays its creatures after the attack when they add nothing to it, keeps a counterspell for something worth it, and counts your next attack before it makes its own. Regular is the same player seeing only the turn before it: it plays one good thing at a time, weighs a card by its body and its cost and not by what it will go on doing, does not count your next attack, and uses instants on your turn only to counter. Both see what you would see from their chair and no more.
+Hard thinks through its whole turn, plays its creatures after the attack when they add nothing to it, keeps a counterspell for something worth it, and counts your next attack before it makes its own. Regular is the same player seeing only the turn before it: it plays one good thing at a time, weighs a card by its body and its cost and not by what it will go on doing, and uses instants on your turn only to counter. Only when everything you have on the table could kill it in one attack does it count that attack, and then it uses its removal on your turn too. Both see what you would see from their chair and no more.

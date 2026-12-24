@@ -23,7 +23,7 @@ A boat that was found stays seen until it **dives**. At the lowest depth it can 
 - **Look** at a dark boat.
 - **Fire.** A boat holds one torpedo and gets a new one at the start of your turn. It hits for the boat's power, 1 less for each depth between the two.
 
-**Guarding.** A shot can be taken by a boat it passes: one that lies at a depth from the shooter's to the target's, those two included, and still has its torpedo. The guard takes the damage in place of the target and fires back at the same moment. A boat that fired on its own turn has no torpedo left to guard with until its next turn.
+**Guarding.** A shot can be taken by a boat it passes: one that lies at a depth from the shooter's to the target's, those two included, and still has its torpedo. The guard takes the damage in place of the target and fires back at the same moment. A boat that fired on its own turn has no torpedo left to guard with until its next turn. A guard fires back and no more: what a card does "when you fire it" happens only on your own turn. Nobody is asked about a shot when no answer would change what comes of it.
 
 **The light** sinks one depth every 3 rounds, for both sides. Everything in it is seen, and looking below it gets cheaper.
 
@@ -33,12 +33,12 @@ The side that goes second starts with 1 card, 1 Torpedo and 1 Sonar more. Nobody
 
 | Keyword | What it does |
 |---|---|
-| Pack | +1 power for each shot your side has already fired this turn |
-| Silent | Pay 1 Sonar as it fires, and it stays dark: nobody can guard before they have found it |
+| Pack | +1 power for each shot its side has already fired this turn |
+| Silent | For 1 Sonar it stays dark as it fires: nobody can guard before it has been found |
 | Homing | Its torpedo loses nothing to distance |
 | Ambush | +2 power while it is dark |
 | Quick | Fires on the turn it is launched |
-| Ram | Damage left over when it sinks a boat hits the enemy Flagship |
+| Ram | When it is fired and sinks a boat, the damage left over hits the other side's Flagship |
 | Escort | Guarding does not use up its torpedo |
 | Cover | Guards against any shot, whatever depths it crosses |
 | Aircraft | Cannot guard |

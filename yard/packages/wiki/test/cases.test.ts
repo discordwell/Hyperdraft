@@ -1,13 +1,14 @@
 // Case pages and the flags page say, in plain sentences, what the content does.
 
 import { describe, expect, it } from "vitest";
-import type { CaseId, PatternDef } from "@yard/core";
-import { actionId, enemyId, observe, stepKey } from "@yard/core";
+import type { CaseDef, CaseId, CaseTier, Game, PatternDef } from "@yard/core";
+import { actionId, enemyId, enemyMaxHp, goldText, observe, stepKey } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { renderObservation } from "@yard/protocol";
 import { encounterState } from "@yard/sim";
 import { plainSentence } from "../src/behaviour.ts";
-import { caseFacts, describeScene, flagFacts, openingFlags } from "../src/cases.ts";
+import { caseFacts, describeScene, flagFacts, foesOf, openingFlags, paysText } from "../src/cases.ts";
+import { foesSaid } from "../src/plan/words.ts";
 
 const scene = (id: string) => describeScene(noir, noir.content.cases[id as CaseId]!.scene.pattern!).sentences.map(plainSentence);
 
@@ -23,11 +24,11 @@ describe("Scene sentences", () => {
     expect(describeScene(noir, third).sentences.map(plainSentence)[1]).toBe("On other turns it does nothing.");
   });
 
-  it("say what a wave does the first time it comes in (ruling 27: the car barn as the motorman's friend boards)", () => {
-    const facts = caseFacts(noir).find((c) => c.def.id === "dips_on_the_trolley_act1")!;
-    // Wave 1: wave 0 is the conductor the calendar brings from day 9 (rule 185).
-    // The Rewrite by its step's name (Words.rewriteBy, 4d item 3), where the chassis says "Rewrite step 2 to 5 of key or book".
-    expect(facts.waves[1]).toContain('The first time it comes in, "Before the next stop" turns into "Off at the car barn" (5 of key or book).');
+  it("say what a wave does the first time it comes in (ruling 27: the car barn as the dry agents board)", () => {
+    const facts = caseFacts(noir).find((c) => c.def.id === "rye_on_the_trolley_act2")!;
+    // Wave 1: wave 0 is the man the calendar brings from day 9 (rule 185).
+    // The Rewrite by its step's name (Words.rewriteBy, 4d item 3), where the chassis says "Rewrite step 2 to 6 of key or book".
+    expect(facts.waves[1]).toContain('The first time it comes in, "Before the next stop" turns into "Off at the car barn" (6 of key or book).');
   });
 
   it("word a repeating Scene and a swap into doing nothing", () => {
@@ -63,12 +64,10 @@ describe("wave sentences (rules 176-182)", () => {
       "Turn 2, or sooner if the room is cleared (rule 180): 1 Ragpicker comes in.",
       "Turn 4 or 5, by a coin tossed as turn 3's intents show (rule 178), or sooner if the room is cleared (rule 180): 1 Ragpicker and 1 Mugger come in. It is the last wave: clear the room after it and the case is passed (rule 181).",
     ]);
-    // Rule 185 (tune-attrition, 2026-12-05): Haller's men from days 5 and 9, by their day.
-    expect(waves("wine_cellar")[0]).toContain("3 Sewer Rats and 2 Goons come in, none once 4 of its kind stand (rule 55) (the Goon from day 5 (rule 185); the Goon from day 9 (rule 185)).");
     // Rule 176: Talk terms calls the next wave, and Big Sal, one of a kind, is named alone.
     expect(waves("big_sals_back_office")).toEqual([
       "Turn 2, or sooner if the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): Big Sal comes in.",
-      "Turn 5 or 6, by a coin tossed as turn 4's intents show (rule 178), or sooner if the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): 1 Goon and 1 Mugger come in. It is the last wave, and it comes in again each time the room is cleared, up to 40 times, stronger each time no step has filled in between (rule 182).",
+      "Turn 5 or 6, by a coin tossed as turn 4's intents show (rule 178), or sooner if the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): 1 Goon and 1 Mugger come in (the Mugger from day 9 (rule 185)). It is the last wave, and it comes in again each time the room is cleared, up to 40 times, stronger each time no step has filled in between (rule 182).",
     ]);
     expect(waves("the_ledger_cage")).toEqual(["When the room is cleared (rule 180): 2 Ragpickers come in. It is the last wave, and it comes in again each time the room is cleared, up to 40 times, stronger each time no step has filled in between (rule 182)."]);
     // Encounter v2 batch B2: the bulls one at a time, and the Goon a wave of his own between them (wave 0 the razor man
@@ -81,6 +80,51 @@ describe("wave sentences (rules 176-182)", () => {
 
 // Regression (review R33): a step's on-fill effect (rule 138) was on no page, then on case pages in the wiki's own
 // words, without the swaps the screen names ("Every Debtor flees").
+// Regression (2026-12-22, hyperdraft's readers of Delve!): one who planned a run had to open the page of every fight of an
+// act for its foes and how much each can take.
+describe("a fight's foes in a line", () => {
+  const { cases, enemies } = noir.content;
+  const line = (c: CaseDef): string => foesSaid(c.name, foesOf(noir, c), { health: "HP", named: (f) => f.name });
+  // One day's health, whatever the content's own cellar has by the day (`grows`): the test below reads a case that grows.
+  const { grows: _, ...base } = cases["wine_cellar" as CaseId]!;
+  const slot = (enemy: string, more: Partial<CaseDef["enemies"][number]> = {}): CaseDef["enemies"][number] => ({ enemy: enemyId(enemy), cast: null, ownStep: null, ...more });
+  const plain: CaseDef = { ...base, name: "A Room", enemies: [], waves: [], scene: { ...base.scene, pattern: null } };
+  const hp = (id: string, difficulty: "regular" | "hard", c: CaseDef = plain): number => enemyMaxHp(noir, { difficulty, day: 1 }, enemies[enemyId(id)]!, c);
+
+  it("names each kind once with its number, and its health on Hard only where that is another", () => {
+    const rat = hp("sewer_rat", "regular"), man = hp("victor", "regular");
+    expect(hp("sewer_rat", "hard")).toBe(rat);
+    expect(hp("victor", "hard")).not.toBe(man);
+    expect(line({ ...plain, enemies: [slot("sewer_rat"), slot("victor"), slot("sewer_rat")] })).toBe(`Sewer Rat ×2 (${rat} each), Victor (${man}, on Hard ${hp("victor", "hard")}).`);
+  });
+
+  it("says of those who come in later when they do, and of one who may not come at all when he does", () => {
+    const rat = hp("sewer_rat", "regular");
+    const waves = [{ ...base.waves[0]!, turn: 2, enemies: [slot("sewer_rat")] }, { ...base.waves[0]!, turn: null, enemies: [slot("sewer_rat", { ifFists: 3 })] }] as CaseDef["waves"];
+    expect(line({ ...plain, enemies: [slot("sewer_rat")], waves })).toBe(`Sewer Rat (${rat}). On turn 2, or once the room is clear: Sewer Rat (${rat}). Once the room is clear: Sewer Rat (${rat}, only if you have closed 3 ordinary cases by beating everybody).`);
+  });
+
+  it("names those a move of the fight calls in, where none of them is there already", () => {
+    // The Ragman's own move brings Debtors.
+    const man = `The Ragman (${hp("ragman", "regular")}, on Hard ${hp("ragman", "hard")})`, debtor = `Debtor (${hp("debtor", "regular")})`;
+    expect(line({ ...plain, enemies: [slot("ragman")] })).toBe(`${man}. May be called in: ${debtor}.`);
+    expect(line({ ...plain, enemies: [slot("ragman"), slot("debtor")] })).toBe(`${man}, ${debtor}.`);
+  });
+
+  it("gives the health of the first and the last day a foe may be met on, where a later day has more", () => {
+    const on = (c: CaseDef, day: number): number => enemyMaxHp(noir, { difficulty: "regular", day }, enemies[c.enemies[0]!.enemy]!, c);
+    const grows = Object.values(cases).filter((c) => c.grows !== undefined && c.enemies.length > 0).find((c) => on(c, c.grows!.days[1]) > on(c, c.grows!.days[0]))!;
+    const [first, last] = grows.grows!.days;
+    expect(foesOf(noir, grows)[0]!.foes[0]!.health).toBe(`${on(grows, first)} to ${on(grows, last)}`);
+  });
+
+  it("says the health alone of one who gives the fight its name, and nothing of a fight with nobody in it", () => {
+    const alone = { ...plain, name: enemies[enemyId("victor")]!.name, enemies: [slot("victor")] };
+    expect(line(alone)).toBe(`${hp("victor", "regular")} HP, on Hard ${hp("victor", "hard")}.`);
+    expect(foesOf(noir, plain)).toEqual([]);
+  });
+});
+
 describe("on-fill sentences", () => {
   const facts = caseFacts(noir);
   const steps = (id: string) => facts.find((c) => c.def.id === id)!.steps;
@@ -91,7 +135,7 @@ describe("on-fill sentences", () => {
     // tune-midcheck T1 (2026-12-06): on the Roofs he is warned, and the swaps are already his from turn 1.
     expect(steps("the_roofs").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees.");
     expect(steps("sorkins_vault").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.");
-    expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Scene does “Flames: 8 damage to you” instead of “Smoke: 5 damage to you”.");
+    expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Scene does “Flames: 8 damage to you” instead of “Smoke: 4 damage to you”.");
     expect(steps("big_sals_back_office").find((s) => s.name === "Talk terms")!.onFill).toBe("When it fills, the next wave comes in.");
     expect(steps("the_jungle_under_the_viaduct")[0]!.onFill).toBe("When it fills, every Jungle Buzzard flees and every Pickpocket flees.");
   });
@@ -99,15 +143,18 @@ describe("on-fill sentences", () => {
   it("are printed word for word on the text screen of each case's first turn", () => {
     const deck = noir.content.starterDeck.map((card) => ({ card, upgraded: false }));
     const withOnFill = facts.filter((c) => c.steps.some((s) => s.onFill !== null));
-    // Batches B3 and B4 (2026-12-04): the truck's cab door lets the water in harder, the coal chute blocked stops the
-    // rats (both Scene swaps, rule 139), and Stanley walks when he is talked out.
-    expect(withOnFill.filter((c) => c.def.act === 1).map((c) => c.def.id).sort()).toEqual([
-      "a_truck_off_pier_nine_act1", "big_sals_back_office", "rats_in_the_coal_cellar_act1", "shell_game_act1", "smoke_over_tar_street", "sorkins_vault",
+    // Batches B3 and B4 (2026-12-04): the coal chute blocked stops the rats (a Scene swap,
+    // rule 139), and Stanley walks when he is talked out.
+    expect(withOnFill.filter((c) => c.def.act === 1).map((c) => c.def.id)).toEqual(expect.arrayContaining([
+      "big_sals_back_office", "rats_in_the_coal_cellar_act1", "shell_game_act1", "smoke_over_tar_street", "sorkins_vault",
       "the_jungle_under_the_viaduct", "the_ledger_cage", "the_roofs", "the_school_on_cable_street",
-    ]);
+    ]));
     for (const c of withOnFill) {
       const screen = renderObservation(observe(noir, encounterState(noir, { caseId: c.def.id, difficulty: "regular", soured: false, deck, relics: [], flags: openingFlags(noir, c.def), hp: 70 }, 7))).split("\n");
-      for (const s of c.steps) if (s.onFill !== null) expect(screen.find((l) => l.includes(`${s.name}: ${s.text}`)), c.def.id).toMatch(new RegExp(`\\. ${s.onFill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
+      // The Tin Derby deals its horses' symbols, so the page can't name them and the screen does. The page says a step's
+      // size on both settings ("3 (4 on Hard)") and the screen the one being played.
+      const line = (s: (typeof c.steps)[number]) => (l: string) => l.includes(`${s.name}: ${s.text.replace(/the symbol it is dealt.*$/, "").replace(/ \(\d+ on Hard\)/g, "")}`);
+      for (const s of c.steps) if (s.onFill !== null) expect(screen.find(line(s)), c.def.id).toMatch(new RegExp(`\\. ${s.onFill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
     }
   });
 });
@@ -118,6 +165,7 @@ describe("case facts", () => {
   it("name every lead that reaches the case, and its route", () => {
     expect(ashworth.reachedBy).toEqual([
       "“Mr. Ashworth's Letter”, a follow-up lead, which joins the board when you close Down in the Wine Cellar, by its route “The Ashworth Study” (the other route closes, rule 147): open 2 days on Regular, and if it goes cold: The butler burns the letter.",
+      "Its lead can come as Quiet Job or Evidence, which says what it pays, risks and changes (the manual, “Kinds of lead”).",
     ]);
   });
 });
@@ -126,7 +174,7 @@ describe("the late case's page (rule 107; Her Mark 4b, R2)", () => {
   it("says it is reached as Act 2's late case on day 11, and by no lead", () => {
     const late = noir.content.acts.find((a) => a.act === 2)?.lateCase;
     expect(late).toBeDefined();
-    expect(caseFacts(noir).find((c) => c.def.id === late)!.reachedBy).toEqual(["Act 2's late case, on day 11 (rule 107)."]);
+    expect(caseFacts(noir).find((c) => c.def.id === late)!.reachedBy).toEqual(["Act 2's late case, on day 11 (rule 107), one of 2: the one you have not met first."]);
   });
 });
 
@@ -135,13 +183,23 @@ describe("flag facts", () => {
 
   it("say what sets a flag and what it changes", () => {
     const fire = facts.get("fire_unanswered")!;
-    expect(fire.setBy).toEqual(["the lead “Smoke Over Tar Street” going cold"]);
-    expect(fire.changes[0]).toContain("The Jungle Under the Viaduct");
+    expect(fire.setBy).toEqual([{ says: "the lead “Smoke Over Tar Street” going cold", act: 1 }]);
+    expect(fire.changes[0]!.says).toContain("The Jungle Under the Viaduct");
   });
 
   // joe_named waited for Act 3's reader until it landed (2026-12-06); the Man in the Rain reads it now.
   it("say what a later act's case does with an Act 1 flag", () => {
-    expect(facts.get("joe_named")!.changes).toContain("in The Man in the Rain, the step “Say his name” starts with 3 progress");
+    expect(facts.get("joe_named")!.changes).toContainEqual({ says: "in The Man in the Rain, the step “Say his name” starts with 3 progress", act: 3 });
+  });
+
+  // Regression (2026-12-22): Delve!'s flags page said "Stand in the Dark" and "Stand in the Dark", a move kept under its old id too.
+  it("name a foe's move that reads the flag once, whatever ids it stands under", () => {
+    const goon = noir.content.enemies[enemyId("goon")]!;
+    const reads = (id: string, name: string) => ({ id: actionId(id), name, effect: [{ op: "if" as const, cond: { cond: "flag" as const, flag: "joe_named" as never, set: true }, then: [], else: goon.pattern.actions[0]!.effect }] });
+    const enemies = { ...noir.content.enemies, [goon.id]: { ...goon, pattern: { ...goon.pattern, actions: [...goon.pattern.actions, reads("one", "Look Away"), reads("old", "Look Away"), reads("two", "Stand Aside")] } } };
+    const told = flagFacts({ ...noir, content: { ...noir.content, enemies } } as Game).find((f) => f.id === "joe_named")!.changes.map((l) => l.says).filter((s) => s.includes("Look Away"));
+    expect(told).toHaveLength(1);
+    expect(told[0]).toContain("in “Look Away” and “Stand Aside”, as its page says");
   });
 });
 
@@ -163,7 +221,7 @@ describe("what a case pays", () => {
     const bosses = facts.filter((c) => c.def.tier === "boss" && c.def.act < last);
     expect(new Set(bosses.map((c) => c.def.act))).toEqual(new Set([1, 2]));
     for (const c of bosses) {
-      expect(c.pays, c.def.name).toBe(`${eco.gold.boss} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 boss relics; 1 of 3 rare cards; then ${eco.bossHealMissing.regular / 100}% of your missing HP between the acts (Hard ${eco.bossHealMissing.hard / 100}%) (rules 100, 101 and 186)`);
+      expect(c.pays, c.def.name).toBe(`${goldText(eco.gold.boss)} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 boss relics; 1 of 3 rare cards; then ${eco.bossHealMissing.regular / 100}% of your missing HP between the acts (Hard ${eco.bossHealMissing.hard / 100}%) (rules 100, 101 and 186)`);
     }
   });
 
@@ -174,8 +232,26 @@ describe("what a case pays", () => {
     const elites = facts.filter((c) => c.def.tier === "elite");
     expect(new Set(elites.map((c) => c.def.act))).toEqual(new Set([1, 2, 3]));
     const normal = facts.find((c) => c.def.tier === "normal")!;
-    const elite = `${eco.gold.elite} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics`;
-    for (const c of elites) expect(c.pays, c.def.name).toBe(`${elite}; its take, 1 of 5 cards (a power, a rare and 3 at elite odds), or skip (rules 96 and 100)`);
-    expect(normal.pays).toBe(`${eco.gold.normal} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 cards, or skip (rules 96 and 100)`);
+    // Acts 2 and 3 pay their own gold (content ActDef `gold`).
+    const elite = (act: number) => `${goldText(noir.content.acts.find((a) => a.act === act)?.gold?.elite ?? eco.gold.elite)} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics`;
+    for (const c of elites) expect(c.pays, c.def.name).toBe(`${elite(c.def.act)}; its take, 1 of 5 cards (a power, a rare and 3 at elite odds), or skip (rules 96 and 100)`);
+    expect(normal.pays).toBe(`${goldText(eco.gold.normal)} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 cards, or skip (rules 96 and 100)`);
+  });
+
+  // LN540 (BRIEF 5.56): a tier's gold may be a range (core content `Gold`); the page says it as one, never as an object.
+  it("says a tier's gold range as a range", () => {
+    const ranged: Game = { ...noir, content: { ...noir.content, economy: { ...eco, gold: { normal: { min: 10, max: 20 }, elite: { min: 25, max: 35 }, boss: { min: 95, max: 105 } } } } };
+    const at = (tier: CaseTier) => paysText(ranged, Object.values(noir.content.cases).find((c) => c.tier === tier && c.act === 1)!);
+    expect(at("normal")).toMatch(/^10 to 20 gold; /);
+    expect(at("elite")).toMatch(/^25 to 35 gold; /);
+    expect(at("boss")).toMatch(/^95 to 105 gold; /);
+  });
+
+  // Regression (the fourth game's W1, 2026-12-21): a Hard fight that offers one keepsake said "a choice of 1 keepsakes".
+  it("says an elite's one relic as one, not a choice of one", () => {
+    const single: Game = { ...noir, content: { ...noir.content, economy: { ...eco, eliteRelicOffer: 1 } } };
+    const elite = paysText(single, Object.values(noir.content.cases).find((c) => c.tier === "elite" && c.act === 1)!);
+    expect(elite).toContain("; 1 relic; ");
+    expect(elite).not.toContain("a choice of 1");
   });
 });

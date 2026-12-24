@@ -8,11 +8,11 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { parseSpendPayload } from "@yard/core";
+import { nobodyCalls, parseSpendPayload } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { legalOf } from "../../src/shared/app/legal.ts";
-import { HUB_ART } from "../../src/shared/assets/draw/hub.ts";
+import { HUB_ART } from "../../src/shared/assets/hub-art.ts";
 import { objectOf } from "../../src/shared/assets/draw/objects.ts";
 import { exampleSession, saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
@@ -20,6 +20,7 @@ import { Session } from "../../src/shared/session/session.ts";
 import { skinA } from "../../src/shared/theme/skin-a.ts";
 import { skinB } from "../../src/shared/theme/skin-b.ts";
 import { ROOM9_SCENES, room9Scene } from "../../src/run/Room9.tsx";
+import { Credits } from "../../src/run/Credits.tsx";
 import { assets, render, renderWithCutscene, tagsWith } from "../encounter/helpers.ts";
 import { gameFrames } from "../shared/frames.ts";
 import { testStore } from "../shared/store-runs.ts";
@@ -33,15 +34,19 @@ import { noirCity } from "@yard/content-noir";
 const plain = (markup: string): string => markup.replace(/<[^>]+>/g, " ").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ");
 
 describe("Her Mark on the client", () => {
-  it("names the game Her Mark on the page, the title screen and both skins", async () => {
+  // The owner, 2026-12-20: the title is "Harrow, 1931" (it was "Her Mark"). It is said once on the title screen, with no
+  // line of place under it, and the old title is gone from every screen.
+  it("names the game Harrow, 1931 on the page, the title screen, the credits and both skins", async () => {
     await assets();
-    expect(readFileSync(new URL("../../index.html", import.meta.url), "utf8")).toContain("<title>Her Mark</title>");
-    for (const s of [skinA, skinB]) expect(s.title).toEqual({ brand: "HYPERDRAFT YARD", name: "Her Mark", place: "Harrow, 1931" });
+    expect(readFileSync(new URL("../../index.html", import.meta.url), "utf8")).toContain("<title>Harrow, 1931</title>");
+    for (const s of [skinA, skinB]) expect(s.title).toMatchObject({ brand: "HYPERDRAFT YARD", name: "Harrow, 1931" });
     const { store } = testStore();
     const title = plain(render(store));
     expect(title).toContain("HYPERDRAFT YARD");
-    expect(title).toContain("Her Mark");
-    expect(title).toContain("Harrow, 1931");
+    expect(title.split("Harrow, 1931")).toHaveLength(2);
+    expect(title).not.toMatch(/Her Mark/i);
+    const credits = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Credits)));
+    expect(plain(credits)).toContain("HYPERDRAFT YARD: Harrow, 1931.");
   });
 
   // The words build (BUILD-WORDS W10, 2026-12-09): the new-run screen has no heading and no quotation, and none of the
@@ -92,6 +97,21 @@ describe("Her Mark on the client", () => {
     expect(store.getSnapshot().caseName).toBeNull();
   });
 
+  // Regression (2026-12-21, looked at at 750 by 340): on a phone the card picked up in that moment was raised under the
+  // name, which covered its rules.
+  it("goes when the first card is picked up", () => {
+    const { store } = testStore();
+    store.setSettings({ speed: "normal" });
+    store.newRun("regular", { seed: 4, coldOpen: "night_court" });
+    store.advancePrologue(true);
+    store.advancePrologue(true);
+    expect(store.getSnapshot().caseName).not.toBeNull();
+    const screen = store.getSnapshot().obs!.screen;
+    if (screen.view !== "encounter") throw new Error("not in the fight");
+    store.select(screen.hand[0]!.uid);
+    expect(store.getSnapshot().caseName).toBeNull();
+  });
+
   // Regression (pnpm gfx:input's resize sweep, 2026-12-09): the name the graphics loop places went after its moment
   // while the sweep stepped the clock through seven seconds of resizing, so the walked page lacked what a fresh one drew.
   // A placed name holds still, as a placed act card does.
@@ -133,20 +153,20 @@ describe("Her Mark on the client", () => {
     expect(plain(render(store))).toContain("AGAIN, FROM THE TOP");
   });
 
-  // Regression (Her Mark stage 1's look, finding 11): AGAIN started the next run at the freeze. Story v3 7.5: the next
-  // run opens on the new-run screen, then the freeze and the black line. The game has one tuning (2026-12-08, BRIEF
-  // 5.19), so no variant is chosen; Play again keeping a run's variant is held on a test game (variants.test.ts).
-  it("goes AGAIN, FROM THE TOP to the new-run screen", async () => {
+  // NEW RUN after a win on Regular opens on the new-run screen, then the freeze and the black line. The game has one
+  // telling that is not a witness's (content-noir `AS_TOLD`), so no variant is asked for; Play again keeping a run's
+  // variant is held on a test game (variants.test.ts).
+  it("goes from a won run's NEW RUN to the new-run screen", async () => {
     await assets();
     const { store } = testStore();
     store.newRun("hard", { seed: 3 });
-    expect(store.getSnapshot().obs!.run.tuning).toBeNull();
+    expect(store.getSnapshot().obs!.run.tuning?.isDefault).toBe(true);
     store.fromTheTop(null);
     expect(store.getSnapshot().screen).toBe("newRun");
-    expect(store.getSnapshot().variant).toBeNull();
+    expect(store.getSnapshot().variant).toBe("as-told");
     expect(plain(render(store))).toContain("REGULAR");
     store.newRun("hard");
-    expect(store.getSnapshot().obs!.run.tuning).toBeNull();
+    expect(store.getSnapshot().obs!.run.tuning?.isDefault).toBe(true);
     expect(store.getSnapshot().prologue).toEqual({ phase: "freeze" });
   });
 
@@ -250,7 +270,10 @@ describe("Her Mark on the client", () => {
       if (seen.has(act)) continue;
       seen.add(act);
       const { store, clock } = testStore();
-      store.load(saveSession(noir, structuredClone(f.save)));
+      // Somebody in the office stands before the desk till he is answered: here nobody is.
+      const save = structuredClone(f.save);
+      nobodyCalls(noir, save.run);
+      store.load(saveSession(noir, save));
       clock.advance(400);
       store.timeline.finish();
       const markup = render(store);

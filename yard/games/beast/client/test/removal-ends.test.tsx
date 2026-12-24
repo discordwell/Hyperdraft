@@ -1,16 +1,22 @@
-// Ask beast T5-shop-remove-ends: taking a card out at the shop ended the visit with no word, where it left nothing to
-// pay for (core run/fence.ts `leaveIfOneWay`). The shop's removal says "Ends your visit" exactly where it would.
-// The template's test, with Nan's hatch reached by play: the template took the frames' `fence`, and beast's frames name
-// their own (T7 round 10, the pages unit, 2026-12-15).
+// Nothing ends a visit to Nan's shop but LEAVE (core `FenceDef.stays`), on the desk and on a phone. Regression (a
+// first-time player, 2026-12-22): he bought a second tray, had 5 prize money left, and stood on the map without having
+// left, what he had bought unseen. A take-out with the last of the money ended the visit too, with "Ends your visit" on it.
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, gameForRun, legalAction, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { makeBot, parseFlags, publicModel } from "../../../../packages/sim/src/index.ts";
-import { renderState } from "../../../../harness/checks/page/sweep.tsx";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
-import { removalEnds } from "../views.tsx";
+import type { Shape } from "../shape.tsx";
 
 /** Nan's hatch, the first a run comes to: the sim's expert plays, and takes the first Shop room the plan offers. */
 function aShop(): GameState {
@@ -34,20 +40,55 @@ function aShop(): GameState {
   throw new Error("no run of seeds 1 to 8 came to a shop");
 }
 
-const fence = aShop();
-const withGold = (gold: number): GameState => ({ ...fence, run: { ...fence.run, gold } });
+const shop = aShop();
+const g = gameForRun(game, shop.run);
+const withGold = (s: GameState, gold: number): GameState => ({ ...s, run: { ...s.run, gold } });
+const waysOf = (s: GameState) => observe(g, s).legal;
 
-describe("a removal that ends the shop's visit", () => {
-  it("says so where nothing would be left to pay for, and only there", () => {
-    const o = observe(gameForRun(game, fence.run), fence);
+/** The state after the first way that is one of these, or null with none to take. */
+function take(s: GameState, ...kinds: readonly string[]): GameState | null {
+  const way = waysOf(s).find((l) => kinds.includes(l.action.t));
+  if (way === undefined) return null;
+  const r = step(g, s, way.action);
+  if (!r.ok) throw new Error(`${way.key} was refused`);
+  return r.state;
+}
+
+function drawn(s: GameState, form: "desk" | "phone"): string {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(s as Shape["state"]);
+  store.settleNow();
+  const b = form === "desk" ? boxFor({ w: 1728, h: 934 }) : boxFor({ w: 712, h: 300 }, "phone");
+  if (!b.ok) throw new Error(`no box for a ${form}`);
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+}
+
+/** The shop with one way on, LEAVE, and that a button of the page, on the desk and on a phone. */
+function onlyLeave(s: GameState): void {
+  expect(s.screen.screen).toBe("fence");
+  expect(waysOf(s).map((l) => l.action.t)).toEqual(["leaveFence"]);
+  for (const form of ["desk", "phone"] as const) expect(drawn(s, form), form).toMatch(new RegExp(`<button[^>]*data-action-key="${waysOf(s)[0]!.key}"`));
+}
+
+describe("a visit to Nan's shop", () => {
+  it("stays open until LEAVE once he has bought until nothing here can be paid for", () => {
+    let s = withGold(shop, 80);
+    let bought = 0;
+    for (let next = take(s, "buyRelic", "buyCard", "removeCard"); next !== null; next = take(s, "buyRelic", "buyCard", "removeCard")) {
+      s = next;
+      bought += 1;
+    }
+    expect(bought).toBeGreaterThan(1);
+    onlyLeave(s);
+  });
+
+  it("stays open until LEAVE once a card is taken out with the last of his money", () => {
+    const o = observe(g, shop);
     if (o.screen.view !== "fence") throw new Error("the state is no shop");
-    const cheapest = Math.min(...o.screen.cards.map((c) => c.price), ...o.screen.relics.map((r) => r.price));
-    const price = o.screen.removalPrice;
-    // Gold for the removal alone: it ends the visit.
-    expect(removalEnds(o.screen, price)).toBe(true);
-    expect(renderState(client, withGold(price), [1440, 900])).toContain('data-removal-ends="true"');
-    // Gold for the removal and the cheapest thing after it: the visit stays open.
-    expect(removalEnds(o.screen, price + cheapest)).toBe(false);
-    expect(renderState(client, withGold(price + cheapest), [1440, 900])).not.toContain("data-removal-ends");
+    const s = take(withGold(shop, o.screen.removalPrice), "removeCard")!;
+    expect(s.run.gold).toBe(0);
+    onlyLeave(s);
+    expect(take(s, "leaveFence")!.screen.screen).not.toBe("fence");
   });
 });

@@ -14,9 +14,9 @@ import type { CardKey, FightKey } from "../content/keys.ts";
 import { STARTER, card, fight } from "../content/keys.ts";
 import { CORE_MECHANICS, TRAIN_COUNTS, TRAIN_COUNT_IDS, freeFlatcars, setFree } from "../mechanics/train/counts.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
-import type { TrainView } from "../mechanics/train/words.ts";
+import type { TrainView } from "../mechanics/train/view.ts";
 import type { TrainState } from "../mechanics/types.ts";
-import { TRAIN } from "../mechanics/types.ts";
+import { TRAIN, countOf } from "../mechanics/types.ts";
 
 type Id = (typeof TRAIN_COUNT_IDS)[number];
 const DEV = seedsOf("dev", 1)[0]!;
@@ -135,6 +135,8 @@ const MOVES: Readonly<Record<Id, readonly (() => { readonly s: GameState; readon
       const s = scene("a2_gang", ["flywheel"], (es, t) => (hand(es, [X(0)]), setCount(es, t, "repeats", 2)));
       return { s, key: `play:${X(0)}:e${foeAt(s, 0)}`, shows: "hurts at card" };
     },
+    // Flywheel laid after them.
+    () => ({ s: scene("a2_gang", ["flywheel"], (es, t) => (hand(es, [X(0)]), setCount(es, t, "repeats", 2))), key: `endTurn:${X(0)}@1`, shows: "hurts at turn-end" }),
   ],
   drawn: [
     // Whistle Stop played, and laid, after two cards drawn past the hand.
@@ -163,9 +165,9 @@ const MOVES: Readonly<Record<Id, readonly (() => { readonly s: GameState; readon
     }),
   ],
   built: [
-    // Three models built, none standing, and a train of 24 a run: the next model, and the run that meets it.
+    // Three models built, none standing, and a train of 48 a run: the next model, and the run that meets it.
     () => {
-      const s = scene("a2_town", ["coal_shovel", "steam_hammer", "steam_hammer"], (es, t) => (couple(es, t, [X(0), X(1), X(2)]), (t.heat = 4)));
+      const s = scene("a2_town", ["coal_shovel", "steam_hammer", "steam_hammer", "steam_hammer"], (es, t) => (couple(es, t, [X(0), X(1), X(2), X(3)]), (t.heat = 4)));
       return { s: edit(s, (es, t) => setCount(es, t, "built", 3, foeAt(s, 0))), key: "endTurn:", shows: "keeps at foes" };
     },
     () => {
@@ -179,7 +181,7 @@ const MOVES: Readonly<Record<Id, readonly (() => { readonly s: GameState; readon
       s: scene("a3_devil", ["coal_shovel", "steam_hammer", "steam_hammer"], (es, t) => {
         couple(es, t, [X(0), X(1), X(2)]);
         t.heat = 4;
-        t.lastRun = { "1": 0, "2": 12, "3": 12 };
+        t.lastRun = { [X(0)]: 0, [X(1)]: 12, [X(2)]: 12 };
         shows(es, 0, 2);
       }),
       key: "endTurn:",
@@ -232,7 +234,7 @@ describe("the train's counts: one for each count a fight shows", () => {
         expect(count(s, "repeats")).toBe(view.repeats);
         expect(count(s, "drawn")).toBe(view.drawnPast);
         expect(count(s, "hardest")).toBe(stands("devil") ? Math.max(0, ...view.flatcars.map((f) => f.last)) : 0);
-        expect(view.flatcars.map((f) => f.last)).toEqual(view.flatcars.map((f) => t.lastRun[String(f.flatcar)] ?? 0));
+        expect(view.flatcars.map((f) => f.last)).toEqual(view.flatcars.map((f) => t.lastRun[String(t.cars[String(f.flatcar)])] ?? 0));
         seen++;
         s = act(s, player.decide(observe(game, s), publicModel(game, s)).key);
       }
@@ -244,20 +246,21 @@ describe("the train's counts: one for each count a fight shows", () => {
     const s = scene("a2_gang", ["coal_shovel", "steam_hammer", "brace"], (es, t) => couple(es, t, [X(0), X(1), X(2)], 5));
     const set = (id: Id, n: number, from = s, foe?: number) => edit(from, (es, t) => setCount(es, t, id, n, foe));
     for (const id of ["heat", "drag", "repeats", "drawn"] as const) expect(count(set(id, 7), id)).toBe(7);
-    // A repeat fire and a card drawn past the hand raise this turn's tally with them.
-    expect(trainOf(set("repeats", 3)).turn.repeats).toBe(trainOf(s).turn.repeats + 3 - trainOf(s).run.repeats);
-    expect(trainOf(set("drawn", 2)).turn.drawn).toBe(trainOf(s).turn.drawn + 2 - trainOf(s).turn.drawnPast);
+    // The repeats are the turn's, which the cards read; a card drawn past the hand raises the turn's drawn cards with it.
+    expect(countOf(trainOf(set("repeats", 3)).turn, "repeat")).toBe(3);
+    const { turn } = trainOf(s);
+    expect(countOf(trainOf(set("drawn", 2)).turn, "drawn")).toBe(countOf(turn, "drawn") + 2 - countOf(turn, "drawnPast"));
     // Free flatcars: more behind the last; fewer takes the free ones from the back, the cars behind moving up in order.
     expect(count(set("free", 4), "free")).toBe(4);
     expect(trainOf(set("free", 4)).flatcars).toBe(7);
     const gappy = edit(s, (_es, t) => {
       t.cars = { "1": X(0), "3": X(1), "5": X(2) };
-      t.lastRun = { "3": 12, "5": 2 };
+      t.lastRun = { [X(1)]: 12, [X(2)]: 2 };
       t.boarders = { "5": 99 };
     });
     expect(freeFlatcars(trainOf(gappy))).toBe(2);
     const packed = trainOf(set("free", 0, gappy));
-    expect([packed.flatcars, packed.cars, packed.lastRun, packed.boarders]).toEqual([3, { "1": X(0), "2": X(1), "3": X(2) }, { "2": 12, "3": 2 }, { "3": 99 }]);
+    expect([packed.flatcars, packed.cars, packed.lastRun, packed.boarders]).toEqual([3, { "1": X(0), "2": X(1), "3": X(2) }, { [X(1)]: 12, [X(2)]: 2 }, { "3": 99 }]);
     const one = trainOf(set("free", 1, gappy));
     expect([one.flatcars, one.cars]).toEqual([4, { "1": X(0), "3": X(1), "4": X(2) }]);
     const bare: TrainState = { ...trainOf(s), cars: {}, flatcars: 3 };
@@ -276,15 +279,18 @@ describe("the train's counts: one for each count a fight shows", () => {
     expect(trainOf(none).hook).toEqual([]);
     expect(strength(none)).toBe(0);
     expect(read(none).enc.piles.discard).toEqual(expect.arrayContaining([X(1), X(2)]));
+    // Regression: the hook's word takes no carriage that burns up as the turn ends, and the set asked for one without end.
+    const burning = edit(hang, (_es, t) => void (t.alight[String(X(0))] = 1));
+    expect([trainOf(set("hook", 3, burning, hookCar)).hook, trainOf(set("hook", 3, burning, hookCar)).cars]).toEqual([[X(2), X(1)], { "1": X(0) }]);
     // Models built, on the Town.
     const town = scene("a2_town", []);
     expect(readCount(game, set("built", 3, town, foeAt(town, 0)), ref("built"))).toEqual({ [foeAt(town, 0)]: 3 });
     // The hardest car's damage: the car that dealt the most is set, and no car more; 0 clears it. Read where the Devil stands.
-    const devil = scene("a3_devil", ["coal_shovel", "steam_hammer", "brace"], (es, t) => (couple(es, t, [X(0), X(1), X(2)]), (t.lastRun = { "1": 4, "2": 12, "3": 9 })));
+    const devil = scene("a3_devil", ["coal_shovel", "steam_hammer", "brace"], (es, t) => (couple(es, t, [X(0), X(1), X(2)]), (t.lastRun = { [X(0)]: 4, [X(1)]: 12, [X(2)]: 9 })));
     expect(count(devil, "hardest")).toBe(12);
-    expect(trainOf(set("hardest", 5, devil)).lastRun).toEqual({ "1": 4, "2": 5, "3": 5 });
+    expect(trainOf(set("hardest", 5, devil)).lastRun).toEqual({ [X(0)]: 4, [X(1)]: 5, [X(2)]: 5 });
     expect(trainOf(set("hardest", 0, devil)).lastRun).toEqual({});
-    expect(count(edit(s, (_es, t) => void (t.lastRun = { "1": 30 })), "hardest")).toBe(0);
+    expect(count(edit(s, (_es, t) => void (t.lastRun = { [X(0)]: 30 })), "hardest")).toBe(0);
   });
 
   it("each sentence claims exactly the sources play shows raising and lowering its count, no more and no fewer", () => {
@@ -310,12 +316,12 @@ describe("the train's counts: one for each count a fight shows", () => {
     step1("drag", scene("a2_gang", ["brace"], (es, t) => (couple(es, t, [X(0)]), (t.drag = 1), shows(es, 0, 1))), "endTurn::hb");
     step1("drag", scene("a2_gang", ["brace", "open_her_up"], (es, t) => (couple(es, t, [X(0)]), hand(es, [X(1)]), (t.drag = 1))), `play:${X(1)}`);
     // Free flatcars: a Heeler's hit knocks the rear car loose; Cut Loose takes it off; the whistle couples a laid card.
-    step1("free", scene("a1_heelers", ["brace"], (es, t) => (couple(es, t, [X(0)]), shows(es, 0, 1))), "endTurn:");
+    step1("free", scene("a1_heelers", ["brace"], (es, t) => (couple(es, t, [X(0)]), shows(es, 0, 2))), "endTurn:");
     step1("free", scene("a2_gang", ["brace", "cut_loose"], (es, t) => (couple(es, t, [X(0)]), hand(es, [X(1)]))), `play:${X(1)}`);
     step1("free", scene("a2_gang", ["brace"], (es) => hand(es, [X(0)])), `endTurn:${X(0)}@1`);
     // Repeat fires: Double Shift coupled behind a car and Double Shift played raise them; the next run starts afresh.
     step1("repeats", scene("a2_gang", ["rivet_gun", "double_shift"], (es, t) => (couple(es, t, [X(0), X(1)]), shows(es, 0, 1))), "endTurn:");
-    step1("repeats", scene("a2_gang", ["rivet_gun", "double_shift"], (es, t) => (couple(es, t, [X(0)]), hand(es, [X(1)]))), `play:${X(1)}`);
+    step1("repeats", scene("a2_gang", ["rivet_gun", "double_shift"], (es, t) => (couple(es, t, [X(0)]), hand(es, [X(1)]), (t.turn.acted[X(0)] = 1))), `play:${X(1)}`);
     step1("repeats", scene("a2_gang", ["rivet_gun", "double_shift"], (es, t) => (couple(es, t, [X(0), X(1)]), setCount(es, t, "repeats", 3), shows(es, 0, 1))), "endTurn:");
     // Cards drawn past the hand: Mail Car played and coupled draw them; the next turn starts afresh.
     step1("drawn", scene("a2_gang", ["mail_car"], (es) => hand(es, [X(0)])), `play:${X(0)}`);

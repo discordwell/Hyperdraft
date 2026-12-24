@@ -19,7 +19,7 @@ export const ORES = { iron: [0xe8edf4, 0xc9d1de], redstone: [0xf2384c, 0xd01f3c]
 export function layoutOf(phone) {
   const L = phone
     ? { phone, mx: 5, tile: 9, lane: 74, W: [22, 22, 22], H: [47, 40, 32], back: 14, floor: 32, sky: 50, right: 14 }
-    : { phone, mx: 24, tile: 18, lane: 108, W: [22, 22, 23], H: [68, 51, 32], back: 40, floor: 32, sky: 48, right: 0 };
+    : { phone, mx: 24, tile: 18, lane: 108, W: [22, 22, 23], H: [78, 61, 42], back: 40, floor: 42, sky: 48, right: 0 };
   L.w = L.mx * 2 + L.tile * 6 + L.lane + (phone ? 5 : 0); L.d = L.back + L.W[0] + L.W[1] + L.W[2] + L.right; L.h = L.H[0] + L.sky;
   L.z = [L.back, L.back + L.W[0], L.back + L.W[0] + L.W[1]]; L.x0 = L.mx + L.tile * 3; L.x1 = L.x0 + L.lane; L.cx = (L.x0 + L.x1) / 2;
   /** A place in cells to a place in blocks. */

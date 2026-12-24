@@ -1,7 +1,7 @@
 {
   "id": "only-skating",
   "title": "Only Skating",
-  "hook": "You're a skater crossing a grim far future at war to skate the oldest pool there is, with the army after your booty, the brutes after a meal, the pool's ancient keeper wanting you off his ground, and the dark gods selling you power that never ends well, unless you can land a 720.",
+  "hook": "In the grim darkness of the far future, there is only skating",
   "pack": {
     "module": "yard/games/only-skating/content/index.ts",
     "export": "game"
@@ -10,7 +10,7 @@
   "docs": "docs/yard/only-skating",
   "art": {
     "run": "art-runs/yard-only-skating",
-    "style": "hot-rose",
+    "style": "vigil",
     "references": "docs/yard/only-skating/style/references.json",
     "table": "content",
     "screens": "yard/games/only-skating/art/screens.ts"
@@ -19,7 +19,8 @@
     "gameplay": [
       "yard/games/only-skating/test/**",
       "yard/games/only-skating/tsconfig.json",
-      "yard/games/only-skating/game.json"
+      "yard/games/only-skating/game.json",
+      "yard/games/only-skating/client/test/looked.test.tsx"
     ],
     "graphics": [
       "yard/games/only-skating/game.json",
@@ -28,7 +29,9 @@
       "yard/games/only-skating/content/intro.ts",
       "yard/games/only-skating/content/index.ts",
       "yard/games/only-skating/test/story.test.ts",
-      "yard/games/only-skating/test/map.test.ts"
+      "yard/games/only-skating/test/map.test.ts",
+      "yard/games/only-skating/look/**",
+      "yard/games/only-skating/wiki/terms.ts"
     ],
     "words": [
       "yard/games/only-skating/game.json"

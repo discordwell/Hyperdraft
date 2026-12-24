@@ -1,0 +1,70 @@
+// The Croupier (docs/yard/four-dollars/fights.md, 57): he turns over your next card. Red, and he hits for what it costs;
+// black, and what it costs is yours. What lies on top of the draw pile is the fight, and a deck that looks can choose it.
+
+import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
+import { caseId, enemyId, leadId } from "@yard/core";
+import type { CaseRules } from "@yard/mechanics";
+import { eliteTake } from "../../act1/cases.ts";
+import type { Fight } from "../../act2/fight.ts";
+import { action, attack, cycle, defeat, exposes, fleeAll, onHard, onceFilled, saysOnHard, step, symbols, together, wave } from "../../dsl.ts";
+import { USHER } from "../enemies.ts";
+
+const CASE = caseId("the_croupier");
+const ORR = enemyId("valentine_orr");
+
+/** What each energy on the card is worth to him on red. */
+const AN_ENERGY = 18;
+const AN_ENERGY_ON_HARD = 26;
+const rule = (each: number): CaseRules => ({ says: { line: `On red, what your next card costs hits you, ${each} an energy. On black, it's yours.`, short: `Red hits for ${each} an energy` } });
+const topCost = (per: number) => ({ base: 0, per, of: { count: "topCost" } }) as const;
+
+const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
+
+const red = onHard([attack(topCost(AN_ENERGY_ON_HARD))], action("comes_up_red", "Red: You Pay", [attack(topCost(AN_ENERGY))], "hook"));
+const black = action("comes_up_black", "Black: You Collect", [{ op: "nextEnergy", n: topCost(1) }]);
+
+const people: readonly EnemyDef[] = [
+  {
+    id: ORR, name: "Valentine Orr", named: true, acts: [3], role: "elite", hp: 150, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
+    // The wheel looked into, it comes up black every time.
+    pattern: cycle([], [red, black], [onceFilled("the_wheel", red, black)]),
+  },
+];
+
+export const croupier: Fight = {
+  kase: {
+    id: CASE, name: "The Croupier", act: 3, tier: "elite", street: false,
+    mech: saysOnHard(rule(AN_ENERGY), rule(AN_ENERGY_ON_HARD)),
+    place: { plate: "bg/case/the_croupier", mirror: false, ways: [] },
+    opening: { who: { by: "enemy", enemy: ORR }, says: "Place your bets, Mr. Sloane. Oh. You already have." },
+    people: [],
+    enemies: [slot(ORR)],
+    waves: [wave([slot(USHER)], 3), wave([slot(USHER)], 5)],
+    scene: { name: "The Members' Room", pattern: null },
+    faceUp: 1,
+    beats: [
+      together(
+        step("the_wheel", "The wheel", [symbols(4, "lens", "key")], { at: 0.36, pose: "lens", subject: { thing: "the wheel", at: 0.47 } }),
+        step("the_house_book", "The house book", [symbols(4, "lips", "book")], { at: 0.28, pose: "book", onFill: [exposes(ORR, 3), fleeAll(USHER)] }),
+        step("defeat_orr", "Defeat Valentine Orr", [defeat(ORR)], { at: 0.36, pose: "boot", names: ORR }),
+      ),
+    ],
+    optional: null, rival: null, onClose: [eliteTake], followUps: [],
+  },
+  enemies: people,
+  leads: [
+    {
+      def: { id: leadId("a3_57_the_croupier"), act: 3, kind: "elite", title: "The Croupier", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: CASE }, reads: [] },
+      says: "I put my shop on black up at the Athenaeum. It came up black. They told me that was red.",
+      by: "bust/cobbler",
+      pin: "bust/cobbler",
+      story: { channel: "phone" },
+    },
+  ],
+  spot: { district: "crown_hill", spot: [0.65, 0.16] },
+  story: {
+    speaker: "bust/cobbler", head: "bust/valentine_orr", knows: ["flats"],
+    cracked: ["I got the shop back. He even stamped the deed for me. It was my stamp."],
+    hands: {},
+  },
+};

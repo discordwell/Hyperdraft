@@ -17,6 +17,8 @@ export const HUB_CSS = `
    presses through, and STUDY, DECK and CASE FILE did nothing when clicked). */
 .hot-label { position: absolute; left: 50%; bottom: -2px; transform: translate(-50%, 100%); display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--fs-xs); background: var(--ink); color: var(--paper); border: 1px solid var(--spot); padding: 2px 8px; white-space: nowrap; box-shadow: 0 2px 6px color-mix(in srgb, var(--ink) 40%, transparent); opacity: 0; }
 .hot:hover .hot-label, .hot:focus-visible .hot-label, .hot[data-lit="true"] .hot-label, .hot.hot-lit .hot-label { opacity: 1; }
+/* The lit door's names where it leads: from the door's own edge, so a long name on a small painting is whole. */
+.hot.hot-lit .hot-label { left: 0; transform: translate(0, 100%); }
 .hot[data-idle="true"]:hover .hot-label, .hot[data-idle="true"]:focus-visible .hot-label { opacity: 0.6; }
 /* A day off shut today: the thing dark, a small padlock on it, why under the pointer (first-run.new.md 18). */
 .hot[data-dayoff][data-closed="true"] { background: radial-gradient(ellipse 60% 60% at 50% 50%, color-mix(in srgb, var(--ink) 48%, transparent) 0%, color-mix(in srgb, var(--ink) 30%, transparent) 55%, transparent 100%); }
@@ -41,6 +43,10 @@ export const HUB_CSS = `
 [data-region="calendar-big"] .cal-day .fact { color: var(--on-paper); --cut: var(--paper); }
 [data-region="calendar-big"] .cal-thumb { border-color: var(--ink); width: 64px; height: 40px; }
 [data-region="calendar-big"] .cal-day > .cal-thumb { width: 100%; height: auto; }
+/* On a phone a past day's picture on the calendar opened large is a tap tall and wide (verify r1: 64 by 40; mend r1: 32
+   wide at 750 by 340). */
+[data-form="phone"] [data-region="calendar-big"] .cal-thumb { height: 44px; min-width: 44px; }
+[data-form="phone"] [data-region="calendar-big"] .cal-day > .cal-thumb { min-height: 44px; }
 .office-night { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 80% at 22% 62%, color-mix(in srgb, var(--ink) 0%, transparent) 0%, color-mix(in srgb, var(--ink) 18%, transparent) 55%, color-mix(in srgb, var(--ink) 52%, transparent) 100%); }
 .mini-pin { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--mark); border: 2px solid var(--paper); transform: translate(-50%, -50%); pointer-events: none; }
 .mini-pin[data-elite="true"] { box-shadow: 0 0 0 2px var(--mark); }
@@ -67,19 +73,18 @@ export const HUB_CSS = `
 @keyframes ring { 0% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
 
 /* The map (§3). */
-.map-district { cursor: pointer; }
-.map-district:hover .d-edge, .map-district:focus-visible .d-edge { stroke: var(--spot); stroke-width: 0.004; }
-.d-edge { fill: transparent; stroke: color-mix(in srgb, var(--ink) 0%, transparent); stroke-width: 0.002; vector-effect: none; }
-.d-busy { fill: color-mix(in srgb, var(--spot) 16%, transparent); }
-.d-haze { fill: color-mix(in srgb, var(--ink) 55%, transparent); }
+.map-district { cursor: pointer; fill: transparent; }
+.map-dusk { fill: color-mix(in srgb, var(--ink) 58%, transparent); }
+.map-fog { fill: color-mix(in srgb, var(--paper) 9%, transparent); }
+.rain-streak { fill: none; stroke: color-mix(in srgb, var(--paper) 30%, transparent); stroke-width: 1.4; stroke-linecap: round; }
 .d-name { position: absolute; transform: translate(-50%, -50%); font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.14em; font-size: var(--fs-sm); color: var(--paper); background: color-mix(in srgb, var(--ink) 72%, transparent); border: 2px solid transparent; padding: 1px 8px; cursor: pointer; white-space: nowrap; }
 .d-name:hover, .d-name:focus-visible { border-color: var(--spot); outline: none; }
-.d-name[data-hazed="true"] { opacity: 0.75; font-size: var(--fs-xs); }
+.d-name[data-dusk="true"] { opacity: 0.75; font-size: var(--fs-xs); }
 /* After the profile's first map a district's name shows only under the pointer or on focus (BUILD-WORDS W8). It takes no
    pointer while quiet, so pointing at the district (its polygon) is what shows it, and nothing flickers under the name. */
 .d-name[data-quiet="true"] { pointer-events: none; opacity: 0; }
 .d-name[data-quiet="true"][data-shown="true"], .d-name[data-quiet="true"]:focus-visible { opacity: 1; }
-.d-name[data-quiet="true"][data-hazed="true"][data-shown="true"] { opacity: 0.75; }
+.d-name[data-quiet="true"][data-dusk="true"][data-shown="true"] { opacity: 0.75; }
 /* The first map: each pin lifts once, in turn (W8), all done within the second an entrance has (the resize sweep reads
    a screen 1.2 s after it opens: a pin still lifting then stood elsewhere on a fresh page than after a resize). */
 .pin[data-lift="true"] { animation: pin-lift 0.6s ease-out 1 backwards; animation-delay: calc(min(var(--lift-i, 0), 4) * 90ms + 80ms); }
@@ -94,7 +99,12 @@ export const HUB_CSS = `
 .pin .pencil-ring { position: absolute; inset: -11px; pointer-events: none; }
 .pin .lemon { position: absolute; right: -10px; top: -10px; }
 .pin-tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); display: flex; gap: 2px; align-items: center; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 1px 4px; white-space: nowrap; pointer-events: none; }
+/* The kind of lead, under its tag's symbols and inside the tag's own box. */
+.pin-tag[data-kind="true"] { padding-bottom: 17px; }
+.pin-job { position: absolute; left: 0; right: 0; bottom: 1px; text-align: center; color: var(--mark); font-family: var(--font-display); font-size: 14px; line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
 .pin-tag .day-pips { gap: 2px; }
+/* On a phone a pin's tag takes the finger as its pin does: a tap opens the card, a hold on a fact reads it (LN496). */
+[data-form="phone"] .pin-tag { pointer-events: auto; }
 /* A lead's last day: its one dot red (run/style.ts) and the tag's corner curled, a page about to come off (W8). */
 .pin[data-last-day="true"] .pin-tag { padding-right: 13px; clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 0 100%); }
 .pin[data-last-day="true"] .pin-tag::after { content: ""; position: absolute; right: 0; top: 0; width: 11px; height: 11px; background: linear-gradient(to bottom left, transparent 50%, color-mix(in srgb, var(--on-paper) 30%, var(--paper)) 50%); box-shadow: -1px 1px 1px color-mix(in srgb, var(--ink) 50%, transparent); }
@@ -110,14 +120,21 @@ export const HUB_CSS = `
 .building .boot-sign:hover .sign-word, .building .boot-sign:focus-visible .sign-word { display: inline; }
 .building[data-dark="true"] .sign { filter: brightness(0.5); }
 .day-line-map { position: absolute; display: flex; gap: 12px; align-items: center; background: color-mix(in srgb, var(--ink) 78%, transparent); padding: 4px 10px; font-family: var(--font-type); font-size: var(--fs-sm); }
+.ahead-face { position: absolute; display: flex; gap: 8px; align-items: center; }
+.ahead-name { background: color-mix(in srgb, var(--ink) 82%, transparent); padding: 3px 8px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; width: max-content; box-sizing: border-box; line-height: 1.2; text-align: right; }
+[data-form="phone"] .ahead-name { font-size: 11px; padding: 2px 5px; }
 .day-strip { position: absolute; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; background: color-mix(in srgb, var(--ink) 85%, transparent); padding: 6px; border: 2px solid var(--paper); }
 .day-strip span { height: 22px; border: 1px solid var(--paper); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 12px; }
+/* A phone's tap pad in the strip (CityMap.tsx DayStrip) is no day. */
+.day-strip > [data-tap-pad] { height: auto; border: 0; }
 .day-strip span[data-past="true"] { opacity: 0.45; text-decoration: line-through; }
 .day-strip span[data-today="true"] { background: var(--spot); color: var(--on-spot); }
 /* The first map: today's square glows while the pins lift (W8). */
 .day-strip span[data-glow="true"] { animation: day-glow 1.1s ease-in-out 3 both; }
 @keyframes day-glow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--spot) 80%, transparent); } 50% { box-shadow: 0 0 10px 4px color-mix(in srgb, var(--spot) 80%, transparent); } }
 .day-strip span[data-boss="true"] { color: var(--mark); }
+/* A day a fight takes for itself: ringed in the red pencil. */
+.day-strip span[data-due="true"] { border: 3px solid var(--mark); border-radius: 11px; }
 .back { position: absolute; z-index: 7; font-family: var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
 .back.file-way-on { border-color: var(--spot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spot) 45%, transparent); }
 .lead-pop { position: absolute; z-index: 6; }
@@ -126,8 +143,6 @@ export const HUB_CSS = `
 .day-mark { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); letter-spacing: var(--track-display); font-size: var(--fs-md); color: var(--paper); background: var(--ink); padding: 2px 8px; border: var(--stroke-hair) solid var(--paper); white-space: nowrap; }
 .day-mark[data-day-mark="look"] { border-style: dashed; }
 .pop-shade { position: absolute; inset: 0; z-index: 5; background: color-mix(in srgb, var(--ink) 25%, transparent); border: 0; padding: 0; cursor: default; }
-.rain-field { position: absolute; inset: 0; pointer-events: none; background-image: repeating-linear-gradient(105deg, color-mix(in srgb, var(--paper) 0%, transparent) 0 9px, color-mix(in srgb, var(--paper) 16%, transparent) 9px 10px); }
-.fog-field { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 30% 60%, color-mix(in srgb, var(--paper) 26%, transparent), color-mix(in srgb, var(--paper) 0%, transparent) 60%); }
 
 /* A district (§3.4). */
 .district-head { position: absolute; left: 24px; display: flex; flex-direction: column; gap: 2px; background: color-mix(in srgb, var(--ink) 80%, transparent); padding: 8px 14px; }
@@ -144,12 +159,15 @@ export const HUB_CSS = `
 .station .contact { position: absolute; right: -18px; bottom: -6px; width: 64px; height: 64px; border: 3px solid var(--ink); border-radius: 50%; overflow: hidden; background: var(--paper); }
 .station .tag { background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 4px 8px; font-family: var(--font-type); font-size: var(--fs-xs); line-height: 1.25; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .station .tag .facts { display: flex; gap: 4px; align-items: center; }
+/* On a phone a station's words are cut to two lines: a hold on it reads them whole, a tap opens its card. */
+[data-form="phone"] .station .tag [data-hook] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .station .pencil-ring { position: absolute; inset: -8px; pointer-events: none; }
 .teaser { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: var(--font-body); font-style: italic; font-size: var(--fs-xl); background: color-mix(in srgb, var(--ink) 80%, transparent); padding: 14px 24px; max-width: 70%; text-align: center; }
 
 /* The close scene and the walk home (§1.4, §11). */
 .close-scene { position: absolute; inset: 0; cursor: pointer; }
 .close-scene .dim { position: absolute; inset: 0; background: color-mix(in srgb, var(--ink) 60%, transparent); }
+.close-slip { position: absolute; top: 36px; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
 .close-card { position: absolute; display: flex; flex-direction: column; gap: 10px; }
 .close-speech { display: flex; gap: 22px; align-items: flex-start; }
 .close-card .bust { width: 168px; height: 168px; border: var(--stroke) solid var(--paper); flex: none; background: var(--paper); }
@@ -185,18 +203,32 @@ export const HUB_CSS = `
 .prologue[data-phase="black"], .prologue[data-phase="panel"] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
 .prologue .freeze-line { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); background: var(--paper); color: var(--on-paper); font-family: var(--font-body); font-size: var(--fs-lg); padding: 10px 18px; border: var(--stroke) solid var(--ink); max-width: 70%; text-align: center; }
 .prologue { container-type: size; }
-/* As wide as the frame allows with room under it for two lines and their faces (panel 4: Ida's, then Augie's). */
-.prologue .panel-pic { width: min(1100px, 90cqw, calc((100cqh - 230px) * 16 / 9)); border: var(--stroke) solid var(--paper); overflow: hidden; }
+.prologue[data-phase="black"], .prologue[data-phase="panel"] { padding: 12px 16px; }
+/* A picture as large as the window leaves room for over its lines, the opening's and those between acts alike. */
+.pic-room { flex: 1 1 0; min-height: 0; width: 100%; display: grid; place-items: center; container-type: size; }
+.pic-room > * { position: relative; box-sizing: border-box; width: min(100cqw, calc(100cqh * 16 / 9)); aspect-ratio: 16 / 9; border: var(--stroke) solid var(--paper); overflow: hidden; }
+.go-on { position: absolute; right: 14px; bottom: 14px; width: 26px; height: 26px; color: var(--paper); filter: drop-shadow(0 0 3px var(--ink)); pointer-events: none; animation: yard-go-on 1.4s ease-in-out 700ms infinite alternate both; }
+@keyframes yard-go-on { from { opacity: 0.25; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .go-on { animation: none; } }
 .prologue .panel-lines { display: flex; flex-direction: column; gap: 8px; max-width: min(1100px, 90cqw); }
+/* On a phone two who speak stand side by side, so the picture keeps the height. */
+[data-form="phone"] .prologue .panel-lines { flex-direction: row; gap: 20px; padding: 0 36px; max-width: none; }
+[data-form="phone"] .prologue[data-phase="black"] .panel-lines { flex-direction: column; }
+[data-form="phone"] .prologue[data-phase="panel"] .panel-face, [data-form="phone"] .cutscene .cutscene-face { width: 44px; height: 44px; }
+[data-form="phone"] .prologue[data-phase="panel"] .panel-line, [data-form="phone"] .cutscene .cutscene-line { font-size: var(--fs-md); line-height: 1.25; }
+[data-form="phone"] .cutscene .cutscene-lines { flex-wrap: nowrap; gap: 20px; padding: 0 36px; }
 .prologue .panel-said { display: flex; gap: 14px; align-items: center; }
+/* A second speaker who comes in a moment after the first. */
+.prologue .panel-said[data-late] { animation: yard-late 500ms var(--ease-out) 1000ms both; }
+@keyframes yard-late { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .prologue .panel-said[data-late] { animation: none; } }
 .prologue .panel-face { width: 64px; height: 64px; flex: none; border: var(--stroke) solid var(--paper); background: var(--paper); }
 .prologue .panel-line { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); text-align: left; }
 
 /* The cutscenes between acts (rule 186, K1): built from the opening's player, on the same near-black. */
-.cutscene { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+.cutscene { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 12px 16px; }
 .cutscene::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); filter: brightness(0.18) saturate(0.4); }
-.cutscene .cutscene-pic { border: var(--stroke) solid var(--paper); overflow: hidden; flex: none; }
-.cutscene .cutscene-lines { display: flex; gap: 36px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+.cutscene .cutscene-lines { max-width: 1240px; display: flex; gap: 36px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
 .cutscene .cutscene-said { display: flex; gap: 14px; align-items: center; }
 .cutscene .cutscene-face { width: 64px; height: 64px; flex: none; border: var(--stroke) solid var(--paper); background: var(--paper); }
 .cutscene .cutscene-said .cutscene-line { text-align: left; }
@@ -207,11 +239,69 @@ export const HUB_CSS = `
 /* The case file's Scenes: each seen cutscene's first picture, small, pressed to play it again. */
 .scene-thumb { position: relative; width: 96px; height: 54px; padding: 0; border: var(--stroke) solid var(--paper); overflow: hidden; background: var(--ink); }
 .scene-thumb:hover, .scene-thumb:focus-visible { border-color: var(--spot); }
+[data-form="phone"] .scene-thumb { width: 78px; height: 44px; }
 
 /* The pencil notes that teach once (§8). */
 .margin-note { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; font-family: var(--font-type); font-size: var(--fs-sm); color: var(--ink); background: var(--paper); border: 2px dashed var(--ink); padding: 4px 10px; transform: rotate(-2deg); white-space: nowrap; }
+/* While a lead's card is turned up over the map, a note about another pin would be read as about that card. */
+body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
+/* On a phone's small map a long note on one line, 375 px wide, had no clear place and stood on THE OFFICE (2026-12-20). */
+[data-form="phone"] .margin-note[data-long="true"] { white-space: normal; width: max-content; max-width: 232px; line-height: 1.25; }
 .margin-arrow { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; overflow: visible; }
 .margin-arrow path { fill: none; stroke: var(--paper); stroke-width: 3; stroke-linecap: round; }
+
+/* Somebody in the office of a morning (Caller.tsx): him and what he says at the left, his answers at the right, each a slip of paper. */
+.caller-room { position: absolute; inset: 0; }
+.caller-room img { display: block; width: 100%; height: 100%; filter: brightness(0.42); }
+.caller { position: absolute; inset: 36px 0 0; display: flex; align-items: center; justify-content: center; gap: 48px; padding: 24px; overflow-y: auto; }
+.caller-who { flex: 0 1 320px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.caller-face { display: block; width: 260px; height: 260px; border: var(--stroke) solid var(--paper); background: var(--paper); overflow: hidden; }
+.caller-who h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; }
+.caller-who p { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.35; }
+.caller-ways { flex: 0 1 520px; display: flex; flex-direction: column; gap: 14px; }
+.caller-way { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 18px; text-align: left; text-transform: none; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.35; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); }
+.caller-way b { font-family: var(--font-display); font-weight: normal; font-size: var(--fs-lg); letter-spacing: 0.04em; }
+.caller-way [data-side="pays"] { color: var(--mark); }
+.caller-way:hover:enabled, .caller-way:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
+.caller .caller-way:disabled { opacity: 1; background: color-mix(in srgb, var(--paper) 38%, var(--ink)); color: var(--ink); }
+.caller .caller-way:disabled [data-side="pays"] { color: inherit; text-decoration: underline; }
+/* Somebody at the door with something to sell (AtTheDoor.tsx): his paper tag on the door, and what he has opened large. */
+.caller-face img { object-position: 50% 100% !important; }
+.door-tag { --cut: var(--paper); position: absolute; display: flex; align-items: center; gap: 8px; padding: 5px; min-width: 0; min-height: 0; border: var(--stroke-hair) solid var(--ink); border-radius: 3px; background: var(--paper); color: var(--ink); transform: rotate(-2deg); box-shadow: 0 4px 8px color-mix(in srgb, var(--ink) 60%, transparent); }
+.door-tag:hover, .door-tag:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
+.door-thing { position: relative; display: block; height: 100%; aspect-ratio: 1.05; flex: none; }
+.door-thing > img { display: block; width: 100%; height: 100%; border-radius: 2px; }
+.door-thing-sign { position: absolute; right: -6px; bottom: -4px; display: grid; place-items: center; padding: 3px; border-radius: 5px; background: var(--ink); color: var(--paper); --cut: var(--ink); }
+.door-good .door-thing { height: 190px; aspect-ratio: 1.5; }
+.door-tag-price { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1; }
+.door-tag[data-short] .door-tag-price { color: var(--mark); }
+.at-the-door { left: 50%; top: 50%; transform: translate(-50%, -50%); flex-direction: row; align-items: center; gap: 36px; padding: 24px 30px; max-width: calc(100% - 24px); }
+.at-the-door-who { flex: 0 0 260px; display: flex; flex-direction: column; gap: 12px; }
+.at-the-door-who h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; }
+.at-the-door-who p { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.35; }
+.at-the-door-good { display: flex; flex-direction: column; align-items: center; gap: 20px; min-width: 300px; }
+.at-the-door-short { color: var(--mark); font-size: var(--fs-md); }
+.door-good { width: 320px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; font-size: var(--fs-lg); line-height: 1.35; padding: 18px 0; }
+.door-good b { font-family: var(--font-display); font-weight: normal; font-size: var(--fs-xl); line-height: 1.15; }
+.door-good .emblem { width: 120px; height: 120px; }
+[data-form="phone"] .at-the-door { gap: 18px; padding: 10px 14px; }
+[data-form="phone"] .at-the-door-who { flex-basis: 200px; gap: 6px; }
+[data-form="phone"] .at-the-door-who p { font-size: var(--fs-md); }
+[data-form="phone"] .at-the-door-good { gap: 10px; }
+[data-form="phone"] .door-good { padding: 4px 0; }
+[data-form="phone"] .door-good .emblem { width: 64px; height: 64px; }
+/* A phone's door is narrow: the price stands under the thing. */
+[data-form="phone"] .door-tag { min-height: 74px; min-width: 88px; flex-direction: column; gap: 2px; padding: 4px; }
+[data-form="phone"] .door-tag .door-thing { height: auto; width: 100%; flex: 1 1 0; min-height: 0; aspect-ratio: auto; }
+[data-form="phone"] .door-tag .door-thing-sign { right: -2px; bottom: -2px; padding: 1px; }
+[data-form="phone"] .door-tag-price { flex: none; font-size: var(--fs-lg); }
+[data-form="phone"] .door-good .door-thing { height: 96px; }
+[data-form="phone"] .caller { inset: 44px 0 0; gap: 20px; padding: 10px 16px; align-items: flex-start; }
+[data-form="phone"] .caller-who { flex: 0 0 200px; gap: 6px; }
+[data-form="phone"] .caller-face { width: 96px; height: 96px; }
+[data-form="phone"] .caller-who p { font-size: var(--fs-md); }
+[data-form="phone"] .caller-ways { gap: 8px; flex: 1 1 auto; }
+[data-form="phone"] .caller-way { padding: 6px 12px; gap: 0; min-height: 44px; }
 
 /* The shop and the days off as rooms (§5). */
 [data-region="fence"] .run-body, [data-region="study"] .run-body { isolation: isolate; }

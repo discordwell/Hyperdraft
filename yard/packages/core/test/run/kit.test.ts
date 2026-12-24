@@ -2,8 +2,8 @@
 // inline world, the last act of two keeping the kit. 189: the book and at most three pieces of the other kinds, a piece
 // leaving only as rule 191 replaces it. 190: the chalk carried in from either Act 1 step as the last act starts, the
 // midpoint's book, a find given as its case closes when the kit lacks its kind and holds fewer than three besides the
-// book, else 15 gold. 191: an elite's piece always goes in, replacing its kind, or in a full kit the oldest piece no elite
-// gave. 192: as the last boss case starts, a kit with fewer than two besides the book is topped up, the missing kind whose
+// book, else 15 gold. 191: an elite's piece goes in for the one of its kind; at a full kit the player says which of the
+// three and the new one stays behind. 192: as the last boss case starts, a kit with fewer than two besides the book is topped up, the missing kind whose
 // symbol the deck holds most first, ties in rule 1's order; the boss's form then reads the topped-up kit (rules 107, 193).
 // A lead shows its find only when its case would give it today. Unit: run layer (U5).
 
@@ -12,6 +12,7 @@ import type { BossDef, CardDef, CaseDef, FindDef, GameEvent, KitPiece, PlayableC
 import { cardId, caseId } from "../../src/ids.ts";
 import { dealFind } from "../../src/run/kit.ts";
 import { endDay } from "../../src/run/days.ts";
+import { studyAction, studyActions } from "../../src/run/off-duty.ts";
 import { playCase } from "../../src/run/leads.ts";
 import { observe } from "../../src/observe.ts";
 import { resetFakes } from "./fakes.ts";
@@ -136,17 +137,19 @@ describe("rule 190: a case's find as it closes", () => {
     expect(names(s)).toEqual(["A tallow candle"]);
   });
 
-  it("is refused by a kit of three besides the book, whatever its kind", () => {
+  it("asks which of the four stays behind in a kit of three besides the book", () => {
     const s = act2([piece(BELL, C("trolley")), piece(CHANT, C("press")), piece(CHALK, C("rain"))]);
-    expect(kitEvents(close(s, "tallow"))[0]).toEqual({ e: "pieceRefused", find: CANDLE, case: C("tallow") });
+    expect(kitEvents(close(s, "tallow"))).toEqual([{ e: "gold", delta: 15, after: 15 }]);
     expect(s.state.run.kit).toHaveLength(3);
+    studyAction(s, { t: "leavePiece", kind: "chant" });
+    expect(names(s)).toEqual(["A trolley bell", "Yellow chalk", "A tallow candle"]);
   });
 
-  it("the book is outside the cap: the midpoint's book goes into a full kit, which then still refuses a fourth kind", () => {
+  it("the book is outside the cap: the midpoint's book goes into a full kit, which then still asks at a fourth kind", () => {
     const s = act2([piece(BELL, C("trolley")), piece(CHANT, C("press")), piece(CHALK, C("rain"))]);
     expect(kitEvents(close(s, "reading"))[0]).toEqual({ e: "piece", piece: piece(BOOK, C("reading")), replaced: null });
     expect(names(s)).toEqual(["A trolley bell", "A hymn verse", "Yellow chalk", "The Trust's books"]);
-    expect(kitEvents(close(s, "tallow"))[0]?.e).toBe("pieceRefused");
+    expect(kitEvents(close(s, "tallow")).map((e) => e.e)).toEqual(["gold"]);
   });
 
   it("a case with no find deals nothing, and outside the act that keeps the kit a find is never dealt", () => {
@@ -159,23 +162,59 @@ describe("rule 190: a case's find as it closes", () => {
   });
 });
 
-describe("rule 191: an elite's piece always goes in", () => {
+describe("rule 191: an elite's piece", () => {
   it("replaces the piece of its kind, the new piece going in last", () => {
     const s = act2([piece(BELL, C("trolley")), piece(CANDLE, C("tallow"))]);
     expect(kitEvents(close(s, "mirrors"))[0]).toEqual({ e: "piece", piece: piece(ELITE_BELL, C("mirrors"), true), replaced: piece(BELL, C("trolley")) });
     expect(names(s)).toEqual(["A tallow candle", "A service bell"]);
   });
 
-  it("in a kit of three besides the book, replaces the oldest piece no elite gave", () => {
+  /** The Choir closes with a kit of three besides the book. */
+  function full(): TestSim {
     const s = act2([piece(ELITE_BELL, C("mirrors"), true), piece(BOOK, C("reading")), piece(CANDLE, C("tallow")), piece(CHALK, "carried")]);
-    expect(kitEvents(close(s, "choir"))[0]).toEqual({ e: "piece", piece: piece(ELITE_CHANT, C("choir"), true), replaced: piece(CANDLE, C("tallow")) });
-    expect(names(s)).toEqual(["A service bell", "The Trust's books", "Yellow chalk", "The choir's hymn"]);
+    playCase(s, C("choir"), false);
+    win(s);
+    return s;
+  }
+  const leave = (s: TestSim, kind: "bell" | "candle" | "chant" | "chalk"): GameEvent[] => {
+    const from = s.log.events.length;
+    studyAction(s, { t: "leavePiece", kind });
+    return kitEvents(s.log.events.slice(from));
+  };
+
+  it("at a kit of three besides the book, asks which of the four stays behind, all shown at once, before the case's other choices", () => {
+    const s = full();
+    expect(kitEvents(s.log.events)).toEqual([{ e: "gold", delta: 30, after: 30 }]);
+    expect(names(s)).toEqual(["A service bell", "The Trust's books", "A tallow candle", "Yellow chalk"]);
+    expect(studyActions(s.game, s.state)).toEqual(["bell", "candle", "chalk", "chant"].map((kind) => ({ t: "leavePiece", kind })));
+    const v = observe(s.game, s.state).screen;
+    if (v.view !== "study") throw new Error("not asked");
+    expect(v.pieces?.map((p) => [p.name, p.symbol, p.pays])).toEqual([["A service bell", "boot", undefined], ["A tallow candle", "lens", undefined], ["Yellow chalk", "key", undefined], ["The choir's hymn", "lips", 15]]);
+  });
+
+  it("goes in for the one left, whichever it is, and the case's other choices come", () => {
+    for (const [kind, left] of [["bell", piece(ELITE_BELL, C("mirrors"), true)], ["candle", piece(CANDLE, C("tallow"))], ["chalk", piece(CHALK, "carried")]] as const) {
+      const s = full();
+      expect(leave(s, kind)).toEqual([{ e: "piece", piece: piece(ELITE_CHANT, C("choir"), true), replaced: left }]);
+      expect(names(s)).toEqual([...["A service bell", "The Trust's books", "A tallow candle", "Yellow chalk"].filter((n) => n !== left.name), "The choir's hymn"]);
+      expect(s.state.screen.screen).toBe("reward");
+    }
+  });
+
+  it("is left itself for what a refused find pays, the kit as it was", () => {
+    const s = full();
+    expect(leave(s, "chant")).toEqual([{ e: "pieceRefused", find: ELITE_CHANT, case: C("choir") }, { e: "gold", delta: 15, after: 45 }]);
+    expect(names(s)).toEqual(["A service bell", "The Trust's books", "A tallow candle", "Yellow chalk"]);
+    expect(s.state.screen.screen).toBe("reward");
   });
 
   it("dealFind is pure: it says what closing would do and changes nothing", () => {
     const kit = [piece(BELL, C("trolley"))];
     const before = JSON.stringify(kit);
     expect(dealFind(kit, find(mkCase("x", { tier: "elite" }), ELITE_BELL))).toEqual({ piece: piece(ELITE_BELL, C("x"), true), replaced: kit[0] });
+    const three = [piece(BELL, C("trolley")), piece(CANDLE, C("tallow")), piece(CHALK, "carried")];
+    expect(dealFind(three, find(mkCase("w", { tier: "elite" }), ELITE_CHANT))).toEqual({ choose: piece(ELITE_CHANT, C("w"), true) });
+    expect(dealFind(three, find(mkCase("v"), CHANT))).toEqual({ choose: piece(CHANT, C("v")) });
     expect(dealFind(kit, find(mkCase("y"), BELL))).toEqual({ refused: BELL, gold: 15 });
     expect(dealFind(kit, mkCase("z"))).toBeNull();
     expect(JSON.stringify(kit)).toBe(before);
@@ -274,13 +313,15 @@ describe("rule 190 on a lead: its find shown only when its case would give it to
     expect(empty["plain"]).toBeUndefined();
   });
 
-  it("gone the day the kit would no longer take it: a held kind, a full kit; the elite's stays; none before the last act", () => {
+  it("gone the day the kit holds its kind, but an elite's; both say when the kit is full; none before the last act", () => {
     const held = board([piece(CANDLE2, C("taper")), piece(BELL, C("trolley"))]);
     expect(held["tallow"]).toBeUndefined();
     expect(held["mirrors"]).toMatchObject({ name: "A service bell" });
     const full = board([piece(BELL, C("trolley")), piece(CHALK, C("rain")), piece(CANDLE2, C("taper"))]);
-    expect(full["split"]).toBeUndefined();
-    expect(full["mirrors"]).toMatchObject({ elite: true });
+    expect(full["split"]).toMatchObject({ kind: "chant", full: true });
+    expect([held["mirrors"]?.full, full["mirrors"]?.elite, full["mirrors"]?.full]).toEqual([undefined, true, undefined]);
+    // A kit of three with none of its kind: it comes, and one stays behind.
+    expect(board([piece(CHANT, C("press")), piece(CHALK, C("rain")), piece(CANDLE2, C("taper"))])["mirrors"]?.full).toBe(true);
     expect(Object.values(board([], 1)).every((f) => f === undefined)).toBe(true);
   });
 });
