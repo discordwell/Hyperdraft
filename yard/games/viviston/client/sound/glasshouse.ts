@@ -1,6 +1,7 @@
 // The Glasshouse, one of the last ships of the second act (asked for so, 2026-12-23): nine panes, and each of them breaks in one blow or not at all. So there are two sounds, and one
 // knows with the first of them which it was: glass that creaks and holds, or glass that goes. The fewer panes are left, the more of the garden behind them is heard, and the lower they go.
 
+import { cracks } from "./bites.ts";
 import type { Drawn } from "./flesh.ts";
 import { grains, gust, hit, inside, stretch, strike, thud, wet } from "./flesh.ts";
 import type { Bench } from "./kit.ts";
@@ -64,6 +65,30 @@ export const GLASSHOUSE = {
       gust(b, [[0, 0], [at - 0.01, 0.24], [at, 0]], "bandpass", [[0, 420], [at, 1100]], 2, g);
       pane(b, at, 523 * f, 0.8, 0.3, g);
       tock(b, at, 262 * f, 0.4, g);
+    },
+  },
+  /** It lets go one of its planters: a stalk snaps, the shell knocks once against the bone it hung on, and its leaves are loose over her (asked for so, 2026-12-24). */
+  "planter.goes": {
+    bus: "effects", takes: 3, ms: 900, level: -7,
+    draw: (b, take, out) => {
+      const g = near(b, 0.34, out), f = [1, 1.08, 0.94][take]!;
+      cracks(b, 0, 210 * f, 0.4, g);
+      tock(b, 0.07, 165 * f, 0.9, g);
+      gust(b, [[0.05, 0], [0.16, 0.5], [0.6, 0]], "bandpass", [[0.05, 210], [0.6, 120]], 0.9, g);
+      hit(b, "leaves", 0, 0.05, 0.6, b.filter("lowpass", 3200, 0.6, b.filter("highpass", 380, 0.6, g)), 1.1 * f);
+    },
+  },
+  /** And one breaks, on her or on what it was thrown back at: a hollow shell in two halves, no glass in it; damp earth; and all that stood in it lies down. */
+  "planter.breaks": {
+    bus: "effects", takes: 4, ms: 1200, level: -3,
+    draw: (b, take, out) => {
+      const g = near(b, 0.26, out), hard = b.strain(1.6, g), f = [1, 0.93, 1.07, 0.97][take]!;
+      thud(b, 0, 152 * f, 58, 0.2, 0.8, hard);
+      cracks(b, 0, 262 * f, 1, hard); cracks(b, [0.034, 0.041, 0.03, 0.037][take]!, 208 * f, 0.75, hard);
+      tock(b, 0.004, 196 * f, 0.7, g);
+      grains(b, 0.04, 0.5, 16, 130, 520, 0.6, g, 1.5, 0.02);
+      gust(b, [[0.02, 0], [0.06, 0.5], [0.36, 0]], "lowpass", [[0.02, 520], [0.36, 180]], 0.7, g);
+      hit(b, "leaves", 0, 0.06, 0.6, b.filter("lowpass", 3200, 0.6, b.filter("highpass", 380, 0.6, g)), 0.95 * f);
     },
   },
   /** With the last pane it is no house any more: that one goes; then what held them, bone after bone, folds inward with nothing to lean on; and all that grew in there is out, leaves, and water that runs. */
