@@ -61,6 +61,9 @@ export function cutLine(kinds: readonly Kind[], w: number, h: number): string {
   return `M${top.join(" L")} L${num(w)} ${num(h - r)} Q${num(w)} ${num(h)} ${num(w - r)} ${num(h)} L${num(r)} ${num(h)} Q0 ${num(h)} 0 ${num(h - r)} Z`;
 }
 
+/** How far down a cut's right corner lies, in shares of the sticker's width: what stands in that corner stands under it. */
+export const cutCorner = (kinds: readonly Kind[]): number => Math.max(0, topOf(kinds).at(-1)![1]);
+
 /** The cut's top alone, for the picture inside a fixed card's second edge. */
 const topPath = (kinds: readonly Kind[]): string => `polygon(${[...topOf(kinds).map(([x, y]) => `${num(x * 100)}% ${num(Math.max(0, y) * 100)}cqw`), "100% 100%", "0 100%"].join(", ")})`;
 

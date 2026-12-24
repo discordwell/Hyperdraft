@@ -564,7 +564,7 @@ export type RunTally = { readonly did: Bar; readonly turn: number; readonly firs
  */
 export type Company = { readonly meals: readonly Meal[]; readonly before: number; readonly stamped: readonly number[]; readonly fresh?: readonly number[]; readonly waits?: Waits | null };
 /** A card the worms have eaten, and the symbols it puts on the bar; `card` is null for what an earlier build kept only the symbols of. */
-export type Meal = { readonly card: string | null; readonly bar: BarRead };
+export type Meal = { readonly card: string | null; /** It was a fixed one. */ readonly fixed?: true; readonly bar: BarRead };
 /** `out`: she has played it in this fight, and has it every turn of it. */
 export type Waits = { readonly uid: number; readonly turns: number; readonly out?: true };
 /** Points a card has for good past the printed ones, by its uid. */
@@ -596,7 +596,7 @@ export type TimesPart = {
   readonly from?: readonly Gives[];
 };
 /** A card or part of hers (`key`, by which its picture is found) and what it adds to the multiplier. */
-export type Gives = { readonly key: string; readonly name: string; readonly adds: number };
+export type Gives = { readonly key: string; readonly name: string; /** A fixed card, whose picture bears its + as its name does. */ readonly fixed?: true; readonly adds: number };
 
 /**
  * The line as it stood once a card was in it (`line/landing.ts` `tallyOf`), oldest first: the tricks' points and the

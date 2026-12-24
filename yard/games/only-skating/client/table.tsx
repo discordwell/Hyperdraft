@@ -42,6 +42,7 @@ import { TOP, besideHer, phoneLayoutOf } from "./phone/table.ts";
 import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineView, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, look } from "./art.tsx";
+import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
 import { withOf } from "./blows.ts";
 import { topOf, whoseBody } from "./bodies.ts";
 import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
@@ -726,7 +727,7 @@ function kindPlace(f: CardFace): number {
  * else the deck; it can be played only as the newest observation says. `inPlay`: the Styles in play, oldest first. Null
  * off a fight.
  */
-export function presentedHand(m: Presented): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null; /** The picture of the card that lies on top of the discard pile. */ readonly last: string | null; readonly inPlay: readonly CardFace[] } | null {
+export function presentedHand(m: Presented): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null; /** The card that lies on top of the discard pile. */ readonly last: SmallCard | null; readonly inPlay: readonly CardFace[] } | null {
   const page = encounterOf(m.shown ?? m.obs);
   if (page === null) return null;
   const newest = encounterOf(m.obs);
@@ -747,7 +748,7 @@ export function presentedHand(m: Presented): { readonly hand: readonly HandCard[
   // Before the fight's first turn has folded in, the piles are not dealt yet: their counts are not known, not 0.
   if (v === null || v.turn === 0) return { hand, draw: null, discard: null, last: null, inPlay };
   const last = faces.get(v.discard.at(-1) as unknown as number);
-  return { hand, draw: v.unseen.length, discard: v.discard.length, last: last === undefined ? null : look.cardArt(last.card as string), inPlay };
+  return { hand, draw: v.unseen.length, discard: v.discard.length, last: smallCard(last), inPlay };
 }
 
 /**
@@ -758,7 +759,7 @@ export function presentedHand(m: Presented): { readonly hand: readonly HandCard[
 function counting(f: CardFace, tricks: number): CardFace {
   const def = game.content.cards[f.id as keyof typeof game.content.cards];
   if (def === undefined || !(cardFxOf(def)?.fx.flat() ?? []).some((x) => x.on === "third")) return f;
-  return { ...f, title: `${f.title}${f.upgraded ? "+" : ""} ${tricks % THIRD}/${THIRD}`, upgraded: false };
+  return { ...f, title: `${faceTitle(f)} ${tricks % THIRD}/${THIRD}`, upgraded: false };
 }
 
 /** A card's line data, or null where it has none or the line cannot read it yet. */
