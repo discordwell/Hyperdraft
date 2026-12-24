@@ -187,8 +187,10 @@ describe("UNDO at a stop", () => {
           store.send({ kind: "act", key: key as ActionKey });
           store.settleNow();
         };
+        const on = (y: BeastState): BeastState => (engine.step(y, engine.legal(engine.observe(y))[0]!.key) as { state: BeastState }).state;
+        // The second fight: the first one's card is followed by the trophies, which stand once he has seen them.
         let state = engine.newRun({ seed: 4, difficulty, variant: null }, engine.profiles.fresh);
-        while (state.screen.screen !== "encounter") state = (engine.step(state, engine.legal(engine.observe(state))[0]!.key) as { state: BeastState }).state;
+        for (let fights = 0; state.screen.screen !== "encounter" || fights++ === 0; ) state = state.screen.screen === "encounter" ? won(state) : on(state);
         store.loadFixture(state);
         store.settleNow();
         const at = `${difficulty}, ${w}`;
