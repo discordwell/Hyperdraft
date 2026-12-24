@@ -183,7 +183,7 @@ def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
         else:
             id = f"sign-{slug(key)}"  # `{heart 3 ×}` has no letter that `{heart 3}` has not
             id += f"--{n + 1}" if (n := sum(re.sub(r"--\d+$", "", a["id"]) == id for a in out)) else ""
-            out.append({"id": id, "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": [*looks[1:], *(meaning(look) for look in looks[1:] if look.count(" ") == 1), f"{looks[0]} icon symbol sign picture"]})
+            out.append({"id": id, "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": [*looks[1:], *(meaning(look) for look in looks[1:] if re.fullmatch("the [a-zA-Z]+", look)), f"{looks[0]} icon symbol sign picture"]})
     return out
 
 
