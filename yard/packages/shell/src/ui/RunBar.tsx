@@ -79,7 +79,7 @@ export function BarItem(props: { readonly glyph: string; readonly sign?: ReactNo
 /** What the settings' button says when pointed at, on the run bar and the title. */
 export const SETTINGS_TIP = { title: "Settings", line: "Replay speed, motion, names, text size and recording runs." } as const;
 
-/** How the shell's plain sign stands while what it opens is on the page. */
+/** How the shell's plain sign stands while what it opens is on the page (ui/Corner.tsx). */
 export const PRESSED = { background: "var(--ground)", color: "var(--paper)", boxShadow: "inset 0 0 0 2px var(--line)" } as const;
 
 /** What a game that draws a bar or a corner of its own gives its buttons: a drawing (`children`) in the shell's sign's place, and how they look. */
@@ -131,9 +131,6 @@ export const rulesTitle = (game: Wikied): string => (framedIn(game) ? WIKI_TIP :
 export const rulesWord = (game: Wikied): string => rulesTitle(game).toUpperCase();
 /** What the plan's button says when pointed at (the owner plans a run from its wiki before he plays it, 2026-12-22). */
 export const PLAN_TIP = { title: "Plan a run", line: "Every card with its upgrades, what each stop gives, and your odds of finding any of them." } as const;
-
-/** How the shell's plain sign stands while what it opens is on the page (ui/Corner.tsx). */
-export const PRESSED = { background: "var(--ground)", color: "var(--paper)", boxShadow: "inset 0 0 0 2px var(--line)" } as const;
 
 /**
  * The game's rules (wiki/Layer.tsx), on the run bar of every page of a run for a game that gives its terms: the way in
