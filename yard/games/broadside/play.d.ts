@@ -160,7 +160,7 @@ declare module "*/run/table.mjs" {
   /** [what she does, what it costs, what it gives] */
   export type Choice = readonly [string, Costs, Gives];
   export const HULL: Readonly<Record<"hard" | "regular", number>>;
-  export const REGULAR: { readonly mended: number; readonly crew: number };
+  export const REGULAR: { readonly mended: number; readonly crew: number; readonly mends: number };
   export const ACTS: readonly { readonly id: string; readonly name: string; readonly abreast: number; readonly rows: number; readonly captains: { readonly least: number; readonly most: number; readonly from: number }; readonly fights: number; readonly first: string | null; readonly last: readonly string[]; readonly holds: Readonly<Record<string, number>> }[];
   export const KINDS: number;
   export const START: { readonly steel: number; readonly offer: { readonly odds: Odds; readonly refitted: number } };
@@ -170,9 +170,9 @@ declare module "*/run/table.mjs" {
   export const REFUSED: number;
   export const LUCK: { readonly start: number; readonly adds: number };
   export const CAPTAIN: { readonly steel: number; readonly crew: number; readonly parts: number; readonly cards: number; readonly odds: Readonly<Record<Rarity, number>> };
-  export const END: { readonly steel: number; readonly parts: number; readonly cards: number; readonly odds: Odds };
+  export const END: { readonly steel: number; readonly mends: number; readonly parts: number; readonly cards: number; readonly odds: Odds };
   export const WRECK: { readonly odds: Readonly<Record<"card" | "part" | "steel", number>>; readonly card: Odds; readonly steel: number; readonly looks: readonly number[] };
-  export const QUIET: { readonly watches: number; readonly mend: { readonly hull: number }; readonly strip: { readonly hull: number } };
+  export const QUIET: { readonly watches: number; readonly mend: { readonly hull: number; readonly times: number }; readonly strip: { readonly hull: number } };
   export const YARD: { readonly parts: number; readonly price: Readonly<Record<"small" | "great", number>>; readonly cards: { readonly odds: Odds; readonly refitted: number; readonly price: Readonly<Record<Rarity, number>> }; readonly plates: { readonly price: number; readonly hull: number }; readonly rebuild: number; readonly strike: number; readonly more: number; readonly dearer: number };
   export const SIGNALS: Readonly<Record<string, { readonly name: string; readonly acts: readonly number[]; readonly choices: Readonly<Record<string, Choice>> }>>;
   export const RARE: Readonly<Record<Rarity, string>>;

@@ -1,7 +1,7 @@
 // act1.js: the ships of the nine captains of the first act. Each does one thing, and that is the largest thing on him.
 import { bake, barrel, bell, hue, KIND, mirror, plate, rect } from './build.js'
 import { INK } from '../pieces/palette.js'
-import { bridge, built, frame, O, spine, stern } from './his.js'
+import { bridge, built, frame, his, O, spine, stern } from './his.js'
 import { BAYS } from './line.js'
 import { cools, slides } from './last.js'
 import { beak, both, dart, drum, GAPS, gun, LIP, mine, nest, rim } from './parts.js'
@@ -98,7 +98,9 @@ function coldLid(g) {
   hue(g, O.deep).prism(rect(-31, 31, -19, 40), -3.4, 4.8, { bev: 1.1 })
   plate(g, rect(-28.5, 28.5, -16.5, 37.5), () => 6.1, O.slab, { thick: 8, edge: 1.8, seam: 2.2 })
   hue(g, O.deep).box(0, 9.4, 11, 59, 7, 8, { bev: 1.1 })
-  hue(g, O.deep).box(0, 10.0, 11, 45, 1.1, 2.2, { bev: 0.2 })
+  // A single hard bar and its seam are the only things that catch the light
+  // while a lid is shut. The lid itself stays the same near-black as the hull.
+  hue(g, INK.himEdge).box(0, 10.0, 11, 45, 1.1, 2.2, { bev: 0.2 })
 }
 
 /** The closed ship has floor wells under the lids, and solid strips between them.
@@ -122,7 +124,9 @@ function coldFrame(g) {
 
 /** ARMOR ALL AROUND, who holds the end of the act as well: a belt of it closes round all of him, over his bow and over his engines, as thick behind as before, and nothing stands on it. Asleep, with his six lids shut, he is one dark block */
 function coldstart(g) {
-  g.paint = { [O.deck]: O.deep, [O.slab]: O.deep, [O.edge]: O.deep, [O.side]: O.deep, [O.red]: O.deep, [INK.lamp]: O.deep, [INK.himBay]: O.deep, [INK.himWay]: O.deep }; coldFrame(g)
+  // The shell and its lids stay near-black. The bay floors keep their red
+  // floor color so the shader can lift them toward the lamp as a lid clears.
+  g.paint = { [O.deck]: O.deep, [O.slab]: O.deep, [O.edge]: O.deep, [O.side]: O.deep, [O.red]: O.deep, [INK.lamp]: O.deep }; coldFrame(g)
   const belt = [[190, 0], [184, 30], [160, 60], [118, 77], [-142, 77], [-178, 58], [-194, 28], [-194, 0]], down = (x, z) => 11 - 0.05 * Math.abs(z)
   both(g, (o) => {
     hue(g, O.side).prism(o(belt), -21, -11, { bev: 1 })
@@ -165,4 +169,7 @@ coldstartBuild.lid = { y: 11.3, in: -50, shut: 24 }
 coldstartBuild.cold = true
 // His sleeping hull keeps only a restrained steel edge under the hard light.
 coldstartBuild.edge = O.deep
+// The ordinary frame is kept ready for the instant the last lid opens. It is
+// deliberately outside `shapes()` so ship.js does not draw it as a moving part.
+coldstartBuild.awake = his.shapes().hull
 export const ACT1 = { rake: { ...built(rake, undefined, { line: [[171, 0], [171, 45], [150, 62]] }, cools), arms: () => [-1, 1].map((s) => bake(arm(s), 13, 1.3)) }, headlong: built(headlong, [[-186, -2, -20, 15], [-186, -2, 20, 15]], { line: [[186, 0], [186, 35], [152, 75]] }), fullside: built(fullside, undefined, { line: [[153, 0], [153, 36], [130, 58]] }), interceptor: built(interceptor, undefined, { line: [[190, 0], [138, 20], [122, 22], [114, 36]] }), fuse: built(fuse, undefined, { line: [[182, 0], [181, 20], [171, 42], [160, 62]] }), carrier: built(carrier, undefined, { line: [[182, 0], [182, 50], [166, 70]], wide: 14 }, slides({ shape: (g) => dart(g, 0, 0, 0, 1), at: [...FLIGHTS, ...[0, 1, 2, 3, 4].map((n) => [0, 0, 0, 2.9, 0, n])] }, { shape: (g) => dart(g, 0, 0, 0, 1, 0, INK.himEdge), at: BOMBERS })), heldfire: built(heldfire, undefined, { line: [[164, 0], [164, 14], [146, 46], [130, 59]] }), sealed: built(sealed, undefined, { line: [[176, 0], [176, 34], [157, 62]] }), ambush: built(ambush, undefined, { line: [[194, 37], [191, 48], [155, 65], [112, 60]], dim: true }), coldstart: coldstartBuild }
