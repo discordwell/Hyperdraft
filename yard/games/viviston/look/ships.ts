@@ -83,7 +83,8 @@ export type Ship = {
   /** The nearer it is to going off, the more of its other picture is seen; what flies then are its tanks, round these places. */ readonly tanks?: readonly P[];
 };
 
-const corvette = (n: 1 | 2 | 3, mid: P, bow: P, hinge: P, fires: readonly P[]): Ship => ({ made: { t: 'jaws', body: `ship-${n}`, beak: `beak-${n}`, jaw: `jaw-${n}`, hinge }, way: BITES, w: 1185, mid, bow, fires: fires.map(([x, y]) => [x, y, 60] as const), thick: 110, long: { far: 4.7, held: 6.4 }, left: 'corvette-broken' });
+/** What is left of one was a picture of a whole ship with its plates burst in the middle, and under her hand it looked like a smaller sound one: she keeps its bow, torn off (asked for so, 2026-12-24). */
+const corvette = (n: 1 | 2 | 3, mid: P, bow: P, hinge: P, fires: readonly P[]): Ship => ({ made: { t: 'jaws', body: `ship-${n}`, beak: `beak-${n}`, jaw: `jaw-${n}`, hinge }, way: BITES, w: 1185, mid, bow, fires: fires.map(([x, y]) => [x, y, 60] as const), thick: 110, long: { far: 4.7, held: 6.4 }, left: { x: 640, hulls: [[mid[1], 150]], kept: 1.1 } });
 /** Those that come the most: three that are not alike, met in turn. */
 const RAIDERS = [
   corvette(1, [594, 112], [7, 121], [356, 122], [[1173, 80], [1173, 125]]),

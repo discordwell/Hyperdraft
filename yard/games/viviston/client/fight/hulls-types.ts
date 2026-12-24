@@ -67,6 +67,8 @@ export type Hull = {
   readonly ghost?: boolean;
   /** It comes later (asked for so, 2026-12-23). `dark`: 1 it is an outline without a light but the point of its engine, 0 it is here; `as`: what its outline is called. `plate`: it lies plate to plate with the others that have that, 1 without a gap to 0. */
   readonly late?: { readonly dark: number; readonly as: string; readonly plate?: number };
+  /** What is left of it goes down into her there, through the open doors of her back: how far it has, 0 to 1 (asked for so, 2026-12-24). */
+  readonly into?: { readonly at: Spot; readonly wide: number; readonly high: number; readonly way: number };
   /** How plainly it is seen, 0 to 1: a thing that drifts off fades, and so does what is not being talked about. */
   readonly alpha: number;
 };
@@ -74,8 +76,8 @@ export type Hulls = {
   draw(hulls: readonly Hull[], now: number, calm: boolean): void;
   /** Its shield goes out in `after` seconds, because it is about to break. */
   falls?(id: string, after: number): void;
-  /** It breaks; the piece that is `wreck` in the next `draw` is one of its own. Null: nothing is left. */
-  breaks(id: string, wreck: string | null): void;
+  /** It breaks; the piece that is `wreck` in the next `draw` is one of its own. Null: nothing is left. Seconds until its hull tears, where it is, and those that a hand then takes to bring that piece down; `off`: where the middle of that piece is as it tears, from the middle of the ship; undefined: it is in pieces at once. */
+  breaks(id: string, wreck: string | null): { readonly tears: number; readonly hauls: number; readonly off: Spot } | undefined;
   /** It goes off, where it is in the last picture, and nothing of it is left. Whether that is seen: the board has a light of its own for it otherwise. */
   goesOff?(id: string): boolean;
   /** Something comes to its shield from there in `after` seconds, or rubs along it: hard, 0 to 1, and whose it is. Whether it has a shield that can show it. */
