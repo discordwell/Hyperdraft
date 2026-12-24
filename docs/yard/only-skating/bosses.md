@@ -447,6 +447,11 @@ first step and what of it gets past Block, the step from which he stays down, an
 - **On Regular:** 65 in 100 of his health, half the blow and half the sand.
 - **To make it harder or easier:** `DEEP.sand` is what a deck with a hundred Block a turn feels, `DEEP.blow` what one with
   little of it does. `DEEP.hp` makes him longer for a middling deck and is not noticed by a strong one.
+- **Counted** on Hard before fourteen decks the strongest test player had brought to Act 3's last fight (44 health in the
+  middle): 17 health and 3.7 turns, eight of them over on turn 3. Two were lost, that came in with 10 and 17 health. On
+  Regular ten of the same decks: 9 health and 3.6 turns, and the one with 10 health lost. Another test player, who is always
+  in a hurry, met him on Hard with thirteen of the decks: 28 health and 2.8 turns, nobody through for nothing, the one with 17
+  health lost.
 - **Tried first:**
   - The step she stood on as the turn began for his blow, and the one after it for her landing, so that the first ride cost
     no more than a landing did. Then riding once was right with every deck, and no sentence was true of both.

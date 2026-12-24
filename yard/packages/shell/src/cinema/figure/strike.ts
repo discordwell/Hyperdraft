@@ -651,7 +651,8 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
   };
   const ENDS = { weapon: /^$/, head: /^crown/, hands: /^(fist|curl|thumb|weapon-hold|weapon-arm)/, borne: is.bears === null ? /^$/ : new RegExp(`^${is.bears}`), foot: /^(shoe|leg|shin)/ } as const;
   return {
-    strikes(blow, swing, legs, ready = UNREADY) {
+    strikes(blow, told, legs, ready = UNREADY) {
+      const swing = blow.looses === true ? { ...told, at: Math.min(1, 2 * told.at) } : told;
       const { pose: p, on, slid } = poseAt(blow, swing, ready);
       settle(root);
       const { held = 0, left } = swing, given = blow.gives === undefined || swing.at < 1 ? null : boneOf(blow.gives.thing);
