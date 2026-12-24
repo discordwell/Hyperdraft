@@ -347,7 +347,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   for (const b of v.beats) {
     const together = b.steps.length > 1;
     if (together) lines.push(b.any === true ? "  Any one of these is enough:" : "  Together, in any order:");
-    for (const s of b.steps) lines.push(`${together ? "  " : ""}${step(s, `${++n}. `, b.state === "open")}`);
+    const shut = b.nextTurn === true ? `. It opens the turn after${n === 0 ? "" : ` ${n}`} is done` : "";
+    for (const s of b.steps) lines.push(`${together ? "  " : ""}${step(s, `${++n}. `, b.state === "open")}${shut}`);
   }
   // Rule 28 (ruling 10): what no open step took, held until the next beat opens.
   if (v.held.symbols.length + v.held.wilds > 0) lines.push(`  Held for a later step: ${heldText(v.held.symbols, v.held.wilds)} (placed when the next beat opens${w.ruleNumbers ? ", rule 28" : ""})`);
