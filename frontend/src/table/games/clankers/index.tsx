@@ -122,11 +122,11 @@ export default defineGame<Clankers>({
     const did = last.board?.did_most;
     return over.won === null ? over.cause : did ? `${did.name} did ${did.amount} damage to ${shop}` : `${over.cause} brought ${shop} down`;
   },
-  // The workshop has come down while its blow was shown; now all who had their current from it do, and one breath more.
+  // The workshop has come down while its blow was shown; now all who had their current from it do, and one breath more. With nobody left there it is the workshop itself that has to lie first (2026-12-24).
   ends: (steps) => {
     paintAhead(steps);
     const last = steps[steps.length - 1]?.board, n = last ? last[last.you.workshop > last.foe.workshop ? 'foe' : 'you'].robots.length : 0;
-    return Math.max(700, allDown(n) + 260);
+    return n ? Math.max(700, allDown(n) + 260) : 1200;
   },
   heavy: () => 0.1, // its weight is in Smash.tsx (`feels`): a robot whose whole box is moved would be drawn behind the workshop while it hops
   dies: (from, to) => /robots/.test(from) && to === null,
