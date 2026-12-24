@@ -11,11 +11,13 @@ export const DOT: Witness = {
   name: WITNESS_NAMES.dot,
   called: "Miss Pruitt",
   face: "bust/dot",
-  exactly: `Whoever you beat lies still for your next ${UP.after} turns, then stands with ${UP.healthBps / 100}% of their health. A step that asks for two or more asks for ${STEPS / 100 - 100}% more. You can spend up to ${SPEND} cards a turn. A case with no steps closes as it always did.`,
+  exactly: `Whoever you beat lies still for your next ${UP.after} turns, then stands with ${UP.healthBps / 100}% of their health. A step that asks for two or more asks for ${STEPS / 100 - 100}% more. You can spend up to ${SPEND} cards a turn, and cards and relics that would only raise that are out of the run. A case with no steps closes as it always did.`,
   deal: {
     name: WITNESS_NAMES.dot,
-    face: "Anybody you beat gets up again. Only the steps close a case. They're longer, and you can spend your whole hand on them.",
+    face: `Anybody you beat gets up again. Only the steps close a case. They're longer, and you can spend ${SPEND} cards a turn on them.`,
     sets: { "tuning.spendLimit": SPEND },
+    // A hand holds ten, so more than ten to spend is nothing, and for these it was all they gave.
+    leaves: ["big_score", "chaser", "typewriter", "skeleton_key", "loaded_dice", "desk_sergeants_ledger", "blank_check"],
     rules: { everybodyGetsUp: UP, stepsAsk: STEPS },
   },
 };

@@ -351,13 +351,13 @@ type WildRow = { readonly is: "comes" | "near" | "rest"; readonly n: number; rea
  * (a player's first half hour, 2026-12-23): nothing showed that the four have to come in one turn, and for a whole fight he
  * waited for those of the turns before. On a phone, where it lies over the room, it comes with the first card.
  */
-export function wildRow(w: { readonly comes: number; readonly near: { readonly card: number; readonly wilds: number; readonly name: string } | null; readonly kinds: ReadonlySet<SymId>; /** Two that fit nothing give the wild, and say so themselves. */ readonly floor: boolean; readonly rule: { readonly threshold: number; readonly wilds: number; readonly allFive: number }; readonly floorRule: { readonly minSpent: number; readonly wilds: number } | null; readonly phone: boolean }): WildRow | null {
+export function wildRow(w: { readonly comes: number; readonly near: { readonly card: number; readonly wilds: number; readonly name: string } | null; readonly kinds: ReadonlySet<SymId>; /** A wild lies among them: it is none of the different ones. */ readonly wild: boolean; /** Two that fit nothing give the wild, and say so themselves. */ readonly floor: boolean; readonly rule: { readonly threshold: number; readonly wilds: number; readonly allFive: number }; readonly floorRule: { readonly minSpent: number; readonly wilds: number } | null; readonly phone: boolean }): WildRow | null {
   const { comes, near, kinds, rule } = w;
   if (comes > 0) return { is: "comes", n: comes, tip: { page: "t:hunch", title: `+${comes} wild`, line: `You spent ${kinds.size} different symbols (${[...kinds].join(", ")}), so you get ${comes} wild.` }, attrs: { "data-hunch": comes } };
   if (near !== null) return { is: "near", n: near.wilds, tip: { page: "t:hunch", title: "One card from a wild", line: `Spend ${near.name} too and you get ${near.wilds} wild.` }, attrs: { "data-hunch-near": near.card } };
   if (w.floor || (w.phone && kinds.size === 0)) return null;
   const bad = w.floorRule === null ? "" : ` ${w.floorRule.minSpent === 2 ? "Two" : w.floorRule.minSpent} cards that fit nothing give you ${w.floorRule.wilds} too.`;
-  return { is: "rest", n: rule.wilds, tip: { page: "t:hunch", title: `${kinds.size} of ${rule.threshold} for a wild`, line: `${rule.threshold} different symbols spent in one turn give you ${rule.wilds} wild, all five give ${rule.allFive}.${bad}` }, attrs: { "data-hunch-has": kinds.size } };
+  return { is: "rest", n: rule.wilds, tip: { page: "t:hunch", title: `${kinds.size} of ${rule.threshold} for a wild`, line: `${rule.threshold} different symbols spent in one turn give you ${rule.wilds} wild, all five give ${rule.allFive}.${w.wild ? " The wild you spend is none of them." : bad}` }, attrs: { "data-hunch-has": kinds.size } };
 }
 
 export function SpendClip(props: { readonly m: EncounterModel; readonly plan: EndTurnPlan | null; /** What is spent if he lets go what he has in hand: what lies in the slots, and that. */ readonly spend: readonly CardUid[]; readonly after: PlayAfter | null; readonly reduced: boolean }) {
@@ -421,7 +421,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const { tuning } = store.game.content;
   // Where everything counts twice, so does the wild of a Hunch and of a bad hand.
   const each = enc.twice === "all" ? 2 : 1;
-  const wild = wildRow({ comes: s?.hunch ?? 0, near: near === null ? null : { ...near, name: cardName(m.faceOf(near.card)!) }, kinds, floor: floorLands > 0, rule: each === 1 ? tuning.hunch : { ...tuning.hunch, wilds: tuning.hunch.wilds * each, allFive: tuning.hunch.allFive * each }, floorRule: tuning.floor === null ? null : { ...tuning.floor, wilds: tuning.floor.wilds * each }, phone: layout.phone === true });
+  const wild = wildRow({ comes: s?.hunch ?? 0, near: near === null ? null : { ...near, name: cardName(m.faceOf(near.card)!) }, kinds, wild: [...enc.bothSpends.map((b) => b.symbols), ...(enc.early ?? []), ...spent.map((uid) => m.faceOf(uid)?.symbols ?? [])].some((symbols) => symbols.includes("wild")), floor: floorLands > 0, rule: each === 1 ? tuning.hunch : { ...tuning.hunch, wilds: tuning.hunch.wilds * each, allFive: tuning.hunch.allFive * each }, floorRule: tuning.floor === null ? null : { ...tuning.floor, wilds: tuning.floor.wilds * each }, phone: layout.phone === true });
   // On a desk the row lies on the clip's own file. On a phone it lies over the room, on paper of its own. Regression
   // (2026-12-24, a first player on a phone): dark symbols on the dark foot of the picture, the game's best rule unread.
   const onFile = wild?.is === "rest" && layout.phone !== true;

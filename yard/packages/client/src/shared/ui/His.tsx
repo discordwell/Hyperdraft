@@ -138,7 +138,7 @@ export const favorLine = (text: string, symbols: readonly string[]): string => `
 /** Somebody who owes you one: his calling card, half under the leaf. */
 function OwesYou(props: { readonly f: FavorView }) {
   const { f } = props;
-  const tip = useTip({ page: "t:favor", title: `${f.name} owes you one`, line: favorLine(f.text, f.card.symbols) });
+  const tip = useTip({ page: `c:${f.card.card}`, title: `${f.name} owes you one`, line: favorLine(f.text, f.card.symbols) });
   return (
     <span {...tip} className="leaf-card display" data-owes={f.favor} role="img" aria-label={`${f.name} owes you one. ${f.text}`}>
       {f.name.toUpperCase()}

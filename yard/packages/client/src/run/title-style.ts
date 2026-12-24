@@ -55,8 +55,10 @@ button.front-choice, a.front-choice {
 .front-asked { background: var(--paper); color: var(--on-paper); border-color: var(--paper); }
 [data-form="phone"] .front-asks { gap: 1px; font-size: var(--fs-lg); }
 [data-form="phone"] .front-asks > span { font-size: ${asText(12.5)}; }
-.title-run { display: inline-flex; align-items: center; gap: calc(12px * var(--k, 1)); }
-.front .title-run { font-size: 0.72em; }
+/* Which run it is, in two short lines beside CONTINUE. */
+.title-run { display: grid; gap: calc(5px * var(--k, 1)); font-size: 0.56em; line-height: 1; white-space: nowrap; text-transform: uppercase; }
+.title-run > span { display: flex; align-items: center; gap: calc(12px * var(--k, 1)); }
+[data-form="phone"] .title-run { gap: 3px; font-size: ${asText(15)}; }
 .title-hp { display: inline-flex; align-items: center; gap: calc(8px * var(--k, 1)); }
 /* Whoever may tell a run on Hard, one row together (TitlePage.tsx): their faces and names; more of them, their faces alone.
    Whoever asks has the row to himself. */
@@ -71,7 +73,7 @@ button.front-choice, a.front-choice {
 [data-form="phone"] .front-called .front-face { width: ${TITLE_PHONE.row - 4}px; }
 
 /* Title rain (SPEC §7.9). */
-.run-screen [data-coming]:not(img) { animation: yard-coming 700ms ease-in-out infinite alternate; }
+.run-screen [data-coming]:not(img, [data-press-fills]) { animation: yard-coming 700ms ease-in-out infinite alternate; }
 @keyframes yard-coming { to { opacity: 0.55; } }`;
 
 /** Puts the run screens' stylesheet into the page, or its longer text in the place of the title's. A no-op in Node, where tests render to markup. */

@@ -258,10 +258,10 @@ describe("a press on the cue that more is below", () => {
     const phone = cards(290, 5, 224, 236);
     expect(Array.from({ length: 5 }, phone)).toEqual([[1], [2], [3], [4], [5]]);
   });
-  it("goes on by most of a screen where a row is higher than the list, and where there are no cards", () => {
+  it("goes on by most of a screen where a row is higher than the list, and where there is nothing to go by", () => {
     const next = cards(200, 3, 300, 320);
     next();
     expect(next()).toEqual([]);
-    expect(onwards({ clientHeight: 300, offsetHeight: 300, clientTop: 0, scrollTop: 0, getBoundingClientRect: () => ({ top: 0, height: 300 }), querySelectorAll: () => [] } as unknown as HTMLElement)).toBe(240);
+    expect(onwards({ clientHeight: 300, offsetHeight: 300, clientTop: 0, scrollTop: 0, getBoundingClientRect: () => ({ top: 0, height: 300 }), querySelectorAll: () => [], children: [] } as unknown as HTMLElement)).toBe(240);
   });
 });
