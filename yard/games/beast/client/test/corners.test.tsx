@@ -122,7 +122,7 @@ describe("the four signs of the corner", () => {
 
   it("stand on every page of a run in one order: deck, map, wiki, menu", () => {
     const met = pages();
-    expect([...met.keys()]).toEqual(expect.arrayContaining(["board", "encounter", "encounter, a choice", "fence", "reward card", "reward thing", "study"]));
+    expect([...met.keys()]).toEqual(expect.arrayContaining(["board", "encounter", "encounter, a choice", "fence", "reward card", "reward eliteRelic", "reward bossRelic", "study"]));
     const desk = boxFor({ w: 1440, h: 900 }), phone = boxFor({ w: 844, h: 390 }, "phone");
     if (!desk.ok || !phone.ok) throw new Error("no box");
     for (const [kind, s] of met)
