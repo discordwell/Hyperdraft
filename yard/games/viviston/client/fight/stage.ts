@@ -863,7 +863,8 @@ export class Stage {
       // On both sides of what is said of it, for a tool in a hand lay under its number; where the stone that is left is too narrow for that, side by side under it, and only their fingers are on it.
       const { from, to, low } = this.slabs.edge(f, this.sky), i = all.indexOf(a), left = Math.ceil(all.length / 2), gap = 1.35 * this.slabPx(f) + 2.6 * size, least = Math.min(-from, to) - 0.9 * size, beside = least >= gap, step = Math.min(4.6 * size, (least - gap) / Math.max(1, left - 1)), tool = this.tool(a), under = beside ? 0 : /* with a tool only its end is on it */ tool !== null ? (tool.long - 0.6) * size : 1.4 * size;
       const x = !beside ? from + 0.9 * size + ((to - from - 1.8 * size) * (i + 0.5)) / all.length : i < left ? -gap - (left - 1 - i) * step : gap + (i - left) * step;
-      /* what they point at is deep in the stone: at its edge a hand that closed was so near to it that every push turned it off its arm */ return { at: { x, y: low(x) + this.slabs.drops - 2.4 * size }, turn: Math.PI / 2, palm: 2.6 * size + under, number: 3.9 * size + under, /* and no plate of it is dented */ thick: 0.1 * size, under: this.pinned(a), slim: false };
+      /* what they point at is deep in the stone: at its edge a hand that closed was so near to it that every push turned it off its arm */ const pinned = this.pinned(a), p = this.p(f.id), back = (this.o.her.under(p.x + x)?.y ?? Infinity) - p.y, y = low(x) + this.slabs.drops - 2.4 * size;
+      return { at: { x, y: /* and while it lies on her they are between it and her back, not before her side */ pinned ? Math.min(y, back - 4.4 * size) : y }, turn: Math.PI / 2, palm: 2.6 * size + under, number: 3.9 * size + under, /* and no plate of it is dented */ thick: 0.1 * size, under: pinned, slim: false };
     }
     const g = all.map((_, i) => this.holds(i, f, size, all.length)).sort((p, q) => p.at.x - q.at.x)[all.indexOf(a)] as Grasp;
     const tool = this.tool(a); if (tool !== null) return this.worked(f, g, size, tool);
@@ -2072,11 +2073,13 @@ export class Stage {
     const f = foeOf(this.view as Fight, id); if (f === undefined || n === 0) return;
     // Two blows in one turn are one number that grows: the second stood on the first (asked for so, 2026-12-23).
     const had = this.fx.find((e): e is Fx & { readonly k: "say" } => e.k === "say" && e.lost?.id === id && Math.sign(e.lost.n) === Math.sign(n) && this.aged(e) < 1), all = n + (had?.lost?.n ?? 0); if (had !== undefined) this.fx = this.fx.filter((e) => e !== had);
-    const p = this.p(id), of = this.numbered(f, all); this.add({ k: "say", x: p.x + of.x, y: p.y + of.y, of, lost: { id, n: all }, text: signed(all), px: pxOf(all), color: n < 0 ? C.chalk : WARN, from: this.now, life: 1, stays: true });
+    const p = this.p(id), of = this.numbered(f, all); this.add({ k: "say", x: p.x + of.x, y: p.y + of.y, of, lost: { id, n: all }, text: signed(all), px: this.lostPx(f, all), color: n < 0 ? C.chalk : WARN, from: this.now, life: 1, stays: true });
   }
+  /** How large that is written: at the great number never larger than it. */
+  private lostPx(f: Foe, n: number): number { return f.kind === HANGS ? Math.min(pxOf(n), 0.8 * 43 * this.small(f)) : pxOf(n); }
   private numbered(f: Foe, n: number): { readonly id: string; readonly x: number; readonly y: number; readonly way: Spot } {
     const { id } = f;
-    const z = this.z, p = this.p(id), px = pxOf(n), wide = (q: number): number => 11 * z * String(q).length, m = this.mark(f), others = this.fx.flatMap((e) => (e.k === "say" && e.of?.id === id && this.now - e.from < 0.7 * e.life ? [e.px ?? 38] : [])), /* one under the other, and none on another */ under = others.length === 0 ? 0 : others.reduce((n, q) => n + q, 0) + (px - others[0]!) / 2, own = ((wide(Math.abs(n)) + 12 * z) * px) / 38, out = wide(f.hull) + 18 * z + own, side = m.x - out - own - 40 * z > 0 ? -1 : 1;
+    const z = this.z, p = this.p(id), px = this.lostPx(f, n), wide = (q: number): number => 11 * z * String(q).length, m = this.mark(f), others = this.fx.flatMap((e) => (e.k === "say" && e.of?.id === id && this.now - e.from < 0.7 * e.life ? [e.px ?? 38] : [])), /* one under the other, and none on another */ under = others.length === 0 ? 0 : others.reduce((n, q) => n + q, 0) + (px - others[0]!) / 2, own = ((wide(Math.abs(n)) + 12 * z) * px) / 38, out = wide(f.hull) + 18 * z + own, side = m.x - out - own - 40 * z > 0 ? -1 : 1;
     /* over the great number, and not on it */ if (f.kind === HANGS) return { id, x: m.x - p.x - (0.62 * String(f.hull).length / 2 + 0.3) * 43 * this.small(f) * z - own, y: m.y - p.y - (6 - 0.95 * under) * z, way: { x: -30 * z, y: -36 * z } };
     return this.flights.has(id) ? { id, x: 0, y: this.radius(id), way: { x: 0, y: 26 * z } } : { id, x: m.x - p.x + side * out, y: m.y - p.y - (6 - 0.95 * under) * z, way: { x: side * 30 * z, y: -36 * z } };
   }
