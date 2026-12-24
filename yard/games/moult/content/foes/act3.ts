@@ -214,7 +214,7 @@ export const beasts3: EnemyDef[] = [
     moves: [move("bites", "Bites", "bite", strikes(15, 4)), move("circles", "Circles", "bite", winds(), aside(8)), move("sting", "Sting", "knife", strikes(22, 3))],
     put: [move("carries", "Carries you off", "reach", strikes(25), past(33))],
     lunge: move("lunge", "Darts in", "bite", strikes(13, 5)),
-    rules: [{ is: "wears", stops: true }, { is: "knows" }, { is: "limbs" }, { is: "strikesFirst" }], grows: { bites: 1, sting: 3 },
+    rules: [{ is: "wears", stops: true }, { is: "knows" }, { is: "limbs", left: 10 }, { is: "strikesFirst" }], grows: { bites: 1, sting: 3 },
   }),
   beast("loy_dor", "Loy in the Dor", {
     acts, hp: 225, role: "boss",
@@ -251,7 +251,7 @@ export const beasts3: EnemyDef[] = [
     put: COMES_DOWN,
     rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }, { is: "knows" }, { is: "strikesFirst", but: ["tumbles", "tumbles_king"] }],
   }),
-  beast("loy_cast", "Loy in your old shell", { acts, hp: 30, role: "boss", moves: [move("pokes", "Boathook", "reach", strikes(26))], rules: [{ is: "wears", light: true }], grows: { pokes: 4 } }),
+  beast("loy_cast", "Loy in your old shell", { acts, hp: 30, role: "boss", moves: [move("pokes", "Boathook", "reach", strikes(26))], rules: [{ is: "wears", light: true }, { is: "knows" }], grows: { pokes: 4 } }),
   beast("loy_open", "Perkin Loy", {
     acts, hp: 215, role: "boss",
     moves: [move("runs", "Runs", null, does("runs"))],
@@ -259,7 +259,8 @@ export const beasts3: EnemyDef[] = [
       ...COMES_DOWN,
       move("takes_cast", "Boathook", "reach", strikes(30), does("takes_cast")),
     ],
-    rules: [{ is: "runs" }, ...thing()],
+    // Out there nothing asked for Shell: one relic had the boathook miss, and 13 turns in four shells took nothing (a hand, 2026-12-24).
+    rules: [{ is: "runs" }, { is: "knows", but: ["tumbles", "tumbles_king"] }, ...thing()],
   }),
   // Card for card: the same shell, and Loy in it from the start.
   beast("loy_you", "Loy in your old shell", {

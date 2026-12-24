@@ -242,10 +242,12 @@ async function browser({ name, url, opt }) {
   const spots = async (text, nth = 0) => { const all = []; for (const f of page.frames()) { const r = await f.evaluate(FIND, String(text)).catch(() => []); all.push(...r) } all.sort((p, q) => p.rank - q.rank); if (!all[nth]) throw new Error(`Nothing to be seen says "${text}"`); return all[nth] }
   const point = async (p, y) => { if (typeof p === 'number') return [p, y]; if (Array.isArray(p)) return p; if (typeof p === 'string') p = await spots(p); if (p && typeof p.x === 'number') return [p.x, p.y]; throw new Error('a place is x,y or [x,y] or a text that can be seen') }
   const move = async (x, y, ms = 90) => { const [a, c] = pointer, t = now(); if (Math.hypot(x - a, y - c) > 1) for (let u = 0; u < 1; ) { u = Math.min(1, (now() - t + 12) / ms); const e = u < 0.5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2; await page.mouse.move(a + (x - a) * e, c + (y - c) * e); if (u < 1) await rest(6) } pointer = [x, y] }
+  // A game puts a thing where its own middle is, never where it was taken: its page says where the pointer has to be for that, once the thing is in the air.
+  const held = (x, y) => page.evaluate(([x, y]) => { const p = window.__yard?.holding?.({ x, y }); return p ? [Math.max(1, Math.min(innerWidth - 2, p.x)), Math.max(1, Math.min(innerHeight - 2, p.y))] : [x, y] }, [x, y]).catch(() => [x, y])
   const hands = {
     page, wait: rest, move, down: () => page.mouse.down(), up: () => page.mouse.up(),
     click: async (p, y, o) => { if (typeof p !== 'number') o = y; const [x, z] = await point(p, y); await move(x, z); await rest(o?.rest ?? 260); await page.mouse.down({ button: o?.button || 'left' }); await rest(o?.hold ?? 50); await page.mouse.up({ button: o?.button || 'left' }) },
-    drag: async (from, to, o = {}) => { const [x, z] = await point(from), [u, v] = await point(to); await move(x, z); await rest(o.rest ?? 260); await page.mouse.down(); await rest(60); await move(u, v, o.ms ?? 350); await rest(o.hold ?? 90); if (!o.keep) await page.mouse.up() },
+    drag: async (from, to, o = {}) => { const [x, z] = await point(from), [u, v] = await point(to); await move(x, z); await rest(o.rest ?? 260); await page.mouse.down(); await rest(60); const ms = o.ms ?? 350; await move(x + (u - x) / 4, z + (v - z) / 4, ms / 4); await move(...await held(u, v), ms * 3 / 4); await rest(o.hold ?? 90); if (!o.keep) await page.mouse.up() },
     hover: async (p, y, ms) => { if (typeof p !== 'number') ms = y; const [x, z] = await point(p, y); await move(x, z); await rest(ms ?? 700) },
     key: async (k) => page.keyboard.press(k, { delay: stands === null ? 40 : 400 }), type: (t) => page.keyboard.type(t, { delay: stands === null ? 60 : 600 }), find: spots,
   }

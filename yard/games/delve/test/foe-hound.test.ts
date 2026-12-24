@@ -144,7 +144,7 @@ describe("the Stone Hound bites as the Work comes to its block", () => {
     it("it bites at his block, and that wall meets neither; her Guard does, and a wall left of it as any blow", () => {
       const f = hall([null, thick]);
       expect(its(f)).toEqual([1, f.uids[1]]);
-      expect(hasOf(read(f.s, game), courseIn(f.s, game), f.foes[1]!)).toBe("It has gone in under your Drystone Wall, which does not meet its bite, and bites for 12 more.");
+      expect(hasOf(read(f.s, game), courseIn(f.s, game), f.foes[1]!)).toBe("It has gone in under your Drystone Wall+++, which does not meet its bite, and bites for 12 more.");
       const t = asShown(f);
       expect([bites(t), t.lost, t.signs.filter((s) => s.kind === "past").map((s) => s.foe)]).toEqual([[[2, 28]], 18 + 28, [...f.foes]]);
       expect(courseIn(t.next, game).built.map((b) => b.health >= 60)).toEqual([true]);

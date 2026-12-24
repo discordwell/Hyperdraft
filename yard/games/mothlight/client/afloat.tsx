@@ -7,8 +7,11 @@ import { useLayoutEffect, useRef } from "react";
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
 import { HAND_KEYS } from "../../../packages/shell/src/ui/hand/now.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import type { EncounterView } from "../../../packages/core/src/index.ts";
+import { wickOf } from "../mechanics/wick.ts";
 import type { PlayedCard, Stand } from "./flight.tsx";
 import { useDrop } from "./flight.tsx";
+import { Sums } from "./token.tsx";
 
 /** How far apart two cards begin to sink, or to come up again, in ms at the plain speed: the light goes from one to the next. */
 export const APART_MS = 90;
@@ -76,12 +79,23 @@ const SEATS = {
 
 const FLIES_MS = 260;
 
+/** Over the energy, what of it comes along to the next fight if this one is won now (Leave a Light On): so one sees what the next card costs. */
+function Comes({ n, small }: { readonly n: number; readonly small: boolean }) {
+  const tip = useTip({ title: `${n} Flame for the next fight`, line: "Win with the energy you have now and it comes along. Each card you play first costs you some of it." });
+  return <span {...tip} role="img" aria-label={`${n} Flame for the next fight`} data-region="comes-along" className="lights-comes display"><Sums of={[["win"], ["flame", `+${n}`]]} size={small ? 13 : 22} /></span>;
+}
+/** The Flame the energy left would be, as things stand or as the card held would leave them. */
+export function comesAlong(enc: EncounterView, energy: number, then: { readonly enc: EncounterView } | null, will: number | null): number {
+  if (then !== null) return (wickOf(then.enc)?.each ?? 0) * then.enc.energy;
+  return (wickOf(enc)?.each ?? 0) * (will ?? energy);
+}
+
 /**
  * The energy left. `catches`: ending the turn now would light the wick. `played`, `stands`, `pace`: as flight.tsx has them:
  * what a card costs flies to it from here.
  */
-export function Lights(props: { readonly n: number | null; /** What the card held would leave of it: the flames it takes burn low, and the number says what is left. */ readonly will?: number | null; readonly turn: number; readonly catches: boolean; readonly at: { readonly x: number; readonly y: number }; readonly small?: boolean; readonly played: PlayedCard | null; readonly stands: ReadonlyMap<number, Stand>; readonly pace: number; readonly line: string }) {
-  const { n, turn, catches, at, pace, will = null } = props, { w, h, at: seats } = SEATS[props.small === true ? "phone" : "desk"];
+export function Lights(props: { readonly n: number | null; /** The Flame it would be in the next fight, won with what the hand holds (`comesAlong`). */ readonly comes?: number; /** What the card held would leave of it: the flames it takes burn low, and the number says what is left. */ readonly will?: number | null; readonly turn: number; readonly catches: boolean; readonly at: { readonly x: number; readonly y: number }; readonly small?: boolean; readonly played: PlayedCard | null; readonly stands: ReadonlyMap<number, Stand>; readonly pace: number; readonly line: string }) {
+  const { n, turn, catches, at, pace, will = null, comes = 0 } = props, { w, h, at: seats } = SEATS[props.small === true ? "phone" : "desk"];
   const tip = useTip({ title: n === null ? "Energy" : `${n} energy`, line: props.line });
   const was = useRef<{ n: number | null; turn: number; most: number }>({ n: null, turn, most: 0 }), stood = useRef(new Map<number, Stand>()), layer = useRef<HTMLDivElement>(null), dropped = useDrop();
   // A light spent this turn leaves the cork it stood on.
@@ -105,7 +119,7 @@ export function Lights(props: { readonly n: number | null; /** What the card hel
   });
   return (
     <>
-      <div {...tip} role="img" aria-label={`Energy ${n ?? ""}`} className="lights" data-catches={catches ? "" : undefined} data-none={n === 0 ? "" : undefined} data-would={will === null ? undefined : ""} style={{ left: at.x, top: at.y, width: w, height: h }}>
+      <div {...tip} role="img" aria-label={`Energy ${n ?? ""}`} className="lights" data-catches={catches ? "" : undefined} data-comes={comes > 0 ? "" : undefined} data-none={n === 0 ? "" : undefined} data-would={will === null ? undefined : ""} style={{ left: at.x, top: at.y, width: w, height: h }}>
         {seats.slice(0, Math.max(1, most)).map(([x, y, near], i) => (
           <span key={i} className="light" data-lit={i < seen || (i === 0 && catches) ? "" : undefined} data-wick={i === 0 ? "" : undefined} data-goes={will !== null && i >= will && i < seen ? "" : undefined} style={{ left: x, top: y, zIndex: Math.round(y), "--k": near, "--beat": `${1.1 + ((i * 0.37) % 0.7)}s`, "--phase": `${-0.6 * i}s` } as CSSProperties}>
             <i className={i === 0 ? "light-dish" : "light-cork"} />
@@ -115,6 +129,7 @@ export function Lights(props: { readonly n: number | null; /** What the card hel
           </span>
         ))}
         <span className="lights-n display" style={{ zIndex: 200 }}><span data-value-of="energy">{will ?? n ?? ""}</span></span>
+        {comes > 0 && <Comes n={comes} small={props.small === true} />}
       </div>
       <div ref={layer} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-flight)" }} />
     </>

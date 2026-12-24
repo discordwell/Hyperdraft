@@ -3,8 +3,9 @@
 
 import type { CSSProperties } from "react";
 import type { CardFace, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
-import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
+import { plusesOf } from "../../../packages/shell/src/ui/card/name.ts";
 import type { Place, TIER_NAMES } from "../mechanics/types.ts";
+import { FAMILIES, loadType } from "./typefaces.ts";
 
 // LN9 (retained by LN48). The large fills come from stone, water and
 // reflected sky. Coal and heated metal are confined to details.
@@ -66,6 +67,8 @@ export const LIGHT: { readonly [P in Place]: string } = { fell: INK.flame, salt:
 
 /** A hit, a figure gone to stone, or an actor standing beyond the lamp. */
 export type Lighting = number | "flash" | "stone" | `${"eyes" | "lamps"}-${number}`;
+/** So many steps darker is a figure on the stage that stands past the light. */
+export const UNLIT = 4;
 /** What gives light of its own in the dark: gold and lit eyes on a figure, a lamp's glass in a room. */
 const GLOWS = { eyes: [INK.gold, INK.litEye], lamps: [INK.lamp, INK.flame] } as const;
 const glowing = new Map<string, ReadonlySet<string>>();
@@ -124,24 +127,6 @@ export const METAL: { readonly [T in (typeof TIER_NAMES)[number]]: string } = {
 
 const kebab = (s: string): string => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
-/**
- * The display face: Arial Rounded MT Bold, the rounded sans of the style's composed screens (packet section 7: "a
- * rounded sans" in the place of pixel lettering), for titles, numbers and Work. Its line box is moved as the print's
- * slab's was (T7 r1 p1 fixer, 2026-12-09: a title in a box one line high lost the tops of its capitals): with an ascent of
- * 0.86 and a descent of 0.14 a line box one size high holds its capitals (0.728 of its size, measured on the face's
- * own outlines), centred. A name not found locally leaves the next face of the list.
- */
-export const ROUND = { family: "Delve Round", cap: 0.728, ascent: 0.86, descent: 0.14, local: { 400: ["Arial Rounded MT Bold", "ArialRoundedMTBold"], 700: ["Arial Rounded MT Bold", "ArialRoundedMTBold"] } } as const;
-
-function addRound(fonts: FontFaceSet): void {
-  if (typeof FontFace === "undefined") return;
-  for (const [weight, names] of Object.entries(ROUND.local)) fonts.add(new FontFace(ROUND.family, names.map((n) => `local("${n}")`).join(", "), { weight, ascentOverride: `${ROUND.ascent * 100}%`, descentOverride: `${ROUND.descent * 100}%` }));
-}
-
-/** The words' face: Avenir Next, the composed screens' face for names and words. */
-export const SANS = { family: "Avenir Next", fallbacks: ["Avenir", "Seravek", "Segoe UI", "Trebuchet MS", "sans-serif"] } as const;
-const DISPLAY = `"${ROUND.family}", "Arial Rounded MT Bold", "Nunito", "Varela Round", "${SANS.family}", sans-serif`;
-
 /** The least size a sign's name is printed at under it with Names on: 13 px on a window 1728 wide (2026-12-23, as asked: "bring it to 13 or more"). */
 export const NAMED_PX = 12.6;
 
@@ -171,13 +156,10 @@ export const voxel: Skin = {
     stage: { keyline: null, flash: INK.rime, pool: INK.lamp, dark: INK.unread, rim: INK.bluesilver, shade: INK.key },
   },
   fonts: {
-    // One face for a card's rules wherever it stands (2026-12-22): they took the button's in an offer and the page's in the
-    // hand. The rounded one: at a card's 9 to 13 px its numbers hold beside the drawn signs, where the thin ones fade.
-    faces: { display: DISPLAY, body: `"${SANS.family}", ${SANS.fallbacks.map((f) => (f === "sans-serif" ? f : `"${f}"`)).join(", ")}`, card: DISPLAY, mono: "Menlo, Consolas, monospace" },
-    load: (fonts) => {
-      addRound(fonts);
-      return loadFaces(fonts, [`400 20px "${ROUND.family}"`, `700 20px "${ROUND.family}"`, `400 16px "${SANS.family}"`, `600 16px "${SANS.family}"`]);
-    },
+    // Two families on every page, as asked (2026-12-24): one for names, numbers and buttons, a quiet one for words, a card's
+    // rules among them.
+    faces: { display: FAMILIES.names, body: FAMILIES.words, card: FAMILIES.words, mono: FAMILIES.words },
+    load: loadType,
   },
   game: {
     // The run layer (grid.tsx, views.tsx): rock not reached, rock deeper down, the sky, a tunnel dug, a lamp's light.
@@ -205,22 +187,31 @@ export const voxel: Skin = {
   // strokes every frame in `--card-frame` and marks rarity by its printed corner alone. A card's drawer sets that ink to
   // the card's metal with `cardFrame`; one that does not draws the skin's `card.frame`, the keyline.
   // 2026-12-23: the frame is cut with a notch for each tier the card fires at (`Notches`), and no sign on the face says it.
-  card: { frame: "game", reads: readsAt, pinned: (what, h) => <Notches n={tierPinned(what)} h={h} /> },
+  card: { frame: "game", reads: (f, w, h) => (plusesOf(f) !== "" && w === HELD_UPGRADE.w && h === HELD_UPGRADE.h ? { ...readsAt(w, h), title: "" } : readsAt(w, h)), pinned: (what, h) => <Notches n={tierPinned(what)} h={h} /> },
 };
 
-/** A name that takes three lines on a narrow face and leaves its words no room, as it is written there (2026-12-23, as asked: "shortening the name on that face"). */
-export const SHORT_NAMES: Readonly<Record<string, string>> = { "Quarryman's Bar": "Quarry Bar" };
+/**
+ * What a finger held on a card has each of its upgrades at (the shell's ui/Tip.tsx). They stand under its name in large, so
+ * they say their pluses alone. Regression (a phone's pages looked through, 2026-12-24): each said the name again beside its
+ * pluses, and "Feather and Plug" stood there in letters of 7 px.
+ */
+export const HELD_UPGRADE = { w: 96, h: 134 } as const;
+
+/** What a card has its letters at (the shell's `FaceReads`), in design px. */
+export type Reads = { readonly name: number; readonly words: number; readonly first: number; readonly one: true };
 
 /**
- * The least sizes a face `w` by `h` has its name and its words at on a desk (table.tsx `READ`), and its name as it is written
- * there. No name breaks inside a word (as asked, 2026-12-23): one too long for its card gets smaller letters.
+ * What a card's face `w` by `h` has its name, its words and the first thing it does at, wherever it stands: one size on all
+ * cards of a hand and every name on one line, as asked (2026-12-24). The words' is the largest at which all but a few of the
+ * cards keep their picture (test/face-room.test.tsx). A card with more to say gives up picture and not letters, and each
+ * picture has all that its own card's words leave, so no card ends in a white field.
+ *
+ * The name's goes by the face's width: the largest at which all but the few longest stand.
  */
-export function readsAt(face: Pick<CardFace, "title">, w: number, h: number): { readonly name: number; readonly words: number; readonly title: string; readonly whole: true } | null {
-  // A card of the hand is as wide as its blocks: a little under 112 in a full one (table.tsx `HAND_LAID`).
-  if (h < 140) return null;
-  // One that lies under the next in the hand (hand.tsx) has its name over what is in sight of it.
-  const least = w < 96 ? 14 : 15.5;
-  return { name: least, words: least, title: (w < 136 ? SHORT_NAMES[face.title] : undefined) ?? face.title, whole: true };
+export function readsAt(w: number, h: number): Reads {
+  const words = h < 130 ? 13 : h < 150 ? 15.5 : h < 180 ? 14 : h < 200 ? 15.5 : w < 156 ? 16 : 17;
+  const name = h < 180 ? (w < 120 ? 14 : 15.5) : Math.min(19, Math.max(15.5, Math.floor(w / 4.4) / 2));
+  return { name, words, first: Math.round(2.8 * words) / 2, one: true };
 }
 
 /** What a face has pinned on it (`CardFace.pinned`): the tier it fires at, for its notches. */

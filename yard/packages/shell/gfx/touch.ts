@@ -6,6 +6,7 @@
 import type { Page } from "@playwright/test";
 import type { Gesture, ShellHooks } from "../src/page.ts";
 import { cardSel } from "./hand-walk.ts";
+import { holding } from "./holding.ts";
 import type { Control, Now, Point, TouchPage, Way } from "./touch-page.ts";
 
 type Win = { __yard: ShellHooks; __touch: TouchPage };
@@ -104,7 +105,7 @@ export class Toucher {
   }
 
   /**
-   * Takes hold at `from`, lifts it, carries it through `through` and lets it go at the last of them. Each move waits for a
+   * Takes hold at `from`, lifts it, carries it over each of `through` and lets it go at the last of them. Each move waits for a
    * frame, so a carry is no more of them than a page needs to see one, but for a `slow` one.
    */
   private async carry(from: Point, through: readonly Point[], slow = false): Promise<void> {
@@ -113,8 +114,12 @@ export class Toucher {
     await mouse.move(from.x, from.y);
     await mouse.down();
     await mouse.move(from.x, from.y - 30);
-    for (const p of through) await mouse.move(p.x, p.y, { steps: slow ? 8 : 1 });
-    await mouse.move(through.at(-1)!.x, through.at(-1)!.y + 1);
+    let at = from;
+    for (const p of through) {
+      at = await holding(this.page, p);
+      await mouse.move(at.x, at.y, { steps: slow ? 8 : 1 });
+    }
+    await mouse.move(at.x, at.y + 1);
     await this.rest(slow ? 200 : 0);
     await mouse.up();
   }

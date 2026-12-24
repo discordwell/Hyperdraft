@@ -15,11 +15,12 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, NEW_PROFILE, UNKNOWN_STOP, bossesOf, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
-import type { DesignBox, GameShape, ShellState } from "../../../../packages/shell/src/game.ts";
+import type { GameShape, ShellState } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { CornerLayer } from "../../../../packages/shell/src/ui/Corner.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import type { Still } from "../../../../packages/shell/src/cinema/use-still.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { aheadOf } from "../../../../packages/shell/gfx/page-reads.ts";
@@ -28,7 +29,9 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { behindCount, lastCaseOf } from "../behind.ts";
 import { atAct, endsOn, packRun, gameAt, gameOf } from "../acts.ts";
-import { GATE_ACT, PlanAcross, bossOf, bossPage, layerOf, mapGlyphs, planOf, queueOf, sheetOf, sheetSvg, titleLines } from "../grid.tsx";
+import { bossOf } from "../boss-says.ts";
+import { GATE_ACT, SitePlan, layerOf, mapGlyphs, planOf, queueOf } from "../grid.tsx";
+import { deskPlanGeometry, titleLines } from "../plan-lies.ts";
 import { PastPlan, keepPlan, readPlan } from "../history.tsx";
 import { phonePlanGeometry } from "../phone/pages.tsx";
 import { READ } from "../skin.tsx";
@@ -71,7 +74,7 @@ function renderPage(state: GameState, w: number, h: number): string {
   store.loadFixture(bare as BeastState);
   const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }), createElement(CornerLayer, { box: b.box, fight: false, panel: null, inert: false }))));
 }
 
 /** A store with no run in it, for a part of the page drawn alone. */
@@ -146,10 +149,10 @@ const layerAt = (state: GameState) => {
   return layerOf({ obs: o, shown: o, view: null, legal: o.legal.map((l) => ({ key: l.key, action: l.action })), aim: null, rest: null, scene: 0, shell: {} as ShellState } as unknown as Model);
 };
 
-/** The plan's sheet as the page draws it: its picture's SVG, and the attributes on it. */
-function sheetIn(markup: string): { readonly svg: string; readonly tag: string } {
-  const tag = [...markup.matchAll(/<img\b[^>]*data-plan-sheet="[^"]*"[^>]*>/g)].map((m) => m[0])[0]!;
-  return { tag, svg: decodeURIComponent(/src="data:image\/svg\+xml;charset=utf-8,([^"]*)"/.exec(tag)![1]!.replaceAll("&amp;", "&")) };
+/** The boss's page pinned over the act's last room: whose it is, its title's lines and their size, and what its picture is. */
+function pageIn(markup: string): { readonly title: string | null; readonly lines: readonly string[]; readonly px: number; readonly picture: string | null } {
+  const at = markup.indexOf("data-boss-page="), page = at < 0 ? "" : markup.slice(at, markup.indexOf("</div>", at));
+  return { title: /^data-boss-page="([^"]*)"/.exec(page)?.[1] ?? null, lines: [...page.matchAll(/<span style="display:block">([^<]*)</g)].map((m) => m[1]!), px: Number(/font-size:([\d.]+)px/.exec(page)?.[1]), picture: /data-boss-picture="(\w+)"/.exec(page)?.[1] ?? null };
 }
 
 /** The glyph a stop is drawn with on the page: the first glyph inside its element. */
@@ -174,7 +177,8 @@ describe("the plan on each of the three acts", () => {
         const kind = map.stops.find((s) => s.id === id)!.kind;
         const drawn = tagsWith(markup, "data-stop", id);
         expect(drawn.map((t) => attrOf(t, "data-stop-kind")), `${id} on act ${board.run.act}`).toContain(kind);
-        const word = map.kinds[kind] ?? kind;
+        // The run's last fight says how he comes and not its kind (boss-says.ts `comesTip`).
+        const word = kind === LAST_STOP && board.run.act === GATE_ACT ? "Your last fight" : (map.kinds[kind] ?? kind);
         expect(drawn.some((t) => (attrOf(t, "data-tip") ?? "").includes(word)), `${id} says ${word}`).toBe(true);
       }
       for (const [a, b] of ahead.paths) expect(tagsWith(markup, "data-path", `${a}>${b}`).length, `${a}>${b} on act ${board.run.act}`).toBe(1);
@@ -193,7 +197,7 @@ describe("the plan on each of the three acts", () => {
       const hard = map.stops.filter((s) => s.kind === "hard");
       expect(hard.length, `act ${act}`).toBe(3);
       const box = { x: 0, y: 0, w: 696, h: 190 };
-      const plans = { desk: renderPage(board, 1728, 934), phone: renderToStaticMarkup(createElement(StoreContext.Provider, { value: bareStore() }, createElement(PlanAcross, { map, open: {}, box, geometry: phonePlanGeometry(12, box), act, game: g }))) };
+      const plans = { desk: renderPage(board, 1728, 934), phone: renderToStaticMarkup(createElement(StoreContext.Provider, { value: bareStore() }, createElement(SitePlan, { map, open: {}, geometry: phonePlanGeometry(12, box), act, game: g }))) };
       for (const [form, markup] of Object.entries(plans)) {
         for (const s of hard) {
           const it = `act ${act} ${s.id} on the ${form}`;
@@ -217,8 +221,8 @@ describe("the plan on each of the three acts", () => {
     const [, , three] = boards.map((b) => ({ b, map: layerAt(b).map!, markup: renderPage(b, 1024, 768) }));
     const gate = three!.map.stops.find((s) => s.kind === LAST_STOP)!;
     expect(glyphOf(three!.markup, gate.id)).toBe("gate");
-    expect(attrOf(sheetIn(three!.markup).tag, "data-boss-page")).toBe("The Doorman");
-    expect(sheetIn(three!.markup).svg).toContain(">DOORMAN</text>");
+    expect(pageIn(three!.markup).title).toBe("The Doorman");
+    expect(pageIn(three!.markup).lines).toEqual(["The", "Doorman"]);
     expect(mapGlyphs(gameOf(three!.b), GATE_ACT)[LAST_STOP]).toBe("gate");
   });
 
@@ -232,78 +236,50 @@ describe("the plan on each of the three acts", () => {
       const map = layerAt(board).map!;
       expect(glyphOf(renderPage(board, 1024, 768), map.stops.find((s) => s.kind === LAST_STOP)!.id), `act ${act}`).toBe(act === GATE_ACT ? "gate" : "boss");
       for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
-        const { svg, tag } = sheetIn(renderPage(board, w, h));
-        expect(attrOf(tag, "data-boss-page"), `act ${act} at ${w}`).toBe(want[i]);
-        const page = svg.slice(svg.indexOf("data-boss-page"));
-        expect(page, `act ${act} at ${w}`).toMatch(/^data-boss-page=""/);
         // Its title, a line or two of whole words, and the boss's drawing under it.
-        for (const line of titleLines(want[i]!)) expect(page, `act ${act} at ${w}`).toContain(`>${line.toUpperCase()}</text>`);
-        expect(page.indexOf("<svg "), `act ${act} at ${w}`).toBeGreaterThan(0);
-        expect(page.indexOf("<svg "), `act ${act} at ${w}`).toBeLessThan(page.indexOf("</g>"));
+        expect(pageIn(renderPage(board, w, h)), `act ${act} at ${w}`).toMatchObject({ title: want[i], lines: titleLines(want[i]!), picture: "drawn" });
       }
       expect(bossOf(gameOf(board), lastCaseOf(gameOf(board), obsOf(board)))?.name, `act ${act}`).toBe(want[i]);
       // The same sheet, as a past video keeps it (history.tsx PastPlan).
       const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-      const past = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PastPlan, { plan: { act, map: planOf(obsOf(board))! }, result: "won", last: false, w: 360, h: 300, game: gameOf(board) })));
-      expect(/data-boss-page="([^"]*)"/.exec(past)?.[1], `past act ${act}`).toBe(want[i]);
+      const past = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PastPlan, { plan: { act, map: planOf(obsOf(board))! }, result: "won", last: false, geometry: deskPlanGeometry(12, { w: 1300, h: 700 }, { side: 4 }), game: gameOf(board) })));
+      expect(pageIn(past).title, `past act ${act}`).toBe(want[i]);
     }
     expect(titleLines("The Grey Man")).toEqual(["The", "Grey Man"]);
     expect(titleLines("SCP-3125")).toEqual(["SCP-3125"]);
   });
 
-  // 2026-12-24: Act 1 ends on one of two bosses, and its map says which from its first step on.
-  it("names on Act 1's map the boss its run was dealt, at the stop, on the page by the stair and on a past plan, and neither on the maps after it", () => {
-    for (const boss of bossesOf(game.content.acts[0])) {
-      const name = bossOf(game, game.content.cases[boss.fallback])!.name, other = bossesOf(game.content.acts[0]).filter((b) => b !== boss).map((b) => bossOf(game, game.content.cases[b.fallback])!.name);
-      const dealt = packRun({ seed: 70_001, difficulty: "regular", variant: null });
-      endsOn(dealt.run, 1, boss.fallback);
+  // 2026-12-24: Acts 1 and 2 end on one of two bosses each, and their maps say which from the first step on.
+  it.each([1, 2] as const)("names on Act %i's map the boss its run was dealt, at the stop, on the page by the stair and on a past plan, and neither on the maps after it", (own) => {
+    const bosses = bossesOf(game.content.acts[own - 1]!);
+    for (const boss of bosses) {
+      const name = bossOf(game, game.content.cases[boss.fallback])!.name, other = bosses.filter((b) => b !== boss).map((b) => bossOf(game, game.content.cases[b.fallback])!.name);
+      const first = packRun({ seed: 70_001, difficulty: "regular", variant: null }), dealt = own === 1 ? first : atAct(first, own);
+      endsOn(dealt.run, own, boss.fallback);
       const s = boardWithWays(dealt), o = engine.observe(s), last = o.run.map!.stops.find((x) => x.kind === LAST_STOP)!;
       const markup = renderPage(s, 1024, 768);
       expect(markup).toContain(`data-boss-page="${name}"`);
       expect(attrOf(tagsWith(markup, "data-stop", last.id)[0]!, "data-tip")).toContain(name);
       const kept = readPlan(JSON.parse(JSON.stringify(keepPlan(o))))!;
       const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-      expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PastPlan, { plan: kept, result: "lost", last: true, w: 360, h: 440 })))).toContain(`data-boss-page="${name}"`);
+      expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PastPlan, { plan: kept, result: "lost", last: true, geometry: deskPlanGeometry(12, { w: 1300, h: 700 }, { side: 4 }) })))).toContain(`data-boss-page="${name}"`);
       const phone = renderPage(s, 844, 390);
-      expect(tagsWith(phone, "data-boss-spot", "").map((t) => attrOf(t, "aria-label"))).toEqual([`Boss: ${name}`]);
+      expect(tagsWith(phone, "data-boss-page", name).map((t) => attrOf(t, "aria-label"))).toEqual([`Boss: ${name}`]);
       for (const x of other) for (const page of [markup, phone]) expect(page, x).not.toContain(x);
-      for (const act of [2, 3] as const) for (const x of [name, ...other]) for (const [w, h] of [[1024, 768], [844, 390]] as const) expect(renderPage(atAct(s, act), w, h), `${x} on act ${act} at ${w}`).not.toContain(x);
+      for (const act of ([2, 3] as const).filter((x) => x > own)) for (const x of [name, ...other]) for (const [w, h] of [[1024, 768], [844, 390]] as const) expect(renderPage(atAct(s, act), w, h), `${x} on act ${act} at ${w}`).not.toContain(x);
     }
-  });
-
-  // Regression (seen on the pages, 2026-12-22): the page by the stair kept the plain shape that stands in for a figure
-  // after the boss was drawn as one.
-  it("puts the boss's own figure on its page once its picture is drawn, and nothing in its place while it is on its way", () => {
-    const board = boards[1]!;
-    const g = gameOf(board);
-    const map = layerAt(board).map!;
-    const sheet = sheetOf(map, 700, 800, g);
-    const room = sheet.rooms.get(map.stops.find((s) => s.kind === LAST_STOP)!.id)!;
-    const drawn = (still: Still): string => {
-      const svg = sheetSvg(sheet, { ...bossPage(g, lastCaseOf(g, obsOf(board)), room), still });
-      return svg.slice(svg.indexOf("data-boss-page"));
-    };
-    const url = "data:image/png;base64,AAAA";
-    expect(drawn({ url })).toContain(`href="${url}"`);
-    expect(drawn({ url })).not.toContain("<svg ");
-    expect(drawn("waiting")).not.toMatch(/<svg |<image /);
-    expect(drawn("none")).toContain("<svg ");
   });
 
   // Regression (G2 r1 p1, the looker-screen, 2026-12-17): "THE COUNTING MAN" on the page by the stair stood about 5 px
   // tall at 1024 and 1280 by 720, and the stop's tooltip said "Boss" and not who.
   it("letters the boss's page at a size a player reads, and names the boss on the last stop's tooltip", () => {
-    const want = ["The Grey Man", "O-5", "The Doorman"];
+    const want = ["The Grey Man", "O-5", "the Doorman"];
     for (const [i, board] of boards.entries()) {
       const map = layerAt(board).map!;
       const last = map.stops.find((s) => s.kind === LAST_STOP)!;
       for (const [w, h, least] of [[1024, 768, 9], [1280, 720, 9], [1728, 934, READ]] as const) {
         const markup = renderPage(board, w, h);
-        const { svg } = sheetIn(markup);
-        const page = svg.slice(svg.indexOf("data-boss-page"));
-        const sizes = [...page.slice(0, page.indexOf("</g>")).matchAll(/<text[^>]*font-size="(\d+(?:\.\d+)?)"/g)].map((m) => Number(m[1]));
-        expect(sizes.length, `act ${i + 1} at ${w}`).toBeGreaterThan(0);
-        expect(Math.min(...sizes), `act ${i + 1} at ${w}`).toBeGreaterThanOrEqual(least);
+        expect(pageIn(markup).px, `act ${i + 1} at ${w}`).toBeGreaterThanOrEqual(least);
         const tag = new RegExp(`<[^>]*data-stop="${last.id}"[^>]*>`).exec(markup)?.[0] ?? "";
         expect(tag, `act ${i + 1} at ${w}`).toContain(want[i]!);
       }

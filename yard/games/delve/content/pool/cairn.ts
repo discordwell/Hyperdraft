@@ -5,9 +5,9 @@
 //
 // P-cairn (2026-12-12) wrote the rest of the road from the synthesis's 8.1 at its draft numbers (M the card's magnitude,
 // rise(n) n(n+1)/2), so the road holds more than one thing to decide, late in a run too (LN136, LN137, LN143, LN144,
-// LN150; synthesis 10.2): which Cairn where (Guide Stone before the payload, Waymark in the dark, Standing Stone when
+// LN150; synthesis 10.2): which Cairn where (Twin Cairn before the payload, Lamp Cairn in the dark, Standing Stone when
 // the hits come, Heaped Cairn's two counts on one block, Rocking Stone early, for the block it brings), which payload
-// (Drive Home, Landslide on a full room, Stand Behind the Stones when the intents are large), when to spend the count
+// (Drive Home, Landslide on a full room, Behind the Cairns when the intents are large), when to spend the count
 // and build again (Landslide frees the blocks), and Capstone's block against one more Cairn. Every card that is a
 // Cairn feeds `cairn`, so Drive Home, Landslide and every lifter read one count (ops/counts.ts `countOf`).
 
@@ -28,7 +28,7 @@ export const CAIRN_KINDS = {
   cairn: { name: "Cairn", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "tier", at: "right", n: 1 }, LIFT_NEXT] } },
   // A Cairn that is a light: every foe is lit while it stands, and the light count (S10) reads it beside the Cairns, so
   // it bridges to the lamplight road; the dark's answer for a cairn deck.
-  waymark: { name: "Waymark", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "cairn", feeds: "cairn", feedsAs: [1, 1, 2, 2, 3], ops: [{ op: "light", n: [1, 1, 1, 2, 2] }] } },
+  waymark: { name: "Lamp Cairn", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "cairn", feeds: "cairn", feedsAs: [1, 1, 2, 2, 3], ops: [{ op: "light", n: [1, 1, 1, 2, 2] }] } },
   // The road's guard: a Cairn that gives Guard M at every Work, the only Cairn that defends, and half of what Guard Wren
   // holds stays to her next turn, for the cards that spend or double it (2026-12-22).
   standing: { name: "Standing Stone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "guard", size: s(1) }, { op: "halfGuard" }] } },
@@ -39,7 +39,7 @@ export const CAIRN_KINDS = {
   // Two Cairns on one block (S10 `feedsAs`); it lifts only the next card, where the Cairn lifts every card to its right.
   heaped: { name: "Heaped Cairn", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "cairn", feeds: "cairn", feedsAs: 2, ops: [{ op: "tier", at: "next", n: [1, 1, 2, 3, 4] }] } },
   // A Cairn that makes the next card fire twice at every Work: the block before the payload.
-  guide: { name: "Guide Stone", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "twice", at: "next" }, LIFT_NEXT] } },
+  guide: { name: "Twin Cairn", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "twice", at: "next" }, LIFT_NEXT] } },
   // 2026-12-22: the road's common that hits, and it takes no block. A cairn deck met the Great Tor with four blocks, and each
   // Cairn kept one from a card that hits (27 dealt a turn; 12 of 34 forced decks ended there). A Cairn that hit but kept its
   // block did no better there, and neither did one that only brought a block; this does both. It was Set the Foot, a footing
@@ -51,7 +51,7 @@ export const CAIRN_KINDS = {
   // The cash-in (S23, ops/stones.ts): every Cairn thrown down, rise(c) hits of 2M on every foe, the blocks free.
   landslide: { name: "Landslide", width: 1, type: "attack", rarity: "rare", course: { kind: "move", arch: "cairn", ops: [{ op: "cairnfall", who: "every", size: s(2) }] } },
   // The payload when the intents are large: Guard M x (1 + rise(c)) (S13).
-  behindstones: { name: "Stand Behind the Stones", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "cairn", ops: [{ op: "guardRise", count: "cairn", size: s(1), base: 1 }] } },
+  behindstones: { name: "Behind the Cairns", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "cairn", ops: [{ op: "guardRise", count: "cairn", size: s(1), base: 1 }] } },
   // A Cairn that counts the cards laid to its right, from Work to Work, and fires every fourth of them more (2026-12-22; it
   // was a move that drew a card for each Cairn): the row is laid so that the fourth is the card worth it.
   counting: { name: "Counting Stones", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "countLaid", every: 4, times: [2, 2, 3, 4, 5] }] } },

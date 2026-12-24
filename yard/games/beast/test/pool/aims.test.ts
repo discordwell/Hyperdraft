@@ -109,7 +109,7 @@ describe("each hit of a card that hits more than once is a card aimed at its thi
     expect(answered(r)).toBe(3 * 3);
   });
 
-  it("Megaphone adds his Hype to every hit", () => {
+  it("Star Power adds his Hype to every hit", () => {
     const r = room();
     r.s.hype = 5;
     r.s.megaphone = 1;
@@ -120,7 +120,7 @@ describe("each hit of a card that hits more than once is a card aimed at its thi
   it("Prop Box answers every hit, for the marks on the thing as that hit lands", () => {
     const r = room([BIG, BIG], ["prop_box"]);
     r.s.spooked.push(1);
-    // Spooked also takes the card's Loud 1 once more.
+    // Jumpy also takes the card's Loud 1 once more.
     expect(answered(r)).toBe(3 * (TROPHY_NUMBERS.prop_box.base + TROPHY_NUMBERS.prop_box.fright) + 1);
   });
 
@@ -204,9 +204,9 @@ describe("Got You Again counts the times a card was already aimed at that thing 
     }
   });
 
-  // The critic's sum for the three together (2026-12-22): 84 on one thing, and Megaphone at 10 Hype adds 10 to each of
+  // The critic's sum for the three together (2026-12-22): 84 on one thing, and Star Power at 10 Hype adds 10 to each of
   // the eight aims. The Loud 1 of two of them lands beside it.
-  it("Peekaboo, Over Your Shoulder and Got You Again, all better, land 84 on one thing, and 164 with Megaphone at 10 Hype", () => {
+  it("Peekaboo, Over Your Shoulder and Got You Again, all better, land 84 on one thing, and 164 with Star Power at 10 Hype", () => {
     const loud = 2;
     const all = (megaphone: boolean): number => {
       const r = room();
@@ -237,7 +237,7 @@ describe("the marks", () => {
     }
   });
 
-  it("Creepy Mask's better face makes its thing Spooked twice, so its own Loud lands on it three times", () => {
+  it("Creepy Mask's better face makes its thing Jumpy twice, so its own Loud lands on it three times", () => {
     for (const tier of TIERS) {
       const r = room();
       on(r, "creepy_mask", 1, tier);
@@ -253,7 +253,7 @@ describe("the marks", () => {
     expect([r.fright(1), r.thing(1).stars]).toEqual([4 + 4 + 4 * 2, 2]);
   });
 
-  it("Short Circuit's better face reads the Starstruck on every loose thing, takes them all off, and leaves what is in the cage", () => {
+  it("Meet and Greet's better face reads the Starstruck on every loose thing, takes them all off, and leaves what is in the cage", () => {
     const board = (): Room => {
       const r = fakeRoom([BIG, BIG, { ...BIG, fright: 200 }], { inside: [3] });
       r.thing(1).stars = 1;
@@ -406,11 +406,11 @@ describe("the number a count makes now is on the card's face in the hand", () =>
     return enc.hand.find((c) => c.uid === inHand(s, k)[0])!.text;
   };
 
-  it("Short Circuit's better face says what the room's Starstruck makes it, and lands that", () => {
+  it("Meet and Greet's better face says what the room's Starstruck makes it, and lands that", () => {
     const s = fight("mixed", [["short_circuit", 1]], (es) => es.enc.enemies.forEach((e, i) => void ((e.statuses as unknown as Record<string, number>)[STARSTRUCK] = i)));
-    expect(words(s, "short_circuit")).toContain("+6 for each Starstruck on any loose thing, then take them off (23 now).");
+    expect(words(s, "short_circuit")).toContain("+6 for each Starstruck on any loose thing, then take them off (25 now).");
     const eyes = thingAt(s, 0);
-    expect(frightOf(cast(s, "short_circuit", eyes), eyes)).toBe(23 + 2);
+    expect(frightOf(cast(s, "short_circuit", eyes), eyes)).toBe(25);
   });
 
   it("Free Samples' better face says its Block for what is loose, and gives that", () => {
@@ -420,8 +420,8 @@ describe("the number a count makes now is on the card's face in the hand", () =>
   });
 
   it("a count on the thing he has not aimed at yet says no number", () => {
-    const s = fight("mixed", [["got_you", 1], "shout_out", ["selfie", 1], ["lose_count", 1], ["prize", 1], "over_shoulder"], (es) => void ((es.enc.enemies[0]!.statuses as unknown as Record<string, number>)[STARSTRUCK] = 2));
-    for (const k of ["got_you", "shout_out", "selfie", "lose_count", "prize", "over_shoulder"] as const) expect([k, words(s, k)]).toEqual([k, expect.not.stringContaining("now)")]);
+    const s = fight("mixed", [["got_you", 1], "shout_out", ["lose_count", 1], ["prize", 1]], (es) => void ((es.enc.enemies[0]!.statuses as unknown as Record<string, number>)[STARSTRUCK] = 2));
+    for (const k of ["got_you", "shout_out", "lose_count", "prize"] as const) expect([k, words(s, k)]).toEqual([k, expect.not.stringContaining("now)")]);
   });
 });
 

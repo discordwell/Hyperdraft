@@ -34,3 +34,6 @@ export const PAST = NARROW + 12;
 export const phoneRoom = (s: Size, past = 0): Size => ({ w: s.w - STONE.phone.w + 10 - past, h: s.h - BELT.phone - LIP.phone + 4 });
 /** What a page has over her belt, its whole width. */
 export const overBelt = (s: Size, form: Form): Size => ({ w: s.w, h: s.h - BELT[form] });
+
+/** The strip between the plates and the marks over the row, where a foe lies along her blocks: its back and the numbers on it (adder.tsx). */
+export const BACK = { desk: 30, phone: 18 } as const;

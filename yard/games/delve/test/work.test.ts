@@ -73,14 +73,14 @@ function promise1(m: Course): void {
 /** Promise 3: "next" is the block after a card's last block; an empty next block does nothing, and the forecast says so. */
 function promise3(m: Course): void {
   const r = rulesOf("salt");
-  // Swing Through in the last block: no second fire, and nothing past it is forecast.
+  // Once More in the last block: no second fire, and nothing past it is forecast.
   const last = fakeFight();
   m.work(plain("salt"), [lay(1, "pick", 3), lay(2, "swing", 4)], last.port, r);
   expect(callsOf(last.calls, "fired").map((x) => [x.at, x.times])).toEqual([[3, 1], [4, 1]]);
   expect(hitsBy(last.calls, 1)).toHaveLength(1);
   // And the Work says it did nothing (T5 r3 looker-rules R8).
   expect(callsOf(last.calls, "emit").filter((x) => x.ev === "nothing")).toHaveLength(1);
-  // Swing Through before an empty block: the block's forecast reads nothing, and the card after the gap fires once.
+  // Once More before an empty block: the block's forecast reads nothing, and the card after the gap fires once.
   const gap = fakeFight();
   m.work(plain("salt"), [lay(1, "swing", 1), lay(2, "pick", 3)], gap.port, r);
   expect(callsOf(gap.calls, "fired").map((x) => [x.at, x.times])).toEqual([[1, 1], [3, 1]]);
@@ -90,10 +90,10 @@ function promise3(m: Course): void {
   m.work(plain("salt"), [lay(1, "swing", 0), lay(2, "mattock", 1), lay(3, "pick", 3)], wide.port, r);
   expect(callsOf(wide.calls, "fired").map((x) => [x.at, x.times])).toEqual([[0, 1], [1, 1], [1, 2], [3, 1]]);
   expect(callsOf(wide.calls, "emit").filter((x) => x.ev === "nothing")).toEqual([]);
-  // A word for every block to its right with nothing there says so: Read the Grain on the last block, and Temper set on
+  // A word for every block to its right with nothing there says so: Staircase on the last block, and Temper set on
   // the last block, where no edge lies to its right (T5 r4 looker-screen S27). Temper with an edge to its right does not.
   // The event's count is the cards to its right (T5 r6 F3): none on the last block, and two where Temper has only a
-  // Swing Through and a Drive Home to its right, so its words name the edges it lacks.
+  // Once More and a Drive Home to its right, so its words name the edges it lacks.
   for (const key of ["grain", "temper"] as const) {
     const alone = fakeFight();
     m.work(plain("salt"), [lay(1, "pick", 0), lay(2, key, 4)], alone.port, r);
@@ -111,7 +111,7 @@ function promise3(m: Course): void {
 function promise4(m: Course): void {
   const r = rulesOf("salt");
   const t = COURSE_TUNING;
-  // Read the Grain (two tiers for the third card to its right), then a Chisel fired twice: a roots-metal Pick fires four
+  // Staircase (two tiers for the third card to its right), then a Chisel fired twice: a roots-metal Pick fires four
   // tiers past the top.
   const c = plain("salt");
   const f = fakeFight();
@@ -216,13 +216,13 @@ function promise7(m: Course): void {
 
 /**
  * Promise 12 (round 5): a spike stands on its block, rings, and has no top. Struck Lode fires at every Work with no
- * further act and adds one to its number; Raise the Fold and Temper read a count and never grow with the Works that
+ * further act and adds one to its number; Ring Wall and Temper read a count and never grow with the Works that
  * pass. A3 r1: the pool's Light the Room reads a count too (bold B3, P-lamplight's), so the growing spike here is
  * Struck Lode alone.
  */
 function promise12(m: Course): void {
   const r = rulesOf("salt");
-  // The growing spike on its block reads forty after forty Works, and rings at each. Swing Through before it as it is
+  // The growing spike on its block reads forty after forty Works, and rings at each. Once More before it as it is
   // set: it fires twice, adds two and rings at each fire.
   for (const spike of ["lode"] as const) {
     const c = plain("salt");
@@ -270,7 +270,7 @@ function promise12(m: Course): void {
 }
 
 /**
- * Promise 18 (the Work's part): a spike that is a wall (Raise the Fold), at no health, lies flat, keeps its block, and
+ * Promise 18 (the Work's part): a spike that is a wall (Ring Wall), at no health, lies flat, keeps its block, and
  * stands again when it next fires; Topple to its right throws down a drystone wall and frees its block. A drystone wall
  * at no health leaves at the foes' hit, in the course module (course.test.ts); the example set one flat by hand, a state
  * the rule no longer makes (T5 r2 looker-rules F6).
@@ -365,7 +365,7 @@ function muffledDig(m: Course): void {
   expect([eventsOf(f.calls, "dug"), eventsOf(f.calls, "quiet"), c.dug]).toEqual([[], [digAt(COURSE_TUNING, STONE)], digAt(COURSE_TUNING, STONE)]);
 }
 
-/** 2.4 and section 3: Topple throws down the drystone walls to its left; a wall to its right and Raise the Fold stand. */
+/** 2.4 and section 3: Topple throws down the drystone walls to its left; a wall to its right and Ring Wall stand. */
 function toppleLeft(m: Course): void {
   const r = rulesOf("fell");
   const c = plain("fell");
@@ -442,8 +442,8 @@ function promise25(m: Course): void {
   expect(drive(cairns(4, "salt"), [lay(1, "drive", 0)], "salt"), "four Cairns").toEqual(hits(11, M(STONE)));
   // Two Cairns to its left raise it two tiers as well: four hits at lake-iron.
   expect(drive(standing([[10, "cairn", 0], [11, "cairn", 1]]), [lay(1, "drive", 2)]), "two Cairns to its left").toEqual(hits(4, M(LAKE_IRON)));
-  // After Swing Through: it fires twice, two hits each time.
-  expect(drive(standing([[10, "cairn", 0]]), [lay(13, "swing", 1), lay(1, "drive", 2)]), "after Swing Through").toEqual(hits(4, M(BLUESILVER)));
+  // After Once More: it fires twice, two hits each time.
+  expect(drive(standing([[10, "cairn", 0]]), [lay(13, "swing", 1), lay(1, "drive", 2)]), "after Once More").toEqual(hits(4, M(BLUESILVER)));
 
   // A Cairn built to its left in the same Work counts; one built to its right in the same Work does not yet, and counts
   // at the next Work.
@@ -471,7 +471,7 @@ function promise25(m: Course): void {
 }
 
 /**
- * Promise 28 (2026-12-23; synthesis 2.4, 6.1 had every wall strike for its own mend): while Raise the Fold stands, each
+ * Promise 28 (2026-12-23; synthesis 2.4, 6.1 had every wall strike for its own mend): while Ring Wall stands, each
  * card laid to the left of a wall, the Fold among them, mends it w(w+1)/2 times the Fold's M, w the other walls standing,
  * once M at least, and each card laid to the right of a wall has it strike the front foe for as much; no wall strikes for
  * what it mends. A3 r1 cap 5: every Fold counts, what each gives adding, and rings. In the caves, every card bluesilver:
@@ -515,7 +515,7 @@ function promise28(m: Course): void {
   }
   // A card fired twice gives twice, a wide one gives to the wall at each end once, and a thing standing gives nothing.
   const twice = workOn(standing("fold", null, null, "wall"), [lay(8, "swing", 1), lay(9, "brace", 2)]);
-  gave(twice, 1, { hits: [m8] }, "a Swing Through next to the Fold");
+  gave(twice, 1, { hits: [m8] }, "a Once More next to the Fold");
   gave(twice, 4, { mends: [m8, m8] }, "a card fired twice");
   const wide = workOn(standing("fold", null, null, "wall"), [lay(9, "mattock", 1)]);
   gave(wide, 1, { hits: [m8] }, "a wide card");
@@ -616,7 +616,7 @@ function promise29(m: Course, set: CourseTuning["temperSet"]): void {
  * Promise 32 (L26): doing a thing twice is better than doing it once: every road's count rises, so the second of a kind
  * adds more than the first, and the third more again. Drive Home with one, two and three Cairns: 2, 4, 7 hits of M (A3
  * r1 B2: separate hits). The Fold's step with one, two and three walls: 0, 1, 3 (round 6). Temper with one, two and
- * three counted edges to its right: 1, 3, 6 (the A3 r1 fixer's `temperPer` 1). Two Swing Throughs before a card: three
+ * three counted edges to its right: 1, 3, 6 (the A3 r1 fixer's `temperPer` 1). Two Once Mores before a card: three
  * fires.
  */
 function promise32(m: Course): void {
@@ -643,7 +643,7 @@ function promise32(m: Course): void {
   }
   const swings = fakeFight();
   m.work(plain("salt"), [lay(1, "swing", 0), lay(2, "swing", 1), lay(3, "pick", 2)], swings.port, rulesOf("salt"));
-  expect(callsOf(swings.calls, "fired").filter((x) => x.card === 3).map((x) => x.times), "two Swing Throughs").toEqual([1, 2, 3]);
+  expect(callsOf(swings.calls, "fired").filter((x) => x.card === 3).map((x) => x.times), "two Once Mores").toEqual([1, 2, 3]);
 }
 
 // ---- the tests ---------------------------------------------------------------------------------------------------
@@ -699,7 +699,7 @@ describe("the Work's promises", () => {
   it("promise 29: Temper stands on its block and lifts the edges to its right by 1, 3, 6, from the Work it is set (temperSet whole, as decided: A3 r1, bold B1); two Tempers' lifts add", () => promise29(real, "whole"));
   it("promise 29: under temperSet fewer (the rule before A3 r1) Temper lifts one step less in the Work it is set", () => promise29(real, "fewer"));
   it("promise 29: under temperSet waits (round 6's arm of fork temper-step) Temper lifts nothing in the Work it is set", () => promise29(real, "waits"));
-  it("promise 32: every road's count rises: Drive Home 2, 4, 7 hits; the Fold gives 1, 3, 6 times its size; Temper 1, 3, 6; two Swing Throughs make three fires", () => promise32(real));
+  it("promise 32: every road's count rises: Drive Home 2, 4, 7 hits; the Fold gives 1, 3, 6 times its size; Temper 1, 3, 6; two Once Mores make three fires", () => promise32(real));
   it.todo("promise 32: two removals at Tansy's are better than one (section 7.1): waits on A1's door, the run layer's deck manipulation");
 });
 
@@ -735,7 +735,7 @@ describe("the Work's rules beside the promises", () => {
   });
 
   it("2.10: a Muffle to its left quiets a seam dig", () => muffledDig(real));
-  it("2.4 and section 3: Topple throws down the drystone walls to its left, not a wall to its right nor Raise the Fold", () => toppleLeft(real));
+  it("2.4 and section 3: Topple throws down the drystone walls to its left, not a wall to its right nor Ring Wall", () => toppleLeft(real));
   it("2.4: Temper set on its block neither counts nor lifts a counted edge to its left", () => leftUntouched(real));
 
   it("things beside the course fire first, in the order they were set; a Lampstone's fire does nothing", () => {
