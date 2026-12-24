@@ -79,7 +79,8 @@ export type GameEvent =
    * press takes a foe's nerve) is credited to that card, not to Bleeding (HS-a; HQ's not-built 3). Absent otherwise.
    */
   | { readonly e: "hp"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly cause: "damage" | "bleeding" | "heal"; readonly by?: EffectSource }
-  | { readonly e: "block"; readonly unit: UnitRef; readonly delta: number; readonly after: number }
+  /** `from`: who put it up, or had it, where that is somebody else: your Block covering another (Walk Tuesday Home), and coming back. `to`, on what is lost: who has it from now on. */
+  | { readonly e: "block"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly from?: UnitRef; readonly to?: UnitRef }
   | { readonly e: "status"; readonly unit: UnitRef; readonly status: StatusId; readonly delta: number; readonly after: number }
   | { readonly e: "energy"; readonly delta: number; readonly after: number }
   | { readonly e: "drunk"; readonly delta: number; readonly after: number }
