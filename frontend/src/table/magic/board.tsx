@@ -220,7 +220,7 @@ function LaneOf({ lane, by, now }: { lane: Lane; by: Who; now: Combat | null }) 
     <div className="mx-end" key="b" data-open={lane.blockers.length ? undefined : ''}>
       {lane.blockers.length
         ? lane.blockers.map((b) => <Creature key={b} id={b} ghost={!real?.blockers.includes(b)} doom={lane.kills.includes(b)} maybe={lane.maybe?.includes(b)} />)
-        : (lane.most ?? lane.through) > 0 && <span className="mx-through" data-to={other(by)} data-open={lane.open ? '' : undefined} aria-label={`${through} ${lane.open ? 'if nobody blocks' : 'gets through'}`} data-say={throughSays(board, lane, by)}><i /><b>{through}</b></span>}
+        : !lane.struck && <span className="mx-through" data-to={other(by)} data-open={lane.open ? '' : undefined} aria-label={`${through} ${lane.open ? 'if nobody blocks' : 'gets through'}`} data-say={throughSays(board, lane, by)}><i /><b>{through}</b></span>}
     </div>
   );
   const spills = lane.blockers.length > 0 && (lane.most ?? lane.through) > 0;
@@ -466,7 +466,7 @@ export function Uses() {
 /** What is asked for, in the words that stand on the card that asks: "Exile another target permanent." */
 function asking(prompt: string, text = ''): string {
   const part = text.replace(/ ?\([^)]*\)/g, '').split(/\n|(?<=\.) /).find((s) => s.toLowerCase().includes(prompt.toLowerCase()));
-  const said = part?.replace(/^(When|Whenever|At)\b[^,]*, /, '').replace(/ ?—$/, '') ?? '';
+  const said = part?.replace(/^(When|Whenever|At|If you do)\b[^,]*, /, '').replace(/ ?—$/, '') ?? '';
   return prompt.length < 5 || !said || said.length > 130 ? prompt : said[0].toUpperCase() + said.slice(1);
 }
 
@@ -609,13 +609,15 @@ function asideOf(play: Play<MagicBoard>, rows: Record<Who, InRow>, now: Combat, 
 function Half({ who, fight, held, row, spots }: { who: Who; fight: Combat | null; held: string | null; row: InRow; spots: Spot[] | null }) {
   const stands = (i: number) => (spots ? { 'data-side': spots[i].side, style: { '--off': spots[i].off, '--line': spots[i].line } as CSSProperties } : {});
   const falls = fight?.result; // of what the fight sets off, someone beside it may fall
+  // A Vehicle that will be crewed stands here twice, as it is and as the creature it comes to be: two keys, or the second stays for good.
+  const real = new Set(row.bunches.flatMap((b) => b.cards).filter((c) => !c.ghost).map((c) => c.id)), keyOf = (c: { id: string; ghost: boolean }) => (c.ghost && real.has(c.id) ? `${c.id}.then` : c.id);
   const cards = (
     <>
       {row.bunches.map(({ cards: [first, ...more], what }, i) => (what === 'creature' ? (
-        <span key={first.id} className="mx-bunch" {...stands(i)}>
-          {[first, ...more].map((c, nth) => <Creature key={c.id} id={c.id} ghost={c.ghost} same={nth > 0} doom={falls?.dies.includes(c.id)} maybe={falls?.maybe?.includes(c.id)} mark={who === 'foe' ? couldOf(fight, held, c.id) : undefined} />)}
+        <span key={keyOf(first)} className="mx-bunch" {...stands(i)}>
+          {[first, ...more].map((c, nth) => <Creature key={keyOf(c)} id={c.id} ghost={c.ghost} same={nth > 0} doom={falls?.dies.includes(c.id)} maybe={falls?.maybe?.includes(c.id)} mark={who === 'foe' ? couldOf(fight, held, c.id) : undefined} />)}
         </span>
-      ) : <span key={first.id} className="mx-bunch" {...stands(i)}><Standing {...first} /></span>))}
+      ) : <span key={keyOf(first)} className="mx-bunch" {...stands(i)}><Standing {...first} /></span>))}
       {row.comes.map((c, i) => <span key={c.name} className="mx-comes" title={`${c.name} comes with this fight`} {...stands(row.bunches.length + i)}><Painting art={drawn(c.art)} width={120} /><b>+{c.n > 1 && `${c.n} `}{c.name}</b></span>)}
     </>
   );
@@ -643,7 +645,7 @@ function fallen(fight: Combat | null, beats: readonly Beat[], flying: readonly H
   if (!fight || !blows.length) return fight;
   const landed = blows.filter((h) => !flying.some(([by, to]) => by === h[0] && to === h[1]));
   const spent = new Set(landed.map(([by]) => by));
-  return { ...fight, result: fight.result && { ...fight.result, comes: undefined, maybe: undefined }, lanes: fight.lanes.map((l) => ({ ...l, maybe: undefined, ...(spent.has(l.attacker) ? { through: 0, most: 0 } : {}) })) };
+  return { ...fight, result: fight.result && { ...fight.result, comes: undefined, maybe: undefined }, lanes: fight.lanes.map((l) => ({ ...l, maybe: undefined, ...(spent.has(l.attacker) || (landed.length && !(l.most ?? l.through)) ? { through: 0, most: 0, struck: true } : {}) })) };
 }
 
 /** Who falls is not foreseen where nobody is asked (`useForetold`). */

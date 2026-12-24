@@ -464,3 +464,14 @@ def test_what_is_exiled_says_how_long(spell, away):
     while it not in t.board["foe"]["exile"]:
         t.do(next((m.id for m in t.moves().values() if it in m.targets), "pass"))
     assert {k: v for k, v in t.board["cards"][it].items() if k in ("held_by", "returns")} == away
+
+
+@pytest.mark.parametrize("spell, theirs, shows", [("Banisher Priest", ("Vorstclaw", "Shambling Ghast"), False), ("Village Rites", (), True)])
+def test_what_is_chosen_on_the_table_says_beforehand_whether_it_turns_up_a_card(spell, theirs, shows):
+    """One click chooses it, for Undo takes it back; not where cards are drawn for it (2026-12-24)."""
+    t = Table(Scene(hand=(spell,), mine=("Attended Knight", "Soul Warden"), theirs=theirs, colours="WB"))
+    t.do(next(m.id for m in t.moves().values() if m.source == t.named(spell)))
+    before, asked = fork(t.game), [m for m in t.moves().values() if m.targets]
+    assert len(asked) == 2 and {m.chance for m in asked} == {shows}
+    t.do(asked[0].id)
+    assert GAME.shows(before, t.game, SEATS[0], asked[0]) is shows
