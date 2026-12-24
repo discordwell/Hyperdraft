@@ -100,15 +100,15 @@ function marksSay({ n, her, him, he }: MarksDo): string {
 const FLOOR_HOLDS = 24;
 const covers = (n: number): number => Math.min(1, n / FLOOR_HOLDS);
 /** His fight in a sentence, with what a mark costs on the floor he has now. */
-const floorSays = (hard: boolean, her: number): string => `Every trick marks his floor. A mark costs him ${lords(LORD.him, hard)} a turn, and you ${her}.`;
+const floorSays = (hard: boolean, her: number): string => `Each trick marks his floor. Each turn a mark costs him ${lords(LORD.him, hard)} and you ${her} health.`;
 
 export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // She carries their back pay, says the Colonel at the gate. A man who can't get it out of her takes it out of the box it
   // was promised from, and whoever has been paid goes home, because pay is all he stayed for.
   "a1-boss": {
-    says: "Each man takes his pay: from you, or from the Wagon.",
+    says: (hard) => `Block all of a man's hit, and he tears ${plateOf(hard)} off the Wagon instead.`,
     rule: (hard) => `Each man hits you once and goes home. If your Block stops him, he tears a plate off the Wagon instead: ${plateOf(hard)}. You can't land on the Wagon while a man stands before it, but a landing on the men goes on through them into it. When the Wagon is down it's over.`,
-    more: (hard) => `Stop a man with your Block, and he tears ${plateOf(hard)} off the Wagon instead. A landing on the men goes on through them into it.`,
+    more: "Each man hits you once and goes home. A landing on the men goes on through them into the Wagon.",
     name: "Plates off",
     thing: "doors",
     sign: (h, at) => figure(at === null ? 2 : kindOf(at.es, "unpaid").length, [{ does: "plate", n: `${plateOf(h)}` }]),
@@ -291,7 +291,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
 export const POT = { pots: [3, 4], heat: [90, 150], more: [90, 70], grows: [30, 25], dip: [3, 3], swing: [5, 5] } as const;
 const potsOf = (hard: boolean): number => POT.pots[+hard]!;
 const heatOf = (gone: number, hard: boolean): number => POT.heat[+hard]! + gone * POT.more[+hard]!;
-const cooks = (hard: boolean): string => `He cooks behind ${numberWord(potsOf(hard))} pots. Land on one for its heat to tip it.`;
+const cooks = (hard: boolean): string => `He's behind ${numberWord(potsOf(hard))} pots. Land on one for its heat to tip it on them all.`;
 const splash = (heat: number): number => Math.floor(heat / 100);
 /** The move he dips her with (content/act2.ts). */
 export const DIP = "Into the Pot";

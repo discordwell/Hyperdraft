@@ -29,7 +29,7 @@ export type SpotHeard = { readonly ev: string; readonly n: number; readonly told
 
 /**
  * One fight's trick. Its words: `says`, the sentence on the board, which is the rule itself: after it a stranger can say
- * what to do (75 letters at the most), on the map's stop too; `rule`, exactly what it asks and does; `name`, on the button
+ * what happens in a turn and what to do (75 letters at the most; what doesn't fit is `more`), on the map's stop too; `rule`, exactly what it asks and does; `name`, on the button
  * that would do it. `thing` is what moves on the stage as it is done, by its name there (client/spot-play.ts), and is all
  * the answer there is: nobody says a word.
  *
