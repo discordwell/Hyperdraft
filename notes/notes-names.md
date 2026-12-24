@@ -51,3 +51,8 @@ UNSURE, LEFT
 Vent and the fall: the two words of the game a stranger cannot guess ("Burn" and "the food" would say it). Vent stands in some thirty texts and in Ventworm, which he praised. The lead's to decide.
 Gape (what it sinks leaves no food), Moon Snail Collar, Ambergris, Pumice (trade words with no honest name that fits the picture), Sailor's Ledger (reads as money, heals from unspent mana), Rent Book, Crab Claw (reads as damage), Lantern Shard (reads as Dazzle, is Shoal), Nine Brains, The Feast (reads as eating; is growing when one sinks), Hatching, The Bloom and Jelly Bloom (my guess was right), Undertow, Light Up, Bomber Worm (a real animal; reads as damage, Dazzles).
 Keepsakes not in the game (Small Net, Spyglass, Purse, Twin Shells) not judged.
+
+## 24 December, 05:45: the order taken back (addenda 251, 252). THIS HOLDS OVER ALL ABOVE
+A name shows an object, a deed or a joke; the sea's own words stay. It changes only when it points the wrong way, or when hardly anybody knows the word and the picture does not show the thing.
+Back: the 18 of the board's last line of `names`. New: Leftovers, Stir Up Food, Enough for All, Trickster Octopus, Meaty Bones, Sword Tip, Manganese Nodule, the word Friends. The list of pictures above holds only for Meaty Bones (its picture is bare ribs) and Manganese Nodule (its picture is a heart).
+"The fall" is "the food" for a player since 3efc3e4ac6. "Vent" stays, by the lead's word.
