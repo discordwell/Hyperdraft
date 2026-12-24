@@ -2487,8 +2487,8 @@ export type GameClient<G extends GameShape> = {
    * observation has it (session/stood.ts), a stop by its name on the map.
    */
   readonly stood?: (obs: ObsOf<G>) => Stood | null;
-  /** The glyph of each kind of stop, as on the game's map: the signs of the way back's lines (session/lines.ts). Absent: the glyph named as the kind is, where there is one. */
-  readonly stopGlyphs?: () => Readonly<Record<string, string>>;
+  /** The glyph of each kind of stop, as on the game's map of that act: the signs of the way back's lines (session/lines.ts). Absent: the glyph named as the kind is, where there is one. */
+  readonly stopGlyphs?: (act?: number) => Readonly<Record<string, string>>;
 };
 
 /** Where a look sends a card she does not keep: the word on its switch, the word once it is marked, and the place in a sentence. */
