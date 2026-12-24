@@ -1,0 +1,4 @@
+# Notes, lane carmine (worktree ~/wt/carmine, port 5371, tools ~/coordinator/carmine-tools)
+- 00:37 ?trial&start=<boss>: client/trying.ts (in the first script, 10 lines), client/trial.tsx (its own part), test client/test/trial.test.tsx. Seen in the browser: list, carmine, holdfast, after a loss.
+- DESIGN 3b (word `whale`): each hunt's turn from turn 2 he reaches for `each` food of the fall; what hers ate or burnt THIS turn is taken from under his arms; every piece he gets is +1 on every strike for good, at once (growth in `begins`, `heeds`). Turned: the fall is empty as the hunt's turn ends -> frenzy. One body, no rising.
+- DESIGN 3c (word e.g. `blackens`): after her draw the next two cards lie open on the pile; at the hunt's turn they are gone for the fight. Saved: drawn or looked at, or by damage (each N health he loses this turn clears one). Turned: her pile is empty -> frenzy.

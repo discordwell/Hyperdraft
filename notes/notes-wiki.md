@@ -15,3 +15,8 @@
 - Tools: ~/play/wiki/{up,d}.sh, drive.ts (port 5395), my page 5361. Pictures in ~/play/wiki/.
 22:53 landed 6420f4e2cb on pelagic/screen: drawers, sign pages, hunter pages. Left: words said twice in terms.ts, unseen hunters' pages, Hard, RULES in a fight, slow line on a build, last pictures.
 23:42 landed 22c8394e39: card and keepsake pages, early front, idleRules, bosses. Left: slow line on a build, Hard's numbers, RULES in a fight (540 px panel), words said twice, last pictures.
+
+## 12-24 00:42 hints (ADDENDUM-229)
+- landed 2bc3215d39 (stars, health's name in a built page, where a keepsake is found, larger cards, plain hunter lines, bosses); words of terms.ts said once: landing after it (task bvqldleh2).
+- the slow index.html (267 KB) is the lead's to mend.
+- NOW: Pelagic's content for the common wiki as data in yard/games/pelagic/wiki/: how to play, ways to win (from won runs), ten beginner faults, a line against each hunter, cards' good-with. A test that each id exists; each claim checked against the engine. Bosses' new lines from lanes bosses and carmine.
