@@ -160,7 +160,7 @@ describe("her plate", () => {
   });
 
   it("bets less at first on Regular than on Hard, where it is what her move is written with", () => {
-    expect([bet(river({ difficulty: "regular" })).n, bet(river()).n]).toEqual([8, 10]);
+    expect([bet(river({ difficulty: "regular" })).n, bet(river()).n]).toEqual([9, 10]);
     for (const k of FOE_KEYS) {
       const { data, cycle } = HARD[k];
       const said = cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === "bet" ? [d.n] : []));

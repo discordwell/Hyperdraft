@@ -631,7 +631,7 @@ const PAYS_MS = { first: 620, again: 420, seen: 420 } as const;
 /** How long after she says so the hit of a bet she wins is over, and the next chip is heard set down (rail/pot.ts). */
 const RAKES_MS = DRIVES_MS + 480;
 /** How long her chips are in the air this turn. */
-const paysFor = (at: At): number => ((at.view.inner.encounter?.turn ?? 1) <= 1 ? PAYS_MS.first : PAYS_MS.again);
+const paysMs = (at: At): number => ((at.view.inner.encounter?.turn ?? 1) <= 1 ? PAYS_MS.first : PAYS_MS.again);
 /** What a bet costs her, told with the health it takes: struck by her own chips. Null for any other loss of health. */
 function paidOf(e: LtEvent & Extract<GameEvent, { e: "hp" }>, parent: Block<LtEvent> | undefined): readonly Beat[] | null {
   const said = beside(e, parent).before[0];
@@ -695,7 +695,7 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     // Her bet is met: the chips on her rake go over onto her own deck, and what they cost her is told as they land (`paidOf`).
     case "betMet": {
       if (hook === null) return [];
-      const ms = paysFor(at);
+      const ms = paysMs(at);
       if (at.level === "off") return [{ beat: "hold", ms: 200 }];
       return [{ beat: "scenery", cue: "pays", who: FIG.foe(hook), ms }, heard("by.club", { rate: 1.3, gain: -6 }), heard("card.slide", { after: 60, rate: 0.7 })];
     }
