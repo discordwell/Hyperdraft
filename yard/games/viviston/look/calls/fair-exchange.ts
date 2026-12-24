@@ -14,8 +14,8 @@ const BEATS = 2.6;
 const low = (x: number, y: number, w: number) => (box: DesignBox) => ({ ...lies(box), x: box.size.w * x, y: box.size.h * y, w: box.size.w * w });
 export const fairExchange: Call = {
   pictures: () => ['whale-2', HAND],
-  desk: { mid: [696, 250], side: [1056, 566], unit: 1, her: low(0.27, 0.655, 0.58), words: 620, answers: { sixty: { at: [96, 226, 400], thing: [966, 510, 190, 100, 0] }, pump: { at: [96, 372, 380], thing: [800, 300, 170, 120, 0] }, lend: { at: [1290, 560, 340], thing: [1190, 476, 100, 80, 0] } } },
-  phone: { mid: [424, 98], side: [554, 222], unit: 0.36, her: (box) => { const at = standing(box); return { ...at, x: at.x - 44 }; }, words: 400, answers: { sixty: { at: [16, 110, 200], thing: [520, 190, 72, 44, 0] }, pump: { at: [16, 194, 180], thing: [462, 116, 60, 44, 0] }, lend: { at: [694, 206, 142], thing: [602, 168, 44, 36, 0] } } },
+  desk: { mid: [696, 250], side: [1056, 566], unit: 1, her: low(0.27, 0.655, 0.58), words: 620, answers: { sixty: { at: [96, 246, 400], thing: [966, 510, 190, 100, 0] }, pump: { at: [96, 384, 380], thing: [800, 300, 170, 120, 0] }, lend: { at: [1290, 560, 340], thing: [1190, 476, 100, 80, 0] } } },
+  phone: { mid: [424, 98], side: [554, 222], unit: 0.36, her: (box) => { const at = standing(box); return { ...at, x: at.x - 44 }; }, words: 400, answers: { sixty: { at: [16, 116, 200], thing: [520, 190, 72, 44, 0] }, pump: { at: [16, 200, 180], thing: [462, 116, 60, 44, 0] }, lend: { at: [694, 206, 142], thing: [602, 168, 44, 36, 0] } } },
   at({ mid, side, unit, now }, t, moved) {
     const q = comes(0, 1000, t), k = SHE.k * unit, turn = 0.035 + 0.01 * Math.sin(now * 0.19), at = { x: mid.x + 420 * (1 - q) * unit, y: mid.y + (5 * Math.sin(now * 0.27) - 40 * (1 - q)) * unit }, on = placed(at, turn, k, SHE.brow as P);
     const gives = moved?.id === 'pump' ? soft(0, 500, moved.done) : 0, off = moved?.id === 'lend' ? moved : null, met = moved?.id === 'sixty' ? moved : null, near_ = soft(300, AT.there + 300, t);

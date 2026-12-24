@@ -141,7 +141,7 @@ const recovers = (c: C, a: Hand | Card, what: Broken): boolean => {
 };
 export const doorstop = part({
   id: "doorstop", name: "Station Keeper", family: "taken", rarity: "common", looks: "plate", grip: 3, places: 1, n: { back: 0, dry: 0 },
-  text: "A container, wreck or missile it lets go of stays in front of that bay, and still pays. Once a turn this hand can then act again.",
+  text: "A container, wreck or missile it lets go of stays in front of that bay, with no hand on it. Once a turn this hand can then act again.",
   job: "armour that needs no hand, and a hand that is free again",
   on: {
     letGo: (c, a, n, l) => {
@@ -188,21 +188,22 @@ export const frontDoor = part({
   },
   own: { name: "Thicker Plate", grip: 4, n: { blows: 2 }, text: "The second blow, too." },
   metal: {
-    name: "Shared Load", grip: 4, text: "Or the next throw of any other hand.",
+    name: "Shared Load", grip: 4, text: "Instead: the first blow each turn on what it holds harms nothing. Your next throw is harder by that blow, whichever hand throws.",
     on: { weightOther: (_c, a, _n, w) => w + rammed(a), otherThrew: (c, a) => c.memo(a, "ram", 0) },
   },
 });
 
-const scrape = (c: C, a: Hand, n: { readonly more: number }, id: string | null): number => c.power(a) + n.more * c.s.foes.filter((f) => f.id !== id && c.caught(f)).length;
+/** Its own grip, and that of every hand that holds, whatever it holds. */
+const rams = (c: C, a: Hand): number => c.power(a) + c.s.arms.reduce((n, h) => n + (h.on === null ? 0 : c.power(h)), 0);
 export const bootScraper = part({
-  id: "bootScraper", name: "Ram Head", family: "taken", rarity: "common", looks: "horn", grip: 7, places: 1, n: { more: 14 },
-  // By the other ships that are caught, where it was by the hands on the one it hits: the more she holds fast, the harder it is (asked for so, 2026-12-24).
-  text: "Can't hold. Hits a ship for its grip, and {more} harder for each other ship that is caught.",
-  job: "the more ships are held fast, the harder it hits the one that is not",
-  now: { text: "Hits a free ship for {sum} now.", n: (c, a, n) => { const sum = scrape(c, a, n, null); return sum === c.power(a) ? null : { sum }; } },
+  id: "bootScraper", name: "Ram Head", family: "taken", rarity: "common", looks: "horn", grip: 7, places: 1, n: {},
+  // By every hand that holds, where it was by the other ships that are caught: most hard fights are against one ship, and there it had nothing to go by (asked for so, 2026-12-24).
+  text: "Can't hold. Hits a ship for its grip, and for the grip of every hand that holds.",
+  job: "lay hold of all you can first, then hit",
+  now: { text: "Hits for {sum} now.", n: (c, a) => { const sum = rams(c, a); return sum === c.power(a) ? null : { sum }; } },
   on: {
     canGrab: () => false,
-    strike: (c, a, n, id) => { const f = c.foe(id); if (f) c.hurt(f, scrape(c, a, n, id), a); },
+    strike: (c, a, _n, id) => { const f = c.foe(id); if (f) c.hurt(f, rams(c, a), a); },
   },
   own: {
     name: "Clean Break", grip: 9, text: "If that ship breaks, its wreck is stowed at once.",
@@ -211,9 +212,9 @@ export const bootScraper = part({
   metal: {
     name: "Carries Through", grip: 9, text: "If that ship breaks, the rest of the hit goes to the next ship to the right.",
     on: {
-      strike: (c, a, n, id) => {
+      strike: (c, a, _n, id) => {
         const done: string[] = [];
-        let x = scrape(c, a, n, id);
+        let x = rams(c, a);
         let f = c.foe(id);
         while (f !== undefined && x > 0) {
           const { hull, slot } = f;
@@ -412,7 +413,7 @@ export const jackInTheBox = part({
 export const bigLoudOne = part({
   id: "bigLoudOne", name: "Casting Rod", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: {},
   // It counts by the throws of the turn (asked for so, 2026-12-24): alone it is one container, late.
-  text: "Can throw what it grabs at once. It lands as the turn ends, larger by the number of every other throw of this turn.",
+  text: "Can throw what it grabs at once. It lands as the turn ends. Whatever else you throw this turn adds its number to it.",
   job: "one blow out of all that is thrown in a turn",
   on: {
     again: (c, _a, _n, id) => c.thing(id) !== undefined,
@@ -625,7 +626,7 @@ export const oneWithButtons = part({
   job: "a second end of turn in the middle of this one",
   on: { grab: (c, a) => pressAll(c, a) },
   own: {
-    name: "Stand Ready", grip: 4, text: "A hand left with nothing to hold by the first squeeze may act again.",
+    name: "Stand Ready", grip: 4, text: "A hand whose ship breaks in the first squeeze can act again.",
     on: {
       grab: (c, a) => {
         const held = others(c, a);

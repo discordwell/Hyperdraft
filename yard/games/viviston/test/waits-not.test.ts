@@ -34,7 +34,7 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const { CALLS } = await import("../look/calls/index.ts"), { fitted } = await import("../look/calls/call.ts");
 const got = boxOf({ w: 1440, h: 800 }, ["desk", "phone"], undefined, true); if (!got.ok) throw new Error(got.reason);
-const box = got.box;
+const box = got.box, ABOUT = { box: { id: "box:0", picture: "box-0" }, piece: "loose-jaw", rack: "cubicle:3", first: { picture: "who-tam", head: [0.5, 0.29, 0.34] } } as const;
 
 // Regression (2026-12-24): she and her hands waited for every picture of the event, and on a slow line the words stood six seconds beside an empty page.
 describe.each(Object.keys(CALLS))("%s", (id) => {
@@ -43,15 +43,15 @@ describe.each(Object.keys(CALLS))("%s", (id) => {
     const { Calling } = await import("../look/calling.ts"); let hands = 0, begun = false;
     const arms = { draw: (all: readonly unknown[]) => { hands = all.length; }, size: () => undefined, dispose: () => undefined } as unknown as Arms;
     const how = { calm: false, pace: () => 1, there: () => undefined, told: false, begins: () => { begun = true; }, paint: () => "box-0", out: () => undefined } satisfies How;
-    const it = new Calling(layerOf as unknown as HTMLElement, () => arms, call, "box-0", how), { box: at, inside } = fitted(box, call.desk);
-    it.lies(5, at, inside, call.desk, { id: "box:0", picture: "box-0" }); return { hands: () => hands, begun: () => begun };
+    const it = new Calling(layerOf as unknown as HTMLElement, () => arms, call, ABOUT, how), { box: at, inside } = fitted(box, call.desk);
+    it.lies(5, at, inside, call.desk, ABOUT); return { hands: () => hands, begun: () => begun };
   }
   it("her hands are there though none of its pictures is, and it begins without them", async () => {
     here = () => false; const page = await stands(); await goes(50);
     expect(page.hands()).toBe(5); await goes(4000); expect(page.begun()).toBe(true);
   });
   it("each picture that is there is seen, whatever the others do", async () => {
-    here = () => true; await stands(); await goes(4000); const seen = call.pictures("box-0").filter((name) => drawn.includes(imageOf(name) as Drawn));
+    here = () => true; await stands(); await goes(4000); const seen = call.pictures(ABOUT).filter((name) => drawn.includes(imageOf(name) as Drawn));
     for (const one of seen) { frames = []; drawn.length = 0; images.clear(); here = (name) => name === one; await stands(); /* the last piece of a scene comes in after two seconds */ await goes(3000); expect(drawn.includes(imageOf(one) as Drawn), one).toBe(true); }
   });
 });
@@ -65,6 +65,6 @@ it("her body waits for no other picture, not even for one of her own", async () 
 it("the arm that works is the one nearest to what has come, by where she comes to lie", async () => {
   const { Calling } = await import("../look/calling.ts"), call = CALLS["armBack"]!, { box: at, inside } = fitted(box, call.desk); here = () => true; let all: readonly { readonly id: string; readonly size: number }[] = [];
   const arms = { draw: (now: typeof all) => { all = now; }, size: () => undefined, dispose: () => undefined } as unknown as Arms, how = { calm: false, pace: () => 1, there: () => undefined, told: false, begins: () => undefined, paint: () => "box-0", out: () => undefined } satisfies How;
-  new Calling(layerOf as unknown as HTMLElement, () => arms, call, "box-0", how).lies(5, at, inside, call.desk, { id: "box:0", picture: "box-0" }); await goes(900);
+  new Calling(layerOf as unknown as HTMLElement, () => arms, call, ABOUT, how).lies(5, at, inside, call.desk, ABOUT); await goes(900);
   expect(all.toSorted((a, b) => b.size - a.size)[0]?.id).toBe("call2");
 });

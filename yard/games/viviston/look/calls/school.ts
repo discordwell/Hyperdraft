@@ -16,7 +16,7 @@ const opening = (g: G): void => { const [x, y, w, h] = SIDE.window, c = SIDE.cor
 export const school: Call = {
   pictures: () => ['sentence-blocks', 'court-ribbon'],
   desk: { mid: [1102, 708], unit: 1, her: higher(104, 44), words: 660, answers: { wave: { at: [96, 226, 360], thing: [840, 640, 500, 140, 0] }, all: { at: [96, 560, 360], thing: [560, 640, 130, 150, 0] } } },
-  phone: { mid: [566, 312], unit: 0.44, her: (box) => { const at = standing(box); return { ...at, x: at.x + 34, y: at.y - 82 }; }, words: 380, answers: { wave: { at: [16, 104, 190], thing: [450, 280, 230, 62, 0] }, all: { at: [16, 214, 200], thing: [326, 278, 60, 66, 0] } } },
+  phone: { mid: [566, 300], unit: 0.44, her: (box) => { const at = standing(box); return { ...at, x: at.x + 34, y: at.y - 92 }; }, words: 380, answers: { wave: { at: [16, 114, 200], thing: [450, 268, 230, 62, 0] }, all: { at: [16, 222, 200], thing: [326, 266, 60, 66, 0] } } },
   at({ mid, unit, now }, t, moved) {
     const q = comes(0, AT.wakes[0], t), k = SIDE.k * unit, pushed = moved?.id === 'all' ? soft(0, 700, moved.done) : 0, at = { x: mid.x + (-160 * (1 - q) + 130 * pushed) * unit, y: mid.y + (50 * (1 - q) + 4 * Math.sin(now * 0.24)) * unit }, turn = -0.012 + 0.006 * Math.sin(now * 0.17), on = placed(at, turn, k, [SIDE.w / 2, SIDE.h / 2]);
     const waves = moved?.id === 'wave' && moved.done > 0 ? moved.done : 0, end = on(14, SIDE.h * 0.46), over = { x: mid.x + 60 * unit, y: mid.y - 176 * unit }, sways = waves > 0 ? Math.sin(waves / 105) : 0;

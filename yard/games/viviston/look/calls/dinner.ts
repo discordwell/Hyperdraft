@@ -11,7 +11,7 @@ const EDGE = { w: 262, h: 340, k: 0.72, at: [560, 160], hold: [250, 170] } as co
 export const dinner: Call = {
   pictures: () => ['shrike', 'loose-flaying-edge', 'fire-blue'],
   desk: { mid: [812, 356], unit: 1, her: lies, words: 520, answers: { pudding: { at: [96, 214, 400], thing: [1168, 100, 96, 96, 0] }, silver: { at: [1290, 316, 360], thing: [930, 262, 210, 90, -27.5] }, now: { at: [1376, 150, 266], thing: [1246, 66, 130, 80, -27.5] } } },
-  phone: { mid: [410, 164], unit: 0.42, words: 270, answers: { pudding: { at: [16, 104, 200], thing: [558, 54, 42, 42, 0] }, silver: { at: [592, 146, 210], thing: [462, 122, 90, 40, -27.5] }, now: { at: [664, 60, 170], thing: [590, 40, 54, 34, -27.5] } } },
+  phone: { mid: [410, 164], unit: 0.42, words: 270, answers: { pudding: { at: [16, 111, 200], thing: [558, 54, 42, 42, 0] }, silver: { at: [592, 146, 210], thing: [462, 122, 90, 40, -27.5] }, now: { at: [664, 60, 170], thing: [590, 40, 54, 34, -27.5] } } },
   at({ mid, unit, now }, t, moved) {
     // It falls on her as the Shrikes do, and stands: only its points tremble.
     const q = comes(0, AT.stands, t), k = SHRIKE.k * unit, off = moved?.id === 'silver' ? moved : null, way = { x: Math.cos(SHRIKE.turn), y: Math.sin(SHRIKE.turn) }, back = 620 * (1 - q) - 14 * rings(AT.stands, 520, t, 1.5) + 5 * Math.sin(now * 0.7);

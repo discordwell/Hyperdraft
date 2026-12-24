@@ -1,7 +1,7 @@
 // Which ship looks how: from the kind in the rules to its pictures and its numbers. The fight, the chart and "Hers now" all ask here; how it is drawn is in corvettes.ts.
 
 import type { Way } from '../client/fight/blows.ts';
-import { BITES, CHOPS, CUTS, DRILLS, DRIVEN_IN, DROPS, FLAYS, GOES_OFF, HOOKS, KNOCKS, LETS_GO, LOOMS, RAKES, RAMS, RUBS, RUNS_OUT, SAWS, SKIPS, SLAPS, SLICES, SLIDES, SPEARS, STABS, STAYS, STOOPS, SWINGS } from './moves.ts';
+import { BITES, CHOPS, CUTS, DRILLS, DRIVEN_IN, DROPS, FLAYS, GOES_OFF, HOOKS, KNOCKS, LETS_GO, LOOMS, POSTS, RAKES, RAMS, RUBS, RUNS_OUT, SAWS, SKIPS, SLAPS, SLICES, SLIDES, SPEARS, STABS, STAYS, STOOPS, SWINGS } from './moves.ts';
 import { CRUSHED, HOUSE, LOOSE, SHEET } from './splinter.ts';
 
 export type P = readonly [number, number];
@@ -154,6 +154,9 @@ const OWN: Readonly<Record<string, Ship>> = {
   appeal: { made: { t: 'whole', rest: 'appeal', strikes: null, page: 'appeal-page' }, way: { ...STAYS, ends: 3.1 }, stiff: true, turn: 0, w: 600, mid: [300, 330], bow: [170, 350], fires: [], thick: 300, left: { x: 300, hulls: [[330, 560]], /* it comes apart on the board; only this one piece of its broken head stays to be taken */ painted: { bow: ['appeal-left', 0, 145, 311, 493], stern: ['appeal-left', 0, 145, 311, 493] } }, long: { far: 300 / 144, held: 300 / 144 } },
   // Sentence: the wall of blocks is drawn by the board (client/fight/blocks.ts); what comes loose from it is one block. Not painted yet: these stand in for it (asked for so, 2026-12-24).
   sentence: { made: { t: 'whole', rest: 'sentence-block', strikes: null, page: 'sentence-page' }, way: { ...STAYS, /* her doors rise under its last blocks */ ends: 2.3 }, turn: 0, w: 288, mid: [144, 133], bow: [0, 133], fires: [], thick: 266, left: 'sentence-block', long: { far: 2, held: 1.8 } },
+  // Absolute: the wall, its shutters and their light are drawn by the board (client/fight/gates.ts); a shutter by itself is a block of that stone, and what is left of either is a piece of it. Not painted yet: these stand in for it (asked for so, 2026-12-24).
+  everythingInItsPlace: { made: { t: 'whole', rest: 'absolute-page', strikes: null }, way: { ...POSTS, /* its last light goes out, and its last piece with it */ ends: 3.5 }, stiff: true, turn: 0, w: 1200, mid: [600, 189], bow: [600, 266], fires: [], thick: 236, left: 'absolute-left', long: { far: 6, held: 6 } },
+  station: { made: { t: 'whole', rest: 'absolute-gate', strikes: null }, way: POSTS, stiff: true, turn: 0, w: 398, mid: [199, 115], bow: [199, 190], fires: [], thick: 154, left: 'absolute-slab', long: { far: 2.68, held: 2.68 } },
   // Ambush: every plate shut, five blades in their slots.
   seenAndNotHeard: { made: { t: 'blades', rest: 'ambush', strikes: 'ambush-strikes', at: [[416, 454], [580, 620], [744, 788], [907, 950], [1070, 1114]] }, way: LOOMS, w: 1500, mid: [752, 202], bow: [4, 204], fires: [[1492, 103, 84], [1492, 175, 84], [1492, 251, 84]], thick: 290, left: { x: 690, hulls: [[200, 306]] }, long: { far: 7.6, held: 7.6 } },
 };

@@ -122,9 +122,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Only the next throw, whichever hand throws. It takes all of it along.",
   },
   bootScraper: {
-    as: "It is limp after. It cannot take hold of anything. The ship it hits is not one of the others, caught or not. A ship that is caught with no hand on it is caught, too.",
+    as: "It is limp after. It cannot take hold of anything. Every hand that holds something adds the grip it has at that moment, whatever it holds and wherever. One that holds two adds it once.",
     own: "Even if another hand held that ship: it lets go. With no cubicle free, the wreck is left as by any other hit.",
-    metal: "On and on, as long as something is left over. Each ship once, and one out of reach is passed over. Whether the hit is harder is asked of the first ship only.",
+    metal: "On and on, as long as something is left over. Each ship once, and one out of reach is passed over. How hard it hits is asked once, before the first ship.",
   },
   letterbox: {
     as: "A blow of a ship that is not caught. That ship then does not strike it. The missile can stand in front of a bay. A missile that is on its way already can be taken by any hand, and that does not use up the one time. Each Shutter Trap has its own.",
@@ -229,9 +229,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "The turns this hand has held this ship or this wound, this one too.",
   },
   captainsChair: {
-    as: "Caught by any hands, as long as this one is on it. What it showed for this turn, at whoever has the least hull at that moment. That can be the ship itself: if it is alone, it strikes itself. It does nothing but strike.",
-    own: "One after another, each at whoever has the least hull then.",
-    metal: "The blows it showed when it broke. If it showed none, one blow of the wreck's number.",
+    as: "Caught by any hands, as long as this one is on it. It strikes as often as there are hands on it when the ships act, this one too: each time with all it showed for this turn, at whoever has the least hull at that moment. That can be the ship itself: if it is alone, it strikes itself, and once it has broken it strikes no more. It does nothing but strike.",
+    own: "One after another, each as often as there are hands on it, at whoever has the least hull then.",
+    metal: "The blows it showed when it broke. If it showed none, one blow of the wreck's number. Once a turn, however many hands are on it.",
   },
   bilgePump: {
     as: "You are left with 1 blood, and a container from your fullest bay is gone. If your cubicles are empty, one in a hand goes. If there is none at all, you are lost. Each time your blood runs out it costs one.",
@@ -461,7 +461,7 @@ export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   boom: ["It gets back what it lost in that turn, as the turn ends. If the other one breaks in that turn or is gone already, it gets nothing back."],
   everythingInItsPlace: ["A shut one with a hand on it does not open: the next one without a hand does, and after the last the first. If there is a hand on every shutter, none opens.", "One that is open already strikes with a hand on it too, unless it is caught.", "Norm shoves a ship that is hurt into the hands that hold it, and they squeeze again. Not this one, whatever hurts it. He does shove its shutters."],
   sentence: ["What falls is a fifth of the hull it has as the turn ends, rounded up, when the hands have squeezed and the lights have burned it. It is shared out over the five bays, and what is over goes to the middle ones. What is held before a bay stops its part there.", "After the first fall it draws itself up again. Hands that were on it stay on it.", "It breaks as it falls for the second time. If you still stand then, the fight is won.", "Whatever keeps it from striking puts the fall off by one turn. The second fall is always four turns after the first, however late that was.", "It has twelve blocks. One comes loose for each twelfth of its hull, whatever took it, and drifts off as every wreck does."],
-  appeal: ["What a ship takes from you is added up over the whole run: its blows, what the wounds it opened bled, and what it burned. A missile's blow is that of the ship it came from.", "All of it is on its hull. Half of it comes back to you, rounded up.", "The first is there from the start. Caught, it lets nobody out.", "Only the first blow of each in a turn is {harder} harder.", "Throws and hits do nothing to it. The lights of Viviston burn the one of the three with the most hull.", "What a Rook took, the Rookery has taken. A Fuse, a Snatcher, an Albatross, a Rank, a Successor and the ships at the end of an act never come back. When fewer than three have hurt you, a Raider, a Shrike or an Eclipse comes instead, with no extra hull."],
+  appeal: ["What a ship takes from you is added up over the whole run: its blows, what the wounds it opened bled, and what it burned. A missile's blow is that of the ship it came from.", "All of it is on its hull. Half of it comes back to you, rounded up.", "The first is there from the start. Another comes as each turn ends, whether you hold Appeal or not.", "Only the first blow of each in a turn is {harder} harder.", "Throws and hits do nothing to it. The lights of Viviston burn the one of the three with the most hull.", "What a Rook took, the Rookery has taken. A Fuse, a Snatcher, an Albatross, a Rank, a Successor and the ships at the end of an act never come back. When fewer than three have hurt you, a Raider, a Shrike or an Eclipse comes instead, with no extra hull."],
   seenAndNotHeard: ["A hand that has stayed on it from the turn before does not tell where it will strike, and taking over from another hand does not either. If the hand that told lets go again, it has still told, and the blows are smaller again."],
   ifEveryoneDidThat: ["If it was throws and hits, it strikes once more for each of them, for {thrown:hits} on Hard. If it was hands laid on ships, one new hand fewer comes, however often in a row. If it was hands laid on anything else, it takes one container.", "A hand that only goes on holding has done nothing. Of two that were as many, throws come first, then hands on ships."],
   wrecker: ["{more:hits} larger is Hard's number. On Regular it is less."],

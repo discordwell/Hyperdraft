@@ -15,7 +15,7 @@ const ARMS_ = [3, 0] as const, WEAPON = { w: 587, h: 620, k: 0.155 } as const;
 export const wages: Call = {
   pictures: () => ['sentence-blocks', 'box-4', 'court-ribbon', 'loose-keeper'],
   desk: { mid: [962, 236], unit: 1, her: lies, words: 620, answers: { all: { at: [96, 226, 450], thing: [894, 190, 136, 92, 0] }, table: { at: [1310, 312, 330], thing: [1380, 190, 136, 92, 0] } } },
-  phone: { mid: [506, 106], unit: 0.44, words: 372, answers: { all: { at: [16, 106, 240], thing: [474, 84, 64, 44, 0] }, table: { at: [690, 138, 146], thing: [688, 84, 64, 44, 0] } } },
+  phone: { mid: [506, 106], unit: 0.44, words: 372, answers: { all: { at: [16, 116, 240], thing: [474, 84, 64, 44, 0] }, table: { at: [690, 138, 146], thing: [688, 84, 64, 44, 0] } } },
   at({ mid, unit, now }, t, moved) {
     const open = soft(AT.opening, AT.open, t), out = moved?.id === 'all' ? moved : null, taken = moved?.id === 'table' ? moved : null, seat = (col: number, row: number) => ({ x: mid.x + col * CELL.wide * unit, y: mid.y + (row * CELL.high + CELL.open[1] / 2 - 6) * unit }), high = BOX.wide * BOX.high * unit, box = { x: seat(0, 0).x, y: seat(0, 0).y - high };
     const arms = { x: seat(...ARMS_).x, y: mid.y - 4 * unit }, he = { x: mid.x - 142 * unit, y: mid.y + (12 + 5 * Math.sin(now * 0.7)) * unit }, comes_ = comes(200, 1100, t);

@@ -1,5 +1,6 @@
 // Viviston at the end of the way on the map, and how many of its lights are left. From act to act it is nearer (asked for so, 2026-12-24).
 import type { CSSProperties, ReactNode } from 'react';
+import { useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import type { DesignBox } from '../../../../packages/shell/src/game.ts';
 import { useTip } from '../../../../packages/shell/src/ui/Tip.tsx';
@@ -10,14 +11,16 @@ import type { Observation } from '../../rules/observe.ts';
 import { Icon } from '../icon.tsx';
 import { Brought } from './brought.tsx';
 import { CITY } from './draw.ts';
-import { CityPicture, useBurning } from './picture.tsx';
+import { CityPicture, type Over, useBurning } from './picture.tsx';
 
-type Props = { readonly box: DesignBox; readonly obs: Observation; readonly lights: number; /** What the way to the stop that is pointed at would leave. */ readonly to: number | null; /** Where she will lie at the end of her way, once she is on it. */ readonly her: Lying | null; readonly at: CityHangs; readonly phone: boolean };
-export function CityOnMap({ box, obs, lights, to, her, at, phone }: Props): ReactNode {
+type Props = { readonly box: DesignBox; readonly obs: Observation; readonly lights: number; /** What the way to the stop that is pointed at would leave. */ readonly to: number | null; /** Where she will lie at the end of her way, once she is on it. */ readonly her: Lying | null; readonly at: CityHangs; /** The ways and what stands at them, on the page. */ readonly over: Over; readonly phone: boolean };
+export function CityOnMap({ box, obs, lights, to, her, at, over, phone }: Props): ReactNode {
   const { near, x, y, w, number } = at, { sheet } = useSea().under();
   // They go out here as they do in the bar.
   const lit = useBurning(lights), tip = useTip({ title: CHART.city(lit), line: CHART.helps(lit) }), left = x - w / 2, top = y - (w * CITY) / 2;
-  const picture = (w: number, shown: number, style: CSSProperties): ReactNode => <CityPicture near={near} w={w} shown={shown} of={obs.lightsMax} drawn={obs.city} lit={lit} to={to ?? undefined} style={style} />;
+  // Only the large one has anything over it.
+  const lies = useMemo((): Over | undefined => { const k = 1000 / w, on = <P extends { readonly x: number; readonly y: number }>(p: P): P => ({ ...p, x: (p.x - left) * k, y: (p.y - top) * k }); return near === 'near' ? { ways: over.ways.map((q) => q.map(on)), marks: over.marks.map((m) => ({ ...on(m), w: m.w * k, h: m.h * k })) } : undefined; }, [near, over, left, top, w]);
+  const picture = (w: number, shown: number, style: CSSProperties): ReactNode => <CityPicture near={near} w={w} shown={shown} of={obs.lightsMax} drawn={obs.city} lit={lit} to={to ?? undefined} over={lies} style={style} />;
   return (
     <>
       {/* The large one lies behind her as well, in the sky: over her it hid her. */}

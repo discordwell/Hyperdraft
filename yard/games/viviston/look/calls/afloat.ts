@@ -22,8 +22,8 @@ function whole(im: HTMLImageElement | HTMLCanvasElement): HTMLCanvasElement {
 }
 export const afloat: Call = {
   pictures: () => ['fight-finger', 'pilot-holds', 'corvette-broken'],
-  desk: { mid: [1366, 176], side: [912, 214], unit: 1, her: lies, words: 540, answers: { keep: { at: [96, 238, 400], thing: [690, 140, 450, 150, 0] }, box: { at: [96, 362, 380], thing: [1130, 246, 150, 80, 0] } } },
-  phone: { mid: [712, 88], side: [492, 108], unit: 0.5, words: 330, answers: { keep: { at: [16, 122, 210], thing: [366, 66, 220, 80, 0] }, box: { at: [16, 200, 200], thing: [582, 122, 74, 40, 0] } } },
+  desk: { mid: [1366, 176], side: [912, 214], unit: 1, her: lies, words: 540, answers: { keep: { at: [96, 252, 400], thing: [690, 140, 450, 150, 0] }, box: { at: [96, 376, 380], thing: [1130, 246, 150, 80, 0] } } },
+  phone: { mid: [712, 88], side: [492, 108], unit: 0.5, words: 330, answers: { keep: { at: [16, 130, 210], thing: [366, 66, 220, 80, 0] }, box: { at: [16, 206, 200], thing: [582, 122, 74, 40, 0] } } },
   at({ mid, side, unit, now }, t, moved) {
     const q = comes(0, AT.there + 200, t), k = HAND.k * unit, found = moved?.id === 'keep' ? soft(80, 620, moved.done) : 0, at = { x: mid.x + 380 * (1 - q) * unit, y: mid.y + (60 * (1 - q) + 3 * Math.sin(now * 0.6)) * unit }, turn = 0.05 * (1 - q) + 0.008 * Math.sin(now * 0.5), on = placed(at, turn, k, HAND.tip as P), tip = on(HAND.tip[0], HAND.tip[1]);
     // He swings on when the hand has stopped, and less and less.

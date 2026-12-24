@@ -11,7 +11,7 @@ const HE = { desk: { cut: 'whole-dock-master', at: [576, 66, 426] }, phone: { cu
 export const rentedArm: Call = {
   pictures: () => ['crane-arm', 'crane-grab'],
   desk: { mid: onThem(HE.desk, HIS), side: [1416, 236], unit: 1, who: HE.desk, her: standsOf, words: 480, answers: { hire: { at: [938, 118, 252], thing: [580, 70, 320, 420, 0] }, along: { at: [1352, 336, 270], thing: [1186, 224, 142, 142, 0] } } },
-  phone: { mid: onThem(HE.phone, HIS), side: [728, 102], unit: 0.44, who: HE.phone, her: standsOf, words: 270, answers: { hire: { at: [480, 44, 146], thing: [326, 40, 128, 160, 0] }, along: { at: [700, 146, 138], thing: [624, 92, 70, 72, 0] } } },
+  phone: { mid: onThem(HE.phone, HIS), side: [728, 102], unit: 0.44, who: HE.phone, her: (box) => ({ ...standsOf(box), x: box.size.w * 0.53 }), words: 270, answers: { hire: { at: [480, 44, 146], thing: [326, 40, 128, 160, 0] }, along: { at: [700, 146, 138], thing: [624, 92, 70, 72, 0] } } },
   at({ mid, side, unit, now }, t, moved) {
     const lifts = moved?.id === 'along' ? moved : null, k = CRANE.k * unit, on = placed(side, 0, k, CRANE.mid);
     // Its joint gives, and the grab falls into its cables and swings.

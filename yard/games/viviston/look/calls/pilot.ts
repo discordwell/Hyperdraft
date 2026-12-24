@@ -13,8 +13,8 @@ const NEAR = { w: 1185, h: 242, k: 0.86, turn: -0.62 } as const;
 const UP = [[46, 268], [30, 322], [58, 286], [34, 338], [84, 296]] as const;
 export const pilot: Call = {
   pictures: () => ['pod-wilf', 'corvette-broken', 'torn'],
-  desk: { mid: [1452, 166], side: [1500, 640], unit: 1, her: (box) => ({ ...lies(box), y: lies(box).y + 26 }), words: 460, answers: { fold: { at: [96, 206, 372], thing: [1386, 120, 132, 92, 0] }, shout: { at: [96, 404, 372], thing: [1330, 560, 240, 170, 0] } } },
-  phone: { mid: [748, 88], side: [736, 294], unit: 0.44, words: 330, answers: { fold: { at: [16, 108, 200], thing: [716, 66, 66, 44, 0] }, shout: { at: [16, 214, 200], thing: [664, 258, 110, 76, 0] } } },
+  desk: { mid: [1452, 166], side: [1500, 640], unit: 1, her: (box) => ({ ...lies(box), y: lies(box).y + 26 }), words: 500, answers: { fold: { at: [96, 222, 372], thing: [1386, 120, 132, 92, 0] }, shout: { at: [96, 416, 372], thing: [1330, 560, 240, 170, 0] } } },
+  phone: { mid: [748, 88], side: [736, 294], unit: 0.44, words: 350, answers: { fold: { at: [16, 114, 200], thing: [716, 66, 66, 44, 0] }, shout: { at: [16, 220, 200], thing: [664, 258, 110, 76, 0] } } },
   at({ mid, side, unit, now, of }, t, moved) {
     const folds = moved?.id === 'fold' ? moved : null, all = folds === null ? 0 : Math.max(folds.came, folds.done > 0 ? 1 : 0), pushed = moved?.id === 'shout' ? moved : null, trusts = folds !== null && folds.done > 0 ? soft(60, 900, folds.done) : 0;
     const stirs = soft(AT.stirs, AT.stirs + 130, t) * (1 - soft(AT.keeps, AT.keeps + 300, t)), shies = soft(AT.shies, AT.shies + 170, t) - 0.35 * soft(AT.keeps, AT.keeps + 500, t), far = mix(1, 1.55, trusts);
