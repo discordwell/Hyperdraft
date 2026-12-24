@@ -80,7 +80,7 @@ export type Foe = {
   /** It asks this only in such a room, and nothing anywhere else. */
   readonly onlySlips?: true;
   /** What it does today, by the move it shows, a sentence its hover adds to `says`; null for a move that says no more. */
-  readonly today?: (move: string) => string | null;
+  readonly today?: (move: string, me?: FoeSelf["me"]) => string | null;
   /** What its hover says in place of `says` as it stands now, by the move it shows (null: it has lost it); null for `says`. */
   readonly stands?: (me: FoeSelf["me"], move: string | null) => string | null;
   /** What its hover says in place of `says` once its rule is done for the fight (`me.spent`). */

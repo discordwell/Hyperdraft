@@ -180,7 +180,7 @@ export function saysNow(s: CageState, th: Pick<ThingView, "uid" | "enemy" | "mov
   if (me?.spent === true) return foe?.spent ?? null;
   const stands = me === undefined ? null : (foe?.stands?.(me, th.move ?? null) ?? null);
   if (stands !== null) return stands;
-  const today = th.move == null ? null : (foe?.today?.(th.move) ?? null);
+  const today = th.move == null ? null : (foe?.today?.(th.move, me) ?? null);
   return foe === undefined ? null : [(me?.slips === true ? foe.slipsSays : undefined) ?? foe.says(hard), ...(today === null ? [] : [today])].join(" ");
 }
 

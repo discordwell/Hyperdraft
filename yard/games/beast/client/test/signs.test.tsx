@@ -861,6 +861,15 @@ describe("SCP-914's booths", () => {
     expect(drawn(page(playIn(playIn(on("Rough"), 0, 0), 3, 0)), "data-makes")).toEqual([{ v: "nothing", then: false }]);
   });
 
+  // 2026-12-24: two copies a fight at most; the third time on 1:1 its booth had promised one more.
+  it("on 1:1 with both its copies out it makes nothing of a card, held or in it, and says why", () => {
+    const f = foeFight([{ key: "scp_914", move: "1:1" }], ["surprise", "duck"], { bars: 8 });
+    const done = { ...f, s: edit(f.s, (_, c) => void (c.foes![f.things[0]!]!.copies = 2), f.game) };
+    const makes = (of: FoeFight, held: number | null = null) => drawn(page(of, held), "data-makes").map((m) => m.v);
+    expect([makes(f, 0), makes(done, 0), makes(playIn(f, 0, 0)), makes(playIn(done, 0, 0))]).toEqual([["copy"], ["nothing"], ["copy"], ["nothing"]]);
+    expect(page(playIn(done, 0, 0))).toContain("Two copies have walked out of it");
+  });
+
   // Regression (2026-12-22, played under One More Crisp): shut in and bursting out, it upgraded a card with nothing said.
   it("says on its own line what it makes of the card once it is in the cage and the cage will burst, and nothing where the door holds", () => {
     const said = (bars: number) => {

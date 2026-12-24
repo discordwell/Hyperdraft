@@ -1012,6 +1012,8 @@ export type FoeState = {
   ate?: { readonly money: number; readonly push: number };
   /** How many more of its kind have come out of it (cage/foes/gull.ts). */
   brought?: number;
+  /** How many Wrong Copies have walked out of it (cage/foes/scp_914.ts). */
+  copies?: number;
   /** The slip he holds out (cage/foes/scp_049.ts). */
   slip?: Slip;
   /** The chains it hangs on (cage/foes/scp_2317.ts): how many are off, of how many, and how much harder it pushes for each. */
