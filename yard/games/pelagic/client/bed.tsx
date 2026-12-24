@@ -25,7 +25,7 @@ import { SAND, STONE, STONE_LIT, crestOver, url } from "./stone.ts";
 // ---- what lies there -----------------------------------------------------------------------------------------------------
 
 /** Every setting by its thing: a clam, or who goes along its groove. */
-const LIES = { sound: "clam", screen: "clam", labels: "clam", record: "clam", music: "snail", effects: "snail", speed: "crab", motion: "star", skin: "crab" } as const satisfies Record<SettingRow["id"], string>;
+const LIES = { sound: "clam", screen: "clam", labels: "clam", record: "clam", music: "snail", effects: "snail", speed: "crab", motion: "star", text: "crab", skin: "crab" } as const satisfies Record<SettingRow["id"], string>;
 const ORDER = Object.keys(LIES);
 
 /** Which of `n` places along a groove `wide` px long lies under a point `x` px along it: between two of them as it is drawn along. */
@@ -248,10 +248,10 @@ const SHEET = `
 [data-bed="desk"] .bed-clams > section { grid-column: 1; }
 [data-bed="desk"] .bed-grooves > section { grid-column: 2; }
 [data-bed="desk"] .bed-grooves > :is([data-lies="effects"], [data-lies="motion"]) { grid-column: 3; }
-[data-bed="desk"] .bed-ways { grid-column: 2 / -1; }
+[data-bed="desk"] .bed-ways { grid-column: 3; }
 /* A fourth clam lies beside the ways out: under the other three the page would have to be scrolled. */
-[data-bed="desk"] .bed-clams > [data-lies="screen"] { grid-column: 2; grid-row: 3; }
-[data-bed="desk"] .bed-lies:has([data-lies="screen"]) .bed-ways { grid-column: 3; }
+[data-bed="desk"] .bed-clams > [data-lies="screen"] { grid-column: 3; grid-row: 3; }
+[data-bed="desk"] .bed-lies:has([data-lies="screen"]) .bed-ways { grid-column: 1 / -1; }
 .bed-way { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 
 /* A groove dug in the sand: who is in it stands over it. */

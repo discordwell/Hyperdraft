@@ -47,7 +47,9 @@ const FROM_START = 4;
 const STEPS = { all: 1_500, few: 600, slowMs: 1_500 };
 /** And where it only brings a turn that is looked at to its end: enough to put the changes in the order 1500 would, at a tenth of the time. */
 const LOOKED = 60;
-/** Of the plays from the fight's start this share won, or less, is a fight lost when it began. */
+/** A turn from which this share is won is one the fight could be won from, whatever came before it. */
+const HALF = 0.5;
+/** Of the plays from the fight's start this share won, or less, is a fight the game does not win from its start either. */
 const LOST_AT_FIRST = 0.25;
 /** The turn as it was played has to win this much less often than the player does from its start, or it is not the turn's fault. */
 const FAULT = 0.25;
@@ -96,7 +98,8 @@ function playedOut<G extends GameShape>(r: Rules<G>, turn: Turn<G>, change: Chan
     if (t.early) break;
   }
   const rest = turnOut(r, on);
-  return { keys: [...keys, ...rest.keys], end: rest.end, goesOn: true };
+  // More than the turn's end was the strong player's.
+  return { keys: [...keys, ...rest.keys], end: rest.end, goesOn: rest.keys.length > 1 };
 }
 
 export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKept<G>, { ask, tell, now }: Asks): Promise<void> {
@@ -114,7 +117,7 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
   if (lived.length > 0) tell({ lines: lived, end: null });
 
   const quick = now();
-  if (r.full !== true) ownTurn(r, startOf(turns[0]!));
+  if (r.full !== true) ownTurn(r, startOf(turns.at(-2) ?? last));
   const steps = now() - quick > STEPS.slowMs ? STEPS.few : STEPS.all;
 
   // 1. Which turn. Each place in the fight is played on from by the player alone. The search is not halved but quartered: the
@@ -129,23 +132,33 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
     return before.get(turn)!;
   };
   const between = (lo: number, hi: number): readonly number[] => [...new Set([1, 2, 3].map((k) => lo + Math.round(((hi - lo) * k) / 4)))].filter((t) => t > lo && t < hi);
-  const starting = from(0, FROM_START), ahead = Promise.all(between(0, n).map((t) => from(t, FROM_START)));
-  let start = await starting;
-  if (share(start) <= 0.5) start = await from(0, FROM_START, FROM_START);
   const costly = [...(fight.before ?? [])].sort((x, y) => y.cost - x.cost)[0];
   // Where no change of a turn wins the fight: what he could have done first, and then why it was lost; or why, and where the health went.
   const nothing = (why: string) => tell({ lines: lived.length > 0 ? [...lived, why] : [why, ...(costly === undefined || costly.cost <= 0 ? [] : [say.cost(costly)])], end: "nothing" });
-  if (share(start) <= LOST_AT_FIRST) return nothing(say.began(turns[0]!.n, fight.whole, start.won === 0));
-  tell({ lines: [...lived, say.couldWin(turns[0]!.n, fight.whole)], end: null });
+  // From the last two turns first, for a fight played on from there is a short one. Where one of them is won half the time or
+  // more, no turn before it is asked about.
+  let decides = -1, half = HALF;
+  const back = [n - 1, n - 2].filter((t) => t >= 0);
+  await Promise.all(back.map((t) => from(t, FROM_START)));
+  for (const t of back) if (decides < 0 && share(before.get(t)!) >= half) decides = t;
+  if (decides < 0) {
+    if (n > 2) tell({ lines: [...lived, say.gone(turns[n - 2]!.n, before.get(n - 2)!)], end: null });
+    const starting = before.has(0) ? Promise.resolve(before.get(0)!) : from(0, FROM_START), ahead = Promise.all(between(0, n - 2).map((t) => from(t, FROM_START)));
+    let start = await starting;
+    if (share(start) <= HALF) start = await from(0, FROM_START, FROM_START);
+    if (share(start) <= LOST_AT_FIRST) return nothing(say.began(turns[0]!.n, fight.whole, start));
+    tell({ lines: [...lived, say.couldWin(turns[0]!.n, fight.whole)], end: null });
 
-  await ahead;
-  let decides = 0;
-  for (let lost = n; lost - decides > 1; ) {
-    const places = between(decides, lost);
-    await Promise.all(places.filter((t) => !before.has(t)).map((t) => from(t, FROM_START)));
-    const fails = places.find((t) => share(before.get(t)!) < share(start) / 2) ?? lost;
-    decides = places.filter((t) => t < fails).at(-1) ?? decides;
-    lost = fails;
+    await ahead;
+    half = share(start) / 2;
+    decides = 0;
+    for (let lost = back.filter((t) => t > 0 && share(before.get(t)!) < half).at(-1) ?? n; lost - decides > 1; ) {
+      const places = between(decides, lost);
+      await Promise.all(places.filter((t) => !before.has(t)).map((t) => from(t, FROM_START)));
+      const fails = places.find((t) => share(before.get(t)!) < half) ?? lost;
+      decides = places.filter((t) => t < fails).at(-1) ?? decides;
+      lost = fails;
+    }
   }
 
   // 2. Whether it was the turn as he played it, or what came after it: his own keys on other shuffles, beside the player's.
@@ -180,7 +193,7 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
   for (const other of turns.map((_, i) => i).filter((i) => i !== decides && i <= decides + 1).reverse().slice(0, 3)) {
     if (fault(worst) >= FAULT) break;
     if (!before.has(other)) await from(other, FROM_START);
-    if (share(before.get(other)!) >= share(start) / 2) worst = await judged(other);
+    if (share(before.get(other)!) >= half) worst = await judged(other);
   }
   const numbered = (at: readonly number[]): readonly number[] => at.map((t) => turns[t]!.n);
   if (fault(worst) < FAULT) {
@@ -275,8 +288,13 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
     const [own, ...looks] = (await ask("Looking at your last turn", 0, [did, ...all.map((c) => c.keys)].map((keys): Job => ({ t: "look", turn: at, part, keys, shuffles: LAST.looks })))) as readonly Look[];
     if (own!.lives > LAST.looks - LAST.lives) return [];
     const lives = all.map((change, i) => ({ change, look: looks[i]! })).filter((x) => x.look.lives >= LAST.lives);
-    const best = lives.sort((a, b) => sizeOf(a.change) - sizeOf(b.change) || b.look.lives - a.look.lives || b.look.looks - a.look.looks)[0];
-    const said = best === undefined ? null : say.last(shortOf(r, turn.parts[part]!.start, did), best.change, best.look.goesOn);
-    return said === null ? [] : [said];
+    // The smallest of them that lives through it on the cards as they really lay too.
+    for (const { change } of lives.sort((a, b) => sizeOf(a.change) - sizeOf(b.change) || b.look.lives - a.look.lives || b.look.looks - a.look.looks)) {
+      const out = playedOut(r, turn, change);
+      if (leftOf(r, out.end).lost) continue;
+      const said = say.last(shortOf(r, turn.parts[part]!.start, did), change, out.goesOn);
+      return said === null ? [] : [said];
+    }
+    return [];
   }
 }

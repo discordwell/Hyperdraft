@@ -69,9 +69,9 @@ export function DeckStep(props: { readonly by: number }) {
   return null;
 }
 
-/** What the deck's item says between fights (`deckSays`), and while something is pointed at, its count then (`then`). */
-export function useDeckSays(o: RunSeen): ReturnType<typeof deckSays> & { readonly then?: { readonly from: number; readonly to: string } } {
+/** What the deck's item says between fights (`deckSays`), and while something is pointed at, its count then (`then`): not while it is being got (`done`), for the count goes up by itself as it lands. */
+export function useDeckSays(o: RunSeen, done = false): ReturnType<typeof deckSays> & { readonly then?: { readonly from: number; readonly to: string } } {
   const by = useSyncExternalStore(watch, () => pointed?.by ?? 0, () => 0);
   const b = bagOf(o);
-  return { ...deckSays(o), ...(by === 0 || b === null ? {} : { then: { from: b.cards, to: countThen(b, by) } }) };
+  return { ...deckSays(o), ...(by === 0 || b === null || done ? {} : { then: { from: b.cards, to: countThen(b, by) } }) };
 }

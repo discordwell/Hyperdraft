@@ -223,7 +223,7 @@ function Struck(props: { readonly paid: Paid; readonly from: Point; readonly to:
 }
 
 /**
- * Up out of the Deep Pool with a landing: the wall goes back past her a step at a time as the count beside her takes each
+ * Up out of the Deep End with a landing: the wall goes back past her a step at a time as the count beside her takes each
  * (playback.ts `mark`), and at the blow what it does to the place (skin/spots/deep.ts `boom`).
  */
 export function WayUp(props: { readonly landed: Landed | null; readonly obs: SkateObs }) {
@@ -242,7 +242,7 @@ export function WayUp(props: { readonly landed: Landed | null; readonly obs: Ska
   return null;
 }
 
-/** The things that take longer than a trick, ms: the bag goes with him who has it, the sand of the Deep Pool's cart is on her as his blow lands, and his collection goes back up on its chains. */
+/** The things that take longer than a trick, ms: the bag goes with him who has it, the sand of the Deep End's cart is on her as his blow lands, and his collection goes back up on its chains. */
 const LASTS: Readonly<Record<string, number>> = { ...Object.fromEntries(Object.entries(TIPPED).map(([name, pots]) => [name, tipsFor(pots)])), bag: GOES_WITH_IT, cart: SAND_CART.ms, [HAULS]: HAULS_MS };
 
 /** What stands loose on a stair and rolls to its foot as she first comes down there; where the pram is the trick's own thing, the trick has it. */
@@ -334,7 +334,7 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
       <>
         <div data-drop={DROP.thing} aria-hidden="true" style={{ position: "absolute", left: p.x - size.w / 2, top: p.y - size.h * 0.64, width: size.w, height: size.h, pointerEvents: "none" }} />
         {props.takes != null && <TakesRing place={DROP.thing} at={{ x: p.x, y: p.y + size.h * 0.2 }} wide={size.w} takes={props.takes} phone={props.phone === true} />}
-        <ThingMark end={end} on={props.line.thing.name} thing={rowOf(trick.key)?.thing ?? ""} at={p} look={{ size: props.phone === true ? "phone" : "wide", parts: 1 }} foeName={props.name} hp={props.hp} block={props.block} price={props.price} parts={props.parts} then={props.then?.end} taken={props.taken} onAsk={props.onAsk} />
+        <ThingMark end={end} on={props.line.thing.name} thing={rowOf(trick.key)?.thing ?? ""} at={p} look={{ size: props.phone === true ? "phone" : "wide", parts: 1, energy: true }} foeName={props.name} hp={props.hp} block={props.block} price={props.price} parts={props.parts} then={props.then?.end} taken={props.taken} onAsk={props.onAsk} />
       </>
     );
   }

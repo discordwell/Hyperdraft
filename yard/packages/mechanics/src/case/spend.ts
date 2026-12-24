@@ -1,8 +1,8 @@
 // End-of-turn spending (rules 21-29, 7, 10, 167) and Fill (rule 38).
 // Unit: case track (U3).
 
-import type { CardSymbol, CardUid, EncSim, HandCard, SentTo, StepKey, StepState, Payroll, Sym, Tuning } from "@yard/core";
-import { SCREEN_SEED, callWave, canPractise, choosable, cloneState, createLog, defeatEnemy, effectiveSymbols, encSim, faceOf, firstSeen, hasStatic, inSymbolOrder, lying, noteSpent, openSteps, provoke, putAway, redrawPiles, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
+import type { CardSymbol, CardUid, EncSim, EnemyUid, HandCard, SentTo, StepKey, StepState, Payroll, Sym, Tuning } from "@yard/core";
+import { SCREEN_SEED, activeTriggers, callWave, canPractise, choosable, cloneState, createLog, defeatEnemy, effectiveSymbols, encSim, faceOf, firstSeen, giveAnswer, hasStatic, inSymbolOrder, lying, noteSpent, openSteps, provoke, putAway, redrawPiles, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, takersOf, workStep } from "@yard/core";
 import { holdable, holdsNow, planPlacementDetail, spareTake, symbolGoalOf, takeSize } from "./place.ts";
 import type { Pool, Take, Wish } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
@@ -109,7 +109,7 @@ type SpentCard = { readonly uid: CardUid; readonly paired: boolean; readonly dea
  * Stops the moment the encounter ends (rule 39). A spent card's text never
  * runs (rule 10), only its Spent: text.
  *
- * Returns the symbols that were spent, as they counted.
+ * Returns the symbols that were spent this turn, as they counted, those of a card spent in the middle of it too.
  */
 export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}, put: readonly CardUid[] = spend): readonly CardSymbol[] {
   const { enc, log } = es;
@@ -180,7 +180,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
     fireFirsts(es, shows.get(c)!);
   }
   if (block) log.close();
-  return all;
+  return [...all, ...early.flat()];
 }
 
 /** What of a spend goes on the case, by the room's rule: a door the symbols are tried on, a lot that takes no more than it asks. */
@@ -238,6 +238,17 @@ export function stepsFor(es: EncSim, uid: CardUid): readonly StepKey[] {
   ];
 }
 
+/**
+ * Whether anything comes of spending this card of the hand now: a step or an enemy takes it, a later step holds what it
+ * shows, or something happens as it is spent, by its own text or by what waits for a spend.
+ */
+export const spendTells = (es: EncSim, uid: CardUid): boolean =>
+  stepsFor(es, uid).length > 0 ||
+  takersOf(es, uid).length > 0 ||
+  holdsNow(es.enc.progress, defeatDoneKeys(es)) ||
+  faceOf(es.game, es.run, uid)?.spent !== undefined ||
+  activeTriggers(es).some((t) => t.trigger.on === "cardSpent" || t.trigger.on === "symbolSpent");
+
 /** The test players' answer to SPEND_NOW: of the cards asked for, the one with most the steps still want, unless there is energy enough to play it and all the rest. */
 export function pickToSpend(es: EncSim): CardUid | null {
   const asked = choosable(es.enc);
@@ -281,6 +292,12 @@ export function pitchNow(es: EncSim, uid: CardUid, own?: { readonly on: StepKey 
     fireFirsts(es, shows);
   }
   es.log.close();
+}
+
+/** The same card given to an enemy in place of the case, whom it stops as one spent on him would (core engine/answer.ts). */
+export function giveOver(es: EncSim, uid: CardUid, to: EnemyUid): void {
+  giveAnswer(es, to, uid, undefined, true);
+  settleFight(es);
 }
 
 /**
