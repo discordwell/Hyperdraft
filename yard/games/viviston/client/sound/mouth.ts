@@ -18,7 +18,7 @@ import { SOUND, hand, tell } from "./index.ts";
 import { PUSH } from "./flesh.ts";
 import { mix } from "./kit.ts";
 import type { Nears } from "./often.ts";
-import { MEETS, PIECES } from "./often.ts";
+import { MEETS, PIECES, TEARS } from "./often.ts";
 import { EATEN, HANGS, PICKED } from "./orchard.ts";
 import type { Sound } from "./sounds.ts";
 import { SAID, needs, world } from "./sounds.ts";
@@ -278,7 +278,7 @@ export const sound = {
   /** One that stands before her is struck, and holds: a blow into hollow steel, and nothing is set down (asked for so, 2026-12-24). */
   blocks: (how?: How): void => say(NEW_LOOK ? "box.holds" : "rack", how),
   /** A hand of hers puts a container or a wreck away in one of her cubicles, in the middle of a fight or after it (asked for so, 2026-12-23). */
-  stows: (what: "box" | "wreck", how?: How): void => say(NEW_LOOK ? `stows.${what}` : what === "box" ? "rack" : "lay", how),
+  stows: (what: "box" | "wreck", { in: when, ...how }: How & Touch = {}): void => (NEW_LOOK ? say(`stows.${what}`, how, laid(MEETS[what], when)) : say(what === "box" ? "rack" : "lay", how)),
   /** The blast doors along her back fall shut as a fight begins, or open when it is won: said as the first of their ten leaves moves; when each comes to rest is in look/doors.ts. `all`: nothing on the page moves, they are shut at once, and only the lock is heard (asked for so, 2026-12-23). */
   doors: (shut: boolean, { all = false, ...how }: How & { readonly all?: boolean } = {}): void => { if (shut || !all) say(!shut ? "doors.open" : all ? "doors.lock" : "doors.shut", { ...how, after: AHEAD + (how.after ?? 0) }); },
   /** A piece of what has joined her is set into her strip: said as its foot touches her; it is in 0.4 s later, and her hide has closed round it at 1. */
@@ -403,8 +403,8 @@ export const sound = {
   dent: (harm = 8, how: Whose = {}): void => theirs("dent", { gain: [-6, -2.5, 0][size(harm, 6, 14) - 1]!, dip: harm >= 6 ? 3 : 0, ...how, rate: (how.rate ?? 1) * [1.14, 1, 0.9][size(harm, 6, 14) - 1]! }),
   /** A ship is held fast, and does nothing now. */
   caught: (how: Whose = {}): void => theirs("caught", { dip: 4, ...how }),
-  /** A ship breaks. The music goes far down for as long as it tears and for the silence after that, and is back under the small pieces (asked for so, 2026-12-24). */
-  hull({ whose = "melk", ...how }: Whose = {}): void { say(`hull.${whose}`, how); if (settings().effects > 0) hand?.sink(HUSHED, how.after, 1000 * PIECES); },
+  /** A ship breaks, and is in two in `in` ms. The music goes far down for as long as it tears and for the silence after that, and is back under the small pieces (asked for so, 2026-12-24). */
+  hull({ whose = "melk", in: when, ...how }: Whose & Touch = {}): void { say(`hull.${whose}`, how, laid(TEARS, when)); if (settings().effects > 0) hand?.sink(HUSHED, how.after, 1000 * PIECES); },
   /** The last ship. */
   absolute: (how: How = {}): void => say("absolute", { dip: 5, ...how }),
   // What her hands do where nobody fights, in the new look (asked for so, 2026-12-23).

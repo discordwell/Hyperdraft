@@ -2446,7 +2446,7 @@ export class Stage {
     const id = e.id; if (this.busy && (e.t === "hurt" || e.t === "break") && id != null && this.pos.has(id)) this.happens = { at: () => this.p(id), until: this.now + 0.9 };
     // What grows on its way to a hand is heard as the hand has it (`grows`).
     // A hand that is brought to something is heard to touch it as it is seen to, however fast the turn plays, and by how large that is (asked for so, 2026-12-24).
-    const on_ = e.t === "grab" || e.t === "pass" ? (e.to ?? e.id) : null, says: Ev = on_ != null && this.pos.has(on_) ? { ...e, in: this.o.calm ? 0 : (1000 * SHUTS) / this.rate, large: this.radius(on_) / this.z } : e.t === "grips" && typeof e.in === "number" ? { ...e, in: e.in / this.rate } : e;
+    const on_ = e.t === "grab" || e.t === "pass" ? (e.to ?? e.id) : null, says: Ev = on_ != null && this.pos.has(on_) ? { ...e, in: this.o.calm ? 0 : (1000 * SHUTS) / this.rate, large: this.radius(on_) / this.z } : (e.t === "grips" || e.t === "down") && typeof e.in === "number" ? { ...e, in: e.t === "down" && this.o.calm ? 0 : e.in / this.rate } : e;
     if (e.t !== "grow" || !this.owes(e.id ?? "")) this.o.say(says);
     // It has been brought there: now it closes, and what it holds feels that (`clasped`).
     if ((e.t === "grab" || e.t === "pass") && !this.o.calm) { const { arm, id, to } = e, hand = e.t === "pass" ? id : arm, on = to ?? id; if (hand != null && on != null) this.clasps.closes(hand, on, this.now); }

@@ -157,9 +157,11 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       // Where it stands now a hand of hers has more of it (asked for so, 2026-12-24).
       case "gains": return sound.grip({ ...whose(id), in: 50, gain: -3 });
       case "put": return isBox(id) ? sound.rack() : sound.lay();
-      // Put away. A hand carries a thing in, which is quiet: it is heard as it stands ("stowed"), and after it the hand, which is weaker now. What the words put into her is there at once (asked for so, 2026-12-23). What her hands still hold as a fight is won has no cubicle (`rib`): it is only laid by.
+      // Put away. A hand carries a thing in, which is quiet: it is heard as it stands ("down"), and after it the hand, which is weaker now. What the words put into her is there at once (asked for so, 2026-12-23). What her hands still hold as a fight is won has no cubicle (`rib`): it is only laid by.
       case "stow": return e.arm !== undefined ? undefined : e.rib != null ? sound.stows(away(id)) : isBox(id) ? sound.rack() : sound.lay();
-      case "stowed": sound.stows(away(id)); return sound.letGo({ after: TIRED, gain: -8, rate: 0.88 });
+      // What is brought down into her, by a hand that puts it away or as she hauls in what is left of a ship, stands there in `in` ms.
+      case "down": return sound.stows(away(id), meets(e));
+      case "stowed": return sound.letGo({ after: TIRED, gain: -8, rate: 0.88 });
       case "sit": return sound.lay();
       // Taken up, and put back where it was.
       case "laid": return sound.lay({ gain: -8 });
@@ -208,7 +210,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
         // The last ship of the act has an end of its own: it comes down on her, and only when her hands are rid of it do her voices close. Who wants it quick has the next page by then.
         const own = e.why === undefined ? null : momentsOf(kinds.get(id) ?? ""), later = brief() ? 0 : isHarrow(id) ? OFF : (own?.off ?? 0);
         if (id === waits) waitsFor(null);
-        if (isHarrow(id)) sound.sinks(); else if (own !== null) sound.great(last.onHer(id) ? (own.onHer ?? own.breaks) : own.breaks); else sound.hull(e.why === undefined ? whose(id) : { ...whose(id), gain: 3 });
+        if (isHarrow(id)) sound.sinks(); else if (own !== null) sound.great(last.onHer(id) ? (own.onHer ?? own.breaks) : own.breaks); else sound.hull({ ...whose(id), ...meets(e), ...(e.why === undefined ? {} : { gain: 3 }) });
         if (e.why !== undefined) { closed = performance.now() + later; sound.chord({ after: (own === null && !isHarrow(id) ? 1000 * PIECES : 420) + later }); }
         return e.why === "boss" ? sound.chord({ after: 330 + later, rate: 0.75, gain: -2 }) : undefined;
       }

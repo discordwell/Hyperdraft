@@ -13,8 +13,8 @@ import type { Bench, Points, Struck } from "./kit.ts";
 import { BAR, PLATE, along, fall, line, mix, struck } from "./kit.ts";
 import { flurry, grind, near, shield, shutters, sings, tock, tone } from "./them.ts";
 
-/** When in its sound a hand is shut on what it holds, when a hull gives, and when all of a container stands: the page says when that is seen, and the sound is laid so that both are one (`lands` in mouth.ts). s */
-export const MEETS = { hand: 0.15, hull: 0.24, box: 0.062 } as const;
+/** When in its sound a hand is shut on what it holds, when a hull gives, and when all of a container stands, or of a wreck: the page says when that is seen, and the sound is laid so that both are one (`lands` in mouth.ts). s */
+export const MEETS = { hand: 0.15, hull: 0.24, box: 0.062, /** What is left of a ship, `stows.wreck` in bays.ts: its second end comes down with all its weight. */ wreck: 0.093 } as const;
 
 /** Something that gives by slips, each of which rings as `of` does. `slips`: how many a second; `high`: how much higher than it is. */
 function creaks(b: Bench, at: number, high: Points, slips: Points, loud: Points, of: Struck, out: AudioNode): void {
@@ -140,8 +140,8 @@ function stands(b: Bench, take: number, inside: boolean, out: AudioNode): void {
 // ---------------------------------------------------------------------------
 // A ship that breaks.
 
-/** It tears for so long, and is cut off, as her hands shut on nothing (`fists` in fight/stage.ts); so long nothing is heard; and then the small pieces. s */
-export const TEARS = 0.5, STILL = 0.36, PIECES = TEARS + STILL;
+/** It tears for so long, and is cut off as it comes in two in the hands that broke it; nothing is heard while the hand that has it brings it down; and as it lies there, 0.9 s after it gave, the small pieces come after it. s */
+export const TEARS = 0.3, STILL = 0.68, PIECES = TEARS + STILL;
 /** It tears along itself, faster and faster: `n` places in it go, each sooner after the one before. */
 const goes = (n: number): readonly number[] => Array.from({ length: n }, (_, i) => TEARS * (1 - (1 - i / n) ** 1.6));
 /** Sheet that is torn: a rasp whose teeth come quicker and higher until there is no more of it. */

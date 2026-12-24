@@ -170,7 +170,7 @@ export function beats(told_: readonly Ev[], leaves: Leaves | null = null, brief 
     if (far !== undefined) thrown.set(e, { at, pace });
     const tears_ = flings.get(e); if (tears_?.first === true) more.push({ at, e: { t: "tears", id: e.from ?? "", n: longer(e.from ?? "", "tears") }, takes: 0 });
     const hands = row.get(e), answers = hands === undefined ? undefined : along.get(e), opens = answers === undefined ? undefined : thrown.get(answers.of), from = answers !== undefined && opens !== undefined ? opens.at + answers.after * opens.pace : at - (hands?.soon ?? 0) * pace + (tears_?.after ?? 0);
-    if (e.t === "stow" && e.arm !== undefined) more.push({ at: at + own(e) * pace, e: { ...e, t: "stowed" }, takes: 0 });
+    if (e.t === "stow" && e.arm !== undefined) more.push({ at, e: { t: "down", id: e.id ?? "", in: own(e) * pace }, takes: 0 }, { at: at + own(e) * pace, e: { ...e, t: "stowed" }, takes: 0 });
     for (const { arm, n, more: again, step, after: then, stays } of hands?.parts ?? []) {
       const one = { ...(e.id === undefined ? {} : { id: e.id }), ...(arm === null ? {} : { arm }), n, ...(again ? { why: "more" } : {}) };
       const after_ = events[events.indexOf(e) + 1]?.left, rest = hands!.parts.slice(hands!.parts.findIndex((q) => q.after === then) + 1).reduce((sum, q) => sum + q.n, 0);
