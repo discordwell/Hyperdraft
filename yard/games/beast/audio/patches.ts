@@ -17,7 +17,7 @@ import { PATCHES as SHARED } from "../../../packages/client/tools/audio/patches.
 import type { Synth } from "../../../packages/client/tools/audio/synth.ts";
 import { FURNACE_SHUTS, SPRINGS } from "../client/unlocks.ts";
 import { CHAINS } from "../mechanics/cage/foes/scp_2317.ts";
-import type { BeastSound } from "./cues.ts";
+import { type BeastSound, FIRE_LANDS } from "./cues.ts";
 import { ENTERS_PATCHES, LANDS_PATCHES } from "./kinds.ts";
 
 const fx = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Patch => ({ ms, variants, level, draw });
@@ -103,6 +103,14 @@ function growl(s: Synth, at: number, dur: number, f: number, peak = 1): void {
   depth.gain.value = f * 0.35;
   lfo.connect(depth).connect(bp.frequency);
   s.chain(n, bp, s.swell(at, 0.004, dur * 0.6, dur * 0.4, peak));
+}
+
+/** Flames in a draught: noise through a band that beats some thirty times a second, unevenly, and dies away. */
+function flames(s: Synth, at: number, dur: number, f: number, peak = 1): void {
+  for (let t = 0; t < dur; t += s.vary(0.034, 0.35)) {
+    const u = t / dur;
+    s.burst({ at: at + t, dur: s.vary(0.045, 0.3), type: "bandpass", freq: s.vary(f * (1.1 - 0.3 * u), 0.25), q: 1.1, attack: 0.008, peak: peak * (1 - 0.7 * u) });
+  }
 }
 
 /**
@@ -665,6 +673,22 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     steel(s, shut, s.vary(205, 0.03), 0.5, 0.9);
     for (const [at, f] of [[0.78, 2300], [1.02, 1900], [1.31, 2100]] as const) steel(s, at, s.vary(f, 0.04), 0.05, 0.22);
   }, 1),
+  // A card held up in the furnace catches: a soft puff of flame and the paper crackling away in it.
+  "fire.catches": fx(420, -9, (s) => {
+    s.chain(s.noise(0, 0.34), s.filter("bandpass", 420, 0.7, { to: 1100, at: 0, until: 0.16 }), s.swell(0, 0.05, 0.05, 0.22, 0.9));
+    flames(s, 0.03, 0.32, 700, 0.5);
+    s.grains({ at: 0.06, span: 0.3, count: 22, dur: [0.002, 0.006], freq: [1800, 5200], q: 3, db: [-20, -6] });
+  }),
+  // A fire thrown: it rushes over, brighter as it comes, and breaks open on whom it hits with a dull burst, and crackles out.
+  "fire.throws": fx(860, -4, (s) => {
+    const lands = FIRE_LANDS / 1000;
+    s.chain(s.noise(0, lands + 0.03), s.filter("bandpass", 260, 0.9, { to: 1500, at: 0, until: lands }), s.swell(0, lands * 0.9, 0.01, 0.03, 0.9));
+    flames(s, 0, lands, 520, 0.6);
+    s.burst({ at: lands, dur: 0.36, type: "lowpass", freq: 1500, to: 240, q: 0.8, attack: 0.004, peak: 1 });
+    thump(s, lands, 105, 0.16, 0.45);
+    flames(s, lands + 0.03, 0.4, 420, 0.7);
+    s.grains({ at: lands + 0.02, span: 0.5, count: 30, dur: [0.002, 0.007], freq: [1500, 4800], q: 3, db: [-18, -5] });
+  }),
   // The Grey Man, a photograph that took too long: the shutter falls on it, its two curtains one after the other, the smear
   // of his face runs out to nothing, and an empty suit is down.
   "fall.photograph": fx(900, -5, (s) => {
@@ -1428,7 +1452,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
  */
 const THROWS: { readonly [K in BeastSound]?: number } = {
   "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "bars.shiver": 2, "chain.falls": 2, "follows.step": 1, "follows.strikes": 2, "hype.up": 17, "lands.person": 2,
-  "hit.blocked": 6, "block.breaks": 2, "plan.walks": 2, "plan.lands": 1, "tape.winds": 1,
+  "hit.blocked": 6, "block.breaks": 2, "fire.throws": 11, "plan.walks": 2, "plan.lands": 1, "tape.winds": 1,
 };
 
 export const PATCHES = Object.fromEntries(

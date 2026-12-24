@@ -12,6 +12,7 @@ import { type Chains2317, chainsAre, chainsNow } from "./chains-now.ts";
 import { type Fire457, fireIs } from "./fire-now.ts";
 import { makeFist, makeGiant } from "./scp_2317.ts";
 import { makeFire } from "./scp_457.ts";
+import { makeFireThrown } from "./fire-throw.ts";
 import type { Rect, StageApi, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
 import { ROOM, type Body, type Room } from "./places.ts";
 import { figureReach } from "../art.tsx";
@@ -95,7 +96,7 @@ export function inFight(key: string) {
 }
 
 export const Broadcast = makeTitle(show);
-const Stage = makeStage({ ...show, makeCast: inFight, makeAhead: eachFly, front: { on: frontNow, not: "hero" } });
+const Stage = makeStage({ ...show, makeCast: inFight, makeAhead: eachFly, makeShots: makeFireThrown, front: { on: frontNow, not: "hero" } });
 
 /** The scene as the fight's table sets it (table.tsx `sceneWith`): with the open cage's place, in the stage's own rect, and its lights down while the door that wins the fight has just slammed, further down on a boss (../last-door.ts). `won`: what he does for having won, from when it is told on and behind the page of what it paid (../room-behind.tsx).
  * Regression (2026-12-23): it was a stance in his key, so the page built another Beast, of another size and place than the fight's, who then stood in every fight after it. */

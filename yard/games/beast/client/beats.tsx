@@ -48,7 +48,7 @@ import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { staysIn } from "../mechanics/cage/foes/index.ts";
 import type { BeastSound } from "../audio/cues.ts";
-import { BOSS_FIRST, BOSS_SLAM, BREAKS_IN, CARD_HORN, CARD_SOUND, COMES_SOUND, EGG, FOLLOWS_STRIKES, FURNACE, PACK_BOSSES, bossLunge, bossStands, setsOut, slam, soundOf, struck, BOSS_FALLS, HIS_FALLS, HIS_SLAM, LOCK_THROWN } from "../audio/cues.ts";
+import { BOSS_FIRST, BOSS_SLAM, BREAKS_IN, CARD_HORN, CARD_SOUND, COMES_SOUND, EGG, FIRE_LEAD, FOLLOWS_STRIKES, FURNACE, PACK_BOSSES, bossLunge, bossStands, fireThrown, setsOut, slam, soundOf, struck, BOSS_FALLS, HIS_FALLS, HIS_SLAM, LOCK_THROWN } from "../audio/cues.ts";
 import { bodyKind, slamOf, type BodyKind, GOES_DOWN } from "./skin/foe-bodies.ts";
 import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
@@ -66,6 +66,7 @@ import { RISE_MS } from "./chained.tsx";
 import { CLOSES_ON } from "./script-lines.ts";
 import { scriptBeats } from "./script-stage.tsx";
 import { stopBeats } from "./stops.ts";
+import { bigFire, throwsFire } from "./skin/fire-now.ts";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_AFTER, FALLS_MS, FLOOR_AFTER, LEAVES, WON, actNamed, goesTo, staying } from "./skin/acts.ts";
 import { DESK } from "./hang.ts";
 
@@ -1270,6 +1271,11 @@ function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], 
   if (his !== null) return [turn, ...his];
   // SCP-1471 is right behind him already: its blow at the turn's end is the one in the middle of it (2026-12-24).
   if (hits > 0 && standing(uid, at)?.def?.id === actTwoThingId("scp_1471")) return [turn, ...ruleBeats({ kind: "strikes", foe: uid, on: { thing: uid } }, [], at), { beat: "sound", ...FOLLOWS_STRIKES, instead: true }, hold(HOLD.foe, at)];
+  // SCP-457 strikes for the Doorman: what comes over is his fire, as big as the blow (skin/fire-throw.ts), and both stay where they are.
+  if (hits > 0 && standing(uid, at)?.def?.id === RISEN.fire) {
+    const n = Math.max(...blows.map((e) => (e.e === "hit" ? e.amount + heldOf(e) : 0)));
+    return [turn, { beat: "attack", who, at: [HERO], hits, swing: "sweep", weight: weightOf(who, at), sends: throwsFire(n) }, ...fireThrown(bigFire(n), evs.some((e) => signIn(e)?.kind === "feeds")).map((x): Beat => ({ beat: "sound", ...x, instead: true })), hold(FIRE_LEAD, at)];
+  }
   if (hits > 0) {
     // One that reaches him from its place has no way to come that says so beforehand: it draws back for as long as he does.
     const swing = swingOf(uid, at), off = bares(uid, at);

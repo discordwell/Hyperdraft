@@ -515,6 +515,8 @@ export type CageTold = {
   readonly threw?: { readonly foe: number; readonly gone?: true };
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
+  /** What goes over to him with that blow (game.ts Beat "attack" `sends`): a fire (skin/fire-now.ts; 2026-12-24). */
+  readonly sends?: string;
   readonly struck?: readonly FigureId[];
   /** When the last of those was told, and that what follows it is on: SCP-1471 is far away again (from-far.ts `blowOn`; 2026-12-24). */
   readonly struckAt?: number;

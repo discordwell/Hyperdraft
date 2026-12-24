@@ -16,7 +16,7 @@ import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { walkMs } from "../../../../packages/shell/src/stage/director.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { readMs } from "../../../../packages/shell/src/stage/timing.ts";
-import { BOSS_FALLS, FOLLOWS_STRIKES, FURNACE, HIS_SLAM, PACK_BOSSES, soundOf } from "../../audio/cues.ts";
+import { BOSS_FALLS, FIRE_LANDS, FOLLOWS_STRIKES, FURNACE, HIS_SLAM, PACK_BOSSES, soundOf } from "../../audio/cues.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { GATES, RISEN } from "../../content/act3/index.ts";
 import { edit } from "../../test/helpers/cage-fixture.ts";
@@ -25,6 +25,7 @@ import { CORNERED, COUNTED, thingId } from "../../content/keys.ts";
 import { foeFight, thingId as keyed } from "../../test/helpers/foe-fight.ts";
 import { AT_THE_DOOR } from "../../content/hard.ts";
 import { blowForce, carries, cues } from "../beats.tsx";
+import { throwsFire } from "../skin/fire-now.ts";
 import { GATE_WAYS } from "../../mechanics/types.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { LAST_DOOR, offAir } from "../last-door.ts";
@@ -859,7 +860,7 @@ describe("beast's cue table on the cage", () => {
       }
       c.bars = 400;
     }, game));
-    const fires = (laid: readonly Laid<Shape>[]) => all(laid, "sound").filter(({ b }) => [FURNACE.opens.rate, FURNACE.burns.rate].includes(b.rate as never)).map(({ b, c }) => ({ ...b, on: eventOf(c) }));
+    const fires = (laid: readonly Laid<Shape>[]) => all(laid, "sound").filter(({ b }) => b.rate === FURNACE.opens.rate || b.sound === FURNACE.burns.sound).map(({ b, c }) => ({ ...b, on: eventOf(c) }));
     // His first form is shut in, and he is back: its door swings when it stands there, which is once he is out of his cell.
     const roars = fires(f.act("press").laid);
     expect(roars).toMatchObject([{ ...FURNACE.opens, after: CHANGES + FURNACE_OPENS.after, on: { e: "mech", ev: "unlocked" } }]);
@@ -868,6 +869,14 @@ describe("beast's cue table on the cage", () => {
     // The card goes into the fire, and is not torn too.
     const into = all(turn, "card").find(({ b }) => b.to === ZONE.furnace)!;
     expect(beatsOf(into.c, "sound")).toEqual([{ beat: "sound", sound: "card.discard", instead: true }]);
+    // His blow is that fire, as big as the number, and it is heard to break open on the blow. Regression (filmed, 2026-12-24):
+    // nothing went over, and all that was heard of it was the lunge everybody has.
+    const next = f.act("press").laid, [threw] = all(next, "attack").filter(({ b }) => b.at.includes(HERO)), hit = all(next, "hit").find(({ b }) => b.who === HERO)!;
+    const blow = eventOf(hit.c);
+    expect(threw!.b).toMatchObject({ swing: "sweep", sends: throwsFire(blow?.e === "hit" ? blow.amount : 0) });
+    const heard = beatsOf(threw!.c, "sound");
+    expect(heard.map((b) => b.sound)).toEqual(["keys.clink", "fire.throws"]);
+    expect(Math.abs(threw!.c.at + heard[1]!.after! + FIRE_LANDS / heard[1]!.rate! - hit.c.at)).toBeLessThan(20);
   });
 
   it("holds the cage's numbers at light, and at off only as long as each number takes to read", () => {
