@@ -173,6 +173,7 @@ export const KING: Table<KingRule> = {
   // The first hit on it in a turn of hers, whatever makes it, till she ends the turn (done): not one that kills it, and not what lands once she can do no more about it.
   squirts: {
     words: { name: "Sprays when hit", says: () => "Hit it, or end your turn while its tail is up, and the Shell you wear then will not count double.", more: () => "A cast that stands in front of you takes nothing of what it sprays." },
+    rests: () => true,
     turn: (a) => void (a.mine.done = false),
     closing(a, r) {
       a.mine.done = true;
@@ -190,6 +191,7 @@ export const KING: Table<KingRule> = {
   // in: she has hit it this turn.
   drinks: {
     words: { name: "Drinks", says: (r) => `Moult, and each one you have not hit this turn takes ${r.might} of the Might.` },
+    rests: () => true,
     turn: (a) => void (a.mine.in = false),
     struck: (a) => void (a.mine.in = true),
     sips: ({ mine }, r) => (mine.in ? 0 : r.might),
@@ -223,6 +225,7 @@ export const KING: Table<KingRule> = {
   },
   doors: {
     words: { name: "Is the door", says: (r) => `While it is open, one hit of ${r.least} or more shuts it until its next move: ${r.shell} Shell and no blow.`, more: () => "You cannot hit anybody behind it, and no hit takes it below a quarter." },
+    rests: () => true,
     // It puts up again what she has knocked off it.
     turn: (a, r) => void (shows(a.e) === r.on && plates(a.es, a.e, r.shell - a.e.block, r.is)),
     bars: (a, r) => shows(a.e) === r.on,
@@ -262,6 +265,8 @@ export const KING: Table<KingRule> = {
   // done: it has gone off. 2026-12-23: it was always dead on the turn its shot was to come, so nobody had to ask when to kill it.
   lit: {
     words: { name: "Fires, alive or dead", says: () => "In a turn in which it is to fire, killing it does not stop the shot: it comes as it falls." },
+    // It says so itself in the turn in which it is to fire (`primed`).
+    rests: () => true,
     hurt: (a, r, hit) => { if (hit !== null && a.e.hp <= 0) goesOff(a, r); },
     // What fells it without a hit.
     fell: goesOff,
@@ -292,6 +297,7 @@ export const KING: Table<KingRule> = {
   // in: it has had its card this turn.
   tastes: {
     words: { name: "Tastes everything first", says: () => "The first card you play each turn does nothing." },
+    rests: () => true,
     eats: (a) => !a.mine.in,
     ate(a, _r, card) {
       a.mine.in = true;
@@ -463,6 +469,7 @@ export const KING: Table<KingRule> = {
       says: ({ deed = LOYS, whom = "it", last }) => `${last === true ? `Once the other is dead: until ${deed}` : `Until ${deed}`}, no hit takes ${whom} below a quarter.`,
       more: ({ till, last }) => (till === undefined ? "" : `${last === true ? "Only where two of them come together, and only if you had it no lower before the other died. " : ""}If you keep it from that, it can fall as soon as that turn is over.`),
     },
+    rests: ({ e }) => 2 * e.hp > e.maxHp,
     floor: (a, r) => (isHeld(a, r) ? quarterOf(a.e) : null),
     over: hasShown,
     marks: (a, r) => (isHeld(a, r) ? [notBelow(a, `That is ${quarterOf(a.e)}.${r.but === undefined ? "" : " The last shell coming down on you is not a turn."}`)] : []),

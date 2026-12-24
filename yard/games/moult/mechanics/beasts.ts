@@ -13,7 +13,7 @@ import type { KingRule } from "./beasts/king.ts";
 import { GUARDS, KING, KING_DEEDS } from "./beasts/king.ts";
 import type { LoyRule } from "./beasts/loy.ts";
 import { LOY, LOY_DEEDS, nextOf, runsFor } from "./beasts/loy.ts";
-import type { At, Beasts, Blow, Coming, DeedOf, Own, RuleOf, S, Table } from "./beasts/own.ts";
+import type { At, Beasts, Blow, Coming, DeedOf, Own, Resting, RuleOf, S, Table } from "./beasts/own.ts";
 import { ASIDE, BALL, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, calledBy, comesNext, might, nameOf, pick, plates, quarterOf, say, shows, smellsSays, unit, yourTurn } from "./beasts/own.ts";
 import type { WoodRule } from "./beasts/wood.ts";
 import { WOOD, WOOD_DEEDS, ballIn } from "./beasts/wood.ts";
@@ -343,11 +343,13 @@ function smellsNow(a: At): readonly FoeTrait[] {
   const def = enemyDef(a.es.game.content, a.e.enemy), smells = def.traits?.find((t) => t.id === SMELLS), lunge = def.pattern.actions.find((x) => (x.id as string) === "lunge");
   if (smells === undefined || lunge === undefined || cannotSmell(a.es, a.e) || holdsRule(a.es, "unsmelt")) return [];
   const { n, times } = a.hits("lunge");
-  return [{ id: SMELLS, name: smells.name, says: smellsSays(lunge.name, `${n}`, times, opsIn(lunge.effect).some((o) => o.op === "attack" && o.flags?.includes(PAST) === true), smellers(a.es).includes(a.e.uid)) }];
+  const now = smellers(a.es).includes(a.e.uid), says = smellsSays(lunge.name, `${n}`, times, opsIn(lunge.effect).some((o) => o.op === "attack" && o.flags?.includes(PAST) === true), now);
+  return [{ id: SMELLS, name: smells.name, says, ...(now ? {} : { rests: true as const }) }];
 }
-/** What it carries of its own rule now, beside the rule itself. */
+const rulesAt = (a: At, are: (rule: RuleOf<Rule>, r: Rule) => boolean): readonly Rule[] => dataOf(a.es, a.e.enemy).rules.filter((r) => are(answers(r), r));
+/** What it carries of its own rule now, beside the rule itself, and its rules that rest. */
 function marks(a: At): FoeTrait[] {
-  const out: FoeTrait[] = [...smellsNow(a)];
+  const out: FoeTrait[] = [...smellsNow(a), ...rulesAt(a, (rule, r) => rule.rests?.(a, r) === true && rule.over?.(a, r) !== true).flatMap((r) => traitsOf([r]).map((t): Resting => ({ ...t, rests: true })))];
   ask(a, (rule, r) => void out.push(...(rule.marks?.(a, r) ?? [])));
   // A move that draws its blow back says which it is and what each hit of it is: one blow is told once, whatever else would tell it.
   const def = enemyDef(a.es.game.content, a.e.enemy), move = def.pattern.actions.find((x) => (x.id as string) === shows(a.e));
@@ -472,7 +474,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
         if (e !== null) { const a = at(es, s, e); ask(a, (rule, r) => rule.struck?.(a, r)); }
       },
       traits: (es, s, uid) => { const e = foeAt(es, uid); return [...(m.foes?.traits?.(es, s, uid) ?? []), ...(e === null ? [] : marks(seen(es, s, e)))]; },
-      traitsOver: (es, s, uid) => { const e = foeAt(es, uid); return [...(m.foes?.traitsOver?.(es, s, uid) ?? []), SMELLS, ...(e === null ? [] : ((a) => dataOf(es, e.enemy).rules.flatMap((r) => (answers(r).over?.(a, r) === true ? [r.is] : [])))(seen(es, s, e)))]; },
+      traitsOver: (es, s, uid) => { const e = foeAt(es, uid); return [...(m.foes?.traitsOver?.(es, s, uid) ?? []), SMELLS, ...(e === null ? [] : ((a) => rulesAt(a, (rule, r) => rule.over?.(a, r) === true || rule.rests?.(a, r) === true).map((r) => r.is))(seen(es, s, e)))]; },
       acted: (es, s, uid) => { m.foes?.acted?.(es, s, uid); const e = foeAt(es, uid); if (e !== null) acted(es, s, e); },
     },
     hitBonus: (es, s, uid, source) => {

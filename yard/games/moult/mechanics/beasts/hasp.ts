@@ -130,10 +130,12 @@ export const HASP: Table<HaspRule> = {
     marks: (a, r) => (a.mine.n > 0 ? [{ id: "edge", name: "Sharpened", n: r.n * a.mine.n, says: `Its next cut does ${r.n * a.mine.n} more.` }] : []),
     worth: (a, r) => -0.6 * r.n * a.mine.n,
   },
-  lays: { words: { name: "Lays where it is thick", says: (r) => `If its drill finds ${r.shell} Shell or more on you, it leaves a Grub on your draw pile. As you draw that, it bites for ${GRUB_BITES}, past Shell.` } },
+  lays: { words: { name: "Lays where it is thick", says: (r) => `If its drill finds ${r.shell} Shell or more on you, it leaves a Grub on your draw pile. As you draw that, it bites for ${GRUB_BITES}, past Shell.` }, rests: (a) => shows(a.e) !== "drill" },
   // n: turns it still lies up full.
   gorges: {
     words: { name: "Flat until it drinks", says: (r) => `While it is flat, no hit does more than ${r.most} to it. Once it has drunk, every hit on it does double for ${r.turns} turns.` },
+    // Flat or full, its mark says what that does.
+    rests: () => true,
     put: (a) => (a.mine.n > 0 ? "full" : null),
     takes: (a, r, n) => (a.mine.n > 0 ? 2 * n : Math.min(r.most, n)),
     landed(a, r, hit) {
@@ -150,11 +152,13 @@ export const HASP: Table<HaspRule> = {
   undoes: { words: { name: "Undoes your straps", says: (r) => `For each strap it undoes, your shell holds ${r.n} less until you moult.` } },
   glues: {
     words: { name: "Spits glue", says: () => "Its spit glues the cards left in your hand, or else the next one you draw. You cannot play them until you moult." },
+    rests: (a, r) => shows(a.e) !== r.on,
     keepsHand: (a, r) => shows(a.e) === r.on,
   },
   // n: hits it has been thrown.
   dodges: {
     words: { name: "Whirls", says: () => "Every second hit on it misses." },
+    rests: () => true,
     takes: (a, _r, n) => (a.mine.n % 2 === 1 ? 0 : n),
     struck(a) {
       a.mine.n += 1;
@@ -203,6 +207,7 @@ export const HASP: Table<HaspRule> = {
   // done: she knows; in: it is a sham.
   sham: {
     words: { name: "One big claw", says: (r) => `The claw is real, or it grew back empty and does ${r.n}. One hit of ${r.tells} or more tells you which.`, more: () => "Once you know it is empty, it kicks instead." },
+    rests: (a) => a.mine.done,
     live: true,
     // There is no scaring anybody with an empty claw she has seen into.
     put: (a, r, picked) => (a.mine.done && a.mine.in && picked !== r.kicks ? r.kicks : null),
@@ -259,6 +264,8 @@ export const HASP: Table<HaspRule> = {
   // blow as it liked, and had the beast dead before it fell. A moult is no card.
   hair: {
     words: { name: "Hair trigger", says: () => "Once its arm is folded back, the first card you play brings it down." },
+    // Over its head stands when the arm comes down (`atFirst`).
+    rests: () => true,
     turn: (a) => void (a.mine.more = 0),
     card: (a) => void (a.mine.more = 1),
     settled(a, r) {
