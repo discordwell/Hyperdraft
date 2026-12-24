@@ -267,7 +267,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     more: "Each man hits you once and goes home. A landing on the men goes on through them into the Wagon.",
     name: "Plates off",
     thing: "doors",
-    sign: (h, at) => figure(at === null ? 2 : null, [{ does: "plate", n: `${plateOf(h)}` }, { does: "harder", n: `+${gunOf(h)}` }]),
+    sign: (h, at) => figure(at === null ? 2 : null, [{ does: "plate", n: `\u2212${plateOf(h)}` }, { does: "harder", n: `+${gunOf(h)}` }]),
     pays: [],
     place: true,
     allFight: true,
@@ -297,7 +297,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       const box = enemyByUid(at.es, wagonOf(at)! as EnemyUid)!;
       const down = n >= box.hp - Math.max(0, (landing?.hurts[box.uid] ?? 0) - box.block);
       const says = `${off.length === 1 ? "A plate comes off" : `${numberWord(off.length).replace(/^./, (c) => c.toUpperCase())} plates come off`}: the Pay Wagon loses ${n} health${down ? ", and down it goes" : `, and hits ${off.length * gunOf(isHard(at.es))} harder from your next turn`}.`;
-      return { n, later: true, name: down ? "Down it goes" : off.length === 1 ? "A plate off" : `${off.length} plates off`, says, mark: { does: "plate", n: `${n}` } };
+      return { n, later: true, name: down ? "Down it goes" : off.length === 1 ? "A plate off" : `${off.length} plates off`, says, mark: { does: "plate", n: `\u2212${n}` } };
     },
     hearsLandings: true,
     signs: (_, heard) => plates(heard).flatMap((h) => (h.foe === undefined ? [] : [{ foe: h.foe, does: "plate" as const, n: h.n, says: `Your Block stops all of his hit, so he tears ${h.n} health off the Pay Wagon.` }])),
