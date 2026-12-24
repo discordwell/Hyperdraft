@@ -17,12 +17,20 @@ export const MIDDLES: Readonly<Record<string, readonly [across: number, down: nu
   "card/chalked_hat": [45, 30],
   // His mouth and the hat beside it, with the paper balls.
   "card/clear_your_head": [38, 45],
+  // His grin and the hat on his heart, with the clubs behind his shoulder; his head is near the upper edge.
+  "card/come_on_in": [47, 14],
+  // The thumb at the nose and the taped fingers; at 50 the hand is cut off.
+  "card/crack_wise": [41, 42],
   // The table, with the man at its far side who falls and his own hat at the near one.
   "card/cut_me_in": [48, 20],
   // The bald man with his hand over his mouth, and the edge of the photograph.
   "card/dig_up_dirt": [48, 35],
+  // The stool's seat over the bald man who ducks, and the face it meets.
+  "card/drunk_and_disorderly": [54, 40],
   // The bottle and the hat: the one lies at the upper left, over the other.
   "card/duck": [31, 16],
+  // The white palm with the envelope, in the lower half.
+  "card/every_man_has_his_price": [52, 78],
   // The big man's face between his two palms; his hat is near the upper edge.
   "card/everybody_freeze": [49, 12],
   // His eyes beside the fist.
@@ -37,6 +45,8 @@ export const MIDDLES: Readonly<Record<string, readonly [across: number, down: nu
   "card/pass_the_hat": [49, 8],
   // The jester from his bells down.
   "card/see_through_him": [47, 20],
+  // His closed eyes and mouth over the file's cord.
+  "card/sleep_on_it": [44, 45],
   // His eyes and the light in the drawer, which is at his right hand.
   "card/snoop": [62, 50],
   // The fingers with the two cards, over the deck.
