@@ -416,16 +416,28 @@ describe("the act's page on a phone", () => {
 
   // Regression (played by thumb, 2026-12-24): the page was 80 px higher than the room it had, so its top row was cut and the
   // undercity lay under the edge. And whoever stands at the last column stood over Lord Alabaster before his dome.
-  it("holds an act whole at 844 by 390, with nobody of the last column over him who waits before the dome", () => {
+  it.each([[932, 430], [844, 390]])("holds an act whole at %d by %d, with nobody of the last column over him who waits before the dome", (w, h) => {
     for (let n = 1; n <= 12; n++) {
       const stops = newRun(game, { seed: seed(n), difficulty: "hard" }).run.map!.stops;
-      const map = { stops, kinds: {}, paths: [] } as unknown as MapFacts, room = { w: 844, h: 338 };
+      const map = { stops, kinds: {}, paths: [] } as unknown as MapFacts, room = { w, h: h - 52 };
       expect(zineSize(map, room), `seed ${n}`).toEqual(room);
       const g = zineGeometry(map, room.w, room.h, game, true), him = beforeHisDome(map, g);
       const street = map.stops.map((s) => g.at(s.id)).filter((p) => p.y < (g.below?.y ?? Infinity)).map((p) => p.x);
       const last = Math.max(...street), column = Math.max(...street.filter((x) => x < last));
       expect(him, `seed ${n}`).toBeGreaterThan(column + g.figure.broad / 2);
       expect(him, `seed ${n}`).toBeLessThanOrEqual(last);
+    }
+  });
+
+  // Regression (seen at 932 by 430, 2026-12-24): the map opened with five marks cut through by the edge it goes on past.
+  it("opens an act at 712 by 300, where it can't stand whole, on its first stop with no mark cut through", () => {
+    for (let n = 1; n <= 12; n++) {
+      const stops = newRun(game, { seed: seed(n), difficulty: "hard" }).run.map!.stops, map = { stops, kinds: {}, paths: [] } as unknown as MapFacts;
+      const room = { w: 712, h: 248 }, size = zineSize(map, room), g = zineGeometry(map, size.w, size.h, game, true), ways = stops.filter((s) => !stops.some((x) => (x.to as readonly string[]).includes(s.id))).map((s) => s.id);
+      const { y } = zineScroll(map, ways, size, room), of = (id: string) => ({ from: g.at(id).y - g.stop / 2 - y, to: g.at(id).y + g.stop / 2 - y });
+      expect(size.h, `seed ${n}`).toBeGreaterThan(room.h);
+      for (const id of ways) expect([of(id).from >= 0, of(id).to <= room.h], `seed ${n}: ${id}`).toEqual([true, true]);
+      for (const s of stops) for (const edge of [0, room.h]) expect(of(s.id).from < edge - 2 && of(s.id).to > edge + 2, `seed ${n}: ${s.id} at ${edge}`).toBe(false);
     }
   });
 

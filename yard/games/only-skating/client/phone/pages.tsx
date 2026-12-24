@@ -260,7 +260,9 @@ const ZINE_MOST = { w: 1400, h: 640 } as const;
  * Where a page of `size` is scrolled to in a `box` smaller than it: the middle of the ways `open` and of where she stands,
  * so they're in sight together (T7 r6, looker-screen 1: brought to the first way open alone, three of four ways open and
  * her stop were out of the box at 750 by 340). Where the box can't hold them all the ways come before her stop, and the
- * highest of them is whole, whoever stands there with it, clear of the edge the page goes on past.
+ * highest of them is whole, whoever stands there with it, clear of the edge the page goes on past. Of the places that do so
+ * it is the nearest at which the box's edges go through the fewest marks (the lead's look at 932 by 430, 2026-12-24: the
+ * page opened with five of them cut through).
  */
 export function zineScroll(map: MapFacts, open: readonly string[], size: { readonly w: number; readonly h: number }, box: { readonly w: number; readonly h: number }): { readonly x: number; readonly y: number } {
   const g = zineGeometry(map, size.w, size.h, game, true);
@@ -270,8 +272,16 @@ export function zineScroll(map: MapFacts, open: readonly string[], size: { reado
   const ps = spots(open.length > 0 && span(spots(all)) > box.h ? open : all);
   if (ps.length === 0) return { x: 0, y: 0 };
   const mid = (of: "x" | "y"): number => (Math.min(...ps.map((p) => p[of])) + Math.max(...ps.map((p) => p[of]))) / 2;
-  const heads = map.stops.filter((s) => open.includes(s.id)).map((s) => g.at(s.id).y - g.figure.tall - GOES_ON);
-  return { x: Math.max(0, Math.min(size.w - box.w, mid("x") - box.w / 2)), y: Math.max(0, Math.min(mid("y") - box.h / 2, ...heads)) };
+  const r = g.stop / 2, most = Math.max(0, size.h - box.h);
+  const within = (y: number): number => Math.max(0, Math.min(most, y));
+  const ways = spots(open), marks = spots(map.stops.map((s) => s.id));
+  const low = within(Math.max(0, ...ways.map((p) => p.y + r + GOES_ON - box.h))), high = within(Math.min(most, ...ways.map((p) => p.y - g.figure.tall - GOES_ON)));
+  /** How many marks an edge of the box goes through, more than a hair of their rim, with the page scrolled to `y`: none at an end of the page. */
+  const cuts = (y: number): number => marks.filter((p) => [...(y > 0 ? [y] : []), ...(y < most ? [y + box.h] : [])].some((edge) => Math.abs(p.y - edge) < r - 2)).length;
+  const want = Math.max(Math.min(low, high), Math.min(high, mid("y") - box.h / 2));
+  // The place nearest to that at which the fewest are cut.
+  const least = Array.from({ length: Math.max(0, Math.floor(high - low)) + 1 }, (_, i) => Math.round(low) + i).concat(want).reduce((a, b) => (cuts(b) - cuts(a) || Math.abs(b - want) - Math.abs(a - want)) < 0 ? b : a);
+  return { x: Math.max(0, Math.min(size.w - box.w, mid("x") - box.w / 2)), y: least };
 }
 
 /**
