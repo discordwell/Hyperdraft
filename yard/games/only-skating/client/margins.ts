@@ -24,11 +24,11 @@ export const UNDER_SIGN = TOP_LINE + SIGN_H + 6;
  * there begins under it, or ends before it.
  */
 export type CornerSizes = { readonly sign: number; readonly deck: number; readonly n: number; readonly off: number; readonly gap: number; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly foot: number };
-/** Each picture's width and all their heights, in `sign`. */
-export const SIGNS = { book: 1.1, scrap: 0.98, radio: 1.74, high: 1.24 } as const;
+/** The width of each and their heights, the map's and the wiki's `paper` and the radio's `high`, in `sign`. */
+export const SIGNS = { map: 1.13, wiki: 0.84, paper: 1.08, radio: 1.74, high: 1.24 } as const;
 export function cornerSizes(wide: number, phone: boolean): CornerSizes {
   const k = Math.min(1, Math.max(0.8, wide / 1665)), s = phone ? { sign: 24, deck: 40, n: 20, off: 4, gap: 0, h: 38 } : { sign: 38 * k, deck: 104 * k, n: 38 * k, off: 7, gap: 14 * k, h: 48 * k };
-  const w = s.deck + s.off + 0.84 * s.n + (phone ? 3 * PHONE.tap : 3 * s.gap + (SIGNS.book + SIGNS.scrap + SIGNS.radio) * s.sign), y = phone ? 0 : 8;
+  const w = s.deck + s.off + 0.84 * s.n + (phone ? 3 * PHONE.tap : 3 * s.gap + (SIGNS.map + SIGNS.wiki + SIGNS.radio) * s.sign), y = phone ? 0 : 8;
   return { ...s, w, y, x: wide - (phone ? 6 : marginOf(wide, false)) - w, foot: Math.round(y + s.h + (phone ? 2 : 4)) };
 }
 

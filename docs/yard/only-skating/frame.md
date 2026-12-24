@@ -61,7 +61,7 @@ RIDE ON, Skip, Leave, Walk on, Close, DROP IN AGAIN. One place to look, and the 
 
 **The corner** (2026-12-24; the owner: "You should always have a map button that you can pull up because sometimes when you're taking a card, you
 have to decide on the map"). `client/corner.tsx`. At the top right of every page of a run four signs stand, desk and phone, in one order and one place:
-deck, map, wiki, radio. The scrap with the question on it is the wiki, and says so under the pointer; it opens at the page on what is before her
+deck, a folded map, a zine with a question on its cover, the radio. The zine is the wiki, and says so under the pointer; it opens at the page on what is before her
 (her foe, the shop, the rest), its first page a step back. They are live over a scene and over an open drawer: the press that opened the map shuts it. D and M
 open and shut the deck and the map, each from the other's drawer too. On the map's own page its sign stands lit and M does nothing. The first lesson, the
 introduction and the end of a run have none. `cornerSizes` in `client/margins.ts` says how large they are and where what is under them begins; a foe who
@@ -72,7 +72,7 @@ her stop, the ways open next lit, the boss at the end, everything saying what it
 is as it was. A fight's kerb is higher up, so there the map brings the length of stone it ends on.
 
 **Things and signs** (the owner, 2026-12-23: icons of one make). What she owns is the thing itself, a picture of a model (`client/skin/kerbshots.ts`): nuts, board,
-her book for the map, a scrap with a question painted on it for the wiki, the radio. The two piles by her energy are stacks of
+the radio; the map and the wiki are paper, drawn (`client/corner.tsx`). The two piles by her energy are stacks of
 her cards, the count on the top one's strip (`client/pile.tsx`). They open as the deck does, by a press or by A and S, all three in the list
 the upgrades are read in (`client/card-drawers.tsx`); the one she draws from lies by kind and name there, for nobody knows its order. Whatever stands for a rule, with a number beside it, is a sign: one flat cut shape,
 no outline (`client/glyphs.tsx`). In one row stands one of the two makes.

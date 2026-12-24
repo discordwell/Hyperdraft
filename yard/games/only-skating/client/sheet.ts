@@ -130,8 +130,8 @@ const leaves = `
 /** The signs at the page's corner (corner.tsx): each lies on whatever the page has there, the one whose page is open is lit, and the first lesson's page has none. */
 const CORNER = '[data-region="corner"]';
 const corner = `
-${CORNER} :is(img, [data-board], [data-value-of]) { filter: drop-shadow(0 1px 1px var(--game-night)) drop-shadow(0 0 5px var(--game-night)); }
-${CORNER} [aria-pressed="true"] :is(img, [data-board]) { filter: drop-shadow(0 0 1px var(--game-bone)) drop-shadow(0 0 6px var(--game-bone)); }
+${CORNER} :is(img, button > svg, [data-board], [data-value-of]) { filter: drop-shadow(0 1px 1px var(--game-night)) drop-shadow(0 0 5px var(--game-night)); }
+${CORNER} [aria-pressed="true"] > :is(svg, [data-board]) { filter: drop-shadow(0 0 1px var(--game-bone)) drop-shadow(0 0 6px var(--game-bone)); }
 body:has([data-region="lesson"]) ${CORNER} { visibility: hidden; }
 `;
 /** The kerb (kerb.tsx, kerb-bar.tsx). The way on is the whole of its tail. */

@@ -106,6 +106,32 @@ function DeckSign(props: { readonly deck: SkateObs["run"]["deck"]; readonly owed
   );
 }
 
+const PAPER = "var(--game-bone)", FOLD = "color-mix(in srgb, var(--game-bone) 78%, var(--ink))", INKED = "var(--ink)";
+/** The map's sign: a sheet folded in three, a way drawn over it. */
+function FoldedMap(props: { readonly w: number; readonly h: number }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 46 44" width={props.w} height={props.h} style={{ flex: "none", overflow: "visible" }}>
+      <path d="M2 7L15 2.5 30 7 44 2 45 37 30 42.5 15.5 38 1 42Z" fill={PAPER} />
+      <path d="M15 2.5L15.5 38 1 42 2 7ZM30 7L44 2 45 37 30 42.5Z" fill={FOLD} fillOpacity={0.62} />
+      <path d="M7 33q3-9 9-9t8-7 10-5" fill="none" stroke={INKED} strokeWidth={2.3} strokeDasharray="3.5 3" />
+      <circle cx={37} cy={11.5} r={3.6} fill="none" stroke={INKED} strokeWidth={2.4} />
+      <circle cx={7} cy={34} r={2.7} fill={INKED} />
+    </svg>
+  );
+}
+/** The wiki's: a zine with a question on its cover. */
+function Zine(props: { readonly w: number; readonly h: number }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 34 44" width={props.w} height={props.h} style={{ flex: "none", overflow: "visible" }}>
+      <path d="M4 3L32.5 1.5 33 40 5 43Z" fill="color-mix(in srgb, var(--game-bone) 55%, var(--ink))" />
+      <path d="M1.5 2.5L30 1 30.5 40 2 42Z" fill={PAPER} />
+      <path d="M1.5 2.5L7 2.2 7.4 41.6 2 42Z" fill={INKED} />
+      <path d="M13.5 14.5q0-6 5.7-6t5.7 5.6q0 3.5-3.5 5.2-2.3 1.2-2.3 4v1.6" fill="none" stroke={INKED} strokeWidth={4} />
+      <circle cx={19.1} cy={31} r={2.6} fill={INKED} />
+    </svg>
+  );
+}
+
 /** The four signs (margins.ts `cornerSizes`). `isMap`: the page she is on is the map, and nothing lies over it. */
 export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
   const { model: m, send, isMap } = props, store = useStore() as unknown as Store<Shape>, o = pageObs(m), stands = cornerStands(m);
@@ -116,7 +142,7 @@ export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
     return () => removeEventListener("keydown", press, true);
   }, [store, isMap, stands]);
   if (o === null || !stands) return null;
-  const phone = props.box.form === "phone", s = cornerSizes(props.box.size.w, phone), n = o.run.deck.length, open = m.shell.drawer, high = s.sign * SIGNS.high;
+  const phone = props.box.form === "phone", s = cornerSizes(props.box.size.w, phone), n = o.run.deck.length, open = m.shell.drawer;
   const key = (of: string): string => (phone ? "" : ` Click it or press ${of}.`);
   const page = wikiPage(o);
   return (
@@ -126,7 +152,7 @@ export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
         <span data-value-of={VALUE.deck} style={{ ...STENCIL, ...room(2), fontSize: s.n }}>{n}</span>
       </Opens>
       <Opens control={CONTROL.map} label="Map" lit={isMap ? open !== DRAWER.deck : open === DRAWER.map} tip={{ title: "Map", line: isMap ? "You're on it." : `Every stop of the act and the roads between them.${key(KEYS.map)}` }} onClick={() => send({ kind: "drawer", open: mapPress(m, isMap) })}>
-        <KerbSign of="book" w={s.sign * SIGNS.book} h={high} />
+        <FoldedMap w={s.sign * SIGNS.map} h={s.sign * SIGNS.paper} />
       </Opens>
       <Opens
         control={CONTROL.wiki}
@@ -138,10 +164,10 @@ export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
           if (page !== null && pagesNow().ids.has(page)) openWiki(page);
         }}
       >
-        <KerbSign of="help" w={s.sign * SIGNS.scrap} h={high} />
+        <Zine w={s.sign * SIGNS.wiki} h={s.sign * SIGNS.paper} />
       </Opens>
       <SettingsButton style={bare(phone)}>
-        <KerbSign of="radio" w={phone ? 38 : s.sign * SIGNS.radio} h={high} />
+        <KerbSign of="radio" w={phone ? 38 : s.sign * SIGNS.radio} h={s.sign * SIGNS.high} />
       </SettingsButton>
     </div>
   );

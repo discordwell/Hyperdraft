@@ -27,7 +27,7 @@ export const kerbFalls = (k: { readonly y: number; readonly iron: number }, H: n
 /** The kerb's height on this page, which the page's own part ends over. */
 export const useKerbH = (): number => (useForm() === "phone" ? PHONE_KERB_H : KERB_H);
 
-const PIECE = { iron: "thing/kerb_iron", stone: "thing/kerb_stone", tail: "thing/kerb_tail", nuts: "thing/kerb_nuts", radio: "thing/kerb_radio", deck: "thing/kerb_deck", book: "thing/kerb_book", help: "thing/kerb_help" } as const;
+const PIECE = { iron: "thing/kerb_iron", stone: "thing/kerb_stone", tail: "thing/kerb_tail", nuts: "thing/kerb_nuts", radio: "thing/kerb_radio", deck: "thing/kerb_deck" } as const;
 /** Every piece, those a fight's kerb is made of first. */
 export const KERB_PIECES: readonly string[] = [PIECE.stone, PIECE.iron, PIECE.nuts, PIECE.deck, PIECE.book, PIECE.help, PIECE.radio, PIECE.tail];
 /** What the line is read on in a fight: the face of the iron under its lit edge, darker. */
@@ -84,7 +84,7 @@ export function Tail(props: { readonly children: ReactNode; readonly small?: tru
 }
 
 /** What stands for a thing of hers where the look has no picture of it. */
-const DRAWN = { nuts: { glyph: "gold" }, deck: { glyph: "deck" }, book: { glyph: "map" }, help: { letter: "?" }, radio: { letter: "≡" } } as const;
+const DRAWN = { nuts: { glyph: "gold" }, deck: { glyph: "deck" }, radio: { letter: "≡" } } as const;
 /** One of the things she owns, as a sign: what it is a picture of, `w` wide. */
 export function KerbSign(props: { readonly of: keyof typeof DRAWN; readonly w: number; readonly h: number; readonly style?: CSSProperties }) {
   const url = usePiece(props.of);
