@@ -263,6 +263,16 @@ def test_what_tramples_goes_through():
     assert capital(f)[1] == 30 - (CARDS["Bull Calf"].attack + 2 - CARDS["Hare"].health)
 
 
+def test_a_hurt_bull_calf_dies_when_the_debt_it_lived_on_is_paid_back():
+    """It stood there with no Health left until the next card was played (2026-12-24)."""
+    f = table([("Bull Calf", 2)], ["Lone Wolf"], cash=2)
+    attack(f, "Bull Calf", blocks={"Bull Calf": "Lone Wolf"})
+    assert f.health(at(f, "Bull Calf")) == 1
+    before = capital(f)[0]
+    do(f, "repay", "Bull Calf", 1)
+    assert at(f, "Bull Calf") is None and capital(f)[0] == before - 1, "it dies, and the Debt it still had falls due"
+
+
 def test_a_face_down_order_waits_for_the_other_seats_turn_and_is_not_named():
     f = table(["Fox"], hand=["Riptide"])
     do(f, "play", "Riptide")

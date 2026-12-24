@@ -8,7 +8,7 @@
   "{gold}": ["This mob can act now.", "the gold edge round a number", "the yellow frame round the sword"],
   "{red}": ["This is something you can strike.", "the red edge round a number", "a red frame while I aim"],
   "{blue}": ["This is one of yours you can choose.", "the blue edge round a number", "a blue frame while I aim"],
-  "{pick}": ["", "the pickaxe on a card", "the pickaxe", "the hammer sign"],
+  "{pick}": ["", "the pickaxe on a card", "the pickaxe on my mob", "the pickaxe", "the hammer sign"],
   "{bolt}": ["", "the lightning on a card", "the lightning", "the yellow flash"],
   "{bow}": ["", "the arrow with two heads", "the slanted arrow on a card", "the bow", "the yellow arrow on the skeleton card"],
   "{feather}": ["", "the feather on a card", "the feather", "the wing"],
