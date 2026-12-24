@@ -490,13 +490,13 @@ export function lineChips(v: LineView, o: SkateObs, wiped: Wiped = []): LineChip
     const def = held === undefined ? undefined : game.content.cards[held.card as keyof typeof game.content.cards];
     const does = def === undefined ? null : cardFxOf(def);
     const fx = countedFx(played, (does === null ? [] : wornFx(does.fx, c.stale ?? 1)[held!.tier > 0 ? 1 : 0]), !c.plain), says = fx.filter((x) => x.on !== "play").map((x) => clauseWords(x, false));
-    const closes = v.closing.next * fx.flatMap((x) => (x.on === "while" ? x.do : [])).reduce((n, d) => n + (d.act === "closingTimes" ? d.n : 0), 0);
+    const closes = fx.flatMap((x) => (x.on === "while" ? x.do : [])).reduce((n, d) => n + (d.act === "closingTimes" ? d.n : 0), 0);
     const off = Object.fromEntries(KINDS.flatMap((k) => {
       const n = Math.min(gone[k], c.put[k] ?? 0);
       gone[k] -= n;
       return n === 0 ? [] : [[k, n]];
     }));
-    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, off, ...(c.into === undefined ? {} : { into: c.into }), put: c.put, ...lies(smallCard(held)), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(closes === 0 ? {} : { closes }), ...(fx.some((x) => x.on === "ride") ? { rides: true as const } : {}), ...(c.stale === undefined ? {} : { stale: c.stale }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }), ...(goes?.uid === c.uid && !c.plain ? { loses: goes.loses } : {}), ...(wiped.includes(c.uid) && !v.cards.slice(i + 1).some((x) => x.uid === c.uid) ? { wiped: true as const } : {}) };
+    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, off, ...(c.into === undefined ? {} : { into: c.into }), put: c.put, ...lies(smallCard(held)), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(closes === 0 ? {} : { closes: { n: v.closing.next, by: closes } }), ...(fx.some((x) => x.on === "ride") ? { rides: true as const } : {}), ...(c.stale === undefined ? {} : { stale: c.stale }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }), ...(goes?.uid === c.uid && !c.plain ? { loses: goes.loses } : {}), ...(wiped.includes(c.uid) && !v.cards.slice(i + 1).some((x) => x.uid === c.uid) ? { wiped: true as const } : {}) };
   });
 }
 
@@ -515,7 +515,7 @@ export function laidChips(v: LineView, o: SkateObs, wiped: Wiped, then: Numbers[
   const now = lineChips(v, o, wiped), lights = (c: LineChip, was: LineChip): LineChip => ((round && c.rides === true) || splitOf(c).line > splitOf(was).line ? { ...c, lit: true } : c);
   if (then === null || then.cards === UNSURE) return round ? now.map((c) => lights(c, c)) : now;
   const known = then.cards.flatMap((c) => (c === UNSURE ? [] : [c])), bar = KINDS.some((k) => then.bar[k] === UNSURE) ? v.bar : (then.bar as Bar);
-  const chips = lineChips({ ...v, cards: known, bar }, o), laid: LineChip[] = [];
+  const chips = lineChips({ ...v, cards: known, bar, closing: { ...v.closing, next: then.closing === UNSURE ? v.closing.next : then.closing } }, o), laid: LineChip[] = [];
   let next = 0;
   for (const c of now) laid.push(chips[next]?.uid === c.uid ? lights(chips[next++]!, c) : { ...c, goes: true });
   const unknown = then.cards.length - known.length;

@@ -83,8 +83,8 @@ export type LineChip = {
   readonly rides?: true;
   /** The card she looks at does something with it: it counts for more by that card, or its Ride happens. */
   readonly lit?: true;
-  /** What it adds to the multiplier of the next closing-in hit, and that hit. */
-  readonly closes?: number;
+  /** It adds the next closing-in hit to the multiplier: that hit, and how many times over. */
+  readonly closes?: { readonly n: number; readonly by: number };
   /** What the line as it stands costs her of it for good, were it landed. */
   readonly loses?: { readonly mark: SpotMark; readonly says: string };
 };
@@ -193,7 +193,7 @@ export function Stuck(props: { readonly card: LineChip; readonly room?: number }
         {beside && put}
         {adds.map(({ text, ink }) => <span key={ink} style={{ color: ink, whiteSpace: "nowrap" }}>{text}</span>)}
       </span>
-      {t.closes !== undefined && t.loses === undefined && <span style={{ position: "absolute", top: 1, right: CARD.w - room + 1 }}><ClosingHit n={t.closes} h={17} /></span>}
+      {t.closes !== undefined && t.loses === undefined && <span style={{ position: "absolute", top: 1, right: CARD.w - room + 1 }}><ClosingHit n={t.closes.n} by={t.closes.by} h={17} /></span>}
       {t.loses !== undefined && (
         <span data-loses={t.loses.mark.does} style={{ position: "absolute", top: 0, right: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "1px 3px", borderBottomLeftRadius: 3, background: "var(--paper)", color: WORSE_ON_PAPER, fontSize: 13 }}>
           <Glyph name={markGlyph(t.loses.mark)} size={13} />

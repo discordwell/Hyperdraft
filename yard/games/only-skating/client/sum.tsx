@@ -110,9 +110,10 @@ function Giver(props: { readonly by: Gives; readonly size: number }) {
 }
 
 /** The hit they close in with, where it is on her side for once: the number and the burst it has where riding on is priced (cost.tsx), so that they are one number. */
-export const ClosingHit = (props: { readonly n: number; readonly h: number }) => (
-  <span data-closing-adds={props.n} style={{ ...unit(1), display: "inline-flex" }}>
+export const ClosingHit = (props: { readonly n: number; readonly h: number; /** How many times over it is added, said where that is more than once. */ readonly by?: number }) => (
+  <span data-closing-adds={props.n} style={{ ...unit(1), display: "inline-flex", alignItems: "center" }}>
     <Splash w={props.h * (props.n > 99 ? 1.5 : 38 / 34)} h={props.h} f={props.h * (25 / 34)} star={1}>{figure(props.n)}</Splash>
+    {(props.by ?? 1) > 1 && <span style={{ fontSize: props.h * 0.62, color: "var(--game-spin)", textShadow: "0 0 3px var(--ink), 0 0 3px var(--ink)" }}>×{props.by}</span>}
   </span>
 );
 
@@ -177,7 +178,7 @@ export function SumParts(props: { readonly parts: readonly TimesPart[]; readonly
       ) : (
         <span key={p.what} style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.2) }}>
           <Glyph name={PART_GLYPH[p.what as keyof typeof PART_GLYPH]} size={size} />
-          {p.what === "closing" ? <ClosingHit n={p.n} h={size * 1.5} /> : <span>{figure(p.n)}</span>}
+          {p.what === "closing" ? <ClosingHit n={p.n} h={size * 1.5} {...(p.n > 0 ? { by: p.adds / p.n } : {})} /> : <span>{figure(p.n)}</span>}
           {adds(p.adds, was?.rest.find((x) => x.what === p.what)?.adds)}
         </span>
       ))}
