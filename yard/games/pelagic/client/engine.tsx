@@ -490,10 +490,11 @@ export const engine: Engine<Shape> = {
    * Regression (harness's check of runs carried over, 2026-12-23): a turn half planned came back with every follower at home.
    */
   migrateSave: (state) => {
-    const { inner: was, draft, undoable } = state as PgState;
+    const { inner: was, draft, undoable, spending } = state as PgState;
     const inner = continueRetired(game, was);
+    const on = inner === null ? null : redraft(draft, inner);
     // UNDO's steps are carried over too (the shell's game.ts), so what they took can still be put back (loops/carried.ts, 2026-12-24).
-    return inner === null ? null : { ...held(inner), draft: redraft(draft, inner), ...(undoable === undefined ? {} : { undoable }) };
+    return inner === null ? null : { ...held(inner), draft: on, ...(spending && on !== null ? { spending, draft: { ...on, spend: draft!.spend } } : {}), ...(undoable === undefined ? {} : { undoable }) };
   },
   variants: VARIANTS,
   newRun: (setup, profile) => held(newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) })),

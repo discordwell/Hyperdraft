@@ -487,7 +487,7 @@ function brisinga({ body, moves }: Rig) {
       rest: arm, long, root: 16, end: 12, broad: 1.7, beads: rows,
       line: () => Array.from({ length: 12 }, (_, k) => lie.at(long * k / 11)),
       draw(skin, beads) {
-        skin.tube(coral, straight(long, u => 4.7 * (1 - u) ** .6 + 1.2 - (u === 1 ? 1 : 0), 46), 0, blend(coral, spine, .5), 1)
+        skin.tube(coral, straight(long, u => 4.7 * (1 - u) ** .6 + 1.2 - (u === 1 ? 1 : 0)), 0, blend(coral, spine, .5), 1)
         for (const s of rows) for (const way of [1, -1]) {
           const l = 3 + 6 * sin(PI * min(1, .15 + s / long))
           beads.tube(spine, [[-s + 3, way * 2, 0, 1.6], [-s - 3, way * (3 + l), 1, .1]], 0, undefined, 2)
@@ -634,7 +634,7 @@ function phantomJelly({ body, moves }: Rig) {
         draw(skin) {
           skin.tube(blend(dome, light, .16), straight(long, u => max(.1, rim(u) - 1.6), 46, () => 1.9), 0, undefined, 1)
           for (const s of [1, -1]) skin.tube(light, straight(long, () => 1.95, 46, () => 2.3).map(([x, , z, r], k): Knot => [x, s * max(0, rim(k / 46) - 1.4), z + .8, r, 2.3]), 0, undefined, 1)
-          skin.tube(blend(dome, light, .5), straight(long, u => 1.5 * end(u), 46).map(([x, y, , r]): Knot => [x, y, 1.6, r, 1]), 0, undefined, 1)
+          skin.tube(blend(dome, light, .5), straight(long, u => 1.5 * end(u)).map(([x, y, , r]): Knot => [x, y, 1.6, r, 1]), 0, undefined, 1)
         },
       })
     }

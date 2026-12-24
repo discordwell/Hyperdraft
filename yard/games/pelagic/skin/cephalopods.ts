@@ -2,7 +2,7 @@ import * as T from 'three'
 import { hers, p } from './palette.ts'
 import { CUPS, eye, type Cup, type Joint, type Knot, type V } from './sculpt.ts'
 import type { Rig, Spent } from './poses.ts'
-import { blunt, drawnOut, straight, strikesWith } from './reach.ts'
+import { blunt, drawnOut, straight, strikesWith, studs } from './reach.ts'
 
 /** An arm of Maren's: its skin, its pale side and the two rows of cups along that. */
 export function suckers(j: Joint, path: Knot[], spacing: number, side: 1 | -1) {
@@ -202,24 +202,22 @@ export const ARMS = 8
  */
 function reaching(j: Joint, looks: Joint, r: number, moves: Rig['moves']) {
   // Each is one skin: a stalk that thins as it is drawn out, and a club that keeps its shape, with its cups in two rows.
-  const LONG = 100, CLUB = 52, ALL = LONG + 38, pad = Array.from({ length: 12 }, (_, i) => ALL - 8 - i * 3.4), few = Array.from({ length: 6 }, (_, i) => 26 + i * 10)
-  const drawn = { long: ALL, root: 26, end: CLUB, beads: [...pad, ...few] }
+  const LONG = 100, CLUB = 52, ALL = LONG + 38, pad = Array.from({ length: 10 }, (_, i) => ALL - 8 - i * 4)
+  const drawn = { long: ALL, root: 26, end: CLUB, beads: pad }
   const girth = (u: number) => {
     const s = u * ALL + 4, q = (s - (ALL - CLUB)) / CLUB, soft = T.MathUtils.smoothstep
     return T.MathUtils.lerp(5.6, 2.8, soft(s, 0, ALL - CLUB)) * (1 - soft(q, .3, .8)) + 5.7 * soft(q, 0, .5) * (1 - soft(q, .5, 1) ** 1.6 * .96)
   }
-  const draw = (skin: Joint, beads: Joint) => {
-    skin.tube(p.pearl, straight(ALL, girth, 40, u => girth(u) * .84), 0, p.opal, 1)
-    pad.forEach((s, i) => { for (const row of [-1, 1]) { const g = girth(s / ALL); beads.oval(i === 7 && row > 0 ? p.red : '#d998b1', -s + row * .8, row * g * .37, g * .7, Math.min(1.7, g * .34), Math.min(1.5, g * .3), g * .24, 0, 2) } })
-    for (const s of few) beads.oval('#d998b1', -s, -1.2, girth(s / ALL) * .78, 1.3, 1.15, .9, 0, 2)
+  const draw = (skin: Joint, beads: Joint, rows = 30) => {
+    skin.tube(p.pearl, straight(ALL, girth, rows, u => girth(u) * .84), 0, p.opal, 1)
+    studs(beads, pad, s => girth(s / ALL), '#d998b1', p.rose)
   }
   const arms = Array.from({ length: ARMS }, (_, i) => {
     const side = i % 2 ? 1 : -1, k = Math.floor(i / 2)
     const lead = j.joint(13 - k * 1.5, side * (8 - k * 2.2), 9 + k * 2)
     lead.name = 'arm' + i
     const skin = lead.joint(), beads = lead.joint()
-    skin.smooth = beads.smooth = true
-    draw(skin, beads)
+    draw(skin, beads, 20)
     const lay = drawnOut(skin, beads, drawn), end = lead.joint()
     const line: T.Vector3[] = Array.from({ length: 25 }, () => new T.Vector3())
     /** So long, and its club turned so far from its stalk, softly. */
@@ -319,16 +317,16 @@ export function squid({ body: j, moves }: Rig, kind: Squid, fighting = false) {
     ], 0, p.pink)
     // Whoever has no long arms strikes with the one that is nearest to us; the frozen one has hooks on it.
     if (!chief && i === 0) {
-      const long = 78, thick = heavy ? 3.7 : 2.3, cups = Array.from({ length: 15 }, (_, k) => 13 + k * 4.2), girth = (u: number) => thick * (1 - .72 * u) * blunt(u)
+      const long = 78, thick = heavy ? 3.7 : 2.3, cups = Array.from({ length: 13 }, (_, k) => 13 + k * 4.8), girth = (u: number) => thick * (1 - .72 * u) * blunt(u)
       strikesWith(j, {
         rest: arm, long, root: 18, end: 14, broad: heavy ? 1.5 : 1.8, beads: cups,
         line: () => [[0, 0, 0], [9, 0, 6], [len * .4, -1, 7.4], [len * .77, -3, 8], [len, -5, 8], [len + 3, -4, 7]],
         draw(skin, beads) {
-          skin.tube(p.opal, straight(long, girth, 46), 0, p.pink, 1)
-          for (const s of cups) {
+          skin.tube(p.opal, straight(long, girth), 0, p.pink, 1)
+          if (!frozen) studs(beads, cups, s => girth(s / long), p.rose, p.plum)
+          else for (const s of cups) {
             const q = girth(s / long)
-            if (frozen) beads.tube('#4a4468', [[-s + 1, -q * .5, q * .7, q * .4], [-s - 1, -q * 1.25, q * .8, q * .34], [-s - 3.4, -q * 1.5, q * .8, .05]], 0, undefined, 2)
-            else beads.oval(p.rose, -s, -q * .4, q * .72, Math.min(1.7, q * .5), Math.min(1.7, q * .46), q * .3, 0, 2)
+            beads.tube('#4a4468', [[-s + 1, -q * .5, q * .7, q * .4], [-s - 1, -q * 1.25, q * .8, q * .34], [-s - 3.4, -q * 1.5, q * .8, .05]], 0, undefined, 2)
           }
         },
       })

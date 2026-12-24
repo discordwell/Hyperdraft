@@ -18,7 +18,7 @@ import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { KEY, mechOf, readKey } from "../shape.tsx";
 import { NO_DRAFT, ahead } from "../turn.tsx";
 import { inkKey } from "../play.ts";
-import { busyTurn, fallView } from "./held.ts";
+import { busyTurn, fallView, overLimit } from "./held.ts";
 
 const now = expectOf({ ns: "pelagic", engine } as never);
 const busy = busyTurn(engine);
@@ -140,5 +140,21 @@ describe("a run an earlier build saved", () => {
     expect(s.undoDepth()).toBe(3);
     while (s.undoDepth() > 0) s.undo();
     expect(hp(s)).toBe(w.state.run.hp);
+  });
+
+  it("stands in the spend step as it was left, with the card named and the way back", () => {
+    // Regression (2026-12-24): the step was shut as the save was carried over, so the keys after it led nowhere and there was nothing to undo.
+    const over = overLimit(engine, busy), base: PgState = { ...over, inner: { ...over.inner, contentHash: "an-earlier-build" } };
+    const init = { runlog: null, client: null, kept: () => null, at: () => null }, store = memoryStore();
+    const before = new Session<Shape>(client, base, { ...init, store, by: "earlier", mode: "run", profile: engine.profiles.fresh, fights: null });
+    expect(before.act(KEY.spendOpen)).toMatchObject({ ok: true });
+    const card = before.legal().map((l) => l.key).find((k) => readKey(k)?.t === "spend")!;
+    expect(before.act(card)).toMatchObject({ ok: true });
+    const o = openEnvelope<Shape>(store.getItem("yard.pelagic.save"), now);
+    if (o.kind !== "ok") throw new Error("the save was refused");
+    const s = Session.resume(client, o.envelope, { ...init, store: memoryStore(), by: "this-build" });
+    expect(s.obs().turn!.spend).toEqual(before.obs().turn!.spend);
+    expect(s.undoDepth()).toBe(before.undoDepth());
+    expect(s.undoDepth()).toBeGreaterThan(0);
   });
 });

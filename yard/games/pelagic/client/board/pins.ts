@@ -152,6 +152,24 @@ export function tagOf(b: Pick<Board, "hunter" | "lanes">, m: Measure, w: LaneWay
   return { x: at.x, y: at.y, fade: now !== null && (now.done || now.came >= now.stop) ? 0 : 1 };
 }
 
+/**
+ * The numbers of the next turn's strikes. One of the kin that is not here yet comes in from the edge behind the hunter's
+ * life and its words: its number stands in the hunter's own column, before them. Regression (the lead, 2026-12-24): a "2"
+ * stood on "HIS PACK BITES WHOEVER BLED".
+ */
+export function nextTags(b: Pick<Board, "hunter" | "next">, here: ReadonlySet<number>, m: Measure, ways: readonly LaneWay[]): ReadonlyMap<LaneWay, Pin> {
+  const from = { hunter: b.hunter, lanes: b.next };
+  const own = ways.filter((w) => byHunter(w.lane.ref)).map((w) => tagOf(from, m, w).x);
+  const before = Math.min(m.hunterBar.x - 200, ...own);
+  return new Map(ways.map((w) => {
+    const pin = tagOf(from, m, w);
+    if (byHunter(w.lane.ref) || here.has(w.lane.foe)) return [w, pin];
+    let s = 0;
+    while (s < w.way.len && along(w.way, s).x > before) s += 8;
+    return [w, { ...pin, ...along(w.way, s) }];
+  }));
+}
+
 /** What the marks beside a strike's number are, the Dazzle that lies on it first. */
 const FLAG: Readonly<Record<string, GlyphName>> = { through: "through", beckon: "beckon", gape: "gape", sword: "sword" };
 export const marksOf = (lane: LaneWay["lane"]): readonly GlyphName[] => [...(lane.lit ? ["dazzled" as const] : []), ...lane.flags.flatMap((f) => FLAG[f.split(":")[0]!] ?? [])];
