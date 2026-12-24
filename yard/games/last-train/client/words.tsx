@@ -92,7 +92,11 @@ export const fellsLine = (fells: readonly string[]): string =>
 
 // ---- the tutorial's lesson --------------------------------------------------------------------------------------------
 
-/** What each step of the lesson says beside its thing: one thing, in ten words at most. `rides`: a carriage activates as the turn ends. */
+/**
+ * What each step of the lesson says beside its thing: one thing, in ten words or so. `rides`: a carriage activates as the
+ * turn ends. Regression (a stranger's look, 2026-12-24): of Wide open it said "twice now, twice next turn, then burns up" and
+ * not what does, and was taken to cost her the train for good: it says what activates, and that the cards come back.
+ */
 export function lessonLine(step: Step, kind: InputKind, rides: boolean): string {
   const drag = kind === "touch" ? "Slide" : "Drag";
   switch (step) {
@@ -108,7 +112,7 @@ export function lessonLine(step: Step, kind: InputKind, rides: boolean): string 
       // Its price stands on the notch.
       return "HIGHBALL: your train activates once more.";
     case "wide":
-      return "WIDE OPEN: twice now, twice next turn, then burns up.";
+      return "WIDE OPEN: your train activates twice now, twice next turn. Then it burns up, and its cards come back.";
   }
 }
 /** What the turn just ended was ended without, beside AGAIN. */

@@ -58,6 +58,7 @@ describe("the title, wherever it is drawn", () => {
           expect(inside(line, box) && l.line.y >= l.logo.y + l.logo.h - 1, where).toBe(true);
           const last = l.boards.at(-1)!.car;
           expect(last.x + last.w, where).toBeLessThanOrEqual(box.w + 0.5);
+          expect(inside(l.pictures.daisy, box), `Daisy at ${where}`).toBe(true);
           // The first of them is the largest, and the letters of each keep to its panel.
           expect(l.boards.every((b) => b.room.h <= l.boards[0]!.room.h), where).toBe(true);
           for (const b of l.boards) expect(EMS[b.id] * b.px, `${b.id} at ${where}`).toBeLessThan((b.car.w * (MENU_CAR.panel[2] - MENU_CAR.panel[0])) / MENU_CAR.w);
