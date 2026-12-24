@@ -74,7 +74,6 @@ import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
 import { CHALK, PALETTE, useRead } from "./skin.tsx";
 import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
-import { aheadLine } from "./cage.tsx";
 import { Fight, Held, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import { DeckStep, useDeckSays } from "./bag.tsx";
@@ -183,7 +182,6 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
   const deck = useDeckSays(useDeckNow(props.model, o));
   const hp = props.model.view?.hp ?? o.run.hp;
   const block = o.block ?? [];
-  const ahead = aheadNow(o);
   return (
     <Finder
       o={o}
@@ -200,7 +198,6 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
           <CellsItem block={block} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
           <BehindItem o={o} />
           <OwedItem o={o} />
-          <AheadItem o={o} />
         </>
       }
     />
@@ -234,15 +231,6 @@ export function owedNow(o: BeastObs): { readonly n: number; readonly line: strin
   const lost = owed.length === 1 ? "A dare was lost as the room cleared." : "Dares were lost as the room cleared.";
   if (!mat) return { n, line: `${lost} You take ${n} at the start of your next fight's first turn.` };
   return { n, line: n === 0 ? `${lost} The Stunt Mat takes it at the start of your next fight.` : `${lost} At the start of your next fight, the Stunt Mat takes the first, and you take ${n}.` };
-}
-
-/** The bars won dares put up as the next fight starts, in the bar between fights beside a forfeit owed (the cards round, 2026-12-22); none with no fight to come. */
-export const aheadNow = (o: BeastObs): number => (moreAhead(gameAt(o), o) ? (o.ahead ?? 0) : 0);
-
-export function AheadItem(props: { readonly o: BeastObs }) {
-  const n = aheadNow(props.o);
-  if (n === 0) return null;
-  return <BarItem glyph="bars" n={`+${n}`} valueOf={undefined} label={`${n} bars for your next fight`} tip={{ title: `${n} bars for your next fight`, line: aheadLine(n) }} />;
 }
 
 /** A page's body: in its window, its parts in a column. */
@@ -766,10 +754,9 @@ export function paidLine(p: Paid): string {
   if (p.rungs === true) return cageLine("paidRungs", p.pay)!;
   const fullest = [...p.cells].sort((a, b) => b.heads - a.heads || b.pays - a.pays)[0];
   const each = fullest === undefined ? "" : `: a cell of ${fullest.heads} pays ${fullest.pays}`;
-  const why = p.mixed ? ", and once more for each class past its first" : "";
   const t = p.tier;
   const tier = t === undefined ? "" : t.lo === t.hi ? ` A ${TIER_SAID[t.of].said} pays ${t.n} more.` : ` A ${TIER_SAID[t.of].said} pays ${t.lo} to ${t.hi} more, and this one paid ${t.n}.`;
-  return `A cell pays the square of how many are in it${why}${each}.${tier}`;
+  return `A cell pays the square of how many are in it${each}.${tier}`;
 }
 
 /** How large what a fight paid in all is drawn, with its glyph: the first number the page is read for (end-screen.tsx). */

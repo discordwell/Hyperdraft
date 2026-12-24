@@ -19,17 +19,13 @@ import { famOf } from "./index.ts";
 
 /** The family's fight state (`CageState.fam.clean`), plain JSON. */
 export type CleanState = {
-  /** The Make Some Noise! down this fight whose extra makes no panic. */
-  soft: number;
   /** The things that push half as hard this turn, each once however many cards say so. */
   halved: number[];
   /** Cut to Black down this turn: the bars each thing that stops puts up, every copy's added, and the things that have stopped. */
   edge?: { bars: number; stopped: number[] };
-  /** The bars each thing the card being played runs in puts up (Bump in the Night). */
-  byRun?: number;
 };
 
-const fresh = (): CleanState => ({ soft: 0, halved: [] });
+const fresh = (): CleanState => ({ halved: [] });
 
 /** The family's state, made where the fight has none: for an act that writes it. */
 const mine = (s: CageState): CleanState => famOf(s, "clean");
@@ -70,12 +66,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
   switch (ev) {
     case "stopAtNerve":
     case "passOver":
-      return;
     case "softNoise":
-      if (says(port.card(), "amp" as PoolCardEv)) mine(s).soft += 1;
-      return;
-    case "barsByRun":
-      mine(s).byRun = n;
       return;
     case "barsByClean":
       if (s.inCage.length === 0) kit.idle("emptyCage");
@@ -138,29 +129,18 @@ const at: Points = {
     if (st === undefined) return;
     st.halved = [];
     delete st.edge;
-    delete st.byRun;
   },
-  room: ({ s, card, th, room }) => {
+  room: ({ s, card, th, room, noise }) => {
     if (peek(s)?.edge !== undefined) return Math.min(room, th.left - 1);
-    return says(card, "stopAtNerve") || says(card, "passOver") ? Math.min(room, th.left) : room;
+    // 2026-12-24: a card that sends its spare Fright on still makes its noise, which lands on its own target too.
+    return says(card, "stopAtNerve") || (noise !== true && says(card, "passOver")) ? Math.min(room, th.left) : room;
   },
   frightened: (p) => {
     // A thing that sends such Fright on by a rule of its own (the Office Chair) does it first, and nothing is left for the card.
     if (p.over > 0 && says(p.port.card(), "passOver") && !p.kit.sendsOn(p.th.uid, p.over, p.by ?? [])) passOn(p);
     stop(p);
   },
-  noisePanic: ({ s, card, big, rough }) => {
-    const soft = peek(s)?.soft ?? 0;
-    if (says(card, "softNoise") && !says(card, "amp" as PoolCardEv)) return 0;
-    // Louder!'s counts are beside Make Some Noise!'s (rules.ts `noise`), and are as rough as the card's own.
-    const times = 1 + s.powers.amp + s.louder;
-    return big && soft > 0 ? (rough * (times - soft)) / times : rough;
-  },
-  ran: ({ s, kit }) => kit.addBars(peek(s)?.byRun ?? 0),
-  played: ({ s }) => {
-    const st = peek(s);
-    if (st !== undefined) delete st.byRun;
-  },
+  noisePanic: ({ card, rough }) => (says(card, "softNoise") ? 0 : rough),
   // The one place a push is halved, so once at most: There, There's half, or a thing's in there with it (cage/foes `halves`).
   push: ({ s, th, halved, push }) => (halved || halvedNow(s, th.uid) ? Math.floor(push / 2) : push),
 };
@@ -169,7 +149,7 @@ const at: Points = {
 
 const barsNoun = (k: number): string => (k === 1 ? "bar" : "bars");
 
-/** A word's clause on a card, lower case. `stopAtNerve` is said with the Fright before it, and `softNoise` with Make Some Noise!'s rule (words.ts `cageCardText`). */
+/** A word's clause on a card, lower case. `stopAtNerve` is said with the Fright before it (words.ts `cageCardText`). */
 function text(ev: PoolCardEv, k: number, q: Quantity, said: Said): string {
   switch (ev) {
     case "stopAtNerve":
@@ -178,8 +158,6 @@ function text(ev: PoolCardEv, k: number, q: Quantity, said: Said): string {
       return "spare Fright hits another thing";
     case "softNoise":
       return "its noise is never more than a thing needs";
-    case "barsByRun":
-      return `put up ${q(barsNoun)} for each that runs in`;
     case "barsByClean":
       return `put up ${q(barsNoun)} for each calm thing in the cage`;
     case "blockByCalm":
@@ -235,8 +213,6 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // The panic a loud card puts on a thing in the cage.
     case "softNoise":
       return BAR * k.nerve * k.caged * 0.5;
-    case "barsByRun":
-      return bars(n * f.loose * f.runs);
     case "barsByClean":
       return bars(n * k.caged * f.clean);
     // Block is a point of health up to the hits a turn brings (value.ts `opWorth`); Duck takes half the panic.

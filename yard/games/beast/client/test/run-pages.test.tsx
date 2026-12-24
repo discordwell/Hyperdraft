@@ -63,7 +63,6 @@ import { faceOf } from "../table.tsx";
 import { nowOf } from "../study.tsx";
 import { thingName, trayName } from "../trays.tsx";
 import {
-  aheadNow,
   OPEN_TAKE_OUT,
   OWN_SHELF,
   RESTED_WORDS,
@@ -1038,16 +1037,6 @@ describe("the pages between fights", () => {
     expect(owedNow(owes([7], [trophyId("stunt_mat") as string]))?.n).toBe(0);
     expect(owedNow(owes([7, 9], [trophyId("stunt_mat") as string]))?.n).toBe(9);
     expect(owedNow({ ...owes([7]), screen: { view: "over", result: "won", ending: [] } } as never)).toBeNull();
-  });
-
-  // The cards round, 2026-12-22: Last to Leave's better face leaves bars for the next fight.
-  it("shows the bars a won dare left for the next fight beside it, and none where none wait or no fight comes", () => {
-    const board = PAGES.get("board")!;
-    const waiting = JSON.parse(JSON.stringify(board)) as GameState & { run: { mech?: Record<string, unknown> } };
-    waiting.run.mech = { ...(waiting.run.mech ?? {}), [DARE]: { owed: [], ahead: 14 } };
-    expect(renderPage(waiting)).toContain('aria-label="14 bars for your next fight"');
-    expect(renderPage(board)).not.toContain("bars for your next fight");
-    expect(aheadNow({ ...obsOf(board), ahead: 14, screen: { view: "over", result: "won", ending: [] } } as never)).toBe(0);
   });
 
   // 2026-12-23, the coordinator: "NO LINE BEFORE OR AFTER A FIGHT."

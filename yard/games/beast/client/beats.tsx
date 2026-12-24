@@ -973,7 +973,6 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   spareKey: () => [],
   // The till, once the win is heard (`PAYS`).
   paid: (_e, cue) => (wonRun(cue) ? [] : [{ beat: "sound", sound: "cash.register", after: PAYS.till }]),
-  paidMixed: (_e, cue) => (wonRun(cue) ? [] : [{ beat: "sound", sound: "cash.double", after: PAYS.till }]),
   paidRungs: (_e, cue) => (wonRun(cue) ? [] : [{ beat: "sound", sound: "cash.register", after: PAYS.till }]),
   idle: () => [],
 };
