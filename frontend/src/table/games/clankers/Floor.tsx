@@ -6,13 +6,13 @@ import { say } from '../../audio';
 import type { Who } from '../../types';
 import { cutOf, hangOf } from './art';
 import { clockOf, lossOf, styleOf, type SetsOut } from './beat';
-import { Does, Hangs, doingOf, type Ahead } from './does';
+import { Does, DoesAgain, Hangs, doingOf, type Ahead } from './does';
 import { fades } from './fades';
 import type { Foreseen } from './foresee';
 import type { Struck } from './Board';
 import { across, grownFor, inPack, sizeOf, type Hall, type Lying, type Meets, type Spot, type Way } from './layout';
 import { Cutout, Duo, Machine, Pips, Tags, Worn, partsOf, useHandled, usePart, useStands } from './Machine';
-import { Crate, Digits, Live, Lock, Papers, Sign, says } from './signs';
+import { Crate, Digits, Live, Lock, Papers, Price, Sign, says } from './signs';
 import { flings, inFront, isShot, moves, recoil, revs, settles, strike, thrown, walks } from './strike';
 import SAID from './said.json';
 import { bulkOf, isDead, isPart, shopOf, type Card, type Clankers, type Robot } from './types';
@@ -325,7 +325,11 @@ export function Programs({ who, board, hall, taken }: { who: Who; board: Clanker
     return (
       <div className="clk-line" style={{ top: hall.girder * s }}>
         {chosen.map((id) => (
-          <Thing key={id} id={id} className="clk-pinned" style={{ width: (phone ? 74 : 132) * s, height: (phone ? 82 : 142) * s }}><Photo card={board.cards[id]} /></Thing>
+          <Thing key={id} id={id} className="clk-pinned" style={{ width: (phone ? 74 : 132) * s, height: (phone ? 82 : 142) * s, fontSize: (phone ? 13 : 21) * s }}>
+            <Photo card={board.cards[id]} />
+            {board.cards[id].cost_again !== undefined && <Price n={board.cards[id].cost_again!} />}
+            <DoesAgain card={board.cards[id]} />
+          </Thing>
         ))}
       </div>
     );

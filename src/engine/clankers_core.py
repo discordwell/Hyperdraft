@@ -472,7 +472,8 @@ def fire(s: State, i: int, moment: str, **more: Any) -> None:
     ``wins`` (the robot it fought broke and it stands). To the card itself: ``build``, ``weld``, ``set up``,
     ``comes_off``, ``run``. Read, not told: ``power``, ``aura``, ``price``, ``prices``, ``their_prices``, ``mounts``,
     ``shuts``, ``dodges``, ``always_blocks``, ``cuts``, ``ignores_first``, ``takes_parts``, ``keeps_parts``, ``melts``,
-    ``doubles``, ``twice``, ``cap``, ``guards``."""
+    ``doubles``, ``twice``, ``cap``, ``guards``, ``number`` (so many programs run this turn, itself with them -> how large
+    what this one does is)."""
     for c, r, p in sources(s, i):
         fn = c.on.get(moment)
         if fn:

@@ -3,7 +3,7 @@ import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { beat } from './beat';
 import { Board } from './Board';
-import { aheadOf, drawn, signed, standsOf, uses } from './does';
+import { againOf, aheadOf, drawn, signed, standsOf, uses } from './does';
 import { Ending, paintAhead } from './Ending';
 import { Face, Rows } from './Face';
 import { foresee } from './foresee';
@@ -64,7 +64,7 @@ function nowOf(card: Card, id: string, board: Clankers): string | undefined {
   if (card.kind !== 'program') return undefined;
   for (const [who, whose] of [['you', 'you have'], ['foe', 'they have']] as const) {
     const { programs_run: run } = board[who];
-    if (run.includes(id)) return run.length > 1 ? `One of ${run.length} programs ${whose} run.` : `The one program ${whose} run.`;
+    if (run.includes(id)) return [run.length > 1 ? `One of ${run.length} programs ${whose} run.` : `The one program ${whose} run.`, againOf(card)].filter(Boolean).join(' ');
   }
   return undefined;
 }
@@ -112,6 +112,7 @@ export default defineGame<Clankers>({
   turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${board.turn}`),
   endMove: (moves) => ['fight', 'hold', 'keep', 'end'].flatMap((kind) => moves.filter((m) => m.kind === kind))[0] ?? moves.find((m) => m.kind === 'pick' && m.source === null && !m.targets.length),
   pickWord: () => 'This one',
+  atOnce: (move, _board, touch) => move.kind === 'pick' && !touch && !move.chance, // the pointer has shown what it does, and Undo takes it back
   gathers: { kind: 'back under', word: (n) => `Put back ${n}` },
   endWord: (move, board) => ({
     fight: 'Attack', keep: 'Keep these', end: 'End turn', hold: board.attack?.lanes.some((l) => l.blocker) ? 'Fight it out' : 'Let them through', pick: 'Nothing',

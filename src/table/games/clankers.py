@@ -22,7 +22,7 @@ from src.table.sides import across
 UNSAID = frozenset({
     "cost_on", "cost_alone", "turns_begun", "this_turn", "library", "workshop_if_they_all_strike_back", "called", "on", "layer", "outermost",
     "mounts", "parts", "chassis_power", "chassis_body", "chassis_full_body", "power_from_others", "power_this_turn_only", "may_attack",
-    "why_it_may_not_attack", "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid"})
+    "why_it_may_not_attack", "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid", "cost_again", "number_now"})
 #: Who plays a guest's line on for both sides, and who does once the floors are crowded. Without looking for a win when the
 #: workshop is nearly in reach they overlooked four of nine, and a line read "WINS 100%" before the turn that lost the match.
 PLAYER, IN_A_CROWD = replace(QUICKER, sure=600, near=8.0), replace(QUICKEST, sure=600, near=8.0)
@@ -143,8 +143,11 @@ class Clankers(TableGame):
             cards[core] = {"name": x.core.name, "kind": C.CORE, **worded(x.core.text, i), "art": picture(x.core.name)}
             for m in x.machines:
                 cards[m.id] = printed(m.card, i) | ({"can_do": acts(m.card, None, m, i)} if m.card.acts else {})
+            again = next((a for c, *_ in C.sources(s, i) for a in c.acts if a.price), None) if i == s.active else None
             for p in x.spent:
-                cards[p] = printed(s.names[p], i)
+                cards[p] = printed(c := s.names[p], i)
+                if again:  # somebody can run it once more: what that costs, and how large what it does is by now
+                    cards[p] |= {"cost_again": again.price(s, i, p)} | ({"number_now": c.on["number"](x.programs + 1)} if "number" in c.on else {})
             own_turns = (s.turn + (1 if i == 0 else 0)) // 2
             coming = s.turn + 1 if s.active != i else s.turn + 2
             return {

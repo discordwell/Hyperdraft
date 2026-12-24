@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { causeOf } from '../../Log';
 import { aboutOf } from '../../module';
-import type { Page, Step } from '../../types';
+import type { Move, Page, Step } from '../../types';
 import clankers from './index';
 import type { Card, Clankers } from './types';
 
@@ -34,6 +34,15 @@ it('the words of a part stand behind the sign it carries on a robot, and under t
 it('a card of theirs speaks to who reads it, behind the same sign', () => {
   const card = { name: 'Riot Mortar', kind: 'weapon', art: '/x/riot_mortar.png', text: 'Their workshop loses 2.', across: 'Your workshop loses 2.' } as unknown as Card;
   expect(aboutOf(clankers, card, 'it', { cards: { it: card } } as unknown as Clankers).text).toBe('[shop -2] Your workshop loses 2.');
+});
+
+// Four photographs to choose from with neither a price nor what they do, and four presses for one program (the critic, 2026-12-24).
+it('a program on the wall says what running it again costs and what it does now, and a click on what it is to hit is the answer', () => {
+  const card = { name: 'Subroutine Cascade', kind: 'program', art: '/x/it.png', text: 'Hit every robot of theirs.', cost_again: 1, number_now: 3 } as unknown as Card, now = (it: Card) => aboutOf(clankers, it, 'it', { cards: { it }, you: { programs_run: ['it', 'x'] }, foe: { programs_run: [] } } as unknown as Clankers).now;
+  expect(now(card)).toBe('One of 2 programs you have run. [dial 1] What running it again costs now, [hit 3] and what it does.');
+  expect(now({ ...card, cost_again: undefined })).toBe('One of 2 programs you have run.');
+  const pick = { kind: 'pick', chance: false } as Move, at = {} as Clankers;
+  expect([clankers.atOnce!(pick, at, false), clankers.atOnce!(pick, at, true), clankers.atOnce!({ ...pick, chance: true }, at, false), clankers.atOnce!({ ...pick, kind: 'keep' }, at, false)]).toEqual([true, false, false, false]);
 });
 
 it('nobody calls out that they attack once all have been sent: the sign says it from the first one on', () => {
