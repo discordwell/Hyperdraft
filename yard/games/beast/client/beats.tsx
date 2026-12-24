@@ -35,6 +35,7 @@ import type { Beat, Block, Cue, CueTable, FigureId, Swing, WayOut, Weight } from
 import { DOORWAY, readMs } from "../../../packages/shell/src/stage/timing.ts";
 import { COMES_BACK } from "./signs.tsx";
 import { actOneThingId } from "../content/act1/things.ts";
+import { actTwoThingId } from "../content/act2/things.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { CORNERED, BAG, COUNTED, thingId } from "../content/keys.ts";
 import { loudSaid } from "../mechanics/cage/words.ts";
@@ -47,7 +48,7 @@ import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { staysIn } from "../mechanics/cage/foes/index.ts";
 import type { BeastSound } from "../audio/cues.ts";
-import { BOSS_SLAM, COMES_SOUND, FURNACE, PACK_BOSSES, slam, soundOf, struck } from "../audio/cues.ts";
+import { BOSS_SLAM, COMES_SOUND, FOLLOWS_STRIKES, FURNACE, PACK_BOSSES, slam, soundOf, struck } from "../audio/cues.ts";
 import { bodyKind, slamOf, type BodyKind } from "./skin/foe-bodies.ts";
 import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
@@ -588,6 +589,10 @@ const popOf = (l: Landing, at: At, over: number | null = null, heard: Heard | nu
 /** The setting out for a blow, in place of its beat's own sound: the heavier the blow to come (`force`), the lower and louder. */
 const rush = (sound: BeastSound, force: number): Beat => ({ beat: "sound", sound, instead: true, rate: 1.12 - 0.3 * force, gain: 4 * (force - 1) });
 
+/** The same for a thing by who it is: SCP-1471 is right behind him already, and its blow at the turn's end is heard as the one in the middle of it (`FOLLOWS_STRIKES`; 2026-12-24). */
+const comesFor = (uid: number, force: number, at: At): Beat =>
+  standing(uid, at)?.def?.id === actTwoThingId("scp_1471") ? { beat: "sound", ...FOLLOWS_STRIKES, lands: FOE_LEAD, instead: true } : rush(comesAs(uid, at), force);
+
 /**
  * His attack for a play's own blows, set on the play's start so he winds up before the first lands: a sweep from where
  * he stands, at every thing a blow lands on. He never steps out: the open cage stands between him and the room.
@@ -879,7 +884,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     // One whose Fright rolled off it rolled as it was hit (`frightBeats`).
     if (sign.kind === "rolls" && rolledAsHit(cue, sign.foe)) return [];
     const act = ruleBeats(sign, "cell" in sign.on ? letOut(cue) : "bars" in sign.on ? justIn(cue) : [], at);
-    const heard: readonly Beat[] = sign.kind === "givesBack" && isInWall(sign.foe, at) ? [{ beat: "sound", sound: "rot.gives", instead: true }] : sign.kind === "feeds" ? [{ beat: "sound", ...FURNACE.burns, instead: true }] : [];
+    const heard: readonly Beat[] = sign.kind === "givesBack" && isInWall(sign.foe, at) ? [{ beat: "sound", sound: "rot.gives", instead: true }] : sign.kind === "feeds" ? [{ beat: "sound", ...FURNACE.burns, instead: true }] : sign.kind === "strikes" ? [{ beat: "sound", ...FOLLOWS_STRIKES, instead: true }] : [];
     return [...act, ...heard, hold(HOLD.foe, at), ...stampOn(thingFigure("thing" in sign.on ? sign.on.thing : sign.foe), SIGN_GLYPH[sign.kind], at)];
   },
   // He leans on the door himself: a hit on him for its price, which Block does not stop (2.6). The door shuts after it.
@@ -1129,7 +1134,7 @@ function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], 
     // One that reaches him from its place has no way to come that says so beforehand: it draws back for as long as he does.
     const swing = swingOf(uid, at);
     const most = Math.max(...evs.map((e) => (e.e === "hit" && e.attack && e.target.unit === "player" ? e.amount : 0)));
-    return [turn, { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at) }, rush(comesAs(uid, at), blowForce(most)), ...(swing === "sweep" && at.level !== "off" ? [hold(ACT_LEAD, at)] : [])];
+    return [turn, { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at) }, comesFor(uid, blowForce(most), at), ...(swing === "sweep" && at.level !== "off" ? [hold(ACT_LEAD, at)] : [])];
   }
   return evs.some((e) => isCage(e, "cut")) ? [turn, { beat: "pose", who, pose: "attack" }] : [turn];
 }
