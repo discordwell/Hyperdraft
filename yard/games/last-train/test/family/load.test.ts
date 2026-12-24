@@ -284,10 +284,10 @@ describe("Fire Drill: fires put out, or longer lived", () => {
   it("coupled, a carriage set alight lasts a turn longer, and says when it burns up", () => {
     const f = fightWith(game, { hand: ["kerosene"], cars: ["brace", "ash_blanket"] });
     let s = playsAsSaid(game, f.s, `play:${f.hand[0]!}`);
-    expect(chips(game, s)[0]).toBe("Gain 2 Block. Alight: it activates twice each pass, and burns up two turns from now.");
+    expect(chips(game, s)[0]).toBe("Gain 2 Block. Alight: it activates twice, and burns up two turns from now.");
     s = endsAsSaid(game, s).state;
     s = endsAsSaid(game, s).state;
-    expect(chips(game, s)[0]).toBe("Gain 2 Block. Alight: it activates twice each pass, and burns up as this turn ends.");
+    expect(chips(game, s)[0]).toBe("Gain 2 Block. Alight: it activates twice, and burns up as this turn ends.");
     expect(Object.keys(trainIn(endsAsSaid(game, s).state, game).cars)).toEqual(["2"]);
   });
 
@@ -318,7 +318,7 @@ describe("Fireproof Paint and Fire Bucket: carriages that don't burn up", () => 
   it("the front carriage's fire goes out when its time is up, turn after turn, and the others burn up", () => {
     const f = fightWith(game, { hand: [], cars, fittings: ["ash_pan"] });
     const s = lit(game, f.s, { 1: 1, 2: 1 });
-    expect(chips(game, s).slice(0, 2)).toEqual(["Nothing. Alight: it activates twice each pass, and its fire goes out as this turn ends.", "Nothing. Alight: it activates twice each pass, and burns up as this turn ends."]);
+    expect(chips(game, s).slice(0, 2)).toEqual(["Nothing. Alight: it activates twice, and its fire goes out as this turn ends.", "Nothing. Alight: it activates twice, and burns up as this turn ends."]);
     const { said, state } = endsAsSaid(game, s);
     expect(said.fire?.gone.map((g) => g.flatcar)).toEqual([2]);
     expect([Object.keys(trainIn(state, game).cars), trainIn(state, game).alight]).toEqual([["1", "3"], {}]);
@@ -369,7 +369,7 @@ describe("Handful of Coal: Heat for every other carriage that has generated Heat
     expect(makes(["coal_shovel", "bellows", "bellows"])).toBe(2 + 1 + 2);
   });
 
-  it("says so", () => expect(coupledSays(coal)).toBe("Generate 1 Heat for every other carriage that generated Heat this pass."));
+  it("says so", () => expect(coupledSays(coal)).toBe("Generate 1 Heat for every other carriage that just generated Heat."));
 });
 
 describe("Slow Roast: damage for each Heat generated this turn", () => {

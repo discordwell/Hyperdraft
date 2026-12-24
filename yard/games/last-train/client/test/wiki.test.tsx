@@ -345,6 +345,6 @@ describe("a refused card's Why", () => {
     const broke = { ...fight, obs: null, shown: { ...pageObs(fight)!, fight: { ...pageObs(fight)!.fight!, energy: 0 } } };
     const card = (type: string, cost: number | null, name: string) => ({ name, type, cost, tierMark: { word: null, plus: 0 } }) as Pick<HandCard, "name" | "type" | "cost" | "tierMark">;
     expect(refusal(broke, card("skill", 1, "Brace"))).toBe("Brace costs 1 energy, and you have none left.");
-    expect(refusal(broke, card("junk", null, "Cinder"))).toBe("Cinder can't be played. Laying it costs 1 energy, and you have none left.");
+    expect(refusal(broke, card("junk", null, "Cinder"))).toBe("Cinder can't be played. Coupling it costs 1 energy, and you have none left.");
   });
 });

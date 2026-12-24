@@ -34,7 +34,7 @@ const ALL_RIDERS = {
   night_shift: { name: "The night shift", worth: 1.5, act: 2, scene: "a2-whistle", rules: [{ do: "while", what: "restAndWork" }], says: "At a station you may heal and upgrade a card, both." },
   // The money is the road's to pay (mechanics/road/stops.ts).
   ezra: { name: "Ezra", worth: 1.5, act: 2, scene: "a2-heap", rules: [{ do: "while", what: "knowsUnknown" }], says: "Every Unknown stop shows what it is, and pays 15 money on top." },
-  nell: { name: "Nell", worth: 2, act: 2, scene: "a2-axles", rules: [{ do: "while", what: "freeLays", first: 2, inFight: true }], says: "The first {freeLays.first|word} cards you lay each fight cost nothing." },
+  nell: { name: "Nell", worth: 2, act: 2, scene: "a2-axles", rules: [{ do: "while", what: "freeLays", first: 2, inFight: true }], says: "The first {freeLays.first|word} cards you couple each fight cost nothing." },
   lookout: { name: "The Lookout", worth: 1, act: 3, scene: "a3-rock", rules: [{ do: "while", what: "seeTwo" }], says: "You see each foe's next two moves, not one." },
   lamplighter: {
     name: "The Lamplighter", worth: 2.5, act: 3, scene: "a3-lamp",

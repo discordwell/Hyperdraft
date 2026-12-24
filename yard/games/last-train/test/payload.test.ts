@@ -185,7 +185,7 @@ describe("promise 1: a card can be laid on any empty carriage for what playing i
       const ctx = fakeCtx(f, { flatcars: 4 });
       ctx.s.turn.count.played = played;
       const both = `${CS}@1,${SH}@2`;
-      expect(whistleProblem(ctx, both, named(f)), `${played} played, without it`).toBe("laying Coal Shovel and Steam Hammer costs 2 energy: you have 1");
+      expect(whistleProblem(ctx, both, named(f)), `${played} played, without it`).toBe("coupling Coal Shovel and Steam Hammer costs 2 energy: you have 1");
       f.fittings.add("flying_switch");
       expect([layCost(ctx, CS, 0), layCost(ctx, SH, 1)], `${played} played`).toEqual([0, 1]);
       // The price the train takes reads it: two 1-cost lays on 1 energy.
@@ -248,17 +248,17 @@ describe("what the train takes, in its words", () => {
     expect(why("13@x")).toContain("is not an end of the turn");
     expect(why(`${SH}@3`)).toBe("Steam Hammer is not in your hand");
     expect(why("13@5")).toBe("the train has 4 carriages, so there is no carriage 5 for Salvage Crew");
-    expect(why("13@1")).toBe("Coal Shovel is coupled on carriage 1: lay Salvage Crew on an empty carriage");
-    expect(why("13@0")).toBe("Salvage Crew is laid on carriage 0: carriages are counted from 1");
-    expect(why("13@3,13@4")).toBe("Salvage Crew is laid twice");
+    expect(why("13@1")).toBe("Coal Shovel is coupled on carriage 1: couple Salvage Crew on an empty carriage");
+    expect(why("13@0")).toBe("Salvage Crew is coupled on carriage 0: carriages are counted from 1");
+    expect(why("13@3,13@4")).toBe("Salvage Crew is coupled twice");
     expect(why("13@3,3@3")).toBe("Salvage Crew and Headbutt are both on carriage 3: a carriage takes one card");
-    expect(why("13@3,3@4")).toBe("laying Salvage Crew and Headbutt costs 2 energy: you have 1");
-    expect(why("13@3:hb")).toBe("laying Salvage Crew costs 1 energy and the highball 1 more: you have 1");
+    expect(why("13@3,3@4")).toBe("coupling Salvage Crew and Headbutt costs 2 energy: you have 1");
+    expect(why("13@3:hb")).toBe("coupling Salvage Crew costs 1 energy and the highball 1 more: you have 1");
     x.f.energy = 0;
     expect(why(":hb")).toBe("a highball costs 1 energy: you have 0");
     x.f.energy = 2;
     expect(why(":wo")).toBe("Wide open costs 3 energy: you have 2");
-    expect(why("13@3:wo")).toBe("laying Salvage Crew costs 1 energy and Wide open 3 more: you have 2");
+    expect(why("13@3:wo")).toBe("coupling Salvage Crew costs 1 energy and Wide open 3 more: you have 2");
   });
 
   it("refuses Wide open with no carriage to set alight, and takes it for the carriage laid that turn", () => {
@@ -390,10 +390,10 @@ describe("the payload's name, read back", () => {
     // Regression (ask T7-cold-words): "End turn and highball" did not read cold; it says what a highball does.
     expect(whistleName(":hb", onScreen(x.f))).toBe("End turn and highball to activate the whole train again");
     expect(whistleName(":wo", onScreen(x.f))).toBe("End turn and go Wide open to set the whole train alight and activate it again");
-    expect(whistleName(`${CS}@1`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on carriage 1");
-    expect(whistleName(`${CS}@1:hb`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on carriage 1 and highball to activate the whole train again");
-    expect(whistleName(`${SH}@2,${CS}@1:hb`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on carriage 1 and Steam Hammer #12 on carriage 2, and highball to activate the whole train again");
-    expect(whistleName(`${CS}@1,${SH}@2,${HB[0]}@4`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on carriage 1, Steam Hammer #12 on carriage 2 and Headbutt #1 on carriage 4");
+    expect(whistleName(`${CS}@1`, onScreen(x.f))).toBe("End turn: couple Coal Shovel #11 on carriage 1");
+    expect(whistleName(`${CS}@1:hb`, onScreen(x.f))).toBe("End turn: couple Coal Shovel #11 on carriage 1 and highball to activate the whole train again");
+    expect(whistleName(`${SH}@2,${CS}@1:hb`, onScreen(x.f))).toBe("End turn: couple Coal Shovel #11 on carriage 1 and Steam Hammer #12 on carriage 2, and highball to activate the whole train again");
+    expect(whistleName(`${CS}@1,${SH}@2,${HB[0]}@4`, onScreen(x.f))).toBe("End turn: couple Coal Shovel #11 on carriage 1, Steam Hammer #12 on carriage 2 and Headbutt #1 on carriage 4");
   });
 
   it("names what the end costs on the fight: its energy, and one Cinder for every carriage", () => {
@@ -417,20 +417,21 @@ describe("the payload's name, read back", () => {
       for (const p of everyPayload(x.ctx)) expect(whistleRead(whistleName(p, onScreen(x.f)), reader(x.f)), p).toBe(p);
     }
     const x = section9(1);
-    expect(whistleRead("end turn:   LAY coal shovel on carriage 1 and steam hammer on carriage 2, and highball", reader(x.f))).toBe(`${CS}@1,${SH}@2:hb`);
+    // The word the game says it with, and the one players type.
+    for (const verb of ["couple", "LAY"]) expect(whistleRead(`end turn:   ${verb} coal shovel on carriage 1 and steam hammer on carriage 2, and highball`, reader(x.f))).toBe(`${CS}@1,${SH}@2:hb`);
     expect(whistleRead("End turn, and highball", reader(x.f))).toBe(":hb");
     expect(whistleRead("end turn and wide open", reader(x.f))).toBe(":wo");
-    expect(whistleRead("End turn: lay coal shovel on carriage 1 and go wide open (4 energy, 1 Cinder)", reader(x.f))).toBe(`${CS}@1:wo`);
+    expect(whistleRead("End turn: couple coal shovel on carriage 1 and go wide open (4 energy, 1 Cinder)", reader(x.f))).toBe(`${CS}@1:wo`);
     expect(whistleRead("end turn and highball to run the train again (2 energy, 1 Cinder)", reader(x.f))).toBe(":hb");
-    expect(whistleRead("End turn: lay coal shovel on carriage 1 and highball to run the whole train again", reader(x.f))).toBe(`${CS}@1:hb`);
+    expect(whistleRead("End turn: couple coal shovel on carriage 1 and highball to run the whole train again", reader(x.f))).toBe(`${CS}@1:hb`);
     expect(whistleRead("play Coal Shovel", reader(x.f))).toBeNull();
   });
 
   it("refuses in the train's words what it never takes", () => {
     const x = section9(1);
     expect(whistleRead("End turn: lay Salvage Crew on carriage 1", reader(x.f))).toEqual({ refused: "Salvage Crew is not a card in your hand" });
-    expect(whistleRead("End turn: lay Coal Shovel on carriage 0", reader(x.f))).toEqual({ refused: "Coal Shovel is laid on carriage 0: carriages are counted from 1" });
-    expect(whistleRead("End turn: lay Coal Shovel #11 on carriage 1 and Coal Shovel #11 on carriage 2", reader(x.f))).toEqual({ refused: "Coal Shovel #11 is laid twice" });
+    expect(whistleRead("End turn: lay Coal Shovel on carriage 0", reader(x.f))).toEqual({ refused: "Coal Shovel is coupled on carriage 0: carriages are counted from 1" });
+    expect(whistleRead("End turn: lay Coal Shovel #11 on carriage 1 and Coal Shovel #11 on carriage 2", reader(x.f))).toEqual({ refused: "Coal Shovel #11 is coupled twice" });
     expect(whistleRead("End turn: lay Coal Shovel on carriage 1 and Steam Hammer on carriage 1", reader(x.f))).toEqual({ refused: "Coal Shovel and Steam Hammer are both on carriage 1: a carriage takes one card" });
   });
 });
@@ -542,18 +543,18 @@ describe("the member through the engine, on the pack", () => {
   });
 
   // T4 r1 verifier, finding 1: the action list, on the screen and in --json, held the plays and "End turn" only.
-  it("offers a lay on the text game's action list, and takes two lays typed in its words", () => {
+  it("offers a card's coupling on the text game's action list, and takes two typed in its words", () => {
     const s = firstFight(newRun(game, { seed: seed(seedsOf("dev", 1)[0]!), difficulty: "regular" }));
     expect(s.screen.screen).toBe("encounter");
     const obs = observe(game, s);
     const named = actionNames(obs);
-    const lays = named.filter((n) => /^End turn: lay .+ on carriage \d+ \(\d+ energy\)$/.test(n.name));
+    const lays = named.filter((n) => /^End turn: couple .+ on carriage \d+ \(\d+ energy\)$/.test(n.name));
     expect(lays.length).toBeGreaterThan(0);
     const first = lays[0]!;
     expect(renderObservation(obs)).toContain(first.name);
     expect(first.legal.key).toMatch(/^endTurn:\d+@1$/);
     const hand = s.screen.screen === "encounter" ? s.screen.enc.piles.hand.map((h) => h.uid) : [];
-    const typed = `End turn: lay #${hand[0]} on carriage 1 and #${hand[1]} on carriage 2`;
+    const typed = `End turn: couple #${hand[0]} on carriage 1 and #${hand[1]} on carriage 2`;
     const parsed = parseCommand(typed, named, obs, game);
     expect(parsed, typed).toMatchObject({ ok: true, legal: { action: { t: "endTurn", payload: `${hand[0]}@1,${hand[1]}@2` } } });
   });
@@ -625,7 +626,7 @@ describe("the damage preview and the end of the turn it is read for (LN446)", ()
     const obs = observe(game, s);
     if (obs.screen.view !== "encounter") throw new Error("not a fight");
     const line = renderObservation(obs).split("\n").find((l) => l.startsWith("Incoming:"))!;
-    expect(line).toBe(`Incoming: ${obs.screen.incoming.total}, ${obs.screen.incoming.afterBlock} after your Block and carriages if you end the turn with no lay or highball`);
+    expect(line).toBe(`Incoming: ${obs.screen.incoming.total}, ${obs.screen.incoming.afterBlock} after your Block and carriages if you end the turn and neither couple a card nor Highball`);
     expect(obs.screen.incoming.afterBlock).toBeGreaterThan(0);
     expect(lost(s, "")).toBe(obs.screen.incoming.afterBlock);
   });
