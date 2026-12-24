@@ -51,7 +51,7 @@ import { shell } from "./shell.ts";
 import { stone } from "./stone.ts";
 import { bare } from "./stones.ts";
 import { stowe } from "./stowe.ts";
-import { tender } from "./tender.ts";
+import { elder, tender } from "./tender.ts";
 import { thaw } from "./thaw.ts";
 import { thief } from "./thief.ts";
 import { toad } from "./toad.ts";
@@ -91,7 +91,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   stone,
   stowe,
   tender,
-  tender2: tender,
+  tender2: elder,
   delver2: kingsDelver,
   thaw,
   thief,

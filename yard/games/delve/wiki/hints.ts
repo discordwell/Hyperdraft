@@ -151,17 +151,17 @@ export const hints: Hints = {
     delve_hornblower: "Make a noise in every Work. One ore is enough, and he calls nobody.",
     // ---- Act 3
     delve_tender: "Fell him first, as he gets each fallen foe up again once. Or fell them all in one Work, and nobody gets up.",
-    delve_tender2: "Fell him first, as he gets each fallen foe up again once. Or fell them all in one Work, and nobody gets up.",
-    delve_hungry: "Leave a light for it to eat. With none its blow is twice as hard, and all it ate is lit again when it falls.",
+    delve_tender2: "Fell him first, as he gets each fallen foe up again once, on Hard at once. What falls after him stays down.",
+    delve_hungry: "Leave a light for it to eat, and keep one for the next to come in. With none its blow is twice as hard, and all it ate is lit again when it falls.",
     delve_hound: "It bites as your Work reaches its block. Lay Guard left of that block, or fell it with the cards left of it.",
     delve_toll: "He takes the best card left in your hand, so lay your good cards and leave a weak one. Fell him and they all come back.",
-    delve_thief: "Put your strength into one large card each turn: that shakes a light out of his sack. The fewer lights he holds, the less often his Snatch hits.",
+    delve_thief: "Put your strength into one large card each turn: that shakes a light out of his sack. The fewer lights he holds, the less often his Snatch hits. On Hard leave a small light lit too: with none he takes your thickest wall.",
     delve_bearer: "Under his shield a card can only dig. Dig there, and lay your hits on the other half.",
     delve_delver2: "It comes up under your biggest wall. Lay Guard left of that wall, and your hits right of it: they reach it in the same Work.",
     delve_hallminer: "Fell the one who carries something. Your card and your block come back, and he falls onto the King and hurts him.",
     delve_stowe: "Keep your tallest wall on the block he has broken: his next blow comes up there, and your Guard doesn't meet it. Be quick, as that blow grows. Lay what must land on the left, because his men step onto the right.",
     delve_kinghouse: "Keep a wall with more health than its step on one of the two blocks in its shadow. It falls over, and next turn only the other foot kicks.",
-    delve_kinggold: "Hit him with small cards first. Each takes its hit off his number, so he strikes softer and the next hit gets in whole.",
+    delve_kinggold: "Hit him with small cards first. Each takes its hit off his number, so he strikes softer and the next hit gets in whole. His third blow passes your walls: by then have small hits for his number, or Guard.",
   },
 
   // The first morning's own, each with what it may come with.
