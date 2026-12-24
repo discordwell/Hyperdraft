@@ -38,10 +38,11 @@ import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import { landsAt, plateUnder, roomOf } from "../aim.ts";
 import { HEAD } from "../corners.ts";
-import { dropKey, figureBox, goesFrom } from "../fight.tsx";
+import { dropKey, figureBox, goesFrom, goesOn } from "../fight.tsx";
 import { handCard } from "../gestures.tsx";
+import { fatesOf } from "../signs.tsx";
 import client from "../index.tsx";
-import type { BeastState, Model, Shape } from "../shape.tsx";
+import type { BeastState, FoeSign, Model, PlayPreview, Shape } from "../shape.tsx";
 import { DROP, HERO, VALUE, thingFigure } from "../shape.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { TAB_GHOST } from "../phone/play.tsx";
@@ -393,7 +394,100 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
   });
 });
 
+// As asked, 2026-12-24: what is picked up shows every place that takes it.
+describe("a card picked up, before it is over anything", () => {
+  /** The card dragged over `over`, on the page as it is drawn then. */
+  const dragged = (t: ReturnType<typeof table>, card: number, over: string | null, aims = true): string => {
+    drags.set({ uid: card, from: "hand", x: 700, y: 300, grab: { x: 0, y: 0 }, w: 120, h: 170, over, ...(aims ? { aims: true } : {}) });
+    try {
+      return t.draw();
+    } finally {
+      drags.set(null);
+    }
+  };
+  const ringOf = (page: string, on: string): string | undefined => pathTo(page, `[data-aim-at="${on}"]`)?.at(-1);
+
+  it.each(["desk", "phone"] as const)("rings each thing it can go to, and whole the one it would get into the cage, whose gate is lit, on a %s", (form) => {
+    const s = fightOf("moths", ["surprise", "duck", "put_up_bars", "surprise", "hello"]);
+    encOf(s).enemies[0]!.hp = 6;
+    const [one, two, three] = thingsOf(s, "moth");
+    const card = cardIn(s, "surprise");
+    const t = table(s, form === "desk" ? boxAt(1728, 934) : boxAt(844, 390, "phone"));
+    expect(t.draw()).not.toMatch(/data-aim-at|data-gate="lit"/);
+    const page = dragged(t, card, null);
+    expect([one, two, three].map((uid) => /border:var\(--stroke\) (\w+)/.exec(ringOf(page, thingFigure(uid!)) ?? "")?.[1])).toEqual(["solid", "dashed", "dashed"]);
+    expect(page.match(/data-gate="lit"/g)).toHaveLength(1);
+    // Over the other, it says what it does to that one.
+    const on = dragged(t, card, DROP.thing(two!));
+    expect(on).not.toContain('data-gate="lit"');
+    expect(ringOf(on, thingFigure(two!))).toContain('data-aim-over="true"');
+    expect(ringOf(on, thingFigure(one!))).toContain("data-aim-runs");
+  });
+
+  it("lights the bare stage where that takes it, for the one thing there is, and with two of them no more than their rings", () => {
+    const [one, two] = [oneThing(), twoThings()];
+    const lit = (s: BeastState, over: string | null) => /data-room-lit="(\w+)"/.exec(dragged(table(s), cardIn(s, "surprise"), over))?.[1];
+    expect([lit(one, null), lit(one, DROP.stage), lit(two, null), lit(two, DROP.stage)]).toEqual(["false", "true", undefined, undefined]);
+  });
+
+  it("knows whom its plays get in, whom they miss, and which follower none of them takes along", () => {
+    const pv = (runsIn: readonly number[], does: readonly FoeSign[] = []) => ({ runsIn, shutsIn: [], does }) as unknown as PlayPreview;
+    const misses = (uid: number) => ({ kind: "misses", foe: uid, on: { thing: uid } }) as unknown as FoeSign;
+    expect(fatesOf([{ target: 1, pv: pv([1, 3]) }, { target: 2, pv: pv([], [misses(2)]) }, { target: 5, pv: pv([]) }], [3, 4])).toEqual({ runs: [1], misses: [2], stays: [4] });
+    // Nothing goes in, so nothing stays behind.
+    expect(fatesOf([{ target: 1, pv: pv([]) }, { target: null, pv: pv([3]) }], [3, 4])).toEqual({ runs: [], misses: [], stays: [] });
+    // One that walks straight out again is not got in.
+    expect(fatesOf([{ target: 1, pv: pv([], [{ kind: "walksOut", foe: 1, on: { thing: 1 } } as unknown as FoeSign]) }], []).runs).toEqual([]);
+  });
+
+  it("with no thing to go to, marks the cage for its bars and him for the Block it gives with them", () => {
+    const cage = { bars: 3, push: 2, things: [] };
+    const then = (bars: number, block: number, hp = 50) => goesOn({ bars, block, hp, push: 2, things: {} } as unknown as PlayPreview, cage, { block: 4, hp: 50 });
+    expect(then(5, 4)).toEqual({ cage: true, him: false, things: [] });
+    expect(then(5, 9)).toEqual({ cage: true, him: true, things: [] });
+    expect(then(3, 9)).toEqual({ cage: false, him: true, things: [] });
+    expect(then(5, 4, 48), "what it costs him is no mark").toEqual({ cage: true, him: false, things: [] });
+  });
+});
+
 describe("a card in the air, and a click on the hand", () => {
+  // Regression (2026-12-24): two quick moves along the hand and a press, with no drawing in between. The card read first stood
+  // up over its neighbour's place still, and that card was lifted.
+  it.each(["drag", "click"] as const)("is the one whose place the mouse is on as it presses, though another's face lies there (%s)", (by) => {
+    const s = oneThing();
+    const [first, second] = [cardIn(s, "surprise"), cardIn(s, "duck")];
+    const t = table(s, boxAt(1728, 934));
+    const page = t.draw(), l = fightLayout(DRESS, t.model(), t.box)!;
+    const middle = (uid: number): { x: number; y: number } => {
+      const place = pathTo(page, handCard(uid))!.find((tag) => tag.includes("touch-action:none"))!;
+      const n = (k: string) => Number(new RegExp(`[";]${k}:([\\d.-]+)px`).exec(place)![1]);
+      return { x: l.hand.x + n("left") + n("width") / 2, y: l.hand.y + 40 };
+    };
+    const tell = (on: string, uid: number, at: { x: number; y: number }) => {
+      const id = / data-hit="(\d+)"/.exec(pathTo(page, handCard(uid))!.filter((tag) => (hits.props.get(/ data-hit="(\d+)"/.exec(tag)?.[1] ?? "") ?? {})[on] !== undefined).at(-1)!)![1]!;
+      const native = Object.assign(new Event("pointer"), { pointerId: 1, isPrimary: true, pointerType: "mouse", button: 0, buttons: 1, clientX: at.x, clientY: at.y });
+      (hits.props.get(id)![on] as (e: unknown) => void)({ type: "pointermove", pointerType: "mouse", movementX: 9, movementY: 0, clientX: at.x, clientY: at.y, currentTarget: {}, target: {}, nativeEvent: native, relatedTarget: null });
+    };
+    for (const uid of [first, second]) tell("onPointerMove", first, middle(uid));
+    if (by === "click") {
+      press(page, handCard(first), MOUSE, middle(second));
+      expect(t.model().aim).toBe(second);
+      return;
+    }
+    const win = new EventTarget();
+    vi.stubGlobal("window", win);
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible", querySelector: () => null, querySelectorAll: () => [] }));
+    try {
+      tell("onPointerDown", first, middle(second));
+      win.dispatchEvent(Object.assign(new Event("pointermove"), { pointerId: 1, pointerType: "mouse", buttons: 1, clientX: middle(second).x, clientY: 500 }));
+      expect(drags.get()?.uid).toBe(second);
+    } finally {
+      win.dispatchEvent(new Event("blur"));
+      drags.set(null);
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("goes back to its own place, and gives way to another card, with nothing played", () => {
     const s = oneThing();
     const [one, other] = [cardIn(s, "surprise"), cardIn(s, "duck")];

@@ -36,12 +36,12 @@ const PRESSED = { x: 350, y: 700 };
 beforeEach(() => void store.send.mockClear());
 
 /** A hand of three on a page with these foes, its second card taken up by a pointer that has gone to `at` by some steps. */
-async function takenUp(how: { readonly aims?: boolean; readonly foes?: readonly (typeof FOES)[number][]; readonly by?: "mouse" | "touch" } = {}) {
-  const { aims = true, foes = FOES, by = "mouse" } = how;
+async function takenUp(how: { readonly aims?: boolean; readonly foes?: readonly (typeof FOES)[number][]; readonly by?: "mouse" | "touch"; /** The card whose face it comes down on. */ readonly face?: string } = {}) {
+  const { aims = true, foes = FOES, by = "mouse", face: pressed = "2" } = how;
   const cards: HandCard[] = [1, 2, 3].map((uid) => ({ uid, face: face(uid), aims, ways: foes.map((f) => ({ key: `play:${uid}:${f.name}` as ActionKey, at: f.name })) }));
   const page = await mounted(createElement(StoreContext.Provider, { value: store as never }, createElement(Hand, { cards, up: null, onUp: () => {}, row, spots: layHand(3, row.w, { h: 186, w: 156, whole: 140 }), table: { rect: { x: 0, y: 0, w: 700, h: 590 }, says: "the table" }, places: foes.map((f) => ({ ...f, says: f.name })) } as never)));
   const pointer = (x: number, y: number, more: object = {}) => ({ pointerId: 1, isPrimary: true, pointerType: by, button: 0, buttons: 1, clientX: x, clientY: y, timeStamp: 100, ...more });
-  await page.press("data-hand-card", "2", pointer(PRESSED.x, PRESSED.y, { timeStamp: 0 }));
+  await page.press("data-hand-card", pressed, pointer(PRESSED.x, PRESSED.y, { timeStamp: 0 }));
   /** Everything of the card that is seen: in its place, raised, and under the pointer. */
   const seen = () => JSON.stringify([page.styles("data-hand-card")[1], page.styles("data-raised"), page.styles("data-drag-ghost")].map((s) => JSON.stringify(s, (k, v) => (k === "" || /^\d+$/.test(k) || ["left", "top", "width", "height", "translate", "transform", "opacity"].includes(k) ? v : undefined))));
   return {
@@ -74,6 +74,19 @@ it("stands still while it is dragged over two foes, and its arrow says over whic
   expect(went.size).toBe(6);
   await carried.letGo(350, 700);
   await vi.waitFor(() => expect(drags.getBack()).toBeNull());
+});
+
+// Regression (2026-12-24): two quick moves along the hand and a press, with no drawing in between. The face of the card read
+// first lay over its neighbour's place still, and that card was lifted.
+it("is the card whose place the mouse is on as it presses, whichever face lies there; a finger's is the face it is on", async () => {
+  for (const face of ["1", "2", "3"]) {
+    const card = await takenUp({ face });
+    expect([face, (await card.to(340, 300)).arrow]).toEqual([face, "2"]);
+    await card.letGo(340, 300);
+  }
+  const finger = await takenUp({ face: "1", by: "touch" });
+  expect((await finger.to(340, 300)).arrow).toBe("1");
+  await finger.letGo(340, 300);
 });
 
 it("is the blow where it is let go over a foe, and no play anywhere else, though one foe stands alone", async () => {
