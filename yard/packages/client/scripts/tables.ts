@@ -27,10 +27,13 @@ const theirs = new Set(
   openingKeys(noir.content).flatMap((k) => (/^(?:bodies|relief)\//.test(k) ? [nameOf(k), k.slice(k.indexOf("/") + 1)] : [paintedFile(k) ?? catalogRow(k)?.file ?? k])).map(whose),
 );
 const opens = (name: string): boolean => theirs.has(whose(name));
-/** How many scripts the rest lies in. */
+/** How many scripts the rest lies in: one for the cards and things, of which little more is known than that they are painted, and the others for figures and places. */
 const RESTS = 16;
-/** Which of them has what is known of a name: a figure's poses, face, outline and body lie together, and stay where they are whatever else is painted. */
-const restOf = (name: string): number => createHash("sha256").update(name.split(".").slice(...(/^(?:char|person|bust)\./.test(name) ? [1, 2] : [0, 2])).join(".")).digest()[0]! % RESTS;
+/** Which of them has what is known of a name: a figure's poses, face, outline and body lie together, and a place's sizes, and stay where they are whatever else is painted. */
+function restOf(name: string): number {
+  const one = /^(?:char|person|bust)\.([^.]+)/.exec(name)?.[1] ?? (name.startsWith("bg.") ? name.replace(/\.small$/, "") : null);
+  return one === null ? 0 : 1 + (createHash("sha256").update(one).digest().readUInt16BE() % (RESTS - 1));
+}
 
 /** What the page's own script has of a table (-1), or one of the rest. */
 type Share = number;

@@ -82,6 +82,12 @@ function buildCommit(): string | null {
   }
 }
 
+/** The page's head says which commit it is (run/variant.ts `BUILD_COMMIT`). */
+const saysItsCommit = (commit: string | null): Plugin => ({
+  name: "yard-says-its-commit",
+  transformIndexHtml: () => (commit === null ? [] : [{ tag: "meta", attrs: { name: "build", content: commit }, injectTo: "head" }]),
+});
+
 /** The dev server takes the client's run logs as the play server does (tools/play-server), into packages/client/.runlog. */
 function runlogInDev(): Plugin {
   return {
@@ -180,12 +186,14 @@ const inDev = async (): Promise<Record<string, string>> => ({ __BODIES__: JSON.s
 
 const carries = carriesItsFiles(PUBLIC, OUT);
 const COMMIT = buildCommit();
+// Vite writes every such name of the environment into each script that reads one of them.
+delete process.env["VITE_YARD_COMMIT"];
 const files = cuts();
 
 export default defineConfig(async ({ command }) => ({
   base: "./",
-  plugins: [react(), files, carries, wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace(), firstFiles(), comesNext(), buildFile(COMMIT), weighsFirstScene(PUBLIC, carries.opens)],
-  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(COMMIT), ...(command === "serve" ? await inDev() : {}) },
+  plugins: [react(), files, carries, wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace(), firstFiles(), comesNext(), saysItsCommit(COMMIT), buildFile(COMMIT), weighsFirstScene(PUBLIC, carries.opens)],
+  define: command === "serve" ? await inDev() : {},
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },
   build: {
