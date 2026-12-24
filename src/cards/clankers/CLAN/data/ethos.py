@@ -123,7 +123,7 @@ CARDS = (
     weapon("Logic Lance", 2, 4, 1, "In a fight its robot hits the chassis, past every part on it.", needle=True),
     weapon("Heuristic Lance", 2, 3, 1, "+1 power for good each time you run a program.",
            on={"program": lambda s, i, r, p, card: setattr(p, "plus", p.plus + 1)}),
-    weapon("Cipher Rotor", 3, 5, 2, "What its robot knocks off goes to your hand.", on={"takes_parts": True}),
+    weapon("Cipher Rotor", 3, 5, 2, "What its robot knocks off goes to your hand, if this part stays on.", on={"takes_parts": True}),
     # armour and gadgets
     armour("Containment Lattice", 2, 0, 5, "Weld it on a robot of theirs. While it is outermost, that robot cannot "
            "attack or block.", on={"shuts": True}, keeps="gone"),

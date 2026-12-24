@@ -5,6 +5,7 @@ from src.cards.depths.fleets import CARDS, FLEETS
 from src.engine import depths_core as C
 from src.engine.depths_core import CRUSH, DEEP, MID, PERISCOPE, SURFACE, Held, Move
 from src.wiki import about
+from src.wiki.about import depths
 from tests.table.test_depths import fires, sea
 from tests.wiki.about.played import plays, unplayed
 
@@ -58,6 +59,75 @@ def light_at(s: C.Sea, depth: int) -> C.Sea:
     s.shift = depth
     s.relight()
     return s
+
+
+@plays("depths", *(f"How do I sink {name}?" for name in depths.beaten()))
+def test_what_sinks_each_boat():
+    said = {a.card: a.answer for a in about.read("depths") if a.ask.startswith("How do I sink ")}
+    for name in depths.beaten():
+        card, by = CARDS[name], depths.sinks(name)
+        at = min(PERISCOPE, card.floor)
+        named = said[name].split(" sinks it from")[0]
+        assert ("No boat sinks it" in said[name]) == (not by) and all(n in named for n in by), name
+        for shooter in by:
+            depth = min(at, CARDS[shooter].floor)
+            s = ready({shooter: depth}, {name: depth}, seen=[name])
+            fire(s, shooter, name)
+            assert hull(s, name) == 0, (shooter, name)
+        for shooter in () if by else {b.name for f in FLEETS.values() for b, _ in f.list if b.kind == C.BOAT and b.name != name}:
+            s = ready({shooter: SURFACE}, {name: SURFACE}, seen=[name])
+            if Move("fire", shooter, (name,)) in C.moves(s):
+                fire(s, shooter, name)
+                assert 0 < hull(s, name) <= card.hull, (shooter, name)
+        other = "Triton" if name != "Triton" else "Black Demon"
+        s = ready({other: at}, {name: at}, seen=[name], quiet=False)
+        s.boats["f1"].loaded = False
+        fire(s, other, name)
+        back = Move("guard", name, (other,))
+        assert (back in C.moves(s)) == ("If it is loaded, it fires back" in said[name]), name
+        if back in C.moves(s):
+            play(s, back)
+            back_at = CARDS[other].hull - hull(s, other)
+            assert back_at > card.power if "pressure" in card.keys else back_at == card.power and f"back with {back_at}." in said[name], name
+        s = ready({other: at}, {name: at}, seen=[name])
+        assert back not in C.moves(fire(s, other, name)), name
+        assert ("cannot leave the Surface" in said[name]) == (card.top == card.floor == SURFACE), name
+
+
+@plays("depths", "What can my Flagship do?", "Why did I lose Sonar?")
+def test_the_flagship_is_a_boat_and_what_takes_sonar():
+    s = ready({}, {"Triton": MID}, seen=["Triton"])
+    kinds = {m.kind for m in C.moves(s) if m.source == "f0"}
+    assert {"fire", "dive"} <= kinds
+    fire(s, "f0", "Triton")
+    assert s.boats["f0"].known and hull(s, "Triton") == CARDS["Triton"].hull - 2 and {m.source for m in C.moves(s) if m.kind == "rise"} == {"f0"}
+    s = ready({"Triton": MID}, {"Wolf Cub": MID}, seen=["Wolf Cub"])
+    s.boats["f1"].loaded = True
+    s.boats["f1"].depth = MID
+    fire(s, "Triton", "Wolf Cub")
+    assert "f1" in guards(s)
+    s = ready(theirs={"Rubber Decoy": MID}, sonar=10)
+    play(s, Move("look", targets=("Rubber Decoy",)))
+    assert "Rubber Decoy" not in s.boats and s.sides[0].sonar == 10 - MID - 2
+    s = ready({"Patrol Bomber": SURFACE}, {"Triton": MID}, seen=["Triton"])
+    s.sides[1].sonar = 5
+    fire(s, "Patrol Bomber", "Triton")
+    assert s.sides[1].sonar == 4
+
+
+@plays("depths", "How do I stop their Drones?")
+def test_drones_fall_to_any_shot_and_do_not_answer():
+    assert {n for n in depths._boats(lambda c: True) if "Drone" in (CARDS[n].text or "") and "aunch" in CARDS[n].text} == {"Light Carrier", "Fleet Carrier"}
+    for flag, back in ((None, 0), ("Flagship Aurora", 1)):
+        s = ready({"Pressure Probe": SURFACE}, {"Drone": SURFACE}, seen=["Drone"], quiet=False)
+        s.boats["f1"].loaded = False
+        if flag:
+            s.boats["f1"].card = CARDS[flag]
+            s._gather_auras()
+        had = s.sides[1].torpedoes
+        fire(s, "Pressure Probe", "Drone")
+        assert "Drone" not in s.boats and hull(s, "Pressure Probe") == CARDS["Pressure Probe"].hull and not guards(s)
+        assert s.sides[1].torpedoes == had + back
 
 
 @plays("depths", "When does Hunter-Killer do its 2 damage?", "Does Star Shell count as finding a boat?", "What does Echo Repeater do to a boat I find?", "Is Periscope Sweep better than a look?",

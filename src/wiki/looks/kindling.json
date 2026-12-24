@@ -38,7 +38,7 @@
   "{candle goes −1}": ["Nobody stands in front: an attack would put out this candle.", "the candle with a minus one", "minus one at a candle"],
   "{match}": ["A card you may still feed this turn.", "the match on the table", "the match lying next to my deck", "the red match", "the matchstick"],
   "{pile 3}": ["So many cards lie in this pile.", "the number on the pile", "the number on the deck"],
-  "{bell}": ["It ends your turn.", "the golden bell", "the bell"],
+  "{bell}": ["It ends your turn.", "the golden bell", "the bell", "what is the bell", "ring the bell"],
   "{spool}": ["It takes back what you did last.", "the red spool", "the red thread", "the red reel"]
  },
  "called": {
