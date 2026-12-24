@@ -9,7 +9,7 @@
 // window (tidy, 2026-12-06: ten cards wrapped to a third row under the pile counters; stacking scries make big windows
 // likelier).
 
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { CardUid } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -83,18 +83,32 @@ function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonl
 }
 
 /** "+N": the window's cards past those shown; a press opens the whole window. */
-function More(props: { readonly n: number; readonly u: number; readonly reduced: boolean; readonly phone: boolean }) {
+function More(props: { readonly n: number; readonly u: number; readonly reduced: boolean }) {
   const store = useStore();
   const tip = useTip({ page: "t:window", title: `${props.n} more seen`, line: "Press to see them all." }, { reduced: props.reduced });
   const u = props.u;
-  // On a phone a tap's size (DESIGN 1.1 sizes; verify r1: 22 by 22).
-  const least = props.phone ? PHONE.tap : 0;
   return (
-    <button type="button" {...tip} data-control="window-more" data-more={props.n} aria-label={`${props.n} more seen. Press to see them all.`} onClick={() => store.openDrawer("window")} style={{ minHeight: least, minWidth: least, height: props.phone ? PHONE.tap : 28 * u, padding: `0 ${6 * u}px`, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1, ...({ "--cut": "var(--btn)" } as object) }}>
+    <button type="button" {...tip} data-control="window-more" data-more={props.n} aria-label={`${props.n} more seen. Press to see them all.`} onClick={() => store.openDrawer("window")} style={{ minHeight: 0, minWidth: 0, height: 28 * u, padding: `0 ${6 * u}px`, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1, ...({ "--cut": "var(--btn)" } as object) }}>
       +{props.n}
     </button>
   );
 }
+
+/** On a phone, where they do not all fit: the window's sign and how many it holds, a tap's size; a press opens the whole window. */
+function AllSeen(props: { readonly n: number; readonly reduced: boolean; readonly style: CSSProperties }) {
+  const store = useStore();
+  const w = words("window", { n: props.n });
+  const tip = useTip({ ...w, press: "Press to see them all." }, { reduced: props.reduced });
+  return (
+    <button type="button" {...tip} data-region="window" data-shown={0} data-control="window-more" data-more={props.n} aria-label={`${w.title}. Press to see them all.`} onClick={() => store.openDrawer("window")} style={{ pointerEvents: "auto", flex: "none", width: PHONE.tap, height: PHONE.tap, minHeight: 0, minWidth: 0, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3, fontFamily: "var(--font-display)", fontSize: 18, lineHeight: 1, ...({ "--cut": "var(--btn)" } as object), ...props.style }}>
+      <Sym name="window" size={16} />
+      {props.n}
+    </button>
+  );
+}
+
+/** The least a phone's list needs: its head, and a card under it. */
+const CHIP_ROW = 40;
 
 /** Whether the list's last child reaches past the list's box (its lines centred, so it overflows at both ends alike). */
 function overflows(el: HTMLElement): boolean {
@@ -102,7 +116,7 @@ function overflows(el: HTMLElement): boolean {
   return last !== null && last.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 0.5;
 }
 
-export function WindowList(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
+export function WindowList(props: { readonly m: EncounterModel; readonly reduced: boolean; /** On a phone, how high the column's room for it is. */ readonly room?: number }) {
   const store = useStore();
   // Those a fight lays on the table are there to be read (FaceUp.tsx), unless one can be spent from here.
   const laid = laidOut(props.m);
@@ -114,19 +128,23 @@ export function WindowList(props: { readonly m: EncounterModel; readonly reduced
   const box = useRef<HTMLDivElement>(null);
   // How many chips fit (null: every one); measured again whenever the window or the column changes.
   const [fit, setFit] = useState<{ readonly of: string; readonly n: number } | null>(null);
-  const of = `${rows.join(",")}|${leftColumn.w}x${leftColumn.h}`;
+  const of = `${rows.join(",")}|${leftColumn.w}x${props.room ?? leftColumn.h}`;
   const n = fit !== null && fit.of === of ? fit.n : rows.length;
-  // On a phone the list keeps a tap's row or two over the piles however full the column (verify r1: squeezed to 4 px by
-  // three piles, its "+N" lay under the draw pile), so it rises over the column's top, and it may show no card but the
-  // count and "+N".
+  // Regression (a stranger's thumb, 2026-12-24): on a phone the list rose under the slip with his health, which hid its
+  // head. It keeps to the room under the slip; where that does not hold every card it is one press that opens them all, or
+  // the front card alone where that can be spent from here. Under three piles and what a room plays there is no room at
+  // all, and the press stands beside the uppermost pile.
   const phone = props.m.layout.phone === true;
   useLayoutEffect(() => {
-    // One chip fewer (and "+N" in its place) until the list fits; the front card always shows (on a phone, if it can).
-    if (box.current !== null && n > (phone ? 0 : 1) && overflows(box.current)) setFit({ of, n: n - 1 });
+    // One chip fewer (and "+N" in its place) until the list fits; the front card always shows.
+    if (box.current !== null && n > 1 && overflows(box.current)) setFit({ of, n: phone ? 1 : n - 1 });
   });
   if (rows.length === 0) return null;
+  const spends = front !== undefined && store.spendable().has(front);
+  const room = props.room ?? Infinity;
+  if (phone && ((n < rows.length && !spends) || room < CHIP_ROW)) return <AllSeen n={rows.length} reduced={props.reduced} style={room < PHONE.tap ? { position: "absolute", left: leftColumn.w + 4, bottom: -PHONE.tap - 4 } : {}} />;
   return (
-    <div ref={box} data-region="window" data-shown={n} style={{ pointerEvents: "auto", flex: "1 1 0", display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", gap: 4 * u, minHeight: 0, overflow: "hidden", ...(phone ? { flex: "1 0 auto", minHeight: PHONE.tap, maxHeight: 2 * PHONE.tap + 4 } : {}) }}>
+    <div ref={box} data-region="window" data-shown={n} style={{ pointerEvents: "auto", flex: "1 1 0", display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", gap: 4 * u, minHeight: 0, overflow: "hidden", ...(phone ? { flex: "none", maxHeight: room } : {}) }}>
       <span {...eye} role="img" aria-label={`${words("window", { n: rows.length }).title}. ${words("window", { n: rows.length }).line}`} style={{ ...eyePad.style, display: "inline-flex", alignItems: "center", gap: 2 * u, fontFamily: "var(--font-display)", fontSize: Math.max(12, 20 * u), lineHeight: 1 }}>
         <Sym name="window" size={Math.max(12, 22 * u)} />
         {rows.length}
@@ -135,7 +153,7 @@ export function WindowList(props: { readonly m: EncounterModel; readonly reduced
       {rows.slice(0, n).map((uid) => (
         <Seen key={uid} m={props.m} uid={uid} i={props.m.pv.window.indexOf(uid)} reduced={props.reduced} />
       ))}
-      {n < rows.length && <More n={rows.length - n} u={u} reduced={props.reduced} phone={props.m.layout.phone === true} />}
+      {n < rows.length && !phone && <More n={rows.length - n} u={u} reduced={props.reduced} />}
     </div>
   );
 }

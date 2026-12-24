@@ -54,7 +54,7 @@ On a phone a tap on Pip, a foe, a light, a status or a relic says what it is. A 
 
 ## The road
 
-An act is a chart of nine rows and then its beacon. Every way on is seen from the first day, and so is the keeper's name. Before the beacon every way can still come to a cove, and a fork there is a choice between it and a shop or the dark water (`lastFork` in `content/road.ts`).
+An act is a chart of nine rows and then its beacon. Every way on is seen from the first day, and so is the keeper's name. Before the beacon every way can still come to a cove, and a fork there is a choice between it and a shop or the dark water (`lastFork` in `content/road.ts`). In Acts 2, 3 and 4 a cove is in reach right after the first fight too, from every way (`forks`).
 
 | Stop | What it does |
 | --- | --- |

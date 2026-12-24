@@ -9,7 +9,7 @@
 import type { CardDef, Carves, Content, DealRules } from "./content.ts";
 import type { Profile } from "./run/new-run.ts";
 import type { DealAsks, NamedTuning, TuningName, Tunings, TuningValue } from "./tunings.ts";
-import { isTuningValue, isVariantName } from "./variant.ts";
+import { isTuningValue, isVariantName } from "./variant-reads.ts";
 
 /** A deal as its file holds it. Its id is the file's name (`deals/one-room-hotel.ts` is "one-room-hotel"). */
 export type DealFile = {

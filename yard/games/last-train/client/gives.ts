@@ -15,6 +15,7 @@
 import type { CardMark } from "../../../packages/shell/src/game.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import type { GlyphName } from "./shape.tsx";
+import type { LineNow } from "../mechanics/train/lines-now.ts";
 import type { Does } from "../mechanics/train/plays-now.ts";
 import { cardSides } from "./sides.ts";
 
@@ -50,7 +51,7 @@ const RULES: readonly (MarkRule & Pick<Sign, "of">)[] = [
   // A card that comes to the hand undrawn: not from the draw pile, and no drawn card to what counts them.
   { find: /put (a|\d+) cop(?:y|ies) of/i, glyph: "hand", text: (m) => one(m[1]) },
   { find: /get back the last (\d+) cards/i, glyph: "hand" },
-  { find: /comes back (?:to your hand|\d+ cheaper)/, glyph: "hand", text: () => "1" },
+  { find: /comes back(?: to your hand| \d+ cheaper| upgraded|, free)/, glyph: "hand", text: () => "1" },
   { find: /uncouple [\w ]+ to your hand/i, glyph: "hand", text: () => "1" },
   { find: /(?:gain|gives? you) (\d+) energy/i, glyph: "energy" },
   { find: /activate/i, glyph: "fire" },
@@ -58,10 +59,25 @@ const RULES: readonly (MarkRule & Pick<Sign, "of">)[] = [
   { find: /your Highballs activate your train (twice|three times), not once/i, glyph: "highball", text: (m) => (m[1] === "twice" ? "+1" : "+2") },
   { find: /flag [\w ]+? for (\d+) turn/i, glyph: "exposed" },
   { find: /rattle [\w ]+? for (\d+) turn/i, glyph: "shaken" },
-  { find: /couple the (?:last|top) (\d+) cards/i, glyph: "couple" },
+  { find: /couple (?:the (?:last|top) (\d+) cards|(\d+) new Cinders)/i, glyph: "couple", text: (m) => m[1] ?? m[2]! },
   { find: /(?:last (\d+) destroyed carriages couple|couples) again/, glyph: "couple", text: (m) => m[1] ?? "" },
-  { find: /(?:next|first) (?:(two|three) cards|card) you couple/, glyph: "flatcar", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
+  // Every card you couple, and no carriage of its own: not the bare sign, which is what a destroyed carriage does.
+  { find: /each card you couple does its Play line/i, glyph: "couple", text: () => "", of: "play-line" },
+  { find: /(?<!each card you couple )(?:(?:next|first) (?:(two|three) cards|card) you couple [\w ]*)?\bdo(?:es)? (?:its|their) Play lines?(?: (twice|three times))?/, glyph: "play-line", text: (m) => (m[2] !== undefined ? (m[2] === "twice" ? "×2" : "×3") : /you couple/.test(m[0]) ? String(COUNTED[m[1] ?? ""] ?? 1) : "") },
+  { find: /each dead carriage does/i, glyph: "cinder", text: () => "", of: "fire" },
+  { find: /does the Play lines? of/, glyph: "play-line", text: () => "" },
+  // Look, No Hooves coupled: what gives the hand back stands between it and what the train does for it, and is said by pointing.
+  { find: /draw no hand|draw a hand only(?: after a Highball\. Each turn)?/i, glyph: "no-hand", text: () => "" },
+  { find: /your train activates (\w+) times/i, glyph: "passes", text: (m) => String(COUNTED[m[1]!] ?? m[1]) },
+  { find: /joins your train/i, glyph: "hire", text: () => "" },
+  { find: /you can move your carriages/i, glyph: "move", text: () => "" },
+  { find: /(?:next|first) (?:(two|three) cards|card) you couple(?![\w ]* Play line)/, glyph: "flatcar", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
   { find: /works? as if upgraded/, glyph: "upgrade", text: () => "" },
+  { find: /upgrade your (?:(two|three) )?(?:front|back) carriages?(?: for this fight)?/i, glyph: "upgrade", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
+  { find: /(?<=(?:\b(two|three)\b[^.]*)?)set (it|them) alight/, glyph: "light", text: (m) => (m[2] === "it" ? "1" : String(COUNTED[m[1] ?? ""] ?? "")) },
+  { find: /your hand and your train change places/i, glyph: "change", text: () => "" },
+  { find: /(?<=(?:\b(two|three)\b[^.]*)?)starts? the next fight coupled/, glyph: "label", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
+  { find: /this carriage and (the|every) one ahead stay coupled for the next fight/, glyph: "label", text: (m) => (m[1] === "the" ? "2" : "2+") },
   { find: /set (?:your (two|three)|the carriage|your train)[\w ]* alight/i, glyph: "light", text: (m) => (m[1] !== undefined ? String(COUNTED[m[1]]) : /either side/.test(m[0]) ? "2" : /the carriage/i.test(m[0]) ? "1" : "") },
   { find: /(?<!with )\b(\d+|a) cows? (?:climbs? )?aboard(?: each of your (two|three))?/i, glyph: "cows", text: (m) => String(Number(one(m[1])) * (COUNTED[m[2] ?? ""] ?? 1)) },
   { find: /gains (\d+|a) cows? for every cow/, glyph: "cows", text: (m) => `×${m[1] === "a" ? 2 : Number(m[1]) + 1}` },
@@ -79,17 +95,24 @@ const SAID = /\b(?:deal|gain|draw|generate|and|if you do|cards?|cow|s|a)\b|[\s.,
 const says = (words: string): boolean => words.replace(SAID, "") !== "";
 /** What a number waits for, up to its comma: nothing in it is given. */
 const FIRST = /\b(?:if|when|whenever|each time)\b[^,.;]*,/gi;
-/** A number waits where its own sentence says one of these before it, or "for each" (or, of cows, "every") after it. */
+/** A number waits where its own sentence says one of these before it, or "for each" (or, of cows, "every") or ", if" after it. */
 const BEFORE = /\b(?:if|when|whenever|each time|every (?:second|third|fourth)|the first|next card|a foe that)\b|(?<!equal )\bto (?:\w+ )?$|\beach (?!turn|carriage|of )\w/i;
-const AFTER = /^(?: every\b|[^.;,]* for (?:each|every)\b)/;
+const AFTER = /^(?:, if\b| every\b|[^.;,]* for (?:each|every)\b)/;
 
 /** A half with these of its signs. `more`: its words say more than they do; not told where one of them stands in dashes, which say so. */
 const told = (signs: readonly Sign[], more: boolean): Gives => ({ signs, more: more && !signs.some((s) => s.waits) });
 /** The first `n` of its signs, where there is no room for them all. */
 export const only = (half: Gives, n: number): Gives => (n >= half.signs.length ? half : { ...half, ...told(half.signs.slice(0, n), true) });
 
+/** What a COUPLE half begins with while Milk It waits for the card (mechanics/train/words.ts); the rest of it is the card's own. */
+const DOES_ITS_LINE = /^Does its Play line(?: (twice))?\.\s*/;
 /** One half of a card in signs. */
 function halfGives(words: string): Gives {
+  const line = DOES_ITS_LINE.exec(words);
+  if (line !== null) {
+    const own = halfGives(words.slice(line[0].length));
+    return only({ signs: [{ glyph: "play-line", text: line[1] === undefined ? "" : "×2" }, ...own.signs], more: own.more }, 2);
+  }
   const given = words.replace(FIRST, (c) => "·".repeat(c.length));
   const found = RULES.flatMap((r) => {
     const m = given.match(r.find);
@@ -148,6 +171,22 @@ function givesNow(half: Gives, does: readonly Does[]): Gives {
 export function givesOf(words: string, does?: readonly Does[]): readonly [Gives, Gives] {
   const [play, couple] = givesRead(words);
   return [does === undefined ? play : givesNow(play, does), couple];
+}
+/**
+ * A card's Play line as its carriage does it (mechanics/train/lines-now.ts), in the signs its PLAY has in the hand, with what
+ * it comes to; and what it takes of hers, which no sign of a card in the hand says: that one she need not play.
+ */
+export function lineGives(words: string, line: Pick<LineNow, "does" | "takes" | "times">): readonly Sign[] {
+  const counted = new Map<string, string>(line.does.map((x) => [DOES[x.do], comesTo(x)]));
+  const printed = givesRead(words)[0].signs.flatMap((s): Sign[] => (s.glyph === undefined || counted.has(s.glyph) || s.waits === true || s.glyph === "light" ? [] : [{ ...s, text: `${s.text ?? ""}${line.times > 1 ? `×${line.times}` : ""}` }]));
+  const { money, block, alight } = line.takes;
+  return [
+    ...[...counted].map(([glyph, text]) => ({ glyph: glyph as GlyphName, text })),
+    ...printed,
+    ...(money > 0 ? [{ glyph: "gold", text: `−${money}` } as const] : []),
+    ...(block > 0 ? [{ glyph: "guard", text: `−${block}` } as const] : []),
+    ...(alight > 0 ? [{ glyph: "light", text: String(alight) } as const] : []),
+  ];
 }
 const READ = new Map<string, readonly [Gives, Gives]>();
 function givesRead(words: string): readonly [Gives, Gives] {

@@ -66,7 +66,7 @@ describe("a card that cannot be played now", () => {
   const forms = [["a desk", boxFor({ w: 1728, h: 934 })], ["a phone", boxFor({ w: 844, h: 390 }, "phone")]] as const;
   it.each(forms)("is dark on %s, and so is one that has no price", (_, b) => {
     if (!b.ok) throw new Error("no box");
-    const held: readonly CardKey[] = ["ollie", "pebble", "five_o"];
+    const held: readonly string[] = ["ollie", "pebble", "five_o"];
     /** The names of those that are dark, with so much energy left. */
     const dark = (energy: number): readonly string[] => {
       const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });

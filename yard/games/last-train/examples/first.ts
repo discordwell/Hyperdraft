@@ -48,7 +48,6 @@ const GANG = FOES.rail_gang.hp;
 const ONE = FOES.model_one.hp;
 const TOWN = FOES.company_town.hp;
 const MODEL = FOES.company_town.data.town!.hp;
-const RATTLE_BLOCK = 8;
 /** A Rattled foe's hit. */
 const quarterOff = (hit: number): number => Math.floor((hit * 3) / 4);
 /** The Town once it has paid for its first model out of its own health. */
@@ -191,17 +190,19 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "rattled-two",
-    title: "A better Rattle the Rails Rattles the foe for 2 turns: its hits deal a quarter less this turn and the next, and all of it the turn after",
+    title: "Steam Whistle spends 3 Heat to Rattle every foe for 2 turns: its hits deal a quarter less this turn and the next, and all of it the turn after",
     teaches: [],
-    setup: fightOf("a3_drovers", { Drovers: 1 }, [{ ...c("Rattle", "rattle_the_rails"), upgraded: true }, ...many("Spare", "headbutt", 14)]),
+    setup: fightOf("a3_drovers", { Drovers: 1 }, [...many("Coal", "handful_of_coal", 2), c("Whistle", "steam_whistle"), ...many("Spare", "headbutt", 14)]),
     script: [
-      play("Rattle", "Drovers"),
+      play("Coal1"),
+      play("Coal2"),
+      play("Whistle"),
       end(),
-      { expect: [{ check: "hp", is: 80 - (quarterOff(DROVE[0]!) - RATTLE_BLOCK) }] },
+      { expect: [{ check: "hp", is: 80 - quarterOff(DROVE[0]!) }] },
       end(),
-      { expect: [{ check: "hp", is: 80 - (quarterOff(DROVE[0]!) - RATTLE_BLOCK) - quarterOff(DROVE[1]!) }] },
+      { expect: [{ check: "hp", is: 80 - quarterOff(DROVE[0]!) - quarterOff(DROVE[1]!) }] },
       end(),
-      { expect: [{ check: "hp", is: 80 - (quarterOff(DROVE[0]!) - RATTLE_BLOCK) - quarterOff(DROVE[1]!) - DROVE[2]! }] },
+      { expect: [{ check: "hp", is: 80 - quarterOff(DROVE[0]!) - quarterOff(DROVE[1]!) - DROVE[2]! }] },
     ],
   },
   {

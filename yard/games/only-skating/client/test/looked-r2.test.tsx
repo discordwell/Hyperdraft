@@ -295,13 +295,14 @@ describe("the pages between fights", () => {
 // ---- the replay -----------------------------------------------------------------------------------------------------------
 
 describe("the replay of their turn", () => {
-  // First-timer 9: each debt line went as the next foe acted. A Bailiff come in stays said through their turn.
-  it("keeps a Bailiff's coming said through their turn, to her own", () => {
+  // First-timer 9: each debt line went as the next foe acted. A Bailiff come in stays said through their turn, and while her cards come.
+  it("keeps a Bailiff's coming said through their turn, until she can act", () => {
     const came = at(mech(DEBT, DEBT_EV.bailiff), [{ beat: "hold" }]);
     const said = saidAt(came, null);
     expect(said).toEqual({ ev: "bailiff", n: 1 });
     expect(saidAt(at(ev({ e: "hit" }), [{ beat: "turn", who: FIG.foe(2) }]), said)).toBe(said);
-    expect(saidAt(at(ev({ e: "turnStarted" }), [{ beat: "turn", who: FIG.hero }]), said)).toBeNull();
+    expect(saidAt(at(ev({ e: "turnStarted" }), [{ beat: "turn", who: FIG.hero }]), said)).toBe(said);
+    expect(slice.onSettle!(engine.observe(troopers()), { ...slice.init(), said }).said).toBeNull();
   });
 
   // LN501: the line is never lost, so the slice draws nothing of it lost; the coin is drawn as the replay folds it.

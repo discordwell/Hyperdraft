@@ -383,7 +383,11 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
         n++;
         if (fidget !== undefined) states.set(n, s), fidget.twin.act(key);
         if (how === "hurried") {
-          if (next !== undefined && e.ended(r.log) === null) await pressAhead(hands!, next, chanceOf(n, key));
+          const amiss = next !== undefined && e.ended(r.log) === null ? await pressAhead(hands!, next, chanceOf(n, key)) : null;
+          if (amiss !== null) {
+            diverged = { at: n, after: `${key}, and ${next} pressed while it played`, kind: "control", path: next!, page: amiss, engine: "the card pressed is the one picked up" };
+            break run;
+          }
           await still(page);
           await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("instant"));
           await putDown(hands!);

@@ -1510,9 +1510,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "sign-went-dark",
-      q: "The sign went dark. Can I still do the trick?",
-      a: "No. Either you've done it, or it can't be done any more in this fight. Many only work until the first of them falls.",
-      also: ["I did what the sign said and got nothing", "How long do I have for the trick of the place?", "Why did the place's trick not count?", "Why is the sign grey?", "Why is the sign faded?", "Can I do the spot's trick twice?"],
+      q: "There's a line through the sign. Can I still do the trick?",
+      a: "No. The line says it can't be done any more in this fight: many only work while nobody has fallen yet. A tick says you've done it. Point at LAND or RIDE ON, and the line is there already if that would lose it.",
+      also: ["The sign went dark. Can I still do the trick?", "What does the tick on the sign mean?", "Why is what the place pays crossed out?", "I did what the sign said and got nothing", "How long do I have for the trick of the place?", "Why did the place's trick not count?", "Why is the sign grey?", "Why is the sign faded?", "Can I do the spot's trick twice?"],
     },
     {
       id: "when-a-spot-pays",

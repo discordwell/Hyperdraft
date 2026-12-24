@@ -8,7 +8,7 @@
 // so that only the outside of the figure shows and never the arm behind its chest.
 //
 // Regression (seen on film, 2026-12-24): he was drawn after all else, so he was let out of the dark a game had laid over
-// everything behind its hero (Only Skating's golden hand), and stood in the light for as long as he went. A thing like
+// everything behind its hero, and stood in the light for as long as he went. A thing like
 // that says so (`VEILS`), and while it is up whatever is seen through is drawn after him.
 
 import * as THREE from "three";

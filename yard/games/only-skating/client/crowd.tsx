@@ -9,19 +9,23 @@
 // Every number is the line's view of the crowd, the same the sum and the hit are made of.
 
 import type { CSSProperties } from "react";
+import { useRef } from "react";
 import { useDesignBox } from "../../../packages/shell/src/app/box.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { capitalize } from "../../../packages/core/src/index.ts";
 import { crowdCards } from "../mechanics/line/crowd.ts";
 import type { CrowdView } from "../mechanics/types.ts";
 import { Deed, DeedSign } from "./cost.tsx";
+import { useLargest } from "./largest.ts";
 import { KIND_NAME, useTermTip } from "./line.tsx";
 import { underCorner } from "./margins.ts";
 import { MARK_H } from "./marks.tsx";
@@ -60,28 +64,30 @@ function Answer(props: { readonly ask: NonNullable<CrowdView["asks"]>[number]; r
   );
 }
 
-/** A phone's stage less tall than this has all of it smaller: the last line lay on her hand. */
+/** A phone's room less tall than this has its signs smaller, and in larger words sooner: the last line lay on her hand. */
 const LOW = 205;
 /** What whoever has turned up in the crowd takes of a phone's right end, in px of the page as drawn. */
 const GUEST = 76;
 
 /** What the crowd asks, over the stage; `says` is the fight's own line, which her answer would take off the page. On a phone `guest` keeps the right end free for whoever has turned up in the crowd (trace.tsx), who would stand on the last answer. */
 export function CrowdAsk(props: { readonly crowd: CrowdView; readonly says: Said | null; readonly rect: Rect; readonly phone?: boolean; readonly guest?: boolean }) {
-  const asks = props.crowd.asks, page = useDesignBox(), p = props.phone === true;
+  const asks = props.crowd.asks, page = useDesignBox(), p = props.phone === true, text = useTextFactor(), box = useRef<HTMLDivElement>(null);
+  useLargest(box);
   if (asks === null) return null;
-  const low = p && props.rect.h < LOW, z = ANSWER[low ? "low" : p ? "phone" : "desk"], k = page === null ? 1 : unitOf(page);
+  const low = p && props.rect.h < LOW * text, z = ANSWER[low ? "low" : p ? "phone" : "desk"], k = page === null ? 1 : unitOf(page);
   const guest = p && props.guest === true ? GUEST : 0, w = Math.min(z.w, (props.rect.w / k - 2 * z.side - guest - z.gap * (asks.length - 1)) / asks.length);
   return (
-    <div data-region="crowd" role="group" aria-label={CROWD_ASKS} style={{ ...at(props.rect), zIndex: "calc(var(--z-live) + 1)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: low ? 4 : p ? 6 : 18, /* A phone's signs in the corner are not under what is said. */ padding: p ? `${underCorner(props.rect.w, true)}px 12px 4px` : "0 40px", boxSizing: "border-box", background: "color-mix(in srgb, var(--ink) 72%, transparent)", color: "var(--paper)" }}>
+    <div ref={box} data-region="crowd" role="group" aria-label={CROWD_ASKS} style={{ ...at(props.rect), zIndex: "calc(var(--z-live) + 1)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: low ? 4 : p ? 6 : 18, /* A phone's signs in the corner are not under what is said. */ padding: p ? `${underCorner(props.rect.w, true)}px 12px 4px` : "0 40px", boxSizing: "border-box", background: "color-mix(in srgb, var(--ink) 72%, transparent)", color: "var(--paper)" }}>
       {props.says !== null && <Captions lines={[props.says]} />}
-      <p data-words="prompt" className="display" style={{ margin: 0, display: "flex", alignItems: "center", gap: 12, fontSize: low ? "var(--fs-md)" : p ? "var(--fs-lg)" : 34, lineHeight: 1.1, textAlign: "center" }}>
+      <p data-words="prompt" className="display" style={{ margin: 0, display: "flex", alignItems: "center", gap: 12, fontSize: low ? "var(--fs-md)" : p ? "var(--fs-lg)" : asText(34), lineHeight: 1.1, textAlign: "center" }}>
         <Glyph name="crowd" size={p ? 22 : 44} />
         {CROWD_ASKS}
       </p>
       <div style={{ display: "flex", gap: u(z.gap), justifyContent: "center", alignItems: "stretch", paddingRight: u(guest) }}>
         {asks.map((a) => <Answer key={a.kind} ask={a} step={props.crowd.step} z={z} w={w} beside={p} />)}
       </div>
-      <p data-words="prompt" style={{ margin: 0, fontSize: p ? "var(--fs-sm)" : "var(--fs-lg)", textAlign: "center" }}>{crowdRule(props.crowd.step)}</p>
+      {/* On a phone it lies on the kerb's iron, over what stands there: on a ground of its own, as what is said has. */}
+      <p data-words="prompt" style={{ margin: 0, fontSize: p ? "var(--fs-sm)" : "var(--fs-lg)", textAlign: "center", ...(p ? { padding: "0 10px", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))" } : {}) }}>{crowdRule(props.crowd.step)}</p>
     </div>
   );
 }
