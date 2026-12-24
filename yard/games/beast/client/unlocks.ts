@@ -23,3 +23,13 @@ export const GOES = 420;
  */
 export const FURNACE_COMES = { after: 260, ms: 240 } as const;
 export const FURNACE_OPENS = { after: 500, ms: 400 } as const;
+
+/**
+ * The door that shuts him in for good (2026-12-24, as asked): the loudest and the stillest of all (audio/cues.ts `HIS_SLAM`).
+ * It is dark and nobody stirs for so long from the slam; then his guests run, and the door of SCP-3125's room opens.
+ */
+export const HIS_STILL = 2000;
+/** The seven locks of his chains spring open along the rail: from the slam to the first, and from each to the next (chained.tsx `Sprung`). */
+export const SPRINGS = { after: 140, next: 55 } as const;
+/** His furnace's door falls to as the slam lands, and behind it the fire goes out (furnace.tsx). */
+export const FURNACE_SHUTS = { ms: 420, out: 1300 } as const;

@@ -66,7 +66,7 @@ import { ownSign, wornBy } from "../plate-signs.ts";
 import { rodsOf, CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "../shape.tsx";
 import { blowOf, withSteps } from "../from-far.ts";
 import type { HandCard, comersOf, comingOf } from "../table.tsx";
-import { atTheDoor, platesRule, cageOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, handNumbers, intentOf, keeperOf, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken, changing, hisCell, withHarder } from "../table.tsx";
+import { atTheDoor, sprungNow, platesRule, cageOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, handNumbers, intentOf, keeperOf, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken, changing, hisCell, withHarder } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 import { END_ROW, HELD_PX, TAB_IN, TAB_LINE, TAB_PAD, TAB_SAYS_W, TAB_TOP, captionHolds, cornerOf, endRow, heldFace, phoneFallenSpot, phoneHandSlots, tabName, tabNamePx } from "./fight.tsx";
 import type { LineChip } from "./marks.tsx";
@@ -88,7 +88,7 @@ import { BAR_ITEM, phoneBar } from "./bar.tsx";
 import { OfferFan, offerTip } from "../offer.tsx";
 import type { Door } from "../door.tsx";
 import { CageBars, Slammed, filled, rising, useRises } from "../door.tsx";
-import { ChainedBody, Chains, chainedBox, chainedNow, chainedSays } from "../chained.tsx";
+import { ChainedBody, Chains, Sprung, chainedBox, chainedNow, chainedSays } from "../chained.tsx";
 import type { Tally } from "../pay.tsx";
 import { BonusSign, CagePay, CountPay, bonusWon, payRows } from "../pay.tsx";
 import { Mores, RungTag, idleSign, rungRows, sleepRows } from "../one-hand.tsx";
@@ -392,11 +392,12 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           <CageBars size={{ w: l.cage.w, h: l.cage.h }} inside={insideOf(l)} onLands={() => send({ kind: "local", msg: { t: "heard", what: "lands" } })} tight={b.tight} burst={b.burst} {...rodsOf(b.cage)} more={b.cage === null ? 0 : barsMore(b.cage, b.preview)} onRod={(step) => send({ kind: "local", msg: { t: "heard", what: "rod", step } })} attrs={{ "data-open-cage": String(b.inCage) }} />
         )}
       </div>
-      {chained !== null && !shutting && door !== "there" && (
+      {chained !== null && !shutting && sprungNow(m) === null && door !== "there" && (
         <div data-read-by-column="" style={{ pointerEvents: "none" }}>
           <Chains x={chained} cage={l.cage} top={BAR_H} u={0.8} />
         </div>
       )}
+      <Sprung m={m} x={chained} cage={(door === "there" ? l.stood : undefined) ?? l.cage} top={BAR_H} />
       {b.theatre && <InFront stage={l.stage} />}
       <HisLights m={m} l={l} />
       {b.dealt && b.cage !== null && (

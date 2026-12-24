@@ -69,18 +69,19 @@ const tumbles = (t: number, of: number, turns: number): { readonly tip: number; 
 export const slamOf = (heads: number): number => min(1, max(0, heads - 1) / 4);
 
 /** When the first one behind a door goes down, and how long it falls, in ms at Normal from the slam. */
-const DOWN = 250, FALLS = 90;
+export const GOES_DOWN = 250;
+const FALLS = 90;
 /** How much later each next one behind the same door goes down: a crowd, not a queue. */
 export const NEXT_DOWN = 50;
 
 /** What everything does as the door slams: it jumps `high` and looks round at the door. */
-const starts = (t: number, late: number, high: number): FoePose => ({ up: leap(t, 0, 210, high), spin: 1.35 * trip(t, 20, 100, DOWN + late, DOWN + FALLS + late + 60), eyes: 1 + 0.45 * trip(t, 0, 50, DOWN + late, DOWN + FALLS + late) });
+const starts = (t: number, late: number, high: number): FoePose => ({ up: leap(t, 0, 210, high), spin: 1.35 * trip(t, 20, 100, GOES_DOWN + late, GOES_DOWN + FALLS + late + 60), eyes: 1 + 0.45 * trip(t, 0, 50, GOES_DOWN + late, GOES_DOWN + FALLS + late) });
 /** How far it is into the way it stays: faster and faster, and there. */
-const down = (t: number, late: number): number => min(1, Math.max(0, (t - DOWN - late) / FALLS)) ** 2;
+const down = (t: number, late: number): number => min(1, Math.max(0, (t - GOES_DOWN - late) / FALLS)) ** 2;
 /** The bounce as it lands. */
-const lands = (t: number, late: number): number => swell(t, DOWN + FALLS + late - 20, DOWN + FALLS + late + 20, DOWN + FALLS + late + 200);
+const lands = (t: number, late: number): number => swell(t, GOES_DOWN + FALLS + late - 20, GOES_DOWN + FALLS + late + 20, GOES_DOWN + FALLS + late + 200);
 /** A sigh, once it is down. */
-const sighs = (t: number, late: number): number => 0.014 * sin(t / 520) * ease(t, DOWN + 300 + late, DOWN + 700 + late);
+const sighs = (t: number, late: number): number => 0.014 * sin(t / 520) * ease(t, GOES_DOWN + 300 + late, GOES_DOWN + 700 + late);
 
 /**
  * A thing shut in (2026-12-22, the coordinator: a thing is never the joke, nor is "what it looks like shut in"; "Dull, still
@@ -89,13 +90,13 @@ const sighs = (t: number, late: number): number => 0.014 * sin(t / 520) * ease(t
  */
 const waits = (high: number, near: number, tip: number, tall: number, wide: number, round = 0.2) => (t: number, late: number): FoePose => {
   const d = down(t, late), s = starts(t, late, high);
-  return { ...s, attack: 0.55 * trip(t, 0, 80, DOWN - 60, DOWN + late + FALLS), across: -near * d, tall: 1 + 0.12 * swell(t, 0, 90, 230) + (tall - 1) * d, wide: 1 - 0.06 * swell(t, 0, 90, 230) + (wide - 1) * d, tip: tip * d, spin: s.spin! - round * d, down: d };
+  return { ...s, attack: 0.55 * trip(t, 0, 80, GOES_DOWN - 60, GOES_DOWN + late + FALLS), across: -near * d, tall: 1 + 0.12 * swell(t, 0, 90, 230) + (tall - 1) * d, wide: 1 - 0.06 * swell(t, 0, 90, 230) + (wide - 1) * d, tip: tip * d, spin: s.spin! - round * d, down: d };
 };
 
 /** One of the staff, who may be funny: down on his behind, `tall` of his height and `wide` of his width, leaning `tip`, and sulking. */
 const sits = (high: number, tall: number, wide: number, tip: number) => (t: number, late: number): FoePose => {
   const d = down(t, late), b = lands(t, late), s = starts(t, late, high);
-  return { ...s, attack: 0.55 * trip(t, 0, 80, DOWN - 60, DOWN + late + FALLS), tall: 1 + 0.12 * swell(t, 0, 90, 230) - (1 - tall) * d - 0.12 * b + sighs(t, late), wide: 1 - 0.06 * swell(t, 0, 90, 230) + (wide - 1) * d + 0.1 * b, tip: tip * d, eyes: s.eyes! - 0.5 * d, down: d };
+  return { ...s, attack: 0.55 * trip(t, 0, 80, GOES_DOWN - 60, GOES_DOWN + late + FALLS), tall: 1 + 0.12 * swell(t, 0, 90, 230) - (1 - tall) * d - 0.12 * b + sighs(t, late), wide: 1 - 0.06 * swell(t, 0, 90, 230) + (wide - 1) * d + 0.1 * b, tip: tip * d, eyes: s.eyes! - 0.5 * d, down: d };
 };
 
 /** Each kind of thing's body. */
@@ -120,7 +121,7 @@ const THINGS = {
     flinch: (t, far) => ({ ...stung(t), attack: 1.1 * wags(t, 2.5), across: 0.24 * far * trip(t, 0, 90, 130, FLINCH), up: 0.2 * far * trip(t, 0, 90, 130, FLINCH), tip: -0.7 * far * trip(t, 0, 80, 120, 260) + 0.18 * wags(t, 2) }),
     shut: (t, late) => {
       const p = waits(0, 0.05, 0.05, 0.95, 1)(t, late), d = p.down!;
-      return { ...p, up: 0.3 * ease(t, 0, 120) * (1 - d) + 0.03 * sin(t / 16) * trip(t, 60, 120, DOWN, DOWN + late), attack: 0.9 * swell(t, 0, 70, 180) };
+      return { ...p, up: 0.3 * ease(t, 0, 120) * (1 - d) + 0.03 * sin(t / 16) * trip(t, 60, 120, GOES_DOWN, GOES_DOWN + late), attack: 0.9 * swell(t, 0, 70, 180) };
     },
   },
   // What runs on wheels hops round, rolls up to the bars and stands there square to him.

@@ -10,12 +10,15 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { CHAINS } from "../mechanics/cage/foes/scp_2317.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
-import { useMoves } from "./door.tsx";
+import { useMoves, usePace } from "./door.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { CageThing, CageView, Model } from "./shape.tsx";
 import { CAGE_BODY } from "./shares.ts";
 import { PALETTE } from "./skin/palette.ts";
+import { sprungNow } from "./table.tsx";
+import { SPRINGS } from "./unlocks.ts";
 
 export type Chained = CageThing & { /** It is on its way back down, as the last door shuts. */ readonly goes?: true; /** What it does this moment of a replay (`CageTold.heaves`). */ readonly heaves?: { readonly does: "pushes" | "hits"; readonly at: number }; readonly foe: { readonly chains: { readonly off: number; readonly of: number; readonly each: number } } };
 
@@ -192,6 +195,33 @@ export function Chains(props: { readonly x: Chained; readonly cage: Rect; /** Ho
         </span>
       )}
     </>
+  );
+}
+
+const SPRUNG_CSS = `@keyframes beast-lock-shut { to { visibility: hidden; } } @keyframes beast-lock-open { from { visibility: hidden; } }`;
+/**
+ * Its locks once the Doorman is shut in for good (table.tsx `sprungNow`; 2026-12-24, as asked: "the seven locks are open for
+ * good"): one after another they spring open along the rail as the door lands, the chains still on them fall, and there
+ * they hang; as that cage is carried off they come down on the open one's. `x`: it, while its going is told.
+ */
+export function Sprung(props: { readonly m: Model; readonly x: Chained | null; readonly cage: Rect; /** How high it may reach. */ readonly top: number }) {
+  const { cage, top, x } = props, now = sprungNow(props.m), moves = useMoves(), pace = usePace();
+  if (now === null) return null;
+  const { of } = CHAINS, on = x?.foe.chains.off ?? of, { k, x: mid, y, rise } = stoodAt(cage, top, on);
+  const springs = moves && now === "now", spot = (i: number): number => (ORDER[i]! - 3) * APART;
+  const at = (i: number): number => pace * (SPRINGS.after + SPRINGS.next * (i - on));
+  const up = RISES.at(-1)! + 20, down = 160;
+  return (
+    <svg data-sprung={String(of)} aria-hidden="true" width={2 * WIDE * k} height={(up + down) * k} viewBox={`${-WIDE} ${-up} ${2 * WIDE} ${up + down}`} style={{ position: "absolute", left: mid - WIDE * k, top: y - up * k, overflow: "visible", zIndex: 1, pointerEvents: "none", ...(moves && now === "since" ? { transition: `top ${pace * 160}ms ease-in` } : {}) }}>
+      {springs && <style>{RISE_CSS + SPRUNG_CSS}</style>}
+      {Array.from({ length: of }, (_, i) => (springs && i >= on ? (
+        <g key={i}>
+          <g fill="none" style={{ animation: `beast-chain-falls ${pace * FALLS_MS}ms ease-in ${at(i)}ms both` }}><Chain at={spot(i)} up={rise - 40} /></g>
+          <g style={{ animation: `beast-lock-shut 1ms ${at(i)}ms both` }}><Lock at={spot(i)} is="on" /></g>
+          <g style={{ animation: `beast-lock-open 1ms ${at(i)}ms both` }}><Lock at={spot(i)} is="off" /></g>
+        </g>
+      ) : <Lock key={i} at={spot(i)} is="off" />))}
+    </svg>
   );
 }
 

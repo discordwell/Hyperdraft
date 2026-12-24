@@ -27,7 +27,7 @@ import { stepsOf } from "./from-far.ts";
 import { FEAR, FEAR_BED, isAfraid } from "./low-health.tsx";
 import type { BeastObs, Heard, Model, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
-import { cageOf, hisLamps, standOf, turnShown } from "./table.tsx";
+import { cageOf, hisLamps, inForGood, standOf, turnShown } from "./table.tsx";
 import { tapeNow } from "./rewind.tsx";
 import { justPaid, wonModel } from "./room-behind.tsx";
 import { endOf, moveOf, rewardPart } from "./turns.ts";
@@ -216,7 +216,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     hush: (page, _obs, m) => {
       if (m === null) return 0;
       if (closing(m) !== null || (page === "fight" && (unlit(m) || inQuiet(m) || m.told?.palm !== undefined || hisHush(m)))) return 80;
-      if (page === "fight" && runIsWon(m)) return 80;
+      if (page === "fight" && (runIsWon(m) || inForGood(m) === "still")) return 80;
       // Regression (filmed, 2026-12-23): it stayed quiet for as long as the won fight's picture stood there, till a card was taken.
       if (page === "reward") return justPaid(m) && m.won?.counted !== true && wonModel(m) !== null ? 80 : 0;
       if (page !== "fight" || !lastShut(m)) return 0;

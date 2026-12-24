@@ -65,7 +65,7 @@ export type Door = "there" | "going" | null;
 export const useMoves = (): boolean => levelOf(useSnap().shell.settings.motion) !== "off";
 
 /** How long a moment takes at the speed the page plays at, for one ms at Normal. */
-const usePace = (): number => Math.max(0.01, speedFactor[useSnap().shell.settings.speed]);
+export const usePace = (): number => Math.max(0.01, speedFactor[useSnap().shell.settings.speed]);
 
 /** How the open cage stands: whole; bowed, too much in it for its bars; once it burst, until his next turn; and as it comes down, its gate to. */
 const STANDS = { whole: { bow: 0, gate: 1 }, tight: { bow: 0.5, gate: 1 }, burst: { bow: 0.16, gate: null }, comes: { bow: 0, gate: 0 } } as const satisfies Readonly<Record<string, CageBent>>;
