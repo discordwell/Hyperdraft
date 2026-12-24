@@ -263,5 +263,5 @@ Why it fights the way it does. What it does exactly stands in `content/foes/`.
 | Lapwing | It is sent out to keep us off the glass. |
 | Tether | The line it is moored by: hauled in, it comes to us. |
 | Absolute | Built for nine hundred, and one is left, the Provost, who runs from shutter to shutter; so two are ever open, and he goes round one that is held shut. Half broken, he manages three. |
-| Appeal | The Court hears every case again. Its house has three niches, and it puts the three ships in them that have hurt us most, mends them and sends them out one by one. |
+| Appeal | The Court hears every case again. Its house has three niches, and it puts the three ships in them that have hurt us most, and lets them out one by one. Whoever it stands up for, no hand can hold. |
 | Shutter | One of its ninety, with a square ram behind it. |

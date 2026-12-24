@@ -158,7 +158,7 @@ export type Did = { readonly verb: "grab" | "pass" | "throw" | "strike" | "drop"
 export type Now = { let: number; threw: number; slip: number; broke: number; closed: number; wounded: number; bled: number };
 
 /** A ship that is still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it. `blood`: it comes back, and what it cost her in this run is on top of its hull. `sent`: another ship lets it out (`comesIn`), and it waits for that however many turns go by. */
-export type Coming = { readonly kind: string; readonly in: number; readonly slot: number; readonly blood?: number; readonly sent?: true };
+export type Coming = { readonly kind: string; readonly in: number; readonly slot: number; readonly blood?: number; /** Its first blow in each turn is so much harder than it was. */ readonly harder?: number; readonly sent?: true };
 
 export type State = {
   readonly group: string;
@@ -446,6 +446,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
 export type FoeHooks<N = Numbers> = {
   /** The pull it has now. */
   pull?(c: C, f: SeenFoe, n: N, p: number): number;
+  /** Whether this other ship can't be caught because of it. */
+  guards?(c: C, f: SeenFoe, n: N, other: SeenFoe): boolean;
   /** false: this hand cannot take hold of `g`, which is this foe or another. */
   canGrab?(c: C, f: SeenFoe, n: N, g: SeenFoe, a: Hand): boolean | undefined;
   /** false: nothing can be thrown at `g`, or strike it; `g` is this foe or another. */
@@ -661,7 +663,7 @@ export interface C {
   /** It goes off, with what it has. No wreck. */
   leave(f: SeenFoe): void;
   /** Whoever is still to come, by its slot, is there with the how manieth turn from now. */
-  comesIn(slot: number, turns: number): void;
+  comesIn(slot: number, turns: number, harder?: number): void;
   /** It takes this thing, out of a hand too, or off her back. */
   seize(f: SeenFoe, x: SeenThing): void;
   /** What it has taken drifts. */
