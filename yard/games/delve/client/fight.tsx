@@ -58,6 +58,7 @@ import { MORE_CSS } from "./found.tsx";
 import { Blast, blastListed, gasOn } from "./gas.tsx";
 import { HandFeet, HandRow, feetOf, handBlocks } from "./hand.tsx";
 import { COMES, HEAVES_UP, handSinksAfter } from "./foe-looks.ts";
+import { LastFell } from "./last-fell.tsx";
 import { STEP, heardAt, isLow } from "./skin/hurt.ts";
 import { widthOf } from "./plays.ts";
 import { nearDeath, stageTime } from "./skin/quiet.ts";
@@ -1608,6 +1609,7 @@ export function Fight(props: Props) {
       {won !== null && <style>{WON_CSS}</style>}
       <UnderSheet phone={phone !== null} open={read !== undefined}>
       <CutFace place={ground} hour={hour} l={l} />
+      <LastFell m={real} box={box} l={l} />
       {frame}
       {(course?.foes ?? []).filter(liesOn).map((own) => {
         const e = foes.find((x) => (x.uid as unknown as number) === own.uid);

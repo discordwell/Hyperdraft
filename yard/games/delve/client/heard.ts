@@ -61,6 +61,9 @@ export type HeardNow = { readonly noise: number; readonly rings: readonly Ringin
 /** The noise a page starts with, since the marks between the seam and him were last all free. */
 export const heardBefore = (n: NoiseView): number => n.marks * n.of + n.heard;
 
+/** Whether the Work laid on the page `o` wins the fight: with nobody left to come to, the dark says nothing more. Regression (the game played by mouse, 2026-12-24): its mark was heard 350 ms after the last foe was dead. */
+const wins = (o: DelveObs): boolean => o.turn?.after.won === true;
+
 /** What the dark has heard of the Work being replayed over the page `o`; null with none under way. */
 export function heardNow(o: DelveObs, v: DelveView | null): HeardNow | null {
   const now = noiseOf(o), loud = v?.loud;
@@ -88,7 +91,7 @@ export function heardNow(o: DelveObs, v: DelveView | null): HeardNow | null {
     }).filter((r) => e.ev !== "hushed" || r.hushed !== undefined);
   });
   const noise = after(loud.made.length, 0), full = Math.floor(noise / now.of), from = loud.made.at(-1)?.ev === "rang" ? RING.ms : 0;
-  const comes = loud.told === true && now.next !== null && full > now.marks ? { full, wakes: wakesOf(o.turn?.after) !== null, from, opens: from + WAKE.winds } : null;
+  const comes = loud.told === true && !wins(o) && now.next !== null && full > now.marks ? { full, wakes: wakesOf(o.turn?.after) !== null, from, opens: from + WAKE.winds } : null;
   return { noise, rings, comes };
 }
 
@@ -119,7 +122,7 @@ export function heardBeats(e: GameEvent, at: At): readonly Beat[] {
 
 /** The beats of the noise's own events: he is heard to shake himself, and the mark as his eyes open. */
 export function noiseBeats(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
-  if (e.ev !== "marked") return [];
+  if (e.ev !== "marked" || (at.before != null && wins(at.before))) return [];
   const { view, before = null } = at, comes = at.level === "off" || before === null ? null : (heardNow(before, view)?.comes ?? null);
   if (comes === null) return [{ beat: "sound", sound: "noise.mark" }];
   const gain = comes.wakes ? 0 : -4;

@@ -108,7 +108,8 @@ import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView } from "./event.ts";
 import { dearAttrs } from "./no.ts";
 import { DigPage } from "./dig.tsx";
-import { HAND_WIDEST, darkLine, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
+import { HAND_WIDEST, darkLine, faceOf, firesAtMetal, liftWords, playedGame, raisedTier } from "./table.tsx";
+import { stageOf } from "./last-fell.tsx";
 import { useListed } from "./listed.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SettingsBench } from "./bench.tsx";
@@ -1578,6 +1579,6 @@ export const views: Views<Shape> = {
     const { view } = route(m), rock = view === "run" ? rockOf(m, box) : null;
     return view === "ending" ? isClimbWhole() : rock === null || isRockWhole(rock, pixelsOf(box));
   },
-  stage: sceneOf,
+  stage: stageOf,
   keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
 };
