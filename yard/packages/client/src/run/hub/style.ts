@@ -174,7 +174,7 @@ export const HUB_CSS = `
 .building .sign:disabled { opacity: 0.55; cursor: default; }
 .building[data-dark="true"] .sign { filter: brightness(0.5); }
 .day-line-map { position: absolute; display: flex; gap: 12px; align-items: center; background: color-mix(in srgb, var(--ink) 78%, transparent); padding: 4px 10px; font-family: var(--font-type); font-size: var(--fs-sm); }
-.days-off .fact[data-goes] { background: var(--paper); padding: 1px 6px; }
+.days-off .fact[data-loses-one] { background: var(--paper); padding: 1px 6px; }
 .ahead-face { position: absolute; display: flex; gap: 8px; align-items: center; }
 .ahead-name { background: color-mix(in srgb, var(--ink) 82%, transparent); padding: 3px 8px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; width: max-content; box-sizing: border-box; line-height: 1.2; text-align: right; }
 [data-form="phone"] .ahead-name { font-size: 11px; padding: 2px 5px; }

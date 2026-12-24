@@ -256,5 +256,5 @@ export function DaysOff(props: { readonly board: BoardView; readonly size: numbe
   const loses = losers.length > 0;
   const keep = leads.filter((l) => !losers.includes(l.lead)).map((l) => `“${l.title}”`);
   const line = !loses ? "Resting, studying and shopping take a whole day each." : keep.length === 0 ? "Take one today, or you lose one: the days run out." : `Take one today or follow ${keep.join(" or ")}. Any other lead loses you one: the days run out.`;
-  return <Fact sym="dayOff" n={usable} size={props.size} tone={loses ? "hot" : props.ground === "dark" ? "paper" : "ink"} tip={{ title: `${usable === 0 ? "No" : usable} ${usable === 1 ? "day" : "days"} off left`, line }} data={{ "off-duty-left": usable, ...(loses ? { goes: "true" } : {}) }} />;
+  return <Fact sym="dayOff" n={usable} size={props.size} tone={loses ? "hot" : props.ground === "dark" ? "paper" : "ink"} tip={{ title: `${usable === 0 ? "No" : usable} ${usable === 1 ? "day" : "days"} off left`, line }} data={{ "off-duty-left": usable, ...(loses ? { "loses-one": "true" } : {}) }} />;
 }

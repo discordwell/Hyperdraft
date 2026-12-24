@@ -4,7 +4,6 @@
 
 import { useEffect, useRef } from "react";
 import type { CardUid } from "@yard/core";
-import { RECORD_NOTICE } from "@yard/protocol";
 import type { SymbolName } from "../../shared/theme/symbols.ts";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { closedAt } from "../../shared/layout/closed.ts";
@@ -141,12 +140,6 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
                 </button>
               )}
             </div>
-          )}
-          {/* The new-run page says it once (NewRun.tsx), and this way does not come by there. */}
-          {end && endsInNewRun(store) && store.recordNotice && (
-            <p className="serif teach-small" data-region="record-notice">
-              {RECORD_NOTICE}
-            </p>
           )}
         </aside>
       </div>

@@ -38,7 +38,7 @@ import type { EncounterModel } from "./model.ts";
 import type { Lying } from "../stage/scene.ts";
 import { at, marksRoom, plateAt } from "./place.ts";
 import { Along, along } from "./Along.tsx";
-import { BlockShield, HpBar, HpNumbers, StatusRow, bare } from "./PlateParts.tsx";
+import { BlockShield, HpBar, HpNumbers, Lock, StatusRow, bare, lockOf } from "./PlateParts.tsx";
 import type { Aim } from "./targeting.ts";
 import { raisedPlayOn } from "./targeting.ts";
 import type { ScreenPlan } from "./plan.ts";
@@ -46,6 +46,8 @@ import type { ScreenPlan } from "./plan.ts";
 type PlatesProps = {
   readonly m: EncounterModel;
   readonly aim: Aim;
+  /** A card that goes for somebody is held out: whoever it cannot reach refuses it. */
+  readonly held: boolean;
   readonly cut: ReadonlyMap<number, number>;
   /** Who the previewed card sends off (targeting.ts sentOff). */
   readonly off: ReadonlySet<number>;
@@ -198,6 +200,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const press = () => (raised !== null ? store.press(raised) : inspect());
   const label = named && person !== null && cast !== null ? <NameLabel who={person} name={cast} size={13 * Math.max(1, u)} style={{ alignSelf: phone ? "center" : "flex-start" }} /> : null;
   const foe = m.enc.enemies.find((x) => x.uid === uid);
+  const lock = lockOf(foe?.traits ?? []);
   const face =
     person !== null ? (
       <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" />
@@ -219,7 +222,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const swap = props.clears.get(uid) === undefined ? swapOf(props.plan, uid) : null;
   const beside = (swap !== null ? SWAP_W * u : 0) + (phone && label !== null ? 90 : 0) + (tight ? ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u : 0);
   const room = Math.max(40, marksRoom(layout.enemyPlates, layout.backdrop.w, u) - beside);
-  const statuses = <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} room={room} reduced={props.reduced} exposedFresh={foe?.exposedFresh === true} justIn={foe?.justIn === true} traits={foe?.traits ?? []} />;
+  const statuses = <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} room={room} reduced={props.reduced} exposedFresh={foe?.exposedFresh === true} justIn={foe?.justIn === true} traits={(foe?.traits ?? []).filter((t) => t !== lock)} />;
   const body = (
     <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
       <span
@@ -231,6 +234,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
           </span>
         )}
         {!tight && badges}
+        {lock !== undefined && <Lock trait={lock} refuses={props.held} u={u} reduced={props.reduced} />}
         {!untouchable && <HpNumbers hp={e.hp} max={max} u={u} attr="data-enemy-hp">
           {(off || to !== undefined) && (
             <span data-preview="true" data-hp-cut={off ? "flees" : to} style={{ outline: "none", fontSize: 16 * u }}>

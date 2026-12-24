@@ -193,7 +193,7 @@ describe("the board's days off, earned (ruling 22)", () => {
         store.goHub({ at });
         const [sign, ...more] = tagsWith(render(store), { "data-off-duty-left": String(board.offDutyUsable) });
         expect(more, `${at}, day ${day}`).toEqual([]);
-        expect(sign?.includes('data-goes="true"'), `${at}, day ${day}`).toBe(loses);
+        expect(sign?.includes('data-loses-one="true"'), `${at}, day ${day}`).toBe(loses);
       }
     }
     expect(boardOn(9, { followed: 4, lastOffDuty: 0 }).board.offDutyUsable).toBeLessThan(boardOn(9, { followed: 4, lastOffDuty: 0 }).board.offDutyLeft);
