@@ -189,8 +189,8 @@ MANUAL = (
         "{{price:{TWO_HEAT}}}Behind the bar is what closing it costs.",
         "At a door: {{crowbar}}break it, {{person}}one of the crew, {{arrow}}walk past, {{back}}turn back, {{ajar}}open it or leave it open, {{shut}}close it. "
         "{{ladder:+{GAIN}}}Money with a ladder is for this break-in only.",
-        "What may be behind the curtain: {{beast}}a monster, {{mask}}a lie, {{nobeast}}anything but a monster. {{life:{TWO_HEAT}}}The thieves' hand, with the cards a lie would burn. "
-        "{{skull}}That is more than they have, and the guards win. {{perhaps}}Only the worst lie would do that.",
+        "What may be behind the curtain: {{beast}}a monster, {{mask}}a lie, {{nobeast}}anything but a monster. {{life:{TWO_HEAT}}}The thieves' hand, with the cards that would burn. "
+        "{{skull}}That is more than they have, and the guards win. {{perhaps}}Only the worst card would do that.",
         "On a card a small sign says when, and the sign after it what happens. {{ladder}}When they break in, {{crowbar}}when a door is broken, {{opened}}when a monster is stolen, "
         "{{mask}}when a lie is opened. {{hands}}Back to the hand, {{swap}}they change places, {{crack}}a door is wrecked, {{site}}the guards themselves. {{crossed}}Crossed out, it does not happen.",
     ), (

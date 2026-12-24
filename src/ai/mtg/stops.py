@@ -16,16 +16,15 @@ their seat the driver passes where a player would wave it on, and the cursor's `
     divide   the attacker whose damage they are dividing: {"attacker": id, "order": [blocker, ...]}
 
 They are always asked in both their main phases, so that their turn ends when they say so and not by itself; when the
-other seat's spell or ability is on top of the stack and answering it now, not later, could matter (``_bears_on``); and
-for every attack, block and choice that is theirs.
+other seat's spell or ability is on top of the stack or a step they stop in is reached, and something they could do would
+change something now, and not as well later (``answers.py``); and for every attack, block and choice that is theirs.
 """
 from __future__ import annotations
 
-import re
 from typing import Any, Optional
 
+from src.ai.mtg.answers import declared, matters
 from src.engine.turn import Phase, Step
-from src.engine.types import CardType
 
 STEPS = {
     Step.UPKEEP: "upkeep", Step.DRAW: "draw", Step.BEGINNING_OF_COMBAT: "begin", Step.DECLARE_ATTACKERS: "attackers",
@@ -36,16 +35,6 @@ STEPS = {
 MAY_STOP = {"you": ("upkeep", "begin", "attackers", "blockers", "damage", "end"),
             "foe": ("upkeep", "draw", "main1", "begin", "attackers", "blockers", "damage", "main2", "end")}
 AT_FIRST = {"you": ("blockers",), "foe": ("attackers", "blockers", "end")}
-
-# An ability that does nothing worth having once blocks and damage are over: at an end step it is not asked about.
-_THIS_TURN = re.compile(r"until end of turn|this turn", re.I)
-_PUMP = re.compile(r"gets? [+x]|double|can't be blocked|gains? ", re.I)
-# What is worth saying in answer to a spell or ability: a counterspell or a shield to any of them; damage to one that
-# makes a creature larger; and anything the person holds to one that is aimed, sweeps or takes cards from the hand.
-_ANSWERS = re.compile(r"\b(counter|copy) target|new targets|phases? out|hexproof|indestructible|protection from", re.I)
-_WOUNDS = re.compile(r"\bdamage\b|gets? -", re.I)
-_GROWS = re.compile(r"counters? on|gets? \+|double", re.I)
-_SWEEPS = re.compile(r"\b(destroy|exile|return|sacrifice)s? (all|each)|(to )?each creature|(?<!to )each (opponent|player)(?! (loses?|gains?) \w+ life)|all creatures|discard", re.I)
 
 
 def new_person(seat: str) -> dict[str, Any]:
@@ -73,7 +62,7 @@ def asks(game: Any, person: dict, offers: list) -> bool:
     own = tm.active_player == seat
     step = step_name(game)
     if not stack.is_empty():
-        return bool(offers) and (person["hold"] or controller_of(stack.top()) != seat and _bears_on(game, stack.top(), offers))
+        return bool(offers) and (person["hold"] or controller_of(stack.top()) != seat and _worth_a_stop(game, person, step, own, offers))
     if own and person["done"] == tm.turn_number:
         return False
     if own and person["going"] == "attack":
@@ -84,47 +73,24 @@ def asks(game: Any, person: dict, offers: list) -> bool:
         return False
     if person["hold"]:
         return True
-    return step in person["stops"]["you" if own else "foe"] and _worth_a_stop(game, step, own, offers)
+    return step in person["stops"]["you" if own else "foe"] and _worth_a_stop(game, person, step, own, offers)
 
 
-def _bears_on(game: Any, item: Any, offers: list) -> bool:
-    """Whether what the person could do now is an answer to the other seat's ``item``. Everything else they may do as
-    well when it has happened: at the attack or the end step, where they are asked again."""
-    from src.ai.mtg.words import item_text
-
-    held = [_text(game, la) for la in offers]
-    if any(item.chosen_targets or ()) or any(map(_ANSWERS.search, held)):
-        return True
-    card = game.state.objects.get(getattr(item, "card_id", None) or "")
-    if card is not None and not card.characteristics.types & {CardType.INSTANT, CardType.SORCERY}:
-        return False  # what it does once it is there comes as an ability of its own
-    said = item_text(game, item)
-    return bool(_SWEEPS.search(said) or _GROWS.search(said) and any(map(_WOUNDS.search, held)))
+def _worth_a_stop(game: Any, person: dict, step: str, own: bool, offers: list) -> bool:
+    """Whether anything they could do now could change anything now (``answers.py``)."""
+    if own and step == "blockers" and game.stack.is_empty() and _won(game):
+        return False
+    waits = "blockers" in person["stops"]["foe"]
+    return any(matters(game, person["seat"], la, _text(game, la), step, waits) for la in offers)
 
 
-def _worth_a_stop(game: Any, step: str, own: bool, offers: list) -> bool:
-    combat = game.combat_manager.combat_state
-    if step == "blockers":
-        # A land that wakes now fights in nobody's way; and with no block there is nothing to turn but the damage of an
-        # attacker of theirs.
-        said = [text for text in (_text(game, la) for la in offers) if "this land becomes" not in text.lower()]
-        return bool(said) and (bool(combat.blockers) or own and any(map(_PUMP.search, said))) and not (own and _won(game, combat))
-    if step == "end":
-        return any(not _THIS_TURN.search(_text(game, la)) for la in offers)
-    return True
-
-
-def _won(game: Any, combat: Any) -> bool:
+def _won(game: Any) -> bool:
     """Whether this attack, as it stands, takes the other side's last life: then nothing its attacker could add to it matters, and they were asked all
     the same, with "Go on" and "Not here again" to choose from (2026-12-24). Whatever the other side still does puts it to them again."""
-    from src.ai.mtg.combat import resolve, snapshot_of
+    from src.ai.mtg.combat import resolve
 
-    active, there = game.turn_manager.active_player, set(game.state.zones["battlefield"].objects)
-    gone = {b.blocking_attacker_id for b in combat.blockers if b.blocker_id not in there}    # still blocked, and by nobody: it strikes no one
-    attacks = tuple((a.attacker_id, a.defending_player_id) for a in combat.attackers if a.attacker_id in there - gone)
-    blocks = tuple((b.blocker_id, b.blocking_attacker_id) for b in combat.blockers if b.blocker_id in there)
-    lost = resolve(snapshot_of(game, active), attacks, blocks).lost
-    return bool(lost) and active not in lost
+    lost = resolve(*declared(game)).lost
+    return bool(lost) and game.turn_manager.active_player not in lost
 
 
 def _text(game: Any, la: Any) -> str:

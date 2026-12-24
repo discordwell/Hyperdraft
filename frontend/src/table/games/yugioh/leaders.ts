@@ -33,7 +33,7 @@ async function hewn(deck: string): Promise<ImageData | null> {
     };
     hand.onmessage = (e: MessageEvent<Uint8ClampedArray<ArrayBuffer> | null>) => end(e.data && new ImageData(e.data, SIZE, SIZE));
     hand.onerror = () => end(null);
-    hand.postMessage({ painting, figure, size: SIZE } satisfies Order);
+    hand.postMessage({ deck, painting, figure, size: SIZE } satisfies Order);
   });
 }
 
