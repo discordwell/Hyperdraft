@@ -28,6 +28,8 @@ import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import { comesTo } from "../bill.ts";
 import { costsOf, leftsOf } from "../costs.ts";
+import { endsOn } from "../fight.tsx";
+import { encounterOf } from "../table.tsx";
 import { LandMark } from "../land.tsx";
 import { afterLine, landLine, partLine, rideLine, sumLine } from "../bill-words.ts";
 import type { End, Shape } from "../shape.tsx";
@@ -268,7 +270,8 @@ describe("RIDE ON's number", () => {
     expect(rideOf(open)!.after!.takes).toBeGreaterThan(n);
     expect(face(open).numbers).toContain(String(n));
     // Nor a fourth time at the top left (somebody new, 2026-12-24): it stands over the clock and on both ends.
-    expect(costsOf(turnOf(held)!, null, null, { hp: 60, block: 50 }, null).place).toBeNull();
+    const o = client.engine.observe(held), at = { theirs: false, line: null, ride: false, thing: false, foe: null } as const;
+    expect(endsOn(o, encounterOf(o)!, null, at).costs.place).toBeNull();
   });
 });
 

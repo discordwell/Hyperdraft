@@ -829,7 +829,7 @@ describe("a ride and their turn", () => {
     const moves = (laid: readonly Laid<Shape>[], thing: string) => laid.filter((c) => isMech(c, LINE, LINE_EV.spotMoved) && c.cue.t === "event" && c.cue.event.e === "mech" && (c.cue.event.about?.own as { thing?: string } | undefined)?.thing === thing);
 
     it("is a blow to her with its number, once the bell has rung and it has come over to her", () => {
-      const s = clock(40, 50), n = mechOf(skate(observe(game, s)))!.line.spot.trick!.n;
+      const s = plays(clock(40, 50), ["kickflip"], ["kickflip"]).state, n = mechOf(skate(observe(game, s)))!.line.spot.trick!.n;
       for (const key of ["endTurn:ride", `endTurn:land:${foeUid(s, "town_clock")}`]) {
         const { laid, state } = take(s, key), bell = only(moves(laid, "bell"), "bells"), blow = only(blowsOnHer(laid), "blows on her");
         expect(state.run.hp).toBe(40 - n);
