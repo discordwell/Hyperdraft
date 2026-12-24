@@ -12,7 +12,8 @@ import { cardOf, idOf } from "../mechanics/fall/data.ts";
 import { bodyOf } from "../mechanics/fall/parts.ts";
 import { strikesOn } from "../mechanics/fall/block.ts";
 import { fallView } from "../mechanics/fall/observe.ts";
-import { HELPS } from "../wiki/helps.ts";
+import { HELPS, KIN_HELPS, helps } from "../wiki/helps.ts";
+import { foe } from "../wiki/foes.ts";
 import { MISTAKES, PLAY, WAYS, hints } from "../wiki/hints.ts";
 import { STARTER_CARDS } from "../players/decks.ts";
 import type { Given } from "./helpers/water.ts";
@@ -567,6 +568,170 @@ const HELPED: Readonly<Record<string, Proof>> = {
   },
 };
 
+/** How many strikes this kin has coming on this turn. */
+const strikesOf = (w: Water, k: string): number => fallView(w.es, w.s).strikes.filter((x) => w.es.enc.enemies.some((e) => e.uid === x.foe && e.enemy === idOf(k))).length;
+/** The first strike of this kin's, as it is shown. */
+const strikeOf = (w: Water, k: string): number => fallView(w.es, w.s).strikes.find((x) => x.foe === (w.foe(k) as number))!.n!;
+/** All that is coming at her on this turn, the kin's too. */
+const coming = (w: Water): number => sum([...shown(w), ...shown(w, "kin")]);
+/** Whether this guard sinks one of these kin by standing before its strike. */
+const sinksIt = (w: Water, k: string, guard: string): boolean => {
+  const were = w.es.enc.enemies.map((e) => e.uid);
+  w.end([[guard, `g>${k}`]]);
+  return were.some((uid) => !w.es.enc.enemies.some((e) => e.uid === uid));
+};
+/** How many of so many fry sent at the hunter on this turn of a hunt are stopped on their way: each does it 1 where none is. */
+const stopped = (hard: { readonly hard?: true }, hunt: FightKey, n: number, fry: number): number => {
+  const given = { ...hard, hunt, floor: Array<string>(fry).fill("fry") };
+  const [sent, none] = [until(on(given), n), until(on(given), n)];
+  return fry - (hurts(sent, given.floor.map((k) => [k, "s"] as const)) - hurts(none));
+};
+/** On the turn it wants to eat, hers eat all the food there is: it neither grows nor strikes in that turn. */
+function starved(hard: { readonly hard?: true }, hunt: FightKey, k: string, n: number, food: number): void {
+  const w = until(on({ ...hard, hunt, floor: ["krill", "krill"], food: 20 }), n);
+  w.s.fall = food;
+  const [body, all] = [w.kin, coming(w)];
+  expect(strikesOf(w, k)).toBeLessThan(w.kin.length);
+  expect(bled(w, [["krill", "e"], ["krill", "e"]])).toBe(all);
+  expect([hunt, w.food, w.kin.slice(0, body.length)]).toEqual([hunt, 0, body]);
+}
+
+const KIN_HELPED: Readonly<Record<string, Proof>> = {
+  "kin-squid-1": (hard) => {
+    expect(sinksIt(on({ ...hard, hunt: "a1-first-stragglers", floor: ["grouper"] }), "kin-squid-1", "grouper")).toBe(true);
+    starved(hard, "a1-first-stragglers", "kin-squid-1", 4, 4);
+  },
+  "kin-thread-1": (hard) => {
+    const inked = until(on({ ...hard, hunt: "a1-first-threads", floor: ["krill"], hand: ["nip"] }), 3).ink("nip:h");
+    expect([inked.kin, inked.follower("krill").stung]).toEqual([[], 0]);
+    const w = until(on({ ...hard, hunt: "a1-first-threads", floor: ["ghost"] }), 3);
+    const first = w.foe("kin-thread-1");
+    w.end([["ghost", "g>kin-thread-1"]]).end();
+    expect([w.floor, w.es.enc.enemies.some((e) => e.uid === first)]).toEqual([["ghost 0/3"], true]);
+    // One came on turn 2 and struck on turn 3, another comes on turn 4 and waits: of two sent on turn 4 one is stopped, on turn 5 both.
+    expect([3, 4, 5].map((n) => stopped(hard, "a1-first-threads", n, 2))).toEqual([1, 1, 2]);
+  },
+  "kin-gannet-1": (hard) => {
+    expect(sinksIt(on({ ...hard, hunt: "a1-gannets", floor: ["fry"] }), "kin-gannet-1", "fry")).toBe(true);
+    const all = until(on({ ...hard, hunt: "a1-gannets", hand: ["nip"] }), 4);
+    expect([all.kin.length > 1, all.ink("nip:h").kin]).toEqual([true, []]);
+  },
+  // His own proof plays it: every strike of his is met and he is hurt, and his pack goes at him alone.
+  "kin-silky-1": (hard) => HELPED["boss-1b"]!(hard),
+  "kin-mouth-1": (hard) => {
+    const at = { ...hard, hunt: "boss-1d", floor: ["krill", "fry"] };
+    const w = on(at);
+    expect(strikeOf(w, "kin-mouth-1")).toBe(Math.max(...fallView(w.es, w.s).strikes.map((x) => x.n ?? 0)));
+    w.end([["krill", "s@kin-mouth-1"]]);
+    expect([w.floor, w.follower("krill").stung]).toEqual([["krill 1/1", "fry 1/1"], 0]);
+    // As the hunt opens and in its frenzy.
+    for (const n of [2, 9]) {
+      const late = until(on(at), n);
+      const all = coming(late) - strikeOf(late, "kin-mouth-1");
+      expect([n, bled(late, [["fry", "g>kin-mouth-1"]])]).toEqual([n, all]);
+    }
+  },
+  "kin-tentacle-1": (hard) => {
+    const at = { ...hard, hunt: "boss-1d", floor: ["grouper", "ghost"], hand: ["nip"] };
+    const w = on(at).end([["grouper", "s@kin-tentacle-1"]]);
+    expect([w.follower("grouper").stung, w.end().floor]).toEqual([1, ["grouper 2/3", "ghost 0/3"]]);
+    expect(on({ ...at, floor: ["krill"] }).end([["krill", "s@kin-tentacle-1"]]).floor).toEqual([]);
+    expect(on({ ...at, floor: ["wreckfish^20"] }).end([["wreckfish", "g>kin-tentacle-1"]]).follower("wreckfish").stung).toBe(1);
+    expect(on(at).cast("nip", { at: "kin-tentacle-1" }).s.followers.map((f) => f.stung)).toEqual([0, 0]);
+    const small = on({ ...at, floor: ["fry"] });
+    const rest = coming(small) - strikeOf(small, "kin-tentacle-1");
+    expect(bled(small, [["fry", "g>kin-tentacle-1"]])).toBe(rest);
+  },
+  "kin-brood-1": (hard) => {
+    const w = on({ ...hard, hunt: "boss-1d", floor: ["krill"] });
+    const has = (): number => (w.es.enc.enemies.find((e) => e.enemy === idOf("kin-brood-1"))! as { hp: number }).hp;
+    const full = has();
+    w.end([["krill", "s@kin-brood-1"]]);
+    expect([w.floor, w.follower("krill").stung, has(), strikesOf(w, "kin-brood-1")]).toEqual([["krill 1/1"], 0, full - 1, 0]);
+    w.end();
+    expect(has()).toBe(full - 1);
+  },
+  "kin-squid-2": (hard) => {
+    HELPED["a2-first-cold"]!(hard);
+    starved(hard, "a2-first-cold", "kin-squid-2", 3, 4);
+  },
+  "kin-light-2": (hard) => {
+    // Two have waited by turn 4, and the third has just struck. On turn 3 the third has just come and the others are tired.
+    expect([3, 4].map((n) => stopped(hard, "a2-seal", n, 3))).toEqual([1, 2]);
+    expect(sinksIt(on({ ...hard, hunt: "a2-first-lamp", floor: ["fry", "krill^2"] }), "kin-light-2", "krill")).toBe(true);
+  },
+  "kin-drawn-2": (hard) => {
+    for (const hunt of ["a2-red", "boss-2"] as const) {
+      for (let w = on({ ...hard, hunt, floor: ["krill"] }), i = 0; i < 4; i++, w.end()) expect([hunt, strikesOf(w, "kin-drawn-2")]).toEqual([hunt, w.kin.length]);
+      expect(sinksIt(on({ ...hard, hunt, floor: ["grouper"] }), "kin-drawn-2", "grouper")).toBe(true);
+      expect(until(on({ ...hard, hunt, hand: ["nip"] }), 3).ink("nip:h").kin).toEqual([]);
+    }
+    // Neither of the two of turn 2 has struck yet; on turn 3 only the one that has just come.
+    expect([2, 3].map((n) => stopped(hard, "boss-2", n, 4))).toEqual([2, 1]);
+  },
+  "kin-cookie-2": (hard) => {
+    HELPED["a2-cookies"]!(hard);
+    const w = on({ ...hard, hunt: "a2-cookies", floor: ["fry"], hand: ["nip"] }).ink("nip:h");
+    expect([new Set(w.kin), sinksIt(w, "kin-cookie-2", "fry")]).toEqual([new Set(["kin-cookie-2 2/1"]), true]);
+  },
+  "kin-barrel-2": (hard) => {
+    HELPED["a2-phronima"]!(hard);
+    const w = on({ ...hard, hunt: "a2-phronima", floor: ["wreckfish", "fry"] });
+    expect(fallView(w.es, w.s).strikes.find((x) => x.foe === (w.foe("kin-barrel-2") as number))!.n).toBe(3);
+    w.end([["wreckfish", "g>kin-barrel-2"]]);
+    expect(w.floor).toEqual(["wreckfish 4/4"]);
+    const did = [w].map((x) => strikesOf(x, "kin-barrel-2"));
+    w.end();
+    expect([...did, strikesOf(w, "kin-barrel-2")]).toEqual([1, 1]);
+  },
+  "kin-squid-3": (hard) => {
+    const w = on({ ...hard, hunt: "a3-first-frozen", floor: ["wreckfish^9", "sperm-whale^9"] }).end([["wreckfish", "g>kin-squid-3"], ["sperm-whale", "g>h"]]);
+    expect([tired(w, "wreckfish"), tired(w, "sperm-whale")]).toEqual([false, true]);
+    expect(sinksIt(on({ ...hard, hunt: "a3-first-frozen", floor: ["krill^2"] }), "kin-squid-3", "krill")).toBe(true);
+  },
+  "kin-hagfish-3": (hard) => {
+    starved(hard, "a3-first-slime", "kin-hagfish-3", 3, 4);
+    const none = until(on({ ...hard, hunt: "a3-first-slime" }), 3), some = until(on({ ...hard, hunt: "a3-first-slime", food: 5 }), 3);
+    expect([strikesOf(none, "kin-hagfish-3"), strikesOf(some, "kin-hagfish-3")]).toEqual([2, 0]);
+    expect(sinksIt(on({ ...hard, hunt: "a3-first-slime", floor: ["wreckfish"] }), "kin-hagfish-3", "wreckfish")).toBe(true);
+  },
+  "kin-isopod-3": (hard) => {
+    const at = { ...hard, hunt: "a3-first-shells", floor: ["ghost", "krill"] };
+    const n = [2, 3, 4, 5].find((k) => strikesOf(until(on(at), k), "kin-isopod-3") > 0)!;
+    const w = until(on(at), n);
+    expect(fallView(w.es, w.s).strikes.find((x) => x.foe === (w.foe("kin-isopod-3") as number))!.n).toBe(2);
+    expect(w.end([["ghost", "g>kin-isopod-3"]]).floor).toContain("ghost 0/3");
+    // On turn 4 the first has just struck, and the second has waited.
+    expect(stopped(hard, "a3-first-shells", 4, 3)).toBe(1);
+  },
+  "kin-waver-3": (hard) => {
+    const at = { ...hard, hunt: "a3-wavers", floor: ["wreckfish^1", "grouper"], hand: ["nip"] };
+    expect(sinksIt(on(at), "kin-waver-3", "wreckfish")).toBe(true);
+    expect(sinksIt(on(at), "kin-waver-3", "grouper")).toBe(false);
+    expect(sinksIt(on(at).ink("nip:h"), "kin-waver-3", "grouper")).toBe(true);
+    expect(sinksIt(until(on(at), 3), "kin-waver-3", "wreckfish")).toBe(false);
+  },
+  "kin-sponge-3": (hard) => {
+    const at = { ...hard, hunt: "a3-carrier", floor: ["sperm-whale", "wreckfish", "fry"] };
+    const w = on(at);
+    expect(hurts(w, [["wreckfish", "s"], ["fry", "s"]])).toBe(1);
+    expect(w.floor).toEqual(["sperm-whale 9/9", "wreckfish 4/4", "fry 1/1"]);
+    expect(w.kin).toEqual(["kin-sponge-3 0/9"]);
+    expect(on(at).end([["sperm-whale", "s"]]).kin).toEqual([]);
+  },
+  "kin-pack-3": (hard) => {
+    for (const hunt of ["boss-3", "boss-3b", "boss-3c"] as const) {
+      const at = { ...hard, hunt, floor: ["krill^2", "ghost"], hand: ["nip"] };
+      const w = on(at);
+      expect([hunt, strikesOf(w, "kin-pack-3"), fallView(w.es, w.s).strikes.find((x) => x.foe === (w.foe("kin-pack-3") as number))!.n]).toEqual([hunt, w.kin.length, 2]);
+      expect(sinksIt(on(at), "kin-pack-3", "krill")).toBe(true);
+      expect(on(at).ink("nip:h").kin).toEqual([]);
+    }
+    expect([2, 3].map((n) => stopped(hard, "boss-3c", n, 4))).toEqual([2, 0]);
+    expect(on({ ...hard, hunt: "boss-3b", floor: ["ghost"] }).end([["ghost", "g>kin-pack-3"]]).floor).toContain("ghost 0/3");
+  },
+};
+
 /**
  * Bosses whose line is still to be written, by whoever makes the boss and knows it best. Whoever writes one in wiki/helps.ts
  * plays it in HELPED above and takes its key out here.
@@ -577,7 +742,13 @@ describe("what helps against each hunter", () => {
   it("is written for every hunter a run can meet, but for those still owed, and each line has a proof", () => {
     expect(MET.map((f) => f.key as FightKey).filter((k) => HELPS[k] === undefined)).toEqual(OWED);
     expect(Object.keys(HELPED).sort()).toEqual(Object.keys(HELPS).sort());
-    expect(Object.keys(hints.helps).sort()).toEqual(Object.keys(HELPS).map((k) => idOf(hunterOf(k))).sort());
+  });
+
+  it("and for every kin that comes to a hunt, each with a proof too", () => {
+    const met = Object.keys(game.content.enemies).filter((id) => id.startsWith("kin_") && foe(id) !== null);
+    expect(Object.keys(KIN_HELPS).map(idOf).sort()).toEqual(met.sort());
+    expect(Object.keys(KIN_HELPED).sort()).toEqual(Object.keys(KIN_HELPS).sort());
+    expect(hints.helps).toBe(helps);
   });
 
   it("names no other hunter", () => {
@@ -586,7 +757,7 @@ describe("what helps against each hunter", () => {
       expect(FIGHTS.filter((f) => f.key !== key && new RegExp(`\\b${names(f.key)}\\b`).test(line)).map((f) => `${key}: ${names(f.key)}`)).toEqual([]);
   });
 
-  for (const [key, proof] of Object.entries(HELPED)) {
+  for (const [key, proof] of [...Object.entries(HELPED), ...Object.entries(KIN_HELPED)]) {
     it(`${key}, on Regular`, () => proof({}));
     it(`${key}, on Hard`, () => proof({ hard: true }));
   }
@@ -784,7 +955,7 @@ describe("the other hints", () => {
   for (const [part, proofs] of Object.entries({ play: PLAYED, ways: WON, mistakes: GONE_WRONG })) for (const [id, proof] of Object.entries(proofs)) it(`${part}, ${id}`, proof);
 
   it("stand in the form every wiki reads, and name nothing the game does not have", () => {
-    const faults = hintFaults(hints, { cards: new Set(Object.keys(DECK_CARDS).map(idOf)), relics: new Set(Object.keys(game.content.relics)), foes: new Set(MET.map((f) => idOf(hunterOf(f.key)))) });
+    const faults = hintFaults(hints, { cards: new Set(Object.keys(DECK_CARDS).map(idOf)), relics: new Set(Object.keys(game.content.relics)), foes: new Set([...MET.map((f) => idOf(hunterOf(f.key))), ...Object.keys(KIN_HELPS).map(idOf)]) });
     expect(faults).toEqual(OWED.map((k) => `helps: ${idOf(hunterOf(k))} has no line`));
     expect([hints.play.length <= 8, hints.ways.length, hints.mistakes.length]).toEqual([true, 5, 10]);
     for (const m of hints.mistakes) expect([m, mistakeOf(m).instead !== ""]).toEqual([m, true]);
