@@ -170,8 +170,9 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  * - `beside`: its train runs beside yours, and only the carriages on your front places can touch it: `n` of them as the fight
  *   starts, one more for each Highball and one less for a turn without (foe-words/beside.ts; the Devil at his table).
  * - `moon`: the moon behind it goes dark, half and full, by the move it shows: a hit on it counts `counts` times, one number
- *   for each move of its order. While it stands, the energy and the cards she does not use are hers in the next turn. `now`:
- *   what a hit counts at the moment, on a page (foe-words/moon.ts; the Devil in the moon).
+ *   for each move of its order. While it stands, the energy and the cards she does not use are hers in the next turn, and
+ *   its every hit is `kept` more for each card she keeps (`hard`: on Hard). `now`: what a hit counts at the moment, on a
+ *   page (foe-words/moon.ts; the Devil in the moon).
  *
  * `bets`: what the Riverboat Queen's word `bet` goes by, which says it, so it wears no badge: her first bet (`hard`: on
  * Hard), and how far above her last start she starts again once she has won one, more the higher she is. At two thirds
@@ -196,7 +197,7 @@ export type FoeData = {
   readonly mends?: true;
   readonly bursts?: { readonly at: number; readonly step: number; readonly per: number };
   readonly beside?: { readonly n: number };
-  readonly moon?: { readonly counts: readonly number[]; readonly now?: number };
+  readonly moon?: { readonly counts: readonly number[]; readonly kept: number; readonly hard?: number; readonly now?: number };
   readonly bets?: { readonly first: number; readonly step: number; readonly hard?: number };
 };
 

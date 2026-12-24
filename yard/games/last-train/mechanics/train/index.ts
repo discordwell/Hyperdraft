@@ -39,9 +39,9 @@ import { cinderCount } from "./family/load.ts";
 import { cinderHit, costsLess, goesTo, healthFor, playCost } from "./family/play.ts";
 import { changesGame } from "./foe-words/bets.ts";
 import { burst } from "./foe-words/bursts.ts";
-import { keepsAll } from "./foe-words/moon.ts";
+import { harderFor, keepsAll } from "./foe-words/moon.ts";
 import { foesCar } from "./foe-words/cars.ts";
-import { endsTheFight, enemyOpApply, enemyOpHit, enemyOpNow, enemyOpText, movesAgain, roomEmpties, settleFoes, smoked, throwsAtHalf } from "./foes.ts";
+import { endsTheFight, enemyOpApply, enemyOpHit, enemyOpNow, enemyOpText, foeOwn, movesAgain, roomEmpties, settleFoes, smoked, throwsAtHalf } from "./foes.ts";
 import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
 import { hearWon } from "./hear.ts";
 import { holdsNow } from "./holds.ts";
@@ -224,6 +224,11 @@ const typed: Mechanic<TrainState, TrainRun> = {
   foes: {
     again: (es, s, foe) => movesAgain(ctxOf(es, s), foe),
     acts: (es, s, foe) => burst(ctxOf(es, s), foe),
+    attack: (es, s, foe, { amount, times }) => {
+      const ctx = ctxOf(es, s);
+      const more = harderFor(ctx, foeOwn(ctx, foe));
+      return more === 0 ? null : { amount: amount + more, times };
+    },
   },
   hitWords: (_game, flag, at) => {
     const s = at?.es.enc.mech?.[TRAIN] as unknown as TrainState | undefined;

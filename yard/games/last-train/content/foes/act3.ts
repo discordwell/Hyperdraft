@@ -164,12 +164,13 @@ export const ACT3_FOES = {
     cycle: [move("Dinner Is Served", null, [word("serve", 16)], 3), move("I'll Have That One", "hook", [onCar(40, "car:beside")], 3), move("Spill the Gravy", "club", [hit(30)], 3)],
   },
   // Another way he fights: in the moon over the train, whose light he turns down and up by a cord. In the dark nothing hurts
-  // him, at half moon a hit counts once, at full moon twice, and what she does not use she keeps
-  // (mechanics/train/foe-words/moon.ts). His hits grow with the light, and the first takes the back carriage: so a turn in
-  // the dark is for coupling and for saving, and part of what is saved has to be Block. drawn: 1100; 22, 34, 46,
-  // and a good train took it all in the first full moon
+  // him, at half moon a hit counts once, at full moon twice, and what she does not use she keeps, for 3 more damage of his a
+  // card (mechanics/train/foe-words/moon.ts). His hits grow with the light, and the first takes the back carriage: so a turn
+  // in the dark is for coupling and for saving, and what is saved has to be worth what it costs. drawn: 1100; 22, 34, 46,
+  // and a good train took it all in the first full moon. Then 22, 40, 54 and nothing for the cards: a full hand was only good,
+  // so a big deck stood behind ten cards and lost next to nothing
   devil_moon: {
-    name: "The Devil Himself", role: "boss", hp: 1600, data: { at: "alongside", moon: { counts: [0, 1, 2] } }, stands: { tall: 1.5, on: "sky" },
-    cycle: [move("Sleep Tight", "bite", [onCar(22, "car:rear")], 3), move("Shadow Play", "bite", [hit(40)], 3), move("High Moon", "bite", [hit(54)], 3)],
+    name: "The Devil Himself", role: "boss", hp: 1600, data: { at: "alongside", moon: { counts: [0, 1, 2], kept: 3 } }, stands: { tall: 1.5, on: "sky" },
+    cycle: [move("Sleep Tight", "bite", [onCar(16, "car:rear")], 3), move("Shadow Play", "bite", [hit(28)], 3), move("High Moon", "bite", [hit(40)], 3)],
   },
 } as const satisfies FoeRows;
