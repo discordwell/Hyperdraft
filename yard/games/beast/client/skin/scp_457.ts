@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Piece, coat, gloss, sides } from './kit.ts';
 import { ARCH, HAND, type Fire457, fireNow } from './fire-now.ts';
-import type { Giant } from './scp_2317.ts';
+import { GONE, type Giant } from './scp_2317.ts';
 import { FURNACE_COMES, FURNACE_OPENS } from '../unlocks.ts';
 
 // SCP-457 in the Doorman's furnace (2026-12-24, after the painter's six pictures of him): a man for whom down is up. His
@@ -295,10 +295,9 @@ export function makeFire(key: string, now: () => Fire457 | null = fireNow): Gian
 
   const seen = motionOf();
   const animate = (time: number): void | readonly [number, number] => {
-    // The stage keeps who leaves it a moment longer: with the fight over it is nowhere.
     const is = now();
     all.visible = is !== null;
-    if (is === null) return;
+    if (is === null) return GONE;
     const { big, out, leans, comes, opens, glows } = seen(time, is);
     all.visible = comes > 0;
     all.scale.y = all.scale.x * max(.01, comes);
