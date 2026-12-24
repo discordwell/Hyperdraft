@@ -20,7 +20,18 @@ import type { SpotId } from "../spots.ts";
 import { spotOfPlate } from "../spots.ts";
 
 type City = typeof import("./city.ts");
-const CITY = later(() => import("./city.ts"));
+/** How long the city waits for what is looked at while it comes, ms. */
+const LOOKED_MS = 5000;
+let looked: () => Promise<unknown> = () => Promise.resolve();
+/**
+ * What is looked at while the city comes (first.ts): on a slow line it has the line to itself, and the city, 340 KB of
+ * script that draws nothing of the page yet, is asked for behind it.
+ */
+export const cityAfter = (here: () => Promise<unknown>): void => void (looked = here);
+const CITY = later(async () => {
+  if (slowLine()) await Promise.race([looked(), new Promise((r) => setTimeout(r, LOOKED_MS))]);
+  return import("./city.ts");
+});
 
 const SETS = new Map<SpotId, Later<unknown>>();
 /** A spot's set, as a part that comes. */

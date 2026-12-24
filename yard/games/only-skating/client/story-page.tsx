@@ -6,6 +6,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox, Intro, MotionLevel, Rect } from "../../../packages/shell/src/game.ts";
 import { introLine } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -14,6 +15,7 @@ import { SCENE_IN_MS, ScenePictures } from "../../../packages/shell/src/ui/Frame
 import { shade, useThing } from "./cost.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { underCorner } from "./margins.ts";
+import { storyFrom } from "./next.ts";
 import { COSTS } from "./skin/palette.ts";
 import { u, unit, unitOf } from "./unit.ts";
 import { OverTail, Tail, tailH, tailW, wideOf } from "./way-on.tsx";
@@ -138,6 +140,7 @@ export function StoryDots(props: { readonly n: number; readonly of: number }) {
 export const drawIntro = (intro: Intro): NonNullable<Intro["draw"]> => ({ screen, box, level, skip, go }) => <Opening {...{ screen, box, level, skip, go }} n={intro.screens?.indexOf(screen) ?? 0} of={intro.screens?.length ?? 1} />;
 function Opening(props: Omit<Parameters<NonNullable<Intro["draw"]>>[0], "dots"> & { readonly n: number; readonly of: number }) {
   const { box, screen } = props;
+  storyFrom(useStore());
   // With their words they are broader than the tail, and end where it does.
   const strip: CSSProperties = { ["--paper-of" as string]: useThing("paper"), pointerEvents: "auto", alignSelf: "flex-end", marginRight: (box.form === "phone" ? 8 : 12) * unitOf(box) };
   return (

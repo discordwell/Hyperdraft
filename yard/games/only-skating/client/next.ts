@@ -60,12 +60,12 @@ const mapOf = (act: number, o: SkateObs | null): readonly Picture[] => [
 ];
 
 /** What the page's store says of the story: whether it was told here before, and where the page stands (app/store.ts). */
-type Told = { readonly story: boolean; getSnapshot(): { readonly shell: Pick<ShellState, "intro" | "introAt" | "screen"> } };
+type Told = { readonly story: boolean; inTutorial(): unknown; atWork(): boolean; getSnapshot(): { readonly shell: Pick<ShellState, "intro" | "introAt" | "screen"> } };
 let told: Told | null = null, isNew = false;
-/** The title gives its store (cover.tsx): a run opens with the story only for somebody who has not had it, and TUTORIAL is lit for one who has `never` played. Null: a page with no title. */
-export const storyFrom = (store: Told | null, never = false): void => void ([told, isNew] = [store, never]);
-/** Whether nobody has played here, so that the tutorial is what comes first (first.ts). */
-export const neverPlayed = (): boolean => isNew;
+/** The title gives its store (cover.tsx), and so does the story, for a run begun on the page before the script has seen no title: a run opens with the story only for somebody who has not had it, and TUTORIAL is lit for one who has `never` played. Null: a page with neither. */
+export const storyFrom = (store: Told | null, never = isNew): void => void ([told, isNew] = [store, never]);
+/** Whether the tutorial is what comes first (first.ts): nobody has played here, and no run has begun since. */
+export const lessonFirst = (): boolean => isNew && (told?.getSnapshot().shell.screen !== "game" || told.inTutorial() !== null);
 
 /** The pictures of the introduction still before her, in its order: the one that stands there now is the page's own. */
 function storyLeft(before: boolean): readonly Picture[] {
@@ -74,6 +74,15 @@ function storyLeft(before: boolean): readonly Picture[] {
   const { shell } = told.getSnapshot();
   if (shell.intro) return pictures.slice(shell.introAt + 1);
   return shell.screen === "game" || told.story ? [] : pictures;
+}
+
+/** Whether a run may be about to begin: it was asked for and the page finds out on which build, or no page has given its store yet. */
+export const mayBegin = (): boolean => told === null || told.atWork();
+
+/** The picture of the introduction she looks at, and the one after it; none outside it. */
+export function storyNow(): readonly string[] {
+  const shell = told?.getSnapshot().shell;
+  return shell?.intro === true ? INTRO.screens!.slice(shell.introAt, shell.introAt + 2).map((s) => art.picture(s.picture)).filter((url): url is string => url !== null) : [];
 }
 
 const cardsOf = (o: SkateObs | null): readonly Picture[] => [...new Set(o === null ? game.content.starterDeck.map(String) : o.run.deck.map((c) => String(c.card)))].map(card);
@@ -90,11 +99,12 @@ const pageOf = (act: number, o: SkateObs | null): readonly Picture[] => [...["wa
 /** The kerb at the foot of a fight and of every page after it, half of what a first fight brings: it came in under the cards. */
 const kerb = (): readonly Picture[] => KERB_PIECES.map((name) => art.picture(name));
 
-/** The pictures of a new run's first minute as she comes to them: the map, where her run opens on it (every one after her very first), what of the story is before her, and what her first fight is drawn with. */
-export const firstPictures = (): { readonly map: readonly Picture[]; readonly story: readonly Picture[]; readonly fight: readonly Picture[] } => ({
+/** The pictures of a new run's first minute as she comes to them: the map, where her run opens on it (every one after her very first), what of the story is before her, the kerb her first fight stands on, and her cards. */
+export const firstPictures = (): { readonly map: readonly Picture[]; readonly story: readonly Picture[]; readonly kerb: readonly Picture[]; readonly cards: readonly Picture[] } => ({
   map: told?.story === true ? pageOf(1, null) : [],
   story: storyLeft(true),
-  fight: [...kerb(), ...cardsOf(null)],
+  kerb: kerb(),
+  cards: cardsOf(null),
 });
 
 export function nextPictures(o: SkateObs | null): readonly Picture[] {
