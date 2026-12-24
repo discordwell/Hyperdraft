@@ -208,19 +208,23 @@ def standing(d: Duel, lines: list[Line]) -> list[Line]:
     return lines if way is None else [(*way, END)]
 
 
-def fares(d: Duel, seat: int, line: Line, seed: int, ahead: int = 3) -> float:
+def fares(d: Duel, seat: int, line: Line, seed: int, ahead: int = 3, given: Callable[[Duel], Optional[Move]] = lambda n: None) -> float:
     """``seat``'s chance ``ahead`` turns from now, in the deal ``seed`` makes, when it makes ``line`` and both sides play on. Where
-    the other side answers, or the deal has no such move, ``seat`` goes on by itself."""
+    the other side answers, or the deal has no such move, ``seat`` goes on by itself. ``given``: an answer that nobody has to give,
+    and that ``line`` therefore leaves out."""
     rng = random.Random(seed)
     n = dealt(d, seat, rng)
-    again = 0.0
-    for i, m in enumerate(line):
-        if n.over is not None or n.ask.seat != seat or m not in Y.moves(n, every=True):
+    again, left = 0.0, list(line)
+    while left and n.over is None and n.ask.seat == seat:
+        m = left[0] if left[0] in Y.moves(n, every=True) else given(n)
+        if m is None:
             break
+        if m == left[0]:
+            left.pop(0)
         Y.take(n, m)
         if not let(n, seat, rng):
             break
-        if i == len(line) - 1 and m[0] in CHOOSES:
+        if not left and m[0] in CHOOSES:
             again = AGAIN * len(n.hand[seat])
     sense.play_out(n, rng, d.turn + ahead)
     chance = judge.chance(n, seat)

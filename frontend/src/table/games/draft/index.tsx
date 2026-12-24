@@ -1,6 +1,8 @@
 import { defineGame } from '../../module';
 import { PACE_MS } from '../../pace';
 import { MagicFace, magic, magicTable, outOf, type MagicBoard } from '../../magic';
+import { standsIn } from '../../magic/Blows';
+import { great, rising } from '../../magic/rises';
 import { blinks } from '../../magic/strikes';
 import { DoorTop, Picture } from './door';
 import { Ending } from './Ending';
@@ -30,11 +32,14 @@ export default defineGame<MagicBoard>({
   drifts: 'heavy', // level, as what goes by a window: the card and its words are one
   // Who makes others sends them out one after the other, and all of them lie there before anything else is done.
   // Who has left and comes back at once stands again.
-  leaves: ({ kind, board }, before) => {
+  // One that may end the match has come down before anything else is done, and what lifts a whole row is through with it.
+  leaves: (step, before) => {
+    const { kind, board } = step, stood = [...before.you.creatures, ...before.foe.creatures];
     const top = kind === 'resolve' ? before.stack[0] : undefined;
     if (blinks(top, before.cards[top?.card ?? ''])) return 0.45;
     const made = Object.keys(board.cards).filter((id) => board.cards[id].token && !(id in before.cards)).length;
-    return made ? (480 + 85 * made) / PACE_MS : 0;
+    const heavy = [...board.you.creatures, ...board.foe.creatures].filter((id) => !stood.includes(id) && great(board.cards[id])).map((id) => standsIn(board.cards[id]));
+    return Math.max(made && 480 + 85 * made, rising(step, before, board), ...heavy) / PACE_MS;
   },
   Board: magicTable(diningCar),
   Face: MagicFace,
