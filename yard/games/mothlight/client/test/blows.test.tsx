@@ -157,3 +157,24 @@ it("lands the sign of every mark a card sets as the mark is set, and touches no 
   }
   expect(signs).toBeGreaterThan(8);
 });
+
+// From film, 2026-12-24: every step of a chain took 570 ms, the fourth as long as the first.
+it("has each thing that goes off by itself follow sooner on the last, and still leaves each blow to be seen", () => {
+  const s = withEnergy(fight(["dance", "dance", "dance", "dance", "firefly", ...wall], { room: "1_pool" }), 20), out = play(s, "play:1", "play:2", "play:3", "play:4");
+  const flies = told(out, "play:5:e1").filter(({ b }) => b.beat === "pose" && b.pose.startsWith("again:")).map(({ at }) => at), apart = flies.slice(1).map((at, i) => at - flies[i]!);
+  expect(apart).toHaveLength(3);
+  apart.slice(1).forEach((ms, i) => expect(ms).toBeLessThan(0.85 * apart[i]!));
+  expect(apart.at(-1)).toBeGreaterThan(150);
+  expect(apart[0]).toBeLessThan(500);
+});
+
+it("sends what is aimed at one foe to all in one frame, with the light going round, once Round She Goes stands and 1 energy is left", () => {
+  const up = play(fight(["goesround", "beam", "buoy", "sting", ...wall], { room: "1_nets" }), "play:1"), swept = (energy: number, card = 2) => told(withEnergy(up, energy), `play:${card}:e1`);
+  const round = (all: ReturnType<typeof swept>) => all.filter(({ b }) => own(b) === say.sweeps).length, hits = (all: ReturnType<typeof swept>) => all.flatMap(({ b, at }) => (b.beat === "hit" ? [{ who: b.who, at }] : []));
+  const all = swept(2), one = swept(3);
+  expect([round(all), hits(all).map(({ who }) => who)]).toEqual([1, ["e1", "e2", "e3"]]);
+  expect(new Set(hits(all).map(({ at }) => at)).size).toBe(1);
+  expect([round(one), hits(one).map(({ who }) => who)]).toEqual([0, ["e1"]]);
+  const marked = (from: ReturnType<typeof swept>) => [...new Set(from.flatMap(({ b }) => (b.beat === "status" && b.who !== "hero" && b.delta > 0 ? [b.who] : [])))];
+  expect([marked(swept(2, 3)), marked(swept(3, 3))]).toEqual([["e1", "e2", "e3"], ["e1"]]);
+});

@@ -49,10 +49,15 @@ export function paceVars(settings: Pick<Settings, "speed" | "motion">, still = f
   return { ...Object.fromEntries(Object.entries(PACE).map(([key, ms]) => [cssName(key), `${ms * k}ms`])), "--ride-ease": CURVE.ride, "--fall-ease": CURVE.fall };
 }
 
+/** The page one last went back to, by the shell's count of them (`ShellState.jump`), and when: it stands there finished, so nothing on it moves in its first moment. */
+let jumped = { to: 0, at: -Infinity };
+const FIRST_MOMENT = 80;
+
 /** Keeps them on the page's root; whoever draws a page calls it once. None of it moves on a page whose clock is held. */
 export function usePaceVars(): void {
   const store = useStore();
-  const { speed, motion } = useSnap().shell.settings;
+  const { shell } = useSnap(), { speed, motion } = shell.settings, jump = shell.jump ?? 0;
+  if (jump !== jumped.to) jumped = { to: jump, at: shell.back === true ? performance.now() : -Infinity };
   useLayoutEffect(() => {
     for (const [name, value] of Object.entries(paceVars({ speed, motion }, store.clock.frozen()))) document.documentElement.style.setProperty(name, value);
   }, [store, speed, motion]);
@@ -60,6 +65,7 @@ export function usePaceVars(): void {
 
 /** How long a ms at Normal is on the page now: 0 where nothing moves. */
 export function pageRate(): number {
+  if (performance.now() - jumped.at < FIRST_MOMENT) return 0;
   const ms = Number.parseFloat(document.documentElement.style.getPropertyValue("--short"));
   return Number.isFinite(ms) ? ms / PACE.short : 0;
 }

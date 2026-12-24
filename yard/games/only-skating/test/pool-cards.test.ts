@@ -2,17 +2,17 @@
 // words say, at the moment they name.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EncounterView, Game, GameState } from "../../../packages/core/src/index.ts";
+import type { CardUid, EncounterView, Game, GameState, LogEntry } from "../../../packages/core/src/index.ts";
 import { cardTextAt, legalActions, observe } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
-import { STARTER, card, part } from "../content/keys.ts";
+import { STARTER, card, fight, part } from "../content/keys.ts";
 import { featsOn } from "../mechanics/feats.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
 import type { LineState } from "../mechanics/types.ts";
 import { LINE_EV } from "../mechanics/types.ts";
-import { act, edit, endTurn, fightOf, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
+import { act, edit, endTurn, fightOf, flat, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { testFight, withTestFoes } from "./helpers/foes.ts";
 
@@ -38,6 +38,9 @@ const energy = (s: GameState): number => read(game, s).enc.player.energy;
 const hand = (s: GameState): number => read(game, s).enc.piles.hand.length;
 const hp = (s: GameState): number => read(game, s).run.hp;
 const lost = (s: GameState): readonly number[] => read(game, s).enc.enemies.map((e) => e.maxHp - e.hp);
+/** The hits on her as she rides on, in order. */
+const hitsOn = (s: GameState): readonly number[] => flat(endTurn(game, s, "ride").events as unknown as readonly LogEntry[]).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount] : []));
+const sum = (ns: readonly number[]): number => ns.reduce((n, x) => n + x, 0);
 const deals = (s: GameState): number => landingOf(read(game, s), line(s), foes(s)[0]!).deals;
 const text = (k: CardKey, tier = 0): string => cardTextAt({ game, combat: null }, game.content.cards[card(k)]!, tier);
 const canPlay = (s: GameState, k: CardKey): boolean => legalActions(game, s).some((l) => l.action.t === "play" && l.action.card === inHand(game, s, k)[0]);
@@ -408,12 +411,11 @@ describe("counts", () => {
     const had = (foe: string, fixed: readonly CardKey[] = []): readonly number[] => { const l = line(played(["tough_crowd"], foe, fixed)); return [l.bar.spin, l.trickPoints]; };
     expect([had("dummy"), had("seer_pair"), had("seer_pair", ["tough_crowd"])]).toEqual([[2, 5], [3, 10], [3, 18]]);
   });
-  it("Come At Me: adds what the foes will hit her for, without the closing-in hit", () => {
+  it("Come At Me: adds what would hit her on a ride now, the closing-in hit with the foes' own", () => {
     const s = at(["come_at_me"], "bite");
-    const v = observe(game, s).screen;
-    const coming = v.view === "encounter" ? v.incoming.total : -1;
-    expect(coming).toBeGreaterThan(0);
-    expect(line(cast(s, "come_at_me").state).trickPoints).toBe(coming);
+    const hits = hitsOn(s);
+    expect(hits).toHaveLength(2);
+    expect(line(cast(s, "come_at_me").state).trickPoints).toBe(sum(hits));
   });
 });
 
@@ -904,10 +906,29 @@ describe("landing 6: a dare, a full hand, and what each landing leaves bigger", 
   });
   it("Duck!: Block for all that is coming, and a card", () => {
     const s = at(["duck"], "bite");
-    const coming = shown(s).incoming.total;
     const after = cast(s, "duck").state;
-    expect(coming).toBeGreaterThan(0);
-    expect([block(after), hand(after)]).toEqual([coming, hand(s)]);
+    expect(hitsOn(s)).toHaveLength(2);
+    expect([block(after), hand(after)]).toEqual([sum(hitsOn(s)), hand(s)]);
+  });
+  // Regression (2026-12-24): its Block was for the foes' own hits, and the one they close in with came on top of them: a
+  // line ridden on behind it took 2 and fell.
+  it("Duck! is enough by itself for a ride: in the pack's first fights nothing gets through it, and the card says how much it gives", () => {
+    for (const key of ["a1-walker", "a1-first-boots", "a1-bridge"]) {
+      const keys = ["kickflip", "duck"] as const;
+      const s = plantHand(pack, fightOf(pack, fight(key), [...STARTER, ...keys]), keys);
+      const up = play(pack, s, inHand(pack, s, "kickflip")[0]!).state;
+      const says = /\((\d+) now\)/.exec(shown(up).hand[0]!.text ?? "")?.[1];
+      const after = play(pack, up, inHand(pack, up, "duck")[0]!).state;
+      const gives = block(after) - block(up);
+      expect([Number(says), hp(after) - hp(endTurn(pack, after, "ride").state)], key).toEqual([gives, 0]);
+      expect(hp(up) - hp(endTurn(pack, up, "ride").state), `${key} without it`).toBeGreaterThanOrEqual(gives);
+    }
+  });
+  it("Duck! and Come At Me count no hit that no Block stops: from the turn they have had enough it is the foes' own alone", () => {
+    const s = edit(game, at(["duck", "come_at_me"], "bite"), (es) => void (es.enc.turn = lineTuning(game).closing.enough));
+    const theirs = hitsOn(s);
+    expect(theirs).toHaveLength(1);
+    expect([block(cast(s, "duck").state), line(cast(s, "come_at_me").state).trickPoints]).toEqual([theirs[0], theirs[0]]);
   });
   it("Steeze: each Style in play adds 1 to the multiplier, itself too; fixed, 2", () => {
     const keys: readonly CardKey[] = ["steeze", "too_cool", "seeing_stars", "kickflip"];

@@ -16,7 +16,7 @@ import { COMES, fromTheSea } from "./rise.ts";
 import type { Spot, Spots, Weather } from "./show.ts";
 import { SKIN } from "./silk.ts";
 import type { Cut, Gift, Look } from "./strikes.ts";
-import { GIFT_MS, burst, C, clamp, crest, fade, fallen, foeLooks, gather, gifts, guarded, over, rise, scatter, shine, nailedOn, ripple, rnd, smoke, soft, splash, splintered, strikeOf, wardOf } from "./strikes.ts";
+import { GIFT_MS, burst, C, clamp, crest, fade, fallen, foeLooks, gather, gifts, guarded, over, rise, scatter, shine, nailedOn, ripple, rnd, smoke, soft, splash, splintered, strikeOf, sweeps, wardOf } from "./strikes.ts";
 
 /** The hero's id on the stage. */
 const HERO = "hero";
@@ -181,10 +181,12 @@ export function makeFray() {
     if (!still && a.look.come !== undefined && ms > 0) add(a, t, ms, to, (c, x) => a.look.come!(c, clamp(x / ms)));
   };
 
-  function played(id: string, attack: Extract<Beat, { beat: "attack" }> | undefined, t: number, dur: number, still: boolean) {
+  /** `wide`: the lantern's light takes it to every foe, whatever it does by itself. */
+  function played(id: string, attack: Extract<Beat, { beat: "attack" }> | undefined, t: number, dur: number, still: boolean, wide: boolean) {
     const blow = blowOf(id), own: Own = OWNS[id] ?? {}, look = own.strike ?? strikeOf(blow);
-    const a: Act = { who: HERO, look, blow, at: attack?.at ?? [], row: blow.all, act: 1, left: attack?.hits ?? 0, k: 0, last: null, gave: own.gift !== undefined };
+    const a: Act = { who: HERO, look, blow, at: attack?.at ?? [], row: blow.all || wide, act: 1, left: attack?.hits ?? 0, k: 0, last: null, gave: own.gift !== undefined };
     acts = [a];
+    if (wide && !still) add(a, t, dur + 160, HERO, sweeps(dur));
     if (a.left > 0) for (const to of a.row === true ? a.at : a.at.slice(0, 1)) come(a, t, dur, to, still);
     else if (blow.form === "hex") a.at.forEach((to, i) => {
       const late = still ? 0 : blow.lead;
@@ -257,7 +259,7 @@ export function makeFray() {
         else if (kind === "later") acts = [{ who: HERO, look: fallen, blow: { ...NONE, power: 0.7 }, at: attack?.at ?? [], act: 1, left: Number(n), k: 0, last: null, gave: false }];
         else if (kind === "gulp") { if (!still) add({ ...IDLE, who: pose.who, blow: NONE }, t, 1100, pose.who, swallowed(Number(id))); }
         else if (pose.who !== HERO) foe(pose.who, pose.pose, attack, t, dur, still);
-        else if (id === undefined) played(pose.pose, attack, t, dur, still);
+        else if (id === undefined) played(pose.pose, attack, t, dur, still, beats.some((b) => b.beat === "own" && b.move === say.sweeps));
         if (kind === "later" && acts[0]!.left > 0) come(acts[0]!, t, dur, acts[0]!.at[0]!, still);
       }
       let up = 0;

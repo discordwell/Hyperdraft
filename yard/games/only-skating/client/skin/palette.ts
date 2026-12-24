@@ -42,6 +42,6 @@ export const step: Step = 'asked';
 export const COSTS = {
   theirs: "#d01f35", theirsDeep: "#6f0d1f", rim: "#f0607c", under: "#46081a",
   hers: "#7cdcbc", hersDeep: "#0f5949", pad: "#dff6ee", outline: "#0d1118",
-  bone: "#f1ebd8", ink: "#171b25", sheet: "#e9dfc6", steel: "#8797a6", grey: "#a9b8c8",
+  bone: "#f1ebd8", ink: "#171b25", sheet: "#e9dfc6", steel: "#8797a6", grey: "#a9b8c8", slate: "#33465a",
   times: "#f2da85", gods: "#ceacff", shade: "9,11,16",
 } as const;
