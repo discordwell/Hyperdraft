@@ -14,6 +14,7 @@ import type { OwnPage, Question } from "../../../packages/wiki/src/registry.ts";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
+import { STARTER } from "../content/keys.ts";
 import { STASH } from "../content/map.ts";
 import { POOL } from "../mechanics/line/cards.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
@@ -39,6 +40,12 @@ const stashOut = STASH.of.flatMap((x) => (x.gives === "deck" && x.does === "remo
 const restHeals = Math.floor((eco.maxHp * eco.restHeal) / 10000);
 /** The closing-in hits of the first rides in a row. */
 const closing = (n: number): number => t.closing.first * t.closing.times ** n;
+const blocks = (k: CardKey): boolean => POOL[k].block !== undefined;
+/** Cards by their names with how many of each: "three Ollies, two Board Ups and a Boneless". */
+function counted(keys: readonly CardKey[]): string {
+  const all = [...new Set(keys)].map((k) => ((n) => (n === 1 ? `${/^[AEIOU]/.test(card(k)) ? "an" : "a"} ${card(k)}` : `${numberWord(n)} ${card(k)}s`))(keys.filter((x) => x === k).length));
+  return `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;
+}
 /** What a bar of `spins` spins alone does to a landing, each symbol's own share in it. */
 const spun = (spins: number): number => spinTimes(t, spins, false) + spins * t.adds.perTrick;
 /** What one symbol of each of the four kinds does. */
@@ -113,6 +120,15 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
     {
+      id: "what-hard-changes",
+      q: "What does Hard change?",
+      a: "Foes have half as much health again, and most of their hits are twice as hard. You heal a little less between acts, and Undo goes back less far. Win on Hard, and Wheels has three boards for your next run.",
+      also: [
+        "What is harder on Hard?", "What's different on Hard?", "What does Hard do?", "What does Hard mode do?", "What is the difference between Regular and Hard?", "What's the difference between Regular and Hard?", "How much harder is Hard?", "How hard is Hard?", "Is Hard much harder?", "Should I play Hard?", "Should I play on Hard?",
+        "Why should I play Hard?", "What do I get for winning on Hard?", "What do I get for playing Hard?", "Regular or Hard?", "Do foes have more health on Hard?", "Do they hit harder on Hard?",
+      ],
+    },
+    {
       id: "in-one-turn",
       q: "Can I win a fight on the first turn?",
       a: "Yes. Nothing stops you if your line is big enough, not even against a boss.",
@@ -157,11 +173,11 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "take-it-back",
       q: "Can I take a card back?",
-      a: "Yes. Undo takes back what you just played. Between fights it takes back whatever you bought, took or fixed, until you set out for the next stop. It can't if you were shown something new, such as a card you drew, or once you have ended your turn.",
+      a: "Yes, with Undo. On Regular it goes back over anything, as far as the last act's boss: hold it to see the whole way. On Hard it takes back what you just played, and at a stop whatever you bought, took or fixed. There it can't once you were shown something new, such as a card you drew, or have ended your turn.",
       also: [
         "Can I undo?", "Can I undo a card?", "Can I undo a move?", "Can I undo my turn?", "Can I undo a play?", "Can I take back a card?", "Can I take back a move?", "How do I undo?", "How do I undo a card?", "How do I take back a card?", "Why can't I undo?", "Is there an undo?", "I played the wrong card, can I take it back?",
         "Misclicked, can I go back?", "I misclicked, can I go back?", "I misclicked, can I undo?", "I misclicked", "Can I go back?", "Can I go back a step?", "I played the wrong card, can I undo it?", "I played the wrong card", "I clicked the wrong card", "Can I undo a landing?",
-        "Can I undo a purchase?", "Can I undo in the shop?", "I bought the wrong card", "I took the wrong card", "Can I give back what I bought?", "Can I return a card to the shop?", "Can I undo a debt?", "Can I undo a rest?",
+        "Can I undo a purchase?", "Can I undo in the shop?", "I bought the wrong card", "I took the wrong card", "Can I give back what I bought?", "Can I return a card to the shop?", "Can I undo a debt?", "Can I undo a rest?", "How far does Undo go back?", "How far can I go back?", "Can I undo a whole fight?", "Can I undo my last turn?", "Can I start the fight again?", "Can I try a fight again?",
       ],
     },
   ],
@@ -414,7 +430,24 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does Double Take copy an Ollie?", "Does Double Take repeat an Ollie?", "What does Double Take do after an Ollie?", "Can Double Take copy an Ollie?", "Why did Double Take do nothing?", "Does Double Take work on a plain card?"],
     },
   ],
+  "t:stale": [
+    {
+      id: "trick-did-not-count",
+      q: "Why did my trick not count?",
+      a: "Most often because you had played that card already. The same card again in one line counts half, then a quarter, then nothing. A foe can do it as well, and then it says so on him.",
+      also: [
+        "Why did my trick do nothing?", "Why did this trick not count?", "Why did my trick score nothing?", "Why didn't my trick count?", "Why does my trick not count?", "Why did my card do less?", "Why did my card count half?", "Why is my card worth half?", "Why is my card worth less?",
+        "Can I play the same card twice?", "Does the same card count twice?", "What happens if I play the same card twice?", "The same card twice", "Why did my card give no points?", "Why did my trick give less?", "Why did I get no points for a trick?",
+      ],
+    },
+  ],
   "t:block": [
+    {
+      id: "which-cards-block",
+      q: "Which cards make Block?",
+      a: `Most grinds do, and a few others. You start with ${counted(STARTER.filter(blocks))}.`,
+      also: ["Which cards give Block?", "Cards that make Block", "Cards that give Block", "Cards with Block", "Block cards", "How do I get Block?", "How do I get more Block?", "How do I make Block?", "How do I block?", "What gives Block?", "What gives me Block?", "How do I guard myself?", "How do I defend?"],
+    },
     {
       id: "block-lasts",
       q: "Does Block stay for the next turn?",
@@ -459,6 +492,22 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Will he keep getting up?",
       a: `If it says ${getsUpTrait.name} on him, once, and that's it: fell him again any way you like. Others get up every time, until you have done what it says on them.`,
       also: ["Does he get up every time?", "Does he keep getting up?", "How many times does he get up?", "How many times does he get back up?", "How many times can he get up?", "Will he get up again?", "Does he get back up twice?", "Can he get up twice?"],
+    },
+  ],
+  "t:act": [
+    {
+      id: "how-long-is-a-run",
+      q: "How long is a run?",
+      a: `${numberWord(game.content.acts.length).replace(/^./, (c) => c.toUpperCase())} acts. The first ${numberWord(game.content.acts.length - 1)} are a map with a boss at the end. The last is one Rest and one fight.`,
+      also: ["How many acts are there?", "How many acts?", "How long is the game?", "How many bosses are there?", "How many levels are there?", "How far is it to the end?", "How much is left of the run?", "When does the run end?", "Which act is the last?"],
+    },
+  ],
+  "t:draw-pile": [
+    {
+      id: "what-i-start-with",
+      q: "What is in my deck when I start?",
+      a: `${numberWord(STARTER.length).replace(/^./, (c) => c.toUpperCase())} cards: ${counted(STARTER)}. On Hard there is a ${game.content.cards[game.content.hardJunk]!.name} as well, and it does nothing.`,
+      also: ["What do I start with?", "What cards do I start with?", "What is the starting deck?", "The starting deck", "Starting deck", "Starter deck", "Starter cards", "What is my starting deck?", "What are the starter cards?", "Which cards do I start with?"],
     },
   ],
   "t:hard-fight": [

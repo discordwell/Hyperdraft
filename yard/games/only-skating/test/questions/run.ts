@@ -2,8 +2,8 @@
 // foes who get back up, the crowd, the undercity, and the dark gods' deal. How one is written: test/helpers/proof.ts.
 
 import { expect } from "vitest";
-import type { GameState, RunState } from "../../../../packages/core/src/index.ts";
-import { SCHEMA, contentHash, initialRun, legalActions, makeMap, rollFenceStock, seed } from "../../../../packages/core/src/index.ts";
+import type { Effect, GameState, RunState } from "../../../../packages/core/src/index.ts";
+import { SCHEMA, contentHash, initialRun, legalActions, makeMap, opsIn, rollFenceStock, seed } from "../../../../packages/core/src/index.ts";
 import { PEBBLE, game } from "../../content/index.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import { STARTER, card, fight, foe, part } from "../../content/keys.ts";
@@ -99,7 +99,49 @@ const owes = (gods: readonly Kind[], paid = false, actNo: 1 | 2 | 3 | 4 = 1): Ga
   });
 const standing = (s: GameState): number => debtIn(game, s).standing.length;
 
+/** The middle one of many. */
+const middle = (xs: readonly number[]): number => [...xs].sort((x, y) => x - y)[Math.floor(xs.length / 2)]!;
+
 export const PROOFS: Proofs = {
+  "what-hard-changes": {
+    says: "fact",
+    shows: "over the pack's foes: the middle one of their healths on Hard beside Regular's, and of the hits of the moves Hard has another of; the share of her missing health the seams give back",
+    run: () => {
+      const all = Object.values(game.content.enemies);
+      const health = all.flatMap((e) => (e.hardBaseHp === undefined ? [] : [e.hardBaseHp / e.hp]));
+      expect(health.length).toBeGreaterThan(all.length / 2);
+      expect(middle(health)).toBeCloseTo(1.5, 0.5);
+      const dealt = (e: Effect): number => opsIn(e).reduce((n, o) => n + (o.op === "attack" && typeof o.n === "number" ? o.n * (o.times ?? 1) : 0), 0);
+      const hits = all.flatMap((e) => e.pattern.actions.flatMap((x) => (x.hardEffect === undefined || dealt(x.effect) === 0 ? [] : [dealt(x.hardEffect) / dealt(x.effect)])));
+      expect(middle(hits)).toBeGreaterThan(1.7);
+      expect(middle(hits)).toBeLessThan(2.3);
+      const { regular, hard } = game.content.economy.bossHealMissing;
+      expect(hard).toBeLessThan(regular);
+      expect(hard).toBeGreaterThan(regular * 0.8);
+    },
+  },
+  "how-long-is-a-run": {
+    says: "fact",
+    shows: "the pack's acts: all but the last have a map and a boss at its end; the last one is a Rest and a boss",
+    run: () => {
+      const { acts } = game.content;
+      expect(acts).toHaveLength(4);
+      expect(acts.map((x) => x.road ?? "a map")).toEqual(["a map", "a map", "a map", ["rest"]]);
+      for (const x of acts) expect(makeMap(game, runOf(1), x.act).stops.filter((p) => p.kind === "boss"), `Act ${x.act}`).toHaveLength(1);
+    },
+  },
+  "what-i-start-with": {
+    says: "fact",
+    shows: "a run's first deck on Regular is the cards the answer counts, and on Hard the Pebble as well",
+    run: (a) => {
+      const deck = (difficulty: "regular" | "hard"): string[] => Object.values(runOf(1, difficulty).deck).map((c) => game.content.cards[c.card]!.name).sort();
+      const names = [...new Set(deck("regular"))];
+      for (const n of names) expect(a, n).toMatch(new RegExp(`${["", "an? ", "two ", "three "][deck("regular").filter((x) => x === n).length]}${n}`));
+      expect(a).toContain("Ten cards");
+      expect(deck("regular")).toHaveLength(10);
+      expect(deck("hard")).toEqual([...deck("regular"), PEBBLE.name].sort());
+    },
+  },
   // ---- cards --------------------------------------------------------------------------------------------------------------
   "take-a-card": {
     says: "fact",

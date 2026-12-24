@@ -4,9 +4,11 @@
 import { expect } from "vitest";
 import type { GameState, LogEntry } from "../../../../packages/core/src/index.ts";
 import { legalAction, legalActions, observe, step } from "../../../../packages/core/src/index.ts";
+import { settles } from "../../../../packages/shell/src/session/way.ts";
 import { goesBack, undoable } from "../../client/undo.ts";
 import { game } from "../../content/index.ts";
-import { fight } from "../../content/keys.ts";
+import { STARTER, fight } from "../../content/keys.ts";
+import { POOL } from "../../mechanics/line/cards.ts";
 import type { Bar } from "../../mechanics/types.ts";
 import { barSize, emptyBar } from "../../mechanics/types.ts";
 import { atShop } from "../helpers/stops.ts";
@@ -62,8 +64,10 @@ export const PROOFS: Proofs = {
   },
   "take-it-back": {
     says: "yes",
-    shows: "the client's own rule for Undo: a plain play is taken back, a play that drew and the end of a turn are not; a card bought and the shop left are, the way to the next stop is not",
+    shows: "the client's own rule for Undo: a plain play is taken back, a play that drew and the end of a turn are not; a card bought and the shop left are, the way to the next stop is not; on Regular nothing ends the way back but an act's boss beaten",
     run: () => {
+      const drew = { undoable: false, act: false }, bossDown = { undoable: false, act: true };
+      expect([settles(drew, "regular"), settles(bossDown, "regular"), settles(drew, "hard")]).toEqual([false, true, true]);
       const undoes = (s: GameState, key: string): boolean => {
         const did = legalAction(game, s, key)!;
         return undoable(did.action, act(game, s, key).events as unknown as readonly LogEntry[]);
@@ -92,6 +96,26 @@ export const PROOFS: Proofs = {
     },
   },
   // ---- landing --------------------------------------------------------------------------------------------------------
+  "trick-did-not-count": {
+    says: "fact",
+    shows: "a Kickflip played four times in one line: its points once whole, then half, then a quarter, then none",
+    run: () => {
+      const s = start({ hand: ["kickflip", "kickflip", "kickflip", "kickflip"] });
+      const points = [1, 2, 3, 4].map((n) => lineIn(game, plays(s, Array.from({ length: n }, () => "kickflip" as const))).trickPoints);
+      const each = points.map((p, i) => p - (points[i - 1] ?? 0)), whole = each[0]!;
+      expect(each).toEqual([whole, Math.ceil(whole / 2), Math.ceil(whole / 4), 0]);
+    },
+  },
+  "which-cards-block": {
+    says: "fact",
+    shows: "most of the pack's grinds have Block printed on them and some other cards do; each card of the starter that the answer names gives it when played, and no other does",
+    run: (a) => {
+      const all = Object.values(POOL), grinds = all.filter((c) => c.kind === "grind");
+      expect(grinds.filter((c) => c.block !== undefined).length).toBeGreaterThan(grinds.length / 2);
+      expect(all.filter((c) => c.kind !== "grind" && c.block !== undefined).length).toBeGreaterThan(0);
+      for (const k of new Set(STARTER)) expect(blockIs(plays(start({ hand: [k] }), [k])) > 0, k).toBe(a.includes(POOL[k].name));
+    },
+  },
   "when-to-land": {
     says: "fact",
     shows: "a foe felled does not hit in the turn that follows, and rides in a row cost the closing-in hits the answer names",
