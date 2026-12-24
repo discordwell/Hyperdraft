@@ -43,6 +43,8 @@ import { long_legs } from "./long_legs.ts";
 import { meeting } from "./meeting.ts";
 import { mirror } from "./mirror.ts";
 import { next_door } from "./next_door.ts";
+import { mist } from "./new-mist.ts";
+import { tape_room } from "./new-tape_room.ts";
 import { night_shift } from "./night_shift.ts";
 import { nine } from "./nine.ts";
 import { no_department } from "./no_department.ts";
@@ -74,7 +76,7 @@ export const ROOMS: Readonly<Record<RoomName, Room>> = {
   stair, drains, swing_doors,
   light_well, own_cell, next_door,
   corner, lengthwise, cloakroom,
-  cube, bench, rammed_door,
+  cube, bench, rammed_door, mist, tape_room,
   quiet, control, ward, radio: radio_room, levers, tank: tank_yard,
   filing, canteen, goods_lift, post_room, clockworks, rot,
   kitchen, service_lift, paper_cell, wish_cell, mirror,

@@ -87,6 +87,9 @@ export const ROOM_INKS = {
   lab_last: { deep: "#0d1c26", steel: "#5c8790", light: "#a4ffb4", signal: "#58e08a" },
   typing: { deep: "#1a1228", steel: "#6f5c8c", light: "#ffe19a", signal: "#ffbe4a" },
   burned: { deep: "#0a111f", steel: "#55728f", light: "#ffa662", signal: "#ff6a22" },
+  // Drafts (2026-12-24), of rooms that wait.
+  tape_room: { deep: "#171108", steel: "#b09058", light: "#ffe6ae", signal: "#ff4a36" },
+  mist: { deep: "#14160e", steel: "#a8b088", light: "#d4f0ff", signal: "#8fd0ff" },
   // The Yard's, under its own moon.
   floodlights: { deep: "#0c1628", steel: "#5b7f93", light: "#d8fbff", signal: "#8fe9ff" },
   kennels: { deep: "#0d1524", steel: "#5f8290", light: "#ffc49a", signal: "#ff4f36" },
