@@ -64,6 +64,7 @@ import { ADDER, GILDED, HOUSED, VILLAIN, courseOf, isKing, oreOut, reachHeld } f
 import { gainBeats, leftBeats } from "./taken.tsx";
 import { walkBeats } from "./walk.tsx";
 import { PAYS, goldLands, payOf, paySounds, paysAfter } from "./won.tsx";
+import { numbers } from "./numbers.tsx";
 import { gainedOf } from "./slice.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -723,6 +724,18 @@ function paysHealth(e: Of<"hp">, at: At): readonly Beat[] {
   const dug = at.level === "off" ? null : dugBy(at.before?.event, at.obs?.event);
   return [{ beat: "sound", sound: "hit.wren", ...(dug === null ? {} : { after: COSTS[dug] }) }];
 }
+/**
+ * What a foe's mark waits for (2026-12-24, as asked: after the number, and only once he is back), ms at Normal: the number of the
+ * Guard it has just taken, which stands where the mark comes down till it fades, or its way home from her. The chevrons lay over a "+10",
+ * and on the bare floor while the King still stood at her. The replay waits for neither.
+ */
+const WAITS = { number: numbers.stands - 300, home: 340 } as const;
+function markWaits(e: Of<"status">, cue: EventCue, at: At): { readonly after?: number } {
+  if (e.unit.unit !== "enemy" || e.delta <= 0 || at.level === "off") return {};
+  const uid = e.unit.uid as unknown as number, said = before(cue), act = cue.within.find((b) => b.block === "enemyAct");
+  if (said.some((x) => x.e === "block" && x.delta > 0 && x.unit.unit === "enemy" && (x.unit.uid as unknown as number) === uid)) return { after: WAITS.number };
+  return act !== undefined && said.some(isHeroHit) && actorOf(act, cue.within.slice(0, cue.within.indexOf(act)), at) === uid ? { after: WAITS.home } : {};
+}
 const losesHealth = (e: DelveEvent): e is Of<"hp"> => e.e === "hp" && e.unit.unit === "player" && e.delta < 0;
 /** Whether the step of a cue loses the run. */
 const isLost = (at: At): boolean => {
@@ -1146,7 +1159,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     case "status":
-      return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
+      return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta, ...markWaits(e, cue, at) }];
     case "hp":
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : isBite(e) ? bitten(cue, at) : [...(e.cause === "damage" ? pastNotch(e, -e.delta, at) : []), ...wrenFalls(cue, at), ...paysHealth(e, at)];
     case "triggered":

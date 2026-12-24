@@ -442,7 +442,7 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   if (sign !== null && "light" in sign.on && (sign.kind === "takes" || sign.kind === "eats")) out.push(ask("course.beside", { after: h.off ? 0 : 300, gain: -3, rate: 1.2 }));
   if (sign !== null) out.push(...(SIGNS[sign.kind] ?? []).filter((a) => !out.some((o) => o.sound === a.sound)));
   // A stamp is heard as it slams on.
-  const stamped = beats.some((b) => b.beat === "status") && !h.off ? STAMP.land : 0;
+  const mark = beats.find((b) => b.beat === "status"), stamped = mark !== undefined && !h.off ? (mark.after ?? 0) + STAMP.land : 0;
   // With the grease to rub in first, the block is heard to light as she sets out: it lay over the first rub.
   const rubs = h.off ? 0 : (beats.map(planOf).find((p) => p !== null)?.by?.ms ?? 0);
   const e = h.event;
