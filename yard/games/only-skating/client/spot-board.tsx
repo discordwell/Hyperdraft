@@ -263,21 +263,27 @@ export function WayUp(props: { readonly landed: Landed | null; readonly obs: Ska
 const POUR = { stays: 640, goes: 200, moves: 120 } as const;
 /**
  * What each pot a landing tips has in it, as that goes over: a number after the other where the place's thing is, each
- * under the ones before it, so that at the last they all stand there. What they do to them stands on them.
+ * under the ones before it, or on a phone, which has no height for that, beside them, so that at the last they all stand
+ * there. What they do to them stands on them.
  */
 export function Pours(props: { readonly landed: Landed | null; readonly paid: Paid | null; readonly at: Point; readonly unit?: number }) {
   const { landed, paid, at, unit: u = 1 } = props;
   const still = levelOf(useSnap().shell.settings.motion) === "off", t = useSince(paid), pours = landed?.own?.pours;
   if (still || t === null || paid === null || paid.to !== null || pours === undefined || landed!.replay !== paid.replay || landed!.at > paid.at) return null;
   const since = (i: number): number => t - TIPS.down - TIPS.apart * i, px = 64 * u, left = POUR.stays - since(pours.length - 1);
+  const beside = u < 1 ? px * (0.4 * Math.max(...pours.map((n) => figure(n).length)) + 0.25) : 0;
   if (left <= 0) return null;
   return (
     <div aria-hidden="true" className="display" style={{ position: "absolute", left: at.x, top: at.y, fontSize: px, lineHeight: 1, color: "var(--paper)", textShadow: INK_EDGE, opacity: clamp01(left / POUR.goes), pointerEvents: "none", zIndex: "var(--z-live)" }}>
-      {pours.map((n, i) => since(i) >= 0 && (
-        <span key={i} data-pour={n} style={{ position: "absolute", left: 0, top: -px * pours.reduce((up, _, j) => (j > i ? up + clamp01(since(j) / POUR.moves) : up), 0), transform: `translate(-50%, -50%) scale(${slam(since(i), 1.4)})` }}>
-          {figure(n)}
-        </span>
-      ))}
+      {pours.map((n, i) => {
+        if (since(i) < 0) return null;
+        const after = pours.reduce((sum, _, j) => (j > i ? sum + clamp01(since(j) / POUR.moves) : sum), 0);
+        return (
+          <span key={i} data-pour={n} style={{ position: "absolute", left: -beside * after, top: beside === 0 ? -px * after : 0, transform: `translate(-50%, -50%) scale(${slam(since(i), 1.4)})` }}>
+            {figure(n)}
+          </span>
+        );
+      })}
     </div>
   );
 }
