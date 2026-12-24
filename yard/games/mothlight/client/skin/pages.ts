@@ -14,8 +14,10 @@ const MOON = "214, 236, 246";
 export const SHEET = `:is(${["deck", "draw", "discard", "burned", "piles"].map((of) => `[data-region="drawer-${of}"]`).join(", ")})`;
 /** Where no place beside the list shows the card and its upgrade already (pages/beside.tsx). */
 const BARE = "body:not(:has(.beside))";
+/** The same under a mouse: what a thumb holds open stands in a frame of its own over the page (yardkit, 2026-12-23). */
+const DESK = `${BARE}:not(:has([data-form="phone"]))`;
 /** What a right click holds open on a page or in a sheet, where a card has an upgrade to show. */
-const PAIR = `${BARE}:has(.shore, .road-pick, ${SHEET}) .tip[data-pinned]:has([data-upgrade])`;
+const PAIR = `${DESK}:has(.shore, .road-pick, ${SHEET}) .tip[data-pinned]:has([data-upgrade])`;
 const u = (n: number, least?: number): string => (least === undefined ? `calc(${n} * var(--u))` : `max(${least}px, calc(${n} * var(--u)))`);
 const fireInks = Object.entries(fires).map(([name, f]) => `[data-fire="${name}"] { --fire: ${f.light}; --heart: ${f.heart}; }`).join("\n");
 
@@ -48,7 +50,7 @@ ${PAIR} [data-upgrades] > .small { position: absolute; left: 4px; top: -34px; fo
 ${PAIR} [data-tip-close] { position: absolute; right: 0; top: -38px; margin: 0 !important; width: 32px; height: 32px; min-height: 0 !important; font-size: 16px; }
 ${PAIR} [data-upgrade-faces] { overflow: visible !important; padding: 0 !important; }
 ${PAIR} [data-upgrade] .card { box-shadow: 0 0 34px rgba(${LAMP}, 0.5); border-radius: 12px; }
-${BARE}:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .road-picture, .road-pick:not(:has([data-held-card])), .trader-slot:not(:has([data-held-card])), .trader-board, .trader-rail, .road-answer, .road-quiet) { filter: brightness(0.42) saturate(0.8); }
+${DESK}:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .road-picture, .road-pick:not(:has([data-held-card])), .trader-slot:not(:has([data-held-card])), .trader-board, .trader-rail, .road-answer, .road-quiet) { filter: brightness(0.42) saturate(0.8); }
 /* A card's rarity: its frame's colour, and a word before its kind where a card is read whole. It was a diamond or a star in the foot of the frame: "small signs without words" (a stranger, 2026-12-23). */
 .card[data-rarity="uncommon"] .card-kind::before { content: "Uncommon "; }
 .card[data-rarity="rare"] .card-kind::before { content: "Rare "; }
@@ -144,6 +146,8 @@ ${cornerStyle}
 .thing-picture { position: relative; width: ${u(300, 132)}; aspect-ratio: 1; transition: transform 200ms cubic-bezier(0.2, 0.8, 0.3, 1); }
 .things[data-of="lantern"] .thing-picture { width: ${u(350, 140)}; }
 .thing-picture > img { position: relative; display: block; width: 100%; height: 100%; }
+/* Its two lights take no pointer: they lie over its words as the picture is lifted, and a word pointed at opened nothing (2026-12-23). */
+.thing-picture::before, .thing-picture::after { pointer-events: none; }
 .thing-picture::before { content: ""; position: absolute; left: 50%; bottom: 1%; width: 118%; height: 17%; transform: translate(-50%, 44%); background: radial-gradient(closest-side, color-mix(in srgb, var(--fire, rgb(${MOON})) 46%, transparent), transparent); }
 .thing-picture::after { content: ""; position: absolute; z-index: -1; left: 50%; top: 56%; width: 190%; aspect-ratio: 1; transform: translate(-50%, -50%); background: radial-gradient(closest-side, color-mix(in srgb, var(--fire, rgb(${MOON})) var(--shine, 20%), transparent), transparent); transition: opacity 200ms; opacity: 0.8; }
 .things[data-of="lantern"] .thing-picture { --shine: 40%; }
@@ -197,8 +201,6 @@ ${cornerStyle}
 .seam-hole { fill: #4a2c10; }
 .seam-steel { stroke: #f4fbff; stroke-width: 2.4; }
 .seam-light { fill: rgba(${LAMP}, 0.75); filter: blur(5px); mix-blend-mode: screen; }
-/* A lantern has come into Pip's hand: its own fire flares there. */
-.hand-flare { position: absolute; width: ${u(300, 130)}; height: ${u(300, 130)}; translate: -50% -50%; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--heart, #fff6dc) 90%, transparent), color-mix(in srgb, var(--fire, rgb(${LAMP})) 55%, transparent) 34%, transparent); }
 
 /* Setting out: Pip on the quay, and how hard */
 .setting-out { display: flex; align-items: flex-end; justify-content: center; gap: ${u(90, 20)}; width: 100%; }
@@ -239,7 +241,10 @@ ${cornerStyle}
 /* The story a run begins with (story.tsx): over the sea, its words on the dark of the water. The page it lies over waits: what is dealt on it is dealt when the story is told. */
 .story { position: absolute; inset: 0; color: var(--paper); font-family: var(--font-body); font-weight: 500; }
 .story-sky { overflow: hidden; }
+/* The sea goes dark, and the first picture comes up out of that: one through the other, Pip stood in it twice (from film, 2026-12-24). */
+.story-sky::before { content: ""; position: absolute; inset: 0; background: rgb(${NIGHT}); animation: page-dark 240ms ease-in both; }
 .story-picture { position: absolute; inset: 0; animation: story-in 620ms ease-out both; }
+.story-picture:first-child { animation-delay: 210ms; }
 .story-picture > * { animation: story-nears 14s ease-out both; }
 .story-picture[data-next] { animation: none; opacity: 0; }
 .story-picture[data-next] > * { animation: none; }
@@ -316,9 +321,12 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 /* The boards a run is set out from come up out of the water, one after another. */
 .setting-how .ways > *, .shore-new-run .shore-foot > * { animation: page-rises calc(380ms * var(--pace, 1)) cubic-bezier(0.2, 0.8, 0.3, 1) calc(200ms * var(--pace, 1)) both; }
 .setting-how .ways > * + * { animation-delay: calc(250ms * var(--pace, 1)); }
+.setting-how > :not(.ways), .setting-deals { animation: page-line calc(300ms * var(--pace, 1)) ease-out calc(280ms * var(--pace, 1)) backwards; }
 .shore-new-run .shore-foot { animation: none; }
 .shore-new-run .shore-foot > * { animation-delay: calc(300ms * var(--pace, 1)); }
 .paid-row { animation: page-paid calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((160ms + 120ms * var(--n, 0)) * var(--pace, 1)) both; }
+/* Come to by Undo, a page stands as it was left (turning.ts): nothing of it comes in again. */
+.shore[data-stands]::before, .shore[data-stands] :is(.shore-quiet, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .ways > *, .setting-how > *, .setting-deals, .paid-row) { animation: none !important; }
 @keyframes page-line { from { opacity: 0; translate: 0 ${u(-12)}; } }
 @keyframes page-dark { from { opacity: 0; } }
 @keyframes page-rises { from { opacity: 0; translate: 0 ${u(64)}; } }

@@ -38,22 +38,32 @@ export function surface(r: Raster, light: Lighting = 0) {
   surfaces.set(r, variants);
   return canvas;
 }
+/** Inks as a canvas keeps them, four bytes read as one number, by the light they are seen in. */
+const bytes = new Map<Lighting, Map<string, number>>();
+function bytesOf(ink: string, light: Lighting): number {
+  const under = bytes.get(light) ?? new Map<string, number>(), had = under.get(ink);
+  if (had !== undefined) return had;
+  const color = parseInt(stageInk(ink, light).slice(1), 16);
+  const made = new Uint32Array(Uint8Array.of(color >>> 16, (color >>> 8) & 255, color & 255, 255).buffer)[0]!;
+  bytes.set(light, under.set(ink, made));
+  return made;
+}
 /** The same painted anew and not kept; `foot`: over so many rows at its foot it thins out to nothing. */
 export function picture(r: Raster, light: Lighting = 0, foot = 0) {
   const canvas = blank(r.w, r.h);
   // Kept in the page's own memory: it is copied from there, to the stage's sheet and into the cards' pictures (still.ts),
   // and one that lies with the graphics process is waited for while that draws the stage.
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-  const image = ctx.createImageData(r.w, r.h);
-  r.pixels.forEach((ink, i) => {
-    if (!ink) return;
-    const color = parseInt(stageInk(ink, light).slice(1), 16);
-    image.data[4*i] = color >>> 16;
-    image.data[4*i+1] = (color >>> 8) & 255;
-    image.data[4*i+2] = color & 255;
-    const up = r.h-1-Math.floor(i/r.w);
-    image.data[4*i+3] = up >= foot ? 255 : Math.round(255*up/foot);
-  });
+  const image = ctx.createImageData(r.w, r.h), { data } = image, cells = new Uint32Array(data.buffer), { pixels } = r;
+  // Cells beside each other are mostly of one ink: each ink is looked up once for its run. A cell that has none is open, and
+  // of some no painter ever said so (`Raster.contact` where the picture has no view of its own, as the won room's rock).
+  for (let i = 0, was: string | undefined = "", now = 0; i < pixels.length; i++) {
+    const ink: string | undefined = pixels[i];
+    if (ink !== was) now = ink ? bytesOf(ink, light) : 0;
+    was = ink;
+    cells[i] = now;
+  }
+  for (let i = Math.max(0, pixels.length-foot*r.w); i < pixels.length; i++) if (pixels[i]) data[4*i+3] = Math.round(255*(r.h-1-Math.floor(i/r.w))/foot);
   ctx.putImageData(image, 0, 0);
   return canvas;
 }

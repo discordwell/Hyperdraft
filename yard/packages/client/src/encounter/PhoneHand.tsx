@@ -21,12 +21,13 @@ import { useVeil } from "./veil.ts";
 import { dragOf, pressCard, startPress } from "./drag.ts";
 import { guideMarks } from "./guide.ts";
 import { Cuffs, pullsOf } from "./Hand.tsx";
-import { cannotPlay, slotKey } from "./HandCard.tsx";
+import { SlotNo, cannotPlay, slotKey } from "./HandCard.tsx";
 import type { HandTag } from "./Holds.tsx";
-import { HandTagWords, handTags } from "./Holds.tsx";
+import { HandTagMark, handTags } from "./Holds.tsx";
 import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
+import { TabName } from "./TabName.tsx";
 import { playControl } from "./targeting.ts";
 import { RAISED, phoneRaisedRects } from "../shared/layout/encounter-phone.ts";
 import { PHONE } from "../shared/layout/phone.ts";
@@ -105,9 +106,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
   if (slot.staged)
     return (
       <button type="button" className="enc-ghost" data-ghost-uid={uid} onClick={() => store.unstage(uid as CardUid)} aria-label={`${name} is in a spend slot. Return it to the hand.`} style={at(r, { zIndex: 1, minHeight: 0, minWidth: 0, padding: "2px 4px", borderRadius: 6, fontSize: 12, lineHeight: 1.1, overflow: "hidden", textAlign: "left" })}>
-        <span className="display" style={{ opacity: 0.7, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
-          {name}
-        </span>
+        <TabName name={name} size={12} room={`${r.w}`} style={{ display: "block", height: "100%", opacity: 0.7 }} />
       </button>
     );
   return (
@@ -115,7 +114,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
       {...tip}
       className="enc-hand-card enc-phone-tab"
       role="button"
-      aria-label={`${slotKey(index)}: ${name}, ${raw.type}, cost ${raw.cost ?? "none"}. ${raw.text} Symbols: ${raw.symbols.join(" ") || "none"}.${slot.paired ? " Paired." : ""}`}
+      aria-label={`${slotKey(index) || index + 1}: ${name}, ${raw.type}, cost ${raw.cost ?? "none"}. ${raw.text} Symbols: ${raw.symbols.join(" ") || "none"}.${slot.paired ? " Paired." : ""}`}
       aria-pressed={selected}
       data-card-uid={uid}
       data-hand-uid={uid}
@@ -170,20 +169,14 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
           <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} gap={1} lit={m.serves.lit} />
         </span>
       )}
-      <span className="display" data-tab-name={name} style={{ lineHeight: 1.05, minWidth: 0, overflow: "hidden", ...(beside ? { fontSize: PHONE.text, paddingLeft: 2, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" } : { fontSize: r.w >= 84 ? 14 : 13, textIndent: disc + 3, whiteSpace: "nowrap", textOverflow: "ellipsis" }) }}>
-        {name}
-      </span>
+      <TabName name={name} size={beside ? PHONE.text : r.w >= 84 ? 14 : 13} room={`${r.w}|${r.h}|${lines.symbols}`} data={{ "data-tab-name": name }} style={beside ? { flex: 1, paddingLeft: 2 } : { flex: "0 1 auto", textIndent: disc + 3 }} />
       {!beside && (
         <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ display: "flex", alignItems: "center", paddingLeft: r.w >= 84 ? disc + 3 : 0, height: 16, color: "var(--ink)" }}>
           {choosing && pending !== null ? <span className="display" style={{ fontSize: 12 }}>{pending.choice === "topdeck" ? "ON TOP" : "EXHAUST"}</span> : <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} lit={m.serves.lit} />}
         </span>
       )}
-      {pending?.choice !== "scryPlace" && (
-        <span className="enc-slot-no keycap" aria-hidden="true">
-          {slotKey(index)}
-        </span>
-      )}
-      {props.tag !== undefined && <HandTagWords tag={props.tag} small />}
+      {pending?.choice !== "scryPlace" && <SlotNo index={index} />}
+      {props.tag !== undefined && <HandTagMark tag={props.tag} small />}
     </div>
   );
 }

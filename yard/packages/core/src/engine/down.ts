@@ -14,7 +14,8 @@ import { caseDef, enemyDef } from "./lookup.ts";
 import type { DefeatTarget, EnemyDef } from "../content.ts";
 import { dealRule } from "../content.ts";
 import { runPushed } from "./interpreter.ts";
-import { fireHook, hasStatic } from "./triggers.ts";
+import { hasStatic } from "./in-force.ts";
+import { fireHook } from "./triggers.ts";
 
 /** The most times one person goes down in a fight before he stays there. */
 export const FALLS_MOST = 12;
@@ -69,9 +70,19 @@ export function beatenHere(es: EncSim, target: DefeatTarget): boolean {
 /** Lays down a person already off the row, until your next `after` turns are over. Returns the turn he stands on. */
 export function layDown(es: EncSim, e: EnemyState): number {
   const up = es.enc.turn + 1 + (getsUpOf(es, e.enemy)?.after ?? 0);
-  (es.enc.down ??= []).push({ enemy: { ...e, hp: 0, block: 0, statuses: noStatuses(statusTableOf(es.game)), intent: null, justIn: false, exposedFresh: false, falls: (e.falls ?? 0) + 1 }, up });
+  const { nextStopped: _, ...he } = e;
+  (es.enc.down ??= []).push({ enemy: { ...he, hp: 0, block: 0, statuses: noStatuses(statusTableOf(es.game)), intent: null, justIn: false, exposedFresh: false, falls: (e.falls ?? 0) + 1 }, up });
   return up;
 }
+
+/** Whether he is up with your next turn, whatever his own time is (content `EnemyDef.getsUp.soonWithout`). */
+function upSoon(es: EncSim, enemy: EnemyId): boolean {
+  const who = getsUpOf(es, enemy)?.soonWithout;
+  return who !== undefined && es.run.difficulty === "hard" && !es.enc.enemies.some((e) => e.enemy === who);
+}
+
+/** The turn one of those lying stands on, as things are now. */
+export const upOf = (es: EncSim, d: DownState): number => (upSoon(es, d.enemy.enemy) ? Math.min(d.up, es.enc.turn + 1) : d.up);
 
 /** Those lying now. */
 export const lying = (es: EncSim): readonly DownState[] => es.enc.down ?? [];
@@ -110,7 +121,7 @@ export function lyingLeave(es: EncSim, on: "anyStepFilled"): void {
 
 /** At the end of the enemy turn: whoever's turn is the next one stands, at his old place in the row (uids rise as people arrive). */
 export function standUp(es: EncSim): void {
-  for (const d of [...lying(es)]) if (d.up <= es.enc.turn + 1 && es.enc.outcome === null) stand(es, d, standingHealth(es, d.enemy));
+  for (const d of lying(es).filter((x) => upOf(es, x) <= es.enc.turn + 1)) if (es.enc.outcome === null) stand(es, d, standingHealth(es, d.enemy));
 }
 
 /** One of those lying stands, with this much health. */

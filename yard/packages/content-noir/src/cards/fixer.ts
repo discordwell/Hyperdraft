@@ -38,8 +38,8 @@ const twoTimer: Passives = { triggers: [{ on: "turnStart", when: null, effect: [
 export const fixerCards: readonly CardDef[] = [
   {
     id: cardId("pick_the_lock"), name: "Pick the Lock", rarity: "common", archetype: "fixer", type: "skill", symbols: ["key"],
-    base: face(0, [ifPaired([draw(2)], [draw(1)])]),
-    upgraded: face(0, [{ op: "thisTurn", rule: "paired" }, ifPaired([draw(2)], [draw(1)])]),
+    base: face(0, [ifPaired([draw(2)], [draw(1)])], ["onceATurn"]),
+    upgraded: face(0, [{ op: "thisTurn", rule: "paired" }, ifPaired([draw(2)], [draw(1)])], ["onceATurn"]),
   },
   {
     id: cardId("inside_man"), name: "Inside Man", rarity: "common", archetype: "fixer", type: "skill", symbols: ["lens", "key"],
@@ -55,8 +55,8 @@ export const fixerCards: readonly CardDef[] = [
     // It takes back what you gave up: pitch the cards you want tomorrow, and they are a Paired hand. A turn is short of
     // pitches and not of cards (docs/yard/four-dollars/acts.md), so the room to pitch one of them again comes with them.
     id: cardId("jimmy"), name: "Jimmy", rarity: "common", archetype: "fixer", type: "skill", symbols: ["wild"],
-    base: face(1, [{ op: "takeBack" }, raise]),
-    upgraded: face(1, [{ op: "takeBack", free: true }, raise]),
+    base: face(1, [{ op: "takeBack" }, raise], ["onceATurn"]),
+    upgraded: face(1, [{ op: "takeBack", free: true }, raise], ["onceATurn"]),
   },
   {
     id: cardId("grease_palm"), name: "Grease Palm", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
@@ -65,8 +65,8 @@ export const fixerCards: readonly CardDef[] = [
   },
   {
     id: cardId("ace_in_the_hole"), name: "Ace in the Hole", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
-    base: face(0, [draw({ base: 0, per: 1, of: paired })], ["pocket"]),
-    upgraded: face(0, [draw({ base: 1, per: 1, of: paired })], ["pocket"]),
+    base: face(0, [draw({ base: 0, per: 1, of: paired })], ["pocket", "onceATurn"]),
+    upgraded: face(0, [draw({ base: 1, per: 1, of: paired })], ["pocket", "onceATurn"]),
   },
   {
     id: cardId("inside_job"), name: "Inside Job", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["book"],
@@ -109,7 +109,7 @@ export const fixerCards: readonly CardDef[] = [
   {
     id: cardId("palm_a_card"), name: "Palm a Card", rarity: "common", archetype: "fixer", type: "skill", symbols: ["lens", "key"],
     base: face(1, [{ op: "topdeck", n: 2 }, draw(3)]),
-    upgraded: face(1, [{ op: "topdeck", n: 2 }, draw(3), ifPaired([gainEnergy(1)])]),
+    upgraded: face(1, [{ op: "topdeck", n: 2 }, draw(3), ifPaired([gainEnergy(1)])], ["onceATurn"]),
   },
   {
     id: cardId("pass_the_hat"), name: "Pass the Hat", rarity: "common", archetype: "fixer", type: "skill", symbols: ["lips", "key"],

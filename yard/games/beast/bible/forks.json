@@ -35,7 +35,7 @@
     "was": {
      "arm": "two-a-bar",
      "by": "T5 r5 triage",
-     "why": "Careless acts of 40 (jobs/T5/r5/p0): two-a-bar 2, one-a-bar 20, no-held-door 0; the reference player's 17, 34 and 13; no fight capped. One-a-bar fails the direction by 18 acts. No-held-door's 0 against 2, and its reference's 13 against 17, are under the five-act noise, so the measure is flat between those two; two-a-bar keeps the held door, the answer to a short cage every deck holds at every turn's end (LN153, LN154), where no-held-door bursts the careless player 1.32 times a fight. Its turns swing: six of six players held 1 to 4 doors a run, each a priced choice (model-a's boss door for 22 health; first-timer-b 32 health over four holds, each ending a fight). Routes: none changes; two-a-bar asks for the bars arranged before the run-in turn, and keeps Spare Key a trophy that does something."
+     "why": "Careless acts of 40 (jobs/T5/r5/p0): two-a-bar 2, one-a-bar 20, no-held-door 0; the reference player's 17, 34 and 13; no fight capped. One-a-bar fails the direction by 18 acts. No-held-door's 0 against 2, and its reference's 13 against 17, are under the five-act noise, so the measure is flat between those two; two-a-bar keeps the held door, the answer to a short cage every deck holds at every turn's end (LN153, LN154), where no-held-door bursts the careless player 1.32 times a fight. Its turns swing: six of six players held 1 to 4 doors a run, each a priced choice (model-a's boss door for 22 health; first-timer-b 32 health over four holds, each ending a fight). Routes: none changes; two-a-bar asks for the bars arranged before the run-in turn, and keeps Doorstop a trophy that does something."
     }
    }
   },
@@ -90,7 +90,7 @@
     "arm": "named",
     "by": "T5 r5 triage",
     "why": "The makers alone over the Show: 0 in both arms (the makers alone clear 0 of 40 in both), so the measure is flat; the Show clears 5 of 40 named and 2 aimed, so named is the arm whose turns swing more. Aimed lifts the starter's four Surprise! by the Tin's Hype from the first turn, a power-up that keeps no place (LN139), and the scaler then peaks with any aimed card beside it (the weaker arm by the owner's rule); model-b's aimed run tripled the panic (120 points against 40 and 47). Five of five players who read it favour named; it asks for a Hype maker and a named reader arranged.",
-    "reread": "T5 r8 read it again on the trusted reference (40 dev seeds, Turn It Up as round 7 left it): named, the makers alone 0 over the Show's 13 (0); aimed, 3 over 8 (0.375). Lower is better: named stands."
+    "reread": "T5 r8 read it again on the trusted reference (40 dev seeds, Trending as round 7 left it): named, the makers alone 0 over the Show's 13 (0); aimed, 3 over 8 (0.375). Lower is better: named stands."
    }
   },
   {
@@ -162,7 +162,7 @@
   {
    "id": "draw-back",
    "from": "synthesis 2.2, 16.5, 16.6 and fork 6; L26",
-   "measure": "Acts of Act 2 cleared with health carried by the plain deck with three Read Me the Rules (players/decks.ts `draw3`: the starter, three Read Me the Rules, Found You!, Steel Bars, Take Cover, Jump Scare), over the acts cleared by the better of the two routes, of 40 dev seeds.",
+   "measure": "Acts of Act 2 cleared with health carried by the plain deck with three New Plan (players/decks.ts `draw3`: the starter, three New Plan, Found You!, Steel Bars, Take Cover, Jump Scare), over the acts cleared by the better of the two routes, of 40 dev seeds.",
    "direction": "Lower is better: a plain draw that makes a turn bigger for nothing must not carry a plain deck past the routes.",
    "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
    "population": "draw3, the Show and the Volume x an act of Act 2's size with health carried x 40 dev seeds",
@@ -210,7 +210,7 @@
     "arm": "put-back",
     "by": "T5 r5 triage",
     "why": "draw3's acts over the better route's: put back 0 (draw3 0 of 40, the Show 5), free 0.44 (draw3 4, the Show 9). Lower is better: put back. Free makes a plain draw carry a plain deck; put back keeps a choice of what comes back first (model-c's boss turn 2, first-timer-b's bar card for the next turn's last thing). Five of five players who read it favour put back.",
-    "reread": "T5 r8 read it again on the trusted reference (40 dev seeds, Turn It Up as round 7 left it): put back, draw3 0 over the Show's 13 (0); free, 14 over 20 (0.70). Lower is better: put back stands."
+    "reread": "T5 r8 read it again on the trusted reference (40 dev seeds, Trending as round 7 left it): put back, draw3 0 over the Show's 13 (0); free, 14 over 20 (0.70). Lower is better: put back stands."
    }
   },
   {

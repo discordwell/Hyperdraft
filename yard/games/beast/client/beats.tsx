@@ -52,7 +52,7 @@ import { BOSS_SLAM, COMES_SOUND, FOLLOWS_STRIKES, FURNACE, PACK_BOSSES, slam, so
 import { bodyKind, slamOf, type BodyKind } from "./skin/foe-bodies.ts";
 import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
-import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, RUNS_OFF, RUNS_OFF_MS, SEAMS, UNLOCKS, foeActOf, halvedWeight } from "./skin/foe-acts.ts";
+import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, LEAPS, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, UNLOCKS, foeActOf, halvedWeight } from "./skin/foe-acts.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFOLDS, WALKS_OFF } from "./room-door.ts";
 import { LAST_DOOR, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
@@ -89,7 +89,7 @@ type OnThing = { readonly unit: "enemy"; readonly uid: number };
 const HOLD = {
   /** A number of the cage's changes: bars put up or taken down, Hype gained or spent, a guard's cut. */
   cage: 240,
-  /** A power goes down, Louder! or the Megaphone for the turn, a hider found, the cage calmed. */
+  /** A power goes down, Louder! or the Star Power for the turn, a hider found, the cage calmed. */
   power: 300,
   /** What a thing does by its own rule lands (skin/foe-acts.ts). */
   foe: FOE_LEAD,
@@ -470,7 +470,7 @@ function loudWritten(play: Block<BeastEvent>, at: At): number {
  * The card's Loud number's volley (2.3), from the end of the play's landing events: one landing on each thing the noise
  * reaches, in board order, so read back while each landing is on a thing further left than the one after it. Its first
  * landing alone may lie against the card's own last landing on the same thing (a scare that took the last of a nerve,
- * then the Loud's panic): there the Loud's number decides, read from the volley's other landings (twice on a Spooked
+ * then the Loud's panic): there the Loud's number decides, read from the volley's other landings (twice on a Jumpy
  * thing), or from the card where the volley has no other. Returns the volley and the landing events before it.
  */
 function loudVolley(evs: readonly BeastEvent[], written: number, at: At): { readonly volley: Landing[]; readonly rest: readonly BeastEvent[] } {
@@ -528,7 +528,7 @@ const isAgain = (e: BeastEvent): boolean => e.e === "mech" && e.by === CAGE && e
 const inHits = (cue: EventCue, ms: number): number => (frightBlock(cue.within) !== null && flat(frightBlock(cue.within)!).some(isAgain) ? HOLD.hit : ms);
 
 /**
- * One aim, one blow (2026-12-22): all that a card's one aim lands on its thing, its own Fright with Jittery's, Megaphone's
+ * One aim, one blow (2026-12-22): all that a card's one aim lands on its thing, its own Fright with Jittery's, Star Power's
  * and Prop Box's, pops as one number, so a card that hits three times is seen to land three and one that hits once, one.
  */
 function byAim(groups: readonly Group[], events: readonly BeastEvent[]): Group[] {
@@ -1140,6 +1140,12 @@ function inHisDark(uid: number, hits: number, at: At): readonly Beat[] | null {
   ];
 }
 
+/** Whether it is SCP-939 and it moves now (2026-12-24): it comes for him over the cage, once for every Loud card (skin/foe-acts.ts `LEAPS`), and after a turn with none it goes over the room for him and finds nobody. */
+function hunts(uid: number, at: At): boolean {
+  const s = standing(uid, at);
+  return at.level !== "off" && s !== null && s.move !== null && s.def?.id === "beast_scp_939";
+}
+
 /** A thing's act: the light moves to it, and it attacks him as often as its act hits him; one that cuts the bars and lands no hit takes its attack pose. */
 function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], at: At): readonly Beat[] {
   const uid = actorOf(act, within, at);
@@ -1156,8 +1162,9 @@ function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], 
     // One that reaches him from its place has no way to come that says so beforehand: it draws back for as long as he does.
     const swing = swingOf(uid, at);
     const most = Math.max(...evs.map((e) => (e.e === "hit" && e.attack && e.target.unit === "player" ? e.amount : 0)));
-    return [turn, { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at) }, comesFor(uid, blowForce(most), at), ...(swing === "sweep" && at.level !== "off" ? [hold(ACT_LEAD, at)] : [])];
+    return [turn, ...(hunts(uid, at) ? [{ beat: "pose", who, pose: LEAPS, at: [HERO], as: "attack" } as const] : []), { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at) }, comesFor(uid, blowForce(most), at), ...(swing === "sweep" && at.level !== "off" ? [hold(ACT_LEAD, at)] : [])];
   }
+  if (hunts(uid, at)) return [turn, { beat: "pose", who, pose: SEARCHES, ms: SEARCHES_MS }, hold(SEARCHES_MS * 0.7, at)];
   return evs.some((e) => isCage(e, "cut")) ? [turn, { beat: "pose", who, pose: "attack" }] : [turn];
 }
 

@@ -114,7 +114,7 @@ describe("what the cage pays", () => {
   });
 
   // Regression (a first-time player, 2026-12-22): the tag dashed the price of so many things as they stood before the
-  // play, so Under Observation, whose Special Guest counts for two, promised 1 and paid 4.
+  // play, so Seeing Double, whose Special Guest counts for two, promised 1 and paid 4.
   it("rings the price the play itself makes of it: a Special Guest counts for two, one already in the cage too", () => {
     let guests = 0;
     for (const s of [3, 5, 7].flatMap((seed) => [...played(start("lockers", seed, [], [...DECK, "knitted", "knitted", "knitted", "knitted"]))])) {

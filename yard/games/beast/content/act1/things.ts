@@ -56,9 +56,6 @@ const move = (name: string, how: Move["how"], hit: number, times = 1): Move => (
 /** A move that brings the case's nth call in (`mech.cage.calls`, each once) and hits nothing. */
 const builds = (name: string, nth: number): Move => ({ name, how: "fist", hit: 0, times: 1, cage: { ev: "call", n: nth } });
 
-/** A turn it winds up, for nothing, with what its next move hits for over its head. */
-const winds = (name: string, n: number): Move => ({ name, how: "reach", hit: 0, times: 1, cage: { ev: "winds", n } });
-
 /** A thing of Act 1: content/things.ts's shape, with an opener run once before the cycle, and `besides`, the moves only its own rule puts in (mechanics/cage/foes `puts`). */
 type ActOneThing = Thing & { readonly hides?: true; readonly opener?: readonly Move[]; readonly besides?: readonly Move[]; /** Each of its moves hits once for each of these. */ readonly each?: typeof EACH_LOUD };
 
@@ -98,8 +95,14 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   // turn (mechanics/cage/foes/scp_939.ts), so what is written here is one bite.
   scp_939: { name: "SCP-939", role: "boss", nerve: 68, push: 23, cls: "keter", moves: [move("Follow Your Voice", "bite", 10), move("Come Closer", "bite", 10), move("Bite Down", "bite", 12)], each: EACH_LOUD },
   // SCP-2006, the act's third boss (2026-12-24): a card it has seen before frightens it half as much (mechanics/cage/foes/
-  // scp_2006.ts), so it has less nerve than the other two. It hits every second turn alone, and says so the turn before.
-  scp_2006: { name: "SCP-2006", role: "boss", nerve: 60, push: 23, cls: "keter", moves: [winds("Gather Itself", 20), move("Drop the Sheet", "reach", 20)] },
+  // scp_2006.ts), so its fight is long enough for a deck to come round to the same cards: with less nerve than this it was over
+  // before one did, and a thin deck paid no more than a wide one. It hits every turn, a little and then more, and both of them
+  // harder each time round: 5, 9, 7, 13, 9, 17, then 11 and 21, so the turns a thin deck needs more are the dear ones.
+  scp_2006: {
+    name: "SCP-2006", role: "boss", nerve: 118, push: 23, cls: "keter",
+    opener: [move("Say Boo", "reach", 5), move("Drop the Sheet", "reach", 9), move("Say Boo", "reach", 7), move("Drop the Sheet", "reach", 13), move("Say Boo", "reach", 9), move("Drop the Sheet", "reach", 17)],
+    moves: [move("Say Boo", "reach", 11), move("Drop the Sheet", "reach", 21)],
+  },
 };
 
 /** A move's operations: its hit, if any, then the cage's word it says (a build is a call and hits nothing). */

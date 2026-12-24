@@ -109,7 +109,7 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
   };
 
   for (const hint of hints) {
-    const es = simIn(game, cloneState(root));
+    const es = simIn(game, cloneState(root, game));
     const made: Action[] = [];
     for (const m of hint) {
       if (es.enc.outcome !== null || over()) break;
@@ -126,7 +126,7 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
     n.moves ??= rankedMoves(simIn(game, n.state));
     for (; n.made < n.moves.length && n.moves[n.made]!.rank < ways && !over(); n.made++) {
       const { move } = n.moves[n.made]!;
-      const state = cloneState(n.state);
+      const state = cloneState(n.state, game);
       const es = simIn(game, state);
       const mark = chanceMark(es);
       make(es, move);
@@ -164,7 +164,7 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
     let best = from.leaf.value;
     /** `moves` made on a copy of `state`, each that can be; the line is kept where it scores higher. */
     const better = (state: GameState, before: readonly Action[], moves: readonly Action[]): boolean => {
-      const es = simIn(game, cloneState(state));
+      const es = simIn(game, cloneState(state, game));
       const made = [...before];
       for (const m of moves) {
         if (es.enc.outcome !== null) break;
@@ -186,7 +186,7 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
       return true;
     };
     const round = (): boolean => {
-      const es = simIn(game, cloneState(root));
+      const es = simIn(game, cloneState(root, game));
       for (let i = 0; ; i++) {
         const before = line.slice(0, i);
         const rest = line.slice(i);
@@ -196,7 +196,7 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
           if (stop()) return false;
           if (rest[0] !== undefined && sameMove(move, rest[0])) continue;
           if (better(es.state, before, [move, ...rest])) return true;
-          const after = simIn(game, cloneState(es.state));
+          const after = simIn(game, cloneState(es.state, game));
           make(after, move);
           if (after.enc.outcome !== null) continue;
           for (const o of rankedMoves(after)) if (!known.has(actionKey(o.move)) && better(es.state, before, [move, o.move, ...rest])) return true;
@@ -221,7 +221,7 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
     const next: { readonly state: GameState; readonly plays: readonly Action[]; readonly toKill: number }[] = [];
     for (const move of turnMoves(simIn(game, state))) {
       yield null;
-      const es = simIn(game, cloneState(state));
+      const es = simIn(game, cloneState(state, game));
       const mark = chanceMark(es);
       make(es, move);
       if (params.chanceSamples > 0 && metChance(mark, es)) continue;
@@ -281,7 +281,7 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
         break;
       }
       looked.add(p.kind);
-      const es = simIn(game, cloneState(root));
+      const es = simIn(game, cloneState(root, game));
       for (const m of p.plays) make(es, m);
       const full = leafOf(es.state, params.beam);
       if (full.value > p.value) plans.push(endPlan(p.plays, full));
@@ -317,7 +317,7 @@ export function quickTake(es: EncSim, spent: SearchCounter): Action {
   const counter: SearchCounter = { steps: 0 };
   const worth = (x: EncSim): number => (x.enc.outcome !== null || x.enc.pending !== null ? evaluate(x) : leafValue(game, x.state, EVAL_WEIGHTS, counter, false, NO_CONTEXT, QUICK_BEAM).value);
   const after = (from: EncSim, a: Action): EncSim => {
-    const to = simIn(game, cloneState(from.state));
+    const to = simIn(game, cloneState(from.state, game));
     applyInPlace(to, a);
     counter.steps++;
     return to;

@@ -28,6 +28,12 @@ export function pipOn(page: PageKind, box: DesignBox): Standing {
   return { id: HERO, faces: "right", feet: { x: sideOf(box) / 2, y: feet.y }, height: Math.min(height, sideOf(box) * 0.72) };
 }
 
+/** Where he stands on the last page of a run won: on a rock at the left, clear of the line of lamps, and smaller than in a fight, for the picture draws back from him. */
+export function pipHome(box: DesignBox): Standing {
+  const { x, y, w, h } = windowIn(box), [across, down, tall] = box.form === "phone" ? [0.14, 0.374, 0.236] : [0.165, 0.477, 0.266];
+  return { id: HERO, faces: "right", feet: { x: x + w * across, y: y + h * down }, height: h * tall };
+}
+
 /** The lantern in Pip's hand, on the title, on a page of a run or in a fight, as it was measured on film: on a desk Pip hovers a little higher over the water. */
 export const lampOn = (box: DesignBox, page: "reward" | "fight" | "title" = "reward"): { readonly x: number; readonly y: number } => {
   const { feet, height } = page !== "fight" ? pipOn(page, box) : (box.form === "phone" ? phoneFight(box, []) : layoutOf(box, [])).figures[0]!;

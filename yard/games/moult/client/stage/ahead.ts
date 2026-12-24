@@ -74,7 +74,7 @@ export function soon(urls: readonly (string | undefined)[]): void {
   soonest.push(...plates(urls));
   void fetches();
 }
-/** Who stands in the first fight there is, the lesson's (lesson/steps.ts). */
+/** Who stands in the first fight there is, the tutorial's (lesson/steps.ts). */
 export const OPENS = ["hero/idle", "foe/watchman/rest"] as const;
 /** The beasts the act has most of, as they stand: on the canvas before they are met, and left on it after. */
 let near: readonly string[] = [];

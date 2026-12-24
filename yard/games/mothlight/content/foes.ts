@@ -103,7 +103,8 @@ const harbour = {
   // All wave in your first turn, so there is light to hold back for the next, when it stands there on four legs.
   horse: foe(1, "horse", "The White Horse", "elite", 94, [{ is: "tide" }], ["Trample", hit(14)], ["Toss its mane", on("shaken", 1), hit(4)], ["Gallop", hit(4, 3)], ["Draw back", block(8), hit(4)]),
   // Break the eggs and she is the worse for each; leave them and there are three of them.
-  blackback: foe(1, "nest", "Old Blackback", "elite", 60, [{ is: "mourns", n: 2 }], ["Mob", hit(4, 2)], ["Shriek", on("exposed", 1), hit(4)], ["Swoop", hit(10)]),
+  // The best decks lost 6 health to her where the other hard rooms took 18 (twenty runs, 2026-12-23): she strikes harder from the first turn on, since a few more health alone ends the weaker decks.
+  blackback: foe(1, "nest", "Old Blackback", "elite", 66, [{ is: "mourns", n: 2 }], ["Mob", hit(5, 2)], ["Shriek", on("exposed", 1), hit(6)], ["Swoop", hit(13)]),
   king: foe(1, "boss", "The Buoy King", "boss", 145, [{ is: "rights", n: 60 }], ["Black tide", hit(10), block(5)], ["Shipwreck", hit(5, 2)], ["Low water", block(5), hit(6)], ["High water", hit(16)]),
   // Two hard turns, then three light ones that leave you worse off for the next two: waiting him out costs more each round.
   master: foe(1, "master", "The Harbour Master", "boss", 160, [{ is: "arms", n: ARMS }],
@@ -170,24 +171,26 @@ const sound = {
   nautilus: foe(3, "nautilus", "The Nautilus", "elite", 280, [{ is: "learns" }], ["Jet", hit(25), on("shaken")], ["Ninety arms", hit(6, 5)], ["Hood", block(22), flame(1), hit(18)], ["Beak", hit(42)]),
 };
 const moon = foe(3, "jelly", "Moon Drop", "regular", 88, [{ is: "falls", into: sound.droplet, count: 2, name: "Droplet" }], ["Moonburn", on("bleeding"), hit(11)], ["Falling stars", hit(5, 3)]);
+// The last fight of every run is the Eclipse, in one of three ways, and the chart says which from the act's first stop (the
+// owner, 2026-12-24: one villain for a game): over the last beacon, in a lighthouse that walks, or in a whale.
 const last = foe(3, "last", "The Last Dark", "boss", 240, [{ is: "dims" }], ["Nightfall", hit(27)], ["No stars", hit(12, 2)], ["Hush of the sea", block(18), hit(19)]);
 const ring = foe(3, "ring", "The Diamond Ring", "boss", 185, [{ is: "spines", n: 2 }], ["Glitter", hit(6, 4)], ["Flare", hit(26)]);
 const total = foe(3, "total", "Totality", "boss", 175, [{ is: "hide", n: 5 }], ["Black noon", hit(30)], ["Cold wind", hit(12, 2)]);
 const eclipse = foe(3, "boss", "The Last Eclipse", "boss", 215, [
   returns("When it falls, the Diamond Ring comes if you still hold energy: it has spines. If you hold none, Totality comes: it has a hide. Then the Last Dark, who puts out Flame.", { held: [ring], spent: [total] }, [last])],
   ["Black tide", hit(22), on("bleeding")], ["Penumbra", hit(9, 3), shadow], ["Waxing dark", flame(2), block(15), hit(12)]);
-const lit = foe(3, "lit", "The Dead Light, Lit", "boss", 250, [{ is: "drinks", n: 8 }], ["Beam", hit(35)], ["Sweep", hit(18, 2)]);
+const lit = foe(3, "lit", "The Ring of Fire", "boss", 250, [{ is: "drinks", n: 8 }], ["Beam", hit(35)], ["Sweep", hit(18, 2)]);
 const keeper = foe(3, "keeper", "The Keeper", "boss", 190, [{ is: "cornered" }], ["Bare claw", hit(19)], ["Scrabble", hit(10, 2)]);
-const lighthouse = foe(3, "light", "The Dead Light", "boss", 195, [
-  { is: "crust", n: 10 }, returns("When it falls the Keeper leaves the shell. When the Keeper falls, the light comes on.", [keeper], [lit])],
+const lighthouse = foe(3, "light", "The Walking Eclipse", "boss", 195, [
+  { is: "crust", n: 10 }, returns("When it falls, the Keeper leaves the shell. When the Keeper falls, the Ring of Fire comes.", [keeper], [lit])],
   ["Slam", hit(26)], ["Grind", hit(11, 2), shadow], ["Dig in", block(16), hit(16)]);
 
 const rib = foe(3, "rib", "Rib", "boss", 80, [], ["Press", hit(10)], ["Splinters", hit(4, 3)], ["Close up", block(10), hit(6)]);
-const heart = foe(3, "heart", "The Heart", "boss", 300, [{ is: "caged", by: rib, n: 3, name: "Rib" }, { is: "leads" }],
+const heart = foe(3, "heart", "The Swallowed Eclipse", "boss", 300, [{ is: "caged", by: rib, n: 3, name: "Rib" }, { is: "leads" }],
   ["Beat", hit(7)], ["Flutter", on("shaken", 1), hit(4, 2)], ["Quicken", block(14), flame(1), hit(6)]);
-const whale = foe(3, "whale", "The Whale", "boss", 440, [
+const whale = foe(3, "whale", "The Eclipse's Whale", "boss", 440, [
   { is: "swallows", n: 2, every: 80, hits: 3 },
-  { ...returns("When it falls it swallows you. Inside, its Heart lies behind 3 Ribs, and the cards it still holds cost you nothing.", [rib, rib, rib, heart]), apart: true }],
+  { ...returns("When it falls, it swallows you. The Swallowed Eclipse is inside, behind 3 Ribs. The cards the whale still holds cost you nothing there.", [rib, rib, rib, heart]), apart: true }],
   ["Fluke", hit(5, 3)], ["Come down", hit(26)], ["Old song", on("exposed"), hit(13)], ["Draw breath", block(20), flame(2), hit(13)]);
 
 // ---- The hard rooms that had only the act's ordinary foes in them (2026-12-23) ----

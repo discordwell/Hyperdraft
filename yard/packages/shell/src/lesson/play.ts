@@ -17,7 +17,11 @@ export type Lesson<G extends GameShape = GameShape, S extends Turns = any> = {
   steps(): readonly Step<S>[];
   /** A run that stands in this position. */
   run(at: S): StateOf<G>;
-  /** The position the run's page shows; null where that is no fight. */
+  /**
+   * The position the run's page shows; null where that is no fight. An order that ends the fight leads there: the page keeps
+   * the last board, and the step went well where the fight was won and wrong where the run was lost (`wrong` reads the
+   * position before that order). A game that says more of its end gives a position for the page after it.
+   */
   at(obs: ObsOf<G>): S | null;
   /** The fight's order in an action's key, the end of a turn as `END` (lead.ts); null for an action that is none of the fight's. */
   order(key: ActionKey): string | null;
@@ -32,21 +36,25 @@ export function playLesson(store: Store<GameShape>): void {
   if (lesson === undefined) return;
   let off = (): void => {};
   const table: Table<Turns> = {
-    begin(state, opens, changed) {
+    begin(state, opens, changed, over) {
       off();
       store.lay(lesson.run(state), (obs, key) => {
         const [now, order] = [lesson.at(obs), lesson.order(key as ActionKey)];
         return now !== null && order !== null && opens(now, order);
-      });
+      }, (obs) => lesson.at(obs) !== null);
       let last = store.obs();
       let waits: (() => void)[] = [];
       off = store.subscribe(() => {
         // Left for the title or a new run in the middle of it.
         if (store.lesson() === null) return off();
-        const obs = store.obs();
-        const now = obs === null || obs === last ? null : lesson.at(obs);
+        const obs = store.obs(), other = obs !== last;
+        // Before what comes of it is said, which tells of a change again.
         last = obs;
-        if (now !== null) changed(now, new Promise((done) => waits.push(done)));
+        if (obs !== null && other) {
+          const now = lesson.at(obs), shown = new Promise<void>((done) => waits.push(done));
+          if (now !== null) changed(now, shown);
+          else over(store.lastStep()?.ended === "lost" ? "lost" : "won", shown);
+        }
         if (store.getSnapshot().shell.busy) return;
         for (const done of waits) done();
         waits = [];

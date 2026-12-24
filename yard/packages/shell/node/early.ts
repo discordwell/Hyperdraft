@@ -5,8 +5,8 @@
 import { join } from "node:path";
 import { build } from "vite";
 import type { Manifest } from "../../core/node/manifest.ts";
-import type { Asked, EarlyPage, EarlyTitles, Grid, Kept, Row } from "../src/app/early.ts";
-import { ANSWERS, EARLY, KEPT_PRESS, LATER, SHEET, STILL, askedName, drawingMark, keptName, numberMark, rounded } from "../src/app/early.ts";
+import type { Asked, EarlyPage, EarlyTitles, Grid, Kept, Row, Told } from "../src/app/early.ts";
+import { ANSWERS, EARLY, KEPT_PRESS, LATER, SHEET, STILL, askedName, drawingMark, keptName, madeOf, numberMark, partsOf, rounded } from "../src/app/early.ts";
 import type { Face } from "../src/app/early-draw.tsx";
 import type { GameClient, GameShape } from "../src/game.ts";
 import { startsHere } from "../src/app/starts.ts";
@@ -15,7 +15,7 @@ import { boxOf } from "../src/layout/screens.ts";
 import { SKIN_STYLE } from "../src/theme/css.ts";
 import type { ShellClient } from "./load.ts";
 import { loadClientWith } from "./load.ts";
-import { stillFrom, stillOfPainting } from "./pictures.ts";
+import { stillFrom, stillOfPainting, stillPixels } from "./pictures.ts";
 
 const SHELL = join(import.meta.dirname, "..");
 const DRAW = join(SHELL, "src/app/early-draw.tsx");
@@ -27,12 +27,14 @@ type Draw = typeof import("../src/app/early-draw.tsx");
 /**
  * The boxes a title is drawn at, form by form: layout/screens.ts `boxOf` gives every window one between them, and those
  * a player's window most often gives are among them, for a layout bends between any two. `fills`: a desk page that fills
- * the window's width.
+ * the window's width. Such a game may lay its page out another way from the desk's wide size on, so the width just under
+ * it is drawn too: between two ways there is nothing to go by (2026-12-24: at 1280 by 692, a box 1420 wide, one title was
+ * drawn 1440 wide and moved by 17 px as the script came).
  */
 export const gridOf = (form: Form, fills: boolean): Grid =>
   form === "phone"
     ? { w: [712, 734, 750, 780, 814, 844, 932], h: [300, 331, 340, 360, 390, 430] }
-    : { w: [1024, 1152, 1280, 1366, 1440, ...(fills ? [1512, 1665, 1800] : [])], h: [768, 800, 860, 900] };
+    : { w: [1024, 1152, 1280, 1366, ...(fills ? [1439, 1440, 1512, 1665, 1800] : [1440])], h: [768, 800, 860, 900] };
 
 /** The boxes a drawing that follows its box is drawn at, at the height most windows give: it stands a moment, and is stretched to its place. */
 const DRAWN: Readonly<Record<Form, Grid>> = { desk: { w: [1024, 1280, 1440, 1665, 1800], h: [900] }, phone: { w: [712, 844, 932], h: [340] } };
@@ -100,6 +102,49 @@ export function pageOf(texts: readonly string[], rowAt: (row: Row) => number): E
   return { texts: written, text, rows };
 }
 
+/** The shares of the parts that make up a row most nearly (least squares), or null where one part is made of the others. */
+function sharesOf(parts: readonly Row[], row: Row): readonly number[] | null {
+  const dot = (a: Row, b: Row) => a.reduce((sum, x, i) => sum + x * b[i]!, 0);
+  const m = parts.map((a) => [...parts.map((b) => dot(a, b)), dot(a, row)]);
+  for (const [i] of m.entries()) {
+    const p = m.reduce((best, r, j) => (j > i && Math.abs(r[i]!) > Math.abs(m[best]![i]!) ? j : best), i);
+    [m[i], m[p]] = [m[p]!, m[i]!];
+    const pivot = m[i]!;
+    if (Math.abs(pivot[i]!) < 1e-9) return null;
+    for (const r of m) if (r !== pivot) { const f = r[i]! / pivot[i]!; for (const [k, x] of pivot.entries()) r[k]! -= f * x; }
+  }
+  return m.map((r, i) => r.at(-1)! / r[i]!);
+}
+
+/** How far a told row may lie off its numbers: a twentieth of a pixel, and two thousandths of what is small. */
+const OFF = { px: 0.05, share: 0.002 } as const;
+/** How many of the rows written in full another is looked for in. */
+const FULL = 8;
+
+/** A form's rows as the page has them written (early.ts `Told`): in as few shares as say them, each as short as will do. */
+export function toldOf(rows: readonly Row[], grid: Grid): readonly Told[] {
+  const full: number[] = [];
+  const read: Row[] = [];
+  return rows.map((row, n) => {
+    const least = Math.min(OFF.px, OFF.share * Math.max(...row.map(Math.abs)));
+    const names = full.slice(0, FULL);
+    for (const of of [[], ...names.map((a) => [a]), ...names.flatMap((a) => names.flatMap((b) => (a < b ? [[a, b]] : [])))]) {
+      const parts = partsOf(of, read, grid);
+      const shares = sharesOf(parts, row);
+      for (const digits of shares === null ? [] : [2, 3, 4, 5]) {
+        const by = shares!.map((x) => Number(x.toFixed(digits)));
+        const made = madeOf(parts, by);
+        if (made.some((x, i) => Math.abs(x - row[i]!) > least)) continue;
+        read.push(made);
+        return { of, by };
+      }
+    }
+    full.push(n);
+    read.push(row);
+    return row;
+  });
+}
+
 /** The boxes a form's titles are drawn at, row by row. */
 const boxesOf = (form: Form, fills: boolean) =>
   gridOf(form, fills).h.flatMap((h) =>
@@ -123,7 +168,7 @@ const ASKED: readonly Partial<Asked>[] = [{}, { notice: true }, { save: true }, 
 async function stillsOf(game: Client, draw: Draw): Promise<Readonly<Record<string, string>>> {
   const boxes = (game.forms ?? (["desk"] as const)).flatMap((form) => boxesOf(form, game.fillsWindow === true));
   const shown = draw.shownOn([draw.titleOf(game, NEW_TITLE), ...(startsHere({ game }) ? [] : [draw.newRunOf(game, NEW_RUN)])], boxes);
-  const made = [...[...shown.pictures].map(async ([url, across]) => [url, await stillFrom(fileOf(url), across)] as const), ...[...shown.paintings].map(async ([name, paint]) => [name, await stillOfPainting(paint())] as const)];
+  const made = [...[...shown.pictures].map(async ([url, across]) => [url, await stillFrom(fileOf(url), across, stillPixels(shown.pictures.size))] as const), ...[...shown.paintings].map(async ([name, paint]) => [name, await stillOfPainting(paint())] as const)];
   return Object.fromEntries((await Promise.all(made)).flatMap(([name, still]) => (still === null ? [] : [[name, still] as const])));
 }
 
@@ -147,10 +192,9 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
   const fills = game.fillsWindow === true;
   const devices = game.slice.device?.titles ?? [];
   const pages: EarlyPage[] = [];
-  const rows: Row[] = [];
+  const rows: Partial<Record<Form, readonly Told[]>> = {};
   const drawings: string[] = [];
   const pageAt = placeIn(pages, (page) => JSON.stringify(page));
-  const rowAt = placeIn(rows, (row) => row.join());
   const drawingAt = placeIn(drawings, (svg) => svg);
   const at: Record<string, number> = {};
   const grid: Partial<Record<Form, Grid>> = {};
@@ -159,6 +203,8 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
   const kept = (known: Partial<Kept>): Kept => ({ ...NEW_TITLE, ...known });
   for (const form of forms) {
     const g = gridOf(form, fills);
+    const lines: Row[] = [];
+    const rowAt = placeIn(lines, (row) => row.join());
     const sites: number[][] = [];
     const siteAt = placeIn(sites, (by) => by.join());
     const boxes = boxesOf(form, fills);
@@ -198,7 +244,7 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
     } catch (e) {
       console.warn(`${game.id}'s NEW RUN waits for the script (${form}), for its page was not drawn in Node: ${e instanceof Error ? e.message : String(e)}`);
     }
-    [grid[form], runs[form], drawn[form]] = [g, counts, sites];
+    [grid[form], runs[form], drawn[form], rows[form]] = [g, counts, sites, toldOf(lines, g)];
   }
   let upright: string | null = null;
   try {
@@ -256,7 +302,7 @@ export async function clientForEarly(m: Manifest): Promise<{ readonly client: Cl
   const had = Object.getOwnPropertyDescriptor(world, "document");
   Object.defineProperty(world, "document", { value: page, configurable: true, writable: true });
   try {
-    const { client, other } = await loadClientWith<Draw, Client>(m, DRAW);
+    const { client, other } = await loadClientWith<Draw, Client>(m, DRAW, undefined, [], false);
     const sheets = ([["head", head], ["body", body]] as const).flatMap(([at, els]) => els.filter((el) => el.tag === "style" && el.textContent !== "").map((el): OwnSheet => ({ id: el.id, css: el.textContent, at })));
     return { client, other, sheets };
   } finally {
@@ -284,6 +330,7 @@ export async function earlyTitle(m: Manifest, built: Built): Promise<EarlyTitle 
   let faces: readonly Face[];
   try {
     const { client, other, sheets: all } = await clientForEarly(m);
+    if (client.opensOn !== undefined) return { none: `it opens on "${client.opensOn}" and not on its title` };
     titles = titlesOf(client, other, m.title, built, await stillsOf(client, other));
     css = other.lookOf(client).css;
     const { worn, bare } = dressFor(titles, css, all);
@@ -336,8 +383,8 @@ function faceCss(face: Face, urlOf: (file: string) => string | null): { readonly
 
 /**
  * A built page with the title before the script in it: its look in the head, and after the app's element, which holds
- * the waiting page still (node/waiting.ts), the script that puts the title in its place and then starts the app's own,
- * for whose tag a link stands (src/app/early.ts `startScript`). `urlOf`: where the page has a file the skin names.
+ * the waiting page still (node/waiting.ts), the script that puts the title in its place and then starts the app's own.
+ * `urlOf`: where the page has a file the skin names.
  */
 export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string) => string | null): string {
   const root = html.indexOf('<div id="root">');
@@ -347,12 +394,22 @@ export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string
   const asked = faces.flatMap((f) => f.files).map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${f}">`);
   const sheets = (at: OwnSheet["at"]) => t.sheets.filter((s) => s.at === at).map((s) => sheetFor(s, urlOf)).join("");
   const look = `${asked.join("")}<style>${[...faces.map((f) => f.css), ...t.sheets.flatMap((s) => ownFaces(s, urlOf))].join("\n")}${t.early}</style><style id="${SKIN_STYLE}">${t.css}</style>${sheets("head")}`;
-  const withLook = html.slice(0, end) + `${sheets("body")}<script>${t.script}</script>\n  ` + html.slice(end);
-  return withLook.replace("</head>", () => `${look}</head>`).replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/, `<link rel="modulepreload" crossorigin ${LATER} href="$1">`);
+  return withStart(html.slice(0, end) + sheets("body") + html.slice(end), t.script).replace("</head>", () => `${look}</head>`);
 }
 
-/** The script that stands them, whole in itself, as an inline script may hold it. */
-export async function scriptOf(titles: EarlyTitles): Promise<string> {
+/**
+ * A built page whose app is started, and watched until it runs, by `script` (`scriptOf`): a link stands for its tag
+ * (src/app/early.ts `startScript`). The app's scripts are named last of all: asked for as the head was read, they took
+ * the line from the title itself, 40 KB of page that came in three seconds and not in one (2026-12-23).
+ */
+export function withStart(html: string, script: string): string {
+  const scripts: string[] = [];
+  const bare = html.replace(/\s*<(?:script type="module" crossorigin src="([^"]+)"><\/script>|link rel="modulepreload"[^>]*>)/g, (tag: string, start?: string) => (scripts.push(start === undefined ? tag.trim() : `<link rel="modulepreload" crossorigin ${LATER} href="${start}">`), ""));
+  return bare.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${script}</script>${scripts.join("")}\n  </body>`);
+}
+
+/** The script that stands them, whole in itself, as an inline script may hold it. Null: a page that waits without a title. */
+export async function scriptOf(titles: EarlyTitles | null): Promise<string> {
   const id = "virtual:yard-early";
   const built = await build({
     root: SHELL,
@@ -362,7 +419,7 @@ export async function scriptOf(titles: EarlyTitles): Promise<string> {
       {
         name: "yard-early",
         resolveId: (x) => (x === id ? `\0${id}` : null),
-        load: (x) => (x === `\0${id}` ? `import { standEarly, startScript } from ${JSON.stringify(STAND)};\nconst root = document.getElementById("root");\ntry { standEarly(${JSON.stringify(titles)}, root); } finally { startScript(root); }` : null),
+        load: (x) => (x === `\0${id}` ? `import { standEarly, startScript } from ${JSON.stringify(STAND)};\nconst root = document.getElementById("root");\n${titles === null ? "" : `try { standEarly(${JSON.stringify(titles)}, root); } finally `}{ startScript(root); }` : null),
       },
     ],
     build: { write: false, target: "es2023", modulePreload: false, rolldownOptions: { input: id, output: { format: "iife" } } },

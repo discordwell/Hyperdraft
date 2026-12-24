@@ -3,7 +3,7 @@
 
 import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, Deed, DeedGoal, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepRef, StepGoals, Sym, Symbols, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
 import { SYMBOLS, THROUGH_BLOCK, actionId, stepKey } from "@yard/core";
-import type { CaseRoom, CaseRules } from "@yard/mechanics";
+import type { CaseRoom, CaseRules, RuleSign } from "@yard/mechanics";
 
 export const chosen = { sel: "chosen" } as const;
 export const allEnemies = { sel: "allEnemies" } as const;
@@ -105,12 +105,13 @@ export function mechanicalPose(goals: StepGoals): AugiePose {
   return way === undefined ? "boot" : way.accepts[0];
 }
 
-export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "line" | "piece" | "payroll" | "life">> = {}): CaseStepDef {
+export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "hardOnFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "line" | "piece" | "payroll" | "life">> = {}): CaseStepDef {
   return {
     key: stepKey(key),
     name,
     goals,
     onFill: extra.onFill ?? [],
+    ...(extra.hardOnFill === undefined ? {} : { hardOnFill: extra.hardOnFill }),
     startProgress: extra.startProgress ?? [],
     at: extra.at ?? MECHANICAL_SPOT,
     pose: extra.pose ?? mechanicalPose(goals),
@@ -132,11 +133,12 @@ export function ownPlate(id: CaseId): Place {
 }
 
 /**
- * A fight's odd rule: its line, said before the first card, and the short form that stays by END TURN; `gold` makes money
- * a symbol there, and `rule` names the room rule it is played by, with the rule's numbers (mechanics case/rooms/rule.ts `CaseRoom`).
+ * A fight's odd rule: its line, said large as the fight begins, its short form, and the small sign it folds into with his
+ * first press, a thing of the place with the number that counts; `gold` makes money a symbol there, and `rule` names the
+ * room rule it is played by, with the rule's numbers (mechanics case/rooms/rule.ts `CaseRoom`).
  */
-export function says(line: string, short: string, room: Omit<CaseRoom, "says"> = {}): MechData {
-  return { case: { says: { line, short }, ...room } };
+export function says(line: string, short: string, sign: RuleSign, room: Omit<CaseRoom, "says"> = {}): MechData {
+  return { case: { says: { line, short, sign }, ...room } };
 }
 
 /** The same for a rule whose line gives numbers that are its own on Hard: the rule, and what of it is otherwise there. */

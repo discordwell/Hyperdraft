@@ -2,6 +2,8 @@
 // and so does a drag to the other side; it turns and swims there, and those beside it close up. Her plain sources follow by
 // themselves and stand by those who go. The act's least is said there; where none is to spare, one that is pressed says why
 // it cannot stay. It stands in the gang's drawer (gang.tsx), over the whole page; in a fight that shows her piles (piles.tsx).
+// Once the run has ended (ended.tsx) it is only looked at: nobody is sent over, nothing is asked of the deck any more, and a
+// press on one opens its page in RULES.
 
 import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -13,18 +15,19 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import type { DragState } from "../../../packages/shell/src/ui/drag.ts";
 import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
-import { focusQuietly, tips } from "../../../packages/shell/src/ui/Tip.tsx";
+import { focusQuietly, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import type { DeckCard, DeckView } from "../mechanics/fall/home.ts";
 import { lostNow } from "./bar.tsx";
 import { faceOf } from "./cards.tsx";
 import { carriedBack } from "./carried.ts";
 import { DECK_WORDS, Sources, huntsAhead } from "./deck.tsx";
 import type { Side } from "./gathered.tsx";
-import { Gathered, called, gatheredLay, kindsIn } from "./gathered.tsx";
-import { useCardTip } from "./meant.ts";
+import { Gathered, gatheredLay, kindsIn } from "./gathered.tsx";
+import { called, useCardTip } from "./meant.ts";
 import { paceOf } from "./pace.ts";
 import type { PgObs, Shape } from "./shape.tsx";
-import { ART, moveKey } from "./shape.tsx";
+import { ART, THING, moveKey } from "./shape.tsx";
 import { Maren } from "./slope.tsx";
 import { Figure } from "./stays.tsx";
 
@@ -148,6 +151,7 @@ function Both(props: ViewProps<Shape> & { readonly o: PgObs; readonly deck: Deck
   const held = useSyncExternalStore(drags.subscribe, drags.get, drags.get);
   const pace = paceOf(m.shell.settings);
   const act = o.run.act;
+  const ended = o.screen.view === "over";
 
   const cards = useMemo(() => {
     const faces = new Map(o.run.deck.map((c) => [c.uid as number, c]));
@@ -241,9 +245,16 @@ function Both(props: ViewProps<Shape> & { readonly o: PgObs; readonly deck: Deck
   };
 
   const first = key !== null && cards.has(key) ? key : ((kinds.home[0] ?? kinds.down[0])?.cards[0]?.uid ?? null);
-  const side = (row: Row, more: Pick<Side, "head" | "count" | "beside" | "under" | "none" | "swims" | "apart">): Side => ({ name: row, zone: `deck-${row}`, kinds: kinds[row], drop: DECK_DROP[row], lit: held !== null && held.over === DECK_DROP[row] && held.from !== row, ...more });
-  const hunt = huntsAhead(o.run.map);
+  const side = (row: Row, more: Pick<Side, "head" | "count" | "beside" | "under" | "swims" | "apart">): Side => ({ name: row, zone: `deck-${row}`, kinds: kinds[row], drop: DECK_DROP[row], lit: held !== null && held.over === DECK_DROP[row] && held.from !== row, ...more });
+  const hunt = ended ? [] : huntsAhead(o.run.map);
+  const least = useTip(DECK_WORDS.needs(act, deck.least, spare));
   const sources = <Sources plain={plain} line={deck.sources} phone={phone} />;
+  const counts = (
+    <>
+      {!ended && <span key={no?.n ?? 0} {...least} className="gathered-word" data-words="least" style={no === null ? undefined : { color: "var(--game-lit)" }}>≥{deck.least}</span>}
+      {sources}
+    </>
+  );
   return (
     <div ref={root} style={{ display: "contents" }}>
       <Gathered
@@ -252,31 +263,25 @@ function Both(props: ViewProps<Shape> & { readonly o: PgObs; readonly deck: Deck
         lay={lay}
         pace={pace}
         art={ART.stop(`rest-${act}-out`)}
-        left={side("home", { head: DECK_WORDS.home, count: home.length, under: null, none: DECK_WORDS.all, swims: false })}
+        left={side("home", { head: ended ? DECK_WORDS.stayed : DECK_WORDS.home, count: home.length, under: null, swims: false })}
         right={side("down", {
-          head: DECK_WORDS.down,
+          head: ended ? DECK_WORDS.went : DECK_WORDS.down,
           count: deck.down,
-          ...(phone ? { beside: sources } : {}),
-          under: (
-            <>
-              <span key={no?.n ?? 0} className="gathered-word" data-words="least" style={no === null ? undefined : { color: "var(--game-lit)" }}>{DECK_WORDS.needs(act, deck.least, spare)}</span>
-              {!phone && sources}
-            </>
-          ),
-          none: null,
+          // On a phone there is no line under it.
+          ...(phone ? { beside: counts, under: null } : { under: counts }),
           swims: true,
           apart: kindsIn(here((c) => !c.home && c.stands !== "counts")),
         })}
         press={(x, _side, figure) => {
           const c = cards.get(x.uid)!;
-          return <Mine c={c} k={keyOf(c)} phone={phone} tab={c.uid === first} lifted={held?.uid === c.uid} onDown={press(c)} onFocus={() => setKey(c.uid)} onMove={() => moving(c.uid)} onNo={() => (sayTouch("refused", { kind: "card", id: `${c.uid}`, zone: c.home ? "home" : "down" }), refuse(c))}>{figure}</Mine>;
+          return <Mine c={c} k={keyOf(c)} phone={phone} tab={c.uid === first} lifted={held?.uid === c.uid} onDown={press(c)} onFocus={() => setKey(c.uid)} onMove={() => moving(c.uid)} onNo={() => (ended ? openWiki(THING.card(c.face.card)) : (sayTouch("refused", { kind: "card", id: `${c.uid}`, zone: c.home ? "home" : "down" }), refuse(c)))}>{figure}</Mine>;
         }}
         instead={(x) => (no?.uid === x.uid ? why(cards.get(x.uid)!) : null)}
         under={(x, pointed) => {
           const c = cards.get(x.uid)!;
           return (
             <>
-              {pointed && no?.uid !== c.uid && <span className="gathered-word" style={{ fontSize: 22, lineHeight: 1.15, textWrap: "balance" }}>{keyOf(c) === null ? why(c) : c.home ? DECK_WORDS.take(called(x)) : DECK_WORDS.leave(called(x))}</span>}
+              {pointed && !ended && no?.uid !== c.uid && <span className="gathered-word" style={{ fontSize: 22, lineHeight: 1.15, textWrap: "balance" }}>{keyOf(c) === null ? why(c) : c.home ? DECK_WORDS.take(called(x)) : DECK_WORDS.leave(called(x))}</span>}
               {c.stands === "counts" && <span className="gathered-word" data-cast={c.cast} style={{ fontSize: 18 }}>{DECK_WORDS.cast(c.cast)}</span>}
             </>
           );

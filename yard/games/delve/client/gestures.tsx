@@ -6,7 +6,7 @@
 //   lift   a click on the laid card                          (its button carries the lift's key)
 //   move   a drag of the laid card, or of the hand card, onto the block it is put on, where laid cards make room for it
 //                                                            (rearrange.ts; a laid card dragged off the course is a lift)
-//   work   a click on Work, at the course's far end          (the W key too, fight.tsx `fightKeys`; its keycap shows in
+//   work   a click on Work, at the course's far end          (the E key too, fight.tsx `fightKeys`; its keycap shows in
 //                                                             Work's tooltip once a key has been used, as every shell
 //                                                             keycap does, app/input.ts)
 //   inner  a click on the control that carries its key      (the run layer, the reward, the forge, the ending; a card

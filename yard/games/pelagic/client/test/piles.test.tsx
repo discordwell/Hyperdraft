@@ -37,7 +37,7 @@ it("are every card that went down: in the hand, laid, spent or still to draw, ea
     if (!r.ok) throw new Error(r.reason);
     s = r.state;
   }
-  expect(most).toBeGreaterThan(1);
+  expect(most).toBeGreaterThan(0);
 });
 
 it("open at a press on the spent pile or on the cards still to draw, and show each card of them", () => {

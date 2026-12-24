@@ -12,12 +12,13 @@ import { FRIGHTENS } from "../mechanics/cage/now.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
 import { applyCardEv, frightOf, kitOf } from "../mechanics/cage/rules.ts";
 import { ruleCtx } from "../mechanics/cage/data.ts";
-import { cageAmounts } from "../mechanics/cage/words.ts";
+import { cageAmounts, cageCardText } from "../mechanics/cage/words.ts";
 import { famOf } from "../mechanics/cage/ops/index.ts";
 import { turn } from "../mechanics/cage/ops/turn.ts";
+import { trophyId } from "../content/keys.ts";
 import { PLAIN } from "../content/relics.ts";
 import type { CageCardEv, CageState, TrophyKey } from "../mechanics/types.ts";
-import { CAGE } from "../mechanics/types.ts";
+import { CAGE, TROPHY_KEYS } from "../mechanics/types.ts";
 import { edit, fightOf, fixture, inHand, play, putIn, read, thingAt, toHand } from "./helpers/cage-fixture.ts";
 import type { Entry } from "./helpers/cage-fixture.ts";
 
@@ -65,6 +66,28 @@ describe("the number a count makes now is on the card's face", () => {
     const deck = observe(fixture, s).run.deck.find((c) => c.card === kindId("thumbnail"))!;
     expect(deck.text).not.toContain("now)");
     expect(cardTextAt({ game: fixture, combat: null }, fixture.content.cards[kindId("thumbnail")]!, 0)).not.toContain("now)");
+  });
+});
+
+describe("off the fight a card says what it prints", () => {
+  // Regression (2026-12-24): on an offer and in the shop Lights Down Low read "Gain 2 Hype (2 now)" and Lean In Hard "Put
+  // up 6 bars (6 now)": bars and Hype with no count were read there as a count.
+  it.each([["no trophy", []], ...TROPHY_KEYS.map((k) => [k, [k]] as const), ["every trophy", TROPHY_KEYS]] as readonly (readonly [string, readonly TrophyKey[]])[])("with no number in brackets behind one it prints itself: %s", (_name, trophies) => {
+    const es = read(opening("eyes_alone", ["surprise"], () => undefined, trophies)), held = trophies.map(trophyId);
+    // Eleven shut in before this fight, for the one card that counts the run.
+    const run = { ...es.run, mech: { ...es.run.mech, [CAGE]: { cells: [{ heads: 11, kinds: Array.from({ length: 11 }, () => "x"), classes: ["safe"], row: 1 }] } } } as unknown as typeof es.run;
+    const twice: string[] = [], counts = new Set<string>();
+    for (const k of KIND_KEYS)
+      for (const tier of [0, 1])
+        for (const fight of [null, es]) {
+          const text = cageCardText(fixture, fixture.content.cards[kindId(k)]!, tier, held, { run, fight, inHand: null });
+          for (const [, clause, n] of text?.matchAll(/([^.]*?)\((\d+)(?: and \d+)? now\)/g) ?? []) {
+            counts.add(k);
+            if (new RegExp(`(?<!\\d)${n}(?!\\d)`).test(clause!)) twice.push(`${k}${tier > 0 ? "+" : ""}: ${text}`);
+          }
+        }
+    expect(twice).toEqual([]);
+    expect([...counts]).toEqual(["tally_marks"]);
   });
 });
 

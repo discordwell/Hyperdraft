@@ -57,11 +57,13 @@ describe("a finger on a tooltip's anchor", () => {
     const { tips } = page();
     const count = anchor(tips, "Your deck", false);
     const tap = (when: number) => (tips.touchDown(count.press, { ...at(), timeStamp: when }), tips.touchUp({ ...at(), timeStamp: when + 5 }));
-    swallowAgain({ x: 100, y: 100, at: 5_000 }, new EventTarget());
-    tap(5_070);
+    // Longer after the page began than this file ever runs: at 5 seconds it held off the last test's tap on a slow machine.
+    const first = 5_000_000;
+    swallowAgain({ x: 100, y: 100, at: first }, new EventTarget());
+    tap(first + 70);
     expect(open(tips)).toBeNull();
     expect(count.took.n).toBe(0);
-    tap(5_600);
+    tap(first + 600);
     expect(open(tips)).toBe("Your deck");
   });
 
@@ -260,6 +262,7 @@ describe("a hold on a control whose words are its name alone", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.stubGlobal("MouseEvent", class extends Event {});
+    vi.stubGlobal("window", undefined);
   });
   afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
 

@@ -29,12 +29,14 @@ export const glyphs: GlyphSet = {
   bleeding: { svg: fill("M12 2C8 8 6 11 6 14.5A6 6 0 0 0 18 14.5C18 11 16 8 12 2Z"), title: "Bleeding" },
   arrive: { svg: line("M3 12h13M11 6l6 6-6 6M21 4v16"), title: "Arrives" },
   flee: { svg: line("M21 12H8M13 6l-6 6 6 6M3 4v16"), title: "Flees" },
-  junk: { svg: line("M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"), title: "Junk" },
+  // A card gone black: as a dustbin beside "Soot" it read as "takes your Soot away" (a stranger, 2026-12-23).
+  junk: { svg: line("M5 3h14v18H5z") + fill("M12.200 6.500c1.900 0 3.200 1.300 3.300 2.900 1.500.7 1.800 2.600.8 3.700.3 1.700-1 3-2.600 2.800-.9 1.300-2.900 1.300-3.800.1-1.700.1-2.800-1.300-2.400-2.800-1-1.200-.6-3 .8-3.600.2-1.800 1.900-3.100 3.900-3.100Z"), title: "Junk" },
   // For the plates that stand where a sentence stood (token.tsx).
   foe: { svg: fill("M3.500 2.500c1 3 2.300 4.600 4.300 5.500a8 8 0 0 1 8.400 0c2-.9 3.300-2.500 4.300-5.500.9 4.200.2 7.300-1.700 9.300.2 4.900-2.700 9.700-6.800 9.700s-7-4.800-6.800-9.700C3.300 9.800 2.600 6.700 3.500 2.500ZM7.600 12.600c.1 1.800 1.200 2.900 3.100 2.900-.2-1.700-1.300-2.700-3.100-2.900ZM16.400 12.600c-1.800.2-2.900 1.200-3.100 2.900 1.900 0 3-1.100 3.100-2.900Z").replace("/>", ' fill-rule="evenodd"/>'), title: "Foes" },
-  fights: { svg: line("M7 3v9a3.500 3.500 0 0 1-4 3.400M17 3v9a3.500 3.500 0 0 0 4 3.400M7 3l10 18M17 3L7 21"), title: "Next fight" },
+  fights: { svg: line("M3.500 3.500L16.500 16.500M20.500 3.500L7.500 16.500M18.800 13.200l-4.600 4.600M5.200 13.200l4.600 4.600M17 17l3.500 3.500M7 17l-3.500 3.500"), title: "Next fight" },
   beacon: { svg: line("M9.500 10L8 21h8l-1.500-11M8.500 10h7M10 10V6h4v4M9.500 6L12 3l2.500 3M8.700 15.500h6.600M2 5l4 1.500M22 5l-4 1.500"), title: "At the beacon" },
   win: { svg: line("M7.500 3.500h9V10a4.500 4.500 0 0 1-9 0ZM7.500 5.500H4c0 3.200 1.200 5 3.700 5.400M16.500 5.500H20c0 3.200-1.200 5-3.700 5.400M12 14.500V18M8.500 20.500h7"), title: "A win" },
+  book: { svg: line("M12 6.5C9.5 4.700 6 4.300 3 5v13.500c3-.7 6.500-.3 9 1.500 2.500-1.800 6-2.200 9-1.500V5c-3-.7-6.500-.3-9 1.500ZM12 6.500V20"), title: "Its page" },
   turn: { svg: line("M6.500 3h11M6.500 21h11M8 3c0 5 2.500 6.500 4 9-1.500 2.500-4 4-4 9M16 3c0 5-2.500 6.500-4 9 1.500 2.500 4 4 4 9") + fill("M12 15.500c-1.300 1.300-2.300 2.500-2.600 4.300h5.200c-.3-1.800-1.300-3-2.600-4.300Z"), title: "The turn's end" },
   twice: { svg: line("M4 7h10v13H4zM8.500 4H18v13"), title: "Happens twice" },
   elite: { svg: line("M5 5l14 14M19 5L5 19M3 16l5 5M16 3l5 5M8 3L3 8M21 16l-5 5"), title: "Hard fight" },
@@ -60,7 +62,8 @@ export const glyphs: GlyphSet = {
   "foe-echoes": { svg: line("M8 12H2M5 8.5L1.5 12L5 15.5M11 8.5a5 5 0 0 1 0 7M14.5 5.5a9.5 9.5 0 0 1 0 13M18.5 3a14 14 0 0 1 0 18"), title: "Echoes" },
   "foe-spines": { svg: fill("M12 1l2 7 5-4-3 6 7 2-7 2 3 6-5-4-2 7-2-7-5 4 3-6-7-2 7-2-3-6 5 4Z"), title: "Spines" },
   "foe-heavy": { svg: line("M12 3a2 2 0 1 0 .01 0M12 7v13M8 10h8M5 14c0 4 3 6 7 6s7-2 7-6"), title: "Heavy" },
-  "foe-flinches": { svg: line("M4 20L18 6M13 4h7v7M7 13l4 4M4 4l16 16"), title: "Flinches" },
+  // A blade broken off: struck through, it was the crossed blades of a fight (the film's judge, 2026-12-23).
+  "foe-flinches": { svg: line("M3.500 20.500L11 13M5 13l6 6M14 13.500l-3-.500.200-3M17 10l4-4V3h-3l-4 4"), title: "Flinches" },
   "foe-counts": { svg: line("M8 3h8l4 18H4ZM12 17L17 6M7 14h10"), title: "Counts" },
   "foe-thief": { svg: line("M19 3h-5v10a5 5 0 0 1-10 0v-2M4 11l-2 3M4 11l3 2"), title: "Thief" },
   "foe-drinks": { svg: line("M5 10h14l-2 11H7ZM3 10h18") + fill("M12 1c.5 2 2.5 2.6 2.5 4.4a2.5 2.5 0 0 1-5 0C9.5 4 11 3 12 1Z"), title: "Drinks light" },

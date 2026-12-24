@@ -13,7 +13,7 @@ import { edgesApart, firesRule, harmless, harmsNone, oneCard, passedDown, passes
 import { keptData } from "./keepsakes.ts";
 import { is, isSteps } from "./ops/family.ts";
 import { poolFields } from "./ops/index.ts";
-import { foeName } from "./port.ts";
+import { cardName, foeNow } from "./port.ts";
 import type { RowWords, Span } from "./row.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceOf, freeBlocks } from "./work.ts";
@@ -333,18 +333,14 @@ export function fitWords(fits: readonly Span[]): string {
 export function rowWords(es: EncSim, c: CourseState): RowWords {
   const t = courseTuning(es.game);
   const held = (uid: number) => es.enc.piles.hand.some((h) => h.uid === uid);
-  const named = (uid: number): string => {
-    const id = es.run.deck[uid as CardUid]?.card;
-    return id === undefined ? `card #${uid}` : (es.game.content.cards[id]?.name ?? id);
-  };
   return {
-    name: (uid) => (held(uid) || es.run.deck[uid as CardUid] === undefined ? named(uid) : `${named(uid)} #${uid}`),
+    name: (uid) => (held(uid) || es.run.deck[uid as CardUid] === undefined ? cardName(es, uid) : `${cardName(es, uid)} #${uid}`),
     never: (uid) => {
       const id = es.run.deck[uid as CardUid]?.card;
       if (id === undefined || !held(uid)) return null;
       const def = es.game.content.cards[id];
-      if (def?.type === "junk") return wordsOf(es.game).junkRefused ?? `${named(uid)} is never laid`;
-      return t.dead.includes(id) || cardData(es.game, id) === null ? `${named(uid)} is never laid` : null;
+      if (def?.type === "junk") return wordsOf(es.game).junkRefused ?? `${cardName(es, uid)} is never laid`;
+      return t.dead.includes(id) || cardData(es.game, id) === null ? `${cardName(es, uid)} is never laid` : null;
     },
     // T5 r8 F7 (player-model-a, player-first-timer-a: "Light the Room stands on block 5" with a block free): a thing that
     // stands is laid over only on a full course (rule course.full, promise 26), so a refusal while blocks are free names
@@ -354,10 +350,10 @@ export function rowWords(es: EncSim, c: CourseState): RowWords {
     holds: (b, uid, fits) => {
       const s = c.built.find((x) => x.at >= 0 && x.at <= b && b < x.at + x.width);
       const by = shutBy(c, b);
-      if (by !== null) return `${foeName(es, by)} holds block ${b + 1}`;
+      if (by !== null) return `${foeNow(es, by)} holds block ${b + 1}`;
       if (s === undefined) return `block ${b + 1} is frozen`;
-      const there = `${named(s.uid)} is on block ${b + 1}`;
-      return fits.length === 0 ? `${there}, so ${named(uid)} fits nowhere on the course now` : `${there}, so lay ${named(uid)} on ${fitWords(fits)}`;
+      const there = `${cardName(es, s.uid)} is on block ${b + 1}`;
+      return fits.length === 0 ? `${there}, so ${cardName(es, uid)} fits on no block now` : `${there}, so lay ${cardName(es, uid)} on ${fitWords(fits)}`;
     },
   };
 }
@@ -463,7 +459,7 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   if (!["over", "fixed"].includes(t.draw)) at("draw", `draw is "over" or "fixed"`);
   if (!["keeps", "leaves", "open"].includes(t.wallFlat)) at("wallFlat", `wallFlat is "keeps", "leaves" or "open"`);
   if (!["by-ore", "whole"].includes(t.seamPays)) at("seamPays", `seamPays is "by-ore" or "whole"`);
-  if (!["strike", "unread", "none"].includes(t.fellDark)) at("fellDark", `fellDark is "strike", "unread" or "none"`);
+  if (!["unread", "none"].includes(t.fellDark)) at("fellDark", `fellDark is "unread" or "none"`);
   if (!(t.firstHand >= 0)) at("firstHand", "firstHand is 0 or more");
   if (!(t.spikeWidth >= 1)) at("spikeWidth", "a spike keeps a block or more");
   if (!(t.batter >= 1)) at("batter", "batter is 1 or more");

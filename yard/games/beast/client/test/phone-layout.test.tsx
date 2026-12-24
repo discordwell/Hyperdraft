@@ -181,9 +181,10 @@ const PATTERNS: readonly { readonly name: string; readonly stand: (k: number, n:
   { name: "cell", stand: (k, n) => (k >= n - 3 && n >= 4 ? "shut" : k === 0 ? "cage" : "loose"), cells: (n) => (n >= 4 ? [[n - 2, n - 1, n]] : []) },
 ];
 
+const enemyOf = (uid: number): string => ENEMIES[(uid - 1) % ENEMIES.length]!;
+
 function fightAt(s: Size, n: number, pattern: (typeof PATTERNS)[number], fallen = false): PhoneFightLayout {
   const roster = Array.from({ length: n }, (_, k) => k + 1);
-  const enemyOf = (uid: number): string => ENEMIES[(uid - 1) % ENEMIES.length]!;
   const i: LayoutInput = {
     box: { size: s },
     framed: null,
@@ -262,7 +263,9 @@ describe("the fight on a phone", () => {
             expect(t.box.y, `${where}: ${t.figure} under the captions`).toBeGreaterThanOrEqual(capBottom - 0.5);
             expect(holds(t.box, l.stage), `${where}: ${t.figure} on the stage`).toBe(true);
             if (t.stand === "cage") {
-              expect(holds(t.box, { ...l.cage, w: l.cage.w * CAGE_BODY }), `${where}: ${t.figure} between the cage's bars`).toBe(true);
+              // One that lies in there has its body between the bars, and its ears out over the top.
+              const low = sizeOf(enemyOf(t.uid), played).lies?.low ?? 1;
+              expect(holds({ ...t.box, y: t.box.y + t.box.h * (1 - low), h: t.box.h * low }, { ...l.cage, w: l.cage.w * CAGE_BODY }), `${where}: ${t.figure} between the cage's bars`).toBe(true);
               continue;
             }
             for (const r of [hero, l.cage, l.dares, l.ends]) expect(overlap(t.box, r), `${where}: ${t.figure} clear of ${JSON.stringify(r)}`).toBe(false);
@@ -470,7 +473,7 @@ describe("the pages between fights on a phone", () => {
     }
   });
 
-  // One of the Stores, a Hard fight's two (economy `eliteRelicOffer`), a boss's three, the opening's three.
+  // One of the Lockers, a Hard fight's two (economy `eliteRelicOffer`), a boss's three, the opening's three.
   it("lays each trophy offered in its locker, its name and its words whole on its tag and its picture over them", () => {
     for (const s of SIZES)
       for (const [n, of] of [[1, TROPHIES], [2, TROPHIES], [3, BOSSES], [LOCKER_DRAWS, LOCKED]] as const) {

@@ -104,8 +104,7 @@ describe("the wiki's pages of delve's things", () => {
     const file = parseAskFile(JSON.parse(JSON.stringify(ask)));
     const compiled = compileTerms(terms, MANIFEST.title);
     for (const [page, ...asked] of [
-      ["t:guard", "How do I get a shield?", "What does armor do?"],
-      ["t:dark", "Why did the monster hit me through my shield?"],
+      ["t:guard", "How do I get a shield?", "What does armor do?", "Why did the monster hit me through my shield?"],
       ["t:rise", "Why did it hit harder?", "What does strength do?"],
       ["t:exposed", "How do I make a monster take more damage?", "What is vulnerable?"],
       ["t:shaken", "How do I make a foe weaker?"],
@@ -213,7 +212,7 @@ describe("the terms delve draws", () => {
     const FAMILY: readonly (readonly [said: RegExp, term: string])[] = [
       [/\btools?\b/i, "tool"], [/, \+\d+ each turn/, "stands"], [/\bOnce a fight\./, "used-up"], [/\bCairns?\b/, "cairn"], [/\blights?\b/, "light"], [/\bBroken, it stands up again/, "stands-up-again"],
       [/\b[Dd]ig \d+/, "dig"], [/\bNoise \d+/, "noise"], [/\bTakes \d blocks\./, "width"], [/^Wall \d+/, "wall"], [/\bbeside walls\b/, "beside-walls"], [/\bbehind your walls\b/, "behind-your-walls"], [/\blevels?\b/, "level"],
-      [/\bShake \d+ ore loose/, "ore-shaken-loose"], [/\bHits with the card beside it/, "hits-with"], [/\bThrow down\b/, "thrown-down"], [/\bactivates?\b/, "activate"],
+      [/\bShake \d+ ore loose/, "ore-shaken-loose"], [/\bHits with cards beside it/, "hits-with"], [/\bThrow down\b/, "thrown-down"], [/\bactivates?\b/, "activate"], [/\bdifferent status\b/, "statuses"],
     ];
     const c = compileTerms(terms);
     const said = new Set<string>();
@@ -251,7 +250,7 @@ describe("the terms delve draws", () => {
     const phone = { w: 750, h: 340 };
     for (const [id, s] of [["first fight", firstFight(1)], ["tor", frame("tor")]] as const)
       for (const h of encounterOf(client.engine.observe(s).inner)?.hand ?? [])
-        read("rules", `${id}, ${h.card}`, inside(pageAt(s, phone, "phone", "touch", (store) => store.send({ kind: "local", msg: { t: "aim", card: h.uid as unknown as number } })), "data-sheet-line"));
+        read("rules", `${id}, ${h.card}`, inside(pageAt(s, phone, "phone", "touch", (store) => store.send({ kind: "local", msg: { t: "peek", card: h.uid as unknown as number } })), "data-sheet-line"));
     const forge = frame(FRAME.forgePeek);
     for (const r of forgeRaises(client.engine.observe(forge))) {
       const markup = pageAt(forge, phone, "phone", "touch", (store) => store.send({ kind: "local", msg: { t: "peek", card: r.card.uid as unknown as number } }));
@@ -321,7 +320,11 @@ describe("the first fight's guide", () => {
     // Its words follow the input: a finger taps.
     expect(tutorial[0]!.says(seenOf(store, "mouse"))).toBe("Drag cards onto blocks.");
     expect(tutorial[0]!.says(seenOf(store, "touch"))).toBe("Tap a card, then a block.");
-    press(store.obs()!.legal.find((l) => l.action.t === "lay")!.key);
+    // Work is asked for once two cards lie (hints.tsx `rowReady`), and nothing is said till then.
+    const lay = () => press(store.obs()!.legal.find((l) => l.action.t === "lay")!.key);
+    lay();
+    expect(shown(seenOf(store))).toBeNull();
+    lay();
     expect(tutorial[shown(seenOf(store))!]!.id).toBe("work");
     press(KEY.work);
     const after = shown(seenOf(store), 1);
@@ -354,10 +357,11 @@ describe("the first fight's guide", () => {
         expect(store.press(key)).toBeNull();
         store.settleNow();
       };
-      const at = store.obs() as unknown as { readonly legal: readonly { readonly key: string; readonly action: { readonly t: string } }[] };
+      const lay = () => act((store.obs() as unknown as { readonly legal: readonly { readonly key: string; readonly action: { readonly t: string } }[] }).legal.find((l) => l.action.t === "lay")!.key);
       expect(tutorial[shown(seen())!]!.id).toBe("lay");
       expect(tutorial[0]!.says(seen())).toBe("Tap a card, then a block.");
-      act(at.legal.find((l) => l.action.t === "lay")!.key);
+      lay();
+      lay();
       expect(tutorial[shown(seen())!]!.id).toBe("work");
       act(KEY.work);
       expect([null, "dig"]).toContain(tutorial[shown(seen(), 1) ?? -1]?.id ?? null);

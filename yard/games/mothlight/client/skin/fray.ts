@@ -197,7 +197,7 @@ export function makeFray() {
   }
 
   function again(id: string, hits: number, all: boolean, t: number, dur: number, foes: readonly FigureId[], still: boolean) {
-    const blow = blowOf(id), look = OWNS[id]?.again ?? { land: strikeOf({ plan: blow.plan, form: "flurry" }).land };
+    const blow = blowOf(id), look = OWNS[id]?.again ?? strikeOf({ plan: blow.plan, form: "flurry" });
     const a: Act = { who: HERO, look, blow: { ...blow, power: Math.max(0.6, blow.power) }, at: foes, row: all, act: 1, left: hits, k: 0, last: null, gave: false };
     acts.push(a);
     if (hits > 0) for (const to of all ? foes : foes.slice(0, 1)) come(a, t, dur, to, still);
@@ -224,13 +224,15 @@ export function makeFray() {
     let a: Act | undefined;
     for (let i = acts.length - 1; i >= 0 && a === undefined; i--) if (acts[i]!.left > 0 && (acts[i]!.who === HERO) === (b.who !== HERO)) a = acts[i];
     const on = torn && !still ? t + TORN_MS : t, hold = still ? 0 : holdOf(heft);
-    if (!b.blocked && !still) add(a ?? null, on, 900, b.who, (c, ms) => heaves(heft)(c, heldFor(hold * 0.6, ms)), b.amount);
+    // What takes nothing goes past it: no light, and it stands as it stood (from film, 2026-12-24: a card on the Albatross aloft flashed as if it had hit).
+    const past = !b.blocked && b.amount <= 0;
+    if (!b.blocked && !past && !still) add(a ?? null, on, 900, b.who, (c, ms) => heaves(heft)(c, heldFor(hold * 0.6, ms)), b.amount);
     if (a === undefined) {
-      show(still, null, t, 300, b.who, (c, ms) => burst(c, [c.to.x, c.to.y], ms, 0.7, C.moon), b.amount);
+      if (!past) show(still, null, t, 300, b.who, (c, ms) => burst(c, [c.to.x, c.to.y], ms, 0.7, C.moon), b.amount);
       return;
     }
     const { land } = a.look;
-    show(still, a, on, (a.look.lasts ?? LAND_MS) + (1 - HELD) * hold, b.who, (c, ms) => land(c, heldFor(hold, ms)), b.amount, b.blocked && b.who === HERO);
+    if (!past) show(still, a, on, (a.look.lasts ?? LAND_MS) + (1 - HELD) * hold, b.who, (c, ms) => land(c, heldFor(hold, ms)), b.amount, b.blocked && b.who === HERO);
     // Pip's own is silk, which answers for itself (silk.ts).
     if (b.blocked && b.who !== HERO) show(still, a, t, planked(b.who) ? 760 : 360, b.who, planked(b.who) ? splintered : guarded, b.amount);
     a.k++;

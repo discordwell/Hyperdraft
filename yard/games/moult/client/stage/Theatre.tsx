@@ -16,10 +16,12 @@ import { GROUNDS } from "../book/pictures.ts";
 import { ahead, stays } from "./ahead.ts";
 import { imageOf } from "./fetched.ts";
 import { JARS } from "./bestiary.ts";
-import { ALL, aimed, alone, castNow, climbs, did, dry, laid, lying, meant, named, spoken, would } from "./castnow.ts";
+import { ALL, aimed, alone, castNow, climbs, did, dry, laid, lying, meant, named, spoken, wakes, would } from "./castnow.ts";
 import { STAND, meantAfter } from "./meant.ts";
 import { CAST, Company, dirOf, emptyOf } from "./company.ts";
 import { flatPainter } from "./flat.ts";
+import { goesWith } from "./hung.ts";
+import { keepsUp } from "./keeps.ts";
 import { numbersIn } from "./numbers.ts";
 import type { Ground, Painter } from "./paint.ts";
 import { PICTURES } from "./pictures.ts";
@@ -70,6 +72,7 @@ function Stage(props: StageProps) {
       return;
     }
     const time = new StageClock(clock, replay), company = new Company();
+    const keeps = keepsUp((pic) => paint.has(pic));
     const came = clock.now(), ground = GROUNDS[latest.current.scene.backdrop ?? ""];
     let active = true, stood = Promise.resolve(), failed = false, renders = 0, drawn = -1000, facts: StageProbe | undefined, ids = "", told = Number.NEGATIVE_INFINITY;
     const tell = (now: number): void => {
@@ -99,11 +102,13 @@ function Stage(props: StageProps) {
       if (!laid.get() && ((company.painted(paint.has) && (ground === undefined || stillOf(ground, 0) !== null || imageOf(ground).complete)) || clock.now() - came > LAID_MS)) laid.set(true);
       const moving = company.moving(now);
       company.would = would.get() ?? 0;
+      company.wakes = wakes.get();
       const on = groundAt(p.scene.backdrop, w, feet);
       company.top = on.top;
       const seen = company.at(p.frozen && p.holding?.() !== true && !moving && replay.progress() === null ? 0 : now);
-      const { at, over: pointed } = aimed.get(), looks = at.length === 0 ? seen.looks : seen.looks.map((l) => (at.includes(l.who) ? { ...l, aim: l.who === pointed || pointed === ALL ? 2 as const : 1 as const } : l));
+      const { at, over: pointed } = aimed.get(), here = keeps(seen.looks), looks = at.length === 0 ? here : here.map((l) => (at.includes(l.who) ? { ...l, aim: l.who === pointed || pointed === ALL ? 2 as const : 1 as const } : l));
       paint.draw(head === 0 ? { ...seen, looks } : { ...seen, looks, shove: { ...seen.shove, y: seen.shove.y + head } }, on, seen.t);
+      goesWith(seen.looks, p.scene.figures);
       numbers.show(seen.numbers, now, company.still);
       // The page goes with the table under it.
       const page = document.querySelector<HTMLElement>('[data-region="fight"]'), { x, y } = seen.shove;
@@ -171,7 +176,7 @@ function Stage(props: StageProps) {
       }
       end.ask();
     });
-    const unaimed = aimed.subscribe(() => end.ask()), unshown = would.subscribe(() => end.ask());
+    const unaimed = aimed.subscribe(() => end.ask()), unshown = would.subscribe(() => end.ask()), slept = wakes.subscribe(() => end.ask());
     update.current = () => {
       const p = (placed.current = latest.current);
       company.still = levelOf(p.motion()) === "off";
@@ -234,6 +239,7 @@ function Stage(props: StageProps) {
       unsubscribe();
       unaimed();
       unshown();
+      slept();
       dry.set(false);
       meant.set(STAND);
       replay.setReach(null);

@@ -92,10 +92,11 @@ export function stays(ctx: TrainCtx, flatcar: number): boolean {
 
 /**
  * How many more times what a name allows can be done now: without end where a rule of it has no limit. The first card you
- * lay is one of the next two, so two limits run side by side and the longer one counts.
+ * lay is one of the next two, so two limits run side by side and the longer one counts. `gone`: carriages whose rules no
+ * longer hold by then.
  */
-export function usesLeft(ctx: TrainCtx, what: StandingName): number {
-  return held(ctx, what).reduce((n, h) => Math.max(n, h.lasting?.left ?? (h.rule.first === undefined ? Infinity : h.rule.first - (usedOf(ctx, h)[h.key] ?? 0))), 0);
+export function usesLeft(ctx: TrainCtx, what: StandingName, gone?: ReadonlySet<number>): number {
+  return held(ctx, what).reduce((n, h) => (h.card !== null && gone?.has(h.card) === true) ? n : Math.max(n, h.lasting?.left ?? (h.rule.first === undefined ? Infinity : h.rule.first - (usedOf(ctx, h)[h.key] ?? 0))), 0);
 }
 
 /** One rule that has a limit has a use less. */

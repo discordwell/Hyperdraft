@@ -11,22 +11,24 @@ import type { HandCard } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { nameOf } from "../pages/entry.tsx";
 import { Entry, EntrySlip } from "./Entry.tsx";
-import type { Form, Measure } from "./lay.ts";
-import { SLIP, WORDS_PX, slipAs } from "./lay.ts";
+import type { EntrySpot, Form, Measure } from "./lay.ts";
+import { PHONE_SLIP, WORDS_PX, slipIn, slipOf } from "./lay.ts";
 
 /** Over a foe it is its cost and its name alone and hangs above the pointer, so that he, what he is about to do and what it would do to him can be read. */
-export const OVER_A_FOE = { w: 158, h: 46, above: 24 } as const;
+export const OVER_A_FOE = { w: 168, h: 46, above: 24 } as const;
 /** A finger's card hangs over the finger. */
 const FINGER = 22, TOP = 8;
 
-export function Dragged(props: { readonly cards: readonly HandCard[]; readonly phone: boolean; readonly measure: Measure }): ReactNode {
+export function Dragged(props: { readonly cards: readonly HandCard[]; /** Their places in the row. */ readonly spots: readonly EntrySpot[]; readonly phone: boolean; readonly measure: Measure }): ReactNode {
   const held = useSyncExternalStore(drags.subscribe, drags.get, drags.get), back = useSyncExternalStore(drags.subscribe, drags.getBack, drags.getBack);
   const uid = held?.uid ?? back?.uid, card = props.cards.find((c) => c.uid === uid);
   if (card === undefined || uid === undefined) return null;
   const hides = <style>{`:is([data-drag-ghost="${uid}"], [data-drag-back="${uid}"]) > * { visibility: hidden !important; }`}</style>;
   // Let go over nothing, it goes back into its place as any slip does (ui/hand/moves.ts).
   if (held === null) return hides;
-  const as = props.phone ? SLIP.phone : SLIP.held, face = { ...card.face, uid: -1 }, laid = slipAs({ title: nameOf(card.face), text: card.face.text }, as.w, as, undefined, props.measure);
+  const spot = props.spots[props.cards.indexOf(card)]!, says = { title: nameOf(card.face), text: card.face.text }, face = { ...card.face, uid: -1 };
+  // As large as it was raised in the row.
+  const laid = spot.lifted === undefined ? slipOf(says, PHONE_SLIP.w, PHONE_SLIP.px, PHONE_SLIP.most, undefined, props.measure) : slipIn(says, spot.lifted, spot.as.form !== "long", undefined, props.measure);
   const small = held.over !== null && held.over !== TABLE, r = small ? { x: held.x - OVER_A_FOE.w / 2, y: held.y - OVER_A_FOE.above - OVER_A_FOE.h, w: OVER_A_FOE.w, h: OVER_A_FOE.h } : placeOf(held, laid, props.phone);
   return (
     <>

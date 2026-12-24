@@ -1,6 +1,6 @@
 // Work on the deck a closed case paid (core run/off-duty.ts doWork), taken at once and costing no day: a card made better,
 // a card gone, a second one like it. And who to let go, when a fourth comes to owe you, or what a full kit leaves. Study's grid of faces, over the
-// room the case was in: a press on a face picks it up, and a second one does the work (PickedUp.tsx).
+// room the case was in, the one pointed at large beside it (CardRoom.tsx): a press on a face picks it up, and a second one does the work (PickedUp.tsx).
 
 import { useRef } from "react";
 import type { CardFaceView, StudyView } from "@yard/core";
@@ -12,20 +12,23 @@ import { ScrollMore } from "../shared/ui/ScrollMore.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { phoneTextFloor } from "../shared/layout/run-phone.ts";
 import type { Frame } from "../shared/layout/screens.ts";
+import type { SymbolName } from "../shared/theme/symbols.ts";
 import { LeavePiece } from "./LeavePiece.tsx";
-import { PickTile, PickedUp, useFitted } from "./PickedUp.tsx";
-import { RunScreen, STUDY_K, STUDY_LEAST, faceScaleAt } from "./parts.tsx";
+import type { Listed } from "./CardRoom.tsx";
+import { CardRoom, LIST_K, Many, once } from "./CardRoom.tsx";
+import { InHandPresses, PickTile, PickedUp } from "./PickedUp.tsx";
+import { CountPips, RunScreen, STUDY_K, faceScaleAt, useRoom } from "./parts.tsx";
 
 type Work = Exclude<NonNullable<StudyView["does"]>, "leavePiece">;
 
-const cards = (n: number, held: boolean): string => `${n === 1 ? "A CARD" : `${n} CARDS`}${held ? " YOU STILL HELD" : ""}`;
+const cards = (n: number, held: boolean): string => `${n === 1 ? "a card" : `${n} cards`}${held ? " you still held" : ""}`;
 
-/** Each kind of work by how many cards it takes and which: any of the deck's, or `held`, those still in your hand as the case closed. */
-const WORK: Record<Work, { readonly head: (n: number, held: boolean) => string; readonly press: string; readonly does: string }> = {
-  upgrade: { head: (n, held) => `MAKE ${cards(n, held)} BETTER`, press: "Upgrade", does: "UPGRADE" },
-  remove: { head: (n, held) => `LOSE ${cards(n, held)}`, press: "Take out", does: "TAKE IT OUT" },
-  copy: { head: (n, held) => `A SECOND ONE, OF ${n === 1 && !held ? "ANY CARD" : cards(n, held)}`, press: "Make another", does: "MAKE ANOTHER" },
-  letGo: { head: () => "THREE CAN OWE YOU. LET ONE GO", press: "Let go of", does: "LET GO" },
+/** Each kind of work: its picture at the page's head, one for each card it takes, and what that says pointed at: any of the deck's, or `held`, those still in your hand as the case closed. */
+const WORK: Record<Work, { readonly sym: SymbolName; readonly head: (n: number, held: boolean) => string; readonly press: string; readonly does: string }> = {
+  upgrade: { sym: "upgrade", head: (n, held) => `Make ${cards(n, held)} better`, press: "Upgrade", does: "UPGRADE" },
+  remove: { sym: "remove", head: (n, held) => `Lose ${cards(n, held)}`, press: "Take out", does: "TAKE IT OUT" },
+  copy: { sym: "gift", head: (n, held) => `A second one, of ${n === 1 && !held ? "any card" : cards(n, held)}`, press: "Make another", does: "MAKE ANOTHER" },
+  letGo: { sym: "owed", head: () => "Three can owe you. Let one go", press: "Let go of", does: "LET GO" },
 };
 
 function Pick(props: { readonly title: string; readonly now: CardFaceView; readonly up?: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly textFloor: number | undefined }) {
@@ -38,7 +41,7 @@ function Pick(props: { readonly title: string; readonly now: CardFaceView; reado
 }
 
 /** One face of the grid: a card of the deck, or somebody who owes you. */
-type Tile = { readonly id: string; readonly attrs: Readonly<Record<string, string | number>>; readonly title: string; readonly key: string | null; readonly now: CardFaceView; readonly up?: CardFaceView };
+type Tile = Listed & { readonly attrs: Readonly<Record<string, string | number>>; readonly title: string; readonly key: string | null };
 
 export function PaidWork(props: { readonly frame: Frame }) {
   const s = useSnap().shown?.screen;
@@ -48,7 +51,7 @@ export function PaidWork(props: { readonly frame: Frame }) {
 function DeckWork(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const grid = useRef<HTMLDivElement>(null);
-  const room = useRef<HTMLDivElement>(null);
+  const room = useRoom(props.frame);
   const obs = snap.shown;
   const s = obs?.screen.view === "study" ? obs.screen : null;
   const does = s?.does === undefined || s.does === "leavePiece" ? "upgrade" : s.does;
@@ -57,27 +60,24 @@ function DeckWork(props: { readonly frame: Frame }) {
     obs === null || s === null
       ? []
       : does === "letGo"
-        ? (obs.run.favors ?? []).map((f) => ({ id: f.favor, attrs: { "data-favor": f.favor }, title: `${words.press} ${f.name}`, key: keyOf(obs, "letGo", (a) => a.favor === f.favor), now: f.card }))
-        : s.upgrades.map((c) => {
-            const now = obs.run.deck.find((d) => d.uid === c.uid) ?? c;
+        ? (obs.run.favors ?? []).map((f) => ({ id: f.favor, attrs: { "data-favor": f.favor }, title: `${words.press} ${f.name}`, key: keyOf(obs, "letGo", (a) => a.favor === f.favor), now: f.card, n: 1 }))
+        : once(s.upgrades.map((c) => ({ c, now: obs.run.deck.find((d) => d.uid === c.uid) ?? c })), (x) => x.now, (x) => ({ ...x.c, uid: null })).map(([{ c, now }, ...others]) => {
             const t = does === "remove" ? "removeCard" : does === "copy" ? "copyCard" : "upgrade";
-            return { id: String(c.uid), attrs: { "data-card-uid": c.uid }, title: `${words.press} ${now.name}`, key: keyOf(obs, t, (a) => a.card === c.uid), now, ...(does === "upgrade" ? { up: c } : {}) };
+            return { id: String(c.uid), attrs: { "data-card-uid": c.uid }, title: `${words.press} ${now.name}`, key: keyOf(obs, t, (a) => a.card === c.uid), now, n: 1 + others.length, ...(does === "upgrade" ? { up: c } : {}) };
           });
-  const most = faceScaleAt(props.frame.size.w, STUDY_K.narrow, STUDY_K.wide);
-  const fitted = useFitted(room, tiles.length, most, STUDY_LEAST);
   if (obs === null || s === null) return null;
   const act = obs.run.act;
   const phone = props.frame.form === "phone";
-  const faceK = phone ? most : fitted;
+  const faceK = phone ? faceScaleAt(props.frame.size.w, STUDY_K.narrow, STUDY_K.wide) : LIST_K;
   const floor = phone ? phoneTextFloor(faceK) : undefined;
   const done = keyOf(obs, "finishStudy");
   const picked = tiles.find((t) => t.key !== null && t.key === snap.pickedUp);
   return (
-    <RunScreen region="study" room={snap.room === null ? undefined : { art: snap.room, act }}>
+    <RunScreen region="study" room={room}>
       <div className="col" style={{ position: "absolute", inset: 0, gap: 0 }}>
         <header className="row study-head" data-paid-work={does}>
-          <h1 className="display" style={{ fontSize: "var(--fs-xl)", margin: 0 }}>
-            {words.head(s.left, s.held === true)}
+          <h1 style={{ margin: 0 }}>
+            <CountPips sym={words.sym} on={s.left} of={s.left} tip={{ title: words.head(s.left, s.held === true), line: `Press a card to see it large. A second press: ${words.does}.` }} data={{ left: s.left }} />
           </h1>
           <span style={{ flex: 1 }} />
           {done !== null && (
@@ -86,18 +86,19 @@ function DeckWork(props: { readonly frame: Frame }) {
             </ActionButton>
           )}
         </header>
-        <div ref={room} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+        <CardRoom cards={tiles} act={act} held={picked?.id} label={picked?.title} foot={picked === undefined ? undefined : <InHandPresses actionKey={picked.key!} press={words.does} />}>
           <div className="study-grid" ref={grid} style={{ ["--face-k" as string]: faceK }}>
             {tiles.map((t) => (
-              <div key={t.id} className="study-slot" {...t.attrs}>
+              <div key={t.id} className="study-slot" {...t.attrs} data-listed={t.id}>
                 <Pick title={t.title} now={t.now} {...(t.up === undefined ? {} : { up: t.up })} act={act} actionKey={t.key} textFloor={floor} />
+                <Many n={t.n} />
               </div>
             ))}
           </div>
           <ScrollMore list={grid} name="study" />
-        </div>
+        </CardRoom>
       </div>
-      {picked !== undefined && <PickedUp actionKey={picked.key!} label={picked.title} press={words.does} now={picked.now} up={picked.up} act={act} frame={props.frame} />}
+      {phone && picked !== undefined && <PickedUp actionKey={picked.key!} label={picked.title} press={words.does} now={picked.now} up={picked.up} act={act} frame={props.frame} />}
     </RunScreen>
   );
 }

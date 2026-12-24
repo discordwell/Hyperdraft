@@ -76,8 +76,8 @@ export function heldChips(p: PartView): { readonly glyph: string; readonly n: nu
   }
 }
 
-/** What of a hunter's move the water writes beside its strike's lane. */
-const BESIDE: ReadonlySet<string> = new Set(["eat", "grow", "tail", "swallow", "air", "call", "wait", "fall", "hidden"]);
+/** What of a hunter's move the water writes beside its strike's lane: what it grows, eats, taps and swallows has its own sign, and so has a wait where it has a rule of its own (board/signs.ts). */
+const BESIDE: ReadonlySet<string> = new Set(["air", "call", "wait", "fall", "hidden"]);
 
 /** A status table with only the statuses held (a count of 0 is not held). */
 const held = (s: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(s).filter(([, n]) => n !== 0));
@@ -146,9 +146,12 @@ export const facts: FactsTable<Shape> = {
     const at: Record<string, string> = {};
     for (const c of sc.hand) at[`card:${c.uid}`] = ZONE.hand;
     for (const c of sc.discard) at[`card:${c.uid}`] = ZONE.discard;
+    for (const c of fall?.covered ?? []) at[`card:${c.card}`] = ZONE.inked;
+    const lost = new Set((fall?.inked ?? []).map((c) => c.card)), loot = new Set((fall?.loot ?? []).map((x) => x.card));
     for (const c of sc.exhausted) {
       const uid = c.uid as number;
-      at[`card:${uid}`] = floor.has(uid) ? ZONE.floor : laid.has(uid) ? ZONE.sources : ZONE.exhausted;
+      if (lost.has(uid)) continue;
+      at[`card:${uid}`] = loot.has(uid) ? ZONE.loot : floor.has(uid) ? ZONE.floor : laid.has(uid) ? ZONE.sources : ZONE.exhausted;
     }
     return at;
   },
@@ -167,7 +170,7 @@ export const facts: FactsTable<Shape> = {
       ...sc.enemies.map((x) => {
         // A hunter's strike is its lane in the water, and a kin's move is where it stands: only the rest of a hunter's move is a chip.
         const seen = kin.has(x.uid as number) || x.intentHidden === true || x.intent === null || x.intent.hesitate ? [] : x.intent.parts;
-        const chips = seen.flatMap(heldChips).filter((c) => BESIDE.has(c.glyph));
+        const chips = seen.flatMap(heldChips).filter((c) => BESIDE.has(c.glyph) && (c.glyph !== "wait" || mechOf(o)?.fall.hunter?.own == null));
         const stung = stingTaken(told, x.uid as number);
         return { figure: FIG.foe(x.uid as number), statuses: held({ ...x.statuses, ...(kin.has(x.uid as number) ? { grown: 0 } : {}), ...(stung === null ? {} : { stung }) }), intent: chips.length === 0 ? null : { unread: false, chips } };
       }),

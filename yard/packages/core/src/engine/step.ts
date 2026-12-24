@@ -16,12 +16,14 @@
 import type { Action, ActionKey, LegalAction, RejectReason } from "../actions.ts";
 import type { BlockKind, EventBlock } from "../events.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
+import { asking } from "../rules.ts";
 import type { GameState } from "../state.ts";
+import type { CardUid } from "../ids.ts";
 import { cardUid, enemyUid } from "../ids.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { defOf, encSim } from "./lookup.ts";
-import { answersTo, giveAnswer } from "./answer.ts";
+import { answersTo, earlyAnswersTo, giveAnswer } from "./answer.ts";
 import { actInTurn, cannotPlay, canPlayCard, faceNow, finishEncounter, needsTarget, playCard, settle, targetsOf } from "./encounter.ts";
 import { endTurn } from "./turn.ts";
 import type { HubAt } from "../mechanic.ts";
@@ -67,7 +69,7 @@ function encounterAction(es: EncSim, action: Action, between?: (es: EncSim) => v
     }
     case "answer":
       inBlock(es, "play", "answer", () => {
-        giveAnswer(es, action.enemy, action.card);
+        giveAnswer(es, action.enemy, action.card, action.ahead);
         // A room's rule may send him off for it: with nobody left the room is cleared (rule 180).
         settle(es);
       });
@@ -105,7 +107,7 @@ export function step(game: Game, state: GameState, action: Action, opts?: StepOp
     }
   }
 
-  const sim: Sim = { game, state: cloneState(state), log: createLog(opts?.events ?? true) };
+  const sim: Sim = { game, state: cloneState(state, game), log: createLog(opts?.events ?? true) };
   // A scene of a map's row shows until the player's next action (run/map.ts): this one.
   passRowScenes(sim.state);
   const screen = sim.state.screen.screen;
@@ -157,14 +159,16 @@ export function finishEndedEncounters(sim: Sim): void {
 
 /** The encounter screen's actions: the answers to a pending choice, else plays then spends. */
 /** The plays a player-phase encounter allows (rules 15, 71), in hand order, then the rack's favors, each in target order, then the answers to the enemies' intents (answer.ts) and the acts a module counts as plays: encounterActions without the spends, for a search that expands plays only. */
-export function playActionsOf(es: EncSim): Action[] {
+export const playActionsOf = (es: EncSim): Action[] => asking(es, playsOf);
+
+function playsOf(es: EncSim): Action[] {
   const out: Action[] = [];
-  for (const uid of [...es.enc.piles.hand.map((h) => h.uid), ...(es.enc.rack ?? []).map((r) => r.card)]) {
-    if (!canPlayCard(es, uid)) continue;
+  const plays = (uid: CardUid): void => {
+    if (!canPlayCard(es, uid)) return;
     const ways = mechPlayWays(es, uid);
     if (ways !== null) {
       for (const w of ways) out.push({ t: "play", card: uid, target: w.target, ...(w.how === "" ? {} : { how: w.how }) });
-      continue;
+      return;
     }
     const face = faceNow(es, uid);
     if (face !== null && needsTarget(face)) {
@@ -172,8 +176,10 @@ export function playActionsOf(es: EncSim): Action[] {
     } else {
       out.push({ t: "play", card: uid, target: null });
     }
-  }
-  for (const e of es.enc.enemies) out.push(...answersTo(es, e));
+  };
+  for (const h of es.enc.piles.hand) plays(h.uid);
+  if (es.enc.rack !== undefined) for (const r of es.enc.rack) plays(r.card);
+  for (const e of es.enc.enemies) out.push(...answersTo(es, e), ...earlyAnswersTo(es, e));
   out.push(...mechActs(es, "plays"));
   return out;
 }
@@ -331,7 +337,7 @@ function keyText(a: Action): string {
     case "play":
       return `play:${a.card}${a.target === null ? "" : `:e${a.target}`}${a.how === undefined ? "" : `>${a.how}`}`;
     case "answer":
-      return `answer:e${a.enemy}:${a.card ?? "gold"}`;
+      return `answer:e${a.enemy}:${a.card ?? "gold"}${a.ahead === true ? ":ahead" : ""}`;
     case "endTurn":
       return `endTurn:${a.payload}`;
     case "scryPlace":

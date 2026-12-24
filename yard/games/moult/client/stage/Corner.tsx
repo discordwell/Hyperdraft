@@ -17,7 +17,7 @@ export const cornerHigh = (box: DesignBox): number => ((tab) => Math.min(CORNER.
 
 const n = (x: number): string => x.toFixed(1), W = CORNER.w;
 
-export function Corner(props: { readonly end: ActionKey | null; /** What it costs her. */ readonly cost: EndCost | null; /** Nothing is left that she could do. */ readonly spent: boolean; /** The foes have their turn. */ readonly flat: boolean; readonly right: number; readonly h: number }): ReactNode {
+export function Corner(props: { readonly end: ActionKey | null; /** What it costs her. */ readonly cost: EndCost | null; readonly onPeek: (on: boolean) => void; /** Nothing is left that she could do. */ readonly spent: boolean; /** The foes have their turn. */ readonly flat: boolean; readonly right: number; readonly h: number }): ReactNode {
   const H = props.h, FOLD = Math.hypot(W, H);
   /** The triangle under the fold, moved in by `by` from the leaf's edges and by `off` from the fold. */
   const under = (by: number, off: number): string => ((k) => `M ${n(W * (k - 1 + by / H))} ${n(H - by)} L ${n(W - by)} ${n(H * (k - 1 + by / W))} L ${n(W - by)} ${n(H - by)} Z`)(1 + (off * FOLD) / (W * H));
@@ -25,7 +25,7 @@ export function Corner(props: { readonly end: ActionKey | null; /** What it cost
   const flap = `M 0 0 Q ${n(FOLD * 0.26)} ${n(-H * 0.455)} ${n(FOLD * 0.5)} ${n(-H * 0.643)} Q ${n(FOLD * 0.81)} ${n(-H * 0.25)} ${n(FOLD)} 0 Z`;
   const { flake, iron } = INK, { lit, gold } = MANNER.book.fillet;
   return (
-    <EndButton cost={props.cost} actionKey={props.end} className="m-corner" attrs={{ ...(props.spent ? { "data-spent": "" } : {}), ...(props.flat || props.end === null ? { "data-flat": "" } : {}), ...(props.cost?.dies === "yes" ? { "data-dies": "" } : {}) }} style={{ position: "absolute", right: props.right, bottom: 0, width: W, height: H }}>
+    <EndButton cost={props.cost} onPeek={props.onPeek} actionKey={props.end} className="m-corner" attrs={{ ...(props.spent ? { "data-spent": "" } : {}), ...(props.flat || props.end === null ? { "data-flat": "" } : {}), ...(props.cost?.dies === "yes" ? { "data-dies": "" } : {}) }} style={{ position: "absolute", right: props.right, bottom: 0, width: W, height: H }}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
         <defs><linearGradient id="c-curl" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-72"><stop offset="0" stopColor="#b9a67c" /><stop offset=".4" stopColor="#e6d8b4" /><stop offset="1" stopColor={flake} /></linearGradient></defs>
         <path className="c-press" d={`M -4 ${H} L ${W * 0.46} ${H * 0.44} L ${W} -4 L ${W} ${H} Z`} fill="transparent" />

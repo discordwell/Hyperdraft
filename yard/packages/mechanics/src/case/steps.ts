@@ -2,12 +2,11 @@
 // Unit: case track (U3).
 
 import type { EffectCtx, EffectSource, Effect, EncSim, StepKey } from "@yard/core";
-import { blowsToCome, caseDef, comeBackOnStep, defeatEnemy, drive, endsWith, fireHook, lifeLeaves, lying, lyingLeave, mechState, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging, takeAway } from "@yard/core";
+import { blowsToCome, caseDef, comeBackOnStep, defeatEnemy, drive, endsWith, fireHook, lifeLeaves, lying, lyingLeave, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging, takeAway } from "@yard/core";
 import type { HookEvent } from "@yard/core";
 import { stepComplete, stepDone } from "./progress.ts";
 import { placeHeld } from "./spend.ts";
-import { caseModule } from "./module.ts";
-import { ruleOf } from "./rooms/index.ts";
+import { ruleOf, ruleState } from "./rooms/played.ts";
 
 /**
  * Marks a step filled and emits `stepFilled`; then rule 138 its on-fill effect
@@ -18,7 +17,10 @@ import { ruleOf } from "./rooms/index.ts";
  *
  * Rule 39 wins over the tail: when the last step fills, its own on-fill effect
  * still happens (rule 138: the moment it fills), and then the encounter ends,
- * so no "when any step fills" reaction runs after it. A step of the open beat
+ * so no "when any step fills" reaction runs after it. Where somebody has a blow
+ * to land first (core `blowsToCome`) it has not ended yet, so those reactions
+ * run: they are what a deck has ready for that very blow. Only the swap waits,
+ * since nobody here has another turn to come to. A step of the open beat
  * that is then complete (a Defeat already true as its beat opens) fills at once
  * (rule 35).
  */
@@ -31,7 +33,7 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
     es.log.open("caseStep", o.def.name);
     es.log.emit({ e: "stepFilled", step: key, optional: true });
     resolveAtOnce(es, o.def.reward, { src: "optional", step: key });
-    if (es.enc.outcome === null) isolated(es, () => ruleOf(es)?.stepFilled?.(es, mechState(es, caseModule), key));
+    if (es.enc.outcome === null) isolated(es, () => ruleOf(es)?.stepFilled?.(es, ruleState(es), key));
     fireAtOnce(es, { on: "playerStepFilled", optional: true });
     // Rule 139 at once, as for a step: an optional's reward may swap an action (Act 3's Talk Dot down, Harrow Endures).
     if (es.enc.outcome === null) refreshSwappedIntents(es);
@@ -64,14 +66,15 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
     es.log.emit({ e: "meter", delta: -page.filled, after: null, page: true });
   }
   resolveAtOnce(es, lost ? [{ op: "summon", enemy: life.rises, count: 1, upTo: null }] : s.def.onFill, { src: "step", step: key });
-  if (es.enc.outcome === null) isolated(es, () => ruleOf(es)?.stepFilled?.(es, mechState(es, caseModule), key));
-  if (!lost && es.enc.outcome === null && openSteps(es.enc.progress).length > 0) {
+  if (es.enc.outcome === null) isolated(es, () => ruleOf(es)?.stepFilled?.(es, ruleState(es), key));
+  const goesOn = openSteps(es.enc.progress).length > 0;
+  if (!lost && es.enc.outcome === null && (goesOn || blowsToCome(es))) {
     fireAtOnce(es, { on: "anyStepFilled" }, (source) => source.src !== "enemy" || stood.has(source.enemy));
     lyingLeave(es, "anyStepFilled");
     // V26: the player's reactions come after the enemies' (rule 140).
     comeBackOnStep(es);
     fireAtOnce(es, { on: "playerStepFilled", optional: false });
-    if (es.enc.outcome === null) refreshSwappedIntents(es);
+    if (es.enc.outcome === null && goesOn) refreshSwappedIntents(es);
   }
   if (hisFall && es.enc.outcome === null) othersRun(es);
   es.log.close();
@@ -105,7 +108,7 @@ export function settle(es: EncSim): void {
 export function checkVictory(es: EncSim): void {
   if (es.enc.outcome !== null || es.enc.progress.beats.length === 0) return;
   for (const b of es.enc.progress.beats) for (const s of b.steps) if (!s.filled) return;
-  if (blowsToCome(es) || ruleOf(es)?.holds?.(es, mechState(es, caseModule)) === true) return;
+  if (blowsToCome(es) || ruleOf(es)?.holds?.(es, ruleState(es)) === true) return;
   es.enc.outcome = "victory";
 }
 

@@ -22,22 +22,27 @@ const LOOSENS = 4;
 export const ORE_OFF_BREAK = 3;
 /** What his Break strikes for, Regular and Hard (content/act2/foes.ts). */
 export const BREAKS_FOR = [25, 38] as const;
-/** The moves he lays steps with, how many each time, and what each one he treads strikes for, Regular and Hard. */
+/**
+ * The moves he lays steps with, how many each time, and what each one he treads strikes for, Regular and Hard. On Hard 10
+ * until 2026-12-24: he took 27.8 health in 16 meetings of the strongest player and 21.2 in 20 others, and ended 5 of the
+ * 36, where about 22 health is asked of him.
+ */
 const LAYS: ReadonlySet<string> = new Set(["First Step", "Break", "Stand and Jab"]);
 const STEPS = 2;
-export const TREADS_FOR = [7, 10] as const;
+export const TREADS_FOR = [7, 8] as const;
 /** What a step strikes for as he treads it now, his Rise in it. */
 const treadsFor = (x: FoeCtx): number => x.lands(TREADS_FOR[x.hard ? 1 : 0]);
 /** The ore dug since his last Break, or since he came. */
 const dugSince = ({ c, me }: Pick<FoeCtx, "c" | "me">): number => oreDugOf(c) - Number(me.own?.["from"] ?? 0);
 
 export const maren: Foe = {
-  says: (hard) => `Each turn all that stands on your course moves a block right, and off the end. Some turns he lays ${STEPS} steps there, and next turn treads each for ${TREADS_FOR[hard ? 1 : 0]}, past walls. Any card laid on one breaks it. Each ore you dig takes ${ORE_OFF_BREAK} off his ${BREAK}.`,
+  says: (hard) => `Each turn all that stands on your blocks moves a block right, and off the end. Some turns he lays ${STEPS} steps there, and next turn treads each for ${TREADS_FOR[hard ? 1 : 0]}, past walls. Any card laid on one breaks it. Each ore you dig takes ${ORE_OFF_BREAK} off his ${BREAK}.`,
+  brief: (hard) => `Each turn all on your blocks moves one right; each ore dug takes ${ORE_OFF_BREAK} off his ${BREAK}. Cards on his steps break them, or he treads each for ${TREADS_FOR[hard ? 1 : 0]}.`,
   more: [
     "It all moves at once, before his blow, whether or not things touch. A wall that is down moves too, and a wall keeps its health.",
-    "What has fallen off is thrown down like anything else. Things beside the course do not move, and a card that leaves its block after the Work is gone before he pushes.",
-    `He lays his steps after each of these moves: ${[...LAYS].join(", ")}. They lie on the free blocks nearest you, and none where the course is full. A card that digs breaks a stone and activates. Any other card laid on one breaks it and does not activate.`,
-    "He treads them before anything moves. Each is a blow of its own: your Guard meets it, your walls do not, and his Rise adds to it. Then the stone is gone.",
+    "What has fallen off is thrown down like anything else. Things beside the blocks do not move, and a card that leaves its block after the Work is gone before he pushes.",
+    `He lays his steps after each of these moves: ${[...LAYS].join(", ")}. They lie on the free blocks nearest you, and with none free he lays none. A card that digs breaks a step and activates. Any other card laid on one breaks it and does not activate.`,
+    "He treads them before anything moves. Each is a blow of its own: your Guard meets it, your walls do not, and his Rise adds to it. Then the step is gone.",
     "When he loses his move, nothing moves, and his steps lie there until his next one.",
     `All the ore you have dug since his last ${BREAK} counts, or since the fight began, from the seam or shaken loose. What his Rise adds stays.`,
     `His ${BREAK} shakes ${LOOSENS} ore loose once it has landed, whatever took the blow, and a seam already dug out has ore again. You dig it as any other, and all you dig past what the seam first held is ore beyond the seam's own.`,
