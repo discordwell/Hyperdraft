@@ -673,7 +673,7 @@ export function rowFace(o: DelveObs, uid: number): Faced | null {
   const faced = faceOf(c, uid, o.inner, o.turn?.widths[uid], tiers.length === 0 ? undefined : Math.max(...tiers), o.turn?.counted[uid], o.turn?.scales[uid] ?? null, none ? undefined : ((stopped === null && (o.turn!.dealt[uid] !== undefined || !splitsHim(o.turn!, uid)) ? o.turn!.dealt : o.turn!.stopped)[uid] ?? []), true, o.turn?.after.honed?.[uid], none ? undefined : (o.turn!.guards[uid] ?? []), { took });
   const face: CardFace = stopped === null || hitLine(faced.face, stopped) !== undefined ? faced.face : { ...faced.face, stopped: true };
   // What another card or thing lifts in this Work is marked against what it does alone (lifts.tsx).
-  const still = o.turn?.left?.works?.some((x) => x.to === uid) === true;
+  const still = o.turn?.left?.works.some((x) => x.to === uid) === true;
   if (!still && o.turn?.lifts.some((x) => x.to === uid) !== true) return { ...faced, face };
   const alone = faceOf(c, uid, o.inner, o.turn!.widths[uid], undefined, o.turn!.counted[uid], o.turn!.scales[uid] ?? null, undefined, true, o.turn!.after.honed?.[uid], undefined, { took, alone: true }).face;
   // A rule that goes on from the printed number has it in front ("6, 6 more if the next card digs"), and that is no new one.
