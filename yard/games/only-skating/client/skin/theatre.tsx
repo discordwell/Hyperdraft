@@ -8,7 +8,7 @@ import { byItself, goes, onLegs, wayOf } from './goes.ts';
 import { goldenHand } from './golden.ts';
 import { withMachine } from './machine.ts';
 import { marksOf } from './marks.ts';
-import { BOSS_GOES, FIVE_OVER, RIDES_ON, plays, trickFor } from './plays.ts';
+import { BOSS_GOES, FIVE_OVER, RIDES_ON, WRECKED, plays, trickFor } from './plays.ts';
 import { pushesOffAt, withStreet } from './street.ts';
 import { mix } from './poses.ts';
 import { smallAt } from '../life.ts';
@@ -70,24 +70,33 @@ export function sunkAt(ms: number): number {
   return .04*clamp((ms-300)/(first-falls-300))+.74*to(first)+.22*to(last);
 }
 
-/** One of theirs, who has a wreck of his own drawn (`defeat`) and goes down into it where he stands. */
-function sinking(rig: ReturnType<typeof makeCast>, stands: Cast['animate']): Pick<Cast, 'animate' | 'plays'> {
+/** The same for one who is no boss, `ms` after the blow has let go of him: his knees are down, and then all of him. */
+export function gaveWay(ms: number): number {
+  const [knees, hands] = WRECKED.knocks;
+  return .48*clamp(ms/knees)**2+.52*clamp((ms-knees)/(hands-knees))**2;
+}
+
+/** One of theirs, who has a wreck of his own drawn (`defeat`) and goes down into it: a boss where he stands, by the move of that name; anybody else as the stage tells him that he falls, and up out of it again. */
+function sinking(rig: ReturnType<typeof makeCast>, stands: Cast['animate']): Pick<Cast, 'animate' | 'plays' | 'falls'> {
   const parts: Object3D[] = [];
   rig.root.traverse(part => parts.push(part));
   const stand = () => parts.map(part => ({ at: part.position.clone(), turn: part.quaternion.clone(), size: part.scale.clone() }));
-  let goes: { readonly from: ReturnType<typeof stand>; readonly to: ReturnType<typeof stand> } | null = null;
+  let goes: { readonly from: ReturnType<typeof stand>; readonly to: ReturnType<typeof stand> } | null = null, over = false;
   return {
     plays: name => name === 'defeat',
+    falls: { knocks: [{ at: WRECKED.knocks[0], hard: .6 }, { at: WRECKED.knocks[1], hard: 1 }] },
     animate(time, attack, hit, act, told) {
-      if (act?.name !== 'defeat' && !goes) { stands(time, attack, hit, null, told); return; }
+      const own = act?.name === 'defeat' ? act : null, felled = told?.felled ?? null;
+      if (!own && !felled && !over) { stands(time, attack, hit, null, told); return; }
       if (!goes) {
         rig.animate(time, 0, 1);
         const from = stand();
         rig.pose('defeat', time, 0, 0);
         goes = { from, to: stand() };
       }
-      // Down for good: what is done to one that lies there does not stand him up.
-      const k = act?.name === 'defeat' ? sunkAt(act.at*BOSS_GOES.ms) : 1, { from, to } = goes;
+      // Down for good: what is done to a boss that lies there does not stand him up.
+      if (own) over = true;
+      const k = own ? sunkAt(own.at*BOSS_GOES.ms) : felled ? gaveWay(felled.ms)*felled.left : 1, { from, to } = goes;
       parts.forEach((part, i) => {
         part.position.lerpVectors(from[i]!.at, to[i]!.at, k);
         part.quaternion.slerpQuaternions(from[i]!.turn, to[i]!.turn, k);
