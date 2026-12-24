@@ -2069,7 +2069,10 @@ export function runFoeActed(es: EncSim, foe: EnemyUid): void {
 /** Whether this foe, having moved, makes its next move too this turn (`FoeRules.again`). */
 export function runFoeAgain(es: EncSim, foe: EnemyUid): boolean {
   let again = false;
-  foeRule(es, "again", (rule, s) => void (again = rule(es, s, foe) || again));
+  for (const m of foeRulers(es)) {
+    const rule = m.foes?.again;
+    if (rule !== undefined && askFoe(es, m, "again", rule, foe)) again = true;
+  }
   return again;
 }
 
