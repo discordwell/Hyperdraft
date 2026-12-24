@@ -70,6 +70,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // ---- intents and a hit's words ----
   // A pick's head coming down: a wedge with a notch.
   hit: { svg: inked(PICK_HEAD, INK.hit), title: "Hit" },
+  // The same head, hollow (2026-12-24, as asked: "in the rose of a blow that is not certain yet").
+  "hit-later": { svg: line(PICK_HEAD, 2.2, INK.hit), title: "If you wake him" },
   guard: { svg: guard(), title: "Guard" },
   rise: { svg: keyed("M4.2 10.8L12 3L19.8 10.8", INK.moss) + keyed("M4.2 19.2L12 11.4L19.8 19.2", INK.moss), title: "Rise" },
   // The fang: the caves' things, starved in the dark.
@@ -177,6 +179,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   foot: { svg: solid("M9.6 0.6H14.4V9.6H9.6Z") + solid("M7.2 10.8H16.8L22.8 17.4V22.8H1.2V17.4Z"), title: "Foot" },
   // A post going over.
   topples: { svg: `<g transform="rotate(34 8 19)">${solid("M4.8 1.2H11.4V19.2H4.8Z")}</g>` + solid("M1.2 19.8H22.8V23.4H1.2Z"), title: "Falls onto him" },
+  // Sleep struck through.
+  wakes: { svg: line("M2.4 9.6H12.6L2.4 21.6H12.6", 3) + line("M14.4 2.4H21.6L14.4 10.8H21.6", 2.6) + line("M1.8 2.4L22.2 21.6", 2.8), title: "Wakes him" },
   thrown: { svg: `<g transform="rotate(-20 12 7)">${solid("M4.8 2.4H19.2V11.4H4.8Z")}</g>` + solid("M12 23.4L4.2 16.2H9V13.2H15V16.2H19.8Z"), title: "Thrown down" },
   // A card half sunk in a stone.
   stuck: { svg: solid("M7.8 1.2H18V10.8H7.8Z") + solid("M1.8 22.8L3.6 13.2H6.6L9 15.6L13.2 13.2L18 14.4L21 12.6L22.2 22.8Z"), title: "Sticks" },

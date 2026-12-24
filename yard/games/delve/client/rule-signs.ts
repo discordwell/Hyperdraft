@@ -8,6 +8,7 @@
 // the two Menders, the Fieldstone and the rock of Bluesilver), and what a foe does to a thing of hers wears the same glyph
 // there (signs.tsx `SIGN`). What each says is the foe's own sentence (course/foes `brief`), so no word of a rule is written here.
 
+import { BADGER } from "../content/act1/foes.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { SHOCK, SHOCK_HARDER } from "../mechanics/course/foes/eel.ts";
 import { SPLITS } from "../mechanics/course/foes/stone.ts";
@@ -42,6 +43,7 @@ const MENDER = (f: Foe): Rule | null => ((f.n ?? 0) > 0 ? { glyph: "got-up", tit
 
 /** Each foe's rule by its key (course/foes `FOES`); null where it asks nothing now. */
 const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | undefined } = {
+  badger: () => ({ glyph: "wakes", n: BADGER.angrier, title: `Woken, hits ${BADGER.angrier} harder` }),
   bear: () => ({ glyph: "hears", title: "Hears you" }),
   bearer: () => ({ glyph: "stopped", title: "His shield" }),
   climber: () => ({ glyph: "must-hit", title: "Must be hit" }),

@@ -227,6 +227,11 @@ export function phoneNightRooms(size: Size): NightRooms {
   const w = Math.floor(c.w / (3 + EAVES.right)) - NIGHT_CHOICE.gap;
   return { x: c.x, y: c.y, w, h: c.h, gap: NIGHT_CHOICE.gap, words: w < NIGHT_CHOICE.narrow ? NIGHT_CHOICE.tall : NIGHT_CHOICE.words };
 }
+/** The same as the whole page has them (bunk.tsx `NightsOpen`). */
+export function phoneBunk(size: Size): NightRooms {
+  const rooms = phoneNightRooms(phoneRoom(size, PAST));
+  return { ...rooms, x: rooms.x + PAST };
+}
 
 /** The room the arrow takes between a card picked to raise and its raise, on a phone. */
 const PICKED_ARROW = 56;
@@ -803,8 +808,8 @@ const NIGHT_BACK_W = 96;
 // ---- the title --------------------------------------------------------------------------------------------------------
 
 /**
- * The title's h1 on a phone (theatre.tsx's `.mine-title h1` is 70 px on the desk): "The King Below" in Georgia's black
- * stands in one line of the narrowest phone's column at 32 (the wireframes measured 40 in two), and its story's width.
+ * The title's h1 on a phone (theatre.tsx's `.mine-title h1` is 70 px on the desk): the game's name stands in one line of the
+ * narrowest phone's column at 32, and its story's width.
  */
 export const TITLE_PX = 32;
 export const TITLE_STORY_W = 300;

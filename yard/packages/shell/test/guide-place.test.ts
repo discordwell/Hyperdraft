@@ -65,6 +65,16 @@ describe("the guide's place", () => {
       expect(things.some((x) => meets({ ...guidePlace(cards[4]!, words, skipOf, desk, cards), ...words }, x))).toBe(true);
     });
 
+    // Regression (measured 2026-12-23): every place of the page was told whole, over and over while a card was in the air,
+    // 25 to 50 ms of each step of a first fight.
+    it("is found without telling at every place what it covers", () => {
+      let asked = 0;
+      const counted = things.map((x) => ({ ...x, get h() { asked++; return x.h; } }));
+      guidePlace(cards[4]!, words, skipOf, desk, cards, counted);
+      const places = Math.ceil((desk.w - words.w) / 8) * Math.ceil((desk.h - words.h) / 8);
+      expect(asked / things.length).toBeLessThan(places / 4);
+    });
+
     it("covers a control before what its words speak about, where no place is clear of both", () => {
       const room = { w: 600, h: 200 };
       const t = { x: 0, y: 150, w: 60, h: 40 };
