@@ -28,8 +28,8 @@ import { tips } from "../shared/ui/Tip.tsx";
 import { untilTakenAway } from "../../../shell/src/ui/taken-away.ts";
 import { cannotPlay } from "./why.ts";
 import { answerKey } from "./answer.ts";
-import type { Goes, Held, Places, Zone } from "./places.ts";
-import { NOWHERE, OPTIONAL, ROOM, SLOT, aimedIn, boxAt, manAt, nowKey, placesOf, stepAt, stopsHim } from "./places.ts";
+import type { Goes, Held, Places, Refused, Zone } from "./places.ts";
+import { NOWHERE, ROOM, SLOT, aimedIn, boxAt, manAt, nowKey, placesOf, stepAt, stopsHim } from "./places.ts";
 import { paced } from "../shared/app/pace.ts";
 
 export type Point = { readonly x: number; readonly y: number };
@@ -137,9 +137,10 @@ const PLACES = "[data-answer-of], [data-control=optional-first], [data-step-key]
  * not thrown at whoever the place stands beside, nor spent where it was not carried. Regression (a player, 2026-12-23): a
  * Jab let go on a mourner's lips slot in the Wake hit him for 6.
  */
-export function placeTakes(m: EncounterModel, places: Places, place: { readonly answerOf?: string | undefined; readonly answerLater?: string | undefined; readonly stepKey?: string | undefined }): Goes | typeof NOWHERE {
-  const at = place.answerOf !== undefined ? boxAt(Number(place.answerOf), place.answerLater !== undefined) : place.stepKey !== undefined && place.stepKey !== m.enc.optional?.key ? stepAt(place.stepKey) : OPTIONAL;
-  return places.get(at)?.goes ?? NOWHERE;
+export function placeTakes(m: EncounterModel, places: Places, place: { readonly answerOf?: string | undefined; readonly answerLater?: string | undefined; readonly stepKey?: string | undefined }): Goes | typeof NOWHERE | Refused {
+  if (place.answerOf !== undefined) return places.get(boxAt(Number(place.answerOf), place.answerLater !== undefined))?.goes ?? NOWHERE;
+  const step = place.stepKey ?? m.enc.optional?.key;
+  return step === undefined ? NOWHERE : (places.get(stepAt(step))?.goes ?? { ...NOWHERE, no: step });
 }
 
 /**
@@ -147,9 +148,9 @@ export function placeTakes(m: EncounterModel, places: Places, place: { readonly 
  * before what is behind them. `near`: a card let go a little beside a place is caught by it; a raised one under the
  * mouse goes only to what it points at. Carried out of the window it goes home from there, however near a place is.
  */
-export function under(m: EncounterModel, places: Places, client: Point, near = true): Goes | typeof NOWHERE {
+export function under(m: EncounterModel, places: Places, client: Point, near = true): Goes | typeof NOWHERE | Refused {
   if (typeof window !== "undefined" && (client.x < 0 || client.y < 0 || client.x > window.innerWidth || client.y > window.innerHeight)) return NOWHERE;
-  let best: { readonly takes: Goes | typeof NOWHERE; readonly far: number } | null = null;
+  let best: { readonly takes: Goes | typeof NOWHERE | Refused; readonly far: number } | null = null;
   const page: Spotted[] = [];
   for (const el of document.querySelectorAll<HTMLElement>(PLACES)) {
     const { answerOf, answerLater, stepKey } = el.dataset;
@@ -324,8 +325,13 @@ export function dragOf(store: Store): DragStore {
  * "refused" with the reason shown, "returned" when a card dragged out of its
  * spend slot is in the hand again, or "none" when the card went back.
  */
-export function drop(store: Store, m: EncounterModel, s: Pick<DragState, "uid" | "from" | "x" | "y" | "zone" | "target" | "step">): "played" | "staged" | "refused" | "returned" | "none" {
+export function drop(store: Store, m: EncounterModel, s: Pick<DragState, "uid" | "from" | "x" | "y" | "zone" | "target" | "step"> & { readonly no?: string }): "played" | "staged" | "refused" | "returned" | "none" {
   if (s.zone === null) {
+    // The step it was let go on has no use for it, and shakes its head (ui/No.tsx).
+    if (s.no !== undefined) {
+      store.refuse(null);
+      return "none";
+    }
     if (s.from === "clip") return takenOut(store, s.uid);
     // Carried out to be played, and it cannot be: the page says why as it goes home.
     if (m.playsOf(s.uid).length > 0 || !inside(m.layout.stage, s.x, s.y)) return "none";
@@ -333,10 +339,9 @@ export function drop(store: Store, m: EncounterModel, s: Pick<DragState, "uid" |
     store.refuse(cannotPlay(face !== null && "why" in face ? face : null));
     return "refused";
   }
-  if (s.zone === "spend" || s.zone === "optional") {
-    if (s.zone === "optional") store.stageOptional(s.uid);
-    else if (s.from === "clip" && s.step == null) return "none";
-    else store.stage(s.uid, s.step ?? null);
+  if (s.zone === "spend") {
+    if (s.from === "clip" && s.step == null) return "none";
+    store.stage(s.uid, s.step ?? null);
     return store.getSnapshot().staging.spend.includes(s.uid) ? "staged" : "refused";
   }
   const key = s.zone === "now" ? nowKey(s.uid, s.step ?? null, s.target) : stopsHim(s.zone) ? answerKey(s.target!, s.uid, s.zone === "ahead") : m.playsOf(s.uid).find((o) => o.target === s.target)?.key;
@@ -449,7 +454,7 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     const m = model();
     if (m === null || store.interceptsInput()) return void dragStore.caught(null);
     const point = designPoint(ev.clientX, ev.clientY);
-    const released: DragState = { ...s, ...point, step: null, ...under(m, placesOf(store, m, uid), { x: ev.clientX, y: ev.clientY }) };
+    const released: DragState & { readonly no?: string } = { ...s, ...point, step: null, ...under(m, placesOf(store, m, uid), { x: ev.clientX, y: ev.clientY }) };
     const went = drop(store, m, released);
     if (went !== "played") dragStore.caught(null);
     if (went === "none" || (went === "refused" && from === "hand")) dragStore.springBack(released);

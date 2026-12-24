@@ -19,10 +19,10 @@ import { dragOf } from "./drag.ts";
 import { hunchWith } from "./hunch.ts";
 import type { HunchWith } from "./hunch.ts";
 import type { EncounterModel } from "./model.ts";
-import { optionalTakes, stepTakes } from "./optional.ts";
+import { stepTakes } from "./step-takes.ts";
 
-/** What a card let go there does: it is put on the case, or given to a man, at once because an open choice asks for it (`now`), played, pitched into a slot, there with the optional step first, or given to the man whose move it stops, the one he makes this turn or (`ahead`) the one he shows for the next. */
-export type Zone = "play" | "spend" | "optional" | "answer" | "ahead" | "now";
+/** What a card let go there does: it is put on the case, or given to a man, at once because an open choice asks for it (`now`), played, pitched into a slot, for a step of the case or for wherever it goes, or given to the man whose move it stops, the one he makes this turn (`answer`) or the one after (`ahead`). */
+export type Zone = "play" | "spend" | "answer" | "ahead" | "now";
 
 /** The answer that puts a card on the case at once, on this step or, with none, where the rules put it, or gives it to this man, whom it stops. */
 export const nowKey = (uid: number, step: string | null, man: number | null = null): string => `chooseCard:${uid}${man !== null ? `>@e${man}` : step === null ? "" : `>${step}`}`;
@@ -32,6 +32,8 @@ export const stopsHim = (zone: Zone | null | undefined): zone is "answer" | "ahe
 
 export type Goes = { readonly zone: Zone; readonly target: number | null; readonly step?: StepKey };
 export const NOWHERE = { zone: null, target: null } as const;
+/** Over a step that has no use for it: let go there it goes home, and the step says no. */
+export type Refused = typeof NOWHERE & { readonly no: string };
 
 /** A place that takes it. `strong`: it does more than another there: it fells the man, stops a blow, fills the step or closes the case. */
 export type Spot = { readonly goes: Goes; readonly strong: boolean };
@@ -39,13 +41,12 @@ export type Places = ReadonlyMap<string, Spot>;
 
 export const ROOM = "room";
 export const SLOT = "slot";
-export const OPTIONAL = "optional";
 export const manAt = (uid: number): string => `man:${uid}`;
 export const boxAt = (uid: number, ahead: boolean): string => `box:${uid}${ahead ? ":ahead" : ""}`;
 export const stepAt = (key: string): string => `step:${key}`;
 
 /** The staged spend as END TURN sends it. */
-type Staged = { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean; readonly sent: SentTo };
+type Staged = { readonly spend: readonly CardUid[]; readonly sent: SentTo };
 
 /** The staged spend without this card. */
 function without(st: Staged, uid: CardUid): Staged {
@@ -53,16 +54,14 @@ function without(st: Staged, uid: CardUid): Staged {
   return { ...st, spend: st.spend.filter((u) => u !== uid), sent };
 }
 
-const planOf = (s: Session, st: Staged): EndTurnPlan | null => s.plan(st.spend, st.optionalFirst, st.sent);
+const planOf = (s: Session, st: Staged): EndTurnPlan | null => s.plan(st.spend, false, st.sent);
 
-/** The staged spend with this card in it, on the step it is put on where that is his to say (store.ts `stage`): of one step open, or one that opens as the others fill, the rules place it. */
-function having(s: Session, st: Staged, uid: CardUid, step: StepKey | null, optionalFirst: boolean): Staged {
-  const spend = st.spend.includes(uid) ? st.spend : [...st.spend, uid];
-  const said = { spend, optionalFirst, sent: step === null ? st.sent : { ...st.sent, [uid]: step } };
-  return step === null || planOf(s, said) !== null ? said : { ...said, sent: st.sent };
-}
+/** The staged spend with this card in it, on the step it is put on by hand, or with none wherever it goes (store.ts `stage`). */
+const having = (st: Staged, uid: CardUid, step: StepKey | null): Staged => ({
+  spend: st.spend.includes(uid) ? st.spend : [...st.spend, uid],
+  sent: step === null ? st.sent : { ...st.sent, [uid]: step },
+});
 
-const lands = (p: EndTurnPlan, step: string, optional: boolean): number => p.landing.steps.reduce((n, x) => n + (x.step === step && x.optional === optional ? x.adds : 0), 0);
 const fills = (p: EndTurnPlan, step: string): boolean => p.landing.filled.some((x) => x.step === step);
 
 const NONE: Places = new Map();
@@ -105,7 +104,7 @@ function* now(store: Store, m: EncounterModel, uid: CardUid): Generator<readonly
   const fillsOn = (step: StepKey | null): boolean => [...eventsOf(s?.previewPlay(nowKey(uid, step))?.events ?? [])].some(({ e }) => e.e === "stepFilled" && (step === null || e.step === step));
   yield [SLOT, { goes: { zone: "now", target: null }, strong: fillsOn(null) }];
   for (const man of asked.to ?? []) for (const at of [boxAt(man, false), manAt(man)]) yield [at, { goes: { zone: "now", target: man }, strong: false }];
-  for (const step of asked.on) yield [step === m.enc.optional?.key ? OPTIONAL : stepAt(step), { goes: { zone: "now", target: null, step }, strong: fillsOn(step) }];
+  for (const step of asked.on) yield [stepAt(step), { goes: { zone: "now", target: null, step }, strong: fillsOn(step) }];
 }
 
 /** The men it is played on, or the room where it names nobody. */
@@ -131,7 +130,7 @@ function* answers(store: Store, m: EncounterModel, uid: CardUid): Generator<read
   }
 }
 
-/** The next slot, and each step of the case its symbols would go on from there. */
+/** The next slot, and each step that gets a symbol of this card's own when it is put there, one that waits and the optional one too. */
 function* spends(store: Store, m: EncounterModel, uid: CardUid): Generator<readonly [string, Spot]> {
   const s = store.currentSession();
   const { staging } = store.getSnapshot();
@@ -139,26 +138,20 @@ function* spends(store: Store, m: EncounterModel, uid: CardUid): Generator<reado
   if (s === null || (!inSlot && (!store.spendable().has(uid) || staging.spend.length >= m.enc.spendLimit))) return;
   const rest = without(staging, uid);
   const before = planOf(s, rest);
-  const spent = planOf(s, having(s, rest, uid, null, rest.optionalFirst));
+  const spent = planOf(s, having(rest, uid, null));
   if (before === null || spent === null) return;
   const closes = (p: EndTurnPlan): boolean => p.closes && !before.closes;
   yield [SLOT, { goes: { zone: "spend", target: null }, strong: !inSlot && (closes(spent) || spent.landing.filled.some((x) => !fills(before, x.step))) }];
   // A card with no symbol of its own gives a wild, which goes on any step.
   const face = m.faceOf(uid);
   const blank = face !== null && face.symbols.length === 0 && (face.struck ?? []).length === 0;
-  for (const { key } of stepsOf(m.enc.beats)) {
-    if (!blank && !stepTakes(m, key, uid)) continue;
-    const p = planOf(s, having(s, rest, uid, key, rest.optionalFirst));
-    if (p === null || lands(p, key, false) <= lands(before, key, false)) continue;
-    yield [stepAt(key), { goes: { zone: "spend", target: null, step: key }, strong: closes(p) || (fills(p, key) && !fills(before, key)) }];
+  const steps = [...stepsOf(m.enc.beats), ...(m.enc.optional === null ? [] : [m.enc.optional])];
+  for (const step of steps) {
+    if (!(blank ? !step.filled && step.goals.some((g) => g.goal === "symbols") : stepTakes(m, step, uid))) continue;
+    const p = planOf(s, having(rest, uid, step.key));
+    if (p === null || p.landing.own <= before.landing.own) continue;
+    yield [stepAt(step.key), { goes: { zone: "spend", target: null, step: step.key }, strong: closes(p) || (fills(p, step.key) && !fills(before, step.key)) }];
   }
-  const { optional } = m.enc;
-  if (optional === null || !(blank || optionalTakes(m, uid))) return;
-  const p = planOf(s, having(s, rest, uid, null, true));
-  // What of the staged spend goes there once it is first is no doing of this card's.
-  const others = planOf(s, { ...rest, optionalFirst: true });
-  if (p === null || lands(p, optional.key, true) <= (others === null ? 0 : lands(others, optional.key, true))) return;
-  yield [OPTIONAL, { goes: { zone: "optional", target: null }, strong: fills(p, optional.key) && !(others !== null && fills(others, optional.key)) }];
 }
 
 /** The thing he has in hand and where it would go now: a card in the air, a raised one under the mouse, one being aimed. */
@@ -178,11 +171,10 @@ export function thenOf(store: Store, m: EncounterModel, h: Held): Then | null {
   const spent = (st: Staged): Then => ({ ...st, plan: planOf(s, st), over: false });
   // Out of its slot and over nothing, it goes back to the hand.
   if (h.zone === null) return spent(rest);
-  if (h.zone === "spend") return spent(having(s, staging.spend.includes(h.uid) ? staging : rest, h.uid, h.step ?? null, rest.optionalFirst));
-  if (h.zone === "optional") return spent(having(s, rest, h.uid, null, true));
+  if (h.zone === "spend") return spent(having(staging.spend.includes(h.uid) ? staging : rest, h.uid, h.step ?? null));
   const key = h.zone === "now" ? nowKey(h.uid, h.step ?? null, h.target) : h.zone === "play" ? m.playsOf(h.uid).find((o) => o.target === h.target)?.key : answerKey(h.target as EnemyUid, h.uid, h.zone === "ahead");
   if (key === undefined) return spent(rest);
-  const after = s.planAfter(key, rest.spend, rest.optionalFirst, rest.sent);
+  const after = s.planAfter(key, rest.spend, false, rest.sent);
   return { ...rest, plan: after === "over" || after === null ? null : h.zone === "now" ? landsNow(m, s.previewPlay(key)?.obs ?? null, after) : after, over: after === "over" };
 }
 
@@ -202,8 +194,7 @@ export function* asks(store: Store, m: EncounterModel, uid: CardUid): Generator<
 export function saidOf(store: Store, m: EncounterModel, spent: readonly CardUid[], plan: EndTurnPlan | null): { readonly near: HunchWith | null; readonly wasted: readonly CardUid[] } {
   const s = store.currentSession();
   if (s === null || plan === null || spent.length === 0) return { near: null, wasted: [] };
-  const { optionalFirst, sent } = store.getSnapshot().staging;
-  return { near: hunchWith(m, s, spent, store.spendable()), wasted: s.wasted(spent, optionalFirst, sent) };
+  return { near: hunchWith(m, s, spent, store.spendable()), wasted: s.wasted(spent, false, store.getSnapshot().staging.sent) };
 }
 
 /** What a card put on the case at once does to the steps, said as what the end of the turn puts there is: in their boxes, beforehand. */

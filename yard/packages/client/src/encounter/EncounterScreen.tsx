@@ -93,7 +93,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   // The plan of ending the turn now with the staged spend (core's endTurnPlan): the chips, the arrival's chips, the
   // ghost pips and END TURN read it once the screen is settled (while a replay runs the chips are the intents it
   // presents); the heart tag and the hatch read the newest one throughout, as Incoming did.
-  const ended = drawn !== null && drawn.live ? (session?.plan(snap.staging.spend, snap.staging.optionalFirst, snap.staging.sent) ?? null) : null;
+  const ended = drawn !== null && drawn.live ? (session?.plan(snap.staging.spend, false, snap.staging.sent) ?? null) : null;
   const plan: ScreenPlan | null = ended === null || !settled ? null : { plan: ended, staged: snap.staging.spend.length > 0 };
   // What a scry turned up waits until the card that asked for it is in his hand.
   const told = drawn !== null && drawn.enc.pending?.choice === "scryPlace" && fx.scryAhead() ? { ...drawn, enc: { ...drawn.enc, pending: null } } : drawn;

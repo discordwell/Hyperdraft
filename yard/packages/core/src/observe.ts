@@ -52,7 +52,7 @@ import { hasStatic } from "./engine/in-force.ts";
 import { baseSymbols, struckSymbols, effectiveSymbols, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, missSweeps, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
-import { caseSlots, caseSteps, endsWith, faceSymbols, onHimself, openBeatIndex, openSteps, opsIn, progressSteps, slotComes, windowsLit } from "./query.ts";
+import { caseSlots, caseSteps, endsWith, faceSymbols, firstStep, onHimself, openBeatIndex, openSteps, opsIn, progressSteps, slotComes, windowsLit } from "./query.ts";
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
 import { endTurn, energyCarryCap, spendLimit, spentNone } from "./engine/turn.ts";
@@ -578,6 +578,8 @@ export type EncounterView = {
    * next beat opens. They count toward no step's pips until then.
    */
   readonly held: { readonly symbols: readonly Sym[]; readonly wilds: number };
+  /** The step marked to go first (query.ts `firstStep`); absent with none marked. */
+  readonly first?: StepKey;
   /** Rules 41-43: the optional step, with its printed reward ("sets *cufflink*") and the same as parts. */
   readonly optional: OptionalStepView | null;
   /** Rules 60-61: the rival's meter. */
@@ -1723,6 +1725,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     ...((fell) => (fell.length === 0 ? {} : { fellToWin: fell }))(mechFellToWin(es)),
     beats,
     held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
+    ...((first) => (first === null ? {} : { first }))(firstStep(enc.progress)),
     optional,
     ...((up) => (up === undefined ? {} : { faceUp: up }))(faceUpNow(es)),
     ...(kase.windows === undefined ? {} : { windows: windowsLit(kase, enc.progress) }),
