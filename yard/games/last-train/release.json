@@ -1,14 +1,14 @@
 {
- "commit": "0b50c2f0da1f63ec24132be8238812b3903a2176",
+ "commit": "4043572c3785c7f01aaeb9b51aeaca913c35efc8",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-24T10:21:51Z",
+ "moved": "2026-12-24T10:32:55Z",
  "news": {
-  "said": "The wiki answers first",
-  "at": "2026-12-24T10:21:51Z"
+  "said": "The Devil shows where he climbs",
+  "at": "2026-12-24T10:32:55Z"
  }
 }
