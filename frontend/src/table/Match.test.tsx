@@ -664,6 +664,30 @@ describe('a match in the page', () => {
       expect(sent.filter((x) => x.path.endsWith('/undo'))).toEqual([]);
     });
 
+    // "+1/+1 counter on up to two creatures", and two cards to throw away, were asked one after the other (Magic's draft, 2026-12-24).
+    it('where each takes one, a second press takes it back, and fewer than could be are ended with "no more"', async () => {
+      const none = move('none', { kind: 'choose' }), upTo = (b: Board & { due?: number }, laid: ReadonlyMap<string, number>) => (b.due ? { due: b.due, ready: true, once: true, stop: 'none', word: laid.size ? `Put ${laid.size}` : 'None' } : null);
+      vi.mocked(loadGame).mockResolvedValue(defineGame({ ...small, Board: Laid, lays: upTo } as unknown as Parameters<typeof defineGame>[0]));
+      first = page([step(0, asks(2))], { moves: [put('imp'), put('orc'), none] });
+      const answer = fetch;
+      vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/move')) moved = moves().length ? page([step(2, board({}, { units: ['imp', 'orc'] }))], { moves: [MOVES[2]] }) : page([step(1, asks(1))], { moves: [put('orc'), none] });
+        return answer(url, init);
+      });
+      render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+      await screen.findByRole('button', { name: 'None' });
+      await act(() => new Promise((done) => { setTimeout(done, 20); }));
+      touch('Orc');
+      touch('Imp');
+      expect([seen('on imp'), seen('on orc')]).toEqual(['1', '1']);
+      await act(() => new Promise((done) => { setTimeout(done, 400); })); // two quick ones on one thing are one
+      touch('Orc');
+      expect([seen('on imp'), seen('on orc')]).toEqual(['1', '0']);
+      expect(screen.queryByRole('button', { name: 'none' })).toBeNull(); // the big button says that, and no choice with one answer comes up
+      fireEvent.click(screen.getByRole('button', { name: 'Put 1' }));
+      await waitFor(() => expect(moves()).toEqual(['put imp', 'none']));
+    });
+
     it('is made as it lies once the rest can change nothing', async () => {
       await start();
       touch('Orc');

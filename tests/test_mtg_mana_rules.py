@@ -15,7 +15,7 @@ from src.cards.card_factories import make_land
 from src.cards.interceptor_helpers import becomes_creature
 from src.engine import ActionType, Event, EventType, Game, PlayerAction, make_creature
 from src.engine.activated import register_activated_ability
-from src.engine.mana import ManaCost
+from src.engine.mana import ManaCost, ManaType
 from src.engine.steady import supposing
 from src.engine.turn import Phase, Step
 from src.engine.types import ZoneType
@@ -364,6 +364,31 @@ def test_what_pays_by_itself_costs_the_player_least(cost, board, tapped):
             _awake(game, laid[-1], int(name[-1]))
     assert _pays(game, a, cost) == (True, True)
     assert sorted(name for name, obj in zip(board, laid) if obj.state.tapped) == tapped
+
+
+@pytest.mark.parametrize('floating, lands, hand, cast, left', [
+    # Match 8e8c1b66505942d8, turn 4: {1}{G} took {B}{G} and left {G}, with three black cards in the hand.
+    ('BGG', [], ['Bitter Triumph', 'Demon Wall', 'Unholy Annex'], 'Badgermole Cub', 'B'),
+    ('GGB', [], ['Bitter Triumph'], 'Badgermole Cub', 'B'),
+    ('BGG', [], ['Llanowar Elves'], 'Badgermole Cub', 'G'),
+    # Bitter Triumph asks for more black, and only with the {G} kept can the Cub still be cast beside a Swamp.
+    ('BGG', ['Swamp'], ['Bitter Triumph', 'Requiting Hex', 'Badgermole Cub'], 'Llanowar Elves', 'BG'),
+    # A land pays the {G}, and what floats pays the rest: not the {B}.
+    ('BR', ['Forest'], ['Bitter Triumph'], 'Badgermole Cub', 'B'),
+])
+def test_floating_mana_pays_with_what_the_hand_needs_least(floating, lands, hand, cast, left):
+    game, a, _ = _game()
+    game.state.active_player = a.id
+    colours = {colour.value: colour for colour in ManaType}
+    for name in lands:
+        _card(game, a, name)
+    for name in hand:
+        _card(game, a, name, ZoneType.HAND)
+    spell, pool = _card(game, a, cast, ZoneType.HAND), game.mana_system.get_pool(a.id)
+    for colour in floating:
+        pool.add(colours[colour])
+    assert _pays(game, a, spell.characteristics.mana_cost, for_card=spell) == (True, True)
+    assert ''.join(sorted(unit.color.value for unit in pool.mana)) == left
 
 
 def test_a_second_spell_is_worth_a_small_creature_and_no_attacker():

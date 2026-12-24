@@ -7,7 +7,7 @@
   "{locked}": ["A Debt that cannot be paid back this turn.", "the red paper with a lock", "the lock"],
   "{room}": ["Room for one more Debt: press it to borrow 1 Cash on this Trader.", "the dashed square with a plus", "the plus in a dotted frame", "the grey stamp with a plus", "the dotted boxes next to the numbers", "the empty box on a trader", "the dashed slip"],
   "{star}": ["It dies in this fight.", "the explosion on a trader", "the orange star"],
-  "{chevrons}": ["", "the double arrow to the right on a trader", "the two arrows"],
+  "{chevrons}": ["", "the double arrow to the right on a trader", "the two arrows", "the arrow with two heads", "the double arrow on a card", "the fast forward sign"],
   "{bend}": ["", "the bent arrow on a trader", "the curved arrow"],
   "{stamp}": ["", "the arrow down on a line", "the arrow down on a trader"],
   "{umbrella}": ["", "the umbrella on a trader", "the tiny umbrella on the bird", "the umbrella"],
