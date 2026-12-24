@@ -431,18 +431,24 @@ const HELD_SIGN = { drag: { glyph: "drag", ink: "var(--game-drag)", then: "Drag 
  * The flatcar's number on a square plate, as a car's number is painted, never in the round disc a card's cost wears.
  * Regression (T7 r2 first-timer 14): in the disc it read as the card's cost. `says`: what it says when pointed at.
  */
-function ChipNumber(props: { readonly flatcar: number; readonly size: number; readonly next: boolean; readonly says: TipWords | null }) {
-  const { size: n, next } = props;
+function ChipNumber(props: { readonly flatcar: number; readonly size: number; readonly says: TipWords | null }) {
+  const { size: n } = props;
   const tip = useTip(props.says ?? { title: "", line: "" }, { focusable: false, page: "t:carriage" });
   return (
-    <span {...(props.says === null ? {} : tip)} aria-hidden="true" data-flatcar-number={props.flatcar} className="display" style={{ position: "absolute", left: -NUMBER.over, bottom: -NUMBER.over, width: n, height: n, borderRadius: 2, display: "grid", placeItems: "center", fontSize: Math.max(11, n - 4.5), lineHeight: 1, background: next ? "var(--game-ring)" : "var(--plate)", color: next ? "var(--ink)" : "var(--on-plate)", border: "1px solid var(--line)" }}>
+    <span {...(props.says === null ? {} : tip)} aria-hidden="true" data-flatcar-number={props.flatcar} className="display" style={{ position: "absolute", left: -NUMBER.over, bottom: -NUMBER.over, width: n, height: n, borderRadius: 2, display: "grid", placeItems: "center", fontSize: Math.max(11, n - 4.5), lineHeight: 1, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--line)" }}>
       {props.flatcar}
     </span>
   );
 }
 
-/** A card's small face over its car: its picture framed in its paint, its flatcar's number, the ring of the next to fire. `number`: what the number says. */
-function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard; readonly flatcar: number; readonly zone: string; readonly rect: Rect; readonly next: boolean; readonly marked: boolean; readonly torn?: boolean; readonly says?: Says | null; readonly held?: HeldBack | null; readonly claimed?: boolean }) {
+/**
+ * A card's small face over its car: its picture framed in its paint, its flatcar's number. `number`: what the number says.
+ *
+ * Its frame says its paint and nothing else. Regression (a stranger's look, 2026-12-24): the one that activates first wore a
+ * yellow frame and number, said nowhere; she took it for the one a foe goes for, the more as an Outrider shoots "your first
+ * yellow carriage".
+ */
+function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard; readonly flatcar: number; readonly zone: string; readonly rect: Rect; readonly marked: boolean; readonly torn?: boolean; readonly says?: Says | null; readonly held?: HeldBack | null; readonly claimed?: boolean }) {
   const { rect, card } = props;
   const n = Math.max(NUMBER.least, Math.min(NUMBER.most, Math.round(rect.h * NUMBER.share)));
   return (
@@ -450,7 +456,6 @@ function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard;
       {...(props.says == null ? {} : saysAttrs(props.says))}
       data-card-uid={card.uid}
       data-card-zone={props.zone}
-      data-next-to-fire={props.next ? "true" : undefined}
       style={{
         position: "relative",
         display: "block",
@@ -459,7 +464,6 @@ function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard;
         boxSizing: "border-box",
         borderRadius: 4,
         overflow: "visible",
-        boxShadow: props.next ? "0 0 0 2px var(--game-ring), 0 0 8px var(--game-ring)" : undefined,
         opacity: card.sits !== null ? 0.45 : 1,
       }}
     >
@@ -468,7 +472,7 @@ function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard;
           {card.kind !== null && <Art artKey={`card/${card.kind}`} w={rect.w} h={rect.h} fit="cover" alt={i > 0 ? "" : card.name} />}
         </span>
       ))}
-      <ChipNumber flatcar={props.flatcar} size={n} next={props.next} says={props.number ?? null} />
+      <ChipNumber flatcar={props.flatcar} size={n} says={props.number ?? null} />
       {card.upgraded && <PlusAlone h={rect.h} />}
       <CarriageCard uid={card.uid} kind={card.kind} />
       {/* What holds the carriage back, or will once the foe's act lands: the foe's own glyph for it, so the eye joins the
@@ -538,7 +542,7 @@ function CoupledChip(props: { readonly count: TrainCount | undefined; readonly f
   return (
     <Rests onRest={props.onRest}>
       <span {...tip} data-clears={up > 0 ? "" : undefined} style={{ ...at(props.rect), zIndex: "var(--z-live)", ...(up > 0 ? { transform: `translateY(${-up}px)` } : {}), ...(ms > 0 ? { transition: `transform ${ms}ms ease-out` } : {}) }}>
-        <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.car(f.flatcar)} rect={props.rect} next={f.next} marked={false} torn={props.torn} held={props.held} claimed={props.claimed} number={withCount(props.words, props.count)} />
+        <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.car(f.flatcar)} rect={props.rect} marked={false} torn={props.torn} held={props.held} claimed={props.claimed} number={withCount(props.words, props.count)} />
         {props.marks}
       </span>
     </Rests>
@@ -575,7 +579,7 @@ function MarkedChip(props: { readonly count: TrainCount | undefined; readonly f:
         <ActionButton actionKey={card.lift} tip={tip} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, border: "none", background: "transparent", zIndex: "var(--z-live)", touchAction: "none", ...(props.aloft ? { opacity: 0.35 } : {}) }}>
           {ms > 0 && <style>{COMES_DOWN}</style>}
           <span style={{ display: "block", ...(ms > 0 ? { animation: `lt-comes-down ${ms}ms cubic-bezier(.6, 0, .9, .5)`, transformOrigin: "50% 100%" } : {}) }}>
-            <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={props.rect} next={f.next} marked torn={props.torn} says={liftSays(card.uid, card.lift)} held={props.held} claimed={props.claimed} number={withCount(words, props.count)} />
+            <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={props.rect} marked torn={props.torn} says={liftSays(card.uid, card.lift)} held={props.held} claimed={props.claimed} number={withCount(words, props.count)} />
             {props.marks}
           </span>
         </ActionButton>
@@ -894,10 +898,6 @@ export function Fight(props: Props) {
     const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
     return c === undefined ? "Its card" : cardLabel(c);
   };
-  // The cards on a hook, by name (the train's view), and one's kind for its picture.
-  const hook = fight?.train.hook ?? [];
-  const kindNamed = (name: string): string | null => (o.inner.run.deck.find((c) => cardLabel(c) === name)?.card as string | undefined) ?? null;
-  // The foe who hits harder for each carriage held, while he stands.
   /** What a carriage the last step took off says of it; null for any other. */
   const lostSays = (flatcar: number): TipWords | null => {
     const lost = lostNow.get(flatcar);
@@ -905,6 +905,10 @@ export function Fight(props: Props) {
     const card = cardName(lost.card);
     return lostLine(lost, card, hook.includes(card));
   };
+  // The cards on a hook, by name (the train's view), and one's kind for its picture.
+  const hook = fight?.train.hook ?? [];
+  const kindNamed = (name: string): string | null => (o.inner.run.deck.find((c) => cardLabel(c) === name)?.card as string | undefined) ?? null;
+  // The foe who hits harder for each carriage held, while he stands.
   const holds = [...foes.values()].flatMap((x) => holdsFor(String(x.enemy)) ?? []).find((h) => [...foes.values()].some((x) => String(x.enemy) === h.kind)) ?? null;
   const bareOf = (e: EnemyView, place: FoePlace) => {
     const uid = e.uid as unknown as number;
@@ -1159,7 +1163,7 @@ export function Fight(props: Props) {
           </div>
         );
       })}
-      {/* The train's parts: each card on its car, the next to fire ringed; a picked card's flatcars, each a press that lays it. */}
+      {/* The train's parts: each card on its car; a picked card's flatcars, each a press that lays it. */}
       {cars.map((f) => {
         const spot = l.cars[f.flatcar - 1];
         if (spot === undefined) return null;
@@ -1290,7 +1294,7 @@ export function Fight(props: Props) {
       <LaidGhost
         face={(uid) => {
           const f = cars.find((c) => c.marked?.uid === uid);
-          return f === undefined ? null : <ChipFace card={f.marked!} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={l.cars[f.flatcar - 1]!.chip} next={false} marked held={null} />;
+          return f === undefined ? null : <ChipFace card={f.marked!} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={l.cars[f.flatcar - 1]!.chip} marked held={null} />;
         }}
       />
       {phone === null && heldIdle && (

@@ -200,6 +200,23 @@ describe("a carriage destroyed in the last turn", () => {
   });
 });
 
+describe("the small card over a carriage", () => {
+  // Regression (a stranger's look, 2026-12-24): the one that activates first wore a yellow frame and number, said nowhere,
+  // and was taken for the one a foe goes for, the more as an Outrider shoots "your first yellow carriage".
+  it("is drawn alike on every carriage, its own card's paint apart", () => {
+    const s = at(coupled(started("a1_heelers", DECK), ["brace", "headbutt", "coal_shovel"]));
+    for (const { form, box } of boxes) {
+      const els = elements(drawn(storeOf(s), box));
+      const cards = els.filter((e) => e.attrs["data-card-zone"]?.startsWith("car:"));
+      expect(cards.length, form).toBe(3);
+      expect(new Set(cards.map((e) => e.attrs["style"])).size, form).toBe(1);
+      expect(new Set(els.filter((e) => e.attrs["data-flatcar-number"] !== undefined).map((e) => e.attrs["style"])).size, form).toBe(1);
+      // White, blue and yellow.
+      expect(new Set(cards.map((e) => /border:[^;]*/.exec(e.kids[0]!.attrs["style"]!)![0])).size, form).toBe(3);
+    }
+  });
+});
+
 describe("the first turn", () => {
   // Regression (a player's run, 2026-12-22): on turn 1 a card a Berth had coupled was shown as nobody's aim though two foes
   // went for it, and an Armour Plate there gave no Block: the aims were counted before the Berths couple on.

@@ -347,17 +347,6 @@ describe("the fight page", () => {
     expect("disabled" in button[0]!.attrs).toBe(hb === null);
   });
 
-  it("rings the carriage the forecast activates first", () => {
-    const store = storeOf(coupledAndLaid);
-    const o = store.getSnapshot().model.obs!;
-    const els = elements(drawn(store, boxes[1]!.box));
-    const first = o.fight!.end?.cars[0];
-    const ringed = els.filter((e) => e.attrs["data-next-to-fire"] === "true").map((e) => e.attrs["data-card-zone"]);
-    expect(first).toBeDefined();
-    expect(ringed.length).toBe(1);
-    expect(ringed[0]).toMatch(new RegExp(`^(carriage|lay):${first!.flatcar}$`));
-  });
-
   it("lays a picked card by a press on its carriage too", () => {
     const o = look(firstTurn);
     const lay = o.legal.find((l) => l.action.t === "lay")!;
