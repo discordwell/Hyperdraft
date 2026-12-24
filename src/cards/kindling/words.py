@@ -261,32 +261,35 @@ _BECAUSE = {
 
 
 @_told
-def strikes(a: Attack, n: int, own: int, count: int, more: Iterable[tuple[str, int]] = (), whom: str = "", less: int = 0,
+def strikes(a: Attack, blows: tuple[int, ...], own: int, count: int, more: Iterable[tuple[str, int]] = (), whom: str = "", less: int = 0,
             cost: int = 0, has: int = 0, mine: bool = True, grown: bool = False) -> str:
     """The number of an attack, and what it is made of: "Its attack does 6: Take Root 5, and 1 from Claw. It asks for 3 lights and has 5."
 
-    ``n``: one blow; ``own``: what of it is the attack's; ``count``: how many it has counted for that; ``more``: what else adds to it,
+    ``blows``: each of them, and what follows is of the first; ``own``: what of it is the attack's; ``count``: how many it has counted for that; ``more``: what else adds to it,
     by the name of a card or a haunt, or by the condition it asks for; ``less``: what ``whom``, whom it strikes, takes off."""
-    does = "would do" if grown or has < cost else "does"
+    does = f"{'would do' if grown or has < cost else 'does'} {sum(blows)}"
     it = f"{'Grown, its' if grown else 'Its'} attack"
     asks = f" It asks for {_n(cost, 'light') if cost else 'no light'}" + (f" and has {has or 'none'}." if cost else ".")
+    if not whom:
+        asks += " Nobody stands across from it: that puts out one candle instead."
     if any(d.op == "harder" and d.n == ALL for d in a.does) and "falls" in dict(more):
-        return f"{it}, {a.name}, {does} {n * a.times}: {whom} is hurt already, so it falls.{asks}"
+        return f"{it}, {a.name}, {does}: {whom} is hurt already, so it falls.{asks}"
     struck = [d for d in a.does if d.op == "hurt" and d.who == "target"] if a.hit == 0 else []
     if struck:
         at = _read(_AIM[a.aim], mine)
-        return f"{it}, {a.name}, {does} {n} to {at}.{asks}" if n else f"{it} does 0: {a.name} does {struck[0].n} to {at}, and there is none.{asks}"
+        return f"{it}, {a.name}, {does} to {at}.{asks}" if blows[0] else f"{it} {does}: {a.name} does {struck[0].n} to {at}, and there is none.{asks}"
     if isinstance(a.hit, Per) and a.hit != MIRROR:
         if not own:
-            return f"{it} does 0: {a.name} does {_read(_n(a.hit), mine)}.{asks}"
-        counted = f"{a.hit.k * count} for {count} {_read(_COUNTED[a.hit.what][count != 1], mine)}" if a.hit.what != "hurt" else f"{a.hit.k * count} for the damage on it"
+            return f"{it} {does}: {a.name} does {_read(_n(a.hit), mine)}.{asks}"
+        counted = f"{a.hit.k * count} for " + (f"{count} {_read(_COUNTED[a.hit.what][count != 1], mine)}" if a.hit.what != "hurt" else "the damage on it")
         parts = [f"{a.name} {a.hit.base}"] * bool(a.hit.base) + [counted if a.hit.base else f"{a.name} {counted}"] * bool(count)
     else:
         parts = [f"{a.name} {own}" + (_read(", as hard as the hardest of theirs could hit", mine) if a.hit == MIRROR else "")]
     parts += [f"{m} {_read(_BECAUSE[why], mine) if why in _BECAUSE else f'from {why}'}" for why, m in more]
     parts += [f"{whom} takes {less} less"] * bool(less)
-    does = f"{does} {n * a.times}" + (f", {n} with each of its {a.times} blows" if a.times > 1 else "")
-    if len(parts) == 1 and isinstance(a.hit, int):
+    if len(blows) > 1:
+        does += f", {blows[0]} with each of its {len(blows)} blows" if len({*blows}) == 1 else ", " + " and then ".join(map(str, blows))
+    if parts == [f"{a.name} {own}"]:
         return f"{it}, {a.name}, {does}.{asks}"
     return f"{it} {does}: {', '.join(parts[:-1])}{', and ' if parts[1:] else ''}{parts[-1]}.{asks}"
 

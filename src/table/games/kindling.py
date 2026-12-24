@@ -51,7 +51,7 @@ def printed(card: Card, mine: bool = True) -> dict[str, Any]:
 
 def _counted(st: State, side: int, b: Being, a: C.Attack) -> int:
     """What of a blow is the attack's own: printed, or counted now."""
-    return C.force(st, side, Being("", b.form, -1), a) if a.hit == C.MIRROR else C.amount(st, side, b, a.hit)
+    return C.mirrored(st, side) if a.hit == C.MIRROR else C.amount(st, side, b, a.hit)
 
 
 def _elsewhere(st: State, side: int, b: Being, a: C.Attack) -> Optional[int]:
@@ -97,13 +97,14 @@ def _more(st: State, side: int, b: Being, a: C.Attack) -> list[tuple[str, int]]:
 
 def _attack(st: State, side: int, b: Being, a: C.Attack, mine: bool, grown: Optional[Being] = None) -> dict[str, Any]:
     """An attack as it would strike now, whoever's it is; ``says``: that number in words, and what it is made of. ``grown``: who would become ``b`` to strike so."""
-    foe, holds = st.sides[1 - side].front, len((grown or b).lights)
-    n, there, cost, own, more = C.force(st, side, b, a), _elsewhere(st, side, b, a), C.cost(st, side, a), _counted(st, side, b, a), _more(st, side, b, a)
-    less = 0 if foe is None or not n and own <= 0 else C.own(st, foe, "hide") + C.aura(st, 1 - side, "all hide") + foe.guard
-    says = words.strikes(a, there if there is not None else n, own, 0 if isinstance(a.hit, int) or a.hit == C.MIRROR else C.count(st, side, b, a.hit.what),
-                         more, foe.form.name if foe else "", less, cost, holds, mine, grown is not None)
-    return {"name": a.name, "cost": cost, "lights_short": max(0, cost - holds), "damage": n * a.times if there is None else there, "times": a.times,
-            "fells": foe is not None and n * a.times >= C.left(st, foe), "text": words.attack_more(a), "says": says}
+    foe, holds, cost = st.sides[1 - side].front, len((grown or b).lights), C.cost(st, side, a)
+    there, own, more = _elsewhere(st, side, b, a), _counted(st, side, b, a), _more(st, side, b, a)
+    blows = C.blows(st, side, b, a) if there is None else (there,)
+    less = C.own(st, foe, "hide") + C.aura(st, 1 - side, "all hide") + foe.guard if foe is not None and own > 0 else 0
+    count = C.count(st, side, b, a.hit.what) if isinstance(a.hit, C.Per) and a.hit != C.MIRROR else 0
+    return {"name": a.name, "cost": cost, "lights_short": max(0, cost - holds), "damage": sum(blows), "times": a.times,
+            "fells": foe is not None and there is None and sum(blows) >= C.left(st, foe), "text": words.attack_more(a),
+            "says": words.strikes(a, blows, own, count, more, foe.form.name if foe else "", less, cost, holds, mine, grown is not None)}
 
 
 def _ghost_gives(st: State, form: Card) -> tuple[str, ...]:
@@ -136,9 +137,20 @@ def _being(st: State, side: int, b: Being, mine: bool, usable: set[tuple[str, in
     return out | {k: v for k, v in state.items() if v} | ({"marks": marks} if marks else {})
 
 
-def _theirs(form: Card) -> str:
-    """Under which name a form that a creature of the other side may become stands among the cards: the same form may be one of yours."""
-    return f"their_{form.id}"
+def _looms(b: Being, cards: dict[str, Any], mine: bool) -> dict[str, Any]:
+    """The cards of what it may become, where they are not as printed: an attack that counts something has counted it for this creature, and
+    one of theirs is read from here. ``look`` in ``can_become`` names them."""
+    out = {}
+    for f in cards[b.id].get("can_become", ()):
+        form = BOOK.cards[f["form"]]
+        card = printed(form, mine)
+        counted = [a for a in card["attacks"] if a["damage"] is None]
+        if counted and "attack" in f:
+            card["attacks"][-1]["damage"] = f["attack"]["damage"]
+        if counted or "across" in card:
+            f["look"] = f"{b.id}_{form.id}"
+            out[f["look"]] = card
+    return out
 
 
 def _grows(st: State, side: int, b: Being, form: Card, mine: bool) -> dict[str, Any]:
@@ -148,8 +160,6 @@ def _grows(st: State, side: int, b: Being, form: Card, mine: bool) -> dict[str, 
            "health": C.left(then, x)}
     if form.attacks:
         out["attack"] = _attack(then, side, x, form.attacks[-1], mine, b)
-    if not mine:
-        out["look"] = _theirs(form)
     return out
 
 
@@ -192,8 +202,7 @@ def board(game: KindlingGame, seat: str) -> dict[str, Any]:
         for b in s.beings():
             cards[b.id] = _being(st, i, b, i == me, usable)
             seen.append(b.form)
-            if i != me:
-                cards |= {_theirs(f): printed(f, False) for f in C.forms(st, b)}
+            cards |= _looms(b, cards, i == me)
         for id, form, _ in s.ghosts:
             gives = _ghost_gives(st, form)
             cards[id] = {"name": f"Ghost of {form.name}", "form": form.id, "kind": "ghost", "size": words.size(form), "art": form.art,

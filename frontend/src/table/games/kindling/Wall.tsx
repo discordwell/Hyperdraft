@@ -11,7 +11,7 @@ import { at, u, usePlan } from './layout';
 import { Cup, Heart, Paw } from './signs';
 import type { Points } from './Kin';
 import { formOf } from './words';
-import { list, type Become, type Card, type KinBoard, type Light, type Need } from './types';
+import { known, list, type Become, type Card, type KinBoard, type Light, type Need } from './types';
 
 export const TINTS: Record<Need, string> = { ember: '#a83a30', rain: '#2a56a8', leaf: '#3d7046', sun: '#a5701c', moon: '#5b3f94', any: '#54506e' };
 
@@ -114,7 +114,7 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
   const middle = Math.max(top, half.clear * 0.5 - lower);
   const hang = aside ? -block : middle + block <= from || middle >= to ? middle : to + block <= clear ? Math.max(to, top) : Math.max(from - block, top);
   const drawn = s.h / (1 - 2 * m.pad); // the figure's picture has its rim round it
-  const attack = form?.attacks?.[form.attacks.length - 1];
+  const attack = known(b.attack), hit = known(attack?.damage), health = known(b.health);
   const style = {
     ...at(plan, [cx, half.edge]), width: u(wide), height: u(tall), '--tint': tint, '--share': needs.length ? 1 - short.length / needs.length : 1,
   } as CSSProperties;
@@ -135,7 +135,7 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
     <i ref={own} hidden />
     <Place name={who === 'you' ? `form_${b.form}` : undefined} theirs={who === 'foe' ? `form_${b.form}` : undefined} exact className="kin-form" data-who={who} style={style}
       label={`${b.name}${full ? '' : `, missing ${short.join(' and ')}`}`} data-full={full ? '' : undefined} data-open={open ? '' : undefined} data-grows={grows ? '' : undefined}
-      data-look={b.form} data-small="" onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint(id, e)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint(null, e)}>
+      data-look={b.look ?? b.form} data-small="" onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint(id, e)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint(null, e)}>
       {/* As with every creature here, the first click shows what comes of it and the second does it. */}
       {move && !move.why_not ? <MoveButton move={move} twice="card" className="kin-step-in">{inside}</MoveButton> : inside}
     </Place>
@@ -144,7 +144,8 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
       <b>{b.name}</b>
       {full && !open && <small>next turn</small>}
       {move && play.aimed === move && <span className="kin-verb" data-on={play.hold ? '' : undefined}>Grow</span>}
-      <span className="kin-brings">{attack && <Paw cost={attack.cost} has={needs.length - short.length}>{attack.damage ?? '★'}</Paw>}<Heart share={1}>{form?.health}</Heart></span>
+      <span className="kin-brings">{attack && <span role="img" aria-label={`${attack.name}: ${hit ?? '?'}`} data-say={known(attack.says)}><Paw cost={attack.cost} has={lights.length}>{hit ?? '?'}</Paw></span>}
+        {health !== undefined && <span role="img" aria-label={`Health ${health}`} data-say={`Grown, it would have ${health} health left.`}><Heart share={health / Math.max(1, form?.health ?? health)}>{health}</Heart></span>}</span>
     </span>
     </>
   );

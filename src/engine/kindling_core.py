@@ -397,7 +397,7 @@ def holds(st: State, side: int, b: Optional[Being], when: str) -> bool:
 def force(st: State, side: int, b: Being, a: Attack, on: Optional[Being] = None) -> int:
     """What one blow of this attack takes from ``on`` (the enemy in front if none is named)."""
     on = on or st.sides[1 - side].front
-    n = _mirrored(st, side) if a.hit == MIRROR else amount(st, side, b, a.hit)
+    n = mirrored(st, side) if a.hit == MIRROR else amount(st, side, b, a.hit)
     for d in a.does:
         if d.op == "harder" and holds(st, side, b, d.when):
             if d.n == ALL and on is not None:
@@ -417,7 +417,22 @@ def force(st: State, side: int, b: Being, a: Attack, on: Optional[Being] = None)
     return max(n, 0)
 
 
-def _mirrored(st: State, side: int) -> int:
+def blows(st: State, side: int, b: Being, a: Attack) -> tuple[int, ...]:
+    """What each blow of this attack takes from the enemy in front, one after the other: its sting and what ``b`` drinks come between them."""
+    foe = st.sides[1 - side].front
+    if a.times == 1 or foe is None:
+        return (force(st, side, b, a),) * a.times
+    out: tuple[int, ...] = ()
+    b, on = b.copy(), foe.copy()
+    for _ in range(a.times):
+        dealt = force(st, side, b, a, on)
+        out += (dealt,)
+        on.hurt += dealt
+        b.hurt = max(0, b.hurt - (own(st, b, "drink") if dealt else 0)) + own(st, on, "sting")
+    return out
+
+
+def mirrored(st: State, side: int) -> int:
     """The hardest any of theirs could hit, whatever lights it holds, wherever it stands."""
     return max((amount(st, 1 - side, b, a.hit) * a.times for b in st.sides[1 - side].beings() for a in b.form.attacks if a.hit != MIRROR),
                default=0)

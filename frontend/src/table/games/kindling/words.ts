@@ -1,26 +1,28 @@
 /** How the page speaks of Kindling: a step in the log, a card's words, what a choice is called. */
 import type { About } from '../../module';
-import type { Move, Step } from '../../types';
+import type { Beat, Move, Step } from '../../types';
 import { slug } from '../../kit/Inspect';
+import { toReader } from '../../kit/sides';
 import { signOf } from './signs';
 import { MARKS, type Card, type KinBoard, type Need, type Told } from './types';
 
 export const TERMS: Readonly<Record<string, string>> = {
   feed: 'Burn a card from your hand, or a ghost from either side, at a creature: its lights stay in that creature.',
   grow: 'A creature that holds all the lights a shadow wants can step into it. Not in the turn it came, and once a turn.',
-  candle: 'Each side begins with six. When a creature falls, one, two or three of its side’s go out: the larger it was, the more. A side with none left has lost.',
+  candle: 'Each side begins with six. When one of its creatures falls, a small one puts out 1, a grown one 2, a vast one 3. A side with none left has lost.',
   haunt: 'What a ghost leaves for good with the creature that eats it.',
   asleep: 'It cannot attack, step back or use a power on its next turn, unless it grows.',
   held: 'It cannot step back on its next turn.',
-  burns: 'It takes this much at the end of each of its own turns.',
+  burns: 'It takes this much at the end of its own turn, and one less each turn after that, until it leaves the front.',
   guard: 'It takes this much less from each attack until its next turn.',
 };
 
 /** "2 ember, 1 of any", which `signs` draws. */
 const lit = (xs: Need[]) => [...new Set(xs)].map((x) => `${xs.filter((y) => y === x).length} ${x === 'any' ? 'of any' : x}`).join(', ');
 
-/** What a card does, each power and each attack on a line of its own. */
+/** What a card does, each power and each attack on a line of its own; one of theirs in the words of who reads it from here. */
 function apart(card: Card): string {
+  if (card.across) return toReader(card)!;
   let text = card.text;
   for (const p of card.powers ?? []) text = text.replace(p, `${p}\n`);
   for (const a of card.attacks ?? []) text = text.replace(`${a.name} (`, `\n${a.name} (`);
@@ -38,6 +40,37 @@ export function about(card: Card, _id: string, board: KinBoard): About {
   const kind = card.kind === 'creature' ? `A ${card.size} creature` : card.kind === 'ghost' ? 'A ghost' : card.kind === 'place' ? 'A place, for both sides' : 'A charm';
   if (!card.lights && card.gives?.length && card.kind !== 'ghost') lines.push(`Fed, it gives ${lit(card.gives)}.`);
   return { text: lines.join('\n'), line: kind, wiki: `card-src-cards-kindling-cards-${slug(card.kind === 'ghost' ? card.name.replace(/^Ghost of /, '') : card.name)}` };
+}
+
+/** What else a move did, for the log: a short sentence for each thing the move's own line does not say, and null for all others. `came`: how many cards were drawn. */
+export function inside(b: Told & { came?: number }, step: Step<KinBoard>, board: KinBoard): Pick<Beat, 'says' | 'by'> {
+  const name = (id: string | undefined) => (board.cards[id ?? ''] ?? step.board.cards[id ?? ''])?.name ?? 'It', it = name(b.id), n = b.n ?? 0;
+  const whose = b.who === 'you' ? 'your' : 'their', move = step.kind, on = step.placement ? undefined : step.targets[0];
+  const said: Record<string, () => string | null | false> = {
+    hurt: () => (move !== 'attack' || b.id !== on || b.by !== step.source) && `${it} takes ${n} damage`,
+    heal: () => `${it} heals ${n}`,
+    fall: () => (move !== 'attack' || b.id !== on) && `${it} falls`,
+    candles: () => (move !== 'attack' || !!on) && `${n === 1 ? 'One' : n} of ${whose} candles ${n === 1 ? 'goes' : 'go'} out`,
+    relight: () => `One of ${whose} candles burns again`,
+    grow: () => move !== 'grow' && `${it} grows into ${name(b.form)}`,
+    shrink: () => `${it} goes back to ${name(b.form)}`,
+    front: () => !/^(open|lay|step|promote)$/.test(move) && `${it} comes to the front`,
+    light: () => `${it} gains ${lit(b.lights ?? [])}`,
+    unlight: () => `${it} loses ${lit(b.lights ?? [])}`,
+    dye: () => !!b.light && `The newest light of ${it} becomes ${lit([b.light])}`,
+    feed: () => move !== 'feed' && `${name(b.to)} is fed ${it}`,
+    eat: () => !/^(feed|power)$/.test(move) && `${name(b.to)} eats the ${it.replace(/^G/, 'g')}`,
+    gone: () => `The ${it.replace(/^G/, 'g')} goes out for good`,
+    back: () => `${it.replace(/^Ghost of /, '')} comes back to life`,
+    swallow: () => `${name(b.by)} swallows ${it}`,
+    sleep: () => `${it} falls asleep`,
+    hold: () => `${it} is held`,
+    burn: () => `${it} burns for ${n}`,
+    guard: () => `Attacks do ${n} less damage to ${it}`,
+    rage: () => `${it} does ${n} more damage this turn`,
+  };
+  if (b.kind === 'draw' && move !== 'end_turn') return { says: b.came === 1 ? 'draws a card' : `draws ${b.came} cards`, by: b.who };
+  return { says: said[b.kind]?.() || null };
 }
 
 /** The form a move turns a creature into: a move's id ends with it. */
