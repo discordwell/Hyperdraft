@@ -1657,7 +1657,7 @@ test("a ship that goes away unbroken has no green cross, and says in red what it
   // A player (2026-12-22) read the cross at a Snatcher that left with a container as one that breaks, and nobody said why a container drifted when it was caught.
   const s0 = board({ hand: ["palm:9"], foes: [{ kind: "bailiff", hull: 40, pull: 5, acts: [] }], things: [{ kind: "crate", n: 7, in: "a0" }], deck: ["palm:9", "palm:9", "palm:9"], turn: 2 });
   s0.foes[0]!.acts = [{ t: "seize", id: s0.things[0]!.id }];
-  expect(rules.tell(s0 as unknown as Fight, "f1")?.now).toContain("Takes our container.");
+  expect(rules.tell(s0 as unknown as Fight, "f1")?.now).toContain("Takes your container.");
   const s = step(K, s0, "end").state, stage = up();
   expect(s.foes[0]!.acts).toEqual([{ t: "leave" }]);
   await lies(stage, s);
