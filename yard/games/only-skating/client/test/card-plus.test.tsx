@@ -99,6 +99,8 @@ function barePictures(html: string): readonly string[] {
     if (m[4] !== "/" && !["img", "br", "input", "hr"].includes(m[2]!)) at = el;
   }
   return pictures.flatMap(({ key, el }) => {
+    // A phone's sign for the deck has three pictures of 9 px: no card one could tell.
+    if (Number(/[;"]width:([\d.]+)px/.exec(el.parent?.tag ?? "")?.[1] ?? 99) < 16) return [];
     let round = el;
     while (round.parent !== null && pictures.filter((p) => p.el.from >= round.parent!.from && p.el.from < round.parent!.to).length === 1) round = round.parent;
     const inside = html.slice(round.from, round.to);
