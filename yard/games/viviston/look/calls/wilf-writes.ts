@@ -32,8 +32,8 @@ function back(art: Art, writes: number): HTMLCanvasElement {
 export const wilfWrites: Call = {
   pictures: () => ['strip-wilf'],
   hears: [{ at: 1000, say: () => sound.lay({ gain: -4 }) }],
-  desk: { mid: [1418, 476], side: [1090, 500], unit: 1, her: (box) => ({ ...lies(box), x: 545, y: box.size.h * 0.698, w: 1000 }), words: 600, answers: { write: { at: [880, 100, 330], thing: [1243, 96, 350, 760, 4.3] }, send: { at: [880, 280, 330], thing: [1020, 440, 140, 66, 0] } } },
-  phone: { mid: [738, 214], side: [588, 226], unit: 0.42, her: (box) => ({ ...lies(box), x: 236, y: box.size.h * 0.718, w: 420 }), words: 400, answers: { write: { at: [450, 54, 200], thing: [664, 54, 148, 320, 4.3] }, send: { at: [450, 126, 200], thing: [558, 200, 60, 28, 0] } } },
+  desk: { mid: [1418, 476], side: [1090, 500], unit: 1, her: (box) => ({ ...lies(box), x: 480, y: box.size.h * 0.675, w: 900 }), words: 600, answers: { write: { at: [880, 100, 330], thing: [1243, 96, 350, 760, 4.3] }, send: { at: [880, 280, 330], thing: [1020, 440, 140, 66, 0] } } },
+  phone: { mid: [738, 214], side: [588, 226], unit: 0.42, her: (box) => ({ ...lies(box), x: 226, y: box.size.h * 0.728, w: 400 }), words: 400, answers: { write: { at: [450, 54, 200], thing: [664, 54, 148, 320, 4.3] }, send: { at: [450, 126, 200], thing: [558, 200, 60, 28, 0] } } },
   at({ mid, side, unit, now }, t, moved) {
     const q = comes(0, 1050, t), writes = moved?.id === 'write' ? moved : null, k = STRIP.k * unit * mix(0.22, 1, q), pen = writes === null ? 0 : Math.min(1, writes.done / WRITES.ms), at: Spot = { x: mid.x + (120 * (1 - q) + 3 * Math.sin(now * 0.41)) * unit, y: mid.y + (-360 * (1 - q) + 5 * Math.sin(now * 0.53)) * unit }, turn = STRIP.turn + 0.012 * Math.sin(now * 0.37) - 0.9 * (1 - q);
     // How far it is turned round: three times and a half on its way here, and once more for her pen.

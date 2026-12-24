@@ -2225,14 +2225,16 @@ test("the picture of the city says what its light waits for, and only while it i
   }
 });
 
-// On a phone it lay on "Bet lost" and on the count of the hands once a third ship had come (2026-12-24).
-test("with three ships there the picture of the city and what is said under it lie on nothing else that is read", async () => {
-  for (const [w, h, phone] of [[1728, 934, false], [1440, 800, false], [844, 390, true]] as const) {
-    const s = board({ hand: ["palm", "palm", "palm"], foes: ["picket", "picket", "cutter"], lights: 13, turn: 9, people: ["sunny"] }), stage = up(w, h, phone);
+// On a phone it lay on "Bet lost" and on the count of the hands once a third ship had come, and before Appeal on the grey of its wall (2026-12-24).
+test("with three ships there, or the wall of Appeal, the picture of the city and what is said under it lie on nothing else that is read, and not on the wall", async () => {
+  for (const foes of [["picket", "picket", "cutter"], ["appeal", "picket"]]) for (const [w, h, phone] of [[1728, 934, false], [1440, 800, false], [844, 390, true]] as const) {
+    const s = board({ hand: ["palm", "palm", "palm"], foes, lights: 13, turn: 9, people: ["sunny"] }), stage = up(w, h, phone), of = `${foes[0]}, ${w} wide`;
     await lies(stage, s);
-    const { window: at } = stage, { z } = stage as unknown as { z: number }, on = written.filter((q) => q.x < at.x + 88 * z && at.x - 88 * z < q.x + q.w && q.y < at.y + 48 * z && at.y - 48 * z < q.y + q.h).map((q) => q.s);
-    expect(on, `${w} wide`).toEqual([]);
-    expect(written.map((q) => q.s), `${w} wide`).toContain("A light of the city"); expect(clashes(), `${w} wide`).toEqual([]);
+    const { window: at } = stage, { z, page } = stage as unknown as { z: number; page: { bar: number; k: number } }, on = written.filter((q) => q.x < at.x + 88 * z && at.x - 88 * z < q.x + q.w && q.y < at.y + 48 * z && at.y - 48 * z < q.y + q.h).map((q) => q.s);
+    expect(on, of).toEqual([]);
+    expect(written.map((q) => q.s), of).toContain("A light of the city"); expect(clashes(), of).toEqual([]);
+    // Its rings hang under the foot of the wall; on a phone only its towers stand before that.
+    if (foes[0] === "appeal") expect(at.y - (phone ? 0 : 48 * z), of).toBeGreaterThan(page.bar + 330 * page.k);
     stage.dispose();
   }
 });
@@ -2806,12 +2808,12 @@ test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in 
 // They stood over her raised hands, with what was done to them, until the next page (2026-12-23).
 test("when the last ship of the run has broken its windows fall with it, held or not, before the page changes", async () => {
   const s = { ...board({ hand: ["palm:9", "palm:9"], foes: [{ kind: "everythingInItsPlace", hull: 5 }, "station", "station"], on: { a0: "f1", a1: "f2" }, city: 9, lights: 9, turn: 5 }), act: 3, rank: "boss" } as State, done = step(K, s, "end"), at = (q: State): Fight => q as unknown as Fight;
-  const stage = up(1728, 934, false, false), seen = stage as unknown as { hulls: unknown; o: { her: { loosens?: () => null } } }, fell: string[] = []; expect(done.state.over).toBe("won");
+  const stage = up(1728, 934, false, false), seen = stage as unknown as { hulls: unknown; felled: ReadonlySet<string>; o: { her: { loosens?: () => null } } }, fell: string[] = []; expect(done.state.over).toBe("won");
   seen.o.her.loosens = () => null; seen.hulls = { draw: () => undefined, gun: () => null, breaks: (id: string) => void fell.push(id), size: () => undefined, dispose: () => undefined };
   await lies(stage, s);
   let t = 0; stage.show({ see: at(s), next: at(done.state), played: { n: 1, key: "end", events: done.events as readonly Ev[] }, clock: () => t, legal: new Set() });
   for (; t < 8000 && stage.busy; t += 16) frame?.(5000 + t);
-  expect(fell).toEqual(["f1", "f2", "f3"]);
+  /* they break as a part of that wall (client/fight/gates.ts), and none by itself */ expect([fell, [...seen.felled]]).toEqual([[], ["f2", "f3"]]);
   stage.dispose();
 });
 

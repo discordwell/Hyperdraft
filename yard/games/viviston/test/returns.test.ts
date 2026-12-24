@@ -124,7 +124,7 @@ describe("a choice that brings somebody back", () => {
       seen++;
       if (SOON.includes(back)) continue;
       expect(coming).toMatchObject({ id: back, act: act + 1, days: null });
-      expect(COMES_BACK.when(coming!)).toBe(`back in act ${act + 1}`);
+      expect(COMES_BACK.when(coming!)).toBe(`${COMES_BACK.where(coming!).split(" will be ")[0]} in act ${act + 1}`);
       const next = press({ ...clears(press(meets(s, id), `choose:${c.id}`)), asks: [], place: { at: "seam" } }, "on");
       expect(next.returns.map((r) => r.id)).toContain(back);
       // In the last act nobody can come back, and nothing says so.
@@ -158,7 +158,7 @@ describe("a choice that brings somebody back", () => {
           met.next++;
           continue;
         }
-        expect(COMES_BACK.when(coming)).toBe(`back in ${coming.days} days`);
+        expect(COMES_BACK.when(coming)).toBe(`${back === "supperPaid" ? "The stowaway's container" : "The dock master"} in ${coming.days} days`);
         const r = must(s, `choose:${choice}`), there = r.state.returns.find((x) => x.id === back)!, stop = stopOf(s.chart, there.stop);
         expect(r.reveals).toBe(false);
         expect(r.state.promises).toEqual([]);

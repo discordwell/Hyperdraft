@@ -24,6 +24,7 @@ import { aboutOf, paintOf } from './about.ts';
 import { url } from './art.ts';
 import { Calling, type Taken } from './calling.ts';
 import { type Fitted, fitted, LAID, type Somebody } from './calls/call.ts';
+import { footAt } from './calls/foot.ts';
 import { CALLS } from './calls/index.ts';
 import { whale } from './index.ts';
 import { shotOf } from './people.ts';
@@ -109,8 +110,7 @@ export function CallPage(props: Props) {
 function Called(props: Props) {
   const { box, send, model: { obs, legal } } = props, page = placeOf(props, 'signal'), root = useRef<HTMLElement>(null), call = page === null ? undefined : CALLS[page.id], lay = call?.[isPhone(box) ? 'phone' : 'desk'], scene = lay === undefined ? null : fitted(box, lay);
   const { layer, out } = useCalling(root, props, page === null || obs === null ? null : { page, obs }, scene); if (page === null || obs === null || lay === undefined || scene === null) return null;
-  const words = signalWords(page.id), phone = isPhone(box), rest = barOf(box), last = obs.containers - 1, { k } = scene, { who } = lay, /* beside a painting the words begin where it ends */ from = who !== undefined && 'to' in who ? k * who.to + HEAD[phone ? 'phone' : 'desk'][2] : HEAD[phone ? 'phone' : 'desk'][0],
-    /* what is pressed at the foot stands in the middle of what a painting leaves free */ right = who === undefined || 'to' in who ? undefined : 'from' in who ? who.from : who.whole === undefined ? undefined : who.at[0], aside = who !== undefined && 'to' in who ? (k * who.to) / 2 : right === undefined ? 0 : (scene.x + k * right - box.size.w) / 2;
+  const words = signalWords(page.id), phone = isPhone(box), rest = barOf(box), last = obs.containers - 1, { k } = scene, { who } = lay, /* beside a painting the words begin where it ends */ from = who !== undefined && 'to' in who ? k * who.to + HEAD[phone ? 'phone' : 'desk'][2] : HEAD[phone ? 'phone' : 'desk'][0], aside = footAt(box, lay, scene) - box.size.w / 2;
   return (
     <Page {...props} at="signal" made="call" bare rest={rest} stand={scene.stand} preview={false} hidden={[...(call?.box === true && last >= 0 ? [boxPart(last)] : []), ...out.map(boxPart)]} foot={legal.has('leave') ? <span style={{ translate: `${aside}px` }}><Go k="leave" quiet>{SIGNAL.none}</Go></span> : undefined}>
       {[who, lay.too].map((one) => one !== undefined && <Comes key={'cut' in one ? one.cut : 'aboard' in one ? 'aboard' : one.id} who={one} first={obs.people[0]?.id ?? null} scene={scene} rest={rest} foot={box.size.h - rest} phone={phone} />)}

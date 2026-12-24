@@ -7,7 +7,7 @@ import { bowed, type Call } from './call.ts';
 export const vote: Call = {
   pictures: () => [],
   desk: { mid: [832, 300], unit: 1, her: lies, answers: { talk: { at: [1370, 236, 282], thing: [1270, 392, 240, 130, 0] }, leave: { at: [250, 254, 360], thing: [340, 548, 150, 240, 0] }, on: { at: [1010, 196, 320] } } },
-  phone: { mid: [422, 120], unit: 0.42, answers: { talk: { at: [470, 104, 180], thing: [510, 176, 110, 50, 0] }, leave: { at: [246, 128, 176], thing: [226, 262, 80, 90, 0] }, on: { at: [674, 128, 160] } } },
+  phone: { mid: [422, 120], unit: 0.42, answers: { talk: { at: [470, 104, 180], thing: [510, 176, 110, 50, 0] }, leave: { at: [246, 128, 176], thing: [200, 262, 80, 90, 0] }, on: { at: [674, 128, 160] } } },
   at({ unit, now, of }, t, moved) {
     const bow = of('rib:0') ?? { x: 0, y: 0 }, stern = of('rib:4') ?? bow, down = moved?.id === 'talk' ? moved : null, off = moved?.id === 'leave' ? moved : null;
     // Where the one strains to, and the other hangs: over her brow, and down over her side.
