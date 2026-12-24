@@ -4,7 +4,7 @@
 import type { CardDef, CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
 import { cardId } from "../../../../packages/core/src/index.ts";
 import { GRUB, GRUB_BITES, PAST } from "../../mechanics/beasts.ts";
-import { DEEP, aside, bang, beast, does, fight, late, move, or, over, past, strikes, winds } from "./kit.ts";
+import { DEEP, TURN, aside, bang, beast, does, fight, late, move, or, over, past, strikes, winds } from "./kit.ts";
 
 const acts = [2] as const;
 /** The suits of the Queue from the front: what each holds, and hits for. */
@@ -103,7 +103,7 @@ export const beasts2: EnemyDef[] = [
     acts, hp: 580, role: "boss",
     moves: [move("drags", "Drags you in", "hook", strikes(10, 2)), move("shut", "Strikes through the gap", "bite", does("behind"), aside(5)), move("comes", "Comes out", "bite", strikes(5, 3)), move("fangs", "Fangs", "bite", strikes(8, 5))],
     lunge: move("lunge", "Out at you", "bite", strikes(6, 4)),
-    rules: [{ is: "door", on: "shut", each: 4, gap: 3 }], grows: { drags: 5, comes: 3, fangs: 3, lunge: 2 },
+    rules: [{ is: "door", on: "shut", each: 4, gap: 3 }, { is: "strikesFirst", name: TURN, deed: "it has used its Fangs", till: ["fangs"] }], grows: { drags: 5, comes: 3, fangs: 3, lunge: 2 },
   }),
   beast("robber", "The Robber", {
     acts, hp: 570, role: "boss",

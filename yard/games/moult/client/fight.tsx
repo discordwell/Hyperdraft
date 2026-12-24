@@ -455,8 +455,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const held = dealt!;
   const hero = placed(HERO), hurdle = hurdleIn(l, shell, v?.block ?? enc.block);
   // A choice from the hand the engine waits on (a card to put on top, to stuff in): the hand's cards are marked for it.
-  const choice: Question | null = enc.pending !== null && pending !== null && enc.pending.choice !== "scryPlace" ? { choice: enc.pending.choice, remaining: enc.pending.remaining, done: m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null } : null;
-  const keyFor = (uid: number): ActionKey | null => m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as unknown as number) === uid)?.key ?? null;
+  const choice: Question | null = enc.pending !== null && pending !== null && enc.pending.choice !== "scryPlace" ? { choice: enc.pending.choice, remaining: enc.pending.remaining, done: m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null, loads: shell?.goIn !== undefined } : null;
+  // Only what can go in is lit; the engine's own list has the whole hand in it.
+  const keyFor = (uid: number): ActionKey | null => shell?.goIn?.some((x) => (x as unknown as number) === uid) === false ? null : m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as unknown as number) === uid)?.key ?? null;
   const marked = choice === null ? [] : picks.marked.filter((u) => keyFor(u) !== null);
   // While the moult is pointed at each card says what it would say after it, what changes marked.
   const grown = new Map((then?.hand ?? []).flatMap((c) => {
@@ -716,7 +717,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       />
       {/* The question stands over the button that answers it, clear of every plate. */}
       {choice !== null && <p role="status" data-region="choice" data-words="prompt" className="plate" style={{ position: "absolute", right: box.size.w - l.window.x - l.window.w + 20, width: 210, boxSizing: "border-box", bottom: box.size.h - l.hand.y - l.hand.h + 92, margin: 0, padding: "9px 12px 11px", background: INK.vellum, boxShadow: `0 0 8px 4px ${INK.vellum}`, fontSize: 18, lineHeight: 1.25, textAlign: "center", textWrap: "balance", borderColor: "var(--focus)", pointerEvents: "none" }}>{askOf(choice)}</p>}
-      {going.length > 0 && <Given cards={going} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.55 }} onGone={() => setGoing([])} />}
+      {going.length > 0 && <Given cards={going} to={shell?.inIt !== undefined ? { x: l.cast.stands.x + l.cast.stands.w / 2, y: l.cast.stands.y + l.cast.stands.h + hero.height * 0.3 } : { x: hero.feet.x, y: hero.feet.y - hero.height * 0.55 }} onGone={() => setGoing([])} />}
       <Dragged cards={cards} jars={jarCards} pictures={jarred} spots={spots} phone={phone} measure={letters} />
     </div>
   );

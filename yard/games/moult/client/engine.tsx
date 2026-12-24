@@ -16,7 +16,7 @@ import { game } from "../content/index.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Instead } from "../mechanics/beasts.ts";
 import { beastsIn, insteadOf } from "../mechanics/beasts.ts";
-import { TUNING } from "../mechanics/moult.ts";
+import { TUNING, viewOf } from "../mechanics/moult.ts";
 import { struckIn } from "../mechanics/tally.ts";
 import type { EndCost } from "../mechanics/ends.ts";
 import { costAfter, endCost, seamAfter, wokenIn } from "../mechanics/ends.ts";
@@ -399,7 +399,7 @@ export const engine: Engine<Shape> = {
     if (a === undefined) return said;
     if (obs.screen.view !== "encounter") return nameAtStop(obs as Tried, a, key) ?? said.replace(/^Remove (.+) for (\d+)$/, "Take out $1 for $2");
     if (a.t === "play" && obs.screen.rack?.some((r) => r.card.uid === a.card) === true) return said.replace(/^Play /, "Use ");
-    return a.t === "doneChoosing" ? "Keep the rest" : a.t === "chooseCard" ? said.replace(/^Exhaust /, "Stuff in ") : said;
+    return a.t === "doneChoosing" ? (viewOf(obs.screen)?.goIn === undefined ? "Keep the rest" : "Leave it as it is") : a.t === "chooseCard" ? said.replace(/^Exhaust /, "Stuff in ") : said;
   },
   did: (_, key) => (key === MOULT_KEY ? { do: "moult", did: "moulted", done: "moulted" } : null),
   // The log a player reads says when a turn starts with a rule, not its number.

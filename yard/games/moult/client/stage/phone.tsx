@@ -291,7 +291,7 @@ ${F} [data-control="end-turn"] > span { gap: 0 !important; } ${F} [data-control=
 ${F} [data-region="band"] > .row > [data-control="give"] { width: auto !important; font-size: 15px !important; padding: 0 2px !important; }
 ${F} [data-control="give"] > span { gap: 0 !important; }
 ${F} [data-control="give"] :is(svg, [data-glyph]) { width: 17px !important; height: 17px !important; }
-${F} [data-region="choice"] { right: auto !important; bottom: auto !important; left: ${p.hero.x}px; top: ${p.hero.y}px; width: ${p.hero.w}px !important; padding: 7px 9px 9px !important; font-size: 16px !important; }
+${F} [data-region="choice"] { right: auto !important; bottom: auto !important; left: ${p.hero.x}px; top: ${p.hero.y}px; width: ${p.hero.w}px !important; padding: 7px 9px 9px !important; font-size: 16px !important; z-index: calc(var(--z-live) + 2); }
 ${tight ? `${F} [data-region="play-says"] { padding: 1px 4px !important; font-size: ${slot < 90 ? 13 : 18}px !important; }
 ` : ""}${F} [data-region="did"] { font-size: 15px !important; padding: 2px 9px 4px !important; }
 ${F} [data-region="cast"] { gap: 3px !important; }
