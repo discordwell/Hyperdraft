@@ -263,8 +263,8 @@ button.enc-block { --tick: 1.05; }
 .enc-optional { align-items: center; gap: calc(2 * var(--u)); padding: calc(2 * var(--u)) calc(7 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)); border: calc(3 * var(--u)) dotted var(--step-join); border-radius: calc(9 * var(--u)); }
 .enc-optional .enc-tile[data-tone="optional"] { border-color: transparent; }
 .enc-optional[data-done="true"] { border-style: solid; border-color: var(--on-step-done); }
-/* Open, it is pressed to go first: its frame lights under the pointer and while a symbol it takes is held or staged for the
-   case, and is solid once it goes first; its pay lights when ending the turn now fills it. */
+/* Open, it is pressed to go first: its frame lights under the pointer, and is solid once it goes first; its pay lights when
+   ending the turn now fills it. */
 .enc-optional[data-control] { position: relative; cursor: pointer; }
 .enc-optional:where([data-control]:hover) { background: color-mix(in srgb, var(--step-join) 12%, transparent); }
 .enc-optional[data-selected="true"] { border-style: solid; border-color: var(--step-join-done); }
@@ -276,7 +276,8 @@ button.enc-block { --tick: 1.05; }
 .enc-optional[data-leaves="true"] .enc-tile, .enc-optional[data-leaves="true"] .enc-pay { opacity: 0.6; }
 .enc-optional[data-fills="true"] .enc-pay { background: var(--step-done); }
 .enc-optional[data-fills="true"] .enc-reward { color: var(--on-step-done); --cut: var(--step-done); }
-.enc-first { position: absolute; left: calc(-9 * var(--u)); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(6 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(${asTextOf(15)} * var(--u)); line-height: 1.1; pointer-events: none; z-index: 1; }
+/* On the step pressed to go first, at its corner: a name begins 11 of its units in, so the sign ends there. */
+.enc-first { position: absolute; left: calc(-11 * var(--u)); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(2 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(${asTextOf(15)} * var(--u)); line-height: 1.1; pointer-events: none; z-index: 1; }
 .enc-put { position: absolute; left: calc(-3 * var(--u)); top: calc(100% - 1 * var(--u)); display: flex; gap: calc(2 * var(--u)); pointer-events: none; z-index: 1; }
 .enc-put > span { width: calc(26 * var(--u)); height: calc(20 * var(--u)); overflow: hidden; border: calc(1.5 * var(--u)) solid var(--ink); border-radius: calc(3 * var(--u)); box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--spot); }
 .enc-pay { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); }

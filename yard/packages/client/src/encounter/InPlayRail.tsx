@@ -137,6 +137,7 @@ function Habit(props: { readonly uid: number; readonly face: CardFaceView | null
     >
       <RarityCorner rarity={rarity} w={0} radius={0} fit={PLAQUE_CORNER} quiet={phone} />
       {f !== null && (
+        // One thing in the phone's row: loose there, the last word of a long name stood in a column of its own.
         <span>
           <NameLines face={f} />
           {props.twice && " \u00d72"}
