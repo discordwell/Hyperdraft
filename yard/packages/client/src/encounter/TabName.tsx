@@ -18,7 +18,7 @@ const LINE = 1.05;
 type Cut = { readonly lines: number; readonly over: boolean };
 
 /** The end of the last line taken away under the +, whatever the name stands on. */
-const UNDER_PLUS: CSSProperties = { maskImage: "linear-gradient(#000 0 0), linear-gradient(#000 0 0)", maskSize: `100% calc(100% - ${LINE}em), calc(100% - 11px) ${LINE}em`, maskPosition: "0 0, 0 100%", maskRepeat: "no-repeat" };
+const UNDER_PLUS: CSSProperties = { maskImage: "linear-gradient(var(--ink) 0 0), linear-gradient(var(--ink) 0 0)", maskSize: `100% calc(100% - ${LINE}em), calc(100% - 11px) ${LINE}em`, maskPosition: "0 0, 0 100%", maskRepeat: "no-repeat" };
 
 /** `size`: what it is set at where it fits. `room` is whatever its box gives it, so the box has a height of its own or stretches in one. */
 export function TabName(props: { readonly face: CardFaceView; readonly size: number; readonly room: string; readonly style?: CSSProperties; readonly data?: Readonly<Record<string, string>> }) {

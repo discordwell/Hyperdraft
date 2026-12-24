@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { CardSymbol, CardUid, EncSim, SentTo, StepKey, StepState, Payroll, Sym, Tuning } from "@yard/core";
-import { callWave, defeatEnemy, effectiveSymbols, faceOf, firstSeen, hasStatic, inSymbolOrder, lying, noteSpent, openSteps, provoke, putAway, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
+import { callWave, canPractise, defeatEnemy, effectiveSymbols, faceOf, firstSeen, hasStatic, inSymbolOrder, lying, noteSpent, openSteps, provoke, putAway, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
 import { holdable, holdsNow, planPlacement, planPlacementDetail, spareTake, symbolGoalOf, takeSize } from "./place.ts";
 import type { Pool, Take, Wish } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
@@ -110,7 +110,7 @@ type SpentCard = { readonly uid: CardUid; readonly paired: boolean; readonly dea
  *
  * Returns the symbols that were spent, as they counted.
  */
-export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}): readonly CardSymbol[] {
+export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}, put: readonly CardUid[] = spend): readonly CardSymbol[] {
   const { enc, log } = es;
   const fromHand: SpentCard[] = enc.piles.hand.filter((h) => spend.includes(h.uid)).map((h) => ({ uid: h.uid, paired: h.paired, dead: h.dead === true }));
   const fromWindow: SpentCard[] = spend.filter((uid) => !fromHand.some((h) => h.uid === uid)).map((uid) => ({ uid, paired: false, dead: false }));
@@ -122,7 +122,8 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
     .map((uid) => ({ uid, paired: enc.turnState.bothPaired.includes(uid), dead: enc.turnState.bothDead.includes(uid) }));
   const spent = [...fromHand, ...fromWindow];
   const cards = [...spent, ...both].map((c) => c.uid);
-  if (spend.length > 0) enc.closer = spend.at(-1)!;
+  // The last one put in closes it; one that can get no better (a coffee, a card with its plus) leaves that to the one before.
+  if (put.length > 0) enc.closer = put.findLast((uid) => canPractise(es.game, es.run, uid)) ?? put.at(-1)!;
 
   // Step 2. A trigger may count what is being spent, so it is noted first.
   noteSpent(es, cards);

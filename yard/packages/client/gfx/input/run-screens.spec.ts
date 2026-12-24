@@ -9,7 +9,7 @@ import type { BoardView, RelicId } from "@yard/core";
 import { lookOffDuty, observe, relicId } from "@yard/core";
 import { leadHooks, noir } from "@yard/content-noir";
 import { seamState } from "../../src/shared/hooks/fixtures.ts";
-import { offDutyWhyNot } from "../../src/run/hub/dayoff.tsx";
+import { offDutyWhyNot } from "../../src/run/hub/day-off-why.ts";
 import { closedDayOffice, frameObs, frameWhere, loadFrame, loadState } from "./frames.ts";
 import { perform, performLook, waitIdle } from "../../e2e/drive.ts";
 import { hooks, leadsCut, shot, watchErrors } from "../../e2e/helpers.ts";

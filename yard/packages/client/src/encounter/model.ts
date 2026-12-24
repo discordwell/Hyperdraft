@@ -78,6 +78,8 @@ export type EncounterModel = {
   /** What of it serves the open step: the cards that stand up, and the symbols it takes. */
   readonly serves: Serves;
   readonly playsOf: (uid: number) => readonly PlayOption[];
+  /** The card the case makes better for good if the next press closes it (`betteredNext`). Absent for none. */
+  readonly betters?: CardUid;
   /** Whose move comes to nothing as the turn stands, a staged spend counted (`idleOf`): there is nothing of theirs to stop. Absent while a replay runs. */
   readonly idle?: ReadonlySet<number>;
   /** The cards of yours somebody plays at you if the turn ends as it stands, a staged spend counted, in a case that lays just those out (core content CaseDef.faceUp "his"); while a replay runs, those of them still there. Absent in any other. */

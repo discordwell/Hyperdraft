@@ -237,7 +237,7 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
   return (
     <>
       {!aiming && (
-        <div data-raised={uid} data-region="raised-card" style={{ position: "absolute", left: card.x, top: card.y, width: card.w, height: card.h, zIndex: "var(--z-preview)", filter: "drop-shadow(0 6px 10px var(--shadow))" }}>
+        <div data-raised={uid} data-region="raised-card" onPointerDown={(e) => m.enc.pending === null && startPress(store, () => currentModel(store), uid as CardUid, "hand", e.nativeEvent, card, tab)} style={{ position: "absolute", left: card.x, top: card.y, width: card.w, height: card.h, touchAction: "none", zIndex: "var(--z-preview)", filter: "drop-shadow(0 6px 10px var(--shadow))" }}>
           <Card face={raw} act={m.act} w={card.w} h={card.h} trueSize uid={uid} playable={playable} paired={slot.paired} tips marks={drink} typeWord={false} textFloor={12} />
         </div>
       )}

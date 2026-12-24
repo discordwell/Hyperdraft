@@ -66,6 +66,7 @@ import { toldWave } from "./waves.ts";
 import { hereOf } from "./down.ts";
 import { isAbout, nobodyComes } from "../run/worn.ts";
 import { caseHere } from "../run/jobs.ts";
+import { betteredByClose } from "../run/off-duty.ts";
 import { decayStatuses, overTimeStacks } from "./statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 
@@ -163,6 +164,8 @@ export type TurnForecast = {
    * enemy turn ended. One a module brings in as your next turn starts is its own to tell: when it comes may be a roll (delve).
    */
   readonly foes: Readonly<Record<EnemyUid, FoeThen>>;
+  /** The health left to each foe who loses some as your turn ends, before any of them comes to act: what a step you fill does, or the room. */
+  readonly struck: Readonly<Record<EnemyUid, number>>;
   /** What of it cannot be known, and why; empty when the numbers are what happens. */
   readonly unknown: readonly PlanUnknown[];
   /** Each enemy on the board now. */
@@ -198,6 +201,8 @@ export type TurnForecast = {
   readonly early: { readonly hits: number; readonly pastBlock: number };
   /** Rule 39 (or a pass, rule 181): the encounter is won at the end of your turn, before anyone acts but those who land a last blow (content CaseDef `lastBlows`), whose hits are in `hits`. */
   readonly closes: boolean;
+  /** The card that closing it so makes better for good (run/off-duty.ts `betteredByClose`), or null. */
+  readonly betters: CardUid | null;
   /** The hand cards still in your hand when the enemy turn starts (rule 19's exceptions: Pocket, endOfTurnKeep). */
   readonly kept: readonly CardUid[];
   /** Rules 13, 77: the HP your Bleeding takes as your next turn starts, after the enemy turn (0 when the encounter ends first). */
@@ -282,10 +287,12 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   const bySource: { actor: EnemyUid | null; hits: number; pastBlock: number }[] = [];
   const fromHand: { card: CardUid; hits: number; pastBlock: number }[] = [];
   const early = { hits: 0, pastBlock: 0 };
+  const struck: Record<EnemyUid, number> = {};
   let drew = false;
   let foundOut = false;
   let met = false;
   let closes = false;
+  let betters: CardUid | null = null;
   let bleedNext = 0;
   let lost = 0;
   let meter = es.enc.progress.meter?.filled ?? null;
@@ -346,6 +353,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
         if (isFoundOut(e)) foundOut = true;
         if (e.e === "stepFilled" && !enemyTurn) filled = true;
+        if (e.e === "hp" && !enemyTurn && e.unit.unit === "enemy" && (e.delta < 0 || struck[e.unit.uid] !== undefined)) struck[e.unit.uid] = e.after;
         if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
         if (e.e === "waveIn") wave = e.wave === toldNow;
         else if (e.e === "arrived" && wave) comes = [...comes, { uid: e.enemy, enemy: e.def }];
@@ -417,6 +425,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     // soon as those with a blow ready have landed it (content CaseDef `lastBlows`), unless that lost it: whoever you were
     // to bring home went down in it.
     closes = sim.enc.outcome === "victory" && (!enemyTurn || (sim.enc.closing === true && sim.enc.unpaid !== true));
+    betters = closes ? betteredByClose(sim) : null;
     // Rules 47 and 54: the enemies just in, on the board now or brought in by the end of your turn, sit the enemy turn
     // out, so the watch never met them; the numbers of the move each makes in the turn after are read here, with your
     // Exposed and Shaken dropped as your next turn ends.
@@ -512,6 +521,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     lost,
     falls: fell !== null,
     foes: then,
+    struck,
     unknown,
     enemies: new Map([...enemies].map(([uid, x]) => [uid, coming.has(uid) ? { ...shown(x), next: coming.get(uid)! } : shown(x)])),
     arrivals: [...arrivals.values()].map(shown),
@@ -525,6 +535,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     fromHand,
     early,
     closes,
+    betters,
     kept,
     bleedNext,
     meter,

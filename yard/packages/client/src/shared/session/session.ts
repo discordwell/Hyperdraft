@@ -7,15 +7,15 @@
 // Every accepted step and every undo writes the save synchronously (§3.5),
 // except in a lesson and fixtures, which never touch the slot.
 
-import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, SentTo, StepKey, TuningName, View } from "@yard/core";
+import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, Seed, SentTo, StepKey, TuningName, View } from "@yard/core";
 
-import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, wastedSpend, withOpenStarted } from "@yard/core";
+import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, publicSample, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, wastedSpend, withOpenStarted } from "@yard/core";
 import type { ClientInfo, RecorderState, RunLogSetup, TallyState } from "@yard/protocol";
 import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, setupOf, spokenName, stateHash } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
 import type { Preview } from "../preview/preview.ts";
-import { previewAction } from "../preview/preview.ts";
+import { PREVIEW_SEED, eventsOf, previewAction, revealOf } from "../preview/preview.ts";
 import type { City } from "./city.ts";
 import { cityOf } from "./city.ts";
 import type { Filled, NoteDay } from "./found.ts";
@@ -69,6 +69,15 @@ export type Refused = { readonly ok: false; readonly reason: string };
 
 /** SPEC §3.2 rule 2. */
 export const NO_LONGER_POSSIBLE = "That is no longer possible.";
+
+/** A second sample, for what a preview may only say if any sample says it. */
+const OTHER_SEED = seed(0x5eed_0002);
+
+/** Whether two samples end the turn alike in all the page says of it beforehand. */
+function samePlan(a: EndTurnPlan | "over" | null, b: EndTurnPlan | "over" | null): boolean {
+  const said = (p: EndTurnPlan | "over" | null) => (p === null || p === "over" ? p : [p.lost, p.falls, p.closes, p.total, p.afterBlock, p.landing, p.foes, p.actors.map((x) => [x.uid, x.acts, x.hits])]);
+  return JSON.stringify(said(a)) === JSON.stringify(said(b));
+}
 
 /** One press of his: `press` is the same for all that one press does, and `place` is where on the page he stood (undo.ts `Step`). */
 export type Pressed = { readonly press: number; readonly place: Place };
@@ -796,9 +805,15 @@ export class Session {
     return this.cached(`play|${key}`, () => previewAction(this.game, this.state, legal.action));
   }
 
+  /** Whether the order the cards lie in the slots counts: the case makes the last of them better (core `closerCounts`). */
+  private asPut(): boolean {
+    const s = this.observation.screen;
+    return s.view === "encounter" && s.job !== undefined;
+  }
+
   /** The legal end of turn that spends exactly `spend`, the cards of `sent` on the steps they were put on, or null. */
   endTurnKey(spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}): ActionKey | null {
-    const key = actionKey(spendAction(spend, optionalFirst, sent));
+    const key = actionKey(spendAction(spend, optionalFirst, sent, this.asPut()));
     return this.isLegal(key) ? key : null;
   }
 
@@ -809,8 +824,37 @@ export class Session {
    * spend it is the observation's own plan, there with a choice pending too.
    */
   plan(spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}): EndTurnPlan | null {
-    const payload = spendPayload(spend, optionalFirst, sent);
+    const payload = spendPayload(spend, optionalFirst, sent, this.asPut());
     return this.cached(`plan|endTurn:${payload}`, () => endTurnPlan(this.game, this.state, payload));
+  }
+
+  /**
+   * The same once `key` is done, a card played or a man answered, on a public sample as every preview is: `over` where the
+   * fight ends with it. Null where it cannot be said: he has a choice to make first, or what he draws or finds would decide it.
+   */
+  planAfter(key: ActionKey | string, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}): EndTurnPlan | "over" | null {
+    return this.cached(`after|${key}|${spendPayload(spend, optionalFirst, sent)}`, () => {
+      const legal = legalAction(this.game, this.state, key);
+      if (legal === null) return null;
+      const first = this.planOn(PREVIEW_SEED, legal.action, spend, optionalFirst, sent);
+      if (first === null || !first.reveals) return first?.plan ?? null;
+      const other = this.planOn(OTHER_SEED, legal.action, spend, optionalFirst, sent)?.plan ?? null;
+      return other !== null && samePlan(first.plan, other) ? first.plan : null;
+    });
+  }
+
+  private planOn(sample: Seed, action: Action, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo): { readonly plan: EndTurnPlan | "over" | null; readonly reveals: boolean } | null {
+    const r = step(this.game, publicSample(this.game, this.state, sample), action);
+    if (!r.ok || r.state.run.hp <= 0) return null;
+    const reveals = [...eventsOf(r.events)].some((x) => revealOf(x.e) !== null);
+    if (r.state.screen.screen !== "encounter") return { plan: "over", reveals };
+    if (r.state.screen.enc.pending !== null && spend.length > 0) return null;
+    // A slot that closes with it gives its card back, the newest first (store.ts `reconcileStaging`).
+    for (let n = spend.length; n >= 0; n--) {
+      const plan = endTurnPlan(this.game, r.state, spendPayload(spend.slice(0, n), optionalFirst, sent));
+      if (plan !== null) return { plan, reveals };
+    }
+    return { plan: endTurnPlan(this.game, r.state, spendPayload([], false)), reveals };
   }
 
   /** The cards of this spend that come to nothing (core's wastedSpend, run on the same public sample as `plan`). */

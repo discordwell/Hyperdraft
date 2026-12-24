@@ -348,6 +348,8 @@ export type StoreDeps = {
   readonly onVariant?: (name: TuningName) => void;
   /** The page's address is told the start it stands on, or null for none (game.tsx writes `?start=`), so a reload opens it again. */
   readonly onStart?: (name: string | null) => void;
+  /** Whether the game's wiki lies over the page. Absent: never. */
+  readonly wikiOpen?: () => boolean;
   /** A page whose runs are no player's (a test's): none counts to the wins in a row this browser remembers. */
   readonly uncounted?: boolean;
   /** Begins a new run on the newest build (newest.ts): by `here`, or on the page that comes. Gives back what takes it back. None, and a run begins at once. */
@@ -440,7 +442,13 @@ export class Store {
     this.pageVariant = this.variantNamed(deps.variant);
     this.saveLoad = deps.storage === null ? { kind: "none", profile: NEW_CLIENT_PROFILE } : readSave(deps.storage, deps.game, this.pageVariant);
     this.pastNow = firstPast(deps.storage);
-    this.timeline = new Timeline(deps.clock, { hp: 0, gold: 0, deck: [], encounter: null }, { strict: deps.strict, statuses: statusTableOf(deps.game) });
+    this.timeline = new Timeline(deps.clock, { hp: 0, gold: 0, deck: [], encounter: null }, {
+      strict: deps.strict,
+      statuses: statusTableOf(deps.game),
+      // Regression (2026-12-24, somebody who opened the map over every page): the foes' turn and the case's last moment
+      // played on under it, unseen.
+      waits: () => this.presentedScreen === "encounter" && this.covered(),
+    });
     this.timeline.speed = this.settings.speed;
     this.timeline.subscribe((d) => this.onCue(d));
     this.timeline.onSettle(() => this.onSettle());
@@ -640,6 +648,11 @@ export class Store {
     return this.timeline.busy() && this.timeline.kind() === "other";
   }
 
+  /** Whether something he opened lies over the page: a drawer, the way back, the wiki. What tells itself waits until it is shut. */
+  covered(): boolean {
+    return this.drawer !== null || this.wayOpen || this.deps.wikiOpen?.() === true;
+  }
+
   private isInert(): boolean {
     return this.deps.clock.now() < this.inertUntil;
   }
@@ -699,10 +712,14 @@ export class Store {
     this.caseName = named;
     if (named === null) return;
     const clock = this.deps.clock;
-    const until = clock.now() + CASE_NAME_MS;
+    let left = CASE_NAME_MS;
+    let last = clock.now();
     clock.loop(() => {
       if (this.caseName !== named) return false;
-      if (clock.now() < until) return true;
+      const now = clock.now();
+      if (!this.covered()) left -= now - last;
+      last = now;
+      if (left > 0) return true;
       this.caseName = null;
       this.emit();
       return false;

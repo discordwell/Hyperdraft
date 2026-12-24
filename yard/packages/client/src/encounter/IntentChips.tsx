@@ -373,6 +373,7 @@ export function IntentChip(props: { readonly chip: Chip; readonly u: number; rea
         "data-chip-sym": c.sym,
         "data-ticks": shows.changed === 0 ? undefined : shows.changed % 2 === 1 ? "odd" : "even",
         "data-chip-n": c.n ?? undefined,
+        "data-chip-now": c.now === true ? "true" : undefined,
         "data-chip-hit": c.hit?.perHit,
         "data-chip-hits": c.hit?.hits,
         "data-chip-later": props.later === true ? "true" : undefined,
