@@ -1,7 +1,6 @@
 // "Why did I lose?" on our own fights (packages/lookback; client/lookback/). A blunder is planted here as the test runs, on
 // the cards and hunters as they are: in the strong player's own line through a small fight one follower is left waiting
-// that had guarded, which kills her that turn, and which nothing small but another order to that follower would have
-// saved her from. So a change of the game's numbers moves the plant, and the test holds.
+// that had guarded, which kills her that turn, where no other follower told otherwise would have saved her. So a change of the game's numbers moves the plant, and the test holds.
 
 import { describe, expect, it } from "vitest";
 import type { Rules } from "../../../../packages/lookback/src/fight.ts";
@@ -69,7 +68,7 @@ function lineOf(from: PgState): readonly (Line & { readonly from: PgState })[] {
 type Planted = { readonly fight: FightKept<Shape>; readonly turn: number; readonly follower: number; readonly name: string };
 /** A fight lost by one follower that waited and should have guarded. */
 function planted(): Planted {
-  for (const fight of ["a1-mackerel", "a1-tiger", "a1-gannets", "a1-barracudinas", "a1-first-fangs", "a1-first-threads"])
+  for (const fight of ["a1-gannets", "a1-first-fangs", "a1-first-threads", "a1-tiger", "a1-mackerel", "a1-barracudinas"])
     for (const hp of [8, 12, 16, 22]) {
       const base = made(fight, hp), good = lineOf(base);
       if (isLost(good.at(-1)!.end)) continue;
@@ -77,10 +76,17 @@ function planted(): Planted {
         for (const [j, guard] of t.keys.entries()) {
           const k = readKey(guard);
           if (k?.t !== "order" || k.order.kind !== "g") continue;
-          const did = t.keys.slice(0, -1).filter((_, at) => at !== j), on = did.reduce(step, t.from), end = engine.observe(on).turn!.end.key;
+          // What it did in that turn without this one order, as far as it can still be done.
+          const did: ActionKey[] = [];
+          let on = t.from;
+          for (const key of t.keys.slice(0, -1).filter((_, at) => at !== j)) {
+            const x = engine.step(on, key);
+            if (x.ok) [on] = [x.state, did.push(key)];
+          }
+          const end = engine.observe(on).turn!.end.key;
           if (!isLost(step(on, end))) continue;
           const lost = kept(base, [...good.slice(0, i).flatMap((x) => x.keys), ...did, end]), { n, parts } = turnsOf(rules, rules.page!.from(lost))!.at(-1)!;
-          const saves = parts.length > 1 ? [] : everyChange(rules, parts[0]!, 0).filter((c) => sizeOf(c) <= 2 && lookAt(rules, parts[0]!, c.keys, 2).lives === 2);
+          const saves = parts.length > 1 ? [] : everyChange(rules, parts[0]!, 0).filter((c) => sizeOf(c) === 1 && lookAt(rules, parts[0]!, c.keys, 2).lives === 2);
           if (saves.length === 0 || saves.some((c) => c.now[0]?.key.startsWith(`order:${k.follower}:`) !== true)) continue;
           return { fight: lost, turn: n, follower: k.follower, name: followerName(game, fallOf(quiet(on.inner))!.followers.find((f) => f.id === k.follower)!) };
         }

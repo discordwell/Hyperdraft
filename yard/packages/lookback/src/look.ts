@@ -165,13 +165,13 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
     if (!before.has(other)) await from(other, FROM_START);
     if (share(before.get(other)!) >= share(start) / 2) worst = await judged(other);
   }
-  const turned = (turn: number): string => say.turned(turns[turn]!.n, before.get(turn)!, turn + 1 < turns.length ? (before.get(turn + 1) ?? null) : null);
-  if (worst.fault < FAULT) return tell({ lines: [turned(decides), say.luck(first.done), ...cost, ...under(decides)], end: "nothing" });
-  tell({ lines: [turned(worst.turn), ...under(worst.turn)], end: null });
+  if (worst.fault < FAULT) return tell({ lines: [say.turned(turns[decides]!.n, before.get(decides)!, before.get(decides + 1) ?? null), say.luck(first.done), ...cost, ...under(decides)], end: "nothing" });
+  const fault = say.fault(turns[worst.turn]!.n, before.get(worst.turn)!, worst.done);
+  tell({ lines: [fault, ...under(worst.turn)], end: null });
 
   // 3. That turn with one thing of it changed at a time.
   const found = await changed(worst.turn, worst.part);
-  if (found === null) return tell({ lines: [turned(worst.turn), say.none, ...cost, ...under(worst.turn)], end: "nothing" });
+  if (found === null) return tell({ lines: [fault, say.none, ...cost, ...under(worst.turn)], end: "nothing" });
   tell({ lines: [...found.lines, ...under(worst.turn)], end: "found", show: found.show });
 
   async function changed(at: number, partAt: number): Promise<{ readonly lines: readonly string[]; readonly show: Shown } | null> {
@@ -201,8 +201,8 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
       if (share(other) - share(was) < CLEAR) continue;
       const out = playedOut(r, turn, change);
       const comes = cameTo(leftOf(r, turn.after), leftOf(r, out.end), leftOf(r, startOf(turn)));
-      const [his, its] = say.ways(turn.n, change, comes);
-      return { lines: say.found(turn.n, change, comes, was, other), show: { state: startOf(turn), ways: [{ ...his, keys: keysOf(turn) }, { ...its, keys: out.keys }] } };
+      const stood = part.taken.at(-1)!.on, [his, its] = say.ways(turn.n, change, stood, comes);
+      return { lines: say.found(turn.n, change, stood, comes, was, other), show: { state: startOf(turn), ways: [{ ...his, keys: keysOf(turn) }, { ...its, keys: out.keys }] } };
     }
     return null;
   }
@@ -216,6 +216,7 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
     if (own!.lives > LAST.looks - LAST.lives) return [];
     const lives = all.map((change, i) => ({ change, look: looks[i]! })).filter((x) => x.look.lives >= LAST.lives);
     const best = lives.sort((a, b) => sizeOf(a.change) - sizeOf(b.change) || b.look.lives - a.look.lives || b.look.looks - a.look.looks)[0];
-    return best === undefined ? [] : [say.last(shortOf(r, turn.parts[part]!.start, did), best.change)];
+    const said = best === undefined ? null : say.last(shortOf(r, turn.parts[part]!.start, did), best.change);
+    return said === null ? [] : [said];
   }
 }
