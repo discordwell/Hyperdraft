@@ -28,7 +28,8 @@ import { artPaths, catalogFor, loadGame } from "../../../../tools/art/catalog.ts
 import { isSkip, skipAs } from "../../../../tools/art/jobs.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
-import { drawnAs } from "../../content/keys.ts";
+import { HIRED, drawnAs } from "../../content/keys.ts";
+import CAPS from "../rail/caps.json" with { type: "json" };
 import type { CardData } from "../../mechanics/types.ts";
 import { PAINTS, TRAIN } from "../../mechanics/types.ts";
 import { FINAL_DIR, readSizesFile, sizeFaults, sizesFile, webpSize } from "../../art/sizes.ts";
@@ -61,8 +62,8 @@ const ENEMIES = Object.keys(game.content.enemies);
 const CARDS = game.content.cards as Readonly<Record<string, { readonly name: string; readonly mech?: Readonly<Record<string, unknown>> }>>;
 /** The junk cards, which the train carries on a bare flatcar. */
 const JUNK: readonly string[] = ["cinder", "ear_tag", "boxcar"];
-/** The cards the train carries as a car (every card but the junk ones). */
-const CAR_KINDS = Object.keys(CARDS).filter((k) => (CARDS[k]!.mech?.[TRAIN] as CardData | undefined) !== undefined && !JUNK.includes(k));
+/** The cards the train carries as a car (every card but the junk ones, a hired foe's, which stands on the bare flatcar itself, hired.ts, and a bottle, which is never coupled). */
+const CAR_KINDS = Object.keys(CARDS).filter((k) => { const data = CARDS[k]!.mech?.[TRAIN] as CardData | undefined; return data !== undefined && data.bottle !== true && !JUNK.includes(k) && k !== HIRED; });
 
 /** The file a URL of the client's names, as vitest serves it: a file URL, or vite's `/@fs/` path. */
 function fileOf(url: string): string {
@@ -179,19 +180,26 @@ describe("the finals", () => {
   const placed = (name: string, url: string | null): boolean => (FINAL_NAMES.includes(name) ? isFinal(url, name) : ASKED.has(name));
 
   it("gives every card of the pack its picture, and every card the train carries its car at rest, and at work where that is painted", () => {
-    for (const kind of Object.keys(CARDS)) expect(placed(`card.${kind}`, art.picture(`card/${kind}`)), kind).toBe(true);
+    // A hired foe's card has the picture of the card that hired it.
+    expect(art.picture(`card/${HIRED}`)).toBe(art.picture("card/youre_hired"));
+    const own = Object.keys(CARDS).filter((k) => k !== HIRED);
+    for (const kind of own) expect(placed(`card.${kind}`, art.picture(`card/${kind}`)), kind).toBe(true);
     expect(CAR_KINDS.length).toBeGreaterThanOrEqual(39);
     for (const kind of CAR_KINDS) {
       expect(placed(`char.car_${kind}.idle`, art.figure(`car_${kind}`, "idle")), kind).toBe(true);
       if (FINAL_NAMES.includes(`char.car_${kind}.attack`)) expect(isFinal(art.figure(`car_${kind}`, "attack"), `char.car_${kind}.attack`), kind).toBe(true);
     }
-    const pictures = Object.keys(CARDS).flatMap((kind) => art.picture(`card/${kind}`) ?? []);
+    const pictures = own.flatMap((kind) => art.picture(`card/${kind}`) ?? []);
     expect(new Set(pictures).size).toBe(pictures.length);
   });
 
   it("draws a carriage not painted at work as it stands at rest, and one not painted at all as the bare carriage", () => {
     for (const kind of CAR_KINDS)
       if (!FINAL_NAMES.includes(`char.car_${kind}.attack`)) expect(art.figure(`car_${kind}`, "attack"), kind).toBe(art.figure(hasOwnCar(kind) ? `car_${kind}` : "car_empty", "idle"));
+  });
+
+  it("has a cap that fits every foe, for whoever You're Hired puts on the train", () => {
+    expect(Object.keys(game.content.enemies).map(drawnAs).filter((k) => !(k in CAPS))).toEqual([]);
   });
 
   it("gives every fitting of the pack its picture", () => {

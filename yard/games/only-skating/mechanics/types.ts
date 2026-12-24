@@ -709,6 +709,8 @@ export const LINE_EV = {
   crumpled: "crumpled",
   /** Her landing fits the room, and whoever was next in stays out (On the Nose); n: how many lots. */
   shut: "shut",
+  /** The golden hand makes tricks of hers better for good (High Five); n: how many. */
+  fixed: "fixed",
   /** Dead Hang held the closing-in hit; n: held now. */
   held: "held",
   /** What Dead Hang held landed on her; n: its size. */
@@ -726,6 +728,8 @@ export const LINE_EV = {
   skated: "skated",
   /** The spot's trick is done; n: its number; about.own: what it pays and what moves (`SpotDone`); about.foe: whom it is done to. What it pays at once follows it. */
   spotDone: "spotDone",
+  /** The spot's trick can't be done any more, and wasn't; n: its number. */
+  spotLost: "spotLost",
   /** The place did something by itself, or its thing moved on; n: the row's count now; about.own: what moves (`SpotMoved`); about.foe: whom it is done to. */
   spotMoved: "spotMoved",
   /** She told the crowd what she came for; n: the kind's place in `KINDS`. */

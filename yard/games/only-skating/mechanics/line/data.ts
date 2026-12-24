@@ -225,7 +225,7 @@ const asTricks = (fx: readonly Clause[]): readonly Clause[] => fx.map((c) => ({ 
 
 /** What a line card is in her hands (`uid` where it is one of her own): a plain card is a trick of the spot's kind under Locals Only, and one of that kind has more points; any trick has more under Heavy Wheels, and any card for each notch of its own (`more`). Its points are as they count on her board (`boards.ts`), all of it at the share it counts for in this line (`stale.ts`), and what it brings to the line with what the fight makes of that now (`brings.ts`). Its words and its icons both read it.
  */
-export function lineHeld(game: Game, printed: CardLine, tier: number, her: Her, uid?: number): { readonly d: CardLine; readonly more: number } {
+export function lineHeld(game: Game, printed: CardLine, tier: number, her: Her, uid?: number): { readonly d: CardLine; readonly more: number; readonly trick: boolean } {
   const { spot, relics } = her;
   const d = countedLine(game, spot !== null && isPlain(printed, tier) && relics.includes("locals_only") ? { ...printed, kind: spot, symbols: [{ [spot]: 1 }, { [spot]: 1 }] as const, ...(printed.fx === undefined ? {} : { fx: [asTricks(printed.fx[0]), asTricks(printed.fx[1])] as const }) } : printed);
   const notch = uid === undefined ? 0 : (her.notches[uid] ?? 0);
@@ -233,12 +233,14 @@ export function lineHeld(game: Game, printed: CardLine, tier: number, her: Her, 
   const now = uid === undefined ? undefined : her.brings?.[uid];
   // One that scores nothing now keeps its words: its stamp says that (client/fight.tsx `stampOf`).
   const over = now === undefined || now.times === 0 ? 1 : now.times;
-  const held = (more: number): { readonly d: CardLine; readonly more: number } => {
-    if (share === 1 && over === 1) return { d, more };
+  // One done so often that no symbol of it is left is a trick all the same, and its points are the line's (`cardop.ts` `join`).
+  const trick = !isPlain(d, tier);
+  const held = (more: number): ReturnType<typeof lineHeld> => {
+    if (share === 1 && over === 1) return { d, more, trick };
     const own = pointsAt(d, tier);
-    return { d: countsOver(wornLine(d, share), over, over), more: worn(own + more, share) * over - own };
+    return { d: countsOver(wornLine(d, share), over, over), more: worn(own + more, share) * over - own, trick };
   };
-  if (isPlain(d, tier)) return held(notch);
+  if (!trick) return held(notch);
   const local = spot !== null && d.kind === spot && relics.includes("locals_only") ? lineTuning(game).parts.localsPoints : 0;
   // Regression (2026-12-24): under Heavy Wheels a trick done for the third time said +1 in the hand and lay in the line for nothing.
   const more = local + (relics.includes("heavy_wheels") && now?.bare !== true ? heavyPoints(lineTuning(game), d.key, tier) : 0) + notch + (now?.adds ?? 0);

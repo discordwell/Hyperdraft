@@ -10,7 +10,9 @@ import { LACKS_NOTHING, LONGEST_MS } from "../src/app/whole.ts";
 import { forgetComing, hasLanded } from "../src/art/coming.ts";
 import { BrowserClock } from "../src/stage/clock.ts";
 import { createReplayer } from "../src/stage/timeline.ts";
+import { later } from "../src/app/later.ts";
 import { INERT_MS, Store } from "../src/app/store.ts";
+import { laterTheatre } from "../src/cinema/later.tsx";
 import { installAudio } from "../src/audio/install.ts";
 import { RecordingWorld } from "../node/audio-world.ts";
 import type { TinyShape } from "./fixture/engine.ts";
@@ -55,6 +57,8 @@ function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly spe
     dress: (t) => void dressed.push(t === null ? null : `${t.from} > ${t.to} ${t.ms}`),
   };
   const marks: boolean[] = [];
+  /** How far what the next page needs has come, 0 to 1, as the control he pressed is told while the page he leaves is alive; null where it is not. */
+  let far: (() => number) | null = null;
   /** What the page drawn lacks, and the page's time, which goes on by a picture of 16 ms at a time (app/whole.ts). */
   const line = { lacks: LACKS_NOTHING as Lacks, at: 0, next: [] as (() => void)[] };
   const pass = (ms: number): Promise<void> => {
@@ -66,7 +70,7 @@ function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly spe
   };
   /** What on the page was asked to move and has not begun. */
   const moves: Animation[] = [];
-  const atOnce = installTurns(store, clock, opts.none === true ? null : world, (on) => void marks.push(on), { now: () => line.at, next: (f) => void line.next.push(f), slow: () => opts.slow === true, makes: () => 0, lacks: () => () => line.lacks, moves: () => moves });
+  const atOnce = installTurns(store, clock, opts.none === true ? null : world, (on, done) => (marks.push(on), (far = done ?? null)), { now: () => line.at, next: (f) => void line.next.push(f), takes: (kb) => kb * 10, slow: () => opts.slow === true, makes: () => 0, lacks: () => () => line.lacks, moves: () => moves });
   const drawn: string[] = [];
   const draw = () => {
     const s = standing(store.game.views, store.page.getSnapshot());
@@ -74,7 +78,7 @@ function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly spe
   };
   if (opts.alone !== true) store.page.subscribe(draw);
   const on = (): string => ((s) => s.over ?? s.page)(standing(store.game.views, store.page.getSnapshot()));
-  return { store, atOnce, clock, marks, moves, begun, dressed, late, drawn, held, line, pass, on, change: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), settled()), seen: () => (begun.at(-1)!.drawn(), settled()), picture: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), begun.at(-1)!.drawn(), settled()), gone: (failed?: boolean) => (begun.at(-1)!.gone(failed), settled()) };
+  return { store, atOnce, clock, marks, far: () => (far === null ? null : Math.round(far() * 100)), moves, begun, dressed, late, drawn, held, line, pass, on, change: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), settled()), seen: () => (begun.at(-1)!.drawn(), settled()), picture: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), begun.at(-1)!.drawn(), settled()), gone: (failed?: boolean) => (begun.at(-1)!.gone(failed), settled()) };
 }
 
 describe("a turn of the page", () => {
@@ -444,6 +448,24 @@ describe("the page that stood before the script", () => {
     expect([t.store.turning, t.clock.stands]).toEqual([null, 0]);
   });
 
+  // Regression (the makers of one game, 2026-12-24): it holds its button down itself, and began the run a picture later.
+  it("stands for a run that begins a few pictures after the press, and goes where none does", async () => {
+    for (const begins of [true, false]) {
+      const t = turning({}, { alone: true }), { told, over } = stood();
+      t.atOnce.first(() => {
+        t.store.page.subscribe(() => {});
+        t.store.passing = true;
+        t.store.stay((then) => void t.line.next.push(then));
+      }, over);
+      await t.pass(32);
+      expect([t.store.waits, told.includes("whole")]).toEqual([true, false]);
+      t.line.lacks = { files: ["assets/road.webp"], made: false };
+      if (begins) t.store.newRun("regular", { seed: 1, mode: "fixture", intro: false });
+      await t.pass(300);
+      expect([t.store.waits, told.includes("whole")]).toEqual(begins ? [true, false] : [false, true]);
+    }
+  });
+
   it("goes at once where he stays on the title: a question asked in his button's place", async () => {
     const t = turning({}, { alone: true }), { told, over } = stood();
     t.line.lacks = { files: ["assets/title.webp"], made: false };
@@ -596,6 +618,72 @@ describe("what the page he goes to cannot be drawn without", () => {
     await settled();
     // No page has given way to another: the story draws how its own screens change.
     expect([screen(), t.store.waits, t.begun.length]).toEqual([1, false, 1]);
+  });
+});
+
+// Regression (the owner's line, 2026-12-24): a story left before the fight's stage was here gave way to a page that said the
+// fight was loading, and for as long as that took nothing on the glass said how far it was.
+describe("a fight whose stage is on its way", () => {
+  /** A game whose stage is a part of the script that comes by hand, on its new-run page with a run about to begin in a fight. */
+  function staged(game: Partial<GameClient<TinyShape>> = {}) {
+    const stage = owed();
+    const part = later(() => stage.promise.then(() => ({ Theatre: () => null })), []);
+    const t = turning({ stage: { ...tiny.stage, drawsFlat: true, renderer: laterTheatre(part, (m) => m.Theatre) }, ...game });
+    t.store.stagePart = part;
+    return { ...t, begins: () => t.store.newRun("regular", { seed: 1 }), come: (lost = false) => (lost ? stage.fail() : stage.keep(), settled()) };
+  }
+  const stands = (t: ReturnType<typeof staged>) => [t.on(), t.store.turning, t.store.waits, t.begun.length];
+
+  it("keeps the page he leaves alive however long that takes, and tells the control he pressed how far it is", async () => {
+    const t = staged();
+    t.begins();
+    expect([stands(t), t.marks, t.far()]).toEqual([["title", "goes", true, 0], [true], 0]);
+    await t.pass(1750);
+    expect(t.far()).toBe(50);
+    await t.pass(LONGEST_MS * 3);
+    // Never all of it before it is here.
+    expect([stands(t), t.late.length, t.far()]).toEqual([["title", "goes", true, 0], 0, 97]);
+    await t.come();
+    expect([stands(t), t.marks, t.far()]).toEqual([["title", "goes", false, 1], [true, false], null]);
+    // Its pictures could not be asked for before it could be drawn: they have their five seconds from here on.
+    t.line.lacks = { files: ["foe.webp"], made: false };
+    await t.change();
+    const whole = t.begun[0]!.whole()!;
+    let over = false;
+    void whole.then(() => (over = true));
+    await t.pass(LONGEST_MS - 100);
+    expect([t.on(), over]).toEqual(["fight", false]);
+    await t.pass(200);
+    expect(over).toBe(true);
+  });
+
+  it("comes with what the game says it needs, whichever is here last, and without a stage that is given up on", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const picture = owed();
+    const t = staged({ needs: () => picture.promise });
+    t.begins();
+    await t.come(true);
+    expect(stands(t)).toEqual(["title", "goes", true, 0]);
+    picture.keep();
+    await settled();
+    expect(stands(t)).toEqual(["title", "goes", false, 1]);
+    vi.restoreAllMocks();
+  });
+
+  it("is waited for by no page that has something to show without it: a story over the fight, or another page", async () => {
+    const t = staged({ words: { ...tiny.words, intro: { who: "the courier", doing: "carrying the letter", lines: ["You are the courier."] } } });
+    t.store.openNewRun();
+    await t.picture();
+    await t.gone();
+    t.begins();
+    expect(stands(t)).toEqual(["newRun", "goes", false, 2]);
+    await t.picture();
+    await t.gone();
+    expect(t.on()).toBe("intro");
+    t.store.closeIntro();
+    expect(stands(t)).toEqual(["intro", "goes", true, 2]);
+    await t.come();
+    expect(stands(t)).toEqual(["intro", "goes", false, 3]);
   });
 });
 

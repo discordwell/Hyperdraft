@@ -27,7 +27,7 @@ const stuff = () => new T.ShaderMaterial({ toneMapped: false, uniforms: { uSun: 
 
 let told = '', shapes = [], cells = new Map(), doomed = new Set(), clock = 0, still = false, last = -99, stale = true, drifts = { on: false, until: -99, from: '' }, way = null, whose = new Map(), craft = new Map(), scene = null // way: which way all of it goes, [x, z] of length 1; whose: the cells where a flight lies, { kind, mine }; craft: the shapes those are drawn with
 const M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), Q1 = new T.Quaternion(), E = new T.Euler(), S = new T.Vector3(), AX = new T.Vector3()
-const name = ([x, z]) => `${Math.round(x)},${Math.round(z)}`
+const HELD = 'held', name = ([x, z]) => `${Math.round(x)},${Math.round(z)}`
 export function begin(space, { calm = false } = {}) {
   scene = space.scene; craft = new Map(); still = calm; clear(); const m = stuff()
   shapes = [5, 12, 31].map((s) => { const o = new T.InstancedMesh(rock(s, { long: 1.15, high: 1, wide: 0.95 }), m, MOST); o.tone = new T.InstancedBufferAttribute(new Float32Array(MOST), 1); o.geometry.setAttribute('aT', o.tone); o.instanceMatrix.setUsage(T.DynamicDrawUsage); o.count = 0; o.frustumCulled = false; return o }); space.scene.add(...shapes)
@@ -50,8 +50,8 @@ export function stand(pts, left, goes) {
   if (drifts.from && drifts.from === pts.map(name).join()) return // it has moved on since, and the page still tells where it lay when the turn ended
   drifts.from = ''; told = pts.map(name).join()
   const all = new Set(pts.map(name)), stay = new Set((left ?? pts).map(name)); doomed = new Set([...all].filter((k) => !stay.has(k)))
-  for (const [k, c] of cells) if (!all.has(k) && !(stay.has(k) && c.hit === null) /* it has come to lie there in this turn */) { if (drifts.on && c.hit === null) { cells.delete(k); stale = true } else if (c.hit === null) shatter(c, null) } else if (c.hit !== null && clock - c.hit > 0.2 && !doomed.has(k)) { cells.delete(k); stale = true } // it stands after all: an order was taken back
-  for (const p of pts) if (!cells.has(name(p))) { cells.set(name(p), heap(p)); stale = true }
+  const load = cells.get(HELD); for (const [k, c] of cells) if (c !== load && !all.has(k) && !(stay.has(k) && c.hit === null) /* it has come to lie there in this turn */) { if (drifts.on && c.hit === null) { cells.delete(k); stale = true } else if (c.hit === null) shatter(c, null) } else if (c.hit !== null && clock - c.hit > 0.2 && !doomed.has(k)) { cells.delete(k); stale = true } // it stands after all: an order was taken back
+  let sets = !!load; for (const p of pts) if (!cells.has(name(p))) { if (sets) { sets = false; continue } /* that is where the one in the arms of a Hauler lies, or comes to lie */ cells.set(name(p), heap(p)); stale = true }
 }
 /** one block bursts; dx, dz: which way it is thrown */
 const burst = (s, t0, dx, dz, far) => { s.hit = { t0, dx, dz, far }; last = Math.max(last, t0); stale = true }
@@ -60,6 +60,13 @@ function shatter(c, from, late = 0) {
   if (still) { cells.delete(name(c.at)); stale = true; return } c.hit = clock + late
   for (const s of c.list) if (!s.hit) { const [fx, fz] = from ?? c.at, d = Math.hypot(s.x - fx, s.z - fz) || 1; burst(s, clock + late + 0.12 * s.seed, (s.x - fx) / d, (s.z - fz) / d, 30 + 40 * s.seed) } sound('chain')
 }
+/** A Hauler has the block that lies here (hauler.js): it is no block of the board until it is set down, and the place it is to come to is no new one. What is given back moves it, and sets it down. null: none lies there */
+export function held(pt) {
+  const was = name(pt), c = cells.get(was); if (!c || c.hit !== null) return null; cells.delete(was); cells.set(HELD, c); c.held = true; stale = true
+  return { put(x, z) { const dx = x - c.at[0], dz = z - c.at[1]; if (!dx && !dz) return; c.at = [x, z]; for (const s of c.list) { s.x += dx; s.z += dz } stale = true }, done() { if (cells.get(HELD) !== c) return; cells.delete(HELD); c.held = false; cells.set(name(c.at), c); stale = true } }
+}
+/** Nobody has it any more: whoever sets the board says where it lies. */
+export const free = () => { if (cells.delete(HELD)) stale = true }
 /** The block that lies one space on from here, this way: its middle, or null */
 export const next = ([x, z], [ux, uz]) => { for (const c of cells.values()) if (c.hit === null && Math.hypot(c.at[0] - x - ux * 50, c.at[1] - z - uz * 50) < 12) return c.at; return null }
 /** A torpedo ends in this one: it goes to pieces the way the torpedo went, and the way is open to see. (The lead, 2026-12-23.) */
@@ -109,7 +116,7 @@ function drawn(c, s, light, put) {
 }
 const ASIDE = 28 // so far from the middle the blocks lie when somebody is among them
 /** Somebody small comes into this cell: the blocks move apart, lie lower and close again behind it. A flight that waited there was not to be seen at all: only its arrow came out of the rock. (Act 1 by hand, 2026-12-23.) */
-function parts(small) { for (const c of cells.values()) { if (c.hit !== null) continue; let o = 0; for (const p of small) o = Math.max(o, 1 - smooth(18, 48, Math.hypot(p.position.x - c.at[0], p.position.z - c.at[1]))); if (Math.abs(o - (c.open ?? 0)) > 0.002) { c.open = o < 0.002 ? 0 : o; stale = true } } }
+function parts(small) { for (const c of cells.values()) { if (c.hit !== null || c.held) continue; let o = 0; for (const p of small) o = Math.max(o, 1 - smooth(18, 48, Math.hypot(p.position.x - c.at[0], p.position.z - c.at[1]))); if (Math.abs(o - (c.open ?? 0)) > 0.002) { c.open = o < 0.002 ? 0 : o; stale = true } } }
 const aside = (c, s) => { const o = c.open; if (!o) return; const x = s.x - c.at[0], z = s.z - c.at[1], d = Math.hypot(x, z) || 1, k = o * Math.max(0, ASIDE / d - 1); P.x += x * k; P.z += z * k; P.y -= 7 * o; S.multiplyScalar(1 - 0.4 * o) }
 /** ships: the great ships that are there; small: everybody else who is no torpedo */
 export function frame(seconds, { she, ships = she ? [she] : [], small = [], light = null }) {

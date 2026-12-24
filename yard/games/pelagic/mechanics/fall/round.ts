@@ -23,7 +23,6 @@ import { ordersTaken } from "./payload.ts";
 import { ENDED, atOnce, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { gulp } from "./verbs/food.ts";
-import { LAST_BLOW } from "./verbs/index.ts";
 import { sting } from "./verbs/mark.ts";
 
 /** The followers with an order of these kinds that still stand, in the order they were given it. */
@@ -107,7 +106,6 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
       // One of which nothing lands is told all the same: her fish went, and what stopped it is to be seen.
       if (lost === 0 && es.enc.outcome === null) tell(es, s, FALL_EV.strike, 0, kin === null ? own : { ...own, past: true });
       took = lost;
-      if (lost > 0 && es.enc.outcome !== null) s.flags[LAST_BLOW] = f.id;
       if (lost > 0) heard.push({ what: "hurts", n: lost, ...own, ...(kin === null ? {} : { blocked: true }) });
     }
     blowHeard(es, s, heard);

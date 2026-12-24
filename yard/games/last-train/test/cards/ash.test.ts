@@ -51,6 +51,10 @@ describe("the Ash cards", () => {
     },
     slingshot: { says: "Play: Put # Cinders in your hand. This turn you can play Cinders for free. Each deals # damage. Couple: You can play Cinders for free. Each deals # damage.", grows: [SCALE_COUNTS.cinders] },
     ashes_to_ashes: { says: "Play: Put # Cinders in your hand, then burn all you have, each for # damage to every foe. Couple: Whenever a Cinder burns, deal # damage to every foe.", grows: [SCALE_COUNTS.cinders] },
+    dead_ringers: {
+      says: "Play: Couple # new Cinders behind your back carriage. Each does once what that carriage does. Couple: Each dead carriage does what the carriage ahead of it does.",
+      plus: "Play: Couple # new Cinders behind your back carriage. Each does once what that carriage does. Couple: Each dead carriage does what the carriage ahead of it does, as if upgraded.",
+    },
     till_the_cows_come_home: { says: "Play: Spend all your energy. Highball once, plus once for each energy spent. Couple: Your Highballs activate your train twice, not once.", plus: "Play: Spend all your energy. Highball once, plus once for each energy spent. Couple: Your Highballs activate your train three times, not once.", grows: [SCALE_COUNTS.energy] },
   });
 

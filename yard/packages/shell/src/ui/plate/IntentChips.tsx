@@ -33,8 +33,10 @@ const chipAttrs = (c: IntentChip) => ({ "data-chip-glyph": c.glyph, "data-chip-n
 
 /** How faint a chip is drawn that nothing comes of (`IntentChip.idle`). */
 const IDLE: CSSProperties = { opacity: 0.45 };
-/** Hits that are counted up as you play (`per`), while there are none; and those that will miss. */
+/** Hits that are counted up as you play (`per`), while there are none. */
 const UNCOUNTED: CSSProperties = { opacity: 0.62 };
+/** What will not come (`misses`): gray under the line through it. */
+const MISSES: CSSProperties = { opacity: 0.62, filter: "grayscale(1)" };
 
 /** A chip whose count has come to what it counts up to (`IntentChip.of`). */
 const reached = (c: IntentChip): boolean => c.n !== null && c.of !== undefined && c.n >= c.of;
@@ -77,7 +79,7 @@ export function IntentChipView(props: { readonly chip: IntentChip; readonly u: n
   const title = useGlyphTitle(c.glyph);
   const tip = useTip({ title, line: c.tip }, c.page === undefined ? {} : { page: c.page });
   return (
-    <ChipFace glyph={c.glyph} u={props.u} dashed={c.later === true} struck={c.misses === true} label={chipSaid(c, title)} attrs={{ ...tip, ...chipAttrs(c) }} {...(reached(c) ? { face: LIT } : {})} {...(c.idle === true || c.misses === true ? { style: c.idle === true ? IDLE : UNCOUNTED } : c.per !== undefined && c.times === 0 ? { style: UNCOUNTED } : {})}>
+    <ChipFace glyph={c.glyph} u={props.u} dashed={c.later === true} struck={c.misses === true} label={chipSaid(c, title)} attrs={{ ...tip, ...chipAttrs(c) }} {...(reached(c) ? { face: LIT } : {})} {...(c.idle === true || c.misses === true ? { style: c.idle === true ? IDLE : MISSES } : c.per !== undefined && c.times === 0 ? { style: UNCOUNTED } : {})}>
       <ChipNumber chip={c} u={props.u} />
       {c.ends !== undefined && <Glyph name={c.ends} size={Math.max(12, 20 * props.u)} />}
     </ChipFace>
@@ -92,7 +94,7 @@ function JoinedChip(props: { readonly chip: IntentChip; readonly u: number; read
   const c = props.chip;
   const title = useGlyphTitle(c.glyph), namePx = useNamePx();
   return (
-    <span {...chipAttrs(c)} role="img" aria-label={chipSaid(c, title)} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", ...(c.idle === true ? IDLE : c.misses === true ? UNCOUNTED : {}) }}>
+    <span {...chipAttrs(c)} role="img" aria-label={chipSaid(c, title)} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", ...(c.idle === true ? IDLE : c.misses === true ? MISSES : {}) }}>
       <span style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 2 * props.u, ...(reached(c) ? { ...LIT, borderRadius: 4 * props.u, padding: `0 ${3 * props.u}px` } : {}) }}>
         <Glyph name={c.glyph} size={Math.max(12, 20 * props.u)} />
         <ChipNumber chip={c} u={props.u} />

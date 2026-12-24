@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Bone, Object3D } from "three";
-import { Group, Quaternion, Texture, TextureLoader, Vector3 } from "three";
+import { Box3, Group, Quaternion, Texture, TextureLoader, Vector3 } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it, vi } from "vitest";
@@ -36,6 +36,7 @@ import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { DRAWN_SHARE, FEET_DROP } from "../shape.tsx";
 import type { LayoutOf } from "../shape.tsx";
 import { OVER_HEAD, phoneLayoutOf } from "../phone/table.ts";
+import { BOOT } from "../skin/below/names.ts";
 import { BOSS_GOES } from "../skin/plays.ts";
 import { groundOf, layoutOf, placeIn, weightOf } from "../table.tsx";
 
@@ -717,13 +718,36 @@ describe("the bodies out of files", () => {
           return { cast, goesOn: (told: Partial<Told>): void => { cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }); settle(cast.root); } };
         };
         const at = (cast: Cast, name: string): Vector3 => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3()), turn = (cast: Cast, name: string): Quaternion => cast.root.getObjectByName(name)!.getWorldQuaternion(new Quaternion());
+        /** How many corners of what he carries are inside his planks, a hand's breadth in: they are nearly a box in their own joint's axes (the captain's great bell is a few corners inside it as he only stands; the shaft was nearly six hundred). */
+        const inPlanks = (cast: Cast): number => {
+          const back = cast.root.getObjectByName("body")!.matrixWorld.clone().invert(), planks = new Box3(), all = meshesOf(cast.root), p = new Vector3();
+          const each = (which: (name: string) => boolean, does: () => void): void => { for (const m of all) for (let i = 0; i < m.geometry.getAttribute("position").count; i++) if (which(holderOf(m, i))) { cornerOf(m, i, p).applyMatrix4(back); does(); } };
+          each((n) => n === "body", () => planks.expandByPoint(p));
+          planks.expandByScalar(-0.03);
+          let n = 0;
+          each((n) => n === "weapon", () => { if (planks.containsPoint(p)) n++; });
+          return n;
+        };
+        /** How many corners of what he carries are where his head or what is on it is, to a fiftieth of his height. */
+        const onCrown = (cast: Cast): number => {
+          const all = meshesOf(cast.root), p = new Vector3(), at = (which: RegExp): readonly string[] => all.flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => i).filter((i) => which.test(holderOf(m, i))).map((i) => cornerOf(m, i, p).toArray().map((x) => Math.round(x * 50)).join()));
+          const head = new Set(at(/^(crown|hang-ring|face)/));
+          return at(/^weapon$/).filter((x) => head.has(x)).length;
+        };
         /** The middle of the two bells his hammer is made of, by their clappers. */
         const bells = (cast: Cast): Vector3 => at(cast, "hang-clap1").add(at(cast, "hang-clap-1")).multiplyScalar(0.5);
         const { cast, goesOn } = stood(), before = [undefined, "club", "wall", "turn"].map((ready) => {
           for (let i = 0; i < 40; i++) goesOn(ready === undefined ? {} : { ready });
+          // Regression (seen 2026-12-24): as he waited with his hammer up, its shaft went in at his planks and came out between his legs.
+          expect(inPlanks(cast), `${foe} has it before him, ${ready}, ${runs}`).toBeLessThan(60);
           return [bells(cast), at(cast, "fist1"), at(cast, "crown")];
         });
         for (const [i, a] of before.entries()) for (const b of before.slice(i + 1)) expect(Math.max(...a.map((p, k) => p.distanceTo(b[k]!))), `${foe}, ${runs}`).toBeGreaterThan(0.12);
+        // Regression (filmed 2026-12-24): as the captain kicked, the ring on his head stood in the mouth of his hammer's bell.
+        for (const k of [0.3, 0.6, 1]) {
+          goesOn({ swing: { at: k, left: 1, by: "blow", with: BOOT, held: 0, went: 0, gone: 0 } });
+          expect(onCrown(cast), `${foe}'s hammer is clear of his head as he kicks, ${k}, ${runs}`).toBe(0);
+        }
         const strikes1 = stood();
         for (const k of [0.2, 0.4, 0.6, 0.8, 1]) strikes1.goesOn({ swing: { at: k, left: 1, by: "blow", with: "club", held: 0, went: 0, gone: 0 } });
         expect(at(strikes1.cast, "fist-1").x - bells(strikes1.cast).x, `${foe} strikes with the bells, ${runs}`).toBeGreaterThan(0.4);

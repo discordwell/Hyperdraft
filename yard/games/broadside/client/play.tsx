@@ -70,6 +70,8 @@ export function Game(props: ViewProps<Shape>) {
   const frame = useRef<HTMLIFrameElement>(null);
   /** The run the page has been given last. */
   const seen = useRef<Run | null>(null);
+  /** Somebody has pressed something, and the page was not there yet to hear it. */
+  const early = useRef(false);
   /** The page is asking for a step or an undo of its own just now. */
   const own = useRef(false);
 
@@ -137,9 +139,21 @@ export function Game(props: ViewProps<Shape>) {
       doc.write(HTML);
       doc.close();
       win.host = { ...host, steel: steelUrl };
-      const script = doc.createElement("script");
-      script.src = pageUrl;
-      doc.body.append(script);
+      const bring = (url: URL): void => {
+        const script = doc.createElement("script");
+        script.src = url.href;
+        // Whoever pressed before its script was there is heard as well: that press does not come again.
+        script.addEventListener("load", () => {
+          if (early.current || navigator.userActivation?.hasBeenActive) pageNow()?.wakes();
+        });
+        // The game's files may lie at another address than the page. Where that one does not give it, it comes from beside the page.
+        if (url.origin !== location.origin) {
+          script.crossOrigin = "anonymous";
+          script.addEventListener("error", () => bring(new URL(`./assets/${url.pathname.split("/").pop()}`, document.baseURI)));
+        }
+        doc.body.append(script);
+      };
+      bring(new URL(pageUrl, document.baseURI));
       setPage(win);
     });
     return () => {
@@ -163,6 +177,7 @@ export function Game(props: ViewProps<Shape>) {
   // Every press beside the page is heard as one in it (play/grid/board/table.js).
   useEffect(() => {
     const heard = (e: MouseEvent): void => {
+      if (pageNow() === null) early.current = true;
       if ((e.target as Element).closest?.("button, a, input")) pageNow()?.pressed();
       else pageNow()?.wakes();
     };
@@ -186,7 +201,8 @@ export function Game(props: ViewProps<Shape>) {
     <>
       <style>{CSS}</style>
       {visit > 0 && <iframe key={visit} ref={frame} title={store.game.words.title} data-region={front ? undefined : "play"} aria-hidden={front} tabIndex={front ? -1 : undefined} style={whole(box)} />}
-      <div className={`sa-picture${stands ? " sa-gone" : ""}`} aria-hidden="true" style={{ ...filled(box), backgroundImage: `url("${picture}")` }}>{!front && <i className="sa-comes" />}</div>
+      {/* The run's page says that it is bare until the window has drawn: the title stays, and the button pressed on it fills (docs/yard/shell/turns.md, "A page comes whole"). */}
+      <div className={`sa-picture${stands ? " sa-gone" : ""}`} aria-hidden="true" data-loading-page={front || stands ? undefined : "bare"} style={{ ...filled(box), backgroundImage: `url("${picture}")` }}>{!front && <i className="sa-comes" />}</div>
       {front && <Title {...props} />}
     </>
   );
