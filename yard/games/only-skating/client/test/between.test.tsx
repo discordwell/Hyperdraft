@@ -15,6 +15,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import client from "../index.tsx";
 import { route } from "../laid.tsx";
+import { SceneOver } from "../over.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
 import type { Shape } from "../shape.tsx";
 import { DESK_PAGES } from "../views.tsx";
@@ -28,14 +29,14 @@ const boxOf = (form: Form, w: number, h: number) => {
 const BOX = { desk: boxOf("desk", 1728, 934), phone: boxOf("phone", 844, 390) } as const;
 const frame = (id: string): GameState => client.frames.scripted().find((f) => f.id === id)!.save as GameState;
 
-/** The page a saved state stands on, as an element, and the store behind it. */
-function stands(id: string, form: Form) {
+/** The page a saved state stands on, as an element, and the store behind it; `over`, what stands over that page. */
+function stands(id: string, form: Form, over?: ComponentType<ViewProps<Shape>>) {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(frame(id) as Shape["state"]);
   store.settleNow();
   const model = store.getSnapshot().model, to = route(model), view = (to.view === "service" ? to.service : to.view) as keyof typeof DESK_PAGES, box = BOX[form];
-  const Page = (form === "phone" ? PHONE_PAGES : DESK_PAGES)[view] as ComponentType<ViewProps<Shape>>;
+  const Page = over ?? ((form === "phone" ? PHONE_PAGES : DESK_PAGES)[view] as ComponentType<ViewProps<Shape>>);
   const at = createElement(Page, { box, model, send: (msg) => store.send(msg) });
   return { store, node: createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, at)) };
 }
@@ -92,4 +93,20 @@ describe("what is given for nothing", () => {
         expect(hers().length).toBe(had.length + 1);
         expect(last).toContain(hers().find((c) => !had.includes(c)) ?? "a new one");
       });
+});
+
+describe("a picture of the story", () => {
+  // The owner's look, 2026-12-24: under CONTINUE the page behind it showed a second way on, faded.
+  for (const form of ["desk", "phone"] as const)
+    it(`has what is said in it whole, and one way on, the page's tail (${form})`, async () => {
+      const { store, node } = stands("scene-a1-home", form, SceneOver), said = store.getSnapshot().model.obs!.run.map!.scenes![0]!.panels[0]!.lines.map((l) => l.says);
+      const html = renderToStaticMarkup(node);
+      expect(html.slice(html.indexOf('data-region="tail"'))).toContain('data-control="scene-continue"');
+      const on = await mounted(node), at = store.getSnapshot().model.scene;
+      for (const line of said) expect(on.says()).toContain(line);
+      expect(on.of("button")).toHaveLength(1);
+      await on.point("data-control", "scene-continue");
+      await on.click();
+      expect(store.getSnapshot().model.scene).toBe(at + 1);
+    });
 });

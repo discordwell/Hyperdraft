@@ -75,14 +75,14 @@ export function KerbSign(props: { readonly of: keyof typeof DRAWN; readonly w: n
   if (url === null) return "glyph" in drawn ? <Glyph name={drawn.glyph} size={px} /> : <span aria-hidden="true" style={{ width: props.w, fontSize: px, lineHeight: 1, textAlign: "center" }}>{drawn.letter}</span>;
   return <img src={url} alt="" draggable={false} data-kerb-sign={props.of} style={{ display: "block", flex: "none", width: props.w, height: props.h, objectFit: "contain", ...props.style }} />;
 }
-/** What a thing costs: nuts as they are painted on her kerb, and the number, `f` px of its page's unit high; before it what it would have been where the half is off. */
-export function Nuts(props: { readonly n: number; readonly full?: number | undefined; readonly f?: number }) {
+/** Coin, what a thing costs or (`paid`) what she is given: nuts as they are painted on her kerb, and the number, `f` px of its page's unit high; before it what it would have been where the half is off. */
+export function Nuts(props: { readonly n: number; readonly full?: number | undefined; readonly f?: number; readonly paid?: boolean }) {
   const { n, full, f = 30 } = props, px = f * (22 / 30);
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: u(f * 0.2), fontFamily: "var(--font-display)", fontSize: u(f), lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-bone)" }}>
       <KerbSign of="nuts" w={px} h={px} style={{ width: u(px), height: u(px) }} />
       {full !== undefined && <s data-price-was={full} style={{ opacity: 0.6 }}>{full}</s>}
-      <span>{n}</span>
+      <span>{props.paid === true ? `+${n}` : n}</span>
     </span>
   );
 }

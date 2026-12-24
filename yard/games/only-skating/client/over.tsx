@@ -103,7 +103,7 @@ export function SceneOver(props: Props) {
   };
   return (
     <div data-region="scene-over" onClick={(e) => inWindow(e.target) && onGo()} style={{ position: "absolute", inset: 0 }}>
-      <StoryPage box={props.box} picture={picture} n={n} level={levelOf(m.shell.settings.motion)} region="scene-picture" kerb={pageObs(m)?.screen.view === "fight"}>
+      <StoryPage box={props.box} picture={picture} n={n} level={levelOf(m.shell.settings.motion)} region="scene-picture" kerb={pageObs(m)?.screen.view === "encounter"}>
         <Tail over={<StoryDots n={n} of={pictures.length} />}>
           <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: n < pictures.length - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), onGo())}>
             <OnTail word="Continue" />
