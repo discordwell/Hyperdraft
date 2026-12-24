@@ -1,10 +1,11 @@
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
-import { light as shines, twitch } from "../moves.ts";
+import { light as shines, seldom, slides } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { ball, disc, dusk, placed } from "./strokes.ts";
 
-// The prize cupboard, and Lost Property (2026-12-23): shelves to the ceiling with what nobody came back for, forty left
-// shoes among it, and one deep shelf kept clear and lit for a cup for second place. One of the shoes hops.
+// The Prize Cupboard, and Lost Property (2026-12-24, asked for so): shelves to the ceiling with what nobody came back for,
+// umbrellas and odd gloves most of all, and one deep shelf kept clear and lit for a cup for second place. Beside it a box
+// slides along its shelf, with nobody at it.
 
 const { deep, light, signal } = ROOM_INKS.cupboard;
 
@@ -12,33 +13,37 @@ const { deep, light, signal } = ROOM_INKS.cupboard;
 const CUP = { x: -735, y: 96, w: 350, h: 366 } as const;
 const HOLE = 175, BOARDS = [104, 281, 462, 700] as const, FIRST = -1960;
 const COLORS = ["#e2553d", "#f2b338", "#3fa38c", "#4f7fd9", "#efe6d0", "#8a5bc4", "#d98236", "#6fae4a", "#38415f", "#b13b50"] as const;
-/** The shoe that hops, on the board of the cup's shelf's right-hand neighbour. */
-const HOPS = { x: -290, y: 281 } as const;
+/** The box that slides: the stretch of shelf it has to itself, right of the cup, and where on it it lies. */
+const SLIDES = { x0: CUP.x + CUP.w, x1: CUP.x + CUP.w + 2 * HOLE, y: 281, at: -296, far: 168, w: 136, h: 104 } as const;
 
-/** A left shoe standing on `x`, `y`, its toe to the left: low, a boot, or with a heel. */
-function shoe(b: Brush, x: number, y: number, s: number, color: string, kind: number): void {
-  const dark = "#1a1224";
-  if (kind === 1) {
-    b.form(color, "M-46 -8C-50 -26 -34 -34 -12 -38C-4 -52 -6 -84 -4 -96H36C34 -60 40 -30 38 -8Z", x, y, s);
-    b.form("#ffffff30", "M-40 -14C-42 -26 -30 -30 -10 -34C0 -48 -2 -76 0 -92H8C6 -60 6 -40 -4 -30C-18 -24 -34 -26 -40 -14Z", x, y, s);
-    b.form(dark, "M-50 -10H42V0H18L14 -5H-46Z", x, y, s);
-  } else if (kind === 2) {
-    b.form(color, "M-50 -4C-46 -16 -28 -16 -10 -28C4 -38 14 -52 36 -54C44 -46 40 -30 38 -24C20 -26 6 -12 -10 -4Z", x, y, s);
-    b.form(dark, "M30 -28H40L36 0H31Z", x, y, s);
-  } else {
-    b.form(color, "M-48 -8C-52 -24 -36 -30 -16 -34C-4 -38 2 -48 10 -54L38 -50C42 -34 42 -18 40 -8Z", x, y, s);
-    b.form("#ffffff38", "M-43 -14C-44 -24 -32 -27 -14 -30L-8 -26C-20 -20 -36 -22 -43 -14Z", x, y, s);
-    b.form("#f6efdf", "M-51 -10H42V0H-48C-52 -2 -53 -6 -51 -10Z", x, y, s);
-    for (const [lx, ly] of [[-8, -35], [0, -41], [7, -48]] as const) b.stroke("#fff8e8", 4 * s, [x + (lx - 5) * s, y + (ly - 2) * s], [x + (lx + 9) * s, y + (ly + 7) * s]);
-  }
+/** One glove, about its wrist, its fingers down: it hangs from a peg. */
+function glove(b: Brush, x: number, y: number, s: number, side: 1 | -1, color: string): void {
+  const m = (d: string): string => (side > 0 ? d : d.replace(/(-?\d+) (-?\d+)/g, (_, u: string, v: string) => `${-Number(u)} ${v}`));
+  const hand = m("M-22 10L-24 38C-38 46 -50 56 -46 68C-40 76 -28 66 -23 60L-23 96C-22 108 -9 108 -9 96L-8 74L-6 74L-6 106C-5 118 8 118 8 106L8 74L10 74L10 100C11 111 23 111 23 100L23 70L25 70L25 86C26 96 37 96 37 86L36 38C36 26 28 16 24 10Z");
+  b.form("#0d0a1c80", hand, x + 6 * s, y + 5 * s, s);
+  b.form(color, hand, x, y, s);
+  b.form("#ffffff2c", m("M-18 14L-20 40C-30 48 -40 56 -42 64C-34 62 -26 54 -18 52L-16 92L-12 92L-12 14Z"), x, y, s);
+  b.round(x - 25 * s, y - 14 * s, 52 * s, 27 * s, 6 * s, color);
+  for (let k = 0; k < 5; k++) b.rect(x + (-20 + k * 10) * s, y - 12 * s, 3 * s, 23 * s, "#0d0a1c50");
+  b.round(x - 5 * s, y - 30 * s, 10 * s, 26 * s, 3 * s, "#d9a45a");
+}
+/** An umbrella, shut, leaning: its foot at `x`, `y`. */
+function umbrella(b: Brush, pen: Pen, x: number, y: number, lean: number, long: number, color: string): void {
+  placed(pen, x, y, lean, 1, () => {
+    b.stroke("#c9cfe0", 5, [0, 0], [0, -14]);
+    b.form(b.across(-13, 13, color, color, "#1a1224"), `M-2 -10L-13 ${-long + 18}L0 ${-long}L13 ${-long + 18}L2 -10Z`, 0, 0, 1);
+    b.stroke("#0d0a1c60", 3, [-3, -22], [-4, -long + 18]);
+    b.rect(-10, -long + 26, 20, 5, "#f6efdf");
+    b.stroke("#d9a45a", 7, [0, -long], [0, -long - 16], [9, -long - 25], [18, -long - 17]);
+  });
 }
 
 /** Something somebody left behind, in a hole `HOLE` wide that stands on `y`; `room`, how high it may be. */
 function thing(b: Brush, pen: Pen, kind: number, x: number, y: number, room: number, a: string, c: string): void {
   switch (kind) {
-    case 0: shoe(b, x - 34, y, 1, a, 0); shoe(b, x + 40, y, 0.8, c, 1); return;
-    case 1: shoe(b, x - 8, y, 1.25, a, 0); return;
-    case 2: shoe(b, x - 36, y, 0.95, a, 2); shoe(b, x + 40, y, 0.95, c, 0); return;
+    case 0: for (const [dx, s, side, ink] of [[-38, 0.92, 1, a], [38, 0.8, -1, c]] as const) glove(b, x + dx, y - room + 34, s, side, ink); return;
+    case 1: umbrella(b, pen, x - 34, y, 0.16, 106, a); umbrella(b, pen, x + 4, y, 0.06, 118, "#38415f"); glove(b, x + 48, y - room + 34, 0.8, 1, c); return;
+    case 2: glove(b, x - 2, y - room + 36, 1.12, 1, a); return;
     case 3: // Books, one leaning.
       for (const [k, [w, h]] of ([[24, 104], [18, 88], [30, 112], [20, 96]] as const).entries()) { const left = x - 66 + k * 27; b.rect(left, y - h, w, h, [a, c, "#efe6d0", "#38415f"][k]!); b.rect(left + 3, y - h, 4, h, "#ffffff30"); b.rect(left, y - h + 16, w, 6, "#00000030"); }
       placed(pen, x + 62, y, 0.28, 1, () => { b.rect(-22, -100, 22, 100, a); b.rect(-18, -100, 4, 100, "#ffffff30"); });
@@ -106,15 +111,15 @@ function wall(pen: Pen): void {
   for (const [row, y] of BOARDS.entries()) {
     const top = row === 0 ? 0 : BOARDS[row - 1]! + 16, high = y - top;
     b.rect(-1920, top, 3840, high, b.shade(top, y, "#1b1533", "#3a2f63"));
-    for (let x = FIRST; x < 1920; x += HOLE) { b.rect(x + 12, top, 10, high, "#0d0a1c70"); b.rect(x, top, 13, high, b.across(x, x + 13, "#7a68b4", "#4a3d7c")); }
+    for (let x = FIRST; x < 1920; x += HOLE) { if (y === SLIDES.y && x > SLIDES.x0 && x < SLIDES.x1) continue; b.rect(x + 12, top, 10, high, "#0d0a1c70"); b.rect(x, top, 13, high, b.across(x, x + 13, "#7a68b4", "#4a3d7c")); }
     for (let x = FIRST; row > 0 && x < 1920; x += HOLE) {
       let kind = Math.floor(random() * 10);
       if (kind === was) kind = (kind + 3) % 10;
       was = kind;
       const a = COLORS[Math.floor(random() * COLORS.length)]!, c = COLORS[Math.floor(random() * COLORS.length)]!;
       if (x >= CUP.x && x < CUP.x + CUP.w && y < CUP.y + CUP.h + 20) continue;
-      if (x < HOPS.x && x + HOLE > HOPS.x && y === HOPS.y) shoe(b, HOPS.x, y, 1.2, "#e2553d", 0);
-      else thing(b, pen, x === CUP.x - HOLE ? 1 : kind, x + HOLE / 2 + 6, y, high, a, c);
+      if (y === SLIDES.y && x >= SLIDES.x0 && x < SLIDES.x1) continue;
+      thing(b, pen, x === CUP.x - HOLE ? 2 : kind, x + HOLE / 2 + 6, y, high, a, c);
     }
     // The shade of the board over them, and the board they stand on.
     b.rect(-1920, top, 3840, 46, b.shade(top, top + 46, "#0d0a1ccc", "#0d0a1c00"));
@@ -156,9 +161,20 @@ export const cupboard: Room = {
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
   moves: [
-    // The shelf without its shoe, and the shoe over it.
-    { w: 140, h: 84, at: [HOPS.x, HOPS.y - 40], fine: 0.1, paint(pen) { pen.fillStyle = "#211a3c"; pen.fillRect(0, 0, 140, 84); } },
-    { w: 152, h: 84, at: [HOPS.x, HOPS.y], hold: [76, 82], does: twitch({ turn: 0.13, down: -26, every: 8, times: 2, about: true }), paint(pen) { pen.translate(76 - HOPS.x, 82 - HOPS.y); shoe(brush(pen, ROOM_INKS.cupboard), HOPS.x, HOPS.y, 1.2, "#b8452f", 0); } },
+    {
+      w: SLIDES.w + 12, h: SLIDES.h, at: [SLIDES.at, SLIDES.y], hold: [SLIDES.w / 2, SLIDES.h], does: seldom(22, slides({ far: SLIDES.far, takes: 2.6, stays: 4 })),
+      paint(pen) {
+        const b = brush(pen, ROOM_INKS.cupboard), { w, h } = SLIDES;
+        b.rect(6, h - 6, w + 6, 6, "#0d0a1c90");
+        b.rect(0, 0, w, h, b.across(0, w, "#f0c98c", "#d09a58", "#9a6838"));
+        b.rect(0, 0, w, 13, "#e2b474");
+        b.rect(w / 2 - 12, 0, 24, h, "#f6e2b4");
+        b.rect(0, h - 5, w, 5, "#6b4426");
+        b.round(w - 42, 34, 26, 11, 5, "#4a2c1a");
+        b.shape("#f6efdf", [14, 46], [46, 44], [47, 70], [15, 72]);
+        b.stroke("#8a6a4c", 3, [20, 54], [40, 53]); b.stroke("#8a6a4c", 3, [20, 62], [36, 61]);
+      },
+    },
     { w: 170, h: 170, at: [CUP.x + CUP.w / 2 - 45, 185], color: "#fff6d0", lit: true, does: shines({ seen: 0.3, by: 0.1, every: 4.8 }) },
   ],
 };
