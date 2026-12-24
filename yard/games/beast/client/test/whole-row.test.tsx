@@ -24,7 +24,7 @@ import { ringAround } from "../fight.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { CAST_DRAWN } from "../skin/cast-drawn.ts";
 import type { Stance } from "../skin/foe-acts.ts";
-import { DOORMAN_READY, GRASPS, LEAPS, POUNCES, POURS, READY, SLAMS, stanced } from "../skin/foe-acts.ts";
+import { DOORMAN_READY, COMMANDS, COMMANDS_ALL, GRASPS, LEAPS, POUNCES, POURS, READY, SLAMS, stanced } from "../skin/foe-acts.ts";
 import { SIDE_DOOR } from "../skin/names.ts";
 import { CAST_RIGHT } from "../skin/reach.ts";
 import { inFight } from "../skin/theatre.tsx";
@@ -164,7 +164,7 @@ function striking(m: Model, who: FigureId, box: DesignBox, pose: string, of: num
     });
     return points.map((p) => ({ x: s.feet.x + p.x * unit, y: floor - p.y * unit }));
   };
-  return { him, nearest: (landed: number, next: number): number => Math.min(...drawn(landed, next).map((p) => p.x)) };
+  return { him, nearest: (landed: number, next: number): number => Math.min(...drawn(landed, next).map((p) => p.x)), farthest: (landed: number, next: number): number => Math.max(...drawn(landed, next).map((p) => p.x)) };
 }
 
 // Regression (filmed, 2026-12-24): its arms folded up at the first of five blows and nothing of it came near him.
@@ -196,6 +196,25 @@ describe("the way the Doorman strikes him", () => {
           expect(nearest(k, 0), `${name}: blow ${k}, not past him`).toBeGreaterThan(him.feet.x - 0.25 * him.height);
         }
         expect(nearest(1, 0.5), `${name}: between the two`).toBeGreaterThan(nearest(1, 0) + 0.12 * him.height);
+      }
+    }
+  });
+});
+
+// Regression (filmed, 2026-12-24): she slid over the floor to touch him with a hand, and did not draw it back between two blows.
+describe("the way O-5 strikes him", () => {
+  it("has a camera on him as each blow lands, off him between two, and all three for the shutters, and stands where she stood", () => {
+    const m = modelOf(foeFight(["director"], ["duck"]).s), who = thingFigure(standing(m)[0]!.uid as unknown as number);
+    for (const { size, box } of BOXES) {
+      for (const [pose, of] of [[COMMANDS, 2], [COMMANDS_ALL, 1]] as const) {
+        const { him, nearest, farthest } = striking(m, who, box, pose, of), name = `${pose}, ${size}`;
+        for (let k = 1; k <= of; k++) {
+          const on = nearest(k, 0);
+          expect(on, `${name}: blow ${k}`).toBeLessThan(him.feet.x + 0.1 * him.height);
+          expect(on, `${name}: blow ${k}, not past him`).toBeGreaterThan(him.feet.x - 0.25 * him.height);
+          expect(nearest(k - 1, 0.5), `${name}: before blow ${k}`).toBeGreaterThan(on + 0.3 * him.height);
+          expect(Math.abs(farthest(k, 0) - farthest(0, 0)), `${name}: she stays`).toBeLessThan(0.25 * him.height);
+        }
       }
     }
   });

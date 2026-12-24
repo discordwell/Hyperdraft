@@ -173,7 +173,7 @@ export type Mood = {
   readonly hatches: number | null;
   /** How far it is through throwing a lock (lock-throw.ts), or null while it throws none (the Doorman). */
   readonly throws: number | null;
-  /** Which of its arms are out for him, or null while none is (SCP-3125). */
+  /** Which of its arms are out for him, or null while none is (SCP-3125, O-5's cameras). */
   readonly grasps: Grasps | null;
 };
 

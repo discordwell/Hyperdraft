@@ -256,6 +256,9 @@ export function standOf(m: Pick<Model, "obs" | "shown" | "view" | "told">, uid: 
   return inCage ? "cage" : "loose";
 }
 
+/** Whether a thing holds a prize, as the page shows it or the step has told by now. */
+export const holdsPrize = (m: Pick<Model, "obs" | "shown" | "told">, uid: number): boolean => m.told?.prized?.includes(uid) === true || (pageObs(m)?.turn?.cage ?? cageOf(pageObs(m)))?.things.find((x) => x.uid === uid)?.marks.some((x) => x.id === "prize") === true;
+
 /** Whether a thing stands in the open cage as the replay has told it, or stood in it as the door shut. */
 function inTheCage(m: Pick<Model, "obs" | "shown" | "view" | "told">, uid: number): boolean {
   const told = m.told ?? null;
@@ -1352,7 +1355,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...eyesOf(t.uid), now(t.uid)?.foe?.halved === HALVED.length - 1 ? "tiny" : null, ...wearsOf(t.uid, enemy), ...(t.back === true ? (["back_rank"] as const) : []), ...(unfolding(m) && enemy === BOSSES_LATER.enemies.scp3125 ? ["folded" as const] : []));
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...eyesOf(t.uid), now(t.uid)?.foe?.halved === HALVED.length - 1 ? "tiny" : null, ...wearsOf(t.uid, enemy), ...(t.stand === "loose" && holdsPrize(m, t.uid) ? (["prized"] as const) : []), ...(t.back === true ? (["back_rank"] as const) : []), ...(unfolding(m) && enemy === BOSSES_LATER.enemies.scp3125 ? ["folded" as const] : []));
         const was = dark.get(t.uid);
         const feet = t.stand === "loose" ? onItsFeet(local(s.feet), enemy, s.height) : local(s.feet);
         // The room is set up round it in the light, so it does not walk in.
