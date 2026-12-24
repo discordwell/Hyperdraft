@@ -1171,6 +1171,12 @@ export type StageFigure = {
    */
   readonly climbs?: { readonly over: readonly Point[]; readonly after: number; readonly leap: number };
   /**
+   * How one on wheels comes to the new place it has in this scene, where that is a move to be watched and no mere shunt: it
+   * sets out so long `after` the scene, and is on its way `ms` (ms at Normal). Its plate and its signs go with it as ever.
+   * Absent: at once, in the time a shunt takes.
+   */
+  readonly rolls?: { readonly after: number; readonly ms: number };
+  /**
    * The poses drawn off the ground (a skater's ollie; ask only-skating T6-pose-lift), each with how high its drawing
    * stands above the feet, as a share of the figure's idle height: the stage raises the pose by it and keeps the
    * shadow on the floor. The finals' manifest gives each in stage units (`CharacterEntry.lifts`); `liftsOf` reads it.

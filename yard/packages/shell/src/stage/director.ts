@@ -1182,7 +1182,7 @@ export class Director {
       else if (shift < hair && (!r.slot.still(t) || shift < 0.5)) r.slot.retarget(x);
       else if (t < r.homing && r.walk !== null && r.walk.t1 === r.homing) {
         way = this.homeTo(r, x, t);
-      } else if (rolls(r)) r.slot.to(Math.max(t, this.exitsEnd()), rollMs(r, y), x, ease.inOut);
+      } else if (rolls(r)) r.slot.to(Math.max(t, this.exitsEnd()) + (f.rolls?.after ?? 0), f.rolls?.ms ?? rollMs(r, y), x, ease.inOut);
       else {
         const at = Math.max(t, r.walk?.t1 ?? t, this.outUntil(r), this.exitsEnd());
         const ms = Math.max(beat.slide, walkMs(shift, this.width));

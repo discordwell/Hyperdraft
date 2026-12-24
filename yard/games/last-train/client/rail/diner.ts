@@ -47,8 +47,6 @@ const WHEELS = (STANDS.wheels as unknown as Readonly<Record<string, Readonly<Rec
 type Kitchen = { readonly root: Container; readonly shut: Sprite; readonly open: readonly Sprite[] };
 /** The hatches that fly up: how many, when the first does, so long after each the next, and by when all have. `to`: where their pans land then, null where none come out. */
 type Dinner = { readonly n: number; readonly at: number; readonly every: number; readonly lands: number; readonly to: (() => Point) | null };
-/** He drops back along her train: from where his carriage stood, from when, and by when he is there. */
-type Drop = { readonly from: number; readonly at: number; readonly until: number };
 
 /** A piece of a painting, by its px, as the page was sent it. */
 function piece(art: PoseArt, id: string, pose: string, [x, y, w, h]: readonly [number, number, number, number]): Texture {
@@ -75,7 +73,6 @@ export class Diner {
   private who: FigureId | null = null;
   private feet: Standing | null = null;
   private dinner: Dinner | null = null;
-  private drop: Drop | null = null;
   /** When the pin jumped. */
   private left: number | null = null;
 
@@ -117,22 +114,10 @@ export class Diner {
     this.dinner = { n: Math.min(n, KITCHENS * HATCHES.length), at: t, every: HATCH_MS, lands, to };
   }
 
-  /** From `t` to `until` he drops back from `from` to where the scene has him by then, past `n` of her places. */
-  dropsBack(t: number, until: number, from: number, n: number): void {
-    this.drop = { from, at: t, until };
+  /** From `t` to `until` he drops back past `n` of her places, and the hatches fly up all the way. */
+  dropsBack(t: number, until: number, n: number): void {
     const hatches = Math.min(2 * n, KITCHENS * HATCHES.length);
     this.dinner = { n: hatches, at: t, every: (0.8 * (until - t)) / hatches, lands: until, to: null };
-  }
-
-  /**
-   * How far off his carriage is drawn while he drops back, where the stage has it at `now` on its way to `goal`: the stage
-   * takes it to any new place in the third of a second a single one takes, and he has the whole of her train to go by.
-   */
-  behind(t: number, goal: number, now: number): number {
-    const { drop } = this;
-    if (drop === null || t >= drop.until) return 0;
-    const u = over(t, drop.at, drop.until - drop.at);
-    return drop.from + (goal - drop.from) * u * u * (3 - 2 * u) - now;
   }
 
   /** The pin jumps out, and his train goes on without him. */
@@ -153,12 +138,12 @@ export class Diner {
 
   /** The stage has the replay skipped: all of it is as it ends. */
   snap(): void {
-    this.dinner = this.drop = null;
+    this.dinner = null;
     if (this.left !== null) this.clear();
   }
 
   clear(): void {
-    this.who = this.feet = this.dinner = this.drop = this.left = null;
+    this.who = this.feet = this.dinner = this.left = null;
     this.back.visible = false;
     for (const p of this.pans) p.visible = false;
   }

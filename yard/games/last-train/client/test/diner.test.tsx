@@ -25,7 +25,8 @@ import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
 import { trainLayout } from "../layout.tsx";
 import { phoneTrainLayout } from "../phone/fight.tsx";
-import type { FoePlace, LtState, Model, Shape } from "../shape.tsx";
+import { figuresOf } from "../scene.tsx";
+import type { FoePlace, LtEvent, LtState, LtView, Model, Shape } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 import { HIS_HALF, badgeOf, enemyPlate, endsOf, foeNow, halfOf, layoutInputOf } from "../table.tsx";
 import { elements } from "./elements.ts";
@@ -215,5 +216,21 @@ describe("at half his health", () => {
     expect(back!.dur).toBeLessThan(2500);
     expect(cue(played(half(), keyOf(half(), "end"), undefined, "off"), /^comesBack$/)).toEqual([]);
     expect(layoutInputOf(modelOf(step(s, keyOf(s, "end")).state))!.beside).toBe(6);
+  });
+
+  // Regression (a film, 2026-12-24): the stage took his carriage past the whole of her train in the third of a second one place takes.
+  it("rolls his carriage there in that move's own time, and to any other place in the usual", () => {
+    const rolls = (s: LtState) => {
+      const { engine } = client;
+      const r = step(s, keyOf(s, "end"));
+      const views = (flat(engine.shown(r.log, engine.observe(s), engine.observe(r.state)) as never) as readonly LtEvent[]).reduce<LtView[]>((all, e) => [...all, engine.fold(all.at(-1)!, e)], [engine.present(s)]);
+      return views.flatMap((v, i) => {
+        if (v.beside === null || v.beside === (views[i - 1]?.beside ?? 2)) return [];
+        const input = { flatcars: 6, cars: {}, beside: v.beside, foes: [{ uid: 1, kind: "devil_table", place: { at: "alongside" } as FoePlace }] };
+        return [[v.beside, figuresOf(trainLayout(DESK, input, aspectOf), input.foes, new Set(), v, v.beside).find((f) => f.id === HIM)!.rolls !== undefined]];
+      });
+    };
+    expect(rolls(half())).toEqual([[1, false], [6, true]]);
+    expect(rolls(dinner(TRAIN))).toEqual([[1, false]]);
   });
 });

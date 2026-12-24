@@ -21,7 +21,7 @@ import { BILL, NAILED, ridersOn, trainInFight, trainNow, trainWon } from "./road
 import { ART, FIG, atStation, cardKind, pageObs } from "./shape.tsx";
 import type { Coming } from "./arrival.ts";
 import { SETTLES_MS, comingIn } from "./arrival.ts";
-import { BOARDS } from "./blow.ts";
+import { BOARDS, DROPS_BACK_MS } from "./blow.ts";
 import { BOSSES } from "./said.ts";
 import { encounterOf, foeRole, holdsFor, hookedBy, isUp, layoutInputOf, weightOf } from "./table.tsx";
 import { LEVER, MOON, RAIL, bareTrain, goesUnder, inMoon, leverPlace, runsBeside, stepsTo, trainLayout, trainUnits } from "./layout.tsx";
@@ -70,7 +70,7 @@ export const facesOf = (f: Pick<FoeSpot, "place" | "feet">, hero: number): Stage
  * The figures a layout stands: the train from the engine to the caboose, Daisy riding the engine, then each foe, its
  * weight by its kind, one aboard riding its car.
  */
-export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"], sits: ReadonlySet<number> = new Set(), { thrown, burst }: Pick<LtView, "thrown" | "burst"> = { thrown: null, burst: null }, beside = l.cars.length): StageFigure[] {
+export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"], sits: ReadonlySet<number> = new Set(), { thrown, burst, drops }: Pick<LtView, "thrown" | "burst" | "drops"> = { thrown: null, burst: null }, beside = l.cars.length): StageFigure[] {
   const kinds = new Map(foes.map((f) => [f.uid, f.kind]));
   // The Company Town stands with the houses it has left, and nobody stands where the one it threw will come down.
   // Regression (a player's look, 2026-12-24): Old Bessemer burst with a bang and was whole again at once, even as he fell.
@@ -85,7 +85,7 @@ export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"], sits: Reado
     figure(l.hero, "medium", "left", FIG.engine),
     ...l.foes.filter((f) => !isUp({ thrown }, f.uid)).map((f) => {
       const stands = figure({ ...f, art: artOf(f) }, weightOf(kinds.get(f.uid) ?? ""), facesOf(f, l.hero.feet.x), f.place.at === "aboard" ? FIG.car(f.place.flatcar) : undefined);
-      return f.place.at === "aboard" ? { ...stands, climbs: { over: stepsTo(l, f.place.flatcar, f.height), after: BOARDS.after, leap: BOARDS.leaps } } : stands;
+      return f.place.at === "aboard" ? { ...stands, climbs: { over: stepsTo(l, f.place.flatcar, f.height), after: BOARDS.after, leap: BOARDS.leaps } } : drops === true && runsBeside(kinds.get(f.uid) ?? "") ? { ...stands, rolls: { after: DROPS_BACK_MS.points, ms: DROPS_BACK_MS.drops } } : stands;
     }),
   ];
 }

@@ -225,8 +225,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     if (own === null) return null;
     const rides = { ...drives.carry(f, bearing.carry(f, own, stage, foes(), drives.out(f.id)), stage), ...armless };
     const c = heaved === null ? rides : { ...rides, dx: rides.dx + heaved.dx, dy: rides.dy + heaved.dy, turn: rides.turn + heaved.turn };
-    const led = travel.leads(c, scaleNow());
-    return diner.of === f.id ? { ...led, dx: led.dx + diner.behind(stage, f.feet.x, where(f.id)?.x ?? f.feet.x) } : led;
+    return travel.leads(c, scaleNow());
   };
   const foes = (): readonly StageFigure[] => scene?.figures.filter((f) => f.id !== FIG.hero && f.rides === undefined && place(f.id) === null) ?? [];
   const standing = (f: StageFigure, where: SceneryFrame["where"]): Standing => {
@@ -451,9 +450,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         diner.serves(b.n ?? 1, t, t + dur, () => loadOf(FIG.hero));
         return true;
       case "comesBack": {
-        const from = inPlace(who);
         const { points, drops } = DROPS_BACK_MS;
-        if (diner.of === who && from !== null) diner.dropsBack(t + (points / (points + drops)) * dur, t + dur, from.x, b.n ?? 1);
+        if (diner.of === who) diner.dropsBack(t + (points / (points + drops)) * dur, t + dur, b.n ?? 1);
         return true;
       }
       case "leaves":
