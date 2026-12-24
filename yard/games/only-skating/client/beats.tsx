@@ -512,7 +512,7 @@ function swingIn(list: readonly (GameEvent | Block<GameEvent>)[]): { readonly by
 }
 /** Whether the next of them walk in after this blow of hers, and she strikes nobody before they do. */
 function nextWalksIn(cue: EventCue): boolean {
-  const { list, i } = placeOf(cue), rest = list.slice(i + 1).filter((x) => !isBlock(x)), wave = rest.findIndex((x) => x.e === "waveIn");
+  const { list, i } = placeOf(cue), rest = list.slice(i + 1).flatMap((x) => (isBlock(x) ? [] : [x])), wave = rest.findIndex((x) => x.e === "waveIn");
   return wave >= 0 && !rest.slice(0, wave).some(isFoeHit);
 }
 /** Whether foe `uid`, one that gets back up, falls after this event: it is back on the board where it lay, or is kept down. */

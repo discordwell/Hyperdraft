@@ -157,7 +157,7 @@ describe("whoever falls among others who lie there", () => {
     m.settle();
     const t = m.cues.filter((c) => c.d.beats.some((b) => b.beat === "hit")).at(-1)!.t + 1300, half = d.rigs.get("hero")!.height * 0.42;
     const at = THREE.map(({ id }) => m.look(id, t)!.x), she = m.look("hero", t)!.x;
-    return { lie: at.map((x) => [x + lies[0], x + lies[1]] as const), she: [she - half, she + half] as const, seen: d.width * 1.28 };
+    return { lie: at.map((x) => [x + lies[0], x + lies[1]] as const), she: [she - half, she + half] as const, seen: 1440 * 1.28 };
   }
 
   it("comes to lie clear of them, however hard he is thrown, so that one can count them", () => {

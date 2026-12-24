@@ -962,10 +962,10 @@ describe("a boss", () => {
   it("whose body takes longer to come down is seen lying before the page turns, at Fast too", () => {
     standsIn(["cook"]);
     try {
-      const cook = edit(game, fightOf(game, fight("a2-boss"), STARTER, { seed: SEED, act: 2 }), (es) => { es.enc.enemies = es.enc.enemies.filter((e) => e.enemy === foe("cook")); es.enc.enemies[0]!.hp = 1; es.enc.waves.length = 0; });
+      const cook = read(game, fightOf(game, fight("a2-boss"), STARTER, { seed: SEED, act: 2 })).enc.enemies.find((e) => e.enemy === foe("cook"))!;
+      const s = edit(game, lineOfThree().state, (es) => { es.enc.enemies = [{ ...es.enc.enemies[0]!, ...cook, uid: es.enc.enemies[0]!.uid, hp: 1 }]; });
       for (const [speed, factor] of [["normal", 1], ["fast", 0.5]] as const) {
-        const { state } = plays(cook, ["ollie"], ["ollie"]);
-        const { laid } = take(state, `endTurn:land:${read(game, state).enc.enemies[0]!.uid}`, "light", speed), blow = laid.find((c) => beatsOf([c], "hit").length > 0)!;
+        const { laid } = take(s, "endTurn:land:1", "light", speed), blow = laid.find((c) => beatsOf([c], "hit").length > 0)!;
         const down = blow.at + (blowPause(only(beatsOf([blow], "hit"), "blows")) + fallsFor("cook")) * factor;
         expect(laid.find((c) => beatsOf([c], "cut").length > 0)!.at - down, speed).toBeGreaterThanOrEqual(200);
       }
