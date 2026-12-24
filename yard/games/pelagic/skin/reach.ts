@@ -63,7 +63,7 @@ export function drawnOut(skin: Joint, beads: Joint | null, { long, root, end, be
     /** Where a corner drawn at x, y, z goes, and which way is back, up and near there. */
     const at = new Float64Array(12)
     const put = (on: Joint, x: number, y: number, z: number, mid: number) => {
-      const s = place(mid) + (-x - mid) * Math.min(1, on !== skin ? Math.max(.75, a1) : mid <= root ? a0 : mid >= long - end ? a2 : a1), q = Math.min(1, Math.max(0, s / far)) * n, a = Math.min(n - 1, Math.floor(q)), v = q - a
+      const s = place(mid) + (-x - mid) * swell * Math.min(1, Math.max(.75, mid <= root ? a0 : mid >= long - end ? a2 : a1)), q = Math.min(1, Math.max(0, s / far)) * n, a = Math.min(n - 1, Math.floor(q)), v = q - a
       const over = (Math.min(far, Math.max(0, s)) - s) * k, p = line[a]!, r = line[a + 1]!
       for (let c = 0; c < 9; c++) at[3 + c] = lerp(frames[9 * a + c]!, frames[9 * a + 9 + c]!, v)
       const up = y * k * swell, out = z * k * swell
