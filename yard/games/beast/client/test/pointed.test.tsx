@@ -44,6 +44,8 @@ describe("the numbers on the cards of the hand", () => {
     // On the one with nothing on it, and with none pointed at, the hand reads as it did.
     expect(HAND.map((k) => cardAt(pointedAt(o, bare), f, k).text)).toEqual(HAND.map((k) => cardAt(o, f, k).text));
     expect(pointedAt(o, null)).toBe(o);
+    // Nor is he a thing of the room: with the pointer on himself the hand reads as it did.
+    expect(pointedAt(o, )).toBe(o);
   });
 
   it("puts nothing else on the page: the pointed page is the same but for the hand's words and numbers", () => {
