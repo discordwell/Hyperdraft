@@ -19,7 +19,7 @@ import { seenPoint, still } from "../packages/shell/gfx/drive.ts";
 import { cardsUp, nowhere, tap } from "../packages/shell/gfx/input/finger.ts";
 import type { Page } from "./whole.ts";
 
-type Win = { __yard: ShellHooks; __pressedAt?: readonly [number, number] };
+type Win = { __yard: ShellHooks; __pressedAt?: Point & { readonly t: number }; /** The next press is the second of a double click. */ __again?: boolean; __gap?: number | null };
 type Point = { readonly x: number; readonly y: number };
 
 // ---------------------------------------------------------------------------
@@ -66,7 +66,7 @@ function thingsRead(): Thing[] {
 /** How far a thing may stand from where it stood, px: a line that breaks otherwise by a hair is no fault. */
 const SLACK = 3;
 
-/** One of the hand that lies somewhere else in it, among what `standsOtherwise` says. */
+/** One of the hand that lies somewhere else in it, among what `standsOtherwise` says: a hand closes up over the places of the cards that were played once the pointer has left it, or the page is laid out anew. */
 const IN_HAND_MOVED = /^(control=(aim|hand-card)|card-uid=\d+)( \(\d+\))? stands at/;
 
 /** What stands otherwise than it did, in words, the plainest first: gone, come, moved, saying or being something else. */
@@ -228,7 +228,8 @@ async function shut(at: At, was: Open): Promise<void> {
     // Pressed where the press that opened it was made, it would be that one's second.
     if (way.said === "its own sign") await wait(at, 500);
     await way.go();
-    const changed = async (): Promise<boolean> => ((n) => n.wiki !== now.wiki || n.way !== now.way || n.over !== now.over)(await openNow(at.page));
+    // A finger's first tap beside a held explanation puts away the explanation, wherever it lands.
+    const changed = async (): Promise<boolean> => ((n) => n.wiki !== now.wiki || n.way !== now.way || n.over !== now.over || (at.by.kind === "touch" && now.tip && !n.tip))(await openNow(at.page));
     if (!(await until(at, changed, COMES))) throw new Amiss(`${way.said} did not shut ${openWords(now)}`);
     if (at.chance.is(0.5)) await wait(at, at.chance.int(300));
   }
@@ -254,8 +255,11 @@ async function drag(at: Hands, a: Point, through: Point, b: Point): Promise<void
 
 /** A place that takes no press, pressed: what a person does to put something away. */
 async function beside(at: At): Promise<boolean> {
-  const p = await nowhere(at.page);
-  if (p === null) return false;
+  const free = await nowhere(at.page);
+  if (free === null) return false;
+  // An explanation takes the presses close about it, as its own.
+  const inWords = await at.page.evaluate((p) => document.elementFromPoint(p.x, p.y)?.closest('[id^="yard-tip"]') != null, free);
+  const p = inWords ? { x: at.size.width * 0.02, y: free.y } : free;
   at.did.push(`a press on nothing (${Math.round(p.x)},${Math.round(p.y)})`);
   await press(at, p);
   return true;
@@ -663,13 +667,12 @@ export class Fidgets {
       // A page loaded again counts from nothing; one taken back has moved, and the run is held to it.
       if (f.id !== "undo" && f.id !== "reload" && (await revision(page)) !== rev) fault = `the run moved ${(await revision(page)) - rev} steps, and no move was made`;
       let now = open;
-      const same = (a: Open): boolean => (Object.keys(open) as (keyof Open)[]).every((k) => a[k] === open[k]);
+      // Words that stood open go with the next press, whatever it is for.
+      const same = (a: Open): boolean => (Object.keys(open) as (keyof Open)[]).every((k) => a[k] === open[k] || (k === "tip" && open.tip));
       if (fault === null && !at.anew && !(await until(at, async () => same((now = await openNow(page))), 2500))) fault = `${openWords(now)} lies open, where ${openWords(open)} did`;
-      // Laid out anew, a hand closes up over the places of the cards that have been played.
-      const anew = f.id === "reload" || f.id === "window";
       if (fault === null && !at.anew) {
         // What glides back into its place, or counts, has the time for it.
-        await until(at, async () => (looks = standsOtherwise(things, await page.evaluate(thingsRead)).filter((l) => !(anew && IN_HAND_MOVED.test(l)))).length === 0, 1800);
+        await until(at, async () => (looks = standsOtherwise(things, await page.evaluate(thingsRead)).filter((l) => !IN_HAND_MOVED.test(l))).length === 0, 1800);
       }
       if (fault === null) looks.push(...(await covered(page)).filter((c) => !under.includes(c)).map((c) => `cannot be pressed: ${c}`));
     } catch (x) {
@@ -683,15 +686,37 @@ export class Fidgets {
 // ---------------------------------------------------------------------------
 // The two manners of a move.
 
-/** Put into the page before its scripts: where it was pressed last. */
+/**
+ * Put into the page before its scripts: where it was pressed last, and when. A second press meant as one of a double click
+ * (`Win.__again`) that came later than a hand makes one is taken from the page whole: on a machine too slow to press twice
+ * in time it would be a press of its own, and a step of its own.
+ */
 export function keepsPress(): void {
-  addEventListener("pointerdown", (e) => void ((window as unknown as Win).__pressedAt = [e.clientX, e.clientY]), true);
+  const w = window as unknown as Win, QUICK = 400;
+  let late = false;
+  for (const type of ["pointerdown", "mousedown", "touchstart", "pointerup", "mouseup", "touchend", "click"])
+    addEventListener(
+      type,
+      (e) => {
+        if (type === "pointerdown") {
+          const { clientX: x, clientY: y, timeStamp: t } = e as PointerEvent;
+          late = w.__again === true && w.__pressedAt !== undefined && t - w.__pressedAt.t > QUICK;
+          w.__gap = w.__pressedAt === undefined ? null : Math.round(t - w.__pressedAt.t);
+          w.__again = false;
+          if (!late) w.__pressedAt = { x, y, t };
+        }
+        if (late) e.stopImmediatePropagation(), e.preventDefault();
+      },
+      { capture: true, passive: false },
+    );
 }
 
-/** The place pressed last, pressed again at once: the second half of a double click, or of two quick taps. */
-export async function pressAgain(at: Hands): Promise<void> {
-  const p = await at.page.evaluate(() => (window as unknown as Win).__pressedAt ?? null);
-  if (p !== null) await press(at, { x: p[0], y: p[1] });
+/** The place pressed last, pressed again at once, as the second half of a double click or of two quick taps; returns how long after the first the page had it, ms, and whether that was soon enough to be one. */
+export async function pressAgain(at: Hands): Promise<{ readonly gap: number; readonly came: boolean }> {
+  const p = await at.page.evaluate(() => (((window as unknown as Win).__again = true), (window as unknown as Win).__pressedAt ?? null));
+  if (p === null) return { gap: 0, came: false };
+  await press(at, p);
+  return at.page.evaluate((t) => ({ gap: (window as unknown as Win).__gap ?? 0, came: (window as unknown as Win).__pressedAt?.t !== t }), p.t);
 }
 
 /**
