@@ -10,7 +10,7 @@ import { actionId, foldEvents, legalAction, observe, playerEvents, playerView, s
 import type { Beat, Log, MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
-import { READ_MS } from "../../../../packages/shell/src/stage/timing.ts";
+import { GOES_DOWN, READ_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { melee } from "../../../../packages/shell/src/stage/beats.ts";
 import { ACT_LEAD, blowPause } from "../../../../packages/shell/src/stage/weight.ts";
 import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
@@ -25,7 +25,7 @@ import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
 import { edit, fightOf, inHand, lineIn, play, read } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight, standing, unhurt } from "../../test/helpers/spots.ts";
 import { liftsOf, volley } from "../blows.ts";
-import { BODIES, standsIn } from "../bodies.ts";
+import { BODIES, fallsFor, standsIn } from "../bodies.ts";
 import { AS, HANG_POSE, HOLD, PAID, STRUCK, WIPE_OUT_POSE, cues, endingIn } from "../beats.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, ZONE, mechOf } from "../shape.tsx";
@@ -234,6 +234,25 @@ describe("a landing", () => {
     const goesOn = take(lineOfThree().state, "endTurn:land:1").laid;
     expect(beatsOf(goesOn, "pace")).toEqual([]);
     expect(beatsOf(won("off"), "pace")).toEqual([]);
+  });
+
+  // Regression (filmed, 2026-12-24): a Greedygut takes 580 to fall and not 320, and the page turned as he met the floor.
+  it("that ends the fight stands until whoever it felled lies there, at the same hour however long his body takes to fall", () => {
+    const ends = (of: "a1-first-boots" | "a2-larder") => {
+      const alone = edit(game, fightOf(game, fight(of), STARTER, { seed: SEED }), (es) => { es.enc.enemies.length = 1; es.enc.enemies[0]!.hp = 1; es.enc.waves.length = 0; });
+      const { laid } = take(plays(alone, ["ollie"], ["ollie"]).state, "endTurn:land:1");
+      const hit = laid.find((c) => beatsOf([c], "hit").length > 0)!, quiet = laid.find((c) => c.at > hit.at && beatsOf([c], "hold").length > 0)!;
+      return { lasts: quiet.at - hit.at, held: blowPause(only(beatsOf([hit], "hit"), "blows")), rate: only(beatsOf([hit], "pace"), "paces").rate };
+    };
+    standsIn(["brute", "trooper"]);
+    try {
+      const trooper = ends("a1-first-boots"), brute = ends("a2-larder");
+      expect(fallsFor("brute")).toBeGreaterThan(GOES_DOWN.fall);
+      expect(brute.lasts).toBeGreaterThanOrEqual(brute.held + fallsFor("brute"));
+      expect(brute.lasts / brute.rate).toBeCloseTo((brute.held + GOES_DOWN.fall) / trooper.rate, 0);
+    } finally {
+      standsIn([]);
+    }
   });
 
   // Regression (2026-12-22): a landing of 122 on a foe with 52 health left said 52 over him, the engine's hit being only as

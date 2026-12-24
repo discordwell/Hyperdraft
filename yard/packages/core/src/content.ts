@@ -649,6 +649,8 @@ export type EnemySlot = {
   readonly skip?: number;
   /** Moves of its kind it makes once, in this order, before its own order begins (the Beast, 2026-12-22: the room says who winds up first, and its order says nothing of it); absent, none. */
   readonly opensWith?: readonly ActionId[];
+  /** On Hard, those in place of `opensWith`; empty, his order from its start (only-skating, 2026-12-24). Absent, the same on both. */
+  readonly hardOpensWith?: readonly ActionId[];
   /** The health he has in this room, where it isn't his kind's (only-skating, 2026-12-23: a Bailiff who comes for nobody's debt). */
   readonly hp?: number;
   /**

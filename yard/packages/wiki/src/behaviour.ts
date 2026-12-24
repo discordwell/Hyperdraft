@@ -41,7 +41,7 @@ export type Claim =
    */
   | { readonly kind: "put"; readonly action: ActionId; readonly says: string };
 
-/** What a slot of some fight has its foe make before its order (core `EnemySlot.opensWith`), and the place in that order it goes on from (`opensOn`, `skip`), from 0. */
+/** What a slot of some fight has its foe make before its order (core `EnemySlot.opensWith`, `hardOpensWith`), and the place in that order it goes on from (`opensOn`, `skip`), from 0. */
 export type Opening = { readonly moves: readonly ActionId[]; readonly from: number };
 
 /** A beginning that is not the top of the order, and who has it: every one of its kind; one of those that stand together as a fight begins (`of` them, null where that differs); whoever comes in later; or some, in some fights. */
@@ -311,7 +311,10 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
   const at = (o: Opening): ActionId | undefined => orderFrom(pattern, o.from)[0];
   // One made before its order that its order begins with is made twice (the Fence Walker's Step Over, 2026-12-23).
   const onTo = (o: Opening): Part[] => (at(o) === undefined ? [] : o.moves.at(-1) === at(o) ? [" twice"] : o.from === 0 ? [] : [", then goes straight to ", actionOf(pattern, at(o)!).name]);
-  if (some.length > 0) sentences.push(["In some fights it opens with ", ...some.flatMap((o, k): Part[] => [...(k === 0 ? [] : [", or with "]), ...o.moves.flatMap((id, i): Part[] => [...(i === 0 ? [] : [", then "]), part(id)]), ...onTo(o)]), "."]);
+  // Three or more such lists, all of moves its order has told, are nothing a reader can use (2026-12-24: the Front Trooper's page had four, of up to five moves each).
+  const inOrder = new Set(orderFrom(pattern, 0));
+  if (!here && some.length > 2 && some.every((o) => o.moves.every((id) => inOrder.has(id)))) sentences.push(["In some fights it begins in another order."]);
+  else if (some.length > 0) sentences.push(["In some fights it opens with ", ...some.flatMap((o, k): Part[] => [...(k === 0 ? [] : [", or with "]), ...o.moves.flatMap((id, i): Part[] => [...(i === 0 ? [] : [", then "]), part(id)]), ...onTo(o)]), "."]);
   if (openings.length > 0) claims.push({ kind: "opensWith", openings });
   if (!here) sentences.push(...beginnings(starts, (o) => (at(o) === undefined ? null : actionOf(pattern, at(o)!).name)));
   if (starts.some((o) => o.moves.length === 0)) claims.push({ kind: "starts", at: [...(starts.some((o) => o.who === "all") ? [] : [0]), ...starts.flatMap((o) => (o.moves.length > 0 ? [] : [o.from]))] });
@@ -369,7 +372,7 @@ function readStarts(game: Game, pattern: PatternDef): readonly Start[] {
     const at = (s.opensOn === undefined ? 0 : order.indexOf(s.opensOn)) + (s.skip ?? 0);
     return { moves: s.opensWith ?? [], from: at <= k ? at : k + (round === 0 ? 0 : (at - k) % round) };
   };
-  const slots = (all: readonly EnemySlot[]): readonly Opening[] => all.filter((s) => s.enemy === kind).map(startOf);
+  const slots = (all: readonly EnemySlot[]): readonly Opening[] => all.filter((s) => s.enemy === kind).flatMap((s) => [startOf(s), ...(s.hardOpensWith === undefined ? [] : [startOf({ ...s, opensWith: s.hardOpensWith })])]);
   const firsts = Object.values(game.content.cases).map((c) => slots(c.enemies));
   const laters = slots(Object.values(game.content.cases).flatMap((c) => [...c.waves, ...(c.hardWaves ?? [])].flatMap((w) => w.enemies)));
   const all = [...firsts.flat(), ...laters].filter((o, i, list) => list.findIndex(isStart(o)) === i);

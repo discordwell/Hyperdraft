@@ -76,7 +76,7 @@ Everything else stands as round 4 left it.
 - **The run page is a map of the place (B5.27-run-page).** The act's place drawn across the zine's double page, dark
   and worn: her pen line behind her, the ways open dotted, a way shut scribbled over, a lifted spot a square hole on a
   chain, each stop by its kind, the boss drawn big at the far edge. The key names every mark and party face it draws.
-- **One symbol for each kind of trick (LN617).** Flip is a halfpipe, spin an arrow going round, grind a rail, Hands an
+- **One symbol for each kind of trick (LN617).** Flip is a board going over, spin an arrow going round, grind a rail, Hands an
   open hand: one drawing and one ink each (pale blue, pale gold, amber, pale olive), the same on a card, in the line's
   read-out, beside a spot's name and on a skate spot of the run page. No kind wears the gods' violet or Scuff's
   verdigris.
@@ -326,7 +326,7 @@ read what is on the screen.
   eight a run can hold (LN612). A page that is no fight (the run page, the home, a Rest) carries the same bar, with
   where she is in the spot's place (`RunState`, `runs` in `client/skin/ui.ts`).
 - **One symbol and one ink for each kind of trick (LN617),** the same everywhere the kind is shown: **flip** a
-  halfpipe in pale blue, **spin** an arrow going round in pale gold, **grind** a rail on two posts in amber, **Hands**
+  board going over in pale blue, **spin** an arrow going round in pale gold, **grind** a rail on two posts in amber, **Hands**
   an open hand in pale olive. A trick of no kind carries none.
 - **The four dark gods (LN624).** Spin is the Carver's, the god of slaughter; grind the Scab's, the god of rot; flip
   the Kick's, the god of excess; Hands the Catch's, the god of schemes (`godNames`; the bible's `gods` holds the
@@ -582,7 +582,7 @@ kind on the composed screens and in the game (LN617; `client/test/look.test.tsx`
 
 | The look's symbol | The client's glyph | What it is |
 |---|---|---|
-| `flip` | `flip` | Flip: a halfpipe, pale blue (the client's is a board under an arc) |
+| `flip` | `flip` | Flip: a board wheels up under an arrow going over, pale blue |
 | `spin` | `spin` | Spin: an arrow going round, pale gold |
 | `grind` | `grind` | Grind: a rail on two posts, amber (the client's `rail` is a spot's shape) |
 | `hands` | `hands` | Hands: an open hand, pale olive (the art pose is `grab`) |
@@ -594,11 +594,11 @@ kind on the composed screens and in the game (LN617; `client/test/look.test.tsx`
 | `shield` | `guard` | Block, on a plate and in an intent (the client's `armour`) |
 | `sack` | `hit_coin` | A hit that takes coin |
 | `jaw` | `mend` | A bite that eats: what he gets back by it |
-| `polish` | `seized` | The floor polished: a trick of hers taken |
-| `rope` | `roped` | Roped off |
+| `polish` | `seized` | A padlock: a trick of hers taken if she rides, with `ride` behind it. A card somebody keeps until he falls is `kept`, a card in a fist |
+| `rope` | `roped` | Grinds roped off: a rope wound round a rail. Whom no landing reaches is `unreached`, a man behind a wall |
 | `heave` | `heave` | The floor heaves |
 | `heart` | `health` | Health |
-| `coin` | `gold` | Coin |
+| `coin` | `gold` | Coin: two coins, one behind the other |
 | `cards` | `deck` | The deck and the piles |
 | `parts` | `relic` | Board parts |
 
@@ -678,7 +678,7 @@ skin (`client/skin.tsx` `FIGURE_INKS`): a dark silhouette with a thin rose rim a
 | `card/<id>`, 55 of the 60 cards (all but `fifty_fifty`, `five_forty`, `kickflip`, `melon`, `ollie`) | Its kind's sign on the card's dark (a plain card's shield or mark), the same sign the bar, the map and the line draw (LN617); the card face draws no picture for it (`client/art.tsx` `look.cardArt`). T7 r6: the screen kept the sign, since a small drawn Scuff read less well than the one sign a kind |
 | `relic/<id>`, the 14 board parts | The part, on the dark |
 | `panel/intro_zine` | The intro's second picture: Wheels's shop by its one lamp, the zine open on the pool with 720 in chalk |
-| `panel/intro_road` | The intro's third picture: the road on the zine's dark page, the four gods' blots in their kinds' signs, each with DON'T and its god's name |
+| `panel/intro_road` | The intro's third picture: the road on the zine's dark page, and under it one long black hand held out of the dark with DON'T over it |
 | Every other story picture (`panel/<id>`, `scene/<id>`) with no final | The act's place, Scuff in it |
 | `map/act1` to `map/act4` | The zine's soot-dark double page, water-stained and burnt at its edges, the act's skyline dim along its top; the stops slate discs in steel rings, the key a dark band (`client/grid.tsx`) |
 

@@ -339,11 +339,11 @@ export type SpotTrickView = {
 
 /**
  * What a place's rule does, one mark each (client/spot-sign.tsx `DOES`): he does not hit her; it hits them; it costs her
- * health; the fight is over; nobody else comes in; one more does; one is out of the fight; he takes a trick of hers; a trick
+ * health; the fight is over; nobody else comes in; one more does; one is out of the fight; he takes a trick of hers, or has it till he falls; a trick
  * does not go here, and with a 0 scores nothing; he hits her harder; he gets up again; a plate comes off the Pay Wagon; it
  * costs her coin, or cards of her next hand; a card of hers is gone for good, or a Fix; so much comes off whoever waits at the act's end.
  */
-export type SpotDoes = "spares" | "strikes" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "forbids" | "harder" | "up" | "plate" | "coin" | "short" | "thrown" | "unfixed" | "gate";
+export type SpotDoes = "spares" | "strikes" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "keeps" | "forbids" | "harder" | "up" | "plate" | "coin" | "short" | "thrown" | "unfixed" | "gate";
 /** One of them with its number as it is written, and the kind of trick it is about. `most`: the fight is about this number, so a button has it large. */
 export type SpotMark = { readonly does: SpotDoes; readonly n?: string; readonly kind?: Kind; readonly most?: true };
 /**
@@ -796,8 +796,8 @@ export type EndPrice = {
   readonly words: string;
   /** What of `words` is no part of what the ride takes off her, which the page says from the step itself, a line for each thing. */
   readonly more?: string;
-  /** Her energy next turn, where falling off leaves her short of it. */
-  readonly energy?: number;
+  /** The energy her next turn is short of for falling off, where that costs her any. */
+  readonly less?: number;
   /** Health their turn would take, the closing-in hit and the wipe-out included. */
   readonly takes: number;
   readonly grip: number;

@@ -304,8 +304,10 @@ function liesAlready(base: CueTable<Shape>, cue: EventCue, who: string, at: At):
   return hit !== undefined && "e" in hit && base.beats({ ...cue, event: hit }, at).some((b) => b.beat === "defeat" && b.who === who);
 }
 
-/** When in each fall his body meets them (audio/patches.ts); and what he wears shuts so much later; and when a lid that rolled off goes over in its own. */
-const BODY = { falls: 245, last: 310, worn: 190, lid: 380 } as const;
+/** When in each fall his body meets them (audio/patches.ts); and what he wears shuts so much later. */
+const BODY = { falls: 245, last: 310, worn: 190 } as const;
+/** How far into the sound of what is heard last of a boss that is: his lid goes over on the stones, his rod breaks. */
+const LAST_OF: Readonly<Record<NonNullable<ReturnType<typeof wornBy>["lies"]>, number>> = { "foe.door": BODY.worn, "foe.wreck": BODY.worn, "foe.lid": 380, "foe.rod": 10 };
 
 function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats: readonly Beat[]): readonly Ask[] {
   // Her own is heard with the blow that ends her (`hitAsks`).
@@ -324,7 +326,7 @@ function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEve
   // What goes over where it stands is down by now, and was heard (`poseAsks`).
   if (b.weight === "boss" && at.level !== "off" && goesOver(foeAt(at, b.who))) return [];
   const worn = wornBy(foeAt(at, b.who) ?? "").lies;
-  if (b.weight === "boss") return [{ sound: "boss.falls", dip: last ? GONE : 16 }, ...(worn === undefined || at.level === "off" ? [] : [{ sound: worn, after: fallsFor(foeAt(at, b.who) ?? "") - BODY.lid } satisfies Ask])];
+  if (b.weight === "boss") return [{ sound: "boss.falls", dip: last ? GONE : 16 }, ...(worn === undefined || at.level === "off" ? [] : [{ sound: worn, after: fallsFor(foeAt(at, b.who) ?? "") - LAST_OF[worn] } satisfies Ask])];
   const shuts: readonly Ask[] = worn === undefined ? [] : [{ sound: worn, after: lies(BODY.worn) }];
   return [last ? { sound: "foe.last", after: lies(BODY.last), dip: GONE } : { sound: `foe.falls.${Math.min(3, SIZE[b.weight])}`, after: lies(BODY.falls) }, ...shuts];
 }

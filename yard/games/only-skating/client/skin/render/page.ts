@@ -19,7 +19,7 @@ import { skaterPoses, type Move } from '../poses.ts';
 import { CHANGES_AT_FIGHT, SCREEN_SIZES, SHOWN_ONLY } from './sizes.ts';
 import { drawTheatre, theatreShots } from './theatre.ts';
 import { drawStrip, stripShots } from './strip.ts';
-import { lift, runScenes } from '../scenes.ts';
+import { fetchLift, lift, runScenes } from '../scenes.ts';
 import { BELOW_IDS } from '../below/names.ts';
 import { shop, mapSpread } from '../workshop.ts';
 import { dome } from '../craters.ts';
@@ -100,7 +100,7 @@ function changesAtFightSize(s: ReturnType<typeof stage>) {
   });
 }
 async function draw(id: string, { mask }: { mask: boolean }) {
-  await fetchEveryBody();
+  await fetchEveryBody(); await fetchLift();
   await Promise.all(['League Gothic','Courier Prime','Source Serif 4'].map(name=>document.fonts.load('18px "'+name+'"')));
   const shot = shots.find(x => x.id === id)!;
   if (shot.kind === 'strip') { await drawStrip(root, id); await frame(); await frame(); return; }

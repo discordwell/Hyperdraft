@@ -79,7 +79,7 @@ const KIND_SAID = /\b(spin|grind|hand trick|flip)s?\b/i;
 /** The sign before a kind's word, drawn by the word itself, so the two are never on two lines and the rule's text stays the text. */
 const beforeWords = (): string =>
   KINDS.map((k) => {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-13 -13 26 26"><path fill-rule="evenodd" d="${icons[k]}" fill="${STICKER.ink[k]}"/></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -14 28 28"><path fill-rule="evenodd" d="${icons[k]}" fill="${STICKER.ink[k]}"/></svg>`;
     return `.card-text [data-term="${TERM.kind[k]}"]::before { background-image: url("data:image/svg+xml,${encodeURIComponent(svg)}"); }`;
   }).join("\n") +
   `\n${KINDS.map((k) => `.card-text [data-term="${TERM.kind[k]}"]`).join(", ")} { white-space: nowrap; }` +

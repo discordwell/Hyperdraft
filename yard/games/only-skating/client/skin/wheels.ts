@@ -17,11 +17,15 @@ const POSES = WRITTEN as unknown as Readonly<Record<WheelsPose, Pose>>;
 const TURN = -33;
 /** From her soles to her crown, m. */
 export const WHEELS_TALL = 1.8;
+/** What of the ground round her a picture of her holds, m: all of it, and what is under her soles for her shadow; how far right of her soles its middle is. The lens stands far off and looks a little down on her, degrees: her wheels are seen to stand on a floor. */
+export const WHEELS_FRAME = { wide: 2.6, high: 2.2, foot: .2, middle: .42, far: 11, down: 6 } as const;
 
 export type Wheels = {
   readonly root: T.Group;
-  /** Puts her into a pose, or `share` of the way from one into another. */
-  pose(to: WheelsPose, from?: WheelsPose, share?: number): void;
+  /** Puts her into a pose, or `share` of the way from one into another; and over that so much of others, each by how it differs from standing (a breath, a turn of her head: below 0 the other way). */
+  pose(to: WheelsPose, from?: WheelsPose, share?: number, over?: readonly (readonly [WheelsPose, number])[]): void;
+  /** Rolls her and her cart so far forward from where they stand, m, after a pose: every wheel turns by it. */
+  roll(by: number): void;
 };
 
 /** Reads one of her files. */
@@ -54,10 +58,17 @@ export function standWheels(her: T.Group, cart: T.Group, right = false): Wheels 
     litFromHere(o.material as T.Material);
   });
   const put = (of: Pose, name: string): Row | undefined => of.bones[name] ?? of.of?.[name];
-  const p = new T.Vector3(), q = new T.Quaternion();
+  const p = new T.Vector3(), q = new T.Quaternion(), turn = new T.Quaternion();
+  // Her wheels and the cart's go in pairs, each as high over the ground as it is round, their axle between them.
+  const discs = [...joints].filter(([name]) => /^(cart-)?wheel\d$/.test(name)).map(([name, disc]) => ({ disc, r: disc.position.y, still: disc.quaternion.clone(), axle: joints.get(name.replace(/\d$/, (n) => String(Number(n) ^ 1)))!.position.clone().sub(disc.position).setY(0).normalize() }));
+  // Forward is square to the cart's axles, to the side she faces.
+  const ahead = discs.at(-1)!.axle.clone().cross(new T.Vector3(0, 1, 0));
+  if (ahead.x > 0) ahead.negate();
+  const across = new T.Vector3(0, 1, 0).cross(ahead);
+  for (const { axle } of discs) if (axle.dot(across) < 0) axle.negate();
   return {
     root,
-    pose(to, from = to, share = 1) {
+    pose(to, from = to, share = 1, over = []) {
       const rest = POSES.stands, a = POSES[from], b = POSES[to];
       for (const [name, joint] of joints) {
         const is = put(rest, name);
@@ -66,9 +77,22 @@ export function standWheels(her: T.Group, cart: T.Group, right = false): Wheels 
         joint.position.set(x!, y!, z!).lerp(p.set(x2!, y2!, z2!), share);
         joint.quaternion.set(i!, j!, k!, w!).slerp(q.set(i2!, j2!, k2!, w2!), share);
         joint.scale.y = s + (s2 - s) * share;
+        for (const [other, much] of over) {
+          const o = put(POSES[other], name);
+          if (o === undefined || much === 0) continue;
+          joint.position.x += (o[0]! - is[0]!) * much; joint.position.y += (o[1]! - is[1]!) * much; joint.position.z += (o[2]! - is[2]!) * much;
+          turn.set(o[3]!, o[4]!, o[5]!, o[6]!).multiply(q.set(-is[3]!, -is[4]!, -is[5]!, is[6]!));
+          if (turn.w < 0) turn.set(-turn.x, -turn.y, -turn.z, -turn.w);
+          joint.quaternion.premultiply(turn.set(turn.x * much, turn.y * much, turn.z * much, 1 + (turn.w - 1) * Math.abs(much)).normalize());
+        }
       }
       const from_ = a.cart ?? rest.cart!, to_ = b.cart ?? rest.cart!;
       cart.position.set(from_[0]!, from_[1]!, from_[2]!).lerp(p.set(to_[0]!, to_[1]!, to_[2]!), share);
+    },
+    roll(by) {
+      her.position.copy(ahead).multiplyScalar(by);
+      cart.position.addScaledVector(ahead, by);
+      for (const { disc, r, still, axle } of discs) disc.quaternion.setFromAxisAngle(axle, by / r).multiply(still);
     },
   };
 }
