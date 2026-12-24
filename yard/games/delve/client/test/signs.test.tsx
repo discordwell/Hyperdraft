@@ -2,6 +2,7 @@
 // the page's marks are the turn's own signs with the row as laid, so they move as a card is laid and lifted; a thing wears
 // one mark, its worst, and its hover says each; every kind of sign has a look and words a player reads.
 
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { observe } from "../../../../packages/core/src/index.ts";
 import type { Log, LogEntry } from "../../../../packages/shell/src/game.ts";
@@ -15,7 +16,8 @@ import { engine } from "../engine.tsx";
 import type { DelveEvent, DelveObs, DelveState, DelveView, Laid } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 import type { Sign, SignKind } from "../signs.tsx";
-import { SIGN, blowsOf, each, namesOn, rimePath, seamTaken, signsAt, signsListed, signsNow, signsOf, signsOn, tagOf } from "../signs.tsx";
+import { SIGN, SeamTaken, blowsOf, each, namesOn, rimePath, seamTaken, signsAt, signsListed, signsNow, signsOf, signsOn, tagOf } from "../signs.tsx";
+import { INK } from "../skin.tsx";
 import { courseNow, courseOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 
@@ -155,6 +157,12 @@ describe("a Work as it is replayed", () => {
     const kinds = (done: number) => signsOf({ obs, shown: null, view: { ...engine.present(s), signs: signs.slice(0, done).map((sign) => ({ turn, sign })) } }).map((x) => x.kind);
     expect([kinds(0), signs[lowered]?.on]).toEqual([expect.arrayContaining(["covers", "lowers"]), { block: 3, to: 5 }]);
     expect(kinds(lowered + 1)).not.toContain("covers");
+  });
+
+  // As asked, 2026-12-24: the ore a foe digs is no harm to her.
+  it("counts the ore a foe will dig in plain ink, not in the colour of harm", () => {
+    const html = renderToStaticMarkup(<SeamTaken n={1} />);
+    expect([html.includes("−"), html.includes("var(--plate)"), html.includes(INK.rose)]).toEqual([true, true, false]);
   });
 
   it("marks on the seam the ore the Mason's Break will shake loose, in her green, and counts the seam up as it does", () => {

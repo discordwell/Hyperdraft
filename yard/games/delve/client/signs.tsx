@@ -431,10 +431,10 @@ export const seamTaken = (on: SignsOn, last: number): number => (on.block.get(la
 /** How wide `SeamTaken` stands. */
 export const SEAM_TAKEN_W = 28;
 
-/** What the foes will take of the seam, beside the seam's own chip and drawn as every mark of theirs is: "−2"; what one will shake loose into it, in her green: "+4". */
+/** What the foes will take of the seam, beside the seam's own chip and a plain count as that is: "−2". As asked, 2026-12-24: it is no harm to her, so it is not in harm's colour. What one will shake loose into it, in her green: "+4". */
 export const SeamTaken = (props: { readonly n: number }) =>
   props.n === 0 ? null : (
-    <span data-sign={props.n > 0 ? "digs" : "loosens"} data-sign-n={Math.abs(props.n)} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", width: SEAM_TAKEN_W, height: 20, ...enamel(props.n > 0 ? "rose" : "moss"), fontSize: 16, lineHeight: 1, pointerEvents: "none" }}>
+    <span data-sign={props.n > 0 ? "digs" : "loosens"} data-sign-n={Math.abs(props.n)} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", width: SEAM_TAKEN_W, height: 20, ...enamel(props.n > 0 ? "iron" : "moss"), fontSize: 16, lineHeight: 1, pointerEvents: "none" }}>
       {props.n > 0 ? "−" : "+"}
       {Math.abs(props.n)}
     </span>
