@@ -61,6 +61,7 @@ export * from "./engine/pairs.ts";
 export * from "./engine/drunk.ts";
 export * from "./engine/forks.ts";
 export * from "./engine/choose.ts";
+export * from "./engine/pick.ts";
 export * from "./engine/energy.ts";
 export * from "./engine/later.ts";
 export * from "./engine/public-sample.ts";

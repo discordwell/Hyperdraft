@@ -140,13 +140,14 @@ describe("a cast that stands in front of her", () => {
     expect(enc(state).enemies[0]).toMatchObject({ enemy: "loy_cast", hp: 84 });
     expect(casts(state)).toMatchObject({ stand: null, cast: 90 });
   });
-  // One reader's Shut Him In It took the whole of a turn of 44 twice, under a sign that said no old shell does (by hand, 2026-12-24).
-  it("holds him in, and his first hit comes out of it all the same", () => {
+  // The card says that he hits nothing else until it breaks. His first hit came out of it to her for 25 (by hand, 2026-12-24).
+  it("holds him in, and his first hit with him", () => {
     const state = facing(300), { hp } = state.run;
     enc(state).player.block = 4;
     casts(state).shut = [{ foe: enc(state).enemies[0]!.uid, hp: 200, of: 200, open: false }];
-    const first = (() => { const { screen } = observe(game, state); const p = screen.view === "encounter" ? screen.enemies[0]!.intent!.parts.find((x) => x.part === "hit") : undefined; return p !== undefined && "perHit" in p ? (p.perHit as number) : 0; })();
-    expect(act(state, "endTurn").run.hp).toBe(hp - Math.max(0, first - 4));
+    const next = act(state, "endTurn");
+    expect(next.run.hp).toBe(hp);
+    expect(casts(next).shut[0]!.hp).toBeLessThan(200);
   });
   it("is safe while he is in a shell", () => {
     const next = act(behind(84, facing(300)), "endTurn");

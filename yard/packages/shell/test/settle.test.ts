@@ -2,8 +2,8 @@
 // Regression (the Beast's fresh player, 2026-12-22): the pick that closed a card's choice put END TURN back where he was
 // pressing DONE, and the press ended his turn: 22 health.
 
-import { describe, expect, it } from "vitest";
-import { Settling, type Standing, watchKeys } from "../src/ui/settle.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Settling, type Standing, watchKeys, watchSettling } from "../src/ui/settle.ts";
 
 const MS = 500;
 const inside = (parentElement: Standing | null): Standing => ({ parentElement });
@@ -166,4 +166,22 @@ describe("a control that has just come up", () => {
     expect(s.settled(end, performance.now() + 100), "a card of his hand pressed since").toBe(false);
     stop();
   });
+});
+
+afterEach(() => void vi.unstubAllGlobals());
+
+// Regression (`yard playable`, 2026-12-24, by mouse): a card laid three seconds before took no press, for another laid beside
+// it a moment ago: React puts what stands behind a new one in the list in again, and it counted as having just come.
+it("what is only put elsewhere among its neighbours was there before, and one that comes in the same breath was not", () => {
+  type Seen = { readonly type: "childList"; readonly addedNodes: readonly object[]; readonly removedNodes: readonly object[] };
+  let see: (all: readonly Seen[]) => void = () => {};
+  vi.stubGlobal("MutationObserver", class { constructor(fn: typeof see) { see = fn; } observe() {} disconnect() {} });
+  const frames: (() => void)[] = [];
+  vi.stubGlobal("requestAnimationFrame", (fn: () => void) => frames.push(fn));
+  const s = new Settling(MS), [stood, comes, both] = [inside(null), inside(null), inside(null)], now = performance.now();
+  watchSettling({} as Element, s);
+  const put = (x: object): Seen => ({ type: "childList", addedNodes: [x], removedNodes: [] }), out = (x: object): Seen => ({ type: "childList", addedNodes: [], removedNodes: [x] });
+  see([put(comes), out(stood), put(stood), put(both), out(both), put(both)]);
+  while (frames.length > 0) frames.shift()!();
+  expect([stood, comes, both].map((x) => s.settled(x, now + 100))).toEqual([true, false, false]);
 });

@@ -9,6 +9,7 @@ import { stuff } from "../skin-sprites.ts";
 import { rolls } from "../road/skin/chart.ts";
 import { PANEL, PRESS, SIGN, TIP_PRESS } from "./panels.ts";
 import { TOKEN_CSS } from "./token.ts";
+import { grows } from "./grows.ts";
 
 const { brass, rope } = stuff;
 const NIGHT = "7, 13, 34", LAMP = "255, 207, 120", HOLE = "#120a10";
@@ -161,11 +162,11 @@ const buttons = (at: string, on: string): string => `
 :is(${at}, ${on}):is(:active, [data-down]):not(:disabled) { translate: 0 3px; filter: brightness(0.86); transition-duration: 0s; }
 :root[data-input="keys"] :is(${at}, ${on}):focus-visible { outline: 3px solid rgb(${LAMP}); outline-offset: 3px; }`;
 
-const PORTS = `.lamp-room .room-close, .shore button.ph-more, .tip :is([data-tip-close], [data-tip-back]), .story-row [data-control="rules"], ${PANEL} :is(${SIGN})`;
+const PORTS = `.lamp-room .room-close, .shore button.ph-more, .tip :is([data-tip-close], [data-tip-back]), ${PANEL} :is(${SIGN})`;
 const ASKS = '[data-control="why-lost"], [data-control="why-lost-show"]';
 /** Undo on a last page, which leads back into the fight. */
 const BACK = '[data-region="ending"] [data-control="undo"]';
-const PLAINS = [ASKS, BACK, ".harbour nav button", ".shore button.quiet", ".road-quiet", '.story button:not([data-control="rules"])', ".lamp-room .room-plate", ".left-corner button", '[data-region="page-rules"] button', '[data-region="lesson"] button', ".ph-sheet button.quiet", ".ph-foot > button.quiet", '[data-form="desk"] [data-region="fight"] [data-control="undo"]', PRESS, TIP_PRESS].join(", ");
+const PLAINS = [ASKS, BACK, ".harbour nav button", ".shore button.quiet", ".road-quiet", ".story button", ".lamp-room .room-plate", ".left-corner button", '[data-region="page-rules"] button', '[data-region="lesson"] button', ".ph-sheet button.quiet", ".ph-foot > button.quiet", '[data-form="desk"] [data-region="fight"] [data-control="undo"]', PRESS, TIP_PRESS].join(", ");
 const ONES = [".harbour nav button[data-lit]", ".shore button.go", ".road-main", '.story button[data-control="intro-continue"]', '[data-region="lesson"] button[data-is="on"]', ".ph-sheet button.go", ".ph-foot > button.go", `${PRESS}[data-selected="true"]`].join(", ");
 
 /** What a button is made of: in the skin's own sheet, for the title stands before the script and its buttons are boards from its first frame. */
@@ -231,6 +232,6 @@ export function installBoardCss(doc: Document | undefined = globalThis.document)
   installed = true;
   const el = doc.createElement("style");
   el.id = "mothlight-boards";
-  el.textContent = BOARD_CSS + TOKEN_CSS;
+  el.textContent = grows(BOARD_CSS + TOKEN_CSS);
   doc.head.appendChild(el);
 }

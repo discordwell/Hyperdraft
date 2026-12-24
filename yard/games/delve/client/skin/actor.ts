@@ -75,6 +75,8 @@ const STAY = { on: 120, home: 240 } as const;
 const BLEND = 80;
 /** An act's second half, where nothing cuts it short. */
 export const TAIL = 330;
+/** Where her next card waits, for a foe that comes in or what a blow brought down, she keeps the end of the swing so long and then stands, what she struck with in her hand: she was seen bent over her hammer for more than a second (2026-12-24, on film). */
+const WAITS = { ms: 60, stands: 200 } as const;
 /** She is standing in her place this long after she gets home. */
 const SETTLE = 130;
 /** A stride covers up to this many of her cells, and takes no less than this long. */
@@ -319,7 +321,7 @@ export class Actor {
     if (r.left === "home") {
       const home = this.end(r)-SETTLE;
       p = between(p, REST, both(clamp((t-home+60)/(SETTLE+40))));
-    }
+    } else if (r.left === "on") p = between(p, REST, both(clamp((t-Math.max(r.ways.at(-1)!.t1, r.contacts.at(-1)!+TAIL)-WAITS.ms)/WAITS.stands)));
     const { by } = r.plan;
     if (by !== undefined && t < r.starts+BLEND) p = between(poseAt(MOTIONS[moveOf(by.card).motion], clamp((t-r.began)/Math.max(1, r.starts-r.began))*.72), p, both(clamp((t-r.starts)/BLEND)));
     p = between(r.was, p, both(clamp((t-r.began)/BLEND)));

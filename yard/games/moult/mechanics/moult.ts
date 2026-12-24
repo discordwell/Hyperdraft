@@ -389,7 +389,13 @@ const oftens = (es: EncSim): number[] => [...rules(es, "often"), ...inHandSides(
  *  price a turn need not end: Already Split beside Spare Shell (2026-12-23, test/endless.test.ts). */
 const ownMoults = (es: EncSim, s: Fight): number => Math.max(0, 1 + sum(es, "moults") - s.own);
 export const moultCost = (es: EncSim): number => (holdsRule(es, "freeMoult") || oftens(es).length > 0 ? 0 : Math.max(TUNING.cost, ...rules(es, "dear")));
-const moultHealth = (es: EncSim, s: Fight): number => (ownMoults(es, s) > 0 ? sum(es, "strained") : Math.min(...oftens(es)));
+/** What another moult in the same turn asks in health, for its energy as well. */
+const agains = (es: EncSim): number[] => (oftens(es).length > 0 ? [] : [...rules(es, "again")]);
+/** What a moult past the turn's own asks in health, by each thing that lets her. */
+const moultsAgain = (es: EncSim): number[] => [...oftens(es), ...agains(es)];
+/** The next moult by the button is one more than the turn's own, and what lets her (the Shoehorn) has its price in it already. */
+export const pressesAgain = (es: EncSim, s: Fight): boolean => ownMoults(es, s) === 0 && agains(es).length > 0;
+const moultHealth = (es: EncSim, s: Fight): number => (ownMoults(es, s) > 0 ? sum(es, "strained") : Math.min(...moultsAgain(es)));
 
 /** The card that asks it: the one in her hand, or the one in play. */
 function splitter(es: EncSim): EffectSource {
@@ -494,8 +500,10 @@ function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.en
       const hit = computeHit(foeDeals(es, ctx.source, evalAmount(es, op.amount, ctx)), e.statuses, es.enc.player.statuses, isAttack(ctx.source, "attack"), f, statusTableOf(es.game));
       return Array.from({ length: Math.max(0, evalAmount(es, op.times, ctx)) }, () => (s.wedge === 1 ? Math.floor(hit / 2) : hit));
     }).filter((_, i) => {
-      if (i === 0 && findsHer(es, e.uid)) return !past;
+      // Whom she has shut in hits that shell and nothing else, as the card says, and Loy too: his first hit came out of it, more than
+      // half of what the last fight cost a hand who had read the card (2026-12-24, by hand).
       if (shut) return false;
+      if (i === 0 && findsHer(es, e.uid)) return !past;
       const misses = slip > 0;
       slip = Math.max(0, slip - 1);
       return !misses;
@@ -1056,7 +1064,7 @@ export type MoultView = {
   /** Shell she has hung up until her turn ends. */
   readonly hung: number;
   /** The turn's own moult: why it cannot be done now, or null; what it costs, in energy and in health; what it would give; who would smell it. */
-  readonly moult: { readonly why: string | null; readonly cost: number; readonly health: number; /** Of that health, what a foe that has sewn her up makes it cost. */ readonly torn?: number; readonly might: number; /** How that comes about (client/stage/worth.ts): the Shell that makes a step of it, and the Might in a step. */ readonly per: number; readonly each: number; /** The energy and the cards it gives in place of Might (Get My Wind Back). */ readonly gets?: number; /** And what the foes take of it. */ readonly taken?: number; /** What counts as Shell beside what she wears: with nothing on, and for the health she has lost; and the Might that comes with no Shell. */ readonly lent?: number; readonly hurt?: number; readonly cord?: number; readonly left: number; readonly smells: readonly EnemyUid[]; readonly after: number };
+  readonly moult: { readonly why: string | null; readonly cost: number; readonly health: number; /** Of that health, what a foe that has sewn her up makes it cost. */ readonly torn?: number; readonly might: number; /** How that comes about (client/stage/worth.ts): the Shell that makes a step of it, and the Might in a step. */ readonly per: number; readonly each: number; /** The energy and the cards it gives in place of Might (Get My Wind Back). */ readonly gets?: number; /** And what the foes take of it. */ readonly taken?: number; /** What counts as Shell beside what she wears: with nothing on, and for the health she has lost; and the Might that comes with no Shell. */ readonly lent?: number; readonly hurt?: number; readonly cord?: number; readonly left: number; /** It is the one moult of this turn, and she is in the first act: later she knows. */ readonly once?: true; readonly smells: readonly EnemyUid[]; readonly after: number };
   readonly limbs: number; readonly lost: number; /** Cards fewer she draws for those she lacks; below nothing where they bring her more. */ readonly fewer: number;
   readonly cast: number; readonly stand: Fight["stand"];
   /** The attacks that lie in the shell in front of her, by name. */
@@ -1138,7 +1146,7 @@ const mechanic: Mechanic<Fight & Json> = {
     problem: (es, s, payload) => (payload === PAYLOAD ? whyNotMoult(es, s) : "There is no such thing to do."),
     name: (es, s) => `moult: ${es.enc.player.block} Shell for ${mightOf(es, s, es.enc.player.block)} Might`,
     apply(es, s) {
-      const health = moultHealth(es, s), by = ownMoults(es, s) > 0 ? SELF.source : splitter(es);
+      const health = moultHealth(es, s), by = ownMoults(es, s) > 0 || pressesAgain(es, s) ? SELF.source : splitter(es);
       s.own += 1;
       changeEnergy(es, -moultCost(es));
       if (health > 0) loseHp(es, PLAYER, health, by);
@@ -1217,7 +1225,7 @@ const mechanic: Mechanic<Fight & Json> = {
     const foe = from === null ? undefined : { foe: from };
     const cast = shutOf(s, from);
     const sure = hit.flags.includes(SURE);
-    if (cast !== null && !sure) {
+    if (cast !== null) {
       cast.hp -= hit.amount;
       emitMech(es, MOULT, "castHit", hit.amount, () => `It hits the old shell it is shut in for ${hit.amount}.`, foe);
       if (cast.hp <= 0) {
@@ -1234,7 +1242,7 @@ const mechanic: Mechanic<Fight & Json> = {
     }
     s.thrown = (s.thrown ?? 0) + hit.amount;
     const amount = s.wedge === 1 ? Math.floor(hit.amount / 2) : hit.amount;
-    if (sure && (cast !== null || s.slip > 0 || s.stand !== null || s.decoys.length > 0 || s.better > 0)) emitMech(es, MOULT, "knows", amount, () => "Loy knows where to hit you.", foe);
+    if (sure && (s.slip > 0 || s.stand !== null || s.decoys.length > 0 || s.better > 0)) emitMech(es, MOULT, "knows", amount, () => "Loy knows where to hit you.", foe);
     if (outOfIt(s, from) && !sure) {
       emitMech(es, MOULT, "missed", amount, () => "You are not in it any more.", foe);
       later(es, s, "missed", amount, foe);
@@ -1473,7 +1481,7 @@ const mechanic: Mechanic<Fight & Json> = {
   turnsLeft: (es) => Math.min(6, Math.max(1, es.enc.enemies.reduce((n, e) => n + e.hp + e.block, 0) / ([20, 38, 65][es.run.act - 1] ?? 65))),
   observe: (es, s): Json => ({
     holds: holdsNow(s), shell: es.enc.player.block, old: oldOf(es, s), idle: among(es, s.idle ?? 0, es.enc.player.block), soft: soft(es), hung: s.hung ?? 0,
-    moult: { why: whyNotMoult(es, s), cost: moultCost(es), health: whyNotMoult(es, s) === null ? moultHealth(es, s) : 0, might: mightOf(es, s, es.enc.player.block), per: s.wind ?? perOf(s), each: s.wind == null ? eachOf(es, s) : 1, ...(s.wind == null ? {} : { gets: getsOf(es, s)! }), left: ownMoults(es, s), smells: smellers(es), after: Math.min(es.enc.player.block, sum(es, "keeps")) + eyesOf(s, es.enc.player.block) },
+    moult: { why: whyNotMoult(es, s), cost: moultCost(es), health: whyNotMoult(es, s) === null ? moultHealth(es, s) : 0, might: mightOf(es, s, es.enc.player.block), per: s.wind ?? perOf(s), each: s.wind == null ? eachOf(es, s) : 1, ...(s.wind == null ? {} : { gets: getsOf(es, s)! }), left: ownMoults(es, s), ...(es.run.act === 1 && ownMoults(es, s) === 1 && moultsAgain(es).length === 0 ? { once: true as const } : {}), smells: smellers(es), after: Math.min(es.enc.player.block, sum(es, "keeps")) + eyesOf(s, es.enc.player.block) },
     limbs: limbsOf(s), lost: s.lost, fewer: missing(es, s), cast: s.cast, stand: s.stand, ...(s.stand?.in === undefined ? {} : { inIt: s.stand.in.map((uid) => defOf(es.game, es.run, uid).name) }), ...(asksToLoad(es) ? { goIn: goIn(es) } : {}), barely: barelyNow(es), eyes: eyesOf(s, es.enc.player.block), slip: s.slip, grips: s.grips.map(({ foe, n, might }) => ({ foe, n: takes(es, foe, n, SELF.source, might === true) })),
     moults: s.moults, moultsNow: s.moultsNow, shedMost: s.shedMost, smelt: s.smelt, halved: s.wedge === 1,
     decoys: s.decoys.length, most: s.most ?? null, held: s.held.map(({ foe, n, card }) => ({ foe, n: asHeld(es, () => takes(es, foe, n, { src: "card", card, attack: true }, true)) })), next: { happens: 1 + s.again, hits: 1 + moreHits(s) }, roped: s.roped > 0, busy: s.busy,

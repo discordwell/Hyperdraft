@@ -1557,7 +1557,7 @@ What you did for people, what you can prove, and what you let him have. All thre
 | Captain Toomey | Too Heavy | Gets you out. The fight ends and pays nothing. Not at a boss | key |
 | Local 12 | Bread over the Wall | 20 Block, and 20 more at the start of your next turn | boot |
 | Emil Ostrow | Glass Plates | Flash powder: nobody acts this turn | lens |
-| Judge Birdsall | The Judge's Private Bottle | The step that asks the most takes any symbol for the rest of the fight | book |
+| Judge Birdsall | The Judge's Private Bottle | A step takes any symbol for the rest of the fight: the one you put first, else the one that asks the most | book |
 | Mrs. Sabo | The Wrong Husband | Heals 20 | lips |
 | Madame Zofia | Five at Table | Any card from your discard pile, or an Exhausted one, to your hand, free | lips |
 | Caspar Lund | The Client Wants to Go | Pays for one thing at the Fence, any price | book |

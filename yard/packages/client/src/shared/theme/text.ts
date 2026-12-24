@@ -30,9 +30,10 @@ const ears = new Set<() => void>();
 export const textSizeOf = (kept: unknown): TextSize => (typeof kept === "string" && Object.hasOwn(TEXT_MORE, kept) ? (kept as TextSize) : "normal");
 
 export function setText(to: TextSize): void {
+  const page = (globalThis as { document?: Partial<Document> }).document?.documentElement; // none outside a browser, and a stand-in for a page may have no root
+  if (page) showText(to, page);
   if (to === now) return;
   now = to;
-  if (typeof document !== "undefined") showText(to);
   for (const fn of ears) fn();
 }
 

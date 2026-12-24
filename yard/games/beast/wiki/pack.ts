@@ -56,18 +56,18 @@ export const dareSizes: readonly number[] = [
 
 // ---- the cards an answer names -----------------------------------------------------------------------------------------
 
-/** A card's name, and the number its unraised face gives a word it says to the cage. A card that says no such word throws. */
+/** A card's name, and the number a face of it gives a word it says to the cage, the unraised one's or the better one's. A card that says no such word throws. */
 export const cardName = (k: KindKey): string => content.cards[kindId(k)]!.name;
-export function cardSays(k: KindKey, ev: string): number {
+export function cardSays(k: KindKey, ev: string, on: "base" | "upgraded" = "base"): number {
   const def = content.cards[kindId(k)]!;
-  const op = def.type === "junk" ? undefined : def.base.effect.find((o) => (o as { readonly ev?: string }).ev === ev);
+  const op = def.type === "junk" ? undefined : def[on].effect.find((o) => (o as { readonly ev?: string }).ev === ev);
   if (op === undefined) throw new Error(`${def.name} does not say ${ev} to the cage`);
   return (op as unknown as { readonly n: number }).n;
 }
 
 /** A card's Loud number, and what a card that frightens once says on its face: its own Fright and its Loud. */
-export const loud = (k: KindKey): number => cardSays(k, "loud");
-export const face = (k: KindKey, ev = "scare"): number => cardSays(k, ev) + loud(k);
+export const loud = (k: KindKey, on: "base" | "upgraded" = "base"): number => cardSays(k, "loud", on);
+export const face = (k: KindKey, ev = "scare", on: "base" | "upgraded" = "base"): number => cardSays(k, ev, on) + loud(k, on);
 /** The Block a better card gives by its words, before it counts anything. */
 export function betterBlock(k: KindKey): number {
   const def = content.cards[kindId(k)]!;

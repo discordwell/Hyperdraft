@@ -4,6 +4,7 @@
 import type { ReactNode, SyntheticEvent } from "react";
 import { useState } from "react";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
+import { imageOf, isForeign } from "../stage/fetched.ts";
 
 /** In hundredths of the thing's box: from inside its edge to the hole in the page beside it. */
 type Thread = { readonly from: readonly [number, number]; readonly to: readonly [number, number] };
@@ -50,9 +51,10 @@ export function SewnOn(props: { readonly art: string; readonly size: number }): 
   // The threads belong to the picture itself, never to what stands in for it until it is here.
   const read = (e: SyntheticEvent): void => {
     const img = e.target as HTMLImageElement;
-    if (sewn.has(art) || img.src.startsWith("data:")) return;
-    try { sewn.set(art, sew(img, [...art].reduce((s, c) => s + c.charCodeAt(0), 0) % 40 - 20)); } catch { sewn.set(art, NONE); }
-    drawn((n) => n + 1);
+    if (sewn.has(art) || img.src.startsWith("data:") || img.src.startsWith("blob:")) return;
+    // A canvas gives nothing back of the page's own <img> from another place.
+    const from = isForeign(img.src) ? imageOf(img.src) : img;
+    void (from === img ? Promise.resolve() : from.decode()).then(() => sew(from, [...art].reduce((s, c) => s + c.charCodeAt(0), 0) % 40 - 20)).catch(() => NONE).then((s) => { sewn.set(art, s); drawn((n) => n + 1); });
   };
   return (
     <span className="m-sewn" onLoadCapture={read}>
