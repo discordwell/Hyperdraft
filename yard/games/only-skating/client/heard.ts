@@ -227,6 +227,8 @@ function comesAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly A
   // His boots as he sets out, and none where he stands beside her since the blow before, or never leaves his place for it, nor
   // where he goes on legs of his own: then he is heard at each foot he sets down, by the picture (skin/figures.ts).
   const walks = b.there === true || (b.with === BOOT && b.swing === "sweep") || (at.level !== "off" && hasLegs(foeAt(at, b.who) ?? ""));
+  // Who blows at her is heard, two reeds that do not agree, as low as he is wide.
+  if (b.sends === "blare" && at.level !== "off") return [{ sound: "mark.whistled", rate: 0.42, gain: 5, after: 170 }];
   return [...(walks ? [] : [{ sound: `foe.comes.${size}`, ...((b.raises ?? 0) > 0 ? { after: b.raises! } : {}) } satisfies Ask]), ...(at.level === "off" ? [] : [swingAsk(size)])];
 }
 
