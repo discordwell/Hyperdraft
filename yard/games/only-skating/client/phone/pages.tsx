@@ -275,10 +275,13 @@ export function zineScroll(map: MapFacts, open: readonly string[], size: { reado
   const mid = (of: "x" | "y"): number => (Math.min(...ps.map((p) => p[of])) + Math.max(...ps.map((p) => p[of]))) / 2;
   const r = g.stop / 2, most = Math.max(0, size.h - box.h);
   const within = (y: number): number => Math.max(0, Math.min(most, y));
-  const ways = spots(open), marks = spots(map.stops.map((s) => s.id));
-  /** From where to where the page may be scrolled for every way on to be in the box with `over` px over its middle and `under` below. */
-  const holds = (over: number, under: number) => ({ low: within(Math.max(0, ...ways.map((p) => p.y + under - box.h))), high: within(Math.min(most, ...ways.map((p) => p.y - over))) });
-  const clear = holds(g.figure.tall + GOES_ON, r + GOES_ON), { low, high } = clear.low <= clear.high ? clear : holds(r, r);
+  const marks = spots(map.stops.map((s) => s.id)), ways = map.stops.filter((s) => open.includes(s.id)).map((s) => ({ y: g.at(s.id).y, half: g.sizeOf(s, true) / 2 }));
+  /** From where to where the page may be scrolled for the ring of every way on to be in the box, `clear` of its edges with whoever stands there too. */
+  const holds = (clear: boolean) => ({
+    low: within(Math.max(0, ...ways.map((w) => w.y + w.half + (clear ? GOES_ON : 0) - box.h))),
+    high: within(Math.min(most, ...ways.map((w) => w.y - (clear ? g.figure.tall + GOES_ON : w.half)))),
+  });
+  const clear = holds(true), { low, high } = clear.low <= clear.high ? clear : holds(false);
   /** How many marks an edge of the box goes through, more than a hair of their rim, with the page scrolled to `y`: none at an end of the page. */
   const cuts = (y: number): number => marks.filter((p) => [...(y > 0 ? [y] : []), ...(y < most ? [y + box.h] : [])].some((edge) => Math.abs(p.y - edge) < r - 2)).length;
   const want = Math.max(Math.min(low, high), Math.min(high, mid("y") - box.h / 2));
