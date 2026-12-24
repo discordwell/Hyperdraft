@@ -137,7 +137,9 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // The jump is of 2026-12-24, as asked ("change Shell and Climber's opening, so that a quick deck pays something there, and take
   // a little off what comes after"): of twenty of the players' packs twelve paid nothing, and three fell on turn two or three to
   // the Snap and the Grab of one turn. While it rides it only Scratches (mechanics/course/foes/rider.ts).
-  { key: "a2.mid.rope", id: own("mid_rope"), slot: "midpoint", foes: ["shell", "climber"], turnOne: { 0: { opensWith: [actionId("shell_4")] }, 1: { opensWith: [actionId("climber_4")] } }, asks: { climber: "rider" }, hard: ["hod"], sends: "crawler" },
+  // On Hard it rides from the start and Grabs from up there in turn one, while the Shell-Beast stands up and strikes nobody
+  // (2026-12-24, as asked: the room took nothing or the whole run, and is to take a little each turn).
+  { key: "a2.mid.rope", id: own("mid_rope"), slot: "midpoint", foes: ["shell", "climber"], turnOne: { 0: { opensWith: [actionId("shell_4")], hardOpensWith: [actionId("shell_5")] }, 1: { opensWith: [actionId("climber_4")], hardOpensWith: [actionId("climber_1")] } }, asks: { climber: "rider" }, hard: ["hod"], sends: "crawler" },
 
   // ---- the pool ----------------------------------------------------------------------------------------------------
   // Together: the shell-beast alone (the probe pack's fight 9).

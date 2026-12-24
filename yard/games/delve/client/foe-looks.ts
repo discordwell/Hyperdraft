@@ -45,7 +45,7 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
   if (f?.ask === undefined) return null;
   const said = (list: readonly FoeSign[], kind: FoeSign["kind"]): number => list.filter((s) => s.foe === f.uid && s.kind === kind).length;
   switch (f.ask) {
-    // Shut from the first card it stops until the Work is over. A ring for each on it, one less as each breaks.
+    // Shut from the first card it stops until the Work is over, or from the start of a turn in which none gets in. A ring for each on it, one less as each breaks.
     case "shell": {
       const broke = said(told.done, "ring"), rings = (f.n ?? 0) - broke;
       const shut = f.closed === true || broke + said(told.done, "stops") > 0;
@@ -56,8 +56,8 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "hod": { const gone = told.stones + said(told.done, "stone"); return gone === 0 ? null : `tower-${Math.max(0, HOD_FULL - gone)}`; }
     // His pick is out of his hand while it lies on her block; as it strikes he has the next out of his fan (2026-12-24, as asked: "the King's Miner takes the next pick out of the fan").
     case "household": return said(told.done, "pick") > 0 ? "drew" : f.at === undefined ? null : "laid";
-    // On the Shell-Beast's back it holds on with every hook it has, and its arm goes up while the Work as laid brings it down on her (2026-12-24).
-    case "climber": return told.rides === true ? (said(told.will, "jumps") > said(told.done, "jumps") ? "rides-grab" : "rides") : told.reaches ? "grab" : null;
+    // On the Shell-Beast's back it holds on with every hook it has, and its arm goes up while the Work as laid brings it down on her, or lets it reach her from there (2026-12-24).
+    case "climber": return told.rides === true ? (told.reaches || said(told.will, "jumps") > said(told.done, "jumps") ? "rides-grab" : "rides") : told.reaches ? "grab" : null;
     case "crawler": return f.at === undefined ? null : "hangs";
     case "foreman": return f.n === undefined || f.n < 1 || f.n > 5 ? null : `calls-${f.n}`;
     case "hungry": return said(told.will, "eats") > 0 && said(told.done, "eats") === 0 ? "reach" : null;
