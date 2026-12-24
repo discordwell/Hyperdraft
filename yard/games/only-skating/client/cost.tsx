@@ -85,12 +85,13 @@ export function Plaster(props: { readonly h: number; readonly style?: CSSPropert
 /** From this height on a price has its plaster: smaller, it stands beside one that has. */
 const WITH_PLASTER = 28;
 
+export type PriceProps = Star & { readonly comes: Comes; readonly h: number; /** How large it is written, where not by its height. */ readonly f?: number; /** It lies on paper. */ readonly paper?: boolean; readonly attrs?: object };
 /**
  * What an end of the turn, or a place, takes of her health: the splash on her plaster, `h` px high. Nothing: a pale 0.
  * Health gained is a whole plaster and `+7`. Where it is all she has, whoever goes down lies there in the plaster's place;
  * where Bail Money pays she gets up again, and the number is the health she has then.
  */
-export function Price(props: Star & { readonly comes: Comes; readonly h: number; /** How large it is written, where not by its height. */ readonly f?: number; /** It lies on paper. */ readonly paper?: boolean; readonly attrs?: object }) {
+export function Price(props: PriceProps) {
   const { comes, h, attrs, paper = false, ...star } = props, f = props.f ?? h * 0.68;
   if (comes !== "hidden" && "gains" in comes)
     return (

@@ -189,8 +189,10 @@ page's foot, and the tail at the right, which is RIDE ON.
 - **RIDE ON** is the blows over the foes, each with what the ride sign beside it makes of it, plus the parts on the tail, less her Block.
 
 `client/bill.ts` reads the bill of each end off the end itself, played out. `client/costs.ts` says which number stands where.
-`client/cost.tsx` draws them (`Splash`, `Price`, `Deed`, `Strip`). `client/bill-words.ts` says under RIDE ON
-what it is made of: one line for each sign on it, with the same number. `client/test/bill.test.tsx` plays many random turns of every fight, adds up both, and reads those words against the signs.
+`client/cost.tsx` draws them (`Splash`, `Price`, `Deed`, `Strip`). `client/bill-words.ts` has the words. **LAND and RIDE ON have two sentences under the pointer:**
+what it does to them, and what it costs her now. The splash on them says in one sentence what its number is made of, and each sign beside it says its own part
+(`client/told.tsx`). What else a landing sets off is said by the sign it is about: the place's, the total's, a debt's.
+`client/test/bill.test.tsx` plays many random turns of every fight, adds up the page and the splash's words, and holds the two sentences to 190 letters.
 
 | What costs or gives | Where it stands | How |
 | --- | --- | --- |
