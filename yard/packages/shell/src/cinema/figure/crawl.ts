@@ -237,12 +237,13 @@ export function crawler(figure: Figure, as: Stands, { n, own, size: built, front
     }
     const jawAt = carried(0, jaw.rest.at).addScaledVector(near, slides);
     puts(jaw, jawAt, jawBy);
+    dropped = does.drops;
     if (stone !== undefined) {
       const from = stone.rest.at.clone().sub(jaw.rest.at).applyQuaternion(jawBy).add(jawAt), by = jawBy.clone().multiply(about(bends, gape * 0.35 + breath * 0.05 * sin(t * 5.2)));
       // What it held drops out of a mouth that lies open, before it, and rolls over once.
       if (does.drops > 0) {
         const u = does.drops, lies = stone.rest.at;
-        from.set(lies.x + toward * 0.22 * u, Math.max(0.07, lies.y + 0.5 * u - 1.1 * u * u), lies.z + 0.18 * u);
+        from.set(lies.x + toward * 0.22 * u, Math.max(0.09, lies.y + 0.5 * u - 1.1 * u * u), lies.z + 0.18 * u);
         by.copy(about(new THREE.Vector3(0, 0, 1), -toward * 2.75 * smooth(u * 1.3)));
       }
       puts(stone, from, by);
@@ -286,6 +287,8 @@ export function crawler(figure: Figure, as: Stands, { n, own, size: built, front
     });
   }
 
+  /** How far what it held is out of its mouth and on the floor, 0 to 1. */
+  let dropped = 0;
   /** Onto its bones. `lies`: the points of it by which it lies on the floor; none for one that stands on its feet. */
   function draw(lies: readonly { readonly mesh: THREE.Mesh; readonly at: number }[] | null): void {
     for (const { bone, now } of joints.values()) {
@@ -300,6 +303,8 @@ export function crawler(figure: Figure, as: Stands, { n, own, size: built, front
     let low = Number.POSITIVE_INFINITY;
     for (const point of lies) low = Math.min(low, cornerOf(point.mesh, point.at, p).applyMatrix4(inside).y);
     round.position.y += as.ground - low;
+    // What it held lies on the floor by itself, however high its own back has it.
+    if (stone !== undefined) stone.bone.position.y -= (dropped * (as.ground - low)) / size;
   }
   const points = figure.points.map(({ mesh, at: i, leg }) => ({ mesh: model.getObjectByName(mesh) as THREE.Mesh, at: i, leg })), plates = points.filter(({ leg }) => leg === null);
 

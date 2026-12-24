@@ -25,6 +25,7 @@ import { useSnap, useStore } from "../../../../packages/shell/src/app/context.ts
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import type { ActionKey, FigureId, Intent, Point, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { asksToRead } from "../../../../packages/shell/src/lesson/lead.ts";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
@@ -61,7 +62,7 @@ import { kerbFalls } from "../kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "../sum.tsx";
 import { NextIn, asksFirst, landingAt, landings, offSign, skateEnd } from "../line.tsx";
 import { Foretold, WOULD_FRAMES, wouldPace } from "../num.tsx";
-import { costWith, endThen, landsWith, useWould } from "../would.ts";
+import { costWith, endThen, landsWith, useOnEach, useWould } from "../would.ts";
 import { herOf, holdsPart, stampOf, stamped } from "../fight.tsx";
 import { Hung } from "../hung.tsx";
 import { SCUFFED, Scuffed } from "../scuffed.tsx";
@@ -83,7 +84,7 @@ import { CutPlus, faceTitle } from "../card-plus.tsx";
 import { cornerSizes } from "../margins.ts";
 import { Line, LineHeld } from "../kerb-line.tsx";
 import type { HeldTo } from "../takes.tsx";
-import { CarriedSays, TakesRing, cardMatters, landingMatters, marksOf, styleLies } from "../takes.tsx";
+import { CarriedSays, TakesRing, cardMatters, landingMatters, marksOf, sizeOver, styleLies } from "../takes.tsx";
 import { CROWDED, OVER_HEAD, PILES, TOP, besideHer, foesPart, landTop, phoneCard, phoneRow } from "./table.ts";
 
 type Props = ViewProps<Shape>;
@@ -285,10 +286,10 @@ export function PhoneFight(props: Props) {
   // The card she looks at: the one carried, the one under her finger, or the one picked up.
   const looksAt = dragged ?? on.looked ?? m.aim;
   // Over the Wood Chipper nothing of it is played.
-  const { would, said } = useWould(m, over === DROP.chipper ? null : looksAt, over);
+  const { would, said } = useWould(m, over === DROP.chipper ? null : looksAt, over), onEach = useOnEach(m, dragged ?? m.aim);
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   usePaceVars();
-  const deal = useStore().deal();
+  const store = useStore(), deal = store.deal(), toRead = asksToRead(store.lesson());
   const o = pageObs(m);
   const enc = encounterOf(o);
   const l = phoneLayoutFor(m, box);
@@ -317,7 +318,7 @@ export function PhoneFight(props: Props) {
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
   const held = presentedHand(m)!;
   const looks = held.hand.find((h) => (h.uid as number) === looksAt) ?? null;
-  const { asked, costs, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe });
+  const { asked, costs, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, ...(over !== null && onEach.has(over) ? {} : { each: onEach }) });
   const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, true, besides([...lands.values()], costs));
   // What each will do, over his head: nobody's over another's.
   const crowded = foes.length >= CROWDED, high = crowded ? OVER_HEAD.crowd : OVER_HEAD.splash, deed = (OVER_HEAD.deed * high) / OVER_HEAD.splash;
@@ -332,7 +333,7 @@ export function PhoneFight(props: Props) {
   const heldFor = heldUid === null ? [] : playsOf(m.legal, heldUid);
   // What is held, and where it goes from each place: the places that take it are marked, and the one it is over shines.
   const heldTo: HeldTo = (target) => (lineHeld ? lineGoes(lands, target) : heldUid === null ? null : cardGoes(heldFor, feedOf(m.legal, heldUid) !== null, target));
-  const mark = marksOf(heldTo, over, (place) => (lineHeld ? landingMatters(landingAt(lands, place)!) : would !== null && cardMatters(would.now, would.then)));
+  const mark = marksOf(heldTo, over, (place) => (lineHeld ? landingMatters(landingAt(lands, place)!) : cardMatters(onEach.get(place) ?? would)));
   // A card held that plays with no foe lights the stage it can go on (LN503; looker-rules 3).
   const stageLit = playAt(heldFor, DROP.stage) !== null;
   const onHer = mark(DROP.stage);
@@ -388,7 +389,8 @@ export function PhoneFight(props: Props) {
   const herPlate = heroPlate(o, enc, v, mech), lineThen = would?.then.line ?? rides;
   const falls = kerbFalls(l.kerb, box);
   const counted = { landed: m.landed ?? null, obs: o, at: { x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }, on: (uid: number) => chestIn(l, uid), wide: box.size.w, unit: PHONE_UNIT };
-  const fresh = mech !== null && nothingDone(enc, mech.line, held);
+  // Her lesson may ask for it to be read with a line up.
+  const fresh = mech !== null && (nothingDone(enc, mech.line, held) || toRead);
   return (
     <div data-region="fight" {...(m.landed == null ? {} : { "data-lands": "" })} style={{ position: "absolute", inset: 0, userSelect: "none", ...unit(l.u), ...wouldPace(still) }}>
       <Foretold.Provider value={said}>
@@ -554,13 +556,17 @@ export function PhoneFight(props: Props) {
           const h = held.hand.find((x) => x.uid === uid);
           return h === undefined ? null : shows(h).drawn;
         }}
-        draw={(face, w, h) => (
-          <Carried w={w} h={h} own={{ w, h }}>
-            {/* A card of the hand is as narrow in the air as in its row, and shows what it shows there: words begun on it were cut (2026-12-23). */}
-            <Scuffed counts={mech?.line.worn[String(face.uid)]} uid={face.uid}><SlimFace face={face} w={w} h={h} inSight={w} /></Scuffed>
-            {dragged !== null && would !== null && <CarriedSays now={would.now} then={would.then} strong={onHer?.strong === true} phone />}
-          </Carried>
-        )}
+        sizeAt={sizeOver(onEach)}
+        draw={(face, w, h) => {
+          const own = drags.get() ?? { w, h };
+          return (
+            <Carried w={w} h={h} own={own}>
+              {/* A card of the hand is as narrow in the air as in its row, and shows what it shows there: words begun on it were cut (2026-12-23). */}
+              <Scuffed counts={mech?.line.worn[String(face.uid)]} uid={face.uid}><SlimFace face={face} w={own.w} h={own.h} inSight={own.w} /></Scuffed>
+              {dragged !== null && would !== null && <CarriedSays now={would.now} then={would.then} strong={(mark(over ?? "") ?? onHer)?.strong === true} phone large={own.w / w} />}
+            </Carried>
+          );
+        }}
       />
       </Foretold.Provider>
     </div>
