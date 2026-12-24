@@ -29,8 +29,8 @@ export function turn(from: string, to: string): { readonly ms: number } | null |
     car();
     return { ms: TURNS.rolls };
   }
-  // The board stands, and its flaps turn.
-  if (onBoard(from) && onBoard(to)) return null;
+  // Steel is not seen through: the board comes up on its posts (rows.tsx), turns its flaps to be another page, and is gone.
+  if (onBoard(from) || onBoard(to)) return null;
   if (FRONT.has(from) && !/^(?:drawer|over):/.test(to)) return { ms: TURNS.leaves };
   // The opening's last painting opens on Daisy, and she stands in the cab behind it.
   if (from === "intro") return { ms: TURNS.cab };
