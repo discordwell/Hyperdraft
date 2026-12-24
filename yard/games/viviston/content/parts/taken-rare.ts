@@ -117,21 +117,21 @@ const ticks = (x: SeenThing, n: { readonly x: number; readonly most: number }): 
 export const stillTicking = part({
   id: "stillTicking", name: "Slow Fuse", family: "taken", rarity: "rare", looks: "heart", grip: 2, places: 1, n: { x: 2, most: 8 },
   // It doubles, and lets go sooner: what keeps a hand from tiring makes it (asked for so, 2026-12-24).
-  text: "Throws a container, wreck or missile {x:times} as hard for each turn it was held before, up to {most:times}.",
+  text: "Throws a container, wreck or missile {x:times} as hard for each turn it was held before, up to {most:times}. What other hands add comes after.",
   job: "waiting multiplies",
   // Its first word was asked for so by the lead, 2026-12-22: "0 now." was read as its squeeze.
-  now: { text: "Thrown: {sum} now.", n: (c, a, n) => { const x = c.thing(a.on); return { sum: x ? x.n * ticks(x, n) : 0 }; } },
+  now: { text: "Thrown: {sum} now.", n: (c, a) => { const x = c.thing(a.on); return { sum: x ? c.weighs(x.id) : 0 }; } },
   on: {
     // Of several on one thing, one ticks.
-    weight: (c, a, n, w, id) => { const x = c.thing(id); return x && c.holders(id).find((h) => has(h, "stillTicking"))?.id === a.id ? w * ticks(x, n) : w; },
+    multiplies: (c, a, n, id) => { const x = c.thing(id); return x && c.holders(id).find((h) => has(h, "stillTicking"))?.id === a.id ? ticks(x, n) : 1; },
   },
   own: {
     name: "Common Fuse", grip: 4, text: "While it holds, every other hand throws so, too.",
     on: {
-      weightOther: (c, a, n, w, id) => {
+      multipliesOther: (c, a, n, id) => {
         const x = c.thing(id);
         const ticking = c.holders(id).some((h) => has(h, "stillTicking"));
-        return x && !ticking && c.s.arms.find((h) => h.on !== null && has(h, "stillTicking", "own"))?.id === a.id ? w * ticks(x, n) : w;
+        return x && !ticking && c.s.arms.find((h) => h.on !== null && has(h, "stillTicking", "own"))?.id === a.id ? ticks(x, n) : 1;
       },
     },
   },

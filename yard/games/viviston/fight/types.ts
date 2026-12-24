@@ -290,10 +290,13 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   throws?(c: C, a: Hand, n: N, id: string): boolean;
   /** The hand whose act it is to throw the hand `b`, which nobody holds; undefined: it cannot be thrown so. */
   tosses?(c: C, a: Hand, n: N, b: Hand): Hand | undefined;
-  /** What a thing weighs when it is thrown: asked of every hand on it, whichever of them throws. */
-  weight?(c: C, a: Hand, n: N, w: number, id: string, to: string): number;
-  /** The same, for a throw this hand has no part in. */
-  weightOther?(c: C, a: Hand, n: N, w: number, id: string, to: string): number;
+  /** How many times its own number a thing hurts when it is thrown: asked of every hand on it, whichever of them throws. All of these first, and then what `adds` answers, once: so it is the same whichever hand came first (asked for so, 2026-12-24). */
+  multiplies?(c: C, a: Hand, n: N, id: string): number;
+  /** So much more it hurts than that. */
+  adds?(c: C, a: Hand, n: N, id: string): number;
+  /** The same two, for a throw this hand has no part in. */
+  multipliesOther?(c: C, a: Hand, n: N, id: string): number;
+  addsOther?(c: C, a: Hand, n: N, id: string): number;
   /** It takes the wreck of a foe its throw breaks along, and what it weighs grows by so many times the number of that. */
   gathers?(c: C, a: Hand, n: N, id: string, f: SeenFoe): number;
   /** true: what it throws loses nothing by a ship while it flies on to another. */
@@ -483,7 +486,7 @@ export type FoeHooks<N = Numbers> = {
   /** The foes that hurting or breaking it will bring, by kind. For the players: what comes out of it is no reason to leave it whole. */
   owes?(c: C, f: SeenFoe, n: N): readonly string[];
   /** What it weighs when it is thrown; without this, its hull. */
-  weight?(c: C, f: SeenFoe, n: N, w: number, to: string): number;
+  weight?(c: C, f: SeenFoe, n: N, w: number): number;
   /** The grip a hand on it loses at the end of the turn. */
   tire?(c: C, f: SeenFoe, n: N, t: number, a: Hand): number;
   hurt?(c: C, f: SeenFoe, n: N, x: number, by: string): void;
@@ -765,6 +768,8 @@ export interface C {
   squeezeOn(a: Hand, f: SeenFoe, x: number): number;
   /** Whether the hurt that is told now (`hurtHeld`, `anyHurt`) is a squeeze. */
   readonly squeezing: boolean;
+  /** How hard a throw of this would be now, with the hands that are on it. */
+  weighs(id: string): number;
   /** Throws this now, held or not. Uses no act. `times`: it hurts so many times over. */
   hurl(id: string, to: string, times?: number): void;
   /** For this fight it is this part. */
