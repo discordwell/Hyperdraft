@@ -112,10 +112,19 @@ export function layLifeboat(book: Book, s: RunState): string[] {
 }
 export const strangers = (book: Book, s: RunState): string[] => Object.keys(book.people).filter((id) => book.people[id]?.tier === "plain" && metIn(book, id, s.act) && !s.shown.people.includes(id));
 
-/** A signal this run has not shown, of those for the act she is in and those that `wait` their turn among them; null when none is left. */
-export function anySignal(book: Book, s: RunState, wait: readonly string[] = []): string | null {
-  const pool = Object.keys(book.signals).filter((id) => wait.includes(id) || (book.signals[id]?.after === undefined && !s.shown.signals.includes(id) && (book.signals[id]?.acts ?? [s.act]).includes(s.act)));
-  return pool.length > 0 ? pick(die(s.dice, "signals"), pool) : null;
+/** Whether a choice at it brings somebody back. */
+const bringsBack = (book: Book, id: string): boolean => book.signals[id]?.choices.some((c) => c.gain.some((u) => u.v === "promise")) ?? false;
+/**
+ * A signal this run has not shown, of those for the act she is in; null when none is left. As long as somebody is to come back for a
+ * choice of this act, none is drawn that brings another back: sooner one of another act that is whole in itself (asked for so, 2026-12-24).
+ */
+export function anySignal(book: Book, s: RunState): string | null {
+  const fresh = Object.keys(book.signals).filter((id) => book.signals[id]?.after === undefined && !s.shown.signals.includes(id));
+  const here = fresh.filter((id) => (book.signals[id]?.acts ?? [s.act]).includes(s.act));
+  const whole = (ids: readonly string[]): string[] => ids.filter((id) => !bringsBack(book, id));
+  const pools = s.promises.some((p) => p.act === s.act) ? [whole(here), whole(fresh), here] : [here];
+  const pool = pools.find((ids) => ids.length > 0);
+  return pool === undefined ? null : pick(die(s.dice, "signals"), pool);
 }
 
 const DEALS: readonly DealKind[] = ["part", "person", "surgery", "blood"];

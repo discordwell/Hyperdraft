@@ -7,6 +7,7 @@ import type { CardInDeck, CardOffer, Use } from "../rules/types.ts";
 import { painted } from "./art.ts";
 import { reaching } from "./her-layer.tsx";
 import { Holding } from "./holding.tsx";
+import { Backs } from "./back.tsx";
 import { StoryPage } from "./story.tsx";
 import { Hide, InRow, PartCard, PartFits, PartTile, most } from "./card.tsx";
 import { nameOf } from "./engine.ts";
@@ -288,7 +289,7 @@ export function HomePage(props: Props) {
   const table = tableOf(props.box, of.map((p) => p.card), wideOf(props.box), undefined, 84, (i) => (all === "" ? at.get(of[i]?.card.uid ?? "")?.gives ?? "" : ""));
   return (
     <Page {...props} at="home" rest={table.top} foot={page.back ? <Choice k="back" control="back">Back</Choice> : undefined}>
-      <Head under={<>{HOME.pays(page.price)}{HOME.frees}{all !== "" && <b className="hf-promised">{all}</b>}</>}>{HOME.title}</Head>
+      <Head under={<>{HOME.pays(page.price)}{HOME.frees}{all !== "" && <b className="hf-promised">{all}</b>}<Backs of={page.brings} phone={isPhone(props.box)} /></>}>{HOME.title}</Head>
       <Many props={props} of={of} table={table} k={(uid) => `home:${uid}`} control="home" each={(c) => {
         const it = at.get(c.uid);
         return { over: { maybe: { is: "home", uid: c.uid }, will: { ...(it?.frees === true ? { rack: "free" } : {}), ...pays } }, ...(all === "" && it !== undefined && it.gives !== "" ? { foot: it.gives } : {}) };
@@ -313,7 +314,7 @@ export function SignalPage(props: Props) {
         {page.choices.map((c) => { const short = c.open ? null : shortOf(obs, c.pays); return (
           <Choice key={c.id} k={`choose:${c.id}`} short={short?.of} className="hf-answer" control={`choose-${c.id}`} can={c} will={c.after ?? undefined} {...shows(c.gives)} send={send}>
             <b>{words.choice(c.id)}</b>
-            <span>{c.price !== "" && <em className="hf-bad">{c.price}<Asks short={short} racks={obs.racks.all} size={isPhone(props.box) ? 13 : 22} /></em>}{c.gain !== "" && <em className="hf-good">{c.gain}</em>}</span>
+            <span>{c.price !== "" && <em className="hf-bad">{c.price}<Asks short={short} racks={obs.racks.all} size={isPhone(props.box) ? 13 : 22} /></em>}{c.gain !== "" && <em className="hf-good">{c.gain}</em>}<Backs of={c.brings} phone={isPhone(props.box)} /></span>
           </Choice>
         ); })}
       </div>

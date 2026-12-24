@@ -1,4 +1,4 @@
-// Sixteen signals, and nine more that only come back because of what was chosen at one of them. Prices and gains are the
+// Sixteen signals, and nine more that only come back because of what was chosen at one of them, and stand at a stop of their own (`Back`). Prices and gains are the
 // verbs of `rules/run-verbs.ts`, so that each is said once, by its verb. Two are not there yet:
 //   next: "wounded"  the next fight starts with one wound already open;
 //   know             something the wiki can't tell you, shown from now on. `lifeboat`: all three people in the next escape
@@ -26,17 +26,28 @@ export type Use =
   | { readonly v: "know"; readonly what: "lifeboat" | "ports" | "graveyard" | "weak" }
   | { readonly v: "promise"; readonly id: string }
 
+/**
+ * Whoever comes back because of a choice stands at a stop of the chart, seen from the first look at it, and never takes a signal's place (asked for so, 2026-12-24).
+ * `when`: in the next act, or so many days later in this one. `at`: the kind of stop, the best first. She meets them there before the stop's own business: before a
+ * fight, what they give holds for that very fight. `who` begins what the choice says before it is made ("Maud will be at a dock in act 2"), so it names nobody she has
+ * not heard of; `line` is what the chart says at the stop: who it is and what you did.
+ */
+export type Back = { readonly when: "act" | number; readonly at: readonly [Where, ...Where[]]; readonly who: string; readonly line: string }
+type Where = "fight" | "hard" | "port" | "quiet" | "lifeboat" | "graveyard"
+
 export type Choice = { readonly id: string; readonly label: string; readonly price: readonly Use[]; readonly gain: readonly Use[] }
 export type Signal = {
   readonly acts?: readonly number[]
-  /** Comes only because it was promised there. */
-  readonly after?: string
   /** Or because somebody has gone home, anywhere: the first to go in a run is always Wilf. */
   readonly orHome?: true
   readonly picture: string
   readonly says: readonly string[]
   readonly choices: readonly Choice[]
-}
+} & ({ readonly after?: undefined; readonly back?: undefined } | {
+  /** Comes only because it was promised there. */
+  readonly after: string
+  readonly back: Back
+})
 
 export const SIGNALS = {
   // The Approach.
@@ -199,6 +210,7 @@ export const SIGNALS = {
   // The ones that come back.
   maudBack: {
     after: "sister",
+    back: { when: "act", at: ["port", "quiet", "graveyard"], who: "Maud", line: "Maud, whose arm you paid for." },
     picture: "An old woman with her bag packed. Her left arm is a young man's.",
     says: ["Maud hires out arms, and you paid her for the one you had kept.", "She has seen yours idle, and wants to put them to work."],
     choices: [
@@ -209,6 +221,7 @@ export const SIGNALS = {
   wilfWrites: {
     after: "sister",
     orHome: true,
+    back: { when: "act", at: ["quiet", "port", "graveyard"], who: "A letter from Wilf", line: "A letter from Wilf, the first of your crew to go home." },
     picture: "A letter, and with it a photograph of one man outside a small house.",
     says: ["Wilf, the first of your crew to go home, has written.", "He has a body of his own again, and is lonely in it."],
     choices: [
@@ -218,6 +231,7 @@ export const SIGNALS = {
   },
   wilfBack: {
     after: "wilfWrites",
+    back: { when: "act", at: ["lifeboat", "quiet", "graveyard"], who: "Wilf", line: "Wilf, whose letter you answered." },
     picture: "A man alone in a very small pod.",
     says: ["Wilf, who went home and wrote to you, has come after you in a pod.", "He wants to work with you again."],
     choices: [
@@ -227,6 +241,7 @@ export const SIGNALS = {
   },
   usherAgain: {
     after: "usher",
+    back: { when: "act", at: ["fight", "hard"], who: "Low Fever", line: "Low Fever, the officer you towed home." },
     picture: "A square ship of the Court, and Low Fever at its one open shutter.",
     says: ["Low Fever, the Court officer you towed home, has orders to stop you.", "He would rather let you go, but he has to report something."],
     choices: [
@@ -236,6 +251,7 @@ export const SIGNALS = {
   },
   usherLast: {
     after: "usherAgain",
+    back: { when: "act", at: ["quiet", "lifeboat", "graveyard"], who: "Low Fever", line: "Low Fever, the officer you let stop you." },
     picture: "Low Fever in a small pod, wrapped in a blanket, with steam rising off him.",
     says: ["Low Fever, the Court officer you let stop you, has deserted.", "He is on his way to Viviston."],
     choices: [
@@ -245,6 +261,7 @@ export const SIGNALS = {
   },
   supperPaid: {
     after: "knocking",
+    back: { when: "act", at: ["quiet", "graveyard", "port"], who: "The stowaway's container", line: "The container of the stowaway you fed." },
     picture: "A container, open and empty, with one floor plate loose.",
     says: ["The stowaway you fed through the wall of a container has left.", "Under its floor lie pieces of warships they had stolen."],
     choices: [
@@ -254,6 +271,7 @@ export const SIGNALS = {
   },
   blanketBack: {
     after: "asleep",
+    back: { when: "act", at: ["fight", "hard"], who: "The sentry", line: "The sentry you left food and blankets." },
     picture: "A Raider with its engines turned low, and a young Melk at the hatch.",
     says: ["The Melk sentry you left food and blankets now guards the way ahead.", "He does not want to fight you."],
     choices: [
@@ -263,6 +281,7 @@ export const SIGNALS = {
   },
   armBack: {
     after: "rentedArm",
+    back: { when: "act", at: ["port", "quiet", "graveyard"], who: "The dock master", line: "The dock master who hired your arm." },
     picture: "The dock master with his clipboard, and beside him a surgeon with her case open.",
     says: ["The dock master who hired your arm wants it again.", "He has brought his surgeon."],
     choices: [
@@ -272,6 +291,7 @@ export const SIGNALS = {
   },
   register: {
     after: "school",
+    back: { when: "act", at: ["port", "quiet", "graveyard"], who: "The children's teacher", line: "The teacher of the children you waved to." },
     picture: "A grey-haired woman holding up one hand to you, a book beside her.",
     says: ["The children of the Court you waved to have run away to Viviston, and work its mirrors.", "Their teacher wants to go to them."],
     choices: [
@@ -280,5 +300,7 @@ export const SIGNALS = {
     ],
   },
 } as const satisfies Record<string, Signal>
+/** Those that come back, by the signal they are met with. */
+export type BackId = { [K in keyof typeof SIGNALS]: (typeof SIGNALS)[K] extends { readonly back: Back } ? K : never }[keyof typeof SIGNALS]
 
 export type SignalId = keyof typeof SIGNALS

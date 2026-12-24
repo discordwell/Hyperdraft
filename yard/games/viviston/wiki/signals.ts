@@ -1,6 +1,7 @@
 // What every choice at a signal does to a run: its price and its gain in the game's own words, what those words leave out,
 // and which signal follows from it. All of it is read off the verbs the rules act on. It stands behind one press a signal.
 
+import { COMES_BACK } from "../content/words.ts";
 import type { Use } from "../rules/types.ts";
 import { shownAt } from "../rules/stock.ts";
 import { peopleOf } from "./odds.ts";
@@ -10,8 +11,8 @@ import { FOLLOWS_SAY as SAY, STOPS_SAY } from "./words.ts";
 const { signals, numbers } = book;
 const LAST = ACT_NAMES[numbers.acts - 1] ?? "";
 
-/** `ifFirst`: only if nobody has gone home before in this run. */
-export type Follow = { readonly signal: string; readonly ifFirst: boolean };
+/** `ifFirst`: only if nobody has gone home before in this run. `when`: at which stop they stand, and when, in words. */
+export type Follow = { readonly signal: string; readonly ifFirst: boolean; readonly when: string };
 export type Outcome = { readonly id: string; readonly label: string; readonly price: string; readonly gain: string; /** What the words of the price leave out. */ readonly dear: readonly string[]; /** What those of the gain leave out. */ readonly more: readonly string[]; readonly follows: readonly Follow[] };
 
 const has = (uses: readonly Use[], v: string): boolean => uses.some((u) => u.v === v);
@@ -36,7 +37,7 @@ export function outcomesOf(id: string): readonly Outcome[] {
   return (signals[id]?.choices ?? []).map((c) => {
     const uses = [...c.price, ...c.gain], promised = c.gain.flatMap((u) => (u.v === "promise" ? [String(u["id"])] : []));
     const homeward = has(uses, "home") ? Object.keys(signals).filter((s) => signals[s]?.orHome === true && !promised.includes(s)) : [];
-    const follows = [...promised.map((signal) => ({ signal, ifFirst: false })), ...homeward.map((signal) => ({ signal, ifFirst: true }))];
+    const follow = (ifFirst: boolean) => (signal: string): Follow => ({ signal, ifFirst, when: SAY.when(COMES_BACK.there(signal), ifFirst) }), follows = [...promised.map(follow(false)), ...homeward.map(follow(true))];
     return {
       id: c.id, label: tale.choices[c.id] ?? c.id, price: tongue.words(c.price), gain: tongue.words(c.gain.filter((u) => u.v !== "promise")), follows,
       dear: c.price.flatMap(moreOf),
@@ -58,7 +59,7 @@ export function toldAt(id: string): string {
   const tale = taleOf(id), from = fromOf(id);
   return [
     tale.says, ...(from === null ? [] : [SAY.from(signalName(from.signal), from.orHome)]),
-    ...outcomesOf(id).flatMap((o) => [o.label, o.price, ...o.dear, o.gain, ...o.more, ...o.follows.flatMap((f) => [SAY.when(f.ifFirst), signalName(f.signal), toldAt(f.signal)])]),
+    ...outcomesOf(id).flatMap((o) => [o.label, o.price, ...o.dear, o.gain, ...o.more, ...o.follows.flatMap((f) => [f.when, signalName(f.signal), toldAt(f.signal)])]),
   ].filter((x) => x !== "").join(" ");
 }
 

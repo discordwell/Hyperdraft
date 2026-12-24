@@ -11,9 +11,10 @@ import { die, newDice, pick, some, whole } from "./dice.ts";
 import { type FightAct, type FightResult, TAKE_BACK } from "./fight-door.ts";
 import { dealNo, homeNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
 import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, meetingOf, relitAt, rulesOf, untold } from "./reckon.ts";
+import { comeBack } from "./returns.ts";
 import type { Hands } from "./run-verbs.ts";
 import { anySignal, isShown, layGraveyard, layLifeboat, layPort, layWrecks, mayRefuse, prisoner, show, shownAt, somebody } from "./stock.ts";
-import type { Act, Ask, Asker, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Unasked, Use, Way, Wreck } from "./types.ts";
+import type { Act, Ask, Asker, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Stop, Tally, Thing, Unasked, Use, Way, Wreck } from "./types.ts";
 
 export type Run = {
   /** `start`: another way of setting out, by its name in the book. */
@@ -156,7 +157,7 @@ export function runOf(book: Book): Run {
         difficulty, ...(other === null ? {} : { start: other }), dice: newDice(seed), act: 1, day: 1, lights: start.lights, chart: { stops: [] }, at: "", been: [], place: { at: "chart" }, asks: [],
         blood: start.blood, bloodMax: start.blood, racks: start.racks, containers: start.containers,
         deck, people: [], arms: Array.from({ length: start.arms }, () => "plain"),
-        begins: [], carry: {}, cost: {}, told: { ports: {}, graveyards: {}, lifeboats: {} }, awaits: [], promises: [], chosen: [], shown: { signals: [], people: [], traders: [], arms: [], groups: [], salvage: [] }, story: [], nextUid: deck.length + 1, tally: newTally(),
+        begins: [], carry: {}, cost: {}, told: { ports: {}, graveyards: {}, lifeboats: {} }, awaits: [], promises: [], returns: [], chosen: [], shown: { signals: [], people: [], traders: [], arms: [], groups: [], salvage: [] }, story: [], nextUid: deck.length + 1, tally: newTally(),
       });
       w.beginAct(1);
       return w.s;
@@ -303,7 +304,7 @@ class Work {
     }
   }
 
-  /** Starts the fight that waits, once every ask is answered: it has to be given her as she is then. */
+  /** Goes on to what waits once every ask is answered: the stop's own business, and a fight, which has to be given her as she is then. */
   settle(): void {
     const { s, book } = this;
     // A rack may have come free while a part waited for one, or a rack went and enough has gone with it.
@@ -311,11 +312,16 @@ class Work {
       s.asks.shift();
       if (ask.card) this.grownOn(ask.card, ask.from);
     }
+    // Whoever stood there has been met: now comes what the stop is.
+    if (s.place.at === "chart" && s.asks.length === 0 && s.returns.some((r) => r.stop === s.at)) {
+      s.returns = s.returns.filter((r) => r.stop !== s.at);
+      this.enter(stopOf(s.chart, s.at));
+    }
     if (s.place.at !== "fight" || s.place.fight !== null || s.asks.length > 0) return;
     const { group, rank } = s.place;
     const meeting = meetingOf(book, s, rank, group);
     s.place.fight = book.door.start({ seed: whole(die(s.dice, "fight"), 1, 2 ** 31), ...meeting });
-    s.begins = s.begins.filter((b) => !meeting.begins.includes(b));
+    for (const b of meeting.begins) s.begins.splice(s.begins.indexOf(b), 1);
     this.log.push({ e: "fightBegun", group, rank });
   }
 
@@ -338,6 +344,8 @@ class Work {
     s.place = { at: "chart" };
     // Ids of stops begin again with every chart.
     s.told = { ports: {}, graveyards: {}, lifeboats: {} };
+    s.returns = [];
+    comeBack(book, s);
     for (const what of s.awaits.splice(0)) this.know(what);
   }
 
@@ -359,6 +367,14 @@ class Work {
     s.tally.stops[kind]++;
     this.log.push({ e: "stop", id, kind });
     this.moment("stop");
+    const who = s.returns.find((r) => r.stop === id);
+    if (who === undefined) this.enter(stop);
+    else this.meetSignal(who.id);
+  }
+
+  /** What a stop is, once she is there. */
+  enter({ id, kind, group }: Stop): void {
+    const { s, book } = this;
     switch (kind) {
       case "gate": return;
       case "fight":
@@ -377,21 +393,16 @@ class Work {
         s.place = { at: "graveyard", things: s.told.graveyards[id] ?? layGraveyard(book, s) };
         return;
       case "signal": {
-        const signal = this.nextSignal();
-        if (signal === null) return this.containers(book.numbers.noPerson, "gained");
-        s.shown.signals.push(signal);
-        s.promises = s.promises.filter((p) => p.id !== signal);
-        s.place = { at: "signal", id: signal };
-        return this.moment("signal");
+        const signal = anySignal(book, s);
+        return signal === null ? this.containers(book.numbers.noPerson, "gained") : this.meetSignal(signal);
       }
     }
   }
 
-  /** The signal that a choice promised in an act before, or one this run has not shown; null when none is left for this act. */
-  nextSignal(): string | null {
-    const { s, book } = this;
-    const due = s.promises.filter((p) => p.act < s.act);
-    return due.find((p) => !p.waits)?.id ?? anySignal(book, s, due.map((p) => p.id));
+  meetSignal(id: string): void {
+    this.s.shown.signals.push(id);
+    this.s.place = { at: "signal", id };
+    this.moment("signal");
   }
 
   fightOver(over: "won" | "lost", result: FightResult): void {
@@ -498,7 +509,7 @@ class Work {
       this.containers(-homeFor(book, s), "paid");
     }
     this.away(s.deck.find((c) => c.uid === uid) as CardInDeck, "home");
-    if (s.tally.home++ === 0) for (const id of Object.keys(book.signals)) if (book.signals[id]?.orHome) this.promise(id, true);
+    if (s.tally.home++ === 0) for (const id of Object.keys(book.signals)) if (book.signals[id]?.orHome) this.promise(id);
     this.moment("wentHome");
     this.say(ask.then);
   }
@@ -546,7 +557,7 @@ class Work {
       const was = now();
       this.book.tongue.run(this.hands, [use]);
       const is = now();
-      this.did.push({ use, came: { blood: is.blood - was.blood, containers: is.containers - was.containers, lights: is.lights - was.lights, free: Math.max(0, is.free), over: is.over - was.over, people: is.people - was.people, begins: is.begins - was.begins } });
+      this.did.push({ use, came: { blood: is.blood - was.blood, containers: is.containers - was.containers, lights: is.lights - was.lights, free: Math.max(0, is.free), over: is.over - was.over, people: is.people - was.people, begins: is.begins > was.begins ? s.begins.filter((b) => b === s.begins.at(-1)).length : 0 } });
     }
   }
 
@@ -733,20 +744,21 @@ class Work {
     },
     person: () => this.stranger("signal"),
     gain: (id) => this.askAboard([id], "signal"),
-    next: (how) => void (this.s.begins.includes(how) || this.s.begins.push(how)),
+    // Two of the same are two: the second is for the fight after (asked for so, 2026-12-24). There is one boss in an act.
+    next: (how) => void ((how === "weak" && this.s.begins.includes(how)) || this.s.begins.push(how)),
     know: (what) => this.know(what),
-    promise: (id) => this.promise(id, false),
+    promise: (id) => this.promise(id),
     fight: (rank) => this.meet(rank),
   };
 
-  /** A choice's promise outdoes one that only waits its turn. */
-  promise(id: string, waits: boolean): void {
+  /** Somebody is to come back. */
+  promise(id: string): void {
     const { s, book } = this;
-    if (s.shown.signals.includes(id) || s.promises.some((p) => p.id === id && (waits || !p.waits))) return;
-    s.promises = [...s.promises.filter((p) => p.id !== id), { id, act: s.act, ...(waits ? { waits } : {}) }];
+    if (s.shown.signals.includes(id) || [...s.promises, ...s.returns].some((p) => p.id === id)) return;
+    s.promises.push({ id, act: s.act });
     // Whoever is to come by it is met nowhere else before.
     const brings = book.signals[id]?.choices.flatMap((c) => c.gain.filter((g) => g.v === "gain").map((g) => String(g["id"]))) ?? [];
-    if (!waits) s.shown.people = [...new Set([...s.shown.people, ...brings])];
+    s.shown.people = [...new Set([...s.shown.people, ...brings])];
   }
 
   /** A fight that stood on no chart: a group this act has not shown, if there is one. */
