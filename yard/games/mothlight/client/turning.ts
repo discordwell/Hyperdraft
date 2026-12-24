@@ -18,6 +18,7 @@ import { useLayoutEffect, useRef } from "react";
 import { nightOver } from "./asleep.ts";
 import { carries, isThere, opens, setsOut, waitsFor, wayOf } from "./passages.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { NOTHING } from "../../../packages/shell/src/art/coming.ts";
 import { sew } from "./sewn.ts";
 import { moved } from "./stall.ts";
 import { holds, saidOf } from "./sums.ts";
@@ -73,7 +74,10 @@ function keepsPose(el: HTMLElement, copy: HTMLElement): void {
 }
 
 export function copyOf(el: HTMLElement): HTMLElement {
-  const copy = el.cloneNode(true) as HTMLElement, buttons = el.querySelectorAll("button");
+  const copy = el.cloneNode(true) as HTMLElement, buttons = el.querySelectorAll("button"), pictures = el.querySelectorAll("img");
+  // What had not come to the page comes to no copy of it: nobody sees it there. Regression (measured on the owner's line,
+  // 2026-12-24): the title's sea and its Pip, 190 KB, went on coming under the story and had half the line.
+  copy.querySelectorAll("img").forEach((img, i) => { if (!pictures[i]!.complete) img.src = NOTHING; });
   keepsPose(el, copy);
   // The shell dims a button that is inert, as all of a copy is.
   copy.querySelectorAll("button").forEach((b, i) => { b.style.opacity = getComputedStyle(buttons[i]!).opacity; });
