@@ -137,6 +137,24 @@ test('far astern nobody is pushed into anybody by the rim of the board', () => {
   for (let i = 0; i < 30; i++) { s = press(s, 'end'); const cells = rules.see(s).foes.flatMap((f) => f.cells).map(String); assert.equal(new Set(cells).size, cells.length, `turn ${s.turn}`) }
 })
 
+const alone = (more = {}, deck = {}) => { const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'], ...deck })); Object.assign(s, { waits: 0, rubble: [], ships: [], torps: [], hand: [], ...more }); Object.assign(s.him, { hand: [], deck: [], pile: [], ships: [], bays: Array(6).fill(null) }); return s }
+const holds = (...ids) => ids.map((id, i) => ({ uid: `1.${i}`, id }))
+test('Barrel Roll: each bay lies across with all it holds, what keeps it shut and the part that hangs there; the better one loads every empty gun', () => {
+  const lies = (card, what, more) => ({ card, what, hull: 1, ...more }), gun = lies('gun', 'gun'), mine = lies('mine', 'mine', { far: 3 })
+  const s = alone({ hand: holds('roll', 'roll2'), bays: [gun, null, mine, null, null, null], guns: [null, null, null, 'long', null, null], shut: [null, 'hit', null, null, null, 'taken'], shuts: [null, null, null, null, null, 'taken'] }, { parts: ['catapult', 'crew'], sits: [null, 'catapult', null, null, null, 'crew'] })
+  const t = press(s, 'card:1.0:me'), v = rules.see(t); assert.deepEqual(t.bays, [null, null, null, gun, null, mine]); assert.equal(t.guns[0], 'long'); assert.equal(t.orders, s.orders, 'for no order')
+  assert.deepEqual(v.me.bays.map((c) => c.shut), [null, null, 'taken', null, 'hit', null], 'a bay that he took stays his'); assert.deepEqual(v.me.parts, [{ id: 'crew', bay: 2 }, { id: 'catapult', bay: 4, works: 4 }])
+  assert.equal(lays({ ...t, hand: holds('corvette'), shut: Array(6).fill(null) }, 'corvette', 4).ships.length, 1, 'what is laid there leaves at once'); assert.equal(press(t, 'end').shut[2], 'taken')
+  assert.deepEqual(press(s, 'card:1.1:me').bays, [{ card: 'long', what: 'gun', hull: 1 }, null, null, gun, null, mine])
+  const same = alone({ hand: holds('roll', 'roll2'), bays: [gun, null, null, gun, null, null] }); assert.ok(!rules.legal(same).some((k) => k.kind === 'card')); assert.equal(rules.refuses(same, '1.0')[0].why, 'Both sides hold the same')
+  assert.deepEqual(rules.legal({ ...same, bays: Array(6).fill(null), guns: ['gun', null, null, 'gun', null, null] }).filter((k) => k.kind === 'card').map((k) => k.card), ['1.1'], 'two empty guns are something to load')
+})
+test('under a Barrel Roll a Boarding Pod stays where it lies, holds the bay that comes there and begins its two turns anew', () => {
+  const s = alone({ hand: holds('roll'), bays: [null, null, null, null, { card: 'gun', what: 'gun', hull: 1 }, null] }); swap(s); shipIn(s, 'boat', cell(s.him, 0, -2)); Object.assign(s.ships[0], { on: 'him', at: 1, keep: [0, -2] }); swap(s)
+  const one = press(s, 'end', 'his:'), held = (t) => rules.see(t).me.bays.map((c) => c.shut); assert.equal(one.him.ships[0].boarded, 1); assert.equal(held(one)[1], 'boarded')
+  assert.equal(press(one, 'end').shut[1], 'taken'); const t = press({ ...one, hand: holds('roll') }, 'card:1.0:me'); assert.equal(t.bays[1]?.card, 'gun'); assert.equal(held(t)[1], 'boarded'); const next = press(t, 'end', 'his:'); assert.equal(next.shut[1], null); assert.equal(press(next, 'end').shut[1], 'taken')
+})
+
 test('a card says the numbers it plays by', () => {
   const COUNT = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, eight: 8 }
   for (const [id, K] of Object.entries(CARDS)) { const { text } = WORDS.cards[id], says = (re) => { const m = text.match(re)?.[1]; return m === undefined ? undefined : COUNT[m] ?? Number(m) }

@@ -155,6 +155,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (end) { sc.falls(V.falls); past = []; losses.push(...lostTo(events, before, V.turn)); away = rules.why?.(state) === 'late' ? escaped(rules.see(state).foes, events) : [] } else past.push({ S, row, text: name(a), ship: a.ship })
     if (events.some((e) => e.t === 'draw')) past = [] // what has been seen cannot be unseen
     const next = !end && !led && options.takes?.(api, key) // a ship that went out in the same moment and has something to do there is in the hand at once
+    sc.hastens(); if (events.some((e) => e.t === 'roll')) sc.rolls() // before she is told what lies in her bays now: each shows it when it has come round
     S = state; since = events; lifted = null; focus = null; ends = false; laid = a.card ?? null; if (!guide) tape.push({ key, state })
     if (end) { root.classList.add('playing'); busy = true; swings = false; cardsOf.sink(); hull = V.me.hull; his = V.him?.hull; loads = V.me.sides?.map((q) => ({ ...q, on: [...q.on] })) }
     refresh(); if (end) thinks(); if (!busy && !events.some((e) => e.t === 'gun')) sc.arm(V.me) // what is laid in a gun is seen at once; what fires is open when it has fired
@@ -236,7 +237,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const undoes = () => past.at(-1)?.text ?? (busy || guide ? null : road?.takes() ?? null)
   function undo() {
     if (undoes() === null || road && !road.undoes(past.at(-1)?.S)) return
-    sc.sound('taken'); const p = past.pop(); S = p.S; if (!guide) tape.pop(); row = p.row; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V), p.ship ? 0.35 : 0); draw()
+    sc.sound('taken'); const p = past.pop(); S = p.S; if (!guide) tape.pop(); row = p.row; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; sc.hastens(); refresh(); if (!busy) sc.settle(bodies(V), p.ship ? 0.35 : 0); draw()
     guide?.changed?.(); const q = p.ship && ship(p.ship); if (q) fly(q.cell, 'taken back', 'held')
   }
   /** The blow that ends a match: there is no next turn, and what speaks of one goes out, his and hers. (The lead, 2026-12-23: "so that nothing but things is in the picture".) */

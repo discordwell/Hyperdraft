@@ -18,6 +18,7 @@
 .tb.wins .tb-first{display:none}
 .tb-way{margin-left:-8px;padding:6px 8px 4px;--plate:#0b1424c7;--lit:#4a5b78;--seam:transparent;--cut:9px}
 .tag.chip.laid{translate:0 24px}.phone .tag.chip.laid{translate:0 15px}
+.tag.cominto{font-size:34px;line-height:0}.phone .tag.cominto{font-size:17px}.tag.cominto.spent{opacity:.45}
 /* The ice slides under the districts and the turn (a fresh player, 2026-12-23): a dark edge under them, so that they can be read over a ridge. */
 .tb-top::before{content:'';position:absolute;inset:0 -20px -16px;z-index:-1;background:linear-gradient(#060b16d9 45%,#060b1600)}
 

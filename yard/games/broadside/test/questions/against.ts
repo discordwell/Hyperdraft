@@ -298,6 +298,13 @@ export const PROOFS: Proofs = {
       const c = first(captainHere), won = fought({ ...c, fight: q as unknown as NonNullable<Run["fight"]> }), next = on(won, (r) => r.place === "fight")!; expect(shuts(board(next))).toEqual(none());
     },
   },
+  "roll-and-pod": {
+    says: "yes", shows: "his Pod at a bay for one turn, and then a Barrel Roll, and none",
+    run() {
+      const s = duel([0, -7, 0]), pod = out(s, s.him, "boat", at(s, 0, -2), "him"), held = turn(s, `his:send:${pod}:him:1`); expect(shuts(held)).toEqual([null, "boarded", null, null, null, null]);
+      const rolls = copy(held); rolls.hand = [{ uid: "r", id: "roll" }]; const over = press(rolls, "his:", "card:r:me"); expect(shuts(over)[4]).toBeNull(); const q = turn(over); expect(shuts(q)).toEqual([null, "boarded", null, null, null, null]); expect(shuts(turn(q))[1]).toBe("taken"); expect(shuts(turn(held))[1]).toBe("taken");
+    },
+  },
   "his-escorts": {
     says: "no", shows: "The Carrier as he begins, with one hull left and a torpedo behind him",
     run() {

@@ -233,9 +233,15 @@ function courses(t, g, c, mine, held = false) { // held: it is still in the hand
 }
 /** Where a space of a great ship lies when the turn is over. */
 const goes = (t, { at, facing: [a, b], then }, [x, y]) => { const [p, q] = t.scene.g.dirs[then.face], u = (x - at[0]) * a + (y - at[1]) * b, o = (y - at[1]) * a - (x - at[0]) * b; return [then.at[0] + u * p - o * q, then.at[1] + u * q + o * p] }
+/** A card over her that puts other things into her bays: what will lie in each, faintly, there where it will lie. (The order of 2026-12-24, Barrel Roll.) */
+function moved(t, now) {
+  const { flat, poly, high, UP } = t.scene, lies = (c) => c.card ?? c.id ?? c.empty ?? ''
+  for (const c of now.me.bays) if (lies(c) !== lies(t.seen.me.bays[c.bay])) { for (const q of c.cells) high.poly(poly(q, 0.9), INK.space, 0.62, UP + 0.25); if (lies(c)) t.tag(flat(c.at), UP + 6, small(lies(c)), `cominto${c.empty ? ' spent' : ''}`) }
+  t.smalls?.now(now.me.bays.filter(lies).map((c) => `her:${lies(c)}`)) // they are wanted now
+}
 /** A card over a bay, before it is laid. A torpedo: its way for three turns, and which of the ways he can take lead him into it. A gun: the spaces it comes to this turn, and fainter next turn. (The lead, 2026-12-23.) */
 function tries(t, now) {
-  const [what, , b] = (t.over ?? '').split(':'), c = what === 'card' ? b === 'bow' ? now.me.tube : now.me.bays[b] : null, { flat, low, high, poly, UP } = t.scene; if (!c) return
+  const [what, , b] = (t.over ?? '').split(':'), c = what === 'card' ? b === 'bow' ? now.me.tube : now.me.bays[b] : null, { flat, low, high, poly, UP } = t.scene; if (b === 'me') moved(t, now); if (!c) return
   if (c.run) { // it leaves from where she lies then and not from where she lies now, and whom it hits is marked itself, there where one sees it (the lead, 2026-12-23, letter 41: a stranger laid it by the mark of where the Chaser goes, and she had gone two on)
     const { me } = now, { then } = me, next = c.cells.map((q) => goes(t, me, q)), whom = bodies(now).find((q) => q.id === c.run.find((l) => l.meets)?.meets)
     if (String(then.at) !== String(me.at) || then.face !== me.face) { t.outline(low, then.cells, HERS, 0.55, { w: 1.6, dash: 7, y: 1.1 }); t.outline(low, next, HERS, 0.9, { w: 2.6, y: 1.2, wash: 0.16 }) }
