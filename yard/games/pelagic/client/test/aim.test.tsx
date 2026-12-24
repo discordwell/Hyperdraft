@@ -218,7 +218,7 @@ describe("a guest", () => {
 });
 
 describe("a follower on a full floor", () => {
-  /** The start with copies of her first follower till no place is free, none of them a card: each is known by itself, as a ghost is. */
+  /** The start with copies of her first follower till no place is free, bodies with no card of their own: a card is one body. */
   const crowded = (): PgState => {
     const inner = structuredClone(start.inner) as unknown as { screen: { enc: { mech: { fall: { followers: { id: number; card: number | null; guests: unknown[] }[] } } } } };
     const { followers } = inner.screen.enc.mech.fall;
