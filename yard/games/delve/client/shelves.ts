@@ -11,7 +11,7 @@ export const SHELF = 8;
 /** The list whose rows stand on shelves, `cols` cards in each: the room its shelves take past the cards, which moves none of them. */
 export const shelved = (cols: number, narrow: boolean): { readonly attrs: Readonly<Record<string, string>>; readonly style: CSSProperties } => {
   const out = OUT[narrow ? "phone" : "desk"];
-  return { attrs: { "data-shelves": String(cols) }, style: { padding: `2px ${2 + out}px ${2 + SHELF}px`, margin: `0 -${out}px`, "--shelf-out": `${out}px` } as CSSProperties };
+  return { attrs: { "data-on-shelves": String(cols) }, style: { padding: `2px ${2 + out}px ${2 + SHELF}px`, margin: `0 -${out}px`, "--shelf-out": `${out}px` } as CSSProperties };
 };
 /** Where a slab lay under a list: its room stays, so nothing that stood on it moves. */
 export const NO_SLAB: CSSProperties = { border: "var(--stroke) solid transparent" };
@@ -24,8 +24,8 @@ export const onPlank = (cell: number): CSSProperties => {
 
 /** For the document's head (blocks.ts `blockCss`). */
 export const shelvesCss = (): string => `
-[data-shelves] > * { position: relative; }
-[data-shelves] > *::after { content: ""; position: absolute; z-index: -1; left: -4px; right: -4px; top: 100%; height: ${SHELF}px; pointer-events: none; background: ${shelf("")} 0 0 / auto 100% repeat-x; }
-[data-shelves] { isolation: isolate; }
-${[1, 2, 3, 4, 5, 6].map((n) => `[data-shelves="${n}"] > :nth-child(${n}n + 1)::after { left: calc(-1 * var(--shelf-out)); }
-[data-shelves="${n}"] > :is(:nth-child(${n}n), :last-child)::after { right: calc(-1 * var(--shelf-out)); }`).join("\n")}`;
+[data-on-shelves] > * { position: relative; }
+[data-on-shelves] > *::after { content: ""; position: absolute; z-index: -1; left: -4px; right: -4px; top: 100%; height: ${SHELF}px; pointer-events: none; background: ${shelf("")} 0 0 / auto 100% repeat-x; }
+[data-on-shelves] { isolation: isolate; }
+${[1, 2, 3, 4, 5, 6].map((n) => `[data-on-shelves="${n}"] > :nth-child(${n}n + 1)::after { left: calc(-1 * var(--shelf-out)); }
+[data-on-shelves="${n}"] > :is(:nth-child(${n}n), :last-child)::after { right: calc(-1 * var(--shelf-out)); }`).join("\n")}`;
