@@ -1442,8 +1442,14 @@ export class Store<G extends GameShape> {
 
   /** Whether the title and the new-run page are only gone through: the run he asked for before the script stood is about to begin (main.tsx). No stage is built for them, so its canvas does not come before what the run opens with. */
   passing = false;
-  /** No run began: the page he is on is the one he stays on. */
-  stay(): void {
+  /**
+   * The page he is on is the one he stays on, unless the run he asked for begins within a few pictures of it (`next`): a game
+   * may hold its button down itself before it does. Regression (2026-12-24): one did, so the title before the script went with
+   * its button half filled, and the story came seconds later by a turn of its own.
+   */
+  stay(next: (then: () => void) => void = (then) => then(), pictures = 3): void {
+    if (!this.passing || this.atWork()) return;
+    if (pictures > 0) return next(() => this.stay(next, pictures - 1));
     this.passing = false;
     this.emit();
   }

@@ -324,7 +324,7 @@ const takeOver = (page: HTMLElement): void => {
   );
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
   if (!inRun) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
-  if (store.passing && !store.atWork()) store.stay();
+  store.stay((then) => void requestAnimationFrame(then));
 };
 const taken = Promise.all([ready, next() === null ? null : named]).then(() => giveOver(root, atOnce.first, () => next() !== null || back, takeOver));
 // While the title is only gone through the run it begins has yet to ask for its own, and so has a page that is yet to be drawn.

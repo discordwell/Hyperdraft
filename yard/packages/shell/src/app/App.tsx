@@ -53,6 +53,7 @@ import { EARLY, leftStills } from "./early.ts";
 import { pagesNow } from "../wiki/pages.ts";
 import type { Snapshot, Store } from "./store.ts";
 import { SETTINGS_DRAWER, sendOf } from "./store.ts";
+import { needsStage } from "./turn.ts";
 import { BoxContext } from "./box.ts";
 import { useViewport } from "./viewport.ts";
 import { pageTitle } from "./variant.ts";
@@ -639,7 +640,7 @@ export function App() {
   useEffect(() => {
     if (s.screen === "game" && intro === null) void part?.want();
   }, [part, s.screen, intro === null]);
-  const waits = partComing && s.screen === "game" && kind === "fight" && intro === null && Over === undefined;
+  const waits = partComing && needsStage(store, snap);
   // Under the introduction, a game whose pages wait for what they need (`GameClient.needs`) draws nothing of a fight whose
   // stage is on its way: the pictures of its hand would have the line before the one he looks at, and before the stage.
   const unready = partComing && s.screen === "game" && kind === "fight" && intro !== null && store.game.needs !== undefined;
