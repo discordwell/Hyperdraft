@@ -1274,16 +1274,16 @@ export const TAKES: Readonly<Record<string, Take>> = {
       s.lamp([12,34,0], 60, 10);
     },
   },
-  // The punch over the steel, and in the steel the mark it leaves.
+  // A block of her course with the strokes the block's own sign has, and the punch over the next one.
   delve_mark: {
-    eye: { at: [-22,44,-36], to: [2,12,0], high: 40 },
+    eye: { at: [-24,46,-46], to: [3,14,0], high: 44 },
     scene: s => {
-      s.box(I.slate, [2,6,0], [74,6,30], "steel", 0); s.box(I.rime, [2,7,-17], [74,3,6], "steel", 1);
-      s.box(I.flame, [-15,9.4,0], [3.4,1,20], "glass", 1);
-      for (const d of [-1,1]) for (let i = 0; i < 4; i++) s.box(I.flame, [-11.4+i*2.8,9.4,d*(1.2+i*2.7)], [3.4,1,3.4], "glass", 1);
-      s.box(I.iron, [20,21,0], [7,20,7], "steel", 1); s.box(I.gold, [20,32,0], [10,3,10], "steel", 1); s.box(I.slateDeep, [20,10.6,0], [5,3,5], "steel", 0);
-      s.glove([20,21,-1], [56,38,-26]);
-      s.chips([I.lamp,I.flame], [18,11,-4], 9, 12, 1.4, [-.3,.8,-.3], 6);
+      for (const d of [-1,0,1]) s.earth(d === 0 ? I.slateLight : I.stone, [d*66+3,d === 0 ? 7 : 5,4], [64,d === 0 ? 16 : 12,42], "rock", d === 0 ? 0 : -2);
+      for (const x of [-18,-6]) s.box(I.flame, [x,15.4,2], [5.6,1.4,30], "glass", 1, [0,1,0], [1,0,-.2]);
+      s.box(I.flame, [7,15.4,-5], [5.6,1.4,16], "glass", 1, [0,1,0], [1,0,-.2]);
+      s.box(I.iron, [9.4,26,6], [8,18,8], "steel", 1); s.box(I.gold, [9.4,36.4,6], [12,3.4,12], "steel", 1); s.box(I.slateDeep, [9.4,16.6,6], [5,3,5], "steel", 0);
+      s.glove([9.4,26,5], [52,41,-22]);
+      s.chips([I.lamp,I.flame], [8,17,2], 10, 13, 1.8, [-.3,.8,-.3], 6);
     },
   },
   // The hollow in the hill, and the whole of it one piece of ore; she stands at its foot.
