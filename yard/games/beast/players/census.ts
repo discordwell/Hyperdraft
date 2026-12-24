@@ -37,7 +37,7 @@ export const VOLUME_DECK: readonly PoolKey[] = ["encore", "jump_scare", "lights_
 export const DREAD_DECK: readonly PoolKey[] = ["under_bed", "cold_spot", "overnight", "night_terrors", "double_feature", "flicker"];
 
 /** The Crowd (8.1): the chain, the spread to half the nerve, Special Guest, and the heads readers (F8; LN256). */
-export const CROWD_DECK: readonly PoolKey[] = ["pile_in", "bump", "plus_one", "last_one", "squeeze_in", "head_count", "lean_in_hard"];
+export const CROWD_DECK: readonly PoolKey[] = ["pile_in", "bump", "plus_one", "last_one", "squeeze_in", "head_count", "tug_of_war"];
 
 /** The Build (8.1): the keepers, the bars, and the bars' readers (F8; LN256). */
 export const BUILD_DECK: readonly PoolKey[] = ["scaffolding", "steel_bars", "double_up", "rattle", "measure", "check_locks"];

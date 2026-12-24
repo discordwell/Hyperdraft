@@ -43,6 +43,10 @@ export const MARKS_KINDS = {
   // 2026-12-22 (the owner: "another that's dependent on how many times you drew a card this turn"): the finish on one
   // thing, each hit of a card that hits more than once counted.
   got_you: { name: "Got You Again", group: "marks", aimed: true, rarity: "common", base: face(1, c("scare", 4), c("scareByAims", 4)), upgraded: face(1, c("scare", 4), c("scareByAims", 6)) },
+  // As asked, 2026-12-24, in these words: a small quiet scare that is his again as long as it ends exactly at a nerve.
+  got_your_nose: { name: "Got Your Nose!", group: "marks", aimed: true, rarity: "common", base: face(0, c("scare", 5), c("backIfCalm", 0)), upgraded: face(0, c("scare", 5), c("backIfCalm", 1)) },
+  // As asked, 2026-12-24, in these words: who is in the cage, changed for who should be. It takes no Fright to bring the big one in.
+  switcheroo: { name: "Switcheroo", group: "cage", aimed: true, rarity: "rare", base: face(0, c("swap")), upgraded: face(0, c("swapNear", 1)) },
   // 2026-12-22: one big clean break, held for half. Cornered's answer went to Lose Count.
   // 2026-12-22: its better face halved the one it calmed, and was taken once in 200 offers: a cage brought in clean is
   // what it pays for now, every clean thing in it.

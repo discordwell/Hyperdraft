@@ -81,6 +81,14 @@ describe("on Regular", () => {
     expect(p.store.getSnapshot().shell).toMatchObject({ undoDepth: 0, aheadDepth: seen.length - 1, back: true });
   });
 
+  // Regression (2026-12-24): one went back from what a shop asks to the shop, and it came in a second time: both are services.
+  it("counts it as another page when it goes back from one service to another", () => {
+    const own = marked(null), { store } = testStore({ game: { ...own, views: { ...own.views, route: ({ obs }) => ({ view: "service", service: `${obs?.hand.length}` }) } } });
+    store.newRun("regular", { seed: 2 });
+    store.press("draw"), store.settleNow();
+    expect([store.undo(), store.getSnapshot().shell.jump]).toEqual([true, 1]);
+  });
+
   it("stops where an act's boss fell: his reward is chosen anew, his fight is not fought again", () => {
     const p = page({ boss: 0 });
     p.store.newRun("regular", { seed: 2 });

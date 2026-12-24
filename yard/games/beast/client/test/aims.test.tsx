@@ -103,6 +103,14 @@ describe("three hits are seen as three", () => {
   });
 });
 
+describe("the deck's list", () => {
+  // Regression (2026-12-24): Tug of War and Switcheroo stood there with no sign but the struck speaker.
+  it("has a sign for what every card does, but Scream in the Dark, which is its noise", () => {
+    const bare = Object.values(game.content.cards).filter((c) => [0, 1].some((tier) => cardNumbers(null, { card: c.id, tier } as never).length === 0)).map((c) => c.id);
+    expect(bare).toEqual([kindId("lights_out")]);
+  });
+});
+
 const CARDS: readonly KindKey[] = ["over_shoulder", "peekaboo", "got_you", "shout_out", "creepy_mask", "never_seen", "prize", "house", "last_one", "lose_count", "selfie", "short_circuit", "free_samples", "boo", "peer_pressure", "louder"];
 
 describe("what the page shows before a play is what the play does", () => {

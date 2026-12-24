@@ -1,0 +1,57 @@
+// What a card lights on the page while it is held: each of its words says where it does what it does. The page guessed it
+// from the numbers until 2026-12-24, and a card that changed none of them yet lit only him (Scaffolding, Tug of War).
+
+import type { CardFace } from "../../../../packages/core/src/index.ts";
+import type { CageCardEv } from "../types.ts";
+import { cageOps } from "./data.ts";
+
+/**
+ * `cage`: his bars and the door. `caged`: who is in the cage, so an empty one is not lit. `loose`: loose things, those of
+ * them it touches. `him`: himself, his hand, his Hype and his powers.
+ */
+const LIT = {
+  cage: [
+    "bars", "barsByCalm", "scaffold", "barsByHype", "double", "barsByPush", "barsByClasses", "shutNow",
+    "lockOne", "stack", "barsByHeads", "barsOnRun", "barsByClean", "spareExact", "cheapHold", "halfHold",
+    "barsByOut", "blockToBars", "brawl", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow",
+    "barsByUsed", "barsByDrawn", "barsNext", "barsAfter", "barsByPlays", "wall",
+  ],
+  caged: ["calm", "mosh", "calmAfter", "soothe", "sootheRoom", "releaseOne", "releaseNear"],
+  loose: [
+    "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright",
+    "loud", "scareLoose", "prizeAll", "reveal", "scareByNoise", "rattle", "runNow", "jitter", "jitterLoose",
+    "starLoose", "scareByStar", "unstar", "uncount", "spookLoose", "onCamera", "onCameraLoose", "premiere",
+    "aimByNoise", "loudAsTop", "creep", "creepLoose", "doubleCreep", "doubleCreepLoose", "tickNow", "scareByCreep",
+    "creepByFright", "copyCreep", "creepGrowsNow", "creepLooseByNoise", "guest", "scareClass",
+    "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut", "swap",
+    "swapNear", "stopAtNerve", "passOver", "softNoise", "edge", "backIfCalm", "tug", "scareByUsed",
+    "scareLooseByUsed", "scareByTurns", "scareFirst", "scareByDrawn", "creepByQuiet", "aimAgain", "scareByAims",
+    "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose", "scareByBlow", "louder",
+  ],
+  him: [
+    "hype", "draw", "drawByCalm", "echo", "wild", "amp", "megaphone", "cooldown", "doubleHype",
+    "hypeByPanic", "blockByBars", "drawByHype", "drawByHeads", "dared", "hushNext", "drawMore", "stream",
+    "hypeByNoise", "hypeBlock", "hypeLoud", "hypeByLoose", "hypeTurn", "hypeMore", "loudUp", "haunt", "hauntTwo",
+    "blockByCreep", "contagion", "creepGrows", "doubleTick", "blockByHeads", "hypeByHeads", "usedUpOn", "blockByCalm",
+    "drawByCells", "hypeByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven", "keepBlock", "blockByPlays",
+    "quietTwice", "trade", "drawTraded", "leftAlone", "clearName", "hypeByLeft", "blockByLeft", "leftBack", "hypeByMarks",
+    "blockByLoose",
+  ],
+} as const satisfies Readonly<Record<string, readonly CageCardEv[]>>;
+type Lit = keyof typeof LIT;
+/** Every word stands in one of the lists: one that does not is an error here. */
+type Unsaid = Exclude<CageCardEv, (typeof LIT)[Lit][number]>;
+const LIT_OF: Readonly<Record<string, Lit>> & Readonly<Record<Unsaid, never>> = Object.fromEntries((Object.keys(LIT) as Lit[]).flatMap((at) => LIT[at].map((ev) => [ev, at])));
+
+/**
+ * `cage`, `caged`, `loose`: whether a word of the card lights them. `whole`: which things have the whole ring before the card is over
+ * one: those it would run in, or for Got Your Nose! only those it would come back for. `swaps`: it changes one thing for
+ * another, so both have a ring (Switcheroo). As asked, 2026-12-24.
+ */
+export type Lights = { readonly cage: boolean; readonly caged: boolean; readonly loose: boolean; readonly whole: "runs" | "back"; readonly swaps: boolean };
+
+export function lightsOf(face: Pick<CardFace, "effect">): Lights {
+  const evs = cageOps(face.effect).map((o) => o.ev);
+  const lights = (at: Lit): boolean => evs.some((ev) => LIT_OF[ev] === at);
+  return { cage: lights("cage"), caged: lights("caged"), loose: lights("loose"), whole: evs.includes("backIfCalm") ? "back" : "runs", swaps: evs.includes("swap") || evs.includes("swapNear") };
+}

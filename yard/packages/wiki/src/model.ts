@@ -314,11 +314,15 @@ function intentIcons(art: GameArt, terms: readonly Term[], enemies: readonly Ene
   return [...out.values()].sort((x, y) => FAMILY_ORDER.indexOf(x.family) - FAMILY_ORDER.indexOf(y.family));
 }
 
-/** The game without the foes its wiki says no fight sends (own.ts `foe`). */
+/** The game without the foes its wiki says no fight sends (own.ts `foe`), and without the cards nothing gives: those that left it (core `Content.notOffered`) and those its wiki names (own.ts `gone`). Only a run begun before holds one. */
 function metGame(game: Game, own: WikiOwn): Game {
-  const foe = own.foe;
-  if (foe === undefined) return game;
-  return { ...game, content: { ...game.content, enemies: Object.fromEntries(Object.entries(game.content.enemies).filter(([id]) => foe(id) !== null)) } };
+  const { content } = game, { foe } = own, gone = new Set<string>([...(content.notOffered ?? []), ...(own.gone ?? [])]);
+  if (foe === undefined && gone.size === 0) return game;
+  return { ...game, content: {
+    ...content,
+    ...(foe === undefined ? {} : { enemies: Object.fromEntries(Object.entries(content.enemies).filter(([id]) => foe(id) !== null)) }),
+    ...(gone.size === 0 ? {} : { cards: Object.fromEntries(Object.entries(content.cards).filter(([id]) => !gone.has(id))) }),
+  } };
 }
 
 export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn; readonly exampleWords?: ExampleWords; readonly exampleStyle?: ExampleStyle; readonly lastAct?: "left out"; readonly foldsFrom?: number; readonly comesBack?: ComesBack; readonly look?: WikiLook }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {

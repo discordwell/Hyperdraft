@@ -116,8 +116,8 @@ export type RuleKit = {
   readonly calmHardest: () => { readonly uid: number; readonly taken: number } | null;
   /** What this card pays for the panic its calms take off, paid as it is done. */
   readonly payByCalm: (ev: CalmPay, n: number) => void;
-  /** Every loose thing at its nerve runs in, Everybody Back In's echo with it, until no one else runs. */
-  readonly runIn: () => void;
+  /** Every loose thing at its nerve runs in, Everybody Back In's echo with it, until no one else runs; `first`: a thing that runs in before them, whatever its Fright. */
+  readonly runIn: (first?: number) => void;
   /** A door shuts now on `who` (the `mid` door of Slam the Door; `held` pays nothing here: the caller hurts him first). */
   readonly door: (who: readonly number[], how: { readonly held: boolean; readonly mid: boolean }) => TurnMark | null;
   /**
@@ -205,6 +205,8 @@ export type Points = {
   readonly hears?: (p: FoldCtx & { readonly th: ThingView; readonly n: number }) => number;
   /** A card's noise has landed (before the run-in): Whistle, The Padded Cage, Speaker Stack, Mic Drop's calm. `landed` is the Loud as it landed, `heard` who heard it, by uid, `big` whether it is the big noise's size. */
   readonly afterNoise?: (p: PointCtx & { readonly card: CardInfo | null; readonly loud: number; readonly landed: number; readonly heard: readonly number[]; readonly big: boolean }) => void;
+  /** A card's run-in is done, before the things on the board read the card (`RuleKit`, cage/foes `done`): Got Your Nose!. */
+  readonly ranIn?: (p: PointCtx) => void;
   /** A card's `loud` step is done (its run-in run): what counts a card played (a used-up card for the Giveaway's trophies; On Camera's once a card). `landed`: its Loud as it landed, 0 for a card that made no noise. */
   readonly played?: (p: PointCtx & { readonly card: CardInfo | null; readonly landed: number }) => void;
   /**

@@ -273,6 +273,16 @@ describe("One More Crisp", () => {
     expect(nextOf(playOne(dealt, s, "put_up_bars").state, dealt)).toBeDefined();
   });
 
+  // The one card he holds can always be played (2026-12-24: also one that takes one loose thing and not another).
+  it("Switcheroo is played for nothing while nobody can swap, and the next card comes up", () => {
+    const { dealt, s } = laid("guards", ["switcheroo", "duck"], ["switcheroo"]);
+    const loose = read(s, dealt).enc.enemies.length;
+    expect(legalActions(dealt, s).filter((l) => l.action.t === "play")).toHaveLength(loose);
+    const { state, events } = playOne(dealt, s, "switcheroo", 0);
+    expect(cageEvents(events)).toEqual(["crowd:noSwap:0"]);
+    expect([cageIn(state, dealt).inCage, handKinds(state, dealt)]).toEqual([[], ["duck"]]);
+  });
+
   it("Buffering bursts the cage whatever the bars, and nothing more can be played", () => {
     const { dealt, s } = laid("moths", ["put_up_bars", "surprise", "surprise", "duck", "put_up_bars", "buffering", "hello"]);
     const up = playAll(dealt, s, [["put_up_bars"], ["surprise", 0], ["surprise", 0], ["duck"]]);
@@ -432,7 +442,7 @@ describe("Shush Storage", () => {
 });
 
 describe("what a deal keeps out", () => {
-  it("is offered nowhere, and is nothing in a plain run", () => {
+  it("is offered nowhere, on top of what left the game", () => {
     for (const deal of ["enormous-trousers", "back-to-front-earmuffs", "one-more-crisp", "a-cell-for-two", "shush-storage"] as const) {
       const { dealt, state } = runOf(deal);
       const out = new Set(dealt.content.notOffered);
@@ -440,6 +450,10 @@ describe("what a deal keeps out", () => {
       expect(relicPool(dealt, state.run, ["common", "uncommon", "rare", "boss"]).filter((r) => out.has(r))).toEqual([]);
       expect(rewardCards(dealt).filter((c) => out.has(c.id))).toEqual([]);
     }
-    expect(game.content.notOffered).toBeUndefined();
+    // A plain run keeps out the cards that left the game, and so does every deal.
+    const gone = game.content.notOffered!;
+    expect(gone).toEqual(["beast_got_you", "beast_lean_in_hard"]);
+    expect(gone.filter((id) => !new Set(runOf("a-cell-for-two").dealt.content.notOffered).has(id))).toEqual([]);
+    expect(rewardCards(game).filter((c) => gone.includes(c.id))).toEqual([]);
   });
 });

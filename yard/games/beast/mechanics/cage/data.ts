@@ -358,8 +358,8 @@ export function undoBounds(game: Game): { readonly fright: number; readonly bars
  * every aimed card leads with `aimed`, and only aimed cards carry `AIMED_EVS`; no card lowers a thing's health but as
  * Fright (no core `damage`, `attack` or `loseHp` operation, no status that lowers health); every power and used-up card
  * carries `exhaust`; Put Up Bars, Duck and Hello, Everybody! are `kept`; every card that takes a thing's move and every
- * dare card is used up; no card may be played on one loose thing and not on another (13.5: the module's cash-ins pick
- * their own thing); no enemy move mends more nerve or cuts more bars a turn than section 9 allows, and none uses an
+ * dare card is used up; a card whose thing the cage picks is never aimed (13.5; that no card may take one loose thing and not another fell on 2026-12-24, as asked:
+ * what is picked up shows who takes it, and Switcheroo takes only who could run in); no enemy move mends more nerve or cuts more bars a turn than section 9 allows, and none uses an
  * enemy word A4 has not built (`BUILT_ENEMY_EVS`); no status of the game counts turns (ticks "never", or Starstruck's
  * one move). Each fault names its path.
  */
@@ -487,8 +487,8 @@ export function cageCheck(game: Game): readonly MechFault[] {
       const leads = first !== undefined && first.op === "mech" && first.id === CAGE && first.ev === "aimed" && first.target?.sel === "chosen";
       if (aimedWords.length > 0 && !leads) fault("card", at, `${def.name} is aimed at a thing (${aimedWords.map((o) => o.ev).join(", ")}) and does not lead with aimed`);
       for (const o of aimedWords) if (!o.aimed) fault("card", at, `${def.name}'s ${o.ev} has no target: a card without a target carries no ${o.ev}`);
-      // 13.5, G2: a word the cage picks its own thing for is never aimed, so no card is played on one loose thing and not another.
-      for (const o of cage) if (PICKED.includes(o.ev) && (o.aimed || leads)) fault("card", at, `${def.name} names a thing for ${o.ev}, whose thing the cage picks by a rule: a card that may be played on one loose thing and not on another (13.5)`);
+      // 13.5, G2: a word the cage picks its own thing for is never aimed.
+      for (const o of cage) if (PICKED.includes(o.ev) && (o.aimed || leads)) fault("card", at, `${def.name} names a thing for ${o.ev}, whose thing the cage picks by a rule: the thing it is aimed at would not be the one it is for (13.5)`);
       // The Loud number: one, last, the data's.
       const louds = cage.filter((o) => o.ev === "loud");
       const last = face.effect[face.effect.length - 1];

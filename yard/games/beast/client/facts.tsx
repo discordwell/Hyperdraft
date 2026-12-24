@@ -1236,6 +1236,27 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("pick-last-one", s, [`${AIM_TAG}:${cardIn(s, "Last One In")}`]);
   });
 
+  // The three cards of 2026-12-24, each in a hand where it has something to do, in a deck that holds all three (asked for so,
+  // the same day): one thing left to break by just what Got Your Nose! does; one in the cage with no bars up and a large one
+  // loose, for Tug of War; and one in the cage, a large one loose and bars to come, for Switcheroo.
+  const threeNew: KindKey[] = [...STARTER, "got_your_nose", "tug_of_war", "switcheroo"];
+  const [nose, tug, switcheroo] = (["got_your_nose", "tug_of_war", "switcheroo"] as const).map((k) => KINDS[k].name) as [string, string, string];
+  moment(nose, () => {
+    let s = enterHolding(fight("chairs"), { variant, deck: threeNew }, [nose, "Surprise!"], 4);
+    const at = thingsIn(s)[0]!;
+    s = play(s, "Surprise!", at);
+    if (engine.observe(s).turn?.previews[playKey(s, nose, at)]?.back !== true) throw new Missed(`${nose} would not come back`);
+    push("card-got-your-nose", s);
+  });
+  for (const [name, id, other] of [[tug, "card-tug-of-war", "Surprise!"], [switcheroo, "card-switcheroo", "Put Up Bars"]] as const)
+    moment(name, () => {
+      let s = enterHolding(fight("room_1048"), { variant, deck: threeNew }, [name, "Surprise!", "Surprise!", other]);
+      const [large, small] = thingsIn(s) as [number, number];
+      for (let i = 0; i < 2 && cageIn(s)?.things.find((x) => x.uid === small)?.inCage === false; i++) s = play(s, "Surprise!", small);
+      if (name === tug ? cageIn(s)?.door.short === 0 : engine.observe(s).turn?.previews[playKey(s, name, large)]?.swaps?.out !== small) throw new Missed(`${name} has nothing to do`);
+      push(id, s);
+    });
+
   // His block between fights with a cell of a hundred days (synthesis 5): The Tenant run in and shut by A Hundred Days,
   // the room cleared, its card taken, and the plan with his block on it.
   moment("a hundred days on his block", () => {
@@ -1399,7 +1420,7 @@ function choiceOf(o: Observation, route: readonly string[], picky = false): Acti
 }
 
 /** The cards the frames' player takes from a reward, best first: bars, Block, then the hardest scares. */
-const PICKS: readonly CardId[] = (["steel_bars", "take_cover", "found_you", "jump_scare", "lean_in_hard", "lean_on_it", "hold_still"] as const).map((k) => kindId(k));
+const PICKS: readonly CardId[] = (["steel_bars", "take_cover", "found_you", "jump_scare", "lean_on_it", "hold_still"] as const).map((k) => kindId(k));
 
 /** Lost: the opening, every turn ended with nothing played until he falls. */
 export function endingLost(variant: string | null): S {
