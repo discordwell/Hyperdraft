@@ -21,6 +21,8 @@ export type OwnLines = {
   readonly relics: string;
   /** After the cards page's note on upgrades. */
   readonly cards: string;
+  /** What heads a card's words at each of its tiers, in the game's word for them; absent, "Tiers". */
+  readonly tiers?: string;
   /** The rarity legend's second sentence: what offers which rarity. */
   readonly rarity: (c: Cite) => string;
   readonly intents: (c: Cite) => string;

@@ -27,6 +27,15 @@ import type { TipProps, TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
 
 /**
+ * On a button of the bar that only opens something (the deck, the map, how the run goes, the rules, the settings): with an
+ * explanation open, a finger's tap on it closes that and opens this, where a tap on any other control only closes it
+ * (Tip.tsx `tapWhilePinned`). What it opens is shut again at no cost, so nothing is pressed that cannot be taken back.
+ * 2026-12-23, as asked: the deck, this run, the rules and the settings; a fight's own acts and the end of a turn are not.
+ * Regression (a run played by finger, 2026-12-23): with a mark's words open, the first tap on the deck did nothing to be seen.
+ */
+export const OPENS_ONLY = { "data-tip-through": "" } as const;
+
+/**
  * A glyph and its number on the bar, its words a tooltip; a button when it opens something. `valueOf` names the
  * engine's field the number shows (page.ts `data-value-of`), so the screen checks hold it to the engine's. `here`: what
  * it opens is the page already on the screen, so it stands pressed and a press does nothing. Regression (the Beast's
@@ -51,7 +60,7 @@ export function BarItem(props: { readonly glyph: string; readonly sign?: ReactNo
       </span>
     );
   return (
-    <button type="button" {...tip} data-control={props.control} aria-label={props.label} {...(props.here === true ? { "aria-pressed": true } : { onClick: props.onClick })} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...(props.here === true ? { background: "var(--ground)", color: "var(--paper)", boxShadow: "inset 0 0 0 2px var(--line)", cursor: "default" } : {}) }}>
+    <button type="button" {...tip} data-control={props.control} aria-label={props.label} {...(props.here === true ? { "aria-pressed": true } : { ...OPENS_ONLY, onClick: props.onClick })} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...(props.here === true ? { background: "var(--ground)", color: "var(--paper)", boxShadow: "inset 0 0 0 2px var(--line)", cursor: "default" } : {}) }}>
       {body}
     </button>
   );
@@ -69,7 +78,7 @@ export function SettingsButton(props: OwnButton) {
   const tip = useTip(SETTINGS_TIP);
   const phone = useForm() === "phone";
   return (
-    <button type="button" {...tip} data-control="settings" className={props.className} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...props.style }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} aria-label="Settings">
+    <button type="button" {...tip} {...OPENS_ONLY} data-control="settings" className={props.className} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...props.style }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} aria-label="Settings">
       {props.children ?? <span style={{ fontSize: "1.7em", lineHeight: 0, verticalAlign: "-0.12em" }}>≡</span>}
     </button>
   );
@@ -107,7 +116,7 @@ export function RulesButton(props: OwnButton & { readonly stop?: boolean; readon
   const tip = useTip(RULES_TIP);
   const phone = useForm() === "phone";
   return (
-    <button type="button" {...tip} data-control="rules" className={props.className} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, ...(props.row === true ? { alignSelf: "stretch" } : { height: "100%" }), padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...props.style }} onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())} aria-label="Rules">
+    <button type="button" {...tip} {...OPENS_ONLY} data-control="rules" className={props.className} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, ...(props.row === true ? { alignSelf: "stretch" } : { height: "100%" }), padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...props.style }} onClick={(e) => (props.stop === true && e.stopPropagation(), openWiki())} aria-label="Rules">
       {props.children ?? "?"}
     </button>
   );

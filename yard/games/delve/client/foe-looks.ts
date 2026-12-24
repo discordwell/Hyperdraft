@@ -44,7 +44,7 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     // Those he came with are no card of hers, so the sack is counted by its number.
     case "thief": return `sack-${Math.max(0, Math.min(SACK, (f.n ?? 0) - said(told.done, "shakes") + said(told.done, "takes")))}`;
     // Under the ground from its Heave until it comes up: a heap of earth is all there is to see.
-    case "delver": return (f.under === true && said(told.done, "bursts") === 0) || said(told.done, "cracks") > 0 ? "under" : null;
+    case "delver": case "delver2": return (f.under === true && said(told.done, "bursts") + said(told.done, "erupts") === 0) || said(told.done, "cracks") > 0 ? "under" : null;
     // His box holds up a card for each he has, and his hand is out while there is one in her hand he will take.
     case "toll": {
       const took = said(told.done, "takes");
@@ -123,11 +123,8 @@ export const COLD_TO = "cold-to";
 /** A Standing Stone her hit has just moved goes round behind the others to the back of the ring, and they each come a place nearer. */
 export const ROUNDS = "rounds";
 /**
- * What a foe does as it falls, its fall and its blow in one (skin/last.ts): a Crawler lets go of the roof over Wren, a Lake
- * Eel runs back along the blocks to her, and a Stair Watch throws his spear.
+ * What a foe does as it falls, its fall and its blow in one (skin/last.ts): a Stair Watch throws his spear.
  */
-export const LETS_GO = "lets-go";
-export const RUNS_BACK = "runs-back";
 export const HURLS = "hurls";
 /** The blow that fells a foe with no last act has landed: it goes down under it in one movement (2026-12-23), and its `defeat` beat, which comes later, only takes it off the stage. */
 export const FELLED = "felled";
@@ -207,7 +204,7 @@ export const MASON_BREAKS = "mason-breaks";
  * A slab of the hall's floor heaves up under him for each 4 points of Rise, and he stands on what he has called up ("the rise
  * that makes his next blow heavier is seen on his body and stays seen"). In shares of the height the page keeps for him: how
  * tall he is himself, and a slab. A phone keeps one height for every foe and has room over their heads, so there he is all of
- * his; on a desk his marks are under the run bar by a hair on the most slabs.
+ * his; on a desk his marks are on the page by a hair on the most slabs.
  */
 export const KING_STANDS = { body: { desk: .88, phone: 1 }, slab: .038, most: 4, each: 4 } as const;
 export const slabsUnder = (rise: number): number => Math.min(KING_STANDS.most, Math.ceil(Math.max(0, rise)/KING_STANDS.each));

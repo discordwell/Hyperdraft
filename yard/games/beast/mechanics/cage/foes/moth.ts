@@ -10,10 +10,11 @@ import { IS_OUT, WORN_OUT } from "./words.ts";
 export const inTheGap = (s: Pick<CageState, "inCage" | "foes">): number | undefined => s.inCage.findLast((uid) => s.foes?.[String(uid)]?.ask === "moth" && s.foes[String(uid)]!.slips === true);
 
 export const moth: Foe = {
-  says: () => "When anything runs into the cage, it flies in right behind, so have the bars up first.",
+  // Why it flies in, in one sentence (as asked, 2026-12-23: one with 3 of 8 Fright ran in too, and a player had no idea why).
+  says: () => "It flies into the cage right behind anything that runs in, however little Fright it has.",
   slipsSays: "It flies in behind anything that runs in. The last moth in slips out of a door you hold.",
   more: [
-    "It goes in whatever its Fright, and brings no extra push.",
+    "It brings no extra push.",
     "It flies in behind another moth too, so one scared moth brings every loose one, front to back.",
     "One that something holds back stays out, and flies in behind the next thing that runs in once it is let go.",
     "Each moth is a run-in of its own.",

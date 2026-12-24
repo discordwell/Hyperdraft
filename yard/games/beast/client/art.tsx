@@ -59,6 +59,7 @@ import { CAST_AIR, CAST_FEET, CAST_REACH, CAST_RIGHT } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
 import hisFace from "./skin/face.jpg?inline";
 import titleHall from "./skin/title-hall.jpg?url";
+import { titleSoft } from "./skin/title-soft.ts";
 import { BOSSES_LATER } from "./acts.ts";
 import { actOneThingId } from "../content/act1/things.ts";
 import { game as pack } from "../content/index.ts";
@@ -72,7 +73,7 @@ import { story } from "../bible/story.ts";
  * Every picture of the kept style, by its name in the art run (`char.beast_moth.idle`), each the URL of its file as the
  * build serves it. Read from the folder, so the packet's batch is drawn as soon as its finals are kept; a name kept both
  * as a PNG and a WebP draws the WebP. The pictures no page shows are left out, so nobody fetches them (2026-12-22): the
- * cards' paintings, whose cards the game draws itself (skin/stills.ts; the wiki reads its own from the folder), and the
+ * cards' paintings, whose cards the game draws itself (skin/stills.ts, and skin/plain/cards.ts for the wiki), and the
  * figures of the Counting Man and the Porter, whose places The Grey Man and the Doorman have, and a trader the game has
  * no more.
  */
@@ -636,6 +637,7 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
     beast_scp_096: [0.92, PALETTE.paper, PALETTE.steel, PALETTE.ink],
     beast_scp_1048: [0.5, PALETTE.cream, PALETTE.wallDark, PALETTE.ink],
     beast_bear: [0.34, PALETTE.cream, PALETTE.wall, PALETTE.ink],
+    beast_scp_939: [0.62, PALETTE.ink, PALETTE.night, PALETTE.creamLight],
     beast_a2_scp_914: [1.14, PALETTE.lemon, PALETTE.steelDark, PALETTE.paper],
     beast_a2_scp_049: [0.94, PALETTE.night, PALETTE.ink, PALETTE.creamLight],
     beast_a2_patient: [0.72, PALETTE.steel, PALETTE.grey, PALETTE.paper],
@@ -1600,7 +1602,7 @@ const star: Drawn = (size) => {
  * His camera set down in the room, pointed at him (packet section 2, "His camera": the Site's cream bullet camera on the
  * stub of its bracket; story 5.4, "set down while he fights"): the fight reads as his video at a glance (LN18, LN26). A
  * cream body, round at its edges, with one highlight, its lens of night blue toward screen-right, where he stands from the
- * floor at his left, the bracket's stub and foot plate of the cage's steel. No light and no dot on it (section 2: no viewfinder, nothing red).
+ * floor at his left, the bracket's stub and foot plate of the cage's steel. No light and no dot on it (section 2: nothing red); the red light is the picture's own, at its corner (finder.tsx, 2026-12-23).
  */
 const camera: Drawn = (size) => {
   const slab = (x: number, y: number, w: number, h: number, r: number, ink: string): string => flat(`M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}Z`, ink);
@@ -1691,9 +1693,9 @@ export function standIns(): readonly StandIn[] {
   ];
 }
 
-/** The flat plate a fight stands before where the 3D cannot be: its room's, or the hall's for a room that has none (the Old Wing). */
-const plateOf = (key: string): string => (FINALS[key.replaceAll("/", ".")] === undefined && roomNamed(key) !== null ? ART.hall : key);
-const drawnBackdrop = (key: string): Drawn => key === CONTAINMENT || key === ART.title ? drawnRoom : hall(key.replace(/\W/g, "-"));
+/** The flat plate a fight stands before where the 3D cannot be: its room's, or its act's hall for a room that has none (the Old Wing, the later acts' rooms). */
+const plateOf = (key: string): string => (FINALS[key.replaceAll("/", ".")] !== undefined || roomNamed(key) === null ? key : (actPlateOf(Object.keys(ROOMS).find((c) => roomOf(c) === key) ?? "") ?? ART.hall));
+const drawnBackdrop = (key: string): Drawn => (key === ART.title ? titleSoft : key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-")));
 
 /** What a card's picture stands on until it is drawn (skin/stills.ts), a scare's hot and any other's cool, as its own ground will be. */
 export const pictureGround = (card: string): Drawn => ({ w, h }) => {
@@ -1757,8 +1759,69 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_gym: "gym",
   beast_lockers: "lockers",
   beast_cell_nine: "nine",
+  // 2026-12-23, asked for so: most fights of a floor stood in the hall, whichever a run opened with too. One of these opens it.
+  beast_catcher: "stair",
+  beast_drains: "drains",
+  beast_wheels: "swing_doors",
+  beast_moths: "light_well",
+  beast_drain: "own_cell",
+  beast_pair: "next_door",
+  beast_guards: "corner",
+  beast_chairs: "lengthwise",
+  beast_coat_rack: "cloakroom",
+  beast_room_096: "cube",
+  beast_room_1048: "bench",
+  beast_third_chair: "ramp",
+  beast_a2_quiet_room: "quiet",
+  beast_a2_late: "control",
+  beast_a2_surgery: "ward",
+  beast_a3_radio: "radio",
+  beast_a3_machine_room: "levers",
+  beast_a3_reptile: "tank",
+  beast_a2_filing: "filing",
+  beast_a2_canteen: "canteen",
+  beast_a2_lift: "goods_lift",
+  beast_a2_post: "post_room",
+  beast_a2_clockworks: "clockworks",
+  beast_a2_rot: "rot",
+  beast_feeding: "kitchen",
+  beast_lift: "service_lift",
+  beast_tenant: "paper_cell",
+  beast_wish: "gold_cell",
+  beast_mirror: "mirror",
+  beast_a3_dogs: "lamp_post",
+  beast_a3_fence: "long_legs",
+  beast_a3_more: "last_van",
+  beast_a3_pole: "flagpole",
+  beast_a3_watchtower: "watchtower",
+  beast_a3_gatehouse: "gatehouse",
+  beast_a2_boss: "brass_lift",
+  beast_a3_mask: "curtain",
+  beast_a2_nets: "shadow_board",
+  beast_a2_rats: "rat_hole",
+  beast_a2_copies: "copier",
+  beast_a2_overtime: "night_shift",
+  beast_a2_mid: "spare_room",
+  beast_a2_department: "no_department",
+  beast_a3_kept: "scanner",
+  beast_boss: "last_wall",
   // 2026-12-23: the wing at the end of the block, for the thing that has been in it ten thousand years.
   beast_years: "old_wing",
+  // 2026-12-23, asked for so: the Offices' fights that are told in a place of their own.
+  beast_a2_meeting: "meeting",
+  beast_a2_lab: "lab",
+  beast_a2_lab_last: "lab_last",
+  beast_a2_typing: "typing",
+  beast_a2_desk: "typing",
+  beast_a2_burned: "burned",
+  // The Yard's.
+  beast_a3_floodlights: "floodlights",
+  beast_a3_kennels: "kennels",
+  beast_a3_bowls: "kennels",
+  beast_a3_storm_drains: "storm_drains",
+  beast_a3_dock: "dock",
+  // 2026-12-23: the corridor before its chamber, half mopped.
+  beast_room_173: "chamber",
 };
 
 /**
@@ -1794,7 +1857,7 @@ export const look: Look = {
   // Act 1's fights stand in the Deep Cells' hall, or in the room the story names, where the style has a plate of it;
   // the later acts' on their act's plate until he steps through the open door.
   backdrop: (caseId, stage) =>
-    caseId === BOSSES_LATER.cases.gate && (stage === "part" || stage === "script" || stage === "done")
+    Object.values(BOSSES_LATER.cases.gates).some((c) => c === caseId) && (stage === "part" || stage === "script" || stage === "done")
       ? CONTAINMENT
       : roomOf(caseId) ?? actPlateOf(caseId) ?? ART.hall,
   corridor: (act) => {

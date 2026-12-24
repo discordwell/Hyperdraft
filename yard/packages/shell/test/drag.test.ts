@@ -161,8 +161,18 @@ describe("a drop", () => {
 // Regression (the Beast's fresh player on a phone, 2026-12-22): a card held by its foot over a thing near the top of the
 // window went out of the window by its name.
 it("draws a card dragged to the window's top with its name inside the window", () => {
-  expect(ghostTop({ y: 60, grab: { x: 40, y: 150 } })).toBeGreaterThan(0);
-  expect(ghostTop({ y: 260, grab: { x: 40, y: 150 } }), "where there is room").toBe(110);
+  const card = { grab: { x: 40, y: 150 }, w: 120, h: 170 };
+  expect(ghostTop({ ...card, y: 60 })).toBeGreaterThan(0);
+  expect(ghostTop({ ...card, y: 260 }), "where there is room").toBe(110);
+});
+
+// As asked, 2026-12-23: held over the lower half of a thing a card lay on that thing's plate, on the numbers it was about to change.
+it("keeps the lowest corner of a card over what it stands clear of, and hangs it on the pointer above that", () => {
+  const card = { grab: { x: 86, y: 116 }, w: 172, h: 232 };
+  const low = (y: number): number => ghostTop({ ...card, y }, 598) + card.h + (card.w / 2) * Math.sin(Math.PI / 60);
+  for (let y = 0; y <= 900; y += 7) expect(low(y), `pointer at ${y}`).toBeLessThan(598);
+  expect(ghostTop({ ...card, y: 420 }, 598)).toBe(ghostTop({ ...card, y: 420 }));
+  expect(ghostTop({ ...card, y: 700 }, null)).toBe(584);
 });
 
 describe("a drag through a resize", () => {
