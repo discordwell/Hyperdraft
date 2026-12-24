@@ -666,7 +666,7 @@ export function Unknown(props: Props) {
     return (
       <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={<div style={{ textShadow: ON_WATER }}>{title}</div>} met={met}>
         <style>{STONES}</style>
-        <div className="col" style={{ width: "100%", gap: phone ? 4 : 8 }}>
+        <div className="col" data-thing={THING.rule(piece)} style={{ width: "100%", gap: phone ? 4 : 8 }}>
           {now.ways.map((w, i) => (
             <WayButton key={w.key} w={w} act={o.run.act} wide={met.words.w - 2 * l.pad} i={i} tap={l.tap} phone={phone} taken={o !== m.obs && store.lastStep()?.key === w.key} />
           ))}
