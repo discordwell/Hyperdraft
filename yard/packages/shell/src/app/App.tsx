@@ -246,17 +246,19 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
 }
 
 /** The drawer open now: the shell's settings, or the game's by its name. */
-function DrawerLayer(props: { readonly box: DesignBox; readonly name: string }) {
+export function DrawerLayer(props: { readonly box: DesignBox; readonly name: string }) {
   const store = useStore();
   const snap = useSnap();
   const send = useMemo(() => sendOf(store), [store]);
+  // As wide as what is in it asks for once that is here, where it comes behind the title.
+  useComingPart(store.game.views.part ?? null);
   const Own = store.game.views.settings;
   if (props.name === SETTINGS_DRAWER) return Own === undefined ? <Settings /> : <Own box={props.box} model={snap.model} send={send} />;
   if (props.name === CREDITS_DRAWER) return <Credits />;
   const V = store.game.views.drawers[props.name];
   if (V === undefined) return null;
   return (
-    <Drawer title={(store.game.words.drawers[props.name] ?? props.name).toUpperCase()} kind={props.name}>
+    <Drawer title={(store.game.words.drawers[props.name] ?? props.name).toUpperCase()} kind={props.name} width={store.game.views.drawerRoom?.(props.name, snap.model, props.box) ?? null}>
       <V box={props.box} model={snap.model} send={send} />
     </Drawer>
   );

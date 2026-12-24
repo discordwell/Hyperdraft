@@ -2,11 +2,12 @@
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/end.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { Best } from "../end.tsx";
+import type { Best } from "../counted.ts";
 import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
-import { bestOf, bestRead, markBurns, heldWords, leftOf, leftRead, leftWords, runSaid } from "../end.tsx";
+import { bestOf, bestRead, heldWords, leftOf, leftRead, runSaid } from "../counted.ts";
+import { markBurns, leftWords } from "../end.tsx";
 import { engine } from "../engine.tsx";
 
 type Step = Parameters<typeof bestOf>[0];
