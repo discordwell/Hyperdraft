@@ -32,6 +32,12 @@ export function answersHim(m: EncounterModel, uid: number, card: CardUid, ahead 
   return a !== null && a.symbol !== null && a.symbol !== "wild" && answerTakes(m, uid, card, ahead) && !aimed(m, card);
 }
 
+/** Whether what he is given keeps him from the move he means to make: a room's own deed may leave him to it (core `AnswerDoes.acts`). */
+export function keepsHim(m: EncounterModel, uid: number, ahead = false): boolean {
+  const a = answerFor(m, uid, ahead);
+  return a === null || a.symbol === null || a.does?.acts !== true;
+}
+
 /** Whether this card is played on somebody. */
 export const aimed = (m: EncounterModel, card: CardUid): boolean => m.playsOf(card).some((o) => o.target !== null);
 

@@ -19,6 +19,7 @@ import { aimedFace } from "../shared/ui/card/words.ts";
 import { paced } from "../shared/app/pace.ts";
 import { CARRIED, Carry, PARK_MS } from "./carry.ts";
 import type { DragBack, DragState } from "./drag.ts";
+import { answerFor } from "./answer.ts";
 import { BACK_MS, dragOf, stopsHim } from "./drag.ts";
 import { handPlaces } from "./hand-places.ts";
 import type { EncounterModel } from "./model.ts";
@@ -112,15 +113,16 @@ function Carried(props: { readonly m: EncounterModel; readonly d: DragState; rea
   );
 }
 
-/** Over a man whose move the card stops: said on his chest, as SPEND is beside the case, so that it is not taken for a play. A blow stops him in his slot alone, and there the slot lights, not he. */
-function StopLabel(props: { readonly m: EncounterModel; readonly uid: number }) {
+/** Over a man whose move the card stops: said on his chest, in the room's own word where it has one, as SPEND is beside the case, so that it is not taken for a play. A blow stops him in his slot alone, and there the slot lights, not he. */
+function StopLabel(props: { readonly m: EncounterModel; readonly uid: number; readonly ahead: boolean }) {
   const { m, uid } = props;
+  const a = answerFor(m, uid, props.ahead);
   const i = m.pv.enemies.findIndex((e) => e.uid === uid);
   const feet = m.layout.enemyFeet[i];
   if (feet === undefined) return null;
   return (
     <span className="enc-zone-label" data-zone-label="answer" data-hot="true" style={{ position: "absolute", left: feet.x, top: feet.y - (m.layout.enemyDrawn[i] ?? m.layout.figureH) * 0.5, transform: "translate(-50%, -50%)", marginTop: 0, zIndex: "var(--z-preview)", whiteSpace: "nowrap" }}>
-      STOP
+      {(a !== null && a.symbol !== null ? a.does?.name : undefined)?.toUpperCase() ?? "STOP"}
     </span>
   );
 }
@@ -159,7 +161,7 @@ export function DragLayer(props: { readonly m: EncounterModel; readonly spendabl
           )}
         </div>
       )}
-      {stopsHim(d.zone) && !targeted && d.target !== null && <StopLabel m={m} uid={d.target} />}
+      {stopsHim(d.zone) && !targeted && d.target !== null && <StopLabel m={m} uid={d.target} ahead={d.zone === "ahead"} />}
       {canSpend && (
         <>
           <div className="enc-zone enc-zone-band" data-zone="spend" data-hot={d.zone === "spend" ? "true" : undefined} style={at(frame)} />

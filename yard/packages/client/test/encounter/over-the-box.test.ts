@@ -72,6 +72,23 @@ describe("a card in the air that is aimed at a man and whose symbol stops him", 
   }
 });
 
+// Regression (played on Hard, 2026-12-24): the glass in Stumpy Regan's hand keeps him from nothing, and the page struck out his swing.
+describe("a card in the air over the box of a man who makes his move all the same", () => {
+  it("leaves his move whole, and strikes the doorman's beside him, whom it does stop", async () => {
+    await assets();
+    const store = on(end(noir, firstTurnState(noir, "mrs_abernathy_goes_in", { hard: true, day: 2, cards: Array<string>(12).fill("duck") })));
+    const over = (who: string): string => {
+      const { uid } = enc(store).enemies.find((e) => e.name === who)!;
+      dragOf(store).set({ uid: enc(store).hand[0]!.uid, from: "hand", x: 900, y: 300, grab: { x: 0, y: 0 }, k: 1, zone: "answer", target: uid });
+      return render(store);
+    };
+    const regan = over("Stumpy Regan");
+    expect(regan).not.toContain('aria-label="Stopped.');
+    expect(regan).toContain("GIVE HIM THE GLASS");
+    expect(over("The Doorman")).toContain('aria-label="Stopped. The Doorman does nothing this turn."');
+  });
+});
+
 describe("who comes in next", () => {
   const two = { upTo: null, arrivals: [{ count: 1 }, { count: 1 }] } as unknown as Parameters<typeof comeNext>[0];
   it("is said as many as the sign has", () => {
