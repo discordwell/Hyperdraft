@@ -14,6 +14,7 @@ import { hashId } from "../../../../packages/shell/src/art/seed.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { useOffered } from "../../../../packages/shell/src/ui/Offered.tsx";
 import { TIP_SPARE, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import { climbTo, gives, promised } from "../../mechanics/things.ts";
@@ -25,6 +26,7 @@ import { Border } from "../book/Border.tsx";
 import { Field } from "../book/Field.tsx";
 import { LEAVES } from "../stage/leaves.ts";
 import { Page, Said, fieldIn, figureOf, onPhone, pageObs, roomOf, unitOf, useStill } from "./page.tsx";
+import { Offers, offersIn } from "./map-offers.tsx";
 import type { Span } from "./routes.ts";
 import type { Point, Room } from "./spots.ts";
 import { besideLit, middleOf, roomOfWords, spotsOf } from "./spots.ts";
@@ -327,12 +329,12 @@ export function RunMapPage(props: Props & { readonly open: Readonly<Record<strin
   );
 }
 
-/** The map over any other page, to look at. */
+/** The map over any other page, to look at, and beside it the cards that page offers. */
 export function MapSheet(props: Props) {
-  const o = props.model.obs;
+  const o = props.model.obs, offered = useOffered();
   if (o?.run.map === undefined) return null;
   const room = roomFor(props.box), whole = wholeOf(props.box).size.h;
   // What the sheet's own head leaves it.
-  const h = whole - (onPhone(props.box) ? 54 : 76);
-  return <div style={{ position: "relative", height: h }}><Chart map={o.run.map} act={o.run.act} difficulty={o.run.difficulty} relics={o.run.relics.map((r) => r.relic)} open={{}} room={{ ...room, h }} /></div>;
+  const h = whole - (onPhone(props.box) ? 54 : 76), left = offersIn({ ...room, h }, offered.length)?.takes ?? 0;
+  return <div style={{ position: "relative", height: h }}><Offers faces={offered} room={{ ...room, h }} /><div style={{ position: "absolute", left, top: 0 }}><Chart map={o.run.map} act={o.run.act} difficulty={o.run.difficulty} relics={o.run.relics.map((r) => r.relic)} open={{}} room={{ ...room, w: room.w - left, h }} /></div></div>;
 }
