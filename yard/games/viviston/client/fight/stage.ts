@@ -168,9 +168,9 @@ export type Shown = {
   readonly act?: number;
 };
 export type Fx =
-  | { readonly k: "say"; x: number; y: number; /** It stands so far from the middle of this ship, or of this rib of hers, and goes with it. */ readonly of?: { readonly id: string; readonly x: number; readonly y: number; /** And goes off that way. */ readonly way: Spot }; readonly text: string; /** How large it is written; 38 if nobody says. */ readonly px?: number; /** So much this ship has lost or won in this turn. */ readonly lost?: { readonly id: string; readonly n: number }; readonly color: string; readonly from: number; readonly life: number; /** It is still read when the turn it came in is over, and as long however fast that plays: by the clock on the wall, from this second of it on. */ readonly stays?: true; readonly since?: number }
-  /** One hand's part of what is done to a ship: it runs to where the sum will stand. */
-  | { readonly k: "part"; readonly x: number; readonly y: number; readonly hand: string | null; readonly of: { readonly id: string; readonly x: number; readonly y: number }; readonly text: string; readonly from: number; readonly life: number }
+  | { readonly k: "say"; x: number; y: number; /** It stands so far from the middle of this ship, or of this rib of hers, and goes with it. */ of?: { readonly id: string; readonly x: number; readonly y: number; /** And goes off that way. */ readonly way: Spot; /** The ship was in the air as it came, and there it stood under it. */ readonly flew?: true; /** Where it was when the ship was home again, and when that was. */ readonly from?: Spot & { readonly at: number } }; readonly text: string; /** How large it is written; 38 if nobody says. */ readonly px?: number; /** So much this ship has lost or won in this turn. */ readonly lost?: { readonly id: string; readonly n: number }; readonly color: string; readonly from: number; readonly life: number; /** It is still read when the turn it came in is over, and as long however fast that plays: by the clock on the wall, from this second of it on. */ readonly stays?: true; readonly since?: number }
+  /** One hand's part of what is done to a ship: it stands so far from where the sum will stand, and runs there. */
+  | { readonly k: "part"; readonly by: Spot; readonly of: { readonly id: string; readonly x: number; readonly y: number }; readonly text: string; readonly from: number; readonly life: number }
   /** What a blunt blow takes, on its way into her blood. */
   | { readonly k: "returns"; readonly x: number; readonly y: number; readonly to: Spot; readonly n: number; readonly from: number; readonly life: number }
   /** A hand that was thrown, on its way back into her with its new number. */
@@ -2373,16 +2373,16 @@ export class Stage {
   }
   /** How large that is written: at the great number never larger than it. */
   private lostPx(f: Foe, n: number): number { return f.kind === HANGS ? Math.min(pxOf(n), 0.8 * 43 * this.small(f)) : pxOf(n); }
-  private numbered(f: Foe, n: number): { readonly id: string; readonly x: number; readonly y: number; readonly way: Spot } {
+  private numbered(f: Foe, n: number, but?: Fx): { readonly id: string; readonly x: number; readonly y: number; readonly way: Spot; readonly flew?: true } {
     const { id } = f;
-    const z = this.z, p = this.p(id), px = this.lostPx(f, n), wide = (q: number): number => 11 * z * String(q).length, m = this.mark(f), others = this.fx.flatMap((e) => (e.k === "say" && e.of?.id === id && this.now - e.from < 0.7 * e.life ? [e.px ?? 38] : [])), /* one under the other, and none on another */ under = others.length === 0 ? 0 : others.reduce((n, q) => n + q, 0) + (px - others[0]!) / 2, own = ((wide(Math.abs(n)) + 12 * z) * px) / 38, out = wide(f.hull) + 18 * z + own, side = m.x - out - own - 40 * z > 0 ? -1 : 1;
+    const z = this.z, p = this.p(id), px = this.lostPx(f, n), wide = (q: number): number => 11 * z * String(q).length, m = this.mark(f), others = this.fx.flatMap((e) => (e.k === "say" && e !== but && e.of?.id === id && this.now - e.from < 0.7 * e.life ? [e.px ?? 38] : [])), /* one under the other, and none on another */ under = others.length === 0 ? 0 : others.reduce((n, q) => n + q, 0) + (px - others[0]!) / 2, own = ((wide(Math.abs(n)) + 12 * z) * px) / 38, out = wide(f.hull) + 18 * z + own, side = m.x - out - own - 40 * z > 0 ? -1 : 1;
     /* over the great number, and not on it */ if (f.kind === HANGS) return { id, x: m.x - p.x - (0.62 * String(f.hull).length / 2 + 0.3) * 43 * this.small(f) * z - own, y: m.y - p.y - (6 - 0.95 * under) * z, way: { x: -30 * z, y: -36 * z } };
-    return this.flights.has(id) ? { id, x: 0, y: this.radius(id), way: { x: 0, y: 26 * z } } : { id, x: m.x - p.x + side * out, y: m.y - p.y - (6 - 0.95 * under) * z, way: { x: side * 30 * z, y: -36 * z } };
+    return this.flights.has(id) ? { id, x: 0, y: this.radius(id), way: { x: 0, y: 26 * z }, flew: true } : { id, x: m.x - p.x + side * out, y: m.y - p.y - (6 - 0.95 * under) * z, way: { x: side * 30 * z, y: -36 * z } };
   }
   /** Several blows at one ship at nearly the same time: their numbers stand side by side. */
   private besides<T extends Fx & { readonly k: "say" }>(fx: T): T {
-    const z = this.z, now = this.fx.filter((e) => e.k === "say" && fx.from - e.from < e.life);
-    const free = [0, -44].flatMap((y) => [0, 62, -62, 124, -124].map((x) => ({ x: fx.x + x * z, y: fx.y + y * z }))).find((q) => now.every((e) => e.k !== "say" || Math.abs(e.x - q.x) > 58 * z || Math.abs(e.y - q.y) > 40 * z));
+    const z = this.z, now = this.fx.filter((e) => e.k === "say" && fx.from - e.from < e.life), /* nor does what a container took stand on the hull number of the ship held beside it (asked for so, 2026-12-24) */ hulls = (this.view?.foes ?? []).filter((f) => handsOn(this.view as Fight, f.id).length > 0).map((f) => this.mark(f));
+    const free = [0, -44].flatMap((y) => [0, 62, -62, 124, -124].map((x) => ({ x: fx.x + x * z, y: fx.y + y * z }))).find((q) => hulls.every((m) => Math.abs(m.x - q.x) > 50 * z || Math.abs(m.y - q.y) > 30 * z) && now.every((e) => e.k !== "say" || Math.abs(e.x - q.x) > 58 * z || Math.abs(e.y - q.y) > 40 * z));
     return free === undefined ? fx : { ...fx, ...free, ...(fx.of === undefined ? {} : { of: { ...fx.of, x: fx.of.x + free.x - fx.x, y: fx.of.y + free.y - fx.y } }) };
   }
   /** It goes down into this bay whole, and is there in `lead` seconds (Gullet: asked for so, 2026-12-24). */
@@ -2468,11 +2468,18 @@ export class Stage {
     const v = this.view as Fight, a = handOf(v, hand), f = foeOf(v, a?.on ?? null); if (this.o.calm || a === undefined || f === undefined || a.card !== "cargoVise") return;
     const to = this.p(f.id); for (const q of [...v.things, ...v.foes]) { const it = this.pos.get(q.id); if (q.rib === null || f.rib === null || Math.abs(q.rib - f.rib) !== 1 || it === undefined) continue; it.vx += 13 * (to.x - it.x); this.shake(f.id, 1); this.add({ k: "bits", x: (to.x + it.x) / 2, y: to.y, n: 8, color: PLATE, from: this.now, life: 0.7, seed: this.now * 5 + it.x }); }
   }
-  /** It has taken its part of the hull, which stands at that hand, and in `secs` it is at the ship, one with the others'. No hand's: it comes out of the ship itself. */
+  /**
+   * It has taken its part of the hull. That stands by the number of the hull, each over the one before it, and in `secs` they are one: at the
+   * hands they stood among the grips, and nobody could say which was which (asked for so, 2026-12-24). No hand's: it comes out of the ship itself.
+   */
   takesPart(id: string, hand: string | null, n: number, secs: number): void {
     const f = foeOf(this.view as Fight, id); if (f === undefined || n === 0) return;
-    const z = this.z, p = this.p(id), a = hand === null ? { x: p.x, y: p.y + 0.6 * this.radius(id) } : this.p(hand), long = Math.hypot(a.x - p.x, a.y - p.y) || 1, way = { x: (a.x - p.x) / long, y: (a.y - p.y) / long }, others = this.fx.filter((e) => e.k === "part" && e.hand === hand && e.of.id === id).length;
-    this.add({ k: "part", hand, of: this.numbered(f, -n), x: a.x + 50 * way.x * z, y: a.y + (50 * way.y - 34 * others) * z, text: signed(-n), from: this.now, life: Math.max(0.05, secs) });
+    const z = this.z, p = this.p(id), a = hand === null ? { x: p.x, y: p.y + 0.6 * this.radius(id) } : this.p(hand), long = Math.hypot(a.x - p.x, a.y - p.y) || 1, way = { x: (a.x - p.x) / long, y: (a.y - p.y) / long };
+    // What it has lost in this turn already stands where the sum will.
+    const lost = this.fx.findLast((e): e is Fx & { readonly k: "say" } => e.k === "say" && e.lost?.id === id && e.lost.n < 0 && this.aged(e) < 1), of = lost?.of ?? this.numbered(f, -n), sum = { x: p.x + of.x, y: p.y + of.y }, out = of.x < 0 ? -1 : 1;
+    const read = [...this.fx.flatMap((e) => (e.k === "part" ? [{ x: this.p(e.of.id).x + e.of.x + e.by.x, y: this.p(e.of.id).y + e.of.y + e.by.y }] : e.k === "say" ? [{ x: e.x, y: e.y }] : [])), ...this.figures(this.view as Fight), ...this.incoming.values()];
+    const all = [[0, 0], [0, -1], [0, -2], [0, -3], [0, -4], [1, 0], [1, -1], [1, -2], [2, 0], [2, -1], [0, 1], [1, 1], [0, 2]].map(([x = 0, y = 0]) => ({ x: sum.x + 62 * x * out * z, y: sum.y + 35 * y * z })).filter((q) => q.y > this.bar + 20 * z && q.x > 30 * z && q.x < this.w - 30 * z), at = all.length === 0 ? sum : clearest(all, read, 34 * z);
+    this.add({ k: "part", of, by: { x: at.x - sum.x, y: at.y - sum.y }, text: signed(-n), from: this.now, life: Math.max(0.05, secs) });
     this.shake(id, 0.45); if (this.o.calm) return;
     this.add({ k: "chips", of: this.kindOf(id), x: (a.x + p.x) / 2, y: (a.y + p.y) / 2, way, n: 5, size: 10, color: PLATE, from: this.now, life: 0.8, seed: this.now * 5 + a.x });
   }
@@ -3984,14 +3991,18 @@ export class Stage {
       if (q < 0 || q > 1) continue;
       t.save();
       if (e.k === "say") {
-        if (e.of !== undefined && this.view !== null && (isWound(e.of.id) || foeOf(this.view, e.of.id) !== undefined)) { const p = this.p(e.of.id); e.x = p.x + e.of.x; e.y = p.y + e.of.y; }
+        if (e.of !== undefined && this.view !== null && (isWound(e.of.id) || foeOf(this.view, e.of.id) !== undefined)) {
+          // One that was swung and is home again has its loss by its hull number, and no more under it, where the hands are (asked for so, 2026-12-24).
+          const f = e.of.flew === true && e.lost !== undefined && !this.flights.has(e.of.id) ? foeOf(this.view, e.of.id) : undefined; if (f !== undefined && e.lost !== undefined) e.of = { ...this.numbered(f, e.lost.n, e), from: { x: e.of.x, y: e.of.y, at: this.now } };
+          const p = this.p(e.of.id), { from } = e.of, goes = from === undefined || this.o.calm ? 1 : ease((this.now - from.at) / 0.2); e.x = p.x + e.of.x + ((from?.x ?? 0) - e.of.x) * (1 - goes); e.y = p.y + e.of.y + ((from?.y ?? 0) - e.of.y) * (1 - goes);
+        }
         // It comes a little too large, for a tenth of a second.
         const px = ((e.px ?? 38) + (this.o.calm ? 0 : 15 * Math.max(0, 1 - (this.now - e.from) / 0.1))) * z;
         t.globalAlpha = faint * (q < 0.7 ? 1 : (1 - q) / 0.3); write(t, e.text, e.x + (e.of?.way.x ?? 0) * ease(q), Math.max(this.bar + 0.6 * px, e.y + (e.of?.way.y ?? -42 * z) * ease(q)), px, e.color);
       }
       else if (e.k === "part") {
         const runs = this.o.calm ? 0 : Math.max(0, 1 - (e.life - (this.now - e.from)) / RUNS) ** 2, p = this.p(e.of.id), pops = this.o.calm ? 0 : 15 * Math.max(0, 1 - (this.now - e.from) / 0.1);
-        t.globalAlpha = faint * (1 - 0.4 * runs); write(t, e.text, e.x + (p.x + e.of.x - e.x) * runs, e.y + (p.y + e.of.y - e.y) * runs, (34 + pops) * z, C.chalk);
+        t.globalAlpha = faint * (1 - 0.4 * runs); write(t, e.text, p.x + e.of.x + e.by.x * (1 - runs), p.y + e.of.y + e.by.y * (1 - runs), (34 + pops) * z, C.chalk);
       }
       else if (e.k === "pours") {
         // It is thrown out of her and falls; behind it runs what it is a number of.
