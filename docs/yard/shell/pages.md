@@ -139,7 +139,8 @@ is heard by nothing on the page, so what is open stays open (`src/app/screen.ts`
 
 TEXT (normal, large, largest) is one too. It makes every size of the shell's larger, `--fs-2xs` to `--fs-num`: by 15 and by 30 in a
 hundred, and never by more px than a size of 16 grows (`src/theme/text.ts`). Tips, plates, chips, the wiki, the drawers and the
-lines of a scene follow by themselves. A card's words do not: they go by the card's own fitting.
+lines of a scene follow by themselves. A card's words do not: they go by the card's own fitting. So do the names on the wiki's
+shelf, which stand as large as it is wide for, and a title (`--fs-title`), which is a drawing.
 
 - A size the game writes itself follows where it says so: `asText(13)` in place of `13` or `13px`, in a style and in a sheet. A part
   that is laid out by the size asks `useTextPx()` (`src/ui/text-px.ts`) for the number.

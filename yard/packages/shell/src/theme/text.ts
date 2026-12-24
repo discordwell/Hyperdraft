@@ -20,8 +20,9 @@ export const asText = (px: number): string => `calc(${px}px + ${Math.min(px, BOD
 /** The same as a number, for what is laid out by it. */
 export const textPx = (px: number, text: TextSize): number => px + Math.min(px, BODY) * TEXT_MORE[text];
 
-/** A sheet whose sizes are written in px, each of them the player's. */
-export const sheetAsText = (css: string): string => css.replace(/(font-size: ?|font: ?(?:[^;{}()]|var\([\w-]+\))*?)(\d+(?:\.\d+)?)px/g, (_, said: string, px: string) => said + asText(Number(px)));
+/** A sheet whose sizes are written in px, each of them the player's but in the rules whose selector is one of `still`. */
+export const sheetAsText = (css: string, still?: RegExp): string =>
+  css.replace(/([^{}]*)\{([^{}]*)\}/g, (rule, on: string, says: string) => (still?.test(on) ? rule : `${on}{${says.replace(/(font-size: ?|font: ?(?:[^;()]|var\([\w-]+\))*?)(\d+(?:\.\d+)?)px/g, (_, said: string, px: string) => said + asText(Number(px)))}}`));
 
 /** Says it on the page. */
 export function showText(text: TextSize, root: HTMLElement = document.documentElement): void {

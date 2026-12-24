@@ -430,7 +430,7 @@ export function WikiRoot(props: WikiRootProps) {
   // What is pointed at changes at every move of the pointer, and nothing of the page with it.
   const { why, Plan } = props;
   const reads = useMemo(() => <PageAt key={page} place={place} lit={lit} why={why ?? null} Plan={Plan} />, [page, place, lit, why, Plan]);
-  const sheet = useMemo(() => sheetAsText(FRAME_CSS + (props.css ?? "")), [props.css]);
+  const sheet = useMemo(() => sheetAsText(FRAME_CSS + (props.css ?? ""), AS_SHELF), [props.css]);
   return (
     <FrameContext.Provider value={frame}>
       <style>{sheet}</style>
@@ -557,6 +557,9 @@ const TAB = { desk: { word: 34, back: 38, most: 62, px: 17, bare: 19, edge: 7 },
 const FOOT_PIC = 30;
 /** A picture smaller than this says nothing: the tab is its word. */
 const LEAST_PIC = 24;
+
+/** Whose letters are as large as the shelf is wide for, at every size of the text. */
+const AS_SHELF = /\.wk-tab b\b/;
 
 /** The words of the tabs in one size, the largest in which the longest of them stands clear of the shelf's edges. */
 function useTabWords(px: number, edge: number, anew: readonly unknown[]) {

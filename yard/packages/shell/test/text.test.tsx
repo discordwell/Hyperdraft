@@ -47,6 +47,7 @@ describe("how large the words stand", () => {
     expect(sheetAsText(".a { font-size: 19px; margin: 4px; } .b { font: 600 16px/1 var(--b); } .c { font: var(--w) 17px/1.35 var(--b); padding: 2px; }")).toBe(
       `.a { font-size: ${asText(19)}; margin: 4px; } .b { font: 600 ${asText(16)}/1 var(--b); } .c { font: var(--w) ${asText(17)}/1.35 var(--b); padding: 2px; }`,
     );
+    expect(sheetAsText("@media (hover: hover) { .a b { font-size: 12px; } .a { font-size: 12px; } }", /\.a b\b/)).toBe(`@media (hover: hover) { .a b { font-size: 12px; } .a { font-size: ${asText(12)}; } }`);
     expect(sheetAsText(FRAME_CSS)).not.toMatch(/font-size: ?[\d.]+px|font: [^;(]*[\d.]+px|font: var\([\w-]+\) [\d.]+px/);
   });
 
