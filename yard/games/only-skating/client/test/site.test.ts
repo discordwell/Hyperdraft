@@ -9,6 +9,8 @@ import { mounted } from "../../../../packages/shell/test/mounted.ts";
 const line = { slow: false }, asked: string[] = [], come = new Map<string, () => void>(), here = new Set<string>(), built: string[] = [];
 vi.mock("../../../../packages/shell/src/cinema/available.ts", async (real) => ({ ...(await real<object>()), ownStage: () => true, unavailable: () => false }));
 vi.mock("../../../../packages/shell/src/art/line.ts", () => ({ slowLine: () => line.slow }));
+// The page's own drawing of a stage that is on its way.
+vi.mock("../../../../packages/shell/src/stage/fallback.tsx", async (real) => ({ ...(await real<object>()), StageUnder: () => null }));
 const fetchBody = (id: string) => {
   asked.push(id);
   return new Promise((r) => come.set(id, () => (here.add(id), r({}))));
@@ -79,6 +81,22 @@ it("waits six seconds for them and no longer, whatever of them is here", async (
   expect(over, "hers is on its way").toBe(false);
   await vi.advanceTimersByTimeAsync(600);
   expect(over, "it opens").toBe(true);
+});
+
+it("waits them from the press on, however long the stage has stood under the story", async () => {
+  // Regression: the six seconds went by while she read, and the first fight opened with nobody's body here (measured at 75 KB a second, 2026-12-24).
+  vi.useFakeTimers();
+  const { fightNeeds, Theatre } = await import("../skin/site.tsx");
+  await Theatre.part.want();
+  const { after } = await mounted(createElement(Theatre, { scene: { backdrop: "nowhere", figures: [{ art: "trooper" }], rect: { x: 0, y: 0, w: 1, h: 1 } }, motion: () => "off" } as unknown as StageProps));
+  await after(() => vi.advanceTimersByTimeAsync(9000));
+  expect(built, "it stands there in outlines").toEqual([""]);
+  let over = false;
+  void fightNeeds(null, ["trooper"])!.then(() => (over = true));
+  await vi.advanceTimersByTimeAsync(5500);
+  expect(over).toBe(false);
+  await vi.advanceTimersByTimeAsync(600);
+  expect([over, fightNeeds(null, ["trooper"])], "once a fight").toEqual([true, null]);
 });
 
 it("leaves the fight's stage standing as a body comes later, under the introduction or not", async () => {
