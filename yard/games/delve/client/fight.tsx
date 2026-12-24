@@ -1511,8 +1511,6 @@ export function Fight(props: Props) {
   // every other page reads its controls (T7 r2 fixer, 2026-12-09, looker-rules 1: read from the newest, a winning
   // Work's replay drew the reward's actions over the course as live buttons named by their keys, TAKECARD and MECH).
   const others = o.legal.filter((x) => x.action.t === "inner");
-  // The first-time hints are the shell's guide now (client/wiki.tsx `tutorial`, from hints.tsx: the YARD kit's design
-  // 2.5): beside what each names, by the player's own act, never drawn here as well.
   const phone = isPhone(l) ? l : null;
   // Each foe's marks on the course.
   const afters = aftersOf(after);
