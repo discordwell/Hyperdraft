@@ -45,7 +45,7 @@ const FLESH: Lump[] = ((): Lump[] => {
     const n = s > 0, front = n ? 9 : 12, hind = n ? 15 : 18, ear = n ? 7 : 8;
     l.push(lump(SKULL, [-33, 48.4, s * 5.6], [-37, 47.6, s * 4.8], 6.2, 4.4, { soft: 3 }), lump(SKULL, [-40, 58, s * 4.6], [-36, 60, s * 6], 2.4, 2.8, { soft: 3 }), lump(SKULL, [EYE[0] - .4, EYE[1], s * 7.6], [EYE[0] - .4, EYE[1], s * 8.6], 1.8, 2.1, { cut: true, soft: 1.2 }));
     // Ears like sails, their hollow side to the front.
-    l.push(lump(ear, [-29, 59, s * 8], [-28.4, 67, s * 10], 7.4, 6.6, { slim: .4, soft: 2.4, tint: EAR }), lump(ear, [-28.4, 67, s * 10], [-27.4, 76, s * 12.4], 6.6, 2.7, { slim: .4, soft: 2, tint: EAR }), lump(ear, [-34, 62, s * 9], [-32, 74, s * 12], 5.4, 2.2, { cut: true, slim: .8, soft: 1.6 }));
+    l.push(lump(ear, [-29, 59, s * 8], [-28.4, 67, s * 10], 7.4, 6.6, { slim: .4, soft: 2.4, tint: EAR }), lump(ear, [-28.4, 66.6, s * 10], [-27.4, 75, s * 12.2], 6.7, 3.3, { slim: .4, soft: 2, tint: EAR }), lump(ear, [-34, 62, s * 9], [-32, 74, s * 12], 5.4, 2.2, { cut: true, slim: .8, soft: 1.6 }));
     l.push(lump(front, [-21, 29, s * 9.6], [-15.4, 19.4, s * 11.2], 10.4, 7.4, { soft: 6 }), lump(front + 1, [-15.4, 19, s * 11.4], [-18.4, 9, s * 11.6], 7, 6, { soft: 4 }));
     l.push(lump(hind, [31, 30, s * 8.6], [26, 20, s * 11.4], 13, 9, { soft: 7 }), lump(hind + 1, [26, 19, s * 11.8], [36, 11, s * 12], 7.4, 5.4, { soft: 4 }), lump(0, [40, 30, s * 6], [42, 25, s * 7], 9, 7, { soft: 6 }));
     for (const [bone, x, z] of [[front + 2, -19, 11.7], [hind + 2, 35.6, 12]] as const) {
@@ -57,14 +57,14 @@ const FLESH: Lump[] = ((): Lump[] => {
   return l;
 })();
 
-const RED = lin(0xb4652c), RUST = lin(0x8c4519), WHITE = lin(0xeadfcb), CREAM = lin(0xd6b48c), SABLE = lin(0x7d4a24), SMOKE = lin(0x2b1b12), BLACK = lin(0x18140f), TAN = lin(0xa45f28), PINK = lin(0xc08a78), LIPS = lin(0x120d0b), MOUTH = lin(0x5a2023);
+const RED = lin(0xb4652c), RUST = lin(0x8c4519), WHITE = lin(0xeadfcb), CREAM = lin(0xd6b48c), SABLE = lin(0x7d4a24), SMOKE = lin(0x2b1b12), BLACK = lin(0x18140f), TAN = lin(0xa45f28), INNER = [lin(0x9a5a48), lin(0x7d4a3c), lin(0x5f4038)], LIPS = lin(0x120d0b), MOUTH = lin(0x5a2023), MUD = lin(0x54463a);
 /** How white it is at a place: its muzzle and the blaze over its brow, its collar and breast, its feet and its belly. */
 function white(p: Place): number {
   const { x, y, ny } = p, z = abs(p.z), rag = 3.4 * (cloud(x * .22, y * .22, p.z * .22) - .5), n = 1.6 * (cloud(x * .7, y * .7, p.z * .7) - .5);
   if (p.of.tint === EAR) return 0;
   const head = smooth(-x + .5 * (y - 47), 26, 30), blaze = 1 - smooth(z + n * .4, 1.6 + .5 * smooth(-x, 40, 50), 3.4 + 1.2 * smooth(-x, 40, 50)), nose = smooth(-x + .5 * n - .25 * (y - 48), 43, 46.5), throat = 1 - smooth(y + .9 * n - .28 * (x + 40), 42.5, 45.5);
   const onHead = max(nose, blaze * smooth(y, 46, 50), throat);
-  const collar = 1 - smooth(abs(x + .62 * (y - 40) + 15 + rag) , 4.4, 7), breast = smooth(-x - .55 * (y - 30) + rag, 17, 21), belly = smooth(-ny, .35, .7) * (1 - smooth(y, 22, 27)), feet = (1 - smooth(y + rag, x < 6 ? 19 : 11, x < 6 ? 23 : 15));
+  const collar = 1 - smooth(abs(x + .62 * (y - 40) + 15 + rag) , 4.4, 7), shoulder = smooth(z + n, 9, 12.4) * smooth(y + rag, 17, 21) * (1 - smooth(y, 40, 46)), breast = smooth(-x - .55 * (y - 30) + rag, 17, 21) * (1 - shoulder), belly = smooth(-ny, .35, .7) * (1 - smooth(y, 22, 27)), feet = (1 - smooth(y + rag, x < 6 ? 14 : 10, x < 6 ? 18 : 14));
   return mix(max(collar * smooth(y, 20, 30), breast, belly, feet), onHead, head);
 }
 const COATS: readonly ((p: Place, w: number, fine: number) => Rgb)[] = [
@@ -74,16 +74,17 @@ const COATS: readonly ((p: Place, w: number, fine: number) => Rgb)[] = [
 ];
 const painted = (who: number) => (p: Place): Rgb => {
   const { x, y, z, nx, of } = p, fine = cloud(x * .9, y * .9, z * .9);
-  if (of.tint === EAR && nx < -.2 && y > 60) return mixed(PINK, COATS[who]!(p, 0, fine), .25 + .4 * fine);
+  if (of.tint === EAR && nx < 0) return mixed(COATS[who]!(p, 0, .5), INNER[who]!, .8 * smooth(-nx, .15, .6) * smooth(y, 59, 63) * (1 - smooth(y, 71, 77)) * (1 - .5 * smooth(p.open, .5, 1)) * (.9 + .2 * fine));
   const lip = 45.2, near = smooth(-x, 37, 40);
   if (of.tint === MUZZLE && near > 0 && abs(y - lip) < 1.1) return abs(z) > 3.6 || x < -52 ? LIPS : mixed(MOUTH, LIPS, .4 * fine);
   const eye = hypot(x - EYE[0], (y - EYE[1]) * 1.2, abs(z) - 6.6);
-  return mixed(COATS[who]!(p, white(p), fine), who === 2 ? BLACK : RUST, .9 * (1 - smooth(eye, 2, 3)));
+  const mud = .75 * (1 - smooth(y + 6 * (cloud(x * .3, y * .3, z * .3 + who * 7) - .5), 2, 15)) * (.35 + .65 * fine);
+  return mixed(mixed(COATS[who]!(p, white(p), fine), MUD, mud), who === 2 ? BLACK : RUST, .9 * (1 - smooth(eye, 2, 3)));
 };
 const bare = ({ x, y, z, nx, of }: Place): number => (of.tint === EAR && nx < -.2 && y > 60 ? .16 : max(0, of.tint === MUZZLE ? mix(.42, .12, smooth(-x, 42, 54)) : of.tint === PAW ? .3 : of.tint === EAR ? .35 : mix(.32, 1, smooth(min(abs(x + 7), abs(x - 17), x < -8 ? abs(y - 32.4) : 9), 1.8, 3.6))) * smooth(hypot(x - EYE[0], y - EYE[1], abs(z) - 6.4), 1.9, 5));
 const BARE = (): THREE.BufferGeometry => sculpt('corgi', () => ({
   lumps: FLESH, cell: 1.7, stiff: .34, coat: [-.7, .03, -.2], paint: painted(0),
-  hair: { wide: .92, long: bare, lies: ({ x, y, z, nx, of }) => (of.tint === EAR ? [.2, 1, 0] : of.tint === PAW ? [-.7, -.6, 0] : x < -33 ? [1, .25 * smooth(y, 50, 58), (z > 0 ? 1 : -1) * .3] : y < 24 && abs(z) > 5 ? [.2, -1, 0] : [1, -.55 - .5 * smooth(-nx, .2, .8), 0]) },
+  hair: { wide: .74, long: bare, lies: ({ x, y, z, nx, of }) => (of.tint === EAR ? [.2, 1, 0] : of.tint === PAW ? [-.7, -.6, 0] : x < -33 ? [1, .25 * smooth(y, 50, 58), (z > 0 ? 1 : -1) * .3] : y < 24 && abs(z) > 5 ? [.2, -1, 0] : [1, -.55 - .5 * smooth(-nx, .2, .8), 0]) },
 }));
 const skin = (who: number): THREE.BufferGeometry => (who === 0 ? BARE() : repainted(`corgi ${who}`, BARE(), painted(who)));
 /** Where it is long: its ruff, its breast, its breeches, along its belly and on its tail. */
@@ -93,7 +94,7 @@ const RUFF = (): THREE.BufferGeometry => locks('corgi long', BARE(), () => ({
   many: 1500, wide: 2.5, steps: 4, lifts: .3, falls: [.5, -1.1, 0],
   long: ({ x, y, z, n }) => {
     const ruff = smooth(-x - .62 * (y - 40), 6, 14) * (1 - smooth(-x - .5 * (y - 47), 27, 32)) * smooth(y, 24, 30), breech = smooth(x, 34, 40) * smooth(y, 19, 27) * (1 - smooth(y, 42, 46)), belly = smooth(-n[1], .3, .7) * smooth(y, 12, 15) * (1 - smooth(y, 26, 30)) * smooth(x, -26, -10), tail = smooth(x - .4 * (y - 44), 44, 48);
-    return y < 12 ? 0 : 9.4 * smooth(min(abs(x + 7), abs(x - 17), x < -8 ? abs(y - 32.6) * 1.2 : 9), 1.6, 5.4) * max(ruff * .95, breech, belly * .8, tail * .8) * (x < -33 && abs(z) > 4 && y > 48 ? .4 : 1);
+    return y < 12 || y > 57 && x < -20 ? 0 : 9.4 * smooth(min(abs(x + 7), abs(x - 17), x < -8 ? abs(y - 32.6) * 1.2 : 9), 1.6, 5.4) * max(ruff * .95, breech, belly * .8, tail * .8) * (x < -33 && abs(z) > 4 && y > 48 ? .4 : 1);
   },
   lies: ({ x, y, z }) => (x > 46 ? [.5, 1, 0] : x < -14 && y > 34 ? [.75, -.9, z * .02] : x > 32 ? [.7, -1, 0] : [.35, -1, 0]),
   paint: ({ x, y, z, n, own }) => longer(0)({ x, y, z, nx: n[0], ny: n[1], nz: n[2], open: own, of: FLESH[0]!, along: 0 }),
@@ -107,7 +108,7 @@ function headed(so: Stand<P>, { nods = 0, turns = 0, tilts = 0, jaw = 0, ears = 
   const cn = cos(-nods), sn = sin(-nods), ct = cos(turns), st = sin(turns), cr = cos(tilts), sr = sin(tilts), [nx, ny, nz] = so.nape;
   const put = (x: number, y: number, z: number): V3 => { const y1 = y * cr - z * sr, z1 = y * sr + z * cr, u = x * cn - y1 * sn, v = x * sn + y1 * cn; return [nx + u * ct + z1 * st, ny + v, nz - u * st + z1 * ct]; };
   const of = (n: P): V3 => put(REST[n][0] - NAPE[0], REST[n][1] - NAPE[1], REST[n][2]), hx = REST.hinge[0] - NAPE[0], hy = REST.hinge[1] - NAPE[1], cx = REST.chin[0] - REST.hinge[0], cy = REST.chin[1] - REST.hinge[1], jc = cos(jaw), js = sin(jaw);
-  const ear = (s: number, flap: number): V3 => { const back = 1.35 * ears + flap, x = -2, y = 13, l = 18; return put(x + 2 + l * sin(back), y + l * cos(back), s * (7.6 + 5.4 * (1 + .5 * ears))); };
+  const ear = (s: number, flap: number): V3 => { const back = 1.35 * ears + flap, x = -2, y = 13, l = 16; return put(x + 2 + l * sin(back), y + l * cos(back), s * (7.6 + 5.4 * (1 + .5 * ears))); };
   return { ...so, nose: of('nose'), crown: of('crown'), hinge: of('hinge'), chin: put(hx + cx * jc - cy * js, hy + cx * js + cy * jc, 0), earN: of('earN'), earF: of('earF'), tipN: ear(1, flaps[0]), tipF: ear(-1, flaps[1]) };
 }
 /** Its legs from where its feet are: elbows back, knees forward. */
@@ -135,8 +136,21 @@ const STANDS = legged(trunk(REST.hip, REST.loin, REST.withers, REST.nape), { aN:
 const CROUCHES = legged(trunk([30, 22, 0], [12, 29, 0], [-10, 38, 0], [-20, 51, 0]), { aN: [-27, 0, 14], aF: [-24, 0, -13], hN: [16, 0, 17], hF: [18, 0, -17] });
 /** Up, both front feet at him. */
 const JUMPS = legged(trunk([24, 31, 0], [9, 43, 0], [-11, 56, 0], [-22, 67, 0]), { aN: [-57, 50, 10, -.5], aF: [-52, 60, -11, -.5], hN: [15, 0, 14], hF: [28, 0, -13] });
+/** The same of the one with the tree, low behind it; and of the third, a paw at him already. */
+const CROUCHES_LOW = legged(trunk([30, 27, 0], [12, 28, 0], [-11, 28, 0], [-23, 37, 0]), { aN: [-35, 0, 16], aF: [-25, 0, -15], hN: [17, 0, 16], hF: [27, 0, -16] });
+const CROUCHES_PAW = legged(trunk([29, 19, 0], [12, 29, 0], [-8, 43, 0], [-17, 56, 0]), { aN: [-41, 19, 13, -.3], aF: [-22, 0, -11], hN: [13, 0, 17], hF: [17, 0, -17] });
 /** Front down, rear up. */
 const BOWS = legged(trunk([31, 42, 0], [13, 35, 0], [-10, 21, 0], [-22, 27, 0]), { aN: [-45, 0, 15], aF: [-43, 0, -15], hN: [27, 0, 14], hF: [35, 0, -14] });
+/** One paw forward; one paw lifted. */
+const STANDS_ON = legged(trunk(REST.hip, REST.loin, [-15, 37.6, 0], [-28.6, 48, 0]), { aN: [-22, 0, 13], aF: [-37, 0, -12], hN: [32, 0, 13], hF: [22, 0, -13] });
+const STANDS_UP = legged(trunk([33, 33.6, 0], [12, 35.4, 0], [-13, 39, 0], [-25, 50, 0]), { aN: [-34, 8, 13, -.2], aF: [-24, 0, -11], hN: [29, 0, 14], hF: [27, 0, -13] });
+/** What each of the three makes of it: how it stands and crouches, how far round it is, and what its head does meanwhile. */
+type Way = { readonly stands: Stand<P>; readonly crouches: Stand<P>; readonly yaw: number; readonly crouched: Head; readonly bowed: Head; readonly looks: Head };
+const WAYS: readonly Way[] = [
+  { stands: STANDS, crouches: CROUCHES_LOW, yaw: .1, crouched: { nods: .02, turns: .34 }, bowed: { nods: .22, turns: -.1 }, looks: { nods: .02, turns: -1.02 } },
+  { stands: STANDS_ON, crouches: CROUCHES, yaw: -.2, crouched: { nods: .16, turns: .5, tilts: .34 }, bowed: { nods: .34, turns: .3, tilts: -.2 }, looks: { nods: .08, turns: -1.2, tilts: .2 } },
+  { stands: STANDS_UP, crouches: CROUCHES_PAW, yaw: .24, crouched: { nods: .34, turns: -.12, ears: .3 }, bowed: { nods: .42, turns: -.24, tilts: .24 }, looks: { nods: .22, turns: -1.3, tilts: -.16 } },
+];
 /** Sat, straight up, very proud. */
 const SITS = legged(trunk([22, 17, 0], [10, 29, 0], [-6, 46, 0], [-12, 60, 0]), { aN: [-20, 0, 12], aF: [-18, 0, -12], hN: [4, 0, 19], hF: [6, 0, -19] });
 /** Down, its paws before it. */
@@ -152,19 +166,19 @@ const gallops = (beat: number): Stand<P> => {
 };
 
 // ---- what it wears and carries -----------------------------------------------------------------------------------------
-const iris = coat(0x3d2110, .35, .05), pupil = coat(0x0b0706, .45, .01), glint = coat(0xffffff, 0, .95), rim = coat(0x130d0a, .1, .01), tongue = coat(0xc25c66, .3, .06, .5), groove = coat(0x9c4450, .1, .04), ivory = coat(0xe6dabd, .2, .08), nail = coat(0x8f7e63, .35, .03, .8);
+const iris = coat(0x7a3f16, .3, .12), pupil = coat(0x0b0706, .45, .01), glint = coat(0xffffff, 0, .95), rim = coat(0x130d0a, .1, .01), tongue = coat(0xc25c66, .3, .06, .5), groove = coat(0x9c4450, .1, .04), ivory = coat(0xe6dabd, .2, .08), nail = coat(0x8f7e63, .35, .03, .8);
 const band = coat(0x3f3c2d, -.75, .03, -.2), stitch = coat(0x9a916f, -.6, .04), iron = coat(0x8d9296, .72, .02, .3);
 const barkOf = [coat(0x5c5140, -.7, .02), coat(0x6d6450, -.7, .02), coat(0x4a5130, -.7, .02)] as const, cone = coat(0x3a2517, -.4, .02);
 const LEAVES = [0x7f9a35, 0x97a83c, 0x5f7d2c, 0xb0ad45].map(c => coat(c, .06, .07, .2));
 
 /** Its harness: two straps round it, one before its breast, a cloth over its back that has torn, and an end that hangs. */
 function harness(on: Piece, cloth: THREE.Material): void {
-  const skinned = (from: V3, way: V3, off: number): Point => [...skinAt(FLESH, from, way, off)], out = (x: number, a: number, off: number): Point => skinned([x, 32, 0], [0, cos(a), sin(a)], off), loop = (x: number, lean: number, from = 0, to = 2 * PI, many = 26): Point[] => Array.from({ length: many + 1 }, (_, k) => { const a = from + (to - from) * k / many; return out(x + lean * cos(a), a, 1.3); });
+  const skinned = (from: V3, way: V3, off: number): Point => [...skinAt(FLESH, from, way, off)], out = (x: number, a: number, off: number): Point => skinned([x, 32, 0], [0, cos(a), sin(a)], off), loop = (x: number, lean: number, from = 0, to = 2 * PI, many = 26): Point[] => Array.from({ length: many + 1 }, (_, k) => { const a = from + (to - from) * k / many; return out(x + lean * cos(a), a, 2.1); });
   strap(on, band, loop(-7, -2), 4.4, .9, [-7, 32, 0]); strap(on, band, loop(17, 2), 4.4, .9, [17, 32, 0]);
   for (const s of sides) {
-    strap(on, band, Array.from({ length: 9 }, (_, k): Point => out(mix(-7, 17, k / 8), s * 1.45, 1.9)), 3.4, .9, [5, 32, 0]);
+    strap(on, band, Array.from({ length: 9 }, (_, k): Point => out(mix(-7, 17, k / 8), s * 1.45, 2.5)), 3.4, .9, [5, 32, 0]);
     // Before its breast.
-    strap(on, band, Array.from({ length: 12 }, (_, k): Point => { const a = k / 11 * PI / 2; return skinned([mix(-7, -20, smooth(k, 0, 7)), 32.4, 0], [-sin(a), 0, s * cos(a)], .7); }), 4, .9, [-14, 32, 0]);
+    strap(on, band, Array.from({ length: 12 }, (_, k): Point => { const a = k / 11 * PI / 2; return skinned([mix(-7, -20, smooth(k, 0, 7)), 32.4, 0], [-sin(a), 0, s * cos(a)], 1.9); }), 4, .9, [-14, 32, 0]);
     for (const [x, a] of [[-7, 1.45], [17, 1.45], [-7, .62], [17, .62]] as const) { const p = out(x, s * a, 2.8), g = new THREE.TorusGeometry(2.4, .5, 6, 4).rotateZ(PI / 4); on.shape(iron, g.rotateY(s * a * .9), p[0], p[1], p[2]); on.shape(iron, block(.7, 4, .7, .15), p[0], p[1], p[2]); }
     on.cord(iron, .55, out(5, s * 1.45, 2.4), out(6, s * 1.5, 4.6), out(8, s * 1.52, 4.8), out(9, s * 1.45, 2.4));
   }
@@ -219,7 +233,7 @@ function alder(kit: Kit, on: Piece): Piece {
 }
 
 export const corgi: Build = kit => {
-  const who = kit.who % 3, { mood } = kit, TURN = .82, bones = new Bones(kit, REST, BONES), { stage } = bones, geometry = skin(who);
+  const who = kit.who % 3, way = WAYS[who]!, { mood } = kit, TURN = .82, bones = new Bones(kit, REST, BONES), { stage } = bones, geometry = skin(who);
   kit.turn(TURN);
   fur(kit, bones, geometry, `corgi ${who}`, { long: 2.5, layers: 7, deep: .42, mottle: .42, gleam: .3 });
   const coat_ = hairy(kit, { strands: 5, sways: .05, gleam: .35 });
@@ -234,13 +248,13 @@ export const corgi: Build = kit => {
     eye.scale.setScalar(.9); closed.scale.setScalar(.9);
     closed.rotation.y = s > 0 ? -1.02 : 1.02 - PI; closed.ball(hue, 0, 0, 0, 2.5, 2.2, 2.3); kit.line(closed, rim, [0, -.5, 2.3], 3.6, .22);
     eye.rotation.y = s > 0 ? -1.02 : 1.02 - PI;
-    eye.ball(rim, 0, 0, 0, 2.5, 2.1, 2.1); eye.ball(iris, 0, 0, .5, 2.05, 1.9, 1.9); eye.ball(pupil, 0, 0, 1.55, 1.15, 1.2, 1); eye.ball(glint, -.55, .7, 2.3, .38, .36, .2); eye.ball(glint, .5, -.5, 2.34, .16, .16, .1);
+    eye.ball(rim, 0, 0, 0, 2.5, 2.1, 2.1); eye.ball(iris, 0, 0, .5, 2.05, 1.9, 1.9); eye.ball(pupil, 0, 0, 1.72, .92, .96, .84); eye.ball(glint, -.55, .7, 2.3, .38, .36, .2); eye.ball(glint, .5, -.5, 2.34, .16, .16, .1);
     const lid = kit.joint(eye); lid.shape(hue, new THREE.SphereGeometry(2.55, 16, 9, 0, 2 * PI, 0, PI / 2), 0, 0, 0); lid.shape(rim, new THREE.TorusGeometry(2.5, .2, 6, 18).rotateX(PI / 2), 0, 0, 0);
     return lid;
   });
   kit.lids(looks, asleep);
   const lick = kit.joint(jaw, -42, 44.6, 0);
-  lick.shape(tongue, new THREE.SphereGeometry(1, 18, 12).scale(9, .8, 2.7), -4, .5, 0); const drip = kit.joint(lick, -11.6, .4, 0); drip.shape(tongue, new THREE.SphereGeometry(1, 16, 12).scale(1, 4.6, 2.9), -.4, -3.4, 0); drip.shape(groove, new THREE.SphereGeometry(1, 8, 8).scale(.4, 3.8, .2), -1.24, -3.2, 0); lick.shape(groove, new THREE.SphereGeometry(1, 8, 8).scale(8, .3, .24), -4, 1.24, 0);
+  lick.shape(tongue, new THREE.SphereGeometry(1, 18, 12).scale(9, .8, 2.7), -4, .5, 0); const drip = kit.joint(lick, -11.6, .4, 0); drip.shape(tongue, tongued(), -.4, 0, 0); lick.shape(groove, new THREE.SphereGeometry(1, 8, 8).scale(8, .3, .24), -4, 1.24, 0);
   for (const s of sides) { jaw.tuft(ivory, -50.6, 45.8, s * 1.9, .55, 3, 0); skull.tuft(ivory, -49.6, 45, s * 2.6, .62, 3.6, PI); for (let k = 0; k < 4; k++) { jaw.tuft(ivory, -47.4 + k * 2.2, 45.5 + k * .1, s * (2.5 + k * .24), .5, 1.7, 0); skull.tuft(ivory, -46.4 + k * 2.2, 45.3, s * (3 + k * .3), .5, 1.6, PI); } for (let k = 0; k < 5; k++) skull.cord(coat(0xd9cfbd, 0, .04), .045, [-51, 48.8 - k * .6, s * 4.6], [-51 + k * 1.2, 48.8 - k * .8, s * 8], [-49.6 + k * 2, 48 - k * 1.1, s * 11]); }
   // Its claws.
   for (const [n, x, z] of [[11, -19, 11.7], [14, -19, -11.7], [17, 35.6, 12], [20, 35.6, -12]] as const) { const foot = bones.piece(n); for (const k of [-1.5, -.5, .5, 1.5]) foot.shape(nail, new THREE.ConeGeometry(.95, 4.4, 9).rotateZ(PI / 2 + .5), x - 13.4 + abs(k) * 1.1, 2.1, z + k * 3.7); }
@@ -268,12 +282,14 @@ export const corgi: Build = kit => {
     const wag = sin(t * (ready > .2 ? 17 : 11)) * (ready > .2 ? 1 : .75) * (1 - down) * (1 - sleeps), flaps: readonly [number, number] = [flap.to((runs > 0 ? .5 + .3 * sin(phase + 1) : 0) + .5 * blow, dt, 16, .6), flap.now + (runs > 0 ? .16 * sin(phase) : 0)];
     const holds = tree !== null ? .3 : 0, gape = (o: number): number => max(holds, o);
     const jawsAt = gape(.2 * quiet + .05 * pants * quiet);
-    let so = tailed(headed(moved(STANDS, { withers: [0, .35 * breath, 0], loin: [0, .3 * breath, 0], nape: [0, .5 * breath, 0] }), { nods: .02 + .02 * breath - .05 * wonders, turns: .16 + .3 * wonders - .25 * other, tilts: .4 * wonders - .38 * other, jaw: jawsAt, ears: .06 * pants * quiet * .4 }, flaps), 1.05, wag);
+    let so = tailed(headed(moved(way.stands, { withers: [0, .35 * breath, 0], loin: [0, .3 * breath, 0], nape: [0, .5 * breath, 0] }), { nods: .02 + .02 * breath - .05 * wonders, turns: .16 + .3 * wonders - .25 * other, tilts: .4 * wonders - .38 * other, jaw: jawsAt, ears: .06 * pants * quiet * .4 }, flaps), 1.05, wag);
     const to = (goal: Stand<P>, head: Head, tail: number, k: number): void => { if (k > 0) so = between(so, tailed(headed(goal, head, flaps), tail, wag), k); };
     const q = sin(t * 17) * .5;
-    to(moved(CROUCHES, { hip: [0, q, 1.6 * q], nape: [0, q, 0] }), { nods: .24, turns: .1, jaw: gape(.3 + .06 * pants), ears: 0 }, 1.1, first);
-    to(STANDS, { nods: .06, turns: -1.15, jaw: gape(.32 + .06 * pants), ears: .16 }, 1.25, second);
-    to(moved(BOWS, { hip: [0, .8 * q, 2.6 * wag], loin: [0, .4 * q, 1.4 * wag] }), { nods: .3, turns: .12, jaw: gape(.34 + .06 * pants), ears: 0 }, 1.35, third);
+    // The third of them barks at him as it waits.
+    const barks = who === 2 ? max(0, sin(t * 2.2)) ** 12 : 0;
+    to(moved(way.crouches, { hip: [0, q, 1.6 * q], nape: [2 * barks, q + 1.4 * barks, 0] }), { ...way.crouched, nods: (way.crouched.nods ?? 0) + .2 * barks, jaw: gape(.3 + .06 * pants + .24 * barks) }, 1.1 + .2 * (who - 1), first);
+    to(way.stands, { ...way.looks, jaw: gape(.32 + .06 * pants), ears: .16 }, 1.25, second);
+    to(moved(BOWS, { hip: [0, .8 * q, 2.6 * wag], loin: [0, .4 * q, 1.4 * wag] }), { ...way.bowed, jaw: gape(.34 + .06 * pants) }, 1.35, third);
     if (blow > 0) {
       if (blowN === 1) to(JUMPS, { nods: .1, turns: .1, jaw: gape(.42), ears: .3 }, .4, blow);
       else if (blowN === 2) to(moved(STANDS, { hip: [0, 0, 13 * sin(blow * PI * 2.4)], loin: [0, 0, 5 * sin(blow * PI * 2.4)], dock: [0, 0, 18 * sin(blow * PI * 2.4)], thN: [0, 0, 10 * sin(blow * PI * 2.4)], thF: [0, 0, 10 * sin(blow * PI * 2.4)] }), { nods: .1, turns: -1.3, jaw: gape(.4), ears: .2 }, 1.2, blow);
@@ -295,7 +311,7 @@ export const corgi: Build = kit => {
     if (rounds > .001) so = between(so, tailed(headed(legged(STANDS, { aN: [-30 + 5 * pads, 4 * max(0, lifts), 13], aF: [-26 - 5 * pads, 4 * max(0, -lifts), -13], hN: [24 - 5 * pads, 4 * max(0, -lifts), 13], hF: [30 + 5 * pads, 4 * max(0, lifts), -13] }), { nods: -.3, turns: .5, jaw: .1 }, flaps), .8, wag), smooth(rounds, 0, .2) * penned);
     bones.stand(so, n => (n < 2 ? 1 + .012 * breath : 1));
     const leapt = blowN === 3 ? 26 * sin(min(1, blow) * PI) * (blow < 1 ? 1 : 0) : 0;
-    const yaw = (TURN + 2.1 * second * (1 - blow) + (blowN === 2 ? (2.1 + .5 * sin(blow * PI * 2.4)) * blow : 0) - .2 * (blowN === 3 ? blow : 0)) * (1 - lens * .4) + rounds * 6 * PI * penned + max(out, fetches * backs) * (PI - 1.1);
+    const yaw = (TURN + way.yaw * (1 - blow) * (1 - max(runs, rounds, shoves)) + 2.1 * second * (1 - blow) + (blowN === 2 ? (2.1 + .5 * sin(blow * PI * 2.4)) * blow : 0) - .2 * (blowN === 3 ? blow : 0)) * (1 - lens * .4) + rounds * 6 * PI * penned + max(out, fetches * backs) * (PI - 1.1);
     bones.steady(yaw * (1 - sleeps) + .3 * sleeps, .1);
     // On its back.
     if (sleeps > 0) stage.quaternion.multiply(ROLL.setFromAxisAngle(ALONG, PI * .94 * sleeps));
@@ -310,6 +326,13 @@ export const corgi: Build = kit => {
   });
 };
 const ALONG = new THREE.Vector3(1, 0, 0), ROLL = new THREE.Quaternion();
+/** What hangs of its tongue: narrow where it comes over its teeth, broad and curled at its end, a furrow down its middle. */
+function tongued(): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(1, 28, 20), p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) { const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], down = .5 - .5 * y, wide = 2.1 + 1 * smooth(down, 0, .7); p.setXYZ(i, x * .62 + .34 * exp(-((z / .16) ** 2)) * (x < 0 ? 1 : 0) + .5 * z * z - 1.5 * down * down, -7.6 * down + .9, z * wide); }
+  g.computeVertexNormals();
+  return g;
+}
 /** Its nose, broad and square with two holes in it. */
 function nosed(): THREE.BufferGeometry {
   const g = new THREE.SphereGeometry(1, 26, 20), p = g.getAttribute('position');
