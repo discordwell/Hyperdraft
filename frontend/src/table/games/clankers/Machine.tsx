@@ -150,7 +150,7 @@ function Cart({ w, h, unit }: { w: number; h: number; unit: string }) {
 }
 
 /** What each part does and its two numbers, on the part. */
-export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, own, under = 0, over = Infinity }: MachineProps & { /** So far down from its top somebody else's numbers lie over it. */ under?: number; /** So far down from its top its own sign begins. */ over?: number; /** Whoever touches them, or points at them, touches the part (`data-thing`), or is told what it is (`data-look`). */ own?: (id: string) => 'thing' | 'look' }) {
+export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, own, under = 0, over = Infinity, keeps = [-Infinity, Infinity] }: MachineProps & { /** From where to where the hall is free, counted from the left of its box: what stands on it is not cut by the edge. */ keeps?: readonly [number, number]; /** So far down from its top somebody else's numbers lie over it. */ under?: number; /** So far down from its top its own sign begins. */ over?: number; /** Whoever touches them, or points at them, touches the part (`data-thing`), or is told what it is (`data-look`). */ own?: (id: string) => 'thing' | 'look' }) {
   if (!tag) return null;
   const all = bolted(robot, parts, w, h, way);
   const pairs = all.map(({ card, x, y }) => ({ x, y: y + tag * 0.2, wide: (card.power && card.body !== undefined ? 4.9 : 2.6) + doesWide(card) }));
@@ -158,7 +158,7 @@ export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, own
   return (
     <>
       {all.map(({ id, card }, i) => (
-        <span key={id} className="clk-duo" data-gone={lost?.has(id) ? '' : undefined} {...(own && { [`data-${own(id)}`]: id })} style={{ left: `${at[i].x}${unit}`, top: `${at[i].y}${unit}`, fontSize: `${tag}${unit}` }}>
+        <span key={id} className="clk-duo" data-gone={lost?.has(id) ? '' : undefined} {...(own && { [`data-${own(id)}`]: id })} style={{ left: `${Math.max(keeps[0] + (pairs[i].wide / 2) * tag, Math.min(keeps[1] - (pairs[i].wide / 2) * tag, at[i].x))}${unit}`, top: `${at[i].y}${unit}`, fontSize: `${tag}${unit}` }}>
           <Duo card={card} gone={lost?.has(id)} ready={(robot as Robot).ready} />
         </span>
       ))}

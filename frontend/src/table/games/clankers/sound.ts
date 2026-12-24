@@ -116,6 +116,15 @@ const voices = {
     motor(s, 0, 0.56, s.vary(62, 0.05), s.vary(118, 0.05), 1, 0.05);
     iron(s, 0, 260, 0.08, 0.4);
   }),
+  roar: v(1500, -2, (s) => s.hall(0.9, 1400, -12, () => { // one engine for the whole hall: it catches, comes up to all it has, and is let go
+    thud(s, 0, 96, 0.22, 0.7);
+    for (const [k, peak] of [[1, 1], [1.007, 0.8], [0.5, 0.75]] as const) {
+      motor(s, 0.02, 0.62, 44 * k, 138 * k, peak, 0.05);
+      motor(s, 0.6, 0.62, 138 * k, 52 * k, peak * 0.7, 0.02);
+    }
+    s.burst({ at: 0.04, dur: 0.7, type: 'lowpass', freq: 260, to: 1300, q: 0.7, attack: 0.3, peak: 0.6 });
+    chain(s, 0.3, 0.6, 9, 0.35);
+  }), 2),
   // Blows.
   wind: v(260, -13, (s) => {
     motor(s, 0, 0.2, s.vary(84, 0.06), s.vary(150, 0.05), 0.9, 0.02);

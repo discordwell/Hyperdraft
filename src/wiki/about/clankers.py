@@ -364,7 +364,7 @@ def _when(name: str) -> Row:
 # What is one card's twice over: made for every card that has something to add up.
 def _twice(name: str) -> Row:
     said = "Yes, each does what it says." if name in SUM else "No. One does it, and the second adds nothing."
-    return (name, f"Do two {name} add up?", said, f"is a second {name} worth it", f"two {name}", f"{name} twice", f"do both {name} count", f"can i stack {name}")
+    return (name, f"Does a second {name} add to the first?", said, f"do two {name} add up", f"is a second {name} worth it", f"two {name}", f"{name} twice", f"do both {name} count", f"can i stack {name}")
 
 
 ADVICE: tuple[Row, ...] = (

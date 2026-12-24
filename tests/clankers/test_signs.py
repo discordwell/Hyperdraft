@@ -93,3 +93,13 @@ def test_the_signs_as_the_wiki_tells_it():
     numbered = {t.split()[0] for t in SIGNS.values() if " " in t}
     assert numbered <= {name for name, n in told if n}
     assert not names & {word.lower() for word, *_ in wiki.WORDS}
+
+
+# Swarm Surge was two rings of light; what changes a whole side now takes the whole hall, by what it says and what it costs (2026-12-24).
+def test_the_programs_that_change_a_whole_side_are_known_by_what_they_say():
+    from src.engine import clankers_core as core
+    from src.table.games.clankers import FOR_ALL
+    core.decks()
+    cards = {c.name: c for d in core.decks().values() for c in map(core.card, d.cards) if c.kind == core.PROGRAM}
+    assert sorted(n for n, c in cards.items() if c.cost > 1 and FOR_ALL.search(core.says(c))) == [
+        "Burnout Protocol", "Joybomb", "Repair Subroutine", "Subroutine Cascade", "Swarm Surge"]
