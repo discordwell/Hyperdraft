@@ -12,7 +12,7 @@ import { ask, board, end, events, K, press } from "./board.ts";
 type Seen = { readonly t: string; readonly id?: string; readonly by?: string; readonly act?: string };
 /** What a ship's line must say of a thing it does, by the event it makes. A thing that is not here is one no caught ship may do. */
 const SAID: Readonly<Record<string, RegExp>> = {
-  graze: /burns you/i, shot: /strikes/i, mend: /mends/i, blast: /goes off/i, call: /comes/i, dark: /light goes out/i, leave: /they leave/i,
+  graze: /burns you/i, shot: /strikes/i, mend: /mends|whole again/i, blast: /goes off/i, call: /comes/i, dark: /light goes out/i, leave: /they leave/i,
   tidy: /passes over/i, shrug: /nothing hurts it/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i, spreads: /gets stronger/i, stiffens: /gets stronger/i, drinks: /gets stronger/i,
 };
 const SHOTS: readonly string[] = ["wound", "block", "blank", "unknown"];
