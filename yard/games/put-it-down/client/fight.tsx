@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import type { CSSProperties, PointerEvent, ReactNode } from "react";
+import type { PointerEvent, ReactNode } from "react";
 import type { Rect, Size } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -15,7 +15,7 @@ import { type HandCard, TABLE } from "../../../packages/shell/src/ui/hand/plays.
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { Board, endsOf, placesOf, playOf, tried } from "../fight/board.tsx";
+import { Board, type Gold, endsOf, goldAt, placesOf, playOf, sendsHome, tried } from "../fight/board.tsx";
 import type { Observation } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { ENDS, lit, over, people, signOf } from "../fight/beam.ts";
@@ -32,7 +32,7 @@ import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 import { whole } from "./art.tsx";
 import { FIGHT, endsAt, pitched } from "./engine.ts";
 import { Key } from "./key.tsx";
-import { BAR_READS, freeOfBar, onPage, phoneFight } from "./phone.ts";
+import { BAR_READS, PHONE_BAR, freeOfBar, onPage, phoneFight } from "./phone.ts";
 import { Rungs } from "./rungs.tsx";
 import { HUE, INK } from "./skin.tsx";
 import { pointsAt } from "./lesson.ts";
@@ -41,10 +41,18 @@ import type { Props } from "./parts.tsx";
 import { BAR_H, Bar, Behind, faceOf, floorNow, key, uidOf, useWhole } from "./parts.tsx";
 
 /**
- * Whom a key can go to: a gold board under his feet, and light rising from it while the arrow is on him. The shell's dashed frame round a whole person went through
- * the number beside him. An end of the piano keeps that frame: nothing stands beside it.
+ * What takes the key in the hand: a gold board under it and light rising from it, more of it while the key is there, and a house on the board where somebody goes home by it.
+ * The shell's dashed frame round a whole person went through the number beside him.
  */
-const spotlit = (place: string, lit: boolean): CSSProperties => (place.startsWith("who-") ? { borderWidth: 0, borderRadius: 0, background: `linear-gradient(var(--focus), var(--focus)) 50% 100% / 100% 6px no-repeat${lit ? ", radial-gradient(ellipse 48% 80% at 50% 100%, var(--focus), transparent)" : ""}` } : {});
+const Lit = ({ gold, k, on, wide, home }: { readonly gold: Gold; readonly k: number; readonly on: boolean; readonly wide: boolean; readonly home: boolean }) => {
+  const w = gold.w * k, up = wide ? 34 * k : 96 * k;
+  return (
+    <span data-gold="" style={{ position: "absolute", left: gold.x * k - w / 2, top: gold.y * k - 2, width: w, height: 6, borderRadius: 3, background: "var(--focus)", transform: `rotate(${gold.turn}deg)` }}>
+      <span style={{ position: "absolute", left: 0, right: 0, bottom: 6, height: up, opacity: on ? 1 : 0.5, background: wide ? "linear-gradient(0deg, var(--focus), transparent)" : `radial-gradient(ellipse ${on ? "48% 90%" : "46% 60%"} at 50% 100%, var(--focus), transparent)` }} />
+      {home && <span data-sends="" style={{ position: "absolute", left: "50%", top: 8, transform: "translateX(-50%)", display: "grid", placeItems: "center", width: 28, height: 28, borderRadius: 14, background: "var(--focus)", color: INK.lacquer, border: `2px solid ${INK.lacquer}` }}><Glyph name="home" size={18} /></span>}
+    </span>
+  );
+};
 
 const HAND = { h: 250, w: 186, whole: 140, gap: 3 } as const;
 /** A key pointed at, whole and larger: its words are read there. */
@@ -197,6 +205,7 @@ export function FightPage(props: Props) {
   const held = useHandNow((n) => (n === null || n.by === "read" ? null : (n.key as string | null)));
   /** The card in the hand of the player that has nowhere to go yet. */
   const asking = useHandNow((n) => (n === null || n.by === "read" || n.key !== null ? null : n.uid));
+  const inHand = useHandNow((n) => (n === null || n.by === "read" ? null : n.uid));
   // The act that ends a fight leaves no moment behind it: the last one stands until the next page comes.
   const last = useRef<Shown | null>(null);
   const glides = levelOf(m.shell.settings.motion) !== "off";
@@ -238,20 +247,30 @@ export function FightPage(props: Props) {
   // While they are dealt they lie as all of them will.
   const many = Math.max(cards.length, m.view?.deals ?? 0);
   const row = on === null ? rowAt(many, w, f.lift === null && f.cage === undefined ? { piles: PILES, side: SIDE } : LIFT) : f.lesson ? { x: on.end.x - 100, w: 92 } : { x: on.row.x, w: on.row.w };
+  const k = on === null ? 1 : on.fit.k;
+  /** Over the landing a key hangs so far under the pointer, small; there its middle is, and that is what has to lie on the landing for the key to be played (BRIEF 5.148). */
+  const hangs = on === null ? { w: 96, h: 128, under: 24 } : { w: 46, h: 62, under: 24 }, low = hangs.under + hangs.h / 2;
+  const table: Rect = on === null ? { ...board, h: board.h - low } : { x: 0, y: PHONE_BAR, w, h: on.bed - PHONE_BAR - low };
   /** A push held over somebody who can't be pushed says why he can't. */
   const pushes = cards.find((c) => c.uid === asking && c.aims === true), blocked = (name: string): boolean => pushes !== undefined && !pushes.ways.some((x) => x.at === name);
-  const places = [...placesOf(f, board).map((p) => (blocked(p.name) ? { ...p, shut: f.who.some((x) => p.name === `who-${x.uid}` && x.place < 0) ? "Not on the piano" : "A crate is in the way" } : p)), ...(plays.some((x) => x.at.startsWith("end-")) ? endsOf(f, board, on !== null) : [])].map((p) => (on === null ? p : { ...p, rect: onPage(p.rect, on.fit.k) }));
-  const table: Rect = on === null ? board : { x: 0, y: 0, w, h: on.bed };
+  const places = [...placesOf(f, board).map((p) => (blocked(p.name) ? { ...p, shut: f.who.some((x) => p.name === `who-${x.uid}` && x.place < 0) ? "Not on the piano" : "A crate is in the way" } : p)), ].map((p) => (on === null ? p : { ...p, rect: onPage(p.rect, on.fit.k) }));
+  if (plays.some((x) => x.at.startsWith("end-"))) places.push(...endsOf(board, k, table));
   const spots = (on === null ? layHand(many, row.w, { ...HAND, raised: RAISED.w }).map((spot) => ({ ...spot, lifted: RAISED })) : layHand(many, row.w, { h: on.row.h, w: LOW_W, whole: Infinity, raised: 0 })).slice(0, cards.length);
   /** Where a raised key stands on a phone: near its place in the row, and clear of all it can go to; of the piano, where it can go anywhere. */
   const raisedAt = (uid: number, size: Size): Rect => {
     const i = cards.findIndex((c) => c.uid === uid), spot = spots[i] ?? { x: 0, w: 0 }, to = new Set(cards[i]?.ways.map((x) => x.at));
-    const lid = onPage({ x: board.x + board.w / 4, y: 0, w: board.w / 2, h: 10 }, on!.fit.k), aims = places.filter((p) => to.has(p.name)).map((p) => p.rect);
+    const lid = onPage({ x: board.x + board.w / 4, y: 0, w: board.w / 2, h: 10 }, on!.fit.k), aims = places.filter((p) => to.has(p.name)).flatMap((p) => (p.name.startsWith("end-") ? goldAt(f, board, p.name, []).map((g) => onPage({ x: g.x - 80, y: g.y - 50, w: 160, h: 170 }, on!.fit.k)) : [p.rect]));
     return placeLook({ x: row.x + spot.x, y: on!.row.y, w: spot.w, h: on!.row.h }, size, { x: 0, y: 0, w, h }, on!.foot, aims.length > 0 ? aims : [{ ...lid, h: on!.bed }]);
   };
   /** What a key that asks which end would put at either, while none is chosen: where a crate will stand is seen before it is let go (a stranger, 12-24). */
+  const putsAt = (key: string): readonly Body[] => tried(f, key).fight.who.filter((w) => f.who.every((o) => o.uid !== w.uid));
   const either = asking === null ? [] : plays.filter((x) => uidOf(x.uid) === asking && x.at.startsWith("end-")).map((x) => tried(f, x.key.slice(FIGHT.length)));
   const maybe: Body[] = either.flatMap((x) => x.fight.who.filter((w) => f.who.every((o) => o.uid !== w.uid)));
+  /** The mark of a place while the key in the hand can go there, `is` its act. */
+  const markOf = (place: string, on: boolean): ReactNode => {
+    const is = plays.find((x) => uidOf(x.uid) === inHand && x.at === place)?.key.slice(FIGHT.length);
+    return is === undefined ? null : goldAt({ who: f.who, lift: f.lift, h: then?.fight.h ?? f.h }, board, place, place.startsWith("end-") ? putsAt(is) : []).map((gold, i) => <Lit key={i} gold={gold} k={k} on={on} wide={place === TABLE} home={place !== TABLE && !on && sendsHome(f, is)} />);
+  };
   /** And what it would take off whoever stands beside it there. */
   const hits = either.flatMap((x) => Object.keys(x.how).filter((uid) => x.how[uid]!.hit > 0).map((uid) => ({ left: { [uid]: x.left[uid]! }, how: { [uid]: x.how[uid]! } })));
   const seen = then === null || hits.length === 0 ? then : { ...then, left: Object.assign({}, then.left, ...hits.map((x) => x.left)), how: Object.assign({}, then.how, ...hits.map((x) => x.how)) };
@@ -288,7 +307,7 @@ export function FightPage(props: Props) {
         spots={spots}
         table={{ rect: table, says: "the piano" }}
         places={places}
-        ring={spotlit}
+        mark={markOf}
         draw={({ face }, at, how) => <Key face={face} now={comes.get(face.uid)} w={at.w} h={at.h} zone="hand" playable={how.playable && !dear.has(face.uid)} selected={how.up || how.picked} tips sight={at.narrow ? at.inSight : undefined} />}
         look={(card, how, close, place) => {
           if (on !== null) return <Raised uid={card.uid} up={how.up} at={raisedAt(card.uid, on.raised)} close={close}><Key face={{ ...card.face, uid: -1 }} now={comes.get(card.uid)} w={on.raised.w} h={on.raised.h} zone="peek" playable={how.playable} selected={how.up || how.picked} tips /></Raised>;
@@ -297,7 +316,7 @@ export function FightPage(props: Props) {
         }}
         // Held over the piano it hangs under the pointer, so that what comes of it is seen over the lid; on a phone so small that it ends above what an end carries.
         // Held over somebody it hangs below him, small: his face and what will be left stay in sight.
-        heldOver={(place) => (on !== null ? (place.startsWith("who-") ? { w: 52, h: 70, above: -70 - 34 } : { w: 46, h: 62, above: -62 - 24 }) : place.startsWith("who-") ? { w: 96, h: 128, above: -128 - 84 } : { w: 96, h: 128, above: -128 - 24 })}
+        heldOver={(place) => (on !== null ? (place.startsWith("who-") ? { w: 52, h: 70, above: -70 - 34 } : { w: hangs.w, h: hangs.h, above: -hangs.h - hangs.under }) : place.startsWith("who-") ? { w: 96, h: 128, above: -128 - 84 } : { w: hangs.w, h: hangs.h, above: -hangs.h - hangs.under })}
         ghost={on === null ? { w: 96, h: 128 } : { w: 62, h: 84 }}
       />
     </div>
