@@ -184,7 +184,7 @@ describe("the Pay Wagon", () => {
   const shot = (s: GameState): number => (observe(game, s).screen as unknown as { enemies: { enemy: string; intent: { parts: { part: string; perHit?: number }[] } }[] }).enemies.find((e) => e.enemy === foe("pay_wagon"))!.intent.parts.find((p) => p.part === "hit")?.perHit ?? 0;
   it("fires every turn from turn 2, harder for each plate that was off as her turn began, and that is the number over it", () => {
     for (const difficulty of ["hard", "regular"] as const) {
-      const at = (plates: number) => (difficulty === "hard" ? 10 : 2) + plates * GUN[difficulty];
+      const at = (plates: number) => (difficulty === "hard" ? 3 : 2) + plates * GUN[difficulty];
       // More on it than nine plates take off.
       let s = edit(game, start("a1-boss", difficulty), (es) => void (es.enc.enemies.at(-1)!.hp = 2000));
       expect(shot(s)).toBe(0);
