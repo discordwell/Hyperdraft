@@ -23,6 +23,7 @@ import { BED, SALE, wreck } from "../content/road.ts";
 import type { Trait } from "../mechanics/foes.ts";
 import { caseParts } from "./foes.ts";
 import { once } from "./once.ts";
+import { EVENT_QUESTIONS } from "./questions.ts";
 import { WICK_TUNING, flameOf } from "../mechanics/wick.ts";
 
 const { content } = game, { economy: eco, tuning } = content;
@@ -315,6 +316,7 @@ export const entries: OwnEntries = {
     { id: "keep-or-play", on: "t:wick", q: "Should I play one more card, or keep the energy?", a: `If the foe won't fall this turn and its hit is blocked, keep it. ${spark} Flame counts in every hit you land from then on.`, also: ["is it worth ending on one energy", "when do I keep one energy"] },
     { id: "heal-how", on: "t:health", q: "How do I heal?", a: `Rest at a [[s:cove|cove]] for ${percent(eco.restHeal)} of your health, or pay for the warm bed there. A win that puts your lantern out heals ${warm} for each light in it.`, also: ["get health back", "where can I heal"] },
     { id: "lantern-more", on: "t:lantern", q: "What do more lights give?", a: `Each fight in a row won with 1 energy left starts the next with ${more} Flame more. At a beacon each light gives you ${beacon} max health.`, also: ["how do I get more flame at the start", "winning streak"] },
+    ...Object.entries(EVENT_QUESTIONS).flatMap(([on, qs]) => qs.map((q) => ({ ...q, on: on as `v:${string}` }))),
   ],
   signs: keyOfSigns(RISES),
 };
