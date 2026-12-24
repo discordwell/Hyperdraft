@@ -8,7 +8,7 @@
 .dr-door-ways .t-continue { min-height: 60px; margin: 0; font-size: 18px; }
 .t-table[data-game=draft] .t-door { padding-top: 196px; gap: 16px; }
 .t-table[data-game=draft] .t-door-picture { position: absolute; inset: 0 auto 0 calc(50% - 50vw); width: 100vw; background: none; } .t-door-picture .dr-window { height: 178px; padding-top: 46px; padding-inline: 34px; } .t-door-picture .dr-bust { width: 96px; }
-.t-table[data-game=draft] .t-door-nav { position: absolute; left: 48px; top: 12px; margin-left: 116px; color: #fff5dc; font-size: 15px; } .t-table[data-game=draft] .t-door-nav a { color: inherit; opacity: .85; }
+.t-table[data-game=draft] .t-door-nav { position: absolute; left: 48px; top: 12px; margin-left: 116px; color: #fff5dc; font-size: 15px; } .t-table[data-game=draft] .t-door-nav a:not(.t-button) { color: inherit; opacity: .85; }
 /* its record stands by the button it is about; what is left in the head is how you stand with your own AI, under the ready decks */
 .t-table[data-game=draft] .t-door-head { display: contents; } .t-table[data-game=draft] .t-door-head h1 { position: absolute; grid-area: auto; left: 48px; top: 7px; color: #fff5dc; font: 700 27px/1.1 var(--t-font); } .t-table[data-game=draft] .t-door-head p, .t-table[data-game=draft] .t-door-record .t-record { display: none; } .t-table[data-game=draft] .t-door-record { order: 1; justify-items: start; }
 .dr-door-words .t-record { margin-top: 24px; font-size: 20px; } .dr-door-words .t-record i { width: 24px; height: 24px; } .dr-door-words .t-record i[data-level=regular] { width: 17px; height: 17px; }

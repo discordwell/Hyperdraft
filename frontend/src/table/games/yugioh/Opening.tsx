@@ -2,6 +2,7 @@
  *  for. One picture moves at a time, so that the eye is in one place. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { useCovered } from '../../../turning';
+import { isAside } from '../../aside';
 import { still } from '../../kit/motion';
 import { say } from '../../audio';
 import { dust, footOf, jolt } from './grit';
@@ -34,7 +35,7 @@ export function Opening({ onClose }: { onClose: () => void }) {
   }, [covered]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || isAside()) return;
       e.stopImmediatePropagation();
       leave.current();
     }, fit = () => setSize(now());

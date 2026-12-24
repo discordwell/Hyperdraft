@@ -1,5 +1,6 @@
 /** The packs going round: tear one open, take two, hand on the rest, and watch what comes from the other side. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { isAside } from '../../../aside';
 import { MagicFace, Pip } from '../../../magic';
 import { Back, Booster, Cloth, Disc, PeopleDefs, Person, Tag } from '../car';
 import { say } from '../../../audio';
@@ -90,7 +91,7 @@ export function Pick({ run, does, show, coming, onSkip }: PartProps<Picking>) {
   useEffect(() => {
     if (watch) return;
     const key = (e: KeyboardEvent) => {
-      if ((e.key !== 'Enter' && e.key !== ' ') || (document.activeElement as HTMLElement | null)?.closest('[data-card], button, a')) return;
+      if (isAside() || (e.key !== 'Enter' && e.key !== ' ') || (document.activeElement as HTMLElement | null)?.closest('[data-card], button, a')) return;
       e.preventDefault();
       if (sealed) open();
       else void pass();

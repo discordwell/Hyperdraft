@@ -2078,7 +2078,8 @@ describe('a match in the page', () => {
     await sit();
     await screen.findByText('Now you');
     await waitFor(() => expect(screen.queryByText('Now you')).toBeNull(), { timeout: 3000 });
-    fireEvent.click(screen.getByLabelText('How it plays'));
+    fireEvent.click(screen.getByLabelText('Menu'));
+    fireEvent.click(screen.getByText('How it plays'));
     for (let press = screen.queryByText(/^(Next|Play)$/); press; press = screen.queryByText(/^(Next|Play)$/)) fireEvent.click(press);
     expect(document.querySelector('.t-covered')).toBeNull();
     await act(() => new Promise<void>((then) => { setTimeout(then, 700); }));
