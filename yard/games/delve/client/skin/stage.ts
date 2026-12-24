@@ -326,6 +326,8 @@ export class FightStage {
     this.scene = scene;
     this.level = level;
     if (this.held === null) {
+      // Nothing plays as the page opens (at Instant, after a press that ended it, in a run gone on with): whoever is in the fight stands there.
+      if (!playing) this.driver.director.there = scene.figures.map(f => f.id);
       this.held = new Set(playing && level !== "off" && !snap ? scene.figures.flatMap(f => f.kind === "waiting" ? [f.id] : []) : []);
       this.letIn(Infinity);
     } else if (!playing) {
