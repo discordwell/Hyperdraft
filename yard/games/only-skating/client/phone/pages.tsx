@@ -63,6 +63,7 @@ import { CardBarred } from "../barred.tsx";
 import { unit, unitOf } from "../unit.ts";
 import { Wall } from "../wall.tsx";
 import { OnPaper, OnTail, OverTail, Tail, tailH, tailW } from "../way-on.tsx";
+import { WRITTEN } from "../paper-map.tsx";
 import { SmallCard } from "./card.tsx";
 
 type Props = ViewProps<Shape>;
@@ -372,7 +373,7 @@ function PhoneRun(props: Props) {
       {o !== null && map !== undefined && (
         <div style={{ position: "relative" }}>
           <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} reads={readsOf(o.run, m.came)} bound={offTo(m.shown, m.obs)} />
-          <div style={{ position: "absolute", left: 6, top: 4 }}>
+          <div style={{ position: "absolute", left: 14, top: 7, ...WRITTEN }}>
             <PartNote part="bolt_cutters" relics={o.run.relics} phone />
           </div>
         </div>

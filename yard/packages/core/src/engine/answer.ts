@@ -79,7 +79,15 @@ export function earlyAnswersTo(es: EncSim, e: EnemyState): Action[] {
   return a === null ? [] : answeringCards(es, a).map((card): Action => ({ t: "answer", enemy: e.uid, card, ahead: true }));
 }
 
-export function giveAnswer(es: EncSim, uid: EnemyUid, card: CardUid | null, ahead?: true): void {
+/** The enemies who take this card now for the move they mean to make, where another card has you spend it (choose.ts): no spend of the turn's is asked for. */
+export const takersOf = (es: EncSim, card: CardUid): readonly EnemyUid[] =>
+  es.enc.enemies.filter((e) => {
+    const a = answerOf(es, e);
+    return a !== null && !("gold" in a) && answeringCards(es, a).includes(card);
+  }).map((e) => e.uid);
+
+/** Gives this enemy what stops him. `over`: a card spent past the turn's limit, which uses none of its spends. */
+export function giveAnswer(es: EncSim, uid: EnemyUid, card: CardUid | null, ahead?: true, over = false): void {
   const { enc, run, log } = es;
   const e = enc.enemies.find((x) => x.uid === uid);
   const a = e === undefined ? null : ahead === true ? earlyAnswerOf(es, e) : answerOf(es, e);
@@ -106,7 +114,7 @@ export function giveAnswer(es: EncSim, uid: EnemyUid, card: CardUid | null, ahea
   if (held === undefined) throw new Error(`card ${card} is not in the hand`);
   const paired = held.paired;
   const shows: readonly CardSymbol[] = held.dead === true ? ["wild"] : effectiveSymbols(es, held.uid);
-  enc.turnState.answered = (enc.turnState.answered ?? 0) + 1;
+  if (!over) enc.turnState.answered = (enc.turnState.answered ?? 0) + 1;
   log.emit({ e: "answered", enemy: uid, card: held.uid, gold: 0, ...(ahead === true ? { ahead } : {}), ...(a.does?.acts === true ? { acts: true as const } : {}) });
   noteSpent(es, [held.uid]);
   putAway(es, held.uid);

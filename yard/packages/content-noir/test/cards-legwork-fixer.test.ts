@@ -246,6 +246,11 @@ describe("Fixer", () => {
     const room = (s: GameState) => spendLimit({ state: s, run: s.run, enc: enc(s), game: g } as unknown as EncSim);
     const held = edit(withCard("switcheroo", up), (c) => void (enc(c).player.energy = before[0]));
     expect([p(held).energy, room(held)]).toEqual(before);
+    // The numbers its words come to are what comes, the least spend of 1 too.
+    const { screen } = observe(g, held);
+    const said = screen.view === "encounter" ? screen.hand.find((h) => h.uid === cardUid(1))!.text : "";
+    const [e, l] = before;
+    expect(said).toBe(`This turn, ${up ? `the lower of your energy (${e}) and your spend limit (${l}) rises to match the other` : e === 0 ? "your energy (0) becomes 2 and your spend limit (2) becomes 1" : `your energy (${e}) and your spend limit (${l}) change places`}. Once a turn.`);
     const s = play(g, held, 1);
     expect([p(s).energy, room(s)]).toEqual(after);
     const back = edit(s, (c) => { enc(c).piles.discard = enc(c).piles.discard.filter((u) => u !== cardUid(1)); enc(c).piles.hand.push({ uid: cardUid(1), paired: false }); });

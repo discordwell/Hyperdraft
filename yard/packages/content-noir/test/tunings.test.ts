@@ -26,11 +26,11 @@ describe("the noir game", () => {
     expect(gameForRun(noir, state.run)).toBe(noir);
   });
 
-  // teeth (2026-12-06, BRIEF 5.11: "additionally go and make it extra loose"): the loft's interest, extra loose's 2.
-  it.each(["the_ledger_cage", "sorkins_vault", "the_roofs"])("%s counts down 5 turns, then gives the Ragman 2 Grit a turn", (id) => {
+  // teeth (2026-12-06, BRIEF 5.11: "additionally go and make it extra loose"): the loft's interest, which grows.
+  it.each([["the_ledger_cage", 4], ["the_roofs", 4], ["sorkins_vault", 6]] as const)("%s counts down to turn %i, then gives the Ragman 2 Grit and 1 more every turn", (id, from) => {
     const p = noir.content.cases[id as keyof typeof noir.content.cases]!.scene.pattern!;
-    expect(p.opener.map((a) => p.actions.find((x) => x.id === a)!.name)).toEqual(["Interest due in 5", "Interest due in 4", "Interest due in 3", "Interest due in 2", "Interest due in 1"]);
-    expect(p.then.kind === "cycle" ? p.then.order.map((a) => p.actions.find((x) => x.id === a)!.effect) : null).toEqual([[{ op: "applyStatus", status: "grit", stacks: 2, target: { sel: "named", enemy: "ragman" } }]]);
+    expect(p.opener.map((a) => p.actions.find((x) => x.id === a)!.name)).toEqual(Array.from({ length: from - 1 }, (_, i) => `Interest due in ${from - 1 - i}`));
+    expect(p.then.kind === "cycle" ? p.then.order.map((a) => p.actions.find((x) => x.id === a)!.effect) : null).toEqual([[{ op: "applyStatus", status: "grit", stacks: { base: 2 - from, per: 1, of: { count: "turn" } }, target: { sel: "named", enemy: "ragman" } }]]);
   });
 });
 

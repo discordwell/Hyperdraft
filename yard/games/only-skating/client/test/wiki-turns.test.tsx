@@ -6,7 +6,15 @@ import { observe } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { FIGHTS, FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
+import { BAILIFF_OF } from "../../content/gods.ts";
+import type { BlessingId, Kind } from "../../mechanics/types.ts";
+import { KINDS } from "../../mechanics/types.ts";
+import { entries as ENTRIES } from "../../wiki/entries.ts";
+import { owing } from "../doors.ts";
 import { meantBy } from "../table.tsx";
+
+/** A blessing of each god's. */
+const GIFT: Readonly<Record<Kind, BlessingId>> = { spin: "frenzy", grind: "regrowth", hands: "upTheSleeve", flip: "more" };
 
 describe("the signs of a foe's turn in the wiki", () => {
   it("take nothing from her in the turn one who has just come in stands out, and say what comes after it", () => {
@@ -23,5 +31,21 @@ describe("the signs of a foe's turn in the wiki", () => {
       }
     }
     expect(stood).toBeGreaterThan(0);
+  });
+
+  // Regression (2026-12-24): the wiki had the Carver's Bailiff hit for 3, 6, 12 and 24 from turn 1, as in the one fight he
+  // stands in without a debt, while in Act 2 he stood there struck out with 23 to come.
+  it("are never listed for a Bailiff, who hits by the act and by what she owes: what he starts at stands in his line, as he hits for it", () => {
+    for (const k of KINDS) {
+      const own = ENTRIES.foes![BAILIFF_OF[k]]!;
+      expect(own.turns, k).toBe(false);
+      for (const act of [1, 2]) {
+        const s = fightOf(game, fight(act === 1 ? "a1-first-boots" : "a2-first-swarm"), STARTER, { act: act as 1 | 2, debt: () => owing(game, [GIFT[k]], []) });
+        const o = observe(game, s);
+        const he = o.screen.view === "encounter" ? o.screen.enemies.find((e) => String(e.enemy) === BAILIFF_OF[k])! : undefined;
+        const hit = he!.intent!.parts.flatMap((p) => (p.part === "hit" ? [p.perHit] : []))[0]!;
+        expect(own.rule, `${k}, act ${act}`).toContain(`${hit} in Act ${act}`);
+      }
+    }
   });
 });

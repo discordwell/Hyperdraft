@@ -14,16 +14,16 @@
 // Every move hits, so no turn of a thing is idle (content.boss-threatens), and each thing's first move is its lightest,
 // so the opening hand's Block answers the first turn (fights.first-turn). Each moves in a fixed cycle the screen shows.
 //
-// - Kennel Dog: the Site's tracking dogs, up on their back legs, far too many teeth (the cold open, the kennels).
-// - Shutter Crawler: flat things that come up under the loading dock's shutters.
-// - Fence Walker: long thin stilt-legged things that step over the fence like a garden wall.
-// - Floodlight Moth: moths as big as cars, battering the floodlights.
-// - Storm Drain Arm: long grey arms up out of a storm drain as wide as a car.
-// - Gatehouse Guard: the last guards, told the Beast is the worst thing in the yard; one lets no bars go up beside a thing
+// - Foxhound: the Site's tracking dogs, up on their back legs, far too many teeth (the cold open, the kennels).
+// - Mole Rat: flat things that come up under the loading dock's shutters.
+// - SCP-3008-2: long thin stilt-legged things that step over the fence like a garden wall.
+// - Angle Grinder: moths as big as cars, battering the floodlights.
+// - Field Medic: long grey arms up out of a storm drain as wide as a car.
+// - Hammer Down: the last guards, told the Beast is the worst thing in the yard; one lets no bars go up beside a thing
 //   in the cage (mechanics/cage/foes/gate_guard.ts).
 // - The Extra Dog: the one too many when the kennels are counted back in; it sits in the yard and waits.
-// - The Thing up the Flagpole: a hundred arms round the top of the pole, shaking (dread-6, afraid of him: LN19).
-// - The Thing from the Bottom: the biggest and oldest thing in the Site, caught on the road (the bible's `runner`).
+// - SCP-076-2: a hundred arms round the top of the pole, shaking (dread-6, afraid of him: LN19).
+// - SCP-2662: the biggest and oldest thing in the Site, caught on the road (the bible's `runner`).
 // - SCP-079, Old AI (A4 r3, LN703, LN729): the Site's old computer in the gatehouse cupboard, the Hard room before the
 //   middle. It is known for wanting out of every system it is put in, and for how little it remembers: every fourth card
 //   he plays is one too many for its memory (mechanics/cage/foes/scp_079.ts). Euclid.
@@ -71,6 +71,7 @@ import { hitOf, waitIds } from "../things.ts";
 import { CARDS } from "../pool/skeleton.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import { BEHIND, FIELD_BLOCK, LOST_THERE } from "../../mechanics/cage/room-words.ts";
+import { LOCK } from "../../mechanics/cage/foes/scp_2317.ts";
 import { GROWS } from "../../mechanics/cage/foes/scp_682.ts";
 import { FREE_CARDS, bagTrait } from "../../mechanics/cage/bag-words.ts";
 import { ringSays } from "../../mechanics/cage/ring.ts";
@@ -89,7 +90,7 @@ export const actThreeThingId = (k: ActThreeThingKey): EnemyId => enemyId(`${PREF
  * also says, if any, the Fright it mends on itself, if any, and with how many things out it still lets the first of the
  * gate's line in, if it lets one in.
  */
-type Move = { readonly name: string; readonly how: HowDone | null; readonly hit: number; readonly times: number; readonly cage?: { readonly ev: CageEnemyEv; readonly n: number }; readonly mend?: number; readonly lets?: number };
+type Move = { readonly name: string; readonly how: HowDone | null; readonly hit: number; readonly times: number; readonly cage?: { readonly ev: CageEnemyEv; readonly n: number }; readonly mend?: number; readonly lets?: number; /** A lock of SCP-2317's chains hits him for this first (mechanics/cage/foes/scp_2317.ts). */ readonly throws?: typeof LOCK };
 
 /** A thing as content/things.ts writes the eight: nerve, push, class, its opener and moves in order, whether it hides, its count. */
 export type ActThreeThing = {
@@ -132,6 +133,8 @@ const RAISE = move("Raise Its Voice", "reach", 10);
 const CORRODE = move("Corrode", "reach", 7, 2);
 /** The turn before a hard hit: it hits nobody, with that hit over its head for the whole turn. */
 const windsFor = (name: string, next: Move): Move => ({ name, how: null, hit: 0, times: 1, cage: { ev: "winds", n: hitOf(next) } });
+/** The same on the turns he takes a lock off for himself: he throws it, small, beside the wind-up. */
+const throwsLock = (name: string, next: Move): Move => ({ ...windsFor(name, next), throws: LOCK });
 /** A move that hits nothing and says nothing to the cage: a figure's turn that stands aside. */
 const still = (name: string): Move => ({ name, how: null, hit: 0, times: 1 });
 /** A move that hits nothing and mends n of its own nerve (core `mend` on itself: Fright gone). */
@@ -187,8 +190,8 @@ const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 14, 1, swing(
 const EVERY_DOOR = move("Every Door at Once", "reach", 16, 1, swing(DOOR_SWINGS));
 /** What the fire hits for before it has burned a card. */
 const FIRE = move("Open the Furnace", "flame", 10, 1, swing(DOOR_SWINGS));
-const STAB_DOWN = move("Stab Down", "club", 14);
-const ROLL_OVER = move("Roll Over", "reach", 5, 3);
+const STAB_DOWN = move("Put Its Foot Down", "club", 14);
+const ROLL_OVER = move("Arms Everywhere", "reach", 5, 3);
 
 /** The card that shuts the hardest pusher in the cage in a cell of its own, whatever the bars (its name, as the pool gives it). */
 const HUNDRED = CARDS.hundred_days.name;
@@ -220,35 +223,35 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // 2026-12-22, later: push 3. With decks as test players bring them, a turn's noise still ran all three in before many bars
   // were up, and held doors were all that Loose Dogs cost: their barking is half of what they push, and that half stays.
   // 2026-12-23: Snap 6 twice (5 before), said a turn ahead over a dog that growls: what the last dog's calmer night gave away.
-  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 20, push: 3, cls: "euclid", opener: [move("Show Its Teeth", "bite", 5)], moves: [move("Snap", "bite", 6, 2), move("Lunge", "bite", 11)], waits: "Growl Low" },
+  kennel_dog: { name: "Foxhound", role: "regular", nerve: 20, push: 3, cls: "euclid", opener: [move("Show Its Teeth", "bite", 5)], moves: [move("Snap", "bite", 6, 2), move("Lunge", "bite", 11)], waits: "Growl Low" },
   // 5, then a grab at each ankle. What it asks is in mechanics/cage/foes/crawler.ts (2026-12-22). 7 at first: with one thing
   // alone hitting on the Loading Dock's first turn, a Duck now stops all of it.
   // 2026-12-22, later: push 4 (6 before). Three of them in one cage asked for 18 bars at the act's first door.
-  crawler: { name: "Shutter Crawler", role: "regular", nerve: 16, push: 4, cls: "safe", moves: [move("Squeeze Under", "reach", 5), move("Grab an Ankle", "reach", 4, 2)], waits: "Feel for the Gap" },
+  crawler: { name: "Mole Rat", role: "regular", nerve: 16, push: 4, cls: "safe", moves: [move("Squeeze Under", "reach", 5), move("Grab an Ankle", "reach", 4, 2)], waits: "Feel for the Gap" },
   // A step over, a leg lifted, then a stab down from the top of the fence: 9, none, 14. What it asks is in
   // mechanics/cage/foes/fence_walker.ts (2026-12-22).
   // 2026-12-22, later: the lifted leg is new. Two of them hit for 18 and 28 in turn, and Over the Fence and the Queue were
   // the act's two common rooms that took over 12 health in hits (15 and 12 in test players' Hard runs).
-  fence_walker: { name: "Fence Walker", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Step Over", "club", 9), windsFor("Lift a Leg", STAB_DOWN), STAB_DOWN] },
+  fence_walker: { name: "SCP-3008-2", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Step Over", "club", 9), windsFor("Lift a Leg", STAB_DOWN), STAB_DOWN] },
   // A moth a car's size: 6, then 10. What it asks is in mechanics/cage/foes/big_moth.ts (2026-12-22; 20/9, 5 and 9 before).
-  big_moth: { name: "Floodlight Moth", role: "regular", nerve: 23, push: 10, cls: "safe", moves: [move("Batter", "fist", 6), move("Dive at the Light", "fist", 10)], waits: "Circle the Lights" },
-  // Drain Hands' (12/4; 4, 3x3): one grab, then feeling about three times.
-  storm_arm: { name: "Storm Drain Arm", role: "regular", nerve: 23, push: 8, cls: "euclid", moves: [move("Grab", "reach", 6), move("Feel About", "reach", 4, 3)], waits: "Reach Up", long: true },
-  // Night Guard's (14/5; 6, 9), with no cut: he keeps bars from going up (mechanics/cage/foes/gate_guard.ts). 2026-12-22: 18/18 and 22/15
+  big_moth: { name: "Angle Grinder", role: "regular", nerve: 23, push: 10, cls: "safe", moves: [move("Sparks", "fist", 6), move("Full Disc", "fist", 10)], waits: "Change the Disc" },
+  // Fox Shield' (12/4; 4, 3x3): one grab, then feeling about three times.
+  storm_arm: { name: "Field Medic", role: "regular", nerve: 23, push: 8, cls: "euclid", moves: [move("Swing the Hook", "reach", 6), move("Shears", "reach", 4, 3)], waits: "Pay Out the Line", long: true },
+  // Site Security's (14/5; 6, 9), with no cut: he keeps bars from going up (mechanics/cage/foes/gate_guard.ts). 2026-12-22: 18/18 and 22/15
   // were tried, so that taking him first is dear. They cost 11 to 18 health more a room, and not reading him still cost nothing.
-  gate_guard: { name: "Gatehouse Guard", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Baton", "club", 9), move("Hold the Line", "club", 13)] },
+  gate_guard: { name: "Hammer Down", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Shoulder Charge", "club", 9), move("Bring It Down", "club", 13)] },
   // It sits, for 0, while it has company, and gets up when it is left alone: 8 three times, 9 on Hard. What it asks, and Hard's number, are in
   // mechanics/cage/foes/extra_dog.ts (2026-12-22; 32/12, a stare of 7 and 4 three times before).
-  extra_dog: { name: "The Extra Dog", role: "regular", nerve: 48, push: 14, cls: "euclid", moves: [move("Sit and Stare", "bite", 0)], besides: [move("Get Up", "bite", 8, 3)] },
-  // Rat Swarm's (19/7; 3x3, 5), shaking: three arms, then four.
+  extra_dog: { name: "SCP-023", role: "regular", nerve: 48, push: 14, cls: "euclid", moves: [move("Sit and Stare", "bite", 0)], besides: [move("Get Up", "bite", 8, 3)] },
+  // SCP-610's (19/7; 3x3, 5), shaking: three arms, then four.
   // One card gives it 6 Fright at most, 5 on Hard (mechanics/cage/foes/pole.ts; 2026-12-22): its nerve is four full cards,
   // five on Hard. 32 before, when it counted his draws as well.
-  pole: { name: "The Thing up the Flagpole", role: "regular", nerve: 24, push: 12, cls: "keter", moves: [move("Shake the Pole", "reach", 4, 3), move("A Hundred Arms", "reach", 3, 4)] },
-  // Between Rat Swarm and the Thing with a Thousand Eyes (26/10; 5, 3x3, 9): the biggest thing in the Site, on the road.
+  pole: { name: "SCP-076-2", role: "regular", nerve: 24, push: 12, cls: "keter", moves: [move("Three Cuts", "reach", 4, 3), move("A Blade in Each Hand", "reach", 3, 4)] },
+  // Between SCP-610 and the Thing with a Thousand Eyes (26/10; 5, 3x3, 9): the biggest thing in the Site, on the road.
   // What it asks is in mechanics/cage/foes/runner.ts (2026-12-22). Later that day: it heaves itself up a turn before it
   // rolls over, which had come on turn two with the moth's dive, 25 at once. Then its push, 17 before: doors that gave way
   // were 10 of the 17 health its room cost, and on the same boards it costs 14 now.
-  runner: { name: "The Thing from the Bottom", role: "regular", nerve: 46, push: 13, cls: "keter", moves: [move("Squeeze Past", "reach", 8), windsFor("Heave Itself Up", ROLL_OVER), ROLL_OVER, move("Wall of Hide", "reach", 13)] },
+  runner: { name: "SCP-2662", role: "regular", nerve: 46, push: 13, cls: "keter", moves: [move("Squeeze Past", "reach", 8), windsFor("Stretch", ROLL_OVER), ROLL_OVER, move("Stand Up", "reach", 13)] },
   // A4 r3: the three Hard rooms (LN703, LN729), SCP-079 the smallest as the Hard room before the middle, SCP-682 the
   // biggest as the last. A4 r3, the fixer (2026-12-21; LN746, `ELITE_TURN`): sized past a drawing deck's big turn, no
   // longer at the nerve of the van, the tall thing and the fog they replaced (SCP-079 50/19, SCP-035 50/19, SCP-682
@@ -344,19 +347,21 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     ],
   },
   // His second form where he comes with the chains (2026-12-24, asked for so; ways.ts): he lets in one thing, which stays in
-  // the cage and asks for bars at every turn's end (mechanics/cage/foes/scp_2317.ts). So he hits every second turn alone, with
-  // the hit over his head for the turn between, and pushes less than half of what he does unlocked: the last door holds them both.
+  // the cage and asks for bars at every turn's end (mechanics/cage/foes/scp_2317.ts). So his great hit comes every second turn alone,
+  // over his head for the turn between, on which he throws a lock (2026-12-24, as asked: a second hit that arrives, since 6 more on the
+  // great one cost the players next to nothing), and pushes less than half of what he does unlocked: the last door holds them both.
   // Two thirds of the nerve he has unlocked (2026-12-24): so he ends the strongest test player in 4 of 20 recorded runs on Hard and
   // takes 18 health from the rest. At 210 it was 10 of 20, but there it also put off shutting him in the first time and took hits for it.
   gate_chains: {
     name: "The Doorman at the Chains", role: "boss", nerve: 140, push: 20, cls: "keter", bag: FREE_CARDS, wanes: true,
-    opener: [windsFor("The First Lock", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
-    moves: [windsFor("One Lock More", EVERY_DOOR), EVERY_DOOR],
+    opener: [throwsLock("The First Lock", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
+    moves: [throwsLock("One Lock More", EVERY_DOOR), EVERY_DOOR],
     traits: [
-      { name: "Seven Chains", says: "Each turn he takes one more chain off SCP-2317, which then pushes harder." },
+      // 2026-12-24, as asked: that he throws the lock is said here, and said so that it is true, which is every second turn.
+      { name: "Seven Chains", says: "Each turn he takes another chain off SCP-2317, which then pushes harder. He throws every second lock at you." },
       HUNDRED_DAYS_ON.gate_chains,
     ],
-    rules: [SWINGS_BACK, bagTrait(FREE_CARDS), OUT_AGAIN],
+    rules: [SWINGS_BACK, { name: "Seven Chains", says: `A lock hits for ${LOCK.regular}, or ${LOCK.hard} on Hard, and nothing makes it harder. Block stops it, but his door doesn't swing back for it.` }, bagTrait(FREE_CARDS), OUT_AGAIN],
   },
   // What he opens his door to there. It has no nerve to lose and makes no move: its push is all of it, and its chains' alone.
   scp_2317: { name: "SCP-2317", role: "regular", nerve: 5, push: 0, cls: "keter", moves: [still("Pull at Its Chains")] },
@@ -405,13 +410,14 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
 };
 
 /** A move's operations: its hit (none for a move that hits nothing), the cage's word it also says, and its mend. */
-function effectOf(m: Move): Op[] {
+function effectOf(m: Move, on: "regular" | "hard" = "regular"): Op[] {
   // A move that lands says how; one of 0 is sized by its thing's own rule (the Extra Dog's, mechanics/cage/foes).
   const hit: Op[] = m.how !== null ? [{ op: "attack", amount: m.hit, times: m.times }] : [];
+  const lock: Op[] = m.throws === undefined ? [] : [{ op: "mech", id: CAGE, ev: "throws" satisfies CageEnemyEv, n: m.throws[on] } as Op];
   const word: Op[] = m.cage === undefined ? [] : [{ op: "mech", id: CAGE, ev: m.cage.ev, n: m.cage.n } as Op];
   const open: Op[] = m.lets === undefined ? [] : [{ op: "mech", id: CAGE, ev: "open" satisfies CageEnemyEv, n: m.lets } as Op];
   const mend: Op[] = m.mend === undefined ? [] : [{ op: "mend", amount: m.mend, target: { sel: "self" } } as Op];
-  return [...hit, ...word, ...open, ...mend];
+  return [...hit, ...lock, ...word, ...open, ...mend];
 }
 
 const isActThree = (key: string): key is ActThreeThingKey => Object.hasOwn(ACT_THREE_THINGS, key);
@@ -425,7 +431,7 @@ function waitsOf(key: string, turns = 1): readonly ActionDef["id"][] {
 
 /**
  * How a thing opens that a room has wait a turn or two (content/act3 `Piece.hitFirst`, `waits`). Its opener is behind it then
- * (2026-12-22): a Kennel Dog that has growled snaps, and one that has not shows its teeth first.
+ * (2026-12-22): a Foxhound that has growled snaps, and one that has not shows its teeth first.
  */
 export function actThreeOpens(key: string, turns: number): Pick<EnemySlot, "opensWith" | "opensOn"> {
   const past = isActThree(key) ? (ACT_THREE_THINGS[key].opener?.length ?? 0) : 0;
@@ -446,7 +452,7 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
   const t = ACT_THREE_THINGS[key];
   // A move may stand in the opener and in the cycle (the same object): one action, listed once.
   const all = [...new Set([...(t.opener ?? []), ...t.moves, ...(t.besides ?? [])])];
-  const defs = all.map((m, i): ActionDef => ({ id: moveId(key, i), name: m.name, effect: effectOf(m), ...(m.how === null ? {} : { how: m.how }) }));
+  const defs = all.map((m, i): ActionDef => ({ id: moveId(key, i), name: m.name, effect: effectOf(m), ...(m.throws === undefined ? {} : { hardEffect: effectOf(m, "hard") }), ...(m.how === null ? {} : { how: m.how }) }));
   const waits = (id: ActionDef["id"], ev: CageEnemyEv): ActionDef => ({ id, name: t.waits!, effect: [{ op: "mech", id: CAGE, ev, n: hitOf(t.moves[0]) } as Op] });
   const wait: ActionDef[] = t.waits === undefined ? [] : [waits(waitsOf(key)[0]!, "winds"), ...(t.long === true ? [waits(waitsOf(key, 2)[0]!, "windsLong")] : [])];
   const actions: NonEmpty<ActionDef> = [defs[0]!, ...defs.slice(1), ...wait];

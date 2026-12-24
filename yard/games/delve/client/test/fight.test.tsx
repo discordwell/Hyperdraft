@@ -1128,7 +1128,7 @@ describe("an after tag's words", () => {
     expect(afterLine({ ...foe, hp: 0, down: true }, true)).not.toContain("foes act");
     expect(afterLine(foe, false)).toContain("The foes act after that.");
     // Wren's tag (ADDENDUM-13 item 1): a winning row says the fight ends, and never that the foes act.
-    const hero = { hp: 47, block: 0, snapped: 1, struck: 0, hits: 0, next: 47, kept: 0 };
+    const hero = { was: 53, hp: 47, block: 0, snapped: 1, struck: 0, hits: 0, next: 47, kept: 0 };
     expect(nextLine(hero, true)).not.toContain("foes");
     expect(nextLine(hero, true)).toContain("This Work ends the fight.");
   });
@@ -1189,7 +1189,7 @@ describe("a drop and a key", () => {
     const store = new DragStore();
     const said: [number, { readonly x: number; readonly y: number }][] = [];
     const hand: Rect = { x: 200, y: 600, w: 800, h: 160 };
-    const stop = watchAway(store, () => hand, (uid, point) => said.push([uid, point]));
+    const stop = watchAway(store, () => hand, (uid, point) => said.push([uid, point]), () => {});
     const card = (over: string | null, x: number, y: number): DragState => ({ uid: 7, from: "hand", x, y, grab: { x: 10, y: 10 }, w: 96, h: 134, over });
     const letGo = (s: DragState, back: boolean) => {
       store.set(s);
@@ -1216,6 +1216,30 @@ describe("a drop and a key", () => {
     let shown: Refusal | null = null;
     refuser((f) => (shown = f(shown)))(AWAY_LINE, 0, { x: 640, y: 240 });
     expect(shown).toEqual({ why: AWAY_LINE, at: 0, n: 1, point: { x: 640, y: 240 } });
+  });
+
+  // Regression (2026-12-24): they stayed their whole time, and on a phone they lie over the hand the next card is picked from.
+  it("takes the words of a card let go away as the next is picked up, and not before", () => {
+    const store = new DragStore();
+    let shown: Refusal | null = null;
+    const set = (f: (r: Refusal | null) => Refusal | null) => void (shown = f(shown));
+    const stop = watchAway(store, () => ({ x: 200, y: 600, w: 800, h: 160 }), (_, point) => refuser(set)(AWAY_LINE, 0, point), () => set(() => null));
+    const card = (uid: number, x: number, y: number): DragState => ({ uid, from: "hand", x, y, grab: { x: 10, y: 10 }, w: 96, h: 134, over: null });
+    store.set(card(7, 400, 680));
+    store.set(card(7, 640, 240));
+    store.set(null);
+    store.springBack(card(7, 640, 240));
+    expect(shown).toMatchObject({ why: AWAY_LINE, point: { x: 640, y: 240 } });
+    // Told again with no card in the air, as when the one that flew back lands: its words stay to be read.
+    store.set(null);
+    expect(shown).not.toBeNull();
+    store.set(card(8, 480, 680));
+    expect(shown).toBeNull();
+    // One call a pick-up: what is said while a card is in the air stays as it is carried on.
+    refuser(set)("Said in the air.", 1);
+    store.set(card(8, 520, 420));
+    expect(shown).toMatchObject({ why: "Said in the air." });
+    stop();
   });
 
   it("works the row on E, while Work is legal, and only then (M32)", () => {
@@ -1478,7 +1502,7 @@ describe("a foe's crowded line", () => {
     expect(laid.line.replace(/<[^>]*>/g, " ")).not.toMatch(/more|\+\d/);
     // The Pick will stick in it: that stands on him before the press, in his rule's own place.
     expect(laid.line).toMatch(/data-sign="sticks" data-sign-n="2\/3"/);
-    expect(page([]).line).toMatch(/data-rule="stuck"[^]*>1\/3</);
+    expect(page([]).line).toMatch(/data-rule="halves"[^]*>1\/3</);
     const size = /font-size:([\d.]+)px/.exec(laid.line.slice(laid.line.indexOf('data-status="cracks"')))![1];
     expect(Number(size)).toBeGreaterThanOrEqual(READ);
   });

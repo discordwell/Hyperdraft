@@ -136,7 +136,7 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
           {look ? <LookBack /> : <Done actionKey={keyOf(obs, "finishStudy")} left={s.left} />}
         </header>
         <CardRoom cards={cards} act={act} held={picked?.id} label={label} foot={picked === undefined ? undefined : <InHandPresses actionKey={picked.key} press="UPGRADE" />}>
-          <div className="study-grid" data-closed={closed ? "true" : undefined} ref={grid} style={{ ["--face-k" as string]: faceK }} onScroll={(e) => void (kept = { visit, top: e.currentTarget.scrollTop })}>
+          <div className="study-grid" data-glide="" data-closed={closed ? "true" : undefined} ref={grid} style={{ ["--face-k" as string]: faceK }} onScroll={(e) => void (kept = { visit, top: e.currentTarget.scrollTop })}>
             {cards.map((c) =>
               c.up !== undefined ? (
                 <div key={c.uid} className="study-slot" data-card-uid={c.uid} data-listed={c.id}>

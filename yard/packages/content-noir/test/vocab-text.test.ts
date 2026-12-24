@@ -282,7 +282,7 @@ describe("text in combat (rule 47)", () => {
     let s = start(game, { case: "v_post", deck: ["v_combo", "v_boot", "v_boot", "v_boot", "v_boot", "v_boot"] });
     s = play(game, play(game, play(game, s, 2), 3), 4);
     const v = observe(game, s).screen;
-    expect(v.view === "encounter" && v.hand.find((h) => h.uid === 1)?.text).toMatch(/^Deal 4 damage 3 times \(once for each .+\)\.$/);
+    expect(v.view === "encounter" && v.hand.find((h) => h.uid === 1)?.text).toBe("Deal 4 damage 3 times.");
   });
 });
 

@@ -12,25 +12,21 @@ import type { Blow, LineView } from "../types.ts";
 import { FOE_STATUS } from "./foes.ts";
 import { atHer } from "./park.ts";
 
+/** The move he shows, by its name: the harder ones of a hit that grows are called the same. */
+export const moveOf = (es: EncSim, e: EnemyState): string | null => (e.intent === null ? null : actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty).name);
+
 /** The first hit of a move with a number of its own, or null: a move that hits by a count (the Levy's) says its own words. */
 function hitOf(a: ActionDef): number | null {
   const at = a.effect.find((o) => o.op === "attack");
   return at?.op === "attack" && typeof at.amount === "number" ? at.amount : null;
 }
 
-/** All a move hits for, each of its hits by its number, `oaths` more for one sworn to her debts: 0 for a move that hits nobody, null for one with a hit that goes by a count. */
-export function hitsOf(a: ActionDef, oaths: number): number | null {
-  return a.effect.reduce<number | null>((n, o) => (n === null || o.op !== "attack" ? n : typeof o.amount === "number" && typeof o.times === "number" ? n + (o.amount + (o.flags?.includes("oath") === true ? oaths : 0)) * o.times : null), 0);
-}
-
-/** The move a foe makes when the one it shows comes round again, by its name, in its own order from where it stands. */
+/** The move a foe makes when the one it shows comes round again: of those by that name in its own order the one after it, or the same again. From the move it shows and not from where it stands in that order, which a place can take it out of (the Cook, once he has only his cleaver). */
 function nextOf(es: EncSim, e: EnemyState, shown: ActionDef): ActionDef {
   const { pattern } = enemyDef(es.game.content, e.enemy);
-  const cycle = pattern.then.kind === "cycle" ? pattern.then.order : [];
-  const round = [...pattern.opener, ...cycle].slice(e.cursor.taken);
-  const from = Math.max(0, e.cursor.taken - pattern.opener.length);
-  const ahead = [...round, ...cycle.map((_, i) => cycle[(from + i) % cycle.length]!)].map((id) => actionDef(pattern, id, es.run.difficulty));
-  return ahead.find((a) => a.name === shown.name) ?? shown;
+  const order = [...pattern.opener, ...(pattern.then.kind === "cycle" ? pattern.then.order : [])].map((id) => actionDef(pattern, id, es.run.difficulty));
+  const steps = order.filter((a, i) => a.name === shown.name && order.findIndex((b) => b.id === a.id) === i);
+  return steps[steps.findIndex((a) => a.id === shown.id) + 1] ?? shown;
 }
 
 /** What a hit of so many from him comes to, with what stands on him (a Bailiff's Dues). */
@@ -55,8 +51,8 @@ export function wouldHit(es: EncSim, uid: EnemyUid): number | null {
   return n === null ? null : comesTo(es, e, n);
 }
 
-/** The foes whose shown hit will be harder the next time with nothing done about it: what each hit of it will be then, and whether it is every turn. `next`: what the Receiver hits for in her next turn if she rides on now. */
-export function growing(es: EncSim, next: Blow | undefined): LineView["grows"] {
+/** The foes whose shown hit will be harder the next time with nothing done about it: what each hit of it will be then, and whether it is every turn. `next`: what the Receiver hits for in her next turn if she rides on now; `again`: those who make the move they show in that turn again. */
+export function growing(es: EncSim, next: Blow | undefined, again: readonly number[] = []): LineView["grows"] {
   const kit = { factors: hitFactors(es.game.content.tuning), table: statusTableOf(es.game) };
   return es.enc.enemies.flatMap((e) => {
     if (e.hp <= 0 || e.intent === null || e.intent.hesitate || intentHidden(es, e.uid)) return [];
@@ -72,10 +68,10 @@ export function growing(es: EncSim, next: Blow | undefined): LineView["grows"] {
     if (dues !== null && waitsFor(es, e) > 0) return [];
     if (next !== undefined && atHer(es)?.uid === e.uid) {
       const shows = blowOf(es, e);
-      return shows !== null && next.n * next.times > shows.n * shows.times ? [{ uid: e.uid as number, to: next.n, times: next.times, every: true }] : [];
+      return shows !== null && next.n * next.times > shows.n * shows.times ? [{ uid: e.uid as number, to: next.n, times: next.times, every: true, soon: true }] : [];
     }
     const later = dues === null ? now : { ...now, [DUES]: Math.max(0, dues.hit - base) };
     const to = deals(dues === null ? (hitOf(nextOf(es, e, shown)) ?? base) : base, later);
-    return to > deals(base, now) ? [{ uid: e.uid as number, to, every: dues?.every ?? false }] : [];
+    return to > deals(base, now) ? [{ uid: e.uid as number, to, every: dues?.every ?? false, soon: dues?.every === true || again.includes(e.uid) }] : [];
   });
 }

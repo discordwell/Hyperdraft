@@ -13,8 +13,10 @@
 // One line more (the owner's rule, with 602 of 2026-12-24): the open ground is everywhere else and never wins over a place.
 // In this order, as the page shows it before the hand lets go and as the drop does it: the place its middle is on; with its
 // middle on none, the one that takes it under the pointer itself; only then the open ground (`TABLE`, by its name in every
-// game). Regression (2026-12-24): a card gripped near its corner was let go with the mouse on a lit carriage and its middle over
-// the ground, and was played on the ground, in 5 of 14 drags.
+// game). In the shared hand (hand/plays.ts `spotUnder`) the pointer has the slip past a place's edge that the middle has, and
+// with the pointer on a full place the card goes home, not to the ground beside it: the full one says why.
+// Regression (2026-12-24): a card gripped near its corner was let go with the mouse on a lit carriage and its middle over the
+// ground, and was played on the ground, in 5 of 14 drags.
 //
 // Positions are in design pixels: the design box is scaled to the window, so a pointer's client position is divided
 // back by the box's scale.

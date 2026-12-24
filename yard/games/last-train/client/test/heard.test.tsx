@@ -28,7 +28,7 @@ import type { LtEvent, LtObs, LtState, Shape } from "../shape.tsx";
 
 type Sounded = Extract<Beat, { readonly beat: "sound" }>;
 const heard = (beats: readonly Beat[]): readonly Sounded[] => beats.filter((b): b is Sounded => b.beat === "sound");
-const NOWHERE = { view: null, before: null, obs: null } as never;
+const NOWHERE = { view: { boarders: {} }, before: null, obs: null } as never;
 
 describe("what plays under a page", () => {
   it("keeps the picture's time: a joint under the wheels is a joint of the rail, at her cruise, at a run and at a Highball's height", () => {

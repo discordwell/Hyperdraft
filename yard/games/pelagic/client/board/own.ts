@@ -44,7 +44,7 @@ export type Own = {
   readonly turns: boolean;
   /** The health at which it does, where that is what turns it; null once it has. */
   readonly at: number | null;
-  /** For how many rounds it does not count, for a card of hers that crossed it out; 0 while it counts. */
+  /** For how many rounds it does not count, for a card of hers that crossed it out, or that would from where it is held; 0 while it counts. */
   readonly hushed: number;
 };
 /** A boss's rule in one line: pointing at it, or a tap, says all of it. */
@@ -104,7 +104,7 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   const holds = own.inside.map((key) => figureOf("follower", key));
   const adds = (out?.told ?? []).flatMap((t) => (t.ev === FALL_EV.swallowed && t.was !== undefined ? [figureOf("follower", t.was.key)] : []));
   const turned = own.turned !== null;
-  const says = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, grown: own.grown, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null, at: own.at, hushed: own.hushed, jet: null, inside: { now: own.inside.length, then: end?.inside.length ?? own.inside.length }, owes: own.owes, ahead: own.ahead };
+  const says = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, grown: own.grown, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null, at: own.at, hushed: (key?.fall.hunter?.own ?? own).hushed, jet: null, inside: { now: own.inside.length, then: end?.inside.length ?? own.inside.length }, owes: own.owes, ahead: own.ahead };
   // What hangs on her orders as she gives them is worn at once, as the strikes it shows are told at once: the food left for
   // it to smell when it strikes, the arms that come down on whoever she sends, the teeth that stand for them (the owner, 2026-12-21: "I want to make the
   // mechanic something that a human will infer, without text, simply from how the visual elements work").

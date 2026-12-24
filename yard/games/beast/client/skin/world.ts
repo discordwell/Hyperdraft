@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import { paintedTexture } from "../../../../packages/shell/src/cinema/painted-texture.ts";
-import { PLACES, ROOM_INKS, brush, placeInks, randomSource, roomNamed, type Inks } from "./brush.ts";
+import { PLACES, ROOM_INKS, brush, litBy, placeInks, randomSource, roomNamed, type Inks } from "./brush.ts";
 import { containment } from "./containment.ts";
 import { afraid, failing } from "./fear.ts";
 import { CONTAINMENT } from "./drawn-room.ts";
 import { makeRoom, standingWall, vertex } from "./room.ts";
 import { ROOMS } from "./rooms/index.ts";
+import { steelBehind } from "./steel-behind.ts";
 import { PASSER, lampAt, openingOf, passerAt, passerPath, type OnWall } from "./lives.ts";
 
 /**
@@ -355,7 +356,18 @@ const shafts = `
     #include <colorspace_fragment>
   }`;
 
-export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group; animate(time: number, mood?: Readonly<Record<string, number>>, scenery?: Readonly<Record<string, string | number>>): void } {
+type World = { root: THREE.Group; animate(time: number, mood?: Readonly<Record<string, number>>, scenery?: Readonly<Record<string, string | number>>): void };
+
+/** A fight's place, with the open cage's bars that stand behind whoever is in it. */
+export function makeWorld(backdrop: string, title: boolean): World {
+  const place = placeAt(backdrop, title);
+  if (title) return place;
+  const steel = steelBehind(litBy(backdrop)["--lamp" as keyof ReturnType<typeof litBy>] as string);
+  place.root.add(steel.mesh);
+  return { root: place.root, animate(time, mood, scenery) { place.animate(time, mood, scenery); steel.stands(); } };
+}
+
+function placeAt(backdrop: string, title: boolean): World {
   if (backdrop === CONTAINMENT) return containment(wallTexture);
   const room = roomNamed(backdrop);
   if (room !== null) {

@@ -8,7 +8,7 @@ import { COMES, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, 
 import type { BossSeen } from "../plan.ts";
 import { DARKER, GROUND, INK as I } from "../skin.tsx";
 import { Boss, at, both, burst, clamp, corner, fall, flights, goes, laid, onWay, out, part, put, sprite, still, turned, type Body, type Coming, type Doing, type Hall, type Laid, type Stands, type Thrown } from "./boss.ts";
-import { modelOf, plain } from "./cast.ts";
+import { modelOf, plain, tallOf } from "./cast.ts";
 import { STAFF, STILL, type Blow } from "./foes.ts";
 import { BAY, hallWall, posts as onlyPosts, type Lamps } from "./land.ts";
 import { poseAt, type Motion } from "./motions.ts";
@@ -36,8 +36,15 @@ const ENTERS = 460;
 const MINER = .79;
 
 /** His fall from its start (ms): the staff leaves his hand, the slabs give way, his knee is on the floor, his crown comes off and lies still, and the lamps come on. */
-const FALL = { dark: [0, 480], staff: [110, 640], slabs: [240, 860], knee: 1080, crown: [1120, 2020], lamps: [1240, 2080], bright: [2080, 2450], all: 2600 } as const;
+export const FALL = { dark: [0, 480], staff: [110, 640], slabs: [240, 860], knee: 1080, crown: [1120, 2020], lamps: [1240, 2080], bright: [2080, 2450], all: 2600 } as const;
+/** His staff springs up once from the floor and lies, so long after it struck it; and his crown meets the floor after so much of its way, again, and lies still: when that is. */
+export const STAFF_SPRINGS = 170;
+const CROWN = [.28, .5] as const;
+export const CROWN_LANDS: readonly number[] = [...CROWN, 1].map(u => Math.round(FALL.crown[0]+(FALL.crown[1]-FALL.crown[0])*u));
 const KNEEL: Motion<Blow> = { keys: [[0,STILL],[.035,{tilt:18,nod:20,arm:46,reach:2,stride:-14},out],[.11,{tilt:3,nod:2,arm:30,stride:8}],[.17,{tilt:9,nod:8,low:1}],[.24,{tilt:-3,nod:-4,low:0}],[.31,{tilt:4,nod:0,low:1,stride:4}],[.415,{low:8,tilt:-17,nod:-18,stride:46,arm:18,reach:-1},fall],[.45,{low:7,tilt:-13}],[.6,{nod:-30,tilt:-18}],[1,{nod:-30,tilt:-18,low:7,stride:46,arm:18}]] };
+
+/** How many of his own cells he stands. */
+const CELLS = () => tallOf("enemy/delve_stowe");
 
 const stood = (m: Model, k = 1) => { const s = m.stand(false, k); return { r: s.raster, x: s.x, up: s.y }; };
 
@@ -54,14 +61,14 @@ const slabs = cached(24, key => {
   return stood(m);
 });
 /** His crown and his staff by themselves, each about its own middle, turned by so many degrees. */
-const thing = (what: string, degrees: number): Model => turned(degrees, b => what === "crown" ? b.joint(-8,-4,-6, () => crown(b)) : b.joint(-1,-8,0, () => tool(b, "royal")));
+const thing = (what: string, degrees: number): Model => turned(degrees, b => what === "crown" ? b.joint(-8.5,-9,-6, () => crown(b)) : b.joint(-1,-11,0, () => tool(b, "royal")));
 const loose = cached(40, key => {
   const [what, degrees, k] = key.split(":");
   return sprite(thing(what!, Number(degrees)), Number(k));
 });
 /** As his fall leaves him, for the pictures of a run (cut.ts), `k` cells to one of his own: on one knee and bareheaded, his staff on the floor before him and his crown by his knee. */
 export const kneeling = cached(4, key => {
-  const k = Number(key), art = "enemy/delve_stowe", foot = corner(art, k), h = 50*k;
+  const k = Number(key), art = "enemy/delve_stowe", foot = corner(art, k), h = tallOf(art)*k;
   const beside = (what: string, x: number, up: number): Laid => ({ ...thing(what, what === "crown" ? 90 : -90).stand(false, k), u: Math.round(x*h), v: Math.round(up*h) });
   return laid([{ ...modelOf(`${art}+bare`, "empty", poseAt(KNEEL, 1, 0, STILL)).stand(false, k), u: foot.x, v: foot.up }, beside("staff", .16, .02), beside("crown", -.46, .11)]).raster;
 });
@@ -252,7 +259,7 @@ export class King extends Boss {
   private floor(v: View, x: number, y: number, height: number, n: number, moves: boolean) {
     const most = Math.ceil(n-1e-6), high = this.slab(height, v.unit), foot = y;
     if (most > 0) {
-      const s = slabs(`${most}:${high.toFixed(2)}:${(height*this.body/v.unit/50).toFixed(2)}`), under = Math.round((most-n)*high), seen = buried(s.r, under);
+      const s = slabs(`${most}:${high.toFixed(2)}:${(height*this.body/v.unit/CELLS()).toFixed(2)}`), under = Math.round((most-n)*high), seen = buried(s.r, under);
       v.stamp(surface(seen, this.dims(v.t) > 0 ? `eyes-${this.dims(v.t)}` : 0), (Math.round(x/v.unit)-s.x)*v.unit, (Math.round(foot/v.unit)-(s.r.h-s.up)+under)*v.unit, seen.w*v.unit, seen.h*v.unit);
     }
     if (moves) for (let i = 0; i < 18; i++) {
@@ -290,7 +297,7 @@ export class King extends Boss {
   override before(v: View, _home: number, y: number, height: number) {
     this.bursts(v, y, height);
     if (this.waves.every(w => v.t >= w.t1+2*TOSSED)) this.waves = [];
-    const k = (height*this.body/v.unit/50).toFixed(2), foot = y+height*.05;
+    const k = (height*this.body/v.unit/CELLS()).toFixed(2), foot = y+height*.05;
     this.waves.forEach((w, n) => {
       const many = Math.max(w.only ? 2 : 6, Math.round(Math.abs(w.from-w.to)/(height*.13)));
       for (let i = 0; i <= many; i++) for (const row of [0, 1]) {
@@ -310,7 +317,7 @@ export class King extends Boss {
     if (s <= 0 || s >= 1) return;
     burst(v, clamp(s*1.5), 11, Math.round(34*high), x, foot, height*.16, height*.62*high, [I.flame, I.amber, I.lamp]);
     burst(v, s, 12, Math.round(30*high), x, foot, height*.3, height*.42*high, [GROUND.hall.top, GROUND.hall.lip, I.stone, GROUND.hall.course]);
-    const k = (height*this.body/v.unit/50).toFixed(2), img = paver(`${GROUND.hall.top}:${k}`);
+    const k = (height*this.body/v.unit/CELLS()).toFixed(2), img = paver(`${GROUND.hall.top}:${k}`);
     for (let i = 0; i < Math.round(6*high); i++) put(v, img, x+(chance(13, i)-.5)*height*.34*(.4+s), foot-height*(.3+.42*chance(14, i))*high*4*s*(1-s));
   }
   /** How far through its toss a slab at `x` is as the blow goes under it (0 to 1). */
@@ -341,7 +348,7 @@ export class King extends Boss {
   override fallen(v: View, stands: Stands, front: boolean) {
     const f = this.fell;
     if (f === null || !front) return;
-    const e = v.t-f.t0, high = this.slab(f.height, v.unit)*v.unit, k = Math.round(f.height*this.body/v.unit)/50, foot = f.y, steps = this.dims(v.t);
+    const e = v.t-f.t0, high = this.slab(f.height, v.unit)*v.unit, k = Math.round(f.height*this.body/v.unit)/CELLS(), foot = f.y, steps = this.dims(v.t);
     // One slab after another gives way under him.
     const gone = part(e, ...FALL.slabs)*this.stood, left = this.stood-Math.floor(gone)-fall(gone%1), off = e >= FALL.crown[0], held = e < FALL.staff[0];
     this.floor(v, f.x, f.y, f.height, left, gone > 0 && left > 0);
@@ -349,15 +356,15 @@ export class King extends Boss {
     const show = (what: string, degrees: number, x: number, y: number) => put(v, loose(`${what}:${((Math.round(degrees/15)*15)%360+360)%360}:${k}`), x, y);
     const h = f.height;
     if (!held) {
-      const u = part(e, ...FALL.staff), bounce = part(e, FALL.staff[1], FALL.staff[1]+170);
+      const u = part(e, ...FALL.staff), bounce = part(e, FALL.staff[1], FALL.staff[1]+STAFF_SPRINGS);
       show("staff", 10*Math.sin(Math.PI*bounce)-90*fall(u), f.x+h*(.2+.32*u), foot-h*(.34*(1-fall(u))+.03+.03*Math.sin(Math.PI*bounce)));
     }
     if (off) {
       // Off his bowed head, down, up a little, and it rolls and lies on its side.
-      const u = part(e, ...FALL.crown), drop = fall(part(u, 0, .28)), hop = Math.sin(Math.PI*part(u, .28, .5)), rolls = out(part(u, .28, 1));
+      const u = part(e, ...FALL.crown), drop = fall(part(u, 0, CROWN[0])), hop = Math.sin(Math.PI*part(u, ...CROWN)), rolls = out(part(u, CROWN[0], 1));
       show("crown", 90*drop+360*rolls, f.x-h*(.2+.14*drop+.3*rolls), foot-h*(.56*(1-drop)+.1*hop+.06));
     }
-    for (const [t0, many, wide] of [[FALL.knee, 22, .55], [FALL.crown[0]+(FALL.crown[1]-FALL.crown[0])*.28, 6, .1]] as const) {
+    for (const [t0, many, wide] of [[FALL.knee, 22, .55], [CROWN_LANDS[0]!, 6, .1]] as const) {
       const s = part(e, t0, t0+340);
       if (s > 0 && s < 1) for (let i = 0; i < many; i++) chip(v, i%3 ? GROUND.hall.lip : I.stone, [f.x-(many === 6 ? h*.34 : 0)+(chance(i, 1)-.5)*h*wide*(1+s), foot-h*(.04+.14*chance(i, 2))*4*s*(1-s)], 1+Math.round(chance(i, 3)), 1);
     }
