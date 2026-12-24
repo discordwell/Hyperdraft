@@ -1623,7 +1623,8 @@ export function Fight(props: Props) {
         const rows = phone === null ? [...told, ...unseenRows(line.folded, wordsIn(`${rule?.tip.title ?? ""} ${foeSaid(called, ...asks).line} ${told.map((x) => `${x.title} ${x.line}`).join(" ")}`))] : [...told, ...(waits === undefined ? [] : [{ glyph: "health", n: waits.hp, ...waitsHere(waits) }]), ...chipsListed(null, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
         const own = course?.foes.find((x) => x.uid === uid), gold = goldShown(m, own);
         const cut = cutOf(own, plate.maxHp, waits?.low!.hp);
-        const u = plateScale(f.plate.w, plate.maxHp, plate.maxHp, phone === null ? READ : 0);
+        // On a phone no larger than hers: a lone foe's row was, and its foot stood under the sign of its rule (2026-12-24).
+        const u = Math.min(phone === null ? 1 : PHONE.u, plateScale(f.plate.w, plate.maxHp, plate.maxHp, phone === null ? READ : 0));
         const drawn = <Plate plate={{ ...moving(plate, u), statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear u={u} {...(phone === null ? {} : plateLists(rows))} style={phone === null ? plateStyle : { ...plateStyle, ...shieldRoom(plate.block, u) }} />;
         return (
           <FoeParts key={uid} figure={fig} plate={f.plate}>
