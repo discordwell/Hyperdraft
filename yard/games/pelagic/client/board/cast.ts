@@ -18,7 +18,7 @@ import { limbLine } from "./limbs.ts";
 import { discard, glass, isWhole, learn, learnt, putBy, sized, widen } from "./glass.ts";
 import type { Fore, Measure, Pt, Step } from "./measure.ts";
 import { FORE, SHUT, lerp } from "./measure.ts";
-import { WATER } from "./skin-paint.ts";
+import { WATER, armOf, tentacle } from "./skin-paint.ts";
 
 /** One animal as it is drawn now: `h` its height in the stage's units, `f` which way it faces (1 right, -1 left), `roll` how far over it has rolled on its own length (1: belly up), `light` 0 to 1, `pale` 0 to 1; `glass` how clear it has gone, 0 to 1, and `dark` how dark it is inside that; `shape` how much of it is only its shape against the water, 0 to 1. */
 export type Figure = { readonly id: string; readonly art: string; readonly x: number; readonly y: number; readonly h: number; readonly rot: number; readonly f: number; readonly roll: number; readonly motion: Motion; readonly light: number; readonly pale: number; readonly glass?: number; readonly dark?: number; readonly shape?: number } & Shown;
@@ -576,6 +576,8 @@ export function castFlat(canvas: HTMLCanvasElement, act: Act): Cast {
         if (x.pale > 0.05) drawFlat(g, x, act, 0.6 * x.pale, WATER.pale);
         if ((x.shape ?? 0) > 0.05) drawFlat(g, x, act, x.shape!, WATER.shape);
         if (x.light < 0.95) drawFlat(g, x, act, (1 - x.light) * 0.8, WATER.shaded);
+        // No rig here to put out an arm of its own: the painted one goes down the same line.
+        if (x.limb !== undefined && x.limb !== null) tentacle(g, limbLine([{ x: x.x + x.f * x.h * 0.1, y: x.y, z: 0 }, { x: x.x + x.f * x.h * 0.3, y: x.y + x.h * 0.2, z: 0 }], x.limb), 0.9 * x.limb.wide, 0.4 * x.limb.wide, armOf(x.art), 1, 0, false, 0.3 * x.limb.wide);
       }
     },
     destroy() {},

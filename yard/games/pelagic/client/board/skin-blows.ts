@@ -6,10 +6,10 @@ import { p as C } from "../../skin/palette.ts";
 import type { Contact, Mark, Strikes } from "./blows.ts";
 import type { Dot } from "./cast.ts";
 import type { Pt } from "./measure.ts";
-import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
+import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Scene } from "./scene.ts";
 import type { G } from "./skin-paint.ts";
-import { DOOM, LOSS, WATER, armOf, late, tentacle } from "./skin-paint.ts";
+import { DOOM, LOSS, WATER, late } from "./skin-paint.ts";
 
 /** A die of its own for each place in a drawing: the same drawing each time it is asked. */
 const dice = (seed: number, i: number): number => {

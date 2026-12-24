@@ -204,5 +204,4 @@ export const nearWay = (way: Way, p: Pt): number => way.pts.reduce((best, q) => 
 /** What an animal strikes with, facing left, from its middle and in its own heights: its foremost point as it strikes, and the end of its tail. */
 export type Fore = { readonly at: Pt; readonly tail: Pt; /** Its foremost once its jaws have shut (`SHUT`). */ readonly shut: Pt };
 export const FORE: Fore = { at: { x: -0.8, y: 0 }, tail: { x: 0.8, y: 0 }, shut: { x: -0.8, y: 0 } };
-/** How much of its strike an animal's drawing still has as its jaws have shut. */
-export const SHUT = 0.2;
+export { SHUT } from "../../skin/jaws.ts";

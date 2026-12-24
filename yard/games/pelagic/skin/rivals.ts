@@ -1,6 +1,7 @@
 import { p } from './palette.ts'
 import { eye } from './sculpt.ts'
 import type { Rig } from './poses.ts'
+import { gapes } from './jaws.ts'
 import { blunt, straight, strikesWith } from './reach.ts'
 import type { Knot, V } from './sculpt.ts'
 
@@ -75,7 +76,7 @@ export function fangtooth({ body, moves }: Rig) {
   // Its mouth opens wider for each it sees before it.
   moves.push(({ t, strike, recoil, leave, n = 0 }) => {
     tail.rotation.y = .49*sin(t*3)+strike*.51
-    chin.rotation.z = -.06*sin(t*2)-.35*strike+.28*recoil-.055*min(7, max(0, n))*(1-.5*strike)
+    chin.rotation.z = .2-gapes(strike,.2+.06*sin(t*2)+.055*min(7, max(0, n)),.52)+.28*recoil
     body.rotation.z += .18+.85*leave
     body.position.x -= 61*leave
   })

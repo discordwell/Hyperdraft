@@ -3,6 +3,7 @@ import type { Rig } from './poses.ts'
 import { eye, type XY, type Joint } from './sculpt.ts'
 import { p } from './palette.ts'
 import { flesh, limber, maw, plump, soft } from './pool/hunters_blue.ts'
+import { gapes } from './jaws.ts'
 import { blunt, straight, strikesWith } from './reach.ts'
 
 const { sin, cos, PI, min } = Math
@@ -51,7 +52,7 @@ export function shark({ body, moves }: Rig, lantern = false) {
   head.tube(dark,[[34,1.4,4.4,.2],[32,.2,5.6,.9],[29,.8,6.4,.2]],0,undefined,2)
   const throat = maw(head,-4,-4,18,8,p.wine,'#3c2242')
   moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
-    const live = 1-sink, swim = t*2.7, bites = smoothstep(strike,.2,.8)
+    const live = 1-sink, swim = t*2.7, bites = gapes(strike,0,1)
     // Back bent before it goes in; open and stretched on its way; and what it has shut on it shakes.
     const shake = strike*(1-bites)*live*sin(t*26)*1.6
     if (lantern) body.scale.x *= .8
@@ -117,7 +118,7 @@ export function lancet({ body, moves }: Rig) {
     })
     body.rotation.z += .16*strike+.56*leave
     sail.scale.y = 1+.04*breath-.43*recoil-.8*leave
-    jaw.rotation.z = -.22-.03*breath-.44*strike
+    jaw.rotation.z = -gapes(strike,.22+.03*breath,.86)
     tail.rotation.y = .37*sin(t*3.1)+recoil
     body.position.x -= 66*leave
   })

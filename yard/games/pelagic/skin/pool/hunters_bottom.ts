@@ -4,6 +4,7 @@ import * as T from 'three'
 import { p } from '../palette.ts'
 import type { Motion, Rig } from '../poses.ts'
 import { eye, type Joint, type Knot, type V, type XY } from '../sculpt.ts'
+import { gapes } from '../jaws.ts'
 import { straight, strikesWith } from '../reach.ts'
 import type { Made } from './make.ts'
 
@@ -220,7 +221,7 @@ function rattails({ body, moves }: Rig) {
       lie.through(track(long, 26, [px, py, z], u => lerp(a + PI, end, ease(u, .04, .5)) + beat(u) * u, u => z > 0 ? -.2 * (1 - u) : 0))
       head.position.set(px, py, z)
       head.rotation.z = a + .14 * first
-      jaw.rotation.z = -.16 - .12 * max(0, nudge) - .2 * coil - .86 * first - .4 * recoil - .5 * sink
+      jaw.rotation.z = -gapes(first, .16 + .12 * max(0, nudge), 1.02) - .2 * coil - .4 * recoil - .5 * sink
     }
     body.rotation.set(.06, -.12, .01 * breath + .05 * recoil)
     body.scale.set(1, 1, 1)
@@ -281,7 +282,7 @@ function mudLizardfish({ body, moves }: Rig) {
     fish.rotation.set(2.7 * ease(sink, 0, .8), .08 * swims, .03 + .04 * strike + .1 * recoil + .1 * sink + .04 * swims)
     bed.visible = lumps.visible = out < .5
     head.rotation.z = .2 - .12 * coil + .16 * strike + .34 * recoil
-    jaw.rotation.z = -.05 - .02 * coil - .74 * strike - .5 * recoil - .3 * sink
+    jaw.rotation.z = -gapes(strike, .05, .79) - .02 * coil - .5 * recoil - .3 * sink
     bed.scale.set(1 + .05 * recoil, 1 - .62 * max(recoil, sink) + .04 * coil - .1 * strike, 1)
     lumps.position.set(-20 * recoil + 6 * strike, floor - 3 * recoil, 0)
     lumps.scale.set(1 + .2 * recoil, 1 - .56 * max(recoil, sink) + .05 * coil - .1 * strike, 1)
@@ -574,7 +575,7 @@ function goosebeak({ body, moves }: Rig) {
     head.position.set(...neck)
     head.rotation.z = swing * 1.12 + .42 * strike + .02 * slow
     head.scale.setScalar(1 + .06 * strike)
-    jaw.rotation.z = -.05 - .02 * breath - 1.08 * strike - .16 * coil - .34 * recoil - .2 * sink
+    jaw.rotation.z = -gapes(strike, .05 + .02 * breath, 1.13) - .16 * coil - .34 * recoil - .2 * sink
     const [fx, fy] = lie.at(24, -23)
     flipper.position.set(fx, fy, 34)
     flipper.rotation.z = swing * .6 + .08 * slow - .5 * strike + .3 * coil + .4 * recoil
