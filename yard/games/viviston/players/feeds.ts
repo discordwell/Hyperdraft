@@ -21,7 +21,7 @@ export const FEEDS: Readonly<Record<string, readonly [string, string, string, st
   somebodysAnchor: ["greenThumb", "mother", "hatStand", "goodBoots"],
   stillTicking: ["greenThumb", "hatStand", "neverLetGo", "fatLip"],
   // Many hands, and letting go.
-  bootScraper: ["coatHooks", "holdStill", "hug", "halfABridge"],
+  bootScraper: ["everybodyPull", "coldHands", "hatStand", "greatArm"],
   coldHands: ["goodRiddance", "sorryGun", "ticklishBit", "whip"],
   goodBoots: ["ticklishBit", "sling", "itchyPalm", "goodRiddance"],
   looseOne: ["oneWithButtons", "pinkie", "milkTeeth", "goodSilver"],
