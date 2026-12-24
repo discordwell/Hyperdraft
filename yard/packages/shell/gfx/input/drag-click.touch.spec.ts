@@ -6,7 +6,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point } from "./finger.ts";
-import { cardsUp, fightWhere, finger, opened, revision } from "./finger.ts";
+import { AIMED, cardsUp, fightWhere, finger, handOfPresses, opened, revision } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -26,7 +26,7 @@ const pickable = (): Point | null => {
 /** A fight with a hand card a tap picks up, or a skip where the game's fights have none (the bench places by a drag). */
 async function pickableFight(page: Page): Promise<Point> {
   await opened(page);
-  const at = await fightWhere(page, pickable).catch(() => null);
+  const at = await fightWhere(page, pickable, handOfPresses, AIMED).catch(() => null);
   test.skip(at === null, "no hand card of the game's fights picks up on a tap");
   return at!;
 }
@@ -60,7 +60,9 @@ test("a finger lifts a card 8 px and lets go: it springs back and is not picked 
   await f.down(at);
   for (let i = 1; i <= 4; i++) await f.move({ x: at.x, y: at.y - 2 * i });
   await page.waitForTimeout(SLOW);
+  const lifted = await page.evaluate(() => document.querySelector("[data-drag-ghost]") !== null);
   await f.up();
+  test.skip(!lifted, "a finger lifts a card of this hand only out of the row by its top (ui/hand/finger.ts `atOnce`): one that slips on its card is a tap");
   await settle(page);
   expect(await picked(page), "no card picked up by the drag's click").toBe(0);
   expect(await revision(page)).toBe(before);

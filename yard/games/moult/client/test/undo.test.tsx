@@ -20,7 +20,7 @@ function undoable(state: GameState, does: string): boolean {
   const key = engine.legal(engine.observe(state)).find((l) => l.key.startsWith(does))?.key;
   const r = key === undefined ? null : engine.step(state, key);
   if (r === null || !r.ok) throw new Error(`no ${does}`);
-  return engine.undoable(r.action, r.log);
+  return engine.undoable(r.action, r.log, state);
 }
 
 describe("undo", () => {
