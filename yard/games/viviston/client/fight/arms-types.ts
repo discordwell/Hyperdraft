@@ -76,6 +76,7 @@ export type Reach = {
   readonly fist?: boolean;
   /** It lets go as this turn ends: half open already. */
   readonly loose?: boolean;
+  /** Open, and its fingertips are burnt (asked for so, 2026-12-24). */ readonly burnt?: boolean;
   /** One of many on the same ship: it may leave her close under it. */
   readonly crowd?: boolean;
   /** How much a hand at rest leans on from straight down, 0 to 1. One with a part hangs the steeper, the closer they stand beside one another. */

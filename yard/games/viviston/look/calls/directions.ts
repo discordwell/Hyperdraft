@@ -18,7 +18,7 @@ const high = (x: number, y: number, w: number) => (box: DesignBox) => ({ ...lies
 export const directions: Call = {
   pictures: () => ['rook', 'fire-blue'],
   desk: { mid: [1030, 646], unit: 1, her: high(0.63, 0.29, 0.62), words: 500, answers: { tow: { at: [96, 268, 380], thing: [680, 520, 620, 80, 0] }, swap: { at: [96, 398, 380], thing: [610, 740, 160, 90, 0] }, one: { at: [1404, 700, 250], thing: [1330, 600, 170, 90, 0] } } },
-  phone: { mid: [500, 268], unit: 0.36, her: high(0.63, 0.29, 0.56), words: 292, answers: { tow: { at: [16, 122, 200], thing: [380, 216, 230, 40, 0] }, swap: { at: [16, 190, 200], thing: [340, 298, 66, 40, 0] }, one: { at: [704, 252, 136], thing: [608, 246, 58, 46, 0] } } },
+  phone: { mid: [500, 268], unit: 0.36, her: high(0.63, 0.29, 0.56), words: 292, answers: { tow: { at: [16, 127, 200], thing: [380, 216, 230, 40, 0] }, swap: { at: [16, 190, 200], thing: [340, 298, 66, 40, 0] }, one: { at: [704, 252, 136], thing: [608, 246, 58, 46, 0] } } },
   at({ mid, unit, now, of }, t, moved) {
     const covers = moved?.id === 'tow' ? soft(0, 520, moved.done) : 0, taken = moved?.id === 'one' ? moved : null, ahead = Math.max(covers, moved?.id === 'tow' ? 0.6 * moved.came : 0);
     // They come after her one by one, and stop short of one another.

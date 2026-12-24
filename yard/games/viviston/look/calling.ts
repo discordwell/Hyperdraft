@@ -48,21 +48,21 @@ export class Calling {
   private readonly near = new Map<string, number>();
   /** Which arm does what the call tells of. */ private works: number[] = [];
   private frame = 0; private last = 0; private from = -1; private many = 5; private mid = 0; private long = 0; private dots = 1;
-  private room: Pick<Room, 'mid' | 'side' | 'unit' | 'box'> | null = null;
+  private room: Pick<Room, 'mid' | 'side' | 'unit' | 'box' | 'piece'> | null = null;
   private pointed: string | null = null; private carried: Carried | null = null; /** Where each palm was last, and since when an arm has been doing what it does, and from where it came to that. */ private readonly palms = new Map<number, Spot>(); private readonly turns = new Map<number, { readonly does: 'works' | 'has' | 'lies'; readonly since: number; readonly from: Spot }>();
   private moment: Moment | null = null;
   private readonly host: HTMLElement; private readonly call: Call; private readonly how: How;
-  constructor(host: HTMLElement, make: (host: HTMLElement) => Arms, call: Call, box: string, how: How) {
+  constructor(host: HTMLElement, make: (host: HTMLElement) => Arms, call: Call, { box, piece }: Pick<Room, 'box' | 'piece'>, how: How) {
     this.host = host; this.call = call; this.how = how; host.append(this.canvas); under().hold.append(this.back); this.arms = make(host);
-    for (const name of new Set([...call.pictures(box), ...[0, 1, 2, 3, 4, 5].map((n) => `box-${n}`)])) void picture(name).then((im) => { this.art.set(name, im); this.came.set(name, performance.now()); }, (e: unknown) => console.warn('a picture of this event did not come', e));
+    for (const name of new Set([...call.pictures(box.picture, piece), ...[0, 1, 2, 3, 4, 5].map((n) => `box-${n}`)])) void picture(name).then((im) => { this.art.set(name, im); this.came.set(name, performance.now()); }, (e: unknown) => console.warn('a picture of this event did not come', e));
     if (call.wound !== undefined) bear({ wounds: { [call.wound[0]]: call.wound[1] } });
     this.draw = this.draw.bind(this); this.frame = requestAnimationFrame(this.draw);
   }
   /** `box`: the page the scene is laid for, as it lies in the window, and where she lies on that. */
-  lies(arms: number, { scale: k, offset }: DesignBox, stand: Stand, { mid, side = mid, unit }: Lay, about: Room['box']): void {
+  lies(arms: number, { scale: k, offset }: DesignBox, stand: Stand, { mid, side = mid, unit }: Lay, about: Pick<Room, 'box' | 'piece'>): void {
     const on = ([x, y]: readonly [number, number]): Spot => ({ x: x * k + offset.x, y: y * k + offset.y });
     this.many = Math.min(SEEN, Math.max(1, arms)); this.long = stand.w * k; this.mid = stand.x * k + offset.x; this.works = [];
-    this.room = { mid: on(mid), side: on(side), unit: unit * k, box: about };
+    this.room = { mid: on(mid), side: on(side), unit: unit * k, ...about };
     this.dots = Math.min(2, devicePixelRatio); for (const c of [this.canvas, this.back]) { c.width = Math.round(innerWidth * this.dots); c.height = Math.round(innerHeight * this.dots); } this.arms.size(innerWidth, innerHeight, devicePixelRatio);
   }
   dispose(): void {
@@ -138,7 +138,7 @@ export class Calling {
     const ship = her(), { room, call, how, g, dots } = this; if (ship === null || room === null || this.long === 0) return;
     // She and her hands stand there as soon as she does, and nothing else is waited for: who has come begins when all its pictures are here, or after a while with those that are, and each of the others comes in when it is (asked for so, 2026-12-24).
     if (ship.coming()) return; if (this.stood < 0) this.stood = t;
-    if (this.from < 0 && (t - this.stood > MS.waits || call.pictures(room.box.picture).every((n) => this.art.has(n)))) { this.from = t; if (call.wound !== undefined) bear({ wounds: { [call.wound[0]]: call.wound[1] } }); how.begins(); }
+    if (this.from < 0 && (t - this.stood > MS.waits || call.pictures(room.box.picture, room.piece).every((n) => this.art.has(n)))) { this.from = t; if (call.wound !== undefined) bear({ wounds: { [call.wound[0]]: call.wound[1] } }); how.begins(); }
     const k = Math.max(0.01, how.pace()), now = performance.now(), dt = Math.min(100, t - this.last); this.last = t;
     const had = this.carried, moved = had === null ? null : this.carries(had, now, dt, k), carried = this.carried, time = how.calm || how.told ? 1e9 : this.from < 0 ? 0 : (t - this.from) / k;
     const moment = (this.moment = call.at({ ...room, now: how.calm ? 0 : t / 1000, of: placeOf }, time, moved)), busy = carried !== null;
