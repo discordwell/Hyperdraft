@@ -81,10 +81,10 @@ describe("SCP-2006", () => {
       const frights = now.filter((a) => FRIGHTENS.has(words[a.op]!));
       // A card that hits more than once says one hit's number, and each hit gives it, unless each says its own.
       const times = again >= 0 && frights.every((a) => a.op < again) ? words.filter((w) => w === "aimAgain").length + 1 : 1;
-      // Its Loud where the number said is not the one printed.
+      // Its Loud where the number said is not the one printed; a noise may land more than once (Make Some Noise!).
       const loud = words.indexOf("loud"), printed = loud < 0 ? 0 : (effect[loud] as { readonly n: number }).n;
-      const said = frights.reduce((n, a) => n + a.n * times, 0) + (now.find((a) => a.op === loud)?.n ?? printed);
-      if (got !== said) off.push(`${k}${tier > 0 ? "+" : ""} gives ${got} and says ${JSON.stringify(now)}`);
+      const said = frights.reduce((n, a) => n + a.n * times, 0), noise = now.find((a) => a.op === loud)?.n ?? printed;
+      if (noise > 0 ? got <= said || (got - said) % noise !== 0 : got !== said) off.push(`${k}${tier > 0 ? "+" : ""} gives ${got} and says ${JSON.stringify(now)}`);
     }
     expect(off).toEqual([]);
     expect(held).toBeGreaterThan(40);
