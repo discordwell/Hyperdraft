@@ -77,7 +77,8 @@ const pictured = (): Promise<void> => new Promise((done) => { Object.assign(new 
 const ahead = async (): Promise<void> => {
   if (!left) await pictured();
   await fetched({ rel: "modulepreload" }, "game");
-  if (saved() === null) void fetched({ rel: "preload", as: "image" }, "place");
+  // The tutorial's place: whoever has pressed a run by now goes to another.
+  if (saved() === null && pressed !== "regular" && pressed !== "hard") void fetched({ rel: "preload", as: "image" }, "place");
 };
 
 /** How long before a game that did not come is asked for again (ms). */

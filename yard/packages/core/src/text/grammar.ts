@@ -221,6 +221,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return "card of yours he holds";
     case "torn":
       return "of them";
+    case "goaded":
+      return "that does";
     case "aboutToAttack":
       return "enemy about to attack";
     case "comingIn":
@@ -313,6 +315,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return "the number of your cards he holds";
     case "torn":
       return "the number of them";
+    case "goaded":
+      return "the number that do";
     case "aboutToAttack":
       return "the number of enemies about to attack";
     case "comingIn":
@@ -389,6 +393,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if he holds ${n} ${more} of your cards`;
     case "torn":
       return `if you took ${n} ${more} of them`;
+    case "goaded":
+      return `if ${n} ${more} of them do`;
     case "aboutToAttack":
       return atLeast && n === 1 ? "if an enemy is about to attack" : !atLeast && n === 0 ? "if no enemy is about to attack" : `if ${n} ${more} enemies are about to attack`;
     case "enemiesNamed":

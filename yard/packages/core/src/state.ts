@@ -522,6 +522,8 @@ export type TurnState = {
   earlyFit?: true;
   /** The symbols the card being played took off the open steps, by step (`takeSymbols`), until its play finishes. Absent for none. */
   torn?: Readonly<Record<StepKey, number>>;
+  /** How many the card being played has made attack you (`goad`), until its play finishes. Absent where it does no such thing. */
+  goaded?: number;
   /** Where the card being played goes as its play finishes (the `comeBack` operation; "free": to the hand, and it costs nothing, as a step it filled brings it). Absent: where it goes by itself. */
   comesBack?: "hand" | "drawTop" | "free";
   /** The damage the card being played has dealt (or the last one played), and how much of it was left over from what it felled. Absent for none. */

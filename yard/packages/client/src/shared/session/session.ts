@@ -608,11 +608,11 @@ export class Session {
   }
 
   /** The way he came since the act's last boss and went back over, a journal's line for each step of it; he stands before the one numbered `at`. */
-  way(): { readonly steps: readonly JournalEntry[]; readonly at: number; readonly begins: "run" | "boss" | "save" } | null {
+  way(): { readonly steps: readonly JournalEntry[]; readonly at: number; readonly day: number; readonly begins: "run" | "boss" | "save" } | null {
     if (!this.free) return null;
     this.recall();
     const from = this.steps[0]?.journal ?? this.journal.length;
-    return { steps: [...this.journal.slice(from), ...this.ahead.map((x) => x.entry)], at: this.steps.length, begins: from === 0 ? "run" : this.cut };
+    return { steps: [...this.journal.slice(from), ...this.ahead.map((x) => x.entry)], at: this.steps.length, day: this.state.run.day, begins: from === 0 ? "run" : this.cut };
   }
 
   /** Goes to where he stood before the step of the way numbered `at`, back or forward again. */
