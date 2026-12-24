@@ -311,7 +311,10 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
   const at = (o: Opening): ActionId | undefined => orderFrom(pattern, o.from)[0];
   // One made before its order that its order begins with is made twice (the Fence Walker's Step Over, 2026-12-23).
   const onTo = (o: Opening): Part[] => (at(o) === undefined ? [] : o.moves.at(-1) === at(o) ? [" twice"] : o.from === 0 ? [] : [", then goes straight to ", actionOf(pattern, at(o)!).name]);
-  if (some.length > 0) sentences.push(["In some fights it opens with ", ...some.flatMap((o, k): Part[] => [...(k === 0 ? [] : [", or with "]), ...o.moves.flatMap((id, i): Part[] => [...(i === 0 ? [] : [", then "]), part(id)]), ...onTo(o)]), "."]);
+  // Three or more such lists, all of moves its order has told, are nothing a reader can use (2026-12-24: the Front Trooper's page had four, of up to five moves each).
+  const inOrder = new Set(orderFrom(pattern, 0));
+  if (!here && some.length > 2 && some.every((o) => o.moves.every((id) => inOrder.has(id)))) sentences.push(["In some fights it begins in another order."]);
+  else if (some.length > 0) sentences.push(["In some fights it opens with ", ...some.flatMap((o, k): Part[] => [...(k === 0 ? [] : [", or with "]), ...o.moves.flatMap((id, i): Part[] => [...(i === 0 ? [] : [", then "]), part(id)]), ...onTo(o)]), "."]);
   if (openings.length > 0) claims.push({ kind: "opensWith", openings });
   if (!here) sentences.push(...beginnings(starts, (o) => (at(o) === undefined ? null : actionOf(pattern, at(o)!).name)));
   if (starts.some((o) => o.moves.length === 0)) claims.push({ kind: "starts", at: [...(starts.some((o) => o.who === "all") ? [] : [0]), ...starts.flatMap((o) => (o.moves.length > 0 ? [] : [o.from]))] });
