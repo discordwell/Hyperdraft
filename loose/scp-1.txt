@@ -1,0 +1,21 @@
+The Night-Shift Archivist broke on turn 10 (its effect):
+Traceback (most recent call last):
+  File "~/wt/evening-frame/src/engine/faults.py", line 170, in run
+    return fn(*args, **facts)
+           ^^^^^^^^^^^^^^^^^^
+  File "~/wt/evening-frame/src/cards/scp/guards.py", line 206, in _swap
+    s.from_hand(x)
+  File "~/wt/evening-frame/src/engine/scp_core.py", line 610, in from_hand
+    self.hand[GUARDS].remove(c)
+ValueError: list.remove(x): x not in list
+
+The Night-Shift Archivist broke on turn 12 (its effect):
+Traceback (most recent call last):
+  File "~/wt/evening-frame/src/engine/faults.py", line 170, in run
+    return fn(*args, **facts)
+           ^^^^^^^^^^^^^^^^^^
+  File "~/wt/evening-frame/src/cards/scp/guards.py", line 203, in _swap
+    place, x = target
+    ^^^^^^^^
+TypeError: cannot unpack non-iterable int object
+

@@ -19,7 +19,13 @@ def crowds(w):
         add(w, side, "Ravager", "lane2"); w.pieces[f"x{w.tokens}"].frozen = w.pieces[f"x{w.tokens}"].tired = True
         for name, t in (("Zombie Child", False), ("Warden", False), ("Phantom", True)): add(w, side, name, "lane2", tired=t)
         w.seats[side].out = 2
-SCENES.update({1001: reach, 1002: athome, 1003: crowds})
+def bright(w):
+    """The cave lit behind a guard; a Zombie that can be paid, and nowhere dark."""
+    me = w.me; foe = 1 - me; w.turn = 0 + me; plain(w, "Zombie", "Wall", "Spider"); w.torch[2] = True; add(w, foe, "Alex's Scout", "lane2")
+def brights(w):
+    """The same with nobody before the torch."""
+    me = w.me; foe = 1 - me; w.turn = 0 + me; plain(w, "Zombie", "Wall", "Spider"); w.torch[2] = True
+SCENES.update({1001: reach, 1002: athome, 1003: crowds, 1004: bright, 1005: brights})
 if __name__ == "__main__":
     port = int(sys.argv[1]); os.environ["HYPERDRAFT_TABLE_DIR"] = f"/tmp/hd-table-{port}"
     import src.server.main as S

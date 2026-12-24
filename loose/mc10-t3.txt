@@ -1,0 +1,16 @@
+type check: exit 0
+ Test Files  105 passed (105)
+      Tests  992 passed (992)
+   Duration  152.32s (transform 30.33s, setup 16.31s, collect 56.97s, tests 326.63s, environment 37.13s, prepare 11.54s)
+tests: exit 0
+whole output: /tmp/client-tests-5BrEPn
+far: three heavy things run on machine 1, yours waits for a place
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 21%]
+........................................................................ [ 42%]
+........................................................................ [ 63%]
+........................................................................ [ 84%]
+......................................................                   [100%]
+342 passed in 27.93s

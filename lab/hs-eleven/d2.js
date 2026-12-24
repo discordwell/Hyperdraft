@@ -1,0 +1,2 @@
+const out=[]; for (const [n,m] of [['1',1],['20',20],['30',30]]) for (const [k,...s] of [['d',1728,934,false],['p',390,844,true]]) { await page2(...s); await open(m); if(k==='d'){ await sh('d2-'+n+'d1',{x:0,y:330,width:340,height:180}); await sh('d2-'+n+'d2',{x:1390,y:330,width:338,height:180}); } else await sh('d2-'+n+'p',{x:0,y:44,width:390,height:110}), await sh('d2-'+n+'q',{x:0,y:670,width:390,height:174}); }
+return errs();

@@ -1,0 +1,39 @@
+The Broken Auction broke on turn 17 (its effect):
+Traceback (most recent call last):
+  File "~/wt/evening-frame/src/engine/faults.py", line 170, in run
+    return fn(*args, **facts)
+           ^^^^^^^^^^^^^^^^^^
+  File "~/wt/evening-frame/src/cards/scp/thieves.py", line 61, in _sell
+    s.hand[THIEVES].remove(x)
+ValueError: list.remove(x): x not in list
+
+STEP 59 play The Broken Curfew: cell 3
+STEP 73 drop Throw away The Broken Curfew
+STEP 87 play The Broken Auction
+STEP 88 use The Broken Auction: sell The Volunteer Bell
+STEP 98 use The Broken Auction: sell The Press Conference
+STEP 111 use The Broken Auction: sell The Counterfeit Oracle
+STEP 120 pick Take back The Broken Curfew
+STEP 124 use The Broken Auction: sell The Volunteer Bell
+STEP 135 use The Broken Auction: sell The Moral Injury
+STEP 149 use The Broken Auction: sell The Broken Curfew
+STEP 154 play The Broken Curfew: cell 2
+STEP 163 use The Broken Auction: sell Archive Sprint
+STEP 176 use The Broken Auction: sell The Counterfeit Oracle
+STEP 186 drop Throw away The Broken Curfew
+STEP 188 drop Throw away The Broken Curfew
+STEP 192 use The Broken Auction: sell The Counterfeit Oracle
+STEP 200 use The Broken Auction: sell The Volunteer Bell
+STEP 210 use The Broken Auction: sell The Press Conference
+STEP 220 use The Broken Auction: sell Archive Sprint
+STEP 230 use The Broken Auction: sell The Volunteer Bell
+STEP 240 use The Broken Auction: sell The Press Conference
+STEP 250 use The Broken Auction: sell The Counterfeit Oracle
+STEP 260 use The Broken Auction: sell The Broken Curfew
+STEP 270 use The Broken Auction: sell The Door That Opens Sideways
+STEP 280 use The Broken Auction: sell The Broken Curfew
+STEP 289 play The Broken Curfew: the office
+STEP 294 use The Broken Auction: sell Archive Sprint
+STEP 304 use The Broken Auction: sell The Last Shepherd
+STEP 314 use The Broken Auction: sell The Moral Injury
+STEP 324 use The Broken Auction: sell The Press Conference

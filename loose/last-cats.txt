@@ -1,0 +1,187 @@
+
+ RUN  v2.1.9 ~/wt/evening-frame/frontend
+
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+stderr | src/table/Last.test.tsx > cats, won: the board stands and the last page lies over it
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ❯ src/table/Last.test.tsx (25 tests | 2 failed | 23 skipped) 18099ms
+   × cats, won: the board stands and the last page lies over it 9090ms
+     → Unable to find role="dialog" and name "The match is over"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33maria-busy[39m=[32m"true"[39m
+      [33mclass[39m=[32m"t-table t-plain"[39m
+      [33mdata-arriving[39m=[32m""[39m
+      [33mstyle[39m=[32m"--t-ground: #14181b;"[39m
+    [36m>[39m
+      [36m<span[39m
+        [33maria-label[39m=[32m"Loading"[39m
+        [33mclass[39m=[32m"t-waiting"[39m
+      [36m/>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33maria-busy[39m=[32m"true"[39m
+      [33mclass[39m=[32m"t-table t-plain"[39m
+      [33mdata-arriving[39m=[32m""[39m
+      [33mstyle[39m=[32m"--t-ground: #14181b;"[39m
+    [36m>[39m
+      [36m<span[39m
+        [33maria-label[39m=[32m"Loading"[39m
+        [33mclass[39m=[32m"t-waiting"[39m
+      [36m/>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+   × cats, lost: the board stands and the last page lies over it 9007ms
+     → Unable to find role="dialog" and name "The match is over"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33maria-busy[39m=[32m"true"[39m
+      [33mclass[39m=[32m"t-table t-plain"[39m
+      [33mdata-arriving[39m=[32m""[39m
+      [33mstyle[39m=[32m"--t-ground: #14181b;"[39m
+    [36m>[39m
+      [36m<span[39m
+        [33maria-label[39m=[32m"Loading"[39m
+        [33mclass[39m=[32m"t-waiting"[39m
+      [36m/>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33maria-busy[39m=[32m"true"[39m
+      [33mclass[39m=[32m"t-table t-plain"[39m
+      [33mdata-arriving[39m=[32m""[39m
+      [33mstyle[39m=[32m"--t-ground: #14181b;"[39m
+    [36m>[39m
+      [36m<span[39m
+        [33maria-label[39m=[32m"Loading"[39m
+        [33mclass[39m=[32m"t-waiting"[39m
+      [36m/>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/table/Last.test.tsx > cats, won: the board stands and the last page lies over it
+TestingLibraryElementError: Unable to find role="dialog" and name "The match is over"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33maria-busy[39m=[32m"true"[39m
+      [33mclass[39m=[32m"t-table t-plain"[39m
+      [33mdata-arriving[39m=[32m""[39m
+      [33mstyle[39m=[32m"--t-ground: #14181b;"[39m
+    [36m>[39m
+      [36m<span[39m
+        [33maria-label[39m=[32m"Loading"[39m
+        [33mclass[39m=[32m"t-waiting"[39m
+      [36m/>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33maria-busy[39m=[32m"true"[39m
+      [33mclass[39m=[32m"t-table t-plain"[39m
+      [33mdata-arriving[39m=[32m""[39m
+      [33mstyle[39m=[32m"--t-ground: #14181b;"[39m
+    [36m>[39m
+      [36m<span[39m
+        [33maria-label[39m=[32m"Loading"[39m
+        [33mclass[39m=[32m"t-waiting"[39m
+      [36m/>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../../../Hyperdraft/frontend/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../../../Hyperdraft/frontend/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/table/Last.test.tsx:28:16
+     26|   countMatch(page);
+     27|   render(<MemoryRouter initialEntries={[`/play/${page.id}`]}><Routes><…
+     28|   await screen.findByRole('dialog', { name: 'The match is over' }, { t…
+       |                ^
+     29|   expect(screen.getByRole('heading', { name: how === 'won' ? 'You won'…
+     30|   expect(screen.queryByText(/The table tripped/)).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/table/Last.test.tsx > cats, lost: the board stands and the last page lies over it
+TestingLibraryElementError: Unable to find role="dialog" and name "The match is over"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33maria-busy[39m=[32m"true"[39m
+      [33mclass[39m=[32m"t-table t-plain"[39m
+      [33mdata-arriving[39m=[32m""[39m
+      [33mstyle[39m=[32m"--t-ground: #14181b;"[39m
+    [36m>[39m
+      [36m<span[39m
+        [33maria-label[39m=[32m"Loading"[39m
+        [33mclass[39m=[32m"t-waiting"[39m
+      [36m/>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33maria-busy[39m=[32m"true"[39m
+      [33mclass[39m=[32m"t-table t-plain"[39m
+      [33mdata-arriving[39m=[32m""[39m
+      [33mstyle[39m=[32m"--t-ground: #14181b;"[39m
+    [36m>[39m
+      [36m<span[39m
+        [33maria-label[39m=[32m"Loading"[39m
+        [33mclass[39m=[32m"t-waiting"[39m
+      [36m/>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper ../../../Hyperdraft/frontend/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../../../Hyperdraft/frontend/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/table/Last.test.tsx:28:16
+     26|   countMatch(page);
+     27|   render(<MemoryRouter initialEntries={[`/play/${page.id}`]}><Routes><…
+     28|   await screen.findByRole('dialog', { name: 'The match is over' }, { t…
+       |                ^
+     29|   expect(screen.getByRole('heading', { name: how === 'won' ? 'You won'…
+     30|   expect(screen.queryByText(/The table tripped/)).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 23 skipped (25)
+   Start at  02:37:07
+   Duration  21.92s (transform 1.81s, setup 246ms, collect 2.26s, tests 18.10s, environment 284ms, prepare 352ms)
+
