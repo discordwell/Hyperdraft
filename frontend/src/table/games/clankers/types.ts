@@ -15,6 +15,8 @@ export interface Card {
   name: string;
   kind: Kind;
   text: string;
+  /** With a card of theirs: its words turned to who reads them (`kit/sides.ts`). */
+  across?: string;
   art: string;
   printed_cost: number;
   mounts?: number;

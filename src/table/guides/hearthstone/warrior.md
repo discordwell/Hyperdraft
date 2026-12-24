@@ -1,6 +1,6 @@
 ## The plan
 
-Melt what you burned into armour, steel and fire.
+Melt cards you have burned to gain Armor and deal damage: as much as the card costs.
 
 Early, burn what is dear. The Old River and Red Sky Dragon are there to be melted as much as to be played: in the hearth they are 10 and 8 damage waiting for Molten Steel.
 

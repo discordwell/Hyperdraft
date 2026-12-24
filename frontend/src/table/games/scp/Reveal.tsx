@@ -27,13 +27,13 @@ export function Cloth({ power, folds = 11, seed = 1, className = '', small = 300
   return <canvas ref={canvas} className={`scp-cloth ${className}`} aria-hidden />;
 }
 
-const HEAD: Record<Shown['outcome'], { word: string; sign: SignName; good: 'guards' | 'thieves' | null }> = {
+const HEAD: Record<Shown['outcome'], { word: string; sign: SignName; not?: true; good: 'guards' | 'thieves' | null }> = {
   stolen: { word: 'Stolen', sign: 'open', good: 'thieves' },
   locked: { word: 'Locked up', sign: 'lock', good: 'guards' },
-  lie: { word: 'A lie', sign: 'burn', good: 'guards' },
-  stays: { word: 'It stays', sign: 'lock', good: 'guards' },
-  slips: { word: 'It slips away', sign: 'back', good: 'guards' },
-  seen: { word: 'Not a monster', sign: 'eye', good: null },
+  lie: { word: 'A lie', sign: 'lie', good: 'guards' },
+  stays: { word: 'It stays', sign: 'open', not: true, good: 'guards' },
+  slips: { word: 'It slips away', sign: 'hand', good: 'guards' },
+  seen: { word: 'Not a monster', sign: 'monster', not: true, good: null },
 };
 const SEAM = ['12 3', '30 -8', '52 6', '71 -4', '88 7'];
 
@@ -106,11 +106,11 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
       <div className="scp-reveal-words">
         <b className="scp-reveal-name">{card.name}</b>
         <span className="scp-reveal-what" data-way={mine}>
-          <Sign is={head.sign} />{head.word}
+          <Sign is={head.sign} not={head.not} />{head.word}
           {points && <i>+{shown.n}</i>}
-          {!points && shown.n > 0 && <i>{shown.outcome === 'lie' ? '' : 'burns '}−{shown.n}</i>}
+          {!points && shown.n > 0 && <i><Sign is="burn" />−{shown.n}</i>}
         </span>
-        {points && shown.burns > 0 && <span className="scp-reveal-what" data-way={sideOf(board, 'guards') === 'you' ? 'good' : 'bad'}><Sign is="burn" />−{shown.burns}<small>{card.text}</small></span>}
+        {points && shown.burns > 0 && <span className="scp-reveal-what" data-way={sideOf(board, 'guards') === 'you' ? 'good' : 'bad'}><Sign is="burn" />−{shown.burns}</span>}
       </div>
       {burns && (
         <div className="scp-ashes">

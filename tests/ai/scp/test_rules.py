@@ -6,7 +6,7 @@ import random
 import pytest
 
 from src.ai.core import bench
-from src.ai.scp import registry
+from src.ai.scp import quick, registry
 from src.ai.scp.bot import Bot
 from src.ai.scp.port import HAND, PORT, SEATS, Game, redeal
 from src.cards.scp.site import CREWS, DECKS, FRONT, SITES
@@ -351,6 +351,31 @@ def test_guards_on_regular_have_a_card_behind_a_door_by_the_second_round():
             assert PORT.apply(match.game, match.bots[d.seat].decide(match.game, d, PORT)).ok
         guarded += any(s.cells[p].doors for p in s.laid())
     assert guarded >= 20, f"{guarded} of {2 * len(PAIRS)}"
+
+
+def regular_turn(s: Site, seed: int) -> tuple[bool, int]:
+    """A whole turn of Regular's thieves: whether they broke into cell 1, and how many cards they threw away."""
+    s, turn, went, thrown = s.clone(), s.turn, False, 0
+    bot, dice = Bot("thieves", "regular", random.Random(seed)), random.Random(seed)
+    while s.over is None and s.turn == turn:
+        m = bot.move(s) if s.to_move()[0] == THIEVES else quick.pick(s, dice)
+        went |= m == ("run", 1)
+        thrown += m[0] == "drop"
+        s.do(m)
+    return went, thrown
+
+
+@pytest.mark.parametrize("guards, thieves", [("nightshift", "graves"), ("blackfiles", "redrite")])
+def test_thieves_on_regular_come_for_a_warm_curtain_and_do_not_throw_a_full_hand_away(guards, thieves):
+    """They stayed out of every one of these and threw three cards of six away as the Red Rite, so nobody could lie to
+    them (2026-12-23)."""
+    s = site(guards, thieves, 3)
+    laid(s, hold(s, GUARDS, lambda card: card.kind == MONSTER and card.need >= 3), 1, 1)
+    s.money[THIEVES] = 6
+    while len(s.hand[THIEVES]) < s.hand_limit(THIEVES):
+        s.draw(THIEVES)
+    turns = [regular_turn(s, seed) for seed in range(12)]
+    assert sum(went for went, _thrown in turns) >= 3 and sum(thrown for _went, thrown in turns) <= 12, turns
 
 
 def test_hard_turns_back_when_a_lie_would_end_the_match_and_only_a_liar_would_have_closed_that_door():

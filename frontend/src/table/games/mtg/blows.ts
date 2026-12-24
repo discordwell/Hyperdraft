@@ -51,7 +51,6 @@ export function motion(way: Way, x: number, y: number, { wind, lands, felt, over
 
 /** What an item on the stack does to what it is aimed at, read from its words, and how much where they say it. */
 export function doesOf(it: Item, card: Card | undefined): { does: Does; n: string } {
-  if (it.kind === 'spell' && !it.targets.length && /Creature/.test(card?.line ?? '')) return { does: 'aim', n: '' }; // it comes; its words are for later
   const text = it.text || card?.text || '', does = read(it, card);
   if (does === 'burn') return { does, n: (/deals? (\d+|X) damage/i.exec(text)?.[1] ?? '').replace('X', String(it.x ?? 'X')) };
   if (does === 'grow') return { does, n: /gets? (\+\d+)\/\+\d+/.exec(text)?.[1] ?? '' };

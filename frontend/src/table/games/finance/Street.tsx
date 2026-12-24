@@ -27,7 +27,7 @@ export function Weathered({ src, on }: { src: string; on: boolean }) {
 
 const out = (who: Who) => (who === 'you' ? 'You are out then.' : 'They are out then.');
 
-/** Today's Rate and the next three, each with what both sides would pay for their Debt that day. */
+/** Today's Rate and the next three, and what both sides would pay for their Debt on each of those three: today's bill hangs from the banners. */
 export function Tape() {
   const { board, preview, bind, table } = usePlay<FinanceBoard>();
   const { tape: days } = telling(board, preview);
@@ -60,7 +60,7 @@ export function Tape() {
           <div key={d.day ?? i} data-day={d.day ?? i} className="fi-flag" data-today={i === 0 ? '' : undefined} data-due={i === 0 && table.beat?.kind === 'owing' ? '' : undefined} data-say={flagSays(i, rate, printed)}>
             <span className="fi-flag-cloth">{i < 2 && <small>{i ? 'tomorrow' : 'Rate today'}</small>}<Weather rate={rate} />{printed !== rate && <s>{printed}</s>}<b>{rate}</b></span>
             <span className="fi-flag-slips">
-              {(['you', 'foe'] as const).map((who) => pays[who] > 0 && (
+              {i > 0 && (['you', 'foe'] as const).map((who) => pays[who] > 0 && (
                 <span key={who} className="fi-pays" data-who={who} data-say={`${slipSays(who, d, i)}${d[who === 'you' ? 'you_out' : 'they_out'] ? ` ${out(who)}` : ''}`}>
                   <Slip>{minus(-pays[who])}</Slip>{other(who === 'you' ? d.your_rate : d.their_rate)}{d[who === 'you' ? 'you_out' : 'they_out'] === true && <Star />}
                 </span>
@@ -85,12 +85,13 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   const blocked: Blocked = !struck ? null : phase === 'block' ? 'now' : stops ? 'open' : null, open = stops && hit > card && !(phase === 'block' && who === 'you');
   // Until the bill is paid more may happen than the bill (what dies with the turn, what is gained): the red is what all of it takes.
   const took = card + (hit > card ? sum(after[who].fight_takes) : 0), says = Math.max(hit, took); // a blow may be more than there is left
-  const bill = cap > 0 ? Math.max(0, fought - after[who].capital_after_bill) : 0;
-  const left = bill || after[who].bill ? after[who].capital_after_bill : fought;
+  const bill = cap > 0 && fought > 0 ? Math.max(0, fought - after[who].capital_after_bill) : 0; // who is out by then pays none
+  const left = bill || after[who].bill || fought <= 0 ? after[who].capital_after_bill : fought;
   const [base, each] = phone ? (who === 'you' ? [62, 4.4] : [56, 3.2]) : who === 'you' ? [150, 7.6] : [120, 6];
   const label = (phone ? 24 : 50) * u;
   const long = (n: number) => Math.min(44, Math.max(0, n)) * each * u;
-  const black = hit ? Math.max(label, long(hit)) : 0, red = bill ? Math.max(label, long(bill)) + (phone ? 6 : 14) * u : 0;
+  const ends = left <= 0 ? (phone ? 8 : 16) * u : 0; // the star stands at its foot, clear of its number
+  const black = hit ? Math.max(label, long(hit)) + (bill ? 0 : ends) : 0, red = bill ? Math.max(label, long(bill)) + (phone ? 6 : 14) * u + ends : 0;
   const gold = Math.max((left !== cap ? (phone ? 56 : 130) : phone ? 40 : 100) * u, base * u + long(cap) - black - red);
   const whose = who === 'you' ? 'Your' : 'Their';
   // What it has lost is torn off its foot and comes down.
@@ -125,7 +126,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
       <div className="fi-cloth">
         <div className="fi-gold" style={{ height: gold }}>
           <span data-say={`${whose} Capital: ${cap}. At 0 ${who === 'you' ? 'you are' : 'they are'} out.`}><Stat of={`${who}.capital`} className="fi-capital" label={`${whose} Capital`} /></span>
-          {left !== told && <span className="fi-left" data-open={open ? '' : undefined} data-say={leftSays(who, left, { card: card > 0, attack: hit > card, bill: bill > 0 }, blocked)}>{minus(left)}</span>}
+          {cap > 0 && left !== told && <span className="fi-left" data-open={open ? '' : undefined} data-say={leftSays(who, left, { card: card > 0, attack: hit > card, bill: bill > 0 }, blocked)}>{minus(left)}</span>}
         </div>
         {hit > 0 && <div className="fi-black" data-open={open ? '' : undefined} style={{ height: black }} data-say={fightSays(who, after[who], card, blocked)}>{minus(-says)}</div>}
         {bill > 0 && <div className="fi-red" style={{ height: red }} data-say={billSays(who, after[who], bill)}>{minus(-bill)}</div>}

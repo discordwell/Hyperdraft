@@ -231,3 +231,18 @@ def test_every_card_says_what_it_is_for_in_signs_with_the_numbers_of_its_text():
              if n not in re.findall(r"\d+", known[name]) and not (n == "1" and re.search(r"\b(a|one|first)\b", known[name], re.I))]
     assert wrong == []
     assert [name for name, signs in uses.items() if not signs and known[name] and name not in {"The Defector in Blue"} | set(spent)] == []
+
+
+def test_the_signs_as_the_wiki_tells_them():
+    """Every sign the table can draw (`marks.tsx`) has its place in the chapter "The signs", with its number out of the rules: a new one
+    fails here until it is told."""
+    page = wiki.build()
+    told = " ".join(next(s for s in page.manual if s.id == "signs").paragraphs)
+    drawn, manual = client_source("games/scp/marks.tsx"), client_source("games/scp/manual.tsx").split("SIGNS")[1]
+    names = set(re.findall(r"^  ([a-z]+): <", drawn.split("SIGNS = {")[1].split("} as const")[0], re.M))
+    shown = dict(re.findall(r"^  ([a-z]+): (.+),$", manual, re.M))
+    used = {a or b for a, b in re.findall(r"on\('([a-z]+)'|is=\"([a-z]+)\"", " ".join(shown.values()))}
+    assert len(names) > 25 and names == used
+    assert set(re.findall(r"\{([a-z]+)", told)) == set(shown)
+    assert not {n.capitalize() for n in shown} & {g.term + end for g in page.glossary for end in ("", "s")}, "it would be marked as a word"
+    assert f"{{brick:{C.BOOK['front'].strength}}}" in told and f"{{ash:{C.LIE_BURNS + 1}}}" in told

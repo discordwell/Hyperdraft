@@ -32,6 +32,7 @@ export function useCarry(find: (under: Element | null) => Move | null, tapped?: 
       const h = held.current;
       if (!h || h.pointer !== e.pointerId) return;
       if (!h.far && Math.hypot(e.clientX - h.x, e.clientY - h.y) < 7) return;
+      if (!h.far) live.current.play.drop(); // only now: a finger that rests on it to read leaves the card taken up where it is (2026-12-23)
       h.far = true;
       setAt({ x: e.clientX, y: e.clientY, from: { x: h.x, y: h.y } });
       over(e.clientX, e.clientY);
@@ -59,7 +60,6 @@ export function useCarry(find: (under: Element | null) => Move | null, tapped?: 
   const take = useCallback((e: Press<HTMLElement>) => {
     if (e.button !== 0 || !live.current.play.table.yours || live.current.play.sent) return;
     if (e.pointerType !== 'mouse' && e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-    live.current.play.drop();
     held.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, far: false, move: null };
   }, []);
   return { at, take };

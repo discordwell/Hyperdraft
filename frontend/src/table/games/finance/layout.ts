@@ -49,6 +49,16 @@ const ABREAST = { phone: 3, desk: 10 }, LOWEST = { phone: 66, desk: 110 };
 const HIGH = { phone: 120, desk: 200 };
 const sizeOf = (lay: Layout) => (lay.phone ? 'phone' : 'desk');
 
+/** What is let go counts from half the way on: the height on the board, px, from which a Trader that was `pressed` at one height and is pulled
+ *  up the street (`up`) attacks, or pulled back is called home. Its `middle` goes as far as the pointer does, wherever it was taken;
+ *  `edge` is where the other half begins. */
+export function halfWay(u: number, edge: number, middle: number, pressed: number, up: boolean): number {
+  const to = up ? -1 : 1, way = Math.max(0, (edge - middle) * to) / 2;
+  const there = to * Math.min(to * edge, to * pressed + way); // half the way, or in the other half already
+  return to * Math.max(to * pressed + LEAST * u, to * there);
+}
+const LEAST = 24; // taken near the edge or over it, it still has to be pulled
+
 /** The two halves for so many Traders. On a phone whoever stands in more rows has more of the street. */
 export function halves(lay: Layout, many: Record<Who, number>): Record<Who, Box> {
   const { foe, you } = lay.half;

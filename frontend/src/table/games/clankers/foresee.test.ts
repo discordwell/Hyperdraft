@@ -28,10 +28,14 @@ it('the number beside a workshop that is attacked says what it hangs on where on
     const plain = attacked(by), board = { ...plain, phase, you: { ...plain.you, core: 'mine', workshop_if_they_all_strike_back: back }, foe: { ...plain.foe, core: 'theirs' } } as unknown as Clankers;
     return ['mine', 'theirs'].map((id) => aboutOf(clankers, { name: 'FORGE', kind: 'core', text: '', art: '/x/forge_delta.png' } as unknown as Card, id, board).now);
   };
-  expect(told('you', 'attacking', 5)).toEqual(['[back] If every robot over there attacks next turn, and nobody blocks, this workshop is down to 5.', '[open] If nobody blocks, this workshop is down to 7.']);
+  expect(told('you', 'attacking', 5)).toEqual(['[back] If all of them attack next turn and your ready robots block, this workshop is down to 5.', '[open] If nobody blocks, this workshop is down to 7.']);
   expect(told('foe', 'blocks')).toEqual(['[end] At the end of this turn, with all that fires then, this workshop is down to 4.', undefined]);
+  expect(told('you', 'blocks')[1]).toBe('As the attack stands, this workshop is down to 7.'); // nothing explained the ring while they attack (2026-12-23)
 });
 
-it('a robot in an attack reads the power it hits with', () => {
+it('a robot in an attack reads the power it hits with, and says it where one points at it', () => {
   expect(foresee(attacked('foe'), null).power.get('a')).toBe(2);
+  const about = aboutOf(clankers, { ...robot(5, 2), kind: 'chassis', side: 'foe', ready: false, sent: true, text: '', art: '/x/it.png' } as unknown as Card, 'a', attacked('foe'));
+  expect(about.now).toBe('As the attack stands, this robot hits for 2 and is down to 1.');
+  expect(about.terms).toBeUndefined(); // it attacks: that it can neither attack nor block is no news of it
 });

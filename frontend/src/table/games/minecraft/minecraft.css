@@ -52,15 +52,15 @@
 .mc-num { display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 5px; background: var(--bone); color: var(--ink); font-size: 22px; line-height: 24px; box-shadow: 0 0 0 2px var(--ink); }
 .mc-num .mc-sign { width: 14px; height: 14px; }
 .mc-num[data-is=health], .mc-health { background: var(--heart); color: var(--bone); }
-.mc-body[data-crowd] .mc-plate .mc-sign { display: none; }
-.mc-body[data-crowd] .mc-plate { gap: 1px; } /* four side by side: whose numbers they are is seen by the space between */
-.mc-body[data-crowd] .mc-num { padding: 0 3px; }
+/* side by side: whose numbers they are is seen by the space between, and the signs stay as long as there is room for them */
+.mc-body[data-crowd] .mc-plate { gap: 1px; outline-width: 2px !important; outline-offset: 2px !important; }
+.mc .mc-body[data-crowd]:not([data-crowd=bare]) .mc-num { padding: 0 .1em; gap: .06em; font-size: min(var(--digits, 22px), (var(--room) - 11px) / 2.35); }
+.mc .mc-body[data-crowd]:not([data-crowd=bare]) .mc-num .mc-sign { width: .5em; height: .5em; }
+.mc-body[data-crowd=bare] .mc-num { padding: 0 2px; font-size: min(22px, var(--room) * .52); }
+.mc-body[data-crowd=bare] .mc-plate .mc-sign { display: none; }
 .mc-body:is([data-can=use], [data-can=spot], [data-held]) .mc-plate { outline: 3px solid #ffd45a; outline-offset: 2px; } /* in a crowd the marks on the ground lie behind others */
 .mc-body[data-can=spot] .mc-plate { outline-color: #7fe9ff; }
-.mc-body[data-can=spot][data-side=foe] .mc-plate, .mc-torch .mc-plate { outline: 3px solid #ff3d47; outline-offset: 2px; box-shadow: 0 0 0 6px rgb(255 61 71 / .45); }
-.mc-torch .mc-plate { z-index: 2; top: calc(100% - 28px); } /* a torch has no numbers: it shows its flame while it can be struck, or keeps a monster out */
-.mc-torch .mc-num { color: #c3203a; }
-.mc-torch:not([data-can=spot], [data-refuses]) .mc-plate { display: none; }
+.mc-body:is([data-can=spot], [data-met])[data-side=foe] .mc-plate { outline: 3px solid #ff3d47; outline-offset: 2px; box-shadow: 0 0 0 6px rgb(255 61 71 / .45); }
 /* its corners stand round it, not on the ground: rocks and folk would hide them there */
 .mc-torch:is([data-can=spot], [data-refuses])::before { --c: linear-gradient(#ff3d47, #ff3d47) no-repeat; --long: 18px; --thick: 5px; content: ''; position: absolute; inset: -9px -14px -4px; filter: drop-shadow(0 0 5px #ff3d47); pointer-events: none;
   background: var(--c) 0 0 / var(--long) var(--thick), var(--c) 0 0 / var(--thick) var(--long), var(--c) 100% 0 / var(--long) var(--thick), var(--c) 100% 0 / var(--thick) var(--long),
@@ -68,16 +68,15 @@
 .mc-torch[data-aimed]::before { inset: -15px -20px -10px; }
 .mc[data-phone] .mc-torch::before { --long: 13px; --thick: 4px; inset: -10px -6px 28px 10px; } /* seen from behind, its lantern hangs to the right */
 .mc[data-phone] .mc-torch[data-aimed]::before { inset: -15px -11px 23px 5px; }
-.mc[data-phone] .mc-torch .mc-plate { left: calc(50% + 8px); top: calc(100% - 37px); }
 .mc-plate { transition: opacity .12s; }
-.mc[data-holding] .mc-body:not([data-can=spot], [data-aimed], [data-held]) .mc-plate:not(:has(.t-then)) { opacity: .5; }
+.mc[data-holding] .mc-body:not([data-can=spot], [data-met], [data-aimed], [data-held]) .mc-plate:not(:has(.t-then)) { opacity: .5; }
 .mc-plate[data-quiet] { top: calc(100% - 15px); }
 .mc-plate[data-quiet] .mc-num { height: 20px; padding: 0 4px; font-size: 18px; line-height: 20px; }
 .mc-plate[data-quiet] .mc-sign { width: 11px; height: 11px; }
 .mc-hp { display: inline-flex; }
 .mc-hp[data-hurt] .mc-num, .mc-num[data-hurt] { background: #8c1d3c; }
-.mc-body[data-tired] .mc-attack { background: #b3b0c4; color: #4a4560; }
-.mc-body[data-frozen] .mc-attack { background: #a9ecff; color: var(--ink); }
+.mc-body[data-tired] .mc-attack, .mc-num[data-how=tired] { background: #b3b0c4; color: #4a4560; }
+.mc-body[data-frozen] .mc-attack, .mc-num[data-how=frozen] { background: #a9ecff; color: var(--ink); }
 .mc .t-then { bottom: calc(100% + 3px); min-width: 0; padding: 0 6px; border-radius: 0; background: var(--ink); font: 400 24px/28px Blockhand, monospace; box-shadow: 0 0 0 2px var(--bone); }
 .mc-life-n.t-stat .t-then { top: calc(100% - 1px); bottom: auto; } /* in the tip of the heart */
 .mc .t-stat[data-change=good] .t-then { background: #1f8f4d; }
@@ -120,10 +119,11 @@
 .mc-picture { display: block; width: 100%; height: 100%; object-fit: contain; }
 
 /* ---- the hour, and what they hold */
-.mc-clock { position: absolute; margin-top: 8px; display: flex; align-items: center; gap: 8px; padding: 4px 10px 5px; transform: translateX(-50%); background: var(--ink); font-size: 20px; line-height: 1; }
-.mc-clock .mc-sign { width: 18px; height: 18px; color: #ffe27a; }
-.mc-fog { position: absolute; left: 50%; top: calc(100% + 3px); padding: 3px 9px 4px; transform: translateX(-50%); background: #dfe6ea; color: var(--ink); white-space: nowrap; text-shadow: none; box-shadow: 0 0 0 2px var(--ink); }
-.mc[data-phone] .mc-fog { left: 0; transform: none; }
+.mc-hour { position: absolute; margin-top: 8px; display: flex; gap: 6px; transform: translateX(-50%); }
+.mc-clock { display: flex; align-items: center; gap: 7px; padding: 4px 9px 5px; background: var(--ink); font-size: 24px; line-height: 1; }
+.mc-clock .mc-sign { width: 22px; height: 22px; color: #ffe27a; }
+.mc-fog { background: #dfe6ea; color: var(--ink); text-shadow: none; box-shadow: 0 0 0 2px var(--ink); }
+.mc-fog .mc-sign { color: #5c6478; }
 .mc-clock[data-soon] { box-shadow: 0 0 0 2px #ffe27a; color: #ffe27a; }
 .mc-foe { position: absolute; top: 122px; right: 18px; display: flex; align-items: center; gap: 14px; padding: 5px 10px; background: rgb(35 26 51 / .62); }
 .mc-foe .mc-purse { display: contents; }
@@ -180,6 +180,7 @@
 .mc .t-pile { display: inline-flex; align-items: center; gap: 6px; background: none; color: var(--bone); font: 400 20px/1 Blockhand, monospace; }
 .mc .t-pile .mc-sign { width: 18px; height: 18px; color: #6fb7f0; filter: drop-shadow(2px 2px 0 var(--ink)); }
 .mc .t-pile.mc-grave .mc-sign { color: #cfcbdc; }
+.mc-stone { position: absolute; inset: 0; }
 .mc .t-pile-count { position: static; min-width: 0; padding: 0; background: none; color: inherit; font: inherit; text-shadow: 2px 2px 0 var(--ink); }
 
 /* ---- a card: the thing itself in a niche of its own */
@@ -260,11 +261,13 @@
 .mc[data-phone] .mc-life-n { text-shadow: 2px 2px 0 #7a1024; inset: 8px 0 auto; font-size: 23px; }
 .mc[data-phone] .mc-life strong { display: none; }
 .mc[data-phone] .mc-life-more { padding-top: 2px; }
-.mc[data-phone] .mc-clock { left: 8px !important; margin-top: 4px; padding: 2px 6px 3px; transform: none; font-size: 15px; }
-.mc[data-phone] .mc-clock .mc-sign { width: 14px; height: 14px; }
+.mc[data-phone] .mc-hour { left: 8px !important; margin-top: 4px; gap: 4px; transform: none; }
+.mc[data-phone] .mc-clock { gap: 5px; padding: 3px 6px; font-size: 18px; }
+.mc[data-phone] .mc-clock .mc-sign { width: 16px; height: 16px; }
 .mc[data-phone] .mc-foe { top: 6px; right: 62px; gap: 7px; padding: 2px 6px; }
 .mc[data-phone] :is(.mc-foe .mc-stuff, .mc-count, .mc-foe .t-pile) { gap: 2px; font-size: 18px; }
 .mc[data-phone] .mc-foe :is(.mc-stuff .mc-bit, .mc-sign) { width: 15px; height: 15px; }
+.mc[data-phone] { --digits: 16px; }
 .mc[data-phone] .mc-num { height: 18px; padding: 0 2px; font-size: 16px; line-height: 18px; gap: 1px; box-shadow: 0 0 0 1.5px var(--ink); }
 .mc[data-phone] .mc-num .mc-sign { width: 9px; height: 9px; }
 .mc[data-phone] .mc-plate { outline-width: 2px !important; outline-offset: 1.5px !important; gap: 1.5px; top: calc(100% - 8px + var(--under, 0px)); }
@@ -304,7 +307,9 @@
 .mc[data-phone] .t-controls .t-end:not([data-quiet]) { min-height: 42px; font-size: 17px; }
 .mc[data-phone][data-asked] .t-controls .t-end:not([data-quiet])::after { font-size: 17px; }
 .mc[data-phone] .t-controls .t-button small { display: none; }
-.mc[data-phone] .mc-piles { display: none; }
+.mc[data-phone] .mc-piles { position: absolute; right: 4px; bottom: calc(100% + 1px); flex-direction: column; align-items: flex-end; gap: 1px; padding: 2px 4px; background: rgb(35 26 51 / .5); }
+.mc[data-phone] .mc-piles .t-pile { gap: 3px; height: 20px; font-size: 16px; }
+.mc[data-phone] .mc-piles .mc-sign { width: 14px; height: 14px; }
 .mc[data-phone] .mc-says > span { font-size: 18px; white-space: normal; text-align: center; max-width: 340px; }
 .mc[data-phone] .mc-asked { top: 40px; width: max-content; max-width: 94%; font-size: 18px; }
 
@@ -344,13 +349,14 @@
   .mc:not([data-phone]) .mc-right .t-pile { font-size: 17px; }
 }
 @media (max-height: 500px) { /* a phone on its side: the numbers are no larger than those they belong to, and stand clear of the hand (`line` in places.ts) */
+  .mc:not([data-phone]) { --digits: 16px; }
   .mc:not([data-phone]) .mc-plate { gap: 1.5px; outline-width: 2px !important; outline-offset: 1.5px !important; }
   .mc:not([data-phone]) .mc-foe { gap: 7px; padding: 2px 6px; } /* clear of the numbers of the lane at the back */
   .mc:not([data-phone]) :is(.mc-foe .mc-stuff, .mc-count, .mc-foe .t-pile) { gap: 2px; font-size: 18px; }
   .mc:not([data-phone]) .mc-foe :is(.mc-stuff .mc-bit, .mc-sign) { width: 15px; height: 15px; }
   .mc:not([data-phone]) .mc-body .mc-num { height: 18px; padding: 0 2px; font-size: 16px; line-height: 18px; gap: 1px; box-shadow: 0 0 0 1.5px var(--ink); }
   .mc:not([data-phone]) .mc-body .mc-num .mc-sign { width: 9px; height: 9px; }
-  .mc:not([data-phone]) .mc-body[data-crowd] .mc-num { padding: 0 1px; }
+  .mc:not([data-phone]) .mc-body[data-crowd=bare] .mc-num { padding: 0 1px; }
 }
 @media (max-width: 388px) { /* Undo and the diamonds beside each other */
   .mc[data-phone] .mc-foot .mc-purse { grid-template-columns: repeat(5, 26px); gap: 4px; padding-left: 54px; }
@@ -358,6 +364,36 @@
   .mc[data-phone] .t-controls .t-undo { width: 48px; font-size: 14px; }
 }
 
+/* ---- a sign in the wiki, on a little of the ground it is made for */
+.mc-inline { white-space: nowrap; }
+.mc-told { --ink: #231a33; --bone: #fffaf0; --heart: #e23245; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; font: 400 22px/1 Blockhand, monospace; }
+.mc-inline .mc-told { min-width: 38px; height: 38px; margin: 2px 7px 2px 0; padding: 0 7px; background: #4b4570; color: var(--bone); }
+/* what a thing costs stands there alone, on the paper */
+.mc-told-price { color: var(--bone); filter: drop-shadow(0 1px 0 rgb(20 12 40 / .7)); }
+.mc-told .mc-bit { width: 28px; height: 28px; }
+.mc-told .mc-bits .mc-bit { width: 22px; height: 22px; }
+.wiki .mc-can { display: inline-grid; padding: 4px; background: var(--ink); color: #ffe27a; }
+.mc-can .mc-sign { width: 18px; height: 18px; }
+.wiki-signs .mc-told { gap: 4px; }
+.mc-told [data-how=gold] { outline: 3px solid #ffd45a; outline-offset: 2px; }
+.mc-told [data-how=red] { outline: 3px solid #ff3d47; outline-offset: 2px; }
+.mc-told [data-how=blue] { outline: 3px solid #7fe9ff; outline-offset: 2px; }
+.mc-inline .mc-told:has([data-how=gold], [data-how=red], [data-how=blue]) { padding: 0 10px; }
+.mc-told .mc-heart, .mc-told .mc-heart > .mc-sign { width: 34px; height: 34px; color: var(--heart); filter: none; }
+.mc-told .mc-heart b { position: absolute; inset: 6px 0 auto; color: var(--bone); font: 400 18px/1 Blockhand, monospace; text-align: center; text-shadow: 2px 2px 0 #7a1024; }
+.mc-told .mc-oil i { font-size: 24px; }
+.mc-told .mc-count[data-of=grave] .mc-sign { color: #cfcbdc; }
+.mc-told .mc-clock { font-size: 22px; }
+.mc-inline .mc-told:has(.mc-clock) { padding: 0 2px; background: none; }
+.mc-told .mc-clock:not(:has(.mc-sign)) { gap: 3px; padding: 6px 9px; box-shadow: 0 0 0 2px var(--bone); }
+.mc-dark { display: flex; gap: 8px; } .mc-dark i { width: 9px; height: 6px; background: #ffe06a; box-shadow: 0 0 7px #ffe06a; }
+.mc-inline .mc-told:has(.mc-dark) { background: #14102a; }
+.mc-open { position: relative; width: 34px; height: 34px; padding: 3px; }
+.mc-open::before { content: ''; position: absolute; inset: 0; border: 4px solid #ff3d47; mask: linear-gradient(#000 0 0) 0 0, linear-gradient(#000 0 0) 100% 0, linear-gradient(#000 0 0) 0 100%, linear-gradient(#000 0 0) 100% 100%; mask-size: 11px 11px; mask-repeat: no-repeat; }
+.mc-then { display: inline-flex; flex-direction: column-reverse; align-items: center; gap: 5px; }
+.mc-inline .mc-told:has(.mc-then) { height: auto; padding: 6px 7px; }
+.mc-then b { padding: 0 6px; background: var(--ink); font: 400 24px/28px Blockhand, monospace; box-shadow: 0 0 0 2px var(--bone); }
+.mc-fate { font-size: 30px; }
 @media (prefers-reduced-motion: reduce) { .mc *, .mc *::before, .mc *::after { transition: none !important; animation: none !important; } }
 
 /* ---- the door and the introduction */

@@ -8,7 +8,7 @@ import { table as server } from './api';
 import MatchPage from './Match';
 import { defineGame, loadGame } from './module';
 import { markIntro } from './memory';
-import { recordOf } from './record';
+import { countMatch, recordOf } from './record';
 import { Controls, Hand, MoveButton, Place, Stat, Thing, usePlay } from './kit';
 
 vi.mock('./module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
@@ -746,11 +746,11 @@ describe('a match in the page', () => {
     });
     afterEach(() => { vi.restoreAllMocks(); });
 
-    it('comes up itself out of the hand, at once and only once, and what is printed on it is not said again', async () => {
+    it('comes up itself out of the hand, only once, and what is printed on it is not said again', async () => {
       await sit();
       const bolt = screen.getByLabelText('Bolt');
       over(bolt, 40, 200);
-      expect(read()?.dataset.way).toBe('hand');
+      await waitFor(() => expect(read()?.dataset.way).toBe('hand'));
       expect(read()?.querySelectorAll('.t-read-face')).toHaveLength(1);
       expect(read()?.querySelector('.t-read-name')).toBeNull();
       expect(read()).toHaveTextContent('Burns.');
@@ -758,6 +758,25 @@ describe('a match in the page', () => {
       over(document.querySelector('.t-board')!, 300, 20);
       expect(read()).toBeNull();
       expect(bolt.dataset.read).toBeUndefined();
+    });
+
+    // Of 60 cards that the mouse was sent to in Kindling's hand, 44 opened a neighbour: the first one touched opened over the others (2026-12-24).
+    it('no card of the hand opens on the way over it, and the one that is open stays until the mouse rests on another', async () => {
+      await sit();
+      const [bolt, rock] = ['Bolt', 'Rock'].map((n) => screen.getByLabelText(n)), rest = () => act(() => new Promise((done) => { setTimeout(done, 130); }));
+      const open = () => [bolt, rock].filter((c) => c.dataset.read !== undefined).map((c) => c.getAttribute('aria-label')).join();
+      over(bolt, 40, 200);
+      expect(open()).toBe('');
+      over(rock, 140, 200);
+      expect(open()).toBe('');
+      await rest();
+      expect(open()).toBe('Rock');
+      over(bolt, 60, 200);
+      expect(open()).toBe('Rock'); // nor does the hand close up in between
+      await rest();
+      expect(open()).toBe('Bolt');
+      over(document.querySelector('.t-board')!, 300, 20);
+      expect(open()).toBe('');
     });
 
     it('of a thing on the table its words are told beside it, and no second picture', async () => {
@@ -769,10 +788,24 @@ describe('a match in the page', () => {
       expect(read()).toHaveTextContent('Burns.');
     });
 
+    // It lay over the middle of the table through the whole of their turn (2026-12-24).
+    it('closes when their turn begins, and opens again when the mouse goes on', async () => {
+      await sit();
+      const imp = screen.getByLabelText('Imp');
+      over(imp, 520, 120);
+      await waitFor(() => expect(read()).not.toBeNull());
+      moved = page([], { turn: 'foe', moves: [], last: 1 });
+      fireEvent.click(screen.getByText('End turn'));
+      await waitFor(() => expect(read()).toBeNull());
+      over(imp, 530, 130);
+      await waitFor(() => expect(read()).not.toBeNull());
+    });
+
     it('is taken up from there, and hardly moved it goes back', async () => {
       await sit();
       const bolt = screen.getByLabelText('Bolt'), top = document.querySelector('.t-board')!;
       over(bolt, 40, 200);
+      await waitFor(() => expect(read()).not.toBeNull());
       under(top); // large, it stands over the table
       point('pointerdown', bolt, 40, 60);
       expect(read()).not.toBeNull();
@@ -789,7 +822,7 @@ describe('a match in the page', () => {
   // Most of a full table said nothing under a held finger (2026-12-23).
   describe('a sign that is no card', () => {
     const rung = vi.fn(), sheet = () => document.querySelector<HTMLElement>('.t-read');
-    const box = (el: Element) => (el.matches('.lamp, .lamp *') ? new DOMRect(300, 100, 40, 40) : el.matches('.bell') ? new DOMRect(300, 200, 40, 40) : el.matches('.door, .door *') ? new DOMRect(300, 300, 90, 40) : el.matches('[data-thing]') ? new DOMRect(500, 100, 120, 160) : new DOMRect(0, 0, 0, 0));
+    const box = (el: Element) => (el.matches('.lamp, .lamp *') ? new DOMRect(300, 100, 40, 40) : el.matches('.bell') ? new DOMRect(300, 200, 40, 40) : el.matches('.wick') ? new DOMRect(300, 400, 40, 40) : el.matches('.door, .door *') ? new DOMRect(300, 300, 90, 40) : el.matches('[data-thing]') ? new DOMRect(500, 100, 120, 160) : new DOMRect(0, 0, 0, 0));
     const hold = async (el: Element, x: number, y: number, pointerType = 'touch') => {
       under(el);
       point('pointerdown', el, x, y, pointerType);
@@ -802,20 +835,31 @@ describe('a match in the page', () => {
         <span className="lamp" data-say="It goes out without oil." aria-label="Lamp 3"><b>3</b></span>
         <button type="button" className="bell" title="Ends your turn" onClick={rung}><svg /></button>
         <i className="cloud" />
+        <span className="wick" aria-label="Two wicks burn oil" />
         <span className="door" data-say="Costs 5, and you have 2."><button type="button" onClick={rung}>Break in</button></span>
         <Small />
       </> });
     });
     afterEach(() => { vi.restoreAllMocks(); });
 
+    it('that has only a name is explained by the words in it', async () => {
+      await sit();
+      await hold(document.querySelector('.wick')!, 320, 420);
+      expect(sheet()).toHaveTextContent('Two wicks burn oil');
+      expect(sheet()).toHaveTextContent('What a lamp burns.');
+    });
+
     it('says under a held finger what it is and what it means, each word of it in turn, and letting go does nothing more', async () => {
       await sit();
       await hold(screen.getByText('3'), 320, 120);
-      expect(sheet()).toHaveTextContent('Lamp 3');
-      expect(sheet()).toHaveTextContent('It goes out without oil.');
+      expect(sheet()!.querySelector('.t-read-text')).toHaveTextContent('3 lamp. It goes out without oil.');
+      expect(sheet()).not.toHaveTextContent('What a lamp burns.'); // the list speaks when a word is touched
       point('pointerup', window, 320, 120, 'touch');
       expect(sheet()).not.toBeNull();
-      fireEvent.click(within(sheet()!).getByRole('button', { name: 'oil' }));
+      const oil = within(sheet()!).getByRole('button', { name: 'oil' });
+      point('pointerdown', oil, 330, 60, 'touch');
+      point('pointerup', oil, 330, 60, 'touch');
+      fireEvent.click(oil);
       expect(sheet()).toHaveTextContent('What a lamp burns.');
       const bell = document.querySelector('.bell')!;
       await hold(bell, 320, 220);
@@ -913,6 +957,25 @@ describe('a match in the page', () => {
         await waitFor(() => expect(read()).toBe('Imp'));
       });
 
+      it('the sign on a card first and then the card, to a finger and to a mouse, and beside the sign the card with all it wears', async () => {
+        await sit();
+        const imp = screen.getByLabelText('Imp'), health = imp.querySelector('.t-stat')!;
+        health.setAttribute('data-say', 'At 0 it dies.');
+        health.setAttribute('aria-label', 'Health 2');
+        drawn(health, imp);
+        point('pointerover', health, 520, 121);
+        point('pointermove', health, 520, 121);
+        const first = () => sheet()?.querySelector('.t-read-text')?.textContent;
+        await waitFor(() => expect(first()).toBe('2 health. At 0 it dies.'));
+        expect(sheet()).toHaveAttribute('aria-label', 'Imp');
+        drawn(imp);
+        point('pointermove', imp, 600, 240);
+        await waitFor(() => expect(first()).toBe('At 0 it dies.')); // one of the signs it wears
+        drawn(health, imp);
+        await hold(health, 520, 120);
+        expect(first()).toBe('2 health. At 0 it dies.');
+      });
+
       it('what a card wears outside of itself is the card', async () => {
         await sit();
         const floor = document.querySelector('.t-board')!, health = screen.getByLabelText('Imp').querySelector('.t-stat')!;
@@ -933,6 +996,10 @@ describe('a match in the page', () => {
       to(document.querySelector('.t-board')!, 20, 20);
       expect(sheet()).toBeNull();
       expect(bell).toHaveAttribute('title', 'Ends your turn');
+      to(document.querySelector('.lamp')!, 320, 120);
+      fireEvent.contextMenu(document.querySelector('.lamp')!, { clientX: 320, clientY: 120 }); // held open, as a card is
+      fireEvent.click(within(sheet()!).getByRole('button', { name: 'oil' }));
+      expect(sheet()).toHaveTextContent('What a lamp burns.');
     });
   });
 
@@ -1599,6 +1666,29 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
   });
 
+  // The draft, 24 December 2026: an attacker that the block foreseen lifted by 44 px was gone from under the hand, and four blocks let go there were two.
+  it.each([['is let go of', 'drag'], ['is clicked', 'click']])('what is aimed at keeps the place it had before what is foreseen moved it: %s', async (_, how) => {
+    await sit();
+    const imp = screen.getByLabelText('Imp'), floor = document.querySelector('.t-board')!;
+    const lifted = () => imp.dataset.fate === 'dies';
+    imp.getBoundingClientRect = () => new DOMRect(0, lifted() ? 56 : 100, 100, 200);
+    document.elementFromPoint = (x, y) => { const r = imp.getBoundingClientRect(); return x <= r.right && y >= r.top && y <= r.bottom ? imp : y > 400 ? screen.getByLabelText('Bolt') : floor; };
+    const bolt = screen.getByLabelText('Bolt');
+    point('pointerdown', bolt, 10, 420);
+    if (how === 'click') point('pointerup', bolt, 10, 420);
+    point('pointermove', window, 40, 350);
+    point('pointermove', window, 50, 290);
+    await waitFor(() => expect(lifted()).toBe(true));
+    for (const y of [289, 288, 290, 285]) {
+      point('pointermove', window, 50, y);
+      await new Promise((done) => { setTimeout(done, 30); });
+      expect(lifted()).toBe(true);
+    }
+    if (how === 'click') point('pointerdown', floor, 50, 285);
+    point('pointerup', how === 'click' ? floor : window, 50, 285);
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
   it('what a held thing cannot be aimed at says why, held over it and let go there', async () => {
     first = page([step(0, board({}, { units: ['imp', 'wall'] }))], {
       moves: [move('bolt-wall', { source: 'bolt', targets: ['wall'] }), move('bolt-imp', { source: 'bolt', targets: ['imp'], why_not: 'Wall stands in the way' }), MOVES[2]],
@@ -1934,11 +2024,12 @@ describe('a match in the page', () => {
   });
 
   it('a match given up is a loss in your record, and it is there at the end of the match', async () => {
+    countMatch({ ...page([step(1, board())], { turn: null, moves: [], over: { won: true, cause: 'life', turns: 5 } }), id: 'earlier' }); // the record stands on the last page from the second match on
     await sit();
     moved = page([step(1, board(), { by: null, kind: 'over', label: 'conceded' })], { turn: null, moves: [], over: { won: false, cause: 'conceded', turns: 3 } });
     for (const press of ['Menu', 'Give up', 'Yes, give up']) fireEvent.click(screen.getByRole('button', { name: press }));
     expect(await screen.findByLabelText(/Your last.*Lost on Hard/, undefined, { timeout: 3000 })).toBeInTheDocument();
-    expect(recordOf('small').matches.hard).toMatchObject({ played: 1, lost: 1 });
+    expect(recordOf('small').matches.hard).toMatchObject({ played: 2, lost: 1 });
   });
 
   it('says over the board that the match goes on under cards that have changed', async () => {

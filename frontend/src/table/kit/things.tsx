@@ -16,10 +16,12 @@ export interface ThingProps extends Html {
   ghost?: boolean;
   /** What it is called, for a reader. Default: the card's name. */
   label?: string;
+  /** Let go on the open board it does nothing by itself, even when it can do one thing only: that has a place of its own, or is asked. */
+  exact?: boolean;
 }
 
 /** Anything with an id that a move can start from or be aimed at. Position it, size it and dress it with `className`. */
-export function Thing({ id, children, ghost = false, label, className = '', ...rest }: ThingProps) {
+export function Thing({ id, children, ghost = false, label, exact, className = '', ...rest }: ThingProps) {
   const play = usePlay();
   const { table, hold, aim, preview } = play;
   const standing = ghost ? null : play.standing(id);
@@ -32,6 +34,7 @@ export function Thing({ id, children, ghost = false, label, className = '', ...r
       ref={play.bind(ghost ? `ghost:${id}` : thing(id))}
       className={`t-thing ${className}`}
       data-thing={id}
+      data-exact={exact ? '' : undefined}
       data-ghost={ghost ? '' : undefined}
       data-can={standing ?? undefined}
       data-aimed={chosen || aim === thing(id) ? '' : undefined}
@@ -69,7 +72,8 @@ export interface PlaceProps extends Html {
   label?: string;
   /** It must be hit: a card let go elsewhere on the board does not go here, even when it can go nowhere else. */
   exact?: boolean;
-  /** Pointed at, it is meant, also when it will not have what is held: never the lit place beside it that a finger reaches too. */
+  /** Pointed at, it is meant, also when it will not have what is held: never the lit place it stands on, or the one beside it that a
+   * finger reaches too. (A Thing has it as `data-meant`.) */
   meant?: boolean;
   /** A card touched to it that needs a target as well asks for that at once; without it, the second touch there does. */
   asks?: boolean;

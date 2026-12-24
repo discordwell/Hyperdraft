@@ -167,7 +167,15 @@ def test_the_ability_of_a_token_that_was_given_up_for_it_has_a_name():
     while s.g.stack:
         D.apply(s.g, D.PASS)
     t = Table(s)
-    assert [h.label for h in t.do("Clue: Sacrifice: draw a card")][-1] == "Clue's ability happens"
+    assert [h.label for h in t.do("Clue: Sacrifice: draw a card")][-1] == "Clue's ability: you draw a card"
+
+
+def test_an_ability_says_what_it_did():
+    """"Hellrider's ability goes off", twice, and nowhere that each took a life (the critic, 2026-12-23)."""
+    t = Table(Scene(mine=("Hellrider",), colours="R"))
+    t.do(f'send:{t.named("Hellrider")}')
+    assert "Hellrider's ability: they lose 1 life" in [h.label for h in t.do("go:attack")]
+    assert [h.label for h in Table(Scene(hand=("Wall of Omens",), colours="W")).do("Cast Wall of Omens")][-1] == "Wall of Omens's ability: you draw a card"
 
 
 def test_a_block_that_is_told_says_what_the_fight_will_come_to():
@@ -350,7 +358,7 @@ def test_what_waits_says_what_it_is_aimed_at():
     assert list(leak.targets) == [t.board["stack"][0]["id"]]
     t.do('["pass"]')
     g, heard = t.game.g, []
-    g.witness = lambda kind, source, facts: heard.append(view.happening(t.game, 0, kind, source, facts))
+    g.witness = lambda kind, source, facts: heard.append(view.happening(t.game, 0, kind, source, facts, t.board))
     D.apply(g, next(m for m in D.moves(g) if m[0] == "act" and m[3] == (t.named("Kor Skyfisher"),)))
     D.apply(g, ("pick", t.named("Soul Warden")))        # whom they give up for it
     assert [h.label for h in heard if h.kind == "act"] == ["Goblin Bombardment: use its ability → your Kor Skyfisher"]
@@ -381,3 +389,55 @@ def test_the_first_of_up_to_two_shows_what_it_will_get():
     assert (board["cards"][knight]["power"], board["cards"][claw]["power"], board["ask"]["picked"]) == (3, 7, [knight])
     t.do(first.id)
     assert (t.board["ask"]["picked"], t.board["ask"]["most"], t.board["cards"][knight]["power"]) == ([knight], 2, 2)
+
+
+def test_a_block_shows_what_the_dead_will_say():
+    """At 2 life a Goat before the attacker showed 2 life left and no skull; Blood Artist heard two deaths, and the match was over (2026-12-24)."""
+    def blocked(by: str) -> Table:
+        t = Table(Scene(mine=(by,), theirs=("Blood Artist", "Llanowar Elves"), colours="W", life=2), attacks="Llanowar Elves")
+        t.do(f'guard:{t.named(by)}>{t.named("Llanowar Elves")}')
+        return t
+    one = blocked("Attended Knight").fight["result"]
+    assert (one["you"], one["foe"]) == (1, 21) and "between" not in one, "nobody aims that at themselves"
+    both = blocked("Selfless Spirit")
+    assert both.fight["result"]["you"] == 0
+    both.do("go:block")
+    while both.game.g.over is None:
+        D.apply(both.game.g, ("pick", "p1") if both.game.g.ask.kind == "target" else D.PASS)
+    assert both.game.g.over == 1
+
+
+def test_an_attack_nobody_can_stop_shows_its_number():
+    """Smuggler's Copter asks whether you draw: the copies for the other answer struck unheard, and every arrow of the blow that won said "0-3" (2026-12-24)."""
+    t = Table(Scene(hand=("Island", "Plains"), mine=("Smuggler's Copter", "Attended Knight", "Vorstclaw"), their_life=10, colours="WU"))
+    t.do("Smuggler's Copter: Crew")
+    t.do(f'["pick","{t.named("Attended Knight")}"]')
+    t.do("send_all")
+    assert sorted(lane["through"] for lane in t.fight["lanes"]) == [3, 7] and all("most" not in lane for lane in t.fight["lanes"])
+    assert t.fight["result"]["foe"] == 0 and "between" not in t.fight["result"]
+
+
+def test_what_stands_beside_a_fight_may_fall_with_it():
+    """Perilous Myr's two damage, theirs to aim: who may fall of it has the sign, and your life the range."""
+    t = Table(Scene(mine=("Vorstclaw", "Llanowar Elves"), theirs=("Perilous Myr",), colours="G"), attacks="Perilous Myr")
+    t.do(f'guard:{t.named("Vorstclaw")}>{t.named("Perilous Myr")}')
+    result = t.fight["result"]
+    assert result["dies"] == [t.named("Perilous Myr")] and result["maybe"] == [t.named("Llanowar Elves")] and result["between"] == {"you": [18, 20]}
+
+
+def test_who_is_sent_out_and_comes_back_has_not_died():
+    """Brago sends out what it likes and has it back at once: the preview now goes past the blows, to where that happens."""
+    t = Table(Scene(mine=("Brago, King Eternal", "Attended Knight"), colours="WU"))
+    t.do(f'send:{t.named("Brago, King Eternal")}')
+    assert t.fight["result"]["dies"] == [] and t.fight["result"].get("maybe", []) == []
+
+
+def test_what_is_shown_of_a_fight_is_what_comes():
+    """Of sixty matches between quick players with drafted decks: each attack and each block, as it was shown and as it went."""
+    from scripts.table.foretold import draft
+    fights, wrong = 0, []
+    for seed in range(1, 61):
+        for shown, came in draft(seed, "quick"):
+            fights += 1
+            wrong += [(seed, shown.view, said)] if (said := shown.against(*came)) else []
+    assert fights > 500 and [w for w in wrong if "killed" in w[2]] == [] and len(wrong) <= fights // 200, wrong

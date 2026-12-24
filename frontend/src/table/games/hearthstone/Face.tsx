@@ -2,6 +2,7 @@
 import { useRef, type CSSProperties } from 'react';
 import type { FaceProps } from '../../module';
 import { useMaybePlay } from '../../here';
+import { toReader } from '../../kit/sides';
 import { jobOf, Lit, Pane, SCREEN, useScale } from './Pane';
 import { burnsIn } from './doing';
 import { useFlicker } from './flicker';
@@ -13,14 +14,21 @@ import { known, type Card, type Hearthstone } from './types';
 
 export const shapeOf = (card: Card): Shape => (card.kind === 'minion' ? 'pane' : card.kind === 'weapon' ? 'plate' : 'round');
 
-/** Its words, and what they come to now where they count something. */
-export const wordsOf = (card: Card): string => (card.now === undefined ? card.text : `${card.text} (Now: ${card.now})`);
+/** Its words, turned to who reads them, and what they come to now where they count something. */
+export const wordsOf = (card: Card): string => `${toReader(card)}${card.now === undefined ? '' : ` (Now: ${card.now})`}`;
+
+/** What it does when it is burned. */
+export const emberOf = (card: Card): string => card.ember_across ?? card.ember ?? '';
 
 /** What of its signs its words do not say: why a number is not the printed one, how long a weapon lasts, what a stone costs taken back. */
 export function signsOf(card: Card, id: string, board?: Hearthstone): string | undefined {
   const sides = board ? [board.you, board.foe] : [], out = [card.why], n = card.health;
   if (card.kind === 'weapon' && n !== undefined) out.push(`Breaks after ${n} ${sides.some((s) => s.weapon === id) ? 'more ' : ''}blow${n === 1 ? '' : 's'}.`);
-  if (sides.some((s) => s.hearth?.includes?.(id))) out.push(card.trap === null ? `Taken back it costs ${card.cost}.` : sides.some((s) => s.face_down?.includes?.(id)) ? 'It lies face down still.' : 'It has sprung.');
+  const whose = sides.findIndex((s) => s.hearth?.includes?.(id)), less = '1 mana less from then on.'; // each stone gives 1
+  if (whose >= 0) {
+    out.push(card.trap === null ? `Taken back it costs ${card.cost}, and ${whose ? 'they' : 'you'} have ${less}`
+      : `${sides[whose].face_down?.includes?.(id) ? 'It lies face down still.' : 'It has sprung.'} Taken back, it leaves ${whose ? 'them' : 'you'} ${less}`);
+  }
   return out.filter(Boolean).join('\n') || undefined;
 }
 
@@ -89,7 +97,7 @@ const BREATH = 2.6;
 
 /** It is held against the light of their window. What burns has the fire at its foot, and says only what that fire does. */
 function HeldUp({ card, burns, ms }: { card: Card; burns: boolean; ms: number }) {
-  const shape = upOf(card), words = burns ? card.ember : wordsOf(card), glass = useRef<HTMLSpanElement>(null), since = useRef<number | null>(null), last = useRef(0);
+  const shape = upOf(card), words = burns ? emberOf(card) : wordsOf(card), glass = useRef<HTMLSpanElement>(null), since = useRef<number | null>(null), last = useRef(0);
   // It breathes and sways in step with the fire: the board is drawn no more often while it is read than when nothing happens.
   useFlicker((s) => {
     const breath = 0.87 + 0.13 * Math.cos(((s - (since.current ??= last.current = s)) / BREATH) * 2 * Math.PI), gone = (s - last.current) * 1000;

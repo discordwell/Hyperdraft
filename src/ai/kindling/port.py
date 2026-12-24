@@ -11,7 +11,7 @@ feed        a card in hand, or a ghost  ``mouth_<creature>``
 grow        a creature                  ``form_<card>``
 play        a charm or place in hand    ``place`` for a place                what it asks for
 power       a creature                                                       what it asks for
-            the ghost it eats           ``mouth_<creature>``
+            the ghost fed to it         ``mouth_<creature>``
 step        the one who comes forward   ``front``
 attack      the front                   ``front_foe`` if nobody is there     the enemy in front, then what it asks for
 promote     a creature on the bench     ``front``
@@ -128,8 +128,8 @@ def words(st: State, m: Move) -> str:
         a = side.front.form.attacks[m.n]
         if foe.front is None:
             return f"{called(st, side.front, me)}: {a.name}. Their front is empty: a candle goes out"
-        n = C.force(st, me, side.front, a)
-        blow = _toll(st, foe.front, n * a.times) + (f", {a.times} times {n}" if a.times > 1 else "")
+        blows = C.blows(st, me, side.front, a)
+        blow = _toll(st, foe.front, sum(blows)) + (f", {' and then '.join(map(str, blows))}" if len({*blows}) > 1 else f", {a.times} times {blows[0]}" if a.times > 1 else "")
         return f"{called(st, side.front, me)}: {a.name}, {blow} to {called(st, foe.front, 1 - me)}" + (f", and at {said[0]}" if said else "")
     if kind == "power":
         _, b = st.find(m.source)
@@ -153,7 +153,7 @@ def heard(st: State, a: Action) -> str:
 
 def _done(op: str, to: str) -> str:
     return {"tuck": f"put {to} under the deck", "give": f"pass the newest light from {to}", "swap": f"bring {to} forward",
-            "eat ghost": f"eat {to}"}.get(op, f"{op} {to}").strip()
+            "eat ghost": f"feed it {to}"}.get(op, f"{op} {to}").strip()
 
 
 # ---------------------------------------------------------------- moves as actions
@@ -220,25 +220,28 @@ def why_not(st: State, listed: list[Move]) -> list[Action]:
         return []
     me, side, out = turn[0], st.sides[turn[0]], []
     does = {(m.kind, m.source) for m in listed}
+    unfed = _why_not_feed(side)
     for id, card in side.hand:
-        name = _which(st, id, me)
+        name, no_food = _which(st, id, me), unfed
         if card.kind == C.KIN and ("lay", id) not in does:
             out.append(Action(f"lay:{id}", f"Lay {name}", "lay", source=id, placement="bench", disabled_reason="The bench is full"))
         elif card.kind != C.KIN and ("play", id) not in does:
             if card.kind == C.PLACE:
                 why = "It lies there already"
             elif not card.does:
-                why = "It can only be fed"
+                why = "Only to be fed"
+                if ("feed", id) not in does:  # one reason for all that can be done with it
+                    why = no_food = f"{why}, and {unfed[0].lower()}{unfed[1:]}{'' if side.beings() else ' to feed'}"
             else:
                 why = _why_not_play(st, me, card)
             out.append(Action(f"play:{id}", f"Play {name}", "play", source=id, disabled_reason=why))
         if ("feed", id) not in does:
             out.append(Action(f"feed:{id}", f"Feed {name}", "feed", source=id, placement="mouth",
-                              disabled_reason=_why_not_feed(side)))
+                              disabled_reason=no_food))
     for s in st.sides:
         for g in s.ghosts:
             if ("feed", g[0]) not in does:
-                out.append(Action(f"feed:{g[0]}", f"Feed {_which(st, g[0], me)}", "feed", source=g[0], placement="mouth", disabled_reason=_why_not_feed(side)))
+                out.append(Action(f"feed:{g[0]}", f"Feed {_which(st, g[0], me)}", "feed", source=g[0], placement="mouth", disabled_reason=unfed))
     stays = C.why_not_step(st, me) if side.front is not None else ""
     for b in side.beings():
         if stays and b is not side.front:

@@ -23,11 +23,15 @@ export interface Look {
   pinned: boolean;
   /** What it stands beside. Default: the thing of this id. */
   at?: HTMLElement;
+  /** The sign on it that was pointed at: what that means is told first. */
+  on?: Element | null;
 }
 
 /** Where a note stands that is about what the pointer just did. */
 export const POINTER = 'pointer';
 export const NOT_YET = 'Your last move is not over yet';
+/** px a thing let go beside what it can be aimed at still finds it: a fingertip, or the gap between two units. */
+export const NEAR = { finger: 34, mouse: 14 };
 
 export interface Note {
   words: string;

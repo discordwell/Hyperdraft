@@ -398,7 +398,7 @@ class Match:
         if self._ended is not None:
             self._no_undo("The match is over")
         elif theirs or shown:
-            self._no_undo("Nothing to undo" if not self._moved else "The other side has moved" if theirs else "Something hidden was shown")
+            self._no_undo("Nothing to undo" if not self._moved else "The other side has moved" if theirs else self.rules.no_undo(was.game, move))
         elif seat not in self.bots:
             if self._mover() in (seat, *self.bots):
                 self._past.append(_Past(was, seat, told))
@@ -420,8 +420,19 @@ class Match:
         eyes = self._past[-1].seat if quiet and self._past else seat
         shown = self._settle(skipped) or self.rules.shows(was, self._game, eyes, move)
         for who, steps in self._seen.items():
-            steps[-1].board = self.rules.board(self._game, who)
+            steps[-1].board = self._drawn(who)
         return shown
+
+    def _drawn(self, who: str) -> dict[str, Any]:
+        """The board as ``who`` sees it. One that cannot be drawn once the match is over stays as it last stood: a drawing that breaks must
+        not take back the blow that won (it did in Nine Fires, 2026-12-23)."""
+        try:
+            return self.rules.board(self._game, who)
+        except Exception:
+            if self.rules.port.outcome(self._game) is None:
+                raise
+            self._fault("", "the board at the end")
+            return self._seen[who][-1].board
 
     def _stand(self, was: Standing) -> None:
         """The match stands where it stood."""
@@ -473,14 +484,14 @@ class Match:
         label = own.label if own else move.label if who == seat else self.rules.heard(before, move)
         spoken = bool(label) and not quiet
         if spoken:
-            board = own.board if own and own.board else self.rules.board(self._game, who)
+            board = own.board if own and own.board else self._drawn(who)
             source, targets = self._pointed(who, seat, move, before, board)
             steps.append(Step(
                 len(steps), by, move.kind, label, source=source, targets=targets, placement=move.placement, board=board,
                 beats=self.rules.beats(before, self._game, move, who)))
         for h in told:
             steps.append(Step(len(steps), h.by, h.kind, h.label, source=h.source, targets=h.targets, board=h.board, beats=list(h.beats)))
-        if not spoken and not told and (now := self.rules.board(self._game, who)) != steps[-1].board:
+        if not spoken and not told and (now := self._drawn(who)) != steps[-1].board:
             steps.append(Step(len(steps), None, "still", "", board=now))
 
     def _no_undo(self, why: str) -> None:
@@ -590,7 +601,7 @@ class Match:
         for who, steps in self._seen.items():
             steps.append(Step(len(steps), None if by is None else "you" if by == who else "foe", kind,
                               label if isinstance(label, str) else label[who],
-                              board=self.rules.board(self._game, who), undoes=undoes[who] if undoes else None))
+                              board=self._drawn(who), undoes=undoes[who] if undoes else None))
 
     # ---------------------------------------------------------------- again
     @classmethod

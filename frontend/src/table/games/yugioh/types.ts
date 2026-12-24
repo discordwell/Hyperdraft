@@ -37,6 +37,8 @@ export interface Card {
   home?: Side | null;
   ready?: boolean;
   why_not?: string | null;
+  /** Yours, and it can do nothing now: its refused move says why, and the frame tells that. */
+  idle?: boolean;
 
   /** A spell or trap on the field. */
   up?: boolean;

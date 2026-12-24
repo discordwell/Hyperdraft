@@ -27,7 +27,7 @@ export function Ghosts({ who }: { who: Who }) {
               <span className="kin-drifts"><Picture src={smoke(c.form)} turned={turned(c.form, plan.half[who].faces)} /></span>
               <span className="kin-ghost-gives">
                 {(c.gives ?? c.ghost?.gives ?? []).map((l, k) => <Bead key={k} of={l} />)}
-                {(c.haunt ?? undefined) && <HauntSign name={c.haunt!.name} words={c.haunt!.text} />}
+                {(c.haunt ?? undefined) && <HauntSign name={c.haunt!.name} />}
               </span>
             </Thing>
           </span>

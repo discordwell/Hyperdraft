@@ -7,7 +7,10 @@ export interface Card {
   class: string;
   tribe: string;
   text: string;
-  /** The text taken apart: in play, when burned, as a stone, as a trap. */
+  /** Of a card of theirs whose words name a side: the same as you read them (kit/sides.ts), whole and what it does when burned. */
+  across?: string;
+  ember_across?: string | null;
+  /** The text taken apart, as it is printed (its signs are read from these): in play, when burned, as a stone, as a trap. */
   in_play: string;
   ember: string | null;
   glow: string | null;
@@ -71,7 +74,7 @@ export interface Side {
   next_turn_draw_takes: number;
   next_turn_draw_hurts: number;
   /** What a stone of theirs that lies face down may be. */
-  traps_unseen: { name: string; text: string; left: number }[];
+  traps_unseen: { name: string; text: string; across?: string; left: number }[];
   minions: string[];
   minions_max: number;
   graveyard: string[];

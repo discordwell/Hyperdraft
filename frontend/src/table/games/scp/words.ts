@@ -3,7 +3,7 @@ import type { About } from '../../module';
 import type { Beat, Move, Page, Step, Who } from '../../types';
 import { KIND_WORD } from './Face';
 import { DOOR_WORD } from './marks';
-import { known, placeName, placeNumber, priceIn, sideOf, type Card, type Lie, type Scp, type Suspect } from './types';
+import { known, placeName, placeNumber, placesOf, priceIn, sideOf, type Card, type Cell, type Lie, type LieBy, type Scp, type Suspect } from './types';
 
 /** The least and the most the lies a curtain may hide would take. `most`: what a board from before they were listed says. */
 export function spanOf(lies: Lie[] | undefined, what: 'burns' | 'money', most = 0): [number, number] {
@@ -28,24 +28,35 @@ export const TERMS: Record<string, string> = {
   office: "The guards' hand. Whoever gets in sees one card of it: a monster is stolen, anything else stays.",
 };
 
-/** What the numbers and signs on the wall are, for whoever points at one. */
+const some = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
+/** What makes a lie here take more or less than one card and one for each heat. */
+const blame = (by: LieBy[] = []): string => by.map(({ name, cards, pays }) => (pays ? ` ${name} pays ${pays} money for each card it saves.` : ` That is already ${Math.abs(cards!)} ${cards! < 0 ? 'less' : 'more'}, for ${name}.`)).join('');
+
+/** What the numbers and signs on the wall are, for whoever points at one: the number first, and what it is to a move. */
 export const SAYS = {
-  money: (whose: string) => `${whose} money. It pays for cards and for doors.`,
+  money: (whose: string, n: number) => `${whose} money: ${n}. It pays for cards and for doors.`,
   actions: (whose: string, n: number) => `${whose} actions left this turn: ${n}.`,
-  thievesCards: "The thieves' cards. When one must burn and there is none, the guards win.",
-  heat: (need?: number) => `${TERMS.heat}${need ? ` This one needs ${need}.` : ''}`,
-  office: TERMS.office,
-  empty: 'An empty cell. Any card can be laid here, face down.',
-  lie: (n: number, money: number) => `A lie. Whoever opens it burns ${n}${money ? ` and loses ${money} money` : ''}.`,
-  nights: (n: number) => `Nights it has been in this cell: ${n}.`,
+  thievesCards: (n: number) => `The thieves' cards: ${n}. When one must burn and there is none, the guards win.`,
+  /** 2026-12-23: it speaks of what lies there. On a monster you know, how much of what it needs is there; on a lie you know, what the heat adds; else both. */
+  heat: (n: number, on: Card | undefined) => {
+    if (known(on) && on.kind === 'monster') return n >= (on.need ?? 0) ? `${n} heat: enough to lock this monster up.` : `${n} of the ${on.need} heat this monster needs to be locked up.`;
+    if (known(on)) return n ? `${n} heat: this lie burns ${some(n, 'card')} more.` : '0 heat. Each one makes this lie burn 1 card more.';
+    return n ? `${n} heat: a lie burns ${some(n, 'card')} more, and a monster that needs ${n === 1 ? 1 : `${n} or less`} can be locked up.` : '0 heat. Each one makes a lie burn 1 card more, and brings a monster nearer to being locked up.';
+  },
+  office: (n: number) => `The guards' hand: ${n}. Whoever breaks in here sees one card of it: a monster is stolen, anything else stays.`,
+  empty: (guards: boolean) => (guards ? 'An empty cell. Any card can be laid here, face down.' : 'An empty cell. There is nothing in it to steal.'),
+  way: 'Up to 3 doors can stand here.',
+  lie: (n: number, money: number, by?: LieBy[]) => `This lie burns ${some(n, 'card')} of whoever opens it${money ? `, and takes ${money} money` : ''}.${blame(by)}`,
+  nights: (n: number) => `${some(n, 'night')} in this cell. A monster has to stay for one before it can be locked up.`,
   noNight: 'It must stay here for a night before you can lock it up.',
-  lockedUp: (n: number) => `Monsters locked up. At ${n} points the guards win.`,
-  stolen: (n: number) => `Monsters stolen. At ${n} points the thieves win.`,
-  deck: (whose: string) => `${whose} deck.`,
-  gone: 'Thrown away. When the deck is empty, these are shuffled into a new one.',
-  strength: 'Its strength. Power breaks it, and every money paid adds 1 to the power.',
-  risk: (cards: string, money: string, office = false) => `What ${office ? 'a card that is no monster' : 'a lie'} would take now: ${cards} of the thieves' cards${money === '0' ? '' : ` and ${money} of their money`}.`,
-  purse: 'Money for the doors of this break-in only.',
+  lockedUp: (n: number, all: number) => `Locked up: ${n} of ${all} points. With ${all} the guards win.`,
+  stolen: (n: number, all: number) => `Stolen: ${n} of ${all} points. With ${all} the thieves win.`,
+  deck: (whose: string, n: number) => `${whose} deck: ${n}.${whose === 'Your' ? ' One action draws a card.' : ''}`,
+  gone: (whose: string, n: number) => `${whose} thrown-away cards: ${n}. When the deck is empty, they are shuffled into a new one.`,
+  drop: (keeps: number, over: number) => `You may keep ${keeps} cards. Carry ${over} out of your hand to throw ${over === 1 ? 'it' : 'them'} away.`,
+  strength: (n: number) => `Strength ${n}. Power breaks it, and every money paid adds 1 to the power.`,
+  risk: (cards: string, money: string, office = false, by?: LieBy[], ends = false) => `What ${office ? 'a card that is no monster' : 'a lie'} would take now: ${cards} of the thieves' cards${money === '0' ? '' : ` and ${money} of their money`}.${blame(by)}${ends ? ' If it takes more than they have, the guards win.' : ''}`,
+  purse: (n: number) => `${n} money for the doors of this break-in only.`,
   suspect: ({ name, text, need, worth }: Suspect, hot: boolean) => `${name}. ${text ? `${text} ` : ''}Stolen, it is worth ${worth}. It needs ${need} heat${hot ? ': hot enough here for the guards to lock it up.' : '.'}`,
   unseen: (monsters: number, cards: number, mine: boolean) => `${mine ? `The thieves have not seen ${cards} of your cards` : `You have not seen ${cards} of the guards' cards`}: ${monsters} of them are monsters.`,
   theirs: 'What it could be, as the thieves see it.',
@@ -54,13 +65,13 @@ export const SAYS = {
 };
 
 /** A button at a door says two words and a price; this is what it means. */
-export function sayWay({ kind, label, why_not }: Move, office: boolean): string {
+export function sayWay({ kind, label, why_not }: Move, office: boolean, hand = Infinity): string {
   const n = priceIn(label);
   if (why_not) return `${why_not}.`;
   switch (kind) {
     case 'break': return `${label.replace(/ breaks it:.*$/, '')} breaks the door for ${n || 'no'} money, and you walk on.`;
     case 'way': return `${label}.`;
-    case 'take': return `${label}. The door stays closed behind you.`;
+    case 'take': return `${label}. ${/\bburns?$/.test(label) && (n ?? 0) > hand ? `You have ${hand}, so you lose the match.` : 'The door stays closed behind you.'}`;
     case 'back': return 'The break-in ends here.';
     case 'open': return office ? 'One of their cards, at random. A monster is stolen, anything else stays.' : 'The curtain opens. A monster is stolen, a lie burns your cards.';
     case 'close': return `It stays closed from now on. You pay ${n || 'nothing'}.`;
@@ -69,22 +80,30 @@ export function sayWay({ kind, label, why_not }: Move, office: boolean): string 
   }
 }
 
+/** What the guards give The Press Conference: the card in the cell is told, or money is paid. */
+export const sayAnswer = ({ label, placement }: Move): string => (placement ? `${label}. They will know what lies there.` : `${label}. They do not see the card.`);
+
 /** A card you do not know: what it can be is all there is to say. */
-const unknown = (card: Card): About => (card.laid ? { line: 'Behind a curtain', text: 'A monster, or a lie.', terms: ['heat'] }
+const unknown = (card: Card, { lies, lie_burns, lies_by }: Partial<Cell> = {}): About => (card.laid ? { line: 'Behind the curtain', text: `A monster to steal, or a lie that burns ${span(spanOf(lies, 'burns', lie_burns))} of your cards.${blame(lies_by)}` }
   : { line: 'An open door', text: 'When somebody stands before it, the guards may pay and close it.' });
 
-export function aboutCard(card: Card): About {
-  if (!known(card)) return unknown(card);
+/** What closing a door takes, and who has made that less. */
+const closing = ({ cost, printed = cost, cost_by = [] }: Card): string => (cost === printed || !cost_by.length ? `Closing it costs ${cost}.` : `Closing it costs ${cost} instead of ${printed}, because of ${cost_by.join(' and ')}.`);
+
+export function aboutCard(card: Card, id?: string, board?: Scp): About {
+  const cell = board && placesOf(board).find((c) => c.card === id), wiki = `card-src-cards-scp-${card.side}-${slug(card.name ?? '')}`;
+  if (!known(card)) return unknown(card, cell);
   const what = card.door ? `${KIND_WORD[card.kind]} · ${DOOR_WORD[card.door]}` : card.kind === 'crew' ? `Crew · breaks ${(card.breaks ?? []).map((b) => `${DOOR_WORD[b].toLowerCase()}s`).join(', ')}` : KIND_WORD[card.kind];
+  if (cell && card.kind !== 'monster') return { text: [SAYS.lie(cell.lie_burns ?? 0, spanOf(cell.lies, 'money')[1], cell.lies_by), card.kind === 'trap' && card.text.replace(/^A lie\. /, '')].filter(Boolean).join(' '), line: what, wiki }; // nothing else it can do counts there
   const lines: string[] = [];
   if (card.kind === 'monster') lines.push(`Worth ${card.worth}. Locked up at ${card.need} heat, after a night in its cell.`);
   if (card.door) {
-    lines.push(card.shut ? `Closed. Strength ${card.strength}.` : `Strength ${card.strength}, ${card.cost} to close.`);
+    lines.push(card.shut ? `Closed. Strength ${card.strength}.` : `Strength ${card.strength}. ${closing(card)}`);
     if (card.bite) lines.push(card.door === 'shot' ? `Walking on burns ${card.bite}.` : `Walking on puts ${card.bite} heat behind it.`);
   }
   if (card.kind === 'crew') lines.push(`Power ${card.power}: every money paid adds 1.`);
   if (card.text) lines.push(card.text);
-  return { text: lines.join(' '), line: what, wiki: `card-src-cards-scp-${card.side}-${slug(card.name)}` };
+  return { text: lines.join(' '), line: what, wiki };
 }
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -131,7 +150,7 @@ export interface Shown extends Beat {
   burned: string[];
   /** How many cards it costs the thieves, whatever else came of it. */
   burns: number;
-  /** So much of its time the great curtain hangs: something comes of it in the house (`sent.ts`). All of it if not said. */
+  /** So much of its time the great curtain hangs: something comes of it in the house (`sent-ways.ts`). All of it if not said. */
   holds?: number;
 }
 type Raw = Record<string, unknown> & { what: string };

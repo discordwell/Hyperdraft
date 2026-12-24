@@ -4,13 +4,14 @@ import { usePlay } from '../here';
 import { UNSEEN, valueAt } from './compare';
 import { CardBack } from './face';
 import { Sheet } from './Sheet';
+import { numberFirst } from './signs';
 
 export interface PileProps {
   /** The zone or the count: "you.graveyard" (a list of ids, can be opened) or "you.library" (a number, cannot). */
   of: string;
   label: string;
   className?: string;
-  /** What it means while it is empty; with a card on top, that card is told. */
+  /** What lies there. With a card on top its number says it, and the picture tells of that card. */
   says?: string;
   /** What the pile looks like. Default: the top card's face, or a card back. */
   children?: ReactNode;
@@ -39,7 +40,7 @@ export function Pile({ of, label, says, className = '', children }: PileProps) {
         onClick={(e) => (top ? setOpen(true) : look('', true, e.currentTarget))} // one that nobody may look through is a sign: how many it holds, and what it means when there are none
       >
         {children ?? (top ? <Face id={top.id} card={board.cards[top.id]} size="tiny" /> : <CardBack />)}
-        <span className="t-pile-count" data-change={change ? 'unsure' : undefined}>{!low ? count : count === 0 ? 'Empty' : `${count} left`}</span>
+        <span className="t-pile-count" data-own-touch={top && ''} data-say={top && `${numberFirst(`${label}: ${count}`, says ?? '')}${says ?? ''}`.trim()} data-change={change ? 'unsure' : undefined}>{!low ? count : count === 0 ? 'Empty' : `${count} left`}</span>
       </button>
       {open && (
         <Sheet title={label} count={count} onClose={() => setOpen(false)} from={`zone:${of}`} lies={cards.length}>
