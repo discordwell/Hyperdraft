@@ -412,15 +412,18 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const size = Number(b.cue.slice(5)) as Size;
       const nth = struck++;
       const flung = flungOf(kind, from === FIG.hero, nth);
-      // It goes for him where the shell's star stands (the stage's director, `react`): a little before his middle after a
-      // scratch, else over his middle, thrown back as he lies there; and off the ground as high as that is, however he hops.
-      const { knock, high, hold, recover } = CLASS[scene?.figures.find((f) => f.id === who)?.weight ?? "medium"];
-      const up = nth === 0 ? high : nth % 2 === 1 ? 0.55 : 0.7;
+      // It goes for him where the shell's star stands (the stage's director, `react`; effects.ts, `landsOn`): ahead of his
+      // middle while he is upright, about on it as he lies there, thrown back by the blow; and off the ground as high as
+      // that is, however he hops.
+      const struckOne = scene?.figures.find((f) => f.id === who);
+      const { knock, high, hold, recover } = CLASS[struckOne?.weight ?? "medium"];
+      const ahead = struckOne?.faces === "right" ? 1 : -1, gait = gaitOf(struckOne?.art ?? "");
+      const [before, up] = [size === 0 || gait === "wheels" || gait === "trolley" ? 0.12 : 0.03, nth === 0 ? high : nth % 2 === 1 ? 0.55 : 0.7];
       const at = (): Point => {
         const s = figure(who) ?? inPlace(who), foot = inPlace(who)?.y ?? s?.y;
         if (s === null || foot === undefined) return { x: 0, y: 0 };
         const thrown = knock * (size === 0 ? 0.4 : 0.9) * ((view.right - view.left) / 1440) * (1 - over(stage, t + dur + hold, recover));
-        return { x: s.x + thrown - (size === 0 ? 0.1 * s.w : 0), y: foot - up * s.h };
+        return { x: s.x + ahead * (before * s.w - thrown), y: foot - up * s.h };
       };
       const paint = kind === null ? undefined : KINDS[kind as keyof typeof KINDS]?.paint;
       const flown = flung !== null && flies.throws({ flung, size, by: from, who, from: () => muzzle(from), to: at, starts: t, lands: t + dur, k: largeOn({ wide: view.right - view.left, high: view.height }, k), ...(paint === undefined ? {} : { ink: PAINT[paint] }) });
