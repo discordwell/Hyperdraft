@@ -375,6 +375,10 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_a3_extra_dog: 0.74,
   beast_a3_extra_dog_up: 0.74,
   beast_a3_pole: 1.0,
+  // The small fry (2026-12-24): on all fours and half a man high, both of them, and a man as tall as the others.
+  beast_gorilla: 0.46,
+  beast_penguin: 0.5,
+  beast_a2_suit: 0.92,
   // The figure pass (2026-12-21): the bosses, the famous SCPs and SCP-3125's things, which stood at one size (0.7) before.
   beast_grey: 1.0,
   beast_scp_173: 0.98,
