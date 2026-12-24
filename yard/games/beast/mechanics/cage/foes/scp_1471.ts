@@ -1,6 +1,6 @@
-// SCP-1471, the second of Act 2's bosses (2026-12-24, the owner's page of bosses: "The tall one who shows up in every
-// photo. With each card you play it stands a little closer. When it is right behind you it attacks at once, and it starts
-// again from far away."). Every card is free in this game, and here for once one has a price: a step.
+// SCP-1471, the second of Act 2's bosses (asked for 2026-12-24): the tall one that is in every photo. Each card he plays
+// brings it a step nearer; right behind him it strikes at once, and starts again from far away. Every card is free in this
+// game, and here for once one has a price: a step.
 
 import type { Foe, FoeCtx } from "./foe.ts";
 
@@ -10,8 +10,8 @@ export const FAR = 7;
 export const STRIKE = 14;
 /** The word on its hit (core `AttackOp.flags`): it lands once it is right behind him. */
 export const BEHIND = "behind";
-/** The same in the text game, after the number. */
-export const BEHIND_SAYS = "once it is right behind you";
+/** The same in the text game, after the number: how far it still has to go, where a fight says it. */
+export const behindSays = (steps?: number): string => (steps === undefined ? "once it is right behind you" : steps === 1 ? "it is right behind you" : `${steps} steps to go`);
 
 /** The steps it still has to go. */
 const away = (x: Pick<FoeCtx, "me">): number => x.me.away ?? FAR;

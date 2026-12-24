@@ -37,7 +37,7 @@ describe("SCP-1471", () => {
   it("strikes in the middle of the turn on the card that is its last step, for what its sign says, and is far away again", () => {
     const f = from(2, ["put_up_bars", "put_up_bars", "put_up_bars"]);
     const near = playIn(f, 0), struck = playIn(near, 1);
-    expect([away(near), health(near) - health(f)]).toEqual([1, 0]);
+    expect([away(near), health(f) - health(near)]).toEqual([1, 0]);
     expect([away(struck), health(f) - health(struck)]).toEqual([FAR, n]);
     expect(struck.signs).toEqual([{ foe: f.things[0], kind: "strikes", on: { thing: f.things[0] }, n }]);
     expect(struck.said).toEqual([`SCP-1471 is right behind you, and hits you for ${n}.`]);
@@ -48,7 +48,7 @@ describe("SCP-1471", () => {
     expect([from(2), from(1)].map((f) => [blow(f), shown(f).lost])).toEqual([[[n, 0], 0], [[n, 1], n]]);
     const turn = asShown(from(1));
     expect([turn.lost, away(turn.after)]).toEqual([n, FAR]);
-    expect(moveOf(from(1), 0)).toBe(`Right Behind You ${n}x1 (once it is right behind you)`);
+    expect([from(2), from(1)].map((f) => moveOf(f, 0))).toEqual([`Right Behind You ${n}x0 (2 steps to go)`, `Right Behind You ${n}x1 (it is right behind you)`]);
   });
 
   it("is stopped by the Block the last card itself gives", () => {
@@ -90,7 +90,7 @@ describe("SCP-1471", () => {
   // The coordinator's question, 2026-12-24: what somebody pays who plays two cards a turn for ever.
   it("makes two cards a turn for ever cost a blow every seven steps, and no cards at all one every seven turns", () => {
     const paid = (cards: number, turns: number): number => {
-      let f: FoeFight = foeFight(["scp_1471"], ["put_up_bars", "put_up_bars"], { hp: 70, pile: Array.from({ length: 30 }, (): Entry => "put_up_bars") });
+      let f: FoeFight = foeFight(["scp_1471"], ["put_up_bars", "put_up_bars"], { hp: 200, pile: Array.from({ length: 30 }, (): Entry => "put_up_bars") });
       const start = health(f);
       for (let t = 0; t < turns; t++) {
         for (let i = 0; i < cards; i++) f = playIn({ ...f, hand: [read(f.s, f.game).enc.piles.hand[0]!.uid] }, 0);
