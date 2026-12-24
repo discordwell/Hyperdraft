@@ -9,7 +9,7 @@ import { book, tongue } from "../content/index.ts";
 import type { ThingKind } from "../fight/types.ts";
 import { textOf } from "../fight/words.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
-import { entries, FIGHT_RULES, PART_IDS } from "../wiki/pages.ts";
+import { entries, FIGHT_RULES, lookUp, PART_IDS } from "../wiki/pages.ts";
 import { sheetOf } from "../wiki/source.ts";
 import { yours } from "../client/face.ts";
 import { rules } from "../client/fight/rules.ts";
@@ -90,6 +90,12 @@ test("whoever holds the siege is one of three peoples, and nobody a player reads
   expect(said.length).toBeGreaterThan(1000);
   expect(said.filter((x) => /[a-z,] (Drawn|Poured|Still|Hollow)\b|\bOrders\b|Holtzmann/.test(x))).toEqual([]);
   for (const people of ["Melk", "Bitaxi", "Court"]) expect(said.some((x) => new RegExp(`\\b${people}\\b`).test(x)), people).toBe(true);
+});
+test("no kettle and no teapot, in no word that is read or looked up", () => {
+  // Asked for so, 2026-12-24, for every game: "it doesn't need to be a thing". What stands somewhere is something that this very place would have.
+  const pot = /\b(kettles?|tea ?pots?|tea ?urns?|coffee ?pots?|samovars?)\b/i;
+  expect(said.filter((x) => pot.test(x))).toEqual([]);
+  expect(["kettle", "teapot"].flatMap((word) => lookUp(word, true).map((e) => e.title))).toEqual([]);
 });
 test("nobody shoots, nothing of an enemy grabs like a hand, and the Court has no staves", () => {
   // Shields stop whatever is fast, so ships strike at arm's length and let slow missiles go. Hands are ours (asked for so by the lead, 2026-12-23).

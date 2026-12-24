@@ -1,7 +1,7 @@
 // What her hands do at a signal in the new look (asked for so, 2026-12-23): an answer that is a deed is done with her hand on the thing itself, and is heard
 // through that hand. Which of them belongs to which answer is in mouth.ts (`there`); what else is heard there was heard before (signals.ts, strikes.ts, places.ts).
 
-import { finger, rubs, slab, trembles, yields } from "./bites.ts";
+import { finger, lies, rises, rubs, slab, trembles, yields } from "./bites.ts";
 import type { Drawn } from "./flesh.ts";
 import { grains, gust, inside, stretch, strike, thud, wet } from "./flesh.ts";
 import { PLATE } from "./kit.ts";
@@ -10,8 +10,26 @@ import { grind, near, tock } from "./them.ts";
 
 /** The hull that is dragged is over the rib: its sparks are seen then (`haulsOn` in stage.ts). */
 const OVER = MEETS.drag;
+/** The slab is there. */
+const SHUT = MEETS.slab;
 
 export const DEEDS = {
+  /** A loose piece of a ship of the Court is down in its place, and stays there (`stone` in mouth.ts). */
+  "stone.lies": { bus: "effects", takes: 3, ms: 1000, level: 0, draw: (b, take, out) => lies(b, [1, 0.96, 1.04][take]!, near(b, 0.16, out)) },
+  /** Or it slides level along the stone until it shuts what is behind it: a long dry scrape, and a dull knock with no fall in it (asked for so, 2026-12-24). */
+  "stone.slides": {
+    bus: "effects", takes: 2, ms: 1300, level: -4,
+    draw: (b, take, out) => {
+      const g = near(b, 0.16, out), f = [1, 0.94][take]!;
+      rubs(b, [[0, 0], [0.12, 0.7], [0.5, 1], [SHUT - 0.03, 0.75], [SHUT, 0]], [[0, 230 * f], [0.45, 420 * f], [SHUT, 300 * f]], g, 26);
+      gust(b, [[0, 0], [0.2, 0.5], [SHUT - 0.05, 0.6], [SHUT, 0]], "lowpass", [[0, 90], [SHUT, 140]], 0.8, g);
+      const hard = b.strain(1.6, g);
+      for (const [low, l] of [[74, 1], [128, 0.6]] as const) thud(b, SHUT, low * f, low * 0.6, 0.2, l, hard);
+      gust(b, [[SHUT, 0], [SHUT + 0.002, 0.7], [SHUT + 0.03, 0]], "bandpass", [[SHUT, 760], [SHUT + 0.03, 420]], 1, hard);
+    },
+  },
+  /** And where it goes up again: that way alone. */
+  "stone.rises": { bus: "effects", takes: 2, ms: 1400, level: -18, draw: (b, take, out) => rises(b, 0, [1, 0.94][take]!, near(b, 0.16, out)) },
   /** A ship is dragged along her, past one bay (Keelhaul): its keel squeals up a rib of hers, falls off the far side of it with all its tons, and slides on, lower and lower (asked for so, 2026-12-24). */
   "drags": {
     bus: "effects", takes: 3, ms: 900, level: -1,
