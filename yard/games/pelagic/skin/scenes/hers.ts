@@ -3,6 +3,9 @@ import { animal, arm, at, band, beams, blob, bubbles, coat, cord, eye, falling, 
   type Scenes } from './kit.ts'
 
 /** The tricks with no colour: Maren's own. */
+/** An arm of hers on its way without her: along the sand on its thick end, the rest of it up, its cups out like fists. */
+const herOwnArm = arm([[850,690],[960,668],[1080,690],[1200,640],[1240,520],[1170,400],[1180,270],[1290,200],[1390,250],[1380,340],[1310,330]],74,20,1) + shape(ring(842,690,44,66),coat(flesh.light,'#e9c3d2'),12) + stroke('M1450 130L1500 80M1490 240L1560 230M1420 90L1430 30',p.foam,18)
+
 export const hers: Scenes = {
   // Something small hangs by its teeth from the hunter's tail, and one bite of the tail is gone already.
   nip: () => scene(['#9fd0d4','#5fa0b4','#2c5f7c'],beams(500,900,5) +
@@ -75,12 +78,46 @@ export const hers: Scenes = {
     return glow(800,340,860,460,'#6fb4ff',.8) + `<defs><g id="brain">${brain}</g><g id="side">${side}</g><g id="nodes">${node}</g></defs><use href="#side"/><use href="#side" transform="matrix(-1 0 0 1 1600 0)"/><use href="#nodes"/><use href="#nodes" transform="matrix(-1 0 0 1 1600 0)"/>` +
       shape('M520 560C460 400 480 60 800 50S1140 400 1080 560Q1000 700 800 700T520 560Z',coat(flesh.back,flesh.light)) + oval(800,290,262,200,'#4a1f4c') + '<use href="#brain" transform="translate(800 316) scale(1)"/>' + marenEye(690,560,64,-4,.1) + marenEye(910,560,64,4,.1)
   })(),'#a8d4ff'),
+  // Beds in a row, a lamp over each, and hers are out. One arm hangs the sign, and the rest of her is the door.
+  no_vacancy: () => scene(['#3f7f8c','#2b5c70','#173a50'],(() => {
+    const shell = shape('M-120 0C-150 -70 -110 -130 0 -136S150 -70 120 0Q60 26 0 26T-120 0Z',coat('#e9b7bf','#fbe6dc')) + stroke('M-70 -4L-84 -86M-26 6L-32 -112M26 6L32 -112M70 -4L84 -86',line(),8,.55)
+    const bed = (x: number, y: number, lit: boolean, k: number): string => at(x,y,(lit ? glow(0,-190,190,200,'#ffe58a',.95) : '') + shell + shape('M-140 6Q0 60 140 6L124 64Q0 96 -124 64Z',coat('#b98a94','#e9b7bf')) + cord('M0 -262V-222',p.cream,8) + shape(ring(0,-190,30,34),lit ? '#fff0a8' : '#34495a'),0,k)
+    const plank = shape('M-214 -92L-60 -104L206 -90L220 -30L204 -12L216 84L40 98L-204 88L-216 26L-200 6Z',coat('#c39a5e','#e6c88e')) + stroke('M-180 -52Q-40 -66 60 -54M70 66Q140 58 184 66M-184 58Q-120 50 -60 62',"#8d6a3a",9,.7) + shape(ring(0,-2,78,74),'#8a2f4c') + stroke('M-42 -2H42',p.foam,30)
+    return glow(760,170,820,360,'#8fe0d2',.5) + ground(690,'#4d6c72','#23404e') + bed(170,650,true,1) + bed(480,668,false,1) + bed(800,668,false,1) +
+      animal('rockfish','blue',1450,290,420,4,true) + animal('goatfish','blue',1470,610,400,-6,true) + animal('fry','blue',1250,520,230,10,true) +
+      shape('M900 -60C860 60 900 190 1010 230S1240 160 1250 -60Z',coat(flesh.back,flesh.light)) + freckles([[960,40],[1060,20],[1180,50],[1130,170]],24) + marenEye(1000,120,62,-6,.3) + marenEye(1140,116,62,6,.3) +
+      arm([[960,190],[830,120],[700,40],[610,30],[590,80],[630,100]],58,16,-1) + stroke('M620 98L480 224M620 98L780 224',line(),24) + stroke('M620 98L480 224M620 98L780 224',p.cream,11) + at(630,298,plank,-3,.94) +
+      arm([[1040,210],[1060,330],[1130,400],[1180,470],[1140,560],[1090,540]],52,14,-1) + arm([[1130,200],[1180,290],[1250,300],[1290,390],[1240,440]],50,14,-1) + arm([[1090,220],[1080,420],[1170,600],[1290,670],[1330,600]],52,14,1) + bubbles([330,220,20],[380,160,12])
+  })(),'#ffe9a8'),
+  // Snout to snout with something ten times her size, two arms on her hips. One of them taps it, and its bite has stopped half way.
+  says_who: () => scene(['#7fd0d8','#3f93ab','#1f5478'],(() => {
+    const skin = coat('#5d7fa6','#a9c6d8'), belly = '#e6f0ea'
+    const above = Array.from({ length: 7 }, (_, i) => `M${800+i*104} ${352+i*6}l34 ${96-i*4}l38 ${-90+i*4}Z`).join(''), below = Array.from({ length: 6 }, (_, i) => `M${884+i*104} ${650-i*10}l34 ${-104+i*4}l40 ${96-i*4}Z`).join('')
+    return beams(500,1300,6) + glow(420,330,620,460,'#e8fff4',.75) + ground(716,'#7fa9a0','#3f6f7a') +
+      path('M760 300C1000 340 1300 380 1660 420V640C1360 640 1060 690 850 610C960 520 940 400 760 300Z','#6a1f3a') + path('M1010 600Q1220 470 1660 500V640Q1300 660 1010 600Z','#c4536e') +
+      shape(below,p.foam,10) + shape('M1660 900H1200C1010 860 850 760 824 650C820 600 860 588 920 606C1100 652 1340 620 1660 540Z',belly) + stroke('M900 690Q1080 790 1330 780',line(),12,.35) +
+      shape(above,p.foam,10) + shape('M1660 -80H930C780 0 690 110 684 220C680 310 740 344 820 350C1050 366 1330 372 1660 452Z',skin) + path('M700 262C716 318 762 340 820 344C1050 360 1330 366 1660 446V400C1330 330 1040 316 860 310C780 306 720 296 700 262Z',belly) +
+      stroke('M770 176Q792 156 818 168',line(),16) + freckles([[1010,40],[1110,90],[1420,60],[1500,170],[1340,220]],26,'#3f5f86') + stroke('M1490 210Q1450 270 1476 340M1560 220Q1520 290 1546 356',line(),14,.6) +
+      eye(1180,170,84,[-.34,.1],'#ffe08a') + stroke('M1080 40Q1160 -6 1250 30',line(),20) +
+      arm([[250,600],[190,690],[90,716],[40,680]],50,14,-1) + arm([[330,620],[330,710],[250,756],[190,730]],50,14,-1) + arm([[420,610],[470,700],[560,730],[600,690]],50,14,1) +
+      arm([[190,470],[60,470],[30,580],[110,640],[200,600]],50,18,-1) + arm([[480,470],[600,470],[668,390],[650,300],[694,240]],50,17,1) + arm([[460,520],[620,540],[656,640],[570,690],[490,600]],50,18,1) +
+      shape('M330 60C470 60 540 160 528 300Q600 420 520 560Q410 690 270 600Q120 540 150 400Q170 330 160 270C154 140 220 60 330 60Z',coat(flesh.back,flesh.light)) + freckles([[250,150],[330,110],[410,170],[290,230],[220,260]],24) +
+      marenEye(372,384,64,8,.3) + marenEye(506,368,54,8,.3) + stroke('M296 288Q360 270 424 316M470 304Q510 266 556 270',line(),16) + stroke('M420 488Q460 470 510 484',line(),13) +
+      stroke('M640 170L614 130M686 140L680 92M624 220L580 206',p.foam,16)
+  })(),'#dffbf2'),
   // Two of hers, and two of those.
   same_again: () => scene(['#8a2f4c','#5e1f3c','#38142c'],glow(800,250,760,430,'#ffb06a',.75) + (() => {
     const glass = shape('M-24 60L-18 270Q-120 290 -130 326H130Q120 290 18 270L24 60Z',coat('#d9f0ee')) + shape('M-240 -170H240L24 76H-24Z','#e6faf4') + path('M-190 -112H190L18 70H-18Z','#7fd8a8') + stroke('M-190 -112H190','#d8f7cf',12) + stroke('M-150 -80L-40 34',p.foam,18,.8) + stroke('M-90 -250L70 -20',"#8a5a3c",12) + food(24,-86,50,'#f0a0b0')
     const one = at(470,350,glass,-7) + arm([[-70,560],[150,650],[380,650],[560,590],[580,500],[490,470],[390,520],[380,590]],84,18,-1)
     return `<g id="one">${one}</g><use href="#one" x="730"/>`
   })(),'#ffd0a0'),
+  // Seven of her arms say goodbye. The eighth has gone already, and it means it.
+  it_grows_back: () => scene(['#a8dfc8','#5fb39c','#2f7f78'],beams(700,1200,6) + glow(1080,360,640,440,'#fffbe0',.9) + ground(640,'#e9dcb0','#b9a578') +
+    [[90,480,-30,250],[150,560,-70,330],[250,600,40,420],[420,590,470,300],[380,610,560,470],[400,640,520,640]].map(([x,y,u,v],i) => arm([[x!,y!],[(x!+u!)/2+(i<3 ? -50 : 60),(y!+v!)/2+50],[u!,v!],[u!+(i<3 ? 50 : 44),v!-90],[u!+(i<3 ? 100 : -10),v!-80]],46,13,i<3 ? -1 : 1)).join('') +
+    shape('M250 60C390 60 460 160 448 300Q520 420 440 560Q330 690 190 600Q40 540 70 400Q90 330 80 270C74 140 140 60 250 60Z',coat(flesh.back,flesh.light)) + freckles([[170,150],[250,110],[330,170],[210,230],[140,260]],24) + marenEye(280,390,64,4,.16) + marenEye(420,376,56,4,.16) + stroke('M300 500Q352 530 404 494',line(),12) +
+    arm([[330,600],[470,560],[560,420],[560,270],[640,190],[710,230]],52,15,1) + stroke('M476 130Q520 100 560 110M740 120Q780 160 780 210M660 90Q700 80 740 96',p.foam,16,.85) + herOwnArm + stroke('M690 726h70M590 736h50',line(),13,.35)),
+  // The one of hers that went, as it comes at somebody.
+  arm: () => scene(['#a8dfc8','#5fb39c','#2f7f78'],beams(900,1200,6) + glow(820,360,760,460,'#fffbe0',.9) + ground(640,'#e9dcb0','#b9a578') + at(-330,20,herOwnArm) + stroke('M330 724h90M230 736h50',line(),13,.35)),
   // What she leaves behind has eight arms too.
   shape_in_the_ink: () => scene(['#e3ecef','#b9cfd8','#8fb0c0'],(() => {
     const wisps = [[[700,470],[520,520],[380,440],[220,480],[150,390]],[[720,540],[560,650],[380,620],[250,700]],[[770,570],[690,700],[560,780]],[[900,580],[960,720],[1090,770]],[[950,540],[1120,620],[1260,570],[1360,650]],[[960,470],[1130,470],[1240,370],[1370,400],[1420,330]]] as const

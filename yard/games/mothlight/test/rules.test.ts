@@ -166,7 +166,7 @@ describe("1. Lights", () => {
     const pair = ["Moth Dance", "Daybreak", "Flying Cinders", "Tinderbox"];
     expect(bare(1)(...pair, "Ash Moths")).toEqual([...pair, "Ash Moths"]);
     expect(bare(1, "ashmoths+")(...pair, "Ash Moths", "Open the Jar")).toEqual(["Ash Moths", "Open the Jar"]);
-    expect(bare(1, "dance")("Ash Moths", "Open the Jar", "Firefly Swarm", "Tinderbox")).toEqual(["Tinderbox"]);
+    expect(bare(1, "dance")("Ash Moths", "Open the Jar", "Round the Lamp", "Tinderbox")).toEqual(["Tinderbox"]);
     expect(bare(2, "ashmoths")(...pair)).toEqual(pair);
   });
 

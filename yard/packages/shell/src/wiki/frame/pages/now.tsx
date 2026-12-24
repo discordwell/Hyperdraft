@@ -31,13 +31,16 @@ export type FoeRow = Row & {
 export type CardRow = { readonly id: string; readonly tier: number; readonly n: number };
 export type Gathered = { readonly foes: readonly FoeRow[]; /** Those one can play, or in no fight all there are. */ readonly cards: readonly CardRow[]; readonly laid: readonly Row[]; readonly rest: readonly Row[] };
 
-/** The number it wears, or a pair of them: "+3", "35 / 35". What says more in words is no number. */
+/** The pair of numbers it wears, of how much or down to what: a foe's health as its plate has it. Others may stand before it, of what the foe means to do or of a Block. */
+const healthBy = (t: Pick<LitThing, "wears">): string | null => /[+−-]?\d+\s*[/→]\s*[+−-]?\d+/.exec(t.wears)?.[0].replace(/\s*([/→])\s*/, " $1 ") ?? null;
+/**
+ * The number it wears, or a pair of them: "+3", "35 / 35". What says more in words is no number. Regression (2026-12-24): of
+ * one's own plate, "6 47 / 64", it was the first, and the list said "You 6" over "Health 47 of 64".
+ */
 export function wornBy(t: Pick<LitThing, "wears">, name: string): string | null {
   const bare = t.wears.split(name).join(" ");
-  return /\p{L}/u.test(bare) ? null : (/[+−-]?\d+(?:\s*[/→]\s*[+−-]?\d+)?/.exec(bare)?.[0].replace(/\s*([/→])\s*/, " $1 ") ?? null);
+  return /\p{L}/u.test(bare) ? null : (healthBy({ wears: bare }) ?? /[+−-]?\d+/.exec(bare)?.[0] ?? null);
 }
-/** A foe's health as its plate has it, of how much or down to what. On a phone the numbers of what it means to do stand before it. */
-const healthBy = (t: Pick<LitThing, "wears">): string | null => /\d+\s*[/→]\s*\d+/.exec(t.wears)?.[0].replace(/\s*([/→])\s*/, " $1 ") ?? null;
 
 /** As many rows as there are entries among them, in the order they are lit. */
 const rowsOf = (things: readonly LitThing[]): readonly Row[] => once(things.map((t) => t.to)).map((to) => ({ to, things: things.filter((t) => t.to === to) }));

@@ -7,23 +7,28 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { drags } from "../../../../packages/shell/src/ui/drag.ts";
+import { dropUnder, drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight as fightKey } from "../../content/keys.ts";
 import { edit, fightOf, read } from "../../test/helpers/fight.ts";
+import { REFUSES } from "../chipper.tsx";
+import { Fight, OverStage, cardGoes, cardMeets, playsOf } from "../fight.tsx";
 import client from "../index.tsx";
+import { sizeOver } from "../takes.tsx";
 import { LINE_UID } from "../line.tsx";
 import type { Shape } from "../shape.tsx";
-import { DROP, END, ZONE, mechOf } from "../shape.tsx";
+import { CONTROL, DROP, END, ZONE, mechOf } from "../shape.tsx";
 import { ahead, playLooked } from "../would.ts";
 import { handUid, lay, lineData } from "./pack.tsx";
 
@@ -81,7 +86,13 @@ const things = (s: GameState): number[] => [...read(game, s).enc.piles.hand.map(
 
 const kept = (id: string): GameState => client.frames.scripted().find((f) => f.id === id)!.save as GameState;
 const withChipper = (): GameState => lay(fightOf(game, fightKey("a1-first-boots"), [...STARTER, "kickflip"], { parts: ["wood_chipper"] }), ["kickflip", "brace", "ollie", "ollie"], ["ollie"]);
-const FIGHTS: Readonly<Record<string, () => GameState>> = { fight: () => kept("fight"), "fight-line": () => kept("fight-line"), "fight-hand-10": () => kept("fight-hand-10"), "the Wood Chipper": withChipper };
+const FIGHTS: Readonly<Record<string, () => GameState>> = { fight: () => kept("fight"), "fight-line": () => kept("fight-line"), "fight-hand-10": () => kept("fight-hand-10"), "the Wood Chipper": withChipper, "one nobody can touch": () => guarded(), "one nobody can touch and one more": () => guarded(true) };
+
+/** Suet's pots, where the big one takes neither a card nor a landing; `alone`: with one other left beside him. */
+const guarded = (alone = false): GameState => {
+  const s = lay(fightOf(game, fightKey("a2-pots"), [...STARTER, "stomp"]), ["stomp", "brace", "ollie"], ["ollie"]);
+  return alone ? edit(game, s, (es) => void (es.enc.enemies = es.enc.enemies.slice(0, 2))) : s;
+};
 
 /** A fight of several with a card of the hand that is for one of them. */
 const aimed = (): GameState => lay(fightOf(game, fightKey("a1-first-boots"), [...STARTER, "stomp"]), ["stomp", "ollie", "brace"], ["ollie"]);
@@ -115,6 +126,15 @@ describe("a thing picked up in a fight", () => {
     holds(s, uid, size, "Stomp");
     // Let go over the open stage it is for nobody: nothing shines, and it goes home.
     expect(marks(carried(s, size, uid, DROP.stage)).filter((m) => m.over)).toEqual([]);
+  });
+
+  // Regression (tried on the page, 2026-12-24): with one foe left that Stomp is for, let go on the one beside him whom nobody can touch it went past him to the other.
+  it("a card let go on one who does not take it goes home, though the stage behind him would take it for another", () => {
+    const s = guarded(true), o = engine.observe(s), uid = handUid(s, "stomp"), plays = playsOf(engine.legal(o), uid), [big, small] = read(game, s).enc.enemies.map((e) => DROP.foe(e.uid as number)) as [string, string];
+    expect(takenBy(s, uid).map((p) => p.drop)).toEqual([small]);
+    const rect = (x: number) => ({ x, y: 0, w: 200, h: 400 }), places = [{ name: DROP.stage, rect: { x: 0, y: 0, w: 1000, h: 500 } }, { name: big, rect: rect(300) }, { name: small, rect: rect(700) }];
+    const goes = (x: number): string | null => cardGoes(plays, false, dropUnder(places.filter((p) => cardMeets(plays, p.name)), x, 200));
+    expect([goes(400), goes(800), goes(100)]).toEqual([null, small, small]);
   });
 
   // Regression (tried on the page, 2026-12-24): Stomp held over one of them said nothing on anybody's bar of what it lands, and lay over all of him.
@@ -172,5 +192,59 @@ describe("a thing picked up in a fight", () => {
     // It lies at the line's end already, and the mark is round it there.
     const held = carried(s, size, uid, DROP.stage), at = (tag: string): string => /transform:([^;"]*)/.exec(tag)![1]!;
     expect(at(tags(held, "data-takes")[0]!.tag)).toBe(at(tags(held, "data-comes")[0]!.tag));
+  });
+
+  // Regressions (tried on the page, 2026-12-24): with a card up by a click, the Wood Chipper under the pointer said what the card
+  // would do in her line, and its own mark never shone; and a click on it with a card it won't have played that card.
+  it.each([["kickflip", "data-control", CONTROL.feed, [DROP.chipper]], ["ollie", REFUSES, "", []]] as const)("the pointer on the Wood Chipper with %s up is on that place: its mark alone shines, where it takes it, and no number of a play is said", async (k, attr, value, shines) => {
+    const s = withChipper(), uid = handUid(s, k);
+    await workedOut(s, uid);
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer }), b = boxFor({ w: 1728, h: 934 }, "desk");
+    if (!b.ok) throw new Error("no box");
+    for (const listens of ["addEventListener", "removeEventListener"]) vi.stubGlobal(listens, () => undefined);
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(s as Shape["state"]);
+    store.settleNow();
+    store.send({ kind: "local", msg: { t: "aim", card: uid } });
+    const at = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Fight, { box: b.box, model: store.getSnapshot().model, send: (msg) => store.send(msg) } as Parameters<typeof Fight>[0]))));
+    const all = () => ["span", "div"].flatMap((x) => at.of(x)), shine = () => all().filter((x) => x["data-takes-over"] !== undefined).map((x) => x["data-takes"]), would = () => all().some((x) => x["data-would"] !== undefined);
+    expect([shine(), would()]).toEqual([[], true]);
+    // The stage waits for the card that is up, and the machine stands over it.
+    expect([at.styleOf("data-control", CONTROL.playHere)["zIndex"], at.styleOf(attr, value)["zIndex"]]).toEqual(["var(--z-live)", "calc(var(--z-live) + 1)"]);
+    await at.point(attr, value);
+    expect([shine(), would()]).toEqual([shines, false]);
+  });
+
+  it.each(SIZES)("the Wood Chipper is never the place that matters more, and the line stays it while a card is over the Chipper, at %i by %i", async (...size) => {
+    const s = withChipper(), uid = handUid(s, "kickflip");
+    await workedOut(s, uid);
+    for (const over of [null, DROP.stage, DROP.chipper]) expect(marks(carried(s, size, uid, over)).map((m) => [m.place, m.strong])).toEqual([[DROP.chipper, false], [ZONE.line, true]]);
+  });
+
+  // Regression (tried on the page, 2026-12-24): held over one of them a card lay on the ring at his feet, and the edge round every plate was the same whole one.
+  it.each(SIZES)("the edge round a foe's plate is broken where a thing can go and whole where it goes, as the mark at his feet is, at %i by %i", (...size) => {
+    const s = aimed(), foes = read(game, s).enc.enemies.map((e) => DROP.foe(e.uid as number));
+    const plates = (m: string): (string | undefined)[] => tags(m, "data-plate-of").filter((x) => foes.includes(x.value)).sort((x, y) => x.value.localeCompare(y.value)).map((x) => /outline:3px (\w+)/.exec(x.tag)?.[1]);
+    for (const uid of [handUid(s, "stomp"), LINE_UID]) {
+      expect(plates(carried(s, size, uid, null))).toEqual(foes.map(() => "dashed"));
+      expect(plates(carried(s, size, uid, foes[1]!))).toEqual(foes.map((_, i) => (i === 1 ? "solid" : "dashed")));
+    }
+    expect(plates(page(s, size))).toEqual(foes.map(() => undefined));
+  });
+
+  it("over what takes it for itself, one of them or the Wood Chipper, a card is small enough to leave that and its mark in sight", () => {
+    const held = (over: string | null) => ({ uid: 1, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 100, h: 200, over }), one = new Map([["e1", null as never]]);
+    const small = (feeds: boolean) => [null, DROP.stage, "e1", DROP.chipper].map((over) => (sizeOver(one, feeds)(held(over))?.w ?? 100) < 60);
+    expect([small(true), small(false)]).toEqual([[false, false, true, true], [false, false, true, false]]);
+  });
+
+  it("a press on the Wood Chipper with a card it won't have is no press on the stage behind it", async () => {
+    const done: string[] = [];
+    for (const attr of [REFUSES, "data-sign"]) {
+      const at = await mounted(createElement(OverStage, { takes: "play:9" as never, act: (key) => void done.push(key), children: createElement("span", { [attr]: "" }) }));
+      await at.point(attr);
+      await at.click();
+      expect(done).toEqual(attr === REFUSES ? [] : ["play:9"]);
+    }
   });
 });

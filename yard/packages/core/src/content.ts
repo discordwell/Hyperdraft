@@ -1055,6 +1055,12 @@ export type FenceDef = {
   readonly relics: number;
   /** How many of them are always relics only the shop sells (rarity `fence`), while any is left to sell; the others are then never one. Absent: any relic may be any. */
   readonly ownRelics?: number;
+  /**
+   * What one of its relics costs, always a common one, the first after those only the shop sells; the others are any, at
+   * their rarity's price (Last Train, its test players, 2026-12-24: most shops of its first act sold no fitting the purse
+   * could pay). It stands on the shelf as they do. Absent: every relic costs its rarity's price.
+   */
+  readonly cheapRelic?: number;
   readonly halfPrice: number;
   readonly secondShelf?: SecondShelf;
   /**
@@ -1878,7 +1884,10 @@ export type Content = {
   readonly deal?: string;
   /** What the run's deal changes that no number of the pack holds (deals.ts `DealFile.rules`); set as `deal` is, and never by a pack. */
   readonly dealRules?: DealRules;
-  /** The cards and relics a run under this deal is never offered (deals.ts `DealFile.leaves`): no reward, shop shelf, first choice or prize shows them. */
+  /**
+   * The cards and relics a run is never offered: no reward, shop shelf, first choice or prize shows them. A pack's own are
+   * kept for the runs saved with one of them; a deal adds what it leaves out (deals.ts `DealFile.leaves`).
+   */
   readonly notOffered?: readonly string[];
   /**
    * A run under this deal is carved, not built (deals.ts `DealFile.carves`): it starts with `starts` different cards of the

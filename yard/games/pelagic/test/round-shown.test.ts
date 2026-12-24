@@ -84,7 +84,7 @@ function joinedAgain(told: readonly Told[]): (id: number) => number {
   return first;
 }
 
-type Seen = { ends: number; blocks: number; strikes: number; same: number };
+type Seen = { next: number; ends: number; blocks: number; strikes: number; same: number };
 
 /** One fight with random plays and random orders; every END TURN of it is read ahead and held against what comes. */
 function playOne(seed: number, seen: Seen): void {
@@ -137,6 +137,13 @@ function playOne(seed: number, seen: Seen): void {
         const said = roundOf(shown.told.slice(0, shown.unknown.from ?? shown.told.length));
         expect([text, roundOf(came).slice(0, said.length)]).toEqual([text, said]);
         seen.same += 1;
+        // And the strikes it says the hunt then shows are the ones that stand there as her next turn starts.
+        if ((shown.unknown.from ?? null) === null && r.state.screen.screen === "encounter") {
+          const then = read(game, r.state);
+          const bare = (xs: readonly { readonly ref: unknown; readonly amount: number }[]): unknown => xs.map((x) => [x.ref, x.amount]);
+          expect([text, bare(shown.next)]).toEqual([text, bare(strikesOn(then, fallOf(then)!, []))]);
+          seen.next += 1;
+        }
       }
       seen.ends += 1;
       seen.blocks += hers.length;
@@ -153,10 +160,10 @@ function playOne(seed: number, seen: Seen): void {
 
 describe("END TURN", () => {
   it(`shows what happens, over ${FIGHTS_PLAYED} random fights`, () => {
-    const seen: Seen = { ends: 0, blocks: 0, strikes: 0, same: 0 };
+    const seen: Seen = { next: 0, ends: 0, blocks: 0, strikes: 0, same: 0 };
     // Which fights they are changes with every hunt that is added, and with that how many kin are blocked in them.
     for (let seed = 1; seed <= FIGHTS_PLAYED || (seen.blocks <= 100 && seed <= 2 * FIGHTS_PLAYED); seed++) playOne(seed, seen);
     // Enough of every sort was seen for this to have said something.
-    expect([seen.ends > 1500, seen.blocks > 100, seen.strikes > 500, seen.same > 1500]).toEqual([true, true, true, true]);
+    expect([seen.ends > 1500, seen.blocks > 100, seen.strikes > 500, seen.same > 1500, seen.next > 500]).toEqual([true, true, true, true, true]);
   }, 180_000);
 });

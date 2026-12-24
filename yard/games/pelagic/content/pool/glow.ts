@@ -34,6 +34,24 @@ export const GLOW: Cards = {
     fact: "Goes up hundreds of metres every night to feed, and is gone by day.",
   }),
 
+  "homesick-eel": follower({
+    name: "Homesick Eel", animal: "eel", rarity: "common", step: 6, builds: ["ink", "rise"],
+    cost: cost(1, "glow"), body: [1, 3],
+    plain: {
+      text: "Act: take a card you left at home to your hand.",
+      rule: ["act: fetch(aim)"],
+      actAsk: one("home"),
+      act: "fetch a card",
+    },
+    practised: {
+      text: "Act: take a card you left at home to your hand. It costs 1 less for each turn this has stood.",
+      rule: ["act: fetch(aim); cheaper(aim,stood)"],
+      actAsk: one("home"),
+      act: "fetch a card",
+    },
+    fact: "European eels hatch in the Sargasso Sea, live for years in rivers, and swim the whole way back to breed.",
+  }),
+
   "little-fry": trick({
     name: "Little Fry", rarity: "common", step: 2, builds: ["shoal", "rise", "ink"],
     cost: cost(0, "glow"),
@@ -218,7 +236,7 @@ export const GLOW: Cards = {
   }),
 
   barreleye: follower({
-    name: "Barreleye", animal: "barreleye", rarity: "uncommon", step: 3, builds: ["shoal"],
+    name: "Barreleye", animal: "barreleye", rarity: "uncommon", step: 1, builds: ["shoal"],
     cost: cost(2, "glow"), body: [2, 3],
     plain: {
       text: "Every second strike of yours in a turn draws you a card.",
@@ -424,6 +442,21 @@ export const GLOW: Cards = {
     practised: {
       text: "Six fry join, Quick. When a fry sinks this turn, the hunter takes 1.",
       rule: ["cast: bloom=1; fry(6,quick=1)"],
+    },
+  }),
+
+  "trade-teeth": trick({
+    name: "Trade Teeth", rarity: "rare", step: 6, builds: ["shoal", "ink"],
+    cost: cost(1, "glow"),
+    plain: {
+      text: "This round a weaker follower trades power with the hunter's hardest strike.",
+      rule: ["cast: trade(aim)"],
+      ask: one("mine", "pw(it)<hardest"),
+    },
+    practised: {
+      text: "This round a weaker follower trades power with the hunter's hardest strike. Its other strikes are cut to match.",
+      rule: ["cast: trade(aim,all=1)"],
+      ask: one("mine", "pw(it)<hardest"),
     },
   }),
 };

@@ -488,7 +488,7 @@ export const setsLine = (meanings: readonly string[]): string => `In the caseboo
 /** The chip shown for an enemy whose intent the Smoked Glasses hide (V34f). */
 export const HIDDEN_CHIP: Chip = { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: words("hidden"), hit: null };
 
-/** Rule 54's mark: the words of the hat on its peg at the head of a just-in row (IntentChips.tsx ChipRow). */
+/** Rule 54's mark: the words of the arrow at the head of a just-in row (IntentChips.tsx ChipRow). */
 export const JUST_IN_TIP: TipWords = words("justIn");
 
 /** The chips of one just in (rule 54): his move in the turn after the coming one, each tooltip saying so. */

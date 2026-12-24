@@ -92,7 +92,7 @@ export function leftStanding(es: EncSim, keeps: boolean, burnsAll: boolean): num
     hp += (turns === 1 ? 1 : turns === 2 ? 1.6 : 2.2) * ahead(es, line.effect);
   }
   // A turn owed to the ferryman is two energy short, however often it is owed.
-  if (delayed.some((line) => line.effect.some((op) => op.op === "mech" && op.ev === "debt"))) hp -= 8;
+  if (delayed.some((line) => line.effect.some((op) => op.op === "mech" && op.ev === "debt"))) hp -= 8 + 4 * es.run.act;
   // Its foe is taken to fall in as many turns as its health is thirties.
   for (const e of enemies) {
     const n = e.statuses.bleeding;
