@@ -15,7 +15,7 @@ const PUNCH = card("test_punch", ["lips", "book"], face(60, "chosen"));
 /** Costs two, hits for nine, and covers you for five. */
 const HEAVY = card("test_heavy", ["boot"], { cost: 2, keywords: [], effect: [{ op: "damage", amount: 9, times: 1, target: { sel: "chosen" } }, { op: "block", amount: 5 }] } as unknown as ReturnType<typeof face>);
 /** A lens and a key, and it costs two. */
-const LOOKS = card("test_looks", ["lens", "key"], { ...HEAVY.base, cost: 2 } as unknown as ReturnType<typeof face>);
+const LOOKS = card("test_looks", ["lens", "key"], { cost: 2, keywords: [], effect: [{ op: "damage", amount: 9, times: 1, target: { sel: "chosen" } }, { op: "block", amount: 5 }] } as unknown as ReturnType<typeof face>);
 /** Neither hits nor covers. */
 const NOTHING = card("test_nothing", ["book"], { cost: 0, keywords: [], effect: [{ op: "gainGrit", n: 1 }] } as unknown as ReturnType<typeof face>);
 const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING } } };
