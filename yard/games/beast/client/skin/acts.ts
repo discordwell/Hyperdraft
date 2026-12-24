@@ -86,7 +86,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   trick_or_treat: { motion: "pounce", hand: "pumpkin", stand: "end" },
 
   // ---- the Show
-  turn_it_up: { motion: "lights", hand: "fader", fly: "rings" },
+  turn_it_up: { motion: "point", hand: "chart", stand: "home", fly: "stars" },
   hype_man: { motion: "dance", hand: "towel" },
   wait_for_it: { motion: "hush", hand: "stopwatch" },
   shout_out: { motion: "shout", hand: "mic", stand: "behind" },
