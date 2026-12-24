@@ -29,9 +29,11 @@ const flown = (t: number): number => { const swing = LETS - HUNG, whole = swing 
 export class Flights {
   private readonly all = new Map<string, Flight>();
   /** What comes back to the hand that threw it: over these places one after the other, at one speed, and it ends at the last. */
-  private readonly backs = new Map<string, { readonly since: number; readonly takes: number; readonly from: Spot; readonly over: () => readonly Spot[]; readonly spin: number; at: Spot; v: Spot }>();
-  returns(id: string, from: Spot, over: () => readonly Spot[], now: number, takes: number, spin: number): void { this.all.delete(id); this.backs.set(id, { since: now, takes, from, over, spin, at: from, v: { x: 0, y: 0 } }); }
-  add(id: string, to: string, from: Spot, grips: ReadonlyMap<string, Spot>, now: number, takes: number, spin: number, harm: number, net: (() => Spot) | null = null, comes = false): void { this.backs.delete(id); this.all.set(id, { id, to, since: now, takes, from, grips, on: this.onward(id, now), harm, spin, net, comes, at: from, v: { x: 0, y: 0 }, hit: false }); }
+  private readonly backs = new Map<string, { readonly since: number; readonly takes: number; readonly from: Spot; readonly over: () => readonly Spot[]; readonly spin: number; /** Where the hands lie on it that never let go. */ readonly grips: ReadonlyMap<string, Spot> | null; at: Spot; v: Spot }>();
+  returns(id: string, from: Spot, over: () => readonly Spot[], now: number, takes: number, spin: number, held = false): void { const grips = held ? (this.all.get(id)?.grips ?? this.grips.get(id) ?? null) : null; this.all.delete(id); this.backs.set(id, { since: now, takes, from, over, spin, grips, at: from, v: { x: 0, y: 0 } }); }
+  add(id: string, to: string, from: Spot, grips: ReadonlyMap<string, Spot>, now: number, takes: number, spin: number, harm: number, net: (() => Spot) | null = null, comes = false): void { this.backs.delete(id); this.grips.set(id, grips); this.all.set(id, { id, to, since: now, takes, from, grips, on: this.onward(id, now), harm, spin, net, comes, at: from, v: { x: 0, y: 0 }, hit: false }); }
+  /** Where the hands lay on each as it was thrown last. */
+  private readonly grips = new Map<string, ReadonlyMap<string, Spot>>();
   /** When each last came off what it hit. */
   private readonly hits = new Map<string, number>();
   /** Whether it is flying on from what it has just hit, for the next hit is told a moment after the last. */
@@ -65,10 +67,10 @@ export class Flights {
   at(id: string): Spot | null { return (this.all.get(id) ?? this.backs.get(id))?.at ?? null; }
   speed(id: string): Spot { return (this.all.get(id) ?? this.backs.get(id))?.v ?? { x: 0, y: 0 }; }
   /** `now`: when it comes back to them, the hands on it have let go of it from here on, though it is still theirs. */
-  grip(hand: string, on: string, now: number): Spot | null { const f = this.all.get(on), q = f?.grips.get(hand); return f === undefined || q === undefined || (f.comes && (f.on || now - f.since > LETS * f.takes)) ? null : { x: f.at.x + q.x, y: f.at.y + q.y }; }
+  grip(hand: string, on: string, now: number): Spot | null { const b = this.backs.get(on), g = b?.grips?.get(hand); if (b !== undefined && g !== undefined) return { x: b.at.x + g.x, y: b.at.y + g.y }; const f = this.all.get(on), q = f?.grips.get(hand); return f === undefined || q === undefined || (f.comes && (f.on || now - f.since > LETS * f.takes)) ? null : { x: f.at.x + q.x, y: f.at.y + q.y }; }
   /** How it lies: a little back while it is drawn back, and turning over once it is let go of. */
   lean(id: string, now: number): number { const b = this.backs.get(id); if (b !== undefined) return b.spin * (1 - clamp((now - b.since) / b.takes)); const f = this.all.get(id); if (f === undefined) return 0; const t = (now - f.since) / f.takes, from = f.on ? 0 : LETS; return f.spin * ((f.on ? 0 : -0.16 * up(0, BACK, t) + 0.16 * up(HUNG, LETS, t)) + clamp((t - from) / (1 - from))); }
   /** Those that are on their way. */
   ids(): readonly string[] { return [...this.all.keys(), ...this.backs.keys()]; }
-  clear(): void { this.all.clear(); this.backs.clear(); this.hits.clear(); }
+  clear(): void { this.all.clear(); this.backs.clear(); this.hits.clear(); this.grips.clear(); }
 }
