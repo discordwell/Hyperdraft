@@ -968,3 +968,24 @@ describe("Down Number Nine", () => {
     expect(pitch(one, "jab").run.maxHp - s.run.maxHp).toBe(2 * 2);
   });
 });
+
+// Regression (2026-12-23): on Hard the Rally's last men come a turn sooner than elsewhere, and with the Torpedo of turn 2
+// swinging at once the fight took most of what it takes before anybody had an answer in hand.
+describe("The Last Rally", () => {
+  const deck = Array<string>(20).fill("jab");
+  const turns = (difficulty: "hard" | "regular"): string[][] => {
+    let s = start(noir, { case: "union_hall_the_last_rally", deck, difficulty, hp: 70, flags: ["strike_broken"], coins: [{ wave: 1, later: false }] });
+    const seen = new Set<number>(); const out: string[][] = [];
+    for (let t = 1; t <= 4; t++) {
+      out.push(enc(s).enemies.filter((e) => !seen.has(e.uid as number)).map((e) => `${e.enemy} ${e.intent!.action}`));
+      for (const e of enc(s).enemies) seen.add(e.uid as number);
+      s = end(noir, edit(s, (x) => { x.run.hp = x.run.maxHp = 500; }));
+    }
+    return out;
+  };
+
+  it("brings its last men a turn sooner on Hard, blow in hand, and there the Torpedo before them puts his drum in first", () => {
+    expect(turns("hard").slice(1, 3)).toEqual([["torpedo reload"], ["torpedo spray", "precinct_dick rabbit_punch"]]);
+    expect(turns("regular").slice(1, 4)).toEqual([["torpedo spray"], [], ["torpedo spray", "precinct_dick rabbit_punch"]]);
+  });
+});
