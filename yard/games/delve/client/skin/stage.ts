@@ -9,7 +9,7 @@ import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { STAMP_MS } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { numbers } from "../numbers.tsx";
-import { DROPS_IN, GOES_DOWN, HANGS, CLOSES_UP, FALLS_AGAIN, FALLS_IN, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FALLS_FOR, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, RUNS_OUT, SLEEPS, SPILLS, STONE_FROM, STOPPED, TUNNELS, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
+import { DROPS_IN, GOES_DOWN, HANGS_OVER, CLOSES_UP, FALLS_AGAIN, FALLS_IN, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FALLS_FOR, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, RUNS_OUT, SLEEPS, SPILLS, STONE_FROM, STOPPED, TUNNELS, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
 import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, lastOf, liesOf, planOf, rowOf, lowOf, spotsOf, toldOf, treadOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure, type Place } from "../shape.tsx";
 import { INK as I, LIGHT, UNLIT, type Lighting } from "../skin.tsx";
@@ -582,7 +582,7 @@ export class FightStage {
     const rig = this.driver.director.rigs.get(who);
     if (rig === undefined) return;
     this.gap.trap(rig.who, this.placeOf(rig), rig.height*figureAspect(rig.art)*.9, t);
-    this.down.set(rig.who, { t0: t+HANGS, ms: FALLS_FOR });
+    this.down.set(rig.who, { t0: t+HANGS_OVER, ms: FALLS_FOR });
   }
   /** `who` digs himself in at his own place, once he is home from his blow, or comes up where his act has him now. */
   private digs(who: string, rises: boolean, t: number, ms: number) {

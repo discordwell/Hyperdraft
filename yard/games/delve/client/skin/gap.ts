@@ -7,7 +7,7 @@
 // Times are the stage's; the beats that start each part are beats.tsx's (`RUNS_OUT`, `FALLS_IN`, `CLOSES_UP`).
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { DROPS, FALLS_FOR, HANGS } from "../foe-looks.ts";
+import { DROPS, FALLS_FOR, HANGS_OVER } from "../foe-looks.ts";
 import { INK as I } from "../skin.tsx";
 import { STILL, type Blow } from "./foes.ts";
 import { solid } from "./paint.ts";
@@ -40,9 +40,9 @@ export class Gap {
 
   /** The floor opens under `who`, who stands at `x`, `wide` across, and he goes down as he stands (See You Downstairs, 2026-12-24). */
   trap(who: FigureId, x: number, wide: number, t: number) {
-    const h: Hole = { n: -1, x, wide, lit: t, opens: t, shuts: t+HANGS+FALLS_FOR+90, trap: true };
+    const h: Hole = { n: -1, x, wide, lit: t, opens: t, shuts: t+HANGS_OVER+FALLS_FOR+90, trap: true };
     this.holes.push(h);
-    this.falls.set(who, { into: h, far: 0, edge: 0, t0: t, runs: 0, again: false, drops: t+HANGS, stays: true });
+    this.falls.set(who, { into: h, far: 0, edge: 0, t0: t, runs: 0, again: false, drops: t+HANGS_OVER, stays: true });
   }
   /** `who`, whom she dropped in the fight before, falls into this one. */
   comesDown(who: FigureId, t: number) { this.comes.set(who, t); }

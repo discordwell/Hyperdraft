@@ -37,7 +37,7 @@ import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import { notchesBehind } from "../mechanics/course/foes/foe.ts";
 import { GEODE } from "../mechanics/course/foes/geode.ts";
-import { CART_ROLLS, CLOSES_UP, DROPS, DROPS_IN, GOES_DOWN, HANGS, FALLS_AGAIN, FALLS_FOR, FALLS_IN, RUNS_OUT, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
+import { CART_ROLLS, CLOSES_UP, DROPS, DROPS_IN, GOES_DOWN, HANGS_OVER, FALLS_AGAIN, FALLS_FOR, FALLS_IN, RUNS_OUT, JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { MADE, STONE_FLIES, heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { OF_HOUSE, houseBeats } from "./house-beats.ts";
@@ -1192,7 +1192,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       // Who a Work's noise woke comes up out of his hollow; who waited walks in, as a turn starts.
       if (wokenHere(cue)) return wokenBeats(foeFigure(e.enemy));
       // Whom she sent down in the fight before falls in from over it.
-      if (sentDown(cue)) return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right", by: { pose: DROPS_IN, ms: DROPS.falls + DROPS.bends } }];
+      if (sentDown(cue)) return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right", by: { pose: DROPS_IN, ms: DROPS.falls + DROPS.bends, waits: DROPS.falls } }];
       if (HEAVES_UP.has(e.def) && !("level" in at && at.level === "off")) return [{ beat: "own", move: TOR_RISES, who: foeFigure(e.enemy), ms: HOLD.rises }];
       const calls = cue.within.some((x) => x.block === "enemyAct" && x.label === defById(MASON)?.name) && !("level" in at && at.level === "off");
       const mason = calls ? at.view.inner.encounter?.enemies.find((x) => standing(x.uid as unknown as number, at)?.id === MASON) : undefined;
@@ -1203,7 +1203,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       // What it does last lands, and takes as long as the page waits.
       if (last !== null) return [lastBeat(last), ...(ends ? [wonWith(uid, lastBeat(last).ms + HOLD.struck)] : [])];
       const down = e.how === "fled" && list.slice(0, i).some((x) => dropsHim(x, uid));
-      const falls: Beat = { beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at), ...(down ? { by: { pose: GOES_DOWN, ms: HANGS + FALLS_FOR, ...(list.slice(i + 1).some((x) => !isBlock(x) && x.e === "defeated" && list.some((y) => dropsHim(y, x.enemy as unknown as number))) ? { waits: HOLD.nextDrops } : {}) } } : {}) };
+      const falls: Beat = { beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at), ...(down ? { by: { pose: GOES_DOWN, ms: HANGS_OVER + FALLS_FOR, ...(list.slice(i + 1).some((x) => !isBlock(x) && x.e === "defeated" && list.some((y) => dropsHim(y, x.enemy as unknown as number))) ? { waits: HOLD.nextDrops } : {}) } } : {}) };
       const began = falls.how !== "flee" && wentDown(cue, uid), gone = began ? HOLD.struck : 0;
       const won: readonly Beat[] = ends ? [...(began ? [] : lastBlow(cue, uid, at)), wonWith(uid, HOLD.chimes - gone), { beat: "hold", ms: HOLD.won - gone, press: "over" }] : [];
       if (falls.how === "flee" || ("level" in at && at.level === "off")) return [falls, ...won];
