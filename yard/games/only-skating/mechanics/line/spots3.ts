@@ -2,6 +2,7 @@
 // Block in the hundreds, so what these ask is seldom more: it is a landing that stops short, a kind left out, a trick
 // kept for the end, or a ride.
 
+import { asked, num } from "./ask-on.ts";
 import type { EncSim, EnemyUid, FoeTrait } from "../../../../packages/core/src/index.ts";
 import { andList, callWave, enemyByUid, upgradable } from "../../../../packages/core/src/index.ts";
 import { godOf } from "../debt/bailiff.ts";
@@ -29,7 +30,7 @@ const eachItsOwn = (tricks: Readonly<LineState["cards"]>, had: readonly Kind[] =
 const actsOn = (s: LineState): number => (tricksOf(s).length <= ACTS && eachItsOwn(tricksOf(s)) ? tricksOf(s).length : 0);
 
 /** The one who steps in does her landing over again, badly: so many tricks of it cost her a health. */
-const AGAIN = 2;
+const AGAIN = num("N_AGAIN", 2);
 
 /** The health each card left in her hand costs her as the next Attendant sweeps up. */
 const swept = (hard: boolean): number => (hard ? 2 : 1);
@@ -282,7 +283,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     ended: (at, end) => {
       if (end.t === "land") at.now.n = holdsAfter(at, end.landing);
     },
-    landCosts: (at, landing) => (floods(at, landing) ? { n: flood(isHard(at.es)), hit: true, says: `The flood hits you for ${flood(isHard(at.es))}.` } : null),
+    landCosts: (at, landing) => (floods(at, landing) ? asked("flood") ? { n: num("N_FLOOD", 12), says: `The flood costs you ${num("N_FLOOD", 12)} health.` } : { n: flood(isHard(at.es)), hit: true, says: `The flood hits you for ${flood(isHard(at.es))}.` } : null),
     // It has gone by until her next turn is over, and stands in the ditch as high as the sign's number.
     at: ({ es, now }) => (now.on[0] !== undefined && es.enc.turn <= now.on[0] + 1 ? 1 : 0),
     things: (at) => ({ level: Math.min(1, holdsAfter(at, landsNow(at.es, at.s)) / ditch(isHard(at.es))) }),

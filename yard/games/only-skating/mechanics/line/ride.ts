@@ -22,6 +22,7 @@ import { blessingWorks, lineOf } from "../state.ts";
 import type { Decayed, LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, barCounted, blessingSize, cameOff, decayOf, mostOn, rideTrickOf } from "./bar.ts";
+import { asked, num } from "./ask-on.ts";
 import { rideGrows } from "./boards.ts";
 import { addPoints, fire, fireLine, hurtable, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { companyOpens, waitsNow } from "./company.ts";
@@ -253,7 +254,8 @@ function closeIn(es: EncSim, s: LineState, trick: LineState["riding"], hit: numb
       const before = es.run.hp;
       loseHealth(es, s, hit);
       if (es.run.hp < before) gotThrough(s);
-    } else dealHit(es, LINE_SOURCE, null, { unit: "player" }, hit, false);
+    } else if (asked("close") && es.run.act >= num("N_CLOSE", 2) && es.run.difficulty === "hard") loseHealth(es, s, hit); // THROWAWAY (choose:hardasks)
+    else dealHit(es, LINE_SOURCE, null, { unit: "player" }, hit, false);
   }
 }
 

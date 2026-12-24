@@ -8,14 +8,14 @@ import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { callWave, defOf, enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { Kind, Landing, LineCard } from "../types.ts";
 import { KINDS } from "../types.ts";
-import { mostKind } from "./arrives.ts";
+import { mostKind, takesBlock } from "./arrives.ts";
 import { mostOn } from "./bar.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import { SPOTS2 } from "./spots2.ts";
 import { HARD_SPOTS } from "./spots-hard.ts";
 import { SPOTS3 } from "./spots3.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { figure, kindOf, lotsLeft, placeCostsHer, placeHitsHer, theirs, waits, wakes, stepsIn } from "./spot-verbs.ts";
+import { empties, figure, kindOf, lotsLeft, moved, placeCostsHer, placeHitsHer, theirs, waits, wakes, stepsIn } from "./spot-verbs.ts";
 import { foe } from "../../content/keys.ts";
 
 import { DOOR, HELD, HUNT, RIGHT, ROAD, asked, num } from "./ask-on.ts";
@@ -248,8 +248,9 @@ if (asked("cloak")) {
   const FIRST = num("N_CLOAKFIRST", 0) === 1;
   const costs = (n: number, turn = 2): number => (FIRST && turn === 1 ? 0 : Math.max(0, n - FREE) * FEE);
   const left = (es: EncSim): number[] => es.enc.piles.hand.map((h) => h.uid as number).filter((uid) => (cardLineOf(es.game, defOf(es.game, es.run, uid as never)) as { kind?: unknown } | null)?.kind != null);
-  ASKS["a3-seen"] = {
-    thing: "rope", name: "The cloakroom", pays: [], place: true, allFight: true,
+  // N_CLOAKAT=1 (choose:hardasks): in the first room of the act, in place of More Attendants.
+  ASKS[num("N_CLOAKAT", 0) === 1 ? "a3-first-brooms" : "a3-seen"] = {
+    thing: num("N_CLOAKAT", 0) === 1 ? "case" : "rope", name: "The cloakroom", pays: [], place: true, allFight: true,
     says: FIRST ? `Tricks you don't play stay in your hand. After turn 1, each costs ${FEE} health.` : FREE > 0 ? `Tricks you don't play stay in your hand. Past ${numberWord(FREE)}, each costs ${FEE} health.` : `Tricks you don't play stay in your hand, and each costs you ${FEE}.`,
     rule: `As your turn ends, every trick still in your hand stays there for your next one, and each hits you for ${FEE}, which Block stops. Whatever else is in your hand goes as ever. The landing that wins costs nothing.`,
     more: `Each hits you for ${FEE} as your turn ends, and Block stops it. The landing that wins costs nothing.`,
@@ -295,5 +296,86 @@ if (asked("hunt")) {
     if (now.n === 2) now.n = 1;
     if (h !== null && (men(es).length > 0 || now.n === 1)) waits(es, h);
   } };
+}
+
+// ---- The Huntsman (choose:hardasks): he lies in wait where she went last ----------------------------------------------------
+if (asked("track")) {
+  // N_TRACK: what each trick of the kind he aims at costs her, past her Block. N_TRACKBY 0: the kind most of this turn's tricks were (two level: the later one); 1: the kind of her last trick; 2: the kind her bar has most of (two level: none).
+  const PRICE = num("N_TRACK", 4), BY = num("N_TRACKBY", 0);
+  const him = (es: EncSim): number | null => kindOf(es, "huntsman")[0] ?? null;
+  const ALL = BY === 3; // every kind of her last turn: now.n holds a bit for each
+  const marked = (at: SpotAt): Kind[] => (ALL ? KINDS.filter((_, i) => (at.now.n >> i) % 2 === 1) : at.now.n === 0 ? [] : [KINDS[at.now.n - 1]!]);
+  const aimed = (at: SpotAt): Kind | null => marked(at)[0] ?? null;
+  // now.n: the kind he aims at this turn, from 1; now.on: how many tricks of each kind this turn, and the last one's.
+  const next = (at: SpotAt): Kind | null => {
+    if (BY === 2) return mostKind(at.s);
+    if (BY === 1) return at.now.on[4] === undefined || at.now.on[4] === 0 ? null : KINDS[at.now.on[4] - 1]!;
+    const on = KINDS.map((_, i) => at.now.on[i] ?? 0), most = Math.max(...on);
+    if (most <= 0) return null;
+    const last = at.now.on[4] ?? 0;
+    return last > 0 && on[last - 1] === most ? KINDS[last - 1]! : KINDS[on.indexOf(most)]!;
+  };
+  ASKS["a2-hunt"] = {
+    thing: "gun", name: "In his sights", pays: [], place: true, allFight: true, hard: true, boss: "huntsman" as never,
+    says: BY === 1 ? `He aims at the kind of your last trick: next turn each of those costs ${PRICE} health.` : `He aims at the kind you did most of last turn. Each one costs you ${PRICE} health.`,
+    rule: `As your turn ends he takes aim at the kind of trick you did most of. On your next turn each trick of that kind costs you ${PRICE} health, which Block doesn't stop.`,
+    sign: (_h, at) => { const k = at === null ? null : aimed(at); return figure(null, [{ does: "costs", n: `\u2212${PRICE}` }], k === null ? {} : { kind: k }); },
+    note: (at) => `${aimed(at) === null ? "he aims at nothing yet" : `he aims at ${KIND_WORD[aimed(at)!].many}: ${PRICE} each`}; next turn: ${next(at) === null ? "nothing" : KIND_WORD[next(at)!].many}`,
+    opens: ({ now }) => { now.n = 0; now.on = [0, 0, 0, 0, 0]; },
+    turnStarts: ({ now }) => { now.on = [0, 0, 0, 0, 0]; },
+    joined: (at) => {
+      const c = at.s.cards.at(-1);
+      if (c === undefined || c.plain) return;
+      const main = KINDS.indexOf(mostOn(c.put)), k = aimed(at);
+      at.now.on = at.now.on.map((x, i) => (i === main ? x + 1 : i === 4 ? main + 1 : x));
+      if (k !== null && him(at.es) !== null && marked(at).some((x) => c.put[x] > 0)) { moved(at.es, PRICE, 1, () => `He was waiting for that: you lose ${PRICE} health.`, him(at.es)!); placeCostsHer(at, PRICE); }
+    },
+    turnEnds: (at) => { if (ALL) { at.now.n = KINDS.reduce((n, _, i) => n + ((at.now.on[i] ?? 0) > 0 ? 1 << i : 0), 0); return; } const k = next(at); at.now.n = k === null ? 0 : KINDS.indexOf(k) + 1; },
+  };
+}
+
+// ---- The Huntsman (choose:hardasks): he shoots whoever rides on, by the length of the line --------------------------------
+if (asked("shot")) {
+  const EACH = num("N_SHOTEACH", 1);
+  const him = (es: EncSim): number | null => kindOf(es, "huntsman")[0] ?? null;
+  const tricks = (at: SpotAt): number => at.s.cards.filter((c) => !c.plain).length;
+  ASKS["a2-hunt"] = {
+    thing: "gun", name: "He shoots", pays: [], place: true, allFight: true, hard: true, boss: "huntsman" as never,
+    says: `Ride on and he shoots: you lose ${EACH} health for each trick in your line.`,
+    rule: `When you ride on he shoots as the turn ends: you lose ${EACH} health for each trick in your line, which Block doesn't stop.`,
+    sign: (_h, at) => figure(at === null ? null : tricks(at), [{ does: "costs", n: `\u2212${at === null ? EACH : tricks(at) * EACH}` }]),
+    note: (at) => `ride on: ${tricks(at) * EACH} health`,
+    turnEnds: (at) => { const h = him(at.es), n = tricks(at) * EACH; if (h !== null && at.s.rode && n > 0 && at.es.enc.turn >= num("N_SHOTFROM", 1)) { moved(at.es, n, 1, () => `He shoots: you lose ${n} health.`, h); placeCostsHer(at, n); } },
+  };
+}
+
+// ---- More Attendants (choose:hardasks): you break it, you pay --------------------------------------------------------------
+if (asked("breaks")) {
+  const EACH = num("N_BREAKS", 50), MOST = num("N_BREAKSMOST", 999);
+  const over = (at: SpotAt, l: Landing): number => (at.es.enc.waves.some((w) => w.came === 0) && at.es.enc.enemies.every((e) => e.hp <= 0 || l.fells.includes(e.uid as number)) ? Math.max(0, l.deals - l.takes) : 0);
+  ASKS["a3-seen"] = {
+    thing: "rope", name: "You break it, you pay", pays: [], place: true, allFight: true,
+    says: `You break it, you pay: 1 health for each ${EACH} your landing has over.`,
+    rule: `When a landing clears the room, what it has over goes into the pictures: you lose 1 health for each ${EACH} of it, which Block doesn't stop. The landing that wins the fight costs nothing.`,
+    sign: () => figure(`${EACH}`, [{ does: "costs", n: "\u22121" }]),
+    landCosts: (at, l) => { const n = Math.min(MOST, Math.floor(over(at, l) / EACH)); return n === 0 ? null : { n, says: `${over(at, l)} over goes into the pictures: you lose ${n} health.` }; },
+  };
+}
+
+// ---- More Attendants (choose:hardasks): the first room's ride, without the sweeping, in place of the trick thrown out -------
+if (asked("seenride")) {
+  const { swings: _swings, ...ride } = SPOTS3["a3-first-brooms"]!;
+  ASKS["a3-seen"] = { ...ride, thing: "rope", more: "Nobody closes in. One who finds no trick left does what he shows." };
+}
+
+// ---- More Attendants (choose:hardasks): whoever steps in takes her Block and wears it, in place of the trick thrown out ------
+if (asked("wears")) {
+  ASKS["a3-seen"] = {
+    thing: "rope", name: "He wears it", pays: [], place: true,
+    says: "Clear the room, and the next one takes the Block you have left and wears it.",
+    rule: "Whoever steps in takes the Block you have left as your turn ends, and wears it.",
+    sign: (_, at) => figure(at === null ? null : at.es.enc.player.block, [{ does: "takes" }]),
+    arrives: ({ es }, landing) => (landing !== null && !empties(es, landing) ? null : takesBlock(es.enc.player.block)),
+  };
 }
 }

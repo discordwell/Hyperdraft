@@ -68,7 +68,7 @@ export const LORD = {
   wants: { hard: 4, regular: 3 },
   /** What a mark costs him as her turn ends, and what it costs her on each floor. */
   him: { hard: 80, regular: 52 },
-  her: { hard: [1, 1, 2], regular: [1, 1, 2] },
+  her: { hard: [askN("lord.1", 1), askN("lord.2", 1), askN("lord.3", 2)], regular: [1, 1, 2] },
   /** The marks each Attendant rubs out as her turn ends, if he still stands. */
   rubs: { hard: 1, regular: 1 },
   /** What he hits for as he calls his Attendants and as he comes for her himself, turn about, before the act's level. */
@@ -491,6 +491,10 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     },
     // Nobody stands that near a pot as big as a lane and stays dry: what no line is too good for.
     landCosts: (at, landing) => {
+      if (ask("row") && landing.items.some((i) => i.what === "thing")) {
+        const n = scalds(tips(at, landing.deals));
+        return n === 0 ? null : { n, says: `It splashes: you lose ${n} health.` };
+      }
       const heat = OVER() ? Math.min(landing.deals, at.now.n) : landing.deals;
       return landing.items.some((i) => i.what === "thing") && splash(heat) > 0 ? { n: splash(heat), says: `It splashes: you lose ${splash(heat)} health.` } : null;
     },
@@ -504,6 +508,12 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     turnEnds: (at) => {
       const { es, now } = at;
       const [cook, hard] = [cookOf(at), isHard(es)];
+      // ASK=row (choose:hardasks): whoever rides on while a pot hangs is dipped in it, `row.ride` for each 100 of its heat, past her Block.
+      const dips = ask("row") && at.s.rode && cook !== null && now.n > 0 && now.on[1] !== TIPPED && acts(es, cook) ? Math.floor((now.n * askN("row.ride", 0)) / 100) : 0;
+      if (dips > 0) {
+        moved(es, dips, 1, () => `He dips you in the pot: you lose ${dips} health.`, cook!);
+        placeCostsHer(at, dips);
+      }
       if (now.on[1] !== TIPPED || cook === null || now.on[0]! >= potsOf(hard)) return;
       const by = stepsIn(es, "brute", placeOf(es, cook));
       now.n = heatOf(now.on[0]!, hard, at.s) + (OVER() ? (now.on[3] ?? 0) : 0);
@@ -913,6 +923,8 @@ const heatOf = (gone: number, hard: boolean, s?: { readonly record?: { readonly 
 };
 const cooks = (hard: boolean): string => ask("record") ? "Land a pot's heat to tip it. The last is as hot as your biggest landing yet." : OVER() ? (ask("hot") ? "Land a pot's heat to tip it. The next pot is as hot as that landing was." : "Land a pot's heat to tip it. What you land over that heats the next one.") : `He's behind ${numberWord(potsOf(hard))} pots. Land a pot's heat to tip it, or enough for several.`;
 const splash = (heat: number): number => Math.floor(heat / 100);
+/** ASK=row: each pot after the first of the same landing scalds her `row.step` times its own once more. */
+const scalds = (heats: readonly number[]): number => heats.reduce((n, h, i) => n + splash(h) * (1 + askN("row.step", 1) * i), 0);
 /** The moves he dips her and hits her with (content/act2.ts). */
 export const DIP = "Into the Pot";
 export const CLEAVER = "Cleaver";
@@ -950,6 +962,8 @@ function tipped(at: SpotAt, comes: number): Falls {
     return { pours: [n], words: `the pot's ${n} on each` };
   }
   const pours = tips(at, comes), each = pours.reduce((n, x) => n + x, 0);
+  // ASK=row (choose:hardasks): what is over after the last pot goes on into him.
+  if (ask("row") && pours.length > toCome(at).length && comes > each) return { pours: [...pours, comes - each], words: `${pours.length === 1 ? "the pot's" : `${numberWord(pours.length)} pots'`} ${each}, and the rest on him` };
   return { pours, words: pours.length === 1 ? `the pot's ${each} on each` : `${numberWord(pours.length)} pots' ${each} on each` };
 }
 const cookOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "cook")[0] ?? null;
