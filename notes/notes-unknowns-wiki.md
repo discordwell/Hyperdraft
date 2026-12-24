@@ -7,3 +7,9 @@ Found: packages/wiki/bin/entries.ts stops for Pelagic before it writes: the clie
 - entries of Pelagic with no foe signs (reader empty): written, `--check` says nothing. The bin itself still stops at `WikiParts.meant` (no such reader in our client).
 - Browser: ~/play/unknowns/{up,d}.sh (server 5386, driver 5387), states by /tmp/uw/state.ts.
 - Seen at 1728x934: five drawer names fit, drawer, four pages. To see: Unknown's page title -> RULES, met stop on map, phone 390x844.
+
+## 04:45 UTC: landed 6c8de82b60 on pelagic/screen
+- In it: drawer, pages, events.ts, map names, the word Unknown's page with all eleven, no "Stop shop" pages (packages/wiki/src/ask.ts leaves out a rule that is word for word a term's own line; moult loses `moult.shell` by it, no other game).
+- After it, not pushed: on a page the ways stand beside the picture (`data-lore-beside`), for the phone. To look at when the build is through.
+- packages/wiki tests: 12 of 564 failed on the worker (map-game: SCP foes page); being compared with the commit before mine (/tmp/uw/w5.out, w5b.out).
+- 04:51 landed e4633e2cec (ways beside the picture). packages/wiki: the same 12 tests fail on the commit before mine (SCP site, delve), none by this work. Done.
