@@ -20,7 +20,7 @@ import rules from './rules.json';
 import { Mark as Sign, Marks, comesTrue, rowsUnder } from './Marks';
 import { Patch, Tag } from './Signs';
 import { PLACES, type CatCard, type CatsBoard, type Mark, type PlaceName, type Who } from './types';
-import { STALKS, stageOf, type Stage } from './wait';
+import { STALKS, isLast, stageOf, type Stage } from './wait';
 
 /** How the layers of the room lie. A thing on its way is at 40, over them all. */
 export const Z = { foe: 2, ears: 6, hedge: 7, gone: 8, sill: 9, stand: 11, words: 12, curtain: 12, places: 12, you: 13, signs: 25, lap: 26, basket: 27, hand: 28, fx: 30, raised: 37, tools: 38 };
@@ -106,7 +106,7 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
 /** `struck`: the fight on the sill is decided. `awake`: how far the house that won has woken up. `better`: by how much the couch does more for your hand than on the board before, and when it does. */
 export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, awake = 0, better: { by: number; after: number } | 0 = 0, sits: ReadonlySet<string> = new Set()): Spot[] {
   const play = usePlay<CatsBoard>(), { board, zone, card: find } = play, { trick } = board, settled = struck || board.phase !== 'answer', stage = stageOf(board, play.table); // before that nobody is seen to have won
-  const out: Spot[] = (['you', 'foe'] as const).flatMap((who) => lying(at, board, zone, find, who, awake && play.table.over?.won === (who === 'you') ? awake : 0, sits));
+  const out: Spot[] = (['you', 'foe'] as const).flatMap((who) => lying(at, board, zone, find, who, awake && play.table.over && play.table.over.won !== (who === 'foe') ? awake : 0, sits));
   // Who has gone somewhere from the last trick, home, back to a hand or out into the garden, is not on the sill any more.
   const home = new Set([...out, ...['you.hand', 'foe.hand', 'gone'].flatMap(zone)].filter((s) => !s.ghost).map((s) => s.id));
 
@@ -135,14 +135,15 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
   const goes = play.hold ? play.by === 'tap' ? -1 : hand.findIndex((c) => c.id === play.hold!.source) : -1, up = play.hold ? -1 : hand.findIndex((c) => c.id === play.raised);
   const middle = (i: number) => at.hand.x + at.hand.w / 2 + (i - (n - 1) / 2) * step;
   const rows = n ? rowsUnder(hand.map((c) => (c.ghost ? '' : find(c.id)?.says)), hand.map((_, i) => middle(i)), step, at.marks.hand, [5, at.W - 5]) : [];
+  const last = isLast(board);
   hand.forEach((c, i) => {
-    const mark = c.ghost ? undefined : board.marks[c.id], card = find(c.id), lost = mark?.wins === false;
+    const mark = c.ghost || last ? undefined : board.marks[c.id], card = find(c.id), lost = mark?.wins === false;
     const x = middle(i), y = base + (edgeAt(at.lap, x) - at.lap.y) * 0.3;
     const raised = play.raised === c.id && !play.hold;
     out.push({
       id: c.id, ghost: c.ghost, card, where: 'hand', who: 'you', x, y, u: handU, flip: false,
       pose: lost && !raised ? 'loaf' : 'sit', mood: lost ? 'back' : 'up', z: raised || play.hold?.source === c.id ? Z.raised : Z.hand + i, mark, idle: answers && card?.breed !== 'fluffy', vain: answers && mark?.number !== undefined && inVain(card, mark, trick!.place, rivalHushes),
-      box: { x: x - step / 2, y: at.hand.y, w: step, h: at.hand.h }, tag: numberOf(mark, card, null), won: mark?.wins === true, nth: i, row: { ...rows[i], x: rows[i].x - x }, turns: hopMs(i, n, !!better) + HOP_UP + (better ? better.after : 0), couch: better ? n - 1 - i : undefined,
+      box: { x: x - step / 2, y: at.hand.y, w: step, h: at.hand.h }, tag: last ? undefined : numberOf(mark, card, null), won: mark?.wins === true, nth: i, row: { ...rows[i], x: rows[i].x - x }, turns: hopMs(i, n, !!better) + HOP_UP + (better ? better.after : 0), couch: better ? n - 1 - i : undefined,
       aside: up >= 0 && i !== up ? 1 / (i - up) : goes >= 0 && i !== goes ? -0.6 / (i - goes) : 0,
     });
   });
@@ -166,9 +167,10 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
   return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : Number(a.ghost) - Number(b.ghost) || Number(!!a.guest) - Number(!!b.guest)));
 }
 
-/** The number on a cat's collar, as it is shown. In the hand one that has changed stays until its cat hops (`turnScene`, `couchScene`), and is turned over then: `way`, upwards or downwards. */
-function useTurned({ id, where, tag = null, turns = 0, couch, ghost }: Spot, at: Layout): { tag: Spot['tag']; way?: 'up' | 'down' } {
-  const { table, el } = usePlay<CatsBoard>(), now = where === 'hand' && !ghost ? tag : null, [shown, show] = useState<{ tag: Spot['tag']; way?: 'up' | 'down' }>({ tag: now }), wasBack = useRef(table.lookingBack);
+/** The number on a cat's collar, as it is shown. In the hand one that has changed stays until its cat hops (`turnScene`, `couchScene`), and is turned over then: `way`, upwards or downwards. After the last trick none is asked for any more, and it keeps the one it has. */
+function useTurned({ id, where, tag: is, turns = 0, couch, ghost, card }: Spot, at: Layout): { tag: Spot['tag']; way?: 'up' | 'down' } {
+  const { table, el } = usePlay<CatsBoard>(), hand = where === 'hand' && !ghost, kept = useRef<Spot['tag']>(null), tag = is !== undefined || !hand ? is ?? null : kept.current ?? card?.number ?? null, now = hand ? tag : null, [shown, show] = useState<{ tag: Spot['tag']; way?: 'up' | 'down' }>({ tag: now }), wasBack = useRef(table.lookingBack);
+  useEffect(() => void (kept.current = now));
   useEffect(() => {
     if (shown.tag === now) return;
     if (now === null || shown.tag == null || table.lookingBack || wasBack.current || still()) {

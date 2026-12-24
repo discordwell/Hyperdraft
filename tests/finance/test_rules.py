@@ -489,3 +489,29 @@ def test_a_match_begun_with_one_cash_on_the_first_turn_goes_on_as_it_began(begun
         given.append(f.seats[f.active].cash)
         do(f, "end")
     assert given == ([1, 2, 2, 3, 3, 4, 4, 5] if begun else [1, 1, 2, 2, 3, 3, 4, 4])
+
+
+def test_what_a_stroke_over_several_traders_shows_is_what_it_does():
+    """Several moves looked at together, one after another: the board is the one that stands when they were made."""
+    seen = 0
+    for seed in range(6):
+        match, rng = Match("0" * 16, Setup("finance", ("Bull Run", "Vulture Fund"), 0, "regular", seed)), random.Random(seed)
+        while match.ended is None and match.now.game.turn < 16:
+            while match.foe_step():
+                pass
+            mine = [a for a in match.legal() if not a.disabled_reason]
+            if match.ended is not None or not mine:
+                break
+            sends = [a.id for a in mine if a.kind == "send"]
+            if len(sends) < 2:
+                forth = [a for a in mine if a.kind in ("play", "borrow", "pick")]
+                assert match.act(rng.choice(forth or mine).id) is None
+                continue
+            rng.shuffle(sends)
+            shown = match.preview("\n".join(sends))
+            for move in sends:
+                assert match.act(move) is None
+            assert shown["ok"] and (shown["board"] == match.board() or not shown["sure"])
+            seen += shown["sure"]
+            assert match.act(next(a for a in match.legal() if a.kind == "fight").id) is None
+    assert seen > 3

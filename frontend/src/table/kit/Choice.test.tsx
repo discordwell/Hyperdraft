@@ -66,4 +66,10 @@ it('a finger that touches one looks at it first, unless the game says that all o
   shows([], [], { make, game: { ...game, atOnce: (_m: Move, _b: unknown, touch: boolean) => touch } as unknown as Play['game'] }, undefined, ways);
   press('Way 1');
   expect(make).toHaveBeenCalledWith(ways[1]);
+  cleanup();
+  shows([], [], { make, game: { ...game, atOnce: () => true } as unknown as Play['game'] }); // cards too, and with a mouse
+  const goose = document.querySelector('[data-move=goose]')!;
+  fireEvent.pointerDown(goose, { pointerType: 'mouse' });
+  fireEvent.click(goose, { detail: 1, clientX: 90 });
+  expect(make).toHaveBeenCalledWith(moves[1]);
 });

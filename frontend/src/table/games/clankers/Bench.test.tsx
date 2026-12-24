@@ -24,6 +24,19 @@ it('while a card is held the others that cannot be paid stay grey, and also whil
   expect(grey()).toEqual([true, false]);
 });
 
+/** 2026-12-24 (the critic): a program held over the place it may go to, and the two others stood there at 3 and 1, as before; it makes them cheaper. */
+it('while a program is held, what the others will cost stands on them in chalk', () => {
+  const cards = { a: card('a', 3), b: card('b', 1) }, move = (kind: string) => ({ kind, source: 'g', targets: [] });
+  const shown = (preview: object | null) => <Here.Provider value={{ standing: () => 'use', preview, table: { yours: true, moves: [] } } as unknown as Play}>{(['a', 'b'] as const).map((id) => <Item key={id} id={id} card={cards[id]} i={0} box={{ w: 90, h: 90 }} />)}</Here.Provider>;
+  const page = render(shown(null)), then = () => [...page.container.querySelectorAll<HTMLElement>('.clk-price')].map((e) => e.dataset.then), rings = () => page.container.querySelectorAll('.clk-price .clk-ring').length;
+  expect([then(), rings()]).toEqual([[undefined, undefined], 0]);
+  const board = { cards: { a: card('a', 2), b: card('b', 1) } };
+  page.rerender(shown({ board, move: move('run') }));
+  expect([then(), rings()]).toEqual([['2', undefined], 1]);
+  page.rerender(shown({ board, move: move('end') })); // that they are dear again next turn is no news
+  expect(rings()).toBe(0);
+});
+
 /** 2026-12-23 (the critic): the dial said its number twice, and what compute is it did not say. */
 it('the dial has its numbers in its name, and says what compute is', () => {
   const board = { active: 'you', phase: 'building', you: { compute: 1, compute_next_turn: 4 } } as unknown as Clankers;

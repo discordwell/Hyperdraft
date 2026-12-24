@@ -15,6 +15,7 @@ import { table } from './table/api';
 import { dressed } from './table/dress';
 import { groundHere } from './table/ground';
 import { isNewest, needs, useTurningLinks } from './turning';
+import { loadEntries } from './wiki/load';
 
 // Code-split: mode views + heavyweight pages are loaded on-demand
 const GameView = lazy(late(() => import('./pages/GameView')));
@@ -30,7 +31,7 @@ const PokemonGatherer = lazy(late(() => import('./pages/PokemonGatherer')));
 const SCPCardViewer = lazy(late(() => import('./pages/SCPCardViewer')));
 const PublicMatch = lazy(late(() => import('./pages/PublicMatch')));
 const RulesDiff = lazy(late(() => import('./pages/RulesDiff')));
-const DraftWiki = lazy(late(() => import('./pages/DraftWiki')));
+const CardGameWiki = lazy(late(() => import('./wiki/Page')));
 const CardGameDoor = lazy(late(() => import('./table/Door')));
 const CardGameMatch = lazy(late(() => import('./table/Match')));
 const CardGameRun = lazy(late(() => import('./table/Run')));
@@ -46,7 +47,7 @@ function LoadingFallback() {
 needs(/^\/(?:draft\/?)?$/, async () => undefined);
 needs(/^\/draft\/([^/]+)\/?$/, (id) => Promise.all([import('./table/Door'), dressed(id).then((game) => game?.paints?.()), table.games().then(bringGames)]));
 needs(/^\/draft\/([^/]+)\/run\/[^/]+\/?$/, (id) => Promise.all([import('./table/Run'), dressed(id)]));
-needs(/^\/draft\/([^/]+)\/wiki\/?$/, (id) => Promise.all([import('./pages/DraftWiki'), dressed(id)]));
+needs(/^\/draft\/([^/]+)\/wiki\/?$/, (id) => Promise.all([import('./wiki/Page'), dressed(id), loadEntries(id)]));
 needs(/^\/play\/([^/]+)\/?$/, async (id) => {
   const game = broughtOf(id);
   await Promise.all([import('./table/Match'), game ? dressed(game) : table.look(id, -1).then(bring).then((page) => dressed(page.game))]);
@@ -92,10 +93,10 @@ function NewestPage() {
   return null;
 }
 
-/** The shelf, a game's door and a match on the table need none of it. */
+/** The shelf, a game's door, its wiki and a match on the table need none of it. */
 function OldRoomsWhereNeeded() {
   const { pathname } = useLocation();
-  const without = pathname === DOOR || pathname === DRAFT || pathname.startsWith('/play/') || /^\/draft\/[^/]+(\/run\/[^/]+)?\/?$/.test(pathname);
+  const without = pathname === DOOR || pathname === DRAFT || pathname.startsWith('/play/') || /^\/draft\/[^/]+(\/run\/[^/]+|\/wiki)?\/?$/.test(pathname);
   return without ? null : <Suspense fallback={null}><OldRooms /></Suspense>;
 }
 
@@ -110,7 +111,7 @@ export function App() {
         <Routes>
           <Route path={DOOR} element={<ShelfPage />} />
           <Route path={DRAFT} element={<CardShelfPage />} />
-          <Route path={`${DRAFT}/:game/wiki`} element={<DraftWiki />} />
+          <Route path={`${DRAFT}/:game/wiki`} element={<CardGameWiki />} />
           {/* The games without a new board were listed here. */}
           <Route path="/draft/older" element={<Navigate to={DRAFT} replace />} />
           <Route path={`${DRAFT}/:game`} element={<CardGameDoor />} />

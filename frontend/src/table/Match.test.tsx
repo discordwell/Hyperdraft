@@ -9,7 +9,7 @@ import MatchPage from './Match';
 import { defineGame, loadGame } from './module';
 import { markIntro } from './memory';
 import { countMatch, recordOf } from './record';
-import { Controls, Hand, MoveButton, Place, Stat, Thing, usePlay } from './kit';
+import { Controls, Hand, MoveButton, Place, Stat, Thing, newView, usePlay } from './kit';
 
 vi.mock('./module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
 
@@ -900,6 +900,21 @@ describe('a match in the page', () => {
       expect(document.querySelector('.t-note')).toBeNull();
       expect(bolt.dataset.held).toBe('tap');
       expect(moves()).toEqual([]);
+    });
+
+    // Pressed on a cell of SCP, the mouse lay on the door that came there, and what the door's sign said covered "Turn back" (2026-12-24).
+    it('says nothing of a view that has come under a mouse lying still, until that moves on', async () => {
+      await sit();
+      const lamp = screen.getByText('3'), board = document.querySelector('.t-board')!, rests = () => act(() => new Promise((done) => { setTimeout(done, 330); }));
+      const to = (x: number, y: number) => { point('pointermove', lamp, x, y); return rests(); };
+      under(lamp);
+      await to(320, 120);
+      expect(sheet()).toHaveTextContent('It goes out without oil.');
+      act(() => newView(board));
+      await to(326, 124); // the hand that pressed is not quite still
+      expect(sheet()).toBeNull();
+      await to(334, 130);
+      expect(sheet()).toHaveTextContent('It goes out without oil.');
     });
 
     // Depths' shields stand only while a boat is taken up, and no mouse could ask them (depths-9 and cats-9, 2026-12-24).
@@ -2063,7 +2078,8 @@ describe('a match in the page', () => {
     await sit();
     await screen.findByText('Now you');
     await waitFor(() => expect(screen.queryByText('Now you')).toBeNull(), { timeout: 3000 });
-    fireEvent.click(screen.getByLabelText('How it plays'));
+    fireEvent.click(screen.getByLabelText('Menu'));
+    fireEvent.click(screen.getByText('How it plays'));
     for (let press = screen.queryByText(/^(Next|Play)$/); press; press = screen.queryByText(/^(Next|Play)$/)) fireEvent.click(press);
     expect(document.querySelector('.t-covered')).toBeNull();
     await act(() => new Promise<void>((then) => { setTimeout(then, 700); }));

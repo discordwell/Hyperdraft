@@ -28,7 +28,7 @@
 /* ---- what can be touched lies over the scene and is not seen: the scene marks the ground */
 .mc .mc-spot, .mc .mc-body { position: absolute; border-radius: 0; }
 .mc-spot::after, .mc-body::after { content: none !important; } /* a dead one's number lies outside the world (kit/motion.tsx) */
-@media (prefers-reduced-motion: no-preference) { .t-play:has(.mc) ~ .t-overlay:not(:has(.t-announce-card)) .t-line[data-sure]:not([data-quiet]) { display: none; } } /* who strikes whom is seen: they go there */
+@media (prefers-reduced-motion: no-preference) { .t-play:has(.mc):not(:has(.t-hand-card[data-held])) ~ .t-overlay:not(:has(.t-announce-card)) .t-line[data-sure]:not([data-quiet]) { display: none; } } /* who strikes whom is seen: they go there */
 .mc .mc-body[data-acting] { scale: 1; }
 .mc .mc-body[data-ghost] { opacity: .85; }
 /* What is seen is what is meant: all the plates lie before all the figures, so that pointing at a plate is pointing at whose it is. */
@@ -42,6 +42,7 @@
 .mc-body:is([data-held=drag], [data-held=click]) .mc-plate { visibility: hidden; }
 .mc .t-fate { background: none; font-size: 58px; color: var(--bone); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(3px 3px 0 var(--ink)); }
 .t-table:has(.mc) [data-gone] .t-fate { display: none; } /* it has come true */
+.mc-body[data-over] > .t-fate { scale: -1 1; } /* over to them, which is to the right */
 .mc-body[data-gone=dies] .mc-plate { animation: mc-falls var(--falls) ease-in forwards; } /* its number is gone with its figure, before the others close up (fallsFor in stage.ts) */
 @keyframes mc-falls { 58% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 8px; } }
 .t-table:has(.mc[data-carry]) :is(.t-held, .t-line:not([data-quiet])) { display: none; }
@@ -217,6 +218,11 @@
 .mc .t-hand-card:not([data-can=use]):not([data-raised]) .mc-card-art { filter: brightness(.82) saturate(.7); }
 .t-table:has(.mc) .t-held { transition: opacity .1s; }
 .t-table:has(.mc) .t-held[data-aimed] { opacity: .38; }
+/* An event looks for its target from its place in the hand: raised it lay over the cave, so that who stood there was neither seen nor to be aimed at. Over a target
+ * it is as see-through as a mob over its square. */
+.mc .t-hand-card[data-held]:not([data-held=tap], [data-carried]), .mc[data-aims] .t-hand-card[data-held=tap] { transform: translate(var(--x), 0); }
+.mc .t-hand-card[data-held]:not([data-carried]) { transition: transform .15s cubic-bezier(.3, 0, .2, 1), opacity .1s; }
+.mc[data-aims] .t-hand-card[data-held]:not([data-carried]) { opacity: .38; }
 
 .t-table:has(.mc:not([data-phone])) .t-announce-card { left: auto; right: 7vw; top: 47%; width: 210px; translate: 0 -54%; }
 /* a card held up to be read: whoever is on it hops and breathes, and a thing rocks */
@@ -372,9 +378,9 @@
 .mc-told-price { color: var(--bone); filter: drop-shadow(0 1px 0 rgb(20 12 40 / .7)); }
 .mc-told .mc-bit { width: 28px; height: 28px; }
 .mc-told .mc-bits .mc-bit { width: 22px; height: 22px; }
-.wiki .mc-can { display: inline-grid; padding: 4px; background: var(--ink); color: #ffe27a; }
+.t-wiki .mc-can { display: inline-grid; padding: 4px; background: var(--ink); color: #ffe27a; }
 .mc-can .mc-sign { width: 18px; height: 18px; }
-.wiki-signs .mc-told { gap: 4px; }
+.t-wiki .mc-told { gap: 4px; }
 .mc-told [data-how=gold] { outline: 3px solid #ffd45a; outline-offset: 2px; }
 .mc-told [data-how=red] { outline: 3px solid #ff3d47; outline-offset: 2px; }
 .mc-told [data-how=blue] { outline: 3px solid #7fe9ff; outline-offset: 2px; }

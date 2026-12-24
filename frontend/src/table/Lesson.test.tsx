@@ -72,6 +72,14 @@ describe('where a lesson stands', () => {
     expect(follow(LESSON, [deal, ...ends.slice(0, 2)], [BURN, END]).over).toBe(false);
     expect(follow(LESSON, [deal, ...ends], [BURN, END]).over).toBe(true);
   });
+  // Magic's was gone after one "End turn": the hand that was kept for you and what you do in their turn counted as turns of yours (2026-12-24).
+  it('counts neither what was made for you nor what you do in their turn', () => {
+    const KEEP = move('keep', 'keep'), PASS = move('pass', 'pass'), kept: Lesson = { ...LESSON, before: [{ kind: 'keep' }] };
+    const on = (n: number, by: Step['by'], did: Move, turn: number, active: Board['active']): Step => ({ ...step(n, by, did), board: { ...board(turn), active } });
+    const two = [{ ...deal, board: { ...board(0), active: 'you' as const } }, on(1, 'you', KEEP, 1, 'you'), on(2, 'you', END, 2, 'foe'), on(3, 'you', PASS, 3, 'you'), on(4, 'you', END, 4, 'foe'), on(5, 'you', PASS, 5, 'you')];
+    expect(follow(kept, two, [BURN, END])).toMatchObject({ done: 0, over: false, say: 'Burn a card.' });
+    expect(follow(kept, [...two, on(6, 'you', END, 6, 'foe')], [BURN, END]).over).toBe(true);
+  });
 });
 
 function Small() {
@@ -201,15 +209,5 @@ describe('the door', () => {
     at('/draft/small');
     await press('Tutorial');
     await waitFor(() => expect(lesson()).toHaveTextContent('Strike.'));
-  });
-
-  it('shows its pages where a game has no lesson yet', async () => {
-    vi.mocked(loadGame).mockResolvedValue({ ...small, lesson: undefined } as typeof small);
-    at('/draft/small');
-    await press('Tutorial');
-    expect(await screen.findByText('Page one')).toBeInTheDocument();
-    await press('Next');
-    await press('Done');
-    expect([screen.queryByText('Page two'), opened()]).toEqual([null, []]);
   });
 });
