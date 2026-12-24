@@ -41,7 +41,7 @@ export const PERSON_CANVAS = { aspect: 0.85 } as const;
  * how far across her canvas she herself is.
  */
 export const HOME_PEOPLE = {
-  velvet: { id: "villain", pose: "sit", who: "She sells the dark gods' blessings, to anybody.", shadow: true, shows: 0.8, body: 0.55 },
+  velvet: { id: "villain", pose: "sit", who: "She sells the dark gods' blessings, to anybody.", shadow: true, shows: 0.73, body: 0.5 },
 } as const;
 
 /** A person of the stash, standing on its ground: named when pointed at, never a control. */
