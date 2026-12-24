@@ -11,8 +11,9 @@ import type { Manifest } from "../core/node/manifest.ts";
 import { readManifest } from "../core/node/manifest.ts";
 import { hasPlan, shellModule, termsFile, termsModule } from "./bin/build.ts";
 import { buildFile } from "./node/build-file.ts";
+import type { FromClient } from "./node/home-screen.ts";
 import { homeScreen } from "./node/home-screen.ts";
-import type { IconInks } from "./node/icons.ts";
+import { addressOf } from "./node/link.ts";
 import { yardChecks } from "./node/checks.ts";
 import { cutOf, plainName } from "./node/cut.ts";
 import { earlyTitle, scriptOf, withEarlyTitle, withFaces, withStart } from "./node/early.ts";
@@ -25,9 +26,8 @@ import { yardSmall } from "./node/small.ts";
 import { yardTerms } from "./node/terms.ts";
 import { workerFiles } from "./node/worker-files.ts";
 import { weighsFirstPage } from "./node/weigh.ts";
-import type { WaitingInks } from "./src/app/waiting.ts";
 import type { SentTable } from "./src/art/sent.ts";
-import type { SkinSet } from "./src/game.ts";
+import type { ArtTable, SkinSet } from "./src/game.ts";
 
 const YARD = join(import.meta.dirname, "../..");
 const game = shellModule(process.env["YARD_GAME"]);
@@ -39,11 +39,12 @@ function yardGame(module: string): Plugin {
   return { name: "yard-game", enforce: "pre", resolveId: (id) => (id === "virtual:yard-game" ? module : null) };
 }
 
-/** What the home screen's icons and the waiting page are drawn in: the game's first skin's colours, and its letters. */
-async function iconInks(m: Manifest): Promise<IconInks & WaitingInks> {
+/** What the icons and the waiting page are drawn in, the game's first skin's colours and its letters, and its hero where he is a picture. */
+async function iconInks(m: Manifest): Promise<FromClient> {
   const { loadShellClient } = await import("./node/load.ts");
-  const { tokens: t, fonts } = ((await loadShellClient(m)) as unknown as { readonly skin: SkinSet }).skin.skins[0];
-  return { ground: t.ground, paper: t.paper, onPaper: t.onPaper, hot: t.hot.fill, letters: fonts.faces.display };
+  const { skin, art } = (await loadShellClient(m)) as unknown as { readonly skin: SkinSet; readonly art: ArtTable };
+  const { tokens: t, fonts } = skin.skins[0];
+  return { ground: t.ground, paper: t.paper, onPaper: t.onPaper, hot: t.hot.fill, letters: fonts.faces.display, hero: art.figure("hero", "idle") };
 }
 
 /**
@@ -113,7 +114,7 @@ const ownFile = (file: string): false | undefined => (file.endsWith(".webp") ? f
 
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardMade(game.module, runWith(game.module, manifest)), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), yardSmall(picturesCache(import.meta.dirname)), yardFigures(join(picturesCache(import.meta.dirname), "figures")), react(), buildFile(COMMIT), homeScreen(manifest.title, () => iconInks(manifest)), titleFirst(manifest, copies, titleShows), weighsFirstPage(YARD, join(YARD, "games", game.id, "first-page.json"), titleShows)],
+  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardMade(game.module, runWith(game.module, manifest)), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), yardSmall(picturesCache(import.meta.dirname)), yardFigures(join(picturesCache(import.meta.dirname), "figures")), react(), buildFile(COMMIT), homeScreen(manifest, () => iconInks(manifest), addressOf(game.id, process.env["VITE_YARD_HOME"])), titleFirst(manifest, copies, titleShows), weighsFirstPage(YARD, join(YARD, "games", game.id, "first-page.json"), titleShows)],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CardEntry, Entries, FightRow, FoeEntry, TurnSign } from "../../wiki/src/entries.ts";
 import { ALL_SEEN, noEntries } from "../../wiki/src/entries.ts";
 import { few, listWide } from "../src/wiki/frame/bits.tsx";
+import { resultsOf } from "../src/wiki/frame/Found.tsx";
 import { apartIn, madeOf, placeFrom, shutBy } from "../src/wiki/frame/made.ts";
 import { besides, fewTurns, nowSaid, sheetAt } from "../src/wiki/frame/Peek.tsx";
 import { costOf } from "../src/wiki/frame/pages/cards.tsx";
@@ -165,6 +166,17 @@ describe("what the frame takes from a game", () => {
     expect(placeFrom(w, "/foes/town-model")).toMatchObject({ on: "entry", to: "e:town_model" });
     expect(placeFrom(w, "e:town_model")).toMatchObject({ on: "entry", to: "e:town_model" });
     expect(placeFrom(w, "/nowhere/at-all")).toEqual({ on: "nothing" });
+  });
+
+  // Regression (2026-12-24): a game's map led from an Unknown stop to the word, which says that one does not know what it is;
+  // the events that can stand there were on the stop's page, and nothing led to it.
+  it("opens the stop where a word names one, whichever way one comes to it, and finds the two as one", () => {
+    const e = { ...noEntries({ id: "x", title: "X" }), words: [{ id: "unknown", name: "unknown", short: "You see when you get there." }, { id: "elite", name: "Elite", short: "A hard fight." }], stops: [{ id: "unknown", name: "Unknown", line: "An event.", word: "unknown" }, { id: "hard", name: "A hard case", line: "It pays more.", word: "elite" }], moved: { "u:stops.unknown": "t:unknown" } } as unknown as Entries;
+    const w = madeOf(e);
+    for (const from of ["t:unknown", "/words/unknown", "u:stops.unknown", "s:unknown"]) expect(placeFrom(w, from), from).toMatchObject({ on: "entry", to: "s:unknown" });
+    // One of another name says something of its own.
+    expect(placeFrom(w, "t:elite")).toMatchObject({ on: "entry", to: "t:elite" });
+    expect(resultsOf(w, "unknown", ALL_SEEN, new Set())!.order.map((r) => r.to)).toEqual(["s:unknown"]);
   });
 });
 
