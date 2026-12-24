@@ -48,12 +48,13 @@ import { type Within, giftBeats, partBeats } from "./keeps.tsx";
 import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
 import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import { atBunk } from "./bunk.tsx";
+import { swingBeats } from "./dig-times.ts";
 import { THROUGH } from "./skin/struck.ts";
 import { brokenAt } from "./skin/tor.ts";
 import { nightBeats } from "./nights.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
-import { COSTS, choseAt, dugBeats, dugBy } from "./place-times.ts";
+import { COSTS, choseAt, dugBeats, dugBy, paysOut } from "./place-times.ts";
 import { raiseBeats } from "./raise.tsx";
 import { handedBeats } from "./stall-times.ts";
 import { oreBeats } from "./ore-flies.tsx";
@@ -1105,9 +1106,9 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "cardRemoved":
       return handedBeats(e, at);
     case "gold":
-      // What a fight won gives is heard as each piece lands (won.tsx), and so is what a tin holds.
+      // What a fight won gives is heard as each piece lands (won.tsx), and so is what a tin holds, or a pan is worth.
       if (cue.within.at(-1)?.block === "reward") return [];
-      return e.delta > 0 && at.level !== "off" && dugBy(at.before?.event, at.obs?.event) === "tin" ? goldLands(e.delta) : handedBeats(e, at);
+      return e.delta > 0 && at.level !== "off" && paysOut(dugBy(at.before?.event, at.obs?.event)) ? goldLands(e.delta) : handedBeats(e, at);
     case "mech":
       return mechBeats(e, cue, at);
     case "hit":
@@ -1244,6 +1245,8 @@ export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
     const night = atBunk(at.before ?? null) ? nightBeats(cue, "level" in at ? at.level : undefined) : null;
     if (night !== null) return night;
+    const swing = swingBeats(cue, at, "level" in at ? at.level : undefined);
+    if (swing !== null) return swing;
     const seen = dealtUnder(seenOf(cue, at), cue, at), dug = dugBeats(cue, at, "level" in at ? at.level : undefined);
     return [...(dug ?? []), ...seen, ...soundsOf(seen, cue, at), ...paidBeats(seen, at)];
   },

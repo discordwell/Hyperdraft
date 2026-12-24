@@ -6,6 +6,7 @@
 // Codex: no intro, no row scene, no act seam's or ending's pictures).
 
 import type { CardView } from "../../../packages/core/src/index.ts";
+import { swungOf } from "./dig-times.ts";
 import { dugBy, paysAt } from "./place-times.ts";
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
@@ -197,7 +198,7 @@ export const cancel = (l: Local): Local | null => {
   return l.aim === null ? null : { ...l, aim: null };
 };
 /** What only a page's films are told by. A page gone back to has none of it, as after a reload, and stands finished (as asked, 2026-12-24). */
-const TOLD = { walk: null, passes: null, given: null, paid: null, dug: null, took: null } as const;
+const TOLD = { walk: null, passes: null, given: null, paid: null, dug: null, swung: null, took: null } as const;
 
 /**
  * The view on the page it is seen on. A Work's replay is over once whoever walks stands in his place, and its last event,
@@ -237,6 +238,7 @@ export const slice: Slice<Shape> = {
     given: i.local.given ?? null,
     paid: i.local.paid ?? null,
     dug: i.local.dug ?? null,
+    swung: i.local.swung ?? null,
     picked: i.local.picked ?? null,
     refused: i.local.refused ?? null,
     walk: i.local.walk ?? null,
@@ -320,6 +322,7 @@ export const slice: Slice<Shape> = {
       given: givenBy(step, night),
       paid: paidBy(step),
       dug: dugBy(step.before.event, step.after.event),
+      swung: swungOf(step.before.event?.dig, step.after.event?.dig),
       picked: null,
       refused: null,
       walk: walkOf(step.before, step.after),

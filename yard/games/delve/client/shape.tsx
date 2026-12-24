@@ -34,6 +34,7 @@ import type { ArrivalView, NoiseView } from "../mechanics/noise/index.ts";
 import type { DugStop, FoeSign, Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
 import type { EventPage } from "./event.ts";
 import type { Dug } from "./place-times.ts";
+import type { Swung } from "./dig-times.ts";
 import type { DenLook, Depth } from "./skin/den.ts";
 import type { LoudWork } from "./heard.ts";
 
@@ -555,6 +556,8 @@ export type Local = {
   readonly paid?: PaidNow | null;
   /** What the last step dug out at the flattened cottage (place-times.ts). Absent or null: nothing. */
   readonly dug?: Dug | null;
+  /** The swing the last step was, at a site that is dug (dig-times.ts). Absent or null: none. */
+  readonly swung?: Swung | null;
   /** What the step under way took off a reward's page, on its way to where it is kept (taken.tsx). Absent or null: nothing. */
   readonly took?: Took | null;
   /** What is pressed at the trader's to trade (2026-12-22, stall.tsx): a card of the pack, one of hers, or both, which stand side by side to be agreed to. Absent: nothing. */
@@ -665,6 +668,7 @@ export type Model = {
   /** As `Local`'s; absent: none, and shut. */
   readonly spent?: Spent | null;
   readonly dug?: Dug | null;
+  readonly swung?: Swung | null;
   readonly passes?: Night | null;
   readonly night?: NightWork | null;
   readonly nightPick?: number | null;
