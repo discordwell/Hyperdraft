@@ -130,7 +130,7 @@ describe("the turn the page shows", () => {
     // The coal lies on the notch lump by lump. Regression (a player's run, 2026-12-23): the digit 4 was read as one.
     const lumps = page(store).filter((e) => e.attrs["class"] === "lump").length;
     expect(lumps).toBe(f.pulls.highball.cinders + f.pulls.wide.cinders);
-    expect(f.pulls.highball.cinders).toBe(f.highball!.cinders);
+    expect(f.highball!.cinders).toEqual({ n: f.pulls.highball.cinders, sure: true });
     expect(shownAhead(m, null, null)).toBe(f.end);
     const turn = (at: LtState): number => { const v = client.engine.observe(at).inner.screen; return v.view === "encounter" ? v.turn : 0; };
     for (const notch of ["end", "highball", "wide"] as const) expect(shownAhead(m, { on: "lever", notch, turn: turn(s) }, null), notch).toBe(f[notch]);

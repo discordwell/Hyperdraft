@@ -493,7 +493,7 @@ describe("what a fitting makes of the pass", () => {
     const thrown = (g: Game) => {
       const { s } = stood(g, { hand: [], cars: ["headbutt", "headbutt"], energy: 2, drag: 1, ...PAN });
       const { said, events } = ends(g, s, ":hb");
-      return [said.cinders, fired(events)];
+      return [said.cinders.n, fired(events)];
     };
     const [cinders] = thrown(plain);
     expect(thrown(plain)).toEqual([cinders, [1, 2, 1, 2]]);
@@ -566,7 +566,7 @@ describe("Long Siding: two empty boxcars ride at the back in every fight", () =>
     const game = gameWith({ coal_shovel: { cost: 0, played: [{ do: "block", n: 3, per: "cars" }] } }, bolts(siding));
     const { s, hand } = begun(game, ["headbutt"], ["coal_shovel"]);
     const { events, said } = ends(game, s, ":hb");
-    expect([fired(events), said.cinders]).toEqual([[1, 1], ends(gameWith({}, bolts()), begun(gameWith({}, bolts()), ["headbutt"]).s, ":hb").said.cinders]);
+    expect([fired(events), said.cinders.n]).toEqual([[1, 1], ends(gameWith({}, bolts()), begun(gameWith({}, bolts()), ["headbutt"]).s, ":hb").said.cinders.n]);
     expect(encOf(game, playsAsSaid(game, s, `play:${hand[0]!}`)).player.block).toBe(9);
   });
 
