@@ -15,7 +15,7 @@ import type { StartId } from "../src/app/starts.ts";
 import { START_CONTROL, SURE_MS } from "../src/app/starts.ts";
 import type { Difficulty } from "../src/game.ts";
 import type { Gesture, ShellHooks } from "../src/page.ts";
-import { WAY_BACK, clicksOf, firstControl, sel } from "../src/page.ts";
+import { ATTR, WAY_BACK, clicksOf, firstControl, sel } from "../src/page.ts";
 import type { ControlsRead, WaysBack } from "./controls.ts";
 import { controlsRead, neitherDrawn, wayIn, wayWords } from "./controls.ts";
 import type { Finger } from "./input/finger.ts";
@@ -203,6 +203,31 @@ async function until(page: Page, ok: () => Promise<boolean>, ms: number): Promis
 /** Whether a tap acts on it, where it says so itself (ui/Tip.tsx). */
 const ACTS = "data-tip-acts";
 
+/** How long a card has lain where it is before a finger comes down on it, ms, and the longest that is waited for. */
+const LAIN = { ms: 300, most: 3000 } as const;
+/**
+ * Waits until the card `s` names has lain still for as long as a thumb is on its way to it. A thumb sets out for what it
+ * sees, so a hand whose cards have only just closed up may take the press for the card that lay there before (a machine's
+ * finger, which is there at once, played that one, 2026-12-24). What is no card is not waited for.
+ */
+async function lain(page: Page, s: string, nth: number): Promise<void> {
+  await page.evaluate(([s, nth, card, ms, most]) => {
+    const all = document.querySelectorAll(s), el = all[nth < 0 ? all.length + nth : nth] ?? null;
+    if (el === null || el.closest(card) === null) return;
+    return new Promise<void>((done) => {
+      const from = performance.now();
+      let since = from, x = NaN, y = NaN;
+      const look = (): void => {
+        const now = performance.now(), r = el.getBoundingClientRect();
+        if (!(Math.abs(r.x - x) < 0.5 && Math.abs(r.y - y) < 0.5)) [x, y, since] = [r.x, r.y, now];
+        if (now - since >= ms || now - from >= most) done();
+        else requestAnimationFrame(look);
+      };
+      look();
+    });
+  }, [s, nth, `[${ATTR.cardZone}="hand"]`, LAIN.ms, LAIN.most] as const);
+}
+
 /**
  * Presses the `nth` element `s` names where it is seen (`seenPoint`), brought into its scroller's view first, by the
  * mouse or by a finger; returns the point pressed, on the window. `what` names it in the error when no point of it can
@@ -212,6 +237,7 @@ const ACTS = "data-tip-acts";
 async function press(page: Page, s: string, by: By, what: string, nth = 0, before?: (p: Point) => Promise<void>): Promise<Point> {
   const control = page.locator(s).nth(nth);
   await control.scrollIntoViewIfNeeded();
+  if (by.kind === "touch") await lain(page, s, nth);
   const p = await seenPoint(page, s, nth);
   if (p === null) throw new Error(`${what} ${s} is drawn where no point of it can be pressed`);
   await before?.({ x: p.x, y: p.y });
@@ -351,6 +377,7 @@ async function make(page: Page, key: string, g: One, by: By, first: boolean): Pr
     // Pressed where it is seen: its middle, or the part a fan leaves in sight.
     await press(page, g.at, by, `${key}: its control`);
   } else if (g.kind === "drag") {
+    if (by.kind === "touch") await lain(page, g.from, 0);
     // By the mouse, a step at a time: a drop target may take no pointer events of its own (it is found by its box).
     const a = await seenPoint(page, g.from);
     // Asked before its box is: a box is waited for as long as the page's own limit, two minutes a drag in the page run.
