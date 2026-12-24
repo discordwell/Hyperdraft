@@ -1602,10 +1602,10 @@ export function loudNow(o: BeastObs | null, h: InHand): number | null {
   return made === undefined ? loudNumber(o, h) : made.n > 0 ? made.n : null;
 }
 
-/** The Loud a card in his hand would have now if nothing kept it quiet, and whether a Hold It In beside it saves that up; undefined for one that nothing hushes. */
+/** The Loud a card in his hand would have now if nothing kept it quiet, and whether a Hold It In saves that up; undefined for one that nothing hushes. */
 export function hushedNow(o: BeastObs | null, h: InHand): BeastFace["hushed"] {
-  const n = loudMade(o, h)?.hushed;
-  return n === undefined ? undefined : { n, saved: encounterOf(o)?.hand.some((x) => (x.uid as unknown as number) !== h.uid && countsUp(o, { card: x.card, tier: x.tier })) === true };
+  const made = loudMade(o, h);
+  return made?.hushed === undefined ? undefined : { n: made.hushed, saved: made.saved === true };
 }
 
 /**
@@ -1678,8 +1678,8 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   blockByLoose: { glyph: "block", per: "loose" },
   spookLoose: { glyph: "spooked", bare: true },
   hushNext: { glyph: "quiet", bare: true },
-  // Hold It In: the others are quiet; its better face is so much louder for each card he plays, as Turn It Up says it.
-  saves: { glyph: "quiet", bare: true, more: { glyph: "loud", per: "played" } },
+  // Hold It In: the others are quiet.
+  saves: { glyph: "quiet", bare: true },
   hypeByNoise: { glyph: "hype", per: "noise", as: "share" },
   premiere: { glyph: "scare", per: "hype" },
   mosh: { glyph: "scare", per: "push", as: "share" },

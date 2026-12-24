@@ -80,7 +80,7 @@ function num(k: KindKey, tier: number, word: string): number {
 
 /** The faces whose own count makes their Loud (2026-12-22), each by tier: their last sentence. */
 const LOUD_BY: Readonly<Partial<Record<KindKey, readonly (string | undefined)[]>>> = {
-  encore: [undefined, " Loud 3, or as loud as your loudest card this turn."],
+  encore: [undefined, " Loud 3, or the highest Loud printed on a card you played this turn."],
   // As asked, 2026-12-24: what it has saved up, none on the shelf and in the deck.
   hold_it_in: [" Loud 0 so far.", " Loud 0 so far."],
 };
@@ -93,9 +93,8 @@ describe("a card's words, read from its operations", () => {
         const text = textAt(k, tier);
         expect([k, tier, text]).toEqual([k, tier, expect.stringMatching(/^[A-Z].*\.$/)]);
         expect([k, tier, text.split(/(?<=\.) /).filter((s) => s.replace(/[.\s]/g, "") === "")]).toEqual([k, tier, []]);
-        // Encore's better face says "as loud as your loudest card", the one place a Loud is a word and no number; "aimed
-        // at" is said of the thing, and the bare word is the cage's.
-        expect(text.replace("as loud as", "")).not.toMatch(/not built|undefined|NaN|\[object|\b(aimed(?! at)|dared|loud)\b/);
+        // "Aimed at" is said of the thing, and the bare word is the cage's.
+        expect(text).not.toMatch(/not built|undefined|NaN|\[object|\b(aimed(?! at)|dared|loud)\b/);
         expect([k, tier, text.endsWith(LOUD_BY[k]?.[tier] ?? ` ${loudSaid(faceOf(k, tier).loud)}`) || text === loudSaid(faceOf(k, tier).loud)]).toEqual([k, tier, true]);
       }
     }

@@ -1,5 +1,6 @@
 // The Quiet Thing (2026-12-22): it eats his noise on its own side of the bars, so where it stands says who can hear him.
 
+import { cageHears } from "../../types.ts";
 import type { Foe } from "./foe.ts";
 
 export const quiet: Foe = {
@@ -13,9 +14,9 @@ export const quiet: Foe = {
   ],
   at: {
     hears: (x, p) => (x.inside === x.s.inCage.includes(p.th.uid) ? 0 : p.n),
-    // Earplugs already keep the noise out of the cage.
+    // A cage that does not hear it leaves nothing to eat in there: Earplugs, Hold It In's better face.
     afterNoise: (x, p) => {
-      if (!x.inside || !x.ctx.r.earplugs) x.sign(x.inside ? "eatsInside" : "eatsOutside", { thing: x.uid }, p.landed);
+      if (!x.inside || cageHears(x.s, x.ctx)) x.sign(x.inside ? "eatsInside" : "eatsOutside", { thing: x.uid }, p.landed);
     },
   },
 };

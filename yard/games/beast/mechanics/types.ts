@@ -349,7 +349,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   frightens runs in, then the cage is calmed: Mic Drop), `loudAsTop` (its card is n
  *   times as loud as the highest Loud number printed on a card played this turn, where that is more than its own: Encore's
  *   better face, 2026-12-22), `saves` (while he holds its card every other card he plays is quiet, and its card is louder by the
- *   Loud each would have had, and by n more: Hold It In, 2026-12-24).
+ *   Loud each would have had; n 1: the cage does not hear it: Hold It In, 2026-12-24).
  * - dread: Creeped Out, Fright that lands again every turn (L122; synthesis 9.1): `creep` n on it, `creepLoose` n on
  *   every loose thing, `doubleCreep` (its stack doubles), `doubleCreepLoose` (every loose thing's does), `haunt` (power: each
  *   tick first adds n), `hauntTwo` (power: n with each of his first two cards each turn; the tick comes with the first), `tickNow` (every loose thing takes n percent of its stack now, then has none), `scareByCreep`
@@ -587,6 +587,8 @@ export type CageState = {
   loudAs?: number;
   /** The Loud the card being played has on top of that: what it saved up in his hand (Hold It In, 2026-12-24). Absent between cards. */
   loudMore?: number;
+  /** The cage does not hear the card being played (Hold It In's better face). Absent between cards. */
+  unheard?: true;
   /** The prize money he has paid things in this fight (I'll Pay You to Get In), for the worth of the position alone (value.ts). Absent: none. */
   spentOnThem?: number;
   /** The highest Loud number printed on a card played this turn (Encore reads it). Absent: none yet. */
@@ -1090,9 +1092,10 @@ export type EndResult = { readonly mark: TurnMark | null; readonly shut: readonl
 export type Trophies = Readonly<Record<TrophyKey, boolean>>;
 
 /** What every rule is given beside the state and the port: the tuning and the run's trophies. */
-export type RuleCtx = { readonly t: CageTuning; readonly r: Trophies; /** The run is on Hard. */ readonly hard?: true; /** The enemy ids that ask nothing in this room (`CaseData.plain`). */ readonly plain?: readonly string[]; /** The enemy ids that slip a door in this room (`CaseData.slips`). */ readonly slips?: readonly string[]; /** The heads in the cage pair off (cage/rules.ts `pairOf`). */ readonly pairsOff?: true; /** The cards in his hand that hush the others and save up their Loud (`saves`). Absent with none. */ readonly saving?: readonly Saver[] };
-/** A card he holds that saves up the Loud of the others: which, and how much more it adds for each card he plays. */
-export type Saver = { readonly card: number; readonly more: number };
+export type RuleCtx = { readonly t: CageTuning; readonly r: Trophies; /** The run is on Hard. */ readonly hard?: true; /** The enemy ids that ask nothing in this room (`CaseData.plain`). */ readonly plain?: readonly string[]; /** The enemy ids that slip a door in this room (`CaseData.slips`). */ readonly slips?: readonly string[]; /** The heads in the cage pair off (cage/rules.ts `pairOf`). */ readonly pairsOff?: true; /** The cards in his hand that hush the others and save up their Loud (`saves`). Absent with none. */ readonly saving?: readonly number[] };
+
+/** Whether what is in the cage hears a card's noise now: not with Earplugs, nor what Hold It In's better face lets out. */
+export const cageHears = (s: CageState, ctx: RuleCtx): boolean => !ctx.r.earplugs && s.unheard !== true;
 
 // ---- the dare's fight state and run state (6, 13.2) ----------------------------------------------------------------
 

@@ -24,7 +24,7 @@
 // first (index.ts).
 
 import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, CardInfo, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
-import { IDLE_WHY, key } from "../types.ts";
+import { IDLE_WHY, cageHears, key } from "../types.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { doorBars, tugNow } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
@@ -539,7 +539,7 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): { r
 
 /**
  * A noise lands on everything not shut in: once more on a Jumpy thing for each Jumpy on it, once more in the cage
- * under Feedback Loop (its price), not in the cage under Earplugs, and as each thing's own rule hears it (cage/foes; 2026-12-22). `rough`: the part of it that may panic a thing;
+ * under Feedback Loop (its price), not in a cage that does not hear it (`cageHears`), and as each thing's own rule hears it (cage/foes; 2026-12-22). `rough`: the part of it that may panic a thing;
  * the rest frightens it as far as its nerve; what its own rule or another's adds as it hears it is of the same kind. `each`: the Loud it lands with each time. `stray`: it is no card's own. Returns who heard it, by uid.
  */
 function landNoise(s: CageState, port: CagePort, ctx: RuleCtx, { landed, rough, each = landed, stray = false }: { readonly landed: number; readonly rough: number; readonly each?: number; readonly stray?: boolean }): readonly number[] {
@@ -548,7 +548,7 @@ function landNoise(s: CageState, port: CagePort, ctx: RuleCtx, { landed, rough, 
     // As it is now: one before it in the row may have sent Fright on to it.
     const th = viewOf(port, uid)!;
     const caged = inCage(s, th.uid);
-    if ((ctx.r.earplugs && caged) || foeStays(s, uid)) continue;
+    if ((caged && !cageHears(s, ctx)) || foeStays(s, uid)) continue;
     const times = 1 + spookedOn(s, th.uid) + (ctx.r.feedback_loop && caged ? 1 : 0);
     const heard = acts("hears") ? at.hears({ s, ctx, th }, landed * times) : landed * times;
     if (heard > 0 && (stray || !cardMisses(s, uid))) who.push(uid);
@@ -1040,7 +1040,6 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       const card = port.card();
       // The card's own count may make it louder than it is printed (Encore, Down the Chute, Hold It In).
       const own = ownLoud(s, n);
-      const says = n + (s.loudMore ?? 0);
       delete s.loudAs;
       delete s.loudMore;
       if (acts("beforeLoud")) at.beforeLoud({ ...pointCtx(s, port, ctx), card });
@@ -1054,8 +1053,9 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
         s.stored.awake = true;
         port.emit("woken", asleepIn(s));
       }
-      // As its face says it, so an Encore never reads what another Encore read. Hold It In's says what it has saved.
-      if (card !== null && says > (s.loudest ?? 0)) s.loudest = says;
+      // As its face prints it, so an Encore never reads what another Encore read, nor, as asked, 2026-12-24, what Hold It In let out:
+      // it said that whole number once more in the same turn, and Echo counted both.
+      if (card !== null && n > (s.loudest ?? 0)) s.loudest = n;
       runIn(s, port, ctx);
       s.chalk.ready = Math.max(s.chalk.ready, s.chalk.pending);
       s.chalk.pending = 0;
@@ -1066,6 +1066,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       if (s.foes !== undefined && card?.name !== undefined) s.last = card.name;
       if (whole !== undefined) foesDone(pointCtx(s, port, ctx), { card, landed, before, ...whole });
       if (acts("played")) at.played({ ...pointCtx(s, port, ctx), card, landed, hushed });
+      delete s.unheard;
       payCalm(s, port, ctx);
       return;
     }
