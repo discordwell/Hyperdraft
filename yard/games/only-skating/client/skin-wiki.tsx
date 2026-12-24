@@ -44,7 +44,10 @@ const CSS = `
 /* An explanation: its name on ink, its words on paper. */
 .wk .wk-peek { ${PAPER}; border-radius: 0; padding: 0 18px 12px; box-shadow: ${SHADOW}, 0 16px 34px rgba(9, 11, 16, .6); }
 .wk .wk-peek h4 { margin: 0 -18px 10px; padding: 9px 18px 7px; background: ${COSTS.ink}; color: ${COSTS.bone}; }
-/* On paper what is chosen is ink. */
+/* On paper what is chosen or pressed is ink, and a sign too. */
+.wk .wk-found .wk-btn::before { background: ${COSTS.ink}; }
+.wk .wk-found .wk-btn { color: ${COSTS.bone}; }
+.wk .wk-found .wk-bigsign { color: ${COSTS.ink}; }
 .wk .wk-found .wk-row.wk-on { background: ${COSTS.ink}; color: ${COSTS.bone}; }
 .wk .wk-row, .wk .wk-row .wk-pic, .wk .wk-relic, .wk .wk-evt, .wk .wk-trow, .wk .wk-then li, .wk .wk-way, .wk .wk-ph, .wk .wk-gang, .wk .wk-gang em, .wk .wk-asks, .wk .wk-sign .wk-gl, .wk .wk-many > b, .wk .wk-hole, .wk .wk-tab-cards .wk-pic, .wk .wk-wrong .wk-pic, .wk .wk-one-event .wk-scenic, .wk .wk-sorter select, .wk .wk-shut { border-radius: 0; }
 .wk .wk-gang em, .wk .wk-asks { clip-path: ${STRIP}; padding-inline: 12px; }

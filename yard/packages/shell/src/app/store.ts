@@ -693,9 +693,12 @@ export class Store<G extends GameShape> {
     return this.session?.isLegal(key) ?? false;
   }
 
-  /** Whether UNDO could take this action back, were it taken now (a finger's slow press asks: ui/Tip.tsx). */
-  takesBack(key: string): boolean {
-    return this.session?.takesBack(key) ?? false;
+  /**
+   * Whether this action is a play of the fight on the page that UNDO could take back, were it taken now: a finger's slow
+   * press on such a one still presses it (ui/Tip.tsx `slowPress`). A stop's choice can be taken back too, and is asked about.
+   */
+  putsDown(key: string): boolean {
+    return this.pageNow() === "fight" && (this.session?.takesBack(key) ?? false);
   }
 
   /** The run's seed, once the run is over (§7.8). */

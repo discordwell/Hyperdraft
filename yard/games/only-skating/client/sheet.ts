@@ -3,7 +3,6 @@
 // skin's stylesheet, so the title that stands before the script has it too. Colours are the skin's, by name.
 
 import { CORNER_KEY } from "../../../packages/shell/src/app/corner.ts";
-import { DESK_EDGE, UNDER_SIGN, marginOf } from "./margins.ts";
 import { CURVE } from "./pace.ts";
 import { DRAWER } from "./shape.tsx";
 import { STICKERS } from "./stickers.ts";
@@ -72,6 +71,8 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
 [data-form="phone"] ${WAYS} [data-asks] { padding-inline: 4px; font-size: ${gothic(22)} !important; }
 [data-form="phone"] ${WAYS} [data-asks] > small { top: calc(100% + 3px); max-width: 330px; font: 400 14px/16px var(--font-body); }
 [data-form="phone"] ${SAID} { min-height: 18px; margin-top: 4px; }
+/* One line in any face: a second pushes the row under it onto the loading bar, and back as the game's own face comes. */
+[data-form="phone"] ${SAID} [data-region="record-notice"] { max-width: none !important; white-space: nowrap; }
 [data-form="phone"] ${QUIET} { gap: 22px; margin-top: 0; }
 [data-form="phone"] ${QUIET} button { font-size: ${gothic(20)}; }
 /* How many she has won stands beside the last row of a phone, and the marks of her last runs have no room there. */
@@ -134,19 +135,21 @@ ${LEAVES} { height: ${px(56)}; min-width: 0; min-height: 0; margin: 0; padding: 
  * ink, what can be pressed a strip of paper on it, and what is set a strip of ink. The signs at the corner stand on the ink
  * over it: on a desk a drawer no wider than they are has their height on top of its own head. `INK_LINE`: a line drawn on it.
  */
-const SHEET_OF = '[data-region^="drawer-"]:not([data-spread])', SET = '[data-region="drawer-settings"]', INK_LINE = "1.5px solid rgba(23,27,37,.34)";
+const SHEET_OF = '[data-region^="drawer-"]:not([data-spread])', SET = '[data-region="drawer-settings"]', CREDITS = '[data-region="drawer-credits"]', INK_LINE = "1.5px solid rgba(23,27,37,.34)";
 const drawers = `
 /* More of a list is below: a strip of paper with the arrow on it, under a thin line. */
 [data-scroll-more] { border-top: 1.5px solid rgba(241,235,216,.2) !important; }
 [data-control="scroll-more"] { border: none !important; border-radius: 0 !important; background: #f4ecd8 !important; color: #171b25 !important; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); }
 ${SHEET_OF} { --on-paper: #171b25; --line: rgba(23,27,37,.34); --btn: transparent; --on-btn: #171b25; --btn-frame: transparent; --focus: #171b25; --hp-trough: rgba(23,27,37,.3); border: none !important; border-radius: 0; background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; box-shadow: -14px 0 34px rgba(9,11,16,.6) !important; }
 ${SHEET_OF} > .row:first-child { margin: -12px -12px 0; padding: 8px 12px 8px 18px; min-height: 44px; background: #171b25; color: #f1ebd8; --on-btn: #f1ebd8; --focus: #f1ebd8; }
-[data-form="phone"] ${SHEET_OF} > .row:first-child { margin: 0 -12px; padding-block: 0; }
+[data-form="phone"] ${SHEET_OF} > .row:first-child { margin: -8px -12px 0; padding-block: 8px 0; }
 ${SHEET_OF} > .row:first-child h2 { font-size: 32px; }
 ${SHEET_OF} [data-copies] { color: #f1ebd8 !important; border-color: #f1ebd8 !important; }
 ${SHEET_OF} [data-scroll-more] { background: none !important; border-top: ${INK_LINE} !important; }
+${CREDITS} h3 { font-size: 26px !important; }
+${CREDITS} p { font-size: 17px; line-height: 1.35; }
 ${SET} { width: 420px !important; }
-[data-form="desk"] ${SET} { top: 0 !important; border-top: var(--corner-h, 0px) solid #171b25 !important; }
+[data-form="desk"] :is(${SET}, ${CREDITS}) { width: 420px !important; top: 0 !important; border-top: var(--corner-h, 0px) solid #171b25 !important; }
 ${SET} fieldset { border-top: ${INK_LINE} !important; }
 ${SET} legend { font-size: 26px; }
 ${SET} fieldset button { min-height: 38px; min-width: 0; padding: 2px 13px; font-size: 23px !important; border: none; border-radius: 0; background: #f4ecd8; color: #171b25; box-shadow: 0 2px 5px rgba(9,11,16,.42); rotate: -.5deg; }
@@ -252,16 +255,18 @@ ${OVER}:active { transform: translateY(2px); }
 [data-region="fight"] .plate { border-color: transparent; background: none; }
 [data-region="fight"] .plate > button { background: none !important; }
 [data-region="fight"] [data-aimed] .plate > button { background: color-mix(in srgb, var(--hot) 16%, transparent) !important; }
-/* The lesson's words hang under the place's sign on her side of a desk and end before the foes begin: a tall man's signs stand at the page's top. */
-[data-region="lesson"][data-form="desk"] { top: ${UNDER_SIGN}px; left: ${DESK_EDGE}; transform: none; max-width: 41%; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 4px 6px 8px 16px; }
-[data-region="lesson"][data-form="desk"] > p { order: 1; flex: 1 0 100%; }
-/* On a phone too they stand on her side, beside what the foes will do, in one row; the last step's stand low, by the shell. */
-[data-region="lesson"][data-form="phone"]:not([data-low]) { left: ${marginOf(0, true)}px; transform: none; max-width: calc(48% - ${marginOf(0, true)}px); }
-[data-region="lesson"][data-form="phone"]:not([data-low]) > span { flex-direction: column; align-items: flex-start; gap: 0; }
-/* While a card is up the stage is one place to play it (fight.tsx StageTake), her words over it too: a thumb beside SKIP ended the lesson (played by thumb, 2026-12-24). Once a step is played its one button goes on, with no SKIP under the same thumb. */
+/* The lesson's words stand where neither she nor what they speak of is, at every step (two eyes, 2026-12-24: over her they hid the trick they asked for,
+   and on the wall under her the line they speak of). They hang from the page's top between her and the first foe, and are away while she lands, for the sum climbs there. */
+[data-region="lesson"][data-form="desk"] { left: 29.5%; transform: none; max-width: 15.5%; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 4px 6px 8px 14px; }
+[data-region="lesson"][data-form="phone"]:not([data-low][data-waits]) { left: 23%; transform: none; max-width: 25%; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; padding: 0 4px 5px 10px; }
+[data-region="lesson"]:is([data-form="desk"], :not([data-low][data-waits])) > p { order: 1; flex: 1 0 100%; }
+body:has([data-region="fight"][data-lands]) [data-region="lesson"] { visibility: hidden; }
+/* The step that asks her to read the place's sentence, which hangs over both, has them on her tray, whose cards are still to come. */
+[data-region="lesson"][data-form="desk"][data-low][data-waits] { top: auto; bottom: 8%; left: 22.5%; max-width: 41%; }
+/* While a card is up the stage is one place to play it (fight.tsx StageTake), her words over it too: a thumb beside SKIP ended the lesson (played by thumb, 2026-12-24). Once a step is played its one button goes on, with no SKIP beside it. */
 body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] { pointer-events: none; }
 body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] button { opacity: 0.4; }
-[data-region="lesson"][data-form="phone"][data-good] [data-is="skip"] { display: none; }
+[data-region="lesson"][data-good] [data-is="skip"] { display: none; }
 /* While she lands, the sum at her side (sum.tsx) is the only one: the stone is empty (the owner's sheet, 2026-12-24). */
 [data-region="fight"] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { transition: opacity 120ms linear; }
 [data-region="fight"][data-lands] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { opacity: 0; }

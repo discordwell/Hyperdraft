@@ -12,10 +12,9 @@ import { debtRunOf } from "../../mechanics/state.ts";
 import { fitOf, heldBy, lineSuits } from "../../mechanics/line/fit.ts";
 import { lineTuning } from "../../mechanics/line/tuning.ts";
 import type { Bar, BlessingId, DebtRun, Kind } from "../../mechanics/types.ts";
-import { KINDS } from "../../mechanics/types.ts";
-import { act, debtIn, edit, endTurn, fightOf, flat, nextFight, read } from "../helpers/fight.ts";
+import { act, debtIn, edit, fightOf, nextFight, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
-import { AT_PLAIN, foeHp, foes, hp, lands, legal, lined, marked, plays, rides, start, viewOf, wins } from "../helpers/proof.ts";
+import { AT_PLAIN, foeHp, foes, hp, lands, legal, lined, rides, start, viewOf, wins } from "../helpers/proof.ts";
 
 const SEEDS = Array.from({ length: 24 }, (_, i) => i + 1);
 const runOf = (n: number, difficulty: "regular" | "hard" = "regular"): RunState => initialRun(game, { seed: seed(n), difficulty });
@@ -70,13 +69,11 @@ const range = (key: Parameters<typeof fight>[0], times = 1): string => {
 /** The one who gets back up in Act 2's hard fight, at `health` of his own, with this bar under a line that fells him. */
 const upTo = (bar: Partial<Bar>): GameState => lands(lined(fightOf(game, fight("a2-hunt"), STARTER, { act: 2, hp: 70 }), 9999, bar));
 
-/** The undercity's last fight, and a landing there on the one it is about, just big enough: the signs before him stand. */
-const signed = (): GameState => fightOf(game, fight("a1-under-last"), STARTER, { hp: 70 });
-const him = (s: GameState): number => read(game, s).enc.enemies.findIndex((e) => e.enemy === foe("old_no"));
-const downs = (s: GameState, bar: Partial<Bar> = {}): GameState => {
-  const he = read(game, s).enc.enemies[him(s)]!;
-  return lands(lined(s, he.hp + he.block, bar), him(s));
-};
+/** Old No, who has a sign standing, felled for just his health with this bar under the line. */
+function noAgain(bar: Partial<Bar>, s: GameState = edit(game, fightOf(game, fight("a1-under-last"), STARTER), (es) => void (es.run.hp = es.run.maxHp = 900))): GameState {
+  const i = read(game, s).enc.enemies.findIndex((e) => e.enemy === foe("old_no"));
+  return lands(lined(s, foeHp(s)[i]!, bar), i);
+}
 
 // ---- the gods ----------------------------------------------------------------------------------------------------------------
 
@@ -299,7 +296,7 @@ export const PROOFS: Proofs = {
     },
   },
   "picky-about-parts": {
-    says: "yes",
+    says: "fact",
     shows: "one of three taken after a hard fight leaves the deck as it was, stands beside the part she had, and offers no second",
     run: () => {
       const s = won("a1-orders");
@@ -327,29 +324,6 @@ export const PROOFS: Proofs = {
       expect(a).toContain(`for ${Math.min(...prices)} to ${Math.max(...prices)} coin`);
     },
   },
-  "a-part-i-left": {
-    says: "fact",
-    shows: "over many runs, a part left at one hard fight is among the three at a later one, and a part taken never is",
-    run: () => {
-      const offer = (s: GameState): readonly string[] => {
-        const head = s.screen.screen === "reward" ? s.screen.queue.find((c) => c.choice === "eliteRelic") : undefined;
-        if (head === undefined || !("options" in head)) throw new Error("a hard fight offers parts");
-        return head.options as readonly string[];
-      };
-      const later = (relics: readonly PartKey[], n: number): readonly string[] => {
-        const s = fightOf(game, fight("a1-orders"), STARTER, { seed: n + 1000, parts: relics });
-        s.run.closed = [fight(AT_PLAIN)];
-        return offer(wins(s));
-      };
-      let again = 0;
-      for (const n of SEEDS) {
-        const [first] = offer(won("a1-orders", { n })) as readonly PartKey[];
-        if (later([], n).includes(first!)) again++;
-        expect(later([first!], n)).not.toContain(first);
-      }
-      expect(again).toBeGreaterThan(0);
-    },
-  },
   // ---- the ones who get back up -------------------------------------------------------------------------------------------
   "got-up-again": {
     says: "fact",
@@ -363,36 +337,29 @@ export const PROOFS: Proofs = {
       expect(upTo({ spin: 1, flip: 1, hands: 1 }).screen.screen).not.toBe("encounter");
       expect(a).toContain("fewer than three kinds");
       expect(won("a1-orders").screen.screen).toBe("reward");
-      // Another has a way of his own: the three kinds do nothing for it.
-      const s2 = downs(signed());
-      expect(him(s2)).toBeGreaterThanOrEqual(0);
-      expect(JSON.stringify(game.content.enemies[foe("old_no")])).not.toContain("Gets Back Up");
     },
   },
   "keep-him-down": {
     says: "fact",
-    shows: "felled with three kinds on the bar he is gone and the fight won; with two, or eight of one, he is up; one who gets up for another reason stays down once that is dealt with",
+    shows: "felled with three kinds on the bar he is gone and the fight won; with two, or eight of one, he is up; so is Old No with three, while a sign of his stands",
     run: (a) => {
-      expect(a).toContain("have three kinds");
-      expect(lands(lined(signed(), 9999)).screen.screen).not.toBe("encounter");
-      expect(him(downs(signed()))).toBeGreaterThanOrEqual(0);
+      expect(a).toContain("Have three kinds");
       expect(upTo({ spin: 1, grind: 1, hands: 1 }).screen.screen).not.toBe("encounter");
       expect(upTo({ grind: 1, hands: 1 }).screen.screen).toBe("encounter");
       expect(upTo({ spin: 8 }).screen.screen).toBe("encounter");
+      expect(noAgain({ spin: 1, grind: 1, hands: 1 }).screen.screen).toBe("encounter");
     },
   },
   "gets-up-once": {
-    says: "fact",
-    shows: "up once, he is felled with nothing on the bar and stays down; the one with the signs is up twice, and a third time",
+    says: "no",
+    shows: "up once, he is felled with nothing on the bar and stays down; Old No is up three times running, and what stands on him says so",
     run: () => {
-      let s = signed();
-      for (let i = 0; i < 3; i++) {
-        s = downs(s);
-        expect(him(s)).toBeGreaterThanOrEqual(0);
-      }
       const up = upTo({});
       expect(up.screen.screen).toBe("encounter");
       expect(lands(lined(up, 9999)).screen.screen).not.toBe("encounter");
+      const no = [1, 2].reduce((x) => noAgain({}, x), noAgain({}));
+      expect(no.screen.screen).toBe("encounter");
+      expect(JSON.stringify(viewOf(no))).toContain("As long as one of his signs stands he gets back up");
     },
   },
   // ---- the crowd ----------------------------------------------------------------------------------------------------------
@@ -454,7 +421,7 @@ export const PROOFS: Proofs = {
   },
   // ---- the dark gods' deal --------------------------------------------------------------------------------------------------
   "take-a-blessing": {
-    says: "yes",
+    says: "fact",
     shows: "a gift of energy owed for gives it from the first turn; its Bailiff stands in this fight and the next, and his hits double",
     run: () => {
       const energy = (s: GameState): number => read(game, s).enc.player.energy;

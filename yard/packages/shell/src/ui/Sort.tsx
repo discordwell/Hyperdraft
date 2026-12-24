@@ -229,7 +229,7 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
   const [laid, setLaid] = useState<number | null>(null);
   /** Whether the panel is hidden to show the page under it, all but the control that brings it back. */
   const [peeking, setPeeking] = useState(false);
-  /** A press that ended a drag is no click. */
+  /** A press that ended a drag is no click, nor is one that a finger's release has already taken. */
   const dragged = useRef(false);
   const slots = useRef(new Map<number, HTMLElement>());
   const done = useRef<HTMLButtonElement>(null);
@@ -291,6 +291,14 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
       move(picked, order.indexOf(uid));
       setPicked(null);
     }
+  };
+  /**
+   * A click on a card, or on the place that lies over it once one is lifted: the click after a finger's tap comes to that
+   * place, and must not put the card down that the tap has just lifted.
+   */
+  const clicked = (uid: number) => {
+    if (dragged.current) dragged.current = false;
+    else press(uid);
   };
   const onPointerDown = (uid: number) => (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
@@ -412,13 +420,7 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={() => setDrag(null)}
-            onClick={() => {
-              if (dragged.current) {
-                dragged.current = false;
-                return;
-              }
-              press(uid);
-            }}
+            onClick={() => clicked(uid)}
             onKeyDown={onKeyDown(uid)}
             onToggle={() => toggle(uid)}
           />
@@ -432,7 +434,10 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
             {...(i === (to ?? -1) ? { [SORT.overAttr]: "" } : {})}
             onPointerEnter={() => setPointed(i)}
             onPointerLeave={() => setPointed((x) => (x === i ? null : x))}
-            onClick={() => press(uid)}
+            onPointerDown={() => {
+              dragged.current = false;
+            }}
+            onClick={() => clicked(uid)}
             style={{ position: "absolute", left: `calc(50% + ${(i - (order.length - 1) / 2) * pitch - L.card.w / 2}px)`, top: 0, width: L.card.w, height: L.card.h, boxSizing: "border-box", borderRadius: "var(--radius-card)", outline: `3px ${i === to ? "solid" : "dashed"} var(--hot)`, outlineOffset: 1, ...(i === to ? { boxShadow: "0 0 16px 4px var(--hot)" } : {}), zIndex: 2, cursor: "pointer", pointerEvents: picked === null || drag !== null ? "none" : "auto" }}
           />
         ))}

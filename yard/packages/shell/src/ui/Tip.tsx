@@ -62,6 +62,9 @@ export type { TipExtra };
  */
 export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly beside?: TipExtra | undefined; readonly opens?: string; readonly more?: TipMore | undefined; readonly held?: string | undefined };
 
+/** A control as a finger finds it, whether or not it has words. */
+const CONTROL_ALONE = 'button, a[href], [role="button"]';
+
 /** Whether an explanation is a name and nothing more. */
 const isNameOnly = (w: TipWords): boolean => w.line === "" && !w.math && w.extra === undefined && w.beside === undefined && w.more === undefined && w.held === undefined;
 
@@ -113,6 +116,8 @@ export type TouchAt = { readonly pointerId: number; readonly clientX: number; re
 /** Hover opens after this, long-press after that (ui-v2 section 9). */
 export const TIP_HOVER_MS = 250;
 export const TIP_PRESS_MS = 400;
+/** From here a phone takes a touch for a long one: on a control with no words of its own its lift presses nothing, whatever the browser sends (`released`). */
+export const LONG_TOUCH_MS = 500;
 
 /** How far a finger may move, in the window's px, and still be a tap or a hold (touch rule 2: a moved press is no hold). */
 export const TIP_SLOP = 10;
@@ -219,10 +224,12 @@ export class Tips {
   private inWaiting: number | null = null;
   private graceTimer: ReturnType<typeof setTimeout> | null = null;
   private wikiOpener: WikiOpener | null = null;
-  /** Whether UNDO could take an action back, by its key (`setTakesBack`). */
-  private takesBack: (key: string) => boolean = () => false;
+  /** Whether an action, by its key, puts something down in a fight and could be taken back (`setPutsDown`). */
+  private putsDown: (key: string) => boolean = () => false;
   /** The finger down now, and the finger whose press opened the explanation open now (its release clicks nothing). */
   private fingerDown: number | null = null;
+  /** Since when a finger stands still on a control with no words, and which finger: no anchor claimed its press. */
+  private mute: { readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number } | null = null;
   private heldPress: number | null = null;
   constructor(on: TipsOn = { win: typeof window === "undefined" ? null : window, doc: typeof document === "undefined" ? null : document }) {
     this.on = on;
@@ -250,9 +257,9 @@ export class Tips {
   setWiki(open: WikiOpener): void {
     this.wikiOpener = open;
   }
-  /** How a slow press learns whether the action under it can be taken back (`TipLayer` hands in the store's own answer). */
-  setTakesBack(f: (key: string) => boolean): void {
-    this.takesBack = f;
+  /** How a slow press learns whether the action under it puts a card down and can be taken back (`TipLayer` hands in the store's own answer). */
+  setPutsDown(f: (key: string) => boolean): void {
+    this.putsDown = f;
   }
   /**
    * Opens the wiki at `page`, where the build holds it (wiki/pages.ts); the chain closes as the panel opens. False, and
@@ -496,16 +503,18 @@ export class Tips {
     if (!mouse && again && open !== null && anchor.hasAttribute("data-term") && anchor.parentElement?.closest(PRESSED_BY) == null) this.wiki(pageOfOpen(open));
   }
   /**
-   * Whether a hold on `p` opens nothing and its lift is the control's press: the control takes an action UNDO can take back,
-   * and its words are its name alone, which says no more than the control itself. Any other keeps its hold: one that settles
-   * something (the end of a turn, a price, a reward passed by), and one with something to read (a card, a foe).
+   * Whether a hold on `p` opens nothing and its lift is the control's press: the control puts something down in a fight,
+   * UNDO can take that back, and its words are its name alone, which says no more than the control itself. Any other hold
+   * asks, and its lift does nothing: at a stop, on the map, on what costs something, on the end of a turn.
    *
    * 2026-12-23, as asked. Regression (a run played by finger, 2026-12-23): a card picked up and put down on a place with a
-   * slow press was not put down. The place's name opened instead, and the next tap only closed that.
+   * slow press was not put down. The place's name opened instead, and the next tap only closed that. Regression (Harrow by
+   * finger, 2026-12-24): since UNDO goes back over a stop's choices too, a finger held on one to ask took it, and its coin
+   * was spent.
    */
   private slowPress(p: Press): boolean {
     const key = p.acts ? (p.from.getAttribute?.("data-action-key") ?? null) : null;
-    return key !== null && isNameOnly(p.words()) && this.takesBack(key);
+    return key !== null && isNameOnly(p.words()) && this.putsDown(key);
   }
   /**
    * A finger came down on an anchor (`ev`, the press's event). The press bubbles from the innermost anchor out, so the
@@ -517,7 +526,7 @@ export class Tips {
   touchDown(p: Press, e: TouchAt, ev: object = e): void {
     if (this.pressing?.ev === ev) return;
     this.dropPress();
-    this.told = null;
+    this.told = this.mute = null;
     // The hold is timed from the press itself, not from when a busy page got round to it (`touchUp` decides by it too).
     // Regression (delve-phone's second player, 2026-12-20): timed from the handler, a finger held 400 ms on a page busy
     // as it landed lifted before the timer ran, read as a tap, and the control under it acted.
@@ -536,8 +545,9 @@ export class Tips {
   }
   /** A finger moved: past the slop, the press under way is no hold and no tap (touch rule 2). */
   touchMove(e: TouchAt): void {
-    const p = this.pressing;
+    const p = this.pressing, m = this.mute;
     if (p !== null && p.pointerId === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP) this.dropPress();
+    if (m !== null && m.pointerId === e.pointerId && Math.hypot(e.clientX - m.x, e.clientY - m.y) > TIP_SLOP) this.mute = null;
   }
   /**
    * A finger lifted: before the hold, on an anchor that only explains, a tap opens its words (touch rule 1); at or past
@@ -591,7 +601,7 @@ export class Tips {
     if (this.pressing?.pointerId === e.pointerId) this.dropPress();
     if (this.told?.pointerId === e.pointerId) this.told = null;
     this.untake(e.pointerId);
-    if (this.fingerDown === e.pointerId) this.fingerDown = this.heldPress = null;
+    if (this.fingerDown === e.pointerId) this.fingerDown = this.heldPress = this.mute = null;
   }
   /**
    * A finger lifted. Where its press opened the explanation open now, its release's click goes nowhere, wherever it lands:
@@ -603,12 +613,16 @@ export class Tips {
    * the anchor is another press. The window's guard takes the click where one does come, and ends at the next press or key.
    * Regression (played by finger and mouse, 2026-12-23): a control held for its words lost the next mouse click on it, and
    * the next Enter or Space.
+   *
+   * A control with no words has none to open, and is held to ask all the same: some browsers send a long touch's click
+   * and some none, and it goes nowhere in any of them (2026-12-24).
    */
   private released(e: TouchAt & { readonly pointerType: string }): void {
     if (e.pointerType === "mouse") return;
-    const took = this.untake(e.pointerId);
-    if ((took || (this.heldPress !== null && this.heldPress === e.pointerId)) && this.on.win !== null) swallowReleaseClick(this.on.win);
-    this.fingerDown = this.heldPress = null;
+    const took = this.untake(e.pointerId), m = this.mute;
+    const long = m !== null && m.pointerId === e.pointerId && (e.timeStamp ?? eventNow()) - m.at >= LONG_TOUCH_MS;
+    if ((took || long || (this.heldPress !== null && this.heldPress === e.pointerId)) && this.on.win !== null) swallowReleaseClick(this.on.win);
+    this.fingerDown = this.heldPress = this.mute = null;
   }
   /**
    * For the press under way, a tap opens no words; only a hold does. A tap during a replay the player did not start
@@ -631,6 +645,9 @@ export class Tips {
     // on a device with a finger and a mouse the card's next mouse click or Enter was lost.
     this.untake(pointerId);
     this.taken = null;
+    // Nor does the mouse that carries it open its words on the way.
+    this.disarm();
+    this.waiting = null;
     this.clear();
   }
   /** Whether a press is under way that may still open words. For tests. */
@@ -718,6 +735,9 @@ export class Tips {
     if (e.pointerType !== "mouse") {
       this.fingerDown = e.pointerId ?? null;
       this.heldPress = null;
+      // An anchor under the finger claims the press next (`touchDown`); a card's own presses are its game's.
+      const on = elementOf(e.target ?? null)?.closest(CONTROL_ALONE) ?? null;
+      this.mute = e.pointerId === undefined || on === null || on.closest("[data-card-uid]") !== null ? null : { pointerId: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp ?? eventNow() };
       return;
     }
     this.last = { x: e.clientX, y: e.clientY };
@@ -1937,7 +1957,7 @@ export function TipLayer() {
     return store === null ? undefined : followActs(store);
   }, [store]);
   useEffect(() => (store === null ? undefined : rememberHeld(store)), [store]);
-  useEffect(() => tips.setTakesBack((key) => store?.takesBack(key) ?? false), [store]);
+  useEffect(() => tips.setPutsDown((key) => store?.putsDown(key) ?? false), [store]);
   const terms = useTerms();
   const boxes = useRef<(HTMLDivElement | null)[]>([]);
   const [at, setAt] = useState<readonly { readonly id: number; readonly x: number; readonly y: number }[]>([]);

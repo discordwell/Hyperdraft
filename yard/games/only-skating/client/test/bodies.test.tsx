@@ -19,7 +19,7 @@ import { figureOf, stand } from "../../../../packages/shell/src/cinema/figure/in
 import { cornerOf, holderOf, isWeapon, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import { GETS_UP_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { blowPause } from "../../../../packages/shell/src/stage/weight.ts";
-import { lay } from "../../../../packages/shell/src/cinema/ground.ts";
+import { lay, reachOf as groundReach } from "../../../../packages/shell/src/cinema/ground.ts";
 import type { Cast } from "../../../../packages/shell/src/cinema/scene.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { PATCHES } from "../../audio/patches.ts";
@@ -718,6 +718,18 @@ describe("the bodies out of files", () => {
         const low = (Math.min(...meshesOf(cast.root).flatMap((m) => Array.from({ length: Math.ceil(m.geometry.getAttribute("position").count / 3) }, (_, i) => cornerOf(m, i * 3, new Vector3()).y))) - line) / 2 / row.tall;
         expect(low, `${key}, ${ms} ms`).toBeGreaterThan(-0.015);
         if (ms > 600) expect(low, `${key} lies`).toBeLessThan(0.03);
+      }
+    }
+  });
+
+  // Regression (filmed 2026-12-24): his train and his broken rod went a twentieth of his height into the floor, so that he was laid that far over it, on nothing.
+  it("lets Lord Alabaster go down on his knees and hands with his train and his rod on the floor, for good and to get up again", async () => {
+    const row = WHOSE.lord!, body: Body = BODIES[row.body];
+    for (const back of [false, true]) {
+      const { root, animate } = stand(await read(row.body), { height: 1, ground: 0, turn: -33, falls: body.falls, goes: body.goes, strikes: { ...STRIKES, ...body.strikes } });
+      for (const ms of [120, 300, 450, 600, 800, 1000, 1400, 5000]) {
+        animate(1 + ms / 1000, 0, 0, null, { struck: null, walked: null, felled: { ms, left: 1, ...(back ? { back: true, again: true } : {}) } });
+        expect(groundReach(root)!.low, `${back ? "to get up again" : "for good"}, ${ms} ms`).toBeGreaterThan(-0.03);
       }
     }
   });

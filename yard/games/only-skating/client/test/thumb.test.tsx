@@ -16,7 +16,7 @@ import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { overIt } from "../closer.tsx";
 import { OverStage, stamped } from "../fight.tsx";
 import client from "../index.tsx";
-import { position } from "../lesson.ts";
+import { lesson, position, steps } from "../lesson.ts";
 import { NOTHING } from "../line.tsx";
 import { PhoneFight } from "../phone/fight.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
@@ -57,7 +57,15 @@ it("the lesson's words on a phone take no press while a card is up, and SKIP doe
   const says = (selector: string) => SHEET.split("\n").find((x) => x.startsWith(`${selector} {`))?.slice(selector.length);
   const box = `[data-region="lesson"][data-form="phone"]`;
   expect(says(`body:has([data-peek-of]) ${box}`)).toContain("pointer-events: none");
-  expect(says(`${box}[data-good] [data-is="skip"]`)).toContain("display: none");
+  expect(says(`[data-region="lesson"][data-good] [data-is="skip"]`)).toContain("display: none");
+});
+
+// Regression (2026-12-24): what is chosen at a stop can be taken back, and so a finger held on one to ask took it as it lifted.
+it.each(["reward", "study", "fence", "board"])("a slow press at a stop (%s) asks and takes nothing, though UNDO could take it back", async (screen) => {
+  const { store } = await page(saved((s) => s.screen.screen === screen), (() => null) as unknown as ComponentType<ViewProps<Shape>>);
+  const keys = store.getSnapshot().model.legal.map((l) => l.key as string);
+  expect(keys.length).toBeGreaterThan(0);
+  expect(keys.filter((k) => store.putsDown(k))).toEqual([]);
 });
 
 it("the first tap on a card a fight pays raises it, and only the second takes it", async () => {
@@ -104,6 +112,17 @@ it("a plate of signs stays on its own card, however many it lays", () => {
   expect(plateOf(eight).map((x) => [x.kinds.length, x.n])).toEqual([[4, 2]]);
   expect(plateScale(60, 120)).toBe(1);
   for (const wide of [120, 160, 240]) expect(wide * plateScale(wide, 120)).toBeLessThan(120);
+});
+
+// Two eyes, 2026-12-24: the lesson's last step says to read the place's trick, whose sentence a line that was up had folded.
+it("the place's sentence stands whole while the lesson asks for it to be read, with a line up", async () => {
+  const last = steps().at(-1)!;
+  const { store, on } = await page(lesson.run(last.state) as GameState, PhoneFight as ComponentType<ViewProps<Shape>>);
+  const stands = () => on.of("span").map((x) => x["data-sentence"]).filter((x) => x !== undefined);
+  expect(stands()).toEqual(["folded"]);
+  vi.spyOn(store, "lesson").mockReturnValue({ low: true, waits: "order" } as ReturnType<typeof store.lesson>);
+  const asked = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(PhoneFight as ComponentType<ViewProps<Shape>>, { box, model: store.getSnapshot().model, send: () => undefined }))));
+  expect(asked.of("span").map((x) => x["data-sentence"]).filter((x) => x !== undefined)).toEqual(["stands"]);
 });
 
 // Regression (2026-12-24, 844 by 390): Wheels stood on the Shop's last shelf, under the fold, so nobody saw whose shop it is, nor that she was glad of what they bought.
