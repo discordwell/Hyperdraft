@@ -47,7 +47,8 @@ describe("the wiki's card page of a card a module words", () => {
     const slate: Game = { ...fixture, content: { ...fixture.content, tuning: { ...fixture.content.tuning, starterTier: 1 } }, rules: { ...fixture.rules, mechanics: { defining: plain, risk: echo } } };
     const facts = strikeOf(slate);
     expect([facts.name, facts.upgradedName, facts.text]).toEqual(["Scaffold Strike", "Scaffold Strike+", words(1)]);
-    expect(facts.tiers!.map((t) => t.name)).toEqual(["Scaffold Strike", "Scaffold Strike", "Scaffold Strike+"]);
+    // No card of a run is under the starting tier, so the page lists none there (2026-12-23).
+    expect(facts.tiers!.map((t) => t.name)).toEqual(["Scaffold Strike", "Scaffold Strike+"]);
   });
 
   // The X4c check: with the manual's cost column put back, every wiki test still passed.

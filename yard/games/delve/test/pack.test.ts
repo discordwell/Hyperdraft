@@ -194,12 +194,17 @@ describe("the probe pack ports the simulation", () => {
 // ADDENDUM-18 (2026-12-20; LN671): the hill is the mountain the owner named, and Bear in the Hill is named for it.
 const STORY_FOES: Readonly<Record<FoeKey, string>> = {
   wolf: "Starving Wolf", stone: "Risen Stone", noonman: "Digger", bear: "Woken Bear", thaw: "The Thaw", tor: "The Great Tor",
-  pebble: "Fieldstone", ringstone: "Standing Stone", dam: "Den Mother", delver: "Great Digger", gnawer: "Root Gnawer",
+  pebble: "Fieldstone", ringstone: "Leaning Stone", dam: "Den Mother", delver: "Great Digger", gnawer: "Root Gnawer",
   eel: "Lake Eel", shell: "Coiled Shell-Beast", crawler: "Crawler", watch: "Stair Watch", serpent: "Lake Serpent", maren: "The Mason",
   hod: "Hod-carrier", climber: "Ravine Climber", foreman: "Foreman",
   household: "King's Miner", tender: "Mender", tender2: "Mender", hungry: "Lamp-eater", stowe: "The King",
   hound: "Stone Hound", toll: "Toll-taker", hornblower: "Horn-blower", thief: "Lamp-thief", bearer: "Shield-bearer", hallminer: "Hall Miner", delver2: "Great Digger",
 };
+// Regression (2026-12-23): a card and a foe were both called Standing Stone, side by side on three pages of the wiki.
+it("no foe is called what a card or a keepsake is", () => {
+  const held = new Set([...Object.values(game.content.cards), ...Object.values(game.content.relics)].map((d) => d.name));
+  expect(Object.values(game.content.enemies).map((e) => e.name).filter((n) => held.has(n))).toEqual([]);
+});
 const STORY_FIGHTS: readonly string[] = [
   "Wolves at the Door", "An Old Tunnel", "The Burrow", `Bear in ${MOUNTAIN}`, "Three Wolves", "The Ice Cave", "The Great Tor",
   "Out of the Lake", "The Shell-Beast", "Crawlers", "Watch on the Shelf", "Shell and Eel", "The Thing in the Lake", "The Mason",
