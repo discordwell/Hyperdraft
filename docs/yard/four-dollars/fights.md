@@ -1024,7 +1024,7 @@ Crale and Sons, the back room · a room of its own, `case/the_undertaker`
 - **Breaks:** clearing the room.
 - **Best:** Shake the pallbearers, leave them up, and hit Crale or ask. **Wrong:** Back Alley Rules and Mop the Floor, and a man who hits for 46.
 - **Cost** 20 · **Needs** own rule (men beaten); gets up (his)
-- **On Hard** he hits for 22, and 8 more for every man you've beaten. On T1 he nails up the best card left in your hand with the 2 more (*answer: key*, for both). It is marked in your hand all turn, so you can play it or spend it instead, and it comes back free when *The one that's nailed shut* is open. Beaten while a Pallbearer stands, he is on his feet again as your next turn starts, with half his health; with none of them standing he lies there for two turns. The arrow by him has the number, 1 or 3, before you beat him, and over him once he lies there. What stops it: the register, which sends them home, and a son sent home is no man beaten, so he hits no harder for it; the sons down first, and he hits for 8 more each, and another comes in every turn; or his two other steps done, and he stays down.
+- **On Hard** he hits for 22, and 8 more for every man you've beaten. On T1 he nails up the best card left in your hand with the 2 more (*answer: key*, for both). It is marked in your hand all turn, so you can play it or spend it instead, and it comes back free when *The one that's nailed shut* is open. Beaten while a Pallbearer stands, he is on his feet again as your next turn starts, with half his health; with none of them standing he lies there for two turns. The arrow by him has the number, 1 or 3, before you beat him, and over him once he lies there. What stops it: the register, which sends them home, and a son sent home is no man beaten there, so he hits no harder for it (on Regular he still does, 6 for each); the sons down first, and he hits for 8 more each, and another comes in every turn; or his two other steps done, and he stays down.
 - **Built** 2026-12-22. 15 played carefully (18 fights), 21 by the middle player and 22 blind (14 each), in about four turns; nobody died of it. The careful one leaves the pallbearers standing.
 
 #### 56. The Quiet House
@@ -1124,7 +1124,7 @@ Station WHRW, on the Ledger's roof · plate `case/the_roofs`
 *The announcer is crying, and he can't stop reading out your cards.*
 
 - **Says:** "He reads your dearest card out on the air: you can't play it this turn. You can still spend it." Beside End Turn: "Spend what he reads".
-- **Who:** Guy Merrill, announcer, 75, never swings. Each turn he reads out the dearest card in your hand. Beat him, and the voice goes on without him, two cards a turn, because it no longer stops for breath. An Usher now, a Lamplighter on T4. On Hard the Lamplighter comes as T2 ends and holds up the lamp on T3, *answer: boot*.
+- **Who:** Guy Merrill, announcer, 75, never swings. Each turn he reads out the dearest card in your hand. Beat him, and the voice goes on without him, two cards a turn, because it no longer stops for breath. An Usher now, a Lamplighter on T4. On Hard the Lamplighter comes as T2 ends and holds up the lamp on T3, *answer: boot*; with the Usher down before that, he is in with your next turn.
 - **Asks:** *Read them something else*, book or lips 6, and *Cut the tower*, key or boot 4.
 - **Pays:** 16 to 24 gold, a card, and the hymn, a chant for the kit.
 - **Rewards:** decks whose good cards are worth spending.
