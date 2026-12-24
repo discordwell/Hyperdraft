@@ -4,14 +4,14 @@ import { Controls, MoveButton, Painting, Stat, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { Blow, Burst } from './Blow';
 import { Back, By, personOf, whoIs } from './Face';
-import { Suspects, Takes } from './Suspects';
+import { Suspects, Taken } from './Suspects';
 import type { Glow } from './glow';
 import { POWER } from './lamps';
 import { Sign } from './marks';
 import { box, doorway, type Site } from './plan';
 import { Cloth } from './Reveal';
 import { Doorway } from './Stretch';
-import { SAYS, fallsOf, sayWay, span, spanOf, isThrough } from './words';
+import { SAYS, fallsOf, sayWay, span, takesOf, isThrough } from './words';
 import { known, placeName, placeNumber, priceIn, sideOf, type Card, type Run, type Scp } from './types';
 import { useCarry } from './useCarry';
 import { Uses } from './Uses';
@@ -116,7 +116,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
   const queue = [front, ...people.filter((p) => p !== front).slice(0, s.phone ? 1 : 3)], figures = people.filter((p) => queue.includes(p)); // whoever comes forward walks there
   const breaker = run.closed?.by ? board.cards[run.closed.by] : undefined; // who stands in front, and what it takes him, while you are asked whether you close it
   const ahead = run.path.slice(run.at + 1), behind = cell?.card ? board.cards[cell.card] : undefined;
-  const burns = spanOf(run.lies, 'burns', run.lie_burns), money = spanOf(run.lies, 'money');
+  const takes = takesOf(run, known(behind) && behind.kind === 'monster'), { burns, money } = takes;
   const state = last ? 'last' : shut ? 'shut' : 'open';
   const scene = useRef<HTMLDivElement>(null), crowd = useRef<HTMLDivElement>(null), at = `${run.at} ${last}`, stood = useRef<string | null>(null);
   useEffect(() => { // on to the next door, on foot; the first time they come in (`scp-enters`)
@@ -166,8 +166,8 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
             {!run.office && <span className="scp-red scp-ahead-heat" data-say={SAYS.heat(heat, behind)}><Sign is="heat" /><Stat of={`${cell?.place && `cells.${placeNumber(run.place) - 1}`}.heat`} floats={false} label="Heat" /></span>}
             {!run.office && !!behind?.nights && <span className="scp-nights" data-say={SAYS.nights(behind.nights)}>{Array.from({ length: Math.min(behind.nights, 5) }, (_, i) => <Sign key={i} is="moon" />)}</span>}
           </span>
-          {burns[1] + money[1] > 0 && !(known(behind) && behind.kind === 'monster') && (
-            <span className="scp-risk" data-say={SAYS.risk(span(burns), span(money), run.office, run.lies_by, burns[1] > board[thieves].hand_size)}><Sign is={run.office ? 'monster' : 'lie'} not={run.office} /><Takes lies={run.lies} most={run.lie_burns} hand={board[thieves].hand_size} /></span>
+          {burns[1] + money[1] > 0 && (
+            <span className="scp-risk" data-say={SAYS.risk(span(burns), span(money), run.lies_by, burns[1] > board[thieves].hand_size)}><Taken {...takes} hand={board[thieves].hand_size} /></span>
           )}
           {last && !run.office && (mine || !known(behind)) && <Suspects unseen={board.unseen} lies={run.lies} heat={heat} mine={mine} />}
         </div>

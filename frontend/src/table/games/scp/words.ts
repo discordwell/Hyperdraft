@@ -4,7 +4,7 @@ import type { About } from '../../module';
 import type { Beat, Move, Page, Step, Who } from '../../types';
 import { KIND_WORD } from './Face';
 import { DOOR_WORD } from './marks';
-import { known, placeName, placeNumber, placesOf, priceIn, sideOf, type Card, type Cell, type Lie, type LieBy, type Scp, type Suspect } from './types';
+import { known, placeName, placeNumber, placesOf, priceIn, sideOf, type Card, type Cell, type Lie, type LieBy, type Scp, type Suspect, type Takes } from './types';
 
 /** The least and the most the lies a curtain may hide would take. `most`: what a board from before they were listed says. */
 export function spanOf(lies: Lie[] | undefined, what: 'burns' | 'money', most = 0): [number, number] {
@@ -12,6 +12,13 @@ export function spanOf(lies: Lie[] | undefined, what: 'burns' | 'money', most = 
   return all.length ? [Math.min(...all), Math.max(...all)] : [most, most];
 }
 export const span = ([least, most]: [number, number]): string => (least === most ? `${most}` : `${least}–${most}`);
+
+/** What opening a place can take from the thieves. The money is told where a lie may take some, or of a monster they know (`sure`): there is one on
+ *  nearly every site that empties the purse, and its number would stand on every curtain. */
+export function takesOf({ takes, lies }: Pick<Cell, 'takes' | 'lies'>, sure = false): Takes {
+  const { burns = [0, 0], money = [0, 0] } = takes ?? {};
+  return { burns, money: sure || lies?.some((l) => l.money > 0) ? money : [0, 0] };
+}
 
 const NUMBER = ['', 'one', 'two', 'three', 'four'];
 /** What stands over the cards a card holds out to you: how many of them are yours, and after the first, how many more. */
@@ -68,7 +75,7 @@ export const SAYS = {
   strength: (n: number) => `Strength ${n}. Power breaks it, and every money paid adds 1 to the power.`,
   /** `purse`: what the thieves have for it. */
   closed: (who: string | undefined, n: number, purse: number) => (who ? `Once it is closed, ${who} breaks it for ${n || 'no'} money${n > purse ? `, and they have ${purse}` : ''}.` : 'Nobody of their crew can break it.'),
-  risk: (cards: string, money: string, office = false, by?: LieBy[], ends = false) => `What ${office ? 'a card that is no monster' : 'a lie'} would take now: ${cards} of the thieves' cards${money === '0' ? '' : ` and ${money} of their money`}.${blame(by)}${ends ? ' If it takes more than they have, the guards win.' : ''}`,
+  risk: (cards: string, money: string, by?: LieBy[], ends = false) => `What this can take now: ${cards} of the thieves' cards${money === '0' ? '' : ` and ${money} of their money`}.${blame(by)}${ends ? ' If it takes more than they have, the guards win.' : ''}`,
   purse: (n: number) => `${n} money for the doors of this break-in only.`,
   suspect: ({ name, need, worth, ...words }: Suspect, hot: boolean) => `${name}. ${words.text ? `${toReader(words)} ` : ''}Stolen, it is worth ${worth}. It needs ${need} heat${hot ? ': hot enough here for the guards to lock it up.' : '.'}`,
   unseen: (monsters: number, cards: number, mine: boolean) => `${mine ? `The thieves have not seen ${cards} of your cards` : `You have not seen ${cards} of the guards' cards`}: ${monsters} of them are monsters.`,
@@ -97,7 +104,7 @@ export function sayWay({ kind, label, why_not }: Move, office: boolean, hand = I
 export const sayAnswer = ({ label, placement }: Move): string => (placement ? `${label}. They will know what lies there.` : `${label}. They do not see the card.`);
 
 /** A card you do not know: what it can be is all there is to say. */
-const unknown = (card: Card, { lies, lie_burns, lies_by }: Partial<Cell> = {}): About => (card.laid ? { line: 'Behind the curtain', text: `A monster to steal, or a lie that burns ${span(spanOf(lies, 'burns', lie_burns))} of your cards.${blame(lies_by)}` }
+const unknown = (card: Card, { lies, lie_burns, lies_by }: Partial<Cell> = {}, theft = 0): About => (card.laid ? { line: 'Behind the curtain', text: `A monster to steal, or a lie that burns ${span(spanOf(lies, 'burns', lie_burns))} of your cards.${blame(lies_by)}${theft ? ` Stealing a monster can burn ${theft}.` : ''}` }
   : { line: 'An open door', text: 'When somebody stands before it, the guards may pay and close it.' });
 
 /** What closing a door takes, and who has made that less. */
@@ -105,7 +112,7 @@ const closing = ({ cost, printed = cost, cost_by = [] }: Card): string => (cost 
 
 export function aboutCard(card: Card, id?: string, board?: Scp): About {
   const cell = board && placesOf(board).find((c) => c.card === id), wiki = `card-src-cards-scp-${card.side}-${slug(card.name ?? '')}`;
-  if (!known(card)) return unknown(card, cell);
+  if (!known(card)) return unknown(card, cell, Array.isArray(board?.unseen?.monsters) ? Math.max(0, ...board.unseen.monsters.map((m) => m.burns ?? 0)) : 0);
   const what = card.door ? `${KIND_WORD[card.kind]} · ${DOOR_WORD[card.door]}` : card.kind === 'crew' ? `Crew · breaks ${(card.breaks ?? []).map((b) => `${DOOR_WORD[b].toLowerCase()}s`).join(', ')}` : KIND_WORD[card.kind];
   if (cell && card.kind !== 'monster') return { text: [SAYS.lie(cell.lie_burns ?? 0, spanOf(cell.lies, 'money')[1], cell.lies_by), card.kind === 'trap' && toReader(card)!.replace(/^A lie\. /, '')].filter(Boolean).join(' '), line: what, wiki }; // nothing else it can do counts there
   const lines: string[] = [];
