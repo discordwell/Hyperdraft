@@ -13,10 +13,14 @@ import { fightKeys } from "../fight.tsx";
 import { gestures } from "../gestures.tsx";
 import type { Model, Msg, OrderChoice, PgObs, PgState, Shape } from "../shape.tsx";
 import { DROP, KEY, orderText } from "../shape.tsx";
+import { namespaceOf } from "../../../../packages/shell/src/game.ts";
 import type { ActionKey, Input } from "../../../../packages/shell/src/game.ts";
 import type { CardId } from "../../../../packages/core/src/index.ts";
+import { Session } from "../../../../packages/shell/src/session/session.ts";
 import { NO_DRAFT, orderOf, putAt } from "../turn.tsx";
+import { backKey, undoFace } from "../undo.tsx";
 
+const GAME = { id: "pelagic", engine, ns: namespaceOf("pelagic") };
 /** Whom a card that says "still guard" says it of, and the water in which it is so. A card that says it another way is to be added here. */
 const SAID: readonly (readonly [RegExp, (key: string) => { readonly w: Water; readonly who: readonly string[] }])[] = [
   [/^(?:He|She|It) can strike and still guard/, (key) => ({ w: new Water({ hunt: "a1-shark", floor: [key] }), who: [key] })],
@@ -73,6 +77,31 @@ describe("one that can strike and still guard", () => {
         const strikes = engine.observe(s).turn!.choices[id]!.filter((c) => c.order.kind === "g").length;
         expect(told(Array.from({ length: strikes }).reduce<PgState>((at) => letter(at, id, "g"), two), id), `${key} by G past the last`).toBe("s");
       }
+    }
+  });
+
+  it("has on UNDO the sign of the order its press takes back, a press at a time", () => {
+    // Regression (the lead, 2026-12-24): Bosun struck, then guarded besides, and UNDO wore the fin, though its press took the guard back.
+    const w = new Water({ hunt: "a1-shark", floor: ["grouper+"] }), { id } = w.follower("grouper+"), h = { kind: "g", guards: "h" } as const;
+    for (const [places, signs] of [
+      [[{ kind: "s" }, h, { kind: "w" }], ["strike", "guard", "wait"]],
+      [[h, { kind: "s" }, { kind: "w" }, { kind: "w" }], ["guard", "strike", "wait", "wait"]],
+    ] as const) {
+      const p = new Session(GAME, stateOf(w), { mode: "fixture", store: null, profile: engine.profiles.fresh });
+      const turn = () => (p.obs() as PgObs).turn!, now = (): string => orderText(orderOf(turn().draft, id));
+      const stood = places.map((place) => {
+        const was = now();
+        expect(p.act(KEY.order(id, putAt(turn(), id, place))).ok).toBe(true);
+        return was;
+      });
+      const wore = stood.toReversed().map((was) => {
+        const on = p.undoTo() as PgObs, key = backKey(on, p.undoKey() as ActionKey);
+        expect(p.undoDone()).not.toMatch(/ and guard/);
+        expect(p.undo()).toBe(true);
+        expect(now()).toBe(was);
+        return undoFace(key, engine.name(on, key)).did;
+      });
+      expect(wore.toReversed()).toEqual(signs);
     }
   });
 });
