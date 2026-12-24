@@ -161,7 +161,9 @@ export function cutsAfter(cuts: readonly WasCut[], d: Pick<Delivered<BeastEvent>
  * Escape (`Slice.cancel`): the pick goes; else his deck opened over the Shop shuts, nothing taken out and nothing
  * spent (LN539, 2026-12-19); else nothing is held.
  */
-export const cancel = (l: Local): Local | null => (l.aim !== null ? { ...l, aim: null } : l.removing === true ? { ...l, removing: false } : null);
+const letGo = (l: Local): Local | null => (l.aim !== null ? { ...l, aim: null } : l.removing === true ? { ...l, removing: false } : null);
+/** `from` is given only as a step is taken back. */
+export const cancel = (l: Local, from?: Local): Local | null => (from === undefined ? letGo(l) : { ...(letGo(l) ?? l), back: true });
 
 /**
  * What a step healed the hero before a fight began in it, or null: a heal off a fight, and on a run that goes straight
@@ -260,7 +262,8 @@ export const slice: Slice<Shape> = {
     scene: i.local.scene,
     told: i.local.told,
     cuts: i.local.cuts ?? [],
-    shell: i.shell,
+    // Until the shell says `back` itself (asked of it 2026-12-24); this line and `Local.back` go then.
+    shell: i.local.back === true ? { ...i.shell, back: true } : i.shell,
     seam: i.local.seam ?? null,
     raised: i.local.raised ?? false,
     history: i.local.history ?? NO_HISTORY,
@@ -327,7 +330,7 @@ export const slice: Slice<Shape> = {
     const history = historyAfter(local.history ?? NO_HISTORY, step, plans);
     // Each G2 field is set only where it holds something, so a step with none leaves the slice's four fields alone.
     // His deck shuts over the Shop with any step: a card taken out, or a buy, leaves its page as it now is (LN539).
-    const { seam: _seam, plans: _plans, history: _history, removing: _removing, cuts: _cuts, won: before, lost: _lost, ...kept } = local;
+    const { seam: _seam, plans: _plans, history: _history, removing: _removing, cuts: _cuts, won: before, lost: _lost, back: _back, ...kept } = local;
     const won = wonAfter(step, before), lost = lostIn(step);
     const script = scriptTurn(step.after);
     return {

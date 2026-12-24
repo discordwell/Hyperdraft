@@ -1,7 +1,8 @@
 // The four signs at the top right of every page of a run, in this order in every game (asked for so, 2026-12-24): deck, map,
 // wiki, menu, before the battery. The shell lays them over the page and over an open drawer (ui/Corner.tsx), so the press
 // that opened the map shuts it, and D and M press the first two. A phone has no room for a second deck beside the map: its
-// tapes at the left of the row are the deck's sign there (finder.tsx).
+// tapes at the left of the row are the deck's sign there (finder.tsx). Between fights UNDO stands at the row's free end, left
+// of them all, while there is something to take back (asked for so, 2026-12-24); a fight has its own.
 
 import type { CSSProperties } from "react";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
@@ -9,11 +10,12 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { DeckButton, MapButton } from "../../../packages/shell/src/ui/Corner.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { RulesButton, SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { deckSays } from "./bag.tsx";
 import { ROW, SIGNS_H, signsRow } from "./corners.ts";
 import { KEY } from "./finder.tsx";
-import { rightCorner } from "./phone/bar.tsx";
-import type { Shape } from "./shape.tsx";
+import { BAR_ITEM, rightCorner } from "./phone/bar.tsx";
+import type { Model, Shape } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { pageObs } from "./table.tsx";
 
@@ -25,6 +27,13 @@ const CSS = `[data-region="corner"] { pointer-events: none; } [data-region="corn
 [data-region="corner"] button:is([aria-expanded="true"], [aria-pressed="true"]) { border-color: var(--focus) !important; box-shadow: 0 0 0 2px var(--focus); }`;
 const MAP_TIP = { title: "The map", line: "Every room on this floor, and the ways between them." };
 
+/** UNDO on a page between fights, where nothing is open over it. It stands out of the corner's own box, so its coming moves nothing. */
+function StopUndo(props: { readonly model: Model; readonly style: CSSProperties }) {
+  const { shell } = props.model;
+  if (shell.undoDepth === 0 || shell.drawer !== null || pageObs(props.model)?.screen.view === "encounter") return null;
+  return <UndoButton named style={{ ...props.style, position: "absolute", letterSpacing: 0 }} />;
+}
+
 export function RunCorner({ box, model }: ViewProps<Shape>) {
   const o = pageObs(model);
   if (o === null) return null;
@@ -35,6 +44,7 @@ export function RunCorner({ box, model }: ViewProps<Shape>) {
     return (
       <div className="display" style={{ position: "relative", width: box.size.w - from, height: PHONE.bar, color: PALETTE.paper }}>
         <style>{CSS}</style>
+        <StopUndo model={model} style={{ ...key, left: right.undo.x - from, width: BAR_ITEM.undo, fontSize: 12 }} />
         {hasMap && (
           <MapButton tip={MAP_TIP} style={{ ...key, left: 0 }}>
             <Glyph name="map" size={22} />
@@ -47,8 +57,9 @@ export function RunCorner({ box, model }: ViewProps<Shape>) {
   }
   const deck = deckSays(o, o.screen.view === "encounter"), row = signsRow(box.size);
   return (
-    <div className="display" style={{ boxSizing: "border-box", width: row.w, height: SIGNS_H, padding: `${row.y}px ${row.right}px 0 0`, color: PALETTE.paper }}>
+    <div className="display" style={{ position: "relative", boxSizing: "border-box", width: row.w, height: SIGNS_H, padding: `${row.y}px ${row.right}px 0 0`, color: PALETTE.paper }}>
       <style>{CSS}</style>
+      <StopUndo model={model} style={{ ...KEY, left: -(ROW.key + ROW.keyGap), top: row.y, fontSize: 12 }} />
       <div style={{ display: "flex", alignItems: "center", gap: ROW.keyGap, height: row.h }}>
         <DeckButton n={deck.count} tip={deck.tip} style={KEY}>
           <Glyph name="deck" size={22} />

@@ -353,6 +353,8 @@ export type ScriptHeard = "opens" | "shuts" | "his" | "hers" | "types" | "keys" 
  */
 export type Local = {
   readonly aim: number | null;
+  /** The page was come to by UNDO, and no step has been taken since. */
+  readonly back?: true;
   /** The newest of what the page itself makes heard. */
   readonly heard?: Heard | null;
   /** What the card he holds would be played on where the pointer is; absent: nothing. */
@@ -552,7 +554,8 @@ export type Model = {
   readonly told?: CageTold | null;
   /** The cards left in his hand that he was cut for (`Local.cuts`). */
   readonly cuts?: readonly WasCut[];
-  readonly shell: ShellState;
+  /** `back`: the page was come to by UNDO. It stands as it stood, and nothing it plays as it opens plays again. */
+  readonly shell: ShellState & { readonly back?: boolean };
   /** G2, from `Local` as it holds them (absent: none): the seam over the page, the deck's raised toggle, the device's history and the video open. */
   readonly seam?: Seam | null;
   readonly raised?: boolean;

@@ -816,10 +816,10 @@ export function CellsPaid(props: { readonly paid: Paid; /** The fight is just wo
 }
 
 /** What his trophies healed him as the fight was won, beside its pay, and his health now: the page draws it nowhere else (slice.tsx `healedWon`). It comes in with its sound. */
-export function WonHeal(props: { readonly heal: number; readonly hp: number; readonly most: number }) {
+export function WonHeal(props: { readonly heal: number; readonly hp: number; readonly most: number; /** It is just won, and is told so. */ readonly told: boolean }) {
   const words = healedWords("other");
   const tip = useTip({ title: words.note, line: words.noteLine(props.heal) }, { focusable: false });
-  const moves = useMoves();
+  const moves = useMoves() && props.told;
   return (
     <span {...tip} data-won-heal={String(props.heal)} role="img" aria-label={`${words.chip(props.heal)}. Health ${props.hp} of ${props.most}`} className="display" style={{ ...RESTED_CHIP, gridColumn: 3, justifySelf: "start", boxSizing: "border-box", height: PAID_H, gap: 8, whiteSpace: "nowrap", ...(moves ? { animation: `beast-pays ${PAYS_IN.ms}ms ease-out backwards` } : {}) }}>
       {moves && <style>{PAYS_IN.frames}</style>}
@@ -892,7 +892,7 @@ function Reward(props: Dressed) {
           <div style={{ flex: "none", display: "flex", alignItems: "center", justifyContent: aside ? "flex-end" : "center", flexWrap: "wrap", gap: 12, maxWidth: aside ? across - cellW - GAP : "100%" }}>
             {more !== null && <span style={{ ...ON_PICTURE, padding: "6px 16px" }}><Heading glyph={more.glyph} words={more.words} /></span>}
             {o.paid !== undefined && <span style={{ ...ON_PICTURE, padding: "8px 18px" }}><CellsPaid paid={o.paid} told={justPaid(props.model)} /></span>}
-            {healed > 0 && <WonHeal heal={healed} hp={o.run.hp} most={o.run.maxHp} />}
+            {healed > 0 && <WonHeal heal={healed} hp={o.run.hp} most={o.run.maxHp} told={props.model.shell.back !== true} />}
           </div>
         );
         return (
