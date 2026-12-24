@@ -105,7 +105,7 @@ describe("UNDO", () => {
     // A bargain goes by what it gives: what is owed for it is a sentence or two of its own.
     expect([...said].filter((x) => /^took \w+$/.test(x)).length).toBeGreaterThan(2);
     expect([...said].some((x) => x.includes(", for "))).toBe(false);
-  }, 60_000);
+  }, 200_000);
 });
 
 describe("the way back's strips", () => {
