@@ -23,6 +23,7 @@ import { firstPast, readLast, readSettings } from "../session/save.ts";
 import { fingerCanTouch } from "../theme/touch.ts";
 import type { PressAt } from "../ui/again.ts";
 import { isAgain } from "../ui/again.ts";
+import { watchScript } from "./lost.ts";
 import { dropNext, nextRun } from "./newest.ts";
 import { readWindow } from "./window.ts";
 
@@ -170,8 +171,8 @@ export function keptNow(t: EarlyTitles, storage: KeyValueStore | null): Kept | n
   if (skin !== null && skin !== t.skin) return null;
   const slot = slotOf(t, storage);
   if (slot.kind === "stale") return null;
-  // A lost run's save is its ending's, and the title does not offer it.
-  const save = slot.kind === "ok" && (slot.envelope.won === true ? "won" : slot.envelope.run?.end === undefined);
+  // A lost run's save is its ending's, and the title does not offer it, but where the game can look back at its last fight: then it is offered as a won run's is.
+  const save = slot.kind === "ok" && (slot.envelope.won === true || slot.envelope.fights?.now?.lost === true ? "won" : slot.envelope.run?.end === undefined);
   const past = firstPast(storage, t.ns);
   const device = storage.getItem(storageKey(t.ns, KEY.device)) ?? "";
   const holds = t.device.findIndex((parts) => parts.every((p) => device.includes(p)));
@@ -347,6 +348,7 @@ export function startScript(root: HTMLElement): void {
     script.type = "module";
     script.crossOrigin = link.crossOrigin;
     script.src = link.href;
+    watchScript(script, root);
     document.head.append(script);
   };
   // A page nobody looks at paints nothing, and a browser that does not know the link has fetched nothing yet.
