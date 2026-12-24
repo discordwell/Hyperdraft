@@ -2,7 +2,7 @@
 // rails: his nose goes down, he ploughs the earth up, his tender runs up on him, his boiler bursts, and his crane, coming
 // on behind, goes over with him. The town on wheels loses its houses from the back to the front and goes down on its nose.
 // The furnace's pot comes off its pins, and its own wagon runs onto it. The steamboat's boilers go, and she runs aground.
-// The Copy Works casts itself on its own roof. Doctor Sulfur is thrown off his wagon, and it falls over behind him.
+// The Copy Works casts itself on its own roof. Doctor Sulfur is thrown off his wagon, and his own medicine comes down on him.
 // The Devil's horse runs out from under him, and he gets up where he fell; at the last his knees give, he falls on his
 // face, and the green goes out of the sky from the horizon up. The land takes whatever lies on it, and her train runs on.
 //
@@ -385,8 +385,11 @@ const COPY_WORKS: Way = {
 
 /**
  * Doctor Sulfur's Medicine Show: the blow throws him off his own stage, once round in the air; his six bottles go off one
- * after another while he is up there, each tipping the wagon a little further back; he comes down on the road sitting, and
- * it falls over on its back and throws its great bottle down behind it. The land takes him first, and then his wagon.
+ * after another while he is up there, each tipping the wagon a little further back, and the last throws the great flask off
+ * its top. He comes down on the road sitting, his wagon falls over on its back, and the flask comes down on his own head: all
+ * that was in it is his now, and he swells up as he does on what she leaves him. Both slide along with her train until the
+ * land takes them, so it is seen in the middle of the page. Regression (a stranger's look, 2026-12-24): the flask burst
+ * behind the wagon, half of it past the page's edge and the rest behind the flames of a Wide open.
  */
 const SHOW_BOTTLES = [
   [297, 262, 325, 260, 330, 278, 352, 295, 352, 318, 335, 332, 308, 332, 298, 312, 306, 285, 296, 272],
@@ -397,32 +400,42 @@ const SHOW_BOTTLES = [
   [588, 350, 620, 353, 618, 368, 626, 395, 618, 415, 580, 409, 570, 398, 576, 372, 590, 364],
 ] as const;
 const BOTTLES_AT = [[325, 305], [380, 338], [448, 342], [497, 372], [548, 378], [598, 386]] as const;
+const FLASK = px(737, 627, 478, -8, 566, 26, 548, 58, 551, 78, 532, 88, 519, 122, 546, 160, 550, 198, 532, 232, 506, 251, 480, 241, 430, 224, 352, 213, 346, 186, 360, 142, 398, 108, 446, 96, 462, 58, 454, 44, 466, 30, 480, 30);
+/** Him with all he has drunk in him, without his wagon. */
+const SWOLLEN = px(1281, 1011, 322, 369, 333, 362, 349, 360, 366, 363, 383, 372, 398, 385, 410, 403, 416, 424, 417, 444, 410, 452, 397, 459, 386, 467, 382, 481, 372, 495, 358, 504, 354, 515, 358, 528, 377, 528, 395, 531, 410, 540, 419, 552, 433, 564, 446, 581, 459, 598, 469, 618, 474, 642, 470, 664, 460, 682, 443, 696, 424, 704, 420, 723, 409, 736, 408, 766, 401, 792, 391, 804, 387, 811, 92, 812, 83, 798, 63, 802, 55, 777, 59, 732, 41, 704, 33, 682, 33, 652, 40, 635, 17, 617, -3, 592, -7, 562, 1, 532, 33, 502, 71, 482, 88, 470, 97, 447, 123, 433, 157, 436, 175, 432, 177, 416, 192, 408, 213, 406, 214, 392, 231, 376, 257, 370, 283, 376, 283, 388, 264, 395, 261, 419, 287, 409, 312, 391);
+/** The flask is off the wagon, and on him, ms; and the land has them. */
+const FLUNG = 900;
+const CROWNS = 1480;
+const TAKEN = [CROWNS, 2500] as const;
 const SHOW: Way = {
   art: "enemy/medicine_show",
   pose: "hit",
   shape: 1.175,
-  lies: 1900,
+  lies: 2300,
   parts: [
     {
       name: "wagon",
       about: [0.82, 0.985],
       turn: [[0, 0], [130, 6, "out"], [260, 0, "in"], [320, 5, "out"], [380, 3, "in"], [440, 8, "out"], [500, 5, "in"], [560, 11, "out"], [620, 8, "in"], [680, 14, "out"], [740, 11, "in"], [800, 17, "out"], [860, 15, "in"], [960, 21, "out"], [1080, 22], [1480, 69, "in"], [1550, 63, "out"], [1620, 69, "in"]],
-      left: [1450, 1850],
+      left: TAKEN,
       mended: [
         { shape: px(737, 627, 290, 252, 625, 330, 620, 425, 295, 380), ink: [0.583, 0.727] },
         { shape: px(737, 627, 216, 296, 236, 300, 226, 445, 205, 452), ink: [0.293, 0.65] },
       ],
     },
     ...SHOW_BOTTLES.map((cut, i): Part => ({ name: `bottle${i}`, on: "wagon", cut: px(737, 627, ...cut), about: [BOTTLES_AT[i]![0] / 737, BOTTLES_AT[i]![1] / 627], y: [[0, 0], [POPS_MS[i]! - 110, 0], [POPS_MS[i]!, -0.05, "out"]], turn: [[0, 0], [POPS_MS[i]!, i % 2 === 0 ? -30 : 24]], until: POPS_MS[i]! })),
-    { name: "flask", on: "wagon", cut: px(737, 627, 478, -8, 566, 26, 548, 58, 551, 78, 532, 88, 519, 122, 546, 160, 550, 198, 532, 232, 506, 251, 480, 241, 430, 224, 352, 213, 346, 186, 360, 142, 398, 108, 446, 96, 462, 58, 454, 44, 466, 30, 480, 30), about: [0.607, 0.265], x: [[1150, 0], [1600, 0.33, "in"]], y: [[1150, 0], [1600, -0.03]], turn: [[1150, 0], [1600, 50]], until: 1600 },
-    { name: "doctor", cut: px(737, 627, -8, 330, -8, 262, 85, 260, 88, 232, 114, 212, 160, 205, 206, 233, 205, 264, 212, 288, 212, 308, 230, 322, 227, 345, 212, 352, 208, 400, 204, 446, 110, 439, 60, 433, 20, 427, -8, 398), about: [0.155, 0.54], x: [[0, 0], [900, -0.1], [1000, -0.115]], y: [[0, 0], [360, -0.33, "out"], [900, 0.258, "in"], [980, 0.215, "out"], [1060, 0.258, "in"]], turn: [[0, 0], [900, -368], [980, -352, "out"], [1060, -360, "in"]], left: [900, 1150] },
+    { name: "flask", on: "wagon", cut: FLASK, about: [0.607, 0.265], until: FLUNG },
+    { name: "doctor", cut: px(737, 627, -8, 330, -8, 262, 85, 260, 88, 232, 114, 212, 160, 205, 206, 233, 205, 264, 212, 288, 212, 308, 230, 322, 227, 345, 212, 352, 208, 400, 204, 446, 110, 439, 60, 433, 20, 427, -8, 398), about: [0.155, 0.54], x: [[0, 0], [900, -0.1], [1000, -0.115]], y: [[0, 0], [360, -0.33, "out"], [900, 0.258, "in"], [980, 0.215, "out"], [1060, 0.258, "in"]], turn: [[0, 0], [900, -368], [980, -352, "out"], [1060, -360, "in"]], until: CROWNS + 30, left: TAKEN },
+    { name: "swollen", pose: "drink", cut: SWOLLEN, about: [0.177, 0.802], x: [[0, -0.218]], y: [[0, 0.157]], size: [[CROWNS, 0.55], [1640, 1.2, "out"], [1730, 1.02], [1820, 1.1], [1900, 1.06]], turn: [[1640, 0], [1760, -5, "out"], [1960, 4], [2140, -2], [2300, 0]], from: CROWNS, left: TAKEN },
+    // Off the wagon it goes on from where that had it, tipped back as far as the last bottle left it.
+    { name: "flung", cut: FLASK, about: [0.607, 0.265], x: [[FLUNG, 0.209], [CROWNS, -0.567]], y: [[FLUNG, -0.036], [1180, -0.36, "out"], [CROWNS, 0.33, "in"]], turn: [[FLUNG, 18.8], [CROWNS, -170]], from: FLUNG, until: CROWNS, left: TAKEN },
   ],
   bursts: [
     ...POPS_MS.map((t, i): Burst => ({ on: `bottle${i}`, at: [BOTTLES_AT[i]![0] / 737, BOTTLES_AT[i]![1] / 627], t, ms: 300, r: 0.055, ink: i % 2 === 0 ? DRAW.lamp : DRAW.moon })),
-    { on: "flask", at: [0.607, 0.265], t: 1600, ms: 520, r: 0.17, ink: DRAW.lamp },
+    { on: "flung", at: [0.607, 0.265], t: CROWNS, ms: 520, r: 0.24, ink: DRAW.lamp },
   ],
   hiss: { on: "wagon", at: [0.93, 0.24], t: 1500, ms: 900, r: 0.026 },
-  jolts: [1480],
+  jolts: [CROWNS],
 };
 
 /**
