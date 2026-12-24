@@ -44,7 +44,11 @@ body[data-page-kind="title"] .pl-ground { display: none; }
 .pl-sign { position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); transition: transform .15s; }
 .pl-sign[data-whose] { --ring: 4px; } .pl-sign[data-whose="melk"] { --rim: var(--melk); } .pl-sign[data-whose="bitaxi"] { --rim: var(--bitaxi); } .pl-sign[data-whose="court"] { --rim: var(--court); }
 .pl-stop[data-lit="true"] .pl-sign, .pl-stop:hover:not(span) .pl-sign { transform: translate(-50%, -50%) scale(1.14); } .pl-stop[data-lit="true"] .pl-sign:not([data-whose]) { --ring: 3px; --rim: var(--wine); }
+.pl-sought { position: absolute; z-index: 2; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 3px; font-family: var(--font-display); font-weight: 700; line-height: 1; color: #f2e7d0; filter: drop-shadow(0 0 2px #1a0d1f) drop-shadow(0 0 3px #1a0d1f); transition: opacity .18s; } .pl-stop[data-off="true"] .pl-sought { opacity: .45; }
 .pl-ships { position: absolute; left: 50%; top: 50%; } .pl-ships > i { position: absolute; transform: translate(-50%, -50%); } .pl-ships > i > *, .pl-floats > * { display: block; max-width: none; }
+/* Whoever has come back stands beside the stop: a face in a light rim, over the ways and never faded with its stop (asked for so, 2026-12-24). */
+.pl-face { position: absolute; z-index: 2; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: 0 0 0 2px #ffe3b8, 0 0 0 3.5px #1c0d18, 0 2px 8px rgb(0 0 0 / .6); transition: scale .15s; } .pl-face > .hf-photo, .pl-comes > .hf-photo { background: #33202c; } .pl-stop:is([data-lit="true"], :hover:not(span)) .pl-face { scale: 1.12; }
+.pl-comes { display: flex; align-items: center; gap: 9px; line-height: 1.15; } .pl-times { pointer-events: auto; margin-left: 5px; font: 700 1.15em/1 var(--font-display); color: #ffe3b8; }
 .pl-craft { filter: drop-shadow(0 0 2px rgb(248 244 236 / .9)) drop-shadow(0 0 5px rgb(248 244 236 / .6)); } .pl-craft[data-dead] { filter: saturate(.25); }
 /* What waits there drifts and turns, each in its own time (rocks.ts). The picture moves, its place does not. */
 .pl-floats { animation: pl-rises 3s cubic-bezier(.37, 0, .63, 1) infinite alternate, pl-drifts 4s cubic-bezier(.37, 0, .63, 1) infinite alternate, pl-rolls 3.5s cubic-bezier(.37, 0, .63, 1) infinite alternate; }

@@ -107,6 +107,9 @@ body:has([data-region^="drawer-"]) :is(.hff-note, .hff-tell) { visibility: hidde
 .hf-main { position: absolute; inset: var(--bar) 0 0 0; }
 .hf-head { position: absolute; left: 0; right: 0; top: 2px; height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; text-shadow: 0 2px 14px ${T("abyss", 85)}; pointer-events: none; }
 .hf-head h1 { font-size: 31px; }
+/* Who comes back because of a choice, and when (asked for so, 2026-12-24). */
+.hf-backs { display: block; margin-top: 5px; } .hf-back + .hf-back { margin-left: 18px; } .hf-back { display: inline-flex; align-items: center; gap: 9px; color: var(--good); font-family: var(--font-body); line-height: 1.1; } .hf-back > .hf-photo { background: #33202c; box-shadow: 0 0 0 1.5px currentColor; } .hf-back > b { font-weight: 700; } .hf-head .hf-backs { display: inline-block; vertical-align: middle; margin: 0 0 0 14px; } .hf button:disabled .hf-back { filter: saturate(.3); }
+.hf[data-form="phone"] .hf-backs { margin-top: 3px; } .hf[data-form="phone"] .hf-back + .hf-back { margin-left: 10px; } .hf[data-form="phone"] .hf-back { gap: 6px; }
 .hf-head p { font-size: 17px; } .hf-promised { margin-left: 14px; color: #a9e3d3; }
 .hf-foot { position: absolute; z-index: 4; left: 0; right: 0; bottom: 20px; display: flex; justify-content: center; align-items: center; gap: 18px; pointer-events: none; }
 .hf-foot > * { pointer-events: auto; }
