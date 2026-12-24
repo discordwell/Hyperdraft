@@ -2,9 +2,9 @@
 
 import { describe, expect, test } from "vitest";
 import { words } from "../content/words.ts";
-import { BUMP, type End, type Fight, heldBy, lowBy } from "../fight/beam.ts";
+import { BUMP, type End, type Fight, furtherNow, heldBy, lowBy } from "../fight/beam.ts";
 import { CARDS } from "../fight/cards.ts";
-import { comesTo, costNow, door, whyNot } from "../fight/door.ts";
+import { comesTo, costNow, door, nowOf, whyNot } from "../fight/door.ts";
 import { type One, act, landing, wants } from "./landing.ts";
 
 /** The numbers a payoff is written with: so much once, and so much for each it counts. */
@@ -62,10 +62,31 @@ describe("the first ten", () => {
 
 describe("there and back", () => {
   test("Change Ends: everybody and everything changes ends", () => expect(((f) => [place(f, "sitter"), place(f, "crate")])(with1("overto", [["sitter", 1], ["crate", 6]]))).toEqual([7, 2]));
-  test("And Again: a second slide of the same one counts 12 places more", () => {
-    const once = act({ ...with1("again", [["sitter", 4, 90]]), shut: [true, true], tips: 2, hold: [9, 9] }, "lift:1=5");
-    expect(wants(once)).toEqual({ sitter: 90 - 4 * 2 });
-    expect(wants(act(once, "lift:0=5"))).toEqual({ sitter: 82 - (8 + 12) * 2 });
+  const [MORE] = [Number(words.face("again", 0).does[0]!["n"])];
+  test("And Again: every slide after the first of a turn counts more, whoever slides and whatever made him", () => {
+    const once = act({ ...with1("again", [["sitter", 4, 200]]), shut: [true, true], tips: 2, hold: [9, 9] }, "lift:1=5");
+    expect(wants(once)).toEqual({ sitter: 200 - 4 * 2 });
+    expect(wants(act(once, "lift:0=5"))).toEqual({ sitter: 192 - (8 + MORE) * 2 });
+    // A stranger threw after a SHOVE and could not tell whether it was a second one (12-24): it is, for all of them.
+    const f = landing([7, 7], [["sitter", 1, 200], ["aunt", 7, 200]], ["again", "shove"]), shoved = act(act(f, "play:c1"), "play:c2@w1");
+    expect(wants(shoved)).toEqual({ sitter: 200 - 3 * 4, aunt: 200 });
+    // The aunt goes one place to her end, and the man behind her comes 3 places and runs into her.
+    const thrown = act({ ...shoved, shut: [true, true] }, "lift:1=5");
+    expect(wants(thrown)).toEqual({ aunt: 200 - (1 + MORE) * 2 - (3 + MORE) * 2, sitter: 188 - (3 + MORE) * 2 });
+    // Within one throw it is every one after the first of them; and played after the first slide it counts at once.
+    const both = act({ ...act(f, "play:c1"), shut: [true, true] }, "lift:1=5");
+    expect(wants(both)).toEqual({ aunt: 200 - 1 * 2 - (6 + MORE) * 2, sitter: 200 - (6 + MORE) * 2 });
+    const late = act(act(f, "play:c2@w1"), "play:c1");
+    expect([late.slid, furtherNow(late), furtherNow(act(late, "end"))]).toEqual([true, MORE, 0]);
+  });
+  test("Shove says on itself what it comes to now, and that is what it takes", () => {
+    const f = landing([7, 7], [["sitter", 1, 400]], ["rock", "geton", "foot", "again", "shove", "shove"]), says = (g: Fight, uid: string): number => nowOf(g, uid)!.n;
+    expect(says(f, "c5")).toBe(12);
+    const to = act(f, "play:c1"), first = act({ ...to, breath: [4, 4] }, "play:c5@w1");
+    expect(says(to, "c5")).toBe(400 - wants(first)["sitter"]!);
+    const more = act(first, "play:c4");
+    expect([nowOf(to, "c4")!.n, nowOf(first, "c4")!.n]).toEqual([0, MORE]);
+    expect(says({ ...more, who: more.who.map((w) => ({ ...w, place: 1 })) }, "c6")).toBe(wants(more)["sitter"]! - wants(act({ ...more, who: more.who.map((w) => ({ ...w, place: 1 })) }, "play:c6@w1"))["sitter"]!);
   });
   test("To and Fro: every slide counts so many places more, and more again for each key after the first in the deck that lets one throw once more", () => {
     const slid = (...keys: readonly string[]): number => 200 - wants(act(act({ ...landing([7, 7], [["sitter", 4, 200]], ["rock", ...keys]), shut: [true, true] }, "play:c1"), "lift:1=5"))["sitter"]!, [n, each] = pays("rock");

@@ -47,8 +47,6 @@ export type Body = {
   slick: number;
   /** How often it has done what it does. */
   n: number;
-  /** How often he has slid this turn. */
-  slid: number;
   /** He hangs from the end at `side`, his heels on the floor, and weighs on it until the other one is pulled down or a key has him get on. */
   hung?: true;
 };
@@ -76,7 +74,7 @@ export type Count = "swing" | "crate" | "music" | "rung";
 export type Stay = "far" | "fro" | "straps" | "round" | "tune" | "hit" | "slick";
 /**
  * What holds for this turn alone. `soft`: of what nobody carries only every second breaks a rung. `quiet`: nobody who is on it does anything when it ends. `one`: what he
- * carries with carries her end too. `again`: how much more each further slide of the same one counts. `soap`: every slide counts so many more.
+ * carries with carries her end too. `again`: how many places more every slide after the first of the turn counts, whoever slides and whatever made him. `soap`: every slide counts so many more.
  * `door`: so many who fall off get on again at the other end. `down`: so many rungs an end hangs low for nothing. `crash`: so much more a crate takes.
  * `full0`, `full1`: his end, or hers, is taken up again for nothing.
  */
@@ -92,6 +90,8 @@ export type Fight = {
   tips: number;
   /** A pull has moved somebody this turn. */
   thrown?: boolean;
+  /** Something has slid this turn, by a pull or by a key: every slide from now on is one after the first. */
+  slid?: boolean;
   /** What he and she can still spend on keys this turn. What they carry with is `arms`, and no key takes from it. */
   breath: [number, number];
   /** For him and for her: how high the end hangs, the rungs that are whole, what is carried, what is carried besides this turn, whether nothing falls off there. */
@@ -210,7 +210,7 @@ function free(f: Fight, end: End): number {
   return -1;
 }
 export function add(f: Fight, id: string, side: End, want = KINDS[id]!.want): Body {
-  const w: Body = { uid: `w${f.next++}`, id, place: -1, side, weight: KINDS[id]!.weight, want, max: want, plan: null, loose: false, slick: 0, n: 0, slid: 0 };
+  const w: Body = { uid: `w${f.next++}`, id, place: -1, side, weight: KINDS[id]!.weight, want, max: want, plan: null, loose: false, slick: 0, n: 0 };
   f.who.push(w);
   return w;
 }
@@ -253,6 +253,12 @@ function ride(f: Fight, log: Log): void {
   if (rest.length > 0) say(f, log, { t: "go", uids: rest, last: true });
 }
 
+/**
+ * How many places more every slide counts that is made now, whoever slides. A key that pushes shows it beforehand (door.ts `nowOf`), and the plate under the piano (counts.ts).
+ * AND AGAIN counted for each of them by himself, and one more for every slide he had made, also within one throw: nobody could tell which were second (a stranger, 12-24).
+ */
+export const furtherNow = (f: Pick<Fight, "just" | "stay" | "slid">): number => f.just.soap + f.stay.fro + f.stay.far + (f.slid === true ? f.just.again : 0);
+
 /** Who fell off, and what he does about it when the turn ends: the caretaker hangs from that end and pulls, the boy runs round to the other one, and the rest get on where they fell. */
 const comesBack = (f: Fight, w: Body): Plan => {
   const { way } = kindOf(w);
@@ -268,17 +274,17 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
   let far = 0;
   // Whoever stands on the last two places of the end where the skateboard lies goes off on it.
   const rides = f.skate === other(end) && (end === 1 ? w.place <= 1 : w.place >= PLACES - 2);
-  const further = f.just.soap + f.stay.fro + w.slick + f.stay.far + (rides ? f.rules["skate"]! : 0);
+  const further = furtherNow(f) + w.slick + (rides ? f.rules["skate"]! : 0);
   const each = Math.max(least, Math.abs(slope(f)));
   const count = (): number => (far === 0 ? 0 : (far + further) * each);
-  /** For him alone: more, where he has slid before; and nothing while he sleeps. */
-  const his = (): number => (far === 0 ? 0 : f.just.again * w.slid * each), off = (n: number): number => (asleep(f, w) ? 0 : n);
-  const slid = (more: { off?: End; hit?: string } = {}): void => (far > 0 && w.slid++, far > 0 && rides && (f.skate = end), say(f, log, { t: "slide", ...(rides ? { rides } : {}), uid: w.uid, far, counts: far + further, each, dir, chain: log?.filter((m) => m.ev?.t === "slide").length ?? 0, lost, ...more }));
+  /** Nothing while he sleeps. */
+  const off = (n: number): number => (asleep(f, w) ? 0 : n);
+  const slid = (more: { off?: End; hit?: string } = {}): void => (far > 0 && (f.slid = true), far > 0 && rides && (f.skate = end), say(f, log, { t: "slide", ...(rides ? { rides } : {}), uid: w.uid, far, counts: far + further, each, dir, chain: log?.filter((m) => m.ev?.t === "slide").length ?? 0, lost, ...more }));
   while (far < most) {
     const p = w.place + dir;
     if (p < 0 || p >= PLACES) {
       if (f.shut[end]) {
-        lose(w, off(count() + his()), lost);
+        lose(w, off(count()), lost);
         return slid();
       }
       far++;
@@ -291,7 +297,7 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
       const hits = under(f, end, w.uid);
       if (hits !== undefined) lose(hits, fell, lost);
       if (!isThing(w)) {
-        lose(w, off(fell + his()), lost);
+        lose(w, off(fell), lost);
         if (f.just.door > 0) f.just.door--, (w.side = other(end));
         w.plan = comesBack(f, w);
       } else if ((f.made.crate++, inside)) w.plan = { do: "on", end: f.stay.round > 0 ? other(end) : end };
@@ -314,7 +320,7 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
     if (b !== undefined) {
       if (far === 0) return;
       lose(b, count(), lost);
-      lose(w, off(count() + his()), lost);
+      lose(w, off(count()), lost);
       if (!sleeps(b)) loose.add(b.uid);
       return slid({ hit: b.uid });
     }
@@ -322,7 +328,7 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
     far++;
   }
   if (far === 0) return;
-  lose(w, off(count() + his()), lost);
+  lose(w, off(count()), lost);
   slid();
 }
 

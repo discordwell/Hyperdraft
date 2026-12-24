@@ -23,7 +23,7 @@ import type { Body, End, Shown } from "../fight/beam.ts";
 import type { Fight } from "../fight/door.ts";
 import { CAGE } from "../fight/foes.ts";
 import { landingOf } from "../fight/landings.ts";
-import { BREATH, cardOf, costNow, door, whyNot } from "../fight/door.ts";
+import { BREATH, cardOf, costNow, door, nowOf, whyNot } from "../fight/door.ts";
 import { setsDown } from "../fight/times.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { pageTakenBy } from "../../../packages/shell/src/app/keys.ts";
@@ -221,6 +221,8 @@ export function FightPage(props: Props) {
     const ways = plays.filter((x) => x.uid === uid);
     return { uid: face.uid, face, ways, waits: !now, why: ways.length > 0 || !now ? undefined : (whyNot(f, uid) ?? "It can't be played.") };
   });
+  /** What each comes to as the fight stands: held over somebody it says that of him, and before one takes it, on the key itself. */
+  const comes = new Map(f.lesson ? [] : f.hand.map((uid) => [uidOf(uid), nowOf(f, uid) ?? undefined]));
   /** While a step plays none can be pressed, and those that can't be paid for go on lying low. */
   const dear = new Set(now ? [] : f.hand.filter((uid) => whyNot(f, uid) !== null).map(uidOf));
   // The lesson's words lie on the piano's front (skin.tsx), and its one key beside them.
@@ -275,10 +277,10 @@ export function FightPage(props: Props) {
         spots={spots}
         table={{ rect: table, says: "the piano" }}
         places={places}
-        draw={({ face }, at, how) => <Key face={face} w={at.w} h={at.h} zone="hand" playable={how.playable && !dear.has(face.uid)} selected={how.up || how.picked} tips sight={at.narrow ? at.inSight : undefined} />}
+        draw={({ face }, at, how) => <Key face={face} now={comes.get(face.uid)} w={at.w} h={at.h} zone="hand" playable={how.playable && !dear.has(face.uid)} selected={how.up || how.picked} tips sight={at.narrow ? at.inSight : undefined} />}
         look={(card, how, close, place) => {
-          if (on !== null) return <Raised uid={card.uid} up={how.up} at={raisedAt(card.uid, on.raised)} close={close}><Key face={{ ...card.face, uid: -1 }} w={on.raised.w} h={on.raised.h} zone="peek" playable={how.playable} selected={how.up || how.picked} tips /></Raised>;
-          const it = <Key face={{ ...card.face, uid: -1 }} w={RAISED.w} h={RAISED.h} zone="peek" playable={how.playable} selected={how.up || how.picked} tips />;
+          if (on !== null) return <Raised uid={card.uid} up={how.up} at={raisedAt(card.uid, on.raised)} close={close}><Key face={{ ...card.face, uid: -1 }} now={comes.get(card.uid)} w={on.raised.w} h={on.raised.h} zone="peek" playable={how.playable} selected={how.up || how.picked} tips /></Raised>;
+          const it = <Key face={{ ...card.face, uid: -1 }} now={comes.get(card.uid)} w={RAISED.w} h={RAISED.h} zone="peek" playable={how.playable} selected={how.up || how.picked} tips />;
           return place !== null ? it : <div style={{ position: "absolute", left: (w - RAISED.w) / 2, top: Math.max(BAR_H, top - RAISED.h - 8), zIndex: 9 }}>{it}</div>;
         }}
         // Held over the piano it hangs under the pointer, so that what comes of it is seen over the lid. Held over somebody it hangs below him, small: his face and what will be left stay in sight.

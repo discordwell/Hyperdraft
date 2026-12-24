@@ -123,6 +123,9 @@ No payoff begins at nothing: the first ten hold one key that throws once more an
 
 - **What will be is pale,** with a light line round it, so that nobody takes it for somebody who is there. What has happened is never pale.
 - **A number over a head stands whole,** whatever is beside or over it (`fight/talks.ts`): the first thing one reads in a fight is how much is left of whom.
+- **A key says what it comes to now:** a sign and a number on its picture (`nowOf` in `fight/door.ts`), and the sentence only where it is raised to be read. How many places more every slide counts stands
+  under the piano, with a ring that fills as the first slide of the turn is made: And Again adds its places to every slide after that one, whoever slides and whatever made him.
+- **What is shown while something is held is what happens when it is let go.** What the turn's end adds to it, the widow's tune and music of our own, stands under a line of its own.
 - **The two are never bent.** Each was painted in four holds, from the knees to over the head, and the height of his end says which one is seen (`holdAt` in `client/moving.ts`).
 - **The ladder beside each of them is his share of the rungs.** The dots under him are his strength, the squares over them are what weighs on his end, and the arrows are the rungs it has to be
   taken up again.

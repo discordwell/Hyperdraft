@@ -15,7 +15,7 @@ import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import type { Observation } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { CARDS } from "../fight/cards.ts";
-import { comesTo } from "../fight/door.ts";
+import { type Now, comesTo } from "../fight/door.ts";
 import { HUE, INK } from "./skin.tsx";
 
 /** The words of a key step down through these until they stand whole: how large, and what share of the key its picture keeps. */
@@ -58,6 +58,8 @@ export type KeyProps = {
   readonly playable?: boolean; readonly selected?: boolean; readonly tips?: boolean;
   /** It lies in a full hand, the next key over it, and this much of its width stays in sight: its cost, its picture and its name stand there, and no words. */
   readonly sight?: number | undefined;
+  /** What it comes to now, in a fight: its sign and its number lie on its picture, and the words are said where it is raised to be read. */
+  readonly now?: Now | undefined;
   /** Its front as high as this, with something on it: a key of the keyboard (front.tsx), which goes down as a whole. */
   readonly front?: { readonly h: number; readonly says?: ReactNode };
   readonly style?: CSSProperties;
@@ -71,8 +73,8 @@ function useComesTo(id: string | undefined, level: number): string {
   return n === null ? "" : ` That is ${n} now.`;
 }
 
-export function Key({ face: said0, w, h, zone, playable = true, selected = false, tips = false, sight, front, style }: KeyProps) {
-  const comes = useComesTo(said0.id, said0.tier ?? 0), face = comes === "" ? said0 : { ...said0, text: `${said0.text}${comes}` };
+export function Key({ face: said0, w, h, zone, playable = true, selected = false, tips = false, sight, now, front, style }: KeyProps) {
+  const deck = useComesTo(said0.id, said0.tier ?? 0), comes = now === undefined ? deck : zone === "hand" ? "" : ` ${now.says}`, face = comes === "" ? said0 : { ...said0, text: `${said0.text}${comes}` };
   const flying = useFlying(face.uid);
   const phone = useForm() === "phone";
   const text = useRef<HTMLDivElement>(null);
@@ -146,7 +148,8 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
         );
       })}
       {/* A narrow key has no room for the fork beside its name: it stands on the picture's corner. */}
-      {face.upgraded && narrow && <span style={{ position: "absolute", right: w - seen, top: back - 26, height: 26, padding: "3px 6px 0 2px", boxSizing: "border-box", borderRadius: "6px 0 0 0", background: INK.ivory, fontSize: 18, lineHeight: 1 }}><Fork /></span>}
+      {now !== undefined && <Comes now={now} left={CARDS[face.id ?? ""]?.by === "hers"} right={w - seen} foot={back} low={low} />}
+      {face.upgraded && narrow && (now === undefined || CARDS[face.id ?? ""]?.by === "hers") && <span style={{ position: "absolute", right: w - seen, top: back - 26, height: 26, padding: "3px 6px 0 2px", boxSizing: "border-box", borderRadius: "6px 0 0 0", background: INK.ivory, fontSize: 18, lineHeight: 1 }}><Fork /></span>}
       <div style={{ position: "absolute", left: narrow ? 3 : 10, right: w - seen + (narrow ? 3 : 10), top: back + (low ? 5 : phone ? 6 : 9), bottom: lip + (low ? 0 : narrow ? 2 : hints ? 30 : 6), display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
         <span ref={called} className="display" data-card-name="true" style={{ lineHeight: 1.05, flex: "none" }}>
           {/* The owner, 12-24: "cards should show if they have an upgrade or not. Little + next to the card title!" It stays by the last word, and the fork behind it where there is room. */}
@@ -162,6 +165,11 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
     </div>
   );
 }
+
+/** What it comes to now, at the corner of its picture where no black key ends. */
+const Comes = ({ now, left, right, foot, low }: { readonly now: Now; readonly left: boolean; readonly right: number; readonly foot: number; readonly low: boolean }) => ((h) => (
+  <span data-comes={now.n} role="img" aria-label={now.says} className="display" style={{ position: "absolute", ...(left ? { left: 0 } : { right }), top: foot - h, height: h, boxSizing: "border-box", padding: low ? "0 4px" : "0 7px", borderRadius: left ? "0 7px 0 0" : "7px 0 0 0", background: INK.ivory, color: INK.lacquer, opacity: now.n === 0 ? 0.6 : 1, display: "inline-flex", alignItems: "center", gap: low ? 2 : 4, fontSize: low ? 15 : 21, lineHeight: 1 }}><Glyph name={now.glyph} size={low ? 13 : 19} />{now.n}</span>
+))(low ? 18 : 28);
 
 /** What says how rare a key is: the felt behind it. */
 const RARE: Readonly<Record<string, string>> = { common: INK.bone, starter: INK.bone, uncommon: INK.tile, rare: INK.rust, special: INK.plum };

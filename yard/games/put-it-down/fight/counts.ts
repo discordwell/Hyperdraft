@@ -2,8 +2,8 @@
 // and the words for whoever points at it. A count is shown from the first turn on where a key of the deck counts it, and nowhere else.
 
 import { words } from "../content/words.ts";
-import type { Count, Fight } from "./beam.ts";
-import { cardOf, countsOf } from "./door.ts";
+import { type Count, type Fight, furtherNow } from "./beam.ts";
+import { cardOf, countsOf, inHand } from "./door.ts";
 
 /** `glyph`: ../client/glyphs.tsx. */
 const SAYS: Readonly<Record<Count, { readonly glyph: string; readonly title: string; readonly line: string }>> = {
@@ -12,15 +12,23 @@ const SAYS: Readonly<Record<Count, { readonly glyph: string; readonly title: str
   music: { glyph: "note", title: "Music", line: "How often there was music." },
   rung: { glyph: "crack", title: "Rungs your keys broke", line: "Those that broke under a weight do not count." },
 };
-export type Counted = { readonly what: Count; readonly n: number; readonly glyph: string; readonly title: string; readonly line: string };
+/** `slide`: how many places more every slide counts now. `first`: whether the first slide of this turn is made, where a key counts those after it. */
+export type Counted = { readonly what: Count | "slide"; readonly n: number; readonly first?: boolean; readonly glyph: string; readonly title: string; readonly line: string };
 
 export function countedIn(f: Fight): readonly Counted[] {
-  return (Object.keys(SAYS) as Count[]).flatMap((what) => {
+  return [...slides(f), ...(Object.keys(SAYS) as Count[]).flatMap((what): Counted[] => {
     const ids = new Map(f.cards.filter((c) => countsOf(f, c.uid).includes(what)).map((c) => [`${c.id}+${c.level}`, c.uid]));
     if (ids.size === 0) return [];
     const n = f.made[what], { glyph, title, line } = SAYS[what];
     return [{ what, n, glyph, title: `${title}: ${n}`, line: `${line} ${[...ids.values()].map((uid) => ((c, [once, each]) => `${words.name(c.id)}${"+".repeat(c.level)} ${once} and ${each} for each: ${once + each * n} now.`)(cardOf(f, uid), paysOf(f, uid))).join(" ")}` }];
-  });
+  })];
+}
+/** What every slide counts more now, by the key or the thing it comes from; and with AND AGAIN whether the first of the turn is made. A stranger could not tell which slides were second (12-24). */
+function slides(f: Fight): readonly Counted[] {
+  const n = furtherNow(f), waits = f.just.again > 0 || inHand(f, "again"), again = words.name("again");
+  if (n === 0 && !waits) return [];
+  const from = [[words.name("rock"), f.stay.fro], [words.name("oil"), f.stay.far], ["Keys of this turn", f.just.soap], [again, f.slid === true ? f.just.again : 0]].flatMap(([name, k]) => (Number(k) > 0 ? [`${name}: ${k}.`] : []));
+  return [{ what: "slide", n, glyph: "far", title: `Every slide counts ${n} ${n === 1 ? "place" : "places"} more`, line: [...from, ...(waits ? [f.slid === true ? `The first slide of this turn is made: ${again} counts from now on.` : `Nothing has slid yet this turn: ${again} counts from the second slide on.`] : [])].join(" "), ...(waits && { first: f.slid === true }) }];
 }
 /** What a key gives once, and for each it counts. */
 function paysOf(f: Fight, uid: string): readonly [once: number, each: number] {

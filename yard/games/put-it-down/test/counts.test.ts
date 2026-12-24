@@ -1,12 +1,22 @@
 // The count under the piano: which signs stand there, and what pointing at one says.
 
 import { expect, test } from "vitest";
+import { furtherNow } from "../fight/beam.ts";
 import { countedIn } from "../fight/counts.ts";
-import { landing } from "./landing.ts";
+import { act, landing } from "./landing.ts";
 
 test("a count is shown where a key of the deck counts it, and nowhere else", () => {
   const shown = (...keys: readonly string[]): readonly string[] => countedIn(landing([7, 7], [["sitter", 4]], keys)).map((c) => c.what);
   expect([shown("brace", "toolbox", "geton"), shown("myback", "guilt"), shown("tune", "encore", "seasick")]).toEqual([[], ["rung"], ["swing", "music"]]);
+});
+test("how much more every slide counts now stands there, with what it comes from, and whether the first of the turn is made", () => {
+  const f = landing([7, 7], [["sitter", 1, 400]], ["rock", "geton", "foot", "again", "shove"]), plate = (g: typeof f) => countedIn(g).find((c) => c.what === "slide");
+  expect(plate(landing([7, 7], [["sitter", 4]], ["brace", "shove"]))).toBeUndefined();
+  expect(plate(f)).toMatchObject({ n: 0, first: false });
+  const both = act(act(f, "play:c1"), "play:c4"), shoved = act(both, "play:c5@w1");
+  expect(plate(both)).toMatchObject({ n: furtherNow(both), first: false });
+  expect(plate(shoved)).toMatchObject({ n: furtherNow(shoved), first: true });
+  expect(plate(shoved)!.n).toBeGreaterThan(plate(both)!.n);
 });
 test("pointing at it says what each key that counts it is worth now", () => {
   const f = landing([7, 7], [["sitter", 4]], ["seasick", "seasick+", "seasick"]);

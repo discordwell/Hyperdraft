@@ -4,7 +4,7 @@
 
 import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, add, back, clone, crack, go, health, heldBy, isThing, leave, levels, loadOf, lowest, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, tell, turnOver, wantIn } from "./beam.ts";
+import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, add, back, clone, crack, furtherNow, go, health, heldBy, isThing, leave, levels, loadOf, lowest, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, slope, tell, turnOver, wantIn } from "./beam.ts";
 import { CARDS, PLAYED, type Per, type Piano, type Which } from "./cards.ts";
 import { CAGE, KINDS, LATER, TRIPS, laterOn } from "./foes.ts";
 
@@ -51,6 +51,7 @@ function fresh(f: Fight): void {
   f.just = { ...NO_JUST };
   f.tips = 1;
   f.thrown = false;
+  f.slid = false;
   f.breath = [Math.max(0, BREATH[0] - f.winded), Math.max(0, BREATH[1] - f.winded)];
   f.winded = 0;
 }
@@ -58,7 +59,7 @@ function begin(f: Fight): void {
   f.turn++;
   fresh(f);
   f.times = {};
-  for (const w of f.who) Object.assign(w, { loose: false, slick: 0, slid: 0 });
+  for (const w of f.who) Object.assign(w, { loose: false, slick: 0 });
   f.stood = Object.fromEntries(f.who.map((w) => [w.uid, w.place]));
   // What holds for the whole fight lies in the first hand, besides those that are drawn.
   if (f.turn === 1) for (const uid of f.draw.filter((u) => CARDS[cardOf(f, u).id]!.stays === true).sort()) f.draw.splice(f.draw.indexOf(uid), 1), f.hand.push(uid);
@@ -110,6 +111,25 @@ export function comesTo(id: string, level: number, deck: readonly { readonly id:
   }
   return null;
 }
+
+/** What a key of the hand comes to now: its sign and its number, for the key itself, and the same in words for whoever points at it. */
+export type Now = { readonly glyph: string; readonly n: number; readonly says: string };
+/**
+ * Null for a key whose number stands in its words. SHOVE said 3 places of 4, and took 76 with TO AND FRO: the number was seen only while the key was held over
+ * somebody (a stranger, 12-24). What it says is the most it can take, if nobody is in the way.
+ */
+export function nowOf(f: Fight, uid: string): Now | null {
+  const { id, level } = cardOf(f, uid), paid = comesTo(id, level, f.cards);
+  if (paid !== null) return { glyph: PAID[id] ?? "far", n: paid, says: `That is ${paid} now.` };
+  for (const u of faceOf(f, uid).does as readonly { readonly v: string; readonly n: number; readonly push?: number; readonly per?: Per; readonly each?: number }[]) {
+    if (u.v === "push") return ((n) => ({ glyph: "hitBy", n, says: `That is up to ${n} now.` }))((u.n + furtherNow(f)) * Math.max(u.push!, Math.abs(slope(f))));
+    if (u.v === "again") return f.slid === true ? { glyph: "far", n: u.n, says: "Something has slid this turn: every slide from now on counts more." } : { glyph: "far", n: 0, says: "Nothing has slid yet this turn." };
+    if (u.v === "chorus" && u.per !== "one") return ((n) => ({ glyph: PLAYED.includes(u.per!) ? "note" : "word", n, says: `That is ${n} now.` }))(u.per === "sits" ? u.n * onIt(f).filter((w) => !isThing(w)).length : u.n + u.each! * f.made[u.per as Count]);
+  }
+  return null;
+}
+/** The signs of those that stay for the whole fight and count the deck. */
+const PAID: Readonly<Record<string, string>> = { rock: "far", longway: "crate", tune: "note", worn: "arms" };
 
 /** Whether a key in the hand does this. */
 export const inHand = (f: Fight, ...verbs: readonly string[]): boolean => f.hand.some((uid) => faceOf(f, uid).does.some((u) => verbs.includes(u.v)));

@@ -77,7 +77,7 @@ export const FIGHT_VERBS = {
   boo: verb<N, Piano>({ aims: "foe", run: (c, p) => c.boo(p.n), words: (p) => `One of them lets go: this turn he slides at any slope, and each slide of his counts ${places(p.n)} more`, worth: (p) => 3 + p.n * 0.7 }),
   shake: verb<N, Piano>({ run: (c, p) => c.shake(p.n), words: (p) => `Everybody on it wants it ${p.n} less and lets go: this turn they slide at any slope`, worth: (p) => 2 + p.n * 0.7 }),
   soap: verb<N, Piano>({ run: (c, p) => c.just("soap", p.n), words: (p) => `This turn every slide counts ${places(p.n)} more`, worth: (p) => p.n * 1.6 }),
-  again: verb<N, Piano>({ run: (c, p) => c.just("again", p.n), words: (p) => `A second slide of the same one this turn counts ${p.n} places more, a third ${2 * p.n} more`, worth: (p) => p.n * 1.2, reads: ["tip"] }),
+  again: verb<N, Piano>({ run: (c, p) => c.just("again", p.n), words: (p) => `This turn every slide after the first counts ${places(p.n)} more`, worth: (p) => p.n * 1.2, reads: ["tip"] }),
   shut: verb<E, Piano>({ run: (c, p) => c.shut(p.e), words: (p) => `Nothing falls off ${his(p.e)} end this turn`, worth: () => 4 }),
   door: verb<N, Piano>({ run: (c, p) => c.just("door", p.n), words: (p) => `The next ${p.n === 1 ? "one" : p.n} who fall off this turn get on again at the other end`, worth: (p) => p.n * 3 }),
   mount: verb<object, Piano>({ run: (c) => c.mount(), words: () => "Everybody on the floor gets on where he stands", worth: () => 6 }),
@@ -125,7 +125,7 @@ export const CARDS: Readonly<Record<string, Key>> = {
 
   andup: key("common", "rock", "his", 2, [{ v: "mount" }, { v: "more", n: 1 }], { cost: 1 }),
   overto: key("common", "rock", "his", 0, [{ v: "mirror" }, { v: "draw", n: 1 }], { does: [{ v: "mirror" }, { v: "draw", n: 2 }] }),
-  again: key("uncommon", "rock", "hers", 0, [{ v: "again", n: 12 }, { v: "draw", n: 1 }], { does: [{ v: "again", n: 18 }, { v: "draw", n: 1 }] }),
+  again: key("uncommon", "rock", "hers", 0, [{ v: "again", n: 5 }, { v: "draw", n: 1 }], { does: [{ v: "again", n: 8 }, { v: "draw", n: 1 }] }),
   rock: key("uncommon", "rock", "hers", 1, [{ v: "fro", n: 2, each: 6 }], { does: [{ v: "fro", n: 3, each: 8 }] }, once),
   seasick: key("common", "rock", "his", 0, [{ v: "chorus", n: 10, per: "swing", each: 24 }], { does: [{ v: "chorus", n: 14, per: "swing", each: 33 }] }),
   seesaw: key("uncommon", "rock", "both", 2, [{ v: "mount" }, { v: "mirror" }, { v: "more", n: 1 }, { v: "draw", n: 1 }], { cost: 0 }),
