@@ -745,7 +745,7 @@ export type UpgradesOf = (card: CardFaceView) => readonly CardFaceView[];
 // cover.tsx     `Cover: View<Shape>`: the title and the new-run page, the shell's words over skin/cover.tsx's picture
 // beats.tsx     `cues: CueTable<Shape>`
 // art.tsx       `art: ArtTable`, `stage: StageTable` (`renderer: Theatre` from skin/theatre.tsx, LN369), `look: Look`
-// standins.tsx  `standIn(art, pose)`: every figure, plate and picture with no final, drawn in code in vigil's inks
+// standins.tsx  `standIn(art)`: every plate, card and part with no final, drawn in code in vigil's inks
 // skin.tsx      `skins: SkinSet`, `PALETTE` (vigil's inks for the page's parts, in one place)
 // glyphs.tsx    `glyphs: Record<GlyphName, { svg: string; title: string }>`, each kind's symbol and each god's mark the
 //               look's own drawing (client/skin/ui.ts), one drawing a kind everywhere (LN617)
@@ -777,8 +777,8 @@ export type FightLayout = {
   readonly kerb: { readonly y: number; readonly iron: number; readonly stone: number };
   /** Scuff: her feet, idle height, and her half of the kerb's stone. */
   readonly hero: { readonly feet: Point; readonly height: number; readonly plate: Rect };
-  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's; `asks`: what his debt asks stands over his intent (a Bailiff). */
-  readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point; readonly land: Point; readonly asks?: true }[];
+  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's; `ends`: his intent ends at its room's right, before a phone's signs at the page's corner or before his head; `asks`: what his debt asks stands over his intent (a Bailiff). */
+  readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point & { readonly ends?: true }; readonly land: Point; readonly asks?: true }[];
   /** The line on the iron: its trick chips, its points, the bar of four kinds, Grip, the closing-in hit. Whole inside the box at every size. */
   readonly line: Rect;
   /** The hand's band, the piles and Energy at its left, UNDO and the sticker at its right. */
@@ -796,9 +796,6 @@ export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly c
 
 /** The gods' offer on a page (offer.tsx): the acts legal now, each its own control in its own place, Walk on apart. */
 export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly act: number; /** The tricks of each kind her deck holds. */ readonly deck: Readonly<Record<Kind, number>>; readonly rect: Rect };
-
-/** A drawing made in code for an art key with no final (standins.tsx); null when the key is not one it draws. */
-export type StandIn = (art: string, pose: string) => string | null;
 
 /** The look's readings the fight and the stage draw with (art.tsx `look`). */
 export type Look = {

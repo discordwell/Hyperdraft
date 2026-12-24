@@ -324,7 +324,7 @@ describe("the run page's view of the act ahead", () => {
     expect(tagsWith(html, { "data-region": "at-the-start" })).toHaveLength(1);
     expect(tagsWith(html, { "data-region": "at-the-dome" })).toHaveLength(1);
     expect(open).toHaveLength(1);
-    const gone = client.engine.step(s, open[0]!.key);
+    const gone = client.engine.step(s, open[0]!.key as never);
     expect(gone.ok && gone.state.screen.screen).toBe("encounter");
   });
 
