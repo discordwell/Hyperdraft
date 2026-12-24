@@ -307,6 +307,13 @@ def _shelf(e: dict) -> dict:
     return out
 
 
+def _own_first(asks: list[dict]) -> list[dict]:
+    """A question typed as it stands finds its own answer: no other one is also asked in just these words."""
+    plain = lambda said: " ".join(re.findall(r"[a-z]+|[0-9]+", re.sub("['’]", "", said.lower())))
+    own = {plain(a["q"]) for a in asks}
+    return [{**a, "also": [w for w in a["also"] if plain(w) == plain(a["q"]) or plain(w) not in own]} if "also" in a else a for a in asks]
+
+
 def entries(wiki: WikiPayload) -> dict:
     mark, hints = _marker(wiki), wiki.hints
     to = lambda name: f"c:{slug(name)}"
@@ -326,7 +333,7 @@ def entries(wiki: WikiPayload) -> dict:
               **({"first": i + 1} if i < FIRST else {}), **({"sign": sign} if (sign := signs.get(slug(g.term))) else {}),
               **({"shows": to(card)} if (card := shows.get(slug(g.term))) else {})} for i, g in enumerate(wiki.glossary)]
     listed = _signs_in_words(wiki.game, [sign for s in wiki.manual if s.id == "signs" for sign in _signs(s.paragraphs)], words)
-    asks = [*_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), *_with(wiki, mark), *_against(wiki, mark), *_looks(wiki.game, listed, words)]
+    asks = _own_first([*_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), *_with(wiki, mark), *_against(wiki, mark), *_looks(wiki.game, listed, words)])
     out = {
         "v": 1,
         "game": {"id": wiki.game, "title": wiki.title},

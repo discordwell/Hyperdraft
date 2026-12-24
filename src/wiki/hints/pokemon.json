@@ -86,7 +86,10 @@
    "also": [
     "which pokemon should i put in front",
     "which pokemon should i start with in front",
-    "who fights first"
+    "who fights first",
+    "who should be active",
+    "which one should i start with",
+    "who goes to the front"
    ]
   },
   {
@@ -102,7 +105,8 @@
     "which pokemon should get the energy",
     "on whom do i put my energy",
     "energy on the front one or the bench",
-    "where does my energy go best"
+    "where does my energy go best",
+    "one pokemon or spread the energy"
    ]
   },
   {
@@ -115,7 +119,10 @@
     "should i retreat or attack",
     "retreat or stay",
     "is it worth to retreat",
-    "pay energy to retreat"
+    "pay energy to retreat",
+    "is it good to retreat",
+    "when should i switch",
+    "should i bring it back to the bench"
    ]
   },
   {
@@ -125,7 +132,10 @@
     "how to hit harder",
     "do more damage",
     "make my pokemon stronger",
-    "stronger attack"
+    "stronger attack",
+    "how do i do more damage",
+    "how do i get stronger",
+    "my attacks are too weak"
    ]
   },
   {

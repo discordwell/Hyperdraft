@@ -2140,6 +2140,23 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'rock-imp']));
   });
 
+  // Minecraft on a phone: "Loses Spider" lay over the "-2" of the blow before it, a number that game draws in its own world (2026-12-24).
+  it('what is said of a move stands under a number that still floats there, whoever drew it', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, beat: (raw) => raw as unknown as Beat });
+    await sit();
+    under(screen.getByLabelText('Imp'));
+    const number = Object.assign(document.createElement('span'), { className: 't-float', textContent: '−2' }), y = window.innerHeight * 0.42;
+    Object.assign(number.style, { left: `${window.innerWidth / 2 + 20}px`, top: `${y + 4}px` });
+    document.querySelector('.t-play')!.append(number);
+    moved = page([step(1, board(), { source: 'bolt', targets: [], beats: [{ kind: 'lose', words: 'Loses Spider', lasts: 2 }] as unknown as Beat[] })]);
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    const said = await screen.findByText('Loses Spider');
+    expect(parseFloat(said.style.top)).toBeGreaterThanOrEqual(y + 4 + 40);
+    number.remove();
+  });
+
   // The button that ends the turn comes back when the card has been let go. Who was on it by then and pressed at once was
   // not heard: only a second press where the first one was is not meant for it (2026-12-22, Finance).
   it('a press on End turn counts, however soon after the card it comes', async () => {

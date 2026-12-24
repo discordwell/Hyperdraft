@@ -98,3 +98,11 @@ def test_a_games_own_other_words_reach_the_search(found):
     wiki = json.loads(entries_text("finance"))
     wiki["same"] = {**wiki.get("same", {}), "zorblax": "debt"}
     assert "t:debt" in searched(json.dumps(wiki), ["zorblax"])[0]
+
+
+@pytest.mark.parametrize("game", QUESTIONS["games"])
+def test_no_answer_is_asked_for_in_the_words_of_another_ones_question(game):
+    """"What is the yard good for?" in Clankers led to a row that had just these words among its ways, and never to its own (2026-12-24)."""
+    asks = json.loads(entries_text(game))["asks"]
+    own = {a["q"].lower().strip("?"): a["q"] for a in asks}
+    assert [(w, a["q"]) for a in asks for w in a.get("also", []) if own.get(w.lower().strip("?"), a["q"]) != a["q"]] == []
