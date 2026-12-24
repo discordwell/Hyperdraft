@@ -17,6 +17,9 @@
 // page's UNDO, wherever that stands, whatever turned the page and whatever plays there that it can take back. Regressions
 // (2026-12-24): pressed half a second after a card was taken, as the page turned, it took nothing back; and of six quick
 // presses over one change of page five took a step back. They are counted, and each is given to the page the one before led to.
+// Where that page has its UNDO elsewhere, he presses on where it stood: made as quickly as the second of two is, that is UNDO's
+// too, and nothing there hears it. Regression (2026-12-24, in a browser): of six quick presses, back from a reward into its
+// fight, one took a step back.
 //
 // However long that page takes, the last press made is what he waits for. It is a click like any other from there on: what a
 // page holds back from a press (ui/settle.ts) it holds back from this one.
@@ -41,7 +44,7 @@ const nameOf = (el: Element | null): string | null => {
   return on === null ? null : on.closest("[data-action-key], [data-card-uid]") !== null ? "" : (on.getAttribute("data-control") ?? "");
 };
 
-const UNDO = "undo";
+const UNDO = "undo", UNDO_AT = `[data-control="${UNDO}"]`;
 
 /** What it reads of the store (app/store.ts). */
 export type Pages = {
@@ -73,7 +76,7 @@ const signAt = (x: number, y: number): Element | null =>
     const r = el.getBoundingClientRect();
     return x >= r.left && x < r.right && y >= r.top && y < r.bottom && el.closest("[inert]") === null && named(el);
   }) ?? null;
-const undoOf = (): Element | null => [...document.querySelectorAll(`[data-control="${UNDO}"]:not(:disabled)`)].find((el) => el.closest("[inert]") === null) ?? null;
+const undoOf = (): Element | null => [...document.querySelectorAll(`${UNDO_AT}:not(:disabled)`)].find((el) => el.closest("[inert]") === null) ?? null;
 const isOn = (el: Element | null, p: PressAt): boolean => ((r) => r !== undefined && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom)(el?.getBoundingClientRect());
 const BROWSER: PressWorld = { under: (x, y) => document.elementFromPoint(x, y), sign: signAt, undo: undoOf, next: (then) => void setTimeout(then, 0), fell: fellBetween };
 /** Whether the page that comes is still to stand on the glass. */
@@ -86,6 +89,8 @@ export const isKept = (click: Event): boolean => given.has(click);
 /** Keeps the presses made while a page turns for the page that comes. Installed once the store's pages turn (`installTurns`). Returns the uninstall. */
 export function keepPresses(store: Pages, win: Window = window, world: PressWorld = BROWSER): () => void {
   let kept: { readonly id: number; readonly at: PressAt; readonly on: string | null; /** Only for a sign that opens something over any page. */ readonly sign: boolean; /** How often it was made: more than once on UNDO alone. */ readonly times: number; up: boolean } | null = null;
+  /** The last press, where that was UNDO's. */
+  let undone: PressAt | null = null;
   const give = (): void => {
     const k = kept;
     if (k === null || !k.up || toCome(store)) return;
@@ -94,7 +99,8 @@ export function keepPresses(store: Pages, win: Window = window, world: PressWorl
       const undo = world.undo();
       if (undo === null || (store.interceptsInput() && !store.undoesNow())) return;
       if (k.times > 1) kept = { ...k, times: k.times - 1 };
-      clickFor(undo, { clientX: k.at.x, clientY: k.at.y }, (click) => given.add(click));
+      const { left, right, top, bottom } = undo.getBoundingClientRect();
+      clickFor(undo, { clientX: (left + right) / 2, clientY: (top + bottom) / 2 }, (click) => given.add(click));
       // Once the page has drawn what this one took back; where that turns the page, once the next stands (`follow`).
       if (kept !== null) world.next(give);
       return;
@@ -108,10 +114,22 @@ export function keepPresses(store: Pages, win: Window = window, world: PressWorl
   };
   const down = (e: PointerEvent): void => {
     const at = { x: e.clientX, y: e.clientY, at: e.timeStamp }, by = store.turnedBy;
-    const last = kept;
-    kept = null;
-    if (store.turning === null || store.waits || e.button !== 0 || !e.isPrimary) return;
-    const on = e.target instanceof Element ? e.target : null, sign = store.turning === "goes" ? null : world.sign(at.x, at.y);
+    const last = kept, before = undone;
+    kept = undone = null;
+    if (e.button !== 0 || !e.isPrimary) return;
+    const on = e.target instanceof Element ? e.target : null;
+    const undo = (): void => {
+      undone = at;
+      kept = { id: e.pointerId, at, on: UNDO, sign: false, times: last?.on === UNDO && last.up ? last.times + 1 : 1, up: false };
+    };
+    if (on?.closest(UNDO_AT) != null) undone = at;
+    else if (before !== null && isAgain(before, at) && !isOn(world.undo(), before)) {
+      e.stopImmediatePropagation();
+      swallowReleaseClick(win, isKept);
+      return undo();
+    }
+    if (store.turning === null || store.waits) return;
+    const sign = store.turning === "goes" ? null : world.sign(at.x, at.y);
     if (sign !== null && !sign.contains(on)) {
       e.stopImmediatePropagation();
       swallowReleaseClick(win, isKept);
@@ -122,7 +140,7 @@ export function keepPresses(store: Pages, win: Window = window, world: PressWorl
     const seen = nameOf(sign ?? on);
     // On the page itself, which is no picture yet, UNDO has taken it.
     if (seen === UNDO) return;
-    if (seen === null && isOn(world.undo(), at)) return void (kept = { id: e.pointerId, at, on: UNDO, sign: false, times: last?.on === UNDO && last.up ? last.times + 1 : 1, up: false });
+    if (seen === null && isOn(world.undo(), at)) return undo();
     if (by !== null && isAgain(by, at, at.at)) return;
     // The second of two quick ones is the first's.
     if (last !== null && isAgain(last.at, at)) return void (kept = { ...last, id: e.pointerId, up: false });
