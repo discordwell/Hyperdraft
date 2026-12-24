@@ -92,7 +92,7 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   roadsStandingBy: soft(3, "relief", "monitor", "lighter"),
   // Throwing: shut, nothing we throw hurts them, they open in turns, and what we'd throw is being taken.
   roadsMindTheDoor: later(soft(3, "oyster", "oyster", "lighter"), 1, 4),
-  // Throwing again: hands can't get past the one, what we throw past it another sends back, and behind them the city goes dark.
+  // Throwing large things: hands can't get past the one, a plain container does nothing to another, and behind them the city goes dark.
   roadsRoadworks: later(fight(3, "blockship", "ram", "bouncer", "monitor"), 2, 4),
   // Standing behind our containers: something comes for more than they stop, and they are being taken.
   roadsRemovals: later(fight(3, "ram", "lighter", "monitor"), 1, 3),

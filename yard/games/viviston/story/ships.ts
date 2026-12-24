@@ -112,8 +112,8 @@ export const SHIPS = {
   bouncer: {
     name: "Lyrebird", act: 2,
     looks: "One great dished fan of radiator blades, dull red at the edge.",
-    does: "Sends back whatever we throw at it, until it's caught.",
-    asks: "What can't be thrown at?",
+    does: "A small hurt does nothing to it, caught or not.",
+    asks: "What do we have that is large enough?",
     parts: ["umbrella", "bootScraper", "bigShutters"],
   },
   tick: {

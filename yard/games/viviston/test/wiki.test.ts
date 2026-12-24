@@ -688,11 +688,9 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect([came(t), came(press(t, `grab:${freeHands(t)[0]}:f1`))]).toEqual([2, 1].map((k) => k * numberOf("bouncer", "bays") * Math.round(numberOf("bouncer", "hit"))));
   },
   bouncer: () => {
-    const t = board({ hand: ["palm", "palm+metal", "palm:20"], foes: ["bouncer", { hull: 60, pull: 5 }], things: [{ kind: "crate", n: 4, in: "a0" }] }), s = press(t, `throw:${t.things[0]?.id}:f1`);
-    expect([s.things.length, hullOf(s), shotsOf(s).map((a) => [a.n, typeof a.rib])]).toEqual([0, hullOf(t), [...Array.from({ length: numberOf("bouncer", "bays") }, () => [Math.round(numberOf("bouncer", "hit")), "number"]), [4, "number"]]]);
-    expect(hullOf(press(t, "strike:a1:f1"))).toBeLessThan(hullOf(t));
-    const near = end(press(t, "grab:a2:f2"));
-    expect(hullOf(press(near, "throw:f2:f1")), "a ship").toBeLessThan(hullOf(near));
+    const least = numberOf("bouncer", "least"), at = (n: number, on: Record<string, string> = {}) => board({ hand: ["palm", `palm:${least - 4}`, "palm:4"], foes: ["bouncer"], things: [{ kind: "crate", n, in: "a0" }], on }), thrown = (n: number) => { const t = at(n); return press(t, `throw:${t.things[0]?.id}:f1`); };
+    expect([thrown(least - 1).things.length, hullOf(thrown(least - 1)), hullOf(thrown(least))]).toEqual([0, hullOf(at(1)), hullOf(at(1)) - least]);
+    expect([hullOf(end(at(1, { a1: "f1" }))), hullOf(end(at(1, { a1: "f1", a2: "f1" })))]).toEqual([hullOf(at(1)), hullOf(at(1)) - least]);
   },
   bumboat: () => {
     const t = board({ hand: ["palm", "palm:3"], foes: ["bumboat", {}], things: [{ kind: "crate", in: "a0" }] }), s = press(t, `throw:${t.things[0]?.id}:f2`);

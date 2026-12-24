@@ -1208,14 +1208,10 @@ export class Fight implements C {
       if (g === live) continue;
       const r = this.foeCall(g, "thrownAt", { id, to, n });
       if (r === "mine") at = g.id;
-      if ((r === "keeps" || r === "back") && x) {
+      if (r === "keeps" && x) {
         this.ev.push({ t: "throw", id, to: g.id, n: 0 });
         for (const a of hs) this.release(a, [id], "throw");
-        if (r === "keeps") this.seize(g, x);
-        else {
-          this.vanish(x);
-          g.acts = [...g.acts, { t: "shot", rib: this.roll(RULES.ribs), n }];
-        }
+        this.seize(g, x);
         return done({ to: g.id, did: 0, left: n, hit: [] });
       }
     }

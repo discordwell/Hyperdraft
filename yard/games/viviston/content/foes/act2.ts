@@ -76,12 +76,13 @@ export const pigeon = foe({
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });
 
-/** What can't be thrown at? */
+/** What do you have that is large enough? Four hands that are a Palm each, or one that has grown (asked for so, 2026-12-24). */
 export const bouncer = foe({
-  act: 2, blunt: true, hull: 51, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 4.5, bays: 3 },
-  text: "Strikes {bays:word} bays side by side. Sends back whatever we throw at it, until it's caught.",
-  plan: (_f, _turn, roll, n) => row(roll, n.bays, n.hit),
-  on: { thrownAt: (c, f, _n, t) => (t.to === f.id && c.thing(t.id) && !c.caught(f) ? "back" : undefined) },
+  act: 2, blunt: true, hull: 51, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 4.5, bays: 3, least: 12 },
+  text: "Strikes {bays:word} bays side by side. Caught or not, a hurt of less than {least} does nothing to it. What our hands squeeze is one hurt.",
+  plan: (_f, _turn, roll, n) => [...row(roll, n.bays, n.hit), { t: "thick", n: n.least, always: true }],
+  does: { thick: { text: "A hurt of less than {n} does nothing to it.", run: () => {} } },
+  on: { hurts: (_c, _f, n, x) => (x < n.least ? 0 : x) },
 });
 
 /** Will you spend hands on yourself to hurt it? One of the two that burn (common.ts): it drinks, that is all it does. */

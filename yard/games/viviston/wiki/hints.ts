@@ -38,7 +38,7 @@ const HELPS: Readonly<Record<string, string>> = {
   kettle: "Go at it early and with several hands. After a turn that ends with no hand on it, its blow is {times:times} as large.",
   loft: "Break the others first. It strikes nobody itself, and as it breaks {rest:word} small ships come out at once: have hands ready for them.",
   pigeon: "One or two hands catch it, and a caught one can stand in front of a bay.",
-  bouncer: "Throw nothing at it before it's caught, for that comes back. Catch it early, with hands alone.",
+  bouncer: "A container alone is too small for it. Put four hands on it at once, or let a container grow and throw that.",
   tick: "Break the others first, though it burns you all the while. Keep a hand on every wound, or it mends by what they bleed.",
   pressBoat: "Go at it early and have it caught as the turn ends, for then it takes no hand. If it has one, catch or break it, and you get it back.",
   knowYourStation: "Nothing hurts it while a smaller one stands. Break them from the smallest up, and catch or cover against the large ones meanwhile.",

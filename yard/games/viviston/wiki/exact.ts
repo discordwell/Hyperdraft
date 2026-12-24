@@ -437,7 +437,7 @@ export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   bailiff: ["A plate in a hand of hers, too.", "What it leaves with is lost, and so is its own wreck. Caught or broken before that, it drops what it took."],
   blockship: ["While it is there, no hand can take hold of another ship. Hands that are on one already stay, and a hit goes past it as a throw does.", "The {hands:word} hands haul it away as the turn ends, whatever their grip. Its wreck is in the strongest of them."],
   bosun: ["Each blow of the others comes a second time, at a bay of its own that the line shows. Caught or broken before the turn ends, the Adjutant takes all of these second blows away."],
-  bouncer: ["What it sends back is gone from her. It comes in that same turn as one more blow, as large as its number was, and the line shows where. A ship that is thrown at it is not sent back, and a hit hurts it."],
+  bouncer: ["The number is what is left after every part has had its say. Squeezes of all hands on it as the turn ends are added up and asked once. A throw, a hit and what it bleeds are asked one by one.", "What is thrown at it for less than that is gone, as after any throw."],
   bumboat: ["A ship that is thrown flies past it. Caught or broken, it drops what it has."],
   cable: ["Its hull is the lengths that are still out. A hand hauls in as much with a grip of 1 as with more, and nothing else moves it: no throw and no hit.", "A card that says \"ship\" means a Tether, too."],
   station: ["A card that says \"ship\" means a Shutter, too."],

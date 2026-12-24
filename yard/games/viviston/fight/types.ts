@@ -466,8 +466,8 @@ export type FoeHooks<N = Numbers> = {
   hurts?(c: C, f: SeenFoe, n: N, x: number, by: string): number;
   /** So much came at it, before `hurts` says what it loses by that: for one that hands it on. */
   felt?(c: C, f: SeenFoe, n: N, x: number, by: string): void;
-  /** Something is thrown at `t.to`, any foe. "mine": it is hit instead. "keeps": it takes the thing, whole, and nobody is hit. "back": it comes back at her as a shot. */
-  thrownAt?(c: C, f: SeenFoe, n: N, t: { readonly id: string; readonly to: string; readonly n: number }): "mine" | "keeps" | "back" | undefined;
+  /** Something is thrown at `t.to`, any foe. "mine": it is hit instead. "keeps": it takes the thing, whole, and nobody is hit. */
+  thrownAt?(c: C, f: SeenFoe, n: N, t: { readonly id: string; readonly to: string; readonly n: number }): "mine" | "keeps" | undefined;
   /** true: this act of hers is put off until the next turn begins. Asked before every grab, pass and throw. */
   putsOff?(c: C, f: SeenFoe, n: N, act: Did): boolean;
   /** true: she cannot do this at all now. */
