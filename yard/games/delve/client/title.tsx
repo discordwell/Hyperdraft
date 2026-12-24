@@ -32,8 +32,10 @@ function Block({ way }: { readonly way: Start }) {
 
 export function TitlePage(props: { readonly box: DesignBox }) {
   const store = useStore(), { save, drawer } = useSnap().shell, { words } = store.game, phone = props.box.form === "phone";
-  const { onward, regular, hard, tutorial, ending } = useStarts(), page = useRef<HTMLDivElement>(null);
+  const { onward, regular, tutorial, ending, ...starts } = useStarts(), page = useRef<HTMLDivElement>(null);
   const deals = store.dealsNow(), runs = store.past.last.length > 0;
+  // Where the wagers are laid out, one press opens their page and nothing is asked: that page says what is given up, and gives nothing up until he takes one.
+  const hard: Start = (deals?.offered.length ?? 0) === 0 ? starts.hard : { ...starts.hard, button: { ...starts.hard.button, onClick: () => void store.send({ kind: "newRunPage", difficulty: "hard" }) } };
 
   // Enter presses the lit one while the keyboard is on nothing.
   useEffect(() => {
@@ -116,7 +118,7 @@ export function WagersPage(props: { readonly box: DesignBox }) {
   const says = (
     <>
       <StreakLine difficulty="hard" />
-      <GivesUp />
+      <GivesUp style={phone ? undefined : { fontSize: 20 }} />
     </>
   );
   return (

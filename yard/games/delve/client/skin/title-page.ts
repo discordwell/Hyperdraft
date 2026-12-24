@@ -35,7 +35,7 @@ const PICTURE = Object.fromEntries(WAYS.map(([way]) => [way, inRules(`way-${way}
 /** The page's sheet. */
 export function titleSheet(phone: boolean): string {
   const page = ".mine-title [data-region=title]", way = `${page} button.way.way`, first = `${page} button.goes-on.goes-on`, less = `${page} button.less.less`;
-  const on = phone ? ":focus-visible" : ":is(:hover,:focus-visible)", form = phone ? "phone" : "desk", high = HIGH[form], under = UNDER[form], side = phone ? 2 * PHONE.edge : 16;
+  const on = phone ? ":focus-visible" : ":is(:hover,:focus-visible)", form = phone ? "phone" : "desk", high = HIGH[form], under = UNDER[form], side = phone ? 2 * PHONE.edge : 40;
   const cells = (n: number) => `calc(${n}*var(--cell))`, row = `calc(2*var(--pitch) + ${WAY.w}*var(--cell))`;
   // The line about recording is in the page whether it is due or not, and hidden when it is not (app/NewRun.tsx `RecordNotice`): then it takes no room.
   const notice = "[data-region=record-notice]", gone = "[style*=hidden]";
@@ -55,6 +55,7 @@ export function titleSheet(phone: boolean): string {
   ${way}>i{position:absolute;inset:0;background-size:100% 100%;image-rendering:pixelated;filter:brightness(.88) saturate(.9)}
   ${WAYS.map(([x, control], i) => `${way}[data-control=${control}]{left:calc(var(--x) + ${i}*var(--pitch))}\n  ${way}[data-control=${control}]>i{background-image:${PICTURE[x]()}}`).join("\n  ")}
   ${way}>span{position:absolute;box-sizing:border-box;left:0;bottom:${cells(phone ? 1 : 3)};width:${cells(FRONT.w)};min-height:${cells(phone ? 12 : 11)};display:flex;align-items:center;justify-content:center;background:${I.text};border:${phone ? 2 : 3}px solid ${I.key};box-shadow:inset 0 calc(-1*var(--cell)) 0 ${I.coal};padding-bottom:var(--cell);text-transform:uppercase;letter-spacing:${phone ? ".02em" : ".05em"};font-size:${phone ? "clamp(12px,8*var(--cell),20px)" : cells(6)};line-height:1}
+  ${way}:hover:not(:focus-visible){outline:none!important}
   ${way}${on}>i,${way}[data-lit]>i,${way}[data-asking]>i{filter:none!important}
   ${way}${on}>span{background:${tone(I.text, 2)}}
   ${way}[data-lit]>span{background:${I.work};color:${I.key};box-shadow:inset 0 calc(-1*var(--cell)) 0 ${I.workDeep}}
@@ -71,7 +72,7 @@ export function titleSheet(phone: boolean): string {
   ${first}:is(:active,[data-kept-press]){transform:translateY(4px);box-shadow:inset 0 -5px 0 ${I.workDeep},0 0 0 ${I.key}}
   ${first} [data-region=goes-on]{font:600 ${phone ? 13 : 18}px/1.2 var(--font-body);letter-spacing:0;text-transform:none}
   ${page}>[data-does]{position:absolute;left:var(--x);top:calc(var(--y) + ${WAY.h}*var(--cell) + ${phone ? 4 : 10}px);width:calc(var(--pitch) - ${phone ? 8 : 4}px);font-size:${phone ? 13 : 17}px;line-height:${phone ? 1.25 : 1.3}}
-  ${page}>[data-does=hard]{left:calc(var(--x) + var(--pitch));width:${phone ? "calc(100cqw - var(--x) - var(--pitch) + 24px)" : `max(${cells(WAY.w)},250px)`}}
+  ${page}>[data-does=hard]{left:calc(var(--x) + var(--pitch));width:${phone ? "calc(100cqw - var(--x) - var(--pitch) + 24px)" : `max(${cells(WAY.w + 4)},250px)`}}
   ${page}>.foot{position:absolute;${phone ? "inset:auto 0 0" : `left:max(16px,var(--x));bottom:16px;display:flex;align-items:center`}}
   ${page}>.foot>.told{${phone ? `position:absolute;left:${PHONE.edge}px;bottom:3px;width:calc(200cqw - ${2 * PHONE.edge}px)` : "display:flex;flex-direction:column;align-items:flex-start;gap:5px;max-width:394px"}}
   ${phone ? "" : `${page}>.foot>.told>*{margin-right:24px!important}`}

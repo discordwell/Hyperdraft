@@ -5,6 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { KEY, storageKey } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -13,6 +14,7 @@ import { NO_PAST, withRun } from "../../../../packages/shell/src/session/past.ts
 import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
 import { memoryStore, writePast } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { game } from "../../content/index.ts";
 import { DEALS } from "../../deals/index.ts";
 import { lostInAct3 } from "../facts.tsx";
@@ -21,6 +23,7 @@ import { INK } from "../skin.tsx";
 import { mineStyle } from "../skin/theatre.tsx";
 import { entrance } from "../skin/world.ts";
 import type { Shape } from "../shape.tsx";
+import { TitlePage, WagersPage } from "../title.tsx";
 import { nearBlack, redOrOrange, shares } from "./palette.ts";
 
 const SIZES = [[1440, 900], [1024, 768], [844, 480]] as const;
@@ -95,6 +98,22 @@ describe("the wagers' page, the first of a run on Hard", () => {
       expect(name(title)).toContain("image-rendering:pixelated");
       expect(name(wagers)).toBe(name(title));
     }
+  });
+
+  it("opens by one press on HARD over a saved run too, says there what is given up, and gives nothing up until a wager is taken", async () => {
+    const storage = memoryStore(), saved = storageKey(client.ns, KEY.save);
+    const open = () => new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
+    open().newRun("regular", { seed: 5 });
+    const store = open(), kept = storage.getItem(saved), b = boxFor({ w: 1440, h: 900 });
+    if (!b.ok) throw new Error("no box");
+    store.openDeals(true);
+    const at = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(TitlePage, { box: b.box })));
+    await at.point("data-control", "new-hard");
+    await at.click({ timeStamp: 1000 });
+    expect(store.getSnapshot().shell.screen).toBe("newRun");
+    expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(WagersPage, { box: b.box })))).toContain("A new one gives it up");
+    expect(kept).not.toBeNull();
+    expect(storage.getItem(saved)).toBe(kept);
   });
 });
 
