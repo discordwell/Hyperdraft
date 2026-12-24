@@ -1,14 +1,14 @@
 {
- "commit": "6b0de05c6fe86f4849e966601984aa1dd51a7c27",
+ "commit": "b3321a8ed2ad698e4e2a20dff46ef1433f70f40b",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-24T19:43:31Z",
+ "moved": "2026-12-24T19:58:44Z",
  "news": {
-  "said": "Hits you can see",
-  "at": "2026-12-24T19:43:31Z"
+  "said": "Dead Ringers and Cowpower",
+  "at": "2026-12-24T19:58:44Z"
  }
 }
