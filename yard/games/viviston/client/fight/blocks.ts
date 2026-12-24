@@ -15,8 +15,8 @@ export const slabIn = (v: Fight): Foe | undefined => v.foes.find((f) => f.kind =
 
 /** Its picture has a block in each cell, with as much of its left side and its underside as is seen; the lengths are pixels of a page 1728 wide on the last turn. */
 const COLS = 6, ROWS = 2, CELL = { w: 240, h: 196, left: 18, right: 4, top: 4, low: 42 } as const, MANY = COLS * ROWS;
-/** Which comes loose after which, as row and column: from its ends to the middle, where its number stands. */
-const ORDER = [[1, 0], [0, 5], [1, 5], [0, 0], [1, 4], [0, 1], [1, 1], [0, 4], [1, 2], [0, 3], [1, 3], [0, 2]] as const;
+/** Which comes loose after which, as row and column: from its ends to the middle, where its number stands. The last are of the lower row, for that is where hands hold it. */
+const ORDER = [[1, 0], [0, 5], [1, 5], [0, 0], [1, 4], [0, 1], [1, 1], [0, 4], [0, 3], [0, 2], [1, 3], [1, 2]] as const;
 /** The turns it waits before each fall, the light in it, and how large it is on the first turn for what it is on the last. */
 const WAITS = 3, GOLD = "255,214,138", FAR = 0.56, /** So much lower it hangs on the last. */ LOWERS = 58;
 /** Seconds: it moves a step nearer and stands; it draws back, and is down on her; it lies there. */
@@ -73,10 +73,10 @@ export class Blocks {
   /** Where a block was, and half as wide as it is. */
   cell(n: number, at: Spot, room: Room): Spot & { readonly r: number } { const { k } = this.lies(room), [row, col] = ORDER[Math.min(n, MANY - 1)]!; return { x: at.x + (col + 0.5 - COLS / 2) * CELL.w * k, y: at.y + (row + 0.5 - ROWS / 2) * CELL.h * k, r: 0.5 * CELL.w * k }; }
 
-  /** What is left of its lower edge, from its middle on to both sides, and how far under its middle that is at such a place: under a column of one block it is higher. */
-  edge(f: Foe, room: Room): { readonly from: number; readonly to: number; low(x: number): number } {
-    const { high, k } = this.lies(room), w = CELL.w * k, there = this.there(f), cols = there.map((cell) => cell % COLS), first = Math.min(...cols), last = Math.max(...cols);
-    return { from: (first - COLS / 2) * w, to: (last + 1 - COLS / 2) * w, low: (x) => (there.includes(COLS + Math.max(first, Math.min(last, Math.floor(x / w + COLS / 2)))) ? high : 0) };
+  /** Its lower edge, from its middle on to both sides and under it, as far as its lowest blocks go: an upper block beside them is at the height of what is said of it, and there no hand has room (asked for so, 2026-12-24). */
+  edge(f: Foe, room: Room): { readonly from: number; readonly to: number; readonly low: number } {
+    const { high, k } = this.lies(room), w = CELL.w * k, cols = this.there(f).filter((cell) => cell >= COLS).map((cell) => cell - COLS);
+    return { from: (Math.min(...cols) - COLS / 2) * w, to: (Math.max(...cols) + 1 - COLS / 2) * w, low: high };
   }
 
   /** It lets go of the sky. */
