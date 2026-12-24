@@ -4,11 +4,13 @@
 // title!" An exact wish: it stays through later changes. So wherever a card stands or is spoken of, a fixed one bears it:
 //   its name in a sentence, a tooltip or a label: core's `cardLabel`, or `faceTitle` for a face the shell draws;
 //   its name on a card: the shell's own frame, outside the part of the title that shrinks;
+//   its name in a phone's one row of Styles in play, which cuts it at its end: `CutPlus`, behind what is left of it;
 //   its picture with no name on it: `CardPicture`, the + in the corner where its title would end.
 // Nothing else reads a card's bare name or its bare picture (test/card-plus.test.tsx draws every page with a deck of
 // fixed cards and looks for one).
 
 import type { CSSProperties } from "react";
+import { useLayoutEffect } from "react";
 import type { CardFaceView } from "../../../packages/core/src/index.ts";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -45,4 +47,24 @@ export function CardPicture(props: { readonly of: SmallCard; readonly w: number;
       {props.of.fixed && <PicturePlus h={props.h} {...(props.plus === undefined ? {} : { style: props.plus })} />}
     </>
   );
+}
+
+/**
+ * The + of the Styles in play whose names a phone's row cuts short. The shell's plaque (ui/InPlay.tsx) writes the + at the
+ * end of the name, inside the part that is cut; here it comes again behind what is left. `on`: what the row shows and how
+ * wide it is, for it is measured anew when that changes.
+ */
+export function CutPlus(props: { readonly on: string }) {
+  useLayoutEffect(() => {
+    for (const plaque of document.querySelectorAll<HTMLElement>("[data-in-play]")) {
+      plaque.removeAttribute("data-cut-plus");
+      const name = plaque.querySelector<HTMLElement>(".display > span"), words = name?.firstChild, at = words?.textContent?.indexOf("+") ?? -1;
+      if (name == null || words == null || at < 0) continue;
+      const plus = document.createRange();
+      plus.setStart(words, at);
+      plus.setEnd(words, at + 1);
+      if (plus.getBoundingClientRect().right > name.getBoundingClientRect().right + 0.5) plaque.setAttribute("data-cut-plus", "");
+    }
+  }, [props.on]);
+  return <style>{'[data-cut-plus] > .display { gap: 2px !important; } [data-cut-plus] > .display::after { content: "+"; flex: none; }'}</style>;
 }

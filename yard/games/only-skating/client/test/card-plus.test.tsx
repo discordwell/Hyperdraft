@@ -28,6 +28,9 @@ const FORMS = [["desk", 1728, 934], ["phone", 844, 390]] as const;
 /** Cards that can be fixed, by their names, the longest first: "Long Rail" is no "Rail". */
 const NAMES = Object.values(game.content.cards).filter((c) => c.type !== "junk").map((c) => c.name).sort((a, b) => b.length - a.length);
 
+/** The pictures of the same. */
+const PICTURED = new Set(Object.values(game.content.cards).filter((c) => c.type !== "junk").map((c) => ART.card(c.id as never)));
+
 /** The same save with every card in it fixed, wherever one stands with its tier: her deck, the piles, an offer, a shelf. */
 function allFixed<T>(save: T): T {
   const copy = structuredClone(save);
@@ -68,8 +71,10 @@ const saidOn = (html: string): readonly string[] => [
 ];
 
 const escaped = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** A name that stands with no + behind it; a + with a number after it is what the card gives. */
-const BARE = new RegExp(`(?<![\\w'])(${NAMES.map((n) => escaped(n).replace(/ /g, `[\\s${GAP}]+`)).join("|")})(?![\\w'])(?!${GAP}*\\+(?!\\d))`, "g");
+/**
+ * A name that stands with no + behind it; a + with a number after it is what the card gives, a card a foe hands her comes as it is,
+ * and "an Ollie" is any. */
+const BARE = new RegExp(`(?<![\\w']|hands you |An )(?=(${NAMES.map((n) => escaped(n).replace(/ /g, `[\\s${GAP}]+`)).join("|")}))\\1(?![\\w'])(?!${GAP}*\\+(?!\\d))`, "g");
 
 /** The card names a page says bare, each with the words round it. */
 function bareNames(html: string): readonly string[] {
@@ -90,7 +95,7 @@ function barePictures(html: string): readonly string[] {
     const el: El = { from: m.index, to: m.index + m[0].length, parent: at, tag: m[0] };
     all.push(el);
     const key = /data-art="([^"]*)"/.exec(m[3]!)?.[1];
-    if (key?.startsWith(ART.card("" as never)) === true) pictures.push({ key, el });
+    if (key !== undefined && PICTURED.has(key)) pictures.push({ key, el });
     if (m[4] !== "/" && !["img", "br", "input", "hr"].includes(m[2]!)) at = el;
   }
   return pictures.flatMap(({ key, el }) => {
@@ -112,7 +117,9 @@ describe("a fixed card bears its + wherever it stands or is spoken of", () => {
         const html = drawn(f, form);
         seen.names += NAMES.filter((n) => html.includes(n)).length;
         seen.pictures += html.split(`data-art="${ART.card("" as never)}`).length - 1;
-        for (const x of [...bareNames(html), ...barePictures(html)]) if (!bare.has(x)) bare.set(x, f.id);
+        // One of the undercity's boards is called as a card is.
+        const names = bareNames(html).filter((x) => !(f.id === "board-encore" && x.startsWith("Encore:")));
+        for (const x of [...names, ...barePictures(html)]) if (!bare.has(x)) bare.set(x, f.id);
       }
       expect([...bare].map(([x, id]) => `${id}: ${x}`)).toEqual([]);
     });
