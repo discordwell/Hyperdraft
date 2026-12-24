@@ -19,12 +19,16 @@ import type { KeyValueStore } from "../../../../packages/shell/src/session/save.
 import { memoryStore, writeLast } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
+import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { game } from "../../content/index.ts";
 import { DEALS } from "../../deals/index.ts";
 import { TERMS } from "../deals.tsx";
 import { lostAtGate } from "../facts.tsx";
 import { ON_HARD } from "../hard.ts";
 import client from "../index.tsx";
+import { SPARE } from "../letters.ts";
+import { HIM, phoneTitleLayout } from "../phone/pages.tsx";
+import { wrap } from "../phone/rect.tsx";
 import type { Shape } from "../shape.tsx";
 import { Ways } from "../title-ways.tsx";
 
@@ -106,6 +110,23 @@ describe("the title's ways to begin", () => {
     };
     const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Asked)));
     expect(words(html).split("Press again to give it up")).toHaveLength(2);
+  });
+});
+
+// As asked, 2026-12-24: what Hard does ran on under TUTORIAL and read as said of that, and his mouth was covered.
+describe("the ways on a phone", () => {
+  const sizes = [[712, 331], [712, 353], [750, 340], [844, 340], [844, 390], [932, 430]] as const;
+  it.each(sizes)("at %i by %i keep each line in its own width, Hard's in three at the most, and stand clear of his mouth", (w, h) => {
+    const aside = Math.max(0, Math.min(HIM.aside * h, w / 2 - HIM.hand * h)), mouth = { x: w / 2 + aside + HIM.mouth * h, y: HIM.foot * h };
+    for (const saved of [false, true])
+      for (const ran of [false, true]) {
+        const { parts } = phoneTitleLayout({ w, h }, { keys: [], ran, title: client.words.title, hook: client.words.hook ?? "", saved, notice: ran || saved ? null : RECORD_NOTICE });
+        const at = (name: string) => parts.find((p) => p.name === name)!.r;
+        for (const [way, line] of [["REGULAR", "how far back UNDO goes"], ["HARD", "what Hard does"]] as const) expect([at(line).x, at(line).w]).toEqual([at(way).x, at(way).w]);
+        expect(wrap(ON_HARD, 12, at("HARD").w * SPARE).lines).toBeLessThanOrEqual(3);
+        expect(wrap(REGULAR_UNDO, 12, at("REGULAR").w).lines).toBeLessThanOrEqual(3);
+        for (const way of ["REGULAR", "HARD", "TUTORIAL"]) expect(at(way).x + at(way).w <= mouth.x || at(way).y >= mouth.y, `${way}${saved ? ", a run that waits" : ""}`).toBe(true);
+      }
   });
 });
 

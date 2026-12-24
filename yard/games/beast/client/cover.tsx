@@ -48,7 +48,7 @@ import { DEEP_CELLS } from "./skin/brush.ts";
 import { Broadcast } from "./skin/site.tsx";
 import { Breathes } from "./title-breath.tsx";
 import { Ways } from "./title-ways.tsx";
-import { TITLE_LINES, TITLE_TOP, phoneTitleLayout, titleKeyW } from "./phone/pages.tsx";
+import { HIM, TITLE_LINES, TITLE_TOP, phoneTitleLayout, titleKeyW } from "./phone/pages.tsx";
 import { FOOT, SIDE, TAP } from "./phone/rect.tsx";
 
 /**
@@ -89,10 +89,13 @@ const across = (words: string): number => widthOf(words, 1, "loud") * SPARE;
  */
 const ASIDE = { needs: 0.8, most: 0.15 } as const;
 export const asideAt = (w: number, h: number): number => Math.max(0, Math.min(ASIDE.most * h, ASIDE.needs * h - w / 2));
-/** The same as the left edge of the picture, which goes as far past the window as its middle lies left, twice; in CSS, for its bends (`columnW`). */
-const aside = (h: number): string => `calc(-2 * clamp(0px, ${Math.round(ASIDE.needs * h)}px - 50%, ${Math.round(ASIDE.most * h)}px))`;
-/** The ways to begin over the page's foot on the desk, with room under them for what Hard does, and the room over them for his arrow. */
-const WAYS_FOOT = 96;
+/** The same as the left edge of the picture, which goes as far past the window as its middle lies left, twice; in CSS, for its bends (`columnW`). On a phone he lies right of the middle, off the ways to begin (phone/pages.tsx `HIM`). */
+const aside = (h: number, phone: boolean): CSSProperties =>
+  phone
+    ? { right: `calc(-2 * clamp(0px, 50% - ${Math.round(HIM.hand * h)}px, ${Math.round(HIM.aside * h)}px))` }
+    : { left: `calc(-2 * clamp(0px, ${Math.round(ASIDE.needs * h)}px - 50%, ${Math.round(ASIDE.most * h)}px))` };
+/** The ways to begin over the page's foot on the desk, with room under them for what Hard does and that runs are recorded, and the room over them for his arrow. */
+const WAYS_FOOT = 108;
 const OVER_WAYS = 58;
 /** The hall's near end, where no lamp reaches: his words stand in it. On a phone they fill the page's left half. */
 const dusk = (phone: boolean): CSSProperties => ({ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(ellipse ${phone ? "84% 150%" : "66% 96%"} at 0% 100%, #030a14f7 0%, #030a14e8 48%, #030a148c 74%, #030a1400 100%)` });
@@ -117,7 +120,7 @@ function Contracts(props: ViewProps<Shape> & { readonly left: number; readonly w
   const says = <p style={small}>Sign with a sponsor below, or start without one.</p>;
   if (phone)
     return (
-      <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, padding: SIDE, boxSizing: "border-box", gap: 8, justifyContent: "space-between", background: VEIL, color: LETTERS }}>
+      <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, padding: SIDE, boxSizing: "border-box", gap: 8, justifyContent: "space-between", color: LETTERS }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, minHeight: TAP }}>{back}</div>
         {says}
         <DealOffer send={props.send} style={{ alignSelf: "stretch", flex: "0 1 196px", minHeight: 0 }} />
@@ -200,8 +203,8 @@ export function Cover(props: ViewProps<Shape>) {
   // A desk's name goes over as many lines as it has long words, each whole on the wall left of his raised hand.
   const longest = Math.max(...words.title.split(" ").map(across));
   const aroundHim = W / 2 - H * 0.13 - asideAt(W, H) / 2 - edge;
-  // A low window's gives some of its size to what stands under it.
-  const titleSize = phone?.titlePx ?? Math.floor(Math.min(H * 0.24 - 76, aroundHim / longest));
+  // A low window's gives some of its size to what stands under it, a narrow one's leaves the sign over his door free.
+  const titleSize = phone?.titlePx ?? Math.floor(Math.min(H * 0.24 - 76, (aroundHim - H * 0.02) / longest));
   // The gate's heading on its one line keeps left of his raised hand as the name does.
   const gateSize = desk ? `min(var(--fs-title), ${Math.floor(aroundHim / across(GATE_WORDS.title(atGate ?? "queue")))}px)` : 22;
   const gatePaper: CSSProperties = desk ? { position: "absolute", left: edge, bottom: foot, gap: 14, color: LETTERS } : { position: "absolute", left: SIDE, bottom: FOOT, maxHeight: H - 2 * FOOT, overflowY: "auto", gap: 6, padding: "12px 16px", boxSizing: "border-box", color: LETTERS };
@@ -210,7 +213,7 @@ export function Cover(props: ViewProps<Shape>) {
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
         {/* What the 3D title draws, as a picture, until it does, where it can't, and in the page before the script. As one
             saw it (2026-12-23): a drawing of him, another of him in another hall, and then the one that moves. */}
-        <div style={{ position: "absolute", inset: 0, left: aside(H) }}>
+        <div style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, ...aside(H, !desk) }}>
           <Art artKey={ART.title} w={W} h={H} fit="cover" />
           <Breathes w={W} h={H} moves={moves} />
           {/* Regression (the facts pass, T7 r10, 2026-12-14): on a page whose clock is held (the frames and facts passes
@@ -231,10 +234,10 @@ export function Cover(props: ViewProps<Shape>) {
               <h1 className="display" style={{ ...NAME, fontSize: titleSize, ...(desk ? { textWrap: "balance" } : { whiteSpace: "nowrap" }) }}>
                 {words.title}
               </h1>
-              <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, ...(desk ? { ...CHALKED, fontSize: Math.min(CHALKED.fontSize, Math.round(titleSize * 0.6)) } : { fontSize: TITLE_LINES.line, lineHeight: 1.1 }) }}>
+              <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, ...(desk ? { ...CHALKED, fontSize: Math.min(CHALKED.fontSize, Math.round(titleSize * 0.6)) } : { fontSize: phone!.linePx, lineHeight: 1.1 }) }}>
                 {COVER_LINE}
               </p>
-              {words.hook !== null && (
+              {words.hook !== null && phone?.hooked !== false && (
                 <p data-words="story" style={{ margin: 0, fontSize: desk ? "var(--fs-lg)" : TITLE_LINES.hook, lineHeight: 1.3, maxWidth: desk ? "32em" : undefined, textWrap: "balance" }}>
                   {words.hook}
                 </p>
@@ -250,7 +253,7 @@ export function Cover(props: ViewProps<Shape>) {
               {save.kind === "stale" && <SaveRefused save={save} />}
             </div>
             <div style={desk ? undefined : { width: `min(${phone!.most}px, ${phone!.rowW}px)` }}>
-              <Ways starts={starts} />
+              <Ways starts={starts} {...(phone === null ? {} : { joke: phone.joke })} />
             </div>
           </div>
           <RecordNotice style={{ ...LEFT, position: "absolute", left: edge, right: edge, bottom: desk ? 14 : FOOT, fontSize: desk ? "var(--fs-sm)" : TITLE_LINES.small, lineHeight: 1.25, textWrap: "wrap" }} />

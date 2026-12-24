@@ -26,7 +26,7 @@ import { ON_HARD, hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
 import { storySince } from "./seam.ts";
-import { runSaid } from "./ran.tsx";
+import { goesOn, runSaid } from "./ran.tsx";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
@@ -174,6 +174,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   cover: { scene: UprightCover },
   // How far a run got and what beat him, as the browser remembers it (ran.tsx).
   runSaid,
+  goesOn,
   turn,
 };
 

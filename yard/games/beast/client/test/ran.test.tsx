@@ -20,7 +20,7 @@ import { game } from "../../content/index.ts";
 import { DARE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { LOST_DARE, runSaid } from "../ran.tsx";
+import { LOST_DARE, goesOn, runSaid } from "../ran.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { WON_WORDS, endingPagesOf } from "../views.tsx";
 import { script } from "./scripted.ts";
@@ -87,6 +87,14 @@ describe("a lost run", () => {
     const foe = o.screen.view === "encounter" ? o.screen.enemies[0]! : null;
     expect(runSaid(o, end([{ e: "mech", by: DARE, ev: "forfeit", n: 4 }, { block: "enemyAct", label: foe!.name, children: [hurt] }])).by).toEqual({ name: foe!.name, foe: foe!.enemy });
   });
+});
+
+// As asked, 2026-12-24, in these words.
+it("says under CONTINUE at which stop of how many he stands, and his health of how much", () => {
+  const o = engine.observe(engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh)), map = o.run.map!;
+  const rows = Math.max(...map.stops.map((s) => s.row)) + 1;
+  const at = (row: number | null) => goesOn({ ...o, run: { ...o.run, act: 1, hp: 58, maxHp: 70, map: { ...map, at: row === null ? null : map.stops.find((s) => s.row === row)!.id } } });
+  expect([at(3), at(null)]).toEqual([`Act 1, stop 4 of ${rows}. 58 of 70 health.`, "Act 1. 58 of 70 health."]);
 });
 
 describe("the ending's last page", () => {

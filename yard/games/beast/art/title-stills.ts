@@ -11,8 +11,8 @@ import { parseArgs } from "node:util";
 import { launch } from "../../../packages/shell/gfx/browser.ts";
 
 const SKIN = join(import.meta.dirname, "../client/skin");
-/** Half as large again as a card's picture: CONTINUE's, the widest, on a screen of two points to a px has nearly one for each. */
-const SCALE = 1.5, QUALITY = 0.82;
+/** A quarter as large again as a card's picture: a desk's widest on a screen of two points to a px has one for each. As fine as `MOST` bytes let each be, for all four stand on the first page. */
+const SCALE = 1.25, MOST = 25_000;
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { at: { type: "string", default: "http://localhost:5173" } } });
 const browser = await launch();
@@ -23,7 +23,7 @@ try {
   const names = positionals.length > 0 ? positionals : await page.evaluate(async (f) => [...((await import(f)) as { TITLE_STILLS: readonly string[] }).TITLE_STILLS], file);
   mkdirSync(join(SKIN, "title"), { recursive: true });
   for (const name of names) {
-    const url = await page.evaluate(async ({ file, name, scale, quality }) => ((await import(file)) as { titleStill(name: string, scale: number, quality: number): string }).titleStill(name, scale, quality), { file, name, scale: SCALE, quality: QUALITY });
+    const url = await page.evaluate(async ({ file, name, scale, most }) => ((await import(file)) as { titleStill(name: string, scale: number, most: number): string }).titleStill(name, scale, most), { file, name, scale: SCALE, most: MOST });
     const jpeg = Buffer.from(url.split(",")[1]!, "base64");
     writeFileSync(join(SKIN, "title", `${name}.jpg`), jpeg);
     console.log(`${name}.jpg: ${480 * SCALE} by ${240 * SCALE}, ${Math.round(jpeg.length / 1000)} KB`);

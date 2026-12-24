@@ -23,6 +23,13 @@ export const runSaid: NonNullable<GameClient<Shape>["runSaid"]> = (o, end) => {
   return { where: howFar(o, { one: "room", many: "rooms" }), by: by !== null && by.foe === null && forfeited(log) ? { name: LOST_DARE, foe: null } : by };
 };
 
+/** Where a run that waits stands, under the title's CONTINUE (as asked, 2026-12-24: "Act 1, stop 4 of 15. 58 of 70 health."). */
+export const goesOn: NonNullable<GameClient<Shape>["goesOn"]> = ({ run: { act, map, hp, maxHp } }) => {
+  const row = map?.stops.find((s) => s.id === map.at)?.row;
+  const stop = map === undefined || row === undefined ? "" : `, stop ${row + 1} of ${Math.max(...map.stops.map((s) => s.row)) + 1}`;
+  return `Act ${act}${stop}. ${hp} of ${maxHp} health.`;
+};
+
 /**
  * What beat him and what it did to his wins in a row, on a card at the top left of a lost ending's picture; nothing where
  * neither has anything to say. `aside`: on a phone, at the right, in the column his block takes on the next page.

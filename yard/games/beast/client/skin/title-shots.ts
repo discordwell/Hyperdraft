@@ -75,8 +75,8 @@ const ROWS = {
 export type TitleStill = keyof typeof ROWS;
 export const TITLE_STILLS = Object.keys(ROWS) as readonly TitleStill[];
 
-/** One of them as a JPEG's address, `scale` times a card's picture on each side. */
-export function titleStill(name: TitleStill, scale: number, quality: number): string {
+/** One of them as a JPEG's address, `scale` times a card's picture on each side, as fine as `most` bytes let it be. */
+export function titleStill(name: TitleStill, scale: number, most: number): string {
   const [w, h] = [WIDE * scale, HIGH * scale];
   const renderer = new THREE.WebGLRenderer({ alpha: true });
   renderer.setClearColor(0x000000, 0);
@@ -101,5 +101,8 @@ export function titleStill(name: TitleStill, scale: number, quality: number): st
     return pen as unknown as Pen;
   };
   const on: Sheets = { pen: sheet(scale), edge: sheet(scale), them: sheet(1), alone: sheet(1) };
-  return (drawn(on, { name, shot, face, pixels }) as HTMLCanvasElement).toDataURL("image/jpeg", quality);
+  const picture = drawn(on, { name, shot, face, pixels }) as HTMLCanvasElement;
+  let url = "";
+  for (let quality = 0.9; quality >= 0.5; quality -= 0.04) if ((url = picture.toDataURL("image/jpeg", quality)).length * 0.75 <= most) break;
+  return url;
 }

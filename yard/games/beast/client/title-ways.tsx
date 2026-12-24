@@ -48,14 +48,15 @@ function pressLit(e: KeyboardEvent): void {
   lit.click();
 }
 
-export function Ways({ starts }: { readonly starts: Starts }) {
+/** `joke`: whether the words by his arrow find room over the ways, or the arrow alone does (a low phone). */
+export function Ways({ starts, joke = "whole" }: { readonly starts: Starts; readonly joke?: "whole" | "arrow" }) {
   const { onward, regular, hard, tutorial } = starts;
   useEffect(() => {
     addEventListener("keydown", pressLit);
     return () => removeEventListener("keydown", pressLit);
   }, []);
   return (
-    <div className="beast-ways" data-region="ways">
+    <div className="beast-ways" data-region="ways" data-joke={joke}>
       {[onward, regular, hard, tutorial].map((way) =>
         way === null ? null : (
           <div key={way.id} data-of={way.id}>
