@@ -16,7 +16,7 @@ import type { Mark } from "../../src/shared/timeline/cue.ts";
 import { layoutReplay } from "../../src/shared/timeline/timeline.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { drunkChip } from "../../src/encounter/PlayerPlate.tsx";
-import { assets, enc, frameAt, render, tagsWith } from "./helpers.ts";
+import { assets, enc, frameAt, phoneFrame, render, tagsWith } from "./helpers.ts";
 
 const NIGHT = "drunk-the-night-after";
 
@@ -130,6 +130,17 @@ describe("drinking on the encounter screen", () => {
     expect(tagsWith(markup, { "data-dead-symbol": "lens" })).toHaveLength(1);
     expect(tagsWith(markup, { "data-dead-symbol": "book" })).toHaveLength(1);
     expect(text(markup)).not.toMatch(/THIS MISSES|DRUNK THIS/);
+  });
+
+  // Regression (a look at a phone, 2026-12-24): the badge said "Jab misses this turn", and the phone's small cards wore no mark of it.
+  it("marks the same two on a phone's small cards", async () => {
+    await assets();
+    const markup = render(at(NIGHT, 4), phoneFrame());
+    const misses = tagsWith(markup, { class: "enc-hand-card enc-phone-tab" }).filter((t) => t.includes("it misses"));
+    expect(misses).toHaveLength(1);
+    expect(misses[0]).toContain("Needle Beer");
+    expect(tagsWith(markup, { "data-misses-stamp": "true" })).toHaveLength(1);
+    expect(tagsWith(markup, { "data-dead-symbols": "lens book" })).toHaveLength(1);
   });
 
   it("marks Iron Liver's paid miss apart from a miss, and Open Tab's dead card with the wild it spends as", async () => {

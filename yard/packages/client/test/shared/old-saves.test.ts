@@ -20,7 +20,7 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { GameState } from "@yard/core";
+import type { CardUid, GameState } from "@yard/core";
 import { contentHash } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { SKILLS, greedyPolicy, makeBot, parseFlags, publicModel, rand, splitFlags } from "@yard/sim";
@@ -293,4 +293,75 @@ describe("the way back of a run that goes on on a new build", () => {
       expect(again.undo()).not.toBe(false);
       expect(again.obs()).toEqual(before);
     });
+});
+
+// For part of 2026-12-24 the last card played before a case closed came along to the next case, for nothing until it was
+// used; then the rule went out again. Both saves are of one run on Regular, recorded on that build: at the board with a Sweet
+// Talk on its way to the next case, and one card into that case with it in the hand for nothing.
+describe("a run saved while the last card played came along", () => {
+  const came = 7 as CardUid;
+  const pilesOf = (s: GameState) => {
+    if (s.screen.screen !== "encounter") throw new Error("no case");
+    return s.screen.enc.piles;
+  };
+  const cardsOf = (s: GameState): CardUid[] => {
+    const { window, unseen, hand, discard, exhausted, habits } = pilesOf(s);
+    return [...window, ...unseen, ...hand.map((h) => h.uid), ...discard, ...exhausted, ...habits].sort((a, b) => a - b);
+  };
+  const deckOf = (s: GameState): CardUid[] => (Object.keys(s.run.deck).map(Number) as CardUid[]).sort((a, b) => a - b);
+  const fightOf = (s: Session) => {
+    const v = s.obs().screen;
+    if (v.view !== "encounter") throw new Error("no case");
+    return v;
+  };
+  const plain = (s: Session): void => {
+    const { run, screen } = stateOf(s);
+    expect("along" in run || (screen.screen === "encounter" && ("along" in screen.enc || "lastPlayed" in screen.enc))).toBe(false);
+  };
+  const goOut = (s: Session): void => expect(s.act(s.obs().legal.find((l) => l.action.t === "follow")!.key).ok).toBe(true);
+
+  it("goes on between two cases: the card is in the deck, the next case deals the draw alone, and UNDO goes back over its start and to the run's own", () => {
+    const old = JSON.parse(at("along.board")) as { state: GameState & { run: { along?: number } } };
+    expect(old.state.run.along).toBe(came);
+    const { session } = loaded("along.board");
+    plain(session);
+    expect(deckOf(stateOf(session))).toEqual(deckOf(old.state));
+    const board = session.obs();
+    goOut(session);
+    expect(fightOf(session).hand).toHaveLength(5);
+    expect(pilesOf(stateOf(session)).hand.filter((h) => h.free === true)).toEqual([]);
+    expect(cardsOf(stateOf(session))).toEqual(deckOf(old.state));
+    expect(session.undo()).not.toBe(false);
+    expect(session.obs()).toEqual(board);
+    // The rule moved nothing before the first case closed, so the way back is whole.
+    let back = 0;
+    while (session.undo() !== false) back++;
+    expect(back).toBeGreaterThan(3);
+    expect(session.obs().screen.view).toBe("encounter");
+    expect(stateOf(session).run.closed).toEqual([]);
+  });
+
+  it("goes on inside a case: the card lies in the hand for what it costs, goes with the hand, and UNDO goes back to where the run was opened", () => {
+    const old = JSON.parse(at("along.fight")) as { state: GameState };
+    expect(pilesOf(old.state).hand.find((h) => h.uid === came)?.free).toBe(true);
+    const { session, storage } = loaded("along.fight");
+    plain(session);
+    expect(cardsOf(stateOf(session))).toEqual(deckOf(old.state));
+    expect(fightOf(session).hand.find((c) => c.uid === came)?.cost).toBe(1);
+    const opened = session.obs();
+    const energy = (): number => fightOf(session).energy;
+    const before = energy();
+    expect(session.act(session.obs().legal.find((l) => l.action.t === "play" && l.action.card === came)!.key).ok).toBe(true);
+    expect(energy()).toBe(before - 1);
+    expect(session.undo()).not.toBe(false);
+    expect(session.obs()).toEqual(opened);
+    expect(session.act(session.obs().legal.find((l) => l.action.t === "endTurn")!.key).ok).toBe(true);
+    expect(cardsOf(stateOf(session))).toEqual(deckOf(old.state));
+    expect(fightOf(session).hand).toHaveLength(5);
+    expect(session.undo()).not.toBe(false);
+    expect(session.obs()).toEqual(opened);
+    // What it writes now is this build's, and opens again as it stands.
+    const again = readSave(storage, noir);
+    expect(again.kind === "ok" && again.envelope.state).toEqual(stateOf(session));
+  });
 });

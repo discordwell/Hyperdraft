@@ -10,7 +10,8 @@ import { DRAWINGS } from "../app/parts.ts";
 import { usePicturesWait } from "../app/people-first.ts";
 import { HEADS, PERSON_FACE_FIGURE, PERSON_HEADS, faceFigure } from "../assets/heads.ts";
 import { artManifest, castsFigures, catalogRow, isReal, resolveAsset, undrawn } from "../assets/resolve.ts";
-import { artIdOf, hasOwnFace } from "../assets/catalog.ts";
+import type { KnownEnemy } from "../app/store.ts";
+import { artIdOf, firstOf, hasOwnFace } from "../assets/catalog.ts";
 import { FACE_SIDE } from "../assets/carried.ts";
 import { faceCopyOf, pictureIn } from "../assets/small-copy.ts";
 import { Art } from "./Art.tsx";
@@ -66,6 +67,15 @@ export function EnemyFace(props: { readonly enemy: string; readonly act: number;
 export function hasKindFace(enemy: string): boolean {
   if (catalogRow(`bust/${enemy}`) === null) return false;
   return resolveAsset(`bust/${enemy}`, 1)?.status === "real";
+}
+
+/**
+ * The figure whose face stands on a foe's plate instead of his kind's (art top-up 3: a cast with no portrait, "a yard man",
+ * shows the face of the figure it is drawn as), or null. The second man of a trade shows his where the first shows one.
+ */
+export function plateFigure(known: Pick<KnownEnemy, "enemy" | "figure"> | undefined): string | null {
+  const figure = known?.figure ?? null;
+  return figure === null || (firstOf(figure) !== null && !hasKindFace(known!.enemy)) ? null : figure;
 }
 
 /**

@@ -213,15 +213,15 @@ describe("the foes' words on the train", () => {
     expect(ctx.s.drag).toBe(0);
   });
 
-  it("the Devil's reach pulls off the carriage that dealt the most last run, the front one of those tied, its card to the discard pile", () => {
+  it("the Devil's reach pulls off the carriage that hits hardest, the front one of those tied and with none that hits, its card to the discard pile", () => {
     const f = fakeFight([{ key: "devil", hp: 170, at: "alongside", role: "devil" }]);
     const ctx = ctxOn(f);
     couple(ctx, f, [1, 2, 3]);
-    ctx.s.lastRun = { "1": 6, "2": 12, "3": 12 };
+    f.hits = { "1": 6, "2": 12, "3": 12 };
     enemyOpApply(ctx, "pull", 0, 100);
     expect(ctx.s.cars["2"]).toBeUndefined();
     expect(f.discard).toEqual([2]);
-    ctx.s.lastRun = {};
+    f.hits = {};
     enemyOpApply(ctx, "pull", 0, 100);
     expect(ctx.s.cars["1"]).toBeUndefined();
   });
@@ -237,7 +237,7 @@ describe("the foes' words on the train", () => {
     ]);
     const ctx = ctxOn(f, { flatcars: 3 });
     couple(ctx, f, [1, 2]);
-    ctx.s.lastRun = { "1": 9 };
+    f.hits = { "1": 9 };
     f.log = [];
     enemyOpApply(ctx, "drag", 2, 100);
     enemyOpApply(ctx, "board:rear", 0, 101);
@@ -267,20 +267,20 @@ describe("the foes' words on the train", () => {
     expect(told(hang).filter(([ev]) => ev === "drop")).toEqual([["drop", 1, null]]);
   });
 
-  it("sets a carriage alight for one turn's end: the front one, or the one that hit hardest last pass; one alight already keeps its count", () => {
+  it("sets a carriage alight for one turn's end: the front one, or the one that hits hardest; one alight already keeps its count", () => {
     const f = fakeFight([{ key: "heeler", hp: 18, at: "alongside" }]);
     const ctx = ctxOn(f);
     couple(ctx, f, [1, 2, 3]);
-    ctx.s.lastRun = { "2": 4, "3": 9 };
+    f.hits = { "2": 4, "3": 9 };
     enemyOpApply(ctx, "light:front", 0, 100);
     enemyOpApply(ctx, "light:hardest", 0, 100);
     expect(ctx.s.alight).toEqual({ "1": 1, "3": 1 });
     ctx.s.alight = { "1": 2 };
-    ctx.s.lastRun = {};
+    f.hits = {};
     enemyOpApply(ctx, "light:hardest", 0, 100);
     expect(ctx.s.alight).toEqual({ "1": 2 });
     expect(enemyOpText("light:front", 0)).toBe("sets your front carriage alight");
-    expect(enemyOpText("light:hardest", 0)).toBe("sets the carriage that just hit hardest alight");
+    expect(enemyOpText("light:hardest", 0)).toBe("sets the carriage that hits hardest alight");
   });
 
   it("the carriage that gained the most Block in the last pass: the back one of those tied, and the back one where none did or no pass is known", () => {

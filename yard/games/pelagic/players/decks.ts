@@ -62,6 +62,12 @@ const TWELVE = {
   "few-old": "goatfish coelacanth coelacanth pilotfish cloak-anemone deep-mantis-shrimp grab punch cannonball numb little-fry jet-away feel-around nine-brains",
 } as const;
 
+/** What a stranger had made in Act 3 of a first run on Hard (2026-12-24): one follower, a practised Mirrorbelly, decided five of its last seven fights. */
+const NEWCOMER: Deck = {
+  cards: words("grouper goatfish wreckfish wreckfish silt nip squat-lobster strawberry-squid vampire-squid+ elephant-seal coelacanth king-tide ocean-sunfish tongue-louse mirrorbelly+ whale-ribs black-water the-feast"),
+  keepsakes: words("egg_case barnacles silkys_tooth ships_bell torn_ring"), act: 3,
+};
+
 const starterWith = (more: readonly string[]): Deck => ({ cards: [...STARTER_CARDS, ...more], keepsakes: [], act: 1 });
 
 /** What the bold player held in whole runs on Hard (made from the runs' logs): six decks from the middle of each act, `mid-1.1` to `mid-3.6`, and six as its boss's fight opens, `end-1.1` to `end-3.6`.
@@ -77,6 +83,7 @@ const OF_RUNS: Readonly<Record<string, Deck>> = Object.fromEntries(
 export const DECKS: Readonly<Record<string, Deck>> = {
   starter: starterWith([]),
   ...Object.fromEntries(Object.entries(TWELVE).map(([name, cards]) => [name, { cards: words(cards), keepsakes: [], act: 3 }])),
+  newcomer: NEWCOMER,
   ...OF_RUNS,
   ...Object.fromEntries(Object.entries(COMMONS).flatMap(([build, six]) => [3, 6].map((n) => [`${build}-${n}`, starterWith(words(six).slice(0, n))]))),
   ...Object.fromEntries(Object.entries(DRAFTED).flatMap(([build, d]) => [

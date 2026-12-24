@@ -116,7 +116,9 @@ export function wordsOf(s: MapStopView, map: MapView, road: RoadView, act: numbe
   if (does === "event") return { title: s.name ?? map.kinds[s.kind]!, lines: s.says.split("\n") };
   if (does === "either") return { title: map.kinds[s.kind]!, lines: [`Rest, or ${upgradeWord(game.content.economy.studyUpgrades)}.`] };
   if (does === "fence") return { title: map.kinds[s.kind]!, lines: ["Sells five cards and three relics, and takes a card out of your deck."] };
-  return { title: foes === undefined ? map.kinds[s.kind]! : `${map.kinds[s.kind]}: ${foes}`, lines: s.says.split("; ").map(sentence) };
+  // A fight the lantern has not shown says what would show it: a beginner sailed to hard fights with no word of who waits (2026-12-24).
+  const dark = foes === undefined && s.been === undefined && does === "fight" && s.kind !== "ambush";
+  return { title: foes === undefined ? map.kinds[s.kind]! : `${map.kinds[s.kind]}: ${foes}`, lines: [...s.says.split("; ").map(sentence), ...(dark ? ["A lit lantern shows who waits."] : [])] };
 }
 
 /** The picture under an act's stops: the coast it is made for, and the same one drawn. */

@@ -59,7 +59,7 @@ type Waiting = {
  * What waits: a line; a floor that must make room; the end of an event, where the dead sink; as her turn starts, the cards
  * set aside whose wait is over; as it ends, those that stay no longer.
  */
-type Item = Waiting | "room" | "dead" | "aside" | "until";
+type Item = Waiting | { readonly /** The newcomer, where it is a fry that came as a 1/1. */ room: number | null } | "dead" | "aside" | "until";
 /**
  * `steps`: how much has happened since she or the game last started something. `gives`: whose place the card she played was
  * given, by its `bearerId`, for as long as it still stands and that play goes on.
@@ -245,11 +245,11 @@ export function happen(es: EncSim, s: FallState, ev: Ev, x: Told = {}): void {
   if (ev.what === "ends") q.items.push("until");
 }
 
-/** The floor makes room once those who heard the last joining have answered (rules 4): `place` is whose the newcomer was given. That one is known by its card, for it may leave and join again before it goes. */
-export function makeRoom(s: FallState, place?: number): void {
+/** The floor makes room once those who heard the last joining have answered (rules 4): `place` is whose the newcomer was given. That one is known by its card, for it may leave and join again before it goes. `plain`: the newcomer, where it is a fry that came as a 1/1. */
+export function makeRoom(s: FallState, place?: number, plain?: number): void {
   const [q, f] = [queueOf(s), place === undefined ? null : byId(s, place)];
   if (f !== null) q.gives = bearerId(s, f);
-  q.items.push("room");
+  q.items.push({ room: plain ?? null });
 }
 
 /** Something happens and is answered before anything goes on: "when it strikes" comes before the strike lands. */
@@ -270,7 +270,7 @@ export function oneThing(es: EncSim, s: FallState, run: () => void): void {
         if (item === "dead") sinkTheDead(es, s);
         else if (item === "aside") playAside(es, s);
         else if (item === "until") stayNoLonger(es, s);
-        else if (item === "room") sinkForRoom(es, s, q);
+        else if ("room" in item) sinkForRoom(es, s, q, item.room);
         else if (!tooLong(q)) begin(es, s, item);
         else if (s.flags[ENOUGH] === undefined) {
           s.flags[ENOUGH] = 1;
@@ -409,8 +409,8 @@ const NO_ONE: Cause = { by: "rule", key: "toughness" };
 const hurtBy = new WeakMap<object, Cause>();
 export const hurtFrom = (x: Body, cause: Cause): void => void hurtBy.set(x, cause);
 
-function sinkForRoom(es: EncSim, s: FallState, q: Queue): void {
-  const f = whoMakesRoom(es, s, q.gives);
+function sinkForRoom(es: EncSim, s: FallState, q: Queue, plain: number | null): void {
+  const f = whoMakesRoom(es, s, q.gives, plain);
   if (f === null) return;
   if (bearerId(s, f) === q.gives) q.gives = null;
   const cause: Cause = { by: "rule", key: "room" };

@@ -227,7 +227,7 @@ export class Aim {
       if (this.kept !== null) this.lit.get(this.kept)?.finish();
     } else {
       this.vain = at;
-      this.lights(el, at);
+      this.lights(el, at, true);
     }
     return goes;
   }
@@ -261,11 +261,15 @@ export class Aim {
   /** The controls still coming to their light. */
   private readonly lit = new Map<Element, Animation>();
 
-  /** What takes no press yet looks so: it comes to its full light as it begins to; where nothing moves, at once. */
-  private lights(root: Element, by: number): void {
+  /**
+   * What takes no press yet looks so: it comes to its full light as it begins to; where nothing moves, at once. A thing
+   * offered that is turned over before him looks so only once it was pressed too early (`pressed`). Regression (a stranger
+   * on a phone, 2026-12-24): the card that came up where his thumb had been stood dark for two seconds, "not for you".
+   */
+  private lights(root: Element, by: number, pressed = false): void {
     if (pageHeld()) return;
     for (const el of [root, ...root.querySelectorAll(CONTROLS)]) {
-      if (!el.matches(`button:enabled:is(${CONTROLS})`) || (el.closest(FIGHT) !== null && !(endsTurn(el) && this.under(el.getBoundingClientRect(), null)))) continue;
+      if (!el.matches(`button:enabled:is(${CONTROLS})`) || (el.closest(FIGHT) !== null && !(endsTurn(el) && this.under(el.getBoundingClientRect(), null))) || (!pressed && el.querySelector(TURNS) !== null)) continue;
       const ms = Math.max(this.wait(el, by), forGood(el) ? STAND_MS : 0);
       const was = this.lit.get(el);
       if (was !== undefined) was.currentTime = 0;
@@ -284,8 +288,15 @@ export class Aim {
       const ms = this.wait(el, at);
       if (light.playState === "paused") light.play();
       if (ms === 0) light.finish();
-      else light.updatePlaybackRate((Number(light.effect!.getTiming().duration) - Number(light.currentTime ?? 0)) / ms);
+      else light.updatePlaybackRate(this.toGo(light) / ms);
     }
+  }
+
+  /** How much of a light is still to come, in its own ms. One at its end begins again: it has longer to wait than it thought. */
+  private toGo(light: Animation): number {
+    const whole = Number(light.effect!.getTiming().duration);
+    if (Number(light.currentTime ?? 0) >= whole) light.currentTime = 0;
+    return whole - Number(light.currentTime ?? 0);
   }
 
   /** `el` comes into the page now, or out from under what covered it: at no time yet, and then at the time it is drawn. */
