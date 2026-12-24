@@ -126,9 +126,8 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
         filter: later && !takes ? "grayscale(0.9)" : undefined,
         // It grows away from his own signs. Regression (on a phone at Mrs. Abernathy's, 2026-12-24): grown both ways it lay
         // over the edge of the number it stops.
-        transformOrigin: "0 50%",
         transform: meets ? "scale(1.25)" : undefined,
-        transformOrigin: "50% 100%",
+        transformOrigin: "0 100%",
         zIndex: meets ? 1 : undefined,
       }}
     >
