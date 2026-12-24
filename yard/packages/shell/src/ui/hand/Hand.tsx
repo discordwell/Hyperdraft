@@ -124,6 +124,8 @@ const KEY_UP = 16;
 const MORE_W = 44;
 /** What a row that scrolls leaves over its cards for one that stands out of it, with its ring. Regression (phone pictures of twelve cards, 2026-12-23): it was half the way such a card goes, and cut its top off. */
 const SCROLL_PAD = LIFT + 6;
+/** And under them, for what a face draws over its lower edge. Regression (a look at a phone, 2026-12-24): the row cut the cards' lowest line. */
+const SCROLL_FOOT = 4;
 const BARE: CSSProperties = { position: "absolute", top: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", letterSpacing: "normal", textAlign: "inherit", fontFamily: "var(--font-body)" };
 const RING: CSSProperties = { padding: 0, minWidth: 0, minHeight: 0, boxSizing: "border-box", background: "transparent", borderWidth: 2, borderStyle: "dashed", borderColor: "var(--focus)", borderRadius: "var(--radius)" };
 /** A place lit: its ring whole and its ground tinted; the open table by its ring alone, since a tint as large as the scene washes the scene out. */
@@ -930,7 +932,7 @@ export function Hand(props: HandProps) {
           )}
         </div>
       )}
-      <div ref={zone} data-zone="hand" data-goes-aside={beside ? (kept.on === null ? "" : "read") : undefined} onScroll={readMore} onPointerLeave={leave} style={{ ...at({ ...row, y: row.y - pad, h: row.h + pad }), isolation: "isolate", ...(scrolls ? { overflowX: "auto", overflowY: "hidden", overscrollBehavior: "contain" } : {}) }}>
+      <div ref={zone} data-zone="hand" data-goes-aside={beside ? (kept.on === null ? "" : "read") : undefined} onScroll={readMore} onPointerLeave={leave} style={{ ...at({ ...row, y: row.y - pad, h: row.h + pad + (scrolls ? SCROLL_FOOT : 0) }), isolation: "isolate", ...(scrolls ? { overflowX: "auto", overflowY: "hidden", overscrollBehavior: "contain" } : {}) }}>
         {/* What stands over the row is the table's: only the row itself takes a finger between its cards. */}
         {scrolls && <div aria-hidden="true" style={{ position: "absolute", left: 0, top: pad, width: span, height: row.h, pointerEvents: "auto" }} />}
         {cards.map((c, i) => {
