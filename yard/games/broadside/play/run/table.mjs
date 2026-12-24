@@ -67,6 +67,8 @@ export const QUIET = { watches: 2, mend: { watches: 1, hull: 3 }, strip: { watch
  *  (A run comes to one or two foundries and earns about 60 steel. When a part cost 6 and 9 it could buy all three every time and had 33 left at the end: nothing was a choice. A small part is cheap again for act 1, where bays are free and 4 to 8 steel are in hand; from act 2 on all six are mostly full and it only changes places.) */
 export const YARD = { parts: 3, price: { small: 6, great: 13 }, cards: { odds: { plain: 2, seldom: 3, old: 1 }, refitted: 1, price: { plain: 6, seldom: 7, old: 10 } }, plates: { price: 1, hull: 1 }, rebuild: 4, strike: 4, more: 1, dearer: 1 }
 
+/** What each kind of stop is called. */
+export const STOPS = { fight: 'Fight', captain: 'Captain', signal: 'Signal', wreck: 'Wreck', quiet: 'Cover', yard: 'Foundry' }
 /** How a fight begins harder: a price in kind. The toy says in `ROAD.next` which it can do. */
 export const NEXT = { tailed: 'one more of them, already behind her' }
 

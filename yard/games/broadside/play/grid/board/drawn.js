@@ -41,7 +41,7 @@ export const DRAWN = {
   push: at(1, 16, DART('b', 0.8)) + p('a', 'M17 5H23V27H17ZM25 11L31 16L25 21Z'),
   board: p('b', 'M2 6H20L30 16L20 26H2Z') + p('a', 'M8 11H14V8L22 16L14 24V21H8Z'),
   mend: p('a', 'M11 2H21V11H30V16H2V11H11Z') + p('b', 'M2 16H30V21H21V30H11V21H2Z'),
-  refit: p('a', 'M6 2H26V11L6 20Z') + p('b', 'M26 16V30H6V25Z'),
+  refit: p('a', 'M7 2H25V30H7ZM13.500 8.500V13.500H8.500V18.500H13.500V23.500H18.500V18.500H23.500V13.500H18.500V8.500Z'), // a card with the + that it gets. It was a card cut in two, and that reads as a card that is gone (strike)
   strike: p('b', 'M7 2H25V9L7 27ZM25 15V30H10Z') + p('a', 'M27 2L31 6L6 31L2 27Z'),
   jammed: p('a', 'M7 2H25V30H7ZM10 10L13.500 16L10 22L12.500 24.500L16 18.500L19.500 24.500L22 22L18.500 16L22 10L19.500 7.500L16 13.500L12.500 7.500Z'),
   build: at(3, 21, DART('b')) + p('a', 'M20 1H25V6H30V11H25V16H20V11H15V6H20Z'),

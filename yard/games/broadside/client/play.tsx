@@ -11,6 +11,7 @@ import type { Store } from "../../../packages/shell/src/app/store.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Run } from "../play/run/road.mjs";
+import { HIS } from "../play/run/undo.mjs";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { plate } from "../play/grid/pieces/plate.js";
 import type { Shape } from "./engine.ts";
@@ -105,6 +106,10 @@ export function Game(props: ViewProps<Shape>) {
         now();
         return back;
       },
+      takes() {
+        const name = store.getSnapshot().shell.undoDepth > 0 ? store.undoName() : null;
+        return name === HIS ? null : name;
+      },
       // After one that was opened by itself the same one again, and never a run: that would take the place of the saved one.
       again: () => void store.send(host.trial() ? { kind: "start", name: new URLSearchParams(location.search).get("start") ?? "" } : { kind: "newRun", difficulty: now().hard, variant: null, again: true }),
       menu: () => void store.send({ kind: "drawer", open: MENU }),
@@ -138,9 +143,12 @@ export function Game(props: ViewProps<Shape>) {
     };
   }, [store, visit]);
 
-  // Another run has begun, or something outside the page has moved this one.
+  // Another run has begun, or something outside the page has moved this one. `back`: it was taken back, and what stands now
+  // is shown without the way there. The shell says so from the build on that takes back more than a turn; until then never.
   useEffect(() => {
-    if (!front && seen.current !== null && store.obs() !== null && store.obs() !== seen.current) pageNow()?.road?.back();
+    if (front || seen.current === null || store.obs() === null || store.obs() === seen.current) return;
+    if ((snap.shell as { readonly back?: boolean }).back === true) pageNow()?.road?.shows();
+    else pageNow()?.road?.back();
   }, [store, front, snap.shell.revision, snap.shell.session, snap.obs]);
 
   const { settings } = snap.shell;

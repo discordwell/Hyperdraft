@@ -3,9 +3,11 @@
 // out here a second time. Needs no page, so a recorded run is played again through it in Node.
 
 import { fight, run } from "../content/run.ts";
+import { WORDS } from "../play/grid/shadow/words.mjs";
 import { DOORS } from "../play/run/doors.mjs";
 import type { Run, Ship } from "../play/run/road.mjs";
 import { VERSION } from "../play/run/road.mjs";
+import { backs, undone, undoNames } from "../play/run/undo.mjs";
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { ActionKey, Engine, Legal, Log } from "../../../packages/shell/src/engine.ts";
 import type { ShellState } from "../../../packages/shell/src/game.ts";
@@ -59,6 +61,7 @@ const ship = (x: unknown): Ship | null => { const { deck, parts } = (x ?? {}) as
 export const TUTORIAL = "tutorial";
 
 const said = (log: Log<Said>): readonly Said[] => log.filter((x): x is Said => "e" in x);
+const named = undoNames(run, WORDS, fight.ROAD.bays);
 const fightName = (id: string): string => run.lineup(id)?.name ?? id;
 
 export const engine: Engine<Shape> = {
@@ -98,18 +101,21 @@ export const engine: Engine<Shape> = {
     if (state.place === "fight" && s.place !== "fight") log.push({ e: "begun", id: state.fighting ?? "" });
     if (state.end !== null) log.push({ e: "end", won: state.end === "won" });
     // The page's own rule for Undo (table.js `press`): an order can be taken back until the turn ends or a card is drawn.
-    // What a captain has ordered comes as a key too, `his:...`, and is not the player's to take back.
-    log.push({ e: "now", back: s.place === "fight" && state.place === "fight" && !/^(end|his)\b/.test(key) && !events.some((e) => e.t === "draw") });
+    // What a captain has ordered comes as a key too, `his:...`, and is not the player's to take back. At a stop every choice
+    // can be, until she sails: "It should also let you undo shopping decisions and choices when you haven't moved on yet"
+    // (the owner, 2026-12-24; the whole of it is in ../play/run/undo.mjs). How far back it goes on Regular is the shell's.
+    log.push({ e: "now", back: s.place === "stop" ? backs(key) : s.place === "fight" && state.place === "fight" && !/^(end|his)\b/.test(key) && !events.some((e) => e.t === "draw") });
     return { ok: true, state, action: { key, kind: key.split(":")[0]! }, log };
   },
   present: () => null,
   fold: () => null,
   differ: () => null,
   shown: () => [],
-  name: (s, key) => run.legal(s).find((k) => k.key === key)?.text ?? key,
+  name: named,
   narrate: () => [],
   own: () => true,
   undoable: (_a, log) => said(log).some((e) => e.e === "now" && e.back),
+  undoSpan: undone,
   ended(log) {
     const end = said(log).find((e) => e.e === "end");
     return end?.e === "end" ? (end.won ? "won" : "lost") : null;
