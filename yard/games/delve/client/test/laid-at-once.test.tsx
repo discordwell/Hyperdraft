@@ -44,7 +44,7 @@ async function fight(form: "desk" | "phone") {
 it.each(["desk", "phone"] as const)("a card just laid takes a press at once, on a %s", async (form) => {
   const { page, store, card, at, control } = await fight(form);
   await page.after(() => (store.press(KEY.lay(card, at)), store.settleNow()));
-  const laid = control(KEY.lift(card)) as unknown as Element, settling = new Settling(client.settleMs!);
+  const settles = client.settleMs, laid = control(KEY.lift(card)) as unknown as Element, settling = new Settling((typeof settles === "object" ? settles[form] : settles)!);
   settling.came(laid, 1000);
   expect(wouldTake(settling, laid, 1200)).toBe(true);
 }, 120_000);
