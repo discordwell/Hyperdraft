@@ -28,7 +28,7 @@ import { COURSE, FOE_KINDS } from "../types.ts";
  * does after this Work (2026-12-22; work.ts, "After this Work"), in its own place in the order, so the hits it deals are
  * its own and the page lights the card's block again as it comes.
  */
-export type Fire = { readonly at: number; readonly uid: number; readonly tier: number; readonly times: number; readonly after?: true };
+export type Fire = { readonly at: number; readonly uid: number; readonly tier: number; readonly times: number; readonly after?: true; /** With `after`: the card in the hand by which a card that dug does what it does elsewhere too, within its own fire (Elbow Grease). */ readonly by?: number };
 
 /** The course's events that begin the entries of `Preview.fires`, one each, in order: what a replay counts to know which is on. */
 export const startsFire = (ev: string): boolean => ev === "fired" || ev === "acted";
@@ -155,9 +155,9 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
         settle();
         fires.push({ at, uid, tier, times });
       },
-      acts: (at, uid, tier, times) => {
+      acts: (at, uid, tier, times, by) => {
         settle();
-        fires.push({ at, uid, tier, times, after: true });
+        fires.push({ at, uid, tier, times, after: true, ...(by === undefined ? {} : { by }) });
       },
       lifts: (by, to, n) => {
         const has = lifts.find((l) => l.by === by && l.to === to);

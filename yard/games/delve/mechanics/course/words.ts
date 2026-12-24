@@ -682,6 +682,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return n === 1 ? "A wall is thrown down." : `${n} walls are thrown down.`;
     case "cleared":
       return "A thing that stood is laid over and goes to the discard pile.";
+    case "downed":
+      return "A thing that stood is thrown down, and goes to the discard pile.";
     case "widened":
       return n === 1 ? "You gain a block." : `You gain ${n} blocks.`;
     case "shied":
@@ -865,6 +867,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return n === 1 ? `${card}${at} puts a light in a wall beside it, for as long as the wall stands.` : `${card}${at} puts a light in the ${n} walls beside it, for as long as they stand.`;
     case "cleared":
       return `${card}${at} is laid over and goes to the discard pile.`;
+    case "downed":
+      return `${card}${at} is thrown down and goes to the discard pile; its block is free.`;
     // Where it went (LN87, ask T4-beside): its block is free from the next Work.
     case "beside":
       return a.block === undefined ? `${card} leaves its block and stands beside the blocks.` : `${card} leaves block ${a.block + 1} and stands beside the blocks.`;
@@ -902,6 +906,9 @@ export function fireText(card: string, block: number, tier: number, times: numbe
 /** The line of what a card does after this Work (port.ts `acts`): the block, the card, and the tier it fired at where its numbers come from it. */
 export const actText = (card: string, block: number, tier: number, byTier: boolean): string =>
   `After this Work, ${block === FROM_HAND ? "from your hand" : block < 0 ? "beside the blocks" : `block ${block + 1}`}: ${card}${byTier ? `, at ${levelName(tier)}` : ""}.`;
+
+/** The line of a card that dug and does what it does elsewhere too, by a card in the hand (port.ts `acts`). */
+export const stillText = (card: string, block: number, by: string): string => `Block ${block + 1}: ${card} still hits, by ${by}.`;
 
 /**
  * The ladder, said once on the fight's screen: the word a fire's line ends on (T5 r4 looker-rules R6), and the cards in

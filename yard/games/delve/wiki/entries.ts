@@ -210,7 +210,7 @@ const SHOWS: Readonly<Record<string, Address>> = {
   width: "c:delve_mattock", level: "c:delve_hone", next: "c:delve_chisel", activate: "c:delve_edgeonedge", stands: "c:delve_wall",
   tool: "c:delve_hammer", wall: "c:delve_wall", cairn: "c:delve_cairn", light: "c:delve_lamp", guard: "c:delve_wind",
   batter: "e:delve_ringstone", snap: "e:delve_wolf", reach: "e:delve_pebble", shy: "e:delve_wolf", rime: "e:delve_thaw",
-  seam: "c:delve_dowsing", dig: "c:delve_pick", ore: "c:delve_luckyfind", forge: "c:delve_commission", noise: "c:delve_hush",
+  seam: "c:delve_dowsing", dig: "c:delve_pick", ore: "c:delve_cart", forge: "c:delve_commission", noise: "c:delve_hush",
   mark: "c:delve_echo", arrival: "c:delve_door", size: "r:delve_toll", gold: "r:delve_coin", keepsake: "r:delve_gloves",
   "to-the-right": "c:delve_cairn", "used-up": "c:delve_pail", "stands-up-again": "c:delve_turf", "hits-with": "c:delve_turf", "behind-your-walls": "c:delve_getbehind",
   "beside-walls": "c:delve_fold", "each-ore-hits": "c:delve_lode", "kinds-of-card": "c:delve_kit", statuses: "c:delve_weakspot", "thrown-down": "c:delve_topple",

@@ -6,7 +6,7 @@ import { digAt, sizeAt } from "../../mechanics/course/tiers.ts";
 import type { Lines } from "./line.tsx";
 import { REACH, g } from "./line.tsx";
 
-export const DIG_LINES: Lines<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "seamAdd" | "digMore" | "oreExtra" | "oreAgain"> = {
+export const DIG_LINES: Lines<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "seamAdd" | "digMore" | "oreExtra" | "oreAgain" | "digHits"> = {
   // Follow the Vein: the next card digs as if on the face.
   faceAt: (op) => `${g("digs")}${REACH[op.at]}`,
   // Brace: Guard more if the next card digs.
@@ -23,4 +23,6 @@ export const DIG_LINES: Lines<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | 
   oreExtra: (op) => `${g("digs")}${g("ore")}+${op.n}`,
   // Mother Lode: each seam ore dug counts n times more.
   oreAgain: (op) => `${g("digs")}${g("ore")}×${1 + op.n}`,
+  // Elbow Grease: a card that digs hits too.
+  digHits: (op) => `${g("digs")}+${g("hit")}${op.n === 1 ? "" : `×${op.n}`}`,
 };
