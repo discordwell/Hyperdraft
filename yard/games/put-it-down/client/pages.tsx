@@ -264,7 +264,7 @@ export function OfferPage(props: Props) {
     const one = artifacts?.length === 1 ? artifacts[0] : undefined;
     return (
       <Page
-        {...props} at="reward" picture="bg/offer" title={BOARD.find} keys="found" region="options"
+        {...props} at="reward" picture="bg/find" title={BOARD.find} keys="found" region="options"
         stands={(artifacts ?? []).map((id) => <Standing key={id} id={id} at={`artifact:${id}`} h={high("found", artifacts?.length ?? 1)} {...(one === undefined ? {} : { takes: () => props.send({ kind: "act", key: key(`artifact:${id}`) }) })} />)}
         items={[...(one === undefined ? [] : [act({ at: `artifact:${one}`, says: KEYS.take, tells: { title: words.name(one), line: `${words.artifactWords(one)} ${TELLS.take}` }, first: true })]), act({ at: "decline", says: KEYS.leave, tells: { title: KEYS.leave, line: TELLS.leave }, moveOn: "leave" })]}
       />
@@ -303,7 +303,7 @@ export function ShopPage(props: Props) {
   const late = (open: boolean): string | undefined => (open ? undefined : shutBy("pay"));
   return (
     <Page
-      {...props} at="shop" picture="bg/shop" title={STOPS.shop.name} says={<Left m={props.model} />} keys="cards"
+      {...props} at="shop" picture="bg/room" title={STOPS.shop.name} says={<Left m={props.model} />} keys="cards"
       stands={artifacts.map((a) => <Standing key={a.id} id={a.id} at={`buy:${a.id}`} gone={a.gone} shut={late(a.open)} says={<Price n={a.price} sale={a.sale} late={!a.open} />} h={standsHigh(props.box.size, "cards", artifacts.length, phone)} />)}
       items={[
         ...(phone ? [] : [null]),
@@ -326,7 +326,7 @@ export function PickPage(props: Props) {
   if (page === null || obs === null) return null;
   return (
     <>
-      <Behind pale picture={page.why === "remove" ? "bg/shop" : "bg/rest"} w={props.box.size.w} h={props.box.size.h} />
+      <Behind pale picture={page.why === "remove" ? "bg/room" : "bg/rest"} w={props.box.size.w} h={props.box.size.h} />
       <Bar {...props} />
       <TakeOut
         key={page.left}
