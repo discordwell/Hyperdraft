@@ -541,7 +541,7 @@ export function meantBy(o: LtObs, foe: number): readonly Meant[] | null {
 /** The signs of one move of such a foe. */
 function meantIn(i: IntentView, enemy: string, town: number | null | undefined): readonly Meant[] {
   const words = (game.content.enemies[enemy as keyof typeof game.content.enemies]?.pattern.actions.find((a) => a.id === i.action)?.effect ?? []).flatMap((op) => (op.op === "mech" ? [op] : []));
-  const only = (tip: string): string => cap([CAR_HIT_LINE, DRAG_RULE].reduce((x, rule) => x.replace(rule, ""), tip).replace(`${i.name}: `, "").trim());
+  const only = (tip: string): string => cap([carHitLine(true), carHitLine(false), DRAG_RULE].reduce((x, rule) => x.replace(rule, ""), tip).replace(`${i.name}: `, "").trim());
   return i.parts.flatMap((p): Meant[] => {
     const word = p.part === "mech" || (p.part === "hit" && p.text !== undefined) ? words.shift() : undefined;
     const chips = p.part === "mech" && p.ev === "town" && town !== undefined ? townChips(p, i, town, null) : [chipOf(p, i, null, holdsFor(enemy))];
