@@ -3,7 +3,7 @@
 // what is laid there and fall off; its neck goes from the end of the row up to the stage (../adder.tsx); its head and the
 // rest of the neck are its figure there (cast.ts).
 
-import { INK as I } from "../skin.tsx";
+import { INK as I, UNLIT, tone } from "../skin.tsx";
 import type { Drawn } from "./foe-things.ts";
 import type { Blow } from "./foes.ts";
 import { Model, Raster, cached, type Frame, type Grain, type V3 } from "./voxels.ts";
@@ -47,42 +47,50 @@ function body(put: Put, way: readonly Along[], z = 0) {
 }
 
 /** Its body along `way` as a picture, one unit to a cell; (0, 0) of the way is `x` from its left and `y` over its foot. */
-function pictured(way: readonly Along[]): Drawn {
+function pictured([way, dark]: readonly [readonly Along[], boolean]): Drawn {
   const thick = Math.max(...way.map(([, , r]) => r)) + 1, xs = way.map(([x]) => x), ys = way.map(([, y]) => y);
   const x = Math.ceil(thick - Math.min(...xs)), y = Math.ceil(thick - Math.min(...ys));
   const r = new Raster(x + Math.ceil(Math.max(...xs) + thick + 4), y + Math.ceil(Math.max(...ys) + thick + LID));
   body((middle, axes, half, ink, grain) => r.turned([middle[0] + x, middle[1] + y, middle[2]], axes, half, ink, grain), way);
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 ${r.w} ${r.h}" preserveAspectRatio="none" shape-rendering="crispEdges">${r.contact().paths()}</svg>`, w: r.w, h: r.h, x, y };
+  const { pixels } = r.contact();
+  if (dark) pixels.forEach((ink, i) => { if (ink) pixels[i] = tone(ink, -UNLIT); });
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 ${r.w} ${r.h}" preserveAspectRatio="none" shape-rendering="crispEdges">${r.paths()}</svg>`, w: r.w, h: r.h, x, y };
 }
-const drawn = cached(96, (key) => pictured(JSON.parse(key) as Along[]));
+const drawn = cached(96, (key) => pictured(JSON.parse(key) as [Along[], boolean]));
 const near = (n: number): number => Math.round(n * 4) / 4;
-const along = (way: readonly Along[]): Drawn => drawn(JSON.stringify(way.map((p) => p.map(near))));
+const along = (way: readonly Along[], dark: boolean): Drawn => drawn(JSON.stringify([way.map((p) => p.map(near)), dark]));
 
 /** Piece `i` of `n` over a block `w` cells wide: its middle `y` up, its ends at `ends`. (0, 0) is the block's left edge, at the height those are told from. */
-export function pieceOver(i: number, n: number, w: number, y: number, ends: readonly [number, number]): Drawn {
+export function pieceOver(i: number, n: number, w: number, y: number, ends: readonly [number, number], dark: boolean): Drawn {
   const r = thickAt(i, n), last: Along = [w - .6, ends[1], r * .94];
-  return along(i === 0 ? [[-3.2, ends[0] - 1, .5], [2.6, ends[0], 1.2], [w * .58, y, r], last] : [[.6, ends[0], r * .86], [w / 2, y, r], last]);
+  return along(i === 0 ? [[-3.2, ends[0] - 1, .5], [2.6, ends[0], 1.2], [w * .58, y, r], last] : [[.6, ends[0], r * .86], [w / 2, y, r], last], dark);
 }
 
 /** Its neck from the end of the row at (0, 0) to the foot of its figure, `dx` right and `dy` up. */
-export const neckTo = (dx: number, dy: number): Drawn => along([[0, 0, THICK * .8], [2, 0, THICK], [dx * .32, .2, THICK + .4], [dx * .74, dy * .28, THICK + .6], [dx, dy * .92, THICK + .6], [dx, dy + 3, THICK + .5]]);
+export const neckTo = (dx: number, dy: number, dark: boolean): Drawn => along([[0, 0, THICK * .8], [2, 0, THICK], [dx * .32, .2, THICK + .4], [dx * .74, dy * .28, THICK + .6], [dx, dy * .92, THICK + .6], [dx, dy + 3, THICK + .5]], dark);
 
 type Stance = Blow & { readonly down: boolean; readonly hit: boolean; readonly lift: boolean; readonly strike: boolean };
 /** Its neck from the foot of its figure on, as it stands, and where its head is on it. */
 const NECK: readonly Along[] = [[0, 0, 5.1], [-1, 8, 4.9], [2, 16, 4.6], [11, 22, 4.6], [24, 24, 4.6]];
 const HEAD = [21, 23] as const;
+/** The same once it is felled: the neck along the ground, and the head flat on it. */
+const NECK_LIES: readonly Along[] = [[0, 0, 5.1], [5, 5, 4.9], [12, 5.4, 4.6], [19, 5, 4.6], [26, 4.8, 4.6]];
+const HEAD_LIES = [20, 6.4] as const;
 /** What its bends turn about. */
 const FOOT = [3, 4] as const;
 
 /** Its figure: the neck out of the ground and the head, long and broad, that looks at her. */
 export function adder(m: Model, s: Stance) {
+  // Felled, it goes down as far as its fall has bent it.
+  const lies = s.down ? 1 : s.hit ? Math.min(1, Math.max(0, -s.bend / 90)) : 0, to = (a: number, b: number): number => a + (b - a) * lies;
   // The higher a part of it is, the further it goes with a bend.
   const bent = ([x, y]: readonly [number, number]): readonly [number, number] => {
     const k = Math.min(1, Math.max(0, y / 24)), a = (-(s.bend * .34 + s.tilt * .6) * k * Math.PI) / 180, [dx, dy] = [x - FOOT[0], y - FOOT[1]];
-    return [FOOT[0] + dx * Math.cos(a) - dy * Math.sin(a) + s.reach * 1.4 * k, Math.max(4, FOOT[1] + dx * Math.sin(a) + dy * Math.cos(a) + (s.rise - s.low) * k) * (s.down ? .3 : 1)];
+    return [FOOT[0] + dx * Math.cos(a) - dy * Math.sin(a) + s.reach * 1.4 * k, Math.max(4, FOOT[1] + dx * Math.sin(a) + dy * Math.cos(a) + (s.rise - s.low) * k)];
   };
-  body((middle, axes, [w, h, d], ink, grain) => m.turn({ o: middle, axes }, () => m.add(ink, -w, -h, -d, 2 * w, 2 * h, 2 * d, grain)), NECK.map(([x, y, r], i) => (i === 0 ? [x, y, r] : [...bent([x, y]), r])), 6);
-  const [x, y] = bent(HEAD), a = (-s.nod * .8 * Math.PI) / 180, [c, n] = [Math.cos(a), Math.sin(a)], open = 3 + s.jaw * 1.3;
+  body((middle, axes, [w, h, d], ink, grain) => m.turn({ o: middle, axes }, () => m.add(ink, -w, -h, -d, 2 * w, 2 * h, 2 * d, grain)), NECK.map(([x, y, r], i): Along => { const [u, v] = i === 0 ? [x, y] : bent([x, y]), down = NECK_LIES[i]!; return [to(u, down[0]), to(v, down[1]), r]; }), 6);
+  // Its head goes with the bend of its neck: down as it strikes, up as it draws back.
+  const [hx, hy] = bent(HEAD), [x, y] = [to(hx, HEAD_LIES[0]), to(hy, HEAD_LIES[1])], a = to((-(s.bend * .4 + s.nod * .25) * Math.PI) / 180, 0), [c, n] = [Math.cos(a), Math.sin(a)], open = 3 + s.jaw * 1.3;
   m.turn({ o: [x + 10, y + 3, 0], axes: [[c, n, 0], [-n, c, 0], [0, 0, 1]] }, () => m.joint(-10, -3, 0, () => {
     const b = m.add.bind(m);
     b(I.jade, 0,0,-4, 22,9,15, "hide"); b(I.jade, -10,0,-3, 11,6.6,13, "hide"); b(I.jade, 7,9,-3, 14,3,13, "hide");
@@ -90,6 +98,6 @@ export function adder(m: Model, s: Stance) {
     if (!s.hit && !s.down) { b(I.flame, 3.3,3.4,-5, 4.4,3,2, "glass"); b(I.coal, 5,3.4,-5.4, 1.4,3,1); }
     b(I.wine, 6,-open,-1, 13,open,10); b(I.beard, -8,-open-3,-2, 26,3,12, "bed");
     for (const at of [-8, -2]) b(I.rime, at,-4.6,-3.4, 2,4.8,1.6, "steel");
-    if (s.jaw < 4 && !s.down) { b(I.scarf, -22,-open+1,-6, 20,1.2,1); b(I.scarf, -25,-open+2.2,-6, 3,1.2,1); b(I.scarf, -25,-open-.2,-6, 3,1.2,1); }
+    if (s.jaw < 4) { b(I.scarf, -22,-open+1,-6, 20,1.2,1); b(I.scarf, -25,-open+2.2,-6, 3,1.2,1); b(I.scarf, -25,-open-.2,-6, 3,1.2,1); }
   }));
 }

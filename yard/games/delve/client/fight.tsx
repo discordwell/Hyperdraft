@@ -70,7 +70,7 @@ import { AtNotch, NotchCalls } from "./waits.tsx";
 import { OverCourse } from "./house-over.tsx";
 import { Frame, Under } from "./frame/frame.tsx";
 import { PhonePiles, Piles } from "./frame/piles.tsx";
-import { READ, aheadWords, withSnaps, darkHead, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, onFeet, LINE_U, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, metByWalls, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf, asleepHead, sleepsOn } from "./table.tsx";
+import { READ, standsDark, aheadWords, withSnaps, darkHead, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, onFeet, LINE_U, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, metByWalls, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf, asleepHead, sleepsOn } from "./table.tsx";
 import { movesRow, withMoves } from "./foe-moves.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -79,7 +79,7 @@ import { ON_GROUND, freePlaces, lineOn, openingOn } from "./phone/ground.ts";
 import { GAP, columnOf, headRows, headWidth, isPhone, phoneRefusal, phoneHandSlots } from "./phone/fight.tsx";
 import { SIDE } from "./phone/rect.tsx";
 import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
-import { AdderNeck, adderAreas, liesOn, piecesOn } from "./adder.tsx";
+import { AdderNeck, adderAreas, bareBlocks, liesOn, piecesOn } from "./adder.tsx";
 import { Coiled } from "./coils.tsx";
 import { SignTag, namesOn, signsListed, signsOf, signsOn, tagOf, tagScale, tagWidth } from "./signs.tsx";
 import type { Names, Sign } from "./signs.tsx";
@@ -1561,7 +1561,7 @@ export function Fight(props: Props) {
       <UnderSheet phone={phone !== null} open={read !== undefined}>
       <CutFace place={ground} hour={hour} l={l} />
       {frame}
-      {foes.map((e) => ((own) => (liesOn(own) ? <AdderNeck key={own.uid} n={own.pieces.length} l={l} f={placed(foeFigure(own.uid))} art={look.figureArt(e.enemy)} /> : null))(course?.foes.find((x) => x.uid === (e.uid as unknown as number))))}
+      {foes.map((e) => ((own) => (liesOn(own) ? <AdderNeck key={own.uid} n={own.pieces.length} l={l} f={placed(foeFigure(own.uid))} art={look.figureArt(e.enemy)} dark={standsDark(m, own.uid)} /> : null))(course?.foes.find((x) => x.uid === (e.uid as unknown as number))))}
       {phone !== null ? (
         <PhoneColumn figure={HERO} r={columnOf(phone, HERO, figureBox(hero, figureAspect("hero")))} words={heroSaid(hp, o.inner.run.maxHp)} rows={heroRows} />
       ) : (
@@ -1614,7 +1614,7 @@ export function Fight(props: Props) {
             ) : (
               <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={listedWords(said, rows)} page={foePage(e.enemy)} answers={m.aim == null ? foeTouched(e.enemy, fig) : undefined} />
             )}
-            {liesOn(own) && adderAreas(l, piecesOn(m, own), f).map((r, k) => (phone !== null ? <PhoneColumn key={k} figure={fig} r={r} words={said} rows={rows} page={foePage(e.enemy)} /> : <FigureTip key={k} figure={fig} r={r} words={listedWords(said, rows)} page={foePage(e.enemy)} answers={m.aim == null ? foeTouched(e.enemy, fig) : undefined} />))}
+            {liesOn(own) && adderAreas(l, piecesOn(m, own), f, course === null || (dragged ?? m.aim) !== null ? new Set() : bareBlocks(course, row.laid, o.turn?.widths ?? {})).map((r, k) => (phone !== null ? <PhoneColumn key={k} figure={fig} r={r} words={said} rows={rows} page={foePage(e.enemy)} /> : <FigureTip key={k} figure={fig} r={r} words={listedWords(said, rows)} page={foePage(e.enemy)} answers={m.aim == null ? foeTouched(e.enemy, fig) : undefined} />))}
             {gold !== null && <Breastplate figure={fig} n={gold} at={f} least={phone === null ? READ : 19} />}
             <FoeHead figure={fig} intent={head} p={f.intent} place={place} row={headRow[i]} turns={own?.asleep === undefined || !sleepsOn(head) ? undefined : { n: own.asleep.turns, words: { title: "Asleep", line: own.has ?? "" } }} {...(phone === null ? {} : { says: { words: said, rows, page: foePage(e.enemy) } })} />
             {cut.part === undefined || own?.ask !== "serpent" ? drawn : <Coiled hp={plate.hp} max={plate.maxHp} coil={cut.part}>{drawn}</Coiled>}

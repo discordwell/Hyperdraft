@@ -14,7 +14,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { BITE } from "../../content/act1/foes.ts";
 import type { FoeSign } from "../../mechanics/types.ts";
-import type { Row } from "../../test/helpers/foe-fight.ts";
+import type { FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { liesOn, piecesOn } from "../adder.tsx";
 import { engine } from "../engine.tsx";
@@ -22,14 +22,15 @@ import { BACK } from "../frame/room.ts";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
-import { layoutOfModel } from "../table.tsx";
+import { INK } from "../skin.tsx";
+import { cellAt, layoutOfModel } from "../table.tsx";
 
 const BOXES = { desk: { w: 1728, h: 934 }, phone: { w: 844, h: 390 } } as const;
 const sum = (ns: readonly number[]): number => ns.reduce((a, b) => a + b, 0);
 
 /** It lies over her row with these pieces and bites next, with the row of the hand's cards laid. */
-function fight(pieces: readonly number[], row: Row): DelveState {
-  const f = foeFight([{ key: "adder", move: "Bite", full: 100, hp: sum(pieces) }], row, { meadow: true, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { pieces }) });
+function fight(pieces: readonly number[], row: Row, before: readonly FoePut[] = []): DelveState {
+  const f = foeFight([...before, { key: "adder", move: "Bite", full: 100, hp: sum(pieces) }], row, { meadow: true, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[before.length]!.uid]!, { pieces }) });
   let s: DelveState = { inner: f.s, row: [] };
   for (const pair of f.payload.split(",").filter(Boolean)) {
     const [uid, at] = pair.split("@").map(Number) as [number, number], r = engine.step(s, KEY.lay(uid, at));
@@ -43,17 +44,23 @@ const boxOf = (form: keyof typeof BOXES) => {
   if (!b.ok) throw new Error("no box");
   return b.box;
 };
-function pageOf(state: DelveState, form: keyof typeof BOXES): string {
+function pageOf(state: DelveState, form: keyof typeof BOXES, held?: number): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state);
+  if (held !== undefined) store.send({ kind: "local", msg: { t: "aim", card: held } });
   const box = boxOf(form);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
 }
+/** Where a pointer gets the words of the foe who stands `nth`. */
+const areas = (page: string, nth = 0) => {
+  const foe = [...page.matchAll(/data-head-of="([^"]*)"/g)][nth]![1]!, px = (style: string, k: string): number => Number(new RegExp(`(?:^|;)${k}:(-?[\\d.]+)px`).exec(style)![1]);
+  return [...page.matchAll(new RegExp(`<span[^>]*data-figure-tip="${foe}"[^>]*>`, "g"))].map((m) => ((style) => ({ x: px(style, "left"), y: px(style, "top"), w: px(style, "width"), h: px(style, "height") }))(/style="([^"]*)"/.exec(m[0])![1]!));
+};
 /** Each piece's number as the page has it: block, health, what the turn leaves, whether it is struck through, and its middle and height. */
 const numbers = (page: string) =>
   [...page.matchAll(/<span data-piece="(\d+)" data-piece-n="(\d+)"(?: data-piece-after="(\d+)")?[^>]*style="([^"]*)"[^>]*>(.*?)<\/span><\/span>|$/g)].flatMap((m) =>
-    m[1] === undefined ? [] : [{ at: Number(m[1]), n: Number(m[2]), after: Number(m[3]), gone: m[5]!.includes("line-through"), top: Number(/top:([\d.]+)px/.exec(m[4]!)![1]), h: Number(/height:([\d.]+)px/.exec(m[4]!)![1]) }],
+    m[1] === undefined ? [] : [{ at: Number(m[1]), n: Number(m[2]), after: Number(m[3]), gone: m[5]!.includes("line-through"), x: Number(/left:([\d.]+)px/.exec(m[4]!)![1]), top: Number(/top:([\d.]+)px/.exec(m[4]!)![1]), h: Number(/height:([\d.]+)px/.exec(m[4]!)![1]) }],
   );
 const drawn = (page: string) => [...page.matchAll(/data-adder="piece-(\d+)"/g)].map((m) => Number(m[1]));
 
@@ -85,6 +92,21 @@ describe.each(["desk", "phone"] as const)("The Adder on a %s", (form) => {
     expect(words).toHaveLength(6);
     expect(new Set(words.map(String)).size).toBe(1);
     expect(words[0]![0]).toBeDefined();
+  });
+
+  // Found 2026-12-24: over a bare block a piece lies lower than over a laid card, and pointing at it said nothing.
+  it("has its words where each piece lies, and leaves the blocks free while a card is held", () => {
+    const state = fight([5, 20, 20, 20], ["pick"]), page = pageOf(state, form), l = layoutOfModel({ obs: engine.observe(state), shown: null } as unknown as Model, boxOf(form));
+    const at = (all: ReturnType<typeof areas>, x: number, y: number): boolean => all.some((r) => r.x <= x && x <= r.x + r.w && r.y <= y && y <= r.y + r.h);
+    expect(numbers(page).map((n) => at(areas(page), n.x, n.top))).toEqual([true, true, true, true]);
+    const hand = Object.values(state.inner.run.deck).map((c) => c.uid as unknown as number).filter((uid) => !state.row.some((x) => x.uid === uid)), held = areas(pageOf(state, form, hand[0]));
+    for (const block of [1, 2, 3]) expect(at(held, cellAt(l.course, block).x + 5, cellAt(l.course, block).y + 1), `block ${block + 1}`).toBe(false);
+  });
+
+  it("is as dark along its whole length as its head is, with another foe in the light before it", () => {
+    const hide = (state: DelveState): boolean[] => [...pageOf(state, form).matchAll(/data-adder="(?:piece-\d+|neck)"[^>]*>(<svg.*?<\/svg>)/g)].map((m) => m[1]!.includes(INK.jade));
+    expect(hide(fight([5, 20, 20, 20], []))).toEqual([true, true, true, true, true]);
+    expect(hide(fight([5, 20, 20, 20], [], [{ key: "wolf" }]))).toEqual([false, false, false, false, false]);
   });
 });
 

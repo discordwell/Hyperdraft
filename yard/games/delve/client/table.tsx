@@ -971,6 +971,12 @@ export function hourAt(place: Place, map: MapView | undefined, fight: CaseId): H
   return own === undefined && row > 0 ? { gone, round: "cave", deep: row, fight } : { gone, round: own ?? "meadow" };
 }
 
+/** Whether a foe is drawn dark: it stands unlit on the Fell, or stands in Wren's lamplight now and won't, with who this Work wakes in front of it (`dims`). */
+export function standsDark(m: Pick<Model, "obs" | "shown" | "view">, uid: number): boolean {
+  const o = pageObs(m), course = courseOf(o);
+  return (course?.place ?? "fell") === "fell" && !lightFired(m) && (course?.foes.find((f) => f.uid === uid)?.lit === false || o?.turn?.after.foes.find((f) => f.uid === uid)?.dims === true);
+}
+
 /**
  * What the stage stands now (Views.stage): Wren, each foe the replay has brought in (dark while it stands unlit on the
  * Fell, until a light the Work fires reaches it, or while the Work as laid would leave it in the dark), and each arrival the noise has told, waiting dark past the light. Null
@@ -985,9 +991,6 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   const l = layoutOfModel(m, box);
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   const foes = standing(m);
-  const lamp = lightFired(m);
-  // And who stands in Wren's lamplight now and won't, with who this Work wakes in front of him (`dims`).
-  const unlitOnFell = (uid: number) => place === "fell" && !lamp && (course?.foes.find((f) => f.uid === uid)?.lit === false || o.turn?.after.foes.find((f) => f.uid === uid)?.dims === true);
   const told = { will: o.turn?.after.signs ?? [], done: stillDone(m), fist: course?.foes.find((f) => f.ask === "stowe") };
   const by = mender(m), fallen = lying(m);
   // What each foe holds or does by its own rule (foe-looks.ts), on its figure.
@@ -1004,7 +1007,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
     const e = foes.find((x) => foeFigure(x.uid as unknown as number) === f.id);
     const low = fallen.find((x) => foeFigure(x.uid) === f.id);
     if (low !== undefined) return [{ id: f.id, art: doingArt(look.figureArt(low.enemy), LIES), faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(low.enemy), kind: "down", dark: false }];
-    return e === undefined ? [] : [{ id: f.id, art: artOf(e), faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy), kind: "fighter", dark: unlitOnFell(e.uid as unknown as number) }];
+    return e === undefined ? [] : [{ id: f.id, art: artOf(e), faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy), kind: "fighter", dark: standsDark(m, e.uid as unknown as number) }];
   });
   const coming = waitingOf(m);
   const waiting: StageFigure[] = l.told.flatMap((f, i) => {

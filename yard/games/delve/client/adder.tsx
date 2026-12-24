@@ -12,13 +12,13 @@ import type { FoeSign } from "../mechanics/types.ts";
 import { enamel } from "./enamel.ts";
 import { BACK } from "./frame/room.ts";
 import { isPhone } from "./phone/fight.tsx";
-import type { CourseView, Model } from "./shape.tsx";
+import type { CourseView, Laid, Model } from "./shape.tsx";
 import { LID, neckTo, pieceOver, thickAt } from "./skin/adder.ts";
 import { figure, tallOf } from "./skin/cast.ts";
 import type { Drawn } from "./skin/foe-things.ts";
 import { INK } from "./skin.tsx";
 import type { FightLayout, Placed } from "./table.tsx";
-import { READ, cellAt, foesDid, pageObs } from "./table.tsx";
+import { READ, blockAt, cellAt, foesDid, pageObs } from "./table.tsx";
 
 type FoeSeen = CourseView["foes"][number];
 type Lies = FoeSeen & { readonly pieces: readonly number[] };
@@ -75,7 +75,7 @@ const FALLS: CSSProperties = { opacity: 0, transform: "translate(-6%, 150%) rota
  * The pieces over the row. `full`: the blocks something lies on, stands on or is marked over, where a piece lifts.
  * `front`: what is before the blocks, the numbers and the pieces that fall; else the pieces that lie there, behind all of it.
  */
-export function AdderRow(props: { readonly pieces: readonly Piece[]; readonly was: readonly number[]; readonly full: ReadonlySet<number>; readonly l: FightLayout; readonly front: boolean }) {
+export function AdderRow(props: { readonly pieces: readonly Piece[]; readonly was: readonly number[]; readonly full: ReadonlySet<number>; readonly l: FightLayout; readonly front: boolean; /** It stands past the light, as its figure does. */ readonly dark: boolean }) {
   const { pieces, l, full, front } = props, n = pieces.length, u = cellOf(l), level = levels(l, n), phone = isPhone(l);
   const up = pieces.map(({ at }) => (full.has(at) ? level[at]!.high : level[at]!.low));
   const there = (at: number): boolean => (pieces[at]?.n ?? 0) > 0;
@@ -87,7 +87,7 @@ export function AdderRow(props: { readonly pieces: readonly Piece[]; readonly wa
       {pieces.map((p) => {
         const cell = cellAt(l.course, p.at), falls = p.n === 0 && props.was[p.at]! > 0, goes = p.after === 0;
         if (p.n === 0 && !falls) return null;
-        const d = pieceOver(p.at, n, l.course.block / u, up[p.at]!, [meets(p.at, p.at - 1), meets(p.at, p.at + 1)]);
+        const d = pieceOver(p.at, n, l.course.block / u, up[p.at]!, [meets(p.at, p.at - 1), meets(p.at, p.at + 1)], props.dark);
         if (!front || falls) return front === falls ? <Picture key={p.at} name={`piece-${p.at}`} d={d} r={boxAt(d, cell.x, cell.y, u)} style={falls ? FALLS : goes ? { opacity: .55 } : {}} /> : null;
         const mid = Math.min(cell.y - (up[p.at]! + LID / 2) * u, full.has(p.at) ? l.course.y - strip(l) / 2 : Infinity);
         const said = p.after === undefined || p.after === p.n ? `${p.n} health` : goes ? `${p.n} health, and it falls this turn` : `${p.n} health, ${p.after} after this turn`;
@@ -112,17 +112,24 @@ const footOf = (f: Placed, art: string, u: number): number => f.feet.x - (figure
 const FOOT_IN = 14;
 
 /** Its neck, from the end of the row up to its figure `f` on the stage. */
-export function AdderNeck(props: { readonly n: number; readonly l: FightLayout; readonly f: Placed; readonly art: string }) {
+export function AdderNeck(props: { readonly n: number; readonly l: FightLayout; readonly f: Placed; readonly art: string; readonly dark: boolean }) {
   const { l, f, n } = props, u = cellOf(l), from = rowEnd(l, n), to = footOf(f, props.art, u);
-  const d = neckTo(Math.max(8, (to - from.x) / u), (from.y - f.feet.y) / u);
+  const d = neckTo(Math.max(8, (to - from.x) / u), (from.y - f.feet.y) / u, props.dark);
   return <Picture name="neck" d={d} r={boxAt(d, from.x, from.y, u)} />;
 }
 
-/** Where a pointer on its body gets the head's words: the strip over the row, each piece that is left, and its neck. */
-export function adderAreas(l: FightLayout, pieces: readonly Piece[], f: Placed): readonly Rect[] {
+/** The blocks with nothing on them that has words of its own: there a piece is pointed at where it lies. */
+export const bareBlocks = (course: CourseView, laid: readonly Laid[], widths: Readonly<Record<number, number>>): ReadonlySet<number> =>
+  new Set(course.blocks.filter((b) => b.stands === null && !(b.face && course.seam.ore > 0) && !laid.some((x) => x.at <= b.at && b.at < x.at + (widths[x.uid] ?? 1))).map((b) => b.at));
+
+/**
+ * Where a pointer on its body gets the head's words: the strip over the row, each piece that is left, and its neck. Over
+ * a `bare` block it reaches down to the block's top, where the piece lies; none is while a card is held, which the blocks take.
+ */
+export function adderAreas(l: FightLayout, pieces: readonly Piece[], f: Placed, bare: ReadonlySet<number>): readonly Rect[] {
   const c = l.course, h = strip(l), end = rowEnd(l, pieces.length), to = Math.max(end.x + 1, Math.min(f.plate.x, f.feet.x));
   return [
-    ...pieces.filter((p) => p.n > 0).map((p): Rect => ({ x: cellAt(c, p.at).x, y: c.y - h, w: c.block + c.gap, h })),
+    ...pieces.filter((p) => p.n > 0).map((p): Rect => ({ x: cellAt(c, p.at).x, y: c.y - h, w: c.block + c.gap, h: h + (bare.has(p.at) ? blockAt(c, p.at).y - c.y : 0) })),
     { x: end.x + c.gap, y: f.feet.y - h, w: to - end.x - c.gap, h: end.y - f.feet.y + h },
   ];
 }
