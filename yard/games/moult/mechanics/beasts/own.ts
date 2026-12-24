@@ -147,6 +147,8 @@ export type RuleOf<R> = {
   /** One of her hits has landed, on whichever foe; Shell has come to her. */
   readonly blow?: (a: At, r: R, hit: FoeHit) => void;
   readonly gained?: (a: At, r: R, n: number) => void;
+  /** She hands over so much Shell by a card. */
+  readonly given?: (a: At, r: R, n: number) => void;
   /** Before it shows its move: between hits, never in the middle of one. */
   readonly between?: (a: At, r: R) => void;
   /** Whom its blow is for, where that is not told by the move: another foe, or "her". */

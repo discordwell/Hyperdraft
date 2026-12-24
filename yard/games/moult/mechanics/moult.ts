@@ -528,6 +528,8 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
     s.holds *= n;
   },
   strip: (es, s, n) => void (s.dropped += loseBlock(es, PLAYER, n)),
+  // Taken by the foe that asked for it (mechanics/beasts.ts `given`).
+  gives: () => undefined,
   stripAll: (es, s) => void (s.dropped += loseBlock(es, PLAYER, es.enc.player.block)),
   hang(es, s) { s.hung += loseBlock(es, PLAYER, es.enc.player.block); },
   dropCast: (es, s) => layCast(es, s, s.dropped),
