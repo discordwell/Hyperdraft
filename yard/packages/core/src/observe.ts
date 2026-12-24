@@ -141,6 +141,8 @@ export type CardView = CardFaceView & { readonly uid: CardUid };
 export type HandCardView = CardView & {
   /** What it reads aimed at each enemy it would do otherwise to than its `text` says (Exposed, somebody who feels one hit a turn). Absent: its text holds for everybody. */
   readonly against?: readonly TextAgainst[];
+  /** How the counted numbers of its text are worked out, as printed: "Deal 15 damage, plus 3 for each Grit you have." (text/hand.ts). Absent: it counts nothing, or says it itself. */
+  readonly rule?: string;
   readonly paired: boolean;
   /**
    * Rule 167: this turn's draw marked this Attack card to miss. "misses": played now it deals no damage and does the
@@ -1146,12 +1148,12 @@ function scrySource(pending: Pending, cview: (uid: CardUid) => CardView): CardVi
  * (text/hand.ts); a Habit in play, what its passives do now; anywhere else,
  * it cannot be played now, so a count prints as its rule.
  */
-function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "elsewhere"): CardView & Pick<HandCardView, "against"> {
+function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "elsewhere"): CardView & Pick<HandCardView, "against" | "rule"> {
   const inst = es.run.deck[uid]!;
   const def = cardDef(es.game.content, inst.card);
   const symbols = effectiveSymbols(es, uid);
   const read = (s: EncSim): ReturnType<typeof handCardText> =>
-    where === "hand" ? handCardText(s, uid) : { text: cardTextAt(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier), against: [] };
+    where === "hand" ? handCardText(s, uid) : { text: cardTextAt(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier), against: [], rule: null };
   const said = (s: EncSim, t: string): string => (where === "hand" ? mechTextNow(s, uid, t) : t);
   const text = (s: EncSim): string => said(s, read(s).text);
   const struck = struckSymbols(es, uid);
@@ -1162,6 +1164,7 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
     ...faceViewOf({ game: es.game, combat: null, relics: es.run.relics }, def, inst.tier, symbols, said(es, now.text)),
     ...(struck.length === 0 ? {} : { struck }),
     ...(now.against.length === 0 ? {} : { against: now.against.map((a) => ({ ...a, text: said(es, a.text) })) }),
+    ...(now.rule === null ? {} : { rule: now.rule }),
     ...(head === null ? {} : { head }),
   };
   if (view.upgrade === null) return view;

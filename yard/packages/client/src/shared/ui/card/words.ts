@@ -35,10 +35,13 @@ export const byName = (a: CardFaceView, b: CardFaceView): number => a.name.local
 /** What is on a card in hand now beside its own words, each drawn as a mark: this turn's draw of a drunk hand, and Paired. */
 export type CardNow = { readonly miss: boolean; readonly dead: boolean; readonly refused: boolean; readonly paired: boolean };
 
+/** How a hand card's counted number is worked out (core `HandCardView.rule`): its face has the number alone, and this is said to whoever points at it. */
+export const ruleOf = (f: CardFaceView | HandCardView): string => ("rule" in f && f.rule !== undefined ? f.rule : "");
+
 /** A card's explanation (the words of a tooltip, ui/Tip.tsx `TipWords`): held, its upgrade stands in it. `now`: the marks on it are explained first. */
 export function cardWords(f: CardFaceView, now?: CardNow) {
   const marks = now === undefined ? [] : [...(now.miss ? ["miss"] : []), ...(now.dead ? ["dead-symbols"] : []), ...(now.refused ? ["drink"] : []), ...(now.paired ? ["paired"] : [])];
-  return { title: cardName(f), line: cardLine(f), page: `c:${f.card}`, card: f, ...(marks.length === 0 ? {} : { marks }) };
+  return { title: cardName(f), line: [ruleOf(f), cardLine(f)].filter((x) => x !== "").join(" "), page: `c:${f.card}`, card: f, ...(marks.length === 0 ? {} : { marks }) };
 }
 
 /** The marks on a hand card's face. */
