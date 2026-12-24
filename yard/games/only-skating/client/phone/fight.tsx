@@ -25,6 +25,7 @@ import { useSnap, useStore } from "../../../../packages/shell/src/app/context.ts
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import type { ActionKey, FigureId, Intent, Point, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { asksToRead } from "../../../../packages/shell/src/lesson/lead.ts";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
@@ -288,7 +289,7 @@ export function PhoneFight(props: Props) {
   const { would, said } = useWould(m, over === DROP.chipper ? null : looksAt, over), onEach = useOnEach(m, dragged ?? m.aim);
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   usePaceVars();
-  const deal = useStore().deal();
+  const store = useStore(), deal = store.deal(), toRead = asksToRead(store.lesson());
   const o = pageObs(m);
   const enc = encounterOf(o);
   const l = phoneLayoutFor(m, box);
@@ -388,7 +389,8 @@ export function PhoneFight(props: Props) {
   const herPlate = heroPlate(o, enc, v, mech), lineThen = would?.then.line ?? rides;
   const falls = kerbFalls(l.kerb, box);
   const counted = { landed: m.landed ?? null, obs: o, at: { x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }, on: (uid: number) => chestIn(l, uid), wide: box.size.w, unit: PHONE_UNIT };
-  const fresh = mech !== null && nothingDone(enc, mech.line, held);
+  // Her lesson may ask for it to be read with a line up.
+  const fresh = mech !== null && (nothingDone(enc, mech.line, held) || toRead);
   return (
     <div data-region="fight" {...(m.landed == null ? {} : { "data-lands": "" })} style={{ position: "absolute", inset: 0, userSelect: "none", ...unit(l.u), ...wouldPace(still) }}>
       <Foretold.Provider value={said}>

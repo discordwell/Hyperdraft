@@ -6,7 +6,7 @@ import type { CSSProperties } from "react";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
-import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { UndoButton, useOwnUndo } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { UndoPaper } from "./cost.tsx";
 import { unit, unitOf } from "./unit.ts";
 import { tailW } from "./way-on.tsx";
@@ -22,6 +22,8 @@ export const undoRoom = (box: Page): number => { const z = UNDO[box.form ?? "des
 /** `style`: where it stands, on a page with no tail (end.tsx). */
 export function TakeBack(props: { readonly style?: CSSProperties }) {
   const box = useDesignBox(), z = UNDO[useForm()], k = box === null ? 1 : unitHere(box);
+  // The page's one place for it, with nothing to take back too: the shell drew a grey one at the top then.
+  useOwnUndo();
   if (useSnap().shell.undoDepth === 0) return null;
   const at: CSSProperties = { position: "absolute", right: (box === null ? 0 : tailW(box)) + z.gap * k, bottom: z.foot * k, width: z.w * k, height: z.h * k, ...unit(k), ...props.style };
   return (

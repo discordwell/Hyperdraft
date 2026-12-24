@@ -218,7 +218,7 @@ export function steps(): readonly Step<At>[] {
       good: (now) => mechOf(now.obs)!.line.spot.trick?.state === "done",
       answer: "Only one of them hit me, and I kept my line.",
       wrong: (now, was) => `All three hit me, for ${lost(now, was)}.`,
-      // The place's words stand at the top on a phone, in the run bar's place.
+      // The place's words stand at the page's top, where hers would lie over them.
       low: true,
     },
   ];
