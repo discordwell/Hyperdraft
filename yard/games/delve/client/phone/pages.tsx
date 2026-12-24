@@ -117,9 +117,7 @@ export const COL_W = 156;
 export const TILE = { w: 140, h: 52 } as const;
 export const ROW_TILE = 60;
 /** The most room the forge's cards take in the column of a phone too short for that row: one of them whole. */
-const BESIDE = 124;
-/** The most a won fight gives, one mark each: health, gold and three ores. */
-const GAINS_MOST = 5;
+export const BESIDE = 124;
 /** The forge's head: its mark and what a raise takes. */
 export const FORGE_HEAD = 2 * lineH(12) + 4;
 /** The least room the forge stands in: its head and the room round it. */
@@ -472,8 +470,9 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
   }
   let forge: Rect | null = ledge ? { x: c.x + past, y: c.y + c.h - row, w: c.w - past, h: row } : null;
   if (beside) {
-    // It stands as high whatever the fight gave: over it is room for the way out, and for what may stand in the column.
-    const h = Math.max(low, Math.min(BESIDE, foot - col.y - (down < GAINS_MOST ? 2 : 1) * (TAP + GAP)));
+    // Its foot stands in one place whatever the fight gave; over it is room for the way out, and for a mark that stands in the column.
+    // Regression (2026-12-24): a mark's room was kept where none stood, and at 712 by 300 no card of it was whole.
+    const h = Math.max(low, Math.min(BESIDE, foot - col.y - (inColumn ? 2 : 1) * (TAP + GAP)));
     forge = { x: col.x, y: foot - h, w: col.w, h };
     foot -= h + GAP;
   }

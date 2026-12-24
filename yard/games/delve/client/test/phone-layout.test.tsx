@@ -37,7 +37,7 @@ import { eventAt } from "./event-at.ts";
 import { EVENTS } from "../../content/events.ts";
 import { atDigs, digPage, digStep } from "../../test/helpers/dig-site.ts";
 import { byHer, digLayout, pressRect, signsRoom } from "../dig.tsx";
-import { DRAWER_TAB, MAP_STOP, besideOffer, PAIRS_LINES_H, SHELF_CUT, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
+import { BESIDE, COL_W, DRAWER_TAB, MAP_STOP, besideOffer, PAIRS_LINES_H, SHELF_CUT, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { LIP, PAST, STONE, phoneRoom } from "../frame/room.ts";
 import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
@@ -396,10 +396,14 @@ describe("the pages on a phone", () => {
       const places = [0, 1, 3, 4, 5].flatMap((gains) =>
         [{ cards: 3, relics: 0 }, { cards: 0, relics: 1 }].map((offer) => {
           const r = phoneRewardLayout(phoneRoom(s), { kind: "fight", corner: true, ...offer, gains, digOn: true, next: false, skip: true, tiles: 10, leftover: 0, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
-          const rect = (name: string) => r.parts.find((p) => p.name === name)?.r;
-          return JSON.stringify([rect("forge")?.y, rect("dig on")?.y, rect("skip")?.y]);
+          const rect = (name: string) => r.parts.find((p) => p.name === name)?.r, forge = rect("forge"), last = rect("gain 5");
+          // Beside the pack, not over its row: a card of it stands whole. Regression (2026-12-24): at 712 by 300 its room was 84 px, for a mark that stood elsewhere.
+          const column = forge !== undefined && forge.w === COL_W, marked = column && last !== undefined && last.x === forge.x;
+          if (column && !marked) expect(forge.h, `${at(s)}, ${gains} marks`).toBe(BESIDE);
+          // Beside a keepsake the fifth mark has no other place than over it there, on the lowest phone alone.
+          return marked ? "" : JSON.stringify([forge?.y, rect("dig on")?.y, rect("skip")?.y]);
         }),
-      );
+      ).filter((p) => p !== "");
       // A phone too short for all of them gives a second row of gains the room of the forge.
       expect(new Set(places.filter((p) => !p.startsWith("[null"))).size, `${at(s)}: ${places.join(" ")}`).toBe(1);
     }

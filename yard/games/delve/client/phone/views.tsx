@@ -148,7 +148,7 @@ const IN_COLUMN = { cols: 1, w: COL_W - 8, narrow: true } as const;
 function LedgeTiles(props: { readonly r: Rect; readonly m: Model; readonly o: DelveObs; readonly tiles: readonly ForgeTile[] }) {
   const across = props.r.w > COL_W, attrs = { "data-phone-forge": "" };
   const tiles = <Forge tiles={props.tiles} raised={props.m.raised} bare o={props.o} lay={across ? { row: props.r.h - 4, room: props.r.w - PHONE_STRIP - 4 } : IN_COLUMN} />;
-  // On the shortest phones not one card stands whole there over an arrow (84 px of room at 712 by 300): it is cut at the room's foot, and scrolls.
+  // On the shortest phones no card stands whole there over an arrow (124 px of room at 712 by 300): the next is cut at the room's foot, and it scrolls.
   if (!across && props.r.h < LIST_LEAST) return <div {...attrs} style={{ ...at(props.r), ...UNDER_EACH_OTHER, boxSizing: "border-box", overflowX: "hidden", overflowY: "auto" }}>{tiles}</div>;
   return <ListIn r={props.r} name="forge" attrs={attrs} across={across} list={{ style: across ? { display: "flex" } : UNDER_EACH_OTHER }}>{tiles}</ListIn>;
 }
