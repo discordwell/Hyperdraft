@@ -101,7 +101,7 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   };
   const stage = new Stage(host, { ...o, tell, note(what) {
     note.style.visibility = what === null ? "hidden" : "visible";
-    if (what === null) return false;
+    if (what === null) { stage.onNote = false; return false; }
     if (note.textContent !== what.text) note.replaceChildren(...plussed(what.text), thread);
     const says = `${what.turn} ${innerWidth} ${innerHeight} ${what.text}`, had = stood?.says === says ? still(stood, what.at) : null;
     if (had === null || (!what.moving && stood?.acts !== what.acts)) {
@@ -116,7 +116,8 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     if (!read) { read = true; if (!o.calm) note.animate([{ opacity: 0 }, { opacity: 1 }], 220); }
     return true;
   } });
-  note.addEventListener("click", () => stage.heard());
+  note.addEventListener("pointermove", (e) => { stage.onNote = e.pointerType === "mouse"; }); note.addEventListener("pointerleave", () => { stage.onNote = false; });
+  note.addEventListener("click", (e) => { stage.finger = (e as PointerEvent).pointerType === "touch"; stage.heard(); });
   const spot = (e: PointerEvent | MouseEvent) => ({ x: e.clientX, y: e.clientY });
   const cursor = (): void => { touch.dataset["hand"] = stage.holding ? "shut" : stage.canTake ? "open" : ""; };
   let from = { x: 0, y: 0 };
