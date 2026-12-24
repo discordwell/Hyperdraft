@@ -13,7 +13,7 @@ import { pathToFileURL } from "node:url";
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import type { GameState, Manifest } from "@yard/core";
 import { clientOf as clientPart, gameArg, pathIn, readManifest } from "../../core/node/manifest.ts";
-import { loadShellClient } from "../../shell/node/load.ts";
+import { loadDrawingClient } from "../../shell/node/load.ts";
 import type { EntriesFrom } from "../src/build-entries.ts";
 import { buildEntries } from "../src/build-entries.ts";
 import type { Entries, Pic } from "../src/entries.ts";
@@ -42,7 +42,7 @@ type SignWords = NonNullable<EntriesFrom["wiki"]["signWords"]>;
 async function clientOf(m: Manifest, unhidden: Reader["unhidden"] = (s) => s): Promise<{ readonly read: Reader; readonly glyphs: SignWords; readonly draws: (pic: Pic) => boolean }> {
   const c = clientPart(m);
   // A client that is an app of its own says it in one file, which Node runs.
-  const { engine, wiki, art, glyphs = {} } = (c?.kind === "app" ? ((await import(pathToFileURL(join(m.root, c.dir, "src/wiki-side.ts")).href)) as { readonly default: unknown }).default : await loadShellClient(m)) as Client;
+  const { engine, wiki, art, glyphs = {} } = (c?.kind === "app" ? ((await import(pathToFileURL(join(m.root, c.dir, "src/wiki-side.ts")).href)) as { readonly default: unknown }).default : await loadDrawingClient(m)) as Client;
   const meant = wiki?.meant;
   if (meant === undefined) throw new Error(`${m.id}'s client says no signs of its foes (shell game.ts WikiParts.meant)`);
   let last: { readonly of: GameState; readonly obs: unknown } | null = null;
