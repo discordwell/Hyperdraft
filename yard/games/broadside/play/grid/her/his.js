@@ -55,7 +55,7 @@ export function stern(g) {
     for (const z of [9, 22, 32]) hue(g, O.edge, KIND.bare, 0.2).pipe([[-140, 2, s * z], [-156, 3.5, s * z], [-164, 0, s * (z + 2)]], 0.9)
   })
 }
-const great = (g) => { hue(g, O.slab).box(0, -5.6, -58, 36, 4, 18, { bev: 0.6 }); for (const x of GREAT.at) { hue(g, O.steel).box(x, -3, -62, 6, 5, 14, { bev: 0.5 }); barrel(g, x, 0, GREAT.r, GREAT.long, { gun: '#93808c', hoop: '#4a3a46' }) } }
+const great = (g) => { hue(g, O.slab).box(0, -5.6, -58, 36, 4, 18, { bev: 0.6 }); for (const x of GREAT.at) { hue(g, O.steel).box(x, -3, -62, 6, 5, 14, { bev: 0.5 }); barrel(g, x, 0, GREAT.r, GREAT.long, { gun: '#8c8290', hoop: '#443c49' }) } }
 const lid = (g) => { for (let i = 0; i < 4; i++) { hue(g, i % 2 ? O.slab : O.deck).box((i - 1.5) * 11.1, -2.4, 17, 10.8, 2.8, 35, { bev: 0.5 }) } hue(g, O.deep).box(0, 0.2, 17, 36, 0.7, 3, { bev: 0.2 }) }
 const gate = (g) => { for (let i = 0; i < 2; i++) hue(g, i ? O.slab : O.side).box((i - 0.5) * 22, -14, 0, 21.6, 14, 2.8, { bev: 0.5 }) }
 

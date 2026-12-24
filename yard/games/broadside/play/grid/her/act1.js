@@ -125,7 +125,7 @@ function coldFrame(g) {
 function coldstart(g) {
   // The shell is the darkest iron there is, and still lighter than space: he was black on black, and nobody saw where he ends (24 December 2026).
   // The bay floors keep their own color so the shader can lift them toward the lamp as a lid clears.
-  g.paint = { [O.deck]: '#4c3f4a', [O.side]: '#382d37', [O.pale]: '#382d37', [INK.lamp]: O.deep }; coldFrame(g)
+  g.paint = { [O.deck]: '#47404d', [O.side]: '#342e39', [O.pale]: '#342e39', [INK.lamp]: O.deep }; coldFrame(g)
   const belt = [[190, 0], [184, 30], [160, 60], [118, 77], [-142, 77], [-178, 58], [-194, 28], [-194, 0]], down = (x, z) => 11 - 0.05 * Math.abs(z)
   both(g, (o) => {
     hue(g, O.side).prism(o(belt), -21, -11, { bev: 1 })

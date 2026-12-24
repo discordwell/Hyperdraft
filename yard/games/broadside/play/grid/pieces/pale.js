@@ -6,7 +6,7 @@ import { FLAT } from './palette.js'
 import { bare, boatOf, PIXEL, SUN } from './hulls.js'
 import { hullOf } from './models.js'
 
-const SIDES = { hers: { shade: [0.28, 0.38, 0.52], light: [0.90, 0.95, 1.0], rim: [0.89, 0.94, 1.0], k: 0.62 }, his: { shade: [0.36, 0.28, 0.35], light: [1.0, 0.90, 0.95], rim: [0.93, 0.83, 0.88], k: 0.60 } }, STONE = { shade: [0.15, 0.21, 0.27], light: [0.46, 0.56, 0.64], rim: [0.56, 0.66, 0.74], k: 0.55 }, RED = [1.0, 0.184, 0.271], MELTS = 0.12
+const SIDES = { hers: { shade: [0.28, 0.38, 0.52], light: [0.90, 0.95, 1.0], rim: [0.89, 0.94, 1.0], k: 0.62 }, his: { shade: [0.33, 0.29, 0.37], light: [0.95, 0.91, 0.98], rim: [0.89, 0.84, 0.91], k: 0.60 } }, STONE = { shade: [0.15, 0.21, 0.27], light: [0.46, 0.56, 0.64], rim: [0.56, 0.66, 0.74], k: 0.55 }, RED = [1.0, 0.184, 0.271], MELTS = 0.12
 const v3 = (l) => `vec3(${l.map((v) => v.toFixed(3)).join(', ')})`
 /** What stands beside the number of each: hers, his, and that it can strike her in the turn after, so that its rim is red; and the same for one who is not there before the turn after: its rim alone. And a block of rubble that moves there, which is nobody's */
 const WHO = { hers: 0, his: 1, can: 0.5, then: 0.75, thenCan: 0.25, stone: 0.88 }

@@ -3,7 +3,7 @@
 import * as T from 'three'
 import { shape } from './shape.js'
 import { fleet, PAINT, shapes } from './fleet.js'
-import { FLAT, INK, vec } from './palette.js'
+import { FLAT, INK, rgb, vec } from './palette.js'
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 export const rnd = (i, k = 0) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return s - Math.floor(s) }
@@ -48,9 +48,10 @@ const V = (rim) => `uniform vec3 uSun; uniform float uLit, uNow, uSoon, uHalo, u
     vC *= instanceColor;
   #endif
   vN = normalize(mat3(modelMatrix)*n); vec4 e = viewMatrix*modelMatrix*vec4(p, 1.0); e.xyz *= 1.0 - on/length(e.xyz); gl_Position = projectionMatrix*e; }`
-/** THE PAINT OF HERS, for a ship of his that is taken: uHers says from where on it that goes outward, and how far it has come; its front is hot. His paint has four colors, and each has one of hers in its place (fleet.js) */
+/** THE PAINT OF HERS, for a ship of his that is taken: uHers says from where on it that goes outward, and how far it has come; its front is hot. His paint has five colors, and each has the same one of hers in its place (fleet.js) */
+const G = (k) => rgb(PAINT.theirs[k])[1], LIGHTER = [['mark', 'deck'], ['deck', 'slab'], ['slab', 'side'], ['side', 'dark']].map(([a, b]) => (G(a) + G(b)) / 2) // which of his colors a face has is told by how light it is: between two of them lies the line
 const TAKES = `uniform vec3 uHers; float hers1(){ return uHers.z <= 0.0 ? 9.0 : length(vP.xz - uHers.xy) + 1.6*fract(sin(dot(floor(vP.xz*0.55), vec2(12.9, 78.2)))*43758.5) - uHers.z; }
-  vec3 hers2(vec3 c){ return c.g > 0.5 ? ${vec(PAINT.ours.mark)} : c.r > 0.66 ? ${vec(PAINT.ours.deck)} : c.r > 0.3 ? ${vec(PAINT.ours.side)} : ${vec(PAINT.ours.dark)}; }`
+  vec3 hers2(vec3 c){ return ${['mark', 'deck', 'slab', 'side'].map((k, i) => `c.g > ${LIGHTER[i].toFixed(3)} ? ${vec(PAINT.ours[k])} : `).join('')}${vec(PAINT.ours.dark)}; }`
 const F = (rim) => `varying vec3 vN, vP, vC; varying float vS; uniform vec3 uSun, uWarm, uTo, uEdge; uniform float uDark, uCut, uGone, uNow, uSoon, uHalo; uniform vec2 uFrom; uniform vec3 uBite; ${FLAT} ${TAKES} ${HEAT}
   float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
   void main(){ ${rim ? 'if(!gl_FrontFacing && uNow + uSoon + uHalo < 0.01) discard; ' : ''}if(uCut*vP.x < -abs(uCut)*(0.9*sin(vP.z*2.1) + 0.6*sin(vP.y*3.0) + 1.6)) discard; // on the other side of the break
