@@ -17,6 +17,7 @@ const [W, H] = [192, 128];
 const drawn = new Map<number, readonly string[]>();
 /** The three rolls in an act's colours as addresses of pictures; none where nothing can be drawn. */
 function rollsOf(act: 1 | 2 | 3): readonly string[] {
+  if (typeof document === "undefined") return [];
   let urls = drawn.get(act);
   if (urls === undefined) {
     urls = ROLLS.flatMap((_, i) => {

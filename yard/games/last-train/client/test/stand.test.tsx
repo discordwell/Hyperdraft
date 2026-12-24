@@ -23,7 +23,7 @@ import { trainLayout } from "../layout.tsx";
 import { phoneTrainLayout } from "../phone/fight.tsx";
 import { Bearing } from "../rail/bearing.ts";
 import { Handcars } from "../rail/handcar.ts";
-import { trackUnder } from "../rail/land.ts";
+import { sideTrack, trackUnder } from "../rail/land.ts";
 import type { Going } from "../rail/parts.ts";
 import { gaitOf, Ride } from "../rail/ride.ts";
 import { Travel } from "../rail/travel.ts";
@@ -157,6 +157,43 @@ describe("the handcar of a man on the line", () => {
     expect(home.dip).toBe(0);
   });
 
+  // Regression (a stranger's look, 2026-12-24): it faded within half a second where it stood in the grass beside him, and the
+  // rail it had run on melted out of the ground after it.
+  it("is left behind with the land without him, whole, until it is off the page, and its rail with it", () => {
+    const parts = { plank: Texture.WHITE, lamp: Texture.WHITE, flange: Texture.WHITE, silver: Texture.WHITE };
+    for (const stops of [false, true]) {
+      const cars = new Handcars(parts);
+      const track = { mesh: { alpha: 0, visible: false }, height: 30, draw: () => {} };
+      const lay = sideTrack(track as unknown as Parameters<typeof sideTrack>[0]);
+      let [clock, way, last] = [0, 0, 0];
+      const run = (ms: number, man: typeof place | null, pace: number, page = "fight") => {
+        for (let t = 0; t < ms; t += MS) {
+          clock += MS;
+          way += 0.4 * pace * MS;
+          const g = { moving: true, dt: MS, clock, way, speed: 0.4 * pace, rush: 0, pace, scale: 1, rail: 330, page, falls: false, unlaid: 0, view: { left: 0, right: 1728, height: 934 }, standing: man === null ? [] : [{ ...man, row: 520 }] } as unknown as Going;
+          cars.draw(g);
+          if (man !== null) cars.under(g, man, { ...man, ...boots });
+          lay(g);
+          const car = cars.root.children[0];
+          if (car === undefined) return null;
+          expect(car.x, "never back").toBeGreaterThanOrEqual(last - 0.01);
+          [last] = [car.x];
+        }
+        return { x: last, alpha: cars.root.children[0]!.alpha, rail: track.mesh.alpha };
+      };
+      run(1200, place, 1);
+      const gone = run(900, null, stops ? 0.4 : 1)!;
+      expect(gone.x).toBeGreaterThan(stops ? 760 : 900);
+      expect(gone.alpha).toBe(1);
+      expect(gone.rail).toBeCloseTo(0.9, 2);
+      // She stands: it rests in the grass with all the rest of the ground. Else it is gone past the page's edge.
+      const later = run(6000, null, stops ? 0 : 1);
+      if (stops) expect(later).toEqual({ ...gone, rail: expect.closeTo(0.9, 2) });
+      else expect([later, last > 1728]).toEqual([null, true]);
+      if (!stops) expect(run(1500, null, 1)).toBeNull();
+    }
+  });
+
   // Regression (films, 2026-12-24): the rail rose under the Devil as he leapt from it onto the train, and stood in the air.
   it("runs on a rail that stays on the ground, whatever lifts him off it", () => {
     const stands = { ...place, art: "enemy/devil_aboard", row: 520 };
@@ -176,17 +213,6 @@ describe("the handcar of a man on the line", () => {
     step({ x: 700, y: 520, behind: 300 }, 480);
     const here = step(place)!;
     expect([here.x, here.dip > 0]).toEqual([704, true]);
-  });
-
-  it("rolls on empty once he has fallen, back with the land, and is gone in half a second", () => {
-    const { step } = stood();
-    const soon = step(null, 240)!;
-    expect(soon.x).toBeGreaterThan(706);
-    expect(soon.y).toBe(520);
-    const later = step(null, 240)!;
-    expect(later.x).toBeGreaterThan(soon.x + 40);
-    expect(later.alpha).toBeLessThan(0.3);
-    expect(step(null, 64)).toBeNull();
   });
 });
 

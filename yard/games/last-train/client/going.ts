@@ -185,7 +185,7 @@ export function shownNow(m: Model, has: BarNumbers, pace = paceOf(m.shell), cloc
   if (page === null || step === undefined || step === page || step.inner.run.act !== page.inner.run.act) return shows(now, false);
   if (running?.step !== step) {
     // A fight's pay is counted from the health she won it with, not from what she had as its last turn began.
-    const hp = m.land !== undefined && step.inner.screen.view === "encounter" ? m.land.view.inner.hp : seen?.page === step ? seen.hp : step.inner.run.hp;
+    const hp = m.land?.view != null && step.inner.screen.view === "encounter" ? m.land.view.inner.hp : seen?.page === step ? seen.hp : step.inner.run.hp;
     running = { step, begun: clock, of: pace === 0 ? {} : countsOf(step.inner, page.inner, now, hp, gaveBy(step.inner, page.inner), pace) };
   }
   const t = clock - running.begun;
@@ -885,7 +885,7 @@ export function useGoings(m: Model, box: DesignBox | null, bar: RefObject<HTMLEl
     }
     // A fight just won: what it paid comes from where its last foe fell.
     const step = cameBy(m);
-    if (m.land === undefined || step === undefined || step === paid || step.inner.screen.view !== "encounter" || page.inner.screen.view !== "reward") return;
+    if (m.land?.view == null || step === undefined || step === paid || step.inner.screen.view !== "encounter" || page.inner.screen.view !== "reward") return;
     paid = step;
     const app = appOf();
     if (app === null) return;

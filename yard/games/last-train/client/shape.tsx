@@ -396,7 +396,7 @@ export type Won = { readonly fight: string; readonly gold: number; readonly heal
  * A fight as it stood when it ended: its train with what rode on it, and where its foes stood. What it paid is offered on
  * the same land (scene.tsx `landScene`), so nothing of it moves or is drawn twice; and a run lost ends there.
  */
-export type Land = { readonly obs: LtObs; readonly view: LtView; readonly fallen: readonly Fallen[]; /** Who fell last, by uid; null in a fight that beat her. */ readonly fell: number | null };
+export type Land = { readonly obs: LtObs; /** Null where no fight was seen to end here (a run opened again on its reward, a stop that gives cards away). */ readonly view: LtView | null; readonly fallen: readonly Fallen[]; /** Who fell last, by uid; null in a fight that beat her. */ readonly fell: number | null };
 
 export type Msg =
   | { readonly t: "aim"; readonly card: number }

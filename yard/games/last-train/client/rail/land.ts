@@ -548,7 +548,7 @@ export const trackUnder = (g: Pick<Going, "standing" | "rail">): number =>
   }));
 
 /** A track of its own under those who roll beside the train; `lay` answers the row it lies on, 0 while there is none. */
-function sideTrack(track: ReturnType<typeof strip>) {
+export function sideTrack(track: ReturnType<typeof strip>) {
   let alpha = 0;
   let y = 0;
   /** The land's way as somebody last rolled on it. */
