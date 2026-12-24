@@ -152,6 +152,17 @@ export function endingOf(m: Props["model"], enc: EncounterView, goes: readonly s
   return { ...said, glows: then === null && turnSaid(here).wick.lit, would: said.cost.short !== now.cost.short || said.wick.short !== now.wick.short };
 }
 
+/**
+ * The energy the card in hand would leave, `goes` its plays; null where none is held, or it changes nothing. A judge of the
+ * films, 2026-12-24: a held card said what it does to a foe and to the turn's end, and not what it leaves to spend.
+ */
+export function energyAfter(m: Pick<Props["model"], "obs" | "view">, uid: number | null, goes: readonly string[]): number | null {
+  const is = encounterOf(m.obs), now = m.view?.encounter?.energy ?? null, card = is?.hand.find((h) => (h.uid as unknown as number) === uid);
+  if (now === null || card?.cost == null || goes.length === 0) return null;
+  const each = goes.map((key) => afterAll(m.obs, [key])?.enc.energy ?? now - card.cost!), [left] = each;
+  return left === undefined || left < 0 || left === now || each.some((n) => n !== left) ? null : left;
+}
+
 /** Nothing but ending this turn is left to do. */
 export function nothingLeft(m: Pick<Props["model"], "obs" | "legal">, enc: EncounterView): boolean {
   const is = encounterOf(m.obs);
@@ -288,7 +299,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         </div>
       </div>
       {lost && <LostCard rect={{ ...spots.at(-1)!, x: l.hand.x + spots.at(-1)!.x, y: l.hand.y + spots.at(-1)!.y }} />}
-      {enc.unused?.includes("energy") !== true && <Lights n={v === null || v.turn === 0 ? null : v.energy} turn={v?.turn ?? 0} catches={!m.waits && wickSaid(wickOf(enc), { energy: v?.energy ?? enc.energy, statuses: enc.statuses }).lit} at={{ x: 20, y: l.hand.y - 40 }} played={m.played} stands={stands} pace={paceOf(m)} line="Pays for the cards you play this turn." />}
+      {enc.unused?.includes("energy") !== true && <Lights n={v === null || v.turn === 0 ? null : v.energy} will={dragged || shown === m.aim ? energyAfter(m, shown, dragged ? waysOf(m.legal, shown ?? -1).map((w) => w.key) : goes) : null} turn={v?.turn ?? 0} catches={!m.waits && wickSaid(wickOf(enc), { energy: v?.energy ?? enc.energy, statuses: enc.statuses }).lit} at={{ x: 20, y: l.hand.y - 40 }} played={m.played} stands={stands} pace={paceOf(m)} line="Pays for the cards you play this turn." />}
       <Burnt uids={m.burnt} o={o} x={24} y={l.stage.y + l.stage.h - 6} />
       <Played played={m.played} stands={stands} lamp={lamp} clear={clear} pace={paceOf(m)} />
       <HandFull hand={cards.length} x={handFullAt(l)} y={l.hand.y - 8} />
