@@ -295,6 +295,8 @@ export type BeastObs = Observation & {
   readonly hype?: number;
   /** The numbers the cards of his hand make now, by card, where they are not all as printed (mechanics/cage/words.ts `cageAmounts`): their words say them, a narrow face shows them. Absent off a fight. */
   readonly numbers?: Readonly<Record<string, readonly AmountNow[]>>;
+  /** What a card that counts the cards used up gives where he uses up no more, while it waits for his pick (turn.tsx `withNone`); absent elsewhere. */
+  readonly withNone?: WithNone;
   /** What the fight just won paid for its cells, on the reward pages after it (engine.tsx `paidOf`); absent elsewhere. */
   readonly paid?: Paid;
   /**
@@ -303,6 +305,9 @@ export type BeastObs = Observation & {
    */
   readonly bonusTaken?: { readonly name: string; readonly gave: number };
 };
+
+/** The Fright on the thing the card was played on, or the Hype, by its glyph. */
+export type WithNone = { readonly glyph: "scare" | "hype"; readonly n: number };
 
 /**
  * What a won fight's cells paid as it closed (the cage's run close: each cell the square of its head count): each

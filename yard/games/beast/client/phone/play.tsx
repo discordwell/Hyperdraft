@@ -471,7 +471,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       <Tabs bits={b} aim={aim} reading={reading} tap={tap} read={readHeld} sheet={(h) => setSheet(h.uid)} drag={dragFrom} />
       {b.choice !== null ? (
         <>
-          <ChoicePrompt choice={b.choice} spot={l.choice} oneRow />
+          <ChoicePrompt choice={b.choice} none={m.obs?.withNone ?? null} spot={l.choice} oneRow />
           {b.done !== null && (
             <ActionButton actionKey={b.done} moveOn="done" control="done-choosing" attrs={MAIN_KEY} style={{ ...box(l.done), fontSize: 24 }}>
               DONE

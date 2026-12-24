@@ -90,7 +90,7 @@ import type { Raised } from "./raised.tsx";
 import { Fingers, Rot, behindAt } from "./behind.tsx";
 import { FitsMark, fitsSlip } from "./slip.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
-import type { CageTold, BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, Over, PlayPreview, Shape, ThingAfter, ThingStand } from "./shape.tsx";
+import type { CageTold, BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, Over, PlayPreview, Shape, ThingAfter, ThingStand, WithNone } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lostBy, thingFigure, rodsOf } from "./shape.tsx";
 import { BarOff, StripEnd } from "./black-bar.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
@@ -560,18 +560,24 @@ const CHOICE_SAYS: Readonly<Record<string, { readonly asks: string; readonly und
   box: { asks: "IN THE BOX", under: "Back next turn", title: "Put a card in the box", line: "Pick a card, or DONE to stop. It comes back as your next turn starts, besides your five." },
 };
 
+/** What a card that counts the cards used up gives with none, on the choice's hover. */
+const NONE_GIVES: Readonly<Record<WithNone["glyph"], (n: number) => string>> = {
+  scare: (n) => `With none, the card frightens it ${n}.`,
+  hype: (n) => (n === 0 ? "With none, the card gives no Hype." : `With none, the card gives ${n} Hype.`),
+};
+
 /**
  * The pending choice's prompt (Give It Away's card back on top of the draw pile, core's topdeck pause; the cards Read Me
  * the Rules trades in), drawn where the ends of the turn stand and never over the hand, and never drawn as the end of the
  * turn (L100): what to pick, how many are left, and where the card goes (T3-noise-count (2)).
  */
-export function ChoicePrompt(props: { readonly choice: HandChoice; readonly spot: Rect; readonly oneRow?: boolean }) {
+export function ChoicePrompt(props: { readonly choice: HandChoice; readonly none: WithNone | null; readonly spot: Rect; readonly oneRow?: boolean }) {
   const oneRow = props.oneRow === true;
   return (
     <>
       {/* On a phone it stands over the room's picture, whose lamps and signs showed through its letters. */}
       {oneRow && <span aria-hidden="true" style={{ ...at(props.spot), pointerEvents: "none", background: `linear-gradient(90deg, transparent 12%, ${GLASS} 34%, ${GLASS} 66%, transparent 88%)` }} />}
-      <PickPrompt choice={props.choice} spot={props.spot} oneRow={oneRow} />
+      <PickPrompt choice={props.choice} none={props.none} spot={props.spot} oneRow={oneRow} />
     </>
   );
 }
@@ -579,11 +585,12 @@ export function ChoicePrompt(props: { readonly choice: HandChoice; readonly spot
 /**
  * Regression (2026-12-23): a choice he may stop early said "USE UP 2", which reads as a must where the card says "as many as 2".
  * Asked for in these words (2026-12-23): "USE UP 1 OR NONE" and "USE UP AT MOST 2", where a phone's one line read "USE UP UP TO 1".
+ * Behind its NONE what the card then gives (`none`; as asked, 2026-12-24: its face says what it gives with one).
  */
-function PickPrompt(props: { readonly choice: HandChoice; readonly spot: Rect; readonly oneRow: boolean }) {
+function PickPrompt(props: { readonly choice: HandChoice; readonly none: WithNone | null; readonly spot: Rect; readonly oneRow: boolean }) {
   const upTo = props.choice.choice === "exhaustFromHand" && props.choice.must !== true;
   const says = CHOICE_SAYS[props.choice.own?.ev ?? props.choice.choice]!;
-  const tip = useTip({ title: says.title, line: says.line }, { focusable: false });
+  const tip = useTip({ title: says.title, line: props.none === null ? says.line : `${says.line} ${NONE_GIVES[props.none.glyph](props.none.n)}` }, { focusable: false });
   return (
     <span {...tip} data-region="choice" className="display" style={{ ...at(props.spot, { height: undefined }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
       <span data-words="prompt" style={{ display: "flex", flexDirection: props.oneRow ? "row" : "column", columnGap: 10, fontSize: "var(--fs-lg)", lineHeight: 1.15 }}>
@@ -593,6 +600,12 @@ function PickPrompt(props: { readonly choice: HandChoice; readonly spot: Rect; r
           <span data-value-of="choice-left">{props.choice.remaining}</span>
           {upTo && props.choice.remaining === 1 && " OR NONE"}
         </span>
+        {props.none !== null && (
+          <span data-with-none={props.none.glyph} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4 }}>
+            <Glyph name={props.none.glyph} size={18} />
+            {props.none.n}
+          </span>
+        )}
       </span>
       {says.under !== undefined && (
         <span data-words="prompt" className="small" style={{ fontSize: "var(--fs-sm)" }}>
@@ -2454,7 +2467,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* The ends of the turn, or the pending choice in their place: never over the hand, never drawn as the turn's end (L100). */}
       {choice !== null ? (
         <>
-          <ChoicePrompt choice={choice} spot={l.choice} />
+          <ChoicePrompt choice={choice} none={m.obs?.withNone ?? null} spot={l.choice} />
           {done !== null && (
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" attrs={MAIN_KEY} style={{ ...at(l.done), fontSize: LOUD_FS.xl }}>
               DONE

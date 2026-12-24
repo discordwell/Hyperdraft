@@ -16,8 +16,9 @@ import { fieldAhead, fieldNow } from "../mechanics/cage/field.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { doorsAhead, hearDoors } from "../mechanics/cage/gate.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
+import { READS_USED } from "../mechanics/cage/box.ts";
 import { frightIn } from "../mechanics/cage/lands.ts";
-import type { CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, ThingAfter, TurnOf } from "./shape.tsx";
+import type { CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, ThingAfter, TurnOf, WithNone } from "./shape.tsx";
 import { dueOf, END_PAYLOADS, handUp, isPairing, lostBy, worksOf } from "./shape.tsx";
 
 /** Whether a fight waits on the player's turn: in a fight, not over, not waiting on a choice from the hand, his phase. */
@@ -250,6 +251,22 @@ function chosen(game: Game, r: { readonly state: GameState; readonly events: rea
     events = [...events, ...s.events];
   }
   return { state, events };
+}
+
+/**
+ * What a card that counts the cards used up gives where he picks no more, while it waits for his pick (`BeastObs.withNone`):
+ * the step itself on a copy. As asked (2026-12-24): its face counts the card he may use up, so the choice says the rest.
+ */
+export function withNone(game: Game, state: GameState): WithNone | null {
+  const frame = state.screen.screen === "encounter" ? state.screen.enc.pending?.stack.at(-1) : undefined;
+  const reads = frame?.effect.slice(frame.next).flatMap((op) => (op.op === "mech" && READS_USED.has(op.ev) ? [op.ev] : []))[0];
+  const glyph = reads === "scareByUsed" ? "scare" : reads === "hypeByUsed" ? "hype" : null;
+  if (glyph === null) return null;
+  const r = step(game, state, { t: "doneChoosing" }, { events: true });
+  if (!r.ok) return null;
+  if (glyph === "hype") return { glyph, n: (cageStateOf(r.state)?.hype ?? 0) - (cageStateOf(state)?.hype ?? 0) };
+  const on = frame!.ctx.target as unknown as number | null;
+  return { glyph, n: flat(r.events).reduce((n, e) => { const got = frightIn(e); return got !== null && got.on === on ? n + got.n : n; }, 0) };
 }
 
 /** The signs among some events, in order. */

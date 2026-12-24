@@ -282,9 +282,10 @@ export type Points = {
  * is the fight as the word starts, were its card played now with no target: its state, a port for the card, the rules'
  * context and kit, so the word reads what its `apply` reads. Null where the card is not in the hand: a count of the
  * fight's says no number there. `run`, `cells` (every cell of the run, the fight's under way among them) and `shut` (how
- * many of them are this fight's) stand on every page of the run.
+ * many of them are this fight's) stand on every page of the run. `may`: the cards of his hand its card may use up
+ * before the word (box.ts `mayUse`), none of them used up in `fight`.
  */
-export type WordNow = { readonly run: RunState; readonly cells: readonly Cell[]; readonly shut: number; readonly fight: PointCtx | null };
+export type WordNow = { readonly run: RunState; readonly cells: readonly Cell[]; readonly shut: number; readonly fight: PointCtx | null; readonly may: number };
 
 // ---- a family -------------------------------------------------------------------------------------------------------
 

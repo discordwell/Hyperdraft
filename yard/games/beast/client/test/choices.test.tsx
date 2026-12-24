@@ -13,6 +13,8 @@ import { game } from "../../content/index.ts";
 import { fightId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
+import { cageIn } from "../../test/helpers/cage-fixture.ts";
+import { foeFight, viewOf } from "../../test/helpers/foe-fight.ts";
 import client from "../index.tsx";
 
 const out = choiceScreens(client, game);
@@ -52,6 +54,21 @@ describe("the cage's own choices of a hand card", () => {
       expect(words).toContain(left === 1 ? `${says}1 OR NONE` : `${says}AT MOST ${left}`);
       expect(words).not.toContain("UP TO");
     });
+
+  // As asked (2026-12-24): the card's face says what it gives with a card used up, so the choice says what it gives with none.
+  it.each([["bargain_bin", "scare"], ["bury_tape", "hype"], ["clear_shelves", null]] as const satisfies readonly (readonly [KindKey, string | null])[])("%s: behind OR NONE stands what the card then gives", (k, glyph) => {
+    const f = foeFight(["monitor", "monitor"], [k, "surprise", "duck"], { bars: 0 }), it0 = f.things[0]!;
+    const play = legalActions(game, f.s).find((l) => l.action.t === "play" && Number(l.action.card) === Number(f.hand[0]) && (l.key.endsWith(`:e${it0}`) || !l.key.includes(":e")))!;
+    const asked = step(game, f.s, play.action);
+    if (!asked.ok) throw new Error(asked.rejected.reason);
+    const none = step(game, asked.state, { t: "doneChoosing" });
+    if (!none.ok) throw new Error(none.rejected.reason);
+    const has = (s: typeof f.s): number => (glyph === "hype" ? cageIn(s).hype : ((t) => t.fright + t.panic)(viewOf({ ...f, s }).things.find((t) => t.uid === Number(it0))!));
+    for (const size of [[1280, 800], [750, 340]] as const) {
+      const at = /data-with-none="(\w+)".*?<\/svg>(\d+)</.exec(renderState(client, asked.state as never, size).replace(/<!-- -->/g, ""));
+      expect([k, at?.[1] ?? null, at === null ? null : Number(at[2])]).toEqual([k, glyph, glyph === null ? null : has(none.state) - has(f.s)]);
+    }
+  });
 
   // Regression (2026-12-23): the page says USE UP, and a screen reader said "Exhaust no more" of its DONE.
   it("calls a card to use up, and the end of it, by the page's word", () => {
