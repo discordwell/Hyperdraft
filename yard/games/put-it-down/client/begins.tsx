@@ -5,9 +5,10 @@
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import type { Size, SoundAsk } from "../../../packages/shell/src/game.ts";
+import type { Settings, Size, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { allHere, isHere } from "./ahead.ts";
 import { HIS, NAIL, OutOfOrder, painted, whole } from "./art.tsx";
 import { INK } from "./skin.tsx";
 import { itself } from "./sound.ts";
@@ -76,7 +77,8 @@ function looks({ w, h }: Size): { readonly near: string; readonly far: string } 
 /** Somebody or something in the street, on his feet: `x`, `y` where they are. */
 function Stands({ is, x, y, h, style }: { readonly is: string; readonly x: number; readonly y: number; readonly h?: number; readonly style?: CSSProperties }) {
   const p = painted(is);
-  if (p === null) return null;
+  // What the street can be seen without is not there where it has not come.
+  if (p === null || !isHere(p.url)) return null;
   const high = h ?? p.h, wide = (p.w / p.h) * high;
   return <img src={p.url} data-in-street={is} alt="" draggable={false} style={{ position: "absolute", left: x - wide / 2, top: y - high, width: wide, height: high, maxWidth: "none", transformOrigin: "50% 100%", ...style }} />;
 }
@@ -141,24 +143,27 @@ function Street({ size, long, pace, over }: { readonly size: Size; readonly long
   );
 }
 
-/** Its pictures are fetched while the first page is read: they come last in the row in which the rest is (ahead.ts). */
-if (typeof Image !== "undefined" && typeof document !== "undefined") {
-  const fetches = (): void => [whole("bg.house"), whole("street.sign"), ...["lift.open", "man.below.hangs", "man.below.goes"].map((n) => painted(n)?.url)].forEach((url) => url != null && (new Image().src = url));
-  if (document.readyState === "complete") fetches();
-  else addEventListener("load", fetches, { once: true });
-}
+/** The pictures it can't be seen without, which are fetched before every other (ahead.ts): he and his lift too for whoever sees it the first time. */
+const needs = (long: boolean): readonly string[] => [whole("bg.house"), whole("street.sign"), ...(long ? ["lift.open", "man.below.hangs", "man.below.goes"].map((n) => painted(n)?.url) : [])].filter((url) => url != null);
+const drawable = (long: boolean): boolean => needs(long).every(isHere);
 
 /** How long the street stands alone before the map is drawn under it, in ms: he has hung the sign by then, and the map is not seen for three seconds yet. */
 const ALONE = 400;
 type Opening = { readonly long: boolean; readonly pace: number; readonly over: () => void };
+const paceOf = ({ motion, speed }: Settings): number => (hooked() || levelOf(motion) === "off" ? 0 : speedFactor[speed]);
 /**
- * Whether a run begins in the street, over its map, while nothing has been done in it. Not on a page under test hooks, whose first press is the
+ * What a press that begins a run waits for: the pictures of its street, while the key stays down. Nothing where the run begins on its map.
+ * Regression (12-24, a line of 0.2 MB a second): it began at the press, and for six seconds one saw a black slab and a yellow box.
+ */
+export const streetComes = (long: boolean, settings: Settings): Promise<void> => (paceOf(settings) === 0 || drawable(long) ? Promise.resolve() : allHere(needs(long)));
+/**
+ * Whether a run begins in the street, over its map, while nothing has been done in it, and its pictures are here: it is left out where they are not. Not on a page under test hooks, whose first press is the
  * map's. `alone`: the map is not to be drawn yet. Both at once took twice as long to draw, and the first page stood still for it (12-24).
  */
 export function useBegins(fresh: boolean): { readonly opening: Opening | null; readonly alone: boolean } {
-  const store = useStore(), { settings } = useSnap().shell, pace = levelOf(settings.motion) === "off" ? 0 : speedFactor[settings.speed];
-  const [shows, set] = useState(() => fresh && pace > 0 && !hooked() && (store.currentSession()?.revision ?? 1) === 0);
-  const [long] = useState(() => store.past.last.length === 0), [alone, joins] = useState(shows && long);
+  const store = useStore(), { settings } = useSnap().shell, pace = paceOf(settings);
+  const [long] = useState(() => store.past.last.length === 0);
+  const [shows, set] = useState(() => fresh && pace > 0 && (store.currentSession()?.revision ?? 1) === 0 && drawable(long)), [alone, joins] = useState(shows && long);
   useEffect(() => {
     if (!alone) return;
     const at = setTimeout(() => joins(false), ALONE);
