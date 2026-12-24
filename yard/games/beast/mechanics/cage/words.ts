@@ -880,7 +880,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.door", text: "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight. Some get out as the door shuts, and some are held only by bars that stood before this turn. You see it before you end your turn. The cell takes every bar, and a new cage stands. An empty cage keeps its bars." },
   {
     id: "cage.short",
-    text: `If the bars are short, you choose. Hold the door: you lose ${t0.doorPrice} health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run or keep nobody in. Or let the cage burst: everything in it gets out at ${shareOf(t0.burstBps / 100, "the Fright it breaks at")}${burstRounding(t0)}, with no extra push, and hits harder until a door shuts on it. On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you. Bars it does not break stay up.`,
+    text: `If the bars are short, you choose. Hold the door: you lose ${t0.doorPrice} health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run or keep nobody in. Or let the cage burst: everything in it gets out at ${shareOf(t0.burstBps / 100, "the Fright it breaks at")}${burstRounding(t0)}, or at what it had if that is less, with no extra push, and hits harder until a door shuts on it. On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you. Bars it does not break stay up.`,
   },
   { id: "cage.cornered", text: `A thing hits ${harder(t0.cornerBps)} for each burst it got out in, until a door shuts on it.` },
   // cage/foes (2026-12-22): rules.ts `getOut`.
@@ -1815,7 +1815,9 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
     // T5 r8, looker-first-timer F1: what the burst does to the bars, said before it as the door's line says what a cell
     // takes. A4 r3 (LN704, LN717): no longer every bar, but what the things that get out break with their hits.
     const gone = up === 0 ? "" : `, and each point of ${one ? "its" : "their"} hits breaks one of the ${up} ${barsNoun(up)} before it reaches you`;
-    const at = `half the Fright ${one ? "it breaks" : "they break"} at`;
+    // A burst gives no Fright (2026-12-24): one that went in with less than half keeps that, and is said to where one did.
+    const less = v.things.some((x) => (then?.inside.includes(x.uid) ?? x.inCage) && x.uid !== v.door.stays?.uid && x.fright < burstFright(x.nerve, t0));
+    const at = less && one ? "the Fright it has" : `half the Fright ${one ? "it breaks" : "they break"} at${less ? ", or what they have if that is less" : ""}`;
     const waned = wanedSaid(v);
     const { stays } = v.door;
     const onChains = v.things.find((x) => x.uid === stays?.uid);

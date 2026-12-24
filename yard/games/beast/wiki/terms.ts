@@ -682,7 +682,7 @@ export const terms: GameTerms = {
       // A4 r3 (LN704, LN717, LN719): what breaks out breaks a bar for each point it hits for, and no more.
       short: "When bars are missing and you do not hold the door, everything in the cage gets out, and its hits are harder.",
       page: [
-        "Everything in the cage gets out at half the Fright it breaks at, rounded down, with no extra push.",
+        "Everything in the cage gets out at half the Fright it breaks at, rounded down, or at what it had if that is less. It has no extra push any more.",
         `It hits ${harder(cage.cornerBps)} for each burst it got out in, until a door shuts on it.`,
         "On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you.",
         "Bars it does not break stay up.",
