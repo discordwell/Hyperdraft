@@ -340,9 +340,15 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 .kin-asks[data-taken] > b { opacity: 0; transition: opacity .1s; }
 .kin-returns { position: absolute; width: var(--w); height: calc(var(--w) * 1.34); translate: -50% -50%; animation: kin-returns .32s cubic-bezier(.5, 0, .8, .6) both; }
 @keyframes kin-returns { 80% { opacity: 1; } 100% { translate: calc(-50% + var(--dx)) calc(-50% + var(--dy)); scale: var(--k); rotate: -14deg; opacity: 0; } }
-.kin-spread { display: flex; gap: calc(16 * var(--u)); }
-.kin-take.t-button { display: block; width: calc(170 * var(--u)); height: calc(228 * var(--u)); padding: 0; background: none; }
+/* Cards to take lie where the hand lies, below the feet and the lights of all who stand there, and as wide together as four; the hand is small meanwhile, at its left. */
+.kin-asks[data-of=take] { --gap: 12; --w: min(136, (616 - var(--gap) * (var(--n) - 1)) / var(--n)); top: auto; bottom: calc(10 * var(--u)); }
+.kin-asks[data-of=take] > b { position: absolute; left: calc(100% + 20 * var(--u)); top: 50%; margin-top: -1em; }
+.kin-spread { display: flex; gap: calc(var(--gap) * var(--u)); }
+.kin-take.t-button { display: block; width: calc(var(--w) * var(--u)); height: calc(var(--w) * 1.34 * var(--u)); padding: 0; background: none; }
+.kin-take .kin-slip { box-shadow: 0 1px 0 #fffdf2 inset, 0 0 0 2px #fff7dc, 0 0 calc(16 * var(--u)) calc(5 * var(--u)) #ffe98a; }
 .kin-take[data-aimed] { transform: translateY(-3%) scale(1.05); }
+.kin[data-asks=take] .t-hand.kin-hand { --t-card-w: calc(104 * var(--u)); left: 13%; right: 68.5%; bottom: calc(10 * var(--u)); height: calc(140 * var(--u)); }
+.kin[data-asks=take] .kin-matches[data-who=you] { opacity: 0; }
 .kin-take span[data-look] { display: block; width: 100%; height: 100%; }
 
 /* What is chosen from: faces, and the lights. */
@@ -537,8 +543,11 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
   .kin-asks { top: 37%; }
   .kin-asks > b { font-size: calc(18 * var(--u)); }
   .kin-asks:is([data-of=open], [data-of=promote]) > b { width: calc(174 * var(--u)); padding-inline: .5em; white-space: normal; text-wrap: balance; }
-  .kin-take.t-button { width: calc(84 * var(--u)); height: calc(113 * var(--u)); }
-  .kin-spread { gap: calc(8 * var(--u)); }
+  /* The question stands where the bell and the spool are, neither of which can be used now. */
+  .kin-asks[data-of=take] { --gap: 8; --w: min(84, (366 - var(--gap) * (var(--n) - 1)) / var(--n)); bottom: calc(7 * var(--u)); }
+  .kin-asks[data-of=take] > b { left: auto; right: 0; top: auto; bottom: calc(100% + 14 * var(--u)); margin: 0; }
+  .kin[data-asks=take] .kin-tools { visibility: hidden; }
+  .kin[data-asks=take] .t-hand.kin-hand { --t-card-w: calc(50 * var(--u)); left: 25%; right: 35%; bottom: calc(124 * var(--u)); height: calc(67 * var(--u)); }
   .kin-ghost-gives { --b: calc(12 * var(--u)); --s: calc(14 * var(--u)); gap: 2px; }
   .kin-foot { height: calc(12 * var(--u)); }
   .kin-ring { border-width: calc(1.6 * var(--u)); }
