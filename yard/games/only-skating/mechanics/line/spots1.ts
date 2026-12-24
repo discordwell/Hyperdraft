@@ -208,7 +208,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     more: "Fixed already, it gets 4 points better instead. Fell him sooner and you just have it back.",
     name: "Let him bless it",
     thing: "wheel",
-    sign: (_, at) => (at !== null && at.now.on.length > 1 ? figure(1, [], { card: at.now.on[0]!, awake: true }) : figure(2, [{ does: "takes" }])),
+    sign: (_, at) => (at !== null && at.now.on.length > 1 ? figure(1, [], { card: at.now.on[0]!, awake: true }) : figure(2, [{ does: "keeps" }])),
     pays: [{ pays: "fix" }],
     allFight: true,
     opens: ({ es, now }) => void (now.n = kindOf(es, "wright")[0] ?? 0),
