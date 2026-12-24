@@ -453,8 +453,8 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const signs = spotSigns(es, s, c.heard);
   const off = barWords(decay);
   if (off !== "") words.push(`Decay takes ${off}.`);
-  const more = words.slice(price).filter((w) => w !== hanging).join(" ");
-  return { payload, words: words.join(" "), ...(more === "" ? {} : { more }), ...(less > 0 ? { less } : {}), takes, grip: taken + spent + (torn?.n ?? 0), wipeOut: wiped || fell !== undefined, decay, closingHit: closing, held, godTrick: mid.riding, collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(did === null ? {} : { trick: did }), ...(signs.length === 0 ? {} : { signs }) };
+  const more = words.slice(price).filter((w) => w !== hanging);
+  return { payload, words: words.join(" "), ...(more.length === 0 ? {} : { more }), ...(less > 0 ? { less } : {}), takes, grip: taken + spent + (torn?.n ?? 0), wipeOut: wiped || fell !== undefined, decay, closingHit: closing, held, godTrick: mid.riding, collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(did === null ? {} : { trick: did }), ...(signs.length === 0 ? {} : { signs }) };
 }
 
 // ---- the view -------------------------------------------------------------------------------------------------------------

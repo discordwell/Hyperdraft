@@ -278,6 +278,7 @@ where the row, the open table and the places stand, and keeps which card is up i
   A place that says itself how far it reaches (`near`) keeps to that: Last Train's carriages, over which the sky is free ground.
   Under a finger a small thing hangs over the finger, so that it is seen, and the finger's own height counts too. A place that goes by the pointer all
   the same, a line in a list or a gap between two cards, says so with `data-drop-by="pointer"`.
+  Out of the window nothing takes it: let go there it goes home, however near a place stands to the edge.
 - `heldOver` is how a card that goes with the pointer is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
   there. It is asked for the open table too (`TABLE`), for a card that does something to whoever stands there. `ghost` is how large
   it is as it is lifted, or its whole box by where the press is, and `carries` the game's own drawing of a thing that is no card.
@@ -285,7 +286,9 @@ where the row, the open table and the places stand, and keeps which card is up i
   `mark(place, lit, over)` what stands in each: what the card puts on a foe, what the foe would then hit for.
 - A card that can't be played has its reason in `why`, and it is said when the card comes back.
 - `gives` and `onGive` let a place hold a card before anything is sent: the first of two that are combined.
-- `draw` puts the game's own face in the row, `look` its own drawing of the card being read.
+- `draw` puts the game's own face in the row, `look` its own drawing of the card being read. On a phone such a look also says what
+  the card's words mean, as Moult's does (`games/moult/client/stage/phone.tsx`): a finger held on a card reads it there, and no
+  explanation of the shell's opens over it.
 
 In use: `games/last-train/client/fight.tsx`, `games/mothlight/client/fight.tsx`. A new game has it from the scaffold.
 

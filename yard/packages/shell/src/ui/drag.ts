@@ -506,6 +506,12 @@ export function startDrag(opts: {
   readonly onLost?: () => void;
   /** The card stays where it is and is aimed from there (`DragState.aims`). */
   readonly aims?: boolean;
+  /**
+   * It is in the air from here on, at this move: the one by which a finger that read the hand left the row. Regression
+   * (2026-12-24): it was drawn there at the finger's next move only, and one that had gone to its foe in a single move and
+   * let go played nothing.
+   */
+  readonly now?: PointerEvent;
   readonly store?: DragStore;
 }): void {
   const e = opts.event;
@@ -563,7 +569,7 @@ export function startDrag(opts: {
     if (!dragging) {
       const [dx, dy] = [p.x - start.x, p.y - start.y];
       if (slidFrom === null) {
-        if (Math.hypot(dx, dy) < THRESHOLD) return;
+        if (Math.hypot(dx, dy) < THRESHOLD && ev !== opts.now) return;
         // A card lifted, or a row slid, is no press to read: a finger's hold that opened its words is over, and one still
         // to come never comes (Tip.tsx `lifted`).
         tips.lifted(e.pointerId);
@@ -609,9 +615,14 @@ export function startDrag(opts: {
   };
   const release = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return;
+    client = { x: ev.clientX, y: ev.clientY };
+    // Not even what may be let go anywhere is let go out there.
+    if (dragging && outside(client)) {
+      swallowReleaseClick();
+      return lost();
+    }
     stop();
     const s = store.get();
-    client = { x: ev.clientX, y: ev.clientY };
     const point = designPoint(ev.clientX, ev.clientY);
     if (dragging) measure();
     store.set(null);
@@ -650,4 +661,5 @@ export function startDrag(opts: {
   window.addEventListener("pointermove", move, { capture: true });
   window.addEventListener("pointerup", release, { capture: true });
   window.addEventListener("resize", resized);
+  if (opts.now !== undefined) move(opts.now);
 }
