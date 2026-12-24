@@ -463,19 +463,21 @@ export function loudOf(s: CageState, ctx: RuleCtx, card: CardInfo | null, printe
 
 /**
  * A card's Loud number, as it lands (2.3, 3.1, 8.2; A3 r1). The families' `loud` point first (Up to Eleven, Quiet on
- * Set!, Superfan), which sets the card's Loud as printed. The Bullhorn (B14, no first): a card of the big noise's size
+ * Set!, Superfan), which sets the card's Loud as printed. The Bullhorn (B14, no first): a card of Loud 3 or more
  * as printed is Loud `bullhorn` more, and a card aimed after a big card this turn `bullhornAimed` more. Indoor Voice: a
- * card that is then Loud 1 makes no noise. What lands: once, once more for each Make Some Noise! down on a card of the
- * big noise's size (B2), and once more for each count of Louder! this turn (B3: "for the rest of this turn"), its own
+ * card that is then Loud 1 makes no noise. What lands: once, once more for each Make Some Noise! down on a card of
+ * Loud 3 or more (B2), and once more for each count of Louder! this turn (B3: "for the rest of this turn"), its own
  * card's Loud among them. The counts add and never multiply (2026-12-22, the cards round's critic: two Louder!+ made a
  * Lights Out+ land 63 and an Air Horn+ after it 318). It lands on everything not shut in, once more on a Spooked thing for each Spooked on it wherever it stands
- * (B7), and not in the cage under Earplugs. A card whose Loud is the big noise's size adds what landed to the big noise.
+ * (B7), and not in the cage under Earplugs. Every loud card adds the number on its
+ * speaker to the turn's Loud, once however often it lands (2026-12-24: only a Loud of 3 or more did, as it landed, and a
+ * first-time player held Stage Dive a whole run for its bare 4).
  * Party Popper draws on every card whose Loud is `popperLoud` or more (B8: no first; promise 25: no rule fires on a count
  * reaching a number, so `popperNth` and `popperCount` are read no more, and the integrator drops them from types.ts).
  * True for a card that was loud.
  *
  * A card's Loud is the Loud it has as it lands: an Encore (Loud 3) under The Bullhorn is a card of Loud 5, counted in the
- * big noise at 5 and twice under Make Some Noise! (T5 r5 triage F3: the big noise read the printed Loud). The Bullhorn
+ * turn's Loud at 5 (T5 r5 triage F3: it read the printed Loud). The Bullhorn
  * itself reads the Loud as printed, so it lifts only a card a deck drafts as big. Returns the Loud as it landed.
  */
 function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): number {
@@ -494,11 +496,11 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
   // Earplugs says so where it keeps the noise off a thing in the cage (T5 r9, looker-screen S5).
   if (ctx.r.earplugs && shutsOn(s) > 0) port.emit("earplugs", landed);
   // 2026-12-22: the part of the noise that may panic a thing; the rest frightens it as far as its nerve (Lights Out's
-  // better face, Make Some Noise!'s extra). All of it is noise: it counts in the big noise, and what hears it hears it.
+  // better face, Make Some Noise!'s extra). All of it is noise, and what hears it hears it.
   const rough = acts("noisePanic") ? at.noisePanic({ s, ctx, card, landed, big: isBig }, landed) : landed;
   const heard = landNoise(s, port, ctx, { landed, rough });
   if (s.foes !== undefined && card !== null && landed > (s.sound?.landed ?? 0)) s.sound = { card: card.uid, landed, rough };
-  if (isBig) s.noise += landed;
+  s.noise += loud;
   if (ctx.r.popper && loud >= ctx.t.popperLoud) {
     port.emit("popper", ctx.t.popperLoud);
     dig(s, port, ctx, 1);
@@ -954,7 +956,7 @@ function aimAt(s: CageState, port: CagePort, ctx: RuleCtx, aim: ThingView): void
 /**
  * One card word's act (types.ts `CageCardEv`, each word's meaning there), on the card's target where it has one. `loud`
  * is the card's last word: The Stick of Chalk's Fright lands if it is ready, its noise lands (2.3; Louder!, Make Some
- * Noise!, Spooked, The Bullhorn, Indoor Voice, Earplugs, Party Popper; the big noise of 8.2), then the run-in runs (2.4;
+ * Noise!, Spooked, The Bullhorn, Indoor Voice, Earplugs, Party Popper; the turn's Loud of 8.2), then the run-in runs (2.4;
  * Everybody Back In's echo) until no one else runs, a Chalk this card's own door readied waits for the next card, and
  * last the card pays for the panic its calms took off (`payCalm`). `shutNow` and `lockOne` append their door's mark to `s.marks` before they cage anyone (LN248).
  *
@@ -1254,7 +1256,7 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
 }
 
 /**
- * The turn's start (13.1 `hooks.turnStart`), turn `turn` of the fight: the big noise, Louder!, Megaphone, the cards
+ * The turn's start (13.1 `hooks.turnStart`), turn `turn` of the fight: the turn's Loud, Louder!, Megaphone, the cards
  * drawn and the loud cards played back to none; the marks emptied; the prizes of the turn before gone with the moves
  * they took; the count (12.4, LN249): every thing with `counts` that had a move in the turn before, made or lost to a
  * prize, counts on once (a thing that came in after it, `s.arrived`, has none to count); and each Cornered thing's

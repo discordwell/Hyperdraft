@@ -32,7 +32,7 @@ export const kennelDog: Foe = {
     "It runs in as your next turn's first card is done, whatever the card is. Until then it makes its moves, and no Fright adds to its push.",
     "Each Kennel Dog not yet shut in adds its own, in the cage as well as loose.",
     // 2026-12-22, the foes' critic: added to the card's Loud, it made every small noise a big one, and a loud deck won on turn 1.
-    "Your card's own Loud number stays as it is, so whatever counts loud cards or a big noise doesn't count the barking.",
+    "Your card's own Loud number stays as it is, so whatever counts loud cards or this turn's Loud doesn't count the barking.",
     "Louder! and Spooked don't double the barking. A quiet card gets none.",
   ],
   waits: day.waits,

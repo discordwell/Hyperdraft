@@ -27,7 +27,7 @@
 // The search reads this once a line has ended the turn and the things' turn has run (core `Mechanic.value`; ask
 // T5-leaf-after-end, LN354): the hand is discarded and the cage is empty, so no term prices a card in hand or a cage the
 // turn's end has not judged. T5 r7 took out the three that did (the door as the turn's end would leave it, the Fright the
-// hand could land, the big noise and Megaphone by the readers in hand): no leaf ever read them.
+// hand could land, the turn's Loud and Megaphone by the readers in hand): no leaf ever read them.
 
 import type { CardFace, CardId, CardUid, EncSim, EnemyState, Game, RelicId } from "../../../../packages/core/src/index.ts";
 import { cardOf, caseHere, defOf, enemyDef, faceOf } from "../../../../packages/core/src/index.ts";
@@ -215,7 +215,7 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number, rungs: num
   // A power down, while anything is loose. A2 r1: priced by the turns the room had left, it fell as Fright landed, so the
   // searching player under Make Some Noise! left Hello, Everybody! in hand to keep the Thing with a Thousand Eyes four
   // nerve further from its cage (8 at two turns left, 4 at one, against 2.4 for the nerve).
-  // Make Some Noise! doubles only a card of the big noise's size, and The Crowd Goes Wild's Hype is worth only what a
+  // Make Some Noise! doubles only a card of Loud 3 or more, and The Crowd Goes Wild's Hype is worth only what a
   // reader makes of it: each is worth nothing to a deck that holds none (A2 r1: worth 8 to a deck with no big card, the
   // power's own Loud 1 was played into a cage on bars that just held it).
   // A3 r1 (B2, B5; the fixer's F4): each copy down adds its worth: a Make Some Noise! another landing of every big card,
@@ -339,7 +339,7 @@ const BPS_FULL = 10000;
 
 /**
  * The cards of Loud `loud` or more a hand holds on the average turn: in the starter, and in the share of decks that build
- * for the big noise (`A_FIGHT.reader`), with two more such cards (A3 r1: Party Popper and The Bullhorn read every one).
+ * for loud cards (`A_FIGHT.reader`), with two more such cards (A3 r1: Party Popper and The Bullhorn read every one).
  */
 function bigCards(game: Game, loud: number): number {
   const starter = game.content.starterDeck.map((id) => game.content.cards[id]).filter((d) => d !== undefined && d.type !== "junk");
@@ -364,9 +364,8 @@ export type CardFight = {
   /** The Loud the rest of a hand makes after a card, at the starter's mean Loud. */
   readonly loudAfter: number;
   /**
-   * The big noise a reader meets: the big cards a hand holds (`bigCards`), each at the big line, half of them played before
-   * it. 2026-12-22: read off the starter alone, which holds none since T5 r9, it was 0, so Air Horn, Wall of Sound and Going
-   * Live were worth their floors and a better face that reads more was worth nothing more.
+   * This turn's Loud as a reader meets it: the starter's cards before it, and in the share of decks that build for it two
+   * cards of Loud 3 more. 2026-12-22: read off the starter's big cards alone it was 0, and a better face was worth no more.
    */
   readonly noise: number;
   /** The bars standing when a card that reads them lands: the starter's bars a hand, half of them put up before it. */
@@ -400,7 +399,7 @@ function cardFight(game: Game): CardFight {
     push: mean(things.map(pushOfDef)),
     caged: 0.5,
     loudAfter: mean(louds) * (hand - 1) * before,
-    noise: bigCards(game, t.bigLoud) * t.bigLoud * before,
+    noise: mean(louds) * (hand - 1) * before + A_FIGHT.reader * ((hand * 2) / (starter.length + 2)) * t.bigLoud * before,
     bars: sum(bars) * drawn * before,
     hype: t.tin * A_FIGHT.reader,
     aimed: (starter.filter((d) => d!.type === "attack").length / Math.max(1, starter.length)) * hand,

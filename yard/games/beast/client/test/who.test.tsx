@@ -10,7 +10,7 @@ import { BAG, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import { keyOf, saysOf } from "../../mechanics/cage/foes/index.ts";
 import { guestTitle } from "../../mechanics/cage/ops/crowd.ts";
 import { jitteryTitle } from "../../mechanics/cage/ops/marks.ts";
-import { onCameraNow } from "../../mechanics/cage/ops/show.ts";
+import { GIVES_HYPE, onCameraNow } from "../../mechanics/cage/ops/show.ts";
 import { MARKS } from "../../mechanics/cage/words.ts";
 import { TROPHY_KEYS, type Trophies } from "../../mechanics/types.ts";
 import { frightLine } from "../cage.tsx";
@@ -39,7 +39,7 @@ function linesOf(d: EnemyDef): readonly string[] {
     marks: [MARKS.spooked, MARKS.prize, MARKS.hiding, MARKS.hidingCaged, MARKS.stopped, MARKS.halved],
     family: [
       { id: "jittery", title: jitteryTitle(2), n: 2, tip: "This lasts until a door shuts on it." },
-      { id: "onCamera", title: "On Camera 2", n: 2, tip: onCameraNow(2) },
+      { id: "onCamera", title: `${GIVES_HYPE} 2`, n: 2, tip: onCameraNow(2) },
       { id: "guest", title: guestTitle(1, NO_TROPHIES), n: 1, tip: "Its cell, your dares and your cards all count it that way." },
     ],
   };

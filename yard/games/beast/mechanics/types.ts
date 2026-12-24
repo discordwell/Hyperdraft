@@ -204,7 +204,7 @@ export type StepOwed = { readonly case: string; readonly stop: string | null; re
 
 /**
  * The pool's six routes (A3 r1 synthesis 8.1; the plan's archetypes): a route card's `mech.cage.route`. Each is a
- * scaler on a count the player arranges: the Show Hype, the Volume the big noise, the Dread Creeped Out, the Crowd heads
+ * scaler on a count the player arranges: the Show Hype, the Volume the turn's Loud, the Dread Creeped Out, the Crowd heads
  * in the cage and the run-in chain, the Build your bars banked by its keepers, the Giveaway cards used up this fight.
  * The probe's two were the Show and the Volume (the forks' decks, players/decks.ts, read those two alone).
  */
@@ -277,14 +277,14 @@ export type CardData = {
  * - Powers, each used up and down for the fight, every copy adding (F4): `scaffold` (n 0: a shut door takes only the
  *   bars it needs, and each copy past the first puts up bars as it shuts; B5), `echo` (n percent: each thing that runs
  *   in frightens every loose thing by n percent of its own nerve, 33 a third exactly; Everybody Back In 33, B12), `wild`
- *   (n: Hype +n for each thing a door shuts on; The Crowd Goes Wild), `amp` (n 0: every Loud number of the big noise's
- *   size counts once more for each copy; Make Some Noise!, B2).
+ *   (n: Hype +n for each thing a door shuts on; The Crowd Goes Wild), `amp` (n 0: every Loud number of 3 or more
+ *   counts once more for each copy; Make Some Noise!, B2).
  * - For this turn: `megaphone` (n 0; promise 16), `louder` (every Loud number counts n times more; copies add, with
  *   `amp` too; B3).
  * - Readers of Hype: `barsByHype` (n bars a Hype; Crowd Barrier's reader, its floor a `bars` before it), `reveal`
  *   (spend all Hype: every loose thing n for each Hype spent), `cooldown` (spend all Hype: n Block for each),
  *   `doubleHype` (n 0; Go Viral), `hypeByPanic` (Hype + n percent of the panic in the cage, then calm it; Reaction Shot).
- * - Readers of the big noise this turn (8.2): `scareByNoise` (every loose thing n for each point; Air Horn),
+ * - Readers of this turn's Loud (8.2): `scareByNoise` (every loose thing n for each point; Air Horn),
  *   `barsByNoise` (n bars for each point; Wall of Sound).
  * - Readers of the bars: `double` (n 0: double them; Double Up), `rattle` (take every bar down; every loose thing n
  *   percent of them; Rattle the Bars 50), `blockByBars` (a Block for every n bars up, which stay up;
@@ -335,15 +335,15 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   (`spookLoose`, n times: 0 is once), `findAll` (every hider found), `weld` (no move takes bars off until n of his turns have started), `hushNext` (the
  *   next n cards this turn land Loud 0), `drawMore` (power: n more cards after each turn's deal).
  * - show: On Camera (`onCamera` on it, `onCameraLoose` on every loose thing: each card whose Fright or Loud reaches it
- *   gives Hype; `stream` power: Hype n each turn for each On Camera thing), `hypeByNoise` (Hype n percent of the big noise
+ *   gives Hype; `stream` power: Hype n each turn for each loose thing), `hypeByNoise` (Hype n percent of this turn's Loud
  *   this turn), `hypeBlock` (power: as much Block for each Hype he gains, and n more once a card), `hypeLoud` (power: each
  *   card that gives Hype is louder by n for each Hype it gives), `premiere` (spend all the Hype: n Fright on it for each),
  *   `blockByHype` (n Block for each Hype, the Hype kept; A3 r2 referee G3, Thumbnail Face). The cards round,
- *   2026-12-22: `hypeByLoose` (n Hype for each loose thing), `hypeByCamera` (n for each On Camera on the board),
+ *   2026-12-22: `hypeByLoose` (n Hype for each loose thing),
  *   `hypeByPush` (1 for every n of the push in the cage), `hypeTurn` (power: n at each turn's start), `hypeMore` (power:
  *   a card that gives Hype gives n more, once a card).
- * - volume: `mosh` (the cage is calmed, and n percent of the panic taken off lands on what is loose), `aimByNoise` (n on it for each point of
- *   big noise this turn), `stack` (power: each card of the big noise's size puts up n percent of its Loud as bars),
+ * - volume: `mosh` (the cage is calmed, and n percent of the panic taken off lands on what is loose), `aimByNoise` (n on it for each Loud
+ *   this turn), `stack` (power: each card of Loud 3 or more puts up n percent of its Loud as bars),
  *   `loudUp` (every card after it this turn is Loud n more), `calmAfter` (what its card
  *   frightens runs in, then the cage is calmed: Mic Drop), `loudAsTop` (its card is n
  *   times as loud as the highest Loud number printed on a card played this turn, where that is more than its own: Encore's
@@ -356,7 +356,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   other loose thing), `contagion` (power: a stacked thing that runs in gives the room n percent of its stack),
  *   `creepGrows` (power: once its tick has landed, a thing's stack grows n percent), `creepGrowsNow` (and as the card is
  *   played too), `creepLeft` (power: a stacked thing that is shut in gives the room n percent of its stack), `doubleTick` (power: each tick lands once more
- *   for each copy), `creepLooseByNoise` (every loose thing n percent of the big noise this turn), `barsOnOwnRun` (each thing
+ *   for each copy), `creepLooseByNoise` (every loose thing n percent of this turn's Loud), `barsOnOwnRun` (each thing
  *   the card runs in puts up n percent of its push as bars; A3 r2, Lights Flicker).
  * - crowd: Special Guest (`guest` on it: in the cage it counts one more head, and never two), the heads readers
  *   (`blockByHeads`, `hypeByHeads`, `barsByHeads`: n for each head in the cage), `barsOnRun` (power: each runner puts up
@@ -404,7 +404,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  */
 export const POOL_WORDS = {
   marks: ["jitter", "jitterLoose", "starLoose", "scareByStar", "unstar", "uncount", "spookLoose", "findAll", "weld", "hushNext", "drawMore"],
-  show: ["onCamera", "onCameraLoose", "stream", "hypeByNoise", "hypeBlock", "hypeLoud", "premiere", "blockByHype", "hypeByLoose", "hypeByCamera", "hypeByPush", "hypeTurn", "hypeMore"],
+  show: ["onCamera", "onCameraLoose", "stream", "hypeByNoise", "hypeBlock", "hypeLoud", "premiere", "blockByHype", "hypeByLoose", "hypeByPush", "hypeTurn", "hypeMore"],
   volume: ["mosh", "aimByNoise", "stack", "loudUp", "calmAfter", "loudAsTop"],
   dread: ["creep", "creepLoose", "doubleCreep", "doubleCreepLoose", "haunt", "hauntTwo", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepGrows", "creepGrowsNow", "creepLeft", "doubleTick", "creepLooseByNoise", "barsOnOwnRun"],
   crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareByHeads", "scareClass", "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "creepByGuests", "scareByShut", "usedUpOn"],
@@ -483,12 +483,12 @@ export type DareCardEv = (typeof DARE_CARD_EVS)[number];
  * Hype", Double Take with "its Fright".
  */
 export type ScalesCount =
-  | "your Hype" | "the big noise this turn" | "loud cards of 3 or more" | "your bars" | "the push in the cage"
+  | "your Hype" | "this turn's Loud" | "loud cards of 3 or more" | "your bars" | "the push in the cage"
   | "things in the cage" | "things in the cage with no panic" | "classes in the cage" | "panic in the cage" | "kinds of mark on it" | "its Fright" | "cards drawn this turn"
   // A3 r1 synthesis 12.2: the pool's new counts, each a family's (its words for `plan.scalesSaid` are the integrator's).
   // 2026-12-23: "things in the cage" is what the cards say of heads, and a thing that counts as 2 is counted twice in it.
   | "its Chills" | "Chills on what is loose" | "Fright on what is loose" | "the push of each runner"
-  | "On Camera things" | "Starstruck on it" | "Hype a card gives" | "your Block" | "cards that put up bars"
+  | "Starstruck on it" | "Hype a card gives" | "your Block" | "cards that put up bars"
   | "cards used up this fight"
   // The cards round, 2026-12-22: Hype Man and Free Samples, The Front Row, Encore; the turn family's; the aims family's;
   // Part 2e's readers'.
@@ -497,10 +497,10 @@ export type ScalesCount =
   | "aims at it this turn" | "points its hits lose" | "Starstruck on what is loose" | "what its move would have hit for"
   | "things that count as 2" | "cells shut this fight" | "things shut in this run";
 export const SCALES_COUNTS: readonly ScalesCount[] = [
-  "your Hype", "the big noise this turn", "loud cards of 3 or more", "your bars", "the push in the cage",
+  "your Hype", "this turn's Loud", "loud cards of 3 or more", "your bars", "the push in the cage",
   "things in the cage", "things in the cage with no panic", "classes in the cage", "panic in the cage", "kinds of mark on it", "its Fright", "cards drawn this turn",
   "its Chills", "Chills on what is loose", "Fright on what is loose", "the push of each runner",
-  "On Camera things", "Starstruck on it", "Hype a card gives", "your Block", "cards that put up bars",
+  "Starstruck on it", "Hype a card gives", "your Block", "cards that put up bars",
   "cards used up this fight", "loose things", "Hype you gain", "the loudest card this turn",
   "turns before this one", "cards played this turn", "cards left in your hand", "quiet cards this turn",
   "aims at it this turn", "points its hits lose", "Starstruck on what is loose", "what its move would have hit for",
@@ -583,7 +583,7 @@ export type CageState = {
   loudest?: number;
   /** His Hype (3.2): one way up, down only by a card that spends it. */
   hype: number;
-  /** The turn's big noise (2.9, 8.2): the Loud, as it landed, of each card of the big noise's size played this turn. */
+  /** This turn's Loud (2.9, 8.2): the numbers on the speakers of the cards played this turn, added up. */
   noise: number;
   /** The times more every Loud number counts this turn (Louder!), and the Megaphones played: each set to 0 at the turn's start (B3, B4: copies add). */
   louder: number;
@@ -622,7 +622,7 @@ export type CageState = {
   /** Cards drawn this turn beside the deal's five, whatever drew them: the port's `draw` counts them (Previously On). */
   drawn: number;
   /**
-   * Cards of the big noise's size played this turn, by their printed Loud: The Bullhorn reads the first (T5 r9,
+   * Cards of Loud 3 or more played this turn, by their printed Loud: The Bullhorn reads the first (T5 r9,
    * looker-rules finding 3: it read the first loud card of any size, so the starter's own Surprise! was Loud 4 every turn).
    */
   bigPlayed: number;
@@ -1169,7 +1169,7 @@ export type CageTuning = {
   readonly burstBps: number;
   /** Panic (2.1): Fright past the nerve pushes; "off" is 16.5's arm. */
   readonly panic: "on" | "off";
-  /** A card whose own Loud is this or more is the big noise's (8.2: 3). */
+  /** What "each Loud of 3 or more" reads: a card whose own Loud is this or more (8.2: 3). */
   readonly bigLoud: number;
   /** The first hand holds a quiet Block card when the deck has one (2.2, promise 13). */
   readonly firstHandBlock: boolean;
@@ -1220,7 +1220,7 @@ export const POOL_TROPHY_KEYS = [
   "folding_chairs", "gaffer", "tally_wall", "prop_box", "sticky_note", "teleprompter", "studio_audience", "echo_chamber",
   "night_light", "blackout", "collector_shelf", "prize_wheel", "turnstile", "reading_glasses", "second_camera", "seekers_lamp",
   "clown_car", "commentary", "late_checkout", "prize_budget", "found_footage", "clearance",
-  // A3 r2 (judge-bold B19): the go-all-in carry of the big noise, at the boss tier.
+  // A3 r2 (judge-bold B19): the go-all-in carry of the turn's Loud, at the boss tier.
   "feedback_loop",
   // A3 r2 referee (G2, LN177): the Giveaway's trophy that makes its count, at the rare tier.
   "must_go",

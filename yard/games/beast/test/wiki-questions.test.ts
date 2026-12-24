@@ -226,7 +226,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "hits-count": {
     says: "fact",
-    shows: "Over Your Shoulder on a Thing in the Wall that takes 3 more Fright when aimed at lands that twice and its Loud 1 once, and Got You Again counts the five aims before it. Under Megaphone on a filmed one, his Hype and On Camera's Hype land twice.",
+    shows: "Over Your Shoulder on a Thing in the Wall that takes 3 more Fright when aimed at lands that twice and its Loud 1 once, and Got You Again counts the five aims before it. Under Megaphone on a thing that gives Hype, his Hype lands twice and the thing gives it twice.",
     plays: [
       {
         setup: fight(pieceCaseId({ key: "padded" }), { Y: 1 }, [card("Peek", "peekaboo"), card("Shoulder", "over_shoulder"), card("Again", "got_you"), card("Duck", "duck"), card("Bars", "put_up_bars")]),
@@ -247,7 +247,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
           play("Thumb", "Y"),
           play("Mega"),
           now(...thing(0, { fright: 7 }), seen("hype", 2)),
-          // His 2 Hype and 4, which On Camera pays 1 for; then his 3 and 4, paid 1 again; then Loud 1.
+          // His 2 Hype and 4, which the thing pays 1 for; then his 3 and 4, paid 1 again; then Loud 1.
           play("Shoulder", "Y"),
           now(...thing(0, { fright: 7 + (2 + 4) + (3 + 4) + 1 }), seen("hype", 4)),
         ],
@@ -408,13 +408,17 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "loud-three": {
     says: "fact",
-    shows: "Hype Man's Loud 3 and three Loud 1 cards each put 3 on both Night Guards. After Hype Man, Air Horn frightens 15 and Wall of Sound puts up 15; after the three, 3 and 6.",
+    shows: "Hype Man's Loud 3 and three Loud 1 cards each put 3 on both Night Guards, and Air Horn and Wall of Sound give the same after either. Under Speaker Stack Hype Man's puts up 3 bars and the three none; under Make Some Noise! his lands twice and theirs once.",
     plays: [
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Loud", "hype_man"), card("Wall", "wall_of_sound"), card("Horn", "air_horn"), ...some(2, "Duck", "duck")]), script: [play("Loud"), now(...thing(0, { fright: 3 }), ...thing(1, { fright: 3 }), seen("noise", 3)), play("Wall"), now(seen("bars", 6 + 3 * 3)), play("Horn"), now(...thing(0, { fright: 3 + 3 + 4 * 3 }))] },
+      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Loud", "hype_man"), card("Wall", "wall_of_sound"), card("Horn", "air_horn"), ...some(2, "Duck", "duck")]), script: [play("Loud"), now(...thing(0, { fright: 3 }), ...thing(1, { fright: 3 }), seen("noise", 3)), play("Wall"), now(seen("bars", 6 + 2 * 3)), play("Horn"), now(...thing(0, { fright: 3 + 3 + 3 * 3 }))] },
       {
         setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [...some(3, "Soft", "turn_it_up"), card("Wall", "wall_of_sound"), card("Horn", "air_horn"), ...some(5, "Duck", "duck")]),
-        script: [play("Soft1"), play("Soft2"), play("Soft3"), now(...thing(0, { fright: 3 }), ...thing(1, { fright: 3 }), seen("noise", 0)), play("Wall"), now(seen("bars", 6)), play("Horn"), now(...thing(0, { fright: 3 + 3 }))],
+        script: [play("Soft1"), play("Soft2"), play("Soft3"), now(...thing(0, { fright: 3 }), ...thing(1, { fright: 3 }), seen("noise", 3)), play("Wall"), now(seen("bars", 6 + 2 * 3)), play("Horn"), now(...thing(0, { fright: 3 + 3 + 3 * 3 }))],
       },
+      ...([["speaker_stack", 2, [4 + 3, 4], [2 + 3, 2 + 3]], ["make_noise", 6, [0, 0], [6 + 6, 6 + 3]]] as const).flatMap(([power, own, bars, fright]) => [
+        { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Power", power), card("Loud", "hype_man"), ...some(8, "Duck", "duck")]), script: [play("Power"), now(...thing(0, { fright: own })), play("Loud"), now(...thing(0, { fright: fright[0] }), seen("bars", bars[0]))] },
+        { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Power", power), ...some(3, "Soft", "turn_it_up"), ...some(6, "Duck", "duck")]), script: [play("Power"), play("Soft1"), play("Soft2"), play("Soft3"), now(...thing(0, { fright: fright[1] }), seen("bars", bars[1]))] },
+      ]),
     ],
   },
   "when-calm": {
@@ -507,7 +511,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "hype-get": {
     says: "fact",
-    shows: "Hype Man gives 4 with one thing loose, Turn It Up 3, and Wait For It 2 as the turn ends for each of the four cards kept, which stand beside the five dealt next. Go Viral makes 7 into 14. Surprise! gives none on a thing that is not On Camera, and 1 on one that is.",
+    shows: "Hype Man gives 4 with one thing loose, Turn It Up 3, and Wait For It 2 as the turn ends for each of the four cards kept, which stand beside the five dealt next. Go Viral makes 7 into 14. Surprise! gives none on a thing, and 1 once Thumbnail Face has been on it.",
     plays: [
       { setup: fight(room("a2_rot"), { Big: 1 }, [card("Man", "hype_man"), card("Up", "turn_it_up"), card("Wait", "wait_for_it"), card("Viral", "go_viral"), ...some(6, "Duck", "duck")]), script: [play("Man"), now(seen("hype", 4)), play("Wait"), now(seen("hype", 4)), play("Up"), now(seen("hype", 7)), play("Viral"), now(seen("hype", 14))] },
       { setup: fight(room("a2_rot"), { Big: 1 }, [card("Wait", "wait_for_it"), card("Up", "turn_it_up"), ...some(8, "Duck", "duck")]), script: [play("Wait"), now(seen("hype", 0)), end(), now(seen("hype", 2 * 4), { check: "hand", is: ["Up", "Duck1", "Duck2", "Duck3", "Duck4", "Duck5", "Duck6", "Duck7", "Duck8"] })] },

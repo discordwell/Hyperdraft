@@ -6,7 +6,7 @@
 //   the corners of his camera along the top, 48 tall, with UNDO in them (bar.tsx);
 //   the caption band under it, the whole width: the lines said over the stage, two lines at 13 px (down to 11 for the
 //     longest beat), a height that never changes, so the figures never move when a line is said;
-//   the stage: him at the left with his camera on the floor behind him and his counts (Hype, the big noise, the chalk,
+//   the stage: him at the left with his camera on the floor behind him and his counts (Hype, the turn's Loud, the chalk,
 //     the powers) in a row over his head; the open cage beside him; every thing's home across the rest, each with its
 //     intent over its head; in the right corner, over the ends, his dares and notes;
 //   the plates under the feet, one row a tap tall: his two piles (his health is the battery above), the cage's (bars, push, short), and a

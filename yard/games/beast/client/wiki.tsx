@@ -215,13 +215,9 @@ export function thingPage(title: string): string | null {
 const SIGN_TERMS: Readonly<Record<string, string>> = { jittery: T.jittery, guest: T.guest, [CORNERED]: T.cornered, [COUNTED]: T.counted };
 export const signThing = (id: string): Readonly<Record<string, string>> => (SIGN_TERMS[id] === undefined ? {} : { "data-thing": `t:${SIGN_TERMS[id]}` });
 
-/**
- * What pointing at a trophy offered says. Where its words name the big noise, a number no page before the fight shows,
- * it says what that is (a first-time player, 2026-12-22: the trophies after O-5 spoke of it and nothing there did).
- */
+/** What pointing at a trophy offered says. */
 export function keepWords(t: { readonly name: string; readonly text: string }): { readonly title: string; readonly line: string } {
-  const noise = findTerms(COMPILED, t.text).find((h) => h.term.id === T.noise);
-  return { title: `Keep ${t.name}`, line: ["It works for the rest of the run.", ...(noise === undefined ? [] : [noise.term.page[0]])].join(" ") };
+  return { title: `Keep ${t.name}`, line: "It works for the rest of the run." };
 }
 
 /**

@@ -1,4 +1,4 @@
-// `cage`, the defining module (synthesis 13.1): the cage, its bars and its door, Fright and panic, Hype, the big noise,
+// `cage`, the defining module (synthesis 13.1): the cage, its bars and its door, Fright and panic, Hype, the turn's Loud,
 // the run-in, the end of the turn's two payloads, Cornered, the block, on the mechanic contract
 // (docs/yard/harness/X4-contract.md, HR-A's members included). Owned by the T4 unit "cage": the members' names and their
 // wiring to the other units' files are the architect's; the unit fills each body and keeps the export.

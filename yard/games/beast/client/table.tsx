@@ -544,7 +544,7 @@ export type FightLayout = Layout & {
   readonly signs: ReadonlyMap<number, Feet>;
   /** The cells shut this fight, each the figures standing in it (`cellGroups`): one door's things stand in one cell. */
   readonly cells: readonly (readonly FigureId[])[];
-  /** By his plate, from the plate up: the counts a card brings (Hype, the big noise, the chalk), his dares, a note. */
+  /** By his plate, from the plate up: the counts a card brings (Hype, the turn's Loud, the chalk), his dares, a note. */
   readonly counts: Rect;
   readonly dares: Rect;
   readonly notes: Rect;
@@ -1497,7 +1497,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   blockByBars: { glyph: "block", per: "bars", as: "every" },
   cooldown: { glyph: "block", per: "hype" },
   hype: { glyph: "hype" },
-  // A loose thing and On Camera have no glyph to count by: their number shows where it is known, in a fight.
+  // A loose thing and one that gives Hype have no glyph to count by: their number shows where it is known, in a fight.
   hypeByLoose: { glyph: "hype", per: "loose" },
   hypeByCamera: { glyph: "hype", bare: true },
   hypeByPush: { glyph: "hype", per: "push", as: "every" },
