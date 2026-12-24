@@ -637,4 +637,34 @@ export const PROOFS: Proofs = {
       expect(read(game, plays(later, ["ollie"])).enc.piles.exhausted).toHaveLength(1);
     },
   },
+  "where-grip-comes-from": {
+    says: "fact",
+    shows: "the starter's Nose Grab gives one Grip and its flip and its spin none, and with that one she rides through a turn that gets past her Block",
+    run: () => {
+      const s = start({ hand: ["nose_grab", "ollie_flip", "ollie_180"], foes: 1 }), grip = (k: CardKey): number => lineIn(game, plays(s, [k])).grip;
+      expect(STARTER).toContain("nose_grab");
+      expect([grip("nose_grab"), grip("ollie_flip"), grip("ollie_180")]).toEqual([1, 0, 0]);
+      const hit = (k: CardKey): GameState => blockIs(plays(s, [k]), 0);
+      expect([falls(hit("nose_grab")), falls(hit("ollie_flip"))]).toEqual([false, true]);
+    },
+  },
+  "cards-a-turn": {
+    says: "fact",
+    shows: "the next hand is five whether none of this one was played or most of it, and with nothing left to draw it comes out of the discard pile",
+    run: (a) => {
+      const s = start(), hand = (x: GameState): number => read(game, x).enc.piles.hand.length;
+      expect(a).toMatch(/^Five /);
+      expect([hand(rides(s)), hand(rides(plays(s, ["kickflip", "three_sixty"])))]).toEqual([5, 5]);
+      const dry = edit(game, s, (es) => { const p = es.enc.piles; p.discard.push(...p.window, ...p.unseen); p.window = []; p.unseen = []; });
+      expect(hand(rides(dry))).toBe(5);
+    },
+  },
+  "which-cards-spin": {
+    says: "fact",
+    shows: "of the first deck the Ollie 180 alone puts up a spin",
+    run: () => {
+      const spins = [...new Set(STARTER)].filter((k) => barOf(plays(start({ hand: [k] }), [k])).spin > 0);
+      expect(spins).toEqual(["ollie_180"]);
+    },
+  },
 };
