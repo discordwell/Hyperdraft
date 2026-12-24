@@ -20,7 +20,8 @@ lies in the run's save, with RECORD RUNS on or off, and goes nowhere else. A new
    come and all else he could not see are drawn anew each time, so the answer never rests on a hidden card.
 3. A quarter of the fight at a time it finds the turn before which it mostly wins and after which it seldom does.
 4. It plays that turn his way and its own way on the same shuffles. If his way is no worse, the cards that came after lost
-   the fight, and the line says that.
+   the fight, and the line says that. Where few were won his way it makes ten more plays each way first, and then gives both numbers
+   in place of "still wins". It calls a fight lost when it began only where none was won.
 5. It tries one change at a time: a card left out, played, or played on another; two in another order; another way to end the turn;
    the strong player's own turn, cut down to the least that does as well. The best stay for a second and a third round.
 6. Of those that win about as often it keeps the smallest, and plays both ways again on ten shuffles nobody has seen yet. It says the change only
@@ -64,7 +65,7 @@ lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { t
   fight is kept, and no button is drawn.
 - **The shell's ending has the button already.** An ending of the game's own places `<WhyLost />` (`src/lookback/WhyLost.tsx`).
   It draws nothing on a won run. `style` is the button's place, and `box` the place of its lines where that is another
-  one, as on a phone. `onShow` runs before SHOW ME takes the stage: a drawer that holds the button shuts itself there.
+  one, as on a phone. `labels` gives the two buttons' words as the game's other buttons are written. `onShow` runs before SHOW ME takes the stage: a drawer that holds the button shuts itself there.
 - **Other places ask `useLostFight()`** (`src/lookback/asking.ts`): the fight the last run was lost in, or null. `fight.id` is its
   encounter's. The answer is one for the page: two places that show it show the same, and it is asked once.
 - **Words.** Cards and foes go by the names the player reads, and END TURN is said by itself. A key that is neither a card nor the end of

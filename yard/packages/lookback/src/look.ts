@@ -141,7 +141,8 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
 
   // 2. Whether it was the turn as he played it, or what came after it: his own keys on other shuffles, beside the player's.
   // Of a turn in several parts, for something hidden came to light in it, the part he lost most by.
-  type Judged = { readonly turn: number; readonly part: number; readonly fault: number; readonly done: Count };
+  type Judged = { readonly turn: number; readonly part: number; /** Won his way from there, and the player's own. */ readonly own: Count; readonly game: Count };
+  const fault = (j: Judged): number => share(j.game) - share(j.own);
   const t0 = now();
   let judgings = 0;
   const done = new Set<number>();
@@ -152,21 +153,35 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
     const came = await plays(again, inAll, jobs);
     judgings += jobs.length;
     const of = (part: number, own: boolean): Count => counted(came.filter((_, i) => jobs[i]!.part === part && jobs[i]!.keys.length > 0 === own));
-    const all = parts.map((_, part): Judged => ({ turn, part, done: of(part, true), fault: share(part === 0 ? before.get(turn)! : of(part, false)) - share(of(part, true)) }));
-    return [...all].sort((a, b) => b.fault - a.fault)[0]!;
+    const all = parts.map((_, part): Judged => ({ turn, part, own: of(part, true), game: part === 0 ? before.get(turn)! : of(part, false) }));
+    return [...all].sort((a, b) => fault(b) - fault(a))[0]!;
+  };
+  /** The same on more plays each way, on shuffles not seen before. */
+  const surer = async ({ turn, part, own, game }: Judged): Promise<Judged> => {
+    const keys = turns[turn]!.parts[part]!.taken.map((x) => x.key), more = pace > FIRM.slowMs ? FIRM.slow : FIRM.quick, fresh = shuffles(more, own.of + game.of);
+    const came = await plays("Making sure of it", 2 * more, [keys, []].flatMap((ks) => fresh.map((shuffle) => ({ turn, part, keys: ks, shuffle }))));
+    const x = { turn, part, own: add(own, counted(came.slice(0, more))), game: add(game, counted(came.slice(more))) };
+    if (part === 0) before.set(turn, x.game);
+    return x;
   };
   const first = await judged(decides);
   const pace = (now() - t0) / judgings;
   let worst = first;
   // The turn it broke at was played well enough: another may have been the worse for him before the cards settled it.
   for (const other of turns.map((_, i) => i).filter((i) => i !== decides && i <= decides + 1).reverse().slice(0, 3)) {
-    if (worst.fault >= FAULT) break;
+    if (fault(worst) >= FAULT) break;
     if (!before.has(other)) await from(other, FROM_START);
     if (share(before.get(other)!) >= share(start) / 2) worst = await judged(other);
   }
   const ended = (turn: number): Count | null => (turn + 1 < turns.length ? (before.get(turn + 1) ?? null) : null);
   const turned = (turn: number): string => say.turned(turns[turn]!.n, before.get(turn)!, ended(turn));
-  if (worst.fault < FAULT) return tell({ lines: [turned(decides), say.luck(first.done), ...cost, ...(await lastTurn([decides]))], end: "nothing" });
+  if (fault(worst) < FAULT) {
+    // Where few of them were won his way more plays are made before it says that it was not the turn; and where the player wins
+    // from there more than twice as often as he, it does not say it at all, but looks for what it was.
+    const well = share(first.own) < 0.5 ? await surer(first) : first;
+    if (fault(well) < FAULT && 2 * share(well.own) >= share(well.game)) return tell({ lines: [turned(decides), say.luck(well.own, well.game, well.part > 0), ...cost, ...(await lastTurn([decides]))], end: "nothing" });
+    worst = well;
+  }
   tell({ lines: [turned(worst.turn)], end: null });
 
   // Where the fight was lost by two turns, about as much by each, four plays from a place name now the one and now the
@@ -203,7 +218,7 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
       const [a, b] = gap;
       if (b - a === 1) {
         const x = await judged(a);
-        return x.fault < FAULT ? null : x;
+        return fault(x) < FAULT ? null : x;
       }
       await Promise.all(between(a, b).map((t) => from(t, FROM_START)));
     }

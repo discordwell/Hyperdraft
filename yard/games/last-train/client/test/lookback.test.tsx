@@ -12,6 +12,7 @@ import type { Job } from "../../../../packages/lookback/src/look.ts";
 import { answer, lookBack } from "../../../../packages/lookback/src/look.ts";
 import { ownTurn, playFrom } from "../../../../packages/lookback/src/play.ts";
 import { cardOf, everyChange } from "../../../../packages/lookback/src/changes.ts";
+import { lines } from "../../../../packages/lookback/src/words.ts";
 import type { ActionKey } from "../../../../packages/shell/src/engine.ts";
 import type { FightKept } from "../../../../packages/shell/src/lookback/kept.ts";
 import { statesOf } from "../../../../packages/shell/src/lookback/kept.ts";
@@ -20,7 +21,7 @@ import { memoryStore, readSlot } from "../../../../packages/shell/src/session/sa
 import { Session, expectOf } from "../../../../packages/shell/src/session/session.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
-import type { FightKey } from "../../content/keys.ts";
+import type { CardKey, FightKey } from "../../content/keys.ts";
 import { FIGHT_KEYS, STARTER, card, fight } from "../../content/keys.ts";
 import { client } from "../index.tsx";
 import { words } from "../lookback.worker.ts";
@@ -40,8 +41,8 @@ async function told(kept: FightKept<Shape>): Promise<Told> {
   return all.at(-1)!;
 }
 
-const made = (f: FightKey, hp: number): LtState =>
-  engine.pack!.enter!(encounterState(game, { caseId: fight(f), difficulty: "regular", soured: false, deck: STARTER.map((k) => ({ card: card(k), upgraded: false, tier: 0 })), relics: [], flags: [], hp }, 77));
+const made = (f: FightKey, hp: number, deck: readonly CardKey[] = STARTER): LtState =>
+  engine.pack!.enter!(encounterState(game, { caseId: fight(f), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: card(k), upgraded: false, tier: 0 })), relics: [], flags: [], hp }, 77));
 const step = (s: LtState, key: ActionKey): LtState => {
   const x = engine.step(s, key);
   if (!x.ok) throw new Error(`${key}: ${x.reason}`);
@@ -125,6 +126,18 @@ function plantedTwice(): { readonly fight: FightKept<Shape>; readonly turns: rea
   throw new Error("no fight here goes on past two turns with a card in them");
 }
 
+type Play = Extract<Job, { t: "play" }>;
+/** The order in which ten shuffles are won, the easiest first: a play that is won `n` in ten is won on those whose number here is under n. */
+const LUCK = [0, 6, 3, 9, 1, 7, 4, 8, 2, 5];
+/** The answer, with how the plays come out given: won this often in ten. For what is asked of the thinking and its words alone. */
+async function toldBy(fight: FightKept<Shape>, tenths: (job: Play) => number): Promise<readonly Told[]> {
+  const turns = turnsOf(r, fight)!, all: Told[] = [];
+  let ms = 0;
+  const came = (job: Play) => ((ms += 100), LUCK[job.shuffle % 10]! < tenths(job) ? { won: true, hp: 10, turns: 3 } : { won: false, hp: 0, turns: 3 });
+  await lookBack(r, fight, words, { now: () => ms, tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => (job.t === "look" ? answer(r, turns, job) : came(job))) });
+  return all;
+}
+
 describe("a lost fight looked back at", () => {
   it("names the turn and the card of a planted blunder, counts both ways and shows them", async () => {
     const p = planted(), t = await told(p.fight);
@@ -147,17 +160,12 @@ describe("a lost fight looked back at", () => {
     [4, "the first, then the second", [0, 1]],
     [1, "the first alone, for the second gains little", [0]],
   ])("names both turns of two blunders, the one whose better play gains more first: %i in ten between them, %s", async (mid, _, named) => {
-    const p = plantedTwice(), [one, two] = p.turns, turns = turnsOf(r, p.fight)!, all: Told[] = [];
-    const luck = [0, 6, 3, 9, 1, 7, 4, 8, 2, 5];
+    const p = plantedTwice(), [one, two] = p.turns, turns = turnsOf(r, p.fight)!;
     const stands = (turn: number): number => (turn <= one!.at ? 10 : turn <= two!.at ? mid : 0);
-    const came = (job: Extract<Job, { t: "play" }>) => {
+    const all = await toldBy(p.fight, (job) => {
       const uid = p.turns.find((t) => t.at === job.turn)?.uid ?? null;
-      const good = job.keys.length === 0 || job.keys.some((k) => Number(k.split(":")[1]) === uid);
-      const won = luck[job.shuffle % 10]! < (good ? stands(job.turn) : stands(job.turn + 1));
-      return { won, hp: won ? 10 : 0, turns: 3 };
-    };
-    let ms = 0;
-    await lookBack(r, p.fight, words, { now: () => ms, tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => (job.t === "look" ? answer(r, turns, job) : ((ms += 100), came(job)))) });
+      return stands(job.keys.length === 0 || job.keys.some((k) => Number(k.split(":")[1]) === uid) ? job.turn : job.turn + 1);
+    });
     const t = all.at(-1)!, says = named.map((i) => p.turns[i]!), at = `Turn ${says.map((x) => x.n).join(" or turn ")}.`;
     expect(t.end).toBe("found");
     expect(t.lines[0]).toBe(says.length === 1 ? `${at} You kept ${says[0]!.card} in your hand.` : `${at} In turn ${says[0]!.n} you kept ${says[0]!.card} in your hand.`);
@@ -165,6 +173,47 @@ describe("a lost fight looked back at", () => {
     expect(t.show!.state).toEqual(startOf(turns[says[0]!.at]!));
     // Meanwhile both are named, before either has been gone into.
     if (says.length === 2) expect(all.map((x) => x.lines[0]!)).toContainEqual(expect.stringContaining(`Turn ${one!.n} or turn ${two!.n} decided this fight.`));
+  });
+
+  // Regressions (a game's lead, 2026-12-24): "the game still wins 1 of 4" was said after "it was not what you did in it", and
+  // "This fight was lost when it began" of one that was still won 2 times in 8.
+  it("says that it was not the turn only as far as the plays show it, on more of them where few were won", async () => {
+    const { fight, turns } = plantedTwice(), at = turns[1]!.at;
+    const said = async (own: number, later: number = own) => (await toldBy(fight, (job) => (job.turn > at ? 0 : job.keys.length === 0 ? 5 : job.shuffle < 8 ? own : later))).at(-1)!;
+    const well = await said(5);
+    expect([well.end, well.lines[1]]).toEqual(["nothing", "It was not what you did in it, but what came after: done your way, with other cards to come, the game still wins 4 of 8."]);
+    const few = await said(4);
+    expect(few.lines[1]).toMatch(/^What you did in it cost you little: played on from its start with other cards to come, your way wins (\d+) of 18, the game's own way (\d+) of 14\.$/);
+    // The more plays show that it was the turn after all: nothing is said of what came after it.
+    const turn = await said(4, 0);
+    expect(turn.lines.join(" ")).not.toMatch(/not what you did|cost you little/);
+    expect(turn.lines[1]).toBe("Nothing you did in it stands out: no one thing done otherwise wins much more often.");
+  });
+
+  it("calls a fight lost when it began only where none was won", async () => {
+    const { fight } = plantedTwice(), said = async (tenths: number) => (await toldBy(fight, () => tenths)).at(-1)!.lines[0];
+    expect(await said(3)).toMatch(/^This fight was as good as lost when it began\. .* and won 2\.$/);
+    expect(await said(0)).toMatch(/^This fight was lost when it began\. .* and won none\.$/);
+  });
+
+  // Regression (a game's lead, 2026-12-24): "You kept two of X and Y in your hand. Had you played X twice and played Y on Z".
+  it("counts cards of one name as cards, and says a verb that goes on once", () => {
+    const on = made("a1_drive" as FightKey, 40, ["headbutt", "headbutt", "coal_shovel", "coal_shovel", "brace"]), say = lines(r, words);
+    const legal = engine.legal(engine.observe(on)), deck = observe(game, packOf(r, on)).run.deck;
+    const keysOfCard = (name: string, how: RegExp) => deck.filter((c) => cardLabel(c) === name).map((c) => ({ on, key: legal.find((l) => how.test(l.key) && cardOf(l.action) === (c.uid as number))!.key }));
+    const [hits, shovels, brace] = [keysOfCard("Headbutt", /^play:/), keysOfCard("Coal Shovel", /^play:/), keysOfCard("Brace", /^lay:/)];
+    const uids = (xs: typeof hits) => xs.map((x) => cardOf(legal.find((l) => l.key === x.key)!.action)!);
+    const none = { won: 0, of: 10 }, all = { won: 10, of: 10 };
+    const said = (now: typeof hits, was: typeof hits = []) => say.found([3], { kind: "turn", part: 0, keys: [], was, now, about: was.length > 0 ? [] : uids(now) }, "you would have won the fight that turn", none, all).slice(0, 2);
+    const foe = engine.name(engine.observe(on), hits[0]!.key).replace(/^Play Headbutt/, "");
+    const place = engine.name(engine.observe(on), brace[0]!.key).replace(/^Lay Brace/, "");
+    expect(said([...hits, ...brace])).toEqual(["Turn 3. You kept two Headbutts and Brace in your hand.", `Had you played both Headbutts${foe} and laid Brace${place}, you would have won the fight that turn.`]);
+    expect(said([...hits, shovels[0]!])[1]).toMatch(foe === "" ? /^Had you played both Headbutts and Coal Shovel/ : /^Had you played both Headbutts.*, and Coal Shovel/);
+    // A name that takes no plain s.
+    expect(said(shovels)[0]).toBe("Turn 3. You kept two copies of Coal Shovel in your hand.");
+    expect(said(shovels)[1]).toMatch(/^Had you played both copies of Coal Shovel/);
+    // Not named before, they are two.
+    expect(said(brace, hits)[0]).toBe(`Turn 3. You played two Headbutts${foe}.`);
   });
 
   it("says so where the fight was lost when it began, and names the one that cost the most on the way", async () => {
