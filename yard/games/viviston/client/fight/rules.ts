@@ -8,7 +8,7 @@ import { book, tongue } from "../../content/game.ts";
 import { PEOPLE } from "../../content/people.ts";
 import { shortOf } from "../../content/shorts.ts";
 import type { Asked, Door } from "../../fight/door.ts";
-import { Fight as Engine, RULES, can, copy, forecast, guess, keys as legal, racksIn, step } from "../../fight/engine.ts";
+import { Fight as Engine, RULES, bruise, can, copy, forecast, guess, keys as legal, racksIn, step } from "../../fight/engine.ts";
 import { type Arm, type Card, type Did, GUARDED, NEVER, repays, type State } from "../../fight/types.ts";
 import { doerOf } from "../../fight/without.ts";
 import { getsIn, softBy } from "../../fight/words.ts";
@@ -352,7 +352,7 @@ export const rules: Rules = {
   bruises(f, rib, x, by) {
     // It is asked in every frame, for every bay that is struck.
     let all = bruised.get(f); if (all === undefined) bruised.set(f, (all = new Map())); const key = `${rib} ${x} ${by}`; let is = all.get(key);
-    if (is === undefined) { const it = new Engine(door.known, state(f)).bruises(rib, x, by); all.set(key, (is = it === null ? null : { n: it.n, hand: tongue.name(it.hand.card) })); } return is;
+    if (is === undefined) { const it = bruise(door.known, state(f), rib, x, by); all.set(key, (is = it === null ? null : { n: it.n, hand: tongue.name(it.hand.card) })); } return is;
   },
   weakest: (f) => foeOf(f, ask(f).weakest()),
   haulers: (kind) => { const k = KINDS[kind], n = (k?.n as Record<string, number> | undefined)?.["hands"]; return k?.bars === 1 && n !== undefined ? n : null; },

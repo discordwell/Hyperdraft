@@ -18,6 +18,7 @@ export const FEEDS: Readonly<Record<string, readonly [string, string, string, st
   itchyPalm: ["ticklishBit", "nip", "sling", "giveAHand"],
   niceGun: ["tinOpener", "pouch", "fatLip", "neverLetGo"],
   raw: ["nip", "cork", "takeThis", "badBlood"],
+  softSpot: ["takeThis", "raw", "midwife", "badBlood"],
   somebodysAnchor: ["greenThumb", "mother", "hatStand", "goodBoots"],
   stillTicking: ["greenThumb", "hatStand", "neverLetGo", "fatLip"],
   // Many hands, and letting go.

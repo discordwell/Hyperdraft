@@ -194,6 +194,26 @@ export const PROOFS: Proofs = {
       expect(own + fed).not.toBe((grip("seam") + fed) * of("seam", "x"));
     },
   },
+  "thin-when": {
+    says: "no", shows: "A blunt blow under Thin Skin: no blood is gone as that turn ends, and the wound bleeds as the next one does.",
+    run: () => {
+      const s = night(on({ hand: ["softSpot"], foes: [{ acts: [shot(4, 9, true)] }], things: [{ kind: "crate", n: 7, rib: 0, in: "a0" }], blood: 50 }));
+      expect([s.blood, wound(s, 4)]).toEqual([50, 5]);
+      expect(night({ ...s, foes: s.foes.map((f) => ({ ...f, acts: [] })) }).blood).toBe(45);
+    },
+  },
+  "thin-empty": {
+    says: "no", shows: "Thin Skin on a wound that it closes, on one that stays open and on a container, each under the same blunt blow.",
+    run: () => {
+      const s = (w: number, at: string): State => night(on({ hand: ["softSpot"], foes: [{ acts: [shot(4, 9, true)] }], blood: 50, ...(at === "w0" ? { wounds: { 0: w }, on: { a0: at } } : { things: [{ kind: "crate", n: 7, rib: 0, in: "a0" }] }) }));
+      expect([s(grip("softSpot"), "w0").blood, wound(s(grip("softSpot"), "w0"), 4)]).toEqual([41, 0]);
+      expect([wound(s(grip("softSpot") + 1, "w0"), 4), wound(s(1, "c0"), 4)]).toEqual([5, 5]);
+    },
+  },
+  "thin-cuts": {
+    says: "no", shows: "The same cut with Thin Skin and with a Palm in its place.",
+    run: () => { for (const hand of ["softSpot", "palm"]) expect(wound(night(on({ hand: [hand], foes: [{ acts: [shot(4, 9)] }], things: [{ kind: "crate", n: 7, rib: 0, in: "a0" }] })), 4)).toBe(9); },
+  },
   "close-under-clot": {
     says: "fact", shows: "A Suture and Colin on a wound with a Clot on it, and the same wound once the Clot has let go.",
     run: () => {

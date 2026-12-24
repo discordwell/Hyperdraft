@@ -4,7 +4,7 @@
 import { fill } from "../rules/fill.ts";
 import { plusOf } from "../rules/plus.ts";
 import type { Known } from "./engine.ts";
-import { Fight, heldBy, newFoe, RULES } from "./engine.ts";
+import { bruise, Fight, heldBy, newFoe, RULES } from "./engine.ts";
 import { fullHull, repays } from "./types.ts";
 import type { Act, Card, Face, Foe, Part, SeenFoe, State, Thing, ThingKind } from "./types.ts";
 
@@ -95,7 +95,7 @@ function full(k: Known, s: State, x: Act): boolean {
 /** What a blow does that nothing stops. `soft`: the hand that makes a wound of a blunt one (`bruises`). */
 export const getsIn = (blunt: boolean, soft: string | null = null): string => (blunt && soft !== null ? `What gets through takes no blood: ${soft} makes a wound of half of it.` : `What gets through ${blunt ? "takes the blood at once and leaves no wound" : "opens a wound"}.`);
 /** The name of the hand that makes a wound of a blunt blow just now; null: none does. */
-export const softBy = (k: Known, s: State): string | null => { const it = new Fight(k, s).bruises(0, 2, ""); return it === null ? null : k.book.name(it.hand.card); };
+export const softBy = (k: Known, s: State): string | null => { const it = bruise(k, s, 0, 2, ""); return it === null ? null : k.book.name(it.hand.card); };
 /** An act of a foe in words. */
 function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
   const at = x.rib === null || x.rib === undefined ? "nobody knows where" : `at ${RIB[x.rib]}`;

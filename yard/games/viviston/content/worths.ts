@@ -97,6 +97,7 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
   secondBreakfast: [0.6, 3, 3.2],
   sling: [-0.1, 0.5, 1.3],
   somebodysAnchor: [1.2, 2.4, 2.5],
+  softSpot: [0.8, 1.8, 1.4],
   sorryGun: [4.5, 6.2, 6.7],
   stillTicking: [1.1, 3, 3.6],
   sundayBest: [1.7, 2.8, 3.2],

@@ -2028,8 +2028,8 @@ export class Fight implements C {
     for (const [id, { n, hands }] of sums) this.press1(id, n, hands);
   }
 
-  /** Steps 1 to 7. */
-  night(): void {
+  /** Steps 1 to 4: what happens before they act. false: the fight is over by it. */
+  squeezes(): boolean {
     const { s } = this;
     this.ending = true;
     this.locked = this.caughtNow();
@@ -2051,14 +2051,21 @@ export class Fight implements C {
         this.hurt(f, s.city, "city");
       }
     }
-    if (s.over !== null) return;
+    if (s.over !== null) return false;
     // 3. Wounds bleed.
     this.bleed();
     // Who has broken the last ship is not killed by the same turn's end (2026-12-22: the ship was gone, and the fight went on to her death).
     if (s.blood <= 0 && this.isWon()) s.blood = 1;
-    if (this.lost()) return;
+    if (this.lost()) return false;
     // 4. Is it won?
-    if (this.isWon()) return this.won();
+    if (!this.isWon()) return true;
+    this.won();
+    return false;
+  }
+  /** Steps 1 to 7. */
+  night(): void {
+    const { s } = this;
+    if (!this.squeezes()) return;
     // 5. What was in the air lands; then the foes that are not caught act.
     this.foesAct();
     if (s.over !== null || this.lost()) return;
@@ -2075,7 +2082,7 @@ export class Fight implements C {
     for (const a of s.arms) if (a.on !== null) a.turns++;
     for (const f of s.foes) {
       const caught = this.caught(f);
-      f.tame = this.locked.has(f.id) && this.isHeld(f.id);
+      f.tame = this.locked?.has(f.id) === true && this.isHeld(f.id);
       f.turns = this.stayed(f) ? f.turns + 1 : 0;
       if (!this.isHeld(f.id) || !this.standing(f)) f.rib = null;
       if (caught && f.has.length > 0) this.spill(f, false);
@@ -2558,6 +2565,14 @@ export function forecast(k: Known, s: State): Stepped {
     f.night();
   }
   return { state: f.s, events: f.ev, showed: f.showed };
+}
+/** The hand that will make a wound of a blunt blow of `x` there as this turn ends, and how large a one: asked once everything is squeezed, for what a hand holds may close or break by that. */
+export function bruise(k: Known, s: State, rib: number, x: number, by: string): { readonly hand: Arm; readonly n: number } | null {
+  const now = new Fight(k, s);
+  if (now.bruises(rib, x, by) === null) return null;
+  const then = new Fight(k, copy(s));
+  then.peek = true;
+  return then.squeezes() ? then.bruises(rib, x, by) : null;
 }
 /** A bay where something may stand: what her hands give for it there, and which ships that are caught would not be any more, itself or another. */
 export type Seated = { readonly rib: number; readonly gains: readonly Gain[]; readonly loose: readonly string[] };

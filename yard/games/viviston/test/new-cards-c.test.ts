@@ -1,0 +1,36 @@
+// The traps that were found in the cards of this file before they were built (asked for so, 2026-12-24).
+
+import { describe, expect, test } from "vitest";
+import type { Act, State } from "../fight/types.ts";
+import { board, end, night } from "./board.ts";
+
+const shot = (rib: number, n: number, blunt = true): Act => ({ t: "shot", rib, n, blunt });
+const wounds = (s: State): number[] => s.wounds.map((w) => w.n);
+
+describe("Thin Skin", () => {
+  const under = (hand: readonly string[], acts: readonly Act[], more: Partial<Parameters<typeof board>[0]> = {}): State =>
+    board({ hand, foes: [{ acts }], things: hand.map((_, i) => ({ kind: "crate", n: 7, rib: 4 - i, in: `a${i}` })), blood: 50, ...more });
+  test("two of them halve a blow once, and only one of them does what it has grown", () => {
+    const s = night(under(["softSpot+metal", "softSpot+metal"], [shot(2, 13)]));
+    expect([s.blood, wounds(s), s.foes[0]?.bleeds]).toEqual([50, [0, 0, 7, 0, 0], 7]);
+  });
+  test("a wound that is there already grows by it", () => {
+    expect(wounds(night(under(["softSpot"], [shot(2, 13)], { wounds: { 2: 4 }, blood: 50 })))).toEqual([0, 0, 11, 0, 0]);
+  });
+  test("Wide Awake brings one hand a turn, however many blows land", () => {
+    const drawn = (n: number): number => { const s = end(under(["softSpot+own"], [0, 1, 2, 3].slice(0, n).map((rib) => shot(rib, 4)), { deck: Array.from({ length: 12 }, () => "palm") })); return s.arms.length; };
+    expect([drawn(1) - drawn(0), drawn(4) - drawn(0)]).toEqual([1, 1]);
+  });
+  test("what the last fall of Sentence opens bleeds before the ship breaks, and can kill", () => {
+    const last = (blood: number): { readonly before: State; readonly after: State } => {
+      let s = board({ hand: ["softSpot:20"], foes: ["sentence"], things: [{ kind: "crate", n: 999, rib: 0, in: "a0" }], blood: 900 });
+      while (s.turn < 8) s = end({ ...s, wounds: s.wounds.map((w) => ({ ...w, n: 0 })) });
+      const before = { ...s, blood, wounds: s.wounds.map((w) => ({ ...w, n: 0 })) };
+      return { before, after: night(before) };
+    };
+    const { before, after } = last(900), falls = before.foes[0]!.acts.filter((a) => a.t === "shot" && a.rib !== 0).map((a) => Math.ceil((a.n ?? 0) / 2)).reduce((p, q) => p + q, 0);
+    expect(falls).toBeGreaterThan(20);
+    expect([after.over, before.blood - after.blood]).toEqual(["won", falls]);
+    expect(last(falls).after.over).toBe("lost");
+  });
+});

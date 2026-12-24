@@ -30,7 +30,7 @@ export type Cast = {
   readonly p?: string;
   readonly q?: string;
   /** The ship that strikes on every turn it can, how hard in the plain example, and at whose rib. The others do nothing. */
-  readonly blow?: { readonly by: Ship; readonly ns: readonly number[]; readonly at?: Role };
+  readonly blow?: { readonly by: Ship; readonly ns: readonly number[]; readonly at?: Role; /** It is about a blunt one: in a fight, only a ship that strikes so plays it. */ readonly blunt?: true };
   /** Her blood matters: so much in the plain example. */
   readonly blood?: number;
   /** So do the places that her hands take. */
@@ -294,6 +294,23 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
       { says: "Two blows will come", acts: ["grab:b:f", "grab:me:box"], arrow: null },
       { says: "Only the first comes", acts: ["end"], during: true, arrow: ["g", "box"], hits: ["box"] },
       { says: "Others squeeze again", acts: [], arrow: ["b", "f"], hits: ["f"], since: "block" },
+    ] },
+  },
+  softSpot: {
+    as: { cast: { f: [24, 9], box: 5, w: 0, blow: { by: "f", ns: [12], at: "w", blunt: true } }, steps: [
+      { says: "Hold anything", acts: ["grab:me:box"] },
+      { says: "A blunt blow comes", acts: ["end"], during: true, arrow: ["f", "w"] },
+      { says: "A wound of half", acts: [], arrow: null },
+    ] },
+    own: { cast: { f: [24, 9], box: 5, w: 0, blow: { by: "f", ns: [12], at: "w", blunt: true }, deck: true }, steps: [
+      { says: "A blunt blow comes", acts: ["grab:me:box", "end"], during: true, arrow: ["f", "w"] },
+      { says: "A wound of half", acts: [], arrow: null },
+      { says: "And a new hand", acts: [], arrow: null, hands: true },
+    ] },
+    metal: { cast: { f: [40, 9], box: 5, w: 0, blow: { by: "f", ns: [12], at: "w", blunt: true } }, steps: [
+      { says: "A blunt blow comes", acts: ["grab:me:box", "end"], during: true, arrow: ["f", "w"] },
+      { says: "A wound of half", acts: [], arrow: null },
+      { says: "The ship bleeds, too", acts: ["end"], during: true, arrow: null, hits: ["f"] },
     ] },
   },
   fatLip: {
