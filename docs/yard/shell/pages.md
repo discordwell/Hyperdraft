@@ -160,6 +160,8 @@ the smallest (`least` and `wordsFirst` on the shared hand).
   stand there, and that card's words and picture have the room.
 - What a game draws itself on a card (`cost`, `rarity`, `band`, `pinned`) is told last where it stands: the page's form, desk or
   phone, and how wide the card is.
+- On a card that others cover a part of (`src/ui/hand/NarrowFace.tsx`) `rarity` is drawn over the picture, at the right end of
+  what is in sight. Each part of it that would lie on the cost there stands under the cost.
 - A face that draws a part of its words apart (a trick's points, over its picture) hands its whole words over in `said`: its
   explanation says those.
 - A name that is too long for its face tries smaller letters on up to three lines before it breaks inside a word.
@@ -291,7 +293,8 @@ the whole of it the button. `words` puts the game's own drawing in place of the 
 ## Before the script
 
 A game's script takes five seconds and more on a poor line. The build draws the title and the new-run page in Node, for each
-size and for what a browser keeps, and puts them into the page (`node/early.ts`, `src/app/early.ts`). NEW RUN, BACK and the two
+size and for what a browser keeps, and puts them into the page (`node/early.ts`, `src/app/early.ts`). The skin's faces are
+asked for before anything else; `display: "block"` on a `FontFace` has its words wait for it there too, absent they swap. NEW RUN, BACK and the two
 difficulties answer at once; a press on any other button is kept until the script stands. The script is fetched with the page and
 starts once the title is on the screen. A game does nothing for it. It loses
 it where its title cannot be drawn in Node, and the build says so.
