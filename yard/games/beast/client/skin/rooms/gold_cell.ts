@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { flame, light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 
@@ -77,17 +77,22 @@ export const gold_cell: Room = {
     color += shine(pos, vec2(.008,.03)) * vec3(1.,.82,.5) * (.3 - .2*seam);
     return color * (.95+.1*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const lick = patch({ x: FLAME.x - 22, y: FLAME.y - 36, w: 44, h: 72 }, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(88, 144, (pen) => { for (const [s, c] of [[1, "#ff8a2c"], [0.76, "#ffd050"], [0.46, "#fffbe0"]] as const) { pen.fillStyle = c; pen.beginPath(); pen.moveTo(44, 140 - 136 * s); pen.bezierCurveTo(44 + 14 * s, 140 - 90 * s, 44 + 40 * s, 140 - 66 * s, 44 + 36 * s, 140 - 32 * s); pen.bezierCurveTo(44 + 30 * s, 142, 44 - 30 * s, 142, 44 - 36 * s, 140 - 32 * s); pen.bezierCurveTo(44 - 40 * s, 140 - 66 * s, 44 - 14 * s, 140 - 90 * s, 44, 140 - 136 * s); pen.fill(); } }) }));
-    const glow = patch({ x: FLAME.x - 330, y: FLAME.y - 260, w: 660, h: 520 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      // Now and then a breath goes over it, and it ducks, and stands up again.
-      const t = (time * 0.13) % 1, duck = t > 0.7 && t < 0.9 ? Math.sin(((t - 0.7) / 0.2) * Math.PI) : 0, flick = 0.05 * Math.sin(time * 9) * Math.sin(time * 2.3);
-      const tall = 1 + flick - 0.45 * duck;
-      lick.scale.set(0.44 * (1 + 0.2 * duck), 0.72 * tall, 1);
-      lick.position.y = (540 - (FLAME.y + 36 - 36 * tall)) / 100;
-      lick.rotation.z = 0.05 * Math.sin(time * 3.1) - 0.5 * duck;
-      glow.material.opacity = 0.17 + 0.3 * flick - 0.08 * duck;
-    };
-  },
+  moves: [
+    {
+      w: 56, h: 92, at: [FLAME.x, FLAME.y + 38], hold: [28, 90], does: flame({ leans: 0.09, every: 3.1, ducks: 8 }),
+      // It leans, and all the gold with its light in it leans too.
+      paint(pen) {
+        for (const [s, c] of [[1, "#ff8a2c"], [0.76, "#ffd050"], [0.46, "#fffbe0"]] as const) {
+          pen.fillStyle = c;
+          pen.beginPath();
+          pen.moveTo(28, 90 - 87 * s);
+          pen.bezierCurveTo(28 + 9 * s, 90 - 58 * s, 28 + 26 * s, 90 - 42 * s, 28 + 23 * s, 90 - 20 * s);
+          pen.bezierCurveTo(28 + 19 * s, 91, 28 - 19 * s, 91, 28 - 23 * s, 90 - 20 * s);
+          pen.bezierCurveTo(28 - 26 * s, 90 - 42 * s, 28 - 9 * s, 90 - 58 * s, 28, 90 - 87 * s);
+          pen.fill();
+        }
+      },
+    },
+    { w: 660, h: 520, at: [FLAME.x, FLAME.y], color: signal, lit: true, does: shines({ seen: 0.19, by: 0.045, every: 3.1, sways: 34, dips: 8 }) },
+  ],
 };

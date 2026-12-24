@@ -1,7 +1,7 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, spell, swing } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
-import { TAU, disc, dusk } from "./strokes.ts";
+import { TAU, disc, dusk, placed } from "./strokes.ts";
 import { night } from "./yard.ts";
 
 // The Kennels (2026-12-23): six runs for the Site's six dogs, every gate hanging open. At the end of the row there is a seventh,
@@ -105,11 +105,6 @@ function wall(pen: Pen): void {
   dusk(pen, "9 18 30", { x: HIS.x, y: 380, w: 380, h: 400 }, { top: 0.36, low: 0.44, side: 0.26, most: 0.88 });
   seventh(b, pen, random);
   pen.save();
-  pen.translate(HIS.x - 40, FLOOR - 40);
-  pen.rotate(0.12);
-  b.form("#3f1414b8", TAIL, 0, 0, 1.36);
-  pen.restore();
-  pen.save();
   pen.translate(LAMP.x, HIS.top - 22);
   heat(b, LAMP.y - HIS.top + 22);
   pen.restore();
@@ -134,15 +129,9 @@ export const kennels: Room = {
     color += shine(pos, vec2(.03,.12)) * .05;
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const warm = patch({ x: HIS.x - 330, y: 150, w: 660, h: 640 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    // The shadow at the back goes to and fro, about its root; the lamp hangs still but for a breath of air.
-    const w = 120, h = 480;
-    const tail = patch({ x: HIS.x - 40 - w / 2, y: FLOOR - 40 - h / 2, w, h }, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w, h, (pen) => { pen.translate(w / 2, h / 2); brush(pen, ROOM_INKS.kennels).form("#3f1414b8", TAIL, 0, 0, 1.36); }) }));
-    return (time) => {
-      const t = time % 7, wag = t < 3.4 ? Math.sin((t / 3.4) * Math.PI) * Math.sin(t * 13) : 0;
-      tail.rotation.z = -0.12 + 0.26 * wag;
-      warm.material.opacity = 0.17 + 0.02 * Math.sin(time * 1.9) + 0.01 * Math.sin(time * TAU);
-    };
-  },
+  moves: [
+    { w: 660, h: 640, at: [HIS.x, 470], color: signal, lit: true, does: shines({ seen: 0.17, by: 0.02, every: 3.3 }) },
+    // The shadow at the back goes to and fro, about its root, and lies still again.
+    { w: 160, h: 520, at: [HIS.x - 40, FLOOR - 40], does: spell({ every: 9, from: 0.6, to: 5.6 }, swing({ by: 0.12, every: 2.5 })), paint: (pen) => placed(pen, 80, 260, 0.12, 1, () => brush(pen, ROOM_INKS.kennels).form("#3f1414b8", TAIL, 0, 0, 1.36)) },
+  ],
 };

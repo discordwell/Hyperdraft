@@ -55,7 +55,7 @@ const OWN_FLOOR: Partial<Readonly<Record<CageCardEv, (n: number) => number>>> = 
 export const PUTS_BARS: ReadonlySet<string> = new Set(["bars", "barsByHype", "barsByNoise", "double", "barsByPush", "barsByClasses", "barsByCalm", "barsByHeads", "barsByUsed", "barsByPlays", "barsByDrew", "barsByDrawn", "barsByOut", "barsByCaught", "barsByCaughtAgain", "barsByClean"]);
 
 /** The words that give Hype, and their floor: what a power adds to a card's Hype comes with the first of it (rules.ts `addHype`: Superfan's better face). */
-const GIVES_HYPE: ReadonlySet<string> = new Set(["hype", "doubleHype", "hypeByPanic", "hypeByNoise", "hypeByUsed", "hypeByHeads", "hypeByLoose", "hypeByCamera", "hypeByPush"]);
+const GIVES_HYPE: ReadonlySet<string> = new Set(["hype", "doubleHype", "hypeByPanic", "hypeByNoise", "hypeByUsed", "hypeByHeads", "hypeByLoose", "hypeByPush"]);
 
 /** The words whose number is Fright of the card's own. */
 export const FRIGHTENS: ReadonlySet<string> = new Set([

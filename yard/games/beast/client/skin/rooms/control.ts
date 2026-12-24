@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, shown, spell, steam, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, disc, dusk } from "./strokes.ts";
 
@@ -128,19 +128,16 @@ export const control: Room = {
     float knot = 1. - smoothstep(.0,.03+fwidth(pos.y),abs(at.x*.8 + at.y - .3));
     color = mix(color, line, .5*knot);
     float over = length(vec2((pos.x - ${(ON.x / 100).toFixed(2)})*.72, (pos.y + 6.)*1.1));
-    color += lamp * (.12 + .008*sin(clock*17.)) * exp(-over*over*.16);
+    color += lamp * (.12 + .008*sin(clock*1.532)) * exp(-over*over*.16);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const glow = patch({ x: ON.x - 420, y: ON.y - 330, w: 840, h: 700 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  moves: [
+    { w: 840, h: 700, at: [ON.x, ON.y + 20], color: signal, lit: true, does: shines({ seen: 0.17, by: 0.015, every: 4.1 }) },
     // The bar that rolls down such a picture; and the steam from the cup.
-    const w = ON.w * 2 - 56, roll = patch({ x: ON.x - w / 2, y: ON.y, w, h: 34 }, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: picture(8, 32, (pen) => { const g = pen.createLinearGradient(0, 0, 0, 32); for (const [at, a] of [[0, 0], [0.7, 0.2], [1, 0]] as const) g.addColorStop(at, `rgb(200 255 240 / ${a})`); pen.fillStyle = g; pen.fillRect(0, 0, 8, 32); }) }));
-    const steam = [0, 1].map((k) => patch({ x: ON.x + 226, y: DESK - 110, w: 40, h: 76 }, 3 + k, new THREE.MeshBasicMaterial({ map: soft, color: "#ffe9dc", transparent: true, depthWrite: false })));
-    return (time) => {
-      glow.material.opacity = 0.17 + 0.02 * Math.sin(time * 17) * Math.sin(time * 3.1);
-      const down = (time * 0.21) % 1, y = ON.y - ON.h + 42 + down * (ON.h * 2 - 84);
-      roll.position.y = (540 - y) / 100;
-      for (const [k, s] of steam.entries()) { const t = (time * 0.3 + k * 0.5) % 1; s.position.set((ON.x + 246 + 9 * Math.sin(t * 5 + k)) / 100, (540 - (DESK - 44 - t * 74)) / 100, s.position.z); s.material.opacity = 0.2 * Math.sin(t * Math.PI); }
-    };
-  },
+    {
+      w: ON.w * 2 - 56, h: 34, at: [ON.x, ON.y - ON.h + 42], lit: true, does: spell({ every: 15, from: 0.4, to: 6.9 }, steam({ up: 84 - ON.h * 2, sways: 0, every: 6.5, seen: 1, grows: 0 })),
+      paint(pen) { const g = pen.createLinearGradient(0, 0, 0, 34); for (const [at, a] of [[0, 0], [0.7, 0.2], [1, 0]] as const) g.addColorStop(at, `rgb(200 255 240 / ${a})`); pen.fillStyle = g; pen.fillRect(0, 0, ON.w * 2 - 56, 34); },
+    },
+    ...[0, 0.5].map((late): Part => ({ w: 40, h: 70, at: [ON.x + 246, DESK - 44], color: "#ffe9dc", does: shown({ every: 15, from: 6.9, to: 15 }, steam({ up: 74, sways: 9, every: 3.6, late, seen: 0.22, grows: 0.3 })) })),
+  ],
 };

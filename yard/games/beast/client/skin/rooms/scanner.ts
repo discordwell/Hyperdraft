@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { creep, light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
@@ -76,17 +76,10 @@ export const scanner: Room = {
     color += lamp * .11 * exp(-pow(from*.34,2.)) * exp(-.42*down) + shine(pos, vec2(.02,.06)) * .1;
     return color * (.93+.13*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const { x, w, top, h } = GLASS;
-    patch({ x: x - w / 2, y: top, w, h }, 2, new THREE.MeshBasicMaterial({ map: picture(w * 2, h * 2, (pen) => { pen.scale(2, 2); seen(brush(pen, ROOM_INKS.scanner), pen, w, h); }) }));
+  moves: [
+    { w: GLASS.w, h: GLASS.h, at: [GLASS.x, GLASS.top + GLASS.h / 2], fine: 2, paint: (pen) => seen(brush(pen, ROOM_INKS.scanner), pen, GLASS.w, GLASS.h) },
     // A line goes down it, over and over, as it did when somebody was looking.
-    const line = patch({ x: x - w / 2, y: top, w, h: 12 }, 2.2, new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, depthWrite: false }));
-    const glow = patch({ x: x - 420, y: 0, w: 840, h: 600 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      const t = (time * 0.3 + 0.2) % 1;
-      line.position.y = (540 - (top + 6 + (h - 12) * t)) / 100;
-      line.material.opacity = 0.4;
-      glow.material.opacity = 0.1 + (Math.sin(time * 19) * Math.sin(time * 1.6) > 0.95 ? 0.04 : 0);
-    };
-  },
+    { w: GLASS.w, h: 12, at: [GLASS.x, GLASS.top + 6], fine: 0.5, does: creep({ down: GLASS.h - 12, every: 13, pushes: 1 }), paint(pen) { pen.fillStyle = "#ffffff66"; pen.fillRect(0, 0, GLASS.w, 12); } },
+    { w: 840, h: 600, at: [GLASS.x, 300], color: signal, lit: true, does: shines({ seen: 0.1, by: 0.012, every: 4.3 }) },
+  ],
 };

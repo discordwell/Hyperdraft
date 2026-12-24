@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { drip, light as shines, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 
@@ -124,17 +124,9 @@ export const drains: Room = {
     color += slick * .05 * max(rings,0.);
     return color * (.96+.08*grit) * (1. - .55*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, soft }) {
-    const glow = patch({ x: LAMP.x - 420, y: LAMP.y - 340, w: 840, h: 700 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  moves: [
+    { w: 840, h: 700, at: [LAMP.x, LAMP.y + 10], color: signal, lit: true, does: shines({ seen: 0.17, by: 0.02, every: 3.7 }) },
     // Off a collar into the water, over and over.
-    const drops = [[-812, 296, 0], [-276, 232, 0.55]].map(([x, from, late]) => ({ from: from!, late: late!, mesh: patch({ x: x! - 3, y: 0, w: 6, h: 26 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: "#d8fff0", transparent: true, depthWrite: false })) }));
-    return (time) => {
-      glow.material.opacity = 0.17 + 0.02 * Math.sin(time * 7.3) * Math.sin(time * 2.9);
-      for (const { from, late, mesh } of drops) {
-        const t = ((time / 2.7 + late) % 1) * 2.7, y = from + 980 * t * t;
-        mesh.material.opacity = time > 0 && y < WATER ? 0.85 : 0;
-        mesh.position.y = (540 - Math.min(y, WATER)) / 100;
-      }
-    };
-  },
+    ...[[-812, 296, 0], [-276, 232, 0.55]].map(([x, from, late]): Part => ({ w: 6, h: 26, at: [x!, from!], hold: [3, 0], color: "#d8fff0", does: drip({ falls: WATER - from!, every: 5.4, late: late! }) })),
+  ],
 };

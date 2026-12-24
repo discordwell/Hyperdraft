@@ -198,6 +198,18 @@ describe("a row under a pointer", () => {
     }
   });
 
+  // Regression (2026-12-23): from the eighth card on a game left less between two that go aside, that was taken for another
+  // window, and the card under the pointer was let go.
+  it("keeps that one though less is left between two cards that go aside from there on", () => {
+    const side = (n: number): readonly HandSpot[] => layHand(n, ROOM, LAY).map((s, i) => ({ ...s, x: Math.round((ROOM * (i + 0.1)) / n), w: Math.round((ROOM * 0.8) / n), narrow: false, inSight: Math.round((ROOM * 0.8) / n) }));
+    const x = side(7)[3]!.x + 90;
+    kept.lay(uids(7), side(7), { room: { ...KEEPS.room, tight: 11 }, wide: 236, gives: 1 });
+    kept.reads(4, x);
+    kept.lay(uids(8), side(8), { room: { ...KEEPS.room, tight: 4 }, wide: 236, gives: 1 });
+    expect(kept.on).toBe(4);
+    for (const px of [x, x + 2, x + 6]) expect(kept.under(px), `${px - x} px on`).toBe(4);
+  });
+
   it("nor as one is played and the others are laid anew each with another width", () => {
     const own = (wide: readonly number[]): readonly HandSpot[] => wide.map((w, i) => ({ x: wide.slice(0, i).reduce((a, b) => a + b + 10, 40), y: 0, w, h: 254, narrow: true, inSight: w }));
     const keeps = { room: { left: 0, right: 1000, tight: 10 }, wide: 180, gives: 1 }, was = own([90, 150, 110, 140, 100, 120]);
@@ -209,6 +221,19 @@ describe("a row under a pointer", () => {
       for (const [i, s] of spots.slice(1).entries()) expect(s.x).toBeGreaterThanOrEqual(spots[i]!.x + spots[i]!.w);
       expect(kept.under(was[at]!.x + 60)).toBe(at + 2);
     }
+  });
+
+  it("is laid anew half a second after the pointer has left, though that goes on elsewhere meanwhile", () => {
+    kept.lay(uids(7), laid(7), KEEPS);
+    kept.reads(3, laid(7)[2]!.x + 80);
+    kept.lay(uids(9), laid(9), KEEPS);
+    for (let ms = 0; ms < LEFT_MS; ms += 100) {
+      kept.left();
+      expect(anew).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(100);
+    }
+    expect(kept.now.spots).toEqual(laid(9));
+    expect(anew).toHaveBeenCalledTimes(1);
   });
 
   it("says nothing after it has been stopped", () => {
@@ -248,6 +273,10 @@ describe("a move of the mouse's own", () => {
       expect(says(move(260, 600))).toBe(true);
       expect(says(move(260, 600, [0, 0], "pointerdown"))).toBe(false);
       expect(says(move(260, 600))).toBe(false);
+      // A leave is said before the move it belongs to, and no way in it.
+      expect(says(move(260, 600, [0, 0], "pointerleave"))).toBe(false);
+      expect(says(move(260, 400, [0, 0], "pointerleave"))).toBe(true);
+      expect(says({ ...move(260, 600, [0, 0], "pointerleave"), relatedTarget: null })).toBe(true);
     } finally {
       vi.unstubAllGlobals();
       vi.resetModules();

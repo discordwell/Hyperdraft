@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { creep, light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
@@ -92,22 +92,11 @@ export const service_lift: Room = {
     color += shine(pos, vec2(.012,.05)) * .1;
     return color * (.92+.14*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const paper = (w: number, h: number, draw: (b: Brush, pen: Pen) => void) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(w, h, (pen) => draw(brush(pen, ROOM_INKS.service_lift), pen)) });
-    const { w, h, low, high } = CAR, room = { x: TOWER.x0 - 26, w: TOWER.x1 - TOWER.x0 + 52 };
-    const ropes = patch({ x: MID - 12, y: -10, w: 24, h: 330 }, 1, paper(24, 200, (b) => { for (const x of [3, 15]) { b.rect(x, 0, 7, 200, "#0c0a0e"); b.rect(x + 2, 0, 3, 200, "#a89a90"); } }));
-    const cabin = patch({ x: MID - w / 2, y: low - h, w, h }, 2, paper(w, h, (b) => car(b)));
-    patch({ x: room.x, y: 0, w: room.w, h: FLOOR }, 3, paper(room.w, FLOOR, (b, pen) => iron(b, pen, 26, room.w - 26, true)));
-    const glow = patch({ x: MID - 380, y: 0, w: 760, h: 640 }, 4, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      // Up by three pushes, a moment there, and down again of its own weight.
-      const t = (time * 0.12) % 1, push = t * 5, up = t < 0.6 ? (Math.floor(push) + Math.min(1, (push % 1) * 2.6)) / 3 : t < 0.7 ? 1 : Math.max(0, 1 - ((t - 0.7) / 0.16) ** 2), foot = low - (low - high) * up;
-      cabin.position.y = (540 - foot + h / 2) / 100;
-      const long = foot - h + 10;
-      ropes.scale.y = long / 100;
-      ropes.position.y = (540 + 10 - long / 2) / 100;
-      glow.position.y = (540 - foot + h / 2) / 100;
-      glow.material.opacity = 0.1 + 0.01 * Math.sin(time * 2.1);
-    };
-  },
+  moves: [
+    // Up by three pushes, a moment there, and down again of its own weight: it never arrives.
+    { w: 24, h: CAR.low - CAR.h + 10, at: [MID, -10], hold: [12, 0], does: creep({ tall: (CAR.high - CAR.low) / (CAR.low - CAR.h + 10), every: 13, pushes: 3 }), paint(pen) { const b = brush(pen, ROOM_INKS.service_lift); for (const x of [3, 15]) { b.rect(x, 0, 7, 330, "#0c0a0e"); b.rect(x + 2, 0, 3, 330, "#a89a90"); } } },
+    { w: CAR.w, h: CAR.h, at: [MID, CAR.low], hold: [CAR.w / 2, CAR.h], does: creep({ down: CAR.high - CAR.low, every: 13, pushes: 3 }), paint: (pen) => car(brush(pen, ROOM_INKS.service_lift)) },
+    { w: TOWER.x1 - TOWER.x0 + 52, h: FLOOR, at: [MID, FLOOR / 2], paint: (pen) => iron(brush(pen, ROOM_INKS.service_lift), pen, 26, TOWER.x1 - TOWER.x0 + 26, true) },
+    { w: 760, h: 640, at: [MID, CAR.low - CAR.h / 2 - 20], color: signal, lit: true, does: shines({ seen: 0.1, by: 0.01, every: 3.7 }) },
+  ],
 };

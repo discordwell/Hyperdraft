@@ -48,7 +48,7 @@ const id = env["VITE_YARD_GAME"] ?? "beast";
 /** The words the cards and trophies say, each by the term that explains it (wiki/terms.ts). */
 const WORDS: Readonly<Record<string, string>> = {
   Frighten: T.fright, Fright: T.fright, "extra push": T.panic, push: T.push, bar: T.bars, cage: T.cage, door: T.door, cell: T.cell, burst: T.burst, calm: T.calm,
-  loose: T.loose, class: T.cls, Loud: T.loud, Quiet: T.quiet, "big noise": T.noise, Hype: T.hype, Block: T.block, Chill: T.creeped, Spooked: T.spooked, Starstruck: T.starstruck, "On Camera": T.camera,
+  loose: T.loose, class: T.cls, Loud: T.loud, Quiet: T.quiet, Hype: T.hype, Block: T.block, Chill: T.creeped, Spooked: T.spooked, Starstruck: T.starstruck,
   mark: T.mark, prize: T.prize, "prize money": T.money, "Used up": T.used, dare: T.dare,
 };
 

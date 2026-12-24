@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, swing } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk, placed } from "./strokes.ts";
 import { sky, town } from "./yard.ts";
@@ -65,16 +65,9 @@ export const flagpole: Room = {
     color += shine(pos, vec2(.02,.07)) * .1;
     return color * (.93+.13*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
+  moves: [
     // One more on the pole's own rope, which waves; it has nothing in it.
-    const own = patch({ x: POLE.x - 90, y: 60, w: 80, h: 100 }, 2, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(160, 200, (pen) => placed(pen, 80, 20, 0, 2, () => glove(brush(pen, ROOM_INKS.flagpole), "#ff6a5a", 1))) }));
-    const glow = patch({ x: POLE.x - 300, y: 380, w: 600, h: 420 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      const a = 0.22 + 0.16 * Math.sin(time * 2.2), up = 40;
-      own.rotation.z = a;
-      own.position.x = (POLE.x + 14 + Math.sin(a) * up) / 100;
-      own.position.y = (540 - (470 + Math.cos(a) * up)) / 100;
-      glow.material.opacity = 0.12 + 0.01 * Math.sin(time * 1.3);
-    };
-  },
+    { w: 110, h: 110, at: [POLE.x + 14, 470], hold: [55, 10], fine: 2, does: swing({ by: 0.15, every: 3.4 }), paint: (pen) => placed(pen, 55, 10, -0.22, 1, () => glove(brush(pen, ROOM_INKS.flagpole), "#ff6a5a", 1)) },
+    { w: 600, h: 420, at: [POLE.x, 590], color: signal, lit: true, does: shines({ seen: 0.12, by: 0.01, every: 4.8 }) },
+  ],
 };

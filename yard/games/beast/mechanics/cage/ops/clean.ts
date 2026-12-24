@@ -173,21 +173,21 @@ const barsNoun = (k: number): string => (k === 1 ? "bar" : "bars");
 function text(ev: PoolCardEv, k: number, q: Quantity, said: Said): string {
   switch (ev) {
     case "stopAtNerve":
-      return "it makes no extra push";
+      return "it is never more than a thing needs";
     case "passOver":
-      return "spare Fright hits what is furthest from breaking";
+      return "spare Fright hits another thing";
     case "softNoise":
-      return "its noise makes no extra push";
+      return "its noise is never more than a thing needs";
     case "barsByRun":
       return `put up ${q(barsNoun)} for each that runs in`;
     case "barsByClean":
-      return `put up ${q(barsNoun)} for each caged thing with no extra push`;
+      return `put up ${q(barsNoun)} for each calm thing in the cage`;
     case "blockByCalm":
       return `gain ${q(() => "")} ${said.block} for each push calmed`;
     case "soothe":
-      return "calm what pushes hardest. If it had no extra push, it pushes half as hard this turn";
+      return "calm what pushes hardest. If it was calm, it pushes half as hard this turn";
     case "sootheRoom":
-      return "calm what pushes hardest. Each caged thing with no extra push pushes half as hard this turn";
+      return "calm what pushes hardest. Each calm thing in the cage pushes half as hard this turn";
     case "edge":
       // The bars go up as each thing stops, not as the card is played.
       return `this turn, whatever would break stops 1 short${k > 0 ? `, loses its move, puts up ${q(barsNoun)}` : " and loses its move"}`;
@@ -232,7 +232,7 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return BAR * f.past;
     case "passOver":
       return FOE_HP * f.past;
-    // The panic a big noise puts on a thing in the cage.
+    // The panic a loud card puts on a thing in the cage.
     case "softNoise":
       return BAR * k.nerve * k.caged * 0.5;
     case "barsByRun":

@@ -406,7 +406,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     const { s, uids } = opening("eyes_alone", [["make_noise", t], ["lights_out", 0], ["hello", 0]]);
     const after = play(s, uids[0]!).state;
     expect([cageIn(after).powers.amp, exhausted(after, uids[0]!)]).toEqual([1, true]);
-    // Lights Out's 5 is of the big noise's size: it counts twice. Hello, Everybody!'s Loud 2 is under it (T5 r9): once,
+    // Lights Out's 5 is a Loud of 3 or more: it lands twice. Hello, Everybody!'s Loud 2 is under it (T5 r9): once,
     // beside its Fright on every loose thing.
     const eyes = thingAt(s, 0);
     const lit = play(after, uids[1]!).state;

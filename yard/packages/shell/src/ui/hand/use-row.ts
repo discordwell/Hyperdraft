@@ -28,15 +28,22 @@ if (typeof window !== "undefined") {
   for (const event of ["pointermove", "pointerdown"] as const) window.addEventListener?.(event, heard, { capture: true, passive: true });
 }
 
-/** An event of the mouse, as `moved` reads it. */
-export type MouseMove = { readonly type: string; readonly clientX: number; readonly clientY: number; readonly movementX: number; readonly movementY: number };
+/** An event of the mouse, as `moved` reads it. `relatedTarget`: where one that leaves goes to. */
+export type MouseMove = { readonly type: string; readonly clientX: number; readonly clientY: number; readonly movementX: number; readonly movementY: number; readonly relatedTarget?: unknown };
+const isAt = (at: MouseAt, e: MouseMove): boolean => at.x === e.clientX && at.y === e.clientY;
 /**
  * Whether an event of the mouse is a move of its own: a browser also sends one where the page has moved under a mouse at
- * rest. The first move on a page is told without how far it went (Chrome), so it is known by the place it came to.
+ * rest, a move of it or a leave. Where it tells no way (Chrome: of a page's first move, and of no leave) the place it came
+ * to says it, or that it went out of the window.
+ * Regression (2026-12-23): as a card was drawn, the places of a hand were on their way for a moment, the browser said that the
+ * mouse at rest had left them, and the card it read went down.
  */
 export const moved = (e: MouseMove): boolean => {
   if (e.movementX !== 0 || e.movementY !== 0) return true;
-  return e.type === "pointermove" && (mouse.was === null || mouse.was.x !== e.clientX || mouse.was.y !== e.clientY);
+  // The page hears a move before anybody in it does, and a leave before the move it belongs to.
+  if (e.type === "pointermove") return mouse.was === null || !isAt(mouse.was, e);
+  const out = (e.type === "pointerout" || e.type === "pointerleave") && (e.relatedTarget === null || (typeof window !== "undefined" && e.relatedTarget === window));
+  return out || (mouse.at !== null && !isAt(mouse.at, e));
 };
 
 /** A card's place in a hand of one line or more. */
@@ -85,9 +92,12 @@ export class KeptRow<S extends Placed> {
     return this.uid === null ? null : (this.at?.x ?? null);
   }
 
-  /** The row for these cards where the game lays them now. The same hand twice is the same row, and in another room the hand is laid anew; how wide a card is raised may change with every card that goes. */
+  /**
+   * The row for these cards where the game lays them now. The same hand twice is the same row, and in another room the hand
+   * is laid anew; how wide a card is raised, and what is left between two that go aside, may change with every card that comes or goes.
+   */
   lay(uids: readonly number[], spots: readonly S[], keeps: Keeps): Row<S> {
-    const [is, room] = [JSON.stringify([uids, spots]), JSON.stringify(keeps.room)];
+    const [is, room] = [JSON.stringify([uids, spots]), JSON.stringify([keeps.room.left, keeps.room.right])];
     if (is === this.is && room === this.room) return this.row;
     const [were, anew] = [this.row.uids, room !== this.room];
     [this.is, this.room, this.laid] = [is, room, { uids, spots }];
@@ -155,16 +165,18 @@ export class KeptRow<S extends Placed> {
     return off === 0 || this.seen === null ? off : Math.sign(off) * Math.max(0, Math.abs(off) - EASES * Math.abs(x - this.seen));
   }
 
-  /** The pointer has left the row; `now`: with a card of it, or for good, so nothing is kept for it. */
+  /** The pointer has left the row; `now`: with a card of it, or for good, so nothing is kept for it. Said again as it goes on elsewhere, it is as at first. */
   left(now = false): void {
     const off = this.row.off ?? 0;
     this.uid = null;
     if (off !== 0) this.row = { ...this.row, off: 0 };
-    this.stay();
     if (this.at === null) return;
     this.at = { ...this.at, x: this.at.x + off };
-    if (now) return this.rest();
-    this.leaving = setTimeout(() => {
+    if (now) {
+      this.stay();
+      return this.rest();
+    }
+    this.leaving ??= setTimeout(() => {
       this.leaving = null;
       const was = this.row;
       this.rest();

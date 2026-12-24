@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { breath, light as shines, shown, spell, steam, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 
@@ -41,10 +41,14 @@ function window(b: Brush, pen: Pen): void {
     b.oval(HOLE.x + 20, HOLE.y - 10, 116, 116, light);
     for (let k = -2; k <= 2; k++) { b.rect(x + k * 68 - 8, top, 16, h, "#0c1430"); }
   });
-  // The curtain: hung from a rod by rings, its folds, its hole.
-  const y0 = top - 22, y1 = top + h + 44, x0 = x - w / 2 - 40, x1 = x + w / 2 + 40;
+  curtain(b, pen, MOTH.replace(/-?\d+/g, (n) => String(Math.round(Number(n) * 1.1))));
+  rod(b);
+}
+/** The curtain: its folds, its hole, and the hole's edge, lit from behind. */
+function curtain(b: Brush, pen: Pen, hole: string): void {
+  const { x, top, w, h } = WINDOW, y0 = top - 22, y1 = top + h + 44, x0 = x - w / 2 - 40, x1 = x + w / 2 + 40;
   const hx = HOLE.x, hy = HOLE.y, hem = Array.from({ length: 10 }, (_, k) => { const a = x1 + 14 - hx - (k + 1) * (x1 - x0 + 28) / 10; return `Q${a + 26} ${y1 - hy + (k % 2 ? 16 : -12)} ${a} ${y1 - hy}`; }).join("");
-  const cloth = new Path2D(`M${x0 - hx} ${y0 - hy}H${x1 - hx}L${x1 + 14 - hx} ${y1 - hy}${hem}Z${MOTH}`);
+  const cloth = new Path2D(`M${x0 - hx} ${y0 - hy}H${x1 - hx}L${x1 + 14 - hx} ${y1 - hy}${hem}Z${hole}`);
   pen.save(); pen.translate(hx, hy);
   pen.lineWidth = 9; pen.strokeStyle = "#24100e"; pen.lineJoin = "round"; pen.stroke(cloth);
   pen.fillStyle = "#3f7f78"; pen.fill(cloth, "evenodd");
@@ -52,8 +56,11 @@ function window(b: Brush, pen: Pen): void {
   for (let k = 0; k < 10; k++) { const at = x0 + 8 + k * 48.5; b.shape(b.across(at, at + 34, "#1c4a4c00", "#1c4a4cd0", "#1c4a4c00"), [at, y0], [at + 30, y0], [at + 36, y1 + 20], [at - 4, y1 + 20]); b.shape("#a8e0cc50", [at + 34, y0], [at + 41, y0], [at + 46, y1 + 20], [at + 38, y1 + 20]); }
   b.rect(x0 - 20, y1 - 34, x1 - x0 + 60, 9, "#f0b46a");
   pen.restore();
-  // Its edge, lit from behind.
-  pen.save(); pen.translate(HOLE.x, HOLE.y); pen.strokeStyle = "#e8fbff"; pen.lineWidth = 5; pen.stroke(new Path2D(MOTH)); pen.restore();
+  pen.save(); pen.translate(HOLE.x, HOLE.y); pen.strokeStyle = "#e8fbff"; pen.lineWidth = 5; pen.stroke(new Path2D(hole)); pen.restore();
+}
+/** What it hangs from. */
+function rod(b: Brush): void {
+  const { x, top, w } = WINDOW, y0 = top - 22, x0 = x - w / 2 - 40, x1 = x + w / 2 + 40;
   b.round(x0 - 44, y0 - 14, x1 - x0 + 88, 16, 8, "#24100e"); b.round(x0 - 40, y0 - 11, x1 - x0 + 80, 8, 4, "#d89a50");
   for (const ex of [x0 - 48, x1 + 48]) { b.oval(ex, y0 - 7, 17, 17, "#24100e"); b.oval(ex, y0 - 7, 12, 12, "#d89a50"); }
 }
@@ -112,13 +119,12 @@ export const paper_cell: Room = {
     color += lamp * .13 * wings + lamp * .03 * exp(-pow(from*.4,2.)) * exp(-.4*(down+.9));
     return color * (.88+.2*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, soft }) {
+  moves: [
+    // The curtain breathes, over its own like on the wall, which is for the floor to give back; its rod holds still.
+    { w: 620, h: 500, at: [WINDOW.x, WINDOW.top - 22], hold: [310, 14], does: spell({ every: 20, from: 0, to: 12.4 }, breath({ wide: 0.022, tall: 0.02, every: 6.2 })), paint(pen) { pen.translate(310 - WINDOW.x, 36 - WINDOW.top); curtain(brush(pen, ROOM_INKS.paper_cell), pen, MOTH); } },
+    { w: 620, h: 44, at: [WINDOW.x, WINDOW.top - 22], paint(pen) { pen.translate(310 - WINDOW.x, 44 - WINDOW.top); rod(brush(pen, ROOM_INKS.paper_cell)); } },
     // Dust off its wings, in the moon; it has only just come in.
-    const dust = Array.from({ length: 9 }, (_, k) => ({ k, mesh: patch({ x: HOLE.x, y: HOLE.y, w: 14, h: 14 }, 2 + k * 0.05, new THREE.MeshBasicMaterial({ map: soft, color: "#f4fbff", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })) }));
-    const moon = patch({ x: HOLE.x - 330, y: HOLE.y - 260, w: 660, h: 540 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      for (const { k, mesh } of dust) { const t = (time * 0.09 + k * 0.23) % 1; mesh.position.x = (HOLE.x + 150 * Math.sin(k * 2.4) + 34 * Math.sin(time * 0.6 + k)) / 100; mesh.position.y = (540 - (HOLE.y - 60 + 330 * t)) / 100; mesh.material.opacity = 0.75 * Math.sin(t * Math.PI); }
-      moon.material.opacity = 0.13 + 0.02 * Math.sin(time * 0.7);
-    };
-  },
+    ...[0, 1, 2, 3, 4, 5].map((k): Part => ({ w: 14, h: 14, at: [HOLE.x + 150 * Math.sin(k * 2.4), HOLE.y - 60], color: "#f4fbff", lit: true, does: shown({ every: 20, from: 12, to: 20 }, steam({ up: -330, sways: 34, every: 11, late: (k * 0.23) % 1, seen: 0.75, grows: 0 })) })),
+    { w: 660, h: 540, at: [HOLE.x, HOLE.y + 10], color: signal, lit: true, does: shines({ seen: 0.13, by: 0.02, every: 6.2 }) },
+  ],
 };

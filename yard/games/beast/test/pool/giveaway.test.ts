@@ -262,11 +262,9 @@ describe("P-giveaway in a fixture fight", () => {
       expect(read(s).enc.pending).toBeNull();
       return [usedPile(s), read(s).enc.piles.hand.length, frightOf(s, eyes), cageIn(s).noise];
     };
-    // Three given away make it one of the big noise's.
-    const big = (loud: number): number => (loud >= 3 ? loud : 0);
     for (const give of [0, 1, 3, 4]) {
-      expect(sale(0, give), `${give} given`).toEqual([give, 4, give, big(give)]);
-      expect(sale(1, give), `${give} given, the better face`).toEqual([give, 5, give, big(give)]);
+      expect(sale(0, give), `${give} given`).toEqual([give, 4, give, give]);
+      expect(sale(1, give), `${give} given, the better face`).toEqual([give, 5, give, give]);
     }
   });
 
