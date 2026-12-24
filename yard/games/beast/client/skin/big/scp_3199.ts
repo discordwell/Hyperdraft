@@ -5,6 +5,10 @@ import { Clay, type V3 } from './clay.ts';
 import { Gait, toward } from './gait.ts';
 import { Creature, lensOf, type Flesh, type Shape, type Look, type Paint, type Rgb, lit, mixed, step } from './hide.ts';
 
+// SCP-3199 (2026-12-24, after its painting): a plucked bird with a man's chest that still wears the lower half of its own egg. Its hands are of no
+// use to it; its neck does everything: it draws back into its bend and pecks, brings up an egg and bends over it, hides its head
+// and looks out over a cage. An egg is the same shell, shut and cracked, and what comes up out of it comes up neck first; the
+// smallest wears the upper half for a hat.
 const { sin, cos, PI, min, max, abs, floor, sqrt, hypot, atan2, exp } = Math;
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 /** A number from -1 to 1, always the same for the same one. */
@@ -19,7 +23,7 @@ const ROOT: V3 = [-2, 73, 0], LINK = 7.3, TOP = ROOT[1] + NECK * LINK;
 const LIMBS: readonly V3[] = [[-2, 71, 8.4], [0, 53.4, 11.4], [-10.6, 43, 12.2], [1, 37, 7], [4, 25, 9], [-1.4, 6.6, 10], [-5, 3, 10.4]];
 const REST: readonly V3[] = [[0, 50, 0], ...Array.from({ length: NECK }, (_, k): V3 => [ROOT[0], ROOT[1] + k * LINK, 0]), [ROOT[0], TOP, 0], [ROOT[0] - 3, TOP + 7.6, 0], ...LIMBS, ...LIMBS.map(([x, y, z]): V3 => [x, y, -z])];
 /** The tints of the clay. */
-const T = { flesh: 0, leg: 1, beak: 2, claw: 3 } as const;
+const T = { flesh: 0, leg: 1 } as const;
 
 function body(): Clay {
   const c = new Clay(), x = ROOT[0];

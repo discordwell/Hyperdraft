@@ -5,6 +5,10 @@ import { Gait, toward } from './gait.ts';
 import { Creature, lensOf, type Flesh, type Shape, type Hung, type Look, type Paint, type Rgb, lit, mixed, step } from './hide.ts';
 import { ease, heave } from '../foe-pose.ts';
 
+// SCP-682, the Hard-to-Destroy Reptile (2026-12-24, after its painting): as long as a bus, low, slow and heavy under plates of its own dead hide,
+// and new underneath: a foreleg, its flank and the white spines on its back have just grown. A blow knocks a plate off it for good and
+// shows what is new there; while its next move is to grow back it stands quite still, its head at its flank; and as it does it
+// shakes off all that is dead and has its plates again.
 const { sin, cos, PI, min, max, abs, floor, hypot } = Math;
 /** A number from 0 to 1, always the same for the same two. */
 const chance = (n: number, salt = 0): number => { const s = sin(n * 127.1 + salt * 311.7 + 74.7) * 43758.5453; return s - floor(s); };

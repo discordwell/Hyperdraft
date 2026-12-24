@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { makeCast } from "../skin/cast.ts";
 import { FLEES, READY, REGROWS, type Stance, foeActOf, stanced } from "../skin/foe-acts.ts";
 import { Clay, type Skin } from "../skin/big/clay.ts";
+import { type Numbers, type Shape, numbersOf, shaped, takes } from "../skin/big/hide.ts";
 
 const KEYS = ["enemy/beast_scp_939", "enemy/beast_a3_scp_682", "enemy/beast_a2_scp_3199"] as const;
 type Figure = ReturnType<typeof makeCast>;
@@ -56,6 +57,19 @@ describe("a skin worked out of clay", () => {
     const s = arm().skin(0.8, { half: true });
     expect(Math.min(...Array.from({ length: s.count }, (_, n) => s.position[n * 3 + 2]!))).toBeGreaterThan(-0.81);
     expect(Array.from({ length: s.count }, (_, n) => s.position[n * 3 + 2]!).some((z) => z < 0)).toBe(true);
+  });
+});
+
+describe("what is shaped beside the page", () => {
+  it("comes back as the very skin the page would have made", () => {
+    const shape: Shape = { name: "a lump of the test", make: (flesh) => void flesh.clay(new Clay().lump(0, [0, 0, 0], [4, 0, 0], 2, 1).skin(0.7), (at, out) => { out.r = at.open; out.deep = 1; }) };
+    const { name, index, all } = numbersOf(shape) as Extract<Numbers, { name: string }>, made = shaped(shape);
+    takes({ name: "the same again", index, all });
+    const taken = shaped({ name: "the same again", make: () => expect.fail("it was there already") });
+    expect(name).toBe(shape.name);
+    expect(Object.keys(taken.attributes).sort()).toEqual(Object.keys(made.attributes).sort());
+    for (const [k, a] of Object.entries(made.attributes)) expect([taken.getAttribute(k).itemSize, taken.getAttribute(k).count], k).toEqual([a.itemSize, a.count]);
+    expect(taken.index!.count).toBe(made.index!.count);
   });
 });
 
@@ -118,6 +132,24 @@ describe("the three of clay", () => {
       for (const t of [5.4, 5.9, 6.6]) { lives(f, t - 0.3, t); at.push(own()); }
       // SCP-939 has one forepaw up, and that one trembles.
       for (const leg of LEGS[key].filter((_, n) => !(key.endsWith("939") && n === 2))) for (const later of at.slice(1)) expect(later[leg[3]!]!.distanceTo(at[0]![leg[3]!]!), key).toBeLessThan(1e-6);
+    }
+  });
+});
+
+describe("whoever is pointed at", () => {
+  const forward = (f: Figure, head: number): number => new THREE.Vector3(-1, 0, 0).applyQuaternion(skinOf(f).skeleton.bones[head]!.getWorldQuaternion(new THREE.Quaternion())).z;
+
+  // The cast turns whoever it knows no head of square to the lens (cast.ts), and SCP-682 stood there side on, a third longer than its place in the row.
+  it("turns its head to the lens, and its body stays as it stood", () => {
+    for (const [key, head, hips] of [["enemy/beast_scp_939", 6, 0], ["enemy/beast_a3_scp_682", 6, 0]] as const) {
+      const f = makeCast(key);
+      lives(f, 3, 6);
+      const [was, stood] = [forward(f, head), forward(f, hips)];
+      f.lens!(1);
+      lives(f, 6, 7);
+      expect(was, key).toBeLessThan(0.8);
+      expect(forward(f, head), key).toBeGreaterThan(0.9);
+      expect(Math.abs(forward(f, hips) - stood), key).toBeLessThan(0.08);
     }
   });
 });

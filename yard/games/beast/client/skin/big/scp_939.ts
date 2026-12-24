@@ -5,6 +5,12 @@ import { Creature, lensOf, type Flesh, type Shape, type Look, type Paint, lit, m
 import { Gait, toward } from './gait.ts';
 import { ease } from '../foe-pose.ts';
 
+// SCP-939 (2026-12-24, after its painting): a hunter as big as a horse, bare skin over ribs, no eyes, and two ears as long as its neck and its
+// head. All it does it does with those: it stands frozen in the middle of a step, a forepaw up, and only they go after what was loud,
+// one and then the other; the pale rings of a sound run into them, one for each bite it will bite; it has heard him, both ears
+// on him; it is down in front with its jaw open before it leaps; it leaps; in a fright it is up on its hind legs with both paws
+// on its ears, as asked for ("in number 6 of SCP-939 it holds its ears shut with both paws", 2026-12-24); and in a cage it lies with its ears out
+// over the top.
 const { sin, cos, PI, min, max, abs, sqrt, exp } = Math;
 
 /** Its bones, the near ones before the far. */
@@ -18,7 +24,7 @@ const at: V3[] = [[38, 69, 0], [24, 71, 0], [9, 68, 0], [-6, 66, 0], [-17, 63, 0
 const REST: readonly V3[] = [...at, ...at.slice(13).map(([x, y, z]): V3 => [x, y, -z]), [-50, 68.4, 7.4], [-50, 96, 7.4], [-50, 68.4, -7.4], [-50, 96, -7.4]];
 
 /** The tints of the clay. */
-const T = { hide: 0, paw: 1, dark: 2, red: 3 } as const;
+const T = { hide: 0, paw: 1, red: 2 } as const;
 
 function body(): Clay {
   const c = new Clay();
@@ -84,13 +90,27 @@ function body(): Clay {
 
 /** How long each toe is. */
 const LONG = [8.4, 10.8, 10.6, 8.6] as const;
+/** The cords of its muscles under the skin: they run out from a joint like the ribs of a fan, `many` to a full turn round it. */
+const fan = (x: number, y: number, cx: number, cy: number, many: number): number => { const u = Math.atan2(y - cy, x - cx) * many / (2 * PI) + .22 * sin(.31 * x + .23 * y), d = abs(u - Math.round(u)) * 2; return sqrt(1 - .93 * d * d) - .62; };
+/** Those of its shoulders and its forearms, its haunches and its shins, each from the joint they hang on. */
+function cords(x: number, y: number, w: number): number {
+  let r = 0;
+  if (x < 12 && x > -18 && y > 42) r += .5 * fan(x, y, 0, 84, 58) * step(w, 8, 10) * step(y, 43, 50) * (1 - step(y, 70, 77));
+  if (x < 12 && x > -14 && y <= 42 && y > 14) r += .42 * fan(x, y, 13, 54, 74) * step(w, 6, 9) * step(y, 16, 22) * (1 - step(y, 35, 41));
+  if (x > 24 && y > 44) r += .55 * fan(x, y, 39, 84, 60) * step(w, 6.5, 9) * step(y, 45, 52) * (1 - step(y, 68, 75));
+  if (x > 28 && y <= 46 && y > 22) r += .42 * fan(x, y, 24, 56, 80) * step(w, 6, 9) * step(y, 26, 31) * (1 - step(y, 38, 45));
+  if (y < 17 && y > 5) r += .3 * fan(x, y, x > 20 ? 52 : -6, 34, 90) * step(y, 5.5, 8) * (1 - step(y, 13, 17));
+  return r;
+}
 /** Its ribs under the skin, from the spine back and down and forward again to the breastbone, and the folds of its neck. */
 function ribs(x: number, y: number, z: number): number {
   const w = abs(z);
-  if (x < -8 || x > 34 || y < 41 || y > 78) return x < -20 && x > -52 ? folds(x, y, w) : 0;
+  if (x < -20) return x > -52 ? folds(x, y, w) : 0;
+  const cord = cords(x, y, w);
+  if (x < -8 || x > 34 || y < 41 || y > 78) return cord;
   const low = 42.6 + 13 * step(x, 2, 30), t = (75.5 - y) / (75.5 - low), bow = 7.4 * sin(PI * min(1, max(0, t)) * .82) - 1.4 * t, u = (x - bow) / 3.35, d = abs(u - Math.round(u)) * 2;
   const here = step(t, .04, .2) * (1 - step(t, .86, 1.02)) * step(u, -.9, -.2) * (1 - step(u, 7.3, 8.1)) * (1 - step(w, 10.8, 12));
-  return here * (2 * sqrt(1 - .95 * d * d) - 1.05);
+  return cord + here * (2 * sqrt(1 - .95 * d * d) - 1.05);
 }
 /** Skin that hangs in folds round its throat, from behind its ears down and forward to its jaw. */
 function folds(x: number, y: number, w: number): number {
@@ -164,7 +184,7 @@ const skinned: Paint = (p, out) => {
   c = mixed(c, PAW, p.tint[T.paw]! * .9 + .55 * step(p.y, 30, 6));
   c = mixed(FOLD, c, step(p.open, -.1, .75));
   put(out, c, .72 + .28 * p.open);
-  out.metal = -.35; out.rim = 1.15 * p.open * p.open - 1; out.deep = .5; out.wet = (.42 + .18 * step(p.ny, 0, .8)) * p.open; out.thin = .04 * p.open;
+  out.metal = -.05; out.rim = 1.15 * p.open * p.open - 1; out.deep = .55; out.wet = (.56 + .16 * step(p.ny, 0, .8)) * p.open; out.thin = .04 * p.open;
 };
 /** Inside its mouth. */
 const mouthed = (below: boolean): Paint => (p, out) => {
