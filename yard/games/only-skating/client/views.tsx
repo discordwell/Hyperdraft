@@ -51,7 +51,7 @@ import { QuitsHead, quitterOf } from "./quits.tsx";
 import type { Raised } from "./raise.tsx";
 import { OfferedInAir, Raise, TakeIt, useOfferedInAir, useRaised } from "./raise.tsx";
 import { TakesSlot } from "./takes.tsx";
-import { DropIn, RestPlace, restThings } from "./rest.tsx";
+import { DropIn, RestPlace, restThings, useKept } from "./rest.tsx";
 import { BOLTED, Bolted } from "./bolted.tsx";
 import { PERSON_CANVAS, FirstParts } from "./sellers.tsx";
 import { fixedFrom } from "./signs.tsx";
@@ -144,12 +144,12 @@ function ActionWay(props: { readonly l: Legal<Shape>; /** It lies on the tail; e
 }
 
 /** What each way on does, said on its tooltip. */
-const WAY_LINE: Readonly<Record<string, string>> = { skipCard: "Take none of these cards.", leaveRelic: "Take none of them.", leaveFence: "Leave the shop and go on.", finishStudy: "You're done here." };
+const WAY_LINE: Readonly<Record<string, string>> = { skipCard: "Take none of these cards.", leaveRelic: "Take none of them.", leaveFence: "Leave the shop and go on.", finishStudy: "Leave your deck as it is." };
 /** Said on a way on beside the gods' offer: it stays open (core: moving on turns it down). */
 export const OFFER_STAYS = "The dark gods' offer stays open until you move on.";
 
-/** A way on's plain word: Skip, Leave, Done; any other by the engine's name for it. */
-const WORD: Readonly<Record<string, string>> = { skipCard: "Skip", leaveRelic: "Leave", leaveFence: "Leave", finishStudy: "Done" };
+/** A way on's plain word: Skip, Leave; any other by the engine's name for it. Work on her deck is done with its last card, so whoever goes on from it before skips it: "Done" over one card to double said neither yes nor no (played by thumb, 2026-12-24). */
+export const WORD: Readonly<Record<string, string>> = { skipCard: "Skip", leaveRelic: "Leave", leaveFence: "Leave", finishStudy: "Skip" };
 
 type OfferedCard = { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number };
 
@@ -189,12 +189,12 @@ function MapDrawer(props: Props) {
 function RestStop(props: Props) {
   const m = props.model;
   const o = pageObs(m);
+  const band = o === null ? undefined : bandOf(o, props.box), under = useKept(band === undefined ? 0 : band + PAD);
   if (o === null) return null;
-  const band = bandOf(o, props.box);
   const { w, h } = props.box.size;
   return (
     <>
-      <RestPlace things={restThings(o, m.legal)} pump={atPump(o)} room={{ w, h }} foot={kerbH(props.box)} health={{ hp: o.run.hp, max: o.run.maxHp }} {...(band === undefined ? {} : { band: band + PAD })}>
+      <RestPlace things={restThings(o, m.legal)} pump={atPump(o)} room={{ w, h }} foot={kerbH(props.box)} health={{ hp: o.run.hp, max: o.run.maxHp }} band={under} sells={band !== undefined}>
         <TurnedUp o={o} w={w} h={h - kerbH(props.box)} side="left" foot={band ?? 0} />
         <div style={{ position: "absolute", left: marginOf(w, false), top: 12 }}>
           <PartNote part="all_nighter" relics={o.run.relics} />
@@ -381,13 +381,13 @@ export function WallBoard(props: { readonly deck: readonly Owned[]; readonly wid
 }
 const NO_CUT: readonly Kind[] = [];
 
-/** How large a beaten boss lies beside its name. */
-const FELLED = { desk: 240, phone: 84 } as const;
+/** How large a beaten boss lies beside its name: on a phone, as high as the page's signs it is said beside. */
+const FELLED = { desk: 240, phone: 64 } as const;
 /** One painted as he lies (`felled.<foe>`, fetched with the rest of a run's pictures): how high, as a share of that, over the edges of his room. */
 const PAINTED = 0.62;
-/** One painted with all that is round it hangs on the wall as a print: larger, so high as a share of that, and so much of itself up from the row its name is in, clear of what is offered under it. A phone's page begins under its four signs and cuts off what is higher. */
+/** One painted with all that is round it hangs on the wall as a print: larger, so high as a share of that, and so much of itself up from the row its name is in, clear of what is offered under it. */
 const PRINTS: ReadonlySet<string> = new Set(["town_clock"]);
-const PRINT = { desk: { tall: 0.84, up: 0.13 }, phone: { tall: 0.86, up: 0 } } as const;
+const PRINT = { desk: { tall: 0.84, up: 0.13 }, phone: { tall: 0.62, up: 0 } } as const;
 
 /**
  * A beaten boss as he lies. A picture, never a control. One with no painting of it is the figure's standing pose, tipped
@@ -582,7 +582,6 @@ export function fixCloser(m: Model, name: string): CloseUp | null {
     key: fixKey(m, now.uid),
     show: { cards: was === undefined ? [it.face] : [was, it.face] },
     stays: was === undefined ? "stands" : "turns",
-    free: does !== "remove" && o.screen.costs === undefined,
     take: { word: WORK[does].take, ...(o.screen.costs === undefined ? {} : { costs: <OnTailCosts n={o.screen.costs} /> }) },
   };
 }
