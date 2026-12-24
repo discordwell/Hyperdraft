@@ -38,6 +38,7 @@ import type { NextRun } from "../../../../shell/src/app/newest.ts";
 import { onLook } from "./looks.ts";
 import type { Weight } from "../theme/weight.ts";
 import { weightOf } from "../theme/weight.ts";
+import { setText } from "../theme/text.ts";
 import { motionLevel, systemReduced } from "../../stage/level.ts";
 import { stageReach } from "../../stage/reach.ts";
 import { firstDeal } from "./opening.ts";
@@ -468,6 +469,7 @@ export class Store {
       waits: () => this.presentedScreen === "encounter" && this.covered(),
     });
     this.timeline.speed = this.settings.speed;
+    setText(this.settings.text);
     this.timeline.subscribe((d) => this.onCue(d));
     this.timeline.onSettle(() => this.onSettle());
     this.deps.runlog?.setEnabled(this.settings.record);
@@ -1922,6 +1924,7 @@ export class Store {
       if (!patch.record) this.session?.stopRecording();
     }
     this.timeline.speed = this.settings.speed;
+    setText(this.settings.text);
     writeSettings(this.deps.storage, this.settings);
     this.emit();
   }
