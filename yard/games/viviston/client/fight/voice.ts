@@ -176,6 +176,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       case "blast": return isOfNewLook(kinds.get(id) ?? "") ? sound.bite(biteOf(kinds.get(id) ?? ""), n + 8, { gain: 2 }) : sound.blow("missile", n + 8, { ...whose(id), gain: 2 });
       // A loose piece of a ship of the Court is down, so heavy; and in `up` ms it goes up again, if it does (asked for so, 2026-12-24).
       case "seals": return sound.stone(n, e.up);
+      // Or it slides level to its place, and is there in `in` ms.
+      case "slides": return sound.slab(n, meets(e));
       // Sentence is down on her, with all that its five blows come to.
       case "falls": rams(id); return sound.downs(n);
       case "gun": return strikes(id, n, { gain: -5 });

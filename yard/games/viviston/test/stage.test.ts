@@ -2770,16 +2770,16 @@ test("a ship that is dragged past her bays is heard to fall off each rib as its 
   }
 });
 
-test("a stone of the Court is heard to go up again as it is seen to, and not at all where it stays down", async () => {
-  const { heftIn, risesIn } = await import("../look/ships.ts"), { sealed } = await import("../look/moves.ts");
-  for (const [kind, goesUp] of [["bosun", true], ["lightsOutAtNine", true], ["thankYouForWaiting", false], ["monitor", false], ["weDontDoThatHere", false]] as const) {
-    const s = board({ hand: ["palm"], foes: [{ kind, acts: [] }], turn: 2 }), stage = up(1728, 934, false, false), it = stage as unknown as { now: number; hulls: unknown; o: { say: (e: Ev) => void } }, heard: Ev[] = []; let now = 1000, landed: { id: string; piece: number }[] = [];
+test("a stone of the Court is heard to fall or to slide as it does, and to go up again only where it is seen to", async () => {
+  const { heftIn, waysIn } = await import("../look/ships.ts"), { sealed } = await import("../look/moves.ts");
+  for (const [kind, by, says] of [["bosun", "order", "seals"], ["lightsOutAtNine", "order", "seals"], ["thankYouForWaiting", "state", "seals"], ["weDontDoThatHere", "state", "seals"], ["monitor", "order", "slides"], ["monitor", "state", "slides"]] as const) {
+    const s = board({ hand: ["palm"], foes: [{ kind, acts: [] }], turn: 2 }), stage = up(1728, 934, false, false), it = stage as unknown as { hulls: unknown; o: { say: (e: Ev) => void } }, heard: Ev[] = []; let now = 1000, landed: { id: string; piece: number; in?: number }[] = [];
     stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set() }); await opens(stage);
-    it.hulls = { draw: () => undefined, breaks: () => null, dispose: () => undefined, heft: heftIn, rises: risesIn, landed: () => { const all = landed; landed = []; return all; } }; it.o.say = (e) => { if (e.t === "seals") heard.push(e); };
-    for (let i = 0; i < 80; i++) { if (i === 20) { if (goesUp) stage.orders("f1", 0.2, 0); else landed = [{ id: "f1", piece: 0 }]; } frame?.((now += 16)); }
-    expect(heard.map((e) => e.n), kind).toEqual([heftIn(kind, 0)]); const { up: rises } = heard[0]!;
-    if (!goesUp) { expect(rises, kind).toBeUndefined(); stage.dispose(); continue; }
-    const after = rises! / 1000; expect([sealed(after - 0.02), sealed(after + 0.2) < 0.95], kind).toEqual([1, true]); stage.dispose();
+    it.hulls = { draw: () => undefined, breaks: () => null, dispose: () => undefined, heft: heftIn, ways: waysIn, landed: () => { const all = landed; landed = []; return all; } }; it.o.say = (e) => { if (e.t === "seals" || e.t === "slides") heard.push(e); };
+    for (let i = 0; i < 80; i++) { if (i === 20) { if (by === "order") stage.orders("f1", 0.2, 0); else landed = [{ id: "f1", piece: 0, ...(says === "slides" ? { in: 0.2 } : {}) }]; } frame?.((now += 16)); }
+    expect(heard.map((e) => [e.t, e.n]), kind).toEqual([[says, heftIn(kind, 0)]]); const { up: rises, in: there } = heard[0]!;
+    if (says === "slides") expect(there, kind).toBeCloseTo(200); else if (by === "state") expect(rises, kind).toBeUndefined(); else expect([sealed(rises! / 1000 - 0.02), sealed(rises! / 1000 + 0.2) < 0.95], kind).toEqual([1, true]);
+    stage.dispose();
   }
 });
 

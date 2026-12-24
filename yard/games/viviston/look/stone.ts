@@ -71,6 +71,8 @@ function legs({ from, to }: Trip): { readonly rises: number; readonly over: numb
 /** Seconds until it is there, and whether it comes down there with all its weight. */
 export const lasts = (q: Trip): number => { const { rises, over, falls } = legs(q); return rises + over + falls; };
 export const lands = (q: Trip): boolean => legs(q).falls > 0;
+/** Seconds in which a piece goes level to its place, stone along stone, and shuts something there; undefined: it comes down there with all its weight. */
+export const slides = ({ goes }: Piece): number | undefined => { const q: Trip = { from: [0, 0], to: goes[0]!, t: 0 }; return lands(q) ? undefined : lasts(q); };
 export function onWay(q: Trip, now: number): P {
   const t = now - q.t, { from, to } = q, { rises, over, falls } = legs(q); if (t >= rises + over + falls) return to; if (t <= 0) return from;
   if (over === 0) return between(from, to, falls > 0 ? dropped(t / falls) : up(0, rises, t));

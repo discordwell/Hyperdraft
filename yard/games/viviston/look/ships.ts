@@ -5,7 +5,7 @@ import { url } from './art.ts';
 import { COURT } from './court.ts';
 import { BITES, CHOPS, CUTS, DRILLS, DRIVEN_IN, DROPS, FLAYS, GOES_OFF, HOOKS, KNOCKS, LETS_GO, LOOMS, POSTS, RAKES, RAMS, RUBS, RUNS_OUT, SAWS, SEALED, SKIPS, SLAPS, SLICES, SLIDES, SPEARS, STABS, STAYS, STOOPS, SWINGS } from './moves.ts';
 import { CRUSHED, HOUSE, LOOSE, SHEET } from './splinter.ts';
-import { heftOf, type Stone } from './stone.ts';
+import { heftOf, slides, type Stone } from './stone.ts';
 
 export type P = readonly [number, number];
 /** Where a pane lies: its left upper corner, how wide and how high it is. */
@@ -204,8 +204,11 @@ export const mouthOf = (kind: string): { readonly x: number; readonly y: number 
 export const isLevel = (kind: string): boolean => OWN[kind]?.level === true || OWN[kind]?.far !== undefined;
 /** How heavy a loose piece of a ship of the Court is, 0 to 1; undefined: it has none. */
 export const heftIn = (kind: string, piece = 0): number | undefined => { const made = OWN[kind]?.made, it = made?.t === 'stone' ? made.pieces[piece] : undefined; return it === undefined ? undefined : heftOf(it); };
-/** So many seconds after such a piece came down it goes up again; undefined: it stays there. */
-export const risesIn = (kind: string): number | undefined => { const made = OWN[kind]?.made; return made?.t === 'stone' && made.by !== 'state' ? SEALED : undefined; };
+/** How such a piece goes, in seconds: `slides`, so long level to its place; else it falls. `rises`, so long after it came down it goes up again; else it stays there. */
+export const waysIn = (kind: string, piece = 0): { readonly slides?: number; readonly rises?: number } => {
+  const made = OWN[kind]?.made, it = made?.t === 'stone' ? made.pieces[piece] : undefined, along = it === undefined ? undefined : slides(it);
+  return { ...(along === undefined ? {} : { slides: along }), ...(made?.t === 'stone' && made.by !== 'state' ? { rises: SEALED } : {}) };
+};
 /** How far one of the Court goes up, and to the left beside its number and its blow, in radii from its middle (`frame` in client/fight/hulls-types.ts). */
 export function frameOf(kind: string): { readonly top: number; readonly left: number; readonly over: number; readonly brow: number } | null {
   const s = OWN[kind]; if (s?.made.t !== 'stone') return null; const k = s.long.far / s.w, { body, pieces, by } = s.made, all = [body, ...pieces.map((it) => it.cut)], left = (from: number): number => Math.max(0, ...all.filter(([, top]) => top < s.mid[1] - from / k).map(([x]) => (s.mid[0] - x) * k)); return { top: s.mid[1] * k, left: left(0.25), over: left(0.9), brow: Math.max(...[body, ...(by === 'state' ? [] : pieces.map((it) => it.cut))].filter(([x, , w]) => x < s.mid[0] + 0.3 / k && x + w > s.mid[0] - 0.3 / k).map(([, top]) => (s.mid[1] - top) * k)) };

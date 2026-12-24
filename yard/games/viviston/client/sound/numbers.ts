@@ -225,7 +225,8 @@ export const SOUNDS = {
     "free.iron": ["effects", 2, 900, -11],
   },
   DEEDS: {
-    "stone.lies": ["effects", 3, 560, 0],
+    "stone.lies": ["effects", 3, 1000, 0],
+    "stone.slides": ["effects", 2, 1300, -4],
     "stone.rises": ["effects", 2, 1400, -18],
     drags: ["effects", 3, 900, -1],
     "pull.flesh": ["effects", 4, 420, -7],
@@ -276,7 +277,7 @@ export const AT = {
   cut: 0.56,
   eaten: 0.3,
   hangs: 0.36,
-  meets: {"hand":0.15, "hull":0.24, "box":0.12, "wreck":0.093, "drag":0.14},
+  meets: {"hand":0.15, "hull":0.24, "box":0.12, "wreck":0.093, "drag":0.14, "slab":0.9},
   off: 2600,
   opened: 0.62,
   picked: 0.13,

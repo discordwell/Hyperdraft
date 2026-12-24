@@ -56,6 +56,8 @@ export type Whose = How & { readonly whose?: People };
 const HAULS = 5;
 /** So long a stone of the Court stands in its place at the pace of a turn. ms */
 const STOOD = 500;
+/** How a stone of the Court is heard that is so heavy, 0 to 1: the lighter, the higher and the softer. */
+const weighing = (heft: number): { readonly rate: number; readonly gain: number; readonly dip: number } => { const k = Math.max(0.2, heft); return { rate: k ** -0.5, gain: 14 * Math.log10(k) - 2, dip: 4 * k ** 2 }; };
 /** How much higher each of several is that climb: most of a semitone. */
 const STEP = 1.05;
 /** Says it, never twice alike in a row (varied.ts). The music, which the shell plays, gives way by `dip`. */
@@ -337,12 +339,14 @@ export const sound = {
   great: (id: Its, how: How = {}): void => say(id, { dip: 9, ...how }),
   /** The hook of the Capstan goes into her, before anybody has seen whose it is. */
   hooked: (how: How = {}): void => say("capstan.hooked", { dip: 6, ...how }),
-  /** Stone is down in its place, 0 to 1 heavy: the lighter, the higher and the softer. In `up` ms it is drawn up again, and as fast as it stands short; if not said, it stays (asked for so, 2026-12-24). */
+  /** Stone is down in its place, 0 to 1 heavy. In `up` ms it is drawn up again, and as fast as it stands short; if not said, it stays (asked for so, 2026-12-24). */
   stone: (heft: number, up?: number): void => {
-    const k = Math.max(0.2, heft), gain = -2 + 14 * Math.log10(k);
-    say("stone.lies", { rate: k ** -0.5, gain, dip: 4 * k ** 2 });
-    if (up !== undefined) say("stone.rises", { after: up, rate: Math.max(1, STOOD / up), gain });
+    const how = weighing(heft);
+    say("stone.lies", how);
+    if (up !== undefined) say("stone.rises", { after: up, rate: Math.max(1, STOOD / up), gain: how.gain });
   },
+  /** Or it goes level to its place, stone along stone, and shuts something there. */
+  slab: (heft: number, { in: when }: Touch = {}): void => say("stone.slides", weighing(heft), laid(AT.meets.slab, when)),
   /** A ship is dragged past one more bay of hers, the `nth` on its way: deeper and heavier each time. */
   drags: (nth: number, { in: when }: Touch = {}): void => say("drags", { rate: 1.09 * 0.955 ** (nth - 1), gain: 0.5 * (nth - 1) - 1.5, dip: 3 }, laid(AT.meets.drag, when)),
   /** As it comes it winds itself in: the `i`th of its five hauls, each lower and heavier; with the last it stands. */
