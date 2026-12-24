@@ -52,6 +52,8 @@ const next = (f: Foe, wall: Wall): number => share(((f.max - f.hull) * wall.cols
 /** A number that stood at it as it broke, and where: it goes with the first block. */
 export type Said = { readonly text: string; readonly at: Spot; readonly px: number };
 type Piece = { readonly cell: number; readonly x: number; readonly y: number; readonly k: number; readonly lean: number; /** Seconds after it broke: its lines go out, and it slides. */ readonly dark: number; readonly slides: number };
+/** Where the blocks lie in one picture: which are there, from which corner on, how wide and high each is, and how much is seen of its left side. */
+type Laid = { readonly there: ReadonlySet<number>; readonly cols: number; readonly x0: number; readonly y0: number; readonly w: number; readonly h: number; readonly side: number; readonly k: number };
 export class Blocks {
   /** How near it is, 0 on the first turn to 1 on the last; and the step it is just making. */
   private near: number | null = null; private step: { readonly from: number; readonly to: number; readonly t: number } | null = null; private sets = false;
@@ -141,7 +143,7 @@ export class Blocks {
     });
     // Each covers the side of the one to its right, and the underside of the one over it.
     for (let row = 0; row < ROWS; row++) for (let col = cols - 1; col >= 0; col--) if (there.has(row * cols + col)) this.block(g, wall, row * cols + col, x0 + col * w, y0 + row * h, k);
-    if (pieces !== null) { this.grooves(g, there, cols, x0, y0, w, h, side, k); this.dims(g, there, cols, x0, y0, w, h, side, k, pieces.left === 0, now, anew || calm); }
+    if (pieces !== null) { const laid = { there, cols, x0, y0, w, h, side, k }; this.grooves(g, laid); this.dims(g, laid, pieces.left === 0, now, anew || calm); }
     // Its sides are gold where the stone beside them is gone.
     g.globalCompositeOperation = "lighter";
     order.slice(0, gone).forEach(([row, col], n) => {
@@ -159,7 +161,7 @@ export class Blocks {
     g.restore(); return this.sets;
   }
   /** Where two pieces meet that stand yet: a fine groove, with the light on its right edge, and on along the underside. */
-  private grooves(g: CanvasRenderingContext2D, there: ReadonlySet<number>, cols: number, x0: number, y0: number, w: number, h: number, side: number, k: number): void {
+  private grooves(g: CanvasRenderingContext2D, { there, cols, x0, y0, w, h, side, k }: Laid): void {
     g.save(); g.lineWidth = Math.max(1, 2.2 * k);
     for (let col = 1; col < cols; col++) for (let row = 0; row < ROWS; row++) if (there.has(row * cols + col) && there.has(row * cols + col - 1)) for (const [off, color] of [[0, "rgba(24,20,34,.62)"], [1.9, "rgba(255,255,255,.26)"]] as const) {
       const x = x0 + col * w + off * Math.max(k, 0.5), y = y0 + row * h; g.strokeStyle = color; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + h); if (row === ROWS - 1 && off === 0) g.lineTo(x - side, y + h + CELL.low * k); g.stroke();
@@ -167,7 +169,7 @@ export class Blocks {
     g.restore();
   }
   /** Shut until the turn ends, all of it goes dark, as a spent hand is. */
-  private dims(g: CanvasRenderingContext2D, there: ReadonlySet<number>, cols: number, x0: number, y0: number, w: number, h: number, side: number, k: number, shut: boolean, now: number, atOnce: boolean): void {
+  private dims(g: CanvasRenderingContext2D, { there, cols, x0, y0, w, h, side, k }: Laid, shut: boolean, now: number, atOnce: boolean): void {
     const to = shut ? 1 : 0, far = (now - this.shut.at) / SHUTS, how = atOnce ? to : Math.max(this.shut.how - far, Math.min(this.shut.how + far, to)); this.shut = { how, at: now }; if (how < 0.01) return;
     const low = CELL.low * k; g.save(); g.beginPath(); for (const cell of there) { const x = x0 + (cell % cols) * w, y = y0 + Math.floor(cell / cols) * h; g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w, y + h); g.lineTo(x + w - side, y + h + low); g.lineTo(x - side, y + h + low); g.lineTo(x - side, y + low); g.closePath(); }
     g.fillStyle = `rgba(15,9,24,${SHUT * how})`; g.fill(); g.restore();
