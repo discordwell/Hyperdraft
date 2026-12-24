@@ -302,6 +302,14 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
     "Loy wants this one for the wings. The hornet took off arms because she had children to feed. He has none, and takes them just as she did, one each time he gets through your plate.",
     "When you have no more to spare he picks you up, and only a moult will make him let go. Moult before that, on a day when he is biting, and he has to begin again.",
   ],
+  loy_dor: [
+    "Loy has found the ball as well, or made one. He rolls it with his feet, walking backwards, as the beetle did, and cannot see what is behind him.",
+    "It is a bigger ball than the first, and comes further. Hit him hard enough each day, and he is the one it goes over.",
+  ],
+  loy_forty_legs: [
+    "Fifteen pairs of legs, and a man who can hardly manage two. He has hung them on himself like a coat of keys, and runs, and all of them come after.",
+    "They come off as easily as they did before. Strike often, however lightly, and he has nothing left to run on.",
+  ],
   loy_her: [
     "Dame Gunnora Tull shed this shell eleven years ago, and Perkin Loy has been her in it ever since. The left side was weak and he has mended that, so the first blow each day is half wasted. Let it be a small one.",
     "He fights as she did, and moults standing up. What he had on over the shell goes into the next blow. Knock it off him before then. There is no shell after this one.",

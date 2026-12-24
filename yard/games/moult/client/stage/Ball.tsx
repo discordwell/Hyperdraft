@@ -12,12 +12,12 @@ const ROLLS_MS = 620;
 /** Straw in it, each stroke from and to, in a square of 100. */
 const STRAWS = ["M22 34Q34 30 44 36", "M58 20Q66 26 72 24", "M16 58Q28 62 36 56", "M62 78Q72 74 80 66", "M34 84Q44 78 52 82", "M74 44Q82 48 86 42"];
 
-export function Ball(props: { readonly ball: NonNullable<BeastsView["ball"]>; /** Where the held card would leave it. */ readonly then: number | null; readonly her: Placed; readonly foe: Placed; readonly floor: number; readonly held: boolean; /** Their turn is being told: it is on its way. */ readonly rolls: boolean }) {
+export function Ball(props: { readonly ball: NonNullable<BeastsView["ball"]>; /** Where the held card would leave it. */ readonly then: number | null; readonly her: Placed; readonly foe: Placed; /** Its owner, as he is called in a sentence. */ readonly who: string; readonly floor: number; readonly held: boolean; /** Their turn is being told: it is on its way. */ readonly rolls: boolean }) {
   const { ball, then, her, foe, floor, held, rolls } = props, r = (HALF + EACH * ball.weight) * her.height;
   const from = her.feet.x + HERS * her.height + r, to = Math.max(from, foe.feet.x - foe.before - r * 0.5);
   const at = (n: number): number => to - (to - from) * Math.min(1, n / ball.far);
   const reaches = ball.n + ball.back >= ball.far, x = at(rolls ? Math.min(ball.far, ball.n + ball.back) : ball.n);
-  const tip = useTip({ title: "The ball", line: `${ball.n === 0 ? "It is at the Dor" : `${ball.n} more damage rolls it over the Dor for ${ball.weight}`}. As the turn ends it ${reaches ? `rolls over you for ${ball.weight}` : `comes ${ball.back} toward you`}.` }, { focusable: true });
+  const tip = useTip({ title: "The ball", line: `${ball.n === 0 ? `It is at ${props.who}` : `${ball.n} more damage rolls it over ${props.who} for ${ball.weight}`}. As the turn ends it ${reaches ? `rolls over you for ${ball.weight}` : `comes ${ball.back} toward you`}.` }, { focusable: true });
   return (
     <>
       {then !== null && then !== ball.n && <span data-region="ball-then" aria-hidden="true" style={{ position: "absolute", left: at(then) - r, top: floor - 2 * r, width: 2 * r, height: 2 * r, borderRadius: "50%", border: `3px dashed ${INK.iron}`, outline: `2px solid ${INK.flake}`, boxSizing: "border-box", pointerEvents: "none" }} />}

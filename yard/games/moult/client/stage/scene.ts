@@ -48,7 +48,7 @@ export function waits(e: EnemyView): string {
   // It sheds as she does: the back half, and then the front.
   if (e.enemy === "slater") return e.block === 0 ? "bare" : e.intent?.action === "front" ? "" : (e.intent?.action as string | undefined) === "lunge" ? SAME : "whole";
   // Its legs are counted, and each that is off is off in its picture.
-  if (e.enemy === "forty_legs") return ((n) => (n === undefined ? "" : String(n)))(live("pairsLeft"));
+  if (e.enemy === "forty_legs" || e.enemy === "loy_forty_legs") return ((n) => (n === undefined ? "" : String(n)))(live("pairsLeft"));
   // Once they have hatched they are no longer under it.
   if (e.enemy === "earwig" && live("eggs") === undefined) return "bare";
   const state = STATES[e.enemy as string];
