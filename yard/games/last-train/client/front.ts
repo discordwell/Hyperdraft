@@ -157,7 +157,7 @@ export function newRunLayout(box: Size, form: Form, hard: boolean) {
     return is ? { ...r, y: r.y - out, h: r.h + out + at(2) } : { ...r, y: r.y + back, h: r.h - back - at(2) };
   };
   const rects = desk
-    ? { back: { x: at(44), y: H - at(76), w: at(132), h: at(52) }, regular: { x: at(244), y: H - at(146), w: at(290), h: at(108) }, hard: { x: at(566), y: H - at(146), w: at(460), h: at(108) }, start: { x: W - at(432), y: H - at(182), w: at(384), h: at(144) } }
+    ? { back: { x: at(44), y: H - at(76), w: at(132), h: at(52) }, regular: { x: at(244), y: H - at(146), w: at(380), h: at(108) }, hard: { x: at(652), y: H - at(146), w: at(460), h: at(108) }, start: { x: W - at(432), y: H - at(182), w: at(384), h: at(144) } }
     : { back: { x: 14 * across, y: H - 58, w: 72 * across, h: 44 }, regular: { x: 116 * across, y: H - 68, w: 136, h: 54 }, hard: { x: 268 + (W - DRAWN.phone.w) / 6, y: H - 68, w: 278 + 0.06 * (W - DRAWN.phone.w), h: 54 }, start: { x: W - 204 * across, y: H - 86, w: 184 * across, h: 72 } };
   return {
     d,
