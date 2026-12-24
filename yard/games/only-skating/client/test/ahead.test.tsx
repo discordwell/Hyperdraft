@@ -12,7 +12,7 @@ import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
 import { aheadOf } from "../../../../packages/shell/gfx/page-reads.ts";
 import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
-import { BOSSES, fight } from "../../content/keys.ts";
+import { BOSSES, fight, wayOf } from "../../content/keys.ts";
 import { cutOut } from "../art.tsx";
 import { DOORS } from "../doors.ts";
 import client from "../index.tsx";
@@ -307,7 +307,8 @@ describe("the run page's view of the act ahead", () => {
   it("says of the last stop his name and what he does, in at most two short sentences", () => {
     for (const key of Object.keys(BOSSES)) {
       const map = mapOf(DOORS[key]!(1)), { title, line } = stopWords(map.stops.find((s) => s.kind === LAST_STOP)! as Parameters<typeof stopWords>[0], "Boss", { hard: true, kinds: false });
-      expect([title, line]).toEqual([game.content.cases[fight(key)]!.name, spotSays(key, true)!.says]);
+      const name = game.content.cases[fight(key)]!.name, way = wayOf(key);
+      expect([title, line]).toEqual([way === null ? name : `${name}: ${way}`, spotSays(key, true)!.says]);
       expect(line.split(/[.!?](?:\s|$)/).filter((x) => x !== "").length, `${key}: ${line}`).toBeLessThanOrEqual(2);
       expect(line.length, `${key}: ${line}`).toBeLessThanOrEqual(110);
     }

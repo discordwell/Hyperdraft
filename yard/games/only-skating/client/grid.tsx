@@ -34,6 +34,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { parties } from "../bible/story.ts";
 import { UNDER_PAYS } from "../content/act1.ts";
 import { game } from "../content/index.ts";
+import { wayOf } from "../content/keys.ts";
 import { readsKinds, rowOf, spotSays, spotSign } from "../mechanics/line/spots.ts";
 import type { CaseLine, SpotPay } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
@@ -152,6 +153,11 @@ export function spotKindsOf(s: Pick<Stop, "name" | "case">, g: Game = game, read
   return line === null || ((line.trick !== undefined || line.bare === true) && !reads.kinds) ? [] : line.kinds;
 }
 
+/** A boss as he is told on the map: his name, and the way he fights this time, where he has more than one. */
+const withWay = (name: string, kase: string | undefined): string => {
+  const way = kase === undefined ? null : wayOf(kase);
+  return way === null ? name : `${name}: ${way}`;
+};
 /** The key of a fight's own trick (mechanics/line/spots.ts), or null. */
 export const trickOf = (s: Pick<Stop, "name" | "case">, g: Game = game): string | null => spotLineOf(s, g)?.trick ?? null;
 
@@ -175,7 +181,7 @@ const AT_SPOT: Readonly<Record<SpotShape, string>> = { stairs: "on the stairs", 
  */
 export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { readonly title: string; readonly line: string } {
   const key = trickOf(s);
-  if (s.kind === LAST_STOP && s.name !== undefined && key !== null) return { title: s.name, line: spotSays(key, reads.hard)?.says ?? "" };
+  if (s.kind === LAST_STOP && s.name !== undefined && key !== null) return { title: withWay(s.name, s.case), line: spotSays(key, reads.hard)?.says ?? "" };
   const says = stopSays(s);
   const { party, spot } = marksOf(s);
   // Who a fight is against: its party by its marks, else the case's own name where the map gives it.
@@ -631,7 +637,7 @@ function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; reado
 /** Before his dome, from the run's first step: Lord Alabaster, with the sign of the way he fights this time; pointed at, it is said. */
 function AtTheDome(props: { readonly kase: string; readonly name: string; readonly act: number; readonly hard: boolean; readonly x: number; readonly y: number; readonly tall: number }) {
   const { kase, tall } = props, who = bossFoe(kase), key = trickOf({ case: kase });
-  const tip = useTip({ title: `${props.name}, Act ${props.act}`, line: key === null ? "" : (spotSays(key, props.hard)?.says ?? "") }, { focusable: false });
+  const tip = useTip({ title: withWay(`${props.name}, Act ${props.act}`, kase), line: key === null ? "" : (spotSays(key, props.hard)?.says ?? "") }, { focusable: false });
   if (who === null) return null;
   const broad = tall * 0.8, px = Math.max(14, Math.round(tall * 0.24));
   return (
