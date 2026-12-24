@@ -30,12 +30,15 @@ export type Line = {
   readonly quay: number;
 };
 
+/** The deck, the map, the rules and the settings, in the corner of every page of a run (string.tsx `Quay`). */
+export const QUAY = 4;
+
 /** A lamp and its thread, as high as it is wide times this. */
 export const LAMP_H = 1.06;
 
 export function lineOf(box: DesignBox): Line {
   const phone = box.form === "phone", { w } = box.size, left = box.bleed?.left ?? 0;
-  const press = phone ? Math.ceil(44 / Math.min(1, box.scale)) : 48, quay = 2 * press + (phone ? 2 : 16);
+  const press = phone ? Math.ceil(44 / Math.min(1, box.scale)) : 48, quay = QUAY * press + (phone ? 2 : 16);
   const to = { x: w - quay - (phone ? 4 : 12), y: phone ? 1 : 3 }, pip = phone ? 34 : 52, foot = topOf(box);
   return { from: { x: -left - 12, y: phone ? -15 : -30 }, to, low: { x: Math.round(to.x * 0.485), y: foot - pip - (phone ? 1.3 : 2.2) }, foot, lamp: phone ? 26 : 44, pip, apart: phone ? 33 : 58, press, quay };
 }
