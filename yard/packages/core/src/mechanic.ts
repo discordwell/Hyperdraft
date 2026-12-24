@@ -77,8 +77,11 @@ export type FoeAttack = { readonly amount: number; readonly times: number; reado
  */
 export type WordHit = { readonly n: number; readonly now: boolean };
 
-/** A foe's attack as a module sizes it (`FoeRules.attack`); `flags`, where given, are its words in place of the move's. */
-export type SizedAttack = { readonly amount: number; readonly times: number; readonly flags?: readonly string[] };
+/**
+ * A foe's attack as a module sizes it (`FoeRules.attack`); `flags`, where given, are its words in place of the move's.
+ * `counting`: its hits are counted up as the player plays, so the intent says what each would be while there are none yet.
+ */
+export type SizedAttack = { readonly amount: number; readonly times: number; readonly flags?: readonly string[]; readonly counting?: true };
 
 /** A trait a rule puts on a foe for as long as it says so (`FoeRules.traits`). */
 /** `n`: its number, drawn beside its mark (steps off, cards come back). */
@@ -118,6 +121,11 @@ export type FoeRules<S = Json> = {
    * nothing. `source`: what of yours it comes from, or null for a number shown of a hit that comes on a later turn.
    */
   readonly takes?: (es: EncSim, s: S, foe: EnemyUid, amount: number, source: EffectSource | null) => number;
+  /**
+   * What its statuses that do damage over time take from it now, all the stacks of one at once (engine/statuses.ts
+   * `bleed`): 0, and it loses nothing. Absent: the stacks. It may change what the module keeps of the foe.
+   */
+  readonly bleeds?: (es: EncSim, s: S, foe: EnemyUid, n: number) => number;
   /** One of your hits has met it, its Block or its health; `source` says what of yours did it (engine/second.ts `yourDoing`). */
   readonly struck?: (es: EncSim, s: S, foe: EnemyUid, source: EffectSource) => void;
   /** What stands on it now by this rule, shown beside its kind's own traits (content TraitDef). */
@@ -468,8 +476,8 @@ export type ClearedSay<S extends Json = Json> = { readonly most: number; readonl
 /** The most times one module may hold a cleared room open in a fight (X4c): a room held longer is a fight that does not end. */
 export const CLEARED_MOST = 3;
 
-/** One rule a module states, with its text (A.3). */
-export type MechRule = { readonly id: string; readonly text: string };
+/** One rule a module states, with its text (A.3). `title`: what a page of the rules calls it, in the words the screen uses; absent, the last part of its id ("course.work-order": "Work order"). */
+export type MechRule = { readonly id: string; readonly text: string; readonly title?: string };
 
 /**
  * Where a card's `mech` operation is worded for a run (Mechanic.cardOp's `text`): the game, and the relics the run holds,
@@ -2030,6 +2038,16 @@ export function mechFoeTakes(es: EncSim, foe: EnemyUid, amount: number, source: 
   return n;
 }
 
+/** What damage over time takes from this foe now (`FoeRules.bleeds`), never below 0. */
+export function mechFoeBleeds(es: EncSim, foe: EnemyUid, stacks: number): number {
+  let n = stacks;
+  for (const m of foeRulers(es)) {
+    const rule = m.foes?.bleeds;
+    if (rule !== undefined) n = Math.max(0, askFoe(es, m, "bleeds", rule, foe, n));
+  }
+  return n;
+}
+
 /** One of your hits has met this foe (`FoeRules.struck`). */
 export function runFoeStruck(es: EncSim, foe: EnemyUid, source: EffectSource): void {
   for (const m of foeRulers(es)) {
@@ -2071,7 +2089,7 @@ export function runFoeAgain(es: EncSim, foe: EnemyUid): boolean {
   let again = false;
   for (const m of foeRulers(es)) {
     const rule = m.foes?.again;
-    if (rule !== undefined) again = askFoe(es, m, "again", rule, foe) || again;
+    if (rule !== undefined && askFoe(es, m, "again", rule, foe)) again = true;
   }
   return again;
 }

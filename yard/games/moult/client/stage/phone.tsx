@@ -273,7 +273,7 @@ ${F} [data-region="moult"] { gap: 5px !important; padding: 5px 7px 7px !importan
 ${F} [data-region="shell"] .display { font-size: 34px !important; }
 ${F} [data-region="shell"] .display > span[style*="fs-lg"] { font-size: 16px !important; }
 ${F} [data-region="shell"] > span:first-child > span:first-child { font-size: 15px !important; }
-${F} [data-region="shell"] > span > span:has(+ .display > :nth-child(3)) { display: none; }
+${F} [data-region="shell"] > span > span:has(+ .display > :nth-child(3)), ${F} [data-region="shell"] > span > span:has(+ .display > [data-range]), ${F} [data-region="shell"] [data-range] ~ [data-most] { display: none !important; }
 ${F} [data-control="moult"] { padding: 2px 8px !important; }
 ${F} [data-control="moult"] .display { font-size: 21px !important; }
 ${F} [data-control="moult"] .display[class] + [aria-label] .display { font-size: 26px !important; }

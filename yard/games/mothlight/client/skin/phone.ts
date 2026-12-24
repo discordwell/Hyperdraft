@@ -62,6 +62,8 @@ const CSS = `
 /* One thin ring: the shell's two, and a glow round them, lay over the name of the card before it. */
 .ph-slot[data-lifted] button[data-selected] { outline: none; }
 .ph-slot[data-lifted] .card { outline: 3px solid rgb(${LAMP}); outline-offset: -1px; }
+/* A card carried off to the sea has left its place, as on the desk. */
+[data-carries] .ph-slot[data-lifted] { opacity: 0.3; }
 .ph-rest { position: absolute; left: 0; top: 0; bottom: 0; padding: 4px 4px 6px; display: flex; flex-direction: column; align-items: stretch; gap: 1px; color: var(--on-card); pointer-events: none; overflow: hidden; }
 .ph-slot .card > svg path + path { display: none; }
 .ph-art { flex: 1 1 0; min-height: 0; overflow: hidden; border-radius: 5px 5px 3px 3px; }

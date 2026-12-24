@@ -58,7 +58,7 @@ import { aimOf, aimPayload, aimedAt } from "../mechanics/train/aim.ts";
 import { flungAt } from "../mechanics/train/fling.ts";
 import { decoyAt, foesCar } from "../mechanics/train/foe-words/cars.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
-import { aimAhead, layAhead, liftAhead, playAhead, movesAfter, turnAhead } from "../mechanics/train/forecast.ts";
+import { actAhead, aimAhead, layAhead, liftAhead, playAhead, movesAfter, turnAhead } from "../mechanics/train/forecast.ts";
 import { holding } from "../mechanics/train/holds.ts";
 import { layPayload, layProblem, liftPayload, liftProblem } from "../mechanics/train/lays.ts";
 import { leverCost, parsePayload, payloadOf, whistleEnds, whistlePrice } from "../mechanics/train/payload.ts";
@@ -135,6 +135,17 @@ function wereItPaid(g: Game, s: GameState, lever: Pull, energy: number): TurnAhe
   if (paid.screen.screen !== "encounter" || paid.screen.enc.player.energy >= energy) return null;
   paid.screen.enc.player.energy = energy;
   return pulls(g, paid, lever) ? turnAhead(g, paid, payloadOf({ lays: [], lever })) : null;
+}
+
+/** The notches a card played or laid leaves too little energy for: none where it wins the fight. */
+function shutAfter(g: Game, s: GameState, key: ActionKey): readonly Pull[] {
+  const k = readKey(key);
+  const next = actAhead(g, s, k?.t === "lay" ? `mech:${TRAIN}:${layPayload(k)}` : key);
+  if (next?.screen.screen !== "encounter" || next.screen.enc.outcome !== null) return [];
+  const es = quiet(g, next);
+  const ts = trainIn(es);
+  const { energy } = next.screen.enc.player;
+  return ts === null ? [] : PULLS.filter((n) => leverCost(ctxOf(es, ts), n) > energy);
 }
 
 /** The sight set on a foe, as the pack's own act. */
@@ -238,7 +249,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     if (w.lay !== undefined) return layAhead(g, s.inner, w.lay, payload);
     if (w.lift !== undefined) return liftAhead(g, s.inner, w.lift, payload);
     return w.sight === undefined ? turnAhead(g, s.inner, payload) : aimAhead(g, s.inner, w.sight, payload);
-  });
+  }, (key) => shutAfter(g, s.inner, key));
   return fight;
 }
 

@@ -6,11 +6,9 @@ import type { CaseDef } from "../../../packages/core/src/index.ts";
 import { goldText } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
-import { trophyId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { freeCards } from "../mechanics/cage/bag.ts";
-import { cageOps } from "../mechanics/cage/data.ts";
 import { hardBlowIn, hardPushIn } from "../mechanics/cage/port.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
@@ -43,7 +41,7 @@ export const burstShare = share(cage.burstBps);
 /** How many cards the last boss lets in free. */
 export const bagFree = freeCards(game)!;
 /** What a cell of so many things pays (the cage's own `cellPay`). */
-export const cellOf = (heads: number): number => cellPay({ heads, classes: Array.from({ length: heads }, () => "safe" as const) }, false);
+export const cellOf = (heads: number): number => cellPay({ heads });
 /** The sizes of dare the pack's cards bet on, each once, the least first. */
 export const dareSizes: readonly number[] = [
   ...new Set(
@@ -126,8 +124,8 @@ export const storesOffer = numberWord((kinds["stores"]!.does as { readonly relic
 /** The trophies met in some acts alone (content/relics.ts), each with those acts said. */
 export const inSomeActs = Object.values(content.relics).flatMap((r) => (r.acts === undefined ? [] : [{ id: r.id, name: r.name, from: r.acts.length === 1 ? "only in the last act" : `from Act ${Math.min(...r.acts)} on` }]));
 
-/** What makes a thing a Special Guest, by name: the cards with such a face, then Name Tags. */
-export const guestMakers: readonly string[] = [
-  ...Object.values(content.cards).filter((c) => c.type !== "junk" && [c.base, c.upgraded].some((f) => cageOps(f.effect).some((o) => o.ev === "guest"))).map((c) => c.name),
-  content.relics[trophyId("name_tags")]!.name,
-];
+/** What the Shop asks for a card and for a trophy, the common one's price first, and how much more for a card only it sells. */
+const byRarity = (p: { readonly common: number; readonly uncommon: number; readonly rare: number }): string => listedOr([p.common, p.uncommon, p.rare].map(String));
+export const cardPrices = byRarity(eco.cardPrice);
+export const trophyPrices = byRarity(eco.relicPrice);
+export const ownMarkup = `${(eco.fence.secondShelf?.price?.markup ?? 0) / 100}%`;

@@ -19,7 +19,7 @@ export const clerk: Foe = {
     "He cuts last, just before the door is judged, so a noise a Typewriter types can still run him in first.",
     "Each Clerk cuts for every card. Block stops it.",
     "A card nobody can play, like Buffering, doesn't count. One with nothing left to aim at does.",
-    "It's always that much: Cornered doesn't make a cut harder, and Starstruck doesn't make it softer.",
+    "It's always that much: getting out doesn't make a cut harder, and Starstruck doesn't make it softer.",
   ],
   // Regression (a fresh player, 2026-12-22): he cut from inside the cage, so on the turn the door shut on the last of them
   // END TURN showed a won fight and he lost 4 health.

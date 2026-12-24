@@ -16,7 +16,7 @@ export const runner: Foe = {
   says: () => "It's so big that a card you aim at anyone else lands on it.",
   more: [
     "All the card would do to the thing you aimed at, it does to this one.",
-    "Noise, Fright on every loose thing and Creeped Out go round it.",
+    "Noise, Fright on every loose thing and Chills go round it.",
     "Aim at a thing that hides and you still find it.",
     "In the cage it's in nobody's way.",
   ],

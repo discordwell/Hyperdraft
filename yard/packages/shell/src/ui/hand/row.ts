@@ -65,15 +65,16 @@ export type Aside = { readonly x: number; readonly w: number; readonly by: reado
  * it, so the pointer that raised it is on it; where the row had to move from under a pointer at rest (`Row.off`), it stands
  * over that pointer (`pointer`, across the row). The others go aside as far as they must and no more: none shows less of
  * itself than it did, and the raised card lies over none of what they show. A raised card is made narrower where the others
- * need the room, but stays larger than in the row (`layHand` keeps that much free); in a row that kept none, all the others
- * show less, by the same share, but the last one, which lies under nobody.
+ * need the room, but no narrower than `narrowest`, larger than in the row (`layHand` keeps that much free); in a row that kept
+ * none, all the others show less, by the same share, but the last one, which lies under nobody. A game whose raised card needs
+ * its width for its words asks for that.
  */
-export function goAside(row: readonly Strip[], at: number, wide: number, room: Room, pointer?: number): Aside {
+export function goAside(row: readonly Strip[], at: number, wide: number, room: Room, pointer?: number, narrowest?: number): Aside {
   const own = row[at];
   if (own === undefined) return { x: 0, w: wide, by: row.map(() => 0) };
   const { left, right, end: tail } = needs(row, at, room);
   const free = room.right - room.left - left - right - tail;
-  const w = Math.min(wide, Math.max(fullOf(own) * LARGER, free));
+  const w = Math.min(wide, Math.max(narrowest ?? fullOf(own) * LARGER, free));
   // No room even so: the others give of what they show.
   const share = free >= w || left + right === 0 ? 1 : Math.max(0, room.right - room.left - w - tail) / (left + right);
   const [least, most] = [room.left + left * share, room.right - tail - right * share - w];

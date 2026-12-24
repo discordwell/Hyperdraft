@@ -1,6 +1,8 @@
 // What a card works with that a deck can have none of: Heat, cows, extra cards and Flagged foes. An offered card has a sign
-// for each (client/needs.tsx), lit where the deck has the other side of it, and the first cards a run is offered lack none
-// (content/first-offer.ts). Which card is on which side is read off its acts and never listed by hand.
+// for each (client/needs.tsx): lit where the deck has the other side of it, dark where it has not and the card does no more
+// alone than the Headbutts and Braces she holds, and none where it has not and the card is good all the same: a dark sign
+// says that it is of no use here yet. The first cards a run is offered have no dark one (content/first-offer.ts). Which card
+// is on which side, and which does well alone, is read off its acts and never listed by hand.
 //
 // What every train has is none of them, for its sign would always be lit: Block, which the starter's Braces give; Cinders,
 // repeats, fire and carriages destroyed, which come of the lever or the foes.
@@ -15,7 +17,7 @@ import type { CardKey, FittingKey } from "../../content/keys.ts";
 import { CARDS } from "../../content/keys.ts";
 import type { RiderKey } from "../../content/riders.ts";
 import { RIDERS, isRider } from "../../content/riders.ts";
-import type { Act, Hears, StandingName, Tally } from "../types.ts";
+import type { Act, Count, Hears, StandingName, Tally } from "../types.ts";
 import { countsOf, flatActs, hearsOf } from "../types.ts";
 import { KINDS } from "./cards.ts";
 
@@ -84,15 +86,52 @@ function faceWants(need: Need, acts: readonly Act[]): readonly Side[] {
   return wants.filter((s) => !gives.has(s));
 }
 
-/** What a card gives of a thing, and what it waits for: each part of `waits` the sides of which one is enough. */
-type Part = { readonly gives: ReadonlySet<Side>; readonly waits: readonly (readonly Side[])[] };
+/** What an act's number is with everything it counts at nothing. */
+const leastOf = (a: Count): number => Math.max(a.per === undefined ? a.n + (a.plus ?? 0) : (a.plus ?? 0), a.least ?? 0);
+const played = (key: CardKey, kind: "hit" | "block"): number => KINDS[key].played[0].reduce((n, a) => (a.do === kind ? n + leastOf(a) : n), 0);
+/** What 1 energy buys of each: a Headbutt's damage, a Brace's Block, two cards. */
+const FOR_ONE = { hit: played("headbutt", "hit"), block: played("brace", "block"), draw: 2, energy: 1 } as const;
+/**
+ * What a Play side gives in any deck, in the energy it is worth: each count at nothing, each condition unmet, one foe
+ * standing. Only damage, Block, cards and energy count: what else it does is worth something by what the deck makes of it.
+ */
+const sureOf = (acts: readonly Act[]): number =>
+  acts.reduce((n, a): number => {
+    switch (a.do) {
+      case "hit":
+        return n + (leastOf(a) * (a.times ?? 1)) / FOR_ONE.hit;
+      case "block":
+      case "draw":
+      case "energy":
+        return n + leastOf(a) / FOR_ONE[a.do];
+      case "next":
+        return a.what === "noPass" ? n : n + leastOf(a) / FOR_ONE[a.what];
+      case "spend":
+      case "burn":
+      case "if":
+        return n + sureOf(a.else ?? []);
+      default:
+        return n;
+    }
+  }, 0);
+/**
+ * Whether a card is good where the deck has nothing of the thing: one of its halves waits for none, or played it gives more
+ * than her starting cards do for as much energy. A small number on a Couple side that waits is none: it takes a carriage's place.
+ */
+const goodAlone = (need: Need, key: CardKey, tier: 0 | 1): boolean => {
+  const { played, coupled, cost } = KINDS[key];
+  return [played[tier], coupled[tier]].some((face) => faceWants(need, face).length === 0) || sureOf(played[tier]) > cost[tier];
+};
+
+/** What a card gives of a thing, what it waits for (each part of `waits` the sides of which one is enough), and whether it is good without. */
+type Part = { readonly gives: ReadonlySet<Side>; readonly waits: readonly (readonly Side[])[]; readonly alone: boolean };
 function partOf(need: Need, key: CardKey, tier: 0 | 1): Part {
   const { played, coupled } = KINDS[key];
   const faces = [played[tier], coupled[tier]];
   const gives = givesOf(need, faces.flat());
   const wants = [...new Set(faces.flatMap((f) => faceWants(need, f)))];
   // One half brings it and the other counts it: whichever side the deck has, one of its halves works with that.
-  return { gives, waits: wants.map((side) => (side === "makes" && gives.has("makes") ? ["makes", "uses"] : [side])) };
+  return { gives, waits: wants.map((side) => (side === "makes" && gives.has("makes") ? ["makes", "uses"] : [side])), alone: goodAlone(need, key, tier) };
 }
 const PARTS = new Map<string, Part>();
 function part(need: Need, key: CardKey, tier: number): Part {
@@ -128,7 +167,7 @@ function givers(need: Need, side: Side, has: Holds): readonly string[] {
 
 /**
  * A card's sign for a thing it works with. Lit: `makes` and `uses`, the names in the deck of what makes it and what uses it,
- * where the card works with those. Dark: `lacks`, the side the deck has nothing of.
+ * where the card works with those. Dark: `lacks`, the side the deck has nothing of, on a card that does little without it.
  */
 export type NeedSign = { readonly need: Need } & ({ readonly lit: true; readonly makes: readonly string[]; readonly uses: readonly string[] } | { readonly lit: false; readonly lacks: Side });
 
@@ -137,10 +176,10 @@ export function signsOf(offered: CardAt, has: Holds): readonly NeedSign[] {
   const key = offered.card;
   if (!isCard(key)) return [];
   return NEEDS.flatMap((need): NeedSign[] => {
-    const { gives, waits } = part(need, key, offered.tier);
+    const { gives, waits, alone } = part(need, key, offered.tier);
     const by = (side: Side): readonly string[] => givers(need, side, has);
     const lacks = waits.find((sides) => sides.every((s) => by(s).length === 0));
-    if (lacks !== undefined) return [{ need, lit: false, lacks: lacks[0]! }];
+    if (lacks !== undefined) return alone ? [] : [{ need, lit: false, lacks: lacks[0]! }];
     // What brings a thing that is good by itself pairs with what waits for it, and says nothing where nothing does.
     // One that makes what it uses waits for nothing, and works with either side.
     const sides = new Set<Side>(waits.length > 0 ? waits.flat() : gives.has("makes") ? (gives.has("uses") ? ["makes", "uses"] : ["uses"]) : []);
@@ -149,5 +188,5 @@ export function signsOf(offered: CardAt, has: Holds): readonly NeedSign[] {
   });
 }
 
-/** Whether a card lacks something the run has none of: a sign of it is dark. */
+/** Whether a card is of little use to a run for what the run has none of: a sign of it is dark. */
 export const lacksSome = (offered: CardAt, has: Holds): boolean => signsOf(offered, has).some((s) => !s.lit);

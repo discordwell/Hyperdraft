@@ -11,7 +11,7 @@ import { cues } from "./beats.tsx";
 import { heard } from "./audio/cues.ts";
 import { audio } from "./audio/index.ts";
 import type { Shape } from "./engine.tsx";
-import { engine } from "./engine.tsx";
+import { engine, stoodIn } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
@@ -68,6 +68,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   wiki: { cardFace, thingPage, why, meant: meantBy },
   lesson,
   engine,
+  stood: stoodIn,
   skin: skins,
   art,
   glyphs,
@@ -94,6 +95,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   facts,
   audio,
   hooks: null,
+  lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
   // What the browser remembers of a run (the shell's session/past.ts, 2026-12-22): the stops it made and what beat Pip.
   runSaid: (o, end) => ({ where: howFar(o, { one: "stop", many: "stops" }), by: end === null ? null : whatBeat(end.shown as readonly LogEntry[], end.before) }),
   // The title's coast, and Pip, on a phone held upright.

@@ -21,7 +21,7 @@ import type { Dig } from "./digsite.ts";
 import { digApply, digAt, digMenu } from "./digsite.ts";
 import { nightDug } from "./dug.ts";
 import { forgeApply, forgeMenu, oreOf } from "./forge.ts";
-import { standsAt } from "./hard-rooms.ts";
+import { kingAhead, standsAt } from "./hard-rooms.ts";
 import { kindId } from "./kinds.ts";
 
 /** The events the run has come to (`CourseRun.met`). */
@@ -285,4 +285,5 @@ export const courseHub: HubActs = {
   },
   trap: (_game, payload) => payload === DIG_ON || isTrap(payload),
   stands: (game, run, _r, stop) => standsAt(game, run, stop),
+  owes: (game, run) => [kingAhead(game, run)].flatMap((k) => (k === null ? [] : [`The King: ${k.says}`])),
 };
