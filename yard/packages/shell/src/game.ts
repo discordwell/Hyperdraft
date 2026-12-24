@@ -459,6 +459,13 @@ export type Views<G extends GameShape> = {
   readonly ending?: View<G>;
   /** The game's drawers (the deck, the log), by name; the shell adds its own settings drawer. */
   readonly drawers: Readonly<Record<string, View<G>>>;
+  /**
+   * How wide a drawer of the game's is, px of the page, where what it holds asks for more than the shell's width: a list
+   * of cards read whole, with the one pointed at large beside it. Null or absent: the shell's (ui/Drawer.tsx `drawerWidth`).
+   */
+  drawerRoom?(name: string, model: ModelOf<G>, box: DesignBox): number | null;
+  /** The drawer this key opens now, and shuts while it stands open; null for none (an empty pile's). */
+  drawerKey?(key: string, model: ModelOf<G>): string | null;
   /** The game's own page of settings, drawn in place of the shell's drawer (ui/Settings.tsx) and opened and shut as it is. */
   readonly settings?: View<G>;
   route(model: ModelOf<G>, shell: ShellState): Route;

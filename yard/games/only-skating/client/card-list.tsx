@@ -4,9 +4,8 @@
 // place beside the list and over none of it (`Beside`): at a fix as it is and as it becomes, what changes marked. What a
 // press does is the page's: it brings the card up with what it takes (closer.tsx).
 
-import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import type { CSSProperties } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -140,7 +139,7 @@ export function Large(props: { readonly card: Pick<Listed, "face" | "now">; read
 /** How wide the place beside a list is on a desk's page: two cards at a fix, and one elsewhere. */
 const beside = (room: number, two: boolean): number => Math.round(two ? Math.min(600, room * 0.46) : Math.min(300, room * 0.3));
 
-/** A page's list, `room` large. On a phone nothing is pointed at: a press brings a card up over the page, large. */
+/** A page's list or a drawer's, `room` large. On a phone nothing is pointed at: a press brings a card up over the page, large. */
 export function CardList(props: { readonly cards: readonly Listed[]; readonly room: Size; readonly zone: string; readonly onLook?: (name: string) => void }) {
   const { cards, room } = props;
   const phone = useForm() === "phone", at = phone ? LISTED.phone : LISTED.desk;
@@ -150,7 +149,7 @@ export function CardList(props: { readonly cards: readonly Listed[]; readonly ro
   const w = beside(room.w, cards.some((c) => c.now !== undefined)), rows = <Rows piles={pilesOf(cards)} zone={props.zone} at={at} onShow={setUid} onLook={props.onLook} />;
   if (phone) return rows;
   return (
-    <div data-region="card-list" style={{ flex: "1 1 0", minHeight: 0, width: room.w, display: "flex", alignItems: "stretch", justifyContent: "center", gap: 32 }}>
+    <div data-region="card-list" style={{ flex: "1 1 0", minHeight: 0, width: room.w, display: "flex", alignItems: "stretch", justifyContent: "center", gap: APART }}>
       <div style={{ position: "relative", flex: "1 1 0", minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <div ref={list} style={{ minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
           {rows}
@@ -162,18 +161,14 @@ export function CardList(props: { readonly cards: readonly Listed[]; readonly ro
   );
 }
 
-/** The same in the shell's drawer, which is as wide as two cards: the one pointed at stands on the page beside it. */
-export function DrawerList(props: { readonly cards: readonly Listed[]; readonly zone: string; readonly room: Size; readonly style?: CSSProperties }): ReactNode {
-  const at = useForm() === "phone" ? LISTED.phone : LISTED.desk;
-  const [uid, setUid] = useState<number | null>(null);
-  const [drawer, setDrawer] = useState<HTMLElement | null>(null);
-  const el = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => setDrawer(el.current?.closest<HTMLElement>('[role="dialog"]') ?? null), []);
-  const shown = props.cards.find((c) => c.uid === uid);
-  return (
-    <div ref={el} style={props.style}>
-      <Rows piles={pilesOf(props.cards)} zone={props.zone} at={at} onShow={setUid} onLook={undefined} style={{ justifyContent: "flex-start", columnGap: 6 }} />
-      {shown !== undefined && drawer !== null && createPortal(<div style={{ position: "absolute", right: "100%", top: 0, bottom: 0, marginRight: 20, display: "flex", alignItems: "center" }}><Large card={shown} room={props.room} zone={props.zone} /></div>, drawer)}
-    </div>
-  );
+/** The room of a list's rows: from one card to the next each way, and what lies over and under them. */
+const ACROSS = (at: Shape): number => at.w + PILE + at.gap, DOWN = (at: Shape): number => at.h + at.gap + 6, ROWS_PAD = 16;
+/** Between the list and the place beside it, how wide that is in a drawer, and what a browser may take for the bar the list scrolls by. */
+const APART = 32, IN_DRAWER = 300, SCROLLBAR = 16;
+
+/** How wide a drawer's list of `n` piles is in the `room` there is for it: as many side by side as have them all in sight, no fewer than two and no more than fit. */
+export function drawerListW(n: number, room: Size, phone: boolean): number {
+  const at = phone ? LISTED.phone : LISTED.desk, more = phone ? SCROLLBAR : SCROLLBAR + APART + IN_DRAWER;
+  const most = Math.max(1, Math.floor((room.w - more + at.gap) / ACROSS(at))), high = Math.max(1, Math.floor((room.h - ROWS_PAD + at.gap + 6) / DOWN(at)));
+  return Math.min(most, Math.max(2, Math.ceil(n / high))) * ACROSS(at) - at.gap + more;
 }

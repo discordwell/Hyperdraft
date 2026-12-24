@@ -45,12 +45,13 @@ import { PhoneFight } from "./phone/fight.tsx";
 import { PHONE_PAGES } from "./phone/pages.tsx";
 import type { CloseUp } from "./closer.tsx";
 import type { Listed } from "./card-list.tsx";
-import { CardList, DrawerList, LISTED, Large } from "./card-list.tsx";
+import { CardList, LISTED, Large } from "./card-list.tsx";
+import { DeckDrawer, DiscardDrawer, DrawDrawer, drawerKey, drawerRoom } from "./card-drawers.tsx";
 import { BARE, LETTER, LookAt, WithCloser } from "./closer.tsx";
 import { ZineMap, lastDoor, layerOf, mapGlyphs, readsOf, stopsOpen } from "./grid.tsx";
 import { Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
 import type { Beaten, EndingKey, Kind, Model, PhonePages, PlacePaid, Shape, SkateObs } from "./shape.tsx";
-import { ART, PLATE, TERM, ZONE, isUnder, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
+import { ART, DRAWER, PLATE, TERM, ZONE, isUnder, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
 import type { ShelfCard, Size } from "./shop.tsx";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
@@ -743,11 +744,6 @@ function Ending(props: Props) {
   );
 }
 
-/** The deck drawer: every card she owns, each showing its upgrades when its explanation is held (LN528). */
-function Deck(props: Props) {
-  return <DrawerList zone={ZONE.deck} cards={(props.model.obs?.run.deck ?? []).map((c) => ({ uid: c.uid, face: faceOf(c) }))} room={{ w: 340, h: props.box.size.h * 0.6 }} style={{ marginTop: 8 }} />;
-}
-
 // ---- what stands over a page --------------------------------------------------------------------------------------------------
 
 /** Each picture of the scenes the run plays now (core `MapView.scenes`), in order: its art key, and its lines by who says them. */
@@ -906,7 +902,9 @@ export function viewsOf(_dress: Dress | null, pages: PhonePages = PHONE_PAGES): 
     rest: byForm("rest", RestStop, pages),
     services: { fence: byForm("fence", Shop, pages), study: byForm("study", Fix, pages) },
     ending: byForm("ending", Ending, pages),
-    drawers: { deck: byForm("deck", Deck, pages), map: byForm("map", MapDrawer, pages) },
+    drawers: { [DRAWER.deck]: byForm("deck", DeckDrawer, pages), [DRAWER.draw]: DrawDrawer, [DRAWER.discard]: DiscardDrawer, [DRAWER.map]: byForm("map", MapDrawer, pages) },
+    drawerRoom,
+    drawerKey: (key, m) => (route(m).view === "fight" ? drawerKey(key, m) : null),
     route,
     // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1);
     // a rest the run went straight on from, over the fight it came to.

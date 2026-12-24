@@ -49,7 +49,7 @@ import { clauseWords } from "../mechanics/line/effects.ts";
 import { ENOUGH_SAYS } from "../mechanics/line/ride.ts";
 import { againLine, shareSign, wornFx } from "../mechanics/line/stale.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import { CardPile, PILE_DESK } from "./pile.tsx";
+import { CardPile, PILE_DESK, PileDoor } from "./pile.tsx";
 import { HandFace, cardTop, stampTop } from "./hand-face.tsx";
 import { HandSlim } from "./hand-slim.tsx";
 import { HAND_PLACE, useHandOn } from "./hand-on.ts";
@@ -264,14 +264,13 @@ export function choiceSays(uid: number, chosen: ActionKey | null): Says | null {
 }
 
 /** A pile of her cards and its count; a count not known yet (the fight's first turn has not begun) is left blank, never 0. */
-function Pile(props: { readonly top?: string | null; readonly n: number | null; readonly then?: N | undefined; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone: string }) {
-  const tip = useTip({ title: props.title, line: props.line });
+function Pile(props: { readonly of: "draw" | "discard"; readonly top?: string | null; readonly n: number | null; readonly then?: N | undefined; readonly onOpen: (drawer: string) => void }) {
   return (
-    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex" }}>
+    <PileDoor of={props.of} n={props.n} phone={false} onOpen={props.onOpen}>
       <CardPile n={props.n} top={props.top ?? null} {...PILE_DESK}>
-        {props.n !== null && <Num now={String(props.n)} would={written(props.then)} by={{ to: "over", size: 0.62 }} attrs={{ "data-value-of": props.valueOf }} style={{ lineHeight: 1 }} />}
+        {props.n !== null && <Num now={String(props.n)} would={written(props.then)} by={{ to: "over", size: 0.62 }} attrs={{ "data-value-of": VALUE[props.of] }} style={{ lineHeight: 1 }} />}
       </CardPile>
-    </span>
+    </PileDoor>
   );
 }
 
@@ -677,6 +676,7 @@ export function Fight(props: Props) {
   const opening = openingLines(enc, mech?.line ?? null, boardLine(o, deal));
   const name = (uid: number): string => laid.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
   const act = (key: ActionKey) => send({ kind: "act", key });
+  const openPile = (drawer: string) => send({ kind: "drawer", open: drawer });
   const blocked = () => m.shell.replayKind === "other";
   // The landing marks are the page's turn, drawn while their keys are legal now; the sticker is the newest turn's.
   const legal = new Set(m.legal.map((x) => x.key as string));
@@ -880,8 +880,8 @@ export function Fight(props: Props) {
         <div style={{ position: "absolute", left: margin, top: 44, width: 2 * PILE_DESK.w + PILES_GAP, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
           <Wheel n={dealt ? (presented?.energy ?? null) : null} then={would?.then.energy} />
           <span style={{ display: "flex", gap: PILES_GAP }}>
-            <Pile n={held.draw} then={would?.then.draw} title="Draw pile" line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
-            <Pile top={held.last} n={held.discard} title="Discard pile" line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
+            <Pile of="draw" n={held.draw} then={would?.then.draw} onOpen={openPile} />
+            <Pile of="discard" top={held.last} n={held.discard} onOpen={openPile} />
           </span>
           {mech !== null && dealt && <OnceOff line={mech.line} />}
         </div>
