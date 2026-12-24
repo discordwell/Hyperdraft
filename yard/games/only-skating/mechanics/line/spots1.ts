@@ -204,7 +204,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a1-rite": {
-    says: "The front Wright takes your last trick. Let him stand a turn: it's Fixed.",
+    says: "The front Wright takes your last trick. Leave him up a turn: it's Fixed.",
     rule: "At the end of a turn the front Wright takes the last trick you played. If he is still up at the end of the next, he does nothing else that turn, and the card is Fixed for good (or 4 points better, if it was already). You have it back when he falls. The other Wright takes nothing.",
     more: "Fixed already, it gets 4 points better instead. Fell him sooner and you just have it back.",
     name: "Let him bless it",
@@ -455,7 +455,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     at: ({ now }) => now.n,
   },
   "a1-under-safety": {
-    says: "Each ride makes Bedtime hit 3 harder. Under 12 nothing hurts the Inspector.",
+    says: "Each ride, Bedtime hits 3 harder. A landing under 12 spares the Inspector.",
     rule: "Bedtime's hits are 3 more for each turn you ride on, until you land on it. A landing under 12 does nothing to the Inspector.",
     name: "Lights out",
     thing: "rules",

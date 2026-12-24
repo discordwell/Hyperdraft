@@ -292,6 +292,15 @@ export const PLACE: EffectSource = { src: "module", id: LINE };
 export const placeHits = (es: EncSim, uid: number, n: number): void => {
   if (enemyByUid(es, uid as EnemyUid) !== null && es.enc.outcome === null) dealHit(es, PLACE, null, { unit: "enemy", uid: uid as EnemyUid }, n, false);
 };
+/** The same past his Block, which stays as it is. */
+export const placeHitsPastBlock = (es: EncSim, uid: number, n: number): void => {
+  const e = enemyByUid(es, uid as EnemyUid);
+  if (e === null) return;
+  const { block } = e;
+  e.block = 0;
+  placeHits(es, uid, n);
+  e.block = block;
+};
 export const placeHitsHer = (es: EncSim, n: number): void => {
   if (es.enc.outcome === null) dealHit(es, PLACE, null, { unit: "player" }, n, false);
 };

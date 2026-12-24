@@ -179,7 +179,7 @@ const RULES: Readonly<Record<string, string>> = {
   knight_captain: "His Great Hammer hits harder each time he swings it.",
   inspector: `A landing under ${foeLineOf(game, enemyId("inspector"))!.habit!.n} does nothing to him.`,
   old_no: "He gets up again for as long as one of his signs stands. Each sign costs you health for one kind of trick.",
-  pay_wagon: "You reach it only through its men. Stop a man with your Block and he tears a plate off it, but then its guns hit harder.",
+  pay_wagon: "You reach it only through its men. When your Block stops all of a man's hit, the Wagon loses health, but its guns hit harder.",
   town_clock: "Each trick you play moves its hand one hour on, and after twelve comes one. As your turn ends it strikes: the later the hour, the more health you lose, and Block doesn't stop it.",
   cook: "You can't land on him while a pot hangs before him. Bring your line up to the pot's heat, and land on that: it tips over him.",
   prizefighter: "The more you have landed on him, or have waiting to land, the harder he hits. Block stops it.",

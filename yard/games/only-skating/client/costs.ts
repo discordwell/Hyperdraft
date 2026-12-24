@@ -13,14 +13,15 @@ import { UNSURE } from "./num.tsx";
 import { leavesAt, outOf, upAt } from "./line.tsx";
 import { thingGlyph } from "./place-marks.ts";
 import type { End, LineTurn, TookBy } from "./shape.tsx";
+import type { SpotSign } from "../mechanics/types.ts";
 import { DROP, END, readEnd } from "./shape.tsx";
 import type { EndNumbers, Would } from "./would.ts";
-import { endThen, endWith, landsWith, sureOf } from "./would.ts";
+import { endThen, endWith, landsWith, signsBy, sureOf } from "./would.ts";
 
 /** A number of the bill as it is drawn: `n` null, a move of theirs that is hidden. `pale`: nothing of it is lost by this end. `would`: the card looked at makes it so. */
 export type Seen = { readonly n: N | null; readonly pale: boolean; readonly would: boolean };
 /** What one of them does to her: if she lands, and by riding where that is another number. 0: that end lets him do nothing to her. */
-export type Over = Seen & { readonly ride?: Seen };
+export type Over = Seen & { readonly ride?: Seen; /** What her Block has him do. `pale`: not by the end she points at. */ readonly sign?: Omit<Seen, "n"> & { readonly is: SpotSign } };
 export type SeenPart = Seen & { readonly key: string; readonly part: BillPart };
 /** An end's price; `would`: the card looked at makes it so. */
 export type Priced = { readonly comes: Comes; readonly would: boolean };
@@ -89,17 +90,17 @@ function restOf(ride: Way | undefined, lands: readonly Way[]): ReadonlyMap<numbe
 /** What stands there. `asked`: the end she points at. `says`: what landing costs by the place's own sign, before there is a landing. */
 export function costsOf(turn: LineTurn | null, would: Would | null, asked: string | null, her: { readonly hp: number; readonly block: number }, says: number | null): Costs {
   const has = { now: her.block, then: would?.then.block }, hpThen = typeof would?.then.hp === "number" ? would.then.hp : her.hp;
-  type Ends = Way & { readonly key: string; readonly end: End | null };
+  type Ends = Way & { readonly key: string; readonly end: End | null; readonly signs: EndNumbers["signs"] };
   const asIs = (e: End, then?: null): Way => ({ bill: billOf(e, then, has), out: (uid) => e.took.some((t) => t.uid === uid && outOf(t)), theirs: !e.wins && e.goesOn !== true });
   const willBe = (then: EndNumbers, bill: Billed): Way => ({ bill, out: (uid) => then.out[uid] !== undefined, theirs: then.wins !== true && then.goesOn !== true });
   const bills = new Map((turn?.ends ?? []).map((e): [string, Ends] => {
     const then = endThen(would, e.key)?.then;
-    return [e.key, { key: e.key, end: e, ...(then == null ? asIs(e, then) : willBe(then, billOf(e, then, has))) }];
+    return [e.key, { key: e.key, end: e, signs: then == null ? signsBy(e) : then.signs, ...(then == null ? asIs(e, then) : willBe(then, billOf(e, then, has))) }];
   }));
   // A card that leaves her a line where she had none: what landing it costs stands on the page with it.
   for (const f of turn === null ? [] : Object.keys(would?.then.ends ?? {}).filter((key) => !bills.has(key))) {
     const then = landsWith(would, f);
-    if (then !== null) bills.set(f, { key: f, end: null, ...willBe(then, billOf({ bill: NO_BILL, after: null }, then, has)) });
+    if (then !== null) bills.set(f, { key: f, end: null, signs: then.signs, ...willBe(then, billOf({ bill: NO_BILL, after: null }, then, has)) });
   }
   const isLand = (key: string): boolean => readEnd(key)?.t === "land" || key === END.thing;
   const ride = bills.get(END.ride), lands = [...bills.values()].filter((x) => isLand(x.key)), at = (asked === null ? undefined : bills.get(asked)) ?? ride;
@@ -107,15 +108,22 @@ export function costsOf(turn: LineTurn | null, would: Would | null, asked: strin
 
   // What stands over them now, to say what of it the card looked at makes so.
   const open = turn?.ends ?? [], rest = restOf(ride, lands), was = would === null ? rest : restOf(open.filter((e) => e.key === END.ride).map((e) => asIs(e))[0], open.filter((e) => isLand(e.key)).map((e) => asIs(e)));
-  const blows = new Map([...rest].map(([uid, r]): [number, Over] => {
+  const overOf = (uid: number, r: Blows & { readonly ride?: Blows }): Over => {
     const before = was.get(uid), seen = (x: Blows, old: Blows | undefined): Seen => ({ n: x.n, pale: x.held && x.n !== 0, would: would !== null && x.n !== old?.n });
     const by = pointed ? at.bill.blows.get(uid) : undefined;
     const his: Seen = by !== undefined ? { ...by, pale: at!.bill.held } : pointed ? { ...seen(r, before), pale: true } : seen(r, before);
     // With RIDE ON pointed at his number is the ride's own, and there is nothing to say beside it.
-    if (r.ride === undefined || (pointed && !landing && by !== undefined)) return [uid, his];
+    if (r.ride === undefined || (pointed && !landing && by !== undefined)) return his;
     const rides = seen(r.ride, before?.ride ?? before);
-    return [uid, { ...his, ride: landing ? { ...rides, pale: true } : rides }];
-  }));
+    return { ...his, ride: landing ? { ...rides, pale: true } : rides };
+  };
+  // What her Block has him do stands there as riding on would have it, or a landing where she can't ride. With an end pointed at that hasn't him do it, it goes pale.
+  const signIn = (from: Pick<Ends, "signs"> | undefined, uid: number): SpotSign | null => ((s) => (s === undefined || s === UNSURE ? null : s))(from?.signs[uid]);
+  const signOver = (uid: number): Pick<Over, "sign"> => {
+    const now = pointed ? signIn(at, uid) : null, from = now !== null ? at : (ride ?? lands.find((x) => signIn(x, uid) !== null)), is = signIn(from, uid);
+    return is === null ? {} : { sign: { is, pale: pointed && now === null, would: would !== null && signIn({ signs: signsBy(from?.end) }, uid) === null } };
+  };
+  const blows = new Map([...rest].map(([uid, r]): [number, Over] => [uid, { ...overOf(uid, r), ...signOver(uid) }]));
 
   // What the place takes of her for landing stands in its sign where it is one number whoever she lands on.
   const taken = lands.map((x) => [...x.bill.parts.values()].find((p) => p.part.why === "place")), first = taken[0];
@@ -210,6 +218,9 @@ export function leftsOf(turn: LineTurn | null, would: Would | null, asked: strin
     const e = pointed ?? (lands.length === 0 ? ride : (lands.find((x) => x.foe === f.uid) ?? (lands.every((x) => x.took.some((t) => t.uid === f.uid && outOf(t))) ? lands[0] : undefined)));
     const now = e === undefined ? null : leftOf(e, f, pointed !== undefined, thing);
     if (would === null) return now === null ? [] : [[f.uid, now]];
+    // With no line up, nor by the card, it is the ride that does something to him.
+    const rides = landsThen.length > 0 ? null : endWith(would, END.ride), left = rides?.left[f.uid];
+    if (rides !== null && typeof left === "number") return ((falls, by) => [[f.uid, { hp: f.hp, max: f.max, leaves: left, falls, up: null, signs: signsOf({ falls, up: null }, by, [], thing), sure: false, nth: 0, would: now?.leaves !== left }]])(rides.out[f.uid] === true, rides.by[f.uid]);
     const then = endWith(would, `endTurn:land:${f.uid}`);
     if (then === null && landsThen.length > 0 && landsThen.every((x) => x !== UNSURE && x.out[f.uid] === true)) return [[f.uid, { hp: f.hp, max: f.max, leaves: 0, falls: true, up: null, signs: [signOf(landsThen.map((x) => (x === UNSURE ? x : x.by[f.uid]))[0], thing)], sure: false, nth: 0, would: now?.falls !== true }]];
     if (then === null || then.leaves === UNSURE || then.down === UNSURE || then.up === UNSURE || then.goes === UNSURE) return [];

@@ -449,9 +449,9 @@ export const PROOFS: Proofs = {
   },
   "plate-by-felling": {
     says: "no",
-    shows: "each man blocked whole takes the answer's number off the Wagon; a man felled takes nothing off it but what is left of the landing; a man half blocked takes nothing",
+    shows: "each man blocked whole takes the answer's number off the Wagon's health, whatever Block it has; a man felled takes nothing off it but what is left of the landing; a man half blocked takes nothing",
     run: (a) => {
-      const [regular, hard] = /: (\d+) off the Wagon each time, (\d+) on Hard/.exec(a)!.slice(1).map(Number) as [number, number];
+      const [regular, hard] = /loses (\d+) health, (\d+) on Hard/.exec(a)!.slice(1).map(Number) as [number, number];
       for (const [is, n] of [[false, regular], [true, hard]] as const) {
         const s = room("a1-boss", { hard: is });
         const lost = (x: GameState): number => his(s, "pay_wagon").maxHp - his(x, "pay_wagon").hp;
@@ -459,6 +459,8 @@ export const PROOFS: Proofs = {
         expect(lost(rides(blockIs(s, 9999)))).toBe(2 * n);
         expect(lost(rides(blockIs(s, closing + blow)))).toBe(n);
         expect(lost(rides(blockIs(s, closing + blow - 1)))).toBe(0);
+        const shut = edit(game, blockIs(s, 9999), (es) => void (es.enc.enemies.find((e) => e.enemy === foe("pay_wagon"))!.block = 500));
+        expect([lost(rides(shut)), his(rides(shut), "pay_wagon").block >= 500]).toEqual([2 * n, true]);
         const [one, two] = foeHp(s) as [number, number];
         expect(lost(lands(lined(blockIs(s, 9999), one)))).toBe(n);
         expect(lost(lands(lined(blockIs(s, 9999), one + two)))).toBe(0);
