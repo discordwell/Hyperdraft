@@ -22,7 +22,7 @@ import { PACE } from "./pace.ts";
 import { HOLDS } from "./turns.ts";
 import { breathOf } from "./playback.ts";
 import { SLAM_LANDS, trickFor } from "./skin/plays.ts";
-import { BOOT, DIE, LEAVES } from "./skin/below/names.ts";
+import { BOOT, DIE, LEAVES, goesOver } from "./skin/below/names.ts";
 import { THROWN } from "./blows.ts";
 import { crowdSound, debtSound } from "./sounds.ts";
 
@@ -163,7 +163,7 @@ function poseAsks(poses: readonly BeatOf<"pose">[], at: At, strikes: boolean, fo
   for (const p of poses) {
     if (p.pose.startsWith("line/")) continue;
     // A boss who goes over by himself is heard as he goes (`defeatAsks`).
-    if (p.pose === DIE && foeAt(at, p.who) === "pay_wagon") out.push({ sound: "boss.falls", dip: GONE });
+    if (p.pose === DIE && goesOver(foeAt(at, p.who))) out.push({ sound: "boss.falls", dip: GONE });
     if (p.pose.startsWith("slam")) {
       // She is up for the breath before it.
       const breath = breathOf(line.length), from = (p.after ?? 0) + breath, wind = (p.ms === undefined ? lands - (p.after ?? 0) : p.ms * SLAM_LANDS) - breath, rise = RISES.find(([, ms]) => ms <= wind * pace + 30) ?? RISES[2];
@@ -321,8 +321,8 @@ function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEve
   // In the blow's own cue he goes over once its stop is done, slower where the replay goes slower; else he falls here and now.
   const slow = beats.findLast((x): x is BeatOf<"pace"> => x.beat === "pace")?.rate ?? 1;
   const lies = (body: number): number => (hit === undefined ? 0 : Math.max(0, Math.round(((hit.after ?? 0) + windowPause(hit.amount, hit.by, hit.force) + fallsFor(foeAt(at, b.who) ?? "")) / slow - body)));
-  // The Pay Wagon has gone over by now, and was heard (`poseAsks`).
-  if (b.weight === "boss" && at.level !== "off" && foeAt(at, b.who) === "pay_wagon") return [];
+  // What goes over where it stands is down by now, and was heard (`poseAsks`).
+  if (b.weight === "boss" && at.level !== "off" && goesOver(foeAt(at, b.who))) return [];
   if (b.weight === "boss") return [{ sound: "boss.falls", dip: last ? GONE : 16 }];
   const worn = wornBy(foeAt(at, b.who) ?? "").lies, shuts: readonly Ask[] = worn === undefined ? [] : [{ sound: worn, after: lies(BODY.worn) }];
   return [last ? { sound: "foe.last", after: lies(BODY.last), dip: GONE } : { sound: `foe.falls.${Math.min(3, SIZE[b.weight])}`, after: lies(BODY.falls) }, ...shuts];
@@ -388,11 +388,12 @@ function closeIn(cue: EventCue, beats: readonly Beat[]): readonly Ask[] {
 
 const isBoss = (caseId: string): boolean => game.content.cases[caseId as keyof typeof game.content.cases]?.tier === "boss";
 
-/** A boss comes into the fight: on his feet a step, and then another; the Pay Wagon on its tracks, as the stage rolls it in. */
+/** A boss comes into the fight: on his feet a step, and then another; the Pay Wagon on its tracks, as the stage rolls it in; the Town Clock is there already, and its bell is struck once. */
 function bossIn(caseId: string, at: At): readonly Ask[] {
   if (!isBoss(caseId)) return [];
-  const screen = at.obs?.screen, wagon = screen?.view === "encounter" && screen.enemies.some((e) => e.enemy === "pay_wagon");
-  return [wagon ? { sound: "boss.rolls", after: 330, dip: 9 } : { sound: "boss.step", after: 620, dip: 9 }];
+  const screen = at.obs?.screen, is = (who: string): boolean => screen?.view === "encounter" && screen.enemies.some((e) => e.enemy === who);
+  if (is("town_clock")) return [{ sound: "clock.strikes", after: 420, dip: 9 }];
+  return [is("pay_wagon") ? { sound: "boss.rolls", after: 330, dip: 9 } : { sound: "boss.step", after: 620, dip: 9 }];
 }
 
 /** Her way over the map: a push, and then her wheels until she stops in the ring. */

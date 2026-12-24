@@ -152,6 +152,7 @@ const PARTY_SCALE: Readonly<Record<PartyId, number>> = {
 /** A foe the look sizes apart from its party (client/skin/pictures.ts `heights`). */
 const FOE_SCALE: Readonly<Record<string, number>> = {
   pay_wagon: inScuffs(1.92),
+  town_clock: inScuffs(2.1),
   lord: inScuffs(1.38),
   prizefighter: inScuffs(2.05),
   velvet: inScuffs(1.14),
@@ -1148,8 +1149,10 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   came_grind: "grind",
   came_hands: "hands",
   came_flip: "flip",
+  strikes_hour: "health",
+  strikes_next: "health",
 };
-const standsChips = (e: Pick<EnemyView, "traits">): IntentChip[] => (e.traits ?? []).flatMap((t) => (t.id === "in_line" ? inLineChips(t) : STANDS[t.id] === undefined ? [] : [{ glyph: STANDS[t.id]!, n: t.n ?? null, times: 1, tip: `${t.name}. ${t.says}` }]));
+const standsChips = (e: Pick<EnemyView, "traits">): IntentChip[] => (e.traits ?? []).flatMap((t) => (t.id === "in_line" ? inLineChips(t) : STANDS[t.id] === undefined ? [] : [{ glyph: STANDS[t.id]!, n: t.n === undefined ? null : STANDS[t.id] === "health" ? -t.n : t.n, times: 1, tip: `${t.name}. ${t.says}`, ...(t.id === "strikes_next" ? { later: true as const } : {}) }]));
 
 /** One who waits in a queue doesn't hit, and there is no saying for how many turns; beside it what he hits for at its front. */
 const inLineChips = (t: FoeTrait): IntentChip[] => [{ glyph: "spares" as const, n: null, times: 1, tip: `${t.name}. ${t.says}` }, ...(t.n === undefined ? [] : [{ glyph: "hit" as const, n: t.n, times: 1, tip: `${t.name}. ${t.says}` }])];
@@ -1177,7 +1180,11 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   if (enc.intentsHidden || e.intentHidden === true) return { chips: [], unread: true };
   const ban = banOf(e, enc);
   if (ban !== undefined) return { chips: [{ glyph: `no-${ban.kind}`, n: ban.hits, times: 1, tip: `Each ${KIND_WORD[ban.kind].one} you play hits you for ${ban.hits}.` }], unread: false };
-  if (e.intent === null) return null;
+  if (e.intent === null) {
+    // The Town Clock makes no move: what it strikes is all that stands over it.
+    const stands = standsChips(e);
+    return stands.length === 0 ? null : { chips: stands, unread: false };
+  }
   const i = e.intent;
   const traits = traitWords(e);
   const spare = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.collected ?? 0;

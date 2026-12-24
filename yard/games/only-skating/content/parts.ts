@@ -51,7 +51,7 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   flat_bar: { name: "Flat Bar", rarity: "boss" },
   razor_tail: { name: "Razor Tail", rarity: "boss" },
   strongbox: { name: "The Strongbox", rarity: "boss", from: { fight: "a1-boss" } },
-  wood_chipper: { name: "Wood Chipper", rarity: "rare", from: "run" },
+  wood_chipper: { name: "Wood Chipper", rarity: "rare", since: 2 },
   provosts_whistle: { name: "The Provost's Whistle", rarity: "common", from: { fight: "a1-example" } },
   shopping_cart: { name: "Shopping Cart", rarity: "uncommon", from: "shop", run: { wholeOffer: 1 } },
   bail_money: { name: "Bail Money", rarity: "uncommon", from: "shop" },

@@ -229,6 +229,7 @@ const act1: Scene[] = [
     opening: say("boss-1", "Men! That skater is carrying your back pay! Bring it to me and you'll all be paid in full!", { when: "from the top of the Pay Wagon, a strongbox on tracks with a cannon on it, parked in the only gate out of the city, to the whole Levy drawn up before it; two of the Unbending stand either side of the gate; a crack of dark light runs along its cannon, in the shape of the sign the zine draws for spin, and Velvet is skating away from it" }),
   }),
   { key: "a1-boss", act: 1, day: 12, slot: "boss", title: "The Pay Wagon", fight: true, names: { people: ["boss-1"] } },
+  { key: "a1-clock", act: 1, day: 12, slot: "boss", title: "The Town Clock", fight: true },
   // 8.2: the closing, through the gate; the sergeant goes after her anyway. Where the Pay Wagon stood in it, it lies on its side.
   ...his("a1-boss", {
     key: "a1-close", act: 1, day: 13, slot: "cutscene", title: "Through the Gate", fight: false,
@@ -517,6 +518,7 @@ export const story: Bible = {
       // One of an act's bosses waits, dealt for each run, and he is there in his own act only: nothing before it or after
       // it names him, and no run is owed a reason for him (the owner, 2026-12-24). Act 3's is one man, whichever way he fights.
       { act: 1, boss: "boss-1", scene: "a1-boss", why: [] },
+      { act: 1, boss: "town-clock", scene: "a1-clock", why: [] },
       { act: 2, boss: "boss-2", scene: "a2-boss", why: [] },
       { act: 2, boss: "fighter", scene: "a2-ring", why: [] },
       { act: 3, boss: "boss-3", scene: "a3-boss", why: ["want.ground", "boss-3.harm", "boss-3.tie"] },
