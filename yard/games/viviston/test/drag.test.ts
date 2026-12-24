@@ -526,7 +526,7 @@ test("a missile and a planter are called on the page what their cards say, taken
   for (const [kind, word] of [["tagalong", "missile"], ["glasshouse", "planter"]] as const) {
     const s = flying(kind), it = s.things.find((x) => x.kind === "shell")!.id, a = s.arms.find((x) => x.on === null && !x.acted)!.id, held = step(K, s, `grab:${a}:${it}`).state;
     expect(does(s, `grab:${a}:${it}`), kind).toContain(`the ${word}`);
-    const next = { ...held, arms: held.arms.map((x) => ({ ...x, acted: false })) }, wound = { ...next, wounds: next.wounds.map((w, i) => (i === 0 ? { n: 5, was: 5 } : w)) };
+    const next = { ...held, arms: held.arms.map((x) => ({ ...x, acted: false })) }, wound = { ...next, wounds: next.wounds.map((w, i) => (i === 0 ? { ...w, n: 5, was: 5 } : w)) };
     expect(does(wound, `move:${a}:w0`), kind).toMatch(new RegExp(`^Lets go of the ${word}\\.`));
     const thief = board({ hand: ["palm"], foes: ["bailiff"] }), taken = { ...held, foes: [{ ...thief.foes[0]!, id: "f9", acts: [{ t: "seize", id: it }] }] };
     expect(rules.tell(taken as unknown as Fight, "f9")?.now, kind).toContain(`Takes your ${word}.`);
