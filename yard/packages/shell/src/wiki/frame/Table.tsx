@@ -107,7 +107,9 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
     tags.sort((a, b) => Number(lit.things[b.i]!.kind === "foe") - Number(lit.things[a.i]!.kind === "foe"));
     const drawn = (b: Box): Flat => ({ x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k });
     const tagged = new Set(tags.map((t) => t.i));
-    const keep = order.flatMap((i) => (!tagged.has(i) && lit.things[i]!.kind !== "thing" ? [drawn(at[i]!)] : (at[i]!.signs ?? []).map(drawn)));
+    // A card is read wherever it lies: a phone's ticket of it, 62 px high, is no "card" by its shape, and a foe's name lay on it.
+    const read = (i: number): boolean => !tagged.has(i) && (lit.things[i]!.kind !== "thing" || lit.things[i]!.face !== undefined);
+    const keep = order.flatMap((i) => (read(i) ? [drawn(at[i]!)] : (at[i]!.signs ?? []).map(drawn)));
     const names = tags.map(({ el, i }): Name => ({ w: el.offsetWidth, h: el.offsetHeight, of: drawn(at[i]!), foe: lit.things[i]!.kind === "foe", ...(at[i]!.seam === undefined ? {} : { seam: at[i]!.seam! * k }) }));
     namesAt(names, keep, { w: box.w * k, h: box.h * k }).forEach((p, n) => {
       const { el } = tags[n]!, { of } = names[n]!;

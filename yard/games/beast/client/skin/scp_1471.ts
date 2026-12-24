@@ -27,9 +27,9 @@ function shining(): ReturnType<typeof gloss> {
     shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('NUM_POINT_LIGHTS > 0', 'NUM_POINT_LIGHTS < 0'));
     // A long warm streak down each lock on the side of the room's lamp, and a cold one along its other edge.
     shader.fragmentShader = shader.fragmentShader.replace('float roughnessFactor = 0.49 - polish.x * 0.45;', `float roughnessFactor = ${SHINE};`)
-      .replace('outgoingLight *= diffuse;', `outgoingLight += vec3(.62, .55, .5) * pow(saturate(dot(normal, vec3(-.5, .2, .843))), 40.) * (.3 + 1.5 * max(normal.y, 0.));
-        outgoingLight += vec3(.2, .5, .62) * smoothstep(.1, .75, normal.x) * pow(1. - saturate(dot(normal, geometryViewDir)), 1.8);
-        outgoingLight *= diffuse;`);
+      .replace('outgoingLight *= diffuse;', `outgoingLight = diffuse * (outgoingLight
+          + vec3(.62, .55, .5) * pow(saturate(dot(normal, vec3(-.5, .2, .843))), 40.) * (.3 + 1.5 * max(normal.y, 0.))
+          + vec3(.2, .5, .62) * smoothstep(.1, .75, normal.x) * pow(1. - saturate(dot(normal, geometryViewDir)), 1.8));`);
   };
   return lit;
 }

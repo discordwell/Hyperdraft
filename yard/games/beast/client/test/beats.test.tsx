@@ -16,7 +16,7 @@ import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { walkMs } from "../../../../packages/shell/src/stage/director.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { readMs } from "../../../../packages/shell/src/stage/timing.ts";
-import { BOSS_FALLS, FOLLOWS_STRIKES, FURNACE, HIS_SLAM, PACK_BOSSES } from "../../audio/cues.ts";
+import { BOSS_FALLS, FOLLOWS_STRIKES, FURNACE, HIS_SLAM, PACK_BOSSES, soundOf } from "../../audio/cues.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { GATES, RISEN } from "../../content/act3/index.ts";
 import { edit } from "../../test/helpers/cage-fixture.ts";
@@ -456,13 +456,15 @@ describe("beast's cue table on the cage", () => {
         const blow = all(laid, "hit").find(({ b }) => b.who === HERO && b.force !== undefined && !b.blocked);
         if (blow === undefined) continue;
         const lunge = all(laid, "sound").filter((x) => x.c.seq < blow.c.seq && x.b.instead).at(-1)!;
-        return [lunge.b.sound, ...beatsOf(blow.c, "sound").map((b) => b.sound).filter((s) => s !== "blow.deep")];
+        return [...beatsOf(lunge.c, "sound").map((b) => b.sound), ...beatsOf(blow.c, "sound").map((b) => b.sound).filter((s) => s !== "blow.deep")];
       }
       throw new Error(`${key} never hit him`);
     };
     const kinds = { moth: "wings", chair: "wheels", lab_rat: "paws", rats: "heap", hands: "arms", crawler: "rug", fence_walker: "legs", scp_173: "stone", guard: "person" } as const;
     for (const [key, kind] of Object.entries(kinds)) expect(heard(key), key).toEqual([`comes.${kind}`, "hit.beast", `lands.${kind}`]);
-    for (const key of ["bear", "director"]) expect(heard(key), key).toEqual(["thing.lunge", "hit.beast"]);
+    expect(heard("bear")).toEqual(["thing.lunge", "hit.beast"]);
+    // A boss sets out with his own sound before that (2026-12-24, as asked), and lands as ever.
+    expect(heard("director")).toEqual(["comes.person", "thing.lunge", "hit.beast"]);
   });
 
   // Asked for 2026-12-24: SCP-1471's blow is the heaviest it has, and there is silence right after it.
@@ -485,6 +487,25 @@ describe("beast's cue table on the cage", () => {
     }
   });
 
+  // Regression (every boss's sounds measured, 2026-12-24): SCP-3199 came in with nothing heard, since its eggs come in by the same
+  // event and are silent; and SCP-682 came out of the Doorman's line as quietly as a chair, under a hand dealt.
+  it("has every boss heard as it comes in, SCP-3199 and SCP-682 among them, and an egg only as it is laid", () => {
+    const idle = foeFight(["bear"]), obs = beastObs(observe(game, idle.s)), view = playerView(idle.s);
+    const sounds = (def: string, ...before: BeastEvent[]) => {
+      const comes = { e: "arrived", enemy: 20, def, hp: 10, cast: null, from: null } as unknown as BeastEvent;
+      const own = all(layOut(view, [block("endTurn", ...before, comes)], obs, obs), "sound").map(({ b }) => b), said = soundOf(comes as GameEvent);
+      return [...(said === null || own.some((b) => b.instead === true) ? [] : [said]), ...own.map((b) => b.sound)];
+    };
+    for (const boss of PACK_BOSSES) expect(sounds(boss).length, boss).toBeGreaterThan(0);
+    for (const def of ["beast_a2_scp_3199", "beast_a3_scp_682"]) expect(sounds(def), def).toContain("thing.arrive.boss");
+    // 2026-12-24, as asked: each comes in with a sound of its own before the common one; the Doorman's later forms and SCP-3125 have their own ways in.
+    const walkIn = [...PACK_BOSSES].filter((boss) => soundOf({ e: "arrived", enemy: 20, def: boss, hp: 10, cast: null, from: null } as unknown as GameEvent) === "thing.arrive.boss" || boss === "beast_a2_scp_3199");
+    expect(walkIn.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(walkIn.map((boss) => sounds(boss)[0])).size).toBe(walkIn.length);
+    for (const boss of walkIn) expect(sounds(boss).slice(1), boss).toEqual(["thing.arrive.boss"]);
+    expect(sounds("beast_a2_scp_3199", { e: "mech", by: "cage", ev: "sign", n: 1, about: { foe: 1, own: { foe: 1, kind: "lays", on: { thing: 1 } } } } as unknown as BeastEvent)).not.toContain("thing.arrive.boss");
+  });
+
   // Asked for 2026-12-23: "eyes shut, one tells who came"; of several the second and third 3 dB softer, and never more than three.
   it("brings each kind of body in with its own sound at its own moment, three of a crowd at most, and a boss as ever", () => {
     const idle = foeFight(["bear"]);
@@ -494,7 +515,7 @@ describe("beast's cue table on the cage", () => {
     const kinds = { moth: "wings", chair: "wheels", lab_rat: "paws", rats: "heap", hands: "arms", crawler: "rug", fence_walker: "legs", scp_173: "stone", guard: "person" } as const;
     for (const [key, kind] of Object.entries(kinds)) expect(heard([key]).map((x) => x.sound), key).toEqual([`enters.${kind}`]);
     expect(heard(["bear"]).map((x) => x.sound)).toEqual(["thing.arrive"]);
-    expect(heard(["director"])).toEqual([]);
+    expect(heard(["director"]).map((x) => x.sound)).toEqual(["comes.person", "thing.arrive.boss"]);
     const crowd = heard(["moth", "bear", "guard", "moth", "chair"]);
     expect(crowd.map((x) => [x.sound, x.gain])).toEqual([["enters.wings", 0], ["thing.arrive", -3], ["enters.person", -3]]);
     expect(new Set(crowd.map((x) => x.at)).size, "each as it is seen to come").toBe(3);

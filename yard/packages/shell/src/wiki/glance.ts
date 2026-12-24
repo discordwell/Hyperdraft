@@ -38,11 +38,10 @@ export function pointedAt(doc: Document = document): string | null {
  * too, but with a card in the air, or while something is typed. True where it opened the wiki. The page under it is held
  * still, whatever plays there, and goes on after.
  */
-export function wikiTakes<G extends GameShape>(store: Store<G>, e: KeyPress & { readonly code?: string }): boolean {
+export function wikiTakes<G extends GameShape>(store: Store<G>, e: KeyPress & Pick<KeyboardEvent, "timeStamp"> & { readonly code?: string }): boolean {
   if (store.game.wiki?.frame === undefined || !isKey(e.key) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented === true || typing(e.target)) return false;
   if (drags.get() !== null && drags.get()!.carried !== true) return false;
   e.preventDefault();
-  const since = performance.now();
   looking = true;
   wiki.open(pointedAt());
   const opened = wiki.get();
@@ -54,8 +53,9 @@ export function wikiTakes<G extends GameShape>(store: Store<G>, e: KeyPress & { 
   const up = (u: KeyboardEvent): void => {
     if (e.code !== undefined && u.code !== "" ? u.code !== e.code : !isKey(u.key)) return;
     over();
-    // Whoever has gone on to another page meanwhile is reading.
-    if (performance.now() - since >= GLANCE_MS && wiki.get() === opened) wiki.close();
+    // Whoever has gone on to another page meanwhile is reading. How long it was down is what the two events say: where the
+    // page took a second to draw the wiki, the key's going up was heard that much later, and a short press shut it again (2026-12-24).
+    if (u.timeStamp - e.timeStamp >= GLANCE_MS && wiki.get() === opened) wiki.close();
     else wiki.types();
   };
   addEventListener("keyup", up);

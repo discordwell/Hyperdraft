@@ -182,6 +182,8 @@ export function gangsOf(w: Wiki, act: number): readonly { readonly fight: FightE
 /** The acts that have a foe or an event in them. */
 export const actsOf = (w: Wiki): readonly number[] => [...new Set([...w.e.fights.map((f) => f.act), ...w.e.foes.map((f) => f.act)])].sort((a, b) => a - b);
 export const actName = (w: Wiki, act: number): string => w.e.say.acts?.[act - 1]?.name ?? `Act ${act}`;
+/** What wears off a foe as it is beaten, by the game's word. */
+export const healthWord = (w: Wiki): string => w.e.say.health ?? "health";
 export const groundOf = (w: Wiki, act: number): Pic | null => w.e.say.acts?.[act - 1]?.ground ?? null;
 
 /** The foes of a foe's act in the order its section shows them, for the way to its neighbours. */

@@ -3,7 +3,7 @@ import type { Build, Piece } from './kit.ts';
 import { coat, sides } from './kit.ts';
 import { ease } from './foe-pose.ts';
 import type { Bead } from './soft.ts';
-import { Soft, through } from './soft.ts';
+import { Soft, corners, loft } from './soft.ts';
 
 // SCP-939 (2026-12-24, after the painter's seven pictures): low and long, pale and bare, its ribs showing, a flat jaw of
 // teeth and no eyes at all, and two ears as large as its body, dark red inside with ribs across. All it does it does with
@@ -217,26 +217,6 @@ function ear(piece: Piece, side: number): void {
   piece.ball(hide, 0, -.4, -.8, 3.9, 4.6, 3.6);
 }
 
-/** What is red in the corners of an open mouth: a wedge from the hinge out along both jaws, as open as half a radian to either side, hollow in front. */
-function corners(): THREE.BufferGeometry {
-  const points: number[] = [], index: number[] = [], out = 9, high = 8;
-  for (const side of sides) for (let i = 0; i <= out; i++) for (let k = 0; k <= high; k++) {
-    const y = k / high * 2 - 1, far = i / out * mix(21, 38, y * y), x = -far * cos(y * .5);
-    points.push(3 + x, far * sin(y * .5), side * (2.4 + 3.6 * min(1, 1.6 * i / out)));
-  }
-  const row = high + 1, one = (out + 1) * row;
-  for (const n of [0, 1]) for (let i = 0; i < out; i++) for (let k = 0; k < high; k++) {
-    const a = n * one + i * row + k, b = a + 1, c = a + row, d = c + 1;
-    if (n === 0) index.push(a, b, c, b, d, c); else index.push(a, c, b, b, c, d);
-  }
-  for (let k = 0; k < high; k++) { const a = out * row + k, b = a + 1, c = a + one, d = c + 1; index.push(a, b, c, b, d, c); }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setIndex(index);
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
 /** A tooth `long` from (x, y, z), down or up and a little back. */
 const tooth = (jaw: Piece, x: number, y: number, z: number, long: number, down: boolean): void => {
   const cone = new THREE.ConeGeometry(1, long, 7, 1).rotateX(down ? PI : 0);
@@ -265,28 +245,13 @@ const hunter: Build = kit => {
   });
   // Its head: a long flat blind snout over a jaw as long, and what is red between them.
   const head = joint(body), skull = joint(head), jaw = joint(skull, 2, -3.6, 0);
-  const lathe = (piece: Piece, color: number, rings: readonly (readonly [x: number, y: number, up: number, down: number, wide: number])[], round = 20): void => {
-    const points: number[] = [], index: number[] = [], many = 34;
-    // As one curve through its rings, never thinner than nothing.
-    const at = (t: number) => { const f = t * (rings.length - 1), i = min(rings.length - 2, Math.floor(f)), u = f - i, r = (n: number) => rings[min(rings.length - 1, max(0, n))]!; return rings[i]!.map((v, k) => { const x = through(r(i - 1)[k]!, v, r(i + 1)[k]!, r(i + 2)[k]!, u); return k < 2 ? x : max(0, x); }); };
-    for (let i = 0; i <= many; i++) {
-      const [x, y, up, down, wide] = at(i / many) as [number, number, number, number, number];
-      for (let k = 0; k < round; k++) { const a = k / round * 2 * PI, s = cos(a); points.push(x, y + s * (s > 0 ? up : down), sin(a) * wide); }
-    }
-    for (let i = 0; i < many; i++) for (let k = 0; k < round; k++) { const a = i * round + k, b = i * round + (k + 1) % round; index.push(a, a + round, b, b, a + round, b + round); }
-    const geometry = new THREE.BufferGeometry();
-    geometry.setIndex(index);
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
-    geometry.computeVertexNormals();
-    piece.shape(color, geometry, 0, 0, 0);
-  };
-  lathe(skull, hide, [[8, 1, 0, 0, 0], [6, 1, 5, 5, 5.4], [0, 1, 7.4, 6.6, 7.8], [-9, .4, 7, 3.6, 8.2], [-20, -.4, 5.4, 2, 7], [-32, -1.2, 4.4, 1.7, 5.8], [-41, -1.8, 3.8, 1.7, 5], [-45, -2, 2.6, 1.4, 3.6], [-46.6, -2, 0, 0, 0]]);
-  lathe(jaw, hide, [[4, -.6, 0, 0, 0], [2, -.8, 2.6, 3.4, 5], [-8, -2.4, 1.3, 3.2, 7], [-20, -2.8, 1.1, 2.8, 6.2], [-32, -2.8, 1.1, 2.6, 5.2], [-41, -2.6, 1.1, 2.4, 4.4], [-44.4, -2.4, .8, 1.6, 2.8], [-45.6, -2.2, 0, 0, 0]]);
+  skull.shape(hide, loft([[8, 1, 0, 0, 0], [6, 1, 5, 5, 5.4], [0, 1, 7.4, 6.6, 7.8], [-9, .4, 7, 3.6, 8.2], [-20, -.4, 5.4, 2, 7], [-32, -1.2, 4.4, 1.7, 5.8], [-41, -1.8, 3.8, 1.7, 5], [-45, -2, 2.6, 1.4, 3.6], [-46.6, -2, 0, 0, 0]]), 0, 0, 0);
+  jaw.shape(hide, loft([[4, -.6, 0, 0, 0], [2, -.8, 2.6, 3.4, 5], [-8, -2.4, 1.3, 3.2, 7], [-20, -2.8, 1.1, 2.8, 6.2], [-32, -2.8, 1.1, 2.6, 5.2], [-41, -2.6, 1.1, 2.4, 4.4], [-44.4, -2.4, .8, 1.6, 2.8], [-45.6, -2.2, 0, 0, 0]]), 0, 0, 0);
   skull.ball(throat, -21, -2.6, 0, 20, 1.5, 5.2, .04);
   jaw.ball(throat, -21, -1.7, 0, 19.5, 1.5, 5, .01);
   // The flesh in the corners of its mouth, which the jaw draws out as it opens.
   const cheeks = joint(skull, 0, -3.4, 0);
-  cheeks.shape(flesh, corners(), 0, 0, 0);
+  cheeks.shape(flesh, corners(21, 38, 2.4, 6), 3, 0, 0);
   for (const side of sides) for (let i = 0; i < 10; i++) {
     const t = i / 9, x = -42.6 + 33 * t, out = side * (3.6 + 3.1 * min(1, t * 1.7));
     tooth(skull, x, -2.6 + .7 * t, out, [5.2, 7, 4.8, 5.6, 6.6, 4.4, 5.4, 4.2, 4.8, 3.6][i]!, true);

@@ -386,9 +386,10 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
  * the block, inside the page (fight.tsx `refusalBox` stands them over the forecast's marks on the desk). Two lines at 13
  * px. Regression (delve-merge, 2026-12-20; the second touch player at 932): they stood in the plates' row, and on the
  * blocks at the left hid Wren's plate, her health and what the course will leave her. `clear`: a card picked up, whose words they stand beside.
+ * They end before the corner's stones. Regression (2026-12-24): "Lay it on a block." ran under them, its sheet cut at the page's edge.
  */
 export function phoneRefusal(l: Pick<FightLayout, "course" | "size" | "figures">, block: number, point?: { readonly x: number; readonly y: number }, clear: Rect | null = null): Rect {
-  const left = clear === null ? SIDE : clear.x + clear.w + GAP, w = Math.min(300, l.size.w - SIDE - left);
+  const left = clear === null ? SIDE : clear.x + clear.w + GAP, right = l.size.w - STONE.phone.w - GAP, w = Math.min(300, right - left);
   const mid = point?.x ?? l.course.x + block * (l.course.block + l.course.gap) + l.course.block / 2;
   const h = 2 * lineH(13) + 8;
   const plates = Math.min(l.course.y, ...l.figures.map((f) => f.plate.y));
@@ -396,7 +397,7 @@ export function phoneRefusal(l: Pick<FightLayout, "course" | "size" | "figures">
   // the card flying back from there, inside the page; under the point where the page leaves no room over it.
   const above = point === undefined ? 0 : point.y - AWAY_OVER - h;
   const y = point === undefined ? plates - GAP - h : above >= GAP ? above : Math.min(point.y + AWAY_OVER, l.size.h - FOOT - h);
-  return { x: Math.round(Math.max(left, Math.min(mid - w / 2, l.size.w - SIDE - w))), y: Math.max(GAP, y), w, h };
+  return { x: Math.round(Math.max(left, Math.min(mid - w / 2, right - w))), y: Math.max(GAP, y), w, h };
 }
 
 /** How far over the point a card was let go its words stand on a phone: a fingertip's room and the card's lift. */

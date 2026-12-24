@@ -17,7 +17,7 @@ import { game } from "../../content/index.ts";
 import { audio, audioOf, bedAt, bedsOf } from "../audio.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import client from "../index.tsx";
-import type { BeastObs, Shape } from "../shape.tsx";
+import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { script } from "./scripted.ts";
 
 const arrived = (def: string): GameEvent => ({ e: "arrived", enemy: 7, def, hp: 30, cast: null, from: null }) as unknown as GameEvent;
@@ -58,6 +58,21 @@ describe("the client's sound", () => {
     const o = fightsOf(BOSSES_LATER.cases.gate)[0]!, picture = { picture: "scene/a2-close", lines: [] };
     const seam = { ended: 2, began: 3, name: "The Yard", closing: 2, pictures: [picture, picture, picture] };
     expect([0, 1, 2, 3].map((scene) => audio.at!(o, { seam, scene } as never).act)).toEqual([2, 2, 3, 3]);
+  });
+
+  // The quiet after a boss, as Delve!'s has it (2026-12-24, as asked): the fight's music ends with the door that shuts on him and is
+  // not back while his fight stands there. After any other fight the hall's hum comes back, low, as he turns to the lens.
+  it("ends a boss's music with the door that wins, and has none of it back while his fight stands there", () => {
+    const hushed = (before: BeastObs, won: boolean) => {
+      const m = { shell: { settings: { speed: "normal" } }, told: won ? { won } : null, obs: null, shown: null, won: { shown: before }, view: { encounter: { caged: [{ uid: 1 }] } } } as unknown as Model;
+      return audio.hush!("fight", null, m);
+    };
+    const inCase = (caseId: string) => fightsOf(caseId).filter((o) => o.screen.view === "encounter" && (o.screen.caged ?? []).length === 0);
+    const of = [game.content.acts[0].boss.fallback as string, BOSSES_LATER.cases.director as string].flatMap(inCase);
+    expect(of.length).toBeGreaterThan(1);
+    for (const o of of) expect([hushed(o, false), hushed(o, true)]).toEqual([80, 80]);
+    const [moths] = inCase("beast_moths");
+    expect([hushed(moths!, false), hushed(moths!, true)]).toEqual([20, 6]);
   });
 });
 

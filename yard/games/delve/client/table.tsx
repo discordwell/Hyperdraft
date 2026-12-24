@@ -2132,16 +2132,16 @@ function dugSoFar(o: Observation, data: CourseCardData | null): string {
   // A3 r1 (LN167 R5): Burst the Vein counts the ore dug beyond the seam's own, said so; the view gives it (`beyond`).
   if (count === "oreBeyond") return c.beyond === undefined ? "" : ` So far you have dug ${c.beyond === 0 ? "no" : c.beyond} ore beyond the seam's own in this fight.`;
   const n = c.dug + c.loose;
-  return ` So far you have dug ${n === 0 ? "no" : n} ore in this fight.`;
+  return ` So far you have dug ${n === 0 ? "no" : n} ore in this fight${c.again === undefined ? "" : `, which your cards count as ${n + c.again}`}.`;
 }
 
-/** For a card that mends and hits for what the foes' last turn took, in a fight: how much that is now (Crust of Bread; 2026-12-22). */
+/** For a card that mends and hits for what last turn took, in a fight: how much that is now (Crust of Bread; 2026-12-22). */
 function lostSoFar(o: Observation, data: CourseCardData | null): string {
   if (data?.ops.some((op) => op.op === "mend") !== true) return "";
   const c = encounterOf(o)?.mech?.["course"] as CourseView | undefined;
   if (c === undefined) return "";
   const took = [...(c.lost > 0 ? [`${c.lost} from you`] : []), ...(c.wallsLost > 0 ? [`${c.wallsLost} from your walls`] : [])];
-  return ` Their last turn took ${took.length === 0 ? "nothing" : took.join(" and ")}.`;
+  return ` Last turn took ${took.length === 0 ? "nothing" : took.join(" and ")}.`;
 }
 
 /** For a card that names a kind of foe with none there, in the hand or laid: that there is none. */

@@ -194,7 +194,7 @@ describe("the cue table", () => {
     // In SCP-3125's room what goes is heard as it goes, and the Doorman's line with it (client/beats.tsx).
     for (const s of ["star.shuts", "spider.gone", "line.door", "thing.flees", "room.left"] as const) played.add(s);
     // SCP-1471 as it comes nearer (client/audio.ts `stepHeard`).
-    for (const s of ["follows.room", "follows.step", "follows.behind"] as const) played.add(s);
+    for (const s of ["follows.room", "follows.step", "follows.behind", "follows.message"] as const) played.add(s);
     // What goes down with a boss behind his last door (client/beats.tsx).
     for (const s of [...Object.values(BOSS_FALLS), ...Object.values(HIS_FALLS).flatMap((x) => x.map(({ sound }) => sound))]) played.add(s);
     // SCP-939, which hunts by ear and is heard itself (client/beats.tsx).
@@ -299,7 +299,7 @@ describe("the mechanic's own sounds", () => {
     "what comes for him": ["thing.lunge", "comes.wings", "comes.wheels", "comes.paws", "comes.heap", "comes.arms", "comes.rug", "comes.legs", "comes.stone", "comes.person", "hit.beast", "cage.rattle"],
     "who walks in": ["thing.arrive", "thing.arrive.boss", "door.opens", "fight.start", ...KIND_ENTERS],
     "what lands on him": ["hit.beast", "hit.blocked", "block.breaks", "blow.deep", ...KIND_LANDS],
-    "SCP-1471's fight": ["follows.room", "follows.step", "follows.behind", "follows.strikes", "card.play", "card.draw", "beast.honk", "fright.land", "hit.beast", "hit.blocked", "blow.deep", "block.up"],
+    "SCP-1471's fight": ["follows.room", "follows.step", "follows.behind", "follows.strikes", "follows.message", "card.play", "card.draw", "beast.honk", "fright.land", "hit.beast", "hit.blocked", "blow.deep", "block.up"],
     "SCP-939's fight": ["hunts.listens", "hunts.leaps", "hunts.lands", "card.play", "card.draw", "beast.honk", "fright.land", "fright.panic", "thing.runs", "hit.beast", "hit.blocked", "blow.deep", "block.up"],
     "SCP-3125's room": ["room.left", "star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs", "thing.lunge", "fright.panic", "door.shut"],
     "between fights": ["card.gain", "card.remove", "card.better", "trophy.take", "coins.in", "coins.out", "heal", "day.chalk", "act.up"],
