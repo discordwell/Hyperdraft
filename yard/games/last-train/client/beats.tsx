@@ -248,13 +248,14 @@ function carBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
   const kind = card === undefined ? null : kindOf(card, at);
   // The stage has no pose by a card's name, and shows the picture of the carriage at work for it where that is painted (`as`).
   const pose = { beat: "pose", who, pose: kind ?? "fire" } as const;
-  const works: Beat = { ...pose, ms: MOVES_MS, ...(kind !== null && paintedAtWork(kind) ? { as: "attack" } : {}) };
+  const atWork = kind !== null && paintedAtWork(kind) ? ({ as: "attack" } as const) : {};
   const shot = shotAt(who, foesHit(flat(b)));
   const cars = carsBeside(b, within);
-  // One with nothing to do nods and is passed over.
+  // One with nothing to do nods and is passed over. One that draws is told of no act, and is seen at work as it nods.
   const idle = b.children.length <= 1;
+  const works: Beat = idle ? { ...pose, quick: true, ...(kind !== null && draws(kind) ? atWork : {}) } : { ...pose, ms: MOVES_MS, ...atWork };
   const next = cars[cars.indexOf(b) + 1];
-  return [paceBeat(b, within, at), ...(cars[0] === b ? [{ beat: "scenery", cue: "pass", n: cars.length } as Beat] : []), { beat: "scenery", cue: "car", who, n: flatcar }, ...(next === undefined ? [] : [comes(next)]), ...shotsNext(b, 0, at), ...(cars[0] === b ? [heard("train.chuff")] : []), idle ? { ...pose, quick: true } : works, shot ?? { beat: "hold", ms: idle ? IDLE_MS : SHOWS_MS }, under(idle ? IDLE_MS : SHOWS_MS)];
+  return [paceBeat(b, within, at), ...(cars[0] === b ? [{ beat: "scenery", cue: "pass", n: cars.length } as Beat] : []), { beat: "scenery", cue: "car", who, n: flatcar }, ...(next === undefined ? [] : [comes(next)]), ...shotsNext(b, 0, at), ...(cars[0] === b ? [heard("train.chuff")] : []), works, shot ?? { beat: "hold", ms: idle ? IDLE_MS : SHOWS_MS }, under(idle ? IDLE_MS : SHOWS_MS)];
 }
 
 /** How soon what follows an event of a carriage's turn begins: the next of a handful, the next carriage, the player. Null where it takes its full time. */
@@ -301,8 +302,11 @@ function playBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
   return [...(kind === null ? [] : [{ beat: "pose", who: FIG.hero, pose: kind } as Beat]), ...shotsNext(b, 0, at), ...(shot === null ? [] : [shot])];
 }
 
+const cardOfKind = (kind: string) => (CARDS as Readonly<Record<string, (typeof CARDS)[keyof typeof CARDS] | undefined>>)[kind];
 /** Whether a card's Play is a highball (Open Her Up's "Highball now"). */
-const runsTrain = (kind: string): boolean => (CARDS as Readonly<Record<string, (typeof CARDS)[keyof typeof CARDS] | undefined>>)[kind]?.played[0]?.some((a) => a.do === "highball") ?? false;
+const runsTrain = (kind: string): boolean => cardOfKind(kind)?.played[0]?.some((a) => a.do === "highball") ?? false;
+/** Whether a carriage draws each time it activates (the Mail Car): its card is dealt before its block, or as the turn ends promised for the whole train at once. */
+const draws = (kind: string): boolean => cardOfKind(kind)?.coupled[0]?.some((a) => a.do === "draw") ?? false;
 
 /** How long the train gathers speed at a highball before its first car fires. */
 export const WHISTLE_MS = 480;
