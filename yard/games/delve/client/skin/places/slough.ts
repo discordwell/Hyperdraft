@@ -8,9 +8,12 @@ import { noise, texels, TILE, tile, type Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { glow, shine } from "./light.ts";
 
-const wall = (r: Raster) => r.h-FAR;
+/** How high the skin and its root hang over: all of the wall, but no more than a fifth of the stage's width, for on its own page the wall is as high as the page. */
+const wall = (r: Raster) => Math.min(r.h-FAR, Math.round(r.w*.2));
+/** And where that begins. */
+const foot = (r: Raster) => r.h-wall(r);
 type Bend = { readonly x: number; readonly up: number; readonly half: number; readonly s: number; readonly dx: number; readonly dy: number };
-/** A long round thing through `points`, each a share of the stage across, a share of the wall up, and half as thick as it is there, in shares of the wall. */
+/** A long round thing through `points`, each a share of the stage across, a share of that height up, and half as thick as it is there, in shares of the same. */
 function along(r: Raster, points: readonly (readonly [at: number, up: number, half: number])[]): readonly Bend[] {
   const out: Bend[] = [], p = (i: number) => points[Math.max(0, Math.min(points.length-1, i))]!, eased = (k: 0 | 1 | 2, i: number, t: number) => {
     const [a, b, c, d] = [p(i-1)[k], p(i)[k], p(i+1)[k], p(i+2)[k]];
@@ -18,7 +21,7 @@ function along(r: Raster, points: readonly (readonly [at: number, up: number, ha
   };
   let s = 0;
   for (let i = 0; i < points.length-1; i++) for (let t = 0; t < 1; t += .02) {
-    const x = r.w*eased(0, i, t), up = FAR+wall(r)*eased(1, i, t), was = out.at(-1), dx = was ? x-was.x : 0, dy = was ? up-was.up : 0, long = Math.hypot(dx, dy);
+    const x = r.w*eased(0, i, t), up = foot(r)+wall(r)*eased(1, i, t), was = out.at(-1), dx = was ? x-was.x : 0, dy = was ? up-was.up : 0, long = Math.hypot(dx, dy);
     if (was && long < .5) continue;
     out.push({ x, up, half: Math.max(1, wall(r)*eased(2, i, t)), s: s += long, dx: dx/(long || 1), dy: dy/(long || 1) });
   }
