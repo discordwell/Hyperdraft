@@ -152,7 +152,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "win-bleed", q: "What if the last foe bleeds out after my turn?", a: "Then the energy you ended that turn with counts. If it was exactly 1, your lantern stays lit.", also: ["does the lantern stay lit if a foe dies of Bleeding", "what if the last foe dies on its own turn", "what if Bleeding wins the fight"] },
     { id: "light-more-come", q: "If more foes are still to come, when do I need my 1 energy?", a: "When the last foe of the whole fight falls. The energy you have when the first ones fall makes no difference to your lantern.", also: ["does my lantern count when the first ones fall", "do I need 1 energy every time a boss falls", "when is a fight with waves won"] },
     { id: "beacon-takes", q: "Why has my lantern one light after a beacon?", a: `The beacon took the others, and gave you ${beacon} max health for each light, the one from that win too. One stays lit for the next act. Win at the beacon on any other energy and they all go out, and heal you ${warm} each.`, also: ["what happens to my lights at a beacon", "where did my lights go after the boss", "does my lantern stay lit after a boss", "do I keep my Flame in the next act"] },
-    { id: "cover-dark", q: `Does ${card("cover")} light a dark lantern?`, a: "No. It keeps the lights you have, and a dark lantern has none. Upgraded, it adds a light, so that lights a dark one too.", also: [`can ${card("cover")} light my lantern`, `does ${card("cover")} add a light`] },
   ],
   "t:light": [
     { id: "lights-flame", q: "If a card puts out my lights, do I lose the Flame they gave me?", a: "No. You keep all your Flame for this fight. The lights are gone from your lantern.", also: [`do I lose Flame when I play ${card("ends")}`, `do I lose Flame with ${card("furnace")}`, "does putting out a light take my Flame"] },
@@ -168,14 +167,24 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:moth_match": [
     { id: "match-dark", q: `Does ${card("match")} count my lantern as dark if I just put it out?`, a: `Yes. After ${card("furnace")} it gives you ${n("match", 1)} Flame. ${card("ends")} puts out one light, so after that your lantern is dark only if it had no other.`, also: [`does ${card("furnace")} work with ${card("match")}`, `what does ${card("match")} give after ${card("ends")}`, "when is my lantern dark in a fight"] },
   ],
-  "c:moth_cover": [
-    { id: "cover-one", q: `Do I get two lights if I play ${card("cover")}+ and win on 1 energy?`, a: "No. You get one light, however many of them you played and whatever energy you win with.", also: [`does ${card("cover")}+ add to the light I win`, `do two ${card("cover")} give two lights`, `do lights from ${card("cover")} stack`] },
+  "c:moth_leftlight": [
+    { id: "leftlight-lantern", q: `Does ${card("leftlight")} keep my lantern lit?`, a: `Only upgraded: then any energy but none keeps it lit. As you find it, it gives you Flame for each energy left, and your lantern still asks for exactly 1.`, also: [`can I win on 3 energy with ${card("leftlight")}`, `what does ${card("leftlight")}+ do for my lantern`] },
+    { id: "leftlight-two", q: `Do two ${card("leftlight")} in my hand give twice the Flame?`, a: `No. Each energy left is ${n("leftlight", 1)} Flame, however many of them you hold.`, also: [`does ${card("leftlight")} stack`, `do I get two lights with two ${card("leftlight")}+`] },
+  ],
+  "c:moth_toflame": [
+    { id: "toflame-own-hit", q: `Does the Flame I take with ${card("toflame")} count for its own hit?`, a: `Yes. You take it first. From a foe with 6 Flame the hit does ${n("toflame") + 6}, and every later hit has that Flame too.`, also: [`what does ${card("toflame")} do to a foe with no Flame`, "can I steal a foe's Flame"] },
+  ],
+  "c:moth_lookthere": [
+    { id: "decoy-tie", q: `Whom do the foes hit after ${card("lookthere")} if one has as much Flame as I have?`, a: "You. They hit a foe only while it has more Flame than you. A ring on the water shows whom they will hit.", also: ["can a foe hit itself", "can I make the foes hit each other", "who has the most Flame"] },
+    { id: "decoy-wick", q: `Does the Flame the wick gives me as my turn ends count for ${card("lookthere")}?`, a: "Yes. The wick lights before they strike, so with exactly 1 energy left you have 2 Flame more. The ring on the water counts that in.", also: [`why did the foes hit me after ${card("lookthere")}`] },
+    { id: "decoy-thief", q: `Does a thief still take my card after ${card("lookthere")}?`, a: "Yes. Only the hits go to someone else. What a move does to your cards and the marks it puts on you still come to you.", also: [`do I still get Shaken after ${card("lookthere")}`] },
   ],
   "c:moth_diver": [
     { id: "diver-last-foe", q: `Does ${card("diver")}'s energy count if it beats the last foe?`, a: `Yes. It costs ${cost("diver")} and gives 1 back as the foe falls, so you win with the energy you had before you played it. If that was exactly 1, your lantern stays lit.`, also: [`I won with ${card("diver")}, is my energy 0 or 1`, `can ${card("diver")} keep my lantern lit`] },
   ],
   "r:moth_fee": [
     { id: "fee-dark-water", q: `Does ${relic("fee")} work when an answer in the dark water puts out my lantern?`, a: `Yes. You pay ${buttons(gives("fee"))} and keep every light, and you get all that the answer gives.`, also: ["can I pay 1 button and keep my lights at an event", "do I still get the reward if my lantern stays lit"] },
+    { id: "fee-card", q: `Does ${relic("fee")} work when a card puts out my last light?`, a: `Yes. You pay ${buttons(gives("fee"))} and one light stays, and the card gives you all it says.`, also: [`does ${relic("fee")} work with ${card("furnace")}`, `what does ${relic("fee")} do with ${card("ends")}`] },
   ],
   "r:moth_stone": [
     { id: "stone-bed", q: `Does sleeping in the warm bed count as resting for the ${relic("stone")}?`, a: `Yes. The warm bed puts ${gives("stone")} lights in your lantern, and if you rest there as well you get ${gives("stone")} more.`, also: ["does the warm bed light my lantern", `can I get ${2 * gives("stone")} lights at one cove`, `does ${relic("stone")} work twice if I sleep and rest`] },
@@ -194,7 +203,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "flame-power", q: "Does Flame make my Powers hit harder?", a: "No. A Power deals the number it says.", also: ["does Flame add to Power damage", `does Flame work with ${card("pilotlight")}`] },
     { id: "flame-next", q: "Does Flame I gain later add to damage already set for next turn?", a: "Yes. What counts is the Flame you have when the damage lands, so the wick's Flame this turn is in it.", also: ["does Flame add to next turn's damage", "does Flame count for damage next turn", `does Flame work with ${card("ripples")}`] },
     { id: "flame-bleed", q: "Does Flame make Bleeding do more?", a: "No. 4 Bleeding takes 4 health, and neither Flame nor Exposed changes that.", also: ["does Flame work with Bleeding", "does Flame add to Bleeding", "does Exposed make Bleeding do more", "does Exposed work with Bleeding"] },
-    { id: "foe-flame-off", q: "Can I take Flame off a foe?", a: "No. No card and no relic does it, and it never wears off: a foe keeps its Flame until it falls. Shaken takes a third off its hits, Flame and all.", also: ["how do I get rid of an enemy's Flame", "does a foe's Flame wear off", "do foes lose their Flame when the one who gave it is dead"] },
+    { id: "foe-flame-off", q: "Can I take Flame off a foe?", a: `Yes, with ${card("toflame")}, and all of it is yours then. Nothing else does it, and it never wears off: a foe keeps its Flame until it falls. Shaken takes a third off its hits, Flame and all.`, also: ["how do I get rid of an enemy's Flame", "does a foe's Flame wear off", "do foes lose their Flame when the one who gave it is dead"] },
     { id: "flame-own", q: `Does the Flame ${card("pilot")} gives add to its own hit?`, a: "No. A card does what it says in order, and the hit comes first.", also: ["does a card use the Flame it gives"] },
     { id: "flame-block", q: `Does Flame add to ${card("jetty")}, which deals damage equal to my Block?`, a: "Yes. It deals your Block and your Flame together.", also: ["does Flame add to damage equal to my Block", `does Flame work with ${card("jetty")}`] },
   ],
@@ -367,6 +376,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "e:moth_1_gull": [
     { id: "thief-empty-hand", q: `What does the ${foe("1_gull")} take when my hand is empty?`, a: "Nothing. It takes a card you still hold as you end your turn, so with an empty hand it only hits you.", also: ["can I stop the gull from stealing a card", "does the thief take a card I have played"] },
+    { id: "thief-which", q: `Which card does the ${foe("1_gull")} take?`, a: "The one in your hand that costs most as your turn ends, by the cost it shows then. Of two that cost the same it takes the one further right.", also: ["does the thief take my best card", "how do I choose what the gull steals"] },
   ],
   "e:moth_1_seal": [
     { id: "seal-and-bleeding", q: `Does Bleeding help stop the ${foe("1_seal")}?`, a: `No. It bleeds after your turn, and only the health it loses in your turn counts towards the ${rule("1_seal", "flinches")}. ${card("barb")} makes it bleed at once, and that counts.`, also: [`does Bleeding count towards the seal's ${rule("1_seal", "flinches")}`, `the seal lost ${rule("1_seal", "flinches")} health, why did it still attack`] },

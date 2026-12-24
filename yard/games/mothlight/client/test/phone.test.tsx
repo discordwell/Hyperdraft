@@ -273,8 +273,8 @@ it("marks every foe a card picked up can go to and says what it would do there, 
   expect(aimed.map((x) => [x.said, x.light !== ""])).toEqual([["−10 falls", true], [expect.stringMatching(/^−[1-9]/), true]]);
   expect(aimed[0]!.light).not.toBe(aimed[1]!.light);
   expect(sea.map((x) => [x.said, x.light])).toEqual([[null, ""], [null, ""]]);
-  // On the pier the bollard takes what is meant for the crab.
-  expect(carried(1, two("1_pier"))[1]!.said).toBe("−0");
+  // On the pier the bollard takes the first card, so the crab is no place for it.
+  expect(carried(1, two("1_pier")).map((x) => [x.said, x.light !== ""])).toEqual([[expect.stringMatching(/^−[1-9]/), true], [null, false]]);
   // Said in the same words with the light and without it: else React took the words away with the light, and a white frame stood round every foe.
   expect(sea.map((x) => x.frame)).toEqual(aimed.map((x) => x.frame));
 });

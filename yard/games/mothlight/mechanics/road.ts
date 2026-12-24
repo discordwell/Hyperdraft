@@ -575,6 +575,11 @@ export const wayOf = (map: Pick<MapState, "stops" | "taken">): Passed[] =>
  * "start your next fight with 3 Flame", and the chart then said "1 more Flame" (a stranger, 2026-12-23). `fight`: one is on, at the beacon or before it, and what is spent as it ends is of this fight.
  */
 export const carriedWords = (r: Json | null, fight: "beacon" | "before" | null = null, game?: Game): string[] => carried(r, fight, game).map((c) => c.text);
+const startFlames = (r: Json | null): readonly Waiting[] => roadIn(r).omens.filter((omen) => omen.fights === 1 && omen.you?.flame !== undefined);
+/** The Flame the next fight starts with, by the lantern and by what was left for it, between two fights. */
+export const startsWith = (r: Json | null, game?: Game): number => flameOf(litIn(r), game) + startFlames(r).reduce((sum, omen) => sum + omen.you!.flame!, 0);
+/** What of it is energy left from the last one (Leave a Light On). */
+export const leftFlame = (r: Json | null): number => startFlames(r).reduce((sum, omen) => sum + (omen.from === LEFT_ON ? omen.you!.flame! : 0), 0);
 /** The same with its signs. */
 export function carried(r: Json | null, fight: "beacon" | "before" | null = null, game?: Game): { readonly text: string; readonly sums: readonly Sum[]; readonly bad: boolean }[] {
   const when = (omen: Waiting): string => {
@@ -583,8 +588,7 @@ export function carried(r: Json | null, fight: "beacon" | "before" | null = null
     if (fight === null || (fight === "beacon" && aside !== "")) return `${fights === 1 ? "next fight" : `next ${fights} fights`}${aside}`;
     return fights === 1 ? "this fight" : `this fight and the next${fights === 2 ? "" : ` ${fights - 1}`}`;
   };
-  const starts = fight === null ? roadIn(r).omens.filter((omen) => omen.fights === 1 && omen.you?.flame !== undefined) : [];
-  const whole = flameOf(litIn(r), game) + starts.reduce((sum, omen) => sum + omen.you!.flame!, 0);
+  const starts = fight === null ? startFlames(r) : [], whole = startsWith(r, game);
   return roadIn(r).omens.flatMap((omen) => {
     const { foes = {}, you = {} } = omen, start = starts.indexOf(omen);
     const parts = [

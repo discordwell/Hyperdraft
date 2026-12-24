@@ -110,7 +110,7 @@ export const PROOFS: Proofs = {
   },
   // ---- marks and Flame ---------------------------------------------------------------------------------------------------
   "foe-flame-off": {
-    says: "no", shows: "every card of the game, on both sides, and every relic, against a foe with 9 Flame, over the next turn too; and its hit when Shaken",
+    says: "yes", shows: "every card of the game, on both sides, and every relic, against a foe with 9 Flame, over the next turn too; and its hit when Shaken",
     run: () => {
       const HAS = 9;
       const burning = (s: GameState): GameState => { for (const e of enc(s).enemies) e.statuses.grit = HAS; Object.assign(enc(s).player.statuses, { grit: 3, bleeding: 2 }); return withEnergy(s, 9); };
@@ -122,7 +122,8 @@ export const PROOFS: Proofs = {
         let o = play(s, at1(s, 1));
         for (let i = 0; i < 9 && page(o).pending !== null; i++) o = play(o, legal(o).find((k) => k.startsWith("chooseCard")) ?? legal(o)[0]!);
         const next = play(quiet(o), "endTurn:");
-        expect([c.name, has(o) >= HAS, has(next) >= HAS]).toEqual([c.name, true, true]);
+        const takes = c.id === "moth_toflame";
+        expect([c.name, has(o) >= HAS, has(next) >= HAS]).toEqual([c.name, !takes, !takes]);
         played += 1;
       }
       expect(played).toBeGreaterThan(150);
@@ -406,6 +407,19 @@ export const PROOFS: Proofs = {
       expect(tried).toBeGreaterThan(200);
       // None wears out by itself.
       expect(Object.values(game.content.relics).filter((r) => "fights" in r)).toEqual([]);
+    },
+  },
+  "fee-card": {
+    says: "yes", shows: "White Flame with two lights, with the relic and without: the lights, the buttons and the Flame after it",
+    run: () => {
+      const after = (relics: readonly string[]) => {
+        const s = withEnergy(fight(["furnace", ...FILL], { relics, lit: 2 }), 5);
+        s.run.gold = 9;
+        const x = play(s, "play:1");
+        return [(enc(x).mech!["wick"] as unknown as { lit: number }).lit, x.run.gold, flame(x)];
+      };
+      const [without, fee] = [after([]), after(["fee"])];
+      expect([without[0], fee[0], fee[1], fee[2]]).toEqual([0, 1, 8, without[2]]);
     },
   },
   "fee-dark-water": {

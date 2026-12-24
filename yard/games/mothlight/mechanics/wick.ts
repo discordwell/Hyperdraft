@@ -111,11 +111,12 @@ type Play = {
   out: number;
   dropped: number;
   dealt: Record<string, number>;
-  marked: string[];
 };
 
 export type Fight = {
   lit: number;
+  /** The marks each card has put on a foe since the last one was played, each told once: a card that burns another is not that other, and what a card does as it burns is still its own. */
+  marked?: string[];
   /** What the road left waiting in it. */
   readonly waiting: readonly Waiting[];
   /** The energy the last turn ended on. */
@@ -161,7 +162,7 @@ export type Fight = {
   now: Event | null;
 };
 
-const noPlay = (): Play => ({ card: null, cost: 0, habits: 0, landed: false, third: false, twins: false, again: false, back: false, burns: false, spent: 0, owed: 0, burnt: 0, flies: 0, out: 0, dropped: 0, dealt: {}, marked: [] });
+const noPlay = (): Play => ({ card: null, cost: 0, habits: 0, landed: false, third: false, twins: false, again: false, back: false, burns: false, spent: 0, owed: 0, burnt: 0, flies: 0, out: 0, dropped: 0, dealt: {} });
 const PLAYER: UnitRef = { unit: "player" };
 const SELF: EffectCtx = { source: { src: "module", id: WICK }, target: null, subject: null, paired: false };
 const own = (ev: Does, n = 1): Op => ({ op: "mech", id: WICK, ev, n });
@@ -294,6 +295,13 @@ function putOut(es: EncSim, s: Fight, n: number): void {
   s.play.out = out;
   if (out === 0) return;
   s.lit -= out;
+  // The Fee is asked for wherever the lantern would go out, and not only by a win (2026-12-24): the last light stays, and counts as put out.
+  const fee = rules(es, "fee")[0];
+  if (s.lit === 0 && fee !== undefined && es.run.gold >= fee) {
+    s.lit = 1;
+    gainGold(es, -fee);
+    worked(es, "fee");
+  }
   emitMech(es, WICK, "putOut", out, () => (s.lit === 0 ? "Your lantern goes dark." : `Your lantern has ${s.lit} ${s.lit === 1 ? "light" : "lights"} left.`));
 }
 
@@ -386,7 +394,8 @@ function again(es: EncSim, s: Fight, ctx: EffectCtx): void {
   if (candle) s.candled = p.burns = true;
   const { card } = ctx.source;
   const def = defOf(es.game, es.run, card);
-  Object.assign(p, { again: true, marked: [], dealt: {}, burnt: 0, flies: 0, out: 0, dropped: 0 });
+  s.marked = [];
+  Object.assign(p, { again: true, dealt: {}, burnt: 0, flies: 0, out: 0, dropped: 0 });
   const lit = candle ? relicOf(es, "candle") : undefined;
   emitMech(es, WICK, "twice", 1, () => `${def.name} happens twice.`, { card, ...(lit === undefined ? {} : { relic: lit }) });
   const face = es.run.deck[card]!.tier > 0 && def.type !== "junk" ? def.upgraded : def.type === "junk" ? null : def.base;
@@ -671,6 +680,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   },
   playing(es, s, card, paid, effect) {
     const third = everyCardTwice(es.game) || ((s.plays + 1) % 3 === 0 && holds(es, "third"));
+    s.marked = [];
     s.play = { ...noPlay(), landed: s.play.landed, card, cost: paid, habits: es.enc.piles.habits.length, third, twins: s.twice > 0 };
     return [...effect, own("again")];
   },
@@ -781,9 +791,9 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
         return;
       }
       if (by.src !== "card" || !MARKS.includes(status)) return;
-      const mark = `${unit.uid}:${status}`;
-      if (s.play.marked.includes(mark)) return;
-      s.play.marked.push(mark);
+      const mark = `${by.card}:${unit.uid}:${status}`;
+      if (s.marked?.includes(mark) === true) return;
+      (s.marked ??= []).push(mark);
       later(es, s, { ev: "marked", foe: unit.uid });
     },
     blockGained(es, s, n, by) {

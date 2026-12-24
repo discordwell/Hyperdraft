@@ -15,7 +15,7 @@ import { glowCards } from "../content/cards/glow.ts";
 import { guardCards } from "../content/cards/guard.ts";
 import { tideCards } from "../content/cards/tide.ts";
 import { wingCards } from "../content/cards/wing.ts";
-import { cardKey } from "../content/cards.ts";
+import { GONE, cardKey } from "../content/cards.ts";
 import { MONEY, buttons } from "../content/economy.ts";
 import { game } from "../content/index.ts";
 import { lanterns } from "../content/relics.ts";
@@ -285,6 +285,7 @@ export const entries: OwnEntries = {
     how: { pic: "panel/pip" }, cards: { pic: `c:${cardKey("shark")}` }, foes: { pic: "e:moth_1_master" }, relics: { pic: "r:moth_jar" }, events: { pic: "panel/dark-cat" }, words: { pic: "glyph:lantern" },
     hints: { line: "None of them wins alone. Take the best card on offer, and mix.", pic: "panel/harbour" }, plan: { pic: "glyph:map" },
   },
+  without: Object.fromEntries(GONE.map((id) => [`c:${id}`, "only a saved run still holds it"])),
   how: HOW,
   plain: PLAIN,
   shows: SHOWS,

@@ -2,7 +2,7 @@
 // you, the foes of the first act, and the first stops. They are written with test/helpers/proof.ts.
 
 import { expect } from "vitest";
-import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
 import { newRun, seed } from "../../../../packages/core/src/index.ts";
 import { turnEndOf } from "../../client/turn-end.ts";
 import { game } from "../../content/index.ts";
@@ -273,13 +273,14 @@ export const PROOFS: Proofs = {
     },
   },
   "guard-takes-it": {
-    says: "fact", shows: "Salt Spray and First Light aimed at the Bread Thief beside the Bollard, in both orders",
+    says: "fact", shows: "Salt Spray and First Light beside a Bread Thief, in both orders: the first goes to the Bollard and can be aimed at nobody else",
     run: () => {
       const s = fight(["salt", "beam", "salt", ...FILL], { room: "1_jetty" });
-      const marked = play(s, "play:1:e2");
+      expect([legal(s).includes("play:1:e2"), legal(s).includes("play:2:e2")]).toEqual([false, false]);
+      const marked = play(s, "play:1:e1");
       expect([marks(marked, 0), marks(marked, 1)]).toEqual([{ bleeding: n("salt") }, {}]);
       expect(lost(play(marked, "play:2:e2"))[1]).toBeGreaterThan(0);
-      const hit = play(s, "play:2:e2");
+      const hit = play(s, "play:2:e1");
       expect([lost(hit)[0]! > 0, lost(hit)[1]]).toEqual([true, 0]);
       expect(marks(play(hit, "play:1:e2"), 1)["bleeding"]).toBeGreaterThan(0);
       // The Guard is there again next turn.
@@ -287,11 +288,12 @@ export const PROOFS: Proofs = {
     },
   },
   "guard-every-foe": {
-    says: "no", shows: "Ripples and then First Light aimed at the Bread Thief",
+    says: "no", shows: "Ripples, and then where First Light can go",
     run: () => {
       const s = play(fight(["ripples", "beam", ...FILL], { room: "1_jetty" }), "play:1");
       expect(lost(s)).toEqual([n("ripples"), n("ripples")]);
-      const after = play(s, "play:2:e2");
+      expect(legal(s).includes("play:2:e2")).toBe(false);
+      const after = play(s, "play:2:e1");
       expect([lost(after)[0]! > n("ripples"), lost(after)[1]]).toEqual([true, n("ripples")]);
     },
   },
@@ -310,6 +312,22 @@ export const PROOFS: Proofs = {
       };
       const [a, b, c] = Object.values(game.content.enemies).find((e) => e.id === "moth_1_crab")!.pattern.actions.map((x) => x.name);
       for (const plays of [0, 1, 2]) expect(starts(plays)).toEqual([a, b, c, a]);
+    },
+  },
+  "thief-which": {
+    says: "fact", shows: "what it takes of a hand whose Slipstream has come down to 1, and of one where the last two cost the same",
+    run: () => {
+      const taken = (cards: string[], ...first: string[]) => {
+        const s = fight([...cards, ...FILL], { room: "1_mast" }), foes = (x: GameState) => (enc(x).mech!["foes"] as unknown as { took: Record<string, CardUid[]> }).took;
+        let at = first.length === 0 ? s : play(withEnergy(s, 9), ...first);
+        // It takes nothing with its first move: the hand is laid as it is for the turn it does.
+        const hand = structuredClone(enc(at).piles.hand);
+        while (Object.keys(foes(play(at, "endTurn:"))).length === 0) { at = play(at, "endTurn:"); enc(at).piles.hand = structuredClone(hand); }
+        const [uid] = Object.values(foes(play(at, "endTurn:"))).flat();
+        return at.run.deck[uid!]!.card;
+      };
+      expect(taken(["fold", "jetty", "beam", "fold", "dust"])).toBe("moth_jetty");
+      expect(taken(["dust", "beam", "fold", "beam", "dust"])).toBe("moth_beam");
     },
   },
   "thief-empty-hand": {

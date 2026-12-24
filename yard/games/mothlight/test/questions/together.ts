@@ -3,6 +3,7 @@
 import { expect } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { WickView } from "../../mechanics/wick.ts";
+import { roadOf } from "../../mechanics/road.ts";
 import { flameOf, lanternOf } from "../../mechanics/wick.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { DRAW, ENERGY, FILL, energyOf, n } from "../helpers/proof.ts";
@@ -205,12 +206,81 @@ export const PROOFS: Proofs = {
       expect([gives(null, 2), gives("furnace", 2), gives("ends", 2), gives("ends", 1)]).toEqual([n("match"), n("match", 1), n("match"), n("match", 1)]);
     },
   },
-  "cover-one": {
-    says: "no", shows: "fights won with two lights on 1 energy and on 2, with none, one and two of the upgraded Shelter the Lamp",
+  "leftlight-lantern": {
+    says: "fact", shows: "fights won with two lights on 0, 1 and 3 energy, with the card held, with it held upgraded and with it played",
     run: () => {
-      const after = (count: number, energy: number) => won(["cover+", "cover+"].slice(0, count), energy, { lit: 2 }).lit;
-      expect([after(0, 1), after(1, 1), after(2, 1)]).toEqual([3, 3, 3]);
-      expect([after(0, 2), after(1, 2), after(2, 2)]).toEqual([0, 3, 3]);
+      const after = (key: string, energy: number, ...first: string[]) => {
+        const s = withEnergy(fight([key, "firefly", ...FILL], { room: "1_shore", foes: [1], lit: 2 }), 9);
+        return lanternOf(play(withEnergy(first.length === 0 ? s : play(s, ...first), energy), "play:2:e1").run).lit;
+      };
+      expect([0, 1, 3].map((e) => after("leftlight", e))).toEqual([0, 3, 0]);
+      expect([0, 1, 3].map((e) => after("leftlight+", e))).toEqual([0, 3, 3]);
+      expect(after("leftlight+", 3, "play:1")).toBe(0);
+    },
+  },
+  "leftlight-two": {
+    says: "no", shows: "the Flame of the next fight after a win on 3 energy with one held, with two and with none",
+    run: () => {
+      const next = (...held: string[]) => {
+        const { run } = play(withEnergy(fight(["firefly", ...held, ...FILL], { room: "1_shore", foes: [1] }), 3), "play:1:e1");
+        return roadOf(run).omens.map((o) => o.you?.flame);
+      };
+      expect([next(), next("leftlight"), next("leftlight", "leftlight")]).toEqual([[], [3 * n("leftlight", 1)], [3 * n("leftlight", 1)]]);
+    },
+  },
+  "toflame-own-hit": {
+    says: "yes", shows: "the card on a foe with 6 Flame and on one with none, and a Firefly after it",
+    run: () => {
+      const on = (grit: number) => {
+        const s = fight(["toflame", "firefly", ...FILL], { room: "1_shore" });
+        enc(s).enemies[0]!.statuses.grit = grit;
+        return s;
+      };
+      const [bright, dim] = [play(on(6), "play:1:e1"), play(on(0), "play:1:e1")];
+      expect([lost(bright), lost(dim)]).toEqual([[n("toflame") + 6], [n("toflame")]]);
+      expect([flame(bright), marks(bright)["grit"]]).toEqual([6, undefined]);
+      expect(lost(play(bright, "play:2:e1"))[0]! - lost(bright)[0]!).toBe(n("firefly") + 6);
+    },
+  },
+  "decoy-tie": {
+    says: "fact", shows: "the turn's end with as much Flame as the foe and with one less",
+    run: () => {
+      const ends = (mine: number) => {
+        const s = fight(["lookthere", ...FILL], { room: "1_pool" });
+        enc(s).player.statuses.grit = mine;
+        const set = play(withEnergy(s, 9), "play:1:e1"), after = play(set, "endTurn:");
+        return [set.run.hp > after.run.hp, lost(after).some((x) => x > 0)];
+      };
+      expect([ends(n("lookthere")), ends(n("lookthere") - 1)]).toEqual([[true, false], [false, true]]);
+    },
+  },
+  "decoy-wick": {
+    says: "yes", shows: "the same Flame, one less than the foe's, with the turn ended on 2 energy and on 1",
+    run: () => {
+      const ends = (energy: number) => {
+        const s = fight(["lookthere", ...FILL], { room: "1_pool" });
+        enc(s).player.statuses.grit = n("lookthere") - 1;
+        const set = withEnergy(play(withEnergy(s, 9), "play:1:e1"), energy), after = play(set, "endTurn:");
+        return [(page(set).mech!["wick"] as unknown as WickView).lured === "you", set.run.hp > after.run.hp];
+      };
+      expect([ends(2), ends(1)]).toEqual([[false, false], [true, true]]);
+    },
+  },
+  "decoy-thief": {
+    says: "yes", shows: "the Bread Thief's theft with its blow turned on itself",
+    run: () => {
+      const took = (x: GameState) => Object.keys((enc(x).mech!["foes"] as unknown as { took: object }).took).length;
+      // The turn in which it robs: the card is laid into that hand.
+      let s = fight(["lookthere", ...FILL, ...FILL, ...FILL], { room: "1_mast" });
+      const [card] = structuredClone(enc(s).piles.hand);
+      while (took(play(s, "endTurn:")) === 0) s = play(s, "endTurn:");
+      const { piles } = enc(s);
+      for (const pile of [piles.unseen, piles.discard]) { const i = pile.indexOf(card!.uid); if (i >= 0) pile.splice(i, 1); }
+      piles.hand = [card!, ...piles.hand.filter((h) => h.uid !== card!.uid)];
+      const plain = play(s, "endTurn:"), turned = play(withEnergy(s, 9), "play:1:e1", "endTurn:");
+      expect([took(plain), took(turned)]).toEqual([1, 1]);
+      expect([plain.run.hp < s.run.hp, turned.run.hp]).toEqual([true, s.run.hp]);
+      expect(lost(turned)[0]).toBeGreaterThan(lost(s)[0]!);
     },
   },
   // ---- marks -------------------------------------------------------------------------------------------------------------

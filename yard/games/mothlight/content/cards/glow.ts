@@ -27,7 +27,7 @@ export const glowCards: CardDef[] = [
   card("leftlight", "Leave a Light On", "common", 1, () => [block(10)],
     ["Gain $0. Win holding this, and each energy left is {each} Flame in your next fight.",
     "Gain $0. Win holding this: any energy left keeps your lantern lit, and each is {each} Flame in your next fight."], { stays: true, held: (up) => ({ each: 2, ...(up ? { keeps: true } : {}) }) }),
-  // Off every page since 2026-12-24 (Leave a Light On is in its place), and still played by a saved run that holds it. To be deleted some days after.
+  // Leave a Light On came in its place on 2026-12-24: one of those cards that are `GONE` (content/cards.ts).
   card("cover", "Shelter the Lamp", "special", 1, (up) => [block(11), does("cover", 1 + up)],
     ["Gain $0. However you win this fight, your lantern stays lit.",
     "Gain $0. However you win this fight, your lantern gains a light."], { burns: true, light: true }),

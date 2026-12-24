@@ -109,7 +109,7 @@ proves("why-not-play", "fact", () => {
 });
 
 proves("back-to-hand", "fact", () => {
-  const s = fight(["beam", "fold", ...FILL], { room: "1_jetty" }), ways = client.engine.legal(client.engine.observe(s as Shape["state"]));
+  const s = fight(["beam", "fold", ...FILL], { room: "1_pool" }), ways = client.engine.legal(client.engine.observe(s as Shape["state"]));
   const [aimed, free] = [1, 2].map((uid) => playsOf(ways, uid)) as [ReturnType<typeof playsOf>, ReturnType<typeof playsOf>];
   const foes = enc(s).enemies.map((e) => enemyId(e.uid as unknown as number));
   expect(["stage", HERO, null, ...foes].map((at) => playAt(aimed, at))).toEqual([null, null, null, "play:1:e1", "play:1:e2"]);

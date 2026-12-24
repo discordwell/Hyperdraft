@@ -135,13 +135,6 @@ export const PROOFS: Proofs = {
       expect([first(0), first(1)]).toEqual([4, 5]);
     },
   },
-  "cover-dark": {
-    says: "no", shows: "wins with 2 energy after Shelter the Lamp, dark and lit, and upgraded",
-    run: () => {
-      const after = (first: string, lit: number) => won(2, { first, lit }).lit;
-      expect([after("cover", 0), after("cover", 2), after("cover+", 0), after("cover+", 2)]).toEqual([0, 2, 1, 3]);
-    },
-  },
   "lights-flame": {
     says: "no", shows: "Burn Both Ends with two lights: the Flame after it, and the lights after a win that would keep them",
     run: () => {

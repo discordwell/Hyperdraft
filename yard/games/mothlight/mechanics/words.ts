@@ -88,14 +88,18 @@ function each(of: Count): string {
   if (of.count === "statusStacks") return of.status === "grit" ? "Flame you have" : "Bleeding on the foe";
   return of.count;
 }
-/** What a moving amount follows, after what it comes to now: ": 4, 3 more for each energy left". The words and numbers of the printed card, whatever else is on it. */
-function from(a: Amount, n: number, again = ""): string {
+/**
+ * What a moving amount follows, after what it comes to now: ": 4, 3 more for each energy left". The words and numbers of the
+ * printed card, whatever else is on it. `count`: what it comes to before marks and shells. Regression (2026-12-24): 4 and 3
+ * more, halved by a clam, said "Deal 4 damage (halved), 3 more for each energy left", as if the 3 were still to come.
+ */
+function from(a: Amount, n: number, again = "", count = n): string {
   if (typeof a === "number" || (a.of.count === "mech" && a.of.of === "brighter")) return "";
   const { base, per, of } = a, same = per === 1 ? equal(of) : null;
   if (same !== null) return base === 0 ? `: ${same}` : `: ${base} plus ${same}`;
-  if (base === 0 && n === per && of.count !== "mech") return ` for each ${each(of)}`;
+  if (base === 0 && n === per && count === per && of.count !== "mech") return ` for each ${each(of)}`;
   if (base === 0) return `: ${of.count === "mech" && of.of === "doubled" ? `${per}${more(a, again)}` : `${per} for each ${each(of)}`}`;
-  return n === base ? more(a, again) : `: ${base}${more(a, again)}`;
+  return n === base && count === base ? more(a, again) : `: ${base}${more(a, again)}`;
 }
 /** What it grows by, after what it starts from: ", 3 more for each energy left". */
 function more({ per, of }: Exclude<Amount, number>, again: string): string {
@@ -180,7 +184,7 @@ function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
   const apiece = op.target.sel === "allEnemies" && now.known ? [...new Set(now.es.enc.enemies.filter((e) => !outOfReach(now.es, e.uid)).map((e) => lands(now, evalAmount(now.es, a, { ...now.ctx, target: e.uid }), e.uid)))] : [];
   const lots = times(op.times, now);
   const whys = (n: number): string => {
-    const why = now.later === true ? "" : from(a, n);
+    const why = now.later === true ? "" : from(a, n, "", read(a, now) ?? n);
     // "5 damage: its Bleeding, twice: once for each kind of mark on it"
     return typeof op.times === "number" || why === "" ? `${lots}${why}` : `${why}${lots.replace(/^ /, ", ")}`;
   };

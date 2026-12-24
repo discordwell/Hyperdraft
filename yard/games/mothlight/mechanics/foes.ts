@@ -3,7 +3,7 @@
 
 import type { ActionId, CardId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Json, Mechanic, PatternDef, TraitDef } from "../../../packages/core/src/index.ts";
 import {
-  actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeEnergy, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, faceOf, forecastTurn, handAtEndOfTurn, healEnemy, heldBy, loseHp, mechState, pluralOf, settle, staticsOf, takeCard, toHandOrDiscard,
+  actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeEnergy, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, faceNow, faceOf, forecastTurn, handAtEndOfTurn, healEnemy, heldBy, loseHp, playCost, mechState, pluralOf, settle, staticsOf, takeCard, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CountOf, Rule } from "./kinds.ts";
 import { AMBUSH, MARKS, WICK } from "./kinds.ts";
@@ -100,6 +100,8 @@ type Fight = {
   /** What the turn ended with, for the blows that read it while the foes act: energy, cards in hand, and what a thief would take of them. */
   light: number;
   left: number;
+  /** Those in the air as it ended. */
+  aloft?: readonly EnemyUid[];
   /** Whether that energy counted as 1; none again once your next turn has begun. */
   spark?: boolean;
   over: readonly CardUid[];
@@ -210,6 +212,9 @@ const nextBuried = (es: EncSim, s: Fight): CardUid | null => {
 /** How much more health one that takes wing can lose before it is in the air. */
 const beforeWing = (es: EncSim, s: Fight, e: EnemyState, t: Of<"wing">): number => Math.max(0, t.n - (read(es, s, e).from - e.hp));
 
+/** Whether it is in the air: once your turn is over, one that was as it ended, until your next. */
+const inAir = (es: EncSim, s: Fight, e: EnemyState, t: Of<"wing">): boolean => (yourTurn(es) ? beforeWing(es, s, e, t) === 0 : s.aloft?.includes(e.uid) === true);
+
 const isDown = (es: EncSim, s: Fight, e: EnemyState): boolean => traitOf(es, e, "last") !== undefined && read(es, s, e).n > 0;
 /** One that a hit had felled goes, once its move is made. */
 function fall(es: EncSim, s: Fight, e: EnemyState): void {
@@ -227,11 +232,12 @@ const left = (es: EncSim, s: Fight): number => (!yourTurn(es) ? s.left : es.enc.
 /** A hit word (ops.ts AttackOp `flags`): this blow comes down with everything its foe has nailed on. */
 export const PLANKS = "planks";
 /**
- * The hand from the card a thief takes first: the one that costs most, and of two the later. It took the last one, which
- * was a Soot or a Cocoon nobody missed (three guests, 2026-12-23).
+ * The hand from the card a thief takes first: the one that costs most now, and of two the later. It took the last one, which
+ * was a Soot or a Cocoon nobody missed (three guests, 2026-12-23); and then a Slipstream that said 1, by the cost printed on
+ * it, and left a Breakwater that said 2 (2026-12-24).
  */
 const dearestFirst = (es: EncSim): CardUid[] => {
-  const cost = (uid: CardUid): number => { const face = faceOf(es.game, es.run, uid); return face === null || face.keywords.includes("unplayable") ? -1 : face.cost; };
+  const cost = (uid: CardUid): number => { const face = faceNow(es, uid); return face === null || face.keywords.includes("unplayable") ? -1 : playCost(es, uid, face); };
   return es.enc.piles.hand.map((h) => h.uid).reverse().sort((a, b) => cost(b) - cost(a));
 };
 const cardName = (es: EncSim, uid: CardUid): string => cardDef(es.game.content, es.run.deck[uid]!.card).name;
@@ -333,7 +339,7 @@ function join(es: EncSim): void {
     if (whole === null) return;
     whole.justIn = false;
     // "No foe moves this turn", said Dead Calm, and what two held Droplets became struck for 17 (a guest, 2026-12-23).
-    if (whole.intent !== null && [one, other].some((e) => e.intent?.hesitate === true)) whole.intent = { ...whole.intent, hesitate: true };
+    if ([one, other].some((e) => e.intent?.hesitate === true)) losesMove(whole);
     const marks = MARKS.map((id) => [id, one.statuses[id] + other.statuses[id]] as const);
     defeatEnemies(es, [one.uid, other.uid], "fled");
     for (const [id, n] of marks) if (n > 0) applyStatus(es, { unit: "enemy", uid: whole.uid }, id, n, { source: { src: "case" }, target: null, subject: null, paired: false });
@@ -380,9 +386,13 @@ function rise(es: EncSim, s: Fight, apart = false): void {
     if (brace > 0) addBlock(es, { unit: "enemy", uid: e.uid }, brace);
     if (!yourTurn(es) || !atOnce(es)) continue;
     e.justIn = false;
+    if (calmed(es)) losesMove(e);
     s.rising.push(e.uid);
   }
 }
+/** "No foe moves this turn", said Dead Calm, and who came in for the last to fall struck for 24 (2026-12-24). */
+const calmed = (es: EncSim): boolean => (es.enc.mech?.[WICK] as { readonly hold?: boolean } | undefined)?.hold === true;
+const losesMove = (e: EnemyState): void => { if (e.intent !== null) e.intent = { ...e.intent, hesitate: true }; };
 /**
  * Whether who comes next makes a move on the turn it comes: in a hard fight and at a beacon, where the plate says so
  * before. In an ordinary one it waits (2026-12-06, the owner: "when you defeat the current enemy and new enemies come in, they should not attack right away.").
@@ -606,8 +616,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return mark(t, down.length, `${says(t)}${next === null ? "" : ` Now: ${cardName(es, next)}.`}${down.length === 0 ? "" : ` Buried so far: ${down.map((c) => cardName(es, c)).join(", ")}.`}`);
       }
       case "wing": {
-        const more = beforeWing(es, s, e, t);
-        return more === 0 ? [{ id: "aloft", title: "In the air", n: null, says: "Nothing more hurts it this turn." }] : mark(t, more);
+        return inAir(es, s, e, t) ? [{ id: "aloft", title: "In the air", n: null, says: "Nothing hurts it until your next turn." }] : mark(t, beforeWing(es, s, e, t));
       }
       case "pulls":
         return mark(t, null);
@@ -717,7 +726,9 @@ const mechanic: Mechanic<Fight & Json> = {
       const mine = read(es, s, e);
       let n = amount;
       for (const t of traitsOf(es, e.enemy)) {
-        if ((t.is === "crust" && mine.n > 0) || (t.is === "shut" && s.plays < t.n)) n = Math.ceil(n / 2);
+        if (t.is === "crust" && mine.n > 0) n = Math.ceil(n / 2);
+        // A card you play, and not what a relic or a Power does, nor what was set last turn: 12 on the list did 6 (2026-12-24).
+        if (t.is === "shut" && s.plays < t.n && source?.src === "card" && es.enc.piles.resolving !== null) n = Math.ceil(n / 2);
         if (t.is === "caged" && cage(es, t) > 0) n = Math.ceil(n / 2);
         if (t.is === "learns" && source?.src === "card" && knows(es, mine, source.card)) n = Math.ceil(n / 2);
         // What is set for next turn lands once that turn's energy is there.
@@ -726,11 +737,16 @@ const mechanic: Mechanic<Fight & Json> = {
         if ((t.is === "calls" || t.is === "withdraws") && source?.src === "card" && (t.is === "calls" || source.attack) && es.enc.piles.resolving !== null && halves(es, s, e)) n = Math.ceil(n / 2);
         // What is set for next turn lands in the next.
         if (t.is === "tide" && isWave(es.enc.turn + (source === null ? 1 : 0))) n = Math.ceil(n / 2);
-        if (t.is === "wing" && source !== null && yourTurn(es) && beforeWing(es, s, e, t) === 0) n = 0;
+        if (t.is === "wing" && source !== null && inAir(es, s, e, t)) n = 0;
         if ((t.is === "heavy" && mine.n === 0) || (t.is === "last" && mine.n > 0)) n = 0;
         if (t.is === "hide" && mine.n === 0 && n < (t.cracks ?? Infinity)) n = Math.max(0, n - t.n);
       }
       return n;
+    },
+    /** Nothing hurts one in the air, Bleeding neither: it lost 7 to it under the words "nothing more hurts it" (2026-12-24). */
+    bleeds(es, s, uid, n) {
+      const e = enemyByUid(es, uid), t = e === null ? undefined : traitOf(es, e, "wing");
+      return e !== null && t !== undefined && inAir(es, s, e, t) ? 0 : n;
     },
     /**
      * What Bleeding leaves of it as it is about to move: at half it breaks here as it does under a hit, and makes no move.
@@ -823,6 +839,8 @@ const mechanic: Mechanic<Fight & Json> = {
         s.righted.push(foe.enemy);
         const up = comeIn(es, foe.enemy, t.n);
         if (up !== null && yourTurn(es)) up.justIn = false;
+        // It is the same king: a move it was to lose is lost all the same (2026-12-24).
+        if (up !== null && foe.intent?.hesitate === true) losesMove(up);
       }
       if (t.is === "twin") {
         if (es.enc.enemies.some((e) => traitOf(es, e, "twin") !== undefined)) s.down.push({ enemy: foe.enemy, hp: t.n });
@@ -992,6 +1010,7 @@ const mechanic: Mechanic<Fight & Json> = {
       s.left = es.enc.piles.hand.length;
       s.spark = countOf(es, "spark") > 0;
       s.over = dearestFirst(es);
+      s.aloft = es.enc.enemies.flatMap((e) => { const t = traitOf(es, e, "wing"); return t !== undefined && beforeWing(es, s, e, t) === 0 ? [e.uid] : []; });
       const digs = es.enc.enemies.find((e) => traitOf(es, e, "buries") !== undefined), buried = nextBuried(es, s);
       if (digs !== undefined && buried !== null) {
         takeCard(es, buried, digs.uid);
