@@ -8,6 +8,7 @@
 import type { LogEntry } from "../../../packages/core/src/index.ts";
 import { signs } from "./signs/key.ts";
 import { howFar, whatBeat } from "../../../packages/protocol/src/index.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { art, stage } from "./art.tsx";
@@ -78,7 +79,7 @@ const client: GameClient<Shape> = {
   cover: { scene: Upright },
   upgradesOf,
   // `signs`: for the key of our own wiki (wiki/index.ts), which no other part of the shell asks for.
-  wiki: { cardFace, meant: meantBy, ...{ signs } },
+  wiki: { cardFace, meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS), ...{ signs } },
   sort: { face: (c) => faceOf(c as never) },
   skin: skins,
   art,
