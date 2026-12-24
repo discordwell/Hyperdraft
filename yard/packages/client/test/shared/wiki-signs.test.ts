@@ -1,7 +1,7 @@
 // The questions the wiki answers about a sign on the screen or about the save (games/four-dollars/wiki/questions.ts), each
 // proved by what the client draws or keeps, and by what the engine then does; those about UNDO are wiki-undo.test.ts'. The
 // others are played by the game's own test (games/four-dollars/test/wiki-questions.test.ts), which reads the names given to
-// `proves` here: a question proved in neither place fails there. A drawing's words ("the lemon") hold for the drawing as it is: `drawn` keeps a piece of
+// `proves` here: a question proved in neither place fails there. A drawing's words ("the wilted plant") hold for the drawing as it is: `drawn` keeps a piece of
 // its path, so one drawn anew fails here until its question has been read again.
 
 import type { ReactElement } from "react";
@@ -76,8 +76,10 @@ function drawn(markup: string, name: SymbolName, piece: string): void {
   expect(SYMBOLS[name].svg, `${name} is still drawn as its question says`).toContain(piece);
   expect(markup, `${name} is on the screen`).toContain(piece);
 }
-const JOKER = "M5.6 14.6C5.6 10.2 5 7.6 3 7.8C3.8 3.2 9 2.2 12 7.2C15 2.2 20.2 3.2 21 7.8C19 7.6 18.4 10.2 18.4 14.6z";
-const LEMON = "M.6 14.2c1.2-.2 2-.9 2.6-2.2";
+/** The lens, the first of the four in it. */
+const FOUR = "M5.4 .8a4.7 4.7 0 1 0 0 9.4";
+/** The flower that hangs its head. */
+const WILTED = "M3.4 5.8c2.2.1 3.4 1.6 3.4 3.6";
 const SNOWFLAKE = "M12 1.6v20.8M9 3.4l3 3 3-3";
 
 // ---- a fight or a map on the page --------------------------------------------------------------------------------------------
@@ -115,7 +117,7 @@ const page = (store: Store, what: ReactElement): string => renderToStaticMarkup(
 
 describe("the questions the wiki answers about what is on the screen", () => {
   proves("wild-look", () => {
-    drawn(renderToStaticMarkup(createElement(Symbols, { symbols: ["wild"] })), "wild", JOKER);
+    drawn(renderToStaticMarkup(createElement(Symbols, { symbols: ["wild"] })), "wild", FOUR);
     // A Bathtub Gin's wild goes on the first step of every case that opens with one step for symbols, whichever it asks for.
     const gins = ["G1", "G2", "G3", "G4", "G5"];
     const asked = new Set<string>();
@@ -166,7 +168,7 @@ describe("the questions the wiki answers about what is on the screen", () => {
     const kinds = new Set(Object.values(noir.content.leads).map((l) => l.cold.cold));
     expect([...kinds].sort()).toEqual(["consequence", "sour", "vanish"]);
     expect(await cardOf(SORKIN, 7)).not.toContain("data-cold=");
-    drawn(await cardOf(SAL, 7), "sour", LEMON);
+    drawn(await cardOf(SAL, 7), "sour", WILTED);
     drawn(await cardOf(TAR, 7), "consequence", SNOWFLAKE);
   });
 
@@ -177,8 +179,8 @@ describe("the questions the wiki answers about what is on the screen", () => {
     expect(after(SORKIN).flags).toEqual(run({ at: "morning", day: 6 }, [open(MIDPOINT, 11)]).run.flags);
   });
 
-  proves("lemon", async () => {
-    drawn(await cardOf(SAL, 7), "sour", LEMON);
+  proves("sour-look", async () => {
+    drawn(await cardOf(SAL, 7), "sour", WILTED);
     const back = after(SAL).lead!;
     expect([back.soured, back.lastDay - 6 + 1]).toEqual([true, SOUR_DAYS]);
     // His money and his relic as before, and three cards to choose from where there were five.
@@ -186,7 +188,7 @@ describe("the questions the wiki answers about what is on the screen", () => {
     const [was, is] = [fresh, back].map((l) => l.pays.map((p) => ({ gold: p.goldRange, relic: p.relic, cards: p.takes.map((t) => t.slots.length) }))) as [unknown[], unknown[]];
     expect(was).toEqual([{ gold: { min: 28, max: 40 }, relic: true, cards: [5] }]);
     expect(is).toEqual([{ gold: { min: 28, max: 40 }, relic: true, cards: [3] }]);
-    // Regression: the lemon, the soured lead's sign and the lead's days said it pays no card.
+    // Regression: the sign of a lead that sours, the soured lead's sign and the lead's days said it pays no card.
     const offers = (l: LeadView): number => l.pays[0]!.takes[0]!.slots.length;
     for (const said of [daysOf(fresh, 5).after, SOURED, SYMBOLS.sour.line]) expect(said).toContain(`${offers(back)} cards, not ${offers(fresh)}`);
     // Whatever sours is an elite's, so this holds for every lemon there is.

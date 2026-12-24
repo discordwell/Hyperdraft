@@ -68,7 +68,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:inside_job": [{ id: "both-each-play", q: "If I play the same Jab twice with Inside Job, does its boot count twice?", a: "Yes. An upgraded Jab comes back to your hand, and with an upgraded Inside Job each play of it puts another boot on the case as your turn ends.", also: ["inside job and jab over and over", "does a card that comes back put its symbol on the case each time", "can one card with both count more than once"] }],
   "t:wild": [
-    { id: "wild-look", q: "What is the joker symbol on a card?", a: "A wild. It counts as any one of the five symbols.", also: ["what is the joker on my card", "what does the jester mean", "what is the face with the pointed cap"] },
+    { id: "wild-look", q: "What is the symbol made of four small ones on a card?", a: "A wild. It counts as any one of the five symbols.", also: ["what is the joker on my card", "what are the four little pictures on a card", "what does lens boot key and lips together mean"] },
     { id: "wild-extra", q: "Why did I get an extra wild?", a: `You get ${tune.hunch.wilds} when the cards you spend show ${tune.hunch.threshold} different symbols, and ${tune.hunch.allFive} for all five. You get ${floor.wilds} when you spend ${floor.minSpent} or more cards and none fits. Some relics give one too.`, also: ["where do free wilds come from", "why was a wild added to my case", "where did an extra wild come from"] },
     { id: "wild-hunch", q: "Does a wild count as a different symbol for Hunch?", a: "No. Only boot, lens, lips, key and book count.", also: ["can a wild card help hunch"] },
     { id: "wild-pair", q: "Does a wild pair with any card?", a: "Yes, with any card that shows a symbol. Junk shows none, so it never pairs.", also: ["what does a wild card pair with"] },
@@ -301,14 +301,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "proof-where", q: "Where do I use the proof I found?", a: `In Act 3. In the case it opens with, “${stepName("the_civic_improvement_ball", "serve_the_papers")}” starts with 1 circle filled for each piece you have, up to ${PROOF}. If Lt. Strand comes to your door, what you tell him counts it too.`, also: ["what does Evidence do", "how much proof can I use", "what is evidence good for"] },
   ],
   "t:goes-cold": [
-    { id: "cold-ignore", q: "What happens to a lead I don't follow?", a: "It goes cold after its last day and is gone. A lemon on its card means that it will come back harder, and a snowflake that a later case will change.", also: ["what happens if a lead is ignored", "is it bad to skip a lead", "what if I leave a lead alone"] },
+    { id: "cold-ignore", q: "What happens to a lead I don't follow?", a: "It goes cold after its last day and is gone. A wilted plant on its card means that it will come back harder, and a snowflake that a later case will change.", also: ["what happens if a lead is ignored", "is it bad to skip a lead", "what if I leave a lead alone"] },
     { id: "pushed-off", q: "A new lead pushed an old one off the map. Does it go cold?", a: "No. It is just gone. It doesn't come back harder, and no later case changes for it.", also: ["my lead disappeared before its last day", "what happens when the map is full", "fifth lead came and one is gone", "does the snowflake still count if the lead is pushed off"] },
   ],
   "t:vanishes": [
-    { id: "just-gone", q: "What if a lead has no lemon and no snowflake?", a: "After its last day the lead is gone for good. Nothing else happens.", also: ["what happens to a lead with no mark", "does a lead just disappear", "is anything lost when a lead vanishes"] },
+    { id: "just-gone", q: "What if a lead has no wilted plant and no snowflake?", a: "After its last day the lead is gone for good. Nothing else happens.", also: ["what happens to a lead with no mark", "does a lead just disappear", "is anything lost when a lead vanishes"] },
   ],
   "t:sours": [
-    { id: "lemon", q: "What does the lemon on a lead mean?", a: `After its last day the lead comes back harder, for ${SOUR_DAYS} more days. It still pays its money and its relic, but offers you 3 cards instead of 5.`, also: ["what is the lemon", "what is the yellow fruit on a lead"] },
+    { id: "sour-look", q: "What does the wilted plant on a lead mean?", a: `After its last day the lead comes back harder, for ${SOUR_DAYS} more days. It still pays its money and its relic, but offers you 3 cards instead of 5.`, also: ["what is the dying flower", "what is the flowerpot on a lead", "what is the yellow sign on a lead"] },
     { id: "sour-follow", q: "Can I still follow a lead that has gone sour?", a: `Yes, for ${SOUR_DAYS} days. Its biggest step asks for 1 more symbol and its waves come a turn sooner.`, also: ["what does soured mean", "is a sour lead worth it"] },
   ],
   "t:consequence": [

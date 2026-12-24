@@ -158,7 +158,7 @@ export const HUB_CSS = `
 .pin.pin[data-arrived="true"] { animation: pin-pulse 0.9s ease-out 1; }
 @keyframes pin-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--spot) 90%, transparent); } 100% { box-shadow: 0 0 0 22px color-mix(in srgb, var(--spot) 0%, transparent); } }
 .pin .pencil-ring { position: absolute; inset: -11px; pointer-events: none; }
-.pin .lemon { position: absolute; right: -10px; top: -10px; }
+.pin .sours { position: absolute; right: -10px; top: -10px; }
 .pin-tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); display: flex; flex-direction: column; align-items: center; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 1px 4px; white-space: nowrap; }
 .pin-marks { display: flex; gap: 2px; align-items: center; }
 /* The kind of lead, under its tag's symbols: the tag is as wide as the longer of the two. */

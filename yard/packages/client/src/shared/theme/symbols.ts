@@ -332,8 +332,8 @@ export const SYMBOLS = {
   },
   justIn: {
     family: "board",
-    // Rule 54 (BRIEF 5.8: those who come in "should not attack right away"): he stands in the open door, in the room and not in the fight yet.
-    svg: `<path fill-rule="evenodd" d="M9 1h13.6v22h-3.8v-6.6c0-2.9-1.5-4.4-4.4-4.4S10 13.5 10 16.4V23H9ZM14.4 4.8a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/><path d="M7.2 3 1.2.8v22.4L7.2 21.4Z"/>`,
+    // Rule 54 (BRIEF 5.8: those who come in "should not attack right away"): he sits this turn out. Coming in is `arrive`; a man in a door was read as leaving.
+    svg: `<circle cx="9.4" cy="4.2" r="3.4"/><path d="M9.2 10.8v4.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="5.2"/><path d="M10 16.4h6.8v5.2h3" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"/><path d="M10 11.2l5.4 2.2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"/><path d="M3.4 9v13.4M3.4 18.8h8.4M11.8 19.6v2.8" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/>`,
     name: "Just in",
     title: "Just in",
     line: "It came in during your turn, so it sits this turn out: it doesn't act or bleed. Next turn it does this.",
@@ -616,8 +616,8 @@ export const SYMBOLS = {
   },
   sour: {
     family: "run",
-    // A lemon, on its twig: the lead goes sour.
-    svg: `<g transform="rotate(-22 11 14)"><path d="M.6 14.2c1.2-.2 2-.9 2.6-2.2C4.8 8.6 7.8 6.6 11.4 6.6s6.6 2 8.2 5.4c.6 1.3 1.4 2 2.6 2.2-1.2.2-2 .9-2.6 2.2-1.6 3.4-4.6 5.4-8.2 5.4s-6.6-2-8.2-5.4c-.6-1.3-1.4-2-2.6-2.2Z"/><path d="M6.6 13.6c.8-2 2.4-3.2 4.6-3.4" ${CUT(1.6)}/></g><path d="M12.6 5.2C12.8 2 15.6.2 20 1c-.4 3.9-3.2 5.7-7.4 4.2Z"/>`,
+    // A plant nobody looked after: left too long, the lead is worse. (A lemon was read as something it pays.)
+    svg: `<path d="M6 15.6h12v2.6h-1.2L15.6 23.6H8.4L7.2 18.2H6Z"/><path d="M12 15.4V8.6C12 4.6 10 2.8 7.4 2.8 5 2.8 3.6 4.2 3.4 6.2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/><path d="M3.4 5.8c2.2.1 3.4 1.6 3.4 3.6l.2 4.4-2.1-1.7-1.5 2.4-1.5-2.4L-.2 13.8 0 9.4C0 7.4 1.2 5.9 3.4 5.8Z"/><path d="M12.2 11.4c.8-3.6 3.2-5.2 6-4.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3"/><path d="M17.6 5.8c2.6.6 4.6 3.4 4.4 7.4-2.4-.8-4.8-3-5.2-6.2Z"/>`,
     name: "Goes sour",
     title: "Goes sour",
     line: "After its last day it gets harder, and you choose from 3 cards, not 5. It stays {days} more days.",

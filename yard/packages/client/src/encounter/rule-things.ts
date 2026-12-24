@@ -19,11 +19,11 @@ export const RULE_THINGS: Readonly<Record<string, string>> = {
   cup: `<path d="M3.4 9h13.2v6.4a5 5 0 0 1-5 5H8.4a5 5 0 0 1-5-5Z"/><path d="M17 10.6h1.4a2.8 2.8 0 0 1 0 5.6H17" ${LINE} stroke-width="2.2"/><path d="M7.2 6.4c-1-1.5 1-2.3 0-4M12.4 6.4c-1-1.5 1-2.3 0-4" ${LINE} stroke-width="1.7"/>`,
   note: `<path d="M9 3.4 20 1.6v3.8L11.4 6.8V18a3.9 3.4 0 1 1-2.4-3.2Z"/><path d="M17.6 5h2.4v10.6a3.9 3.4 0 1 1-2.4-3.2Z"/>`,
   coffin: `<path d="M9 1.8h6l4.4 6.2L16 22.2H8L4.6 8Z"/><path d="M12 6v8.4M9.4 8.8h5.2" ${CUT(1.7)}/>`,
-  // Frost on a shield: in the ice house Block keeps.
-  ice: `<path d="M12 1.8 20.6 5v6.2c0 5.1-3.6 9.1-8.6 11-5-1.9-8.6-5.9-8.6-11V5Z"/><path d="M12 6v11.6M7 8.9l10 5.8M17 8.9 7 14.7" ${CUT(1.7)}/>`,
+  // Block that goes on into the next turn: the shield with the mark of `next` (symbols.ts) cut in it. (Frost on a shield was a policeman's badge.)
+  ice: `<path d="M12 1.4 21 4.7v6.5c0 5.3-3.8 9.5-9 11.5-5.2-2-9-6.2-9-11.5V4.7Z"/><path d="M7 8.4 10.4 11.8 7 15.2M12.8 8.4 16.2 11.8 12.8 15.2" ${CUT(2.2)}/>`,
   taken: TRAIT_GLYPH["on_the_lid"]!,
-  horseshoe: `<path d="M6 2.2h3.6L8.8 11.4a3.3 3.3 0 0 0 6.4 0l-.8-9.2H18l1.8 9.6a7.9 7.9 0 1 1-15.6 0Z"/><path d="M6.7 8.4h.1M17.2 8.4h.1M7.4 14.4h.1M16.5 14.4h.1M12 17.2h.1" ${CUT(1.9)}/>`,
-  stairs: `<path d="M2.2 21.6v-5h5v-5h5v-5h5v-4h4.6v19Z"/>`,
+  // One of the tin horses, running. (A horseshoe is luck, and this race is none.)
+  horse: `<path d="M4.8 9.6C6.6 8.2 9 8.2 11 8.7c1.6.3 2.8.1 3.7-.9L17.2 3.9 17.3 1.9 18.7 3.1C20.6 3.7 22 5.4 23.4 7.9L22 9.5 18.9 8.5 17.2 12.3C16.3 14.4 14.9 15.3 12.9 15.2L8.6 14.9C5.9 14.9 4.3 12.8 4.8 9.6Z"/><path d="M5.6 9.8C3.6 8.6 1.8 9.4 .8 12.2" ${LINE} stroke-width="2.2"/><path d="M15.2 13 20.6 15.8 22 19M14 14 18.4 18.2 17.8 21.6" ${LINE} stroke-width="2.1"/><path d="M7.2 13 3.6 16.6 1 21M8.8 14 6.6 18.6 7.4 22.2" ${LINE} stroke-width="2.1"/>`,
   paper: `<path d="M4.4 2.2h15.2v19.6H4.4Z"/><path d="M7.4 6.4h9.2M7.4 9.8h9.2" ${CUT(1.6)}/><path d="M7.4 17c1.4-3 2.4-3 2.6-.8.2 1.6 1.2 1.6 2.2.2.8-1.2 1.4-1 1.8 0 .4.8 1.4.6 2.6-.4" ${CUT(1.5)}/>`,
   shovel: `<path d="M13.8 10.2 19.4 4.6" ${LINE} stroke-width="2.6"/><path d="M17 2.6 21.4 7" ${LINE} stroke-width="2.8"/><path d="M10.4 9 15 13.6l-3.2 5.2C9.8 21.6 5.6 22 2 22c0-3.6.4-7.8 3.2-9.8Z"/>`,
   lift: `<path fill-rule="evenodd" d="M4 5.4h16v16.4H4Zm2.2 2.2v12h11.6v-12Z"/><path d="M8 8.2v11M12 8.2v11M16 8.2v11" ${LINE} stroke-width="1.6"/><path d="M12 .8v4" ${LINE} stroke-width="2.4"/>`,
@@ -45,8 +45,8 @@ export const RULE_THINGS: Readonly<Record<string, string>> = {
   pole: `<path d="M8 4.8h8v14.4H8Z"/><path d="M6.6 2.2h10.8v2.2H6.6ZM6.6 19.6h10.8v2.2H6.6Z"/><path d="m8 10.2 8-4M8 14.6l8-4M8 18.8l8-4" ${CUT(1.7)}/>`,
   // The auctioneer's hammer over its block.
   gavel: `<g transform="rotate(-45 9.2 8.4)"><path d="M3.6 4.8h11.2V12H3.6Z"/><path d="M1 3.2h3.4v10.4H1ZM14 3.2h3.4v10.4H14Z"/><path d="M5 3.6v9.6M13.4 3.6v9.6" ${CUT(1.2)}/></g><path d="M12.6 11.8 21.4 20.6" ${LINE} stroke-width="3.4"/><path d="M1.4 19.6h11v3.2h-11Z"/>`,
-  // The marked man's, his chalk on it.
-  marked_hat: `<path d="M5.4 14.6 7 4.6C7.3 3 8.5 2.2 10 2.7L12 3.4 14 2.7C15.5 2.2 16.7 3 17 4.6L18.6 14.6Z"/><path d="M.8 16C4 17 8 17.4 12 17.4S20 17 23.2 16C22.4 19.4 18 21.4 12 21.4S1.6 19.4.8 16Z"/><path d="M9.2 6.4 14.8 12M14.8 6.4 9.2 12" ${CUT(2)}/>`,
+  // The hat they all swing at. (A hat by itself was read as a disguise.)
+  marked_hat: `<g transform="translate(2.64 2.9) scale(.78 .84)"><path d="M6 13.4 7.2 5.2C7.5 3.4 8.8 2.6 10.2 3.2L12 4 13.8 3.2C15.2 2.6 16.5 3.4 16.8 5.2L18 13.4Z"/><path d="M0 13c3 1.4 7.4 1.9 12 1.9S21 14.4 24 13c-1 4-6 6-12 6S1 17 0 13Z"/></g><path d="M1.4 6.8V1.4h5.4M17.2 1.4h5.4v5.4M22.6 17.2v5.4h-5.4M6.8 22.6H1.4v-5.4" ${LINE} stroke-width="2.6"/>`,
   // A whole one, full: worth money. The blow with a bottle is the page's own symbol.
   bottle: `<path d="M9.6 1.8h4.8v4.6c2.7 1.3 3.7 3.1 3.7 5.7v10H5.9v-10c0-2.6 1-4.4 3.7-5.7Z"/><path d="M8.2 13.2h7.6v4.4H8.2Z" ${CUT(1.4)}/>`,
   gate: `<path d="M2.6 3h3.2v18.8H2.6ZM18.2 3h3.2v18.8h-3.2Z"/><path d="M5.8 7.2h12.4v2.4H5.8ZM5.8 16h12.4v2.4H5.8Z"/><path d="M6.2 16 17.8 9.4" ${LINE} stroke-width="2"/>`,

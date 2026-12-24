@@ -196,9 +196,9 @@ const POURED =
  * a heart in a ring for one to keep alive.
  */
 export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
-  // Up again on one knee.
+  // Flat on the floor, and up again. (On one knee he was read as giving up.)
   gets_up:
-    '<circle cx="9" cy="4.2" r="3.1"/><path d="M9.2 10.2 11 14" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.2"/><path d="M11.4 14.6 17.6 13.2 18.2 20" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/><path d="M10.8 15 8.8 20.2H3.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/><path d="M10 9.2l3.6 2.2 3.8-1.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3"/><path d="M1.6 22.8h20.8" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>',
+    '<circle cx="4.4" cy="17.4" r="2.9"/><path d="M10.4 18.6H21" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.4"/><path d="M1.8 22.9h20.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/><path d="M14 .8l6 6.6h-3.6v6.4h-4.8V7.4H8Z"/>',
   // He swims: the water that floods the room is nothing to him.
   amphibious:
     '<circle cx="18" cy="10.4" r="3.2"/><path d="M14.4 13.2 9.6 6.4 4 8.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"/><path d="M1.6 13.8q2.6-2.2 5.2 0t5.2 0M1.6 18q2.6-2.2 5.2 0t5.2 0 5.2 0 5.2 0M1.6 22.2q2.6-2.2 5.2 0t5.2 0 5.2 0 5.2 0" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>',
@@ -222,8 +222,9 @@ export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // A ribbon looped and crossed, as worn for a cause (a bow is the waiter's, and in her fight somebody pours).
   the_temperance_league:
     '<path d="M17.4 21.2 8.4 9.6C6.6 7 8.2 3 12 3" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/><path d="M6.6 21.2 15.6 9.6" stroke="var(--cut)" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.6 21.2 15.6 9.6C17.4 7 15.8 3 12 3" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>',
-  // One man, and those behind him.
-  at_the_front: '<g opacity="0.5"><circle cx="18.4" cy="7.4" r="2.6"/><path d="M14.6 21.6 V14.4 C14.6 12 16 10.8 18.4 10.8 C20.8 10.8 22.4 12 22.4 14.4 V21.6 Z"/></g><circle cx="8" cy="5.4" r="3.8"/><path d="M1.8 21.8 V14.8 C1.8 11.6 4 10 8 10 C12 10 13.4 11.6 13.4 14.8 V21.8 Z"/>',
+  // One man, and those in line behind him.
+  at_the_front:
+    '<g transform="translate(.4 0)"><g opacity="0.55"><g><circle cx="18.8" cy="3.8" r="2.5"/><path d="M14.05 12.3v-2c0-2.38 1.5-3.25 4.75-3.25s4.75 0.88 4.75 3.25v2Z"/></g><g stroke="var(--cut)" stroke-width="1.4"><circle cx="13.2" cy="7" r="3.1"/><path d="M7.31 17.54v-2.48c0-2.94 1.86-4.03 5.89-4.03s5.89 1.08 5.89 4.03v2.48Z"/></g></g><g stroke="var(--cut)" stroke-width="1.5"><circle cx="7.4" cy="10.6" r="4"/><path d="M-0.2 24.2v-3.2c0-3.8 2.4-5.2 7.6-5.2s7.6 1.4 7.6 5.2v3.2Z"/></g></g>',
   // A steering wheel.
   at_the_wheel: '<path fill-rule="evenodd" d="M12 1.6a10.4 10.4 0 1 0 0 20.8 10.4 10.4 0 0 0 0-20.8Zm0 2.8a7.6 7.6 0 0 1 7.3 5.5L14.4 11a2.6 2.6 0 0 0-4.8 0L4.7 9.9A7.6 7.6 0 0 1 12 4.4ZM4.4 12.6l5 1.1c.3.7.8 1.2 1.4 1.5v4.3a7.6 7.6 0 0 1-6.4-6.9Zm8.8 6.9v-4.3c.6-.3 1.1-.8 1.4-1.5l5-1.1a7.6 7.6 0 0 1-6.4 6.9Z"/>',
   // A card held out in a hand.
@@ -286,17 +287,17 @@ export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // A crate, its boards and its brace.
   on_the_crate:
     '<path fill-rule="evenodd" d="M2.4 4 H21.6 V21.4 H2.4 Z M5 6.6 V8.9 H19 V6.6 Z M5 11.2 V14 L10.4 11.2 Z M13.6 11.2 L5 16 V18.8 H7.2 L19 12.2 V11.2 Z M19 15 L12.4 18.8 H19 Z"/>',
-  // Two fists that meet: put enough on him and the two gangs go for each other.
+  // Two men at each other: put enough on him and the two gangs go for each other.
   wont_go_first:
-    '<path d="M.4 9.8h3c.4-1.2 1.2-1.8 2.4-1.8h2.2c1.7 0 2.7 1 2.7 2.7v5.4c0 1.8-1 2.9-2.9 2.9H3.6L.4 17.8Z"/><path d="M23.6 9.8h-3c-.4-1.2-1.2-1.8-2.4-1.8h-2.2c-1.7 0-2.7 1-2.7 2.7v5.4c0 1.8 1 2.9 2.9 2.9h4.2l3.2-1.2Z"/><path d="M6.2 11.8h4.4M6.2 15.2h4.4M17.8 11.8h-4.4M17.8 15.2h-4.4" stroke="var(--cut)" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 5V1.2M7.4 5.2 5.2 2.2M16.6 5.2l2.2-3" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/>',
+    '<circle cx="4.8" cy="5" r="3.1"/><path d="M5.6 11 4.2 16" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.6"/><path d="M7 10.4 13.4 7" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/><path d="M4.4 16.6 7.4 22M3.8 16.6 1.7 22" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/><circle cx="17.2" cy="5" r="3.1"/><path d="M19 10.8 20.2 16" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.6"/><path d="M17.6 11.4 11.2 13.8" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/><path d="M20 16.6 17 22M20.4 16.6l2 5.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>',
   // Something said, and not twice.
   says_it_was_you: '<path fill-rule="evenodd" d="M2.4 2.6 H21.6 V15.8 H12.6 L7 21.8 V15.8 H2.4 Z M10.8 5 V10 H13.2 V5 Z M10.8 11.4 V13.6 H13.2 V11.4 Z"/>',
   // A head against a door.
   hard_head:
     '<path d="M15.4 1.6h7v21.2h-7Z"/><circle cx="8.6" cy="13.2" r="5.4"/><path d="M12.4 6 11 2M8 5.6 5.2 2.2M3.8 8 1.2 5.8" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/><path d="M1.2 22.8c.6-2 2-3 4-3.2l6.6.2c1.2.6 2 1.6 2.2 3Z"/><circle cx="19.9" cy="12.4" r="1.2" fill="var(--cut)"/>',
-  // A crate coming down on a man's head.
+  // The load that hangs over a man's head, with air under it: it has not fallen yet.
   under_the_hook:
-    '<g transform="rotate(-10 12 8.4)"><path d="M4 4.2h16v8.6H4Z"/><path d="M6.8 6.6 17.2 10.4M17.2 6.6 6.8 10.4" stroke="var(--cut)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M6.6 1.4v1.4M12 .8v1.2M17.4.8v.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><circle cx="12" cy="17.4" r="3.3"/><path d="M3.6 23.9c.4-2.3 2.4-3.1 4.6-3.1h7.6c2.2 0 4.2.8 4.6 3.1Z"/>',
+    '<path fill-rule="evenodd" d="M12 .6a2.8 2.8 0 0 1 2.7 3.6h2.5l2 8H4.8l2-8h2.5A2.8 2.8 0 0 1 12 .6Zm0 1.7a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Z"/><circle cx="12" cy="16.6" r="2.7"/><path d="M4.8 24c0-3 2-4 4.4-4h5.6c2.4 0 4.4 1 4.4 4Z"/>',
   // A man in the door of a house.
   nells_man:
     '<path fill-rule="evenodd" d="M12 .8 23 9.6h-2.4V23H3.4V9.6H1ZM7 10.4V23h10V10.4Z"/><circle cx="12" cy="13.6" r="2.2"/><path d="M8.8 23v-2.4c0-2.5 1.2-3.9 3.2-3.9s3.2 1.4 3.2 3.9V23Z"/>',
@@ -314,9 +315,6 @@ export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // A shield, and somebody's heart behind it.
   beside_you:
     '<path fill-rule="evenodd" d="M12 1.6 L20.6 4.6 V11.6 C20.6 16.8 17.2 20.6 12 22.4 C6.8 20.6 3.4 16.8 3.4 11.6 V4.6 Z M12 17 C15 14.7 16.8 12.9 16.8 10.7 C16.8 9 15.6 7.9 14.2 7.9 C13.3 7.9 12.5 8.4 12 9.2 C11.5 8.4 10.7 7.9 9.8 7.9 C8.4 7.9 7.2 9 7.2 10.7 C7.2 12.9 9 14.7 12 17 Z"/>',
-  // Bars across a window.
-  behind_the_bars:
-    '<path fill-rule="evenodd" d="M2.6 2.6 H21.4 V21.4 H2.6 Z M5 5 V19 H7.2 V5 Z M9.6 5 V19 H11 V5 Z M13 5 V19 H14.4 V5 Z M16.8 5 V19 H19 V5 Z"/>',
   // A hand with a banknote in it.
   your_client:
     '<path d="M1.6 3.4h16.8v9.6H1.6Z"/><circle cx="10" cy="8.2" r="2.5" stroke="var(--cut)" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.4 8.2h.1M15.6 8.2h.1" stroke="var(--cut)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 12.6v9.6H11.6c-1.8 0-2.9-.9-3.7-2.3L5.6 16.2c-.7-1.3.9-2.5 2-1.5l2.2 1.9h1.2V11.2a1.5 1.5 0 0 1 3 0v1.4Z" stroke="var(--cut)" stroke-width="1.3"/>',
