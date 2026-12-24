@@ -35,14 +35,14 @@ export function Board(props: { readonly form: Form }) {
   );
 }
 
-/** Where things stand on the tail, in the px it was drawn in: its word, the price, what is most of that, and the tape. */
+/** Where things stand on the tail, in the px it was drawn in: its word, the price, what is most of that, and the tape; `two`: the price and its parts where those take two rows and would lie on the ply. */
 const ON = {
-  desk: { w: 236, h: 262, right: -4, top: 674, word: { x: 48, w: 156, y: 40, f: 45 }, price: { x: 48, w: 156, y: 95, h: 82, f: 54 }, parts: { x: 50, w: 144, y: 184, h: 34, gap: 10 }, tape: { x: 6, right: 14, y: 96, h: 30 }, why: { y: 144, h: 42 } },
-  phone: { w: 124, h: 138, right: -2, top: 253, word: { x: 24, w: 84, y: 20, f: 27 }, price: { x: 20, w: 88, y: 49, h: 46, f: 31 }, parts: { x: 27, w: 82, y: 99, h: 20, gap: 4 }, tape: { x: 4, right: 8, y: 51, h: 17 }, why: { y: 74, h: 26 } },
+  desk: { w: 236, h: 262, right: -4, top: 674, word: { x: 48, w: 156, y: 40, f: 45 }, price: { x: 48, w: 156, y: 95, h: 82, f: 54 }, parts: { x: 50, w: 144, y: 184, h: 34, gap: 10 }, tape: { x: 6, right: 14, y: 96, h: 30 }, why: { y: 144, h: 42 }, two: null },
+  phone: { w: 124, h: 138, right: -2, top: 253, word: { x: 24, w: 84, y: 20, f: 27 }, price: { x: 20, w: 88, y: 49, h: 46, f: 31 }, parts: { x: 27, w: 82, y: 99, h: 20, gap: 4 }, tape: { x: 4, right: 8, y: 51, h: 17 }, why: { y: 74, h: 26 }, two: { price: { x: 20, w: 88, y: 46, h: 38, f: 26 }, parts: 88 } },
 } as const;
 
 /** One row of parts as large as they are drawn, smaller where they need that, and in two rows before they are too small to read. */
-export function partsIn(parts: readonly SeenPart[], z: { readonly w: number; readonly h: number; readonly gap: number }, comes: Comes | null = null): { readonly rows: readonly (readonly SeenPart[])[]; readonly h: number } {
+function partsIn(parts: readonly SeenPart[], z: { readonly w: number; readonly h: number; readonly gap: number }, comes: Comes | null = null): { readonly rows: readonly (readonly SeenPart[])[]; readonly h: number } {
   const wide = (row: readonly SeenPart[]): number => row.reduce((n, p) => n + partWide(p, z.h, isAll(p, comes)), z.gap * (row.length - 1));
   const one = Math.min(1, z.w / Math.max(1, wide(parts)));
   if (one >= PARTS_LEAST || parts.length < 3) return { rows: [parts], h: z.h * one };
@@ -56,18 +56,19 @@ const centred = (at: { readonly x: number; readonly w: number; readonly y: numbe
 /** The tail with a word on it and what that costs her. `cannot`: it takes no press now; `why`: the tape over it says so, and what for. */
 function TailFace(props: { readonly form: Form; readonly word: string; readonly cannot: boolean; readonly comes?: Comes | null; readonly would?: boolean; readonly parts?: readonly SeenPart[]; readonly thing?: string | null; readonly why?: ReactNode; readonly children?: ReactNode }) {
   const z = ON[props.form], { word, cannot, comes = null, parts = [] } = props, laid = partsIn(parts, z.parts, comes);
+  const two = laid.rows.length > 1 ? z.two : null, price = two?.price ?? z.price, partsAt = { ...z.parts, y: two?.parts ?? z.parts.y };
   return (
     <>
       <span style={{ ...centred(z.word), fontSize: u(Math.min(z.word.f, z.word.w / (word.length * 0.46))), lineHeight: 1, letterSpacing: "0.02em", textTransform: "uppercase", whiteSpace: "nowrap", textShadow: `0 0 ${u(7)} rgba(241,235,216,.35)`, opacity: cannot ? 0.35 : undefined }}>{word}</span>
       {props.why !== undefined && <span aria-hidden="true" data-tape="" style={{ position: "absolute", left: u(z.tape.x), right: u(z.tape.right), top: u(z.tape.y), height: u(z.tape.h), rotate: "-5deg", background: `repeating-linear-gradient(90deg, #8f1626 0 ${u(26)}, #e9dfc6 ${u(26)} ${u(52)})`, boxShadow: `0 ${u(3)} ${u(4)} #000` }} />}
       {props.why}
       {!cannot && comes !== null && (
-        <span style={{ ...centred(z.price), height: u(z.price.h) }}>
-          <Price comes={comes} h={z.price.h} f={z.price.f} star={2} would={props.would === true} />
+        <span style={{ ...centred(price), height: u(price.h) }}>
+          <Price comes={comes} h={price.h} f={price.f} star={2} would={props.would === true} />
         </span>
       )}
       {!cannot && parts.length > 0 && (
-        <span data-ride-parts="" style={{ ...centred(z.parts), flexDirection: "column", minHeight: u(z.parts.h), gap: u(1) }}>
+        <span data-ride-parts="" style={{ ...centred(partsAt), flexDirection: "column", minHeight: u(z.parts.h), gap: u(1) }}>
           {laid.rows.map((row, r) => (
             <span key={r} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: u((z.parts.gap * laid.h) / z.parts.h) }}>
               {row.map((p, i) => <PartSign key={p.key} part={p} h={laid.h} thing={props.thing ?? null} star={(r * 3 + i) * 3 + 2} all={isAll(p, comes)} />)}
@@ -88,7 +89,7 @@ const useLook = (form: Form): CSSProperties => {
 /** Whether somebody loses by a ride what the god trick of the line's lead takes: spin's, the 720, is a landing's. */
 const RIDE_TRICK = (k: Kind): string | null => (k === "spin" ? null : GOD_TRICK_NAME[GOD_TRICK_OF[k]]);
 
-export type RideOnProps = {
+type RideOnProps = {
   readonly form: Form;
   readonly turn: LineTurn | null;
   /** Those who stand against her, by the name each has here. */

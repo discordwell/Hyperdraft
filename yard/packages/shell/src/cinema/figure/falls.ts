@@ -64,7 +64,7 @@ const LIES = GOES_DOWN.fall;
 /** And one as heavy as a tree: what comes next has begun by then. */
 const TREE = 580;
 /** One who goes down in what he stood in: the last of it is on the floor. */
-const WRECK = 500;
+const WRECK = 700;
 /** One who settles in a heap: his head is down last, as what comes next has begun. */
 const HEAP = 480;
 
@@ -137,7 +137,7 @@ export const FALLS = {
   },
   /** The same for one who stands in a frame (joints.ts `bearsIn`): it is out of his hand as his knees go, opens at its corners and comes down round him, its top rail last. */
   wreck: {
-    knocks: [{ at: 150, hard: 0.9 }, { at: LIES, hard: 1.2 }, { at: WRECK, hard: 0.8 }],
+    knocks: [{ at: 150, hard: 0.9 }, { at: LIES, hard: 1.2 }],
     apart: WRECK,
     ends: { hips: { ahead: 0, down: 0.36, faces: 56 }, trunk: { bent: 74, turned: 0 }, head: { faces: 44, down: 26 }, front: { ahead: -0.04, up: 0, heel: 64 }, back: { ahead: -0.24, up: 0, heel: 64 }, hand: { at: -40, out: 0.8, aside: 0.04, up: 0 }, holds: 0, other: { at: -58, out: 0.8, aside: 0.06, up: 0 } },
     at(ms, own) {

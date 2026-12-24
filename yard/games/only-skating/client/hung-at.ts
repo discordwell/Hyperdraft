@@ -20,3 +20,5 @@ export const STANDS_TALL = 0.15;
 export const FLOOR = 0.746;
 /** A piece's fall, ms at Normal: from the jerk on its chain until it stands in the pool, and when in it it is on her, as his blow is. */
 export const FALL = { ms: 1500, strikes: 790 } as const;
+/** All of it hauled back up as he gets up, ms at Normal. */
+export const HAULS_MS = 1100;

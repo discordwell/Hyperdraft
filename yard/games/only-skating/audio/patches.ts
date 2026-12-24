@@ -422,6 +422,24 @@ export const PATCHES = {
     push(s, 0.3, 120, 58, 0.12, 0.8);
     struck(s, { at: 0.385, f: s.vary(360, 0.05), peak: 0.26, ring: 0.08, dull: 0.95 });
   }),
+  // One in a picture frame is struck: the wood of it knocks, and the pane rings in its groove.
+  "foe.frame": fx(460, -11, (s0) => {
+    const s = room(s0, { long: 0.35, wet: 0.14, bright: 3800 });
+    ply(s, 0, s.vary(312, 0.04), 0.7);
+    s.modal(0.004, [2140, 3390, 4870, 6420].map((f, i) => ({ f: s.vary(f, 0.02), decay: 0.24 * 0.8 ** i, amp: 0.3 * 0.7 ** i })));
+    ply(s, s.vary(0.075, 0.1), s.vary(420, 0.05), 0.22);
+    s.modal(s.vary(0.08, 0.1), [2310, 3620].map((f, i) => ({ f: s.vary(f, 0.02), decay: 0.12, amp: 0.1 * 0.7 ** i })));
+  }),
+  // And comes apart round him: two bars on the stones, its pane, and the top one over the rest (the shell's cinema/figure/falls.ts `WRECK`).
+  "foe.wreck": fx(1050, -8, (s0) => {
+    const s = room(s0, { long: 0.6, wet: 0.2, bright: 3200 });
+    for (const [t, f, k] of [[0.29, 296, 0.7], [0.305, 248, 0.6], [0.346, 205, 1], [0.425, 262, 0.35], [0.49, 230, 0.2]] as const) {
+      ply(s, t, s.vary(f, 0.04), k);
+      push(s, t, 150, 70, 0.07, 0.5 * k);
+    }
+    chips(s, 0.33, 0.12, 9, [-22, -13], [2600, 7200]);
+    for (const [t, f, k] of [[0.345, 2480, 0.3], [0.362, 3160, 0.24], [0.4, 4020, 0.2], [0.455, 2890, 0.14], [0.53, 4640, 0.12], [0.62, 3540, 0.08], [0.71, 5230, 0.05]] as const) s.modal(s.vary(t, 0.02), [{ f: s.vary(f, 0.04), decay: 0.13, amp: k }, { f: s.vary(f * 1.58, 0.04), decay: 0.08, amp: 0.6 * k }]);
+  }, 2),
   // Many small hard feet, one run of them for a rush.
   "foe.step.many": fx(150, -15, (s) => {
     for (const [t, k] of [[0, 1], [0.021, 0.7], [0.038, 0.85], [0.061, 0.6], [0.079, 0.75], [0.104, 0.45]] as const) knock(s, s.vary(t, 0.12), s.vary(1500, 0.16), 0.7 * k, 0.006);

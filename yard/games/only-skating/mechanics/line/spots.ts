@@ -16,6 +16,7 @@ import { debtOf, featsInput } from "../state.ts";
 import { settle } from "../feats.ts";
 import { arrives } from "./arrives.ts";
 import { barLanded, withFirst } from "./bar.ts";
+import { evenShare } from "./data.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import type { CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
@@ -387,8 +388,10 @@ export const spotShows = (es: EncSim, s: LineState, uid: EnemyUid, picked: Actio
   return at?.row.shows?.(at, uid as number, picked) ?? picked;
 };
 export const spotAttack = (es: EncSim, s: LineState, uid: EnemyUid, as: FoeAttack): SizedAttack | null => {
-  const at = openAt(es, s);
-  return at?.row.attack?.(at, uid as number, as) ?? null;
+  const at = openAt(es, s), e = enemyByUid(es, uid);
+  const share = e === null || e.intent === null ? 1 : evenShare(es.game, es.enc.caseId, e.enemy, e.intent.action);
+  const his = share === 1 ? as : { ...as, amount: Math.round(as.amount * share) };
+  return at?.row.attack?.(at, uid as number, his) ?? (share === 1 ? null : his);
 };
 
 /** The men she sent home (Pressed Men) who have been at the act's boss, as his fight opens. */
