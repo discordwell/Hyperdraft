@@ -192,6 +192,7 @@ function happened(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readon
     case "missed": return [own("missed", HERO, 0)];
     case "ate": return [own("ate", HERO, still ? 0 : 300)];
     case "bodyOff": return foe === null ? [] : [own("body", foe, 0), ...turns(uid, at, 0)];
+    case "dropsAll": return foe === null || e.n === 0 ? [] : [own("body", foe, 0), ...turns(uid, at, 0)];
     case "body": return turns(uid, at, 160);
     // It is seen as it happens, and not when all of the turn is told: what the rule leaves it as.
     case "topples": return poses(uid, at, OVER.ms);

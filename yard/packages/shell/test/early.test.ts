@@ -10,7 +10,7 @@ import { clientForEarly, dressFor, pageOf, pagesShown, quietMarkup, scriptOf, ti
 import { shellGameIds } from "../node/load.ts";
 import { stillSize } from "../node/pictures.ts";
 import type { Asked, EarlyTitles, Kept, Row } from "../src/app/early.ts";
-import { FILES_MS, PICTURES_MS, askedNow, comingPictures, earlyMarkup, earlyUpright, keptNow, leftBuild, leftStills, markupAt, rounded, rowsOf, standEarly, startScript, takes } from "../src/app/early.ts";
+import { BESIDES, FILES_MS, PICTURES_MS, askedNow, comingPictures, earlyMarkup, earlyUpright, keptNow, leftBuild, leftStills, markupAt, rounded, rowsOf, standEarly, startScript, takes } from "../src/app/early.ts";
 import { Store } from "../src/app/store.ts";
 import * as drawing from "../src/app/early-draw.tsx";
 import { startsHere } from "../src/app/starts.ts";
@@ -384,21 +384,24 @@ describe("its pictures themselves", () => {
 describe("the app's script", () => {
   afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
 
-  /** A page with a title or without, seen or not; what it has asked for and started so far, its first picture on the screen, the title's own pictures here, its files here, and a press. `slow`: it came as the owner's line brings it. */
-  function page(o: { title: boolean; hidden?: boolean; knows?: boolean; reading?: boolean; pictures?: boolean; names?: boolean; slow?: boolean; letters?: boolean }) {
+  /** A page with a title or without, seen or not; what it has asked for and started so far, its first picture on the screen, the title's own pictures here, its files here, and a press. `slow`: it came as the owner's line brings it. `table`: a run's first page needs a file besides. */
+  function page(o: { title: boolean; hidden?: boolean; knows?: boolean; reading?: boolean; pictures?: boolean; names?: boolean; slow?: boolean; letters?: boolean; table?: boolean }) {
     vi.useFakeTimers();
     vi.spyOn(performance, "getEntriesByType").mockReturnValue(o.slow === true ? [SLOW] : []);
     const started: string[] = [];
     let painted = (_name: string) => {};
-    const link = { href: "a.js", crossOrigin: "anonymous", relList: { supports: () => o.knows ?? true }, getAttribute: () => "400", onload: () => {} };
-    const other = { getAttribute: () => "450", onload: () => {}, onerror: () => {} };
+    const link = { href: "a.js", crossOrigin: "anonymous", relList: { supports: () => o.knows ?? true }, getAttribute: () => "400", hasAttribute: () => false, onload: () => {} };
+    const other = { getAttribute: () => "450", hasAttribute: () => false, onload: () => {}, onerror: () => {} };
+    // Out of the template before that goes in, or it would be asked for with the rest.
+    const table = { src: "table.js", getAttribute: () => "120", hasAttribute: (name: string) => name === BESIDES, remove: () => void (inside = [link, other]) };
+    let inside: object[] = o.table === true ? [link, other, table] : [link, other];
     const builds = vi.fn(() => Promise.resolve("build.json" as unknown as Response));
     vi.stubGlobal("yardBuild", undefined);
     vi.stubGlobal("fetch", builds);
     // A template's own nodes go where it is put, and none are left for a second time.
     let left = ["files"];
     const map = { src: "names" };
-    const files = { src: "", querySelector: (what: string) => (what.includes("importmap") ? (o.names === true && !started.includes(map.src) ? map : null) : link), querySelectorAll: () => (left.length === 0 ? [] : [link, other]) };
+    const files = { src: "", querySelector: (what: string) => (what.includes("importmap") ? (o.names === true && !started.includes(map.src) ? map : null) : link), querySelectorAll: () => (left.length === 0 ? [] : inside) };
     const on = new Map<string, () => void>();
     let come = !(o.reading ?? false);
     let here = () => {};
@@ -407,7 +410,7 @@ describe("the app's script", () => {
     // The face the title is drawn in, and one of the pages after it.
     const face = (name: string, status: string) => ({ status, load() { started.push(name); this.status = "loading"; return Promise.reject(new Error("the line dropped")); } });
     const fonts = o.letters === true ? [face("the title's letters", "loading"), face("other letters", "unloaded")] : [];
-    vi.stubGlobal("document", { fonts, baseURI: "https://a.example/play/game/", hidden: o.hidden ?? false, readyState: come ? "interactive" : "loading", querySelector: () => (come ? { content: files } : null), createElement: () => ({}), head: { append: (s: { src: string }) => (s === files ? (started.push(...left), (left = [])) : started.push(s.src)) } });
+    vi.stubGlobal("document", { fonts, baseURI: "https://a.example/play/game/", hidden: o.hidden ?? false, readyState: come ? "interactive" : "loading", querySelector: () => (come ? { content: files } : null), createElement: () => ({}), head: { append: (s: { src: string }) => (s === files ? (started.push(inside.includes(table) ? "files and table" : left[0]!), (left = [])) : started.push(s.src)) } });
     vi.stubGlobal("PerformanceObserver", class {
       constructor(then: (seen: { getEntriesByName(n: string): readonly string[] }) => void) {
         painted = (name) => then({ getEntriesByName: (n) => (n === name ? [n] : []) });
@@ -422,6 +425,7 @@ describe("the app's script", () => {
       read: then(() => ((come = true), vi.stubGlobal("document", { ...document, readyState: "interactive" }), on.get("DOMContentLoaded")!())),
       here: then(() => here()),
       press: then((kind: string) => on.get(kind)!()),
+      one: then(() => link.onload()),
       files: then((lost: boolean) => (link.onload(), lost ? other.onerror() : other.onload())),
       builds,
     };
@@ -505,6 +509,20 @@ describe("the app's script", () => {
     expect(started).toEqual(["files", "a.js", "pictures"]);
   });
 
+  // Wish (a game whose table is a script of its own, 2026-12-24): its button was full after 6 seconds and the page came after
+  // 14, nine tenths of a second of it between the script's last file and the first word for the table's.
+  it("asks for what a run's first page needs besides while its own last file is on its way", async () => {
+    const { started, painted, one } = page({ title: true, slow: true, table: true });
+    await painted("first-contentful-paint");
+    expect(started).toEqual(["files", "a.js"]);
+    await one();
+    expect(started).toEqual(["files", "a.js", "table.js"]);
+    // A browser that says of no file when it is here has it asked for with the others.
+    const { started: at } = page({ title: true, slow: true, table: true, knows: false });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(at).toEqual(["files", "a.js", "table.js"]);
+  });
+
   // Regression (2026-12-24): a run he had asked for before the script stood waited a whole way there and back for the word
   // which build stands there now, once the script asked for it.
   it("asks with its files which build stands there, once, and the page reads that answer", async () => {
@@ -539,7 +557,7 @@ describe("the app's script", () => {
 });
 
 describe("the page it is written into", () => {
-  const t: EarlyTitle = { shows: [], css: ":root{--a:1}", sheets: [{ id: "", at: "head", css: '.name { background: url("/@fs/x/a.woff2"), url("/gone.webp"), url("data:image/gif;base64,AA==") }' }, { id: "look", at: "body", css: ".b{} @font-face{font-family:\"Own\";src:url(\"/@fs/x/a.woff2\");font-display:block} @font-face{font-family:\"Own Lost\";src:url(/gone.woff2)}" }], early: "", script: "stand()", faces: [{ family: "A Face", source: 'url("/@fs/x/a.woff2") format("woff2")', descriptors: { weight: "400" } }, { family: "Lost", source: 'url("/gone.woff2")', descriptors: {} }, { family: "Near", source: 'local("Near")', descriptors: { ascentOverride: "90%" } }] };
+  const t: EarlyTitle = { named: [], shows: [], css: ":root{--a:1}", sheets: [{ id: "", at: "head", css: '.name { background: url("/@fs/x/a.woff2"), url("/gone.webp"), url("data:image/gif;base64,AA==") }' }, { id: "look", at: "body", css: ".b{} @font-face{font-family:\"Own\";src:url(\"/@fs/x/a.woff2\");font-display:block} @font-face{font-family:\"Own Lost\";src:url(/gone.woff2)}" }], early: "", script: "stand()", faces: [{ family: "A Face", source: 'url("/@fs/x/a.woff2") format("woff2")', descriptors: { weight: "400" } }, { family: "Lost", source: 'url("/gone.woff2")', descriptors: {} }, { family: "Near", source: 'local("Near")', descriptors: { ascentOverride: "90%" } }] };
   const html = '<html><head><title>T</title></head><body><div id="root"><p>waiting</p></div></body></html>';
 
   it("has its look in the head, the page's own faces with it, and its script after the app's element", () => {
@@ -579,6 +597,14 @@ describe("the page it is written into", () => {
     expect(page).toMatch(/<script>stand\(\)<\/script><template data-early-script><link rel="modulepreload" crossorigin data-early-script href="\.\/assets\/index-1\.js" data-kb="3"><link rel="modulepreload" crossorigin href="\.\/assets\/engine-1\.js" data-kb="117"><\/template>\s*<\/body><\/html>$/);
     expect(page.slice(0, page.indexOf("</head>"))).not.toContain("assets/");
     expect(page).not.toContain('<script type="module"');
+  });
+
+  it("has what a run's first page needs besides behind the script's own files, by a link of its own kind", async () => {
+    const own = html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script></head>');
+    const besides = [{ url: "./assets/table-1.js", part: true }, { url: "./assets/page-1.js", part: false }];
+    const page = withStart(own, "stand()", [], (url) => ({ "./assets/index-1.js": 400, "./assets/table-1.js": 9.6 })[url] ?? 120, besides);
+    expect(page).toContain('href="./assets/index-1.js" data-kb="400"><link rel="modulepreload" crossorigin data-besides href="./assets/table-1.js" data-kb="10"><link rel="preload" as="script" data-besides href="./assets/page-1.js" data-kb="120"></template>');
+    expect(withEarlyTitle(own, t, () => null, () => 1, besides)).toContain('data-besides href="./assets/page-1.js" data-kb="1"></template>');
   });
 
   it("starts the script of a page without a title too, and watches it", async () => {

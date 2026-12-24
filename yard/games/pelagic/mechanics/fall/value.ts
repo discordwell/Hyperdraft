@@ -1129,7 +1129,7 @@ function counted(es: EncSim, s: FallState, hunter: EnemyState): number {
 
 /** The deeds a win now would have done, at their catch, times `runWorth`: all a fight's state leaves the run. */
 export function fallWonValue(es: EncSim, s: FallState, runWorth?: number): number {
-  const done = (caseOf(es.game, es.enc.caseId).deeds ?? []).filter((d) => deedDone(s, d)).length;
+  const done = (caseOf(es.game, es.enc.caseId).deeds ?? []).filter((d) => deedDone(es, s, d)).length;
   return done * fallTuning(es.game).deedPays * CATCH * (runWorth ?? 1) - signsCost((s.signs?.at.length ?? 0) - (s.signs?.old ?? 0));
 }
 /** What the next fight costs her in health for the places she goes into it without: the last of six is hardly missed, and each more is more. A guess. */

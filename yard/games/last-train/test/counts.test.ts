@@ -175,19 +175,6 @@ const MOVES: Readonly<Record<Id, readonly (() => { readonly s: GameState; readon
       return { s: edit(s, (es, t) => setCount(es, t, "built", 3, foeAt(s, 0))), key: "endTurn:", shows: "hurts at foes" };
     },
   ],
-  hardest: [
-    // The Devil reaching, the Hammer the hardest car last run: taken away, he pulls the Shovel at the front instead.
-    () => ({
-      s: scene("a3_devil", ["coal_shovel", "steam_hammer", "steam_hammer"], (es, t) => {
-        couple(es, t, [X(0), X(1), X(2)]);
-        t.heat = 4;
-        t.lastRun = { [X(0)]: 0, [X(1)]: 12, [X(2)]: 12 };
-        shows(es, 0, 2);
-      }),
-      key: "endTurn:",
-      shows: "count at foes",
-    }),
-  ],
 };
 
 describe("the train's counts: one for each count a fight shows", () => {
@@ -205,10 +192,10 @@ describe("the train's counts: one for each count a fight shows", () => {
       if (c.id === "drawn") expect(c.mechanic).toBeUndefined();
       else expect(CORE_MECHANICS as readonly string[]).toContain(c.mechanic);
     }
-    // LN286's three are declared with their sentences.
-    expect(["hook", "built", "hardest"].every((id) => TRAIN_COUNT_IDS.includes(id as Id))).toBe(true);
+    // LN286's two are declared with their sentences.
+    expect(["hook", "built"].every((id) => TRAIN_COUNT_IDS.includes(id as Id))).toBe(true);
     // A boss's own count names the one fight it stands in, so a reading no run took there lists it apart.
-    expect(Object.fromEntries(TRAIN_COUNTS.filter((c) => c.standsIn !== undefined).map((c) => [c.id, c.standsIn]))).toEqual({ built: ["a2_town"], hardest: ["a3_devil"] });
+    expect(Object.fromEntries(TRAIN_COUNTS.filter((c) => c.standsIn !== undefined).map((c) => [c.id, c.standsIn]))).toEqual({ built: ["a2_town"] });
     for (const c of TRAIN_COUNTS) for (const k of c.standsIn ?? []) expect(game.content.cases[k as never], k).toBeDefined();
   });
 
@@ -233,7 +220,6 @@ describe("the train's counts: one for each count a fight shows", () => {
         // The tallies are on the screen too (the T4 integrator: the view lacked them), each from the view.
         expect(count(s, "repeats")).toBe(view.repeats);
         expect(count(s, "drawn")).toBe(view.drawnPast);
-        expect(count(s, "hardest")).toBe(stands("devil") ? Math.max(0, ...view.flatcars.map((f) => f.last)) : 0);
         expect(view.flatcars.map((f) => f.last)).toEqual(view.flatcars.map((f) => t.lastRun[String(t.cars[String(f.flatcar)])] ?? 0));
         seen++;
         s = act(s, player.decide(observe(game, s), publicModel(game, s)).key);
@@ -285,12 +271,6 @@ describe("the train's counts: one for each count a fight shows", () => {
     // Models built, on the Town.
     const town = scene("a2_town", []);
     expect(readCount(game, set("built", 3, town, foeAt(town, 0)), ref("built"))).toEqual({ [foeAt(town, 0)]: 3 });
-    // The hardest car's damage: the car that dealt the most is set, and no car more; 0 clears it. Read where the Devil stands.
-    const devil = scene("a3_devil", ["coal_shovel", "steam_hammer", "brace"], (es, t) => (couple(es, t, [X(0), X(1), X(2)]), (t.lastRun = { [X(0)]: 4, [X(1)]: 12, [X(2)]: 9 })));
-    expect(count(devil, "hardest")).toBe(12);
-    expect(trainOf(set("hardest", 5, devil)).lastRun).toEqual({ [X(0)]: 4, [X(1)]: 5, [X(2)]: 5 });
-    expect(trainOf(set("hardest", 0, devil)).lastRun).toEqual({});
-    expect(count(edit(s, (_es, t) => void (t.lastRun = { [X(0)]: 30 })), "hardest")).toBe(0);
   });
 
   it("each sentence claims exactly the sources play shows raising and lowering its count, no more and no fewer", () => {
@@ -338,9 +318,6 @@ describe("the train's counts: one for each count a fight shows", () => {
     step1("hook", weak, `play:1:e${foeAt(weak, 1)}`);
     // The Town builds a model.
     step1("built", scene("a2_town", []), "endTurn:");
-    // The hardest car's damage, where the Devil stands: a run sets it, up from none and down from more. A Brace is there for his Drag to hold.
-    step1("hardest", scene("a3_devil", ["rivet_gun", "brace"], (es, t) => (couple(es, t, [X(0), X(1)]), shows(es, 0, 0))), "endTurn:");
-    step1("hardest", scene("a3_devil", ["rivet_gun", "brace"], (es, t) => (couple(es, t, [X(0), X(1)]), (t.lastRun = { "1": 40 }), shows(es, 0, 0))), "endTurn:");
 
     for (const id of TRAIN_COUNT_IDS) {
       const { raisedBy, loweredBy } = def(id).claims;

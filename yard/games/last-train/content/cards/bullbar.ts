@@ -126,8 +126,8 @@ export const BULL_BAR_CARDS = {
   holy_cow: {
     name: "Holy Cow", rarity: "rare", cost: [3, 3], paint: "bone",
     played: [
-      [{ do: "while", what: "noHits", till: "nextTurn" }],
-      [{ do: "while", what: "noHits", till: "nextTurn" }, { do: "draw", n: 2 }],
+      [{ do: "while", what: "noHits", first: 1, inFight: true, till: "nextTurn" }],
+      [{ do: "while", what: "noHits", first: 1, inFight: true, till: "nextTurn" }, { do: "draw", n: 2 }],
     ],
     coupled: [
       [{ do: "while", what: "saves", first: 1, inFight: true }],

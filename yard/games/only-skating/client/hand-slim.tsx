@@ -10,7 +10,7 @@ import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { CardProps } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { TitleWords, useFlying } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { IDLE, TitleWords, useFlying } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { SOFT_HYPHEN, plusesOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { setCardFace } from "../../../packages/shell/src/ui/card/faces.ts";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
@@ -178,7 +178,7 @@ export function SlimFace(props: Slim) {
           {rows.length > 0 && (
             <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: GAP, maxWidth: room }}>
               {rows.flat().map((m, i) => (
-                <span key={i} {...(m.text?.startsWith("+") === true ? { "data-adds": "" } : {})} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+                <span key={i} {...(m.text?.startsWith("+") === true ? { "data-adds": "" } : {})} {...(m.faint === true ? { "data-idle": "" } : {})} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...(m.faint === true ? { opacity: IDLE } : {}) }}>
                   {m.glyph !== undefined && <Glyph name={m.glyph} size={18} style={{ width: `${SIGN}em`, height: `${SIGN}em` }} />}
                   {m.text}
                 </span>
