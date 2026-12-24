@@ -99,7 +99,7 @@ export interface Over { left: number; right: number; top: number; foot: number }
  *  across their row, that comes down before yours. `heads`: how each row stands without it. */
 export function under(l: Layout, over: Over, heads: Two<{ left: number; top: number }>): Layout {
   if (l.phone) {
-    const { foe } = l.row, down = Math.max(0, Math.min(over.foot + 4 - heads.foe.top, heads.you.top - 40 - foe.y));
+    const { foe } = l.row, down = over.top > foe.y ? 0 /* across your hand */ : Math.max(0, Math.min(over.foot + 4 - heads.foe.top, heads.you.top - 40 - foe.y));
     return down ? { ...l, row: { ...l.row, foe: { ...foe, y: foe.y + down } } } : l;
   }
   const beside = (row: Row, who: Who): Row => {
@@ -108,6 +108,16 @@ export function under(l: Layout, over: Over, heads: Two<{ left: number; top: num
   };
   const each = (rows: Two<Row>): Two<Row> => ({ foe: beside(rows.foe, 'foe'), you: beside(rows.you, 'you') });
   return { ...l, row: each(l.row), aside: each(l.aside), lane: { ...l.lane, from: Math.max(l.lane.from, over.right + 10) }, wide: l.wide && { ...l.wide, x0: Math.max(l.wide.x0, over.right) } };
+}
+
+/** What somebody takes up who stands there, with their numbers, in units; `counts`: how bad it is to lie over them. */
+export interface Taken { x0: number; x1: number; y0: number; y1: number; counts: number }
+/** In a fight on a phone, `full` or while it is laid out: a spell that waits for your answer lies over as little as may be, on the banners or under them. */
+export function amid(l: Layout, full: boolean, taken: Taken[]): Foot & { k: number } {
+  const k = 0.5, w = 80 * k, h = 109 * k, [foot, stand, on] = full ? [l.lane.foot, l.lane.you, l.lane.you - 40] : [l.lane.short[1], l.lane.short[2], l.stack.y], low = Math.max(foot + 4, stand + 38) + h;
+  const hides = ({ x, y }: Foot) => taken.reduce((sum, t) => sum + Math.max(0, Math.min(x + w, t.x1) - Math.max(x - w, t.x0)) * Math.max(0, Math.min(y + h, t.y1) - Math.max(y - h, t.y0)) * t.counts, 0);
+  const all = [...[318, 195, 72].map((x) => ({ x, y: on })), ...[318, 195].map((x) => ({ x, y: low }))]; // your flag is at the left under them
+  return { ...all.reduce((best, at) => (hides(at) < hides(best) - 1 ? at : best)), k };
 }
 
 // ------------------------------------------------------------------------------------------------ who stands where

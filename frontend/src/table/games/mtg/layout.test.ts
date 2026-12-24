@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { abreast, layout, line, outside, rows, under, type Body } from './layout';
+import { abreast, amid, layout, line, outside, rows, under, type Body } from './layout';
 
 const l = layout(1728, 894), wide = l.wide!, body = (id: string, w = 190, h = 190): Body => ({ ids: [id], w, h, tag: 90, bare: 78 });
 const besides = (n: number, banners: { x: number; w: number }[]) => {
@@ -64,6 +64,10 @@ describe('a card they hold up', () => {
     for (const who of ['you', 'foe'] as const) expect(heads(clear)[who].left).toBeGreaterThan(over.right);
     expect(k(clear)).toBeCloseTo(k(l), 2);
   });
+  it('moves nobody on a phone where it lies across your hand', () => {
+    const p = layout(390, 800);
+    expect(under(p, { left: 18, right: 372, top: 583, foot: 744 }, { you: { left: 90, top: 400 }, foe: { left: 40, top: 60 } })).toBe(p);
+  });
   it('has their row come down from under it on a phone, and not onto yours', () => {
     const p = layout(390, 800), was = heads(p), over = { left: 8, right: 384, top: 8, foot: was.foe.top + 40 }, clear = under(p, over, was);
     expect(heads(clear).foe.top).toBeGreaterThan(over.foot);
@@ -86,5 +90,20 @@ describe('the first hand', () => {
     expect(first.answers + (phone ? 68 : 84)).toBeLessThan(H - 20);
     const left = phone ? W / 2 - 94 * (first.aside ? 0.5 : 1) - 45 : (W - first.wide) / 2;
     expect(left > life.you.x + 200 * life.you.s || foot < life.you.y + 14).toBe(true);
+  });
+});
+
+// Shoot the Sheriff lay on Hexing Squelcher in the third lane, whom it had nothing to do with, while the cloth under the banners was empty (2026-12-23).
+describe('a spell that waits for your answer in a fight on a phone', () => {
+  const p = layout(390, 800), lanes = (y: number) => [69, 195, 321].map((x) => ({ x0: x - 50, x1: x + 50, y0: y - 100, y1: y + 34, counts: 1 }));
+  it.each([['fought', true], ['laid out', false]])('lies on nobody while there is room under the banners (%s)', (_, full) => {
+    const foot = full ? p.lane.you : p.lane.short[2], { y, k } = amid(p, full as boolean, lanes(foot));
+    expect(y - 109 * k).toBeGreaterThanOrEqual(foot + 34);
+    expect(y + 109 * k).toBeLessThan(p.life.you.y + 40);
+  });
+  it('lies over the least where some stayed at home, and never over whom it is aimed at', () => {
+    const home = { x0: 6, x1: 384, y0: p.aside.you.y - 90, y1: p.aside.you.y + 34, counts: 1 }, all = [{ ...lanes(p.lane.you)[2], counts: 4 }, ...lanes(p.lane.you).slice(0, 2), home];
+    const { x, y, k } = amid(p, true, all);
+    expect(x + 80 * k <= all[0].x0 || y - 109 * k >= all[0].y1).toBe(true);
   });
 });

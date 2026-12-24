@@ -24,8 +24,16 @@ export interface Strike {
   now_most?: number;
   most?: number | null;
   leaves?: number;
+  /** For sure, or if whoever attacks chooses so. No coin is counted on. */
   knocks_out?: boolean;
   weakness?: boolean;
+  /** How `now` came to be. */
+  made_of?: { from: number; adds: { name: string; n: number }[]; doubled: boolean; resisted: number };
+  /** What it puts on the other Active in damage counters, and in any way on the Bench behind it (70: seven of them). */
+  counters?: number;
+  bench_counters?: number;
+  /** It strikes any one of theirs. */
+  anywhere?: boolean;
 }
 
 export interface Card {
@@ -59,6 +67,8 @@ export interface Card {
   notes?: string[];
   under?: { name: string; art: string }[];
   ability_used?: boolean;
+  /** Who takes its Ability away. */
+  silenced_by?: string | null;
   ability_silenced?: boolean;
   /** Confused: what it does to itself instead, on tails. */
   hurts_itself_on_tails?: number;

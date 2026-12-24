@@ -90,8 +90,8 @@ export interface Combat {
   stage: 'placing' | 'attacked' | 'blocked' | 'done';
   lanes: Lane[];
   /** `between`: a life that is still open, from the least it can come to to the most, as they block and as the choices on
-   * the way go. `comes`: who stands there after it and does not now. */
-  result: { you: number; foe: number; dies: string[]; between?: Partial<Record<Who, [number, number]>>; comes?: { name: string; art: string; by: Who; n: number }[] } | null;
+   * the way go. `comes`: who stands there after it and does not now. Who `dies`, and who `maybe` does, may stand beside the fight. */
+  result: { you: number; foe: number; dies: string[]; maybe?: string[]; between?: Partial<Record<Who, [number, number]>>; comes?: { name: string; art: string; by: Who; n: number }[] } | null;
   could: { blocker: string; attacker: string; blocker_dies: boolean; attacker_dies: boolean }[];
 }
 
@@ -145,3 +145,14 @@ export function athome<T extends { id: string; ghost: boolean }>(row: T[], now: 
   const out = those(now), will = those(then);
   return row.filter((c) => !(will.has(c.id) && (out.has(c.id) || c.ghost))).map((c) => ({ ...c, ghost: c.ghost || out.has(c.id) }));
 }
+
+/** A card as it stands now, and one that a move would bring as it will stand then: what its numbers count is counted for that. */
+export const cardAt = ({ card, preview }: { card: (id: string) => Card | undefined; preview: { board: Board } | null }, id: string, comes: boolean): Card | undefined => {
+  const then = comes ? (preview?.board as MagicBoard | undefined)?.cards[id] : undefined;
+  return typeof then?.name === 'string' ? then : card(id);
+};
+
+/** What lies in exile. */
+export const OUT = 'Out of the match, unless a card brings it back.';
+/** What a graveyard is. */
+export const buriedIn = (who: 'you' | 'foe'): string => (who === 'you' ? 'Your spells lie here once they are used, and your creatures once they die.' : 'Their spells lie here once they are used, and their creatures once they die.');

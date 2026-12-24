@@ -50,6 +50,7 @@ class Card:
     kind: str
     sub: str = "normal"  # monster: normal, effect, flip, fusion, token; spell and trap: normal, quick, continuous, ...
     text: str = ""
+    held: str = ""  # what it says instead while it holds a monster, called {it}
     atk: int = 0
     df: int = 0
     level: int = 0
@@ -411,7 +412,7 @@ def why_no_attack(d: Duel, m: Mon) -> Optional[str]:
     if m.hits >= (2 if "twice" in m.card.tags else 1) + (1 if m.mark == -1 else 0):
         return "It has attacked"
     if d.flags.get(("held", m.id), -1) >= d.turn:
-        return "It cannot attack this turn"
+        return "It is frozen until the end of this turn" if m.tired >= d.turn else "It cannot attack this turn"
     if "own_lock" in m.card.tags and m.card.lock(d, seat, seat, m):
         return "It cannot attack alone"
     for cid, where in d.standing:
@@ -607,17 +608,14 @@ def _unstand(d: Duel, cid: str) -> None:
 COLUMNS = (2, 1, 3, 0, 4)  # where each place of a row lies on the table, from the left: the first card stands in the middle
 
 
-def next_places(row: list, down_first: bool = False) -> tuple[int, int]:
-    """Where the next card from the hand comes to lie: face-up, and face-down, which is always further to the right. One of
-    them has the best place there is: the monster that stands up, or with ``down_first`` the card that is laid down. The same
-    place twice when only one is left, (-1, -1) when there is none."""
+def next_places(row: list) -> tuple[int, int]:
+    """Where the next card from the hand comes to lie: face-up, at the best place there is, and face-down, always further to the
+    right. The same place twice when only one is left, (-1, -1) when there is none."""
     free = [i for i in range(len(row)) if row[i] is None]
-    way = -1 if down_first else 1
     for i in free:
-        beside = [j for j in free if (COLUMNS[j] - COLUMNS[i]) * way > 0]
+        beside = [j for j in free if COLUMNS[j] > COLUMNS[i]]
         if beside:
-            near = min(beside, key=lambda j: abs(COLUMNS[j] - COLUMNS[i]))
-            return (near, i) if down_first else (i, near)
+            return i, min(beside, key=lambda j: COLUMNS[j])
     return (free[0], free[0]) if free else (-1, -1)
 
 
@@ -1056,7 +1054,7 @@ def _begin(d: Duel, seat: int, cid: str, picks: tuple, how: str) -> None:
                     destroy(d, [old.id])
                 row[FIELD_SPELL] = b
             else:
-                row[next_places(row[:SLOTS], True)[0]] = b
+                row[next_places(row[:SLOTS])[0]] = b
         b.up, b.seen = True, ()
         if card.sub not in STAYS:
             d.spent.append(cid)
@@ -1433,7 +1431,7 @@ def _summon(d: Duel, seat: int, cid: str, picks: tuple) -> None:
 def lay(d: Duel, seat: int, cid: str) -> None:
     """A spell or trap goes face-down on the field."""
     row = d.back[seat]
-    row[next_places(row[:SLOTS], True)[1]] = Back(cid, CARDS[d.name[cid]], d.owner[cid], False, d.turn)
+    row[next_places(row[:SLOTS])[1]] = Back(cid, CARDS[d.name[cid]], d.owner[cid], False, d.turn)
     d.say("lay", seat, cid)
 
 

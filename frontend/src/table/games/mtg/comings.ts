@@ -55,14 +55,17 @@ function becomes(laid: Laid, on: HTMLElement, home: DOMRect, to: DOMRect): void 
 
 export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | null>): void {
   const { table: { step, lookingBack, over, yours }, board, el, card } = usePlay<MagicBoard>();
-  const laid = useRef(new Map<string, Laid>());
-  // Before the page is drawn anew: what is played now is still in the hand or held up, and goes on from there.
-  const up = useRef<{ board: MagicBoard; seen: boolean; cards: Map<string, Laid> }>({ board, seen: true, cards: new Map() });
+  // Before the page is drawn anew: what is played now is still in the hand or held up, or hangs over the table, and goes on from there.
+  const up = useRef<{ board: MagicBoard; seen: boolean; cards: Map<string, Laid>; hung: Map<string, Laid> }>({ board, seen: true, cards: new Map(), hung: new Map() });
   if (up.current.board !== board) {
     const { board: old, seen, cards } = up.current, had = new Set([...old.you.lands, ...old.foe.lands, ...old.stack.map((it) => it.card)]);
     const comes = still() || lookingBack ? [] : [...board.stack.flatMap(({ kind, card: of, by }) => (kind === 'spell' && of ? [[of, by] as const] : [])), ...(['you', 'foe'] as const).flatMap((who) => board[who].lands.map((id) => [id, who] as const))];
     // What happens at once was never seen to lie on the table: until then it is where it was let go of.
-    up.current = { board, seen: false, cards: new Map([...(seen ? [] : cards), ...comes.flatMap(([id, by]) => { const card = had.has(id) ? null : lifted(id, el(`thing:${id}`) ?? null, by); return card ? [[id, card] as const] : []; })]) };
+    const hung = new Map(old.stack.flatMap(({ id, card: of, kind, by }) => {
+      const lies = kind === 'spell' && of && !still() ? el(`thing:${id}`) : undefined, face = lies?.querySelector<HTMLElement>('.ty-face');
+      return lies && face ? [[of!, { strip: stripOf(face, by), rect: lies.getBoundingClientRect() }] as const] : [];
+    }));
+    up.current = { board, seen: false, hung, cards: new Map([...(seen ? [] : cards), ...comes.flatMap(([id, by]) => { const card = had.has(id) ? null : lifted(id, el(`thing:${id}`) ?? null, by); return card ? [[id, card] as const] : []; })]) };
   }
   const was = useRef<{ n: number; creatures: Set<string>; lands: Set<string>; others: Set<string>; active: string; board: MagicBoard } | null>(null);
 
@@ -73,11 +76,7 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
     was.current = { n, creatures, lands, others: new Set([...board.you.others, ...board.foe.others]), active: board.active, board };
     const home = own.current?.getBoundingClientRect(), table = own.current?.parentElement;
     if (!before || lookingBack || n < before.n || step?.undoes != null || !home || !table) return;
-    const spells = laid.current;
-    laid.current = new Map(board.stack.flatMap(({ id, card: of, kind, by }) => {
-      const face = kind === 'spell' && of && !still() ? el(`thing:${id}`)?.querySelector<HTMLElement>('.ty-face') : null;
-      return face ? [[of!, { strip: stripOf(face, by), rect: face.getBoundingClientRect() }] as const] : [];
-    }));
+    const spells = up.current.hung;
     const pan = (x: number) => (x / (home.width || 1)) * 1.2 - 0.6;
 
     let nth = 0;

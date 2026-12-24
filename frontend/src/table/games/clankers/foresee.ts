@@ -1,6 +1,7 @@
 /** What the board shows in chalk: what the move under the pointer would do, and how the fight goes as it stands. */
 import type { Preview } from '../../kit';
 import { isUnsure, type Who } from '../../types';
+import type { Ahead } from './does';
 import { fades } from './fades';
 import { struck } from './layout';
 import type { Attack, Clankers, Robot } from './types';
@@ -16,7 +17,7 @@ export interface Foreseen {
   /** The attack as it would stand. */
   attack: Clankers['attack'];
   /** When a workshop goes to its number, or under which condition, where that is not the move itself. */
-  if: Partial<Record<Who, string>>;
+  if: Partial<Record<Who, Ahead>>;
 }
 
 const robotsOf = (board: Clankers): string[] => [...board.you.robots, ...board.foe.robots].filter((id) => typeof id === 'string');
@@ -67,11 +68,11 @@ export function foresee(board: Clankers, preview: Preview | null): Foreseen {
   }
   // Whoever is sent cannot stand in the way afterwards: what that lets in is seen while they are sent, and at the end of the turn.
   const back = attack?.by === 'you' ? then.you.workshop_if_they_all_strike_back : preview?.move.kind === 'end' ? board.you.workshop_if_they_all_strike_back : null;
-  const conditions: Foreseen['if'] = attack?.by === 'you' && board.phase !== 'blocks' ? { foe: 'if nobody blocks' }
-    : attack?.by === 'foe' && atTheEnd(attack) !== attack.workshop_after ? { you: 'at turn’s end' } : {};
+  const conditions: Foreseen['if'] = attack?.by === 'you' && board.phase !== 'blocks' ? { foe: 'open' }
+    : attack?.by === 'foe' && atTheEnd(attack) !== attack.workshop_after ? { you: 'end' } : {};
   if (typeof back === 'number' && back < board.you.workshop && shop.you === undefined) {
     shop.you = back;
-    conditions.you = 'if they all hit back';
+    conditions.you = 'back';
   }
   return { body, power, lost, shop, attack, if: conditions };
 }

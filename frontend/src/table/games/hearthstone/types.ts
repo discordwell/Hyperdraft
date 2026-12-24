@@ -7,7 +7,10 @@ export interface Card {
   class: string;
   tribe: string;
   text: string;
-  /** The text taken apart: in play, when burned, as a stone, as a trap. */
+  /** Of a card of theirs whose words name a side: the same as you read them (kit/sides.ts), whole and what it does when burned. */
+  across?: string;
+  ember_across?: string | null;
+  /** The text taken apart, as it is printed (its signs are read from these): in play, when burned, as a stone, as a trap. */
   in_play: string;
   ember: string | null;
   glow: string | null;
@@ -26,8 +29,10 @@ export interface Card {
   can_attack?: boolean;
   /** It came since its side's turn began. */
   new?: boolean;
-  /** What a card that counts something of the whole match has counted by now. */
-  count?: number;
+  /** What a card that counts something, or asks whether something is so, comes to if it is played now. */
+  now?: number | string;
+  /** Why its cost, Attack or Health is not what is printed on it. */
+  why?: string;
   frozen?: boolean;
   hurt?: boolean;
   art: string;
@@ -41,8 +46,10 @@ export interface Side {
   power_used: boolean;
   life: number;
   armor: number;
-  /** The most that what stands on the other side can deal to this hero in that side's turn, now or next. */
+  /** The most that what stands on the other side and its hero power can deal to this hero in that side's turn, now or next. */
   threat: number;
+  /** So much of it the other side's hero power brings. */
+  threat_by_power?: number;
   /** Yours only: how much more they can deal in that turn with one card that lies face up in their hearth, and which. */
   threat_from_their_hearth?: number;
   threat_from_their_hearth_by?: string | null;
@@ -67,8 +74,9 @@ export interface Side {
   next_turn_draw_takes: number;
   next_turn_draw_hurts: number;
   /** What a stone of theirs that lies face down may be. */
-  traps_unseen: { name: string; text: string; left: number }[];
+  traps_unseen: { name: string; text: string; across?: string; left: number }[];
   minions: string[];
+  minions_max: number;
   graveyard: string[];
   [key: string]: unknown;
 }

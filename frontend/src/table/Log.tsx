@@ -4,7 +4,7 @@ import { cardIn, played, springs, type Played } from './beats';
 import type { GameModule } from './module';
 import type { Board, Page, Step, Who } from './types';
 import { LIFE } from './heard';
-import { UNSEEN, changeAt, diesByDefault, fatesOf } from './kit/compare';
+import { UNSEEN, changeAt, diesByDefault, fatesOf, type Change } from './kit/compare';
 import type { Table } from './useTable';
 import { Sheet } from './kit/Sheet';
 
@@ -17,15 +17,18 @@ export function nameOf(page: Omit<Page, 'steps'>, who: Who): string {
   return who === 'you' && !page.watch ? 'You' : page.decks[who].name;
 }
 
-/** "plays a card" as said to the one who does it: "play a card". */
+/** What else one does in the same line; other words that end so after an "and" are things. */
+const ALSO = /(?<= and )(burns|deals|destroys|does|draws|feeds|finds|gains|gets|goes|has|heals|is|leaves|loses|plays|puts|returns|steals|takes|wins)\b/g;
+/** "plays a card and draws one" as said to the one who does it: "play a card and draw one". */
 export function toYou(said: string): string {
-  return said.replace(/^\w+/, (verb) => {
+  const yours = (verb: string) => {
     const odd: Record<string, string> = { has: 'have', is: 'are', does: 'do', goes: 'go' };
     if (odd[verb]) return odd[verb];
     if (/[^aeiou]ies$/.test(verb)) return verb.slice(0, -3) + 'y';
     if (/(ss|sh|ch|x|zz)es$/.test(verb)) return verb.slice(0, -2);
     return /[^s]s$/.test(verb) ? verb.slice(0, -1) : verb;
-  });
+  };
+  return said.replace(/^\w+/, yours).replace(ALSO, yours);
 }
 
 /** "Your", "Warrior's", "Monarchs'"; where both play the same deck, "Their". */
@@ -56,11 +59,35 @@ const listed = (names: string[]): string => {
   return [...many].map(([n, count]) => (count > 1 ? `${n} (${count})` : n)).join(', ');
 };
 
-/** One beat as a line, or null when it has nothing to say: the game's words for it, or its names and numbers. */
-export function tellBeat({ beat, board }: Played, before: Board, game: GameModule, page: Omit<Page, 'steps'>): string | null {
+const wordsIn = (said: string): Set<string> => new Set((said.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w)));
+const listAt = (board: Board, path: string): readonly unknown[] | null => {
+  const [whom, ...field] = path.split('.');
+  const at = [...(whom in board.cards ? ['cards', whom] : [whom]), ...field].reduce<unknown>((here, key) => (here as Record<string, unknown> | undefined)?.[key], board);
+  return Array.isArray(at) ? at : null;
+};
+const lessOf = (all: readonly unknown[], those: readonly unknown[]): unknown[] => {
+  const left = [...those];
+  return all.filter((one) => { const i = left.indexOf(one); if (i >= 0) left.splice(i, 1); return i < 0; });
+};
+const SPOKEN: Record<string, RegExp | undefined> = { you: /\byour?\b/i, foe: /\bthe(y|m|irs?)\b/i };
+/** Whether the sentence of the step says already what became of one value: of a list all that came or went, of a number what it counts and how many. */
+function saidBy(told: Told, path: string, name: string, change: Change, before: Board, board: Board, called: (id: string) => string | undefined): boolean {
+  const { said, by } = told, [whom, ...field] = path.split('.'), names = (one: string | undefined) => !!one && said.toLowerCase().includes(one.toLowerCase());
+  const was = listAt(before, path), is = listAt(board, path);
+  if (was && is) return [...lessOf(is, was), ...lessOf(was, is)].every((one) => typeof one === 'string' && names(called(one) ?? one));
+  if (whom !== by && !names(name) && !SPOKEN[whom]?.test(said)) return false;
+  const words = wordsIn(said), much = Math.abs(change.by!);
+  return [...wordsIn(field.join(' ').replace(/_/g, ' '))].some((w) => w.length > 3 && words.has(w)) && (much === 1 || words.has(String(much)) || words.has(String(change.to)));
+}
+
+/** The sentence that a beat is told under, and whose step it is. */
+interface Told { said: string; by: Who | null }
+
+/** One beat as a line, or null when it has nothing to say: the game's words for it, or its names and numbers, without what the sentence over it has said. */
+export function tellBeat({ beat, board }: Played, before: Board, game: GameModule, page: Omit<Page, 'steps'>, told?: Told): string | null {
   if (beat.says === null) return null;
   if (beat.says) {
-    if (!beat.by) return beat.says;
+    if (beat.by !== 'you' && beat.by !== 'foe') return beat.says; // a game may say there what did it: "battle"
     const name = nameOf(page, beat.by);
     return `${name} ${name === 'You' ? toYou(beat.says) : beat.says}`;
   }
@@ -76,11 +103,12 @@ export function tellBeat({ beat, board }: Played, before: Board, game: GameModul
     const [whom, ...field] = path.split('.');
     if (!change?.by || UNSEEN.test(path)) continue; // how many cards a hand holds is no news
     const name = whom === 'you' || whom === 'foe' ? nameOf(page, whom) : called(whom);
-    if (name) parts.push(`${name}: ${field.join(' ').replace(/_/g, ' ')} ${change.from} → ${change.to}`);
+    if (name && !(told && saidBy(told, path, name, change, before, board, called))) parts.push(`${name}: ${field.join(' ').replace(/_/g, ' ')} ${change.from} → ${change.to}`);
   }
   const gone = [...fatesOf(before, board, game.dies ?? diesByDefault)].flatMap(([id, f]) => (f.kind === 'dies' ? before.cards[id]?.name ?? called(id) ?? [] : [])); // as it was called when it stood there
   if (gone.length) parts.push(`gone: ${listed(gone)}`);
   const head = shown && springs(beat) ? `${shown} springs` : source;
+  if (!parts.length && told && !(shown && springs(beat)) && [source, ...(beat.targets ?? []).map(called)].every((one) => !one || told.said.includes(one))) return null;
   if (!parts.length) return shown ? head! : source && at ? `${source}, ${at}` : null;
   return `${head ? `${head}. ` : ''}${parts.join(', ')}`;
 }
@@ -90,12 +118,13 @@ export interface Line { says: string; card: string | null; hurt: Who[] }
 const SIDES: readonly Who[] = ['you', 'foe'];
 const hurtIn = (was: Board, is: Board): Who[] => SIDES.filter((who) => Object.entries(is[who]).some(([key, value]) => LIFE.test(key) && Number(value) < Number(was[who][key])));
 
-/** What happened inside a step, a line each; last, who is gone that no beat has told of. */
-export function insideOf(step: Step, before: Board, game: GameModule, page: Omit<Page, 'steps'>): Line[] {
+/** What happened inside a step, a line each; last, who is gone that no beat has told of. `under`: it is told below the step's own sentence. */
+export function insideOf(step: Step, before: Board, game: GameModule, page: Omit<Page, 'steps'>, under = false): Line[] {
+  const told = under ? { said: game.tell?.(step, before) ?? step.label, by: step.by } : undefined;
   const lines: Line[] = [];
   let at = before;
   for (const one of played(step, before, game.beat)) {
-    const says = tellBeat(one, at, game, page);
+    const says = tellBeat(one, at, game, page, told);
     if (says) lines.push({ says, card: cardIn(one.beat) ?? one.beat.source ?? null, hurt: hurtIn(at, one.board) });
     at = one.board;
   }
@@ -171,6 +200,6 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
 }
 
 function Inside({ step, before, game, page }: { step: Step; before: Board; game: GameModule; page: Omit<Page, 'steps'> }) {
-  const lines = useMemo(() => insideOf(step, before, game, page), [step, before, game, page]);
+  const lines = useMemo(() => insideOf(step, before, game, page, true), [step, before, game, page]);
   return lines.length ? <ul>{lines.map((l, i) => <li key={i} data-look={l.card ?? undefined}>{game.signs?.(l.says) ?? l.says}</li>)}</ul> : null;
 }

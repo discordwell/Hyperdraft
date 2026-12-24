@@ -36,8 +36,8 @@ export function makesWay({ n, up, wide, card, box, step }: { n: number; up: numb
   return { at, middle };
 }
 
-/** Beside a thing on the table, wholly in `room`, never over the thing itself nor under the `finger` that points at it, and over as little else as may be. */
-export function besideOf(at: Box, own: { width: number; height: number }, others: readonly Box[], room: Box, finger?: { x: number; y: number }): Box & { side: Side } {
+/** Beside a thing on the table, wholly in `room`, never over the thing itself, and over as little else as may be. */
+export function besideOf(at: Box, own: { width: number; height: number }, others: readonly Box[], room: Box): Box & { side: Side } {
   const { width: w, height: h } = own, right = at.left + at.width, foot = at.top + at.height;
   // Level with its middle, its head or its foot; or a little further along where something else lies in the way.
   const along = (from: number, size: number, much: number, of: (o: Box) => [number, number]) => {
@@ -49,12 +49,21 @@ export function besideOf(at: Box, own: { width: number; height: number }, others
     ['right', down.map((top) => ({ left: right + GAP, top }))], ['left', down.map((top) => ({ left: at.left - GAP - w, top }))],
     ['above', across.map((left) => ({ left, top: at.top - GAP - h }))], ['below', across.map((left) => ({ left, top: foot + GAP }))],
   ];
-  const mine = finger ? [at, { left: finger.x - 40, top: finger.y - 60, width: 80, height: 110 }] : [at];
   const weighed = sides.flatMap(([side, places], n) => places.map((p, i) => {
     const box = { side, width: w, height: h, left: within(p.left, room.left, room.left + room.width - w), top: within(p.top, room.top, room.top + room.height - h) };
-    return { box, bad: covered(box, mine) * 100 + covered(box, others) + (n * 3 + Math.min(i, 3)) * w * h * 0.004 }; // the first of two that are as good
+    return { box, bad: covered(box, [at]) * 100 + covered(box, others) + (n * 3 + Math.min(i, 3)) * w * h * 0.004 }; // the first of two that are as good
   }));
   return weighed.reduce((best, one) => (one.bad < best.bad ? one : best)).box;
+}
+
+const TIP = { x: 34, up: 40, down: 34 }; // px round the point of a finger that it covers
+/** The free room round a finger: over it, under it, and to its right and left where a window lies on its side. */
+export function roomsBeside(finger: { x: number; y: number }, room: Box): Box[] {
+  const right = room.left + room.width, foot = room.top + room.height, over = finger.y - TIP.up - room.top, under = finger.y + TIP.down;
+  return [
+    { ...room, height: over }, { ...room, top: under, height: foot - under },
+    { ...room, left: finger.x + TIP.x, width: right - finger.x - TIP.x }, { ...room, width: finger.x - TIP.x - room.left },
+  ].map((r) => ({ ...r, width: Math.max(0, r.width), height: Math.max(0, r.height) }));
 }
 
 /** What is told of one card among several: at its foot or over its head, and over none of the others that it is compared with. */

@@ -3,13 +3,13 @@
  * happened (`fire`, `run`, `guard`, `sink`, `ping`, ...); the springs in here own every movement, and what the frame has
  * laid over a boat (its numbers, what can be touched) is carried along (`follow`).
  */
-import { DEPTH_NAMES, type Card } from '../board';
+import { DEPTH_NAMES, type Card } from '../board-state';
 import type { Who } from '../../../types';
 import { Blasts, HELD_S, bubble, readyBlasts } from './blast';
 import { Shoal } from './shoal';
 import torpedoUrl from '../paint/torpedo.webp?url';
 import { Dresses, SOFT, picture, type Hull } from './hulls';
-import { lightEdge, type Berth, type Metrics } from './layout';
+import { PENNANTS, lightEdge, type Berth, type Metrics } from './layout';
 import { clamp, mix, rng, smooth, type XY } from './maths';
 import { foamStrip, gloomShape, grainOf, inkBlot, seaOf, shaftsOf, type Shaft } from './paint';
 import { bend, calm, glide, line, run, type Way } from './way';
@@ -1769,12 +1769,11 @@ export class Stage {
     g.moveTo(x, y0);
     g.lineTo(x, y1);
     g.stroke();
-    const tags: [number, string, number[], number][] = [[1, '#d8cba4', [-6], 11], [2, '#d6d8cc', [-13, 1], 10], [3, '#8f3a2a', [-20, -6, 8], 10], [4, '#4a6c86', [-26, -13, 0, 13], 9]];
-    for (const [d, colour, at, h] of tags) {
+    for (const [d, [colour, at, h]] of Object.entries(PENNANTS)) {
       g.save();
-      g.translate(x, b[d]);
+      g.translate(x, b[+d]);
       g.scale(k, k);
-      g.rotate(Math.sin(this.T * 0.8 + d) * 0.05);
+      g.rotate(Math.sin(this.T * 0.8 + +d) * 0.05);
       g.fillStyle = colour;
       g.strokeStyle = 'rgba(8,18,22,.6)';
       g.lineWidth = 1.2;

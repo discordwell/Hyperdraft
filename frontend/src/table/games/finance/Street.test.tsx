@@ -1,11 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { Here, type Play } from '../../here';
 import type { Board } from '../../types';
 import { layoutOf } from './layout';
 import { Capital, Tape } from './Street';
 
-const side = (capital: number, rate: number, debt = 1) => ({ capital, debt, rate, bill: rate * debt, capital_after_bill: capital - rate * debt });
+const side = (capital: number, rate: number, debt = 1) => ({ capital, debt, rate, bill: rate * debt, capital_after_bill: capital - rate * debt, bill_takes: rate * debt ? [{ why: 'rate', n: rate * debt }] : [], fight_takes: [] as unknown[], face_down: [] as string[] });
+/** What is told of a sign under a pointer or a held finger. */
+const said = (sign: string) => document.querySelector<HTMLElement>(sign)?.dataset.say;
 const day = (n: number, rate: number, debt = 1) => ({ day: n, rate, your_rate: rate, their_rate: null, your_bill: rate * debt, their_bill: null });
 
 it('shows today’s bill while End turn is pointed at, not the bill of the day after', () => {
@@ -16,10 +18,10 @@ it('shows today’s bill while End turn is pointed at, not the bill of the day a
   }) as unknown as Play;
   const street = (kind: string) => <Here.Provider value={play(kind)}><Tape /><Capital who="you" lay={layoutOf(1728, 894)} /></Here.Provider>;
   const { rerender } = render(street('end'));
-  expect(screen.getByTitle('Today: each Debt costs 2 Capital')).toBeTruthy();
-  expect(screen.getByTitle(/The next bill takes 2\./)).toBeTruthy();
+  expect(said('.fi-flag')).toBe('Today each Debt costs 2 Capital.');
+  expect(said('.fi-red')).toBe('Your next bill takes 2: 1 Debt at Rate 2.');
   rerender(street('play'));
-  expect(screen.getByTitle(/The next bill takes 1\./)).toBeTruthy();
+  expect(said('.fi-red')).toBe('Your next bill takes 1: 1 Debt at Rate 1.');
 });
 
 it('counts the bill of a fight as the fight leaves it, without the Debt of who dies in it', () => {
@@ -29,5 +31,49 @@ it('counts the bill of a fight as the fight leaves it, without the Debt of who d
   render(<Here.Provider value={play}><Tape /><Capital who="you" lay={layoutOf(1728, 894)} /></Here.Provider>);
   expect(document.querySelector('.fi-banner .fi-left')!.textContent).toBe('18');
   expect(document.querySelector('.fi-banner .fi-red')!.textContent).toBe('−6');
-  expect(screen.getByTitle('You pay 6')).toBeTruthy();
+  expect(said('.fi-pays')).toBe('You pay 6 today: 2 Debt at Rate 3.');
+});
+
+const struck = (phase: string, may_block: Record<string, string[]>, took = 10) => {
+  const out = took >= 38 ? { capital: 0, bill: 0, capital_after_bill: 38 - took, bill_takes: [] } : {}; // whoever is out pays no bill any more
+  const foe = { ...side(38 - took, 2, 10), ...out, fight_takes: [{ why: 'attack', n: took }] };
+  const board = { active: 'you', phase, you: side(35, 1), foe: side(38, 2, 10), tape: [], cards: {}, attack: { line: ['fox'], blocks: {}, may_block, as_it_stands: { you: side(35, 1), foe, tape: [], die: [] } } } as unknown as Board;
+  const play = { board, table: { moves: [], beats: [], beat: null, yours: true }, bind: () => () => {}, el: () => null, preview: null } as unknown as Play;
+  return render(<Here.Provider value={play}><Capital who="foe" lay={layoutOf(1728, 894)} /></Here.Provider>);
+};
+
+it('tells each strip of a banner by itself, and your attack as open until they have blocked', () => {
+  const { unmount } = struck('main', { fox: ['owl'] });
+  expect(said('.fi-black')).toBe('Your attack takes 10, if nobody blocks.');
+  expect(document.querySelector('.fi-black')!.hasAttribute('data-open')).toBe(true);
+  expect(said('.fi-red')).toBe('Their next bill takes 20: 10 Debt at Rate 2.');
+  expect(said('.fi-left')).toBe('They have 8 left after the attack and the bill, if nobody blocks.');
+  unmount();
+  struck('main', { fox: [] });
+  expect(said('.fi-black')).toBe('Your attack takes 10.');
+  expect(document.querySelector('.fi-black')!.hasAttribute('data-open')).toBe(false);
+});
+
+it('says that somebody would be out, and by how much, where the number is below 0', () => {
+  struck('main', { fox: [] }, 20);
+  expect(document.querySelector('.fi-left')!.textContent).toBe('−2');
+  expect(said('.fi-left')).toBe('The attack and the bill take 2 more than they have.');
+  expect(said('.fi-ruin')).toBe('They would be out.');
+});
+
+it('shows no bill to a side the attack leaves with nothing: it will not pay one', () => {
+  struck('main', { fox: [] }, 41);
+  expect(document.querySelector('.fi-red')).toBeNull();
+  expect(document.querySelector('.fi-black')!.textContent).toBe('−41');
+  expect(document.querySelector('.fi-left')!.textContent).toBe('−3');
+  expect(said('.fi-left')).toBe('The attack takes 3 more than they have.');
+});
+
+// The page broke as a match ended: whoever is out has 0, the rules tell what was wanting, and no blow was left to be named (2026-12-24).
+it.each([0, -2])('whoever is out has an empty banner and nothing left over it (%s after the bill)', (capital_after_bill) => {
+  const board = { active: 'foe', phase: 'over', you: { ...side(0, 0), bill: 0, bill_takes: [], capital_after_bill }, foe: side(35, 1), tape: [], cards: {} } as unknown as Board;
+  const play = { board, table: { moves: [], beats: [], beat: null, yours: false }, bind: () => () => {}, el: () => null, preview: null } as unknown as Play;
+  render(<Here.Provider value={play}><Capital who="you" lay={layoutOf(1728, 894)} /></Here.Provider>);
+  expect(document.querySelector('.fi-capital')!.textContent).toBe('0');
+  expect(document.querySelector('.fi-left')).toBeNull();
 });

@@ -6,7 +6,7 @@ import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { Face } from './Face';
 import { dust, footOf, jolt } from './grit';
-import { MOMENTS, Sign, Spiral } from './signs';
+import { Sign, Spiral, guessSign } from './signs';
 import type { DuelBoard } from './types';
 
 const EDGE = 0.13, UP = 0.27, DOWN = 0.84, SAYS = 0.31, SHAKES = 200, LANDS = 100; // parts of the beat; and ms until a wrong word is stamped, and how long a stamp falls
@@ -42,7 +42,7 @@ export function Guessed() {
   return on && (
     <div ref={own} className="yg-verdict" data-shown={shown ? '' : undefined}>
       {shown && <div className="yg-shown"><Face id={on.card!} card={shown} size="large" /><span className="yg-shown-back yg-face" data-tone={shown.yours ? 'you' : 'foe'}><Spiral /></span></div>}
-      <div className="yg-guessed" data-right={on.right ? '' : undefined}><Sign name={on.said === 'neither' ? 'asks' : MOMENTS[on.said ?? '']?.sign ?? 'asks'} /><Sign name={on.right ? 'yes' : 'no'} /></div>
+      <div className="yg-guessed" data-right={on.right ? '' : undefined}><Sign name={guessSign(on.said)} /><Sign name={on.right ? 'yes' : 'no'} /></div>
     </div>
   );
 }

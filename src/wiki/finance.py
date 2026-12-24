@@ -110,15 +110,30 @@ MANUAL = (
         ("What if both reach {ZERO} at once?", "The side with more left wins. If they are even, the one whose turn it is not."),
         ("Is there another way to win?", "No. Every match ends when somebody has no Capital left."),
     ), "test_the_start_and_the_end_as_the_wiki_tells_it"),
+    ("signs", "The signs", (
+        "Point at a sign, or rest a finger on it, to read what it says at that moment.",
+        "On a Trader: {{pin:{THREE}}}its Attack, {{patch:{THREE}}}its Health, {{slip}}a Debt, {{slip:{SIX}}}many of them, {{locked}}one that cannot be paid back "
+        "this turn, {{room}}room for one more, {{star}}it dies in this fight.",
+        "What a Trader can do: {{chevrons}}Fast, {{bend}}Slips past, {{stamp}}Tramples, {{umbrella}}Insured, {{barred}}it cannot block this turn, "
+        "{{hourglass}}it dies when the turn ends.",
+        "On a banner: {{gold:{CAPITAL}}}the Capital, {{black:{THREE}}}what an attack or a card takes, {{open:{THREE}}}what an attack takes if nobody blocks, "
+        "{{red:{TWO}}}what the next bill takes. The small number is what is left then, and {{star}}says that nothing is.",
+        "Over the street: {{sun}}{{fair}}{{rain}}{{storm}}the Rate of a day, {{rain:{ONE}}}one that a card has changed from the number struck out, "
+        "{{mine:{TWO}}}what you pay that day, {{theirs:{TWO}}}what they pay.",
+        "Beside it: {{coin:{THREE}}}Cash, or what a card costs, {{pump}}borrow, {{bell}}end your turn, {{crate}}a library, {{scraps}}a discard, {{balloon}}a card in their "
+        "hand, {{envelope}}a face-down order, {{bet}}who bet against whom.",
+    ), (
+        ("What is red?", "Debt, and what it costs. Nothing else in the street is."),
+        ("What is dashed?", "What is not there yet: a Debt you could take, or a loss that a block can still stop."),
+    ), "test_the_signs_as_the_wiki_tells_it"),
 )
 
 GLOSSARY = (
     ("Capital", "What you live on. At {ZERO} you are out.", "test_the_start_and_the_end_as_the_wiki_tells_it"),
     ("Cash", "What you spend on cards. It fills up every turn, {ONE} more each time, up to {CASH_MOST}.", "test_a_turn_as_the_wiki_tells_it"),
-    ("Debt", "Borrowed on a Trader: {ONE} Cash at once, and {ONE} more Attack while it hangs there. It costs the Rate every turn, and {ONE} Capital if "
-     "the Trader dies. From your next turn {ONE} Cash pays it back.", "test_borrowing_as_the_wiki_tells_it"),
+    ("Debt", "Each one is {ONE} more Attack, and costs the Rate at the end of its side's turn.", "test_borrowing_as_the_wiki_tells_it"),
     ("Credit", "How much Debt a Trader can carry.", "test_borrowing_as_the_wiki_tells_it"),
-    ("Rate", "What each Debt costs you when you end your turn. The next {AHEAD} days are known.", "test_the_bill_as_the_wiki_tells_it"),
+    ("Rate", "What each Debt costs at the end of its side's turn. The next {AHEAD} days are known.", "test_the_bill_as_the_wiki_tells_it"),
     ("Attack", "What it hits for. Every Debt on it is {ONE} more.", "test_an_attack_as_the_wiki_tells_it"),
     ("Health", "What it can take in one turn before it dies.", "test_a_death_as_the_wiki_tells_it"),
     ("Spent", "It has attacked, and cannot block until its side's next turn.", "test_an_attack_as_the_wiki_tells_it"),

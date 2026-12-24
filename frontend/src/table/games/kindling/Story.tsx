@@ -77,7 +77,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<KinBoard>[]; on
             const mid = all.reduce((sum, k) => sum + x(who, k), 0) / all.length;
             return (
               <button key={`${who}${n}`} type="button" className="kin-story-fall" title={name ? `Look back: ${name} fell` : 'Look back'} aria-label={name ? `Look back: ${name} fell` : 'Look back'} onClick={() => onRound(n)}
-                style={{ left: q(mid), top: q(form ? 96 - (i % 2) * 52 : 150), width: q(form ? 78 : 30), height: q(78), '--i': i } as CSSProperties}>
+                style={{ left: q(Math.min(556, Math.max(44, mid))), top: q(form ? 96 - (i % 2) * 52 : 150), width: q(form ? 78 : 30), height: q(78), '--i': i } as CSSProperties}>
                 {form && <img src={smoke(form)} alt="" data-turned={turned(form, who === 'you' ? 1 : -1) ? '' : undefined} />}
               </button>
             );

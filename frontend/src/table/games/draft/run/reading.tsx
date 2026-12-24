@@ -2,9 +2,10 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Strip } from '../../../kit/Inspect';
 import { amongOf, besideOf } from '../../../kit/read';
-import { splitAtTerms } from '../../../kit/Words';
-import { MagicFace, magic } from '../../../magic';
+import { termsIn } from '../../../kit/Words';
+import { MagicFace, TERMS, magic } from '../../../magic';
 import type { PackCard } from './api';
+import { useMeans } from './signs';
 
 /** What a press does with a card: one more to what is yours, or one fewer, as the lands of a deck have it. */
 export type Does = '+' | '−' | null;
@@ -27,11 +28,11 @@ export function Reading({ card, at, way, told: tells, does, onClose, onBeside, o
   onBeside: (e: PointerEvent) => void;
   onPress: (e: PointerEvent, face: HTMLElement) => void;
 }) {
-  const told = useMemo(() => {
-    const about = magic.about!(card, card.name, null as never), terms = magic.terms!;
-    const words = [...new Set([...(about.terms ?? []), ...splitAtTerms(about.text ?? '', Object.keys(terms)).flatMap((p) => (p.term ? [p.term] : []))])];
-    return { means: words.map((term) => ({ term, words: terms[term] })) };
+  const words = useMemo(() => {
+    const about = magic.about!(card, card.name, null as never);
+    return [...new Set([...(about.terms ?? []), ...termsIn(about.text ?? '', TERMS)])];
   }, [card]);
+  const means = useMeans(words, way !== 'rests'), told = useMemo(() => ({ means }), [means]);
   if (way === 'finger') return <Raised card={card} at={at} told={tells && told.means.length ? told : null} does={does} onBeside={onBeside} onPress={onPress} />;
   return <Beside card={card} at={at} told={told} pinned={way === 'pinned'} onClose={onClose} />;
 }
@@ -77,7 +78,9 @@ function Raised({ card, at, told, does, onBeside, onPress }: { card: PackCard; a
     const box = own.current!, r = at.getBoundingClientRect(), low = innerHeight <= LOW, words = box.querySelector<HTMLElement>('.t-read-words');
     const under = (sel: string) => document.querySelector(sel)?.getBoundingClientRect().bottom ?? 0;
     const window = under('.dr-build .dr-window'); // the lands stay in sight: they are what the next tap changes
-    const top = low ? 6 : 6 + (window && !told && innerHeight - window > PACKS * TALL + 40 ? window : under('.t-strip')), high = innerHeight - top - (does ? 22 : 8);
+    const lands = window > 0 && !low && !told && innerHeight - window > PACKS * TALL + 40;
+    (box.previousElementSibling as HTMLElement).style.setProperty('--clear', `${lands ? window : 0}px`);
+    const top = low ? 6 : 6 + (lands ? window : under('.t-strip')), high = innerHeight - top - (does ? 22 : 8);
     box.dataset.low = low ? '' : 'no';
     box.style.width = `${Math.min(PACKS, innerWidth - 24)}px`;
     const wide = Math.max(LEAST, Math.min(PACKS, innerWidth - 24, (high - (low || !words ? 0 : words.offsetHeight)) / TALL));

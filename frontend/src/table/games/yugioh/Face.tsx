@@ -10,7 +10,7 @@ const WIDTH = { tiny: 80, unit: 200, large: 300 } as const;
 const SUBS: Record<string, string> = { quick: 'Quick', continuous: 'Continuous', equip: 'Equip', field: 'Field', counter: 'Counter', normal: '' };
 /** What a card is, in a line. */
 export function lineOf(card: Card): string {
-  if (card.hidden) return card.kind === 'monster' ? 'In defence' : card.live ? 'Works now' : 'Works from the next turn on';
+  if (card.hidden) return card.kind === 'monster' ? 'In defence' : card.live ? '' : 'Works from the next turn on';
   if (card.kind === 'monster') return [`Level ${card.level}`, card.attribute, card.race].filter(Boolean).join(' · ');
   return `${SUBS[card.sub] ? `${SUBS[card.sub]} ` : ''}${card.kind === 'trap' ? 'Trap' : 'Spell'}`.replace(/ (.)/, (m) => m.toLowerCase());
 }

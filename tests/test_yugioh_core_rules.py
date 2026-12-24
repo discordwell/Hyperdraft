@@ -80,6 +80,21 @@ def test_the_table_says_which_moves_end_the_battle_for_monsters_that_could_still
     assert ends() == []  # nobody is left to attack
 
 
+@pytest.mark.parametrize("scene, move", [
+    (dict(mine=["Thousand-Eyes Restrict"], theirs=["Caius the Shadow Monarch"]), ("use", "Thousand-Eyes Restrict", "their Caius the Shadow Monarch")),
+    (dict(hand=["Snatch Steal"], theirs=["Caius the Shadow Monarch"]), ("play", "Snatch Steal", "their Caius the Shadow Monarch")),
+    (dict(hand=["Premature Burial"], grave=["Caius the Shadow Monarch"]), ("play", "Premature Burial", "Caius the Shadow Monarch")),
+    (dict(backs=["Call of the Haunted"], grave=["Caius the Shadow Monarch"]), ("play", "Call of the Haunted", "Caius the Shadow Monarch")),
+])
+def test_a_card_that_holds_a_monster_says_what_holds_now(scene, move):
+    """A swallowed monster still told what it does when it is summoned, and Call of the Haunted that it answers an attack (2026-12-23)."""
+    s = Scene(**scene).do(*move)
+    board = GAME.board(DuelGame(s.d), "p1")
+    card, = (board["cards"][b] for b in board["you"]["backs"] if b)
+    assert s.d.name[card["holds"]] in card["text"] and card["text"] != Y.CARDS[card["name"]].text and "{" not in card["text"]
+    assert not card["answers"] and not card["tributes"]
+
+
 def test_the_table_says_which_monsters_would_not_attack_this_turn():
     """After the last attack a king aimed at the field still read "Attack 2400" (2026-12-23)."""
     def late(s: Scene) -> list[str]:
@@ -331,10 +346,14 @@ def test_a_monster_lands_where_the_table_says():
         for verb, at in (("summon", up), ("set", down)):
             assert Scene(mine=row, hand=["Mataza the Zapper"]).do(verb, "Mataza the Zapper").d.field[0][at].card.name == "Mataza the Zapper"
         s = Scene(mine=["Sangan"], up=["The A. Forces"] * standing, hand=["The A. Forces"])
-        up, down = Y.next_places(s.d.back[0][:Y.SLOTS], True)
+        up, down = Y.next_places(s.d.back[0][:Y.SLOTS])
         assert Y.COLUMNS[up] < Y.COLUMNS[down] or standing == 4 and up == down
         new = s.d.hand[0][0]
         assert s.do("play" if standing % 2 else "set", new).d.back[0][up if standing % 2 else down].id == new
+    # The first card up from the hand comes to the middle: a monster to attack, and a spell to be played and not to lie face-down (2026-12-24).
+    assert Y.COLUMNS[Y.next_places([None] * Y.SLOTS)[0]] == 2
+    # Where a face-down card lies does not say what it is.
+    assert [Scene(hand=[name]).do("set", name).d.back[0].index(None) for name in ("Mirror Force", "Pot of Greed")] == [0, 0]
 
 
 @pytest.mark.parametrize("mine, theirs, up, most", [

@@ -4,6 +4,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
+import { HANGS } from './Climb';
 import type { Scp } from './types';
 
 /** `door`: it is tried; `cloth`: a hand lies on it; `steps`: they shift their feet; `leaves`: somebody has a hand on the lever. */
@@ -15,12 +16,16 @@ const AFTER_MS = 70, ROUND_MS = 520, LEAST_MS = 300;
 /** The nth time, from 0: how much, and how long until the next. */
 export const round = (n: number): { much: number; ms: number } => ({ much: Math.min(1, 0.4 + 0.15 * n), ms: Math.max(LEAST_MS, ROUND_MS * 0.9 ** n) });
 
+/** The crew before an open door while the guards make up their mind about it, as on the ladder (`HANGS`): the first of them leans forward to listen
+ *  and stays so for a while, twice; then the others shift their feet. Over and over, and heard the first few times. */
+export const listening = (n: number): { first: boolean; ms: number } => ({ first: n % 3 !== 2, ms: HANGS.stirs[n % HANGS.stirs.length] });
+
 const there = (x: number, y: number, turn: number, u: number) => ({ transform: `translate(${(x * u).toFixed(1)}px, ${(y * u).toFixed(1)}px) rotate(${turn.toFixed(2)}deg)` });
 const HOME = { transform: 'none' };
 const jerks = (by: number, u: number): Keyframe[] => [HOME, there(by, 0, 0, u), there(-0.7 * by, 0, 0, u), there(0.5 * by, 0, 0, u), HOME];
 
 /** Returns what a pressed button says: under a pointer that has not moved it is never seen aimed. */
-export function useWaits(own: RefObject<HTMLElement>, u: number, last: boolean): (kind: string | undefined) => void {
+export function useWaits(own: RefObject<HTMLElement>, u: number, last: boolean, shut: boolean): (kind: string | undefined) => void {
   const { board, table, aimed, marked, sent } = usePlay<Scp>(), meant = useRef<string | null>(null);
   const now = marked ?? aimed;
   if (now && !sent) meant.current = now.kind;
@@ -47,6 +52,23 @@ export function useWaits(own: RefObject<HTMLElement>, u: number, last: boolean):
       moves.forEach((m) => m.cancel());
     };
   }, [stirs, own, u]);
+  const listens = !!board.run && !last && !table.lookingBack && !table.over && !sent && (thieves === 'foe' ? table.yours : table.thinking) && !shut;
+  useEffect(() => {
+    if (!listens || still()) return;
+    let n = 0, timer = 0, moves: Animation[] = [];
+    const once = () => {
+      const { first, ms } = listening(n), leans = first ? [HOME, { ...there(24, -5, 2.4, u), offset: 0.28 }, { ...there(21, -4, 2, u), offset: 0.74 }, HOME] : [HOME, { ...there(-10, -5, -2, u), offset: 0.35 }, { ...there(5, 0, 0.8, u), offset: 0.7 }, HOME];
+      moves = [...own.current?.querySelectorAll<HTMLElement>(`.scp-figure${first ? '[data-main]' : ':not([data-main])'} img`) ?? []].flatMap((el, i) => el.animate?.(leans, { duration: first ? Math.min(ms * 0.95, 1900) : 780, delay: i * 140, easing: 'ease-in-out' }) ?? []);
+      if (n < 5 && moves.length) say('step', { gain: -10, pan: -0.35 });
+      n++;
+      timer = window.setTimeout(once, ms);
+    };
+    timer = window.setTimeout(once, 700);
+    return () => {
+      clearTimeout(timer);
+      moves.forEach((m) => m.cancel());
+    };
+  }, [listens, own, u]);
   return (kind) => {
     if (kind && !sent) meant.current = kind;
   };

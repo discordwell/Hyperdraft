@@ -56,7 +56,7 @@ ONE_DAY, DEFAULTS = "one day", "defaults"              # dies when its seat's tu
 KEYWORDS = {
     FAST: ("Fast", "Can attack the turn it comes."),
     SLIPS: ("Slips past", "Cannot be blocked."),
-    TRAMPLES: ("Tramples", "What its blocker cannot take goes on to their Capital."),
+    TRAMPLES: ("Tramples", "What its blocker cannot take hits the Capital behind it."),
     INSURED: ("Insured", "The first time it would die it stays, and its Debt is wiped out."),
 }
 
@@ -75,9 +75,10 @@ class Card:
     attack: int = 0
     health: int = 0
     credit: int = 0
-    text: str = ""
+    text: str = ""                                     # as it is printed: "you" is whoever plays it, "they" the other side
     house: str = ""                                    # the deck it belongs to; "" for anyone's
     keywords: frozenset = frozenset()
+    across: str = ""                                   # how the other side reads it, where the rule makes it crooked (`src/table/sides.py`)
     aim: Optional[Callable] = None                     # (floor, seat) -> the target tuples it can be played at
     may_miss: bool = False                             # it can be played with nothing to aim at
     ways: Optional[Callable] = None                    # (floor, seat) -> what it says for doing what it may do as it comes, and for LEAVE
@@ -762,10 +763,11 @@ def _resolve(f: Floor) -> None:
 
 def forecast(f: Floor) -> Optional[Floor]:
     """The floor after the attack that is lined up or being blocked, as the blocks stand now and with no face-down
-    order springing; None when there is none. By the same code that fights it."""
+    order springing; None when there is none. By the same code that fights it, and what it did is in its log."""
     if not f.sent or f.phase not in ("main", "block"):
         return None
     g = f.copy()
+    g.log = []
     if g.phase == "main":
         for cid in list(g.sent):
             p = g.find(cid)
@@ -776,20 +778,33 @@ def forecast(f: Floor) -> Optional[Floor]:
     return g
 
 
-def reckon(f: Floor, seat: int) -> tuple[int, int]:
-    """What the Rate takes from ``seat`` when its turn ends (the one running, or its next), and the Capital it has then, if
-    nobody does anything more. By the same code that ends a turn; an attack that is lined up is left out (``forecast``)."""
+def takes(log: Optional[list[dict[str, Any]]], seat: int) -> dict[str, int]:
+    """What ``seat`` loses in all that ``log`` tells, by what takes it: "attack", "rate", "due" (Debt of the dead), "dry" (an
+    empty library) and "cards"; less than 0 for what it gains."""
+    lost: dict[str, int] = {}
+    for e in log or ():
+        if e["what"] == "capital" and e["seat"] == seat:
+            why = e["why"] if e["why"] in ("attack", "rate", "due", "dry") else "cards"
+            lost[why] = lost.get(why, 0) - e["n"]
+    return {why: n for why, n in lost.items() if n}
+
+
+def reckon(f: Floor, seat: int) -> tuple[int, int, dict[str, int]]:
+    """What the Rate takes from ``seat`` when its turn ends (the one running, or its next), the Capital it has then, if
+    nobody does anything more, and what takes it (``takes``). By the same code that ends a turn; an attack that is lined up
+    is left out (``forecast``)."""
     if f.winner is not None or f.phase == "deal":
-        return 0, f.seats[seat].capital
+        return 0, f.seats[seat].capital, {}
     g = f.copy()
+    g.log = []
     g.quiet, g.ask, g.phase, g.sent, g.blocks = True, None, "main", [], {}
     s = g.seats[seat]
     while g.winner is None:
         last, paid = g.active == seat, s.paid
         _finish(g)
         if last:
-            return s.paid - paid, s.capital
-    return 0, s.capital
+            return s.paid - paid, s.capital, takes(g.log, seat)
+    return 0, s.capital, takes(g.log, seat)
 
 
 def ready_again(f: Floor, p: Piece) -> None:

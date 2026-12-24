@@ -8,7 +8,8 @@ import { Slices } from './piles';
 import type { PartProps } from './RunPage';
 import { goesTo } from './feel';
 import { Theirs } from './Theirs';
-import { Cards, fit, takeAlong, useCarried, useGlide, usePhone, useRoom } from './touch';
+import { InHand } from './signs';
+import { Cards, asCard, fit, takeAlong, useCarried, useGlide, usePhone, useRoom } from './touch';
 import { Window, countOf } from './Window';
 
 const BACK_MS = 420; // so long what is not taken is on its way home; the next page is drawn while the heap goes the last of it
@@ -26,7 +27,8 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
   const own = useRef<HTMLDivElement>(null);
   const room = useRoom(own);
   const phone = usePhone();
-  const size = phone ? { width: (room.w - 32) / 3, across: 3 } : fit(cards.length, room.w, room.h, 10, 240);
+  const across = phone === 'side' ? 4 : 3;
+  const size = phone ? { width: (room.w - 16 - 8 * (across - 1)) / across, across } : fit(cards.length, room.w, room.h, 10, 240);
   useGlide(root, held ?? '', () => ({ how: 'over', at: seatOf(root.current), opens: true }), run.cards);
   useEffect(() => { if (held) say('ready', { after: 0.35 }); }, [held]);
   // What is left of their deck goes back to them, and the card that was taken goes on with you.
@@ -50,16 +52,15 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
       <div ref={root} className="dr-car dr-spoils-in">
         <PeopleDefs />
         <Sky run={run} held={held} name={phone ? null : name} />
-        <h1>{watch ? `${run.guest!.name ?? 'Your AI'} beat ${name} and takes a card: it starts the next match in its hand, an eighth card.`
-          : `You beat ${name}. Take a card: it starts the next match in your hand, an eighth card.`}</h1>
+        <h1>{watch ? `${run.guest!.name ?? 'Your AI'} beat ${name}` : `You beat ${name}`} <InHand card="The card you take here" /></h1>
         <div ref={own} className="dr-spread" style={{ '--w': `${size.width}px`, '--across': size.across } as CSSProperties}>
           <div className="dr-pack-cards">
             {cards.map((n) => (n === held ? <span key={n} className="dr-hole" /> : (
-              <div key={n} className="dr-pack-card" data-card={n} data-glide={n} role="button" tabIndex={0} aria-label={n}><MagicFace id={n} card={run.cards[n]} size="large" /></div>
+              <div key={n} {...asCard(n)} className="dr-pack-card" data-glide={n}><MagicFace id={n} card={run.cards[n]} size="large" /></div>
             )))}
           </div>
         </div>
-        <Yours run={run} held={held} phone={phone}>
+        <Yours run={run} held={held} phone={!!phone}>
           {watch ? <Theirs>Choosing</Theirs> : (
             <>
               <button type="button" className="dr-go" data-small="" disabled={busy} onClick={() => void take(null)}><Disc /><span>Take none</span></button>

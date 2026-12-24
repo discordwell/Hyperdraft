@@ -1,14 +1,14 @@
 {
- "commit": "7e21e7b60720ab5d5d42712e6c05eb8b02086acd",
+ "commit": "f21804657c85bfae09672eed0bc8f69602fcfbde",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T20:26:12Z",
+ "moved": "2026-12-24T01:19:23Z",
  "news": {
-  "said": "One Beast in every scene",
-  "at": "2026-12-23T20:26:12Z"
+  "said": "A room for every fight",
+  "at": "2026-12-24T01:19:23Z"
  }
 }

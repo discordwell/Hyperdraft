@@ -13,7 +13,7 @@ from src.ai.hearthstone.win import Eyes
 from src.cards.hearth.decks import CLASSES
 from src.engine.hearthstone_core import CARDS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, SHIELD, TAUNT, Card, Game, Minion, Move, Stone
 from src.table.game import Dealt, Setup
-from src.table.games.hearthstone import GAME, Hearthstone
+from src.table.games.hearthstone import COUNTS, GAME, Hearthstone, _cheaper, _stronger
 from src.table.guest import Guest, Seat, new_code
 from src.table.match import Match
 from src.table.thinking import look_twice, think, weigh
@@ -394,7 +394,7 @@ def test_a_hero_shows_its_armor_on_its_card():
 
 def test_the_board_says_what_can_be_dealt_to_a_hero_next_turn():
     """Nothing warned that what stood there could end the match."""
-    game, me, foe = table("Mage", "Hunter")
+    game, me, foe = table("Warrior", "Paladin")
     g = game.core
     threat = lambda: GAME.board(game, "p1")["you"]["threat"]
     assert threat() == 0
@@ -414,7 +414,7 @@ def test_the_board_says_what_can_be_dealt_to_a_hero_next_turn():
 
 def test_the_board_says_what_one_card_open_in_their_fire_adds():
     """A player with a small lead was killed from a fire they could read (an evening's match, 2026-12-23)."""
-    game, me, foe = table("Mage", "Hunter")
+    game, me, foe = table("Warrior", "Paladin")
     g = game.core
 
     def adds():
@@ -439,6 +439,76 @@ def test_the_board_says_what_one_card_open_in_their_fire_adds():
     assert adds() == (3 + 1, 5, shot), "in their own turn, until they have burned or taken back"
     g.sides[foe].tended = "burn"
     assert adds() == (3 + 1, 0, None)
+
+
+STRIKES = {  # class: who stands on its side, and what the power is used on
+    "Hunter": (["trapper"], ""),
+    "Mage": (["trapper"], "hero"),
+    "Druid": (["trapper"], ""),
+    "Priest": (["trapper", "mercy_turned"], "own"),
+    "Shaman": (["trapper", "tide_walker"], ""),
+}
+
+
+@pytest.mark.parametrize("cls", CLASSES)
+@pytest.mark.parametrize("theirs", [True, False])
+def test_the_sword_counts_the_hero_power(cls, theirs):
+    """The sword left the power out, and matches were lost by just that much (a critic's match, 2026-12-23). The other side does
+    all it can with what stands there, and that is the number that stood on the hero before."""
+    game, me, foe = table("Warrior", cls) if theirs else table(cls, "Warrior")
+    g, by = game.core, foe if theirs else me
+    at, s = 1 - by, g.sides[by]
+    board = lambda: GAME.board(game, "p1")["you" if theirs else "foe"]
+    others, aim = STRIKES.get(cls, (["trapper"], ""))
+    ids = [stand(game, by, k) for k in others]
+    s.life = 20
+    lay(game, by, *["old_river"] * 4)
+    s.mana = g.mana_next(by)
+    said, part = board()["threat"], board()["threat_by_power"]
+    plain = sum(g.attack_of(by, g.minion(i)[1]) for i in ids)
+    assert (part > 0) == (cls in STRIKES) and said == plain + part
+    if theirs:
+        make(game, "end")
+        assert board()["threat"] == said, "the same once their turn has begun"
+    before = g.sides[at].hurt
+    if cls in STRIKES:
+        target = {"hero": f":{g.sides[at].hero_id}", "own": f":{s.hero_id}", "": ""}[aim]
+        make(game, next(a.id for a in HAND.legal(game, HAND.decision(game)) if a.id.startswith(f"power:{s.power_id}{target}")))
+    for blow in [*ids, s.hero_id]:
+        if refused(game, f"attack:{blow}:{g.sides[at].hero_id}") is None and (blow != s.hero_id or g.hero_attack(by)):
+            make(game, f"attack:{blow}:{g.sides[at].hero_id}")
+    assert g.sides[at].hurt - before == said
+    assert board()["threat"] == 0
+
+
+def test_the_sword_counts_the_power_only_while_it_can_be_paid():
+    game, me, foe = table("Hunter", "Mage")
+    g, s = game.core, game.core.sides[me]
+    dealt = lambda: GAME.board(game, "p1")["foe"]["threat"]
+    s.mana = 2
+    assert dealt() == 2
+    s.mana = 1
+    assert dealt() == 0
+    s.mana = 9
+    make(game, next(a.id for a in HAND.legal(game, HAND.decision(game)) if a.id.startswith("power:")))
+    assert dealt() == 0, "used"
+
+
+def test_the_flame_and_the_power_share_the_mana():
+    """Their card out of the fire and their power: both when both are paid, else the better of the two."""
+    game, me, foe = table("Warrior", "Hunter")
+    g, s = game.core, game.core.sides[foe]
+    make(game, "end")
+    lay(game, foe, "aimed_shot", *["old_river"] * 5)  # 3 mana, 3 damage; the Arrow is 2 for 2
+
+    def says():
+        you = GAME.board(game, "p1")["you"]
+        return you["threat"], you["threat_from_their_hearth"]
+
+    s.mana = 5
+    assert says() == (2, 3)
+    s.mana = 4
+    assert says() == (2, 1), "3 with the shot, 2 with the Arrow: not both"
 
 
 def test_the_warning_stands_still_when_the_hero_has_fallen():
@@ -748,7 +818,108 @@ def test_a_card_that_counts_the_match_says_how_far_it_has_counted():
     dark, = lay(game, foe, "strike_force")
     game.core.sides[foe].taken = 4
     board = GAME.board(game, SEATS[me])
-    assert board["cards"][str(dark)]["count"] == 4 and "counts 4 now" in GAME.tell(board)
+    assert board["cards"][str(dark)]["now"] == 5 and "comes to 5 now" in GAME.tell(board), "taken back, it is the fifth"
+
+
+COUNTED = {  # what is there beside the card, and what it then comes to
+    "aimed_shot": (lambda game, me, foe: stand(game, me, "hound"), 5),
+    "red_cut": (lambda game, me, foe: setattr(game.core.sides[me], "played", 1), 4),
+    "shield_rush": (lambda game, me, foe: setattr(game.core.sides[me], "armor", 7), 7),
+    "last_fire": (lambda game, me, foe: lay(game, me, "old_river", "trapper", "old_river"), 6),
+    "iron_wall": (lambda game, me, foe: [stand(game, foe, "trapper") for _ in range(3)], 9),
+    "loose_the_hounds": (lambda game, me, foe: [stand(game, foe, "trapper") for _ in range(2)], 2),
+    "strike_force": (lambda game, me, foe: setattr(game.core.sides[me], "taken", 3), 3),
+    "ember_blade": (lambda game, me, foe: setattr(game.core.sides[me], "melted", 2), 4),
+    "lone_shadow": (lambda game, me, foe: setattr(game.core.sides[me], "played", 2), "6/6"),
+}
+
+
+@pytest.mark.parametrize("key", COUNTS)
+def test_a_match_can_be_won_while_a_card_that_counts_is_in_a_hand_or_a_hearth(key):
+    """The board of the match that had just ended asked what the card would do now, and "The match is over" was the answer: the table took
+    the killing blow for a fault of the game and refused it (from 80c4757eb9 on, found 2026-12-24)."""
+    for put in (hold, lay):
+        for seat in (0, 1):
+            game, me, foe = table()
+            put(game, seat, key)
+            striker = stand(game, me, "retainer")
+            game.core.sides[foe].life = 1
+            make(game, f"attack:{striker}:{game.core.sides[foe].hero_id}")
+            assert game.core.over
+            for reads in SEATS:
+                assert GAME.board(game, reads)["foe" if reads == SEATS[me] else "you"]["life"] <= 0
+
+
+@pytest.mark.parametrize("key", COUNTS)
+def test_what_a_card_comes_to_is_what_it_then_does(key):
+    """Ember Blade showed 2 in the hand and lay there with 3 (a critic's match, 2026-12-23)."""
+    game, me, foe = table("Mage", "Warrior")
+    g, s = game.core, game.core.sides[me]
+    s.mana = 9
+    [card] = hold(game, me, key)
+    beside, said = COUNTED[key]
+    beside(game, me, foe)
+    before = GAME.board(game, "p1")
+    shown = before["cards"][str(card)]
+    assert shown["now"] == said
+    hero = f":{g.sides[foe].hero_id}"
+    ways = [a.id for a in HAND.legal(game, HAND.decision(game)) if a.id.startswith(f"play:{card}")]
+    make(game, next((id for id in ways if id.endswith(hero)), ways[0]))
+    after = GAME.board(game, "p1")
+    own, their = ((after[w], before[w]) for w in ("you", "foe"))
+    came = {"hurt": their[0]["damage_this_turn"] - their[1]["damage_this_turn"], "armor": own[0]["armor"] - own[1]["armor"],
+            "board": len(own[0]["minions"]) - len(own[1]["minions"])}
+    lies = after["cards"][str(card)]
+    if COUNTS[key] in came:
+        assert came[COUNTS[key]] == said
+    else:
+        assert (lies["attack"], lies["health"]) == (shown["attack"], shown["health"])
+
+
+def test_a_number_that_is_not_the_printed_one_says_why():
+    """A card a trap had sent back cost 2 more, in the gold of a gain, and nothing said why (a critic's match, 2026-12-23)."""
+    game, me, foe = table("Paladin", "Druid")
+    g, s = game.core, game.core.sides[me]
+    why = lambda id: GAME.board(game, "p1")["cards"][str(id)].get("why")
+    card, = hold(game, me, "drill_captain")
+    assert why(card) is None
+    s.hand[0] = s.hand[0]._replace(less=-2)
+    assert why(card) == "Costs 2 more than printed, since a trap sent it back."
+    s.hand[0] = s.hand[0]._replace(less=1)
+    assert why(card) == "Costs 1 less than printed, from lying in the hearth."
+    old, = hold(game, me, "old_river")
+    stand(game, me, "forest_kirin")
+    lay(game, me, "forest_kirin")
+    s.hand[1] = s.hand[1]._replace(less=3)
+    assert why(old) == "Costs 9 less than printed: 3 from lying in the hearth, 4 from Forest Kirin, 2 from the Glow of Forest Kirin."
+    one = stand(game, me, "retainer")
+    assert why(one) is None
+    stand(game, me, "banner_bearer")
+    m = g.minion(one)[1]
+    m.atk, m.hp, m.top, m.temp = m.atk + 4, m.hp + 4, m.top + 4, 1
+    assert why(one) == "+4/+4 on it, +1 Attack this turn, +1 Attack from Banner Bearer."
+
+
+def test_what_a_number_is_made_of_sums_to_it():
+    seen = set()
+    for i, cls in enumerate(CLASSES):
+        game, dice = deal(cls, CLASSES[i - 1], 40 + i), random.Random(i)
+        while not game.core.over:
+            g = game.core
+            for seat, s in enumerate(g.sides):
+                for c in s.hand:
+                    parts = _cheaper(g, seat, c)
+                    assert c.d.cost - sum(n for n, _ in parts) == g.cost(seat, c), (c, parts)
+                    seen |= {by.split()[-1] for _, by in parts}
+                for m in s.board:
+                    parts = _stronger(g, seat, m)
+                    if CARDS[m.key].size is None:
+                        assert max(0, CARDS[m.key].atk + sum(a for a, _, _ in parts)) == g.attack_of(seat, m), (m.key, parts)
+                        assert CARDS[m.key].hp + sum(h for _, h, _ in parts) == m.top
+                        seen |= {by.split()[-1] for _, _, by in parts}
+            ways = [a for a in HAND.legal(game, HAND.decision(game)) if a.disabled_reason is None]
+            make(game, min(ways, key=lambda a: (a.kind == "end", dice.random())).id)
+    assert {"hearth", "words", "it", "Bearer"} <= seen
 
 
 @pytest.mark.parametrize("cls, key", [("Priest", "last_rites"), ("Warrior", "hammer_ring")])

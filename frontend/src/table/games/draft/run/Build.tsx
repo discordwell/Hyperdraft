@@ -12,10 +12,13 @@ import { useOpening } from '../../../opening';
 import { Four } from './Four';
 import { Theirs } from './Theirs';
 import { useStands } from './feel';
+import { WORDS } from './Window';
 import type { Does } from './reading';
-import { Cards, useCarried, useGlide, usePhone, useRoom } from './touch';
+import { DeckSign, InHand, LandSign, OutOf, Sign, SpellSign, SwapSign, WandSign, some } from './signs';
+import { Cards, asCard, useCarried, useGlide, usePhone, useRoom } from './touch';
 
 const SPELLS = 23;
+const LANDS: Readonly<Record<Colour, string>> = { W: 'Plains', U: 'Islands', B: 'Swamps', R: 'Mountains', G: 'Forests' };
 
 /** The lands for these spells, shared out by the mana signs on them. */
 export function landsFor(spells: string[], cards: Record<string, PackCard>, least: number): Lists['lands'] {
@@ -77,9 +80,12 @@ export function Build({ run, does, show }: PartProps<Settled>) {
   /** With these spells, and the lands that go with them. */
   const having = (spells: string[]): Lists => ({ spells, lands: byHand ? deck.lands : landsFor(spells, run.cards, run.least) });
   const turned = (name: string) => having(deck.spells.includes(name) ? deck.spells.filter((n) => n !== name) : [...deck.spells, name]);
-  const does = (name: string): Does => (still || name === run.prize ? null : deck.spells.includes(name) ? '−' : '+'); // what was won lies apart: it is in the hand already
-  const move = (name: string) => { if (does(name)) lay(turned(name)); };
-  const coming = shown && does(shown) ? turned(shown).lands : null;
+  const turns = (name: string): Does => (still || name === run.prize ? null : deck.spells.includes(name) ? '−' : '+'); // what was won lies apart: it is in the hand already
+  const move = (name: string) => {
+    setShown(null);
+    if (turns(name)) lay(turned(name));
+  };
+  const coming = shown && turns(shown) ? turned(shown).lands : null;
   const land = (c: Colour, by: number) => {
     say('pane', { after: 0.04, gain: by > 0 ? 2 : 0 });
     lay({ ...deck, lands: { ...deck.lands, [c]: Math.max(0, (deck.lands[c] ?? 0) + by) } }, true);
@@ -99,41 +105,51 @@ export function Build({ run, does, show }: PartProps<Settled>) {
   useGlide(root, `${deck.spells.join()}|${phone}`, () => ({ how: 'down' }), run.cards);
   const foe = playing ? run.matches[run.matches.length - 1].name : run.next!.name;
   const swap = !still && run.swap && deck.spells.includes(run.swap.out) && !deck.spells.includes(run.swap.in) ? run.swap : null;
-  const word = playing ? `Back to ${foe}` : short > 0 ? `${short} short of ${run.least}` : `Play ${foe}`;
+  const word = playing ? `Back to ${foe}` : short > 0 ? <><DeckSign /> {size}/{run.least}</> : `Play ${foe}`;
+  const many = deck.spells.length > SPELLS;
 
+  const trade = swap && (
+    <button type="button" className="t-button t-main dr-trade" aria-label="Swap them" data-say={`${swap.in}, which you won, goes into the deck and ${swap.out} comes out. It would do more there.`}
+      onClick={() => lay(having([...deck.spells.filter((n) => n !== swap.out), swap.in]))}><SwapSign /></button>
+  );
   const count = (
     <header className="dr-count" data-drop="deck">
-      <h2><b key={size} data-counts=""><Num of={size} /></b><span>cards: {deck.spells.length} spells, {lands} lands</span>
-        {!still && deck.spells.length > SPELLS && <em>{SPELLS} spells is the usual number</em>}</h2>
-      {!still && laid.length > 1 && <button type="button" className="t-button dr-undo" aria-label="Undo" onClick={undo}>↶</button>}
-      {!still && !same(deck, run.suggested) && <button type="button" className="t-button" onClick={() => lay(run.suggested, false)}>Lay it out for me</button>}
+      <h2>
+        <Sign sign={<DeckSign />} name={some(size, 'card')} says={`Your deck. It takes at least ${run.least} cards to play, lands and all.`}><span key={size} data-counts=""><Num of={size} /></span></Sign>
+        <Sign sign={<SpellSign />} name={some(deck.spells.length, 'spell')} over={many}
+          says={`The cards of your deck that are no lands. ${many ? `${SPELLS} is usual: with more, you lack the lands to pay for them more often.` : `${SPELLS} is usual.`}`}>{deck.spells.length}{many && <i>/{SPELLS}</i>}</Sign>
+        <Sign sign={<LandSign />} name={some(lands, 'land')} says="The lands of your deck, all those in the window. Each turn a land pays 1 of what a card costs.">{lands}</Sign>
+      </h2>
+      {phone && trade}
+      {!still && laid.length > 1 && <button type="button" className="t-button dr-undo" aria-label="Undo" data-say="Takes back what you changed last." onClick={undo}>↶</button>}
+      {!still && !same(deck, run.suggested) && <button type="button" className="t-button dr-lays" aria-label="Lay it out for me" data-say={`The best ${SPELLS} of your cards in two colours, and the lands for them. Undo brings yours back.`} onClick={() => lay(run.suggested, false)}><WandSign /></button>}
     </header>
   );
-
   return (
-    <Cards className="dr-build" cards={run.cards} does={does} onTap={move} onShow={setShown} onDrop={(name, place) => {
+    <Cards className="dr-build" cards={run.cards} does={turns} onTap={move} onShow={setShown} onDrop={(name, place) => {
       if (!still && (place === 'deck') !== deck.spells.includes(name)) move(name);
     }}>
       <div ref={root} className="dr-car dr-build-in">
         <PeopleDefs />
         <Cloth at={COLOURS.map((c) => deck.lands[c] ?? 0).join()} />
-        <Lands lands={deck.lands} coming={coming} phone={phone} change={still ? undefined : land} />
+        <Lands lands={deck.lands} coming={coming} phone={!!phone} change={still ? undefined : land} />
         <Four run={run} next={foe} />
-        {phone ? <>{count}<Two deck={deck.spells} rest={rest} cards={run.cards} /></>
+        {phone ? <>{count}<Two deck={deck.spells} rest={rest} cards={run.cards} side={phone === 'side'} marks={swap ? { [swap.out]: '−', [swap.in]: '+' } : undefined} /></>
           : <><Deck deck={deck} cards={run.cards} count={count} /><Rest names={rest} cards={run.cards} /></>}
         {run.prize && (
-          <div className="dr-prize"><div data-card={run.prize} data-glide={run.prize} role="button" tabIndex={0} aria-label={run.prize}><MagicFace id={run.prize} card={run.cards[run.prize]} size="hand" /></div><span><b>{run.prize}</b> starts in your hand</span></div>
+          <div className="dr-prize"><div {...asCard(run.prize)} data-glide={run.prize}><MagicFace id={run.prize} card={run.cards[run.prize]} size="hand" /></div><InHand card={run.prize} /></div>
         )}
-        {swap && (
+        {swap && !phone && (
           <div className="dr-swap">
-            <div data-card={swap.in}><MagicFace id={swap.in} card={run.cards[swap.in]} size="tiny" /></div>
-            <span><b>{swap.in}</b> for {swap.out}?</span>
-            <button type="button" className="t-button t-main" onClick={() => lay(having([...deck.spells.filter((n) => n !== swap.out), swap.in]))}>Swap</button>
+            <div {...asCard(swap.out)} data-does="−"><MagicFace id={swap.out} card={run.cards[swap.out]} size="tiny" /></div>
+            {trade}
+            <div {...asCard(swap.in)} data-does="+"><MagicFace id={swap.in} card={run.cards[swap.in]} size="tiny" /></div>
           </div>
         )}
         <div className="dr-foe">
           {watch ? <Theirs>Building</Theirs>
-            : <button type="button" className="dr-go" disabled={busy !== null || (!playing && short > 0)} onClick={play}><Disc green={busy === null && (playing || short <= 0)} /><span>{word}</span></button>}
+            : <button type="button" className="dr-go" disabled={busy !== null || (!playing && short > 0)} aria-label={!playing && short > 0 ? some(short, 'card more', 'cards more') : undefined}
+              data-say={!playing && short > 0 ? `The deck needs ${some(short, 'more card')} before you can play it. Lands count too.` : undefined} onClick={play}><Disc green={busy === null && (playing || short <= 0)} /><span>{word}</span></button>}
           <span className="dr-bust"><Person name={foe} /></span>
         </div>
       </div>
@@ -164,7 +180,7 @@ function Lands({ lands, coming, phone, change }: { lands: Lists['lands']; coming
         {COLOURS.map((c, k) => {
           const n = lands[c] ?? 0;
           return (
-            <div key={c} className="dr-land" style={phone ? undefined : { flexGrow: Math.max(1, n) }}>
+            <div key={c} className="dr-land" data-say={`${n ? some(n, NAMES[c], LANDS[c]) : `No ${NAMES[c]}`} in your deck. ${c === 'U' ? 'An' : 'A'} ${NAMES[c]} pays 1 ${WORDS[c]} of what a card costs, every turn.`} style={phone ? undefined : { flexGrow: Math.max(1, n) }}>
               {Array.from({ length: phone ? 1 : Math.max(1, n) }, (_, i) => <Pane key={i} of={n ? c : null} />)}
               <div className="dr-land-is">
                 <Pip of={c} /><b key={n} data-counts="">{n > 0 && <Num of={n} rim="#14243c" />}</b>
@@ -187,19 +203,21 @@ function useOver(place: 'deck' | 'rest', names: readonly string[]): string | nul
 }
 
 /** px: a line may be so high, and stands so far from the next; the heads of the two lists. */
-const LINE = { least: 23, most: 34, gap: 2 }, HEADS = { deck: 28, rest: 30 };
-/** On a phone: the deck and under it what stays out, a line for each card, two beside each other. All of it is in sight where that leaves a finger room. */
-function Two({ deck, rest, cards }: { deck: readonly string[]; rest: readonly string[]; cards: Record<string, PackCard> }) {
+const LINE = { least: 21.5, side: 26, most: 34, gap: 2 }, HEAD = 25;
+const NAME = 165; // px: a line less wide than that leaves no room for its name
+/** On a phone: the deck and under it (on its side: beside it) what stays out, a line for each card. All of it is in sight where that leaves a finger room; else it is pushed up. */
+function Two({ deck, rest, cards, side, marks }: { deck: readonly string[]; rest: readonly string[]; cards: Record<string, PackCard>; side: boolean; marks?: Record<string, Does> }) {
   const own = useRef<HTMLDivElement>(null);
   const room = useRoom(own);
   const over = useOver('deck', deck), out = useOver('rest', rest);
   const [ours, others] = useMemo(() => [[...deck, ...(over ? [over] : [])].sort(byCost(cards)), [...rest].sort(bySight(cards))], [deck, rest, over, cards]);
-  const rows = Math.max(1, Math.ceil(ours.length / 2)) + Math.max(1, Math.ceil(others.length / 2));
-  const high = Math.max(LINE.least, Math.min(LINE.most, Math.floor(((room.h - HEADS.deck - HEADS.rest) / rows - LINE.gap) * 10) / 10));
+  const columns = side && room.w < 4 * NAME ? 1 : 2, tall = (all: string[]) => Math.max(1, Math.ceil(all.length / columns));
+  const [rows, heads] = side ? [Math.max(tall(ours), tall(others)), HEAD] : [tall(ours) + tall(others), 2 * HEAD];
+  const high = Math.max(side ? LINE.side : LINE.least, Math.min(LINE.most, Math.floor(((room.h - heads) / rows - LINE.gap) * 10) / 10));
   return (
-    <div ref={own} className="dr-two" style={{ '--line': `${high}px`, '--between': `${LINE.gap}px`, '--head-deck': `${HEADS.deck}px`, '--head-rest': `${HEADS.rest}px` } as CSSProperties}>
-      <section data-drop="deck" data-over={over ? '' : undefined}><Curve names={ours} cards={cards} /><Lines names={ours} cards={cards} columns={2} ghost={over} /></section>
-      <section data-drop="rest" data-over={out ? '' : undefined}><h3>Not in it: <b>{rest.length}</b></h3><Lines names={others} cards={cards} columns={2} /></section>
+    <div ref={own} className="dr-two" style={{ '--line': `${high}px`, '--between': `${LINE.gap}px`, '--head-deck': `${HEAD}px`, '--head-rest': `${HEAD}px` } as CSSProperties}>
+      <section data-drop="deck" data-over={over ? '' : undefined}><Curve names={ours} cards={cards} /><Lines names={ours} cards={cards} columns={columns} ghost={over} marks={marks} /></section>
+      <section data-drop="rest" data-over={out ? '' : undefined}><h3><OutOf count={rest.length} /></h3><Lines names={others} cards={cards} columns={columns} marks={marks} /></section>
     </div>
   );
 }
@@ -228,12 +246,12 @@ function Rest({ names, cards }: { names: string[]; cards: Record<string, PackCar
   const step = Math.max(width * 0.1, Math.min(width * 0.165, (room.h - 30 - width * 1.4) / Math.max(1, each - 1)));
   return (
     <section className="dr-rest" data-drop="rest">
-      <h3>Not in it: <b>{names.length}</b></h3>
+      <h3><OutOf count={names.length} /></h3>
       <div ref={own} className="dr-rest-cards" style={{ '--cw': `${width}px`, '--step': `${step}px` } as CSSProperties}>
         {Array.from({ length: COLUMNS }, (_, k) => (
           <div key={k} className="dr-stack-cards">
             {sorted.slice(k * each, (k + 1) * each).map((n, i, pile) => (
-              <div key={n} className="dr-card" data-card={n} data-glide={n} role="button" tabIndex={0} aria-label={n} style={{ '--i': i } as CSSProperties}>
+              <div key={n} {...asCard(n)} className="dr-card" data-glide={n} style={{ '--i': i } as CSSProperties}>
                 <MagicFace id={n} card={cards[n]} size="hand" />{i < pile.length - 1 && <span className="dr-title" data-frame={frameOf(cards[n])} aria-hidden><b>{n}</b><Cost of={cards[n].cost} /></span>}
               </div>
             ))}

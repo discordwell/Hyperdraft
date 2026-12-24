@@ -52,11 +52,12 @@ class Def:
     cost: int = 0
     atk: int = 0
     hp: int = 0  # health, or a weapon's durability
-    text: str = ""
+    text: str = ""  # as it is printed: "you" is whoever plays it
     kw: int = 0
     tribe: str = ""
     art: str = ""
     token: bool = False
+    across: str = ""  # the same as the other side reads it on their card, where "you" is the reader; "" where nothing changes
     # What it asks for when played: a target ``side:what`` (``foe:minion``, ``any:character`` ...), with a test on it.
     target: str = ""
     target_if: Optional[Callable] = None  # (g, me, thing) -> bool
@@ -1302,6 +1303,6 @@ def new_game(decks: tuple[Deck, Deck], seed: int, first: Optional[int] = None) -
 _NUMBER = re.compile(r"\{(\d+)\}")
 
 
-def words(d: Def, bonus: int = 0) -> str:
-    """The card's text with its spell damage as it is now: ``{3}`` reads 3 plus the bonus."""
-    return _NUMBER.sub(lambda m: str(int(m.group(1)) + bonus), d.text)
+def words(d: Def, bonus: int = 0, across: bool = False) -> str:
+    """The card's text with its spell damage as it is now: ``{3}`` reads 3 plus the bonus. ``across``: as the other side reads it."""
+    return _NUMBER.sub(lambda m: str(int(m.group(1)) + bonus), across and d.across or d.text)

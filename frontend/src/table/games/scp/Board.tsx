@@ -11,20 +11,20 @@ import { Face } from './Face';
 import { DARK_MS, Fallen, Robbed, robbedOf } from './Fallen';
 import type { Glow } from './glow';
 import { House, HouseLight, useLooked, wonBy } from './House';
-import { Filters, Sign } from './marks';
+import { Filters, Mark, Sign } from './marks';
 import { Near } from './Near';
 import { site, type Site } from './plan';
 import { Reveal, Spread, greatPower } from './Reveal';
-import { Says } from './Says';
 import { Sends, useSent } from './Sent';
 import { Burns, useSpent } from './Spent';
-import { emptied } from './sent';
+import { emptied } from './sent-ways';
 import { HallLight } from './Stretch';
 import { known, placeNumber, placesOf, sideOf, type Run, type Scp, type SideName } from './types';
 import { CURTAIN, wayUp } from './tempo';
 import { useLeaving } from './useLeaving';
 import { useHired } from './Water';
-import type { Shown } from './words';
+import { SAYS, sayAnswer, type Shown } from './words';
+import { Uses } from './Uses';
 
 function useSite(): [React.RefObject<HTMLDivElement>, Site] {
   const own = useRef<HTMLDivElement>(null);
@@ -42,22 +42,20 @@ function useSite(): [React.RefObject<HTMLDivElement>, Site] {
   return [own, s];
 }
 
-/** What a card asks of you, when the cards to choose from are on the board. */
+/** What a card asks of you, when the cards to choose from are on the board: the card, and what it does in its signs. */
 function Asks() {
   const { board, table } = usePlay<Scp>(), q = board.question;
   if (q?.who === 'you' && table.yours) {
     const card = board.cards[q.card], answers = q.kind === 'press' ? table.moves : []; // both stand here, side by side; the cell shows too
     return (
-      <div className="scp-asks t-stuff">
-        <span data-look={q.card}><Face id={q.card} card={card} size="tiny" /></span>
-        <div>
-          <p><b>{card?.name}</b>{answers.length ? 'What do they get?' : card?.text}</p>
-          {answers.length > 0 && <div className="scp-answers">{answers.map((m) => <span key={m.id} className="scp-way"><MoveButton move={m} twice className="scp-tape"><Sign is={m.placement ? 'eye' : 'coin'} />{m.label}</MoveButton></span>)}</div>}
-        </div>
+      <div className="scp-asks t-stuff" data-look={q.card} data-small="">
+        <span><Face id={q.card} card={card} size="tiny" /></span>
+        {answers.length > 0 ? <div className="scp-answers">{answers.map((m) => <span key={m.id} className="scp-way" data-own-touch="" data-say={sayAnswer(m)}><MoveButton move={m} twice className="scp-tape">{m.placement ? <><Sign is="eye" />Show it</> : <>Pay<span className="scp-price">−{/\d+/.exec(m.label)?.[0]}<Sign is="coin" /></span></>}</MoveButton></span>)}</div>
+          : known(card) && <span className="scp-card-n"><Uses of={card} /></span>}
       </div>
     );
   }
-  if (table.moves.some((m) => m.kind === 'drop')) return <div className="scp-asks t-stuff"><p><b>You may keep {board.you.hand_limit} cards</b>Carry {board.you.hand_size - board.you.hand_limit === 1 ? 'one' : board.you.hand_size - board.you.hand_limit} out of your hand to throw away.</p></div>;
+  if (table.moves.some((m) => m.kind === 'drop')) return <div className="scp-asks t-stuff" data-say={SAYS.drop(board.you.hand_limit, board.you.hand_size - board.you.hand_limit)}><Mark is="gone" n={board.you.hand_size - board.you.hand_limit} /></div>;
   return null;
 }
 
@@ -197,7 +195,6 @@ export function Table({ board, table }: BoardProps<Scp>) {
       {(burning || beat?.kind === 'show') && <Spread cards={(beat!.cards as string[]) ?? []} burning={burning} />}
       {veil.shown && <Reveal key={`${veil.shown.shows} ${veil.shown.outcome}`} shown={veil.shown} gone={veil.gone} s={s} inside={board.run !== null} />}
       <Asks />
-      <Says board={board} />
     </div>
   );
 }

@@ -1,14 +1,18 @@
 /**
  * Cards in the hand on the pages of a draft: a press does the usual thing with a card, a drag carries it to a place, resting
  * on it or pressing it long holds it up to be read. A finger's tap on one that cannot be read where it lies holds it up first, and
- * a tap on that does the usual thing. A card is marked with `data-card` (its name), a place with `data-drop`.
+ * a tap on that does the usual thing. A card is marked with `data-card` (`asCard`), a place with `data-drop`. A sign of the page is
+ * told as at every table (`table/reading.ts`).
  */
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { copyOf } from '../../../kit/motion';
 import { say } from '../../../audio';
+import type { Look } from '../../../here';
+import { useReading } from '../../../reading';
 import type { PackCard } from './api';
 import { Air, DEAF_MS, comesDown, edgeOf, pan, still, useCovered } from './feel';
 import { READABLE, Reading, type Does } from './reading';
+import { Meaning } from './signs';
 
 const SLACK = 7;
 const REST_MS = 60; // so long the mouse has lain on a card
@@ -17,6 +21,11 @@ const SPOT = 60; // px: so near is the same spot
 const PULL = 12; // px: a card that is held up under the finger comes along from here on
 const CARRIED = 150; // px: so wide hangs a card in the hand that lay there as a line, or was held up
 const LINE = '.dr-line';
+
+/** What an element needs that is a card. (`data-look`: it is no sign of the page, whatever it is called.) */
+export const asCard = (name: string, called = name) => ({ 'data-card': name, 'data-look': '', role: 'button', tabIndex: 0, 'aria-label': called });
+const isCard = () => true;
+const nothing = () => undefined;
 
 interface Read {
   name: string;
@@ -67,6 +76,13 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
   const live = useRef({ does, onTap, onDrop, carried, read });
   live.current = { does, onTap, onDrop, carried, read };
   const press = useRef<(e: PointerEvent, at: HTMLElement | null, shown?: HTMLElement) => void>(() => undefined);
+  const [page, setPage] = useState<HTMLElement | null>(null);
+  const [sign, setSign] = useState<Look | null>(null);
+  const pointer = useRef({ x: 0, y: 0, touch: false });
+  const looks = useRef<{ hold: unknown; looking: Look | null }>({ hold: null, looking: null });
+  looks.current = { hold: read ?? carried, looking: sign };
+  useLayoutEffect(() => setPage(root.current), []);
+  useReading({ parts: [page, null], live: looks, isCard, pointer, setLooking: setSign, setRaised: nothing, drop: nothing });
   const shown = read?.way === 'finger' ? read.name : null;
   useEffect(() => onShow?.(shown), [shown, onShow]);
   /** Where a tap has just moved a card, and in which row: what lies there now has only come under the finger. */
@@ -79,11 +95,14 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
 
   useEffect(() => {
     const el = root.current!;
-    /** `shown`: the card held up, where it is that one which is pressed. `kept`: so long that it is held up now, under the finger. */
-    let pressed: { pointer: number; name: string; el: HTMLElement; shown?: HTMLElement; x: number; y: number; touch: boolean; leafs: boolean; deaf: boolean; kept?: boolean } | null = null;
+    /** `shown`: the card held up, where it is that one which is pressed. `kept`: so long that it is held up now, under the finger. `held`: a button
+     *  of its own, which only shows its card to a finger that stays. */
+
+    let pressed: { pointer: number; name: string; el: HTMLElement; shown?: HTMLElement; x: number; y: number; touch: boolean; leafs: boolean; deaf: boolean; held: boolean; kept?: boolean } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let leans: HTMLElement | null = null; // the card the pointer lies on
     let rests: { x: number; y: number } | null = null; // where the mouse has lain since it was let go: what comes under it by itself is not wanted closer
+    let pressedLong = false; // the click that ends it is none
     const hand = { x: 0, y: 0, atX: 0, atY: 0, lean: 0, frame: 0 };
     /** The card hangs a hair behind the pointer and leans into the way it goes. */
     const hang = () => {
@@ -139,9 +158,10 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
       clearTimeout(timer);
       if (e.button !== 0) return;
       if (live.current.read && !shown) setRead(null);
+      pressedLong = false;
       if (!at) return;
       const touch = e.pointerType !== 'mouse';
-      pressed = { pointer: e.pointerId, name: at.dataset.card!, el: at, shown, x: e.clientX, y: e.clientY, touch, leafs: touch && !shown && at.closest('[data-leaf]') !== null, deaf: !shown && deaf(at, e.clientX, e.clientY) };
+      pressed = { pointer: e.pointerId, name: at.dataset.card!, el: at, shown, x: e.clientX, y: e.clientY, touch, leafs: touch && !shown && at.closest('[data-leaf]') !== null, deaf: !shown && deaf(at, e.clientX, e.clientY), held: !shown && at.matches('button') };
       if (touch) {
         timer = setTimeout(() => {
           if (!pressed) return;
@@ -150,9 +170,13 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
         }, PRESS_MS);
       }
     };
+    const click = (e: MouseEvent) => {
+      if (pressedLong && (e.target as Element).closest('button[data-card]')) e.stopPropagation();
+      pressedLong = false;
+    };
     press.current = begin;
     const down = (e: PointerEvent) => {
-      if (!(e.target as Element).closest('button, a')) begin(e, cardAt(e.target));
+      if (!(e.target as Element).closest('button:not([data-card]), a')) begin(e, cardAt(e.target));
     };
     const wants = (at: HTMLElement) => { timer = setTimeout(() => at.isConnected && setRead({ name: at.dataset.card!, at, way: 'rests' }), REST_MS); };
     /** It comes along with the hand: the card itself where a line of it lay, or where it was held up. */
@@ -189,6 +213,7 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
       if (!live.current.carried) {
         if (far <= (pressed.kept ? PULL : SLACK)) return;
         clearTimeout(timer);
+        if (pressed.held) return;
         if (pressed.leafs && !pressed.kept && Math.abs(e.clientX - pressed.x) > (e.clientY - pressed.y) * 0.9) { // the finger leafs through the pack
           pressed = null;
           return;
@@ -229,7 +254,8 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
         });
         return;
       }
-      if (was.deaf || was.kept) return;
+      if (was.kept) pressedLong = true;
+      if (was.deaf || was.kept || was.held) return;
       const does = live.current.does(was.name);
       if (was.shown ? !does : !does || (was.touch && was.el.clientWidth <= READABLE)) return setRead(was.shown ? null : { name: was.name, at: was.el, way: was.touch ? 'finger' : 'pinned', told: !does });
       went.current = { at: performance.now(), x: e.clientX, y: e.clientY, row: was.leafs ? was.el.closest('[data-leaf]') : null };
@@ -268,7 +294,7 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
         stop();
         setRead(null);
       } else if (e.key === 'Enter' || e.key === ' ') {
-        const at = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-card]');
+        const at = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-card]:not(button)');
         if (at && el.contains(at)) {
           e.preventDefault();
           const name = at.dataset.card!;
@@ -280,6 +306,7 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
     };
     /** A finger that holds a card up or carries it does not push the page along. */
     const holds = (e: TouchEvent) => { if ((pressed?.kept || live.current.carried) && e.cancelable) e.preventDefault(); };
+    el.addEventListener('click', click, true);
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointerover', over);
     el.addEventListener('pointerleave', leave);
@@ -292,6 +319,7 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
     return () => {
       clearTimeout(timer);
       cancelAnimationFrame(hand.frame);
+      el.removeEventListener('click', click, true);
       el.removeEventListener('pointerdown', down);
       el.removeEventListener('pointerover', over);
       el.removeEventListener('pointerleave', leave);
@@ -311,6 +339,7 @@ export function Cards({ cards, came = '', does = () => null, onTap = () => undef
       <div ref={root} className={`dr ${className ?? ''}`} data-carrying={carried ? '' : undefined}>{children}<Air /></div>
       <div ref={copy} className="dr-carried" aria-hidden />
       {read && cards[read.name] && <Reading key={read.name} {...read} card={cards[read.name]} does={does(read.name)} onClose={() => setRead(null)} onBeside={beside} onPress={(e, face) => press.current(e, read.at, face)} />}
+      {sign?.at && !read && !carried && <Meaning at={sign.at} finger={sign.pinned ? pointer.current : null} onClose={() => setSign(null)} />}
     </Carry.Provider>
   );
 }
@@ -489,11 +518,14 @@ export function fit(n: number, w: number, h: number, gap: number, most: number):
   return best;
 }
 
-/** A window for a finger: a phone, upright or on its side (the same question as in run.css). */
-export const usePhone = (): boolean => {
-  const [is, setIs] = useState(() => innerWidth <= 700);
+const LOW = 500; // px: a window as low as that, and wider than high, is a phone on its side
+/** A window for a finger: a phone upright, or on its `side` (the same questions as in run.css). */
+type Phone = false | 'up' | 'side';
+export const usePhone = (): Phone => {
+  const now = (): Phone => (innerHeight <= LOW && innerWidth > innerHeight ? 'side' : innerWidth <= 700 ? 'up' : false);
+  const [is, setIs] = useState(now);
   useEffect(() => {
-    const look = () => setIs(innerWidth <= 700);
+    const look = () => setIs(now());
     addEventListener('resize', look);
     return () => removeEventListener('resize', look);
   }, []);

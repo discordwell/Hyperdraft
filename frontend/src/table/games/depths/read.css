@@ -12,6 +12,7 @@
   box-shadow: 0 0 0 2px #2a2210, inset 0 1px 0 1px #fbeec2, inset 0 -2px 0 rgb(84 58 14 / .55);
 }
 .t-table[data-game=depths] .t-read-words { gap: 5px; padding: 14px 24px 16px; }
+.t-table[data-game=depths] .t-term { text-transform: inherit; letter-spacing: inherit; } /* a button is lettered otherwise by itself */
 /* A panel: a larger plate of the same brass; where cards lie on it, it is sunk. */
 .t-table[data-game=depths] .t-stuff.t-large { gap: 26px; padding: 22px 38px 42px; border-radius: 5px; box-shadow: 0 0 0 3px #2a2210, inset 0 1px 0 1px #fbeec2, inset 0 -4px 0 rgb(84 58 14 / .55), 0 26px 50px rgb(1 5 9 / .7); }
 .t-table[data-game=depths] .t-stuff .t-sheet-body { scrollbar-color: #5e4717 transparent; }

@@ -3,9 +3,10 @@
  * its way: the rows make room, and close again as it goes to its place.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { usePlay } from '../kit';
+import { usePlay, type Play } from '../kit';
 import type { Box } from '../kit/clear';
-import type { Point } from '../kit/drift';
+import { goesFar, hangsOn, wayOf, type Point } from '../kit/drift';
+import { roomFor } from '../kit/Over';
 import type { MagicBoard } from './shape';
 
 const GAP = 14, EDGE = 24;
@@ -27,6 +28,31 @@ function sweeps(card: HTMLElement): Box | null {
   const left = Math.min(...all.map((r) => r.left)), top = Math.min(...all.map((r) => r.top)), box = { left, top, width: Math.max(...all.map((r) => r.right)) - left, height: Math.max(...all.map((r) => r.bottom)) - top };
   const [from, to] = ways.length ? [moved(ways[0][0].transform), moved(ways[0][1].transform)] : [{ x: 0, y: 0 }, { x: 0, y: 0 }];
   return swept(box, { x: from.x - to.x, y: from.y - to.y }, { x: 0, y: 0 }); // it was measured at the end of its way
+}
+
+/** What is under way with a card held up, to go on with in the copy that takes its place. */
+export interface Going { frames: Keyframe[]; timing: KeyframeAnimationOptions; at: number }
+export const goingsOf = (el: Element): Going[] => (el.getAnimations?.() ?? []).flatMap((a) => {
+  const effect = a.effect as KeyframeEffect | null;
+  return effect ? [{ frames: effect.getKeyframes(), timing: { ...effect.getTiming(), composite: effect.composite } as KeyframeAnimationOptions, at: Number(a.currentTime ?? 0) }] : [];
+});
+export const takesOver = (el: Element | null, goings: Going[]) => { for (const { frames, timing, at } of goings) if (el && typeof el.animate === 'function') el.animate(frames, timing).currentTime = at; };
+
+/** ms that it goes on for, longer than it ever hangs there. */
+const HANGS = 1600;
+/** Where a card held up is bound (`Announce` in kit/Over.tsx writes it there). */
+export const boundFor = (card: HTMLElement): Point | null => {
+  const [x, y] = (card.dataset.goal ?? '').split(' ').map(Number);
+  return card.dataset.goal ? { x, y } : null;
+};
+/** What was read and hangs over the table until it happens goes on from there toward where it acts, over nobody who stands there. */
+export function goesOn(card: HTMLElement, goal: Point, { board, el }: Pick<Play<MagicBoard>, 'board' | 'el'>): Animation {
+  const own = card.getBoundingClientRect(), all = [own, ...[...card.children].map((e) => e.getBoundingClientRect()).filter((r) => r.width)], left = Math.min(...all.map((r) => r.left)), top = Math.min(...all.map((r) => r.top));
+  const home = { left, top, width: Math.max(...all.map((r) => r.right)) - left, height: Math.max(...all.map((r) => r.bottom)) - top }, k = own.width / card.offsetWidth || 1;
+  const about = [board.you, board.foe].flatMap((side) => [side.id, ...side.creatures, ...side.others]).flatMap((id) => el(`thing:${id}`)?.getBoundingClientRect() ?? []).filter((r) => r.width);
+  const { to } = wayOf(home, goal, about, roomFor(card, home.height), goesFar(own.width, HANGS));
+  // Onto its own transform: `translate` is the frame's while it brings it.
+  return card.animate([{ transform: 'translate(0, 0)' }, { transform: `translate(${to.x / k}px, ${to.y / k}px)` }], { ...hangsOn(own.width, Math.hypot(to.x, to.y)), fill: 'forwards', composite: 'add' });
 }
 
 export interface Aside { x: number; scale: number }

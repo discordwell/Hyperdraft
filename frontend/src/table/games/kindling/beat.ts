@@ -1,6 +1,7 @@
 /** What each thing that happens inside a move changes on the board there and then (`Kindling.beats` on the server tells them). */
 import type { Beat, Step, Who } from '../../types';
 import type { Card, KinBoard, Light, Told } from './types';
+import { inside } from './words';
 
 /** How hard a blow looks and sounds: as much as it does, and the one that ends the match as hard as any. */
 const weight = (n: number, step: Step<KinBoard>): number => (step.board.you.candles && step.board.foe.candles ? n : Math.max(n, 7));
@@ -67,7 +68,7 @@ export function beat(raw: Record<string, unknown>, board: KinBoard, step: Step<K
   const b = changed(raw, board, step);
   const lasts = b?.kind === 'grow' ? GROWS[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : b?.kind === 'hurt' && b.last ? LAST_BLOW : LASTS[b?.kind ?? ''] ?? 1;
   const sends = b && sendsAfter(raw as unknown as Told, step.beats as unknown as Told[]);
-  return b && { ...b, lasts: (sends && SENDS[b.kind]) || lasts, ...(sends && { sends }), ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
+  return b && { ...inside(b as unknown as Told & { came?: number }, step, board), ...b, lasts: (sends && SENDS[b.kind]) || lasts, ...(sends && { sends }), ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
 }
 
 function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {
@@ -101,13 +102,13 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
   /** Whom a charm or a power is for: its light goes to them, and is there when the first of it is told. */
   const reaches = () => {
     const those = all.slice(at + 1).filter((x) => !/^(draw|take|regain|candles|relight|place|turn|attack)$/.test(x.kind)).map((x) => x.to ?? x.id);
-    return [...new Set(those)].filter((x) => x !== id && sideOf(board, x)).slice(0, 5);
+    return [...new Set(those)].filter((x): x is string => x !== id && !!sideOf(board, x)).slice(0, 5);
   };
-  /** What a card of theirs is burnt on: the one creature of theirs it does something to, as it stands there, or the matches they get by it. */
-  const burnsOn = (): string | undefined => {
+  /** What a card of theirs is burnt on: whichever creatures of theirs it does something for, as they stand there, or the matches they get by it. */
+  const burnsOn = (): string[] | 'matches' | undefined => {
     if (who !== 'foe') return undefined;
-    const to = /^(rage|guard|heal|light|dye)$/.test(after?.kind ?? '') ? after.to ?? after.id : undefined;
-    if (to && sideOf(board, to) === who && reaches().length === 1) return to;
+    const those = /^(rage|guard|heal|light|unlight|dye)$/.test(after?.kind ?? '') ? reaches() : [];
+    if (those.length && those.every((x) => sideOf(board, x) === who)) return those;
     return (step.board[who].cards_to_feed ?? 0) > (me.cards_to_feed ?? 0) ? 'matches' : undefined;
   };
   /** One of the matches is gone with what is fed. */
@@ -130,7 +131,7 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
         if (b.kind === 'regain') set['you.used'] = me.used.filter((d) => !ids.includes(d));
         if (step.kind === 'take') set.deciding = step.board.deciding; // what was asked is answered
       }
-      return { ...raw, kind: b.kind, set };
+      return { ...raw, kind: b.kind, came: came.length, set };
     }
     case 'lay': {
       if (!id || me.front === id || me.bench.includes(id)) return null; // it was told to come to the front already

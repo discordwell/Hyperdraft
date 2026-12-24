@@ -7,13 +7,14 @@ import type { Move } from '../../types';
 import { pumped } from './blow';
 import { strokeCoin } from './Life';
 import { RESTS_MS, STILL_PX, downBy, laidOn, moved, rested } from './pull';
-import { Crate, Fitted, Scraps, Slip, minus } from './signs';
+import { Crate, Fitted, Slip, minus } from './signs';
+import { Discard } from './Street';
 import TERMS from './terms.json';
 import type { FinanceBoard } from './types';
 
 /** One that hardly moves for so long, or turns there, has been laid on; any other is carried past. */
 const LAID_MS = 110;
-/** One who rests there and has never pulled is told how; this browser remembers that they have. */
+/** One who rests there and has never pulled is shown which way; this browser remembers that they have. */
 const ASKS_MS = 550, PULLED = 'hyperdraft:finance:pulled';
 const KINDS = { pump: 'borrow', cash: 'repay' } as const;
 type Way = keyof typeof KINDS;
@@ -145,7 +146,7 @@ export function Till({ pumping }: { pumping: boolean }) {
     note(table.moves.some((m) => m.kind === 'borrow' && m.why_not === null) ? 'Bring a Trader to the pump' : 'None of your Traders can take more Debt now', 'place:pump');
   };
   /** What it does there, and how often it has. */
-  const says = (way: Way, word: string) => <>{word}{into === way && n > 0 && ` ${n}`}{into === way && asks && <em>Pull down for more</em>}</>;
+  const says = (way: Way, word: string) => <>{word}{into === way && n > 0 && ` ${n}`}{into === way && asks && <em aria-label="Pull down for more"><svg viewBox="0 0 24 24" aria-hidden><path d="M4 3l8 8 8-8M4 12l8 8 8-8" /></svg></em>}</>;
   return (
     <div className="fi-till" data-pouring={n ? into : undefined} data-poured={sent && (aim === 'place:pump' || aim === 'place:cash') ? '' : undefined} onClick={ask}>
       <Place name="cash" exact meant className="fi-cash" label="Your Cash" title={TERMS.Cash}>
@@ -153,8 +154,8 @@ export function Till({ pumping }: { pumping: boolean }) {
         <small data-now={pay ? '' : undefined}>{says('cash', pay ? 'Pay back' : 'Cash')}</small>
       </Place>
       <Pile of="you.library" label="Your library" className="fi-pile"><Crate />{board.you.library === 0 && <span className="fi-dry" title={`With no card left to draw you lose ${board.you.empty_draw_costs} Capital`}><Slip>{minus(-board.you.empty_draw_costs)}</Slip></span>}</Pile>
-      <Pile of="you.discard" label="Your discard" className="fi-pile"><Scraps /></Pile>
-      <Place name="pump" exact meant className="fi-pump" label="Borrow" title={TERMS.Debt} data-pumping={pumping && !n ? '' : undefined}>
+      <Discard who="you" />
+      <Place name="pump" exact meant className="fi-pump" label="Borrow" title="A Trader laid on it takes 1 Debt: 1 Cash now, and 1 more Attack. Each pull down is 1 Debt more." data-pumping={pumping && !n ? '' : undefined}>
         <Fitted name="handle" className="fi-handle" /><Fitted name="pump" />
         <small data-now={air ? '' : undefined}>{says('pump', 'Borrow')}</small>
       </Place>

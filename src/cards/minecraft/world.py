@@ -74,7 +74,7 @@ def _roomy(w: World, seat: int, lit: bool | None = None) -> list[str]:
 
 
 # ── what crafting makes ─────────────────────────────────────────────────────
-_add("Torch", BLOCK, "", hp=1, keys="glows", token=True)
+_add("Torch", BLOCK, "", hp=1, keys="glows", text="One hit puts it out.", token=True)
 _add("Wall", BLOCK, "", hp=4, token=True)
 _add("Bed", BUILDING, "", hp=6, keys="bed", token=True)
 _add("Iron Sword", GEAR, "", atk=3, slot=WEAPON, text="Your strike deals {atk}.", token=True)
@@ -298,7 +298,7 @@ def _zombie(w: World, m: Piece, victim: Piece) -> None:
         C.raise_token(w, m.owner, "Zombie Child", f"lane{m.lane}")
 
 
-_add("Zombie", MONSTER, "1w", 2, 3, "burns", "When it kills a mob, a {Zombie Child} rises beside it.", slew=_zombie)
+_add("Zombie", MONSTER, "1w", 2, 3, "burns", "When its strike destroys a mob and it survives, a {Zombie Child} rises beside it.", slew=_zombie)
 # Picks out the one behind the guard.
 _add("Skeleton Archer", MONSTER, "1w1s", 3, 2, "ranged reach aims", "May strike any mob in its lane, guard or no guard.")
 

@@ -6,20 +6,19 @@ import { Life, Sign } from './marks';
 import { SAYS, span, spanOf } from './words';
 import { known, placesOf, type Card, type Lie, type Scp, type Unseen } from './types';
 
-export function Share({ unseen: { cards, monsters } }: { unseen: Unseen }) {
-  return Array.isArray(monsters) ? <>{monsters.reduce((n, m) => n + m.left, 0)} of {cards} unseen cards are monsters</> : null;
-}
+const monstersIn = ({ monsters }: Unseen): number => (Array.isArray(monsters) ? monsters.reduce((n, m) => n + m.left, 0) : 0);
 
-/** What a lie would take now, over the cards it would take it from: a range where the lies it could be are not alike. */
-export function Takes({ lies, most, hand, mine }: { lies: Lie[] | undefined; most: number; hand: number; mine: boolean }) {
-  const cards = spanOf(lies, 'burns', most), money = spanOf(lies, 'money'), end = mine ? 'win' : 'lose';
+/** What a lie would take now, over the cards it would take it from: a range where the lies it could be are not alike. The skull: that is
+ *  more than the thieves have, and the end of them; with "?" where only the worst of the lies would do it. */
+export function Takes({ lies, most, hand }: { lies: Lie[] | undefined; most: number; hand: number }) {
+  const cards = spanOf(lies, 'burns', most), money = spanOf(lies, 'money');
   return (
     <>
       <Life cards={hand} burning={Math.min(cards[0], hand)} might={Math.min(cards[1], hand)} />
       <b>
         <Sign is="burn" />{span(cards)}
         {money[1] > 0 && <span className="scp-takes-money"><Sign is="coin" />{span(money)}</span>}
-        {cards[1] > hand && <em>{cards[0] > hand ? `you ${end}` : `you could ${end}`}</em>}
+        {cards[1] > hand && <em><Sign is="skull" />{cards[0] > hand ? '' : '?'}</em>}
       </b>
     </>
   );
@@ -50,9 +49,14 @@ export function Suspects({ unseen, lies = [], heat, mine, whole }: { unseen: Uns
   );
   return (
     <div className="scp-suspects" tabIndex={whole ? undefined : -1}>
-      <small>{mine ? 'To them it could be' : 'It could be'}</small>
+      {whole && <small>It could be</small>}
       {!whole && <span className="scp-first">{all.slice(0, first).map(one)}</span>}
-      <small><Share unseen={unseen} /></small>
+      {whole ? <small>{monstersIn(unseen)} of {unseen.cards} unseen cards are monsters</small> : (
+        <span className="scp-share">
+          {mine && <span data-say={SAYS.theirs}><Sign is="crew" />?</span>}
+          <span data-say={SAYS.unseen(monstersIn(unseen), unseen.cards, mine)}><Sign is="monster" />{monstersIn(unseen)}<i>/{unseen.cards}</i></span>
+        </span>
+      )}
       {all.length > first && <span className="scp-rest">{all.slice(first).map(one)}</span>}
     </div>
   );
@@ -60,12 +64,12 @@ export function Suspects({ unseen, lies = [], heat, mine, whole }: { unseen: Uns
 
 /** A curtain held up to be read: all that is not on the curtain itself. */
 export function Curtained({ id }: Pick<FaceProps<Card>, 'id'>) {
-  const { board } = usePlay<Scp>(), cell = placesOf(board).find((c) => c.card === id);
+  const { board } = usePlay<Scp>(), at = placesOf(board).find((c) => c.card === id), cell = at && (board.run?.place === at.place ? { ...at, ...board.run } : at); // a break-in may have a say in what burns
   if (!cell || known(board.cards[id])) return <Back side="guards" />;
   return (
     <div className="scp-curtained">
       <small>If it is a lie</small>
-      <Takes lies={cell.lies} most={cell.lie_burns ?? 0} hand={board.you.hand_size} mine={false} />
+      <Takes lies={cell.lies} most={cell.lie_burns ?? 0} hand={board.you.hand_size} />
       <Suspects unseen={board.unseen} lies={cell.lies} heat={cell.heat} mine={false} whole />
     </div>
   );

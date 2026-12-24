@@ -50,13 +50,15 @@ export interface Plan {
   /** The word for what letting go does: over the creature and under its cups on the bench, and over the feet in front. */
   verb: readonly [number, number];
   place: Point;
+  /** The lower end of the question who comes to the front: over the shadows and their cups, which belong to the choice, and clear of who is chosen from. */
+  asks: Point;
   frame: number;
   half: Record<Who, HalfPlan>;
 }
 
 const DESK: Plan = {
   wide: true, w: 1728, h: 894, wax: 19, num: { front: 72, bench: 41 }, cup: { front: 40, bench: 23, room: { front: 250, bench: 94 } }, sign: { front: 34, bench: 24 },
-  ring: { front: 150, bench: 47 }, heart: [150, 14], paw: [150, 10], cups: [0, 20], under: { heart: 26, cups: 52, apart: 21 }, part: { front: [76, 74, 300], bench: [22, 84, 106] }, verb: [16, 40], place: [864, 102], frame: 56,
+  ring: { front: 150, bench: 47 }, heart: [150, 14], paw: [150, 10], cups: [0, 20], under: { heart: 26, cups: 52, apart: 21 }, part: { front: [76, 74, 300], bench: [22, 84, 106] }, verb: [16, 40], place: [864, 102], asks: [600, 184], frame: 56,
   half: {
     you: {
       edge: 552, faces: 1, front: [622, 630], bench: (i) => [74 + i * 106, 656], tall: { small: 270, grown: 350, vast: 560 }, small: { small: 122, grown: 146, vast: 164 },
@@ -70,8 +72,8 @@ const DESK: Plan = {
 };
 
 const PHONE: Plan = {
-  wide: false, w: 390, h: 804, wax: 9.5, num: { front: 35, bench: 19.5 }, cup: { front: 18, bench: 11.5, room: { front: 86, bench: 36 } }, sign: { front: 17, bench: 13 },
-  ring: { front: 70, bench: 19 }, heart: [69, 16], paw: [64, 14], cups: [0, 18], under: { heart: 13, cups: 26, apart: 8.7 }, part: { front: [40, 44, 138], bench: [12, 54, 41] }, verb: [9, 18], place: [358, 64], frame: 21,
+  wide: false, w: 390, h: 804, wax: 9.5, num: { front: 35, bench: 22.4 }, cup: { front: 18, bench: 11.5, room: { front: 86, bench: 36 } }, sign: { front: 17, bench: 13 },
+  ring: { front: 70, bench: 19 }, heart: [69, 16], paw: [64, 14], cups: [0, 18], under: { heart: 13, cups: 27.4, apart: 10.1 }, part: { front: [40, 44, 138], bench: [12, 54, 41] }, verb: [9, 18], place: [358, 64], asks: [122, 378], frame: 21,
   half: {
     you: {
       edge: 520, faces: 1, front: [122, 578], bench: (i) => [242 + i * 40.5, 570], tall: { small: 118, grown: 150, vast: 226 }, small: { small: 50, grown: 58, vast: 64 },
@@ -102,7 +104,11 @@ export const usePlan = () => useContext(PlanHere);
 
 /** So many units long. */
 export const u = (n: number) => `calc(${+n.toFixed(2)} * var(--u))`;
+/** So many units long, and never less than so many px: a number on the bench is read on the smallest phone, and on one on its side. */
+export const least = (n: number, px: number) => `max(${u(n)}, ${px}px)`;
+/** What stands under a creature of the bench, in px at the least: how large its numbers are, how far down they and its cups, how far they from its middle. */
+export const LEAST = { num: 22.2, heart: 11.5, cups: 23.2, apart: 9.4 };
 /** At a point of the board. */
 export const at = (plan: Plan, [x, y]: Point): CSSProperties => ({ left: `${((x / plan.w) * 100).toFixed(3)}%`, top: `${((y / plan.h) * 100).toFixed(3)}%` });
 /** Below the lights of the bench, of which there are two rows at most. */
-export const underLights = (plan: Plan): string => `calc(${at(plan, plan.half.you.bench(0)).top} + ${u(plan.under.cups + 2.4 * plan.cup.bench)})`;
+export const underLights = (plan: Plan): string => `calc(${at(plan, plan.half.you.bench(0)).top} + ${least(plan.under.cups, LEAST.cups)} + ${u(2.4 * plan.cup.bench)})`;

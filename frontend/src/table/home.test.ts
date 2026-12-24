@@ -9,7 +9,7 @@ import type { Board, Page, Step } from './types';
 
 type Row = [game: string, zone: string, card: Record<string, unknown>, fate: 'dies' | 'leaves'];
 const page = { decks: { you: { name: 'Yours' }, foe: { name: 'Theirs' } } } as unknown as Page;
-const board = (foe: Record<string, unknown>, cards: Record<string, unknown> = {}) => ({ you: {}, foe, cards }) as unknown as Board;
+const board = (foe: Record<string, unknown>, cards: Record<string, unknown> = {}) => ({ you: { exile: [] }, foe: { exile: [], ...foe }, cards }) as unknown as Board;
 const step = (after: Board, ...beats: Record<string, unknown>[]) => ({ n: 1, by: 'you', kind: 'play', label: '', source: null, targets: [], placement: null, undoes: null, board: after, beats }) as unknown as Step;
 
 it.each<Row>([
@@ -21,8 +21,9 @@ it.each<Row>([
 ])('%s, from their %s: %o %s', async (id, zone, card, fate) => {
   const game = (await loadGame(id))!, before = board({ [zone]: ['x'], hand: [] }, { x: card }), after = board({ [zone]: [], hand: [] });
   expect(fatesOf(before, after, game.dies).get('x')?.kind).toBe(fate);
-  const said = insideOf(step(after), before, game, page).map((l) => l.says);
-  expect(said).toEqual(fate === 'dies' ? [`Gone: ${card.name}`] : []);
+  const own = game.saysGone?.(step(after), String(card.name)) ? game.tell!({ ...step(after), kind: 'resolve', label: 'Fire happens' }, before) : ''; // Magic's own sentence says who dies
+  const said = [own, ...insideOf(step(after), before, game, page).map((l) => l.says)].join(' ');
+  expect(said.includes(String(card.name)), said).toBe(fate === 'dies');
 });
 
 it('SCP: a hidden card that is taken out of its cell has not died, and a lie that was opened has', async () => {

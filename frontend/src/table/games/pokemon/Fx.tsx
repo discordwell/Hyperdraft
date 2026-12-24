@@ -8,7 +8,7 @@ import { calm, calmly, lane, linger } from './aside';
 import { dust } from './Lands';
 import { layers, painted } from './pictures';
 import { END, HAUNT, acted, draw, stageOf, still, strikeOf, type Spot, type Strike } from './strikes';
-import { Back, COLOURS, CONDITIONS, Coin, ConditionSign, Glyph } from './signs';
+import { Back, COLOURS, CONDITIONS, Coin, ConditionSign, Glyph, WeakSign } from './signs';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
 const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
@@ -240,7 +240,7 @@ function Blow({ beat }: { beat: PkBeat }) {
   return (
     <>
       {yours && n > 50 && !still() && <i className="pk-ow" style={{ '--hard': hard } as CSSProperties} />}
-      <Burst at={spot} type={beat.type ?? 'Colorless'} words={`${n}`} hard={hard} note={beat.weak && n ? '×2' : undefined} />
+      <Burst at={spot} type={beat.type ?? 'Colorless'} words={`${n}`} hard={hard} weak={beat.weak} />
     </>
   );
 }
@@ -257,7 +257,7 @@ function Guarded({ at, type, side }: { at: { x: number; y: number; w: number; h:
   );
 }
 
-function Burst({ at, type, words, note, hard = 0.4, late = 0 }: { at: { x: number; y: number; w: number }; type: Type; words: string; note?: string; hard?: number; late?: number }) {
+function Burst({ at, type, words, weak, hard = 0.4, late = 0 }: { at: { x: number; y: number; w: number }; type: Type; words: string; weak?: boolean; hard?: number; late?: number }) {
   const own = `pk${useId().replace(/\W/g, '')}`;
   const parts = useMemo(() => Array.from({ length: 14 }, (_, i) => {
     const a = (i / 14) * Math.PI * 2 + (i % 3) * 0.2;
@@ -277,7 +277,7 @@ function Burst({ at, type, words, note, hard = 0.4, late = 0 }: { at: { x: numbe
         <path d={star(12, 98, 50)} fill={`url(#${own}far)`} /><path d={star(12, 74, 34)} fill={`url(#${own}near)`} />
       </svg>
       {parts.map((p, i) => <i key={i} style={{ '--dx': p.dx, '--dy': p.dy, '--s': p.s, '--r': `${p.r}deg` } as CSSProperties}><Glyph type={type} /></i>)}
-      <b>{words}{note && <em>{note}</em>}</b>
+      <b>{words}{weak && <WeakSign />}</b>
     </div>
   );
 }

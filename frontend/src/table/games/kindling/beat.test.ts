@@ -57,16 +57,18 @@ it('never sets off before the moment it flies in, however short that is', () => 
   }
 });
 
-it('burns a card of theirs on the one of theirs it is for, or where it leaves its matches, and one that is thrown at you in their hand', () => {
+it('burns a card of theirs on whoever of theirs it is for, or where it leaves its matches, and one that is thrown at you in their hand', () => {
   const now = { ...board('a1', 3), foe: { ...side('b1', 4), bench: ['b2'], cards_to_feed: 1 }, cards: { a1: card, b1: card, b2: card } } as unknown as KinBoard;
   const burnsOn = (who: 'you' | 'foe', more: number, ...beats: object[]) => {
     const all = [{ kind: 'charm', who, id: 'x' }, ...beats], after = { ...now, foe: { ...now.foe, cards_to_feed: more } } as KinBoard;
-    return (beat(all[0] as Record<string, unknown>, now, { n: 1, by: who, kind: 'play', label: '', source: 'x', targets: [], placement: null, beats: all, undoes: null, board: after } as unknown as Step<KinBoard>) as { burnsOn?: string }).burnsOn;
+    return (beat(all[0] as Record<string, unknown>, now, { n: 1, by: who, kind: 'play', label: '', source: 'x', targets: [], placement: null, beats: all, undoes: null, board: after } as unknown as Step<KinBoard>) as { burnsOn?: string | string[] }).burnsOn;
   };
   const light = (id: string) => ({ kind: 'light', id, lights: ['leaf'] });
-  expect(burnsOn('foe', 1, { kind: 'rage', id: 'b1', n: 3 }), 'Temper').toBe('b1');
+  expect(burnsOn('foe', 1, { kind: 'rage', id: 'b1', n: 3 }), 'Temper').toEqual(['b1']);
   expect(burnsOn('foe', 3), 'Bellows').toBe('matches');
   expect(burnsOn('foe', 1, { kind: 'hurt', id: 'a1', n: 2 }), 'Firecracker').toBeUndefined();
-  expect(burnsOn('foe', 1, light('b1'), light('b2')), 'it is for more than one').toBeUndefined();
+  expect(burnsOn('foe', 1, light('b1'), light('b2')), 'Morning Dew: between them').toEqual(['b1', 'b2']);
+  expect(burnsOn('foe', 1, { kind: 'unlight', id: 'b2', lights: ['leaf'] }, light('b1')), 'Harvest: from one to the other').toEqual(['b2', 'b1']);
+  expect(burnsOn('foe', 1, { kind: 'unlight', id: 'a1', lights: ['leaf'] }, light('b1')), 'Light Fingers takes from you').toBeUndefined();
   expect(burnsOn('you', 1, { kind: 'rage', id: 'a1', n: 3 }), 'yours burns where you let go of it').toBeUndefined();
 });

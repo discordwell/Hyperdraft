@@ -48,6 +48,13 @@ const MADE = 0.65;
 const CASTS = 1.2, CASTS_PLAIN = 0.9;
 
 const GOES = ['destroy', 'banish', 'tribute', 'bounce'];
+/** What the log says of it: none of these is gone but for good, and where it lies now can be opened. */
+const FATE: Record<string, string> = { destroy: 'destroyed', banish: 'banished', tribute: 'given up' };
+/** "Sheep Token ×4 and Sangan" */
+function listed(names: string[]): string {
+  const own = [...new Set(names)].map((name) => [name, names.filter((n) => n === name).length] as const).map(([name, n]) => (n > 1 ? `${name} ×${n}` : name));
+  return own.length < 2 ? own.join('') : `${own.slice(0, -1).join(', ')} and ${own[own.length - 1]}`;
+}
 /** What a card may do to another on the court. */
 const TAKES = ['destroy', 'banish', 'bounce', 'turn', 'down', 'cross', 'swallow'];
 type Changes = Record<string, unknown>;
@@ -82,6 +89,13 @@ function back(sent: Happened[], board: DuelBoard, after: DuelBoard): Partial<Bea
     said.push(`${after.cards[card!]?.name ?? c?.name ?? 'A card'} goes back ${inHand ? `to ${whose} hand` : fused ? `to ${whose} extra deck` : `on top of ${whose} deck`}`);
   }
   return { set, says: said.join('; ') };
+}
+
+/** It comes back from where the used and the fallen lie: that is said, and not how many are left there. */
+function risen(id: string, board: DuelBoard): Partial<Beat> {
+  const from = SIDES.flatMap((s) => (['grave', 'banished'] as const).filter((zone) => board[s][zone].includes(id)).map((zone) => ({ s, zone })))[0];
+  if (!from) return {};
+  return { says: `${board.cards[id]?.name ?? 'A card'} comes back ${from.zone === 'grave' ? `from ${from.s === 'you' ? 'your' : 'their'} graveyard` : 'though it was banished'}` };
 }
 
 /** What the card that begins to work here takes, up to where something else begins. */
@@ -136,7 +150,8 @@ export function leaves({ by, beats, board }: Step<DuelBoard>, before: DuelBoard,
 export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step<DuelBoard>): Beat | null {
   const all = inSight(step.beats as unknown as Happened[]), at = step.beats.indexOf(sent as unknown as Beat), after = step.board;
   const b = all[at], id = b.card ?? null, who = b.who ?? 'you';
-  const show = (set: Changes = {}, more: Partial<Beat> = {}): Beat => ({ ...b, targets: undefined, source: undefined, set, ...more, kind: b.what });
+  // `by` is a side to the frame, and here what destroys: "battle" or "effect".
+  const show = (set: Changes = {}, more: Partial<Beat> = {}): Beat => ({ ...b, by: undefined, targets: undefined, source: undefined, set, ...more, kind: b.what });
 
   if (GOES.includes(b.what)) {
     if (at > 0 && all[at - 1].what === b.what) return null; // it went with the one before it
@@ -144,7 +159,8 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
     for (let i = at; i < all.length && all[i].what === b.what; i++) if (all[i].card) sent.push(all[i]);
     const ids = sent.map((s) => s.card!);
     const there = ids.filter((c) => SIDES.some((s) => board[s].monsters.includes(c) || board[s].backs.includes(c)));
-    const { set, ...more } = b.what === 'bounce' ? back(sent, board, after) : { set: gone(ids, board, after) };
+    const names = there.map((c) => (after.cards[c]?.name && !after.cards[c].hidden ? after.cards[c] : board.cards[c])?.name ?? 'A card');
+    const { set, ...more } = b.what === 'bounce' ? back(sent, board, after) : { set: gone(ids, board, after), says: `${listed(names)} ${names.length > 1 ? 'are' : 'is'} ${FATE[b.what]}` };
     const m = board.moment, fought = there.some((c) => m?.cards?.includes(c) || m?.target === c); // nobody goes on at one that is gone
     return there.length ? show({ ...set, ...(fought ? { moment: null } : {}) }, { ...more, ...(b.what === 'destroy' && all[at - 1]?.what === 'clash' ? { lasts: BREAKS } : {}) }) : null;
   }
@@ -154,7 +170,7 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
   switch (b.what) {
     case 'turn_begins': return show({ active: who, turn: b.turn, moment: null, chain: [], phase: 'main' }, { lasts: 0.6 });
     case 'comes': return isShown(b, step) ? show({}, { shows: id!, ...(great(after.cards[id!]) ? { lasts: TOWERS } : {}) }) : null;
-    case 'land': return free ? null : show(comes(id!, who, 'monsters', { stands: b.stands }, board, after), { ...held, ...(great(after.cards[id!]) ? { lasts: QUAKES[who] } : all[at - 1]?.what === 'comes' && all[at - 1].from === null ? { lasts: MADE } : {}) });
+    case 'land': return free ? null : show(comes(id!, who, 'monsters', { stands: b.stands }, board, after), { ...held, ...risen(id!, board), ...(great(after.cards[id!]) ? { lasts: QUAKES[who] } : all[at - 1]?.what === 'comes' && all[at - 1].from === null ? { lasts: MADE } : {}) });
     case 'lay': return free ? null : show(comes(id!, who, 'backs', { up: false, down: true, live: false }, board, after), held);
     case 'play': case 'answer': {
       const card = after.cards[id!] ?? board.cards[id!], up = id === step.source && b.what === 'play';

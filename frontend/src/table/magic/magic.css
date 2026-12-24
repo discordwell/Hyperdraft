@@ -26,15 +26,18 @@
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .t-painting { height: auto; aspect-ratio: 488 / 680; border-radius: 0; }
 .t-announce-card:has(.mx-face[data-usual]) .t-announce-words { position: relative; margin: 0; border: solid #15110f; border-width: 0 10px 10px; border-radius: 0 0 12px 12px; padding: 12px 10px 16px; }
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .mx-face-pt { display: block; position: absolute; right: 5cqw; bottom: 1.4cqw; padding: 0 3.4cqw; border-radius: 2cqw; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 0 0 1cqw #15110f; font: 700 8.4cqw/1.25 var(--t-display, inherit); }
-/* On a phone it lies on its side, its words at its right: so it is over their lands, and nobody has to stand under it. */
+/* On a phone it lies on its side, its words at its right: so it is over their lands, and nobody has to stand under it. It is narrower than the page by as much as it goes while it is read (`kit/drift.ts`). */
 @media (max-width: 700px) {
-  .t-announce-card:has(.mx-face) { align-items: stretch; gap: 0; } .t-announce-card:has(.mx-face) > .t-announce-face { width: 130px; }
+  .t-announce-card:has(.mx-face) { align-items: stretch; gap: 0; } .t-announce-card:has(.mx-face) > .t-announce-face { width: 112px; }
   .t-announce-card:has(.mx-face[data-usual]) > .t-announce-face:has(+ .t-announce-words) { border-radius: 12px 0 0 12px; background: #15110f; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual] { border-radius: 12px 0 0 12px; }
-  .t-announce-card:has(.mx-face[data-usual]) > .t-announce-words { flex: none; box-sizing: border-box; width: 236px; max-width: none; border-width: 8px 8px 8px 0; border-radius: 0 12px 12px 0; padding: 6px 9px 8px; align-content: center; }
-  .t-announce-card:has(.t-announce-words) .mx-face[data-usual] { aspect-ratio: auto; height: 100%; min-height: 116px; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual]:has(.mx-face-pt) { min-height: 154px; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .mx-blank > :not(b) { visibility: hidden; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .t-painting { clip-path: inset(0 0 38%); }
+  .t-announce-card:has(.mx-face[data-usual]) > .t-announce-words { flex: none; box-sizing: border-box; width: 200px; max-width: none; border-width: 8px 8px 8px 0; border-radius: 0 12px 12px 0; padding: 6px 9px 8px; align-content: center; }
+  .t-announce-card:has(.t-announce-words) .mx-face[data-usual] { aspect-ratio: auto; height: 100%; min-height: 100px; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual]:has(.mx-face-pt) { min-height: 132px; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .mx-blank > :not(b) { visibility: hidden; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .t-painting { clip-path: inset(0 0 38%); }
   .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .mx-face-pt { right: 6cqw; bottom: 6cqw; font-size: 17cqw; padding: 0 6cqw; }
 }
 .mx-face-cost { position: absolute; left: -2cqw; top: -5cqw; font-size: 12.5cqw; }
+/* In a hand on a phone the next card lies over the corner in which strength and toughness are printed: they stand at the left, where the card is free, and look as on the table. */
+@media (max-width: 700px), (max-height: 500px) { :is(.t-hand-card, .t-held-card) > .mx-face[data-size=hand] > .mx-face-pt { display: block; position: absolute; left: -1.5cqw; bottom: 2.5cqw; padding: .12em .2em .08em; border-radius: 0 .34em .34em 0; background: linear-gradient(#fffdf6, #f3e8d2); color: var(--mx-ink, #15110f); box-shadow: 0 0 0 2px var(--mx-ink, #15110f); font: 700 13cqw/1 var(--t-font); } }
+@media (max-height: 500px) { .t-hand-card > .mx-face[data-size=hand] > .mx-face-pt { top: 19cqw; bottom: auto; font-size: 8.6cqw; } } /* on its side the page ends in the middle of the card */
 :is(.t-hand-card, .mx-again-card) .mx-face-cost { left: 2cqw; top: -10.4cqw; } /* on the edge of the card: its printed name stays free */
 .mx-buried .mx-face-cost { display: none; } /* its name says more there */
 .mx-face[data-size=hand] .mx-face-cost.mx-changed .mx-pip { box-shadow: 0 0 0 2px var(--t-good); }
@@ -177,7 +180,8 @@
 .mx-could i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-style: normal; font-size: 20px; }
 .mx-could i[data-whose=you] { background: var(--t-bad); } .mx-could i[data-whose=foe] { background: var(--t-good); } .mx-could i[data-whose=none] { background: #6d747b; }
 
-/* In a crowd on a phone: the painting, the numbers and the signs; the name comes with a hold. */
+/* In a crowd on a phone: the painting, the numbers and the signs; the name comes with a hold. So it does where three signs would lie on it. */
+@container (max-width: 100px) { .mx .mx-unit > .mx-unit-in:has(> .mx-signs > i:nth-child(3)) > .mx-name { display: none; } }
 @container (max-width: 62px) {
   .mx .mx-unit > .mx-unit-in > .mx-name { display: none; }
   .mx .mx-unit > .mx-unit-in > .mx-pt { min-width: 0; padding: .1em .25em 0; font-size: 14px; }
@@ -244,11 +248,14 @@
 .mx-stack[data-left] { right: auto; left: 26px; }
 .mx-hangs .t-announce-face { display: block; } .t-table:has(.mx-hangs) .t-goes-on { display: none; } /* it has not been taken down */
  .t-moving .mx-hangs .t-announce-words { display: none; } /* what goes to its pile has been read */
+.t-moving > .mx-hangs.t-announce-card[data-laid] > .t-announce-face { width: 100%; } /* and goes there as large as it lies on what it was aimed at */
 .mx-says { position: absolute; z-index: 13; width: max-content; max-width: min(280px, 72vw); margin: 0; padding: 7px 12px 8px; border-radius: 9px; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 6px 16px rgb(20 14 30 / .4); font-size: 15px; line-height: 1.3; text-align: center; text-wrap: balance; pointer-events: none; animation: mx-says .2s cubic-bezier(.2,.8,.3,1); }
 @keyframes mx-says { from { opacity: 0; translate: 0 -10px; } }
 .mx-item { width: 176px; filter: drop-shadow(0 8px 14px rgb(20 14 30 / .45)); }
 .mx-item + .mx-item { margin-top: -205px; } .mx-stack[data-apart] .mx-item + .mx-item { margin-top: 18px; }
 .mx-item:not([data-next]) { width: 150px; margin-right: 34px; }
+:is(.mx-item, .mx-hangs, .ty-item):not([data-comes-to=back]) > .t-fate { display: none; } /* used up or countered it does not come back */
+.mx-undone { position: absolute; left: 50%; top: 42%; z-index: 3; width: 58px; height: 58px; translate: -50% -50%; display: grid; place-items: center; border-radius: 50%; background: var(--t-bad); color: #fff; box-shadow: 0 0 0 3px var(--t-ink, #1b1420), 0 6px 14px rgb(20 14 30 / .5); } .mx-undone svg { width: 58%; }
 .mx-item[data-by=foe] .mx-face > .t-painting, .mx-item[data-by=foe] .mx-ability { outline: 4px solid var(--t-bad); }
 .mx-item[data-by=you] .mx-face > .t-painting, .mx-item[data-by=you] .mx-ability { outline: 4px solid var(--t-good); }
 .mx-ability { display: grid; overflow: hidden; border: 4px solid var(--edge); border-radius: 12px; background: var(--mx-paper); font-size: 14px; line-height: 1.2; }

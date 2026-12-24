@@ -53,6 +53,45 @@ describe.each(['draft', 'mtg'])('%s, while it waits for your answer', (game) => 
   });
 });
 
+describe.each(['draft', 'mtg'])('%s, a hand on a phone', (game) => {
+  it('a creature carries its strength and toughness beside its picture, where the next card does not lie over them', async () => {
+    await sit(game, board({ you: side('p1', { creatures: ['seer'], hand: ['titan', 'blade'], hand_size: 2 }), cards: { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }), blade: card('Doom Blade', { types: ['Instant'], line: 'Instant', power: undefined, toughness: undefined, base: undefined }) } }));
+    const told = () => [...document.querySelectorAll('.t-hand-card')].map((c) => c.querySelector(game === 'mtg' ? '.ty-pt' : '.mx-face-pt')?.textContent);
+    await waitFor(() => expect(told()).toEqual(['6/6', undefined]), { timeout: 8000 });
+  });
+});
+
+// The critic, 2026-12-23: Splinterfright counts the creatures in your graveyard. Held over the table it was a 0/0, and it arrived as a 1/1.
+describe.each(['draft', 'mtg'])('%s, a creature held over the table', (game) => {
+  it('stands there with the numbers it will have, and not with those it has in the hand', async () => {
+    const fright = card('Splinterfright', { power: 0, toughness: 0, base: [0, 0] }), cards = { ...board().cards, fright };
+    ahead = board({ stack: [], you: side('p1', { creatures: ['seer', 'fright'] }), cards: { ...cards, fright: { ...fright, power: 3, toughness: 3 } } });
+    await sit(game, board({ stack: [], active: 'you', you: side('p1', { creatures: ['seer'], hand: ['fright'], hand_size: 1 }), cards }), [{ ...PASS, id: 'cast', label: 'Cast Splinterfright', kind: 'cast', source: 'fright' }]);
+    const held = document.querySelector<HTMLElement>('.t-hand-card[data-thing=fright]')!;
+    held.focus();
+    fireEvent.keyDown(held, { key: 'Enter' });
+    const ghost = () => document.querySelector(game === 'mtg' ? '.ty-plate[data-of=fright][data-ghost] .ty-pt' : '.mx-unit[data-thing=fright][data-ghost] .mx-pt')?.textContent;
+    await waitFor(() => expect(ghost()).toBe('3/3'), { timeout: 8000 });
+  });
+});
+
+// The critic, 2026-12-23: over a spell that was countered the arrow of one that goes back to the hand.
+describe.each(['draft', 'mtg'])('%s, a spell of theirs that your answer undoes', (game) => {
+  it('has the cross on it and not the arrow back', async () => {
+    const wrath: Item = { ...shot, id: 'wrath', card: 'wrath', name: 'Wrath of God', kind: 'spell', text: 'Destroy all creatures.', targets: [] }, cards = { ...board().cards, wrath: card('Wrath of God', { types: ['Sorcery'], line: 'Sorcery', power: undefined, toughness: undefined, base: undefined }), no: card('Negate', { types: ['Instant'], line: 'Instant', power: undefined, toughness: undefined, base: undefined }) };
+    const you = side('p1', { creatures: ['seer'], hand: ['no'], hand_size: 1 });
+    ahead = board({ stack: [], you: { ...you, hand: [], hand_size: 0, graveyard: ['no'] }, foe: side('p2', { graveyard: ['wrath'] }), cards });
+    await sit(game, board({ stack: [wrath], you, cards }), [PASS, { ...PASS, id: 'no', label: 'Cast Negate', kind: 'cast', source: 'no', targets: ['wrath'] }]);
+    const held = document.querySelector<HTMLElement>('.t-hand-card[data-thing=no]')!;
+    held.focus();
+    fireEvent.keyDown(held, { key: 'Enter' });
+    await waitFor(() => expect(document.querySelector('[data-thing=wrath][data-can]')).not.toBeNull());
+    document.querySelector<HTMLElement>('[data-thing=wrath]')!.focus();
+    await waitFor(() => expect(document.querySelector('[data-thing=wrath] .mx-undone')).not.toBeNull(), { timeout: 8000 });
+    expect(document.querySelector('[data-thing=wrath][data-comes-to=back]')).toBeNull();
+  });
+});
+
 describe.each(['draft', 'mtg'])('%s, when you are struck', (game) => {
   it('your life stands where it was until the blow is felt, and then goes down', async () => {
     const before = board({ stack: [], ask: null, foe: side('p2', { creatures: ['titan'] }), cards: { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }) } });
@@ -65,6 +104,30 @@ describe.each(['draft', 'mtg'])('%s, when you are struck', (game) => {
     clearInterval(look);
     expect(seen).toContainEqual([true, '20']);
   });
+});
+
+// Seen on 24 December 2026: Hired Claw took one as they attacked, and at the question who blocks the life after the attack was missing.
+describe.each(['draft', 'mtg'])('%s, when a part of what an attack costs has come true before you are asked', (game) => {
+  it('what it will leave you still stands beside your life', async () => {
+    const cards = { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }) }, lanes = [{ attacker: 'titan', at: 'p1', blockers: [], dies: false, kills: [], through: 6 }];
+    const attack = (life: number, ask: MagicBoard['ask']) => board({ stack: [], ask, you: side('p1', { life, creatures: ['seer'] }), foe: side('p2', { creatures: ['titan'] }), cards, combat: { by: 'foe', stage: 'attacked', lanes, result: { you: 13, foe: 20, dies: [] }, could: [] } });
+    const text = () => document.querySelector(game === 'mtg' ? '.ty-life[data-who=you] .ty-num' : '.mx-player[data-who=you] .mx-life')!.textContent;
+    await sit(game, attack(20, null), [], 'foe');
+    expect(text()).toBe('2013');
+    now = { ...page(game, attack(19, { kind: 'block', prompt: '', source: null, options: [], picked: [] }), [{ ...PASS, id: 'block', kind: 'block', label: 'No blocks' }]), last: 1 };
+    now.steps = [{ ...now.steps[0], n: 1, by: 'foe', kind: 'resolve', label: "Hired Claw's ability: 1 damage to you" }];
+    await waitFor(() => expect(text()).toBe('1913'), { timeout: 4000 });
+    await new Promise((done) => { setTimeout(done, 1500); });
+    expect(text()).toBe('1913');
+  });
+});
+
+it('who falls beside the fight, of what it sets off, is seen in the row', async () => {
+  const lanes = [{ attacker: 'titan', at: 'p1', blockers: [], dies: false, kills: [], through: 6 }], cards = { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }), hawk: card('Hawk', { power: 1, toughness: 1 }) };
+  await sit('draft', board({ stack: [], ask: { kind: 'block', prompt: '', source: null, options: [], picked: [] }, you: side('p1', { creatures: ['seer', 'hawk'] }), foe: side('p2', { creatures: ['titan'] }), cards,
+    combat: { by: 'foe', stage: 'attacked', lanes, result: { you: 14, foe: 20, dies: ['seer'], maybe: ['hawk'] }, could: [] } }), [PASS]);
+  expect(document.querySelector('.mx-row [data-thing=seer][data-doom]')).not.toBeNull();
+  expect(document.querySelector('.mx-row [data-thing=hawk] .mx-skull')).not.toBeNull();
 });
 
 // The critic, 2026-12-23: a card cracked 650 ms before the blow that broke it, in a block that was theirs to choose.
@@ -104,6 +167,12 @@ describe('Magic', () => {
   });
 });
 
+// The critic, 2026-12-23: "3/-1" at the end of a fight.
+it('Magic: whom more than enough damage has hit has 0 left, and not less', async () => {
+  await sit('mtg', board({ stack: [], cards: { ...board().cards, seer: card('Faerie Seer', { power: 3, toughness: 2, base: [3, 2], damage: 3 }) } }));
+  expect(document.querySelector('.ty-plate[data-of=seer] .ty-pt')!.textContent).toBe('3/0');
+});
+
 describe('the draft', () => {
   const seer = () => document.querySelector<HTMLElement>('[data-thing=seer]')!;
 
@@ -119,6 +188,20 @@ describe('the draft', () => {
     await waitFor(() => expect(seen).toContain('gone'), { timeout: 6000 });
     clearInterval(look);
     expect(seen).toEqual(['whole in its lane', 'down in its lane', 'gone']);
+  });
+
+  // The critic, 2026-12-23: with Ephemerate the creature only slid to the end of its row.
+  it('who leaves and comes back at once comes down on the table again, once', async () => {
+    const down: string[] = [], lands = (e: HTMLElementEventMap['t-lands']) => void down.push(e.detail.id);
+    document.body.addEventListener('t-lands', lands);
+    const flash: Item = { id: 'eph', card: 'eph', name: 'Ephemerate', by: 'you', kind: 'spell', text: '', targets: ['seer'], x: null };
+    const cards = { ...board().cards, eph: card('Ephemerate', { types: ['Instant'], line: 'Instant', text: 'Exile target creature you control, then return it to the battlefield under its owner\'s control.', power: undefined, toughness: undefined, base: undefined }) };
+    await sit('draft', board({ active: 'you', ask: null, stack: [flash], cards }), [], 'foe');
+    now = { ...now, last: 1, steps: [{ n: 1, by: 'you', kind: 'resolve', label: 'Ephemerate happens', source: 'eph', targets: [], placement: null, undoes: null, beats: [{ kind: 'falls', source: 'eph', targets: ['seer'] }], board: board({ active: 'you', ask: null, stack: [], cards }) }] };
+    await waitFor(() => expect(down).toEqual(['seer']), { timeout: 6000 });
+    await new Promise((done) => { setTimeout(done, 500); });
+    expect(down).toEqual(['seer']);
+    document.body.removeEventListener('t-lands', lands);
   });
 
   it('shows at your creature what their ability will do to it, for as long as you are asked', async () => {
@@ -155,14 +238,14 @@ describe('the draft', () => {
     await sit('draft', first, [keep, fresh], 'you', false);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText('You begin, and draw no card on that turn.')).toBeInTheDocument();
-    expect(screen.getByText(/^Send creatures forward/)).toBeInTheDocument();
+    expect(screen.getByText(/^Drag your creatures/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Keep this hand' })).toHaveClass('t-end');
     expect(screen.getByRole('button', { name: /^New hand/ }).closest('.mx-buttons')).not.toBeNull();
     expect(introSeen('draft')).toBe(false);
     now = { ...now, last: 1, steps: [{ ...now.steps[0], n: 1, by: 'you', kind: 'keep', label: 'Keep this hand', board: board({ active: 'you', stack: [], ask: null }) }], moves: [PASS] };
     fireEvent.click(screen.getByRole('button', { name: 'Keep this hand' }));
     await waitFor(() => expect(introSeen('draft')).toBe(true), { timeout: 4000 });
-    expect(screen.queryByText(/^Send creatures forward/)).toBeNull();
+    expect(screen.queryByText(/^Drag your creatures/)).toBeNull();
   });
 
   it.each(['you', 'foe'] as const)('lights the lamp of whoever begins while the first hand is asked about: %s', async (active) => {

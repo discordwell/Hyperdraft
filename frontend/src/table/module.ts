@@ -3,7 +3,7 @@ import type { ComponentType, ReactElement, ReactNode } from 'react';
 import { late } from '../anew';
 import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
-import type { Lesson } from './lesson';
+import type { Lesson } from './lesson-steps';
 import type { Dies } from './kit/compare';
 import type { Drifts } from './kit/drift';
 import type { Way } from './kit/read';
@@ -149,6 +149,8 @@ export interface GameModule<B extends Board = Board> {
   about?: (card: CardOf<B>, id: string, board: B) => About;
   /** How the signs a card prints in a text or a cost ("{2}{W}") are drawn. Default: as they are written. */
   signs?: (text: string) => ReactNode;
+  /** What a card does, in the signs that stand on it in place of its text: the wiki shows them over the sentence. */
+  uses?: (card: { name: string; text: string }) => ReactNode;
   /** What it means to draw from an empty deck: said to who points at a deck. */
   emptyDeck?: string;
   /** Running out of cards costs nothing here: a deck that runs low says so without alarm. */

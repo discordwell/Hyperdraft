@@ -140,7 +140,9 @@ const LINES: Record<string, [number, string]> = {
   '/': [40, 'M30 14L8 90'],
   '?': [52, 'M10 28C12 18 18 13 25 13C35 13 42 19 42 28C42 43 26 44 25 62M25 85V87'],
   '=': [54, 'M9 42H45M9 66H45'],
-  '~': [58, 'M9 58C14 44 24 44 30 51S44 60 50 45'],
+  '±': [58, 'M10 45H48M29 26V64M10 82H48'],
+  '…': [66, 'M13 84V86M33 84V86M53 84V86'],
+  '~': [76, 'M9 58C14 44 24 44 30 51S44 60 50 45'],
 };
 
 /** A number in the painter's own hand, as high as `size` pixels. Read aloud as text. */

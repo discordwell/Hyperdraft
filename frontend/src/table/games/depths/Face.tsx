@@ -1,16 +1,9 @@
 /** A card: its painting, square and whole, with its price at the head and what the boat is worth at its side. */
 import { Painting, pic } from '../../kit';
 import type { FaceProps } from '../../module';
-import { DEPTHS, DEPTH_NAMES, type Card } from './board';
+import type { Card } from './board-state';
 import { hullOf, hullUrl } from './scene/hulls';
-import { Chart, Plate, Price } from './signs';
-
-/** Which depths it can go to: five marks, the ones it reaches filled. */
-export const Reach = ({ top = 0, floor = 4 }: { top?: number; floor?: number }) => (
-  <span className="dp-reach" aria-label={top === floor ? `${DEPTH_NAMES[top]} only` : `${DEPTH_NAMES[top]} to ${DEPTH_NAMES[floor]}`}>
-    {DEPTHS.map((d) => <i key={d} data-on={d >= top && d <= floor ? '' : undefined} />)}
-  </span>
-);
+import { Chart, Plate, Price, Reach } from './signs';
 
 const LARGE = 300;
 const asked = new Set<string>();

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 from src.cards.depths.fleets import CARDS, FLEETS, KEYWORDS
 from src.engine import depths_core as C
@@ -23,8 +24,9 @@ def test_the_wiki_is_whole_and_says_what_the_board_says():
     page = wiki.build()
     assert proof_faults(page) == []
     assert {c.key.name for c in page.cards} == set(CARDS)
-    terms = client_source("games/depths/terms.json")
-    assert json.loads(terms) == dict(KEYWORDS.values())
+    terms, words = (json.loads(client_source(f"games/depths/{name}.json")) for name in ("terms", "words"))
+    assert terms == dict(KEYWORDS.values())
+    assert {**words, **terms} == {g.term: g.sentence for g in page.glossary}, "a word touched on the board says what it says here"
 
 
 def test_dark_and_seen_as_the_wiki_tells_it():
@@ -200,6 +202,18 @@ def test_the_start_as_the_wiki_tells_it():
     assert (len(first.hand), len(second.hand)) == (C.HAND + 1, C.HAND + C.SECOND_CARDS), "the first has drawn for its turn"
     assert (second.torpedoes, second.sonar) == (C.SECOND_TORPEDOES, C.SECOND_SONAR)
     assert {len(f.cards) for f in FLEETS.values()} == {wiki.constants()["DECK"]}
+
+
+def test_the_signs_as_the_wiki_tells_it():
+    """Every sign the table can draw is explained, and none that it cannot."""
+    source, page = client_source("games/depths/signs.tsx"), wiki.build()
+    table = source[source.index("export const SIGNS"):]
+    drawn = re.findall(r"^  (\w+): \(", table[:table.index("\n};")], re.M)
+    told = " ".join(next(s for s in page.manual if s.id == "signs").paragraphs)
+    assert sorted(set(re.findall(r"\{(\w+)", told))) == sorted(drawn)
+    assert re.findall(r"\{pennant:(\d)\}(\w+)", told) == [(str(d), name) for d, name in enumerate(C.DEPTH_NAMES) if d]
+    links = {word.lower() for g in page.glossary for word in g.term.split()}
+    assert not links & set(drawn), "the page makes a link of each of its words, also in the middle of a sign's name"
 
 
 def test_the_words_on_boats_as_the_wiki_tells_it():

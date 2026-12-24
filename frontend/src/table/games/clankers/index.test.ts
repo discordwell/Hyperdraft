@@ -1,11 +1,13 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
+import { causeOf } from '../../Log';
 import { aboutOf } from '../../module';
+import type { Page, Step } from '../../types';
 import clankers from './index';
 import type { Card, Clankers } from './types';
 
-const DRONE = 'Drone: for 1 more it may be built alone, and then attack at once. Once a turn it may climb onto a robot of yours, or off one it was not put on this turn.';
+const DRONE = 'Drone: a part that can stand alone for 1 more, and climb on and off a robot once a turn.';
 const told = (text: string, drone = false) => {
   const card = { name: 'It', kind: 'weapon', text, drone, art: '/x/it.png' } as unknown as Card, about = aboutOf(clankers, card, 'it', { cards: { it: card } } as unknown as Clankers);
   return about.announced ?? about.text;
@@ -13,22 +15,36 @@ const told = (text: string, drone = false) => {
 
 // Up to seven lines in 11 px hung beside a part of theirs for two seconds (the critic, 2026-12-23).
 it('of a drone that comes the sign says what only that one does, and of any other card all', () => {
-  expect(told(`${DRONE} When it is welded on a robot, that robot is ready.`, true)).toBe('When it is welded on a robot, that robot is ready.');
-  expect(told(DRONE, true)).toBe('[drone] Drone: for 1 more it may be built alone, and then attack at once.');
+  expect(told(`When it is welded on a robot, that robot is ready. ${DRONE}`, true)).toBe('When it is welded on a robot, that robot is ready.');
+  expect(told(DRONE, true)).toBe(`[rotor] ${DRONE}`);
   expect(told('+1 power for each other robot of yours.')).toBe('+1 power for each other robot of yours.');
 });
 
-// What a part does was nowhere to be seen but in its words (the critic and the owner, 2026-12-23).
-it('the words of a part stand behind the sign it carries on a robot, and those of a drone behind a drone’s', () => {
-  const card = { name: 'Tickle-Saw', kind: 'weapon', drone: true, art: '/x/tickle_saw.png', text: `${DRONE} Before its robot fights another, it cuts the outermost part off it.` } as unknown as Card, about = aboutOf(clankers, card, 'it', { cards: { it: card } } as unknown as Clankers);
-  expect(about.text).toBe(`[drone] ${DRONE} [cuts] Before its robot fights another, it cuts the outermost part off it.`);
+// What a part does was nowhere to be seen but in its words (the critic and the owner, 2026-12-23). What all drones do stood before what this one does (the critic, the same day).
+it('the words of a part stand behind the sign it carries on a robot, and under them those of every drone behind a drone’s', () => {
+  const card = { name: 'Tickle-Saw', kind: 'weapon', drone: true, art: '/x/tickle_saw.png', text: `Before its robot fights another, it cuts the outermost part off it. ${DRONE}` } as unknown as Card, about = aboutOf(clankers, card, 'it', { cards: { it: card } } as unknown as Clankers);
+  expect(about.text).toBe(`[cuts] Before its robot fights another, it cuts the outermost part off it.\n[rotor] ${DRONE}`);
   expect(about.announced).toBe('[cuts] Before its robot fights another, it cuts the outermost part off it.');
   const html = renderToStaticMarkup(createElement('p', null, clankers.signs!(about.text!)));
-  expect([...html.matchAll(/data-does="(\w+)"/g)].map((m) => m[1])).toEqual(['drone', 'cuts']);
+  expect([...html.matchAll(/data-does="(\w+)"/g)].map((m) => m[1])).toEqual(['cuts', 'rotor']);
   expect(html).not.toContain('[');
+});
+
+// Of the ten robots across the yard every "yours" was theirs: "each other robot of yours" on Hum-Swarm Alpha (the critic, 2026-12-23).
+it('a card of theirs speaks to who reads it, behind the same sign', () => {
+  const card = { name: 'Riot Mortar', kind: 'weapon', art: '/x/riot_mortar.png', text: 'Their workshop loses 2.', across: 'Your workshop loses 2.' } as unknown as Card;
+  expect(aboutOf(clankers, card, 'it', { cards: { it: card } } as unknown as Clankers).text).toBe('[shop -2] Your workshop loses 2.');
 });
 
 it('nobody calls out that they attack once all have been sent: the sign says it from the first one on', () => {
   expect(clankers.banner!({ phase: 'blocks' } as Clankers)).toBeNull();
   expect(clankers.banner!({ phase: 'building' } as Clankers)).toBe('Your turn');
+});
+
+// "BULWARK-9 brought Their workshop down", where both played the same deck.
+it('the last line says whose workshop came down', () => {
+  const page = { decks: { you: { name: 'Forge' }, foe: { name: 'Forge' } } } as unknown as Page, over = (won: boolean) => ({ won, cause: 'Foundryman' }) as NonNullable<Page['over']>;
+  expect(causeOf(clankers, over(true), {} as Step, page)).toBe('Foundryman brought their workshop down');
+  expect(causeOf(clankers, over(false), {} as Step, page)).toBe('Foundryman brought your workshop down');
+  expect(causeOf(clankers, over(true), {} as Step, { ...page, decks: { ...page.decks, foe: { ...page.decks.foe, name: 'Mirth' } } })).toBe('Foundryman brought Mirth\'s workshop down');
 });

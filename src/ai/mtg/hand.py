@@ -317,7 +317,7 @@ def _with_target(game: Any, words: Words, a: Action) -> Action:
 # ---------------------------------------------------------------------------
 
 def _settings(me: dict) -> list[Action]:
-    out = [Action("hold", "Let your own spells resolve by themselves" if me["hold"] else "Keep priority after your spells",
+    out = [Action("hold", "Let your own spells happen at once" if me["hold"] else "Stop after your own spells too",
                   "hold")]
     for who, steps in stops.MAY_STOP.items():
         whose = "your" if who == "you" else "their"

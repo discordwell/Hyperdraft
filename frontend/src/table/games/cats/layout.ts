@@ -21,6 +21,8 @@ export interface HouseAt {
   head: { x: number; y: number; u: number };
   shelf: { x: number; y: number; w: number };
   score: { x: number; y: number; h: number };
+  /** The bow, when the next cat is better (its middle): no ticket at the number lies over it. */
+  next: Dot;
   rule: Area;
   /** How far down the sunbeam the first row of cats lies: what is over it is behind something. */
   beamFrom: number;
@@ -62,8 +64,8 @@ export interface Layout {
   standU: number;
   /** What the trick is about, between them. */
   stake: Area;
-  /** What the two cats say of themselves; `mid`: what theirs does as it comes to meet yours, between the two or under them. */
-  words: Record<Who | 'mid', Area>;
+  /** Where the signs of the two stand, under each on the sill (their middle), how high and how wide they may be; `hand`: how high under a cat of the hand. */
+  marks: Record<Who, { x: number; y: number }> & { high: number; wide: number; hand: number };
   /** Who of theirs may answer you, while nobody of theirs sits on the sill; and who may lie under the blanket. */
   rivals: Record<'open' | 'covered', Area>;
   tag: number;
@@ -77,11 +79,15 @@ const scaled = (v: unknown, s: number, key = ''): unknown =>
       : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, scaled(x, s, k)]))
         : v;
 
+/** No sign of the rules is smaller than this, in pixels of the page. */
+export const LEAST = 24;
+
 export function layoutOf(width: number, height: number): Layout {
   const phone = width < 700;
   const s = phone ? width / 390 : Math.min(width / 1728, height / 894);
   const plain = phone ? small(height / s) : large(width / s, height / s);
-  return { ...(scaled(plain, s) as Omit<Layout, 's'>), s };
+  const at = scaled(plain, s) as Omit<Layout, 's'>, { high, hand } = at.marks;
+  return { ...at, marks: { ...at.marks, high: Math.max(LEAST, high), hand: Math.max(LEAST, hand) }, s }; // a phone on its side makes everything else small
 }
 
 function large(W: number, H: number): Omit<Layout, 's'> {
@@ -103,6 +109,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
       head: { x: X(1322), y: 232 + more * 0.3, u: 1.32 },
       shelf: { x: X(1322), y: 232 + more * 0.3, w: 226 },
       score: { x: X(1508), y: 176 + more * 0.3, h: 104 },
+      next: [X(1435), 124 + more * 0.3],
       rule: { x: X(1452), y: 262 + more * 0.3, w: 236, h: 84 },
       signs: { couch: { x: X(1449), y: 652 + more * 0.8 }, sunbeam: { x: X(500), y: 440 + more * 0.45 }, bowl: { x: X(236), y: 616 + more * 0.7 } },
       sign: 44,
@@ -121,6 +128,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
       head: { x: X(572), y: 104, u: 0.62 },
       shelf: { x: X(572), y: 104, w: 108 },
       score: { x: X(664), y: 78, h: 56 },
+      next: [X(664), 123],
       rule: { x: X(812), y: 42, w: 236, h: 60 },
       signs: { couch: { x: X(363), y: 236 }, sunbeam: { x: X(774), y: 147 }, bowl: { x: X(938), y: 216 } },
       sign: 32,
@@ -137,7 +145,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     stand: { foe: { x: X(262), y: 428 + more * 0.45 }, you: { x: X(1004), y: 428 + more * 0.45 } },
     standU: 1.42,
     stake: { x: X(538), y: 304 + more * 0.3, w: 190, h: 118 },
-    words: { foe: { x: X(346), y: 312 + more * 0.45, w: 196, h: 104 }, you: { x: X(724), y: 312 + more * 0.45, w: 196, h: 104 }, mid: { x: X(539), y: 312 + more * 0.45, w: 188, h: 104 } },
+    marks: { foe: { x: X(262), y: 466 + more * 0.45 }, you: { x: X(1004), y: 466 + more * 0.45 }, high: 46, wide: 190, hand: 46 },
     rivals: { open: { x: X(158), y: 290 + more * 0.45, w: 366, h: 126 }, covered: { x: X(368), y: 290 + more * 0.45, w: 196, h: 126 } },
     tag: 25,
     basket: { x: X(118), y: H - 18, w: 158 },
@@ -147,6 +155,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
 
 function small(H: number): Omit<Layout, 's'> {
   const W = 390, more = H - 800, top = Math.min(0, more) * 0.3, room = more - top; // a short phone takes from the garden first
+  const headU = Math.min(0.62, (90 + room * 0.3) / 114);
   const sill = 262 + top, floor = 352 + top + room * 0.2, lap = 598 + more;
   return {
     phone: true, W, H, k: 0.5, paper: 0.52, floor, skirt: 11, vx: 190, vy: 150 + top,
@@ -161,9 +170,10 @@ function small(H: number): Omit<Layout, 's'> {
       beam: [[134, floor], [262, floor], [384, 590 + more], [196, 590 + more]],
       beamFrom: 0.56,
       bowl: { x: 83, y: 552 + top + room * 0.8, w: 84 },
-      head: { x: 40, y: 396 + top + room * 0.3, u: 0.62 },
+      head: { x: 40, y: 396 + top + room * 0.3, u: headU }, // on a short phone smaller: its ears stay clear of the signs under their cat (`marks`)
       shelf: { x: 40, y: 396 + top + room * 0.3, w: 70 },
       score: { x: 109, y: 372 + top + room * 0.3, h: 42 },
+      next: [80, 351 + top + room * 0.3],
       rule: { x: 6, y: 404 + top + room * 0.3, w: 140, h: 40 },
       signs: { couch: { x: 268, y: 441 + top + room * 0.5 }, sunbeam: { x: 371, y: 467 + top + room * 0.5 + Math.min(0, more) * 0.17 }, bowl: { x: 83, y: 541 + top + room * 0.8 } },
       sign: 25,
@@ -182,8 +192,9 @@ function small(H: number): Omit<Layout, 's'> {
       head: { x: 166, y: 54, u: 0.42 },
       shelf: { x: 166, y: 54, w: 50 },
       score: { x: 208, y: 38, h: 33 },
+      next: [126, 38],
       rule: { x: 266, y: 14, w: 99, h: 42 },
-      signs: { couch: { x: 91, y: 127 }, sunbeam: { x: 251, y: 72 }, bowl: { x: 316, y: 115 } },
+      signs: { couch: { x: 91 + Math.min(32, -top * 0.7), y: 127 }, sunbeam: { x: 251, y: 72 }, bowl: { x: 316, y: 115 } },
       sign: 19,
       touch: {
         couch: { x: 24, y: 62, w: 132, h: 82 },
@@ -198,8 +209,8 @@ function small(H: number): Omit<Layout, 's'> {
     stand: { foe: { x: 58, y: sill }, you: { x: 330, y: sill } },
     standU: 0.92,
     stake: { x: 112, y: 172 + top * 0.6, w: 166, h: 86 + top * 0.4 },
-    words: { foe: { x: 4, y: sill + 14, w: 188, h: 48 }, you: { x: 198, y: sill + 16, w: 188, h: 48 }, mid: { x: 101, y: sill + 14, w: 188, h: 48 } },
-    rivals: { open: { x: 16, y: sill - 98, w: 122, h: 92 }, covered: { x: 4, y: sill + 12, w: 188, h: 48 } },
+    marks: { foe: { x: 60, y: sill + 27 }, you: { x: 330, y: sill + 27 }, high: 32, wide: 112, hand: 30 },
+    rivals: { open: { x: 16, y: sill - 98, w: 122, h: 92 }, covered: { x: 4, y: sill + 12, w: 188, h: Math.min(48, 122 + room * 0.3 - 114 * headU) } }, // over the ears of your head of the house
     tag: 15,
     basket: { x: 44, y: H - 8, w: 68 },
     tools: { x: 92, y: H - 52, w: 292, h: 46 },

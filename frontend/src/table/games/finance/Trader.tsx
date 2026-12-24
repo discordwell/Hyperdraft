@@ -197,7 +197,7 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
         <Credit id={id} card={card} debt={debt} lay={lay} room={spot.room} />
         <span className="fi-patch"><Stat of={`${id}.health`} label="Health" /></span>
       </span>
-      {doomed && <Star className="fi-doomed" />}
+      {doomed && <Star className="fi-doomed" says="It dies in this fight, as it stands now." />}
       <span className="fi-name">{card.name}</span>
     </Thing>
   );
