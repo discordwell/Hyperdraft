@@ -14,6 +14,7 @@ import { aims, lines, volley } from '../board/guns.js'
 import { drawn, icon, ICONS, saysOf, small } from '../board/icons.js'
 import { clawAt, grapples, holdsHer } from '../board/grapple.js'
 import { EDGE, GOLD, HARM, HERPANE, HERS, HISPANE, PALE, PLATE, THEIRS, THEN } from '../board/tones.js'
+import { INK } from '../pieces/palette.js'
 import CSS from './page.css?inline'
 
 document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }))
@@ -75,7 +76,7 @@ function ahead(t, f) {
   const next = f.turns[0], me = f.seen.me, after = next.after.me
   const way = f.seen.drift, back = (c) => (way ? [c[0] - way[0], c[1] - way[1]] : c) // left of it where it lies now: what comes through this turn
   was = { rubble: [f.seen.rubble, next.after.rubble.map(back), way], me, then: after, bays: f.seen.me.bays, falls: (f.seen.falls ?? []).filter((c) => c.in === 1) }
-  ice(t, was.rubble, me); if (way) drifting(t, next.after.rubble, way)
+  ice(t, was.rubble, me); if (way) drifting(t, next.after.rubble, way); if (f.seen.him?.end?.id === 'shuts') plates(t, next)
   const { low } = t.scene, arrow = (q, size, color, text, cls, past) => { const [x, z] = t.scene.flat(from(q, 3.45, 0)), a = t.scene.face(q.face); low.tip([x, z], a, size, color, 1); if (f.seen.turn === 1 && t.focus === 'me') t.tag(t.scene.flat(from(q, past ? 4.5 : 2.4, 0)), 0, text, `${cls}${past ? ' past' : ''}`) }
   const swung = f.turns.findIndex((q, i) => q.after.me.face !== (i ? f.turns[i - 1].after.me : me).face); if (swung >= 0) hull(t, f.turns[swung].after.me, /^wheel/.test(t.over ?? '') || !!t.held && t.over ? 1 : 0.62)
   if (!same(me.at, after.at) || me.face !== after.face) arrow(after, 30, EDGE, 'next turn', 'when', me.face !== after.face)
@@ -86,6 +87,13 @@ function drifting(t, cells, [dx, dy]) {
   const { low, flat, S } = t.scene, all = new Set(cells.map(String)), face = [[1, 0], [0, 1], [-1, 0], [0, -1]]
   for (const c of cells) { const [x, z] = flat(c); for (const [a, b] of face) if (!all.has(String([c[0] + a, c[1] + b]))) low.line(a ? [[x + a * S / 2, z - S / 2], [x + a * S / 2, z + S / 2]] : [[x - S / 2, z + b * S / 2], [x + S / 2, z + b * S / 2]], 1.6, THEN, 0.8, { y: 1, dash: 7 })
     if (!all.has(String([c[0] + dx, c[1] + dy]))) low.tip([x + dx * S * 0.72, z + dy * S * 0.72], t.scene.face(face.findIndex(([a, b]) => a === dx && b === dy)), 13, THEN, 0.9) }
+}
+/** The ice he pushes in this turn, where it comes to lie as things stand: what her orders keep open has no outline. */
+function plates(t, { events }) { const at = events.filter((e) => e.t === 'plates').flatMap((e) => e.at); for (const c of at) t.scene.low.poly(t.scene.poly(c), INK.ice, 0.3, 0.6); rims(t, at, PALE, 2.4, 0.9) }
+/** The rim of all these cells together, in dashes. */
+function rims(t, cells, color, w, k) {
+  const { low, flat, S } = t.scene, all = new Set(cells.map(String))
+  for (const c of cells) { const [x, z] = flat(c); for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (!all.has(String([c[0] + a, c[1] + b]))) low.line(a ? [[x + a * S / 2, z - S / 2], [x + a * S / 2, z + S / 2]] : [[x - S / 2, z + b * S / 2], [x + S / 2, z + b * S / 2]], w, color, k, { y: 1, dash: 7 }) }
 }
 /** Where she lies when she has swung, as a drawn hull: a player reads a ship sooner than an area. (The lead, 2026-12-23.) k: how much of it there is: all while the order is pointed at. */
 function hull(t, g, k) {

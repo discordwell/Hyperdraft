@@ -1,7 +1,7 @@
 // The rules that only one captain has (index.mjs), each in a match of its own: node --test grid/shadow/ends/ends.test.mjs, from play/.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { B, newFight } from '../core.mjs'
+import { B, newFight, W } from '../core.mjs'
 import { turned } from '../duel.mjs'
 import * as rules from '../rules.mjs'
 
@@ -27,5 +27,18 @@ test('Free Fall: a torpedo falls a space toward him after its run, and one that 
   assert.deepEqual([a - x, b - y], [3, way]); assert.equal(p.face, s.face)
   const t = match('fall', [0, 14, 1]), low = Math.min(...B.cells({ shape: 'her', at: [t.him.x, t.him.y], face: t.him.face }).map(([, r]) => r)), high = Math.max(...B.cells({ shape: 'her', at: [t.him.x, t.him.y], face: t.him.face }).map(([, r]) => r)); t.torps.push({ id: 901, kind: 'torpedo', card: 'torpedo', mine: 1, x: t.him.x, y: way > 0 ? low - 1 : high + 1, face: t.face, n: 9, run: 0, turns: 0, hull: 1 })
   const hit = quiet(t); assert.ok(!hit.torps.some((q) => q.id === 901)); assert.ok(hit.him.lights < t.him.lights)
+})
+/** One turn of his, and what is on the board before and after it, in places of the open board. */
+const shut = (s, ...keys) => { const places = (q, cells) => cells.map((n) => String(onBoard(q, n % W, Math.floor(n / W)))), next = { ...press(s, ...keys, 'end'), waits: 0 }, had = new Set(places(s, s.rubble)); return { next, told: rules.see(s).him.end.cells.map(String), fell: places(next, next.rubble).filter((c) => !had.has(c)), lane: new Set(places(next, next.wake)), ships: new Set([next, next.him].flatMap((g) => B.cells({ shape: 'her', at: [g.x, g.y], face: g.face })).map(([x, y]) => String(onBoard(next, x, y)))) } }
+test('He Shuts: the ice comes where it was told and nowhere else, and what of it stays away lies where a great ship is or was', () => {
+  for (const at of [[24, 6, 2], [12, -8, 1], [18, 0, 2]]) { let s = match('shuts', at), all = 0
+    for (let turn = 1; turn < 12; turn++) { const { next, told, fell, lane, ships } = shut(s, ...(turn === 3 ? ['wheel:1'] : turn === 7 ? ['wheel:-1'] : [])); assert.equal(told.length % 4, 0); for (const c of fell) assert.ok(told.includes(c), `turn ${turn}: ${c} was not told`); for (const c of told) assert.ok(fell.includes(c) || lane.has(c) || ships.has(c), `turn ${turn}: ${c} was told and did not come`); all += fell.length; s = next; if (rules.over(s)) break }
+    assert.ok(all >= 24, `${all} cells of ice from ${at}`) }
+})
+test('He Shuts: no ice comes onto anybody, small or great, nor into a lane where a great ship has gone', () => {
+  const s = match('shuts', [20, 0, 2]), cells = rules.see(s).him.end.cells, [x, y] = cells[0]; assert.ok(cells.length >= 8)
+  s.ships.push({ id: 900, kind: 'fighters', card: 'fighters', x: x - s.ox, y: y - s.oy, face: 1, hull: 1, fuel: 9 }); const { next, fell } = shut(s), p = next.ships.find((q) => q.id === 900); assert.ok(p, 'it is there still'); assert.deepEqual(onBoard(next, p.x, p.y), [x, y]); assert.ok(!fell.includes(`${x},${y}`)); assert.ok(fell.includes(String(cells[1])))
+  const t = match('shuts', [20, 0, 2]), mid = Math.round((t.x + t.him.x) / 2), lane = Array.from({ length: 12 }, (_, i) => (t.y - 6 + i) * W + mid); t.wake = [...t.wake, ...lane]; const open = new Set(lane.map((n) => String(onBoard(t, n % W, Math.floor(n / W))))); let q = t, all = 0
+  for (let turn = 1; turn < 6; turn++) { const { next: n, fell: f } = shut(q); for (const c of f) assert.ok(!open.has(c), `turn ${turn}: ${c}`); all += f.length; q = n } assert.ok(all >= 12)
 })
 test('a match without such a rule knows nothing of it', () => { const s = match(null, [17, 5, 2]); assert.equal(rules.see(s).him.end, null); assert.equal(s.him.bound, null) })

@@ -76,6 +76,11 @@ export function slide(dx, dz, seconds) {
   for (const [k, c] of old) if (c.hit === null) { if (doomed.has(k)) { cells.set(k, c); shatter(c, null, seconds * 0.4); continue } c.at = [c.at[0] + dx, c.at[1] + dz]; for (const s of c.list) { s.x += dx; s.z += dz } c.slide = [dx, dz, clock, seconds]; c.far = (c.far ?? 0) + Math.hypot(dx, dz); cells.set(name(c.at), c) }
   doomed = new Set(); stale = true
 }
+/** New ice comes to lie on these cells, pushed from where he is: the farther it has to go the faster. */
+export function comes(pts, [x, z], seconds) {
+  for (const p of pts) { if (cells.get(name(p))?.hit === null) continue; const c = heap(p); c.slide = [(p[0] - x) * 0.6, (p[1] - z) * 0.6, clock, seconds]; cells.set(name(p), c) }
+  drifts.until = Math.max(drifts.until, clock + (still ? 0 : seconds)); stale = true
+}
 export const clear = () => { cells = new Map(); doomed = new Set(); whose = new Map(); stale = true; drifts = { on: false, until: -99, from: '' }; told = ''; way = null }
 export const done = () => { for (const [k, c] of cells) if (c.hit !== null) cells.delete(k); last = -99; stale = true }
 export const busy = () => stale || clock - last < GONE || clock < drifts.until
