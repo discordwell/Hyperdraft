@@ -810,6 +810,8 @@ export type CagePort = {
   readonly sign: (sign: FoeSign) => void;
   /** A thing hits him now for `amount`, always: Block stops it, and nothing on it or on him makes it harder or softer (Cornered, Starstruck). */
   readonly strikeFlat: (by: number, amount: number) => void;
+  /** What one attack of `amount` from a thing comes to now before Block, as the sign over its head says it: Hard, its count, Cornered and Starstruck in it. */
+  readonly lands: (uid: number, amount: number) => number;
 
   // ---- the pool's verbs (A3 r1 contract) ----
   /** The card this port is made for, or null (the turn's end and start, an enemy's word). */
@@ -953,6 +955,8 @@ export type FoeState = {
   lostBy?: "watched" | "fell" | "writes";
   /** The steps it has come nearer to him in this fight, for where it stands. */
   steps?: number;
+  /** The steps it still has to go to be right behind him, where it strikes (cage/foes/scp_1471.ts). */
+  away?: number;
   /** The cards in its memory, of the three it holds (cage/foes/scp_079.ts). */
   memory?: number;
   /** The slip he holds out (cage/foes/scp_049.ts). */
@@ -987,6 +991,7 @@ export const ACT_KINDS = [
   "noBars",
   "walksIn",
   "rams",
+  "strikes",
   "cuts",
   "sits",
   "types",
@@ -1021,6 +1026,7 @@ export const ACT_KINDS = [
   "leaves",
   "winds",
   "windsLong",
+  "learns",
   "chainOff",
   "leans",
   "breaksIn",

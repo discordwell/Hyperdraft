@@ -199,7 +199,7 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   drain_hands: "arms", storm_arm: "arms",
   crawler: "rug",
   fence_walker: "legs", pole: "legs",
-  scp_173: "stone",
+  scp_173: "stone", scp_1471: "stone",
   office_guard: "person", security: "person", clerk: "person", masked: "person", gate_guard: "person", director: "person",
 };
 /** How a body stands `ms` after a blow landed on it, or null once it has it out of its body. */

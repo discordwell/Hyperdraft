@@ -114,7 +114,7 @@ describe("SCP-2317 on the page", () => {
   });
 
   // Each chain falls, and it comes up, as that is told, not all at once when the turn is over.
-  it("loses each chain as the replay tells it, comes in with all of them, and goes back down as the last door shuts", () => {
+  it("pushes or comes through and loses each chain as the replay tells it, comes in with all of them, and goes back down as the last door shuts", () => {
     const e = client.engine;
     const flat = (log: readonly unknown[]): readonly BeastEvent[] => log.flatMap((x) => ((x as { children?: readonly unknown[] }).children !== undefined ? flat((x as { children: readonly unknown[] }).children) : [x as BeastEvent]));
     const seen = (s: GameState): readonly string[] => {
@@ -126,13 +126,13 @@ describe("SCP-2317 on the page", () => {
       for (const x of flat(e.shown(r.log, shown, obs))) {
         told = toldAfter(told, { cue: { t: "event", event: x, within: [] } as unknown as Delivered<BeastEvent>["cue"], at: out.length });
         const it = chainedNow({ obs, shown, told }, (shown.turn?.cage.things.some((t) => t.foe?.chains !== undefined) ? shown : obs).turn?.cage ?? null);
-        out.push(it === null ? "none" : it.goes === true ? "goes" : String(it.foe.chains.off));
+        out.push(it === null ? "none" : it.goes === true ? "goes" : `${it.foe.chains.off}${it.heaves === undefined ? "" : ` ${it.heaves.does}`}`);
       }
       return out.filter((x, i) => x !== out[i - 1]);
     };
     expect(seen(given(first, { him: true, bars: 200 }))).toEqual(["0", "1"]);
-    expect(seen(given(calm, { off: 3, bars: 14 }))).toEqual(["3", "4"]);
-    expect(seen(given(calm, { off: 3, bars: 5 }))).toEqual(["3", "4", "5"]);
+    expect(seen(given(calm, { off: 3, bars: 14 }))).toEqual(["3 pushes", "4"]);
+    expect(seen(given(calm, { off: 3, bars: 5 }))).toEqual(["3 hits", "4", "5"]);
     expect(seen(given(calm, { off: 2, bars: 90, him: true }))).toEqual(["goes"]);
   });
 });

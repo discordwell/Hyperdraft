@@ -562,9 +562,11 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:beast_scp_096": ["SCP 096", "096"],
   "e:beast_scp_1048": ["SCP 1048", "1048"],
   "e:beast_scp_939": ["SCP 939", "939", "blind"],
+  "e:beast_scp_2006": ["SCP 2006", "2006", "sheet", "ghost"],
   "e:beast_a2_scp_914": ["SCP 914", "914"],
   "e:beast_a2_scp_049": ["SCP 049", "049"],
   "e:beast_a2_scp_106": ["SCP 106", "106"],
+  "e:beast_a2_scp_1471": ["SCP 1471", "1471", "photo"],
 };
 
 export const terms: GameTerms = {

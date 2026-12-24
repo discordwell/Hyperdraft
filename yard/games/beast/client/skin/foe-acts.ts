@@ -44,6 +44,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
     ms: 860, aim: "him",
     at: (t, to) => ({ across: 0.3 * swell(t, 0, 130, 220) + short(to, 0.75, -2) * trip(t, 120, L, L + 60, 860), tip: -0.22 * swell(t, 0, 130, 230) + 0.3 * swell(t, 170, L, 460), attack: trip(t, 130, L, L + 80, 620), spin: 2 * PI * ease(t, L + 60, 840) }),
   },
+  // SCP-1471 draws itself up right behind him and comes down on him with both arms.
+  strikes: { ms: 720, aim: "him", at: (t, to) => ({ across: short(to, 0.5, 0) * trip(t, 60, L, L + 80, 720), tall: 1 + 0.16 * swell(t, 0, 160, L), tip: 0.34 * trip(t, 150, L, L + 90, 620), attack: trip(t, 150, L, L + 90, 640) }) },
   // The Office Chair gives a full turn and rolls against the next one in the row.
   rolls: {
     ms: 760, aim: "on",
@@ -118,6 +120,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   caught: { ms: 820, aim: "none", at: (t) => ({ up: leap(t, 0, L, 0.2) + leap(t, L + 40, 620, 0.06), tip: 0.15 * sin(t / 18) * trip(t, 40, L, 560, 820), tall: 1 + 0.14 * trip(t, 0, 180, 420, 820) }) },
   // And as the turn ends he goes down with the card he is behind, and comes up with it.
   sinks: { ms: 900, aim: "none", at: (t) => ({ tall: 1 - 0.55 * trip(t, 0, L, 460, 880), wide: 1 + 0.16 * trip(t, 0, L, 460, 880), attack: 0.5 * trip(t, 60, L - 40, L + 60, 520) }) },
+  // SCP-2006 has not seen this card before: off the floor with both feet, down again, and a shake.
+  learns: { ms: 680, aim: "none", at: (t) => ({ up: leap(t, 0, 380, 0.16), tall: 1 + 0.08 * swell(t, 0, 150, 380) - 0.1 * swell(t, 340, 410, 600), wide: 1 + 0.1 * swell(t, 340, 410, 600), tip: 0.07 * sin(t / 20) * trip(t, 380, 430, 480, 680) }) },
   // The Doorman bows his head to what the fire takes (gate_fire.ts).
   feeds: { ms: 640, aim: "none", at: (t) => ({ tip: 0.09 * trip(t, 0, L, 420, 640), tall: 1 - 0.03 * trip(t, 0, L, 420, 640) }) },
   // SCP-049 dabs a sign off his slip; at a card that does not fit he draws himself up and shakes his beak; and with the slip full he bows over it.
@@ -264,6 +268,9 @@ export const STANCES = {
   veryFine: satDown,
   rough: satDown,
   coarse: satDown,
+
+  // SCP-1471 right behind him, and on a phone a step beside him: nothing of it moves but its two hands, onto his shoulders (scp_1471.ts's).
+  lays: ofItsBody, lays_by: ofItsBody,
 
   // ---- before a blow on him (`READY`, 2026-12-22): held, so what is not ready is what moves. Each is the first of the blow
   // that follows, its limbs drawn back from where that blow throws them (`attack` under 0), one for a kind of body.
@@ -416,6 +423,8 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   old_wing: "cocks",
   bear: "cocks",
   scp_939: "crouches",
+  scp_2006: "looms",
+  scp_1471: "lays",
   masked: "cocks",
   head: "cocks",
   vents: "crouches",

@@ -36,6 +36,8 @@ import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { EACH_LOUD } from "../mechanics/cage/foes/scp_939.ts";
+import { BEHIND } from "../mechanics/cage/foes/scp_1471.ts";
+import { stepsOf, stoodAt } from "./from-far.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { harder, loudSaid, nameList, numberWord } from "../mechanics/cage/words.ts";
@@ -65,11 +67,12 @@ import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import { fallenColumn, fallenFigures, fallenLaid } from "./fallen.tsx";
 import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, cellReach, closesUp, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
-import { phoneFightLayout } from "./phone/fight.tsx";
+import { INTENT_H as PHONE_INTENT_H, GAP as PHONE_GAP, heldFace, phoneFightLayout } from "./phone/fight.tsx";
 import { wrap } from "./phone/rect.tsx";
 import { firstSentence } from "./plate-signs.ts";
 import { UNDER_RAIL } from "./hang.ts";
 import { HEAD, corners, handSides } from "./corners.ts";
+import { PLATE_FOOT } from "./enamel.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 
 export { HERO };
@@ -850,7 +853,8 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     things.push({ figure: inGap.stand.id, box: boxOf(inGap.stand, size(inGap.uid).reach), uid: inGap.uid, stand: "cage" });
   }
   const plateW = Math.min(cage.w - 8, PLATE_W);
-  const plate: Rect = { x: Math.round(cage.x + (cage.w - plateW) / 2), y: ground + UNDER_FEET, w: Math.round(plateW), h: PILL_H };
+  // Its foot on one line with the things' own.
+  const plate: Rect = { x: Math.round(cage.x + (cage.w - plateW) / 2), y: ground + UNDER_FEET + PLATE_H + extra - PLATE_FOOT - PILL_H, w: Math.round(plateW), h: PILL_H };
   // By his plate, right of his camera on the floor (a count never stands over the dress's drawing).
   const camera = cameraSpot(win, ground, hero);
   const fallen = column === 0 ? [] : fallenLaid(i.fallen, { ground, tall: heroH, right: to + GAP / 2, standing: [cage, ...homes] });
@@ -995,11 +999,32 @@ export function platesRule(m: Pick<Model, "told">): string | null {
   return (m.told?.ran.length ?? 0) === 0 ? null : '[data-plate-owner="enemy"]{translate:none!important}';
 }
 
+/**
+ * The fight with whoever comes from the far end of the room as near as its steps have it (from-far.ts; 2026-12-24): its
+ * figure and the signs over its head. Its plate stays at its home, as every plate does.
+ */
+function comesNearer(m: Model, l: FightLayout): FightLayout {
+  const cage = turnShown(m)?.cage ?? cageOf(pageObs(m)), hero = l.stands.get(HERO)!;
+  // On a phone his counts stand close over his head, so it looks over his shoulder under them, and its sign keeps clear of the card he holds.
+  const room = onPhone(l) ? { top: l.counts.y + l.counts.h + 1, clear: hero.feet.x + 0.14 * hero.height, left: heldFace(l).x + heldFace(l).w + PHONE_GAP, sign: { w: 92, h: PHONE_INTENT_H } } : { top: l.stage.y + HEAD, clear: 0, left: 0, sign: { w: 112, h: INTENT_H } };
+  let to = l;
+  for (const t of l.things) {
+    const steps = t.stand === "loose" ? stepsOf(lineOf(cage, t.uid)) : null;
+    if (steps === null) continue;
+    const home = to.stands.get(t.figure)!, s = stoodAt(steps, home, hero, room);
+    to = { ...to, stands: new Map(to.stands).set(t.figure, s), things: to.things.map((x) => (x === t ? { ...x, box: { ...x.box, x: Math.round(s.feet.x - s.height * BOX_HALF), y: Math.round(s.feet.y - s.height), w: Math.round(2 * s.height * BOX_HALF), h: Math.round(s.height) } } : x)) };
+    if (!onPhone(to)) continue;
+    const at = to.phone.intents.get(t.uid)!;
+    to = { ...to, phone: { ...to.phone, intents: new Map(to.phone.intents).set(t.uid, { ...at, x: Math.round(s.intent.x - at.w / 2), y: Math.round(s.intent.y - at.h) }) } } as FightLayout;
+  }
+  return to;
+}
+
 /** The layout of the model's fight in a dress (none: the whole page under a plain bar), or null off a fight. */
 export function layoutWith(dress: Dress | null): LayoutOf {
   const lay = laidIn(dress);
   return (m, box) => {
-    const stand = lay(m, box) as FightLayout | null;
+    const home = lay(m, box) as FightLayout | null, stand = home && comesNearer(m, home);
     const he = changing(m), ends = runsTo(m);
     const l = stand === null || ends === null ? stand : inAtLast(stand, lay({ ...m, told: { ...m.told!, ran: ends } }, box) as FightLayout);
     // The cage is as tall as what is in it, and a boss's cell sets out as tall as it stood (`carriedOff`).
@@ -1167,7 +1192,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
       if (move === undefined || move.intentHidden === true || move.intent === null || move.intent.hesitate || room?.going?.includes(uid) === true) return null;
       if (!move.intent.parts.some((p) => p.part === "hit" && p.perHit * p.hits > 0)) return null;
       if (m.told?.struck?.includes(thingFigure(uid)) === true || (stand === "cage" && caughtByEvery(m.obs?.turn ?? turn, uid))) return null;
-      return readyFor(keyOf(enemy), move.intent.name);
+      const ready = readyFor(keyOf(enemy), move.intent.name);
+      // It stands beside him on a phone (`comesNearer`), so its hands lie further to its left.
+      return ready === "lays" && onPhone(l) ? "lays_by" : ready;
     };
     // SCP-173 has come a step nearer to him for each move it made, as far as the room lets it (mechanics/cage/foes/scp_173.ts).
     const nearer = (uid: number, height: number): number => (uid === stood(m, GREY_MAN) ? hisStep(m) : Math.min(3, now(uid)?.foe?.steps ?? 0) * STEP) * height;
@@ -1217,6 +1244,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
         const feet = t.stand === "loose" ? onItsFeet(local(s.feet), enemy, s.height) : local(s.feet);
         // The room is set up round it in the light, so it does not walk in.
         if (unfolding(m)) figures.push({ id: t.figure, art, faces: "left", feet, height: s.height, weight: weightOf(enemy, g), kind: "bystander", dark: false });
+        // Whoever comes from the far end of the room stands behind him and behind the cage.
+        else if (t.stand === "loose" && stepsOf(now(t.uid)) !== null) figures.unshift({ id: t.figure, art, faces: "left", feet, height: s.height, weight: weightOf(enemy, g), kind: "fighter", dark: false });
         else figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: enemy === GREY_MAN && unlit(m), ...(was === undefined ? {} : { was: thingFigure(was) }) });
       }
     }
@@ -1882,6 +1911,9 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
       // One for each Loud card of the turn (SCP-939): what one costs stands there from none on, and the count goes up as he plays.
       if (p.flags?.includes(EACH_LOUD) === true)
         return [{ glyph: "hit", n: p.perHit, times: p.hits, per: "loud", tip: `${said(`it hits you for ${p.perHit} for each Loud card you play this turn, ${p.hits === 0 ? "and you've played none" : p.hits === 1 ? "and you've played one" : `${p.hits * p.perHit} for the ${numberWord(p.hits)} you've played`}`)}${why === "" ? "" : ` ${why}`}` }];
+      // SCP-1471's lands once it is right behind him: dashed till then, as a hit that is not this turn's is, and full on its last step, as asked (2026-12-24).
+      if (p.flags?.includes(BEHIND) === true)
+        return [{ glyph: "hit", n: p.perHit, times: 1, ...(p.hits === 0 ? { later: true } : {}), tip: `${said(p.hits === 0 ? `once it is right behind you, it hits you for ${p.perHit}` : `it is right behind you, and your next card or the end of your turn brings ${p.perHit}`)}${why === "" ? "" : ` ${why}`}` }];
       return [{ glyph: "hit", n: p.perHit, times: p.hits, tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each${all === "" ? "" : `: ${p.hits * p.perHit} in all`}` : `it hits you for ${p.perHit}${all}`)}${why === "" ? "" : ` ${why}`}` }];
     }
     case "status": {

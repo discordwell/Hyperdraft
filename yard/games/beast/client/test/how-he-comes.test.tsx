@@ -20,12 +20,14 @@ import { GATE_WAYS } from "../../mechanics/types.ts";
 import { BOSSES_LATER, atAct, comesBy, gameOf } from "../acts.ts";
 import { corners, underCorners } from "../corners.ts";
 import { engine, goesOn } from "../engine.tsx";
-import { layerOf, overLastRooms, sheetOf } from "../grid.tsx";
-import { comesTip, lastRooms, placeOnLine, placeOnPlan, wayOf } from "../how-he-comes.tsx";
+import { layerOf } from "../grid.tsx";
+import { comesTip } from "../boss-says.ts";
+import { placeOnLine, placeOnPlan, wayOf } from "../how-he-comes.tsx";
 import client from "../index.tsx";
-
-import { phonePlanGeometry, phoneRunLayout } from "../phone/pages.tsx";
+import { phoneRunLayout } from "../phone/pages.tsx";
 import { barNeedsOf } from "../phone/views.tsx";
+import { bossPageOf, deskPlanGeometry, rowsOf, sheetOf } from "../plan-lies.ts";
+import type { PlanGeometry } from "../plan-lies.ts";
 import type { Model, Shape } from "../shape.tsx";
 
 const run = (n: number, profile: Profile = NEW_PROFILE): GameState => engine.newRun({ seed: n, difficulty: "regular", variant: null }, profile) as unknown as GameState;
@@ -111,8 +113,23 @@ describe("his sign on a run's maps", () => {
   });
 
   it("tells the cards he lets in free, which the plan no longer writes", () => {
-    const o = engine.observe(onMap(1, "chains") as never);
-    expect(comesTip(o, "chains").line).toBe(`${WAYS.chains.says} He lets 25 cards in free, and each one over makes every hit of his 1 harder.`);
+    expect(comesTip(gameOf(onMap(1, "chains")), "chains").line).toBe(`${WAYS.chains.says} He lets 25 cards in free, and each one over makes every hit of his 1 harder.`);
+  });
+
+  // Regression (2026-12-24): his paper, his stop and his picture on Act 3's map said three things, and only the picture how he plays.
+  it("says on his paper and on his stop what his picture says, on a desk and on a phone", () => {
+    for (const w of GATE_WAYS) {
+      const s = onMap(3, w);
+      for (const [x, y] of [[1728, 934], [844, 390]] as const) {
+        const html = pageOf(s, x, y);
+        const said = [/<[^>]*data-region="how-he-comes"[^>]*>/, /<[^>]*data-boss-page="[^>]*>/, /<[^>]*data-stop-kind="last"[^>]*>/].map((tag) => {
+          const t = tag.exec(html)?.[0] ?? "";
+          return [/data-tip="([^"]*)"/.exec(t)?.[1], /data-tip-line="([^"]*)"/.exec(t)?.[1]];
+        });
+        expect(said[0]![1], `${w} at ${x}`).toContain(WAYS[w].says);
+        expect(said, `${w} at ${x}`).toEqual([said[0], said[0], said[0]]);
+      }
+    }
   });
 
   it("stands on the run's line on a desk", () => {
@@ -122,28 +139,26 @@ describe("his sign on a run's maps", () => {
     }
   });
 
-  it("stands on a plan in the room its last two rooms leave, over none of its rooms", () => {
-    const { obs, map } = mapOf(run(5));
-    const rows = Math.max(...map.stops.map((s) => s.row ?? 0)) + 1;
+  it("stands over no room of the plan and not over the last fight's page, on a desk and on a phone", () => {
+    const { obs, map } = mapOf(run(5)), rows = rowsOf(map);
     const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((s) => (s.row ?? 0) === r).length);
+    const last = map.stops.find((s) => s.row === rows - 1)!;
+    const clear = (at: Rect, geometry: PlanGeometry, phone: boolean, where: string): void => {
+      const sheet = sheetOf(map, geometry), on = (r: Rect): Rect => ({ ...r, x: r.x + sheet.paper.x, y: r.y + sheet.paper.y });
+      for (const room of sheet.rooms.values()) expect(meet(at, on(room.box)), `${where}, ${room.id}`).toBe(false);
+      expect(meet(at, on(bossPageOf(sheet, sheet.rooms.get(last.id)!, "The Counting Man", phone))), where).toBe(false);
+    };
     for (const size of [{ w: 844, h: 390 }, { w: 667, h: 331 }]) {
-      const { plan } = phoneRunLayout(size, { bar: barNeedsOf(obs), rows, perRow, rested: false }), g = phonePlanGeometry(rows, plan);
-      const at = placeOnPlan(plan, lastRooms(map).map((s) => g.drawnAt(s.row ?? 0, 3)))!;
+      const { plan, geometry } = phoneRunLayout(size, { bar: barNeedsOf(obs), rows, perRow, rested: false });
+      const at = placeOnPlan(map, geometry)!;
       expect(inside(at, plan)).toBe(true);
       expect(at.h, `at ${size.w}`).toBeGreaterThan(60);
-      // And over the same two rooms the act's own boss (2026-12-24).
-      const over = overLastRooms(plan.w, lastRooms(map).map((s) => g.drawnAt(s.row ?? 0, 3)).map((r) => ({ ...r, x: r.x - plan.x, y: r.y - plan.y })));
-      const boss = { ...over, x: over.x + plan.x, y: over.y + plan.y };
-      expect(inside(boss, plan)).toBe(true);
-      expect(boss.h, `at ${size.w}`).toBeGreaterThan(50);
-      expect(meet(boss, at)).toBe(false);
-      for (const r of [rows - 2, rows - 1]) for (const spot of [at, boss]) expect(meet(spot, g.drawnAt(r, 3))).toBe(false);
-      for (const col of [0, 2, 4, 6]) expect(meet(at, g.drawnAt(rows - 4, col))).toBe(false);
+      clear(at, geometry, true, `a phone of ${size.w}`);
     }
-    const sheet = sheetOf(map, 320, 794);
-    const at = placeOnPlan(sheet.paper, lastRooms(map).map((s) => sheet.rooms.get(s.id)!.box))!;
-    expect(inside(at, sheet.paper)).toBe(true);
-    for (const room of sheet.rooms.values()) expect(meet(at, room.box), room.id).toBe(false);
+    for (const size of [{ w: 1665, h: 900 }, { w: 1440, h: 900 }, { w: 1024, h: 768 }]) {
+      const page = underCorners(size);
+      clear(placeOnLine(size), deskPlanGeometry(rows, page, { side: 56 }), false, `a desk of ${size.w}`);
+    }
   });
 
   it("is read off a run whichever act it stands in", () => {

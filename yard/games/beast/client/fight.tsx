@@ -72,7 +72,7 @@ import { BonusSign, CagePay, CellPay, CountPay, bonusWon } from "./pay.tsx";
 import { Mores, RungTag, idleSign, sleeps } from "./one-hand.tsx";
 import { Twice } from "./twice.tsx";
 import type { Dress, Said } from "./dress.tsx";
-import { DRESS, INKS, countsWait, givenBack, withoutRoute } from "./dress.tsx";
+import { DRESS, countsWait, givenBack, withoutRoute } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
 import { ChainedBody, ChainedSpot, Chains, chainedNow, chainedSays } from "./chained.tsx";
@@ -93,8 +93,9 @@ import { BarOff, StripEnd } from "./black-bar.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
 import { OnLens } from "./on-lens.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
-import { CellFlame, ComesBack, CutStamp, OVER_IT, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, landsOn, missedBy, overAgain, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
+import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, landsOn, missedBy, overAgain, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
 import { CHALK, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, loudOf, useRead, withoutLoud } from "./skin.tsx";
+import { GLASS, KEY_FACE, MAIN_KEY } from "./keys.ts";
 import { NamedUnder } from "./named.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
 import { inFront } from "./skin/front.ts";
@@ -104,6 +105,7 @@ import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import type { Row } from "../../../packages/shell/src/ui/hand/row.ts";
 import { goAside, placeAt } from "../../../packages/shell/src/ui/hand/row.ts";
 import { KeptRow, moved } from "../../../packages/shell/src/ui/hand/use-row.ts";
+import { blowOf, withSteps } from "./from-far.ts";
 import type { CardNumber, Comer, FightLayout, HandCard, Stand } from "./table.tsx";
 import { INTENT_REACH, INTENT_ROOM, atTheDoor, platesRule, OUT_CARD, SLOT, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comersOf, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, onlyBars, signAfter, withTaken, pageObs, pickOf, presentedHand, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph, carriedOff, fell, fightWon, wonByThisStep, changing, hisCell, ownKey, unfolding, cellBox, figureWidth, upIn, CARD_WHOLE_LEAST, withHarder } from "./table.tsx";
 import { NOW_MARK } from "./phone/marks.tsx";
@@ -256,7 +258,6 @@ export function previewKey(legal: readonly Legal<Shape>[], card: number | null, 
 // A Hard fight and a floor's boss pay their tier's prize money on top of the cells (the pack's economy.gold, LN540), each
 // a range since A5 ("5 to 7", core `goldText`); the last floor's boss ends the run and pays none.
 export const PRIZE_LINE = "Spend it at a shop. As you win a fight each cell pays the square of what it holds: three in one pay 9.";
-export const MAP_LINE = "Every room on this floor, and the ways between them.";
 
 /** A trophy's room on the bar: its picture (the shell's ThingHeld, 24) and the gap after it. */
 const TROPHY_GAP = 4;
@@ -499,11 +500,13 @@ function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly words: T
   const field = VALUE[props.pile];
   const style: CSSProperties = { ...at(props.rect), display: "inline-flex", alignItems: "center", fontSize: "var(--fs-xl)", ...(props.pile === "played" || props.pile === "exhausted" ? { opacity: 0.85, fontSize: "var(--fs-lg)" } : {}), ...props.style };
   const label = props.n === null ? words.title : `${words.title}: ${props.n}`;
+  // Two keys stand one under the other in the piles' rows, and with NAMES on each has its name under it.
+  const tall = props.rect.h - (useSnap().shell.settings.labels ? 15 : 4);
   const body = (
     // The name stands under the glyph and its count together, so it never pushes the count out of the piles' column.
     <NamedUnder glyph={props.pile} name={PILE_NAMES[props.pile]}>
-      <span data-pile-count="" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-        <Glyph name={props.pile} size={props.pile === "draw" || props.pile === "discard" ? 26 : 22} />
+      <span data-pile-count="" style={{ display: "inline-flex", alignItems: "center", gap: 6, ...(opens === undefined ? {} : { ...PILE_KEY, height: tall, fontSize: Math.min(24, tall - 8) }) }}>
+        <Glyph name={props.pile} size={opens !== undefined ? Math.min(24, tall - 8) : props.pile === "draw" || props.pile === "discard" ? 26 : 22} />
         {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={field}>{props.n}</span>}
       </span>
     </NamedUnder>
@@ -520,6 +523,9 @@ function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly words: T
     </button>
   );
 }
+
+/** A pile that opens is a key (keys.ts); one with nothing in it is only read. */
+const PILE_KEY: CSSProperties = { ...KEY_FACE, gap: 4, padding: "0 6px 0 4px", boxSizing: "border-box", lineHeight: 1 };
 
 /** How far up the picture its floor goes into the dark under the hand, in design px. */
 const FLOOR_MELTS = 44;
@@ -556,7 +562,7 @@ export function ChoicePrompt(props: { readonly choice: HandChoice; readonly spot
   return (
     <>
       {/* On a phone it stands over the room's picture, whose lamps and signs showed through its letters. */}
-      {oneRow && <span aria-hidden="true" style={{ ...at(props.spot), pointerEvents: "none", background: `linear-gradient(90deg, transparent 12%, ${PALETTE.caption} 34%, ${PALETTE.caption} 66%, transparent 88%)` }} />}
+      {oneRow && <span aria-hidden="true" style={{ ...at(props.spot), pointerEvents: "none", background: `linear-gradient(90deg, transparent 12%, ${GLASS} 34%, ${GLASS} 66%, transparent 88%)` }} />}
       <PickPrompt choice={props.choice} spot={props.spot} oneRow={oneRow} />
     </>
   );
@@ -2125,7 +2131,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         deck={{ ...deckSays(o, true), open: () => send({ kind: "drawer", open: "deck" }) }}
         held={<Held o={o} />}
         counts={<LeftBehind o={o} />}
-        map={o.run.map === undefined ? null : { tip: { title: "The map", line: MAP_LINE }, here: false, open: () => send({ kind: "drawer", open: "map" }) }}
       />
       {/* The picture darkened toward its foot, as a player's is (LN26): dress, under every line and intent. */}
       {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}
@@ -2239,7 +2244,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {/* Its own hover keeps off its sign (`data-tip-clear`), which a card held changes as he points at it. */}
             {t.stand !== "cage" && uid !== he && (
               <div data-tip-clear="" {...(lifted === null ? {} : OVER_IT_ATTRS)} style={{ position: "absolute", left: s.intent.x, top: s.intent.y + (sleeps(room, uid) ? s.height * 0.18 : 0), transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
-                <IntentRow figure={t.figure} intent={idleSign(room, uid, preview?.oneHand, aimedAt(uid)?.move) ?? withHarder(withTaken(intentOf(sign.enemy, caught, played, cage?.waiting, sign.lost), shownTurn, uid, preview), ends, uid)} u={1} style={sign.style} />
+                <IntentRow figure={t.figure} intent={idleSign(room, uid, preview?.oneHand, aimedAt(uid)?.move) ?? withSteps(withHarder(withTaken(intentOf(sign.enemy, caught, played, cage?.waiting, sign.lost), shownTurn, uid, preview), ends, uid), x, aimedAt(uid))} u={1} style={sign.style} />
               </div>
             )}
             {thing !== null && <ThingLine thing={thing} rises={uid === he} onBody={wornBy(thing, { in3D: theatre })} turn={v?.turn ?? enc.turn} enemy={shown} box={rect} held={lifted !== null} preview={aimedAt(uid)} gives={doors?.on === uid ? doors.gives : 0} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c), OVER_IT)} play={play} />}
@@ -2305,6 +2310,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const says = choice === null ? playSays(h, plays, enc, nowTurn) : choiceSays(h.uid, chosen);
             // What a Clerk cuts him for it if it is still here as the turn ends (signs.tsx `CutStamp`), and what one is cutting him for it now.
             const cut = cutOf(ends, h.uid);
+            // SCP-1471's last step: what each card would bring down on him, less what his Block takes, as asked (2026-12-24).
+            const blow = blowOf(plays.map((k) => nowTurn?.previews[k.key] ?? null));
             const spared = cut === null && clerksCaught && card !== h.uid && !deadLine(h).never;
             const wasCut = m.cuts?.find((x) => x.card === h.uid);
             const wish = wishOf(sureOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null)), h.uid);
@@ -2409,13 +2416,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   <span style={{ position: "absolute", left: 0, top: 0, width: seen, height: 0 }}>
                     {wish !== null && <WishMark wish={wish} name={h.name} />}
                     {again !== null && wish === null && <TimesOver kind={again} name={h.name} />}
+                    {cage?.seen?.includes(h.uid) === true && <SeenMark />}
                   </span>
                   {fitsSlip(would) && <FitsMark name={h.name} />}
                   {types?.card === h.uid && <TypedKey n={types.n} times={types.times} size={covered ? 28 : 44} style={{ left: covered ? 0 : 6, top: covered ? size.h * 0.5 : size.h * 0.51 - 46 }} />}
                   {keeper !== null && keeps.includes(h.uid) && <StaysNote by={keeper} w={seen} size={28} />}
                   {wasCut !== undefined ? (
                     <CutStamp key="was" n={wasCut.n} w={seen} h={size.h} spine={covered} was={levelOf(m.shell.settings.motion) === "off" ? "lies" : "comes"} />
-                  ) : (cut !== null || spared) && <CutStamp n={cut?.n ?? 0} w={seen} h={size.h} spine={covered} />}
+                  ) : (cut !== null || spared || blow !== null) && <CutStamp n={cut?.n ?? blow ?? 0} w={seen} h={size.h} spine={covered} brings={blow !== null} />}
                   {input === "keys" && i < HAND_KEYS.length && <KeyOf n={HAND_KEYS[i]!} at={seen / 2} />}
                 </div>
               </div>
@@ -2438,7 +2446,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <>
           <ChoicePrompt choice={choice} spot={l.choice} />
           {done !== null && (
-            <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ ...at(l.done), fontSize: "var(--fs-xl)" }}>
+            <ActionButton actionKey={done} moveOn="done" control="done-choosing" attrs={MAIN_KEY} style={{ ...at(l.done), fontSize: "var(--fs-xl)" }}>
               DONE
             </ActionButton>
           )}
@@ -2449,8 +2457,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {choice === null && (
         dealt && shownTurn !== null && m.told?.gate !== "leaves" && <Ends ends={endsNow(shownTurn, m.legal)} waits={awaited(m, enc.case.id as string, things)} free={one ? 0 : freeNow(held.hand, toPlay)} lit={nothingLeft(held.hand, m.shell.replayKind === "other", endsNow(shownTurn, m.legal))} box={l.ends} send={send} disabled={false} />
       )}
-      {/* At END TURN's right hand, a disc of its make (asked 2026-12-23: "UNDO beside it"; it stood far off in the corner, small and grey). */}
-      <UndoButton style={{ ...at(l.undo), ...unlessCome(come, "undo"), fontSize: READ, letterSpacing: 0, padding: 0, minHeight: 0, borderRadius: "50%", background: INKS.steel, color: "var(--chip)", border: "3px solid var(--chip)" }} />
+      {/* At END TURN's right hand (asked 2026-12-23: "UNDO beside it"; it stood far off in the corner, small and grey). */}
+      <UndoButton style={{ ...at(l.undo), ...unlessCome(come, "undo"), fontSize: READ, letterSpacing: 0, padding: 0, minHeight: 0, minWidth: 0 }} />
       <DragLayer
         // Over a thing it is seen through, so the thing it is about to be played on stands behind it (2026-12-23).
         // Over what it can't go to it is grey (asked 2026-12-23).

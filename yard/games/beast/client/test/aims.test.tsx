@@ -88,10 +88,10 @@ describe("three hits are seen as three", () => {
 
   // The nine cards rebuilt (2026-12-22): each sign on the face stands for a clause of it, the better one's own among them.
   it.each([
-    ["take_cover", [["block", "7", null]], [["block", "7", null], ["block", "½×", "block"]]],
+    ["take_cover", [["block", "7", null]], [["block", "11", null]]],
     ["wait_for_it", [["hype", "2×", "deck"], ["block", "3×", "deck"], ["box", "", null]], [["hype", "3×", "deck"], ["block", "4×", "deck"], ["box", "", null]]],
     ["lean_on_it", [["block", "1×", "played"], ["bars", "1×", "played"]], [["block", "1×", "played"], ["bars", "1×", "played"], ["played", "2×", "quiet"]]],
-    ["cage_match", [["bars", "6", null], ["block", "", null]], [["bars", "6", null], ["block", "", null]]],
+    ["cage_match", [["bars", "6", null], ["push", "", null]], [["bars", "9", null], ["push", "", null]]],
     ["check_locks", [["draw", "1×", "cell"], ["bars", "3×", "draw"]], [["draw", "1×", "cell"], ["bars", "5×", "draw"]]],
     ["tally_marks", [["bars", "6", null], ["bars", "1/5", "cell"]], [["bars", "6", null], ["bars", "1/5", "cell"], ["bars", "", "cell"]]],
     ["there_there", [["calm", "", null]], [["calm", "", null], ["push", "½×", null]]],

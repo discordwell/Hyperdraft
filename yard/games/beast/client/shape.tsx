@@ -159,7 +159,7 @@ export function plateMarks(x: Pick<CageThing, "marks">, after: Pick<ThingAfter, 
 export const isPairing = (m: ThingMark): boolean => m.id === "paired" || m.id === "leftOver";
 
 /** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `titles`: what the chips of its cards' own marks are then titled. `waits`: it has its hand up (`handUp`). `due`: when it runs in by its own rule (`dueOf`). `leans`: it pushes on the bars from outside (`CageThing.leans`). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. `pair`: how it then pairs off in the cage. `works`: the card a machine then has in it, and what it will make of it (`Works`). `move`: its next move as its sign would then say it, only where the card changes it (a prize, a look at SCP-173 or SCP-096) and only where the sign shows it now. */
-export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly titles?: Readonly<Record<string, string>>; readonly waits?: true; readonly due?: "tomorrow" | "next"; readonly leans?: true; readonly atLeast?: true; /** It ran in and walked straight out of a door so many bars short (mechanics/cage/foes/guard.ts). */ readonly walks?: number; readonly pair?: ThingMark; readonly works?: Works; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly lost: LostBy } };
+export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; /** The steps it then still has to go (`FoeState.away`). */ readonly away?: number; readonly marks?: Readonly<Record<string, number>>; readonly titles?: Readonly<Record<string, string>>; readonly waits?: true; readonly due?: "tomorrow" | "next"; readonly leans?: true; readonly atLeast?: true; /** It ran in and walked straight out of a door so many bars short (mechanics/cage/foes/guard.ts). */ readonly walks?: number; readonly pair?: ThingMark; readonly works?: Works; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly lost: LostBy } };
 
 /**
  * What one card would do if played now, read by playing it on a copy of the state (2.4: the push a thing will have is on
@@ -195,6 +195,8 @@ export type PlayPreview = {
   /** What the things' own rules do as the card plays, and what they would then do as he ends the turn (`CageTurn.signs`). */
   readonly does: readonly FoeSign[];
   readonly signs: readonly FoeSign[];
+  /** The blow this play brings down on him as it is done, whole and as much of it as gets past his Block (mechanics/cage/foes/scp_1471.ts); absent with none. */
+  readonly strikes?: { readonly by: number; readonly n: number; readonly left: number };
   /** The cards an antimemetic field takes from his hand as this play is done (cage/field.ts): how many, never which. */
   readonly takes: number;
   /** `CageTurn.typed` after the play. */
@@ -453,6 +455,8 @@ export type CageTold = {
   readonly behind?: number;
   /** How many chains have come off SCP-2317 since the step began (chained.tsx; 2026-12-24): each falls, and it rises, as that is heard. */
   readonly loosened?: number;
+  /** What SCP-2317 does as that is told, and when: it pushes on bars that hold, or comes through them; until its next chain comes off. */
+  readonly heaves?: { readonly does: "pushes" | "hits"; readonly at: number };
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
   readonly struck?: readonly FigureId[];
@@ -634,8 +638,8 @@ export const CONTROL = {
   /** That door itself, which goes in too when it is pressed (2026-12-23). */
   openDoor: "open-door",
   deck: "deck",
-  /** The deck's sign in the corner, before the map's (finder.tsx). */
-  deckKey: "deck-key",
+  /** The stack of tapes at a desk's lower left, which keeps the deck's number and opens the deck too (finder.tsx). */
+  tapes: "tapes",
   map: "map",
   toTitle: "to-title",
   draw: "draw-pile",
@@ -754,8 +758,12 @@ export const GLYPHS = [
   "mend",
   // a thing that holds some of his cards
   "net",
+  // 2026-12-24: a card a thing has seen before (SCP-2006)
+  "seen",
   // 2026-12-24: an antimemetic field, as the next card costs one of his hand and as it costs none
   "takes", "takesNone",
+  // 2026-12-24: the steps SCP-1471 still has to go, a card each
+  "steps",
   // 2026-12-22, A Cell for Two: a thing in the cage with someone, and one left over
   "paired", "leftOver",
   // 2026-12-22: a thing that winds up, with what its next move hits for
@@ -792,6 +800,7 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   letOut: "burst",
   walksIn: "into",
   rams: "hit",
+  strikes: "hit",
   cuts: "hit",
   sits: "lost",
   types: "loud",
@@ -827,6 +836,7 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   leaves: "raised",
   winds: "winds",
   windsLong: "winds",
+  learns: "seen",
   chainOff: "chain",
   leans: "cut",
   breaksIn: "hit",
@@ -857,10 +867,9 @@ export type ThingArtId = (typeof THING_ART)[keyof typeof THING_ART];
 /** The Beast's art id: `char.player.<pose>` (`ArtTable.hero`). */
 export const HERO_ART = "player";
 
-/** Art keys the files share: the host's face, the plan of an act, a place's backdrop, the intro and close panels, the fallen. */
+/** Art keys the files share: the host's face, a place's backdrop, the intro and close panels, the fallen. */
 export const ART = {
   face: "face/host",
-  plan: (act: number) => `map/act${act}`,
   hall: "bg/cells/hall",
   post: "bg/cells/post",
   /** The title's hall with him in it, as its 3D draws them (skin/title-hall.jpg, taken by art/title-hall.ts): what stands there until that does. */

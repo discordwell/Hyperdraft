@@ -28,7 +28,7 @@ import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
+import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk, takenBy } from "./foes/index.ts";
 import { STORAGE, burstFright } from "./tuning.ts";
 import { asleepIn } from "./deals.ts";
 
@@ -339,17 +339,19 @@ function gave(s: CageState, uid: number, n: number): void {
  * Frighten one thing: the nerve it has left first, through the chassis (the card as its source); the rest is panic. Then
  * the families' `frightened`, with what of it is past the thing's nerve and the card lets go no further (`over`): what a
  * card may send on. What the thing's own rule keeps off is lost (`meets`). `most` is the most of a noise it takes:
- * what is past that is gone, and no card sends it on. `whole`: a door's Fright, no card's own. `stray`: Fright that lands
+ * what is past that is gone, and no card sends it on. `each`: what of it lands at once. `whole`: a door's Fright, no card's own. `stray`: Fright that lands
  * as a card is played and is not its own (the Chalk's, the echo's, a noise typed again). A thing's own rule may send on
  * what would be panic on it (`foesPass`), the same Fright where it lands; `by`: who has sent it on already.
  */
-function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, fright: number, how: { readonly most?: number; readonly whole?: true; readonly stray?: boolean; readonly by?: readonly number[] } = {}): void {
+function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, fright: number, how: { readonly most?: number; readonly each?: number; readonly whole?: true; readonly stray?: boolean; readonly by?: readonly number[] } = {}): void {
   const th = fright <= 0 || foeStays(s, uid) ? undefined : viewOf(port, uid);
   if (th === undefined) return;
   const own = how.stray !== true && how.whole !== true;
   if (own && cardMisses(s, uid)) return;
-  const lands = takes(s, port, ctx, th, Math.min(fright, how.most ?? fright), own, how.most !== undefined);
-  const n = meets(s, port, ctx, th, fright, own);
+  // A card the thing has seen before frightens it half as much, each time it lands (cage/foes `knows`).
+  const comes = own ? takenBy(s, uid, port.card(), fright, how.each) : fright;
+  const lands = takes(s, port, ctx, th, Math.min(comes, how.most ?? comes), own, how.most !== undefined);
+  const n = meets(s, port, ctx, th, comes, own);
   if (n <= 0) return;
   // What a card itself frightens wakes in a room one hand long; its noise wakes nothing (one-hand.ts).
   if (own && how.most === undefined && s.oneHand !== undefined && !s.oneHand.woken.includes(uid)) s.oneHand.woken.push(uid);
@@ -491,7 +493,7 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
   // 2026-12-22: the part of the noise that may panic a thing; the rest frightens it as far as its nerve (Lights Out's
   // better face). All of it is noise, and what hears it hears it.
   const rough = acts("noisePanic") ? at.noisePanic({ s, ctx, card, landed }, landed) : landed;
-  const heard = landNoise(s, port, ctx, { landed, rough });
+  const heard = landNoise(s, port, ctx, { landed, rough, each: loud });
   if (s.foes !== undefined && card !== null && landed > (s.sound?.landed ?? 0)) s.sound = { card: card.uid, landed, rough };
   s.noise += loud;
   if (ctx.r.popper && loud >= ctx.t.popperLoud) {
@@ -505,9 +507,9 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
 /**
  * A noise lands on everything not shut in: once more on a Spooked thing for each Spooked on it, once more in the cage
  * under Feedback Loop (its price), not in the cage under Earplugs, and as each thing's own rule hears it (cage/foes; 2026-12-22). `rough`: the part of it that may panic a thing;
- * the rest frightens it as far as its nerve; what its own rule or another's adds as it hears it is of the same kind. `stray`: it is no card's own. Returns who heard it, by uid.
+ * the rest frightens it as far as its nerve; what its own rule or another's adds as it hears it is of the same kind. `each`: the Loud it lands with each time. `stray`: it is no card's own. Returns who heard it, by uid.
  */
-function landNoise(s: CageState, port: CagePort, ctx: RuleCtx, { landed, rough, stray = false }: { readonly landed: number; readonly rough: number; readonly stray?: boolean }): readonly number[] {
+function landNoise(s: CageState, port: CagePort, ctx: RuleCtx, { landed, rough, each = landed, stray = false }: { readonly landed: number; readonly rough: number; readonly each?: number; readonly stray?: boolean }): readonly number[] {
   const who: number[] = [];
   for (const { uid } of port.things()) {
     // As it is now: one before it in the row may have sent Fright on to it.
@@ -518,7 +520,7 @@ function landNoise(s: CageState, port: CagePort, ctx: RuleCtx, { landed, rough, 
     const heard = acts("hears") ? at.hears({ s, ctx, th }, landed * times) : landed * times;
     if (heard > 0 && (stray || !cardMisses(s, uid))) who.push(uid);
     const may = rough > 0 ? rough * times + Math.max(0, heard - landed * times) : 0;
-    frighten(s, port, ctx, th.uid, heard, { most: rough < landed ? Math.max(may, th.left) : heard, stray });
+    frighten(s, port, ctx, th.uid, heard, { most: rough < landed ? Math.max(stray ? may : takenBy(s, uid, port.card(), may, each), th.left) : heard, each, stray });
   }
   return who;
 }

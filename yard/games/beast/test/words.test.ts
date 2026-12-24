@@ -444,6 +444,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     emit: () => {},
     sign: () => {},
     strikeFlat: () => {},
+    lands: () => 0,
     card: () => null,
     loseNerveFrom: () => 0,
     setStars: () => {},

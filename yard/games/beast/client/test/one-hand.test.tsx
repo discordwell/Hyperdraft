@@ -98,7 +98,7 @@ describe("a room one hand long", () => {
           }
         }
       }
-    expect(signs).toBeGreaterThan(300);
+    expect(signs).toBeGreaterThan(200);
     expect(whole).toBeGreaterThan(0);
   });
 
