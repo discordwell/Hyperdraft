@@ -76,6 +76,20 @@ const voices: Record<string, Voice> = {
     }
   }),
   beater: v(260, -6, (s) => beam(s, 0, s.vary(118, 0.05))),
+  arrives: v(1500, 1, (s) => s.hall(1.2, 1300, -11, () => { // one that may end the match sets its foot down: all of the loom takes it, and the warp goes on shaking
+    beam(s, 0, 74, 1.3);
+    thud(s, 0, 52, 0.42, 1.1);
+    wood(s, 0.004, 147, 1, 0.3);
+    s.burst({ at: 0, dur: 0.16, type: 'bandpass', freq: s.vary(640, 0.06), to: 260, q: 0.6, attack: 0.001, peak: 1.6 });
+    cloth(s, 0.02, 0.5, 1100, 160, 0.8);
+    for (const [i, name] of (['D2', 'A2', 'D3', 'F3'] as const).entries()) gut(s, 0.05 + i * 0.03, note(name), 1.1, 0.6 - i * 0.08);
+    threads(s, 0.04, 0.4, 16, 700, 2600, 0.45, 1.5);
+  }), 2),
+  climb: v(330, -10, (s) => { // a thread is drawn up under one after the other
+    gut(s, 0, note('D4'), 0.28, 0.9);
+    wood(s, 0, 294, 0.45, 0.06);
+    threads(s, 0, 0.05, 4, 1500, 3200, 0.35);
+  }),
   bloom: v(620, -11, (s) => { // a flower opens on the cloth
     threads(s, 0, 0.13, 9, 900, 2600, 0.5, 0.8);
     gut(s, 0.03, note('D4'), 0.5, 0.8);
