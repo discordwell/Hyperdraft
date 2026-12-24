@@ -3,7 +3,7 @@
 // there before the next hand is dealt.
 
 import { beforeAll, describe, expect, it } from "vitest";
-import type { Action, GameState } from "@yard/core";
+import type { GameState } from "@yard/core";
 import { SCHEMA, contentHash, initialRun, leadId, progressSteps, seed } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { Store } from "../../src/shared/app/store.ts";
@@ -38,13 +38,12 @@ function open(state: GameState, speed: "instant" | "normal") {
   return t;
 }
 
-/** Presses the first thing the game offers that is so. */
-function press(store: Store, is: (a: Action) => boolean): void {
-  const found = store.currentSession()!.obs().legal.find((l) => is(l.action));
-  if (found === undefined) throw new Error("nothing of the kind to press");
-  expect(store.press(found.key)).toBeNull();
+/** Presses what the game offers whose key holds all of `parts`. */
+function press(store: Store, ...parts: string[]): void {
+  const key = store.currentSession()!.obs().legal.map((l) => l.key).find((k) => parts.every((p) => k.includes(p)));
+  if (key === undefined) throw new Error(`nothing to press for ${parts.join(" ")}`);
+  expect(store.press(key)).toBeNull();
 }
-const plays = (uid: number) => (a: Action): boolean => a.t === "play" && a.card === uid;
 
 const faceUp = (page: string): string | null => /data-last-played="(\d+)"/.exec(page)?.[1] ?? null;
 const goes = (page: string): string | null => /data-goes-along="(\d+)"/.exec(page)?.[1] ?? null;
@@ -64,7 +63,7 @@ describe("the last card played", () => {
 
   it("lies face up on the loose pile, for nothing, whenever the next press closes the case, and another played takes its place", () => {
     const { store, clock } = open(nearlyClosed(), "instant");
-    press(store, plays(HAY));
+    press(store, "play", `"card":${HAY}`);
     clock.advance(400);
     expect(faceUp(render(store))).toBeNull();
     store.stage(FILE as never);
@@ -74,7 +73,7 @@ describe("the last card played", () => {
     expect(faceUp(page)).toBe(String(HAY));
     expect(page.slice(page.indexOf("data-last-played")).match(/aria-label="costs (\d)/)?.[1]).toBe("0");
     expect(page).toContain("You played it last. It will be in your hand in the next case and cost nothing.");
-    press(store, plays(JAB));
+    press(store, "play", `"card":${JAB}`);
     clock.advance(400);
     for (const uid of [FILE, SPIT]) if (tagsWith(render(store), { "data-staged": "true", "data-card-uid": String(uid) }).length === 0) store.stage(uid as never);
     expect(faceUp(render(store))).toBe(String(JAB));
@@ -84,18 +83,17 @@ describe("the last card played", () => {
 
   it("goes to the hand's left end as the case closes, and lies there before the next hand is dealt", () => {
     const t = open(nearlyClosed(), "instant");
-    press(t.store, plays(HAY));
+    press(t.store, "play", `"card":${HAY}`);
     t.clock.advance(400);
     t.store.setSettings({ speed: "normal" });
     render(t.store);
     expect(t.store.press(t.store.currentSession()!.endTurnKey([FILE, SPIT] as never, false)!)).toBeNull();
     expect(new Set(closing(t).filter((x) => x !== null))).toEqual(new Set([String(HAY)]));
-    t.clock.advance(4000);
     t.store.setSettings({ speed: "instant" });
-    press(t.store, (a) => a.t === "skipCard");
+    press(t.store, "skipCard");
     t.clock.advance(4000);
     t.store.setSettings({ speed: "normal" });
-    press(t.store, (a) => a.t === "follow" && a.lead === NEXT);
+    press(t.store, "follow", NEXT);
     const hands: string[][] = [];
     for (let i = 0; i < 1200 && t.store.timeline.busy(); i++) {
       t.clock.advance(16);
@@ -111,7 +109,7 @@ describe("the last card played", () => {
     const jab = enc(state).piles.hand.map((h) => h.uid).concat(enc(state).piles.unseen).find((u) => state.run.deck[u]!.card === ("jab" as never))!;
     const t = open(setHand(state, [jab]), "normal");
     render(t.store);
-    press(t.store, plays(jab));
+    press(t.store, "play", `"card":${jab}`);
     expect(new Set(closing(t).filter((x) => x !== null))).toEqual(new Set([String(jab)]));
   });
 });
