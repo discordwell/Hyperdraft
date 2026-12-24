@@ -2485,9 +2485,12 @@ export type GameClient<G extends GameShape> = {
   /**
    * Where a moment stood, in the player's words, for UNDO to say where it leads ("Back to The Bum Steer: before Trust
    * him."): a turn of a fight, or a stop by its name, which goes into that sentence as it is. Absent: as the chassis's
-   * observation has it (session/stood.ts), a stop by its name on the map.
+   * observation has it (session/stood.ts), a stop by its name on the map; one held inside the game's is found by
+   * `sort.observation`, without which the way back's list is one line, "Now".
    */
   readonly stood?: (obs: ObsOf<G>) => Stood | null;
+  /** How wide the way back's list is, how high a line of it at the least and how much of the page's top it leaves free, in design px (ui/WayBack.tsx); its look is the game's sheet's, at `[data-region="way-back"]`. Absent: the shell's. */
+  readonly wayBack?: Partial<Readonly<Record<"desk" | "phone", { readonly wide: number; readonly tall: number; readonly top?: number }>>>;
   /** The glyph of each kind of stop, as on the game's map: the signs of the way back's lines (session/lines.ts). Absent: the glyph named as the kind is, where there is one. */
   readonly stopGlyphs?: () => Readonly<Record<string, string>>;
 };

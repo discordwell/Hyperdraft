@@ -140,6 +140,15 @@ it("has its point where a place sends the card on to, and at the pointer over an
   await page.after(() => drags.set(null));
 });
 
+it("is seen over a place that takes the card, though that stands lower than the card's upper edge", async () => {
+  const page = await mounted(createElement(AimLayer, { uid: 2, from: FROM, on: (over) => (over === "plate" ? { x: 100, y: 610 } : null), small: false }));
+  for (const [over, y, seen] of [["plate", 625, "1"], ["plate", 590, "1"], [null, 625, "0"], [null, 582, "0.5"], [null, 400, "1"]] as const) {
+    await page.after(() => drags.set({ uid: 2, from: "hand", x: 90, y, grab: { x: 0, y: 0 }, w: 120, h: 170, over, aims: true }));
+    expect([over, y, page.styles("data-arrow")[0]!["opacity"]]).toEqual([over, y, seen]);
+  }
+  await page.after(() => drags.set(null));
+});
+
 it("goes up out of its card and then over, across no other card of the hand, and turns smoothly as the pointer goes", () => {
   // Across the page over the card's edge, high and low: a step of 5 px turns the head by a few degrees, never over.
   for (const y of [60, 300, 500, 556]) {
