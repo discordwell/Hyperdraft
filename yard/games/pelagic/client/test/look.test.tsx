@@ -82,8 +82,8 @@ describe("marks", () => {
     // Regression (a third measuring, 2026-12-24): in two rows Giant Oarfish's pushed its name down, and its picture was a slit.
     for (const { id } of cards) for (const tier of [0, 1]) {
       const face = printedFaceOf(id, tier)!;
-      if (headOfFace(face)!.kind === "source") continue;
-      expect(render(slots.cost!(face, { form: "desk", w: 171 })), id).toContain('data-rows="1"');
+      const cost = slots.cost!(face, { form: "desk", w: 171 });
+      if (cost !== null) expect(render(cost), id).toContain('data-rows="1"');
     }
   });
 
