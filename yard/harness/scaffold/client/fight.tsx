@@ -16,6 +16,7 @@ import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
+import { TurnEnds } from "../../../packages/shell/src/ui/hand/TurnEnds.tsx";
 import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
 import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
@@ -212,17 +213,22 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
               DONE
             </ActionButton>
           ) : (
-            <ActionButton actionKey={end} moveOn="end-turn" control="end-turn" style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
-              {dress?.endTurn === undefined ? (
-                "END TURN"
-              ) : (
-                // The drawing over the words, so the control keeps the column's width (table.tsx END_COLUMN).
-                <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
-                  {dress.endTurn}
-                  <span>END TURN</span>
-                </span>
+            // Words of your own on it that count the card held (what the turn would leave) go in here, by `counts`; `held`: whether they do now.
+            <TurnEnds held={false}>
+              {() => (
+                <ActionButton actionKey={end} moveOn="end-turn" control="end-turn" style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
+                  {dress?.endTurn === undefined ? (
+                    "END TURN"
+                  ) : (
+                    // The drawing over the words, so the control keeps the column's width (table.tsx END_COLUMN).
+                    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
+                      {dress.endTurn}
+                      <span>END TURN</span>
+                    </span>
+                  )}
+                </ActionButton>
               )}
-            </ActionButton>
+            </TurnEnds>
           )}
         </div>
       </div>

@@ -16,7 +16,7 @@ import { CLOSE, CLOSES_ON, NOTHING, TERMINAL, closePart, heldAt, lettersAt, line
 import { AT_LAPTOP, heldNow, scriptNow } from "./script-shots.ts";
 import type { Cut, ScriptNow } from "./script-shots.ts";
 import { foeId } from "../content/act3/index.ts";
-import { UNLOCKED_SAYS } from "../content/act3/script.ts";
+import { FIGHT_TURNS, UNLOCKED_SAYS, terminalLine } from "../content/act3/script.ts";
 import { CAGE } from "../mechanics/types.ts";
 import type { GateStage } from "../mechanics/types.ts";
 import { SPEAKS, SWINGS } from "./unlocks.ts";
@@ -45,29 +45,41 @@ export function scriptBeats(turn: number, line: number, still = false): readonly
 /** Where the lines stand: his beside his mouth, hers over her, the machine's window over the lid it comes out of; `px`: their letters, and `typed` the machine's. */
 export type ScriptSpots = { readonly him: { readonly x: number; readonly y: number; readonly w: number }; readonly her: { readonly right: number; readonly bottom: number; readonly w: number; readonly tail: number }; readonly machine: Rect; readonly lid: Rect; readonly px: number; readonly typed: number };
 
+/** The longest thing the machine says, under the row of its verb. */
+const LONGEST = Math.max(...FIGHT_TURNS.map((t) => terminalLine(t).length - verbOf({ by: "terminal", text: terminalLine(t) }).length));
+/** How wide a letter of the machine's is at the most, on the average of a line, in em (0.47 as drawn), and what of the window's width and height is not lines (`Window`), in em. */
+const LETTER = 0.5, BESIDE = 1.6, AROUND = 2;
+/** How tall the machine's window is at a width: as its longest lines need it, so that it covers no more than that. */
+const windowTall = (w: number, typed: number): number => Math.round(typed * (AROUND + 1.32 * Math.max(3, 1 + Math.ceil(LONGEST / Math.floor((w - 4 - typed * BESIDE) / (typed * LETTER)))))) + 4;
+
 /** How much of `a` lies under `b`, in square px. */
 const under = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-/** How far apart two places are that the window is tried at. */
-const TRIED = 12;
+/** How wide the window is tried, of its whole width; and the places it is tried at along one side, from the far end back to the near one, and where it just clears something that counts. */
+const NARROWS = [1, 0.93, 0.86] as const;
+const places = (from: number, to: number, just: readonly number[]): readonly number[] => [...Array.from({ length: Math.max(0, Math.ceil((from - to) / 12)) }, (_, i) => from - 12 * i), to, ...just.filter((x) => x > to && x < from)];
 
 /**
- * Where the machine's window opens in `room`: over nothing that counts (`clear`), as near over its `lid` as it can, and off
- * the `bodies` where that takes it no further. It stays where it `was` while nothing that counts has come under it there.
+ * Where the machine's window opens in `room`: over nothing that counts (`clear`), a little narrower where that takes it, as
+ * near over its `lid` as it can, and off the `bodies` where that takes it no further. It stays where it `was` while nothing
+ * that counts has come under it there. On the smallest phone no place is free, and it covers the least it can.
  * As asked, 2026-12-24: it opened at the picture's top right, under the strip's keys and over his health and the cells' prices.
  */
-export function windowAt(i: { readonly size: { readonly w: number; readonly h: number }; readonly lid: Rect; readonly room: Rect; readonly off: number; readonly clear: readonly Rect[]; readonly bodies: readonly Rect[]; readonly was?: Rect | null }): Rect {
-  const { size, lid, room, off } = i;
+export function windowAt(i: { readonly w: number; readonly typed: number; readonly lid: Rect; readonly room: Rect; readonly off: number; readonly clear: readonly Rect[]; readonly bodies: readonly Rect[]; readonly was: Rect | null }): Rect {
+  const { lid, room } = i;
   const covers = (r: Rect, xs: readonly Rect[]): number => xs.reduce((a, x) => a + under(r, x), 0);
-  if (i.was != null && i.was.w === size.w && covers(i.was, i.clear) === 0) return i.was;
-  const low = Math.max(room.y, Math.min(lid.y - off, room.y + room.h) - size.h), right = Math.max(room.x, room.x + room.w - size.w);
-  let best: { readonly at: Rect; readonly cost: number } | null = null;
-  for (let y = low; y >= room.y; y -= TRIED)
-    for (let x = right; x >= room.x; x -= TRIED) {
-      const at = { x, y, ...size };
-      const cost = Math.hypot(x + size.w / 2 - lid.x - lid.w / 2, y + size.h - lid.y) + covers(at, i.clear) + (covers(at, i.bodies) / (size.w * size.h)) * size.w;
-      if (best === null || cost < best.cost) best = { at, cost };
-    }
-  return best!.at;
+  if (i.was !== null && covers(i.was, i.clear) === 0) return i.was;
+  let least: { readonly at: Rect; readonly counts: number; readonly far: number } | null = null;
+  for (const n of NARROWS) {
+    const w = Math.round(i.w * n), h = windowTall(w, i.typed);
+    for (const y of places(Math.min(lid.y - i.off, room.y + room.h) - h, room.y, i.clear.flatMap((c) => [c.y + c.h, c.y - h])))
+      for (const x of places(room.x + room.w - w, room.x, i.clear.flatMap((c) => [c.x + c.w, c.x - w]))) {
+        const at = { x, y, w, h }, counts = covers(at, i.clear);
+        const far = Math.hypot(x + w / 2 - lid.x - lid.w / 2, y + h - lid.y) + covers(at, i.bodies) / h;
+        if (least === null || counts < least.counts || (counts === least.counts && far < least.far)) least = { at, counts, far };
+      }
+    if (least!.counts === 0) break;
+  }
+  return least!.at;
 }
 
 /**
@@ -83,13 +95,12 @@ export function scriptSpots(i: { readonly him: Stand; readonly her: Stand | null
   const h = her.height;
   const lid: Rect = { x: her.feet.x - 0.56 * h, y: her.feet.y - 1.02 * h, w: 0.72 * h, h: 0.48 * h };
   const w = Math.min(phone ? 372 : 600, room.w * 0.46);
-  const tall = Math.round(typed * 7.7);
-  const sky = room.y + (phone ? 4 : 0), left = room.x + (phone ? 8 : 20);
+  const left = room.x + (phone ? 8 : 20);
   const mouth = { x: him.feet.x + him.height * 0.3, y: him.feet.y - him.height * 0.94 };
   return {
     him: { x: mouth.x, y: Math.max(room.y + 6, mouth.y), w: phone ? 230 : 420 },
     her: { right: edge, bottom: lid.y - (phone ? 6 : 12), w: phone ? 250 : 420, tail: Math.max(20, edge - (her.feet.x + 0.32 * h)) },
-    machine: windowAt({ size: { w, h: tall }, lid, room: { x: left, y: sky, w: edge - left, h: room.y + room.h - sky }, off: phone ? 6 : 18, clear: i.clear, bodies: i.bodies ?? [], was: i.was ?? null }),
+    machine: windowAt({ w, typed, lid, room: { ...room, x: left, w: edge - left }, off: phone ? 6 : 18, clear: i.clear, bodies: i.bodies ?? [], was: i.was ?? null }),
     lid,
     px,
     typed,
@@ -296,7 +307,7 @@ function Running(props: { readonly lines: readonly Timed[]; readonly spots: Scri
 /** A scene the replay waits on: its lines so far, whole. */
 const heldLines = (turn: number, line: number): readonly Timed[] => timed(sceneAt(turn)).slice(0, line + 1).map((x) => ({ ...x, upto: Infinity }));
 
-/** What the last room's lines are laid by: the fight as either form lays it out, `room`, what of it they may stand on, and `counts`, where numbers and signs stand on it, but for the loose things' own. */
+/** What the last room's lines are laid by: the fight as either form lays it out, `room`, what of it they may stand on, and `counts`, where numbers and signs stand on it, but for the loose things' own on a desk. */
 export type ScriptRoom = { readonly l: Pick<FightLayout, "stands" | "things">; readonly things: readonly { readonly uid: unknown; readonly enemy: unknown }[]; readonly room: Rect; readonly counts: readonly Rect[]; readonly phone?: boolean };
 
 /** Where the lines stand in a fight now; `was`: where the window stood on this turn. */
@@ -306,7 +317,8 @@ export function spotsNow(props: ScriptRoom, was: Rect | null): { readonly spots:
   const her = at === undefined ? null : (stands.get(thingFigure(at.uid as number)) ?? null), him = stands.get(HERO)!;
   const phone = props.phone === true;
   const loose = things.flatMap((t) => (t.stand === "loose" ? (stands.get(t.figure) ?? []) : [])).filter((s) => s !== her);
-  const signs = loose.map((s) => ({ x: s.intent.x - INTENT_REACH / 2, y: s.intent.y - INTENT_ROOM * (phone ? 0.8 : 1), w: INTENT_REACH, h: INTENT_ROOM }));
+  // A phone's stand among its counts, where they are drawn.
+  const signs = phone ? [] : loose.map((s) => ({ x: s.intent.x - INTENT_REACH / 2, y: s.intent.y - INTENT_ROOM, w: INTENT_REACH, h: INTENT_ROOM }));
   const bodies = [him, ...loose].map((s) => ({ x: s.feet.x - 0.4 * s.height, y: s.feet.y - s.height, w: 0.8 * s.height, h: s.height }));
   const clear = [...signs, ...props.counts];
   return { spots: scriptSpots({ him, her, room: props.room, clear, bodies, was, phone }), clear };

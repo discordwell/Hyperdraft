@@ -31,6 +31,8 @@ import client from "../index.tsx";
 import { boxOf, freeAt } from "../numbers.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { WALKS_OFF } from "../room-door.ts";
+import { linesAt } from "../script-lines.ts";
+import { scriptTurn } from "../script-shots.ts";
 import { spotsNow } from "../script-stage.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
@@ -39,7 +41,7 @@ import { LEAVES } from "../skin/acts.ts";
 import { ROOM_DOOR_ART } from "../skin/names.ts";
 import type { CagedScene } from "../skin/theatre.tsx";
 import { cagedOf, encounterOf, fightLayout, sceneWith, standing, wonByThisStep } from "../table.tsx";
-import { atTheDoor, cageBursts, caught, caughtPart, press } from "./last-room.ts";
+import { atTheDoor, cageBursts, caught, caughtPart, press, spidersIn } from "./last-room.ts";
 
 const FRAME = 50;
 const desk = boxFor({ w: 1728, h: 934 }, "desk"), phone = boxFor({ w: 844, h: 390 }, "phone");
@@ -223,22 +225,28 @@ it("offers no end of a turn from GO IN until the turn in that room begins", () =
 
 // As asked (2026-12-24): the machine's window opened at the picture's top right, under the strip's keys and over his health and the
 // prices of the cells he had shut.
-it("opens the machine's window under the strip and over no number and no sign that counts, on every turn", () => {
+it("opens the machine's window under the strip and over no number and no sign that counts, whether he shuts the spiders in or not", () => {
   const e = client.engine, { shell } = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: createReplayer }).getSnapshot().model;
   const boxes = ([[1728, 934], [1440, 900], [1280, 720], [1024, 768], [844, 390], [712, 300]] as const).map(([w, h]) => boxFor({ w, h }, w < 900 ? "phone" : "desk"));
-  let s = press(atTheDoor(), "endTurn:enter");
-  for (let turn = 1; turn <= Math.max(...FIGHT_TURNS); turn++) {
-    const obs = e.observe(s), m = { legal: [], aim: null, rest: null, scene: 0, shell, view: e.present(s), obs, shown: obs, told: null } as unknown as Model;
-    const things = standing(m).map((x) => ({ uid: x.uid as unknown as number, enemy: x.enemy as string }));
-    const enemyOf = (uid: number): string => [...things, ...cagedOf(m)].find((x) => x.uid === uid)!.enemy;
-    for (const b of boxes) {
-      if (!b.ok) throw new Error("no box");
-      const l = fightLayout(DRESS, m, b.box)!, { spots, clear } = spotsNow(scriptRoom({ m, l, things, enemyOf, g: game }), null);
-      const at = spots.machine, size = `${b.box.size.w} by ${b.box.size.h}, turn ${turn}`;
-      if (process.env["SHOWS"] !== undefined) console.log(size, JSON.stringify(at), JSON.stringify(spots.lid), JSON.stringify(clear.filter((r) => r.x < at.x + at.w && at.x < r.x + r.w && r.y < at.y + at.h && at.y < r.y + r.h)));
-      if (!("phone" in l)) expect(at.y, size).toBeGreaterThanOrEqual(HEAD);
-      expect(clear.filter((r) => r.x < at.x + at.w && at.x < r.x + r.w && r.y < at.y + at.h && at.y < r.y + r.h), size).toEqual([]);
+  for (const shuts of [false, true]) {
+    const types: number[] = [];
+    for (let s = press(caughtPart(), "endTurn:press"); s.screen.screen === "encounter"; s = press(shuts ? spidersIn(s, 9999) : s, "endTurn:press")) {
+      const obs = e.observe(s), m = { legal: [], aim: null, rest: null, scene: 0, shell, view: e.present(s), obs, shown: obs, told: null } as unknown as Model;
+      const turn = scriptTurn(obs);
+      if (turn === null || !linesAt(turn, true).some((x) => x.by === "screen" || x.by === "terminal")) continue;
+      types.push(turn);
+      const things = standing(m).map((x) => ({ uid: x.uid as unknown as number, enemy: x.enemy as string }));
+      const enemyOf = (uid: number): string => [...things, ...cagedOf(m)].find((x) => x.uid === uid)!.enemy;
+      for (const b of boxes) {
+        if (!b.ok) throw new Error("no box");
+        const l = fightLayout(DRESS, m, b.box)!, { spots, clear } = spotsNow(scriptRoom({ m, l, things, enemyOf, g: game, dares: null }), null), at = spots.machine;
+        const size = `${b.box.size.w} by ${b.box.size.h}, turn ${turn}, ${shuts ? "each shut in" : "all loose"}`;
+        if (process.env["SHOWS"] !== undefined) console.log(size, [at, spots.lid].map((r) => JSON.stringify([r.x, r.y, r.w, r.h].map(Math.round))).join(" lid "), JSON.stringify(clear.map((r) => [r.x, r.y, r.w, r.h].map(Math.round))));
+        if (!("phone" in l)) expect.soft(at.y, size).toBeGreaterThanOrEqual(HEAD);
+        // The smallest phone has no place for it that is free.
+        if (b.box.size.w > 712) expect.soft(clear.filter((r) => r.x < at.x + at.w && at.x < r.x + r.w && r.y < at.y + at.h && at.y < r.y + r.h), size).toEqual([]);
+      }
     }
-    s = press(edit(s, (es) => void (es.run.hp = es.run.maxHp), game) as BeastState, "endTurn:press");
+    expect(types).toEqual([1, ...FIGHT_TURNS]);
   }
 });

@@ -85,6 +85,7 @@ function partChips(p: PartView): Chip[] {
       return [{ glyph: statusGlyph(p.status), n: p.stacks, times: 1 }];
     case "mech":
       if (p.ev === "cut") return [{ glyph: "cut", n: p.n, times: 1 }];
+      if (p.ev === "throws" && p.n > 0) return [{ glyph: "hit", n: p.n, times: 1 }];
       if (p.ev === "call" || p.ev === "lays" || p.ev === "hatches") return [{ glyph: p.ev, n: null, times: 1 }];
       return [];
     case "mend":

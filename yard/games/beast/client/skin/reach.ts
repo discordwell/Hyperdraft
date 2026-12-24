@@ -16,14 +16,9 @@ export const CAST_AIR: Readonly<Record<string, number>> = {};
 export const FIRST_REACH: Readonly<Record<string, number>> = {
   hero: 0.692,
   "enemy/beast_a3_scp_2317": 0.524,
-  "enemy/beast_chair": 0.4,
   "enemy/beast_director": 0.219,
   "enemy/beast_eyes": 0.346,
-  "enemy/beast_guard": 0.522,
-  "enemy/beast_hands": 0.46,
   "enemy/beast_monitor": 0.227,
-  "enemy/beast_moth": 0.777,
-  "enemy/beast_rats": 1.212,
 };
 
 export const CAST_REACH: Readonly<Record<string, number>> = {
@@ -67,6 +62,7 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_hands": 0.344,
   "enemy/beast_moth": 0.187,
   "enemy/beast_old_wing": 0.291,
+  "enemy/beast_rats": 0.789,
   "enemy/beast_scp_096": 0.244,
   "enemy/beast_scp_1048": 0.436,
   "enemy/beast_scp_173": 0.512,
@@ -163,7 +159,7 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_third_chair": 0.3,
   "enemy/beast_twin": 0.22,
   "enemy/fence_walker": 0.28,
-  "enemy/kennel_dog": 0.69,
+  "enemy/kennel_dog": 0.67,
   "enemy/runner": 0.47,
   "enemy/scp_3125": 0.48,
   "enemy/villain": 0.55,
