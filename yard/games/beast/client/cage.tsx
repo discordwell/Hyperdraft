@@ -346,8 +346,8 @@ function barsLine(cage: CagePlateProps["cage"]): string {
 }
 
 /** The push the cage is short of a burst that Stampede waits for; null with none down, and once it would burst (as asked, 2026-12-24). */
-export const toBurst = (c: Pick<CageView, "bars" | "counted" | "pull" | "push" | "stampede" | "door">): number | null =>
-  c.stampede !== true || c.door.short > 0 ? null : (c.door.then === undefined ? barsDrawn(c) : c.door.then.bars + (c.door.then.pull ?? 0)) - (c.door.then?.push ?? c.push) + 1;
+export const toBurst = (c: Pick<CageView, "bars" | "counted" | "pull" | "braced" | "push" | "stampede" | "door">): number | null =>
+  c.stampede !== true || c.door.short > 0 ? null : (c.door.then === undefined ? barsDrawn(c) : c.door.then.bars + besides(c.door.then)) - (c.door.then?.push ?? c.push) + 1;
 
 /**
  * The cage's plate on the open cage: its bars over the push in it, all turn ("6 / 7"); while the bars are short, the

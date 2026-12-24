@@ -57,7 +57,7 @@ describe("Got Your Nose!", () => {
     const f = foeFight([left("moth", 5), "monitor"], [["got_your_nose", tier]]);
     const g = playIn(f, 0, 0);
     expect([cage(g).inCage, cage(g).panic, holds(g, 0), piles(g).hand.length]).toEqual([[f.things[0]], {}, true, 1 + tier]);
-    expect(told(g.events).filter((x) => x === "Hall Moth ran in calm, so the card comes back to your hand.").length).toBe(1);
+    expect(told(g.events).filter((x) => x === "D-Class ran in calm, so the card comes back to your hand.").length).toBe(1);
     // And is played again, on the next.
     expect(plays(g)).toBe(true);
     const h = playIn(g, 0, 1);
