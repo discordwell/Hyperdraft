@@ -14,7 +14,7 @@ import { plateOf } from "../mechanics/fall/observe.ts";
 import { cardOf, faceAt, wholeCost } from "../mechanics/fall/data.ts";
 import { grownIn } from "../mechanics/fall/words.ts";
 import type { CardHead, CardKind, Colour, ManaCost, PgFace } from "./shape.tsx";
-import { ART } from "./shape.tsx";
+import { ART, eitherOf } from "./shape.tsx";
 
 /** The colours in the order every cost and every source draws them. */
 const ORDER: readonly Colour[] = ["glow", "drift", "heat"];
@@ -55,7 +55,7 @@ export const glyphOfCard = (card: string): string => coloursOf(card)[0] ?? "gene
 export const KIND_WORD: Readonly<Record<CardKind, string>> = { follower: "follower", trick: "trick", source: "source" };
 
 /** What a face too narrow for its words says under its name: a body's numbers, a source's colours. */
-const marksOf = (card: string, body: CardHead["body"]): NonNullable<CardFace["marks"]> => (body !== null ? [[{ text: `${body.power}/${body.toughness}` }]] : cardOf(game, card as CardId)?.kind === "source" ? [coloursOf(card).map((glyph) => ({ glyph }))] : []);
+const marksOf = (card: string, body: CardHead["body"]): NonNullable<CardFace["marks"]> => (body !== null ? [[{ text: `${body.power}/${body.toughness}` }]] : cardOf(game, card as CardId)?.kind === "source" ? [[{ glyph: eitherOf(coloursOf(card)) }]] : []);
 
 /**
  * A face as the shell's frame draws it, with its head (ask T4-card-head): its picture is the card's art key (a drawing

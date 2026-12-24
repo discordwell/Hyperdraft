@@ -8,6 +8,7 @@ import { cardOfFace, coloursOf, headOfFace, pipsOf } from "./cards.tsx";
 import { loadType } from "./faces.ts";
 import "./letters.ts";
 import { RULES_SHEET } from "./rules.ts";
+import { eitherOf } from "./shape.tsx";
 
 export const DRAW = {
   ...p, ground: p.deep, wall: p.ink, line: p.glow, hero: p.pink, enemy: p.hunt,
@@ -29,8 +30,8 @@ const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * "Rockfish" was cut beside it on a narrow face (the slice's fixer, 2026-12-20).
  */
 const COST_MARK = 12;
-/** A colour's mark, larger than the pearl beside a number: small, nobody could say what it was (three first looks, 2026-12-23). */
-const COLOUR_MARK = 18;
+/** A colour's pearl, larger than the one beside a number: small, nobody could say what it was (three first looks, 2026-12-23). `APART`: the water between two, so that each is seen to be one. */
+const COLOUR_MARK = 18, APART = 2;
 
 export function costMarks(face: CardFace, at?: SlotAt) {
   const head = headOfFace(face), phone = onPhone(at);
@@ -60,7 +61,7 @@ export function costMarks(face: CardFace, at?: SlotAt) {
       {(generic > 0 || head.free) && pearls(generic)}
       {!!colours.length && <span style={{ display: "flex", alignItems: "center" }}>
         {and && <span data-cost-and="" style={{ fontSize: "0.86em", lineHeight: 0.8 }}>+</span>}
-        <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", maxWidth: 2 * size }}>{colours.map((c, i) => mark(c, size, i))}</span>
+        <span data-pips={colours.length} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: phone ? 1 : APART, maxWidth: 2 * size + APART }}>{colours.map((c, i) => mark(c, size, i))}</span>
       </span>}
     </span>
     {/* Its other price. A Wreckfish of 4, bright with 1 to spend, was read as a fault by four who saw it first; one over the other they were read as a sum and as a fraction (2026-12-23). */}
@@ -113,9 +114,7 @@ function band(face: CardFace, small?: boolean, at?: SlotAt) {
   // A source's picture is its colour already.
   if (head?.kind !== "source" || small) return null;
   const colours = coloursOf(cardOfFace(face) ?? "");
-  return <span aria-label={colours.map(title).join(" or ")} style={{ display: "flex" }}>
-    {colours.map((c, i) => mark(c, 21, i))}
-  </span>;
+  return <span aria-label={colours.map(title).join(" or ")} style={{ display: "flex" }}>{mark(eitherOf(colours), 24)}</span>;
 }
 
 /**

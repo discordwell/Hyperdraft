@@ -21,7 +21,7 @@ import { live } from "./board/live.ts";
 import { CHIP, Count } from "./count.tsx";
 import { landed, nudge, swim } from "./offered.tsx";
 import type { Colour, FallView, GlyphName } from "./shape.tsx";
-import { SPARED, THING, VALUE, ZONE } from "./shape.tsx";
+import { SPARED, THING, VALUE, ZONE, eitherOf } from "./shape.tsx";
 import { StoneToken } from "./stones.tsx";
 import { TERM } from "./table.tsx";
 
@@ -41,16 +41,10 @@ export function manaLine(fall: Pick<Left, "manaNow" | "mana">): string {
   return each.length === 0 ? "No mana to spend now." : `To spend now: ${andList(each)}.`;
 }
 
-/** The colours a ring round a pearl is made of, one third each. */
-const ALL_THREE = `conic-gradient(from 60deg, ${COLOURS.map((c, i) => `var(--game-${c}) ${i * 33.4}% ${(i + 1) * 33.4 - 3}%, var(--ink) ${(i + 1) * 33.4 - 3}% ${(i + 1) * 33.4}%`).join(", ")})`;
-/**
- * A bead in the cup. One that pays any colour has all three round it: as a plain white pearl it was the mark a card's price
- * has for any one mana, and nothing said that it pays for a colour (a stranger's run, 2026-12-23).
- */
-function InCup(props: { readonly glyph: GlyphName; readonly size: number }) {
-  if (props.glyph !== "generic") return <Glyph name={props.glyph} size={props.size} />;
-  const ring = Math.max(2, Math.round(props.size * 0.13));
-  return <span data-any="" style={{ display: "grid", placeItems: "center", width: props.size, height: props.size, borderRadius: "50%", background: ALL_THREE }}><Glyph name="generic" size={props.size - 2 * ring} /></span>;
+/** Her sources of two colours with a mana still to give, by their pair: each pays for either, as a price takes it. */
+function eithers(f: Pick<Left, "sources">): ReadonlyMap<GlyphName, number> {
+  const all = f.sources.filter((s) => !s.rested && s.colours.length === 2).map((s) => eitherOf(s.colours));
+  return new Map([...new Set(all)].map((g) => [g, all.filter((x) => x === g).length]));
 }
 
 /** The mana of one kind in the cup: `each` a bead, its number there for who does not see them; else one bead and the number, the bead smaller and closer where four kinds must lie in the cup (`tight`). `goes`: how many of them the play in the hand spends, faint while it is held. */
@@ -58,10 +52,10 @@ function Beads(props: { readonly glyph: GlyphName; readonly n: number; readonly 
   const { glyph, n, each, title, line, size, quiet } = props;
   const style: CSSProperties = { color: "var(--paper)", minWidth: 0, minHeight: 0, flex: "none", gap: 2 };
   const thing = props.thing === undefined ? {} : { thing: props.thing };
-  if (!each && (props.tight === true || glyph === "generic")) {
+  if (!each && (props.tight === true || glyph === "any-colour")) {
     return (
       <Count n={null} title={title} said={`${title} ${n}`} line={line} {...thing} size={size} quiet={quiet} style={{ ...style, gap: 1 }}>
-        <InCup glyph={glyph} size={props.tight === true ? Math.round(size * 0.75) : size} />
+        <Glyph name={glyph} size={props.tight === true ? Math.round(size * 0.75) : size} />
         <span data-value-of={props.field}>{n}</span>
       </Count>
     );
@@ -69,7 +63,7 @@ function Beads(props: { readonly glyph: GlyphName; readonly n: number; readonly 
   if (!each) return <Count glyph={glyph} n={n} title={title} line={line} {...(props.field === undefined ? {} : { field: props.field })} {...thing} size={size} quiet={quiet} style={style} />;
   return (
     <Count n={null} title={title} said={`${title} ${n}`} line={line} {...thing} size={size} quiet={quiet} style={{ ...style, gap: 3, ...(quiet ? { display: "contents" } : {}) }}>
-      {Array.from({ length: n }, (_, i) => <span key={i} data-goes={i >= n - props.goes ? "" : undefined} style={{ display: "grid", opacity: i >= n - props.goes ? 0.3 : 1 }}><InCup glyph={glyph} size={size} /></span>)}
+      {Array.from({ length: n }, (_, i) => <span key={i} data-goes={i >= n - props.goes ? "" : undefined} style={{ display: "grid", opacity: i >= n - props.goes ? 0.3 : 1 }}><Glyph name={glyph} size={size} /></span>)}
       <span className="sr-only" data-value-of={props.field}>{n}</span>
     </Count>
   );
@@ -90,8 +84,9 @@ function ManaCup(props: { readonly fall: FallView; readonly then: Left | null; r
   const pool = COLOURS.filter((c) => fall.mana[c] > 0);
   const then = props.then === null || props.then.manaNow === fall.manaNow ? null : props.then.manaNow;
   const goes = (c: Colour | "any"): number => (props.then === null ? 0 : Math.max(0, fall.mana[c] - props.then.mana[c]));
-  const kinds = pool.length + (fall.mana.any > 0 ? 1 : 0);
-  const only = kinds > 1 ? null : (pool[0] ?? "generic");
+  const either = eithers(fall), left = props.then === null ? either : eithers(props.then);
+  const kinds = pool.length + either.size + (fall.mana.any > 0 ? 1 : 0);
+  const only = kinds > 1 ? null : (pool[0] ?? [...either.keys()][0] ?? (fall.mana.any > 0 ? "any-colour" : "generic"));
   const few = fall.manaNow <= (props.quiet ? 4 : 6);
   const beads = only !== null ? 1 : few ? fall.manaNow : kinds;
   // On a phone all of it stands in one row, as large as the cup is wide: the beads three quarters of the number, a count at each past a few.
@@ -102,7 +97,8 @@ function ManaCup(props: { readonly fall: FallView; readonly then: Left | null; r
   const kindsIn = only !== null ? null : (
     <>
       {pool.map((c) => <Beads key={c} glyph={c} n={fall.mana[c]} goes={goes(c)} each={few} tight={tight} title={word(c)} line={`${word(c)} mana in the pool.`} field={VALUE.mana(c)} thing={THING.term(c)} size={bead} quiet={props.quiet} />)}
-      {fall.mana.any > 0 && <Beads glyph="generic" n={fall.mana.any} goes={goes("any")} each={few} tight={tight} title="Any colour" line="Mana of any colour in the pool." size={bead} quiet={props.quiet} />}
+      {[...either].map(([g, n]) => <Beads key={g} glyph={g} n={n} goes={n - (left.get(g) ?? 0)} each={few} tight={tight} title={g.split("-").map(word).join(" or ")} line="Mana of a source of two colours. It pays for one of them." size={bead} quiet={props.quiet} />)}
+      {fall.mana.any > 0 && <Beads glyph="any-colour" n={fall.mana.any} goes={goes("any")} each={few} tight={tight} title="Any colour" line="Mana of any colour in the pool." size={bead} quiet={props.quiet} />}
     </>
   );
   return (
@@ -111,8 +107,8 @@ function ManaCup(props: { readonly fall: FallView; readonly then: Left | null; r
       <span className="row" style={{ position: "absolute", left: "8%", right: "8%", ...(only === null && !props.quiet ? { top: "21%" } : { top: "14%", bottom: "8%" }), justifyContent: "center", alignItems: "center", gap: props.quiet ? 2 : 3, flexWrap: "nowrap", fontSize: big, lineHeight: 1, color: "var(--game-glow)" }}>
         {only !== null && (
           <span aria-hidden="true" style={{ display: "grid", placeItems: "center", flex: "none", color: "var(--paper)" }}>
-            <InCup glyph={only} size={big} />
-            {only !== "generic" && <span className="sr-only" data-value-of={VALUE.mana(only)}>{fall.mana[only]}</span>}
+            <Glyph name={only} size={big} />
+            {pool[0] !== undefined && <span className="sr-only" data-value-of={VALUE.mana(pool[0])}>{fall.mana[pool[0]]}</span>}
           </span>
         )}
         {props.quiet && kindsIn}
@@ -253,11 +249,11 @@ function SourceToken(props: { readonly card: number; readonly colours: readonly 
   const card = props.quiet ? {} : { "data-card-uid": props.card, "data-card-zone": ZONE.sources };
   return (
     <span {...(props.quiet ? {} : tip)} {...card} role="img" aria-label={name} data-rested={props.rested ? "" : undefined} style={{ ...CHIP, width: props.size, height: props.size, borderRadius: props.size / 2, display: "flex", alignItems: "center", justifyContent: "center", opacity: props.rested ? 0.45 : 1, boxSizing: "border-box" }}>
-      <Glyphs colours={props.colours} size={props.size} />
+      <Gives colours={props.colours} size={props.size} />
     </span>
   );
 }
-const Glyphs = (props: { readonly colours: readonly Colour[]; readonly size: number }) => <>{props.colours.map((c) => <Glyph key={c} name={c} size={Math.round(props.size * (props.colours.length > 1 ? 0.45 : 0.7))} />)}</>;
+const Gives = (props: { readonly colours: readonly Colour[]; readonly size: number }) => <Glyph name={eitherOf(props.colours)} size={Math.round(props.size * 0.74)} />;
 
 /** An empty place for a source she may still lay: dashed, as every place that takes something. `holds`: the colours of the one she holds, faint in it. */
 function Socket(props: { readonly line: string; readonly holds: readonly Colour[] | null; readonly size: number; readonly quiet: boolean; readonly pace: number }) {
@@ -273,7 +269,7 @@ function Socket(props: { readonly line: string; readonly holds: readonly Colour[
       <svg aria-hidden="true" viewBox="0 0 24 24" width={size} height={size} style={{ position: "absolute", inset: 0 }}>
         <circle cx="12" cy="12" r="10.6" style={{ fill: "color-mix(in srgb, var(--ink) 38%, transparent)", stroke: holds === null ? "var(--paper)" : `var(--game-${holds[0]!})`, strokeWidth: 1.8, strokeDasharray: "3.7 2.96" }} />
       </svg>
-      {holds !== null && <span style={{ position: "relative", display: "flex", opacity: 0.6 }}><Glyphs colours={holds} size={size} /></span>}
+      {holds !== null && <span style={{ position: "relative", display: "flex", opacity: 0.6 }}><Gives colours={holds} size={size} /></span>}
     </span>
   );
 }

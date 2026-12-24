@@ -696,7 +696,7 @@ export const VALUE = {
  */
 export const GLYPHS = [
   // mana and the bar
-  "glow", "drift", "heat", "generic", "source", "health", "catch", "keepsake", "depth", "gang", "map",
+  "glow", "drift", "heat", "glow-drift", "glow-heat", "drift-heat", "any-colour", "generic", "source", "health", "catch", "keepsake", "depth", "gang", "map",
   // orders (3.1) and the round
   "strike", "guard", "eat", "act", "rise", "wait", "fall", "ink", "dies",
   // the hunt's intents and marks (3.2 step 3), and the hunter's three stages
@@ -709,6 +709,13 @@ export const GLYPHS = [
   ...STOP_KINDS.map((k) => `stop-${k}` as const), "practise",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
+/** The one mark of what gives a mana of any of these: a pearl of its colour, or one pearl parted between them. Whole pearls side by side are what a price asks, every one of them (2026-12-24). */
+export function eitherOf(colours: readonly Colour[]): GlyphName {
+  const [glow, drift, heat] = [colours.includes("glow"), colours.includes("drift"), colours.includes("heat")];
+  if (glow && drift) return heat ? "any-colour" : "glow-drift";
+  if (heat) return glow ? "glow-heat" : drift ? "drift-heat" : "heat";
+  return glow ? "glow" : drift ? "drift" : "generic";
+}
 
 // ---- frames ---------------------------------------------------------------------------------------------------------------
 
