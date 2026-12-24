@@ -3,9 +3,10 @@
 // tuned number changes the page and the answer together, and test/wiki-questions.test.ts plays the answer again.
 
 import type { CaseDef } from "../../../packages/core/src/index.ts";
-import { goldText } from "../../../packages/core/src/index.ts";
+import { goldText, relicText } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
+import { trophyId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { freeCards } from "../mechanics/cage/bag.ts";
@@ -15,6 +16,7 @@ import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { dareTuning } from "../mechanics/dare/tuning.ts";
+import type { TrophyKey } from "../mechanics/types.ts";
 
 export { numberWord };
 
@@ -61,6 +63,29 @@ export function cardSays(k: KindKey, ev: string): number {
   const op = def.type === "junk" ? undefined : def.base.effect.find((o) => (o as { readonly ev?: string }).ev === ev);
   if (op === undefined) throw new Error(`${def.name} does not say ${ev} to the cage`);
   return (op as unknown as { readonly n: number }).n;
+}
+
+/** A card's Loud number, and what a card that frightens once says on its face: its own Fright and its Loud. */
+export const loud = (k: KindKey): number => cardSays(k, "loud");
+export const face = (k: KindKey, ev = "scare"): number => cardSays(k, ev) + loud(k);
+/** The Block a better card gives by its words, before it counts anything. */
+export function betterBlock(k: KindKey): number {
+  const def = content.cards[kindId(k)]!;
+  const op = def.type === "junk" ? undefined : def.upgraded.effect.find((o) => o.op === "block");
+  if (op?.op !== "block" || typeof op.amount !== "number") throw new Error(`${cardName(k)}+ gives no Block`);
+  return op.amount;
+}
+/** The cards that say one of these words to the cage, by name, in the pack's order. */
+export const saying = (...evs: readonly string[]): readonly string[] =>
+  Object.values(content.cards).flatMap((c) => (c.type !== "junk" && c.base.effect.some((o) => o.op === "mech" && evs.includes(o.ev)) ? [c.name] : []));
+/** `n` with a card's percent more, rounded down, as the bars are. */
+export const more = (n: number, pct: number): number => n + Math.floor((n * pct) / 100);
+/** A number a trophy's words say, by the words round it. */
+export function trophySays(k: TrophyKey, at: RegExp): number {
+  const relic = content.relics[trophyId(k)]!;
+  const n = at.exec(relicText({ game, combat: null }, relic))?.[1];
+  if (n === undefined) throw new Error(`${relic.name} no longer says ${String(at)}`);
+  return Number(n);
 }
 
 // ---- the things an answer takes its example from -----------------------------------------------------------------------
