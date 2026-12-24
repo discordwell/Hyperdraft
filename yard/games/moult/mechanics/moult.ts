@@ -883,7 +883,7 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   halfAtFive: (es, s) => halfWorth(es, s, TUNING.per),
   halfAtThree: (es, s) => halfWorth(es, s, 3),
   mightBack: (es) => (holdsRule(es, "noShell") ? 0 : es.enc.player.statuses.grit),
-  fits: (es, s) => (COUNTS.room(es, s, SELF) > 0 || (answered(es, "over") && !holdsRule(es, "noShell")) ? 1 : 0),
+  fits: (es, s) => (COUNTS.room(es, s, SELF) > 0 || keepsOver(es) ? 1 : 0),
   winded: (_es, s) => (s.wind == null ? 0 : 1),
   came: (_es, s) => s.now?.n ?? 0,
 };
@@ -903,6 +903,8 @@ const isFor = (t: Trigger, ev: string): boolean => t.on === "mech" && t.id === M
 /** What the relics and cards in play listen for: core's list of them is the same one until something in force has changed. */
 const heard = fact((of: ReturnType<typeof triggersOn>): ReadonlySet<string> => new Set(of.flatMap(({ trigger: t }) => (t.on === "mech" && t.id === MOULT ? [t.ev] : []))));
 export const answered = (es: EncSim, ev: Happened): boolean => heard(triggersOn(es, "mech")).has(ev) || es.enc.enemies.some((e) => enemyDef(es.game.content, e.enemy).triggers.some((t) => isFor(t, ev)));
+/** Whether Shell she has no room for is worth something to her (Keep the Scraps). */
+export const keepsOver = (es: EncSim): boolean => answered(es, "over") && !holdsRule(es, "noShell");
 const cardCtx = (card: CardUid): EffectCtx => ({ source: { src: "card", card, attack: false }, target: null, subject: null, paired: false });
 const met = (es: EncSim, need: Need, card: CardUid): boolean => ("cond" in need.is ? [need.is] : need.is).some((is) => evalCondition(es, is, cardCtx(card)));
 

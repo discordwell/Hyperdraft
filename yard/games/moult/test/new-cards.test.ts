@@ -175,6 +175,8 @@ describe("Keep the Scraps", () => {
   it("stands what she has no room for in front of her, and lets no full shell refuse a card that gives Shell", () => {
     const p = Play.at("a1_watchman", "scraps plate plate takedoor cut").play("scraps");
     p.enc.player.block = 30;
+    // Regression: it said "Gain 0 Shell" on a full shell, and put 7 in front of her.
+    expect(p.card("plate").text).toBe("Gain 7 Shell.");
     p.play("plate").play("plate");
     expect([p.shell, p.view.stand?.hp]).toEqual([30, 14]);
     Object.assign(p.enc.player, { energy: 9 });
@@ -207,6 +209,10 @@ describe("On Second Thoughts", () => {
       expect([p.play(id).shell, p.might]).toEqual([10 * each, 0]);
     }
     for (const relic of ["grease", "rasp"]) expect([at("second", [relic]).card("second").playable, relic]).toEqual([false, relic]);
+    // Regression (player 11, 2026-12-24): "Gain 0 Shell" never said which of fifteen relics kept it off her.
+    expect(Play.at("a1_watchman", "plate cut cut cut cut", { relics: ["rasp"] }).card("plate").why).toBe("The Wallfish's Tongue: no Shell.");
+    const slept = Play.at("a1_watchman", "plate cut cut cut cut", { relics: ["bed"] });
+    expect([slept.card("plate").why ?? null, (slept.moult(), slept.card("plate").why)]).toEqual([null, "Camp Bed: no Shell."]);
     const none = Play.at("a1_watchman", "second plate cut cut cut");
     expect(none.card("second").why).toBe("It would give you no Shell.");
   });

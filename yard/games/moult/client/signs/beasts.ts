@@ -280,6 +280,7 @@ const WAITS: Readonly<Record<string, string>> = {
   wBetter: sign(k("slate", 50, 40, 82, 6, 91, 26, 62, 54), w("umber", 20, 14, 82, 40, 56), w("ochre", 11, 34, 34, 64, 64)),
   wRope: sign(m("blue", 34, 5, 56, 14, 64, 44, 56, 78, 34, 91, 12, 78, 5, 44, 12, 14), w("ochre", 13, 8, 38, 34, 44, 62, 36, 90, 20), w("ochre", 13, 8, 56, 34, 62, 62, 56, 90, 74)),
   // A knot with no end.
+  wBed: sign(k("umber", 6, 18, 17, 18, 17, 86, 6, 86), k("umber", 80, 58, 91, 58, 91, 86, 80, 86), k("blue", 12, 52, 90, 52, 90, 72, 12, 72), m("bone", 20, 36, 34, 32, 50, 36, 52, 46, 48, 53, 20, 53, 18, 44), l(56, 52, 56, 72)),
   wBoundless: sign(knot),
   wNext: sign(at(50, 50, 0.92, 0, hand("blue"))),
   // The bell goes for it.
