@@ -76,6 +76,15 @@ describe("the next man", () => {
     quick.store.select(quick.store.getSnapshot().encounter!.hand[0]!.uid);
     expect(untilHeComes(quick, 2)).toBeLessThan(40);
     expect(untilHeComes(slow, 2)).toBeGreaterThan(400);
+    // A card played while he is still at the window: he stands there, and lands no second time. Regression (2026-12-24): his
+    // knees bent on the floor he already stood on.
+    expect(quick.store.press(legalOf(quick.store.getSnapshot().obs, "play")[0]!.key)).toBeNull();
+    const bent: number[] = [];
+    for (let i = 0; i < 40; i++) {
+      quick.run(16);
+      bent.push(quick.look(2, quick.now())!.crouch ?? 0);
+    }
+    expect(Math.max(...bent)).toBe(0);
     // Played before he is in, a card is taken, and the fallen lies there all the same.
     const m = herRoom();
     m.store.press(blowAt(m, 1));
@@ -116,6 +125,11 @@ describe("the next man", () => {
       const f = frameOf({ w, h });
       if (!f.ok) throw new Error("frame");
       const at = (n: number, floor: number) => encounterLayout(f.frame, { heights: Array.from({ length: n }, () => 1), tallest: 1, hand: 5, spendSlots: 2, augie: 0.17, floor });
+      // The detective's own bar neither grows as the room empties nor lies on the one that goes out in it.
+      for (const augie of [0.17, 0.42]) {
+        const bar = (n: number, floor: number) => encounterLayout(f.frame, { heights: Array.from({ length: n }, () => 1), tallest: 1, hand: 5, spendSlots: 2, augie, floor }).playerPlate;
+        expect([bar(0, 0), bar(1, 1)], `${w}x${h}`).toEqual([bar(1, 0), bar(1, 0)]);
+      }
       for (const floor of [1, 2, 3])
         for (const n of [1, 2]) {
           // The last of a lot fell alone in the row.

@@ -11,7 +11,7 @@
 // The picture keeps its width and its 82% line on the feet; its top goes behind the strip as far as it must.
 
 import type { ChipSlot, EncounterCounts, EncounterLayout } from "./encounter.ts";
-import { AUGIE_AHEAD, AUGIE_PLATE, AUGIE_REACH, BAND, BIG_SHRINK, CHIP_H, ENEMY_AHEAD, ENEMY_PLATE_MAX, HEAD, OWED, ROW_CLEAR, SCENE_MIN, enemyCentres, favorRects, laneBubbles, lieOver, slotShare, symbolScale } from "./encounter.ts";
+import { AUGIE_AHEAD, AUGIE_PLATE, AUGIE_REACH, BAND, BIG_SHRINK, CHIP_H, ENEMY_AHEAD, ENEMY_PLATE_MAX, HEAD, OWED, ROW_CLEAR, SCENE_MIN, enemyCentres, favorRects, firstPlate, laneBubbles, lieOver, slotShare, symbolScale } from "./encounter.ts";
 import { PHONE } from "./phone.ts";
 import type { Frame, Rect } from "./screens.ts";
 import { hisPlaces } from "./his.ts";
@@ -284,8 +284,9 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const intentLane = rect(laneFrom, laneY, Math.max(rowRight, ...spans.map((sp) => sp.to)) - laneFrom, laneH);
 
   // Augie's plate under his feet, clear of the left column and of the first enemy's plate.
-  const pw = Math.min(AUGIE_PLATE.w * u, (enemyPlates[0]?.x ?? W_) - 2 * GAP - (E.edge + leftColumnW + 2 * GAP));
-  const plateTo = (enemyPlates[0]?.x ?? W_) - 2 * GAP - pw;
+  const firstAt = firstPlate(enemyPlates, plateW, W_, clear, c.floor);
+  const pw = Math.min(AUGIE_PLATE.w * u, firstAt - 2 * GAP - (E.edge + leftColumnW + 2 * GAP));
+  const plateTo = firstAt - 2 * GAP - pw;
   const playerPlate = rect(Math.max(E.edge + leftColumnW + 2 * GAP, Math.min(plateTo, augieX - AUGIE_PLATE.left * pw)), plateY, pw, plateH);
   // The left column: the piles over the energy, from the bottom row's foot up.
   const columnH = Math.min(tableTop - below, 3 * (PHONE.tap + GAP) + E.row + 8, H_ - E.edge - (below + 2 + HEALTH.h + PHONE.tap + 2 * GAP));

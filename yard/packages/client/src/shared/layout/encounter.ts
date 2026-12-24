@@ -265,6 +265,16 @@ export function enemyCentres(n: number, clear = 0, near = 0, floor = 0): number[
   return n === 1 ? [start] : base.map((x) => start + ((x - from) * (to - start)) / (to - from));
 }
 
+/**
+ * Where the first enemy's plate begins, which the detective's keeps clear of: in an emptied room, and once it has been
+ * emptied (`floor`), where the first of the row had his. Regression (2026-12-24): on a phone the detective's bar grew over
+ * the bar of the man just beaten as it went out.
+ */
+export function firstPlate(plates: readonly Rect[], plateW: number, width: number, clear: number, floor = 0): number {
+  const first = plates[0]?.x ?? width;
+  return plates.length > 0 && floor === 0 ? first : Math.min(first, enemyCentres(1, clear)[0]! * width - plateW / 2);
+}
+
 /** The width each enemy's slot takes, as a share of the width: the spacing of the centres (as `enemyCentres` lays them). */
 export function slotShare(n: number, clear = 0): number {
   const c = enemyCentres(Math.max(2, n), clear);
@@ -753,8 +763,9 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   // Augie's plate under his feet, a little more of it left of them than right (ui-v2's mocks), and never over the
   // enemies' plates: on a spot inside their row it stands left of them, a clear gap between his heart tag and the first
   // enemy's HP (screen look 1, defect 11: 5 px apart, "−13 14/14" read as one run).
-  const pw = Math.min(AUGIE_PLATE.w * u, (enemyPlates[0]?.x ?? W_) - PLATE_GAP * u - x(16, 16));
-  const plateTo = (enemyPlates[0]?.x ?? W_) - PLATE_GAP * u - pw;
+  const firstAt = firstPlate(enemyPlates, plateW, W_, clear, c.floor);
+  const pw = Math.min(AUGIE_PLATE.w * u, firstAt - PLATE_GAP * u - x(16, 16));
+  const plateTo = firstAt - PLATE_GAP * u - pw;
   const playerPlate = rect(Math.max(x(16, 16), Math.min(plateTo, augieX - AUGIE_PLATE.left * pw)), plateY, pw, plateH);
   // The IN PLAY rail and the margin notes stand in the left margin, from under the case band, and what the case pays
   // where that is listed, to over the plate; over the head of whoever stands in that margin, the detective or somebody
