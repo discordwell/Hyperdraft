@@ -36,6 +36,9 @@
 .t-table[data-game=hearthstone] .t-seat-deck[aria-checked=true] .hs-glass { filter: drop-shadow(0 0 3px #ffe7a6) drop-shadow(0 0 12px #ffce5e); }
 .t-table[data-game=hearthstone] .t-seat-deck > span:last-child { inset: auto 4% 3%; padding: 3px 2px 4px; background: rgb(43 38 48 / .86); border-radius: 3px; }
 
+/* Small in the wiki, with no seats round it: windows of its own, about where the door has them. */
+.hs-door-alone { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; position: absolute; inset: 26% 24px auto; }
+.hs-door-alone .t-seat-face { display: block; width: auto; height: 58dvh; }
 @media (max-aspect-ratio: 1/1), (min-height: 560px) {
   .hs-door-name { display: block; }
   .t-table[data-game=hearthstone]:has(.hs-door-name > [data-ready]) .t-door-head h1 { color: transparent; text-shadow: none; }
@@ -52,6 +55,7 @@
   }
   .hs-door-name { left: 50%; top: calc(22 * var(--u)); width: calc(490 * var(--u)); height: calc(132 * var(--u)); translate: -50% 0; }
   .hs-door-table { top: calc(836 * var(--u)); }
+  .hs-door-alone { display: block; inset: 0; }
   .t-table[data-game=hearthstone] .t-door-nav { position: absolute; z-index: 2; left: var(--side); top: calc(22 * var(--u)); }
   .t-table[data-game=hearthstone] .t-door-head { position: static; display: block; }
   .t-table[data-game=hearthstone] .t-door-head h1 { position: absolute; left: 0; right: 0; top: calc(48 * var(--u)); font-size: calc(92 * var(--u)); }

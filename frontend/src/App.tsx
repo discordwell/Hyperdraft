@@ -148,6 +148,7 @@ export function App() {
           <Route path="/cats" element={<Navigate to="/draft/cats" replace />} />
           <Route path="/clankers" element={<Navigate to="/draft/clankers" replace />} />
           <Route path="/scp" element={<Navigate to="/draft/scp" replace />} />
+          <Route path="*" element={<Navigate to={DOOR} replace />} />{/* an address with nothing at it was an empty page */}
         </Routes>
       </Suspense>
     </BrowserRouter>

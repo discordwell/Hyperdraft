@@ -185,7 +185,8 @@ interface Begins {
 }
 
 const PRESSES = ['pointerdown', 'keydown'] as const;
-/** So often it is looked whether what a board draws by itself (`data-arriving`) is there, and so long it is waited for at most, ms. */
+/** So often it is looked whether what a board draws by itself is there (`data-arriving`; or it can be seen already, and only its own beginning
+ * waits: `data-begins`), and so long it is waited for at most, ms. */
 const LOOKS_MS = 30, ARRIVES_MS = 4000;
 
 class Mover extends Component<Drawn & Begins & { play: Play }> {
@@ -218,7 +219,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
     if (!game.opening || step?.n !== 0) return go();
     PRESSES.forEach((press) => window.addEventListener(press, go, true));
     const counts = (waited: number) => {
-      const late = waited < ARRIVES_MS && document.querySelector('.t-play [data-arriving]');
+      const late = waited < ARRIVES_MS && document.querySelector('.t-play :is([data-arriving], [data-begins])');
       this.then.timer = setTimeout(late ? () => counts(waited + LOOKS_MS) : go, late ? LOOKS_MS : game.opening);
     };
     counts(0);

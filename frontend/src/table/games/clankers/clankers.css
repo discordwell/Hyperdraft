@@ -252,6 +252,12 @@
 .clk-load { width: 0; height: 0; z-index: 2110; } /* before the bench too: it is lifted out of the hand and laid back in it */
 .clk-load[data-theirs] { z-index: 2107; } /* theirs behind their order, and an empty hook behind the sign's words */
 .clk-load[data-theirs] ~ .clk-hook { z-index: 2108; }
+/* The beginning (Begin.tsx): what is taken up and let down hangs before the hall and behind its sign. */
+.clk-begins { inset: 0; z-index: 2040; pointer-events: none; }
+.clk-begins > *, .clk-met-line, .clk-lowers > canvas { position: absolute; }
+.clk-met-line { left: 50%; }
+.clk-met-line .clk-chain { bottom: 6em; height: 1400em; }
+.clk-lowers > canvas { left: -20%; width: 140%; height: 60%; top: 62%; }
 .clk-crane:not(:has(> :is(.clk-load, .clk-taken))) > .clk-hook { z-index: 2049; }
 .clk-load > div { position: relative; transition: width .14s, height .14s, margin .14s; filter: drop-shadow(0 calc(var(--s) * 14px) calc(var(--s) * 9px) rgb(30 24 32 / .4)); }
 .clk-load[data-over] > div { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); }

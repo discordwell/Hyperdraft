@@ -7,7 +7,7 @@ import { canvas, clamp, glaze, type Brush, type Glass, type Glazing, type Sheet 
 export interface Outline {
   d: string;
   at: [number, number];
-  /** How much of the painting's height a minion, a weapon or a hero shows, where the usual cut leaves out what it is called after. Beyond 1000 there is ground under it. */
+  /** How much of the painting's height a minion or a weapon shows, where the usual cut leaves out what it is called after. Beyond 1000 there is ground under it. */
   look?: number;
   /** The colour of the glass behind the figure, where the painting has there the figure's own. */
   sky?: string;
@@ -86,7 +86,7 @@ const border = (x: number, y: number) => {
 
 /** Which part of the painting a shape shows. */
 function viewOf(outline: Outline | undefined, shape: Shape, w: number, h: number): [number, number, number, number] {
-  const form = FORMS[shape], [ax, ay] = outline?.at ?? [500, 380], look = shape !== 'round' && shape !== 'stone' && outline?.look || form.look;
+  const form = FORMS[shape], [ax, ay] = outline?.at ?? [500, 380], look = (shape === 'pane' || shape === 'plate') && outline?.look || form.look;
   const tall = w <= h ? look : (look * h) / w, wide = (tall * w) / h;
   return [clamp(ax - wide / 2, 0, SIDE - wide), clamp(ay - tall * form.down, 0, Math.max(0, SIDE - tall)), wide, tall];
 }
