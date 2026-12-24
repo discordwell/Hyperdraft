@@ -31,7 +31,7 @@ import { answerOf } from "./answer.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { caseDef, encSim, enemyDef } from "./lookup.ts";
-import { HESITATE, effectiveAction, intentHidden, nextAction } from "./intents.ts";
+import { HESITATE, aboutToAttack, aboutToSwing, intentHidden, moveFor } from "./intents.ts";
 import { forecastTurn } from "./forecast.ts";
 
 /**
@@ -76,7 +76,8 @@ export function publicSample(game: Game, state: GameState, sampleSeed: Seed): Ga
     if (plain && shown.enemies.get(e.uid)?.shown === true) continue;
     // A plain intent that is not shown never does anything: its redraw must show nothing too.
     const asks = JSON.stringify(answerOf(es, e));
-    redraw(es, { actor: "enemy", uid: e.uid }, enemyDef(game.content, e.enemy).pattern, e.cursor, () => (!plain || forecastTurn(es).enemies.get(e.uid)?.shown !== true) && JSON.stringify(answerOf(es, e)) === asks);
+    const nothing = (): boolean => !aboutToAttack(es, e) && forecastTurn(es).enemies.get(e.uid)?.shown !== true;
+    redraw(es, { actor: "enemy", uid: e.uid }, enemyDef(game.content, e.enemy).pattern, e.cursor, () => (!plain || nothing()) && JSON.stringify(answerOf(es, e)) === asks);
   }
   // The Scene's intent is never hidden and never Hesitates (rule 49), so only an action that never does anything hides it.
   const pattern = caseDef(game.content, enc.caseId).scene.pattern;
@@ -108,7 +109,7 @@ function redraw(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Pat
   for (let k = 0; k < (rolled ? NOTHING_TRIES : 1); k++) {
     Object.assign(cursor, before);
     const at: EncSim = k === 0 ? es : { ...es, run: { ...es.run, seed: seed(hash32(es.run.seed, rngKeys.sampleIntent(), k)) } };
-    set({ action: effectiveAction(es, actor, nextAction(at, actor, pattern, cursor, es.enc.turn)), hesitate });
+    set({ action: moveFor(at, actor, pattern, cursor, es.enc.turn), hesitate });
     if (same()) return;
   }
   Object.assign(cursor, was);
