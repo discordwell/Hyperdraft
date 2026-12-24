@@ -60,7 +60,7 @@ import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
 import type { LaidThen } from "./laid.ts";
-import { aimOf, betteredNext, clearTags, clearsAll, hpCuts, playAfter, putOn, sentOff, shownPlays, statusGhosts, stopAim } from "./targeting.ts";
+import { aimOf, betteredNext, clearTags, clearsAll, hpCuts, playAfter, provoked, putOn, sentOff, shownPlays, statusGhosts, stopAim } from "./targeting.ts";
 import { WayChips, fallsNow, sceneIntent } from "./WayChips.tsx";
 import { comingMoves } from "./IntentChips.tsx";
 import { comingRewrites } from "./band.ts";
@@ -117,6 +117,10 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const shownOptions = shownPlays(options, held, aim.focus, snap.aiming !== null);
   // Of a card for one man that is over none of them yet, each man's is what it would do were he the one: one or another, never all.
   const either = shownOptions.length > 1;
+  // Whoever a raised card would have swing at him shows that blow, and the heart what it costs, before the card is held out.
+  const swing = provoked(settled ? session : null, shownOptions);
+  const said = swing.size === 0 || plan === null || previewUid === null ? null : thenOf(store, now!, { uid: previewUid as CardUid, zone: "play", target: null });
+  const swung = said === null ? shown : asLetGo(plan!, said);
   const better = settled ? betteredNext(session, shownOptions, shown?.plan ?? null) : null;
   const m = now === null ? null : { ...now, ...laid, ...(better === null ? {} : { betters: better }), ...(shown === null ? {} : { enc: fireAsEnds(hookAsEnds(now.enc, shown.plan), shown.plan) }) };
   if (m !== null) {
@@ -167,7 +171,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   if (m === null || scene === null) return null;
   const falls = fallsNow(m, snap, shown, clears, all);
   // Over the box that stops him his own move is struck out as it is, not gone (IntentChips.tsx).
-  const moves = plan !== null && shown !== null && held !== null && stopsHim(held.zone) && held.target !== null ? overHisBox(plan, shown, held.target) : shown;
+  const moves = plan !== null && shown !== null && held !== null && stopsHim(held.zone) && held.target !== null ? overHisBox(plan, shown, held.target) : swung;
   return (
     <div data-region="encounter" data-ends={ending ?? undefined} data-comes={reducedMotion ? undefined : (boss ?? undefined)} className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
       <style>{ENCOUNTER_CSS + TEACH_CSS}</style>
@@ -188,7 +192,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
         <OnHim m={m} />
       </Leaves>
       {/* Under the plates and chips, so the line never hides a number it crosses. */}
-      {m.live && previewUid !== null && <AimLayer m={m} options={options} aim={aim} held={held} carried={dragging !== null} />}
+      {m.live && previewUid !== null && <AimLayer m={m} options={options} aim={aim} held={held} carried={dragging !== null} swing={swing} />}
       <Leaves by="top">
       <SceneChips m={m} plan={shown} reduced={reducedMotion} />
       <EnemyHits m={m} aim={aim} reduced={reducedMotion} />
@@ -198,7 +202,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <WayChips m={m} plan={shown} falls={falls} held={brings} reduced={reducedMotion} />
       </Leaves>
       <Along uids={m.pv.enemies.map((e) => e.uid)} lying={m.lying.map((d) => d.uid)} reduced={reducedMotion} />
-      <PlayerPlate m={m} heart={ended === null ? null : heartOf(shown?.plan ?? ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
+      <PlayerPlate m={m} heart={ended === null ? null : heartOf(swung?.plan ?? ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
       <LineBubble m={m} />
       <Leaves by="top">
         <Tune m={m} reduced={reducedMotion} />

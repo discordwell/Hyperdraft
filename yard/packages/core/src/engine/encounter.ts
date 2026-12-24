@@ -479,8 +479,8 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   const def = defOf(es.game, es.run, uid);
   const face = faceNow(es, uid);
   const comes = es.enc.turnState.comesBack;
-  if (comes !== undefined || es.enc.turnState.torn !== undefined) {
-    const { comesBack: _comes, torn: _torn, ...rest } = es.enc.turnState;
+  if (comes !== undefined || es.enc.turnState.torn !== undefined || es.enc.turnState.goaded !== undefined) {
+    const { comesBack: _comes, torn: _torn, goaded: _goaded, ...rest } = es.enc.turnState;
     es.enc.turnState = rest;
   }
   const to = mechPlayedTo(es, uid) ?? (comes === undefined || usedUpAsPlayed(es, uid) ? null : comes === "drawTop" ? "top" : "hand");

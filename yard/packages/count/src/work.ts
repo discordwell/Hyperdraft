@@ -3,7 +3,7 @@
 import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import type { Action, EncSim, Game } from "@yard/core";
-import { compareRiskWrites } from "@yard/core";
+import { compareRiskWrites, isOffered } from "@yard/core";
 import { SKILLS, gameRefOf, loadGame, makeBot, manifestOf, mix, parseFlags, splitFlags } from "@yard/sim";
 import { packUrl, pathIn } from "../../core/node/manifest.ts";
 import { pilotsOf } from "@yard/run";
@@ -22,8 +22,8 @@ import { Fighter } from "./fighter.ts";
 import type { Trial } from "./tried.ts";
 import type { Lesson, Worth } from "./worth.ts";
 
-/** Every card a run can be offered, once. */
-export const offered = (game: Game): string[] => Object.values(game.content.cards).filter((c) => ["common", "uncommon", "rare"].includes(c.rarity)).map((c) => c.id);
+/** Every card a run can be offered, once: what a game has laid aside (`Content.notOffered`) is not among them. */
+export const offered = (game: Game): string[] => Object.values(game.content.cards).filter((c) => ["common", "uncommon", "rare"].includes(c.rarity) && isOffered(game, c.id)).map((c) => c.id);
 
 /** The foes changed for a count: how hard they hit and how much they bear, against what is written, and whether they let the first turn pass. */
 export type Bend = { readonly hits?: number; readonly health?: number; readonly late?: true };
@@ -101,7 +101,7 @@ async function world(id: string): Promise<World> {
     bout: coreBout,
     pool: offered(game),
     dear: LENT,
-    things: Object.values(game.content.relics).filter((r) => ["common", "uncommon", "rare"].includes(r.rarity)).map((r) => r.id),
+    things: Object.values(game.content.relics).filter((r) => ["common", "uncommon", "rare"].includes(r.rarity) && isOffered(game, r.id)).map((r) => r.id),
     open(b, shuffle, change, lent = 0, bend) {
       const f = into(bend?.hits === undefined ? game : harder(game, bend.hits), b as CoreBoard, shuffle, change);
       if (f === null) return f;
