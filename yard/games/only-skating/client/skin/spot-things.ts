@@ -122,7 +122,8 @@ export const THINGS = {
   /** The pale shapes on the wall where the furniture hung. */
   shapes: `<g stroke-dasharray="2.600 2.900">${P("M3 7h8.500v13H3Z", 2)}${P("M15 7h6v6.500h-6Z", 2)}</g>` + D(7.250, 3.200, 1.300) + D(18, 3.200, 1.300),
   curtain: F("M1.500 2.500h21v3h-21Z") + F("M2.500 6.500h8.700c0 6-2.700 10.500-6.700 15H2.500ZM21.500 6.500h-8.700c0 6 2.700 10.500 6.700 15h2Z"),
-  bag: F("M3.200 9.500h17.600l1.400 12H1.800ZM10.300 12.700v3h3.400v-3Z") + P("M8 9.500V7.200a4 4 0 0 1 8 0v2.300", 2.300),
+  /** Somebody's rucksack, come all this way. */
+  bag: F("M7 6.5Q7 5 8.5 5H15.5Q17 5 17 6.5L19.5 8.5V21Q19.5 23 17.5 23H6.5Q4.5 23 4.5 21V8.5ZM7.2 9.5V11.6H16.8V9.5ZM8 14.5V20H16V14.5ZM.8 12.5H3.2V21H.8ZM20.8 12.5H23.2V21H20.8Z") + P("M9 5.5V3.4a1.8 1.8 0 0 1 1.8-1.8h2.4a1.8 1.8 0 0 1 1.8 1.8V5.5", 2.2),
   /** The wall of names, a number after each. */
   wall: F("M2 3h20v18.500H2ZM4.600 6v1.800h8.400V6ZM15.600 6v1.800h3.800V6ZM4.600 10v1.800h6.400V10ZM15.600 10v1.800h3.800V10ZM4.600 14v1.800h9.400V14ZM15.600 14v1.800h3.800V14ZM4.600 18v1.300h7.400V18Z"),
   /** A great stone fist, on its way down: Grip is the one that points up, and has its number in the same fight. */

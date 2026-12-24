@@ -800,8 +800,8 @@ export type Blow = { readonly n: number; readonly times: number };
 export type EndPrice = {
   readonly payload: string;
   readonly words: string;
-  /** What of `words` is no part of what the ride takes off her, which the page says from the step itself, a line for each thing. */
-  readonly more?: string;
+  /** What of `words` is no part of what the ride takes off her, which the page says from the step itself: a sentence for each thing, the first of them first. */
+  readonly more?: readonly string[];
   /** The energy her next turn is short of for falling off, where that costs her any. */
   readonly less?: number;
   /** Health their turn would take, the closing-in hit and the wipe-out included. */

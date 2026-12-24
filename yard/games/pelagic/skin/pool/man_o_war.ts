@@ -5,7 +5,8 @@
 import * as T from 'three'
 import { p } from '../palette.ts'
 import type { Rig } from '../poses.ts'
-import type { Joint, Knot } from '../sculpt.ts'
+import { strikesWith } from '../reach.ts'
+import type { Joint, Knot, V } from '../sculpt.ts'
 import { flesh, limber, plump, type Told } from './hunters_blue.ts'
 import type { Made } from './make.ts'
 
@@ -157,7 +158,24 @@ function sting({ body, moves }: Rig) {
   coilOf.detail = false
   coilOf.smooth = true
   for (let i = 1; i < 30; i++) { const u = i / 30, [x, y, z] = on(u, 5.4); coilOf.oval(i % 2 ? '#a7e3ff' : '#ff8fbd', x, y - 1.6, z, 6, 6, 6, 0, 1) }
-  const barb = spring.joint()
+  // Let go, all of the spring runs out into one long line, and the harpoon is at its end.
+  const barb = spring.joint(), LONG = 230, HEAD = 86, lit = Array.from({ length: 20 }, (_, i) => 10 + i * 7)
+  strikesWith(body, {
+    rest: spring, long: LONG, root: 12, end: HEAD, broad: 1, beads: lit,
+    line: () => {
+      const { x: sx, y: sy } = coilOf.scale, turn = coilOf.rotation.y, tip = barb.position, a = barb.rotation.z
+      const coil = Array.from({ length: 34 }, (_, i): V => { const [x, y, z] = on(i / 33); return [sx * (x * cos(turn) + z * sin(turn)), y * sy, sx * (z * cos(turn) - x * sin(turn))] })
+      return [...coil, ...[-10, -30, -50, -72].map((y): V => [tip.x - y * sin(a), tip.y + y * cos(a), 0])]
+    },
+    draw(skin, beads) {
+      const from = LONG - HEAD
+      skin.detail = beads.detail = false
+      skin.tube('#3a4ad0', Array.from({ length: 41 }, (_, i): Knot => { const s = i / 40 * (from + 26), r = s < from ? lerp(9.4, 7, s / from) : lerp(7, 9.6, sin(PI * (s - from) / 26)); return [-s, 0, 0, r, r] }), 0, '#7f9cf4', 1)
+      skin.tube(CREAM, [[-from - 20, 0, 0, 8.4, 6], [-from - 40, 0, 0, 7.4, 5], [-from - 62, 0, 0, 4, 3], [-LONG, 0, 0, .1]], 0, '#ffd48c', 6)
+      for (const s of [1, -1]) skin.tube(CREAM, [[-from - 46, s * 4, 0, 4.4], [-from - 37, s * 14, 0, 3.2], [-from - 23, s * 21, 0, .1]], 0, '#ffd48c', 5)
+      lit.forEach((s, i) => beads.oval(i % 2 ? '#a7e3ff' : '#ff8fbd', -s, i % 2 ? 2 : -2, 5.4, 4.6, 4.6, 4.6, 0, 1))
+    },
+  })
   barb.detail = true
   flesh(barb, '#3a4ad0', [[0, 16, 0, 5], [0, 0, 0, 8.4], [0, -12, 0, 10], [0, -22, 0, 7]], '#7f9cf4', 8)
   barb.tube(CREAM, [[0, -16, 0, 8.4, 6], [0, -34, 0, 7.4, 5], [0, -54, 0, 4, 3], [0, -72, 0, .1]], 0, '#ffd48c', 4)

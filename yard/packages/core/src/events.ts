@@ -66,8 +66,9 @@ export type GameEvent =
   /**
    * One hit after rule 65's pipeline. `hp` and `block` events follow it. `taken` is what modules took of a hit on the
    * player before Block (mechanic.ts, ask T3-contract 1), absent when they took nothing; Block absorbed of the rest.
+   * `gold`: the run's money that went for it, absent for none.
    */
-  | { readonly e: "hit"; readonly target: UnitRef; readonly amount: number; readonly attack: boolean; readonly absorbed: number; readonly taken?: number }
+  | { readonly e: "hit"; readonly target: UnitRef; readonly amount: number; readonly attack: boolean; readonly absorbed: number; readonly taken?: number; readonly gold?: number }
   /**
    * A module's public event (mechanic.ts emitMech): what it did, and how much. `told`: the module's own words for it
    * (Mechanic.tell, X4b), where it has some. `about`: what it is about (the card, its place, the enemy), where the module

@@ -41,7 +41,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:holds": [
     { id: "shell-stays", q: "Do I keep my Shell when the turn ends?", a: "Yes. What the foes leave of it is still on you next turn, and then it counts double when you moult.", also: ["does Shell stay on", "does block carry over", "does my Shell carry over to the next turn", "do I keep my armour"] },
-    { id: "shell-most", q: `How do I hold more than ${holds} Shell?`, a: `Moult. Your shell holds ${N.grows} more after each one, until the fight ends. ${card("straps")} makes it hold twice as much.`, also: ["maximum Shell", "Shell limit", "max Shell", "how do I get a bigger shell"] },
+    { id: "shell-most", q: `How do I hold more than ${holds} Shell?`, a: `Moult. Your shell holds ${N.grows} more after each one, until the fight ends. ${card("bigger")} makes it hold any amount.`, also: ["maximum Shell", "Shell limit", "max Shell", "how do I get a bigger shell"] },
     { id: "past-shell-stays", q: "When a hit goes past my Shell, do I lose the Shell as well?", a: "No. The whole hit comes off your health, and your Shell stays on as it was.", also: ["does a hit that ignores armour break the armour", `does ${card("chin")} cost me my Shell`] },
     { id: "shell-on-foes", q: `My Cut says ${N.cutWith}. Why did the foe lose only ${N.cutWith - N.digs}?`, a: `It had ${N.digs} Shell on, and that stops your hit first. A foe's Shell stays on it from turn to turn until you break it.`, also: ["when does a foe's Shell go away", "why did my hit do less than it said"] },
     { id: "shell-next-fight", q: "Is the Shell I have left still on me in the next fight?", a: `No. You start every fight with ${wears} Shell on, in a shell that holds ${holds}. Only the ${relic("cover")} lets you keep what you had left.`, also: ["does my armour carry over to the next fight", "does my shell stay bigger after the fight"] },
@@ -257,13 +257,31 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "halfway-double", q: `Does ${card("halfway")} count my Shell double?`, a: "Yes, what the foes left of it. What they knocked off you counts once, or twice when the card is upgraded.", also: [`does the Shell left on me count double in ${card("halfway")}`] },
   ],
   "c:lot": [
-    { id: "lot-counts", q: `What counts as shed for ${card("lot")}?`, a: `The Shell you moult out of, and the half you shed with ${card("half")}. What ${card("pick")} takes doesn't count, and what foes knock off you counts only if ${card("halfway")} moults you.`, also: [`how do I make ${card("lot")} bigger`, `how much damage does ${card("lot")} do`] },
+    { id: "lot-counts", q: `What counts as shed for ${card("lot")}?`, a: `The Shell you moult out of, and the half you shed with ${card("half")}. What foes knock off you counts only if ${card("halfway")} moults you.`, also: [`how do I make ${card("lot")} bigger`, `how much damage does ${card("lot")} do`] },
+  ],
+  "c:setting": [
+    { id: "setting-new-shell", q: `With ${card("setting")}, does the Shell I put on this turn stop twice as much too?`, a: "No, only what is still on you from last turn. A hit goes through the new Shell first, one for one, and then through the old.", also: ["does it work on the first turn"] },
+  ],
+  "c:backswing": [
+    { id: "backswing-where", q: `Where do I see the blow that ${card("backswing")} adds?`, a: "Over the foe, as open jaws with a number: that is what it does next turn. A foe without them has nothing to add.", also: ["it only did 6 damage", "why does it add nothing"] },
+  ],
+  "c:newone": [
+    { id: "newone-twogrew", q: `Does the limb from ${card("twogrew")} give Might with ${card("newone")}?`, a: "No. That one is a new limb. Only a limb you had lost and grow back counts.", also: [`does ${relic("splint")} count`] },
+  ],
+  "c:twomoves": [
+    { id: "twomoves-moult", q: "If a foe has had its two moves and I moult next turn, does it come for me?", a: "No. It makes no move that turn, whatever it smells.", also: ["does it smell me while it rests"] },
+  ],
+  "c:missedme": [
+    { id: "missedme-counts", q: "What counts as damage that did not hurt?", a: `All that was thrown at you, less the health it cost you. That is a hit that misses, one that your old shell takes, one that costs a limb, and the half that ${relic("wedge")} keeps off you.`, also: ["does a miss count", "does the old shell count"] },
+  ],
+  "c:plenty": [
+    { id: "plenty-twice", q: `Do two ${card("plenty")} add up?`, a: "Yes. With both in play you draw two cards more for each limb you are missing.", also: ["is a second one any use"] },
+  ],
+  "c:windback": [
+    { id: "windback-later", q: `What if the moult comes after my turn, with ${card("halfway")}?`, a: "The energy and the cards come with your next hand, on top of what you get each turn.", also: [`does ${card("holdit")} waste it`] },
   ],
   "c:cant": [
     { id: "cant-and-eyes", q: `Does the Shell from ${card("eyes")} set off ${card("cant")}?`, a: "No. That Shell comes from the moult and not from a card you play, so it stays on you.", also: [`does ${relic("stone")} make me moult again with ${card("cant")}`] },
-  ],
-  "c:buckram": [
-    { id: "buckram-and-cant", q: `With ${card("cant")}, does ${card("buckram")} moult me again next turn?`, a: "Yes. It gives you Shell now and at the start of your next two turns, and each time you moult at once.", also: [`does ${card("buckram")} moult me three times`] },
   ],
   "c:tomorrow": [
     { id: "tomorrow-deadly", q: `Can ${card("tomorrow")} save me from a blow that would kill me?`, a: "Yes. The damage waits until the end of your next turn. Moult before that, or win the fight, and it never comes. Otherwise it kills you then.", also: ["can I live through a deadly hit with it"] },
@@ -296,11 +314,11 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:stand": [
     { id: "stand-how-long", q: "How long does my old shell stay standing in front of me?", a: "Until the foes break it or a card of yours uses it. It is still there when a turn ends, and when you moult again.", also: ["when does the standing shell go away", "what happens to the standing shell when I moult again"] },
   ],
+  "c:loaded": [
+    { id: "loaded-what", q: `What does the attack I leave in there do?`, a: "It deals its damage to the foe that breaks the shell, with the Might you have at that moment, and Cracks it or makes it Leak if the card does. Nothing else on the card happens. The card itself is in your discard pile.", also: ["does Might count for the attack in the old shell", "what happens to the card I leave in it", "do I get the attack back"] },
+  ],
   "c:climb": [
     { id: "climb-moult-again", q: `Does the Shell from ${card("climb")} count double if I moult again?`, a: "No, not this turn, because it goes on as new Shell. What is still on you next turn counts double.", also: ["does putting my old shell back on count as old Shell"] },
-  ],
-  "c:chin": [
-    { id: "chin-and-old-shell", q: `Does ${card("chin")} go past the old shell in front of me too?`, a: "No. The old shell still takes the hit before you do, and a hit can still miss you. Only the Shell you are wearing stops nothing.", also: [`is my standing shell useless after ${card("chin")}`] },
   ],
 
   // ---- limbs ----------------------------------------------------------------------------------------------------------

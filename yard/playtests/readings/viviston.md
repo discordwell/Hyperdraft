@@ -1,10 +1,9 @@
-# HOLD FAST: Ram Head and Override with their new rules (the live build 21aa53d23), read by 07:37 UTC on 24 December 2026
+# HOLD FAST: ten new parts and two bolder rules (live since 12:19; 21881c7fd now), read by 12:26 UTC on 24 December 2026
 
-- **On Hard a strong player who goes by looks should win about two runs in three:** 67 of 96, where it was 45. One who knows what each part is worth won 90 of 96.
-- **Two parts make most of that difference,** 19 of the 26 runs in a hundred. Ram Head now hits for the grip of every hand that holds, and a ship under an Override strikes once for each hand on it. So a turn has an order: first lay hold with all she has, then hit.
-- **Going by looks wins no more than taking parts by chance,** 67 and 70 of 96. What looks good on a part is not what wins with it.
-- **Long Lance and Perch look better than they are in a grown deck.** Both save next to nothing there. Chain Stopper is the part to look for: each copy up to the fourth still saves blood.
-- **The three bosses of Act 2 cost whoever goes by looks about the same,** 21 to 23 blood. In Act 3 Absolute is the dearest, 28.
-- **Act 3 a step harder changed nothing that could be measured,** so Hard stays as it is.
-- **What to change first:** nothing in the numbers. If anything, what Long Lance and Perch do in a grown deck.
-- How: 96 whole runs on Hard for each way of choosing, counted by the game's own builder on 11d7fcec5c, whose rules are in the live build. The bosses and the parts were counted on 31fb99bf7e, before the two new rules. The test player hits after it has laid hold now: the rest of the rise comes from that.
+- **On Hard a strong player who knows what each part is worth wins nearly every run:** 45 of 48, and 44 of the same 48 before the new parts came. Who takes parts by chance wins 34, who goes by looks 33.
+- **It matters more now which part one takes.** Choosing well saves 4 or 5 blood in every fight against choosing by chance. Before the new parts it saved next to nothing.
+- **Going by looks still wins no more than chance.** What looks good on a part is not what wins with it.
+- **A deck built on where a ship stands is a real way to play now.** With Breastbone, In Tow, Cargo Vise and Dead Ahead grown, it saves 31 blood a fight, where the best deck saves 50. This morning it was 19. Most of the gain comes from two bolder rules: Dead Ahead rams a ship that is not caught, and Breastbone brings the ship it holds to the middle bay before it is caught.
+- **A single plain one of the new parts gives little:** with Burning Glass, Convoy Line, False Rib or Pile-Up most fights end as they would with a Palm. Grown, they do more.
+- **What to change first:** nothing has to change. Whoever wants such a deck level with the best one looks at the plain parts: before they are grown it saves 15 blood a fight, the best 42.
+- How: counted by the game's own builder with a player that takes a ship and sets it down on purpose. 48 whole runs on Hard for each way of choosing, the same starts before and after, and 249 fights of Acts 2 and 3 for the decks. Nobody has played these parts by hand yet.

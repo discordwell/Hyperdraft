@@ -14,6 +14,8 @@ export const hints: Hints = {
     "Each turn you send the ships that are already out, lay cards for the orders you have and press End turn, and then your orders and his happen together.",
     "Send the ships first: it costs nothing, and a ship without work is a turn given away.",
     "He gives his orders before you give yours, so read them, stop what would hurt, and hit where he will be.",
+    "Point at one of his ships and each of yours that can get to it shows what it would do there and whether you lose it for that, so compare them before you send one.",
+    "Hold a ship over an empty space before you let it go: its own sign shows what it stops from there, and dashed signs show whom it can get to next turn.",
     "The hard part is her weight: a swing comes a turn after you order it, so you steer for where she should be in two turns.",
     "His armor eats what comes one at a time, so let several things reach the same side in the same turn.",
     "A run is three maps, and at the end of each waits a captain you have to beat.",
@@ -24,7 +26,7 @@ export const hints: Hints = {
   ways: [
     { name: "Many flights", cards: ["fighters", "drones", "bombers", "lead", "again"], relics: ["deck2", "patrol"], // rules: lead, again. pairs
       lines: [
-        "Keep as many flights out as you can and send all of them to the same side of him, for Lead Flight hits harder with every other ship there.",
+        "Keep as many flights out as you can and send all of them to him, for Lead Flight hits harder with every other ship on him.",
         "Again lets everything that is out work twice, so keep it for a turn in which most of them are with him.",
         "Ambush is hard for it, and Sealed and Twice Over are easy.", // plans: Ambush 4.3 (2.7), Sealed 1.8 (3.7), Twice Over 1.7 (4.3)
       ] },
@@ -71,7 +73,7 @@ export const hints: Hints = {
     ram: { cards: ["ahead", "grapple"], line: "Full Burn brings her bow to him before he can turn away, and a Grapple keeps him where he is until it is there." }, // 1.9, 1.5 (1.0)
     again: { cards: ["drones"], line: "Everything that is out works twice, and Drones are more than one flight for a single card." }, // 1.8 (0.7)
     deck2: { cards: ["corvette", "drones"], line: "Both stay out for the whole fight and never need a way home, so the places it gives are never empty." }, // 1.7, 1.4 (0.8)
-    lead: { cards: ["drones"], line: "It hits harder for every other ship beside it, and Drones are more than one flight for a single card." }, // 1.6 (0.9)
+    lead: { cards: ["drones"], line: "It hits harder for every other ship on the same foe, and Drones are more than one flight for a single card." }, // 1.6 (0.9)
   },
   helps: {
     // ---- the small foes

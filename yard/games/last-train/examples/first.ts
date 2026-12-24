@@ -206,14 +206,14 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "kept-for-next",
-    title: "Mail Car and Blowdown activate as the turn ends: the card and the energy they give are there as the next turn starts",
+    title: "Mail Car and Second Wind activate as the turn ends: the card and the energy they give are there as the next turn starts",
     teaches: [],
-    setup: fightOf("a3_drovers", { Drovers: 1 }, [c("Mail", "mail_car"), c("Blowdown", "blowdown"), ...many("Brace", "brace", 3), ...many("Spare", "headbutt", 9)]),
+    setup: fightOf("a3_drovers", { Drovers: 1 }, [c("Mail", "mail_car"), c("Wind", "blowdown"), ...many("Brace", "brace", 3), ...many("Spare", "headbutt", 9)]),
     script: [
-      end("{Mail}@1,{Blowdown}@2"),
+      end("{Mail}@1,{Wind}@2"),
       {
         expect: [
-          events(couples("Mail", 1), couples("Blowdown", 2), ...acts("Mail", 1), ...acts("Blowdown", 2), "later:1", "laterEnergy:1", ...acts("Mail", 1), ...acts("Blowdown", 2), "run:2"),
+          events(couples("Mail", 1), couples("Wind", 2), ...acts("Mail", 1), ...acts("Wind", 2), "later:1", "laterEnergy:1", ...acts("Mail", 1), ...acts("Wind", 2), "run:2"),
           // The turn's five cards are Spare1 to Spare5; the one kept is Spare6, and the turn's own pass draws Spare7.
           { check: "canPlay", card: "Spare6", is: true },
           { check: "canPlay", card: "Spare7", is: true },
