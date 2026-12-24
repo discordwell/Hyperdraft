@@ -23,6 +23,7 @@ import { crowdCards } from "../mechanics/line/crowd.ts";
 import type { CrowdView } from "../mechanics/types.ts";
 import { Deed, DeedSign } from "./cost.tsx";
 import { KIND_NAME, useTermTip } from "./line.tsx";
+import { underCorner } from "./margins.ts";
 import { MARK_H } from "./marks.tsx";
 import type { Kind } from "./shape.tsx";
 import { TERM, kindGlyph } from "./shape.tsx";
@@ -40,14 +41,14 @@ const INK: Readonly<Record<Kind, string>> = { spin: "var(--game-spin)", grind: "
 /** The four signs, in px of the page as drawn: how wide one is at most, its name on its band, its sign and the number under that. */
 const ANSWER = { desk: { w: 232, name: 34, sign: 84, n: 26, gap: 16, side: 40 }, phone: { w: 190, name: 20, sign: 42, n: 16, gap: 8, side: 12 }, low: { w: 190, name: 17, sign: 24, n: 16, gap: 8, side: 12 } } as const;
 
-/** One of the four signs, on paper as all she presses: the kind, and how many cards of it her deck has; `low`: beside each other. */
-function Answer(props: { readonly ask: NonNullable<CrowdView["asks"]>[number]; readonly step: number; readonly z: (typeof ANSWER)[keyof typeof ANSWER]; readonly w: number; readonly low: boolean }) {
+/** One of the four signs, on paper as all she presses: the kind, and how many cards of it her deck has; `beside`: that stands beside its sign and not under it. */
+function Answer(props: { readonly ask: NonNullable<CrowdView["asks"]>[number]; readonly step: number; readonly z: (typeof ANSWER)[keyof typeof ANSWER]; readonly w: number; readonly beside: boolean }) {
   const { kind, tricks, key } = props.ask, { z } = props, name = KIND_NAME[kind];
   const tip = useTip({ title: capitalize(name.many), line: `${tricks === 0 ? `No card of your deck puts ${name.many} on the bar.` : `${crowdCards(tricks)} of your deck ${tricks === 1 ? "puts" : "put"} ${name.many} on the bar.`} ${crowdRule(props.step)}` }, { focusable: false });
   return (
     <ActionButton actionKey={key} tip={tip} control={`call:${kind}`} attrs={{ "data-answer": "" }} style={{ display: "block", minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, background: "none", textTransform: "none", textAlign: "center" }}>
       <Slip name={capitalize(name.many)} w={props.w} f={z.name} words={z.n} middle>
-        <span data-on-paper="" style={{ display: "flex", flexDirection: props.low ? "row" : "column", alignItems: "center", gap: u(props.low ? 12 : 4) }}>
+        <span data-on-paper="" style={{ display: "flex", flexDirection: props.beside ? "row" : "column", alignItems: "center", gap: u(props.beside ? 12 : 4) }}>
           <Glyph name={kindGlyph(kind)} style={{ width: u(z.sign), height: u(z.sign) }} />
           <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: u(4), lineHeight: 1 }}>
             <Glyph name="deck" style={{ width: "1em", height: "1em" }} />
@@ -59,27 +60,26 @@ function Answer(props: { readonly ask: NonNullable<CrowdView["asks"]>[number]; r
   );
 }
 
-/** A phone's stage less tall than this has no room for signs with a glyph over their words: the last line lay on her hand. */
+/** A phone's stage less tall than this has all of it smaller: the last line lay on her hand. */
 const LOW = 205;
 /** What whoever has turned up in the crowd takes of a phone's right end, in px of the page as drawn. */
 const GUEST = 76;
 
 /** What the crowd asks, over the stage; `says` is the fight's own line, which her answer would take off the page. On a phone `guest` keeps the right end free for whoever has turned up in the crowd (trace.tsx), who would stand on the last answer. */
 export function CrowdAsk(props: { readonly crowd: CrowdView; readonly says: Said | null; readonly rect: Rect; readonly phone?: boolean; readonly guest?: boolean }) {
-  const asks = props.crowd.asks;
-  const p = props.phone === true;
+  const asks = props.crowd.asks, page = useDesignBox(), p = props.phone === true;
   if (asks === null) return null;
-  const low = p && props.rect.h < LOW, z = ANSWER[low ? "low" : p ? "phone" : "desk"], page = useDesignBox(), k = page === null ? 1 : unitOf(page);
-  const beside = p && props.guest === true ? GUEST : 0, w = Math.min(z.w, (props.rect.w / k - 2 * z.side - beside - z.gap * (asks.length - 1)) / asks.length);
+  const low = p && props.rect.h < LOW, z = ANSWER[low ? "low" : p ? "phone" : "desk"], k = page === null ? 1 : unitOf(page);
+  const guest = p && props.guest === true ? GUEST : 0, w = Math.min(z.w, (props.rect.w / k - 2 * z.side - guest - z.gap * (asks.length - 1)) / asks.length);
   return (
-    <div data-region="crowd" role="group" aria-label={CROWD_ASKS} style={{ ...at(props.rect), zIndex: "calc(var(--z-live) + 1)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: low ? 4 : p ? 6 : 18, padding: p ? "4px 12px" : "0 40px", boxSizing: "border-box", background: "color-mix(in srgb, var(--ink) 72%, transparent)", color: "var(--paper)" }}>
+    <div data-region="crowd" role="group" aria-label={CROWD_ASKS} style={{ ...at(props.rect), zIndex: "calc(var(--z-live) + 1)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: low ? 4 : p ? 6 : 18, /* A phone's signs in the corner are not under what is said. */ padding: p ? `${underCorner(props.rect.w, true)}px 12px 4px` : "0 40px", boxSizing: "border-box", background: "color-mix(in srgb, var(--ink) 72%, transparent)", color: "var(--paper)" }}>
       {props.says !== null && <Captions lines={[props.says]} />}
       <p data-words="prompt" className="display" style={{ margin: 0, display: "flex", alignItems: "center", gap: 12, fontSize: low ? "var(--fs-md)" : p ? "var(--fs-lg)" : 34, lineHeight: 1.1, textAlign: "center" }}>
         <Glyph name="crowd" size={p ? 22 : 44} />
         {CROWD_ASKS}
       </p>
-      <div style={{ display: "flex", gap: u(z.gap), justifyContent: "center", alignItems: "stretch", paddingRight: u(beside) }}>
-        {asks.map((a) => <Answer key={a.kind} ask={a} step={props.crowd.step} z={z} w={w} low={low} />)}
+      <div style={{ display: "flex", gap: u(z.gap), justifyContent: "center", alignItems: "stretch", paddingRight: u(guest) }}>
+        {asks.map((a) => <Answer key={a.kind} ask={a} step={props.crowd.step} z={z} w={w} beside={p} />)}
       </div>
       <p data-words="prompt" style={{ margin: 0, fontSize: p ? "var(--fs-sm)" : "var(--fs-lg)", textAlign: "center" }}>{crowdRule(props.crowd.step)}</p>
     </div>
