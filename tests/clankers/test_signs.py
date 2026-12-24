@@ -13,20 +13,42 @@ from tests.clankers.test_rules import begun, stand
 
 PAGE = Path(__file__).parents[2] / "frontend/src/table/games/clankers"
 DOES = json.loads((PAGE / "does.json").read_text(encoding="utf-8"))
-AGAIN = DOES.pop("again")
-SIGNS = {name: told for group in DOES.values() for name, told in group.items()}
+#: "part:others +1" -> what it does, with its number, and when
+SIGNS = {name: told.rpartition(":")[2] for group in DOES.values() for name, told in group.items()}
+WHEN = {name: told.partition(":")[0] for group in DOES.values() for name, told in group.items() if ":" in told}
+#: the programs of whoever can run an old one again
+AGAIN = {n: SIGNS[n] for d in C.decks().values() if any(a.price for n in d.cards for a in C.card(n).acts) for n in d.cards if C.card(n).kind == C.PROGRAM}
 TOLD = " ".join(p for id, _, paragraphs, *_ in wiki.MANUAL if id == "signs" for p in paragraphs)
 
 
 def drawn(where: str) -> set[str]:
     """The names in one of the two tables of signs in the page."""
     table = re.search(rf"^const {where}\b.*?^}}", (PAGE / "does.tsx").read_text(encoding="utf-8"), re.M | re.S)[0]
-    return set(re.findall(r"^  (\w+): [<(]", table, re.M))
+    return set(re.findall(r"^  (\w+): (?:[<(]|PATHS)", table, re.M))
 
 
-def test_every_part_and_chassis_that_does_something_and_every_machine_that_runs_dry_has_one_sign():
-    does = {name for name, c in C.catalog().items() if c.kind in (C.CHASSIS, *C.PARTS) and C.says(c) or "water" in c.on}
+def test_every_card_that_does_something_has_one_sign():
+    """The programs had none: dark photographs with a name, three of them in Ethos's first hand (a critic, 2026-12-24)."""
+    does = {name for name, c in C.catalog().items() if c.kind != C.CORE and C.says(c)}
     assert set(SIGNS) == does and len(SIGNS) == sum(map(len, DOES.values()))
+    assert set(DOES["programs"]) == {n for n, c in C.catalog().items() if c.kind == C.PROGRAM}
+
+
+#: how the words of a card say when it does what it does
+SAYS_WHEN = {
+    "part": r"^When (you weld a part on it|a part is welded on it|it is welded on)|^The first part you weld", "off": r"[Cc]omes? off|knocks it off", "program": r"\bprograms?\b", "attacks": r"its robot attacks|When it attacks",
+    "hit": r"trades hits", "shop": r"gets through to the workshop", "breaks": r"\bbreaks\b", "builds": r"Robots you build", "others": r"if you have another robot", "heap": r"part in the yard",
+    "start": r"^At the start of your turn|at the start of each turn of yours", "end": r"^At the end of your turn", "3": r"for 3\b"}
+
+
+def test_a_sign_shows_when_its_card_does_that_and_no_two_that_do_it_at_other_times_look_alike():
+    """Affection-Bot and Hum-Swarm Alpha both said "two robots +1" in one hand, and only one of them gives it always (a critic, 2026-12-24)."""
+    assert set(SAYS_WHEN) == set(WHEN.values()) == drawn("WHEN") | {"3"}
+    for name, when in WHEN.items():
+        assert re.search(SAYS_WHEN[when], C.says(C.card(name))), f"{name}: {when}"
+    timed = re.compile(r"^(When|Each time|At the (start|end) of)\b")
+    late = {n for n in (*DOES["parts"], *DOES["chassis"]) if timed.search(C.says(C.card(n))) and n not in WHEN}
+    assert late == set(), "it says when, and its sign does not"
 
 
 def test_a_chassis_that_did_it_as_it_was_built_shows_no_sign_afterwards():
@@ -36,17 +58,10 @@ def test_a_chassis_that_did_it_as_it_was_built_shows_no_sign_afterwards():
 
 
 def test_the_number_of_a_sign_is_in_the_words_of_its_card():
-    words = {"0": r"nothing|no mount", "2": r"2|two|doubled|twice"}
+    words = {"1": r"1|one|a card|a Tinkerling", "0": r"nothing|no mount", "2": r"2|two|doubled|twice"}
     for name, told in SIGNS.items():
         for n in re.findall(r"\d+", told):
             assert re.search(rf"\b({words.get(n, n)})\b", C.says(C.card(name))), f"{name}: {told}"
-
-
-def test_every_program_that_can_be_run_again_has_its_sign():
-    """Whoever runs an old program again has them all in his deck: nobody comes by a program of another."""
-    decks = [d for d in C.decks().values() if any(a.price for n in d.cards for a in C.card(n).acts)]
-    assert set(AGAIN) == {n for d in decks for n in d.cards if C.card(n).kind == C.PROGRAM}
-    assert {told.split()[0] for told in AGAIN.values()} <= drawn("PATHS")
 
 
 @pytest.mark.parametrize("ran", (0, 1, 3))
@@ -92,6 +107,7 @@ def test_the_signs_as_the_wiki_tells_it():
     assert names == drawn("PATHS") | drawn("BARE")
     numbered = {t.split()[0] for t in SIGNS.values() if " " in t}
     assert numbered <= {name for name, n in told if n}
+    assert {n.strip() for name, n in told if name == "at"} == drawn("WHEN") | {"{N3}"}
     assert not names & {word.lower() for word, *_ in wiki.WORDS}
 
 

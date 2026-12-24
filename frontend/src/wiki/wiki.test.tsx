@@ -99,6 +99,13 @@ describe('the small door that leads back', () => {
     const over = (css: string, of: RegExp) => Number(of.exec(css)?.[1] ?? NaN);
     expect(over(sheet('wiki.css'), /^\.t-wiki-door\S* \{[^}]*z-index: (\d+)/m)).toBeGreaterThan(over(sheet('kit/shell/src/wiki/frame/css.ts'), /^\[data-form="tall"\] \.wk-rail \{.*?z-index: (\d+)/m));
   });
+
+  // The cats in the small picture took the press, and "Back" did nothing in its middle (2026-12-24).
+  it('lets every press through to the way back', async () => {
+    open('/draft/small/wiki');
+    await screen.findByText('How you win');
+    expect(document.querySelector('.t-wiki-door')).toHaveAttribute('inert');
+  });
 });
 
 describe('over a match', () => {
