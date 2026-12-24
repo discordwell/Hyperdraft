@@ -5,19 +5,20 @@ import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef } from "react";
 import { buttons } from "../content/economy.ts";
 import { game } from "../content/index.ts";
+import { lanterns } from "../content/relics.ts";
 import { KEEP_IT_LIT } from "../deals/keep-it-lit.ts";
 import { WICK_TUNING, beaconRule, carryRule, darkBrief, darkRule, darkShort, flameOf, neverRule, stakeRule } from "../mechanics/wick.ts";
 import type { Lantern, WickView } from "../mechanics/wick.ts";
-import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Sum } from "../mechanics/road.ts";
 import { leftFlame } from "../mechanics/road.ts";
+import { art } from "./art.tsx";
 import type { MothObs } from "./engine.tsx";
 import { AIMED_LOOK } from "./phone/plays.tsx";
-import { lanternArt, lanternFire, plainLantern } from "./relic-art/lanterns.ts";
+import type { Fire } from "./relic-art/kit.ts";
 import { Sign, Sums, Token } from "./token.tsx";
 
 const lights = (n: number): string => `Your lantern: ${n} ${n === 1 ? "light" : "lights"}`;
@@ -144,16 +145,10 @@ export const ASKS: Readonly<Record<string, string>> = {
   moth_bullseye: "Grow Flame, and strike with 1 left.",
 };
 
-const urls = new Map<string, string>();
-/** A lantern's picture, lit or dark: its own, or the plain one. */
-function lanternUrl(id: string | null, lit: boolean): string {
-  const key = `${id} ${lit}`;
-  const known = urls.get(key);
-  if (known !== undefined) return known;
-  const url = svgUrl((lanternArt[id ?? ""] ?? plainLantern)(lit));
-  urls.set(key, url);
-  return url;
-}
+/** What each burns. */
+export const lanternFire: Readonly<Record<string, Fire>> = { moth_jar: "warm", moth_flint: "cold", moth_coal: "coal", moth_storm: "warm", moth_dark: "blue", moth_paper: "warm", moth_port: "coal", moth_turning: "warm", moth_bullseye: "warm" };
+/** A lantern's picture, lit or dark: its own, or the one Pip has of its own. */
+const lanternUrl = (id: string | null, lit: boolean): string => art.picture(`relic/${id ?? "moth_own"}${lit ? "" : "-out"}`) ?? "";
 
 const MOTH = "M0 0C-5 -11 -17 -13 -18 -6C-19 0 -9 3 -2 2C-10 4 -12 11 -7 12C-3 12 0 7 0 3C0 7 3 12 7 12C12 11 10 4 2 2C9 3 19 0 18 -6C17 -13 5 -11 0 0Z";
 
@@ -186,7 +181,7 @@ function after(lantern: Lantern, act: number, short: boolean): Stands | null {
  */
 export function LanternStand({ o, told = false, inHand = false }: { readonly o: MothObs; readonly told?: boolean; readonly inHand?: boolean }) {
   const { lantern } = o;
-  const own = o.run.relics.find((r) => lanternArt[r.relic] !== undefined)?.relic ?? null;
+  const own = o.run.relics.find((r) => lanterns.some((l) => l.id === r.relic))?.relic ?? null;
   const lit = lantern.lit > 0;
   const said: Stands | null = o.road.never ? null : told ? after(lantern, o.run.act, o.road.short) : lit ? { sums: [["lantern"], ["flame", `+${flameOf(lantern.lit)}`]], title: lights(lantern.lit), line: `You start the next fight with ${flameOf(lantern.lit)} Flame.` } : o.run.act > 1 ? { sums: [["dark"], ...costs(o.road.short)], title: "Your lantern is dark", line: `${darkShort(o.road.short)}. Win with exactly 1 energy left to light it.` } : null;
   const tip = useTip({ title: lit ? lights(lantern.lit) : "Your lantern is dark", line: useCarryRule(o.road.never) });

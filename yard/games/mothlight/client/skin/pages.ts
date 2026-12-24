@@ -128,6 +128,15 @@ ${cornerStyle}
 @keyframes moth-y { from { transform: translateY(calc(var(--r) * -0.62)) rotate(-24deg); } to { transform: translateY(calc(var(--r) * 0.5)) rotate(22deg); } }
 @keyframes moth-flap { from { transform: scaleX(1); } to { transform: scaleX(0.35); } }
 
+/* What a fight paid, as things (spoils.ts) */
+.spoil, .spoil > div { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.spoil { z-index: 4; }
+.spoil i { position: absolute; display: block; background-repeat: repeat-x; filter: drop-shadow(0 3px 5px rgba(${NIGHT}, 0.55)); }
+/* On the water it is dark under its near edge, and the moon lies on that. */
+.spoil[data-floats]::before { content: ""; position: absolute; left: ${u(-30, -16)}; top: ${u(2, 1)}; width: ${u(60, 32)}; height: ${u(17, 9)}; border-radius: 50%; background: radial-gradient(closest-side, rgba(${NIGHT}, 0.8), rgba(${NIGHT}, 0)); }
+.spoil-ring { position: absolute; left: 0; top: 0; z-index: 3; border: 2px solid rgba(${MOON}, 0.55); border-top-color: rgba(${MOON}, 0.2); border-radius: 50%; pointer-events: none; }
+.spoil-sum { position: absolute; left: 0; top: 0; z-index: 14; width: 0; display: flex; justify-content: center; font-family: var(--font-display); font-size: ${u(34, 22)}; line-height: 1; white-space: nowrap; color: rgb(${LAMP}); text-shadow: 0 0 4px rgb(${NIGHT}), 0 0 10px rgb(${NIGHT}), 0 2px 3px rgb(${NIGHT}); pointer-events: none; }
+
 /* What a fight paid */
 .paid { display: flex; flex-direction: column; gap: ${u(12)}; align-items: center; }
 .paid-row { display: flex; flex-direction: column; align-items: center; gap: ${u(8, 4)}; font-family: var(--font-display); font-size: ${u(26, 17)}; line-height: 1; white-space: nowrap; }
@@ -242,6 +251,8 @@ ${cornerStyle}
 .story-row > :last-child { justify-self: end; }
 .story button { text-transform: lowercase; padding: 0 28px; min-height: 50px; font-size: 21px; }
 .story button::first-letter { text-transform: uppercase; }
+.story-row [data-control="rules"] { padding: 0 ${u(24, 20)} !important; display: inline-block !important; font-size: 21px !important; }
+.story-row [data-control="rules"] > * { display: none; }
 .story[data-still] * { animation: none !important; }
 @keyframes story-in { from { opacity: 0; } }
 @keyframes story-nears { from { scale: 1.05; } }
