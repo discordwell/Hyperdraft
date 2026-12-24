@@ -212,7 +212,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
           <Sends s={s} flight={flight} />
           {spent?.burns && <Burns key={spent.id} s={s} spent={spent} />}
           {won === 'guards' && <Fallen s={s} told={told} kept={guards ? placesOf(board).map(({ card }) => card !== null && board.cards[card]?.kind === 'monster') : null} />}
-          {won === 'thieves' && <Robbed s={s} place={robbed} guards={guards} />}
+          {won === 'thieves' && <Robbed s={s} place={robbed} guards={guards} shown={placesOf(board).map(({ card }, p) => !guards && (p ? card !== null && known(board.cards[card]) : board.foe.hand.length > 0))} />}
         </div>
       </div>
       {(settled || board.run) && <HallLight run={run} s={s} seen={run !== null} on={inside} glow={hall} ready={setHall} />}
