@@ -1,7 +1,7 @@
 {
  "play": [
   "Each side has a workshop that starts at 40. You build robots, attack theirs, and win when it is at nothing. A robot is a chassis with parts welded on its mounts. Weapons mostly add power, which is how hard it hits, and armour adds body, which is how much it takes.",
-  "When your turn begins, your robots are ready again, you draw until you hold six cards, and you get compute: 2 at first, one more every turn. Spend it on robots, parts and programs. Once a turn, before or after building, you may attack with any number of ready robots.",
+  "When your turn begins, your robots are ready again, you draw until you hold six cards, and at least one, and you get compute: 2 at first, one more every turn. Spend it on robots, parts and programs. Once a turn, before or after building, you may attack with any number of ready robots.",
   "A new robot cannot attack until your next turn, but it can already block in theirs. A part works immediately, so a gun welded on a ready robot counts in this turn's attack.",
   "They may block each attacker with one ready robot, and the two hit each other. A hit takes the outermost part first, the one welded on last, and the chassis at the end. Damage stays. What the blocker's body does not stop hits the workshop, and so does every attacker nobody blocks.",
   "Two things make it hard. A robot that has attacked cannot block in their next turn. And a part with no body left falls into the yard, where either side can weld it on in its own turn for 1 compute.",
@@ -213,6 +213,32 @@
     "how to make a really strong robot",
     "make my robot bigger",
     "strongest robot"
+   ]
+  },
+  {
+   "ask": "Subroutine Core or Containment Scribe first?",
+   "answer": "[Subroutine Core]: it is the stronger robot from the start, and each program you run gives it 2 power for the turn. [Containment Scribe] when you can run two or three programs in one turn, because each then takes 2 from their workshop without an attack.",
+   "also": [
+    "subroutine core or containment scribe first"
+   ]
+  },
+  {
+   "ask": "Which of two robots should I build first?",
+   "answer": "The one that helps those that come after it, such as [Quickforge Drudge] or [Hum-Swarm Alpha]. If neither does, the one with which you spend all your compute this turn: a cheap one and a part for it are often better than one dear robot.",
+   "also": [
+    "<chassis> or <chassis> first",
+    "which robot first",
+    "which one do i build first"
+   ]
+  },
+  {
+   "ask": "Does the computer keep robots home to block?",
+   "answer": "Yes. It attacks with a robot only when that brings more than the robot is worth to it as a blocker. On Hard it also looks at what you could do in your next turn. If its attack wins, it sends everybody it needs.",
+   "also": [
+    "will the computer leave a robot home to block",
+    "does the computer keep blockers",
+    "does the computer keep someone at home",
+    "will the computer leave someone home to block"
    ]
   }
  ]

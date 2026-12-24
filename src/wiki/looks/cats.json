@@ -17,7 +17,7 @@
   "{plate:+2}": ["So many points.", "the blue sign with a plus", "the blue plate with a number", "blue numbers on a cat"],
   "{brass:+2}": ["", "the yellow coin with a plus", "the gold circle with a plus", "yellow numbers on a cat"],
   "{gift:+2}": ["Your next cat is so much better.", "the +2 with a bow", "the medal with a bow", "the gold coin with a red bow"],
-  "{room:4}": ["So many can eat at the bowl before all are sick.", "the black pot with a number"],
+  "{room:4}": ["So many can eat at the bowl before all are sick.", "the blue bowl with a number"],
   "{plate:2 each}": ["So many points for each cat.", "the blue sign with a small cat", "the number with a cat head"],
   "{head}": ["One of your cats.", "the orange cat head", "the orange cat"],
   "{friend}": ["Another cat comes out of the basket.", "the cat in a basket"],
@@ -58,6 +58,12 @@
   "{head:? theirs}": ["They will choose something then.", "the grey cat with a question mark"]
  },
  "called": {
+  "d:couch-empire": ["the couch deck"],
+  "d:naptime-tyrants": ["the sunbeam deck", "the sleeping deck"],
+  "d:snack-rush": ["the food deck", "the bowl deck"],
+  "d:shadow-cats": ["the stealing deck"],
+  "d:gregs-diary": ["the losing deck"],
+  "d:naptime-denial": ["the spoiling deck"],
   "t:sick": ["the green cats", "why are the cats green"],
   "t:sneaky": ["the cat under a blanket", "the cat under a striped blanket", "why is there a cat under a blanket"],
   "t:runs-off": ["ran off the couch", "ran away", "chased off"]

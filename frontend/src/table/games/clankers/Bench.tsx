@@ -28,9 +28,9 @@ export function Item({ id, card, i, box }: { id: string; card: Card | undefined;
           <Cutout card={card} shade turn={isPart(card) ? LEAN[i % 6] : 0} className="clk-under" />
           <Cutout card={card} turn={isPart(card) ? LEAN[i % 6] : 0} />
         </span>
-      ) : <span className="clk-lies clk-print-box" style={{ transform: `rotate(${LEAN[i % 6]}deg)` }}><Photo card={card} /></span>}
+      ) : <span className="clk-lies clk-print-box" style={{ transform: `rotate(${LEAN[i % 6]}deg)` }}><Photo card={card} does /></span>}
       <Price n={cost} then={preview && preview.move.kind !== 'end' ? preview.board.cards[id]?.cost : undefined} off={!can && !poor} poor={poor} />
-      <span className="clk-duo"><Duo card={card} /></span>
+      {cut && <span className="clk-duo"><Duo card={card} /></span>}
     </span>
   );
 }
@@ -64,9 +64,11 @@ export function Bench({ board, hall }: { board: Clankers; hall: Hall }) {
   const { table, bind } = usePlay<Clankers>();
   const { s, phone } = hall, all = table.moves.find((m) => m.kind === 'send_all');
   const n = Math.max(1, board.you.hand.length);
-  const card = phone ? Math.min(118, 372 / Math.max(3.1, n * 0.86)) : Math.min(212, (1290 * hall.k) / Math.max(5, n));
+  const card = phone ? Math.min(118, 366 / Math.max(3.1, n * 0.86)) : Math.min(212, (1290 * hall.k) / Math.max(5, n));
+  // With ten and more in it, who holds parts and no robot gets one card a turn: each keeps its numbers beside the next one's.
+  const free = n > 1 ? Math.min(card * 0.93, (378 - card) / (n - 1)) : card;
   return (
-    <div className="clk-bench" data-hand="" style={{ top: hall.bench * s, '--t-card-w': `${card * s}px` } as CSSProperties}>
+    <div className="clk-bench" data-hand="" style={{ top: hall.bench * s, '--t-card-w': `${card * s}px`, ...(phone && { '--tag': `${Math.min(11, free / 4.8) * s}px` }) } as CSSProperties}>
       <Hand fan={0} className="clk-hand">{(c) => <Item id={c.id} card={board.cards[c.id]} i={board.you.hand.indexOf(c.id) + 6} box={{ w: card * s, h: (phone ? 96 : 158) * s }} />}</Hand>
       <Gauge board={board} hall={hall} />
       <span ref={bind('zone:you.library')} className="clk-left" style={{ fontSize: Math.max(10, (phone ? 11 : 16) * s) }} {...says(`Your deck: ${board.you.library}`, SAID.deck.you)}><Crate n={board.you.library} /></span>

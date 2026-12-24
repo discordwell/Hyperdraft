@@ -81,7 +81,7 @@
 .dp-boat[data-dark]:has(.dp-look:not([data-off])) { cursor: pointer; }
 .dp-boat[data-spot] { cursor: crosshair; }
 .t-play[data-holding] .dp-boat:not([data-spot], [data-held=tap], [data-held=click]) { pointer-events: none; }
-.t-play[data-holding] .dp[data-held=boat] .dp-boat[data-side=foe] { pointer-events: auto; } /* what it cannot fire at says why */
+.t-play[data-holding] .dp[data-held=boat] .dp-boat[data-side=foe]:not([data-gives]) { pointer-events: auto; } /* what it cannot fire at says why; where it can go, the water has it (critic-14e, 2026-12-24) */
 .dp-tags { position: absolute; left: 50%; bottom: 0; translate: -50% 38%; display: flex; align-items: center; justify-content: center; gap: 6px; transform: translate(var(--dx, 0px), var(--dy, 0px)); transition: opacity .2s, transform .18s; white-space: nowrap; }
 .dp-boat[data-side=you] .dp-tags { left: 54%; }
 .dp-boat[data-side=foe] .dp-tags { left: 46%; flex-direction: row-reverse; }
@@ -104,7 +104,7 @@
 .dp-look .dp-plate b { font-size: calc(var(--s) * .92); }
 .dp-look[data-off] { opacity: .62; }
 .dp-boat[data-aimed] .dp-look .dp-plate { filter: drop-shadow(0 0 8px #bdf0dc) drop-shadow(0 2px 3px rgb(2 8 12 / .6)); }
-.dp-paid { --s: calc(var(--s0) * .94); } /* what it cost them is the one clue to what lies there: 10 px of it could not be read on a phone (2026-12-24) */
+.dp-paid { height: calc(var(--s0) * 1.06); width: auto; overflow: visible; filter: drop-shadow(0 2px 3px rgb(2 8 12 / .6)); } .dp-paid text { font: 400 32px/1 var(--dp-face); fill: #f8f1da; text-anchor: middle; } /* what it cost them is the one clue to what lies there: 10 px of it could not be read on a phone (2026-12-24) */
 .dp-ghost { opacity: 1 !important; }
 .dp-rider { will-change: transform; position: absolute; left: 0; top: 0; z-index: 22; pointer-events: none; }
 .dp-shot { position: absolute; width: 150px; height: 96px; margin: -48px 0 0 -90px; pointer-events: none; }
@@ -334,8 +334,6 @@
 /* ---- the phone */
 @media (max-width: 699px), (max-height: 479px) {
   .t-table[data-game=depths] .t-float, .dp-took b { font-size: 42px; -webkit-text-stroke-width: 7px; }
-  .dp-door-boat { left: 25%; top: 77%; width: 40%; } /* above the bar */
-  .dp-door-boat[data-dark] { left: 78%; top: 74.5%; width: 30%; }
   .dp-tags { gap: 3px; }
   .dp-foe { --s: 23px; right: 10px; top: 45px; gap: 11px; }
   .dp-count .t-stat { font-size: 20px; margin-left: 4px; }

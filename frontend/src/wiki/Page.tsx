@@ -15,11 +15,14 @@ import { useOpening } from '../table/opening';
 import { useTurning } from '../turning';
 import { Book, NOTHING_LIT, useRoom } from './Book';
 import type { Entries } from './entries';
+import { Shut } from './here';
 import { useEntries } from './load';
 import { NotThere } from './Over';
-import { hole, stands } from './room';
+import { hole, roomNow, stands } from './room';
 import { useWalk, type Step } from './trail';
 import './wiki.css';
+
+const BUSY = ['pointerdown', 'keydown', 'scroll'] as const;
 
 export default function WikiPage() {
   const { game: id = '' } = useParams();
@@ -43,17 +46,28 @@ function Stands({ game, entries, out }: { game: GameModule; entries: Entries; ou
     };
   }, [game]);
   const on = useMemo(() => ({ ...walk, on: (step: Step, path?: string) => (step === null ? out() : walk.on(step, path)) }), [walk, out]);
-  // The door behind the way back, once the page itself stands: some of them take a while to be drawn.
+  // The door behind the way back, once the page stands and is left alone for a moment: some doors take most of a second to be drawn on a phone.
   const [door, setDoor] = useState<{ you: string; foe: string } | null>(null);
   useEffect(() => {
-    let live = true;
-    const timer = setTimeout(async () => {
+    let live = true, timer: ReturnType<typeof setTimeout>;
+    const draw = async () => {
+      still();
       const decks = lastPicked(game.id) ?? (gamesHere() ?? await server.games().catch(() => [])).find((g) => g.id === game.id)?.first;
       if (live && decks) setDoor(decks);
-    }, 250);
+    };
+    const wait = () => {
+      clearTimeout(timer);
+      timer = setTimeout(draw, roomNow().form === 'phone' ? 1200 : 250);
+    };
+    const still = () => {
+      clearTimeout(timer);
+      for (const what of BUSY) window.removeEventListener(what, wait, true);
+    };
+    for (const what of BUSY) window.addEventListener(what, wait, true);
+    wait();
     return () => {
       live = false;
-      clearTimeout(timer);
+      still();
     };
   }, [game.id]);
   const { open } = useOpening(), tutorial = useMemo(() => {
@@ -64,8 +78,9 @@ function Stands({ game, entries, out }: { game: GameModule; entries: Entries; ou
   return (
     <div className="t-table t-wiki" data-ground="" data-game={game.id} data-page="wiki" style={{ ...(game.theme as CSSProperties), '--hole': `${hole(room)}px` } as CSSProperties}>
       <Book game={game} entries={entries} trail={trail} walk={on} lit={NOTHING_LIT} room={room} tutorial={tutorial} />
-      <div className="t-wiki-door t-door" aria-hidden style={{ width: room.w, height: room.h, transform: `translate(${x}px, ${y}px) scale(${k})` }}>
-        {door && Picture && <div className="t-door-picture"><Picture {...door} /></div>}
+      {/* `inert`: what can be pressed in the door itself (Cats' cats) would take the press from the way back under it. */}
+      <div className="t-wiki-door t-door" aria-hidden {...{ inert: '' }} style={{ width: room.w, height: room.h, transform: `translate(${x}px, ${y}px) scale(${k})` }}>
+        {door && Picture && <Shut onFail={() => setDoor(null)}><div className="t-door-picture"><Picture {...door} /></div></Shut>}
       </div>
     </div>
   );

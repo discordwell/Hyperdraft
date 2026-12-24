@@ -24,8 +24,9 @@ const CUT: Record<string, string> = {
   '+': 'M.9 5H5.1M3 2.9V7.1',
   x: 'M1 3 5 7M5 3 1 7',
   '?': 'M1 3Q1 1 3 1Q5 1 5 3Q5 4.2 3.8 5Q3 5.5 3 6.8M3 8.2V9.8',
+  '≤': 'M4.6 1.4 1.2 4.1 4.6 6.8M.7 8.9H4.9',
 };
-const WIDE: Record<string, number> = { 1: 4.9, '+': 5.6, x: 5.8, '-': 6.6 };
+const WIDE: Record<string, number> = { 1: 4.9, '+': 5.6, x: 5.8, '-': 6.6, '≤': 5.9 };
 /** How wide a number is drawn that is ten high. */
 export const wideOf = (n: number | string): number => [...String(n)].reduce((sum, c) => sum + (WIDE[c] ?? 6.4), 0) - 0.5;
 
@@ -102,7 +103,7 @@ export type SignKind = 'blade' | 'nut' | 'dial';
 type Number_ = number | string;
 
 const VIEW = '-1.2 -1.2 2.4 2.4';
-const tall = (n: Number_, one: number, more: number) => (String(n).length > 1 ? more : one);
+const tall = (n: Number_, one: number, more: number) => (String(n).length > 2 ? more * 0.82 : String(n).length > 1 ? more : one);
 
 /** One sign, plain. A blade turns under its number; a nut that is `gone` is cracked in two. */
 function Plain({ kind, n, off = false, poor = false, gone = false, ink = poor ? '#b3240c' : off ? '#77736a' : '#20292c' }: { kind: SignKind; n: Number_; off?: boolean; /** More than there is to pay with: red, and never grey, which is who must wait for the next turn (2026-12-24). */ poor?: boolean; gone?: boolean; /** Of a dial's number. */ ink?: string }) {
@@ -165,6 +166,8 @@ export interface SignProps {
   went?: boolean;
   /** That waits for the next turn, and is none of what the move at hand does: it is grey, as whoever must wait is, and its ring broken. */
   later?: boolean;
+  /** What it is about to be is the most there will be of it. */
+  atMost?: boolean;
   off?: boolean;
   /** A price that cannot be paid. */
   poor?: boolean;
@@ -184,17 +187,17 @@ export interface SignProps {
 const CHALK = <path d="M1.253 0.530A1.36 1.36 0 1 1 1.261 -0.508M-0.859 1.180A1.46 1.46 0 1 1 0.999 1.064M-0.617 -1.411A1.54 1.54 0 1 1 -0.224 1.524" />;
 const written = (v: unknown): Number_ => (isUnsure(v) ? '?' : typeof v === 'number' || typeof v === 'string' ? v : '?');
 
-export function Sign({ kind, n, next, gone = false, below, went = false, later = false, off, poor, turns, side = 1, size, className = '', style, label, children }: SignProps) {
-  const changes = next !== undefined && (gone || isUnsure(next) || next !== n);
+export function Sign({ kind, n, next, gone = false, below, went = false, later = false, atMost = false, off, poor, turns, side = 1, size, className = '', style, label, children }: SignProps) {
+  const changes = next !== undefined && (gone || isUnsure(next) || next !== n), most = atMost && !went;
   return (
     <span
       className={`clk-sign ${className}`} data-kind={kind} data-turns={turns ? '' : undefined} data-next={changes ? '' : undefined}
-      style={size ? { ...style, fontSize: size } : style} role={label ? 'img' : undefined} aria-label={label ? `${label} ${written(n)}${changes && !went ? `, would be ${gone ? 0 : written(next)}` : ''}` : undefined}
+      style={size ? { ...style, fontSize: size } : style} role={label ? 'img' : undefined} aria-label={label ? `${label} ${written(n)}${changes && !went ? `, would be ${gone ? 0 : written(next)}${most ? ' or less' : ''}` : ''}` : undefined}
     >
       <span className="clk-front"><Plain kind={kind} n={written(n)} off={off} poor={poor} gone={gone && !changes} /></span>
       {changes && (
         <span className="clk-will t-then" data-side={side} data-gone={gone ? '' : undefined} data-went={went ? '' : undefined}>
-          <Plain kind={kind} n={written(next)} gone={gone} off={later} />
+          <Plain kind={kind} n={most ? `≤${written(next)}` : written(next)} gone={gone} off={later} />
           {gone && below && <svg className="clk-below" viewBox={VIEW}><Digits n={written(next)} high={1.12} ink={CREAM} thick={1.8} edge={{ ink: '#1c1a22', wide: 1.1 }} /></svg>}
           <svg className="clk-ring" viewBox="-1.8 -1.8 3.6 3.6">
             {later ? <circle r="1.46" pathLength="22" strokeDasharray="1.1 .9" />
@@ -208,10 +211,10 @@ export function Sign({ kind, n, next, gone = false, below, went = false, later =
 }
 
 /** What a card costs. What it will cost once the move at hand is made (`then`) stands in its place, in chalk: beside it there is another card. */
-export function Price({ n, then, off, poor }: { n: number; then?: unknown; off?: boolean; /** There is not so much compute. */ poor?: boolean }) {
+export function Price({ n, then, off, poor, size }: { n: number; then?: unknown; off?: boolean; /** There is not so much compute. */ poor?: boolean; size?: string }) {
   const other = typeof then === 'number' && then !== n ? then : null;
   return (
-    <span className="clk-sign clk-price" data-kind="dial" data-then={other ?? undefined}>
+    <span className="clk-sign clk-price" data-kind="dial" data-then={other ?? undefined} style={size ? { fontSize: size } : undefined}>
       <span className="clk-front"><Plain kind="dial" n={other ?? n} off={other === null && off} poor={other === null && poor} ink={other === null ? undefined : other < n ? '#1f6b48' : '#b3300f'} /></span>
       {other !== null && <svg className="clk-ring" viewBox="-1.8 -1.8 3.6 3.6">{CHALK}</svg>}
     </span>

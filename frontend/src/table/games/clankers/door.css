@@ -140,8 +140,9 @@
 }
 @media (min-width: 701px) and (max-height: 500px) { /* a phone on its side: what a deck does stands whole over the choice */
   [data-game=clankers] .t-door { --panel: 236px; }
+  .t-table[data-game=clankers] .t-door-head > .t-door-record { top: calc(-1 * (var(--strip) + var(--girder) + 22 * var(--u))); z-index: 3; min-height: var(--strip); padding: 0; background: none; } /* on the strip: it lay over the name */
   [data-game=clankers] :is(.t-seat-words, .t-seat-decks) { padding-inline: 9px; }
   [data-game=clankers] .t-seat-words { padding-top: 5px; } [data-game=clankers] .t-seat-words :is(small, strong) { display: inline; font-size: 14px; } [data-game=clankers] .t-seat-words small { margin-right: .35em; }
   [data-game=clankers] .t-seat-words p { margin-top: 0; font-size: 12.5px; line-height: 1.17; }
-  [data-game=clankers] .t-seat-decks { top: calc(474 * var(--u)); height: calc(228 * var(--u)); gap: 4px; padding-block: 4px 8px; }
+  [data-game=clankers] .t-seat-decks { top: calc(306 * var(--u) + 70px); height: calc(396 * var(--u) - 70px); grid-template: 1fr / repeat(4, 1fr); gap: 5px; padding-block: 4px 9px; } [data-game=clankers] .t-seat-deck > span { padding-inline: 0; font-size: 12px; text-align: center; }
 }

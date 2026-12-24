@@ -1,10 +1,16 @@
 /** Pictures of the things of the world, taken of the scene's own models by scripts/minecraft-art, and the small signs beside the numbers. */
 import type { Mats, Stuff } from './board';
+import type { Kind } from './scene/land.js';
 import { STUFFS } from './board';
 
 export const slug = (name: string) => name.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-/** The painting of the empty land that stands there until the scene does. */
-export const landOf = (phone: boolean) => `/minecraft/land${phone ? '-phone' : ''}.webp`;
+/** The paintings of the empty land (scripts/minecraft-art/door.mjs): the door's own, and for a wide window a small one that is there at once. */
+export const paintingOf = (kind: Kind, light: 'day' | 'dusk' | 'night' = 'day') => `/minecraft/door/land${kind === 'desk' ? '' : `-${kind}`}-${light}.webp`;
+let stands = false;
+/** The door's own has been seen, and is the one the match begins with. */
+export const landStands = () => { stands = true; };
+/** The land that stands there until the scene does. */
+export const landOf = (kind: Kind) => (kind !== 'desk' || stands ? paintingOf(kind) : '/minecraft/land.webp');
 export const picture = (name: string) => `/minecraft/${slug(name)}.webp`;
 
 /** Pictures that are here already, by their address: the server lets none be kept, so the page keeps them itself. */
@@ -18,7 +24,7 @@ export function ahead(addresses: readonly string[]): void {
     asked.add(address);
     void (async () => {
       try {
-        const answer = await fetch(address);
+        const answer = await fetch(address, { priority: 'low' }); // what stands on the page goes before it
         if (!answer.ok) throw new Error(String(answer.status));
         const image = new Image();
         image.src = URL.createObjectURL(await answer.blob());
@@ -45,18 +51,18 @@ export function Bit({ of, className = '' }: { of: Stuff; className?: string }) {
   return <img className={`mc-bit ${className}`} {...drawn(picture(`stuff ${of}`))} alt={of} draggable={false} />;
 }
 
-/** "2 wood" as two logs. `lack`: the last so many of them are not there. `sought`: these are what somebody looks for. */
-export function Bits({ of, lack, sought }: { of: Mats; lack?: Mats; sought?: readonly Stuff[] }) {
+/** "2 wood" as two logs. `sought`: these are what somebody looks for. */
+export function Bits({ of, sought }: { of: Mats; sought?: readonly Stuff[] }) {
   return (
     <span className="mc-bits">
       {STUFFS.flatMap((s) => Array.from({ length: of[s] ?? 0 }, (_, i) => (
-        <Bit key={`${s}${i}`} of={s} className={lack && i >= (of[s] ?? 0) - (lack[s] ?? 0) ? 'mc-lack' : sought?.includes(s) ? 'mc-sought' : ''} />
+        <Bit key={`${s}${i}`} of={s} className={sought?.includes(s) ? 'mc-sought' : ''} />
       )))}
     </span>
   );
 }
 
-/** What a card costs. As large as on a desk it is thing by thing, like all that is shown here; on a phone each kind once with its number (`SMALL`). */
+/** What a card or a craft costs, darker what one lacks of it. As large as on a desk it is thing by thing, like all that is shown here; on a phone each kind once with its number (`SMALL`). */
 export function Price({ of, lack = {} }: { of: Mats; lack?: Mats }) {
   const kinds = STUFFS.filter((s) => of[s]);
   return (

@@ -12,8 +12,10 @@ import { Field, useFight } from './Field';
 import { Fight } from './Fight';
 import { Guessed } from './Guessed';
 import { fetchPaintings } from './paintings';
+import { Burns } from './Burns';
 import { Passing } from './Passing';
 import { courtOf, type Court } from './layout';
+import { Relief } from './Relief';
 import { Rest } from './Rest';
 import { Ruin } from './Ruin';
 import { Shards } from './Shards';
@@ -46,6 +48,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       data-turned={turned} data-over={over ? '' : undefined} data-done={done ? '' : undefined} data-chain={board.chain.length ? '' : undefined}
     >
       <img className="yg-floor" decoding="sync" src={FLOORS[court.floor.name]} alt="" draggable={false} style={{ left: court.floor.left, top: court.floor.top, width: court.floor.width, height: court.floor.height }} />
+      <Relief side="foe" /><Relief side="you" />
       <Water />
       <Rest />
       <div className="yg-dusk" />
@@ -58,7 +61,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       <Theirs />
       <Piles side="foe" /><Piles side="you" />
       <Field risen={answers} />
-      <Blow />
+      <Blow /><Burns />
       <Sky />
       <Fight />
       {turned && table.shows && <div className="yg-rays" data-by={turned} />}

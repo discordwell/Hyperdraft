@@ -10,11 +10,11 @@ import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigationType 
 import { anewIfOld, late } from './anew';
 import { CardShelfPage, ShelfPage } from './shelf/Shelf';
 import { DOOR, DRAFT, ROGUELIKE, doorOf } from './routes';
-import { bring, bringGames, broughtOf } from './table/ahead';
+import { bring, bringGames, broughtOf, gamesHere } from './table/ahead';
 import { table } from './table/api';
 import { dressed } from './table/dress';
 import { groundHere } from './table/ground';
-import { isNewest, needs, useTurningLinks } from './turning';
+import { ahead, isNewest, needs, useTurningLinks } from './turning';
 import { loadEntries } from './wiki/load';
 
 // Code-split: mode views + heavyweight pages are loaded on-demand
@@ -45,13 +45,19 @@ function LoadingFallback() {
 
 // What a page needs before it can stand; the page before it stands that long (turning.ts).
 needs(/^\/(?:draft\/?)?$/, async () => undefined);
-needs(/^\/draft\/([^/]+)\/?$/, (id) => Promise.all([import('./table/Door'), dressed(id).then((game) => game?.paints?.()), table.games().then(bringGames)]));
+needs(/^\/draft\/([^/]+)\/?$/, (id) => Promise.all([import('./table/Door'), dressed(id).then((game) => game?.paints?.()), gamesHere() ?? table.games().then(bringGames)])); // a list that is here is brought up to date by the door itself
 needs(/^\/draft\/([^/]+)\/run\/[^/]+\/?$/, (id) => Promise.all([import('./table/Run'), dressed(id)]));
 needs(/^\/draft\/([^/]+)\/wiki\/?$/, (id) => Promise.all([import('./wiki/Page'), dressed(id), loadEntries(id)]));
 needs(/^\/play\/([^/]+)\/?$/, async (id) => {
   const game = broughtOf(id);
   await Promise.all([import('./table/Match'), game ? dressed(game) : table.look(id, -1).then(bring).then((page) => dressed(page.game))]);
 });
+
+// Who comes to a door or a wiki by its address: the page, the game and the list of games are fetched side by side, not one after the other.
+if (/^\/draft\/[^/]+(\/wiki)?\/?$/.test(location.pathname)) void ahead(location.pathname);
+
+// On a slow line the shelf's pictures hold it for ten seconds: the list every door asks for goes before them.
+if (/^\/(?:draft\/?)?$/.test(location.pathname)) void table.games().then(bringGames, () => undefined);
 
 /** Every link and every Play turns the page; the parts all the games share are fetched when the shelf has nothing else to do. */
 function Turns() {

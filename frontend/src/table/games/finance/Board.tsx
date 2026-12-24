@@ -17,7 +17,7 @@ import { Crash } from './Crash';
 import { halfWay, layoutOf, seated, street, type Box, type Seats, type Spot } from './layout';
 import { Bell, Coins, Crowd, Ending, Light, useStruck } from './Life';
 import { attackSays, billSays, stoppable } from './says';
-import { Slip, minus } from './signs';
+import { Slip, TapAgain, minus } from './signs';
 import { Air, Sky, type Burst, type Stood } from './Sky';
 import { Capital, KeptRow, Tape, TheirHand, Weathered } from './Street';
 import { useStroke } from './Stroke';
@@ -184,7 +184,6 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
     if (to) pairs.push({ from: `thing:${id}`, to: `thing:${to}`, kind: 'bet' });
   }
   const aimOf = (id: string) => ({ from: `thing:${id}`, to: `thing:${board.active === 'you' ? 'foe' : 'you'}`, kind: 'aim' });
-  const aims = line.filter((id) => !Object.values(blocks).includes(id)).map(aimOf);
   const looked = play.preview?.move;
   const air = looked?.kind === 'borrow' ? looked.source : null;
   if (air) pairs.push({ from: 'place:pump', to: `thing:${air}`, kind: 'hose' });
@@ -212,7 +211,10 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   /** Whoever the stroke of the pointer has come through comes along with the one that is held. */
   const several = useStroke(lit === 'foe' && from !== undefined ? from + top : undefined, half.you.y + top);
   const here = useMemo(() => (several.seen ? { ...play, preview: several.seen } : play), [play, several.seen]);
-  aims.push(...several.along.filter((id) => !line.includes(id)).map(aimOf));
+  /** One that is sent steps forward at the press, and one called back goes home, not when the server has answered. */
+  const going = new Map(play.going.flatMap((m) => (m.source && (m.kind === 'send' || m.kind === 'back') ? [[m.source, m.kind === 'send'] as const] : [])));
+  for (const id of several.along) going.set(id, true);
+  const aims = [...line.filter((id) => going.get(id) !== false && !Object.values(blocks).includes(id)), ...[...going.keys()].filter((id) => going.get(id) && !line.includes(id))].map(aimOf);
   /** The bell rings under the finger, not when the server has answered. */
   const press = (e: MouseEvent) => {
     const on = (e.target as HTMLElement).closest<HTMLElement>('.t-end');
@@ -250,8 +252,8 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <TheirHand lay={lay} />
       <Lines pairs={aims} under />
       <Lines pairs={pairs} />
-      {rows.map(({ zone, who }) => zone.map((c, i) => <Trader key={c.id} id={c.id} ghost={c.ghost} spot={places.get(c.id)!} lay={lay} stood={stood} along={several.along.includes(c.id)} z={places.get(c.id)!.fights ? 13 : (who === 'you' ? 12 : 4) + (i % 2)} />))}
-      {lit && <span className="fi-half-word" data-on={play.aim === PLACES[lit] ? '' : undefined} style={{ top: half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? 'Attack' : 'Call back'}</span>}
+      {rows.map(({ zone, who }) => zone.map((c, i) => <Trader key={c.id} id={c.id} ghost={c.ghost} spot={places.get(c.id)!} lay={lay} stood={stood} goes={going.get(c.id)} z={places.get(c.id)!.fights ? 13 : (who === 'you' ? 12 : 4) + (i % 2)} />))}
+      {lit && <span className="fi-half-word" data-on={play.aim === PLACES[lit] ? '' : undefined} style={{ top: half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? 'Attack' : 'Call back'}<TapAgain at={PLACES[lit]} /></span>}
       <HowToBlock />
       <div className="fi-ledge" />
       <Till pumping={!!air} />

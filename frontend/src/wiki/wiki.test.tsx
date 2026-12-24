@@ -10,6 +10,9 @@ import type { Board, Move, Page } from '../table/types';
 import { numbersOn, wornOn } from './Over';
 import WikiPage from './Page';
 
+declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: string, coding: 'utf8'): string } };
+const sheet = (path: string) => process.getBuiltinModule('fs').readFileSync(`src/wiki/${path}`, 'utf8');
+
 vi.mock('../table/module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
 
 const Table = () => (
@@ -87,6 +90,21 @@ describe('the page of its own', () => {
     await waitFor(() => expect(first()).toMatch(/^\W*(Cards)?\W*Bolt/));
     fireEvent.change(line, { target: { value: 'mulligan' } });
     await waitFor(() => expect(first()).toContain('How does a match begin?'));
+  });
+});
+
+describe('the small door that leads back', () => {
+  // On every phone the way back was an empty frame: a new copy of the kit had laid the rail over the door (2026-12-24).
+  it('stands over the rail', () => {
+    const over = (css: string, of: RegExp) => Number(of.exec(css)?.[1] ?? NaN);
+    expect(over(sheet('wiki.css'), /^\.t-wiki-door\S* \{[^}]*z-index: (\d+)/m)).toBeGreaterThan(over(sheet('kit/shell/src/wiki/frame/css.ts'), /^\[data-form="tall"\] \.wk-rail \{.*?z-index: (\d+)/m));
+  });
+
+  // The cats in the small picture took the press, and "Back" did nothing in its middle (2026-12-24).
+  it('lets every press through to the way back', async () => {
+    open('/draft/small/wiki');
+    await screen.findByText('How you win');
+    expect(document.querySelector('.t-wiki-door')).toHaveAttribute('inert');
   });
 });
 

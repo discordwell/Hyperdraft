@@ -46,7 +46,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; o
           >
             <Token place={r.place} size={ROUND} />
             <i />
-            <span className="cats-story-cat" data-look={heads[i]}><Head k={cat(heads[i])?.key ?? 'tabitha'} u={0.42} style={{ left: '50%', top: '54%' }} /></span>
+            <span className="cats-story-cat" data-look={heads[i]}><Head k={cat(heads[i])?.key ?? 'tabitha'} u={0.5} style={{ left: '50%', top: '54%' }} /></span>
           </button>
         ))}
       </div>

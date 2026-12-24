@@ -65,7 +65,9 @@ MANUAL = (
         ("Can it grow on the bench?", "Yes."),
         ("Does growing heal it?", "No, its damage stays. But the larger form has more health in all, so more is left before it falls.",
          "is it healed when it grows",
-         "does he heal when he evolves", "full health after growing", "is the damage gone when it grows"),
+         "does he heal when he evolves", "full health after growing", "is the damage gone when it grows", "does damage go away when he evolves", "does growing remove the damage", "is he healthy again when he evolves", "does the damage stay when it grows"),
+        ("Must I draw the card of the larger form first?", "No. The larger forms are in no deck and never come to your hand. Any creature that holds the lights of a shadow behind it can become that form.",
+         "do i need to draw the big dragon card first", "do i need the big card in my hand", "where is the card of the big one", "why do i never draw a big creature", "are there big creatures in my deck"),
         ("Must I have exactly those lights?", "At least those. More do no harm."),
         ("Can every creature grow?", "No. One with no shadow behind it stays as it is."),
         ("How does a creature grow?", "Feed it until it holds every light the shadow behind it wants. Then press the shadow, or drag the creature onto it.",
@@ -120,7 +122,7 @@ MANUAL = (
         ("Why can't I attack?", "Only the one in front attacks, and only with the lights its attack asks for. Nobody attacks in the first turn of the match, or while asleep.",
          "why cant my creature attack", "the big one cant attack", "it has an attack but i cant use it", "dragon has an attack but i cant use it",
          "the paw is grey", "attack does not work", "not enough lights to attack",
-         "why cant i attack on my first turn", "attack does not work in the first turn"),
+         "why cant i attack on my first turn", "attack does not work in the first turn", "why cant my <small|grown|vast> attack"),
         ("Why did my turn end?", "An attack ends your turn. Do everything else first.",
          "my turn ended after i attacked", "turn just ended after i hit him", "turn is over after attacking", "attack and then play a card",
          "can i do something after attacking",
@@ -161,7 +163,7 @@ MANUAL = (
          "change places",
          "swap the one in front with one from the back", "get the one in front out of there"),
         ("Why can't it step back?", "It is asleep or held, one has stepped back this turn already, or it holds too few lights: a grown one leaves {GROWN_STEP}, a vast one {VAST_STEP}.",
-         "cant swap the one in front", "cannot step back", "cant retreat", "cant change the front"),
+         "cant swap the one in front", "cannot step back", "cant retreat", "cant change the front", "my <small|grown|vast> cant step back", "why cant <small|grown|vast> go back to the bench"),
         ("How many creatures can I have?", "One in front and {BENCH} on the bench.",
          "cant put any more creatures down", "no more room for a creature", "bench is full", "how many creatures fit on the bench",
          "cant lay another creature",
@@ -240,7 +242,7 @@ MANUAL = (
         "Point at a sign on the table, or hold a finger on it, and it says what it means there.",
         "The lights are " + ", ".join(f"{{{{seal {x}}}}}{x}" for x in C.LIGHTS) + ". On a card or a ghost it is what you can feed. {{cup ember}}In a cup, a creature holds it. "
         "{{cup rain empty}}An empty cup in front of a shadow: this one is still missing. {{cup any empty}}Here any light will do.",
-        "At a creature: {{heart {HEALTH}}}its health, {{heart {HEALTH} {LEFT}}}what a blow would leave it, {{heart {LEFT} ×}}it would fall, and its paper tears. {{burst {BLOW}}}The damage it takes. "
+        "At a creature: {{heart {HEALTH}}}its health, {{heart {HEALTH} {LEFT}}}what a blow would leave it, {{heart {LEFT} falls}}it would fall, and its paper tears. {{burst {BLOW}}}The damage it takes. "
         "{{paw {BLOW}}}The damage its attack does now. {{dots {BLOW}}}A dot for each light the attack asks for, gold for those the creature has. {{paw ?}}The attack counts something that is not known yet.",
         "{{hand}}It has a power you can still use this turn. {{zz}}It is asleep. {{web}}It is held. {{fire {BURN}}}It burns: this much at the end of its turn, and one less each turn after that. "
         "{{shield {GUARD}}}Attacks do this much less to it until its next turn. {{arrow {RAGE}}}Its attacks do this much more this turn.",

@@ -105,6 +105,16 @@ it('says on a phone that what is shown is not done yet, until the second tap doe
   await waitFor(() => expect(sent).toEqual(['dive:f0']));
 });
 
+// critic-14e, 2026-12-24: a shape paid for with Sonar wore two equal discs, "1 1".
+it('what was paid for a shape in the dark is no disc: that is what a look at it costs', async () => {
+  const sea = { ...dealt, cards: { ...dealt.cards, x1: { name: '', kind: 'dark', depth: 2, look: 1, paid: [0, 1], seen: false } as unknown as Card }, foe: { ...dealt.foe, boats: [...dealt.foe.boats, 'x1'] } };
+  open(sea, [move('end', null, 'End turn')]);
+  await waitFor(() => expect(document.querySelector('[data-thing=x1] .dp-paid')).not.toBeNull());
+  const shape = document.querySelector<HTMLElement>('[data-thing=x1]')!;
+  expect(shape.querySelectorAll('[data-is=sonar]')).toHaveLength(1);
+  expect(shape.querySelector('.dp-paid')?.getAttribute('aria-label')).toBe('Paid: 1 Sonar');
+});
+
 const boat = (name: string, more: Partial<Card>): Card => ({ ...dealt.cards.f0, flagship: false, name, power: 1, hull: 1, left: 1, depth: 0, seen: true, ...more });
 const shot = { damage: 1, loss: 0, hull_left: { f1: 24 }, guards: {} };
 const among = (more: Partial<DepthsBoard> = {}): DepthsBoard => ({
@@ -310,6 +320,26 @@ it('a shield says what comes of it when that boat steps in, and another shield t
   expect(document.querySelector('.dp-hint')).toBeNull();
 });
 
+// critic-14e, 2026-12-24: their first shot at my Flagship was a question with one good answer, and took two presses.
+it('a boat that is hit in any case and can only fire back does so at one press, and its shield and the dashed hull of theirs say that before', async () => {
+  const guards = { f0: { takes: 3, back: 1, hull_left: { f0: 22, f1: 24 } } }, board = theirs(guards);
+  Object.assign(board.cards, { f1: { ...board.cards.f1, seen: true, known: true, left: 25, hull: 25 } });
+  const asked = [{ ...move('guard', 'f0', 'Your Flagship guards'), targets: ['f1'] as never[] }, move('let', null, 'Let it hit')];
+  const sent = open(board, asked), mine = await flagship();
+  expect(shield('f0')?.dataset.who).toBe('back');
+  expect(document.querySelector('[data-thing=f1] .dp-maybe')?.textContent).toBe('24');
+  expect(document.querySelector<HTMLElement>('[data-thing=f1] .dp-maybe')?.dataset.say).toBe('If yours fires back, this one may be left with 24 hull.');
+  await act(async () => { await new Promise((done) => setTimeout(done, 400)); }); // the question has been seen
+  await act(async () => tap(mine, 100, 300));
+  await waitFor(() => expect(sent).toEqual(['guard:f0']));
+  cleanup();
+  const both = theirs({ ...guards, w1: { takes: 3, back: 2, hull_left: { w1: 1 } } }); // another could step in: which of them is asked as ever
+  const now = open(both, [...asked, { ...move('guard', 'w1', 'Escort Frigate guards'), targets: ['f1'] as never[] }]), again = await flagship();
+  await act(async () => { await new Promise((done) => setTimeout(done, 400)); });
+  await act(async () => tap(again, 100, 300));
+  expect(now).toEqual([]);
+});
+
 it('says how one guards at the first shot, and never again', async () => {
   localStorage.clear();
   const guards = { w1: { takes: 3, back: 2, hull_left: { w1: 1 } } }, asked = [{ ...move('guard', 'w1', 'Escort Frigate guards'), targets: ['f1'] as never[] }, move('let', null, 'Let it hit')];
@@ -354,6 +384,25 @@ it('while I aim only theirs wear a shield; my boats that can guard on their turn
   await act(async () => tap(document.querySelector('[data-thing=f1]')!, 300, height(2)));
   expect(shield('f1')).not.toBeNull();
   expect(document.querySelector('.dp-hint')).toBeNull();
+});
+
+// On 2026-12-24 the whole hull of a boat in the dark took the finger, and a dive let go on its tower was refused as a shot; and after that one let go on its numbers.
+it('a hull that cannot be fired at gives way to a depth the held boat can go to, and to nothing else', async () => {
+  const deep = { ...dealt, cards: { ...dealt.cards, f1: { ...dealt.cards.f1, depth: 3 } } };
+  const sent = open(deep, [dive]);
+  const boat = await flagship(), theirs = document.querySelector<HTMLElement>('[data-thing=f1]')!, y = height(3);
+  expect(theirs.querySelector('.dp-shape')).not.toBeNull();
+  document.elementFromPoint = (x, y) => theirs.querySelector('.dp-shape') ?? (theirs.dataset.gives === undefined ? theirs.querySelector('.dp-tags') : under(x, y)); // depths.css lets the pointer through all of it then
+  point('pointerdown', boat, 100, y - 110);
+  point('pointermove', window, 200, y - 50);
+  point('pointermove', window, 300, y);
+  await act(async () => { point('pointerup', window, 300, y); });
+  await waitFor(() => expect(sent).toEqual(['dive:f0']));
+  cleanup();
+  open(deep, [rise]); // not to where it lies: all of the hull is there to say why it cannot be fired at
+  tap(await flagship(), 100, height(2));
+  expect(document.querySelector('[data-place=depth_1] .dp-step')).not.toBeNull();
+  expect(document.querySelector('[data-thing=f1] .dp-shape')).not.toBeNull();
 });
 
 // On 2026-12-24 a silent shot took three touches: the pull, "Stay dark", and "Tap again".
