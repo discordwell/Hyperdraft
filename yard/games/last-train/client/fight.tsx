@@ -29,6 +29,7 @@ import { TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import type { HandCard } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { useFlying } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow, UNREAD_GLYPH, UNREAD_TIP, chipNumber } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
@@ -64,7 +65,7 @@ import { LAYS_MS, PLATE_FALLS_MS, PLATE_STAYS_MS } from "./blow.ts";
 import { paceOf } from "./going.ts";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
 import { round, withCount } from "./train-said.tsx";
-import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, LineMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, aheadObs, asItFalls, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, fells, givesInAll, goneAt, idleOf, marksWith, meantAt, meantOnPhone, nowHitRect, playsIn, shownAhead, shutBy, sightOn, sightX, workLine, workOf, leverWith, linesWith, StaysMark, MarkOnBar, StartsWith, movesWith, MoveMark, movesSaid, hitU, chipsBy, grownChips, widerBy, COMES_PHONE, WORK_ROW, WORK_WIDE } from "./ahead.tsx";
+import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, LineMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, aheadObs, asItFalls, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, fells, givesInAll, goneAt, idleOf, marksWith, meantAt, meantOnPhone, nowHitRect, playsIn, shownAhead, shutBy, sightOn, sightX, workLine, workOf, leverWith, linesWith, MarkOnBar, StartsWith, movesWith, MoveMark, movesSaid, hitU, chipsBy, grownChips, widerBy, COMES_PHONE, WORK_ROW, WORK_WIDE } from "./ahead.tsx";
 import { aspectOf, hasOwnCar, risesAtWork } from "./art.tsx";
 import { useAtWork } from "./at-work.ts";
 import { Purse } from "./clopper.tsx";
@@ -546,7 +547,7 @@ const liftedBy = (lift: Lift, first: (e: Press<HTMLElement>) => void): { readonl
 /** A card's small face goes up out of the way of its carriage at work in so long, ms at Normal, and comes down again. */
 const CLEARS_MS = 90;
 
-/** A card coupled on its flatcar: its small face over its car, its name and what its car does as its tooltip. `clears`: how far up it goes, px, while its carriage is seen at work. */
+/** A card coupled on its flatcar: its small face over its car, its name and what its car does as its tooltip. It is not seen while its copy flies in from its pile. `clears`: how far up it goes, px, while its carriage is seen at work. */
 function CoupledChip(props: { readonly count: TrainCount | undefined; readonly f: FlatcarCards; readonly card: TrainCard; readonly rect: Rect; readonly clears: number; readonly words: TipWords; readonly torn: boolean; readonly held: HeldBack | null; readonly claimed: boolean; readonly marks: ReactNode; readonly lift: Lift; readonly aloft: boolean; readonly onRest: (on: boolean) => void }) {
   const { f, card } = props;
   const tip = useTip(props.words, { focusable: false });
@@ -554,9 +555,10 @@ function CoupledChip(props: { readonly count: TrainCount | undefined; readonly f
   const store = useStore();
   const ms = CLEARS_MS * paceOf(store.getSnapshot().shell);
   const up = useAtWork(FIG.car(f.flatcar)) ? props.clears : 0;
+  const flying = useFlying(card.uid);
   return (
     <Rests onRest={props.onRest}>
-      <span {...tip} {...lifted.on} data-moves={props.lift === null ? undefined : card.uid} data-clears={up > 0 ? "" : undefined} style={{ ...at(props.rect), ...lifted.style, zIndex: "var(--z-live)", ...(props.aloft ? { opacity: 0.35 } : {}), ...(up > 0 ? { transform: `translateY(${-up}px)` } : {}), ...(ms > 0 ? { transition: `transform ${ms}ms ease-out` } : {}) }}>
+      <span {...tip} {...lifted.on} data-moves={props.lift === null ? undefined : card.uid} data-clears={up > 0 ? "" : undefined} style={{ ...at(props.rect), ...lifted.style, zIndex: "var(--z-live)", ...(flying ? { visibility: "hidden" } : {}), ...(props.aloft ? { opacity: 0.35 } : {}), ...(up > 0 ? { transform: `translateY(${-up}px)` } : {}), ...(ms > 0 ? { transition: `transform ${ms}ms ease-out` } : {}) }}>
         <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.car(f.flatcar)} rect={props.rect} marked={false} torn={props.torn} held={props.held} claimed={props.claimed} number={withCount(props.words, props.count)} />
         {props.marks}
       </span>
@@ -1375,7 +1377,6 @@ export function Fight(props: Props) {
         const skyFrom = working !== null && meets(working.rect, overIt) ? working.rect.y + working.rect.h : l.bar.h;
         const overHead = phone !== null && hung === null && hatAt === null && work?.held === true && raised.y - skyFrom >= WORK_ROW * work.chips.length + 6;
         const halves = phone !== null && hung === null && !overHead && work !== null && work.chips.length > 0 && signsHere.length > 0;
-        const stays = top === null ? undefined : fight?.stays?.find((x) => x.card === top.uid);
         /** By its card, or, of a carriage held to be moved, by the place it will have. */
         const lineOf = (card: number | undefined): readonly LineNow[] => playLines.filter((x) => (moveKey !== null ? x.flatcar === f.flatcar : (x.by ?? x.card) === card));
         const lineMarks = (card: number | undefined): ReactNode => lineOf(card).map((x, i) => <LineMark key={`${x.when}:${x.card}`} line={x} face={faceByUid(x.card)} hired={fight?.train.hired[String(x.card)]?.key ?? null} chip={raised} most={spot.drop.w - 4} under={i + (gone === null ? 0 : 1)} />);
@@ -1384,9 +1385,8 @@ export function Fight(props: Props) {
             {moveKey === null && lineMarks(top?.uid)}
             {gone !== null && <GoneMark gone={gone} now={alight} times={fight?.makes?.alight ?? 2} chip={spot.chip} />}
             {hat}
-            {stays !== undefined && <StaysMark stands={stays.stands} />}
             <CowsMark n={f.coupled?.cows ?? 0} herd={f.coupled?.herd ?? 0} gives={f.coupled?.gives} />
-            {f.coupled !== null && f.marked === null && movesNow(f.coupled.uid) !== null && <MoveMark moves={movesNow(f.coupled.uid)!} under={heldBy(f) !== null || stays !== undefined} />}
+            {f.coupled !== null && f.marked === null && movesNow(f.coupled.uid) !== null && <MoveMark moves={movesNow(f.coupled.uid)!} under={heldBy(f) !== null} />}
           </>
         );
         return (

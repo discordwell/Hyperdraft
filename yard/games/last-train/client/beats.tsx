@@ -817,7 +817,10 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
       const last = !after.some((x) => isTrain(x) && x.ev === "couple");
       // A foe that joins the train comes from no hand: it stands there itself.
       const joins = before.some((x) => isTrain(x) && x.ev === "hire" && x.about?.card === card);
-      return [...(joins ? [] : [{ beat: "card", uid: card, from: inTurn ? ZONE.hand : ZONE.lay(n), to: ZONE.car(n) } as Beat]), { beat: "scenery", cue: "couple", who: FIG.car(n) }, heard("train.couple", { after: COUPLES_MS }), ...(last ? [waits(COUPLED_MS)] : [])];
+      // One that couples by itself (Carry On as a fight starts, Yardmaster) comes out of its pile, as the move before tells.
+      const moved = before.find((x) => x.e === "cardMoved" && (x.card as number) === card);
+      const from = (moved?.e === "cardMoved" ? PILE[moved.from] : undefined) ?? (inTurn ? ZONE.hand : ZONE.lay(n));
+      return [...(joins ? [] : [{ beat: "card", uid: card, from, to: ZONE.car(n) } as Beat]), { beat: "scenery", cue: "couple", who: FIG.car(n) }, heard("train.couple", { after: COUPLES_MS }), ...(last ? [waits(COUPLED_MS)] : [])];
     }
     case "loose":
     case "saved":
@@ -885,11 +888,9 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     // Moved by hand it comes down there as one coupled does, and what it does there comes next.
     case "moved":
       return n === null ? [] : [{ beat: "scenery", cue: "couple", who: FIG.car(n) }, heard("train.couple", { after: COUPLES_MS }), { beat: "hold", ms: 60 }];
-    // A card made better for the fight, on its carriage or off it: the shed's ratchet, quicker. Carry On ties its label on.
+    // A card made better for the fight, on its carriage or off it: the shed's ratchet, quicker.
     case "tuned":
       return [heard("hand.better", { rate: 1.25, gain: -2 }), { beat: "hold", ms: at.level === "off" ? 60 : 190 }];
-    case "carried":
-      return [heard("card.slide", { rate: 0.8 }), heard("hand.latch", { after: 90 }), { beat: "hold", ms: at.level === "off" ? 60 : 190 }];
     // Those left have no hit of their own: seen to stand alone before they go.
     case "flees":
       return [{ beat: "hold", ms: 320 }];

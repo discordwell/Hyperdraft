@@ -29,7 +29,7 @@ import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout
 import { SIGHT } from "../ahead.tsx";
 import { PURSE_SIGN } from "../clopper.tsx";
 import { reachOf } from "../reach.ts";
-import { cardSides } from "../sides.ts";
+import { cardParts } from "../sides.ts";
 import type { TextPx } from "../text.ts";
 import { DRAWN_PX, triedFrom } from "../text.ts";
 import { ART, FIG } from "../shape.tsx";
@@ -987,7 +987,7 @@ export function sheetHolds(words: Pick<Rect, "w" | "h">, name: string, text: str
   for (const px of triedFrom([SHEET_RULES_PX, 12], tx)) {
     const head = sheetTitlePx(px);
     const title = wrap(name, head, words.w, "display");
-    const body = wrap(cardSides(text)?.map((p) => "x".repeat(Math.ceil(p.name.length * CUT_NAME)) + p.mark + p.text).join("") ?? text, px, words.w);
+    const body = wrap(cardParts(text)?.map((p) => "x".repeat(Math.ceil(p.name.length * CUT_NAME)) + (p.glyph === undefined ? "" : "xx ") + p.mark + p.text).join("") ?? text, px, words.w);
     if (title.fits && body.fits && title.lines * lineH(head) + body.lines * lineH(px) <= words.h) return px;
   }
   return null;
