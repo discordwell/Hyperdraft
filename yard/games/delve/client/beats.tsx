@@ -22,7 +22,7 @@ import type { CaseId, EnemyDef, Game, GameEvent, Observation, UnitRef, Zone } fr
 import { gameForRun } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Log, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
-import { HOUSE, KING } from "../content/act3/index.ts";
+import { GOLD, HOUSE, KING } from "../content/act3/index.ts";
 import { STRIDE } from "../../../packages/shell/src/stage/director.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { game } from "../content/index.ts";
@@ -37,7 +37,8 @@ import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM,
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { OF_HOUSE, houseBeats } from "./house-beats.ts";
-import { HOUSE_LIFTS, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES } from "./house-moves.ts";
+import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "./gold-moves.ts";
+import { HOUSE_COMES, HOUSE_LIFTS, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES } from "./house-moves.ts";
 import { type Within, giftBeats, partBeats } from "./keeps.tsx";
 import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
 import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
@@ -51,7 +52,7 @@ import { COSTS, choseAt, dugBeats, dugBy } from "./place-times.ts";
 import { raiseBeats } from "./raise.tsx";
 import { handedBeats } from "./stall-times.ts";
 import { oreBeats } from "./ore-flies.tsx";
-import { HOUSED, VILLAIN, courseOf, reachHeld } from "./table.tsx";
+import { GILDED, HOUSED, VILLAIN, courseOf, isKing, reachHeld } from "./table.tsx";
 import { gainBeats, leftBeats } from "./taken.tsx";
 import { walkBeats } from "./walk.tsx";
 import { goldLands } from "./won.tsx";
@@ -440,7 +441,7 @@ function cracksOpen(act: Block<DelveEvent>, bite: ReadonlyMap<number, number>, a
   });
 }
 /** The parts The King's bar is in, whichever way he comes. */
-const PARTS: Readonly<Record<string, number>> = { [VILLAIN]: KING.parts, [HOUSED]: HOUSE.parts };
+const PARTS: Readonly<Record<string, number>> = { [VILLAIN]: KING.parts, [HOUSED]: HOUSE.parts, [GILDED]: GOLD.parts };
 /** How many notches of The King's bar an event takes him past, `loses` of his health in all; 0 for any other foe. */
 function notchesPast(e: Of<"hp">, loses: number, at: At): number {
   const he = e.unit.unit === "enemy" ? asShown(e.unit.uid as unknown as number, at) : undefined;
@@ -488,6 +489,8 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   [MASON]: { "First Step": MASON_STEPS, Break: MASON_BREAKS, Spear: MASON_SPEARS, "Call the Watch": MASON_CALLS, "Stand and Jab": MASON_STANDS },
   [VILLAIN]: { "Call the Rows": KING_CALLS, "Stand in the Dark": KING_DARKENS, Blow: KING_STRIKES, "The Great Blow": KING_CRASHES },
   [HOUSED]: { "Come Nearer": HOUSE_NEARS, "Get Up": HOUSE_RISES },
+  // His fist and how he puts the gold on are his as he strikes and as he strikes nobody (skin/foes.ts).
+  [GILDED]: { "The Great Blow": KING_CRASHES },
 };
 /** The moves of the King's house that strike nobody, and how long each takes; its steps are told by its own signs (house-beats.ts). */
 const STRIKES_NOBODY: ReadonlyMap<string, number> = new Map([[HOUSE_NEARS, HOUSE_MS.nears], [HOUSE_RISES, HOUSE_MS.rises]]);
@@ -496,7 +499,7 @@ const FROM_HOME: ReadonlyMap<string, number> = new Map([[KING_DARKENS, HOLD.boss
 /** What an act did for him who made it, and whether it drove him out of a stand he had taken. */
 type Did = { readonly guard: number; readonly rise: number; readonly hits: number; readonly called: boolean; readonly loosened: boolean; readonly stood: boolean; readonly lay: boolean };
 /** Each boss's move by what it did, where the page did not know its name: only a stand gives Guard, and of the rest only a call raises The King or strikes nobody, whose blow out of the dark is the Blow. */
-const BY_DEED: Readonly<Record<string, (d: Did) => string>> = {
+const BY_DEED: Readonly<Record<string, ((d: Did) => string) | undefined>> = {
   [TOR]: (d) => (d.guard > 0 ? TOR_GATHERS : d.hits > 1 ? TOR_HAILS : TOR_SLAMS),
   [MASON]: (d) => (d.guard > 16 ? MASON_STANDS : d.guard > 0 ? MASON_STEPS : d.called ? MASON_CALLS : d.loosened ? MASON_BREAKS : MASON_SPEARS),
   [VILLAIN]: (d) => (d.guard > 0 ? KING_DARKENS : d.rise > 0 || d.hits === 0 ? KING_CALLS : d.stood ? KING_STRIKES : KING_CRASHES),
@@ -532,7 +535,7 @@ function bossMove(d: EnemyDef | undefined, evs: readonly DelveEvent[], uid: numb
   const named = moveKept(d, uid, at);
   if (named !== undefined) return named;
   const his = (u: UnitRef): boolean => u.unit === "enemy" && (u.uid as unknown as number) === uid, sum = (ns: readonly number[]) => ns.reduce((n, x) => n + Math.max(0, x), 0);
-  return BY_DEED[d.id]!({
+  return BY_DEED[d.id]?.({
     guard: sum(evs.flatMap((e) => (e.e === "block" && his(e.unit) ? [e.delta] : []))), rise: sum(evs.flatMap((e) => (e.e === "status" && e.status === RISE && his(e.unit) ? [e.delta] : []))),
     hits: overCourse(evs), called: evs.some((e) => e.e === "arrived"), loosened: evs.some((e) => e.e === "mech" && signIn(e)?.kind === "loosens"), stood: (asShown(uid, at)?.block ?? 0) > 0,
     lay: courseOf(at.before ?? null)?.foes.find((f) => f.uid === uid)?.down === true,
@@ -788,6 +791,13 @@ function brokeOut(list: Log<DelveEvent>, i: number, foe: number, last = false): 
   return then === undefined || his(then) === null;
 }
 
+/** The King's gold (gold-moves.ts): what a hit too small knocks off him, a card's (`card`) or not, and what is hung on him again. */
+function goldBeats(sign: FoeSign, card: boolean, off: boolean): readonly Beat[] {
+  const who = foeFigure(sign.foe), own = (move: string, ms: number): Beat => ({ beat: "own", move, who, ...(sign.n === undefined ? {} : { n: sign.n }), ms: off ? 0 : ms });
+  if (sign.kind === "chips") return [...(card ? [{ beat: "own", move: STOPPED, who, ms: off ? 0 : HOLD.stopped } as const] : []), own(GOLD_CHIPS, 0), { beat: "sound", sound: "hit.guarded" }];
+  return [sign.kind === "gilds" ? own(GOLD_GILDS, GOLD_MS.hangs / 2) : own(GOLD_PATCHED, GOLD_MS.hangs)];
+}
+
 /** A foe's own rule at work (mechanics/types.ts `FoeSign`): a blow is struck as any foe's, its hits those that follow it. */
 function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   const sign = signIn(e);
@@ -817,6 +827,7 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   }
   if (sign.kind === "sets") return off || !("block" in sign.on) ? [] : [{ beat: "own", move: KING_SETS, who: foeFigure(sign.foe), n: sign.on.block, ms: 0 }];
   if (sign.kind === "cracks") return [{ beat: "own", move: GOES_UNDER, who: foeFigure(sign.foe), ms: off ? 0 : HOLD.under }];
+  if (sign.kind === "chips" || sign.kind === "gilds" || sign.kind === "patched") return goldBeats(sign, stoppedBy(e) !== null, off);
   if (stoppedBy(e) !== null) {
     const next = list[i + 1], then = next === undefined || isBlock(next) || next.e !== "mech" ? null : signIn(next);
     return takesNothing(sign.foe, at, sign.kind === "ring" ? "ring" : then?.kind === "splits" && then.foe === sign.foe ? "stone" : undefined);
@@ -989,8 +1000,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "arrived":
       // One a Mender got up stands up where it lay (skin/stage.ts); one called in walks in, though it too has its place in the line.
       if ((at.view.falls?.[e.enemy as unknown as number] ?? 0) > 0 || (at.before?.foes ?? []).some((f) => f.uid === (e.enemy as unknown as number))) return [{ beat: "own", move: GETS_UP, who: foeFigure(e.enemy), ms: HOLD.up }, { beat: "sound", sound: "foe.arrive" }];
-      // The King comes out of his gate, and the first stamps of the fight wait for him. A press goes on to where he stands.
-      if ((e.def as string) === VILLAIN && !("level" in at && at.level === "off")) return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right", by: { pose: KING_COMES, ms: COMES.ms } }, { beat: "own", move: KING_COMES, who: foeFigure(e.enemy), ms: 0 }, { beat: "hold", ms: COMES.ms, press: "ends" }];
+      // The King comes out of his gate, or in his house from beyond the stage, and the first stamps of the fight wait for him. A press goes on to where he stands.
+      if (isKing(e.def) && !("level" in at && at.level === "off")) return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right", by: { pose: KING_COMES, ms: COMES.ms } }, { beat: "own", move: (e.def as string) === HOUSED ? HOUSE_COMES : KING_COMES, who: foeFigure(e.enemy), ms: 0 }, { beat: "hold", ms: COMES.ms, press: "ends" }];
       // Who a Work's noise woke comes up out of his hollow; who waited walks in, as a turn starts.
       if (wokenHere(cue)) return wokenBeats(foeFigure(e.enemy));
       if (HEAVES_UP.has(e.def) && !("level" in at && at.level === "off")) return [{ beat: "own", move: TOR_RISES, who: foeFigure(e.enemy), ms: HOLD.rises }];

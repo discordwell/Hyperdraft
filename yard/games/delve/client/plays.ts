@@ -86,7 +86,7 @@ export function widthOf(card: string): number {
  */
 export function stoppedBy(e: DelveEvent): number | null {
   const sign = e.e === "mech" ? signIn(e) : null;
-  return sign !== null && (sign.kind === "stops" || sign.kind === "sticks" || sign.kind === "ring") ? sign.foe : null;
+  return sign !== null && (sign.kind === "stops" || sign.kind === "sticks" || sign.kind === "ring" || (sign.kind === "chips" && "card" in sign.on)) ? sign.foe : null;
 }
 
 /** Whom a blow of hers lands on, one that is stopped too; null for any other event. */

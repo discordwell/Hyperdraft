@@ -24,6 +24,7 @@ import { ARM, ARM_BACK, ARM_OUT, BOARD_FALLS, LOOKS_OUT, arm, hole, holeAt, type
 import { King } from "./king.ts";
 import { KingGold } from "./king-gold.ts";
 import { KingHouse } from "./king-house.ts";
+import { HOUSE_COMES } from "../house-moves.ts";
 import { Mason } from "./mason.ts";
 import { poseAt } from "./motions.ts";
 import { bossComes, endMusic } from "./quiet.ts";
@@ -354,7 +355,7 @@ export class FightStage {
       if (act !== null) this.falls(act.who, act.move, t, act.n === undefined ? t+dur : t+dur+RETURN_MS+act.n, act.n === undefined, act.onto ?? null);
       const his = b.beat === "own" ? director.rigs.get(b.who) : undefined;
       if (b.beat === "own" && his !== undefined && this.boss.is(b.who)) this.boss.does({ move: b.move, lands: landsOf(b.who), t, dur, from: his.slot.final()-his.height*.42, to: hero?.slot.final() ?? 0, spots: spotsOf(this.scene), n: b.n });
-      if (b.beat === "own" && b.move === KING_COMES) this.entrance = { who: b.who, t, ms: dur };
+      if (b.beat === "own" && (b.move === KING_COMES || b.move === HOUSE_COMES)) this.entrance = { who: b.who, t, ms: dur };
       if (b.beat === "own" && b.move === BOSS_FALLS && his !== undefined) {
         this.boss.goesDown({ who: b.who, art: his.art, x: his.slot.final(), y: his.feetY, height: his.height, her: hero?.slot.final() ?? 0 }, t);
         endMusic();

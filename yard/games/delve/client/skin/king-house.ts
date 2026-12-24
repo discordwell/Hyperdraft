@@ -20,6 +20,9 @@ import { PIECES, PIECE_SIZE, RUIN, STANDS, TALL, WIDE, houseOn, housePiece, legO
 type Foot = "a" | "b";
 /** Where a foot stands: on the ground of its place (or `off` of the way from there to where nothing of the house is on the stage), or on a block of hers, `high` cells over that. */
 type Sole = { readonly x: number; readonly y: number; readonly p: number; readonly off?: number } | { readonly block: number; readonly high: number };
+/** It comes in by so many strides, one foot and then the other: from and to when each is on its way, as a share of all. */
+const MANY = 8;
+export const COMES_BY = Array.from({ length: MANY }, (_, i) => [i/(MANY+.6), (i+1.6)/(MANY+.6)] as const);
 /** A foot on its way to where it stands next. `lift`: how high it goes; `stamps`: with all the weight on it. */
 type Stride = { readonly foot: Foot; readonly t0: number; readonly t1: number; readonly to: Sole; readonly lift: number; readonly stamps: boolean };
 
@@ -56,7 +59,7 @@ const RISES: Motion<Walk> = { keys: [
   [.66, { tip: 9, floor: 23, x: 3, ax: -14, ay: 7, ap: 14, out: .1, nod: 8 }], [.78, { ay: 0, ap: 0, ax: -10, tip: -4, floor: 18, x: -1, out: 0 }, fall], [.88, { tip: 2.4, floor: 22, x: .6, bx: 45, nod: 0 }], [1, STANDS],
 ] };
 /** When a foot or the house itself comes down in them, as a share of each. */
-const DOWN = { trips: [[.43, "b"], [.88, "all"]], rises: [[.3, "b"], [.78, "a"]] } as const satisfies Readonly<Record<string, readonly (readonly [number, Foot | "all"])[]>>;
+export const DOWN = { trips: [[.43, "b"], [.88, "all"]], rises: [[.3, "b"], [.78, "a"]] } as const satisfies Readonly<Record<string, readonly (readonly [number, Foot | "all"])[]>>;
 type Act = { readonly is: "trips" | "rises"; readonly t0: number; readonly motion: Motion<Walk> };
 
 const between = (a: Walk, b: Walk, u: number): Walk => Object.fromEntries((Object.keys(a) as (keyof Walk)[]).map(c => [c, a[c]+(b[c]-a[c])*u])) as Walk;
@@ -186,8 +189,7 @@ export class KingHouse extends Boss {
     this.entry = { t0: t, ms };
     this.from = { a: { ...HOME.a, off: 1 }, b: { ...HOME.b, off: 1 } };
     // One foot and then the other, and each lands before the other is far on its way.
-    const many = 8, last = many+.6;
-    this.goes(Array.from({ length: many }, (_, i) => { const foot = i%2 === 0 ? "a" : "b"; return [foot, i/last, (i+1.6)/last, { ...HOME[foot], off: Math.max(0, 1-(i+2)/many) }, 13] as const; }), t, ms);
+    this.goes(COMES_BY.map(([from, to], i) => { const foot = i%2 === 0 ? "a" : "b"; return [foot, from, to, { ...HOME[foot], off: Math.max(0, 1-(i+2)/MANY) }, 13] as const; }), t, ms);
   }
   override isComing(who: string, now: number): boolean { return this.entry !== null && who === this.who && now < this.entry.t0+this.entry.ms; }
   override goesDown(body: Body, t: number) {

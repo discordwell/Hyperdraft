@@ -7,7 +7,7 @@ import type { About, CourseEvent, CourseState, Dealt, FoeHit, WorkPort } from ".
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
 import { cameLate } from "./foes/arrive.ts";
-import { foesInWork, getsIn, saysSnap } from "./foes/index.ts";
+import { foesInWork, getsIn, meets, saysSnap } from "./foes/index.ts";
 import { atPoint } from "./keepsakes.ts";
 import { namesIn, namesNow } from "./names.ts";
 import { poolPort } from "./ops/index.ts";
@@ -168,7 +168,7 @@ export function coursePort(es: EncSim): WorkPort {
     ...(watch === null ? {} : { lifts: watch.lifts }),
     stopped: (card, foe, n) => {
       const e = watch === null ? null : enemyByUid(es, foe as EnemyUid);
-      if (e !== null) watch!.stopped(card, foe, onFoe(atPoint("hit", { es, c: courseState(es), n }), e));
+      if (e !== null) watch!.stopped(card, foe, meets(es, courseState(es), e, n));
     },
     stone: (foe) => hesitate(es, foe as EnemyUid),
     built: (card) => leaveHand(es, card),

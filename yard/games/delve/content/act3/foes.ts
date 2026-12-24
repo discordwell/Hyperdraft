@@ -46,7 +46,7 @@ import { slotOn } from "../turn-one.ts";
 // ---- the parts of a move -------------------------------------------------------------------------------------------
 
 /** The Old Country's foes, by key: `delve_<key>` is each one's content id. */
-export type Act3Key = "household" | "tender" | "tender2" | "hungry" | "hound" | "hornblower" | "thief" | "bearer" | "hallminer" | "toll" | "delver2" | "stowe" | "kinghouse";
+export type Act3Key = "household" | "tender" | "tender2" | "hungry" | "hound" | "hornblower" | "thief" | "bearer" | "hallminer" | "toll" | "delver2" | "stowe" | "kinghouse" | "kinggold";
 /** A foe an act-three fight holds: one of the act's, or the Mason's hod-carrier, whom act two states (content/act2/foes.ts). */
 export type InActThree = Act3Key | "hod";
 
@@ -141,6 +141,11 @@ export const KING = {
 export const HOUSE: { readonly [k in "hp" | "step" | "heavier" | "piece" | "patch"]: readonly [number, number] } & { readonly parts: number } = { hp: [1000, 3200], step: [12, 18], heavier: [5, 8], piece: [20, 30], patch: [30, 40], parts: 4 };
 /** The moves of the house its rule names. */
 export const HOUSE_MOVES = { nears: "Come Nearer", step: "Step", rises: "Get Up" } as const;
+/**
+ * The King in gold (mechanics/course/foes/kinggold.ts): his number as he comes in, what he hangs on after each of his
+ * moves, and what his menders hang on him at each notch of his health bar, which is cut in `parts`. Regular and Hard.
+ */
+export const GOLD: { readonly [k in "hp" | "starts" | "each" | "patch"]: readonly [number, number] } & { readonly parts: number } = { hp: [700, 2000], starts: [16, 20], each: [4, 6], patch: [10, 10], parts: 4 };
 
 const CALL_THE_ROWS = "Call the Rows";
 /** His one move of two unlike hits: the first of them reaches past her walls. */
@@ -252,6 +257,13 @@ const FOES = {
     moves: [move(HOUSE_MOVES.step, "club", hit(HOUSE.step, 2))],
     asides: [move(HOUSE_MOVES.rises, null, { k: "mends", n: HOUSE.patch })],
   },
+  // The King in gold (2026-12-24). Every blow of his is as hard as the number on his breastplate, whatever is written here:
+  // no blow on turn one, and the shield she carries takes the first one.
+  kinggold: {
+    name: "The King", hp: GOLD.hp, role: "boss",
+    opener: [move("Put On the Gold", null), move("First Blow", "fist", unless("warmth", hit(GOLD.starts)))],
+    moves: [move("Two Blows", "fist", hit(GOLD.starts, 2)), move(GREAT_BLOW, "reach", reach(GOLD.starts)), move("Blow", "fist", hit(GOLD.starts))],
+  },
 } as const satisfies Record<Act3Key, Foe>;
 export const ACT3_FOE_KEYS = Object.keys(FOES) as Act3Key[];
 
@@ -350,4 +362,5 @@ export const ACT3_CAST: readonly { readonly id: string; readonly name: string; r
   { id: "delve_delver2", name: "Great Digger", looks: "The Great Digger of the meadow, bigger, with the King's cloth on a pole at his back.", isNew: true },
   { id: "delve_stowe", name: "The King", looks: "The King under the stone sky: tall, crowned, slow, and much bigger than his folk.", isNew: false },
   { id: "delve_kinghouse", name: "The King", looks: "Three stolen houses hung together on two long legs, a rose on the wall of one, and the King at its round window.", isNew: true },
+  { id: "delve_kinggold", name: "The King", looks: "The King in gold from head to foot, plate over plate, with a small old man inside it.", isNew: true },
 ];

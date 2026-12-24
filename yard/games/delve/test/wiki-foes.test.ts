@@ -6,7 +6,7 @@ import type { RngKey } from "../../../packages/core/src/index.ts";
 import { enemyMaxHp, newRun, rewardCards, rollCardOffer, seed } from "../../../packages/core/src/index.ts";
 import { corePlan } from "../../../packages/wiki/src/plan/core.ts";
 import { foesSaid } from "../../../packages/wiki/src/plan/words.ts";
-import { act3FoeId } from "../content/act3/foes.ts";
+import { KINGS, act3FoeId } from "../content/act3/foes.ts";
 import { game } from "../content/index.ts";
 import { KIT, KIT_DOES, KIT_FLAGS, pieceOf } from "../content/kit.ts";
 import { caseData } from "../mechanics/course/data.ts";
@@ -108,7 +108,18 @@ describe("The King's page", () => {
     // His rule says it in the fight, so the page would have it a second time.
     expect(wikiData.own!.enemyParts!(act3FoeId("stowe")).flatMap((p) => p.lines).filter((line) => /bucket/.test(line))).toHaveLength(1);
   });
-  it("is the only one told so", () => {
-    for (const e of ENEMIES) if (e.id !== act3FoeId("stowe")) expect(turnsOf(e.id)).toEqual([]);
+  it("says of him in gold how often each blow falls, and no number but the one he wears", () => {
+    const [gold] = turnsOf(act3FoeId("kinggold"));
+    expect(gold!.lines).toEqual([
+      "Turn 1, Put On the Gold: does nothing.",
+      "Turn 2, First Blow: a blow as hard as his number, unless you have the shield that takes the King's first blow.",
+      "From turn 3 on, these 3 in order, round and round:",
+      "Two Blows: two blows, each as hard as his number.",
+      "The Great Blow: a blow as hard as his number (reaches past your walls).",
+      "Blow: a blow as hard as his number.",
+    ]);
+  });
+  it("is told so of nobody else", () => {
+    for (const e of ENEMIES) if (!KINGS.includes(e.id)) expect(turnsOf(e.id)).toEqual([]);
   });
 });

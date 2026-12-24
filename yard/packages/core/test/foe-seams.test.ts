@@ -57,6 +57,17 @@ describe("a module's say about a foe", () => {
     }
   });
 
+  it("says what a foe's Bleeding takes, asked once for all its stacks", () => {
+    const game = withRisk({ foes: { bleeds: (_es, _s, _foe, n) => (n < 5 ? 0 : n) } });
+    for (const [stacks, takes] of [[4, 0], [5, 5]] as const) {
+      const s = opened(game);
+      if (s.screen.screen !== "encounter") throw new Error("no fight");
+      s.screen.enc.enemies[0]!.statuses.bleeding = stacks;
+      const r = step(game, s, legalAction(game, s, "endTurn:")!.action);
+      expect(r.ok && hp(game, s)[0]! - hp(game, r.state)[0]!).toBe(takes);
+    }
+  });
+
   it("tells afterFoeHit what the hit took, and cardDone the foe the card went to", () => {
     const seen: unknown[] = [];
     const game = withRisk({ afterFoeHit: (_es, _s, hit) => void seen.push(hit.lost), hooks: { cardDone: (_es, _s, _card, target) => void seen.push(target) } });

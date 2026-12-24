@@ -118,6 +118,11 @@ export type FoeRules<S = Json> = {
    * nothing. `source`: what of yours it comes from, or null for a number shown of a hit that comes on a later turn.
    */
   readonly takes?: (es: EncSim, s: S, foe: EnemyUid, amount: number, source: EffectSource | null) => number;
+  /**
+   * What its statuses that do damage over time take from it now, all the stacks of one at once (engine/statuses.ts
+   * `bleed`): 0, and it loses nothing. Absent: the stacks. It may change what the module keeps of the foe.
+   */
+  readonly bleeds?: (es: EncSim, s: S, foe: EnemyUid, n: number) => number;
   /** One of your hits has met it, its Block or its health; `source` says what of yours did it (engine/second.ts `yourDoing`). */
   readonly struck?: (es: EncSim, s: S, foe: EnemyUid, source: EffectSource) => void;
   /** What stands on it now by this rule, shown beside its kind's own traits (content TraitDef). */
@@ -1968,6 +1973,13 @@ export function mechFoeReach(es: EncSim, foe: EnemyUid): boolean {
 export function mechFoeTakes(es: EncSim, foe: EnemyUid, amount: number, source: EffectSource | null): number {
   let n = amount;
   foeRule(es, "takes", (rule, s) => void (n = Math.max(0, rule(es, s, foe, n, source))));
+  return n;
+}
+
+/** What damage over time takes from this foe now (`FoeRules.bleeds`), never below 0. */
+export function mechFoeBleeds(es: EncSim, foe: EnemyUid, stacks: number): number {
+  let n = stacks;
+  foeRule(es, "bleeds", (rule, s) => void (n = Math.max(0, rule(es, s, foe, n))));
   return n;
 }
 

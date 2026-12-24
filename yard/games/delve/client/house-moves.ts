@@ -1,6 +1,8 @@
 // What the King's walking house does, by the names its beats give it, and how long each of them needs (ms at the replay's own
 // pace). The stage moves it by these (skin/king-house.ts), and the replay waits by them (beats.tsx).
 
+/** It comes in from beyond the stage, one long stride after another, as long as he comes in any way (foe-looks.ts `COMES`). */
+export const HOUSE_COMES = "house-comes";
 /** It comes nearer: its first turn, with no foot over her course yet. */
 export const HOUSE_NEARS = "house-nears";
 /** As its turn ends its near foot goes up, and stays up through hers. */

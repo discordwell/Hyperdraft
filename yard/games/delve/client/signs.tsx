@@ -219,6 +219,10 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   crumbles: { as: "tag", glyph: "ore", title: "Its ore is lost", rank: 43 },
   // On the King, a number for each Miner this Work fells.
   topples: { as: "tag", glyph: "topples", title: "Falls onto him", rank: 43, good: true, blow: true },
+  // The King in gold (2026-12-24): how many pieces the card knocks off him. The number he has then is on his breastplate (gilded.tsx), and what is hung on him is seen there.
+  chips: { as: "tag", glyph: "gold-off", title: "Knocks gold off", rank: 70, good: true, blow: true },
+  patched: { as: "ground", glyph: "gold-on", title: "Gold hung on him", rank: 12 },
+  gilds: { as: "ground", glyph: "gold-on", title: "Hangs gold on", rank: 11 },
 };
 
 /** A card that breaks a stone and does nothing else. */
@@ -242,11 +246,12 @@ export type SignsOn = {
   readonly range: readonly Sign[];
 };
 
-/** A foe's calls as one sign with how many come, so that a horn's number is always a count (as asked, 2026-12-23). */
+/** What is said once with how many there are of it: a foe's calls, so that a horn's number is always a count (as asked, 2026-12-23), and the pieces one card knocks off the King in gold. */
+const COUNTED: ReadonlySet<SignKind> = new Set<SignKind>(["calls", "chips"]);
 const counted = (signs: readonly Sign[]): readonly Sign[] =>
   signs.flatMap((s, i) => {
-    if (s.kind !== "calls") return [s];
-    const same = signs.flatMap((x, k) => (x.kind === "calls" && x.foe === s.foe && "foe" in x.on && "foe" in s.on && x.on.foe === s.on.foe ? [k] : []));
+    if (!COUNTED.has(s.kind)) return [s];
+    const same = signs.flatMap((x, k) => (x.kind === s.kind && x.foe === s.foe && sameThing(x.on, s.on) ? [k] : []));
     return same[0] === i ? [{ ...s, n: same.length }] : [];
   });
 
@@ -311,6 +316,11 @@ const AWAY_WORDS: { readonly [K in SignKind]?: (foe: string) => string } = {
   eats: (foe) => `${foe} eats the light that comes back.`,
   gives: (foe) => `Each light ${foe} has is yours again, lit.`,
 };
+/** Of what is said once with how many there are of it (`counted`), where the log has a line for each. */
+const COUNT_WORDS: { readonly [K in SignKind]?: (foe: string, n: number) => string | undefined } = {
+  calls: (foe, n) => (n > 1 ? `${foe} calls ${n} more in.` : undefined),
+  chips: (foe, n) => (n > 1 ? `Knocks ${n} pieces of gold off ${foe}.` : `Knocks a piece of gold off ${foe}.`),
+};
 const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
 /** What she can do about it, after the log's line. */
 const ANSWER: { readonly [K in SignKind]?: string } = { bursts: " It does so after your Work, so a card you lay here activates first.", erupts: " It does so in your Work, right after this block activates, and only the Guard you have by then meets it.", stomps: " Only what stands here and your Guard meet it. If a wall here holds it, the house falls over.", heaves: ` What stands here holds off ${KING.held}, a wall as much as it has health if that is more.` };
@@ -320,7 +330,7 @@ export const signsListed = (signs: readonly Sign[] = [], names: Names): readonly
   signs.map((s) => ({
     glyph: lookOf(s).glyph,
     title: lookOf(s).title,
-    line: (s.away === true ? AWAY_WORDS[s.kind]?.(names.foe(s.foe)) : s.kind === "calls" && (s.n ?? 1) > 1 ? `${names.foe(s.foe)} calls ${s.n} more in.` : undefined) ?? (isNow(s.kind) ? NOW_WORDS[s.kind](names.foe(s.foe)) : signText({ ...s, kind: s.kind }, names.foe(s.foe), names.thing, names.foe)) + (ANSWER[s.kind] ?? ""),
+    line: (s.away === true ? AWAY_WORDS[s.kind]?.(names.foe(s.foe)) : COUNT_WORDS[s.kind]?.(names.foe(s.foe), s.n ?? 1)) ?? (isNow(s.kind) ? NOW_WORDS[s.kind](names.foe(s.foe)) : signText({ ...s, kind: s.kind }, names.foe(s.foe), names.thing, names.foe)) + (ANSWER[s.kind] ?? ""),
     ...(s.n === undefined || zeroed(s) ? {} : { n: s.n }),
   }));
 
@@ -339,7 +349,7 @@ export function tagWidth(sign: Sign, phone: boolean, k: number): number {
 /** A card that does nothing, by a foe or a stone: its mark is a 0. */
 const zeroed = (s: Sign): boolean => s.kind === "stops" || s.kind === "breaks";
 /** The number a mark shows: the sign's own, what a blow loses by it, or that 0. */
-const numberOf = (s: Sign): number | string | null => (zeroed(s) ? 0 : s.n === undefined ? null : s.kind === "ring" || s.kind === "crumbles" ? `−${s.n}` : s.kind === "opens" ? `+${s.n}` : s.n);
+const numberOf = (s: Sign): number | string | null => (zeroed(s) ? 0 : s.n === undefined ? null : s.kind === "ring" || s.kind === "crumbles" || s.kind === "chips" ? `−${s.n}` : s.kind === "opens" ? `+${s.n}` : s.n);
 /** What a thing's mark shows where several blows of its kind land on it, two Hounds' bites on one wide card or two Eels' shock along one stretch: "2×16", as a foe's head writes it, or "16 + 18". */
 export function blowsOf(sign: Sign, on: readonly Sign[]): string | undefined {
   const ns = lookOf(sign).blow === true ? on.flatMap((s) => (s.kind === sign.kind && s.n !== undefined ? [s.n] : [])) : [];
