@@ -23,7 +23,7 @@ import { drags, putDown } from "../ui/drag.ts";
 import type { PressAt } from "../ui/again.ts";
 import { swallowReleaseClick, useOpenedByPress } from "../ui/click.ts";
 import { isKept } from "../ui/kept-press.ts";
-import { Settling, clickSettled, pressSettled, watchKeys, watchSettling, wouldTake } from "../ui/settle.ts";
+import { Settling, clickSettled, keySettled, pressSettled, watchKeys, watchSettling, wouldTake } from "../ui/settle.ts";
 import { useFinished } from "./finished.ts";
 import { kindOfPointer } from "./input.ts";
 import { CornerLayer, UndoAlone } from "../ui/Corner.tsx";
@@ -908,8 +908,9 @@ export function App() {
         replayPress.current = null;
       }}
       onClickCapture={(e) => {
-        // A key's click (detail 0) comes from the control the focus is on, so nothing has come up under it.
-        const early = settling !== null && e.detail !== 0 && !clickSettled(settling, e.target, e.timeStamp);
+        // A click with no detail is a key's, or the page's own (`click()`), of a press that was asked as it was made.
+        const goes = e.detail !== 0 ? clickSettled : e.nativeEvent.isTrusted ? keySettled : null;
+        const early = settling !== null && goes !== null && !goes(settling, e.target, e.timeStamp);
         // One kept for this page while it came is a press of its own (ui/kept-press.ts).
         if ((!swallowClick.current || isKept(e.nativeEvent)) && !early && !store.waits) return;
         swallowClick.current = false;
