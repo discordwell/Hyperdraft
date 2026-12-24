@@ -56,8 +56,11 @@ export function stepsUnder(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>)
   });
   type One = (typeof all)[number];
   const over = (a: One, c: One, down = 0): boolean => a !== c && Math.abs(a.x - c.x) < a.half + c.half && Math.abs(a.y + down - c.y) < high;
-  const by = high + 1;
-  return new Map(all.flatMap((a) => (all.some((c) => c.x > a.x && over(a, c)) && !all.some((c) => over(a, c, by)) ? [[a.f.id, by]] : [])));
+  return new Map(all.flatMap((a) => {
+    const beside = all.filter((c) => c.x > a.x && over(a, c));
+    const by = Math.max(...beside.map((c) => c.y - a.y)) + high + 1;
+    return beside.length > 0 && !all.some((c) => over(a, c, by)) ? [[a.f.id, by]] : [];
+  }));
 }
 
 /** A creature's numbers as wide as they are written. */
