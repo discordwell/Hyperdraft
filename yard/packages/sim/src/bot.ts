@@ -419,6 +419,8 @@ export type EncounterSetup = {
   readonly byFists?: number;
   /** The act it is played in, whose Hard applies (from Act 2 a case's largest step asks one more). Absent: Act 1. */
   readonly act?: RunState["act"];
+  /** The day of the act it is played on, which adds to the health of who is there where the case says so (`CaseDef.grows`). Absent: the run's first. */
+  readonly day?: number;
 };
 
 /** A random encounter over everything the content holds: any case, a random deck of any cards, relics and flags. */
@@ -464,11 +466,12 @@ export function encounterState(game: Game, setup: EncounterSetup, runSeed: numbe
     flags: setup.flags,
   });
   if (setup.act !== undefined) run.act = setup.act;
+  if (setup.day !== undefined) run.day = setup.day;
   if (setup.favors !== undefined) run.favors = setup.favors;
   if (setup.byFists !== undefined) run.byFists = setup.byFists;
   if (setup.kit !== undefined) run.kit = setup.kit.map((f) => ({ ...f, from: "carried" as const, elite: false }));
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
-  const street = caseDef(game.content, setup.caseId).street ? { act: run.act, day: 2 } : null;
+  const street = caseDef(game.content, setup.caseId).street ? { act: run.act, day: setup.day ?? 2 } : null;
   const sim = { game, state, log };
   startEncounter(sim, { caseId: setup.caseId, soured: setup.soured, street });
   // As `step` does: an encounter can end as it starts (Press Card filling a one-step case).

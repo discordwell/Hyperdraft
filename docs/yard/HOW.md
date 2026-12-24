@@ -17,7 +17,7 @@ line for the lead to read.
 | **2. The world.** If he has not named it: three to six, a line each, as a person would say them. Toys wear grey | Lines to answer | 3 min for six |
 | **3. Toys.** Three or four designers, one idea each, one fight as one page: pieces that drag, foes that answer, the result shown before he commits. A rule nobody knows from elsewhere is taught first, in six small steps, as the battleship's is. No simulation first ([`yard/tools/lead/toy.md`](../../yard/tools/lead/toy.md)) | A link each, as soon as it plays. Done when a stranger has told its rules back | first 82 min, three by 2 h 23 |
 | **4. One becomes the heart.** Asked first: what is always or never done, what do all wins share, where is it safe to wait? | One message, with what is still wrong. He picks; if he is away, the lead does | 2 h 20 |
-| **Then the world gets a toy.** Before a name, a line or any other picture: one paragraph, from his own sentences, of what one would see in the middle of a good fight, the thing the game is about large in it. `pnpm yard picture --game X` asks him one thing at a time. First the hand: that scene in six manners, one his if he named one. Then, in the hand he takes, the thing itself in six designs that differ in shape, in what they do and from where one looks. The design he takes gives the fight, the map, one card and the people. Meanwhile the rules are built in grey | Two numbered pages, one after the other, yes or no. If he will answer only once, one (`--once`). If he is away the lead picks, and the page stays open for him | 15 min a page |
+| **Then what lies underneath** (section 5), five to ten minutes, **and the world gets a toy.** Before a name, a line or any other picture: one paragraph, from his own sentences, of what one would see in the middle of a good fight, the thing the game is about large in it. `pnpm yard picture --game X` asks him one thing at a time. First the hand: that scene in six manners, one his if he named one. Then, in the hand he takes, the thing itself in six designs that differ in shape, in what they do and from where one looks. The design he takes gives the fight, the map, one card and the people. Meanwhile the rules are built in grey | Two numbered pages, one after the other, yes or no. If he will answer only once, one (`--once`). If he is away the lead picks, and the page stays open for him | 15 min a page |
 | **5. The real fight.** See "Two ways in" | The fight on its page, as soon as it plays. Done when two who never saw it have told its rules back | 3 h 8 |
 | **6. Act 1,** New Run to its boss, 25 to 40 cards. Then all games side by side, a sheet each of title, fight, map, reward, shop and settings (`pnpm yard film games`): what two have in common goes from the newer | The game. "Small pool: judge the turn" | three acts in 23 min, once |
 | **7. The pool, Acts 2 and 3, look, sound,** side by side, in parts | A build whenever something is better | a pool: 10 h |
@@ -91,7 +91,7 @@ The pool is as large as its jobs.
 
 ## 4. The look
 
-- **The picture he took is the game's `key.png`,** and it goes first into every order. From then on an order takes nothing from the story. What comes back
+- **The picture he took is the game's `key.png`,** and it goes first into every order. The look comes from it; what a thing is and does comes from `under.md`. What comes back
   is looked at in the key screen, at its place (`--place`).
 - **People, cards, foes: a set is ordered as a table** (`pnpm yard picture --set`). Each picture has its own eye, distance, moment, light, format and
   brush, and shows what the thing does in the game: whoever sees it half guesses the rule. The same words with another thing in them came back as
@@ -109,14 +109,19 @@ The pool is as large as its jobs.
 - **A blow has a wind-up, a contact and a consequence,** in picture and in sound; a fast setting makes the three shorter and drops none. Each
   card's is its own: the figure goes there and does that thing.
 
-## 5. The story
+## 5. What lies underneath
 
-**Nobody is given the story to write.** A game begins with names, rules, costs and choices, and no other line.
+**A game's story is worked out before its cards, its foes and its map, and they are made from it.** Then it is hidden. One fresh agent gets
+his message whole and the order in [`yard/tools/lead/under.md`](../../yard/tools/lead/under.md), and nothing else of ours. Five to ten minutes later there is a page:
+what is wanted in this world, who stands in the way, what he is doing about it, and why each thing is where it is. It is kept as `under.md` in the
+game's folder.
 
-- It may have up to five story pictures: the opening, the end of each act, the ending. Each is painted whole, and clear with the words covered.
-- A line is added only where no picture can show it, and never because somebody new had to point at a thing to know it: a page is made for the
-  tenth hour and not for the first. The icon and its explanation are made better instead ([BAR.md](BAR.md), **words** and **explanation**).
-- A first gift, a shop or a rest is a place, not a person.
+- Of a wrestling game asked for in four sentences ("the crowd is your energy") it made a giant who takes every chair in town. The chairs are where the
+  crowd sits, so they are your energy; he stacks them on the map from the first stop, and a chair that misses you gives a fan a seat.
+- **It may take the game where he did not ask for it to go.** Shown that game beside one made without the order, he took this one: "I think
+  giving agents creativity for this is a good thing." (12-23)
+- **What a player meets of it** stands in the order, in five lines, and whoever builds, writes or paints gets those lines too.
+- There may be up to five story pictures: the opening, the end of each act, the ending. Each is painted whole, and clear with the words covered.
 
 ## 6. Finished
 
@@ -128,8 +133,10 @@ to 3 with what on the sheet says so, and names the moments no sheet shows. What 
 **A point is done when somebody who did not build it has filmed it again** and that film lies beside the first. Each time so far it showed
 the point mended, and three to six small faults beside it that nobody had seen.
 
-What no film shows: he starts it again on another day, unprompted. A stranger works the first fight with the words covered. Each boss is
-feared for a trick of its own. A given rare shows in under half of runs. Its `own.md` is answered, and the rules are inside.
+What no film shows: he starts it again on another day, unprompted. A stranger works the first fight with the words covered. An act comes
+to have three bosses, one drawn for each run and named on its map from the first step. Each is feared for a trick of its own and is hard for
+another way of playing; no picture, sound, lesson or reward needs it to be a certain one. A given rare shows in under half of runs. Its
+`own.md` is answered, and the rules are inside.
 
 ## 7. What is shared
 
@@ -146,6 +153,10 @@ A lane lands on `yard-trunk` once a day: merge the trunk in, `pnpm typecheck`, `
 **A built page is looked at as it goes up:** `pnpm yard film games <its address> <the last build's>` lays the two side by
 side, page by page. Moult's gold was gone for six minutes and no test saw it.
 
+**A hand and a list of cards keep their manners:** `pnpm yard hand --game X` lays 5, 8, 10 and 12 cards, opens every list the
+game has, points along them, and says in about ten lines what is covered, cut, too small or jumps, with one sheet of pictures.
+It is advice and holds nothing back.
+
 What was taken out is at a tag made just before (`git tag -l 'yard-before-*'`).
 
 **A remark of his is about the game he was talking of,** until he says otherwise or his reason holds elsewhere too. What
@@ -154,7 +165,7 @@ is for every game is built in for all, or, where it cannot be code, is a line on
 ## 8. Who reads what
 
 **His message is the page everybody builds from.** It stands whole at the head of the game's `own.md`, what he said later dated under it, `key.png`
-beside it. Whoever designs, writes or orders a picture gets his words, that picture and their own job, and no retelling of ours.
+beside it. Whoever designs, writes or orders a picture gets his words, `under.md`, that picture and their own job, and no other retelling of ours.
 
 | Who | Gets besides |
 |---|---|

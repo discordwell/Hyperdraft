@@ -40,7 +40,8 @@ export type Local = { /** Who still stood there as the run was lost: they stand 
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "swept" } | { readonly t: "chart"; readonly open: boolean } | { readonly t: "scene" } | { readonly t: "landed"; readonly part: PartKind };
 
 /** Foes by their place in the fight and what they are. */
-export type Stood = readonly Pick<EnemyView, "uid" | "enemy">[];
+/** `maxHp`: what it had grown to, which its size shows (table.tsx); a run taken up later no longer knows. */
+export type Stood = readonly (Pick<EnemyView, "uid" | "enemy"> & Partial<Pick<EnemyView, "maxHp">>)[];
 
 export type Model = {
 

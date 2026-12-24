@@ -130,6 +130,8 @@ export class LoopFinder {
   private readonly pool: readonly Piece[];
   private readonly starters: readonly Piece[];
   private readonly caseId: CaseId;
+  /** The cards that bring back what was spent last turn. */
+  private readonly takers: ReadonlySet<string>;
   /** What the boss of each act has at the most, on Hard, the first act first. */
   readonly bosses: readonly { readonly act: number; readonly hp: number }[];
 
@@ -137,6 +139,7 @@ export class LoopFinder {
     const { cards, cases, economy, favors, relics, starterDeck } = game.content;
     this.game = { ...game, content: { ...game.content, economy: { ...economy, playsPerTurn: { ...economy.playsPerTurn, limit: LIMIT } } } };
     this.starters = [...new Set(starterDeck)];
+    this.takers = new Set(Object.values(cards).filter((c) => JSON.stringify(c).includes('"op":"takeBack"')).map((c) => c.id));
     this.pool = [
       // No reward and no shop has a "special" card: a foe or another card gives it (rule 144). Nor has either what a deal leaves out.
       ...Object.values(cards).flatMap((c) => (c.type === "junk" || c.rarity === "special" || "favor" in c || !isOffered(game, c.id) ? [] : [`${c.id}+`, ...(covers(c.upgraded, c.base) ? [] : [c.id])])),
@@ -202,6 +205,14 @@ export class LoopFinder {
       }
       this.deal(es, rest, game.content.tuning.draw);
       player.energy = energy;
+    }
+    // A card that brings back what was spent last turn finds two there: another two each time, of a deck that holds more.
+    if (pieces.some((p) => this.takers.has(plain(p)))) {
+      const { piles } = enc;
+      const spent = [...piles.hand.map((h) => h.uid), ...piles.window, ...piles.unseen].filter((u) => !this.takers.has(state.run.deck[u]!.card)).slice(0, 2);
+      const left = (us: readonly CardUid[]): CardUid[] => us.filter((u) => !spent.includes(u));
+      Object.assign(piles, { hand: piles.hand.filter((h) => !spent.includes(h.uid)), window: left(piles.window), unseen: left(piles.unseen), discard: [...piles.discard, ...spent] });
+      enc.spentLast = spent;
     }
     for (const e of enc.enemies) Object.assign(e, { hp: TALL, maxHp: TALL });
     return state;
@@ -526,7 +537,7 @@ export class LoopFinder {
     const { game } = this;
     const named = (p: Piece): string => `${this.def(p).name}${p.endsWith("+") ? "+" : ""}`;
     const [room, whole] = [this.room(pieces, Infinity, how) ?? 0, game.content.starterDeck.length];
-    const told = { how, pieces, beside: room === whole ? "with the whole starting deck beside them" : room === 0 ? "in a deck of these alone" : `in a deck of these and at most ${room} other card${room === 1 ? "" : "s"}`, own: this.own(pieces).map(named), short: counted(pieces, named), names: counted(pieces, (p) => `${named(p)} (${this.met(p, start.run)})`) };
+    const told = { how, pieces, beside: `${room === whole ? "with the whole starting deck beside them" : room === 0 ? "in a deck of these alone" : `in a deck of these and at most ${room} other card${room === 1 ? "" : "s"}`}${encOf(start)?.spentLast === undefined ? "" : ", two cards spent the turn before"}`, own: this.own(pieces).map(named), short: counted(pieces, named), names: counted(pieces, (p) => `${named(p)} (${this.met(p, start.run)})`) };
     if (how === "chain") return { ...told, round: counted(kinds.filter((k) => k !== "" && !k.startsWith("act ")), named), adds: [], times: 0 };
     const lap = lapOf(kinds);
     const { n, from } = lap ?? { n: 10, from: LONG / 4 };
