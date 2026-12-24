@@ -1,14 +1,14 @@
 {
- "commit": "c67b297962ae74059836a60bf2cca5661f3ad469",
+ "commit": "d095ce3d5de916e572035bd145ef14e1e70d83d4",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "okay very nice; go ahead and deploy pelagic I'm excited to play it!",
   "at": "2026-12-21T04:10:00Z"
  },
- "moved": "2026-12-24T08:13:33Z",
+ "moved": "2026-12-24T09:44:28Z",
  "news": {
-  "said": "The start says how far undo goes",
-  "at": "2026-12-24T08:13:33Z"
+  "said": "Aim the light at any strike",
+  "at": "2026-12-24T09:44:28Z"
  }
 }
