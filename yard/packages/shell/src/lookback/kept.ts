@@ -5,6 +5,7 @@
 
 import type { RunMark } from "@yard/protocol";
 import type { ActionKey, Engine, GameShape, StateOf } from "../engine.ts";
+import type { UndoHistory } from "../game.ts";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
 
 /** A fight behind the run: its name, and the health it cost. */
@@ -60,11 +61,22 @@ export function keptBack<G extends GameShape>({ now, before }: FightsKept<G>, st
   return now.keys.length < steps ? { now: null, before: null } : { now: { ...fight, keys: now.keys.slice(0, now.keys.length - steps) }, before };
 }
 
-/** The run of a save that kept no fight: where it stands in one, the fight from here on, or from the oldest step an undo can take back. */
-export function keptFrom<G extends GameShape>(engine: Reads<G>, state: StateOf<G>, undo: { readonly base: StateOf<G>; readonly keys: readonly string[] } | null): FightsKept<G> {
-  const inFight = engine.opening?.(engine.observe(state)) ?? null;
+type Undone<G extends GameShape> = Pick<UndoHistory<G>, "base" | "keys" | "near"> | null;
+
+/**
+ * The run of a save that kept no fight: where it stands in one, the fight from here on, or from the oldest step in it that the
+ * save's undo has at hand. An undo can go back over whole fights, and one of another build may lead elsewhere in this one.
+ */
+export function keptFrom<G extends GameShape>(engine: Reads<G>, state: StateOf<G>, undo: Undone<G>): FightsKept<G> {
+  const fightAt = (s: StateOf<G>) => engine.opening?.(engine.observe(s)) ?? null;
+  const inFight = fightAt(state);
   if (inFight === null) return { now: null, before: null };
-  return { now: { id: inFight.id, name: inFight.name, hp: null, whole: false, base: undo?.base ?? state, keys: (undo?.keys ?? []) as readonly ActionKey[], before: null }, before: null };
+  const { at, state: from } = undo?.near ?? { at: 0, state: undo?.base ?? state };
+  const steps = ((undo?.keys ?? []) as readonly ActionKey[]).slice(at), states = statesOf(engine, { base: from, keys: steps });
+  const fight = { id: inFight.id, name: inFight.name, hp: null, whole: false, before: null };
+  if (states === null || stateHash(states.at(-1)!) !== stateHash(state)) return { now: { ...fight, base: state, keys: [] }, before: null };
+  const began = states.findLastIndex((s) => fightAt(s)?.id !== inFight.id) + 1;
+  return { now: { ...fight, base: states[began]!, keys: steps.slice(began) }, before: null };
 }
 
 /** The states of a fight kept, from its first to where its keys lead; null where this build refuses one of them. */
@@ -87,7 +99,7 @@ export function statesOf<G extends GameShape>(engine: Pick<Engine<G>, "step">, f
  * (`carried`: its base moved onto this one, or null where it cannot be) stands only if its keys still lead to where the run
  * is; else the fight goes on from here.
  */
-export function keptOn<G extends GameShape>(engine: Reads<G>, saved: FightsKept<G> | null, state: StateOf<G>, undo: { readonly base: StateOf<G>; readonly keys: readonly string[] } | null, carried: boolean): FightsKept<G> {
+export function keptOn<G extends GameShape>(engine: Reads<G>, saved: FightsKept<G> | null, state: StateOf<G>, undo: Undone<G>, carried: boolean): FightsKept<G> {
   if (saved === null) return keptFrom(engine, state, undo);
   if (saved.now === null || !carried) return saved;
   const end = statesOf(engine, saved.now)?.at(-1);
