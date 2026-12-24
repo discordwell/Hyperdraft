@@ -9,7 +9,7 @@ import type { Zone } from "../../src/encounter/drag.ts";
 import { dragOf } from "../../src/encounter/drag.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { arriving, figuresFor, waysAt } from "../../src/encounter/ways.ts";
-import { NOTES, comeNext } from "../../src/run/hub/Margin.tsx";
+import { NOTES, comeNext } from "../../src/run/hub/notes.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";

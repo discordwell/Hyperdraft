@@ -41,10 +41,11 @@ export function runTurnEnd(es: EncSim, payload: string): void {
   runRiskTurnEnd(es, payload, heard);
 }
 
-/** How many cards a turn's draw is before what anything you hold adds: the game's number, or its deal's (content `DealRules` draws). */
-function drawOf(es: EncSim, chassis: number): number {
+/** How many cards this turn's draw is before the modules size it: the game's number, or its deal's (content `DealRules` draws), and what anything you hold adds. */
+export function drawBeforeRoom(es: EncSim): number {
   const deal = dealRule(es.game, "draws");
-  return deal === undefined ? chassis : es.enc.turn === 1 ? deal.first : deal.later;
+  const chassis = deal === undefined ? es.game.content.tuning.draw : es.enc.turn === 1 ? deal.first : deal.later;
+  return Math.max(0, chassis + staticTotal(es, "drawPerTurn"));
 }
 
 /**
@@ -77,7 +78,7 @@ export function startPlayerTurn(es: EncSim): void {
       log.emit({ e: "energy", delta: energy - player.energy, after: energy });
       player.energy = energy;
     }
-    drawCards(es, mechDraw(es, Math.max(0, drawOf(es, tuning.draw) + staticTotal(es, "drawPerTurn"))), drunkChances(enc.turnState.drunkRead, tuning));
+    drawCards(es, mechDraw(es, drawBeforeRoom(es)), drunkChances(enc.turnState.drunkRead, tuning));
     // A full hand draws nothing, and the cards a case lays out lie there all the same.
     turnUp(es);
     // Draw triggers (Matchbook, Master Plan) run before start-of-turn effects.
