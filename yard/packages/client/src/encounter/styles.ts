@@ -293,6 +293,9 @@ button.enc-block { --tick: 1.05; }
 /* The two-way step's "or" (ui-v2-additions section 2): the band's slanted rule, heavy and in the Defeat's colour, so it
    is never taken for the thin slash between two symbols. */
 .enc-way-or { align-self: stretch; width: calc(4 * var(--u)); margin: 0 calc(7 * var(--u)); background: var(--step-mark); transform: skewX(-18deg); }
+/* Any symbol on the man himself (laid.ts): its sign and the number still missing, large as his face beside it. */
+.enc-laid { flex-direction: row; gap: calc(3 * var(--u)); font-size: calc(34 * var(--u)); line-height: 1; }
+.enc-laid [data-preview] { font-size: calc(26 * var(--u)); opacity: 0.8; outline: none; border-bottom: 2px dashed currentColor; }
 .enc-ko { position: relative; display: inline-flex; color: var(--step-mark); --cut: var(--step-now); }
 .enc-tile[data-tone="wait"] .enc-ko { opacity: 0.8; }
 /* His own head where the man on the floor has his. */

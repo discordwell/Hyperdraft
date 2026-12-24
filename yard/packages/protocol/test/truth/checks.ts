@@ -105,6 +105,8 @@ function promises(sentence: string): Expect[] | "none" | null {
     const n = Math.max(Number(m[1]), Number(m[2]));
     return [{ kind: "places", n, limit: n }];
   }
+  // Where the rules or the room let the limit go no further, each says where it comes to.
+  if ((m = /^This turn, your energy \(\d+\) (?:becomes|stays) (\d+) and your spend limit \(\d+\) (?:becomes|stays) (\d+)\.$/.exec(sentence))) return [{ kind: "places", n: Number(m[1]), limit: Number(m[2]) }];
   // Two Fingers Paired (the doubled pool, 2026-12-19): an energy and a draw in one sentence.
   if ((m = /^Gain (\d+)(?: more)? energy and draw (\d+) cards?\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }, { kind: "draw", n: Number(m[2]) }];
   if ((m = /^Heal (\d+)\.$/.exec(s))) return [{ kind: "heal", n: Number(m[1]) }];
@@ -373,8 +375,7 @@ export function checkPlay(on: Instrumented, seen: Observation, card: HandCardVie
           const own = events.filter((t) => t.op?.op === "changePlaces").map((t) => t.e);
           const energy = own.flatMap((e) => (e.e === "energy" ? [e.after] : [])).at(-1) ?? seen.screen.energy;
           const limit = own.reduce((n, e) => n + (e.e === "spendLimit" ? e.delta : 0), seen.screen.spendLimit);
-          // The limit never goes under what the rules let it.
-          if (energy !== x.n || (limit !== x.limit && limit <= x.limit)) say(`energy ${energy} and a spend limit of ${limit}, shown ${x.n} and ${x.limit}`);
+          if (energy !== x.n || limit !== x.limit) say(`energy ${energy} and a spend limit of ${limit}, shown ${x.n} and ${x.limit}`);
         }
         break;
       }
@@ -528,8 +529,11 @@ export function checkEnemyTurn(on: Instrumented, state: GameState): { checked: b
   return { checked: true, bad };
 }
 
-/** What a fight's own rule, printed over it, takes from a card: Ten Cards draws and looks at nothing. */
-export const FIGHT_TAKES: Readonly<Record<string, RegExp>> = { ten_cards: /: (?:drew|revealed) 0, / };
+/**
+ * What a fight's own rule, printed over it, takes from a card: Ten Cards draws and looks at nothing, and the Professor,
+ * behind his boys, takes half. An attack's words have his half in them (text/hand.ts); these three are no attacks.
+ */
+export const FIGHT_TAKES: Readonly<Record<string, RegExp>> = { ten_cards: /: (?:drew|revealed) 0, /, the_school_on_cable_street: /^(?:Mop the Floor|Everybody Gets Theirs|Firewater)\+ .* landed / };
 
 // ---------------------------------------------------------------------------
 // 3. The end of a turn with cards spent
@@ -541,6 +545,8 @@ const flat = (blocks: readonly LogEntry[], out: GameEvent[] = []): GameEvent[] =
   }
   return out;
 };
+/** What comes of the steps that fill among these. */
+const ofSteps = (blocks: readonly LogEntry[]): GameEvent[] => blocks.flatMap((x) => (!("block" in x) ? [] : x.block === "caseStep" ? flat(x.children) : ofSteps(x.children)));
 
 /** The action taken; null where it closes the last act's boss case, which only a run that came that far can end on. */
 export function stepped(game: Game, state: GameState, did: LegalAction): { readonly state: GameState; readonly events: readonly EventBlock[] } | null {
@@ -577,9 +583,10 @@ export function checkEnd({ game }: Instrumented, state: GameState, end: LegalAct
   if (plan.falls !== (ended?.e === "encounterEnded" && ended.result === "loss")) say(`${plan.falls ? "says you fall" : "says you stand"}, and the case ${ended === undefined ? "goes on" : `ends in a ${ended.e === "encounterEnded" ? ended.result : ""}`}`);
   if (plan.falls) return { checked: true, bad };
   if (plan.closes && goesOn) say("says the case closes, and it goes on");
-  // Up to the draw of the next turn: what comes after it nobody knows yet.
+  // Up to the draw of the next turn: what comes after it nobody knows yet. A step that fills as the turn opens is told, with what your Habits make of it.
+  const filled = new Set(ofSteps(real.events));
   const opens = events.findIndex((e) => e.e === "turnStarted");
-  const draws = events.findIndex((e, i) => i > opens && (e.e === "energy" || (e.e === "shuffled" && e.from === "discard") || e.e === "triggered" || (e.e === "cardMoved" && e.to === "hand")));
+  const draws = events.findIndex((e, i) => i > opens && (e.e === "energy" || (e.e === "shuffled" && e.from === "discard") || (e.e === "triggered" && !filled.has(e)) || (e.e === "cardMoved" && e.to === "hand")));
   // What a won case mends is the close's, and the receipt says it.
   const close = events.findIndex((e) => e.e === "encounterEnded");
   const until = close !== -1 ? events.slice(0, close) : opens === -1 || draws === -1 ? events : events.slice(0, draws);
@@ -627,7 +634,8 @@ export function checkFills(on: Instrumented, state: GameState): { checked: numbe
     const es = encSim({ game, state: cloneState(state), log: on.log });
     on.take();
     fillStep(es, s.key, s.optional);
-    const events = on.take().filter((t) => t.by !== null && (t.by.src === "step" || t.by.src === "optional") && t.by.step === s.key);
+    const all = on.take();
+    const events = all.filter((t) => t.by !== null && (t.by.src === "step" || t.by.src === "optional") && t.by.step === s.key);
     // The case over in the middle of it: what was still to come of it matters to nobody.
     if (es.enc.outcome !== null) continue;
     checked++;
@@ -637,10 +645,17 @@ export function checkFills(on: Instrumented, state: GameState): { checked: numbe
     const sum = (ns: readonly number[]) => ns.reduce((a, b) => a + b, 0);
     const of = <K extends PartView["part"]>(part: K) => s.parts.filter((p): p is Extract<PartView, { part: K }> => p.part === part);
     // Whoever of them lies beaten goes for good with the rest, and is no figure on the board.
-    const board = new Set(v.enemies.map((e) => e.uid));
-    say("flees", sum(of("flees").map((p) => p.count)), events.filter((t) => t.e.e === "defeated" && t.e.how === "fled" && board.has(t.e.enemy)).length);
+    const board = new Map(v.enemies.map((e) => [e.uid, e.enemy as string]));
+    // One of them that a Habit of yours fells as the first runs (Mop the Floor) is gone all the same.
+    const runs = new Set<string>(of("flees").map((p) => p.who));
+    say("flees", sum(of("flees").map((p) => p.count)), all.filter((t) => t.e.e === "defeated" && board.has(t.e.enemy) && ((events.includes(t) && t.e.how === "fled") || (t.e.how === "killed" && runs.has(board.get(t.e.enemy)!)))).length);
     const comes = [...of("arrives"), ...of("call")].flatMap((p) => p.arrivals.flatMap((a) => Array<string>(a.count).fill(a.enemy)));
-    say("arrivals", comes.sort(), events.flatMap((t) => (t.e.e === "arrived" && (t.op?.op === "summon" || t.op?.op === "call") ? [t.e.def as string] : [])).sort());
+    // Those it calls may come before it does: it sends the last man here away, and an empty room brings them.
+    const brings = (t: (typeof events)[number]) => t.op?.op === "summon" || t.op?.op === "call" || (t.op?.op === "flee" && of("call").length > 0);
+    const came = (ts: typeof all) => ts.flatMap((t) => (t.e.e === "arrived" ? [t.e.def as string] : [])).sort();
+    // Another step filled in the middle of it (the Gold Tooth, as its men run) has called the next in the line, and this one who stands behind them.
+    const other = all.some((t) => t.e.e === "stepFilled" && t.e.step !== s.key);
+    say("arrivals", comes.sort(), other && of("call").length > 0 && comes.every((x) => came(all).includes(x)) ? comes : came(events.filter(brings)));
     const heal = events.reduce((n, t) => n + (t.e.e === "hp" && t.e.unit.unit === "player" && t.e.delta > 0 ? t.e.delta : 0), 0);
     // It stops at your full health.
     if (es.run.hp < es.run.maxHp) say("heals", sum(of("heal").map((p) => p.amount)), heal);

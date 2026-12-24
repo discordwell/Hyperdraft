@@ -20,12 +20,16 @@ import type { SymbolName } from "../shared/theme/symbols.ts";
 import { grantMark, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { plainLine } from "../shared/ui/flags.ts";
+import type { Laid } from "./laid.ts";
+import { laidOf } from "./laid.ts";
 import { clearedFlags, rewriteDelta, rewriteLine, signed } from "./chips.ts";
 
 /** One way a step fills (rule 37): symbols with their pips, or one enemy down. */
 export type Way =
   | { readonly way: "symbols"; readonly accepts: readonly CardSymbol[]; readonly count: number; readonly placed: number; readonly ghost: number }
   | { readonly way: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean }
+  /** Any symbol on the man himself (laid.ts): how many more put him down, no circles, and `then` with what is in hand let go; `toGo` null until he takes any, where that hand opens it. */
+  | { readonly way: "laid"; readonly toGo: number | null; readonly then: number | null }
   /** Something done (core DeedGoal): whom it is about, its mark, and how often of how often. */
   | { readonly way: "deed"; readonly enemy: EnemyId | null; readonly mark: string; readonly pic?: { readonly pic: string; readonly n?: number }; readonly count: number; readonly placed: number; readonly missed: boolean };
 
@@ -109,6 +113,8 @@ export type BandInputs = {
   readonly title?: string | null;
   /** An ordinary case, which closes once everybody in it is beaten (rule 181). */
   readonly fights?: boolean;
+  /** What lies on the man himself as the page shows it (laid.ts); left out, as the observation has it. */
+  readonly laid?: Laid | null;
 };
 
 /** What a part of a result or a reward does, in a player's words, from its data: a flag in the content's own words. */
@@ -227,14 +233,15 @@ function defeatWho(enc: EncounterView, enemy: EnemyId, cast: string | null): str
  * fence read "0 of 3" beside the ticked burst while the gate bull lay on the floor (game2-check), and its symbols are
  * lost, not held, if spent for it (rule 28).
  */
-function ways(goals: StepView["goals"], placed: number, after: number | undefined): Way[] {
+function ways(goals: StepView["goals"], placed: number, after: number | undefined, laid: Laid | null = null): Way[] {
   const settled = goals.some((g) => g.goal === "defeat" && g.done);
-  return goals.filter((g) => !(settled && g.goal === "symbols")).map((g): Way => {
+  const his: Way[] = settled || laid === null ? [] : [{ way: "laid", toGo: laid.open ? laid.toGo : null, then: laid.then?.toGo ?? null }];
+  return [...goals.filter((g) => !(settled && g.goal === "symbols") && !(g.goal === "symbols" && g.worth !== undefined)).map((g): Way => {
     if (g.goal === "deed") return { way: "deed", enemy: g.enemy, mark: g.mark, ...(g.pic === undefined ? {} : { pic: g.pic }), count: g.count, placed: g.done, missed: g.missed };
     if (g.goal === "defeat") return { way: "defeat", enemy: g.enemy, cast: g.cast, done: g.done };
     const ghost = after === undefined ? 0 : Math.max(0, Math.min(g.count, after) - placed);
     return { way: "symbols", accepts: g.accepts, count: g.count, placed: Math.min(placed, g.count), ghost };
-  });
+  }), ...his];
 }
 
 /** What a step takes, said as a sentence: "It takes 3 symbols: lens or book." The rule's own "1 of lips" is no sentence (2026-12-24, a first player). */
@@ -243,20 +250,24 @@ function takesWords(g: Extract<StepView["goals"][number], { readonly goal: "symb
   return `It takes ${g.accepts.length === SYMBOLS.length ? `any ${n}` : `${n}: ${orList(SYMBOLS.filter((x) => g.accepts.includes(x)))}`}.`;
 }
 
-function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null, waits: string | null): TipWords {
+function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null, waits: string | null, laid: Laid | null): TipWords {
   if (found !== null) return { page: "t:step", title: s.name, line: found };
   const defeat = s.goals.find((g) => g.goal === "defeat");
-  const twoWay = s.goals.length > 1;
+  const onHim = defeat?.goal === "defeat" ? defeat.symbolWorth : undefined;
+  const opened = laid?.open === true ? laid : null;
+  const twoWay = s.goals.length > 1 && onHim === undefined;
   const lines: string[] = [];
   if (s.life?.lost === true) lines.push(`${s.life.risen} got up as his.`);
   else if (s.over === true) lines.push(any ? "The other way was enough." : "It went by.");
   else if (state === "done") lines.push("Done.");
   else if (twoWay) lines.push(`${s.text}: whichever comes first.`);
+  else if (opened !== null) lines.push(`Hit him, or put any symbol here: each is worth ${opened.worth} of his health. What you hit and what you put here add up.`);
   else if (defeat !== undefined && defeat.goal === "defeat") {
     const who = defeatWho(enc, defeat.enemy, defeat.cast);
     // Rule 35: one already down fills it the moment its beat opens.
     if (defeat.done) lines.push(`${s.text}: done already, so this fills when it opens.`);
     else lines.push(who === null ? "Beat that enemy." : words("ko", { name: who }).line);
+    if (onHim !== undefined && !defeat.done) lines.push(`Once every other step is full, any symbol goes here too, each worth ${onHim} of his health.`);
   } else {
     const symbols = s.goals.find((g) => g.goal === "symbols");
     lines.push(symbols?.goal === "symbols" ? takesWords(symbols) : sentence(s.text));
@@ -267,12 +278,12 @@ function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState
   if (s.life !== undefined && state !== "done") lines.push(`${s.life.name} loses ${s.life.each} health with that.${s.life.left === null ? "" : ` Deal him ${s.life.left} more first, and ${s.life.risen} gets up as his.`}`);
   if (waits !== null) lines.push(`It opens the turn after ${waits} is done.`);
   if (s.onFill !== null) lines.push(sentence(plainLine(s.onFill, meanings)));
-  return { page: "t:step", title: twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null };
+  return { page: "t:step", title: opened !== null ? `${s.name} · ${opened.toGo} to go` : twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null };
 }
 
 function tileLabel(s: StepView, state: TileState, placed: number, meanings: Readonly<Record<string, string>>, found: string | null): string {
   if (found !== null) return `${s.name}: ${found}`;
-  const progress = s.size === null ? "" : ` ${Math.min(placed, s.size)} of ${s.size} placed.`;
+  const progress = s.size === null || s.goals.some((g) => g.goal === "symbols" && g.worth !== undefined) ? "" : ` ${Math.min(placed, s.size)} of ${s.size} placed.`;
   const now = s.life?.lost === true ? "Lost." : s.over === true ? "Gone by." : state === "done" ? "Done." : state === "open" ? "Open now." : "Waiting.";
   return `${s.name}: ${s.text}.${progress} ${now}${s.onFill === null ? "" : ` ${plainLine(s.onFill, meanings)}`}`;
 }
@@ -283,6 +294,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
   const shown = new Map(inp.shown.flatMap((b) => b.steps).map((s) => [s.key, s]));
   const progress = inp.shown.length > 0 ? inp.shown : enc.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, placed: s.placed, size: s.size, filled: s.filled, ...(s.life?.lost === true ? { lost: true as const } : {}), ...(s.over === true ? { over: true as const } : {}) })) }));
   const open = openBeatIndex(progress);
+  const here = inp.laid !== undefined ? inp.laid : laidOf(enc, { beats: progress, enemies: enc.enemies }, (uid) => enc.enemies.find((e) => e.uid === uid)?.enemy ?? null, inp.landing, { landing: inp.preview, cuts: new Map(), put: new Map() });
   const beats = enc.beats.map((b, bi): BandBeat => {
     const beatState: TileState = bi < open ? "done" : bi === open && b.nextTurn !== true ? "open" : "locked";
     const waits = b.nextTurn === true ? (enc.beats[bi - 1]?.steps.at(-1)?.name ?? null) : null;
@@ -292,7 +304,8 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
       const placed = Math.max(0, (p?.placed ?? s.placed) - inp.landing(s.key));
       const state: TileState = filled || beatState === "done" ? "done" : beatState;
       const after = afterOf(inp.preview, s.key, false);
-      const w = ways(s.goals, placed, after);
+      const laid = here?.step === s.key && state !== "done" ? here : null;
+      const w = ways(s.goals, placed, after, laid);
       const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
       const over = filled && (p === undefined ? s.over : p.over) === true;
       const lost = filled && (p?.lost === true || (p === undefined && s.life?.lost === true));
@@ -301,7 +314,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         key: s.key,
         state,
         // A Defeat alone is its burst and face, no name (mock 4); a two-way step keeps its name over the split (ui-v2-additions 2).
-        name: state === "open" && !(s.goals.length === 1 && s.goals[0]!.goal === "defeat") ? s.name : null,
+        name: state === "open" && !s.goals.every((g) => g.goal === "defeat" || (g.goal === "symbols" && g.worth !== undefined)) ? s.name : null,
         ways: w,
         // Who goes home is in the picture itself: a life's own tab is how near they are to going.
         tab: tabOf(s.life === undefined ? s.onFillParts : s.onFillParts.filter((x) => x.part !== "flag")),
@@ -314,7 +327,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         startRelic: s.startRelic ?? null,
         found,
         asks: !filled && foundIn(enc.case.id, s.key) !== null,
-        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found, waits),
+        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found, waits, laid),
         label: tileLabel(s, state, placed, inp.meanings, found),
       };
     });
