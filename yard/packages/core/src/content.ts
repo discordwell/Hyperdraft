@@ -705,6 +705,8 @@ export type WaveDef = {
   readonly onItsTurn?: true;
   /** On Hard it does not leave you alone: with nobody standing who would ever hit you, it is in with your next turn. */
   readonly ifQuiet?: true;
+  /** It comes for somebody who is missed: in with your next turn once this one is down, or whoever goes down first. Nobody down, it never comes. */
+  readonly afterFall?: EnemyId | "anybody";
   /** On Hard there is no such wave: they stand in the room as you walk in, after the case's own (run/difficulty.ts `onDifficulty`). */
   readonly hardFromTheStart?: true;
 };
