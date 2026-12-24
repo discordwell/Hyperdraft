@@ -25,7 +25,7 @@ import { fire, lastTrick, spinsCounted, standing as standing_, staysNow, stood, 
 import { breakAims } from "./foes.ts";
 import { habitsAtTurnEnd, wholeFight } from "./habits.ts";
 import { giveHand, handFor, tricksIn } from "./hand.ts";
-import { deal, dealAll, dealThing, heldPuts, landingOf, landingOnAll, landingShares } from "./landing.ts";
+import { deal, dealAll, dealThing, heldPuts, landingOf, landingOnAll, landingShares, landingUntold } from "./landing.ts";
 import { landPrice, ridePrice, thingPrice } from "./observe.ts";
 import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, struck, throwsThem, velvetOf, weigh } from "./park.ts";
 import { hatPays, partBlock, partDid } from "./parts.ts";
@@ -66,7 +66,7 @@ export const thingInReach = (es: EncSim, s: LineState): ThingNow | null => {
 /** The thing in the row she may land on now, or null: the one in reach, where her line comes to all it takes. */
 export const landsOnThing = (es: EncSim, s: LineState): ThingNow | null => {
   const thing = thingInReach(es, s);
-  return thing === null || thing.all === undefined || landingOf(es, s, null).deals >= thing.all ? thing : null;
+  return thing === null || thing.all === undefined || landingUntold(es, s, null).deals >= thing.all ? thing : null;
 };
 
 /**
@@ -170,7 +170,7 @@ function problemOf(es: EncSim, payload: string): string | null {
       if (holdsCard(s) && thing === null) return "There is nothing here to land on but them.";
       const refused = landRefusal(es, s);
       if (refused !== null) return refused;
-      if (thing?.all !== undefined && landingOf(es, s, null).deals < thing.all) return `It takes a landing of ${thing.all} to tip ${thing.name}.`;
+      if (thing?.all !== undefined && landingUntold(es, s, null).deals < thing.all) return `It takes a landing of ${thing.all} to tip ${thing.name}.`;
       const g = grabber(es, s);
       return g === null || thing?.held === true ? null : `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.`;
     }
@@ -340,7 +340,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (before !== null && holds8x4(bar)) s.doubled = true;
   const whole = wholeFight(es);
   const rose = s.rising === true;
-  const lands = thing !== undefined ? landingOf(es, s, null, thing) : mid?.all === true ? landingOnAll(es, s) : landingOf(es, s, foe);
+  const lands = thing !== undefined ? landingUntold(es, s, null, thing) : mid?.all === true ? landingOnAll(es, s) : landingUntold(es, s, foe);
   // What it costs her at the place is what the button said: asked before the blow, which may fell whoever it hangs on or bring in the next.
   const costs = landCosts(es, s, lands);
   // A thing that holds so much goes over first, and then what was in it comes down on them.
@@ -349,7 +349,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const landing: Landing = bringingIn(es, s, lands, () => (thing !== undefined ? dealThing(es, s, thing) : mid?.all === true ? dealAll(es, s) : deal(es, s, foe)));
   // Each part of hers that counted in the landing is seen to; one that multiplies says the points it brought.
   for (const i of landing.items) if (i.by !== undefined) partDid(es, i.by, i.by === "gods_wheels" ? Math.round(landing.deals * (1 - 1 / i.n)) : i.n);
-  // Whoever was landed on owes her nothing more (the Crossed Ledger).
+  // Whoever was landed on owes her nothing more (the Hit List).
   if (thing === undefined && s.owes !== undefined) s.owes = mid?.all === true ? [] : s.owes.filter((x) => x.foe !== (foe as number));
   const most = landing.parts.find((p) => p.what === "most");
   if (most !== undefined) partDid(es, "training_wheels", most.n);
@@ -470,7 +470,7 @@ const payloadOf = (end: TurnEnd): LinePayload | null => parsePayload(end.payload
 /**
  * The turn's end (see the header). A landing deals (`landing.ts` `deal`) after `landed` and each `ultimate`, brings the
  * Receiver when Velvet is hit at 1 (promise 31), pays Dead Hang's held hit if a foe stands, gives Marble Bearings' and
- * Patchwork Deck's Block, then empties the line. Before either, Foresight gives its Block for the Grip she has, then Wire Pads give a turn that ended with no Block theirs. A ride takes the closing-in hit or holds it, sets the ride's god trick
+ * Patchwork Deck's Block, then empties the line. Before either, On Guard gives its Block for the Grip she has, then Spare Pads give a turn that ended with no Block theirs. A ride takes the closing-in hit or holds it, sets the ride's god trick
  * and `rode` (ride.ts `rideOn`). `skate` wins the fight with the secret ending (promise 32). Whistled and Roped were put
  * on her in their turn for this one, and end with it.
  */

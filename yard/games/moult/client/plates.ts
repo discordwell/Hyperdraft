@@ -6,6 +6,8 @@
 /** What is left between two places, the narrowest a health reads at with its bar, and how far a line may stand out of the middle under its owner, a share of its width. */
 export const GAP = 10, PLATE_LEAST = 132;
 const STRAYS = 0.3;
+/** How short a bar may be for the sake of everybody's name, a share of the least it is else. */
+const SHORT = 0.5;
 /** How large the signs are, how far one is from the next, and one's line from the next one's: more than between two signs, or they read as one line. */
 export type Set = { readonly sign: number; readonly apart: number; readonly between: number };
 /** How wide the ground and its letters are taken, px: the health's number and what it is out of, a sign's number and how far it is from its sign; the least a bar is long. */
@@ -44,20 +46,23 @@ export function linesAt(row: readonly Owner[], from: number, to: number, by: Let
   const own = (at: readonly number[], wide: readonly number[]): boolean => at.every((x, i) => Math.abs(x + wide[i]! / 2 - mids[i]!) <= STRAYS * wide[i]! && mids.every((m, k) => k === i || m <= x || m >= x + wide[i]!));
   const wideIn = (set: Set): readonly number[] => row.map((o, i) => Math.max(least[i]!, across(o.signs, by, set)));
   const fits = (wide: readonly number[], set: Set): boolean => { const at = beside(mids, wide, from, to, set.between); return at !== null && own(at, wide); };
-  const set = by.sets.find((s) => fits(wideIn(s), s)) ?? by.sets.find((s) => beside(mids, wideIn(s), from, to, s.between) !== null) ?? by.sets.at(-1)!;
+  // Everybody's name, if for it signs as large only have to stand a little closer or the bars be shorter: one of three Victualler's Men had none.
+  const nameIn = (bar: number): readonly number[] => row.map((o, i) => (o.name === 0 ? 0 : Math.max(least[i]!, o.name + about + o.health + about + bar)));
+  const near = by.sets.filter((s) => s.sign === by.sets[0]!.sign), all = [by.bar, SHORT * by.bar].flatMap((bar) => near.map((set) => ({ set, names: nameIn(bar) }))).find(({ set, names }) => fits(wideIn(set).map((w, i) => Math.max(w, names[i]!)), set));
+  const names = all?.names ?? nameIn(by.bar), set = all?.set ?? by.sets.find((s) => fits(wideIn(s), s)) ?? by.sets.find((s) => beside(mids, wideIn(s), from, to, s.between) !== null) ?? by.sets.at(-1)!;
   let wide = wideIn(set);
   // A foe's name wherever there is room for it: three grubs without room for theirs took the Sexton's away, whose line was three times
   // as long as it (the lead, 2026-12-23). Then the bars, as long as they may be.
-  const named = row.map((o, i) => (o.name === 0 ? Infinity : o.name + about + least[i]!));
-  for (const [i, w] of named.entries()) { const longer = wide.map((x, k) => (k === i ? Math.max(x, w) : x)); if (fits(longer, set)) wide = longer; }
+  for (const [i, w] of names.entries()) { const longer = wide.map((x, k) => (k === i ? Math.max(x, w) : x)); if (fits(longer, set)) wide = longer; }
   for (const part of [1, 0.75, 0.5, 0.25]) { const longer = row.map((o, i) => Math.max(wide[i]!, least[i]! + (o.long - least[i]!) * part)); if (fits(longer, set)) { wide = longer; break; } }
   // Five on a narrow phone have a bar as short as that takes, and all of their signs.
   if (beside(mids, wide, from, to, set.between) === null) {
     const bare = row.map((o) => Math.max(o.health + about + 6, across(o.signs, by, set))), room = to - from - set.between * (row.length - 1), sum = bare.reduce((n, w) => n + w, 0);
-    wide = bare.map((w) => (sum > room ? (w * room) / sum : w + (room - sum) / row.length));
+    // Whole px: a row that filled the ground to the last hair did not fit on it by a rounding error, and the page fell (2026-12-24, five in a clutch on 740 px).
+    wide = bare.map((w) => Math.floor(sum > room ? (w * room) / sum : w + (room - sum) / row.length));
   }
   const at = beside(mids, wide, from, to, set.between)!;
-  return row.map((_, i) => ({ x: at[i]!, w: Math.floor(wide[i]!), named: wide[i]! >= named[i]!, sign: set.sign, apart: set.apart }));
+  return row.map((_, i) => ({ x: at[i]!, w: Math.floor(wide[i]!), named: row[i]!.name > 0 && wide[i]! >= names[i]!, sign: set.sign, apart: set.apart }));
 }
 
 /** On a place that is as wide as it is: how the signs stand there, and on how many rows. */

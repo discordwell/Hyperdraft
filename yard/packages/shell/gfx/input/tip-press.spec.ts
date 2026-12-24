@@ -23,14 +23,17 @@ const QUIET_MS = 900;
 
 const open = (page: Page) => page.evaluate(() => document.querySelector("[data-tip-open]")?.getAttribute("data-tip-open") ?? null);
 
-/** A fight frame at rest whose control that moves the fight on is enabled and anchors a tooltip, and that control. */
+/**
+ * A fight frame at rest whose control that moves the fight on is enabled and anchors a tooltip, and that control. The one
+ * that ends a choice (`done`) is passed by: a choice of nothing sets nothing playing.
+ */
 async function fightWithMoveOn(page: Page): Promise<{ readonly save: unknown; readonly at: { readonly x: number; readonly y: number; readonly title: string } }> {
   const saves = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && !f.tags.some((t) => /^(moment|drawer|intro|names|rest|scene)/.test(t))).map((f) => f.save));
   for (const save of saves) {
     await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), save);
     if ((await page.evaluate(() => document.body.getAttribute("data-page-kind"))) !== "fight" || (await page.evaluate(() => document.body.getAttribute("data-page-over"))) !== null) continue;
     const at = await page.evaluate(() => {
-      const el = [...document.querySelectorAll<HTMLButtonElement>("button[data-move-on][data-action-key]")].find((b) => !b.disabled && b.hasAttribute("data-tip"));
+      const el = [...document.querySelectorAll<HTMLButtonElement>('button[data-move-on][data-action-key]:not([data-move-on="done"])')].find((b) => !b.disabled && b.hasAttribute("data-tip"));
       if (el === undefined) return null;
       const r = el.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, title: el.getAttribute("data-tip") ?? "" };
@@ -44,7 +47,8 @@ for (const size of SIZES)
   test(`at ${size.width} by ${size.height}, a press closes the control's tooltip and none opens while its replay plays`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize(size);
-    await page.goto("index.html?hooks=1&motion=light");
+    // Without the 3D stage, which draws no tooltip and takes a second a frame without a GPU.
+    await page.goto("index.html?hooks=1&motion=light&nowebgl=1");
     await page.waitForFunction(() => "__yard" in window);
     await page.evaluate(() => (window as unknown as Win).__yard.ready());
     const { at } = await fightWithMoveOn(page);

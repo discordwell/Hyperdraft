@@ -59,6 +59,43 @@ const WAYS: Readonly<Record<Way, (t: number, q: In) => Pose>> = {
     const e = 0.56 * smooth(0, 0.44, u) + 0.44 * smooth(0.46, 0.94, u);
     return { x: q.to.x + 210 * (1 - e), y: q.to.y + (q.H * 0.55 + q.h * 0.6) * (1 - e), rot: 0.42 * (1 - e), s: 1, f: -1, shape: 1 - smooth(0.2, 0.8, u), coil: 1 - smooth(0.5, 1, u) };
   },
+  // Before the wind, over on her side; and she rights herself where she will be, and rocks.
+  sails: (t, q) => {
+    if (t < q.comes) {
+      const p = by(t, q, q.comes - 0.05);
+      return { ...p, y: p.y + 60 };
+    }
+    const u = (t - q.comes) / q.secs;
+    const e = slows(clamp(u / 0.7));
+    const rocks = Math.sin(TAU * 1.5 * clamp((u - 0.5) / 0.5)) * (1 - smooth(0.6, 1, u));
+    return { x: lerp(q.W + q.w * 0.6, q.to.x, e), y: q.to.y - 16 * Math.sin(Math.PI * 3 * u) * (1 - u), rot: -0.34 * smooth(0, 0.12, u) * (1 - smooth(0.34, 0.6, u)) + 0.09 * rocks, s: 1, f: -1, shape: 1 - smooth(0.08, 0.5, u), coil: 0.8 * (1 - smooth(0.4, 0.7, u)) };
+  },
+  // It goes by, all of it, for it is long; comes about; and is alight.
+  kindles: (t, q) => {
+    if (t < q.comes) return by(t, q, q.comes);
+    const u = (t - q.comes) / q.secs;
+    const e = slows(clamp(u / 0.86));
+    return { x: lerp(q.W + q.w * 0.6, q.to.x, e) - 24 * Math.sin(Math.PI * u), y: q.to.y + 60 * (1 - e) * Math.cos(u * 5), rot: 0.14 * Math.sin(TAU * 0.8 * u) * (1 - u), s: 1, f: -1, shape: 1 - smooth(0.3, 0.8, u), coil: 0.6 * smooth(0.36, 0.56, u) * (1 - smooth(0.56, 0.62, u)), strike: 0.75 * smooth(0.58, 0.68, u) * (1 - smooth(0.74, 1, u)) };
+  },
+  // She has hung there in the dark all the while: one flash shows no more than her black against it, and with the next she is there.
+  flashes: (t, q) => {
+    if (t < q.comes - 0.3) return by(t, q, q.comes - 0.35);
+    const u = (t - q.comes) / q.secs;
+    const [first, next] = [0, 0.4].map((at) => smooth(at, at + 0.05, u) * (1 - smooth(at + 0.12, at + (at > 0 ? 0.5 : 0.26), u))) as [number, number];
+    return { x: q.to.x + 26 * (1 - smooth(-0.3, 0.5, u)), y: q.to.y, rot: 0, s: 1, f: -1, shape: 1 - smooth(0.4, 0.5, u), coil: smooth(0.28, 0.38, u) * (1 - smooth(0.4, 0.44, u)), strike: Math.max(first, next) };
+  },
+  // He goes over on his back as he comes, for the fun of it, and thrusts his head out at her: that is the bark.
+  rolls: (t, q) => {
+    if (t < q.comes) {
+      // Stretched out as he swims, his head before him.
+      const p = by(t, q, q.comes - 0.05);
+      return { ...p, rot: 0.6 + p.rot, y: p.y + 34, strike: 0.4 };
+    }
+    const u = (t - q.comes) / q.secs;
+    const e = slows(clamp(u / 0.78));
+    const over = TAU * smooth(0.04, 0.66, u);
+    return { x: lerp(q.W + q.w * 0.6, q.to.x, e) - 46 * Math.sin(over), y: q.to.y - 74 * Math.sin(over / 2) ** 2, rot: over, s: 1, f: -1, shape: 1 - smooth(0.08, 0.5, u), coil: 0.7 * smooth(0.5, 0.66, u) * (1 - smooth(0.66, 0.7, u)), strike: 0.8 * smooth(0.66, 0.74, u) * (1 - smooth(0.8, 1, u)) };
+  },
   // Fins first, as he swims: one stroke past her in the dark, and with the next he is there.
   jets: (t, q) => {
     const first = slows(clamp((t - SHOWS) / (q.comes - SHOWS)));
@@ -98,6 +135,10 @@ export function looms(s: Scene, how: Coming): void {
     pushed(SHOWS + 0.2, 12, -1);
     pushed(how.comes + 0.08, 30, -1);
   }
+  if (how.way === "sails") for (const u of [0.1, 0.3, 0.5]) pushed(how.comes + u * how.secs, 10, 1);
+  if (how.way === "kindles") pushed(how.comes + 0.62 * how.secs, 26, -1);
+  if (how.way === "flashes") pushed(how.comes + 0.42 * how.secs, 18, -1);
+  if (how.way === "rolls") for (const u of [0.12, 0.36, 0.68]) pushed(how.comes + u * how.secs, 14, -1);
   if (how.way === "unfolds") for (const u of [0.2, 0.62]) pushed(how.comes + u * how.secs, 14, 1);
 }
 

@@ -5,7 +5,6 @@
 
 import type { CardFaceView, CardView, HandCardView } from "@yard/core";
 import { SYMBOLS } from "../../theme/symbols.ts";
-import type { TipWords } from "../Tip.tsx";
 
 const and = (xs: readonly string[]): string => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
@@ -36,8 +35,8 @@ export const byName = (a: CardFaceView, b: CardFaceView): number => a.name.local
 /** What is on a card in hand now beside its own words, each drawn as a mark: this turn's draw of a drunk hand, and Paired. */
 export type CardNow = { readonly miss: boolean; readonly dead: boolean; readonly refused: boolean; readonly paired: boolean };
 
-/** A card's explanation: held, its upgrade stands in it. `now`: the marks on it are explained first. */
-export function cardWords(f: CardFaceView, now?: CardNow): TipWords {
+/** A card's explanation (the words of a tooltip, ui/Tip.tsx `TipWords`): held, its upgrade stands in it. `now`: the marks on it are explained first. */
+export function cardWords(f: CardFaceView, now?: CardNow) {
   const marks = now === undefined ? [] : [...(now.miss ? ["miss"] : []), ...(now.dead ? ["dead-symbols"] : []), ...(now.refused ? ["drink"] : []), ...(now.paired ? ["paired"] : [])];
   return { title: cardName(f), line: cardLine(f), page: `c:${f.card}`, card: f, ...(marks.length === 0 ? {} : { marks }) };
 }

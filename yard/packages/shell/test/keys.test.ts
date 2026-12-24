@@ -9,6 +9,7 @@ import type { KeyPress } from "../src/app/keys.ts";
 import { trackInput } from "../src/app/input.ts";
 import { pageTakenBy, pressesAgain, routeKey, spendsOnSpace } from "../src/app/keys.ts";
 import { undoKey } from "../src/app/machine.ts";
+import { createReplayer } from "../src/stage/timeline.ts";
 import { drags } from "../src/ui/drag.ts";
 import { tiny } from "./fixture/game.tsx";
 import { testStore } from "./helpers.ts";
@@ -120,6 +121,81 @@ describe("a key under a layer that takes the page", () => {
   });
 });
 
+describe("the corner's two keys, in a game that draws its signs itself", () => {
+  const Deck = tiny.views.drawers["deck"]!;
+  const mapped = { ...withIntro, views: { ...withIntro.views, drawers: { deck: Deck, map: Deck }, ownCorner: true as const } };
+  const drawer = (t: ReturnType<typeof played>) => t.store.getSnapshot().shell.drawer;
+
+  it("open the map and the deck over the page, each puts its own away, and one opens in the other's place", () => {
+    const t = played(mapped), r = rev(t), seen: (string | null)[] = [];
+    for (const k of ["m", "m", "D", "m", "d", "d"]) {
+      const e = press(k);
+      expect([routeKey(t.store, e), e.prevented], k).toEqual([true, true]);
+      seen.push(drawer(t));
+    }
+    expect(seen).toEqual(["map", null, "deck", "map", "deck", null]);
+    expect(rev(t), "they change nothing").toBe(r);
+  });
+
+  it("do nothing under what takes the page, with Ctrl or Cmd, for a drawer the game has not, and for the map on its own page", () => {
+    const quiet = (t: ReturnType<typeof played>, ks: readonly KeyPress[]) => {
+      const was = drawer(t);
+      for (const k of ks) expect(routeKey(t.store, k), k.key).toBe(false);
+      expect(drawer(t)).toBe(was);
+    };
+    const t = played(mapped);
+    quiet(t, [press("d", { ctrl: true }), press("m", { meta: true })]);
+    t.store.openIntro();
+    quiet(t, [press("m"), press("d")]);
+    quiet(played({ ...mapped, views: { ...mapped.views, over: () => ({ name: "act-card", view: () => null }) } }), [press("m"), press("d")]);
+    quiet(played(), [press("m")]);
+    const onMap = played({ ...mapped, views: { ...mapped.views, route: () => ({ view: "run" as const }) } });
+    quiet(onMap, [press("m")]);
+    expect(routeKey(onMap.store, press("d"))).toBe(true);
+    expect(drawer(onMap)).toBe("deck");
+  });
+});
+
+describe("a key while a replay plays that the player did not start", () => {
+  // Regression (2026-12-23): Space and Escape hurried the foes' turn, and a letter or a number did nothing at all.
+  it("hurries it as a press does, and does nothing else", () => {
+    /** How long the turn's end plays, 100 ms into it these keys pressed; what the run has taken is the one step. */
+    const ends = (keys: readonly KeyPress[]): number => {
+      const { store, clock } = testStore({ speed: "normal", replayer: createReplayer });
+      store.newRun("hard", { seed: 1, mode: "fixture" });
+      while (store.getSnapshot().shell.busy) clock.advance(10);
+      clock.advance(1000);
+      expect(store.press("end")).toBeNull();
+      expect(store.interceptsInput()).toBe(true);
+      const taken = store.currentSession()!.revision;
+      clock.advance(100);
+      const went = keys.map((k) => routeKey(store, k));
+      let ms = 0;
+      for (; store.getSnapshot().shell.busy; ms += 10) clock.advance(10);
+      expect(store.currentSession()!.revision).toBe(taken);
+      expect(went).toEqual(keys.map((k) => !k.ctrlKey && k.key !== "Shift"));
+      return ms;
+    };
+    const whole = ends([]);
+    for (const key of ["e", "1", "Enter", " "]) expect(ends([press(key)]), key).toBeLessThan(whole / 2);
+    expect(ends([press("Shift"), press("z", { ctrl: true })])).toBe(whole);
+  });
+
+  it("takes the turn back at once on Regular, where it is undo's", () => {
+    const { store, clock } = testStore({ speed: "normal", replayer: createReplayer });
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    while (store.getSnapshot().shell.busy) clock.advance(10);
+    clock.advance(1000);
+    const was = JSON.stringify(store.getSnapshot().obs);
+    expect(store.press("end")).toBeNull();
+    clock.advance(100);
+    expect(store.interceptsInput()).toBe(true);
+    expect(routeKey(store, press("z", { ctrl: true }))).toBe(true);
+    expect(store.getSnapshot().shell.busy).toBe(false);
+    expect(JSON.stringify(store.getSnapshot().obs)).toBe(was);
+  });
+});
+
 describe("Space on a card of the hand", () => {
   /** As much of an element as the router asks: the selectors it, or what stands round it, answers to, and those of what it holds. */
   class El {
@@ -227,8 +303,8 @@ describe("Enter on a button the mouse pressed", () => {
 
 describe("undo's keys", () => {
   // Regression (BRIEF 5.95's list, R14 item 6): a press with Command held reached nothing, so a Mac's own undo did nothing.
-  it("are Ctrl+Z and Command+Z, with Caps Lock on too", () => {
-    for (const p of [press("z", { ctrl: true }), press("z", { meta: true }), press("Z", { meta: true })]) {
+  it("are Z, Ctrl+Z and Command+Z, with Caps Lock on too", () => {
+    for (const p of [press("z"), press("Z"), press("z", { ctrl: true }), press("z", { meta: true }), press("Z", { meta: true })]) {
       const t = played();
       const r = rev(t);
       expect(routeKey(t.store, p)).toBe(true);
@@ -238,10 +314,40 @@ describe("undo's keys", () => {
     }
   });
 
-  it("do nothing with Shift, with Alt or with both held, and Z alone does nothing", () => {
+  it("go forward again with Shift, and as Ctrl+Y", () => {
+    for (const p of [press("Z", { ctrl: true, shift: true }), press("z", { meta: true, shift: true }), press("y", { ctrl: true })]) {
+      const t = played();
+      const was = JSON.stringify(t.store.getSnapshot().obs);
+      expect(routeKey(t.store, press("z", { ctrl: true }))).toBe(true);
+      expect(JSON.stringify(t.store.getSnapshot().obs)).not.toBe(was);
+      expect(routeKey(t.store, p)).toBe(true);
+      expect(p.prevented).toBe(true);
+      expect(JSON.stringify(t.store.getSnapshot().obs)).toBe(was);
+    }
+  });
+
+  it("take back a step while it is still told, where it can be taken back", () => {
+    // One the engine counts as not the player's own, as a thing bought is: any other key only skips it.
+    const t = testStore({ speed: "normal", game: { ...tiny, engine: { ...tiny.engine, own: () => false } } });
+    t.store.newRun("regular", { seed: 1, mode: "fixture" });
+    expect(t.store.press(t.store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!.key)).toBeNull();
+    expect(t.store.interceptsInput()).toBe(true);
+    expect(routeKey(t.store, press("z"))).toBe(true);
+    expect(t.store.getSnapshot().shell).toMatchObject({ undoDepth: 0, busy: false });
+  });
+
+  it("held down take back one step, not a whole row of them", () => {
+    const t = played();
+    t.store.press(t.store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!.key);
+    const depth = t.store.getSnapshot().shell.undoDepth;
+    expect(routeKey(t.store, { ...press("z"), repeat: true })).toBe(false);
+    expect(t.store.getSnapshot().shell.undoDepth).toBe(depth);
+  });
+
+  it("do nothing with Alt or with both held, nor Z alone with Shift", () => {
     const t = played();
     const r = rev(t);
-    const all = [press("Z", { ctrl: true, shift: true }), press("z", { meta: true, shift: true }), press("z", { ctrl: true, alt: true }), press("z", { ctrl: true, meta: true }), press("z")];
+    const all = [press("z", { ctrl: true, alt: true }), press("z", { ctrl: true, meta: true }), press("z", { alt: true }), press("Z", { shift: true }), press("y"), press("y", { meta: true })];
     for (const p of all) expect(routeKey(t.store, p)).toBe(false);
     expect(all.some((p) => p.prevented)).toBe(false);
     expect(rev(t)).toBe(r);

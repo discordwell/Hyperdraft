@@ -1,7 +1,7 @@
 // The doors to the bosses (src/run/boss-doors.ts; the owner, 2026-12-24): each case of a boss the acts list has one by
 // its name, which opens on the morning of his day with what a run brings there on Hard, and the office's door goes to
-// him; his first turn can be played; and whatever is done there, to its end, the browser
-// keeps what it kept, and the saved run goes on.
+// him; his first turn can be played; and whatever is done there, to its end, the browser keeps what it kept, and the
+// saved run goes on.
 
 import { describe, expect, it } from "vitest";
 import type { CardId, Condition, GameState } from "@yard/core";
@@ -46,7 +46,7 @@ describe("the doors to the bosses", () => {
         expect(d.cases, at).toContain(caseOf(state));
         expect([state.run.difficulty, state.run.act, state.run.day, state.run.maxHp, Object.values(state.run.deck).filter((c) => c.lifetime !== "encounter" && c.lifetime !== "favor").length >= b.cards.split(" ").length], at).toEqual(["hard", d.act, noir.content.economy.daysPerAct, b.maxHp, true]);
         const when: readonly Condition[] = d.boss.variants.find((v) => v.case === caseOf(state))?.when ?? [];
-        for (const c of when) expect(runCondition(state.run, c), at).toBe(true);
+        for (const c of when) expect(runCondition(noir, state.run, c), at).toBe(true);
         for (const id of b.cards.replaceAll("+", "").split(" ")) expect(noir.content.cards[id as CardId], `${at}: ${id}`).toBeDefined();
         for (const id of state.run.relics) expect(noir.content.relics[id], `${at}: ${id}`).toBeDefined();
         for (const id of state.run.flags) expect(noir.content.flags[id], `${at}: ${id}`).toBeDefined();
@@ -72,6 +72,7 @@ describe("the doors to the bosses", () => {
       const fight = store.getSnapshot();
       expect([fight.screen, fight.encounter?.turn], d.name).toEqual(["encounter", 1]);
       expect(d.cases).toContain(fight.encounter!.case.id);
+      expect(tagsWith(render(store), { "data-region": "end-turn" }), d.name).toHaveLength(1);
       const card = fight.obs!.legal.find((l) => l.action.t === "play");
       if (card !== undefined) expect(press(card.key), d.name).toBeNull();
       for (let k = 0; k < 9 && store.endTurnKey() === null; k++) expect(press(store.getSnapshot().obs!.legal[0]!.key), d.name).toBeNull();

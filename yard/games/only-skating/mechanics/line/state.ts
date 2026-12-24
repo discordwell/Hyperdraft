@@ -1,6 +1,6 @@
 // The line's fight state made and emptied (synthesis 9.1). Unit `line-bar`.
 
-import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, Nested } from "../../../../packages/core/src/index.ts";
 import { caseDef } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import type { Bar, CaseLine, LineRun, LineState, Remembered } from "../types.ts";
@@ -98,6 +98,30 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
   };
 }
 
+/** Again, for a copy: a list, and a bar or another small record. A fight an earlier build saved may lack one, and its copy does then. */
+const list = <T>(v: readonly T[]): T[] => v?.slice();
+const one = <T extends object>(v: T): T => v && { ...v };
+
+/**
+ * A copy of the line that shares nothing with it that changes (core `Mechanic.copy`): what nests in it, by name. What is only
+ * ever given anew (its type is read-only) is shared. `Plain` is why a list added to `LineState` and not to this does not
+ * compile, but for one that may be missing: those are copied after.
+ */
+export function copyLine(s: LineState): LineState {
+  type Plain = Omit<LineState, Nested<LineState>>;
+  const c: LineState = {
+    ...(s as Plain),
+    cards: s.cards.map((x) => (x.also === undefined ? { ...x, put: { ...x.put } } : { ...x, put: { ...x.put }, also: { ...x.also } })),
+    bar: one(s.bar), printed: one(s.printed), did: one(s.did), wonWith: s.wonWith && one(s.wonWith), deathGrip: one(s.deathGrip),
+    spot: { ...s.spot, trick: s.spot.trick && { ...s.spot.trick, on: list(s.spot.trick.on) } }, next: { ...s.next, back: list(s.next.back) },
+    lifted: list(s.lifted), landedOn: list(s.landedOn), mostTaken: list(s.mostTaken), gotUp: list(s.gotUp), keptDown: list(s.keptDown), biggestOn: list(s.biggestOn), flinch: list(s.flinch), seized: list(s.seized), aimers: list(s.aimers),
+    marks: s.marks, lost: s.lost, chips: s.chips, notches: s.notches, company: s.company,
+  };
+  if (s.arrivals !== undefined) c.arrivals = s.arrivals.slice();
+  if (s.owes !== undefined) c.owes = s.owes.slice();
+  return c;
+}
+
 /** What the run remembers of her landings once this fight is over: the biggest at an ordinary one, and the longest line. */
 function remembered(es: EncSim, s: LineState | null, before: Remembered | undefined): Remembered | undefined {
   if (s === null || s.landings === 0) return before;
@@ -105,11 +129,11 @@ function remembered(es: EncSim, s: LineState | null, before: Remembered | undefi
   return { best: Math.max(before?.best ?? 0, top), longest: Math.max(before?.longest ?? 0, s.longest) };
 }
 
-/** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with; the Notched Deck's points; what whoever came with her has done; the marks the act's spots have left her with; how many times over the last landing that won a fight could have won it all; and what the run counts of its tricks and is refused next (`boards.ts`). Null for nothing. */
+/** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with, but for a fight won on its first turn (a bar that grew from one such win to the next won most of Act 1 for nothing); the Notched Deck's points; what whoever came with her has done; the marks the act's spots have left her with; how many times over the last landing that won a fight could have won it all; and what the run counts of its tricks and is refused next (`boards.ts`). Null for nothing. */
 export function keepLine(es: EncSim, s: LineState | null, before: LineRun | null): LineRun | null {
   // A copy the Wood Chipper made has its card's points, and is gone with the fight.
   const notches = Object.fromEntries(Object.entries(s?.notches ?? before?.notches ?? {}).filter(([uid]) => s?.chips?.includes(Number(uid)) !== true));
-  const bar = s !== null && es.enc.outcome === "victory" && es.run.relics.includes(part("long_ride_home")) ? { ...(s.wonWith ?? s.bar) } : null;
+  const bar = s !== null && es.enc.outcome === "victory" && es.enc.turn > 1 && es.run.relics.includes(part("long_ride_home")) ? { ...(s.wonWith ?? s.bar) } : null;
   const company = s?.company ?? before?.company ?? NO_COMPANY;
   const over = s?.over ?? before?.over ?? null;
   const tally = tallyAfter(es, s, before?.tally);

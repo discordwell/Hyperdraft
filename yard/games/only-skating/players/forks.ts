@@ -335,8 +335,8 @@ const census540 = (seeds: readonly Seed[]): Unit[] =>
 /** Each deck plan's whole runs on the pool's first `SEEDS_OF.plan` seeds. */
 const plans = (seeds: readonly Seed[]): Unit[] => PLANS.flatMap((p) => runsOf(first(seeds, SEEDS_OF.plan), `plan:${p}`, { plan: p }));
 
-/** The bosses' fights by act, and the Last Park's, where the content holds them. */
-export const BOSS_OF: Readonly<Record<Act, string>> = Object.fromEntries(([1, 2, 3, 4] as const).map((a) => [a, FIGHT_KEYS.find((k) => FIGHTS[k]!.act === a && FIGHTS[k]!.tier === "boss") ?? ""])) as Record<Act, string>;
+/** An act's bosses, one of whom a run meets; Act 4's is the Last Park. */
+export const BOSSES_OF = (act: Act): readonly string[] => FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === act && FIGHTS[k]!.tier === "boss");
 /** Each act's plain fights. */
 export const PLAIN_OF = (act: number): readonly string[] => FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === act && FIGHTS[k]!.tier === "normal");
 
@@ -361,7 +361,7 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
       ...runsOf(first(seeds, SEEDS_OF.stall), "stall", { stall: true }),
       ...runsOf(first(seeds, SEEDS_OF.lookahead), "lookahead", { player: "lookahead" }),
       ...BLESSINGS.flatMap((b) => runsOf(first(seeds, SEEDS_OF.forced), `forced:${b}`, { forced: b, offer: "never" })),
-      ...first(seeds, SEEDS_OF.placed).flatMap((s) => PLANS.flatMap((p) => ([1, 2, 3, 4] as const).filter((a) => has(c, BOSS_OF[a])).map((a): Unit => ({ kind: "placed", tag: "placed", seed: s.seed, plan: p, act: a, fight: BOSS_OF[a] })))),
+      ...first(seeds, SEEDS_OF.placed).flatMap((s) => PLANS.flatMap((p) => ([1, 2, 3, 4] as const).flatMap((a) => BOSSES_OF(a).filter((k) => has(c, k)).map((k): Unit => ({ kind: "placed", tag: "placed", seed: s.seed, plan: p, act: a, fight: k }))))),
     ],
   },
   // No fork: which kind of deck wins, read on the game as it stands, with the waiters and the 540 census beside it.

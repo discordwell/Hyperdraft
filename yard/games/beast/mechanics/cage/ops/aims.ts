@@ -96,6 +96,10 @@ function apply(ev: PoolCardEv, w: WordAct): void {
   }
 }
 
+/** What a prize does, said on every card that gives one; and what its better cards add (as asked, 2026-12-23). */
+export const PRIZE_DOES = "it loses its next move";
+const PRIZE_BACK = "Its lost hits frighten it";
+
 // ---- the words' words -----------------------------------------------------------------------------------------------
 
 /** A word's clause on a card, lower case; an aimed word said of `who`. `aimAgain` says nothing: words.ts folds the hits it parts into one. */
@@ -110,11 +114,11 @@ function text(ev: PoolCardEv, _k: number, q: Quantity, who: Who, said: Said): st
     case "hypeByMarks":
       return `gain ${num} Hype for each kind of mark on ${a ? "a thing" : "it"}`;
     case "scareByLost":
-      return `frighten ${who} ${num} for each point its hits lose`;
+      return `frighten ${who} ${num} for each point its hits lost`;
     case "prizeBack":
-      return `give ${who} a prize. It takes its lost hits as Fright`;
+      return `give ${who} a prize: ${PRIZE_DOES}. ${PRIZE_BACK}`;
     case "prizeAllBack":
-      return "give every loose thing a prize. Each takes its lost hits as Fright";
+      return `give every loose thing a prize: ${PRIZE_DOES}. ${PRIZE_BACK}`;
     case "scareByStars":
       return `frighten ${who} ${num} for each Starstruck on any loose thing`;
     case "unstarLoose":

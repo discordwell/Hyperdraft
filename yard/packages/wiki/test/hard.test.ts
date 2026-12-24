@@ -79,7 +79,7 @@ describe("the page a run is planned from", () => {
 
   it("says who comes in there alone in the game's own words, or counts the fights that bring one or two", () => {
     expect(plan.hard!.filter((l) => /more comes? in/.test(l))).toEqual(["Wounds heal slower. In Acts 2 and 3 more come in, and the wall behind you opens."]);
-    for (const [game, who] of [[delve, "one more foe"], [beast, "one to two more foes"]] as const) {
+    for (const [game, who] of [[delve, "one to two more foes"], [beast, "one to two more foes"]] as const) {
       const fights = Object.values(game.content.cases), some = fights.filter((c) => c.hardWaves !== undefined);
       expect(onHard(game, fights.map((c) => c.id))).toContain(`${some.length} of the ${fights.length} fights bring in ${who}, as each fight's own page says.`);
     }
