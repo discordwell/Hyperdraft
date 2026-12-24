@@ -358,7 +358,7 @@ describe("the ash's words", () => {
   });
 
   it("its rules, at its numbers", () => {
-    expect(ash.rules.map((r) => r.id)).toEqual(["ash.throw", "ash.pan", "ash.hand", "ash.burn", "ash.gone", "ash.apart"]);
+    expect(ash.rules.map((r) => r.id)).toEqual(["ash.throw", "ash.shuffle", "ash.hand", "ash.burn", "ash.gone", "ash.apart"]);
     expect(ash.rules.find((r) => r.id === "ash.throw")!.text).toContain("one Cinder into your ash pan for every carriage");
     expect(ash.rules.find((r) => r.id === "ash.burn")!.text).toContain(`you lose ${T.burn} health`);
   });
