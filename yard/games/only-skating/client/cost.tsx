@@ -199,7 +199,8 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
           </span>
           {p.part.fixed === true && <PicturePlus h={g} />}
         </span>
-      ) : (
+      ) : why === "strikes" && props.all !== true ? null : (
+        // The sign of a hit is a splash itself: with its number beside it, it would be two.
         <Glyph name={sign} style={god === undefined ? look : { ...look, color: COSTS.gods }} />
       )}
       {props.all !== true && !bare(p) && (
