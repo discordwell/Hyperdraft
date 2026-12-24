@@ -21,7 +21,7 @@ import { RING_COMES } from "./hand.tsx";
 import { called } from "./meant.ts";
 import { Said, comesMs, goesMs, landed, saidRoom } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
-import { namesOf } from "./play.ts";
+import { eitherWay, namesOf } from "./play.ts";
 import type { TurnView } from "./shape.tsx";
 import { DROP } from "./shape.tsx";
 import { offerOf } from "./turn.tsx";
@@ -40,7 +40,9 @@ export function useWaiter(card: CardHeld | null, name: string | null, stage: Rec
   if (!waits(card) || name === null || stage === null) {
     from.current = null;
     // Held over an empty place it would wait in, it is seen there.
-    return card !== null && name !== null && card.seat !== null && card.waits.length > 0 && card.view.body !== null ? paleOf(card, card.view.body, name) : null;
+    if (card === null || name === null || card.seat === null || card.view.body === null) return null;
+    // Whole or young is asked once it is let go there (ways.tsx): it is seen, and no number says which.
+    return card.waits.length > 0 ? paleOf(card, card.view.body, name) : card.now.by === "drag" && eitherWay(card.plays) ? { ...paleOf(card, card.view.body, name), bare: true } : null;
   }
   const { uid } = card.now;
   if (from.current?.uid !== uid) {

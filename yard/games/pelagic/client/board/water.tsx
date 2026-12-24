@@ -923,12 +923,13 @@ function FishAnchor(props: { readonly f: Fish; /** The card in the hand reaches 
 function GhostAnchor(props: { readonly x: Ghost; readonly at: Pt; readonly k: number; readonly size: number; readonly read: boolean }) {
   const { x, at: p, k, size } = props;
   const { w, h } = fishSize(x);
+  const plate = x.bare !== true;
   const tip = useTip({ title: x.name, line: `If you end the turn now, it joins your floor by your next turn, ${x.plate.power}/${x.plate.toughness}.` });
   return (
     <>
       {props.read && <span {...tip} style={{ position: "absolute", left: 0, top: 0, width: w * k, height: h * k, transform: placed(p, k), pointerEvents: "auto", zIndex: 1 }} />}
       <span data-ghost={x.id} data-goes={x.goes ? "" : undefined} data-late={x.late ? "" : undefined} style={{ position: "absolute", left: 0, top: 0, transform: placed({ x: p.x, y: p.y + (h * 0.92) / 2 + (size / k) * 0.42 }, k), pointerEvents: "none", zIndex: 3, opacity: 0.86, animation: `pg-pale 140ms ease-out ${Math.round((x.from?.ms ?? 0) * 0.6)}ms backwards` }}>
-        <Plate fig={`ghost${x.id}`} p={x.plate} hers size={size} doomed={x.goes} fields={{ power: `ghost${x.id}:power`, toughness: `ghost${x.id}:toughness` }} />
+        {plate && <Plate fig={`ghost${x.id}`} p={x.plate} hers size={size} doomed={x.goes} fields={{ power: `ghost${x.id}:power`, toughness: `ghost${x.id}:toughness` }} />}
       </span>
     </>
   );

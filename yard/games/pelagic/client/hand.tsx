@@ -368,7 +368,7 @@ const hasPlaces = ({ at, any }: CardHeld["plays"]): boolean => [...[...at.keys()
  */
 export const heldOver = (card: CardHeld | null, phone: boolean, arm: number) => (place: string): { readonly w: number; readonly h: number; readonly above?: number } | null => {
   if (place === DROP.stage && (card === null || !hasPlaces(card.plays))) return null;
-  if (card?.view.aboard.some((id) => DROP.follower(id) === place) === true || (card !== null && seatAt(place) !== null && (card.plays.at.has(place) || card.waits.includes(place)))) return null;
+  if (card?.view.aboard.some((id) => DROP.follower(id) === place) === true || (card !== null && seatAt(place) !== null && (card.plays.at.has(place) || card.waits.includes(place) || eitherWay(card.plays)))) return null;
   const { w, h, above, way } = OVER_ONE[phone ? "phone" : "desk"];
   if (colourAt(place) !== undefined) return { w: (arm * w) / h, h: arm };
   return { w, h, above: place.startsWith("way:") || place === DROP.done ? way : above };
