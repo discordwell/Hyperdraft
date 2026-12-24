@@ -101,7 +101,8 @@ function blowAt(id: string, kind: string, how: HowDone, n: number, i: number, sp
     playTarget: () => null,
     hasArt: () => true,
     painted: (who, pose) => views.get(who)?.hasArt(pose) === true,
-    front: (who, pose) => views.get(who)?.front(rigOf(who), pose) ?? null,
+    front: (who, pose, at) => views.get(who)?.front(rigOf(who), pose, at) ?? null,
+    strikes: (who, pose, thing) => views.get(who)?.strikes(rigOf(who), pose, thing) ?? null,
     endUp: (who, pose) => views.get(who)?.endUp(rigOf(who), pose) ?? null,
     head: (who, pose) => views.get(who)?.headIn(rigOf(who), pose) ?? null,
   };
@@ -124,8 +125,9 @@ function blowAt(id: string, kind: string, how: HowDone, n: number, i: number, sp
   const sa = sample(r, lead, opts);
   const sv = sample(rigOf("augie"), lead, opts);
   const tip = views.get(uid)!.tip(sa, r)!;
-  const body = views.get("augie")!.box(sv, rigOf("augie"))!;
-  const front = body.x + body.w;
+  // His body at the height it comes in at, as he leans.
+  const up = sv.y - tip.y;
+  const front = sv.x + views.get("augie")!.front(rigOf("augie"), sv.pose, up / sv.sy)! * sv.sx + Math.sin(sv.skew) * up;
   // An enemy standing left of Augie has its back to him (nothing is mirrored): it strikes the way it faces.
   const behind = r.slot.final() <= rigOf("augie").slot.final();
   return { short: tip.x - front, pose: sa.pose, lead, weight: r.weight, approach: r.approach, slot: r.slot.final(), behind, step: lead - ACT_LEAD[r.weight] };
