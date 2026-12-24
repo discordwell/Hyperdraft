@@ -2673,6 +2673,17 @@ test("what is left of a ship is hauled down by the hand that has it and lies on 
   }
 });
 
+// It went on counting below nothing, and leapt after each halt, further on one screen than on another: a hull was seen to tear 25 ms before it was heard (2026-12-24).
+test("after a halt the board makes good for it evenly, in the same time on every screen", async () => {
+  for (const hz of [30, 60, 90, 120, 144]) {
+    const stage = up(1728, 934, false, false), at = stage as unknown as { readonly now: number }, step = 1000 / hz, s = board({ hand: ["palm"], foes: [{ kind: "picket", hull: 60, acts: [] }], turn: 2 }) as unknown as Fight; let now = 1000;
+    stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set() }); await opens(stage); for (let i = 0; i < 60; i++) frame?.((now += step));
+    stage.halt(0.09); const from = at.now, began = now, went: number[] = []; let was = from; const reaches = (secs: number): number => { while (at.now - from < secs - 1e-6) { frame?.((now += step)); went.push(at.now - was); was = at.now; } return now - began; };
+    for (const [secs, ms] of [[0.1, 147], [0.3, 300]] as const) expect(Math.abs(reaches(secs) - ms), `${secs} s of the board at ${hz} pictures a second`).toBeLessThanOrEqual(step + 1);
+    expect(Math.max(...went), "it does not leap").toBeLessThan((1.7 * step) / 1000); stage.dispose();
+  }
+});
+
 // A hand was heard a second after it was seen shut (measured 2026-12-24), and what lands was reckoned twice over in a turn that plays faster.
 test("a hand that closes, a hull that gives, a container and a wreck that are set down are each heard as they are seen, at the pace of the turn and at twice that; a turn that is cut short sets down at once", async () => {
   type Touch = { readonly what: string; readonly heard: number };

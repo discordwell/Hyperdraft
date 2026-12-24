@@ -3359,7 +3359,8 @@ export class Stage {
   /** Time on the board stands nearly still while something breaks, and makes good for it at once afterwards. */
   private halts(dt: number): number {
     const { left, owes } = this.stop; if (left <= 0 && owes <= 0) return dt;
-    const held = Math.min(left, dt) * 0.9, back = left > 0 ? 0 : Math.min(owes, 0.6 * dt); this.stop = { left: left - dt, owes: owes + held - back }; return dt - held + back;
+    // Of a picture in which it ends, one part stands and the other makes good already: so it takes the same time on every screen.
+    const still = Math.min(Math.max(0, left), dt), held = 0.9 * still, back = Math.min(owes + held, 0.6 * (dt - still)); this.stop = { left: left - still, owes: owes + held - back }; return dt - held + back;
   }
   /** What she was told last of her containers that held a blow. */
   private bent = "{}";
