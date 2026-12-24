@@ -2,7 +2,7 @@
 // without another of the game's words in it, what the cards are about, what a foe looks like and what makes it another
 // than the rest. Tips on play are in hints.ts, the exact rules in terms.ts, and every number here is read from the game.
 //
-// What the dark water holds stands in events.ts, once that file is here.
+// What the dark water holds stands in events.ts.
 
 import type { CardDef, CaseDef } from "../../../packages/core/src/index.ts";
 import { cardTextAt } from "../../../packages/core/src/index.ts";
@@ -22,6 +22,7 @@ import { lanterns } from "../content/relics.ts";
 import { BED, SALE, wreck } from "../content/road.ts";
 import type { Trait } from "../mechanics/foes.ts";
 import { caseParts } from "./foes.ts";
+import { once } from "./once.ts";
 import { WICK_TUNING, flameOf } from "../mechanics/wick.ts";
 
 const { content } = game, { economy: eco, tuning } = content;
@@ -188,7 +189,6 @@ const fightLines: OwnEntries["fightLines"] = (id) => {
   const fight = content.cases[id as never] as CaseDef, dark = (fight.mech?.["foes"] as { readonly dark?: number } | undefined)?.dark ?? 0;
   return [
     ...caseParts(id).filter((p) => p.title === "More to come").flatMap((p) => p.lines),
-    ...(fight.grows === undefined ? [] : ["The later in the act you meet it, the more health its foes have."]),
     ...(dark === 0 ? [] : [`The numbers are for a dark lantern: every foe starts with ${dark} Flame. With your lantern lit, each of their hits does ${dark} less.`]),
   ];
 };
@@ -200,7 +200,7 @@ const [least, dear] = [eco.gold.normal, eco.gold.elite].map(range);
 /** What a stop pays, heals and asks, under what events.ts says of it. */
 const stop = (id: string, name: string, ...text: readonly string[]): StopEntry => ({ id, name, line: "", text });
 const stops: readonly StopEntry[] = [
-  stop("fight", "Fight", `It pays ${least} ${MONEY} and one of ${eco.offerSize} cards.`),
+  stop("fight", "Fight", `It pays ${least} ${MONEY} and one of ${eco.offerSize} cards.`, "The later in an act you come to a fight, the more health most foes have."),
   stop("hard", "Hard fight", `It pays ${dear} ${MONEY}, a better choice of cards, and one of ${eco.eliteRelicOffer} relics.`),
   stop("dark", "Dark water", "It is a choice, or foes that lie in wait and pay more than a fight does."),
   stop("cove", "Cove", `Resting heals ${percent(eco.restHeal)} of your health. A warm bed heals you as well, for ${BED.asks} ${MONEY} for each ${BED.for} health.`, "There is a cove before every beacon."),
@@ -300,6 +300,7 @@ export const entries: OwnEntries = {
   aims: { energy: "the energy you keep", hand: "your cards", flame: "your Flame" },
   fightLines,
   stops,
+  once,
   questions: [
     { id: "keep-or-play", on: "t:wick", q: "Should I play one more card, or keep the energy?", a: `If the foe won't fall this turn and its hit is blocked, keep it. ${spark} Flame counts in every hit you land from then on.`, also: ["is it worth ending on one energy", "when do I keep one energy"] },
     { id: "heal-how", on: "t:health", q: "How do I heal?", a: `Rest at a [[s:cove|cove]] for ${percent(eco.restHeal)} of your health, or pay for the warm bed there. A win that puts your lantern out heals ${warm} for each light in it.`, also: ["get health back", "where can I heal"] },
