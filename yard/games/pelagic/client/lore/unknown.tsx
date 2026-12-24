@@ -49,7 +49,7 @@ export function UnknownPage(props: { readonly id: string }) {
   return (
     <div data-lore-page="">
       <p data-lore-facts="">An Unknown {depthSaid(u.act)}</p>
-      <div data-lore-under="">
+      <div data-lore-under="" data-lore-beside="">
         <div data-lore-ways="">{u.ways.map((w) => <Way key={w.name} way={w} />)}</div>
         {u.brings !== null && (
           <section>
