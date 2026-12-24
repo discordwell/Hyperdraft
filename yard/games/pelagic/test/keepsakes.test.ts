@@ -307,7 +307,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     [{ hand: ["grouper"], last: { bled: 4 } }, (w) => w.cast("grouper"), { also: (w) => expect(() => w.end([["grouper", "s"]])).toThrow() }],
   ],
   // As your turn ends, the most expensive card still in your hand costs 2 less for the rest of the fight. (Bosun costs 2, a Vampire Squid 3.)
-  "long-whisker": [[{ hand: ["krill", "grouper"] }, (w) => w.end().cast("grouper"), { paid: 2 - 2 }], [{ hand: ["vampire-squid", "rockfish"] }, (w) => w.end().cast("vampire-squid"), { paid: 3 - 2 }]],
+  "long-whisker": [[{ hand: ["nip", "grouper"] }, (w) => w.end().cast("grouper"), { paid: 2 - 2 }], [{ hand: ["vampire-squid", "rockfish"] }, (w) => w.end().cast("vampire-squid"), { paid: 3 - 2 }]],
   // The first turn you start with the hunter at half its health or less, draw 3 more cards. They cost nothing.
   "stolen-catch": [[{ health: 4, floor: ["rockfish"], deck: Array(8).fill("grouper") as string[] }, (w) => w.end([["rockfish", "s"]]).cast("grouper"), { paid: 0, hand: Array(4).fill("grouper") as string[] }]],
   // Each turn, the first kin you Dazzle joins you, and the first time you Dazzle the hunter a fry joins.
