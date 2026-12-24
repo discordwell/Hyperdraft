@@ -392,7 +392,7 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_a2_gull: 0.48,
   // Fourteen more numbers (2026-12-24; skin/scps), by what their pages say of their size: a pig and a cat knee-high, a metre of robot, a bird on
   // a loudspeaker, a door, a fur as high as the ceiling, a dog as big as a van and a truck half again as high as he is, as far as the stage has room.
-  beast_squonk: 0.44,
+  beast_squonk: 0.48,
   beast_a2_robot: 0.6,
   beast_a2_brass: 0.54,
   beast_a2_ink: 1.0,
@@ -401,7 +401,7 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_a2_hider: 1.3,
   beast_a2_snake: 1.15,
   beast_a3_squid: 0.96,
-  beast_a3_corgi: 1.1,
+  beast_a3_corgi: 1.2,
   beast_a3_goat: 1.15,
   beast_a3_gator: 0.36,
   beast_a3_truck: 1.3,

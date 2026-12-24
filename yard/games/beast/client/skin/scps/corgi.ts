@@ -219,7 +219,7 @@ function alder(kit: Kit, on: Piece): Piece {
 }
 
 export const corgi: Build = kit => {
-  const who = kit.who % 3, { mood } = kit, TURN = .55, bones = new Bones(kit, REST, BONES), { stage } = bones, geometry = skin(who);
+  const who = kit.who % 3, { mood } = kit, TURN = .82, bones = new Bones(kit, REST, BONES), { stage } = bones, geometry = skin(who);
   kit.turn(TURN);
   fur(kit, bones, geometry, `corgi ${who}`, { long: 2.5, layers: 7, deep: .42, mottle: .42, gleam: .3 });
   const coat_ = hairy(kit, { strands: 5, sways: .05, gleam: .35 });
@@ -228,14 +228,17 @@ export const corgi: Build = kit => {
   // Its face.
   const skull = bones.piece(SKULL), jaw = bones.piece(JAW), wetNose = wet(kit, 'nose', { pores: 5, fine: .1, shine: 1.6 }).material, snout = new THREE.Mesh(rested(plain(nosed(), 0x1a1514, [.1, .02, .4])), wetNose);
   skull.add(snout);
+  const looks = kit.joint(skull, EYE[0] + .3, EYE[1], 0), asleep = kit.joint(skull, EYE[0] + .3, EYE[1], 0);
   const lids = sides.map(s => {
-    const eye = kit.joint(skull, EYE[0] + .3, EYE[1], s * 5.5);
-    eye.scale.setScalar(.9);
+    const eye = kit.joint(looks, 0, 0, s * 5.5), closed = kit.joint(asleep, 0, 0, s * 5.5), hue = coat([0x9c5426, 0x5d3a1f, 0x17130f][who]!, -.6, .03);
+    eye.scale.setScalar(.9); closed.scale.setScalar(.9);
+    closed.rotation.y = s > 0 ? -1.02 : 1.02 - PI; closed.ball(hue, 0, 0, 0, 2.5, 2.2, 2.3); kit.line(closed, rim, [0, -.5, 2.3], 3.6, .22);
     eye.rotation.y = s > 0 ? -1.02 : 1.02 - PI;
     eye.ball(rim, 0, 0, 0, 2.5, 2.1, 2.1); eye.ball(iris, 0, 0, .5, 2.05, 1.9, 1.9); eye.ball(pupil, 0, 0, 1.55, 1.15, 1.2, 1); eye.ball(glint, -.55, .7, 2.3, .38, .36, .2); eye.ball(glint, .5, -.5, 2.34, .16, .16, .1);
-    const lid = kit.joint(eye); lid.shape(coat([0x9c5426, 0x5d3a1f, 0x17130f][who]!, -.6, .03), new THREE.SphereGeometry(2.55, 16, 9, 0, 2 * PI, 0, PI / 2), 0, 0, 0); lid.shape(rim, new THREE.TorusGeometry(2.5, .2, 6, 18).rotateX(PI / 2), 0, 0, 0);
+    const lid = kit.joint(eye); lid.shape(hue, new THREE.SphereGeometry(2.55, 16, 9, 0, 2 * PI, 0, PI / 2), 0, 0, 0); lid.shape(rim, new THREE.TorusGeometry(2.5, .2, 6, 18).rotateX(PI / 2), 0, 0, 0);
     return lid;
   });
+  kit.lids(looks, asleep);
   const lick = kit.joint(jaw, -42, 44.6, 0);
   lick.shape(tongue, new THREE.SphereGeometry(1, 18, 12).scale(9, .8, 2.7), -4, .5, 0); const drip = kit.joint(lick, -11.6, .4, 0); drip.shape(tongue, new THREE.SphereGeometry(1, 16, 12).scale(1, 4.6, 2.9), -.4, -3.4, 0); drip.shape(groove, new THREE.SphereGeometry(1, 8, 8).scale(.4, 3.8, .2), -1.24, -3.2, 0); lick.shape(groove, new THREE.SphereGeometry(1, 8, 8).scale(8, .3, .24), -4, 1.24, 0);
   for (const s of sides) { jaw.tuft(ivory, -50.6, 45.8, s * 1.9, .55, 3, 0); skull.tuft(ivory, -49.6, 45, s * 2.6, .62, 3.6, PI); for (let k = 0; k < 4; k++) { jaw.tuft(ivory, -47.4 + k * 2.2, 45.5 + k * .1, s * (2.5 + k * .24), .5, 1.7, 0); skull.tuft(ivory, -46.4 + k * 2.2, 45.3, s * (3 + k * .3), .5, 1.6, PI); } for (let k = 0; k < 5; k++) skull.cord(coat(0xd9cfbd, 0, .04), .045, [-51, 48.8 - k * .6, s * 4.6], [-51 + k * 1.2, 48.8 - k * .8, s * 8], [-49.6 + k * 2, 48 - k * 1.1, s * 11]); }
@@ -285,14 +288,14 @@ export const corgi: Build = kit => {
     to(TURNED(t), { nods: -.12, turns: .3, tilts: 0, jaw: .24, ears: 1.15 }, .1, sleeps);
     // Struck, it sneezes.
     to(moved(CROUCHES, { withers: [2, -9, 0], nape: [-3, -15, 0], shN: [0, -6, 0], shF: [0, -6, 0] }), { nods: -.5, turns: .1, tilts: .2 * sin(time * 30), jaw: gape(.26), ears: .9 }, .2, hit * (1 - sleeps));
-    if (lens > 0) to(STANDS, { nods: .02, turns: 1.02, tilts: .34 * sin(t * .9), jaw: jawsAt, ears: 0 }, 1, lens * (1 - ready) * (1 - blow) * (1 - penned) * (1 - shoves));
+    if (lens > 0) to(STANDS, { nods: .02, turns: .75, tilts: .34 * sin(t * .9), jaw: jawsAt, ears: 0 }, 1, lens * (1 - ready) * (1 - blow) * (1 - penned) * (1 - shoves));
     // In the cage it goes round three times first, and then it is down.
     if (penned < .02) into = null; else into ??= time;
     const rounds = into === null || time === 0 ? 0 : 1 - smooth(time - into, 0, 2.3), pads = sin(t * 12), lifts = cos(t * 12);
     if (rounds > .001) so = between(so, tailed(headed(legged(STANDS, { aN: [-30 + 5 * pads, 4 * max(0, lifts), 13], aF: [-26 - 5 * pads, 4 * max(0, -lifts), -13], hN: [24 - 5 * pads, 4 * max(0, -lifts), 13], hF: [30 + 5 * pads, 4 * max(0, lifts), -13] }), { nods: -.3, turns: .5, jaw: .1 }, flaps), .8, wag), smooth(rounds, 0, .2) * penned);
     bones.stand(so, n => (n < 2 ? 1 + .012 * breath : 1));
     const leapt = blowN === 3 ? 26 * sin(min(1, blow) * PI) * (blow < 1 ? 1 : 0) : 0;
-    const yaw = (TURN + 2.35 * second * (1 - blow) + (blowN === 2 ? (2.35 + .5 * sin(blow * PI * 2.4)) * blow : 0) - .2 * (blowN === 3 ? blow : 0)) * (1 - lens * .4) + rounds * 6 * PI * penned + max(out, fetches * backs) * (PI - 1.1);
+    const yaw = (TURN + 2.1 * second * (1 - blow) + (blowN === 2 ? (2.1 + .5 * sin(blow * PI * 2.4)) * blow : 0) - .2 * (blowN === 3 ? blow : 0)) * (1 - lens * .4) + rounds * 6 * PI * penned + max(out, fetches * backs) * (PI - 1.1);
     bones.steady(yaw * (1 - sleeps) + .3 * sleeps, .1);
     // On its back.
     if (sleeps > 0) stage.quaternion.multiply(ROLL.setFromAxisAngle(ALONG, PI * .94 * sleeps));
@@ -302,7 +305,7 @@ export const corgi: Build = kit => {
     const blink = max(0, sin(t * 1.24 + who)) ** 90, shuts = min(1, max(blink, 1.3 * hit, sleeps, .55 * penned * (1 - wonders), shoves * .7) - .5 * max(0, mood.eyes - 1));
     for (const lid of lids) lid.rotation.x = mix(-.72, .5, max(0, shuts));
     end.rotation.z = .1 * hangs.to(-speed * 2 + 3 * hit + .5 * sin(t * 1.4) + 6 * flees - 6 * out, dt, 8, .75); end.rotation.x = -.16;
-    if (tree !== null) { const there = shown(tree, max(penned, shoves, sleeps, down) < .4); if (there) { tree.scale.setScalar(.8); tree.position.set(-47.6, 44.4, 0); tree.rotation.set(0, -.62, .05 + .03 * sin(t * 2), 'YXZ'); } }
+    if (tree !== null) { const there = shown(tree, max(penned, shoves, sleeps, down) < .4); if (there) { tree.scale.setScalar(.8); tree.position.set(-47.6, 44.4, 0); tree.rotation.set(0, -.86, .05 + .03 * sin(t * 2), 'YXZ'); } }
     coat_.uniforms['hairTime']!.value = t; coat_.uniforms['hairWind']!.value = .05 * sin(t * 1.3) + .3 * runs * 1; coat_.uniforms['hairRises']!.value = .12 * hit + .05 * ready;
   });
 };

@@ -153,7 +153,9 @@ export const truck: Build = kit => {
   box.done();
 
   // What is lit: two lamps, five small ones, four on the trailer, and the one in the cab.
-  const glow = kit.joint(all), eyes = sides.map(s => { const on = kit.joint(glow, -72, 33, s * 24.6), off = kit.joint(all, -72, 33, s * 24.6), crack = kit.joint(all, -73.6, 33, s * 24.6), face = new THREE.SphereGeometry(6.8, 26, 10, 0, 2 * PI, 0, PI / 2).scale(1, .3, 1).rotateZ(PI / 2); on.shape(LIT, face.clone(), 0, 0, 0); off.shape(LAMP_OFF, face.scale(.99, 1, 1), .3, 0, 0); for (let k = 0; k < 5; k++) { const a = k * 1.3 + .4; crack.cord(HOLE, .16, [0, 1, .6], [-.3, 1 + 2.6 * cos(a), .6 + 2.6 * sin(a)], [.6, 1 + 5.4 * cos(a + .3), .6 + 5.4 * sin(a + .3)]); } crack.visible = false; return { on, off, crack }; });
+  const glow = kit.joint(all, -72, 33, 0), dark = kit.joint(all, -72, 33, 0), eyes = sides.map(s => { const on = kit.joint(glow, 0, 0, s * 24.6), off = kit.joint(all, -72, 33, s * 24.6), crack = kit.joint(all, -73.6, 33, s * 24.6), face = new THREE.SphereGeometry(6.8, 26, 10, 0, 2 * PI, 0, PI / 2).scale(1, .3, 1).rotateZ(PI / 2); on.shape(LIT, face.clone(), 0, 0, 0); off.shape(LAMP_OFF, face.clone().scale(.99, 1, 1), .3, 0, 0); dark.shape(LAMP_OFF, face, .1, 0, s * 24.6); for (let k = 0; k < 5; k++) { const a = k * 1.3 + .4; crack.cord(HOLE, .16, [0, 1, .6], [-.3, 1 + 2.6 * cos(a), .6 + 2.6 * sin(a)], [.6, 1 + 5.4 * cos(a + .3), .6 + 5.4 * sin(a + .3)]); } crack.visible = false; return { on, off, crack }; });
+  // They are its eyes: out while it sleeps.
+  kit.lids(glow, dark);
   const small = kit.joint(all); for (const z of [-20, -10, 0, 10, 20]) small.ball(AMBER, -11.4, 84.2, z, 1.7, 1.2, 1.7); for (const s of sides) { small.ball(AMBER, -66, 23.6, s * 32, 1, 1, 2); }
   const tail = kit.joint(box.at); for (const s of sides) { tail.ball(AMBER, X0 + 1, Y1 + 1.4, s * 29, 1.2, 1, 1.2); tail.ball(REDS, X1 - 2, Y1 + 1.4, s * 30, 1.2, 1, 1.2); tail.ball(REDS, X1 - 1, 8, s * 31.6, 1.4, 1.2, 1); tail.ball(AMBER, 30, 6, s * 32.4, 1, .8, .6); }
   // The man: his shoulders, his cap, and both hands on the wheel. Never a face.
@@ -192,7 +194,7 @@ export const truck: Build = kit => {
     all.rotation.set(.02 * shakes * revs, 0, .012 * nose + .13 * wedged - .05 * halts + .004 * shakes);
     box.at.rotation.set(0, folds.to(.05 * sin(t * .5) + .26 * caged + .2 * off - .1 * blow + .16 * second, dt, 6, .5), lifts.to(.03 * second + .36 * caged + .15 * halts + .2 * (which === 2 ? blow : .3 * blow) + .13 * leans, dt, 7, .55) + .003 * shakes);
     box.at.position.set(62 + 34 * abs(lifts.now), 24 + 13 * abs(lifts.now), 0);
-    const yaw = mix(TURN, 1.32, lens * (1 - off)) - .5 * sleeps - .1 * flees - .3 * caged;
+    const yaw = mix(TURN, 1.32, lens * (1 - off)) - .1 * sleeps - .1 * flees - .3 * caged;
     stage.quaternion.copy(kit.body.quaternion).invert().multiply(Q.setFromEuler(E.set(.13, yaw, 0)));
     rolled += dt * (flees * 26 - out * 20 + 34 * max(second, leans, shoves * h) + 9 * blow);
     for (const { at, r } of spins) at.rotation.z = rolled * 13 / r;

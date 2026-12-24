@@ -188,7 +188,7 @@ export const ink: Build = kit => {
     OF.flat = mix(OF.flat, so.flat, k); OF.parts = mix(OF.parts, so.parts, k); OF.black = mix(OF.black, so.black, k); OF.x = mix(OF.x, so.pool[0], k); OF.wide = mix(OF.wide, so.pool[1], k); OF.deep = mix(OF.deep, so.pool[2], k);
   };
   const HALVES = [LONG, CHAIR, MAN] as const;
-  let which = 0;
+  let which = 0, since = 0;
   kit.move((raw, attack, hit) => {
     const time = clock.at(raw), t = time;
     const first = kit.stands('braced', raw), second = kit.stands('braced_2', raw), penned = kit.stands('penned', raw) * (1 - mood.down), shoves = kit.stands('shoves', raw) * (1 - mood.down), sleeps = kit.stands('sleeps', raw), flees = abs(mood.flees);
@@ -201,7 +201,11 @@ export const ink: Build = kit => {
     OF.flat = OF.parts = OF.black = OF.x = OF.wide = OF.deep = 0;
     strokes(sways, now); OF.x = half.pool[0]; OF.wide = half.pool[1]; OF.deep = half.pool[2];
     into(PUDDLE, smooth(lap, 4.6, 5.4)); into(folded(t), smooth(lap, 5.7, 6.9)); into(PUDDLE, smooth(lap, 12.6, 13.5)); into(moving(after, t), smooth(lap, 14, 15));
-    into(coiled(t), first); into(spread(t), second);
+    // Ready for a blow it is something with an arm to strike with, and every so often something else with one.
+    if (first < .01) since = time;
+    const ready = (time - since) % 10, other = floor((time - since) / 10) % 2 === 0 ? RAISED : REARED;
+    into(coiled(t), first); into(PUDDLE, first * smooth(ready, 5, 5.7)); into(moving(other, t), first * smooth(ready, 5.9, 6.7)); into(PUDDLE, first * smooth(ready, 8.7, 9.2)); into(coiled(t), first * smooth(ready, 9.3, 9.9));
+    into(spread(t), second);
     into(which === 2 ? smears(attack) : slaps, blow);
     into(crouched(t), penned);
     const h = heave(raw * 1000);
@@ -261,6 +265,12 @@ const coiled = (t: number): Shape => {
   const q = sin(t * 11) * .5;
   return { ...LONG, spine: [[30, 78, 5.2], [38, 86, 6.6], [43, 93, 6.4], [36, 99, 6], [24, 94, 5.4], [11, 80, 6.4], [-1, 58, 9.6]], reach: [[-3, 58, 6], [-4, 73, 4.6], [-1 + q, 87, 4], [-9 + q, 96, 5], [-18 + q, 92, 7.4]], heart: [[0, 54, 9.6], [4, 45, 9]], trail: [[5, 52, 8], [11, 36, 6.4], [13, 20, 7], [19, 9, 6.6], [35, 4.4, 3.4]] };
 };
+/** The man with his hand up over his head, and the chair on its hind legs. */
+const RAISED: Shape = { ...MAN, reach: [[-6, 65, 5.6], [-21, 66, 4.6], [-32, 74, 3.8], [-35, 87, 3.6], [-31, 97, 5.4]], loop: [[-31, 98, 2.2], [-26, 104, 1.8], [-20, 106, 1.9]] };
+const REARED: Shape = ((): Shape => {
+  const c = cos(.42), s = sin(.42), up = (line: readonly Dab[]): readonly Dab[] => line.map(([x, y, r]): Dab => [14 + (x - 14) * c + (y - 5) * s, 5 - (x - 14) * s + (y - 5) * c, r]);
+  return { ...CHAIR, spine: up(CHAIR.spine), reach: up(CHAIR.reach), foot: up(CHAIR.foot), stem: up(CHAIR.stem), loop: up(CHAIR.loop), heart: up(CHAIR.heart) };
+})();
 /** The slap: that foot out to him, flat. */
 const slaps: Shape = { ...LONG, spine: [[-15, 78, 5], [-9, 84, 6.4], [0, 85, 6.6], [6, 78, 6], [5, 69, 5.6], [-1, 60, 6.6], [-11, 47, 9.4]], reach: [[-13, 50, 6.4], [-29, 53, 5], [-43, 54, 4.4], [-56, 52, 5.4], [-66, 47, 8.4]], foot: [[-9, 40, 8], [-22, 31, 5], [-30, 22, 4.4], [-34, 13, 4], [-37, 6, 5]], pool: [2, 52, 8], flat: 0, parts: 0, black: 0 };
 /** Before the two smears: up and wide, a limb to either side of it. */

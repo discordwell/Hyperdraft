@@ -69,14 +69,15 @@ function flesh(): Lump[] {
   }
   // Warts and moles, wherever its skin is.
   const body = [...l], spots: V3[] = [];
-  for (let k = 0; k < 70; k++) {
+  for (let k = 0; k < 90; k++) {
     // Along its back from its brow to its rump, and round it.
     const u = chance(k, 1), a = mix(-.5, 1.7, chance(k, 2)) * (k % 3 === 0 ? -1 : 1), [on, x, y] = u < .3 ? [SKULL, mix(-25, -11, u / .3), 30] as const : u < .45 ? [2, mix(-11, -6, (u - .3) / .15), 26] as const : u < .7 ? [1, mix(-5, 4, (u - .45) / .25), mix(22, 15.6, (u - .45) / .25)] as const : [0, mix(5, 20, (u - .7) / .3), 12] as const, r = .55 + .95 * chance(k, 3) ** 3, lean = on === SKULL ? 0 : .5;
     const at = skinAt(body, [x, y, 0], [cos(a) * lean, cos(a), sin(a)], .1 * r);
-    if (at[1] < 6 || abs(at[2]) > 13 || hypot(at[0] - EYE[0], at[1] - EYE[1]) < 4.4 || spots.some(p => hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]) < 3.4)) continue;
+    if (at[1] < 6 || abs(at[2]) > 13 || hypot(at[0] - EYE[0], at[1] - EYE[1]) < 4.4 || spots.some(p => hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]) < 3)) continue;
     spots.push(at);
     l.push(lump(on, at, at, r, r, { soft: r * .18, tint: k % 5 === 4 ? MOLES : WARTS }));
   }
+  for (const [x, z, r] of [[-11.6, 13, .8], [-7.4, 15.4, 1.1], [-10.6, 18, .7], [-8, 20.6, .9], [-6, 11.6, .6]] as const) l.push(lump(z < 14 ? 6 : 7, [x, 37.1, z], [x, 37.1, z], r, r, { soft: .3, tint: WARTS }));
   return l;
 }
 /** A fold that hangs: round where it bulges, sharp where it meets the next. */
@@ -88,7 +89,9 @@ function creased(x: number, y: number, z: number): number {
   const face = smooth(-hx - .3 * hy, 0, 5) * smooth(hy, -11, -8), front = smooth(-x, -1, 2), legs = smooth(15 - y, 0, 3) * smooth(far, 5, 7) * smooth(-x, -13, -11), feet = smooth(y, 1.6, 3.4), hangs = mix(.4, 1, smooth(26 - y, -4, 9));
   // Over its back they go down and forward, as it leans; on its legs round them; on its face round its eyes and across its snout.
   const down = folded((.8 * x + .62 * (y - 12) + warp) / 5.2), across = folded((y + .2 * x * front + .5 * warp) / 2.3), round = folded(eye / 1.55 + .1 * warp), lips = folded((x - .5 * y + .4 * warp) / 1.9);
-  return (1 - ear) * feet * ((down - .62) * 2.2 * hangs * (1 - legs) * (1 - face) + (across - .6) * .85 * legs + face * ((round - .6) * .75 * (1 - smooth(eye, 5.6, 8)) * smooth(eye, 1.7, 2.4) + (lips - .6) * .55 * smooth(-hx, 7, 10) * (1 - smooth(-hx, 14.6, 15.8)))) + fine;
+  // And round its jaws and down its throat, one bag of skin under the next.
+  const jaws = hypot((x + 21) * .92, y - 32, .4 * far), bags = smooth(jaws, 8.6, 10.6) * (1 - smooth(jaws, 24, 28)) * smooth(36 - y, 0, 5) * smooth(-x, -3, 3) * (1 - .7 * legs) * smooth(y, 6, 10) * (1 - smooth(-x, 15, 18) * smooth(y, 16.6, 18.4));
+  return (1 - ear) * feet * (bags * (folded((jaws + 1.1 * warp) / 3.9) - .6) * 2.5 + (1 - .8 * bags) * ((down - .62) * 2.2 * hangs * (1 - legs) * (1 - face) + (across - .6) * .85 * legs) + face * ((round - .6) * .75 * (1 - smooth(eye, 5.6, 8)) * smooth(eye, 1.7, 2.4) + (lips - .6) * .55 * smooth(-hx, 7, 10) * (1 - smooth(-hx, 14.6, 15.8)))) + fine;
 }
 function skinned(p: Place): Rgb {
   const { x, y, z, of } = p, patch = smooth(cloud(x * .16 + 7, y * .16, z * .16), .42, .7), fine = cloud(x * .8, y * .8, z * .8), eye = hypot(x - EYE[0], y - EYE[1], abs(z) - 5.6);
@@ -224,17 +227,18 @@ export const squonk: Build = kit => {
   skin.renderOrder = 1;
 
   // Its eyes: small, sore and never quite shut; the lids come down over them as it howls.
-  const skull = bones.piece(SKULL), jaw = bones.piece(JAW), lids: Piece[] = [];
+  const skull = bones.piece(SKULL), jaw = bones.piece(JAW), lids: Piece[] = [], looks = kit.joint(skull, EYE[0], EYE[1] - .25, 0), asleep = kit.joint(skull, EYE[0], EYE[1] - .25, 0);
   for (const s of sides) {
-    const at: V3 = [EYE[0], EYE[1] - .25, s * 5.4];
-    skull.ball(white, ...at, 1.62, 1.5, 1.5); skull.ball(pupil, at[0] - .35, at[1], at[2] + s * .5, 1.3, 1.25, 1.12); skull.ball(glint, at[0] - .8, at[1] + .55, at[2] + s * 1.3, .2);
-    skull.cord(rim, .42, [at[0] - 1.7, at[1] - .1, at[2] + s * .7], [at[0], at[1] - 1.35, at[2] + s * 1.05], [at[0] + 1.7, at[1], at[2] + s * .6]);
-    const lid = kit.joint(skull, ...at);
+    const at: V3 = [0, 0, s * 5.4];
+    asleep.ball(brow, ...at, 1.75); looks.ball(white, ...at, 1.62, 1.5, 1.5); looks.ball(pupil, at[0] - .35, at[1], at[2] + s * .5, 1.3, 1.25, 1.12); looks.ball(glint, at[0] - .8, at[1] + .55, at[2] + s * 1.3, .2);
+    looks.cord(rim, .42, [at[0] - 1.7, at[1] - .1, at[2] + s * .7], [at[0], at[1] - 1.35, at[2] + s * 1.05], [at[0] + 1.7, at[1], at[2] + s * .6]);
+    const lid = kit.joint(looks, ...at);
     lid.shape(brow, new THREE.SphereGeometry(1.75, 18, 10, 0, PI * 2, 0, PI * .5), 0, 0, 0);
     lid.shape(rim, new THREE.TorusGeometry(1.72, .22, 6, 20).rotateX(PI / 2), 0, 0, 0);
     lid.shape(lash, new THREE.TorusGeometry(1.8, .13, 6, 20).rotateX(PI / 2), 0, -.16, 0);
     lids.push(lid);
   }
+  kit.lids(looks, asleep);
   jaw.shape(tongue, new THREE.SphereGeometry(1, 18, 12).scale(6, 1, 2.4), -19.8, 23, 0, .1);
   for (const s of sides) { jaw.tuft(tooth, -24.8, 23.6, s * 1.9, .42, 1.3, .1); jaw.tuft(tooth, -22.2, 23.6, s * 2.6, .4, .9, 0); skull.tuft(tooth, -24.6, 24.8, s * 2.5, .42, 1.2, PI); }
   const tears = new Drops(stage, 46, water(kit, 'drop', {}, '1.5', '.3').material);
@@ -258,7 +262,8 @@ export const squonk: Build = kit => {
     let so = between(headed(moved(WIPES, { nape: [0, 1.1 * sob, 0], withers: [0, .9 * sob, 0], anN: [.9 * sin(t * 5), .8 * sin(t * 5 + 1), 0], toN: [1.2 * sin(t * 5), sin(t * 5 + 1), 0] }), { nods: -.36 + .08 * sob, turns: .4, jaw: -.02 + .1 * sob, swing }), headed(moved(SITS, { nape: [0, .5 * quivers * howls * .4, 0] }), { nods: .52 + .05 * sin(t * 9), turns: .42, jaw: .42 + .1 * sin(t * 13), swing }), howls);
     let mouth = howls, shutEyes = .2 + .75 * max(howls, sob);
     const as = (to: Stand<P>, head: Head, k: number): void => { if (k > 0) so = between(so, headed(to, { ...head, swing: head.swing + swing }), k); };
-    as(moved(WIPES, { anN: [0, -9, 0], toN: [2, -17, 1] }), { nods: .12, turns: .1, jaw: -.12, swing: 0 }, first);
+    // Before it sobs at him it has begun to: its head thrown back, its mouth wide.
+    as(moved(SITS, { nape: [.3 * quivers, .3 * quivers, 0], withers: [0, .8 * max(0, sin(t * 6)), 0] }), { nods: .47 + .06 * sin(t * 8), turns: .36, jaw: .42 + .13 * sin(t * 12), swing: .2 * sin(t * 8) }, first);
     as(moved(STAMPS, { anN: [0, .5 * quivers, 0], toN: [0, .7 * quivers, 0] }), { nods: .1, turns: .2, jaw: .16, swing: 0 }, second);
     as(moved(FULL, { nape: [.24 * quivers, 0, .2 * quivers] }), { nods: .3, turns: .3, jaw: -.2, swing: .1 }, third);
     as(w2 > .3 && ready < .99 ? SLAPS : w3 > .3 ? POURS : moved(POURS, { nape: [2, 2, 0] }), { nods: w2 > .3 ? -.1 : .1, turns: .1, jaw: .56, swing: 0 }, blow);
@@ -271,9 +276,9 @@ export const squonk: Build = kit => {
     as(REELS, { nods: .5, turns: .2, jaw: .5, swing: 0 }, hit * (1 - waters));
     if (lens > 0) as(so, { nods: .05, turns: .95, jaw: .1, swing: 0 }, lens * (1 - waters) * (1 - down));
     // It fills as it gets ready, and is empty once it has let go.
-    const fill = max(.5 * first, third, .35 * second) * (1 - blow) + .5 * hit * (1 - waters);
+    const fill = max(.12 * first, third, .35 * second) * (1 - blow) + .5 * hit * (1 - waters);
     melts.fill.value = max(fill * (1 + .05 * quivers), .55 * waters, .24 * other);
-    const melted = max(waters, .29 + .05 * sin(t * .8) - .3 * max(ready, blow * .7) - .2 * max(shoves, out) - .1 * hit + .08 * howls);
+    const melted = max(waters, .29 + .05 * sin(t * .8) - .3 * max(second, third, blow * .7) - .2 * max(shoves, out) - .1 * hit + .08 * howls);
     melts.melt.value = melted; melts.squash.value = smooth(waters, .25, 1); melts.clock4.value = time === 0 ? 0 : t;
     if (w3 > .3 && blow > .6) wept = time;
     // The second of two is the fatter one, with the longer ears.
@@ -282,7 +287,7 @@ export const squonk: Build = kit => {
     bones.steady(TURN * (1 - lens) * (1 - out) + PI * out * .92, .24);
     stage.position.set(-2 * blow, flees * .6 + (w2 > .3 ? 0 : 1.6 * second), 0);
 
-    lids.forEach((lid, k) => { const open = min(1, max(0, (1 - max(shutEyes * (1 - lens), blow, 1.4 * hit, .8 * second) + .8 * (mood.eyes - 1)))); lid.rotation.set(0, 0, (k === 0 ? 1 : 1) * .2); lid.rotation.x = (k === 0 ? 1 : -1) * mix(-.02, -.75, open); lid.scale.setScalar(1); });
+    lids.forEach((lid, k) => { const open = min(1, max(0, (1 - max(shutEyes * (1 - lens), blow, 1.4 * hit, .8 * second, .62 * first) + .8 * (mood.eyes - 1)))); lid.rotation.set(0, 0, (k === 0 ? 1 : 1) * .2); lid.rotation.x = (k === 0 ? 1 : -1) * mix(-.02, -1.2, open); lid.scale.setScalar(1); });
     skull.visible = jaw.visible = melted < .8;
 
     // Its puddle: about as wide as itself, all of it once it is water; a wave goes out over it to him.
