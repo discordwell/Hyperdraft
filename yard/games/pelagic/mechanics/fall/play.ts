@@ -550,6 +550,12 @@ export function cloudsOf(es: EncSim, uid: number): readonly Colour[] {
 const NO_STATE = {} as FallState;
 
 type InkAct = Extract<FallAct, { act: "ink" }>;
+
+/**
+ * Only ever set on a copy of the fight that is asked (client/turn.tsx `ahead`, `idleInk`): the ink is still being told, may be
+ * short of cards and of places, and does what those it has do; a ghost with no place stays away. At 2 its last card does nothing.
+ */
+export const SO_FAR = "ink.sofar";
 type ActAct = Extract<FallAct, { act: "act" }>;
 
 /** Whether a card counts in the ink as every card still missing, all of one colour (1) or each of its own (2); 0 for any other. */
@@ -557,7 +563,7 @@ export const fillsInk = (es: EncSim, s: FallState, card: number): 0 | 1 | 2 => M
 /** The cards of an ink as they go into the cloud: the last of them as often as cards are missing, where it counts as those. */
 function inCloud(es: EncSim, s: FallState, cards: InkAct["cards"]): InkAct["cards"] {
   const last = cards.at(-1);
-  if (last === undefined || cards.at(-2)?.card === last.card || fillsInk(es, s, last.card) === 0) return cards;
+  if (last === undefined || s.flags[SO_FAR] !== undefined || cards.at(-2)?.card === last.card || fillsInk(es, s, last.card) === 0) return cards;
   return [...cards, ...Array<typeof last>(Math.max(0, inkTakes(es, s) - cards.length)).fill(last)];
 }
 function inkProblem(es: EncSim, s: FallState, a: InkAct): string | null {
@@ -565,13 +571,14 @@ function inkProblem(es: EncSim, s: FallState, a: InkAct): string | null {
   const takes = inkTakes(es, s);
   const given = inCloud(es, s, a.cards);
   const last = given.at(-1)!;
+  const short = s.flags[SO_FAR] !== undefined;
   for (const [i, { card, colour }] of given.entries()) {
     const fills = fillsInk(es, s, card);
     if (fills > 0 && card !== last.card) return "a card that counts as every one still missing is given last";
     if (fills === 0 && given[i - 1]?.card === card) return "a card goes into the ink once, in one colour";
     if (fills === 1 && colour !== last.colour) return "it counts as every card still missing, all in one colour";
   }
-  if (given.length !== takes) return `this ink takes ${takes === 1 ? "one card" : `${takes} cards`}`;
+  if (short ? given.length > takes : given.length !== takes) return `this ink takes ${takes === 1 ? "one card" : `${takes} cards`}`;
   for (const { card, colour } of given) {
     if (!es.enc.piles.hand.some((h) => (h.uid as number) === card)) return "an ink takes cards from your hand";
     const own = cloudsOf(es, card);
@@ -580,7 +587,7 @@ function inkProblem(es: EncSim, s: FallState, a: InkAct): string | null {
   }
   const [places, want] = [a.places ?? [], placesFor(es, s, given)];
   if (a.least === true && want > 0) return null;
-  if (places.length !== want || a.least === true) return want === 0 ? "its ghosts find room on your floor" : `your floor is full: say whose ${want === 1 ? "place its ghost takes" : `${want} places its ghosts take`}`;
+  if ((short ? places.length > want : places.length !== want) || a.least === true) return want === 0 ? "its ghosts find room on your floor" : `your floor is full: say whose ${want === 1 ? "place its ghost takes" : `${want} places its ghosts take`}`;
   return places.every((id) => s.followers.some((f) => f.id === id)) ? null : "there is nobody whose place it could take";
 }
 const isDrift = (es: EncSim, { card, colour }: InkAct["cards"][number]): boolean => (colour === undefined ? cloudsOf(es, card).includes("drift") : colour === "drift");
@@ -634,7 +641,8 @@ function ink(es: EncSim, s: FallState, a: InkAct): void {
   ownHears(es, s, "inked", clouds.length * times);
   oneThing(es, s, () => {
     for (let i = 0; i < times; i++)
-      for (const { card, colours } of clouds) {
+      for (const [k, { card, colours }] of clouds.entries()) {
+        if (s.flags[SO_FAR] === 2 && k === clouds.length - 1) continue;
         const cause: Cause = { by: "card", key: es.run.deck[card as CardUid]!.card, id: card };
         for (const colour of colours) {
           if (es.enc.outcome !== null) break;
@@ -652,6 +660,7 @@ function cloud(es: EncSim, s: FallState, colour: Colour, cause: Cause, places: n
   // Each ghost of an ink joins, is answered and makes room before the next, as with a card that brings several.
   else if (colour === "drift") {
     const place = isFull(es, s) ? places.shift() : undefined;
+    if (place === undefined && s.flags[SO_FAR] !== undefined && isFull(es, s)) return;
     oneThing(es, s, () => void join(es, s, { key: "ghost", power: 0, toughness: t.ghost }, { cause, ...(place === undefined ? {} : { place }) }));
   }
   else {

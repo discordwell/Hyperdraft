@@ -227,5 +227,19 @@ export function inkOf(fall: Inking, arms: readonly InkCard[]): ActionKey | null 
   return more > 0 ? null : inkKey(arms, given);
 }
 
+/**
+ * What the ink in her arms has been told so far, to be shown before it is made: every arm that knows what it does, and the
+ * ghosts that have a place, one that lacks it left out. Null where no arm knows. The other arms stay unsaid and are not
+ * filled with the colour pointed at: one Heat may do all there is to do, and then it is to be seen that two arms are free.
+ */
+export function inkSoFar(fall: Inking, arms: readonly InkCard[]): ActionKey | null {
+  const told = arms.filter((c) => !isOpen(fall, c));
+  if (told.length === 0) return null;
+  const { given } = placesAsked(fall, arms);
+  // Every arm is written out: `actText` says one colour once, which is a card that fills them all.
+  const cards = [...new Set(told.map((c) => c.card))].map((card) => `c${card}${told.flatMap((c) => (c.card === card && c.colour !== undefined ? [c.colour[0]] : [])).join("")}`);
+  return `mech:${FALL}:ink:${cards.join(".")}${given.length === 0 ? "" : `;in=${given.map((id) => `f${id}`).join(".")}`}` as ActionKey;
+}
+
 /** The colour a place of Maren's gives a card: one held up for a card of no colour, or null for her own place. Undefined off her. */
 export const colourAt = (drop: string | null): Colour | null | undefined => (drop === DROP.maren ? null : COLOURS.find((c) => DROP.pearl(c) === drop));

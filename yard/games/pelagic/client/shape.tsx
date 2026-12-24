@@ -284,7 +284,7 @@ export type TurnView = {
  * What is in her hand over the water: a fish and the order it would take where it is, or a card, an Act, an ink or a
  * source by the key that would be sent where it is. One question is asked of both, turn.tsx `ahead`.
  */
-export type Held = { readonly t: "fish"; readonly follower: number; readonly order: OrderChoice } | { readonly t: "key"; readonly key: ActionKey };
+export type Held = { readonly t: "fish"; readonly follower: number; readonly order: OrderChoice } | { readonly t: "key"; readonly key: ActionKey; /** An ink that is still being told: `key` is what it has so far (play.ts `inkSoFar`). */ readonly soFar?: true };
 
 /**
  * What a key does before the turn ends: everything told, and the fight right after it (`fall`: her floor, the food, the

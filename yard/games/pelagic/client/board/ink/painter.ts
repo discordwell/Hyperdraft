@@ -45,6 +45,8 @@ export type Told = {
   readonly open: number | null;
   /** The number of what each colour does (`FallView.ink.gives`). */
   readonly gives: Readonly<Record<Colour, string>>;
+  /** Of a card of no colour that is asked for one: those that would do nothing now. */
+  readonly idle: readonly Colour[];
   /** The choice of the card in an arm that the pointer is on. */
   readonly look: { readonly arm: number; readonly colour: Colour } | null;
   /** The card held: its colours (none: she picks one), whether it is over her and as what: one of no colour that is on no choice, as all three; and whether it goes to every arm that is empty, all in one colour (1) or each in its own (2), or to one (0). */
@@ -93,7 +95,7 @@ export function signsAt(n: number, m: Measure, i: number, as: readonly Colour[])
 export const armSlot = (n: number, m: Measure, i: number): Slot => slotsAt(n, m)[n - 1 - i]!;
 
 export class InkPainter {
-  told: Told = { takes: 1, asleep: true, done: false, arms: [], open: null, gives: { glow: "", drift: "", heat: "" }, look: null, held: null };
+  told: Told = { takes: 1, asleep: true, done: false, arms: [], open: null, gives: { glow: "", drift: "", heat: "" }, idle: [], look: null, held: null };
   /** Where the held card is, in the stage's units. */
   at: Pt | null = null;
   private arms: ArmNow[] = [arm()];
@@ -257,7 +259,7 @@ export class InkPainter {
     orbsAt(n, m).forEach((o, j) => {
       const q = inPlace(box, j);
       const at = { x: lerp(q.x, o.x, k), y: lerp(q.y, o.y, k) + (this.calm ? 0 : 5 * k * Math.sin(clock * 2 + o.x)) };
-      choice(g, act, o.c, at, lerp(q.r, o.r, k), this.orb[o.c], k, this.wild, clock, this.told.gives[o.c]);
+      choice(g, act, o.c, at, lerp(q.r, o.r, k), this.orb[o.c], k, this.wild, clock, this.told.gives[o.c], this.told.idle.includes(o.c));
     });
   }
 

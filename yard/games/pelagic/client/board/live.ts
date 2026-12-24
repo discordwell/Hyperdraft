@@ -204,7 +204,7 @@ class Live {
   private fish: Held | null = null;
   /** The hand's page says what it holds over the water, or that it holds nothing: a card, by the key it would send where it is. */
   hold(h: Held | null): void {
-    if (h === this.card || (h?.t === "key" && this.card?.t === "key" && h.key === this.card.key)) return;
+    if (h === this.card || (h?.t === "key" && this.card?.t === "key" && h.key === this.card.key && h.soFar === this.card.soFar)) return;
     this.card = h;
     this.told();
   }

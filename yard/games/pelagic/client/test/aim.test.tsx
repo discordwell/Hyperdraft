@@ -71,7 +71,7 @@ function given(s: PgState, uid: number, now: HandNow | null): { readonly card: H
 function put(s: PgState, uid: number, drop: string, by: "drag" | "up", marked: readonly string[] = []): Then & { readonly shown: string | null } {
   const { card, shown } = given(s, uid, { uid, by, over: drop, key: null, marked });
   const f = fallView(engine, s);
-  const names = new Set([DROP.stage, DROP.pool, DROP.way("whole"), DROP.way("young"), ...namesOf(viewIn(s, uid)), ...f.followers.map((x) => DROP.follower(x.id)), ...f.sources.map((x) => DROP.source(x.card))]);
+  const names = new Set([DROP.stage, DROP.done, DROP.pool, DROP.way("whole"), DROP.way("young"), ...namesOf(viewIn(s, uid)), ...f.followers.map((x) => DROP.follower(x.id)), ...f.sources.map((x) => DROP.source(x.card))]);
   const shut = new Set(viewIn(s, uid).full.map(DROP.follower));
   const spots = spotsOf(card, [...names].map((name) => ({ name, says: name, rect: { x: 0, y: 0, w: 1, h: 1 }, ...(shut.has(name) ? { shut: "Full" } : {}) })), marked);
   const then = by === "drag" ? dropCard(card, spots, drop === DROP.stage || spots.some((x) => x.id === drop) ? drop : null, { up: false, marked }) : pressSpot(card, spots.find((x) => x.id === drop)!, marked);
