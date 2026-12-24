@@ -13,8 +13,8 @@ import { ACT3_FIGHTS } from "../../content/act3/fights.ts";
 import { game } from "../../content/index.ts";
 import { audioOf } from "../audio.ts";
 import { cues } from "../beats.tsx";
-import { heard, type Heard } from "../blow-sounds.ts";
-import { GAITS, goesOf, landings, stepsAt, walksAs, type Goes } from "../gaits.ts";
+import { haulsHome, heard, type Heard } from "../blow-sounds.ts";
+import { GAITS, HAULS, goesOf, landings, stepsAt, walksAs, type Goes } from "../gaits.ts";
 import type { DelveEvent, DelveObs, DelveView, Shape } from "../shape.tsx";
 import { foeFigure } from "../shape.tsx";
 import { modelOf, onTwo } from "../skin/cast.ts";
@@ -36,7 +36,7 @@ function comes(defs: readonly string[], level: MotionLevel = "light", was: reado
   const laid = layoutReplay<Shape>(VIEW, { shown, panels: [] }, { engine: { fold: (v) => v }, cues, obs, before, timing: { level, reach: () => 0 } }, "normal").cues;
   return events.map((e) => laid.find((c) => c.cue.t === "event" && c.cue.event === e)!);
 }
-const goes = (beats: readonly Beat[]): Goes | null => goesOf(beats.flatMap((b) => (b.beat === "arrive" ? [b.by?.pose] : []))[0]);
+const goes = (beats: readonly Beat[]): Goes | "hauls" | null => goesOf(beats.flatMap((b) => (b.beat === "arrive" ? [b.by?.pose] : []))[0]);
 
 describe("a man on his way in", () => {
   it("comes on his legs, whoever he is, and the replay goes on as soon as it did", () => {
@@ -82,14 +82,14 @@ describe("a man on his way in", () => {
       w.comes("a", g, 0, GAITS[g].ms);
       let last = Infinity;
       for (let t = 0; t < GAITS[g].ms; t += 10) {
-        const now = w.at("a", t, 1000, 1700)!;
+        const now = w.at("a", t, 1000, 1700, 1)!;
         expect(now.x).toBeLessThanOrEqual(last);
         last = now.x;
       }
-      const end = w.at("a", GAITS[g].ms - 0.01, 1000, 1700)!;
+      const end = w.at("a", GAITS[g].ms - 0.01, 1000, 1700, 1)!;
       expect(end.x).toBeCloseTo(0, 0);
       for (const [k, v] of Object.entries(end.body)) if (typeof v === "number") expect(v, k).toBeCloseTo(STILL[k as keyof typeof STILL], 0);
-      expect(w.at("a", GAITS[g].ms, 1000, 1700)).toBeNull();
+      expect(w.at("a", GAITS[g].ms, 1000, 1700, 1)).toBeNull();
     }
   });
 
@@ -103,14 +103,71 @@ describe("a man on his way in", () => {
   });
 });
 
+// 2026-12-24, as asked: "He should set the block down before him and step up on his stones, once, heavily", and home "the same way after his blows".
+describe("the Foreman on his way", () => {
+  const ART = "enemy/delve_foreman+calls-3";
+  const ways = {
+    in: (t: number) => { const w = new Walks(); w.comes("a", "hauls", 0, HAULS.in.ms); return w.at("a", t, 1000, 1700, 1); },
+    home: (t: number) => { const w = new Walks(); w.goesHome("a", 0, -120); return w.homeward("a", t, 1, STILL); },
+  };
+
+  it("comes in by it at every start, and the replay goes on as soon as it did", () => {
+    const [he, next] = comes(["delve_foreman", "delve_crawler"]);
+    expect(goes(he!.beats)).toBe("hauls");
+    expect(next!.at - he!.at).toBeLessThanOrEqual(350);
+    expect(goes(comes(["delve_foreman"], "off")[0]!.beats)).toBeNull();
+  });
+
+  it("has his block on the ground before he leaves it, where it then stays, and comes up to it with both stones at once, one time", () => {
+    for (const k of ["in", "home"] as const) {
+      const h = HAULS[k], way = ways[k], off = k === "in" ? 700 : -120;
+      expect(way(0)!.x).toBeCloseTo(off, 0);
+      expect(way(h.ms)).toBeNull();
+      let hops = 0, was = false, last = Infinity;
+      for (let t = 0; t < h.ms; t += 5) {
+        const { x, body } = way(t)!, { near, far } = body.legs!, both = near!.up > 0 && far!.up > 0;
+        expect(Math.abs(x), `${k} ${t}`).toBeLessThanOrEqual(last + 1e-9);
+        last = Math.abs(x);
+        if (t >= h.down) {
+          expect(body.sets!.up, `${k} ${t}`).toBe(0);
+          expect(x - body.sets!.ahead, `${k} ${t}`).toBeCloseTo(0, 6);
+        } else expect(both, `${k} ${t}`).toBe(false);
+        if (both && !was) hops++;
+        was = both;
+      }
+      expect(hops, k).toBe(1);
+      expect(way(h.lands)!.x).toBeCloseTo(0, 6);
+      for (const [f, v] of Object.entries(way(h.ms - 0.01)!.body)) if (typeof v === "number") expect(v, `${k} ${f}`).toBeCloseTo(STILL[f as keyof typeof STILL], 0);
+    }
+  });
+
+  it("holds his hammer as ever once he stands by it", () => {
+    const drawn = (body: Parameters<typeof modelOf>[2]) => modelOf(ART, "idle", body).stand(false, 1).raster;
+    const rests = drawn(STILL), sets = drawn({ ...STILL, sets: { ahead: 0, up: 0, much: 1 } });
+    expect([sets.w, sets.h]).toEqual([rests.w, rests.h]);
+    expect(sets.pixels.filter((c, i) => c !== rests.pixels[i]).length).toBeLessThan(rests.pixels.filter(Boolean).length * 0.06);
+  });
+
+  it("is heard as the block is down, and then as he is, the loudest last", () => {
+    for (const [k, asks] of [["in", hauled], ["home", haulsHome()]] as const) {
+      const after = (sound: string) => asks.filter((a) => a.sound === sound).map((a) => a.after);
+      expect(after("course.stood"), k).toEqual([HAULS[k].down]);
+      expect(after("foe.lands"), k).toEqual([HAULS[k].lands]);
+      expect(after("foe.boot").every((t) => t! < HAULS[k].stops), k).toBe(true);
+    }
+  });
+});
+const hauled = heard([{ beat: "arrive", who: foeFigure(1), from: "right", by: { pose: walksAs("hauls"), ms: HAULS.in.ms, waits: HAULS.in.waits, behind: true } }], { event: null, foe: () => "delve_foreman", lands: "edge", after: 0, run: null, walled: false, off: false });
+
 it("hears no man's boots over a plain blow, nor over -12", async () => {
   const at: Heard = { event: null, foe: () => "delve_watch", lands: "edge", after: 0, run: null, walled: false, off: false };
   const steps = (g: "tramps" | "trips") => heard([{ beat: "arrive", who: foeFigure(1), from: "right", by: { pose: walksAs(g), ms: GAITS[g].ms, waits: 350, behind: true } }], at);
   const both = [...steps("trips"), ...steps("tramps").map((s) => ({ ...s, after: (s.after ?? 0) + 350 }))];
-  const loud = await moments(audioOf(Object.fromEntries(BEDS.map((b) => [b.id, { files: [b.id] }]))), { heavy: steps("tramps"), light: steps("trips"), both, blow: heard([{ beat: "hit", who: "hero", amount: 9, blocked: false, by: "medium" }], at) }, PLAYED.settings);
-  for (const k of ["heavy", "light", "both"] as const) {
+  const loud = await moments(audioOf(Object.fromEntries(BEDS.map((b) => [b.id, { files: [b.id] }]))), { heavy: steps("tramps"), light: steps("trips"), both, foreman: hauled, home: haulsHome(), blow: heard([{ beat: "hit", who: "hero", amount: 9, blocked: false, by: "medium" }], at) }, PLAYED.settings);
+  for (const k of ["heavy", "light", "both", "foreman", "home"] as const) {
     expect(loud[k], k).toBeLessThan(-12);
     expect(loud.blow - loud[k], k).toBeGreaterThan(0);
   }
   expect(loud.heavy).toBeGreaterThan(loud.light);
+  expect(loud.foreman).toBeGreaterThan(loud.home);
 });

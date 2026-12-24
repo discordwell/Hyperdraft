@@ -35,9 +35,21 @@ export const GAITS = {
 } as const satisfies Readonly<Record<string, Gait>>;
 export type Goes = keyof typeof GAITS;
 
+/**
+ * The Foreman's own way, in to his place and home from a blow (2026-12-24, as asked: "He should set the block down before him
+ * and step up on his stones, once, heavily", and home "the same way after his blows"). In ms from when he sets out: he
+ * stops, after so many steps; the block of his hammer is down where it will stand; both his stones leave the ground, and
+ * are down beside it. `long`: how far (cells) he comes up to it so, at the most.
+ */
+export type Haul = { readonly ms: number; readonly waits: number; readonly steps: number; readonly stops: number; readonly down: number; readonly off: number; readonly lands: number; readonly long: number };
+export const HAULS = {
+  in: { ms: 1300, waits: 350, steps: 4, stops: 700, down: 830, off: 870, lands: 1130, long: 23 },
+  home: { ms: 950, waits: 0, steps: 3, stops: 450, down: 560, off: 590, lands: 810, long: 14 },
+} as const satisfies Readonly<Record<string, Haul>>;
+
 /** The pose of the beat that has one come in on its own legs, and which way it goes by it. */
-export const walksAs = (goes: Goes): string => `walks-${goes}`;
-export const goesOf = (pose: string | undefined): Goes | null => (Object.keys(GAITS) as Goes[]).find((g) => walksAs(g) === pose) ?? null;
+export const walksAs = (goes: Goes | "hauls"): string => `walks-${goes}`;
+export const goesOf = (pose: string | undefined): Goes | "hauls" | null => ([...(Object.keys(GAITS) as Goes[]), "hauls"] as const).find((g) => walksAs(g) === pose) ?? null;
 
 /** One leg `at` so many strides in: how far forward of where it hangs (degrees), and how far its foot is off the ground (cells). */
 export type Step = { readonly turn: number; readonly up: number };

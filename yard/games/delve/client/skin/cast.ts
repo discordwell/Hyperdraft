@@ -74,6 +74,8 @@ export const familyOf = (key: string): Family => look(key).family;
 export const onFours = (key: string): boolean => ["beast", "bear", "thaw"].includes(familyOf(key));
 /** Whether it goes on a man's two. */
 export const onTwo = (key: string): boolean => familyOf(key) === "person";
+/** Whether it goes on two cut stones and a hammer as big as he is (../gaits.ts `HAULS`). */
+export const hauls = (key: string): boolean => nameOf(key) === "foreman";
 /** What flies off it where it is struck. */
 export function inksOf(key: string): readonly string[] {
   const l = look(key);

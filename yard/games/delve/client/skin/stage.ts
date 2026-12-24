@@ -17,9 +17,10 @@ import { Actor, type Foe, type Ground } from "./actor.ts";
 import { EAR, aliveIn, seedOf, twitch } from "./alive.ts";
 import { STEP } from "./lives.ts";
 import type { Stamp } from "./batch.ts";
-import { GAITS, goesOf } from "../gaits.ts";
-import { Walks, onItsWay } from "./walks.ts";
-import { blowsOf, familyOf, figure, figureAspect, inksOf, modelOf, onFours, onTwo, plain, tallOf } from "./cast.ts";
+import { haulsHome } from "../blow-sounds.ts";
+import { GAITS, HAULS, goesOf, type Haul } from "../gaits.ts";
+import { Walks, onItsWay, type Walking } from "./walks.ts";
+import { blowsOf, familyOf, figure, figureAspect, hauls, inksOf, modelOf, onFours, onTwo, plain, tallOf } from "./cast.ts";
 import { BEHIND, BLOW, BOSS_BLOWS, FALLS, Foes, NEARER, OWN_MOVES, REELS, RING, STILL, TUNNEL, WOKEN, fallsBy, passes, takesBlow, type Blow, type Going } from "./foes.ts";
 import { Boss, both, burst, clamp, type Hall, type Stands } from "./boss.ts";
 import { ARM, ARM_BACK, ARM_OUT, BOARD_FALLS, LOOKS_OUT, arm, hole, holeAt, type HoleLook } from "./hole.ts";
@@ -31,7 +32,7 @@ import { Adder } from "./adder-falls.ts";
 import { Badger } from "./badger-falls.ts";
 import { Mason } from "./mason.ts";
 import { poseAt } from "./motions.ts";
-import { bossComes, endMusic } from "./quiet.ts";
+import { bossComes, endMusic, setsDown } from "./quiet.ts";
 import { Toad } from "./toad-falls.ts";
 import { Tor } from "./tor.ts";
 import { Geode } from "./geode-room.ts";
@@ -670,7 +671,32 @@ export class FightStage {
     return this.waking.has(who) || this.coming?.who === who || (this.boss.is(who as FigureId) && this.boss.rises(this.driver.time.now())) || (d?.till !== undefined && this.driver.time.now() < d.till);
   }
   /** How `r` comes in on its own legs now, or null. */
-  private comesOn(r: Rig, now: number) { return this.walks.at(r.who, now, r.slot.final(), this.scene.rect.w+r.height*figureAspect(r.art)*.6); }
+  private comesOn(r: Rig, now: number) { return this.walks.at(r.who, now, r.slot.final(), this.scene.rect.w+r.height*figureAspect(r.art)*.6, this.cellOf(r)); }
+  /** How large (px) a cell of `r` is drawn. */
+  private cellOf(r: Rig): number {
+    const unit = unitOf(this.scene.rect);
+    return unit*Math.max(1, Math.round(r.height/unit))/tallOf(r.art);
+  }
+  /** The Foreman's way home from his blow, from where that left him (gaits.ts `HAULS`), or null: longer than the shell's own by the step up onto his stones, and nothing waits for it. */
+  private homeward(r: Rig, now: number): Walking | null {
+    if (!hauls(r.art)) return null;
+    if (now >= r.homeFrom && now < r.homing && this.walks.setOutHome(r.who) !== r.homeFrom) this.walks.goesHome(r.who, r.homeFrom, r.slot.at(r.homeFrom)+r.side*r.lunge.at(r.homeFrom)-r.slot.final());
+    const t0 = this.walks.setOutHome(r.who);
+    // He strikes again, or has fallen: the shell has him.
+    if (t0 !== r.homeFrom || r.homing < t0) return null;
+    const goes = this.walks.homeward(r.who, now, this.cellOf(r), this.foes.body(r.who, now, 0) ?? STILL);
+    if (goes === null) return null;
+    const goneBy = this.walks.since(r.who, now-t0);
+    for (const { sound, rate = 1, gain = 0, after = 0 } of haulsHome()) if (goneBy(after)) setsDown({ sound, rate, gain });
+    this.dusts(r, HAULS.home, goneBy, t0);
+    return goes;
+  }
+  /** The dust under the block as he sets it down, and under both his stones. */
+  private dusts(r: Rig, h: Haul, goneBy: (at: number) => boolean, t0: number) {
+    const wide = r.height*figureAspect(r.art), at = { y: r.feetY, tall: r.height*.5 };
+    if (goneBy(h.down)) this.thuds.push({ ...at, x: r.slot.final()-wide*.36, wide: wide*.3, t0: t0+h.down });
+    if (goneBy(h.lands)) this.thuds.push({ ...at, x: r.slot.final()+wide*.1, wide: wide*.5, t0: t0+h.lands });
+  }
   /** The figures in their places, whose plates and moves are shown: one that comes up out of the ground once it is out. */
   present(): ReturnType<StageDriver["director"]["present"]> {
     const now = this.driver.time.now(), there = this.driver.director.present(now).filter(who => !this.comesUp(who) && !this.walks.isComing(who, now));
@@ -854,7 +880,12 @@ export class FightStage {
   /** One on its way, in to its place or to another one: where it is and how its legs go; null for one who stands, is about a blow, or has no such legs. */
   private onLegs(rig: Rig, now: number): { readonly x: number; readonly y: number; readonly body: Going } | null {
     const home = rig.slot.final(), y = rig.feetY+rig.dy.at(now), comes = this.comesOn(rig, now);
-    if (comes !== null) return { x: home+comes.x, y, body: comes.body };
+    if (comes !== null) {
+      if (comes.body.sets !== undefined) this.dusts(rig, HAULS.in, this.walks.since(rig.who, now-this.walks.setsOut(rig.who)), this.walks.setsOut(rig.who));
+      return { x: home+comes.x, y, body: comes.body };
+    }
+    const back = this.homeward(rig, now);
+    if (back !== null) return { x: home+back.x, y, body: back.body };
     const off = rig.slot.at(now)-home;
     const goes = onFours(rig.art) ? "heavy" : rig.who !== HERO && onTwo(rig.art) && !this.boss.is(rig.who) ? "tramps" : null;
     return rig.kind !== "fighter" || Math.abs(off) < 1 || rig.leaveAt !== null || goes === null ? null : { x: home+off, y, body: onItsWay(off, rig.height, goes) };
@@ -945,7 +976,7 @@ export class FightStage {
       return [rig, { ...s, ...there, y: there.y-tossed, ...last }] as const;
     }));
     const dims = this.boss.dims(now);
-    const passing = passes([...samples].filter(([r, s]) => r !== hero && r.kind === "fighter" && !this.ring.has(r.who) && s.legs === null).map(([r, s]) => ({ who: r.who, x: s.x, home: r.slot.final(), wide: r.height*figureAspect(r.art) })));
+    const passing = passes([...samples].filter(([r, s]) => r !== hero && r.kind === "fighter" && !this.ring.has(r.who) && (s.legs === null || now < r.homing)).map(([r, s]) => ({ who: r.who, x: s.x, home: r.slot.final(), wide: r.height*figureAspect(r.art) })));
     const drawn = (rig: Rig): StageProbe["figures"][number] => {
       const s = samples.get(rig)!;
       const rise = (s.body?.rise ?? 0)*rig.height;
@@ -973,7 +1004,7 @@ export class FightStage {
         if (body !== REST) return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box: standWren(stamp, body, actor.hands(now), x, y-rise, view, light, s.alpha, s.ground) };
       }
       const fell = reduced ? null : this.foes.fell(rig.who, now);
-      const blow = reduced || rig === hero || (pose === "defeat" && fell === null) ? null
+      const blow = reduced || rig === hero || (pose === "defeat" && fell === null) || (s.legs !== null && "sets" in s.legs) ? null
         : this.foes.body(rig.who, now, (x-rig.slot.final())/(unit*Math.max(1,Math.round(rig.height/unit))/tallOf(rig.art)));
       const dug = reduced ? null : this.dugIn(rig, now);
       if (this.boss.is(rig.who) && dug === null) {

@@ -31,6 +31,15 @@ function poised(s: Stance, { arm, lean, long, haft: tool, from: [x, y] }: Raised
   }
   return { arm: a, wrist };
 }
+/** The Foreman's arm and hammer as he sets its block down or stands by it (hauls.ts): so that the block is there, however he leans over it. */
+function reaches(s: Stance, { long, haft: tool, from: [x, y], arm }: Pick<Raised, "arm" | "long" | "haft" | "from">, hip: number, { ahead, up }: { readonly ahead: number; readonly up: number }) {
+  const turn = Math.PI/180, tilt = s.tilt*turn, rest = arm*turn;
+  const shoulder = { x: x*Math.cos(tilt)+y*Math.sin(tilt), y: hip+y*Math.cos(tilt)-x*Math.sin(tilt) };
+  const to = { x: x-long*Math.sin(rest)-ahead-shoulder.x, y: up-s.up-shoulder.y }, far = Math.min(long+tool-.2, Math.hypot(to.x, to.y));
+  const upper = Math.atan2(-to.x, -to.y)+Math.acos(Math.max(-1, Math.min(1, (long**2+far**2-tool**2)/(2*long*far))));
+  const lower = Math.atan2(to.x+long*Math.sin(upper), to.y+long*Math.cos(upper));
+  return { arm: upper/turn-s.tilt, wrist: (lower > Math.PI/2 ? lower-2*Math.PI : lower)/turn-upper/turn };
+}
 /** His two legs about the hips: their left edges, how wide, and how high the hips are. */
 function legs(m: Model, s: Stance, lefts: readonly [number, number], w: number, hip: number, ink: string) {
   lefts.forEach((x, i) => legAt(m, s, i ? "far" : "near", x+w/2,hip, i ? -s.stride : s.stride, up => {
@@ -332,7 +341,8 @@ function foreman(m: Model, s: Stance, empty: boolean) {
       b(I.crown, 0,10,-1, 11,4,10, "steel");
       b(I.iron, 3,9,-3.6, 4,4,3, "steel");
     }));
-    const p = poised(s, { arm: 58, lean: -180, long: 15, haft: 27, from: [-14,15] }, hip);
+    const his = { arm: 58, lean: -180, long: 15, haft: 27, from: [-14,15] } as const, own = poised(s, his, hip), at = s.sets === undefined ? own : reaches(s, his, hip, s.sets), much = s.sets?.much ?? 0;
+    const p = { arm: own.arm+(at.arm-own.arm)*much, wrist: own.wrist+(at.wrist-own.wrist)*much };
     about(m, -7,neck-2, p.arm, () => {
       b(I.oak, -10,neck-15,-2, 6,14,7, "weave");
       m.joint(-7+s.hand+s.reach,neck-17+s.rise,-2, () => {

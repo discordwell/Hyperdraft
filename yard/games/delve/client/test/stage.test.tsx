@@ -13,6 +13,8 @@ import { fightsIn } from "../../content/act2/fights.ts";
 import { stage as table } from "../art.tsx";
 import { numbers } from "../numbers.tsx";
 import { cues } from "../beats.tsx";
+import { haulsHome } from "../blow-sounds.ts";
+import { HAULS } from "../gaits.ts";
 import { engine } from "../engine.tsx";
 import { GOLD } from "../../content/act3/index.ts";
 import { KIT } from "../../content/kit.ts";
@@ -675,6 +677,37 @@ describe("Wren with little health left", () => {
     expect(new Set(when("hero.lamp").flatMap((n) => [n, n + 1]))).toEqual(new Set(flickers));
     expect(when("hero.lamp", false)).toEqual([]);
     expect(when("hero.breath.in", false)).toEqual(lowest);
+  });
+});
+
+// 2026-12-24, as asked: the Foreman "comes home the same way after his blows. Nobody's turn gets longer".
+describe("the Foreman after his blow", () => {
+  beforeAll(() => {
+    const ctx = { createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: () => {} };
+    vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) });
+  });
+  afterAll(() => void vi.unstubAllGlobals());
+
+  it("goes home once, each thing he does on the way heard once at its moment, and nothing waits for it", () => {
+    const heard: { readonly t: number; readonly sound: string }[] = [], at: { readonly t: number; readonly off: number }[] = [];
+    const f = lay(foeFight([{ key: "foreman" }], ["pick"], { lit: true, len: 4 })), { stage, works, rests } = standing(f), now = () => stage.driver.time.now();
+    let from = NaN;
+    const looks = (s: FightStage) => {
+      const he = s.draw(() => {}, { level: "light", frozen: false } as never).facts.figures.find((x) => x.id !== HERO)!, rig = s.driver.director.rigs.get(he.id)!;
+      from = rig.homeFrom;
+      at.push({ t: now(), off: he.x - rig.slot.final() });
+    };
+    takeBeds({ sink: () => {}, end: () => {}, again: () => {}, play: (a) => void heard.push({ t: now(), sound: a.sound }) });
+    works(f, looks);
+    expect(now()).toBeLessThan(from + HAULS.home.ms);
+    rests(looks);
+    const way = at.filter((x) => x.t >= from);
+    expect(way[0]!.off).toBeLessThan(-300);
+    for (const [i, x] of way.slice(1).entries()) expect(x.off, `${x.t - from}`).toBeGreaterThanOrEqual(way[i]!.off);
+    const home = way.find((x) => x.off > -1)!;
+    expect(Math.abs(home.t - from - HAULS.home.lands)).toBeLessThanOrEqual(3 * STEP);
+    expect(heard.map((h) => h.sound)).toEqual(haulsHome().map((a) => a.sound));
+    for (const [i, a] of haulsHome().entries()) expect(Math.abs(heard[i]!.t - from - a.after!), a.sound).toBeLessThanOrEqual(2 * STEP);
   });
 });
 

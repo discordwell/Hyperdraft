@@ -15,7 +15,7 @@ import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
 import { ADDER_COMES, SLIDES, BOSS_FALLS, JOB_DONE, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WOKEN_UP, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
-import { GAITS, goesOf, landings, type Goes } from "./gaits.ts";
+import { GAITS, HAULS, goesOf, landings, type Goes, type Haul } from "./gaits.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -357,8 +357,21 @@ const FEET: Readonly<Partial<Record<Goes, { readonly sound: "foe.paw" | "foe.boo
   heavy: { sound: "foe.paw", rate: 0.74, gain: -0.5 }, quick: { sound: "foe.paw", rate: 1.2, gain: 1 },
   tramps: { sound: "foe.boot", rate: 0.76, gain: -2 }, trips: { sound: "foe.boot", rate: 1.2, gain: -3.5 },
 };
+/**
+ * The Foreman's way: his steps are only made out, then the block of his hammer is on the ground, and then he is, on both
+ * stones at once (2026-12-24, as asked: "once, heavily").
+ */
+const haulsAs = (h: Haul, softer = 0): readonly Ask[] => [
+  ...Array.from({ length: h.steps - 1 }, (_, i) => ask("foe.boot", { after: Math.round(h.stops * (1 - (1 - (i + 1) / h.steps) ** (1 / 1.2))), rate: 0.62, gain: -11 + i - softer })),
+  ask("course.stood", { after: h.down, rate: 0.78, gain: -4 - softer }),
+  ask("foe.lands", { after: h.lands, rate: 0.7, gain: -4.5 - softer }),
+  ask("body.stone", { after: h.lands, rate: 0.6, gain: -8.5 - softer }),
+];
+/** And home from his blow, softer: the cards are being dealt over it. */
+export const haulsHome = (): readonly Ask[] => haulsAs(HAULS.home, 4);
 /** One on legs is heard on its feet as they come down, louder as it comes nearer. */
-const feetOf = (goes: Goes | null): readonly Ask[] | null => {
+const feetOf = (goes: Goes | "hauls" | null): readonly Ask[] | null => {
+  if (goes === "hauls") return haulsAs(HAULS.in);
   const feet = goes === null ? undefined : FEET[goes];
   if (goes === null || feet === undefined) return null;
   return landings(GAITS[goes]).map(({ ms, first }) => ask(feet.sound, { after: ms, rate: feet.rate * (first ? 1 : 1.12), gain: feet.gain - (first ? 0 : 4) - 5 * (1 - ms / GAITS[goes].ms) }));

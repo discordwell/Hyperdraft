@@ -19,10 +19,14 @@ export type Blow = {
   readonly arm: number; readonly hand: number; readonly wrist: number;
 };
 /** One on its way on its legs (../gaits.ts): each goes by itself; without `legs`, as `stride` has them. */
-export type Going = Blow & { readonly legs?: Steps };
+export type Going = Blow & {
+  readonly legs?: Steps;
+  /** Where the Foreman has the block of his hammer (hauls.ts): so many cells further out before him than where it stands beside him, and so far off the ground. `much` of that, and the rest of it as his arm has it. */
+  readonly sets?: { readonly ahead: number; readonly up: number; readonly much: number };
+};
 export const STILL: Blow = { tilt: 0, up: 0, spin: 0, low: 0, stride: 0, reach: 0, rise: 0, nod: 0, jaw: 0, bend: 0, arm: 0, hand: 0, wrist: 0 };
 
-const between = (a: Blow, b: Blow, u: number): Blow => Object.fromEntries((Object.keys(b) as (keyof Blow)[]).map((k) => [k, a[k]+(b[k]-a[k])*u])) as Blow;
+export const between = (a: Blow, b: Blow, u: number): Blow => Object.fromEntries((Object.keys(b) as (keyof Blow)[]).map((k) => [k, a[k]+(b[k]-a[k])*u])) as Blow;
 const fall = (u: number) => u**2.6;
 const out = (u: number) => 1-(1-u)**3;
 
