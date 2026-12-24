@@ -99,8 +99,24 @@ export class Alive {
 }
 
 const alive = new WeakMap<Raster, Map<Lighting, Alive>>();
+/**
+ * The pictures whose living things were asked for last, that one at the end. The things of no other are kept: what she comes
+ * back to is one of these, and a picture is kept for longer than she sees it (grounds.ts). Regression (2026-12-24, over a whole
+ * run on a phone): each of them kept all its things' small pictures, 24 MB more than before anything lived.
+ */
+const lately: WeakRef<Raster>[] = [];
+const LATELY = 4;
+function seen(world: Raster) {
+  if (lately.at(-1)?.deref() === world) return;
+  const at = lately.findIndex((o) => o.deref() === world);
+  lately.push(...(at < 0 ? [new WeakRef(world)] : lately.splice(at, 1)));
+  if (lately.length <= LATELY) return;
+  const old = lately.shift()!.deref();
+  if (old !== undefined) alive.delete(old);
+}
 /** What lives in a picture under a light, read from it once. */
 export function aliveIn(world: Raster, light: Lighting = 0): Alive {
+  seen(world);
   const had = alive.get(world) ?? new Map<Lighting, Alive>(), was = had.get(light), now = was ?? new Alive(world, light);
   if (was === undefined) alive.set(world, had.set(light, now));
   return now;
