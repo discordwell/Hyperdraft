@@ -14,7 +14,8 @@ const CRACK = "M-63 -156L-42 -135L-24 -162L-3 -132L18 -159L39 -135L63 -156";
 const EGG = "M57 -75C56 -85 54 -91 51 -101C47 -110 44 -115 39 -123C34 -131 31 -135 25 -140C18 -145 15 -147 8 -149C2 -151 -2 -151 -8 -149C-15 -147 -18 -145 -25 -140C-31 -135 -34 -131 -39 -123C-44 -115 -47 -110 -51 -101C-54 -91 -56 -85 -57 -75C-58 -65 -58 -59 -56 -49C-55 -40 -53 -35 -48 -27C-43 -19 -40 -15 -32 -10C-25 -5 -20 -3 -12 -1C-3 1 3 1 12 -1C20 -3 25 -5 32 -10C40 -15 43 -19 48 -27C53 -35 55 -40 56 -49C58 -59 58 -65 57 -75Z";
 const EGG_CRACK = "M-51 -90L-33 -72L-18 -93L0 -69L18 -90L36 -72L51 -87";
 
-const out = `${flat(OUT, INK)}${stroke(CRACK, SHELL_LINE, 6)}${flat(ellipse(-34, -278, 10, 10), EYE)}${flat(ellipse(-36, -278, 4, 4), INK)}`;
+// Each part of it by itself: in one path two that cross leave a hole, as they run round the other way.
+const out = `${OUT.match(/M[^M]+/g)!.map((part) => flat(part, INK)).join("")}${stroke(CRACK, SHELL_LINE, 6)}${flat(ellipse(-34, -278, 10, 10), EYE)}${flat(ellipse(-36, -278, 4, 4), INK)}`;
 const egg = `${flat(EGG, INK)}${stroke(EGG_CRACK, SHELL_LINE, 7)}`;
 
 /** Where each stands, back to front, in the painting's measure, and how large. */

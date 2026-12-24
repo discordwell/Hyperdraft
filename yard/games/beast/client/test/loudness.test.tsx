@@ -80,3 +80,17 @@ it("brings SCP-1471 nearer with every step, the foot over the room it stands in,
   expect(loud["1"]!).toBeLessThan(loud["a plain blow"]! + 1);
   expect(loud["blow"]! - loud["another's"]!).toBeGreaterThan(1.5);
 });
+
+// 2026-12-24, as asked: SCP-939 "must be heard itself", and "the Loud card that brings it down is louder than all three".
+it("has SCP-939 heard over his hand, its leap the loudest of what it does, and any scare of his over all of it", async () => {
+  const loud = await moments(AUDIO, {
+    listens: [{ sound: "hunts.listens" }], leaps: [{ sound: "hunts.leaps" }], lands: [{ sound: "hunts.lands" }],
+    "a card drawn": [{ sound: "card.draw" }], "a plain scare": struck("fright.land", 0.2), "a plain bite": struck("hit.beast", 0.2),
+  }, PLAYED.settings);
+  for (const id of ["listens", "leaps", "lands"] as const) {
+    expect(loud["a plain scare"] - loud[id], id).toBeGreaterThan(1.5);
+    expect(loud["a plain bite"] - loud[id], id).toBeGreaterThan(1);
+    expect(loud[id] - loud["a card drawn"], id).toBeGreaterThan(0);
+    expect(loud["leaps"] - loud[id], id).toBeGreaterThanOrEqual(0);
+  }
+});
