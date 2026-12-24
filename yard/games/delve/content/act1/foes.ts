@@ -86,7 +86,7 @@ const SETTLE = move("Settle", null, guard(4), rise(1));
 const FELLS: Op = { op: "mech", id: COURSE, ev: "fells", n: 1 };
 
 /** What each bite of The Adder is without its Rise; it bites once for each piece it has left (course/foes/adder.ts), four on the meadow's blocks. */
-export const BITE = 3;
+export const BITE = 5;
 /**
  * The Badger's rule in numbers (course/foes/badger.ts): the parts his health bar is cut in, a notch between each two; what
  * he heals each turn asleep, and for how many turns; and what each blow of his gains whenever her Work wakes him.
@@ -108,8 +108,9 @@ const FOES = {
   dam: { name: "Den Mother", role: "regular", hp: 28, night: true, snaps: 4, cycle: [move("Snarl", null, riseOn(2, WOLF)), move("Bite", "bite", hit(7)), move("Tear", "bite", hit(3, 2))] },
   // A fight saved while it dug in, its third move until 2026-12-22, goes on with a Heave.
   delver: { name: "Great Digger", role: "regular", hp: 28, night: false, cycle: [move("Heave", "fist", hit(15)), move("Break Ground", "earth", hit(8, 1, "reach"))], asides: [move("Heave", "fist", hit(15))] },
-  // Her first turn sets up and her second lands. Each bite is 2 harder than the turn before, so it is no foe to wait with.
-  adder: { name: "The Adder", role: "boss", hp: 108, night: true, first: [move("Rear Up", null, rise(2))], cycle: [move("Bite", "bite", hit(BITE, 4), rise(2))] },
+  // Its first turn sets up and its second lands. Each bite is 3 harder than the turn before, so it is no foe to wait with. Over
+  // the packs of 21 Hard runs (2026-12-24) more health by itself changed nothing: about 2 of its pieces are left once it bites.
+  adder: { name: "The Adder", role: "boss", hp: 108, night: true, first: [move("Rear Up", null, rise(3))], cycle: [move("Bite", "bite", hit(BITE, 4), rise(3))] },
   // He has one blow, so the number on him asleep is the same from turn to turn.
   badger: { name: "The Badger", role: "boss", hp: 124, night: true, cycle: [move("Claw", "bite", hit(18))], asides: [move("Dig In", null, { op: "mech", id: COURSE, ev: "beds", n: 1 }), move("Sleep", null, { op: "mend", amount: BADGER.heals, target: { sel: "self" } })] },
   gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7))], asides: [move("Bring Down", null, FELLS), move("Bring Down and Bite", "bite", FELLS, hit(7))] },
