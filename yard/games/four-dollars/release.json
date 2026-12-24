@@ -1,14 +1,14 @@
 {
- "commit": "9c9e6cfc083068b7e5c7f64a36e4b65d31d149f7",
+ "commit": "12ce956b54b803ab36cd1f6f8586f0144eca873a",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-24T10:07:33Z",
+ "moved": "2026-12-24T10:26:56Z",
  "news": {
-  "said": "The map says what the boss asks",
-  "at": "2026-12-24T10:07:33Z"
+  "said": "The Reading Room's fire is hot",
+  "at": "2026-12-24T10:26:56Z"
  }
 }
