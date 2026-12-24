@@ -101,9 +101,12 @@ export function stagedShot(staged: Staged): Shot {
   return { ...PLAIN, kind, tone, face: middle, burst, marks, crowd, staged, ...(edge === undefined ? {} : { edge }), ...(floor === undefined ? {} : { floor }) };
 }
 
+/** The cards that show another's picture until they have one of their own: each that of the card whose place it took (2026-12-24). */
+export const BORROWED: Readonly<Record<string, string>> = { foot_in_the_door: "steel_bars", traffic_jam: "packed_house", stampede: "mosh_pit" };
+
 /** How a card's picture is taken, by its key in the pool; a card with no row yet is a scare. */
 export function shotOf(card: string): Shot {
-  const staged = STAGED[card];
+  const staged = STAGED[BORROWED[card] ?? card];
   if (staged !== undefined) return stagedShot(staged);
   const [kind, own] = SHOTS[card] ?? ["scare"];
   return { kind, ...PLAIN, ...KINDS[kind], ...own };
