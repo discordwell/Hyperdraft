@@ -217,7 +217,7 @@ function stepOf(s: PgState, key: ActionKey): Stepped<Shape> | { readonly ok: fal
       if (t.end.why !== null) return { ok: false, reason: t.end.why };
       return k !== null ? { ok: true, state: clientStep(s, t.draft, k), action: clientAction(k), log: draftLog(key) } : packStep(s, { t: "endTurn", payload: key.slice(END.length) }, key);
     }
-    const earlier = key === KEY.endTurn(t.draft) && t.end.why === null ? endAsEarlier(key.slice(END.length), t.lights.lit.length) : null;
+    const earlier = key === KEY.endTurn(t.draft) && t.end.why === null && endNow(s, t) !== KEY.spendOpen ? endAsEarlier(key.slice(END.length), t.lights.lit.length) : null;
     if (earlier !== null) return packStep(s, { t: "endTurn", payload: earlier }, key);
     if (k !== null) {
       const hand = s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand.map((h) => h.uid as number) : [];

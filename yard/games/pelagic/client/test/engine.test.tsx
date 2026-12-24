@@ -196,7 +196,8 @@ describe("the legal actions", () => {
       if (!won && t.spend === null) continue;
       wins[won ? "yes" : "no"]++;
       expect(t.end.key).toBe(won ? KEY.endTurn(endDraft(t)) : KEY.spendOpen);
-      expect(engine.step(over, won ? KEY.spendOpen : KEY.endTurn(endDraft(t))).ok).toBe(false);
+      // Nor by an earlier build's key, which says nothing of a Dazzle.
+      for (const key of won ? [KEY.spendOpen] : [KEY.endTurn(endDraft(t)), KEY.endTurn(t.draft)]) expect(engine.step(over, key).ok).toBe(false);
       const after = go(over, t.end.key).state;
       if (won) expect(engine.observe(after).screen.view).not.toBe("encounter");
     }
