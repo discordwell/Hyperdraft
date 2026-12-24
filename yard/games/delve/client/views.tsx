@@ -33,6 +33,8 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ASKS, WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
+import { useLostFight } from "../../../packages/shell/src/lookback/asking.ts";
 import { AgainButton, OtherButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
@@ -1049,6 +1051,30 @@ function FightPage(props: Props) {
   );
 }
 
+/** Where its lines stand: over the middle of the ways on, on the rock. */
+const WHY_BOX = {
+  desk: { left: "50%", bottom: "calc(100% + 16px)", width: 620, transform: "translateX(-50%)" },
+  phone: { left: "50%", bottom: "calc(100% + 6px)", width: "min(100%, 560px)", transform: "translateX(-50%)", fontSize: 14 },
+} as const;
+
+/**
+ * "Why did I lose?" (2026-12-24, as asked: a yellow block beside the next run's, which stays first and is larger). Pressed,
+ * it stays in its place as closed rock, under its lines, so none of the ways on moves under the pointer.
+ */
+function WhyBlock(props: { readonly phone: boolean }) {
+  if (useLostFight() === null) return null;
+  const size: CSSProperties = { gridArea: "1 / 1", fontSize: props.phone ? 12 : "var(--fs-md)", letterSpacing: 0, padding: props.phone ? "0 9px" : "0 14px" };
+  return (
+    <span style={{ display: "grid", flex: "none" }}>
+      {/* Once asked it lies in the same place as grey tin, as every press that cannot be pressed. */}
+      <button type="button" disabled aria-hidden="true" tabIndex={-1} style={size}>
+        {ASKS}
+      </button>
+      <WhyLost style={{ ...size, position: "relative", background: undefined, color: undefined, border: undefined }} box={{ ...ON_SLAB, position: "absolute", zIndex: 4, ...WHY_BOX[props.phone ? "phone" : "desk"] }} />
+    </span>
+  );
+}
+
 /**
  * The run's end: won or lost, and the way back to the title, with a tooltip as every control of the game's has (T7 r9
  * fixer, 2026-12-11, the verifier's finding 2: it was the one control of delve's pages with none).
@@ -1068,6 +1094,8 @@ function Ending(props: Props) {
   const { won, setOut, offer, fresh, laid, dug, room, measure } = useLastDig(o, props.box);
   const { size } = props.box, form = props.box.form ?? "desk", phone = form === "phone";
   const climb = useClimb(dug, measure, props.box, { ...overBelt(size, form), top: 0 });
+  // The lines of "Why did I lose?" stand where the one wager lies after a loss: it is not seen while they are, and keeps its place, for a phone's ways are smaller beside it (phone/css.ts).
+  const why = useLostFight()?.answer, asked = why !== undefined && (why.thinking !== null || why.told !== null || why.failed);
   const { lit, send } = useLights(props.send);
   if (o === null) return <Page {...props} region="ending">{null}</Page>;
   // Closed rock under each of the quieter ways, so its words stand clear of the picture.
@@ -1075,7 +1103,7 @@ function Ending(props: Props) {
   // The way on after a loss says its wager's whole name, in smaller letters where a phone's row would be too narrow for it.
   const again: CSSProperties = !phone ? {} : { fontSize: offer || store.deal() !== null ? 12 : 14, padding: "0 12px", letterSpacing: 0 };
   const ways = (credits: boolean) => (
-    <div data-region="ways" className="row" style={{ gap: phone ? 8 : 14, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>
+    <div data-region="ways" className="row" style={{ position: "relative", gap: phone ? 8 : 14, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>
       {setOut !== null ? (
         <TipButton words={{ title: bossAgain(setOut.boss.whom), line: `Before ${setOut.boss.before} once more, with the same pack.` }} data-control="again" data-move-on="new-run" style={again} onClick={() => props.send({ kind: "start", name: setOut.name })}>
           {bossAgain(setOut.boss.whom)}
@@ -1083,6 +1111,7 @@ function Ending(props: Props) {
       ) : (
         <>
           <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={won ? props.send : send} noDeal={offer} style={again} />
+          {!won && <WhyBlock phone={phone} />}
           <OtherButton difficulty={o.inner.run.difficulty} style={quiet} />
         </>
       )}
@@ -1143,7 +1172,7 @@ function Ending(props: Props) {
     offer ? (
       <DealOffer send={props.send} none={false} style={{ ...style, minHeight: DEALS_H[form] }} />
     ) : fresh !== null ? (
-      <div className="row" style={{ ...style, justifyContent: "center", alignItems: "stretch", pointerEvents: "none" }}>
+      <div className="row" style={{ ...style, justifyContent: "center", alignItems: "stretch", pointerEvents: "none", ...(asked ? { visibility: "hidden" } : {}) }}>
         <style>{SET_DOWN}</style>
         <OneDeal deal={fresh} send={props.send} style={{ flex: "none", width: phone ? 280 : 300, minHeight: DEALS_H[form], pointerEvents: "auto", animation: "delve-set-down 300ms steps(6) 450ms backwards" }} />
       </div>

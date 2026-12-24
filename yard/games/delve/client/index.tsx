@@ -139,6 +139,8 @@ export default defineGame<Shape>({
   tutorial,
   boards,
   engine,
+  // "Why did I lose?" (packages/lookback): the workers it is worked out in, made when a player presses it.
+  lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
   skin: { skins: [dressed], pick: () => dressed },
   art,
   // Every picture of it is drawn in code, so there is none to fetch. Left to look for one, the shell had each foe drawn in
