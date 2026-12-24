@@ -29,6 +29,7 @@ import { planned } from "../sheet/Sheet.tsx";
 import { StopPicture } from "../sheet/pictures.tsx";
 import { landInks } from "../sheet/skin.ts";
 import { TAP } from "../phone/rect.tsx";
+import { drawnBox } from "./drawn-box.ts";
 import { attr, boxOf, redraw, tagsWith } from "./page-at.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
@@ -127,6 +128,43 @@ describe("an open stop", () => {
         }
       }
     }
+  });
+});
+
+describe("a stop she can go to or mark", () => {
+  // Regression (a stranger's run, 2026-12-24): a press on a Station did nothing: the press was round and the board is square,
+  // so the corners of its picture, a fifth of it, took none.
+  it("takes a press on any part of its picture, and leaves every other its own round press, at every size", () => {
+    let seen = 0;
+    for (const { at, inner } of maps())
+      for (const size of WINDOWS) {
+        const { markup, model } = redraw(storeOn(inner), size, size.form);
+        const pictures = [...markup.matchAll(/<g transform="translate\(([-\d.]+) ([-\d.]+)\)"[^>]*><g/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]), from: m.index }));
+        const stops = mapOn(model).stops.filter((s) => s.kind !== LAST_STOP).map((s) => {
+          const tag = tagsWith(markup, { "data-stop": s.id })[0]!;
+          const after = markup.slice(markup.indexOf(tag) + tag.length);
+          return { id: s.id, kind: s.kind, r: boxOf(tag), state: attr(tag, "data-stop-state")!, more: /^<span data-picture=""[^>]*>/.exec(after)?.[0] };
+        });
+        for (const { id, kind, r, state, more } of stops) {
+          const where = `${at}, ${size.w} by ${size.h}: ${kind} ${id}, ${state}`;
+          if (state !== "open" && state !== "ahead") {
+            expect(more, where).toBeUndefined();
+            continue;
+          }
+          const [mx, my] = [r.x + r.w / 2, r.y + r.h / 2], b = boxOf(more!);
+          const press = { x: r.x + b.x, y: r.y + b.y, w: b.w, h: b.h };
+          const g = pictures.reduce((a, c) => (Math.hypot(c.x - mx, c.y - my) < Math.hypot(a.x - mx, a.y - my) ? c : a));
+          const stood = markup.slice(g.from), drawn = drawnBox(stood.slice(stood.indexOf('<g class="lt-pic"')));
+          const picture = { ...drawn, x: drawn.x + g.x, y: drawn.y + g.y };
+          for (const [x, y] of [[picture.x, picture.y], [picture.x + picture.w, picture.y], [picture.x, picture.y + picture.h], [picture.x + picture.w, picture.y + picture.h]] as const)
+            expect(holds({ x: press.x - 1, y: press.y - 1, w: press.w + 2, h: press.h + 2 }, x, y) || Math.hypot(x - mx, y - my) < r.w / 2, `${where}: ${JSON.stringify({ press, picture })}`).toBe(true);
+          expect(attr(more!, "style"), where).toContain("z-index:-1");
+          // One she can go to lies over all else: its picture hides no middle of another.
+          for (const o of stops) if (state === "open" && o.id !== id) expect(holds(press, o.r.x + o.r.w / 2, o.r.y + o.r.h / 2), `${where}, over ${o.id}`).toBe(false);
+          seen++;
+        }
+      }
+    expect(seen).toBeGreaterThan(1000);
   });
 });
 
