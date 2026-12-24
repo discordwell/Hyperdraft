@@ -6,7 +6,7 @@ import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
-import type { AskPage } from "../../../../packages/wiki/src/ask.ts";
+import type { AskPage } from "../../../../packages/wiki/src/registry.ts";
 import { TERM } from "../../content/term-ids.ts";
 import type { WayTold } from "../../mechanics/fall/gang.ts";
 import { waySaid } from "../../mechanics/fall/gang.ts";
