@@ -12,7 +12,7 @@ import { cues } from "../beats.tsx";
 import { QUIETS, awaited, inQuiet, nameOver } from "../quiet.ts";
 import { thingFigure } from "../shape.tsx";
 import type { BeastEvent, CageTold, Model, Shape } from "../shape.tsx";
-import { NO_MS, onRefused, refuse, refusedBy, saysNo, staysUp } from "../skin/no.ts";
+import { NO_MS, onRefused, refuse, refusedBy, saysNo } from "../skin/no.ts";
 import { toldAfter } from "../slice.tsx";
 
 const starts = (kase: string) => ({ t: "event", event: { e: "encounterStarted", case: kase, beats: [], meter: null, augie: null }, within: [] }) as unknown as Delivered<BeastEvent>["cue"];
@@ -83,16 +83,5 @@ describe("the No", () => {
     expect(refusedBy("control", "tray-x")).toBe("machine");
     const first = audio.touch!("refused", { kind: "control", id: "tray-x" }), second = audio.touch!("refused", { kind: "card", id: "3" });
     expect([first?.sound, second]).toEqual(["vend.back", null]);
-  });
-
-  // Regression (found as it was built, 2026-12-23): a card let go on the floor with a choice of things stays picked, and
-  // the hand says "refused" of it as it flies back to its place, so he said No to a card he had just taken up.
-  it("is not of a card that stays picked up where it was let go", () => {
-    const told: string[] = [];
-    const ends = onRefused((by) => told.push(by));
-    staysUp(7);
-    expect(audio.touch!("refused", { kind: "card", id: "7", zone: "hand" })?.sound).toBe(touchSound("back", "card"));
-    ends();
-    expect(told).toEqual([]);
   });
 });

@@ -7,11 +7,13 @@ import type { FaceWords } from "../mechanics/course/words.ts";
 import { digFace, faceWords } from "../mechanics/course/words.ts";
 import { kindNamed } from "../mechanics/course/who.ts";
 import type { Struck } from "../mechanics/course/forecast.ts";
+import { byStruck } from "../mechanics/course/forecast.ts";
 import type { LaidCounts } from "./table.tsx";
 import { COUNTED_HITS, withRise } from "./table.tsx";
 
 /** A card as it stands: at `tier`, of the metal `own`, with what Wren's Rise and her keepsakes add to a hit. Of a laid card, what it counts, the hits it deals and the Guard it gives in the Work as laid. */
 export type Stands = {
+  readonly name: string;
   readonly data: CourseCardData;
   readonly tier: number;
   readonly t: CourseTuning;
@@ -28,11 +30,11 @@ export function wordsNow(c: Stands): FaceWords {
   const data = c.rise === 0 ? c.data : { ...c.data, ops: c.data.ops.map((op) => withRise(op, c.rise)) };
   // A card that digs instead of hitting says that alone, and the hit of a time that finds the seam empty after it. Regression (a stranger, 2026-12-23): a Pick laid on the ore still said "Hit 5".
   if (c.dug > 0 && data.digs !== undefined) {
-    const dig = digFace(data, c.dug, c.tier, c.t, c.own);
+    const dig = digFace(c.name, data, c.dug, c.tier, c.t, c.own);
     return c.dealt === undefined || c.dealt.length === 0 ? dig : { ...dig, rest: [`Hit ${hits(c.dealt, { first: "", rest: [] })}.`, ...dig.rest] };
   }
   const said = standing(data, c), { first } = said;
-  // Laid, a hit is what the Work as laid deals: 0 for one that lands on nobody (Pay Dirt with too little ore).
+  // Laid, a hit is what the Work as laid deals: 0 for one that lands on nobody (Throw Ore with too little ore).
   if (c.dealt !== undefined && (first.startsWith("Hit ") || (first === "" && c.dealt.length > 0))) return turned(said, c.dealt.length > 0 ? `Hit ${hits(c.dealt, said)}` : "Hit 0");
   // None of the kind its first thing names is there (Ambush with nobody new, Dazzle in the dark).
   const kind = data.ops[0] === undefined ? null : kindNamed(data.ops[0]);
@@ -42,9 +44,9 @@ export function wordsNow(c: Stands): FaceWords {
 }
 
 /** A card's words with its counts as they stand, or as printed where they come to the printed number, or to none for a card that opens on no number. */
-function standing(data: CourseCardData, { tier, t, own, counted, rise }: Stands): FaceWords {
-  const printed = faceWords(data, tier, t, own);
-  const now = counted === undefined ? printed : faceWords(data, tier, t, own, { ...counted, rise });
+function standing(data: CourseCardData, { name, tier, t, own, counted, rise }: Stands): FaceWords {
+  const printed = faceWords(name, data, tier, t, own);
+  const now = counted === undefined ? printed : faceWords(name, data, tier, t, own, { ...counted, rise });
   // A hit by a count has what is added to each hit once, however high it counts, so its rule can't hold it ("5 per light").
   if (now === printed && rise > 0 && data.ops.some((op) => COUNTED_HITS.has(op.op)) && !data.ops.some((op) => op.op === "hit")) return { ...printed, rest: [...printed.rest, `Each hit does ${rise} more.`] };
   return now.first === printed.first || (printed.first === "" && /\b0\b/.test(now.first)) ? printed : now;
@@ -59,12 +61,10 @@ function turned({ first: printed, rest }: FaceWords, first: string): FaceWords {
   return { first, rest: first === printed || n === undefined || !MORE.test(open) ? rest : [`${n}${/^(?:then|\d)/.test(open) ? "," : ""} ${open}`, ...more] };
 }
 
-/** The hits of the Work as laid, on the foe that takes the most of them: "12", "5\u00d73" for the same one again where its words do not say how often, and what they come to where they differ. */
+/** The hits of the Work as laid, on the foe, or the piece of one, that takes the most of them: "12", "5\u00d73" for the same one again where its words do not say how often, and what they come to where they differ. */
 function hits(dealt: readonly Struck[], { first, rest }: FaceWords): string {
-  const by = new Map<number, Struck[]>();
-  for (const d of dealt) by.set(d.foe, [...(by.get(d.foe) ?? []), d]);
   const sum = (all: readonly Struck[]): number => all.reduce((a, b) => a + b.amount, 0);
-  const most = [...by.values()].reduce((a, b) => (sum(b) > sum(a) ? b : a)), n = most[0]!.amount;
+  const most = byStruck(dealt).reduce((a, b) => (sum(b) > sum(a) ? b : a)), n = most[0]!.amount;
   if (most.some((d) => d.amount !== n)) return `${sum(most)}`;
   // Hammer's words say "twice"; how often Landslide hits goes by its Cairns, and its words say the rule.
   const fires = new Set(most.map((d) => d.fire)).size, says = first !== "" && !first.includes("\u00d7") && !/\bwith (?:one|two)\b/.test(rest[0] ?? "");

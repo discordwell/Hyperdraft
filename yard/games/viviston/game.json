@@ -4,5 +4,6 @@
   "hook": "You are a living freight ship, bringing containers to Viviston, a city under siege. One of its lights goes out each day.",
   "pack": { "module": "yard/games/viviston/content/index.ts", "export": "game" },
   "rules": "own",
-  "client": "yard/games/viviston/client/index.tsx"
+  "client": "yard/games/viviston/client/index.tsx",
+  "icon": { "picture": "yard/games/viviston/client/icon.webp", "crop": [121, 121, 512], "ground": "#2b56b0" }
 }

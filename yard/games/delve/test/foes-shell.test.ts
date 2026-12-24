@@ -26,7 +26,7 @@ describe("the Coiled Shell-Beast's shell", () => {
     expect([t.hits, t.stops]).toEqual([[[0, 5]], [[3, 0], [4, 0]]]);
     expect(t.said).toEqual([expect.stringMatching(/stops Chisel\.$/), expect.stringMatching(/stops Hammer\.$/)]);
     expect(turn(["hammer", "pick"]).hits).toEqual([[0, 5], [0, 5]]);
-    expect(turn(["swing", "chisel", "pick"]).hits, "Swing Through's second time is the same card's").toHaveLength(2);
+    expect(turn(["swing", "chisel", "pick"]).hits, "Once More's second time is the same card's").toHaveLength(2);
     expect(turn([{ stands: "cairn" }, { stands: "cairn" }, "drive"]).hits.length, "Drive Home is one card").toBeGreaterThan(1);
   });
 
@@ -57,15 +57,15 @@ describe("the Coiled Shell-Beast's shell", () => {
     expect(undermined(turn(["pick", "adze"]))).toBe(0);
     expect(undermined(turn(["adze", "pick"]))).toBeGreaterThan(0);
     expect(cracks(turn(["pick", "wedge"]))).toBeGreaterThan(0);
-    // 2026-12-22: Spalling Hammer cracks before it hits.
+    // 2026-12-22: Cracking Hammer cracks before it hits.
     const late = turn(["pick", "spalling"]);
     expect([cracks(late) > 0, late.hits.length]).toEqual([true, 1]);
   });
 
-  it("is open when the foes act, for every Buttress that hits back, and as her next turn starts", () => {
+  it("is open when the foes act, for every Bounce Back that hits back, and as her next turn starts", () => {
     const wall = { stands: { kind: "wall", tier: 4, health: 60 } } as const;
     expect(turn([{ stands: "buttress" }, wall, "chisel"]).hits.map(([, n]) => n)).toEqual([5, 10]);
-    // Both Buttresses hit back, and Get Behind the Wall strikes as her turn starts.
+    // Both Bounce Backs hit back, and Get Behind the Wall strikes as her turn starts.
     const two = turn([{ stands: "buttress" }, { stands: "buttress" }, wall, "getbehind"]);
     expect([two.hits.length, two.stops]).toEqual([3, []]);
     // Her next Work: the same card gets in again.
