@@ -35,8 +35,11 @@ function find(sel: string): HTMLElement | null {
 /** The margin a note keeps from the window's edges. */
 const EDGE = 12;
 
-/** How often a note that stands looks whether its thing is still where it was. */
+/** How often a note that stands looks whether its thing is still where it was, and one that is not shown yet. */
 const LOOKS_MS = 200;
+const COMES_LOOKS_MS = 80;
+/** How long its thing has lain in one place before a note about it is shown. */
+const STANDS_MS = 160;
 
 /** A note of more letters than the first takes two lines on a phone, of more than the second on a desk too (style.ts). */
 const LONG_NOTE = 36;
@@ -52,6 +55,8 @@ export function Margin() {
   const snap = useSnap();
   const [placed, setPlaced] = useState<Placed | null>(null);
   const [, look] = useState(0);
+  /** The note that is shown: one whose thing has stood. */
+  const [seen, setSeen] = useState<string | null>(null);
   // The note's own size, measured once it is drawn, so it is placed whole.
   const box = useRef<HTMLDivElement>(null);
   // Between two acts the whole page is a picture's, a heal's or an act card's (App.tsx): a note is about what is under it.
@@ -103,14 +108,22 @@ export function Margin() {
     }
     setPlaced(null);
   });
-  // Its thing may still be on its way when it is first found. Regression (2026-12-24, a first player on a phone): the map's
-  // first note was put there while the map was still growing, and its line ended at bare roofs beside the pin.
+  // Its thing may still be on its way when it is first found: it is looked for again, and the note shown once its thing
+  // stands. Regressions (2026-12-24, a first player on a phone, and a film of it): the map's first note was put there while
+  // the map was still growing, its line at bare roofs beside the pin; and put right after, it hopped across the map.
   const stands = placed !== null;
+  const shows = stands && seen === placed.n.id;
   useEffect(() => {
     if (!stands) return;
-    const id = setInterval(() => look((k) => k + 1), LOOKS_MS);
+    const id = setInterval(() => look((k) => k + 1), shows ? LOOKS_MS : COMES_LOOKS_MS);
     return () => clearInterval(id);
-  }, [stands]);
+  }, [stands, shows]);
+  useEffect(() => {
+    if (placed === null) return setSeen(null);
+    if (shows) return;
+    const id = setTimeout(() => setSeen(placed.n.id), STANDS_MS);
+    return () => clearTimeout(id);
+  }, [placed?.by, placed?.n.id, shows]);
   // Acting on the thing teaches it.
   useEffect(() => {
     if (placed === null) return;
@@ -131,11 +144,11 @@ export function Margin() {
   const head = (turn: number) => `L ${to.x - 10 * (ux * Math.cos(turn) - uy * Math.sin(turn))} ${to.y - 10 * (uy * Math.cos(turn) + ux * Math.sin(turn))}`;
   return (
     <>
-      <div ref={box} className="margin-note" data-region="margin-note" data-note={placed.n.id} data-note-at={placed.n.at} data-long={placed.line.length > VERY_LONG_NOTE ? "very" : placed.line.length > LONG_NOTE ? "true" : undefined} style={{ left: placed.note.x, top: placed.note.y }}>
+      <div key={placed.n.id} ref={box} className="margin-note" data-comes={shows ? undefined : "true"} data-region="margin-note" data-note={placed.n.id} data-note-at={placed.n.at} data-long={placed.line.length > VERY_LONG_NOTE ? "very" : placed.line.length > LONG_NOTE ? "true" : undefined} style={{ left: placed.note.x, top: placed.note.y }}>
         {placed.line}
       </div>
-      <svg className="margin-arrow" style={{ left: 0, top: 0, width: 1, height: 1 }} aria-hidden="true">
-        <path d={`M${from.x} ${from.y} Q ${bow.x} ${bow.y} ${to.x} ${to.y} ${head(0.5)} M ${to.x} ${to.y} ${head(-0.5)}`} />
+      <svg key={`${placed.n.id} line`} className="margin-arrow" data-comes={shows ? undefined : "true"} style={{ left: 0, top: 0, width: 1, height: 1 }} aria-hidden="true">
+        <path pathLength={1} d={`M${from.x} ${from.y} Q ${bow.x} ${bow.y} ${to.x} ${to.y} ${head(0.5)} M ${to.x} ${to.y} ${head(-0.5)}`} />
       </svg>
     </>
   );

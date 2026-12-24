@@ -100,8 +100,9 @@ export const tiltOf = (w: number): number => w * Math.tan((NOTE_TILT * Math.PI) 
 /** Room between a note and its thing for the arrow, and how much further each next ring of places stands. */
 export const NOTE_GAP = 30;
 const STEP = 40;
-/** What an arrow drawn through a word or a number costs, as a strip this wide. */
+/** What an arrow drawn through a word or a number costs, as a strip this wide, and how near it passes one before it counts as drawn through it. */
 const ARROW_W = 12;
+const LINE_ROOM = 6;
 
 function overlap(a: Box, b: Box): number {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
@@ -160,7 +161,7 @@ export type Place = { readonly note: Box; readonly from: Point; readonly to: Poi
  * for every note: it never lies over what it names, nor on one of `never`, and its line ends on what it names. The places
  * tried, nearest first and then in order of preference: above the thing, below it, to its right, to its left, each
  * centred on it and then flush with either end, then below it on either side, every one held inside `bounds`. The first
- * that stands over nothing in `keep` wins, its line counted with it. When none does, any place in the window: the one
+ * that stands over nothing in `keep` wins, its line counted with it, and what it passes too near (`LINE_ROOM`). When none does, any place in the window: the one
  * over the least of `keep`, and of those the one with the shortest line. Null when there is none at all: the note waits.
  */
 export function placeNote(thing: Box, size: { readonly w: number; readonly h: number; /** How much of `h` its turn makes. */ readonly tilt?: number }, keep: readonly Box[], bounds: Box, never: readonly Box[] = []): Place | null {
@@ -177,9 +178,9 @@ export function placeNote(thing: Box, size: { readonly w: number; readonly h: nu
     const line = arrowBetween(note, thing);
     const from = atPaper(line.from, note, tilt);
     const { to } = line;
-    const over = (k: Box) => overlap(note, k) + within(from, to, k) * ARROW_W;
-    if (never.some((k) => over(k) > 0)) return false;
-    const cost = keep.reduce((sum, k) => sum + over(k), 0);
+    if (never.some((k) => overlap(note, k) + within(from, to, k) > 0)) return false;
+    const near = (k: Box): Box => ({ x: k.x - LINE_ROOM, y: k.y - LINE_ROOM, w: k.w + 2 * LINE_ROOM, h: k.h + 2 * LINE_ROOM });
+    const cost = [...keep, ...never].reduce((sum, k) => sum + overlap(note, k) + within(from, to, near(k)) * ARROW_W, 0);
     const len = Math.hypot(to.x - from.x, to.y - from.y) / 1000;
     if (best === null || cost + len < best.cost) best = { note, from, to, cost: cost + len };
     return cost === 0;
