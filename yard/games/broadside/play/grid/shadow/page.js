@@ -48,7 +48,7 @@ function legend(t) {
     { title: 'On the board', rows: [
       [ring('hers'), 'Where she goes this turn; pale, where a swing would take her. What is still there is crushed.'], ...(him ? [[ring('his'), 'Where he goes, and pale, where he may lie the turn after.']] : []), [ring('place'), 'Somebody comes there.'],
       [less('−4', ' harm'), 'What this turn takes off that side of her, or off a ship of hers.'], [less('−4'), him ? 'What it takes off him, or off a ship of his.' : 'What it takes off a ship of theirs.'], [less('3 of 5'), `So much of what breaks it in one turn${him ? ', or of what a side of his takes off' : ''}. Less than all of it does nothing.`],
-      ...(him ? [[`<i class="tag ramnext">${icon('ram', null, { on: true })}<b class="hers">−1</b><b>−5</b></i>`, 'A ram next turn, there where they will meet: what it takes off her in red, and off him pale. Its frame is red as long as it costs her something.']] : []),
+      ...(him ? [[`<i class="tag ramnext">${icon('ram', null, { on: true })}<b class="hers">−1</b><b>−5</b></i>`, 'A ram next turn, where they will meet: in red what it takes off her, and pale what it takes off him.']] : []),
       [icon('breaks', null, { on: true }), 'One of theirs, gone when this turn is over.'], [`<span class="ic harm"><svg class="ic-pic" viewBox="0 0 32 32" aria-hidden="true">${TORN}</svg></span>`, 'One of hers, gone when this turn is over.'],
       ...(him ? [[`<i class="tag grips">${icon('hull', 1, { on: true })}</i>`, 'A Grapple at her: one hit breaks it. It is red when nobody can.']] : []), ...(him?.later?.in ? [line('part', 'A part of his, and in how many turns it works.', null, { turns: him.later.in, pic: port(him.later.parts[0]) })] : []),
       ...(him?.bays.some((c) => typeof c.shut === 'number') ? [line('sleeps', ICONS.sleeps.says, null, { turns: 3 })] : []), ...(him?.end?.signs ?? []).map(({ id, n = null, turns = null }) => line(id, ICONS[id].says, n, { turns, his: true })), ...(him?.easy ? [line('sinkable')] : []), ...(v?.rubble.length ? [line('rock')] : []),
@@ -322,11 +322,11 @@ const END_OF = { port: 'port side', starboard: 'starboard side', bow: 'bow', ste
 function rams(t, f) {
   const r = ramming(f), { me, him } = f.turns[1]?.after ?? {}; if (!r || !him) return
   const { high, flat, UP } = t.scene, far = ([a, b]) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]), pairs = me.cells.flatMap((a) => him.cells.map((b) => [a, b])), least = Math.min(...pairs.map(far)), near = pairs.filter((p) => far(p) === least), at = [0, 1].map((i) => near.reduce((n, [a, b]) => n + (a[i] + b[i]) / 2, 0) / near.length)
-  const n = (k, cls) => (k ? `<b class="${cls}">−${k}</b>` : ''), e = t.tag(flat(at), UP + 6, `${icon('ram', null, { name: 'Ram, next turn', ...ramSays(r) })}${n(r.her, 'hers')}${n(r.his, 'theirs')}`, `ramnext${r.her ? '' : ' good'}`); e.dataset.sure = r.sure
+  const n = (k, cls) => (k ? `<b class="${cls}">−${k}</b>` : ''), e = t.tag(flat(at), UP + 6, `${icon('ram', null, { on: true })}${n(r.her, 'hers')}${n(r.his, 'theirs')}`, `ramnext${r.her ? '' : ' good'}`); Object.assign(e.dataset, { icon: 'ram', name: 'Ram, next turn', ...ramSays(r) }) // its numbers open its box too
   if (t.atEnd) for (const g of [me, him]) t.outline(high, g.cells, g === me ? HERS : THEIRS, 0.5, { w: 1.6, dash: 7, y: UP + 0.3 })
 }
 /** A number on the board is pointed at, or a finger is on it: a box says what it is made of, one line for each that brings it and then who stops how much, so that it adds up (2026-12-23), and why a ram costs what it costs where that is not what the lessons taught. (The lead, 2026-12-23, letters 42 and 42b: "She is held and cannot give way: 5".) */
-const taps = (t, x, y) => { const room = t.root.classList.contains('phone') ? 12 : 1, e = [...t.root.querySelectorAll('.tag:is(.less,.later,.stuck,.grips)')].find((q) => { const b = q.getBoundingClientRect(); return b.width && x > b.left - room && x < b.right + room && y > b.top - room && y < b.bottom + room }); return !e ? null : e.matches('.stuck') ? `bay:${e.dataset.bay}` /* it stands beside who blocks the way, and that bay is told */ : e.matches('.grips') ? e.dataset.of : e.matches('.later') ? 'later:him' : `less:${e.dataset.of}:${e.dataset.at}` }
+const taps = (t, x, y) => { const room = t.root.classList.contains('phone') ? 12 : 1, e = [...t.root.querySelectorAll('.tag:is(.less,.later,.stuck,.grips,.ramnext)')].find((q) => { const b = q.getBoundingClientRect(); return b.width && x > b.left - room && x < b.right + room && y > b.top - room && y < b.bottom + room }); return !e ? null : e.matches('.ramnext') ? 'ramnext' /* its own box, and not that of whoever lies under it as well */ : e.matches('.stuck') ? `bay:${e.dataset.bay}` /* it stands beside who blocks the way, and that bay is told */ : e.matches('.grips') ? e.dataset.of : e.matches('.later') ? 'later:him' : `less:${e.dataset.of}:${e.dataset.at}` }
 function told(t, f, what) {
   if (what.startsWith('twice:')) { const k = rules.legal(t.state).find((k) => k.key === what); return k ? `<h3>×2</h3><p>The ${plussed(k.text)} this turn and ${/works twice$/.test(k.text) ? 'rests' : 'rest'} the next, for one order.</p>` : null } // pointed at, or a finger rests on it (2026-12-23: that it rests stood nowhere)
   if (what.startsWith('load:')) { const id = t.state.guns?.[what.slice(5)]; return id ? `<h3>Load</h3><p>The ${plussed(cards[id].name)} has fired. One order loads it again.</p>` : null }
@@ -346,9 +346,15 @@ function captain(t, him, turn) {
   for (const c of [...him.bays, him.tube]) bay(t, him, { ...c, out: !turn.over && ['torpedo', 'mine', 'out'].includes(c.holds) }, shot.get(c.bay), THEIRS)
   for (const [side, o] of [['port', -1], ['starboard', 1]]) if (him.full?.[side]) for (let [k, fore] = rowsOf(him); k <= fore; k++) high.line([t.scene.flat(from(him, k - 0.5, o * 1.52)), t.scene.flat(from(him, k + 0.5, o * 1.52))], 6, THEIRS, him.fires ? 1 : 0.7, { y: UP + 0.4 }) /* a full side, as hers has its bar in gold. Whom a gun hits is told by its line: a red bar stood along every side that fires, whether it hit somebody or nobody (2026-12-24) */
 }
+/** Where to the cable draws each of the two when this turn ends, or, paler and where they lie then, when the next one does: two arrowheads before it. */
+function draws(t, v, dim) {
+  const { high, flat, UP } = t.scene
+  for (const [q, k] of [[v.me, 1], [v.him, -1]]) { const [x, y] = v.him.end.way.map((n) => n * k), edge = q.facing[0] * x + q.facing[1] * y ? 3.5 : 1.5; for (const far of [0.65, 1.05]) high.line([[-0.28, -0.5], [0, 0], [-0.28, 0.5]].map(([a, b]) => flat([q.at[0] + x * (edge + far + a) - y * b, q.at[1] + y * (edge + far + a) + x * b])), 4, PALE, dim, { y: UP + 0.3 }) }
+}
 /** The cable of One Cable, from the middle of the one to the middle of the other: as it hangs now, and dashed as it hangs when this turn has ended. The spaces it lies over then are red, for what is small and lies there is cut; in the first turn it does not cut yet. */
 function cable(t, now, turn) {
   const { high, low, flat, poly, UP } = t.scene, end = now.him.end, next = turn.after.him?.end; if (end.line) high.line([flat(now.me.at), flat(now.him.at)], 4, PALE, 0.95, { y: UP + 0.2 })
+  if (end.way || next?.way && !turn.over) draws(t, end.way ? now : turn.after, end.way ? 0.95 : 0.55)
   if (!next?.line || turn.over) return; high.line([flat(turn.after.me.at), flat(turn.after.him.at)], 3, PALE, 0.8, { y: UP + 0.2, dash: 10 }); if (end.line) for (const c of next.line) low.poly(poly(c, 0.92), HARM, 0.3, 1)
 }
 /** What stands between a great ship and whatever comes: one plate for each point of armor, along the side it lies on, and none behind. Bright are those that stop something this turn, and only what is lost has a color.

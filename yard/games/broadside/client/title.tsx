@@ -30,6 +30,10 @@ const CSS = `
 /* The plates. Their size never follows what they say: the two faces of a way lie in one place, and the one that is not said is only not seen. */
 .sa-title button{text-transform:none;letter-spacing:normal;text-align:left;border:1px solid;color:var(--game-white);--plate:var(--game-sea);--lit:var(--game-line);--seam:var(--game-line);--cut:clamp(9px,.85vw,15px)}
 ${plate(".sa-title button")}
+/* A slab, so thick: under the face one sees its lower edge, in the light of the seam, and under a press it goes in by as much (gpt-6.3-astra's, 2026-12-24). It takes no room, and what was pressed at its upper edge stays pressed. */
+.sa-title button{--thick:4px;position:relative;box-shadow:0 var(--thick) var(--seam);transition:translate .06s,box-shadow .06s}
+.sa-title button:active:not(:disabled){translate:0 var(--thick);box-shadow:none;filter:brightness(1.25)}
+.sa-title button:active::after{content:"";position:absolute;inset:calc(var(--thick)*-1 - 1px) 0 0}
 .sa-title .sa-go button{display:grid;padding:clamp(7px,.8vw,14px) clamp(10px,1vw,18px)}
 .sa-title .sa-face{grid-area:1/1;display:grid;gap:clamp(1px,.3vw,5px);align-content:start}
 .sa-title .sa-sure{align-content:center}
@@ -61,7 +65,7 @@ ${plate(".sa-title button")}
 .sa-title .sa-in{padding:6px 16px;gap:5px}.sa-title h1{font-size:40px}.sa-title :is(.sa-go,.sa-foot){width:480px}
 .sa-title .sa-go button{padding-block:6px}.sa-title .sa-go small{line-height:1.2}.sa-title .sa-sign{width:115px}
 .sa-title .sa-go [data-control=continue]{margin-right:40px}.sa-title:has([data-control=continue]) h1{font-size:34px}
-.sa-title .sa-foot button{min-height:44px}
+.sa-title button{--thick:3px}.sa-title .sa-foot button{min-height:44px}
 }
 .sa-title.sa-leaves{pointer-events:none;animation:sa-leaves .3s ease-out forwards}
 @keyframes sa-leaves{to{opacity:0}}
