@@ -204,6 +204,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     if (calm && wide1 < 2 && keeps(s, must)) return
     wide1 = 0; airy = calm ? 1.15 : 1; nears(s)
   }
+  /** The four ends of a great ship as it is drawn, in cells, for a body as `see` has it: he reaches over his cells, and whoever holds the end of an act farther than the others. */
+  const corners = ({ at, face: f, great, half }) => { const [aft, fore, wide] = ship.reach(ship.shipOf(great, half)).map((v) => v / S), [a, b] = g.dirs[f]; return [[fore, wide], [fore, -wide], [aft + 1.3, wide], [aft + 1.3, -wide]].map(([t, o]) => [at[0] + a * t - b * o, at[1] + b * t + a * o]) }
   /** How this board shows her, for the map (chart.js): where she is on the page, how far off, how steeply it is looked at, and which way she lies there. him: he has broken up, where his wreck is from her, and how it broke. */
   const seen = () => { const p = on.get('me'), q = on.get('him'), e = q?.wreck && q.end, dx = e && q.at0.x - p.at0.x, dz = e && q.at0.z - p.at0.z, c = Math.cos(eye.a), n = Math.sin(eye.a); return { him: e ? { x: dx * c + dz * n, z: dz * c - dx * n, turn: wrap(q.at0.turn - eye.a), end: { x: e.at.x, z: e.at.z, way: e.way } } : null, x: px([p.at0.x, p.at0.z])[0], y: px([p.at0.x, p.at0.z])[1], far: eye.far, pitch, turn: wrap(p.at0.turn - eye.a) } }
   /** How a fight will lie: which way she does in the picture, and where he is from her. me, him: { at, face } as rules.see has them. */
@@ -524,7 +526,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     until: (who, bay) => ship.until(on.get(who), bay),
     jolt, falls, heaps, mass,
     sound: (name, later) => sound(name, on.get('me'), later),
-    field, open, hold, lean, dies,
+    field, open, hold, corners, lean, dies,
     get aside() { return aside }, deck, resize, frees, settle, rests, wrecks: () => boats.lies().map((w) => px([w.x, w.z], w.y)), arm, parts, arms, shuts, seat: ship.seat, world: ship.heavens, seen, lies, arrive, shot, run, tick, px, flat, poly, face, low, high,
     hear, loud, ready, voice, UP, S,
     rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
