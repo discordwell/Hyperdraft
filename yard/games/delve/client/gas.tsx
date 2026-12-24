@@ -76,26 +76,30 @@ const laterListed = (gas: GasOn, toad: string): Listed => ({ glyph: "blast", tit
 
 // ---- the cloud ----
 
-/** How far each of a cloud's columns stops short of its box, in cells: its top and its foot, uneven and the same every time. */
-const TOPS = [1, 0, 0, 1, 2, 1, 1, 0, 1, 2, 2, 1], FEET = [1, 1, 0, 0, 1, 0, 1, 2, 1, 0, 0, 1];
-/** A cloud's outline in a box `w` by `h`, in square steps of `c`. `ends`: which of its sides are its own, not another block's gas. */
-export function cloudPath(w: number, h: number, c: number, from: number, ends: { readonly left: boolean; readonly right: boolean }): string {
-  const n = Math.max(4, Math.round(w / c)), step = w / n;
-  const short = (i: number): number => Math.max(ends.left ? 3 - i : 0, ends.right ? 3 - (n - 1 - i) : 0, 0);
-  const top = (i: number): number => (TOPS[(from * n + i) % TOPS.length]! + short(i) * 1.5) * c, foot = (i: number): number => h - (FEET[(from * n + i) % FEET.length]! + short(i)) * c;
-  const cols = Array.from({ length: n }, (_, i) => i), r = (x: number): number => Math.round(x * 10) / 10;
+/** A cloud's puffs: how far each column stops short of its box along one, in cells, at its top; its foot is flatter. */
+const PUFF = [3, 1.6, .7, .2, 0, .3, .9, 2] as const;
+/** A cloud's outline in a box `w` by `h`, in square steps of `c`. `ends`: which of its sides are its own, not another block's gas, and round by `round` steps. */
+export function cloudPath(w: number, h: number, c: number, from: number, ends: { readonly left: boolean; readonly right: boolean }, round = 4): string {
+  const n = Math.max(4, Math.round(w / c)), step = w / n, r = (x: number): number => Math.round(x * 10) / 10;
+  const near = (i: number): number => Math.min(ends.left ? i : Infinity, ends.right ? n - 1 - i : Infinity);
+  const short = (i: number): number => { const k = (round - near(i) - .5) / round; return k <= 0 ? 0 : round * (1 - Math.sqrt(1 - Math.min(1, k) ** 2)); };
+  const puff = (i: number, on: number): number => PUFF[(from * n + i + on) % PUFF.length]!;
+  const top = (i: number): number => Math.round(puff(i, 0) + 1.4 * short(i)) * c, foot = (i: number): number => h - Math.round(puff(i, 3) * .6 + short(i)) * c;
+  const cols = Array.from({ length: n }, (_, i) => i);
   return `M0 ${r(top(0))}${cols.map((i) => `V${r(top(i))}H${r((i + 1) * step)}`).join("")}${cols.toReversed().map((i) => `V${r(foot(i))}H${r(i * step)}`).join("")}Z`;
 }
 
 const svg = (w: number, h: number, body: string): string => `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="display:block;overflow:visible">${body}</svg>`;
+/** Its wisps: how far along, how far down and how wide, in shares of its box, the light ones first. */
+const WISPS = [[.1, .16, .34], [.52, .3, .3], [.2, .6, .26], [.3, .4, .4], [.62, .56, .28], [.08, .78, .36]] as const;
 /** One cloud. `thin`: where it is not yet, a haze with a broken edge. */
-function Cloud(props: { readonly r: Rect; readonly cell: number; readonly from: number; readonly ends: { readonly left: boolean; readonly right: boolean }; readonly thin: boolean; readonly name: string; readonly style?: CSSProperties }) {
-  const { r, cell, thin } = props, d = cloudPath(r.w, r.h, cell, props.from, props.ends);
-  const bits = Array.from({ length: 7 }, (_, i) => { const x = ((i * 37 + props.from * 23) % 88) + 5, y = ((i * 53 + props.from * 31) % 74) + 12, s = i % 3 === 0 ? 2 : 1; return `<rect x="${Math.round((x / 100) * r.w)}" y="${Math.round((y / 100) * r.h)}" width="${s * cell * 1.6}" height="${s * cell}" fill="${tone(INK.moss, i % 2 === 0 ? 4 : -5)}" fill-opacity="${thin ? 0.3 : 0.5}"/>`; }).join("");
+function Cloud(props: { readonly r: Rect; readonly cell: number; readonly from: number; readonly ends: { readonly left: boolean; readonly right: boolean }; readonly round?: number; readonly thin: boolean; readonly name: string; readonly style?: CSSProperties }) {
+  const { r, cell, thin, from } = props, d = cloudPath(r.w, r.h, cell, from, props.ends, props.round);
+  const wisps = WISPS.map(([x, y, w], i) => `<rect x="${Math.round(r.w * ((x + from * .13) % .68))}" y="${Math.round(r.h * y)}" width="${Math.round(r.w * w)}" height="${cell}" fill="${tone(INK.moss, i < 3 ? 3 : -5)}" fill-opacity="${thin ? .28 : .55}"/>`).join("");
   const body = thin
-    ? `<path d="${d}" fill="${INK.moss}" fill-opacity="0.16"/><path d="${d}" fill="none" stroke="${INK.moss}" stroke-width="${cell / 2.6}" stroke-dasharray="${cell * 1.6} ${cell * 1.2}" stroke-opacity="0.9"/>`
-    : `<path d="${d}" fill="${tone(INK.moss, -6)}" fill-opacity="0.5" transform="translate(0 ${cell / 2})"/><path d="${d}" fill="${INK.moss}" fill-opacity="0.42"/>`;
-  return <span data-gas={props.name} aria-hidden="true" style={{ ...place(r), pointerEvents: "none", ...props.style }} dangerouslySetInnerHTML={{ __html: svg(r.w, r.h, body + bits) }} />;
+    ? `<path d="${d}" fill="${INK.moss}" fill-opacity=".16"/><path d="${d}" fill="none" stroke="${INK.moss}" stroke-width="${cell / 2.6}" stroke-dasharray="${cell * 1.6} ${cell * 1.2}" stroke-opacity=".9"/>`
+    : `<path d="${d}" fill="${tone(INK.moss, -7)}" fill-opacity=".55" transform="translate(0 ${cell * .7})"/><path d="${d}" fill="${INK.moss}" fill-opacity=".4"/>`;
+  return <span data-gas={props.name} aria-hidden="true" style={{ ...place(r), pointerEvents: "none", ...props.style }} dangerouslySetInnerHTML={{ __html: svg(r.w, r.h, body + wisps) }} />;
 }
 
 const GAS_CSS = `@keyframes delve-gas-comes{from{transform:translateX(28%) scaleX(.5);opacity:0}}
@@ -148,7 +152,7 @@ export function Blast(props: { readonly gas: GasOn; readonly toad: string; reado
   const out = phone ? 6 : 18, cloud = { x: wren.x - out, y: wren.y - out / 2, w: wren.w + 2 * out, h: wren.h + out / 2 };
   return (
     <>
-      {gas.over !== null && <Cloud r={cloud} cell={phone ? 3.5 : 8} from={0} ends={{ left: true, right: true }} thin={gas.over === "next"} name={gas.over === "next" ? "her-next" : "her"} style={{ zIndex: 1 }} />}
+      {gas.over !== null && <Cloud r={cloud} cell={phone ? 3.5 : 8} from={0} ends={{ left: true, right: true }} round={9} thin={gas.over === "next"} name={gas.over === "next" ? "her-next" : "her"} style={{ zIndex: 1, ...(gas.over === "now" ? { opacity: .66 } : {}) }} />}
       {gas.over === "next" && gas.later > 0 && <Flame n={gas.later} ink="rose" sure={false} of="later" says={laterListed(gas, props.toad)} phone={phone} style={{ left: wren.x + wren.w / 2, top: wren.y + wren.h * 0.4, transform: "translate(-50%, -50%)", opacity: 0.86 }} />}
       {gas.n > 0 && <Flame n={gas.n} ink="rose" sure={gas.sure !== null} of="her" says={blastListed(gas, "her", props.toad)} phone={phone} style={{ left: plates.her.x + plates.her.w + off, top: mid(plates.her), transform: "translateY(-50%)" }} />}
       {gas.n > 0 && <Flame n={TWICE * gas.n} ink="moss" sure={gas.sure !== null} of="toad" says={blastListed(gas, "toad", props.toad)} phone={phone} style={{ left: plates.toad.x - off, top: mid(plates.toad), transform: "translate(-100%, -50%)" }} />}
