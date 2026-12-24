@@ -26,7 +26,6 @@ import { NarrowFace } from "../../../../packages/shell/src/ui/hand/NarrowFace.ts
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { IntentChipView } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import type { TipProps } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { foeLine, heroLine, withLine } from "../after.tsx";
@@ -50,6 +49,9 @@ import { plateOf, rowOf } from "./own.ts";
 import { ROW, RuleSign, SignRow } from "./sign.tsx";
 import type { Sign } from "./signs.ts";
 import { beadsOf, grownSign, signOf } from "./signs.ts";
+import type { LightAt } from "./light.tsx";
+import { Aimed, Bead, aimSaid, useLights } from "./light.tsx";
+import { MOVED, besides, onWater, overFinger } from "./hands.ts";
 import type { Dropped } from "./live.ts";
 import { live, placed, risesSaid, saysRise } from "./live.ts";
 import { cornerRoom } from "../frame.ts";
@@ -62,7 +64,7 @@ import { boxesOf, marksOf, restPins, tagOf, tagged } from "./pins.ts";
 import type { Corner } from "./stings.ts";
 import { FIRST_CORNER, markSize, stepAside, stingCorners } from "./stings.ts";
 import type { LaneWay, Rest } from "./stand.ts";
-import { buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs, kinSize, landsAt, restOf, statusesOn, hunterSize } from "./stand.ts";
+import { buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs, homes, kinSize, landsAt, nextSeen, nextWays, restOf, statusesOn, hunterSize, unlit } from "./stand.ts";
 import { WORKING, WorkingLook, useWorking } from "../working.tsx";
 
 /** What is in the hand now, as the live store has it: a fish and the order it would take, or a card by its key. */
@@ -168,7 +170,7 @@ function LampNumber(props: { readonly own: Own; /** What she has lost of it in t
 }
 
 /** A number on the water: what is lost in the colour of loss, what the hunter loses in its own. */
-function Tag(props: { readonly size: number; readonly tone: "loss" | "hunt" | "strike" | "plain"; readonly field?: string; readonly children: ReactNode; readonly attrs?: Readonly<Record<string, string>> }) {
+function Tag(props: { readonly size: number; readonly tone: "loss" | "hunt" | "strike" | "plain"; readonly field?: string; readonly children: ReactNode; readonly attrs?: Readonly<Record<string, string>> | undefined }) {
   const look: CSSProperties = props.tone === "loss" ? { background: LOSS, color: "var(--ink)", borderColor: "var(--ink)" } : props.tone === "hunt" ? { background: "var(--game-hunt)", color: "var(--ink)", borderColor: "var(--ink)" } : props.tone === "strike" ? PLATE.strike : { background: "var(--ink)", color: "var(--paper)", borderColor: "var(--line)" };
   return (
     <span {...props.attrs} data-value-of={props.field} className="display" style={{ ...PILL, height: Math.round(props.size * 1.42), minWidth: Math.round(props.size * 1.42), gap: 3, padding: `0 ${Math.round(props.size * 0.4)}px`, borderRadius: props.size, borderWidth: 2, borderStyle: "solid", fontSize: props.size, ...look }}>
@@ -313,19 +315,9 @@ export function useRiser(m: Model, b: Board | null): Fish | null {
 
 // ---- the hand on a fish ----------------------------------------------------------------------------------------------------
 
-/** The pointer's place on the water, in the stage's units. */
-function onWater(el: Element | null, e: { readonly clientX: number; readonly clientY: number }, m: Measure): Pt {
-  const r = el?.getBoundingClientRect() ?? { left: 0, top: 0, width: m.W, height: m.H };
-  return { x: ((e.clientX - r.left) / (r.width || 1)) * m.W, y: ((e.clientY - r.top) / (r.height || 1)) * m.H };
-}
-
 /** A fish as its drag is heard (audio/touch.ts). */
 const inHerHand = (id: number): Touched => ({ kind: "control", id: `follower:${id}` });
 
-/** How far a press moves before the fish goes with it, in CSS px; how high it rides over a finger, in units. */
-const MOVED = 7;
-const OVER_FINGER = 56;
-const overFinger = (m: Measure): number => OVER_FINGER / Math.max(0.4, m.k * 2);
 /** How long a finger rests on a fish before it is reading it and not picking it up, in ms. */
 const READS = 420;
 
@@ -524,6 +516,8 @@ export function Water(props: Props) {
   // that goes on past its guard (a newcomer, 2026-12-24: "I guarded, felt safe, and still lost 2 health and the bonus for not being touched").
   const works = (lane: Lane): boolean => math || ((held !== null || overAct || b.hunter?.view?.stage === 3 || lane.guards.length > 0) && lane.reaches > 0);
   const overHand = live.scene?.hand?.does === "rise";
+  const ring = pin("squeeze");
+  const lights = useLights({ water, turn: t, planning: b.planning && m.shell.replayKind !== "other", u, ways, rings: squeeze === undefined || ring === undefined ? [] : [{ ref: squeeze.ref, x: ring.x, y: ring.y }], send: props.send });
   const edge = edgeOf(b, u);
   const lands = landsAt(b, u);
   const onButton = around(buttonAt(u, "act"));
@@ -585,8 +579,10 @@ export function Water(props: Props) {
 
       {/* What each strike is, at the foe that throws it; what it lands on her, at its end. */}
       {ways.map((w) => (
-        <LaneNumbers key={String(w.lane.ref)} way={w} u={u} k={k} size={size} small={small} math={works(w.lane)} board={b} name={(id) => names.get(id) ?? "A follower"} />
+        <LaneNumbers key={String(w.lane.ref)} way={w} u={u} k={k} size={size} small={small} math={works(w.lane)} light={lights.at(w.lane.ref)} board={b} name={(id) => names.get(id) ?? "A follower"} />
       ))}
+
+      <NextNumbers board={b} u={u} k={k} size={size} />
 
       {/* That its tail will stun whoever struck, over the end of it. */}
       {b.hunter?.tail?.by === "tail" && <Pinned name="tip" at={pin("tip")} k={k} style={{ zIndex: 3 }}><TailMark h={b.hunter} size={size} /></Pinned>}
@@ -610,7 +606,7 @@ export function Water(props: Props) {
       {clasp !== null && clasp.harder > 0 && !b.playing && b.fish.filter((f) => f.strike !== null && f.order.kind === "s").map((f) => (
         <Pinned key={f.id} name={`sleeve:${f.fig}`} at={pin(`sleeve:${f.fig}`)} k={k} style={{ zIndex: 3 }}><Sleeve n={clasp.harder} size={Math.round(small * 0.92)} of={f.fig} /></Pinned>
       ))}
-      {squeeze !== undefined && <Pinned name="squeeze" at={pin("squeeze")} k={k} style={{ zIndex: 4 }}><Squeeze lane={squeeze} size={Math.round(size * 1.16)} math={works(squeeze) && !b.playing ? small : null} /></Pinned>}
+      {squeeze !== undefined && <Pinned name="squeeze" at={pin("squeeze")} k={k} style={{ zIndex: 4 }}><Squeeze lane={squeeze} light={lights.at(squeeze.ref)} size={Math.round(size * 1.16)} math={works(squeeze) && !b.playing ? small : null} /></Pinned>}
 
       {/* The food: what lies there, and what this turn leaves. */}
       <Heap board={b} m={u} size={size} math={math} />
@@ -676,6 +672,7 @@ export function Water(props: Props) {
       {/* What the card in the hand would have hers strike at once: how hard, before whoever it hits, and by the one who strikes what it takes back. */}
       {b.swift.map((x, i) => <Pinned key={i} name={`swift:${i}`} at={pin(`swift:${i}`)} k={k} style={{ zIndex: 5 }}><Tag size={size} tone="hunt" attrs={{ "data-swift": `${x.who}>${x.foe}` }}><Glyph name="strike" size={Math.round(size * 0.9)} /><span>{x.n}</span></Tag></Pinned>)}
       {b.swift.map((x, i) => x.back > 0 && <Pinned key={i} name={`back:${i}`} at={pin(`back:${i}`)} k={k} style={{ zIndex: 5 }}><Tag size={size} tone="loss" attrs={{ "data-swift-back": `${x.who}<${x.foe}` }}>−{x.back}</Tag></Pinned>)}
+      {lights.held}
       <MarenLife m={m} board={b} u={u} />
       {b.hunter !== null && <HunterLife board={b} u={u} telling={m.shell.replayKind !== null} />}
     </div>
@@ -821,19 +818,6 @@ function RiseButton(props: { readonly fish: Fish; readonly rect: Rect; readonly 
       </ActionButton>
     </span>
   );
-}
-
-/** A tooltip's handlers with the page's own beside them. */
-function besides(tip: TipProps, more: Partial<Pick<TipProps, "onPointerEnter" | "onPointerLeave" | "onPointerDown" | "onFocus" | "onBlur">>): TipProps {
-  const out: Record<string, unknown> = { ...tip };
-  for (const [name, fn] of Object.entries(more) as [string, (e: unknown) => void][]) {
-    const was = (tip as unknown as Record<string, ((e: unknown) => void) | undefined>)[name];
-    out[name] = (e: unknown) => {
-      was?.(e);
-      fn(e);
-    };
-  }
-  return out as unknown as TipProps;
 }
 
 /** A follower's page: its card's, or the follower's term for one that is no card of the pack (a kit piece). */
@@ -1004,16 +988,16 @@ function HunterAnchor(props: AnchorProps) {
 
 /**
  * A lane's numbers: at the foe that throws it, what the strike is (always for the hunter's; for a kin only where it is not
- * the power on its plate), with its words as marks; at Maren's end what of it lands on her, with MATH on.
+ * the power on its plate), with its words as marks, the Dazzle that lies on it before all; at Maren's end what of it lands on her, with MATH on.
  */
-function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readonly k: number; readonly size: number; readonly small: number; readonly math: boolean; readonly board: Board; readonly name: (id: number) => string }) {
+function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readonly k: number; readonly size: number; readonly small: number; readonly math: boolean; readonly light: LightAt | null; readonly board: Board; readonly name: (id: number) => string }) {
   const { way: w, k, board: b } = props;
   const { lane } = w;
   const after = b.outcome?.after ?? null;
   const flags = marksOf(lane);
   // What the arms round Maren put on it, as each of hers that strikes says it too; on a phone there is no room for it here.
   const harder = byHunter(lane.ref) && !props.u.phone && b.hunter?.fate?.word === "clasp" ? b.hunter.fate.harder : 0;
-  const words = { title: lane.hidden ? "A dark strike" : `Strike ${lane.amount}`, line: strikeSaid(lane, b, props.name) };
+  const words = { title: lane.hidden ? "A dark strike" : `Strike ${lane.amount}`, line: withLine(strikeSaid(lane, b, props.name), aimSaid(props.light)) };
   const page = THING.term(lane.hidden ? TERM.dark : TERM.strikeIntent);
   const tip = useTip(words, { page });
   const lands = useTip(words, { page, focusable: false });
@@ -1025,16 +1009,17 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
   return (
     <div data-lane={String(lane.ref)} data-comes={lane.comes ? "" : undefined} style={{ display: "contents" }}>
       {says && lane.comes && !fallen(b) && (
-        <span {...tip} ref={live.pin(`lane:${lane.ref}`)} data-tip-clear="" style={{ ...stop, transform: placed(from, k) }}>
-          <Tag size={big} tone="strike">
+        <span ref={live.pin(`lane:${lane.ref}`)} data-tip-clear="" style={{ ...stop, transform: placed(from, k) }}>
+          <Aimed of={lane.ref} light={props.light} tip={tip} reach={props.u.phone ? 9 : 5}><Tag size={big} tone="strike" attrs={lane.lit ? LIT : undefined}>
             {lane.hidden ? <><Glyph name="hidden" size={Math.round(big * 0.95)} /><Glyph name="dark" size={big} /></> : (
               <>
+                {lane.lit && <Bead size={big} />}
                 <span data-strike-of={String(lane.ref)}>{lane.amount}</span>
-                {flags.map((g) => <Glyph key={g} name={g} size={Math.round(big * 0.86)} />)}
+                {flags.filter((g) => g !== "dazzled").map((g) => <Glyph key={g} name={g} size={Math.round(big * 0.86)} />)}
                 {harder > 0 && <span data-sleeve-of={String(lane.ref)} style={{ display: "inline-flex", alignItems: "center", gap: 1, fontSize: Math.round(big * 0.74), opacity: 0.94 }}><Glyph name="clasp" size={Math.round(big * 0.7)} />+{harder}</span>}
               </>
             )}
-          </Tag>
+          </Tag></Aimed>
         </span>
       )}
       {props.math && !lane.hidden && !b.playing && lane.comes && lane.bites === null && (
@@ -1189,7 +1174,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
   const h = b.hunter!;
   const size = letter(u, 27, 15);
   const a = b.outcome?.after ?? null;
-  const said = u.phone ? statusChips({ ...h.foe.statuses, grown: 0, stung: 0 } as Statuses).map((c) => ` ${c.tip}`).join("") : "";
+  const said = u.phone ? statusChips({ ...unlit(b).statuses, grown: 0, stung: 0 } as unknown as Statuses).map((c) => ` ${c.tip}`).join("") : "";
   const tip = useTip({ title: h.name, line: withLine(`Health ${h.hp} of ${h.max}.${said}`, a === null ? null : foeLine(a, h.uid, h.stings?.n ?? 0)) }, { page: THING.foe(h.foe.enemy as string) });
   // What it grows, a meal, a tail, a throat and a dive have a sign of their own by now, and so has a sleep.
   const chips = besideLanes(h.foe).filter((c) => !["grow", "eat", "tail", "swallow"].includes(c.glyph) && (c.glyph !== "wait" || h.own === null));
@@ -1231,10 +1216,10 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
   return (
     <div data-beaten={beaten ? "" : undefined} style={{ opacity: beaten ? 0 : 1, transition: beaten ? "opacity calc(.18s * var(--pace, 1)) ease-in calc(.12s * var(--pace, 1))" : undefined }}>
       {second !== null && !risen && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: cornerRoom(true).foot + 2, borderWidth: "1.6px", borderRadius: 99, width: SECOND_W * word } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
-      <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} bodies={h.body === null || over ? undefined : [h.body, ...b.kin.filter((x) => x.part && x.dies !== "now")].flatMap((x) => (x.plate.toughness === 0 ? [] : [{ now: x.plate.toughness, after: ("dies" in x && x.dies !== null) || h.dies ? 0 : (x.then ?? x.plate).toughness }]))} mark={h.own === null || !MARKED.has(h.own.word) || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing, fin: h.own.word === "blood" || h.own.word === "steals" }} splits={over || b.playing ? null : h.splits} tip={tip as unknown as Record<string, unknown>}>{h.boss && <Named name={h.name} u={u} />}<Held fig={h.fig} statuses={{ ...h.foe.statuses, grown: 0, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
+      <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(unlit(b))} each={h.own?.count?.each} bodies={h.body === null || over ? undefined : [h.body, ...b.kin.filter((x) => x.part && x.dies !== "now")].flatMap((x) => (x.plate.toughness === 0 ? [] : [{ now: x.plate.toughness, after: ("dies" in x && x.dies !== null) || h.dies ? 0 : (x.then ?? x.plate).toughness }]))} mark={h.own === null || !MARKED.has(h.own.word) || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing, fin: h.own.word === "blood" || h.own.word === "steals" }} splits={over || b.playing ? null : h.splits} tip={tip as unknown as Record<string, unknown>}>{h.boss && <Named name={h.name} u={u} />}<Held fig={h.fig} statuses={{ ...unlit(b).statuses, grown: 0, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", top: stagesAt(u, hangs(h)).t + more, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
         <span style={{ display: "inline-flex", gap: 6 }}>
-          {v !== null && !over && <Turns v={v} turn={b.at} marks={beadsOf(h, b.at)} size={letter(u, 16, 11.5)} />}
+          {v !== null && !over && <Turns v={v} turn={b.at} marks={beadsOf(h, b.at)} board={b} size={letter(u, 16, 11.5)} />}
           {!under && grown}
         </span>
         {!under && rule}
@@ -1252,36 +1237,94 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
 }
 
 /**
- * The turns of its hunt under its life: a bead for each up to its frenzy, full behind us, this turn's lit, and at their end
- * its face in a rage, lit once it is there; what it grows by from then on is in `Grown` beside it. Two strangers, 2026-12-23, read the row
- * that stood here (a hat 1, a fin 2, fins 8+1) as its strengths, and counted the turns on their fingers.
+ * The turns of its hunt under its life: a bead for each up to its frenzy, and at their end its face in a rage. A bead is as big as all
+ * that strikes on its turn, and an empty ring where nothing does; this turn's is white, and those behind us are spent. The strikes of the next
+ * one stand in the water for as long as she is on them. Two strangers, 2026-12-23, read the row that stood here (a hat 1, a fin 2, fins 8+1) as
+ * its strengths; and one, 2026-12-24, over beads that were all alike, was hit by a turn she had not seen coming.
  */
-function Turns(props: { readonly v: HunterView; readonly turn: number; readonly size: number; /** What its own rule does on a turn, among the beads (signs.ts `beadsOf`). */ readonly marks: ReadonlyMap<number, GlyphName> }) {
-  const { v, turn, size, marks } = props;
+function Turns(props: { readonly v: HunterView; readonly turn: number; readonly size: number; /** What its own rule does on a turn, among the beads (signs.ts `beadsOf`). */ readonly marks: ReadonlyMap<number, GlyphName>; readonly board: Pick<Board, "hard" | "next"> }) {
+  const { v, turn, size, board: b } = props;
   const last = v.stages.find((x) => x.stage === 3)?.from ?? null;
-  const frenzy = `its strikes hit ${v.frenzyGrows} harder each turn and go through guards`;
+  // Where it is seen how hard each turn is, that is all there is to say of one it is away in, or back in.
+  const marks = new Map([...props.marks].filter(([, g]) => b.hard.size === 0 || !SIZED.includes(g)));
   const [on, mark0] = [...marks].find(([n]) => n >= turn) ?? [];
-  const does = on === undefined || mark0 === undefined ? "" : mark0 === "dive" ? "It dives every other turn. " : `It ${DOES[mark0] ?? ""} on turn ${on}. `;
-  const tip = useTip({ title: `Turn ${turn}`, line: last === null ? "" : `${does}${turn >= last ? "It is in its frenzy" : `Its frenzy begins on turn ${last}${v.sooner ? " at the latest" : ""}`}: ${frenzy}.` }, { page: THING.term(TERM.stages) });
+  const does = on === undefined || mark0 === undefined ? "Its" : `It ${DOES[mark0] ?? ""} on turn ${on}, and its`;
+  const then = b.hard.get(turn + 1);
+  const next = then === undefined ? "" : then === 0 ? "Nothing strikes then. " : "What strikes then, as this turn stands. ";
+  const tip = useTip({ title: then === undefined ? `Turn ${turn}` : "Next turn", line: last === null ? "" : `${next}${turn >= last ? "It is in its frenzy." : `${does} frenzy begins on turn ${last}${v.sooner ? " at the latest" : ""}.`}` }, { page: THING.term(TERM.stages) });
+  const row = useRef<HTMLSpanElement>(null);
+  // A finger's tap opens its words, and they stay.
+  const opened = useSyncExternalStore(tips.subscribe, () => tips.get()?.el === row.current && row.current !== null, () => false);
+  useEffect(() => {
+    if (!opened) return;
+    live.glance(true);
+    return () => live.glance(false);
+  }, [opened]);
   // A hunt that turned into one without a frenzy has no end to count to.
   if (last === null) return null;
-  const mark = Math.round(size * 1.15);
-  const gap = Math.max(2, Math.round(size * 0.22));
-  const bead = Math.round(Math.min(size * 0.7, (size * (9 - marks.size)) / (last - 1 - marks.size) - gap));
+  // No bead before it is as big.
+  const mark = Math.round(size * 1.3);
+  const gap = Math.max(2, Math.round(size * 0.2));
+  const most = Math.max(HARD, ...b.hard.values());
+  const wide = (n: number): number => {
+    const x = b.hard.get(n);
+    return n < turn ? 0.34 : marks.has(n) ? 1.15 : x === undefined ? 0.7 : x === 0 ? 0.42 : 0.4 + 0.85 * (x / most);
+  };
+  const beads = Array.from({ length: last - 1 }, (_, i) => i + 1);
+  const fits = Math.min(1, (size * 9.1 - gap * beads.length) / (size * beads.reduce((n, x) => n + wide(x), 0)));
+  const look = (n: number, d: number): CSSProperties => {
+    const none = b.hard.get(n) === 0;
+    return {
+      width: d, height: d, flex: "none", boxSizing: "border-box", borderRadius: 99, transition: "all calc(.25s * var(--pace, 1))",
+      ...(n < turn ? { background: "var(--game-hunt)", opacity: 0.4 }
+        : n === turn ? { background: none ? "transparent" : "var(--paper)", border: none ? "2px solid var(--paper)" : "none", boxShadow: "0 0 0 1.6px var(--ink), 0 0 0 3.2px var(--paper)" }
+        : none ? { border: "1.6px solid var(--game-hunt)" } : { background: "var(--game-hunt)" }),
+    };
+  };
   return (
-    <span {...tip} data-region="turns" data-turn={turn} data-last={last} role="img" aria-label={`Turn ${turn}, its frenzy ${turn >= last ? "is here" : `on turn ${last}`}`} className="display" style={{ ...ROW, fontSize: size, gap, padding: "0 .2em 0 .5em", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-      {Array.from({ length: last - 1 }, (_, i) => i + 1).map((n) => marks.has(n)
-        ? <span key={n} data-bead={n} data-does={marks.get(n)} data-now={n === turn ? "" : undefined} style={{ display: "inline-flex", borderRadius: 99, transition: "all calc(.25s * var(--pace, 1))", ...(n === turn ? { background: "var(--paper)", color: "var(--ink)", boxShadow: "0 0 0 2px var(--paper), 0 0 7px 2px var(--game-hunt)" } : { color: "var(--game-hunt)", opacity: n < turn ? 0.55 : 1 }) }}><Glyph name={marks.get(n)!} size={mark} /></span>
-        : <span key={n} data-bead={n} data-now={n === turn ? "" : undefined} style={{ width: n === turn ? bead + 5 : bead, height: n === turn ? bead + 5 : bead, boxSizing: "border-box", borderRadius: 99, transition: "all calc(.25s * var(--pace, 1))", ...(n === turn ? { background: "var(--paper)", border: "2.4px solid var(--game-hunt)", boxShadow: "0 0 6px var(--game-hunt)" } : n < turn ? { background: "var(--game-hunt)", opacity: 0.62 } : { border: `1.6px ${v.sooner ? "dashed" : "solid"} var(--game-hunt)`, opacity: 0.8 }) }} />)}
-      <span data-frenzy="" data-now={turn >= last ? "" : undefined} style={{ ...ROW, height: "1.28em", padding: "0 .3em", ...(turn >= last ? { background: "var(--game-hunt)", color: "var(--ink)" } : {}) }}>
-        <Glyph name="frenzies" size={mark} />
+    <span style={{ display: "inline-flex", pointerEvents: "auto" }} onPointerEnter={(e) => { if (e.pointerType === "mouse") live.glance(true); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") live.glance(false); }}>
+      <span {...tip} ref={row} data-region="turns" data-turn={turn} data-last={last} role="img" aria-label={`Turn ${turn}, its frenzy ${turn >= last ? "is here" : `on turn ${last}`}`} className="display" style={{ ...ROW, fontSize: size, gap, padding: "0 .2em 0 .5em", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)" }}>
+        {beads.map((n) => {
+          const d = Math.max(4, Math.round(size * wide(n) * fits));
+          const does = n < turn ? undefined : marks.get(n);
+          return does === undefined
+            ? <span key={n} data-bead={n} data-now={n === turn ? "" : undefined} data-hard={b.hard.get(n)} style={look(n, d)} />
+            : <span key={n} data-bead={n} data-does={does} data-now={n === turn ? "" : undefined} style={{ display: "inline-flex", borderRadius: 99, ...(n === turn ? { background: "var(--paper)", color: "var(--ink)", boxShadow: "0 0 0 2px var(--paper)" } : { color: "var(--game-hunt)" }) }}><Glyph name={does} size={d} /></span>;
+        })}
+        <span data-frenzy="" data-now={turn >= last ? "" : undefined} style={{ ...ROW, height: "1.36em", padding: "0 .25em", ...(turn >= last ? { background: "var(--game-hunt)", color: "var(--ink)" } : {}) }}>
+          <Glyph name="frenzies" size={mark} />
+        </span>
       </span>
     </span>
   );
 }
-
+/** What a turn has to come to for the biggest of beads, in a hunt that has none so hard. */
+const HARD = 24;
+/** Marks of a turn that its bead's size says too. */
+const SIZED: readonly GlyphName[] = ["dive", "hunts"];
 /** What a mark among the beads says that it does on that turn. */
-const DOES: Partial<Readonly<Record<GlyphName, string>>> = { wakes: "wakes by itself", eat: "eats", swallow: "swallows your biggest", hunts: "is at full strength" };
+const DOES: Partial<Readonly<Record<GlyphName, string>>> = { wakes: "wakes by itself", eat: "eats", swallow: "swallows your biggest" };
+
+/** The numbers of the next turn's strikes, where each comes from, while they stand in the water (stand.ts `nextSeen`): dashed, as what is still to come. */
+function NextNumbers(props: { readonly board: Board; readonly u: Measure; readonly k: number; readonly size: number }) {
+  const { board: b, u } = props;
+  const on = useSyncExternalStore(live.subscribe, live.glancing, live.glancing);
+  if (!nextSeen(b, on)) return null;
+  const from = { hunter: b.hunter, lanes: b.next };
+  return (
+    <>
+      {b.lanes.length > 0 && <style>{GLANCE}</style>}
+      {[...nextWays(b, homes(b, u), u).values()].map((w) => (
+        <span key={String(w.lane.ref)} data-next={String(w.lane.ref)} data-tip-clear="" className="display" style={{ ...PILL, position: "absolute", left: 0, top: 0, zIndex: 5, pointerEvents: "none", transform: placed(tagOf(from, u, w), props.k), height: Math.round(props.size * 1.42), minWidth: Math.round(props.size * 1.42), gap: 3, padding: `0 ${Math.round(props.size * 0.4)}px`, borderRadius: props.size, border: "2px dashed", fontSize: props.size, ...PLATE.strike }}>
+          {w.lane.hidden ? <Glyph name="hidden" size={props.size} /> : w.lane.amount}
+          {marksOf(w.lane).map((g) => <Glyph key={g} name={g} size={Math.round(props.size * 0.86)} />)}
+        </span>
+      ))}
+    </>
+  );
+}
+/** This turn's numbers make room for them. */
+const GLANCE = `[data-region="water"] [data-lane] > * > * { opacity: 0; transition: opacity .14s; }`;
 
 /** What its strikes are stronger by since it came (signs.ts `grownSign`), with its meal where it eats this turn. */
 function Grown(props: { readonly h: Hunter; readonly sign: Sign; readonly size: number }) {
@@ -1355,12 +1398,14 @@ function Spent(props: { readonly blind: BlindView; readonly size: number }) {
 function Sleeve(props: { readonly n: number; readonly size: number; readonly of: string }) {
   return <Tag size={props.size} tone="strike" attrs={{ "data-sleeve-of": props.of }}><Glyph name="clasp" size={Math.round(props.size * 0.9)} />+{props.n}</Tag>;
 }
+/** A strike's number with a Dazzle on it. */
+const LIT = { "data-lit": "" };
 /** The squeeze and how hard it is, on the ring round Maren; beside it, with the working shown, what it takes of her: under it is her life. */
-function Squeeze(props: { readonly lane: Lane; readonly size: number; /** How large that is written, null where the working is not shown. */ readonly math: number | null }) {
-  const tip = useTip({ title: "Squeeze", line: `She squeezes you for ${props.lane.amount}. No guard stops it.` }, { page: THING.term(TERM.strikeIntent) });
+function Squeeze(props: { readonly lane: Lane; readonly light: LightAt | null; readonly size: number; /** How large that is written, null where the working is not shown. */ readonly math: number | null }) {
+  const tip = useTip({ title: "Squeeze", line: withLine(`She squeezes you for ${props.lane.amount}. No guard stops it.`, aimSaid(props.light)) }, { page: THING.term(TERM.strikeIntent) });
   return (
-    <span {...tip} data-tip-clear="" data-lane={String(props.lane.ref)} data-comes="" style={{ position: "relative", display: "inline-flex", pointerEvents: "auto" }}>
-      <Tag size={props.size} tone="strike"><span data-strike-of={String(props.lane.ref)}>{props.lane.amount}</span><Glyph name="clasp" size={Math.round(props.size * 0.86)} /></Tag>
+    <span data-tip-clear="" data-lane={String(props.lane.ref)} data-comes="" style={{ position: "relative", display: "inline-flex", pointerEvents: "auto" }}>
+      <Aimed of={props.lane.ref} light={props.light} tip={tip} reach={6}><Tag size={props.size} tone="strike" attrs={props.lane.lit ? LIT : undefined}>{props.lane.lit && <Bead size={props.size} />}<span data-strike-of={String(props.lane.ref)}>{props.lane.amount}</span><Glyph name="clasp" size={Math.round(props.size * 0.86)} /></Tag></Aimed>
       {props.math !== null && (
         <span style={{ position: "absolute", right: "calc(100% + 3px)", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}>
           <Tag size={props.math} tone={props.lane.reaches > 0 ? "loss" : "plain"} field={VALUE.reaches(props.lane.ref)} attrs={WORKING}>{props.lane.reaches > 0 ? `−${props.lane.reaches}` : "0"}</Tag>

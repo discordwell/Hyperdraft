@@ -67,11 +67,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   seventh: {
     says: "fact",
     plays: [
-      [{ floor: ["fry", "moray", "moray", "moray", "moray", "moray"], hand: ["wreckfish"] }, (w) => w.cast("wreckfish"), { floor: [...(Array(5).fill("moray 3/2") as string[]), "wreckfish 4/4"], food: 2 + 1 }],
-      [{ floor: Array(6).fill("moray") as string[], hand: ["krill"] }, (w) => w.cast("krill"), { floor: Array(6).fill("moray 3/2") as string[], spent: ["krill"] }],
+      [{ floor: ["fry", "moray", "moray", "moray", "moray", "moray"], hand: ["wreckfish"] }, (w) => w.cast("wreckfish", { on: "fry" }), { floor: [...(Array(5).fill("moray 3/2") as string[]), "wreckfish 4/4"], food: 2 + 1 }],
+      [{ floor: ["fry", ...(Array(5).fill("moray") as string[])], hand: ["wreckfish"] }, refused((w) => w.cast("wreckfish")), {}],
     ],
   },
-  "room-food": { says: "yes", plays: [[{ floor: [...(Array(5).fill("moray") as string[]), "grenadier"], hand: ["rockfish"] }, (w) => w.cast("rockfish"), { floor: [...(Array(5).fill("moray 3/2") as string[]), "rockfish 2/2"], food: 1 }]] },
+  "room-food": { says: "yes", plays: [[{ floor: [...(Array(5).fill("moray") as string[]), "grenadier"], hand: ["rockfish"] }, (w) => w.cast("rockfish", { on: "grenadier" }), { floor: [...(Array(5).fill("moray 3/2") as string[]), "rockfish 2/2"], food: 1 }]] },
   // ---- strikes and guards
   "strike-and-guard": { says: "no", plays: [[{ floor: ["grenadier"] }, refused((w) => w.end([["grenadier", "s>h"]])), {}]] },
   "strikes-now-again": { says: "yes", plays: [[{ floor: ["wreckfish"], hand: ["moray"] }, (w) => w.cast("moray").end([["wreckfish", "s"]]), { dealt: 4 + 4 }]] },
@@ -125,6 +125,14 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     plays: [
       [{ hunt: "twice", hand: ["bomber-worm", "bomber-worm"] }, (w) => w.end().cast("bomber-worm", { at: "hunter" }).end(), { hurt: 4 + 2 + 4 }],
       [{ hunt: "twice", hand: ["bomber-worm", "bomber-worm"] }, (w) => w.end().cast("bomber-worm", { at: "hunter" }).cast("bomber-worm", { at: "hunter" }).end(), { hurt: 4 + 2 + 2 }],
+    ],
+  },
+  // The Wreckfish stops the first of the two whole, so it lies on the second, until it is put on the first.
+  "dazzle-which": {
+    says: "fact",
+    plays: [
+      [{ hunt: "twice", floor: ["wreckfish^2"], hand: ["bomber-worm"] }, (w) => w.end().cast("bomber-worm", { at: "hunter" }).end([["wreckfish", "g>h"]]), { hurt: 4 + 2 }],
+      [{ hunt: "twice", floor: ["wreckfish^2"], hand: ["bomber-worm"] }, (w) => w.end().cast("bomber-worm", { at: "hunter" }).end([["wreckfish", "g>h"]], ["h"]), { hurt: 4 + 4 }],
     ],
   },
   // ---- ink

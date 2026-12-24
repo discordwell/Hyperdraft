@@ -12,7 +12,7 @@ import type { EncSim, EnemyUid, TurnEnd } from "../../../../packages/core/src/in
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { Cause, Ev, FallPayload, FallState, Follower, Order } from "../types.ts";
 import { FALL_EV, inPlace, parsePayload } from "../types.ts";
-import { FIRST, LANDED, blocksNow, blowHeard, goesThrough, guardsSet, hitsFoe, setsForth, shellBack, strikeParts, throughLoss, together } from "./block.ts";
+import { FIRST, LANDED, blocksNow, blowHeard, goesThrough, guardsSet, hitsFoe, lightsFall, setsForth, shellBack, strikeParts, throughLoss, together } from "./block.ts";
 import { FALL_SOURCE, foeCause, foeData, foeTakes, huntBegins, ruleCause } from "./foes.ts";
 import { anyStatic, byId, foeMark, gulpOf, keepsakeOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
@@ -233,4 +233,5 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   spendExtra(es, s, p.spend);
   guardsSet(es, s);
   huntBegins(es, s);
+  lightsFall(es, s, p.light ?? []);
 }

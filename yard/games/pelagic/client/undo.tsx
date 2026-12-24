@@ -84,6 +84,7 @@ export function undoFace(key: string, name: string, /** Where the press leads. *
   const chose = CHOSE.exec(key);
   if (chose !== null) return { who: said.replace(/^(?:Buy|Take|Practise|Leave out|Leave|Put|Give up) /, "").replace(/,? for .*$/, "").replace(/ (?:at home|in the deck)$/, ""), did: (chose[1] ?? chose[2]) === undefined ? null : "practise" };
   if (k?.t === "order") return { who: said.split(` ${VERB[k.order.kind]}`)[0]!, did: DID[k.order.kind] };
+  if (k?.t === "light") return { who: "Dazzle", did: "dazzled" };
   // An ink and the stones are named by themselves: the cards and colours of either are more than the button holds.
   if (/^mech:fall:ink:/.test(key)) return { who: "Ink", did: null };
   if (/^mech:fall:stones:/.test(key)) return { who: "Stones", did: null };

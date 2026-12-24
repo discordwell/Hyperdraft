@@ -84,7 +84,7 @@ describe("one thing after another", () => {
   it("those that set each other off do it ninety-nine times together, copies too, and the log says that it has ended", () => {
     // Each makes a copy of itself as another joins, and room for it by sinking one, which joins again.
     const three = at({ floor: ["hydra", "hydra", "hydra", ...FULL.slice(3)], hand: ["krill+"], turn: { joined: 1 } });
-    const said = saidAs(three, () => three.cast("krill+"));
+    const said = saidAs(three, () => three.cast("krill+", { on: "big" }));
     expect([three.floor.length, three.s.ledger.turn.joined < 200]).toEqual([6, true]);
     expect(said.filter((x) => x.includes("the most in one turn"))).toHaveLength(1);
   });
@@ -113,36 +113,51 @@ describe("the floor", () => {
     expect([w.dealt, w.food, w.floor.length]).toEqual([6, 6, 6]);
     expect(w.floor.filter((f) => f.startsWith("big")).length).toBe(5);
   });
-  it("a seventh sinks the smallest, and it may be the newcomer; its joining is done before", () => {
-    expect(at({ floor: ["fry", ...FULL.slice(1)], hand: ["wee"] }).cast("wee").floor).toEqual([...(Array(5).fill("big 5/5") as string[]), "wee 1/1"]);
-    const w = at({ floor: FULL, hand: ["krill"] }).cast("krill");
-    expect([w.floor.length, w.spent]).toEqual([6, ["krill"]]);
-    // A fry that has grown is no longer the first to go.
-    expect(at({ floor: ["fry^3", ...FULL.slice(1)], hand: ["krill"] }).cast("krill").floor).toContain("fry 4/4");
-  });
-  it("a ghost or a fry that has not grown makes room before any card of hers", () => {
-    // Regression (a stranger's run, 2026-12-24): "I inked a second ghost and my young Wreckfish was gone."
-    const full = ["wee", "ghost", ...FULL.slice(2)];
-    const inked = at({ floor: full, hand: ["krill"] }).ink("krill");
-    expect([inked.floor.includes("wee 1/1"), inked.floor.filter((f) => f === "ghost 0/3").length]).toEqual([true, 1]);
-    const cast = at({ floor: full, hand: ["big"] }).cast("big");
-    expect([cast.floor.includes("wee 1/1"), cast.floor.includes("ghost 0/3")]).toEqual([true, false]);
-    // With none of them there the ghost that comes goes itself, and she loses no card for an ink.
-    expect(at({ floor: ["wee", ...FULL.slice(1)], hand: ["krill"] }).ink("krill").floor).toEqual(["wee 1/1", ...(Array(5).fill("big 5/5") as string[])]);
-  });
-  it("a card let go on one of hers takes that one's place on a full floor, small as it is, and nobody else goes for it", () => {
+  it("a card from her hand takes the place of the one she says, and is refused where she says none", () => {
     // Regression (a stranger's whole run, 2026-12-23): "a newcomer pushes one out, and the game chooses WHICH: my Wreckfish that would become a 6/6 this turn."
-    const full = { floor: ["big^2", ...FULL.slice(1)], hand: ["krill"] };
+    const full = { floor: ["big^2", "fry", ...FULL.slice(2)], hand: ["krill"] };
+    expect(() => at(full).cast("krill")).toThrow(/refused/);
     const w = at(full).cast("krill", { on: "big" });
-    expect([w.floor.filter((f) => f.startsWith("big")).length, w.floor.at(-1), w.spent]).toEqual([5, "krill 1/1", ["big"]]);
-    expect(w.floor).not.toContain("big 7/7");
-    // What it brings finds room by the old rule: the smallest goes, a fry first.
-    const more = at({ floor: ["big^2", ...FULL.slice(1)], hand: ["shoaler"] }).cast("shoaler", { on: "big" });
-    expect([more.floor.length, more.floor.includes("big 7/7"), more.floor.at(-1)]).toEqual([6, false, "shoaler 4/4"]);
-    // With a place free there is nobody to take it from, a trick takes none, and nothing of this is on the menu.
+    expect([w.floor, w.spent]).toEqual([["fry 1/1", ...(Array(4).fill("big 5/5") as string[]), "krill 1/1"], ["big"]]);
+    // With a place free there is nobody to take it from, and a trick takes none.
     expect(() => at({ floor: ["big"], hand: ["krill"] }).cast("krill", { on: "big" })).toThrow(/refused/);
     expect(() => at({ floor: FULL, hand: ["pull"] }).cast("pull", { on: "big", name: ["big"] })).toThrow(/refused/);
-    expect(legalActions(at(full).game, at(full).state).some((l) => l.action.t === "play" && (l.action.how ?? "").includes("in="))).toBe(false);
+  });
+  it("what a card does as it joins is done before the one whose place it takes sinks", () => {
+    const said = at({ floor: ["grenadier", ...FULL.slice(1)], hand: ["wreckfish"] }).cast("wreckfish", { on: "grenadier" });
+    expect([said.floor.includes("grenadier 2/1"), said.floor.at(-1), said.food]).toEqual([false, "wreckfish 4/4", 2 + 1]);
+  });
+  it("one that comes by itself takes the place of a ghost or a fry that has not grown, else of the smallest, and it may be itself", () => {
+    // Regression (a stranger's run, 2026-12-24): "I inked a second ghost and my young Wreckfish was gone."
+    const brought = (...floor: readonly string[]) => at({ floor, hand: ["shoal"] }).cast("shoal").floor;
+    expect(brought("wee", "ghost", ...FULL.slice(2))).toEqual(["wee 1/1", "ghost 0/3", ...(Array(4).fill("big 5/5") as string[])]);
+    expect(brought("fry^3", ...FULL.slice(1))).toEqual(["fry 4/4", ...(Array(5).fill("big 5/5") as string[])]);
+    // What a card brings with it, too, whoever's place the card itself was given.
+    const more = at({ floor: ["big^2", ...FULL.slice(1)], hand: ["shoaler"] }).cast("shoaler", { on: "big" });
+    expect([more.floor.length, more.floor.includes("big 7/7"), more.floor.at(-1)]).toEqual([6, false, "shoaler 4/4"]);
+  });
+  it("a ghost of the ink takes the place of the one she says, and an ink that says none is refused", () => {
+    // Regression (a stranger's run, 2026-12-24): "Two cards into the ink for two ghosts. One came."
+    const full = { floor: ["wee", ...FULL.slice(1)], hand: ["nip"] };
+    expect(() => at(full).ink("nip:d")).toThrow(/refused/);
+    expect(at(full).ink("nip:d@wee").floor).toEqual([...(Array(5).fill("big 5/5") as string[]), "ghost 0/3"]);
+    // Of two ghosts with one place free, the second alone takes one.
+    const two = { floor: ["wee", ...FULL.slice(2)], hand: ["nip", "wee"], fight: { inks: 1 } };
+    expect(() => at(two).ink("nip:d", "wee:d")).toThrow(/refused/);
+    expect(() => at(two).ink("nip:d@big", "wee:d@wee")).toThrow(/refused/);
+    expect(at(two).ink("nip:d", "wee:d@wee").floor).toEqual([...(Array(4).fill("big 5/5") as string[]), "ghost 0/3", "ghost 0/3"]);
+    // Another colour takes no place.
+    expect(at({ floor: FULL, hand: ["nip"] }).ink("nip:h").floor.length).toBe(6);
+  });
+  it("the bots are given each place that differs, once", () => {
+    const w = at({ floor: ["wee", "ghost", ...FULL.slice(2)], hand: ["wee"] });
+    const ids = (k: string) => w.follower(k).id;
+    const does = legalActions(w.game, w.state).flatMap(({ action: a }) => (a.t === "play" ? [a.how ?? ""] : a.t === "mech" && a.payload.startsWith("ink:") ? [a.payload] : []));
+    const inPlaces = does.map((x) => Number(/in=f(\d+)/.exec(x)?.[1]));
+    // The four that carry a card are each themselves; the first is whom a bot would miss least.
+    expect(inPlaces.slice(0, 2)).toEqual([ids("ghost"), ids("wee")]);
+    expect(does.filter((x) => x.startsWith("in=")).length).toBe(6);
+    expect(does.filter((x) => /^ink:.*d;in=/.test(x)).length).toBe(6);
   });
   it("the one a card was let go on makes room for it though all of them leave and join again before that", () => {
     // Regression (a stranger's whole run, 2026-12-24): "the Moray I dropped on the little Wreckfish is dead and the Wreckfish lives."

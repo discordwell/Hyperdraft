@@ -43,7 +43,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Test[]>> = {
   "sailors-ledger": [[{}, (w) => { w.es.run.hp -= 20; const was = w.state.run.hp; w.end(); expect(w.state.run.hp).toBe(was + 10 - 4); w.end(); }, {}]],
   "sea-glass": [[{ floor: ["wee", "wee"], kin: ["kin-isopod-1"] }, (w) => w.end(Array(2).fill(["wee", "s"]) as [string, string][]), { dealt: 2 }], [{ floor: ["wee"], kin: ["kin-isopod-1"] }, (w) => w.end([["wee", "s"]]), { dealt: 0 }]],
   "mermaids-purse": [[{ hand: ["wee", "plain", "big", "still"] }, (w) => w.cast("wee").cast("still").cast("plain").cast("big"), { floor: ["wee 1/1", "plain 2/2", "big 7/7"] }]],
-  "full-net": [[{ floor: Array(6).fill("big") as string[], hand: ["wee", "wee"], deck: TWO }, (w) => w.cast("wee").cast("wee"), { hand: ["nip"] }]],
+  "full-net": [[{ floor: Array(6).fill("big") as string[], hand: ["wee", "wee"], deck: TWO }, (w) => w.cast("wee", { on: "big" }).cast("wee", { on: "wee" }), { hand: ["nip"] }]],
   "lantern-shard": [[{ floor: ["shoaler", "plain", "wee"] }, (w) => w.end([["shoaler", "s"], ["plain", "s"], ["wee", "s"]]), { dealt: 1 + 4 + 2 + 4 + 1 }]],
   "brass-pulley": [[{ floor: ["big", "plain"], hand: ["pull", "pull"] }, (w) => w.cast("pull", { name: ["big"] }).cast("pull", { name: ["plain"] }).cast("big").cast("plain"), { paid: 4 + 2 }]],
   "egg-case": [[{ floor: ["big"], hand: ["pull", "wee"] }, (w) => w.cast("pull", { name: ["big"] }).cast("big").cast("wee"), { food: 2 }]],

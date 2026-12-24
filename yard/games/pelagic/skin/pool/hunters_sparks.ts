@@ -3,6 +3,7 @@ import * as T from 'three'
 import { p } from '../palette.ts'
 import type { Motion, Rig } from '../poses.ts'
 import { eye, type Joint, type Knot, type V, type XY } from '../sculpt.ts'
+import { gapes } from '../jaws.ts'
 import type { Made } from './make.ts'
 
 const { sin, cos, PI, max, min, floor, abs, sign } = Math
@@ -496,7 +497,7 @@ function blackfish({ body, moves }: Rig) {
     line.lay(x, y, way, { taut: 1 + .1 * dash - .06 * coil })
     line.put(head, 0)
     head.rotateZ(.02 * breath + .12 * tired * (1 - strike) + .05 * coil + .5 * recoil)
-    const gape = min(1.1, strike + .24 * recoil + .2 * prowl), hang = tired * (.6 + .1 * sin(t * 2.8)) * (1 - strike)
+    const gape = min(1.1, gapes(strike, .2 * prowl, 1) + .24 * recoil), hang = tired * gapes(strike, .6 + .1 * sin(t * 2.8), 0)
     skull.rotation.z = .04 + .54 * gape
     jaw.rotation.z = .1 - .94 * gape - hang
     show(gullet, min(1, .3 + gape + hang))
@@ -634,7 +635,7 @@ function swallower({ body, moves, material }: Rig) {
     // `n` is how far the belly has grown, 0 to 5, or under 0 how far it has shrunk; `held` how many are in it. Told only the first, it guesses the other.
     const live = 1 - sink, inside = held ?? min(3, Math.ceil(n * .6 - .01)), size = 38 + 5.2 * min(5, max(-5, n))
     // First the jaw comes off its hinge and stands open, wider than the head; then all of it goes forward, and shuts.
-    const gape = min(1, ease(strike, 0, .6) * (1 - .5 * ease(strike, .8, 1)) + .3 * coil), snap = ease(strike, .74, 1)
+    const gape = min(1, gapes(strike, 0, 1) * (1 - .5 * ease(strike, .8, 1)) + .3 * coil), snap = ease(strike, .74, 1)
     const x = 26 + 8 * gape + 40 * snap - 20 * coil - 8 * recoil, y = 34 + .24 * (size - 38) + 1.6 * breath
     line.lay(x, y, u => .16 - 1.2 * ease(u, .5, 1) * (1 - .7 * snap) + .1 * sin(t * 1.9 - u * 4) * live * u + coil * (.75 - 1.7 * u) + recoil * (.5 - 1.1 * u) - .3 * gape * (1 - u), { yaw: u => .3 * sin(t * 2.3 - u * 3) * live * u })
     line.put(head, -4)

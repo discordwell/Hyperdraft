@@ -380,6 +380,7 @@ class Live {
     const quiet = this.mute?.all === true;
     if (quiet && !s.quiet) s.hush = 1;
     s.quiet = quiet;
+    s.glances = this.glances;
     this.looks();
     s.may = may;
     if (s.hand !== null && (!board.planning || !board.fish.some((f) => f.id === s.hand!.id))) {
@@ -415,7 +416,7 @@ class Live {
   floor: HTMLElement | null = null;
 
   /** What the page paints into the water beside the scene, a frame at a time: Maren's arms (../ink.tsx). */
-  painter: { under(g: CanvasRenderingContext2D, s: Scene, act: Act): void; over(g: CanvasRenderingContext2D, s: Scene, act: Act): void } | null = null;
+  painter: { under(g: CanvasRenderingContext2D, s: Scene, act: Act): void } | null = null;
   onStage(draw: (() => void) | null): void {
     this.stage = draw;
   }
@@ -566,6 +567,17 @@ class Live {
     }
     const key = actKey(f.view);
     return key === null ? { kind: "local", msg: { t: "act", follower: id } } : { kind: "act", key };
+  }
+
+  private glances = false;
+  glancing = (): boolean => this.glances;
+  /** The next turn's strikes stand in the water in place of this one's, for as long as she looks at them. */
+  glance(on: boolean): void {
+    if (this.glances === on) return;
+    this.glances = on;
+    if (this.scene !== null) this.scene.glances = on;
+    this.told();
+    this.draw();
   }
 
   hover(id: number | null): void {

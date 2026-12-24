@@ -244,13 +244,16 @@ export class Water {
     this.take({ t: "mech", id: FALL, payload: `rise:f${this.follower(k).id}` });
     return this;
   }
-  /** Inks with cards of the hand; one of no colour is said with the colour picked: "nip:h". */
+  /** Inks with cards of the hand; one of no colour is said with the colour picked, "nip:h", and one whose ghost takes a place with whose, "krill@fry". */
   ink(...cards: readonly string[]): this {
+    const places: string[] = [];
     const parts = cards.map((c) => {
-      const [k = "", colour = ""] = c.split(":");
+      const [what = "", ...on] = c.split("@");
+      places.push(...on.map((k) => `f${this.follower(k).id}`));
+      const [k = "", colour = ""] = what.split(":");
       return `c${this.cardIn(this.es.enc.piles.hand, k)}${colour}`;
     });
-    this.take({ t: "mech", id: FALL, payload: `ink:${parts.join(".")}` });
+    this.take({ t: "mech", id: FALL, payload: `ink:${parts.join(".")}${places.length === 0 ? "" : `;in=${places.join(".")}`}` });
     return this;
   }
   /** Answers a look: this one is taken. */
@@ -265,8 +268,8 @@ export class Water {
   private cardOfPick(window: readonly number[]): string | undefined {
     return (this.es.run.deck[window[0] as never] as { readonly card: string } | undefined)?.card;
   }
-  /** Ends the turn: each follower by its key and what it does, "s", "e", "s@kin-mouth-1" (at a part of the hunter), or a guard's "g>h" (the hunter's strike) or "g>kin-squid-1". Those of one key take the orders in turn. */
-  end(orders: readonly (readonly [string, string])[] = []): this {
+  /** Ends the turn: each follower by its key and what it does, "s", "e", "s@kin-mouth-1" (at a part of the hunter), or a guard's "g>h" (the hunter's strike) or "g>kin-squid-1". Those of one key take the orders in turn. `light`: the hunter's strikes she puts her Dazzles on. */
+  end(orders: readonly (readonly [string, string])[] = [], light: readonly string[] = []): this {
     const used = new Set<number>();
     const text = orders
       .map(([k, o]) => {
@@ -278,7 +281,7 @@ export class Water {
         return `${f.id}:${kind}${part === undefined ? "" : `@${this.foe(part)}`}${against === undefined ? "" : `>${against.startsWith("kin") ? this.foe(against) : against}`}`;
       })
       .join(",");
-    this.take({ t: "endTurn", payload: text });
+    this.take({ t: "endTurn", payload: light.length === 0 ? text : `${text};light:${light.join(".")}` });
     if (this.state.screen.screen === "encounter") this.refill();
     return this;
   }

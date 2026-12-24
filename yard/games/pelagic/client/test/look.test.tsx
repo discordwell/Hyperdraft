@@ -84,6 +84,9 @@ describe("marks", () => {
       const face = printedFaceOf(id, tier)!;
       const cost = slots.cost!(face, { form: "desk", w: 171 });
       if (cost !== null) expect(render(cost), id).toContain('data-rows="1"');
+      // In a hand of nine too, but for the few with a second price; there the longest words left no picture at all (2026-12-24).
+      const nine = slots.cost!(face, { form: "desk", w: 132 });
+      if (nine !== null && headOfFace(face)?.young === undefined) expect(render(nine), id).toContain('data-rows="1"');
     }
   });
 
