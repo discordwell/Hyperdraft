@@ -12,6 +12,7 @@ import { say, struckOf } from "./light.ts";
 import { TORN_MS } from "./quake.ts";
 import type { Own } from "./rares.ts";
 import { OWNS } from "./rares.ts";
+import { ENTRANCE_MS, entranceOf } from "./entrances.ts";
 import { COMES, fromTheSea } from "./rise.ts";
 import type { Spot, Spots, Weather } from "./show.ts";
 import { SKIN } from "./silk.ts";
@@ -280,7 +281,7 @@ export function makeFray() {
           show(still, null, t, ms, b.who, leaves);
         }
         else if (b.beat === "arrive" && !beats.some((x) => x.beat === "own" && x.move === say.rises && x.who === b.who)) show(still, null, t + 200, 900, b.who, arrive);
-        else if (b.beat === "own" && b.move === say.rises && !still) add(null, t + COMES.after * up++, RISES_MS, b.who, (c, ms) => { if (fromTheSea(c.to.art)) comesUp(c, ms); });
+        else if (b.beat === "own" && b.move === say.rises && !still) add(null, t + COMES.after * up++, ENTRANCE_MS, b.who, (c, ms) => { if (fromTheSea(c.to.art) && ms < RISES_MS) comesUp(c, ms); entranceOf(c.to.art)?.(c, ms); });
       }
     },
     moving: (t: number) => live.some((x) => x.t1 > t),

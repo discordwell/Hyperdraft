@@ -107,7 +107,8 @@ export function plan(t, f, idle = new Map(), dim = () => 1) {
 /** One torpedo's way, turn by turn, and whom it meets: { at, face, mine, run }. */
 export function track(t, q, burn = 0, quiet = false) {
   const open = q.open /* whatever it is, it meets nobody: a thin way that goes out into the dark, and no point at its end (the lead, 2026-12-23, letter 41: "the way ends open and says so by its look") */
-  const sc = t.scene, { low } = sc, at = (c) => sc.flat(c), color = q.mine ? HERS : HARM; let from = q.at, met = null, face = q.face
+  const own = q.mine && t.seen.ships?.some((p) => p.mine !== false && q.run.some((l) => l.meets === p.id)) /* one of hers lies in its way: that end of it is a loss like one by his, and red (act 2 by hand, 2026-12-24: her Torpedo went green into her own Fighters) */
+  const sc = t.scene, { low } = sc, at = (c) => sc.flat(c), color = q.mine && !own ? HERS : HARM; let from = q.at, met = null, face = q.face
   for (const leg of q.run) {
     const end = leg.cells.at(-1); if (!end) break
     const way = [at(from), ...(leg.turns ?? []).map((b) => at(b.at)), at(end)]; face = leg.turns?.at(-1).face ?? face // it bends where it turns
@@ -119,7 +120,7 @@ export function track(t, q, burn = 0, quiet = false) {
   if (!met?.n || burn || quiet) return // two torpedoes take each other out: no number
   // A great ship: this turn its armor says what becomes of it, there; for a later one the armor on the side it comes to stands beside the number, so that one sees when it comes to nothing. (The lead, 2026-12-23: "what is swallowed without a trace".)
   const great = met.meets === 'me' ? t.seen.me : met.meets === 'him' ? t.seen.him : null, stops = great?.armor?.[sideFrom(great, face, sc.g.dirs)].armor
-  t.tag(at(from), met.meets === 'me' ? sc.UP : 4, `${met.n}${stops ? `<s>${stops}</s>` : ''}${n > 1 ? `<i>in ${n}</i>` : ''}`, `runs${q.mine ? '' : ' theirs'}`)
+  t.tag(at(from), met.meets === 'me' ? sc.UP : 4, `${met.n}${stops ? `<s>${stops}</s>` : ''}${n > 1 ? `<i>in ${n}</i>` : ''}`, `runs${q.mine && !own ? '' : ' theirs'}`)
 }
 /** Which side of a great ship something comes to that goes this way, as she lies now. */
 const sideFrom = ({ facing: [a, b] }, face, dirs) => { const [u, v] = dirs[face], ahead = -(u * a + v * b); return ahead > 0.5 ? 'bow' : ahead < -0.5 ? 'stern' : u * b - v * a > 0 ? 'starboard' : 'port' }

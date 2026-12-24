@@ -393,9 +393,6 @@ function eat(es: EncSim, uid: EnemyUid, { source }: EffectCtx): void {
   const e = enemyByUid(es, uid);
   if (e !== null && e.block > 0) addBlock(es, PLAYER, loseBlock(es, { unit: "enemy", uid }, e.block, PLAYER), source, { unit: "enemy", uid });
 }
-/** Whether this side of the card is for one foe, and whether this one fits it. */
-const aims = (es: EncSim, card: CardUid): boolean => { const face = faceNow(es, card); return face !== null && needsTarget(face); };
-const fits = (es: EncSim, card: CardUid, uid: EnemyUid): boolean => sideOf(es, card).only !== "block" || (enemyByUid(es, uid)?.block ?? 0) > 0;
 /** Whether the turn now starting, or the one `after` it, was paid for: Owe the Ferryman, set for it by any number of them. */
 const owes = (es: EncSim, after = 0): boolean => es.enc.delayed.some((line) => line.turn === es.enc.turn + after && line.effect.some((op) => op.op === "mech" && op.id === WICK && op.ev === "debt"));
 
@@ -453,7 +450,7 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   spent: (_es, s) => s.play.spent,
   sips: (_es, s) => s.sips ?? 0,
   sippable: (es, s) => (es.enc.player.statuses.grit >= 2 + (s.sips ?? 0) ? 1 : 0),
-  blocked: (es, _s, ctx) => es.enc.enemies.filter((e) => e.block > 0 && (ctx.source.src !== "card" || !aims(es, ctx.source.card) || canAimAt(es, e.uid))).length,
+  bare: (es, _s, { target }) => (target !== null && (enemyByUid(es, target)?.block ?? 0) <= 0 ? 1 : 0),
   burnt: (_es, s) => s.play.burnt,
   burnedBy3: (es) => Math.floor(es.enc.piles.exhausted.length / 3),
   out: (_es, s) => s.play.out,
@@ -665,7 +662,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   }) as unknown as Fight & Json,
   hub, sees,
   // A guard takes the first card you aim, so that one can go to nobody else.
-  aimable: (es, _s, enemy, card) => canAimAt(es, enemy) && fits(es, card, enemy),
+  aimable: (es, _s, enemy) => canAimAt(es, enemy),
   draw: (es, s, chassis) => Math.max(0, chassis + (everyCardBurns(es.game) ? MORE : 0) + (es.enc.turn === 1 ? drawBy(s.waiting) - (takesCard(es, s, chassis) ? tuned(es.game).dark : 0) : handStays(es.game) ? -FEWER : 0)),
   run: {
     init: () => ({ lit: 0, last: null, money: MONEY }),
@@ -719,10 +716,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   }),
   canPlay: (es, _s, card) => {
     const need = sideOf(es, card).needs;
-    if (need === undefined || met(es, need, card)) return null;
-    // A guard without Block stands before those who have some.
-    const guard = sideOf(es, card).only === "block" && es.enc.enemies.some((e) => e.block > 0) ? es.enc.enemies.find((e) => canAimAt(es, e.uid)) : undefined;
-    return guard === undefined ? need.why : `${enemyDef(es.game.content, guard.enemy).name} stands in front, and has no Block.`;
+    return need === undefined || met(es, need, card) ? null : need.why;
   },
   costLess: (es, s, card, face) => cost(es, s, card, face),
   counter: (es, s, of, ctx) => COUNTS[of as CountOf](es, s, ctx),

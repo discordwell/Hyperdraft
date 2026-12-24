@@ -110,7 +110,7 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     expect(beside("pressure_gauge", { cars: ["headbutt", "brace", "coal_shovel"], hand: ["ash_hopper", "ash_hopper"] }, (f) => [energy(f, plays(f, 1, plays(f, 0))), block(f, plays(f, 1, plays(f, 0)))]), "once a turn, whatever its passes").toEqual([[6, 4], [5, 4]]);
   },
   spark_arrestor: () => {
-    expect(beside("spark_arrestor", { cars: ["headbutt", "headbutt", "headbutt"] }, (f) => endsAsSaid(f.game, f.s, ":hb").said.cinders)).toEqual([2, 3]);
+    expect(beside("spark_arrestor", { cars: ["headbutt", "headbutt", "headbutt"] }, (f) => endsAsSaid(f.game, f.s, ":hb").said.cinders.n)).toEqual([2, 3]);
     expect(beside("spark_arrestor", { hand: ["salvage_crew", "salvage_crew"] }, (f) => foeHp(f, plays(f, 1, plays(f, 0)))), "the first card alone").toEqual([197, 200]);
   },
   asbestos_gloves: () => {
@@ -259,7 +259,7 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
   old_flatcar: () => expect(opens("old_flatcar", (s) => trainIn(s).flatcars)).toEqual([4, 3]),
   cow_magnet: () => {
     const paid = (fittings: FittingKey[]): number => winFight(inFight(between({ fittings }), "a1_gate")).state.run.gold;
-    expect(paid(["cow_magnet"]) - paid([])).toBe(10);
+    expect(paid(["cow_magnet"]) - paid([])).toBe(3);
   },
   grease_gun: () => {
     const better = (fittings: FittingKey[]): number => deckCards(take(standing("water", { fittings, hp: 40 }), "offDuty:rest").state.run).filter((c) => c.tier > 0).length;
@@ -402,15 +402,18 @@ describe("a run is given fittings", () => {
     expect([...new Set(all.flat())].sort()).toEqual(FITTING_KEYS.filter((k) => FITTINGS[k].rarity === "boss").sort());
   });
 
-  it("three for sale in a shop, none of them a boss's, each at its rarity's price", () => {
+  it("three for sale in a shop, none of them a boss's: a common one for 20, and two at their rarity's price", () => {
     const all = SEEDS.map((n) => {
       const { screen } = observe(pack, standing("shop", { seed: n }));
       return screen.view === "fence" ? screen.relics.map((r) => ({ key: r.relic as string as FittingKey, price: r.price })) : [];
     });
     expect(new Set(all.map((x) => x.length))).toEqual(new Set([3]));
     expect(rarities(all.flat().map((r) => r.key))).toEqual(["common", "rare", "uncommon"]);
-    const price: Readonly<Record<string, number>> = { common: 150, uncommon: 220, rare: 280 };
-    for (const r of all.flat()) expect([r.key, r.price]).toEqual([r.key, price[FITTINGS[r.key].rarity]]);
+    const price: Readonly<Record<string, number>> = { common: 30, uncommon: 44, rare: 56 };
+    for (const [cheap, ...others] of all) {
+      expect([FITTINGS[cheap!.key].rarity, cheap!.price]).toEqual(["common", 20]);
+      for (const r of others) expect([r.key, r.price]).toEqual([r.key, price[FITTINGS[r.key].rarity]]);
+    }
   });
 
   it("a rider's help holds beside a fitting that says the same, and nobody sells it", () => {

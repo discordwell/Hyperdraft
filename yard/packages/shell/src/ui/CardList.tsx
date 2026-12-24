@@ -3,12 +3,13 @@
 // room the list scrolls and says so. Beside it, in a place that never moves, stands the one pointed at, large (`listLay`
 // gives its size): the page draws it there, since what stands with it is the page's own.
 
-import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import type { CSSProperties, KeyboardEvent as KeyPress, MouseEvent, ReactNode } from "react";
 import { useContext, useEffect, useRef, useState } from "react";
 import { StoreContext } from "../app/context.tsx";
 import type { Size } from "../game.ts";
 import { wiki } from "../wiki/store.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
+import { ARROWS, placeThatWay } from "./hand/plays.ts";
 
 /** A game's sizes for its lists, in design px. */
 export type ListSizes = {
@@ -27,6 +28,14 @@ export type ListSizes = {
   /** Between the list and the large ones. */
   readonly aside: number;
 };
+/**
+ * The shell's own sizes, for a list whose game gives none (CardsBeside.tsx, TakeOut.tsx). At the least of them three cards
+ * stand to a row beside a pair in a window 1024 wide.
+ */
+export const LISTED = { listed: { least: 164, most: 208 }, large: { least: 196, most: 264 }, tall: 1.4, apart: { x: 12, y: 20 }, ends: 8, between: 28, aside: 24 } as const satisfies ListSizes;
+/** The least the words of a listed card stand at, px of the page's design (as asked for every game, 2026-12-23: "words whole, 15 px or more"). */
+export const LISTED_WORDS = 15;
+
 export type ListLay = { readonly card: Size; readonly perRow: number; readonly large: Size; readonly side: number };
 
 /** At the list's ends, for the ring of a card. */
@@ -43,6 +52,20 @@ export function listLay(room: Size, z: ListSizes, beside: 1 | 2): ListLay {
 }
 
 type Attrs = Readonly<Record<string, string>>;
+
+/** The control of a listed card, and what an arrow goes among. */
+const LISTED_CONTROL = "[data-list-card] button, button[data-list-card]";
+/** An arrow key on a card of a list goes to the nearest that way, one row or one place on, and stops at the list's ends up and down. */
+export function listArrows(e: KeyPress<HTMLElement>): void {
+  const way = ARROWS[e.key], from = (e.target as HTMLElement).closest<HTMLElement>(LISTED_CONTROL);
+  if (way === undefined || from === null || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const all = [...e.currentTarget.querySelectorAll<HTMLElement>(LISTED_CONTROL)];
+  const to = placeThatWay(all.map((el) => (({ x, y, width: w, height: h }) => ({ x, y, w, h }))(el.getBoundingClientRect())), all.indexOf(from), way);
+  // The page's own arrows and the browser's scroll are not for a list the keys are in, at its end either.
+  e.preventDefault();
+  e.stopPropagation();
+  if (to !== null) all[to]!.focus();
+}
 
 /** What a press takes up carries this, by its key; the one that is up, `TAKEN_UP`; and what stands beside the list and belongs to it, `WITH_TAKEN`, where a press puts nothing back. */
 const TAKES_UP = "data-takes-up";
@@ -142,7 +165,7 @@ export function CardList<T>(props: {
   const scrolls = Math.ceil(items.length / perRow) * (lay.card.h + z.apart.y) + ends > props.tall;
   return (
     <div className="col" style={{ alignItems: "center", minHeight: 0, maxHeight: props.tall, flex: "none" }}>
-      <div ref={list} {...props.attrs} {...(props.rests === true ? { onPointerLeave: () => props.point(null) } : {})} {...(props.holds === true ? { onPointerEnter: () => void (held.current = false) } : {})} style={{ padding: `0 ${ends}px ${ends}px`, boxSizing: "border-box", ...(scrolls ? { flex: "0 1 auto", minHeight: 0, overflowY: "auto" } : { flex: "none" }) }}>
+      <div ref={list} onKeyDown={listArrows} {...props.attrs} {...(props.rests === true ? { onPointerLeave: () => props.point(null) } : {})} {...(props.holds === true ? { onPointerEnter: () => void (held.current = false) } : {})} style={{ padding: `0 ${ends}px ${ends}px`, boxSizing: "border-box", ...(scrolls ? { flex: "0 1 auto", minHeight: 0, overflowY: "auto" } : { flex: "none" }) }}>
         <div className="row" {...props.rows} style={{ justifyContent: "flex-start", flexWrap: "wrap", gap: `${z.apart.y}px ${z.apart.x}px`, width: perRow * (lay.card.w + z.apart.x) - z.apart.x, paddingTop: z.apart.y }}>
           {items.map((t) => (
             <span key={props.keyOf(t)} data-list-card="" {...props.place?.(t)} onPointerEnter={() => held.current || up || props.point(t)} onFocus={() => up || props.point(t)} {...(props.taken !== undefined && props.takes?.(t) !== false ? props.taken.on(props.keyOf(t)) : {})} {...(props.holds === true ? { onClick: () => (held.current = true, props.point(t)) } : {})} style={PLACE}>
