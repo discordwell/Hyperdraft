@@ -1,14 +1,14 @@
 {
- "commit": "7988073b81dff1b0f82812622e5fe7394224c705",
+ "commit": "afd7372b46ff8979cc0004f37d2177af8fd0f255",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-24T03:59:59Z",
+ "moved": "2026-12-24T04:22:54Z",
  "news": {
-  "said": "The map, over every page",
-  "at": "2026-12-24T03:59:59Z"
+  "said": "Five Chairs has no cliff",
+  "at": "2026-12-24T04:22:54Z"
  }
 }
