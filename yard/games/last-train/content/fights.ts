@@ -1,8 +1,8 @@
 // The game's fights, made of their rows (fights/, one file for each act). Each is a case won by clearing the room (no
 // step: `beats: []`), named as the story names its scene (bible/story.ts), with its trouble mark (`mech.train.trouble`;
 // L23), shown on its stop of the chart before the stop is chosen in the story's words (`marks`, story strings chart/mark;
-// LN360); the close of a boss of Act 1, where whoever waits has the back car, brings it home (`bringsBackCar`, LN286,
-// promise 23). Its way out, where Daisy says it, is the case's closing line (`told`).
+// LN360); the Hangman Express's close brings the back car home (`bringsBackCar`, LN286, promise 23). Its way out, where
+// Daisy says it, is the case's closing line (`told`).
 //
 // They are dealt on the chart of the line (content/map.ts) by their row's kind: an act opens on one of its `open` fights,
 // deals its `plain` ones on Fight stops and its `hard` ones on Hard fight stops, and ends on its boss. One that is `alone`
@@ -17,11 +17,13 @@ import type { Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
 import type { CaseData, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import type { FightKind, FightRow } from "./fights/rows.ts";
+import type { FightRow } from "./fights/rows.ts";
 import type { ActNo, FightKey, FoeKey } from "./keys.ts";
 import { startOf } from "./foes.ts";
-import { DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, fight, foe } from "./keys.ts";
+import { DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, fight, fightsOf, foe } from "./keys.ts";
 import { seamsOf } from "./seams.ts";
+
+export { fightsOf };
 
 /** The foes in each fight's room, in board order. */
 export const ROOMS = Object.fromEntries(FIGHT_KEYS.map((key) => [key, FIGHTS[key].room.map((f) => (typeof f === "string" ? f : f.foe))])) as unknown as Readonly<Record<FightKey, NonEmpty<FoeKey>>>;
@@ -45,7 +47,7 @@ export function caseDefOf(key: FightKey): CaseDef {
   const f = FIGHTS[key];
   const s = sceneOf(key);
   const id = fight(key);
-  const data: CaseData = { trouble: f.trouble, ...(f.kind === "boss" && f.act === 1 ? { bringsBackCar: true as const } : {}) };
+  const data: CaseData = { trouble: f.trouble, ...(f.bringsBackCar === true ? { bringsBackCar: true as const } : {}) };
   // Two of a kind start a move apart (foes.ts `startOf`), unless the room says where one starts.
   const slot = (one: FightRow["room"][number], i: number): EnemySlot => {
     const k = typeof one === "string" ? one : one.foe;
@@ -99,9 +101,6 @@ function lead(key: FightKey, kind: LeadKind): LeadDef {
 /** The acts' names are the story's (story synthesis 7; the seams' act cards). */
 const ACT_NAMES: Readonly<Record<ActNo, string>> = { 1: "The Low Country", 2: "The Steerworks", 3: "Over the Moon" };
 const ACT_NOS: readonly ActNo[] = [1, 2, 3];
-
-/** An act's dealt fights of a kind, in their order. */
-export const fightsOf = (act: ActNo, kind: FightKind): readonly FightKey[] => FIGHT_KEYS.filter((k) => FIGHTS[k].act === act && FIGHTS[k].kind === kind);
 
 /** An act as the lead board had it: its first plain fight is its pool, its second its midpoint. `hard` is null for an act with no hard fight. */
 type Board = { readonly act: ActNo; readonly name: string; readonly open: readonly FightKey[]; readonly pool: FightKey; readonly midpoint: FightKey; readonly hard: FightKey | null; readonly bosses: readonly FightKey[] };

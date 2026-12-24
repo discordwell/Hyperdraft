@@ -116,7 +116,7 @@ export const ACT3_FOES = {
   },
   // grown: 225; 18, 14, 24
   hangmans_widow: {
-    name: "The Hangman's Widow", role: "elite", hp: 330, data: { at: "alongside" },
+    name: "The Widow", role: "elite", hp: 330, data: { at: "alongside" },
     cycle: [move("In Full Mourning", "club", [hit(19)], 3), move("Dab a Dry Eye", "club", [block(12), hit(16)], 3), move("Till Death", "club", [hit(27)], 3)],
   },
   // grown: 60; 9

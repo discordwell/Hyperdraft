@@ -15,6 +15,7 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
+import { ON_THE_LAND } from "../content/seams.ts";
 import { BAR_H, RunBody, TrainBar } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape } from "./shape.tsx";
@@ -137,19 +138,8 @@ export function endingPictures(flags: readonly string[] = []): readonly StoryPic
   return said.map((lines, i) => picturedOf(`scene/a3-end-${i + 1}`, lines));
 }
 
-/**
- * A scene whose picture shows the act's own boss, on a run with another (content/seams.ts `<scene>@<his fight>`), before it
- * has a picture of its own: her train on the act's land, with what is said over it.
- */
-function onTheLand(o: LtObs, panel: string): Staging | null {
-  const [, act] = /^scene\/a([1-9])-.*@/.exec(panel) ?? [];
-  return act === undefined || art.picture(panelKey(panel)) !== null && panelKey(panel) !== backdropOf(Number(act)) ? null : trainOnLand(o, Number(act));
-}
-/** A scene's picture on this run, with its lines. */
-const toldOn = (o: LtObs, panel: string, lines: readonly Said[]): StoryPicture => {
-  const land = onTheLand(o, panel);
-  return land === null ? picturedOf(panel, lines) : stagedAs(land, lines);
-};
+/** A scene's picture on this run, with its lines: her train on the act's land where the scene's own shows a boss who is not there. */
+const toldOn = (o: LtObs, panel: string, lines: readonly Said[]): StoryPicture => (panel.endsWith(ON_THE_LAND) ? stagedAs(trainOnLand(o, Number(/^scene\/a(\d)/.exec(panel)![1])), lines) : picturedOf(panel, lines));
 
 /** A panel's picture with its lines. */
 export function picturedOf(panel: string, lines: readonly Said[]): StoryPicture {
@@ -250,7 +240,7 @@ const SCENE_PICTURES: Readonly<Record<string, string>> = {
  * painted and unused.
  */
 export function panelKey(panel: string): string {
-  const id = panel.replace(/^(scene|panel)\//, "").replace("@", "-");
+  const id = panel.replace(/^(scene|panel)\//, "");
   const own = `panel/${id.replace(/-/g, "_")}`;
   if (art.picture(own) !== null) return own;
   const act = /^a([1-9])-/.exec(id);

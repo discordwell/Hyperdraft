@@ -27,7 +27,7 @@ import { trainTuning } from "../mechanics/train/tuning.ts";
 import { numberWord } from "../mechanics/train/say.ts";
 import type { ActKind, FoeData } from "../mechanics/types.ts";
 import { PAGES } from "./pages.ts";
-import { ONE_WAITS, bossNames, runLines } from "./parts.ts";
+import { HOOKED, ONE_WAITS, bossNames, runLines } from "./parts.ts";
 import { QUESTIONS, STARTS_WITH } from "./questions.ts";
 import type { TermId } from "./reads.ts";
 import { CLIMBS_AGAIN, T, actOn, cardsThat, fittingNumber, numberOn, reading } from "./reads.ts";
@@ -134,7 +134,7 @@ export const terms: GameTerms = {
       forms: ["carriages?"],
       short: "A place on your train for one card. The card you lay on it couples when you end your turn, and activates in every pass.",
       page: [
-        `You start a run with ${START}, numbered from the locomotive back. Each Pick-up adds one, up to ${MOST}. Late in Act 1 the act's boss takes your back one, and you have it again once you beat it.`,
+        `You start a run with ${START}, numbered from the locomotive back. Each Pick-up adds one, up to ${MOST}. ${HOOKED} takes your back one, and you have it again once that foe is beaten.`,
         `${fit("old_flatcar")} adds ${numberWord(fittingNumber("old_flatcar", "moreCars"))} more, even past ${MOST}. ${fit("flying_switch")} takes one away.`,
         "A carriage with a card on it is loaded, whether the card works or not. It costs no more energy. It activates once as its card couples, then once in each pass, unless a foe stands on it or Drag holds it.",
         "The card stays on the train, and out of your draw, until the fight ends or its carriage is destroyed.",
@@ -924,7 +924,7 @@ export const terms: GameTerms = {
       name: "a carriage short",
       kind: "term",
       forms: ["a carriage short", "back carriage taken"],
-      short: "Late in Act 1 the act's boss takes your back carriage, with Buck in it. Beat the boss and the carriage comes back.",
+      short: `${HOOKED} takes your back carriage, with Buck in it. Beat that foe and the carriage comes back.`,
       page: ["Until then your train is one carriage short in every fight."],
       rules: ["train.back-car"],
     }),

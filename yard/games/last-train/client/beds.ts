@@ -6,7 +6,6 @@ import { game } from "../content/index.ts";
 import type { BedAt, PageKind } from "../../../packages/shell/src/game.ts";
 import type { BedName } from "../audio/beds.ts";
 import { TRACK } from "../audio/track.ts";
-import { waitingAt } from "./chart.tsx";
 import type { LtObs } from "./shape.tsx";
 
 /** What the page's music follows, as bits of `BedAt.part`. */
@@ -22,9 +21,6 @@ export const isLow = (hp: number, maxHp: number): boolean => hp > 0 && hp * 4 < 
 
 const roleOf = (kind: string): string | undefined => (game.content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>)[kind]?.role;
 
-/** The Devil comes on a horse, whoever else on wheels. */
-const rides = (foe: string): boolean => foe.startsWith("devil");
-
 export function bedAt(o: LtObs): BedAt {
   const { run, screen } = o.inner;
   // The Hangman hauls a car with a boss's part of its own: he is the larger.
@@ -33,12 +29,12 @@ export function bedAt(o: LtObs): BedAt {
   const part =
     (o.fight?.train.flatcars.some((f) => f.alight !== null) === true ? PART.fire : 0) |
     (boss !== undefined && boss.hp <= boss.maxHp * LATE ? PART.late : 0) |
-    (ahead ? PART.bossNext | (rides(waitingAt(run.act, o.bosses).foe) ? PART.rides : 0) : 0) |
+    (ahead ? PART.bossNext : 0) |
     (screen.view === "over" && screen.result === "lost" ? PART.lost : 0) |
     (nearEnd(o) ? PART.low : 0) |
     // He draws up on the first turn, and by the second he has long been there.
     (screen.view === "encounter" && boss !== undefined && screen.turn === 1 ? PART.comes : 0) |
-    (boss !== undefined && rides(boss.enemy) ? PART.rides : 0);
+    (boss?.enemy.startsWith("devil") === true ? PART.rides : 0);
   return { act: run.act, boss: boss !== undefined, part };
 }
 
@@ -69,5 +65,5 @@ export function bedsUnder(page: PageKind, at: BedAt): readonly BedName[] {
 /** What to have ready: from the chart, the fight that may be next; in a fight, the parts that may come into it. */
 export function bedsAhead(page: PageKind, at: BedAt): readonly BedName[] {
   if (page === "fight") return at.boss ? ["boss-late", "fire-boss"] : ["fire", "roll.far"];
-  return has(at, PART.bossNext) ? ["roll.near", has(at, PART.rides) ? "roll.rides" : "roll.comes", "boss"] : ["roll.near", "fight"];
+  return has(at, PART.bossNext) ? ["roll.near", at.act === 3 ? "roll.rides" : "roll.comes", "boss"] : ["roll.near", "fight"];
 }

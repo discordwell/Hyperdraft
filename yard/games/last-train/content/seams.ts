@@ -14,24 +14,25 @@
 //   price. The rest say nothing, and what has no words has no page: a choice goes straight on to what it gives.
 //
 // A line that turns on what the run has done (bible `only`) is chosen by the run's flags as its picture is shown, and one
-// about one of an act's several bosses (bible `boss`) by the boss the run was dealt. A scene whose picture shows the act's
-// own boss (bible `showsBoss`) names another picture on a run with another: `scene/<its key>@<that boss's fight>`.
+// about one of an act's several bosses (bible `boss`) by the boss the run was dealt; a whole scene about one plays in no
+// other run. Where a scene's picture shows the act's own boss (bible `showsBoss`), a run with another has its words with
+// `ON_THE_LAND` behind the picture's name: they are said over the train as it runs.
 
 import type { Condition, EnemyId, EndingSays, EndingSlot, Line, PersonDef, Speaker } from "../../../packages/core/src/index.ts";
 import { HERO, flagId, personId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
 import { EVENT_KEYS } from "./events/index.ts";
-import type { FightKey } from "./keys.ts";
-import { FIGHTS, FIGHT_KEYS, fight, foe } from "./keys.ts";
+import type { ActNo, FightKey } from "./keys.ts";
+import { FIGHTS, FIGHT_KEYS, fight, fightsOf, foe } from "./keys.ts";
 import { RIDERS, RIDER_KEYS } from "./riders.ts";
 
 /** The fight that plays a boss's scene; null for a boss the bible has and the game has not yet. */
 const fightOf = (sceneKey: string): FightKey | null => FIGHT_KEYS.find((k) => FIGHTS[k].kind === "boss" && FIGHTS[k].scene === sceneKey) ?? null;
 
-/** The bible's speakers the pack holds as foes: each act's bosses, the Devil among them, by the first foe of their fight. */
+/** The bible's speakers the pack holds as foes: each act's bosses, the Devil among them, by the first foe of their (first) fight. */
 const FOES: Readonly<Record<string, EnemyId>> = Object.fromEntries(
-  story.spine.bosses.flatMap((b) => {
+  [...story.spine.bosses].reverse().flatMap((b) => {
     const key = fightOf(b.scene);
     if (key === null) return [];
     const [first] = FIGHTS[key].room;
@@ -66,23 +67,31 @@ function twoByTwo(panel: string, lines: readonly StoryLine[]): { readonly panel:
   });
 }
 
+/** Behind a scene's picture's name: said over the running land, for the picture shows somebody who is not there. */
+export const ON_THE_LAND = "@land";
+
+/** What holds in a run that ends its act on this boss. The act's own waits in a run that was dealt nobody too. */
+function waits(k: FightKey): readonly Condition[] {
+  const [own, ...others] = fightsOf(FIGHTS[k].act, "boss");
+  return k === own ? others.map((o) => ({ cond: "boss", case: fight(o), is: false })) : [{ cond: "boss", case: fight(k), is: true }];
+}
+/** The runs a scene plays in: every one, or those that end their act on the boss it is about. */
+export function playsIn(s: Scene): readonly Condition[] {
+  if (s.boss === undefined) return [];
+  const k = fightOf(s.boss);
+  if (k === null) throw new Error(`content/seams.ts: ${s.key} is about ${s.boss}, which is no boss's scene`);
+  return waits(k);
+}
+
 /** One telling of a scene: the runs it is for, the lines it keeps and the picture it is drawn as. */
 type Telling = { readonly when: readonly Condition[]; readonly keeps: (l: StoryLine) => boolean; readonly panel: string };
 
 /** A scene told for each boss its act may deal, where its lines or its picture turn on which; once for all where they don't. */
 function byBoss(s: Scene, lines: readonly StoryLine[]): readonly Telling[] {
   const panel = `scene/${s.key}`;
-  const bosses = FIGHT_KEYS.filter((k) => FIGHTS[k].kind === "boss" && FIGHTS[k].act === s.act);
-  for (const l of lines) if (l.boss !== undefined && scene(l.boss).slot !== "boss") throw new Error(`content/seams.ts: ${s.key} has a line for ${l.boss}, which is no boss's scene`);
-  if (s.showsBoss !== true && lines.every((l) => l.boss === undefined)) return [{ when: [], keeps: () => true, panel }];
-  const [, ...others] = bosses;
-  const dealt = (k: FightKey, is: boolean): Condition => ({ cond: "boss", case: fight(k), is });
-  return bosses.map((k, i): Telling => ({
-    // The act's own is told in a run with no deal too.
-    when: i === 0 ? others.map((o) => dealt(o, false)) : [dealt(k, true)],
-    keeps: (l) => l.boss === undefined || l.boss === FIGHTS[k].scene,
-    panel: i === 0 || s.showsBoss !== true ? panel : `${panel}@${k}`,
-  }));
+  for (const l of lines) if (l.boss !== undefined && fightOf(l.boss) === null) throw new Error(`content/seams.ts: ${s.key} has a line for ${l.boss}, which is no boss's scene`);
+  if (s.boss !== undefined || (s.showsBoss !== true && lines.every((l) => l.boss === undefined))) return [{ when: playsIn(s), keeps: () => true, panel }];
+  return fightsOf(s.act as ActNo, "boss").map((k, i): Telling => ({ when: waits(k), keeps: (l) => l.boss === undefined || l.boss === FIGHTS[k].scene, panel: i === 0 || s.showsBoss !== true ? panel : `${panel}${ON_THE_LAND}` }));
 }
 
 /** A scene whose lines turn on a flag of the run (`only`) told each way: with the flag set, and without. */

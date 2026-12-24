@@ -52,12 +52,9 @@ function foesOf(act: number, bosses: Bosses, now?: string): { readonly first: re
 const LEAST_FIRST = ["find", "pickup", "shop", "open", "fight", "hard", "boss", "water", "unknown"];
 const byLeast = (a: { readonly kind: string }, b: { readonly kind: string }): number => LEAST_FIRST.indexOf(a.kind) - LEAST_FIRST.indexOf(b.kind);
 
-/** A scene of the story's picture, and the one it has for who waits this run. */
-const sceneOf = (id: string, bosses: Bosses): readonly Picture[] => [...(bosses ?? []).flatMap((b) => { const own = art.picture(`panel/${`${id}-${b}`.replace(/-/g, "_")}`); return own === null ? [] : [own]; }), ...scenePicture(id)];
-
 /** The story's scenes past an act's last fight: its close and the next one's opening, or the run's end. */
-const afterLast = (act: number, bosses: Bosses): readonly Picture[] => [
-  ...story.seams.filter((s) => s.from === act).flatMap((s) => s.steps.flatMap((x) => (x.kind === "closing" || x.kind === "opening" ? sceneOf(x.scene, bosses) : []))),
+const afterLast = (act: number): readonly Picture[] => [
+  ...story.seams.filter((s) => s.from === act).flatMap((s) => s.steps.flatMap((x) => (x.kind === "closing" || x.kind === "opening" ? scenePicture(x.scene) : []))),
   ...(act === game.content.acts.length ? FINAL_NAMES.filter((n) => n.startsWith(`panel.a${act}_end`)).map(finalUrl) : []),
 ];
 
@@ -68,10 +65,10 @@ function onTheWay(o: LtObs): { readonly near: readonly Picture[]; readonly far: 
   // A water stop she is at still has its shed to go into.
   const open = map.stops.filter((s) => map.next.includes(s.id) || (s.id === map.at && s.kind === "water")).sort(byLeast);
   const later = map.stops.filter((s) => s.been === undefined && !map.next.includes(s.id)).sort((a, b) => a.row - b.row || byLeast(a, b));
-  const told = (stops: typeof open): readonly Picture[] => [...new Set(SCENES.filter((s) => s.act === act && stops.some((x) => x.row === s.row)).map((s) => s.id))].flatMap((id) => sceneOf(id, o.bosses));
+  const told = (stops: typeof open): readonly Picture[] => [...new Set(SCENES.filter((s) => s.act === act && stops.some((x) => x.row === s.row)).map((s) => s.id))].flatMap(scenePicture);
   const opens = (stops: typeof open): readonly Picture[] => stops.flatMap((s) => stopOpens(act, s, o.bosses));
   const fights = open.filter((s) => ["open", "fight", "hard", "boss"].includes(s.kind));
-  return { near: [...told(open), ...opens(open)], far: [...told(later), ...opens(later), ...afterLast(act, o.bosses)], foes: fights.flatMap((s) => mayStand(act, s, o.bosses)) };
+  return { near: [...told(open), ...opens(open)], far: [...told(later), ...opens(later), ...afterLast(act)], foes: fights.flatMap((s) => mayStand(act, s, o.bosses)) };
 }
 
 /** The cards Buck holds out now (mechanics/train/runstate.ts), by the acts the page offers. */

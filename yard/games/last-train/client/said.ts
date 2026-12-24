@@ -76,9 +76,9 @@ export function openingStands(caseId: string, first: readonly Foe[], standing: R
   return speaker === undefined ? first.some((f) => standing.has(f.uid)) : standing.has(speaker.uid);
 }
 
-/** What a foe says as it falls (the last boss alone): his scene's line for it, by his case; null for any other fight. */
+/** What a boss says as it falls: its scene's own line for it, by its case; null for one with none, and for any other fight. */
 export function lastWordsOf(caseId: string): { readonly by: string; readonly text: string } | null {
-  const s = caseId === (fight("a3_devil") as string) ? sceneOfCase(caseId) : undefined;
+  const s = BOSSES.has(caseId) ? sceneOfCase(caseId) : undefined;
   const line = s?.lines?.findLast((l) => l.by === s.opening?.by);
   return line === undefined ? null : { by: castName(line.by), text: line.text };
 }

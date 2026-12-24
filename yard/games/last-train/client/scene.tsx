@@ -18,9 +18,6 @@ import type { Aspect, FoeSpot, LayoutInput, LtObs, LtView, Model, Spot, TrainLay
 import type { DrawnTrain } from "./road.tsx";
 import { BILL, NAILED, OFF_CARS, RIDER_TALL, SUNK, trainInFight, trainNow, trainWon } from "./road.tsx";
 import { ART, FIG, atStation, cardKind, pageObs } from "./shape.tsx";
-import type { FightKey } from "../content/keys.ts";
-import { FIGHTS } from "../content/keys.ts";
-import type { Watching } from "./rail/watcher.ts";
 import { comingIn } from "./arrival.ts";
 import { BOARDS } from "./blow.ts";
 import { BOSSES } from "./said.ts";
@@ -118,8 +115,6 @@ export type Running = {
   readonly hooked?: string;
   /** How the boss comes who is on his way (arrival.ts `Coming.how`); absent for none. */
   readonly comes?: string;
-  /** Where the Devil rides, far off, beside a fight another waits in (rail/watcher.ts `Watching`), in JSON; absent for none. */
-  readonly watched?: string;
   /** The run is lost here: the fire is out, and she comes to a stand. */
   readonly over?: 1;
   /** She is near her end (beds.ts `nearEnd`): the smoke comes thin. */
@@ -142,15 +137,12 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   const brought = coming === null || coming.beside === 0 ? {} : { comes: coming.beside };
   const lost = m.land !== undefined && m.land.fell === null;
   const hers: Pick<Running, "heat" | "over" | "low"> = lost ? { heat: 0, over: 1 } : { heat: o.fight.train.heat, ...(isLow(m.view.inner.hp, o.inner.run.maxHp) ? { low: 1 } : {}) };
-  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }), ...(enc !== null && FIGHTS[String(enc.case.id) as FightKey]?.watched === true ? { watched: JSON.stringify(watchedFrom(l)) } : {}) };
+  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }) };
   // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
   const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
   const { aboard, bills } = onBoard(trainInFight(o, Object.entries(m.view.cars).map(([f, card]) => ({ flatcar: Number(f), card: card ?? null }))), l);
   return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && m.view?.cars[String(f.flatcar)] !== undefined ? [f.flatcar] : [])))).map((f) => (/^e\d+$/.test(f.id) ? { ...f, ...brought } : f)), ...bills], acting: null, bandTop: l.bandTop, scenery };
 }
-
-/** Where the Devil rides who only watches: on the rise beyond the line, over the first carriages, as tall as the engine. */
-const watchedFrom = (l: TrainLayout): Watching => ({ x: l.engine.box.x + 1.55 * l.engine.box.w, y: l.rail - 0.5 * l.engine.box.h, h: l.engine.box.h });
 
 /** What the scenery reads of a fight's Block, its hooks and what is laid (`Running`), each left out where there is none. */
 function bearing(view: LtView, o: LtObs): Pick<Running, "block" | "hooked" | "laid"> {

@@ -10,7 +10,7 @@ import type { CardKey } from "./cards/index.ts";
 import { ACT1_FIGHTS } from "./fights/act1.ts";
 import { ACT2_FIGHTS } from "./fights/act2.ts";
 import { ACT3_FIGHTS } from "./fights/act3.ts";
-import type { FightRow } from "./fights/rows.ts";
+import type { FightKind, FightRow } from "./fights/rows.ts";
 import { FITTINGS } from "./fittings.ts";
 import { ACT1_FOES } from "./foes/act1.ts";
 import { ACT2_FOES } from "./foes/act2.ts";
@@ -81,6 +81,8 @@ export const FIGHT_KEYS = Object.keys(FIGHTS) as readonly FightKey[];
 
 /** The fights a run meets on the chart. */
 export const DEALT_FIGHTS: readonly FightKey[] = FIGHT_KEYS.filter((k) => FIGHTS[k].kind !== "alone");
+/** An act's dealt fights of a kind, in their order: the first of its bosses is the act's own. */
+export const fightsOf = (act: ActNo, kind: FightKind): readonly FightKey[] => FIGHT_KEYS.filter((k) => FIGHTS[k].act === act && FIGHTS[k].kind === kind);
 
 /** Section 9's example fight: The Rail Gang, 116 health on Regular, against Daisy at 80 with four flatcars and the starter and the owner's three. */
 export const EXAMPLE = { fight: "a2_gang" as FightKey, foeHp: 116, hp: 80, flatcars: 4, deck: [...STARTER, "coal_shovel", "steam_hammer", "salvage_crew"] as readonly CardKey[] };

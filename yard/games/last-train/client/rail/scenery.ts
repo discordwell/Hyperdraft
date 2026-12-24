@@ -54,8 +54,6 @@ import { Under } from "./under.ts";
 import { Trip } from "./trip.ts";
 import type { Stands } from "./trip.ts";
 import { Unload } from "./unload.ts";
-import type { Watching } from "./watcher.ts";
-import { Watcher } from "./watcher.ts";
 import { Wide } from "./wide.ts";
 
 /**
@@ -140,8 +138,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const drives = new Drives(marks);
   const signs = new Signs();
   const ropes = new Ropes();
-  const watcher = new Watcher();
-  back.addChild(land.back, watcher.root, light.root, field.back, under.root, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back, lost.back);
+  back.addChild(land.back, light.root, field.back, under.root, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back, lost.back);
   front.addChild(field.front, falls.front, pass.front, fires.front, cows.front, wide.front, lost.front, ropes.root, marks.root, land.front, smoke.front, arrival.front, signs.root, unload.front);
   /** Each figure's own layer, parted: its drawing as its fire has it, its running gear, the plates on it, the flames on it, who rides it, what it holds. */
   const layers = new WeakMap<Container, { readonly burned: Container; readonly gear: Container; readonly plates: Container; readonly flames: Container; readonly herd: Container; readonly load: Container }>();
@@ -269,7 +266,6 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       else if (f !== undefined && n === null) bearing.struck(b, f, t);
     } else if (b.beat === "defeat") {
       bearing.falls(b.who);
-      if (b.weight === "boss") watcher.falls(travel.clock);
       if (b.by !== undefined) falls.start(b.who, arts.get(b.who) ?? "", false, t, railNow());
     } else if (b.beat === "arrive" && b.by !== undefined) thrown.set(b.who, t);
     else if (b.beat === "guard" || b.beat === "heal") pass.shown(t);
@@ -414,7 +410,6 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       falls.place(running.page === "fight" ? s.figures.map((f) => f.art) : []);
       // What was gone on from is what came before the fight: he comes into it all the same.
       arrival.place((running.comes ?? null) as Comer | null, s.figures, v, travel.clock, moving && (!still || was.page !== "fight" || was.fight !== running.fight));
-      watcher.place(running.watched === undefined ? null : (JSON.parse(running.watched) as Watching), was.fight !== running.fight);
       plates.place(running.page === "fight" ? (running.block ?? 0) : 0, stage, now || was.page !== "fight" || was.fight !== running.fight, ourEngine);
       lost.holds(running.hooked === undefined ? {} : (JSON.parse(running.hooked) as Readonly<Record<string, readonly string[]>>), !now);
       const stands = now || was.page !== "fight" || was.fight !== running.fight;
@@ -446,10 +441,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     covers: () => (field.on ? field.ready : land.ready()),
     beat(b: Beat, t: number, dur: number) {
       if (!moving) {
-        if (b.beat === "defeat") {
-          if (b.weight === "boss") watcher.falls(travel.clock);
-          falls.lies(b.who, arts.get(b.who) ?? "", running.rail);
-        }
+        if (b.beat === "defeat") falls.lies(b.who, arts.get(b.who) ?? "", running.rail);
         return;
       }
       if (b.beat !== "scenery") return felt(b, t, dur);
@@ -600,7 +592,6 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       wayWas = going.way;
       land.draw(drawn === going.scale && landWay === going.way ? going : { ...going, scale: drawn, way: landWay, speed: (going.speed * going.scale) / drawn });
       heaven.draw(going);
-      watcher.draw(going, gear);
       under.draw(going, (id) => place(id) !== null || id === FIG.menu);
       gear.draw(going);
       pass.draw(going, stage);

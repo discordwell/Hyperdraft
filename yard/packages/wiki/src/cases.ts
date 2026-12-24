@@ -381,9 +381,11 @@ function mapReach(game: Game, c: CaseDef): string[] {
   const rules = actRulesOf(game, c.act)!;
   const out: string[] = [];
   const act = game.content.acts.find((a) => a.act === c.act);
-  if (act !== undefined && bossesOf(act).some((b) => casesOfBoss(b).includes(c.id))) {
-    const of = bossesOf(act).length;
-    out.push(`${of === 1 ? `Act ${c.act}'s ${rules.last.word.toLowerCase()}` : `One of the ${of} ${pluralOf(rules.last.word.toLowerCase())} of Act ${c.act}`}, at the last stop of its map, after row ${rowSaid(rules.rows - 1)}: every path ends there.${of === 1 ? "" : " The map shows which one waits from the act's first day, and it is never the one you met last."}`);
+  const bosses = act === undefined ? [] : bossesOf(act);
+  if (bosses.some((b) => casesOfBoss(b).includes(c.id))) {
+    // An act with several deals a run one of them (core run/deal.ts `pile`).
+    const dealt = bosses.length === 1 ? "" : ` The act has ${bosses.length}, and a run meets one of them: one you have not met yet, or the one you met longest ago.`;
+    out.push(`Act ${c.act}'s ${rules.last.word.toLowerCase()}, at the last stop of its map, after row ${rowSaid(rules.rows - 1)}: every path ends there.${dealt}`);
   }
   const pooled = new Set(Object.values(rules.kinds).flatMap((k) => (k.does.does === "fight" ? (k.does.cases ?? []) : [])));
   const through = rules.spacing?.through ?? {};

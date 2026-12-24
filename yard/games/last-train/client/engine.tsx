@@ -401,8 +401,8 @@ function withBoxcars(entries: readonly LogEntry[], after: Observation): readonly
 }
 
 /**
- * What the last boss says as he falls for good, told just before that fall (shape.tsx `WordsEvent`), wherever in the step it
- * comes: on his horse he is only thrown onto the train (`then`), and says nothing yet.
+ * What a boss says as it falls for good, told just before that fall (shape.tsx `WordsEvent`), wherever in the step it
+ * comes: the Devil on his horse is only thrown onto the train (`then`), and says nothing yet; nor does what a boss brought.
  * Regression (a player's look, 2026-12-21): he smiled, tipped his hat and was gone, and the end page stood there within
  * two seconds.
  */
@@ -411,12 +411,15 @@ function withLastWords(entries: readonly LogEntry[], before: Observation): LogEn
   const said = enc === null ? null : lastWordsOf(enc.case.id as string);
   if (enc === null || said === null) return [...entries];
   const kinds = new Map<number, string>(enc.enemies.map((e) => [e.uid as number, String(e.enemy)]));
-  const goesOn = (uid: number): boolean => foeDataOf(game, kinds.get(uid) as never)?.then !== undefined;
+  const nextOf = (kind: string): string | undefined => foeDataOf(game, kind as never)?.then?.foe;
+  const his = new Set<string>();
+  for (let kind: string | undefined = String(game.content.cases[enc.case.id]!.enemies[0]!.enemy); kind !== undefined && !his.has(kind); kind = nextOf(kind)) his.add(kind);
+  const speaks = (uid: number): boolean => ((kind) => his.has(kind) && nextOf(kind) === undefined)(kinds.get(uid) ?? "");
   const walked = (xs: readonly LogEntry[]): LogEntry[] =>
     xs.flatMap((x): LogEntry[] => {
       if ("block" in x) return [{ ...x, children: walked(x.children) }];
       if (x.e === "arrived") kinds.set(x.enemy as number, String(x.def));
-      return x.e === "defeated" && !goesOn(x.enemy as number) ? [{ e: "words", enemy: x.enemy as number, ...said } as unknown as GameEvent, x] : [x];
+      return x.e === "defeated" && speaks(x.enemy as number) ? [{ e: "words", enemy: x.enemy as number, ...said } as unknown as GameEvent, x] : [x];
     });
   return walked(entries);
 }

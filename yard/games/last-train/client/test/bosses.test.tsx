@@ -20,9 +20,8 @@ import { winFight } from "../../test/helpers/chart-walk.ts";
 import { figureUrl } from "../art.tsx";
 import { client } from "../index.tsx";
 import { seamPictures } from "../pages.tsx";
-import { Watcher } from "../rail/watcher.ts";
 import type { LtState, Shape } from "../shape.tsx";
-import { boxAt, redraw, tagsWith } from "./page-at.tsx";
+import { attr, boxAt, redraw, tagsWith } from "./page-at.tsx";
 
 vi.mock("../../content/foes/act1.ts", async (real) => (await import("../../test/helpers/more-bosses.ts")).foes1(await real()));
 vi.mock("../../content/foes/act3.ts", async (real) => (await import("../../test/helpers/more-bosses.ts")).foes3(await real()));
@@ -58,37 +57,44 @@ function pageOn(state: LtState) {
 
 describe("another boss than the act's own", () => {
   it("is named and pictured on the map from the first step", () => {
-    for (const [boss, name, art] of [["a1_hangman", "The Hangman Express", "enemy/hangman"], ["a1_spare", "The Spare", "enemy/spare"]] as const)
+    for (const [boss, name, art] of [["a1_hangman", "The Hangman Express", "char/hangman/idle"], ["a1_spare", "The Spare", "char/spare/idle"]] as const)
       for (const form of ["desk", "phone"] as const) {
         const { store } = pageOn(dealt(boss));
         const { markup } = redraw(store, form === "desk" ? DESK : { w: 800, h: 360 }, form);
         const said = [name, "The Hangman Express", "The Spare"].filter((x) => markup.includes(x));
         expect([...new Set(said)], `${boss} ${form}`).toEqual([name]);
-        expect(tagsWith(markup, { "data-waiting": art }), `${boss} ${form}`).toHaveLength(1);
+        expect(tagsWith(markup, { "data-waiting": null }).map((t) => attr(t, "data-waiting")), `${boss} ${form}`).toEqual([art]);
       }
   });
 
-  it("is told with its own lines, over the running land where a picture shows the act's own", () => {
-    const toldOn = (boss: string) => {
-      let s = dealt(boss);
-      for (let n = 0; n < 400 && s.inner.run.act === 1; n++) {
-        if (s.inner.screen.screen === "encounter") s = { ...s, inner: winFight(s.inner).state };
-        const o = engine.observe(s);
-        if (o.inner.run.map?.scenes?.some((x) => x.id === "a1-late")) return seamPictures(o);
-        const keys = o.legal.map((l) => String(l.key));
-        const r = engine.step(s, (keys.find((k) => /^(skip|leave)|:(pass|on)$/.test(k)) ?? keys.find((k) => k.startsWith("travel:")) ?? keys[0]!) as ActionKey);
-        if (!r.ok) throw new Error(r.reason);
-        s = r.state;
-      }
-      throw new Error("The Back Carriage never played");
-    };
-    const [own, other] = [toldOn("a1_hangman"), toldOn("a1_spare")];
-    expect(own.map((p) => p.picture)).toContain("panel/a1_late");
-    expect(other.map((p) => p.picture)).not.toContain("panel/a1_late");
-    expect(JSON.stringify(other)).toContain("I'm not stopping.");
-    expect(JSON.stringify(other)).not.toContain("Hangman");
-    // Her own train is in it.
-    expect(JSON.stringify(other)).toContain('"engine"');
+  /** Act 1 of a run, played to the first page of Act 2: the scenes of its rows, whether a carriage was hauled off, and that page's pictures. */
+  function throughAct1(boss: string) {
+    let s = dealt(boss);
+    const played = new Set<string>();
+    let hauled = false;
+    for (let n = 0; n < 600; n++) {
+      if (s.inner.screen.screen === "encounter") s = { ...s, inner: winFight(s.inner).state };
+      const o = engine.observe(s);
+      for (const x of o.inner.run.map?.scenes ?? []) played.add(x.id);
+      hauled ||= o.road?.train.hauled === true;
+      if (o.inner.run.act === 2) return { played, hauled, pictures: seamPictures(o) };
+      const keys = o.legal.map((l) => String(l.key));
+      const r = engine.step(s, (keys.find((k) => /^(skip|leave)|:(pass|on)$/.test(k)) ?? keys.find((k) => k.startsWith("travel:")) ?? keys[0]!) as ActionKey);
+      if (!r.ok) throw new Error(r.reason);
+      s = r.state;
+    }
+    throw new Error("Act 1 did not end");
+  }
+
+  it("takes no carriage where it is not the Hangman, and its act closes over the running land and not over his wreck", () => {
+    const [own, other] = [throughAct1("a1_hangman"), throughAct1("a1_spare")];
+    expect([own.played.has("a1-late"), own.hauled]).toEqual([true, true]);
+    expect([other.played.has("a1-late"), other.hauled]).toEqual([false, false]);
+    const closes = (x: typeof own) => x.pictures.filter((p) => JSON.stringify(p.lines).includes("till the cows come home"));
+    expect(closes(own).map((p) => p.picture)).toEqual(["panel/a1_close"]);
+    expect(closes(other)).toHaveLength(1);
+    expect(closes(other)[0]!.picture).not.toBe("panel/a1_close");
+    expect(JSON.stringify(other.pictures)).not.toContain("Hangman");
   });
 
   it.each(["map", "grown-map", "fight", "grown-fight"])("is nobody's in a run saved before: %s goes on with the boss it had", (name) => {
@@ -111,12 +117,12 @@ describe("a boss with nothing of its own", () => {
   const fought = (key: string, motion: "full" | "reduced") => {
     const deck: readonly CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"];
     const inner = structuredClone(fightStart(game, { caseId: fight(key as FightKey), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: [], hp: 80, maxHp: 80, flatcars: 5, seed: 3 })) as GameState;
-    if (inner.screen.screen === "encounter") for (const e of inner.screen.enc.enemies) (e as { hp: number }).hp = 12;
+    if (inner.screen.screen === "encounter") for (const e of inner.screen.enc.enemies) (e as { hp: number }).hp = 20;
     const { store, clock } = pageOn({ inner, seam: [] });
     store.setSettings({ motion });
     const snap = () => store.getSnapshot();
     const rest = async (): Promise<void> => {
-      for (let t = 0; t < 30_000 && snap().model.shell.busy; t += 20) {
+      for (let t = 0; t < 30_000 && (snap().model.shell.busy || snap().model.shell.inert); t += 20) {
         clock.advance(20);
         await Promise.resolve();
       }
@@ -134,12 +140,14 @@ describe("a boss with nothing of its own", () => {
     };
     const drawn = () => client.views.stage(snap().model as never, boxAt(DESK, "desk"))!;
     expect(drawn().figures.filter((x) => x.art.startsWith("enemy/"))).toHaveLength(1);
-    // The Devil rides beside the fight that asks for him, and no other.
-    expect((drawn().scenery as { readonly watched?: string }).watched !== undefined).toBe(key === "a3_spare");
+    await press("play:");
     await press("endTurn:");
     for (let n = 0; n < 4 && snap().obs!.inner.screen.view === "encounter"; n++) await press("play:");
     const { screen } = snap().obs!.inner;
     expect(key === "a3_spare" ? screen.view === "over" && screen.result : screen.view).toBe(key === "a3_spare" ? "won" : "reward");
+    // What the crew say as it closes stands on the page it pays on (T7 r1 p1).
+    const { markup } = redraw(store, DESK, "desk");
+    expect([markup.includes('data-said="close"'), markup.includes("It&#x27;s gone.")]).toEqual([key === "a1_spare", key === "a1_spare"]);
   });
 
   it("is drawn in code until its painting is there, struck as it is drawn struck and striking as it stands", () => {
@@ -148,13 +156,5 @@ describe("a boss with nothing of its own", () => {
     expect(figureUrl("enemy/spare", "attack")).toBe(figureUrl("enemy/spare", "idle"));
     expect(figureUrl("enemy/spare", "hit")).not.toBe(figureUrl("enemy/spare", "idle"));
     expect(["idle", "attack", "hit"].map((pose) => drawnInCode("hangman", pose))).toEqual([false, false, false]);
-  });
-});
-
-describe("the Devil riding beside another's fight", () => {
-  it("touches his hat once as that boss falls, and with the motion off leaves his hand there", () => {
-    const at = (ms: number, moving = true): number => Watcher.hat(1000, 1000 + ms, moving);
-    expect([Watcher.hat(null, 9000, true), at(0), at(1350), at(4000)]).toEqual([0, 0, 1, 0]);
-    expect([Watcher.hat(null, 9000, false), at(0, false), at(4000, false)]).toEqual([0, 1, 1]);
   });
 });

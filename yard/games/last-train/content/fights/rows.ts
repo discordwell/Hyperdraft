@@ -21,7 +21,7 @@ export type FightRow = {
   readonly scene: string;
   /** Its foes, in board order. `skip`: how many moves into its order one starts, where its kind's own start (foes/rows.ts `apart`, `waits`) is not the one. */
   readonly room: NonEmpty<FoeKey | { readonly foe: FoeKey; readonly skip: number }>;
-  /** The Devil rides beside the train through it, far off, and touches his hat as it falls (client/rail/watcher.ts). */
-  readonly watched?: true;
+  /** Beaten, it brings the back car home. */
+  readonly bringsBackCar?: true;
 };
 export type FightRows = Readonly<Record<string, FightRow>>;

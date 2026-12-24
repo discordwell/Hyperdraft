@@ -4,7 +4,6 @@
 // terms.ts (what is owed), worth.ts (what it is worth) and fights.ts. The happenings are data (content/events/).
 
 import type { Game, HubActs, MapStop, RunState, RunStep, Sim } from "../../../../packages/core/src/index.ts";
-import { bossCase, caseDef } from "../../../../packages/core/src/index.ts";
 import { fight } from "../../content/keys.ts";
 import type { CastFight } from "../../content/events/cast.ts";
 import { CAST_FIGHTS } from "../../content/events/cast.ts";
@@ -38,7 +37,7 @@ export function owes(game: Game, run: RunState, r: TrainRun | null): string[] {
   const { bills = [], tab = 0, late } = roadOf(r);
   return [
     // Regression (a player's run, 2026-12-23): four carriages stood where five had, and nothing said so or that it comes back.
-    ...(r?.backCar === "taken" ? [`${caseDef(game.content, bossCase(game, run)).name} took your back carriage. Win that fight, and you have it back.`] : []),
+    ...(r?.backCar === "taken" ? ["The Hangman took your back carriage. Beat him, and you have it back."] : []),
     ...bills.map((uid) => `The Devil has a bill of sale on a card of yours. ${billWords(game, run, [uid])}`),
     ...(tab > 0 ? [`You owe the Company Store ${tab} ${money(game)}, and what you earn from now on pays it first.`] : []),
     ...(late === true ? ["The next plain fight you come to is a hard one."] : []),

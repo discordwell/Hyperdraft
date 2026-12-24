@@ -14,7 +14,7 @@ import { CAST_FIGHTS } from "../../content/events/cast.ts";
 import type { EventKey } from "../../content/events/index.ts";
 import { EVENTS, EVENT_KEYS } from "../../content/events/index.ts";
 import { DEALS, MOST_DEALS } from "../../content/events/offers.ts";
-import { FIGHTS, FIGHT_KEYS, fight } from "../../content/keys.ts";
+import { FIGHTS, FIGHT_KEYS, fight, fightsOf } from "../../content/keys.ts";
 import type { TrainRun } from "../types.ts";
 import { offRoad, onRoad, roadOf } from "./state.ts";
 
@@ -44,7 +44,7 @@ function fits(key: EventKey, stop: MapStop): boolean {
 }
 
 /** Whoever waits at the end of the run's act: the one it was dealt, or the act's own. */
-const waiting = (run: RunState): CaseId => run.deal?.places[run.act]?.boss ?? fight(FIGHT_KEYS.find((k) => FIGHTS[k].kind === "boss" && FIGHTS[k].act === run.act)!);
+const waiting = (run: RunState): CaseId => run.deal?.places[run.act]?.boss ?? fight(fightsOf(run.act, "boss")[0]!);
 /** The happenings a run can be dealt in its act: not one that is another boss's, nor one that follows another. */
 const dealable = (run: RunState): EventKey[] => EVENT_KEYS.filter((k) => ((e) => e.act === run.act && e.after === undefined && (e.boss === undefined || fight(e.boss) === waiting(run)))(EVENTS[k]));
 

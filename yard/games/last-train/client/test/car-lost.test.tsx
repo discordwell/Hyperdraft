@@ -114,11 +114,11 @@ describe("the Hangman's hook", () => {
 
   // Regression (found as the page was joined, 2026-12-22): the Widow's hook took a carriage, and no page showed whose it
   // was or why she hit harder.
-  it("says the same of Her Hook, for the Hangman's Widow", () => {
+  it("says the same of Her Hook, for the Widow", () => {
     const hers = holdsFor("her_hook")!;
-    expect(hookedLine(["Brace"], hers).line).toBe(`The Hangman's Widow hits ${step} harder for each. Beat Her Hook, and the card drops into your discard pile.`);
-    expect(trainLine("hook:rear", 0, "", hers)).toContain(`The Hangman's Widow hits ${step} harder for it, until Her Hook falls`);
-    const widow = { uid: 2, enemy: "hangmans_widow", name: "The Hangman's Widow", hp: 75, maxHp: 75, block: 0, statuses: { [STRENGTH]: step }, intent: null } as unknown as EnemyView;
+    expect(hookedLine(["Brace"], hers).line).toBe(`The Widow hits ${step} harder for each. Beat Her Hook, and the card drops into your discard pile.`);
+    expect(trainLine("hook:rear", 0, "", hers)).toContain(`The Widow hits ${step} harder for it, until Her Hook falls`);
+    const widow = { uid: 2, enemy: "hangmans_widow", name: "The Widow", hp: 75, maxHp: 75, block: 0, statuses: { [STRENGTH]: step }, intent: null } as unknown as EnemyView;
     expect(enemyPlate(widow, null, false, ["Brace"], null, hers).statuses.map((c) => c.tip)).toEqual([`Each of its hits deals that much more. ${step} of it is for the carriage hooked off your train.`]);
     expect(holdsFor("rustler")).toBeNull();
     // A Vulture holds what it takes for all of them.
