@@ -9,3 +9,5 @@ export const paceOf = ({ shell: { settings } }: { readonly shell: Pick<ShellStat
 
 /** How long a card a thief takes is on its way to its beak, at the plain speed: the bird has it from then on. */
 export const TAKEN_MS = 540;
+/** And how long the Sexton is at it with his spade before one is under the earth. */
+export const BURIED_MS = 520;

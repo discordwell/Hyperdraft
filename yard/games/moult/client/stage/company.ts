@@ -19,7 +19,7 @@ import { outlineOf, tallOf } from "./outline.ts";
 import { PICTURES } from "./pictures.ts";
 import { PARTS, SUIT, lordOf } from "./suit.ts";
 import type { Hers } from "./reach.ts";
-import { castsAt, fromAbove, loomsBy, opensAt, reachOf, risesOf, standsAt } from "./reach.ts";
+import { AWAY, castsAt, fromAbove, opensAt, reachOf, risesOf, roomOf, standsAt, tallAs } from "./reach.ts";
 import type { Bent, Shape } from "./shape.ts";
 import { REST, add, clamp, dice, ease, mix, part, seedOf, settle, shape } from "./shape.ts";
 import { COMES, GREAT, HANGS, HARDENS, HERS, LANDS, LANDS_MS, MOULT, SAME, liesFor, SQUIRTS, cardBlow, comingOf, type Coming, early, grown, moveBlow, readMove, wordAt } from "./told.ts";
@@ -90,18 +90,18 @@ export type Seen = {
   readonly t: number;
 };
 
-/** A number over a figure: what it lost, what its Shell held, what it gained; the title of the rule it comes of, over it; how large it is, px, and since when, by the page's clock. */
+/** A number over a figure: what it lost, what its Shell held, what it gained; the sign of the rule it comes of, before it; how large it is, px, and since when, by the page's clock. */
 export type Struck = { readonly id: number; readonly who: FigureId; readonly how: "hit" | "held" | "guard" | "heal" | "might"; readonly n: number; readonly why?: string; readonly x: number; readonly y: number; readonly px: number; readonly t: number };
 /** Six is a Cut's, fourteen a Crusher's and twice as large; a hundred is a sight. */
 const sizeOf = (n: number): number => clamp(44 + 50 * Math.log(Math.max(1, n) / 6), 34, 210);
 const STANDS_MS = 700;
-/** One with words over it stands there till they are read. It holds nothing up. */
-const READ_MS = 1700;
+/** One that says by what rule it comes stands there a little longer. It holds nothing up. */
+const READ_MS = 1200;
 export const standsFor = (s: Pick<Struck, "why">): number => (s.why === undefined ? STANDS_MS : READ_MS);
-/** The words on a number, for its size: as large as they must be to be read, and no larger. */
-export const wordsOf = (px: number): number => clamp(px * 0.46, 14, 26);
-/** As it is written: the number, and what of hers or its own it is where its colour does not say. */
-export const written = (s: Pick<Struck, "how" | "n">): readonly [number: string, word: string] => [`${s.n < 0 ? "\u2212" : s.how === "hit" || s.how === "held" ? "" : "+"}${Math.abs(s.n)}`, s.how === "might" ? "Might" : ""];
+/** As it is written: the number, and after it the sign of what of its own rises, where its colour does not say. */
+export const written = (s: Pick<Struck, "how" | "n">): readonly [number: string, sign: string | null] => [`${s.n < 0 ? "\u2212" : s.how === "hit" || s.how === "held" ? "" : "+"}${Math.abs(s.n)}`, s.how === "might" ? "grit" : null];
+/** How large a sign beside a number is, a share of its size, and with what is between the two. */
+export const SIGNED = { px: 0.86, with: 1.02 } as const;
 /** None is smaller than this, on a desk and on a phone; and what one takes of the page, shares of its size: a figure's width, its height, and what is left about it. */
 const LEAST = [50, 30] as const, TAKES = { wide: 0.6, high: 0.86, about: 0.4 } as const;
 /** Where one goes that would lie over another: beside it and up, by its own width and height. */
@@ -268,8 +268,6 @@ const SHOWS = { wind: 170, wait: 60, go: 60, stop: 60, stay: 50, back: 260, step
 const TINTS_MS = 420, LINES_MS = 100, FALLS_MS = 460, LAGS_MS = 240, SCRAPES_MS = [420, 640, 960] as const;
 /** The man with nothing on, and how long he takes to walk off. */
 const MAN = "loy";
-/** Where the shell he runs for stands: a way off behind him, shares of the stage's height; and how small it looks from here. */
-const AWAY = { x: 0.52, y: 0.05, tall: 0.36 } as const;
 /** Let go, he gets up, stoops, puts the old gauntlet down, straightens, and walks out: when each is done, ms. */
 const MEAL = { lifts: 300, bites: [400, 580, 760] };
 const GOES = { up: 700, stoops: 1250, lays: 1450, straight: 2000, out: 4800 }, HIS_STEP = 370;
@@ -397,6 +395,8 @@ export class Company {
   private dried = false;
   /** How far up her Shell would go with the card that is pointed at, or 0. */
   would = 0;
+  /** How much of her is painted as she wakes, all of it hard, while the page shows her so; null else. */
+  wakes: number | null = null;
   private hardness(t: number): readonly [number, number] {
     const { from, to, t: at } = this.hard, up = (a: number, b: number): number => from + (to - from) * ease.both(part(t, at + a, at + b));
     return [up(0, HARDENS.blue), up(HARDENS.gold, HARDENS.ms)];
@@ -446,7 +446,7 @@ export class Company {
   place(scene: StageScene, clock: number, playing: boolean): void {
     const now = this.felt(clock);
     this.ground = scene.backdrop ?? "";
-    this.room = scene.rect.w * 0.59 - 34;
+    this.room = roomOf(scene.rect.w);
     this.above = scene.rect.y;
     const first = this.actors.size === 0;
     const here = new Set(scene.figures.map((f) => f.id));
@@ -577,12 +577,9 @@ export class Company {
   private hung: { readonly n: number; readonly hard: number; readonly t: number; readonly off: number } | null = null;
   /** Where the picture on the leaf begins and ends across the page: they come from behind its border. */
   sides: readonly [number, number] = [36, 1692];
-  /** And how far under their feet it ends, px. */
-  under = 18;
   /** How high one stands that the page has not laid out yet (table.tsx `layoutOf`). */
   private tallAs(foe: string, feet: number): number {
-    const [before, behind] = reachOf(foe);
-    return loomsBy(foe) * Math.min((this.actors.get(HERO)?.tall ?? 400) * tallOf(foe), feet - 52, this.room / (before + behind));
+    return tallAs(foe, this.actors.get(HERO)?.tall ?? 400, feet, this.room);
   }
 
   private clear(): void {
@@ -920,12 +917,14 @@ export class Company {
   }
   /** Off to where the next shell is, and back in it. */
   private putsOn(a: Actor, foe: string, cast: boolean, t: number): void {
-    const hero = this.actors.get(HERO), waits = cast ? undefined : this.waiting(), there = cast && hero !== undefined ? this.castsOf(hero).lies - a.x : waits !== undefined ? AWAY.x * a.y : 900;
+    // The one in front of her, if it still stands, is the one he takes.
+    const hers = stillHers(this.upright) ? this.upright : this.lying;
+    const hero = this.actors.get(HERO), waits = cast ? undefined : this.waiting(), there = cast && hero !== undefined ? this.castsOf(hero)[hers.before ? "stands" : "lies"] - a.x : waits !== undefined ? AWAY.x * a.y : 900;
     // He runs to where it stands, and comes forward in it.
     if (waits !== undefined) this.later.push({ t: t + 380, then: () => { waits.gone = true; } });
     if (!this.still) this.husk(a).doing = { is: "leave", t, ms: cast ? 300 : 340, to: there };
     this.changes(a, foe);
-    if (cast) this.lying.taken = t + 280;
+    if (cast) hers.taken = t + 280;
     if (!this.still) a.doing = { is: "enter", t: t + (cast ? 290 : 380), ms: cast ? 460 : 420, how: "back", far: there };
   }
 
@@ -1284,7 +1283,7 @@ export class Company {
     this.count += 1;
     const lying = this.bursts.filter((x) => x.lies === true);
     if (lying.length > 14) this.bursts.splice(this.bursts.indexOf(lying[0]!), 1);
-    const her = this.actors.get(HERO), room = b.floor === undefined || her === undefined ? {} : { room: { left: this.sides[0], right: this.sides[1], foot: her.y + this.over + this.under, deep: her.tall * 0.062 } };
+    const her = this.actors.get(HERO), room = b.floor === undefined || her === undefined ? {} : { room: { left: this.sides[0], right: this.sides[1], foot: her.y + this.over, deep: her.tall * 0.062 } };
     const red = b.red ?? (b.of === "cast/stand" ? this.lying.red : b.of?.startsWith("hero/") === true ? this.redness(b.t) : 0);
     this.bursts.push({ ...b, ...room, seed: this.count, ...(red > 0 ? { red } : {}), ...(b.kind === "chips" || b.kind === "limb" || b.kind === "claw" || b.kind === "gauntlet" ? { lies: true } : {}) });
   }
@@ -1312,7 +1311,7 @@ export class Company {
   private feel(t: number, px: number, near: number, dir: number, x: number, y: number): void {
     if (!this.still && px > 0) this.table.push({ t, px, near, dir, x, y });
   }
-  /** The title of the rule that the next number comes of. */
+  /** The sign of the rule that the next number comes of. */
   private why: string | undefined;
   /** Says what it came to over whoever it is about, beside the last one while that still stands there. */
   private numbered(who: FigureId, how: Struck["how"], n: number, x?: number, y?: number): void {
@@ -1322,10 +1321,9 @@ export class Company {
     if (a === undefined || a.foe === MAN) return;
     const phone = this.sides[1] < 1000, px = Math.max(LEAST[phone ? 1 : 0], sizeOf(n) * (how === "hit" ? 1 : 0.75) * (phone ? 0.6 : 1));
     type Own = Pick<Struck, "px" | "n" | "how" | "why">;
-    const letters = (px: number, words: string): number => 0.5 * wordsOf(px) * words.length;
-    const wideOf = (s: Own): number => (([n, word]) => Math.max(s.px * TAKES.wide * n.length + letters(s.px, word), letters(s.px, s.why ?? "")) + s.px * TAKES.about)(written(s)), highOf = (s: Own): number => s.px * (TAKES.high + TAKES.about) + (s.why === undefined ? 0 : wordsOf(s.px));
+    const wideOf = (s: Own): number => (([n, sign]) => s.px * (TAKES.wide * n.length + SIGNED.with * ((sign === null ? 0 : 1) + (s.why === undefined ? 0 : 1)) + TAKES.about))(written(s)), highOf = (s: Own): number => s.px * (TAKES.high + TAKES.about);
     const there = this.numbers.filter((s) => this.clock - s.t < standsFor(s));
-    // Two that come of one rule have its title once.
+    // Two that come of one rule have its sign once.
     const why = there.some((s) => s.who === who && s.why === rule) ? undefined : rule, own: Own = { px, n, how, ...(why === undefined ? {} : { why }) }, w = wideOf(own), h = highOf(own);
     // Each stands clear of those that are still there, beside them or over them, and in the page.
     const x0 = x ?? a.x, y0 = y === undefined ? a.y - a.tall * 0.62 : y - 0.55 * px - 16, places = BESIDE.map(([u, v]) => ({ x: clamp(x0 + u * w, this.sides[0] + w / 2, this.sides[1] - w / 2), y: Math.max(h * 0.6, y0 + v * h) }));
@@ -1853,7 +1851,8 @@ export class Company {
       const { t: came, since, from, to } = a.doing, on = part(t, came, came + LINES_MS + 500), left = (from + (to - from) * part(t, since, since + 260)) * part(on, 0.35, 1);
       return { hard: [1, 1], would: 0, done: left, drawn: left, scraped: 2 * (1 - part(on, 0, 0.35)), lag: [x, y], cracked: false, numb: false, leaking: false, dice: a.seed % 97 };
     }
-    return { hard: hers ? this.hardness(t) : [1, 1], would: hers && !sheds ? this.would : 0, done: hers ? has : 1, drawn: hers ? (sheds ? has : Math.min(has, this.colour(t - LINES_MS))) : 1, scraped: part(t, lands, lands + SCRAPES_MS[0]) + (this.lives(a) ? 0 : part(t, lands + SCRAPES_MS[1], lands + SCRAPES_MS[2])), lag: [x, y], cracked: a.cracked, numb: a.numb, leaking: a.leaking, dice: a.seed % 97 };
+    const wakes = hers && !sheds ? this.wakes : null;
+    return { hard: hers && wakes === null ? this.hardness(t) : [1, 1], would: hers && !sheds && wakes === null ? this.would : 0, done: wakes ?? (hers ? has : 1), drawn: wakes ?? (hers ? (sheds ? has : Math.min(has, this.colour(t - LINES_MS))) : 1), scraped: part(t, lands, lands + SCRAPES_MS[0]) + (this.lives(a) ? 0 : part(t, lands + SCRAPES_MS[1], lands + SCRAPES_MS[2])), lag: [x, y], cracked: a.cracked, numb: a.numb, leaking: a.leaking, dice: a.seed % 97 };
   }
 
   private look(a: Actor, t: number): Look {
@@ -2042,6 +2041,8 @@ export class Company {
     for (const id of this.order) {
       const a = this.actors.get(id);
       if (a === undefined || a.slid.t >= 1e15 || t >= a.slid.t + SLIDES_MS || t < a.slid.t) continue;
+      // Off the page he takes nothing along: Loy's health stood there with nobody over it, and was seen to run down to that of the shell he was getting into.
+      if (a.doing?.is === "enter" && t < a.doing.t) continue;
       const left = 1 - ease.both(part(t, a.slid.t, a.slid.t + SLIDES_MS));
       if (left > 0) out.set(id, { x: a.slid.from * left, y: (a.slid.up ?? 0) * left, left });
     }

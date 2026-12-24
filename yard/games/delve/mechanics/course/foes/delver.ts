@@ -17,7 +17,7 @@ export const delver: Foe = {
   more: [
     "It Heaves, then goes under. While it is under no hit reaches it, not even one on every foe: a hit meant for it goes to the next foe in the line, and with none there it is lost. Cracks still bite it.",
     "On its next turn it comes up through the cracked block and strikes past your walls. What stands there is thrown down to your discard pile, and a stone is left on the block.",
-    "The first crack is on block 2, the next on block 3, and so on, and after the last block on block 1. A thing lying flat there stays, and then no stone is left. What lies beside the course is safe.",
+    "The first crack is on block 2, the next on block 3, and so on, and after the last block on block 1. A wall that is down there stays, and then no stone is left. What lies beside the course is safe.",
     "If it loses its move it stays as it is, up or under, and does that on its next turn.",
   ],
   seen: [BREAK_GROUND],

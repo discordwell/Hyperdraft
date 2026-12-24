@@ -69,7 +69,8 @@ export function playWords(es: EncSim, s: FallState, _card: CardUid, way: PlayWay
   const how = parseHow(way.how);
   if (isRefused(how)) return way.how;
   const cast = how.way.way === "young" ? "young" : how.way.way === "guest" ? `aboard ${followerSaid(es, s, how.way.host)}` : "";
-  return [cast, thingsSaid(es, s, how.things)].filter((x) => x !== "").join(" ");
+  const place = how.place === undefined ? "" : `replacing ${followerSaid(es, s, how.place)}`;
+  return [cast, place, thingsSaid(es, s, how.things)].filter((x) => x !== "").join(" ");
 }
 
 /** `Acts.name`: an act, whole. */
@@ -120,7 +121,7 @@ const colourTyped = (typed: string): Colour | undefined => COLOURS.find((c) => p
 /** The words that join named things and name nothing themselves. */
 const JOINING: ReadonlySet<string> = new Set(["and", "on", "at", "with", "for", "as", "naming", "->", "+", ","]);
 /** The words that say how: kept, for the reader to see where they stood. */
-const HOW: ReadonlySet<string> = new Set(["young", "aboard", "onto", "acts", "act"]);
+const HOW: ReadonlySet<string> = new Set(["young", "aboard", "onto", "replacing", "acts", "act"]);
 
 const nowhere = (words: readonly string[]): Refused => ({ refused: `"${words.join(" ")}" is not on the floor, in your hand, in your spent pile or among your sources` });
 
@@ -168,6 +169,7 @@ export function readPlay(typed: string, _card: CardUid, at: TypedAt): PlayWay | 
   const named = scan(typed, at);
   if (isRefused(named)) return named;
   let way: Way = { way: "whole" };
+  let place: number | undefined;
   const rest: Named[] = [];
   for (let i = 0; i < named.length; i++) {
     const x = named[i]!;
@@ -177,11 +179,15 @@ export function readPlay(typed: string, _card: CardUid, at: TypedAt): PlayWay | 
       const host = named[++i];
       if (host === undefined || host.t !== "thing" || host.thing.t !== "f") return { refused: "a guest goes aboard one of your followers: name it after \"aboard\"" };
       way = { way: "guest", host: host.thing.id };
+    } else if (x.word === "replacing") {
+      const who = named[++i];
+      if (who === undefined || who.t !== "thing" || who.thing.t !== "f") return { refused: "a card takes the place of one of your followers: name it after \"replacing\"" };
+      place = who.thing.id;
     }
   }
   const aims = aimsOf(rest);
   if (isRefused(aims)) return aims;
-  const how: How = { way, things: aims.things };
+  const how: How = { way, things: aims.things, ...(place === undefined ? {} : { place }) };
   return { target: aims.target as EnemyUid | null, how: howText(how) };
 }
 
@@ -338,7 +344,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.hurt:
       return `${who} takes ${n}`;
     case FALL_EV.stuns:
-      return `${t.cause.by === "rule" ? "its hooks hold" : "its tail stuns"} ${who}, which stays tapped next turn`;
+      return `${t.cause.by === "rule" ? "its hooks hold" : "its tail stuns"} ${who}, which stays tired next turn`;
     case FALL_EV.sting:
       return `${who} is Stung ${n}`;
     case FALL_EV.stung:
@@ -440,6 +446,10 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${who} strikes, and does not ${tall(es) ? "reach" : "find"} ${t.foe === undefined ? "the hunter" : foeFrom(es, t, t.foe)}`;
     case FALL_EV.air:
       return "the hunter is out of breath, and goes up for air";
+    case FALL_EV.breath:
+      return `${who} lives through its first strike, and that costs it a breath${n === 0 ? "" : `: ${numberWord(n)} left`}`;
+    case FALL_EV.armStays:
+      return "its next arm stays up in the ink";
     case FALL_EV.ring:
       return `the ring closes a place: your floor has ${numberWord(n)}`;
     case FALL_EV.feeds:

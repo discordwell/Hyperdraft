@@ -149,12 +149,11 @@ export type CardClick = { readonly t: "pick" } | { readonly t: "show" } | { read
 /**
  * A pointer's click on a hand card (`Fight`), from what the press was. A click or a tap never spends a card (the owner,
  * 2026-12-12, BRIEF 5.99: "sometimes I will click on a card and I don't actually want to play it"): it picks the card up,
- * or puts it back, and a second click on the foe or the stage plays it (`StageTake`), as a drag does. A press that lifted
- * the card into a drag clicks nothing, and a finger's tap on a spine shows its card. `feeds`: the Wood Chipper would take
- * it, whether or not it can be played.
+ * or puts it back, and a second click on the foe or the stage plays it (`StageTake`), as a drag does. A press that dragged
+ * the card brings no click here, and a quick one that only slipped does (the shell's ui/drag.ts). A finger's tap on a spine
+ * shows its card. `feeds`: the Wood Chipper would take it, whether or not it can be played.
  */
-export function clickOnCard(c: { readonly lifted: boolean; readonly touch: boolean; readonly spine: boolean; readonly aimed: boolean; readonly feeds?: boolean; readonly plays: readonly { readonly key: ActionKey; readonly target: number | null }[] }): CardClick {
-  if (c.lifted) return { t: "none" };
+export function clickOnCard(c: { readonly touch: boolean; readonly spine: boolean; readonly aimed: boolean; readonly feeds?: boolean; readonly plays: readonly { readonly key: ActionKey; readonly target: number | null }[] }): CardClick {
   if (c.touch && c.spine && !c.aimed) return { t: "show" };
   return c.plays.length > 0 || c.feeds === true ? { t: "pick" } : { t: "none" };
 }
@@ -646,16 +645,6 @@ export function Fight(props: Props) {
   const touched = useRef(false);
   /** The card the press under way went down on: its click is that card's, whatever has come under the pointer by then. */
   const pressed = useRef<number | null>(null);
-  // A press that lifted a card into a drag is no click on it: the release over its own slot (a drag let go back over
-  // the hand) played the card it sprang back to (T7 r5, the fight unit's regression).
-  const liftedSincePress = useRef(false);
-  useEffect(
-    () =>
-      drags.subscribe(() => {
-        if (drags.get()?.from === ZONE.hand) liftedSincePress.current = true;
-      }),
-    [],
-  );
   const dragged = useSyncExternalStore(drags.subscribe, draggedFromHand, draggedFromHand);
   const lineHeld = useSyncExternalStore(drags.subscribe, draggingLine, draggingLine);
   const over = useSyncExternalStore(drags.subscribe, dragOver, dragOver);
@@ -765,8 +754,7 @@ export function Fight(props: Props) {
     if (h === undefined) return;
     if (choice !== null) return button?.click();
     // A finger's tap on a card that shows no words brings it up first, and no tap on one plays it (the shell's hand).
-    const did = clickOnCard({ lifted: liftedSincePress.current, touch: touched.current, spine: lies.row.spots[0]!.narrow, aimed: aim === h.uid, plays: playsOf(m.legal, h.uid), feeds: feedOf(m.legal, h.uid) !== null });
-    liftedSincePress.current = false;
+    const did = clickOnCard({ touch: touched.current, spine: lies.row.spots[0]!.narrow, aimed: aim === h.uid, plays: playsOf(m.legal, h.uid), feeds: feedOf(m.legal, h.uid) !== null });
     if (touched.current && did.t !== "none") on.finger(e);
     if (did.t === "pick") pick(h.uid);
     else if (did.t === "show") send({ kind: "local", msg: { t: "aim", card: h.uid } });
@@ -903,7 +891,6 @@ export function Fight(props: Props) {
           onPointerDownCapture={(e) => {
             touched.current = e.pointerType === "touch";
             pressed.current = lies.under(e, touched.current);
-            liftedSincePress.current = false;
             if (!touched.current || lies.row.spots[0]?.narrow === true) on.pressing();
           }}
           onPointerDown={lift}

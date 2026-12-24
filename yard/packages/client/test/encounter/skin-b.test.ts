@@ -45,8 +45,8 @@ describe("skin B's encounter", () => {
         expect(tagsWith(markup, { "data-band": "true" })).toHaveLength(1);
         expect(tagsWith(markup, { class: "enc-tile" })).toHaveLength(e.beats.flatMap((b) => b.steps).length);
         const open = e.beats.find((b) => b.state === "open")!.steps.filter((s) => !s.filled);
-        // What a reader sees on the band: the open steps' names and nothing else (every other word is a tooltip).
-        expect(text(markup).trim().toUpperCase()).toBe(open.map((s) => s.name.toUpperCase()).join(" "));
+        // What a reader sees on the band: the open steps' names and numbers (every other word is a tooltip).
+        expect(text(markup).replace(/\b\d+\b/g, "").trim().toUpperCase()).toBe(open.map((s) => s.name.toUpperCase()).join(" "));
         expect(text(markup).toUpperCase()).not.toMatch(/\bTHE\s+CASE\b/);
       }
     }
