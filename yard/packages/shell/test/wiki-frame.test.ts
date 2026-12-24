@@ -322,4 +322,11 @@ describe("what a game draws in the wiki itself", () => {
     expect(m).toContain('class="card');
     expect(m).toContain('data-art="relic/cup"');
   });
+
+  // A card the page explains wears its address (`data-thing`), and a finger's tap on it opens that explanation.
+  it("leaves the tap on a card to the wiki, which opens its page", () => {
+    const cards = tagsWith(drawn({}), { class: "card" });
+    expect(cards.length).toBeGreaterThan(0);
+    expect(cards.filter((c) => c.includes("data-thing"))).toEqual([]);
+  });
 });

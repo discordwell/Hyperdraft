@@ -20,6 +20,8 @@ import { paintedOf, useFoePicture } from "../../ui/Foe.tsx";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { against } from "../../ui/Tip.tsx";
 import { Card } from "../../ui/card/Card.tsx";
+import type { ExplainAt } from "../../ui/explain.ts";
+import { ExplainContext } from "../../ui/explain.ts";
 import { chassisOf } from "../../ui/sort.ts";
 import { hostedPage } from "../ask-site.ts";
 import { litNow } from "../Framed.tsx";
@@ -141,6 +143,12 @@ const Plan = () => (
   </div>
 );
 
+/**
+ * What stands in the wiki is the wiki's to press, and opens no explanation of the page's own. Regression (by finger at 844x390,
+ * 2026-12-24): a tap on a card of the list opened the card's explanation over the wiki, and never the card's page.
+ */
+const IN_WIKI: ExplainAt = { depth: 0, held: false };
+
 const NAV: Nav = {
   open: (page) => wiki.open(page),
   back: () => wiki.back(),
@@ -194,26 +202,28 @@ export function WikiFrameView(props: { readonly state: WikiState; readonly entri
   const difficulty = seen?.run?.difficulty ?? store.lastDifficulty;
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: Z.frame, pointerEvents: "none" }}>
-      <WikiRoot
-        w={w}
-        draw={draw}
-        css={dress.css}
-        stack={state.stack}
-        lit={lit}
-        hard={difficulty === "hard"}
-        reached={reached}
-        form={form}
-        box={size}
-        home={`${location.origin}${location.pathname}`}
-        nav={NAV}
-        types={types}
-        shuts={!hasCorner(game.views, snap)}
-        lost={lost}
-        tutorial={tutorial}
-        Plan={Plan}
-        why={why}
-        answers={hostedPage()}
-      />
+      <ExplainContext.Provider value={IN_WIKI}>
+        <WikiRoot
+          w={w}
+          draw={draw}
+          css={dress.css}
+          stack={state.stack}
+          lit={lit}
+          hard={difficulty === "hard"}
+          reached={reached}
+          form={form}
+          box={size}
+          home={`${location.origin}${location.pathname}`}
+          nav={NAV}
+          types={types}
+          shuts={!hasCorner(game.views, snap)}
+          lost={lost}
+          tutorial={tutorial}
+          Plan={Plan}
+          why={why}
+          answers={hostedPage()}
+        />
+      </ExplainContext.Provider>
     </div>
   );
 }
