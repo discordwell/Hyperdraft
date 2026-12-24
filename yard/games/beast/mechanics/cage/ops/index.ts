@@ -94,6 +94,7 @@ export const at = {
   echoed: run("echoed"),
   beforeLoud: run("beforeLoud"),
   afterNoise: run("afterNoise"),
+  ranIn: run("ranIn"),
   played: run("played"),
   aim: run("aim"),
   again: run("again"),
