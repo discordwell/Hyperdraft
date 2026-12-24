@@ -11,7 +11,7 @@ it("writes each figure's drawings", () => {
   const out = process.env["SPANS_OUT"];
   if (out === undefined) throw new Error("SPANS_OUT names the file to write");
   const drawn: Record<string, Record<string, string>> = {};
-  for (const id of new Set(["player", "mentor", "villain", ...Object.keys(game.content.enemies), ...BELOW_IDS])) {
+  for (const id of new Set(["player", "villain", ...Object.keys(game.content.enemies), ...BELOW_IDS])) {
     const key = id === "player" ? "hero" : `enemy/${id}`;
     const idle = art.figure(key, "idle");
     if (idle === null) continue;

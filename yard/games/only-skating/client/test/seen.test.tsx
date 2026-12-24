@@ -400,6 +400,11 @@ describe("undo", () => {
 
 // ---- the home -------------------------------------------------------------------------------------------------------------------
 
+// An answer with no picture of its own is one she never gives, and nothing would say so.
+it.each(["home", "home-glad", "shop", "shop-glad", "shop-worried", "won", "won-glad"])("Wheels has a picture for %s", (which) => {
+  expect(client.art.picture(`person/wheels/${which}`)).not.toBeNull();
+});
+
 describe("the opening stash", () => {
   // Found 2: the composed home was a flat panel; the stash's plate and Wheels were drawn by no view.
   it("is drawn at home: the stash's plate and Wheels standing, and no other reward is", () => {
@@ -410,8 +415,8 @@ describe("the opening stash", () => {
     const arts = tagsWith(home, "data-art").map((t) => t.value);
     // The stash's plate by its key (T7 r5: vigil's final, with no dark veil laid over it), and whose cart it is.
     expect(arts.some((a) => a === ART.home || a.startsWith(`${ART.home}@`)), ART.home).toBe(true);
-    expect(arts).toContain("char/mentor/idle");
-    const people = tagsWith(home, "data-art-status").filter((t) => t.tag.includes("char/")).map((t) => t.value);
+    expect(arts).toContain("person/wheels/home");
+    const people = tagsWith(home, "data-art-status").filter((t) => t.tag.includes("person/")).map((t) => t.value);
     expect(people.length).toBeGreaterThanOrEqual(1);
     expect(people.every((v) => v === "real"), people.join(", ")).toBe(true);
     expect(tagsWith(page(save("reward")), "data-region").map((t) => t.value)).not.toContain("home");
