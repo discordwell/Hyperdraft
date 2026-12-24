@@ -15,8 +15,11 @@ import { at } from "./place.ts";
 
 /** Said of it while the case can still take another. */
 const WILL = "You played it last. It will be in your hand in the next case and cost nothing.";
-/** The card on the loose pile: its own text, which its small face has no room for, and what becomes of it. */
-export const willComeWords = (face: CardView): TipWords => ({ ...cardWords(face), line: `${face.text} ${WILL}` });
+/** The card on the loose pile: what every card says, and what becomes of this one. */
+export function willComeWords(face: CardView): TipWords {
+  const words = cardWords(face);
+  return { ...words, line: `${words.line} ${WILL}` };
+}
 
 /** What is said of a card of the hand, of the one that came along too that it did. */
 export function handWords(enc: Pick<EncounterView, "along">, face: CardView | HandCardView, paired: boolean): TipWords {

@@ -35,8 +35,7 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
 /* The card played last, face up on the pile while the next press closes the case: turned over as it comes to lie there. */
 button.enc-loose > .enc-played-last { position: absolute; right: -4px; bottom: -2px; z-index: 1; rotate: 3deg; text-align: left; font-weight: inherit; animation: enc-turns-up calc(200ms * var(--pace)) cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
 @keyframes enc-turns-up { from { scale: 0 1; } }
-/* From the page's edge on a phone, whose pile is narrower than any card that can be told. */
-[data-form="phone"] button.enc-loose > .enc-played-last { right: auto; left: 0; }
+button.enc-loose > span[data-under] { position: absolute; right: -8px; bottom: -8px; z-index: 2; }
 /* A case no lead card named: its name over the first frame as the hand is dealt (BUILD-WORDS W3), on a band of ink
    across the stage so it reads on any picture. A cut in and a cut out, as every hover here is. */
 .case-name { display: flex; justify-content: center; z-index: var(--z-flight); }
