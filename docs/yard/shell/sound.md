@@ -1,0 +1,47 @@
+# Sound for a silent game
+
+A game with `audio: null` gets the shell's nine sounds and one track from these lines, once its branch holds
+`packages/shell/src/audio/shared.ts` and `tools/audio/build.ts`. Its settings then show SOUND, MUSIC and EFFECTS.
+`games/mothlight` is the whole example. Written here for Pelagic (`<id>` = `pelagic`). The site's build
+(`pnpm shelf:build`) makes the track and says how many of the game's tracks are in the build; a line that starts with
+`!!` names one that is not.
+
+1. `games/<id>/audio/track.ts` names the track, with a line on why it suits:
+
+       import type { TrackId } from "../../../tools/audio/tracks.ts";
+       export const TRACK: TrackId = "shadows-gather";
+
+2. `games/<id>/audio/table.ts`, and `audio/tsconfig.json` copied from `games/mothlight/audio/`:
+
+       import { sharedTable } from "../../../tools/audio/shared.ts";
+       import { TRACK } from "./track.ts";
+       export const audio = sharedTable(import.meta.dirname, TRACK);
+
+3. `games/<id>/client/audio.ts`: copy `games/mothlight/client/audio.ts` and take `Shape` from the game's own file
+   (Pelagic: `./shape.tsx`; its unused `bedAt` goes).
+4. `games/<id>/client/credits.ts`: add `...trackCredits(TRACK)` to `CREDITS` (`tools/audio/tracks.ts`), and hand
+   `credits: CREDITS` in the client's words. A test that counts the credits counts one more; Pelagic's
+   (`client/test/words.test.tsx`, "the credits") also expects that `audio/table.ts` does not exist, and that line goes.
+5. `games/<id>/client/index.tsx`: `import { audio } from "./audio.ts";` and `audio,` for `audio: null`.
+
+Then `node tools/audio/build.ts --game <id>` and `node tools/audio/report.ts --game <id>`, and play a fight with the sound on. The built track and its download are git-ignored; commit neither.
+
+- **Tracks taken:** Last Train `drunken-saloon`, Only Skating `passenger`, Mothlight `moil`. Pelagic: `shadows-gather`, a
+  slow drone that pulses like something large breathing. Nearly all of it lies under 200 Hz, so a phone's speaker plays
+  little of it; `ambient-horror` is the other choice. Two games never share one: `tools/audio/shared.test.ts` fails.
+- **What the nine hear:** the game's own beats. A `card` beat must name its piles `hand`, `draw`, `discard`, `exhausted`
+  and `deck`; any other zone is a place in play. `hit`, `guard`, `heal`, `status` and `defeat` need nothing. A mechanic
+  told only by a `pose`, a `stamp` or a `hold` is silent.
+- **Tried on Pelagic** (`6ba2c6e96` with the shared commit `c6f21fc5f` picked onto it): these lines typecheck, the report
+  passes, and 40 acts play in Chromium and in WebKit with sound and track. Its client suite then fails in that one test.
+- **More than nine:** draw them as patches in `games/<id>/audio/patches.ts`, and hand them to both sides, as Last Train
+  does. The report: `sharedTable(import.meta.dirname, TRACK, PATCHES)`. The page: spread `sharedAudio(…)`, give
+  `sounds: soundsFrom({ ...SHARED_PATCHES, ...PATCHES })`, and answer `event` and `beat` first. A sound that depends on
+  more than its one event (the third of a run, 200 ms late, the music down under it) is a `sound` beat in the game's cue
+  table. `node games/last-train/audio/listen.ts --out <dir>` writes each sound and whole turns with the track as files.
+- **Behind its cue:** `after`, ms at Normal. At Fast, and once a press hurries the replay, it comes as much sooner as the
+  replay does, so a sound laid behind a blow stays with it.
+- **In step with a control of the game's own:** a control moves by the page's clock, which Fast does not hurry. Say
+  `real: true` beside the sound's `after`, and it goes by that clock too; so does one laid behind another sound, which
+  plays no quicker at Fast. Wait for it with a `hold` that is `real`, and start a drawing with it by the `after` of its
+  `scenery` beat. A control that moves once no cue is left to tell it (a lever falling home) is heard through `model`.

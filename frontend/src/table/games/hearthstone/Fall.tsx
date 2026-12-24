@@ -8,23 +8,24 @@
  */
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import type { Step } from '../../types';
 import { useBaked } from './bake';
 import type { Layout } from './layout';
 import { jobOf, useScale } from './Pane';
-import { HIT_MS } from './paint/blow';
 import { archOf, fracture, type Net, type Point } from './paint/fracture';
 import type { Hearthstone } from './types';
 
 /** From the blow's landing: the cracks run, the pieces come loose, they fly; and the end may be told. */
 const CRACKED = 360, BREAKS = 700, FLOWN = 2100, TOLD = 2250;
+const ARRIVES = 300; // the last blow itself, at its slowest
 const PLAIN = 1300; // the frame's own time for a last blow
 
 /** How long the board shows the end before the last page comes over it. */
 export function ends(steps: readonly Step<Hearthstone>[]): number {
   const last = steps[steps.length - 1]?.board;
-  return last && !still() && (last.you.life <= 0 || last.foe.life <= 0) ? HIT_MS + TOLD : PLAIN;
+  return last && !still() && (last.you.life <= 0 || last.foe.life <= 0) ? ARRIVES + TOLD : PLAIN;
 }
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -312,11 +313,11 @@ export interface FallProps {
   broken: boolean;
   /** Whether the window was whole on the board before this one: only then is its fall shown. */
   stood: RefObject<boolean>;
-  /** The last of the blow is there already: nothing is still on its way. */
-  landed: boolean;
+  /** How long the blow is still on its way, in ms. */
+  late: number;
 }
 
-export function Fall({ who, l, art, cracked, broken, stood, landed }: FallProps) {
+export function Fall({ who, l, art, cracked, broken, stood, late }: FallProps) {
   const { w, h, rise, x: left, y: top } = l.hero[who], k = useScale(), cool = who === 'foe';
   const glass = useBaked(jobOf(art, 'hero', cool ? 'cool' : 'warm', k, [w, h]))?.on ?? null;
   const made = useMemo(() => new Broken(w, h, rise, glass, k, cool, l.phone), [w, h, rise, glass, k, cool, l.phone]);
@@ -346,19 +347,28 @@ export function Fall({ who, l, art, cracked, broken, stood, landed }: FallProps)
 
   const live = useRef(stood.current); // as it was when the first crack came
   const shown = useRef(false); // once it lies broken, a window measured anew does not fall again
+  // When the blow that breaks it is there: as it was said first. The end of the match is told right after the blow, and its own step has none.
+  const lands = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    lands.current = broken ? lands.current ?? performance.now() + late : null;
+  }, [broken, late]);
   useLayoutEffect(() => {
     const sheet = over.current;
     if (!broken || !sheet || !room) return;
     const lights = (...on: (HTMLCanvasElement | null)[]) => on.forEach((c) => c && (c.dataset.on = ''));
     const rests = () => [dusk.current, beam.current].forEach((c) => c && (c.dataset.rests = ''));
-    if (still() || shown.current || !live.current) {
+    const pan = cool ? 0.45 : -0.45, falls = live.current && !shown.current;
+    const from = run.current, t0 = lands.current ?? performance.now(), waits = Math.max(0, t0 - performance.now());
+    if (falls) say('cracks', { after: waits / 1000, pan });
+    if (falls) say('bursts', { after: still() ? 0 : (waits + BREAKS) / 1000, pan });
+    if (still() || !falls) {
       shown.current = true;
       made.open(sheet);
       lights(dusk.current, beam.current);
       rests();
       return;
     }
-    const from = run.current, t0 = performance.now() + (landed ? 0 : HIT_MS), corner = room.getBoundingClientRect();
+    const corner = room.getBoundingClientRect();
     let frame = 0;
     const draw = (now: number) => {
       const t = now - t0;

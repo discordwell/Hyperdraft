@@ -9,7 +9,8 @@
 //             hands: the hands pooled, and the share of hands that take it over the line by themselves.
 // Its reading in each is growth from the start: damage a turn over the late window against the base's damage a turn over
 // the early window, on fights read to the late window's last turn with every enemy's health and the player's raised so
-// none ends first (the research's measure of a deck that deals, not one that survives). The deck's own ratio is printed beside it; it
+// none ends first (the research's measure of a deck that deals, not one that survives); a game whose creatures stay on
+// the board reads the base over the late window too (`baseWindow`). The deck's own ratio is printed beside it; it
 // cannot see a scaler whose count starts again each turn (cards fired before it), which multiplies from the first turn.
 //
 // The measure keeps raw readings. What they mean (self-starting, arranged, rides, dead; the routes; their shares of the
@@ -28,7 +29,7 @@ import { estimate, rng } from "./stats.ts";
 import { READ_COPIES } from "./stages.ts";
 import type { Build, FightOut, Gauntlet, Slot } from "./types.ts";
 
-/** The lab's shape for the measure: windows, stress and sizes. Its numbers are mirrored in `yard/harness/targets.ts` LIMITS `routes.*`. */
+/** The lab's shape for the measure: windows, stress and sizes. */
 export const ROUTE_SHAPE = {
   /** The early and late windows, turns from 1 (the research's reading of DESIGN 5.5's measure for a nine-turn fight). */
   early: [1, 3],
@@ -77,13 +78,16 @@ export function windowMean(c: Curve, w: readonly [number, number]): number {
   return xs.length < w[1] - w[0] + 1 ? NaN : xs.reduce((a, b) => a + b, 0) / xs.length;
 }
 
-/** One deck's reading: its curve, its late and early windows, and growth from the base's start and its own. */
+/** One deck's reading: its curve, its late and early windows, and growth from the base's window and its own. */
 export type Reading = {
   readonly deck: readonly string[];
   readonly curve: Curve;
   readonly late: number;
   readonly early: number;
-  /** Late against the base's early: the measure's growth. */
+  /**
+   * Late against the base's damage a turn over its window (the early turns, or the late where `baseWindow` says): the
+   * measure's growth.
+   */
   readonly growth: number;
   /** Late against its own early: the deck's own ratio (bold.growth-ratio's reading). */
   readonly own: number;
@@ -92,7 +96,7 @@ export type Reading = {
   readonly hi: number;
 };
 
-export function readingOf(deck: readonly string[], outs: readonly FightOut[], baseEarly: number, shape: RouteShape, seed = 1): Reading {
+export function readingOf(deck: readonly string[], outs: readonly FightOut[], baseAt: number, shape: RouteShape, seed = 1): Reading {
   const curve = curveOf(outs);
   const late = windowMean(curve, shape.late);
   const early = windowMean(curve, shape.early);
@@ -100,10 +104,10 @@ export function readingOf(deck: readonly string[], outs: readonly FightOut[], ba
   const boots: number[] = [];
   for (let b = 0; b < 200; b++) {
     const pick = Array.from({ length: outs.length }, () => outs[Math.floor(draw() * outs.length)]!);
-    boots.push(windowMean(curveOf(pick), shape.late) / baseEarly);
+    boots.push(windowMean(curveOf(pick), shape.late) / baseAt);
   }
   boots.sort((a, b) => a - b);
-  return { deck, curve, late, early, growth: late / baseEarly, own: late / early, lo: boots[10] ?? NaN, hi: boots[189] ?? NaN };
+  return { deck, curve, late, early, growth: late / baseAt, own: late / early, lo: boots[10] ?? NaN, hi: boots[189] ?? NaN };
 }
 
 /** What arranging costs, on the game's fights as they stand (no stress): the route's deck against a deck of filler of its size. */
@@ -173,11 +177,14 @@ export type RoutesMeasured = {
   /**
    * How the measure made its fights last (shape.ts `shaped`): "health", every foe's health times the stress; "refill",
    * for a game whose foes stay at 0 until its module takes them, each foe's own health and the room filled again as it
-   * is cleared. Absent: "health" (a result written before the other way was). With `sized`, each deck was read
-   * against a base of its own size (its hand grows with it, ask T3-routes-size).
+   * is cleared; "named", for a game whose lesser foes must die in a fight, only the foes its `fellToWin` names times the
+   * stress. Absent: "health" (a result written before the other ways were). With `sized`, each deck was read against a
+   * base of its own size (its hand grows with it, ask T3-routes-size).
    */
-  readonly stressBy?: "health" | "refill";
+  readonly stressBy?: "health" | "refill" | "named";
   readonly sized?: true;
+  /** The window the base was read over (`MeasureInput.baseWindow`): absent, the early one; "late", the late one. */
+  readonly baseWindow?: "late";
   /**
    * The tier the decks were read at (`--tier`; asks delve T3-routes-tier, A3-scaler-as-run-plays): the starter raised to
    * it and every card added at it, and where it came from (the tiers the strongest player's runs reach by the act's
@@ -483,6 +490,12 @@ export type MeasureInput = {
    * each deck's growth is read against a base of its own size, the starter's plain cards in the added cards' slots.
    */
   readonly drawGrows: boolean;
+  /**
+   * The window the base is read over (ask T3-routes-board-growth): absent, the early one; "late", the late one, as every
+   * deck is, for a game whose creatures stay on the board, where the board filling up clears the line against the early
+   * turns whatever the deck holds (the defining module's `measures.baseWindow`).
+   */
+  readonly baseWindow?: "late";
 };
 
 /**
@@ -539,15 +552,17 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
   const ids = new Set(x.census.scalers.map((s) => s.id));
   const base = baseOf(x.starter, ids);
   const baseOuts = await x.stressed.outs(base);
-  const baseEarly = windowMean(curveOf(baseOuts), x.shape.early);
+  // Ask T3-routes-board-growth: a game whose creatures stay on the board reads its base over the late window, as a deck.
+  const baseWindow = x.baseWindow === "late" ? x.shape.late : x.shape.early;
+  const baseAt = windowMean(curveOf(baseOuts), baseWindow);
   // Ask T3-routes-size: where the hand grows with the deck, a deck's base is the base with as many of its plain card
   // added as the deck holds cards beyond it, read on the base's own fights.
   const plainCard = base.deck[0] ?? null;
-  const sized = new Map<number, Promise<number>>([[0, Promise.resolve(baseEarly)]]);
-  const earlyFor = (b: Build): Promise<number> => {
+  const sized = new Map<number, Promise<number>>([[0, Promise.resolve(baseAt)]]);
+  const baseFor = (b: Build): Promise<number> => {
     const k = x.drawGrows && plainCard !== null ? Math.max(0, b.deck.length - base.deck.length) : 0;
     let e = sized.get(k);
-    if (e === undefined) sized.set(k, (e = x.stressed.outs({ ...base, deck: [...base.deck, ...Array.from({ length: k }, () => plainCard!)] }).then((o) => windowMean(curveOf(o), x.shape.early))));
+    if (e === undefined) sized.set(k, (e = x.stressed.outs({ ...base, deck: [...base.deck, ...Array.from({ length: k }, () => plainCard!)] }).then((o) => windowMean(curveOf(o), baseWindow))));
     return e;
   };
   /** The starter as dealt, less every copy of `drop`, with `cards` and `relics` added. */
@@ -555,9 +570,9 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
     const from = drop === null ? x.starter : { ...x.starter, deck: x.starter.deck.filter(([c]) => c !== drop) };
     return { ...deckOf(from, cards, x.tier, x.at), relics: [...x.starter.relics, ...relics.filter((r) => r !== drop)] };
   };
-  const read = async (b: Build): Promise<Reading> => readingOf(cardsOf(b), await x.stressed.outs(b), await earlyFor(b), x.shape, x.seed);
+  const read = async (b: Build): Promise<Reading> => readingOf(cardsOf(b), await x.stressed.outs(b), await baseFor(b), x.shape, x.seed);
   const lates = async (b: Build, g?: Gauntlet): Promise<number[]> => lateByFight(await x.stressed.outs(b, g === undefined ? {} : { gauntlet: g }), x.shape.late);
-  const baseReading = readingOf(cardsOf(base), baseOuts, baseEarly, x.shape, x.seed);
+  const baseReading = readingOf(cardsOf(base), baseOuts, baseAt, x.shape, x.seed);
   const filler = x.pool.filter((c) => !ids.has(c));
   const draw = rng(x.seed * 7919 + 17);
   // The hands, one stream every scaler reads from the first: each as many cards as a route names at most (ROUTE_SHAPE),
@@ -567,7 +582,7 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
     while (draws.length < n) draws.push(Array.from({ length: ROUTE_SHAPE.partners }, () => filler[Math.floor(draw() * filler.length)]!));
     return draws.slice(0, n);
   };
-  x.log(`routes: base ${describeCards(cardsOf(base))}: early ${baseEarly.toFixed(1)} a turn, late ${baseReading.late.toFixed(1)} (own ${baseReading.own.toFixed(2)}); ${x.census.scalers.length} scalers; filler: ${x.shape.hands} hands of ${ROUTE_SHAPE.partners} at first, up to ${x.shape.handsMost}, from ${filler.length} cards`);
+  x.log(`routes: base ${describeCards(cardsOf(base))}: early ${baseReading.early.toFixed(1)} a turn, late ${baseReading.late.toFixed(1)} (own ${baseReading.own.toFixed(2)}); ${x.census.scalers.length} scalers; filler: ${x.shape.hands} hands of ${ROUTE_SHAPE.partners} at first, up to ${x.shape.handsMost}, from ${filler.length} cards`);
   /** A scaler's deck with `extra` (the starter, the scaler, the extra), and the same deck with every copy of the scaler out. */
   const decks = (s: Scaler, extra: readonly string[], extraRelics: readonly string[] = []): { with: Build; without: Build } => ({
     with: s.kind === "card" ? build([s.id, ...extra], extraRelics) : build(extra, [s.id, ...extraRelics]),
@@ -583,7 +598,7 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
   const fillerOf = async (s: Scaler): Promise<{ readonly hands: readonly (readonly string[])[]; readonly growths: readonly HandRead[] }> => {
     let n = Math.min(x.shape.hands, x.shape.handsMost);
     const growths: HandRead[] = [];
-    const growth = async (b: Build, outs: readonly FightOut[]): Promise<number> => readingOf(cardsOf(b), outs, await earlyFor(b), x.shape, x.seed).growth;
+    const growth = async (b: Build, outs: readonly FightOut[]): Promise<number> => readingOf(cardsOf(b), outs, await baseFor(b), x.shape, x.seed).growth;
     for (;;) {
       const hands = handsTo(n);
       // A batch of hands at once, so its fights spread over the workers; each with the scaler and without it.
@@ -599,7 +614,7 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
   const pooled = async (s: Scaler, hands: readonly (readonly string[])[], withIt: boolean, o: ArmOptions = {}): Promise<Reading> => {
     const outs = (await Promise.all(hands.map((d, i) => handOuts(s, d, i, withIt, o)))).flat();
     const sample = hands[0] === undefined ? decks(s, []).with : withIt ? decks(s, hands[0]).with : decks(s, hands[0]).without;
-    return readingOf(cardsOf(decks(s, []).with), outs, await earlyFor(sample), x.shape, x.seed);
+    return readingOf(cardsOf(decks(s, []).with), outs, await baseFor(sample), x.shape, x.seed);
   };
   /** The scaler's card with every count it reads held at nothing (shape.ts `flat`): what its height owes to its size. */
   const held = (s: Scaler): ArmOptions => ({ masks: [{ card: s.id, mode: "flat" }] });
@@ -625,7 +640,7 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
     // module's), and keeps its reading.
     if (s.kind === "card" && s.by === "ops" && (f.alone.growth >= x.line || f.filler.growth >= x.line)) {
       const deck = decks(s, Array.from({ length: a.copies - 1 }, () => s.id)).with;
-      f.flat = { alone: readingOf(cardsOf(deck), await x.stressed.outs(deck, held(s)), await earlyFor(deck), x.shape, x.seed), filler: await pooled(s, fh.hands, true, held(s)) };
+      f.flat = { alone: readingOf(cardsOf(deck), await x.stressed.outs(deck, held(s)), await baseFor(deck), x.shape, x.seed), filler: await pooled(s, fh.hands, true, held(s)) };
     }
     first.set(s.id, f);
   }

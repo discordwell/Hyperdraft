@@ -25,7 +25,8 @@ import {
 } from "../../../../packages/core/src/index.ts";
 import { SCAFFOLD_PREFIX, game as scaffold } from "../../../../harness/scaffold/content/index.ts";
 import type { CardKey, FittingKey } from "../../content/keys.ts";
-import { FITTING_KEYS, STARTER, card, fitting } from "../../content/keys.ts";
+import { FITTING_KEYS, STARTER, card } from "../../content/keys.ts";
+import { relicOf } from "../../content/relics.ts";
 import { CARD_DEFS } from "../../mechanics/train/cards.ts";
 import { train } from "../../mechanics/train/index.ts";
 import { ash } from "../../mechanics/ash/index.ts";
@@ -92,19 +93,15 @@ function caseOf(key: FightKey): CaseDef {
   };
 }
 
-// ---- the fittings: relics the train reads by id ------------------------------------------------------------------
+// ---- the fittings ------------------------------------------------------------------------------------------------
 
-const RARE: ReadonlySet<FittingKey> = new Set(["berth_1", "berth_2", "berth_3", "long_siding"]);
-
-const RELICS: readonly RelicDef[] = FITTING_KEYS.map((k) => ({ id: fitting(k), name: k.replace(/_/g, " "), rarity: RARE.has(k) ? "rare" : "common", passives: { triggers: [], statics: [] }, says: `The fixture's ${k.replace(/_/g, " ")}.` }));
+/** The game's fittings: their rules and their rarity, and words of the fixture's own. */
+const RELICS: readonly RelicDef[] = FITTING_KEYS.map((k) => ({ ...relicOf(k), name: k.replace(/_/g, " "), says: `The fixture's ${k.replace(/_/g, " ")}.` }));
 
 // ---- the game ------------------------------------------------------------------------------------------------------
 
-/**
- * The pack's numbers, but no Pick-up as a fight closes: an example reads the close it names, and the Pick-ups are
- * promise 22's own example (runstate.test.ts, on `withTuning`).
- */
-const tuning: TrainGameTuning = { ...base.tuning, topTier: 1, starterTier: 0, mech: { train: { ...TRAIN_TUNING, pickUps: [] }, ash: ASH_TUNING } };
+/** The pack's numbers. */
+const tuning: TrainGameTuning = { ...base.tuning, topTier: 1, starterTier: 0, shakenBps: 7500, mech: { train: TRAIN_TUNING, ash: ASH_TUNING } };
 
 const content: Content = {
   ...base,

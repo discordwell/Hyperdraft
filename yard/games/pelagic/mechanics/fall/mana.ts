@@ -1,0 +1,236 @@
+// Mana. Each unrested source gives one as the turn starts, and each stone; what is not spent is gone as the turn ends. A
+// cost's coloured part is paid by that colour or by mana of any colour, its generic part by whatever is left.
+//
+// A source of two colours keeps its mana until a cost spends it (`Source.rested`), so the cost chooses which of the two it
+// was, for the whole cost at once: it never goes where another part of the same cost needed it more.
+
+import type { EncSim } from "../../../../packages/core/src/index.ts";
+import type { Colour, FallState, ManaCost, Source } from "../types.ts";
+import { COLOUR_WORD, COLOURS } from "../types.ts";
+import { cardByUid, faceAt, wordsOf } from "./data.ts";
+import { floorSum, keepsakeStatic, keptStatic } from "./floor.ts";
+import type { CardRef } from "./lines.ts";
+import { Ctx } from "./lines.ts";
+import { fallTuning } from "./tuning.ts";
+import { gives } from "./verbs/ground.ts";
+import { MORE_MANA, NEXT_FREE } from "./verbs/index.ts";
+
+/** Mana held over from the last turn (Coffinfish). */
+const HELD = "heldmana";
+
+/** The turn's start: every source stands ready, the pool is what they and the stones give, and she may lay again. */
+export function refillMana(es: EncSim, s: FallState): void {
+  s.mana = { glow: 0, drift: 0, heat: 0, any: (s.flags[HELD] ?? 0) + (s.flags[MORE_MANA] ?? 0) };
+  delete s.flags[HELD];
+  for (const x of s.sources) {
+    x.rested = false;
+    gives(s, x);
+  }
+  for (const c of s.stones.colours ?? []) s.mana[c] += 1;
+  // What a keepsake gave as the fight opened is for the first turn.
+  s.lays = 1 + keepsakeStatic(es, s, "lays") + floorSum(es, s, "lays") + (es.enc.turn <= 1 ? s.lays : 0);
+}
+
+/** Unspent mana is gone, but for what her followers hold for her. */
+export function loseMana(es: EncSim, s: FallState): void {
+  const held = Math.min(manaNow(s), floorSum(es, s, "hold"));
+  if (held > 0) s.flags[HELD] = held;
+  s.mana = { glow: 0, drift: 0, heat: 0, any: 0 };
+  for (const x of s.sources) if (x.colours.length === 2) x.rested = true;
+}
+
+/** The sources of two colours whose mana is still there. */
+const open = (s: FallState): readonly Source[] => s.sources.filter((x) => !x.rested && x.colours.length === 2);
+/** All the mana she has now. */
+export const manaNow = (s: FallState): number => s.mana.glow + s.mana.drift + s.mana.heat + s.mana.any + open(s).length;
+
+// ---- what a card costs now --------------------------------------------------------------------------------------------------
+
+/** The flags of a fight that a follower and a trick have been cast: the first of each may cost less. */
+export const CAST = { follower: "cast a follower", trick: "cast a trick" } as const;
+
+/** How much less a card costs for each time it rose: the word's own, and what The Night Rise adds to it. */
+export const eachRise = (es: EncSim, s: FallState): number => fallTuning(es.game).rise + (s.kept.length > 0 ? keptStatic(es, s, "risesoff") : 0);
+/** What was taken off this card for a time, as far as it holds this turn, and for each time it rose. */
+export function offNow(es: EncSim, s: FallState, uid: number): number {
+  const { turn } = es.enc;
+  const memo = s.memo[String(uid)];
+  if (memo === undefined) return 0;
+  const rose = memo.rose === undefined ? 0 : memo.rose * eachRise(es, s);
+  return (memo.off ?? []).reduce((n, x) => (x.from <= turn && (x.until === null || x.until >= turn) ? n + x.n : n), rose);
+}
+/** Which trick alone costs nothing: the next she plays (`any`), or the next that costs mana (`paid`); null for none. */
+export type NextFree = "any" | "paid" | null;
+export const nextFree = (es: EncSim, s: FallState): NextFree =>
+  s.flags[CAST.trick] === undefined && keepsakeStatic(es, s, "firsttrick_free") > 0 ? "any" : s.flags[NEXT_FREE] !== undefined ? "paid" : null;
+/** How much less this card costs now, for all that says so. */
+function off(es: EncSim, s: FallState, uid: number): number {
+  const card = cardByUid(es, uid);
+  if (card === null) return 0;
+  let n = 0;
+  const own = wordsOf(es.game, card.key, card.tier).statics?.["off"];
+  if (own !== undefined) {
+    const c = new Ctx(es, s, { by: "card", key: card.key, id: uid });
+    c.me = { uid } satisfies CardRef;
+    n += Math.max(0, Number(own(c)));
+  }
+  n += offNow(es, s, uid);
+  if (card.data.kind === "follower") {
+    if (s.flags[CAST.follower] === undefined) n += keepsakeStatic(es, s, "first_less");
+  } else if (card.data.kind === "trick") {
+    if (s.ledger.turn.tricks === 0) n += keepsakeStatic(es, s, "trick_less");
+    if (nextFree(es, s) !== null) n += 99;
+  }
+  return n;
+}
+/**
+ * A cost with `n` less to pay: the generic part first, then the coloured. Where a cost of two colours loses some of them and
+ * not all, no rule says which stays, so what is left is mana of any colour. Regression (by hand, 2026-12-22): a Glass Shrimp
+ * that rose asked for the one Drift she had spent, with Glow to spare.
+ */
+export function less(cost: ManaCost, n: number): ManaCost {
+  if (n <= 0) return cost;
+  const generic = Math.max(0, cost.generic - n);
+  const asked = COLOURS.filter((c) => (cost.pips[c] ?? 0) > 0);
+  const pips = asked.reduce((k, c) => k + cost.pips[c]!, 0);
+  const left = Math.max(0, pips - (n - (cost.generic - generic)));
+  if (left === pips) return { generic, pips: cost.pips };
+  if (asked.length > 1) return { generic: left, pips: {} };
+  return { generic: 0, pips: left === 0 ? {} : { [asked[0]!]: left } };
+}
+export const costFree = (c: ManaCost): boolean => c.generic === 0 && COLOURS.every((k) => (c.pips[k] ?? 0) === 0);
+/** What the whole card costs now, every "costs less" counted; `young`: what it costs to cast it young. */
+export function costNow(es: EncSim, s: FallState, uid: number, young = false): ManaCost {
+  const card = cardByUid(es, uid);
+  if (card === null) return { generic: 0, pips: {} };
+  return less(young ? { generic: fallTuning(es.game).young, pips: {} } : faceAt(card.data, card.tier).cost, off(es, s, uid));
+}
+
+// ---- paying -------------------------------------------------------------------------------------------------------------------
+
+/** How a cost is met: what each colour is short, and the two-colour sources its coloured part spends. */
+type Plan = { readonly short: Readonly<Record<Colour, number>>; readonly genericShort: number; readonly seams: readonly Source[]; readonly pool: Readonly<Record<Colour, number>>; readonly any: number };
+
+function planOf(s: FallState, cost: ManaCost): Plan {
+  const pool = { glow: 0, drift: 0, heat: 0 };
+  const need = { glow: 0, drift: 0, heat: 0 };
+  let whole = cost.generic;
+  for (const c of COLOURS) {
+    const n = cost.pips[c] ?? 0;
+    whole += n;
+    pool[c] = Math.min(s.mana[c], n);
+    need[c] = n - pool[c];
+  }
+  const seams = need.glow + need.drift + need.heat === 0 ? [] : seamsFor(open(s), need);
+  let any = 0;
+  const short = { glow: 0, drift: 0, heat: 0 };
+  for (const c of COLOURS) {
+    const by = Math.min(s.mana.any - any, need[c]);
+    any += by;
+    short[c] = need[c] - by;
+  }
+  const missing = short.glow + short.drift + short.heat;
+  return { short, genericShort: Math.max(0, whole - missing - manaNow(s)), seams, pool, any };
+}
+
+/** Spends as many two-colour sources on these colours as can go there, and takes what they pay off `need`. */
+function seamsFor(all: readonly Source[], need: Record<Colour, number>): readonly Source[] {
+  const of = (a: Colour, b: Colour): Source[] => all.filter((x) => x.colours.includes(a) && x.colours.includes(b));
+  const [gd, dh, gh] = [of("glow", "drift"), of("drift", "heat"), of("glow", "heat")];
+  let best: { readonly paid: number; readonly take: readonly (readonly [Source[], number, Colour])[] } = { paid: -1, take: [] };
+  // How many of the first kind go to Glow settles the rest: each other source goes where it is still needed.
+  for (let i = 0; i <= Math.min(gd.length, need.glow); i++) {
+    const left = { ...need, glow: need.glow - i };
+    const take: [Source[], number, Colour][] = [[gd, i, "glow"]];
+    const give = (xs: Source[], used: number, c: Colour): number => {
+      const n = Math.min(xs.length - used, left[c]);
+      left[c] -= n;
+      take.push([xs, n, c]);
+      return used + n;
+    };
+    give(gd, i, "drift");
+    give(dh, give(dh, 0, "drift"), "heat");
+    give(gh, give(gh, 0, "glow"), "heat");
+    const paid = take.reduce((n, [, k]) => n + k, 0);
+    if (paid > best.paid) best = { paid, take };
+  }
+  const used: Source[] = [];
+  const at = new Map<Source[], number>();
+  for (const [xs, n, c] of best.take) {
+    const from = at.get(xs) ?? 0;
+    used.push(...xs.slice(from, from + n));
+    at.set(xs, from + n);
+    need[c] -= n;
+  }
+  return used;
+}
+
+/** Why the mana now cannot pay the cost, or null: all that is short, and the colours among it ("1 Heat short", "6 mana short, 1 of it Drift"). */
+export function payProblem(s: FallState, cost: ManaCost): string | null {
+  const p = planOf(s, cost);
+  const colours = COLOURS.filter((c) => p.short[c] > 0);
+  const said = colours.map((c) => `${p.short[c]} ${COLOUR_WORD[c]}`).join(" and ");
+  if (p.genericShort === 0) return said === "" ? null : `${said} short`;
+  const all = colours.reduce((n, c) => n + p.short[c], p.genericShort);
+  return said === "" ? `${all} mana short` : `${all} mana short, ${said.replace(/^\d+/, "$& of it")}`;
+}
+
+type Pool = Readonly<Record<Colour, number>>;
+
+/** What the other cards of her hand cost now, those that ask for a colour. */
+function othersAsk(es: EncSim, s: FallState, but: number): readonly ManaCost[] {
+  return es.enc.piles.hand
+    .filter(({ uid }) => (uid as number) !== but)
+    .map(({ uid }) => costNow(es, s, uid as number))
+    .filter((c) => COLOURS.some((k) => (c.pips[k] ?? 0) > 0));
+}
+
+/** The colour her hand asks for least pays first. */
+function sparest(mana: Pool, asks: readonly ManaCost[], generic: number): Pool {
+  const wants = (c: Colour): number => asks.reduce((n, x) => n + (x.pips[c] ?? 0), 0);
+  const left = { glow: mana.glow, drift: mana.drift, heat: mana.heat };
+  const spare = (c: Colour): number => (left[c] > 0 ? left[c] - wants(c) : Number.NEGATIVE_INFINITY);
+  for (let n = generic; n > 0; n--) left[COLOURS.reduce((a, b) => (spare(b) > spare(a) ? b : a))] -= 1;
+  return left;
+}
+
+/**
+ * What is left of each colour once they have paid this much of a generic cost: whatever keeps the most other cards of her
+ * hand within reach, and among those what her hand asks for most. Regression (by hand, 2026-12-22): a young Wreckfish took
+ * her one Drift, which the Barrel Shrimp beside it needed, with two Heat to spare.
+ */
+function kept(es: EncSim, s: FallState, uid: number, generic: number): Pool {
+  const { mana } = s;
+  const asks = COLOURS.filter((c) => mana[c] > 0).length > 1 ? othersAsk(es, s, uid) : [];
+  const reach = (left: Pool): number => asks.filter((c) => payProblem({ ...s, mana: { ...left, any: mana.any } }, c) === null).length;
+  let best = sparest(mana, asks, generic);
+  if (asks.length === 0) return best;
+  let most = reach(best);
+  for (let g = 0; g <= Math.min(mana.glow, generic); g++)
+    for (let d = 0; d <= Math.min(mana.drift, generic - g); d++) {
+      const heat = mana.heat - (generic - g - d);
+      if (heat < 0) continue;
+      const left = { glow: mana.glow - g, drift: mana.drift - d, heat };
+      const n = reach(left);
+      if (n > most) [best, most] = [left, n];
+    }
+  return best;
+}
+
+/** Pays this card's cost; the caller has asked `payProblem` first. */
+export function pay(es: EncSim, s: FallState, uid: number, cost: ManaCost): void {
+  const p = planOf(s, cost);
+  const problem = payProblem(s, cost);
+  if (problem !== null) throw new Error(`the fall cannot pay this cost: ${problem}`);
+  for (const c of COLOURS) s.mana[c] -= p.pool[c];
+  s.mana.any -= p.any;
+  for (const x of p.seams) x.rested = true;
+  // The generic part: mana of a colour first, then a source of two, then mana of any colour, which is the best to keep.
+  const coloured = Math.min(cost.generic, COLOURS.reduce((n, c) => n + s.mana[c], 0));
+  if (coloured > 0) s.mana = { ...kept(es, s, uid, coloured), any: s.mana.any };
+  for (let n = cost.generic - coloured; n > 0; n--) {
+    const [seam] = open(s);
+    if (seam !== undefined) seam.rested = true;
+    else s.mana.any -= 1;
+  }
+}

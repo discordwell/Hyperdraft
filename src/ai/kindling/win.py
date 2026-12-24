@@ -91,7 +91,11 @@ class Search:
     def beats_all(self, st: State) -> bool:
         """Whether it wins whoever comes to their front. The hardest to beat is tried first."""
         answers = sorted(_answers(st), key=lambda after: -_far(after, self.me) if after.winner is None else 0.0)
-        return all(self.over(after) or after.winner is None and self.line(after) is not None for after in answers)
+        return all(self.over(after) or self._goes_on(after) and self.line(after) is not None for after in answers)
+
+    def _goes_on(self, st: State) -> bool:
+        """Whether ``me`` has the next move of this turn: a front that falls in their turn is replaced, and they go on."""
+        return st.winner is None and st.turn == self.turn and C.to_move(st)[0] == self.me
 
 
 def _answers(st: State) -> list[State]:

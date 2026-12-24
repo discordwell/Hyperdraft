@@ -1,0 +1,83 @@
+// The city in 3D (city.ts), as the page reads it: a part of the script of its own, fetched once the title has drawn (the
+// shell's cinema/later.tsx). Until it is here the title has the city's plate and her own final, and a fight says it is
+// loading.
+//
+// A spot's set (skin/spots/) is a smaller part behind it. The page fetches the sets of the fights the map offers
+// (sets-ahead.ts), so one is here before its fight is; where it is not (a run gone on with), the fight waits for it as it
+// waits for the city, and a set that will not come leaves the fight in its act's own place.
+
+import { useLayoutEffect } from "react";
+import type { Later, Now } from "../../../../packages/shell/src/app/later.ts";
+import { behind, later, useLater } from "../../../../packages/shell/src/app/later.ts";
+import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
+import { laterPicture, laterTheatre } from "../../../../packages/shell/src/cinema/later.tsx";
+import type { StageProps } from "../../../../packages/shell/src/game.ts";
+import type { SpotId } from "../spots.ts";
+import { spotOfPlate } from "../spots.ts";
+
+type City = typeof import("./city.ts");
+const CITY = later(() => import("./city.ts"));
+
+const SETS = new Map<SpotId, Later<unknown>>();
+/** A spot's set, as a part that comes. */
+function setOf(id: SpotId): Later<unknown> {
+  const known = SETS.get(id);
+  if (known !== undefined) return known;
+  const part = later<unknown>(async () => {
+    if (!(await CITY.want())) throw new Error("the city did not come");
+    return CITY.now().it!.fetchSet(id);
+  });
+  SETS.set(id, part);
+  return part;
+}
+
+/** Fetches the sets of these spots one after another, once nothing the page draws is on its way. */
+export function fetchSets(ids: readonly SpotId[]): void {
+  if (ids.length > 0 && !unavailable()) void behind(ids.map(setOf));
+}
+
+const COMING: Now<never> = { it: null, lost: false };
+const settled = (part: Later<unknown>): boolean => part.now().it !== null || part.now().lost;
+
+/** The set of the fight she stands in, while one does. */
+let standing: Later<unknown> | null = null;
+const told = new Set<() => void>();
+const tell = (): void => {
+  for (const t of [...told]) t();
+};
+function standIn(set: Later<unknown> | null): void {
+  if (set === standing) return;
+  standing = set;
+  if (set !== null && !settled(set)) void set.want().then(tell);
+  tell();
+}
+
+/** What a fight is drawn with: the city, and the set of the spot she stands in. */
+const STAGE: Later<City> = {
+  now: () => (standing === null || settled(standing) ? CITY.now() : COMING),
+  want: () => CITY.want(),
+  subscribe: (t) => {
+    told.add(t);
+    const off = CITY.subscribe(t);
+    return () => {
+      told.delete(t);
+      off();
+    };
+  },
+};
+const NEVER: Later<City> = { now: () => COMING, want: () => Promise.resolve(false), subscribe: () => () => {} };
+
+const Here = laterTheatre(STAGE, (m) => m.Theatre);
+const Coming = laterTheatre(NEVER, (m) => m.Theatre);
+
+function Standing(props: StageProps) {
+  const spot = spotOfPlate(props.scene.backdrop);
+  const set = spot === null || CITY.now().it?.drawn(spot) === false ? null : setOf(spot);
+  useLater(set ?? NEVER);
+  // The page is told before it is drawn, and says the fight is loading where the set is not here (the shell's App.tsx).
+  useLayoutEffect(() => standIn(set), [set]);
+  return set === null || settled(set) ? <Here {...props} /> : <Coming {...props} />;
+}
+
+export const Theatre = Object.assign(Standing, { part: STAGE });
+export const CoverPicture = laterPicture(CITY, (m) => m.CoverPicture);

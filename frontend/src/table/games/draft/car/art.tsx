@@ -70,7 +70,7 @@ const LAMP = `
   <path d="M53 25L22 128" stroke="#8a2f55" stroke-opacity=".28" stroke-width="1.6"/><path d="M59 25L35 128" stroke="#8a2f55" stroke-opacity=".28" stroke-width="1.6"/><path d="M65 25L48 128" stroke="#8a2f55" stroke-opacity=".28" stroke-width="1.6"/><path d="M71 25L61 128" stroke="#8a2f55" stroke-opacity=".28" stroke-width="1.6"/><path d="M77 25L74 128" stroke="#8a2f55" stroke-opacity=".28" stroke-width="1.6"/><path d="M83 25L87 128" stroke="#8a2f55" stroke-opacity=".28" stroke-width="1.6"/><path d="M89 25L100 128" stroke="#8a2f55" stroke-opacity=".28" stroke-width="1.6"/><path d="M95 25L113 128" stroke="#8a2f55" stroke-opacity=".28" stroke-width="1.6"/><path d="M101 25L126 128" stroke="#8a2f55" stroke-opacity=".28" stroke-width="1.6"/><path d="M107 25L139 128" stroke="#8a2f55" stroke-opacity=".28" stroke-width="1.6"/><path d="M48 23H112" stroke="#8e3a58" stroke-width="4" stroke-linecap="round"/></g>
 `;
 /** The lamp on the table: lit when somebody waits for you. */
-export const Lamp = ({ lit = false }: { lit?: boolean }) => <span className="dr-lamp" data-lit={lit ? '' : undefined} aria-hidden><svg viewBox="0 0 160 250" dangerouslySetInnerHTML={{ __html: LAMP }} /></span>;
+export const Lamp = ({ lit = false, says }: { lit?: boolean; says?: string }) => <span className="dr-lamp" data-lit={lit ? '' : undefined} data-say={says} aria-hidden><svg viewBox="0 0 160 250" dangerouslySetInnerHTML={{ __html: LAMP }} /></span>;
 
 /** The guard's disc: raised, the train leaves. */
 export const Disc = ({ green = false }: { green?: boolean }) => (

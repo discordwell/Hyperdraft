@@ -1,0 +1,78 @@
+// Room rules (docs/yard/four-dollars/fights.md, section 11, part 1): what one fight does its own way. One file a rule, in
+// the folder of the act whose fight has it (act1/, act2/, act3/); each folder's index.ts lists its own.
+
+import type { CardSymbol, EffectCtx, EncSim, EnemyState, EnemyUid, Json, Mechanic, StepKey } from "@yard/core";
+import { caseDef, enemyDef } from "@yard/core";
+import type { Pool } from "../place.ts";
+
+/**
+ * A fight's odd rule in words: `line`, said large before the first card, and `short`, which stays by END TURN for the
+ * whole fight. A fight with neither has no odd rule. The numbers in them are the data's own, written in from it.
+ */
+export type Says = { readonly line: string; readonly short: string };
+
+/** Money is a symbol here (../buy.ts): this much gold is 1 on a step, on these steps, or with none named on every step that asks for symbols. */
+export type GoldForSymbols = { readonly price: number; readonly steps?: readonly StepKey[]; /** One a turn, and no more. */ readonly onceATurn?: true; /** One for every enemy you've met this fight, and no more. */ readonly onceEach?: true };
+
+/** Your own health is a symbol here (../buy.ts): this much for the first, and `rises` more for each after it, on any open step that asks for symbols, `most` times in the fight. */
+export type HealthForSymbols = { readonly price: number; readonly rises: number; readonly most: number };
+
+/** Your energy is a symbol here (../buy.ts): this much of it for each, on any open step that asks for symbols. */
+export type EnergyForSymbols = { readonly price: number };
+
+/**
+ * What a case's data tells this module (content `CaseDef.mech.case`): its Says, money, health or energy as a symbol, and
+ * the room rule it is played by, with the rule's own numbers beside its name. `hard`: what of it is otherwise on Hard,
+ * so that a rule whose line gives its numbers gives Hard's own there.
+ */
+export type CaseRoom = CaseRules & { readonly hard?: CaseRules };
+export type CaseRules = { readonly says?: Says; readonly gold?: GoldForSymbols; readonly health?: HealthForSymbols; readonly energy?: EnergyForSymbols; readonly rule?: { readonly id: string } & { readonly [number: string]: Json } };
+
+/**
+ * A rule one fight has. `id` is the name its case gives it. What it hears and what it may say are the module contract's
+ * own (core mechanic.ts, where each is described), handed on by ../module.ts for the fight that names it: one more of the
+ * contract's is one more line there. What it has to remember through the fight it keeps with `keep` and reads as `s`, null
+ * until then. `observe` is what the screens need to show of it (the observation's `mech.case.now`; a `left: { n, of }`
+ * in it is drawn as pips beside the short rule, a `dead` list of symbols as those struck out, a `short` stands in place of
+ * the short rule; with `wild` a step that takes any symbol shows a wild, as every card does; with `near`, 0 to 1, their
+ * whole row stands that much closer to you), and `narrate` says that in the text game.
+ */
+export type RoomRule<S extends Json = Json> = {
+  readonly id: string;
+  readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "cardPlayed" | "cardDone" | "statusApplied" | "turnEnd" | "blockComing">>;
+  /** The turn's symbols and wilds before they are put on the case and its optional step: what goes on to them is what is returned, `over` on to the optional step alone. */
+  readonly tries?: (es: EncSim, s: S, pool: Pool) => Pool & { readonly over?: Pool };
+  /** A card fills this much in your turn, any symbol: how much of it goes on to the case here. */
+  readonly fills?: (es: EncSim, s: S, n: number) => number;
+  /** The turn's cards are spent, for these symbols as they counted, and nobody has acted yet. */
+  readonly pitched?: (es: EncSim, s: S, symbols: readonly CardSymbol[]) => void;
+  /** A step of the case has filled, the optional one too, and what it does as it fills is done; the case may have more to come. */
+  readonly stepFilled?: (es: EncSim, s: S, step: StepKey) => void;
+  /** A symbol has been bought onto a step (../buy.ts), and stands there; what that fills has not filled yet. */
+  readonly bought?: (es: EncSim, s: S, step: StepKey) => void;
+  /** This many of the turn's symbols and wilds were lost: no step could take them, and nothing holds them. */
+  readonly wasted?: (es: EncSim, s: S, n: number) => void;
+  /** What a move of theirs or a step tells the rule, by the `ev` of its `{ op: "mech", id: "case", ev, n }`: what comes of it, and its words, a clause. */
+  readonly hears?: Readonly<Record<string, { readonly apply: (es: EncSim, s: S, n: number, by: EnemyUid | null) => void; readonly text: (n: number) => string }>>;
+  /** What `value` counts goes out of the case with a win: gold, a card gone for good, somebody who owes you. Absent: it is this fight's alone, and a case won is worth the same whatever the room was like. */
+  readonly carries?: true;
+  /** Every step has filled, and the case is not over yet: somebody has a last word. The rule closes it with `closeNow` (../steps.ts). */
+  readonly holds?: (es: EncSim, s: S) => boolean;
+} & Partial<Pick<Mechanic<S>, "turnAhead" | "beforeBlock" | "afterHit" | "afterFoeHit" | "canPlay" | "draw" | "spendLimit" | "keepsEnergy" | "keepsBlock" | "foesKeepBlock" | "keepsHand" | "symbolsOf" | "foes" | "counter" | "value" | "observe" | "narrate">>;
+
+/** What a rule remembers through its fight, as the `s` its hooks are given. */
+export function keep(es: EncSim, s: Json): void {
+  es.enc.mech = { ...es.enc.mech, case: s };
+}
+
+export function roomOf(es: EncSim): CaseRoom {
+  const room = (caseDef(es.game.content, es.enc.caseId).mech?.["case"] ?? {}) as CaseRoom;
+  return es.run.difficulty === "hard" && room.hard !== undefined ? { ...room, ...room.hard } : room;
+}
+
+export function saysOf(es: EncSim): Says | null {
+  return roomOf(es).says ?? null;
+}
+
+/** The people whose moves this room's rule says (`PatternDef.ruled`). Whoever else came along, a policeman who joins every case say, keeps his own. */
+export const ruledFoes = (es: EncSim): EnemyState[] => es.enc.enemies.filter((e) => enemyDef(es.game.content, e.enemy).pattern?.ruled === true);

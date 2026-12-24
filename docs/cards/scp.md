@@ -35,7 +35,7 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 
 **The guards:** which cell gets a monster and which a lie, how hot to make each, and which door to pay for when somebody stands before it. Heat locks a monster up sooner. On a lie it burns more, and it looks the same.
 
-**The thieves:** which cell is worth opening. A hot card that has waited a night is either nearly locked up or a trap. Every card in hand is one more lie they can survive.
+**The thieves:** which cell is worth opening. A hot card that has waited a round is either nearly locked up or a trap. Every card in hand is one more lie they can survive.
 
 ## The decks
 
@@ -70,5 +70,5 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 
 - `plan.ts` holds the places (from `scripts/scp-house`, which also bakes the light), for the desk and for the phone.
 - `glow.ts` lights the house and the corridor in WebGL from the baked pictures. It draws only when something changes. Without a graphics card it draws coarsely first and finely once nothing has moved for 0.7 s.
-- `House.tsx`, `Near.tsx` (what is yours), `Corridor.tsx` (a break-in), `Reveal.tsx` (the curtain torn open), `Blow.tsx` (how each of the thieves gets past a door), `Says.tsx` (what a number is, for whoever points at it).
+- `House.tsx`, `Near.tsx` (what is yours), `Corridor.tsx` (a break-in), `Reveal.tsx` (the curtain torn open), `Blow.tsx` (how each of the thieves gets past a door), `words.ts` (what a sign or a number says to whoever points at it), `manual.tsx` (every sign in the middle of a sentence, for the wiki's chapter "The signs").
 - `words.ts` turns the rules' account of a move into what is shown. Its `TERMS` are the wiki's glossary, word for word (`tests/table/test_scp_wiki.py`).

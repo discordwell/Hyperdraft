@@ -17,7 +17,7 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.cards.scp.thieves import RITE
-from src.engine.scp_core import DOORS_EACH, GUARDS, MONSTER, OFFICE, SHOT, THIEVES, TRAP, Site
+from src.engine.scp_core import DOORS_EACH, GUARDS, MONSTER, OFFICE, SHOT, THIEVES, TRAP, Card, Site
 
 SEATS = ("guards", "thieves")
 KIND = {"main": "main", "close": "rez", "door": "break", "last": "choice", "drop": "choice"}
@@ -33,6 +33,7 @@ class Game:
 
     site: Site
     plays: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
+    read: Optional[dict[int, float]] = None  # what the thieves make of the laid cards as they lie (``reading``), once somebody asked
 
     def __deepcopy__(self, memo: Any) -> "Game":
         return self.copied()
@@ -49,6 +50,17 @@ def place_name(place: int) -> str:
     return "the office" if place == OFFICE else f"cell {place}"
 
 
+def _part(word: str) -> Any:
+    if "/" in word:
+        return tuple(map(_part, word.split("/")))
+    return int(word) if word.lstrip("-").isdigit() else word
+
+
+def move_of(ident: str) -> tuple:
+    """The rules' move that ``Port.action`` calls ``ident``."""
+    return tuple(map(_part, ident.split(":")))
+
+
 def card_id(s: Site, c: int, side: int) -> str:
     """The id ``side`` knows card ``c`` by."""
     if not s.hidden_from(side, c):
@@ -59,6 +71,33 @@ def card_id(s: Site, c: int, side: int) -> str:
         if c in cell.doors:
             return f"door/{p}/{len(cell.doors) - 1 - cell.doors.index(c)}"
     return "hidden"
+
+
+BREAKS_IN = {"blackout", "sideways"}
+ON_A_CARD = {"oracle", "photograph", "press", "coldtrail", "drill", "relocation"}
+UNSEEN = {"photograph", "press"}
+
+
+def _refused_at(s: Site, card: Card, place: int) -> Optional[str]:
+    """Why this card does not go to this place now, where that is not already said of the card itself."""
+    cell, key = s.cells[place], card.key
+    if key in BREAKS_IN:
+        return s.run_refusal(place) or ("There is no door here to go past" if key == "sideways" and not cell.doors else None)
+    if key == "fire":
+        return None if any(s.cards[d].key != "front" for d in cell.doors) else "There is no door here that can be wrecked"
+    if key == "lockdown":
+        return None if any(d not in s.shut for d in cell.doors) or cell.card < 0 and place != OFFICE else "There is no open door here"
+    if card.kind in (MONSTER, TRAP):
+        return "Cards are laid in the cells, not here" if place == OFFICE else "A card lies here already" if cell.card >= 0 else None
+    if key not in ON_A_CARD:
+        return None
+    if place == OFFICE:
+        return "This goes on a cell, not on the office"
+    if cell.card < 0:
+        return "There is nothing in this cell" if card.side == THIEVES else None  # there it can be laid
+    if key in UNSEEN and cell.card in s.seen:
+        return "You know already what lies here"
+    return "There is no heat here" if key == "coldtrail" and not cell.heat else None
 
 
 class Port:
@@ -108,16 +147,17 @@ class Port:
                 why = "No actions left" if s.acts < 1 else "Every cell is full"
                 out.append(Action(f"no:{c}", card.name, "lay", f"k{c}", disabled_reason=why))
             else:
-                why = ("No actions left" if s.acts < 1 else f"This costs {card.cost}, and you have {s.money[side]}"
-                       if card.cost > s.money[side] else "There is nothing to use it on")
+                why = (f"This costs {card.cost}, and you have {s.money[side]}" if card.cost > s.money[side]
+                       else "No actions left" if s.acts < 1 else "There is nothing to use it on")  # the money first: actions come back by themselves
                 out.append(Action(f"no:{c}", card.name, "play", f"k{c}", disabled_reason=why))
+        out += self._not_there(s, side, have)
         if side == GUARDS:
             for p in s.laid():
                 if ("lock", None, f"lock/{p}") not in on and s.cards[s.cells[p].card].kind == MONSTER:
                     cell = s.cells[p]
                     need = s.need(cell.card, p)
                     why = (f"It needs {need} heat and has {cell.heat}" if cell.heat < need else
-                           "It was laid this turn: it must stay a night first" if cell.laid >= s.turn else "No actions left")
+                           "Not in the turn it was laid" if cell.laid >= s.turn else "No actions left")
                     out.append(Action(f"nolock:{p}", f"Lock up {s.cards[cell.card].name} in {place_name(p)}", "lock", placement=f"lock/{p}",
                                       disabled_reason=why))
         else:
@@ -126,6 +166,22 @@ class Port:
                     why = s.run_refusal(p) or "No actions left"
                     out.append(Action(f"norun:{p}", f"Break into {place_name(p)}", "run", placement=f"cell/{p}",
                                       disabled_reason=why))
+        return out
+
+    @staticmethod
+    def _not_there(s: Site, side: int, have: set) -> list[Action]:
+        """Why a card of the hand that can be used does not go to one place or door, for whoever lets go of it there."""
+        out = []
+        for c in s.hand[side]:
+            card = s.cards[c]
+            if f"k{c}" not in have:
+                continue
+            for p in range(len(s.cells)):
+                if why := _refused_at(s, card, p):
+                    out.append(Action(f"no:{c}:at/{p}", card.name, "play", f"k{c}", placement=f"cell/{p}", disabled_reason=why))
+            if card.key == "fire":
+                out += [Action(f"no:{c}:on/{p}", card.name, "play", f"k{c}", (card_id(s, d, side),), disabled_reason="The Front Desk cannot be wrecked")
+                        for p, cell in enumerate(s.cells) for d in cell.doors if s.cards[d].key == "front"]
         return out
 
     # ---------------------------------------------------------------- a move in words and fields
@@ -176,19 +232,19 @@ class Port:
         t = m[2]
         if card.key == "rotation":
             return make(f"{name}: cells {t[0]} and {t[1]}", targets=tuple(card_id(s, s.cells[p].card, side) for p in t), **more)
-        if card.key == "sideways":
+        if card.key == "sideways":  # the door says which place it is
             doors = s.cells[t[0]].doors
             d = doors[len(doors) - 1 - t[1]]
             past = f"door {len(doors) - t[1]}" + ("" if s.hidden_from(side, d) else f", {s.cards[d].name}")  # 1 is met first
-            return make(f"{name}: into {place_name(t[0])}, past {past}", targets=(card_id(s, d, side),), placement=f"cell/{t[0]}", **more)
+            return make(f"{name}: into {place_name(t[0])}, past {past}", targets=(card_id(s, d, side),), **more)
         if card.key in ("injury", "briefcase"):
             does = "burn" if card.key == "injury" else "sell"
             return make(f"{name}: {does} {s.cards[t].name}", targets=(f"k{t}",), **more)
         if card.key == "fire":
-            doors = s.cells[t[0]].doors
-            what = f"door {doors.index(t[1]) + 1} before {place_name(t[0])}" + (
-                "" if s.hidden_from(side, t[1]) else f", {s.cards[t[1]].name}")
-            return make(f"{name}: {what}", targets=(card_id(s, t[1], side),), **more)
+            d = s.cells[t[0]].doors[t[1]]
+            more["chance"] = s.hidden_from(side, d)  # it lies there for all to read once it is wrecked
+            what = f"door {t[1] + 1} before {place_name(t[0])}" + ("" if s.hidden_from(side, d) else f", {s.cards[d].name}")
+            return make(f"{name}: {what}", targets=(card_id(s, d, side),), **more)
         if card.key == "rewrite":
             return make(f"{name}: {s.cards[t[0]].name} to {place_name(t[1])}", targets=(f"k{t[0]}",), placement=f"cell/{t[1]}", **more)
         if card.key == "archivist":
@@ -211,7 +267,7 @@ class Port:
         if kind == "press":
             whom = "them" if self.own else "you"  # the thieves hear it as done to them
             return (make(f"Pay {whom} 4 money") if x[0]
-                    else make(f"Show {whom} {place_name(x[1])}", placement=f"cell/{x[1]}"))
+                    else make(f"Show {whom} {place_name(x[1])}", placement=f"cell/{x[1]}", chance=True))  # seen is seen, and the director draws for a lie
         if kind == "heat":
             return make(f"{x[1]} heat on {place_name(x[0])}", placement=f"cell/{x[0]}")
         raise ValueError(kind)
@@ -260,6 +316,7 @@ class Port:
             plays[key] = plays.get(key, 0) + 1
         s.log = []
         s.do(move)
+        game.read = None
         return Result(True, events=tuple(e["what"] for e in s.log))
 
     def outcome(self, game: Game) -> Optional[Outcome]:
@@ -289,9 +346,10 @@ class Port:
                 "cells": [[c.card, c.heat, c.doors, c.laid, c.moved] for c in s.cells], "over": s.over, "asks": len(s.asks)}
 
 
-def redeal(s: Site, side: int, rng: random.Random) -> None:
+def redeal(s: Site, side: int, rng: random.Random, known: Optional[dict[int, float]] = None) -> None:
     """Deal everything ``side`` cannot see again, in place: the other side's hidden cards among the places they may lie,
-    and the order of both decks. A laid card is a monster as often as the thieves would think so, seeing what they see."""
+    and the order of both decks. A laid card is a monster as often as the thieves would think so, seeing what they see:
+    by ``known``, cell -> chance, where they have read it, else by the quick player's rule of thumb."""
     s.rng = rng.getrandbits(64)
     other = 1 - side
     s.deck[side].sort()
@@ -316,12 +374,14 @@ def redeal(s: Site, side: int, rng: random.Random) -> None:
                     + [s.hand[other][i] for i in hand] + s.deck[other])
     rng.shuffle(hidden)
     pooled = pool(s)
-    chances = [belief(s, p, THIEF, pooled) for p in laid]
+    chances = [known[p] if known is not None and p in known else belief(s, p, THIEF, pooled) for p in laid]
 
-    def take(want: Any) -> int:
-        for i, c in enumerate(hidden):
-            if want(cards[c]):
-                return hidden.pop(i)
+    def take(*wants: Any) -> int:
+        """A hidden card of the first sort of which there is one, else any."""
+        for want in wants:
+            for i, c in enumerate(hidden):
+                if want(cards[c]):
+                    return hidden.pop(i)
         return hidden.pop()
 
     was = {}
@@ -337,7 +397,8 @@ def redeal(s: Site, side: int, rng: random.Random) -> None:
             waited = cell.laid < s.turn - 1
             cell.card = take(lambda card: card.kind == MONSTER and (card.need > cell.heat or not waited))
         else:
-            cell.card = take(lambda card: card.kind == TRAP) if rng.random() < .4 else take(lambda card: card.kind != MONSTER)
+            wants = [lambda card: card.kind == TRAP, lambda card: card.kind != MONSTER]
+            cell.card = take(*wants[rng.random() >= .4:])
     for i in hand:
         s.hand[other][i] = hidden.pop()
     s.deck[other] = hidden

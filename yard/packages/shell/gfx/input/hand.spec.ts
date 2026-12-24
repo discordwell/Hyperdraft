@@ -8,9 +8,7 @@
 import { mkdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { covered } from "../../../../harness/checks/screen/covered.check.ts";
-import { fightWords } from "../../../../harness/checks/screen/words.ts";
-import { fightBudget } from "../../../../harness/checks/screen/screen.ts";
+import { covered, fightBudget, fightWords } from "../page-reads.ts";
 import type { FrameFacts } from "../facts.ts";
 import { collectFacts } from "../facts.ts";
 import { pageFrames } from "../frames.ts";
@@ -45,7 +43,7 @@ const handCards = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('[data-zone="hand"] [data-card-uid][data-card-zone="hand"]')]
       .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
-      .map((el) => ({ uid: Number(el.getAttribute("data-card-uid")), name: el.getAttribute("data-card") ?? "", spine: el.querySelector("[data-card-spine]") !== null })),
+      .map((el) => ({ uid: Number(el.getAttribute("data-card-uid")), name: el.getAttribute("data-card") ?? "", spine: el.matches("[data-card-spine]") || el.querySelector("[data-card-spine]") !== null })),
   );
 
 /** The card shown whole over the row now, by its name, or null. */

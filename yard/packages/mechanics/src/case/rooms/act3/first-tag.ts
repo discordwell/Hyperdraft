@@ -1,0 +1,25 @@
+// The Bailiff Calls (fights.md 59): he does not wait to be asked in. As your first turn ends the first tag goes on, and
+// nothing else; from the second his own move ties the next and hits for them all (core ops/tag.ts).
+
+import type { EncSim, EnemyId, RelicId, StepKey } from "@yard/core";
+import { nextToTag, progressSteps, relicDef, tieTag } from "@yard/core";
+import { roomOf } from "../rule.ts";
+import type { RoomRule } from "../rule.ts";
+
+/** Who has the tags, how many, and the step that takes them all off and leaves him none. */
+type Data = { readonly who: EnemyId; readonly of: number; readonly writ: StepKey };
+const dataOf = (es: EncSim): Data => roomOf(es).rule as unknown as Data;
+
+/** What the first one goes on, on your first turn with him there. */
+const first = (es: EncSim): RelicId | null => (es.enc.turn === 1 && es.enc.enemies.some((e) => e.enemy === dataOf(es).who) ? nextToTag(es) : null);
+
+export const firstTagRule: RoomRule = {
+  id: "first_tag",
+  hooks: { turnEnd: (es) => { if (first(es) !== null) tieTag(es, dataOf(es).of); } },
+  observe: (es) => {
+    const { of, writ } = dataOf(es);
+    if (progressSteps(es.enc.progress).some((x) => x.key === writ && x.filled)) return { short: "He has nothing in writing" };
+    const relic = first(es);
+    return { left: { n: of - (es.enc.tagged?.length ?? 0), of }, ...(relic === null ? {} : { short: `First tag: ${relicDef(es.game.content, relic).name}` }) };
+  },
+};

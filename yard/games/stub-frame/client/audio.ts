@@ -1,5 +1,5 @@
 // The frame fixture's sound (games/stub-frame; packages/shell/src/game.ts `GameAudio`): a few sounds drawn in code and
-// one drawn bed for each kind of place, enough for the heard check (harness/checks/audio/heard.check.ts) and the browser
+// one drawn bed for each kind of place, enough for the browser
 // spec (packages/shell/gfx/input/audio.spec.ts) to hear a hit by its event, a card by its beat, and a bed under each
 // page. Nothing here is a game's: a real game's audio stage writes its own sounds and beds.
 

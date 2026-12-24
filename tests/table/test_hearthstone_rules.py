@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -39,7 +40,9 @@ def test_the_hearth_as_the_wiki_tells_it():
     g.do(END), g.do(END)
     assert g.cost(me, s.hearth[0].card) == was - CARDS["old_river"].mellow and s.mana == FIRE + 2
     s.mana -= 1  # some of it is spent
+    ahead = g.mana_next(me)
     g.do(Move("take", old))
+    assert g.mana_next(me) == ahead - 1, "and 1 mana less from then on (`signsOf`)"
     assert s.mana == FIRE + 1, "nothing is lost of what the hearth still gives"
     assert g.cost(me, next(c for c in s.hand if c.id == old)) == was - CARDS["old_river"].mellow
     for _ in range(12):
@@ -272,6 +275,23 @@ def test_the_start_as_the_wiki_tells_it():
         mana.append(g.sides[g.active].mana)
         g.do(END)
     assert mana == [FIRE, FIRE + LATE_FIRE, FIRE, FIRE]
+
+
+def test_the_signs_as_the_wiki_tells_it():
+    """Every sign the table draws stands in the chapter, and nothing else (`signs.test.tsx` holds that `manual.tsx` has them all); and
+    the numbers of a sign are those of the rules."""
+    told = " ".join(next(s for s in wiki.build().manual if s.id == "signs").paragraphs)
+    drawn = re.findall(r"^  (\w+): (?:gem|on|takes|jewel|pane|stone|light)\(", client_source("games/hearthstone/manual.tsx"), re.M)
+    assert sorted(re.findall(r"\{(\w+)", told)) == sorted([*drawn, *["mana"] * 3, *["attack"] * 2])
+    assert not {name.capitalize() for name in drawn} & {g.term + end for g in wiki.build().glossary for end in ("", "s", "es")}, "it would be marked as a word"
+    # What a spell that counts comes to, and the number that is not the printed one.
+    game, me, foe = table("Warrior", "Hunter")
+    [wall] = hold(game, me, "iron_wall")
+    stand(game, foe, "trapper"), stand(game, foe, "trapper")
+    s = game.core.sides[me]
+    s.hand[0] = s.hand[0]._replace(less=1)
+    card = GAME.board(game, "p1")["cards"][str(wall)]
+    assert (card["now"], card["cost"], card["printed_cost"]) == (6, 1, 2)
 
 
 def test_the_wiki_shows_every_card_and_says_what_the_board_says():

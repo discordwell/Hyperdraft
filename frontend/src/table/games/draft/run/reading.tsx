@@ -1,0 +1,106 @@
+/** A card of the draft's own pages held up to be read: under the mouse, or by a finger, whose next tap on it does the usual thing. */
+import { useLayoutEffect, useMemo, useRef } from 'react';
+import { Strip } from '../../../kit/Inspect';
+import { amongOf, besideOf } from '../../../kit/read';
+import { termsIn } from '../../../kit/Words';
+import { MagicFace, TERMS, magic } from '../../../magic';
+import type { PackCard } from './api';
+import { useMeans } from './signs';
+
+/** What a press does with a card: one more to what is yours, or one fewer, as the lands of a deck have it. */
+export type Does = '+' | '−' | null;
+
+/** Wide enough that the words printed on it can be read. */
+export const READABLE = 200;
+/** So wide a finger holds it up, where there is room: as wide as it lies in a pack. */
+const PACKS = 280;
+const LEAST = 176;
+const TALL = 1.3934;
+const LOW = 500; // px: a window as low as that is a phone on its side
+
+export function Reading({ card, at, way, told: tells, does, onClose, onBeside, onPress }: {
+  card: PackCard;
+  at: HTMLElement;
+  way: 'rests' | 'pinned' | 'finger';
+  told?: boolean;
+  does: Does;
+  onClose: () => void;
+  onBeside: (e: PointerEvent) => void;
+  onPress: (e: PointerEvent, face: HTMLElement) => void;
+}) {
+  const words = useMemo(() => {
+    const about = magic.about!(card, card.name, null as never);
+    return [...new Set([...(about.terms ?? []), ...termsIn(about.text ?? '', TERMS)])];
+  }, [card]);
+  const means = useMeans(words, way !== 'rests'), told = useMemo(() => ({ means }), [means]);
+  if (way === 'finger') return <Raised card={card} at={at} told={tells && told.means.length ? told : null} does={does} onBeside={onBeside} onPress={onPress} />;
+  return <Beside card={card} at={at} told={told} pinned={way === 'pinned'} onClose={onClose} />;
+}
+type Told = Parameters<typeof Strip>[0]['told'];
+
+/**
+ * Under the mouse. One that can be read where it lies stays there and grows a little: only what its words mean is told, over it or
+ * under it, and nothing where they need no telling. A small one is shown once, large, with that at its foot.
+ */
+function Beside({ card, at, told, pinned, onClose }: { card: PackCard; at: HTMLElement; told: Told; pinned: boolean; onClose: () => void }) {
+  const own = useRef<HTMLDivElement>(null);
+  const up = pinned || at.clientWidth <= READABLE;
+  useLayoutEffect(() => {
+    const box = own.current, r = at.getBoundingClientRect(), top = up ? (document.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0) + 6 : 6;
+    if (!box) return;
+    const room = { left: 8, top, width: innerWidth - 16, height: innerHeight - top - 8 }, size = { width: box.offsetWidth, height: box.offsetHeight };
+    const inside = (left: number, y: number): { left: number; top: number; side?: string } => ({ left: Math.max(room.left, Math.min(room.left + room.width - size.width, left)), top: Math.max(room.top, Math.min(room.top + room.height - size.height, y)) });
+    const others = up ? [] : [...at.parentElement!.querySelectorAll('[data-card]')].filter((e) => e !== at).map((e) => e.getBoundingClientRect());
+    const to = !up ? amongOf(r, size, others, room) : at.clientWidth > READABLE ? inside(r.left + r.width / 2 - size.width / 2, r.top + r.height / 2 - size.height / 2)
+      : besideOf(r, size, [], room);
+    Object.assign(box.style, { left: `${to.left}px`, top: `${to.top}px` });
+    if (to.side) box.dataset.side = to.side;
+  }, [at, up, told]);
+  if (!up && !told.means.length) return null;
+  return (
+    <>
+      {pinned && <div className="t-shade" onPointerDown={(e) => { e.stopPropagation(); onClose(); }} />}
+      <div ref={own} className="t-read" data-way="row" data-up={up ? '' : undefined} data-pinned={pinned ? '' : undefined} role="tooltip" aria-label={card.name}>
+        {up && <div className="t-read-face"><MagicFace id={card.name} card={card} size="large" /></div>}
+        {told.means.length > 0 && <Strip told={told} draw={(text) => text} />}
+      </div>
+    </>
+  );
+}
+
+/**
+ * By a finger: the whole card, as large as in a pack and never beyond an edge. With `does` the next tap on it does that. Beside it
+ * the page can be pressed on: it goes, and the card pressed there comes.
+ */
+function Raised({ card, at, told, does, onBeside, onPress }: { card: PackCard; at: HTMLElement; told: Told | null; does: Does; onBeside: (e: PointerEvent) => void; onPress: (e: PointerEvent, face: HTMLElement) => void }) {
+  const own = useRef<HTMLDivElement>(null), face = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = own.current!, r = at.getBoundingClientRect(), low = innerHeight <= LOW, words = box.querySelector<HTMLElement>('.t-read-words');
+    const under = (sel: string) => document.querySelector(sel)?.getBoundingClientRect().bottom ?? 0;
+    const window = under('.dr-build .dr-window'); // the lands stay in sight: they are what the next tap changes
+    const lands = window > 0 && !low && !told && innerHeight - window > PACKS * TALL + 40;
+    (box.previousElementSibling as HTMLElement).style.setProperty('--clear', `${lands ? window : 0}px`);
+    const top = low ? 6 : 6 + (lands ? window : under('.t-strip')), high = innerHeight - top - (does ? 22 : 8);
+    box.dataset.low = low ? '' : 'no';
+    box.style.width = `${Math.min(PACKS, innerWidth - 24)}px`;
+    const wide = Math.max(LEAST, Math.min(PACKS, innerWidth - 24, (high - (low || !words ? 0 : words.offsetHeight)) / TALL));
+    face.current!.style.width = `${wide}px`;
+    box.style.width = low && words ? 'auto' : `${Math.max(wide, words ? Math.min(PACKS, innerWidth - 24) : 0)}px`;
+    box.style.maxHeight = `${high}px`;
+    const w = box.offsetWidth, h = box.offsetHeight, small = r.height < 150;
+    const y = !told || !small ? r.top + r.height / 2 - h / 2 : r.top + r.height / 2 > innerHeight / 2 ? r.top - 34 - h : r.bottom + 34; // held, it stands clear of the finger; for the next tap it lies under it
+    Object.assign(box.style, { left: `${low ? Math.max(8, Math.min(innerWidth - 8 - w, r.left + r.width / 2 - w / 2)) : (innerWidth - w) / 2}px`, top: `${Math.max(top, Math.min(top + high - h, y))}px` });
+  }, [at, told, does]);
+  return (
+    <>
+      <div className="t-shade dr-beside" data-from="" onPointerDown={(e) => onBeside(e.nativeEvent)} />
+      <div ref={own} className="t-read" data-way="row" data-up="" data-pinned="" data-does={does ? '' : undefined} role="tooltip" aria-label={card.name}>
+        <div ref={face} className="t-read-face" onPointerDown={(e) => onPress(e.nativeEvent, face.current!)}>
+          <MagicFace id={card.name} card={card} size="large" />
+          {does && <b className="dr-does" aria-hidden>{does}</b>}
+        </div>
+        {told && <Strip told={told} draw={(text) => text} />}
+      </div>
+    </>
+  );
+}

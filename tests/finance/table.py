@@ -59,7 +59,7 @@ def do(f: Floor, *move) -> None:
         made = (kind, rest[0].id if isinstance(rest[0], Piece) else at(f, rest[0], seat).id, rest[1])
     elif kind == "use":
         made = ("use", at(f, rest[0], seat).id, tuple(at(f, x, seat).id for x in rest[1:]))
-    elif kind in ("send", "back"):
+    elif kind in ("send", "back", "unblock"):
         made = (kind, at(f, rest[0], seat).id)
     elif kind == "block":
         made = ("block", at(f, rest[0], seat).id, at(f, rest[1], 1 - seat).id)

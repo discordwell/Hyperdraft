@@ -1,14 +1,14 @@
 {
- "commit": "f3b314b2e70071c113d7f032880de2ec5ce54d41",
+ "commit": "f5145cfe18b9fac88eed444a33fbc7431e3b2950",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-22T15:39:42Z",
+ "moved": "2026-12-24T03:01:33Z",
  "news": {
-  "said": "Go to your own wake in Act Three",
-  "at": "2026-12-22T15:39:42Z"
+  "said": "A won case closes on the table",
+  "at": "2026-12-24T03:01:33Z"
  }
 }

@@ -1,15 +1,19 @@
+import type { CardDef } from "../../../packages/core/src/index.ts";
 import { poses, sheet } from "./sprites.ts";
-import { Crossing } from "./crossing.tsx";
+import { Crossing } from "./sea.tsx";
 import type { ArtTable, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick, svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { DRAW } from "./skin.tsx";
+import { game } from "../content/index.ts";
+import { cardArt } from "./card-art/index.ts";
+import { coins, heart } from "./relic-art/found.ts";
+import { relicArt } from "./relic-art/index.ts";
 
 const { ink, ground, hero, enemy, paper, boss, light, wall, line } = DRAW;
 const svg = (box: string, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" preserveAspectRatio="xMidYMid slice">${body}</svg>`;
 const repeat = (count: number, draw: (index: number) => string) => Array.from({ length: count }, (_, index) => draw(index)).join("");
-const pip = sheet("hero", "idle");
 const frames = new Map<string, string>();
-function figure(key: string, pose: string) {
+export function figure(key: string, pose: string) {
   const id = key + ":" + pose;
   const cached = frames.get(id);
   if (cached) return cached;
@@ -20,36 +24,67 @@ function figure(key: string, pose: string) {
   return url;
 }
 
+/** Where the beacons of the acts behind stand, far off across the water. */
+const FAR = [[132, 372, 0.62], [472, 378, 0.42]] as const;
+const tower = (x: number, y: number, k: number, lit: boolean) => `<g transform="translate(${x} ${y}) scale(${k})"><path fill="${ink}" d="M-13 0L-9 -74H9L13 0Z M-14 -76H14L0 -92Z"/>
+  ${lit ? `<path fill="url(#beam)" d="M0 -82L620 -150V-16Z M0 -82L-620 -150V-16Z"/><circle cy="-82" r="60" fill="url(#lamp)"/><circle cy="-82" r="8" fill="${paper}"/>` : ""}</g>`;
+
+/**
+ * The sea where there is no 3D to draw it (night.ts is the one the game means): moonlit, its beacon dark, the beacons of
+ * the acts behind you alight far off, and the moon covered in Act 3.
+ */
 function coast(key: string) {
-  const seed = hashId(key);
-  const hue = key.includes("_3_") || key.endsWith("sound") ? boss : key.includes("_2_") || key.endsWith("choir") ? hero : light;
-  const stars = repeat(86, index => `<circle cx="${pick(seed, index, 0, 1200)}" cy="${pick(seed, index + 90, 0, 330)}" r="${1 + index % 3}"/>`);
+  const act = Number(/moth_(\d)_/.exec(key)?.[1] ?? 1), seed = hashId(key), unlit = key === "title";
+  const [deep, haze, sheen] = act === 3 ? [ink, boss, line] : act === 2 ? [ink, hero, line] : [ink, wall, paper];
+  const stars = repeat(86, index => `<circle cx="${pick(seed, index, 0, 1200)}" cy="${pick(seed, index + 90, 0, 330)}" r="${(1 + index % 3) / 1.6}"/>`);
   const waves = repeat(110, index => `<path d="M${pick(seed, index, 0, 1200)} ${pick(seed, index + 120, 400, 680)}h${8 + index % 62}"/>`);
-  return svg("0 0 1200 675", `<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="${ink}"/><stop offset="1" stop-color="${wall}"/></linearGradient></defs>
-    <path fill="url(#sky)" d="M0 0H1200V675H0Z"/><g fill="${paper}" opacity=".7">${stars}</g>
-    <circle cx="837" cy="235" r="185" fill="${hue}" opacity=".12"/><circle cx="837" cy="235" r="140" fill="${hue}"/>
-    <path fill="${wall}" d="M0 280L180 350L330 315L490 381L880 337L1090 254L1200 305V460H0Z"/>
-    <path fill="${ground}" d="M0 388H1200V675H0Z"/><g stroke="${line}" stroke-width="3" opacity=".36">${waves}</g>
-    <path fill="${ink}" d="M680 417L775 370L829 345L846 194H893L912 345L1010 380L1200 358V429Z M830 191H910L870 158Z"/>
-    <path fill="${paper}" d="M849 198H891V222H849Z M864 268H876V291H864Z"/><path fill="${paper}" opacity=".18" d="M869 210L0 79V330Z"/>
-    <path fill="${ink}" d="M0 540L142 500L220 522L326 515L410 543L590 529L790 554L990 516L1200 542V675H0Z"/>
-    ${key.startsWith("panel") ? `<g transform="translate(250 175) scale(1.6)">${pip}</g>` : ""}`);
+  const glints = repeat(46, index => { const y = 398 + index * 6, wide = 26 + index * 2.6; return `<path d="M${430 - wide / 2 + pick(seed, index + 300, -26, 26)} ${y}h${wide}"/>`; });
+  const eclipse = act === 3 ? `<circle cx="446" cy="176" r="86" fill="${ink}"/>` : "";
+  return svg("0 0 1200 675", `<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="${deep}"/><stop offset=".62" stop-color="${haze}" stop-opacity="${act === 1 ? 0.55 : 0.3}"/></linearGradient>
+      <radialGradient id="glow"><stop stop-color="${sheen}" stop-opacity=".5"/><stop offset="1" stop-color="${sheen}" stop-opacity="0"/></radialGradient>
+      <radialGradient id="lamp"><stop stop-color="${light}"/><stop offset="1" stop-color="${light}" stop-opacity="0"/></radialGradient>
+      <radialGradient id="beam" gradientUnits="userSpaceOnUse" cx="0" cy="-82" r="540"><stop stop-color="${light}" stop-opacity=".6"/><stop offset="1" stop-color="${light}" stop-opacity="0"/></radialGradient></defs>
+    <path fill="${ink}" d="M0 0H1200V675H0Z"/><path fill="url(#sky)" d="M0 0H1200V400H0Z"/><g fill="${paper}" opacity=".6">${stars}</g>
+    <circle cx="430" cy="190" r="230" fill="url(#glow)"/><circle cx="430" cy="190" r="84" fill="${paper}" opacity=".9"/>${eclipse}
+    <path fill="${ink}" opacity=".62" d="M0 330L180 350L330 335L490 366L880 352L1090 318L1200 335V460H0Z"/>
+    ${FAR.map(([x, y, k], index) => (unlit || index < act - 1 ? tower(x, y, k, !unlit) : "")).join("")}
+    <path fill="${ink}" d="M0 388H1200V675H0Z"/><path fill="${ground}" opacity=".6" d="M0 388H1200V675H0Z"/><g stroke="${line}" stroke-width="2" opacity=".28">${waves}</g>
+    <g stroke="${sheen}" stroke-width="3" stroke-linecap="round" opacity="${act === 3 ? 0.14 : 0.42}">${glints}</g>
+    <path fill="${ink}" d="M440 417L535 384L571 366L586 214H630L645 366L700 388L820 402L760 424Z M574 212H642L608 178Z"/>
+    <path fill="${wall}" d="M590 220H626V240H590Z" opacity=".5"/>
+    <path fill="${ink}" opacity=".8" d="M0 596L142 580L220 592L326 588L410 600L590 592L790 606L990 588L1200 598V675H0Z"/>`);
 }
 
-function badge(key: string) {
-  const seed = hashId(key);
-  const hue = [hero, light, boss, line][seed % 4];
-  const count = 5 + seed % 9;
-  const rays = repeat(count, index => `<path transform="rotate(${index * 360 / count} 100 65)" d="M96 41L100 8L105 41Z"/>`);
-  const mark = key.includes("fold") || key.includes("mist") || key.includes("coat") || key.includes("foam") ? "M77 49L100 41L123 49Q123 80 100 91Q77 80 77 49" : "M100 37Q144 89 100 89T100 37";
-  return svg("0 0 200 130", `<path fill="${ground}" d="M0 0H200V130H0Z"/><circle cx="100" cy="65" r="49" stroke="${wall}" fill="${ink}"/><g fill="${hue}">${rays}<path d="${mark}" stroke="${paper}" stroke-width="3"/></g><circle cx="100" cy="66" r="9" fill="${ink}"/>`);
+const cards: Readonly<Record<string, CardDef | undefined>> = game.content.cards;
+const names: Readonly<Record<string, { readonly name: string } | undefined>> = game.content.relics;
+
+/** A picture drawn from its key alone: a card (card-art/), a relic (relic-art/), what a fight pays, a place. */
+function drawing(key: string): string {
+  const [kind, id = ""] = key.split("/"), card = kind === "card" ? cards[id] : undefined;
+  if (card !== undefined) return cardArt(card);
+  if (kind === "relic") return relicArt(id, names[id]?.name);
+  if (key === "found/coins") return coins();
+  if (key === "found/heart") return heart();
+  return coast(key);
+}
+
+/** The pictures a run opens on, by name (skin/stills.ts draws them). */
+const STILLS = Object.fromEntries(Object.entries(import.meta.glob<string>("./pictures/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [`panel/${path.slice(path.lastIndexOf("/") + 1, -5)}`, url]));
+
+const drawnOnce = new Map<string, string>();
+function pictureOf(key: string): string {
+  const known = key === "title" ? titleSky : (STILLS[key] ?? drawnOnce.get(key));
+  if (known !== undefined) return known;
+  const url = svgUrl(drawing(key));
+  drawnOnce.set(key, url);
+  return url;
 }
 
 export const titleSky = svgUrl(coast("title"));
 export const art: ArtTable = {
-  picture: key => svgUrl(key.startsWith("panel/") ? coast(key) : badge(key)),
+  picture: pictureOf,
   figure,
-  standIn: key => () => badge(key),
+  standIn: key => () => drawing(key),
 };
 export const stage: StageTable = {
   renderer: Crossing,

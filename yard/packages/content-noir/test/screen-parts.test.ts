@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
 import { observe } from "@yard/core";
 import { noir } from "../src/index.ts";
-import { RAGMAN_WARNED } from "../src/flags.ts";
+import { RAGMAN_WARNED } from "../src/act1/flags.ts";
 import { start } from "./verify/helpers.ts";
 
 const screen = (s: GameState): EncounterView => {
@@ -39,9 +39,9 @@ describe("the rival's meter as data (core ask 1)", () => {
 
 describe("the optional step's reward as data (core ask 3)", () => {
   it("the glovebox pays 10 gold, the cufflink is a clue, the coffee heals 4", () => {
-    expect(at("a_truck_off_pier_nine_act1").optional!.rewardParts).toEqual([{ part: "reward", grant: { grant: "gold", amount: 10 } }]);
+    expect(at("a_truck_off_pier_nine_act1").optional!.rewardParts).toEqual([{ part: "reward", grant: { grant: "gold", amount: 10 }, says: "10 gold" }]);
     // 2026-12-06, BRIEF 5.14: every optional step pays something small beside its flag.
-    expect(at("ashworth_study").optional!.rewardParts).toEqual([{ part: "reward", grant: { grant: "gold", amount: 10 } }, { part: "flag", flag: "cufflink", meaning: "You took a cufflink off Mr. Ashworth's desk." }]);
+    expect(at("ashworth_study").optional!.rewardParts).toEqual([{ part: "reward", grant: { grant: "gold", amount: 10 }, says: "10 gold" }, { part: "flag", flag: "cufflink", meaning: "You took a cufflink off Mr. Ashworth's desk." }]);
     expect(at("coffee_in_the_jungle_act1").optional!.rewardParts).toEqual([{ part: "heal", amount: 4 }]);
   });
 });

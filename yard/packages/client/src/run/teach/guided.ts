@@ -51,30 +51,28 @@ export function guidedSession(game: Game, example: Example): Session {
 // printed the protocol's action name with card uids ("Next: play Jab #1 -> Sewer Rat 1"), beat 1 had no words, and
 // no check became a caption.
 
-/** The beat each of the wine cellar's ten actions belongs to; an end of turn that spends is two beats, staging then ending. */
-const BEAT_OF_ACTION: readonly (readonly number[])[] = [[2], [3], [4, 5], [6], [7], [8], [8], [8], [9], [10]];
-
 /**
- * SPEC §11.1's "The screen points at" column, cut to what a player cannot read off the screen (screen R4, 2026-12-05):
- * how to do a thing (drag, spend), and what a part means where its look does not say it (symbols fill the lit step,
- * the heart, Block, Paired). What happened (the energy left, who stands where) is on the screen, so the panel no longer
- * captions the example's checks. Instructions for the script, never strategy.
+ * What the panel says at each of the wine cellar's actions, in the script's order (SPEC §11.1's "The screen points at"
+ * column, cut to what a player cannot read off the screen: screen R4, 2026-12-05): how to do a thing, and what a part
+ * means where its look does not say it. Each stands at the move that shows it, `staged` once the cards of a scripted
+ * end of turn are in their slots. Instructions for the script, never strategy.
  */
-const BEAT_LOOK: Readonly<Record<number, string>> = {
-  1: "Fill the steps to close the case.",
-  2: "Drag the card onto the rat, or press the card and then the rat.",
-  3: "A card costs the energy shown in its corner.",
-  4: "Drag a card you won't play into a slot to spend it.",
-  5: "The heart shows the HP you'll lose if you end your turn now.",
-  6: "An empty draw pile is refilled from your discards. Cards side by side that share a symbol are Paired.",
-  7: "A Drink card gives you energy now and makes you more Drunk.",
-  8: "Block takes a hit before your HP does. Shaken makes an enemy's hits smaller.",
-  9: "Symbols one step can't take go on to the next step.",
-  10: "Filling the last step closes the case at once.",
-};
+const BEATS: readonly { readonly look: string; readonly staged?: string }[] = [
+  { look: "Fill the steps to close the case. Drag the card onto the rat, or press the card and then the rat." },
+  { look: "A card costs the energy shown in its corner." },
+  { look: "Drag a card you won't play into a slot to spend it.", staged: "Symbols one step can't take go on to the next step." },
+  { look: "The heart shows the HP you'll lose if you end your turn now." },
+  { look: "Block takes a hit before your HP does." },
+  { look: "Shaken makes an enemy's hits smaller." },
+  { look: "An empty draw pile is refilled from your discards." },
+  { look: "Cards side by side that share a symbol are Paired.", staged: "Filling the last step closes the case at once." },
+];
+
+/** How many beats the tutorial has, as its panel counts them: one for each action of the script. */
+export const GUIDE_BEATS = BEATS.length;
 
 export type GuideText = {
-  /** Which of the ten beats this is. */
+  /** Which of the `GUIDE_BEATS` beats this is. */
   readonly beat: number;
   /** What to do next, in plain words. */
   readonly next: string;
@@ -108,8 +106,7 @@ export function nextInWords(obs: Observation, a: Action, staged: readonly number
 
 /** The panel's words after `taken` of the script's actions: the beat, and what the screen cannot show of it. */
 export function guideText(taken: number, staged: boolean): Omit<GuideText, "next"> {
-  const beats = BEAT_OF_ACTION[taken] ?? [10];
-  const beat = taken === 0 && !staged ? 1 : staged ? beats[beats.length - 1]! : beats[0]!;
-  const look = beat === 1 ? `${BEAT_LOOK[1]} ${BEAT_LOOK[2]}` : (BEAT_LOOK[beat] ?? "");
-  return { beat, look };
+  const beat = Math.min(taken, GUIDE_BEATS - 1);
+  const { look, staged: then } = BEATS[beat]!;
+  return { beat: beat + 1, look: staged ? (then ?? look) : look };
 }

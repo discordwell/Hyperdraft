@@ -17,7 +17,7 @@ const FS = (taps) => `#version 300 es
 precision highp float; precision highp sampler3D; precision highp sampler2DShadow;
 in vec3 P; in vec3 N; in vec3 L; in vec3 C; in float A; in vec4 S; flat in int K;
 uniform sampler2DShadow shadow; uniform sampler3D vol, volNew; uniform float volMix; uniform vec3 volMin, volSize;
-uniform vec3 sunDir, sunCol, skyUp, skySide, ground, haze, eye, tint; uniform float hazeAmt, time, dark, studio, gain, flash, fade, wet;
+uniform vec3 sunDir, sunCol, skyUp, skySide, ground, haze, eye, tint; uniform vec4 flash; uniform float hazeAmt, time, dark, studio, gain, fade, wet;
 uniform vec4 torch[14]; uniform int torches, dyn; uniform vec4 caveBox, hz; uniform float caveTop, cave;
 out vec4 o;
 float h3(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719)))*43758.5453); }
@@ -68,7 +68,7 @@ void main(){
   float edge = max(max((1. - ln.x) * smoothstep(.40, .5, tan3.x), (1. - ln.y) * smoothstep(.40, .5, tan3.y)), (1. - ln.z) * smoothstep(.40, .5, tan3.z));
   col *= 1. - .10 * edge;
   col = mix(col, haze, hazeAmt * clamp(dot(P, hz.xyz) + hz.w, 0., .92) * (1. - studio));
-  col = mix(col * tint, vec3(1.6), flash);
+  col = mix(col * tint, flash.rgb, flash.a);
   col *= gain;
   vec3 x = 1. - exp(-col);                       // a soft shoulder, like paint
   float lum = dot(x, vec3(.3, .59, .11)); x = max(vec3(0.), mix(vec3(lum), x, 1.06));
@@ -79,6 +79,14 @@ const DVS = `#version 300 es
 layout(location=0) in vec4 a; uniform mat4 VP, M; void main(){ gl_Position = VP * M * vec4(a.xyz / 16., 1.); }`;
 const DFS = `#version 300 es
 precision mediump float; void main(){}`;
+// The rim of moonlight on who stands in the dark: the same figure once more in one colour, a little behind itself and
+// a pixel or two towards the light, so that only its edge on that side looks out.
+const RVS = `#version 300 es
+precision highp float; layout(location=0) in vec4 a; uniform mat4 VP, M; uniform vec3 eye; uniform vec2 off;
+void main(){ vec4 w = M * vec4(a.xyz / 16., 1.); w.xyz += normalize(w.xyz - eye) * .16; gl_Position = VP * w; gl_Position.xy += off * gl_Position.w; }`;
+const RFS = `#version 300 es
+precision mediump float; uniform vec3 col; uniform float fade; out vec4 o;
+void main(){ if (fade < 1. && fract(dot(floor(gl_FragCoord.xy / 2.), vec2(.5, .25))) >= fade) discard; o = vec4(col, 1.); }`;
 // soft things that lie in the world: glows (added) and contact shadows (multiplied)
 const QVS = `#version 300 es
 precision highp float; layout(location=0) in vec2 q; uniform mat4 VP; uniform vec3 at, ux, uy; out vec2 T;
@@ -136,7 +144,7 @@ export function makePainter(canvas) {
     const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name); }
     return { p, u };
   };
-  const progW = compile(VS, FS(soft ? 4 : 8)), progD = compile(DVS, DFS), progQ = compile(QVS, QFS);
+  const progW = compile(VS, FS(soft ? 4 : 8)), progD = compile(DVS, DFS), progQ = compile(QVS, QFS), progR = compile(RVS, RFS);
 
   // one list of corners for all quads
   const quadIndex = gl.createBuffer(); let quadMax = 0;
@@ -244,11 +252,11 @@ export function makePainter(canvas) {
   function shade(groups, o) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo); gl.viewport(0, 0, SHADOW, SHADOW); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(progD.p); gl.uniformMatrix4fv(progD.u.VP, false, boxOf(o)); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); gl.disable(gl.CULL_FACE);
-    for (const g of groups) for (const it of g.items) { gl.uniformMatrix4fv(progD.u.M, false, it.M); gl.bindVertexArray(meshFor(it).vao); gl.drawElements(gl.TRIANGLES, meshFor(it).n, gl.UNSIGNED_INT, 0); }
+    for (const g of groups) for (const it of g.items) if (!it.lifted) { gl.uniformMatrix4fv(progD.u.M, false, it.M); gl.bindVertexArray(meshFor(it).vao); gl.drawElements(gl.TRIANGLES, meshFor(it).n, gl.UNSIGNED_INT, 0); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
   }
 
-  /** Draw groups of things, each lit in its own way: {items:[{mesh, M, tint, flash}], torches, sky, studio, dyn, blobs, glows, marks}. */
+  /** Draw groups of things, each lit in its own way: {items:[{mesh, M, tint, flash, rim}], torches, sky, studio, dyn, blobs, glows, marks, rim}. */
   function paint(groups, cam, o) {
     if (o.keep) return paintKept(groups, cam, o);
     if (!o.shaded) shade(groups, o);
@@ -270,8 +278,12 @@ export function makePainter(canvas) {
       gl.uniform1f(u.time, o.time || 0); gl.uniform1f(u.studio, g.studio ? 1 : 0); gl.uniform1i(u.dyn, g.dyn || 0); gl.uniform4fv(u.caveBox, o.caveBox || [0, 0, 0, 0]); gl.uniform1f(u.caveTop, o.caveTop || 0); gl.uniform4fv(u.hz, o.hz || [0, 0, 0, 0]); gl.uniform1f(u.cave, g.cave ?? 1);
       const T = g.torches || []; gl.uniform1i(u.torches, Math.min(14, T.length)); if (T.length) gl.uniform4fv(u.torch, T.slice(0, 14).flat());
       for (const it of g.items) {
-        gl.uniformMatrix4fv(u.M, false, it.M); gl.uniform3fv(u.tint, it.tint || [1, 1, 1]); gl.uniform1f(u.flash, it.flash || 0); gl.uniform1f(u.fade, it.fade ?? 1);
+        gl.uniformMatrix4fv(u.M, false, it.M); gl.uniform3fv(u.tint, it.tint || [1, 1, 1]); gl.uniform4fv(u.flash, it.flash || [0, 0, 0, 0]); gl.uniform1f(u.fade, it.fade ?? 1);
         const m = meshFor(it); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, it.n ?? m.n, gl.UNSIGNED_INT, (it.from ?? 0) * 4);
+      }
+      if (g.rim) {
+        const { p, u } = progR, { px, col } = g.rim; gl.useProgram(p); gl.uniformMatrix4fv(u.VP, false, cam.VP); gl.uniform3fv(u.eye, eye); gl.uniform3fv(u.col, col); gl.uniform2f(u.off, 2 * px[0] / cam.w, 2 * px[1] / cam.h);
+        for (const it of g.items) if (it.rim) { gl.uniformMatrix4fv(u.M, false, it.M); gl.uniform1f(u.fade, it.fade ?? 1); const m = meshFor(it); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); }
       }
       gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.enable(gl.BLEND);
       const q = progQ; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.VP, false, cam.VP); gl.bindVertexArray(unit);

@@ -14,9 +14,12 @@ import { introScreens } from "../../../packages/shell/src/game.ts";
 import { INTRO } from "./intro.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
-import type { Shape } from "./engine.tsx";
+import type { Shape, Tried } from "./engine.tsx";
+import { engine } from "./engine.tsx";
 import { behindCount } from "./behind.ts";
-import { HERO, enemyId } from "./table.tsx";
+import { wordGlyph } from "./glyphs.tsx";
+import { eventOf } from "./event.tsx";
+import { HERO, countChips, countField, enemyId } from "./table.tsx";
 
 /** `scene:<n>`: a frame of a scene the run plays, with n of its pictures gone on from (views.tsx `SceneOver`). */
 const SCENE_TAG = "scene";
@@ -39,13 +42,17 @@ function heldChip(p: PartView): { readonly glyph: string; readonly n: number | n
       return { glyph: "act", n: p.amount, times: 1 };
     case "mend":
       return { glyph: "health", n: p.amount, times: 1 };
+    case "junk":
+      return { glyph: "junk", n: null, times: 1 };
+    case "mech":
+      return { glyph: wordGlyph(p.ev, p.by), n: p.n === 0 ? null : p.n, times: 1 };
     default:
       return { glyph: "act", n: null, times: 1 };
   }
 }
 
 export const facts: FactsTable<Shape> = {
-  budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 12 },
+  budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 30 },
   truth: (o) => {
     const t: Record<string, number> = { [valueField.hp(HERO)]: o.run.hp, [valueField.maxHp(HERO)]: o.run.maxHp, gold: o.run.gold, deck: o.run.deck.length };
     const behind = behindCount(game, o);
@@ -53,8 +60,9 @@ export const facts: FactsTable<Shape> = {
     if (o.screen.view === "board") t["rest-heal"] = o.screen.restHeals;
     if (o.screen.view === "encounter") {
       const e = o.screen;
-      Object.assign(t, { [valueField.block(HERO)]: e.block, energy: e.energy, draw: e.unseenCount, discard: e.discard.length });
+      Object.assign(t, { [valueField.block(HERO)]: e.block, energy: e.energy, draw: e.window.length + e.unseenCount, discard: e.discard.length });
       if (e.pending !== null && e.pending.choice !== "scryPlace") t["choice-left"] = e.pending.remaining;
+      for (const c of (o as Tried).counts ?? []) if (typeof c.n === "number") t[countField(c.id)] = c.n;
       for (const x of e.enemies) Object.assign(t, { [valueField.hp(enemyId(x.uid))]: x.hp, [valueField.maxHp(enemyId(x.uid))]: x.maxHp, [valueField.block(enemyId(x.uid))]: x.block });
     }
     return t;
@@ -82,7 +90,7 @@ export const facts: FactsTable<Shape> = {
       { figure: HERO, statuses: held(e.statuses), intent: null },
       ...e.enemies.map((x) => ({
         figure: enemyId(x.uid),
-        statuses: held(x.statuses),
+        statuses: { ...held(x.statuses), ...Object.fromEntries(countChips((o as Tried).counts ?? [], x.uid).map((c) => [c.glyph, c.n])) },
         intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: x.intent.parts.map(heldChip) },
       })),
     ];
@@ -165,6 +173,12 @@ const kindTag = (o: Observation): string => (o.screen.view === "encounter" ? "pa
 const caseTags = (s: GameState): readonly string[] => (s.screen.screen === "encounter" ? [encounterTag(s.screen.enc.caseId), `act:${s.run.act}`] : []);
 
 /** The first turn of an encounter, entered from a new run's first day as the run layer enters it; null when it ends as it starts. */
+/** Whether a play takes health off a foe: a card with a target may only mark it. */
+function hurts(at: GameState, key: string): boolean {
+  const o = engine.observe(at) as Tried;
+  return o.screen.view === "encounter" && o.screen.enemies.some((e) => (o.tries?.[key]?.[e.uid] ?? e.hp) < e.hp);
+}
+
 function atEncounter(variant: string | null, c: CaseDef): GameState | null {
   const state = structuredClone(pastScenes(firstState(variant)));
   startEncounter({ game: under(variant), state, log: createLog(false) }, { caseId: c.id, soured: false, street: c.street ? { act: state.run.act, day: 2 } : null });
@@ -244,13 +258,22 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         push("fight-played", s);
       }
     } else if (v === "board" && o.run.map !== undefined) {
-      // A run on a map (core run/map.ts): the act's map from every stop the run stands on, the whole act travelled.
-      push(`run-map-${o.run.act}-${o.run.day}`, s);
+      // A run on a map (core run/map.ts): the act's map from every stop the run stands on, the whole act travelled. At an
+      // event the board is the event's page, on the day of the map before it, and has its own frame (below).
+      if (eventOf({ obs: o as Tried, shown: null }) === null) push(`run-map-${o.run.act}-${o.run.day}`, s);
       // A prize stop on the way, taken aside once: its relic offered, and the run bar once it is taken.
       const kinds = game.content.map?.kinds ?? {};
       const prize = o.legal.find((l) => l.action.t === "travel" && kinds[o.run.map!.stops.find((x) => x.id === (l.action as { stop: string }).stop)?.kind ?? ""]?.does.does === "prize");
       const at = prize === undefined || seen.has("reward-relic") ? null : after(g, s, prize.action);
       if (at !== null) relicFrames(pastScenes(at));
+      // Each event a stop on the way holds, once.
+      for (const l of o.legal) {
+        const there = l.action.t === "travel" ? after(g, s, l.action) : null;
+        const id = there === null ? null : (eventOf({ obs: observe(g, pastScenes(there)) as Tried, shown: null })?.def.id ?? null);
+        if (id === null || seen.has(`event-${id}`)) continue;
+        seen.add(`event-${id}`);
+        push(`event-${id}`, pastScenes(there!));
+      }
     } else if (v === "board") {
       // Each row of the run layer by what its cells hold; from the row of days off, each cell taken.
       const kinds = [...new Set(o.legal.map((l) => l.action.t))].sort().join("+");
@@ -290,7 +313,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     const at = atEncounter(variant, c);
     if (at === null) continue;
     push(`encounter-${c.id}`, at);
-    const blow = observe(g, at).legal.find((l) => l.action.t === "play" && l.action.target !== null);
+    const blow = observe(g, at).legal.find((l) => l.action.t === "play" && l.action.target !== null && hurts(at, l.key as string));
     if (blow !== undefined) for (const level of ["light", "off", "lively"]) push(`encounter-${c.id}-blow-${level}`, at, [STAGING_TAG, `${MOMENT_TAG}:${blow.key}`, `${MOTION_TAG}:${level}`]);
   }
   return out;

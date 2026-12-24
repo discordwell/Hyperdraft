@@ -13,6 +13,80 @@
   "spritePxPerUnit": 1882
  },
  "characters": {
+  "agnes_bloor": {
+   "height": 0.3484,
+   "canvas": [
+    689,
+    725
+   ],
+   "baseline": 721,
+   "anchor": 361,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.572,
+    0.1983,
+    0.0815
+   ]
+  },
+  "alderman_fitch": {
+   "height": 0.4537,
+   "canvas": [
+    897,
+    943
+   ],
+   "baseline": 939,
+   "anchor": 470,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5039,
+    0.222,
+    0.105
+   ]
+  },
+  "amos_crale": {
+   "height": 0.5211,
+   "canvas": [
+    1029,
+    1083
+   ],
+   "baseline": 1079,
+   "anchor": 539,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.5024,
+    0.1875,
+    0.0921
+   ]
+  },
+  "arne_skog": {
+   "height": 0.4705,
+   "canvas": [
+    930,
+    978
+   ],
+   "baseline": 974,
+   "anchor": 487,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4858,
+    0.1853,
+    0.0747
+   ]
+  },
   "ashworth": {
    "height": 0.4326,
    "canvas": [
@@ -78,6 +152,25 @@
     "recover"
    ]
   },
+  "bandsman": {
+   "height": 0.3989,
+   "canvas": [
+    788,
+    830
+   ],
+   "baseline": 826,
+   "anchor": 413,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "idle"
+   ],
+   "head": [
+    0.57,
+    0.3343,
+    0.088
+   ]
+  },
   "benny": {
    "height": 0.42,
    "canvas": [
@@ -110,6 +203,26 @@
     "contact"
    ]
   },
+  "big_pat": {
+   "height": 0.5211,
+   "canvas": [
+    1029,
+    1083
+   ],
+   "baseline": 1079,
+   "anchor": 539,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.3511,
+    0.2263,
+    0.0954
+   ]
+  },
   "big_sal": {
    "height": 0.504,
    "canvas": [
@@ -124,6 +237,25 @@
     "attack",
     "hit",
     "defeat"
+   ]
+  },
+  "bishop_carrow": {
+   "height": 0.42,
+   "canvas": [
+    830,
+    873
+   ],
+   "baseline": 869,
+   "anchor": 435,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "towel"
+   ],
+   "head": [
+    0.5185,
+    0.1751,
+    0.0918
    ]
   },
   "bookkeeper": {
@@ -189,6 +321,103 @@
     "hit"
    ]
   },
+  "cap": {
+   "height": 0.3526,
+   "canvas": [
+    937,
+    734
+   ],
+   "baseline": 730,
+   "anchor": 433,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "idle"
+   ],
+   "head": [
+    0.44,
+    0.2332,
+    0.1569
+   ]
+  },
+  "captain_nye": {
+   "height": 0.4453,
+   "canvas": [
+    880,
+    926
+   ],
+   "baseline": 922,
+   "anchor": 461,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.521,
+    0.1782,
+    0.0737
+   ]
+  },
+  "captain_royce": {
+   "height": 0.4411,
+   "canvas": [
+    872,
+    917
+   ],
+   "baseline": 913,
+   "anchor": 457,
+   "facing": "left",
+   "poses": [
+    "attack1",
+    "attack2",
+    "contact",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.5115,
+    0.1769,
+    0.0709
+   ]
+  },
+  "captain_strake": {
+   "height": 0.7347,
+   "canvas": [
+    1477,
+    1525
+   ],
+   "baseline": 1521,
+   "anchor": 786,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.587,
+    0.2129,
+    0.0626
+   ]
+  },
+  "caspar_lund": {
+   "height": 0.4453,
+   "canvas": [
+    880,
+    926
+   ],
+   "baseline": 922,
+   "anchor": 461,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5734,
+    0.167,
+    0.0719
+   ]
+  },
   "chorister": {
    "height": 0.42,
    "canvas": [
@@ -205,6 +434,100 @@
     "contact"
    ]
   },
+  "clinic_orderly": {
+   "height": 0.4789,
+   "canvas": [
+    947,
+    996
+   ],
+   "baseline": 992,
+   "anchor": 496,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5223,
+    0.1847,
+    0.069
+   ]
+  },
+  "commissioner_haig": {
+   "height": 0.4368,
+   "canvas": [
+    863,
+    908
+   ],
+   "baseline": 904,
+   "anchor": 452,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "towel"
+   ],
+   "head": [
+    0.4807,
+    0.1756,
+    0.0805
+   ]
+  },
+  "committee_lady": {
+   "height": 0.3947,
+   "canvas": [
+    780,
+    821
+   ],
+   "baseline": 817,
+   "anchor": 409,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "idle"
+   ],
+   "head": [
+    0.5808,
+    0.2331,
+    0.0887
+   ]
+  },
+  "counselor_rooke": {
+   "height": 0.4705,
+   "canvas": [
+    930,
+    1012
+   ],
+   "baseline": 974,
+   "anchor": 487,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.5081,
+    0.2058,
+    0.0727
+   ]
+  },
+  "cousin_otto": {
+   "height": 0.4705,
+   "canvas": [
+    930,
+    978
+   ],
+   "baseline": 974,
+   "anchor": 487,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.506,
+    0.1864,
+    0.108
+   ]
+  },
   "coyle": {
    "height": 0.4536,
    "canvas": [
@@ -218,6 +541,44 @@
     "idle",
     "attack",
     "hit"
+   ]
+  },
+  "cyril_voss": {
+   "height": 0.4116,
+   "canvas": [
+    813,
+    856
+   ],
+   "baseline": 852,
+   "anchor": 426,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.5232,
+    0.195,
+    0.0903
+   ]
+  },
+  "deaf_lou": {
+   "height": 0.3189,
+   "canvas": [
+    630,
+    664
+   ],
+   "baseline": 660,
+   "anchor": 330,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4183,
+    0.2441,
+    0.1397
    ]
   },
   "debtor": {
@@ -340,6 +701,24 @@
     "hit"
    ]
   },
+  "dedrick_loom": {
+   "height": 0.4874,
+   "canvas": [
+    963,
+    1013
+   ],
+   "baseline": 1009,
+   "anchor": 504,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5347,
+    0.177,
+    0.08
+   ]
+  },
   "deep_shift": {
    "height": 0.42,
    "canvas": [
@@ -356,6 +735,25 @@
     "contact"
    ]
   },
+  "deputy": {
+   "height": 0.4368,
+   "canvas": [
+    863,
+    908
+   ],
+   "baseline": 904,
+   "anchor": 452,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "idle"
+   ],
+   "head": [
+    0.5206,
+    0.2009,
+    0.0723
+   ]
+  },
   "diver": {
    "height": 0.462,
    "canvas": [
@@ -369,6 +767,56 @@
     "idle",
     "attack",
     "hit"
+   ]
+  },
+  "dominic": {
+   "height": 0.4789,
+   "canvas": [
+    947,
+    996
+   ],
+   "baseline": 992,
+   "anchor": 496,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "idle"
+   ],
+   "head": [
+    0.4635,
+    0.1842,
+    0.0802
+   ]
+  },
+  "drowned_miner": {
+   "height": 0.4284,
+   "canvas": [
+    846,
+    891
+   ],
+   "baseline": 887,
+   "anchor": 443,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4773,
+    0.1858,
+    0.0718
+   ]
+  },
+  "duchess": {
+   "height": 0.21,
+   "canvas": [
+    525,
+    439
+   ],
+   "baseline": 435,
+   "anchor": 217,
+   "facing": "left",
+   "poses": [
+    "idle"
    ]
   },
   "dunne": {
@@ -389,6 +837,65 @@
     "contact"
    ]
   },
+  "ezra_lott": {
+   "height": 0.3863,
+   "canvas": [
+    764,
+    804
+   ],
+   "baseline": 800,
+   "anchor": 400,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.5093,
+    0.2337,
+    0.0791
+   ]
+  },
+  "family_doctor": {
+   "height": 0.42,
+   "canvas": [
+    830,
+    873
+   ],
+   "baseline": 869,
+   "anchor": 435,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "seated"
+   ],
+   "head": [
+    0.4721,
+    0.2102,
+    0.0887
+   ]
+  },
+  "fingers_farrow": {
+   "height": 0.4368,
+   "canvas": [
+    941,
+    969
+   ],
+   "baseline": 904,
+   "anchor": 452,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.4945,
+    0.1594,
+    0.0719
+   ]
+  },
   "flatfoot": {
    "height": 0.42,
    "canvas": [
@@ -403,6 +910,43 @@
     "attack",
     "hit",
     "contact"
+   ]
+  },
+  "francis": {
+   "height": 0.3442,
+   "canvas": [
+    680,
+    717
+   ],
+   "baseline": 713,
+   "anchor": 356,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "idle"
+   ],
+   "head": [
+    0.3914,
+    0.2384,
+    0.0931
+   ]
+  },
+  "gil_haskett": {
+   "height": 0.4116,
+   "canvas": [
+    813,
+    856
+   ],
+   "baseline": 852,
+   "anchor": 426,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4493,
+    0.2185,
+    0.1003
    ]
   },
   "goon": {
@@ -436,6 +980,73 @@
     "hit"
    ]
   },
+  "gray_glove_1": {
+   "height": 0.5542,
+   "canvas": [
+    1096,
+    1151
+   ],
+   "baseline": 1147,
+   "anchor": 574,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4921,
+    0.1763,
+    0.0738
+   ]
+  },
+  "gray_glove_2": {
+   "height": 0.5374,
+   "canvas": [
+    1062,
+    1116
+   ],
+   "baseline": 1112,
+   "anchor": 556,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5252,
+    0.1647,
+    0.0751
+   ]
+  },
+  "gray_spats": {
+   "height": 0.4537,
+   "canvas": [
+    643,
+    531
+   ],
+   "baseline": 527,
+   "anchor": 307,
+   "facing": "left",
+   "poses": [
+    "towel"
+   ]
+  },
+  "great_magnus": {
+   "height": 0.5458,
+   "canvas": [
+    1079,
+    1134
+   ],
+   "baseline": 1130,
+   "anchor": 565,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4287,
+    0.1521,
+    0.0751
+   ]
+  },
   "guest_from_below": {
    "height": 0.4536,
    "canvas": [
@@ -467,6 +1078,24 @@
     "defeat"
    ]
   },
+  "guy_merrill": {
+   "height": 0.4284,
+   "canvas": [
+    846,
+    891
+   ],
+   "baseline": 887,
+   "anchor": 443,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4888,
+    0.1687,
+    0.0791
+   ]
+  },
   "hale": {
    "height": 0.42,
    "canvas": [
@@ -483,6 +1112,48 @@
     "hit",
     "defeat",
     "contact"
+   ]
+  },
+  "hale_1889": {
+   "height": 0.4537,
+   "canvas": [
+    897,
+    943
+   ],
+   "baseline": 939,
+   "anchor": 470,
+   "facing": "left",
+   "poses": [
+    "attack1",
+    "attack2",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.4167,
+    0.1777,
+    0.0741
+   ]
+  },
+  "hale_1909": {
+   "height": 0.4687,
+   "canvas": [
+    897,
+    944
+   ],
+   "baseline": 939,
+   "anchor": 470,
+   "facing": "left",
+   "poses": [
+    "attack1",
+    "attack2",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.5102,
+    0.1456,
+    0.0724
    ]
   },
   "hales_shadow": {
@@ -502,19 +1173,225 @@
     "defeat"
    ]
   },
-  "hollow_man": {
+  "halfhand_rusk": {
+   "height": 0.4284,
+   "canvas": [
+    846,
+    891
+   ],
+   "baseline": 887,
+   "anchor": 443,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4868,
+    0.198,
+    0.0892
+   ]
+  },
+  "hired_mourner_1": {
    "height": 0.42,
    "canvas": [
-    527,
-    798
+    830,
+    873
    ],
-   "baseline": 794,
-   "anchor": 281,
+   "baseline": 869,
+   "anchor": 435,
    "facing": "left",
    "poses": [
     "idle",
+    "seated"
+   ],
+   "head": [
+    0.4977,
+    0.2524,
+    0.0768
+   ]
+  },
+  "hired_mourner_2": {
+   "height": 0.4368,
+   "canvas": [
+    863,
+    908
+   ],
+   "baseline": 904,
+   "anchor": 452,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "seated"
+   ],
+   "head": [
+    0.3485,
+    0.2076,
+    0.0831
+   ]
+  },
+  "hollow_man": {
+   "height": 0.4633,
+   "canvas": [
+    863,
+    908
+   ],
+   "baseline": 904,
+   "anchor": 452,
+   "facing": "left",
+   "poses": [
     "attack",
-    "hit"
+    "idle"
+   ],
+   "head": [
+    0.4879,
+    0.1264,
+    0.0621
+   ]
+  },
+  "honest_abe_zucker": {
+   "height": 0.3947,
+   "canvas": [
+    780,
+    821
+   ],
+   "baseline": 817,
+   "anchor": 409,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5696,
+    0.235,
+    0.1102
+   ]
+  },
+  "janos_sabo": {
+   "height": 0.4032,
+   "canvas": [
+    796,
+    839
+   ],
+   "baseline": 835,
+   "anchor": 417,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4692,
+    0.1857,
+    0.0937
+   ]
+  },
+  "jimmy_zelenko": {
+   "height": 0.3189,
+   "canvas": [
+    630,
+    664
+   ],
+   "baseline": 660,
+   "anchor": 330,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4127,
+    0.246,
+    0.0912
+   ]
+  },
+  "judge_amory": {
+   "height": 0.4537,
+   "canvas": [
+    906,
+    943
+   ],
+   "baseline": 939,
+   "anchor": 470,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "towel"
+   ],
+   "head": [
+    0.4512,
+    0.1996,
+    0.1004
+   ]
+  },
+  "judge_birdsall": {
+   "height": 0.4411,
+   "canvas": [
+    872,
+    917
+   ],
+   "baseline": 913,
+   "anchor": 457,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4826,
+    0.1856,
+    0.0889
+   ]
+  },
+  "judges_nephew_1": {
+   "height": 0.4537,
+   "canvas": [
+    897,
+    943
+   ],
+   "baseline": 939,
+   "anchor": 470,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5456,
+    0.2151,
+    0.0746
+   ]
+  },
+  "judges_nephew_2": {
+   "height": 0.3779,
+   "canvas": [
+    747,
+    786
+   ],
+   "baseline": 782,
+   "anchor": 391,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5218,
+    0.2042,
+    0.0843
+   ]
+  },
+  "julian_voorhees": {
+   "height": 0.4411,
+   "canvas": [
+    872,
+    917
+   ],
+   "baseline": 913,
+   "anchor": 457,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "seated"
+   ],
+   "head": [
+    0.4915,
+    0.1681,
+    0.0723
    ]
   },
   "jungle_buzzard": {
@@ -532,6 +1409,24 @@
     "hit"
    ]
   },
+  "kid_donnelly": {
+   "height": 0.42,
+   "canvas": [
+    830,
+    873
+   ],
+   "baseline": 869,
+   "anchor": 435,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4767,
+    0.1609,
+    0.0677
+   ]
+  },
   "lamplighter": {
    "height": 0.462,
    "canvas": [
@@ -545,6 +1440,102 @@
     "idle",
     "attack",
     "hit"
+   ]
+  },
+  "lester": {
+   "height": 0.3274,
+   "canvas": [
+    701,
+    682
+   ],
+   "baseline": 678,
+   "anchor": 339,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.7115,
+    0.2143,
+    0.0949
+   ]
+  },
+  "little_pat": {
+   "height": 0.3989,
+   "canvas": [
+    788,
+    830
+   ],
+   "baseline": 826,
+   "anchor": 413,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "idle"
+   ],
+   "head": [
+    0.3584,
+    0.2224,
+    0.088
+   ]
+  },
+  "lonnie_pike": {
+   "height": 0.4284,
+   "canvas": [
+    846,
+    1108
+   ],
+   "baseline": 1104,
+   "anchor": 443,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "attack2",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.5136,
+    0.3807,
+    0.0684
+   ]
+  },
+  "lt_strand": {
+   "height": 0.4326,
+   "canvas": [
+    855,
+    900
+   ],
+   "baseline": 896,
+   "anchor": 448,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5162,
+    0.1889,
+    0.0697
+   ]
+  },
+  "ma_mulcahy": {
+   "height": 0.3189,
+   "canvas": [
+    630,
+    664
+   ],
+   "baseline": 660,
+   "anchor": 330,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.4979,
+    0.1849,
+    0.0747
    ]
   },
   "mack": {
@@ -562,6 +1553,115 @@
     "hit"
    ]
   },
+  "mail_sorter": {
+   "height": 0.3863,
+   "canvas": [
+    764,
+    804
+   ],
+   "baseline": 800,
+   "anchor": 400,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.466,
+    0.1879,
+    0.1009
+   ]
+  },
+  "major_dix_farrell": {
+   "height": 0.4411,
+   "canvas": [
+    872,
+    917
+   ],
+   "baseline": 913,
+   "anchor": 457,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "idle"
+   ],
+   "head": [
+    0.4927,
+    0.1604,
+    0.0736
+   ]
+  },
+  "man_in_gray": {
+   "height": 0.4284,
+   "canvas": [
+    846,
+    891
+   ],
+   "baseline": 887,
+   "anchor": 443,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.582,
+    0.2072,
+    0.0738
+   ]
+  },
+  "man_in_the_glass": {
+   "height": 0.6721,
+   "canvas": [
+    1328,
+    1395
+   ],
+   "baseline": 1391,
+   "anchor": 696,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4823,
+    0.2044,
+    0.084
+   ]
+  },
+  "man_with_a_bag": {
+   "height": 0.42,
+   "canvas": [
+    830,
+    873
+   ],
+   "baseline": 869,
+   "anchor": 435,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4745,
+    0.1932,
+    0.0884
+   ]
+  },
+  "marshal_odom": {
+   "height": 0.4537,
+   "canvas": [
+    897,
+    943
+   ],
+   "baseline": 939,
+   "anchor": 470,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4566,
+    0.1907,
+    0.0811
+   ]
+  },
   "masked_guest": {
    "height": 0.42,
    "canvas": [
@@ -575,6 +1675,26 @@
     "idle",
     "attack",
     "hit"
+   ]
+  },
+  "matron_pruce": {
+   "height": 0.5711,
+   "canvas": [
+    1128,
+    1186
+   ],
+   "baseline": 1182,
+   "anchor": 591,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.3981,
+    0.2173,
+    0.0721
    ]
   },
   "mayor_hale": {
@@ -595,6 +1715,175 @@
     "contact"
    ]
   },
+  "miss_vera_toole": {
+   "height": 0.3989,
+   "canvas": [
+    788,
+    830
+   ],
+   "baseline": 826,
+   "anchor": 413,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5053,
+    0.1935,
+    0.0744
+   ]
+  },
+  "mr_lindauer": {
+   "height": 0.3947,
+   "canvas": [
+    780,
+    821
+   ],
+   "baseline": 817,
+   "anchor": 409,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "towel"
+   ],
+   "head": [
+    0.4877,
+    0.175,
+    0.0871
+   ]
+  },
+  "mr_osgood": {
+   "height": 0.4116,
+   "canvas": [
+    813,
+    856
+   ],
+   "baseline": 852,
+   "anchor": 426,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5027,
+    0.2076,
+    0.087
+   ]
+  },
+  "mr_plumb": {
+   "height": 0.4453,
+   "canvas": [
+    880,
+    926
+   ],
+   "baseline": 922,
+   "anchor": 461,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4711,
+    0.29,
+    0.0807
+   ]
+  },
+  "mr_pope": {
+   "height": 0.4621,
+   "canvas": [
+    913,
+    961
+   ],
+   "baseline": 957,
+   "anchor": 478,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "idle"
+   ],
+   "head": [
+    0.3792,
+    0.2089,
+    0.0999
+   ]
+  },
+  "mr_thorne": {
+   "height": 0.3611,
+   "canvas": [
+    714,
+    796
+   ],
+   "baseline": 747,
+   "anchor": 374,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.3922,
+    0.2872,
+    0.0936
+   ]
+  },
+  "mrs_abernathy": {
+   "height": 0.4326,
+   "canvas": [
+    855,
+    900
+   ],
+   "baseline": 896,
+   "anchor": 448,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4979,
+    0.21,
+    0.0765
+   ]
+  },
+  "mrs_van_alst": {
+   "height": 0.4284,
+   "canvas": [
+    846,
+    891
+   ],
+   "baseline": 887,
+   "anchor": 443,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.4344,
+    0.305,
+    0.0816
+   ]
+  },
+  "mrs_voorhees": {
+   "height": 0.3189,
+   "canvas": [
+    630,
+    664
+   ],
+   "baseline": 660,
+   "anchor": 330,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "seated"
+   ],
+   "head": [
+    0.4801,
+    0.1983,
+    0.0728
+   ]
+  },
   "mugger": {
    "height": 0.42,
    "canvas": [
@@ -609,6 +1898,42 @@
     "attack",
     "hit",
     "recover"
+   ]
+  },
+  "narrows_man": {
+   "height": 0.42,
+   "canvas": [
+    830,
+    873
+   ],
+   "baseline": 869,
+   "anchor": 435,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4708,
+    0.1708,
+    0.0734
+   ]
+  },
+  "nickels": {
+   "height": 0.4116,
+   "canvas": [
+    813,
+    856
+   ],
+   "baseline": 852,
+   "anchor": 426,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5566,
+    0.1797,
+    0.0827
    ]
   },
   "nightbird": {
@@ -626,34 +1951,109 @@
     "hit"
    ]
   },
-  "pale_crawler": {
-   "height": 0.0924,
+  "nowak_cousin_1": {
+   "height": 0.5042,
    "canvas": [
-    917,
-    285
+    996,
+    1048
    ],
-   "baseline": 281,
-   "anchor": 441,
+   "baseline": 1044,
+   "anchor": 522,
    "facing": "left",
    "poses": [
-    "idle",
+    "idle"
+   ],
+   "head": [
+    0.4341,
+    0.1978,
+    0.0985
+   ]
+  },
+  "nowak_cousin_2": {
+   "height": 0.3695,
+   "canvas": [
+    730,
+    769
+   ],
+   "baseline": 765,
+   "anchor": 382,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4962,
+    0.3453,
+    0.0735
+   ]
+  },
+  "other_mr_sloane": {
+   "height": 0.42,
+   "canvas": [
+    830,
+    873
+   ],
+   "baseline": 869,
+   "anchor": 435,
+   "facing": "left",
+   "poses": [
     "attack",
-    "hit"
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.454,
+    0.1971,
+    0.0775
+   ]
+  },
+  "pale_crawler": {
+   "height": 0.0926,
+   "canvas": [
+    1237,
+    278
+   ],
+   "baseline": 274,
+   "anchor": 773,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "hit",
+    "idle"
    ]
   },
   "pale_crawler_act2": {
-   "height": 0.0924,
+   "height": 0.0926,
    "canvas": [
-    917,
-    285
+    1237,
+    278
    ],
-   "baseline": 281,
-   "anchor": 441,
+   "baseline": 274,
+   "anchor": 773,
    "facing": "left",
    "poses": [
-    "idle",
     "attack",
-    "hit"
+    "hit",
+    "idle"
+   ]
+  },
+  "pallbearer": {
+   "height": 0.42,
+   "canvas": [
+    830,
+    873
+   ],
+   "baseline": 869,
+   "anchor": 435,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "idle"
+   ],
+   "head": [
+    0.5147,
+    0.1724,
+    0.0736
    ]
   },
   "peacoat": {
@@ -689,6 +2089,42 @@
     "defeat"
    ]
   },
+  "perley_hoyt": {
+   "height": 0.4453,
+   "canvas": [
+    880,
+    926
+   ],
+   "baseline": 922,
+   "anchor": 461,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4475,
+    0.2354,
+    0.0975
+   ]
+  },
+  "pick_hanratty": {
+   "height": 0.42,
+   "canvas": [
+    830,
+    873
+   ],
+   "baseline": 869,
+   "anchor": 435,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5907,
+    0.1973,
+    0.0913
+   ]
+  },
   "picket_captain": {
    "height": 0.525,
    "canvas": [
@@ -722,6 +2158,24 @@
     "recover"
    ]
   },
+  "pops_wetzel": {
+   "height": 0.3611,
+   "canvas": [
+    714,
+    751
+   ],
+   "baseline": 747,
+   "anchor": 374,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.3988,
+    0.2474,
+    0.135
+   ]
+  },
   "precinct_dick": {
    "height": 0.42,
    "canvas": [
@@ -751,6 +2205,26 @@
     "attack",
     "hit",
     "contact"
+   ]
+  },
+  "quiet_sleeper": {
+   "height": 0.4411,
+   "canvas": [
+    1222,
+    917
+   ],
+   "baseline": 913,
+   "anchor": 807,
+   "facing": "left",
+   "poses": [
+    "asleep",
+    "attack",
+    "idle"
+   ],
+   "head": [
+    0.6624,
+    0.1759,
+    0.0795
    ]
   },
   "ragman": {
@@ -785,6 +2259,64 @@
     "hit"
    ]
   },
+  "ray_dolan": {
+   "height": 0.4705,
+   "canvas": [
+    930,
+    978
+   ],
+   "baseline": 974,
+   "anchor": 487,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.4809,
+    0.1733,
+    0.074
+   ]
+  },
+  "repeater": {
+   "height": 0.4453,
+   "canvas": [
+    880,
+    926
+   ],
+   "baseline": 922,
+   "anchor": 461,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5002,
+    0.3435,
+    0.0693
+   ]
+  },
+  "roy_dolan": {
+   "height": 0.4705,
+   "canvas": [
+    1059,
+    978
+   ],
+   "baseline": 974,
+   "anchor": 616,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.5082,
+    0.1854,
+    0.0879
+   ]
+  },
   "runner": {
    "height": 0.399,
    "canvas": [
@@ -817,6 +2349,132 @@
     "defeat"
    ]
   },
+  "sawyer_1": {
+   "height": 0.4368,
+   "canvas": [
+    863,
+    908
+   ],
+   "baseline": 904,
+   "anchor": 452,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5234,
+    0.2336,
+    0.0805
+   ]
+  },
+  "sawyer_2": {
+   "height": 0.3611,
+   "canvas": [
+    714,
+    751
+   ],
+   "baseline": 747,
+   "anchor": 374,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5139,
+    0.1901,
+    0.1007
+   ]
+  },
+  "seance_banker": {
+   "height": 0.3274,
+   "canvas": [
+    661,
+    682
+   ],
+   "baseline": 678,
+   "anchor": 339,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.7167,
+    0.1873,
+    0.0986
+   ]
+  },
+  "seance_colonel": {
+   "height": 0.3274,
+   "canvas": [
+    647,
+    682
+   ],
+   "baseline": 678,
+   "anchor": 339,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5796,
+    0.2001,
+    0.1165
+   ]
+  },
+  "seance_priest": {
+   "height": 0.3442,
+   "canvas": [
+    680,
+    717
+   ],
+   "baseline": 713,
+   "anchor": 356,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.6007,
+    0.2302,
+    0.1072
+   ]
+  },
+  "seance_typist": {
+   "height": 0.3111,
+   "canvas": [
+    615,
+    648
+   ],
+   "baseline": 644,
+   "anchor": 322,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5266,
+    0.2197,
+    0.1013
+   ]
+  },
+  "seance_widow": {
+   "height": 0.3111,
+   "canvas": [
+    615,
+    648
+   ],
+   "baseline": 644,
+   "anchor": 322,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5552,
+    0.234,
+    0.0838
+   ]
+  },
   "sewer_rat": {
    "height": 0.105,
    "canvas": [
@@ -832,6 +2490,338 @@
     "hit"
    ]
   },
+  "silk_dunphy": {
+   "height": 0.42,
+   "canvas": [
+    830,
+    873
+   ],
+   "baseline": 869,
+   "anchor": 435,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5243,
+    0.1856,
+    0.0711
+   ]
+  },
+  "skeets_marsh": {
+   "height": 0.3611,
+   "canvas": [
+    714,
+    751
+   ],
+   "baseline": 747,
+   "anchor": 374,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4795,
+    0.2044,
+    0.1134
+   ]
+  },
+  "soldier_dace": {
+   "height": 0.5374,
+   "canvas": [
+    1099,
+    1116
+   ],
+   "baseline": 1112,
+   "anchor": 556,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.5371,
+    0.1639,
+    0.0709
+   ]
+  },
+  "somebodys_brother": {
+   "height": 0.4453,
+   "canvas": [
+    880,
+    926
+   ],
+   "baseline": 922,
+   "anchor": 461,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5015,
+    0.1891,
+    0.0836
+   ]
+  },
+  "special": {
+   "height": 0.4368,
+   "canvas": [
+    876,
+    908
+   ],
+   "baseline": 904,
+   "anchor": 452,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "idle"
+   ],
+   "head": [
+    0.5507,
+    0.1856,
+    0.0885
+   ]
+  },
+  "stitch": {
+   "height": 0.3274,
+   "canvas": [
+    647,
+    682
+   ],
+   "baseline": 678,
+   "anchor": 339,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5066,
+    0.2544,
+    0.1302
+   ]
+  },
+  "store_clerk": {
+   "height": 0.4116,
+   "canvas": [
+    813,
+    856
+   ],
+   "baseline": 852,
+   "anchor": 426,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "idle"
+   ],
+   "head": [
+    0.4872,
+    0.209,
+    0.0703
+   ]
+  },
+  "striker": {
+   "height": 0.4116,
+   "canvas": [
+    813,
+    856
+   ],
+   "baseline": 852,
+   "anchor": 426,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "idle"
+   ],
+   "head": [
+    0.4722,
+    0.1867,
+    0.0726
+   ]
+  },
+  "sweets_malloy": {
+   "height": 0.2858,
+   "canvas": [
+    704,
+    596
+   ],
+   "baseline": 592,
+   "anchor": 433,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "idle"
+   ],
+   "head": [
+    0.5873,
+    0.2481,
+    0.1373
+   ]
+  },
+  "tax_clerk": {
+   "height": 0.3358,
+   "canvas": [
+    664,
+    699
+   ],
+   "baseline": 695,
+   "anchor": 348,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5726,
+    0.2168,
+    0.106
+   ]
+  },
+  "the_bailiffs_mover": {
+   "height": 0.4411,
+   "canvas": [
+    872,
+    917
+   ],
+   "baseline": 913,
+   "anchor": 457,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4071,
+    0.1771,
+    0.0842
+   ]
+  },
+  "the_butcher": {
+   "height": 0.4705,
+   "canvas": [
+    930,
+    978
+   ],
+   "baseline": 974,
+   "anchor": 487,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4287,
+    0.1759,
+    0.0761
+   ]
+  },
+  "the_conductor": {
+   "height": 0.4621,
+   "canvas": [
+    938,
+    961
+   ],
+   "baseline": 957,
+   "anchor": 478,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.4432,
+    0.1792,
+    0.0731
+   ]
+  },
+  "the_doorman": {
+   "height": 0.4453,
+   "canvas": [
+    880,
+    926
+   ],
+   "baseline": 922,
+   "anchor": 461,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.3871,
+    0.2047,
+    0.086
+   ]
+  },
+  "the_numbers_man": {
+   "height": 0.4242,
+   "canvas": [
+    838,
+    882
+   ],
+   "baseline": 878,
+   "anchor": 439,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.514,
+    0.209,
+    0.0935
+   ]
+  },
+  "the_tollman": {
+   "height": 0.5042,
+   "canvas": [
+    996,
+    1048
+   ],
+   "baseline": 1044,
+   "anchor": 522,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4108,
+    0.3316,
+    0.0662
+   ]
+  },
+  "the_wrong_one": {
+   "height": 0.4789,
+   "canvas": [
+    947,
+    996
+   ],
+   "baseline": 992,
+   "anchor": 496,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4431,
+    0.1768,
+    0.0852
+   ]
+  },
+  "tiny_roarke": {
+   "height": 0.5963,
+   "canvas": [
+    1178,
+    1238
+   ],
+   "baseline": 1234,
+   "anchor": 617,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5142,
+    0.1924,
+    0.0915
+   ]
+  },
   "torpedo": {
    "height": 0.42,
    "canvas": [
@@ -845,6 +2835,24 @@
     "idle",
     "attack",
     "hit"
+   ]
+  },
+  "tuesday": {
+   "height": 0.3905,
+   "canvas": [
+    771,
+    812
+   ],
+   "baseline": 808,
+   "anchor": 404,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.6112,
+    0.1976,
+    0.0835
    ]
   },
   "usher": {
@@ -877,6 +2885,176 @@
     "hit"
    ]
   },
+  "valentine_orr": {
+   "height": 0.4116,
+   "canvas": [
+    813,
+    918
+   ],
+   "baseline": 852,
+   "anchor": 426,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.4972,
+    0.1848,
+    0.0697
+   ]
+  },
+  "victor": {
+   "height": 0.63,
+   "canvas": [
+    1245,
+    1308
+   ],
+   "baseline": 1304,
+   "anchor": 652,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "attack2",
+    "defeat",
+    "idle"
+   ],
+   "head": [
+    0.384,
+    0.2591,
+    0.1224
+   ]
+  },
+  "visitor_1": {
+   "height": 0.4537,
+   "canvas": [
+    897,
+    943
+   ],
+   "baseline": 939,
+   "anchor": 470,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5078,
+    0.1838,
+    0.073
+   ]
+  },
+  "visitor_2": {
+   "height": 0.3779,
+   "canvas": [
+    747,
+    786
+   ],
+   "baseline": 782,
+   "anchor": 391,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.492,
+    0.1936,
+    0.083
+   ]
+  },
+  "voorhees_cousin_1": {
+   "height": 0.4537,
+   "canvas": [
+    897,
+    943
+   ],
+   "baseline": 939,
+   "anchor": 470,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "seated"
+   ],
+   "head": [
+    0.4775,
+    0.1801,
+    0.1026
+   ]
+  },
+  "voorhees_cousin_2": {
+   "height": 0.42,
+   "canvas": [
+    830,
+    873
+   ],
+   "baseline": 869,
+   "anchor": 435,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "seated"
+   ],
+   "head": [
+    0.4845,
+    0.1791,
+    0.0818
+   ]
+  },
+  "well_wisher": {
+   "height": 0.4116,
+   "canvas": [
+    813,
+    856
+   ],
+   "baseline": 852,
+   "anchor": 426,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "idle"
+   ],
+   "head": [
+    0.5826,
+    0.2999,
+    0.0886
+   ]
+  },
+  "window_dummy_1": {
+   "height": 0.4453,
+   "canvas": [
+    880,
+    926
+   ],
+   "baseline": 922,
+   "anchor": 461,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4647,
+    0.1772,
+    0.0808
+   ]
+  },
+  "window_dummy_2": {
+   "height": 0.4368,
+   "canvas": [
+    863,
+    908
+   ],
+   "baseline": 904,
+   "anchor": 452,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.3008,
+    0.1712,
+    0.078
+   ]
+  },
   "yard_bull": {
    "height": 0.42,
    "canvas": [
@@ -895,6 +3073,16 @@
   }
  },
  "people": {
+  "ashworth": {
+   "height": 0.4326,
+   "canvas": [
+    255,
+    822
+   ],
+   "baseline": 818,
+   "anchor": 112,
+   "facing": "left"
+  },
   "ashworth_lectern": {
    "height": 0.4326,
    "canvas": [
@@ -945,6 +3133,46 @@
    "anchor": 122,
    "facing": "right"
   },
+  "captain_toomey": {
+   "height": 0.3989,
+   "canvas": [
+    579,
+    759
+   ],
+   "baseline": 755,
+   "anchor": 381,
+   "facing": "right",
+   "head": [
+    0.4928,
+    0.1456,
+    0.1048
+   ]
+  },
+  "carmine": {
+   "height": 0.4116,
+   "canvas": [
+    480,
+    783
+   ],
+   "baseline": 779,
+   "anchor": 158,
+   "facing": "right",
+   "head": [
+    0.407,
+    0.1082,
+    0.098
+   ]
+  },
+  "chairman": {
+   "height": 0.399,
+   "canvas": [
+    386,
+    759
+   ],
+   "baseline": 755,
+   "anchor": 164,
+   "facing": "left"
+  },
   "chairman_seated": {
    "height": 0.3276,
    "canvas": [
@@ -955,6 +3183,21 @@
    "anchor": 213,
    "facing": "right"
   },
+  "cleo": {
+   "height": 0.3863,
+   "canvas": [
+    261,
+    735
+   ],
+   "baseline": 731,
+   "anchor": 144,
+   "facing": "right",
+   "head": [
+    0.5575,
+    0.1216,
+    0.0852
+   ]
+  },
   "coffee_wagon": {
    "height": 0.378,
    "canvas": [
@@ -964,6 +3207,36 @@
    "baseline": 715,
    "anchor": 405,
    "facing": "left"
+  },
+  "colonel_bixby": {
+   "height": 0.2605,
+   "canvas": [
+    447,
+    498
+   ],
+   "baseline": 494,
+   "anchor": 230,
+   "facing": "right",
+   "head": [
+    0.3765,
+    0.1009,
+    0.1559
+   ]
+  },
+  "company_doctor": {
+   "height": 0.42,
+   "canvas": [
+    365,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 112,
+   "facing": "right",
+   "head": [
+    0.3888,
+    0.099,
+    0.0847
+   ]
   },
   "company_guard": {
    "height": 0.42,
@@ -984,6 +3257,21 @@
    "baseline": 715,
    "anchor": 180,
    "facing": "right"
+  },
+  "dead_watchman": {
+   "height": 0.1011,
+   "canvas": [
+    589,
+    198
+   ],
+   "baseline": 194,
+   "anchor": 317,
+   "facing": "right",
+   "head": [
+    0.0969,
+    0.3639,
+    0.1566
+   ]
   },
   "desk_sergeant": {
    "height": 0.399,
@@ -1115,6 +3403,21 @@
    "anchor": 183,
    "facing": "left"
   },
+  "eddie_kane": {
+   "height": 0.4074,
+   "canvas": [
+    362,
+    775
+   ],
+   "baseline": 771,
+   "anchor": 130,
+   "facing": "right",
+   "head": [
+    0.479,
+    0.125,
+    0.0792
+   ]
+  },
   "foreman": {
    "height": 0.399,
    "canvas": [
@@ -1134,6 +3437,21 @@
    "baseline": 794,
    "anchor": 145,
    "facing": "left"
+  },
+  "frankie": {
+   "height": 0.2605,
+   "canvas": [
+    583,
+    498
+   ],
+   "baseline": 494,
+   "anchor": 384,
+   "facing": "right",
+   "head": [
+    0.3378,
+    0.2155,
+    0.1442
+   ]
   },
   "hale": {
    "height": 0.42,
@@ -1185,6 +3503,36 @@
    "anchor": 123,
    "facing": "right"
   },
+  "irma_krantz": {
+   "height": 0.4116,
+   "canvas": [
+    390,
+    783
+   ],
+   "baseline": 779,
+   "anchor": 191,
+   "facing": "right",
+   "head": [
+    0.5428,
+    0.1136,
+    0.0808
+   ]
+  },
+  "judge_birdsall": {
+   "height": 0.4411,
+   "canvas": [
+    518,
+    838
+   ],
+   "baseline": 834,
+   "anchor": 180,
+   "facing": "right",
+   "head": [
+    0.4143,
+    0.1098,
+    0.0946
+   ]
+  },
   "june": {
    "height": 0.3192,
    "canvas": [
@@ -1225,6 +3573,16 @@
    "anchor": 124,
    "facing": "left"
   },
+  "lot_telephone": {
+   "height": 0.2605,
+   "canvas": [
+    244,
+    498
+   ],
+   "baseline": 494,
+   "anchor": 98,
+   "facing": "right"
+  },
   "lottie": {
    "height": 0.399,
    "canvas": [
@@ -1234,6 +3592,21 @@
    "baseline": 755,
    "anchor": 179,
    "facing": "left"
+  },
+  "madame_zofia": {
+   "height": 0.3947,
+   "canvas": [
+    400,
+    751
+   ],
+   "baseline": 747,
+   "anchor": 190,
+   "facing": "right",
+   "head": [
+    0.5028,
+    0.1686,
+    0.1102
+   ]
   },
   "marked_man": {
    "height": 0.4074,
@@ -1265,6 +3638,81 @@
    "anchor": 262,
    "facing": "left"
   },
+  "mr_laszlo": {
+   "height": 0.3026,
+   "canvas": [
+    479,
+    578
+   ],
+   "baseline": 574,
+   "anchor": 259,
+   "facing": "right",
+   "head": [
+    0.4345,
+    0.1325,
+    0.1257
+   ]
+  },
+  "mr_pryce": {
+   "height": 0.5458,
+   "canvas": [
+    567,
+    1035
+   ],
+   "baseline": 1031,
+   "anchor": 187,
+   "facing": "right",
+   "head": [
+    0.3094,
+    0.0521,
+    0.0701
+   ]
+  },
+  "mrs_sabo": {
+   "height": 0.3526,
+   "canvas": [
+    430,
+    672
+   ],
+   "baseline": 668,
+   "anchor": 201,
+   "facing": "right",
+   "head": [
+    0.512,
+    0.0941,
+    0.0977
+   ]
+  },
+  "mrs_sabo_supper": {
+   "height": 0.3526,
+   "canvas": [
+    323,
+    672
+   ],
+   "baseline": 668,
+   "anchor": 162,
+   "facing": "right",
+   "head": [
+    0.5961,
+    0.0959,
+    0.0904
+   ]
+  },
+  "mrs_toth": {
+   "height": 0.3026,
+   "canvas": [
+    382,
+    578
+   ],
+   "baseline": 574,
+   "anchor": 191,
+   "facing": "right",
+   "head": [
+    0.515,
+    0.1284,
+    0.0953
+   ]
+  },
   "nell": {
    "height": 0.3864,
    "canvas": [
@@ -1274,6 +3722,31 @@
    "baseline": 731,
    "anchor": 120,
    "facing": "right"
+  },
+  "ninth_ward_voters": {
+   "height": 0.3905,
+   "canvas": [
+    883,
+    743
+   ],
+   "baseline": 739,
+   "anchor": 442,
+   "facing": "right"
+  },
+  "nurse_marrow": {
+   "height": 0.3989,
+   "canvas": [
+    491,
+    759
+   ],
+   "baseline": 755,
+   "anchor": 168,
+   "facing": "right",
+   "head": [
+    0.4574,
+    0.1239,
+    0.0992
+   ]
   },
   "old_miner": {
    "height": 0.399,
@@ -1285,6 +3758,31 @@
    "anchor": 176,
    "facing": "left"
   },
+  "old_sandhog": {
+   "height": 0.399,
+   "canvas": [
+    438,
+    759
+   ],
+   "baseline": 755,
+   "anchor": 241,
+   "facing": "right"
+  },
+  "opal_finch": {
+   "height": 0.3905,
+   "canvas": [
+    368,
+    743
+   ],
+   "baseline": 739,
+   "anchor": 95,
+   "facing": "right",
+   "head": [
+    0.29,
+    0.0912,
+    0.0989
+   ]
+  },
   "rosa": {
    "height": 0.399,
    "canvas": [
@@ -1295,6 +3793,21 @@
    "anchor": 78,
    "facing": "right"
   },
+  "sid_pomeroy": {
+   "height": 0.3695,
+   "canvas": [
+    614,
+    703
+   ],
+   "baseline": 699,
+   "anchor": 143,
+   "facing": "right",
+   "head": [
+    0.527,
+    0.2071,
+    0.126
+   ]
+  },
   "sorkin": {
    "height": 0.378,
    "canvas": [
@@ -1304,6 +3817,21 @@
    "baseline": 715,
    "anchor": 199,
    "facing": "left"
+  },
+  "sparrow_quinn": {
+   "height": 0.63,
+   "canvas": [
+    731,
+    1194
+   ],
+   "baseline": 1190,
+   "anchor": 308,
+   "facing": "right",
+   "head": [
+    0.5739,
+    0.1108,
+    0.1046
+   ]
   },
   "strand": {
    "height": 0.42,
@@ -1334,6 +3862,36 @@
    "baseline": 739,
    "anchor": 181,
    "facing": "right"
+  },
+  "telegram_boy": {
+   "height": 0.42,
+   "canvas": [
+    372,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 111,
+   "facing": "right",
+   "head": [
+    0.2924,
+    0.1036,
+    0.0826
+   ]
+  },
+  "the_tollman": {
+   "height": 0.5042,
+   "canvas": [
+    548,
+    957
+   ],
+   "baseline": 953,
+   "anchor": 211,
+   "facing": "right",
+   "head": [
+    0.5908,
+    0.2674,
+    0.0767
+   ]
   },
   "trapped_sandhog": {
    "height": 0.21,
@@ -1375,35 +3933,20 @@
    "anchor": 137,
    "facing": "left"
   },
-  "old_sandhog": {
-   "height": 0.399,
+  "young_wife": {
+   "height": 0.3779,
    "canvas": [
-    438,
-    759
+    463,
+    719
    ],
-   "baseline": 755,
-   "anchor": 241,
-   "facing": "right"
-  },
-  "ashworth": {
-   "height": 0.4326,
-   "canvas": [
-    255,
-    822
-   ],
-   "baseline": 818,
-   "anchor": 112,
-   "facing": "left"
-  },
-  "chairman": {
-   "height": 0.399,
-   "canvas": [
-    386,
-    759
-   ],
-   "baseline": 755,
-   "anchor": 164,
-   "facing": "left"
+   "baseline": 715,
+   "anchor": 169,
+   "facing": "right",
+   "head": [
+    0.6134,
+    0.1143,
+    0.0959
+   ]
   }
  },
  "backgrounds": {
@@ -1535,7 +4078,27 @@
    }
   },
   "bg/case/ashworths_mirrors": {
-   "raining": false
+   "raining": false,
+   "ways": {
+    "mirror": [
+     [
+      0.4115,
+      0.101
+     ],
+     [
+      0.596,
+      0.101
+     ],
+     [
+      0.596,
+      0.43
+     ],
+     [
+      0.4115,
+      0.43
+     ]
+    ]
+   }
   },
   "bg/case/bennys_envelope": {
    "raining": false,
@@ -1735,7 +4298,7 @@
    "raining": false
   },
   "bg/case/crates_off_the_molly_b": {
-   "raining": true
+   "raining": false
   },
   "bg/case/dips_on_the_trolley_act1": {
    "raining": false,
@@ -2934,20 +5497,20 @@
    "ways": {
     "yard_office": [
      [
-      0.8,
-      0.343
+      0.905,
+      0.234
      ],
      [
-      0.822,
-      0.343
+      0.938,
+      0.234
      ],
      [
-      0.822,
-      0.4
+      0.938,
+      0.331
      ],
      [
-      0.8,
-      0.4
+      0.905,
+      0.331
      ]
     ]
    }
@@ -2979,75 +5542,7 @@
    "raining": false
   },
   "bg/case/the_man_in_the_rain": {
-   "raining": false,
-   "ways": {
-    "arch": [
-     [
-      0.597,
-      0.84
-     ],
-     [
-      0.597,
-      0.38
-     ],
-     [
-      0.605,
-      0.355
-     ],
-     [
-      0.615,
-      0.335
-     ],
-     [
-      0.63,
-      0.31
-     ],
-     [
-      0.65,
-      0.29
-     ],
-     [
-      0.67,
-      0.275
-     ],
-     [
-      0.7,
-      0.25
-     ],
-     [
-      0.75,
-      0.225
-     ],
-     [
-      0.8,
-      0.205
-     ],
-     [
-      0.84,
-      0.2
-     ],
-     [
-      0.88,
-      0.204
-     ],
-     [
-      0.92,
-      0.21
-     ],
-     [
-      0.96,
-      0.222
-     ],
-     [
-      1,
-      0.236
-     ],
-     [
-      1,
-      0.84
-     ]
-    ]
-   }
+   "raining": true
   },
   "bg/case/the_paddy_wagon_act1": {
    "raining": true,
@@ -3627,6 +6122,760 @@
      ]
     ]
    }
+  },
+  "bg/case/box_forty_one": {
+   "raining": false
+  },
+  "bg/case/captain_royce": {
+   "raining": false,
+   "occluders": [
+    [
+     [
+      0.7654,
+      0.2715
+     ],
+     [
+      0.773,
+      0.2633
+     ],
+     [
+      0.773,
+      0.8525
+     ],
+     [
+      0.7654,
+      0.8525
+     ]
+    ],
+    [
+     [
+      0.7769,
+      0.259
+     ],
+     [
+      0.7811,
+      0.2544
+     ],
+     [
+      0.7811,
+      0.8521
+     ],
+     [
+      0.7769,
+      0.8521
+     ]
+    ],
+    [
+     [
+      0.789,
+      0.2459
+     ],
+     [
+      0.7932,
+      0.2413
+     ],
+     [
+      0.7932,
+      0.8586
+     ],
+     [
+      0.789,
+      0.8586
+     ]
+    ],
+    [
+     [
+      0.8025,
+      0.2313
+     ],
+     [
+      0.8067,
+      0.2267
+     ],
+     [
+      0.8067,
+      0.8659
+     ],
+     [
+      0.8025,
+      0.8659
+     ]
+    ],
+    [
+     [
+      0.8171,
+      0.2154
+     ],
+     [
+      0.8216,
+      0.2105
+     ],
+     [
+      0.8216,
+      0.8739
+     ],
+     [
+      0.8171,
+      0.8739
+     ]
+    ],
+    [
+     [
+      0.8309,
+      0.2005
+     ],
+     [
+      0.8447,
+      0.1855
+     ],
+     [
+      0.8447,
+      0.8975
+     ],
+     [
+      0.8309,
+      0.8975
+     ]
+    ],
+    [
+     [
+      0.8515,
+      0.1782
+     ],
+     [
+      0.8571,
+      0.1721
+     ],
+     [
+      0.8571,
+      0.8978
+     ],
+     [
+      0.8515,
+      0.8978
+     ]
+    ],
+    [
+     [
+      0.8675,
+      0.1608
+     ],
+     [
+      0.8734,
+      0.1544
+     ],
+     [
+      0.8734,
+      0.9068
+     ],
+     [
+      0.8675,
+      0.9068
+     ]
+    ],
+    [
+     [
+      0.8852,
+      0.1416
+     ],
+     [
+      0.8911,
+      0.1352
+     ],
+     [
+      0.8911,
+      0.9166
+     ],
+     [
+      0.8852,
+      0.9166
+     ]
+    ],
+    [
+     [
+      0.9052,
+      0.12
+     ],
+     [
+      0.9243,
+      0.0988
+     ],
+     [
+      0.9243,
+      0.95
+     ],
+     [
+      0.9052,
+      0.95
+     ]
+    ],
+    [
+     [
+      0.9308,
+      0.0916
+     ],
+     [
+      0.9375,
+      0.084
+     ],
+     [
+      0.9375,
+      0.9473
+     ],
+     [
+      0.9308,
+      0.9473
+     ]
+    ],
+    [
+     [
+      0.9519,
+      0.0679
+     ],
+     [
+      0.9589,
+      0.06
+     ],
+     [
+      0.9589,
+      0.9587
+     ],
+     [
+      0.9519,
+      0.9587
+     ]
+    ],
+    [
+     [
+      0.9769,
+      0.0399
+     ],
+     [
+      0.9845,
+      0.0313
+     ],
+     [
+      0.9845,
+      0.9722
+     ],
+     [
+      0.9769,
+      0.9722
+     ]
+    ],
+    [
+     [
+      0.998,
+      0.0162
+     ],
+     [
+      1,
+      0.014
+     ],
+     [
+      1,
+      0.982
+     ],
+     [
+      0.998,
+      0.982
+     ]
+    ],
+    [
+     [
+      0.7654,
+      0.2715
+     ],
+     [
+      0.9088,
+      0.115
+     ],
+     [
+      0.9088,
+      0.134
+     ],
+     [
+      0.7696,
+      0.2825
+     ]
+    ],
+    [
+     [
+      0.9088,
+      0.115
+     ],
+     [
+      1,
+      0.014
+     ],
+     [
+      1,
+      0.046
+     ],
+     [
+      0.9173,
+      0.123
+     ]
+    ],
+    [
+     [
+      0.771,
+      0.334
+     ],
+     [
+      0.8306,
+      0.286
+     ],
+     [
+      0.8306,
+      0.301
+     ],
+     [
+      0.771,
+      0.345
+     ]
+    ],
+    [
+     [
+      0.8408,
+      0.274
+     ],
+     [
+      0.9052,
+      0.2215
+     ],
+     [
+      0.9052,
+      0.236
+     ],
+     [
+      0.8408,
+      0.286
+     ]
+    ],
+    [
+     [
+      0.9195,
+      0.205
+     ],
+     [
+      1,
+      0.1375
+     ],
+     [
+      1,
+      0.156
+     ],
+     [
+      0.9195,
+      0.219
+     ]
+    ],
+    [
+     [
+      0.7732,
+      0.5335
+     ],
+     [
+      0.8306,
+      0.529
+     ],
+     [
+      0.8306,
+      0.5375
+     ],
+     [
+      0.7732,
+      0.541
+     ]
+    ],
+    [
+     [
+      0.8526,
+      0.5265
+     ],
+     [
+      0.9052,
+      0.5225
+     ],
+     [
+      0.9052,
+      0.5335
+     ],
+     [
+      0.8554,
+      0.5365
+     ]
+    ],
+    [
+     [
+      0.9516,
+      0.518
+     ],
+     [
+      1,
+      0.515
+     ],
+     [
+      1,
+      0.528
+     ],
+     [
+      0.9584,
+      0.531
+     ]
+    ],
+    [
+     [
+      0.8371,
+      0.529
+     ],
+     [
+      0.8526,
+      0.528
+     ],
+     [
+      0.8574,
+      0.535
+     ],
+     [
+      0.8574,
+      0.608
+     ],
+     [
+      0.8371,
+      0.609
+     ]
+    ],
+    [
+     [
+      0.9257,
+      0.52
+     ],
+     [
+      0.9516,
+      0.518
+     ],
+     [
+      0.9589,
+      0.53
+     ],
+     [
+      0.9589,
+      0.615
+     ],
+     [
+      0.9257,
+      0.616
+     ]
+    ],
+    [
+     [
+      0.7727,
+      0.766
+     ],
+     [
+      0.8306,
+      0.79
+     ],
+     [
+      0.8306,
+      0.8025
+     ],
+     [
+      0.7727,
+      0.777
+     ]
+    ],
+    [
+     [
+      0.8436,
+      0.799
+     ],
+     [
+      0.9052,
+      0.826
+     ],
+     [
+      0.9052,
+      0.8385
+     ],
+     [
+      0.8436,
+      0.811
+     ]
+    ],
+    [
+     [
+      0.9243,
+      0.839
+     ],
+     [
+      1,
+      0.872
+     ],
+     [
+      1,
+      0.8865
+     ],
+     [
+      0.9243,
+      0.8525
+     ]
+    ],
+    [
+     [
+      0.7732,
+      0.844
+     ],
+     [
+      0.8306,
+      0.876
+     ],
+     [
+      0.8306,
+      0.888
+     ],
+     [
+      0.7732,
+      0.8535
+     ]
+    ],
+    [
+     [
+      0.8447,
+      0.8875
+     ],
+     [
+      0.9052,
+      0.921
+     ],
+     [
+      0.9052,
+      0.9335
+     ],
+     [
+      0.8447,
+      0.898
+     ]
+    ],
+    [
+     [
+      0.9252,
+      0.9375
+     ],
+     [
+      1,
+      0.9775
+     ],
+     [
+      1,
+      0.9945
+     ],
+     [
+      0.9252,
+      0.9505
+     ]
+    ]
+   ]
+  },
+  "bg/case/election_night": {
+   "raining": false
+  },
+  "bg/case/lot_thirty_one": {
+   "raining": false
+  },
+  "bg/case/pruitt_against_the_ashworth_trust": {
+   "raining": false
+  },
+  "bg/case/the_eleventh_day_of_the_dance": {
+   "raining": false
+  },
+  "bg/case/the_mayors_special": {
+   "raining": false
+  },
+  "bg/case/the_midnight_incline": {
+   "raining": false
+  },
+  "bg/case/the_women_at_the_gate": {
+   "raining": false
+  },
+  "bg/case/ma_mulcahys_table": {
+   "raining": false
+  },
+  "bg/case/on_the_book": {
+   "raining": false
+  },
+  "bg/case/the_dolan_brothers": {
+   "raining": false
+  },
+  "bg/case/soldier_dace": {
+   "raining": false
+  },
+  "bg/case/the_undertaker": {
+   "raining": false
+  },
+  "bg/case/three_minutes_with_victor": {
+   "raining": false
+  },
+  "bg/case/the_bailiff_comes_up": {
+   "raining": false
+  },
+  "bg/case/the_croupier": {
+   "raining": false
+  },
+  "bg/case/the_other_mr_sloane": {
+   "raining": false
+  },
+  "bg/case/the_quiet_house": {
+   "raining": false
+  },
+  "bg/case/cuffed_to_the_witness": {
+   "raining": false
+  },
+  "bg/case/the_ice_house": {
+   "raining": false
+  },
+  "bg/case/forty_men_at_the_pay_window": {
+   "raining": false
+  },
+  "bg/case/going_up": {
+   "raining": false
+  },
+  "bg/case/one_of_each": {
+   "raining": false
+  },
+  "bg/case/the_breakwater_light": {
+   "raining": false
+  },
+  "bg/case/the_wrong_husband": {
+   "raining": false
+  },
+  "bg/case/fingers_farrow_wants_your_best": {
+   "raining": false
+  },
+  "bg/case/the_wire_chief": {
+   "raining": false
+  },
+  "bg/case/five_chairs": {
+   "raining": false
+  },
+  "bg/case/the_night_exchange": {
+   "raining": false
+  },
+  "bg/case/the_wake_for_augie_sloane": {
+   "raining": false
+  },
+  "bg/case/after_hours_at_lindauers": {
+   "raining": false
+  },
+  "bg/case/ring_the_bell": {
+   "raining": false
+  },
+  "bg/case/ten_cards": {
+   "raining": false
+  },
+  "bg/case/the_client_wants_to_go": {
+   "raining": false
+  },
+  "bg/case/the_funhouse": {
+   "raining": false
+  },
+  "bg/case/the_leagues_free_clinic": {
+   "raining": false
+  },
+  "bg/case/the_midnight_reading": {
+   "raining": false
+  },
+  "bg/case/the_tin_derby": {
+   "raining": false
+  },
+  "bg/case/visiting_hours": {
+   "raining": false
+  },
+  "bg/case/air": {
+   "raining": false
+  },
+  "bg/case/dutch_albrechts_funeral": {
+   "raining": false
+  },
+  "bg/case/everybody_sit_down": {
+   "raining": false
+  },
+  "bg/case/five_at_table": {
+   "raining": false
+  },
+  "bg/case/mrs_toths_furniture": {
+   "raining": false
+  },
+  "bg/case/taken_for_a_ride": {
+   "raining": false
+  },
+  "bg/case/the_roxy": {
+   "raining": false
+  },
+  "bg/case/too_heavy": {
+   "raining": false
+  },
+  "bg/case/he_cant_talk": {
+   "raining": false
+  },
+  "bg/case/nobody_touches_him": {
+   "raining": false
+  },
+  "bg/case/the_pot": {
+   "raining": false
+  },
+  "bg/case/both_sides_of_the_street": {
+   "raining": false
+  },
+  "bg/case/day_twenty": {
+   "raining": false
+  },
+  "bg/case/the_back_room_at_dunphys": {
+   "raining": false
+  },
+  "bg/case/two_undertakers": {
+   "raining": false
+  },
+  "bg/case/the_powder_shed": {
+   "raining": false
+  },
+  "bg/case/yes_or_no": {
+   "raining": false
+  },
+  "bg/case/bread_over_the_wall": {
+   "raining": false
+  },
+  "bg/case/knock_three_times": {
+   "raining": false
+  },
+  "bg/case/the_judges_private_bottle": {
+   "raining": false
+  },
+  "bg/case/the_old_mans_last_box": {
+   "raining": false
+  },
+  "bg/case/around_the_block": {
+   "raining": false
+  },
+  "bg/case/nobody_move": {
+   "raining": false
+  },
+  "bg/case/the_long_drift": {
+   "raining": false
+  },
+  "bg/case/the_other_detective": {
+   "raining": false
+  },
+  "bg/case/walk_tuesday_home": {
+   "raining": false
+  },
+  "bg/case/dead_letter_office": {
+   "raining": false
+  },
+  "bg/case/the_toll_on_hill_road": {
+   "raining": false
   }
  },
  "casts": {

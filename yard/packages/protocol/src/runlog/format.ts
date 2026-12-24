@@ -9,7 +9,7 @@
 // On disk and on the wire a log is JSON lines: one header, one line per committed action in order, one footer when
 // the run ends. Game-agnostic: nothing here names noir.
 
-import type { Difficulty, Profile } from "@yard/core";
+import type { Deal, Difficulty, Profile } from "@yard/core";
 
 /** This file's version of the format. A reader refuses a log of another. */
 export const RUNLOG_FORMAT = 1;
@@ -40,6 +40,8 @@ export type RunLogSetup = {
   readonly seed: number;
   readonly difficulty: Difficulty;
   readonly coldOpen: string;
+  /** What the run was dealt (core run/deal.ts), resolved like the cold open; absent where nothing was. */
+  readonly deal?: Deal;
   /**
    * The named tuning the run plays under (core RunState.tuning; BRIEF 5.13: "a run is its start (build, seed,
    * difficulty, tuning)"); absent: the game's default. A replay plays the game under it.
@@ -131,8 +133,8 @@ export type CaseLine = {
   readonly tier: string;
   readonly act: number;
   readonly day: number;
-  /** "cracked": its last step filled; "passed": fought through (rule 181); "lost": the run ended in it; "open": the run stopped in it. */
-  readonly how: "cracked" | "passed" | "lost" | "open";
+  /** "cracked": its last step filled; "passed": fought through (rule 181); "unpaid": closed, for nothing; "lost": the run ended in it; "open": the run stopped in it. */
+  readonly how: "cracked" | "passed" | "unpaid" | "lost" | "open";
   readonly turns: number;
   /** HP as the case started less HP as it ended, before its rewards healed. */
   readonly hpLost: number;

@@ -5,8 +5,7 @@
 // Run: node_modules/.bin/vitest run --config tools/art/vitest.config.ts handoff.test.ts (from yard/). No picture is
 // read: the finals are empty files.
 
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { parseManifest } from "../../packages/core/node/manifest.ts";
@@ -15,6 +14,7 @@ import { fixtureManifest } from "../../harness/test/fixtures/games.ts";
 import { parseName } from "./check/batch.ts";
 import type { Handoff } from "./handoff.ts";
 import { HANDOFF_JSON, HANDOFF_MD, handoffPage, writeHandoff } from "./handoff.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const FIXTURE = join(import.meta.dirname, "test-handoff", "repo");
 const made: string[] = [];
@@ -24,7 +24,7 @@ afterAll(() => {
 
 /** A copy of the fixture's root, with `edit` applied to its files, and empty pictures at the paths given. */
 function copy(pictures: readonly string[], edit: Readonly<Record<string, (s: string) => string>> = {}): { readonly root: string; readonly m: Manifest } {
-  const top = mkdtempSync(join(tmpdir(), "yard-handoff-"));
+  const top = testDir("yard-handoff-");
   made.push(top);
   const root = join(top, "repo");
   cpSync(FIXTURE, root, { recursive: true });
@@ -105,6 +105,14 @@ describe("the art handoff of a game", async () => {
     expect(page).toContain("`char.old_wraith.idle`");
   });
 
+  it("puts the owner's words about the world first, whole, and says when nobody has written them down", async () => {
+    expect(handoffPage(h)).toContain("Ask the game's lead for them before you paint.");
+    writeFileSync(join(before.root, "yard/games/kiln/own.md"), "# Kiln\n\n**His message, whole.** Read first:\n\n> A kiln that eats what it bakes.\n>\n> Nothing in it is clean.\n\n**Its one tension:**\n");
+    const page = handoffPage((await writeHandoff(before.m, { out: join(before.root, "told"), at: AT, commit: "aaaaaaa" })).handoff);
+    expect(page).toContain("> A kiln that eats what it bakes.\n>\n> Nothing in it is clean.\n");
+    expect(page.indexOf("A kiln that eats")).toBeLessThan(page.indexOf("## Where things are"));
+  });
+
   it("run again on the same content, changes nothing", async () => {
     const again = await writeHandoff(before.m, { out, at: AT, commit: "aaaaaaa" });
     expect(again.handoff.since).toMatchObject({ added: [], dropped: [], renamed: [], reworded: [], finals: { gained: [], lost: [] } });
@@ -150,7 +158,7 @@ describe("the art handoff in a checkout without the art run", () => {
 
 describe("the art handoff of a game whose content is the scaffold's", () => {
   it("lists no key, and says why", async () => {
-    const top = mkdtempSync(join(tmpdir(), "yard-handoff-"));
+    const top = testDir("yard-handoff-");
     made.push(top);
     const { handoff } = await writeHandoff(fixtureManifest("lamp-lit"), { out: top, at: AT, commit: "ccccccc" });
     expect(handoff).toMatchObject({ scaffold: true, keys: [], unclaimed: [] });

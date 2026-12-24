@@ -1,4 +1,4 @@
-// Bible part 4 section 8.4: the five relics sold only at the Fence, at the
+// Bible part 4 section 8.4: the six relics sold only at the Fence, at the
 // common price.
 
 import type { RelicDef } from "@yard/core";
@@ -24,5 +24,10 @@ export const fenceRelics: readonly RelicDef[] = [
   {
     id: relicId("shoeshine_kit"), name: "Shoeshine Kit", rarity: "fence",
     passives: { triggers: [{ on: "caseClosed", when: null, effect: [{ op: "heal", amount: 3 }] }], statics: [] },
+  },
+  {
+    // The doubled pool (2026-12-19): a fifth day off an act, the one Late Hours takes away.
+    id: relicId("pullman_ticket"), name: "Pullman Ticket", rarity: "fence",
+    passives: { triggers: [], statics: [{ mod: "economy", field: "offDutyPerAct", delta: 1 }] },
   },
 ];

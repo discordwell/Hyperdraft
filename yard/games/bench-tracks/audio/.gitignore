@@ -1,0 +1,3 @@
+# build.ts writes these, as every game's bed build does: neither is committed.
+cache/
+built/

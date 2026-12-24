@@ -49,6 +49,7 @@ def register_class_levels(obj: GameObject, level2_cost: str, level3_cost: str,
     def level_3(o: GameObject, st: GameState, targets) -> list[Event]:
         return gain(o, st, 3)
 
+    obj.state.class_level = 1
     for level, cost, effect in ((2, level2_cost, level_2), (3, level3_cost, level_3)):
         register_activated_ability(
             obj, cost=cost, effect_fn=effect, description=f"{cost}: Level {level}",

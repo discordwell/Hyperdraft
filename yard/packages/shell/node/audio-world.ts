@@ -1,7 +1,7 @@
 // A stand-in for the browser's Web Audio that records the graph the shell's sound builds (src/audio/player.ts
 // `AudioWorld`): which context was made and when, every take started (the table's own sound object and take, never a
 // name the player reports), what it is connected through to the output and whether that path is heard (every gain on it
-// above zero), and which bed sounds. The shell's tests and the harness's heard check (harness/checks/audio) read a
+// above zero), and which bed sounds. The shell's tests read a
 // page's sound through it, not by ear and not through the player's own log.
 
 import type { AudioSound } from "../src/game.ts";
@@ -10,8 +10,8 @@ import type { AudioWorld, DrawnBed } from "../src/audio/player.ts";
 /** What a take or a loop was drawn from: the table's own object, by identity. */
 export type Drawn = { readonly sound: AudioSound; readonly variant: number } | { readonly bed: DrawnBed };
 
-/** A source the page started: what it plays, when, and whether its path to the output is heard. */
-export type Started = { readonly drawn: Drawn | null; readonly at: number; readonly heard: boolean; readonly loop: boolean };
+/** A source the page started: what it plays, when, from how far in, how fast, and whether its path to the output is heard. */
+export type Started = { readonly drawn: Drawn | null; readonly at: number; readonly from: number; readonly rate: number; readonly heard: boolean; readonly loop: boolean };
 
 class Param {
   value: number;
@@ -85,6 +85,13 @@ function heardFrom(n: Node, out: Node, seen = new Set<Node>()): boolean {
   return n.outs.some((o) => heardFrom(o, out, seen));
 }
 
+/** The gain on the way from `n` to the output, down its first path. */
+function levelTo(n: Node, out: Node): number {
+  let level = 1;
+  for (let at: Node | undefined = n; at !== undefined && at !== out; at = at.outs[0]) level *= at.gain?.value ?? 1;
+  return level;
+}
+
 /** A recording world: the page's sound as a graph a test reads. `now` is the audio clock, moved by the test. */
 export class RecordingWorld implements AudioWorld {
   now = 0;
@@ -126,10 +133,11 @@ export class RecordingWorld implements AudioWorld {
         const src = Object.assign(new Node("source"), {
           buffer: null as Buffer | null,
           loop: false,
+          playbackRate: new Param(1),
           onended: null as (() => void) | null,
-          start(at = world.now) {
+          start(at = world.now, from = 0) {
             const drawn = src.buffer?.drawn ?? null;
-            world.started.push({ drawn, at, heard: heardFrom(src, destination), loop: src.loop });
+            world.started.push({ drawn, at, from, rate: src.playbackRate.value, heard: heardFrom(src, destination), loop: src.loop });
             if (drawn !== null && "bed" in drawn) world.bedNodes.push({ what: drawn.bed, node: src, stopped: false });
           },
           stop() {
@@ -162,17 +170,25 @@ export class RecordingWorld implements AudioWorld {
     return Promise.resolve(new Buffer(2, Math.max(1, Math.round(rate * bed.seconds)), rate, { bed }) as unknown as AudioBuffer);
   }
 
-  /** Every media element the page made for a file bed, in order. */
+  /** Every media element the page made for a file bed, in order, and the file each was made for. */
   readonly elements: HTMLMediaElement[] = [];
+  readonly files: string[] = [];
 
   element(files: readonly string[]): HTMLMediaElement | null {
     const src = files[0];
     if (src === undefined) return null;
     let paused = true;
     let loads = 0;
-    const el = { src, loop: true, preload: "auto", currentTime: 0, get paused() { return paused; }, get loads() { return loads; }, play: () => ((paused = false), Promise.resolve()), pause: () => void (paused = true), load: () => void loads++ } as unknown as HTMLMediaElement;
+    const el = { src, loop: true, preload: "auto", currentTime: 0, get paused() { return paused; }, get loads() { return loads; }, play: () => ((paused = false), Promise.resolve()), pause: () => void (paused = true), load: () => void loads++, removeAttribute(name: "src") { el[name] = ""; } } as unknown as HTMLMediaElement;
     this.elements.push(el);
+    this.files.push(src);
     return el;
+  }
+
+  /** How loud a bed heard now stands at the output, as a gain. */
+  bedLevel(bed: DrawnBed): number {
+    const b = this.bedNodes.find((x) => !x.stopped && x.what === bed);
+    return b === undefined || this.out === null ? 0 : levelTo(b.node, this.out);
   }
 
   /** The beds heard now: a drawn bed's object, or a file bed's address. */

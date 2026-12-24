@@ -638,21 +638,30 @@ def plan_blocks(snapshot: Snapshot, attacks: Attack, score: Score = default_scor
     return _BlockSolver(snapshot, score).plan(attacks)
 
 
-class _Work:
-    """The block-search work of one ``plan_attack``: each assignment scored and each branch bounded is a unit.
-    ``arm`` starts the budget: from then on, a search that spends more than ``limit`` units ends unfinished."""
+MOST = 50_000
+"""Block-search units (``_Work``) a search may spend that no smaller budget holds: the blocks, the answer to the empty
+attack, what each blocker is worth. Under a second. Without it one attack among a dozen creatures a side took over a
+minute, and a decision looks at a hundred positions."""
 
-    def __init__(self, limit: Optional[int]):
+
+class _Work:
+    """The block-search work of one search: each assignment scored and each branch bounded is a unit. One that spends
+    ``MOST`` ends unfinished, with the best it has found. ``arm`` gives it ``limit`` units from then on instead (None: no
+    end to either)."""
+
+    def __init__(self, limit: Optional[int] = 0):
         self.spent = 0
         self.limit = limit
-        self.until: Optional[int] = None
+        self.armed = False
+        self.until: Optional[int] = None if limit is None else MOST
 
     def arm(self) -> None:
-        if self.limit is not None and self.until is None:
+        if self.limit is not None and not self.armed:
+            self.armed = True
             self.until = self.spent + self.limit
 
     def charge(self) -> bool:
-        """Count one unit; True once an armed budget is spent."""
+        """Count one unit; True once the budget is spent."""
         self.spent += 1
         return self.until is not None and self.spent > self.until
 
@@ -668,7 +677,7 @@ class _BlockSolver:
     def __init__(self, snapshot: Snapshot, score: Score, work: Optional[_Work] = None):
         self.snapshot = snapshot
         self.score = score
-        self.work = work
+        self.work = _Work() if work is None else work
         self.blockers = [u for u in snapshot.units if u.seat == snapshot.defender and u.can_block]
         kinds: dict = {}
         self.type_of = {u.id: kinds.setdefault(u.kind, len(kinds)) for u in snapshot.units}
@@ -726,9 +735,9 @@ class _BlockSolver:
         # drops a branch whose best possible end scores below the best found.
         search = n > 1 and math.prod(len(c) for c in canon) > _SMALL_SEARCH
         if search or ranked:
-            ranked = [self._ranked(a, t, allowed, t in chumps, canon[i]) for i, (a, t) in enumerate(dfs_order)]
+            groups = [self._ranked(a, t, allowed, t in chumps, canon[i]) for i, (a, t) in enumerate(dfs_order)]
         else:
-            ranked = [list(enumerate(c)) for c in canon]
+            groups = [list(enumerate(c)) for c in canon]
 
         best: list = []          # [score, blockers used, enumeration key, blocks, outcome]
         chosen: list = [None] * n
@@ -751,7 +760,7 @@ class _BlockSolver:
 
         def leaf() -> None:
             counts["leaves"] += 1
-            if work is not None and work.charge():
+            if work.charge():
                 counts["out"] = True
             fights, pairs, used = assigned(n)
             outcome = _compose(snapshot, fights)
@@ -766,7 +775,7 @@ class _BlockSolver:
         def hopeless(i: int) -> bool:
             """No end of this branch beats the best found: its bound is below the best, or ties it
             and would lose the tie (it already uses more blockers, or as many with a later key)."""
-            if work is not None and work.charge():
+            if work.charge():
                 counts["out"] = True
                 return True
             fights, _pairs, used = assigned(i)
@@ -786,7 +795,7 @@ class _BlockSolver:
                 return
             if search and i and best and hopeless(i):
                 return
-            for j, g in ranked[i]:
+            for j, g in groups[i]:
                 if twin[i] and j < chosen[i - 1][0]:
                     continue
                 if any(remaining.get(k, 0) < c for k, c in g.counts):
@@ -802,7 +811,7 @@ class _BlockSolver:
 
         dfs(0)
         return BlockPlan(blocks=best[3], outcome=best[4], score=best[0], cut=cut, leaves=counts["leaves"],
-                         stopped=counts["stopped"], out_of_work=counts["out"])
+                         stopped=bool(counts["stopped"]), out_of_work=bool(counts["out"]))
 
     def _open(self, attacker: str, target: str) -> tuple:
         """``attacker`` unblocked, as ``_compose`` takes a fight."""
@@ -991,7 +1000,7 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score, work: Optional
     that lost nothing and gained all its lifelink; and so does any reply or crack-back the search
     meets. The empty attack goes first, since it wins every tie.
 
-    The budget. The empty attack is solved in full, crack-back included. After it, the search spends at most
+    The budget. The empty attack is solved in full, crack-back included (up to ``MOST``). After it, the search spends at most
     ``work`` block-search units (None: no limit), on attacks in ceiling order, so a lethal one (its ceiling a
     win) comes first: once they are spent, no further attack is tried, and an attack whose reply, doom bound or
     crack-back was cut short is dropped. Every attack solved within the budget, a lethal one included, stays a
@@ -1000,11 +1009,11 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score, work: Optional
     able = [u for u in snapshot.units if u.seat == snapshot.attacker and u.can_attack]
     held: tuple = ()
     if len(able) > MAX_ATTACKERS:
-        order = {u.id: i for i, u in enumerate(able)}
-        keep = {u.id for u in sorted(able, key=lambda u: (-u.power, order[u.id]))[:MAX_ATTACKERS]}
+        place = {u.id: i for i, u in enumerate(able)}
+        keep = {u.id for u in sorted(able, key=lambda u: (-u.power, place[u.id]))[:MAX_ATTACKERS]}
         held = tuple(u.id for u in able if u.id not in keep)
         able = [u for u in able if u.id in keep]
-    budget = _Work(work)
+    budget, spare = _Work(work), _Work(None if work is None else 0)
     solver = _BlockSolver(snapshot, score, budget)
     assignments = list(itertools.islice(
         _attack_assignments([u.id for u in able], attack_targets(snapshot)), MAX_ATTACKS))
@@ -1051,12 +1060,12 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score, work: Optional
         crack = None
         if not reply.outcome.lost:
             crack_backs += 1
-            found = _aftermath(snapshot, attacks, reply.outcome, score, cannot, budget)
+            found = _aftermath(snapshot, attacks, reply.outcome, score, cannot, budget, spare)
             if type(found) is tuple:
                 value, crack = found
                 if reply.blocks and not unblocked[index].lost:      # or they keep everything for the strike back
                     crack_backs += 1
-                    found = _aftermath(snapshot, attacks, unblocked[index], score, cannot, budget)
+                    found = _aftermath(snapshot, attacks, unblocked[index], score, cannot, budget, spare)
                     if type(found) is tuple:
                         value = min(value, found[0])
             if found is _OUT:
@@ -1153,9 +1162,9 @@ def _crack_back(snapshot: Snapshot, score: Score, prune: Optional[Callable[[floa
     Returns ``(value, attacks, blocks, outcome)`` for the attack that takes the old attacker's
     score lowest, when that is below ``ceiling`` (its score before the crack-back); None when no
     attack lowers it; ``_PRUNED`` as soon as one gives a value ``prune`` takes; ``_OUT`` when the work
-    budget ran out first. A creature no
+    budget ran out first and ``prune`` waits for the answer (without it, the lowest found so far stands). A creature no
     blocker can stop always attacks, one with no power never does, and the rest are tried in every
-    subset (the 8 with the most power), the biggest first. Each attacks the player, or, when the old
+    subset (the 8 with the most power; with a score that ``sorts`` fewer: all, all but one, none), the biggest first. Each attacks the player, or, when the old
     attacker has planeswalkers, at most ``CRACK_AT_WALKERS`` of them attack its planeswalkers
     (``_crack_assignments``). A score that does not look so far (``strikes_back`` false) sees none."""
     if not getattr(score, "strikes_back", True):
@@ -1173,14 +1182,15 @@ def _crack_back(snapshot: Snapshot, score: Score, prune: Optional[Callable[[floa
     solver = _BlockSolver(snapshot, score, work)
     walkers = snapshot.defender_walkers
     best = None
-    for size in range(len(contested), -1, -1):
+    sizes = list(range(len(contested), -1, -1))
+    for size in sizes if len(contested) <= getattr(score, "sorts", MAX_ATTACKERS) else [*sizes[:2], 0]:
         for subset in itertools.combinations(contested, size):
             chosen = free | {u.id for u in subset}
             sent = [u.id for u in snapshot.units if u.id in chosen]
             for attacks in _crack_assignments(sent, snapshot.defender, walkers):
                 reply = solver.plan(attacks, stop=lambda v, c=ceiling: not _below(v, c), value_only=True)
                 if reply.out_of_work:
-                    return _OUT
+                    return best if prune is None else _OUT
                 if reply.stopped or not _below(reply.score, ceiling):
                     continue
                 ceiling = reply.score
@@ -1193,7 +1203,7 @@ def _crack_back(snapshot: Snapshot, score: Score, prune: Optional[Callable[[floa
 
 
 def _aftermath(snapshot: Snapshot, attacks: Attack, outcome: Outcome, score: Score, prune: Optional[Callable[[float], bool]],
-               work: _Work):
+               work: _Work, spare: _Work):
     """``(value, crack)`` of one reply to an attack: what the next attack back leaves the attacker, and that attack as
     ``AttackPlan.crack_back`` has it; or ``_PRUNED`` or ``_OUT`` as ``_crack_back`` has them."""
     after, value = _next_turn(snapshot, attacks, outcome), score(outcome, snapshot.attacker)
@@ -1202,12 +1212,15 @@ def _aftermath(snapshot: Snapshot, attacks: Attack, outcome: Outcome, score: Sco
         return found
     if found is not None and snapshot.attacker in found[-1].lost:
         return found[0], found[1:]
-    return (value if found is None else found[0]) - _margin(after, score), found and found[1:]
+    return (value if found is None else found[0]) - _margin(after, score, spare), found and found[1:]
 
 
-def _margin(snapshot: Snapshot, score: Score) -> float:
+def _margin(snapshot: Snapshot, score: Score, work: _Work) -> float:
     """``score.thin`` for each blocker the old attacker could not do without in the next attack: one removal spell on it
-    and the match is lost. For an attacker who lives through it with all of them."""
+    and the match is lost. For an attacker who lives through it with all of them. Only an attack that kills counts, so
+    each is dropped at the first blocks that hold it: asked for the worst they could do instead, one full board took minutes.
+    Nor is a creature sent at a planeswalker any help in that: with one on each side it was a minute again.
+    A blocker nobody has shown to be needed when ``work`` runs out counts as one that is not."""
     thin = getattr(score, "thin", 0.0)
     power = sum(u.power * (2 if "double_strike" in u.keywords else 1) + u.ping
                 for u in snapshot.units if u.seat == snapshot.attacker and u.can_attack)
@@ -1216,8 +1229,8 @@ def _margin(snapshot: Snapshot, score: Score) -> float:
     needed = 0
     for blocker in snapshot.units:
         if blocker.seat == snapshot.defender and blocker.can_block:
-            short = replace(snapshot, units=tuple(u for u in snapshot.units if u.id != blocker.id))
-            found = _crack_back(short, score, None, float("inf"))
+            short = replace(snapshot, units=tuple(u for u in snapshot.units if u.id != blocker.id), planeswalkers=())
+            found = _crack_back(short, score, None, score.lost, work)
             needed += found is not None and snapshot.defender in found[-1].lost
     return thin * needed
 
