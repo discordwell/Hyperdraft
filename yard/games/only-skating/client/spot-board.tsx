@@ -181,7 +181,7 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
     if (paid !== null && paid.to === null) strike();
     const name = paid?.thing ?? own;
     if (name === null || paid === null) return;
-    if (paid.thing !== null || paid.to === null || (paid.to === 1 && (trick.things[name] ?? 0) < 1)) run(name, (name === "bag" ? GOES_WITH_IT : name.startsWith("fall-") ? FALL.ms : HOLD.trick) / 1000, where(paid.foe), paid.rests);
+    if (paid.thing !== null || paid.to === null || (paid.to === 1 && (trick.things[name] ?? 0) < 1)) run(name, (LASTS[name] ?? (name.startsWith("fall-") ? FALL.ms : HOLD.trick)) / 1000, where(paid.foe), paid.rests);
     else play(name, paid.to, where(paid.foe));
     // Once a trick, by its moment.
   }, [when]);
@@ -191,12 +191,12 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
   }, [down]);
   if (paid === null) return null;
   const tower = paid.thing === "bell" ? foes.find((f) => f.uid === paid.foe) : undefined;
-  if (tower !== undefined) return <Struck paid={paid} from={{ x: tower.feet.x, y: tower.feet.y - tower.height * DIAL_AT }} to={{ x: props.l.hero.feet.x, y: props.l.hero.feet.y - props.l.hero.height * 0.55 }} size={stage.h * 0.1} />;
+  if (tower !== undefined) return <Struck paid={paid} from={{ x: tower.feet.x + tower.height * DIAL_AT.x, y: tower.feet.y - tower.height * DIAL_AT.y }} to={{ x: props.l.hero.feet.x, y: props.l.hero.feet.y - props.l.hero.height * 0.55 }} size={stage.h * 0.1} />;
   return paid.to === null && paid.thing === "wall" ? <NewNumber paid={paid} stage={stage} over={props.l.hero.plate.y} /> : null;
 }
 
-/** How high the Town Clock's dial stands on it, as a share of its height (skin/clock.ts `DIAL`). */
-const DIAL_AT = 0.68;
+/** Where the Town Clock's dial stands off its feet, in shares of its height (skin/clock.ts `DIAL`). */
+const DIAL_AT = { x: 0.035, y: 0.7 } as const;
 /** What the clock strikes, on its way: the health it costs her comes off the dial over the square and is with her as her bar goes (beats.tsx `STRUCK`). */
 function Struck(props: { readonly paid: Paid; readonly from: Point; readonly to: Point; /** How large its ring is, px. */ readonly size: number }) {
   const still = levelOf(useSnap().shell.settings.motion) === "off";
@@ -229,6 +229,9 @@ export function WayUp(props: { readonly landed: Landed | null; readonly obs: Ska
   }, [hit]);
   return null;
 }
+
+/** The things that take longer than a trick, ms: the bag goes with him who has it, and the sand of the Deep Pool's cart is on her as his blow lands. */
+const LASTS: Readonly<Record<string, number>> = { bag: GOES_WITH_IT, cart: 1900 };
 
 /** What stands loose on a stair and rolls to its foot as she first comes down there; where the pram is the trick's own thing, the trick has it. */
 const LOOSE = "pram";

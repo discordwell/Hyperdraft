@@ -52,7 +52,7 @@ export const SPANS: Readonly<Record<string, Span>> = {
   shrine_walker: { left: 0.356, right: 0.338 },
   sister: { left: 0.4, right: 0.241 },
   swarm_mother: { left: 0.4, right: 0.33 },
-  town_clock: { left: 0.335, right: 0.339, canvas: [1344, 1904] },
+  town_clock: { left: 0.296, right: 0.284, canvas: [960, 1360] },
   trooper: { left: 0.479, right: 0.408, canvas: [1088, 1200] },
   unbending: { left: 0.176, right: 0.259 },
   unpaid: { left: 0.479, right: 0.408, canvas: [1088, 1200] },
