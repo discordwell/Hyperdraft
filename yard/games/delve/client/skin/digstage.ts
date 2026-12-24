@@ -138,11 +138,11 @@ export class DigStage {
         this.hurt(hit + STIR, block.either?.hp ?? block.swing!.hp, v);
       }
     }
-    const fell = was.blocks[at]!.swing?.falls ?? [];
+    const fell = was.blocks[at]!.swing?.falls ?? [], upTo = (n: number): number => Math.floor((n * (was.blocks[at]!.swing?.hp ?? 0)) / fell.length);
     [...fell].reverse().forEach((x, i) => {
       const t0 = hit + 40 + i * NEXT, to = this.mid(v.her);
       this.drops.push({ t0, from: this.mid(x), to });
-      this.hurt(t0 + FALL, was.blocks[at]!.swing!.hp / fell.length, v);
+      this.hurt(t0 + FALL, upTo(i + 1) - upTo(i), v);
     });
   }
 
