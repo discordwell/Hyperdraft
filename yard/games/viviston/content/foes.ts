@@ -5,6 +5,7 @@ import type { FoeKind } from "../fight/types.ts";
 import type { Foe } from "../rules/types.ts";
 import { BOSSES, HARD, SHIPS } from "../story/ships.ts";
 import { backAs } from "./foes/appeal.ts";
+import { GROUPS } from "./groups.ts";
 import * as ALL from "./foes/index.ts";
 
 const isFoe = (x: unknown): x is FoeKind => typeof x === "object" && x !== null && "hull" in x && "plan" in x;
@@ -15,9 +16,11 @@ export const KINDS: Readonly<Record<string, FoeKind>> = Object.fromEntries(Objec
 type Told = { readonly name: string; readonly prisoner?: string; readonly frees?: string | null };
 const TOLD: Readonly<Record<string, Told>> = { ...SHIPS, ...HARD, ...BOSSES };
 
+/** Whoever stands at the end of an act. */
+const GREAT: ReadonlySet<string> = new Set(Object.values(GROUPS).flatMap((g) => (g.rank === "boss" ? g.foes : [])));
 export const FOES: Readonly<Record<string, Foe>> = Object.fromEntries(Object.entries(KINDS).map(([id, k]): [string, Foe] => {
   const who = TOLD[id]?.prisoner ?? TOLD[id]?.frees;
-  const back = backAs(id, k);
+  const back = backAs(id, k, GREAT.has(id));
   return [id, { parts: k.parts, ...(who ? { frees: who } : {}), ...(back === null ? {} : { back }) }];
 }));
 export const FOE_NAMES: Readonly<Record<string, string>> = { clerk: "Runner", pigeon: "Rook", turretA: "First", turretB: "Second", turretC: "Third", turretD: "Fourth", cable: "Tether", chain: "Chain", porter: "Lapwing", station: "Shutter", ...Object.fromEntries(Object.entries(TOLD).map(([id, t]) => [id, t.name])) };

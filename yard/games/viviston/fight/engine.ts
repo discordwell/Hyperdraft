@@ -7,7 +7,7 @@
 import { STACKING, TURNS, bayAt } from "../rules/cubicles.ts";
 import { harderAt } from "../rules/siege.ts";
 import type { Arrives, ComesBack, Json, Use, Way } from "../rules/types.ts";
-import { fullHull } from "./types.ts";
+import { fullHull, NEVER } from "./types.ts";
 import type { Act, Arm, Broken, C, Card, Coming, Did, Face, Foe, FoeHooks, FoeKind, Hand, Hit, Hooks, Let, Memo, Now, Numbers, Part, Put, Rule, SeenFoe, SeenThing, State, Stir, Thing, ThingKind, Throw, Why, Wound } from "./types.ts";
 
 export const RULES = {
@@ -347,6 +347,7 @@ export class Fight implements C {
     for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.pull !== undefined) p = d.on.pull(this, a, d.n, p, f);
     for (const m of this.crew) if (m.d.on.pull !== undefined) for (let i = this.times(m); i > 0; i--) p = m.d.on.pull(this, null, m.d.n, p, f);
     const k = this.kind(f);
+    if (this.s.foes.some((g) => g.id !== f.id && this.kind(g).hooks.guards?.(this, g, this.kind(g).n, f) === true)) return Math.max(p, 10 * NEVER);
     return Math.max(0, k.hooks.pull === undefined ? p : k.hooks.pull(this, f, k.n, p));
   }
   caught(f: SeenFoe): boolean {
@@ -769,7 +770,7 @@ export class Fight implements C {
       this.hurt(g, act.n, f.id);
     }
   }
-  enter(kind: string, /** The place that was kept for it. */ kept?: number, /** What it cost her in this run, where it comes back. */ blood?: number): Foe | undefined {
+  enter(kind: string, /** The place that was kept for it. */ kept?: number, /** What it cost her in this run, where it comes back, and how much harder it hits now. */ blood?: number, harder = 0): Foe | undefined {
     const { s } = this;
     const k = this.k.foes.get(kind);
     if (!k) throw new Error(`no foe "${kind}"`);
@@ -779,14 +780,14 @@ export class Fight implements C {
     let slot = kept === undefined || behind ? 0 : kept;
     while (s.foes.some((f) => f.slot === slot) || comes.some((x) => x.slot === slot)) slot++;
     const f = newFoe(`f${s.next++}`, kind, k, slot, fullHull(k, s.hulls ?? 1) + (blood ?? 0));
-    if (blood !== undefined) f.memo = { blood };
+    if (blood !== undefined) f.memo = harder === 0 ? { blood } : { blood, harder };
     s.foes.push(f);
     this.ev.push({ t: "enter", id: f.id, kind, ...(kept === undefined || kept === slot ? {} : { behind: kept }) });
     this.foeCall(f, "enter");
     return f;
   }
-  comesIn(slot: number, turns: number): void {
-    this.s.comes = (this.s.comes ?? NONE).map((x) => (x.slot === slot ? { ...x, in: Math.max(0, turns) } : x));
+  comesIn(slot: number, turns: number, harder?: number): void {
+    this.s.comes = (this.s.comes ?? NONE).map((x) => (x.slot === slot ? { ...x, in: Math.max(0, turns), ...(harder === undefined || harder === 0 ? {} : { harder }) } : x));
   }
   leave(g: SeenFoe): void {
     const f = g as Foe;
@@ -2375,7 +2376,7 @@ export class Fight implements C {
     if (s.comes === undefined || s.comes.length === 0) return;
     const alone = !s.foes.some((f) => !this.kind(f).meek), near = s.comes.map((x) => (x.sent ? x : { ...x, in: Math.max(0, x.in - 1) })), next = alone ? Math.min(...near.flatMap((x) => (x.sent ? [] : [x.in]))) : 0, now = (x: Coming): boolean => x.in <= (x.sent ? 0 : next);
     s.comes = near.filter((x) => !now(x));
-    for (const x of near) if (now(x) && this.enter(x.kind, x.slot, x.blood) === undefined) s.comes = [...s.comes, { ...x, in: x.sent ? 0 : 1 }].sort((a, b) => a.slot - b.slot);
+    for (const x of near) if (now(x) && this.enter(x.kind, x.slot, x.blood, x.harder) === undefined) s.comes = [...s.comes, { ...x, in: x.sent ? 0 : 1 }].sort((a, b) => a.slot - b.slot);
   }
   /** They have not seen her yet: they do nothing, and show nothing. */
   private unseen(): boolean {
@@ -2415,7 +2416,7 @@ export class Fight implements C {
     const at = x.t === "load" ? turn + (x.in ?? 1) : turn;
     const late = Math.max(0, at - RULES.calm) * RULES.grows;
     const share = s.hits * (at === 1 && s.begins.includes("seen") ? RULES.seen : 1);
-    return { ...x, n: Math.max(0, Math.round((x.n + late) * share) + (first ? harderAt(s.lights) : 0) - f.weak) };
+    return { ...x, n: Math.max(0, Math.round((x.n + late) * share) + (first ? harderAt(s.lights) + Number(f.memo["harder"] ?? 0) : 0) - f.weak) };
   }
 
   // -------------------------------------------------------------------------
