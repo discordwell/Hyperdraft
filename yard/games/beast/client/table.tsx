@@ -68,7 +68,7 @@ import type { Dress } from "./dress.tsx";
 import type { BeastObs, CageThing, CageTold, CageTurn, CageView, CardPick, EncounterOf, Fallen, FoeSign, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
 import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import { fallenColumn, fallenFigures, fallenLaid } from "./fallen.tsx";
-import { CAGE_BODY, HAND_ON, HUDDLE, backToFront, cageLeast, cagedLines, halfIn, cellReach, closesUp, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
+import { CAGE_BODY, HAND_ON, HUDDLE, backToFront, cageLeast, cagedLines, halfIn, barsRound, cellReach, closesUp, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
 import { INTENT_H as PHONE_INTENT_H, GAP as PHONE_GAP, heldFace, phoneFightLayout } from "./phone/fight.tsx";
 import { BAR_H as PHONE_BAR, wrap } from "./phone/rect.tsx";
@@ -672,6 +672,8 @@ export type LayoutInput = {
   readonly atDoor?: number | null;
   /** The Hall Moth that hangs in the gap of the cage's open door (`CageView.gap`; asked for 2026-12-23, "seen, not read"). */
   readonly gap?: number | undefined;
+  /** The door that wins the fight has shut (`lastShut`). */
+  readonly shut?: boolean;
   /** The things in the cage as they pair off (`CageView.pairs`); absent, they stand in one huddle. */
   readonly pairs?: CageView["pairs"];
   /** The room as one hand long, whose signs stand before its things (one-hand.tsx `signsLaid`); absent in any other. */
@@ -859,11 +861,12 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   let high = heroH * cageLeast(i.roster, size);
   inCage.forEach(({ uid, fit, x, up }) => {
     const s = stand(thingFigure(uid), cageFrom + CAGE_PAD + x, tall(uid) * fit, size(uid).air, ground - up * tall(uid) * fit);
-    high = Math.max(high, s.height * ((size(uid).lies?.low ?? 1) + up) + 2 * CAGE_PAD);
+    high = Math.max(high, s.height * (barsRound(size(uid), i.shut === true) + up) + 2 * CAGE_PAD);
     stands.set(s.id, s);
     things.push({ figure: s.id, box: boxOf(s, size(uid).lies?.reach ?? size(uid).reach), uid, stand: "cage" });
   });
-  const cageH = Math.round(Math.min(heroH * CAGE_MOST, high));
+  // Shut in, one that looked out over the top is in it whole. Regression (2026-12-24, SCP-1471): the shut cell ended at its chest, and grew round it on its way to its place.
+  const cageH = Math.round(i.shut === true && inCage.some(({ uid }) => size(uid).lies?.whole === true) ? high : Math.min(heroH * CAGE_MOST, high));
   // Its base stands on the floor under the feet of what is in it.
   const cage: Rect = { x: Math.round(cageFrom), y: Math.round(ground + 2 - cageH), w: Math.round(cageTo - cageFrom), h: cageH };
   // In-cage figures' intents stand over the cage's top, clear of its bars.
@@ -1085,7 +1088,7 @@ const laidIn = (dress: Dress | null): LayoutOf => {
     // His own door shuts on the Doorman where he stands, and nothing on the floor moves for it till he is out of that cell (`layoutWith`).
     const own = ownKey(m);
     const stays = own !== null && own.loose && !own.out ? own.uid : null;
-    const input: LayoutInput = { box, framed: framedOf(dress, box), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, hasSideDoor: doorRoom(o), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => stays === null || !c.includes(stays)), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(inTheYard(o) && !inTheRoom(m) ? { roomDoor: figureReach(ROOM_DOOR_ART) } : {}), ...(furnaceNow(m) === null ? {} : { furnace: true }), ...(encounterOf(o)!.case.id === GATES.chains ? { chains: true } : {}) };
+    const input: LayoutInput = { box, framed: framedOf(dress, box), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, shut: lastShut(m) !== null, hasSideDoor: doorRoom(o), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => stays === null || !c.includes(stays)), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(inTheYard(o) && !inTheRoom(m) ? { roomDoor: figureReach(ROOM_DOOR_ART) } : {}), ...(furnaceNow(m) === null ? {} : { furnace: true }), ...(encounterOf(o)!.case.id === GATES.chains ? { chains: true } : {}) };
     // A phone's box lays the same parts out for a finger (phone/fight.tsx).
     return box.form === "phone" ? phoneFightLayout(input) : layoutFrom(input);
   };
@@ -1270,8 +1273,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
       // A shut thing is down in its cell; the door that wins the fight shuts it down where it stands in the cage.
       if (t.stand === "coming") figures.splice(1, 0, { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: onItsFeet(local(s.feet), enemy, s.height), height: s.height, weight: weightOf(enemy, g), kind: "waiting", dark: true });
       // His own cell has no gate standing open beside him, so he is in the middle of it; and nor has the cage once the last
-      // door is shut, so its things are in its middle too. Regression (filmed, 2026-12-23): a leg stood out at its left.
-      else if (t.stand === "shut" || (t.stand === "cage" && shut.has(t.figure))) figures.push({ id: t.figure, art: stanced(look.figureArt(enemy), shutAs(nth(t.figure))), faces: "left", feet: own?.uid === t.uid ? { ...local(s.feet), x: l.stood!.x - l.stage.x + l.stood!.w / 2 } : { ...local(s.feet), x: local(s.feet).x + (t.stand === "cage" ? ((1 - CAGE_BODY) / 2) * l.cage.w : 0) }, height: s.height, weight: weightOf(enemy, g), kind: "down", dark: false });
+      // door is shut, so its things are in its middle too, but for one that is never seen to move (SCP-1471). Regression (filmed, 2026-12-23): a leg stood out at its left.
+      else if (t.stand === "shut" || (t.stand === "cage" && shut.has(t.figure))) figures.push({ id: t.figure, art: stanced(look.figureArt(enemy), shutAs(nth(t.figure))), faces: "left", feet: own?.uid === t.uid ? { ...local(s.feet), x: l.stood!.x - l.stage.x + l.stood!.w / 2 } : { ...local(s.feet), x: local(s.feet).x + (t.stand === "cage" && sizeOf(enemy, g).lies?.whole !== true ? ((1 - CAGE_BODY) / 2) * l.cage.w : 0) }, height: s.height, weight: weightOf(enemy, g), kind: "down", dark: false });
       else if (loose.has(t.figure) && thingDataOf(g, enemy)?.aside) {
         const prop: StageFigure = { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: "medium", kind: "bystander", dark: false, ...(enemy === BOSSES_LATER.enemies.terminal ? { was: thingFigure(DESK) } : {}) };
         // The room's door is the one that stood shut there.

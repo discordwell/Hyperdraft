@@ -3502,7 +3502,7 @@ export class Director {
     if (falls && !boss) {
       r.pose.cut(t0, "defeat");
       this.fallInto(r, t0);
-    } else {
+    } else if (r.looks.goes !== "at once") {
       // A boss holds its defeat pose (or its hit pose) before it crumples.
       r.pose.cut(t0, falls ? "defeat" : "hit");
       if (boss && falls) this.fallInto(r, t0);
@@ -3717,6 +3717,8 @@ export class Director {
       r.pose.place("defeat");
       return;
     }
+    // One that is never seen to move stands there as it stood.
+    if (r.looks.goes === "at once") return;
     // As a fall crumples it: its hit pose, which a stand-in leans as the pose would.
     r.pose.place("hit");
     r.squash.place(0.12);

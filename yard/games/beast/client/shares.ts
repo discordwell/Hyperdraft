@@ -256,6 +256,9 @@ const IN_ONE_LINE = 4, BEHIND_UP = 0.5;
 /** How far a thing in the cage lies to either side of its place, in its heights: as far as its box (`half`) at the least, but for one `alone` in there as tall as out of it. */
 export const halfIn = (of: { readonly reach: number; readonly lies?: { readonly reach: number; readonly whole?: true } }, half: number, alone: boolean): number => (of.lies?.whole === true && alone ? of.lies.reach : Math.max(half, of.lies?.reach ?? of.reach));
 
+/** How much of a thing in the cage is between its bars: all but the ears of one that lies there, and what looks out over the top, until the door that wins the fight has `shut` it in whole. */
+export const barsRound = (of: { readonly lies?: { readonly low: number; readonly whole?: true } }, shut: boolean): number => (of.lies === undefined || (shut && of.lies.whole === true) ? 1 : of.lies.low);
+
 /**
  * Everybody in the cage as `cagedSpots` stands them, those drawn first at the front of the list. More than four of
  * SCP-3199's smallest (`small`) stand in two lines, the first half of them behind the other and `up` the floor from it
