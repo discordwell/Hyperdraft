@@ -97,7 +97,7 @@ describe("the Lake Eel on the page", () => {
         const page = render(s, box);
         const sign = /data-sign="stretch".*?<\/div>/s.exec(page)?.[0] ?? "";
         expect(sign, box).toContain(`>${n}<`);
-        expect(page, box).toContain("longest unbroken stretch, 6 a block (8 in a harder fight), and 3 a block from the card that fells it.");
+        expect(page, box).toContain("longest unbroken stretch, and once more, 3 a block, from the card that fells it.");
       }
     }
   });
@@ -174,9 +174,7 @@ describe("the Lamp-eater on the page", () => {
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect(page, box).toContain('data-sign="eats"');
-      expect(page, box).toContain("It eats your newest light and grabs you; with none, twice as hard. Each light in it adds 4, up to 8.");
-      expect(page, box).toContain("This turn it uses Feed instead.");
-      expect(page, box).not.toContain("Next is Reach.");
+      expect(page, box).toContain("Feed: it hits you past your walls for 14 and eats your newest light. It eats your newest light as it grabs you; with none to eat it grabs twice as hard.");
     }
   });
 });

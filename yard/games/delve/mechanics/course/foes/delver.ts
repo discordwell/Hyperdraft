@@ -16,6 +16,8 @@ export const delver: Foe = {
   // 2026-12-23, as asked: "when he comes up, at which block, and that the card on it works first".
   says: (_hard, _n, at) =>
     at === undefined ? "Every second turn it is under the ground, out of reach. On its next move it comes up through a block." : `It is under block ${at + 1}, out of reach. On its next move it comes up there, after your Work, so a card you lay there activates first.`,
+  brief: (_hard, _n, at) =>
+    at === undefined ? "Every second turn it is under the ground, out of reach, and then comes up through a block." : `Under block ${at + 1} it is out of reach; it comes up there after your Work, so a card you lay there activates first.`,
   more: [
     "It Heaves, then goes under. While it is under no hit reaches it, not even one on every foe: a hit meant for it goes to the next foe in the line, and with none there it is lost. Cracks still bite it.",
     "On its next turn the block it is under breaks open. It comes up there after your Work, so a card you lay on that block activates first, and it strikes past your walls. What stands there is thrown down to your discard pile, and a stone is left on the block.",

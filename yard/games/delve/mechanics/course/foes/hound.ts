@@ -37,6 +37,7 @@ const bitten = (x: FoeCtx): boolean => x.me.own?.["bit"] === x.es.enc.turn;
 
 export const hound: Foe = {
   says: () => "It bites as your Work comes to its block, past any wall right of it. Then it runs a block nearer.",
+  brief: () => "It bites as your Work comes to its block, past any wall right of it, then runs a block nearer.",
   more: [
     "The first to stand has block 3, the next block 4, the next block 5. One the noise brings bites from your next Work, and takes the first block from 2 to 6 that no Hound has.",
     "In the foes' turn it runs one block nearer to you, and from block 1 back to the last. No two are over one block: the second takes the next one nearer. If it loses its move it stays.",

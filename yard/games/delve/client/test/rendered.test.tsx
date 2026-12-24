@@ -9,7 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { EncounterView, EnemyView, IntentView, RelicId, Statuses } from "../../../../packages/core/src/index.ts";
+import type { EncounterView, EnemyId, EnemyView, IntentView, RelicId, Statuses } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, healAfterCase } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -33,9 +33,10 @@ import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { discardOf, drawPileOf } from "../deck.tsx";
 import { FORGE_LINE, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
-import { NEXT_TITLE, afterLine, aftersOf, clearsRoom, darkActing, foeWords, nextLine, pressCard } from "../fight.tsx";
+import { NEXT_TITLE, afterLine, aftersOf, clearsRoom, darkActing, nextLine, pressCard } from "../fight.tsx";
 import { PICK_KEYS } from "../hand.tsx";
-import { chipNamePx, encounterOf, movesLine, movesOfKind, playedGame, waitingOf } from "../table.tsx";
+import { movesRow } from "../foe-moves.tsx";
+import { chipNamePx, encounterOf, foeSaid, movesLine, movesOfKind, playedGame, waitingOf } from "../table.tsx";
 import { NAMED_PX, voxel } from "../skin.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
@@ -1151,9 +1152,9 @@ describe("a foe's words", () => {
     const s = frame("encounter-delve_fight_7");
     const e = (engine.observe(s).inner.screen as { readonly enemies: readonly EnemyView[] }).enemies[0]!;
     const topple: IntentView = { ...e.intent!, name: "Topple", hesitate: false, parts: [{ part: "hit", how: null, perHit: 5, hits: 1, byThen: [], flags: ["batter"] }] };
-    const words = foeWords(stone.name, 60, 60, topple, false);
-    // Each part a whole sentence (T7 r7 fixer, 2026-12-10, looker-rules 1).
-    expect(words.line).toBe("It has 60 of 60 health. Topple: it hits you for 5. The hit strikes walls twice as hard.");
+    const words = foeSaid(stone.name, topple, false);
+    // One sentence for what he does next (as asked, 2026-12-23), and his health is on his plate.
+    expect(words.line).toBe("Topple: it hits you for 5, walls twice as hard.");
   });
 });
 
@@ -1546,11 +1547,11 @@ describe("a foe waiting past the light", () => {
       const waiting = waitingOf(m);
       expect(waiting.length, id).toBeGreaterThan(0);
       for (const t of waiting) {
-        const moves = movesLine(movesOfKind(o.inner, t.enemy), false);
-        expect(moves, `${id}: ${t.enemy}`).not.toBeNull();
-        const tip = tagsWith(page, { "data-figure-tip": t.id });
-        expect(tip, `${id}: ${t.id}`).toHaveLength(1);
-        expect(tip[0], `${id}: ${t.id}`).toContain(html(moves!));
+        // As a row of signs under its words (as asked, 2026-12-23), each with its number.
+        const row = movesRow(o.inner, t.enemy as EnemyId, movesOfKind(o.inner, t.enemy))!;
+        expect(row.round.length, `${id}: ${t.enemy}`).toBeGreaterThan(0);
+        expect([...row.once, ...row.round].every((x) => x.signs.every((s) => s.glyph !== "void" && (s.n ?? 1) > 0)), `${id}: ${t.enemy}`).toBe(true);
+        expect(tagsWith(page, { "data-figure-tip": t.id }), `${id}: ${t.id}`).toHaveLength(1);
       }
     }
   });
@@ -1735,7 +1736,7 @@ describe("a foe just in", () => {
     // 2026-12-23, as asked: "above a head only what the foe is about to do". What it does after that is listed with its
     // other signs, by the number under its feet.
     expect(head).not.toContain('data-chip-glyph="hit"');
-    expect(head).toContain(html(JUST_IN_LINE));
+    expect(head).toContain(html(JUST_IN_LINE.slice(0, -1)));
     const line = page.split(`data-marks-of="${foeFigure(uid)}"`)[1]!.split("</div>")[0]!;
     const bite = just.intent!.parts.find((p) => p.part === "hit") as { readonly perHit: number };
     expect(line).toContain(html(`After that it uses ${just.intent!.name}.`));
@@ -2223,13 +2224,13 @@ describe("a foe's words, in sentences (looker-rules 1)", () => {
   const bite = move("Bite", [{ part: "hit", how: "bite", hits: 1, perHit: 14, byThen: [], flags: [] }]);
   const firm = move("Stand Firm", [{ part: "block", amount: 6, to: "self" } as never, { part: "status", status: "rise", stacks: 1, on: "self" } as never]);
   it("says each part of a move with a verb, and two hits are never 'this hit'", () => {
-    const words = [foeWords("Maren", 90, 90, spear, false).line, foeWords("Noonman", 30, 30, firm, false).line, foeWords("Eel", 65, 65, bite, false, true).line];
+    const words = [foeSaid("Maren", spear, false).line, foeSaid("Noonman", firm, false).line, foeSaid("Eel", bite, false, true).line];
     for (const w of words) for (const s of w.split(/(?<=\.) /)) expect(s, w).toMatch(/\b(is|has|hits|gains|gives|adds|freezes|calls|walks|heals|pass|passes|strike|strikes|uses|does|can|came)\b/);
-    expect(words[0]).toContain("Spear: it hits you 2 times for 14. These hits pass your walls.");
+    expect(words[0]).toContain("Spear: it hits you 2 times past your walls for 14.");
     expect(words[0]).not.toMatch(/this hit/i);
-    expect(words[1]).toContain("Stand Firm: it gains 6 Guard. It gives itself 1 Rise.");
+    expect(words[1]).toContain("Stand Firm: it gains 6 Guard and 1 Rise.");
     expect(words[2]).not.toContain("Next turn, ");
-    expect(words[2]).toContain("After that it uses Bite. It hits you for 14.");
+    expect(words[2]).toContain("so it does nothing this turn, then uses Bite.");
   });
 });
 
@@ -2481,18 +2482,19 @@ describe("the waves toward who sleeps by the seam (ask T5-ring-half)", () => {
 });
 
 describe("a foe's moves in order (ask T3-moves-order; LN53, LN67)", () => {
-  it("lists them in its hover, names the next while it can be read, and says when it picks at random", () => {
+  it("lists them under its hover's words, marks the next while it can be read, and says when it picks at random", () => {
     const o = engine.observe(frame(FRAME.moves));
     const enemies = o.inner.screen.view === "encounter" ? o.inner.screen.enemies : [];
     const read = enemies.find((e) => e.moves?.next !== undefined)!;
     const unread = enemies.find((e) => e.moves !== undefined && e.moves.next === undefined && e.intentHidden === true)!;
     expect(read, "a foe whose next move is read").toBeDefined();
     expect(unread, "a foe whose next move is in the dark").toBeDefined();
-    const line = (e: EnemyView) => foeWords(e.name, e.hp, e.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves, "", e.enemy).line;
-    const order = read.moves!.then.kind === "cycle" ? read.moves!.then.order : [];
-    expect(line(read)).toContain(order.join(", then "));
-    expect(line(read)).toContain(`Next is ${[...read.moves!.opener, ...order][read.moves!.next!]}.`);
-    expect(line(unread)).not.toContain("Next is");
+    const row = (e: EnemyView) => movesRow(o.inner, e.enemy, e.moves, { intent: e.intent, course: courseOf(o), uid: e.uid as unknown as number, held: false })!;
+    const order = read.moves!.then.kind === "cycle" ? read.moves!.then.order : [], all = row(read);
+    expect(all.said).toContain(order.join(", then "));
+    expect(all.said).toContain(`Next is ${[...read.moves!.opener, ...order][read.moves!.next!]}.`);
+    expect([all.round.length, [...all.once, ...all.round].filter((x) => x.next).length]).toEqual([order.length, 1]);
+    expect([...row(unread).once, ...row(unread).round].some((x) => x.next)).toBe(false);
     expect(movesLine({ opener: [], then: { kind: "pick", options: ["Bite", "Tear", "Howl"] } })).toBe("It picks its move at random from Bite, Tear and Howl.");
     expect(movesLine(undefined)).toBeNull();
   });
