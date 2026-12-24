@@ -35,6 +35,7 @@ from src.table.patience import Patience, on_the_clock
 
 log = logging.getLogger(__name__)
 
+LONGEST = 100  # moves in a line that is looked at. Some can be made for ever (a setting, on and off), and each takes its time
 UNSURE = {"unsure": True}  # stands in a preview's board where the deals disagree
 UPDATED = "The game was updated"  # what a match says that goes on under other rules than it was played by
 PLACE = ("moves", "ids", "mover", "ended", "position", "digest")  # of what is written down, what says where a match stands
@@ -211,8 +212,9 @@ class Match:
         whatever is hidden, ``reason`` why it stops there, ``board`` what stands then, ``lost`` whether they have lost by it."""
         me, now = seat or self.you, self.now
         first = self._find(move_ids[0], me)
+        long = "This is too long a line to be shown" if len(move_ids) > LONGEST else None
         try:
-            return self._ahead(now, me, move_ids, first.disabled_reason)
+            return self._ahead(now, me, move_ids, long or first.disabled_reason)
         except Exception:
             self._unseen(move_ids)
             return {"played": 0, "reason": "This move cannot be shown", "sure": False, "lost": False, "moves": [], "board": self.board(now.game, me)}
