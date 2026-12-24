@@ -211,6 +211,19 @@ def test_a_repair_takes_the_outermost_damage_first_and_never_more_than_there_is(
     assert r.dmg == 0
 
 
+def test_what_a_workshop_loses_for_one_that_is_gone_says_for_which(s):
+    """The page shows it as that one breaks or comes off: nine broke, and nine blows of 1 came after them all (the critic, 2026-12-24)."""
+    stand(s, 0, "Joyful Walker"), stand(s, 0, "Containment Sergeant")
+    small, large = stand(s, 0, "Tinkerling"), stand(s, 1, "Vault Chassis", "Riot Mortar", "Vault Bracer")
+    parts = [p.id for p in reversed(large.parts)]
+    C.do(s, ("run", give(s, 0, "Burnout Protocol")))
+    assert [(e["cause"], e["answers"]) for e in s.log if e["what"] == "workshop"] == [("Containment Sergeant", p) for p in parts]
+    s.seats[1].machines.append(C.Piece(C.new_id(s), C.card("Workshop Sprinkler")))
+    s.log = []
+    attack(s, small)
+    assert [(e["cause"], e["answers"]) for e in s.log if e["what"] == "workshop"] == [("Joyful Walker", small.id)]
+
+
 def test_the_clock_ends_a_match_nobody_wins():
     s = C.new_game(3, "bulwark", "bulwark")
     while C.to_move(s) is not None:
