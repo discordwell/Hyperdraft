@@ -15,7 +15,7 @@
 // A scene's `day` is its row on the floor's plan (6.1): 0 the foot of the stair, 6 the middle room, 10 the last guard
 // post, 12 the stair up. A pool scene's row is the lowest it can stand on. Its kind on the plan follows from its data:
 // an `elite` stands in a Hard fight room, a pool scene with a fight in a Fight room, and one without in an Unknown
-// room. Stores, Rest and Shop rooms hold no scene.
+// room. Lockers, Rest and Shop rooms hold no scene.
 //
 // 2026-12-10, beast LN7, the owner's example, loose, kept as given: "Because like half of his videos are about 'you
 // know what happens if I lock this guy in a cage for 100 days.'" The story carries it as the Beast's own count: day
@@ -671,7 +671,7 @@ export const story: Bible = {
     { path: "plan/key/fight", text: "Fight", story: false },
     { path: "plan/key/hard-fight", text: "Hard fight", story: false },
     { path: "plan/key/unknown", text: "Unknown", story: false },
-    { path: "plan/key/stores", text: "Stores", story: false },
+    { path: "plan/key/stores", text: "Lockers", story: false },
     { path: "plan/key/rest", text: "Rest", story: false },
     { path: "plan/key/shop", text: "Shop", story: false },
     { path: "plan/key/boss", text: "Boss", story: false },

@@ -1,7 +1,7 @@
 // A thing's marks on a phone (the YARD kit, beast stage 2, mender round 1, 2026-12-19): every chip the desk's line draws
 // under a thing (cage.tsx `ThingLine`: its Block, the cage it stands in, its push, Cornered, its marks, its statuses, the
 // card held's forecast), as data, so the phone's line draws them over its top edge and its column lists their words.
-// Regression (the beast-phone verifier, r1): the phone's line drew only Fright and, where wide, the push, so Spooked,
+// Regression (the beast-phone verifier, r1): the phone's line drew only Fright and, where wide, the push, so Jumpy,
 // Starstruck and a narrow line's push were nowhere on the page and in no column's list.
 // And a card's marks on its tab: what it does, as the desk's narrow face writes it.
 
@@ -31,7 +31,7 @@ type BlockWords = Parameters<typeof BLOCK_TIP>[1];
 
 /**
  * A thing's chips in the desk's order (cage.tsx `ThingLine`): its Block, "in your cage", its push by its class's mark,
- * Cornered with the times it got out, its marks (Spooked, a prize, Hiding), its statuses (Starstruck, the Counting Man's
+ * Cornered with the times it got out, its marks (Jumpy, a prize, Hiding), its statuses (Starstruck, the Counting Man's
  * count), and while a card is held the card's pick and, last and so nearest the thing, what the card would make of it
  * (cage.tsx `breakPreview`): an exact break, the panic it adds, the panic a calm leaves, or the push it leaves. The Fright alone
  * is the line's own dashed number.
@@ -82,7 +82,7 @@ const markW = (x: CardNumber): number => MARK_PX + (x.n === null ? 0 : 1 + textW
  * What a card does, as its tab shows it in `w` px beside its Loud: its first `most` acts, a scaler's with what it counts
  * (table.tsx `chipNumber`). Where they do not all stand, one with no number goes first, then the last. Regression (the
  * coordinator's look, 2026-12-21): a tab wrote a scaler's number alone, so Mic Drop, a card for every 8 panic, read as
- * "draw 8", and Mosh Pit's Fright, once the panic, as 100.
+ * "draw 8", and Shake It Off's Fright, once the panic, as 100.
  */
 export function tabMarks(numbers: readonly CardNumber[], loud: number | null, w: number, most: number): readonly CardNumber[] {
   const kept = numbers.slice(0, most);

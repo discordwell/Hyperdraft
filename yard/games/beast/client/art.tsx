@@ -1350,7 +1350,7 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
   name_tags: inked("M22 14C38 4 62 16 80 10C96 16 86 36 92 50C98 68 88 88 72 90C54 96 42 84 26 90C6 88 6 66 10 50C14 34 4 22 22 14Z", PALETTE.lemon) + inked("M27 23C42 16 60 26 76 20C84 26 77 40 82 52C86 66 79 78 69 80C54 84 42 74 28 80C16 78 16 64 19 50C22 38 17 28 27 23Z", PALETTE.tileLight, 2.6) + flat(ellipse(35, 50, 14, 17) + ellipse(65, 50, 14, 17), PALETTE.ink) + flat(ellipse(30, 46, 4, 5) + ellipse(40, 46, 4, 5) + ellipse(60, 46, 4, 5) + ellipse(70, 46, 4, 5), PALETTE.paper),
   // Folding Fence: laths crossed over each other, a rivet where they meet.
   folding_chairs: stroke("M12 24L36 80M36 24L12 80M36 24L62 80M62 24L36 80M62 24L88 80M88 24L62 80", PALETTE.ink, 11) + stroke("M12 24L36 80M36 24L12 80M36 24L62 80M62 24L36 80M62 24L88 80M88 24L62 80", PALETTE.lemon, 5.4) + [24, 49, 75].map((x) => flat(ellipse(x, 52, 4, 4), PALETTE.ink)).join(""),
-  // Gaffer Tape: a roll of tape on its side, its hole, and a strip pulled off along the floor, its end torn.
+  // Duct Tape: a roll of tape on its side, its hole, and a strip pulled off along the floor, its end torn.
   gaffer: inked("M40 66h42l4 4-4 4 4 4-4 4H40Z", PALETTE.steelDark, 2) + inked(ellipse(40, 48, 30, 30), PALETTE.steelDark) + inked(ellipse(40, 48, 13, 13), PALETTE.paper),
   // The Tally Wall: a stretch of the block's wall, his chalk tally on it.
   tally_wall: inked(box(8, 14, 84, 72), PALETTE.wall) + stroke("M8 38h84M8 62h84M30 14v24M66 14v24M48 38v24M20 62v24M76 62v24", PALETTE.wallDark, 2) + chalk("M22 44v14M30 44v14M38 44v14M46 44v14M18 54L50 46", 3),

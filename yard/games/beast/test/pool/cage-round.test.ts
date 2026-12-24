@@ -142,8 +142,8 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
         expect([block(after), cageIn(after).bars]).toEqual([got, bars]);
       }
     });
-    // The two feed each other: the Block it gives is what Carry the Set turns into bars, which it counts again.
-    it("with Carry the Set twice over in one turn, each better, at 20 bars and at 40", () => {
+    // The two feed each other: the Block it gives is what Barricade turns into bars, which it counts again.
+    it("with Barricade twice over in one turn, each better, at 20 bars and at 40", () => {
       for (const [bars, steps] of [[20, [[24, 20], [0, 51], [55, 51], [0, 113]]], [40, [[44, 40], [0, 91], [95, 91], [0, 193]]]] as const) {
         const { s, uids } = table("moths", [["behind", 1], ["carry_set", 1], ["behind", 1], ["carry_set", 1]], (_es, c) => void (c.bars = bars));
         let now = s;
@@ -201,7 +201,7 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
       const before = cageIn(down).bars;
       return { before, now: view(down).door, after: cageIn(endTurn(down, "press").state).bars };
     };
-    it("Measure Twice: the plain one keeps what the door did not need, the better one half of what it did as well", () => {
+    it("No Bar Wasted: the plain one keeps what the door did not need, the better one half of what it did as well", () => {
       expect(left([["measure", 0]], 0)).toMatchObject({ before: 5, after: 1 });
       expect(left([["measure", 1]], 0)).toMatchObject({ before: 5, after: 1 + 2 });
     });
@@ -223,7 +223,7 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
     }
   });
 
-  describe("Plus One and Under Observation", () => {
+  describe("Plus One and Seeing Double", () => {
     /** The better face on the Eyes, with `others` guests in the room beside it. */
     const on = (k: KindKey, tier: Tier, others: number) => {
       const { s, uids: [u] } = table("mixed", [[k, tier]], (es, c) => {
@@ -250,7 +250,7 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
         expect(frightOf(after, thingAt(s, 0))).toBe(5 + 4 * (1 + others) + 1);
       }
     });
-    it("Under Observation's gives 6 Chills, however many things count as 2", () => {
+    it("Seeing Double's gives 6 Chills, however many things count as 2", () => {
       const got = [0, 2].map((others) => {
         const { s, after } = on("knitted", 1, others);
         return creepOf(cageIn(after), thingAt(s, 0));
@@ -306,7 +306,7 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
     }
   });
 
-  describe("Final Round", () => {
+  describe("Force It Shut", () => {
     // 11 of push on 3 bars: 8 short.
     const short = (tier: Tier, health: number) => table("eyes", [["final_round", tier]], both(inside(0), (_es, c) => void (c.bars = 3)), health);
     it("holds the door now: 1 health a bar short, or for every 2 with the better one", () => {

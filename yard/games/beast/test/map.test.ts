@@ -168,14 +168,14 @@ describe("the plan as the bible writes it (story 6.1 to 6.3, synthesis 12.6)", (
     }
   });
 
-  it("keeps Hard, Rest, Shop and Stores rooms off the bible's rows 2 and 3, and Unknown rooms off its row 1", () => {
+  it("keeps Hard, Rest, Shop and Lockers rooms off the bible's rows 2 and 3, and Unknown rooms off its row 1", () => {
     for (const [n, map] of MAPS) {
       for (const r of [1, 2]) for (const s of rowOf(map, r)) expect(["hard", "rest", "shop", "stores"], `seed ${n} ${s.id}`).not.toContain(s.kind);
       for (const s of rowOf(map, 0)) expect(s.kind, `seed ${n} ${s.id}`).not.toBe("odd");
     }
   });
 
-  it("never puts two Hard, Rest, Shop or Stores rooms in a row along a path", () => {
+  it("never puts two Hard, Rest, Shop or Lockers rooms in a row along a path", () => {
     for (const [n, map] of MAPS) {
       const byId = new Map(map.stops.map((s) => [s.id, s]));
       for (const s of map.stops) if (["hard", "rest", "shop", "stores"].includes(s.kind)) for (const t of s.to) expect(byId.get(t)!.kind, `seed ${n} ${s.id}>${t}`).not.toBe(s.kind);
@@ -234,7 +234,7 @@ describe("the plan as the bible writes it (story 6.1 to 6.3, synthesis 12.6)", (
     const words = Object.fromEntries(Object.entries(PLAN.kinds).map(([k, d]) => [k, d.word]));
     // The last guard post is worded Fight, as the cold open and the middle room are; its room is named on the plan (ask
     // T7-post-word: "Guard post" is the trade's talk, on the voice page's list, and a word the key does not have).
-    expect(words).toEqual({ fight: "Fight", hard: "Hard fight", odd: "Unknown", stores: "Stores", rest: "Rest", shop: "Shop", open: "Fight", middle: "Fight", post: "Fight" });
+    expect(words).toEqual({ fight: "Fight", hard: "Hard fight", odd: "Unknown", stores: "Lockers", rest: "Rest", shop: "Shop", open: "Fight", middle: "Fight", post: "Fight" });
     expect([PLAN.last.word, PLAN.unknown]).toEqual(["Boss", "Unknown"]);
     expect(Object.entries(PLAN.kinds).filter(([, d]) => d.hidden === true).map(([k]) => k)).toEqual(["odd"]);
     // T5 r8, looker-first-timer F6: a choice of two (LN319).

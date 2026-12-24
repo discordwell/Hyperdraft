@@ -73,7 +73,7 @@ type Pays = LeadPay;
 /** The glyphs of what a route left behind (packet section 4): his chalk arrow up the sheet, and the count where it waits. */
 export const MARKS = { left: "left", waits: "waits" } as const satisfies Readonly<Record<"left" | "waits", GlyphName>>;
 
-/** The guards' mark for a kind of stop, by what a stop of it does: a cross, a ringed cross, a question mark, a crate, bunks, Ruth's page, the hatch. */
+/** The guards' mark for a kind of stop, by what a stop of it does: a cross, a ringed cross, a question mark, lockers, bunks, Ruth's page, the hatch. */
 function markOf(d: StopKindDef): GlyphName {
   switch (d.does.does) {
     case "fight":
@@ -489,7 +489,7 @@ const INK = {
 
 const pointsOf = (pts: readonly (readonly [number, number])[]): string => pts.map(([x, y]) => `${x},${y}`).join(" ");
 
-/** A harder fight ahead that pays a trophy beyond a plain fight's card (the Stores' trophy is its kind's own mark). */
+/** A harder fight ahead that pays a trophy beyond a plain fight's card (the Lockers' trophy is its kind's own mark). */
 export const paysTrophy = (s: MapStopFacts): boolean => s.been === undefined && s.pays?.relic === true && mapGlyphs()[s.kind] === "hard";
 
 /** The room between two marks of a queue, in design px. */

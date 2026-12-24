@@ -10,7 +10,7 @@
 // (content/things.ts); Act 1's own things are read from content/act1/things.ts. The cards are the pack's (mechanics/cage/cards.ts):
 // Surprise! frightens its thing 5 and is Loud 1, Put Up Bars puts up 6, Hello, Everybody! frightens every loose thing 2
 // and is Loud 2, Duck is 5 Block. A3 r1: a find's numbers are its pool part's, so an example reads them from the card
-// (`n`, `loudOf`): Take Cover's Block, Jump Scare's and Found You!'s Fright and Loud, Lights Out's Loud. A deck's order is its first shuffle's, top first, and a turn draws five; a deck that
+// (`n`, `loudOf`): Take Cover's Block, Jump Scare's and Found You!'s Fright and Loud, Scream in the Dark's Loud. A deck's order is its first shuffle's, top first, and a turn draws five; a deck that
 // holds a quiet Block card has one among its first five, so the first hand's rule (promise 13) moves nothing. A cage's
 // state is read as the screen shows it (`observed`, cage/words.ts `CageView`): `things.<n>` in board order, `door` the
 // end of the turn's forecast.

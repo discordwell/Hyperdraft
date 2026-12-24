@@ -89,7 +89,7 @@ type OnThing = { readonly unit: "enemy"; readonly uid: number };
 const HOLD = {
   /** A number of the cage's changes: bars put up or taken down, Hype gained or spent, a guard's cut. */
   cage: 240,
-  /** A power goes down, Louder! or the Megaphone for the turn, a hider found, the cage calmed. */
+  /** A power goes down, Louder! or the Star Power for the turn, a hider found, the cage calmed. */
   power: 300,
   /** What a thing does by its own rule lands (skin/foe-acts.ts). */
   foe: FOE_LEAD,
@@ -450,7 +450,7 @@ function loudWritten(play: Block<BeastEvent>, at: At): number {
  * The card's Loud number's volley (2.3), from the end of the play's landing events: one landing on each thing the noise
  * reaches, in board order, so read back while each landing is on a thing further left than the one after it. Its first
  * landing alone may lie against the card's own last landing on the same thing (a scare that took the last of a nerve,
- * then the Loud's panic): there the Loud's number decides, read from the volley's other landings (twice on a Spooked
+ * then the Loud's panic): there the Loud's number decides, read from the volley's other landings (twice on a Jumpy
  * thing), or from the card where the volley has no other. Returns the volley and the landing events before it.
  */
 function loudVolley(evs: readonly BeastEvent[], written: number, at: At): { readonly volley: Landing[]; readonly rest: readonly BeastEvent[] } {
@@ -508,7 +508,7 @@ const isAgain = (e: BeastEvent): boolean => e.e === "mech" && e.by === CAGE && e
 const inHits = (cue: EventCue, ms: number): number => (frightBlock(cue.within) !== null && flat(frightBlock(cue.within)!).some(isAgain) ? HOLD.hit : ms);
 
 /**
- * One aim, one blow (2026-12-22): all that a card's one aim lands on its thing, its own Fright with Jittery's, Megaphone's
+ * One aim, one blow (2026-12-22): all that a card's one aim lands on its thing, its own Fright with Jittery's, Star Power's
  * and Prop Box's, pops as one number, so a card that hits three times is seen to land three and one that hits once, one.
  */
 function byAim(groups: readonly Group[], events: readonly BeastEvent[]): Group[] {

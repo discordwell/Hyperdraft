@@ -59,7 +59,7 @@ export function traysOf(s: FenceView, legal: readonly Legal<Shape>[]): readonly 
 
 /**
  * A thing on a tray, which explains itself: its name, and the game's words on it, a line each (as asked, 2026-12-24; the
- * tray's button said "Buy Incident Report with Going Live, for 15" there, which its cards and its tag say already).
+ * tray's button said "Buy Broken Heater with Going Live, for 15" there, which its cards and its tag say already).
  * `bare`: its own words are not on its face, and stand first. A press on it is the tray's.
  */
 export function Explained(props: { readonly t: TrayThing; readonly o: Observation; readonly bare?: boolean; readonly style?: CSSProperties; readonly children: ReactNode }) {
