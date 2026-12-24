@@ -31,7 +31,7 @@ import { DRAW } from "../skin.tsx";
 
 /** Two dogs beside the train with these cards coupled, the first of them the front carriage. */
 function dogs(cars: readonly CardKey[], o: { readonly heat?: number; readonly foes?: readonly number[]; readonly turnsTo?: string } = {}): LtState {
-  let s: GameState = inFight(between({ act: 1, seed: 1, money: 99, cards: cars }), "a1_heelers" as FightKey);
+  let s: GameState = inFight(between({ act: 1, seed: 1, money: 20, cards: cars }), "a1_heelers" as FightKey);
   s = edit(
     s,
     (es, t) => {

@@ -24,6 +24,8 @@ import { TRAIN, flatActs } from "../mechanics/types.ts";
 import { eventKinds, events, stops } from "./happenings.ts";
 
 const { herd: HERD } = ACT3_FOES.night_herd.data;
+/** What the Bailiff's bag takes. */
+const BAG = ACT2_FOES.bailiff.cycle.flatMap((m) => m.does).reduce((n, d) => n + ("train" in d && d.train === "rob" ? (d.n ?? 0) : 0), 0);
 
 const FOES: OwnEntries["foes"] = {
   heeler: {
@@ -119,7 +121,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "goblin papers tools repossessor letter wrench",
   },
   bailiff: {
-    rule: "On turns 1, 3 and 5 he takes 8 money if any of his hit reaches you.",
+    rule: `On turns 1, 3 and 5 he takes ${BAG} money if any of his hit reaches you.`,
     looks: "blue coat big policeman purse bag collection",
   },
   slag_ladle: {

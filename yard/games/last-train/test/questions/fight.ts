@@ -98,7 +98,7 @@ const BY_TURN_3 = HP - (2 * SHELL - 3 * BRACE) - (2 * SHELL + STAMP - 3 * BRACE)
 /** The Berth on carriage 1 holding the deck's card `uid` (its place in the deck, from 1), the deck dealt in `order` where that is stated. */
 const berthOn = (uid: number, order?: readonly string[]): Partial<ExampleSetup> => ({
   ...bolted(BERTH),
-  mech: { [TRAIN]: { flatcars: t.startFlatcars, backCar: "home", berths: { berth_1: uid } } satisfies TrainRun as unknown as Json },
+  mech: { [TRAIN]: { flatcars: t.startFlatcars, backCar: "home", berths: { berth_1: uid }, byFive: true } satisfies TrainRun as unknown as Json },
   ...(order === undefined ? {} : { shuffles: [order] }),
 });
 
@@ -1459,7 +1459,7 @@ export const PROOFS: Proofs = {
       const card = own.run.deck[Number(buys(own)[0]!.split("/")[1]) as CardUid]!;
       const sold = take(own, buys(own)[0]!).state;
       const price = eco.cardPrice[game.content.cards[card.card]!.rarity as keyof typeof eco.cardPrice];
-      expect([sold.run.deck[card.uid], sold.run.gold - own.run.gold]).toEqual([undefined, Math.floor(price / 2)]);
+      expect([sold.run.deck[card.uid], sold.run.gold - own.run.gold]).toEqual([undefined, Math.ceil(price / 2)]);
       expect(buys(sold)).toEqual([]);
     },
   },

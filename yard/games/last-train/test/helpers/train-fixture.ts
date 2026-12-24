@@ -159,7 +159,7 @@ export function fightOf(
     forced: {},
     deck: deck.map((k) => ({ card: card(k), upgraded: false, tier: 0 })),
     hp: opts.hp ?? 80,
-    gold: 99,
+    gold: 20,
     relics: (opts.fittings ?? []).map((k) => relicId(k)),
     flags: [],
   });

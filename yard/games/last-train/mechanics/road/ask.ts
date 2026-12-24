@@ -30,8 +30,8 @@ export function cardPrice(game: Game, run: RunState, uid: CardUid): number {
   const prices = game.content.economy.cardPrice;
   return rarity === "starter" ? prices.common : rarity === "special" ? 0 : prices[rarity];
 }
-/** What she gives for one of yours. */
-export const halfPrice = (game: Game, run: RunState, uid: CardUid): number => Math.floor(cardPrice(game, run, uid) / 2);
+/** What she gives for one of yours: half, an odd sum rounded up, so 8 for one of 15. */
+export const halfPrice = (game: Game, run: RunState, uid: CardUid): number => Math.ceil(cardPrice(game, run, uid) / 2);
 
 /**
  * The cards of the deck a stop may take: none that is junk or that its definition keeps, and none the shop's removal would not

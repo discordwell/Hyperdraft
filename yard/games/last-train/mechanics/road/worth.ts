@@ -31,7 +31,7 @@ export function fightsLeft(run: RunState): number {
 /** Something had once, in health, spread over the fights to come. */
 export const once = (run: RunState, health: number): number => health / fightsLeft(run);
 /** What a run spends at one shop, about: a fitting and a card, or a card taken out. */
-const AT_A_SHOP = 200;
+const AT_A_SHOP = 40;
 
 /** The shops still to come: the most of them on one way from where she stands (that stop with them), and two for each act after this one. */
 export function shopsAhead(run: RunState): number {
