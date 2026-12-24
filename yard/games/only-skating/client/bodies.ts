@@ -23,8 +23,8 @@ type ByItself = {
   /** Its foot on the stones, as it is heard (audio/patches.ts). */
   readonly foot: "foe.step.man" | "foe.step.heavy" | "foe.step.felt" | "foe.step.iron" | "foe.step.many";
   /** What he wears, as it is heard with a blow that strikes him; and what of it is heard last of all as he lies. */
-  readonly plate?: "foe.plate";
-  readonly lies?: "foe.door";
+  readonly plate?: "foe.plate" | "foe.frame";
+  readonly lies?: "foe.door" | "foe.wreck";
   /** What he does otherwise than `STRIKES` has it, and how far his face is turned to her as he stands, degrees. */
   readonly strikes?: Partial<Strikes>;
   readonly looks?: number;
@@ -76,7 +76,7 @@ export const BODIES = {
   // In iron made of torn doors: one sword, and in the bare hand the paper he holds out all the time.
   oathless: { falls: "cupboard", goes: "stamps", foot: "foe.step.iron", plate: "foe.plate", lies: "foe.door", idles: "glances", away: 20, top: 1.05, strikes: { blow: "chop", club: "chop", great: "great", back: "back", offer: "offer", [BOOT]: "tread" } },
   // He stands in a frame as high as he is, a mallet in his other hand. Each of his three moves is told by how he has them: it hangs crooked, the mallet stands up, or it is held out at her (the shell's cinema/figure/blows.ts `waits`).
-  framer: { falls: "wreck", goes: "stamps", foot: "foe.step.heavy", away: 20, top: 1.13, strikes: { blow: "nail", club: "nail", reach: "frames", straighten: "straighten", nail: "nail", frames: "frames", guard: "straighten", [BOOT]: "shove" } },
+  framer: { falls: "wreck", goes: "stamps", foot: "foe.step.heavy", plate: "foe.frame", lies: "foe.wreck", idles: "frames", away: 20, top: 1.14, strikes: { blow: "nail", club: "nail", reach: "frames", straighten: "straighten", nail: "nail", frames: "frames", guard: "straighten", [BOOT]: "shove" } },
   // Rings on ten feet, and all it has is its teeth (the shell's cinema/figure/crawl.ts). Under the lamp its hide is redder and its plates lighter than they were painted.
   crawler: { tint: 0xdfeae6, falls: "rolls", goes: "scuttles", foot: "foe.step.many", comes: { pose: "surfaces", ms: 780 }, flees: { pose: "sinks", ms: 350 }, top: 1.02 },
   // Scuff, on a board of her own file's.

@@ -264,6 +264,8 @@ export type Told = {
   readonly ready?: string;
   /** How it stands in the fight, as the scene has it (game.ts StageFigure `mood`), for one that answers with its own body. */
   readonly mood?: Readonly<Record<string, number>>;
+  /** The picture it has up for all to see, by its address (game.ts StageFigure `shows`). */
+  readonly shows?: string;
   /** For one that watches (`Cast.watches`): the move of its own (game.ts Beat "pose") that the one it faces is in the middle of, when that began and how long ago. */
   readonly saw?: { readonly name: string; readonly began: number; readonly ms: number };
 };
@@ -397,6 +399,8 @@ export type Rig = {
   ready: string | null;
   /** How it stands in the fight (StageFigure.mood), or null. */
   mood: Readonly<Record<string, number>> | null;
+  /** The picture it has up (StageFigure.shows), or null. */
+  shows: string | null;
   /** The pose it stands in at rest: the first of its poses. */
   rest: string;
   /** Every pose it has, its idle first (StageTable.poses). */
@@ -633,6 +637,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     dark: false,
     ready: null,
     mood: null,
+    shows: null,
     rest: "idle",
     poses: ["idle"],
     pictured: new Set(),
@@ -961,6 +966,7 @@ export class Director {
     r.dark = f.dark;
     r.ready = f.ready ?? null;
     r.mood = f.mood ?? null;
+    r.shows = f.shows ?? null;
     r.lifts = f.lifts ?? {};
     if (!changed && r.weight === f.weight) return;
     r.art = f.art;
@@ -2127,7 +2133,7 @@ export class Director {
   /** What a figure that answers with its own body is told at `t`, or null. */
   toldOf(r: Rig, t: number): Told | null {
     const does = this.ofItsBody(r, t), saw = this.sawBy(r, t), mood = r.mood !== null && this.answers(r) ? r.mood : null;
-    const body = r.ready === null && saw === null && mood === null ? does : { ...does, ...(r.ready === null ? {} : { ready: r.ready }), ...(saw === null ? {} : { saw }), ...(mood === null ? {} : { mood }) };
+    const body = r.ready === null && saw === null && mood === null && r.shows === null ? does : { ...does, ...(r.ready === null ? {} : { ready: r.ready }), ...(saw === null ? {} : { saw }), ...(mood === null ? {} : { mood }), ...(r.shows === null ? {} : { shows: r.shows }) };
     if (this.reduced || !this.answers(r)) return body === null ? null : { struck: null, walked: null, ...body };
     const { struck: s, walked: w } = r;
     const struck = s === null || t < s.t0 || t > s.t0 + STRUCK.ms ? null : { ms: t - s.t0, toward: s.toward, hard: s.hard, big: s.big, flash: s.flash, ...(s.held ? { held: true as const } : {}), ...(s.on === undefined ? {} : { on: s.on }), ...(s.pulled ? { pulled: true as const } : {}) };
