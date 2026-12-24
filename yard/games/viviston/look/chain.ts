@@ -5,9 +5,9 @@ import type { Hull } from '../client/fight/hulls-types.ts';
 import { clamp, hash, herBack } from './art.ts';
 
 const STEEL = ['#130c14', '#5f565a', '#8f8482', '#b9ada6'] as const, NEXT = '#ff9a72', /** Seconds in which it falls. */ FALLS = 1.1;
-type Laid = { rope: NonNullable<Hull['rope']>; mouth: Spot; alpha: number; /** How straight it is drawn, 0 to 1. */ taut: number; /** How far it has fallen, 0 to 1. */ gone: number };
+type Laid = { rope: NonNullable<Hull['rope']>; mouth: Spot; /** Behind that it goes round here. */ drum: Spot; alpha: number; /** How straight it is drawn, 0 to 1. */ taut: number; /** How far it has fallen, 0 to 1. */ gone: number };
 
-export function chains(): { draw(g: CanvasRenderingContext2D, d: number, hulls: readonly Hull[], mouth: (ship: string) => Spot | null, now: number, calm: boolean, dt: number): void } {
+export function chains(): { draw(g: CanvasRenderingContext2D, d: number, hulls: readonly Hull[], mouth: (ship: string) => readonly [Spot, Spot] | null, now: number, calm: boolean, dt: number): void } {
   const all = new Map<string, Laid>();
   /** One link seen from the front, or the one between two of them seen from its edge, about its middle and along x. */
   const link = (g: CanvasRenderingContext2D, long: number, edge: boolean, lit: number): void => {
@@ -20,19 +20,20 @@ export function chains(): { draw(g: CanvasRenderingContext2D, d: number, hulls: 
       const here = new Set<string>();
       for (const { id, rope, alpha } of hulls) {
         const from = rope?.one === undefined || rope.from === null ? null : mouth(rope.from); if (rope === undefined || from === null) continue; here.add(id);
-        const had = all.get(id), to = rope.held === true ? 1 : 0; all.set(id, { rope, mouth: from, alpha, taut: had === undefined || calm ? to : had.taut + (to - had.taut) * (1 - Math.exp(-dt * 7)), gone: 0 });
+        const had = all.get(id), to = rope.held === true ? 1 : 0; all.set(id, { rope, mouth: from[0], drum: from[1], alpha, taut: had === undefined || calm ? to : had.taut + (to - had.taut) * (1 - Math.exp(-dt * 7)), gone: 0 });
       }
       for (const [id, it] of all) {
         if (!here.has(id)) { it.gone += dt / FALLS; if (calm || it.gone >= 1) { all.delete(id); continue; } }
         const { rope, mouth: m, taut, gone } = it, one = rope.one!, x = m.x - rope.to.x, y = m.y - rope.to.y, far = Math.hypot(x, y); if (far < 4) continue;
         const a = Math.atan2(y, x), foot = { x: rope.to.x, y: Math.max(rope.to.y, (herBack.at(rope.to.x) ?? rope.to.y) + 0.05 * one) }, sag = (1 - taut) * 0.05 * far * (calm ? 1 : 1 + 0.12 * Math.sin(now * 1.7)), shakes = calm ? 0 : taut * 1.6 * Math.sin(now * 43);
         const at = (n: number): Spot => { const u = clamp((n * one) / far); return { x: foot.x + (m.x - foot.x) * u - Math.sin(a) * (shakes * Math.sin(Math.PI * u)), y: foot.y + (m.y - foot.y) * u + sag * 4 * u * (1 - u) + Math.cos(a) * shakes * Math.sin(Math.PI * u) }; };
-        // As many as are out, and while the ship is still on its way those that go in.
-        const count = Math.max(rope.left, Math.ceil(far / one - 0.4)), lit = rope.goes === true ? (calm ? 0.75 : 0.55 + 0.4 * Math.sin(now * 3.4)) : 0;
+        // As many as are out; and between the jaws, in the dark, those that are in.
+        const count = Math.max(1, Math.round(far / one)), { drum } = it, deep = Math.hypot(drum.x - m.x, drum.y - m.y), back = at(count), inside = Math.max(0, Math.ceil(Math.hypot(drum.x - back.x, drum.y - back.y) / one)), within = (n: number): Spot => { const u = clamp((n * one) / Math.max(1, Math.hypot(drum.x - back.x, drum.y - back.y))); return { x: back.x + (drum.x - back.x) * u, y: back.y + (drum.y - back.y) * u }; }, lit = rope.goes === true ? (calm ? 0.75 : 0.55 + 0.4 * Math.sin(now * 3.4)) : 0;
         const put = (p: Spot, q: Spot, n: number, draw: () => void): void => { const r = hash(`${id}${n}`) - 0.5, falls = gone * gone; g.save(); g.setTransform(d, 0, 0, d, ((p.x + q.x) / 2 + 160 * r * gone) * d, ((p.y + q.y) / 2 + 420 * falls) * d); g.rotate(Math.atan2(q.y - p.y, q.x - p.x) + 3 * r * gone); g.globalAlpha = it.alpha * (1 - falls); draw(); g.restore(); };
         g.filter = 'none';
         // Where it is in her: a wound with a rim, and a barbed plate on it.
         g.save(); g.setTransform(d, 0, 0, d, foot.x * d, foot.y * d); g.globalAlpha = it.alpha * (1 - gone); g.fillStyle = '#1d0a14'; g.strokeStyle = '#a8334f'; g.lineWidth = 0.05 * one; g.beginPath(); g.ellipse(0, 0, 0.36 * one, 0.12 * one, 0, 0, 7); g.fill(); g.stroke(); g.restore();
+        if (deep > 1 && gone === 0) { g.save(); g.filter = 'brightness(0.42)'; for (let n = 0; n < inside; n++) put(within(n), within(n + 1), n + 100, () => link(g, 0.94 * one, false, 0)); for (let n = 0; n < inside; n++) put(within(n - 0.24), within(n + 0.24), n + 150, () => link(g, 0.46 * one, true, 0)); g.restore(); }
         for (let n = 0; n < count; n++) put(at(n), at(n + 1), n, () => link(g, 0.94 * one, false, n === rope.left - 1 ? lit : 0));
         for (let n = 0; n < count; n++) put(at(n - 0.24), at(n + 0.24), n + 50, () => link(g, 0.46 * one, true, 0));
       }
