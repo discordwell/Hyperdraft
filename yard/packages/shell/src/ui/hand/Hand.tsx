@@ -81,6 +81,11 @@ export type HandProps = {
    * game's (the plates' numbers); absent, it lies over the table and under the hand's cards.
    */
   readonly arrow?: AimInks & { readonly in?: HTMLElement | null };
+  /**
+   * What to do next with a card that is up stands over it, and goes aside for the table's places. Where they leave it no
+   * room beside them it is said over them all the same; `true`: it is not said there, for a game that shows where the card goes.
+   */
+  readonly hintClear?: boolean;
   /** False where the digits are the game's own keys: they pick no card, and no card shows one. */
   readonly digits?: boolean;
   /** The question the hand is asked now ("Exhaust 2 cards"), said on the row's top edge: its cards answer it (`HandCard.answer`). */
@@ -115,7 +120,8 @@ export type HandProps = {
 
 /** How far a picked card stands out of its row. */
 const LIFT = 12;
-const HINT = { w: 260, h: 24 } as const;
+/** What to do next with it: as wide as it is written, or a little more. */
+const hintSize = (says: string) => ({ w: Math.min(260, 24 + 8 * says.length), h: 24 }) as const;
 /** The question's line: between the foot of the plates and the number keys' badges on the cards' tops. */
 const ASK_H = 28;
 /** How far over a card's top the foot of what is said of it stands, clear of its number key's badge. */
@@ -849,9 +855,10 @@ export function Hand(props: HandProps) {
   const raisedRect: Rect | null = raised === null ? null : { ...raised.rect, x: row.x + raised.rect.x, y: row.y + raised.rect.y };
   // Over the card that is up, as it is seen: none while another one is raised beside it.
   const hintOver = up === null || dragged ? null : raisedRect !== null ? (raisedIsUp ? raisedRect : null) : lookRect !== null && looked?.uid === up.uid ? lookRect : { ...rectOf(up.uid), y: rectOf(up.uid).y - LIFT };
-  /** What to do next with it, over the card and over none of the table's places: moved along to leave them in sight, or not said where they leave it no room. Regression (a player's look, 2026-12-24): it stood on the health of the foe behind the card. */
-  const hintAt = hintOver === null ? null : placeLook(hintOver, HINT, page, hintOver.y - (input === "keys" && lookRect === null && raisedRect === null ? 16 : 6), (props.places ?? []).map((p) => p.rect), hintOver.w / 2);
-  const hinted = hintAt !== null && !(props.places ?? []).some((p) => meets(hintAt, p.rect));
+  /** What to do next with it, moved along to leave the table's places in sight (`hintClear`). Regression (a player's look, 2026-12-24): it stood on the health of the foe behind the card. */
+  const next = whereItGoes(input, onlySaid(open));
+  const hintAt = hintOver === null ? null : placeLook(hintOver, hintSize(next), page, hintOver.y - (input === "keys" && lookRect === null && raisedRect === null ? 16 : 6), (props.places ?? []).map((p) => p.rect), hintOver.w / 2);
+  const hinted = hintAt !== null && !(props.hintClear === true && (props.places ?? []).some((p) => meets(hintAt, p.rect)));
   const pad = scrolls ? SCROLL_PAD : 0;
   const readMore = (): void => {
     const el = zone.current;
@@ -879,7 +886,6 @@ export function Hand(props: HandProps) {
   // A card that is up and waits for a press shows its arrow to the pointer while that is on a place, or standing still to the
   // one the keys are on, and none over the open table: it would lie across the page while somebody only reads there.
   const points = aimed ?? (!dragged && up !== null && aims(up) && lit?.does.t === "play" && lit.name !== TABLE ? up.uid : null);
-  const only = onlySaid(open);
   const ask = props.askAt ?? { x: row.x, y: row.y - ASK_H - 12, w: row.w };
   /** Over a place that takes no card: a press there says why and goes no further (`dropCard` for one let go there). */
   const refusal = (name: string, rect: Rect, why: string): ReactNode => (
@@ -1010,7 +1016,7 @@ export function Hand(props: HandProps) {
       {raised !== null && <div data-tip-clear="" aria-hidden="true" style={at(row)} />}
       {hinted && (!ownLook || beside) && (
         <div data-where-it-goes="" data-words="prompt" style={{ ...at(hintAt), zIndex: "calc(var(--z-live) + 3)", display: "grid", placeItems: "center" }}>
-          <span style={{ padding: "0 9px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--focus)", borderRadius: "var(--radius)", fontSize: 15, lineHeight: "22px", whiteSpace: "nowrap" }}>{whereItGoes(input, only)}</span>
+          <span style={{ padding: "0 9px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--focus)", borderRadius: "var(--radius)", fontSize: 15, lineHeight: "22px", whiteSpace: "nowrap" }}>{next}</span>
         </div>
       )}
       {arrow()}

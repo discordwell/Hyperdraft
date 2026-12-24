@@ -1293,6 +1293,7 @@ export function Fight(props: Props) {
           // Held over one place, only that one is framed: the others' corners are out until it is off it.
           mark={(place, lit, over) => (over && !lit ? null : markFor(place, lit))}
           arrow={{ ink: "var(--game-ink-bone)", on: "var(--game-ring)", in: arrowIn }}
+          hintClear
           {...(tabs === null
             ? { spots, cantInk: "var(--game-devil)", look: READ }
             : {

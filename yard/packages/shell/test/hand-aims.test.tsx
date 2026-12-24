@@ -151,10 +151,10 @@ it("keeps what is said of the blow beside its point, clear of its line and head 
 });
 
 // Regression (a player's look, 2026-12-24): "Click where it goes." stood on the health of the foe behind the card.
-it("says what to do next with a card that is up over no place of the table, and says nothing where they leave it no room", () => {
-  const hint = (foes: readonly { readonly name: string; readonly rect: Rect }[]) => {
+it("says what to do next with a card that is up beside the places of the table, and over them only for a game that lets it", () => {
+  const hint = (foes: readonly { readonly name: string; readonly rect: Rect }[], hintClear = true) => {
     const cards: HandCard[] = [1, 2, 3].map((uid) => ({ uid, face: face(uid), aims: true, ways: foes.map((f) => ({ key: `play:${uid}:${f.name}` as ActionKey, at: f.name })) }));
-    const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(Hand, { cards, up: 2, onUp: () => {}, row, spots: layHand(3, row.w, { h: 186, w: 156, whole: 140 }), table: { rect: { x: 0, y: 0, w: 700, h: 590 }, says: "the table" }, places: foes.map((f) => ({ ...f, says: f.name })) } as never)));
+    const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(Hand, { cards, up: 2, onUp: () => {}, row, spots: layHand(3, row.w, { h: 186, w: 156, whole: 140 }), table: { rect: { x: 0, y: 0, w: 700, h: 590 }, says: "the table" }, places: foes.map((f) => ({ ...f, says: f.name })), hintClear } as never)));
     const style = /data-where-it-goes="" data-words="prompt" style="([^"]*)"/.exec(page)?.[1];
     const of = (k: string): number => Number(new RegExp(`(?:^|;)${k}:(-?[\\d.]+)px`).exec(style!)![1]);
     return style === undefined ? null : { x: of("left"), y: of("top"), w: of("width"), h: of("height") };
@@ -167,5 +167,7 @@ it("says what to do next with a card that is up over no place of the table, and 
   const moved = hint([beside])!;
   expect(moved.x).toBeGreaterThan(free.x);
   expect(meets(moved, beside.rect)).toBe(false);
-  expect(hint([{ name: "behind", rect: plate(0, 700) }])).toBeNull();
+  const behind = [{ name: "behind", rect: plate(0, 700) }];
+  expect(hint(behind)).toBeNull();
+  expect(meets(hint(behind, false)!, behind[0]!.rect)).toBe(true);
 });

@@ -196,8 +196,8 @@ where the row, the open table and the places stand, and keeps which card is up i
 - A hand of a game's own has the same from `startDrag({ aims: true, ... })` (`src/ui/drag.ts`) and `<AimLayer>`, which is told where
   it starts and which places take the card, and draws itself as the pointer moves. One that says itself what is under a point
   (`over`) says with `stands` where that is, for a finger's arrow to stay on it.
-- What to do next with a card picked up (`[data-where-it-goes]`) is said over the card and never on one of the table's `places`: it
-  goes aside for them, and is not drawn where they leave it no room.
+- What to do next with a card picked up (`[data-where-it-goes]`) is said over the card, and goes aside for the table's `places`.
+  Where they leave it no room it stands on them, unless the game shows by itself where the card goes (`hintClear`): there it is not said.
 - The place a game gives for a foe is the box it marks him by, all of it: whatever looks to be his takes the card.
 - `heldOver` is how a card that goes with the pointer is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
   there. It is asked for the open table too (`TABLE`), for a card that does something to whoever stands there.
