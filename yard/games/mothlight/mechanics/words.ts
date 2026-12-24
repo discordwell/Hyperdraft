@@ -55,7 +55,7 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
 }
 /** What a card's sentence says of one foe beside its numbers, and of every foe. "If it fells the foe" still asks about the one aimed at. */
 const WIDE: readonly (readonly [string, string])[] = [
-  ["The foe bleeds", "They bleed"], ["it bleeds", "they bleed"], ["Give a foe", "Give"], ["a foe has", "every foe has"], ["Eat all of a foe's Block.", "Eat the Block of every foe."],
+  ["The foe bleeds", "They bleed"], ["it bleeds", "they bleed"], ["Give a foe", "Give"], ["a foe has", "every foe has"], ["Eat all of a foe's Block.", "Eat the Block of every foe."], ["If it has none, apply 1 Exposed.", "Each foe with none gets 1 Exposed."],
   ["A foe loses its", "Every foe loses its"], ["double its Bleeding", "double the Bleeding of each"], ["triple its Bleeding", "triple the Bleeding of each"],
 ];
 /** Of a Power in play, the Block the foes would leave you. It plays the turn's end on in a copy, so no other card may ask. */

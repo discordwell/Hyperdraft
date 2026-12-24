@@ -245,7 +245,7 @@ export function unplanned(source: PlanSource, plan: RunPlan): string[] {
 // Pools, odds and offers
 
 /** The names of core's own pools. */
-const POOL = { cards: "cards", shelf: "shelf", attacks: "shelfAttacks", own: "shopOnly", second: "secondShelf", found: "found", sold: "sold", boss: "boss", powers: "powers", firstCards: "firstCards", firstPartners: "firstPartners", firstRelics: "firstRelics", sureRelics: "sureRelics", prize: "prizeOwn", soldOwn: "soldOwn" } as const;
+const POOL = { cards: "cards", shelf: "shelf", attacks: "shelfAttacks", own: "shopOnly", second: "secondShelf", found: "found", sold: "sold", boss: "boss", powers: "powers", firstCards: "firstCards", firstPartners: "firstPartners", firstRelics: "firstRelics", sureRelics: "sureRelics", prize: "prizeOwn", soldOwn: "soldOwn", soldCheap: "soldCheap" } as const;
 const LUCK = "rare";
 /** A whole in basis points. */
 const ALL = 10000;
@@ -524,7 +524,18 @@ function shopOffers(r: Reader): Offer[] {
     const up = (n: number): number => (second.price?.byRarity === undefined ? n + mulBps(n, second.price?.markup ?? 0) : n);
     out.push({ how: "buy", draws: [{ pool: POOL.second, odds: oddsIn(r, POOL.second, eco.offerOdds.normal), times: second.cards }], price: prices(by, r.pools[POOL.second]!, r.rarity, up), note: `Sold here only${trays ? ", each beside a card of another kind" : ""}.${eco.offerTierByAct === undefined ? "" : ` ${comes(r.game, []).note!}`}` });
   }
-  if (fence.relics > 0) out.push({ how: "buy", draws: r.pools[POOL.soldOwn] === undefined ? [relicDraw(POOL.sold, fence.relics)] : relicDraws(r, POOL.soldOwn, fence.ownRelics!, POOL.found, fence.relics), price: prices({ ...eco.relicPrice, [SHOP_ONLY]: eco.relicPrice.common }, r.pools[POOL.sold]!, r.rarity), ...(trays ? { note: "Each has a card beside it on its tray." } : {}) });
+  if (fence.relics > 0) {
+    const own = Math.min(fence.ownRelics ?? 0, r.pools[POOL.soldOwn]?.holds.length ?? 0, fence.relics);
+    const cheap = r.pools[POOL.soldCheap] !== undefined && own < fence.relics ? 1 : 0;
+    const rest = fence.relics - own - cheap;
+    const said = [...(cheap > 0 ? [`One of them is always a common one, for ${sumSaid(wordsOf(r.game), fence.cheapRelic!)}.`] : []), ...(trays ? ["Each has a card beside it on its tray."] : [])];
+    out.push({
+      how: "buy",
+      draws: [...(own > 0 ? [relicDraw(POOL.soldOwn, own)] : []), ...(cheap > 0 ? [relicDraw(POOL.soldCheap, 1)] : []), ...(rest > 0 ? [relicDraw(own > 0 ? POOL.found : POOL.sold, rest)] : [])],
+      price: prices({ ...eco.relicPrice, [SHOP_ONLY]: eco.relicPrice.common }, r.pools[POOL.sold]!, r.rarity),
+      ...(said.length === 0 ? {} : { note: said.join(" ") }),
+    });
+  }
   if (fence.counter !== undefined && r.pools[POOL.boss] !== undefined) out.push({ how: "buy", draws: [relicDraw(POOL.boss, 1)], price: prices({ boss: fence.counter }, r.pools[POOL.boss]!, r.rarity), note: "Under the counter." });
   return out;
 }
@@ -589,6 +600,8 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
     [POOL.boss]: apart ? poolOf(ofBosses.map((d) => ({ ...d, acts: actsOfBoss(d) })).filter((d) => d.acts.length > 0)) : ofRelics(["boss"]),
     // A shop that always has some of its own keeps those apart, and the rest of its shelf is what is dealt anywhere (core `rollFenceStock`).
     [POOL.soldOwn]: (economy.fence.ownRelics ?? 0) > 0 ? ofRelics(["fence"]) : { holds: [] },
+    // And one that always has a cheap one keeps the commons apart for it.
+    [POOL.soldCheap]: economy.fence.cheapRelic === undefined ? { holds: [] } : ofRelics(["common"]),
     [POOL.prize]: poolOf(relics.filter((d) => d.place?.at === "prize")),
     ...Object.fromEntries(placed.map((id) => [ofCase(id), poolOf(relics.filter((d) => d.place?.at === "case" && d.place.cases.includes(id)))])),
     [POOL.firstCards]: ofCards((firstChoice?.cards ?? []).map((id) => ({ id }))),

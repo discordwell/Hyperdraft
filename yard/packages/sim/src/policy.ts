@@ -1898,7 +1898,8 @@ export function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features
   }
   shelf("second", secondPool, (c) => secondShelfPrice(game, c));
   for (const r of relicPool) {
-    const price = eco.relicPrice[r.rarity === "fence" ? "common" : (r.rarity as "common" | "uncommon" | "rare")];
+    // A common one at the cheap one's price, where a shop always has one (core `FenceDef.cheapRelic`).
+    const price = r.rarity === "common" ? (eco.fence.cheapRelic ?? eco.relicPrice.common) : eco.relicPrice[r.rarity === "fence" ? "common" : (r.rarity as "uncommon" | "rare")];
     if (price > gold) continue;
     const x = buyRelicFeatures(game, b.deck.length, b.day, r, price, p.rates);
     buys.push({ x, v: dot(p.weights, x), group: "relic" });

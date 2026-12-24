@@ -775,7 +775,10 @@ export class Store<G extends GameShape> {
         }
         return this.undo() ? null : "nothing to undo";
       case "redo":
-        if (this.interceptsInput()) return "skipped";
+        if (this.interceptsInput()) {
+          this.skip();
+          return "skipped";
+        }
         return this.redo() ? null : "nothing ahead";
       case "turnBack":
         if (this.interceptsInput()) {
