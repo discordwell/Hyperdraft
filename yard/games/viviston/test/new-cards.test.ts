@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { CARRIES, RESTS } from "../content/parts/found.ts";
-import { seats } from "../fight/engine.ts";
+import { seats, step } from "../fight/engine.ts";
 import { NEVER, type State } from "../fight/types.ts";
 import { fill } from "../rules/fill.ts";
 import { ask, type Board, board, end, K, night, press } from "./board.ts";
@@ -11,6 +11,7 @@ import { ask, type Board, board, end, K, night, press } from "./board.ts";
 const on = (b: Board): State => board({ turn: 2, crates: 3, deck: ["palm", "palm", "palm", "palm", "palm", "palm", "palm"], ...b });
 const pull = (s: State, id = "f1"): number => { const f = ask(s), g = f.foe(id)!; return f.pullOf(g); };
 const caught = (s: State, id = "f1"): boolean => { const f = ask(s), g = f.foe(id); return g !== undefined && f.caught(g); };
+const arms = (s: State): readonly number[] => s.arms.filter((a) => a.on === "f1" || s.foes.every((f) => f.id !== "f1")).map((a) => a.grip);
 const lost = (s: State, id = "f1"): number => s.foes.find((f) => f.id === id)!.hull - (night(s).foes.find((f) => f.id === id)?.hull ?? 0);
 /** Each bay for this one, as the page has it: what is to be had there, and "loose" where a caught ship comes loose by it. */
 const says = (s: State, id: string): readonly string[] => { const all = ["", "", "", "", ""]; for (const q of seats(K, s, id)) all[q.rib] = q.loose.length > 0 ? `loose ${q.loose.join(" ")}` : q.gains.map((g) => fill(g.text, g.n)).join(", ") || "stands"; return all; };
@@ -105,5 +106,54 @@ describe("In Tow", () => {
   it("comes to no ship any more beside Perch, which rests", () => {
     expect(RESTS).toContain("hatStand");
     expect(Object.entries(CARRIES).filter(([, row]) => row.includes("inTow")).map(([foe]) => foe).sort()).toEqual(["boom", "properDistance", "tagalong"]);
+  });
+});
+
+describe("Keelhaul", () => {
+  /** On a ship set down at the head, everything else already in place. */
+  const at = (hand: readonly string[], more: Partial<Board> = {}, ...keys: string[]): State => press(on({ hand, foes: [{ pull: 4 }], on: Object.fromEntries(hand.map((_, i) => [`a${i}`, "f1"])), ...more }), "put:f1:0", ...keys);
+  const hull = (s: State): number => s.foes[0]!.hull;
+
+  it("drags once a turn, two of them once each: a further way that turn only sets the ship down", () => {
+    const s = at(["keelhaul:12", "palm:12"], { foes: [{ pull: 4, hull: 400 }] }, "put:f1:4"), back = press(s, "put:f1:0");
+    expect([hull(s), hull(back), arms(back)]).toEqual([400 - 24 - 22 - 20 - 18, hull(s), arms(s)]);
+    // Two of them each do it once.
+    const two = at(["keelhaul:12", "keelhaul:12"], { foes: [{ pull: 4, hull: 400 }] }, "put:f1:4", "put:f1:0");
+    expect([hull(two), hull(press(two, "put:f1:4"))]).toEqual([400 - 24 - 22 - 20 - 18 - 16 - 14 - 12 - 10, hull(two)]);
+    // Next turn it does it again.
+    expect(hull(press(end(s), "put:f1:0"))).toBeLessThan(hull(end(s)));
+    const own = at(["keelhaul+own:12", "palm:12"], { foes: [{ pull: 4, hull: 400 }] }, "put:f1:4", "put:f1:0");
+    expect(hull(own)).toBe(400 - 24 - 22 - 20 - 18 - 16 - 14 - 12 - 10);
+    expect(hull(press(own, "put:f1:4"))).toBe(hull(own));
+  });
+  it("squeezes at each bay by what stands beside that, and rams at the head", () => {
+    const s = press(on({ hand: ["keelhaul:9", "cargoVise:9", "palm", "palm"], foes: [{ pull: 4 }], crates: 2, on: { a0: "f1", a1: "f1", a2: "c0", a3: "c1" } }), "put:f1:0", "put:c0:2", "put:c1:3"), then = press(s, "put:f1:4");
+    // Beside the second bay stands one container, beside the third, fourth and fifth one each.
+    expect(hull(s) - hull(then)).toBe(18 + 16 + 14 + 12 + 4 * 7);
+    expect(then.things.map((x) => [x.rib, x.n])).toEqual([[2, 7], [3, 7]]);
+    const ram = press(on({ hand: ["keelhaul:9", "deadAhead:9"], foes: [{ pull: 4 }], crates: 3, on: { a0: "f1", a1: "f1" } }), "put:f1:1"), hit = step(K, ram, "put:f1:0"), hurts = (hit.events as readonly { readonly t: string; readonly n?: number; readonly by?: string }[]).filter((e) => e.t === "hurt");
+    expect(hurts.map((e) => [e.n, e.by === "ram"])).toEqual([[18, false], [3, true]]);
+  });
+  it("goes the whole way whatever the grip, comes loose only at its end, and what stood there stays", () => {
+    const s = press(on({ hand: ["keelhaul:3", "palm:2", "palm"], foes: [{ pull: 4 }], crates: 1, on: { a0: "f1", a1: "f1", a2: "c0" } }), "put:f1:0", "put:c0:4"), hit = step(K, s, "put:f1:4"), then = hit.state;
+    // 5, 3, 1 and nothing: a hand with no grip left lies on it to the end.
+    expect([hull(then), caught(then), then.foes[0]!.rib, then.things[0]!.rib]).toEqual([100 - 5 - 3 - 1, false, null, 4]);
+    const said = (hit.events as readonly { readonly t: string }[]).map((e) => e.t).filter((t) => t === "haul" || t === "slip" || t === "hurt");
+    expect(said).toEqual(["haul", "hurt", "haul", "hurt", "haul", "hurt", "haul", "slip", "slip"]);
+    expect(says(s, "f1")).toEqual(["stands", "loose f1", "loose f1", "loose f1", "loose f1"]);
+  });
+  it("ends when the ship breaks, and nobody squeezes what is no longer there", () => {
+    const s = at(["keelhaul:12", "palm:12"], { foes: [{ pull: 4, hull: 30 }, { hull: 50 }] }, "put:f1:4");
+    expect([s.foes.map((f) => [f.id, f.hull]), arms(s)]).toEqual([[["f2", 50]], [11, 11]]);
+  });
+  it("drags all the way what no grip can catch, where a hand lets it stand all the same", () => {
+    const s = press(on({ hand: ["dogLead:3", "keelhaul:3"], foes: [{ pull: NEVER }], on: { a0: "f1", a1: "f1" } }), "put:f1:0", "put:f1:4");
+    expect([s.foes[0]!.rib, hull(s), arms(s)]).toEqual([null, 100 - 6 - 4 - 2, []]);
+    const far = press(on({ hand: ["dogLead:5", "keelhaul:3"], foes: [{ pull: NEVER }], on: { a0: "f1", a1: "f1" } }), "put:f1:0", "put:f1:4");
+    expect([far.foes[0]!.rib, hull(far), arms(far)]).toEqual([4, 100 - 8 - 6 - 4 - 2, [1]]);
+  });
+  it("Scraped: what stands on the way hits it and stays, also at the last bay, where it then makes room", () => {
+    const s = press(on({ hand: ["keelhaul+metal:9", "palm:9", "palm", "palm"], foes: [{ pull: 4 }], crates: 2, on: { a0: "f1", a1: "f1", a2: "c0", a3: "c1" } }), "put:f1:0", "put:c0:1", "put:c1:2"), then = press(s, "put:f1:2");
+    expect([hull(s) - hull(then), then.things.map((x) => [x.rib, x.n])]).toEqual([18 + 16 + 14, [[1, 7], [0, 7]]]);
   });
 });

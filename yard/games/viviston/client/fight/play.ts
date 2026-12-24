@@ -16,7 +16,7 @@ import type { Stage } from "./stage.ts";
 import { FALLS, HANGS, LIES, LIFTS, RESTS } from "./blocks.ts";
 
 /** Milliseconds until the next thing happens. What is not here takes no time. */
-const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: CLENCH, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 0, block: 300, wound: 330, batter: 330, lob: 230, claw: 230, slip: 110, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, ram: 430, lost: DEATH.over, swallow: 950, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, stow: 340, cut: 220, mend: 200, dark: 520, act: 260, loft: 200, change: 140 };
+const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: CLENCH, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 0, block: 300, wound: 330, batter: 330, lob: 230, claw: 230, slip: 110, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, ram: 430, lost: DEATH.over, swallow: 950, haul: 230, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, stow: 340, cut: 220, mend: 200, dark: 520, act: 260, loft: 200, change: 140 };
 const MOST = 2900;
 /** After the last thing, until the page goes on. */
 const TAIL = 260;
@@ -289,7 +289,7 @@ const aThing = (id: string, kind: string, n: number, more: Partial<Thing>): Thin
 
 /** `room`: milliseconds until she is struck again; null: the turn was cut short, and nothing of it moves her any more. */
 function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: Fight, later: readonly Beat[], { quick, blunt: dents, events }: Gathered, room: number | null): void {
-  s.voice(broken === true ? { ...e, left: 0 } : last === undefined ? e : { ...e, why: last });
+  const told = broken === true ? { ...e, left: 0 } : last === undefined ? e : { ...e, why: last }; if (e.t !== "break") s.voice(told);
   const now = s.now, z = s.unit, at = s.at(), id = e.id ?? "", n = e.n ?? 0, foe = foeOf(v, id), thing = thingOf(v, id), next = s.next;
   const say = (p: Spot, text: string, color: string, up = 52): void => s.add({ k: "say", x: p.x, y: p.y - up * z, text, color, from: now, life: 1 });
   const bits = (p: Spot, color: string, many: number): void => s.add({ k: "bits", x: p.x, y: p.y, n: many, color, from: now, life: 0.75, seed: now * 7 + p.x });
@@ -321,7 +321,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     // She does not breathe any more.
     case "lost": s.her.tell({ dead: "still" }); s.hush(); break;
     case "break": {
-      const p = at(id), /* nothing is left of Sentence, and its stone does not burst */ slab = foe?.kind === HANGS, wreck = slab ? null : (e.wreck ?? null); if (!slab) { bits(p, "#aebccb", 30); s.jolt(0.7); } s.breaks(id, wreck, last ?? null);
+      const p = at(id), /* nothing is left of Sentence, and its stone does not burst */ slab = foe?.kind === HANGS, wreck = slab ? null : (e.wreck ?? null); if (!slab) { bits(p, "#aebccb", 30); s.jolt(0.7); } const tears = s.breaks(id, wreck, last ?? null, e.arm ?? null); /* it is heard to tear when it is seen to */ s.voice(tears === undefined ? told : { ...told, in: tears });
       v.foes = v.foes.filter((f) => f.id !== id);
       if (wreck !== null) {
         if (thingOf(v, wreck) === undefined) v.things.push(aThing(wreck, "wreck", /* one that is left behind is not there in the end: it has what it broke into */ (thingOf(next, wreck)?.n ?? n) - later.reduce((m, { e: q }) => m + (q.id !== wreck ? 0 : q.t === "grow" ? (q.n ?? 0) : q.t === "block" ? -(q.n ?? 0) : 0), 0), { of: foe?.kind ?? null, rib: foe?.rib ?? null }));
@@ -357,7 +357,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "gun": if (ribAt !== null) { s.clash(ribAt, n); break; } if (!seen.has(e)) s.marks(id, at(e.to ?? ""), "#ffe6a3"); break;
     case "act": if (e.act === FALLS_ON) { s.letsFall(e.by ?? ""); /* it is seen as it comes down */ for (const q of later) if (HITS.has(q.e.t) && q.e.by === e.by) seen.add(q.e); } else if (e.act === UP) s.lifts(); else if (e.act === "graze") s.rubs(e.by ?? id); else if (e.act === "haul") s.jolt(0.5); break;
     case "falls": s.liesOn(id, n); break;
-    case "won": s.homeward(); break;
+    case "won": s.homeward(takes / 1000); break;
     case "goes": s.dies(); break;
     // A light of Viviston goes out: the row at the top shows it now, and not when the turn is over.
     case "dark": if (e.left !== undefined) v.lights = e.left; break;
@@ -393,6 +393,8 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
       break;
     }
     case "swallow": s.swallows(id, ribAt, takes / 1000); break;
+    // One bay further along her (Keelhaul: asked for so, 2026-12-24).
+    case "haul": if (foe !== undefined && ribAt !== null) s.haulsOn(id, ribAt, takes / 1000); break;
     case "leave": v.foes = v.foes.filter((f) => f.id !== id); break;
     case "seize": { const by = foeOf(v, e.by ?? ""); if (!seen.has(e)) lunge(e.by, at(id), 5); if (by !== undefined && thing !== undefined) by.has = [...(by.has ?? []), thing]; v.things = v.things.filter((q) => q.id !== id); for (const a of v.arms) if (a.on === id) setHand(v, a.id, { on: null }); break; }
     case "stick": setHand(v, e.arm, { stuck: e.by ?? null }); break;

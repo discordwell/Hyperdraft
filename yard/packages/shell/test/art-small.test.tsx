@@ -15,7 +15,7 @@ import { StoreContext } from "../src/app/context.tsx";
 import type { Store } from "../src/app/store.ts";
 import { AGAIN_MS } from "../src/art/again.ts";
 import { LOOK_MS, QUIET_LOOKS, forgetComing, hasLanded } from "../src/art/coming.ts";
-import { forgetSmall, keepSmall, smallComes } from "../src/art/small.ts";
+import { forgetSmall, keepSmall, sizeOf as sizeOfPainting, smallComes } from "../src/art/small.ts";
 import type { ArtTable, GameShape } from "../src/game.ts";
 import { StageFallback } from "../src/stage/fallback.tsx";
 import { Art } from "../src/ui/Art.tsx";
@@ -29,8 +29,8 @@ const art: ArtTable = {
 const TOKENS = { keyline: null, flash: "#f0f0e0", pool: "#f0f0e0", dark: "#202028", rim: "#e0e8f0", shade: "#101014" };
 const small = {
   sheets: [
-    { url: "one.webp", of: "card/ram 0 0 28 20;duelist.idle 28 0 24 32" },
-    { url: "two.webp", of: "card/ewe 0 0 28 20;gone 28 0 8 8" },
+    { url: "one.webp", of: "card/ram 0 0 28 20 1400 1000;duelist.idle 28 0 24 32 600 800" },
+    { url: "two.webp", of: "card/ewe 0 0 28 20 1400 1000;gone 28 0 8 8 80 80" },
   ],
   address: (name: string) => (name === "gone" ? null : `${name}.webp`),
 };
@@ -115,6 +115,20 @@ describe("a painting on its way", () => {
     expect(shown("card/ewe")).toContain("data:cut two.webp 0 0 28 20");
   });
 
+  it("has its sheet asked for at once, and only once, where somebody waits for its copy, and says how large it is itself before anything is here", async () => {
+    keepSmall(small);
+    await settles();
+    expect(sizeOfPainting("card/ewe.webp")).toEqual({ w: 1400, h: 1000 });
+    expect(sizeOfPainting("card/none.webp")).toBeNull();
+    const waits = smallComes("card/ewe.webp");
+    expect(asked()).toEqual(["one.webp", "two.webp"]);
+    last("two.webp").onload();
+    expect(await waits).not.toBeNull();
+    last("one.webp").onload();
+    await settles(LOOK_MS * (QUIET_LOOKS + 1));
+    expect(asked()).toEqual(["one.webp", "two.webp"]);
+  });
+
   it("has its drawing only while the sheet itself did not come, and its copy once it has", async () => {
     keepSmall(small);
     await settles();
@@ -188,5 +202,9 @@ describe("the sheets a build makes", () => {
     }
     const made = statSync(sheets[0]!.file).mtimeMs;
     expect(statSync((await smallSheets(list, join(dir, "kept")))[0]!.file).mtimeMs, "kept for the next build").toBe(made);
+    // A game that says it for each itself: which sheet, how tall, how many times wider; and each says how large its painting is.
+    const own = join(dir, "own.ts");
+    writeFileSync(own, `export default { from: "./final", copy: (name) => name === "card.ram" ? [0, 40, 2] : name.startsWith("card.") ? [2, 20, 1] : null };`);
+    expect((await smallSheets(own, join(dir, "kept"))).map((s) => s.of)).toEqual(["card.ram 0 0 64 40 640 400", "card.ewe 0 0 20 12 640 400"]);
   });
 });

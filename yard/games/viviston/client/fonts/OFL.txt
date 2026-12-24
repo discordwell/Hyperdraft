@@ -1,3 +1,5 @@
+serif.woff2, serif-italic.woff2, serif-bold.woff2, sans.woff2 and sans-bold.woff2 are Averia Serif Libre and Averia Sans Libre, and hard.woff2 is Bodoni Moda, changed and under names of their own (Hold Fast Serif, Sans and Hard): cut to the signs of one game, with a few drawn that they have not (cut.py).
+
 Averia Serif Libre, Averia Sans Libre: Copyright (c) 2011, Dan Sayers (i@iotic.com), with Reserved Font Name 'Averia' and 'Averia Libre'.
 Bodoni Moda: Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni)
 
