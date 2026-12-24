@@ -30,7 +30,7 @@ export { TERM, isBoss, isHunter, statusLine, termShort, weightOf };
 // ---- the layout ---------------------------------------------------------------------------------------------------------
 
 /** The parts' sizes by form, in design px. `end` is END TURN's shell (L61). */
-const SIZES = {
+export const SIZES = {
   desk: { band: 200, left: 72, right: 352, card: { w: 140, h: 170 }, gap: 10, least: 5, end: { w: 132, h: 120 }, undo: { w: 132, h: 46 }, math: { w: 84, h: 34 } },
   phone: { band: 60, left: 104, right: 252, card: { w: 104, h: 56 }, gap: 4, least: 3, end: { w: 104, h: 50 }, undo: { w: 72, h: 50 }, math: { w: 52, h: 44 } },
 } as const;

@@ -7,17 +7,24 @@
 // press (engine.tsx `undoSpan`), back to the turn's start;
 // a step that drew or showed a card stays, and while nothing is left to take back the control says why in one short
 // line on its face ("CAN'T UNDO / card drawn"), its tooltip the whole of it. Ctrl+Z, or Cmd+Z on a Mac, does the same (the shell's keys).
+//
+// Between two hunts it stands at the same place of the page, on the map too, while there is something to take back (the
+// owner, 2026-12-24: "It should also let you undo shopping decisions and choices when you haven't moved on yet").
 
 import type { CSSProperties } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import type { Rect } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, Rect } from "../../../packages/shell/src/game.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { undoKey } from "../../../packages/shell/src/app/machine.ts";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { VERB } from "./engine.tsx";
-import type { ClientKey, GlyphName, Kept } from "./shape.tsx";
-import { readKey } from "./shape.tsx";
+import { route } from "./route.ts";
+import type { ClientKey, GlyphName, Kept, Model } from "./shape.tsx";
+import { pageObs, readKey } from "./shape.tsx";
+import { footTaken } from "./stays.tsx";
+import { SIZES, layoutOf } from "./table.tsx";
 
 /**
  * What UNDO says of a step it cannot take back (`Local.kept`): the short line on its face and the tooltip's sentence.
@@ -36,10 +43,10 @@ export const KEPT_WORDS: Readonly<Record<Exclude<Kept, "turn">, { readonly short
 const SHUTS: Partial<Readonly<Record<ClientKey["t"], string>>> = { spendOpen: "Goes back to your turn, with no card spent." };
 
 /** What UNDO's tooltip says: what a press takes back (`key` and its name), why nothing can be, or that nothing is yet. */
-export function undoWords(depth: number, key: string | null, name: string | null, kept: Kept | null): string {
+export function undoWords(depth: number, key: string | null, name: string | null, kept: Kept | null, /** Between two hunts, where nothing draws a card. */ road = false): string {
   const shuts = key === null ? undefined : SHUTS[readKey(key)?.t ?? "order"];
   if (depth > 0 && shuts !== undefined) return shuts;
-  if (depth > 0) return `Takes back${name === null ? " your last step" : `: ${name.replace(/\.$/, "")}`}. Anything that drew or showed a card stays.`;
+  if (depth > 0) return `Takes back${name === null ? " your last step" : `: ${name.replace(/\.$/, "")}`}. ${road ? "All you chose here can be taken back until you go on to the next stop." : "Anything that drew or showed a card stays."}`;
   if (kept !== null && kept !== "turn") return `${KEPT_WORDS[kept].line} What you do after it can be taken back.`;
   return "Nothing to take back yet. Each step you take this turn can be, one a press, unless it draws or shows a card.";
 }
@@ -55,6 +62,10 @@ const DID: Readonly<Record<keyof typeof VERB, GlyphName>> = { s: "strike", g: "g
 export function undoFace(key: string, name: string): { readonly who: string; readonly did: GlyphName | null } {
   const k = readKey(key);
   const said = name.replace(/\.$/, "");
+  const stop = STOP_FACE.find(([at]) => at.test(key));
+  if (stop !== undefined) return { who: stop[1], did: null };
+  const chose = CHOSE.exec(key);
+  if (chose !== null) return { who: said.replace(/^(?:Buy|Take|Practise|Leave out|Leave|Put|Give up) /, "").replace(/,? for .*$/, "").replace(/ (?:at home|in the deck)$/, ""), did: (chose[1] ?? chose[2]) === undefined ? null : "practise" };
   if (k?.t === "order") return { who: said.split(` ${VERB[k.order.kind]}`)[0]!, did: DID[k.order.kind] };
   // An ink and the stones are named by themselves: the cards and colours of either are more than the button holds.
   if (/^mech:fall:ink:/.test(key)) return { who: "Ink", did: null };
@@ -64,7 +75,10 @@ export function undoFace(key: string, name: string): { readonly who: string; rea
   return { who: said.replace(/^Play /, "").replace(/ (?:young|aboard|in the place|on|with)\b.*$/, ""), did: null };
 }
 
-/** The arrow of UNDO's mark: back and round. */
+/** What was chosen at a stop, by its key: a step that is no thing's by a word of its own, any other by the name of the card or the keepsake it was about. */
+const STOP_FACE: readonly (readonly [RegExp, string])[] = [[/^mech:fall:way:/, "Your choice"], [/^skipCard$/, "Pass"], [/^(?:leaveFence|leaveRelic|leavePiece)\b/, "Leave"], [/^offDuty:rest$/, "Rest"], [/^offDuty:study$/, "Practise"], [/^finishStudy$/, "Back"]];
+const CHOSE = /^(?:buyCard|buyRelic|takeCard|takeRelic|setting:fall:(?:home|down)|mech:fall:(?:take|give|out|(practice|practise))|(upgrade)):/;
+
 /** The mark of a step taken back, here and where a thing bought or taken is put back (stops.tsx `Hung`, stays.tsx). */
 export function Arrow(props: { readonly size: number }) {
   return (
@@ -74,7 +88,7 @@ export function Arrow(props: { readonly size: number }) {
   );
 }
 
-export function UndoControl(props: { readonly rect: Rect; readonly phone: boolean; readonly kept: Kept | null; /** The card given to her arms last, where a press takes that back. */ readonly given: string | null }) {
+export function UndoControl(props: { readonly rect: Rect; readonly phone: boolean; readonly kept: Kept | null; /** The card given to her arms last, where a press takes that back. */ readonly given: string | null; /** Between two hunts. */ readonly road?: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const { given } = props;
@@ -87,7 +101,7 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
   const kept = depth === 0 && props.kept !== null && props.kept !== "turn" ? props.kept : null;
   // A tap is UNDO's own, on or off, and a hold reads it. Regression (the undo check, 2026-12-21): on a phone one press
   // too many opened its card, and that card took the next touch, a card's drag or END TURN.
-  const tip = useTip({ title: "Undo", line: given !== null ? `Takes ${given} back out of her arms.` : undoWords(depth, key, name, kept), key: undoKey() }, { acts: true });
+  const tip = useTip({ title: "Undo", line: given !== null ? `Takes ${given} back out of her arms.` : undoWords(depth, key, name, kept, props.road), key: undoKey() }, { acts: true });
   const { phone } = props;
   const nothing = depth === 0 && kept === null;
   const style: CSSProperties = {
@@ -111,6 +125,7 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
     cursor: depth > 0 ? "pointer" : "default",
     opacity: 1,
     zIndex: 13,
+    pointerEvents: "auto",
   };
   const word = phone ? 13 : 16;
   // Where the button is too low for the word and a name of two lines, such a name takes the word's place beside its arrow.
@@ -152,4 +167,20 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
       )}
     </button>
   );
+}
+
+/** Where UNDO stands between two hunts: on a desk where a hunt has it, over LEAVE; on a phone at the right of the foot, over the sand that lies there. */
+export function roadUndo(m: Model, box: DesignBox): Rect {
+  if (box.form !== "phone") return layoutOf(box).undo;
+  const { w, h } = SIZES.phone.undo;
+  return { x: box.size.w - PHONE.edge - w, y: box.size.h - Math.max(PHONE.gap, footTaken(m, box)) - h, w, h };
+}
+
+/** UNDO on a page between two hunts, `left` of which its room begins: there while something can be taken back. Where the yard's BACK does the same it is left out. */
+export function RoadUndo({ m, box, left }: { readonly m: Model; readonly box: DesignBox; readonly left: number }) {
+  const o = pageObs(m);
+  if (o === null || m.shell.undoDepth === 0 || m.shell.drawer !== null || ["fight", "ending"].includes(route(m).view)) return null;
+  if (o.screen.view === "study" && o.screen.back === true) return null;
+  const r = roadUndo(m, box);
+  return <UndoControl rect={{ ...r, x: r.x - left }} phone={box.form === "phone"} kept={null} given={null} road />;
 }
