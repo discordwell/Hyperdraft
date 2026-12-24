@@ -48,7 +48,7 @@ import { u, unit, unitOf } from "../unit.ts";
 import { BossName, bossName } from "../boss-name.tsx";
 import { ParkDark, darkOf } from "../park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
-import { cardSeen, lessOff, goesRound, saidAsHeStands, choiceWords, endsOn, nothingDone, overHead, FEED_LINE, OWN_LAYER, OnceOff, OverStage, StageTake, choiceSays, costSays, freePlay, laidChips, landedOn, noted, playAt, playsOf, cardGoes, cardMeets, lineGoes, styleOf, saidLines, boardLine, openingLines, getsNext, rideLeaves, wholeLine } from "../fight.tsx";
+import { cardSeen, lessOff, goesRound, saidAsHeStands, choiceWords, endsOn, nothingDone, overHead, FEED_LINE, OWN_LAYER, OnceOff, OverStage, StageTake, pressBeside, choiceSays, costSays, freePlay, laidChips, landedOn, noted, playAt, playsOf, cardGoes, cardMeets, lineGoes, styleOf, saidLines, boardLine, openingLines, getsNext, rideLeaves, wholeLine } from "../fight.tsx";
 import { OwesMark, PartPops, popsAt } from "../pops.tsx";
 import { chalkedRects, clearOfChalk } from "../chalked.ts";
 import { GOES_UP, ON_HEAD, STRIP_ON_HEAD, hopped, onItsHead } from "../on-head.ts";
@@ -460,7 +460,7 @@ export function PhoneFight(props: Props) {
   const hangsTo = Math.max(TOP.foot, fresh && trick !== null ? saidOn(trick, box, l).foot : 0);
   return (
     <div data-region="fight"
-      {...{ [TIP_STANDS]: `foot ${overIron(l)}` }} {...(m.landed == null ? {} : { "data-lands": "" })} style={{ position: "absolute", inset: 0, userSelect: "none", ...unit(l.u), ...wouldPace(still) }}>
+      {...{ [TIP_STANDS]: `foot ${overIron(l)}` }} {...(m.landed == null ? {} : { "data-lands": "" })} style={{ position: "absolute", inset: 0, userSelect: "none", ...unit(l.u), ...wouldPace(still) }} onClick={pressBeside(aim, send)}>
       <Foretold.Provider value={said}>
       <style>{WOULD_FRAMES}</style>
       {mech !== null && Object.keys(mech.line.worn).length > 0 && <style>{SCUFFED}</style>}

@@ -245,6 +245,10 @@ const TAKES_A_CLICK = "button, [data-action-key], [data-card-uid], [data-control
 
 /** Whether a pointer's click on the fight puts the card picked up back: one is held, and the click lands on nothing that takes it. */
 export const putsBack = (aim: number | null, detail: number, takenBySomething: boolean): boolean => aim !== null && detail !== 0 && !takenBySomething;
+/** A press on the page beside all of that, by mouse or finger, with the card `aim` up. */
+export const pressBeside = (aim: number | null, send: Props["send"]) => (e: MouseEvent<HTMLDivElement>): void => {
+  if (putsBack(aim, e.detail, (e.target as Element).closest(TAKES_A_CLICK) !== null)) send({ kind: "local", msg: { t: "drop" } });
+};
 
 /**
  * The play a card dropped on `target` (a `data-drop`) takes: a card with no target wherever on the stage it is dropped,
@@ -960,9 +964,7 @@ export function Fight(props: Props) {
       {...{ [TIP_STANDS]: `foot ${overIron(l)}` }}
       {...(m.landed == null ? {} : { "data-lands": "" })}
       style={{ position: "absolute", inset: 0, userSelect: "none", ...unit(l.u), ...wouldPace(still) }}
-      onClick={(e) => {
-        if (putsBack(aim, e.detail, (e.target as Element).closest(TAKES_A_CLICK) !== null)) send({ kind: "local", msg: { t: "drop" } });
-      }}
+      onClick={pressBeside(aim, send)}
     >
       <Foretold.Provider value={said}>
       <style>{WOULD_FRAMES}</style>
