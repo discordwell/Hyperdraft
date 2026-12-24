@@ -423,7 +423,7 @@ export const pileUp = part({
     threw: (c, a, n, t) => jams(c, a, n, t),
     otherThrew: (c, a, n, t) => { if (!a.limp) jams(c, a, n, t); },
   },
-  own: { name: "Head-On", grip: 4, n: { blows: 1 }, text: "The blows those two had ready hit the one that is left." },
+  own: { name: "Head-On", grip: 4, n: { blows: 1 }, text: "The blows both had ready hit the one that is left." },
   metal: { name: "Long Daze", grip: 4, n: { turns: 2 }, text: "The one that is left does nothing next turn, either." },
 });
 
