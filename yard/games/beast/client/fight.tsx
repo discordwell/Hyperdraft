@@ -108,6 +108,7 @@ import { wordsSize } from "./reads.ts";
 import { CHALK, HOLDS, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, hornOf, noiseInOf, useRead, withoutLoud } from "./skin.tsx";
 import { GLASS, KEY_FACE, MAIN_KEY } from "./keys.ts";
 import { NamedUnder } from "./named.tsx";
+import { aimsAt as eyesAt } from "./skin/body/aims.ts";
 import { floorOf, litBy } from "./skin/brush.ts";
 import { inFront } from "./skin/front.ts";
 import { chapterAct, chapterHp } from "./seam.ts";
@@ -1967,6 +1968,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const aimedOver = near !== null && playsOf(m.legal, carries!.uid).some((p) => p.target === near) ? near : overThing;
   const playsOn = overOf(m.legal, drag, m.aim, aimedOver);
   const dragOver = drag === null ? null : drag.over !== null && drag.over.startsWith("e") ? Number(drag.over.slice(1)) : null;
+  // His eyes go to whom the card in the air goes to (skin/body/aims.ts).
+  const eyesOn = inAir === null ? null : drag !== null ? dragOver : aimedOver;
+  useEffect(() => { eyesAt(eyesOn === null ? null : thingFigure(eyesOn)); return () => eyesAt(null); }, [eyesOn]);
   const heldKey = drag !== null ? previewKey(m.legal, drag.uid, dragOver) : previewKey(m.legal, m.aim, aimedOver);
   useEffect(() => props.send({ kind: "local", msg: { t: "over", on: playsOn, play: heldKey } }), [playsOn, heldKey]);
   // As asked, 2026-12-24: a place the card in the air can't go to says why in one line once it is pointed at. No hover opens

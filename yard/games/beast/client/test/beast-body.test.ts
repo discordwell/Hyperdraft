@@ -1,0 +1,241 @@
+// The Beast in the body that comes out of a file (skin/body/): what can break with nobody seeing it. How he looks is looked
+// at on the makers' page (skin/body/try.ts, `?him`); no test says anything of that. Run from yard/:
+//   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/beast-body.test.ts
+
+import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import * as THREE from "three";
+import { afterEach, describe, expect, it } from "vitest";
+import { open, wanting } from "../../../../packages/shell/node/figures.ts";
+import { figureOf, type Figure } from "../../../../packages/shell/src/cinema/figure/read.ts";
+import type { Act } from "../../../../packages/shell/src/stage/director.ts";
+import { ACTS, FALLS, REARS, SITS, SITS_THERE, THUMB, WON, keyOf } from "../skin/acts.ts";
+import { BONES } from "../skin/body/bones.ts";
+import { FACES, HOLDS, MOUTHS, blinksAt, faceClock, type Does, type Face } from "../skin/body/faces.ts";
+import { bodyIs } from "../skin/body/man.ts";
+import { makeOne, type One } from "../skin/body/one.ts";
+import { makeCast } from "../skin/cast.ts";
+import { MOTIONS, type MotionName } from "../skin/motions.ts";
+import { hopAt, thuds } from "../skin/thud.ts";
+
+const act = (name: string, at: number, began: number, of: number): Act => ({ name, began, at, to: { across: 1.6, up: 0, tall: 0.7 }, blows: { landed: at >= 0.5 ? of : 0, of, next: 0 } });
+/** The act that has each of his motions. */
+const OWN: Partial<Record<MotionName, string>> = { falls: FALLS, sits: SITS_THERE, thumb: THUMB, rears: REARS, chase: "act:chase", walksOff: "act:walks-off", leans: WON.won_leans, over_there: WON.won_there, wipes: WON.won_wipes, so_tall: WON.won_tall, counts: WON.won_3 };
+const nameOf = (motion: MotionName): string => OWN[motion] ?? `beast_${keyOf(Object.keys(ACTS).find((key) => ACTS[key]!.motion === motion)!)}`;
+
+type P = readonly [number, number, number];
+/** A body as the workshop's files have one, of his build: its joints by name, and boxes on them for its head and its belly. */
+function body(without: readonly string[] = [], says: Record<string, unknown> = {}): Figure {
+  const stands: Record<string, readonly [at: P, tip: P]> = { body: [[0, 0.84, 0], [0, 0.8, 0]], crown: [[0, 1.66, 0.06], [0, 0.8, 0]] };
+  for (const [side, s] of [["-1", -1], ["1", 1]] as const) Object.assign(stands, {
+    [`sleeve${side}`]: [[s * 0.58, 1.58, 0], [s * 0.16, -0.46, 0.04]], [`fore${side}`]: [[s * 0.74, 1.12, 0.04], [s * 0.02, -0.46, 0.12]], [`fist${side}`]: [[s * 0.76, 0.66, 0.16], [0, -0.26, 0.04]],
+    [`leg${side}`]: [[s * 0.33, 0.82, 0], [s * 0.03, -0.3, 0.05]], [`shin${side}`]: [[s * 0.36, 0.52, 0.05], [s * 0.01, -0.3, -0.05]], [`shoe${side}`]: [[s * 0.37, 0.22, 0], [0, -0.14, 0.4]],
+    [`face-eye${side}`]: [[s * 0.12, 2.1, 0.33], [0, 0, 0.1]], [`face-lid${side}`]: [[s * 0.12, 2.1, 0.33], [0, 0, 0.1]],
+  });
+  const scene = new THREE.Group(), all: THREE.Bone[] = [];
+  for (const [name, [at, tip]] of Object.entries(stands)) {
+    if (without.includes(name)) continue;
+    const bone = Object.assign(new THREE.Bone(), { name });
+    bone.position.set(...at);
+    Object.assign(bone.userData, { joint: name, tip: [...tip] });
+    scene.add(bone);
+    all.push(bone);
+  }
+  scene.userData["figure"] = { tall: 2.5, ...says };
+  scene.updateMatrixWorld(true);
+  // Its head, its belly, and something down to the floor.
+  for (const [name, [w, h, d], [x, y, z], on] of [["head", [0.8, 0.84, 0.8], [0, 2.08, 0.1], "crown"], ["trunk", [1.4, 1.1, 1.1], [0, 1.2, 0], "body"], ["foot", [0.3, 0.2, 0.6], [0.37, 0.1, 0.1], "shoe1"]] as const) {
+    const shape = new THREE.BoxGeometry(w, h, d, 6, 6, 6).translate(x, y, z), n = shape.getAttribute("position").count, index = all.findIndex((b) => b.name === on);
+    shape.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(Array.from({ length: n }, () => [Math.max(0, index), 0, 0, 0]).flat(), 4));
+    shape.setAttribute("skinWeight", new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [1, 0, 0, 0]).flat(), 4));
+    const mesh = new THREE.SkinnedMesh(shape, new THREE.MeshStandardMaterial());
+    mesh.name = name;
+    scene.add(mesh);
+    mesh.bind(new THREE.Skeleton(all), new THREE.Matrix4());
+  }
+  return figureOf(scene, []);
+}
+/** Him in that body, and the hero whose joints he goes by. */
+function him(says: Record<string, unknown> = {}): { readonly him: ReturnType<typeof makeCast>; readonly one: One } {
+  let one: One | null = null;
+  bodyIs(body([], says), (file, after) => (one = makeOne(file, after)));
+  return { him: makeCast("hero", true), one: one! };
+}
+afterEach(() => bodyIs(null));
+
+describe("his body", () => {
+  const dir = join(import.meta.dirname, "../skin/figures");
+  it("tells which bone a file lacks", () => {
+    expect(() => makeOne(body(["fist1"]))).toThrow("fist1");
+  });
+
+  it("stops a build at a file that lacks a joint or its picture, or that names its block as the workshop does", () => {
+    const at = mkdtempSync(join(tmpdir(), "beast-body-")), file = join(at, "beast.glb");
+    copyFileSync(join(dir, "needs.json"), join(at, "needs.json"));
+    writeFileSync(join(at, "still.webp"), "");
+    const glb = (joints: readonly string[], extras: object): Buffer => {
+      const words = Buffer.from(JSON.stringify({ nodes: joints.map((joint) => ({ extras: { joint } })), scenes: [{ extras }], buffers: [], bufferViews: [], accessors: [] })), head = Buffer.alloc(20);
+      head.write("glTF", 0, "latin1");
+      for (const [n, where] of [[2, 4], [20 + words.length, 8], [words.length, 12], [0x4e4f534a, 16]] as const) head.writeUInt32LE(n, where);
+      return Buffer.concat([head, words]);
+    };
+    try {
+      expect(wanting(file, glb(BONES, { figure: {} }))).toEqual([]);
+      expect(wanting(file, glb(BONES.filter((b) => b !== "shin1"), { figure: {} }))).toEqual(["it has no joint shin1"]);
+      expect(wanting(file, glb(BONES, { kit: {} }))).toEqual([expect.stringContaining("`kit`")]);
+      rmSync(join(at, "still.webp"));
+      expect(wanting(file, glb(BONES, { figure: {} }))).toEqual(["still.webp should lie beside it"]);
+    } finally {
+      rmSync(at, { recursive: true });
+    }
+  });
+
+  // The file itself, where it is here: a face it lacks is one he never makes, and nobody would be told.
+  for (const name of readdirSync(dir).filter((f) => f.endsWith(".glb"))) it(`${name} can stand in the game, with every face he makes`, () => {
+    const glb = readFileSync(join(dir, name)), says = open(glb).gltf.scenes?.[0]?.extras?.["figure"] as { readonly faces?: Record<string, unknown> } | undefined;
+    expect(wanting(join(dir, name), glb)).toEqual([]);
+    expect(FACES.filter((face) => face !== "grin" && says?.faces?.[face] === undefined)).toEqual([]);
+  });
+
+  it("is carried by every motion he has: no joint lost, no sole in the floor, no hand further off than his arm is long", () => {
+    const { him: hero, one } = him(), { body: it, pose } = one, long = it.measure.arm.reduce((a, b) => a + b, 0);
+    for (const motion of Object.keys(MOTIONS) as MotionName[]) {
+      const name = nameOf(motion), palm = new THREE.Vector3();
+      for (let k = 0; k <= 40; k++) {
+        hero.animate(1 + k / 60, 0, 0, act(name, k / 40, 1, 0));
+        const where = `${motion} at ${k / 40}`;
+        for (const bone of BONES) {
+          const at = it.at(bone);
+          expect(Number.isFinite(at.x + at.y + at.z), `${where}: ${bone}`).toBe(true);
+          if (bone.startsWith("shoe")) expect(at.y, `${where}: ${bone}`).toBeGreaterThan(it.measure.ankle * 0.8);
+        }
+        for (const i of [0, 1] as const) expect(it.palm(i, palm).distanceTo(it.at(i === 0 ? "sleeve-1" : "sleeve1")), `${where}: hand ${i}`).toBeLessThan(1.35 * long);
+        expect(MOUTHS.reduce((sum, mouth) => sum + one.shows()[mouth], 0), `${where}: his mouth`).toBeCloseTo(1, 5);
+        expect(pose.spot.squash).toBeLessThan(0.2);
+      }
+    }
+  });
+
+  it("goes from one picture to the next with no joint jumping, act after act", () => {
+    const { him: hero, one } = him();
+    let time = 1, was: readonly THREE.Vector3[] | null = null;
+    const step = (one_: Act | null): void => {
+      time += 1 / 120;
+      hero.animate(time, 0, 0, one_);
+      const now = ["fist-1", "fist1", "crown", "shoe-1", "shoe1", "fore-1", "fore1"].map((bone) => one.body.at(bone).clone());
+      // He is 1.12 tall. As he turns into a run a hand goes round him by a third of that in one picture; an arm that flips goes further.
+      if (was !== null) now.forEach((at, i) => expect(at.distanceTo(was![i]!), `${one_?.name ?? "home"} at ${one_?.at.toFixed(2)}`).toBeLessThan(0.55));
+      was = now;
+    };
+    for (const motion of ["pounce", "stomp", "hush", "duck", "slam", "wave"] as const) {
+      const began = time;
+      for (let ms = 0; ms <= 640; ms += 1000 / 120) step(act(nameOf(motion), ms / 640, began, 0));
+      for (let k = 0; k < 30; k++) step(null);
+    }
+  });
+
+  it("begins as his picture has him, and gets up from the floor of his cell without a jump", () => {
+    let one: One | null = null;
+    bodyIs(body(), (file) => (one = makeOne(file, true)));
+    const hero = makeCast("hero", true), hand = (): THREE.Vector3 => one!.body.at("fist-1").clone(), at = hand();
+    hero.animate(5, 0, 0);
+    expect(hand().distanceTo(at)).toBeLessThan(0.01);
+    hero.wins!(SITS);
+    hero.animate(7, 0, 0);
+    const sat = one!.body.at("body").y;
+    expect(sat).toBeLessThan(0.6 * one!.body.measure.hips.y);
+    hero.wins!(null);
+    hero.animate(7.02, 0, 0);
+    expect(Math.abs(one!.body.at("body").y - sat)).toBeLessThan(0.02);
+    for (let t = 7.02; t < 8; t += 1 / 60) hero.animate(t, 0, 0);
+    expect(one!.body.at("body").y).toBeGreaterThan(0.9 * one!.body.measure.hips.y);
+  });
+});
+
+describe("his face", () => {
+  const still: Does = { time: 1, motion: null, at: 0, jaw: 0.1, eyes: 1, hit: 0, fear: 0, no: 0, stares: false, startled: null, winks: null };
+  /** His mouth after `seconds` of the same. */
+  function after(seconds: number, does: Partial<Does>, before: Partial<Does> = {}): Face & { readonly mouth: string } {
+    const clock = faceClock();
+    clock({ ...still, ...before });
+    let face: Face = clock({ ...still, ...does });
+    for (let t = 1 / 60; t <= seconds; t += 1 / 60) face = clock({ ...still, ...does, time: 1 + t });
+    return { ...face, mouth: MOUTHS.toSorted((a, b) => face[b] - face[a])[0]! };
+  }
+
+  it("grins at rest, shouts with his mouth open, and is small while he is afraid", () => {
+    expect(after(0.5, {}).mouth).toBe("grin");
+    expect(after(0.3, { motion: "shout", at: 0.5, jaw: 1 }).mouth).toBe("open");
+    expect(after(0.5, { fear: 1 }).mouth).toBe("small");
+    // Afraid, he still shouts as he strikes.
+    expect(after(0.3, { fear: 1, motion: "shout", at: 0.5, jaw: 1 }).mouth).toBe("open");
+  });
+
+  it("clenches his teeth as a blow lands on him, for as long as one sees it, and then is as he was", () => {
+    const clock = faceClock(), at = (t: number, hit: number): Face => clock({ ...still, time: 1 + t, hit });
+    at(0, 0);
+    let face = at(1 / 60, 1);
+    for (let t = 2 / 60; t < 0.3; t += 1 / 60) face = at(t, Math.max(0, 1 - t * 12));
+    expect(face.clenched).toBeGreaterThan(0.9);
+    for (let t = 0.3; t < HOLDS.clenched + 0.5; t += 1 / 60) face = at(t, 0);
+    expect(face.grin).toBeGreaterThan(0.9);
+  });
+
+  it("says oh as something bursts or comes in, and not in the middle of a move of his own", () => {
+    expect(after(0.3, { startled: 1 }).mouth).toBe("oh");
+    expect(after(1.4, { startled: 1 }).mouth).toBe("grin");
+    expect(after(0.3, { startled: 1, motion: "shout", at: 0.5, jaw: 1 }).mouth).toBe("open");
+  });
+
+  it("winks once, with a grin, and never on a page that is held", () => {
+    const face = after(0.3, { winks: 1 });
+    expect([face.wink, face.blink]).toEqual([1, 0]);
+    expect(face.grin).toBeGreaterThan(0.99);
+    expect(after(HOLDS.wink + 0.1, { winks: 1 }).wink).toBe(0);
+    expect(faceClock()({ ...still, time: 0, winks: 0 }).wink).toBe(0);
+  });
+
+  it("blinks now and then: never for long, never twice in a second, and never on a page that is held", () => {
+    const shut: number[] = [];
+    for (let t = 0.01; t < 120; t += 0.01) if (blinksAt(t) > 0.5) shut.push(t);
+    const starts = shut.filter((t, i) => i === 0 || t - shut[i - 1]! > 0.02);
+    expect(starts.length).toBeGreaterThan(20);
+    for (let i = 1; i < starts.length; i++) expect(starts[i]! - starts[i - 1]!).toBeGreaterThan(1);
+    expect(shut.length / 12000).toBeLessThan(0.06);
+    expect(blinksAt(0)).toBe(0);
+  });
+
+  it("has his eyes on whom the player's card is over, on whichever side that is", () => {
+    const { him: hero, one } = him();
+    const looksAt = (across: number): number => {
+      hero.heeds!({ aim: { across, up: 0.5 }, starts: null, winks: null });
+      for (let k = 0; k < 40; k++) hero.animate((time += 1 / 60), 0, 0);
+      const eye = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), one.shows().aside).applyQuaternion(one.pose.head);
+      return Math.atan2(eye.x, eye.z);
+    };
+    let time = 1;
+    const [right, left] = [looksAt(2), looksAt(-2)];
+    expect(right).toBeGreaterThan(0.8);
+    expect(left).toBeLessThan(-0.8);
+  });
+
+  it("moves the features his file names, by the faces his file has", () => {
+    const { him: hero, one } = him({ faces: { blink: { "face-lid1": [0, 0, 0, 80, 0, 0], "face-lid-1": [0, 0, 0, 80, 0, 0] } } }), lid = (): THREE.Quaternion => { let q = new THREE.Quaternion(); one.body.model.traverse((n) => { if (n.name === "face-lid1") q = n.quaternion.clone(); }); return q; };
+    hero.animate(0, 0, 0);
+    const open_ = lid();
+    one.makes!({ ...one.shows(), blink: 1 });
+    expect(THREE.MathUtils.radToDeg(open_.angleTo(lid()))).toBeCloseTo(80, 0);
+  });
+});
+
+describe("his weight", () => {
+  it("has the near hop higher than the far, a little later the further off, and nobody for long", () => {
+    thuds(1000, 1);
+    const most = (far: number): readonly [high: number, when: number] => Array.from({ length: 60 }, (_, i) => [hopAt(1000 + i * 10, far), i * 10] as const).reduce((a, b) => (b[0] > a[0] ? b : a));
+    expect(most(0.5)[0]).toBeGreaterThan(most(1.5)[0]);
+    expect(most(0.5)[1]).toBeLessThan(most(1.5)[1]);
+    expect(most(3)[0]).toBe(0);
+    for (const far of [0, 1, 2]) expect(hopAt(1500, far)).toBe(0);
+  });
+});

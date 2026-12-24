@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { light } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { PALETTE } from "../skin.tsx";
-import { wantBodies } from "./body/files.ts";
+import { wantBody } from "./body/files.ts";
 import { makeCast } from "./cast.ts";
 import { LAMPS } from "./theatre.tsx";
 
@@ -19,14 +19,14 @@ const SHOULDER = 23;
 
 /** His face `side` pixels wide and high, as a JPEG's address; the picture is drawn four times as large and laid down smooth. */
 export async function faceShot(side: number, quality: number): Promise<string> {
-  await wantBodies();
+  await wantBody();
   const canvas = document.createElement("canvas");
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setClearColor(PALETTE.tileLight);
   renderer.setSize(side * 4, side * 4, false);
   const scene = new THREE.Scene();
   light(scene, LAMPS);
-  const { root, animate, face } = makeCast("hero", true);
+  const { root, animate, face } = makeCast("hero", true, true);
   animate(0, 0, 0);
   animate(AT, 0, 0);
   // Straight toward us, and without the hand he keeps up beside his head.

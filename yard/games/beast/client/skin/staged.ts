@@ -65,8 +65,6 @@ export type Lamp = {
 
 export type Staged = {
   readonly kind: Kind;
-  /** Where the line in him is (body/line.ts `Line.at`), where he is not the beast on what frightens and the host on all the rest. */
-  readonly line?: number;
   readonly tone?: number;
   /** Where the eye stands, what it looks at, how many degrees it sees from top to bottom, and how far it is tipped. */
   readonly eye: { readonly from: At; readonly to: At; readonly sees: number; readonly tips?: number };

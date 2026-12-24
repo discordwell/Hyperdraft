@@ -1,11 +1,9 @@
-// One of his bodies, out of a painting (skin/figures/*.glb): its bones put where a pose has the man's joints (pose.ts). Each
-// body has limbs of its own lengths, so its elbows and knees are its own; hips, neck, hands and soles are where the pose
-// has them for both, or the two halves would not meet on the line.
+// The Beast's body, out of a file (skin/figures/beast.glb): its bones put where a pose has his joints (pose.ts).
 //
 // The bones it has to have are the workshop's: `body` (hips to neck), `crown`, and on either side (-1 the picture's left, and
 // 1) `sleeve`, `fore`, `fist`, `leg`, `shin`, `shoe`. What else it may have: `hips`, fingers (`curl0a-1` ... `curl3b-1`,
-// the first finger to the little one, `thumb-1`, `thumbb-1`), a face (`face-...`, with `faces` in the file: `open`, `shut`,
-// `blink`, `wide`), and what swings on it (`hangs`).
+// the first finger to the little one, `thumb-1`, `thumbb-1`), a face (`face-...`, with `faces` in the file; faces.ts names
+// them), eyes that turn (`face-eye1`, `face-eye-1`), a `belly` and a `hood` that come late, and what swings on him (`hangs`).
 
 import * as THREE from "three";
 import type { Figure } from "../../../../../packages/shell/src/cinema/figure/read.ts";
@@ -16,6 +14,7 @@ import type { Stands } from "../../../../../packages/shell/src/cinema/figure/lim
 import { part, since, smooth } from "../../../../../packages/shell/src/cinema/figure/limbs.ts";
 import { cornerOf, holderOf, meshesOf, settle } from "../../../../../packages/shell/src/cinema/figure/read.ts";
 import NEEDS from "../figures/needs.json" with { type: "json" };
+import { MOUTHS, type Face as Shows } from "./faces.ts";
 import { sideOf, type Measure, type Pose, type Side } from "./pose.ts";
 
 const { abs, max, min, sqrt, PI } = Math;
@@ -30,30 +29,40 @@ const GIVES = { arm: 1.08, leg: 1.03 } as const;
 const STRETCH = 0.992;
 /** Where the middle of a palm is, of the way to the end of its bone. */
 const PALM = 0.8;
+/** What of him comes late. */
+const LATE = /^(hang-)?(belly|hood)/;
+/** How far his trunk gives as his belly comes after him, at the most, where the file has no belly of its own: as a share. */
+const WOBBLES = 0.045;
 /** How much of the turn of a hand about its arm the forearm goes along with. */
 const TWISTS = 0.55;
 
 type Curl = { readonly name: string; readonly on: string; readonly hand: Side; readonly finger: number; readonly about: THREE.Vector3; readonly most: number };
-type Face = Readonly<Record<string, readonly number[]>>;
-type Says = { readonly curls?: Readonly<Record<string, { readonly on: string; readonly about: readonly [number, number, number]; readonly most: number }>>; readonly faces?: Readonly<Record<string, Face>>; readonly tall?: number; /** The tip of its nose from its neck, in the file's own lengths. The line goes through it, and a copy with half the shapes has it elsewhere by a finger. */ readonly nose?: readonly [number, number, number] };
+/** How far each feature goes from how it is painted: a way in his heights, and turns in degrees. */
+type Features = Readonly<Record<string, readonly number[]>>;
+type P = readonly [number, number, number];
+/** Where the tip of his nose, his mouth and the middle between his eyes are, from his neck, in the file's own lengths, for a file whose shape does not say it (`placesOf`). */
+type Told = { readonly nose?: P; readonly mouth?: P; readonly eyes?: P };
+type Says = Told & { readonly curls?: Readonly<Record<string, { readonly on: string; readonly about: P; readonly most: number }>>; readonly faces?: Readonly<Record<string, Features>>; readonly tall?: number };
 const saysOf = (scene: THREE.Object3D): Says => { const told = scene.userData as { readonly figure?: Says; readonly kit?: Says }; return told.figure ?? told.kit ?? {}; };
 
-/** How a file stands in the drawn one's lengths: turned `front` degrees about its upright, and so large that its neck is `neck` off the ground, or, where that is not said, all of it `tall` high. */
-export type Sized = { readonly tall: number; readonly front?: number; readonly neck?: number; /** How high the ankles are of the body the pose is worked out for, where that is another one. */ readonly ankle?: number };
+/** How a file stands in the drawn one's lengths: turned `front` degrees about its upright, and `tall` high from its soles to its highest. */
+export type Sized = { readonly tall: number; readonly front?: number };
+/** How far his belly and his hood are behind the rest of him, in the lengths he stands in. */
+export type Late = THREE.Vector3;
 
 export type Body = {
   readonly model: THREE.Group;
   readonly measure: Measure;
-  /** Puts it in the pose; `time` is what swings on it goes by. */
-  readonly wears: (pose: Pose, time: number) => void;
+  /** Puts it in the pose and the face; `time` is what swings on it goes by, `late` how far his belly is behind him. */
+  readonly wears: (pose: Pose, face: Shows, time: number, late: Late) => void;
   /** Where one of its joints is now, in what it stands in; the middle of a palm, its mouth, the tip of its nose, and how it holds its head. */
   readonly at: (joint: string) => THREE.Vector3;
   readonly palm: (i: Side, into: THREE.Vector3) => THREE.Vector3;
   readonly mouth: (into: THREE.Vector3) => THREE.Vector3;
   readonly nose: (into: THREE.Vector3) => THREE.Vector3;
-  readonly crown: THREE.Object3D;
-  /** From where to where it reaches along `way` now, its cloth and its fingers reckoned on. */
-  readonly reach: (way: THREE.Vector3) => readonly [from: number, to: number];
+  /** The middle between his eyes, and how his head is turned from facing us. */
+  readonly eyes: (into: THREE.Vector3) => THREE.Vector3;
+  readonly facing: (into: THREE.Quaternion) => THREE.Quaternion;
 };
 
 /** Part of the way from one direction to another, round and never through the middle. */
@@ -73,9 +82,8 @@ function usual(i: Side, way: THREE.Vector3, into: THREE.Vector3): void {
 /** Stands a body in `place`, sized, its soles on the ground. */
 export function embodied(figure: Figure, place: THREE.Object3D, sized: Sized): Body {
   const model = copyOf(figure), front = THREE.MathUtils.degToRad(sized.front ?? 0);
-  const neckOf = (): number => { let y = 0; figure.scene.traverse((node) => { if (node.name === "crown") y = node.getWorldPosition(new V()).y; }); return y; };
   figure.scene.updateMatrixWorld(true);
-  const size = sized.neck === undefined ? sized.tall / figure.tall : sized.neck / (neckOf() - figure.low);
+  const size = sized.tall / figure.tall;
   model.scale.setScalar(size);
   model.rotation.y = front;
   model.position.y = -figure.low * size;
@@ -88,7 +96,7 @@ export function embodied(figure: Figure, place: THREE.Object3D, sized: Sized): B
     if (mesh instanceof THREE.SkinnedMesh) for (const bone of mesh.skeleton.bones) bones.set(bone.name, bone);
   }
   const wants = BONES.filter((name) => !bones.has(name));
-  if (wants.length > 0) throw new Error(`a body of his has no bone ${wants.join(", ")}`);
+  if (wants.length > 0) throw new Error(`his body has no bone ${wants.join(", ")}`);
   // Each bone is put where it stands by itself, so none hangs on another.
   for (const bone of bones.values()) model.attach(bone);
   const into = place.matrixWorld.clone().invert(), restOf = (bone: THREE.Object3D): Stands => {
@@ -111,14 +119,18 @@ export function embodied(figure: Figure, place: THREE.Object3D, sized: Sized): B
   };
 
   // ---- what it measures
-  const told = saysOf(figure.scene).nose, face = told === undefined ? faceOf(model, place, rest.get("crown")!.at.clone().add(middle)) : faceAt(new V(...told).multiplyScalar(size).applyQuaternion(turned), figure.tall * size), palmLong = tipOf("fist1").length() * PALM;
+  const says = saysOf(figure.scene), own = (at: P | undefined): THREE.Vector3 | undefined => (at === undefined ? undefined : new V(...at).multiplyScalar(size).applyQuaternion(turned));
+  const seen = placesOf(model, place, middle, at), fingersOf = Object.keys(says.curls ?? {}).filter((name) => /^curl\da1$/.test(name) && bones.has(name)).length;
+  const eyeAt = ["face-eye-1", "face-eye1"].filter((name) => rest.has(name)).map(at), looked = eyeAt.length === 2 ? eyeAt[0]!.clone().add(eyeAt[1]!).multiplyScalar(0.5).sub(at("crown")) : undefined;
+  const nose = own(says.nose) ?? seen.nose, high = seen.head.high;
   const measure: Measure = {
     tall: figure.tall * size, hips: at("body").clone(), neck: at("crown").clone(),
     shoulders: [at("sleeve-1").clone(), at("sleeve1").clone()],
-    arm: [at("sleeve1").distanceTo(at("fore1")), at("fore1").distanceTo(at("fist1")), palmLong],
+    arm: [at("sleeve1").distanceTo(at("fore1")), at("fore1").distanceTo(at("fist1")), tipOf("fist1").length() * PALM],
     thighs: [at("leg-1").clone(), at("leg1").clone()],
     leg: at("leg1").distanceTo(at("shin1")) + at("shin1").distanceTo(at("shoe1")), ankle: (at("shoe1").y + at("shoe-1").y) / 2,
-    mouth: face.mouth, nose: face.nose,
+    nose, mouth: own(says.mouth) ?? nose.clone().add(new V(0, -0.2 * high, -0.12 * high)), eyes: own(says.eyes) ?? looked ?? nose.clone().add(new V(0, 0.17 * high, -0.2 * high)),
+    trunk: seen.trunk, head: seen.head, fingers: fingersOf,
   };
   const limb = (names: readonly [string, string, string]) => {
     const [p, r, s] = names.map(at) as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
@@ -127,7 +139,7 @@ export function embodied(figure: Figure, place: THREE.Object3D, sized: Sized): B
   const arms = BOTH.map((i) => limb([`sleeve${END[i]!}`, `fore${END[i]!}`, `fist${END[i]!}`])), legs = BOTH.map((i) => limb([`leg${END[i]!}`, `shin${END[i]!}`, `shoe${END[i]!}`]));
 
   // ---- its hands as the file has them: which way the fingers lie and which way the palm looks
-  const says = saysOf(figure.scene), fingers: Curl[] = Object.entries(says.curls ?? {}).filter(([name, { on }]) => rest.has(name) && rest.has(on)).map(([name, { on, about, most }]) => ({
+  const fingers: Curl[] = Object.entries(says.curls ?? {}).filter(([name, { on }]) => rest.has(name) && rest.has(on)).map(([name, { on, about, most }]) => ({
     name, on, hand: name.endsWith("-1") ? 0 : 1, finger: name.startsWith("thumb") ? 0 : 1 + min(3, Number(/\d/.exec(name)?.[0] ?? 0)), about: new V(...about).applyQuaternion(turned).normalize(), most,
   }));
   const hands = BOTH.map((i) => {
@@ -137,11 +149,13 @@ export function embodied(figure: Figure, place: THREE.Object3D, sized: Sized): B
     if (palm.lengthSq() > 0) palm.normalize().cross(along); else palm.set(-sideOf(i), 0, -0.25);
     return { along, palm, frame: handed(along, palm), long: tipOf(`fist${END[i]!}`).length() * PALM };
   });
-  const cloth = swinging(figure.hangs, bones, rest, now, { size, turned, tall: measure.tall, ground: 0 }), clear = elbows(now, measure.tall);
+  const cloth = swinging(figure.hangs, bones, rest, now, { size, turned, tall: measure.tall, ground: 0 }), clear = elbows(now, measure.tall, { trunk: (0.75 * (measure.trunk.wide + measure.trunk.front)) / 2 / measure.tall, thigh: 0.1, arm: 0.045 });
   const looks = says.faces ?? {}, features = [...bones.keys()].filter((name) => name.startsWith("face-")), looksTall = says.tall ?? 1;
-  const ankles = sized.ankle ?? measure.ankle, given = new Map<string, number>(), larger = [1, 1];
-  // What nothing here moves (a sword the painter gave him) is put away, or it would stand where it was painted while he goes on; figures.test.ts says so of a file that has any.
-  const moved = new Set([...BONES, "hips", ...fingers.map((f) => f.name), ...features, ...Object.keys(figure.hangs).filter((name) => bones.has(name))]);
+  const given = new Map<string, number>(), larger = [1, 1];
+  // His belly and his hood come after him, by bones of their own where the file has them.
+  const comes = [...bones.keys()].filter((name) => LATE.test(name)), onTrunk = comes.filter((name) => figure.hangs[name] === undefined);
+  // What nothing here moves (a thing the painter gave him) is put away, or it would stand where it was painted while he goes on.
+  const moved = new Set([...BONES, "hips", ...comes, ...fingers.map((f) => f.name), ...features, ...Object.keys(figure.hangs).filter((name) => bones.has(name))]);
   for (const [name, bone] of bones) if (!moved.has(name)) { bone.scale.setScalar(1e-5); bones.delete(name); }
 
   const set = (name: string, where: THREE.Vector3, turn: THREE.Quaternion): void => { const n = now.get(name)!; n.at.copy(where); n.turn.copy(turn).multiply(rest.get(name)!.turn); };
@@ -168,18 +182,27 @@ export function embodied(figure: Figure, place: THREE.Object3D, sized: Sized): B
     return p;
   }
 
-  function wears(pose: Pose, time: number): void {
+  /** Which way a forearm points whose hand goes on straight from it, its palm at `to`. */
+  function straight({ long }: (typeof arms)[number], from: THREE.Vector3, to: THREE.Vector3, out: THREE.Vector3, hand: number, into: THREE.Vector3): void {
+    way.copy(to).sub(from);
+    const l1 = long[0], l2 = long[1] + hand, far = max(1e-6, way.length()), end = THREE.MathUtils.clamp(far, abs(l1 - l2) * 1.05, (l1 + l2) * STRETCH);
+    way.divideScalar(far);
+    const up = (end * end + l1 * l1 - l2 * l2) / (2 * end), off = sqrt(max(0, l1 * l1 - up * up));
+    flatten(aside.copy(out), way);
+    if (aside.lengthSq() < 1e-6) flatten(aside.set(0, -0.3, -1), way);
+    into.copy(way).multiplyScalar(end - up).addScaledVector(aside.normalize(), -off).normalize();
+  }
+
+  function wears(pose: Pose, face: Shows, time: number, late: Late): void {
     const { hips, chest } = pose;
     set("body", hips.at, chest);
     if (rest.has("hips")) set("hips", s.copy(at("hips")).sub(measure.hips).applyQuaternion(hips.turn).add(hips.at), hips.turn);
-    set("crown", s.copy(measure.neck).sub(measure.hips).applyQuaternion(chest).add(hips.at), pose.head);
+    set("crown", s.copy(measure.neck).sub(measure.hips).applyQuaternion(chest).add(hips.at).add(way.set(0, pose.nape, 0)), pose.head);
     for (const i of BOTH) {
       const foot = pose.feet[i], [x, , z] = legs[i]!.names;
       const from = at(x).clone().sub(measure.hips).applyQuaternion(hips.turn).add(hips.at);
       // His thigh goes the way his knee does, not the way his chest leans.
-      // Both stand on one floor, on soles of their own: one in thick shoes, one on bare feet.
-      const ankle = new V().copy(foot.at).add(s.set(0, measure.ankle - ankles, 0));
-      const end = bend(legs[i]!, from, ankle, pose.knees[i], hips.turn, GIVES.leg, null, time);
+      const end = bend(legs[i]!, from, new V().copy(foot.at), pose.knees[i], hips.turn, GIVES.leg, null, time);
       set(z, end, foot.turn);
     }
     for (const i of BOTH) {
@@ -188,17 +211,12 @@ export function embodied(figure: Figure, place: THREE.Object3D, sized: Sized): B
       const out = pose.elbows[i].clone();
       if (out.lengthSq() === 0) usual(i, s.copy(hand.at).sub(from).applyQuaternion(chest.clone().invert()).normalize(), out);
       out.applyQuaternion(chest);
-      // Twice: his hand goes on the way his forearm points, and that points to his wrist.
-      along.copy(hand.at).sub(from).normalize();
-      const wrist = new V();
-      for (let k = 0; k < 2; k++) {
-        const w = hand.own;
-        if (w > 0) swings(along, hand.along, w);
-        wrist.copy(hand.at).addScaledVector(along, -far);
-        const end = bend(arms[i]!, from, wrist, out, chest, GIVES.arm, x, time);
-        wrist.copy(end);
-        along.copy(end).sub(now.get(`fore${END[i]!}`)!.at).normalize();
-      }
+      // His hand goes on the way his forearm points, and that points to his palm: as if the two were one piece, his elbow where it goes by itself.
+      straight(arms[i]!, from, hand.at, out, far, along);
+      if (hand.own > 0) swings(along, hand.along, hand.own);
+      const wrist = new V().copy(hand.at).addScaledVector(along, -far);
+      wrist.copy(bend(arms[i]!, from, wrist, out, chest, GIVES.arm, x, time));
+      along.copy(wrist).sub(now.get(`fore${END[i]!}`)!.at).normalize();
       natural(i, along, chest, palm);
       if (hand.bent !== 0) {
         s.copy(along).cross(flatten(palm.clone(), along).normalize());
@@ -219,14 +237,18 @@ export function embodied(figure: Figure, place: THREE.Object3D, sized: Sized): B
       now.get(f.name)!.at.copy(at(f.name)).sub(at(f.on)).multiplyScalar(scale).applyQuaternion(by).add(over.at);
       now.get(f.name)!.turn.copy(rest.get(f.name)!.turn).premultiply(by).premultiply(new Q().setFromAxisAngle(s.copy(f.about).applyQuaternion(by).normalize(), f.most * pose.hands[f.hand].shut[f.finger]!));
     }
-    feature(pose);
+    feature(face);
+    for (const name of onTrunk) follows(name, "body");
     cloth(time);
+    for (const name of comes) now.get(name)!.at.addScaledVector(late, name.includes("belly") ? 1 : 0.6);
+    const gives = comes.some((name) => name.includes("belly")) ? 0 : max(-WOBBLES, min(WOBBLES, late.y / measure.tall));
     for (const [name, bone] of bones) {
       const { at: where, turn } = now.get(name)!;
       bone.position.copy(where).applyMatrix4(inward);
       bone.quaternion.copy(turn).premultiply(aback);
       const hand = /^(fist|curl|thumb)/.test(name) ? larger[name.endsWith("-1") ? 0 : 1]! : 1;
       bone.scale.set(hand, (given.get(name) ?? 1) * hand, hand);
+      if (name === "body") bone.scale.set(1 - 0.6 * gives, 1 + gives, 1 - 0.6 * gives);
     }
   }
   const lowerOf = (i: Side, fore: Stands): THREE.Quaternion => fore.turn.clone().multiply(rest.get(`fore${END[i]!}`)!.turn.clone().invert());
@@ -238,52 +260,65 @@ export function embodied(figure: Figure, place: THREE.Object3D, sized: Sized): B
     if (flatten(aside.copy(into), along).lengthSq() < 0.02) into.set(0, 1, 0).applyQuaternion(chest);
   }
 
-  /** His face, where the file has one: each feature from how it is painted, by how much of each of its faces he makes. */
-  function feature(pose: Pose): void {
+  /** Has a bone go along with another as if it were a part of it. */
+  function follows(name: string, over: string): void {
+    const o = now.get(over)!, r = rest.get(over)!, by = since(r, o), n = now.get(name)!;
+    n.at.copy(at(name)).sub(r.at).applyQuaternion(by).add(o.at);
+    n.turn.copy(rest.get(name)!.turn).premultiply(by);
+  }
+
+  /** His face, where the file has one: each feature from how it is painted, by how much of each of its faces he makes, his lids over that, and his eyes on what he looks at. */
+  function feature(face: Shows): void {
     if (features.length === 0) return;
-    const crown = now.get("crown")!, by = since(rest.get("crown")!, crown), much: Readonly<Record<string, number>> = {
-      open: min(1.2, max(0, pose.jaw)), shut: max(0, min(1, -pose.jaw)), blink: max(0, min(1, 1 - pose.eyes)), wide: max(0, min(1, (pose.eyes - 1) / 0.4)),
-    };
+    const crown = now.get("crown")!, by = since(rest.get("crown")!, crown), six = [0, 0, 0, 0, 0, 0];
     for (const name of features) {
-      const r = rest.get(name)!, n = now.get(name)!, goes = new V(), turns = new THREE.Euler();
-      for (const [face, w] of Object.entries(much)) {
-        const to = looks[face]?.[name];
-        if (to === undefined || w === 0) continue;
-        goes.add(s.set(to[0]!, to[1]!, to[2]!).multiplyScalar(w * looksTall * size));
-        turns.x += w * THREE.MathUtils.degToRad(to[3]!); turns.y += w * THREE.MathUtils.degToRad(to[4]!); turns.z += w * THREE.MathUtils.degToRad(to[5]!);
+      six.fill(0);
+      for (const mouth of MOUTHS) {
+        const to = looks[mouth]?.[name], w = face[mouth];
+        if (to !== undefined && w !== 0) for (let k = 0; k < 6; k++) six[k]! += w * to[k]!;
       }
-      n.at.copy(r.at).sub(at("crown")).add(goes.applyQuaternion(turned)).applyQuaternion(by).add(crown.at);
-      n.turn.copy(turned).multiply(new Q().setFromEuler(turns)).multiply(aback).premultiply(by).multiply(r.turn);
+      for (const lids of ["blink", "wink"] as const) {
+        const to = looks[lids]?.[name], w = face[lids];
+        if (to !== undefined && w !== 0) for (let k = 0; k < 6; k++) six[k]! += w * (to[k]! - six[k]!);
+      }
+      const r = rest.get(name)!, n = now.get(name)!, eye = /^face-eye/.test(name), RAD = PI / 180;
+      s.set(six[0]!, six[1]!, six[2]!).multiplyScalar(looksTall * size).applyQuaternion(turned);
+      n.at.copy(r.at).sub(at("crown")).add(s).applyQuaternion(by).add(crown.at);
+      n.turn.copy(turned).multiply(new Q().setFromEuler(new THREE.Euler(six[3]! * RAD, six[4]! * RAD, six[5]! * RAD))).multiply(aback);
+      // His eyes turn about his own upright, whichever way the painter had his head.
+      if (eye) n.turn.premultiply(new Q().setFromEuler(new THREE.Euler(-face.up, face.aside, 0, "YXZ")));
+      n.turn.premultiply(by).multiply(r.turn);
     }
   }
 
   const from = (offset: THREE.Vector3) => (into: THREE.Vector3): THREE.Vector3 => { const crown = now.get("crown")!; return into.copy(offset).applyQuaternion(since(rest.get("crown")!, crown)).add(crown.at); };
-  /** How far each bone's own part stands out round it, so that the reach is asked of a dozen joints and not of twenty thousand corners. */
-  const broad = [["crown", 0.13], ["sleeve-1", 0.07], ["sleeve1", 0.07], ["fore-1", 0.06], ["fore1", 0.06], ["fist-1", 0.12], ["fist1", 0.12], ["shoe-1", 0.13], ["shoe1", 0.13], ["shin-1", 0.07], ["shin1", 0.07], ["body", 0.13]] as const;
   return {
-    model, measure, wears, crown: bones.get("crown")!,
+    model, measure, wears,
     at: (name) => now.get(name)!.at,
     palm: (i, into) => { const fist = now.get(`fist${END[i]!}`)!; return into.copy(hands[i]!.along).multiplyScalar(hands[i]!.long * larger[i]!).applyQuaternion(since(rest.get(`fist${END[i]!}`)!, fist)).add(fist.at); },
-    mouth: from(measure.mouth), nose: from(measure.nose),
-    reach: (way) => broad.reduce<[number, number]>(([left, right], [name, wide]) => { const x = now.get(name)!.at.dot(way); return [min(left, x - wide * measure.tall), max(right, x + wide * measure.tall)]; }, [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]),
+    mouth: from(measure.mouth), nose: from(measure.nose), eyes: from(measure.eyes),
+    facing: (into) => into.copy(since(rest.get("crown")!, now.get("crown")!)),
   };
 }
 
-/** Where his nose and his mouth are, from his neck: the foremost of what hangs on his crown, in the middle third of his head. */
-function faceOf(model: THREE.Object3D, place: THREE.Object3D, neck: THREE.Vector3): { readonly nose: THREE.Vector3; readonly mouth: THREE.Vector3 } {
-  const into = place.matrixWorld.clone().invert(), at = new V(), all: THREE.Vector3[] = [];
-  for (const mesh of meshesOf(model)) for (let i = 0; i < mesh.geometry.getAttribute("position").count; i += 2) if (holderOf(mesh, i) === "crown") all.push(cornerOf(mesh, i, at).clone().applyMatrix4(into));
-  const top = max(...all.map((v) => v.y)), low = min(...all.map((v) => v.y)), high = top - low;
-  const nose = all.filter((v) => v.y > low + 0.4 * high && v.y < low + 0.68 * high && abs(v.x - neck.x) < 0.25 * high).reduce((best, v) => (v.z > best.z ? v : best), new V(neck.x, low + high / 2, neck.z));
-  return faceAt(nose.sub(neck), high / HEAD);
-}
-/** How high a head is, a share of him. */
-const HEAD = 0.15;
-const faceAt = (nose: THREE.Vector3, tall: number): { readonly nose: THREE.Vector3; readonly mouth: THREE.Vector3 } => ({ nose, mouth: nose.clone().add(new V(0, -0.14 * HEAD * tall, -0.05 * HEAD * tall)) });
-/** Where a file's nose is, for its maker to write into it (`nose` above). */
-export function noseOf(figure: Figure): readonly [number, number, number] {
-  figure.scene.updateMatrixWorld(true);
-  const neck = new V(), at = figure.scene.getObjectByName("crown")!;
-  at.getWorldPosition(neck);
-  return faceOf(figure.scene, new THREE.Group(), neck).nose.toArray();
+/** The share `k` of the way through a row of numbers, from the least to the greatest. */
+const ranked = (all: number[], k: number): number => (all.length === 0 ? 0 : all.sort((a, b) => a - b)[Math.floor(k * (all.length - 1))]!);
+
+/**
+ * What his shape says of him: how broad and how thick his trunk is, how broad and high his head, and where his nose is, the
+ * foremost of the middle of his face. His horns, a few corners of many, are no part of his height here.
+ */
+function placesOf(model: THREE.Object3D, place: THREE.Object3D, middle: THREE.Vector3, joint: (name: string) => THREE.Vector3): { readonly nose: THREE.Vector3; readonly trunk: Measure["trunk"]; readonly head: Measure["head"] } {
+  const into = place.matrixWorld.clone().invert(), at = new V(), trunk: THREE.Vector3[] = [], head: THREE.Vector3[] = [], neck = joint("crown"), hips = joint("body");
+  for (const mesh of meshesOf(model)) for (let i = 0; i < mesh.geometry.getAttribute("position").count; i += 2) {
+    const on = holderOf(mesh, i);
+    if (on !== "crown" && on !== "body" && !/^face|belly/.test(on)) continue;
+    (on === "crown" || on.startsWith("face") ? head : trunk).push(cornerOf(mesh, i, at).clone().applyMatrix4(into).sub(middle));
+  }
+  const sides = (all: readonly THREE.Vector3[], x: number, k: number): number => ranked(all.map((v) => abs(v.x - x)), k);
+  const high = ranked(head.map((v) => v.y - neck.y), 0.95), wide = sides(head.filter((v) => v.y - neck.y < 0.6 * high), neck.x, 0.95);
+  const nose = head.filter((v) => v.y > neck.y + 0.25 * high && v.y < neck.y + 0.68 * high && abs(v.x - neck.x) < 0.3 * wide).reduce((best, v) => (v.z > best.z ? v : best), neck.clone().add(new V(0, 0.45 * high, 0))).clone();
+  nose.x = neck.x;
+  const fallen = 0.05 * (neck.y - hips.y);
+  return { nose: nose.sub(neck), head: { wide: max(wide, fallen), high: max(high, fallen) }, trunk: { wide: max(fallen, sides(trunk, hips.x, 0.96)), front: max(fallen, ranked(trunk.map((v) => v.z - hips.z), 0.96)), back: max(fallen, -ranked(trunk.map((v) => v.z - hips.z), 0.04)) } };
 }

@@ -1,5 +1,6 @@
 {
-  "for": ["host.glb", "beast.glb"],
+  "for": ["beast.glb"],
   "joints": ["body", "crown", "sleeve-1", "sleeve1", "fore-1", "fore1", "fist-1", "fist1", "leg-1", "leg1", "shin-1", "shin1", "shoe-1", "shoe1"],
-  "beside": ["still-1.webp", "still-2.webp", "still-3.webp"]
+  "beside": ["still.webp"],
+  "fur": true
 }

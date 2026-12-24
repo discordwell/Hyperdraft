@@ -37,7 +37,7 @@ export type Set = {
 };
 type Lamps = { readonly sky: THREE.HemisphereLight; readonly rim: THREE.DirectionalLight; readonly key: THREE.DirectionalLight; readonly spark: THREE.PointLight; /** As every picture has them. */ readonly own: { readonly sky: number; readonly rim: number; readonly key: number; readonly from: THREE.Vector3 } };
 
-export const castHim = (): Set["him"] => makeCast("hero", true);
+export const castHim = (): Set["him"] => makeCast("hero", true, true);
 const THING = "enemy/hall_moth";
 export const castThing = (): Set["thing"] => makeCast(THING);
 /** Stands him as a picture has him, held still: afraid, 0 to 1 (his hands at his head and his mouth open), or asleep where he sits. */
@@ -60,7 +60,7 @@ export function makeSet(him: Set["him"], thing: Set["thing"]): Set {
   }
   mane.finish(material);
   him.root.getObjectByName("head")!.add(mane);
-  // Out of the paintings he has hair of his own all round.
+  // His body out of the file has hair of its own all round.
   if (him.face !== undefined) mane.scale.setScalar(0);
   // Never drawn: there when the shaders are made, so that the first shape in one colour (`shadeOf`) waits for none.
   const plain = new THREE.Mesh(new THREE.BufferGeometry(), shadeOf([0, 0xffffff]));
@@ -90,8 +90,6 @@ export function pose(set: Set, card: string, shot: Shot): { readonly face: 1 | -
   him.root.visible = true;
   him.shades?.(null);
   worn(him.root, null);
-  // The beast is on whatever frightens, and the host on all the rest: as in a fight.
-  him.runs?.({ still: shot.staged?.line ?? (shot.kind === "scare" || shot.kind === "dread" ? -1 : 1) });
   set.mane.visible = false;
   him.sees?.(NOTHING);
   set.crowd.clear();
@@ -152,7 +150,7 @@ const OWN = new WeakMap<THREE.Mesh, THREE.Material | THREE.Material[]>();
 /** Every mesh of it in `shade`'s two colours, or in what it was built in again. */
 function worn(root: THREE.Object3D, shade: Shade | null): void {
   root.traverse((node) => {
-    // The man out of the paintings has a way of his own (body/man.ts `shades`).
+    // His body out of the file has a way of its own (body/man.ts `shades`).
     if (!(node instanceof THREE.Mesh) || node instanceof THREE.SkinnedMesh || node.material instanceof THREE.ShaderMaterial) return;
     if (shade === null) node.material = OWN.get(node) ?? node.material;
     else {
@@ -183,7 +181,7 @@ function shadeOf([dark, lit]: Shade): THREE.Material {
 function thingOf(set: Set, name: PropName | SceneryName): THREE.Object3D {
   const had = set.built.get(name);
   if (had !== undefined) return had.clone();
-  const made = isScenery(name) ? buildScenery(name, set.him.face !== undefined) : buildProp(name);
+  const made = isScenery(name) ? buildScenery(name) : buildProp(name);
   made.traverse((node) => { if (node instanceof Piece) node.finish(set.material); });
   set.built.set(name, made);
   return made.clone();
@@ -251,7 +249,7 @@ function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
   return { face: 1, eye };
 }
 /** How much of what a picture of the drawn one shows a picture of the man does, and how much larger he stands in one that has no floor under him. */
-const NEARER = 0.62, LARGER = 1.62;
+const NEARER = 0.92, LARGER = 1.12;
 /** The top of the drawn one's head was as high over its middle as all of a man's head is: so much further up his is, in his heights. */
 const HIGHER = 0.055;
 /**

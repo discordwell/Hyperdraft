@@ -227,6 +227,7 @@ const OWN: Readonly<Record<string, CardAct>> = {
   "act:chase": { motion: "chase", stand: "home", fly: "none" },
   "act:door": { motion: "slam", hand: "door", stand: "door", fly: "bang" },
   "act:falls": { motion: "falls" },
+  "act:sits": { motion: "sits" },
   "act:door-wins": { motion: "slam", hand: "door", stand: "door", fly: "boom" },
   "act:thumb": { motion: "thumb", hand: "thumb_up", size: 1.25 },
   // An ordinary fight won (2026-12-23, as asked: the thumb is for a boss alone).
@@ -257,8 +258,8 @@ export const WON = {
   won_3: "act:counts-3", won_4: "act:counts-4", won_5: "act:counts-5",
 } as const;
 export type Won = keyof typeof WON;
-/** Back in his cell after a lost run he still sits as he sat down (body/mends.ts `falls`): the host, as on his first day. For the man out of the paintings alone; the one drawn in code would lie there. */
-export const SITS = "sits";
+/** Back in his cell after a lost run he sits on its floor, till the next run has him up (body/mends.ts `sits`); by what the page calls it, and the act. For the body out of the file alone. */
+export const SITS = "sits", SITS_THERE = "act:sits";
 /** On the title, pressed himself (2026-12-23, as asked): up on his toes with his horn over his head, and how long, in ms. */
 export const REARS = "act:rears", REARS_MS = 900;
 /** How long the last blow's fall runs, in ms at Normal: he is down in the first fifth (motions.ts `LANDS`) and lies through the rest, past the page's turn. */

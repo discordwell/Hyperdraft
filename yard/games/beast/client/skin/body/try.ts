@@ -1,9 +1,10 @@
-// A page for whoever makes him, never a player's: every motion of his at any moment, on both bodies, with the line where any
-// act of the run, a hit or a hand on the slider has it. In a page server, or a build made with `--mode makers`:
+// A page for whoever makes him, never a player's: every motion of his at any moment, and each of his faces. In a page
+// server, or a build made with `--mode makers`:
 //
-//   (packages/shell) YARD_GAME=beast node_modules/.bin/vite --port 5241 --strictPort
-//   http://localhost:5241/?him                 one motion at a time, with sliders
-//   http://localhost:5241/?him=all             all of them, each at five moments (&only=hush,falls and &yaw=60 for a few, and from the side)
+//   (packages/shell) YARD_GAME=beast node_modules/.bin/vite --port 5243 --strictPort
+//   http://localhost:5243/?him                 one motion at a time, with sliders
+//   http://localhost:5243/?him=all             all of them, each at five moments (&only=hush,falls and &yaw=60 for a few, and from the side)
+//   http://localhost:5243/?him=faces           his face, large, in each of its seven ways
 //
 // The address keeps what is chosen, so a moment that is wrong can be handed on as a link.
 
@@ -15,10 +16,11 @@ import { makeCast, type Figure } from "../cast.ts";
 import { MOTIONS, type MotionName } from "../motions.ts";
 import type { Room } from "../places.ts";
 import { LAMPS } from "../theatre.tsx";
-import { wantBodies } from "./files.ts";
-import { hasBodies } from "./man.ts";
+import { FACES, faceAs, type Face, type Mouth } from "./faces.ts";
+import { wantBody } from "./files.ts";
+import { hasBody, type Heeds } from "./man.ts";
 
-const OWN: Partial<Record<MotionName, string>> = { chase: "act:chase", falls: "act:falls", thumb: "act:thumb", rears: "act:rears", walksOff: "act:walks-off", leans: WON.won_leans, over_there: WON.won_there, wipes: WON.won_wipes, so_tall: WON.won_tall, counts: WON.won_3 };
+const OWN: Partial<Record<MotionName, string>> = { chase: "act:chase", falls: "act:falls", thumb: "act:thumb", rears: "act:rears", walksOff: "act:walks-off", sits: "act:sits", leans: WON.won_leans, over_there: WON.won_there, wipes: WON.won_wipes, so_tall: WON.won_tall, counts: WON.won_3 };
 /** How long each runs, in ms at Normal. */
 const LASTS: Partial<Record<MotionName, number>> = { chase: 900, falls: 2400, thumb: 1800, rears: 900, walksOff: 3000, leans: 1600, over_there: 1600, wipes: 1600, so_tall: 1600, counts: 1600 };
 const TALKS: ReadonlySet<MotionName> = new Set(["bars", "duck", "gift", "weld", "hug", "read", "dance", "hush", "dare", "selfie", "wave"]);
@@ -32,7 +34,7 @@ export async function tryHim(): Promise<void> {
   page.style.cssText = "position:fixed;inset:0;z-index:99999;background:#1b2a3a;color:#eef3f6;font:14px/1.4 system-ui;overflow:auto";
   document.body.append(page);
   page.append(canvas);
-  if (hasBodies()) { page.append("His bodies are on their way."); await wantBodies(); page.lastChild!.remove(); }
+  if (hasBody()) { page.append("His body is on its way."); await wantBody(); page.lastChild!.remove(); }
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }), scene = new THREE.Scene(), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 50);
   renderer.setPixelRatio(Math.min(2, devicePixelRatio));
   light(scene, LAMPS);
@@ -40,6 +42,7 @@ export async function tryHim(): Promise<void> {
   const him = makeCast("hero", true);
   scene.add(him.root);
   if (asked.get("him") === "all") all(renderer, scene, eye, him, asked);
+  else if (asked.get("him") === "faces") faces(renderer, scene, eye, him, asked);
   else one(page, renderer, scene, eye, him, asked);
 }
 
@@ -58,11 +61,10 @@ function plays(him: Figure, motion: MotionName, at: number, time = 1): void {
 const across = (him: Figure): number => him.root.getObjectByName("him")?.children[0]?.position.x ?? 0;
 
 function all(renderer: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.OrthographicCamera, him: Figure, asked: URLSearchParams): void {
-  const only = asked.get("only")?.split(",") ?? null, names = NAMES.filter((n) => only === null || only.includes(n)), wide = 190, high = 250, per = Math.max(1, Math.floor(innerWidth / (wide * AT.length)));
+  const only = asked.get("only")?.split(",") ?? null, names = NAMES.filter((n) => only === null || only.includes(n)), wide = 250, high = 250, per = Math.max(1, Math.floor(innerWidth / (wide * AT.length)));
   const w = wide * AT.length * per, h = high * Math.ceil(names.length / per);
   renderer.setSize(w, h);
   renderer.setScissorTest(true);
-  him.runs?.({ act: Number(asked.get("act") ?? 1) as 1 | 2 | 3 });
   him.root.rotation.y = THREE.MathUtils.degToRad(Number(asked.get("yaw") ?? 0));
   names.forEach((motion, k) => AT.forEach((at, i) => {
     plays(him, motion, at);
@@ -79,15 +81,40 @@ function all(renderer: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.Ortho
   renderer.domElement.after(words);
 }
 
+/** His face as he makes each of them, as large as the title has it, and looking to either side. */
+function faces(renderer: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.OrthographicCamera, him: Figure, asked: URLSearchParams): void {
+  const high = Math.floor(innerHeight / 2) - 4, wide = Math.floor(innerWidth / 5), half = Number(asked.get("half") ?? 0.3);
+  const shows: Partial<Record<(typeof FACES)[number] | "left" | "right" | "up", Face>> = { ...Object.fromEntries(FACES.map((name) => [name, name === "wink" || name === "blink" ? { ...faceAs("grin"), [name]: 1 } : faceAs(name as Mouth)])), left: { ...faceAs("grin"), aside: -0.6 }, right: { ...faceAs("grin"), aside: 0.6 }, up: { ...faceAs("oh"), up: 0.35 } };
+  renderer.setSize(wide * 5, high * 2);
+  renderer.setScissorTest(true);
+  him.root.rotation.y = THREE.MathUtils.degToRad(Number(asked.get("yaw") ?? 0));
+  Object.entries(shows).forEach(([name, face], k) => {
+    him.animate(0, 0, 0);
+    him.makes?.(face);
+    him.root.updateMatrixWorld(true);
+    const at = him.face!.getWorldPosition(new THREE.Vector3());
+    Object.assign(eye, { left: at.x - (half * wide) / high, right: at.x + (half * wide) / high, top: at.y + half, bottom: at.y - half });
+    eye.updateProjectionMatrix();
+    const x = (k % 5) * wide, y = high * (1 - Math.floor(k / 5));
+    renderer.setViewport(x, y, wide, high);
+    renderer.setScissor(x, y, wide - 1, high - 1);
+    renderer.setClearColor(0x22364a, 1);
+    renderer.render(scene, eye);
+    const words = document.createElement("div");
+    words.textContent = name;
+    words.style.cssText = `position:absolute;left:${x + 8}px;top:${Math.floor(k / 5) * high + 6}px`;
+    renderer.domElement.after(words);
+  });
+}
+
 function one(page: HTMLElement, renderer: THREE.WebGLRenderer, scene: THREE.Scene, eye: THREE.OrthographicCamera, him: Figure, asked: URLSearchParams): void {
-  const so = { motion: (asked.get("motion") ?? "pounce") as MotionName, at: Number(asked.get("at") ?? -1), act: Number(asked.get("act") ?? 1) as 1 | 2 | 3, line: asked.has("line") ? Number(asked.get("line")) : null, yaw: Number(asked.get("yaw") ?? 0), pace: Number(asked.get("pace") ?? 1), calm: asked.has("calm") };
+  const so = { motion: (asked.get("motion") ?? "pounce") as MotionName, at: Number(asked.get("at") ?? -1), yaw: Number(asked.get("yaw") ?? 0), pace: Number(asked.get("pace") ?? 1) };
   const desk = document.createElement("div");
   desk.style.cssText = "position:fixed;left:12px;top:12px;width:300px;display:grid;gap:8px;background:#0d1722cc;padding:12px;border-radius:8px";
   page.append(desk);
   const keeps = (): void => {
-    const q = new URLSearchParams({ him: "", motion: so.motion, act: String(so.act), yaw: String(so.yaw), pace: String(so.pace), ...(so.at < 0 ? {} : { at: String(so.at) }), ...(so.line === null ? {} : { line: String(so.line) }), ...(so.calm ? { calm: "" } : {}) });
+    const q = new URLSearchParams({ him: "", motion: so.motion, yaw: String(so.yaw), pace: String(so.pace), ...(so.at < 0 ? {} : { at: String(so.at) }) });
     history.replaceState(null, "", `?${q}`);
-    him.runs?.({ act: so.act, calm: so.calm, still: so.line });
   };
   const row = (words: string, ...put: HTMLElement[]): void => { const label = document.createElement("label"); label.append(words, document.createElement("br"), ...put); desk.append(label); };
   const press = (words: string, does: () => void): HTMLButtonElement => { const b = document.createElement("button"); b.textContent = words; b.style.cssText = "margin:2px 6px 2px 0;padding:4px 10px"; b.onclick = () => { does(); keeps(); }; return b; };
@@ -96,6 +123,7 @@ function one(page: HTMLElement, renderer: THREE.WebGLRenderer, scene: THREE.Scen
   for (const n of NAMES) choice.append(new Option(`${n}  (${actOf(n).replace("beast_", "")})`, n));
   choice.value = so.motion;
   choice.style.width = "270px";
+  let told: Heeds = { aim: null, starts: null, winks: null };
   let afraid = false, sits = false, began = performance.now(), hitAt = Number.NEGATIVE_INFINITY;
   const goes = (by: number): void => { so.motion = NAMES[(NAMES.indexOf(so.motion) + by + NAMES.length) % NAMES.length]!; choice.value = so.motion; began = performance.now(); keeps(); };
   choice.onchange = () => { so.motion = choice.value as MotionName; began = performance.now(); keeps(); };
@@ -103,10 +131,10 @@ function one(page: HTMLElement, renderer: THREE.WebGLRenderer, scene: THREE.Scen
   const through = slide(0, 1, Math.max(0, so.at), (v) => { so.at = v; });
   row("Moment: the blow is in the middle", through);
   row("Play", press("Play", () => { so.at = -1; began = performance.now(); }), press("A quarter as fast", () => { so.pace = so.pace === 1 ? 0.25 : 1; }), press("Only stand", () => { so.at = -2; }));
-  row("The run's act", ...([1, 2, 3] as const).map((n) => press(String(n), () => { so.act = n; })));
-  row("The line: all beast, at rest, all host", slide(-1, 1, so.line ?? 0, (v) => { so.line = v; }), press("By what he does", () => { so.line = null; }));
-  row("Turned", slide(-180, 180, so.yaw, (v) => { so.yaw = v; }), press("To us", () => { so.yaw = 0; }));
-  row("And", press("Hit him", () => { hitAt = performance.now(); }), press("Calm pictures", () => { so.calm = !so.calm; }), press("Afraid", () => { afraid = !afraid; him.fears?.(afraid); }), press("Back in his cell", () => { sits = !sits; so.at = -2; him.wins?.(sits ? "sits" : null); }));
+  const heeds = (what: Partial<Heeds>): void => { told = { ...told, ...what }; him.heeds?.(told); };
+  row("He aims at", press("Near", () => heeds({ aim: { across: 0.9, up: 0.35 } })), press("Far", () => heeds({ aim: { across: 2.2, up: 0.9 } })), press("Nobody", () => heeds({ aim: null })));
+  row("It happens", press("It bursts", () => heeds({ starts: { at: performance.now(), where: { across: 1.4, up: 0.5 } } })), press("A door pays much", () => heeds({ winks: performance.now() })), press("Hit him", () => { hitAt = performance.now(); }));
+  row("And", press("Afraid", () => { afraid = !afraid; him.fears?.(afraid); }), press("Back in his cell", () => { sits = !sits; so.at = -2; him.wins?.(sits ? "sits" : null); }));
   desk.append(says);
   addEventListener("keydown", (e) => { if (e.key === "ArrowRight") goes(1); if (e.key === "ArrowLeft") goes(-1); });
   keeps();

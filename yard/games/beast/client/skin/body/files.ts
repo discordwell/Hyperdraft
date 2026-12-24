@@ -1,23 +1,23 @@
 /// <reference path="../../../../../packages/shell/node_modules/vite/client.d.ts" />
-// Fetches his two bodies (skin/figures/host.glb and beast.glb, made out of the paintings; docs in the workshop's notes) and
-// what reads such files, which is a part of the script of its own. Nothing waits for them: the title keeps its picture, a
-// fight has his (still.ts), a card its sign, and each takes the bodies as they come. On a slow line a first copy of both
-// comes before (the shell's node/first-copy.ts), and a hand's screen has the files with smaller pictures.
+// Fetches his body (skin/figures/beast.glb, made in the figure workshop) and what reads such a file, which is a part of the
+// script of its own. Nothing waits for it: the title keeps its picture, a fight has his (still.ts), a card its sign, and
+// each takes the body as it comes. On a slow line a first copy of it comes before (the shell's node/first-copy.ts), and a
+// hand's screen has the file with smaller pictures.
 //
-// A build with no such files draws him in code, as he was before.
+// A build with no such file draws him in code, as he was before.
 
 import { unavailable } from "../../../../../packages/shell/src/cinema/available.ts";
 import { slowLine } from "../../../../../packages/shell/src/art/line.ts";
-import { bodiesAre, bodiesComing, type Files } from "./man.ts";
+import { bodyComing, bodyIs } from "./man.ts";
+
+/** For whoever makes him: another file tried in his place, by the address of a page server's page (`&body=/@fs/…/x.glb`), with its picture beside it (x.webp). No player's build asks. */
+export const TRIED = (import.meta.env.DEV || import.meta.env.MODE === "makers") && typeof location !== "undefined" ? new URLSearchParams(location.search).get("body") : null;
 
 type Urls = Readonly<Record<string, string>>;
-const WHOLE: Urls = import.meta.glob<string>("../figures/{host,beast}.glb", { query: "?url", import: "default", eager: true });
-const SMALL: Urls = import.meta.glob<string>("../figures/{host,beast}.glb", { query: "?url&small", import: "default", eager: true });
-const FIRST: Urls = import.meta.glob<string>("../figures/{host,beast}.glb", { query: "?url&first", import: "default", eager: true });
-const both = (from: Urls): readonly [string, string] | null => {
-  const [host, beast] = ["host", "beast"].map((name) => from[`../figures/${name}.glb`]);
-  return host === undefined || beast === undefined ? null : [host, beast];
-};
+const urlIn = (from: Urls): string | null => TRIED ?? Object.values(from)[0] ?? null;
+const WHOLE = urlIn(import.meta.glob<string>("../figures/beast.glb", { query: "?url", import: "default", eager: true }));
+const SMALL = urlIn(import.meta.glob<string>("../figures/beast.glb", { query: "?url&small", import: "default", eager: true }));
+const FIRST = TRIED === null ? urlIn(import.meta.glob<string>("../figures/beast.glb", { query: "?url&first", import: "default", eager: true })) : null;
 const onHand = (): boolean => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 
 /** How long a line that failed is left before it is asked again, longer every time, and at the most, ms. */
@@ -30,19 +30,21 @@ async function until<T>(ask: () => Promise<T>): Promise<T> {
   }
 }
 
-async function bring(urls: readonly [string, string]): Promise<void> {
-  const { makeTwo, readFigure } = await until(() => import("./two.ts"));
-  // One behind the other: side by side both would come at half the pace, and he stands on neither alone.
-  const host = await until(() => readFigure(urls[0])), beast = await until(() => readFigure(urls[1]));
-  bodiesAre({ host, beast } satisfies Files, makeTwo);
+async function bring(url: string): Promise<void> {
+  const { comb, makeOne, readFigure } = await until(() => import("./one.ts"));
+  const file = await until(() => readFigure(url));
+  // Where each hair of his fur stands is worked out while the page goes on.
+  await comb(file);
+  bodyIs(file, makeOne);
 }
 
 let coming: Promise<void> | null = null;
-/** Has his bodies come, once for whoever asks; done as he can stand in them, in the first copy where that is what came. */
-export function wantBodies(): Promise<void> {
-  const whole = both(onHand() ? SMALL : WHOLE), first = both(FIRST);
+/** Has his body come, once for whoever asks; done as he can stand in it, in the first copy where that is what came. */
+export function wantBody(): Promise<void> {
+  const whole = onHand() ? (SMALL ?? WHOLE) : WHOLE;
   if (coming !== null || whole === null || unavailable()) return coming ?? Promise.resolve();
-  coming = first !== null && slowLine() ? bring(first).then(() => void bring(whole)) : bring(whole);
+  coming = FIRST !== null && slowLine() ? bring(FIRST).then(() => void bring(whole)) : bring(whole);
   return coming;
 }
-if (both(WHOLE) !== null && !unavailable()) bodiesComing();
+const STILL = TRIED?.replace(/\.glb$/, ".webp") ?? Object.values(import.meta.glob<string>("../figures/still.webp", { query: "?url", import: "default", eager: true }))[0] ?? null;
+if (WHOLE !== null && !unavailable()) bodyComing(STILL);
