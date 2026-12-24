@@ -541,7 +541,8 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   const hooked = String(e.enemy) === holds?.kind && hook.length > 0 ? ` ${HOOK_STEP * hook.length} of it is for the ${hook.length === 1 ? "carriage" : `${hook.length} carriages`} hooked off your train.` : "";
   const statuses = statusChips(p?.statuses ?? e.statuses).map((c) => (hooked !== "" && addsToHits(c.glyph) ? { ...c, tip: `${c.tip}${hooked}` } : c));
   const uid = e.uid as unknown as number;
-  const after = foeAfter(turn, uid, e.hp);
+  // One that falls and fights on isn't left with nothing: "▸ 0" on the Devil's plate read as the end of the fight.
+  const after = becomes(turn, uid, String(e.enemy)) === null ? foeAfter(turn, uid, e.hp) : { hp: 0, glyph: "then" };
   const def = game.content.enemies[e.enemy]!;
   const shown = intentOf(e.intent, hidden, dragLine(turn, uid), holds, townWork(turn, uid), takingOf(turn, uid), turn?.acts.find((a) => a.foe === uid) ?? null);
   const intent = shown !== null && e.justIn ? { ...shown, chips: shown.chips.map((c) => ({ ...c, tip: `Next turn. ${c.tip}` })) } : shown;

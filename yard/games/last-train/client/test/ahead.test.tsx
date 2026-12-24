@@ -233,6 +233,9 @@ describe("the turn the page shows", () => {
     expect(marks(laid)).toEqual([]);
     const aboard = foeDataOf(game, "devil" as never, "hard")!.then!.hp;
     expect(marks(edited(laid, 2))).toEqual([["1", expect.stringContaining(`climbs aboard carriage 1, which then sits out, with ${aboard} health`)]]);
+    // His plate says he fights on, where another foe's says 0.
+    const left = (s: LtState) => page(storeOf(s)).flatMap((e) => (e.attrs["data-after-of"]?.startsWith("e") === true ? [[e.attrs["data-after"], e.attrs["data-after-glyph"]]] : []));
+    expect(left(edited(laid, 2))).toEqual([["0", "then"]]);
   });
 
   // Regression (the same look): he said he destroys the carriage that hit hardest, a Cowlossus, and it stood for twelve turns.
