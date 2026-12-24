@@ -3,7 +3,7 @@
 // for a picture.
 
 import { Asked, type Ask } from "./asked.ts";
-import { isGround, packed, paintGround, type Cells } from "./ground.ts";
+import { groundCells, isGround, type Cells } from "./ground.ts";
 import { still } from "./still.ts";
 import { cardOf } from "./still-key.ts";
 
@@ -15,7 +15,7 @@ let busy = false;
 
 async function draw(key: string): Promise<Told> {
   try {
-    if (isGround(key)) return { key, cells: packed(paintGround(key)) };
+    if (isGround(key)) return { key, cells: groundCells(key) };
     const { card, w, h } = cardOf(key), canvas = new OffscreenCanvas(w, h);
     for (const _ of still(canvas.getContext("2d", { willReadFrequently: true })!, card));
     return { key, blob: await canvas.convertToBlob() };

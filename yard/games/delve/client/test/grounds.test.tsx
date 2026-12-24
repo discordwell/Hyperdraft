@@ -23,7 +23,7 @@ import type { Hour } from "../plan.ts";
 import type { DelveState, Place, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
 import { aliveIn } from "../skin/alive.ts";
-import { groundKey, packed, paintGround, unpacked } from "../skin/ground.ts";
+import { groundCells, groundKey, packed, paintGround, unpacked } from "../skin/ground.ts";
 import { PLACES } from "../skin/places/index.ts";
 import { behindOf } from "../skin/stage.ts";
 import { gardenBehind } from "../skin/theatre.tsx";
@@ -64,8 +64,9 @@ describe("a painting made beside the page", () => {
 
   it.each([["a desk's fights", fights(247, 87)], ["a phone's fights", fights(422, 98)], ["the pages", pages]])("is the one the page would have painted, cell for cell, and lives as that does: %s", (_, keys) => {
     for (const key of keys) {
-      const cells = structuredClone(packed(paintGround(key)));
+      const cells = structuredClone(groundCells(key)), size = { w: 300, h: 100 };
       expect(looks(unpacked(cells)), key).toEqual(looks(paintGround(key)));
+      expect(unpacked(cells).svg(size) === paintGround(key).svg(size), key).toBe(true);
     }
   }, 120_000);
 });

@@ -39,7 +39,7 @@ export function paintGround(key: string): Raster {
 /** A thing that lives in a painting, and which of `masks` says where it is open to it. */
 type Living = Omit<Lives, "open"> & { readonly open: number | null };
 /** A painting as numbers: its inks, and which of them each cell has. */
-export type Cells = { readonly w: number; readonly h: number; readonly inks: readonly string[]; readonly cells: Uint16Array<ArrayBuffer>; readonly living: readonly Living[]; readonly masks: readonly Uint8Array<ArrayBuffer>[] };
+export type Cells = { readonly w: number; readonly h: number; readonly inks: readonly string[]; readonly cells: Uint16Array<ArrayBuffer>; readonly living: readonly Living[]; readonly masks: readonly Uint8Array<ArrayBuffer>[]; /** Its drawing as paths, for one the page shows so. */ readonly paths?: string };
 
 export function packed(r: Raster): Cells {
   const inks = new Map<string, number>(), cells = new Uint16Array(r.pixels.length), opens = new Map<NonNullable<Lives["open"]>, number>();
@@ -55,8 +55,15 @@ export function packed(r: Raster): Cells {
   return { w: r.w, h: r.h, inks: [...inks.keys()], cells, living, masks: [...opens.keys()].map((open) => Uint8Array.from(cells, (_, i) => Number(open(i%r.w, Math.floor(i/r.w))))) };
 }
 
-export function unpacked({ w, h, inks, cells, living, masks }: Cells): Raster {
+/** The painting `key` as the worker sends it: the ground under a fight stands on the page as paths (grounds.ts `strata`), so with those. */
+export function groundCells(key: string): Cells {
+  const r = paintGround(key), cells = packed(r);
+  return painterOf(key) === "brink" ? { ...cells, paths: r.paths() } : cells;
+}
+
+export function unpacked({ w, h, inks, cells, living, masks, paths }: Cells): Raster {
   const r = new Raster(w, h);
+  if (paths !== undefined) r.paths = () => paths;
   for (let i = 0; i < cells.length; i++) r.pixels[i] = inks[cells[i]!]!;
   r.living.push(...living.map(({ open, ...o }): Lives => (open === null ? o : { ...o, open: (x, y) => masks[open]![y*w+x] !== 0 })));
   return r;
