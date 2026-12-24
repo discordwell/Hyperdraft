@@ -60,7 +60,7 @@ export type Mounted = {
 };
 
 /**
- * `prune`: forget what has ended after every frame, as the page's draw loop does.
+ * Every frame he goes on with his work, as in the page's draw loop. `prune`: forget what has ended after it, as that does.
  * Leave it off to read the rigs at past times. `painted`: which of art top-up 4's paintings a figure (by its id) has
  * loaded, as app.ts reads them off its views; none without it.
  */
@@ -102,6 +102,7 @@ export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduc
       unsubscribe = () => stops.forEach((stop) => stop());
     }
     driver.place(scene);
+    driver.director.work(driver.time.now());
     if (opts.prune === true) driver.director.prune(driver.time.now());
   };
   const m: Mounted = {

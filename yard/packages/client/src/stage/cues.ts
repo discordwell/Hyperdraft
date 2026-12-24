@@ -14,12 +14,11 @@ function unit(u: UnitRef): Who {
   return u.unit === "player" ? "augie" : u.uid;
 }
 
-/** Who throws a hit: Augie in his play, the acting enemy in its act (§8.3), nobody otherwise (a trigger). */
-function attackerOf(d: Delivered): Who | null {
+/** Who throws a hit: the acting enemy in its act (§8.3); Augie whatever is his, a Habit's and a keepsake's too, where he can be there for it. */
+function attackerOf(dir: Director, attack: boolean, on: Who, d: Delivered): Who | null {
   if (d.cue.t !== "event") return null;
-  if (d.cue.within.includes("enemyAct")) return typeof d.cue.actor === "number" ? d.cue.actor : null;
-  if (d.cue.within.includes("play")) return "augie";
-  return null;
+  if (d.cue.blow?.by === "you") return attack || dir.strikes(on) ? "augie" : null;
+  return d.cue.blow?.by === "actor" && typeof d.cue.actor === "number" ? d.cue.actor : null;
 }
 
 export const stageEventCues: EventCueTable<StageCue | null> = {
@@ -38,7 +37,7 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   cardRemoved: null,
   favor: null,
   cardUpgraded: null,
-  hit: (e, d) => (dir, t, dur) => dir.hit(unit(e.target), e.amount, e.absorbed, attackerOf(d), t, dur, d.cue.t === "event" ? (d.cue.blow?.fells ?? null) : null),
+  hit: (e, d) => (dir, t, dur) => dir.hit(unit(e.target), e.amount, e.absorbed, attackerOf(dir, e.attack, unit(e.target), d), t, dur, d.cue.t === "event" ? (d.cue.blow?.fells ?? null) : null),
   hp: (e) => (dir, t) => dir.hp(unit(e.unit), e.cause, e.after, t, e.by?.src === "step"),
   block: (e) => (dir, t) => dir.block(unit(e.unit), e.delta, e.from === undefined ? t : t + SHIELD_FLIGHT),
   status: (e) => (e.delta > 0 ? (dir, t) => dir.status(unit(e.unit), e.status, e.delta, t) : null),

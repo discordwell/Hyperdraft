@@ -33,9 +33,25 @@ describe("what a blow comes to", () => {
     expect([a, b, c].map((e) => [at.get(e)!.nth, at.get(e)!.of])).toEqual([[0, 2], [1, 2], [0, 1]]);
   });
 
+  it("is yours whatever sets it off and whatever turn it falls in, a foe's in his act, and the room's own is nobody's", () => {
+    const spoke = { e: "triggered", by: { src: "relic", relic: "sap_gloves" } } as unknown as GameEvent;
+    const struck = (target: object, attack: boolean) => ({ ...hit(target), attack }) as GameEvent;
+    const [card, habit, dusk, dawn, owed, back, his, brawl, drain, keepsake] = [struck(foe(1), true), struck(foe(2), false), struck(foe(1), false), struck(foe(1), false), struck(foe(1), true), struck(foe(1), false), struck({ unit: "player" }, true), struck(foe(2), true), struck(foe(1), false), struck(foe(1), false)];
+    const at = blowsIn([
+      deed("play", card, spoke, habit),
+      deed("endTurn", spoke, dusk),
+      deed("enemyTurn", deed("enemyAct", his, spoke, back, brawl), deed("sceneAct", drain, spoke, keepsake)),
+      deed("turnStart", owed, spoke, dawn),
+    ]);
+    expect([card, habit, dusk, back, keepsake, owed, dawn].map((e) => at.get(e!)!.by)).toEqual(Array(7).fill("you"));
+    expect([his, brawl].map((e) => at.get(e!)!.by)).toEqual(["actor", "actor"]);
+    expect(at.get(drain!)!.by).toBeNull();
+    expect([card, owed, dawn].map((e) => at.get(e!)!.later === true)).toEqual([false, true, false]);
+  });
+
   it("lets a man fall under the next blow of the same deed, and holds for his fall after the last", () => {
     const ctx = (blow: Blow) => ({ prev: null, afterHit: false, within: ["play"] as const, blow });
-    expect(eventTiming(down(1), ctx({ fells: "foe", nth: 0, of: 3 })).gap).toBe(60);
-    expect(eventTiming(down(1), ctx({ fells: "foe", nth: 2, of: 3 })).gap).toBe(340);
+    expect(eventTiming(down(1), ctx({ fells: "foe", by: "you", nth: 0, of: 3 })).gap).toBe(60);
+    expect(eventTiming(down(1), ctx({ fells: "foe", by: "you", nth: 2, of: 3 })).gap).toBe(340);
   });
 });
