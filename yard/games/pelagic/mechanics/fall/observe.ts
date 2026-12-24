@@ -16,7 +16,7 @@ import { ahead, roomFor } from "./ahead.ts";
 import type { ShownStrike } from "./block.ts";
 import { FIRST, LANDED, kinBlocks, shownStrikes, strikesOn, turnText } from "./block.ts";
 import { bodyOf } from "./parts.ts";
-import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsakeWords, wholeCost } from "./data.ts";
+import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsakeWords, wholeCost, wordsOf } from "./data.ts";
 import { canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { TURNED, blotted, fallIntentHidden, frenziesFrom, growsNow, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { OwnView } from "./own.ts";
@@ -34,7 +34,7 @@ import { deedDone, deedHas, fightDeeds } from "./run.ts";
 import { KEYWORD_WORD, STAGE_WORD, creatureName, deedSaid, withPlus } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
 import { SAILS } from "./verbs/index.ts";
-import { grownBefore, lastTurn, swallowed, willSwimOut } from "./verbs/join.ts";
+import { bodyToJoin, grownBefore, lastTurn, swallowed, willSwimOut } from "./verbs/join.ts";
 import { actWord, costWords, countSaid, numberWord } from "./words.ts";
 
 // ---- bodies ---------------------------------------------------------------------------------------------------------------
@@ -97,6 +97,19 @@ export type GuestView = Creature & { readonly body: Body };
 /** Its Act: what it does in a word or two, whether it can now, why not, and at what. */
 export type ActView = { readonly does: string | null; readonly can: boolean; readonly why: string | null; readonly asks: Ask | null; readonly aims: Aims };
 
+/** What each empty place gives by this card's words: read out of its own line (`static all_size: 2*max(0,room)`). */
+function roomsOf(es: EncSim, key: string, tier: number): number {
+  const at = (wordsOf(es.game, key, tier).face?.rule ?? []).flatMap((line) => /^static (?:all_)?size: (\d+)\*max\(0,room\)$/.exec(line) ?? []);
+  return Number(at[1] ?? 0);
+}
+/** So much food falls as her next turn starts for each health she lost in this one, and all that comes to (Chum). */
+export type BaitView = { readonly each: number; readonly comes: number };
+/** How much food the tricks in her arms drop for each health of the turn before: read out of their own lines (`drop(2*lastbled)`). */
+const baitOf = (es: EncSim, s: FallState): number => s.kept.reduce((n, k) => {
+  const rule = wordsOf(es.game, k.key, k.tier).face?.rule ?? [];
+  return n + rule.reduce((m, line) => { const at = /\bdrop\((?:(\d+)\*)?lastbled\)/.exec(line); return at === null ? m : m + Number(at[1] ?? 1); }, 0);
+}, 0);
+
 /** Its Rise: whether it can go up now, why not, and what its card costs then. */
 export type RiseView = { readonly can: boolean; readonly why: string | null; readonly costs: number };
 
@@ -118,6 +131,8 @@ export type FollowerView = Creature & {
   readonly stung: number;
   /** Slimed by the hunter it struck: half its power until it next eats. */
   readonly slimed: boolean;
+  /** So much power and toughness each empty place on her floor gives it, or all of hers (The Loneliest Whale); 0 for any other. */
+  readonly rooms: number;
   /** The keywords it has now, whoever gives them; its Gulp is `gulp`. */
   readonly keywords: readonly KeywordName[];
   readonly gulp: number;
@@ -250,8 +265,10 @@ export type HandView = {
   readonly kind: CardKind | null;
   /** What it costs now, and as printed; null for a source, which is laid, and for a Silt. */
   readonly cost: { readonly now: ManaCost; readonly printed: ManaCost } | null;
-  /** A follower's body as it would join now, with all it has grown off the floor, and as printed; null for any other card. */
+  /** A follower's body as it would join now, with all it has grown off the floor and what its own words give it there, and as printed; null for any other card. */
   readonly body: { readonly now: Body; readonly printed: Body } | null;
+  /** So much power and toughness each empty place on her floor gives where this stands (The Loneliest Whale); 0 for any other. */
+  readonly rooms: number;
   /** Cast young: for this much mana, and then it needs this much food. Null too where the whole one costs no more. */
   readonly young: { readonly cost: number; readonly food: number } | null;
   /** A guest: the followers it could go aboard now, and those that carry all the guests they can. */
@@ -498,6 +515,7 @@ function followerView(es: EncSim, s: FallState, f: Follower, i: number, perRow: 
     ...creature(es, s, f),
     ...followerNumbers(es, s, f),
     keywords: KEYWORDS.filter((kw) => has(es, s, f, kw)),
+    rooms: f.young !== null ? 0 : roomsOf(es, f.key, f.tier),
     gulp: gulpOf(es, s, f),
     isNew: f.isNew,
     tapped: f.tapped,
@@ -602,7 +620,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
   if (inst === undefined) return null;
   const name = cardNamed(es, Number(uid));
   const fc = cardOf(game, inst.card);
-  if (fc === null) return { card: Number(uid), name, kind: null, cost: null, body: null, young: null, aboard: [], full: [], asks: null, aims: NO_AIMS, clouds: cloudsOf(es, uid), places: [], room: [], counts: [] };
+  if (fc === null) return { card: Number(uid), name, kind: null, cost: null, body: null, rooms: 0, young: null, aboard: [], full: [], asks: null, aims: NO_AIMS, clouds: cloudsOf(es, uid), places: [], room: [], counts: [] };
   const face = faceAt(fc, inst.tier);
   const need = face.keywords.find((k) => k.kw === "young");
   const legal = (way: Parameters<typeof howText>[0]["way"]) => (target: number | null, things: readonly Thing[]): boolean =>
@@ -615,7 +633,8 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
     name,
     kind: fc.kind,
     cost: fc.kind === "source" ? null : { now: costNow(es, s, uid), printed: face.cost },
-    body: printed === null ? null : { now: { power: printed.power + grown, toughness: printed.toughness + grown }, printed },
+    body: printed === null ? null : { now: bodyToJoin(es, s, inst.card, inst.tier, { power: printed.power + grown, toughness: printed.toughness + grown }), printed },
+    rooms: roomsOf(es, inst.card, inst.tier),
     young: need === undefined || !("n" in need) || !youngAsked(es, s, uid, fc, face) ? null : { cost: fallTuning(game).young, food: foodToGrow(es, s, inst.card, inst.tier) },
     aboard: guest ? s.followers.map((f) => f.id).filter((host) => legal({ way: "guest", host })(null, [])) : [],
     full: guest ? s.followers.filter((f) => f.guests.length >= guestsMost(es, s, f)).map((f) => f.id) : [],
@@ -663,7 +682,7 @@ const showsEat = (es: EncSim, e: EnemyState): boolean => {
 };
 
 /**
- * What an end of the turn comes to: who will eat, what is left of the food, what Maren loses by then, and whom of hers a Sting
+ * What an end of the turn comes to: who will eat, what is left of the food, what Maren loses by then (`bait`: the food that brings her as her next turn starts), and whom of hers a Sting
  * still waits for. `own`: the hunter's rule as it stands then, or null where it has none or is gone. `swallows`: whom of hers it
  * swallows; `frees`: whom it lets go of those it had swallowed; `stuns`: whom its tail stuns. `crosses`: who sinks and is one of its kin after that. `bitten`: whom a kin bites with nobody in its way. `pack`: whom each of his pack goes for, by who has bled. `arrivals`: the kin still to come then. `enters`: who goes into its mouth. `meals`: what it eats by its
  * own rule, hers and its kin, one after another. `covers`: what becomes of each card under his ink, none of them on a turn it lets them all be. `counted`: the food or the followers it counts as its turn begins, by which its
@@ -671,7 +690,7 @@ const showsEat = (es: EncSim, e: EnemyState): boolean => {
  * not stand yet, or come back as another. `steals`: which card he takes out of her hand. A hunt that turns by then has `own.turned`.
  */
 export type EndView = {
-  readonly eats: readonly EatView[]; readonly left: number; readonly reaches: number; readonly heals: number; readonly ends: "victory" | "loss" | null; readonly stings: readonly StingAhead[];
+  readonly eats: readonly EatView[]; readonly left: number; readonly reaches: number; readonly heals: number; readonly bait: BaitView; readonly ends: "victory" | "loss" | null; readonly stings: readonly StingAhead[];
   readonly own: OwnView | null; readonly counted: number | null; readonly met: readonly { readonly follower: number; readonly ref: StrikeRef }[]; readonly unfound: readonly number[]; readonly swallows: readonly number[]; readonly frees: readonly number[]; readonly stuns: readonly number[]; readonly crosses: readonly number[]; readonly bitten: readonly BiteView[]; readonly pack: readonly PackView[]; readonly arrivals: FallView["arrivals"]; readonly enters: readonly number[]; readonly meals: readonly MealView[]; readonly steals: StealView | null; readonly covers: readonly CoverView[];
   readonly crowded: readonly number[]; readonly names: Readonly<Record<string, string>>;
 };
@@ -708,7 +727,7 @@ export function endOf(es: EncSim, a: Ahead<GameState>): EndView | null {
   return {
     crowded: a.told.flatMap((t) => (t.ev === FALL_EV.room ? hers(t.who) : [])),
     names: Object.fromEntries(names.filter(([id]) => !known.has(id)).map(([id, it]) => [id, creatureName(es.game, it.key, it.tier)])),
-    eats, left: after.fall, reaches: sum(FALL_EV.reaches, (a.whole ?? a).told), heals: sum(FALL_EV.heals), ends: then.enc.outcome, stings: a.stings, own: ownShown(then, after),
+    eats, left: after.fall, reaches: sum(FALL_EV.reaches, (a.whole ?? a).told), heals: sum(FALL_EV.heals), bait: { each: baitOf(es, after), comes: baitOf(es, after) * after.ledger.turn.bled }, ends: then.enc.outcome, stings: a.stings, own: ownShown(then, after),
     counted: a.told.find((t) => t.ev === FALL_EV.smells || t.ev === FALL_EV.crowds)?.n ?? null,
     met: (a.whole ?? a).told.flatMap((t) => (t.ev === FALL_EV.guard && t.strike !== undefined ? hers(t.who).map((follower) => ({ follower, ref: t.strike!.ref })) : [])),
     unfound: [...new Set(a.told.flatMap((t) => (t.ev === FALL_EV.unfound ? hers(t.who) : [])))],

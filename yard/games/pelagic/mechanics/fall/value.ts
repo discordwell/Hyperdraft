@@ -24,7 +24,7 @@ import { deedDone } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 import { DRY } from "./verbs/ground.ts";
 import { SAILS } from "./verbs/index.ts";
-import { sizeToJoin, willSwimOut } from "./verbs/join.ts";
+import { bodyToJoin, willSwimOut } from "./verbs/join.ts";
 
 /** Ten catch are about one health (sim EVAL_WEIGHTS.optionalGold). */
 const CATCH = 0.1;
@@ -175,11 +175,12 @@ function heldOf(es: EncSim, s: FallState, uid: number, kin: With): Held | null {
   if (card === null || card.data.kind === "source") return null;
   const face = faceAt(card.data, card.tier);
   const deeds = deedsOf(es.game, card.key, card.tier, kin);
-  const grown = (s.memo[String(uid)]?.growth ?? 0) + sizeToJoin(es, s, card.key, card.tier);
+  const grown = s.memo[String(uid)]?.growth ?? 0;
+  const joins = face.body === undefined ? null : bodyToJoin(es, s, card.key, card.tier, { power: face.body.power + grown, toughness: face.body.toughness + grown });
   const asks = less(face.cost, offNow(es, s, uid));
   const cost = wholeCost(asks);
-  const body: Body | null = face.body === undefined ? null
-    : { power: face.body.power + grown, toughness: face.body.toughness + grown, young: 0, whole: null, printed: face.body.power, deeds, stung: 0, fresh: true, busy: false, up: card.data.kind === "follower" && face.keywords.some((k) => k.kw === "rise") ? Math.max(0, cost - eachRise(es, s)) : null, card: face.body.toughness };
+  const body: Body | null = face.body === undefined || joins === null ? null
+    : { ...joins, young: 0, whole: null, printed: face.body.power, deeds, stung: 0, fresh: true, busy: false, up: card.data.kind === "follower" && face.keywords.some((k) => k.kw === "rise") ? Math.max(0, cost - eachRise(es, s)) : null, card: face.body.toughness };
   return { cost, pips: asks.pips, body, deeds, worth: worthOf(face.body === undefined ? null : body, deeds) + INKS * priceOf(deeds.inks.does) };
 }
 /** What a card does for her over a few rounds, in health. */
