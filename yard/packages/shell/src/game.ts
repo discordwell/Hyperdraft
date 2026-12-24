@@ -32,6 +32,8 @@ import { loadsFinal } from "./art/names.ts";
 import { filesOf } from "./art/resolve.ts";
 import type { FightKept, FightsKept } from "./lookback/kept.ts";
 import type { Stood } from "./session/stood.ts";
+import type { Delta } from "./session/delta.ts";
+import type { Begins } from "./session/way.ts";
 import { fightsKeptOf } from "./lookback/kept.ts";
 import { runKeptOf } from "./session/past.ts";
 
@@ -104,7 +106,7 @@ export type Envelope<G extends GameShape> = {
    */
   readonly undo: UndoHistory<G> | null;
   /** Where the way back begins (session/way.ts `Begins`), for its words. Absent: nobody knows, as in a save of before it was kept. */
-  readonly begins?: "run" | "later";
+  readonly begins?: NonNullable<Begins>;
   /**
    * The run was won: the title offers it still, and CONTINUE opens its ending where the player was (ask G2-won-reload:
    * a reload on a won run's ending lost its pictures and its summary). Absent: not won, or a save of before it was kept.
@@ -127,6 +129,12 @@ export type Envelope<G extends GameShape> = {
  * many of the keys it began (absent: at the first). `profile`: the player's as the run went on, of a run that has ended.
  * `fights`: those the run had at `base` (lookback/kept.ts), the state of the one it stood in named where the save has it
  * already: `base`, or the fight it stands in now.
+ *
+ * `stops`: where each fight and each stop of the way began, after so many of the keys: its state, and the run's fights until
+ * then, told by the one before it (session/delta.ts), the first by `base`'s. A newer build that plays a key otherwise goes
+ * back by them. Regression (2026-12-24): a run carried into one kept its last 24 steps alone, inside the fight it stood in.
+ * `ahead`'s end is known by its hash (`end`). `carried`: never written; the oldest state as the build that wrote this had it,
+ * which `stops` are told by, and that build's content hash.
  */
 export type UndoHistory<G extends GameShape> = {
   readonly base: StateOf<G>;
@@ -136,6 +144,9 @@ export type UndoHistory<G extends GameShape> = {
   readonly from?: number;
   readonly near?: { readonly at: number; readonly state: StateOf<G> };
   readonly profile?: unknown;
+  readonly stops?: readonly { readonly at: number; readonly is: Delta }[];
+  readonly end?: string;
+  readonly carried?: { readonly base: StateOf<G>; readonly by: string };
   readonly fights?: { readonly before: FightsKept<G>["before"]; readonly now: (Omit<FightKept<G>, "base"> & { readonly base: "here" | "now" | { readonly state: StateOf<G> } }) | null };
 };
 
@@ -155,18 +166,22 @@ function undoOf<G extends GameShape>(raw: unknown): UndoHistory<G> | null {
     ...(typeof u.turn === "string" ? { turn: u.turn, ...(isCount(u.from) ? { from: u.from } : {}) } : {}),
     ...(near === undefined ? {} : { near }),
     ...(u.profile === undefined ? {} : { profile: u.profile }),
+    ...(Array.isArray(u.stops) && u.stops.every((x) => typeof x === "object" && x !== null && isCount(x.at)) ? { stops: u.stops } : {}),
+    ...(typeof u.end === "string" ? { end: u.end } : {}),
+    ...(u.carried === undefined ? {} : { carried: u.carried }),
     ...(typeof u.fights === "object" && u.fights !== null ? { fights: u.fights } : {}),
   };
 }
 
 /** The way back of a run carried over from another build, each of its states as this one keeps it; null where one of them can't be. */
-function undoCarried<G extends GameShape>(undo: UndoHistory<G>, moved: (state: StateOf<G>) => StateOf<G> | null): UndoHistory<G> | null {
+function undoCarried<G extends GameShape>(undo: UndoHistory<G>, by: string, moved: (state: StateOf<G>) => StateOf<G> | null): UndoHistory<G> | null {
   const base = moved(undo.base), near = undo.near === undefined ? null : moved(undo.near.state);
   const fight = undo.fights?.now ?? null, began = fight === null || typeof fight.base === "string" ? null : moved(fight.base.state);
   if (base == null || (undo.near !== undefined && near == null)) return null;
   return {
     ...undo,
     base,
+    carried: { base: undo.base, by },
     ...(undo.near === undefined ? {} : { near: { at: undo.near.at, state: near! } }),
     ...(began === null ? {} : { fights: { ...undo.fights!, now: { ...fight!, base: { state: began } } } }),
   };
@@ -242,7 +257,9 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
     if (state != null) {
       const moved = (was: StateOf<G>) => expect.migrateSave!(was, previous as string, hash) as StateOf<G> | null;
       const undo = undoOf<G>(e.undo);
-      e.undo = undo && undoCarried(undo, moved);
+      e.undo = undo && undoCarried(undo, previous as string, moved);
+      // Regression (2026-12-24): with none of the way kept, UNDO said that the last boss stays beaten.
+      if (undo !== null && e.undo === null) e.begins = "changed";
       const fights = fightsKeptOf<G>(e.fights);
       const began = fights?.now && expect.migrateSave!(fights.now.base, previous as string, hash);
       e.fights = fights === null ? null : { ...fights, now: began == null || fights.now === null ? null : { ...fights.now, base: began as StateOf<G> } };
@@ -251,7 +268,7 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
   }
   if (e.state === undefined || e.state === null) return refused("the save holds no state", SAVE_REFUSED.unread, profile);
   // Trusted from here: it is of this build's schema and content, or the game carried it over.
-  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.begins === "run" || e.begins === "later" ? { begins: e.begins } : {}), ...(e.won === true ? { won: true as const } : {}), ...((run) => (run === null ? {} : { run }))(runKeptOf(e.run)), ...(typeof e.at === "string" ? { at: e.at } : {}), ...(typeof e.by === "string" ? { by: e.by } : {}), ...((fights) => (fights === null ? {} : { fights }))(fightsKeptOf<G>(e.fights)) } };
+  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.begins === "run" || e.begins === "later" || e.begins === "changed" ? { begins: e.begins } : {}), ...(e.won === true ? { won: true as const } : {}), ...((run) => (run === null ? {} : { run }))(runKeptOf(e.run)), ...(typeof e.at === "string" ? { at: e.at } : {}), ...(typeof e.by === "string" ? { by: e.by } : {}), ...((fights) => (fights === null ? {} : { fights }))(fightsKeptOf<G>(e.fights)) } };
 }
 
 // ---------------------------------------------------------------------------
