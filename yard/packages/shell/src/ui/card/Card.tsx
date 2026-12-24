@@ -650,6 +650,8 @@ export function wordsPast(text: HTMLElement, sides: "all" | "across" = "all"): n
   return past / scale;
 }
 
+/** What a face that puts its words first keeps blank over and under them together, in px. */
+const FOOT_AIR = 12;
 /** The least the words of a face whose game keeps them larger (`textLeast`) go down to for the picture's sake, in px. */
 const PICTURE_WORDS = 12;
 
@@ -673,8 +675,11 @@ const PICTURE_WORDS = 12;
  * Measured on the drawn elements by trying each on them and put back, so a face takes one more render however many it
  * tries. The answer is the same from whichever step the face is drawn at now. `free`: how much of their box the words
  * leave blank at that fit, in px, for the window to grow into (`tallStep`).
+ *
+ * `air`: what is to be left blank over and under them together. The picture gives way to it, the words' size does not.
+ * Regression (a newcomer with ten cards in hand, 2026-12-24): the last line of six stood on the card's edge, and was read as cut off.
  */
-export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number, sizes: readonly number[] = TEXT_SIZES, least = 0, under: readonly number[] = [], wordsFirst = false): Pick<Fit, "text" | "art"> & { readonly fits: boolean; readonly free: number } {
+export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number, sizes: readonly number[] = TEXT_SIZES, least = 0, under: readonly number[] = [], wordsFirst = false, air = 0): Pick<Fit, "text" | "art"> & { readonly fits: boolean; readonly free: number } {
   const was = { size: text.style.fontSize, line: text.style.lineHeight, h: pic.style.height, gap: pic.style.marginBottom };
   const all = [...sizes, ...under];
   const last = sizes.length - 1;
@@ -706,10 +711,16 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
   };
   const free = (): number => text.clientHeight - wordsTall(text);
   try {
+    let close: { readonly text: number; readonly art: number; readonly fits: true; readonly free: number } | null = null;
     for (const [size, art] of tries) {
+      if (close !== null && close.text !== size) return close;
       draw(size, art);
-      if (wordsFit(text)) return { text: size, art, fits: true, free: free() };
+      if (!wordsFit(text)) continue;
+      const here: { readonly text: number; readonly art: number; readonly fits: true; readonly free: number } = { text: size, art, fits: true, free: free() };
+      if (here.free >= air) return here;
+      if (size >= kept) close = here;
     }
+    if (close !== null) return close;
     const size = all.length - 1;
     for (const art of steps) {
       draw(size, art);
@@ -1199,7 +1210,7 @@ function ShellCard(props: CardProps) {
     // those go after their glyphs is told by every step of it.
     if (next !== now && !labels) return settle();
     // The text, fitted to the box as drawn now; a title that steps to two lines draws again and is fitted again.
-    const t = once("text", () => fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, textLeast, under, wordsFirst));
+    const t = once("text", () => fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, textLeast, under, wordsFirst, wordsFirst ? FOOT_AIR : 0));
     const tall = grows && t.art === 0 ? tallStep(w - 2 * pad, h, pad, t.free) : 0;
     // Names under the glyphs that fit at none of the face's sizes: written after them instead, and fitted again.
     if ((!t.fits || t.text >= sizes.length) && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0, tall: 0 };
