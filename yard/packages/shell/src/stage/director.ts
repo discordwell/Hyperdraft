@@ -3318,9 +3318,10 @@ export class Director {
 
   /**
    * How far each fighter on its way from one place in the fight to another still is from it at `t`: the page has its parts
-   * there already, and takes them along with it (game.ts `StageProps.onAway`).
+   * there already, and takes them along with it (game.ts `StageProps.onAway`). And how far each who steps out of its
+   * place to strike is from it (`Away.steps`); `moved`: how far a move of its own has it from where the stage puts it.
    */
-  away(t: number): ReadonlyMap<FigureId, Away> {
+  away(t: number, moved: (who: FigureId) => number = () => 0): ReadonlyMap<FigureId, Away> {
     const out = new Map<FigureId, Away>();
     for (const [who, from] of this.walking) {
       const r = this.rigs.get(who);
@@ -3335,6 +3336,12 @@ export class Director {
       }
       const left = Math.max(Math.abs(from.x), Math.abs(from.y)) < 0.5 ? (r.grow.at(t) - 1) / from.grow : Math.abs(from.x) >= Math.abs(from.y) ? x / from.x : y / from.y;
       out.set(who, { x, y, left: Math.max(0, Math.min(1, left)) });
+    }
+    for (const r of this.rigs.values()) {
+      if (out.has(r.who) || r.leaveAt !== null) continue;
+      const own = r.carried && (this.moveAt(r, t) !== undefined || this.awayAt(r, t) > 0);
+      const x = r.side * r.lunge.at(t) + (own ? moved(r.who) : 0);
+      if (Math.abs(x) >= 0.5) out.set(r.who, { x, y: 0, left: 1, steps: true });
     }
     return out;
   }

@@ -1,0 +1,56 @@
+// What the page does with a thing's blow: the sign over it goes with it. Regression (one blow of SCP-2006's filmed,
+// 2026-12-24): the sign stayed over an empty floor.
+// From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/blow-lands.test.tsx
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { NEW_PROFILE, newRun, seed } from "../../../../packages/core/src/index.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
+import client from "../index.tsx";
+import type { BeastState, Model, Shape } from "../shape.tsx";
+import { encounterOf } from "../table.tsx";
+
+/** A fight on the first seed whose first turn, ended as it is dealt, costs him health; and the page over it. */
+function costly(form: "desk" | "phone", w: number, h: number) {
+  const { box } = boxFor({ w, h }, form, form === "phone") as { box: DesignBox };
+  for (let n = 1; n < 30; n++) {
+    const clock = new ManualClock();
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "normal" });
+    store.loadFixture(newRun(game, { seed: seed(n), difficulty: "regular", profile: NEW_PROFILE }) as BeastState as Shape["state"]);
+    store.settleNow();
+    const legal = (of: string) => store.obs()!.legal.find((l) => l.key.startsWith(of))?.key;
+    for (let i = 0; i < 6 && encounterOf(store.obs() as Model["obs"]) === null; i++) {
+      const key = legal("travel:") ?? store.obs()!.legal[0]!.key;
+      expect(store.send({ kind: "act", key: key as never })).toBeNull();
+      store.settleNow();
+    }
+    const markup = (): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
+    if (/HEALTH</.test(markup()) && legal("endTurn:press") !== undefined) return { store, clock, markup };
+  }
+  throw new Error("no seed from 1 to 29 opens on a turn that costs health to end");
+}
+
+describe.each([["desk", 1728, 934], ["phone", 844, 390]] as const)("a turn ended into a blow: %s", (form, w, h) => {
+  it("has its sign marked to go with the one who hits", () => {
+    const { store, clock, markup } = costly(form, w, h);
+    expect(store.send({ kind: "act", key: "endTurn:press" as never })).toBeNull();
+    const model = (): Model => store.getSnapshot().model as unknown as Model;
+    let seen = 0;
+    for (let t = 0; t < 600 && model().shown !== null; t++) {
+      const page = markup(), by = model().told?.strikes;
+      if (by !== undefined) expect(page.slice(page.indexOf(`data-steps-with="${by}"`)), "its sign").toMatch(new RegExp(`^data-steps-with="${by}"[^>]*>[^]{0,40}<div role="group" data-intent-of="${by}"`));
+      if (by !== undefined) seen++;
+      clock.advance(25);
+    }
+    expect(seen).toBeGreaterThan(5);
+  });
+});

@@ -894,7 +894,13 @@ export type ReplayerDeps<G extends GameShape> = {
 export type FigureId = string;
 
 /** How far a figure on its way to a new place still is from it, in px of the stage, and what share of its way that is (1 as it sets out). */
-export type Away = { readonly x: number; readonly y: number; readonly left: number };
+export type Away = {
+  readonly x: number;
+  readonly y: number;
+  readonly left: number;
+  /** It has stepped out of its place to strike and comes home to it: only what is marked to go with that does (page.ts `ATTR.stepsWith`). */
+  readonly steps?: true;
+};
 
 /** How heavy a figure moves: its breath, its wind-up, its reach, how it takes a hit and how it falls (BRIEF 5.16). */
 export type Weight = "small" | "medium" | "heavy" | "boss";
