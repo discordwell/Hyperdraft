@@ -22,7 +22,7 @@ import type { Purse, Shape } from "./engine.ts";
 import { cardName, nameOf } from "./engine.ts";
 import { faceOf, lineOf, linesOf, waysOf } from "./face.ts";
 import type { PartFace } from "./face.ts";
-import { gape } from "./fight/play.ts";
+import { gape } from "./fight/gape.ts";
 import type { Told } from "./ship.ts";
 import { LEAST, lettersOf } from "./fit.ts";
 import type { Body, Maybe } from "./her.ts";

@@ -16,7 +16,6 @@ import { wanted } from "../look/wanted.ts";
 import { opening } from "./move/pace.ts";
 import { point, usePoint } from "./point.ts";
 import { tendon } from "./shapes.ts";
-import { armsOpen } from "../ship-painted/ahead.ts";
 import { cardFree } from "../ship/card.ts";
 import { answered, nextFrame } from "../ship/waits.ts";
 import type { Her as Living, Mark, Part, Told, View } from "./ship.ts";
@@ -110,7 +109,7 @@ function stands(): void { onHerWay?.(); onHerWay = null; for (const what of wait
 /** A moment in which the page has nothing else to do. */
 export const idle = (what: () => void): void => { if (window.requestIdleCallback === undefined) setTimeout(what, 60); else requestIdleCallback(what, { timeout: 1500 }); };
 /** She is made when the page she is on has been seen, and piece by piece: what makes her holds the page up. Her hands are made before her first picture, for behind it they would wait until it is drawn. */
-const arrival = wanted ? /* she is a few pictures, and waits for no graphics card (measured 2026-12-23: that way took three seconds) */ new Arrival([nextFrame, () => void theShip()], () => Promise.resolve()) : new Arrival([nextFrame, made.prepare, armsOpen, cardFree, () => void theShip()], cardFree);
+const arrival = wanted ? /* she is a few pictures, and waits for no graphics card (measured 2026-12-23: that way took three seconds) */ new Arrival([nextFrame, () => void theShip()], () => Promise.resolve()) : new Arrival([nextFrame, made.prepare, async () => (await import("../ship-painted/ahead.ts")).armsOpen(), cardFree, () => void theShip()], cardFree);
 
 /** Her picture stands in the page until all that is seen of her is there (asked for so, 2026-12-24). */
 const isWhole = belongs("her");

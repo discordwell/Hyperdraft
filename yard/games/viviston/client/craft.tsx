@@ -2,7 +2,7 @@
 // stands for it. What is no ship, a line or a shutter, is a dark shape with the light of its people.
 
 import type { CSSProperties, ReactNode } from "react";
-import { endless, smallShip } from "../look/corvettes.ts";
+import { endless, smallShip } from "../look/ships.ts";
 import { painted } from "./art.ts";
 import type { People } from "./peoples.ts";
 import { LIGHT, peopleOf, standIn } from "./peoples.ts";
