@@ -9,7 +9,7 @@
 
 import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, SentTo, StepKey, TuningName, View } from "@yard/core";
 
-import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, publicSample, redrawOtherwise, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, wastedSpend, waysUnseen, withOpenStarted } from "@yard/core";
+import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, publicSample, redrawOtherwise, scenePattern, seed, spendAction, spendPayload, step, turnsOnUnseen, waitingPattern, wastedSpend, waysUnseen, withOpenStarted } from "@yard/core";
 import type { ClientInfo, RecorderState, RunLogSetup, TallyState } from "@yard/protocol";
 import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, setupOf, spokenName, stateHash } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
@@ -848,8 +848,9 @@ export class Session {
       if (legal === null) return null;
       const first = this.planOn(null, legal.action, spend, optionalFirst, sent);
       if (first === null || !first.reveals) return first?.plan ?? null;
-      // With each kind of card nobody has seen on top once: two shuffles alike may only be likely. Regression (2026-12-24):
-      // The Whole Story+ said the case would close, for both had dealt it four symbols, and it went on.
+      // Regression (2026-12-24): The Whole Story+ said the case would close, for the cards two samples drew it showed four symbols, and it went on.
+      if (legal.action.t === "play" && turnsOnUnseen(this.game, this.state, legal.action.card, legal.action.target)) return null;
+      // What else a card drawn may do is tried with each kind of them on top once.
       for (let way = 0; way < waysUnseen(this.state); way++) {
         const other = this.planOn(way, legal.action, spend, optionalFirst, sent)?.plan ?? null;
         if (other === null || !samePlan(first.plan, other)) return null;

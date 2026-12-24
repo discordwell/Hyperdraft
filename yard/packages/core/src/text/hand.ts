@@ -33,8 +33,8 @@
 
 import type { CardUid, EnemyUid } from "../ids.ts";
 import type { Op } from "../ops.ts";
-import type { EffectCtx } from "../state.ts";
-import type { EncSim, EventLog, LandedHit, TextCtx } from "../rules.ts";
+import type { EffectCtx, GameState } from "../state.ts";
+import type { EncSim, EventLog, Game, LandedHit, TextCtx } from "../rules.ts";
 import { cloneState } from "../engine/clone.ts";
 import { createLog } from "../engine/log.ts";
 import { defOf, encSim } from "../engine/lookup.ts";
@@ -89,6 +89,19 @@ export function partsInHand(es: EncSim, uid: CardUid): PartCtx {
   const face = faceNow(es, uid);
   const [only, ...others] = face !== null && needsTarget(face) ? targetsOf(es, uid, face) : [];
   return playParts(es, uid, only !== undefined && others.length === 0 ? only : null);
+}
+
+/**
+ * Whether what playing this card does, aimed at `target`, turns on cards nobody has seen: a part that counts something or
+ * hangs on an "if" comes after the play has met some (The Whole Story's Fill, after its draw).
+ */
+export function turnsOnUnseen(game: Game, state: GameState, uid: CardUid, target: EnemyUid | null): boolean {
+  const es = encSim({ game, state, log: quiet });
+  const face = faceNow(es, uid);
+  if (face === null) return false;
+  const at = playParts(es, uid, target);
+  const reads = (op: Op): boolean => /"per":|"cond":"(?!paired")/.test(JSON.stringify(op));
+  return playedEffect(es, face).some((op, i) => at(i).combat?.countsUnknown === true && reads(op));
 }
 
 /**
