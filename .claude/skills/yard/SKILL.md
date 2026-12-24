@@ -36,6 +36,7 @@ Its lead works from its folder, `yard/games/X/`, and what he said of it in `BRIE
 |---|---|
 | `pnpm yard play --game X` | builds this checkout and serves it |
 | `pnpm yard playable --game X` | types, 60 whole runs, the build, one run played in a browser: can it be played through? `--cards`: each card played once too, for what it asks. The only thing that holds a build |
+| `pnpm yard slow --game X` | the first minute on the owner's line: the seconds to the title, from the press to the first whole page, and what they waited for |
 | `pnpm yard touch --game X` | every card and control used once in a browser, and what leads nowhere, worst first |
 | `pnpm yard look --game X` | a browser that stays open: `run act 3 boss` opens that moment of a run, `state <card>` a card in the hand, then `press`, `drag`, `key`; a picture after each |
 | `pnpm yard owner-runs` | his runs, as the site recorded them |

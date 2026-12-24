@@ -3,8 +3,10 @@
 // with a hidden move, or a card that draws or turns anything up (undo.ts).
 
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, endTurnPlan, legalAction, legalActions, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, endTurnPlan, legalAction, legalActions, step } from "../../../packages/core/src/index.ts";
 import { nameInDeck } from "../mechanics/line/card-name.ts";
+import { standing } from "../mechanics/line/effects.ts";
+import { lineOf } from "../mechanics/state.ts";
 import { planHides } from "./shape.tsx";
 import { undoable } from "./undo.ts";
 
@@ -36,8 +38,10 @@ export function chanceOf(game: Game, state: GameState, key: string): Chance | nu
     card = nameInDeck(game, state.run, l.action.card);
     if (card !== null) break;
   }
+  // Regression (2026-12-24): lost with No Pads on, she was told "Three more Block and you're still up", where Block that comes to her is points.
+  const es = encSim({ game, state, log: createLog(false) }), line = lineOf(es), noBlock = line !== null && standing(es, line, "blockPoints") > 0;
   let block: number | null = null;
-  for (let n = 1; n <= NEAR && block === null; n++) {
+  for (let n = noBlock ? NEAR + 1 : 1; n <= NEAR && block === null; n++) {
     const more = cloneState(state);
     if (more.screen.screen === "encounter") more.screen.enc.player.block += n;
     const r = step(game, more, last.action, { events: false });

@@ -76,6 +76,8 @@ export function soon(urls: readonly (string | undefined)[]): void {
 }
 /** Who stands in the first fight there is, the tutorial's (lesson/steps.ts). */
 export const OPENS = ["hero/idle", "foe/watchman/rest"] as const;
+/** What a first run opens with, page after page: read in a few seconds each, and each was asked for only as its page turned (2026-12-24). */
+const TELLS = ["scene/open-1", "scene/open-2", "scene/open-3", "scene/open-4"] as const;
 /** What she does in the first turn there is, and what is done to her: before how she lies, crawls or stands bare. */
 export const MOVES = ["hero/jab", "hero/crush", "hero/guard", "hero/hurt"] as const;
 /** The beasts the act has most of, as they stand: on the canvas before they are met, and left on it after. */
@@ -87,7 +89,7 @@ export function ahead(act: number): void {
   for (const pic of near) had.delete(pic);
   const drawn = (names: readonly string[]): Wanted[] => names.map((n) => ({ drawn: n }));
   const grounds = Object.values(GROUNDS);
-  first = [...plates(drawings()), ...plates([MANNER.book?.vellum.url, PLATES["scene/open-1"]]), ...drawn([...OPENS, "hero/soft"]), ...plates([...grounds.slice(0, 1), ...["cut", "crusher", "plate", "eyes"].map((c) => PLATES[`card/${c}`])]), ...drawn(near.slice(0, 2))];
+  first = [...plates(drawings()), ...plates([MANNER.book?.vellum.url, ...TELLS.map((name) => PLATES[name])]), ...drawn([...OPENS, "hero/soft"]), ...plates([...grounds.slice(0, 1), ...["cut", "crusher", "plate", "eyes"].map((c) => PLATES[`card/${c}`])]), ...drawn(near.slice(0, 2))];
   line = [
     ...drawn(MOVES), ...drawn(near), ...beastsOf(act).flatMap(under).flatMap(urlsOf).map((url) => ({ url })),
     ...drawn([...under("hero/"), "cast/stand", "cast/front", "cast/fallen"]), ...plates(grounds),

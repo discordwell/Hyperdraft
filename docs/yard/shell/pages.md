@@ -323,6 +323,9 @@ where the row, the open table and the places stand, and keeps which card is up i
   Under a finger a small thing hangs over the finger, so that it is seen, and the finger's own height counts too. A place that goes by the pointer all
   the same, a line in a list or a gap between two cards, says so with `data-drop-by="pointer"`.
   Out of the window nothing takes it: let go there it goes home, however near a place stands to the edge.
+- Escape, the mouse's other button, a window that loses the focus, the wiki opened over it and a pointer let go outside the window
+  send it home with nothing spent. A game that carries something by code of its own calls the same rule, `untilTakenAway` in
+  `src/ui/taken-away.ts`. A second finger beside the one that holds it does nothing.
 - `heldOver` is how a card that goes with the pointer is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
   there. It is asked for the open table too (`TABLE`), for a card that does something to whoever stands there. `ghost` is how large
   it is as it is lifted, or its whole box by where the press is, and `carries` the game's own drawing of a thing that is no card.
@@ -427,13 +430,16 @@ A game does nothing for all this. It loses it where its title cannot be drawn in
 - `nextPictures(obs)` lists what the player meets next, nearest first. The shell fetches it behind the page, one at a time.
   Absent: the introduction, the cards he carries or begins with, then the wiki's cards, trophies and foes. In a fight, what
   the fight is drawn with comes before the stories of the stops after it.
+- Music that is files comes after what is seen (`src/audio/player.ts`). The track of the page he is on is asked for once the page
+  has its pictures. One nobody has heard yet is let go as its page is left, or as the page waits for a picture again. What
+  `GameAudio.fetches` and `soon` name comes one at a time, after all of `nextPictures`. A game writes nothing for this.
 - Until a picture is here its frame shows the drawing in code that stands in for it (`ArtTable.standIn`).
 - What only a fight needs (a 3D stage, a library) comes behind the title: `src/app/later.ts`. A stage that stands on the title
   has its canvas behind the title's own pictures.
 - The end of a build says what the title is drawn with, in KB as the site sends them, and names its largest pictures where that
   is over 1000: 3.3 seconds of a line of 300 KB a second (`node/weigh.ts`). It is advice. What a first fight fetches is not in it.
-- `needs(page, obs)` is what the page he goes to can't stand without yet. Until it is here the page he goes from stays, with
-  `data-waits` on the root for the game's sheet (`src/app/turn.ts`). Absent: a fight still on its way says so on a bare page.
+- A page waits for its pictures by itself, five seconds at the most, and the page before it stands until then. What cannot be read
+  off it a game names in `needs(page, obs)`: [turns.md](turns.md), "A page comes whole".
 - `comesIn: true` has a run's first fight come in as any later one does, its foes and then its cards, from how the engine
   says the run came to it (`Engine.begins`): behind the introduction or the Tutorial. Absent: they stand there.
 
@@ -443,6 +449,16 @@ A game does nothing for all this. It loses it where its title cannot be drawn in
 open one, `act(key)` plays. Browser tests are `gfx/input/*.spec.ts` for the mouse and `*.touch.spec.ts` for a finger in both
 engines. A script that drags asks `holding(page, to)` (`gfx/holding.ts`) where the pointer has to be for what it holds to lie over the
 point `to`: a card taken by its corner has its middle elsewhere.
+
+`pnpm yard slow --game <id>` opens the game with Chrome's own brake, 130 KB a second and 350 ms there and back, as the site serves
+it. It presses the first way into a run as soon as that is there and says two numbers: the seconds to the title, and from the press to
+the first page that is **whole**, the story a run opens with too. Whole means that no picture in sight is on its way, no frame shows a
+stand-in (`data-art-coming`, or `data-art-waits` for a drawing that still lacks a file) and no page says it is loading. What goes on
+loading under a story that covers it is not half. Then it says what the numbers are made of, the longest time something was seen half,
+and the music: what it weighs, when it came and when it was heard. `--site DIR` takes a finished build, `--at URL` a page served
+somewhere, the live one too; `--warm` adds a second visit, `--after 3000` looks at the title for three seconds first, `--music` watches
+until the music is here, `--out DIR` keeps a picture of each second. The weak place: a picture that code fetches and draws on a canvas
+is known by its request alone, so a game that fetches ahead by code should give that `fetchPriority = "low"`.
 
 `pnpm yard hand --game <id>` reads the hand and every list of cards as a pointer meets them, in three windows at once, in a
 minute or two (`gfx/card-manners.ts` says what is asked of them). For a page that is open already, `cardManners(page)` there
