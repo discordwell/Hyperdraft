@@ -90,7 +90,7 @@ export const CORKSCREW = relic("corkscrew", "Corkscrew", "uncommon", [
   { on: "cardSpent", when: { cond: "subjectHas", has: "drink" }, effect: [{ op: "delay", effect: [{ op: "gainEnergy", n: 2 }] }] },
 ]);
 
-export const SMELLING_SALTS = relic("smelling_salts", "Sobering Salts", "common", [
+export const SMELLING_SALTS = relic("smelling_salts", "Smelling Salts", "common", [
   { on: "turnStart", when: { cond: "turnIs", turn: 3 }, effect: [draw(2), { op: "setDrunk", n: 0 }] },
 ]);
 

@@ -86,7 +86,7 @@ const ONE_LOOK = "as one person's second look (story v2 C12, Her Mark 4d)";
 
 /** Cards the written cases give that this worktree's content does not list yet (yard-core2, game2-drink 2026-12-04: the Jungle Buzzard's Sneaky Pete). A brief in subjects/cards.json paints each. */
 // Top-up 4 (2026-12-07): the six cards yard-join's content added with no picture (the spikes and multiply designs,
-// 2026-12-06): Airtight Case, Dead to Rights, Method, Take a Few More, Rub Salt In, Throw the Book at Him.
+// 2026-12-06): Airtight Case, Dead to Rights, Method, On the Payroll, Rub Salt In, Throw the Book at Him.
 export const EXTRA_CARDS = ["sneaky_pete", "airtight_case", "dead_to_rights", "method", "on_the_payroll", "rub_salt_in", "throw_the_book"] as const;
 
 /**

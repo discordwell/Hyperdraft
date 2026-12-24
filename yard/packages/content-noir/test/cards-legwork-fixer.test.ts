@@ -276,7 +276,7 @@ describe("Fixer", () => {
   });
 
   // 2026-12-06, BRIEF 5.10: the Fixer's Demon Form. Rule 13 draws, then start-of-turn effects read the hand just drawn.
-  it.each([[false, 1], [true, 0]])("Take a Few More (upgraded %s, costs %i): each later turn draws a card for each Paired card in the hand", (up, c) => {
+  it.each([[false, 1], [true, 0]])("On the Payroll (upgraded %s, costs %i): each later turn draws a card for each Paired card in the hand", (up, c) => {
     // Turn 2 draws uids 6 to 10: Duck, Duck (a pair), Jab, Snoop, Jab; so it draws 2 more.
     const deck = ["jab", "snoop", "jab", "sweet_talk", "duck", "duck", "jab", "snoop", "jab", "sweet_talk", "jab", "snoop", "jab", "duck", "jab"];
     let s = play(g, withCard("on_the_payroll", up, deck), 1);

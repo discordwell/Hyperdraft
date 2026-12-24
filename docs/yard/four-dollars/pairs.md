@@ -20,7 +20,7 @@ Of 79 relics, 21 did nothing in two decks of three. Each has a use of its own no
 | Mouthguard | 24 | 0% | 54% | 0.0 | -1.9 | 0.00 | 0.21 |
 | Dime Novel | 24 | 0% | 0% | 0.0 | 0.0 | 0.00 | 0.00 |
 | Police Gazette | 24 | 4% | 67% | 0.0 | 0.8 | 0.00 | 0.25 |
-| Sobering Salts | 24 | 4% | 83% | 0.0 | -1.6 | 0.00 | 0.13 |
+| Smelling Salts | 24 | 4% | 83% | 0.0 | -1.6 | 0.00 | 0.13 |
 | Ashtray | 24 | 8% | 79% | 0.0 | -1.6 | 0.04 | 0.00 |
 | Loaded Dice | 24 | 8% | 79% | 0.1 | -0.1 | 0.00 | 0.38 |
 | Range Finder | 24 | 13% | 88% | 0.3 | 1.1 | -0.04 | 0.04 |
@@ -34,7 +34,7 @@ Of 79 relics, 21 did nothing in two decks of three. Each has a use of its own no
 | Iron Liver | 24 | 21% | 17% | -0.1 | -0.1 | 0.04 | 0.08 |
 | Bootlegger's Truck | 24 | 21% | 100% | -0.1 | -0.5 | 0.04 | 0.25 |
 | Open Tab | 24 | 25% | 100% | 1.1 | -1.3 | 0.00 | 0.29 |
-| Better Luck Next Time | 24 | 25% | 42% | 1.0 | 0.5 | -0.13 | -0.08 |
+| Rabbit's Foot | 24 | 25% | 42% | 1.0 | 0.5 | -0.13 | -0.08 |
 | Switchblade | 24 | 33% | 83% | 0.5 | -0.9 | -0.08 | 0.13 |
 | Hip Flask | 24 | 33% | 100% | 0.1 | 1.1 | 0.08 | 0.13 |
 | Shot Glass | 24 | 33% | 96% | 0.3 | 0.0 | 0.00 | 0.33 |
@@ -53,7 +53,7 @@ Hair of the Dog's second figure is from decks that start at seven tenths of his 
 
 Left as they were:
 
-- More to Choose From, Forged Library Card, Still Wanted, Good as New and Pullman Ticket do nothing in a fight. They work between fights, in every run.
+- Pawnbroker's Loupe, Forged Library Card, Wanted Poster, Shoeshine Kit and Pullman Ticket do nothing in a fight. They work between fights, in every run.
 - Rubber Stamp (37%), Gossip Column (51%), Fountain Pen (56%) and Telephone Slug (58%) wait for something any deck does.
 - What somebody owes you, and what a morning's caller gives: each does its work in any deck.
 
@@ -78,7 +78,7 @@ Each alone on the same 45 fights of Act 2 (ordinary cases, hard ones and bosses 
 | Gin Mill | -0.1 | 0.4 | 1.4 | The first two turns pay for it |
 | Old Badge | 1.1 | 0.0 | 1.0 | More in a deck that scries |
 | Desk Sergeant's Ledger | -1.2 | 0.2 | -0.2 | |
-| Shoot First, Ask Later | 3.0 | -0.8 | -0.4 | Slower and safer |
+| Violin Case | 3.0 | -0.8 | -0.4 | Slower and safer |
 | Blank Check | -2.0 | 0.2 | -1.0 | Good in ordinary cases (8), poor against a boss (-8) |
 | Lamp Pin | 1.3 | -0.9 | -2.4 | A turn longer |
 | Desk Drawer, as it was | -1.7 | 0.0 | -1.7 | One card fewer every turn |
@@ -117,11 +117,11 @@ After the change the first fifteen played some of the same fights again, dealt a
 | 19 | Two-Headed Coin + Switchblade | 3.7 +-1.1 |  |  | relic, 150 gold, any act | relic, 150 gold, from Act 2, always on Nobody Move's table (was: relic, 150 gold, any act) | 0 / 2 / 2 / 2 | 0 / 0 / 2 / 3 | 3 damage to everybody for each Paired card drawn. |
 | 20 | Mind Palace + Train of Thought | 3.6 +-2.2 |  |  | rare card | uncommon card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | One more energy and one more card in every turn. |
 | 21 | Flashlight + Range Finder | 3.5 +-1.6 |  |  | relic, 250 gold, any act | relic, 250 gold, from Act 2, always on Soldier Dace's table (was: relic, 250 gold, any act) | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | The window is full as the case opens, and it is what Range Finder counts. |
-| 22 | Matchbook + Guard Up, They Fall | 3.4 +-2.4 |  |  | relic, 250 gold, any act | rare card | 0 / 0 / 2 / 5 | 0 / 0 / 0 / 0 | Block for each pair, and the Block is the damage. |
+| 22 | Matchbook + Last Man Standing | 3.4 +-2.4 |  |  | relic, 250 gold, any act | rare card | 0 / 0 / 2 / 5 | 0 / 0 / 0 / 0 | Block for each pair, and the Block is the damage. |
 | 23 | Range Finder + Mean Drunk | 3.4 +-1.2 |  |  | relic, 250 gold, from Act 2, always on Soldier Dace's table (was: relic, 250 gold, any act) | uncommon card | 0 / 0 / 0 / 0 | 0 / 0 / 2 / 2 | Each Drink is a gain of Grit and so a hit on everybody. |
 | 24 | Sap Gloves + Night Shift | 3.4 +-1.2 |  |  | relic, 250 gold, any act | rare card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Block that stays makes Sap Gloves go off every turn. The test player lets the Block run out. |
 | 25 | Thermos + Rainy Day Fund | 3.3 +-2.0 |  |  | relic, 300 gold, from Act 2, always on Coyle's Furnace's table (was: relic, 300 gold, any act) | uncommon card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Energy kept is Block now and energy later: nothing is ever lost by waiting. |
-| 26 | Connections + Take a Few More | 3.3 +-1.7 |  |  | uncommon card | uncommon card | 0 / 0 / 7 / 12 | 0 / 0 / 2 / 5 | Pairs draw cards, and the cards drawn are pairs that hit. |
+| 26 | Connections + On the Payroll | 3.3 +-1.7 |  |  | uncommon card | uncommon card | 0 / 0 / 7 / 12 | 0 / 0 / 2 / 5 | Pairs draw cards, and the cards drawn are pairs that hit. |
 | 27 | Ward Boss's Card + Words Cut Deep | 3.1 +-1.7 |  |  | relic, 250 gold, any act | uncommon card | 0 / 0 / 3 / 3 | 0 / 0 / 0 / 0 | No link: chance. |
 | 28 | The Big Picture + Eureka | 3.1 +-2.3 |  |  | uncommon card | rare card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Two that wait for the same Hunch. |
 | 29 | Pawn Ticket + Old Partner | 3.0 +-1.9 |  |  | relic, 150 gold, any act | rare card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | One energy left over is a symbol on the case. |
@@ -138,7 +138,7 @@ What such a count could not tell, and a person finds in an evening:
 - Nine relics are first met in Act 2: Field Glasses, Bar Mirror, Range Finder, Switchblade, Dossier, Police Gazette and Thermos, each always on the table of one hard fight there, and Swizzle Stick and Rap Sheet. The list, with the fights, is `packages/content-noir/src/relics/later.ts`.
 - Long Way Round is a rare card, and Case Board an uncommon one in its place.
 - Boss relics and rare cards were far already.
-- Every relic that pays for something in Act 1 stays there, so a run comes on first halves early: Corner Booth, Two-Headed Coin, Threatening Calls, Bar Tab, Brass Knuckles, Steel Toes, Matchbook, Sap Gloves, One Card Too Many and Pawn Ticket.
+- Every relic that pays for something in Act 1 stays there, so a run comes on first halves early: Corner Booth, Two-Headed Coin, Party Line, Bar Tab, Brass Knuckles, Steel Toes, Matchbook, Sap Gloves, Marked Deck and Pawn Ticket.
 
 ## Whole runs
 

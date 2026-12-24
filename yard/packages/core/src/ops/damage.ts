@@ -81,7 +81,7 @@ export const damage: OpModule<"damage"> = {
 
 /**
  * One hit of the operation. A counted amount that comes to no damage at all lands no hit and says nothing, as a count of
- * 0 hits deals nothing (the doubled pool's review, 2026-12-20: Guard Up, They Fall at 0 Block, Casing the Joint at an
+ * 0 hits deals nothing (the doubled pool's review, 2026-12-20: Last Man Standing at 0 Block, Casing the Joint at an
  * empty window and Up in Smoke at 0 Exhausted each told "takes 0" of every enemy at every firing). An attack's count of
  * 0 still hits for its Grit (Stiff-Arm at 0 Block).
  */

@@ -1,6 +1,6 @@
 // The client's words for the new hook (story v3, BUILD.md S2). The owner, 2026-12-08 (BRIEF 5.14, 5.17): the old hook
 // "just doesn't fit" and was still on the title, the first line of every run, the office and the ending. The game is
-// Her Mark: the title, the new-run screen, the run's first fight with its name over it and no card (BUILD-WORDS W3),
+// Her Mark: the title, the run's first fight with its name over it and no card (BUILD-WORDS W3),
 // Ida's paper on the blotter in Acts 1 and 2, Room 9's Where It Says Witness and From the Top, and AGAIN, FROM THE TOP
 // after a loss.
 
@@ -47,17 +47,6 @@ describe("Her Mark on the client", () => {
     expect(title).not.toMatch(/Her Mark/i);
     const credits = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Credits)));
     expect(plain(credits)).toContain("HYPERDRAFT YARD: Harrow, 1931.");
-  });
-
-  // The words build (BUILD-WORDS W10, 2026-12-09): the new-run screen has no heading and no quotation, and none of the
-  // lines the table cut; what a run starts with is three symbols and their numbers.
-  it("opens a new run on its choices, with no heading and no quotation", async () => {
-    await assets();
-    const { store } = testStore();
-    store.openNewRun();
-    const text = plain(render(store));
-    for (const w of ["REGULAR", "HARD", "BACK"]) expect(text).toContain(w);
-    for (const cut of ["NEW RUN", "smelled", "A death starts the whole run again.", "What you start with.", "The starting deck."]) expect(text).not.toContain(cut);
   });
 
   // The owner's report (2026-12-09, BRIEF 5.21): the run's first card read him "Read me this carbon. Bring my Dot
@@ -153,23 +142,6 @@ describe("Her Mark on the client", () => {
     const button = tagsWith(render(store), { "data-control": "again" });
     expect(button).toHaveLength(1);
     expect(plain(render(store))).toContain("AGAIN, FROM THE TOP");
-  });
-
-  // NEW RUN after a win on Regular opens on the new-run screen, then the freeze and the black line. The game has one
-  // telling that is not a witness's (content-noir `AS_TOLD`), so no variant is asked for; Play again keeping a run's
-  // variant is held on a test game (variants.test.ts).
-  it("goes from a won run's NEW RUN to the new-run screen", async () => {
-    await assets();
-    const { store } = testStore();
-    store.newRun("hard", { seed: 3 });
-    expect(store.getSnapshot().obs!.run.tuning?.isDefault).toBe(true);
-    store.fromTheTop(null);
-    expect(store.getSnapshot().screen).toBe("newRun");
-    expect(store.getSnapshot().variant).toBe("as-told");
-    expect(plain(render(store))).toContain("REGULAR");
-    store.newRun("hard");
-    expect(store.getSnapshot().obs!.run.tuning?.isDefault).toBe(true);
-    expect(store.getSnapshot().prologue).toEqual({ phase: "freeze" });
   });
 
   // Regression (Her Mark stage 1's look, defect 10): the blotter kept the bills' hot box when its painting grew a third

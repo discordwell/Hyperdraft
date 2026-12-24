@@ -106,7 +106,7 @@ export const legworkCards: readonly CardDef[] = [
   },
   // The doubled pool (plan 2026-12-19, section 4, Legwork): 13 more, in the plan's order.
   {
-    id: cardId("keep_an_eye_out"), name: "See It Coming", rarity: "common", archetype: "legwork", type: "habit", symbols: ["wild"],
+    id: cardId("keep_an_eye_out"), name: "Keep an Eye Out", rarity: "common", archetype: "legwork", type: "habit", symbols: ["wild"],
     base: habit(1, keepAnEyeOut(3)),
     upgraded: habit(1, keepAnEyeOut(4, { op: "if", cond: { cond: "compare", of: { count: "aboutToAttack" }, atMost: 0 }, then: [draw(1)], else: [] })),
   },

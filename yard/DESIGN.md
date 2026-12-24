@@ -706,7 +706,7 @@ Tier 0 check).
 - **Text.** `clauses()` joins with "and" ("gain 1 energy and draw 1 card");
   only the rival's result and the optional step's reward pass `orders` and
   keep ", and". `heal` reads "heal 6", as part 4 prints Dime Novel and
-  Good as New.
+  Shoeshine Kit.
 - **Act 1 (story sections 5, 8, 10).** Two additions: `SummonOp.cast` names
   an arrival (the Nightbird's Mack shown as Leon Hatch, the Ragman's Debtors
   wearing faces the run met), each `fromClosed` arrival rolling on its own key

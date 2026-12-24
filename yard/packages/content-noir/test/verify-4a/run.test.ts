@@ -21,12 +21,12 @@ function board(day: number, leads: { lead: string; lastDay: number }[]): GameSta
 
 describe("Fence-only run relics", () => {
   // "Leads stay open 1 day longer."
-  it("Still Wanted: every open lead's last day moves 1 later (the midpoint, which never goes cold, keeps its deadline)", () => {
+  it("Wanted Poster: every open lead's last day moves 1 later (the midpoint, which never goes cold, keeps its deadline)", () => {
     const s = board(5, [{ lead: A1_1B, lastDay: 7 }, { lead: A1_3B, lastDay: 8 }, { lead: A1_MIDPOINT, lastDay: 11 }]);
     giveRelic({ game: G, state: s, log: createLog(false) }, relicId("wanted_poster"));
     expect(s.run.leads.map((l) => l.lastDay)).toEqual([8, 9, 11]);
   });
-  it("Still Wanted: a lead arriving later is open 1 day longer than without it", () => {
+  it("Wanted Poster: a lead arriving later is open 1 day longer than without it", () => {
     const arrives = (relics: readonly string[]) => {
       const s = board(5, [{ lead: A1_1B, lastDay: 7 }]);
       s.run.relics.push(...relics.map(relicId));

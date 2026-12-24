@@ -30,13 +30,13 @@ Mop the Floor|every kill hits the rest
 One for the Road|free hit and Grit for a drink
 Dutch Courage|drinks into Grit, then doubled
 Back Alley Rules|whoever hits you is hit back
-Guard Up, They Fall|Block hits the room each turn
+Last Man Standing|Block hits the room each turn
 Hard-Boiled|enough Grit works the case
 Canvass|look for four symbols to work the case
 Shoe Leather|pitch it to hit the room
 Peephole|pitch it as Block against a crowd
 Stakeout|Block for what you have seen coming
-See It Coming|Block each turn for each swing coming
+Keep an Eye Out|Block each turn for each swing coming
 Police Whistle|a long look opens the room
 Plant a Tail|two more cards tomorrow
 Tail Him|hit a man who is busy, and draw
@@ -82,14 +82,14 @@ The Dirt on Him|a Hunch opens the room
 Fast Talk|scare the room and pitch three
 Con Artist|every status is also a hit
 Everybody Freeze|stop every blow, once
-They Won't Forget It|Exposed and Shaken stay
+Long Memory|Exposed and Shaken stay
 Curtains|cash in the Bleeding
 Pick the Lock|free card, two if Paired
 Lie Low|Block, and free if Paired
 Sleeve Card|kept until the crowd swings
 Jimmy|take back what you pitched last turn, and pitch one more
 Palm a Card|put two back, draw three
-Safe Among Friends|Block for each Paired card held
+Pass the Hat|Block for each Paired card held
 Two Fingers|energy for a drink, more if Paired
 Blackjack|kept until it is Paired
 Grease Palm|pitch it to pitch three next turn
@@ -98,7 +98,7 @@ Inside Job|play the next card and pitch it too
 Under the Table|energy and cards for a pitch less
 Rainy Day Fund|unspent energy is Block
 Marked Bill|kept until it is Paired, then energy
-Take a Few More|Paired cards draw each turn
+On the Payroll|Paired cards draw each turn
 Connections|each Paired draw hits the room
 Kickback|Paired cards played pay energy next turn
 Everybody Gets Theirs|Paired cards pitched hit the room
@@ -112,7 +112,7 @@ Friends in Low Places|Paired cards pitched open and scare the room
 Two-Timer|the first card each turn is pitched too
 Cross-Reference|draw until the hand shows four symbols
 Deduce|a Hunch without the symbols
-That Was Close|pitch it as Block for the case so far
+Index Cards|pitch it as Block for the case so far
 Make the Connection|a card for each filled step
 Shorthand|small Block that draws
 Weed Out|throw one out, Block for the pile thrown out
@@ -163,10 +163,10 @@ Off the Books|works the optional step
 Fire Escape|Block, and the hand waits for tomorrow
 Roundhouse|hits the room, pitches as Block
 Burn the Letter|three cards, once
-Save It for Later|puts a card back for free Block
+Clipping|puts a card back for free Block
 Run For It|big Block now, an energy tomorrow
-Smash the Evidence|big hit for a pitch less
-Second Wind|throw cards out for energy
+Burned Bridges|big hit for a pitch less
+Clear Your Head|throw cards out for energy
 Lucky Break|two wilds at the foot
 Beat Him to It|sets the rival back
 Closing In|free again each time a step fills
@@ -180,7 +180,7 @@ Morning Edition|a card for each man coming in, or a wild
 Forty Winks|Block, or pitch it to sober up
 Knock Down, Drag Out|a hit for each turn gone by
 On a Roll|pays after three cards
-Even a Miss Hurts|a miss bleeds the room
+Ricochet|a miss bleeds the room
 Wade In|hits the room once for each man in it
 Smoking Gun|hits and is pitched for both symbols
 Double Shift|the next card happens twice
@@ -188,7 +188,7 @@ Snap Judgment|cards played work the case
 Old Partner|unspent energy works the case
 Night Shift|Block stays, for a pitch less
 Up in Smoke|the pile thrown out hits the room each turn
-The Sky's the Limit|pitch three for the rest of the fight
+Big Score|pitch three for the rest of the fight
 Desk Job|the Floor pays three cards, for a pitch less
 Bourbon|most energy for one drink
 Needle Beer|free hits for each Drunk

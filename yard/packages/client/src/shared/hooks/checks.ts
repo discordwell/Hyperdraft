@@ -133,7 +133,7 @@ function offScreen(): string[] {
 /**
  * The controls that move the game on (`data-move-on`: END TURN, a scry's or a hand choice's DONE, SKIP, a relic, LEAVE,
  * Study's DONE, FOLLOW, the map's and the file's way back, the office door (the wall's map while somebody sells at the door), a passage's page, a day off's BACK and
- * REST, the summary's NEW RUN and TITLE, Room 9's GO ON) stand whole inside the window and nothing covers them: their
+ * REST, the summary's AGAIN and TITLE, Room 9's GO ON) stand whole inside the window and nothing covers them: their
  * middle and four points near their corners are theirs. Only those a press would send count: an enabled one, not
  * under a screen drawn over it (`inert`), and none while a press-anywhere card covers the screen (an act's card, a
  * beat's panel, a case's card, the opening). The owner, 2026-12-06 (BRIEF 5.12): "The side button to move on
@@ -920,7 +920,7 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
   } else {
     // Between cases the place stands for the board (office-and-city.md §1.1): its own target (§12.1).
     const hub = (document.body.getAttribute("data-hub") ?? "office") as Snapshot["hub"]["at"];
-    const kind: RunScreenKind | null = screen === "board" ? hub : screen === "study" || screen === "fence" || screen === "reward" || screen === "over" || screen === "title" || screen === "newRun" ? screen : null;
+    const kind: RunScreenKind | null = screen === "board" ? hub : screen === "study" || screen === "fence" || screen === "reward" || screen === "over" || screen === "title" || screen === "tellers" ? screen : null;
     const leads = obs?.screen.view === "board" ? obs.screen.leads.length : 0;
     if (opts.words === false) run("words", []);
     else if (kind !== null && runWords(words) > runTarget(kind, leads)) run("words", [`${runWords(words)} words on ${kind} over ${runTarget(kind, leads)}: ${[...words.words.screen, ...words.words.story].join(" ")}`]);

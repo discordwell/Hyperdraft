@@ -4,7 +4,7 @@
 //
 // Extra loose's numbers (2026-12-06, BRIEF 5.11: "additionally go and make it extra loose"), the game's one tuning
 // since 2026-12-08 (BRIEF 5.19; notes/tune-extra-loose.notes.md has each number's step from loose): the pairs draw and
-// hit more, and Take a Few More is uncommon and costs 1.
+// hit more, and On the Payroll is uncommon and costs 1.
 
 import type { CardDef, Count, Effect, HabitFace, Op, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
@@ -96,7 +96,7 @@ export const fixerCards: readonly CardDef[] = [
     upgraded: { ...face(1, []), passives: { triggers: [{ on: "cardDrawn", when: null, effect: [{ op: "setPaired" }] }], statics: [] } },
   },
   {
-    id: cardId("on_the_payroll"), name: "Take a Few More", rarity: "uncommon", archetype: "fixer", type: "habit", symbols: ["key"],
+    id: cardId("on_the_payroll"), name: "On the Payroll", rarity: "uncommon", archetype: "fixer", type: "habit", symbols: ["key"],
     base: { ...face(1, []), passives: onThePayroll },
     upgraded: { ...face(0, []), passives: onThePayroll },
   },
@@ -112,7 +112,7 @@ export const fixerCards: readonly CardDef[] = [
     upgraded: face(1, [{ op: "topdeck", n: 2 }, draw(3), ifPaired([gainEnergy(1)])], ["onceATurn"]),
   },
   {
-    id: cardId("pass_the_hat"), name: "Safe Among Friends", rarity: "common", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
+    id: cardId("pass_the_hat"), name: "Pass the Hat", rarity: "common", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
     base: face(1, [block({ base: 4, per: 4, of: paired })]),
     upgraded: face(1, [block({ base: 0, per: 4, of: { count: "inHand" } })]),
   },
