@@ -170,7 +170,7 @@ def _card(c: C.Card) -> schema.WikiCard:
 
 # What a store of a side says, to you of yours; of theirs it says the same of them.
 SIDES = {
-    "compute": "What everything costs. You get it new each turn, and what you do not spend is gone.",
+    "compute": "It pays for everything, and what you do not spend is gone.",
     "deck": "As your turn begins you draw until you hold {HAND}. From an empty deck you only stop drawing.",
 }
 

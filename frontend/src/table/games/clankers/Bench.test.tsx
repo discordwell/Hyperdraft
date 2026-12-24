@@ -30,6 +30,5 @@ it('the dial has its numbers in its name, and says what compute is', () => {
   const { container } = render(<Here.Provider value={{ preview: null, table: { coming: null, beats: [] } } as unknown as Play}><Gauge board={board} hall={{ s: 1, phone: false } as Hall} /></Here.Provider>);
   const dial = container.querySelector<HTMLElement>('.clk-gauge')!;
   expect(dial.getAttribute('aria-label')).toBe('1 compute left, 4 next turn');
-  expect(dial.dataset.say).toMatch(/^What everything costs\./);
-  expect(dial.dataset.say).not.toMatch(/\d/);
+  expect(dial.dataset.say).toBe('1 compute left, 4 next turn. It pays for everything, and what you do not spend is gone.');
 });

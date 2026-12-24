@@ -121,7 +121,7 @@ CARDS = (
 )
 
 DECKS = (
-    C.DeckList("bulwark", "Bulwark", "BULWARK-9", "Walls that mend themselves and guns that fire from home.",
+    C.DeckList("bulwark", "Bulwark", "BULWARK-9", "Stay at home and block. As your turn ends, your ready robots repair themselves or fire at their workshop.",
                "Vault Chassis", (
         *["Embankment"] * 3, *["Bastion Frame"] * 2, *["Containment Sergeant"] * 2, *["Mortar Lieutenant"] * 3,
         *["Vault Chassis"] * 3, *["Sentinel Crane"] * 2, *["Counterweight Walker"] * 2, *["Riot Baton"] * 3,

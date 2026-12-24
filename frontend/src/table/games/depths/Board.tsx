@@ -35,7 +35,10 @@ function useSize(root: React.RefObject<HTMLElement>): { W: number; H: number } {
     };
     read();
     window.addEventListener('resize', read);
-    return () => window.removeEventListener('resize', read);
+    // The lesson's strip over the sea comes and goes while the window stays as it is.
+    const watch = typeof ResizeObserver === 'undefined' || !root.current ? null : new ResizeObserver(read);
+    if (watch) watch.observe(root.current!);
+    return () => { window.removeEventListener('resize', read); watch?.disconnect(); };
   }, [root]);
   return size;
 }
