@@ -416,7 +416,7 @@ export function figureRect(feet: { readonly x: number; readonly y: number }, hei
 /** A figure's width over its height, for its anchor: the body, not the reach of what it holds. */
 const FIGURE_W = 0.5;
 
-function FigureAnchor(props: { readonly name: string; readonly line: string; readonly page: string | undefined; readonly rect: Rect; readonly figure: string }) {
+export function FigureAnchor(props: { readonly name: string; readonly line: string; readonly page: string | undefined; readonly rect: Rect; readonly figure: string }) {
   const tip = useTip({ title: props.name, line: props.line }, { focusable: false, acts: false, ...(props.page === undefined ? {} : { page: props.page }) });
   return <span {...tip} {...BESIDE_HIM} data-figure-anchor={props.figure} role="img" aria-label={props.name} style={{ ...at(props.rect), position: "absolute", cursor: props.page === undefined ? "default" : "pointer" }} />;
 }

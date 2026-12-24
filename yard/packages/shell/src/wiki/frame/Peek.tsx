@@ -16,6 +16,7 @@ import { cap, courseOf, entry, everywhere, healthWord, openings, picOf, wordsOfC
 import type { LitPage } from "./state.ts";
 import { useFrame } from "./state.ts";
 
+type At = { readonly x: number; readonly y: number };
 /** A box in the frame's own px. */
 export type Near = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 export type PeekOf = { readonly to: string; readonly near: Near; readonly thing: LitThing | null };
@@ -24,20 +25,24 @@ const GAP = 12, EDGE = 8;
 /** From this size on a thing has its answer beside it; a smaller one, a word or a sign, has it underneath. */
 const LARGE = { w: 120, h: 60 } as const;
 
-/** Where a box of this size stands so that it hides what it explains only where there is no other place. */
-export function besides(near: Near, size: Size, room: Size): { readonly x: number; readonly y: number } {
+/**
+ * Where a box of this size stands so that it hides what it explains only where there is no other place, and never lies under
+ * the signs of the page's own corner at the top right (`corner`: how wide and high they stand; ui/Corner.tsx).
+ */
+export function besides(near: Near, size: Size, room: Size, corner: Size = { w: 0, h: 0 }): At {
   const across = (x: number): number => Math.max(EDGE, Math.min(room.w - size.w - EDGE, x));
   const down = (y: number): number => Math.max(EDGE, Math.min(room.h - size.h - EDGE, y));
-  const mid = across(near.x + (near.w - size.w) / 2);
-  const over = near.y - size.h - GAP, under = near.y + near.h + GAP;
-  if (near.w > LARGE.w && near.h > LARGE.h) {
-    const y = down(near.y + (near.h - size.h) / 2);
-    const right = near.x + near.w + GAP, left = near.x - GAP - size.w;
-    if (right + size.w <= room.w - EDGE) return { x: right, y };
-    if (left >= EDGE) return { x: left, y };
-    return { x: mid, y: over >= EDGE ? over : down(under) };
-  }
-  return { x: mid, y: under + size.h <= room.h - EDGE ? under : Math.max(EDGE, over) };
+  const large = near.w > LARGE.w && near.h > LARGE.h;
+  const mid = across(near.x + (near.w - size.w) / 2), high = down(near.y + (near.h - size.h) / 2);
+  const over = { x: mid, y: near.y - size.h - GAP }, under = { x: mid, y: near.y + near.h + GAP };
+  const right = { x: near.x + near.w + GAP, y: high }, left = { x: near.x - GAP - size.w, y: high };
+  const clear = (p: At): boolean => p.x + size.w <= room.w - corner.w || p.y >= corner.h;
+  const fits = (p: At): boolean => p.y >= EDGE && p.y + size.h <= room.h - EDGE && (p.x === mid || (p.x >= EDGE && p.x + size.w <= room.w - EDGE));
+  const hides = (p: At): boolean => p.x < near.x + near.w && near.x < p.x + size.w && p.y < near.y + near.h && near.y < p.y + size.h;
+  const found = (large ? [right, left, over, under] : [under, over, right, left]).map((p) => (clear(p) ? p : { x: p.x, y: corner.h })).find((p) => fits(p) && !hides(p));
+  if (found !== undefined) return found;
+  const last = { x: mid, y: large ? down(under.y) : Math.max(EDGE, over.y) };
+  return clear(last) ? last : { x: Math.max(EDGE, room.w - corner.w - size.w), y: last.y };
 }
 
 /** The least a sheet is given of the page's height, px: what is over that is read by sliding it. */
@@ -67,7 +72,8 @@ export function useBeside(near: Near, sheet = false) {
       Object.assign(e.style, { left: "0", top: `${y}px`, maxHeight: `${most}px` });
       return;
     }
-    const at = besides(near, { w: e.offsetWidth, h: e.offsetHeight }, box);
+    const says = getComputedStyle(e), px = (name: string): number => Number.parseFloat(says.getPropertyValue(name)) || 0;
+    const at = besides(near, { w: e.offsetWidth, h: e.offsetHeight }, box, { w: px("--corner-w"), h: px("--corner-h") });
     e.style.left = `${at.x}px`;
     e.style.top = `${at.y}px`;
   });
