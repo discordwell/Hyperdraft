@@ -12,6 +12,7 @@ import * as blows from './blows.js'
 import * as ridges from './ridges.js'
 import * as hurt from './hurt.js'
 import * as claw from './claw.js'
+import { rob } from './thief.js'
 import { hullOf, NAMES } from './models.js'
 import { INK } from './palette.js'
 
@@ -94,6 +95,7 @@ const DO = {
   board(p, { at: whom } = {}) { const a = { ...p.at0 }, big = there().find((g) => Math.hypot(g.at0.x - whom[0], g.at0.z - whom[1]) < 1), [u, v] = big ? local(big, a.x, a.z) : [], w0 = big?.localToWorld(V(u, 0, Math.sign(v) * 34)), end = big ? [w0.x, w0.z] : whom, dx = end[0] - a.x, dz = end[1] - a.z, d = Math.hypot(dx, dz) || 1; sound(big?.kind === 'her' ? 'board' : 'crack', p); if (big && p.arms) return { holds: true, len: 1, end: {}, f: (t) => { const k = p.burns = bump(t); put(p, { run: 0.8 * k, roll: 0.05 * k * Math.sin(t * 46) }) } } // its arms have the frame already (grips): it pushes, and burns at the lid
     return { len: 1.1, end: {}, f: (t) => { const e = quick(t / 0.3) * (1 - smooth(0.8, 1.1, t)), k = 0.3 * e; put(p, { x: a.x + dx * k, z: a.z + dz * k, turn: a.turn + wrap(Math.atan2(dz, dx) - a.turn) * e, run: e })
     for (let i = -1; i <= 1; i++) { const go = smooth(0.12 + 0.06 * i, 0.32 + 0.06 * i, t) * (1 - smooth(0.85, 1, t)); if (go < 0.02) continue; const from = at(p, p.it.long * 0.4, 1, i * 5), to = V(end[0] - dx / d * 6 - dz / d * 13 * i, 16, end[1] - dz / d * 6 + dx / d * 13 * i), w = from.clone().lerp(to, go); light.streak(from, w, 2.2 * size, p.it.light.drive, 1, 0.6); if (go > 0.9) light.glow(to, (9 + 4 * Math.sin(clock * 43 + i * 2)) * size, INK.fire, 1) } } } },
+  rob: (p, o) => rob(p, o, { put, sound, grips: ([x, z]) => { prick(V(x, 12, z), p.it.light, 1.6); sound('bites', p) } }),
   /** it runs into a great ship, and that is what it is for */
   strike(p, { at: end } = {}) { const a = { ...p.at0 }, T1 = 0.36, h = Math.hypot(end[0] - a.x, end[1] - a.z) > 4 ? wrap(Math.atan2(end[1] - a.z, end[0] - a.x) - a.turn) : 0; sound('torpedo', p, 0, 1); return { len: 1.3, end: { x: end[0], z: end[1], sunk: true }, f: (t) => { const q = clamp(t / T1), e = q * (0.45 + 0.55 * q); /* it does not stop before it strikes */ put(p, { x: lerp(a.x, end[0], e), z: lerp(a.z, end[1], e), turn: a.turn + h * smooth(0, 0.6, q), run: 1, hide: q >= 1 }); if (q >= 1 && !p.burst) { p.burst = true; prick(V(end[0], 14, end[1]), p.it.light, 1.5) } } } },
   /** it was hit and stays: it is pushed away from whoever did it, and its lights fail for a moment */

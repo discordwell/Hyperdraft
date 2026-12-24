@@ -253,6 +253,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...(lets === undefined || own === null ? {} : { trick: { name: own.name, says: lets.says, thing: own.thing, mark: lets.mark } }),
     deals: thing?.each ?? land?.landing.deals ?? null,
     ultimates: KINDS.filter((k) => r.ultimates.has(k)),
+    ...(thing?.landing.pours === undefined ? {} : { pours: thing.landing.pours.length }),
     letsGo: (land ?? thing)?.letsGo ?? 0,
     ...((land ?? thing)?.goesOn === true ? { goesOn: true } : {}),
     ...((land ?? thing)?.longest === undefined ? {} : { longest: (land ?? thing)!.longest! }),
@@ -264,7 +265,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...(r.stops.size === 0 || r.won ? {} : { stops: [...r.stops] }),
     // Their turn did not come (the landing won the fight): nothing in it is hidden.
     after: hidden ? null : known,
-    ...(end.t !== "ride" || line === null ? {} : { rides: { more: line.ride.more ?? "" } }),
+    ...(end.t !== "ride" || line === null ? {} : { rides: { more: line.ride.more ?? [] } }),
     ...(hidden && r.own > 0 ? { own: r.own } : {}),
     bill: withEnergy(fell, beginsWith(state, done.state, usual, hidden) ?? usual, usual),
     ...(r.hers > 0 && !hidden ? { gains: r.hers } : {}),

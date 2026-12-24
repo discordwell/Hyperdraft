@@ -305,6 +305,32 @@ export const PROOFS: Proofs = {
       const rolls = copy(held); rolls.hand = [{ uid: "r", id: "roll" }]; const over = press(rolls, "his:", "card:r:me"); expect(shuts(over)[4]).toBeNull(); const q = turn(over); expect(shuts(q)).toEqual([null, "boarded", null, null, null, null]); expect(shuts(turn(q))[1]).toBe("taken"); expect(shuts(turn(held))[1]).toBe("taken");
     },
   },
+  "burglar-when": {
+    says: "yes", shows: "a Burglar at his bay with a Gun and at the one with a torpedo, and the same turn without it; then a Close Gun of his in the bay between",
+    run() {
+      const lie = (...bays: [number, Lies][]) => { const s = duel([0, -5, 0]); for (const [b, q] of bays) s.him.bays[b] = q; return { s, id: out(s, s, "burglar", at(s, 1, -2)) }; }, two: [number, Lies][] = [[3, gun()], [5, { card: "torpedo", what: "torpedo", hull: 1 }]], { s, id } = lie(...two);
+      const does = (key?: string) => { const { events } = key === undefined ? rules.step(press(s, "his:fire"), "end") : rules.step(press(s, "his:fire", key), "end"); return [hit(events, "me").length > 0, events.some((e) => e.t === "new")]; };
+      expect(does()).toEqual([true, true]); expect(does(`send:${id}:him:3`)).toEqual([false, true]); expect(does(`send:${id}:him:5`)).toEqual([true, false]);
+      const q = lie(...two, [4, gun("close")]), after = ends(q.s, `send:${q.id}:him:3`); expect(gone(after.events, q.id)).toBe("destroyed"); expect(after.state.him.bays[3]?.card).toBe("gun");
+    },
+  },
+  "burglar-keep": {
+    says: "no", shows: "a Gun out of his bay: in her hand, then in her pile and never in his deck; and the deck of the run after a fight with it",
+    run() {
+      const s = duel([0, -5, 0]), id = out(s, s, "burglar", at(s, 1, -2)); s.him.bays[3] = gun(); const q = turn(s, `send:${id}:him:3`); expect(q.hand.map((c) => c.id).sort()).toEqual(["burglar", "gun"]); expect([q.him.gone, q.him.deck, q.him.pile]).toEqual([["gun"], [], []]);
+      const later = turn(q); expect([...later.hand.map((c) => c.id), ...later.deck, ...later.pile].sort()).toEqual(["burglar", "gun"]);
+      const c = first(captainHere), f = copy(c) as Run & { fight: State }; f.fight.pile.push("gun"); expect([...fought(f).deck].sort()).toEqual([...fought(c).deck].sort());
+    },
+  },
+  "burglar-small-foes": {
+    says: "fact", shows: "a Burglar beside each small foe that has aimed, and beside one that has not",
+    run() {
+      for (const [kind, card] of Object.entries({ torpedoBoat: "torpedo", gunboat: "gun", chaser: "gun", monitor: "long", minelayer: "mine", carrier: "fighters", boarder: "boat" })) {
+        const s = small([[kind, 0, -6, 1, { held: 9, aims: 1 }]]), f = s.foes[0]!, id = out(s, s, "burglar", at(s, 0, -3)), key = `send:${id}:f${f.id}`; expect(turn(s, key).hand.map((c) => c.id), kind).toContain(card);
+        f.aims = 0; s.chains = []; expect(can(s, key), kind).toBe(false);
+      }
+    },
+  },
   "loose-needs-fire": {
     says: "fact", shows: "a loose Gun and a loose Close Gun at his side, without Fire and with it, beside a Gun in a bay",
     run() {
@@ -321,11 +347,18 @@ export const PROOFS: Proofs = {
     },
   },
   "jettison-back": {
-    says: "no", shows: "Jettison and Jettison+ with a Torpedo and a mine of a Mine Rack in the hand, and the hand of the turn after",
+    says: "yes", shows: "Jettison with a Torpedo and a mine of a Mine Rack in the hand, and the hand of the turn after",
     run() {
-      const lays = (id: string) => { const s = duel([0, -7, 0]); s.hand = [{ uid: "j", id }, { uid: "t", id: "torpedo" }, { uid: "p", id: "mine", part: 1 }] as State["hand"]; s.deck = []; s.pile = []; return press(s, "his:", "card:j:off2"); }, next = (s: State) => turn(s).hand.map((c) => c.id).sort();
-      const plain = lays("jettison"), better = lays("jettison2"); expect([plain.hand, plain.pile, plain.gone]).toEqual([[], ["jettison"], ["torpedo"]]); expect(next(plain)).toEqual(["jettison"]);
-      expect([[...better.pile].sort(), better.gone]).toEqual([["jettison2", "torpedo"], []]); expect(next(better)).toEqual(["jettison2", "torpedo"]);
+      const s = duel([0, -7, 0]); s.hand = [{ uid: "j", id: "jettison" }, { uid: "t", id: "torpedo" }, { uid: "p", id: "mine", part: 1 }] as State["hand"]; s.deck = []; s.pile = [];
+      const thrown = press(s, "his:", "card:j:off2"); expect(thrown.hand).toEqual([]); expect([...thrown.pile].sort()).toEqual(["jettison", "torpedo"]); expect(turn(thrown).hand.map((c) => c.id).sort()).toEqual(["jettison", "torpedo"]);
+    },
+  },
+  "jettison-ships": {
+    says: "yes", shows: "Jettison with a Corvette out and a loaded gun: the Corvette sent after it and before it, and the turn after Fire",
+    run() {
+      const s = duel([0, -7, 0]); s.waits = 0; s.hand = [{ uid: "j", id: "jettison" }, { uid: "t", id: "torpedo" }] as State["hand"]; s.bays[0] = gun(); const id = out(s, s, "corvette", at(s, 0, 3)), sends = (q: State): string | undefined => rules.legal(q).find((k) => k.key.startsWith(`send:${id}:`))?.key;
+      const thrown = press(s, "card:j:off2"); expect(rules.legal(thrown).filter((k) => !/^(end|send)/.test(k.key))).toEqual([]); expect(sends(thrown)).toBeTruthy(); expect(can(press(s, sends(s)!), "card:j:off2")).toBe(true);
+      expect(can(s, "fire")).toBe(true); expect(can(press(s, "fire"), "card:j:off2")).toBe(false);
     },
   },
   "seam-one-turn-off": {

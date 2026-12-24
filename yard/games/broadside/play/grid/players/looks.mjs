@@ -11,7 +11,7 @@ export const WIDTH = { ships: 40, sets: 10, cards: 16, first: 180, second: 48, t
 
 const won = (s) => (s.over === 'won' ? 1 : s.over ? -1 : 0)
 /** What a ship is worth to have out; a card of it that is still aboard half of that, and one that is lost nothing. */
-export const SHIP = { fighters: 4, bombers: 7, drones: 6, lead: 5, guard: 4, corvette: 9, tug: 7, boat: 6, frigate: 14, tender: 5, decoy: 3, destroyer: 14, layer: 5, cannon: 9 }
+export const SHIP = { fighters: 4, bombers: 7, drones: 6, lead: 5, guard: 4, corvette: 9, tug: 7, boat: 6, frigate: 14, tender: 5, decoy: 3, destroyer: 14, layer: 5, cannon: 9, burglar: 5 }
 const shipWorth = (G, id) => SHIP[G.plain(id)] ?? 0
 function ships(G, s) {
   let v = 0

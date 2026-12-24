@@ -7,8 +7,9 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { LOUD, integrated, mix, moments, truePeak, type Session } from "../../../../tools/audio/session.ts";
 import type { Settings, SoundAsk } from "../../../../packages/shell/src/game.ts";
+import { ACT_LEAD } from "../../../../packages/shell/src/stage/weight.ts";
 import { BEDS } from "../../audio/beds.ts";
-import { BOSS_SLAM, FOLLOWS_STRIKES, SOUNDS, follows, slam, struck, type BeastSound } from "../../audio/cues.ts";
+import { BOSS_FALLS, BOSS_LUNGES, BOSS_SLAM, EGG, FOLLOWS_STRIKES, HIS_FALLS, HIS_SLAM, SOUNDS, bossLunge, follows, slam, struck, type BeastSound } from "../../audio/cues.ts";
 import { FAR, STRIKE } from "../../mechanics/cage/foes/scp_1471.ts";
 import { audioOf } from "../audio.ts";
 import { blowForce } from "../beats.tsx";
@@ -65,6 +66,27 @@ it("keeps its ladder: a burst cage and the doors, the heaviest scare, every scar
   expect(wrong).toEqual([]);
 });
 
+// 2026-12-24, as asked: the door that shuts the Doorman in for good is "the loudest ... of all", and what goes down with him is
+// heard "under the door's slam and never over it".
+it("has the Doorman's last door the loudest of all, and what he fought by under it", async () => {
+  const loud = await moments(AUDIO, { "his door": HIS_SLAM, "the boss's door": BOSS_SLAM, "door.burst": [{ sound: "door.burst" }], ...HIS_FALLS }, PLAYED.settings);
+  expect(loud["his door"]! - Math.max(loud["the boss's door"]!, loud["door.burst"]!), JSON.stringify(loud)).toBeGreaterThan(0.5);
+  for (const way of ["chains", "fire"] as const) expect(loud["his door"]! - loud[way]!, `${way} ${JSON.stringify(loud)}`).toBeGreaterThan(4);
+});
+
+// 2026-12-24, as asked: what each act's boss is made of goes down with it "under the door's slam and never over it", and is
+// heard. SCP-1471 does not go down: his camera clicks off and on, "nothing louder than what is there".
+it("has every boss's own fall under the door that shuts it in, and none of them lost beneath it", async () => {
+  const falls = Object.values(BOSS_FALLS).flat();
+  const loud = await moments(AUDIO, { door: BOSS_SLAM, "the door on one": slam(0), ...Object.fromEntries(falls.map(({ sound }) => [sound, [{ sound }]])) } as Record<string, readonly SoundAsk[]>, PLAYED.settings);
+  for (const { sound, as } of falls) {
+    const under = loud["door"]! - loud[sound]!, says = `${sound} ${JSON.stringify(loud)}`;
+    expect(under, says).toBeGreaterThan(as === "down" ? 4 : 11);
+    expect(under, says).toBeLessThan(as === "down" ? 11 : 20);
+    expect(loud["the door on one"]! - loud[sound]!, says).toBeGreaterThan(1.5);
+  }
+});
+
 // 2026-12-24, as asked: SCP-1471's steps are "heard nearer and drier", its blow is "its heaviest".
 it("brings SCP-1471 nearer with every step, the foot over the room it stands in, and its blow is the heaviest of all it does", async () => {
   const steps = Array.from({ length: FAR - 1 }, (_x, k) => FAR - 1 - k), force = blowForce(STRIKE);
@@ -79,6 +101,31 @@ it("brings SCP-1471 nearer with every step, the foot over the room it stands in,
   expect(dry.every((x, i) => i === 0 || x > dry[i - 1]! + 1), `${dry}`).toBe(true);
   expect(loud["1"]!).toBeLessThan(loud["a plain blow"]! + 1);
   expect(loud["blow"]! - loud["another's"]!).toBeGreaterThan(1.5);
+});
+
+// 2026-12-24, as asked of every boss who had only the common lunge: "each body's own sound before the common one". A
+// wind-up stays under its blow, whatever that takes.
+it("sets each boss out for a blow with a sound of his own, under the blow it is for", async () => {
+  const bosses = Object.keys(BOSS_LUNGES), forces = [0.2, 0.6, 1];
+  const lands = struck("hit.beast", 1).map((x) => ({ ...x, after: ACT_LEAD.boss }));
+  const loud = await moments(AUDIO, Object.fromEntries([
+    ...forces.flatMap((f) => [[`blow ${f}`, struck("hit.beast", f)], ...bosses.map((id) => [`${id} ${f}`, bossLunge(id, f)!])]),
+    ...bosses.map((id) => [`${id} whole`, [...bossLunge(id, 1)!, ...lands]]),
+  ]) as Record<string, readonly SoundAsk[]>, PLAYED.settings);
+  for (const f of forces) for (const id of bosses) expect(loud[`blow ${f}`]! - loud[`${id} ${f}`]!, `${id} ${f}`).toBeGreaterThan(1);
+  // As asked with it: "no blow is louder than -12", its wind-up and its landing together.
+  for (const id of bosses) expect(loud[`${id} whole`]!, `${id} whole`).toBeLessThan(-12);
+  // The Doorman is one man in his four forms.
+  expect(new Set(bosses.map((id) => BOSS_LUNGES[id]!.sound)).size).toBe(bosses.filter((id) => !id.includes("_gate_")).length + 1);
+});
+
+// 2026-12-24, as asked: an egg of SCP-3199 has the sound of an egg, and is no louder than the peck of what comes out of it.
+it("hears SCP-3199's egg laid and opened, over a card drawn and under a plain blow", async () => {
+  const loud = await moments(AUDIO, { ...EGG, "a card drawn": [{ sound: "card.draw" }], "a plain blow": struck("hit.beast", 0.2) }, PLAYED.settings);
+  for (const id of ["lays", "hatches"] as const) {
+    expect(loud[id] - loud["a card drawn"], id).toBeGreaterThan(1);
+    expect(loud["a plain blow"] - loud[id], id).toBeGreaterThan(0);
+  }
 });
 
 // 2026-12-24, as asked: SCP-939 "must be heard itself", and "the Loud card that brings it down is louder than all three".
