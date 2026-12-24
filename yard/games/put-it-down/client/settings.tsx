@@ -1,25 +1,16 @@
-// What lies behind the first page's last two keys, on the piano's front (front.tsx) in place of the shell's drawer and panel.
+// What lies behind the first page's SETTINGS key, on the piano's front (front.tsx) in place of the shell's drawer.
 // What can be set: every choice is a white key, those of one thing beside each other under a brass plate that names it, the two volumes are slid on
 // the black board, and the ways out are the last keys. What there is to set, and its words, are the shell's (ui/settings.ts). On a phone the board
 // stands at the picture's left with the volumes on it, as on the first page, and the plates have a strip of their own over the keys; what a choice
 // does is said to a finger held on it.
-// The rules: every word of the game is a white key, and what is said of it stands as a sheet of paper on the piano. What is on the sheet is the
-// shell's (wiki/Panel.tsx), but for the first one, which says a turn in three signs.
 
-import { type ReactNode, useEffect, useRef, useSyncExternalStore } from "react";
-import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useEffect, useRef } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
-import type { RulesPage as Rules } from "../../../packages/shell/src/game.ts";
-import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { closes } from "../../../packages/shell/src/ui/click.ts";
 import { CLOSE_TIP } from "../../../packages/shell/src/ui/Drawer.tsx";
-import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Slider } from "../../../packages/shell/src/ui/Settings.tsx";
 import { type SettingRow, useSettings } from "../../../packages/shell/src/ui/settings.ts";
-import { PLAN_PAGE, wiki } from "../../../packages/shell/src/wiki/store.ts";
-import { TURN } from "../content/says.ts";
-import { terms } from "../wiki/terms.ts";
-import { Front, type Item, NARROW, STANDS, cutOf, eachOf, idOf, press, smallOf } from "./front.tsx";
+import { Front, type Item, NARROW, cutOf, eachOf, idOf, press, smallOf } from "./front.tsx";
 import type { Props } from "./parts.tsx";
 import { INK, MAKER } from "./skin.tsx";
 
@@ -92,65 +83,6 @@ export function SettingsPage({ box: { size, form } }: Props) {
           </>
         }
       />
-    </div>
-  );
-}
-
-const PAPER = `
-.pid-rules .pid-white { text-transform: none; letter-spacing: 0; padding: 0 !important; }
-.pid-rules .pid-says { left: 1px; right: 1px; }
-.pid-rules .pid-white[aria-current] { transform: translateY(12px); background: linear-gradient(180deg, ${INK.shade} 0, ${INK.bone} 12%, ${INK.bone} 100%) !important; box-shadow: inset 0 10px 14px -6px ${INK.lacquer}, inset -2px 0 0 #b9ac93; }
-.pid-sheet { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; background: ${INK.ivory}; color: ${INK.lacquer}; border-radius: 4px; box-shadow: 0 6px 14px rgb(0 0 0 / 0.35); }
-.pid-sheet [data-wiki-body] { font-size: var(--pid-reads) !important; line-height: 1.35 !important; }
-.pid-sheet [data-wiki-page="index"] { display: none; }
-.pid-sheet h3 { font-size: 1.3em !important; line-height: 1.1; }
-.pid-sheet [data-wiki-short] { font-weight: 400 !important; }
-.pid-rules [data-wiki-question] { border: none; border-radius: 4px; background: ${INK.ivory}; color: ${INK.lacquer}; font-family: ${MAKER}; }
-.pid-rules [data-wiki-question]:placeholder-shown { text-overflow: ellipsis; }
-.pid-rules [data-wiki-question]::placeholder { color: #6b6152; opacity: 1; }
-.pid-turn { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .55em .8em; margin: 0; font-size: var(--pid-reads); line-height: 1.3; }
-.pid-sheet:has([data-wiki-typed]) .pid-turn { display: none; }
-.pid-sheet:not(:has([data-wiki-typed]))[data-first] [data-wiki-body] { display: none; }
-`;
-
-/** A word of the game as a key. The one that is read now lies pressed down. */
-const word = ({ id, name, short }: (typeof terms.terms)[number], reads: boolean): Item => ({
-  id, says: name,
-  button: (on, held) => <TipButton key={id} words={{ title: name, line: short }} data-wiki-link={`t:${id}`} aria-current={reads ? "page" : undefined} onClick={() => wiki.open(`t:${id}`)} {...on}>{held}</TipButton>,
-});
-
-/** A turn in three signs, for whoever has pressed no word yet. */
-const Turn = () => (
-  <dl className="pid-turn">
-    {TURN.map(({ glyph, says }) => [<dt key={glyph} style={{ display: "flex" }}><Glyph name={glyph} size={30} /></dt>, <dd key={says} style={{ margin: 0, textWrap: "pretty" }}>{says}</dd>])}
-  </dl>
-);
-
-/** The rules' page (game.ts `Views.rules`). */
-export function RulesPage(props: Rules) {
-  const { size } = props.box, phone = useForm() === "phone";
-  const at = useSyncExternalStore(wiki.subscribe, wiki.get, wiki.get)?.stack.filter((p) => p !== PLAN_PAGE).at(-1) ?? null, first = at === null;
-  const close: Item = { id: "close", says: "Close", first: true, button: (on, held) => <TipButton key="close" words={CLOSE_TIP} data-wiki-close="" aria-label="Close" onClick={props.close} {...on}>{held}</TipButton> };
-  const items: readonly Item[] = [
-    close,
-    ...terms.terms.map((t) => word(t, at === `t:${t.id}`)),
-    ...(props.plan === null ? [] : [{ id: "plan", says: "Plan a run", button: (on, held) => <TipButton key="plan" words={{ title: "Plan a run", line: "A page of its own." }} data-wiki-link={PLAN_PAGE} onClick={props.plan!} {...on}>{held}</TipButton> } satisfies Item]),
-  ];
-  const cut = cutOf(size.h, phone, "rules"), foot = cut.keys + (phone ? 0 : cut.board), each = size.w / items.length;
-  const back: ReactNode = props.back !== null && <button type="button" data-wiki-back="" aria-label="Back" onClick={props.back} style={{ minWidth: 44, minHeight: 44, padding: 0, fontSize: 24 }}>‹</button>;
-  /** The sheet on the piano: at the right of the landing, where nobody stands. */
-  const sheet = props.planning ? { inset: 0, bottom: foot } : phone ? { left: Math.max(262, Math.round(size.w * 0.31)) + 14, right: 14, bottom: foot + 4, maxHeight: size.h - foot - 14, padding: "10px 14px 8px" } : { right: STANDS, bottom: foot - 3, width: Math.min(720, size.w * 0.52), maxHeight: size.h - foot - 40, padding: "22px 28px 18px" };
-  return (
-    <div {...props.dialog} data-wiki-from={first ? "index" : "page"} className="pid-rules" style={{ position: "absolute", inset: 0, overflow: "clip", background: INK.lacquer, color: INK.ivory, outline: "none", ["--pid-reads" as string]: phone ? "15px" : "21px" }}>
-      <style>{PAPER}</style>
-      <Front
-        size={size} picture="bg/find" title={props.title.toUpperCase()} keys="rules" items={items} beside
-        says={<span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, fontSize: each < NARROW ? smallOf(each) : undefined }}>{back}<span ref={props.ask} data-wiki-head="" style={{ display: "block", width: phone ? (back === false ? 230 : 180) : 420 }} /></span>}
-      />
-      <div className="pid-sheet" data-first={first ? "" : undefined} style={sheet}>
-        {first && !props.planning && <Turn />}
-        {props.children}
-      </div>
     </div>
   );
 }

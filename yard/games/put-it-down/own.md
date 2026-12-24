@@ -132,8 +132,8 @@ No payoff begins at nothing: the first ten hold one key that throws once more an
 - **The ladder beside each of them is his share of the rungs.** The dots under him are his strength, the squares over them are what weighs on his end, and the arrows are the rungs it has to be
   taken up again.
 - **The piano is seen from the side its keys are on,** all along: it is a piano at once, and its keys are the keys in the hand. The same front is the frame of every page but the fight and the map.
-- **Behind the first page's keys it is the piano still.** In the settings every choice is a key, with a lamp on the one that is on, and the two volumes are slid on the board. In the rules every word of
-  the game is a key, and what is said of it stands as a sheet of paper on the piano; before one is pressed the sheet says a turn in three signs.
+- **Behind the first page's keys it is the piano still.** In the settings every choice is a key, with a lamp on the one that is on, and the two volumes are slid on the board. The rules are the wiki
+  every game has, in black lacquer with a keyboard for its shelf (`client/skin-wiki.tsx`), and `wiki/book.ts` writes it out of the game's own rules.
 - **A press on the first page is answered by the key:** it stays down with its lamp lit until the street comes. The street is drawn first and the map under it afterwards (`useBegins` in `client/begins.tsx`).
 - **Nothing is written under a black key.** What has not the room is drawn smaller (`Says` in `client/front.tsx`), and `client/test/under.browser.ts` looks at every page for it, at four sizes.
 - **The page of a run's end has the runs before it,** each a small piano with the floor it stayed on.

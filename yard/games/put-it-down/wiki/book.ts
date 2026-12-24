@@ -79,7 +79,7 @@ const TOLD = 4;
 /** A fight as it goes if nobody is thrown, and the two carry whatever there is. */
 function goes(group: string, times: number): readonly Fight[] {
   const { rank, foes: who } = GROUPS[group]!, strong = { ...book.numbers.rules, his: 99, hers: 99, foeHits: times };
-  let f = door.start({ seed: 1, act: 1, rank, group, foes: who, deck: [], artifacts: [], health: book.numbers.health, healthMax: book.numbers.health, own: { late: false, floor: 0 }, rules: words.rules({ mends: 0, price: 1, rest: 1, ...strong }, []) });
+  let f = door.start({ seed: 1, act: 1, rank, group, foes: who, deck: [], artifacts: [], health: book.numbers.health, healthMax: book.numbers.health, own: { late: false, floor: 0 }, rules: words.rules({ offer: 0, mends: 0, price: 1, rest: 1, ...strong }, []) });
   return Array.from({ length: TOLD }, () => ((now) => ((f = door.step(f, { key: "end", kind: "end", moves: false, text: "" }).state), now))(f));
 }
 /** What stands over a head, with what is said to whoever points at it. */
@@ -116,7 +116,8 @@ const fights = Object.keys(GROUPS).map(fightOf);
 /** How much he wants it on the first floor and on the last one before the lift. */
 const wanted = (want: number, times: number): readonly [number, number] => [0, TO_AN_ACT - 2].map((floor) => Math.round(want * times * wants(floor))) as unknown as readonly [number, number];
 const personOf = ([id, k]: (typeof people)[number]): FoeEntry => {
-  const [rule, ...rest] = id === "cage" ? STEP : DOES[k.way], lift = k.way === "lift", [r, h] = [wanted(k.want, regular), wanted(k.want, hard)];
+  // What is said large of somebody goes as far as what he does when the turn ends.
+  const lift = k.way === "lift", does = id === "cage" ? STEP : DOES[k.way], said = lift ? 1 : does.findIndex((l) => /turn ends/.test(l)) + 1 || 1, rule = does.slice(0, said).join(" "), rest = does.slice(said), [r, h] = [wanted(k.want, regular), wanted(k.want, hard)];
   const in_ = fights.filter((f) => f.rows.some((x) => x.foe === id)), exact = [...(lift ? [] : [`Weighs ${k.weight}. ${slidesOf(k)}`]), ...rest, ...(lift ? [] : [`Wants it ${r[0]} on the first floor and ${r[1]} on the twelfth, on Hard ${h[0]} and ${h[1]}.`])];
   return {
     id, name: k.name, act: 1, role: lift ? "boss" : "plain", health: lift ? { regular: "" } : { regular: `${r[0]} to ${r[1]}`, hard: `${h[0]} to ${h[1]}` },
@@ -174,7 +175,7 @@ const LOOKS = ["0/high", "1/low", "0/shoulder", "1/hip", "0/low", "1/shoulder", 
 const SIGNS: Readonly<Record<string, string>> = {
   settles: "Settles down", crate: "Crate", runs: "Runs to the other end", jumps: "Jumps", tugs: "Pulls at it", hangs: "Hangs from it", plays: "Plays, and they want it more", tobed: "Goes to the middle, to sleep", sleeps: "Sleeps", geton: "Gets on", uphill: "Goes up it", door: "Behind the door",
 };
-const rest = book.rest.filter((r) => RESTS[r.id] !== undefined).map((r) => mark(`${RESTS[r.id]}: ${words.words(r.does)}`));
+const rest = (book.rest ?? []).filter((r) => RESTS[r.id] !== undefined).map((r) => mark(`${RESTS[r.id]}: ${words.words(r.does)}`));
 const said = new Map(fights.flatMap((f) => f.rows).flatMap((r) => [r.regular, ...(r.hard === undefined ? [] : [r.hard])]).flatMap((c) => c.turns).flatMap((t) => t.signs).map((s) => [s.sign, s.say]));
 
 export const entries: Entries = {

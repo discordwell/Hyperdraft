@@ -2,8 +2,9 @@
 // The game as the shell takes it: its rules, its look, its pages, and which page the run is on. Its id, title and hook
 // are the manifest's, which the build hands in.
 
-import type { ActionKey, Beat, Gesture, MotionLevel, Route } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Beat, Gesture, MotionLevel, Route, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { GROUP_NAMES, KINDS, WAY, words } from "../content/words.ts";
@@ -11,16 +12,17 @@ import { playOf } from "../fight/board.tsx";
 import type { Fight } from "../fight/beam.ts";
 import { CARDS } from "../fight/cards.ts";
 import { terms } from "../wiki/terms.ts";
-import { art, stage } from "./art.tsx";
+import { art, figureOf, stage, whole } from "./art.tsx";
 import type { Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine, losesRun } from "./engine.ts";
 import { FightPage } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { Key } from "./key.tsx";
 import { lesson } from "./lesson.ts";
 import { audio } from "./music.ts";
 import { DeckDrawer, EndPage, EventPage, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, mapOf, pileOf } from "./pages.tsx";
 import { RunCorner, faceOf, floorNow, uidOf } from "./parts.tsx";
-import { RulesPage, SettingsPage } from "./settings.tsx";
+import { SettingsPage } from "./settings.tsx";
 import { skins } from "./skin.tsx";
 import { cueOf } from "./sound.ts";
 import { TitlePage } from "./title.tsx";
@@ -49,9 +51,16 @@ function gesture(at: string): Gesture {
   return { kind: "click", at: at === "back" ? `[data-control="${WAY_BACK}"]` : press };
 }
 
+/** Somebody by the name the shell's own pages ask for him: as he stands on the landing. The lift one meets at every stop is the open one. */
+const figure = (key: string): string | null => ((id) => (id === "cage" ? whole("lift.open") : (figureOf(id, "stands", "sits")?.url ?? whole(`foe.${id}`))))(key.replace(/^enemy\//, ""));
+
 /** How long a key that was taken is seen to go down before the page goes on. */
 const SINKS_MS = 170;
 const sinks = (e: PageEvent, level: MotionLevel = "light"): readonly Beat[] => (level !== "off" && ((e.e === "card" && e.what === "added") || e.e === "artifact") ? [{ beat: "hold", ms: SINKS_MS }] : []);
+
+/** Wherever the shell draws a card itself, in the wiki and in a held explanation, it is a key of the piano too. */
+const look: Skin = { ...skins.skins[0], card: { whole: ({ face, w, h, zone, narrow, inSight, playable, selected, tips }) => <Key face={face} w={w} h={h} zone={zone ?? "page"} playable={playable} selected={selected} tips={tips} sight={narrow ? inSight : undefined} /> } };
+const skin: SkinSet = { skins: [look], pick: () => look };
 
 export default defineGame<Shape>({
   id,
@@ -69,15 +78,15 @@ export default defineGame<Shape>({
   engine,
   fillsWindow: true,
   forms: ["desk", "phone"],
-  skin: skins,
+  skin,
   glyphs,
-  art,
+  art: { ...art, figure },
   stage,
   audio,
   lesson,
   hooks: null,
   upgradesOf: ({ id: card, tier }) => (card === undefined || CARDS[card] === undefined ? null : words.more(card, tier ?? 0) ? [faceOf(card, (tier ?? 0) + 1)] : []),
-  wiki: { cardFace: (card) => (CARDS[card] === undefined ? null : faceOf(card, 0)) },
+  wiki: { cardFace: (card) => (CARDS[card] === undefined ? null : faceOf(card, 0)), frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   runSaid: (obs, end) => ((o) => ({ where: `on floor ${floorNow(o)}`, by: "at" in o.page && o.page.at === "fight" ? { name: GROUP_NAMES[o.page.group] ?? o.page.group, foe: null } : null }))(end?.before ?? obs),
   slice: {
     init: () => ({ up: null }),
@@ -101,7 +110,6 @@ export default defineGame<Shape>({
     services: { pick: PickPage, shop: ShopPage, event: EventPage, seam: SeamPage },
     ending: EndPage,
     settings: SettingsPage,
-    rules: RulesPage,
     drawers: { deck: DeckDrawer, map: MapDrawer, draw: pileOf("draw"), gone: pileOf("gone") },
     full: ["map"],
     corner: RunCorner,
