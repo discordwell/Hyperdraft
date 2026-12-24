@@ -43,8 +43,9 @@ export const ashCards: CardDef[] = [
     ["When this burns, gain $b0 and draw $b1.",
     "When this burns, gain $b0 and $b1, and draw $b2."], { stays: true, burns: true, whenBurns: (up) => [grit(3), ...(up ? [oil(1)] : []), draw(1)] }),
   // Once a turn and no more: it comes back with the next one, and lies among the burned cards until then. Coming back was all
-  // it did, and it was offered 21 times and never taken (forty runs of the strongest player, 2026-12-24).
-  card("elmo", "St. Elmo's Fire", "uncommon", 1, () => [hit(14)],
+  // it did, and it was offered 21 times and never taken (forty runs of the strongest player, 2026-12-24). At 1 energy it was
+  // still a card less than none in any deck but this (measured the same day): it is free to play, and so to have back.
+  card("elmo", "St. Elmo's Fire", "uncommon", 0, () => [hit(8)],
     ["Deal $0. When this burns, deal $b0. Next turn, take it back.",
     "Deal $0. When this burns, draw $b2 and deal $b0. Next turn, take it back."], { whenBurns: (up) => [sweep(12), next(does("unburn")), ...(up ? [draw(1)] : [])] }),
   card("ashmoths", "Ash Moths", "uncommon", 1, (up) => [does("burnUpTo", 2), does("firefly", just(own("burnt"), 2 + up))],

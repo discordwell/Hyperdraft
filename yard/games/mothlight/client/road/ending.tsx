@@ -105,8 +105,8 @@ export function EndAhead({ o }: { readonly o: Observation | null }) {
   const foes = o?.screen.view === "encounter" ? o.screen.enemies.map((e) => e.enemy).join() : "", last = act === 3 && at === LAST_STOP;
   const sea = useSea();
   useEffect(() => {
-    // Lost on the sea itself, a run ends on no picture of one.
-    if (foes === "" || (sea && !last)) return;
+    // On the sea itself a run ends on no picture.
+    if (foes === "" || sea) return;
     // The chart has painted what they stand in; the foes have come up out of the sea by then.
     const t = setTimeout(() => endsOf(foes.split(","), act, last).forEach((of) => void paint(of).catch(() => {})), 1500);
     return () => clearTimeout(t);

@@ -94,12 +94,12 @@ export const CARDS: Readonly<Record<string, readonly number[]>> = {
   swarm: [-0.7, 0.4, 3.2, 6.5],
   chorus: [7.6, 12.3, 5.6, 5.9],
   keelhaul: [5, 10.6, 6.3, 10.6],
-  rocksalt: [-1.3, -1.3, 1.5, 2.4],
-  elmo: [-0.7, -0.7, -1.1, -1.3],
-  sandbar: [-0.3, 0.3, 2.2, 3.6],
-  current: [3.2, 5.8, 3, 4.3],
-  sandflies: [-1.2, 0.5, 1.3, 3.3],
-  round: [-2, -1, 3.4, 5.4],
+  rocksalt: [1.9, 1.9, 4, 4.7],
+  elmo: [-0.7, -0.7, 0, 0.2],
+  sandbar: [2.1, 3.1, 4.9, 6.3],
+  current: [5.5, 8.8, 4, 5.2],
+  sandflies: [2.2, 3.1, 6.3, 7.2],
+  round: [0.1, 1, 5.2, 7.1],
 };
 
 /** In a deck with no plan, then in one of each kind, in the order of content/deck-kinds.ts. */

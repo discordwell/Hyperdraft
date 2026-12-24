@@ -8,6 +8,7 @@ import { LAST_STOP, UNKNOWN_STOP } from "../../../../packages/core/src/index.ts"
 import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.ts";
 import { hashId, svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { ownStage } from "../../../../packages/shell/src/cinema/available.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { stopPage, thingPage } from "../wiki.tsx";
 import { game } from "../../content/index.ts";
@@ -138,10 +139,11 @@ export function useSweep(onLit: (() => void) | undefined, moving: boolean): void
   }, [lit]);
 }
 
-/** What waits at the stops in reach is painted while the player looks at the chart, and the page the next fight may end the run on. */
+/** On a screen without the sea's own stage, what waits at the stops in reach is painted while the player looks at the chart, and the page the next fight may end the run on. */
 export function usePaintedAhead(map: MapView, road: RoadView, act: number): void {
   const near = ["lost", ...map.next.flatMap(id => { const s = map.stops.find(stop => stop.id === id)!; return s.kind === LAST_STOP ? (act === 3 ? ["won"] : []) : ["cove", "shop", "wreck"].includes(s.kind) ? [s.kind] : s.kind === "dark" ? [road.dark[id]] : []; }).filter(id => id !== undefined)].join();
   useEffect(() => {
+    if (ownStage()) return;
     const t = setTimeout(() => near.split(",").flatMap(id => [pictureOf(id, act), ...(id === "won" ? HER_LAYERS : id === "shop" ? traderLayers(act) : [])]).forEach(of => void paint(of)), 500);
     return () => clearTimeout(t);
   }, [near, act]);

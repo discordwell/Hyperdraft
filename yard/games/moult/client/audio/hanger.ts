@@ -315,6 +315,51 @@ async function dor(d: Desk): Promise<void> {
   }
 }
 
+/** The stick of a bow let fall on a gut string, `at` so much of its length from the end: the nearer the end, the thinner. */
+const stick = (f: number, at: number): Body => [...Array.from({ length: 12 }, (_, i) => i + 1).map((k) => ({ f: f * k, t: 0.21 * k ** -0.5, a: Math.abs(Math.sin(Math.PI * k * at)) * k ** -0.35 })), { f: 610, t: 0.02, a: 0.5 }, { f: 1270, t: 0.012, a: 0.25 }];
+/**
+ * Forty-legs: fifteen sticks let fall on one string, one after another from its head to its tail, and that is one run of it.
+ * It runs by, and by again, turns and runs back; then it stands and rubs its old skin off. Every pair of legs is one stick,
+ * so with fewer legs there are holes in the run: the body and four of them are always there (`forty`), five more lie over
+ * that (`forty9`), and the last six over both (`forty15`); beds.ts says how many it still has.
+ */
+const LEGS = { few: [0, 1, 6, 14], some: [3, 4, 8, 10, 12], all: [2, 5, 7, 9, 11, 13] } as const;
+/** When it runs, in beats; which way, and on which note. */
+const RUNS = [
+  [[0, 1, 4], [2, 1, 4], [6, 1, 4], [8, 1, 4], [10, -1, 9 / 2], [14, 1, 7 / 2], [16, -1, 4], [24, 1, 4], [26, 1, 4], [28, 1, 9 / 2], [32, -1, 4], [34, -1, 7 / 2], [38, 1, 4], [40, -1, 3], [48, 1, 4], [50, 1, 4]],
+  [[0, 1, 4], [2, -1, 4], [4, 1, 9 / 2], [9, 1, 4], [11, 1, 4], [15, -1, 7 / 2], [17, -1, 3], [25, 1, 4], [29, 1, 4], [31, 1, 4], [33, -1, 9 / 2], [35, -1, 4], [43, 1, 7 / 2], [45, 1, 4], [49, -1, 4], [51, 1, 4]],
+] as const;
+const feet = (legs: readonly number[]) => async (d: Desk): Promise<void> => {
+  const fall = new Map<string, AudioBuffer>();
+  const of = (n: number, leg: number): AudioBuffer => {
+    const id = `${n} ${leg}`, had = fall.get(id);
+    if (had !== undefined) return had;
+    const one = d.thing(0.34, (t) => { t.strike(0.001, stick(harmonic(n), 0.07 + 0.03 * leg), 0.5, 0.0007, 0.3); t.grains(0.002, 0.05, { rate: 500, f: [900, 2200], peak: 0.12, shape: (u) => 1 - u }); });
+    fall.set(id, one);
+    return one;
+  };
+  for (const [at, way, n] of RUNS[d.pass]!) {
+    // Eight to a beat, and the sixteenth is the breath between two runs.
+    const to = d.across(at * BEAT, 2 * BEAT, 0.75 * way, -0.65 * way, { gain: 1.5, far: -13 });
+    for (const leg of legs) d.play(of(n, way > 0 ? leg : 14 - leg), to, (at + leg / 8) * BEAT + d.between(0, 0.008), 0.42 * (0.62 + 0.38 * Math.sin((Math.PI * (leg + 1)) / 16)) * (leg === 0 || leg === 14 ? 1.25 : 1));
+    await d.rest();
+  }
+};
+async function forty(d: Desk): Promise<void> {
+  await feet(LEGS.few)(d);
+  // The rest of it comes along behind its feet: a bow that is never lifted, close to the ground.
+  for (const [at, way, n] of RUNS[d.pass]!) d.stroke(d.box(d.across(at * BEAT, 2.2 * BEAT, 0.6 * way, -0.5 * way, { gain: -11, far: -13 })), harmonic(n / 2), at * BEAT, 2 * BEAT, 0.3, harmonic(n / 2) * (way > 0 ? 0.985 : 1.015));
+  await d.rest();
+  const skin = d.place({ gain: -6, pan: 0.25, far: -9 });
+  for (const [k, at] of (d.pass === 0 ? [18.5, 42.5] : [19.5, 37.5]).entries()) {
+    d.play(d.thing(3.6, (t) => {
+      t.creak(0.02, 3.3, { slips: [14, 44], body: horn(430, 0.03), rise: 0.6, fall: 0.25, loose: 0.3, peak: 0.6 });
+      t.grains(0.1, 3.3, { rate: 240, f: [600, 1700], peak: 0.4, size: 0.0012, shape: (u) => swell(u, 0.7, 0.2) });
+    }), skin, at * BEAT, 0.26, k === 0 ? 1 : 0.92);
+    await d.rest();
+  }
+}
+
 /** A boss under half his health: nobody stops to think any more. */
 async function late(d: Desk): Promise<void> {
   const to = d.place({ gain: -5, pan: 0.22, far: -15 });
@@ -411,6 +456,9 @@ const LAID = {
   wallfish: loop("wallfish", 58, 6, 10_000, -8.5, wallfish, "wood", "wood", 2),
   hornet: loop("hornet", 60, 4, 11_025, 3, hornet, "wood", "wood", 2),
   dor: loop("dor", 56, 5, 11_025, -4, dor, "wood", "wood", 2),
+  forty: loop("forty", 54, 3, 11_025, 0.6, forty, "wood", "wood", 2),
+  forty9: loop("forty9", 54, 3, 11_025, 0, feet(LEGS.some), "forty", "wood", 2),
+  forty15: loop("forty15", 54, 3, 11_025, 0, feet(LEGS.all), "forty", "wood", 2),
   hers: loop("hers", 60, 6, 11_025, -2, hers, "wood", "wood", 2),
   home: loop("home", 58, 6, 11_025, -3, home, "wood", "wood", 2),
   lost: loop("lost", 110, 6, 10_000, -3, lost, "wood"),

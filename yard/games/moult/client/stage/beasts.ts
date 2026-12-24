@@ -225,7 +225,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   // Card for card: each hit is a Cut.
   loy_you: {
     ...PLAIN, breath: [3300, 0.012], heavy: 0.9, falls: HUSK,
-    moves: { follows: bite({ wind: 170, wait: 40, go: 60, stop: 60, stay: 60, back: 320, draw: { x: -0.12, lean: -0.08 }, hit: { lean: 0.16, reach: 0.12 }, poses: ["rest", "rest"], at: 0.62, force: 0.4 }) },
+    moves: { follows: bite({ wind: 170, wait: 40, go: 60, stop: 60, stay: 60, back: 320, draw: { x: -0.12, lean: -0.08 }, hit: { lean: 0.16, reach: 0.12 }, poses: ["rest", "cut"], at: 0.62, force: 0.4 }) },
   },
   // Her squire: a long reach with the pole, and in her Shell all of it at once.
   loy_squire: {
