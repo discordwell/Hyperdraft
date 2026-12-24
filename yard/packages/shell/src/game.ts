@@ -2181,7 +2181,7 @@ export type AudioSound = {
  * made it stands beside the game's other beds, dB.
  */
 export type AudioBed = { readonly bus?: "effects"; readonly level?: number } & (
-  | { readonly files: readonly string[]; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true; /** What its file is fetched after. Absent: once the page waits for none of its pictures. */ readonly after?: () => Promise<unknown> }
+  | { readonly files: readonly string[]; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true; /** Over a ground, it goes on under the next page until a tune of that page's own is there. Absent: it goes as its page does. */ readonly stays?: true; /** What its file is fetched after. Absent: once the page waits for none of its pictures. */ readonly after?: () => Promise<unknown> }
   | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; readonly begins?: readonly number[]; draw(ctx: BaseAudioContext): void | Promise<void> }
 );
 

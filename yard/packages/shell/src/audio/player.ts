@@ -401,8 +401,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   /**
    * Fades out what the page does not want and starts what it does. A drawn loop takes a moment to draw, and a file one to
    * come: the last page's ground goes on until this page's is heard, so no page falls silent; its tunes go at once,
-   * whatever is still to come. Regression (a game's lead, 2026-12-23): a file counted as there before it played, and on a
-   * slow line the music was gone while the next was still on its way.
+   * whatever is still to come, but for one that stays (`AudioBed.stays`). Regression (a game's lead, 2026-12-23): a file
+   * counted as there before it played, and on a slow line the music was gone while the next was still on its way.
    */
   private layBeds(): void {
     if (this.ctx === null) return;
@@ -411,13 +411,20 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     // A layer drawn before the loop it lies on waits for it.
     const there = new Set([...drawn].filter((id) => drawn.has(this.under(id) ?? id)));
     const kept = ground === undefined || (there.has(ground) && !this.isComing(ground)) ? null : this.ground;
-    for (const id of [...this.beds.keys()]) if (!this.wanted.includes(id) && id !== kept) this.endBed(id, this.mix.crossfadeMs / 1000);
+    const tunes = this.wanted.slice(1);
+    const tuneComes = tunes.length > 0 && !tunes.some((id) => there.has(id) && !this.isComing(id));
+    for (const id of [...this.beds.keys()]) if (!this.wanted.includes(id) && id !== kept && !(tuneComes && this.stays(id))) this.endBed(id, this.mix.crossfadeMs / 1000);
     if (kept === null) this.ground = ground ?? null;
     for (const id of this.wanted) if (there.has(id) && !this.beds.has(id) && !this.over.has(id)) this.startBed(id, this.audio.beds[id]);
     // One the browser cannot play at all keeps nothing waiting.
     if (kept !== null && ground !== undefined && there.has(ground) && !this.isComing(ground)) return this.layBeds();
     this.sinkGround();
     this.getReady();
+  }
+
+  private stays(id: string): boolean {
+    const bed: AudioBed | undefined = this.audio.beds[id];
+    return bed !== undefined && "files" in bed && bed.stays === true;
   }
 
   private getReady(): void {

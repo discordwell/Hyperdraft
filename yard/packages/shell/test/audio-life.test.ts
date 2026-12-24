@@ -306,6 +306,36 @@ describe("the last page's music while the next is on its way", () => {
   });
 });
 
+describe("a tune that stays", () => {
+  // Regression (a first visit filmed on the owner's line, 2026-12-24): the first page's tune went as the first fight
+  // opened, and that one's own came 12 s later.
+  it("goes on over the next page's ground until that page's own tune is there, and one that does not stay goes at once", async () => {
+    let come = (): void => {};
+    const wheels = { seconds: 2, draw: () => undefined };
+    const own = { seconds: 2, layerOf: "wheels", draw: () => new Promise<void>((ok) => (come = ok)) };
+    class Line extends RecordingWorld {
+      override async loop(bed: Parameters<RecordingWorld["loop"]>[0], rate: number): Promise<AudioBuffer> {
+        await bed.draw(null as never);
+        return super.loop(bed, rate);
+      }
+    }
+    for (const stays of [true, undefined]) {
+      const p = page(new Line(), { ...TABLE, beds: { ...BEDS, wheels, own, tune: { files: ["tune.webm"], ...(stays && { stays }) } } });
+      const heardNow = () => p.player.probe().beds.filter((b) => b.playing).map((b) => b.id).sort();
+      p.press();
+      p.player.setBeds(["home", "tune"]);
+      await flush();
+      expect(heardNow()).toEqual(["home", "tune"]);
+      p.player.setBeds(["wheels", "own"]);
+      await flush();
+      expect(heardNow(), `stays: ${stays}`).toEqual(stays ? ["tune", "wheels"] : ["wheels"]);
+      come();
+      await flush();
+      expect(heardNow()).toEqual(["own", "wheels"]);
+    }
+  });
+});
+
 describe("a track and the page's pictures", () => {
   // Regression (the kit, 2026-12-22): on the owner's line, 80 KB a second, the press that opened a page of paintings also
   // started a track of 2.5 MB beside them, and the paintings came at half the speed.

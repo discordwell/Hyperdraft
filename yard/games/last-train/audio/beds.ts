@@ -53,7 +53,8 @@ export function bedsHere(built: Readonly<Record<string, string>>, after: After =
   // The track goes on where it was: she comes back to the chart every few minutes, and it never got past its first bars.
   const [track, opens] = [filesOf(TRACK), filesOf(OPENS.id)];
   if (track.length > 0) out[TRACK] = { files: track, goesOn: true };
-  if (opens.length > 0) out[OPENS.id] = { files: opens, goesOn: true, ...(after.opens === undefined ? {} : { after: after.opens }) };
+  // Regression (a first visit filmed on the owner's line, 2026-12-24): it went as the first fight opened, whose own music came 12 s later.
+  if (opens.length > 0) out[OPENS.id] = { files: opens, goesOn: true, stays: true, ...(after.opens === undefined ? {} : { after: after.opens }) };
   const pictures = after.piece ?? quiet;
   for (const s of SCORES) {
     const files = filesOf(s.file);
