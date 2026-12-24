@@ -41,8 +41,8 @@ export const DRESS = `
 [data-region="title"] p { margin: 0; text-wrap: balance; ${SHADE} }
 [data-front="desk"] [data-words="story"] { max-width: 520px; font-size: var(--fs-lg); }
 [data-front="phone"] [data-words="story"] { font-size: ${asText(16)}; line-height: 1.15; }
-[data-region="title"] [data-control="continue"] { min-width: 340px; font-size: 30px; padding-block: 10px; }
-[data-front="phone"] [data-control="continue"] { min-width: 300px; min-height: 48px; font-size: 20px; padding-block: 3px; }
+[data-region="title"] > [data-control="continue"] { min-width: 340px; font-size: 30px; padding-block: 10px; }
+[data-front="phone"] > [data-control="continue"] { min-width: 300px; min-height: 48px; font-size: 20px; padding-block: 3px; }
 [data-region="ways"] { display: grid; grid-template-columns: repeat(3, var(--way)); gap: 0 14px; }
 [data-way] { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0; border: none; background: none; box-shadow: none; color: var(--paper); font-size: 22px; line-height: 1; cursor: pointer; }
 [data-front="phone"] [data-way] { font-size: 17px; }
@@ -56,7 +56,7 @@ export const DRESS = `
 [data-way] > small { margin-top: 4px; font-size: ${asText(17)}; line-height: 1.2; text-wrap: balance; text-transform: none; letter-spacing: 0; ${SHADE} }
 [data-front="phone"] [data-way] > small { font-size: ${asText(15)}; line-height: 1.1; margin-top: 0; }
 [data-way]:is([data-lit], [data-asking], [data-kept-press]) > span::before { content: ""; position: absolute; inset: -14%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--hot) 82%, transparent) 30%, color-mix(in srgb, var(--hot) 34%, transparent) 66%, transparent); }
-[data-way]:is([data-lit], [data-asking], [data-kept-press]) > b, [data-region="title"] [data-control="continue"] { background: var(--hot); color: var(--on-hot); border-color: var(--hot); text-shadow: none; }
+[data-way]:is([data-lit], [data-asking], [data-kept-press]) > b, [data-region="title"] > [data-control="continue"] { background: var(--hot); color: var(--on-hot); border-color: var(--hot); text-shadow: none; }
 /* A press made before the script is the one that is lit, and breathes until its run comes. */
 [data-region="ways"]:has([data-kept-press]) [data-lit]:not([data-kept-press]) > b { background: none; color: inherit; border-color: transparent; ${SHADE} }
 [data-region="ways"]:has([data-kept-press]) [data-lit]:not([data-kept-press]) > span::before { content: none; }
