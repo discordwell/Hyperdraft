@@ -196,6 +196,15 @@ test("many small blows of one ship are told by the bays they fall on, and how ma
   expect(told.size).toBeGreaterThan(1);
 });
 
+// On the page the block of the Adjutant comes down with every blow that it gives the order for (asked for so, 2026-12-24).
+test("each second blow says whose order it was, and comes after the ship's own; of a caught Adjutant there is none", () => {
+  const s = end(board({ hand: [], deck: ["palm:20", "palm:20"], foes: ["picket", "bosun", "picket"], blood: 500, seed: 3 })), orders = (q: State): readonly (string | undefined)[] => ends(q).events.filter((e) => ["wound", "block", "batter"].includes(e.t) && e.by !== undefined).map((e) => e.order);
+  let q = s; for (let n = 0; n < 4 && orders(q).length === 0; n++) q = end(q);
+  expect(orders(q).length).toBeGreaterThan(1); expect(orders(q)).toEqual(orders(q).map((_, i) => (i % 2 === 0 ? undefined : "f2")));
+  const held = press(q, ...["a0", "a1"].flatMap((id) => (q.arms.some((a) => a.id === id && a.on === null) ? [`grab:${id}:f2`] : [])));
+  expect(orders(held).filter((o) => o !== undefined)).toEqual([]);
+});
+
 // "The hand went grey, nothing flew. I pointed at nine places" (a stranger at the first boss, 2026-12-24).
 test("a throw or a grab that a ship puts off says so at the hand and at what it has or takes, and whose doing it is", () => {
   const why = "The Harrow puts off your first two grabs or throws of each turn.", was = board({ hand: ["palm:4", "palm:3"], foes: ["usualChannels"], crates: 3, turn: 2, things: [{ kind: "crate", n: 7, in: "a0" }] }), id = was.arms[0]!.on!, s = press(was, `throw:${id}:f1`, "grab:a1:c0") as unknown as Fight, now = (q: string): string => rules.tell(s, q)?.now ?? "";

@@ -22,7 +22,6 @@ const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
   wrecker: (f) => ({ how: clamp(((shots(f)[0]?.n ?? 8) - 8) / 9) }),
   // Its shot doubles: one step more each time.
   kettle: (f) => ({ how: clamp(Math.log2(Math.max(1, (shots(f)[0]?.n ?? 6) / 6)) / 3) }),
-  bosun: () => ({ how: 1 }),
   // Its great blow is a thicker spar.
   properDistance: (f) => ({ how: clamp((Math.max(0, ...shots(f).map((a) => a.n ?? 0)) - 11) / 11) }),
   // Its press stands the wider open the fewer lengths of its chain are out.
@@ -36,7 +35,8 @@ const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
   // A place for every shot that is coming.
   thankYouForWaiting: (f) => ({ marks: row(shots(f).length, 10) }),
   // A light for each of its four guard ships that still stands, and the last is its own.
-  knowYourStation: (_f, v) => ({ marks: [...["turretA", "turretB", "turretC", "turretD"].map((kind) => standing(v, kind)), 1] }),
+  // And with each of them that broke one more of its eight slabs comes down (asked for so, 2026-12-24).
+  knowYourStation: (f, v) => ({ how: clamp((4 + Number(f.memo?.["broke"] ?? 0)) / 8), marks: [...["turretA", "turretB", "turretC", "turretD"].map((kind) => standing(v, kind)), 1] }),
   turretA: () => ({ marks: [1] }), turretB: () => ({ marks: [1] }), turretC: () => ({ marks: [1] }), turretD: () => ({ marks: [1] }),
   monitor: (f) => ({ how: clamp(1 - (first(f, "load")?.in ?? 0) / 3) }),
   // Open, or shut.

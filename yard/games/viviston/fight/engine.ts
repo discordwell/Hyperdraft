@@ -2267,9 +2267,12 @@ export class Fight implements C {
           if (!g || this.wasCaught(g)) continue;
         }
         if (!this.mayAct(f, act)) continue;
+        const from = this.ev.length;
         this.doer = f.kind;
         this.does(f, act);
         this.doer = null;
+        // A blow that another one gives the order for says whose that was.
+        if (act.if !== undefined) for (let i = from; i < this.ev.length; i++) { const e = this.ev[i] as { readonly by?: string }; if (e.by === f.id) this.ev[i] = { ...e, order: act.if } as Json; }
       }
     }
   }

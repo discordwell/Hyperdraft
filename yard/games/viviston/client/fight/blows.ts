@@ -43,6 +43,7 @@ export type Blow = {
   /** It is as wide as all that it strikes: it comes down over the middle of that, or beside the first of it, and stays there, and what of it lands where is told by its picture (asked for so, 2026-12-23). */ readonly wide?: 'middle' | 'first';
   /** It strikes from afar: so much of its way down to her it goes itself. */ readonly dips?: number;
   /** It is blunt: it keeps its bow shut. */ readonly blunt?: true;
+  /** It strikes with a great weight that comes down in its own place: whatever stands near feels that (asked for so, 2026-12-24). */ readonly heavy?: true;
   /** Until it strikes it hangs a little higher than the others and does not drift. */ readonly still?: true;
   /** As a boss it comes out of the picture along its keel: so many times as far from the right as from above. */ readonly slant?: number;
   /** Its mark beside the number: outlines in a square of 24 round the middle. */ readonly mark: readonly Shape[];

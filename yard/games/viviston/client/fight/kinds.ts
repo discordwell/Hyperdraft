@@ -13,6 +13,9 @@ export type Eye = { readonly z: number; readonly now: number; readonly calm: boo
 /** Drawn by the board, and not by the painted ships. */
 export const DRAWN: ReadonlySet<string> = new Set(["cable", "chain", "station", "everythingInItsPlace"]);
 
+/** Rank and the four before it: they stand side by side in one file, all of the same stone, each as wide as it has slabs (asked for so, 2026-12-24). */
+export const RANK = "knowYourStation", inFile = (f: Foe): boolean => f.kind === RANK || f.kind.startsWith("turret"), filed = (v: Fight): boolean => v.foes.some((f) => f.kind === RANK) && v.foes.every(inFile);
+
 /** Absolute is a wall: put in front of a rib it stays where it is, and one block of it hangs down there (`gates.ts`). */
 export const moved = (f: Foe): boolean => f.rib !== null && f.kind !== "everythingInItsPlace";
 
