@@ -331,7 +331,7 @@ export const BOSSES = {
   appeal: {
     name: "Appeal", act: 3, frees: null,
     looks: "A pale wall with three tall niches in it, and in each stands a ship we broke long ago, whole again.",
-    does: "The three ships that hurt us most in this run come back, one after the other. Each has the blood it took on top of its hull, and gives half of it back when it breaks. Until it's caught, it mends them.",
+    does: "The three ships that hurt you most in this run come back, one after the other, and hit harder than they did. Each has the blood it took on top of its hull, and gives half of it back when it breaks. Until Appeal is caught, none of them can be.",
     half: "One niche of the three is left.",
     asks: "What hurt us before, and can we hold one ship while we break another?",
     parts: ["churchOrgan", "bigLoudOne", "dinnerGong"],

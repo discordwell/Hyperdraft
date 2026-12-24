@@ -102,7 +102,7 @@ describe("a ship's line is true however dark the city is", () => {
   const every = Object.keys(KINDS).filter((kind) => /burns you for \{graze\} a turn/i.test(KINDS[kind]!.text));
   // A little of it on nearly every ship asked nothing of whoever plays: it is the nature of two (asked for so, 2026-12-23).
   it("is said by the two whose nature it is, and by nobody else", () => expect(every.sort()).toEqual(["leastSaid", "tick"]));
-  it.each(every)("%s burns us every turn, as it says", (kind) => {
+  it.each(every)("%s burns you every turn, as it says", (kind) => {
     let s = board({ hand: ["palm:1"], foes: [kind, "post"], blood: 9999 });
     for (let i = 0; i < 6; i++) {
       expect((events(s, "end") as readonly Seen[]).some((e) => e.t === "act" && e.act === "graze" && (e.by ?? e.id) === "f1")).toBe(true);

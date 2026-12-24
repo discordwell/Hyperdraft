@@ -1587,6 +1587,19 @@ test("a finger that holds a hand over a ship out of reach reads why, and no card
   }
 });
 
+test("a container in a hand is taken with a finger though something is written on it, and what a ship will fire is written beside it", async () => {
+  // At 750x340 a ship stands close over the container that blocks under it: "17" lay on that, and a finger on it only met the number (reported from a picture, 2026-12-23).
+  rests = painted = whole = true;
+  const s = board({ hand: ["palm:4", "palm"], foes: ["picket", "bailiff", "duellist"], crates: 9, on: { a0: "c5" }, turn: 2 }), c = s.things.find((q) => q.id === "c5")!; c.home = null; c.rib = 3;
+  for (const f of s.foes) f.acts = [{ t: "load", in: 2, n: 17, ribs: [0] }] as unknown as typeof f.acts;
+  const stage = up(750, 340, true), seen = stage as unknown as { p(id: string): Spot; crate(id: string): number; deep(id: string): number; grab: { readonly load: string | null } | null; icons: (Spot & { readonly w: number; readonly h: number; readonly id: string; readonly says: string })[]; loads(f: unknown): Spot };
+  await lies(stage, s); stage.finger = true; const at = { ...seen.p("c5") };
+  for (const f of s.foes) { const q = seen.loads(f); expect(Math.abs(q.x - at.x) < 0.5 * seen.crate("c5") && Math.abs(q.y - at.y) < 0.5 * seen.deep("c5"), `${f.id} on it`).toBe(false); }
+  seen.icons.push({ x: at.x - 8, y: at.y - 8, w: 16, h: 16, id: "f1", says: "Fires 17." });
+  stage.down(at); stage.move({ x: at.x, y: at.y - 30 }); expect(seen.grab?.load).toBe("c5");
+  stage.dispose();
+});
+
 test("what is out of reach by the board is out of reach by the rules, for every kind of ship beside every other", () => {
   let far = 0;
   for (const kind of Object.keys(KINDS)) for (const other of ["bailiff", "cable", "blockship", "tagalong", "duellist"]) {
@@ -1644,7 +1657,7 @@ test("a ship that goes away unbroken has no green cross, and says in red what it
   // A player (2026-12-22) read the cross at a Snatcher that left with a container as one that breaks, and nobody said why a container drifted when it was caught.
   const s0 = board({ hand: ["palm:9"], foes: [{ kind: "bailiff", hull: 40, pull: 5, acts: [] }], things: [{ kind: "crate", n: 7, in: "a0" }], deck: ["palm:9", "palm:9", "palm:9"], turn: 2 });
   s0.foes[0]!.acts = [{ t: "seize", id: s0.things[0]!.id }];
-  expect(rules.tell(s0 as unknown as Fight, "f1")?.now).toContain("Takes our container.");
+  expect(rules.tell(s0 as unknown as Fight, "f1")?.now).toContain("Takes your container.");
   const s = step(K, s0, "end").state, stage = up();
   expect(s.foes[0]!.acts).toEqual([{ t: "leave" }]);
   await lies(stage, s);
