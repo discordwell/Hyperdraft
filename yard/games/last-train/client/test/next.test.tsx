@@ -8,7 +8,7 @@ import { EVENTS, EVENT_KEYS } from "../../content/events/index.ts";
 import { game } from "../../content/index.ts";
 import { FINAL_NAMES, art, figureUrl, finalUrl, pagePicture } from "../art.tsx";
 import { INTRO } from "../intro.ts";
-import { nextPictures } from "../next.ts";
+import { fightFirst, nextPictures } from "../next.ts";
 import { AFTER, STILLS, expects, fetchNow } from "../telling.ts";
 import type { LtObs } from "../shape.tsx";
 import { ART } from "../shape.tsx";
@@ -71,7 +71,7 @@ describe("the pictures that come next", () => {
       return img;
     });
     const files = ["1", "2", "3", "4"].map((n) => `painting-${n}.webp`);
-    const left = fetchNow(files);
+    const left = fetchNow(files.slice(0, 1), files.slice(1));
     expect(img.src).toBe(files[0]);
     expect(awaited()).toEqual(files);
     // The title stands until the first is here, and no longer.
@@ -90,16 +90,68 @@ describe("the pictures that come next", () => {
     forgetComing();
   });
 
+  /** Where the file whose name has `part` in it stands. */
+  const file = (list: readonly (string | null)[], part: string): number => {
+    const i = list.findIndex((u) => u?.includes(part) === true);
+    expect(i, part).toBeGreaterThanOrEqual(0);
+    return i;
+  };
+
   // Regression (2026-12-22, the two lines joined): the land and the wheels were in no list, so on a slow line a fight
   // opened on a train with no wheels in front of an empty night.
-  it("counts the land of the act and the train's wheels with its place, before the cards", () => {
+  it("counts the train's wheels with its place, and the act's land before any of the fight's blows and carriages", () => {
     const list = nextPictures(runOn(2, ["ram"]));
-    const file = (part: string): number => list.findIndex((u) => u?.includes(part) === true);
-    for (const part of ["land/2-near", "land/2-floor", "gear/running", "gear/horses"]) {
-      expect(file(part), part).toBeGreaterThanOrEqual(0);
-      expect(file(part), part).toBeLessThan(at(list, art.picture("card/ram")));
+    expect(file(list, "gear/running")).toBeLessThan(at(list, art.picture("card/ram")));
+    for (const part of ["land/2-near", "land/2-floor"]) for (const later of [figureUrl(ART.hero, "attack"), figureUrl(ART.foe("rail_gang"), "attack"), figureUrl(ART.car("ram"), "idle")]) expect(file(list, part), part).toBeLessThan(at(list, later));
+    expect(file(list, "land/3-near")).toBeGreaterThan(at(list, art.picture("card/ram")));
+  });
+
+  // Regression (a first visit filmed on the owner's line, 2026-12-24): the first fight stood on a still painting for 25 s,
+  // its dogs glided in one picture for 19 s and the first hand was dealt blurred, all of it behind poses not yet struck,
+  // carriages not yet laid and 240 KB of horses nobody in the act rides but its last.
+  it("a fight's first seconds before all it needs later: who stands there, the hand, the land, the drawings they run in", () => {
+    const inFight = (enemy: string) => ({ ...runOn(1, ["ram", "brace"]), inner: { ...runOn(1, ["ram", "brace"]).inner, screen: { view: "encounter", enemies: [{ enemy }, { enemy }], hand: [] } } }) as unknown as LtObs;
+    for (const o of [null, inFight("heeler")]) {
+      const list = nextPictures(o);
+      const hand = o === null ? game.content.starterDeck.map(String) : ["ram", "brace"];
+      const order = [
+        [at(list, figureUrl(ART.foe("heeler"), "idle"))],
+        hand.map((c) => at(list, art.picture(`card/${c}`))),
+        ["land/1-sky", "land/1-near", "land/1-floor", "land/1-sheet"].map((part) => file(list, part)),
+        [file(list, "stride-heeler")],
+        [at(list, figureUrl(ART.foe("heeler"), "attack")), at(list, figureUrl(ART.hero, "attack")), at(list, figureUrl(ART.car(hand[0]!), "idle")), file(list, "gear/horses")],
+      ];
+      for (const [n, group] of order.slice(1).entries()) expect(Math.min(...group), `${o === null ? "before a run" : "in it"}: ${n + 1}`).toBeGreaterThan(Math.max(...order[n]!));
     }
-    expect(file("land/3-near")).toBeGreaterThan(at(list, art.picture("card/ram")));
+    // One who rides has them as the others have the drawings they run in.
+    const devil = nextPictures(inFight("devil"));
+    expect(file(devil, "gear/horses")).toBeLessThan(at(devil, figureUrl(ART.foe("devil"), "attack")));
+  });
+
+  // Regression (the same film): the stage asked for each blow's picture as the first fight stood, and each took the line from the land.
+  it("has a fight's page come with its foes and its hand, and the land and the drawings they run in before anything else, until it is left", () => {
+    const asked: { src: string; complete: boolean; onload: (() => void) | null; removeAttribute(): void }[] = [];
+    vi.stubGlobal("Image", function (this: unknown) {
+      const img = { src: "", complete: false, onload: null, removeAttribute: () => {} };
+      asked.push(img);
+      return img;
+    });
+    const run = runOn(1, ["ram", "brace"]);
+    const left = fightFirst({ ...run, inner: { ...run.inner, screen: { view: "encounter", enemies: [{ enemy: "heeler" }, { enemy: "heeler" }], hand: [{ card: "brace" }, { card: "brace" }] } } } as unknown as LtObs);
+    const shown = [figureUrl(ART.foe("heeler"), "idle"), art.picture("card/brace")];
+    expect(toCome(), "the page is held back for these").toEqual(shown);
+    expect(awaited().slice(0, 2)).toEqual(shown);
+    expect(file(awaited(), "land/1-sheet")).toBeLessThan(file(awaited(), "stride-heeler"));
+    expect(file(awaited(), "stride-heeler"), "and no blow, no carriage").toBe(awaited().length - 1);
+    // The land is asked for as soon as the line has room, and no more at once than the shell fetches ahead.
+    expect(asked.map((i) => i.src)).toEqual(awaited().slice(0, 3));
+    for (const img of asked) img.onload!();
+    expect(toCome()).toEqual([]);
+    expect(asked.map((i) => i.src)).toEqual(awaited().slice(0, 3));
+    left();
+    expect(awaited()).toEqual([]);
+    vi.unstubAllGlobals();
+    forgetComing();
   });
 
   it("names every final in the end", () => {
@@ -130,8 +182,7 @@ describe("the pictures that come next", () => {
   it("in a fight: all it is drawn with before the stories of the stops after it", () => {
     const chart = chartWith(["unknown", "water"]);
     const list = nextPictures({ ...chart, inner: { ...chart.inner, screen: { view: "encounter", enemies: [{ enemy: "heeler" }], hand: [] } } } as unknown as LtObs);
-    const land = ["land/1-near", "land/1-floor", "gear/running"].map((part) => list.findIndex((u) => u?.includes(part) === true));
-    expect(Math.min(...land)).toBeGreaterThanOrEqual(0);
+    const land = ["land/1-near", "land/1-floor", "gear/running"].map((part) => file(list, part));
     const fight = [...land, ...[figureUrl(ART.foe("heeler"), "attack"), figureUrl(ART.hero, "attack"), art.picture("card/ram")].map((u) => at(list, u))];
     expect(Math.max(...fight)).toBeLessThan(Math.min(...["a1_points", "a1_form"].map((p) => at(list, panel(p)))));
   });

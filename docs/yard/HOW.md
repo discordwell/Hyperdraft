@@ -101,6 +101,8 @@ whoever tests: one question, the command that counts its answer (`pnpm yard coun
 - **People, cards, foes: a set is ordered as a table** (`pnpm yard picture --set`). Each picture has its own eye, distance, moment, light, format and
   brush, and shows what the thing does in the game: whoever sees it half guesses the rule. Its format says how much of it
   the game covers, where, and how small it is seen: five of seventeen were cropped or widened afterwards.
+  What comes back is looked through for what nobody ordered: Put It Down had a teapot, a pan and an oil can that everybody took for kettles
+  (12-24), and no search for the word had found one. The next set is ordered without them.
 - **A set is judged as a set,** on the one sheet that call makes, first in black, then in colour: could two neighbours swap heads and nobody would
   notice? One of them is painted again. So with the foes of all games on one sheet.
 - **Its frame is its own from the first page on:** what in this world already does what a strip, a hand, a reward page and a lost page do?

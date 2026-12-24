@@ -43,6 +43,8 @@ const ahead = async (list: readonly (string | null)[]): Promise<void> => void (s
 
 /** Whether every picture of the story still before her is here. */
 export const storyHere = (): boolean => missing(firstPictures().story).length === 0;
+/** Whoever she meets first as she stands now: she may have pressed REGULAR while her own body came. */
+const foesNext = (): void => void wantBodiesSoon((lessonFirst() ? TUTORIAL : FIGHT).bodies);
 
 type Errand = { readonly name: string; readonly go: () => Promise<unknown> };
 /**
@@ -56,7 +58,7 @@ type Errand = { readonly name: string; readonly go: () => Promise<unknown> };
 function firstMinute(): readonly Errand[] {
   const { map, kerb, cards } = firstPictures();
   const errandsOf = (of: typeof FIGHT | typeof TUTORIAL): readonly Errand[] => [
-    { name: `the place of ${of.name}`, go: () => Promise.all([wantSets(of.spots), wantBodiesSoon(HERS), ahead(kerb)]) },
+    { name: `the place of ${of.name}`, go: () => Promise.all([wantSets(of.spots), wantBodiesSoon(HERS, foesNext), ahead(kerb)]) },
     { name: `who is in ${of.name}`, go: () => wantBodiesSoon(of.bodies).then(() => ahead(of === FIGHT ? cards : [])) },
   ];
   const [now, then] = lessonFirst() ? [TUTORIAL, FIGHT] : [FIGHT, TUTORIAL];

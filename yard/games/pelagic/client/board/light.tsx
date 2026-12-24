@@ -32,8 +32,8 @@ let left: DOMRect | null = null;
 /** Whether her hand has one now, and puts it where it is let go. */
 let inHand = false;
 /**
- * It on a strike's number, `size` the letter of that: over the near end of it. One she has not put anywhere lies where it
- * saves the most, and goes to another strike as a guard is put before its own: it is seen to go there.
+ * It on a strike's number, `size` the letter of that: over the near end of it. Where another comes to lie on its own
+ * account (its strike misses now), it is seen to go there.
  */
 export function Bead(props: { readonly size: number }) {
   const at = useRef<HTMLSpanElement>(null);

@@ -1,12 +1,14 @@
 // What lies on a card of the deck that is not of the card: the mark of the Berth it rides in, and the Devil's bill of
 // sale nailed on it.
 
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { BERTH } from "../content/keys.ts";
 import { INK, LAMP } from "./chart.tsx";
 import { BILL } from "./road.tsx";
 import { Standing } from "./staged.tsx";
+import { asTextTo } from "./text.ts";
 
 /** Room under a card for the foot of its Berth's mark. */
 export const BERTH_FOOT = 14;
@@ -19,7 +21,7 @@ export const BERTH_FOOT = 14;
 export function BerthMark(props: { readonly flatcar: number; readonly name: string; readonly short?: boolean; readonly at?: { readonly right?: number; readonly left?: number; readonly bottom: number } }) {
   const tip = useTip({ title: `Rides on carriage ${props.flatcar}`, line: `${props.name} is there in every fight, coupled free from the first turn.` });
   return (
-    <span {...tip} data-berth-mark={props.flatcar} role="img" aria-label={`Rides on carriage ${props.flatcar}`} className="display" style={{ position: "absolute", ...(props.at ?? { right: 6, bottom: 2 - BERTH_FOOT }), height: 24, display: "inline-flex", alignItems: "center", gap: 5, padding: "0 8px 0 0", borderRadius: 12, background: LAMP, color: INK, border: `2px solid ${INK}`, fontSize: props.short === true ? 12 : 15.5, whiteSpace: "nowrap", zIndex: 1 }}>
+    <span {...tip} data-berth-mark={props.flatcar} role="img" aria-label={`Rides on carriage ${props.flatcar}`} className="display" style={{ position: "absolute", ...(props.at ?? { right: 6, bottom: 2 - BERTH_FOOT }), height: 24, display: "inline-flex", alignItems: "center", gap: 5, padding: "0 8px 0 0", borderRadius: 12, background: LAMP, color: INK, border: `2px solid ${INK}`, fontSize: props.short === true ? asText(12) : asTextTo(15.5, 18), whiteSpace: "nowrap", zIndex: 1 }}>
       <span style={{ width: 20, height: 20, borderRadius: "50%", overflow: "hidden", flex: "none" }}>
         <Art artKey={`relic/${BERTH}`} w={20} h={20} fit="cover" alt="" />
       </span>

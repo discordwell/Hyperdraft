@@ -1,5 +1,6 @@
 // Where a ship that is out could be sent, a short list with a reason each. All keys of a turn are far too many: five ships with sixty places each.
 // G: the rules as game.mjs gives them. The rules have a list of their own (`worth` in ../shadow/rules.mjs), made of `see` and `legal`: right for a page, a hundred times too slow for a search. This one asks for more: whom she comes down on next turn, and where they mean to go.
+import { haulings, loads } from './hauls.mjs'
 
 const near = (a, b, x, y) => Math.abs(a - x) + Math.abs(b - y)
 
@@ -34,7 +35,7 @@ export function sendings(G, s, p, see, T = {}) {
   const empty = K.once && !p.load
   for (const f of s.foes) {
     const cells = G.cellsOf(f), z = G.FOES[f.kind].wide, close = Math.min(...cells.map(([x, y]) => near(x, y, p.x, p.y))); if (close > K.go + 1) continue
-    if (p.on !== f.id && ((K.works && !empty) || K.holds || (K.takes && G.sizeOf(f) <= K.upto))) add(G.fid(f), 'beside it')
+    if (p.on !== f.id && ((K.works && !empty) || K.holds || (K.takes && G.sizeOf(f) <= K.upto) || K.robs)) add(G.fid(f), 'beside it')
     if (K.pulls) add(`${G.fid(f)}:pull`, 'pulls it along')
     if (K.shoves) G.B.dirs.forEach(([dx, dy]) => { // from every side: what the shove does with it is what counts
       const n = G.sizeOf(f) >= 8 ? 1 : K.shoves, at = cells.map(([x, y]) => [x + dx * n, y + dy * n]), into = at.some(([x, y]) => black.swept[y * W + x]) ? 'into her black' : at.some(([x, y]) => then.swept[y * W + x]) ? 'to where she lies next' : f.aims ? 'off its line' : ''
@@ -46,12 +47,13 @@ export function sendings(G, s, p, see, T = {}) {
   if (s.him) { // a match (chairs.mjs): beside each bay of his, before and behind him, and at his ships
     if (K.lures) { const h = G.next(s.him, s), q = G.next(s, s); by(...G.cell(h, 0, G.rel(h, q.x, q.y)[1] < 0 ? -3 : 3), 'before his guns', 99); by(...G.cell(q, 0, G.rel(q, h.x, h.y)[1] < 0 ? -3 : 3), 'between them', 99) } // his guns go off at it while it lies on the side they fire to, no farther from him than she does: it has to come along, every turn
     if (K.lays) { const h = G.next(s.him, s); for (const [t, o] of [[5, 0], [5, -2], [5, 2]]) by(...G.cell(h, t, o), 'before his bow', 99) } // there it lies in his way, and what it leaves behind when it is sent on lies there too
-    if (K.works || K.takes || K.shoves || (K.once && !empty)) {
+    if (K.works || K.takes || K.shoves || K.robs || (K.once && !empty)) {
       let any = false; for (const where of G.WHERE) { const at = G.besideHim(s, where, to, p); if (at) any = true; if (at && !at.there) add(`him:${where}`, 'beside him') }
-      if (!any) { const h = G.next(s.him, s); for (const [t, o] of [[-4, 0], [0, -2], [0, 2]]) by(...G.cell(h, t, o), 'toward him', 99) } // too far for one turn: behind where he lies next, or beside it
+      if (!any) { const h = G.next(s.him, s), side = T.side && G.faces(s)?.side; for (const [t, o] of side ? [[0, side === 'port' ? -2 : 2]] : [[-4, 0], [0, -2], [0, 2]]) by(...G.cell(h, t, o), 'toward him', 99); if (T.press && !K.fly) { const [t, o] = G.rel(s, p.x, p.y), [, q] = G.rel(s, h.x, h.y); if (Math.abs(t) <= 3 && o * q < 0) for (const e of [-4, 4]) by(...G.cell(s, e, o < 0 ? -1 : 1), 'round her', 99) } } // too far for one turn: behind where he lies next, or beside it; and from the other side of her own hull round one end of it
     }
     if ((K.works && !empty) || K.takes || K.shoves) for (const q of G.ships(s, 0)) if (near(q.x, q.y, p.x, p.y) <= K.go + 1) add(`s${q.id}`, 'at his ship')
   }
+  if (K.hauls) { out.push(...haulings(G, s, p, see).map(({ key, why }) => ({ key: `${id}:${key}`, why }))); for (const [x, y] of loads(G, s)) if (near(x, y, p.x, p.y) > K.go + 1) by(x, y, 'toward what it takes along', 99) }
   if (K.guards) for (const q of s.ships) if (q !== p && !G.shipOf(q.card).guards && q.card !== 'claw') add(`s${q.id}`, 'guards it') // she herself is the space beside her, below
   for (const { cells } of see.lines) { let best = null, far = 99; for (const [x, y] of cells) { const d = near(x, y, p.x, p.y); if (d < far && to.has(y * W + x)) { far = d; best = [x, y] } } if (best) place(...best, 'in the line') }
   for (const t of see.torps) if (K.clears) { if (near(t.x, t.y, p.x, p.y) <= K.go + 1) add(`s${t.id}`, 'takes it out') } else { const [dx, dy] = G.B.dirs[t.face]; for (const i of [1, 2]) if (place(t.x + dx * i, t.y + dy * i, 'in its way')) break }
@@ -62,3 +64,5 @@ export function sendings(G, s, p, see, T = {}) {
   if ((!K.works && !K.guards) || empty || p.hull < K.hull || K.lays) for (const o of [-3, 3]) for (const t of K.lays ? [3, -2] : [-1]) by(...G.cell(s, t, o), 'beside her', 1)
   return out
 }
+/** After Hit and Run: where each ship that has done its work could go once more, every key a list of its own like lays() of game.mjs. */
+export function seconds(G, s, T) { const l = s.ships.filter((p) => p.done && !p.sent); if (!l.length) return []; const see = look(G, s); return l.flatMap((p) => sendings(G, s, p, see, T).filter((q) => q.key).map((q) => [q.key])) }

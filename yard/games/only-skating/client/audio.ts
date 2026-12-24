@@ -6,6 +6,7 @@
 
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { bedsOf, sharedAudio, soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
+import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import type { AudioSound, GameAudio, HeardAs, ModelOf, PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
 import { AIR, GATE, airOf } from "../audio/beds.ts";
 import { MIX } from "../audio/mix.ts";
@@ -41,11 +42,11 @@ function turned(from: PageKind, to: PageKind, o: SkateObs | null): SoundAsk | re
   return from === "fight" ? null : { sound: from === "run" ? "board.push" : "page.turn" };
 }
 
-/** What lies over the page turns: a picture of the introduction or of a scene as a page of the zine; past the introduction's last she rolls into her first fight. */
+/** What lies over the page turns: a picture of the introduction or of a scene as a page of the zine; past the last of them she pushes off, and the page goes by with her. */
 function overTurned(from: string | null, to: string | null, o: SkateObs | null): SoundAsk | null {
   const offered = offeredSound(from, to, o);
   if (offered !== null || to !== null) return offered ?? { sound: "page.turn" };
-  return from?.startsWith("intro:") === true ? { sound: "board.push" } : null;
+  return from !== null && (from.startsWith("intro:") || from.startsWith(SCENE_OVER)) ? { sound: "board.push" } : null;
 }
 
 /** What changes on the page that no step tells and no hand is on: a play taken back, the map, the deck or the rules opened over the page and closed. */

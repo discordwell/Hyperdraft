@@ -4,20 +4,20 @@
 // does a second press on it. A press on another chooses that one; a press beside them, or Escape, puts it down again.
 // Regression (played by thumb at 844 by 390, 2026-12-24): one tap, meant to read it, took a card for good.
 //
-// A card can be dragged as well, as every card of a fight can: let go over the free place on her board it is taken, and
-// anywhere else it goes home (`onto`). Regression (2026-12-24): the place was drawn there, and a card dragged to it did
-// nothing at all.
+// A card can be dragged as well, as every card of a fight can: let go over any part of her board it is taken, and anywhere
+// else it goes home (`onto`). Regressions (2026-12-24): the place for it was drawn there, and a card dragged to it did
+// nothing at all; then only that place at the board's end took one, and let go over her cards it went home.
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import type { ActionKey, CardFace, Rect } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, Point, Rect } from "../../../packages/shell/src/game.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { TAP_WHOLE, TIP_ON, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { DragState, HeldSize } from "../../../packages/shell/src/ui/drag.ts";
-import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { designRect, drags, dropUnder, startDrag, targetsOnPage } from "../../../packages/shell/src/ui/drag.ts";
 import { CLOSER } from "./closer-names.ts";
 import { useEscape } from "./escape.ts";
 import { useGoneOn } from "./gone-on.ts";
@@ -62,16 +62,33 @@ export function useOfferedInAir(): { readonly uid: number; readonly over: boolea
 /** Whether it is away from where it hangs: in the air, or on its way home. */
 const useAway = (uid: number | null): boolean => useSyncExternalStore(drags.subscribe, () => uid !== null && ((offeredInAir()?.uid === uid) || (drags.getBack()?.uid === uid && drags.getBack()?.from === ZONE.reward)), () => false);
 
-/** Over the place it is this much of its size, and hangs clear over it: what the board becomes is seen under it. */
+/** Over her board a card is this much of its size: what the board becomes with it is seen beside it. */
 const OVER_BOARD = 0.42;
-const overBoard = (held: DragState): HeldSize | null => (held.over === DROP.board && held.on != null ? { w: held.w * OVER_BOARD, h: held.h * OVER_BOARD, above: Math.max(0, held.y - held.on.y) + 6 } : null);
+/** What is kept between its foot and what it hangs clear of, in design px. */
+const CLEAR = 6;
+/** Her board on the page, as a place. */
+const herBoard = () => targetsOnPage().filter((t) => t.name === DROP.board);
+/** A card with its middle there is over her board: as small as it is then, it touches it, or the pointer is on it. `reach`: half as wide as it hung. */
+const overHer = (x: number, y: number, reach: number, pointer: Point): string | null => dropUnder(herBoard(), x, y, reach * OVER_BOARD) ?? dropUnder(herBoard(), pointer.x, pointer.y, 0);
+/**
+ * Where it is drawn over her board: about its middle, brought down to a pointer that holds it by its foot, and over a
+ * finger; and as it comes to the place it goes to, over that, whose picture of it is seen.
+ */
+const sizeOver = (finger: boolean) => (held: DragState): HeldSize | null => {
+  const board = held.over === DROP.board ? herBoard()[0]?.rect : undefined;
+  if (board === undefined) return null;
+  const [w, h] = [held.w * OVER_BOARD, held.h * OVER_BOARD], place = designRect(document.querySelector("[data-next-sticker]"));
+  const by = Math.max(held.y, Math.min(held.at?.y ?? held.y, board.y)), foot = by + (finger ? -CLEAR : h / 2);
+  const beside = Math.max(0, Math.abs(held.x - place.x - place.w / 2) - (place.w + w) / 2), near = place.w === 0 ? 0 : Math.max(0, 1 - beside / w);
+  return { w, h, above: held.y - foot + near * Math.max(0, foot - place.y + CLEAR) };
+};
 /** The card of the page in the air, as large as it hung there. */
 export function OfferedInAir(props: { readonly faceOf: (uid: number) => CardFace | null; readonly own: { readonly w: number; readonly h: number }; readonly draw: (face: CardFace) => ReactNode }) {
-  const { own } = props;
+  const { own } = props, finger = useForm() === "phone", sizeAt = useMemo(() => sizeOver(finger), [finger]);
   return (
     <DragLayer
       faceOf={props.faceOf}
-      sizeAt={overBoard}
+      sizeAt={sizeAt}
       draw={(face, w, h) => (
         <div style={{ width: w, height: h, filter: "drop-shadow(0 14px 12px var(--shadow))" }}>
           <div style={{ width: own.w, height: own.h, transform: `scale(${w / own.w})`, transformOrigin: "0 0" }}>{props.draw(face)}</div>
@@ -82,7 +99,7 @@ export function OfferedInAir(props: { readonly faceOf: (uid: number) => CardFace
 }
 
 /** One of them: how it is lifted and how the others go dark is the page's rule for it (sheet.ts). `line`: what taking it does. */
-export function Raise(props: { readonly k: ActionKey | null; readonly raised: Raised; readonly name: string; readonly line: string; readonly page?: string; readonly moveOn?: string; /** Taking one takes them all: none of them goes dark. */ readonly all?: boolean; /** A card that can be dragged to the free place on her board, where the page shows her board. */ readonly onto?: Onto | null; /** Where it stands. */ readonly at?: CSSProperties; readonly style?: CSSProperties; readonly children: ReactNode }) {
+export function Raise(props: { readonly k: ActionKey | null; readonly raised: Raised; readonly name: string; readonly line: string; readonly page?: string; readonly moveOn?: string; /** Taking one takes them all: none of them goes dark. */ readonly all?: boolean; /** A card that can be dragged onto her board, where the page shows her board. */ readonly onto?: Onto | null; /** Where it stands. */ readonly at?: CSSProperties; readonly style?: CSSProperties; readonly children: ReactNode }) {
   const { k, raised } = props, phone = useForm() === "phone", press = phone ? "Tap" : "Click";
   const store = useStore(), { offered } = useSnap();
   const legal = k !== null && offered.some((l) => l.key === k), up = legal && raised.up === k;
@@ -96,7 +113,7 @@ export function Raise(props: { readonly k: ActionKey | null; readonly raised: Ra
       event: e.nativeEvent,
       card: designRect(card),
       blocked: () => !store.getSnapshot().offered.some((l) => l.key === k),
-      takes: (target) => target === DROP.board,
+      over: (x, y, _low, reach, pointer) => overHer(x, y, reach, pointer),
       onDrop: (uid, target) => {
         if (target !== DROP.board) return "none";
         raised.raise(k!, true);

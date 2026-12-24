@@ -10,7 +10,8 @@
 
 import { expect } from "vitest";
 import type { CardUid, Difficulty, ExampleSetup, GameState, Json, StopKind } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deckCards, initialRun, legalAction, legalActions, makeMap, newRun, observe, seed, standOnStop } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deckCards, encSim, initialRun, legalAction, legalActions, makeMap, movesToCome, newRun, observe, seed, standOnStop, step } from "../../../../packages/core/src/index.ts";
+import { BOTTLES } from "../../content/bottles.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { FOES, PRESS, RATTLED, STRENGTH, startOf } from "../../content/foes.ts";
@@ -20,6 +21,7 @@ import { BERTH, CINDER, FIGHTS, FIGHT_KEYS, foe } from "../../content/keys.ts";
 import { foeOrder } from "../../../../packages/wiki/src/behaviour.ts";
 import { ashTuning } from "../../mechanics/ash/tuning.ts";
 import { KINDS } from "../../mechanics/train/cards.ts";
+import { changesAt } from "../../mechanics/train/foe-words/bets.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
 import { terms } from "../../wiki/terms.ts";
 import type { AshState, TrainRun } from "../../mechanics/types.ts";
@@ -31,9 +33,9 @@ import type { Play, Proofs } from "../helpers/proof.ts";
 import { DROVE, ONE, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, forecast, healthOf, heat, layNow, many, now, play, seen, townAfter } from "../helpers/proof.ts";
 import type { Sign } from "../helpers/signs.ts";
 import { closedAndOpened, signsOf } from "../helpers/signs.ts";
-import { edit } from "../helpers/train-fixture.ts";
+import { edit, trainIn } from "../helpers/train-fixture.ts";
 import {
-  BLAST, HP, KILLER, STRIKE, after, aim, ashEvents, blast, block, blow, boarded, bolted, canPlay, cinders, cindersAre, climbs, deadOn, ended, enemyBlock, energy, fling, foeHp, foesAre, hand, hp, inDeck, kill, loose, pile,
+  BLAST, HP, KILLER, STRIKE, after, aim, ashEvents, blast, block, blow, boarded, bolted, canPlay, cinders, cindersAre, climbs, deadOn, ended, enemyBlock, energy, flagged, fling, foeHp, foesAre, hand, hp, inDeck, kill, loose, pile,
   panIs, sits, spare, strength, strikes, turn,
 } from "./moves.ts";
 
@@ -105,7 +107,7 @@ const berthOn = (uid: number, order?: readonly string[]): Partial<ExampleSetup> 
 
 /** The Drovers' intent, hidden in the smoke. */
 const hidden = { check: "intent", actor: "Drovers", is: "none" } as const;
-/** A foe's first `turns` moves as the line on it gives them (`foeOrder`): "It opens with A. After that its moves go in order: B, then C, then round again.", and where one of two starts further on, a sentence more. */
+/** A foe's first `turns` moves as its page gives them (`foeOrder`): "It opens with A. After that its moves go in order: B, then C, then round again.", and where one of two starts further on, a sentence more. */
 function orderOf(line: string, turns: number): string[] {
   const names = (x: string | undefined): string[] => (x === undefined ? [] : x.split(", then "));
   const opener = names(/^It opens with (.+?)\. After that /.exec(line)?.[1]);
@@ -113,12 +115,20 @@ function orderOf(line: string, turns: number): string[] {
   return Array.from({ length: turns }, (_, i) => opener[i] ?? round[(i - opener.length) % round.length]!);
 }
 
-/** Seven turns of a fight: every foe's moves come in the order its hover's line gives (behaviour.ts `foeOrder`), one of two starting where it starts (content/foes.ts `startOf`). */
+/** Seven turns of a fight: every foe's moves come in the order its page gives (behaviour.ts `foeOrder`), one of two starting where it starts (content/foes.ts `startOf`), and in the order a pointer on it shows as the fight starts (core's `movesToCome`). */
 function keepsItsOrder(room: FightKey): void {
   const kinds = ROOMS[room];
   let s = buildExampleState(game, fightOf(room, Object.fromEntries(kinds.map((k, i) => [`${k}${i}`, i + 1])), spare(15)));
   s = { ...s, run: { ...s.run, hp: 999, maxHp: 999 } };
   const seen = kinds.map((): string[] => []);
+  // One that makes two moves a turn (`twice`) has the first of them on show as the turn starts.
+  const movesOf = (k: (typeof kinds)[number]): number => (FOES[k].data.twice === true ? 2 : 1);
+  const es = encSim({ game, state: s, log: createLog(false) });
+  const coming = movesToCome(es, (uid) => ({ skip: movesOf(kinds[es.enc.enemies.findIndex((e) => e.uid === uid)]!) - 1 }));
+  const shown = kinds.map((k, i): readonly string[] => {
+    const { once, round } = coming.get(es.enc.enemies[i]!.uid)!;
+    return [...once, ...Array.from({ length: 14 }, () => round).flat()].map((m) => m.name).filter((_, n) => n % movesOf(k) === 0).slice(0, 6);
+  });
   for (let turn = 0; turn < 7; turn++) {
     const { screen } = observe(game, s);
     if (screen.view !== "encounter") throw new Error(`${room} ended on turn ${turn}`);
@@ -127,10 +137,10 @@ function keepsItsOrder(room: FightKey): void {
   }
   kinds.forEach((k, i) => {
     const from = startOf(k, kinds.slice(0, i).filter((x) => x === k).length);
-    // One that makes two moves a turn (`twice`) has the first of them on show as the turn starts.
-    const moves = FOES[k].data.twice === true ? 2 : 1;
+    const moves = movesOf(k);
     const order = orderOf(foeOrder(game, game.content.enemies[foe(k)]!), 7 * moves + from).slice(from);
     expect(order.filter((_, n) => n % moves === 0), `${room}: ${k}`).toEqual(seen[i]);
+    expect(shown[i], `${room}: ${k}, pointed at`).toEqual(seen[i]!.slice(1));
   });
 }
 
@@ -155,12 +165,30 @@ const hers = (s: GameState) => {
 };
 /** Her fight with this much health taken off her, as damage does, in each turn that ends. */
 const river = (...dealt: readonly number[]): GameState => dealt.reduce((s, n) => take(edit(s, (es) => void (es.enc.enemies[0]!.hp -= n), game), "endTurn:").state, buildExampleState(game, fightOf("a1_queen", QUEEN, spare(30))));
+/** Doctor Sulfur's fight on its `turn`th turn, nothing drunk before; the bottles in her hand; the first so many of them drunk; and the Strength he has. */
+const showAt = (turn: number): GameState => Array.from({ length: turn - 1 }).reduce<GameState>((s) => { const next = take({ ...s, run: { ...s.run, hp: 999, maxHp: 999 } }, "endTurn:").state; return { ...next, run: { ...next.run, hp: HP } }; }, buildExampleState(game, fightOf("a1_show", { Doctor: 1 }, spare(30))));
+const handOf = (s: GameState): readonly CardUid[] => (s.screen.screen === "encounter" ? s.screen.enc.piles.hand.map((h) => h.uid) : []);
+const bottlesIn = (s: GameState): readonly CardUid[] => handOf(s).filter((uid) => String(s.run.deck[uid]?.card) in BOTTLES);
+const drinks = (s: GameState, n: number): GameState => bottlesIn(s).slice(0, n).reduce((x, uid) => take(x, `play:${uid}`).state, s);
+const energyOf = (s: GameState): number => (s.screen.screen === "encounter" ? s.screen.enc.player.energy : 0);
+const strengthOf = (s: GameState): number => (s.screen.screen === "encounter" ? (s.screen.enc.enemies[0]!.statuses.grit ?? 0) : 0);
 const LUMPS = FOES.bessemer.cycle[0]!.does.flatMap((d) => ("train" in d && d.train === "ash" ? [d.n ?? 0] : []))[0]!;
 const WORKS = { Works: 1 };
 /** What the Copy Works hits for as it casts, and what its copies' own hit begins at. */
 const [CASTS, COPIES] = [blow("copy_works", 1), FOES.copy_works.cycle[1]!.does.flatMap((d) => ("train" in d ? [d.n ?? 0] : []))[0]!];
 /** Slag Shot as a carriage: the damage it deals each time it activates. */
 const SLAG = actOf("slag_shot", "coupled", "hit").n;
+const TABLE = { Devil: 1 };
+/** What the Devil's dinner hits for each place beside him, and the places there are as the fight starts. */
+const [DINNER, PLACES] = [FOES.devil_table.cycle[0]!.does.flatMap((d) => ("train" in d ? [d.n ?? 0] : []))[0]!, FOES.devil_table.data.beside!.n];
+/** Headbutt as a carriage: the damage it deals each time it activates. */
+const BUTTS = actOf("headbutt", "coupled", "hit").n;
+const NIGHT = { Devil: 1 };
+/** The Devil's fight in the moon, with those cards in the first hand and Braces after them, and health enough to be hit for turns. */
+const underMoon = (...hand: Parameters<typeof fightOf>[2]): ExampleSetup => fightOf("a3_devil_moon", NIGHT, [...hand, ...spare(30 - hand.length)], { hp: 900 });
+const MOONS = healthOf("devil_moon");
+/** What his first bite is with no card kept, and what each one adds. */
+const [BITE, KEPT] = [blow("devil_moon", 1), FOES.devil_moon.data.moon!.kept];
 const INSPECTOR = { Inspector: 1 };
 const BULL = { Bull: 1 };
 const GANG = { Gang: 1 };
@@ -451,10 +479,28 @@ export const PROOFS: Proofs = {
       { setup: fightOf("a1_rustlers", RUSTLERS, [...cinders(1), ...spare(9)], bolted("ash_pan")), script: [end("{Ash1}@1"), now(sits(1, "boarder"), seen("heat", PAN))] },
     ],
   },
+  "dead-work": {
+    says: "yes",
+    shows: "Headbutt, two Cinders and Dead Ringers: each Cinder hits as the Headbutt does. With a Cinder at the front, that one does nothing.",
+    plays: [
+      {
+        setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), c("Ring", "dead_ringers"), ...cinders(1), ...spare(2), ...cinders(1, 2), ...spare(9, 3)], bolted("old_flatcar")),
+        script: [end("{Head}@1,{Ash1}@2,{Ring}@4"), end("{Ash2}@3"), now(seen("flatcars.1.chip", `Does what carriage 1 does: Deal ${BUTT} damage.`), seen("flatcars.2.chip", `Does what carriage 1 does: Deal ${BUTT} damage.`))],
+      },
+      {
+        setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), c("Ring", "dead_ringers"), ...cinders(1), ...spare(12)]),
+        script: [end("{Ash1}@1,{Head}@2,{Ring}@3"), end(), now(events(...fires("Head", 2, [], BUTT), ...fires("Ring", 3), "run:2"))],
+      },
+    ],
+  },
   "dead-shift": {
     says: "no",
-    shows: "Double Shift coupled right behind a Headbutt activates it again; with a Cinder between them it activates nothing. Played, it activates a Headbutt at the back, and nothing with a Cinder at the back.",
+    shows: "Double Shift coupled right behind a Headbutt activates it again; with a Cinder between them it activates nothing. Played, it activates a Headbutt at the back, and nothing with a Cinder at the back, but the Cinder with Dead Ringers coupled.",
     plays: [
+      {
+        setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...cinders(1), c("Ring", "dead_ringers"), ...spare(2), c("Shift", "double_shift"), ...spare(4, 3)]),
+        script: [end("{Head}@2,{Ash1}@3,{Ring}@1"), play("Shift"), now(events(...fires("Ash1", 3, [], BUTT)))],
+      },
       {
         setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...cinders(1), c("Shift", "double_shift"), ...spare(7)]),
         script: [
@@ -490,15 +536,18 @@ export const PROOFS: Proofs = {
   },
   "turn-left": {
     says: "fact",
-    shows: `With a Headbutt coupled the Drovers' second number is ${BUTT} below their health, which is what they have after the next pass. With ${BUTT} health left they are under the skull, and the pass wins the fight.`,
+    shows: `With a Headbutt coupled the Drovers' second number is ${BUTT} below their health, which is what they have after the next pass. With ${BUTT} health left they are under the skull with their move as it stands, and it lands before the pass wins the fight. With the Headbutt only just laid the train fells them as the turn ends: the same skull, their whole move struck out, and nothing lands.`,
     run: async () => {
+      const standing = (s: GameState, hp: number): GameState => {
+        if (s.screen.screen !== "encounter") throw new Error("the Headbutt won the fight");
+        const { enc } = s.screen;
+        return { ...s, screen: { ...s.screen, enc: { ...enc, enemies: enc.enemies.map((e) => ({ ...e, hp })) } } };
+      };
       const fought = (hp: number): GameState => {
         const s = buildExampleState(game, fightOf("a3_drovers", DROVE, [c("Head", "headbutt"), ...spare(9)]));
         if (s.screen.screen !== "encounter") throw new Error("the Drovers' fight has no fight");
         const { state: laid } = take(s, `endTurn:${s.screen.enc.piles.hand[0]!.uid}@1,${s.screen.enc.piles.hand[1]!.uid}@2`);
-        if (laid.screen.screen !== "encounter") throw new Error("the Headbutt won the fight");
-        const { enc } = laid.screen;
-        return { ...laid, screen: { ...laid.screen, enc: { ...enc, enemies: enc.enemies.map((e) => ({ ...e, hp })) } } };
+        return standing(laid, hp);
       };
       const ended = (s: GameState): GameState => take(s, "endTurn:").state;
       const well = fought(50);
@@ -506,8 +555,21 @@ export const PROOFS: Proofs = {
       const next = ended(well);
       expect(next.screen.screen === "encounter" && next.screen.enc.enemies[0]!.hp).toBe(50 - BUTT);
       const low = fought(BUTT);
-      expect((await signsOf(low)).left(1)).toEqual({ n: 0, skull: true });
-      expect(ended(low).screen.screen).not.toBe("encounter");
+      const under = await signsOf(low);
+      expect(under.left(1)).toEqual({ n: 0, skull: true });
+      expect(under.next(1).filter((x) => x.struck)).toEqual([]);
+      const won = ended(low);
+      expect([won.screen.screen === "encounter", won.run.hp < low.run.hp]).toEqual([false, true]);
+      // Laid and not coupled yet, it hits as the turn ends, before they act.
+      const dealt = standing(buildExampleState(game, fightOf("a3_drovers", DROVE, [c("Head", "headbutt"), ...spare(9)])), BUTT);
+      const laid = step(game, dealt, { t: "mech", id: TRAIN, payload: "lay:1@1" });
+      if (!laid.ok) throw new Error(laid.rejected.reason);
+      const first = laid.state, gone = await signsOf(first);
+      expect(gone.left(1)).toEqual({ n: 0, skull: true });
+      expect(gone.next(1).length).toBeGreaterThan(0);
+      expect(gone.next(1).filter((x) => !x.struck)).toEqual([]);
+      const freed = ended(first);
+      expect([freed.screen.screen === "encounter", freed.run.hp < first.run.hp]).toEqual([false, false]);
     },
   },
   "turn-last-foe": {
@@ -840,6 +902,40 @@ export const PROOFS: Proofs = {
       },
     ],
   },
+  "holy-twice": {
+    says: "yes",
+    shows: "With a Return Ticket on the train, Holy Cow is back in the hand the turn after it is played. Played on turn 2, the model's club deals nothing. Played again on turn 3 it lands, and with a second Holy Cow played there instead it doesn't.",
+    plays: [true, false].map((again): Play => ({
+      setup: fightOf("a2_model", ONE, [c("Ticket", "return_ticket"), ...spare(4), c("Holy1", "holy_cow"), ...spare(4, 5), c("Holy2", "holy_cow"), ...spare(6, 9)]),
+      script: [
+        end("{Ticket}@1"),
+        now(hp(HP - CLUB[0])),
+        play("Holy1"),
+        end(),
+        now(hp(HP - CLUB[0]), canPlay("Holy1", true), canPlay("Holy2", true)),
+        play(again ? "Holy1" : "Holy2"),
+        end(),
+        now(hp(HP - CLUB[0] - (again ? blow("model_one", 3) : 0))),
+      ],
+    })),
+  },
+  "swing-twice": {
+    says: "no",
+    shows: "With Swing Coupling a Brace is coupled on a loaded carriage. No other card can be coupled there that turn, but one can on the loaded carriage behind it. The next turn one can there too.",
+    plays: [
+      {
+        setup: fightOf("a2_model", ONE, [...spare(4), c("Shovel", "coal_shovel"), ...spare(10, 5)], bolted("swing_coupling")),
+        script: [
+          end("{Spare1}@1,{Spare2}@2"),
+          now(canLayNow("Spare5", 1, true), canLayNow("Spare5", 2, true)),
+          layNow("Spare5", 1),
+          now(canLayNow("Spare6", 1, false), can("{Spare6}@1", false), canLayNow("Spare6", 2, true)),
+          end(),
+          now(canLayNow("Spare10", 1, true)),
+        ],
+      },
+    ],
+  },
   // ---- foes ----------------------------------------------------------------------------------------------------------------
   "intent-decoy": {
     says: "yes",
@@ -893,7 +989,7 @@ export const PROOFS: Proofs = {
   },
   "intent-order": {
     says: "fact",
-    shows: "Every fight of the first two acts for seven turns: each foe's moves come in the order the line of its hover and its page gives.",
+    shows: "Every fight of the first two acts for seven turns: each foe's moves come in the order its page gives, and in the order a pointer on it shows as the fight starts.",
     run: () => FIGHT_KEYS.filter((k) => FIGHTS[k].act < 3).forEach(keepsItsOrder),
   },
   "intent-arrow": {
@@ -1244,23 +1340,33 @@ export const PROOFS: Proofs = {
       expect([hers(short).hp, short.run.hp]).toEqual([healthOf("riverboat_queen") - BET + 1, HP - BET]);
     },
   },
-  "queen-half": {
+  "queen-block": {
     says: "fact",
-    shows: "A Headbutt that takes her to half with her bet not met calls it off, and she bets on Block, a step above her first bet. As much Block as that when the turn ends costs her as much health and no hit lands. With 1 Block she hits for the bet less that 1.",
+    shows: "A Headbutt that takes her to two thirds with her bet not met calls it off, and she bets on Block, a step above her first bet. As much Block as that when the turn ends costs her as much health and no hit lands. With 1 Block she hits for the bet less that 1. Where a Highball takes her there, she does neither, whatever the Block, and the same bet is there the turn after.",
     run: () => {
-      const half = Math.floor(healthOf("riverboat_queen") / 2);
+      const there = changesAt(healthOf("riverboat_queen"));
       const start = edit(buildExampleState(game, fightOf("a1_queen", QUEEN, [...many("Head", "headbutt", 5), ...spare(25)])), (es, t) => {
         const her = es.enc.enemies[0]!;
-        her.hp = half + HEADBUTT;
+        her.hp = there + HEADBUTT;
         t.fight.notes[`betMark:${her.uid}`] = her.hp;
       }, game);
       const played = take(start, `play:${Object.values(start.run.deck)[0]!.uid}:e1`).state;
       const second = BET + QUEENS_STEP;
-      expect([hers(start), hers(played)]).toEqual([{ hp: half + HEADBUTT, on: "damage", bet: BET, count: 0 }, { hp: half, on: "block", bet: second, count: 0 }]);
+      expect([hers(start), hers(played)]).toEqual([{ hp: there + HEADBUTT, on: "damage", bet: BET, count: 0 }, { hp: there, on: "block", bet: second, count: 0 }]);
       const after = (block: number) => take(edit(played, (es) => void (es.enc.player.block = block), game), "endTurn:").state;
       const [met, less] = [after(second), after(1)];
-      expect([hers(met), met.run.hp]).toMatchObject([{ hp: half - second, on: "block", bet: 2 * second }, HP]);
-      expect([hers(less), less.run.hp]).toMatchObject([{ hp: half, on: "block", bet: second + QUEENS_STEP }, HP - (second - 1)]);
+      expect([hers(met), met.run.hp]).toMatchObject([{ hp: there - second, on: "block", bet: 2 * second }, HP]);
+      expect([hers(less), less.run.hp]).toMatchObject([{ hp: there, on: "block", bet: second + QUEENS_STEP }, HP - (second - 1)]);
+      // A Headbutt coupled and the Highball after it take her there, and it activates once more as the next turn starts.
+      const near = (block: number) => edit(start, (es, t) => {
+        const her = es.enc.enemies[0]!;
+        her.hp = t.fight.notes[`betMark:${her.uid}`] = there + 1;
+        es.enc.player.block = block;
+      }, game);
+      for (const block of [0, second]) {
+        const pulled = take(near(block), `endTurn:${Object.values(start.run.deck)[0]!.uid}@1:hb`).state;
+        expect([hers(pulled), pulled.run.hp]).toMatchObject([{ hp: there + 1 - 3 * BUTT, on: "block", bet: second }, HP]);
+      }
     },
   },
   "queen-next": {
@@ -1296,6 +1402,56 @@ export const PROOFS: Proofs = {
       const [a] = Object.values(start.run.deck).map((x) => x.uid);
       const s = take(take(start, `play:${a}`).state, "endTurn:").state;
       expect([s.run.hp, hers(s).bet]).toEqual([HP - (BET - BRACE), BET + QUEENS_STEP]);
+    },
+  },
+  "show-bottle": {
+    says: "fact",
+    shows: "One bottle on turn 1, two on turns 2 and 3, three from turn 4. Horsepower gives its energy and Eye-Opener draws its cards. One drunk on turn 1, his one hit lands twice.",
+    run: () => {
+      let s = showAt(1);
+      const given = Array.from({ length: 6 }, () => {
+        const n = bottlesIn(s).length;
+        s = take({ ...s, run: { ...s.run, hp: 999, maxHp: 999 } }, "endTurn:").state;
+        return n;
+      });
+      expect(given).toEqual([1, 2, 2, 3, 3, 3]);
+      const start = showAt(1), one = drinks(start, 1), two = showAt(2);
+      expect(handOf(one)).toHaveLength(handOf(start).length - 1 + BOTTLES.eye_opener.played[0][0].n);
+      expect(energyOf(drinks(two, 1)) - energyOf(two)).toBe(BOTTLES.horsepower.played[0][0].n);
+      expect([start, one].map((x) => HP - take(x, "endTurn:").state.run.hp)).toEqual([blow("medicine_show", 1), 2 * blow("medicine_show", 1)]);
+    },
+  },
+  "show-left": {
+    says: "fact",
+    shows: "One left on turn 1 gives him 1 Strength, which he still has on turn 4, and each one left after it 1 more. The bottle is in no pile.",
+    run: () => {
+      const start = showAt(1), [mine] = bottlesIn(start);
+      const after = take(start, "endTurn:").state;
+      if (after.screen.screen !== "encounter") throw new Error("the fight is over");
+      const { piles } = after.screen.enc;
+      expect([strengthOf(start), strengthOf(after), strengthOf(showAt(4))]).toEqual([0, 1, 5]);
+      expect([...piles.hand.map((h) => h.uid), ...piles.discard, ...piles.unseen].includes(mine!)).toBe(false);
+    },
+  },
+  "show-which": {
+    says: "fact",
+    shows: "On turn 1 a bottle costs one more hit. On turn 2 it costs three more, each with the Strength of the one left on turn 1. On turn 3 it costs no health, and he has twice the Block.",
+    run: () => {
+      const costs = (t: number): number => take(showAt(t), "endTurn:").state.run.hp - take(drinks(showAt(t), 1), "endTurn:").state.run.hp;
+      const act = FOES.medicine_show.cycle[1]!.does.find((d) => "hit" in d) as { readonly times: number };
+      expect([costs(1), costs(2) % act.times, costs(2) / act.times, costs(3)]).toEqual([blow("medicine_show", 1), 0, blow("medicine_show", 2) + 1, 0]);
+      const blockOf = (s: GameState): number => (s.screen.screen === "encounter" ? s.screen.enc.enemies[0]!.block : 0);
+      const [plain, twice] = [showAt(3), drinks(showAt(3), 1)].map((s) => blockOf(take(s, "endTurn:").state));
+      expect([plain! > 0, twice]).toEqual([true, 2 * plain!]);
+    },
+  },
+  "show-keep": {
+    says: "no",
+    shows: "No place on the train takes one, and one left in the hand is not there on the next turn.",
+    run: () => {
+      const start = showAt(1), [mine] = bottlesIn(start);
+      expect(legalActions(game, start).map((l) => l.key).filter((k) => k.includes(`${mine}@`))).toEqual([]);
+      expect(handOf(take(start, "endTurn:").state)).not.toContain(mine);
     },
   },
   "furnace-pan": {
@@ -1360,6 +1516,55 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "A Headbutt coupled on turn 2 has no copy as turn 3 starts, and has one as turn 4 does.",
     plays: [{ setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(4), c("Head", "headbutt"), ...spare(24, 5)]), script: [end("{Slag}@1"), end("{Head}@2"), now(seen("flatcars.0.copied", SLAG), seen("flatcars.1.copied", null)), end(), now(seen("flatcars.1.copied", BUTT))] }],
+  },
+  "table-reach": {
+    says: "fact",
+    shows: "A Headbutt on carriage 1 hits him and one on carriage 3 does not. A Steam Hammer on carriage 3 keeps the Heat a Coal Shovel made. A Headbutt played reaches him, and so does a carriage 3 that burns up.",
+    plays: [
+      { setup: fightOf("a3_devil_table", TABLE, [c("Head", "headbutt"), ...spare(29)]), script: [end("{Head}@1"), now(seen("beside", PLACES - 1), foeHp("Devil", healthOf("devil_table") - 2 * BUTTS))] },
+      { setup: fightOf("a3_devil_table", TABLE, [c("Head", "headbutt"), ...spare(29)]), script: [end("{Head}@3"), now(foeHp("Devil", healthOf("devil_table")))] },
+      { setup: fightOf("a3_devil_table", TABLE, [c("Shovel", "coal_shovel"), c("Hammer", "steam_hammer"), ...spare(28)]), script: [end("{Shovel}@1,{Hammer}@3"), now(seen("heat", 2 * actOf("coal_shovel", "coupled", "heat").n), foeHp("Devil", healthOf("devil_table")))] },
+      { setup: fightOf("a3_devil_table", TABLE, [c("Head", "headbutt"), ...spare(29)]), script: [play("Head", "Devil"), now(foeHp("Devil", healthOf("devil_table") - actOf("headbutt", "played", "hit").n))] },
+    ],
+  },
+  "table-more": {
+    says: "fact",
+    shows: "A Highball on turn 1 brings up a third place, and the Headbutt on it hits in that pass. Open Her Up does the same at once. Turns only ended leave one place.",
+    plays: [
+      { setup: fightOf("a3_devil_table", TABLE, [c("Head", "headbutt"), ...spare(29)]), script: [end("{Head}@3:hb"), now(seen("beside", PLACES + 1), foeHp("Devil", healthOf("devil_table") - 3 * BUTTS))] },
+      { setup: fightOf("a3_devil_table", TABLE, [c("Open", "open_her_up"), ...spare(29)]), script: [play("Open"), now(seen("beside", PLACES + 1))] },
+      { setup: fightOf("a3_devil_table", TABLE, spare(30)), script: [end(), end(), now(seen("beside", 1))] },
+    ],
+  },
+  "table-dinner": {
+    says: "fact",
+    shows: "His dinner on an empty train costs his number once for each place: 1 where turn 1 is only ended, 3 where it Highballs.",
+    plays: [
+      { setup: fightOf("a3_devil_table", TABLE, spare(30)), script: [end(), now(hp(HP - DINNER * (PLACES - 1)))] },
+      { setup: fightOf("a3_devil_table", TABLE, spare(30)), script: [end(":hb"), now(hp(HP - DINNER * (PLACES + 1)))] },
+    ],
+  },
+  "table-fork": {
+    says: "fact",
+    shows: "With 3 places beside him as turn 2 starts, ending it loses her the Headbutt on carriage 2, and a Highball the one on carriage 3.",
+    plays: [
+      { setup: fightOf("a3_devil_table", TABLE, [c("Two", "headbutt"), c("Three", "headbutt"), ...spare(28)]), script: [end("{Two}@2,{Three}@3:hb"), end(), now(car(2, null), car(3, "headbutt"))] },
+      { setup: fightOf("a3_devil_table", TABLE, [c("Two", "headbutt"), c("Three", "headbutt"), ...spare(28)]), script: [end("{Two}@2,{Three}@3:hb"), end(":hb"), now(car(2, "headbutt"), car(3, null))] },
+    ],
+  },
+  "table-half": {
+    says: "fact",
+    shows: "A Headbutt that takes him to half on turn 1, when his dinner is served, costs him the dinner: ending the turn takes no health off her, and all her places are beside him. The fork, the gravy and then the dinner come on the next three turns, and he drops back no second time.",
+    run: () => {
+      const half = Math.floor(healthOf("devil_table") / 2);
+      const start = edit(buildExampleState(game, fightOf("a3_devil_table", TABLE, [...many("Head", "headbutt", 5), ...spare(25)], { hp: 900 })), (es) => void (es.enc.enemies[0]!.hp = half + HEADBUTT), game);
+      const played = take(start, `play:${Object.values(start.run.deck)[0]!.uid}:e1`).state;
+      const ends = [0, 0, 0, 0].reduce<GameState[]>((xs) => [...xs, take(xs.at(-1)!, "endTurn:").state], [played]);
+      const all = trainIn(start, game).flatcars;
+      expect(ends.map((s) => trainIn(s, game).fight.notes["beside"] ?? PLACES)).toEqual([PLACES, ...[0, 1, 2, 3].map((n) => Math.max(1, all - n))]);
+      const costs = ends.slice(1).map((s, i) => ends[i]!.run.hp - s.run.hp);
+      expect([costs[0], costs[3]! > DINNER * Math.max(1, all - 3)]).toEqual([0, true]);
+    },
   },
   "vulture-bag": {
     says: "fact",
@@ -1680,9 +1885,67 @@ export const PROOFS: Proofs = {
         }
     },
   },
+  "moon-dark": {
+    says: "fact",
+    shows: "A Headbutt played on turn 1 deals him nothing, on turn 2 its number, on turn 3 twice that, and on turn 4 nothing again.",
+    plays: [
+      {
+        setup: underMoon(c("HeadA", "headbutt"), c("HeadB", "headbutt"), c("HeadC", "headbutt"), c("HeadD", "headbutt")),
+        script: [
+          play("HeadA", "Devil"), now(foeHp("Devil", MOONS)), end(),
+          play("HeadB", "Devil"), now(foeHp("Devil", MOONS - HEADBUTT)), end(),
+          play("HeadC", "Devil"), now(foeHp("Devil", MOONS - 3 * HEADBUTT)), end(),
+          play("HeadD", "Devil"), now(foeHp("Devil", MOONS - 3 * HEADBUTT)),
+        ],
+      },
+    ],
+  },
+  "moon-save": {
+    says: "fact",
+    shows: "Turns only ended leave her the energy of each and every card of the hand, and once that is ten no other comes.",
+    plays: [{ setup: underMoon(c("Head", "headbutt")), script: [now(hand("Head", "Spare1", "Spare2", "Spare3", "Spare4")), end(), now(energy(6), hand("Head", "Spare1", "Spare2", "Spare3", "Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Spare9")), end(), now(energy(9), hand("Head", "Spare1", "Spare2", "Spare3", "Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Spare9"))] }],
+  },
+  "moon-cards": {
+    says: "fact",
+    shows: "With no carriage to take his bite, it costs her as much more as the five cards she keeps come to, and one less with one played. The energy she keeps adds nothing.",
+    plays: [
+      { setup: underMoon(c("Head", "headbutt")), script: [end(), now(energy(6), hp(900 - BITE - 5 * KEPT))] },
+      { setup: underMoon(c("Head", "headbutt")), script: [play("Head", "Devil"), end(), now(energy(5), hp(900 - BITE - 4 * KEPT))] },
+    ],
+  },
+  "moon-when": {
+    says: "fact",
+    shows: "A Headbutt coupled at half moon with a Highball hits twice for its number, and as the next turn opens under the full moon once for double. Coupled with a Highball in the dark it does nothing in that pass.",
+    plays: [
+      { setup: underMoon(c("Head", "headbutt")), script: [end(), end("{Head}@1:hb"), now(foeHp("Devil", MOONS - (2 + 2) * BUTT))] },
+      { setup: underMoon(c("Head", "headbutt")), script: [end("{Head}@1,{Spare1}@2:hb"), now(foeHp("Devil", MOONS - BUTT))] },
+    ],
+  },
+  "moon-out": {
+    says: "fact",
+    shows: "Under the full moon a Headbutt takes him to half and no further, and the one after it takes nothing. His hit that turn is the full moon's. The next turn a Headbutt deals nothing, the one after its number, and the third twice that.",
+    run: () => {
+      const half = Math.floor(MOONS / 2);
+      const dark = buildExampleState(game, underMoon(...many("Head", "headbutt", 5)));
+      const full = edit(take(take(dark, "endTurn:").state, "endTurn:").state, (es) => void (es.enc.enemies[0]!.hp = half + HEADBUTT), game);
+      const him = (s: GameState): number => (s.screen.screen === "encounter" ? s.screen.enc.enemies[0]!.hp : 0);
+      /** One Headbutt after another on him, as many as are said: what each takes. */
+      const butts = (from: GameState, n: number): { readonly state: GameState; readonly takes: readonly number[] } =>
+        Object.values(from.run.deck).slice(0, 5).filter((x) => from.screen.screen === "encounter" && from.screen.enc.piles.hand.some((h) => h.uid === x.uid)).slice(0, n).reduce<{ state: GameState; takes: readonly number[] }>((a, x) => { const next = take(a.state, `play:${x.uid}:e1`).state; return { state: next, takes: [...a.takes, him(a.state) - him(next)] }; }, { state: from, takes: [] });
+      const out = butts(full, 2);
+      const turns = [1, 2, 3].reduce<GameState[]>((xs) => [...xs, take(butts(xs.at(-1)!, xs.length === 1 ? 0 : 1).state, "endTurn:").state], [out.state]);
+      expect([out.takes, turns.slice(1).flatMap((s) => butts(s, 1).takes)]).toEqual([[HEADBUTT, 0], [0, HEADBUTT, 2 * HEADBUTT]]);
+      expect(out.state.run.hp - turns[1]!.run.hp).toBeGreaterThan(blow("devil_moon", 3));
+    },
+  },
+  "moon-marks": {
+    says: "yes",
+    shows: "Semaphore flags him in the dark, and he keeps it.",
+    plays: [{ setup: underMoon(c("Flag", "semaphore")), script: [play("Flag", "Devil"), now(flagged("Devil", actOf("semaphore", "played", "flag").n), foeHp("Devil", MOONS))] }],
+  },
   "boss-last": {
     says: "fact",
-    shows: "The last boss's moves come for seven turns in the order the line of its hover gives.",
+    shows: "The last boss's moves come for seven turns in the order its page gives, and a pointer on him shows.",
     run: () => FIGHT_KEYS.filter((k) => FIGHTS[k].act === 3 && FIGHTS[k].tier === "boss").forEach(keepsItsOrder),
   },
   "fight-win": {

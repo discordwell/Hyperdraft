@@ -26,13 +26,13 @@ import { HAND_MOVES, isSeen, shiftTo } from "./way.ts";
 /** What the page lends the hand. */
 export type HandWorld = {
   /** Of `HandMoves` at the player's speed; null while nothing moves. */
-  readonly moves: () => Omit<HandMoves, "plays" | "waits" | "undone"> | null;
+  readonly moves: () => Omit<HandMoves, "plays" | "waits" | "strikes" | "undone"> | null;
   /** The card in the air or under the pointer, which is seen there and not in its place. */
   readonly away: (uid: string) => boolean;
 };
 
 /** The hand's moves of a game (`GameClient.handMoves`) at the player's settings; null for none. */
-export function movesOf(own: false | Partial<HandMoves> | undefined, settings: Pick<Settings, "motion" | "speed">): Omit<HandMoves, "plays" | "waits" | "undone"> | null {
+export function movesOf(own: false | Partial<HandMoves> | undefined, settings: Pick<Settings, "motion" | "speed">): Omit<HandMoves, "plays" | "waits" | "strikes" | "undone"> | null {
   const k = speedFactor[settings.speed];
   if (own === false || k === 0 || levelOf(settings.motion) === "off") return null;
   const m = { ...HAND_MOVES, ...own };

@@ -926,18 +926,18 @@ describe("Coffee on the Picket Line", () => {
   const quiet = (x: GameState): GameState => end(noir, edit(x, (y) => { enc(y).player.block = 99; }));
 
   it("puts a cup a turn in your hand, which stays there till it is drunk or handed on", () => {
-    expect([held(s, "cup_of_coffee"), byEndTurn(s)]).toEqual([1, "5 cups in the pot"]);
+    expect([held(s, "cup_of_coffee"), byEndTurn(s)]).toEqual([1, "5 cups of coffee"]);
     const t = play(noir, s, uidOf(s, "cup_of_coffee"));
-    expect(byEndTurn(t)).toBe("4 cups in the pot");
+    expect(byEndTurn(t)).toBe("4 cups of coffee");
     const u = quiet(t);
     expect(held(u, "cup_of_coffee")).toBe(1);
-    expect([held(quiet(u), "cup_of_coffee"), byEndTurn(quiet(u))]).toEqual([1, "4 cups in the pot"]);
-    expect(byEndTurn(pitch(u, "cup_of_coffee"))).toMatch(/^[23] cups in the pot/);
+    expect([held(quiet(u), "cup_of_coffee"), byEndTurn(quiet(u))]).toEqual([1, "4 cups of coffee"]);
+    expect(byEndTurn(pitch(u, "cup_of_coffee"))).toMatch(/^[23] cups of coffee/);
   });
 
   it("loses a cup for a turn that hurts you, and none for one you blocked", () => {
-    expect(byEndTurn(end(noir, s))).toBe("4 cups in the pot, 1 spilled");
-    expect(byEndTurn(quiet(s))).toBe("5 cups in the pot");
+    expect(byEndTurn(end(noir, s))).toBe("4 cups of coffee, 1 spilled");
+    expect(byEndTurn(quiet(s))).toBe("5 cups of coffee");
   });
 });
 

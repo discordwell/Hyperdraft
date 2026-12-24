@@ -97,7 +97,7 @@ export const WORDS_PANELS: Readonly<Record<string, WordsPanel>> = {
   "close/study": {
     act: 1,
     cast: [AUGIE_HAND, face("bridget", "the young maid in the white cap and navy dress, small at the back"), place("ashworth_study", "a rich man's study")],
-    scene: `Scene: a rich man's study at night in 1931, seen close over the desk. In front, a letter on heavy cream notepaper lies open on the green leather desk top, and ${BLANK("its writing area")}, room for five short lines; beside it a man's big taped hand lies open, palm up, holding a small brass cufflink made like a little oil lamp; the letter and the cufflink are the focal point. Far behind, a young maid in a white cap and navy dress holds a panelled door ajar at the left. A brass desk lamp at the upper left is the one light source, its light a clear white and pale cream, never orange or amber. The ground is the walls, a strong peacock teal; the shadows a deep oxblood.`,
+    scene: `Scene: a rich man's study at night in 1931, seen close over the desk. In front, a letter on heavy cream notepaper lies open on the green leather desk top, and ${BLANK("its writing area")}, room for five short lines; beside it a man's big taped hand lies open, palm up, holding a flat round brass cufflink with a small flame cut into its face; the letter and the cufflink are the focal point. Far behind, a young maid in a white cap and navy dress holds a panelled door ajar at the left. A brass desk lamp at the upper left is the one light source, its light a clear white and pale cream, never orange or amber. The ground is the walls, a strong peacock teal; the shadows a deep oxblood.`,
     asks: "close.study: the letter (set in code new:letter-close:letter) and the cufflink in Augie's palm, Bridget at the door behind",
   },
   "close/study.fought": {
@@ -226,7 +226,7 @@ export const WORDS_PANELS: Readonly<Record<string, WordsPanel>> = {
   "close/coffee": {
     act: 1,
     cast: [face("tuesday", "the old hobo with the eyepatch, in his olive-drab greatcoat"), AUGIE],
-    scene: `Scene: a hobo camp beside the rail yards early on a clear morning in 1931. An old hobo with wild white hair and a black eyepatch, in a long olive-drab army greatcoat, pours black coffee from a dented tin pot into a tin cup held out by ${HIM}; they are the focal point. Behind them, three tramps sit round a small fire, a new man among them in a farmer's faded denim jacket. The fire's flames are small flat shapes of white and pale lemon yellow with no glow and no smoke. The morning sun at the upper left is the one light source, a clear pale cream, never orange or amber. The ground is the morning sky, a strong cerulean blue; the shadows a deep peacock blue.`,
+    scene: `Scene: a hobo camp beside the rail yards early on a clear morning in 1931. An old hobo with wild white hair and a black eyepatch, in a long olive-drab army greatcoat, holds an opened gallon tin can by its rim with a rag, its label half burnt off, with no lid and no spout, and pours black coffee out of it into a tin cup held out by ${HIM}; they are the focal point. Behind them, three tramps sit round a small fire, a new man among them in a farmer's faded denim jacket. The fire's flames are small flat shapes of white and pale lemon yellow with no glow and no smoke. The morning sun at the upper left is the one light source, a clear pale cream, never orange or amber. The ground is the morning sky, a strong cerulean blue; the shadows a deep peacock blue.`,
     asks: "close.coffee: Tuesday pouring Augie coffee, the new man at the fire with the others",
   },
   "close/trolley": {
@@ -418,8 +418,8 @@ export const WORDS_PANELS_2: Readonly<Record<string, WordsPanel>> = {
   "close/picket": {
     act: 2,
     cast: [face("miner", "the old miner with the white walrus moustache")],
-    scene: `Scene: a picket line at a coal mine's gate at dawn in 1931. An old miner of sixty-five with a white walrus moustache, in a black cloth cap and a heavy grey jacket, pours the first cup of coffee from a big tin urn on the tailboard of a wagon into a chipped enamel cup; he is the focal point. Behind him, striking miners in caps stand round a burn barrel whose small flames are flat shapes of white and pale lemon, no glow. The dawn at the upper left is the one light source, pale and cool, never orange or amber. The ground is the dawn sky, a strong pale green; the shadows a deep indigo.`,
-    asks: "The picket line's close: the old miner pouring the first cup",
+    scene: `Scene: a picket line at a coal mine's gate at dawn in 1931. An old miner of sixty-five with a white walrus moustache, in a black cloth cap and a heavy grey jacket, ladles the first cup of coffee out of a tall open milk can, narrow at the neck, on the tailboard of a wagon, into a chipped enamel cup; he is the focal point. Behind him, striking miners in caps stand round a burn barrel whose small flames are flat shapes of white and pale lemon, no glow. The dawn at the upper left is the one light source, pale and cool, never orange or amber. The ground is the dawn sky, a strong pale green; the shadows a deep indigo.`,
+    asks: "The picket line's close: the old miner ladling the first cup",
   },
   "close/rye_trolley": {
     act: 2,
@@ -647,8 +647,8 @@ export const WORDS_DAYOFF: Readonly<Record<string, WordsPanel>> = {
   "dayoff/desk": {
     act: 1,
     cast: [{ file: "office.base.png", who: "this room, the office: its door, desk, lamp and window", place: true }],
-    scene: `Scene: the near end of a private detective's scarred oak desk at two in the morning in 1931, nobody there. A banker's lamp with a green glass shade burns on it, the one light source, its light a clear white and pale cream, never orange or amber; under it a dented enamel coffee pot and a white cup gone cold, and a small notebook lying open with a black pencil across its pages, no letters or words on them; the lamp's pool of light is the focal point. Behind, on the wall, a plain round clock with its hands at two and no numbers on its face. The ground is the walls' worn wallpaper, a strong muted sage green; the shadows a deep Prussian blue.`,
-    asks: "the day off's close: the desk at two with the coffee pot",
+    scene: `Scene: the near end of a private detective's scarred oak desk at two in the morning in 1931, nobody there. A banker's lamp with a green glass shade burns on it, the one light source, its light a clear white and pale cream, never orange or amber; under it the heel of a sandwich in its opened wax paper and a white cup gone cold, and a small notebook lying open with a black pencil across its pages, no letters or words on them; the lamp's pool of light is the focal point. Behind, on the wall, a plain round clock with its hands at two and no numbers on its face. The ground is the walls' worn wallpaper, a strong muted sage green; the shadows a deep Prussian blue.`,
+    asks: "the day off's close: the desk at two with the heel of his sandwich",
   },
   "dayoff/cot": {
     act: 1,

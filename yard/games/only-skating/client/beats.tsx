@@ -106,6 +106,8 @@ export const HOLD = {
    * letters, too short to read while the eye was on the landing). Where the fight goes on it stands until she acts.
    */
   letGo: 1000 + 60 * OWNER_LINE.length,
+  /** What the golden hand gives besides its coin waits till the coin's stamp is off the same place. */
+  coin: 280,
   /** The golden hand with motion off: the two hands together, long enough to be seen. */
   handStill: 1000,
   /** Velvet stopped at 1, hanging (LN620). */
@@ -1168,6 +1170,8 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return [stamp(HERO, "closing"), hold(HOLD.closing, at.level)];
     case LINE_EV.spotDone:
       return [{ beat: "sound", ...TRICK }, ...thrownBy(e, cue, at), ...trickHold(e, cue, at)];
+    case LINE_EV.spotLost:
+      return [{ beat: "sound", sound: "mark.sanded", rate: 1.15, gain: -6 }];
     case LINE_EV.spotMoved:
       return movedBeats(e, cue, at);
     case LINE_EV.held:
@@ -1183,6 +1187,9 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return e.n > 0 ? [stamp(HERO, "line", e.n)] : [];
     case LINE_EV.shut:
       return [stamp(HERO, "shut")];
+    case LINE_EV.fixed:
+      // What the hand gave besides its coin, on her where the coin was.
+      return [...(at.level === "off" ? [] : [hold(HOLD.coin, at.level)]), stamp(HERO, "upgrade", e.n)];
     case LINE_EV.decayed:
       return [hold(HOLD.line, at.level)];
     case LINE_EV.velvet: {

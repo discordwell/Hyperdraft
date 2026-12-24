@@ -6,7 +6,7 @@
 // thing she named, `aims` all of them, `picked` how many.
 
 import type { EncSim, EnemyState, EnemyUid } from "../../../../../packages/core/src/index.ts";
-import { cardId, createCard, gainPlace, healPlayer, loseHp } from "../../../../../packages/core/src/index.ts";
+import { caseDef, cardId, createCard, gainPlace, healPlayer, loseHp } from "../../../../../packages/core/src/index.ts";
 import { ARM } from "../../../content/keys.ts";
 import { fallRunOf } from "../../state.ts";
 import type { Colour, FallState, Follower, Gives } from "../../types.ts";
@@ -139,7 +139,10 @@ export const NAMES: Readonly<Record<string, Name>> = {
     const uid = dearestNow(c.es, c.s);
     return uid === null ? null : { uid };
   }),
-  lastblow: now((c) => me(c) !== null && c.s.flags[LAST_BLOW] === me(c)!.id),
+  /** Whether it stands guard by her orders. */
+  guarding: now((c) => c.s.orders.some((o) => o.follower === me(c)?.id && o.guards !== undefined)),
+  /** The fight is a hard one or a boss's. */
+  hardfight: now((c) => caseDef(c.es.game.content, c.es.enc.caseId).tier !== "normal"),
   all: now(() => MOST_AT_ONCE), kins: word("kins"), foes: word("foes"), followers: word("followers"), now: word("now"), fight: word("fight"),
   // Of the event, and of what she named.
   me: now((c) => c.me), it: now((c) => c.it), sub: now((c) => c.sub ?? c.it), foe: now((c) => c.foe),
@@ -151,8 +154,6 @@ function tookOf(c: Ctx): number {
   const f = me(c);
   return f === null || !stands(c.s, f) ? c.n : Math.max(0, Math.min(c.n, c.n + leftOf(c.es, c.s, f)));
 }
-/** The follower whose blow felled the hunter (a flag of the fight, set as it falls). */
-export const LAST_BLOW = "lastblow";
 
 // ---- verbs -------------------------------------------------------------------------------------------------------------------
 
@@ -336,12 +337,11 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (f !== null && e !== null && stands(c.s, f)) grow(c.es, c.s, f, swallow(c.es, c.s, f, e), c.cause);
   }),
   spit: v("mine", 0, (c, hers) => void (me(c) !== null && spit(c.es, c.s, me(c)!, c.cause, Boolean(hers)))),
-  turnkin: v("kin keep", 1, (c, x, keep) => {
+  turnkin: v("kin quick", 1, (c, x, quick) => {
     const named = foe(x) !== null && isKin(c.es, foe(x)!) ? foe(x) : (kinBySize(c.es, c.s)[0] ?? null);
     if (named === null) return;
     for (const e of [named, ...kinOf(c.es).filter((k) => k !== named && k.enemy === named.enemy)]) {
-      if (keep) kinCard(c, e, "run");
-      turnKin(c.es, c.s, e, c.cause);
+      turnKin(c.es, c.s, e, c.cause, quick ? { quick: true } : {});
     }
   }),
   // `strikes`: once all have come over, and before a full floor makes room.
@@ -351,8 +351,8 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     if (strikes) for (const f of came) if (stands(c.s, f)) strikeNow(c.es, c.s, f, c.cause, { together: came.length });
   }),
   takeit: v("kin", 1, (c, x) => void (isFoe(x) && turnKin(c.es, c.s, x, c.cause))),
-  takecard: v("kin keep", 1, (c, x, keep) => {
-    const uid = isFoe(x) ? kinCard(c, x, keep ? "run" : "encounter") : null;
+  takecard: v("kin", 1, (c, x) => {
+    const uid = isFoe(x) ? kinCard(c, x) : null;
     if (uid === null) return;
     moveCard(c.es, c.s, uid, "hand", c.cause);
     tell(c.es, c.s, FALL_EV.back, 1, { who: { c: uid }, foe: { e: Number((x as EnemyState).uid) }, cause: c.cause });
@@ -663,14 +663,8 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   sinksources: v("n", 1, (c, n) => sinkSources(c, n)),
   relay: v("n", 0, (c, n) => layAgain(c, n === undefined ? (me(c)?.sank ?? []) : c.sank.splice(0, whole(n)))),
   laynext: v("", 0, (c) => layNext(c)),
-  // Two of a word: she takes `n` of her sources back (it says how many went), or (Whale Tooth) this follower keeps a share of its growth.
-  carry: v("n share", 1, (c, n, share) => {
-    if (isFollower(n)) {
-      const kept = Math.floor(n.growth * Number(share ?? 1));
-      if (n.card !== null) c.s.flags[`${NEXT_GROW}${n.card}`] = kept;
-      if (n.card !== null && kept > 0) tell(c.es, c.s, FALL_EV.given, kept, { who: { f: n.id }, cause: c.cause, gives: "next" });
-      return 0;
-    }
+  // She takes `n` of her sources back, and it says how many went.
+  carry: v("n", 1, (c, n) => {
     let k = 0;
     for (const uid of cards(c)) if (k < whole(n) && unlay(c.es, c.s, uid, "hand", c.cause)) k += 1;
     return k;
@@ -682,12 +676,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     else gain(c.es, c.s, whole(n), c.cause);
   }),
   // ---- the run and Maren
-  heal: v("n most", 2, (c, n, most) => {
-    const by = Math.min(whole(n), whole(most) - (c.s.flags["healed"] ?? 0));
-    if (by <= 0) return;
-    c.s.flags["healed"] = (c.s.flags["healed"] ?? 0) + by;
-    heals(c, by);
-  }),
+  heal: v("n", 1, (c, n) => void (whole(n) > 0 && heals(c, whole(n)))),
   // An arm of hers for her health. With no more than it costs she keeps it, so a trick that happens twice cannot be the end of her.
   arm: v("tier", 0, (c, tier = 0) => {
     if (!armSpared(c.es)) return;
@@ -738,7 +727,8 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     const uid = cardIn(c.me as Any);
     if (uid === null) return;
     c.s.flags[`${RUN_GROW}${uid}`] = whole(n);
-    tell(c.es, c.s, FALL_EV.given, whole(n), { who: { f: me(c)!.id }, cause: c.cause, gives: "run" });
+    const f = me(c);
+    tell(c.es, c.s, FALL_EV.given, whole(n), { who: f === null ? { c: uid } : { f: f.id }, cause: c.cause, gives: "run" });
   }),
 };
 
@@ -754,9 +744,8 @@ export const NEXT_FREE = "nextfree";
 export const MORE_MANA = "moremana";
 /** The one card that comes back to her hand as her next turn starts and costs nothing that turn, by its number (Torn Sail). */
 export const SAILS = "sail ";
-/** What a card has grown for the rest of the run (Greenland Shark), and for the next fight it joins (Whale Tooth), by its number: the run takes both as the fight closes (state.ts `wonGrowth`). */
+/** What a card has grown for the rest of the run (Greenland Shark), by its number: the run takes it as the fight closes (state.ts `wonGrowth`). */
 export const RUN_GROW = "rungrow ";
-export const NEXT_GROW = "nextgrow ";
 
 function shrink(s: FallState, top: Follower): number {
   const n = growthOf(s, top);
@@ -784,10 +773,8 @@ function biggestSunkLast(c: Ctx): number | null {
   return best;
 }
 /** A kin as a card with its body, made for this fight or for the run. The pack has one for each kin, under the kin's own id. */
-function kinCard(c: Ctx, e: EnemyState, lifetime: "encounter" | "run"): number | null {
+function kinCard(c: Ctx, e: EnemyState): number | null {
   const id = cardId(e.enemy);
   if (c.es.game.content.cards[id] === undefined) return null;
-  const card = createCard(c.es.run, id, 0, lifetime, gainPlace(c.es.state));
-  if (lifetime === "run") c.es.log.emit({ e: "cardGained", card, def: id, tier: 0, lifetime });
-  return card as number;
+  return createCard(c.es.run, id, 0, "encounter", gainPlace(c.es.state)) as number;
 }
