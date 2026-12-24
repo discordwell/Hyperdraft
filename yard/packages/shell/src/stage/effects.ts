@@ -165,9 +165,9 @@ export class FxLayer {
           const r = f.starred === true ? 0 : size * k * grow;
           if (r > 0.5) {
             L.poly(star(x, y, r, 0.42, 7, e * 0.002)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(2.5, 4 * k), join: "miter" });
-            // A heart of a game's own fills it but for its rim: what is left of paper on a small one is under the ink.
+            // A heart of a game's own is larger, on a small one all but the rim: there the ink covers what paper is left.
             if (this.heart === null) L.poly(star(x, y, r * 0.42, 0.5, 7, e * 0.002 + 0.2)).fill({ color: INK });
-            else L.poly(star(x, y, r * 0.68, 0.46, 7, e * 0.002)).fill({ color: this.heart });
+            else L.poly(star(x, y, Math.min(0.68 * r, 0.42 * r + 5 * k), 0.46, 7, e * 0.002)).fill({ color: this.heart });
           }
           const fly = Math.min(1, e / 140);
           if (fly < 1) {
