@@ -70,9 +70,12 @@ const AT_LEAST = 1.2;
 /** The least of a card in sight while the row lies round another. */
 const SIGHT_LEAST = 40;
 
+/** How much of what a card shows in the row it still shows while the row opens past it: its name, set in the middle of that, stays whole. */
+const KEEPS = 0.93;
+
 /**
  * The same for one the keys brought up while the pointer rests on the one at `rest`: that one stays where it is, and so do
- * all on its side. The large one opens away from them, and those there go aside, showing less where they have no room.
+ * all on its side. The large one opens away from them, as large as the names of those there leave it room.
  */
 export function madeWayPast(row: HandRow, at: number, rest: number): Aside | null {
   const { spots, room: right } = row, own = spots[at], next = spots[at + 1], before = spots[at - 1];
@@ -80,7 +83,7 @@ export function madeWayPast(row: HandRow, at: number, rest: number): Aside | nul
   const large = largeOf(own, row.rules), least = Math.min(large, own.w * AT_LEAST), after = rest > at;
   /** Where it opens from, and the room to the row's other end that the cards there leave it. */
   const from = after ? next!.x - Math.min(TIGHT, Math.max(0, next!.x - own.x - own.w)) : own.x - Math.max(0, own.x - before!.x - before!.w - TIGHT);
-  const beyond = (after ? spots.slice(0, at) : spots.slice(at + 1, -1)).reduce((sum, _, i) => sum + Math.min(SIGHT_LEAST, inSight(spots, after ? i : at + 1 + i)), 0) + (after || next === undefined ? 0 : spots.at(-1)!.w);
+  const beyond = (after ? spots.slice(0, at) : spots.slice(at + 1, -1)).reduce((sum, _, i) => sum + KEEPS * inSight(spots, after ? i : at + 1 + i), 0) + (after || next === undefined ? 0 : spots.at(-1)!.w);
   const w = Math.max(least, Math.min(large, (after ? from : right - from) - beyond));
   const x = after ? Math.max(0, from - w) : Math.min(right - w, from);
   return { x, w, by: standAside(spots, at, { x, w }, { left: 0, right }).map((by, i) => (after ? i > at : i < at) ? 0 : by) };
