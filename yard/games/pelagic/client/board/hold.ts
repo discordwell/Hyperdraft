@@ -87,15 +87,16 @@ export function refusedAt(s: Scene, p: Pt, f: Fish, finger: Pt = p): Refusal | n
   const bed = y > m.bed.t && x > m.bed.l && x < m.bed.r;
   if (bed && !f.view.eats) return "never";
   const strikes = x > m.zone.l && y < m.zone.b;
+  const ways = waysAt(s, p);
   if (f.fresh && (strikes || bed)) return "new";
-  if (f.tapped && (strikes || bed || (inLane(s, p) && [...s.lanes.values()].every(({ lane }) => !s.may(f.id, { kind: "g", guards: lane.ref }))))) return "tired";
+  if (f.tapped && (strikes || bed || (ways.length > 0 && ways.every((l) => !s.may(f.id, { kind: "g", guards: l.lane.ref }))))) return "tired";
   if (bed) return f.order.kind === "e" || s.may(f.id, { kind: "e" }) ? null : "empty";
-  if (f.view.last && inLane(s, p)) return "last";
+  if (f.view.last && ways.length > 0) return "last";
   return null;
 }
 
-/** Whether `p` is in a strike's way. */
-const inLane = (s: Scene, p: Pt): boolean => [...s.lanes.values()].some(({ way: { way, wide } }) => p.x > s.m.maren.x + 96 && p.x < way.pts[0]!.x && nearWay(way, p) < wide * 0.5);
+/** The strikes in whose way `p` is. */
+const waysAt = (s: Scene, p: Pt) => [...s.lanes.values()].map((l) => l.way).filter(({ way, wide }) => p.x > s.m.maren.x + 96 && p.x < way.pts[0]!.x && nearWay(way, p) < wide * 0.5);
 
 /** Where in the attack zone, or on which side of the food, a fish was let go. */
 export const spotAt = (s: Scene, p: Pt, side: 1 | -1, at: number): { readonly x: number; readonly y: number; readonly side: 1 | -1; readonly at: number } => ({ ...ofZone(s.m, p), side, at });
