@@ -11,6 +11,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { BAR } from "../shared/ui/card/Card.tsx";
 import type { EncounterModel } from "./model.ts";
+import { pageOfCase } from "../shared/wiki/pages.ts";
 import { ruleDrawing } from "./rule-things.ts";
 import { NameLines } from "../shared/ui/card/Name.tsx";
 
@@ -28,13 +29,13 @@ export function handTags(m: EncounterModel): ReadonlyMap<CardUid, HandTag> {
   const view = m.live ? (m.enc.mech?.["case"] as CaseView | null | undefined) : undefined;
   const now = view?.now as { readonly wants?: Wants | null; readonly marked?: Marked | null } | null | undefined;
   const pic = view?.says?.sign.pic ?? null;
-  const said = (title: string): TipWords => ({ page: "t:odd-rule", title, line: view?.says?.line ?? "" });
+  const said = (title: string): TipWords => ({ page: pageOfCase(m.enc.case.id), title, line: view?.says?.line ?? "" });
   const wanted = now?.wants?.cards.find((uid) => m.hand.some((h) => h.uid === uid && !h.staged));
   if (now?.wants != null && wanted !== undefined) out.set(wanted, { by: now.wants.by, pic, words: said(now.wants.says ?? `${m.enemyName(now.wants.by)} takes this`) });
   const hits = now?.wants?.hits ?? 0;
   if (hits > 0) for (const h of m.hand.filter((x) => !x.staged && x.uid !== wanted).slice(wanted === undefined ? 1 : 0)) out.set(h.uid, { by: null, pic: null, n: `\u2212${hits}`, harm: true, words: said(`Hits you for ${hits} if you keep it`) });
-  // An attack a deal has land twice says so on its face, so what a miss beside it costs is seen before either is played.
-  if (m.live) for (const c of m.enc.hand) if (c.twice === true) out.set(c.uid, { by: null, pic: null, n: "\u00d72", words: { page: "t:deals", title: "Lands twice", line: "This attack hits a second time, by the deal you play under." } });
+  // An attack a deal has land twice says so on its face, so what a miss beside it costs is seen before either is played; and so do the cards one of which happens twice, played next.
+  if (m.live) for (const c of m.enc.hand) if (c.twice !== undefined) out.set(c.uid, { by: null, pic: null, n: "\u00d72", words: c.twice === "deal" ? { page: "t:deals", title: "Lands twice", line: "This attack hits a second time, by the deal you play under." } : { page: null, title: "Happens twice", line: "The next card you play this turn happens twice." } });
   for (const uid of now?.marked?.cards ?? []) out.set(uid, { by: null, pic, words: said(now!.marked!.says) });
   return out;
 }
