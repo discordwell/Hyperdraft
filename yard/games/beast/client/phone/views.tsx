@@ -1,7 +1,7 @@
 // The run's pages between fights on a phone held sideways (the YARD kit, beast stage 2, 2026-12-19), each where
 // phone/pages.tsx lays it: the run bar a finger's height across the top; what the page is about at the left; a column
 // at the right holding what the right thumb presses, the way on at its foot. The run page draws the plan across
-// (grid.tsx `PlanAcross`). A card offered, for sale or to make better is read whole before it is taken: a tap opens its
+// (grid.tsx `SitePlan`). A card offered, for sale or to make better is read whole before it is taken: a tap opens its
 // sheet (parts.tsx `PhoneSheet`: its face, its words, the card made better) with TAKE, BUY or MAKE BETTER on it. Taking
 // a card out at the Shop opens his deck over the page as tabs: a tap picks one, TAKE OUT takes it, or a tab dragged
 // onto TAKE OUT does.
@@ -37,7 +37,7 @@ import { gameAt, ruthHeld } from "../acts.ts";
 import { DeckStep, useDeckSays } from "../bag.tsx";
 import { NEXT_PHONE, phoneFrame } from "../end-screen.tsx";
 import { wonModel } from "../room-behind.tsx";
-import { BLOCK_W, BehindItem, BlockCard, CellsItem, LOCKED_UP, PlanAcross, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
+import { BLOCK_W, BehindItem, BlockCard, CellsItem, LOCKED_UP, SitePlan, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
 import type { Lit } from "../lights-up.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { HERO, VALUE, ZONE } from "../shape.tsx";
@@ -56,9 +56,10 @@ import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds, Fold } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
 import type { Page as Laid } from "./rect.tsx";
-import { drawerPanel, phonePlanGeometry, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTraySheet, saidTabs, TRAY } from "./pages.tsx";
+import { drawerBodyW, phonePlanGeometry, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTraySheet, saidTabs, TRAY } from "./pages.tsx";
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
+import { rowsOf } from "../plan-lies.ts";
 import { SAID_TAB, TAP, lineH } from "./rect.tsx";
 import { holdOpens } from "./press.ts";
 import { useSheet } from "./sheet.ts";
@@ -298,16 +299,15 @@ export function PhoneRun(props: Dressed) {
     );
   const size = props.box.size;
   const open = Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const));
-  const rows = Math.max(12, ...map.stops.map((s) => (s.row ?? 0) + 1));
+  const rows = rowsOf(map);
   const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((s) => (s.row ?? 0) === r).length);
   const l = phoneRunLayout(size, { bar: barNeedsOf(o), rows, perRow, rested: heal !== null });
-  const geometry = phonePlanGeometry(rows, l.plan);
   return (
     <PhonePage {...props} region={heal === null ? "run" : "rest"}>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: PHONE.bar, width: size.w, height: size.h - PHONE.bar, isolation: "isolate", pointerEvents: "none" }}>
         <Wall model={props.model} w={size.w} h={size.h} over={{ x: 0, y: PHONE.bar }} />
       </div>
-      <PlanAcross map={map} open={open} box={l.plan} geometry={geometry} act={o.run.act} choosing={choice.things.length > 0} walks={walksTo(props.model)} />
+      <SitePlan map={map} open={open} geometry={l.geometry} act={o.run.act} choosing={choice.things.length > 0} walks={walksTo(props.model)} />
       {heal !== null && (
         <span role="img" aria-label={`Healed ${heal}`} className="display" style={{ ...box(rectOf(l, "rested")!), ...RESTED_CHIP, boxSizing: "border-box", padding: 0, flexDirection: "column", justifyContent: "center", gap: 2, fontSize: 20, lineHeight: 1, zIndex: 2 }}>
           <Glyph name="rest" size={26} />
@@ -782,8 +782,6 @@ function ReadTab(props: { readonly title: string; readonly said: string; readonl
 
 // ---- the drawers -------------------------------------------------------------------------------------------------------
 
-/** How wide a drawer's body is on a phone (phone/pages.tsx `drawerPanel`): less its sides and the edge at its left. */
-const drawerBodyW = (size: Size): number => drawerPanel(size).w - 2 * 12 - 2;
 
 /**
  * Cards in a drawer on a phone (the deck, the draw and discard piles) with their words whole, each once with how many
@@ -906,7 +904,7 @@ export function PhoneMapDrawer(props: { readonly model: Model; readonly size: { 
   const map = layer.map;
   if (map === undefined || o === null) return null;
   const w = drawerBodyW(props.size);
-  const rows = Math.max(12, ...map.stops.map((s) => (s.row ?? 0) + 1));
+  const rows = rowsOf(map);
   const span = Math.max(w, rows * (TAP + 6));
   const h = Math.max(160, props.size.h - TAP - 6 - 4 - lineH(13) - 12);
   const plan: Rect = { x: 0, y: 0, w: span, h };
@@ -931,7 +929,7 @@ export function PhoneMapDrawer(props: { readonly model: Model; readonly size: { 
       </div>
       <div ref={(el) => void (el !== null && el.scrollLeft === 0 && scroll > 0 && (el.scrollLeft = scroll))} data-plan-scroll="" style={{ position: "relative", width: w, height: h, marginTop: 6, overflowX: "auto", overflowY: "hidden" }}>
         <div style={{ position: "relative", width: span, height: h }}>
-          <PlanAcross map={map} open={{}} box={plan} geometry={geometry} act={o.run.act} fighting={o.screen.view === "encounter"} />
+          <SitePlan map={map} open={{}} geometry={geometry} act={o.run.act} fighting={o.screen.view === "encounter"} />
         </div>
       </div>
     </div>

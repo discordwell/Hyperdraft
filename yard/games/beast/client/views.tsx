@@ -27,7 +27,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, DeckWork, EndingPanel, FenceView, Game, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, andList, relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { LOST_PART, rewardPart } from "./turns.ts";
@@ -81,6 +81,7 @@ import { Finder, Shade } from "./finder.tsx";
 import { HEAD, corners, underCorners, underWords, wholePicture } from "./corners.ts";
 import { gateAsked, gateStartOf } from "./gate.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, blockFit, layerOf, numberWord } from "./grid.tsx";
+import { deskPlanGeometry, rowsOf } from "./plan-lies.ts";
 import { PAYS } from "./beats.tsx";
 import { run, useMoves } from "./door.tsx";
 import { Book, Videos } from "./history.tsx";
@@ -440,15 +441,17 @@ function CardRows(props: { readonly cards: readonly Offered[]; readonly o: Obser
 
 // ---- the run on the plan ------------------------------------------------------------------------------------------------
 
-/** The plan of the floor (grid.tsx `SitePlan`) at the size it is given; `open`, its rooms open now are the page's controls. */
-function Plan(props: { readonly model: Model; readonly w: number; readonly h: number; readonly open: boolean; readonly over?: ReactNode }) {
+/** The plan of the floor (grid.tsx `SitePlan`) lying in the room it is given; `open`, its rooms open now are the page's controls. */
+function Plan(props: { readonly model: Model; readonly room: Size; readonly at: Parameters<typeof deskPlanGeometry>[2]; readonly open: boolean; readonly over?: ReactNode }) {
   const layer = layerOf(props.model);
   if (layer.map === undefined) return null;
   const o = pageObs(props.model);
-  const act = o?.run.act ?? 1;
   const open = props.open ? Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const)) : {};
-  return <SitePlan over={props.over} map={layer.map} open={open} w={props.w} h={props.h} act={act} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} walks={walksTo(props.model)} />;
+  return <SitePlan over={props.over} map={layer.map} open={open} geometry={deskPlanGeometry(rowsOf(layer.map), props.room, props.at)} act={o?.run.act ?? 1} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} walks={walksTo(props.model)} />;
 }
+
+/** What stays free at each end of the plan on the run's page. */
+const PLAN_SIDE = 56;
 
 // ---- a stop of one thing or another -------------------------------------------------------------------------------------
 
@@ -508,7 +511,7 @@ export function Wall(props: { readonly model: Model; readonly w: number; readonl
 
 /**
  * The run between fights: the plan pinned on the Site's wall, each room he can go to next its control; and what a Rest
- * just taken healed, on the plan (grid.tsx `OverPlan`), which never moves for it.
+ * just taken healed, in the plan's empty corner (grid.tsx `SitePlan` `over`), which never moves for it.
  */
 function Run(props: Dressed) {
   const rest = props.model.rest;
@@ -521,8 +524,8 @@ function Run(props: Dressed) {
         const over = (heal !== null || choice.plain.length > 0) && (
           <>
             {heal !== null && (
-              <span role="img" aria-label={words.chip(heal)} className="display" style={{ ...RESTED_CHIP, gap: 10, height: 48, padding: "0 16px", fontSize: 36, lineHeight: 1, pointerEvents: "none" }}>
-                <Glyph name={words.glyph} size={34} />
+              <span role="img" aria-label={words.chip(heal)} className="display" style={{ ...RESTED_CHIP, flexDirection: "column", gap: 4, padding: "8px 10px", fontSize: 34, lineHeight: 1, pointerEvents: "none" }}>
+                <Glyph name={words.glyph} size={36} />
                 <span>+{heal}</span>
               </span>
             )}
@@ -532,7 +535,7 @@ function Run(props: Dressed) {
         return (
           <>
             <Wall model={props.model} w={props.box.size.w} h={props.box.size.h} over={underCorners(props.box.size)} />
-            <Plan model={props.model} w={room.w} h={room.h} open over={over || null} />
+            <Plan model={props.model} room={room} at={{ side: PLAN_SIDE }} open over={over || null} />
           </>
         );
       }}
@@ -1798,8 +1801,12 @@ const DiscardDrawer = (props: Props) => <PileDrawer {...props} pile="discard" />
 function MapDrawer(props: Props) {
   // On a phone, the plan across, scrolled to his row (phone/views.tsx).
   if (props.box.form === "phone") return <PhoneMapDrawer model={props.model} size={props.box.size} />;
-  // The drawer is a column at the page's side (the shell's Drawer, at most 384 wide): the plan is drawn to its width.
-  return <Plan model={props.model} w={320} h={Math.max(480, props.box.size.h - 140)} open={false} />;
+  const room = wideDrawer(props.box.size);
+  return (
+    <div style={{ position: "relative", width: room.w, height: room.h }}>
+      <Plan model={props.model} room={room} at={{ side: 4, top: 60 }} open={false} />
+    </div>
+  );
 }
 
 // ---- a scene over the page ----------------------------------------------------------------------------------------------
@@ -1989,7 +1996,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     deals: DEALS_DRESS,
     // G2: past videos and the Site's book, opened from the cover (history.tsx).
     drawers: { [DRAWER.deck]: Deck, [DRAWER.map]: MapDrawer, [DRAWER.videos]: Videos, [DRAWER.book]: Book, [DRAWER.draw]: DrawDrawer, [DRAWER.discard]: DiscardDrawer },
-    wide: [DRAWER.deck, DRAWER.draw, DRAWER.discard],
+    wide: [DRAWER.deck, DRAWER.map, DRAWER.videos, DRAWER.draw, DRAWER.discard],
     // The settings as his camera's own menu (camera-menu.tsx).
     settings: CameraMenu,
     route,

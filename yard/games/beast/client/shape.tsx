@@ -832,10 +832,9 @@ export type ThingArtId = (typeof THING_ART)[keyof typeof THING_ART];
 /** The Beast's art id: `char.player.<pose>` (`ArtTable.hero`). */
 export const HERO_ART = "player";
 
-/** Art keys the files share: the host's face, the plan of an act, a place's backdrop, the intro and close panels, the fallen. */
+/** Art keys the files share: the host's face, a place's backdrop, the intro and close panels, the fallen. */
 export const ART = {
   face: "face/host",
-  plan: (act: number) => `map/act${act}`,
   hall: "bg/cells/hall",
   post: "bg/cells/post",
   /** The title's hall with him in it, as its 3D draws them (skin/title-hall.jpg, taken by art/title-hall.ts): what stands there until that does. */
