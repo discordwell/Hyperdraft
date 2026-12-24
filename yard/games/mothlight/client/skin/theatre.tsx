@@ -42,7 +42,7 @@ import type { Lights, Stand } from "./show.ts";
 import { makeShow } from "./show.ts";
 import { makeSigns } from "./signs.ts";
 import { frays, makeSilk } from "./silk.ts";
-import { STILL, makeSway, pressed, strikes, thrown } from "./sway.ts";
+import { STILL, makeSway, pressed, sends, strikes, thrown } from "./sway.ts";
 
 /** How close the one who strikes and the one struck come, from middle to middle, in heights of both. */
 const NEAR = 0.34;
@@ -594,6 +594,7 @@ export function Crossing(props: StageProps) {
         marks(b, t);
         const aims = b.beat === "own" ? aimsOf(b.move) : null;
         if (b.beat === "own" && aims !== null) goes(b.who, aims, cue, t, dur);
+        if (b.beat === "pose" && b.who === HERO && dur > 0 && /^again:[^:]+:[1-9]/.test(b.pose)) sway.goes(HERO, t, sends(dur), false);
         const struck = b.beat === "own" ? struckOf(b.move) : null, bled = b.beat === "own" ? /^(bleeds|burns):(\d+)$/.exec(b.move) : null;
         if (b.beat === "own" && struck !== null) {
           says("held", b.who, struck.held);

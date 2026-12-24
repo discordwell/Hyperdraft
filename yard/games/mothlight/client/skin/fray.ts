@@ -197,7 +197,7 @@ export function makeFray() {
   }
 
   function again(id: string, hits: number, all: boolean, t: number, dur: number, foes: readonly FigureId[], still: boolean) {
-    const blow = blowOf(id), look = OWNS[id]?.again ?? { land: strikeOf({ plan: blow.plan, form: "flurry" }).land };
+    const blow = blowOf(id), look = OWNS[id]?.again ?? strikeOf({ plan: blow.plan, form: "flurry" });
     const a: Act = { who: HERO, look, blow: { ...blow, power: Math.max(0.6, blow.power) }, at: foes, row: all, act: 1, left: hits, k: 0, last: null, gave: false };
     acts.push(a);
     if (hits > 0) for (const to of all ? foes : foes.slice(0, 1)) come(a, t, dur, to, still);
