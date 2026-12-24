@@ -129,7 +129,7 @@ describe("a steep fall", () => {
 });
 
 describe("rungs spent", () => {
-  test("Ease It Down: what nobody carries breaks none", () => expect(act(with1("ease", [["sitter", 8], ["aunt", 7]]), "end").reach).toEqual([8, 8]));
+  test("Ease It Down: what nobody carries breaks half as many", () => expect(act(with1("ease", [["sitter", 8], ["aunt", 7]]), "end").reach).toEqual([8, 7]));
   test("Never Mind My Back: a rung for 2 more to spend, and never the last one", () => {
     const f = with1("myback", [["sitter", 4]]);
     expect([f.reach, f.breath]).toEqual([[7, 8], [6, 4]]);

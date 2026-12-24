@@ -79,7 +79,7 @@ export const FIGHT_VERBS = {
   smash: verb<N, Piano>({ run: (c, p) => c.just("crash", p.n), words: (p) => `This turn whoever a crate hits wants it ${p.n} less besides`, worth: (p) => p.n * 0.8, reads: ["crate"] }),
   chorus: verb<N, Piano>({ run: (c, p) => c.chorus(p.n), words: (p) => `Everybody on it wants it ${p.n} less for each one who sits on it`, worth: (p) => p.n * 1.4 }),
   quiet: verb<object, Piano>({ run: (c) => c.just("quiet", 1), words: () => "Whoever is on it does nothing when this turn ends", worth: () => 6 }),
-  soft: verb<object, Piano>({ run: (c) => c.just("soft", 1), words: () => "What nobody carries this turn breaks no rung", worth: () => 8 }),
+  soft: verb<object, Piano>({ run: (c) => c.just("soft", 1), words: () => "What nobody carries breaks half as many rungs this turn", worth: () => 6 }),
   one: verb<object, Piano>({ run: (c) => c.just("one", 1), words: () => "All that he can carry this turn she can carry too", worth: () => 8 }),
   fro: stays("fro", (p) => `a tip that goes the other way than the last one makes every slide count ${places(p.n)} more`, 3, { reads: ["tip"] }),
   hit: stays("hit", (p) => `whoever is hit wants it ${p.n} less for each weight that hit him`, 1.7, { reads: ["crate"] }),
@@ -144,7 +144,7 @@ export const CARDS: Readonly<Record<string, Key>> = {
   lend: key("uncommon", "low", "hers", 1, [{ v: "spend", e: 0, n: 2 }, { v: "draw", n: 2 }], { cost: 0 }),
   straps: key("uncommon", "one", "his", 1, [{ v: "straps", n: 1 }], { does: [{ v: "straps", n: 2 }] }, once),
 
-  ease: key("common", "low", "his", 2, [{ v: "soft" }], { does: [{ v: "soft" }, { v: "draw", n: 1 }] }),
+  ease: key("common", "low", "his", 1, [{ v: "soft" }], { does: [{ v: "soft" }, { v: "draw", n: 1 }] }),
   myback: key("common", "low", "his", 0, [{ v: "crack", n: 1 }, { v: "spend", e: 0, n: 2 }, { v: "draw", n: 1 }], { does: [{ v: "crack", n: 1 }, { v: "spend", e: 0, n: 2 }, { v: "draw", n: 2 }] }),
   allgot: key("uncommon", "low", "both", 0, [{ v: "burst", n: 1 }, { v: "draw", n: 1 }], { does: [{ v: "burst", n: 1 }, { v: "draw", n: 2 }] }),
   worn: key("uncommon", "low", "his", 1, [{ v: "worn", n: 1 }], { cost: 0 }, once),

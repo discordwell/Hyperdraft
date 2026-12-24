@@ -19,7 +19,7 @@ import { IDLE, TALL, WIDE, afterOf, boxAt, chipAt, gladAt, grandAt, hasten, hold
 import { HUE, INK } from "../client/skin.tsx";
 import { BAR_H } from "../client/parts.tsx";
 import { DRAG_RUNG, type Fit, TAP, WHOLE } from "../client/phone.ts";
-import { type Body, ENDS, type End, type Ev, type Fight, type Shown, START, TIRE, TOP, heldBy, inLift, isLevel, isThing, kindOf, over as overOf, slope, turnOver } from "./beam.ts";
+import { type Body, ENDS, type End, type Ev, type Fight, type Shown, START, TIRE, TOP, breaksOf, heldBy, inLift, isLevel, isThing, kindOf, over as overOf, slope, turnOver } from "./beam.ts";
 import { door, inHand, readKey } from "./door.ts";
 import { FACES, scenes } from "./scenes.ts";
 import { type Means, meansOf, slidesAt, willOf } from "./means.ts";
@@ -165,7 +165,7 @@ function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["
   const held = weigh?.held[e] ?? f.arms[e];
   const full = f.rules[e === 0 ? "his" : "hers"]!;
   const who = e === 0 ? "he" : "she", breaks = heavy - held;
-  const tip = useTip({ title: e === 0 ? "His end" : "Her end", line: tied ? "It is tied to the rail. It moves neither up nor down this turn, and nobody has to carry it." : `When the turn ends ${heavy - up} will weigh on it${up > 0 ? `, and ${up} more to take it up again, 1 for each rung it hangs low` : ""}. ${who === "he" ? "He" : "She"} can carry ${held}.${breaks > 0 ? (down ? ` That is ${breaks} too much, and no rung is left: it is put down, and the run is lost.` : f.just.soft > 0 ? " No rung breaks this turn." : ` That is ${breaks} too much, and ${breaks === 1 ? "a rung breaks" : `${breaks} rungs break`}: that is health.`) : ""}${ties ? " When the turn is over the sailor ties it." : ""}${owes === 0 ? "" : ` Next turn ${who} can carry ${Math.max(0, full - owes)}.`}` });
+  const tip = useTip({ title: e === 0 ? "His end" : "Her end", line: tied ? "It is tied to the rail. It moves neither up nor down this turn, and nobody has to carry it." : `When the turn ends ${heavy - up} will weigh on it${up > 0 ? `, and ${up} more to take it up again, 1 for each rung it hangs low` : ""}. ${who === "he" ? "He" : "She"} can carry ${held}.${breaks > 0 ? (down ? ` That is ${breaks} too much, and no rung is left: it is put down, and the run is lost.` : ` That is ${breaks} too much, and ${((n) => (n === 0 ? "this turn no rung breaks" : n === 1 ? "a rung breaks" : `${n} rungs break`))(breaksOf(f, breaks))}.`) : ""}${ties ? " When the turn is over the sailor ties it." : ""}${owes === 0 ? "" : ` Next turn ${who} can carry ${Math.max(0, full - owes)}.`}` });
   const one = (key: string, mark: object, style: object) => <span key={key} {...mark} style={{ width: 20, height: 20, boxSizing: "border-box", ...style }} />;
   const w = 26 * Math.max(heavy, held, full) + 8;
   // What of hers is his: he holds her end too.
@@ -177,7 +177,7 @@ function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["
     <div {...tip} data-scale={e} role="img" aria-label={`${e === 0 ? "His" : "Her"} end: ${heavy} weighs on it, ${held} to hold it`} style={at({ x: (e === 0 ? l.x[0] - 122 : l.x[1] + 122 - w) - (e === 0 ? 10 : 2), y: l.floor + 7, w: w + 12, h: 64 }, { zIndex: 3, boxSizing: "border-box", padding: e === 0 ? "7px 2px 7px 10px" : "7px 10px 7px 2px", background: INK.ivory, borderRadius: 12, boxShadow: `0 2px 0 ${INK.shade}`, display: "grid", gridTemplateRows: "22px 24px", gap: 4, pointerEvents: "auto", ...larger(fit, e === 0 ? "0 0" : "100% 0") })}>
       <span style={{ position: "absolute", top: 4, [e === 0 ? "left" : "right"]: w + 20, display: "flex", flexDirection: "column", alignItems: e === 0 ? "flex-start" : "flex-end", gap: 4 }}>
       {tied && <Plate mark={{ "data-is-tied": e }}><Glyph name="ties" size={24} /></Plate>}
-      {!tied && (heavy > held || down) && <Plate hot mark={{ "data-sinks": e }}>{down ? <Glyph name="putdown" size={34} /> : <><Glyph name={f.just.soft > 0 ? "down" : "health"} size={22} />{`\u2212${heavy - held}`}</>}</Plate>}
+      {!tied && (breaksOf(f, heavy - held) > 0 || down) && <Plate hot mark={{ "data-sinks": e }}>{down ? <Glyph name="putdown" size={34} /> : <><Glyph name="health" size={22} />{`\u2212${breaksOf(f, heavy - held)}`}</>}</Plate>}
       {owes !== 0 && <Plate mark={{ "data-owes": e }}><Glyph name="next" size={22} /><span style={{ display: "flex", gap: 4 }}>{Array.from({ length: Math.max(full, full - owes) }, (_, i) => <span key={i} style={{ width: 14, height: 14, boxSizing: "border-box", borderRadius: "50%", border: `2px solid ${HUE[e]}`, background: i < full - owes ? HUE[e] : "transparent", opacity: i < full - owes ? 1 : 0.4 }} />)}</span></Plate>}
       {ties && <Plate mark={{ "data-ties": e }}><Glyph name="next" size={22} /><Glyph name="ties" size={24} /></Plate>}
       </span>

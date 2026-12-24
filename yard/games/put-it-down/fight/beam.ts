@@ -62,7 +62,7 @@ export type Lift = { gone: number; here: boolean; since: number };
  */
 export type Stay = "far" | "fro" | "straps" | "round" | "tune" | "tuneUp" | "hit" | "slick" | "worn";
 /**
- * What holds for this turn alone. `soft`: what nobody carries breaks no rung. `quiet`: nobody who is on it does anything when it ends. `one`: what he
+ * What holds for this turn alone. `soft`: of what nobody carries only every second breaks a rung. `quiet`: nobody who is on it does anything when it ends. `one`: what he
  * carries with carries her end too. `again`: how much more each further slide of the same one counts. `soap`: every slide counts so many more.
  * `door`: so many who fall off get on again at the other end. `down`: so many rungs further down goes the low end. `crash`: so much more a crate takes.
  * `up`: the high end comes up so many more. `full0`, `full1`: his end, or hers, comes up all the way, whatever stands on it.
@@ -486,6 +486,8 @@ export function levels(f: Fight, log: Log): void {
 }
 /** How many rungs an end has to be taken up again when the turn ends: each asks as much of whoever carries it as a weight does. */
 export const lowBy = (f: Fight, e: End): number => (f.just[e === 0 ? "full0" : "full1"] > 0 ? 0 : Math.max(0, START - f.h[e] - f.just.down));
+/** How many rungs so much weight breaks that nobody carries. */
+export const breaksOf = (f: Fight, short: number): number => (f.just.soft > 0 ? Math.floor(short / 2) : short);
 /** How low a hand can pull an end: to its last rung, or not at all where it is tied. */
 export const lowest = (f: Fight, e: End): number => (f.tied === e ? f.h[e] : 1);
 const lies = (f: Fight): string => JSON.stringify([f.lid, f.who.map((w) => [w.uid, w.place, w.side, w.want])]);
@@ -543,7 +545,7 @@ function ending(f: Fight, log: Log): void {
   for (const e of ENDS) {
     short[e] = f.tied === e ? 0 : Math.max(0, heavy[e] - held[e]);
     // One health: what one of them has no rung left for, the other pays.
-    if (f.just.soft === 0) for (let i = 0; i < short[e]; i++) f.reach[f.reach[e] > 0 ? e : other(e)] = Math.max(0, f.reach[f.reach[e] > 0 ? e : other(e)] - 1);
+    for (let i = 0; i < breaksOf(f, short[e]); i++) f.reach[f.reach[e] > 0 ? e : other(e)] = Math.max(0, f.reach[f.reach[e] > 0 ? e : other(e)] - 1);
   }
   say(f, log, { t: "weigh", heavy, up, held, short });
   const down = f.reach[0] + f.reach[1] > 0 ? undefined : (ENDS.find((e) => short[e] > 0) ?? 0);
