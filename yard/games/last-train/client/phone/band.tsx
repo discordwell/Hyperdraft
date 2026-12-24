@@ -34,7 +34,7 @@ import { cardSides } from "../sides.ts";
 import type { HandCard } from "../table.tsx";
 import { paintOf } from "../table.tsx";
 import type { Folds } from "../ticket.tsx";
-import { Bolt, CanCouple, FOLD, Folded, HandRests, LayPrice, RIM, Signs, holesPath, priceOf, ringOf, slipPath, standsIn } from "../ticket.tsx";
+import { Bolt, CanCouple, FOLD, Folded, HandRests, LayPrice, RIM, Signs, holesPath, priceOf, ringOf, slipPath, standsIn, Wheels } from "../ticket.tsx";
 import { putsAway } from "../touch.ts";
 import type { PhoneTrainLayout } from "./fight.tsx";
 import type { TabWriting } from "./fight.tsx";
@@ -140,6 +140,11 @@ export function Tab(props: TabProps & { readonly flying?: boolean; readonly rest
           <Folded folds={folds} w={w} />
         </svg>
       </span>
+      {tear !== null && (
+        <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+          <g transform={`translate(${tear} 0)`}><Wheels w={folds.couple === null ? TAB_STUB : TAB_STUB - 6} y={h - 0.5} r={3.8} /></g>
+        </svg>
+      )}
       {face.upgraded && (
         <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
           {[[1, 1, 45], [w - 1, 1, -45], [w - 1, h - 1, 45], [1, h - 1, -45]].map(([x, y, turn], i) => <Bolt key={i} x={x!} y={y!} r={SLIP.bolt} turn={turn!} />)}

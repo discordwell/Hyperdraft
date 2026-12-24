@@ -67,6 +67,6 @@ export const words: Partial<Words> = {
   incomingAfter: "after your Block and carriages",
   // A1 fixer (verifier finding 3, LN446): Incoming is read for the plain end, and a lay's car or a highball fires at the
   // whistle before the foes act, so on a turn that can end more than one way the line says which end its numbers are.
-  plainEnd: "if you end the turn with no lay or highball",
+  plainEnd: "if you end the turn and neither couple a card nor Highball",
 };
 

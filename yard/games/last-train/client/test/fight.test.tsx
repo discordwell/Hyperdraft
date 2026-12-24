@@ -531,7 +531,7 @@ describe("the Drag (verifier r2 findings 4 and 5)", () => {
     expect(left(END) - left(HIGHBALL)).toBe(2);
     const tip = select(elements(drawn(storeOf(dragTwo), boxes[0]!.box)), `[data-value-of="${VALUE.drag}"]`)[0]!.parent!;
     expect(tip.attrs["data-tip-line"]!.startsWith(DRAG_LINE)).toBe(true);
-    expect(DRAG_LINE).toMatch(/every pass until a Highball/);
+    expect(DRAG_LINE).toMatch(/sit out until a Highball/);
     expect(DRAG_LINE).not.toMatch(/next/);
   });
 });
@@ -556,7 +556,7 @@ describe("Hard's Ear Tag (verifier r2 finding 7)", () => {
   })();
 
   // Waits on the pack's Ear Tag words (ask T7-ear-tag-words, words.ts `hardJunkWords`); runs once they land (shape.tsx rule 2).
-  it("says on its face what laying it costs, the energy laying it takes (ask T7-ear-tag-words)", () => {
+  it("says on its face what coupling it costs, the energy coupling it takes (ask T7-ear-tag-words)", () => {
     const s: LtState = { inner: hard.g, seam: [] };
     const o = look(s);
     const lay = laysOf(o.legal, hard.tag)[0];
@@ -564,11 +564,11 @@ describe("Hard's Ear Tag (verifier r2 finding 7)", () => {
     const cost = o.fight!.energy - look({ ...s, inner: withLaid(hard.g, [{ card: hard.tag, flatcar: lay!.flatcar }]) }).fight!.energy;
     expect(cost).toBeGreaterThan(0);
     const face = (o.inner.screen.view === "encounter" ? o.inner.screen.hand : []).find((h) => (h.uid as unknown as number) === hard.tag)!;
-    expect(face.text).toContain(`lay it for ${cost}`);
+    expect(face.text).toContain(`Coupled for ${cost}`);
     expect(face.text).toContain("never leaves your deck");
     // Drawn so on the hand's card.
     const html = drawn(storeOf(s), boxes[2]!.box).replace(/<!-- -->/g, "");
-    expect(html.replace(/<[^>]*>/g, "")).toContain(`lay it for ${cost}`);
+    expect(html.replace(/<[^>]*>/g, "")).toContain(`Coupled for ${cost}`);
   });
 });
 
@@ -606,8 +606,7 @@ describe("the whistle's words (verifier r3 finding 2)", () => {
     expect(after[0]).toBe(1);
     const end = select(elements(drawn(storeOf(coupledAndLaid), boxes[0]!.box)), `[data-control="${CONTROL.endTurn}"]`)[0]!;
     const line = end.attrs["data-tip-line"] ?? "";
-    expect(line).toMatch(/laid couple and activate once, then the foes act\./);
-    expect(line).toMatch(/whole train activates as your next turn starts/);
+    expect(line).toMatch(/^Cards you coupled this turn activate, then the foes act, then your whole train activates\./);
     expect(line).not.toMatch(/activate in order.*then the foes act/);
   });
 });

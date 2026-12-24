@@ -6,6 +6,8 @@ import { CUT_WIDE, FAMILY, WORDS_HEAVY, WORDS_WIDE } from "./letters.ts";
 const DEEP = "var(--game-ink-plum-deep)";
 /** How far a ticket she can't pay for sinks in the hand's rack, in px (the others stand up over its edge: layout.tsx `RACK`). */
 export const SINKS = 15;
+/** What the plate PLAY's signs stand on in a desk's hand has over and under them, px. */
+export const PLATE = { over: 5, under: 6 } as const;
 
 /** The disc a price stands in, in the hand: it can be paid now, it can't, and before the turn is hers. */
 export const PRICE = {
@@ -36,8 +38,13 @@ export const CARD_CSS = `
 [data-ticket] [data-side="0"] { border-top: 2.5px solid ${DEEP}; }
 [data-ticket] :is([data-side="1"], [data-side="one"]) { background: var(--stub); color: ${DEEP}; padding-block: .56em; font-weight: 500; }
 [data-ticket="one"] [data-side="one"] { border-top: 2.5px solid ${DEEP}; }
-[data-ticket][data-narrow] [data-side] { padding: 5px calc(3px + var(--covered, 0px)) 6px 3px; }
-[data-ticket][data-narrow] [data-side="1"] { padding-block: 5px 6px; }
+/* Signs for the sentences. In a desk's hand PLAY's stand on a plate over the painting's corner, its foot on the tear, and the carriage's have their wheels under them. */
+[data-ticket][data-quiet] [data-side] { padding: 5px calc(3px + var(--covered, 0px)) 6px 3px; }
+[data-ticket][data-quiet] [data-side="1"] { padding-block: 5px 6px; }
+[data-ticket="two"][data-plate] [data-side="0"] { left: 0; bottom: 100%; border-top: none; border-radius: 0 9px 0 0; padding-block: ${PLATE.over}px ${PLATE.under}px; padding-right: 11px; }
+[data-ticket="two"][data-plate] [data-side="1"] { padding-block: 5px 11px; }
+[data-ticket] [data-card-marks] { justify-content: center; }
+[data-ticket][data-plate] [data-card-marks] { justify-content: flex-start; }
 [data-ticket] [data-fold] { fill: var(--game-ink-bone); stroke: ${DEEP}; }
 [data-ticket]:is([data-no], [data-rest]) [data-fold] { fill: color-mix(in srgb, var(--game-ink-bone) 60%, var(--game-ink-slate-deep)); }
 [data-form="phone"] [data-ticket] [data-side="0"] { border-top-width: 1.5px; }
