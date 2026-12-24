@@ -202,12 +202,12 @@ describe("taken commons", () => {
     expect(allowed(t, "strike:a0:f1")).toBe(false);
   });
   // It was harder where no hand held the ship it hits (asked for so, 2026-12-24).
-  it("Ram Head: 7 harder for each other ship that is caught, not for one that is only held, nor for the one it hits", () => {
-    const s = board({ hand: ["bootScraper:7", "palm:3", "palm:3", "palm:3"], foes: [{}, { pull: 2 }, { pull: 3 }, { pull: 9 }] });
+  it("Ram Head: harder by as much for each other ship that is caught, not for one that is only held, nor for the one it hits", () => {
+    const more = Number(TAKEN.bootScraper.n["more"]), s = board({ hand: ["bootScraper:7", "palm:3", "palm:3", "palm:3"], foes: [{}, { pull: 2 }, { pull: 3 }, { pull: 9 }] });
     expect(hulls(press(s, "grab:a1:f4", "strike:a0:f1"))).toEqual([93, 100, 100, 100]);
-    expect(hulls(press(s, "grab:a1:f2", "strike:a0:f1"))).toEqual([100 - 14, 100, 100, 100]);
-    expect(hulls(press(s, "grab:a1:f2", "grab:a2:f3", "strike:a0:f1"))).toEqual([100 - 21, 100, 100, 100]);
-    expect(hulls(press(s, "grab:a1:f2", "grab:a2:f3", "strike:a0:f2"))).toEqual([100, 100 - 14, 100, 100]);
+    expect(hulls(press(s, "grab:a1:f2", "strike:a0:f1"))).toEqual([93 - more, 100, 100, 100]);
+    expect(hulls(press(s, "grab:a1:f2", "grab:a2:f3", "strike:a0:f1"))).toEqual([93 - 2 * more, 100, 100, 100]);
+    expect(hulls(press(s, "grab:a1:f2", "grab:a2:f3", "strike:a0:f2"))).toEqual([100, 93 - more, 100, 100]);
   });
   it("Boot Scraper, grown its own way: the wreck is in a cubicle, whoever held the foe, or drifts with none free", () => {
     const at = (o: object) => press(board({ hand: ["bootScraper+own", "palm"], foes: [{ hull: 7 }, {}], ...o }), "grab:a1:f1", "strike:a0:f1"), s = at({});
@@ -431,7 +431,7 @@ describe("taken uncommons", () => {
     expect(hulls(press(s, "grab:a2:c2", "throw:c2:f1", "end"))).toEqual([100 - 2 * (7 + more) - 7]);
   });
   it("Stoop: that ship gone, it lands on the one with the least hull; a hand can take it out of the air first", () => {
-    const s = board({ hand: ["bigLoudOne", "bootScraper", "palm"], crates: 1, foes: [{ hull: 7 }, {}, { hull: 60 }] });
+    const s = board({ hand: ["bigLoudOne", "bootScraper:7", "palm"], crates: 1, foes: [{ hull: 7 }, {}, { hull: 60 }] });
     expect(hulls(press(s, "grab:a0:c0", "throw:c0:f1", "strike:a1:f1", "end"))).toEqual([100, 53]);
     const t = press(s, "grab:a0:c0", "throw:c0:f2", "grab:a2:c0", "end");
     expect(hulls(t)).toEqual([7, 100, 60]);

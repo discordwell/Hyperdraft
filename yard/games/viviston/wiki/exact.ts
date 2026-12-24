@@ -244,8 +244,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Each ship that this throw breaks, wherever it was thrown. The wreck stays where it is.",
   },
   politeCough: {
-    as: "Whichever ship they hold, as the turn ends. Each squeeze is by its whole grip, and a hurt of its own. For catching it is its grip once. Told to squeeze by another hand, it squeezes as often again.",
-    own: "So a hand on its own ship adds two squeezes, and one on another ship adds one.",
+    as: "Whichever ship they hold, as the turn ends. With no other hand on a ship it does not squeeze, but it still catches. Each squeeze is by its whole grip, and a hurt of its own. For catching it is its grip once. Told to squeeze by another hand, it squeezes as often again.",
+    own: "So a hand on its own ship adds one squeeze more than a hand on another ship.",
     metal: "First the one it holds, then the one to the right, and so on. With more squeezes than ships it goes round again.",
   },
   sundayBest: {

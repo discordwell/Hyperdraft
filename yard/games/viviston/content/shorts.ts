@@ -66,7 +66,7 @@ export const SHORTS: Readonly<Record<string, Short>> = {
   paperweight: "Any hand throws it, +{more} for each hit",
   phantomLimb: { as: "Never slips, holds on at grip {one}", own: "Never slips and keeps its grip" },
   pinkie: { as: "Takes no place while it holds", metal: "Never takes a place, and stays" },
-  politeCough: { as: "Squeezes once per hand on a ship", metal: "Its squeezes go to different ships" },
+  politeCough: { as: "{each:word} squeezes a hand on ships", metal: "Its squeezes go to different ships" },
   pouch: { as: "Stows in the turn it grabs", own: "Stows at once and stays rested", metal: "Stows at once, and mends it" },
   raw: { as: "+{each} grip for each free wound", own: "+{each} grip for each wound" },
   readingLamp: "Every blow goes where it holds",
