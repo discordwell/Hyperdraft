@@ -3,7 +3,7 @@
 
 import { expect } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { hesitate } from "../../../../packages/core/src/index.ts";
+import { hesitate, observe } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import { card, fight, foe } from "../../content/keys.ts";
@@ -574,7 +574,7 @@ export const PROOFS: Proofs = {
   },
   "what-is-coming": {
     says: "fact",
-    shows: "over a line with the closing-in hit and a foe's about to come: the Block Duck! gives is the sum of the ride's hits, and the ride behind it takes nothing; Come At Me adds as much; from the turn in the answer both leave the closing-in hit out",
+    shows: "over a line with the closing-in hit and a foe's about to come: the Block Duck! gives is the sum of the ride's hits, and the ride behind it takes nothing; Come At Me adds as much; what hangs over her is in it as it comes down, and so is the move a Long Mask hides, of which the card says “? now”; from the turn in the answer both leave the closing-in hit out",
     run: (a) => {
       const s = plays(hold(["kickflip", "duck", "come_at_me"]), ["kickflip"]);
       const sum = (x: GameState): number => hitsOn(x).reduce((n, h) => n + h, 0);
@@ -582,6 +582,17 @@ export const PROOFS: Proofs = {
       expect(hitsOn(s)).toHaveLength(2);
       expect([gives(s), last(plays(s, ["come_at_me"])).points]).toEqual([sum(s), sum(s)]);
       expect(hp(s) - hp(rides(plays(s, ["duck"])))).toBe(0);
+      const hangs = marked(s, { held: 14 });
+      expect([gives(hangs), sum(hangs)]).toEqual([sum(s) + 14, sum(s) + 14]);
+      expect(hp(hangs) - hp(rides(plays(hangs, ["duck"])))).toBe(0);
+      // Long Masks, ridden past with a trick up: they hide what they do next.
+      const masks = edit(game, fightOf(game, fight("a3-masks"), ["kickflip", "duck", ...Array.from({ length: 12 }, () => "ollie" as const)], { act: 3 }), (es) => void (es.run.hp = es.run.maxHp = PLENTY));
+      const hides = blockIs(plantHand(game, rides(plays(masks, ["kickflip"])), ["duck"]), 0), seen = observe(game, hides).screen;
+      expect(seen.view === "encounter" ? [seen.enemies.some((e) => e.intentHidden), seen.hand[0]!.text] : []).toEqual([true, expect.stringContaining("(? now)")]);
+      expect(a).toContain("“? now”");
+      expect(gives(hides)).toBe(sum(hides));
+      expect(sum(hides)).toBeGreaterThan(viewOf(hides).closing.next);
+      expect(hp(hides) - hp(rides(plays(hides, ["duck"])))).toBe(0);
       const { enough } = lineTuning(game).closing;
       expect(a).toContain(`From turn ${enough} `);
       const late = edit(game, s, (es) => void (es.enc.turn = enough));

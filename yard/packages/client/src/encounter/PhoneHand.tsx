@@ -1,13 +1,13 @@
 // The hand on the phone form (DESIGN 1.1 rule 3; encounter-phone.ts): a row of tabs along the screen's foot, each
 // card's cost, name and symbols in sight, and over them as much of its picture as the screen has height for. A tap on a
 // tab raises the card: its whole face over the stage, its rules at 12 px or more, and beside it what it can do (PLAY, AIM,
-// SPEND, and STOP where its symbol stops somebody), each a press. A tap on the tab again, or on the face's close mark, puts it back. Raising never plays. A tab is
+// SPEND, and STOP where its symbol stops somebody), each a press; where more than one man would take it, STOP lights them
+// and the next press is on the man. A tap on the tab again, or on the face's close mark, puts it back. Raising never plays. A tab is
 // dragged up to the stage to play its card, or onto the clip or the case to spend it, as a desk card is; a hold reads the
 // card and its upgrade (ui/Tip.tsx). A staged card leaves a dashed tab whose tap takes it back.
 
 import type { CardUid } from "@yard/core";
 import type { CSSProperties } from "react";
-import { useState } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { useInputKind } from "../shared/app/input.ts";
 import { keyOf } from "../shared/app/legal.ts";
@@ -218,8 +218,6 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
   const { m, slot, tab } = props;
   const uid = slot.uid;
   const raw = m.faceOf(uid);
-  /** The card whose STOP was pressed where more than one man would take it: the column asks which. */
-  const [asks, setAsks] = useState<number | null>(null);
   if (raw === null) return null;
   const face = "playable" in raw ? raw : null;
   const options = m.playsOf(uid);
@@ -233,19 +231,18 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
     m.live && face !== null && (face.miss !== null || face.deadSymbols.length > 0 || face.refused)
       ? { miss: face.miss, missPaid: m.enc.drinking.relief.missPaid, dead: face.deadSymbols, deadSpendsWild: m.enc.drinking.relief.deadSpendsWild, refused: face.refused }
       : undefined;
-  // The foes it can be played on, and the one the guided cellar marks: the face and its controls keep off their plates.
+  // Regression (a player with a phone, 2026-12-24): the box that stops a man is small there, and with five men in the room
+  // it lay under another's sign; the raised card had no press for it.
+  // The foes it can be played on or given to, and the one the guided cellar marks: the face and its controls keep off their plates.
   const index = (u: number | null) => (u === null ? -1 : m.pv.enemies.findIndex((e) => e.uid === u));
-  const targets = [...new Set(options.map((o) => index(o.target)).filter((i) => i >= 0))];
+  const stops = m.live && !aiming ? stopsOf(m, uid as CardUid) : [];
+  const targets = [...new Set([...options.map((o) => o.target), ...stops.map((s) => s.uid)].map(index).filter((i) => i >= 0))];
   const marked = index(marks?.target ?? null);
   const raised = phoneRaisedRects(m.layout, tab, targets, marked >= 0 ? marked : null);
   const card = raised.face;
   // While it is aimed the controls are PICK A TARGET alone, over its own tab: beside the face they stood over the stage,
   // and a tap on an enemy behind them pressed SPEND (regression, the guided cellar by taps, step 6: Jab spent, not played).
   const controls = aiming ? { x: Math.max(8, Math.min(m.layout.endTurn.x - 8 - CONTROLS_W, tab.x + tab.w / 2 - CONTROLS_W / 2)), y: tab.y + tab.h - TAP, w: CONTROLS_W, h: TAP } : raised.controls;
-  // Regression (a player with a phone, 2026-12-24): the box that stops a man is small there, and with five men in the room
-  // it lay under another's sign; the raised card had no press for it.
-  const stops = m.live && !aiming ? stopsOf(m, uid as CardUid) : [];
-  const whom = asks === uid && stops.length > 1;
   const left = raised.controls.x < card.x;
   const button = { minHeight: TAP, minWidth: TAP, width: "100%", padding: "0 8px", whiteSpace: "normal" as const, lineHeight: 1.05, pointerEvents: "auto" as const };
   return (
@@ -268,25 +265,24 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
             {stops.length === 1 && <StopPress stop={stops[0]!} card={uid as CardUid} style={{ ...button, flex: 1, width: "auto", padding: "0 4px" }} />}
             {stops.length > 1 && (
               <span style={{ display: "flex", flex: 1, pointerEvents: "auto" }}>
-                <UiButton onClick={() => setAsks(whom ? null : uid)} selected={whom} data={{ "stop-asks": String(uid) }}>
+                <UiButton onClick={() => store.aim(uid as CardUid, true)} data={{ "stop-asks": String(uid) }}>
                   {stops.every((s) => s.word === stops[0]!.word) ? stops[0]!.word : "STOP"}
                 </UiButton>
               </span>
             )}
           </span>
         )}
-        {whom && stops.map((s) => <StopPress key={`${s.uid}${s.ahead}`} stop={s} card={uid as CardUid} who={m.enemyName(s.uid)} style={button} />)}
-        {!whom && control.kind === "play" && (
+        {!aiming && control.kind === "play" && (
           <ActionButton keyboardOnly actionKey={control.key} style={button}>
             {keyWord}PLAY ▲
           </ActionButton>
         )}
-        {!whom && control.kind === "playOn" && (
+        {!aiming && control.kind === "playOn" && (
           <ActionButton keyboardOnly actionKey={control.key} style={button}>
             {keyWord}PLAY ON {m.enemyName(control.target).toUpperCase()}
           </ActionButton>
         )}
-        {!whom && control.kind === "aim" && (
+        {(aiming || control.kind === "aim") && (
           <span style={{ display: "flex", minHeight: TAP, width: "100%", pointerEvents: "auto" }}>
             {/* Aimed, a tap on it puts the card back. */}
             <UiButton onClick={() => (aiming ? store.select(null) : store.aim(uid as CardUid))} selected={aiming} data={{ aim: String(uid), ...(marks?.card === uid && !aiming ? { guide: "aim" } : {}) }}>
@@ -299,12 +295,12 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
             SPEND ▸
           </ActionButton>
         )}
-        {!whom && !now && control.kind === "none" && (
+        {!aiming && !now && control.kind === "none" && (
           <span className="paper" data-cannot-play={uid} style={{ padding: "4px 6px", fontSize: 12, lineHeight: 1.2, border: "var(--stroke-hair) dashed var(--ink)", pointerEvents: "auto" }}>
             <Words text={cannotPlay(face)} />
           </span>
         )}
-        {!whom && props.spendable && !aiming && (
+        {!aiming && props.spendable && (
           <span style={{ display: "flex", minHeight: TAP, width: "100%", pointerEvents: "auto" }}>
             <UiButton onClick={() => store.stage(uid as CardUid)} data={{ "spend-selected": String(uid) }}>
               SPEND ▸
@@ -316,13 +312,13 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
   );
 }
 
-/** Gives a man the raised card for what stops him, as his box does; `who` where the card would stop more than one. The arrow is the one before a move he makes only next turn. */
-function StopPress(props: { readonly stop: Stops; readonly card: CardUid; readonly who?: string; readonly style: CSSProperties }) {
+/** Gives the one man it stops the raised card, as his box does. The arrow is the one before a move he makes only next turn. */
+function StopPress(props: { readonly stop: Stops; readonly card: CardUid; readonly style: CSSProperties }) {
   const { uid, ahead, word } = props.stop;
   return (
     <ActionButton actionKey={answerKey(uid, props.card, ahead)} style={props.style}>
       <span data-stop-press={uid} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-        {props.who?.toUpperCase() ?? word}
+        {word}
         {ahead && <Sym name="chevron" size={16} />}
       </span>
     </ActionButton>

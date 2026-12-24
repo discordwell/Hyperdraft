@@ -54,6 +54,7 @@ const RIDE_SHEET = `
 @keyframes skate-closes { from { scale: 1.15; } to { scale: 1; } }
 [data-rides] { animation: skate-rides ${TIME} linear both; }
 [data-rides-line] { animation: skate-draws ${TIME} linear both; }
+[data-riding] [data-sweeps] { transition: left ${TIME} ease-in-out, top ${TIME} ease-in-out; }
 [data-riding="gate"] [data-rides] { animation: skate-rides-to ${time(GATE.rolls)} cubic-bezier(.22,.62,.42,1) ${time(PUSH)} both; }
 [data-riding="gate"] [data-rides-line] { animation: skate-draws-to ${time(GATE.rolls)} cubic-bezier(.22,.62,.42,1) ${time(PUSH)} both; }
 @keyframes skate-rides-to { from { translate: 0 0; } to { translate: var(--dx) var(--dy); } }

@@ -41,6 +41,8 @@ for (const { state, seed, r } of wideStates(seedsFrom(from, count), only)) {
       }
     }
   } catch (e) {
+    // The last act's end, which only a run that came that far can reach (checks.ts `stepped`).
+    if (e instanceof Error && e.message.includes("is the last act")) continue;
     say(`THREW ${e instanceof Error ? e.stack!.split("\n").slice(0, 5).join(" | ") : String(e)}`);
   }
 }

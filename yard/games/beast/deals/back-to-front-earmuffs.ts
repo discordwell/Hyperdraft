@@ -38,7 +38,7 @@ export const BACK_TO_FRONT_EARMUFFS: DealFile = {
   },
   // Cards that are only noise, or better upgraded only by it (Encore), and what would hush every card he plays or pay him for each one.
   leaves: [
-    ...(["lights_out", "make_noise", "louder", "speaker_stack", "encore"] as const).map(kindId),
+    ...(["lights_out", "make_noise", "louder", "speaker_stack", "encore", "hold_it_in"] as const).map(kindId),
     ...(["earplugs", "indoor", "popper", "whistle", "echo_chamber", "feedback_loop", "bullhorn"] as const).map(trophyId),
   ],
 };

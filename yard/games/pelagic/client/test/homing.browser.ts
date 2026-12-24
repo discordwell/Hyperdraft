@@ -1,7 +1,7 @@
 // What is bought, taken and practised goes home over the page (../homing.tsx), and the page never waits for it, in a real
 // browser by a real mouse at 1728 by 934: a card bought and the shop left at once; two things bought one after the other;
 // a card practised with the next stop pressed over it; a night slept, a keepsake taken, a card pressed as it comes up after a hunt, and a way of an Unknown; and with motion off
-// nothing in the air; and on a phone LEAVE stays free under the word of who stays home. After each the page has nothing left of it: no layer, nothing hidden, the bar's numbers its own.
+// nothing in the air; and on a phone LEAVE stays free under the word of who stays home; and the wiki opened over it lies over the whole page still. After each the page has nothing left of it: no layer, nothing hidden, the bar's numbers its own.
 // On a page served by packages/shell/bin/live.ts, from yard/:
 //   node games/pelagic/client/test/homing.browser.ts [--url http://127.0.0.1:5301/]
 
@@ -72,7 +72,7 @@ for (const motion of ["light", "off"] as const) {
     page.evaluate(() => {
       const y = (window as unknown as Win).__yard;
       const run = (y.observation() as { readonly run: { readonly gold: number } }).run;
-      const left = ["data-homing", "data-aloft", "data-away", "data-counts", "data-lands", "data-pays"].filter((a) => document.querySelector(`[${a}]`) !== null);
+      const left = ["data-homing", "data-aloft", "data-flown", "data-counts", "data-lands", "data-pays"].filter((a) => document.querySelector(`[${a}]`) !== null);
       return { revision: y.revision(), air: document.querySelectorAll("[data-homing]").length, left, gold: [run.gold, Number(document.querySelector('[data-region="run-bar"] [data-value-of="gold"]')?.textContent)] };
     });
   /** The steps the presses took, something in the air or nothing, and after it nothing left and the bar's number the engine's. */
@@ -100,6 +100,23 @@ for (const motion of ["light", "off"] as const) {
   await tells("a card bought", 1, () => press("^buyCard"));
   await tells("a keepsake and a card bought at once", 2, async () => (await press("^buyRelic"), await press("^buyCard")));
   await tells("a card bought and the shop left", 2, async () => (await press("^buyCard"), await page.waitForTimeout(60), await press("^leaveFence")));
+  if (motion !== "off") {
+    // The wiki's own mark of the page it lies over was the name of what is out of sight here: that page stood empty under it (2026-12-24).
+    doing = "the wiki opened while a card goes home:";
+    await load(at(STOP.shop, 900));
+    await press("^buyCard");
+    await page.waitForTimeout(60);
+    await page.locator('[data-region="corner"] [data-control="rules"]').click();
+    await page.waitForTimeout(900);
+    const under = await page.evaluate(() => {
+      const y = window as unknown as Win, shop = document.querySelector('[data-action-key^="buyRelic"]');
+      return { open: document.querySelector('[data-region="wiki"]') !== null, air: document.querySelector("[data-homing]") !== null, seen: shop === null ? "none" : getComputedStyle(shop).visibility, revision: y.__yard.revision() };
+    });
+    if (!under.open || !under.air || under.seen !== "visible") fault("the page under it", JSON.stringify(under));
+    console.log(doing, "the page stands under it");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(1500);
+  }
   await load(at(STOP.rest, 100));
   await press("^offDuty:study");
   await page.waitForTimeout(900);

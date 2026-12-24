@@ -679,6 +679,8 @@ export type DirectorEnv = {
   gait?(who: FigureId): Gait | null;
   /** Whether `who` strikes with its own body: its lean, its hop and its weight are its own, and the stage carries it and no more. Absent: not. */
   strikes?(who: FigureId): boolean;
+  /** Whether `who` has somebody on it who gives the order for its blow, and so is told of that (`Told.swing`), while the stage goes on moving it as any other. Absent: not. */
+  manned?(who: FigureId): boolean;
   /** Whether `who` answers a blow with its own body (`Told.struck`), whatever its look. Absent: only as its look has it. */
   answers?(who: FigureId): boolean;
   /** Whether `who` watches the one it faces, and is told of its moves (`Told.saw`). Absent: not. */
@@ -1801,16 +1803,16 @@ export class Director {
     if (r.carried) return;
     if (r.throws === null) {
       if (this.reduced) return;
-      if (r.using !== null && this.byItself(r)) {
+      if (r.using !== null && (this.byItself(r) || this.manned(r))) {
         const lands = t + beat.windUp;
         r.swung = { from: t, up: t + beat.windUp / 2, goes: t + beat.windUp / 2, blow: lands, on: false, shown: lands + SHOWN_MS };
-        return;
+        if (this.byItself(r)) return;
       }
       r.lunge.to(t, beat.windUp, 12 * this.scale(), ease.out);
       r.squash.to(t, beat.windUp, 0.04, ease.out).to(t + beat.windUp, 160, 0, ease.out);
       return;
     }
-    const own = this.steps(r);
+    const own = this.steps(r) || this.manned(r);
     if (r.throws === "sweep") {
       this.sweepWindUp(r, t);
       const at = Math.max(t, blow);
@@ -1935,6 +1937,11 @@ export class Director {
   /** Whether it strikes with its own body (`DirectorEnv.strikes`). */
   private byItself(r: Rig): boolean {
     return this.env.strikes?.(r.who) ?? false;
+  }
+
+  /** Whether somebody on it gives the order for its blow (`DirectorEnv.manned`). */
+  private manned(r: Rig): boolean {
+    return this.env.manned?.(r.who) ?? false;
   }
 
   /** Whether it goes to whom it strikes on legs of its own (`DirectorEnv.gait`), so that what it strikes with is seen to land. */
@@ -2241,6 +2248,7 @@ export class Director {
         r.lunge.to(t, aim, -6 * s, ease.out);
         // Laid again after a reaction (`rewind`), one that has left already is not shot twice.
         const leaves = c.blow - r.flies;
+        if (this.manned(r)) this.sendsOff(r, t, Math.max(t + 40, leaves), 40, c.blow);
         if (r.flies > 0 && (leaves >= t || !this.fx.some((f) => f.kind === "shot" && f.who === r.who && f.lands === c.blow))) this.shoots(r, v, Math.max(t, leaves), c.blow, 1);
         return;
       }
@@ -2358,12 +2366,15 @@ export class Director {
     }
   }
 
+  /** A blow of its body's own that has something leave it at `leaves`, the last `ms` of the way there, and is with whom it strikes at `lands`. */
+  private sendsOff(r: Rig, t: number, leaves: number, ms: number, lands: number): void {
+    r.swung = { from: t, up: Math.max(t + 1, Math.min(leaves - 20, t + (leaves - t) * 0.6)), goes: Math.max(t + 1, leaves - ms), blow: leaves, on: false, shown: lands };
+  }
+
   /** The way of one that strikes with its own body, from its coil's start to its blow: it steps in with it, or stays where it stands and sends something off. */
   private bodyWinds(r: Rig, v: Rig | undefined, c: NonNullable<Rig["coil"]>, base: number, toward: number): void {
     const { from: t, blow } = c, lead = Math.max(40, blow - t);
-    const sends = (leaves: number, ms: number): void => {
-      r.swung = { from: t, up: Math.max(t + 1, Math.min(leaves - 20, t + (leaves - t) * 0.6)), goes: Math.max(t + 1, leaves - ms), blow: leaves, on: false, shown: blow };
-    };
+    const sends = (leaves: number, ms: number): void => this.sendsOff(r, t, leaves, ms, blow);
     switch (r.throws) {
       case "shot": {
         // Laid again after a reaction (`rewind`), one that has left already is not shot twice.
@@ -2550,11 +2561,11 @@ export class Director {
       const up = Math.max(0, (t - r.rose.t) / this.risesIn(r));
       return { felled: { ms: t - r.rose.fellAt, left: 1 - ease.inOut(up), up, ...(r.forNow ? { back: true as const } : {}) } };
     }
-    if (gait === null) return null;
+    if (gait === null && !this.manned(r)) return null;
     // With motion off one that strikes with its own body is in the blow as it lands for as long as its pose is.
-    if (this.reduced) return (this.ground !== null || this.byItself(r)) && r.throws !== null && r.pose.at(t) === this.strikePose(r) ? { swing: { at: 1, left: 1, held: 1, by: r.throws, ...(r.using === null ? {} : { with: r.using }) } } : null;
+    if (this.reduced) return (this.ground !== null || this.byItself(r) || this.manned(r)) && r.throws !== null && r.pose.at(t) === this.strikePose(r) ? { swing: { at: 1, left: 1, held: 1, by: r.throws, ...(r.using === null ? {} : { with: r.using }) } } : null;
     const w = r.walk, swung = this.swungAt(r, t), using = swung === null || r.using === null ? swung : { ...swung, with: r.using };
-    const swing = using === null ? null : this.byItself(r) || r.pulls ? { ...using, ...this.carriedIn(r, t), ...(r.swung!.on ? { again: true as const } : {}) } : { ...using, ...this.aimedIn(r, t) };
+    const swing = using === null ? null : this.byItself(r) || this.manned(r) || r.pulls ? { ...using, ...this.carriedIn(r, t), ...(r.swung!.on ? { again: true as const } : {}) } : { ...using, ...this.aimedIn(r, t) };
     const x = (at: number): number => r.slot.at(at) + r.side * r.lunge.at(at);
     const steps = w !== null && w.own === true && t >= w.t0 && t < w.t1 ? { at: (t - w.t0) / w.period, of: Math.round((w.t1 - w.t0) / w.period), way: x(w.t1) < x(w.t0) ? (-1 as const) : (1 as const), gone: Math.abs(x(t) - x(w.t0)) / r.height, all: Math.abs(x(w.t1) - x(w.t0)) / r.height, ...(r.leaveAt === null ? {} : { off: true as const }) } : null;
     // A shot, a throw, and a strike it is only shown in (Beat "pose") have no way to her: its body goes by the stage's own `attack`. One that
