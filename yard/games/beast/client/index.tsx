@@ -22,11 +22,11 @@ import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
-import { hardLine } from "./hard.ts";
+import { ON_HARD, hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
 import { storySince } from "./seam.ts";
-import { runSaid } from "./ran.tsx";
+import { goesOn, runSaid } from "./ran.tsx";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
@@ -109,9 +109,11 @@ export const words: GameWords = {
   // What the game takes from elsewhere (credits.ts; LN230, LN356): the shell's credits page, reached from the title and
   // the settings.
   credits: CREDITS,
-  // What Hard does, from the pack's economy (hard.ts; LN230), and what Regular is beside it, on the new-run page.
+  // What Hard does, from the pack's economy (hard.ts; LN230), and what Regular is, for the title.
   regular: "Easier fights. Good for a first run.",
   hard: hardLine(game.content.economy),
+  // The one line under a way to begin, HARD's (as asked, 2026-12-24).
+  starts: { hard: ON_HARD },
 };
 
 /**
@@ -137,6 +139,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   upgradesOf: (face, m) => upgradesFor(face, m?.obs == null ? game : playedGame(m.obs)),
   tutorial,
   coached,
+  // Its first fight comes in as every later one does (2026-12-24: that was the lesson's end, which no longer lies before it).
+  comesIn: true,
   engine,
   skin: skins,
   art,
@@ -171,6 +175,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   cover: { scene: UprightCover },
   // How far a run got and what beat him, as the browser remembers it (ran.tsx).
   runSaid,
+  goesOn,
   turn,
 };
 

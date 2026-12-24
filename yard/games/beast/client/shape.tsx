@@ -887,6 +887,11 @@ export const ART = {
   post: "bg/cells/post",
   /** The title's hall with him in it, as its 3D draws them (skin/title-hall.jpg, taken by art/title-hall.ts): what stands there until that does. */
   title: "bg/title",
+  /** The stills of the title's ways to begin (skin/title, taken by art/title-stills.ts). */
+  titleGoing: "title/going",
+  titleRegular: "title/regular",
+  titleHard: "title/hard",
+  titleTutorial: "title/tutorial",
   intro: (n: 1 | 2 | 3) => `panel/intro_${n}`,
   close: (act: number) => `scene/a${act}-close`,
   lost: "panel/loss",
