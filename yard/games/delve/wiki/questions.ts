@@ -750,9 +750,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "muffled-loose-ore",
       q: "Does a Muffle quiet ore I shake loose?",
-      a: "No. It quiets the digs to its right, and ore shaken loose is no dig. Shake Loose and Struck Lode are heard after a Muffle as they are without one.",
+      a: "No. It quiets the digs to its right, and ore shaken loose is no dig. Burst the Vein and Struck Lode are heard after a Muffle as they are without one.",
       also: [
-        "Does Muffle work on Shake Loose?",
+        "Does Muffle work on Burst the Vein?",
         "Does Muffle quiet Struck Lode?",
         "Is loose ore quiet after a Muffle?",
         "Can I shake ore loose without noise?",
@@ -1109,7 +1109,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "lode-and-loose-ore",
       q: "Does Struck Lode hit for ore I shake loose?",
       a: "No. Only ore that a card digs makes it hit. Ore shaken loose is no dig, not even what it shakes loose itself each turn.",
-      also: ["Does Shake Loose set off Struck Lode?", "Does loose ore count as ore dug for Struck Lode?", "Does Struck Lode hit for its own loose ore?"],
+      also: ["Does Burst the Vein set off Struck Lode?", "Does loose ore count as ore dug for Struck Lode?", "Does Struck Lode hit for its own loose ore?"],
     },
   ],
 

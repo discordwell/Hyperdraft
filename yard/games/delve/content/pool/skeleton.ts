@@ -380,7 +380,7 @@ export const ROAD_POOL = {
   lamplight: { scaler: "lightroom", count: "light", partners: ["lamp", "glowworm", "moonstone", "niche", "waymark"] },
   // LN167 R5: the ore dug beyond the seam's own; 2026-12-22: and each ore dug in its Work, so a Deep Drill on the face feeds
   // it. A3 r2 fixer (F11): Ore Cart's ore is no count's (ops/dig.ts `extra`), so it is no partner of Burst the Vein's.
-  lode: { scaler: "burst", count: "oreBeyond", partners: ["follow", "gad", "auger", "shake", "lode", "motherlode"] },
+  lode: { scaler: "burst", count: "oreBeyond", partners: ["follow", "gad", "auger", "lode", "motherlode"] },
   // A4 r2 (LN452): the new starters of Cracks are Crack It Open's partners too, and A4 r3's Cracking Hammer (LN465).
   quarry: { scaler: "featherplug", count: "cracksFront", partners: ["wedge", "drill", "scoring", "drillline", "freezethaw", "spalling", "wedgecairn", "brittle"] },
 } as const satisfies Readonly<Record<DelveArchetype, RoadSkeleton>>;
@@ -398,7 +398,7 @@ export const RUN_POOL = {
     fold: ["turf", "hurdle", "raisecourse"],
     temper: ["drill", "drawedge", "adze"],
     lightroom: ["glowworm", "moonstone", "niche"],
-    burst: ["auger", "follow", "shake"],
+    burst: ["auger", "follow", "motherlode"],
     featherplug: ["wedge", "drill", "scoring"],
   },
   bench: ["cairn", "wall", "lamp"],
