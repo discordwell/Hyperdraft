@@ -81,9 +81,9 @@ export function defeat(enemy: DefeatTarget): DefeatGoal {
   return { goal: "defeat", enemy };
 }
 
-/** A way through a step by something done: `says` is its line, `mark` what its tile shows, `count` how often it is wanted. */
-export function deed(says: string, mark: string, what: Deed, count = 1): DeedGoal {
-  return { goal: "deed", deed: what, count, says, mark };
+/** A way through a step by something done: `says` is its line, `mark` what its tile shows, `count` how often it is wanted, `pic` its picture where the mark is a word. */
+export function deed(says: string, mark: string, what: Deed, count = 1, pic?: DeedGoal["pic"]): DeedGoal {
+  return { goal: "deed", deed: what, count, says, mark, ...(pic === undefined ? {} : { pic }) };
 }
 
 /** A step a Rewrite puts in place (rule 44). */

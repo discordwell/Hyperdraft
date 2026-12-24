@@ -597,7 +597,7 @@ test.describe("the fight on a phone", () => {
       });
       expect(overRail, `${f.id} at ${size.width}x${size.height}: rows over the IN PLAY rail`).toBe(0);
     }
-    await expect(page.locator('[data-region="in-play"] button')).toHaveText(/MORE/);
+    await expect(page.locator('[data-region="in-play"] button')).toHaveText(/^\+?\d+$/);
     await expect(page.locator("[data-scene-chips]")).not.toHaveCount(0);
   });
 

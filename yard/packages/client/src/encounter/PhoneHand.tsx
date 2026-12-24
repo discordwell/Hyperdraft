@@ -14,7 +14,7 @@ import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { CardMarks } from "../shared/ui/card/Card.tsx";
 import { BAR, Card } from "../shared/ui/card/Card.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
-import { cardNow, cardWords } from "../shared/ui/card/words.ts";
+import { cardName, cardNow, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { useVeil } from "./veil.ts";
@@ -102,11 +102,11 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
   const lines = tabLines(r.w, raw.symbols.length);
   const beside = lines.symbols === "beside";
   const disc = beside ? DISC.narrow : DISC.wide;
-  const name = `${raw.name}${raw.upgraded ? "+" : ""}`;
+  const name = cardName(raw);
   if (slot.staged)
     return (
       <button type="button" className="enc-ghost" data-ghost-uid={uid} onClick={() => store.unstage(uid as CardUid)} aria-label={`${name} is in a spend slot. Return it to the hand.`} style={at(r, { zIndex: 1, minHeight: 0, minWidth: 0, padding: "2px 4px", borderRadius: 6, fontSize: 12, lineHeight: 1.1, overflow: "hidden", textAlign: "left" })}>
-        <TabName name={name} size={12} room={`${r.w}`} style={{ display: "block", height: "100%", opacity: 0.7 }} />
+        <TabName face={raw} size={12} room={`${r.w}`} style={{ display: "block", height: "100%", opacity: 0.7 }} />
       </button>
     );
   return (
@@ -169,7 +169,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
           <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} gap={1} lit={m.serves.lit} />
         </span>
       )}
-      <TabName name={name} size={beside ? PHONE.text : r.w >= 84 ? 14 : 13} room={`${r.w}|${r.h}|${lines.symbols}`} data={{ "data-tab-name": name }} style={beside ? { flex: 1, paddingLeft: 2 } : { flex: "0 1 auto", textIndent: disc + 3 }} />
+      <TabName face={raw} size={beside ? PHONE.text : r.w >= 84 ? 14 : 13} room={`${r.w}|${r.h}|${lines.symbols}`} data={{ "data-tab-name": name }} style={beside ? { flex: 1, paddingLeft: 2 } : { flex: "0 1 auto", textIndent: disc + 3 }} />
       {!beside && (
         <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ display: "flex", alignItems: "center", paddingLeft: r.w >= 84 ? disc + 3 : 0, height: 16, color: "var(--ink)" }}>
           {choosing && pending !== null ? <span className="display" style={{ fontSize: 12 }}>{pending.choice === "topdeck" ? "ON TOP" : "EXHAUST"}</span> : <Symbols symbols={raw.symbols} struck={raw.struck} size={lines.size} lit={m.serves.lit} />}
@@ -226,7 +226,7 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
         {/* The close mark first, at the face's top: on the face it lay over the rarity's corner, so a tap on it opened
             "Uncommon" and the card stayed raised (unit hermark-phone, verify r1). */}
         {!aiming && (
-          <button type="button" data-control="put-back" aria-label={`Put ${raw.name} back`} onClick={() => store.select(null)} style={{ flex: "none", width: TAP, height: TAP, minHeight: TAP, minWidth: TAP, padding: 0, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 20, lineHeight: 1, pointerEvents: "auto" }}>
+          <button type="button" data-control="put-back" aria-label={`Put ${cardName(raw)} back`} onClick={() => store.select(null)} style={{ flex: "none", width: TAP, height: TAP, minHeight: TAP, minWidth: TAP, padding: 0, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 20, lineHeight: 1, pointerEvents: "auto" }}>
             ×
           </button>
         )}

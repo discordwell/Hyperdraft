@@ -4,7 +4,7 @@
 
 import type { ActionId, EncSim, EnemyUid, GameEvent, StatusId, Statuses, UnitRef } from "@yard/core";
 import { STATUSES, addBlock, changeStacks, formDrawPile, leadDef, loseBlock, lying, stand } from "@yard/core";
-import { keep, roomOf } from "../rule.ts";
+import { keep, roomOf, saysLeft } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
 /** The case's numbers: turns in a lap, and the Grit each of them has more every time round. */
@@ -92,10 +92,11 @@ export const lapsRule: RoomRule = {
   },
   observe: (es, s) => {
     const of = numbers(es).turns;
-    return { left: { n: of - ((es.enc.turn - 1) % of), of }, laps: street(s)?.laps ?? 0 };
+    const n = of - ((es.enc.turn - 1) % of);
+    return { left: { n, of, says: `${n === 1 ? "This is the last turn" : `${n} turns, this one counted,`} before the street starts over` }, laps: street(s)?.laps ?? 0 };
   },
   narrate: (now) => {
-    const { left, laps } = now as { readonly left: { readonly n: number }; readonly laps: number };
-    return [`${left.n === 1 ? "This is the last turn" : `${left.n} turns, this one counted,`} before the street starts over.`, ...(laps === 0 ? [] : [`It has started over ${laps === 1 ? "once" : `${laps} times`}: every lead is ${laps === 1 ? "a day" : `${laps} days`} older.`])];
+    const { laps } = now as { readonly laps: number };
+    return [...saysLeft(now), ...(laps === 0 ? [] : [`It has started over ${laps === 1 ? "once" : `${laps} times`}: every lead is ${laps === 1 ? "a day" : `${laps} days`} older.`])];
   },
 };

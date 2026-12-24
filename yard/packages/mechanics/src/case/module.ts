@@ -14,7 +14,7 @@ import { deedOf, didDeed, sawBlow, sawDown, sawTurn } from "./deeds.ts";
 import { heardBy } from "./rooms/index.ts";
 import { roomRule, ruleOf } from "./rooms/played.ts";
 import { keep, roomOf, saysOf } from "./rooms/rule.ts";
-import type { CaseRoom, RuleSign, Says } from "./rooms/rule.ts";
+import type { CaseRoom, Left, RuleSign, Says } from "./rooms/rule.ts";
 
 /** Rule 42: whether an optional step is open, so a spend may put symbols on it first. */
 export function hasOpenOptional(es: EncSim): boolean {
@@ -140,9 +140,10 @@ const shortNow = (now: Json | undefined): string | null => {
  * health is a symbol, and what the rule itself says of its sign (`now.sign`).
  */
 function saysNow(es: EncSim, says: Says, now: Json | undefined): Says {
-  const { left, sign, line } = (now ?? {}) as { readonly left?: { readonly n: number }; readonly sign?: Partial<RuleSign>; readonly line?: string };
+  const { left, sign, line } = (now ?? {}) as { readonly left?: Left; readonly sign?: Partial<RuleSign>; readonly line?: string };
+  const news = shortNow(now);
   const pint = roomOf(es).health === undefined ? {} : forSale(es) === null ? { off: true as const } : { n: `\u2212${forSale(es)!.price}` };
-  return { line: line ?? says.line, short: shortNow(now) ?? says.short, sign: { ...says.sign, ...(left === undefined ? {} : { n: left.n }), ...pint, ...sign } };
+  return { ...says, line: line ?? says.line, short: news ?? says.short, ...(news === null ? {} : { news: true as const }), ...(left === undefined || sign?.off === true ? {} : { count: left.says }), sign: { ...says.sign, ...(left === undefined ? {} : { n: left.n }), ...pint, ...sign } };
 }
 
 function caseView(es: EncSim): CaseView | null {

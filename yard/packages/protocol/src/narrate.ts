@@ -73,6 +73,10 @@ function standingOf(before: Observation, after: Observation): readonly { readonl
 /** The words the step is told in: the later screen's, else the earlier's. */
 const wordsAt = (before: Observation, after: Observation): Words => vocabularyOf(after.words === undefined ? before : after).words;
 
+/** A card's name at the tier it came at, told from a copy of its kind on a screen: one "+" more for each tier over that copy's. */
+const atTier = (face: Observation["run"]["deck"][number], tier: number): string =>
+  face.tier === tier ? cardLabel(face) : face.tierMark.word !== null ? face.name : cardLabel({ name: face.name, tierMark: { word: null, plus: Math.max(0, face.tierMark.plus + tier - face.tier) } });
+
 /**
  * The names the step's own events give what neither screen shows (asks last-train T5-lead-id, T5-cinder-name): a lead the
  * day went straight to (its `leadGone` carries its title, where its arrival carries only its id), and a card made and gone
@@ -89,7 +93,7 @@ function learned(events: readonly GameEvent[], before: Observation, after: Obser
     else if (e.e === "cardGained") {
       const face = faces.get(e.def);
       const words = defOf(content?.cards, e.def)?.name ?? e.def.replace(/_/g, " ");
-      cards.set(e.card, face === undefined ? words.charAt(0).toUpperCase() + words.slice(1) : face.tier === e.tier ? cardLabel(face) : face.name);
+      cards.set(e.card, face === undefined ? words.charAt(0).toUpperCase() + words.slice(1) : atTier(face, e.tier));
     }
   }
   return { leads, cards };

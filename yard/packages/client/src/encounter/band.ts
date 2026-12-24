@@ -16,7 +16,7 @@ import type { CardSymbol, EncounterView, EnemyId, IntentView, PartView, SpendLan
 import { EVERYTHING, answerThing, openBeatIndex } from "@yard/core";
 import { foundIn } from "@yard/content-noir";
 import type { SymbolName } from "../shared/theme/symbols.ts";
-import { partSymbol, words } from "../shared/theme/symbols.ts";
+import { grantMark, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { plainLine } from "../shared/ui/flags.ts";
 import { clearedFlags, rewriteDelta, rewriteLine, signed } from "./chips.ts";
@@ -26,9 +26,9 @@ export type Way =
   | { readonly way: "symbols"; readonly accepts: readonly CardSymbol[]; readonly count: number; readonly placed: number; readonly ghost: number }
   | { readonly way: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean }
   /** Something done (core DeedGoal): whom it is about, its mark, and how often of how often. */
-  | { readonly way: "deed"; readonly enemy: EnemyId | null; readonly mark: string; readonly count: number; readonly placed: number; readonly missed: boolean };
+  | { readonly way: "deed"; readonly enemy: EnemyId | null; readonly mark: string; readonly pic?: { readonly pic: string; readonly n?: number }; readonly count: number; readonly placed: number; readonly missed: boolean };
 
-/** One glyph of an on-fill tab (ui-v2 D9), with the faces it is about: who comes in, who leaves, whose move changes; `n` the coin it pays. */
+/** One glyph of an on-fill tab (ui-v2 D9), with the faces it is about: who comes in, who leaves, whose move changes; `n` how much of it. */
 export type TabPart = { readonly sym: SymbolName; readonly faces: readonly EnemyId[]; readonly n?: string };
 
 export type TileState = "done" | "open" | "locked";
@@ -101,6 +101,8 @@ export type BandInputs = {
   readonly ahead?: { readonly symbols: number; readonly fills: boolean };
   /** The staged spend's landing (core's endTurnPlan `landing`): each step's count after it, and the steps it fills. */
   readonly preview: SpendLanding | null;
+  /** Where the rival's meter stands once the turn is ended as it is planned (core's endTurnPlan `meter`), or null where nothing is planned. */
+  readonly meterNext?: number | null;
   readonly meanings: Readonly<Record<string, string>>;
   /** The case's name as the run says it (the lead followed into it: Session.caseTitle), or null for the case's own. */
   readonly title?: string | null;
@@ -136,7 +138,7 @@ export function partLine(p: PartView, stepName: (key: StepKey) => string, who: (
  */
 export function rewardMarks(parts: readonly PartView[]): Tile["reward"] {
   const mark = (p: PartView): Tile["reward"][number] => {
-    if (p.part === "reward") return p.grant.grant === "gold" ? { sym: "coin", n: `+${p.grant.amount}` } : { sym: p.grant.grant === "card" ? "gift" : p.grant.grant === "favor" ? "owed" : p.grant.grant === "relic" || p.grant.grant === "namedRelic" ? "relic" : "clue", n: null };
+    if (p.part === "reward") return p.grant.grant === "gold" ? { sym: "coin", n: `+${p.grant.amount}` } : grantMark(p.grant);
     if (p.part === "heal") return { sym: "heal", n: `+${p.amount}` };
     // The hot tip: a lead card with a clock, or, with no elite left for it, its gold.
     if (p.part === "tip") return p.gold === null ? { sym: "tip", n: null } : { sym: "coin", n: `+${p.gold}` };
@@ -170,13 +172,45 @@ export function tabOf(parts: readonly PartView[]): TabPart[] {
         return { sym: "flee", faces: p.who === "self" || p.who === "all" ? [] : [p.who] };
       case "swap":
         return { sym: "swap", faces: p.actor === null ? [] : [p.actor] };
-      case "reward":
-        return p.grant.grant === "gold" ? { sym: "coin", faces: [], n: `${p.grant.amount}` } : { sym: partSymbol(p), faces: [] };
-      default:
-        return { sym: partSymbol(p), faces: [] };
+      default: {
+        const n = tabNumber(p);
+        return { sym: partSymbol(p), faces: [], ...(n === null ? {} : { n }) };
+      }
     }
   });
-  return all.filter((t, i) => i === 0 || t.sym !== all[i - 1]!.sym || t.faces.join() !== all[i - 1]!.faces.join());
+  return all.filter((t, i) => i === 0 || t.sym !== all[i - 1]!.sym || t.n !== all[i - 1]!.n || t.faces.join() !== all[i - 1]!.faces.join());
+}
+
+/** How much of it: the number beside its glyph on the tab, null where there is none to say. */
+function tabNumber(p: PartView): string | null {
+  switch (p.part) {
+    case "reward":
+      return grantMark(p.grant).n;
+    case "status":
+      return `${p.stacks}`;
+    case "hit":
+      return p.hits === 1 ? `${p.perHit}` : `${p.hits}\u00d7${p.perHit}`;
+    case "block":
+    case "harm":
+      return `${p.amount}`;
+    case "heal":
+    case "mend":
+      return `+${p.amount}`;
+    case "energy":
+    case "advance":
+    case "fill":
+      return `+${p.n}`;
+    case "drinks":
+      return `${p.n}`;
+    case "drain":
+      return `\u2212${p.n}`;
+    case "tip":
+      return p.gold === null ? null : `${p.gold}`;
+    case "mech":
+      return mechNumber(p.ev, p.n);
+    default:
+      return null;
+  }
 }
 
 /** Who a Defeat step names, in words, from what the observation shows of them: their cast, or their name on the board or where they wait. */
@@ -195,7 +229,7 @@ function defeatWho(enc: EncounterView, enemy: EnemyId, cast: string | null): str
 function ways(goals: StepView["goals"], placed: number, after: number | undefined): Way[] {
   const settled = goals.some((g) => g.goal === "defeat" && g.done);
   return goals.filter((g) => !(settled && g.goal === "symbols")).map((g): Way => {
-    if (g.goal === "deed") return { way: "deed", enemy: g.enemy, mark: g.mark, count: g.count, placed: g.done, missed: g.missed };
+    if (g.goal === "deed") return { way: "deed", enemy: g.enemy, mark: g.mark, ...(g.pic === undefined ? {} : { pic: g.pic }), count: g.count, placed: g.done, missed: g.missed };
     if (g.goal === "defeat") return { way: "defeat", enemy: g.enemy, cast: g.cast, done: g.done };
     const ghost = after === undefined ? 0 : Math.max(0, Math.min(g.count, after) - placed);
     return { way: "symbols", accepts: g.accepts, count: g.count, placed: Math.min(placed, g.count), ghost };
@@ -306,7 +340,8 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             asks: false,
             ghostDone: !o.filled && fills(inp.preview, o.key, true),
             // R7 (story v3 10.3, 2026-12-09): an optional step pays, so its words no longer say the case never needs it.
-            tip: { page: "t:optional-step", title: `${o.name} · optional`, line: found !== null ? `${found} ${capital(reward)}` : o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
+            // What one does with it they do say (a first half hour, 2026-12-23: the dashed box in the Dance with lips, a ring and a heart was explained by nothing).
+            tip: { page: "t:optional-step", title: `${o.name} · optional`, line: found !== null ? `${found} ${capital(reward)}` : o.filled ? `Done: ${reward}` : `${o.size === null ? sentence(o.text) : `Beside the case: spend ${o.text} here before it closes.`} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
             label: `Optional step ${o.name}: ${o.text}. ${o.placed} of ${o.size ?? 0} done. If it fills: ${reward}`,
           };
         })();
@@ -317,9 +352,9 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
       ? null
       : (() => {
           const filled = inp.meter ?? m.filled;
-          // The boxes the Advances shown now fill if you end your turn now (their parts are 0 when they will do nothing, rule 155).
-          const adv = enc.enemies.reduce((n, e) => n + (e.intent?.parts ?? []).reduce((k, p) => k + (p.part === "advance" ? p.n : 0), 0), 0);
-          const next = Math.max(0, Math.min(m.size - filled, adv));
+          // Regression (a reader, 2026-12-24, Women at the Gate): the boxes were added up from the moves shown, and three men
+          // just in, who sit the turn out, promised three. They are read off the turn itself.
+          const next = Math.max(0, Math.min(m.size, inp.meterNext ?? 0) - filled);
           const stepName = (k: StepKey) => enc.beats.flatMap((b) => b.steps).find((x) => x.key === k)?.name ?? k;
           const result = m.resultParts.map((p) => partLine(p, stepName, (e, cast) => defeatWho(enc, e, cast) ?? "that one")).filter((x): x is string => x !== null).join(" ") || sentence(m.result);
           // Rule 62: only an enemy it names fills it, so beating them stops it, where cards touch them at all.

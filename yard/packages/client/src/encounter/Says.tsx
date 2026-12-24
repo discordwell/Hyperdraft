@@ -9,16 +9,16 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { EncounterModel } from "./model.ts";
 import { Fact } from "../run/parts.tsx";
 import { ofTheCorner } from "../shared/ui/Corner.tsx";
-import { useSnap } from "../shared/app/context.tsx";
+import { useSnap, useStore } from "../shared/app/context.tsx";
 import { paced } from "../shared/app/pace.ts";
-import { CHIP_H, PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
+import { PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { faceUpAt } from "./FaceUp.tsx";
 import { chipBox, faceBox, speakerHead } from "./LineBubble.tsx";
 import { tuneBox } from "./Tune.tsx";
 import { PaysList } from "./PaysList.tsx";
 import { RuleSign, signWords } from "./RuleSign.tsx";
-import { placeWays, roomSpec, standSpec } from "./ways.ts";
+import { waysAt } from "./ways.ts";
 import { lastBlows } from "./plan.ts";
 
 const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefined)?.says ?? null;
@@ -26,14 +26,11 @@ const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefi
 /** Where the slip lies, once out: under the file or, where that is over somebody's face, beside it; in the page's pixels from the file's corner. */
 type Lies = { readonly beside: boolean; readonly x: number; readonly y: number; readonly w: number };
 
-/** The narrowest slip under the file that comes over nobody's face, nobody's signs and no card on the table; else one beside it, as tall as the file, else one further along its foot; where none is clear, the one that covers least of them. */
-export function slipAt(m: EncounterModel, letters: number, size: number, file: { readonly w: number; readonly h: number }, top: number): Lies {
+/** The narrowest slip under the file that comes over nobody's face, nobody's signs (`ways`: those of who is not here yet) and no card on the table; else one beside it, as tall as the file, else one further along its foot; where none is clear, the one that covers least of them. */
+export function slipAt(m: EncounterModel, ways: readonly Rect[], letters: number, size: number, file: { readonly w: number; readonly h: number }, top: number): Lies {
   const { u, band, backdrop, augie, chips, phone } = m.layout;
   const stands = (feet: { readonly x: number }, up: number, h: number): Rect => faceBox(feet.x, up, h);
   const him = speakerHead(m, { who: { by: "augie" } });
-  const tell = m.enc.scene.tell;
-  const waiting = tell === null ? [] : m.extras.filter((e) => e.kind === "waiting" && e.wave === tell.wave);
-  const { at: hazard, intent: its } = m.enc.scene;
   const faces = [
     // Standing, whatever he does this moment: the slip stays where it came out.
     stands(augie.feet, augie.feet.y - augie.height, augie.height),
@@ -43,9 +40,10 @@ export function slipAt(m: EncounterModel, letters: number, size: number, file: {
     ...chips.map((c) => chipBox(c, u)),
     ...[tuneBox(m)].filter((r) => r !== null),
     ...faceUpAt(m).map((c) => c.rect),
-    // And what the room does, at its own place in the picture, and who comes next, over the heads that wait: at the
-    // Undertaker's the one lay on the rule's own words, at Lindauer's the other (2026-12-23).
-    ...placeWays(m, [...(hazard === null || its === null ? [] : [roomSpec(m, hazard)]), ...(waiting.length === 0 ? [] : [standSpec(m, waiting, null, 1)])]).map((s): Rect => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * u, w: s.rowW, h: CHIP_H * u })),
+    // And what the room does, at its own place in the picture, who comes next, over the heads that wait, and who comes in
+    // as this turn ends (`waysAt`): at the Undertaker's the first lay on the rule's own words, at Lindauer's the second
+    // (2026-12-23), at Down Number Nine the third (a reader, 2026-12-24).
+    ...ways,
   ];
   const covers = (l: Lies): number => {
     const [x, y] = [band.x + l.x, band.y + l.y];
@@ -138,7 +136,14 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
   const kept = useRef<{ readonly key: string; readonly out: boolean; readonly at: Lies } | null>(null);
   const key = [slip?.line, drawn?.w, drawn?.h, u, m.layout.backdrop.w].join();
   const was = kept.current?.out === true;
-  if (slip !== null && !(was && (!slip.out || kept.current?.key === key))) kept.current = { key, out: slip.out, at: slipAt(m, slip.line.length, size, drawn ?? band, top) };
+  const store = useStore();
+  if (slip !== null && !(was && (!slip.out || kept.current?.key === key))) {
+    const file = drawn ?? band;
+    // Asked of the fight itself, which knows who comes in before the deal has been shown.
+    const ends = slip.out ? (store.currentSession()?.plan([], false) ?? null) : null;
+    const ways = waysAt(m, store.game.content, ends === null ? null : { plan: ends, staged: false }, [{ x: band.x, y: band.y, w: file.w, h: file.h }]);
+    kept.current = { key, out: slip.out, at: slipAt(m, ways, slip.line.length, size, file, top) };
+  }
   const at = slip?.there === true ? (kept.current?.at ?? null) : null;
   const down = slip?.out === true && drawn !== null && at?.beside === false ? drawn.slip / fit : 0;
   const words = slip === null || slip.out || slip.waits ? null : signWords(m);

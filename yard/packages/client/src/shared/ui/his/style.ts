@@ -12,6 +12,9 @@ export const HIS_CSS = `
 
 .his { position: absolute; inset: 0; pointer-events: none; color: var(--ink); font-family: var(--font-display); letter-spacing: 0.02em; }
 .his > * { pointer-events: auto; }
+/* The strip his things lie on in a fight is not one of them: on a phone it lay over the sign of the case's odd rule, and a finger held there read nothing (2026-12-24). */
+.his > .fight-kept { pointer-events: none; }
+.his > .fight-kept > * { pointer-events: auto; }
 .his-leaf { position: absolute; font-family: var(--font-display); letter-spacing: 0.02em; background-size: calc(276 / 270 * 100%) auto; background-repeat: no-repeat; font-size: calc(var(--his-k) * 1px); box-sizing: border-box; padding: 49em 14em 0 18em; }
 .his-leaf > * { display: flex; align-items: center; }
 .leaf-day { gap: 10em; height: 36em; color: var(--ink); }

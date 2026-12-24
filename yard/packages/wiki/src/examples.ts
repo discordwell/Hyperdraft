@@ -109,6 +109,12 @@ export type ExampleView = {
 /** Label -> what the example calls the card: "Jab", "Duck (DuckA)", "Flurry+". */
 type CardNames = (label: string) => string;
 
+/** A card at its tier, as every screen names it ("Jab+"). */
+function named(game: Game, c: CardOffer): string {
+  const def = game.content.cards[c.card];
+  return def === undefined ? c.card : cardLabel({ name: def.name, tierMark: tierMark(game, def, c.tier) });
+}
+
 function cardNamesOf(game: Game, deck: ReadonlyMap<string, DeckEntry>): CardNames {
   return (label) => {
     const entry = deck.get(label);
@@ -229,8 +235,7 @@ function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction |
     case "takeCard": {
       const s = before?.screen;
       const offer = s?.screen === "reward" && s.queue[0]?.choice === "card" ? s.queue[0].options[a.at] : undefined;
-      const named = (c: CardOffer): string => `${game.content.cards[c.card]?.name ?? c.card}${c.tier > 0 ? "+" : ""}`;
-      const name = offer === undefined ? "" : ` (${named(offer)}${offer.partner === undefined ? "" : `, and ${named(offer.partner)} with it`})`;
+      const name = offer === undefined ? "" : ` (${named(game, offer)}${offer.partner === undefined ? "" : `, and ${named(game, offer.partner)} with it`})`;
       return `Take the ${ordinal(a.at)} card offered${name}.`;
     }
     case "skipCard":
@@ -243,7 +248,7 @@ function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction |
     case "buyCard": {
       const s = before?.screen;
       const slot = s?.screen === "fence" ? cardsForSale(s.stock)[a.at]?.slot : undefined;
-      return `Buy the shop's ${ordinal(a.at)} card${slot === undefined ? "" : ` (${game.content.cards[slot.offer.card]?.name ?? slot.offer.card}, ${slot.price} gold)`}.`;
+      return `Buy the shop's ${ordinal(a.at)} card${slot === undefined ? "" : ` (${named(game, slot.offer)}, ${slot.price} gold)`}.`;
     }
     case "buyRelic": {
       const s = before?.screen;
@@ -584,7 +589,7 @@ function viewEncounterExample(real: Game, ex: ModuleExample, words: ExampleWords
   const made = new Map<string, string>();
   const names: CardNames = (label) => (style.shown === true ? made.get(label) : undefined) ?? dealt(label);
   const noteMade = (s: GameState): void => {
-    for (const c of Object.values(s.run.deck)) made.set(`#${c.uid}`, game.content.cards[c.card]?.name ?? c.card);
+    for (const c of Object.values(s.run.deck)) made.set(`#${c.uid}`, named(game, c));
   };
   const report = runExample(real, ex);
   const steps: ShownStep[] = [];

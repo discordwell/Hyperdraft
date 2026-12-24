@@ -16,7 +16,7 @@
 // tooltip never shows a brace. Test: test/shared/symbols.test.ts reads this
 // table; e2e/symbols.spec.ts draws it as a sheet and checks no two look alike.
 
-import type { CardSymbol, HowDone, PartView, StatusId } from "@yard/core";
+import type { CardSymbol, HowDone, PartView, RewardGrant, StatusId } from "@yard/core";
 import { symbolGlyphs } from "./glyphs.ts";
 
 export type SymbolFamily = "attack" | "room" | "block" | "status" | "drinking" | "board" | "case" | "reward" | "you" | "table" | "card" | "symbol" | "step" | "run";
@@ -694,7 +694,7 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
   status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
   /** A step tile, its on-fill tab and the band's joins. */
-  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first", "deck", "owed", "wheel", "mover"],
+  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first", "deck", "owed", "wheel", "mover", "heart", "upgrade", "remove", "gift", "relic", "exposed", "shaken", "hesitate"],
   /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
   card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "dead", "refused"],
   /** The table: the piles, the spend slots (an opened one's plus), what a spend holds (the chevron) or adds (the wild), a Both card's link, undo. */
@@ -729,6 +729,44 @@ export const mechHarms = (ev: string): boolean => ev === "habit" || ev === "boxe
 export const STATUS_SYMBOL: { readonly [S in StatusId]: SymbolName } = { exposed: "exposed", shaken: "shaken", bleeding: "bleeding", grit: "grit" };
 
 export const CARD_SYMBOL: { readonly [S in CardSymbol]: SymbolName } = { boot: "boot", lens: "lens", lips: "lips", key: "key", book: "book", wild: "wild" };
+
+/**
+ * What a reward is drawn as and its number, null where it is one thing: the same picture on a step's tab, after the
+ * optional step, on a move and in what a case pays (run/parts.tsx `Given`).
+ * Regression (2026-12-24): everything but gold and a favor was the clipboard of the casebook, so the Night Exchange's
+ * four different pays looked alike under its steps.
+ */
+export function grantMark(g: RewardGrant): { readonly sym: SymbolName; readonly n: string | null } {
+  const many = (n: number): string | null => (n === 1 ? null : `${n}`);
+  switch (g.grant) {
+    case "gold":
+      return { sym: "coin", n: `${g.amount}` };
+    case "maxHp":
+      return { sym: "heart", n: `+${g.amount}` };
+    case "deck":
+      return { sym: g.does === "upgrade" ? "upgrade" : g.does === "remove" ? "remove" : "gift", n: many(g.n) };
+    case "upgraded":
+      return { sym: "upgrade", n: many(g.n) };
+    case "more":
+      return { sym: g.of === "picks" ? "gift" : "relic", n: `+${g.n}` };
+    case "card":
+      return { sym: "gift", n: null };
+    case "favor":
+      return { sym: "owed", n: null };
+    case "rest":
+      return { sym: "heal", n: null };
+    case "nextLead":
+      return { sym: "tip", n: null };
+    case "exhibit":
+      return { sym: "clue", n: null };
+    case "relic":
+    case "namedRelic":
+    case "relicOf":
+    case "oneOf":
+    case "piece":
+      return { sym: "relic", n: null };
+  }
+}
 
 /** The symbol each part of an intent or an on-fill tab is drawn with (core parts.ts `PartView`); a hit with no `how` is test content's, drawn as a fist. */
 export function partSymbol(p: PartView): SymbolName {
@@ -782,7 +820,7 @@ export function partSymbol(p: PartView): SymbolName {
     case "flag":
       return "clue";
     case "reward":
-      return p.grant.grant === "gold" ? "coin" : p.grant.grant === "favor" ? "owed" : "clue";
+      return grantMark(p.grant).sym;
     case "tip":
       return p.gold === null ? "tip" : "coin";
     case "heal":
