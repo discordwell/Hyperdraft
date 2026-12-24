@@ -567,13 +567,14 @@ const PLATE = { px: 12, over: 3, ch: 7 / 12, pad: 8, gap: 3 } as const;
 
 /**
  * Where a Hard room's plate hangs, from the room's own corner: beside its sign, which moves `aside` to its left to make
- * the room, or across its foot where the room is too narrow for both (a phone's plan).
+ * the room, or across its foot where the room is too narrow for both (a phone's plan), and across its head in the lowest
+ * row, where the sheet ends `under` px below the room and would cut it.
  */
-export function plateAt(says: string, room: Pick<Rect, "w" | "h">, sign: number, px: number = PLATE.px): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly px: number; readonly aside: number } {
+export function plateAt(says: string, room: Pick<Rect, "w" | "h">, sign: number, px: number = PLATE.px, under = Infinity): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly px: number; readonly aside: number } {
   const w = Math.round(says.length * PLATE.ch * px) + PLATE.pad;
   const h = Math.round(px + PLATE.over);
   const both = sign + PLATE.gap + w;
-  if (both > room.w - 8) return { x: Math.round((room.w - w) / 2), y: room.h - 5, w, h, px, aside: 0 };
+  if (both > room.w - 8) return { x: Math.round((room.w - w) / 2), y: h - 5 > under ? 5 - h : room.h - 5, w, h, px, aside: 0 };
   const left = Math.max(4, Math.round((room.w - both) / 2));
   return { x: left + sign + PLATE.gap, y: Math.round((room.h - h) / 2), w, h, px, aside: Math.round((room.w - sign) / 2) - left };
 }
@@ -654,7 +655,7 @@ export const OUT_OF_REACH = "You can't get there any more.";
 export const CHOOSING_LINE = "You're here: pick what to do here first.";
 
 /** One room: its kind's mark in the guards' pencil; a control where it is open now (taken by its action) or ahead (plotted). */
-function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; readonly room: Room; readonly state: RoomState; readonly here: boolean; readonly fighting: boolean; readonly choosing?: boolean; readonly boss?: string | null; readonly who?: string | null; readonly page?: string | null; readonly past?: number; readonly pastWord?: string; readonly leaves?: boolean; readonly planned: boolean; readonly actionKey: ActionKey | undefined; readonly glyph: GlyphName; readonly plot: (id: string) => void; readonly unit: number }) {
+function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; readonly room: Room; readonly state: RoomState; readonly here: boolean; readonly fighting: boolean; readonly choosing?: boolean; readonly boss?: string | null; readonly who?: string | null; readonly page?: string | null; readonly past?: number; readonly pastWord?: string; readonly leaves?: boolean; readonly planned: boolean; readonly actionKey: ActionKey | undefined; readonly glyph: GlyphName; readonly plot: (id: string) => void; readonly unit: number; /** Where the sheet ends below. */ readonly foot: number }) {
   const s = props.stop;
   const word = props.map.kinds[s.kind] ?? s.kind;
   // The tooltip says the kind and what it holds and pays, so a harder fight says its pay before it is chosen; a room
@@ -702,7 +703,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   };
   const attrs: Record<string, string> = { "data-thing": thing, "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (props.state === "open" ? "next" : props.state === "shut" ? "shut" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
   const size = Math.max(14, Math.round(Math.min(b.w, b.h) * 0.72));
-  const plate = who === null ? null : plateAt(plateSays(who), b, size, read(PLATE.px));
+  const plate = who === null ? null : plateAt(plateSays(who), b, size, read(PLATE.px), props.foot - b.y - b.h);
   const sign = <Glyph name={props.glyph} size={size} title={word} />;
   const glyph = (
     <>
@@ -832,7 +833,7 @@ export function SitePlan(props: { readonly over?: ReactNode; readonly map: MapFa
         if (room === undefined) return null;
         const past = props.open[s.id] === undefined ? 0 : walksPast(g, map, s.id).length;
         const boss = s.kind === LAST_STOP ? (bossOf(g, props.act)?.name ?? null) : null;
-        return <RoomOf key={s.id} stop={s} map={map} room={room} unit={u} boss={boss} who={whoIn(s, g, props.act)} page={s.kind === LAST_STOP ? bossThing(g, props.act) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} leaves={props.open[s.id] !== undefined && leavingKinds(g).has(s.kind)} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
+        return <RoomOf key={s.id} stop={s} map={map} room={room} unit={u} foot={paper.h} boss={boss} who={whoIn(s, g, props.act)} page={s.kind === LAST_STOP ? bossThing(g, props.act) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} leaves={props.open[s.id] !== undefined && leavingKinds(g).has(s.kind)} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
       })}
       {/* What the route left behind, by the rooms, never washed with a room walked past (BRIEF 5.27). On a phone it is in each room's words. */}
       {!phone && map.stops.flatMap((s) => {
