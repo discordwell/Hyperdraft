@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { legalAction, playActionsOf } from "../../../packages/core/src/index.ts";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
-import type { Scene } from "./helpers/scene.ts";
+import type { Held, Scene } from "./helpers/scene.ts";
 import { bites, foe, hits, idle, scene } from "./helpers/scene.ts";
 import { edit, nextFight, read, trainIn, trainRunOf } from "./helpers/train-fixture.ts";
 import { game as pack } from "../content/index.ts";
@@ -105,7 +105,7 @@ describe("All Change!", () => {
   });
   // Regression (2026-12-24): no player that counts was ever offered it inside a turn, so none coupled over a loaded carriage.
   it("coupled, is weighed with the plays: a card over the first and the last loaded carriage", () => {
-    const over = (cars: string[]): string[] => { const s = scene({ cars, hand: ["brace", "brace"], flatcars: 5 }); return playActionsOf(read(s.s, s.game)).flatMap((a) => (a.t === "mech" ? [a.payload.split("@")[1]!] : [])); };
+    const over = (cars: readonly Held[]): string[] => { const s = scene({ cars, hand: ["brace", "brace"], flatcars: 5 }); return playActionsOf(read(s.s, s.game)).flatMap((a) => (a.t === "mech" ? [a.payload.split("@")[1]!] : [])); };
     expect(over(["headbutt", "headbutt", "all_change", "headbutt"])).toEqual(["1", "4"]);
     expect(over(["headbutt", "headbutt"])).toEqual([]);
   });
