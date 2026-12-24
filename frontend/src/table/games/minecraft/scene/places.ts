@@ -4,7 +4,7 @@
  */
 import type { Who } from '../../../types';
 import { camera, type Camera, type P3 } from './gl.js';
-import { layoutOf, type Layout } from './land.js';
+import { layoutOf, type Kind, type Layout } from './land.js';
 import type { Fig } from './folk.js';
 import { U, type Vox } from './vox.js';
 
@@ -13,6 +13,7 @@ export interface Box { left: number; top: number; width: number; height: number 
 export interface Places {
   w: number;
   h: number;
+  kind: Kind;
   phone: boolean;
   /** Two side by side have no room for the signs beside their numbers. */
   tight: boolean;
@@ -65,13 +66,13 @@ const hull = (points: [number, number][]): Box => {
 };
 
 /** The windows the land was painted for (scripts/minecraft-art/door.mjs), and a block there, px. The phone's is wider than a phone: in a low one the lanes do not reach its edges. */
-export const PAINTED = { desk: { w: 2100, h: 934, block: 934 / 8.25 }, phone: { w: 640, h: 960, block: 390 / 4.58 } };
+export const PAINTED: Record<Kind, { w: number; h: number; block: number }> = { desk: { w: 2100, h: 934, block: 934 / 8.25 }, wide: { w: 3000, h: 934, block: 934 / 8.25 }, phone: { w: 640, h: 960, block: 390 / 4.58 } };
 const MIDDLE = 0.402; // how far down a phone the camera looks
 const unit = (w: number, h: number) => (isPhone(w) ? Math.min(w / 4.58, h / 9.3) : Math.min(w / 15.25, h / 8.25));
 
 /** Where that painting lies in a window of this size. */
 function paintedBox(w: number, h: number, px: number): Box {
-  const of = isPhone(w) ? PAINTED.phone : PAINTED.desk, k = px / of.block;
+  const of = PAINTED[kindOf(w, h)], k = px / of.block;
   return { left: (w - of.w * k) / 2, top: isPhone(w) ? (h - of.h * k) * MIDDLE : h - of.h * k, width: of.w * k, height: of.h * k };
 }
 
@@ -81,13 +82,20 @@ const LOW = 460;
 const HELD = (w: number, h: number) => 124 + (h <= LOW ? 256 : w <= 1360 || h <= 760 ? 372 : 438);
 /** A window this narrow is seen from behind your own base. */
 export const isPhone = (w: number) => w < 700;
+/** Wider than this, for its height, a window sees past both ends of the usual land: a phone on its side, a long screen. */
+const WIDE = 1.96;
+export const kindOf = (w: number, h: number): Kind => (isPhone(w) ? 'phone' : w / h > WIDE ? 'wide' : 'desk');
+/** The land of the match that begins in this window: over it lies the frame's line. */
+export const kindHere = () => kindOf(window.innerWidth, window.innerHeight - LINE);
+/** How high that line is, px (`--t-strip`). */
+const LINE = 44;
 /** A phone, held upright or on its side: cards are too small there for their names (minecraft.css asks the same of the window). */
 export const isSmall = () => isPhone(window.innerWidth) || window.innerHeight <= 500;
 
 /** `px`: how large a block is seen, where the window does not say it (the paintings). */
 export function placesOf(w: number, h: number, px = unit(w, h)): Places {
-  const phone = isPhone(w);
-  const L = layoutOf(phone);
+  const kind = kindOf(w, h), phone = kind === 'phone';
+  const L = layoutOf(kind);
   const cam = phone
     ? camera({ target: L.at(L.cx, L.floor + 6, L.z[1] + L.W[1] / 2), yaw: -90, pitch: 50, dist: 26, px, cx: w / 2, cy: h * MIDDLE, w, h })
     : (() => {
@@ -109,7 +117,7 @@ export function placesOf(w: number, h: number, px = unit(w, h)): Places {
     return hull([...ground, ...far]);
   };
   return {
-    w, h, phone, tight: phone ? w <= 380 : h <= LOW, L, cam, size: set.size, painted: paintedBox(w, h, px),
+    w, h, kind, phone, tight: phone ? w <= 380 : h <= LOW, L, cam, size: set.size, painted: paintedBox(w, h, px),
     square: (who, q) => L.square(side(who), q),
     line: (lane) => (phone ? null : Math.min(cam.project(L.spot(lane, 0.5, [1, 1, 0.68][lane]))[1], foot - (h <= LOW ? 20 : 26))),
     foot,

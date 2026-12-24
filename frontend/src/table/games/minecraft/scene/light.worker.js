@@ -15,9 +15,9 @@ function nearestFirst({ data, quads }, [x, y, z]) {
 }
 self.onmessage = ({ data }) => {
   if (data.is === 'land') {
-    const L = layoutOf(data.phone), v = buildLand(L), mesh = meshOf(v, data.phone ? [0, 3] : [3, 5]);
+    const L = layoutOf(data.kind), v = buildLand(L), mesh = meshOf(v, L.phone ? [0, 3] : [3, 5]);
     land = { grid: gridOf(v), min: [0, -L.floor / U, -L.back / U] };
-    const faces = nearestFirst(mesh, data.phone ? [-.74, .68, 0] : [0, .45, .89]);
+    const faces = nearestFirst(mesh, L.phone ? [-.74, .68, 0] : [0, .45, .89]);
     self.postMessage({ is: 'land', mesh: { data: faces, quads: mesh.quads }, min: land.min, size: [land.grid.w / Q, land.grid.h / Q, land.grid.d / Q] }, [faces.buffer]);
   } else if (data.is === 'light' && land) {
     const g = { ...land.grid, solid: land.grid.solid.slice(), alb: land.grid.alb.slice() };
