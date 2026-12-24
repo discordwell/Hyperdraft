@@ -26,7 +26,7 @@ import { cardLabel, relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, GameClient, GameShape, Legal, Rect, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { stoodAt } from "../../../packages/shell/src/session/stood.ts";
-import { Descent, Garden, mineStyle, nameStyle, wagersStyle } from "./skin/theatre.tsx";
+import { Descent, Garden, isGoneFromGate, mineStyle, nameStyle, wagersStyle } from "./skin/theatre.tsx";
 import { titleSheet } from "./skin/title-page.ts";
 import { TitlePage, WagersPage } from "./title.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -52,7 +52,7 @@ import { howFar } from "../../../packages/protocol/src/index.ts";
 import type { WonPlaces } from "./slabs.tsx";
 import { HerPlate, ON_PLATE, Slab, WayOn, WonPlace, fellOn, wonPlaces, wonStone, wonWay } from "./slabs.tsx";
 import { NO_SLAB } from "./shelves.ts";
-import { OPENED } from "./turns.ts";
+import { MORNING, OPENED } from "./turns.ts";
 import { Named, namedIn, takeWords } from "./named.tsx";
 import { whyMore } from "./things.tsx";
 import { PLACE_NAMES } from "../content/fights.ts";
@@ -93,6 +93,7 @@ import { Deck, DiscardPile, DrawPile } from "./deck.tsx";
 import { Trader } from "./stall.tsx";
 import { useLively, usePace } from "./lively.ts";
 import { BLOW, raisingIn, useStone } from "./raise.tsx";
+import { FirstNightfall, ON_HER_WAY } from "./first-nightfall.tsx";
 import { Taken, offerUid } from "./taken.tsx";
 import { WaitsAhead } from "./waits.tsx";
 import { comesUp } from "./stall-moves.tsx";
@@ -878,12 +879,13 @@ function OpeningReward(props: Props) {
   const over = [WON_H, ...(next === null ? [] : [NEXT_H]), ...(cards.length > 0 ? [28, cardsH] : []), ...(relics.length > 0 ? [RELIC_H] : []), ...(skip !== null || leave !== null ? [SKIP_H] : []), ...(rest.length > 0 ? [40] : [])].reduce((a, x) => a + x + 16, 0);
   const lay = { ...onLedge(o, tiles, props.model.raised, sides.to - sides.from), maxH: h - BELT.desk - PAD - FORGE_HEAD - (PAD + over) };
   return (
-    <Page {...props} region="reward" body={{ isolation: "isolate", paddingTop: PAD, paddingLeft: sides.from, paddingRight: w - sides.to, justifyContent: "flex-start" }} her={beside ? {} : inCorner(hersIn(props.box), PAD)}>
+    <Page {...props} region="reward" body={{ isolation: "isolate", paddingTop: PAD, paddingLeft: sides.from, paddingRight: w - sides.to, justifyContent: "flex-start" }} her={beside ? { figure: ON_HER_WAY } : inCorner(hersIn(props.box), PAD)}>
       {/* The first page keeps to the top, over the sky, so the print in the ground is seen under it. */}
       <Garden />
+      <FirstNightfall model={props.model} box={props.box} sits={beside} />
       <Taken model={props.model} />
       {/* On a slab: the morning sky behind them is too light to read them on. */}
-      <div className="col" style={{ ...ON_SLAB, alignItems: "center", gap: 8, padding: "10px 28px 14px" }}>
+      <div data-over-offers="" className="col" style={{ ...ON_SLAB, alignItems: "center", gap: 8, padding: "10px 28px 14px" }}>
         <span className="row" data-tip-clear="" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: WON_H }}>
           <h2 data-reward-of="opening" className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: `${WON_H}px` }}>
             {rewardHeading(o.inner)}
@@ -1464,7 +1466,8 @@ export function route(m: Model): Route {
     case "reward": {
       // Its card, its keepsake and its way on are three pages to whoever turns them (turns.ts).
       const screen = pageObs(m)?.inner.screen, part = screen?.view === "reward" ? screen.choice?.choice : undefined;
-      return { view: "reward", ...(part === undefined ? {} : { part }) };
+      // The first morning's gives way to the night, and no other's does.
+      return { view: "reward", ...(part === undefined ? {} : { part: rewardKind(pageObs(m)!.inner) === "opening" ? `${MORNING}${part}` : part }) };
     }
     case "fence":
       // The deck opened over a page to take a card out of it is a page of its own to whoever turns them, as its drawers are.
@@ -1530,6 +1533,7 @@ export const views: Views<Shape> = {
   route,
   over: () => null,
   whole: (m, box) => {
+    if (!isGoneFromGate()) return false;
     const { view } = route(m), rock = view === "run" ? rockOf(m, box) : null;
     return view === "ending" ? isClimbWhole() : rock === null || isRockWhole(rock, pixelsOf(box));
   },

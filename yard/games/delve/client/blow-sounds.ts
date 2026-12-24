@@ -346,7 +346,6 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
  * stone, the Gas Toad breathes out, and an ore rings in the Geode's stone. With the Adder, who hisses as it is there (`ADDER_COMES`), five of them came in with one and the same sound.
  */
 const COMES_FIRST: Readonly<Record<string, readonly Ask[]>> = {
-  delve_adder: [ask("wind.breath", { rate: 1.8, gain: 1.5 })],
   delve_badger: [ask("move.dig", { rate: 1.9, gain: 5 }), ask("move.dig", { after: 150, rate: 1.7, gain: 6 })],
   delve_maren: [0, 150, 300].map((after, n) => ask("body.stone", { after, rate: 1.7 - 0.1 * n, gain: 4 + n })),
   delve_toad: [ask("body.hide", { rate: 0.6, gain: -2 }), ask("wind.breath", { rate: 1.2, gain: 1 })],
@@ -440,8 +439,6 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
     if (b.beat === "defeat" || (b.beat === "own" && (b.move === FELLED || b.move === BOSS_FALLS))) out.push(...fallsAs(b, h));
     if (b.beat === "arrive") out.push(...arrivesAs(b, h));
     if (h.off) continue;
-    const first = b.beat === "arrive" ? COMES_FIRST[h.foe(b.who) ?? ""] : undefined;
-    if (first !== undefined) out.push(...first, ask("foe.arrive.boss", { after: THEN_STANDS }));
     const plan = planOf(b);
     if (plan !== null && (plan.blows.length > 0 || plan.digs > 0)) {
       const sound = h.lands === "light" ? "swing.light" : "swing.pick";

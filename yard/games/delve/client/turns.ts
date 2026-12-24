@@ -5,6 +5,8 @@
 // in, where she stands; and anywhere else it fades.
 
 import { TURN_MS } from "../../../packages/shell/src/app/turn.ts";
+import { NIGHT_MORE } from "./first-night.ts";
+import { LEAVES } from "./her-times.ts";
 
 /** The part of a page's name while a list is open over it: the deck at the crusher and at the bunk's fire, the forge's in the night (views.tsx `route`). */
 export const OPENED = "opened";
@@ -16,7 +18,10 @@ const HOME = new Set(["title", "newRun"]);
  * What she walks on from straight into a fight, with no map between (2026-12-23, as asked: "from a reward or the stall
  * straight into a fight the three steps of the map are heard and the picture closes in as it does from the map").
  */
-export const walksOn = (from: string, to: string): boolean => to === "fight" && /^(reward|service)\b/.test(from);
+export const walksOn = (from: string, to: string): boolean => to === "fight" && /^(reward|service)\b/.test(from) && !nightFell(from, to);
+/** How the part of the first morning's page of prizes begins (views.tsx `route`): the night of the first fight has fallen by the time that page turns, and she stands where the fight has her (first-night.ts). */
+export const MORNING = "first-";
+const nightFell = (from: string, to: string): boolean => to === "fight" && from.startsWith(`reward:${MORNING}`);
 
 /** Whether the page that opens now is one she comes to on foot (skin/her-ways.ts): from the map, from the title, or from a room or a stall straight into a fight. */
 export function comesOnFoot(): boolean {
@@ -33,7 +38,9 @@ export function turn(from: string, to: string): { readonly ms: number } | undefi
   // Regression (a run filmed, 2026-12-23): a list opened over its page and shut in one frame, two thirds of the page at once.
   if (isOpened(from) !== isOpened(to) && from.replace(`:${OPENED}`, "") === to.replace(`:${OPENED}`, "")) return { ms: TURN_MS.over };
   if (HOME.has(from) && HOME.has(to)) return { ms: 380 };
+  if (from === "title" && to !== "ending") return { ms: 480 - LEAVES.ms };
   if (HOME.has(from) && to !== "ending") return { ms: 480 };
+  if (nightFell(from, to)) return { ms: TURN_IN - NIGHT_MORE };
   if (from === "run" || walksOn(from, to)) return { ms: TURN_IN };
   // The run's end comes slowly off the stage it ended on (2026-12-23, as asked: "the turn has a breath before it").
   if (from === "fight" && to === "ending") return { ms: 560 };
@@ -82,11 +89,14 @@ const STAYS_CSS = ['[data-region="run-bar"] > [data-region="belt"]', '[data-regi
  */
 const LESSON_CSS = `html[data-turn-from^="fight:lesson"][data-turn-to^="fight:lesson"]${OLD} { clip-path: inset(var(--stage-foot, 0px) 0 0 0); }\n`;
 
-export const TURN_CSS = `${HOME_CSS}${OVER_CSS}${STAYS_CSS}${LESSON_CSS}@keyframes delve-turn-into { 0% { transform: none; opacity: 1; } 45% { opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
+/** As a run begins what was pressed on the title sinks away, as it does for the wagers' page, while she goes (skin/title.ts `LEAVES`). */
+const LEAVES_CSS = `.mine-title[data-leaves] [data-region="title"] > :not(h1) { animation: delve-sinks var(--leaves-ms) cubic-bezier(0.5, 0, 0.9, 0.6) both; pointer-events: none; }\n`;
+
+export const TURN_CSS = `${HOME_CSS}${OVER_CSS}${STAYS_CSS}${LESSON_CSS}${LEAVES_CSS}@keyframes delve-turn-into { 0% { transform: none; opacity: 1; } 45% { opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
 @keyframes delve-turn-off { from { transform: none; opacity: 1; } 55% { opacity: 1; } to { transform: scale(0.1); opacity: 0; } }
 html[data-turn-from="run"]${PAGE("to")}${OLD} { transform-origin: var(--stop-x, 50%) var(--stop-y, 50%); animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }
-html:is([data-turn-from^="reward"], [data-turn-from^="service"])[data-turn-to="fight"]${OLD} { transform-origin: var(--on-x, 50%) var(--on-y, 50%); animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }
+html:is([data-turn-from^="reward"]:not([data-turn-from^="reward:${MORNING}"]), [data-turn-from^="service"])[data-turn-to="fight"]${OLD} { transform-origin: var(--on-x, 50%) var(--on-y, 50%); animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }
 html[data-turn-from^="service"] { --on-x: 57% !important; --on-y: 40% !important; }
-html:is([data-turn-from="title"], [data-turn-from="newRun"]):not([data-turn-to="ending"])${PAGE("to")}${OLD} { transform-origin: 74% 46%; animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }
+html[data-turn-from="newRun"]:not([data-turn-to="ending"])${PAGE("to")}${OLD} { transform-origin: 74% 46%; animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }
 html[data-turn-to="run"]${PAGE("from")}${OLD} { transform-origin: var(--here-x, 50%) var(--here-y, 24%); animation: delve-turn-off var(--turn-ms) cubic-bezier(0.45, 0, 0.35, 1) both; }
 `;

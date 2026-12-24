@@ -34,6 +34,7 @@ import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { VALUE, ZONE, keepsakeArt } from "../shape.tsx";
 import { Bunkhouse, RoadsideStall } from "../skin/theatre.tsx";
 import { UnderCart } from "../stall-life.tsx";
+import { FirstNightfall, ON_HER_WAY } from "../first-nightfall.tsx";
 import { GOES, Morning, ON_LEDGE, rises } from "../nightfall.tsx";
 import { FireOut, Forged, LIST_SAYS, NightKept, NightPick, NightsOpen, PaneFace, RAISE, RaiseIt, phoneBack, pickedOf, roomsOn, sleptWords, SpentFace, spentCard } from "../bunk.tsx";
 import type { KeptCard, RaisedCard } from "../bunk.tsx";
@@ -440,7 +441,7 @@ export function PhoneReward(props: Props) {
   // A won fight's end is a place (slabs.tsx).
   const won = kind === "fight", offers = offeredAt({ cards, relics }, l);
   return (
-    <PhonePage {...props} region="reward" her={won ? null : beside ? {} : { hers: { ...narrowIn(props.box), plate: rectOf(l, "health")! }, plateOnly: true }}>
+    <PhonePage {...props} region="reward" her={won ? null : beside ? { figure: ON_HER_WAY } : { hers: { ...narrowIn(props.box), plate: rectOf(l, "health")! }, plateOnly: true }}>
       {won && (
         <div data-behind="" style={{ position: "absolute", left: 0, top: 0, width: page.w, height: page.h, isolation: "isolate", pointerEvents: "none" }}>
           <WonPlace model={m} size={page} face={o.face} strikes={null} offers={cards.length > 0 ? "cards" : relics.length > 0 ? "relics" : ""} places={phonePlacesWon(m, o, props.box.size, l)} />
@@ -448,19 +449,24 @@ export function PhoneReward(props: Props) {
       )}
       {won && <HerPlate r={rectOf(l, "health")!} hp={o.inner.run.hp} most={o.inner.run.maxHp} healed={healed} gives={inParting(m)} phone />}
       {won && <RoomOpens stays />}
+      {kind === "opening" && (
+        <div style={{ position: "absolute", inset: 0, isolation: "isolate", pointerEvents: "none" }}>
+          <FirstNightfall model={m} box={props.box} sits={beside} />
+        </div>
+      )}
       <Taken model={props.model} />
       {heading !== null && (
-        <h2 data-reward-of="opening" className="display" style={{ ...at(rectOf(l, "heading")!), margin: 0, fontSize: pairs || next !== null ? 15 : 18, display: "flex", alignItems: "center", lineHeight: 1.15 }}>
+        <h2 data-over-offers="" data-reward-of="opening" className="display" style={{ ...at(rectOf(l, "heading")!), margin: 0, fontSize: pairs || next !== null ? 15 : 18, display: "flex", alignItems: "center", lineHeight: 1.15 }}>
           {heading}
         </h2>
       )}
       {next !== null && rectOf(l, "next") !== null && (
-        <div style={{ ...at(rectOf(l, "next")!), display: "flex", alignItems: "center", fontSize: 13, overflow: "hidden", ...(won ? { ...ON_PLATE, padding: "0 6px", justifyContent: "center" } : {}) }}>
+        <div data-over-offers={kind === "opening" ? "" : undefined} style={{ ...at(rectOf(l, "next")!), display: "flex", alignItems: "center", fontSize: 13, overflow: "hidden", ...(won ? { ...ON_PLATE, padding: "0 6px", justifyContent: "center" } : {}) }}>
           <NextFight next={next} {...(morning || won ? { px: 13 } : {})} />
         </div>
       )}
       {kind === "opening" && (
-        <div data-opening-lines={morning ? "morning" : ""} style={{ ...at(rectOf(l, "opening lines")!), fontSize: morning ? PAIRS_LINES_PX : 13, lineHeight: morning ? 1.2 : 1.3, overflowY: morning ? "hidden" : "auto" }}>
+        <div data-over-offers="" data-opening-lines={morning ? "morning" : ""} style={{ ...at(rectOf(l, "opening lines")!), fontSize: morning ? PAIRS_LINES_PX : 13, lineHeight: morning ? 1.2 : 1.3, overflowY: morning ? "hidden" : "auto" }}>
           <span data-words="story">{OPENING_STORY}</span>{" "}
           <span data-words="rules">
             <Words text={OPENING_RULE} />

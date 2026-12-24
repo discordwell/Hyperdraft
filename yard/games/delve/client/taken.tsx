@@ -7,6 +7,7 @@ import type { GameEvent } from "../../../packages/core/src/index.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { Beat, Committed, MotionLevel } from "../../../packages/shell/src/game.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
+import { NIGHT_MORE, nightIn, nightSteps, type Night } from "./first-night.ts";
 import { useLively } from "./lively.ts";
 import type { DelveObs, Model, Shape, Took } from "./shape.tsx";
 import { CONTROL, VALUE, ZONE, keepsakeArt } from "./shape.tsx";
@@ -29,7 +30,11 @@ const offers = (o: DelveObs | null | undefined) => {
 };
 
 /** What a step took off a reward's page; null for any other step. */
-export function tookOff(step: Pick<Committed<Shape>, "before" | "action">): Took | null {
+export function tookOff(step: Pick<Committed<Shape>, "before" | "action"> & Partial<Pick<Committed<Shape>, "after">>): Took | null {
+  const took = takenBy(step);
+  return took === null || !nightFalls(step.before, step.after) ? took : { ...took, night: true };
+}
+function takenBy(step: Pick<Committed<Shape>, "before" | "action">): Took | null {
   if (step.before.inner.screen.view !== "reward" || step.action.t !== "inner") return null;
   const a = step.action.action;
   if (a.t === "takeRelic") return { cards: [], relic: a.relic };
@@ -38,6 +43,13 @@ export function tookOff(step: Pick<Committed<Shape>, "before" | "action">): Took
   if (options === null || i < 0) return null;
   return { cards: [offerUid(i), ...(options[i]!.partner === undefined ? [] : [offerUid(options.length + i)])], relic: null };
 }
+/** Whether a step off a reward's page is the last of the first morning's, and the night of the first fight falls (first-night.ts). */
+export const nightFalls = (before: DelveObs | null | undefined, after: DelveObs | null | undefined): boolean =>
+  before?.inner.screen.view === "reward" && before.inner.screen.opening === true && after?.inner.screen.view === "encounter";
+/** How that night goes, by what she took. */
+export const nightOf = (took: Took): Night => nightIn((took.relic === null && took.cards.length === 0 ? OUT : (took.cards.length > 1 ? TAKE.apart : 0) + TAKE.ms + TAKE.lands) + NIGHT_MORE);
+/** Her steps in it, heard from `from` ms into it on. */
+const stepsOn = (night: Night, from: number): readonly Beat[] => nightSteps(night).map((at, i): Beat => ({ beat: "sound", sound: "walk.step", after: Math.max(0, at - from), ...(i % 2 === 0 ? {} : { rate: 0.92, gain: -1.5 }) }));
 
 /** Whether a step passed what a reward offered: her deck and her keepsakes as they were, and that choice gone. */
 export function leftAll(before: DelveObs, after: DelveObs): boolean {
@@ -48,16 +60,18 @@ export function leftAll(before: DelveObs, after: DelveObs): boolean {
 }
 
 /** What is passed slides away before the page goes on, one soft sound to it. In a won fight's room the slabs stand where they are, and only her steps are heard, out by the dark way (2026-12-23). */
-export const leftBeats = (before: DelveObs | null | undefined, level: MotionLevel): readonly Beat[] => (level === "off" ? [] : [{ beat: "hold", ms: OUT, press: "ends" }, ...(before?.won !== undefined ? [] : [{ beat: "sound", sound: "card.pass" } as const]), { beat: "sound", sound: "walk.step", after: 60 }, { beat: "sound", sound: "walk.step", after: 210, rate: 0.92, gain: -1.5 }]);
+export const leftBeats = (before: DelveObs | null | undefined, level: MotionLevel, falls = false): readonly Beat[] => (level === "off" ? [] : [{ beat: "hold", ms: OUT + (falls ? NIGHT_MORE : 0), press: "ends" }, ...(falls ? stepsOn(nightOf({ cards: [], relic: null }), 0) : []), ...(before?.won !== undefined ? [] : [{ beat: "sound", sound: "card.pass" } as const]), { beat: "sound", sound: "walk.step", after: 60 }, { beat: "sound", sound: "walk.step", after: 210, rate: 0.92, gain: -1.5 }]);
 
-/** The page waits while what was taken flies, and each is heard as it goes and as it lands. */
-export function gainBeats(e: Extract<GameEvent, { readonly e: "cardGained" | "relic" }>, before: DelveObs | null | undefined, level: MotionLevel): readonly Beat[] {
+/** The page waits while what was taken flies, and each is heard as it goes and as it lands; `falls`: and while the first night does, with her steps in it. */
+export function gainBeats(e: Extract<GameEvent, { readonly e: "cardGained" | "relic" }>, before: DelveObs | null | undefined, level: MotionLevel, falls = false): readonly Beat[] {
   const lands = e.e === "relic" ? "keepsake.take" : "card.gain";
   if (level === "off" || before?.inner.screen.view !== "reward") return [{ beat: "sound", sound: lands }];
   const pair = e.e === "cardGained" ? offers(before)?.find((x) => x.partner !== undefined && (x.card === e.def || x.partner.card === e.def)) : undefined;
   if (e.e === "cardGained" && pair?.card === e.def) return [{ beat: "hold", ms: TAKE.apart }, { beat: "sound", sound: "card.take" }];
+  const after = pair === undefined ? 0 : TAKE.apart;
   return [
-    { beat: "hold", ms: TAKE.ms + TAKE.lands, press: "ends" },
+    { beat: "hold", ms: TAKE.ms + TAKE.lands + (falls ? NIGHT_MORE : 0), press: "ends" },
+    ...(falls ? stepsOn(nightIn(after + TAKE.ms + TAKE.lands + NIGHT_MORE), after) : []),
     { beat: "sound", sound: "card.take", ...(pair === undefined ? {} : { rate: 1.12 }) },
     // What stood beside it comes down.
     ...(before.inner.screen.opening !== true && before.inner.screen.choice !== null && before.inner.screen.choice.options.length > 1 ? [{ beat: "sound", sound: "course.broke", after: 60, gain: -5, rate: 1.15 } as const] : []),
@@ -69,7 +83,10 @@ const REWARD = `[data-region="reward"]`;
 /** A keepsake goes with the slab it is offered on, as a card goes whole. */
 const slabOf = (el: Element | null): Element | null => el?.closest("[data-slab]") ?? el;
 const from = (took: Took): readonly (Element | null)[] =>
-  took.relic === null ? took.cards.map((uid) => document.querySelector(`${REWARD} [data-zone="${ZONE.reward}"] [data-card-uid="${uid}"]`)) : [slabOf(document.querySelector(["data-offer", "data-offered"].map((at) => `${REWARD} [${at}="${keepsakeArt(took.relic!)}"]`).join(", ")))];
+  // A pair goes with the box it lies in and what that says of it (2026-12-24, as asked: "the box goes with its cards (and its sentence with the box)").
+  took.relic === null ? pairsOr(took.cards.map((uid) => document.querySelector(`${REWARD} [data-zone="${ZONE.reward}"] [data-card-uid="${uid}"]`))) : [slabOf(document.querySelector(["data-offer", "data-offered"].map((at) => `${REWARD} [${at}="${keepsakeArt(took.relic!)}"]`).join(", ")))];
+/** The boxes these cards lie in as pairs, each once; the cards by themselves where they lie in none. */
+const pairsOr = (cards: readonly (Element | null)[]): readonly (Element | null)[] => [...new Set(cards.map((el) => el?.closest("[data-pair]") ?? el))];
 /** What is offered beside it, each a thing of its own (a phone's keepsake is three: phone/views.tsx `RelicRow`), and the button that passes them. */
 const LEFT = [`[data-offered]`, `[data-zone="${ZONE.reward}"]>*`, `[data-region="options"]>*`, `[data-move-on="skip"]`].map((s) => `${REWARD} ${s}`).join(", ");
 
@@ -114,6 +131,8 @@ export function Taken(props: { readonly model: Model }): null {
     if (to === null || app === null || typeof app.animate !== "function") return;
     const k = app.offsetWidth === 0 ? 1 : app.getBoundingClientRect().width / app.offsetWidth, runs: Animation[] = [];
     const run = (el: Element, frames: Keyframe[], o: KeyframeAnimationOptions) => runs.push(el.animate(frames, { fill: "both", ...o, duration: Number(o.duration) * pace, delay: (o.delay ?? 0) * pace }));
+    // A box with two in it is as long on its way as they were one after the other.
+    const lands = TAKE.ms + (took.cards.length - 1) * TAKE.apart * (took.cards.length > taken.length ? 1 : 0);
     taken.forEach((el, i) => {
       // A card in the rock is drawn larger than it is laid out (views.tsx `SmallCard`), and flies in its own px.
       const r = el.getBoundingClientRect(), laid = (el as HTMLElement).offsetWidth, own = laid > 0 && r.width > 0 ? r.width / laid : k, dx = (to.x - r.left - r.width / 2) / own, dy = (to.y - r.top - r.height / 2) / own;
@@ -129,7 +148,7 @@ export function Taken(props: { readonly model: Model }): null {
           { transform: `translate(${dx * 0.94}px, ${dy * 0.9}px) scale(${small * 1.5}) rotate(${turn}deg)`, opacity: 1, offset: 0.92 },
           { transform: `translate(${dx}px, ${dy}px) scale(${small})`, opacity: 0 },
         ],
-        { duration: TAKE.ms, delay: i * TAKE.apart },
+        { duration: lands, delay: i * TAKE.apart },
       );
     });
     const slabs = [...document.querySelectorAll(`${REWARD} [data-slab]`)], fallen: HTMLElement[] = [];
@@ -138,8 +157,10 @@ export function Taken(props: { readonly model: Model }): null {
       run(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 60, delay: 40, easing: "step-end" });
       fallen.push(crumbles(el, app, k, pace));
     }
-    if (slabs.length === 0) for (const el of document.querySelectorAll(LEFT)) if (!taken.some((t) => el.contains(t))) run(el, [{ opacity: 1 }, { opacity: 0.12, transform: "translateY(10px)" }], { duration: LEAVE, easing: "ease-in" });
-    if (taken.length > 0 && to.answers !== null) run(to.answers, [{ transform: "scale(1)" }, { transform: "scale(1.35)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 260, delay: TAKE.ms + (taken.length - 1) * TAKE.apart - 40, easing: "ease-out" });
+    if (slabs.length === 0) for (const el of document.querySelectorAll(LEFT)) if (!taken.some((t) => el.contains(t))) run(el, [{ opacity: 1 }, { opacity: took.night === true ? 0 : 0.12, transform: "translateY(10px)" }], { duration: LEAVE, easing: "ease-in" });
+    // The first morning is over with it: what stood over the offers goes too.
+    if (took.night === true) for (const el of document.querySelectorAll(`${REWARD} [data-over-offers]`)) run(el, [{ opacity: 1 }, { opacity: 0, transform: "translateY(-10px)" }], { duration: LEAVE, easing: "ease-in" });
+    if (taken.length > 0 && to.answers !== null) run(to.answers, [{ transform: "scale(1)" }, { transform: "scale(1.35)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 260, delay: lands + (taken.length - 1) * TAKE.apart - 40, easing: "ease-out" });
     // Where another choice stands on the same page next, it is drawn on the same places.
     return () => {
       for (const a of runs) a.cancel();

@@ -13,7 +13,8 @@ import { useEarlyPainting } from "../../../../packages/shell/src/art/use-coming.
 import { GROUND, INK as I, tone, type Lighting } from "../skin.tsx";
 import type { Night, Place } from "../shape.tsx";
 import { HERO, HERO_OUT } from "../shape.tsx";
-import { useLively } from "../lively.ts";
+import { LEAVES } from "../her-times.ts";
+import { useLively, usePace } from "../lively.ts";
 import { comesOnFoot } from "../turns.ts";
 import { live } from "./alive.ts";
 import { STEP } from "./lives.ts";
@@ -123,19 +124,31 @@ const TITLE_FRAME = 80;
 /** Since when she stands before the gate, and when she was last seen there: from the title to the page behind NEW RUN she stands on as she stood. */
 let stood = { began: 0, seen: -Infinity };
 
+/** The title's Wren while she stands there and may walk: how to have her set out, and how long ago she did. */
+let gate: { readonly sets: () => void; readonly left: () => number | null } | null = null;
+/** Whether she is gone from before the title's gate, or nobody stood there; asked of her for the first time, she sets out. The page she goes to waits for it (views.tsx `whole`). */
+export function isGoneFromGate(): boolean {
+  if (gate === null) return true;
+  const left = gate.left();
+  if (left === null) gate.sets();
+  return left !== null && left >= LEAVES.ms;
+}
+
 /** Wren before the gate and what knocks behind it (title.ts), a pixel to a cell over the scene. She stands still where nothing moves, and nobody knocks. */
 function AtTheGate() {
-  const canvas = useRef<HTMLCanvasElement>(null), lively = useLively();
+  const canvas = useRef<HTMLCanvasElement>(null), lively = useLively(), pace = usePace();
   useLayoutEffect(() => {
     const el = canvas.current!, ctx = el.getContext("2d");
     if (ctx === null) return;
+    let set: number | null = null;
+    const left = () => set === null ? null : (performance.now()-set)/pace;
     const now = performance.now(), began = now-stood.seen < 100 ? stood.began : now;
     let life: TitleLife | null = null, heard = knocksBy(now-began+KNOCK.ahead), last = 0, frame = 0;
     const stamp: Stamp = (image, x, y, w, h, opacity = 1) => {
       ctx.globalAlpha = opacity;
       ctx.drawImage(image, x, y, w, h);
     };
-    const draw = () => life?.draw(stamp, () => ctx.clearRect(0, 0, el.width, el.height), performance.now()-began, lively);
+    const draw = () => life?.draw(stamp, () => ctx.clearRect(0, 0, el.width, el.height), performance.now()-began, lively, left());
     [el.width, el.height] = [MINE.w, MINE.h];
     ctx.imageSmoothingEnabled = false;
     life = new TitleLife(MINE.w, MINE.h, mine(MINE.w, MINE.h));
@@ -143,7 +156,7 @@ function AtTheGate() {
     const early = setTimeout(() => lively && life?.isReady === false && groundLater(groundKey("gate", MINE.w, MINE.h), (paints) => void life?.ready(paints)), KNOCK.first/2);
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
-      if (now-last < TITLE_FRAME) return;
+      if (now-last < TITLE_FRAME && set === null) return;
       last = now;
       draw();
       // Asked for a little ahead, so that the music has stepped back as it falls, and it falls as the bars are seen to jump.
@@ -151,8 +164,17 @@ function AtTheGate() {
       if (n > heard) knocks(KNOCK.blows.map((ms) => ms+Math.max(0, KNOCK.first+(n-1)*KNOCK.every-t)));
       heard = n;
     };
-    if (lively) frame = requestAnimationFrame(loop);
+    if (lively) {
+      frame = requestAnimationFrame(loop);
+      gate = { left, sets: () => {
+        set = performance.now();
+        const page = el.closest<HTMLElement>(".mine-title");
+        page?.style.setProperty("--leaves-ms", `${LEAVES.ms*pace}ms`);
+        page?.setAttribute("data-leaves", "");
+      } };
+    }
     return () => {
+      gate = null;
       stood = { began, seen: performance.now() };
       cancelAnimationFrame(frame);
       clearTimeout(early);

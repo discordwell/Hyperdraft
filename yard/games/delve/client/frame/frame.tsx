@@ -215,10 +215,12 @@ function DealHere(props: { readonly phone: boolean }) {
   return deal === null ? null : <span style={{ ...inBelt(props.phone), flex: "none" }}><DealInBar deal={deal} named={false} /></span>;
 }
 
+/** That rock by its name (draw.ts `under`), `w` by `h` px in cells of `cell` px. */
+export const rockUnder = ({ w, h }: Size, cell: number, rock: Rock): string => `${Math.ceil(w / cell)}:${Math.ceil(h / cell)}:${rock}`;
 /** The rock the hand stands before, in the band's place (fight.tsx `HandBand`). */
 export function Under(props: { readonly w: number; readonly h: number; readonly rock: Rock; readonly phone: boolean }) {
   const cell = cellAt(usePixels(), props.phone);
-  return <Cells of={under(`${Math.ceil(props.w / cell)}:${Math.ceil(props.h / cell)}:${props.rock}`)} cell={cell} />;
+  return <Cells of={under(rockUnder(props, cell, props.rock))} cell={cell} />;
 }
 
 /** Where cards stand, block by block, from the page's left: each block's left and right end. */

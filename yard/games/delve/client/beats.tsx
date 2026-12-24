@@ -63,7 +63,8 @@ import { raiseBeats } from "./raise.tsx";
 import { handedBeats } from "./stall-times.ts";
 import { oreBeats } from "./ore-flies.tsx";
 import { ADDER, GILDED, HOUSED, VILLAIN, courseOf, isKing, oreOut, reachHeld } from "./table.tsx";
-import { gainBeats, leftBeats } from "./taken.tsx";
+import { gainBeats, leftBeats, nightFalls } from "./taken.tsx";
+import { CUT, NIGHT_MORE } from "./first-night.ts";
 import { walkBeats } from "./walk.tsx";
 import { PAYS, goldLands, payOf, paySounds, paysAfter } from "./won.tsx";
 import { gainedOf } from "./slice.tsx";
@@ -1116,11 +1117,11 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "walk":
       return walkBeats(at.level ?? "light");
     case "left":
-      return leftBeats(at.before, at.level ?? "light");
+      return leftBeats(at.before, at.level ?? "light", nightFalls(at.before, at.obs));
     case "cardGained":
     case "relic":
       // What a keepsake makes as the next fight opens is no prize, though the step began on the page of prizes.
-      return at.before?.inner.screen.view === "reward" && at.view.inner.encounter == null ? gainBeats(e, at.before, at.level ?? "light") : handedBeats(e, at);
+      return at.before?.inner.screen.view === "reward" && at.view.inner.encounter == null ? gainBeats(e, at.before, at.level ?? "light", nightFalls(at.before, at.obs)) : handedBeats(e, at);
     case "cardUpgraded":
       return raiseBeats(e, at.before, at.level ?? "light");
     case "cardRemoved":
@@ -1181,7 +1182,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "turnStarted":
       return [{ beat: "turn", who: HERO }, ...houseLifts(at)];
     case "encounterStarted":
-      return [{ beat: "cut" }, ...bossNears(e.case, at)];
+      // The first night has fallen on the page before, and she stands where the fight has her: its picture stays, and what that took longer is not waited for again.
+      return nightFalls(at.before, at.obs) && at.level !== "off" ? [{ beat: "cut", same: true }, { beat: "hold", ms: CUT - NIGHT_MORE }] : [{ beat: "cut" }, ...bossNears(e.case, at)];
     case "encounterEnded":
     case "day":
     case "runEnded":
