@@ -467,7 +467,7 @@ function fallen(l: FigureLook, role: FallenRole): Drawing {
 
 /** Each fallen role's inks: its coat or jumpsuit, its trousers, and the one thing by it (packet "Character colours"). */
 const FALLEN_LOOK: Readonly<Record<FallenRole, FigureLook>> = {
-  dclass: { family: "fallen", scale: 0.2, main: PALETTE.sage, second: PALETTE.sage, accent: PALETTE.paper },
+  dclass: { family: "fallen", scale: 0.2, main: PALETTE.lemon, second: PALETTE.lemon, accent: PALETTE.paper },
   scientist: { family: "fallen", scale: 0.2, main: PALETTE.paper, second: PALETTE.door, accent: PALETTE.cream },
   soldier: { family: "fallen", scale: 0.2, main: PALETTE.door, second: PALETTE.doorDark, accent: PALETTE.steel },
 };

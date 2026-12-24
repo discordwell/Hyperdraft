@@ -430,11 +430,6 @@ const BUILDS = {
     for (const k of [-1, 1]) p.box(cream, k * 46, 0, 0, 10, 134, 10);
     p.box(cream, 0, 66, 0, 104, 10, 10); board(p, red, 0, 0, -2, 84, 126, 6); for (const y of [34, -20]) board(p, shade, 0, y, 1.4, 56, 34, 2); p.ball(gilt, 32, 6, 5, 5);
   },
-  /** Two arms in black sleeves, folded, for somebody who has none to fold. */
-  folded: (p) => {
-    p.cord(ink, 8, [-34, 14, 0], [-30, -8, 8], [18, -4, 12]); p.cord(ink, 8, [34, 14, 0], [30, -8, 6], [-18, 2, 16]);
-    p.ball(paper, 24, -3, 12, 8); p.ball(paper, -24, 4, 16, 8);
-  },
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 
 export type SceneryName = keyof typeof BUILDS;

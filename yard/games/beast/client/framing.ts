@@ -71,7 +71,7 @@ export const FIGURE_KEPT: Readonly<Record<string, Figure | undefined>> = {
   "player.camhit": { across: [57, 710], kept: {} },
   "player.camattack": { across: [4, 828], kept: {} },
   "keeper.idle": { across: [4, 160], kept: { "Ruth's head": [8, 4, 138, 118] } },
-  "beast_guard.idle": { across: [117, 563], kept: { "the guard's head": [168, 50, 338, 208], "his net": [398, 4, 563, 228] } },
+  "beast_guard.idle": { across: [135, 671], kept: { "his helmet": [350, 160, 432, 236], "his net": [540, 70, 671, 216] } },
 };
 
 const between = (at: number, from: number, to: number): number => Math.max(from, Math.min(to, at));
