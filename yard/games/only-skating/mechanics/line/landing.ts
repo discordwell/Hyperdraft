@@ -26,7 +26,7 @@ import { heldUp, partsLeft, wouldTake } from "./park.ts";
 import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import type { ThingNow } from "./spots.ts";
-import { beforeBlow, bossHere, spotCounts, spotOut, spotStopsAtOne, withTrick } from "./spots.ts";
+import { beforeBlow, bossHere, spotCounts, spotMultiplies, spotOut, spotStopsAtOne, withTrick } from "./spots.ts";
 import { shareWord } from "./say.ts";
 import { theirs } from "./spot-verbs.ts";
 import { lineTuning } from "./tuning.ts";
@@ -183,7 +183,10 @@ export function landingOf(es: EncSim, s: LineState, foe: number | null, on: Thin
   // An encore is so many of the whole landing, rounded as it was.
   const encore = encoreTimes(es.game, s);
   if (encore > 1) items.push({ what: "board", n: encore, words: `× ${encore} for the encore` });
-  let deals = floorOf(sum) * encore;
+  // So is what the place makes of it: so many of the whole landing.
+  const place = spotMultiplies(es, s);
+  if (place !== null) items.push({ what: "place", n: place.n, words: `× ${place.n} ${place.words}` });
+  let deals = floorOf(sum) * encore * (place?.n ?? 1);
   if (s.marked) {
     const before = deals;
     deals = floorOf(deals * (1 - MARK_TAKES));

@@ -8,6 +8,7 @@ import { foe } from "../../content/keys.ts";
 import { REGULAR } from "../../content/level.ts";
 import type { Landing } from "../types.ts";
 import { LINE_EV } from "../types.ts";
+import { DEEP_POOL } from "./deep-pool.ts";
 import { numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
 import { costs, figure, goes, heHitsHer, isHard, kindOf, moved, placeCostsHer, placeHits, showing, stepsIn, strikes } from "./spot-verbs.ts";
@@ -279,6 +280,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       ];
     },
   },
+  "a3-deep": DEEP_POOL,
 };
 
 /** The Cook's pots, on Regular and on Hard: how many there are, how hot the first is as it is hung and how much hotter each next one, what one more turn over the fire adds, what he dips her for by each 100, and what whoever brings one hits her for as he comes. */

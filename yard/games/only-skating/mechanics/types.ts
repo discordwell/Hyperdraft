@@ -572,7 +572,7 @@ export type Notches = Readonly<Record<string, number>>;
 
 /** One item of what a landing deals, as the Land button shows it, item by item (2.3, promise 3): "17 × 1.5 + 6". */
 export type LandingItem = {
-  readonly what: "tricks" | "spin" | "plain" | "seven20" | "blessing" | "part" | "board" | "sand" | "mark" | "thing";
+  readonly what: "tricks" | "spin" | "plain" | "seven20" | "blessing" | "part" | "board" | "place" | "sand" | "mark" | "thing";
   /** The item's number: points added, or a multiplier (`spin`, `blessing` at a share). */
   readonly n: number;
   /** `n` is what each of them takes, however large the landing was (a pot's heat). */
