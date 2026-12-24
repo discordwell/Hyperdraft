@@ -102,13 +102,14 @@ const TORN_PUSH = 12;
 
 /** Small iron scraps from one handcar wheel, thrown low along the rail when the car catches the man. */
 function handcarScraps(marks: Marks, at: number, wheel: () => { readonly x: number; readonly y: number } | null, k: number): void {
-  const ms = 160;
+  const ms = 200;
   marks.add(at, at + ms, (pen: Pen, now: number) => {
     const p = wheel();
     if (p === null) return;
     const u = Math.min(1, Math.max(0, (now - at) / ms));
     const x = p.x + 4 * k + 21 * k * u;
-    const y = p.y + 1.5 * k + 2 * k * u;
+    // They clear the deck edge in a short arc, then fall behind it at the end of the throw.
+    const y = p.y - 15 * k * 4 * u * (1 - u);
     for (let i = 0; i < 3; i += 1) {
       const late = 0.08 * i;
       if (u < late) continue;

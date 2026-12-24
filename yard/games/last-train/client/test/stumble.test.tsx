@@ -211,4 +211,15 @@ describe("the delayed spring sounds and handcar timing", () => {
     const all = Array.from({ length: 60 }, (_, i) => sounds("gandy_dancer", i + 1).find((b) => b.sound === "train.couple")?.rate);
     expect(new Set(all)).toEqual(new Set([0.92, 0.97, 1.03]));
   });
+
+  it("steps two handcar clanks in one END TURN cue with one before screen", () => {
+    const event = () => ({ e: "hit", target: { unit: "enemy", uid: 1 }, amount: 4, attack: false, absorbed: 0 }) as never;
+    const events = [event(), event()];
+    const step = { block: "endTurn", label: "", children: events } as never;
+    const rates = events.map((current) => {
+      const cue = { t: "event", event: current, within: [step] } as never;
+      return withSound(cue, at("gandy_dancer", 19), [light("e1")]).find((b): b is Extract<Beat, { readonly beat: "sound" }> => b.beat === "sound" && b.sound === "train.couple")?.rate;
+    });
+    expect(rates).toEqual([0.97, 1.03]);
+  });
 });

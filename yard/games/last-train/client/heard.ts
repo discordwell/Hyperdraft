@@ -3,7 +3,7 @@
 // reads the beats and never a time of its own, so a sound is where its picture is, whatever the beats come to be.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { Beat, CueTable, FigureId, SoundAsk } from "../../../packages/shell/src/game.ts";
+import type { Beat, Block, CueTable, FigureId, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { hashString } from "../../../packages/shell/src/audio/synth.ts";
 import { BLOWS, LANDS } from "../audio/blows.ts";
@@ -194,6 +194,23 @@ function foeOf(who: FigureId, at: At): { readonly enemy: string; readonly action
   return null;
 }
 
+/** The hit's figure id, as the event log records it. */
+const hitWho = (event: Extract<GameEvent, { readonly e: "hit" }>): FigureId => event.target.unit === "player" ? FIG.hero : FIG.foe(event.target.uid as number);
+
+/** Events in a block, including the nested carriage blocks of one END TURN. */
+const flatEvents = (entries: readonly (LtEvent | Block<LtEvent>)[]): readonly LtEvent[] => entries.flatMap((entry) => isBlock(entry) ? flatEvents(entry.children) : [entry]);
+
+/** How many earlier hits on this foe belong to the same END TURN step. */
+function hitIndexInStep(cue: Told, b: Extract<Beat, { readonly beat: "hit" }>): number {
+  if (cue.t !== "event" || cue.event.e !== "hit") return 0;
+  const turn = cue.within.findLast((block) => block.block === "endTurn");
+  if (turn === undefined) return 0;
+  const hits = flatEvents(turn.children).filter((event): event is Extract<LtEvent, { readonly e: "hit" }> => event.e === "hit");
+  const current = hits.indexOf(cue.event as Extract<LtEvent, { readonly e: "hit" }>);
+  if (current < 0) return 0;
+  return hits.slice(0, current).filter((event) => hitWho(event) === b.who).length;
+}
+
 /** The case of the fight a step is in, or "". */
 const caseOf = (at: At): string => (at.obs?.inner.screen.view === "encounter" ? (at.obs.inner.screen.case.id as string) : "");
 
@@ -269,7 +286,7 @@ function blows(cue: Told, at: At, beats: readonly Beat[], how: Omit<SoundAsk, "s
       // count changes by one, so neighbouring hits cannot repeat their rate.
       const health = foeOf(b.who, at)?.hp ?? 0;
       const step = Math.floor(health / Math.max(1, b.amount));
-      const varied = [0.92, 0.97, 1.03][((step % 3) + 3) % 3]!;
+      const varied = [0.92, 0.97, 1.03][((step + hitIndexInStep(cue, b)) % 3 + 3) % 3]!;
       if (gait === "trolley") out.push(ask("train.couple", { ...how, after: STUMBLE_MS.handcar, rate: varied, gain: gain - 8 }));
       else if (gait === "wheels" && !afloat(enemy)) out.push(ask("train.springs", { ...how, after: STUMBLE_MS.machine, gain: gain - 5 }));
     }
