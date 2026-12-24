@@ -5,7 +5,7 @@
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DragState } from "../src/ui/drag.ts";
-import { carry, DragStore, drawnAt, heldAt, startDrag } from "../src/ui/drag.ts";
+import { cancelDrags, carry, DragStore, drawnAt, heldAt, middleOf, pointerFor, startDrag } from "../src/ui/drag.ts";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 /** An element of the page: its box, and what it says of itself. */
@@ -101,14 +101,71 @@ it("one that is aimed goes by its arrow's point: the card itself stays where it 
   win.dispatchEvent(pointer("pointerup", 260, 200, "mouse", 1000));
 });
 
-it("taken up by a click it goes by its middle too", () => {
+// The press that plays it goes to what lies under the mouse: what is drawn has to come there, for the two to be one place.
+it("taken up by a click it comes to the mouse by its middle, and is over what the mouse is over", () => {
+  for (const by of TAKEN) {
+    const store = new DragStore(), from = { x: CARD.x + by[0], y: CARD.y + by[1] };
+    const stop = carry({ uid: 7, from: "hand", card: CARD, at: { clientX: from.x, clientY: from.y }, onLost: () => undefined, store });
+    expect(heldAt(store.get()!), "it goes from where it lay").toEqual(CARD);
+    for (const [x, over] of [[240, "left"], [260, "right"]] as const) {
+      win.dispatchEvent(pointer("pointermove", x, 200, "mouse"));
+      expect(store.get()?.over, `taken at ${by.join()}`).toBe(over);
+      expect(middleOf(heldAt(store.get()!)), `taken at ${by.join()}`).toEqual({ x, y: 200 });
+    }
+    stop(false);
+  }
+});
+
+/** A card that hangs over the finger that has it (a hand of names on a phone): 8 px over it, its middle 93 px. */
+function hung(to: { readonly x: number; readonly y: number }) {
+  const store = new DragStore(), drops: (string | null)[] = [], finger = { x: 460, y: 600 };
+  startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", finger.x, finger.y, "touch") as unknown as PointerEvent, card: { x: finger.x - 60, y: finger.y - 178, w: 120, h: 170 }, blocked: () => false, onDrop: (_, target) => (drops.push(target), "taken"), store });
+  win.dispatchEvent(pointer("pointermove", to.x, to.y, "touch"));
+  const at = store.get();
+  win.dispatchEvent(pointer("pointerup", to.x, to.y, "touch", 1000));
+  return { over: at?.over ?? null, middle: at === null ? null : { x: at.x, y: at.y }, drops };
+}
+
+it("one that hangs clear of the finger is over what its middle is over, else over what the finger is at", () => {
+  expect(hung({ x: 240, y: 340 })).toEqual({ over: "left", middle: { x: 240, y: 247 }, drops: ["left"] });
+  PLACES.push(new El({ x: 700, y: 320, w: 150, h: 60 }, { drop: "low" }));
+  try {
+    // Its middle is 30 px over the low one's upper edge, as near as a near miss; on nothing itself, it is where the finger is.
+    expect(hung({ x: 760, y: 350 }).over).toBe("low");
+    // Over a place itself, it is there, whatever the finger covers.
+    PLACES.push(new El({ x: 700, y: 200, w: 150, h: 100 }, { drop: "high" }));
+    expect(hung({ x: 760, y: 350 }).over).toBe("high");
+  } finally {
+    PLACES.splice(3);
+  }
+});
+
+it("one that hangs clear of the finger is in the hand for as long as the finger is", () => {
+  PLACES.push(new El({ x: 100, y: 420, w: 400, h: 100 }, { drop: "over the hand" }));
+  try {
+    expect(hung({ x: 300, y: 570 })).toMatchObject({ over: null, middle: { x: 300, y: 477 } });
+    expect(hung({ x: 300, y: 550 }).over).toBe("over the hand");
+  } finally {
+    PLACES.splice(3);
+  }
+});
+
+it("goes on by its middle after the window changed its size, with the mouse where it was", () => {
+  const frames: (() => void)[] = [];
+  vi.stubGlobal("requestAnimationFrame", (fn: () => void) => frames.push(fn));
+  vi.stubGlobal("cancelAnimationFrame", () => undefined);
+  const lying = Object.assign(new El(CARD), { offsetWidth: 60, offsetHeight: 85, getAttribute: () => "hand", closest: () => null });
+  const page = document as unknown as { querySelectorAll: (q: string) => readonly unknown[] };
+  page.querySelectorAll = (q) => (q === "[data-drop]" ? PLACES : [lying]);
   const store = new DragStore();
-  const stop = carry({ uid: 7, from: "hand", card: CARD, at: { clientX: CARD.x + 4, clientY: CARD.y + 4 }, onLost: () => undefined, store });
-  win.dispatchEvent(pointer("pointermove", 240 - 56, 200 - 81, "mouse"));
-  expect(store.get()?.over).toBe("left");
-  win.dispatchEvent(pointer("pointermove", 260 - 56, 200 - 81, "mouse"));
-  expect(store.get()?.over).toBe("right");
-  stop(false);
+  startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", CARD.x + 108, CARD.y + 153, "mouse") as unknown as PointerEvent, card: CARD, blocked: () => false, onDrop: () => "taken", store });
+  win.dispatchEvent(pointer("pointermove", 288, 268, "mouse"));
+  expect(store.get()).toMatchObject({ x: 240, y: 200, w: 120, h: 170, over: "left" });
+  win.dispatchEvent(new Event("resize"));
+  for (const fn of frames) fn();
+  // Half as large and held nine tenths down it still: its middle is half as far from the mouse, and over the next place.
+  expect(store.get()).toMatchObject({ x: 264, y: 234, w: 60, h: 85, over: "right" });
+  cancelDrags();
 });
 
 it("drawn at another size over a place, it is drawn about that middle, or hung over it", () => {
@@ -118,4 +175,25 @@ it("drawn at another size over a place, it is drawn about that middle, or hung o
     expect(heldAt(drawnAt(held, { w: 60, h: 80 }))).toEqual({ x: 210, y: 160, w: 60, h: 80 });
     expect(heldAt(drawnAt(held, { w: 60, h: 80, above: 20 }))).toEqual({ x: 210, y: 100, w: 60, h: 80 });
   }
+});
+
+it("tells a script that drags where the pointer has to be, by mouse and with a card that hangs clear of a finger, and an arrow's head", () => {
+  const goes = (card: Box, press: { x: number; y: number }, pointerType: string, aims: boolean, to: { x: number; y: number }): string | null => {
+    const store = new DragStore();
+    startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", press.x, press.y, pointerType) as unknown as PointerEvent, card, blocked: () => false, aims, onDrop: () => "taken", store });
+    win.dispatchEvent(pointer("pointermove", 480, 480, pointerType));
+    const p = pointerFor(store.get()!, to);
+    win.dispatchEvent(pointer("pointermove", p.x, p.y, pointerType));
+    const { over } = store.get()!;
+    cancelDrags();
+    return over;
+  };
+  const [right, small] = [middleOf(PLACES[1]!.box), middleOf(PLACES[2]!.box)];
+  for (const [x, y] of TAKEN) {
+    expect(goes(CARD, { x: CARD.x + x, y: CARD.y + y }, "mouse", false, { x: right.x + 70, y: right.y })).toBe("right");
+    expect(goes(CARD, { x: CARD.x + x, y: CARD.y + y }, "mouse", false, small), "a place that goes by the pointer").toBe("small");
+  }
+  const press = { x: 460, y: 700 }, above: Box = { x: 412, y: 550, w: 96, h: 134 };
+  expect(goes(above, press, "touch", false, { x: 175, y: 280 })).toBe("left");
+  for (const by of ["touch", "mouse"]) expect(goes(CARD, press, by, true, right)).toBe("right");
 });

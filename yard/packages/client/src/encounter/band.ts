@@ -13,8 +13,9 @@
 // on-fill line).
 
 import type { CardSymbol, EncounterView, EnemyId, IntentView, PartView, SpendLanding, StepKey, StepView, TellView, TrackBeat } from "@yard/core";
-import { EVERYTHING, answerThing, openBeatIndex } from "@yard/core";
+import { EVERYTHING, SYMBOLS, answerThing, openBeatIndex, orList } from "@yard/core";
 import { foundIn } from "@yard/content-noir";
+import type { CaseView } from "@yard/mechanics";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { grantMark, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -236,6 +237,12 @@ function ways(goals: StepView["goals"], placed: number, after: number | undefine
   });
 }
 
+/** What a step takes, said as a sentence: "It takes 3 symbols: lens or book." The rule's own "1 of lips" is no sentence (2026-12-24, a first player). */
+function takesWords(g: Extract<StepView["goals"][number], { readonly goal: "symbols" }>): string {
+  const n = `${g.count} ${g.count === 1 ? "symbol" : "symbols"}`;
+  return `It takes ${g.accepts.length === SYMBOLS.length ? `any ${n}` : `${n}: ${orList(SYMBOLS.filter((x) => g.accepts.includes(x)))}`}.`;
+}
+
 function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null, waits: string | null): TipWords {
   if (found !== null) return { page: "t:step", title: s.name, line: found };
   const defeat = s.goals.find((g) => g.goal === "defeat");
@@ -250,7 +257,10 @@ function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState
     // Rule 35: one already down fills it the moment its beat opens.
     if (defeat.done) lines.push(`${s.text}: done already, so this fills when it opens.`);
     else lines.push(who === null ? "Beat that enemy." : words("ko", { name: who }).line);
-  } else lines.push(sentence(s.text));
+  } else {
+    const symbols = s.goals.find((g) => g.goal === "symbols");
+    lines.push(symbols?.goal === "symbols" ? takesWords(symbols) : sentence(s.text));
+  }
   // The tray draws which steps are open together and which wait (rule 183), so the tooltip no longer says it: the words
   // build's cold look (2026-12-09) read "Open together with ..., in any order. Opens when The tickets is done." as a
   // state machine's notes.
@@ -323,6 +333,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
           const stepName = (k: StepKey) => enc.beats.flatMap((b) => b.steps).find((x) => x.key === k)?.name ?? k;
           const found = o.filled ? foundIn(enc.case.id, o.key) : null;
+          const regrows = ((enc.mech?.["case"] as CaseView | undefined)?.now as { readonly regrows?: number } | null | undefined)?.regrows;
           const reward = o.rewardParts.map((p) => partLine(p, stepName)).filter((x): x is string => x !== null).join(" ") || sentence(o.reward);
           return {
             key: o.key,
@@ -331,7 +342,9 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             name: o.rewardParts.length === 0 && !o.filled ? o.name : null,
             ways: w,
             tab: tabOf(o.onFillParts),
-            reward: rewardMarks(o.rewardParts),
+            // One that comes back once filled, asking more, says so by its pencil. Regression (2026-12-24, a first player):
+            // the wheel asked 3, was filled, and stood there asking 4 without a word.
+            reward: [...rewardMarks(o.rewardParts), ...(regrows === undefined ? [] : [{ sym: "rewrite" as const, n: `+${regrows}` }])],
             life: null,
             over: false,
             piece: null,

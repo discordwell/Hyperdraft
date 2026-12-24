@@ -48,7 +48,7 @@ export const LEVELS: Readonly<Record<Country, SetLevels>> = {
   "holy-ground": { hero: { x: 0.165, y: 0.613 }, floor: 0.733, perches: [{ x: 0.638, y: 0.683 }] },
   "no-mans-land": { hero: { x: 0.165, y: 0.639 }, floor: 0.74, perches: [{ x: 0.85, y: 0.654 }] },
   "deep-end": { hero: { x: 0.165, y: 0.625 }, floor: 0.728, perches: [{ x: 0.63, y: 0.654 }] },
-  "last-park": { hero: { x: 0.157, y: 0.56 }, floor: 0.726, perches: [{ x: 0.38, y: 0.524 }, { x: 0.817, y: 0.54 }] },
+  "last-park": { hero: { x: 0.157, y: 0.56 }, floor: 0.726, perches: [{ x: 0.38, y: 0.524, air: 0.62 }, { x: 0.817, y: 0.54 }] },
   undercity: { hero: { x: 0.165, y: 0.625 }, floor: 0.735, perches: [{ x: 0.85, y: 0.668 }] },
 };
 /** Over the open middle of the stage, between her and the foes: where a trick's sign stands until its set says better. */
@@ -132,7 +132,7 @@ export const SPOTS = {
   // A whole crater lifted out of the ground on four chains.
   crater: { in: "no-mans-land", fights: ["a2-bowl"], rides: "its rim", hour: "searchlight-under", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .292, y: .465 }, near: { x: .292, y: .465, size: .8 }, moves: ["chains"] },
   // The same crater, let down beside the ground the Levy fight for money on: chains for ropes, and a lamp over it.
-  "crater-ring": { in: "no-mans-land", set: "crater", fights: ["a2-ring"], rides: "its rim", hour: "ring-lamp", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [], lit: [0.745], painted: true, sign: null, moves: ["chains"] },
+  "crater-ring": { in: "no-mans-land", set: "crater", fights: ["a2-ring"], rides: "its rim", hour: "ring-lamp", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [], lit: [0.745], painted: true, sign: null, moves: ["chains", "fists"] },
   // A tank gun pointing straight up, and a man floating over it.
   gun: { in: "no-mans-land", fights: ["a2-air"], rides: "the barrel fallen flat beside it", hour: "still-blue", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.398, y: 0.504, size: 0.9 }, near: { x: 0.396, y: 0.504, size: 0.62 }, moves: ["floater"] },
   // Burnt, and the man's harness empty.

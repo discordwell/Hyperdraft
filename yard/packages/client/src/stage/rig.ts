@@ -8,8 +8,11 @@
 // and the head follows late (the body's mesh, actors.ts), the figure sways about its feet, and no two figures in a room
 // breathe in step.
 
+import type { Gesture } from "./gestures.ts";
+import type { Holds } from "./things.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { Weight } from "../shared/theme/weight.ts";
+import { BOSS_LANDS_MS, FALL_LANDS_MS } from "../shared/theme/weight.ts";
 import type { Rig } from "./director.ts";
 import { mannerOf } from "./manner.ts";
 import type { Channel } from "./motion.ts";
@@ -174,23 +177,66 @@ export type Sample = {
   readonly lie: number;
   /** While it walks: how many strides in it is, of how many. */
   readonly stride?: Stride | null;
+  /** Turned round to run: the way he faces is the other one, and how far he is still turned out of it (radians). */
+  readonly mirrored?: boolean;
+  readonly yaw?: number;
+  /** How deep he crouches, 0 to 1. */
+  readonly crouch?: number;
   /** While it winds up for a blow: the pose the blow will land in, and how far into the wind-up it is, 0 to 1. */
   readonly winds?: Wound | null;
-  /** The blows it has thrown, so one after another in the same pose is told from the one before. */
+  /** The blows it has thrown and those it has taken, so one after another in the same pose is told from the one before. */
   readonly blows?: number;
+  readonly taken?: number;
+  /** The thing in his hand. */
+  readonly holds?: Holds | null;
+  /** What his joints do over the body he stands in (gestures.ts), `by` so much of it: under it where that is negative. */
+  readonly bends?: Bends | null;
 };
+
+/** How long a thing takes to come into his hand and to go out of it, ms at Normal. */
+const HAND = { in: 110, out: 140 } as const;
+
+/** What he has in his hand at `t` (`Rig.holds`), or null; nobody sees it come or go who sees no moves. */
+function holding(h: Rig["holds"], t: number, cuts: boolean): Holds | null {
+  if (h === null || t < h.from || t >= h.until + (cuts || h.breaks ? 0 : HAND.out)) return null;
+  return { thing: h.thing, out: cuts ? 1 : smooth(0, HAND.in, t - h.from) * (h.breaks ? 1 : smooth(HAND.out, 0, t - h.until)) };
+}
+
+export type Bends = { readonly gesture: Gesture; readonly by: number };
+
+/** A boss's stagger before he goes down: how long it takes, how far back it brings him, and how far down the knee that gives lets him (shares of his height). */
+export const REELS = { ms: BOSS_LANDS_MS - FALL_LANDS_MS, back: 0.13, gives: 0.1 } as const;
+/** How much of that way back he has gone, `u` of the way into it: the stage moves him by it (director.ts `reel`), and his feet keep to the floor by it (body.ts `reeling`). */
+export const goneBack = (u: number): number => smooth(0, 0.85, u);
 
 export type Wound = { readonly pose: string; readonly at: number };
 
-export type Stride = { readonly at: number; readonly of: number };
+export type Stride = { readonly at: number; readonly of: number; readonly runs?: true };
+
+/** How long one who runs takes to turn round, and how far his body turns before he is seen from the other side (ms, radians). */
+export const TURNS = 130;
+const HALFWAY = 0.9;
 
 /** Where a figure is in its walk (`Rig.walk`), or null standing. */
 export function strideAt(t: number, w: Rig["walk"]): Stride | null {
-  return w === null || t < w.t0 || t >= w.t1 ? null : { at: (t - w.t0) / w.period, of: (w.t1 - w.t0) / w.period };
+  return w === null || t < w.t0 || t >= w.t1 ? null : { at: (t - w.t0) / w.period, of: (w.t1 - w.t0) / w.period, ...(w.runs === undefined ? {} : { runs: w.runs }) };
+}
+
+/** He turns by the side you see: half the way round as he stands, and the other half as he will run. */
+function turned(r: Rig, t: number): { readonly mirrored: boolean; readonly yaw: number } {
+  if (r.flees === null || t < r.flees || mannerOf(r.id) !== null) return { mirrored: false, yaw: 0 };
+  const u = Math.min(1, (t - r.flees) / TURNS);
+  return { mirrored: u >= 0.5, yaw: -r.side * HALFWAY * (u < 0.5 ? smooth(0, 0.5, u) : 1 - smooth(0.5, 1, u)) };
 }
 
 /** How far into his wind-up he is: one nobody sees moving is only ever at a stop of it. */
 const stops = (at: number, cuts: boolean): number => (cuts ? Math.floor(at * 3) / 3 : at);
+
+/** The blow it is drawn back for at `t`: an enemy's coil, the detective's arm. */
+function winding(r: Rig, t: number, cuts: boolean): Wound | null {
+  const c = r.coil ?? r.arm;
+  return c === null || t < c.from || t >= c.blow ? null : { pose: c.pose, at: stops((t - c.from) / (c.blow - c.from), cuts) };
+}
 
 export type SampleOpts = {
   /** The client's clock, for the idles. */
@@ -250,7 +296,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const pose = r.pose.at(t);
   if (o.reduced || o.level === "off") {
     // No idles and no walks: everyone is where they end, as they end (ui-v2 section 9).
-    return { x: r.slot.final(), y: r.feetY, ground: r.feetY, rotation: 0, skew: 0, sx: 1, sy: 1, body: null, pose, from: null, ink: r.ink.at(t), flash: false, drain: 0, pool: r.pool.final(), value: r.value.final(), rim: r.rim.final(), alpha: r.alpha.final(), lie: r.lie.final() };
+    return { x: r.slot.final(), y: r.feetY, ground: r.feetY, rotation: 0, skew: 0, sx: 1, sy: 1, body: null, pose, from: null, ink: r.ink.at(t), flash: false, drain: 0, pool: r.pool.final(), value: r.value.final(), rim: r.rim.final(), alpha: r.alpha.final(), lie: r.lie.final(), holds: holding(r.holds, t, true) };
   }
   const scale = o.scale ?? 1;
   const lively = o.level === "lively";
@@ -318,7 +364,12 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
     // One nobody sees moving falls as a thing falls, and is on his feet again at once.
     lie: cuts && r.lie.final() === 0 ? 0 : r.lie.at(t),
     stride: manner !== null ? null : strideAt(t, r.walk),
-    winds: r.coil === null || t < r.coil.from || t >= r.coil.blow ? null : { pose: r.coil.pose, at: stops((t - r.coil.from) / (r.coil.blow - r.coil.from), cuts) },
+    ...turned(r, t),
+    crouch: manner !== null ? 0 : r.crouch.at(t),
+    winds: winding(r, t, cuts),
     blows: r.blows,
+    taken: r.taken,
+    holds: holding(r.holds, t, false),
+    bends: r.gesture === null || r.bend.at(t) === 0 ? null : { gesture: r.gesture, by: r.bend.at(t) },
   };
 }
