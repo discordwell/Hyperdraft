@@ -106,12 +106,12 @@ const mine: Painting = (() => {
  */
 const LAID: CSSProperties = { objectFit: "cover", objectPosition: `${100*titleHero.x}% ${100*titleHero.y}%` };
 
-/** The title's scene. Until the page's script has come and paints it, the page shows it as the build painted it (the YARD kit, 2026-12-22: half the title was plain blue for nine seconds on the owner's line). */
-export function Descent() {
+/** The title's scene. Until the page's script has come and paints it, the page shows it as the build painted it (the YARD kit, 2026-12-22: half the title was plain blue for nine seconds on the owner's line). `empty`: without Wren before the gate, where the wagers lie over her place. */
+export function Descent({ empty = false }: { readonly empty?: boolean }) {
   const early = useEarlyPainting("title", () => titleStill(MINE.w, MINE.h), titleHero);
   return <>
     <Scenery scene="title" paints={mine} of={MINE} wears={{ ...LAID, ...early }} />
-    <AtTheGate />
+    {!empty && <AtTheGate />}
   </>;
 }
 

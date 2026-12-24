@@ -1519,12 +1519,12 @@ const byForm =
   );
 
 /** The mine entrance (skin/theatre.tsx `Descent`), with a page of the shell's over its left half. */
-function AtTheEntrance(props: { readonly children: ReactNode; readonly model: Model; readonly box: Props["box"] }) {
+function AtTheEntrance(props: { readonly children: ReactNode; readonly model: Model; readonly box: Props["box"]; readonly empty?: boolean }) {
   const phone = useForm() === "phone", { size } = props.box, { w, h } = size;
   useFirstPictures(size);
   return <div className="mine-title" data-lively={useLively() ? "" : undefined}>
     <style>{mineStyle(phone) + nameStyle(w, h, phone) + titleSheet(phone) + wagersStyle(h, phone)}</style>
-    <Descent />
+    <Descent empty={props.empty === true} />
     <div style={{ position:"absolute", inset:"0 50% 0 0" }}>{props.children}</div>
     <DrawnFirst model={props.model} box={props.box} />
   </div>;
@@ -1547,7 +1547,7 @@ export const views: Views<Shape> = {
   services: { fence: byForm(Trader, PhoneTrader), event: byForm(EventPage, PhoneEvent) },
   ending: Ending,
   // As asked, 2026-12-24: no page stands behind the title but the wagers', the first of a run on Hard. In the entrance's scene, as the title (ADDENDUM 10 item 6b).
-  deals: { ...DEALS_DRESS, Page: (props: Props) => <AtTheEntrance {...props}><WagersPage box={props.box} /></AtTheEntrance> },
+  deals: { ...DEALS_DRESS, Page: (props: Props) => <AtTheEntrance {...props} empty><WagersPage box={props.box} /></AtTheEntrance> },
   // G2 (the architect, 2026-12-12): the statistics drawer is stats.tsx's, opened at the rock's edge (DRAWER.stats).
   drawers: { [DRAWER.deck]: inDrawer(Deck), [DRAWER.map]: inDrawer(MapOver), [DRAWER.draw]: inDrawer(DrawPile), [DRAWER.discard]: inDrawer(DiscardPile), [DRAWER.stats]: inDrawer(Stats) },
   // The act's map lies where it says itself (map-over.tsx), on a desk at one side of the page.
