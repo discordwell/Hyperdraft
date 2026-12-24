@@ -70,7 +70,7 @@ export const client: GameClient<Shape> = {
     block: BLOCK_WORDS,
     kinds: KINDS,
     credits: CREDITS,
-    hard: hardLine(game.content.economy, game.content.cards[game.content.hardJunk]?.name ?? null),
+    hard: hardLine(game.content.economy, game.content.cards[game.content.hardJunk] !== undefined),
     regular: "Easier fights, good for a first run.",
   },
   engine,

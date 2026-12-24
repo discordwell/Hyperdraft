@@ -278,6 +278,14 @@ describe("the cards a Risen Stone keeps", () => {
     }
   });
 
+  // Regression (the same round, by finger): a phone's card in the air had no stroke in the foes' rose, and its tile on the block had.
+  it("strikes the card in the air through where it strikes the one that lies, desk and phone", () => {
+    for (const box of ["desk", "phone"] as const) for (const [n, stopped] of [[0, "hit"], [2, null]] as const) {
+      const { s, uids } = stone(n), page = render(s, box, null, { uid: uids[0]!, at: 0 }), ghost = page.slice(page.indexOf("data-drag-ghost=")), held = ghost.slice(0, ghost.indexOf("data-held-mark="));
+      expect([/data-stopped="(\w+)"/.exec(held)?.[1] ?? null, held.includes("--stopped:")], `${box}, ${n} in him`).toEqual([stopped, true]);
+    }
+  });
+
   it("are not counted among the cards out of the fight, since each comes back as he falls", () => {
     for (const box of ["desk", "phone"] as const) expect(/Out of the fight (\d*)/.exec(render(stone(2).s, box))?.[1], box).toBe("0");
   });

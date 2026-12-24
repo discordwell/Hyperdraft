@@ -63,6 +63,13 @@ function ways(s: Store<Shape>) {
 const fighting = (s: Store<Shape>): boolean => encounterOf(modelOf(s).obs) !== null && !s.guidedOver();
 /** Nothing rides the train, and nothing is laid to. */
 const bare = (s: Store<Shape>): boolean => modelOf(s).obs!.fight!.train.flatcars.every((f) => f.card === null) && modelOf(s).obs!.lays.length === 0;
+/** How many carriages ride as the next turn begins, this one ended by that notch now; null where that ends the fight. */
+function after(s: Store<Shape>, end: ActionKey): number | null {
+  const on = s.currentSession()!.copy();
+  on.act(end);
+  const then = on.obs() as unknown as Model["obs"];
+  return encounterOf(then) === null ? null : then!.fight!.train.flatcars.filter((f) => f.card !== null).length;
+}
 /** The holes in the ticket's stub. */
 const holes = (s: Store<Shape>): readonly Step[] => punched(modelOf(s).lesson!);
 
@@ -103,8 +110,8 @@ describe("the tutorial's lesson", () => {
       const s = begun(seed);
       const told = follows(s, (step) => {
         shown.add(step);
-        // The lay again only where a foe has knocked everything off the train.
-        if (step === "lay") expect(bare(s), `seed ${seed}`).toBe(true);
+        // The lay again only where the foes leave the train with nothing on it, or with one carriage.
+        if (step === "lay") expect(bare(s) || after(s, ways(s).endTurn!)! < 2, `seed ${seed}`).toBe(true);
         // Of a pull that would activate nothing, every carriage with a foe on it, it says nothing.
         if (step === "highball" || step === "wide") expect(modelOf(s).obs!.fight!.train.flatcars.some((f) => f.card !== null && f.sits === null), `seed ${seed}, ${step}`).toBe(true);
         for (const [size, form] of [[DESK, "desk"], [PHONE, "phone"]] as const) {
@@ -137,6 +144,38 @@ describe("the tutorial's lesson", () => {
     }
   });
 
+  // Regression (a stranger's look, 2026-12-24): with one carriage, and the dog about to break it, the ticket said it would
+  // activate twice next turn.
+  it("asks for Wide open only where a carriage lives to its second turn, and else for another carriage", () => {
+    const came = { wide: 0, lay: 0 };
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const s = begun(seed);
+      for (let i = 0; i < 80 && fighting(s) && asked(s) !== "wide"; i++) {
+        const step = asked(s);
+        const w = ways(s);
+        if (step === "lay" && !bare(s)) came.lay++;
+        act(s, step === "highball" ? w.highball : step === "lay" ? w.lay : (w.foe ?? w.lay ?? w.ground ?? w.endTurn));
+      }
+      if (!fighting(s)) continue;
+      came.wide++;
+      expect(after(s, ways(s).wide!), `seed ${seed}`).not.toBe(0);
+    }
+    expect(Math.min(came.wide, came.lay), JSON.stringify(came)).toBeGreaterThan(0);
+  });
+
+  // Regression (a stranger's look, 2026-12-24): somebody who spent all his energy on cards was never told of HIGHBALL.
+  it("speaks of HIGHBALL while its energy is left, to somebody who plays cards at the dogs and lays none", () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const s = begun(seed);
+      act(s, ways(s).lay);
+      while (ways(s).foe !== undefined) act(s, ways(s).foe);
+      act(s, ways(s).endTurn);
+      const told: (Step | null)[] = [];
+      for (; encounterOf(modelOf(s).obs)!.energy > 0; act(s, ways(s).foe ?? ways(s).ground)) told.push(asked(s));
+      expect(told, `seed ${seed}`).toEqual(["after", "lay", "highball"]);
+    }
+  });
+
   // Regression (filmed, 2026-12-23): with the energy spent on the dogs and nothing laid, the ticket asked for END TURN, the
   // pull was punched, and the next ticket said that the turn had gone wrong.
   it("asks for no turn's end with nothing on the train, and punches a hole only for what was done", () => {
@@ -150,7 +189,8 @@ describe("the tutorial's lesson", () => {
     expect([asked(s), holes(s)]).toEqual(["foe", ["lay"]]);
     const from = modelOf(s);
     act(s, ways(s).endTurn);
-    expect(holes(s)).toEqual(["lay", "end"]);
+    // One carriage is too short a train for Wide open: the lay is to be done once more.
+    expect(holes(s)).toEqual(["end"]);
     const heard = [audio.model!(from, modelOf(s))].flat().map((a) => (a === null || typeof a === "string" ? a : a.sound));
     expect(heard).toContain("lesson.ticket");
     expect(heard).not.toContain("lesson.punch");
@@ -163,7 +203,7 @@ describe("the tutorial's lesson", () => {
 
   // Regression (played, 2026-12-23): the one card laid on the second turn was knocked off as it ended, and the third began
   // with an empty train and no word.
-  it("asks for the lay again in a turn that begins with everything knocked off the train, and once more in no other", () => {
+  it("asks for the lay again in a turn that begins with everything knocked off the train, or with less on it than Wide open wants, and once more in no other", () => {
     let lost = 0;
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const s = begun(seed);
@@ -173,8 +213,9 @@ describe("the tutorial's lesson", () => {
       act(s, ways(s).endTurn);
       if (!fighting(s)) continue;
       lost += bare(s) ? 1 : 0;
-      expect(asked(s) === "lay", `seed ${seed}`).toBe(bare(s));
-      if (bare(s)) act(s, ways(s).lay);
+      const lays = bare(s) || (asked(s) !== "wide" && after(s, ways(s).endTurn!)! < 2);
+      expect(asked(s) === "lay", `seed ${seed}`).toBe(lays);
+      if (lays) act(s, ways(s).lay);
       expect(asked(s)).not.toBe("lay");
     }
     expect(lost).toBeGreaterThan(0);
