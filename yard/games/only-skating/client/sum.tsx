@@ -427,13 +427,12 @@ function sumAt(p: Playback, t: number, o: { readonly u: number; readonly wide: n
   // Down with her, faster and faster; a small one is off as she is and there before her.
   const flies = clamp01((t - p.leaves) / Math.max(1, p.hit - p.leaves));
   const way = on === null ? 0 : isBig(p) ? flies ** 2.4 : 1 - (1 - BEFORE_HER) * (1 - flies) ** 2.4;
-  const top = u < 1 ? -34 * u : -px * 0.5;
+  const top = -px * 0.5;
   return { px, way, grow: 1 + (lands / px - 1) * way, left: on === null ? 0 : (on.x - at.x) * way, top: on === null ? top : top + (on.y - at.y - px / 2 - top) * way };
 }
 
 /**
- * The whole sum: the number she lands, the bigger the landing the bigger. Over a big one stands what it was made of; under
- * it on a phone, where the line stands over her and leaves the number less room to grow. A small one is the number alone,
+ * The whole sum: the number she lands, the bigger the landing the bigger. Over a big one stands what it was made of. A small one is the number alone,
  * before her in the way she flies, and stays ahead of her. It ends on whom she hits.
  */
 function Whole(props: { readonly p: Playback; readonly t: number; readonly u: number; readonly wide: number; readonly at: Point; readonly on: Point | null; readonly still: boolean }) {
@@ -446,7 +445,7 @@ function Whole(props: { readonly p: Playback; readonly t: number; readonly u: nu
   const goes = { opacity: 1 - clamp01(way * 4) };
   return (
     <>
-      {/* A phone has the sum alone, under the number's end: her coin stands under its beginning, and words there would be too small to read. */}
+      {/* A phone has the sum alone, over the number's end: words there would be too small to read. Under it hangs the comma of a thousand, and her coin lies there. */}
       {!phone && (big || still) && (
         <div style={{ position: "absolute", left: 0, bottom: px * 0.52, ...goes, display: "flex", flexDirection: "column", gap: 6 * u }}>
           {later.length > 0 && <span style={{ fontSize: 16 * u, lineHeight: 1 }}>{later.map((x) => x.words).join("  ")}</span>}
@@ -456,7 +455,7 @@ function Whole(props: { readonly p: Playback; readonly t: number; readonly u: nu
       )}
       <div data-landing-sum={made} className="display" style={{ position: "absolute", left, top, fontSize: px, lineHeight: 1, transform: `translateX(${-50 * way}%) scale(${still ? 1 : slam(props.t - p.sum, 1.5) * grow})`, transformOrigin: `${50 * way}% 50%`, color: big ? "var(--game-spin)" : "var(--paper)" }}>
         {whole(made)}
-        {phone && (big || still) && sum !== false && <div style={{ position: "absolute", right: 0, top: "100%", ...goes }}>{sum}</div>}
+        {phone && (big || still) && sum !== false && <div style={{ position: "absolute", right: 0, bottom: "92%", ...goes }}>{sum}</div>}
       </div>
     </>
   );
