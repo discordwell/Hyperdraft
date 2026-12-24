@@ -35,7 +35,7 @@ export const waves = (k: Pick<Kin, "art">): boolean => animal(k.art) === "waver"
 export const backOf = (m: Measure): Pt => ({ x: m.hunter.x + 24, y: m.hunter.y - (m.phone ? 60 : ONBACK) });
 const ONBACK = 68;
 
-type Homed = Pick<Kin, "uid" | "does" | "tapped" | "art" | "then"> & { readonly view: Pick<Kin["view"], "growth"> };
+type Homed = Pick<Kin, "uid" | "does" | "tapped" | "art" | "then"> & { readonly view: Pick<Kin["view"], "growth"> & Partial<Pick<Kin["view"], "saves">> };
 /**
  * Whether a phone has no room under its life for the hunter's rule in words: his kin stand there, or will, or it is a boss's
  * and says what comes later too. It is one row at
@@ -65,7 +65,8 @@ export function ruleFoot(b: Pick<Board, "hunter">, m: Measure): number {
 }
 
 /**
- * The kin's places below the hunter: strikers to the front, eaters by the seabed, the rest behind, the tired ones last.
+ * The kin's places below the hunter: strikers to the front, eaters by the seabed, the rest behind, the tired ones last. One that
+ * would throw itself before the hunter is out at the front, where it does.
  * `more`: who else is to stand among them. Where a rule of the hunter's own is written under its life, the rest stand under that.
  */
 export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "comes">>, m: Measure, more: readonly Homed[] = []): ReadonlyMap<number, Pt> {
@@ -116,7 +117,14 @@ export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "co
   };
   // One that grows says both what it is and what it will be.
   const says = (k: Homed): number => plate * (k.then === null ? 1 : 2.05);
-  rest.forEach((k) => put(k, Math.max(kinSize(k).w + 10, says(k)), deep && !under ? 1 : 0));
+  const row = rows[deep && !under ? 1 : 0]!;
+  for (const k of rest.filter((x) => x.view.saves === true)) {
+    const w = Math.max(kinSize(k).w + 10, says(k));
+    if (row.to + w > row.x) break;
+    at.set(k.uid, { x: row.to + w / 2, y: y(row.y) });
+    row.to += w;
+  }
+  rest.filter((k) => !at.has(k.uid)).forEach((k) => put(k, Math.max(kinSize(k).w + 10, says(k)), rows.indexOf(row)));
   return at;
 }
 
