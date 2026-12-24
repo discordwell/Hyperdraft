@@ -716,7 +716,8 @@ export const foeFigure = (uid: number): FigureId => `e${uid}`;
 /**
  * Wren as the one struck while she is out in her row (2026-12-22, the coordinator: "the Den Mother's "-4" rises from Wren,
  * where she stands"): the shell writes a blow's number over the struck figure's plate, or where a zone of its name lies
- * (packages/shell/src/stage/fx/fx.ts), and skin/theatre.tsx keeps this one's on her. The stage takes it for HERO.
+ * (packages/shell/src/stage/fx/fx.ts), and skin/theatre.tsx keeps this one's on her, nightfall.tsx on her as she sleeps. The
+ * stage takes it for HERO.
  */
 export const HERO_OUT: FigureId = "hero-out";
 /** `k` is the arrival's index in the noise's `told`, from 0 (facts.tsx and table.tsx read it so). */
