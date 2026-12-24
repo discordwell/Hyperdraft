@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 from src.ai.core.fork import fork_for_seat
-from src.ai.pokemon.facts import LORE, Stores, damage_now, known, lack, might
+from src.ai.pokemon.facts import LORE, Dues, Stores, damage_now, given, known, lack, might
 from src.ai.pokemon.policy import Policy
 from src.ai.pokemon.port import PORT, SEATS, Move
 from src.ai.pokemon.value import Value
@@ -56,7 +56,7 @@ def wanted(g: Game, me: int, m: Mon, letter: str) -> bool:
         return True
     if card.name == "Munkidori" and letter == "D":
         return "D" not in have
-    if any(lack(have + letter, cost) < lack(have, cost) for cost in LORE.costs[card.n]):
+    if Dues(g, me, m).nearer(have, letter):
         return True
     return m is g.seats[me].active and len(have) < g.retreat_cost(m)
 
@@ -159,6 +159,10 @@ def options(g: Game) -> list[Move]:
     if not kept and a is not None and ("stop",) in C.moves(g):
         return [("stop",)]
     listed = kept or listed
+    if a is not None and a.kind == "attach":
+        letter = given(g, a)
+        useful = [m for m in listed if m[0] == "pick" and wanted(g, me, g.mon(m[1]), letter)]
+        listed = useful + [m for m in listed if m[0] != "pick"] if useful else listed
     if a is not None:
         if a.where != "play" or len(listed) < 3:
             return listed
