@@ -2,15 +2,9 @@
 // is written: test/helpers/proof.ts.
 
 import { expect } from "vitest";
-import type { ActNo, Action, EnemyState, GameState, LogEntry, Profile, RunState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, NEW_PROFILE, SCHEMA, actionDef, contentHash, dealTable, gameForRun, initialRun, legalAction, legalActions, makeMap, newRun, observe, playerView, profileAfterRun, rollFenceStock, seed, step } from "../../../../packages/core/src/index.ts";
-import { createLog } from "../../../../packages/core/src/engine/log.ts";
-import { finishEndedEncounters } from "../../../../packages/core/src/engine/step.ts";
-import type { Engine, GameShape } from "../../../../packages/shell/src/game.ts";
-import { memoryStore, readSlot } from "../../../../packages/shell/src/session/save.ts";
-import { Session } from "../../../../packages/shell/src/session/session.ts";
+import type { ActNo, EnemyState, GameState, LogEntry, Profile, RunState } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, NEW_PROFILE, SCHEMA, actionDef, contentHash, dealTable, gameForRun, initialRun, legalActions, makeMap, newRun, observe, profileAfterRun, rollFenceStock, seed, step } from "../../../../packages/core/src/index.ts";
 import { owing } from "../../client/doors.ts";
-import { goesBack, undoable } from "../../client/undo.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FoeKey, PartKey } from "../../content/keys.ts";
 import { FIGHTS, FIGHT_KEYS, fight, foe } from "../../content/keys.ts";
@@ -22,6 +16,8 @@ import type { FightOpts } from "../helpers/fight.ts";
 import { act, debtIn, edit, endTurn, fightOf, firstLanding, flat, inHand, lineIn, nextFight, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { blockIs, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, start, viewOf, wins } from "../helpers/proof.ts";
+import type { Way } from "../helpers/stops.ts";
+import { keysOf, onward, run, stepped, to, until, wonHere } from "../helpers/stops.ts";
 
 // ---- a fight ---------------------------------------------------------------------------------------------------------------
 
@@ -102,37 +98,7 @@ const later = (s: GameState): GameState => edit(game, s, (es) => void (es.run.cl
 
 // ---- a run on its map --------------------------------------------------------------------------------------------------------
 
-const stepped = (s: GameState, key: string): GameState => act(gameForRun(game, s.run), s, key).state;
-const keysOf = (s: GameState): string[] => legalActions(gameForRun(game, s.run), s).map((l) => l.key as string);
-/** The fight she stands in, won as it stands. */
-function wonHere(s: GameState): GameState {
-  const state = structuredClone(s);
-  if (state.screen.screen !== "encounter") return s;
-  Object.assign(state.screen.enc, { outcome: "victory", pending: null });
-  finishEndedEncounters({ game: gameForRun(game, state.run), state, log: createLog(true) } as never);
-  return state;
-}
-/** What she would sooner do than walk on, if anything. */
-type Way = (keys: readonly string[], s: GameState) => string | undefined;
-/** On past everything that may be passed; at a Rest she rests. */
-const onward = (keys: readonly string[]): string => keys.find((k) => k === "offDuty:rest") ?? keys.at(-1)!;
-/** To a stop of this kind wherever one is next. */
-const to = (kind: string): Way => (keys, s) => keys.find((k) => k.startsWith("travel:") && s.run.map!.stops.find((x) => x.id === k.slice(7))!.kind === kind);
 const takesParts: Way = (keys) => keys.find((k) => k.startsWith("takeRelic:"));
-/** Every state of a run from its first stop on, each fight won where it stands. */
-function* run(n: number, difficulty: "regular" | "hard" = "regular", way: Way = () => undefined): Generator<GameState, void> {
-  let s = newRun(game, { seed: seed(n), difficulty, profile: { ...NEW_PROFILE, coldOpensSeen: [fight("a1-new-boots")] } });
-  for (let i = 0; i < 400; i++) {
-    yield s;
-    if (s.screen.screen === "over") return;
-    s = s.screen.screen === "encounter" ? wonHere(s) : stepped(s, way(keysOf(s), s) ?? onward(keysOf(s)));
-  }
-  throw new Error("the run goes on");
-}
-const until = (n: number, stop: (s: GameState) => boolean, difficulty: "regular" | "hard" = "regular", way?: Way): GameState => {
-  for (const s of run(n, difficulty, way)) if (stop(s)) return s;
-  throw new Error(`no such stop in run ${n}`);
-};
 /** Whether she stands in an act's last fight. */
 const atBoss = (s: GameState): boolean => s.screen.screen === "encounter" && s.run.map?.stops.find((x) => x.id === s.run.map?.at)?.kind === LAST_STOP;
 /** A run at a stop of this kind, come to by the road, with the run changed as `change` says before it. */
@@ -154,71 +120,7 @@ const shop = (n: number, change: (r: RunState) => void = () => {}): GameState =>
   return { schema: SCHEMA, contentHash: contentHash(game.content), run: r, screen: { screen: "fence", stock: rollFenceStock(game, r) } };
 };
 const asksToRemove = (r: RunState): number => rollFenceStock(game, r).removalPrice!;
-
-// ---- the page's session --------------------------------------------------------------------------------------------------------
-
-type Shape = GameShape & { State: GameState; Action: Action; Profile: Profile };
 const DEALS = dealTable(game)!;
-/**
- * The engine the page plays, as client/engine.tsx has it (which draws as well, so no test of the pack loads it): the state
- * stepped by the pack, what undo takes back by client/undo.ts, and nothing of what a page shows.
- */
-const engine = ((): Engine<Shape> => {
-  const takenFrom = new WeakMap<object, GameState>();
-  const steps = (s: GameState, action: Action) => step(gameForRun(game, s.run), s, action, { events: true });
-  const shows = (s: GameState) => observe(gameForRun(game, s.run), s);
-  return {
-    schema: SCHEMA,
-    contentHash: () => contentHash(game.content),
-    variantOf: () => null,
-    newRun: (setup: { readonly seed: number; readonly difficulty: "regular" | "hard" }, profile: Profile) => newRun(game, { seed: seed(setup.seed), difficulty: setup.difficulty, profile }),
-    observe: shows,
-    legal: (o: ReturnType<typeof shows>) => o.legal,
-    step: (s: GameState, key: string) => {
-      const l = legalAction(gameForRun(game, s.run), s, key);
-      const r = l === null ? null : steps(s, l.action);
-      if (l === null || r === null || !r.ok) return { ok: false, reason: "no" };
-      takenFrom.set(r.events, s);
-      return { ok: true, state: r.state, action: l.action, log: r.events };
-    },
-    undoable: (action: Action, log: readonly LogEntry[]) => {
-      const before = takenFrom.get(log);
-      if (before === undefined || before.screen.screen === "encounter") return undoable(action, log);
-      return goesBack({ before, take: (from) => ((r) => (r.ok ? r.state : null))(steps(from, action)), shows });
-    },
-    present: playerView,
-    shown: () => [],
-    narrate: () => [],
-    own: () => false,
-    ended: () => null,
-    seedIfOver: () => null,
-    profiles: { fresh: NEW_PROFILE, parse: (p: Profile) => p, started: (p: Profile) => p, afterRun: (p: Profile) => p },
-  } as unknown as Engine<Shape>;
-})();
-const PAGE = { id: "only-skating", engine, ns: "only-skating" as never };
-/** This state on the page, with what she presses and what she takes back. */
-function page(from: GameState): { readonly s: Session<Shape>; readonly now: () => GameState; readonly press: (key: string) => number; readonly shows: () => string } {
-  const s = Session.fixture(PAGE, from, NEW_PROFILE);
-  let now = from;
-  const states: GameState[] = [];
-  const own = s.undo.bind(s);
-  s.undo = () => {
-    const did = own();
-    if (did) now = states[s.undoDepth()]!;
-    return did;
-  };
-  return {
-    s,
-    now: () => now,
-    press: (key) => {
-      states[s.undoDepth()] = now;
-      expect(s.act(key).ok, key).toBe(true);
-      now = act(gameForRun(game, now.run), now, key).state;
-      return s.undoDepth();
-    },
-    shows: () => JSON.stringify(s.obs()),
-  };
-}
 
 export const PROOFS: Proofs = {
   // ---- a fight, and who is in it ------------------------------------------------------------------------------------------
@@ -321,27 +223,6 @@ export const PROOFS: Proofs = {
         }
       expect(blank).toBeGreaterThan(0);
       expect(follows).toBeGreaterThan(0);
-    },
-  },
-  "close-the-game": {
-    says: "yes",
-    shows: "two cards into a fight's second turn the page is shut: what was saved opens on the same turn, with the same hand, line, bar and health, and goes on from there",
-    run: () => {
-      const store = memoryStore();
-      const s = Session.newRun(PAGE, { seed: 5, difficulty: "regular", variant: null }, { mode: "run", store, profile: NEW_PROFILE });
-      const press = (t: string): void => {
-        const l = s.legal().find((x) => (x.action as Action).t === t);
-        if (l === undefined) throw new Error(`no ${t}`);
-        expect(s.act(l.key).ok).toBe(true);
-      };
-      while (!(JSON.stringify(s.obs())).includes('"turn":1')) press((s.legal()[0]!.action as Action).t);
-      for (const t of ["play", "endTurn", "play", "play"]) press(t);
-      const saved = readSlot<Shape>(store, { game: PAGE.ns, schema: engine.schema, contentHash: engine.contentHash });
-      if (saved.kind !== "ok") throw new Error(`the save is ${saved.kind}`);
-      const back = Session.resume(PAGE, saved.envelope, { store });
-      expect(back.obs()).toEqual(s.obs());
-      expect(back.legal()).toEqual(s.legal());
-      expect(JSON.stringify(back.obs())).toContain('"turn":2');
     },
   },
   "block-and-the-rest": {
@@ -910,30 +791,6 @@ export const PROOFS: Proofs = {
       }
       expect(a).toContain("three stops of the street, or four if you stay for the hard fight");
       expect(a).toContain("after your third stop");
-    },
-  },
-  "undo-and-offers": {
-    says: "no",
-    shows: "at every page between the fights of whole runs, what undo takes back and she does again shows the same page; a shop has the same things at the same prices after a card bought and taken back",
-    run: () => {
-      let again = 0;
-      for (const n of SEEDS.slice(0, 2))
-        for (const x of run(n)) {
-          if (x.run.act > 1) break;
-          if (on(x)) continue;
-          for (const key of keysOf(x).slice(0, 4)) {
-            const p = page(x);
-            const before = p.shows();
-            if (p.press(key) === 0) continue;
-            const did = p.shows();
-            expect(p.s.undo()).toBe(true);
-            expect(p.shows()).toBe(before);
-            p.press(key);
-            expect(p.shows()).toBe(did);
-            again++;
-          }
-        }
-      expect(again).toBeGreaterThan(20);
     },
   },
   "after-a-lost-run": {

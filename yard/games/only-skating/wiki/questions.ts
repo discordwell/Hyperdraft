@@ -267,12 +267,30 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "take-it-back",
       q: "Can I take a card back?",
-      a: "Yes. Undo takes back what you just played. Between fights it takes back whatever you bought, took or fixed, until you set out for the next stop. On Hard it can't undo a turn you've ended, or a card that showed you something new, such as one you drew.",
+      a: "Yes. Undo takes back the last thing you did: a card you played, or what you bought, took or fixed at a stop. On Regular a whole turn goes back too. On Hard a turn you've ended doesn't, nor a card that showed you something new, such as one you drew.",
       also: [
-        "Can I undo?", "Can I undo a card?", "Can I undo a move?", "Can I undo my turn?", "Can I undo a play?", "Can I take back a card?", "Can I take back a move?", "How do I undo?", "How do I undo a card?", "How do I take back a card?", "Why can't I undo?", "Is there an undo?",
+        "Can I undo?", "Can I undo a card?", "Can I undo a move?", "Can I undo a play?", "Can I take back a card?", "Can I take back a move?", "How do I undo?", "How do I undo a card?", "How do I take back a card?", "Why can't I undo?", "Is there an undo?",
         "I played the wrong card, can I take it back?", "Misclicked, can I go back?", "I misclicked, can I go back?", "I misclicked, can I undo?", "I misclicked", "Can I go back?", "Can I go back a step?", "I played the wrong card, can I undo it?", "I played the wrong card", "I clicked the wrong card",
-        "Can I undo a purchase?", "Can I undo in the shop?", "I bought the wrong card", "I took the wrong card", "Can I give back what I bought?", "Can I return a card to the shop?", "Can I undo a debt?", "Can I undo a rest?", "How far back does undo go?",
+        "Can I undo a purchase?", "Can I undo in the shop?", "I bought the wrong card", "I took the wrong card", "Can I give back what I bought?", "Can I return a card to the shop?", "Can I undo a debt?", "Can I undo a rest?",
       ],
+    },
+    {
+      id: "undo-how-far",
+      q: "How far back does Undo go?",
+      a: "On Regular, to the start of the run, or to the last act's boss you beat. That's back over turns, whole fights and stops. Hold Undo to pick a moment from a list. On Hard it stays in the turn or the stop you're at.",
+      also: ["Can I go back to an earlier turn?", "Can I undo a whole fight?", "Can I start the fight again?", "Can I undo a turn?", "Can I undo my turn?", "Can I undo more than one thing?", "How many times can I undo?", "Can I play a fight again?", "I took the wrong road, can I undo it?", "Can I undo a boss?"],
+    },
+    {
+      id: "undo-a-lost-run",
+      q: "I died. Can I go back a turn?",
+      a: "Yes, on Regular. Undo puts you back in the fight, one turn before or as many as you like. On Hard a lost run stays lost.",
+      also: ["Can I undo dying?", "Can I undo a lost run?", "I lost, can I undo?", "Can I go back after I lose?", "Can I take back the turn that killed me?", "Is a lost run over for good?", "I died, can I undo?"],
+    },
+    {
+      id: "undo-on-hard",
+      q: "Is Undo different on Hard?",
+      a: "Yes. On Regular you can take back anything since the last act's boss. On Hard you can take back a card that showed you nothing new, and what you did at a stop until you go on to the next. A turn you've ended stands.",
+      also: ["Does Undo work on Hard?", "Can I undo on Hard?", "Is there an undo on Hard?", "What can I undo on Hard?", "Why does Undo do less on Hard?", "Can I go back a turn on Hard?"],
     },
     {
       id: "order-of-cards",
@@ -1306,7 +1324,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "no-way-back",
       q: "Can I go back to a stop I passed?",
-      a: "No. Every road on the map goes one way, and you visit one stop of a row. What you passed is shut for good, and the next act has a map of its own.",
+      a: "No. Every road on the map goes one way, and you visit one stop of a row. Only Undo takes you back, on Regular. The next act has a map of its own.",
       also: ["Can I go back on the map?", "Can I visit every stop?", "Can I turn around on the map?", "Can I do both stops?", "I took the wrong road", "Can I change to another road on the map?", "Can I go to every stop?"],
     },
     {
