@@ -185,6 +185,17 @@ What each one was, and whether somebody who meets it can tell why. Prices, gains
 | An Arm in the Cargo (`sprout`) | Feedstock is what arms are grown from; it only has to be kept cold, and one container was not. |
 | The Captain You Beat (`hisPiece`) | The part is the last piece of his ship there is; without it he has no claim to a new one. |
 | Bait (`bait`, and its pages `baitOne`, `baitTwo`, `baitAll`, `baitBlast`) | A Melk trap for whoever is hungry enough: three stacks have to be good, or nobody would touch the fourth. |
+| A Hand That Steals (`thief`) | A hand is worked by the ten who are grown into it, and those ten are hungry too; they have done it at night, from the ships we lay beside. |
+| Two Hands into One (`twoIntoOne`) | An army surgeon has more wounded than hands to give them, and has learned to join what is left of two. |
+| A Dummy (`dummy`) | The city wants the siege to waste its blows, but the siege looks for what is warm, and there is no blood to spare in the city. |
+| A Nest (`nest`) | A Bitaxi fleet carries its children with it, and the light that kept them warm was the city's; whoever saves them gives some of it back. |
+| The Whale Calf (`calf`) | The city has to choose whom it feeds; the zoo has sent its animals away to anybody who can. |
+| A Seat in a Pod (`wantsOff`) | The mirrors need hands, and a city pod picks up whoever wants to work one. |
+| The One Before You (`before`, and its pages `beforeCrew`, `beforeCargo`) | We are not the first freighter that Viviston has sent for; she came as far as this. |
+| A Hand on Trial (`trial`, and its pages `trialWon`, `trialLost`) | To the Court whoever did it is guilty and nobody else, and it was the hand that did it. |
+| The Shadow of a Hand (`shadow`) | A mirror can be lent, and a supply crew far behind the lines has never seen us, only heard. |
+| Listed as Sunk (`sunk`) | A Court ship has reported us sunk rather than admit that we got away; what stands on the list is so. |
+| Stuck Together (`stuck`) | A Melk ship is all bow and brakes badly, and the Court's stands where it stands. |
 
 Whoever comes aboard by "somebody" at a signal is drawn from everybody still to be met. So no signal may describe the one who comes: they are a stowaway, a survivor, a passenger.
 

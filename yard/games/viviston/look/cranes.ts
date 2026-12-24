@@ -27,6 +27,8 @@ export const JIBS: readonly Jib[] = [
 const HANDS = [74, 78, 54, 84, 57] as const, OPEN = [0, 1, 1, 3, 0] as const, GRIPS = [2, 4, 2, 4, 4] as const, WIDE = 61, EYE = { x: 30.5, y: 10 };
 /** A hand that grips goes over the upper edge of a container that is so far under its wrist (asked for so, 2026-12-23). */
 export const EDGE = 26.6;
+/** One of her hands that grip, by itself: its picture, where its wrist is in that, and how wide the arm over it is. */
+export const GRIP = { picture: `jib-hand-${GRIPS[2] + 1}`, wide: WIDE, high: HANDS[GRIPS[2]], eye: EYE, wrist: 14.6 } as const;
 /** A wrist comes no nearer to the bend over it than this; and a crane that is to reach high or far gets longer and no thinner, at most so many times: as far as from her place on a phone, where she is small, to every corner of the station. At 7 the hands stopped halfway there, and the containers flew on alone (2026-12-24). */
 const NEAR = 34, MOST = 24;
 
