@@ -21,7 +21,7 @@ import type { Sound } from "./audio.ts";
 import { nearEnd } from "./beds.ts";
 import { UP_AGAIN_MS } from "./arrival.ts";
 import type { Size } from "./blow.ts";
-import { LAYS_MS, PLATE_SITS_MS, sizeOf, sizeTold } from "./blow.ts";
+import { LAYS_MS, PLATE_SITS_MS, TEARS_MS, sizeOf, sizeTold } from "./blow.ts";
 import { GAIN_MS } from "./gains.tsx";
 import { COAL } from "./thrown.tsx";
 import { gaitOf } from "./rail/ride.ts";
@@ -93,6 +93,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   auditor: { ...CLERK, rate: 0.92 },
   turntable: { ...MACHINE, voice: "voice.horn", by: "by.steam" },
   company_town: { ...ENGINE, rate: 0.78 },
+  bessemer: { ...ENGINE, rate: 0.7, by: "by.fire" },
   town_model: { ...MACHINE, voice: "voice.motor", rate: 1.15 },
 
   outrider: RIDER,
@@ -132,6 +133,7 @@ const GOES_BY: Readonly<Record<string, GoesBy>> = {
   hangman: { lies: "goes.bursts", parts: [["goes.bell", 0, { dip: 14 }], ["goes.screams", 200], ["goes.ploughs", 467, { dip: 10 }], ["goes.bursts", 890, { dip: 18 }]] },
   hook_car: { lies: "falls.machine", parts: [["train.couple", 560, { rate: 0.8 }], ["falls.machine", 860]] },
   company_town: { lies: "goes.bursts", parts: [["goes.screams", 200, { dip: 14, rate: 0.86, gain: -3 }], ["goes.house", 540, { dip: 8 }], ["goes.house", 800, { rate: 0.92, dip: 8 }], ["goes.ploughs", 1030, { gain: -2 }], ["goes.bursts", 1240, { rate: 0.94, dip: 18 }]] },
+  bessemer: { lies: "goes.bursts", parts: [["goes.screams", 0, { dip: 14, rate: 0.7, gain: -2 }], ["goes.house", 430, { rate: 0.8, dip: 8 }], ["goes.bursts", 760, { rate: 0.86, dip: 18 }], ["goes.ploughs", 860, { gain: -2 }], ["train.couple", 980, { rate: 0.7 }]] },
   devil: { lies: "goes.horse", parts: [["goes.horse", 0, { alone: UP_AGAIN_MS + 250 }], ["goes.thrown", 480], ["goes.hat", UP_AGAIN_MS]] },
   devil_aboard: { lies: "goes.devil", parts: [["falls.devil", 0, { dip: 14 }], ["goes.devil", 700, { dip: 18 }], ["whistle.long", 1050, { gain: -5 }]] },
 } satisfies Partial<Record<FoeKey, GoesBy>>;
@@ -218,12 +220,10 @@ const isTorn = (cue: Told, beats: readonly Beat[]): boolean =>
 /** How much of each sound is left on a carriage's second turn of the train, and on every one after: they go by at twice the pace, and at four times. */
 const QUIETER = (pace: number): number => (pace >= 4 ? -6 : pace >= 2 ? -3 : 0);
 
-/** What is left of a blow lands so long after Block has begun to give, ms at any speed: iron tears, then the wound; and the plates knock about for as long as they fly. */
-const TEARS_MS = 70;
 /** Her last blow: from it on there is no music, and her wheels are heard no more (audio.ts `hush`). */
 const HER_LAST = { dip: 40, alone: 3000 } as const;
 
-/** The blows of a cue: one body for each thing struck, the first whole and any other a moment after it, under it. */
+/** The blows of a cue: one body for each thing struck, the first whole and any other a moment after it, under it. Where Block gives, iron tears, then the wound. */
 function blows(cue: Told, at: At, beats: readonly Beat[], how: Omit<SoundAsk, "sound">): readonly SoundBeat[] {
   const out: SoundBeat[] = [];
   const heard = new Set<Stuff>();
@@ -360,7 +360,7 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
     if (b.beat === "heal" && !out.some((x) => x.beat === "sound" && x.sound === "mark.heals")) out.push(ask("mark.heals"));
     // One taken out of the ash pan is heard where it gets to, and one thrown away as a card is.
     if (b.beat === "status" && b.glyph === COAL.tossed) out.push(ask("card.slide"));
-    else if (b.beat === "status" && b.delta > 0 && b.glyph !== COAL.out) out.push(ask(MARK[b.glyph] ?? "mark.harm", b.glyph === STRENGTH ? { after: GAIN_MS.leaves } : {}));
+    else if (b.beat === "status" && b.delta > 0 && b.glyph !== COAL.out && b.glyph !== COAL.fed) out.push(ask(MARK[b.glyph] ?? "mark.harm", b.glyph === STRENGTH ? { after: GAIN_MS.leaves } : {}));
     if (b.beat === "defeat") {
       const it = kindOf(b.who, at);
       const goes = b.by === undefined ? undefined : (GOES_BY[foeOf(b.who, at)?.enemy ?? ""] ?? GOES_DOWN);

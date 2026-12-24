@@ -252,6 +252,7 @@ export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "
   delete s.boarders[k];
   delete s.holds[k];
   delete s.alight[card];
+  if (isBoxcar(ctx, uid)) s.shut = [...(s.shut ?? []), flatcar];
   s.order = s.order.filter((x) => x !== uid);
   s.resting = s.resting.filter((x) => x !== uid);
   chain?.pass.rest?.delete(uid);

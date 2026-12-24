@@ -6,11 +6,9 @@
 //   closes is the Hangman Express's (`CaseData.bringsBackCar`; promise 23). Under fork F6's `run` and `flatcar` arms, the cards the hook still held as the
 //   engine fell are lost for the run (core `loseForRun`, once the fight has closed; LN360), and under `flatcar` a
 //   flatcar goes with each.
-// - `fightFlatcars`: the flatcars a fight starts with: the run's, less one while the back car is taken (under
-//   `backCar: "short"`), and what the fittings add or take (`moreCars`, `boxcars`).
-// - `trainCarried` (the module's `run.carried`): "train: 5 flatcars", "train: 4 flatcars, the back car taken": the
-//   flatcars a fight starts with, before the fittings; in a fight, the flatcars the train has in it; then the Berth's
-//   card, "; First-Class Berth: Steam Hammer on carriage 2", and the riders, "; aboard: Mabel, Ezra".
+// - `trainCarried` (the module's `run.carried`): how many carriages the train has, of how many, and why (carriages.ts), "train: 4
+//   of 8 carriages, the Hangman has one of yours until you beat him"; then the Berth's card, "; First-Class Berth: Steam
+//   Hammer on carriage 2", and the riders, "; aboard: Mabel, Ezra".
 // - `takeBackCar` (promise 23): the scene The Back Car takes it, under `backCar: "short"`.
 // - `trainHub`, by where it is listed (core `HubAt`):
 //   - on the board or a reward screen, the First-Class Berth, while it has no card, in two steps: one offer for each card
@@ -31,12 +29,13 @@
 
 import type { CardUid, EncSim, Game, HubActs, HubAt, HubOffer, Rarity, RunState, Sim } from "../../../../packages/core/src/index.ts";
 import { cardDef, cardLabel, createCard, deckCards, foundTier, gainPlace, loseForRun, rngKeys, rollBelow, tierMark } from "../../../../packages/core/src/index.ts";
-import type { Bolted, TrainRun, TrainState, TrainTuning } from "../types.ts";
+import type { TrainRun, TrainState, TrainTuning } from "../types.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { BERTH, BERTH_CARRIAGES, card, fitting } from "../../content/keys.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { RIDERS, isRider } from "../../content/riders.ts";
-import { boltedHolds, boltedOf } from "./bolted.ts";
+import { boltedOf } from "./bolted.ts";
+import { countParts, fightFlatcars, trainCount } from "./carriages.ts";
 import { caseDataOf } from "./data.ts";
 import { trainTuning } from "./tuning.ts";
 import { anotherOffer, berthOffer, boardOffer } from "./offers.ts";
@@ -93,23 +92,12 @@ export function trainRunClose(es: EncSim, s: TrainState | null, r: TrainRun): Tr
   return { ...kept, flatcars, backCar: home ? "home" : r.backCar, berths: berthsHeld(es.run, r.berths) };
 }
 
-/** Whether the train runs a flatcar short now: the back car taken, under `backCar: "short"`. */
-const short = (t: TrainTuning, r: TrainRun): boolean => r.backCar === "taken" && t.backCar === "short";
-
-export function fightFlatcars(t: TrainTuning, r: TrainRun, bolted: readonly Bolted[]): number {
-  return Math.max(1, r.flatcars - (short(t, r) ? 1 : 0) + boltedHolds(bolted, "moreCars", 0) + boltedHolds(bolted, "boxcars", 0));
-}
-
-export function trainCarried(game: Game, r: TrainRun | null, fight: TrainState | null = null, run: RunState | null = null): string | null {
+export function trainCarried(game: Game, r: TrainRun | null, run: RunState): string | null {
   if (r === null) return null;
-  const taken = short(trainTuning(game), r);
-  // In a fight, the train it has: Long Siding's flatcars and the hook's take counted (T5 r1 finding 13: "train: 3
-  // flatcars" stood beside Long Siding's five).
-  const n = fight?.flatcars ?? r.flatcars - (taken ? 1 : 0);
   // The Berth's card, by name, once chosen (T5 r1 finding 13: it was named nowhere after the choice).
-  const berths = run === null ? [] : berthCards(run, r).map((b) => `${FITTINGS[BERTH].name}: ${berthLabel(game, run, b.card as CardUid)} on carriage ${b.flatcar}`);
+  const berths = berthCards(run, r).map((b) => `${FITTINGS[BERTH].name}: ${berthLabel(game, run, b.card as CardUid)} on carriage ${b.flatcar}`);
   const riders = (r.riders ?? []).flatMap((k) => (isRider(k) ? [RIDERS[k].name] : []));
-  return [`train: ${n} carriage${n === 1 ? "" : "s"}${taken ? ", the back carriage taken" : ""}`, ...(berths.length === 0 ? [] : [berths.join(", ")]), ...(riders.length === 0 ? [] : [`aboard: ${riders.join(", ")}`])].join("; ");
+  return [`train: ${countParts(trainCount(game, run, r)).join(", ")}`, ...(berths.length === 0 ? [] : [berths.join(", ")]), ...(riders.length === 0 ? [] : [`aboard: ${riders.join(", ")}`])].join("; ");
 }
 
 /** The Berth's card as the screens name it, at its tier. */

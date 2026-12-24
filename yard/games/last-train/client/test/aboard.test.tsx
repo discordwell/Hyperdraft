@@ -14,10 +14,9 @@ import { aspectOf } from "../art.tsx";
 import client from "../index.tsx";
 import { sceneOf } from "../scene.tsx";
 import type { Model, Shape } from "../shape.tsx";
-import { FIG } from "../shape.tsx";
+import { FIG, pageObs } from "../shape.tsx";
 import { carsNumbered, enemyPlate } from "../table.tsx";
-import { CARRIAGE_SHORT } from "../wiki.tsx";
-import { redraw, tagsWith } from "./page-at.tsx";
+import { attr, boxOf, redraw, tagsWith } from "./page-at.tsx";
 
 const SIZES = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const;
 
@@ -59,6 +58,23 @@ describe("the train as it fights", () => {
     }
   });
 
+  // Regression (a player's look, 2026-12-24): in a fight a rider said nothing under the pointer or a finger, while the
+  // bar between fights said her name and what she does.
+  it("says who each rider is and what she does where she stands, each at a place of her own", () => {
+    for (const [form, size] of SIZES) {
+      const { markup, model } = redraw(fought(["mabel", "ezra", "cow_on_the_line"], false), size, form);
+      const said = tagsWith(markup, { "data-figure-said": null }).filter((t) => attr(t, "data-figure-said")!.startsWith("rider:"));
+      const aboard = pageObs(model as Model)!.aboard!;
+      expect(said.map((t) => attr(t, "data-figure-said")).sort(), form).toEqual(["rider:cow_on_the_line", "rider:ezra", "rider:mabel"]);
+      for (const r of aboard) {
+        const t = said.find((x) => attr(x, "data-figure-said") === `rider:${r.key}`)!;
+        expect([attr(t, "data-tip"), attr(t, "data-tip-line")?.replaceAll("&#x27;", "'")], `${form} ${r.key}`).toEqual([r.name, r.text]);
+      }
+      const at = new Set(said.map((t) => JSON.stringify(boxOf(t))));
+      expect(at.size, form).toBe(3);
+    }
+  });
+
   it("shows each foe's move after the next one while the Lookout rides with her, and only then", () => {
     for (const [form, size] of SIZES)
       for (const riders of [["lookout"], ["mabel"]]) {
@@ -67,11 +83,22 @@ describe("the train as it fights", () => {
       }
   });
 
-  it("says on the caboose that the train is a carriage short, while the Hangman has one, and only then", () => {
+  // Regression (a player's run on Hard, 2026-12-23): Mabel's stop gave a carriage, the fight after it had as many as the one
+  // before, and nothing in the fight said why: the Hangman had one.
+  it("says on the caboose, at an empty carriage and at a carriage's number how many carriages there are and can be, and that the Hangman has one while he does", () => {
     for (const [form, size] of SIZES)
       for (const taken of [true, false]) {
-        const [caboose] = tagsWith(redraw(fought([], false, taken), size, form).markup, { "data-figure-said": "caboose" });
-        expect(JSON.stringify(caboose).includes(CARRIAGE_SHORT), `${form} ${taken}`).toBe(taken);
+        const store = fought(["mabel"], false, taken);
+        const { model, markup } = redraw(store, size, form);
+        const { count } = pageObs(model as Model)!;
+        expect(count).toMatchObject({ most: 8, why: taken ? [{ by: "hangman" }] : [] });
+        const words = `${count!.has} of 8 carriages.${taken ? " The Hangman has one of yours until you beat him." : ""}`;
+        const said = (attrs: Readonly<Record<string, string | null>>): string[] => tagsWith(markup, attrs).map((t) => attr(t, "data-tip-line") ?? "");
+        const [caboose] = said({ "data-figure-said": "caboose" });
+        const free = said({ "data-free-flatcar": null });
+        const numbers = said({ "data-flatcar-number": null });
+        expect(free.length, form).toBeGreaterThan(0);
+        for (const line of [caboose!, ...free, ...numbers]) expect(line.endsWith(`\n${words}`), `${form} ${taken}: ${line}`).toBe(true);
       }
   });
 

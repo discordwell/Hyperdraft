@@ -36,7 +36,7 @@ export const kindsIn = (deck: readonly { readonly card: CardId }[]): number[] =>
 
 /**
  * Pairs that break the game, each half a few cards. They stay as strong as they are and are met an act apart: in the first
- * act a run that has one half is not offered the other. A test player held From the Ashes, the Everburning Lamp and the
+ * act a run that has one half is not offered the other. A test player held Ash Moths, the Everburning Lamp and the
  * Tinderbox after three fights and knew that the run was won (2026-12-23). Each pair settled a run of theirs early.
  */
 const HALVES: readonly (readonly [readonly string[], readonly string[]])[] = [

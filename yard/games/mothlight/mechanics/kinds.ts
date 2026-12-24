@@ -33,8 +33,8 @@ export type Does =
   | "giveAll" | "spread" | "sting"
   /** Your next n cards happen twice; what is set for next turn happens now; this card comes back to the hand. */
   | "twice" | "spring" | "back"
-  /** This card, burned, comes back to the hand. */
-  | "unburn"
+  /** This card burns once it is done; burned, it comes back to the hand. */
+  | "burnThis" | "unburn"
   /** The rules' own steps, which no card says. */
   | "react" | "burned" | "again" | "copy";
 
