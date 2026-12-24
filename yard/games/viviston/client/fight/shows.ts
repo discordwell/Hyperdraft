@@ -1,5 +1,6 @@
 // What can be seen on a ship of how far on it is with what it does: read off the acts the board shows, never off anything it does not say. `how` is one number; `marks` are the places on its
 // picture (`marks` in `art/index.json`, in that order). A ship that is not here shows only what is common to all: its wounds, her hands on it, and that it is about to fire.
+import { metIt } from "../../content/foes/act3.ts";
 import { panes } from "../../content/foes/glasshouse.ts";
 import type { Act, Fight, Foe } from "./seam.ts";
 
@@ -41,8 +42,12 @@ const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
   turretA: () => ({ marks: [1] }), turretB: () => ({ marks: [1] }), turretC: () => ({ marks: [1] }), turretD: () => ({ marks: [1] }),
   // The way of its disc over its window: every second turn it is there and a light goes out, and in the turn before that it sets out (asked for so, 2026-12-24).
   monitor: (f) => ({ how: clamp(1 - (first(f, "load")?.in ?? 0) / 3), down: [clamp(1 - ((first(f, "load")?.in ?? 0) + 1) / 2)] }),
+  // Its slab stands at the one end of its groove, and has set out in the turn in which it passes over her (asked for so, 2026-12-24).
+  wipeYourFeet: (f) => ({ down: [first(f, "tidy") === undefined ? 0 : 0.2] }),
   // Open, or shut.
   oyster: (f) => ({ how: shots(f).length > 0 ? 1 : 0 }),
+  // The bar is before its channel once a hand has been near it this turn (asked for so, 2026-12-24).
+  duellist: (f, v) => ({ down: [metIt(v.did ?? [], f.id) ? 1 : 0] }),
   ram: (f) => ({ how: clamp(1 - (shots(f)[0]?.in ?? 0) / 3) }),
   // The shutter that is down is what may not be done.
   // And its slab stands before that (asked for so, 2026-12-24).

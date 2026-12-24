@@ -56,4 +56,14 @@ export const COURT: Readonly<Record<string, Ship>> = {
     over: 'edict-over', dark: 'edict-dark', at: [62, 339.9], body: [1.3, 254.8, 788.7, 384.8], door: [385.4, 594.7, 20.5, 25.7], by: 'state', always: true, lights: [[67.3, 345.2, 152.5, 188.8], [317.5, 345.8, 163.7, 188.1], [581.5, 377.5, 137.9, 156.4]],
     pieces: [{ cut: [306.9, 2, 178.2, 219.1], goes: [[-252.5, 328], [3.3, 328], [254.4, 328]], puts: [0, 1, 2] }],
   }, 3.6, { bow: ['edict-left', 0.7, 254.1, 265, 380] }, { way: STAMPS }),
+  // Clearance: a long bed with one groove of light, and a slab upright over its left end. In the turn in which it passes over her it has set out along the groove, and with that it goes to the other end and wipes it dark, caught or not.
+  wipeYourFeet: court('clearance', [993, 706], {
+    over: 'clearance-over', dark: 'clearance-dark', at: [46.1, 488.9], body: [2.2, 475.2, 988.6, 229], door: [484.6, 645.1, 23.8, 33.8], by: 'state', always: true, lights: [[51.8, 494.6, 891.4, 21.6]],
+    pieces: [{ cut: [46, 0, 132, 471], goes: [[770, 0]], puts: [0], wipes: true }],
+  }, 3, { bow: ['clearance-left', 0.7, 474.5, 374, 220] }, { way: STAMPS }),
+  // The Champion: a narrow keep with a channel of light right across it, and beside it the bar that fits that. It lies before the channel as soon as one hand has been near it this turn, caught or not.
+  duellist: court('champion', [761, 560], {
+    over: 'champion-over', dark: 'champion-dark', at: [476.8, 138.9], body: [473.1, 1.9, 286.4, 556.8], door: [611.9, 505.3, 21.1, 33.5], by: 'state', always: true, lights: [[481.7, 143.8, 274.7, 105.4]],
+    pieces: [{ cut: [0, 141, 414, 104], goes: [[409.7, 4]], puts: [0] }],
+  }, 3.2, { bow: ['champion-left', 0.6, 0.6, 289, 342] }, { way: STAMPS }),
 };

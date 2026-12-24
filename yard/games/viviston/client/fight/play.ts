@@ -263,10 +263,13 @@ function blows(events: readonly Ev[]): ReadonlySet<Ev> {
 const netted = (thrown: Ev, e: Ev): boolean => thrown.t === "throw" && e.t === "seize" && e.id === thrown.id && e.by === thrown.to;
 /** Which hand of hers a ship goes for: one is cut, or lets go at once of what it held. */
 const cuts = (events: readonly Ev[], i: number): string | null => { const e = events[i], then = events[i + 1]; return (e?.t === "cut" ? e.arm : e?.t === "act" && (then?.t === "letgo" || then?.t === "out") ? then.arm : null) ?? null; };
-/** What is seen on the ship that does it, in a piece of it that comes down: a hand goes limp that it puts to sleep, one piece for each; or lights of the city go out. Whose, and which piece (asked for so, 2026-12-24). */
-function falls(events: readonly Ev[], e: Ev): { readonly by: string; readonly piece: number } | null {
-  const i = events.indexOf(e), act = events[i - 1]; if (act?.t !== "act" || act.by == null) return null; if (e.t === "dark") return { by: act.by, piece: 0 };
-  return e.t === "letgo" && act.act === "snuff" ? { by: act.by, piece: events.slice(0, i - 1).filter((q) => q.t === "act" && q.act === "snuff" && q.by === act.by).length } : null;
+/** What passes over her hands is over the middle of its way as they let go, and so much later at the end of it (asked for so, 2026-12-24). */
+const PASSES = 0.55;
+/** What is seen on the ship that does it, in a piece of it that comes down: a hand goes limp that it puts to sleep, one piece for each; lights of the city go out; or it passes over her, whether a hand lets go or not. Whose, and which piece (asked for so, 2026-12-24). */
+function falls(events: readonly Ev[], e: Ev): { readonly by: string; readonly piece: number; /** So many seconds later it is at its place. */ readonly after: number } | null {
+  if (e.t === "act" && e.act === "tidy" && e.by != null) return { by: e.by, piece: 0, after: PASSES };
+  const i = events.indexOf(e), act = events[i - 1]; if (act?.t !== "act" || act.by == null) return null; if (e.t === "dark") return { by: act.by, piece: 0, after: 0 };
+  return e.t === "letgo" && act.act === "snuff" ? { by: act.by, piece: events.slice(0, i - 1).filter((q) => q.t === "act" && q.act === "snuff" && q.by === act.by).length, after: 0 } : null;
 }
 /** What has been seen on its way: it needs no mark. */
 const seen = new WeakSet<Ev>();
@@ -278,8 +281,8 @@ function launch({ at, e, struck, rests }: Beat, t: number, s: Stage, own: Readon
     if (on || goesOn.has(e)) { s.goesOn(by, goesIn(e) ? into : s.stops(rib), lead, rests, sweeps.has(e)); seen.add(e); } else if (s.blow(by, goesIn(e) ? into : s.stops(rib), lead, e.t === "blank" ? "stops" : "strikes", rests)) { seen.add(e); if (e.order !== undefined) s.orders(e.order, lead); }
   }
   if (e.t === "blast" && e.id !== undefined) s.blow(e.id, rib === null ? s.middle : blunt.has(e) ? s.dents(rib) : s.rib(rib, true), lead, "self");
-  const down = falls(events, e); if (down !== null) s.orders(down.by, lead, down.piece);
-  const hand = cut.get(e) ?? null; if (hand !== null && s.pos.has(by) && (e.act === "snuff" && s.caps(by) ? true : e.act === "press" ? s.takes(by, hand, lead) : s.cuts(by, hand, lead))) seen.add(e);
+  const down = falls(events, e); if (down !== null) s.orders(down.by, lead + down.after, down.piece);
+  const hand = cut.get(e) ?? null; if (hand !== null && s.pos.has(by) && ((e.act === "snuff" || e.act === "tidy") && s.caps(by) ? true : e.act === "press" ? s.takes(by, hand, lead) : s.cuts(by, hand, lead))) seen.add(e);
   if (e.t === "seize" && e.id !== undefined && s.pos.has(by) && s.takes(by, e.id, lead, nets.has(e))) seen.add(e);
   if (e.t === "land" && e.id !== undefined) { const hit = events[events.indexOf(e) + 1]?.t === "gone" ? events[events.indexOf(e) + 2] : events[events.indexOf(e) + 1]; s.dives(e.id, rib === null ? place(e.to ?? "") : hit?.t === "block" || hit?.t === "blank" ? s.stops(rib) : s.dents(rib), lead, DIVES / 1000); }
   if (e.t === "lull") s.shuts(lead);
