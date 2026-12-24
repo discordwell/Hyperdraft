@@ -1,5 +1,5 @@
 // Every face of the pool in the hand, plain and practised, in a real browser: at 1728 by 934, or with --phone at 844 by 390,
-// in hands of one to twelve (each width a card has there once). Every card has its name. By the browser's own boxes its
+// in hands of one to twelve (each width a card has there once), and on a desk of 16, 18 and 25. Every card has its name but in that last. By the browser's own boxes its
 // letters touch neither the card's numbers nor its cost nor its pearls and are all inside the box they are drawn in, and
 // cost and numbers stand apart. The same of the four small cards a fight can open on, one to be taken. On a desk its words stand at 16 px wherever the hand keeps them so (client/table.tsx
 // `wordsAt`). With --phone, in the hand of one, the card read over it is held to the same. Then it says how large the words stand and what
@@ -25,7 +25,9 @@ const { values: o } = parseArgs({ options: { url: { type: "string", default: "ht
 const { engine } = (await loadClientWith<typeof import("../play.ts")>(readManifest("pelagic"), join(import.meta.dirname, "../play.ts"))).client as unknown as GameClient<Shape>;
 type Win = { __yard: ShellHooks };
 const [W, H] = o.phone ? [844, 390] : [1728, 934];
-const COUNTS = o.look ? [] : o.n?.map(Number) ?? Array.from({ length: 12 }, (_, i) => i + 1);
+/** The largest hand of a desk whose cards have names; and in Act 3 a deck that draws itself has held 25, which must show price and numbers still. */
+const NAMED = 18;
+const COUNTS = o.look ? [] : o.n?.map(Number) ?? [...Array.from({ length: 12 }, (_, i) => i + 1), ...(o.phone ? [] : [16, NAMED, 25])];
 const POOL = Object.entries(NAMED_CARDS).filter(([id]) => o.card === undefined || o.card.includes(id));
 /** Every card plain, then every one practised, a source having one face: a phone's face laid after its own plain one in the same place keeps that one's size (the shell's ui/card/Brief.tsx, whose key leaves the upgrade out). */
 const FACES = [...POOL.map(([id]) => id), ...POOL.flatMap(([id, c]) => (c.data["kind"] === "source" ? [] : [`${id}+`]))];
@@ -117,7 +119,7 @@ for (const n of COUNTS) {
       break;
     }
     done.add(size);
-    all.push(...got.map((g, j) => ({ id: ids[j]!, ...g })));
+    all.push(...got.map((g, j) => ({ id: ids[j]!, ...g, wrong: n > NAMED ? g.wrong.filter((x) => x !== "no name") : g.wrong })));
     if (o.phone && n === 1) for (const [j, id] of ids.entries()) {
       await page.locator("[data-hand-card]").nth(j).tap({ timeout: 5000 });
       look.push(...(await settled("[data-peek]", 1)).map((g) => ({ id, ...g })));

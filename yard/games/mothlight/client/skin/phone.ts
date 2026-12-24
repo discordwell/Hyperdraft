@@ -97,7 +97,6 @@ const CSS = `
 .ph .ph-on-one b { font-size: calc(20px * var(--k, 1)); }
 .ph .ph-on-one .on-one-gives { gap: 1px; }
 .ph .ph-on-one .on-one-gives > span { gap: 3px; }
-.ph-on-one [data-on="other"] { display: none; }
 .ph .ph-end { min-width: 0; min-height: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
 .ph-end b { font-weight: 400; font-size: 19px; }
 .ph-end span { font-size: 14px; }
