@@ -40,7 +40,7 @@ function paid(caseId: (s: GameState) => CaseId, act: ActNo, relics: readonly str
   while (s.screen.screen === "reward") {
     const head = s.screen.queue[0]!;
     if ("options" in head && (head.choice === "eliteRelic" || head.choice === "bossRelic")) keepsakes.push(head.options.length);
-    const all = legalActions(pack, s), r = step(pack, s, (all.find((l) => l.action.t === "pickRelic") ?? all.find((l) => l.action.t === "skipCard") ?? all[0]!).action);
+    const all = legalActions(pack, s), r = step(pack, s, (all.find((l) => l.action.t === "takeRelic") ?? all.find((l) => l.action.t === "skipCard") ?? all[0]!).action);
     if (!r.ok) throw new Error(r.rejected.reason);
     s = r.state;
   }
