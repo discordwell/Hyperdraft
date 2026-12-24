@@ -29,6 +29,8 @@ export type Fallen = {
   readonly drops?: number;
   /** How far each part of him is into the pose his fall ends in (`Fall.ends`), 0 to 1. */
   readonly sinks?: { readonly legs: number; readonly trunk: number; readonly head: number; readonly hands: number };
+  /** How far what is round and in his other hand has gone its own way, down on its rim, off and flat on the floor (joints.ts `Rolls`), 0 to 1. */
+  readonly rolls?: number;
   /** How far the hand that carries nothing sinks on to him, and how far he is on what of him hangs on a pin (joints.ts `Door`), 0 to 1. */
   readonly limp?: number;
   readonly shuts?: number;
@@ -43,12 +45,16 @@ export type Fall = {
   readonly feet?: number;
   /** He lies on the doors he wears as well: iron does not give. */
   readonly broad?: true;
-  /** By when what he bears lies on the floor in its pieces (joints.ts `Apart`), ms: absent, as he does. */
+  /** The tails of his coat lie flat on the floor round him, however they hung. */
+  readonly tails?: true;
+  /** By when what goes its own way as he falls lies (joints.ts `Apart`), ms: absent, as he does. */
   readonly apart?: number;
   /** How he gets up again from it, one with knees (rises.ts). */
   readonly rises?: Rise;
   /** For one with knees: how he sits as he lies, in the words of a blow's pose. */
   readonly ends?: Pose;
+  /** The face he is left with, by its name in his file, where that says none itself (joints.ts `Looks.ends`). */
+  readonly face?: string;
   /** `own`: this body's own number, 0 to 1, so that three of a kind do not go down as one. */
   at(ms: number, own: number): Fallen;
 };
@@ -65,6 +71,10 @@ const LIES = GOES_DOWN.fall;
 const TREE = 580;
 /** One who goes down in what he stood in: the last of it is on the floor. */
 const WRECK = 700;
+/** One who hangs over his heels before he goes over: he lies; and what he let go of has stood on by itself till then, and lies over him, as his hat does behind him. */
+const TOPPLED = 860, CROSSED = 1120;
+/** One as heavy as three who sits down: his knees give and what he held is on the floor; he is; and what rolled away from him lies flat, last of all. The first two are when the biggest of a game's falls are heard (Only Skating's `boss.falls`). */
+const GIVES = 700, SITS = 1100, ROLLED = 1420;
 /** One who settles in a heap: his head is down last, as what comes next has begun. */
 const HEAP = 480;
 
@@ -101,6 +111,15 @@ export const FALLS = {
     at(ms, own) {
       const down = part(ms, 110 + 40 * own, TREE) ** 2.6, jars = jar(ms, TREE, 190), sways = Math.sin(Math.PI * part(ms, 0, 230 + 40 * own));
       return { ...UP, over: 1.58 * down - 0.05 * sways - 0.07 * jars, round: -(0.16 + 0.16 * own) * Math.sqrt(down), chest: 0.1 * sways + 0.04 * jars, crown: 0.2 * sways - 0.16 * down + 0.12 * jars, close: 0.5 * down, limp: soft(part(ms, 240, TREE + 60)), shuts: soft(part(ms, TREE - 160, TREE + 110)), drops: part(ms, 330, TREE + 40) ** 1.5 };
+    },
+  },
+  /** Thin, leaning back already, and too proud to put a foot behind him: he lets go of what he holds, leans further back than anybody can, hangs there, and goes over in one piece. */
+  topples: {
+    knocks: [{ at: TOPPLED, hard: 1 }],
+    apart: CROSSED, tails: true,
+    at(ms) {
+      const down = part(ms, 0, TOPPLED), jars = jar(ms, TOPPLED, 200);
+      return { ...UP, over: 0.07 * soft(part(down, 0, 0.26)) + 1.43 * down ** 2.8 - 0.07 * jars, crown: -0.2 * soft(part(down, 0.1, 0.8)) + 0.1 * jars, chest: 0.04 * jars, limp: soft(part(ms, 0.42 * TOPPLED, TOPPLED + 120)) };
     },
   },
   /** Straight as what he holds, and holding it: over from his heels in one piece, his front to the one who plays all the way down. */
@@ -152,6 +171,25 @@ export const FALLS = {
     at(ms, own) {
       const sits = part(ms, 0, 185 + 20 * own) ** 1.8, sinks = soft(part(ms, 130, 340)), jars = jar(ms, 190, 150);
       return { ...UP, sinks: { legs: sits * (1 - 0.06 * jars), trunk: 0.25 * sits + 0.75 * sinks, head: part(ms, 190 + 30 * own, HEAP) ** 1.6 - 0.12 * jar(ms, HEAP, 200), hands: soft(part(ms, 40, 260)) }, into: 0.08 * sinks, spreads: soft(part(ms, 20, 240)), drops: part(ms, 60, 250) ** 1.7 };
+    },
+  },
+  /** One who was held up in the air, let go of: down through her knees with nothing in her to break it, and back over her heels on to the floor. The board is out from under her. */
+  dropped: {
+    knocks: [{ at: 150, hard: 0.4 }, { at: LIES, hard: 0.9 }],
+    feet: 0,
+    face: "bare",
+    at(ms, own) {
+      const knees = part(ms, 0, 150) ** 1.6, down = part(ms, 110, LIES) ** 1.9, jars = jar(ms, LIES, 170);
+      return { ...UP, over: 1.52 * down - 0.05 * jars, round: 0.3 * Math.sqrt(down), knees: -0.5 * knees * (1 - 0.9 * down), shins: 1.1 * knees * (1 - 0.85 * down), chest: 0.3 * knees * (1 - down) + 0.05 * jars, crown: 0.5 * soft(part(ms, 0, 160)) * (1 - down) - 0.12 * down + 0.1 * jars };
+    },
+  },
+  /** One too heavy to go over: what he had in his hands is out of them, his knees give, and he sits down on his behind with his legs out before him, and the ground knows it; the lid he held is off on its rim, and falls flat last of all. His head is down by then. */
+  sits: {
+    knocks: [{ at: GIVES, hard: 0.5 }, { at: SITS, hard: 1.9 }, { at: ROLLED, hard: 0.35 }],
+    ends: { hips: { ahead: -0.03, down: 0.32, faces: 57 }, trunk: { bent: 16, turned: 0 }, head: { faces: 42, down: 22 }, front: { ahead: 0.2, up: 0.02, heel: 0, out: 0.33, sole: 57 }, back: { ahead: -0.22, up: 0.02, heel: 0, out: 0.33, sole: 57 }, hand: { at: -62, out: 0.86, aside: 0.05, up: 0 }, holds: 0, other: { at: -112, out: 0.86, aside: 0.05, up: 0 } },
+    at(ms) {
+      const gives = soft(part(ms, 60, GIVES)), down = part(ms, GIVES - 40, SITS), sits = 0.24 * gives + 0.76 * down * down, jars = jar(ms, SITS, 190);
+      return { ...UP, sinks: { legs: sits * (1 - 0.05 * jars), trunk: 0.3 * sits + 0.7 * soft(part(ms, SITS - 160, SITS + 260)) - 0.25 * jars, head: 0.25 * gives + 0.75 * soft(part(ms, SITS - 40, SITS + 360)) - 0.2 * jars, hands: soft(part(ms, 200, SITS + 40)) }, spreads: soft(part(ms, 200, SITS + 40)), drops: part(ms, 180, GIVES) ** 1.7, rolls: part(ms, 0, ROLLED / 0.94) };
     },
   },
   /** For one on many legs (crawl.ts): flung over on to its back, where it rocks, its legs still running, and shuts over its belly. `over`: how far round it is, 1 on its back; `close`: how far it is shut. */

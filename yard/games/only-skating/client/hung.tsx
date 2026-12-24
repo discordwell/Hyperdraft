@@ -18,6 +18,7 @@ import { UNSURE, wouldCome } from "./num.tsx";
 import { COSTS } from "./skin/palette.ts";
 import { KIND_INK } from "./skin.tsx";
 import { spotOfFight } from "./spots.ts";
+import { asked } from "./spot-play.ts";
 import type { Numbers } from "./would.ts";
 
 const ID = "hung";
@@ -41,14 +42,14 @@ export function dropsStamp(trick: SpotTrickView | null, symbols: Readonly<Partia
 export function Hung(props: { readonly trick: SpotTrickView; readonly then: Numbers["spot"] | undefined; readonly stage: Rect; readonly paid: { readonly thing: string | null } | null; readonly named?: boolean; readonly phone?: boolean }) {
   const { trick, stage } = props;
   if (spotOfFight(trick.key) !== ID) return null;
-  // As the first comes down none of them hangs over her any more, and as he has them hauled up none stands where it was.
-  const n = hitsFor(trick), then = props.then?.on, moves = props.paid?.thing ?? "", fall = moves.startsWith("fall-");
+  // As the first comes down none of them hangs over her any more, and as he has those in the pool hauled up none stands where it was.
+  const n = hitsFor(trick), then = props.then?.on, moves = props.paid?.thing ?? "", fall = moves.startsWith("fall-"), went = asked.get(HAULS), hauled = moves === HAULS || (went !== undefined && "to" in went);
   return (
     <>
       <style>{"@keyframes hung-arrives { from { opacity: 0; } }"}</style>
       {KINDS.map((k, i) => {
         const now = trick.on[i] ?? UP;
-        if ((now === LOOSE && fall) || (now !== UP && moves === HAULS)) return null;
+        if ((now === LOOSE && fall) || (now === DOWN && hauled)) return null;
         return <Label key={`${k}${now}`} kind={k} n={n} now={now} comes={now === UP && then !== undefined && then !== UNSURE && then[i] === LOOSE} stage={stage} named={props.named === true} phone={props.phone === true} />;
       })}
     </>

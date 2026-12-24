@@ -119,8 +119,7 @@ const HERO_MORE: Readonly<Record<string, string>> = { [SEVEN_TWENTY]: "spin" };
 
 /**
  * The poses drawn off the ground (`StageFigure.lifts`, a share of the figure's idle height), by art key: the look renders
- * every pose of a figure in one window on one feet line, so a pose in the air (her pop, spin and grab; Velvet's attack
- * and hit, all air in the last fight) stands that far over the idle's feet (spans.ts, measured off the finals by
+ * every pose of a figure in one window on one feet line, so a pose in the air (her pop, spin and grab) stands that far over the idle's feet (spans.ts, measured off the finals by
  * art/spans/measure.mjs). The fight's scene passes `LIFTS[art]` for each figure.
  */
 export const LIFTS: Readonly<Record<string, Readonly<Record<string, number>>>> = Object.fromEntries(
@@ -136,7 +135,7 @@ const sized = (svg: string, size: Size): string => svg.replace("<svg ", `<svg wi
 function figureUrl(key: string, pose: string): string | null {
   const id = finalIdOf(key);
   if (id === null) return null;
-  return FINALS[`char.${id}.${id === HERO_ART ? (HERO_MORE[pose] ?? pose) : pose}`] ?? (pose === "idle" ? (CUT_OUT[`foe/${id}`] ?? null) : null);
+  return FINALS[`char.${id}.${id === HERO_ART ? (HERO_MORE[pose] ?? pose) : pose}`] ?? (pose === "idle" ? (CUT_OUT[`foe/${id}`] ?? CUT_OUT[`person/${id}`] ?? null) : null);
 }
 
 const NOTHING = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>`;

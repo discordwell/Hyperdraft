@@ -1,7 +1,7 @@
 // What a deck is worth, read as a whole: a turn of it, worked out from what every card does beside the others, and the
 // health that turn costs her against the foes of the acts to come. The test player prices a card by it (core
-// `Mechanic.deckWorth`): the deck with the card less the deck without. So Sparks is worth what the deck's grinds make it,
-// the fourth grind is worth more where Sparks is held, a spender is worth the Grip there is to spend, and a middling card
+// `Mechanic.deckWorth`): the deck with the card less the deck without. So Hot to the Touch is worth what the deck's grinds make it,
+// the fourth grind is worth more where Hot to the Touch is held, a spender is worth the Grip there is to spend, and a middling card
 // in a tight deck is worth less than nothing, since it is drawn in place of a better one. Nothing here is a rule of play.
 //
 // The turn is an average: each card is seen as often as the draw reaches it and played as far as the energy goes. The
@@ -273,7 +273,7 @@ function hitsOf(game: Game, kase: CaseId, e: EnemyDef): number {
   const first = [...e.pattern.opener, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])].slice(0, 4);
   const each = first.map((id) => {
     const a = e.pattern.actions.find((x) => x.id === id);
-    return a === undefined ? 0 : evenShare(game, kase, e.id, a.id) * [...opsIn(a.hardEffect ?? a.effect)].reduce((n, op) => n + (op.op !== "attack" ? 0 : (typeof op.amount === "number" ? op.amount : ((op.amount as { readonly base?: number }).base ?? 0) + 1) * (typeof op.times === "number" ? op.times : 1)), 0);
+    return a === undefined ? 0 : evenShare(game, kase, e.id, a.id, "hard") * [...opsIn(a.hardEffect ?? a.effect)].reduce((n, op) => n + (op.op !== "attack" ? 0 : (typeof op.amount === "number" ? op.amount : ((op.amount as { readonly base?: number }).base ?? 0) + 1) * (typeof op.times === "number" ? op.times : 1)), 0);
   });
   return each.reduce((a, b) => a + b, 0) / Math.max(1, each.length);
 }

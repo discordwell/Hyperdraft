@@ -485,6 +485,8 @@ export const ART = {
   /** The stash under the rail, Act 1's home. */
   home: PLATE.home,
 } as const;
+/** A gift's own picture, held out in long hands from the dark (skin/giftshots.ts). */
+export const giftArt = (id: BlessingId): string => ART.part(`gift_${id}`);
 
 /**
  * A card's art slug (its picture's key without `card/`): the pose a `pose` beat names for it (LN331). A landing's pose is
@@ -536,8 +538,6 @@ export const CONTROL = {
   /** The wiki's sign, by the name the shell gives its way in on every page. */
   wiki: "rules",
   toTitle: "to-title",
-  newRun: "new-run",
-  continueRun: "continue",
   settings: "settings",
   credits: "credits",
 } as const;
@@ -599,6 +599,8 @@ export const GLYPHS = [
   "grows",
   // statuses on a foe, and her marks
   "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "shorthanded", "framed",
+  // whom no landing reaches as he stands, and a card of hers that somebody has until he falls
+  "unreached", "kept",
   // the same trick again in one line
   "stale",
   // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten
@@ -751,7 +753,7 @@ export type UpgradesOf = (card: CardFaceView) => readonly CardFaceView[];
 // phone/table.ts  `phoneLayoutOf: LayoutOf` (T7 r5)
 // phone/fight.tsx `PhoneFight: View<Shape>` (T7 r5)
 // phone/pages.tsx `PHONE_PAGES: PagesBetween` (T7 r5)
-// cover.tsx     `Cover: View<Shape>`: the title and the new-run page, the shell's words over skin/cover.tsx's picture
+// cover.tsx     `Cover: View<Shape>`: the title and the page of boards, title.tsx's words over skin/cover.tsx's picture
 // beats.tsx     `cues: CueTable<Shape>`
 // art.tsx       `art: ArtTable`, `stage: StageTable` (`renderer: Theatre` from skin/theatre.tsx, LN369), `look: Look`
 // standins.tsx  `standIn(art)`: every plate, card and part with no final, drawn in code in vigil's inks
@@ -788,8 +790,8 @@ export type FightLayout = {
   readonly kerb: { readonly y: number; readonly iron: number; readonly stone: number; /** How far along the page one of its stones ends: hers and the first of theirs, and then each two of theirs. */ readonly joints: readonly number[] };
   /** Scuff: her feet, idle height, and her half of the kerb's stone. */
   readonly hero: { readonly feet: Point; readonly height: number; readonly plate: Rect };
-  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's; `ends`: his intent ends at its room's right, before his head; `asks`: what his debt asks stands over his intent (a Bailiff). */
-  readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point & { readonly ends?: true }; readonly land: Point; readonly asks?: true }[];
+  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's; `ends`: his intent ends at its room's right, before his head; `starts`: it starts at its room's left, behind his head; `asks`: what his debt asks stands over his intent (a Bailiff). */
+  readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point & { readonly ends?: true; readonly starts?: true }; readonly land: Point; readonly asks?: true }[];
   /** The line on the iron: its trick chips, its points, the bar of four kinds, Grip, the closing-in hit. Whole inside the box at every size. */
   readonly line: Rect;
   /** The hand's band, the piles and Energy at its left, UNDO and the sticker at its right. */

@@ -11,6 +11,7 @@ import { batches } from './batches.ts';
 import { clockRig } from './clock.ts';
 import * as T from 'three';
 import { asked } from '../spot-play.ts';
+import { GUNS_SHOWN } from '../../mechanics/line/spots-bosses.ts';
 import { harness, gauntlet, sabaton } from './armour.ts';
 import { skeletalLimb, talus } from './bones.ts';
 import { buildAt, weather, finish, crack, group, box, egg, loft, rod, ring, both, v, type Pt, type XY } from './materials.ts';
@@ -25,17 +26,17 @@ import { TALL, TREADS, type Stance } from './tricks.ts';
 /**
  * Silhouettes at play size, from the feet up, of whoever has no body out of a file (bodies.ts): with his file here his
  * lines go out of this one. Scuff alone stays, unseen: her body goes where the joints of this one are (figures.ts).
- * She crouches between her wheels. Velvet is one long upright stroke, hem just above a hovering deck.
+ * She crouches between her wheels.
  * Wheels wears a short shawl, with an upright cart at her side.
  * On the Unbending a low bell rises out of a wall of close-set iron slabs.
  * Alabaster breaks that rank with white tails and an empty, raised glove.
  * The Cook pitches his weight into an underslung jaw and a cleaver.
  */
 export const aliases: Record<string, string> = {
-  holder: 'receiver', villain: 'velvet', mentor: 'wheels', hero: 'scuff', player: 'scuff', grimshaw: 'levy',
+  holder: 'receiver', mentor: 'wheels', hero: 'scuff', player: 'scuff', grimshaw: 'levy',
   knight: 'unbending', knight_captain: 'unbending', lord: 'alabaster', cook: 'greedygut',
 };
-const dyes: Record<string, number> = { scuff: P.teal, velvet: P.velvet, wheels: P.sulphur, levy: P.drab, unbending: P.iron,
+const dyes: Record<string, number> = { scuff: P.teal, wheels: P.sulphur, levy: P.drab, unbending: P.iron,
   alabaster: P.alabaster, greedygut: P.green };
 
 function wagonRig(step: Step) {
@@ -43,7 +44,7 @@ function wagonRig(step: Step) {
   root.name = 'enemy/pay_wagon';
   hull.position.y = -.5;
   hull.scale.setScalar(1/198);
-  const cannon = hull.getObjectByName('cannon')!, chest = strongbox(hull);
+  const cannon = hull.getObjectByName('cannon')!, chest = strongbox(hull), side = gunDeck(hull);
   const rests = restsOn(hull);
   let dead = false;
   const put = (t: number, kick: number, h: number, over: number) => {
@@ -57,6 +58,7 @@ function wagonRig(step: Step) {
     cannon.position.x = kick*31;
     cannon.rotation.z = -.125+.22*kick-.23*h+.02*Math.sin(t*1.31)+.55*Math.max(0,over*3-2);
     chest.show(t, over);
+    side.show(t, kick);
   };
   const pose = (move: Move, t: number, a = +(move==='attack'), h = +(move==='hit')) => put(t, move === 'recover' ? .16 : a, h, +(move === 'defeat'));
   const animate = (t: number, a: number, h: number, act?: { readonly name: string; readonly at: number } | null) => {
@@ -65,7 +67,7 @@ function wagonRig(step: Step) {
   };
   animate(0, 0, 0);
   if(step==='beyond') finish(root,0,step);
-  batches(hull,[cannon,...chest.joints],true);
+  batches(hull,[cannon,...chest.joints,...side.joints],true);
   group(cannon,-182,0,0).name='muzzle';
   return { root, pose, animate, plays: (name: string) => name === DIE };
 }
@@ -95,6 +97,37 @@ const tips = (u: number): number => {
 
 /** How many plates it hangs over its doors, and how long each takes over the wall and down. */
 const PLATES = 7, OFF = .62, DOWN = .13, NEXT = .045, SLAM = .3;
+/** How long one of its guns takes to run out, how far behind the last the next one is, and how far it goes. */
+const RUNS = .22, AFTER = .07, OUT = 58;
+/**
+ * The guns behind its plates, in two rows on the side it turns to her: each lies inside until its plate is off, and then
+ * runs out and stays, and kicks with every shot (spot-play.ts `guns`; mechanics/line/spots-bosses.ts `GUNS_SHOWN`).
+ */
+function gunDeck(hull: T.Object3D) {
+  const deck = new T.Group(); hull.add(deck);
+  const guns = Array.from({ length: GUNS_SHOWN }, (_, i) => {
+    // The upper row first, from the front of it back: those are the ones no man stands before.
+    const g = new T.Group(), x = -24, y = i%2 === 0 ? 128 : 88, z = 42-Math.floor(i/2)*21; g.name = 'gun'; deck.add(g); g.position.set(x, y, z);
+    rod(g, P.iron, [0, 0, 0], [-56, 0, 0], 7.6, 6.2);
+    for (const at of [-30, -44]) rod(g, P.nickel, [at, 0, 0], [at-3, 0, 0], 8.4);
+    rod(g, P.bronze, [-52, 0, 0], [-59, 0, 0], 8.8);
+    rod(g, P.fissure, [-59, 0, 0], [-59.8, 0, 0], 5);
+    return { g, x, out: false, since: -9 };
+  });
+  weather(deck, 198);
+  const show = (t: number, kick: number) => {
+    const share = asked.get('guns'), count = share !== undefined && 'at' in share ? Math.round(share.at*GUNS_SHOWN) : 0;
+    let next = 0;
+    for (const [i, gun] of guns.entries()) {
+      const out = i < count;
+      if (out !== gun.out) { gun.out = out; gun.since = t === 0 ? -9 : t+AFTER*next++; }
+      const u = t === 0 ? 1 : Math.min(1, Math.max(0, (t-gun.since)/RUNS)), f = 1-(1-u)*(1-u);
+      gun.g.position.x = gun.x-OUT*(out ? f : 1-f)+(out ? kick*24 : 0);
+      gun.g.visible = out || u < 1;
+    }
+  };
+  return { joints: guns.map((x) => x.g), show };
+}
 /** What the Pay Wagon pays out of: a box with its doors open and the pay lit in it, or shut, with its plates down over them (spot-play.ts `doors`, `plates`). */
 function strongbox(hull: T.Object3D) {
   const front = new T.Group(); hull.add(front); front.position.z = 56;
@@ -164,12 +197,12 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
   if (isBelow(name)) return belowRig(key, name, rank);
   if (isParty(name)) return partyRig(key, name, rank, step);
   const id = dyes[name] !== undefined ? name : 'plain';
-  const scuff = id === 'scuff', dealer = id === 'velvet', old = id === 'wheels', lord = id === 'alabaster',
+  const scuff = id === 'scuff', old = id === 'wheels', lord = id === 'alabaster',
     knight = id === 'unbending', brute = id === 'greedygut', levy = id === 'levy', heavy = knight || brute;
   const dye = dyes[id] ?? P.slate;
   const root = new T.Group(), base = group(root, 0, -.5, 0), body = group(base), head = group(body);
   root.name = key; head.name='crown';
-  base.scale.setScalar(1/(knight ? 101 : brute ? 100 : dealer ? 100 : scuff ? 94 : old ? 98 : 97));
+  base.scale.setScalar(1/(knight ? 101 : brute ? 100 : scuff ? 94 : old ? 98 : 97));
   const stature=(brute?1.5:raw==='knight_captain'?1.14:lord?1.09:1)*(knight && step==='beyond'?1.065:1);
   base.scale.multiplyScalar(stature);
   const coat = group(body);
@@ -187,20 +220,19 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       egg(coat,i%3?P.clay:P.stain,x,y,(y<-8?12:10)+r(),scale,scale*(.85+r()),.65);
     }
   }
-  coat.scale.x = scuff ? .748 : levy ? .83 : dealer ? .80 : brute ? 1.1 : 1;
+  coat.scale.x = scuff ? .748 : levy ? .83 : brute ? 1.1 : 1;
   if (scuff) coat.scale.y = 1.045;
   base.scale.x *= knight ? 1.095 : brute ? 1.04 : lord ? .77 : 1;
   if (knight) bell(head);
   else if (lord) skull(head, true);
   else if (brute) beast(head);
   else human(head, id, levy, eyesClosed);
-  head.scale.setScalar(brute ? 1.24 : scuff ? .76 : dealer ? .86 : knight ? .665 : lord ? .715 : old ? 1.035 : .785);
+  head.scale.setScalar(brute ? 1.24 : scuff ? .76 : knight ? .665 : lord ? .715 : old ? 1.035 : .785);
   if (levy || knight) {
     head.scale.y *= 1+fit*(knight ? .078 : .117);
     head.scale.x *= 1-fit*.052;
   }
-  const deck = scuff || dealer ? board(base, dealer) : null;
-  if (dealer) deck!.scale.setScalar(.98);
+  const deck = scuff ? board(base) : null;
   if (old) cart(base).position.set(-64, 0, 0);
   const weapon = group(base);
   if (knight) hammer(weapon);
@@ -208,21 +240,9 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
   if (levy) rifle(weapon);
   if (brute) cleaver(weapon);
   const sides = both.map(s => {
-    const ar = old ? 3.27 : brute ? 10.32 : scuff ? 3.83 : dealer ? 2.79 : 4.58;
-    const lr = old ? 3.87 : brute ? 9.74 : scuff ? 3.86 : dealer ? 3.14 : 4.85;
+    const ar = old ? 3.27 : brute ? 10.32 : scuff ? 3.83 : 4.58;
+    const lr = old ? 3.87 : brute ? 9.74 : scuff ? 3.86 : 4.85;
     function part(arm: boolean, lower: boolean) {
-      if (dealer) {
-        const fabric=group(base);
-        const r=arm ? ar : lr;
-        loft(fabric,arm ? P.velvet : P.shadow, [[-.9,r*.71,r*.72],[.3,r,r],[4,r*1.04,r],[14,r*.87,r*.91],
-          [18,r*.92,r*.96],[20.7,r*.81,r*.87]],.95,.025);
-        if(arm) {
-          // A soft worn patch follows the sleeve, with no metal cuff.
-          egg(fabric,P.silk,0,lower?1:2,.4,r*.98,r*1.13,r*.98);
-          if(lower) loft(fabric,P.velvet,[[17,r,r],[20,r*.93,r*.93]],.93,.034);
-        }
-        return fabric;
-      }
       if (knight) return harness(base, arm, lower);
       if (lord) return skeletalLimb(base, arm, lower, true);
       const c = arm ? (old ? P.slate : brute && lower ? P.scrap : dye) : brute ? P.iron : lower ? P.boot : P.asphalt;
@@ -232,8 +252,8 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
     const sleeve = part(true, false), fore = part(true, true);
     const fist = group(base), shoe = group(base);
     if (knight) gauntlet(fist);
-    else hand(fist, lord ? P.wax : brute ? P.green : old || dealer ? P.skin : P.boot,
-      scuff || dealer || lord || id === 'plain' || (old && s>0), old ? .787 : brute ? 2.07 : dealer ? .72 : scuff ? .86 : 1.17);
+    else hand(fist, lord ? P.wax : brute ? P.green : old ? P.skin : P.boot,
+      scuff || lord || id === 'plain' || (old && s>0), old ? .787 : brute ? 2.07 : scuff ? .86 : 1.17);
     if (scuff) {
       egg(fore, P.teal, 0, 0, 0, 3.86, 3.77, 3.81);
       loft(fore,P.clay,[[16,3.79,3.78],[19.2,3.67,3.69]],.88,.08,1.2);
@@ -265,14 +285,9 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       egg(shoe,P.brass,0,0,2.98,1.08);
     } else if (knight) sabaton(shoe);
     else if (lord) talus(shoe);
-    else boot(shoe, scuff || dealer, brute, dealer);
-    if (dealer) {
-      shoe.scale.set(.79,1,.92);
-      box(shoe,P.aged,0,-1.38,2.2,10.34,1.14,17.28,1);
-      for(let j=0;j<4;j++) rod(shoe,P.linen,[-2.6,3.8-.16*j,3+j],[2.6,3.7-.16*j,4+j],.21);
-    }
+    else boot(shoe, scuff, brute);
     if (brute) shoe.scale.set(1.52, 1.68, 1.15);
-    if (!heavy && !scuff && !dealer && !old && !lord) shoe.scale.set(.91, 1, .82);
+    if (!heavy && !scuff && !old && !lord) shoe.scale.set(.91, 1, .82);
     return { s, leg, shin, sleeve, fore, fist, shoe };
   });
 
@@ -281,7 +296,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
     // The planted heel takes the blow. Rotate the pelvis, weapons and feet
     // together before the spine recoils and the arms open out.
     const heel = knight ? 25 : brute ? 26.5 : levy ? 15.5 : lord ? 12 : 11;
-    const rock = -h*(levy ? .97 : knight ? .46 : scuff || dealer ? 0 : .61);
+    const rock = -h*(levy ? .97 : knight ? .46 : scuff ? 0 : .61);
     base.rotation.set(0,trick ? trick.turn : move === 'spin' ? Math.PI*4*t : 0,rock);
     base.position.x = heel*base.scale.x*(1-Math.cos(rock));
     base.position.y = -.5-heel*base.scale.x*Math.sin(rock);
@@ -292,9 +307,8 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       base.position.x = base.scale.x*(trick.at[0]+mid*Math.sin(tip));
       base.position.y = -.5+base.scale.y*(trick.at[1]+mid*(1-Math.cos(tip)));
     }
-    const idle = Math.sin(t*2.38), fall = move === 'defeat', sit = move === 'sit';
-    const hang=dealer && move==='hang';
-    const drop = fall && !scuff && !old && !dealer;
+    const idle = Math.sin(t*2.38), fall = move === 'defeat';
+    const drop = fall && !scuff && !old;
     const k = move === 'recover' ? .24 : bent(a);
     // The folds gather as the body drops. The cloak trails the shoulder
     // when the captain rocks back, keeping the long hem above the heel.
@@ -309,22 +323,13 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
     const [[...pelvis], bank, yaw, center, pitch, roll, left, right] = trick?.ride ?? ride(move, t, a, h);
     const weight = lord ? 14 : levy ? 12 : 10;
     const stride = move === 'march' ? Math.sin(t*Math.PI*2) : 0;
-    const hipY = dealer ? sit ? 44 : 55 : old ? 41 : brute ? 43 : lord ? 52 : 49;
+    const hipY = old ? 41 : brute ? 43 : lord ? 52 : 49;
     const crouch = brute ? 30.1 : knight ? 31.6 : levy ? 31 : 36;
     const hips = drop ? crouch : hipY+idle*.56+Math.abs(stride)*1.35-6*k-3*h;
-    const facing = old ? .27 : sit ? .78 : dealer ? .36 : brute ? -.51 : knight ? -.38 : lord ? -.38 : -.58;
-    const lean = brute ? .31 : old ? -.116 : sit ? -.15 : dealer && move === 'roll' ? -.24 : lord ? .151 : dealer ? -.04 : knight ? .049 : .098;
+    const facing = old ? .27 : brute ? -.51 : knight ? -.38 : lord ? -.38 : -.58;
+    const lean = brute ? .31 : old ? -.116 : lord ? .151 : knight ? .049 : .098;
     body.position.set(drop ? 5 : -k*11+h*6, hips, 0);
     body.rotation.set(.049, facing, drop ? 1.04 : lean+k*(brute?.265:.41)-h*.36, 'ZXY');
-    if (dealer && !sit) {
-      // Settle onto the back foot, with the free knee turned in.
-      body.position.x -= 3.35;
-      body.rotation.z -= .057;
-    }
-    if(dealer && !sit && (hang||k||h)){
-      body.position.set(-3-13*k+8*h,hang?51:55+9*k+6*h,0);
-      body.rotation.set(hang?.42:.11,hang?-.62:-.44,hang?.19:.49*k-.58*h,'ZXY');
-    }
     if (scuff) {
       // Lengthen the standing leg without shifting the board or hand targets.
       if (!trick?.loose) pelvis[1] += Math.min(3, Math.max(0, (pelvis[1]-center[1]-20)*.24));
@@ -335,20 +340,11 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
     const skating = move === 'roll' || move === 'idle';
     const chin = fall ? .58 : scuff ? (skating ? -.045 : .13) : brute ? .21 : .07;
     const gaze = scuff ? 1.05-yaw+(move === 'spin' ? .26 : skating ? -.21 : 0)
-      : sit ? -.32 : dealer ? .105 : old ? .21 : lord ? -.15 : -.28;
+      : old ? .21 : lord ? -.15 : -.28;
     head.rotation.set(chin+idle*.026-h*.24+fit*.06, gaze+.37*turn, -body.rotation.z*.59+h*.34);
     if(trick?.look) head.rotation.x -= .52*trick.look;
-    if(hang) {
-      head.position.set(-2,36.1,6.7);
-      head.rotation.set(.58,.08,.17);
-    }
     if (deck) {
-      if (scuff) { deck.position.set(...center); deck.rotation.set(roll, trick ? trick.shove-.15 : move === 'spin' ? yaw+.23 : -.15, pitch, 'ZYX'); }
-      else { deck.position.set(sit ? 18 : 0, sit ? 17 : 11.8+idle*.62, sit ? 18 : 0); deck.rotation.set(0, sit ? .5 : -.16, sit ? .047 : 0); }
-      if(dealer && !sit && (k||h||hang)){
-        deck.position.set(-10*k+9*h,11.8+20*k+14*h,0);
-        deck.rotation.set(.18*k,-.2,-.42*k+.26*h,'ZXY');
-      }
+      deck.position.set(...center); deck.rotation.set(roll, trick ? trick.shove-.15 : move === 'spin' ? yaw+.23 : -.15, pitch, 'ZYX');
       deck.updateMatrix();
     }
     body.updateMatrix();
@@ -368,7 +364,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       const anchor: Pt = point(s*(heavy ? 11 : 6), 0, 0);
       // A board that came half round under her is the same board from its other end: each foot stands on the end on its own side.
       const end = scuff && trick && Math.cos(trick.shove) < -.01 ? -s : s;
-      const ankle: Pt = deck ? v([end*(dealer ? sit ? 7.8 : 9.2 : 18), 5+(move === 'flip' ? 22+s*3 : 0), dealer ? -s*1.32 : 0]).applyMatrix4(
+      const ankle: Pt = deck ? v([end*18, 5+(move === 'flip' ? 22+s*3 : 0), 0]).applyMatrix4(
         move === 'flip' ? new T.Matrix4().makeTranslation(...center) : deck.matrix).toArray() :
         [s*(strideWidth+6*k), heavy ? 6.89 : 4.12, -s*3];
       // Off the board one foot is over the other in the air, and both are level on the ground.
@@ -383,7 +379,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       const lifts = steps && !deck ? treads(steps, s, ankle) : null;
       const knee: Pt = blend(anchor, ankle, .5);
       if (lifts) { knee[0] += lifts[0]; knee[1] += lifts[1]; }
-      knee[0] += scuff ? s*(5+Math.max(0, 46-pelvis[1])*.28)+4 : dealer ? 3 : lord || levy ? -1-k*7 : -5-k*6;
+      knee[0] += scuff ? s*(5+Math.max(0, 46-pelvis[1])*.28)+4 : lord || levy ? -1-k*7 : -5-k*6;
       knee[1] += scuff ? Math.max(0, 34-(pelvis[1]-center[1]))*.43 : 0;
       knee[2] += scuff ? 8 : levy || lord ? 1.2 : 4;
       if (drop) {
@@ -391,20 +387,12 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
         knee[1] = s > 0 ? (heavy ? 15 : 6.5) : 22;
         if (s > 0 && heavy) knee[2] = ankle[2] + 3;
       }
-      if (dealer) {
-        knee[0] += (s>0 ? -3 : -2) + (move==='roll' ? 3 : 0);
-        if (s>0) knee[2] += 4;
-      }
-      if (sit) {
-        // Thigh runs along the seat, the back heel tucked beneath the rail.
-        knee[0] = 18+s*5; knee[1] = 43-s; knee[2] = 16-s*4.5;
-      }
       if (old) { knee[0] = ankle[0]; knee[1] = 24; }
       join(leg, anchor, knee); join(shin, knee, ankle);
       shoe.position.set(...ankle);
-      shoe.rotation.set(0, scuff || dealer ? .64+s*.41 : old ? 0 : -.84+s*.28,
-        scuff ? pitch*(1-(trick?.loose ?? 0)) : dealer && !sit ? deck!.rotation.z : 0, 'ZXY');
-      const shoulder = point(s*(brute ? 28 : knight ? 23 : scuff ? 9 : dealer ? 7.82 : weight), scuff ? 25 : 24, 0);
+      shoe.rotation.set(0, scuff ? .64+s*.41 : old ? 0 : -.84+s*.28,
+        scuff ? pitch*(1-(trick?.loose ?? 0)) : 0, 'ZXY');
+      const shoulder = point(s*(brute ? 28 : knight ? 23 : scuff ? 9 : weight), scuff ? 25 : 24, 0);
       let target: Pt;
       if (scuff) {
         target = s<0 ? left : right;
@@ -412,13 +400,6 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
         if (hold) target = blend(target,v(hold.on).applyMatrix4(deck!.matrix).toArray(),hold.w);
       }
       else if (old) target = s<0 ? [-17, 39, 3] : [13, 43, 8];
-      else if (dealer) {
-        if (sit) target = s<0 ? [9, 48, 19] : [21, 48, 10];
-        else if(move==='roll') target=s<0 ? [-31,62,2] : [22,54,11];
-        else if(hang) target=[s*14-10,41+s,12];
-        else target=blend(blend(s<0 ? point(-9,5,3.8) : point(14,-7,7),
-          s<0?[-34,49,15]:[12,89,8],k),s<0?[3,59,9]:[41,70,12],h);
-      }
       else if (levy || knight) {
         const handAt=s<0 ? (levy?23:15) : 0;
         target=v([0,handAt,0]).applyMatrix4(weapon.matrix).toArray();
@@ -431,18 +412,11 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       elbow[0] += s*(scuff ? 4 : heavy ? 8 : levy ? 2 : 4)+(levy || knight ? 6 : 2);
       elbow[1] -= scuff ? 2 : levy || knight || lord ? 8 : 3;
       elbow[2] += scuff ? (s<0 ? 6 : -6) : s>0 ? 5 : -1;
-      if (dealer) {
-        if (sit) elbow = s<0 ? [-9, 52, 9] : [17, 53, 0];
-        else if(move==='roll') elbow = s<0 ? [-19,69,-1] : [24,66,5];
-        else if(hang) elbow=[s*12-10,55+s,10];
-        else elbow=blend(blend(point(s<0?-22:12,s<0?10:8,-1),
-          s<0?[-39,66,8]:[-4,79,1],k),s<0?[10,75,4]:[43,86,4],h);
-      }
       join(sleeve, shoulder, elbow); join(fore, elbow, target);
       fist.position.set(...target); fist.position.z += scuff ? 1 : 2;
       if (scuff && s>0) fist.scale.y = fist.scale.x*(1-.45*(trick?.clench ?? 0));
       fist.rotation.z = scuff ? Math.atan2(target[0]-elbow[0], elbow[1]-target[1])
-        : dealer ? (sit ? .96 : hang ? s*.28 : k||h ? Math.atan2(target[0]-elbow[0],elbow[1]-target[1]) : s<0 ? .56 : -.15) : lord && s === -1 ? -k*1.31 : lord ? -.89 : drop ? Math.PI/2 : tilt;
+        : lord && s === -1 ? -k*1.31 : lord ? -.89 : drop ? Math.PI/2 : tilt;
     }
     marks?.update();
   }

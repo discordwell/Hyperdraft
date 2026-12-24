@@ -7,7 +7,7 @@
 import { DRAWN_SHARE, FEET_DROP } from '../shape.tsx';
 import { BODIES, STRIKES, standsIn, whoseBody, type Body, type BodyId, type Wears } from '../bodies.ts';
 import { heardNow } from '../touches.ts';
-import { LEAVES } from './below/names.ts';
+import { GONG, LEAVES, STRIKES_AT } from './below/names.ts';
 import { PAID_GOES, wayOf } from './goes.ts';
 import { POOL } from '../../mechanics/line/cards.ts';
 import { trickFor } from './plays.ts';
@@ -46,6 +46,21 @@ function leaving(cast: Cast): Cast {
   };
 }
 
+/** From when to when what he did hangs over in him, and he is back out of it, as shares of all of it. */
+const HANGS = [STRIKES_AT + .2, .9] as const;
+/** A blow of his (bodies.ts `strikes`) that he makes from where he stands and strikes nobody with, as a move of his own. */
+function calls(cast: Cast): Cast {
+  return {
+    ...cast,
+    plays: name => name === GONG || (cast.plays?.(name) ?? false),
+    animate(time, attack, hit, act, told) {
+      if (act?.name !== GONG) return cast.animate(time, attack, hit, act, told);
+      const { at } = act, left = 1 - Math.min(1, Math.max(0, (at-HANGS[0])/(HANGS[1]-HANGS[0])));
+      return cast.animate(time, 0, hit, null, { struck: null, walked: null, ...told, swing: { by: 'blow', with: GONG, at: Math.min(1, at/STRIKES_AT), held: Math.min(1, Math.max(0, (at-STRIKES_AT)/(HANGS[0]-STRIKES_AT))), left, rises: 0 } });
+    },
+  };
+}
+
 /** `key`: whom it is; `drawn`: the figure drawn in code, for a body that is posed by it. */
 type Made = (as: Wears, key: string, drawn: () => Cast) => Cast;
 type Kit = typeof import('../../../../packages/shell/src/cinema/figure/index.ts');
@@ -69,9 +84,10 @@ const standing = (id: BodyId, { figure, kit }: Filed): Made => (as, key, drawn) 
   if (body.posed) return kit.follow(drawn(), figure, follows(body, as));
   // On the same ground as a figure drawn in code (theatre.tsx `fightCast`).
   const at = { height: as.tall/DRAWN_SHARE, ground: FEET_DROP-.53/DRAWN_SHARE, tint: body.tint };
-  const way = wayOf(key);
+  const way = wayOf(key), sound = as.foot ?? body.foot;
   // The time of his way to her is what it is for the one drawn in code (goes.ts).
-  return { ...leaving(kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: as.goes ?? body.goes, breaks: body.breaks, without: as.without, swells: as.swells, looks: body.looks, hurt: body.hurt, away: body.away, copies: body.copies && copyOf, idles: body.idles, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: as.foot ?? body.foot, gain: home ? HOME : 0 }]) })), trails: false };
+  const his = kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: as.goes ?? body.goes, breaks: body.breaks, without: as.without, swells: as.swells, looks: body.looks, hurt: body.hurt, away: body.away, rim: body.rim, copies: body.copies && copyOf, idles: body.idles, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: sound === null ? undefined : home => heardNow([{ sound, gain: home ? HOME : 0 }]) });
+  return { ...leaving(body.strikes?.[GONG] === undefined ? his : calls(his)), trails: false };
 };
 
 /** What is on its way now, by its address. */

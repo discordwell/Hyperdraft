@@ -457,7 +457,7 @@ describe("the purse", () => {
     expect([line(ride(s)).mult, line(land(s)).mult, gold(s)]).toEqual([10, 0, 0]);
     expect(line(played(["put_money_on_it"], "dummy", ["put_money_on_it"])).mult).toBe(20);
   });
-  it("Money Talks: every coin a card spends is a point in the line; fixed, two", () => {
+  it("Big Spender: every coin a card spends is a point in the line; fixed, two", () => {
     const spent = (fixed: readonly CardKey[] = []): number => line(played(["money_talks", "energy_drink", "hush_money", "put_money_on_it"], "dummy", fixed)).trickPoints;
     expect([spent(), spent(["money_talks"])]).toEqual([100, 200]);
   });
@@ -559,7 +559,7 @@ describe("cards that come round again", () => {
     expect(read(game, s).run.deck[uid! as CardUid]!.lifetime).toBe("encounter");
     expect(inHand(game, cast(at(["do_a_kickflip"], "dummy", ["do_a_kickflip"]), "do_a_kickflip").state, "kickflip").length).toBe(2);
   });
-  it("Victory Lap: 2 energy each time the discard pile becomes the draw pile, by a draw or a scry; fixed, 2 cards", () => {
+  it("Second Wind: 2 energy each time the discard pile becomes the draw pile, by a draw or a scry; fixed, 2 cards", () => {
     const empty = (s: GameState): GameState => edit(game, s, (es) => void es.enc.piles.discard.push(...es.enc.piles.unseen.splice(0)));
     const before = empty(playAll(at(["victory_lap", "scout"]), ["victory_lap"]));
     const after = cast(before, "scout").state;
@@ -876,7 +876,7 @@ describe("landing 5: what the bar loses, and what she does without", () => {
     expect(up(land(row)).filter((e) => e.maxHp === 400)).toEqual([]);
     expect(5000 - last.hp).toBeGreaterThanOrEqual(300 + 400 * (up(row).length - 2));
   });
-  it("Say Yes: two Bailiffs who collect nothing, for 2 energy and 2 cards, until the stage is full", () => {
+  it("The More the Merrier: two Bailiffs who collect nothing, for 2 energy and 2 cards, until the stage is full", () => {
     const s = at(["say_yes"]);
     const after = cast(s, "say_yes").state;
     expect([foes(after).length - foes(s).length, energy(after) - energy(s), hand(after) - hand(s)]).toEqual([2, 2, 1]);
@@ -944,7 +944,7 @@ describe("landing 6: a dare, a full hand, and what each landing leaves bigger", 
     const without = (end: (x: GameState) => GameState): number => hp(end(grip(playAll(at(["nose_grab", "ollie"], "bite"), ["nose_grab"]), 5)));
     expect([s([], land) - without(land), s([], ride) - without(ride), s(["too_cool"], ride) - without(ride)]).toEqual([2, 0, 3]);
   });
-  it("Bank It: 5 points for each symbol, and the bar is empty; fixed, 7", () => {
+  it("All In: 5 points for each symbol, and the bar is empty; fixed, 7", () => {
     const keys: readonly CardKey[] = ["ollie_180", "double_flip", "bank_it"];
     const plain = line(played(["ollie_180", "double_flip"]));
     expect([line(played(keys)).trickPoints - plain.trickPoints, line(played(keys)).bar.flip, line(played(keys, "dummy", ["bank_it"])).trickPoints - plain.trickPoints]).toEqual([15, 0, 21]);

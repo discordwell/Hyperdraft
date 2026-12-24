@@ -4,6 +4,7 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { waysIn } from "./begin.ts";
 import { finger, opened, pressable, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no run");
@@ -18,11 +19,12 @@ test.describe("a phone held landscape at 844 by 390", () => {
   test.use({ viewport: { width: 844, height: 390 } });
   test("a tap on the top of the introduction's CONTINUE goes on with it, and the guide comes after it", async ({ page, browserName }) => {
     await opened(page);
-    test.skip((await page.locator('[data-control="new-run"]').count()) === 0, "the game draws its own title");
-    await page.tap('[data-control="new-run"]');
-    await page.tap('[data-setting="difficulty-regular"]');
-    await pressable(page);
-    await page.tap('[data-control="start"]');
+    const ways = await waysIn(page);
+    test.skip(ways.length === 0, "the game draws its own title");
+    for (const way of ways) {
+      await pressable(page);
+      await page.tap(way);
+    }
     const up = await page.waitForSelector("[data-region=intro]", { timeout: 5_000 }).catch(() => null);
     test.skip(up === null, "the game's run opens with no introduction");
     test.skip((await page.evaluate(() => document.body.getAttribute("data-page-kind"))) !== "fight", "the introduction covers no fight");

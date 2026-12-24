@@ -273,7 +273,7 @@ function nextIn(es: EncSim, s: LineState, landing: Landing | null = null): Pick<
     const { pattern } = enemyDef(es.game.content, x.enemy);
     const first = x.opensOn ?? pattern.opener[0] ?? (pattern.then.kind === "cycle" ? pattern.then.order[0] : undefined);
     const n = first === undefined ? null : hitsOf(actionDef(pattern, first, es.run.difficulty), oathsNow(es));
-    return n === null ? null : Math.round(n * evenShare(es.game, es.enc.caseId, x.enemy, first!));
+    return n === null ? null : Math.round(n * evenShare(es.game, es.enc.caseId, x.enemy, first!, es.run.difficulty));
   });
   const own = slots.length === 0 ? null : swingsHere(es, s, landing);
   const comes = slots.length === 0 ? null : spotComes(es, s);
@@ -537,7 +537,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   if (v.marks.roped) out.push(`  Roped: no ${KIND_WORD[v.marks.ropedOff ?? "grind"].many} this turn.`);
   if (v.marks.whistled) out.push("  Whistled: you cannot ride this turn.");
   if (v.marks.sand > 0) out.push(`  Sand: your next landing deals ${v.marks.sand} less.`);
-  if (v.marks.marked) out.push(`  Marked: your next landing is ${shareWord(0.2)} smaller.`);
+  if (v.marks.marked) out.push(`  Off Balance: your next landing is ${shareWord(0.2)} smaller.`);
   if (v.marks.heckled) out.push("  Heckled: a trick of the same kind as the one before it scores nothing this turn.");
   if (v.marks.lifted.length > 0) out.push(`  Shorthanded: your draw was ${v.marks.lifted.length} short this turn.`);
   const m = v.management;

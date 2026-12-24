@@ -5,8 +5,8 @@
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import type { Apart, Crawl, Hangs } from "./joints.ts";
-import { apartIn, bearsIn, crawlIn, crouchIn, hangsIn, hingeIn, joined, piecesIn } from "./joints.ts";
+import type { Apart, Crawl, Curl, Hangs, Hover, Looks, Rolls } from "./joints.ts";
+import { apartIn, bearsIn, crawlIn, crouchIn, curlsIn, hangsIn, hingeIn, hoverIn, joined, looksIn, piecesIn, pocketIn, ridesIn, rollsIn, sitsIn, tipsIn } from "./joints.ts";
 import type { Legs } from "./legs.ts";
 import { giveLegs } from "./legs.ts";
 
@@ -30,14 +30,27 @@ export type Figure = {
   readonly hangs: Readonly<Record<string, Hangs>>;
   /** How much of what a blow takes his hips down is his: little in a coat that lies on his legs to the ankle, which a bent knee would come through. */
   readonly crouch: number;
+  /** How much of the way over he goes as he falls in one piece: less for one who leans back as he stands, or his head would be in the floor. */
+  readonly tips: number;
   /** What it is told by, where it is no man's body but rings on many feet (crawl.ts). */
   readonly crawl: Crawl | null;
   /** What of it is on a hinge (hinge.ts). */
   readonly hinge: ReturnType<typeof hingeIn>;
-  /** The joint of the thing he bears in his other hand (joints.ts `bearsIn`), the pieces it is made of, and how each goes its own way as he falls. */
+  /** The joint of the thing he bears in his other hand (joints.ts `bearsIn`), and the pieces it is made of. */
   readonly bears: string | null;
   readonly loose: ReturnType<typeof piecesIn>;
+  /** What goes its own way as he falls, by its joint's name. */
   readonly apart: Readonly<Record<string, Apart>>;
+  /** The joint of the board both its feet are on, which of its hands is in a pocket and what that goes with, and how it hangs in the air (joints.ts). */
+  readonly rides: string | null;
+  readonly pocket: ReturnType<typeof pocketIn>;
+  readonly hover: Hover | null;
+  readonly sits: boolean;
+  /** How that rolls away from him as he falls, where it is round. */
+  readonly rolls: Rolls | null;
+  /** His faces, and his fingers (features.ts). */
+  readonly looks: Looks | null;
+  readonly curls: Readonly<Record<string, Curl>>;
 };
 /** `leg`: the leg it is part of, by its name (legs.ts), or null. */
 export type Point = { readonly mesh: string; readonly at: number; readonly leg: string | null };
@@ -69,7 +82,7 @@ export function cornerOf(mesh: THREE.Mesh, i: number, into: THREE.Vector3): THRE
 }
 
 /** Not what it lies on: a hand hangs lower than the rest of it, and so does a coat, on the bone that is left over its legs, and what swings on it. */
-const HANGS = /^(sleeve|fore|fist|weapon|second|root|skirt|hang)/;
+const HANGS = /^(sleeve|fore|fist|curl|thumb|weapon|second|root|skirt|hang)/;
 const LEG = /^(leg|shin|shoe|foot|feel)/;
 /** The bone that holds most of a corner. */
 export function holderOf(mesh: THREE.Mesh, at: number): string {
@@ -143,5 +156,5 @@ export function figureOf(scene: THREE.Group, animations: readonly THREE.Animatio
   const own = meshes.filter((m) => !isWeapon(m) && !isHung(m)), all = own.flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every, on: holderOf(m, i * every) })));
   const points = [...all, ...furthest(own)].filter(({ on }) => !HANGS.test(on)).map(({ mesh, at, on }) => ({ mesh, at, leg: LEG.test(on) ? on.replace(LEG, "leg") : null })), hangs = hangsIn(scene);
   const sides = all.filter(({ on }) => hangs[on]?.door !== undefined).map(({ mesh, at }) => ({ mesh, at, leg: null }));
-  return { scene, clips, tall: high - low, low, legs, points, sides, hangs, crouch: crouchIn(scene), crawl, hinge: hingeIn(scene), bears, loose: piecesIn(scene), apart: apartIn(scene) };
+  return { scene, clips, tall: high - low, low, legs, points, sides, hangs, crouch: crouchIn(scene), tips: tipsIn(scene), crawl, hinge: hingeIn(scene), bears, loose: piecesIn(scene), apart: apartIn(scene), rides: ridesIn(scene), pocket: pocketIn(scene), hover: hoverIn(scene), sits: sitsIn(scene), rolls: bears === null ? null : rollsIn(scene), looks: looksIn(scene), curls: curlsIn(scene) };
 }
