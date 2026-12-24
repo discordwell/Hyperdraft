@@ -8,6 +8,7 @@ import { CARDS, PARTS, plain } from './cards.mjs'
 import { aboard, along, bait, bays, budge, busy, carried, clear, dodge, fits, guarded, hang, hangs, hurt, inTube, left, load, lose, onward, rails, rel, restand, rounds, run, settled, shipIn, trail, work, worksOn } from './ships.mjs'
 import { FOES, breakOff, cellsOf, come, fid, foe, midOf, moves, settle, sizeOf, spot, theyAim, theyFire, theyGo, tight, trips, wideOf } from './foes.mjs'
 import { match, seat, them } from './duel.mjs'
+import { asleep, cover, sleeps } from './ends/coldstart.mjs'
 
 export { CARDS, PARTS, plain }
 export { FOES, bodyOf, cellsOf, fid, inWake, lineOf, midOf, settle, sizeOf, trips, wideOf } from './foes.mjs' // who comes at her is there
@@ -179,7 +180,7 @@ const SIDES = ['stern', 'port', 'bow', 'starboard']
 /** The plates on a side of a great ship, whichever of the two it is, in a match. A bow loses them for good (worn).
  *  The owner, 2026-12-23: "successive damage to the front should strip armor." */
 export const platesOf = (q, side) => Math.max(0, RULES.armor[side] - (side === 'bow' ? q.worn ?? 0 : 0)) + (has(q, 'plates') && (side === 'port' || side === 'starboard') ? PARTS.plates.armor : 0)
-const sealing = (s) => (s.seal ? CARDS.seal.armor : 0)
+const sealing = (s) => (s.seal ? CARDS.seal.armor : 0) + cover(s)
 /** What stands on a side of her: in a match always something, and more while her bays are sealed. */
 export const armorAt = (s, side) => (s.him ? platesOf(s, side) : has(s, 'plates') && (side === 'port' || side === 'starboard') ? PARTS.plates.armor : 0) + sealing(s)
 /** Every loss of hull goes through here: a shot, a torpedo, a mine, a ram. With Bulkheads a turn takes no more than so much. Says what it took. */
@@ -253,7 +254,7 @@ export function lay(s, i, b, at, far = 1) {
   return true
 }
 /** The wheel answers one turn later, near the mass at once. Not while she goes full ahead. */
-export const canWheel = (s) => !s.helm && !s.over && s.orders > 0
+export const canWheel = (s) => !s.helm && !s.over && s.orders > 0 && !asleep(s)
 export function wheel(s, by) { if (!canWheel(s)) return false; if (quick(s, by)) { s.helm = { by, in: 1 }; s.orders--; settle(s); say({ t: 'order', is: 'begins', what: 'wheel', by, in: 1, now: true }); return true } s.helm = { by, in: s.delay }; s.orders--; if (!voice) say({ t: 'order', is: 'given', what: 'wheel', by, in: s.helm.in }); return true } // his is sealed
 /** The wheel answers this turn, once a fight. They see the Tugs pull, and choose again where to go. */
 export const canPull = (s) => !gripped(s) && has(s, 'bowTugs') && !s.tugged && !s.helm && !s.dash && !s.over && s.orders >= PARTS.bowTugs.cost
@@ -262,7 +263,7 @@ export const canRing = (s, by) => has(s, 'telegraph') && !s.rung && !s.over && s
 /** From this turn on she goes one space more or less. They hear it, and choose again where to go. */
 export function ring(s, by) { if (!canRing(s, by)) return false; s.speed += by; s.rung = 1; settle(s); say({ t: 'order', is: 'begins', what: 'speed', by, in: 1, now: true }); return true }
 
-const gunOn = (s, b) => (s.bays[b]?.what === 'gun' ? CARDS[s.bays[b].card] : null)
+const gunOn = (s, b) => (s.bays[b]?.what === 'gun' && !sleeps(s, b) ? CARDS[s.bays[b].card] : null)
 export const fullSide = (s, q) => [0, 1, 2].every((i) => gunOn(s, q + i))
 /** What the gun on bay b brings. 0: there is none. */
 export const count = (s, b) => { const K = gunOn(s, b), q = b - (b % 3); return K ? K.brings + (K.alone && [0, 1, 2].every((i) => q + i === b || !s.bays[q + i]) ? K.alone : 0) + (fullSide(s, q) ? RULES.full : 0) + (s.aimed ? CARDS.hold.adds : 0) : 0 }

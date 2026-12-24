@@ -62,6 +62,12 @@ export const CAPTAINS = [[
     does: 'Two Shield Ships stand between you and him, and Fighters are already out.',
     asks: 'Two Shield Ships stand between you and him, and what you fire ends there. Go through them with your bow, or come round from his other side.',
     deck: [...n(4, 'bombers'), ...n(3, 'fighters'), ...n(2, 'drones', 'guard', 'scramble'), 'tender'] },
+  { id: 'coldstart', name: 'Cold Start', hull: 14, parts: ['gundeck'], temper: like('wall', { near: 6, pull: 0, guns: 4, wish: { closed: 10 } }), far: 2, at: [12, 6, 1], rubble: [...rock(5, 7), ...rock(18, -3)], stays: 1, last: LAST,
+    sleeps: [[4, 'corvette'], [1, 'gun'], [3, 'corvette'], [0, 'gun'], [5, 'frigate'], [2, 'gun']],
+    ...comes(7, like('wall', { near: 4, pull: 5, care: 7, bite: 12, guns: 4, ram: 30, wish: { along: 20, closed: 8, meet: 14 } })),
+    does: 'He starts asleep, with armor all around. Every turn another of his bays wakes up, until all of him is awake.',
+    asks: 'He starts asleep, with armor all around. Every turn another of his bays wakes up, until all of him is awake.',
+    deck: [...n(4, 'gun'), ...n(3, 'corvette'), ...n(2, 'fighters', 'torpedo'), ...n(1, 'frigate', 'grapple')] },
 ], [
   // ------------------------------------------------ act 2: six with two things that work together
   { id: 'belt', name: 'Mine Belt', hull: 13, parts: ['rack', 'rail'], temper: like('wall', { near: 10, pull: 1, guns: 0.5, stern: 2, salvo: 2, bow: 0, ram: 0, nerve: 0.6, wish: { across: 24, belted: 40 } }), far: 3, at: [13, -6, 1], laid: [[4, -7], [6, 8], [11, 0]] /* one on each way she can take, and a gap beside each. Without them he was solved by any swing in turn one: 0.3 of 12, for then he lies eleven spaces off to her side, and nothing he lays gets before her again */, rubble: [...rock(5, -12), ...rock(18, 3)], drift: 'starboard',
