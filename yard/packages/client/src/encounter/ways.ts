@@ -57,6 +57,8 @@ export const doorAheadW = (door: number, chips: number): number => door + AHEAD 
 
 /** A door's row behind the one whose fall opens it: a glyph and a face. */
 export const doorFallW = DOOR_W + CHIP_W + CHIP_GAP;
+/** The door with NOW on it, and what each blow at them takes. */
+export const doorCallW = (chips: number): number => DOOR_W + CHIP_W + (chips - 1) * (CHIP_W + CHIP_GAP);
 
 /** A row to place: what it is about (its spot), where its foot stands before anything under it raises it, its width. */
 export type WaySpec = {

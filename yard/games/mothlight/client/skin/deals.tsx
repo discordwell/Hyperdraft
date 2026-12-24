@@ -8,6 +8,7 @@ import { dealLetters } from "../../../../packages/shell/src/ui/Deals.tsx";
 import type { Picture, Plan } from "../card-art/kit.ts";
 import { drawn, oval } from "../card-art/kit.ts";
 import { lantern, moth } from "../card-art/things.ts";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 
 const LAMP = "255, 207, 120", MOON = "214, 236, 246", NIGHT = "7, 13, 34";
 
@@ -108,11 +109,11 @@ function DealCard({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>)
       {picture !== null && <span aria-hidden="true" style={{ flex: phone ? "0 1 32%" : "0 1 42%", background: `${picture} center/cover`, borderBottom: `2px solid ${INK}` }} />}
       {/* The picture gives way to a long deal's words, and none of them is cut (filmed on a phone, 2026-12-23). */}
       <span style={{ flex: "1 0 auto", display: "grid", alignContent: "start", justifyItems: "center", gap: phone ? 3 : 10, padding: phone ? "5px 8px 0" : "18px 18px 0", textAlign: "center" }}>
-        <span className="display" style={{ fontSize: phone ? 17 : 27, lineHeight: 1.05 }}>
+        <span className="display" style={{ fontSize: asText(phone ? 17 : 27), lineHeight: 1.05 }}>
           {deal === null ? DEALS_DRESS.words.none.title : deal.name}
         </span>
-        <span style={{ fontSize: phone ? 13 : 18, lineHeight: phone ? 1.2 : 1.28, fontWeight: 500, textWrap: "balance" }}>{deal === null ? DEALS_DRESS.words.none.line : deal.face}</span>
-        {won > 0 && <span className="display" style={{ fontSize: phone ? 13 : 17, color: "#8a5f13" }}>{won === 1 ? "Won once" : `Won ${won} times`}</span>}
+        <span style={{ fontSize: asText(phone ? 13 : 18), lineHeight: phone ? 1.2 : 1.28, fontWeight: 500, textWrap: "balance" }}>{deal === null ? DEALS_DRESS.words.none.line : deal.face}</span>
+        {won > 0 && <span className="display" style={{ fontSize: asText(phone ? 13 : 17), color: "#8a5f13" }}>{won === 1 ? "Won once" : `Won ${won} times`}</span>}
       </span>
     </span>
   );

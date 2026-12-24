@@ -104,7 +104,7 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 
 - **Lord Alabaster** lifts every good place to skate out of the world so that nobody can spoil it. The Deep End was one of them.
 - **The four pieces over the pool** (The Collection) are such places, cut out whole: a bowl, a rail, six stairs and a halfpipe. On a chain
-  nobody can skate them. Once one is down in the pool somebody can, so its kind counts double from then on.
+  nobody can skate them. Once one is down in the pool somebody can, so its kind's points count double from then on.
 - **The Attendants** polish out what she leaves behind her, and would like her to stop leaving it.
 - **The critics, the framers and the Mummers** are there for his private view: the critics to review it, the framers to hang whatever she
   does well, the Mummers to play for the guests, with one part not cast, the one who falls.

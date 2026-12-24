@@ -150,7 +150,8 @@ describe("the encounter layout", () => {
               if (l.favorsHead !== null) all["heading"] = l.favorsHead;
               l.enemyPlates.forEach((r, i) => (all[`plate${i}`] = r));
               for (const p of noOverlaps(all)) if (/favor|heading|inPlay/.test(p)) wrong.push(`${at}: ${p}`);
-              if (l.phone === true && x >= STAGE.detectiveX && right(l.inPlay) > l.augieBack + 8) wrong.push(`${at}: inPlay lies on him`);
+              // On the lowest phones the pile of cards gone leaves the count of those in play one place: over his back, short of his middle.
+              if (l.phone === true && x >= STAGE.detectiveX && right(l.inPlay) > (h > 375 ? l.augieBack + 8 : l.augie.feet.x + 4)) wrong.push(`${at}: inPlay lies on him`);
             }
     }
     expect(wrong.slice(0, 12)).toEqual([]);
@@ -516,4 +517,20 @@ describe("the whole-picture stage", () => {
         }
     expect(problems).toEqual([]);
   });
+});
+
+// Regression (seen in the last case, 2026-12-24): with the kit and thirteen things in one row beside the tabs, the file of
+// six steps was drawn at 0.7 of its size on a page of 1440 and at 0.4 on one of 1024, its circles too small to count.
+it("the last case's file keeps its size beside whatever he keeps, which lies in two rows where one leaves it too little", () => {
+  /** How wide the file of six steps is as it is made, at u = 1 (the Midnight Incline's, measured in the page). */
+  const six = 715;
+  for (const [w, h, least] of [[1024, 768, 0.65], [1280, 720, 0.9], [1366, 768, 0.9], [1440, 900, 0.9], [1536, 864, 0.9], [1728, 934, 0.9], [1920, 1080, 0.9]] as const)
+    for (let kept = 0; kept <= 16; kept++) {
+      const f = frameOf({ w, h });
+      if (!f.ok) throw new Error("no frame");
+      const l = encounterLayout(f.frame, { heights: [1, 1], tallest: 1, hand: 5, spendSlots: 2, augie: 0.3, kept, kit: true });
+      expect(l.band.w / (six * l.u), `${kept} things at ${w} by ${h}`).toBeGreaterThan(least);
+      // Two rows and the gap between them stand centred 2 px under the tabs' middle (ui/his/style.ts `.fight-kept`): inside the window.
+      if (l.kept!.rows === 2) expect(2 * l.kept!.side + 4).toBeLessThanOrEqual(l.runBar.h + 4);
+    }
 });

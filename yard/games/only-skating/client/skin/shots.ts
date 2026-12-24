@@ -75,12 +75,13 @@ void main(){
     light+=vec3(1.,.66,.4)*ray*(1.-smoothstep(0.,.16,abs(r-reach)))*(1.-hit);
   }
   if(fire>.5){
+    // It goes out once, from its mouth to whom it burnt, thinner as it goes.
     float on=len*clamp(ms/max(1.,flight),0.,1.), out_=clamp((ms-flight-140.)/260.,0.,1.);
-    float along=clamp(at.x/len,0.,1.), w=.1+.3*along;
+    float along=clamp(at.x/len,0.,1.), w=(.1+.3*along)*(1.-.45*out_);
     float lick=cloud(vec2(at.x*2.6-ms*.017,at.y*4.+seed*5.));
     float body=smoothstep(-.05,.1,at.x)*(1.-smoothstep(on-.5,on+.1,at.x+lick*.6))*(1.-smoothstep(w*.35,w,abs(at.y)+(.5-lick)*.3));
-    body*=1.-smoothstep(out_*1.2-.2,out_*1.2,1.-along*.9-lick*.2+out_*.0)*step(.001,out_);
-    light+=body*(1.-out_)*mix(vec3(1.,.3,.1),vec3(1.,.85,.5),lick*body*1.3);
+    body*=smoothstep(out_*1.35-.25,out_*1.35,along*.9+lick*.2);
+    light+=body*mix(1.,.6,out_)*mix(vec3(1.,.3,.1),vec3(1.,.85,.5),lick*body*1.3);
   }
   float a=clamp(max(cover,max(light.r,light.g)*.0),0.,1.);
   // Light is added, smoke covers: one blend for both.

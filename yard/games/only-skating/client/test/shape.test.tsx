@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
 import { BLESSINGS } from "../../mechanics/types.ts";
 import type { SpotShape } from "../shape.tsx";
-import { ART, END, GLYPHS, HUB, KINDS, PARTY_FACES, PLACES, PLATE, SET, TERM, countryOf, foeOfFigure, FIG, godGlyph, heroArt, heroGodsOf, kindGlyph, partyOfMark, placeOfFight, readEnd, readHub, ultimatesOn } from "../shape.tsx";
+import { ART, END, GLYPHS, HUB, KINDS, PARTY_FACES, PLACES, PLATE, SET, TERM, countryOf, foeOfFigure, FIG, godGlyph, heroArt, heroGodsOf, kindGlyph, partyOfMark, placeOfFight, readEnd, readHub } from "../shape.tsx";
 import { PARK } from "../../content/park.ts";
 import { fight } from "../../content/keys.ts";
 import { look } from "../art.tsx";
@@ -37,12 +37,6 @@ describe("the client's contract", () => {
     for (const s of SPOTS) expect(names.has(s), s).toBe(true);
     for (const g of ["grip", "closing", "held", "ultimate", "skate", "debt"]) expect(names.has(g), g).toBe(true);
     expect(GLYPHS.length).toBe(names.size);
-  });
-
-  // LN509: four of one kind on the bar as she lands is an Ultimate, of each kind that has four.
-  it("reads each kind at four or more on a bar as an Ultimate", () => {
-    expect(ultimatesOn({ spin: 4, grind: 3, hands: 0, flip: 5 })).toEqual(["spin", "flip"]);
-    expect(ultimatesOn({ spin: 3, grind: 3, hands: 3, flip: 3 })).toEqual([]);
   });
 
   // Regression (T7 r1, the architect): the pack had no intro, so the client's intro.ts threw and the build failed. The

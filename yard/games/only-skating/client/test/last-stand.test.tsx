@@ -1,0 +1,184 @@
+// Whoever ends a run stands over her on its last page however long the page stood still on the way there: played on the
+// stage's own director, by its own replayer, with a clock that leaps as a stalled page's does. From yard/:
+//   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/last-stand.test.tsx
+
+import { act, createElement, useLayoutEffect } from "react";
+import { describe, expect, it } from "vitest";
+import type { EncounterView, GameState } from "../../../../packages/core/src/index.ts";
+import { StoreContext, useSnap } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { DesignBox, FigureId, GameShape, MotionSetting, StageApi, StageScene } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
+import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
+import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
+import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
+import { tableEnv } from "../../../../packages/shell/test/stage/fixture.ts";
+import { game } from "../../content/index.ts";
+import { act as step, fightOf } from "../../test/helpers/fight.ts";
+import { whoseBody } from "../bodies.ts";
+import client from "../index.tsx";
+import { FightEnds, darkAt, lightOf } from "../last.tsx";
+import type { Model, Shape } from "../shape.tsx";
+import { FIG, pageObs } from "../shape.tsx";
+import { laidEnd } from "../stood.ts";
+import { layoutFor } from "../table.tsx";
+
+const DECK = ["kickflip", "kickflip", "ollie", "ollie", "ollie"];
+const RIDE = "endTurn:ride";
+const boxOf = (w: number, h: number, form: "desk" | "phone"): DesignBox => {
+  const b = boxFor({ w, h }, form);
+  if (!b.ok) throw new Error("no box");
+  return b.box;
+};
+
+/** For every kind of foe whose blow can be the last: a fight a turn away from it, with everybody there who stands beside him. */
+function losing(): ReadonlyMap<string, GameState> {
+  const out = new Map<string, GameState>();
+  for (const key of Object.keys(game.content.cases)) {
+    let s = fightOf(game, key, DECK, { hp: 900 });
+    for (let turn = 0; turn < 4 && s.screen.screen === "encounter"; turn++) {
+      const enc = s.screen.enc, hp = s.run.hp, { state } = step(game, s, RIDE);
+      for (const left of state.screen.screen === "encounter" ? Array.from({ length: hp - state.run.hp }, (_, i) => i + 1) : []) {
+        const near = structuredClone(s);
+        near.run.hp = left;
+        const by = endedBy(near);
+        const kind = by === null ? undefined : enc.enemies.find((e) => (e.uid as number) === by)?.enemy;
+        if (kind !== undefined && !out.has(kind as string)) out.set(kind as string, near);
+      }
+      s = state;
+    }
+  }
+  return out;
+}
+/** Whose blow is the last in a fight a turn away from its end, by the page's own reckoning; null where she stands. */
+function endedBy(s: GameState): number | null {
+  const store = storeOf(s, "instant");
+  store.press(RIDE);
+  store.settleNow();
+  return store.getSnapshot().model.stood?.by ?? null;
+}
+function storeOf(s: GameState, speed: "instant" | "normal" | "fast", clock = new ManualClock()): Store<Shape> {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: memoryStore(), replayer: createReplayer });
+  store.setSettings({ speed });
+  store.loadFixture(structuredClone(s) as Shape["state"]);
+  store.settleNow();
+  return store;
+}
+
+/** The fight and the page after it, as far as who stands on the stage goes, and the light on them. */
+function Pages(props: { readonly box: DesignBox; readonly place: (scene: StageScene) => void }) {
+  const { box, place } = props, m = useSnap().model as unknown as Model, o = pageObs(m), fights = o?.screen.view === "encounter", scene = client.views.stage(m, box, fights ? "fight" : "ending");
+  useLayoutEffect(() => void (scene !== null && place(scene)));
+  return o !== null && fights ? createElement(FightEnds, { ends: m.ends ?? null, layout: layoutFor(box, o.screen as EncounterView), falls: 0 }) : null;
+}
+
+type Played = { readonly store: Store<Shape>; readonly driver: StageDriver; run(ms: number, frame?: number): Promise<void> };
+/** Her ride out of a fight she loses by it, on a page and its stage. */
+async function rides(s: GameState, box: DesignBox, how: { readonly speed: "normal" | "fast"; readonly motion: MotionSetting }): Promise<Played> {
+  const clock = new ManualClock(), store = storeOf(s, how.speed, clock), { replayer } = store, legs = (who: FigureId): boolean => whoseBody(driver.director.rigs.get(who)?.art ?? "") !== null, still = how.motion === "reduced";
+  store.setSettings({ motion: how.motion });
+  const driver: StageDriver = new StageDriver(clock, replayer, { ...tableEnv(client.stage), strikes: () => true, answers: () => true, gait: (who) => (legs(who) ? { stride: 90, jolt: 4 } : null), falls: (who) => (legs(who) ? [{ at: 320, hard: 1 }] : null) });
+  const { director } = driver;
+  replayer.subscribe((d) => driver.onCue(d));
+  replayer.setReach((who, at) => director.reachMs(who, at));
+  replayer.setGoing((who, go, kill) => director.goingMs(who, go, kill));
+  replayer.setPlaced(() => director.placed(driver.time.now()));
+  store.stageApi = { ready: async () => undefined, draw() {}, probe: () => { throw new Error("nobody asks"); }, drawnAt: (who) => {
+    const at = director.whereIs(who, driver.time.now()), comes = director.comes(who);
+    return at === null ? null : { x: at.x, y: at.y, w: at.height, strays: director.strays(who, driver.time.now()), thrown: director.thrown(who), ...(comes === null ? {} : { comes }) };
+  } } satisfies StageApi;
+  const place = (scene: StageScene): void => {
+    director.travels = scene.travels ?? null;
+    director.ground = scene.ground ?? null;
+    driver.place(scene, still, replayer.progress() !== null);
+  };
+  await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Pages, { box, place })));
+  const run = async (ms: number, frame = 40): Promise<void> => {
+    for (let t = 0; t < ms; t += frame) await act(async () => {
+      clock.advance(Math.min(frame, ms - t));
+      director.prune(driver.time.now());
+      director.present(driver.time.now());
+    });
+  };
+  await run(2000, 200);
+  await act(async () => void store.press(RIDE));
+  return { store, driver, run };
+}
+const over = ({ store }: Played): boolean => pageObs(store.getSnapshot().model as unknown as Model)!.screen.view === "over";
+
+/** When the blow falls that ends her, and when the page turns, ms after she rides. */
+async function hours(p: Played): Promise<{ readonly blow: number; readonly turns: number }> {
+  let blow = -1, t = 0;
+  for (; !over(p); t += 40) {
+    if (t > 20000) throw new Error("she stands");
+    if (blow < 0 && (p.store.getSnapshot().model as unknown as Model).ends != null) blow = t;
+    await p.run(40);
+  }
+  return { blow, turns: t };
+}
+
+/** Both on the last page: how far the stage has each from where the page has them, in their heights, how much of them is to be seen, and how dark it is where he stands. */
+function stand({ store, driver }: Played, box: DesignBox) {
+  const { her, him, part, l } = laidEnd(store.getSnapshot().model as unknown as Model, "lost", box), { director } = driver, t = driver.time.now();
+  const drawn = (who: FigureId) => {
+    const r = director.rigs.get(who)!;
+    return { x: l.stage.x + r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t)), seen: r.leaveAt === null ? r.alpha.at(t) : 0 };
+  };
+  const his = drawn(FIG.foe(him!.uid)), hers = drawn(director.rigs.has(FIG.last) ? FIG.last : FIG.hero);
+  return {
+    his: { off: Math.abs(his.x - him!.feet.x) / him!.height, seen: his.seen, dark: darkAt(lightOf({ her, him }, Number.POSITIVE_INFINITY), his.x, him!.feet.y - him!.height / 2), inside: his.x > part.x && his.x < part.x + part.w },
+    hers: { off: Math.abs(hers.x - her.feet.x) / her.height, seen: hers.seen },
+  };
+}
+
+const DESK = boxOf(1728, 934, "desk"), PHONE = boxOf(844, 390, "phone"), PLAIN = { speed: "normal", motion: "full" } as const;
+
+/** What is wrong with how `kind` and she stand on the last page, or nothing. */
+function wrong(kind: string, how: string, p: Played, box: DesignBox): readonly string[] {
+  const { his, hers } = stand(p, box), at = `${kind}, ${how}: `;
+  return [
+    ...(his.off < 0.01 ? [] : [`${at}he is ${his.off.toFixed(2)} of his height from his place`]), ...(his.seen === 1 ? [] : [`${at}${his.seen} of him is seen`]),
+    ...(his.dark < 0.25 ? [] : [`${at}he stands in the dark, ${his.dark.toFixed(2)}`]), ...(his.inside ? [] : [`${at}he is out of the picture`]),
+    ...(hers.off < 0.12 ? [] : [`${at}she is ${hers.off.toFixed(2)} of her height from her place`]), ...(hers.seen === 1 ? [] : [`${at}${hers.seen} of her is seen`]),
+  ];
+}
+
+describe("whoever ends a run", () => {
+  const all = losing();
+  it("is there whichever kind he is", () => expect(all.size).toBeGreaterThan(40));
+
+  // Regression (filmed, 2026-12-24): the page stood still for half a second as the lost page opened, and Suet was not in his
+  // last picture: a patch of light with nobody in it. The page had him where he was drawn last, on his way to her.
+  it("stands over her in the light, however long the page stood still on the way there", async () => {
+    const out: string[] = [];
+    for (const [kind, s] of all) {
+      const whole = await rides(s, DESK, PLAIN), { blow, turns } = await hours(whole);
+      await whole.run(2000, 100);
+      out.push(...wrong(kind, "no leap", whole, DESK));
+      for (const leap of [500, 5000]) for (const at of [blow - 40, blow + 120, blow + 560, turns - 200]) {
+        const p = await rides(s, DESK, PLAIN);
+        await p.run(at);
+        await p.run(leap, leap);
+        await p.run(2000, 100);
+        out.push(...wrong(kind, `${leap} ms at ${at} of ${turns}`, p, DESK));
+      }
+    }
+    expect(out).toEqual([]);
+  }, 120000);
+
+  it.each([["on Fast", DESK, { speed: "fast", motion: "full" }], ["on a phone", PHONE, PLAIN], ["with motion off", DESK, { speed: "normal", motion: "reduced" }]] as const)("does so %s", async (_name, box, how) => {
+    const out: string[] = [];
+    for (const [kind, s] of all) {
+      const whole = await rides(s, box, how), { turns } = await hours(whole), p = await rides(s, box, how);
+      await p.run(Math.max(0, turns - 160));
+      await p.run(500, 500);
+      for (const [name, x] of [["no leap", whole], ["500 ms as the page turns", p]] as const) {
+        await x.run(2000, 100);
+        out.push(...wrong(kind, name, x, box));
+      }
+    }
+    expect(out).toEqual([]);
+  }, 60000);
+});

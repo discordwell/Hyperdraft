@@ -119,7 +119,7 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
           <OpenDays lead={l} day={props.day} />
           {l.tip === true && <TipMark size={16} />}
           {pay !== undefined && <PayCoin pay={pay} size={16} focusable={false} />}
-          {pay?.card === true && <Fact sym="gift" size={16} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
+          {pay?.card === true && <Fact sym="pickOne" size={16} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
           {pay?.relic === true && <Fact sym="relic" size={16} focusable={false} tip={{ title: "A relic", line: "" }} />}
           {/* The piece its case would give today (rule 190; Her Mark 4c, K4), beside its pay. */}
           {l.find !== undefined && <PieceMark piece={l.find} size={18} act={props.act} focusable={false} data={{ "pin-find": l.find.kind }} />}

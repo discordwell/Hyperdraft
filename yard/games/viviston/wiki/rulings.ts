@@ -109,7 +109,7 @@ export const RULED_PEOPLE: Readonly<Record<string, readonly string[]>> = {
   abernathys: ["They go before the hands tire. What slips in this turn waits for the next."],
   ngaire: ["It also grows as the turn ends in which a hand has grabbed it."],
   lucian: ["On a Cradle every ship strikes it twice."],
-  fatoumata: ["If there is only one wreck, that one does not pay."],
+  fatoumata: ["If there is only one wreck, that one does not pay. Cut in half by a Breaker's Saw, one half does."],
   sixtieth: ["A ship that would do nothing that turn anyway, because of something of yours, keeps its once.", "On a Cradle each of the two does so twice."],
   lunt: ["At the ship at the way out, when you know where it is thin, that hand has four times its grip.", "On a Cradle: 4 more grip."],
   maud: ["A hand with no grip hits nothing."],

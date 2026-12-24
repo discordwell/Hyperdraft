@@ -59,7 +59,7 @@ An Ultimate and a Double Set's first landing fill it like any other.
 
 | Where | Picture and number | Words |
 |---|---|---|
-| The sentence | | "Your damage fills the ditch. At 500 it floods: they're gone, you take 20." |
+| The sentence | | "Your damage fills the ditch. At 500 a flood takes them and hits you for 20." |
 | Under it | | "A landing hits only the one you land on, and all of its damage goes in. Block stops the flood's hit, and whoever steps in on that landing stays dry." |
 | The sign | `water` 168/500: what the ditch holds once the line on the bar is landed. 0/500 as the fight opens, 500/500 at the most, and awake there. `out`, `costs` −20 | "out of the fight", "−20 of your health" |
 | LAND, it floods | `water`, `out` 1; health − what gets through her Block | "The ditch floods and takes Gallery Attendant. The flood hits you for 20." |

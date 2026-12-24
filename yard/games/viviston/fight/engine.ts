@@ -1613,8 +1613,9 @@ export class Fight implements C {
     (x as Thing).aim = at;
     this.ev.push({ t: "point", id: x.id, at });
   }
-  pays(x: SeenThing, times: number): void {
+  pays(x: SeenThing, times: number, whose?: string): void {
     this.memo(x, "pays", times);
+    if (whose !== undefined) this.memo(x, "whose", whose);
     this.ev.push({ t: "pays", id: x.id, n: times });
   }
 

@@ -309,15 +309,15 @@ describe("taken commons", () => {
     expect([on(["palm:1"]), on(["palm:1", "palm:1"])]).toEqual([100 - 1 - (2 + more), 100 - 2 - (2 + 2 * more)]);
   });
 
-  it("Kettle Lid: the foe it holds does not fire its biggest shot", () => {
+  it("Heavy Lid: the foe it holds does not fire its biggest shot", () => {
     const s = press(board({ hand: ["kettleLid"], foes: [{ shots: [shot(1, 4), shot(2, 9), shot(3, 9)] }, { shots: [shot(4, 5)] }] }), "grab:a0:f1", "end");
     expect(s.wounds.map((w) => w.n)).toEqual([0, 4, 0, 9, 5]);
   });
-  it("Kettle Lid, Every Lid: nor does any of the same name", () => {
+  it("Heavy Lid, Every Lid: nor does any of the same name", () => {
     const s = press(board({ hand: ["kettleLid+own"], foes: [{ shots: [shot(1, 4)] }, { shots: [shot(4, 5), shot(0, 1)] }, { kind: "picket", shots: [shot(2, 3)] }] }), "grab:a0:f1", "end");
     expect(s.wounds.map((w) => w.n)).toEqual([1, 0, 3, 0, 0]);
   });
-  it("Kettle Lid, Pressure: let go, that foe has all of it", () => {
+  it("Heavy Lid, Pressure: let go, that foe has all of it", () => {
     const s = press(board({ hand: ["kettleLid+metal"], foes: [{ shots: [shot(1, 14), shot(2, 1)] }] }), "grab:a0:f1", "end");
     expect(hulls(s)).toEqual([98]);
     expect(hulls(press(s, "drop:a0"))).toEqual([84]);
@@ -635,7 +635,7 @@ describe("taken uncommons", () => {
     expect(hulls(press(s, "throw:c0:f2", "throw:c1:f1"))).toEqual([100 - torn - 14, 93]);
   });
 
-  it("Tea Urn: boils a container away, and no hand tires while it does", () => {
+  it("Sap Press: boils a container away, and no hand tires while it does", () => {
     let s = press(board({ hand: ["teaUrn", "palm"], crates: 1 }), "grab:a0:c0", "grab:a1:f1", "end", "end");
     expect([inHand(s, "a0")?.n, arm(s, "a0").grip, arm(s, "a1").grip]).toEqual([1, 3, 3]);
     s = end(s);
@@ -643,19 +643,19 @@ describe("taken uncommons", () => {
     expect(arm(s, "a1").grip).toBe(3);
     expect(arm(end(s), "a1").grip).toBe(2);
   });
-  it("Tea Urn: her worst wound closes by what it boils away, but not one under a Cork", () => {
+  it("Sap Press: her worst wound closes by what it boils away, but not one under a Cork", () => {
     const s = board({ hand: ["teaUrn", "cork"], crates: 1, wounds: { 1: 4, 3: 9 } });
     expect(press(s, "grab:a0:c0", "end").wounds.map((w) => w.n)).toEqual([0, 4, 0, 6, 0]);
     expect(press(s, "grab:a0:c0", "end").blood).toBe(70 - 4 - 6);
     expect(press(s, "grab:a0:c0", "grab:a1:w3", "end").wounds.map((w) => w.n)).toEqual([0, 1, 0, 9, 0]);
     expect(press(s, "grab:a0:c0", "end", "end", "end").wounds.map((w) => w.n)).toEqual([0, 3, 0, 3, 0]);
   });
-  it("Tea Urn, Anything Wet: a wreck will do", () => {
+  it("Sap Press, Anything Wet: a wreck will do", () => {
     const s = board({ hand: ["teaUrn+own:3", "palm"], drift: [["wreck", 6]] });
     const t = press(s, `grab:a0:${s.things[0]?.id}`, "grab:a1:f1", "end");
     expect([inHand(t, "a0")?.n, arm(t, "a1").grip]).toEqual([3, 3]);
   });
-  it("Tea Urn, Boils Over: the turn it is empty no foe acts", () => {
+  it("Sap Press, Boils Over: the turn it is empty no foe acts", () => {
     const s = press(board({ hand: ["teaUrn+metal:3"], crates: 1, foes: [{ shots: [shot(3, 2)] }, { shots: [shot(4, 2)] }] }), "grab:a0:c0", "put:c0:0", "end", "end");
     expect([wound(s, 3), wound(s, 4)]).toEqual([2, 4]);
     expect([wound(end(s), 3), wound(end(s), 4)]).toEqual([2, 3]);

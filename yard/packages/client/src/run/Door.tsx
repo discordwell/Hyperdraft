@@ -23,6 +23,18 @@ export function savedRun(raw: string | null): TitleRun | null {
   }
 }
 
+type Kept = { readonly lessons?: unknown; readonly record?: unknown; readonly text?: unknown };
+
+/** His settings as the browser keeps them, read without the game: what the page needs of them before it has come. */
+export function keptSettings(storage: Storage | null): Kept {
+  try {
+    return (JSON.parse(storage?.getItem(SETTINGS_KEY) ?? "null") as Kept | null) ?? {};
+  } catch {
+    // Unreadable settings are the game's own (save.ts `readSettings`).
+    return {};
+  }
+}
+
 /** The title's facts as the browser's storage has them, for a page at `address`: what the game's own title will say of them (Title.tsx). */
 export function storedFacts(storage: Storage | null, address: URLSearchParams): Omit<TitleFacts, "press"> {
   const read = (key: string): string | null => {
@@ -35,12 +47,7 @@ export function storedFacts(storage: Storage | null, address: URLSearchParams): 
   const saved = read(SAVE_KEY);
   const run = savedRun(saved);
   const past = firstPast(storage);
-  let kept: { readonly lessons?: unknown; readonly record?: unknown } = {};
-  try {
-    kept = (JSON.parse(read(SETTINGS_KEY) ?? "null") as typeof kept | null) ?? {};
-  } catch {
-    // Unreadable settings are the game's own (save.ts `readSettings`).
-  }
+  const kept = keptSettings(storage);
   const difficulty = run?.hard === true ? "hard" : "regular";
   return {
     run,

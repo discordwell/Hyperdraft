@@ -56,4 +56,23 @@ export const COURT: Readonly<Record<string, Ship>> = {
     over: 'edict-over', dark: 'edict-dark', at: [62, 339.9], body: [1.3, 254.8, 788.7, 384.8], door: [385.4, 594.7, 20.5, 25.7], by: 'state', always: true, lights: [[67.3, 345.2, 152.5, 188.8], [317.5, 345.8, 163.7, 188.1], [581.5, 377.5, 137.9, 156.4]],
     pieces: [{ cut: [306.9, 2, 178.2, 219.1], goes: [[-252.5, 328], [3.3, 328], [254.4, 328]], puts: [0, 1, 2] }],
   }, 3.3, { bow: ['edict-left', 0.7, 254.1, 265, 380] }, { way: STAMPS }),
+  // Clearance: a long bed with one groove of light, and a slab upright over its left end. In the turn in which it passes over her it has set out along the groove, and with that it goes to the other end and wipes it dark, caught or not.
+  wipeYourFeet: court('clearance', [993, 706], {
+    over: 'clearance-over', dark: 'clearance-dark', at: [46.1, 488.9], body: [2.2, 475.2, 988.6, 229], door: [484.6, 645.1, 23.8, 33.8], by: 'state', always: true, lights: [[51.8, 494.6, 891.4, 21.6]],
+    pieces: [{ cut: [46, 0, 132, 471], goes: [[770, 0]], puts: [0], wipes: true }],
+  }, 3, { bow: ['clearance-left', 0.7, 474.5, 374, 220] }, { way: STAMPS }),
+  // The Champion: a narrow keep with a channel of light right across it, and beside it the bar that fits that. It lies before the channel as soon as one hand has been near it this turn, caught or not.
+  duellist: court('champion', [761, 560], {
+    over: 'champion-over', dark: 'champion-dark', at: [476.8, 138.9], body: [473.1, 1.9, 286.4, 556.8], door: [611.9, 505.3, 21.1, 33.5], by: 'state', always: true, lights: [[481.7, 143.8, 274.7, 105.4]],
+    pieces: [{ cut: [0, 141, 414, 104], goes: [[409.7, 4]], puts: [0] }],
+  }, 3.2, { bow: ['champion-left', 471.7, 0.6, 289, 342] }, { way: STAMPS }),
+  // The Conclave: a cube in two halves, and light only between them. Shut, the upper one lies on the lower one, and nothing hurts it; caught, it still opens and shuts, for in her hands it can be hurt or not as before.
+  oyster: court('conclave', [445, 586], {
+    over: 'conclave-over', dark: 'conclave-dark', at: [79.4, 320.5], body: [2.5, 318.1, 440.2, 266], door: null, by: 'state', always: true, lights: [[84.3, 325.5, 275.9, 63.9]],
+    pieces: [{ cut: [1, 0, 443, 243], goes: [[0, 190]], puts: [0], into: [[0, 407], [445, 407]] }],
+  }, 1.8, { bow: ['conclave-left', 0.6, 316.8, 277, 268] }, { way: STAMPS }),
+  // The Successor: a broad block with a hollow cut right through it, its floor all light, and nothing over it: empty, it waits. The wreck of the ship whose work it does lies in there, and the light under that is out.
+  relief: court('successor', [703, 411], {
+    over: null, dark: 'successor-dark', at: [199.6, 87.4], body: [1.9, 1.9, 699.4, 408], door: [340.4, 354, 22.3, 32.2], by: 'state', lights: [[204.6, 92.4, 294.5, 142]], pieces: [],
+  }, 3.1, { bow: ['successor-left', 0.6, 0.6, 326, 410] }, { ...STANDS, hangs: { at: [351, 221], size: 0.58, along: 1, stands: true } }),
 };

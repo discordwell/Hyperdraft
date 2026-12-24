@@ -35,6 +35,7 @@ import { paceOf } from "../pace.ts";
 import { useTurning } from "../turning.ts";
 import { scaled } from "../skin/phone.ts";
 import { pipOn } from "../water.ts";
+import { grows } from "../skin/grows.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -78,7 +79,7 @@ function Still({ box, gone, held }: { readonly box: Props["box"]; readonly gone:
   }, [gone]);
   return (
     <div className="title-still" data-gone={gone ? "" : undefined} data-held={held ? "" : undefined}>
-      <style>{stillStyle}</style>
+      <style>{grows(stillStyle)}</style>
       <img ref={sea.ref} src={sea.src} alt="" draggable={false} onLoad={sea.onLoad} onError={sea.onError} className="title-sky" style={sea.style} />
       <img ref={pip.ref} src={pip.src} alt="" draggable={false} onLoad={pip.onLoad} onError={pip.onError} className="title-pip" style={{ left: feet.x - x - (h * PIP_STILL.wide) / 2, top: feet.y - y - height * PIP_STILL.middle - h / 2, width: h * PIP_STILL.wide, height: h, transform: "scaleX(-1)", ...pip.style }} />
     </div>
@@ -121,7 +122,7 @@ export function Title({ box, model, send }: Props) {
         <Still box={box} gone={sea} held={paceOf(model) === 0} />
         <div className="title-shade" />
       </div>
-      <style>{harbourStyle}</style>
+      <style>{grows(harbourStyle)}</style>
       <div className="title-side">
         {isNew && <First />}
         <Name />
