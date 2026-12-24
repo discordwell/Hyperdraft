@@ -72,8 +72,10 @@ const OLD = "::view-transition-old(root)";
  */
 const within = `html[data-turn-from]:not([data-turn-from="title"], [data-turn-from="newRun"], [data-turn-from="run"], [data-turn-from="ending"], [data-turn-to="title"], [data-turn-to="ending"], [data-turn-from^="drawer:"], [data-turn-to^="drawer:"], [data-turn-from^="over:"], [data-turn-to^="over:"])`;
 const BACK = `[data-turn-from^="service:"]`;
-/** What stands still: the kerb with the way on over it. */
-const PAGE = '[data-region="app"]', BAR = ':is([data-region="kerb"], [data-region="tail"])';
+/** What stands still: the kerb with the way on over it, and the signs at the corner. */
+const PAGE = '[data-region="app"]', BAR = ':is([data-region="kerb"], [data-region="tail"], [data-region="corner"])';
+/** The turns whose picture of what goes would take the signs along, or lie over them: there they are a picture of their own, on top. */
+const SIGNED = `:is(${within}, html[data-turn-from^="drawer:"])`;
 const pages = `
 ${within}${OLD} { animation: skate-goes var(--turn-ms) ${CURVE.ride} both; clip-path: inset(0 0 var(--kerb-h, 0px) 0); }
 ${within} ${PAGE} { animation: skate-comes var(--turn-ms) ${CURVE.ride} both; }
@@ -84,6 +86,9 @@ ${within}${BACK} ${BAR} { --from: 40px; }
 @keyframes skate-goes { to { translate: var(--off, -72px) 0; opacity: 0; } }
 @keyframes skate-comes { from { translate: var(--from, 40px) 0; } }
 @property --skate-hole { syntax: "<length>"; inherits: false; initial-value: 0px; }
+${SIGNED} [data-region="corner"] { view-transition-name: skate-corner; }
+${SIGNED}::view-transition-old(skate-corner) { animation: none; opacity: 0; }
+${SIGNED}::view-transition-new(skate-corner) { animation: none; }
 ${intoRing}${OLD} { mask: radial-gradient(circle at var(--ring-x, var(--turn-x)) var(--ring-y, var(--turn-y)), transparent var(--skate-hole), black calc(var(--skate-hole) + 3px)); animation: skate-opens var(--turn-ms) cubic-bezier(.35,.1,.7,.6) both; }
 @keyframes skate-opens { from { --skate-hole: var(--ring-r, 30px); } to { --skate-hole: 120vmax; } }
 `;

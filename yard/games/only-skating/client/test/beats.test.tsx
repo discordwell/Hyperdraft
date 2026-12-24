@@ -543,8 +543,11 @@ describe("a ride and their turn", () => {
     ]);
     expect(lineIn(game, ride.state).cards.length).toBe(lineIn(game, one).cards.length);
     // The coin a trooper's hit loots rides that blow, stamped on him (logged before the hit; nothing between his wind-up
-    // and his blow), and its own cue holds nothing.
-    for (const c of ride.laid.filter((x) => eventOf(x)?.e === "gold")) expect(c.beats).toEqual([]);
+    // and his blow), and its own cue holds nothing. Regression (a watcher's film, 2026-12-24): her purse went down as he drew back.
+    for (const c of ride.laid.filter((x) => eventOf(x)?.e === "gold")) {
+      expect(c).toMatchObject({ beats: [{ beat: "hold", ms: 0 }], dur: 0 });
+      expect(ride.laid.slice(ride.laid.indexOf(c)).find((x) => x.beats.some((b) => b.beat === "hit"))!.at).toBe(c.at);
+    }
     // The first trooper's blow (the closing-in hit before it is the line's own, in her turn's end).
     const inAct = (c: Laid<Shape>): boolean => c.cue.t === "event" && c.cue.within.some((b) => b.block === "enemyAct");
     const blow = ride.laid.find((c) => inAct(c) && c.beats.some((b) => b.beat === "hit" && b.who === FIG.hero))!;

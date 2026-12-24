@@ -48,6 +48,7 @@ import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
 import { ART, pageObs, partyOfMark, stopTerm } from "./shape.tsx";
+import { underCorner } from "./margins.ts";
 import { Ride } from "./ride.tsx";
 import { payMark, thingGlyph } from "./place-marks.ts";
 import { PayMark } from "./spot-board.tsx";
@@ -263,9 +264,9 @@ export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game
   const lower = map.stops.filter(isBelow);
   const count = (row: number): number => map.stops.filter((s) => !isBelow(s) && at.get(s.id)?.row === row).length;
   const widest = Math.max(1, ...[...at.values()].map((p) => count(p.row)));
-  // On a phone every stop kept from the box's foot is a stop in sight (T7 r6, looker-screen 1). The place is still drawn,
-  // dim, behind them.
-  const skyH = orient === "across" && !phone ? Math.round(h * SKY) + GAP : 0;
+  // On a phone every stop kept from the box's foot is a stop in sight (T7 r6, looker-screen 1): there the sky is what the
+  // signs at the page's corner ask. The place is still drawn, dim, behind the stops.
+  const skyH = orient !== "across" ? 0 : phone ? underCorner(w, true) : Math.round(h * SKY) + GAP;
   const long = orient === "across" ? w : h;
   const whole = orient === "across" ? h - skyH : w;
   /** How much of the short side the undercity takes, at a plain stop's size. */
@@ -378,6 +379,8 @@ export type ZineMapProps = {
   readonly style?: CSSProperties;
   /** The stop she is off to, while the step that takes her there is told (ways.ts `offTo`): she rides to it (ride.tsx). */
   readonly bound?: string | null;
+  /** Only looked at, over another page: the stops she may go to next are lit as ever, and no press goes to one. */
+  readonly looked?: boolean;
 };
 
 /**
@@ -409,8 +412,8 @@ export function ZineMap(props: ZineMapProps) {
   // From no stop of this page she comes from where she stands as it opens, or in at its left edge.
   const start = map.at == null ? startOf([...next].map(geo.at), geo, h) : null;
   const way = bound === null ? null : { from: map.at == null ? (start ?? { x: -geo.stop, y: geo.at(bound).y }) : geo.at(map.at), to: geo.at(bound) };
-  /** Open now; and while she is on her way what was open stays as it stood. */
-  const isOpen = (id: string): boolean => props.open[id] !== undefined || (way !== null && next.has(id));
+  /** Open now; while she is on her way what was open stays as it stood, and what is only looked at shows the same. */
+  const isOpen = (id: string): boolean => props.open[id] !== undefined || ((way !== null || props.looked === true) && next.has(id));
   /** She stands at the way down or below: what the undercity's people say is said to her now. */
   const down = map.stops.some((x) => (isHole(x) && next.has(x.id)) || (x.id === map.at && (isHole(x) || isBelow(x))));
   const unit = geo.stop / 56;
