@@ -16,6 +16,7 @@ import { spotOf } from "./spots.ts";
 import { BOOT, endsItself } from "./skin/below/names.ts";
 import type { Outline } from "./skin/cloth-of.ts";
 import { WRECKED } from "./skin/plays.ts";
+import type { Downed } from "./skin/tricks.ts";
 
 /** One that moves by itself: by the clips in its file, and by its bones where it has no clip. */
 type ByItself = {
@@ -70,6 +71,29 @@ export const STRIKES = {
   club: "chop", hatchet: "chop", knife: "lunge", fist: "punch", hook: "haul", bottle: "throw", water: "throw", gun: "shot", flame: "shot", earth: "sweep", reach: "sweep",
   [BOOT]: "kick", grab: "grab", shake: "grab", whistle: "whistle", order: "order", guard: "guard",
 } as const satisfies Readonly<Record<HowDone | Exclude<Swing, "raise">, BlowBy>> & Strikes;
+
+/**
+ * What each of those does to her where it is the last blow of her run (skin/tricks.ts `Downed`): a point, teeth, a boot and
+ * whatever has hold of her are in her body; an end swung level, a palm, a shot, a jet and what flies over to her have her
+ * over backwards; what comes over the top beats her down; and a crate with all of him behind it has her off her feet.
+ */
+const DOWNS = {
+  lunge: "folds", stars: "folds", bite: "folds", rope: "folds", wipe: "folds", cue: "folds", grab: "folds", hitch: "folds", strap: "folds", hauled: "folds",
+  kick: "folds", hoof: "folds", boot: "folds", shoos: "folds", stomp: "folds", tread: "folds", tramps: "folds", shove: "folds",
+  butt: "back", punch: "back", walls: "back", gates: "back", back: "back", scrape: "back", sweep: "back", straighten: "back", frames: "back", pushes: "back", proffers: "back", prods: "back",
+  snaps: "back", cut: "back", offer: "back", dips: "back", throw: "back", shot: "back", fires: "back", blares: "back", whistle: "back", order: "back", rally: "back", sends: "back", gongs: "back",
+  chop: "under", great: "under", fells: "under", haul: "under", crook: "under", cues: "under", slap: "under", nail: "under", cleave: "under", clap: "under", tips: "under", drops: "under",
+  guard: "folds", hunch: "folds", bow: "folds", sharpen: "folds", seated: "folds",
+  heave: "thrown",
+} as const satisfies Readonly<Record<BlowBy, Downed>>;
+/** The same by who strikes, where it is not what his blow's name says: both his fists at once and all of him behind them; and a sign on its pole, which comes down on her. */
+const DOWNS_BY: Readonly<Partial<Record<string, Downed>>> = { prizefighter: "thrown", no_spin: "under", no_grind: "under", no_hands: "under", no_flip: "under" };
+/** What a blow of a foe's does to her, by what it is made with (blows.ts `withOf`) and how the stage has it done. */
+export function downsHer(foe: string, using: string | undefined, swing: Swing): Downed {
+  const wears = whoseBody(foe), row = wears ?? aboardOf(foe), body: Body | null = row && BODIES[row.body];
+  const strikes: Partial<Strikes> = { ...STRIKES, ...(body === null || body.posed ? {} : body.strikes), ...wears?.strikes };
+  return DOWNS_BY[foe] ?? DOWNS[(using === undefined ? undefined : strikes[using]) ?? strikes[swing] ?? STRIKES.blow];
+}
 
 /** The bib of a Greedygut, from the strap over his chest to its torn end at his knees. */
 const BIB: Outline = [[0.11, 1.46], [0.19, 1.5], [0.274, 1.42], [0.333, 1.33], [0.352, 1.12], [0.385, 0.83], [0.345, 0.62], [0.305, 0.52], [0.18, 0.45], [0.083, 0.38], [-0.045, 0.39], [-0.16, 0.6], [-0.182, 0.8], [-0.216, 0.874], [-0.21, 1.028], [-0.043, 1.01], [-0.066, 1.152], [0.046, 1.231], [0.096, 1.331]];
