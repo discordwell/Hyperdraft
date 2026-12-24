@@ -123,7 +123,7 @@ export const theReadingRoom: CaseDef = {
   id: THE_READING_ROOM, name: "The Reading Room", act: 3, tier: "normal", street: false,
   mech: saysOnHard(
     fire("While a Lamplighter is up, the cheapest card you keep burns every turn, for good. Keep none, and he burns a book.", "The cheapest you keep burns"),
-    fire(`While a Lamplighter is up, the cheapest card you keep burns every turn, for good, and the fire hits you for ${HEAT} for each other card you keep. Keep none, and he burns a book.`, `${HEAT} for each other card you keep`, HEAT),
+    fire(`While a Lamplighter is up, the cheapest card you keep burns for good, and each of the others hits you for ${HEAT}. Keep none, and he burns a book.`, `${HEAT} for each other card you keep`, HEAT),
   ),
   place: readingRoom,
   opening: null,
