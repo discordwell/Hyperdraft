@@ -844,7 +844,7 @@ export class Store<G extends GameShape> {
     this.turnedAt = null;
     if (this.board !== null) this.board = { ...this.board, came: this.boards()[this.board.now.at]!.came(c) };
     this.countEnd(c);
-    this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c), before: c.before, ...(this.offBoard(c.after) ? { stays: true } : {}) });
+    this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c), before: c.before, ...(this.offBoard(c.after) ? { stays: (e: EventOf<G>) => this.game.engine.closesChunk([e]) } : {}) });
     this.emit();
   }
 
