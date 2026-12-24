@@ -435,8 +435,10 @@ function stepLines({ def, steps }: CaseFacts): readonly string[] {
     const does = its.flatMap((s) => {
       const said = (fills: string | null): string => (fills === null || TOLD_THERE.includes(s.name) || /the next wave comes in\.$|nothing else happens\.$/.test(fills) ? "" : filled(fills));
       const does = said(s.onFill), onHard = s.hardOnFill === undefined ? does : said(s.hardOnFill);
-      const when = /^Defeat /.test(s.name) ? `hen you beat ${s.name.slice("Defeat ".length)}` : `hen “${s.name}” is full`;
-      return [...(does === "" ? [] : [`W${when}, ${does}`]), ...(onHard === "" || onHard === does ? [] : [`On Hard, w${when}, ${onHard}`])];
+      const when = /^Defeat /.test(s.name) ? `you beat ${s.name.slice("Defeat ".length)}` : `“${s.name}” is full`;
+      // Who gets up until all is done does so before it fills, and not as it does.
+      const tells = (on: string, x: string): string => (/^[^,]* gets up again /.test(x) ? cap(x) : `${on}hen ${when}, ${x}`);
+      return [...(does === "" ? [] : [tells("W", does)]), ...(onHard === "" || onHard === does ? [] : [tells("On Hard, w", onHard)])];
     });
     return [`${head}: ${b.any === true ? `any one of ${listed(asks)}` : listed(asks)}.${opensNext(b, def.beats[i + 1])}`, ...does];
   });
@@ -480,8 +482,8 @@ const fightLines: OwnEntries["fightLines"] = (id) => {
     ...odd,
     ...stepLines(f),
     ...(house ? ["Every other turn a Faceless Guest steps out of the mirror."] : (ROOMS[id] ?? sceneLines(f))),
-    ...(f.optional === null ? [] : [`You can leave this one: “${f.optional.name}” (${f.optional.text}). ${cap(plainly(f.optional.reward))}${/[.!?]$/.test(plainly(f.optional.reward)) ? "" : "."}`]),
-    ...(f.rival === null || house || plainly(f.rival.result) === "" ? [] : [`${cap(f.rival.advancedBy)} fills the red track, ${f.rival.meter} boxes. When it is full: ${plainly(f.rival.result)}.`]),
+    ...(f.optional === null ? [] : [`You can leave this one: “${f.optional.name}” (${asked(f.optional.text)}). ${cap(filled(f.optional.reward.replace(/([^.!?])$/, "$1.")))}`]),
+    ...(f.rival === null || house || plainly(f.rival.result) === "" ? [] : [`${cap(f.rival.advancedBy)} fills the red track, ${f.rival.meter} boxes. When it is full, ${plainly(f.rival.result).replace(/^The /, "the ").replace(/"([^"]+)"/g, "“$1”")}.`]),
     ...growsLine(f),
   ].map(comes);
 };
