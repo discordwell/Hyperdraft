@@ -25,7 +25,7 @@ import type { Measure } from "./board/measure.ts";
 import { lifeTop, measureOf } from "./board/measure.ts";
 import { boxesOf } from "./board/pins.ts";
 import { DOOM, LOSS, PLATE, TAKES } from "./board/skin-paint.ts";
-import { berth, giveSeat, hollowOf, openPlaces, placesOfSix, restOf, seatOf as givenTo } from "./board/stand.ts";
+import { berth, giveSeat, hollowOf, openPlaces, placesOfSix, restOf, seatBack, seatOf as givenTo } from "./board/stand.ts";
 import { faceInHand } from "./cards.tsx";
 import { PHONE_LINE_W } from "./frame.ts";
 import { packOf } from "./gestures.tsx";
@@ -69,6 +69,11 @@ export function useCardHeld(m: Model): CardHeld | null {
   if (held !== null) giveSeat(live.spots, held.seat === null ? null : { card: held.view.card, place: held.seat });
   const key = held?.key ?? null;
   useLayoutEffect(() => live.hold(key === null ? null : { t: "key", key }), [key]);
+  const uid = held?.view.card ?? null;
+  const latest = useRef(fall);
+  latest.current = fall;
+  // Put back, and played later with no hand (Enter), it takes the first place that is free as any other does.
+  useLayoutEffect(() => (uid === null ? undefined : () => void (latest.current?.hand.some((x) => x.card === uid) === true && seatBack(live.spots))), [uid]);
   return held;
 }
 
@@ -251,7 +256,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
   const gap = (berth(3, u).y - berth(0, u).y) * u.k - hollowRect(u, 0).h;
   const seats = held === null ? [] : [...held.plays.at.keys(), ...held.waits].filter((d) => seatAt(d) !== null).map((name): Place => {
     const r = hollowRect(u, seatAt(name)!);
-    return { name, says: "an empty place", rect: { ...r, x: r.x + stage.x, y: r.y + stage.y }, exact: true, near: gap / 2 };
+    return { name, says: "an empty place", rect: { ...r, x: r.x + stage.x, y: r.y + stage.y }, exact: true, near: gap / 2, line: "It stands here." };
   });
   const hollows = view === null || (!either && view.aims.places.length === 0) ? [] : openPlaces(live.spots, b.fish).map((i): Place => {
     const [name, r] = [DROP.hollow(i + 1), hollowRect(u, i)];

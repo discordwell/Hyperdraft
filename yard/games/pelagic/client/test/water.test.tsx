@@ -34,7 +34,7 @@ import { COLOURS, orbsAt, signsAt } from "../board/ink/painter.ts";
 import { slotsAt, slotsBox } from "../board/ink/skin-arms.ts";
 import { Scene } from "../board/scene.ts";
 import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
-import { INKED, atTheTop, attackers, berth, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, homes, hunterTag, inkedAt, kinSize, nextWays, placesOfSix, restOf, roomIn, tallOf, tires } from "../board/stand.ts";
+import { INKED, atTheTop, attackers, berth, fishScale, fishSize, folds, ghostsAt, giveSeat, guardSpot, hangs, homes, hunterTag, inkedAt, kinSize, nextWays, openPlaces, placesOfSix, restOf, roomIn, tallOf, tires } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
@@ -911,6 +911,37 @@ describe("where everyone stands", () => {
       const put = attackers(b.fish, new Map(), u, null, roomIn(b, u));
       expect(put.size).toBe(6);
       for (const f of b.fish) expect(put.get(f.id)!.x + (fishSize(f).w * fishScale(f) * put.get(f.id)!.s) / 2, `${f.name} on a ${form}`).toBeLessThan(cards);
+    }
+  });
+});
+
+describe("a follower let go on an empty place", () => {
+  // Regression (played, 2026-12-24): let go on the left place of the second row, a Sperm Whale and a Vampire Squid stood on
+  // the right one; the player then took hold of the empty place, and the guard was never sent.
+  it("is seen there before, and stands there with all it brings where they were seen", () => {
+    const w = new Water({ hunt: "a1-gannets", floor: ["rockfish"], hand: ["krill", "krill"] });
+    w.cast("krill");
+    const now = () => modelOf({ inner: w.state, draft: NO_DRAFT, spending: false });
+    const m = now();
+    const key = m.legal.find((l) => l.action.t === "pack" && l.action.action.t === "play")!.key;
+    const card = Number(/^play:(\d+)/.exec(key)![1]);
+    const { u } = at(m);
+    const b = boardOf(m, { t: "key", key })!;
+    for (const place of openPlaces(new Map(), b.fish)) {
+      const spots = new Map();
+      placesOfSix(spots, b.fish);
+      giveSeat(spots, { card, place });
+      const shown = ghostsAt(b, spots, u);
+      expect(shown.size, "the krill and its fry").toBe(2);
+      const own = b.ghosts.find((g) => g.card === card)!;
+      expect(shown.get(own.id)).toEqual(berth(place, u));
+      const was = w.state;
+      w.cast("krill");
+      const six = placesOfSix(spots, boardOf(now(), null)!.fish);
+      w.state = was;
+      for (const [id, p] of shown) expect(berth(six.get(id), u), `${id} at ${place}`).toEqual(p);
+      // The place was that card's alone.
+      expect(placesOfSix(spots, b.fish).size).toBe(b.fish.length);
     }
   });
 });

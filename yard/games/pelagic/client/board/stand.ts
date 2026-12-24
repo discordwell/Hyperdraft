@@ -214,6 +214,8 @@ export const openPlaces = (spots: Spots, fish?: readonly Pick<Fish, "id">[]): re
   const taken = new Set([...(fish === undefined ? whose : placesOfSix(spots, fish)).values(), ...signs, ...shut]);
   return SIX.flatMap((_, i) => (taken.has(i) ? [] : [i]));
 };
+/** The card is back in her hand: what was shown of it stands no more. */
+export const seatBack = (spots: Spots): void => void Object.assign(sixOf(spots), { seat: null, soon: new Map() });
 /** The place the follower of this card has been given, from 0, or null. */
 export const seatOf = (spots: Spots, card: number): number | null => { const { seat } = sixOf(spots); return seat?.card === card ? seat.place : null; };
 
