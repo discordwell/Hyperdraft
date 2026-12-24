@@ -387,6 +387,7 @@ export function CagePlate(props: CagePlateProps) {
       {missing !== null && <Count glyph="push" chip pale={c.stampede !== true} n={`+${missing}`} size={14} attrs={{ "data-to-burst": String(missing), ...(c.stampede === true ? {} : { "data-preview": "" }) }} tip={{ title: `${missing} more push`, line: "Then the cage bursts as your turn ends, and frightens everything." }} />}
       {short > 0 && <Count glyph="short" n={short} field={VALUE.short} tone="warn" size={16} ghost={ghostOf(short, shortThen)} tip={{ title: `${short} ${bars(short)} short`, line: shortLine(c) }} />}
       {short === 0 && doorThen !== null && doorThen.short > 0 && <Count glyph="short" n={null} tone="warn" size={14} ghost={doorThen.short} tip={{ title: `This card leaves the bars ${doorThen.short} short`, line: shortLine({ ...c, door: doorThen }) }} />}
+      {props.children}
     </div>
   );
 }
@@ -1647,8 +1648,8 @@ export function CageCounts(props: CageCountsProps) {
 
 /** What Hype says while no card in the deck reads it: what turns it into something, and that none is held yet. */
 /**
- * What the cards that read Hype turn it into, by the cage's words that read it: Fright (Worth the Hype, The Big Reveal), bars,
- * Block (Cool Down) and cards drawn (Trending). Regression (G2 r2 p0, the first-timer 7, 2026-12-17): Hype's hover
+ * What the cards that read Hype turn it into, by the cage's words that read it: Fright (Worth the Hype), bars,
+ * Block (Cool Down) and cards drawn (Trending) or picked (The Big Reveal). Regression (G2 r2 p0, the first-timer 7, 2026-12-17): Hype's hover
  * left out the cards Trending draws for it.
  */
 export const HYPE_INTO = "Fright, bars, Block or cards drawn";

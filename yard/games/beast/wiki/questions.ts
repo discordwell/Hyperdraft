@@ -61,8 +61,8 @@ const HAD = 7;
 const LAMP = { push: trophySays("seekers_lamp", /pushes (\d+) more/), fright: trophySays("seekers_lamp", /frighten (\d+) more/) };
 /** What two Deluxe Cages make of a card's bars, in percent. */
 const TWO_CAGES = 100 + 2 * cardSays("deluxe_cage", "barsUp");
-/** The words that take his Hype as they count it. */
-export const SPENDS = ["reveal", "cooldown", "premiere"] as const;
+/** The words that take all his Hype as they count it. */
+export const SPENDS = ["cooldown", "premiere"] as const;
 /** What the Grey Man's sign shows after two of his moves. */
 const COUNT = 2 * THINGS.grey.counts!;
 /** How many bosses each act but the last may end on, one a run. */
@@ -332,7 +332,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hype-use",
       q: "What does Hype do?",
-      a: `Hype makes some cards stronger. ${cardName("unboxing")} frightens a thing ${cardSays("unboxing", "scareByHype")} more for each Hype you have. ${cardName("big_reveal")} spends all your Hype to frighten every loose thing ${cardSays("big_reveal", "reveal")} for each. Hype does nothing without a card or a trophy that uses it.`,
+      a: `Hype makes some cards stronger. ${cardName("unboxing")} frightens a thing ${cardSays("unboxing", "scareByHype")} more for each Hype you have. ${cardName("cool_down")} spends all of it for Block, and ${cardName("big_reveal")} lets you pick cards from your draw pile for ${cardSays("big_reveal", "pickDraw")} Hype each. Hype does nothing without a card or a trophy that uses it.`,
       also: ["What is Hype for?", "How do I use Hype?"],
     },
     {
@@ -344,7 +344,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hype-spent",
       q: "Do I lose my Hype when a card uses it?",
-      a: `Only when the card says it spends it: ${listedAnd(saying(...SPENDS))} spend all of it. ${cardName("unboxing")}, ${cardName("crowd_barrier")} and the others count it and leave it. With the trophy ${trophy("confetti")}, the cards that spend it spend half.`,
+      a: `Only when the card says it spends it: ${listedAnd(saying(...SPENDS))} spend all of it, and ${cardName("big_reveal")} ${cardSays("big_reveal", "pickDraw")} for each card you take. ${cardName("unboxing")}, ${cardName("crowd_barrier")} and the others count it and leave it. With the trophy ${trophy("confetti")}, the cards that spend all of it spend half.`,
       also: [`Does ${cardName("crowd_barrier")} spend my Hype?`, `Does ${cardName("unboxing")} use up the Hype?`, "Why is my Hype gone?"],
     },
     {
@@ -769,7 +769,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "used-self",
       q: "Does a card count itself when it is used up?",
       a: `No. It counts the cards used up before it, and the one you give up as you play it. If ${cardName("gift_card")}+ is the first card you use up, it gives its ${betterBlock("gift_card")} Block and no more. With the trophy ${trophy("must_go")}, each card it counts is ${GIVEAWAY_TROPHIES.must_go.times}.`,
-      also: [`Does ${cardName("gift_card")}+ count itself?`, `Does ${cardName("bury_tape")} give Hype for itself?`, "Is the card I am playing one of the cards used up?"],
+      also: [`Does ${cardName("gift_card")}+ count itself?`, "Is the card I am playing one of the cards used up?"],
+    },
+    {
+      id: "pick-none",
+      q: "Can I look at the cards to pick from and take none?",
+      a: `Yes. Press Go back, and your card stays in your hand and costs nothing. ${cardName("big_reveal")} lists your draw pile by name, so it doesn't tell you what you draw next. ${cardName("free_samples")} shows you the same three cards until you take one.`,
+      also: [`Does ${cardName("big_reveal")} show me what I draw next?`, `Can I play ${cardName("free_samples")} again to see other cards?`, "What does Go back do?"],
     },
   ],
   "t:sponsor": [

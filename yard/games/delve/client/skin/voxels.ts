@@ -110,7 +110,12 @@ export class Raster {
    * Lets go of what only its painters needed: a picture is kept for as long as it may be shown again. Measured over a run
    * (2026-12-24): of some 380 pictures kept, 12 MB of depths nobody read, and half as much again of shut-in inks.
    */
-  finished() { [this.far, this.occluded] = [null, []]; }
+  finished() {
+    [this.far, this.occluded] = [null, []];
+    if (this.brief) this.pixels.length = 0;
+  }
+  /** Whether nobody reads its cells either once it is shown: one of the few small pictures of a thing that lives (lives.ts). */
+  brief = false;
 
   /** Flat bands in the sky, or surface details. Like boxes, y grows up from the foot. */
   fill(x: number, y: number, w: number, h: number, ink: string) {

@@ -1,8 +1,9 @@
 // Every choice the engine can wait on has a way to answer it, on the page, in the text game and from the sim's players
 // (the owner, 2026-12-20, on the hosted Beast: "the card with scry mechanic doesn't work and instead soft-locked my
 // game"). The class of that fault: the engine waits on a choice that a game's screen gives no way to answer. Core pauses
-// an effect on three choices (state.ts `Choice`): a look at the draw pile (`scryPlace`, the `scry` op), a card of the
-// hand put back on top (`topdeck`) and cards of the hand used up (`exhaustFromHand`). For each one the pack's cards
+// an effect on four choices (state.ts `Choice`): a look at the draw pile (`scryPlace`, the `scry` op), a card of the
+// hand put back on top (`topdeck`), cards of the hand used up (`exhaustFromHand`) and cards of a list a module's word
+// opens (`fromList`, mechanic.ts `picks`: no operation of core's asks for it). For each one the pack's cards
 // and relics can raise, this raises it in a fight as the pack deals it (a card played from the hand; a relic's choice
 // set on the fight, as no play raises it), then reads:
 //
@@ -20,7 +21,7 @@
 // imports. A client's own test reads it, and so does the shell's over every game it draws (test/choice-screens.test.ts).
 
 import type { CardDef, CaseDef, Game, GameState, LegalAction } from "../../core/src/index.ts";
-import { legalAction, legalActions, observe, step } from "../../core/src/index.ts";
+import { createLog, encSim, legalAction, legalActions, mechFirstPick, modulesOf, observe, step } from "../../core/src/index.ts";
 import { encounterState, greedyPolicy, rand } from "../../sim/src/bot.ts";
 import { SearchBot } from "../../sim/src/bots.ts";
 import { publicModel } from "../../sim/src/model.ts";
@@ -28,8 +29,9 @@ import { actionNames, parseCommand } from "../../protocol/src/names.ts";
 import { renderObservation } from "../../protocol/src/text.ts";
 import type { GameClient, GameShape, StateOf } from "../src/game.ts";
 import type { Gesture } from "../src/page.ts";
+import { ATTR } from "../src/page.ts";
 import { gestureFor } from "../src/app/gesture.ts";
-import { chassisOf } from "../src/ui/sort.ts";
+import { SORT, chassisOf } from "../src/ui/sort.ts";
 import { placesOf, renderState } from "./sweep.tsx";
 import type { Answered, ChoiceFinding, ChoiceKind, ChoicesOut, Raisers } from "./choices-types.ts";
 
@@ -62,9 +64,21 @@ export function choicesOf(game: Game): ReadonlyMap<ChoiceKind, Raisers> {
   };
   for (const c of Object.values(game.content.cards) as CardDef[]) if (c.type !== "junk") add(opsIn([c.base, c.upgraded]), c.id, "cards");
   for (const r of Object.values(game.content.relics)) add(opsIn(r), r.id, "relics");
+  const lists = listCards(game);
+  if (lists.length > 0) found.set("fromList", { cards: lists, relics: [] });
   return found;
 }
 
+/** The cards that open a list to pick from as they are played: only the module that has them can say which. */
+function listCards(game: Game): string[] {
+  const place = modulesOf(game).some((m) => m.picks !== undefined) ? placesOf(game)[0] : undefined;
+  if (place === undefined) return [];
+  return (Object.values(game.content.cards) as CardDef[]).filter((c) => {
+    const s = c.type === "junk" ? null : fightOf(game, place, c.id, false);
+    if (s === null || s.screen.screen !== "encounter") return false;
+    return mechFirstPick(encSim({ game, state: s, log: createLog(false) }), s.screen.enc.piles.hand[0]!.uid) !== null;
+  }).map((c) => c.id);
+}
 
 const SIZE: readonly [number, number] = [1440, 900];
 
@@ -97,7 +111,7 @@ function raisedByCard(game: Game, card: string, choice: ChoiceKind): GameState |
 }
 
 /** A fight with `choice` set on it as a relic's trigger sets it (nothing to resume below it), or null. */
-function raisedOnFight(game: Game, choice: ChoiceKind): GameState | null {
+function raisedOnFight(game: Game, choice: Exclude<ChoiceKind, "fromList">): GameState | null {
   const anyCard = (Object.values(game.content.cards) as CardDef[]).find((c) => c.type !== "junk");
   if (anyCard === undefined) return null;
   for (const place of placesOf(game)) {
@@ -124,7 +138,14 @@ export function onMarkup(markup: string, selector: string): boolean {
   return [...markup.matchAll(/<[a-zA-Z][^>]*>/g)].some((t) => want.every((a) => t[0].includes(a)));
 }
 
-/** The controls a gesture presses or drags, each a selector, or null for a key (no control on the page). */
+/**
+ * What of a gesture's later steps only the press before it brings: the places a card of a look goes to, once one is up, and
+ * the button that takes the card picked off a list. Regression (2026-12-24): since the places come with the card taken up
+ * (ui/Sort.tsx), every look was read as one with no answer.
+ */
+const BROUGHT = [`[${SORT.placeAttr}=`, `[${ATTR.actionKey}=`];
+
+/** The controls a gesture presses or drags that stand there before it is begun, each a selector, or null for a key (no control on the page). */
 function controlsOf(g: Gesture): string[] | null {
   switch (g.kind) {
     case "click":
@@ -135,7 +156,7 @@ function controlsOf(g: Gesture): string[] | null {
       return null;
     case "steps": {
       const all = g.steps.map(controlsOf);
-      return all.some((c) => c === null) ? null : all.flat() as string[];
+      return all.some((c) => c === null) ? null : all.flatMap((c, i) => (i === 0 ? c! : c!.filter((at) => !BROUGHT.some((x) => at.startsWith(x)))));
     }
   }
 }
@@ -198,7 +219,8 @@ function pileReads<G extends GameShape>(client: GameClient<G>, state: StateOf<G>
 function textReads(game: Game, s: GameState, choice: ChoiceKind): Answered {
   const o = observe(game, s);
   const screen = renderObservation(o);
-  const said = choice === "scryPlace" ? /scry/i.test(screen) : /hand/i.test(screen);
+  const asks = o.screen.view === "encounter" && o.screen.pending !== null && o.screen.pending.choice !== "scryPlace" ? o.screen.pending.list : undefined;
+  const said = choice === "scryPlace" ? /scry/i.test(screen) : choice === "fromList" ? asks !== undefined && screen.includes(asks.title) : /hand/i.test(screen);
   const named = actionNames(o);
   if (named.length === 0) return { ok: "no", why: "the text game lists no answer" };
   const p = parseCommand("1", named, o, game);
@@ -263,7 +285,7 @@ export function choiceScreens<G extends GameShape>(client: GameClient<G>, game: 
         break;
       }
     }
-    if (raised === null && (by.relics.length > 0 || by.cards.length === 0)) {
+    if (raised === null && choice !== "fromList" && (by.relics.length > 0 || by.cards.length === 0)) {
       const s = raisedOnFight(game, choice);
       if (s !== null) raised = { s, from: by.relics.length > 0 ? `relic ${by.relics[0]}` : "none" };
     }

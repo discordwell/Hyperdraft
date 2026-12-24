@@ -35,12 +35,13 @@ import { faceOf, forThisFight, hoverSays, intentOf, presentedHand, signAfter } f
 import { boothNumbers, palesIn, shutOn } from "../fight.tsx";
 import { viewsOf } from "../views.tsx";
 import type { BeastEvent, BeastObs, Shape } from "../shape.tsx";
-import { SIGN_GLYPH, ZONE, barsDrawn, lostBy, thingFigure } from "../shape.tsx";
+import { SIGN_GLYPH, ZONE, barsDrawn, lostBy, rodsOf, thingFigure } from "../shape.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { unstanced } from "../skin/foe-acts.ts";
 import { CAST_AIR } from "../skin/reach.ts";
 import type { CardNumber } from "../table.tsx";
 import { sceneOf } from "../table.tsx";
+import { behindOf } from "./rods-behind.ts";
 
 function storeOf(f: FoeFight, clock = new ManualClock()): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
@@ -382,7 +383,7 @@ describe("SCP-3125's room on the page", () => {
 // stood as it was, and the play then made it "Skips its move"; what SCP-096 does once it is looked at went unsaid too.
 describe("the sign over a thing while a card is held", () => {
   // A look, a noise at all of them, Block and Quiet, bars, a prize, a mark that softens hits.
-  const HAND: readonly KindKey[] = ["surprise", "hello", "duck", "put_up_bars", "free_samples", "selfie"];
+  const HAND: readonly KindKey[] = ["surprise", "hello", "duck", "put_up_bars", "prize", "selfie"];
   const chips = (e: EnemyView, lost: ReturnType<typeof lostBy>) => intentOf(e, false, pack, [], lost)?.chips.map(({ glyph, n, times }) => ({ glyph, n, times })) ?? null;
 
   /** Each play whose signs, as the page draws them with the card held, are not the signs after it. A hidden move stays hidden while held. */
@@ -1075,7 +1076,7 @@ describe("the end of the turn, by Act 1's own rules", () => {
     const h = playIn(g, 1, 0);
     expect([drawn(at(h), "data-too-new"), plate(at(h)), viewOf(h).door.short]).toEqual([[{ v: "6", then: false }], "6", 4]);
     // In its room they are pale in the cage from the turn they go up, the Thing loose or not (2026-12-23).
-    const pale = (g: FoeFight): number => at(g).split("data-pale-rod").length - 1;
+    const pale = (g: FoeFight): number => at(g).split("data-pale-rod").length - 1 + behindOf(rodsOf(viewOf(g))).pale;
     expect([pale(f), pale(g), pale(h)]).toEqual([0, 6, 6]);
     // Through the beat of a door that has shut on it, the plate counts every bar left.
     expect(barsDrawn(shutOn(viewOf(h), 4))).toBe(8);
@@ -1201,14 +1202,14 @@ describe("what the page says its controls do is what their steps do, under the t
 
 describe("what the cage asks, before anybody is in it (2026-12-23)", () => {
   it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("the places of the rods a SCP-3008-2's wall still needs stand empty from the first turn, and what is asked is pale until it is in, on %s", (_, wide, high) => {
-    const at = (f: FoeFight, held: number | null = null) => {
+    const at = (f: FoeFight, held: number | null = null, more = 0) => {
       const markup = page(f, held, wide, high);
       const [chip] = tagged(markup, "data-asked");
-      return { empty: markup.split("data-empty-rod").length - 1, asked: chip?.v ?? null, loose: chip?.tag.includes("data-loose") ?? null, met: / data-met="(\w+)"/.exec(chip?.tag ?? "")?.[1] ?? null };
+      return { empty: markup.split("data-empty-rod").length - 1 + behindOf({ ...rodsOf(viewOf(f)), more }).empty, asked: chip?.v ?? null, loose: chip?.tag.includes("data-loose") ?? null, met: / data-met="(\w+)"/.exec(chip?.tag ?? "")?.[1] ?? null };
     };
     const f = foeFight(["fence_walker", "monitor"], ["put_up_bars", "duck"]);
     const g = playIn(f, 0);
-    expect([at(f), at(f, 0).empty, at(g)]).toEqual([{ empty: 12, asked: "wall-12", loose: true, met: null }, 6, { empty: 6, asked: "wall-12", loose: true, met: null }]);
+    expect([at(f), at(f, 0, 6).empty, at(g)]).toEqual([{ empty: 12, asked: "wall-12", loose: true, met: null }, 6, { empty: 6, asked: "wall-12", loose: true, met: null }]);
     const inside = (bars: number) => at(foeFight([{ key: "fence_walker", in: true }, "monitor"], ["duck"], { bars }));
     expect([inside(8), inside(12)]).toEqual([{ empty: 4, asked: "wall-12", loose: false, met: "false" }, { empty: 0, asked: "wall-12", loose: false, met: "true" }]);
     // A Mole Rat asks for few to spare: that is no picture of rods.

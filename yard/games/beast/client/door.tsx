@@ -11,11 +11,14 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { look } from "./art.tsx";
 import type { CageBent, CageThing, CageTold, Rods } from "./shape.tsx";
+import type { CageNow, Stood } from "./skin/cage-back.ts";
+import { cageIs } from "./skin/cage-back.ts";
 import { onShakes } from "./skin/fear.ts";
 import { KNOCK, knock } from "./hang.ts";
 import { GIVES } from "./skin/foe-bodies.ts";
 import { ease, heave, leap } from "./skin/foe-pose.ts";
 import { CHANGES, GIVES_WAY, GOES, KEYS_AT, SPEAKS, SWELLS, SWINGS } from "./unlocks.ts";
+import { CAGE_BODY } from "./shares.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 
 /** How long the bars shake, and how far at first, as a share of the cage's width. */
@@ -82,17 +85,18 @@ export type Inside = { readonly figure: FigureId; readonly x: number };
 /** How near its place in the cage a thing is as it comes up against the bars, as a share of the cage's width; how long they ring with it; and when one that never came is let be. */
 const LANDS = { near: 0.16, rings: 340, never: 1600 };
 /** The bars as a thing has come up against them, `ms` ago: a knock the way it ran, to the left, and back. */
-const rung = (ms: number, w: number): string => `translateX(${-0.035 * w * Math.exp(-ms / 90) * Math.cos(ms / 19)}px) rotate(${-0.9 * Math.exp(-ms / 90) * Math.cos(ms / 19)}deg)`;
+const rungBy = (ms: number, w: number): number => -0.035 * w * Math.exp(-ms / 90) * Math.cos(ms / 19);
+const rung = (ms: number, w: number): string => `translateX(${rungBy(ms, w)}px) rotate(${-0.9 * Math.exp(-ms / 90) * Math.cos(ms / 19)}deg)`;
 
 /** The bars of the cage ring as each thing that runs in comes up against them, where the stage has it (2026-12-23). `onLands` is said as they do, so it is heard then too. */
-function useLandings(inside: readonly Inside[], w: number, onLands: () => void): RefObject<HTMLSpanElement | null> {
+function useLandings(inside: readonly Inside[], w: number, onLands: () => void, moved: (x: number) => void): RefObject<HTMLSpanElement | null> {
   const el = useRef<HTMLSpanElement>(null);
   const store = useStore();
   const moves = useMoves();
   const known = useRef<ReadonlySet<FigureId> | null>(null);
   const running = useRef(new Map<FigureId, number>());
-  const now = useRef({ inside, w, onLands });
-  now.current = { inside, w, onLands };
+  const now = useRef({ inside, w, onLands, moved });
+  now.current = { inside, w, onLands, moved };
   useLayoutEffect(() => {
     const before = known.current;
     known.current = new Set(inside.map((x) => x.figure));
@@ -119,6 +123,7 @@ function useLandings(inside: readonly Inside[], w: number, onLands: () => void):
       }
       const rings = landed !== null && ms - landed < LANDS.rings;
       if (el.current !== null) el.current.style.transform = rings ? rung(ms - landed!, now.current.w) : "";
+      now.current.moved(rings ? rungBy(ms - landed!, now.current.w) : 0);
       return rings || running.current.size > 0;
     });
   }, [store, moves, inside.map((x) => x.figure).join(" ")]);
@@ -129,14 +134,14 @@ function useLandings(inside: readonly Inside[], w: number, onLands: () => void):
 const DOWN = { falls: 190, from: 1.5, settles: 180 };
 
 /** Brings the open cage down where `under`, a cell in its place, has just gone; whether it stands, its gate shut until then. `onStands` is said as it lands. */
-function useComesDown(under: boolean, h: number, onStands: (() => void) | undefined): { readonly el: RefObject<HTMLSpanElement | null>; readonly stands: boolean } {
+function useComesDown(under: boolean, h: number, onStands: (() => void) | undefined, moved: (y: number) => void): { readonly el: RefObject<HTMLSpanElement | null>; readonly stands: boolean } {
   const el = useRef<HTMLSpanElement>(null);
   const store = useStore();
   const moves = useMoves();
   const [stands, setStands] = useState(!under);
   const was = useRef(under);
-  const now = useRef({ h, onStands });
-  now.current = { h, onStands };
+  const now = useRef({ h, onStands, moved });
+  now.current = { h, onStands, moved };
   useLayoutEffect(() => {
     const comes = was.current && !under && moves;
     was.current = under;
@@ -152,10 +157,12 @@ function useComesDown(under: boolean, h: number, onStands: (() => void) | undefi
       const u = ms / DOWN.falls, on = ms - DOWN.falls;
       if (on < 0) {
         put(`translateY(${-DOWN.from * now.current.h * (1 - u * u)}px)`, String(Math.min(1, u * 2.5)));
+        now.current.moved(-DOWN.from * now.current.h * (1 - u * u));
         return true;
       }
       if (!landed) {
         landed = true;
+        now.current.moved(0);
         setStands(true);
         now.current.onStands?.();
       }
@@ -166,6 +173,7 @@ function useComesDown(under: boolean, h: number, onStands: (() => void) | undefi
     return () => {
       stop();
       put("", "");
+      now.current.moved(0);
     };
   }, [store, moves, under]);
   return { el, stands };
@@ -229,15 +237,29 @@ export function useStanding(bars: number): number {
   return moves ? stands : bars;
 }
 
+/** The bars behind whoever is in an open cage that nothing moves (room-behind.tsx): told to the stage, which draws them. */
+export function useBarsBehind(is: CageNow | null): void {
+  const store = useStore();
+  useLayoutEffect(() => {
+    if (is === null) return;
+    cageIs(is);
+    store.stageApi?.draw();
+    return () => cageIs(null);
+  }, [store, JSON.stringify(is)]);
+}
+
 /** The open cage's bars, and what becomes of them. `up`: how many he has put up, `old` how many of them count and `wall` how many somebody asks for (`rodsOf`), and `more` how many the card held would put up; `onRod`: one of them has come down in its place, the so-manieth of its card. `under`: a cell just shut is in their place, and `onStands` the next ones have come down there; `inside`: the things in it; `onLands`: one that ran in has come up against them. `tight`: the door would burst it, as the turn stands or with the card held played; `burst`: it has, in the turn's end that is playing. */
-export function CageBars(props: { readonly size: Size; readonly under?: boolean; readonly onStands?: () => void; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly tight: boolean; readonly burst: boolean; readonly up: number; readonly old: number; readonly wall: number; readonly locked: boolean; readonly more: number; readonly onRod: (step: number) => void; readonly attrs?: Readonly<Record<string, string>> }) {
+export function CageBars(props: { readonly size: Size; readonly under?: boolean; readonly onStands?: () => void; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly tight: boolean; readonly burst: boolean; readonly up: number; readonly old: number; readonly wall: number; readonly more: number; /** Where it stands on the stage, whose picture has the bars behind whoever is in it (skin/cage-back.ts); null while none of it is to be seen. */ readonly on?: Stood | null; readonly onRod: (step: number) => void; readonly attrs?: Readonly<Record<string, string>> }) {
   const bars = useRef<HTMLSpanElement>(null);
   const gate = useRef<HTMLDivElement>(null);
   const store = useStore();
   const moves = useMoves();
   const { size, tight, burst } = props;
-  const rings = useLandings(props.inside, size.w, props.onLands);
-  const down = useComesDown(props.under ?? false, size.h, props.onStands);
+  // What is off its place now, across and down: as it rings, as it comes down, and as it shakes with him.
+  const off = useRef({ rings: 0, falls: 0, shakes: 0 });
+  const behind = useRef<() => void>(() => {});
+  const rings = useLandings(props.inside, size.w, props.onLands, (x) => { off.current.rings = x; behind.current(); });
+  const down = useComesDown(props.under ?? false, size.h, props.onStands, (y) => { off.current.falls = y; behind.current(); });
   const to: CageBent = burst ? STANDS.burst : !down.stands ? STANDS.comes : tight ? STANDS.tight : STANDS.whole;
   const now = useRef(size);
   now.current = size;
@@ -249,8 +271,10 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
   const rods = useRef<Rods>({ up: props.up });
   const home = useRef(props.up);
   const drawn = useRef<() => void>(() => {});
-  const held = useRef({ old: props.old, wall: props.wall, more: props.more, locked: props.locked });
-  held.current = { old: props.old, wall: props.wall, more: props.more, locked: props.locked };
+  const held = useRef({ old: props.old, wall: props.wall, more: props.more });
+  held.current = { old: props.old, wall: props.wall, more: props.more };
+  const on = useRef(props.on);
+  on.current = props.on;
   const heard = useRef(props.onRod);
   heard.current = props.onRod;
   useLayoutEffect(() => {
@@ -260,6 +284,14 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
       // Drawn again at rest, it is as tall as it is laid out by then.
       const rests = h === now.current.h;
       drawn.current = () => draw(bent, rests ? now.current.h : h, x);
+      const tall = rests ? now.current.h : h;
+      behind.current = () => {
+        const at = on.current, { rings: rung, falls, shakes } = off.current;
+        cageIs(at == null ? null : { ...at, size: { w: now.current.w, h: tall }, body: CAGE_BODY, bent, bars: { ...rods.current, ...held.current }, moved: [x + rung + shakes, now.current.h - tall + falls] });
+        // A stage where nothing moves is drawn for this alone.
+        if (!moves || store.clock.frozen()) store.stageApi?.draw();
+      };
+      behind.current();
       if (bars.current === null) return;
       bars.current.innerHTML = look.cage({ w: now.current.w, h }, bent, { ...rods.current, ...held.current });
       bars.current.style.transform = `translate(${x}px, ${now.current.h - h}px)`;
@@ -307,7 +339,9 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
   // They rattle with him while he is afraid (skin/fear.ts), by a pixel or two, over whatever else they do.
   useEffect(() => onShakes((by, up) => {
     const el = bars.current, loose = el?.querySelector<SVGGElement>("[data-gate]");
-    const at = by === 0 ? "" : `${(by * Math.max(1.5, 0.012 * now.current.w)).toFixed(2)}px 0`;
+    const over = by * Math.max(1.5, 0.012 * now.current.w), at = by === 0 ? "" : `${over.toFixed(2)}px 0`;
+    off.current.shakes = up ? over : 0;
+    behind.current();
     if (el) el.style.translate = up ? at : "";
     if (loose) loose.style.translate = up ? "" : at;
   }), []);
@@ -333,7 +367,9 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
       return !now.over;
     });
   }, [store, moves, props.up, props.under]);
-  useLayoutEffect(() => drawn.current(), [props.more, props.old, props.wall, props.locked]);
+  const { x, y, stage } = props.on ?? { x: null, y: null, stage: null };
+  useLayoutEffect(() => drawn.current(), [props.more, props.old, props.wall, x, y, stage?.w, stage?.h]);
+  useLayoutEffect(() => () => cageIs(null), []);
   return (
     <>
       <span ref={down.el} style={{ display: "inline-block", lineHeight: 0, transformOrigin: "50% 100%" }}>

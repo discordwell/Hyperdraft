@@ -8,7 +8,7 @@ import { card, type Glow, type Rooms } from "./bunkhouse.ts";
 import { fir, groundAt, heights, land, room, type Lamps } from "./land.ts";
 import { rimOf } from "./paint.ts";
 import { villager } from "./portraits.ts";
-import { noise, type Grain, type Kind, type Raster } from "./voxels.ts";
+import { Raster, cached, noise, type Grain, type Kind } from "./voxels.ts";
 import { night, yard } from "./world.ts";
 
 /** The events that are painted so, by their ids (content/events.ts): every one that is not dug. */
@@ -348,7 +348,28 @@ function bestPiece(put: Put) {
   for (const [a,b] of [[1.25,4],[4,1.25],[6.5,3.75],[3.75,5]] as const) put(a,b,-.25,1.25,1.25,.25,I.paper,"weave",1);
 }
 
-/** Two cups and one stone on his rug, before a cloth he has hung up so that they are looked at, and beside him on a cushion the best piece he has. Once she has bet, the cup she took is turned up: the stone lay under it, or under the other. */
+/** Where the tinker's cups stand on his rug, each by its near left corner, and how far back one lies that is turned up; and the stone: before them, and where it lies once it was under one of them. */
+const CUPS = { at: [1.5,15], up: 2.5, near: 2, high: .5, stone: { out: [11,-1.75], under: [[5.5,-.75],[18,-.75]] } } as const;
+/** The stone itself. */
+const pebble = (put: Put) => put(0,0,0,4,3.5,4,I.bluesilver,"glass",2);
+/** One of his cups, or the stone, by itself in the light of the lamp by the rug: the middle of its foot at the middle of the picture, `CUP_FOOT` units over its foot. It stands at the cup's place `at`. */
+export const CUP_FOOT = 5;
+export const cupAlone = cached(12,(key) => {
+  const [what, size, at] = key.split(" ") as [string, string, string], u = Number(size), r = land(Math.ceil(20*u),Math.ceil(22*u),Math.ceil(CUP_FOOT*u));
+  r.lamp((5-CUPS.at[Number(at)]!-5)*u,20*u,(6-CUPS.near-4.5)*u,22*u);
+  const put: Put = (a,b,c,w,h,d,ink,grain = "grain",light = 0) => r.box(a*u,b*u,c*u,w*u,h*u,d*u,ink,grain,light,Math.abs(Math.round(a+b+c)));
+  if (what === "stone") pebble(from(put,-2,0,-2));
+  else cup(from(put,-5,0,-4.5),what === "up");
+  return r.contact();
+});
+/** Where they are seen on a page `w` by `h`: the foot's middle of a cup and of the stone, by a place on the rug from the first cup's (0) to the other's (1), `c` units before it and `b` over it; and the middle of the coins one bet has won. */
+export function cupSpots(w: number, h: number, rooms: Rooms) {
+  const { unit: u, seen } = seenOn("cups",w,h,rooms), { at: [a, z], near, high, stone: { out, under } } = CUPS;
+  const on = ([x, c]: readonly [number, number]) => ({ a: x+2, c: c+2 });
+  return { unit: u, up: CUPS.up, cup: (at: number, c = 0, b = 0) => seen(0,a+(z-a)*at+5,high+b,near+4.5-c), stone: (p: { readonly a: number; readonly c: number }, b = 0) => seen(0,p.a,high+b,p.c), out: on(out), under: under.map(on), inside: (at: number) => ({ a: a+(z-a)*at+5, c: near+4.5 }), coins: seen(0,7,1,0) };
+}
+
+/** Two cups and one stone on his rug, before a cloth he has hung up so that they are looked at, and beside him on a cushion the best piece he has. Once she has bet, the cup she took is turned up: the stone lay under it, or under the other; `gone`, while they are on their way (cups-scene.ts). */
 function cups(r: Raster, puts: readonly [Put, Put], at: { readonly x: number; readonly z: number }, u: number, glow: Glows, took: number | null, how: How) {
   const [rug, by] = puts, won = took !== null && how === "well", lost = took !== null && how === "ill";
   crook(from(rug,-2,0,14),33,glow[0]);
@@ -358,9 +379,11 @@ function cups(r: Raster, puts: readonly [Put, Put], at: { readonly x: number; re
   for (const b of [6,21.5]) rug(2.5,b,12.75,23,1,.25,I.gold,"weave",-1);
   rug(0,0,-2,27,.5,14,I.hot,"weave");
   for (const c of [-2,11]) rug(0,.5,c,27,.25,1,I.gold,"weave");
-  cup(from(rug,1.5,.5,won || lost ? 4.5 : 2),won || lost);
-  cup(from(rug,15,.5,lost ? 4.5 : 2),lost);
-  rug(won ? 5.5 : lost ? 18 : 11,.5,won || lost ? -.75 : -1.75,4,3.5,4,I.bluesilver,"glass",2);
+  if (took === null || how !== "gone") {
+    const { at, up, near, high, stone: { out, under } } = CUPS, [a, c] = won ? under[0] : lost ? under[1] : out;
+    for (const [i, turned] of [won || lost,lost].entries()) cup(from(rug,at[i]!,high,near+(turned ? up : 0)),turned);
+    pebble(from(rug,a,high,c));
+  }
   if (won && took === 0) for (const [a,c] of [[1.5,-1],[3,1.5],[10.5,-1.5],[12,1.5],[9.5,.75]] as const) rug(a,.5,c,1.75,.5,1.75,I.gold,"glass",2);
   villager("tinker",true).place(r,at.x+Math.round(4*u),10,at.z+Math.round(5*u));
   const stand = from(by,18.5,0,-1);
@@ -536,6 +559,14 @@ function signpost(put: Put, glow: Glow) {
   put(8,17.5,3,1.5,3,.75,I.wood,"grain",1);
   put(9.5,18.25,3,1.25,1.5,.75,I.wood,"grain",1);
 }
+
+/** The same by itself, for a stop whose ground is not one of these (dig.tsx): its room in units, where its lamp hangs in it, and it `u` cells to a unit. */
+export const SIGNPOST = { w: 14, h: 35, lamp: { x: 9, y: 27 } } as const;
+export const signpostAlone = cached(4,(key) => {
+  const u = Number(key), r = new Raster(Math.ceil(SIGNPOST.w*u),Math.ceil(SIGNPOST.h*u));
+  signpost((a,b,c,w,h,d,ink,grain = "grain",light = 0) => r.box(a*u,b*u,c*u,w*u,h*u,d*u,ink,grain,light,Math.abs(Math.round(a+b+c))),"lit");
+  return r.contact();
+});
 
 /** `took`: the choice already taken, by its spot, and `how` it went. */
 export function wayside(stop: Stop, place: Place, w: number, h: number, rooms: Rooms, glow: Glows = ["lit","lit","lit"], took: number | null = null, how: How = "well"): Raster {

@@ -15,7 +15,7 @@ import type { UnitRef } from "./events.ts";
 import type { StatusId } from "./statuses.ts";
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, RelicId, StepKey } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
-import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, MapStop, ModuleWord, RewardChoice, RunState, StopId } from "./state.ts";
+import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, ListChoice, MapStop, ModuleWord, RewardChoice, RunState, StopId } from "./state.ts";
 import type { CardSymbol } from "./symbols.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
@@ -28,8 +28,8 @@ export type MechanicId = string;
 
 export type MechanicRole = "defining" | "risk";
 
-/** A counted amount as it stands: `n`, said right after the words `after` of the card's text. */
-export type AmountNow = { readonly n: number; readonly after: string };
+/** A counted amount as it stands: `n`, said right after the words `after` of the card's text; null where what it counts is hidden from her now, which is written "?". */
+export type AmountNow = { readonly n: number | null; readonly after: string };
 
 /**
  * What a module's public event is about, each part where the module knows it (HG; ask T7-mech-about): the card that did
@@ -56,6 +56,8 @@ export type MechAbout = {
    * one. The log says them alone, and not the chassis's lines beside them (protocol narrate.ts). Absent, it says both.
    */
   readonly retells?: true;
+  /** It showed her something she could not have known, so no undo takes the step back (takes-back.ts). */
+  readonly news?: true;
 };
 
 /**
@@ -64,8 +66,8 @@ export type MechAbout = {
  */
 export type MechEvent = { readonly by: MechanicId; readonly ev: string; readonly n: number; readonly about?: MechAbout };
 
-/** A foe as it left the board, and the foes that stood behind it in the line then, front to back. */
-export type FallenFoe = { readonly was: EnemyState; readonly behind: readonly EnemyUid[] };
+/** A foe as it left the board, the foes that stood behind it in the line then, front to back, and whether it walked (fled, or was taken) and was not put down. */
+export type FallenFoe = { readonly was: EnemyState; readonly behind: readonly EnemyUid[]; readonly left: boolean };
 
 /** A foe's attack as its move says it: what each hit deals before statuses, how many hits, and the words on it. */
 export type FoeAttack = { readonly amount: number; readonly times: number; readonly flags: readonly string[] };
@@ -96,7 +98,7 @@ export type FoeTrait = { readonly id: string; readonly name: string; readonly sa
 export type FoeRules<S = Json> = {
   /** It came in once the fight had opened (a wave, a summon, a module's arrival), before it shows a move. */
   readonly came?: (es: EncSim, s: S, foe: EnemyUid) => void;
-  /** It has left the board, felled or fled, whatever felled it; `was` is all the board held of it, for `raiseFallen`. */
+  /** It has left the board, felled or fled, whatever felled it, to get up again or not (engine/down.ts; `was.was.falls`: how often it fell before); `was` is all the board held of it, for `raiseFallen`. */
   readonly gone?: (es: EncSim, s: S, foe: EnemyUid, was: FallenFoe) => void;
   /** Who picks up what it held of yours (engine/taken.ts) as it leaves the board; null, and it comes back to you. Asked once it is off. */
   readonly heir?: (es: EncSim, s: S, foe: EnemyUid) => EnemyUid | null;
@@ -493,6 +495,19 @@ export type CardOpTextAt = { readonly game: Game; readonly held: readonly string
 /** How a screen and the text game say a module's choice of cards from the hand: taking one, before its name, and stopping. */
 export type HandChoiceWords = { readonly pick: string; readonly done: string };
 
+/** A card of a module's list (`Mechanic.picks`), and why it cannot be taken now: words for the player, or null where it can. */
+export type ListedCard = { readonly card: CardUid; readonly why: string | null };
+
+/** What a module is asked of an open list: its word and the number its card prints, how many cards were taken, and those laid out for it alone that are left. */
+export type PickAsk = { readonly ev: string; readonly n: number; readonly taken: number; readonly laid: readonly CardUid[] };
+
+/**
+ * How a screen and the text game say a list: taking one, before its name, and leaving once one was taken, as a choice from
+ * the hand; what it asks ("Pick a card"), what a card costs, where it costs anything ("3 Hype each"), and leaving with
+ * nothing done.
+ */
+export type PickWords = HandChoiceWords & { readonly title: string; readonly cost?: string; readonly back: string };
+
 /** A fault a module's `check` finds in the game's content. */
 export type MechFault = { readonly code: string; readonly path: string; readonly message: string };
 
@@ -852,11 +867,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * core's one pause for up to n cards of the hand, on every screen, for every player and for undo, where the module
    * says what becomes of each card. `take` moves a chosen card out of the hand; `words` say the choice ("discard",
    * "discard no more"); `pick` is the test players' answer: the next card to choose, or null to stop. Where a card goes on
-   * the case, `steps` are those it may be put on by hand, and `take` is told which; not told, the module says.
+   * the case, `steps` are those it may be put on by hand, and `foes` the enemies it may be given to; `take` is told which;
+   * not told, the module says.
    */
   readonly handChoice?: {
-    readonly take: (es: EncSim, s: S, ev: string, card: CardUid, on?: StepKey) => void;
+    readonly take: (es: EncSim, s: S, ev: string, card: CardUid, on?: StepKey, to?: EnemyUid) => void;
     readonly steps?: (es: EncSim, s: S, ev: string, card: CardUid) => readonly StepKey[];
+    readonly foes?: (es: EncSim, s: S, ev: string, card: CardUid) => readonly EnemyUid[];
     /** One symbol comes off a step, where the word asks for those and not for cards (choose.ts `beginStepChoice`); `pickStep` is the test players' next. */
     readonly takeOff?: (es: EncSim, s: S, ev: string, step: StepKey) => void;
     readonly words: (ev: string) => HandChoiceWords;
@@ -864,6 +881,23 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly pickStep?: (es: EncSim, s: S, ev: string) => StepKey | null;
     /** What the card is worth with none of them, then what each one taken so far has added, for the page to say. */
     readonly sum?: (es: EncSim, s: S, ev: string) => readonly number[];
+  };
+  /**
+   * Choices of cards from a list its cards' words ask for (engine/pick.ts; beast, 2026-12-24): of a pile, of those used
+   * up, or of cards laid out for it. A list stays open while anything on it can be taken; how many that is, and for what
+   * price, is `list`'s to say.
+   */
+  readonly picks?: {
+    /** The word of a card that asks before anything of the play is paid or done, with its number; null for a card that asks nothing so. Its own operation asks again (`beginPick`), and is given the card taken. */
+    readonly first: (es: EncSim, s: S, card: CardUid) => { readonly ev: string; readonly n: number } | null;
+    /** Cards made for this list alone (core `createCard`), in no pile. Asked each time it opens: what was shown once must come again. Absent: none. */
+    readonly lays?: (es: EncSim, s: S, ev: string, n: number) => readonly CardUid[];
+    /** Every card the list shows, in the order it shows them, which must not tell the draw pile's. */
+    readonly list: (es: EncSim, s: S, ask: PickAsk) => readonly ListedCard[];
+    readonly take: (es: EncSim, s: S, ask: PickAsk, card: CardUid) => void;
+    readonly words: (ask: PickAsk) => PickWords;
+    /** The test players' next card, or null to leave; never null before the card is played, or they would open it again. */
+    readonly pick: (es: EncSim, s: S, ask: PickAsk) => CardUid | null;
   };
   /**
    * Whether an enemy whose health runs out is defeated (ask T3-zero-say; the defining module's only): absent, it is, as
@@ -1344,12 +1378,12 @@ function ownWrite<T>(game: Game, run: RunState, enc: EncounterState | null, body
 }
 
 /**
- * Asks `m` in a fight: its member `f` with its state and up to three things more, under `guardedAt`. A function and what it
+ * Asks `m` in a fight: its member `f` with its state and up to four things more, under `guardedAt`. A function and what it
  * is given, and no closure: a search plays without the comparison, and then nothing is made to ask.
  */
-function ask<T, A = undefined, B = undefined, C = undefined>(es: EncSim, m: Mechanic, hook: string, f: (es: EncSim, s: Json, a: A, b: B, c: C) => T, a?: A, b?: B, c?: C): T {
-  if (!comparing) return f(es, mechState(es, m), a as A, b as B, c as C);
-  return guardedAt(es.game, es.run, es.enc, m, hook, () => f(es, mechState(es, m), a as A, b as B, c as C));
+function ask<T, A = undefined, B = undefined, C = undefined, D = undefined>(es: EncSim, m: Mechanic, hook: string, f: (es: EncSim, s: Json, a: A, b: B, c: C, d: D) => T, a?: A, b?: B, c?: C, d?: D): T {
+  if (!comparing) return f(es, mechState(es, m), a as A, b as B, c as C, d as D);
+  return guardedAt(es.game, es.run, es.enc, m, hook, () => f(es, mechState(es, m), a as A, b as B, c as C, d as D));
 }
 
 /** The L62 fault: the message the engine throws when a risk module's hook changed the defining module's state. */
@@ -1765,7 +1799,7 @@ export function mechTextNow(es: EncSim, card: CardUid, text: string): string {
     const now = m.amountNow;
     const said = now === undefined ? null : ask(es, m, "amountNow", now, card);
     const at = said === null ? -1 : out.indexOf(said.after);
-    if (said !== null && at >= 0) out = `${out.slice(0, at + said.after.length)} (${said.n} now)${out.slice(at + said.after.length)}`;
+    if (said !== null && at >= 0) out = `${out.slice(0, at + said.after.length)} (${said.n ?? "?"} now)${out.slice(at + said.after.length)}`;
   }
   return out;
 }
@@ -2290,9 +2324,9 @@ function handChoiceOf(game: Game, id: MechanicId): { readonly m: Mechanic; reado
 }
 
 /** A card chosen from the hand for a module's word: the module moves it out of the hand (choose.ts `chooseCard`). */
-export function mechTakeChosen(es: EncSim, by: ModuleWord, card: CardUid, on?: StepKey): void {
+export function mechTakeChosen(es: EncSim, by: ModuleWord, card: CardUid, on?: StepKey, to?: EnemyUid): void {
   const { m, choice } = handChoiceOf(es.game, by.id);
-  ask(es, m, "handChoice", choice.take, by.ev, card, on);
+  ask(es, m, "handChoice", choice.take, by.ev, card, on, to);
 }
 
 /** One symbol off a step for a module's word (choose.ts `chooseStep`). */
@@ -2308,6 +2342,14 @@ export function mechChoiceSteps(es: EncSim, card: CardUid): readonly StepKey[] {
   if (open?.choice !== "exhaustFromHand" || open.by === undefined) return [];
   const { m, choice } = handChoiceOf(es.game, open.by.id);
   return choice.steps === undefined ? [] : ask(es, m, "handChoice", choice.steps, open.by.ev, card);
+}
+
+/** The enemies a card the open choice may take can be given to; none where the choice gives nothing to anybody. */
+export function mechChoiceFoes(es: EncSim, card: CardUid): readonly EnemyUid[] {
+  const open = es.enc.pending?.choice;
+  if (open?.choice !== "exhaustFromHand" || open.by === undefined) return [];
+  const { m, choice } = handChoiceOf(es.game, open.by.id);
+  return choice.foes === undefined ? [] : ask(es, m, "handChoice", choice.foes, open.by.ev, card);
 }
 
 /** How the module says its choice (`HandChoiceWords`). */
@@ -2329,6 +2371,50 @@ export function mechStepPick(es: EncSim, by: ModuleWord): StepKey | null {
 export function mechStepSum(es: EncSim, by: ModuleWord): readonly number[] {
   const { m, choice } = handChoiceOf(es.game, by.id);
   return choice.sum === undefined ? [] : ask(es, m, "handChoice", choice.sum, by.ev);
+}
+
+function picksOf(game: Game, id: MechanicId): { readonly m: Mechanic; readonly picks: NonNullable<Mechanic["picks"]> } {
+  const m = modulesOf(game).find((x) => x.id === id);
+  if (m?.picks === undefined) throw new Error(`no module ${id} takes cards chosen from a list`);
+  return { m, picks: m.picks };
+}
+
+const askOf = ({ by, n, taken, laid }: ListChoice): PickAsk => ({ ev: by.ev, n, taken, laid });
+
+/** The list a card opens as it is played, before anything of the play happens, or null. */
+export function mechFirstPick(es: EncSim, card: CardUid): { readonly by: ModuleWord; readonly n: number } | null {
+  for (const m of modulesOf(es.game)) {
+    const first = m.picks === undefined ? null : ask(es, m, "picks", m.picks.first, card);
+    if (first !== null) return { by: { id: m.id, ev: first.ev }, n: first.n };
+  }
+  return null;
+}
+
+/** The cards a module lays out for a list alone (engine/pick.ts). */
+export function mechLays(es: EncSim, by: ModuleWord, n: number): readonly CardUid[] {
+  const { m, picks } = picksOf(es.game, by.id);
+  return picks.lays === undefined ? [] : ask(es, m, "picks", picks.lays, by.ev, n);
+}
+
+/** What an open list shows, and what of it can be taken. */
+export function mechListed(es: EncSim, open: ListChoice): readonly ListedCard[] {
+  const { m, picks } = picksOf(es.game, open.by.id);
+  return ask(es, m, "picks", picks.list, askOf(open));
+}
+
+/** A card taken from a list, which the module puts where its word says. */
+export function mechTakeListed(es: EncSim, open: ListChoice, card: CardUid): void {
+  const { m, picks } = picksOf(es.game, open.by.id);
+  ask(es, m, "picks", picks.take, askOf(open), card);
+}
+
+/** How the module says a list (`PickWords`). */
+export const mechPickWords = (game: Game, open: ListChoice): PickWords => picksOf(game, open.by.id).picks.words(askOf(open));
+
+/** The test players' next card of a list, or null to leave it. */
+export function mechListPick(es: EncSim, open: ListChoice): CardUid | null {
+  const { m, picks } = picksOf(es.game, open.by.id);
+  return ask(es, m, "picks", picks.pick, askOf(open));
 }
 
 /** The words of an attack's hit words (`hitWords`), each from the first module that words it, in the flags' order; a word none words is left out. */

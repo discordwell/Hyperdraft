@@ -89,7 +89,8 @@ tomorrow's stand there side by side, with what changes marked. The look is the g
   the button beside the list does the deed. `takes: null` with a `why` is a card it can't be done to: dim, still read. Without
   `act` a press holds a card large.
 - The arrows go from card to card and what has the keys stands large. Enter picks and hands the keys to the button; Escape puts
-  the card back. A page whose Escape is its way back says `onBack`.
+  the card back. A page whose Escape is its way back says `onBack`. A list a game draws itself has the arrows by
+  `onKeyDown={listArrows}` (`src/ui/CardList.tsx`) round it and `data-list-card` round each card's button, or on a card that is only read.
 - On a phone each card is a line with its words whole (`<CardLine>`), and the large card stands beside the lines.
 - The gesture is `pickThen(uid, key)`: the card pressed, then the button, with the `uid` of the first of equal cards and the key
   of that one. Whole ones: `Study`, `Pile` and `Deck` in `harness/scaffold/client/views.tsx`.
@@ -323,6 +324,9 @@ where the row, the open table and the places stand, and keeps which card is up i
   Under a finger a small thing hangs over the finger, so that it is seen, and the finger's own height counts too. A place that goes by the pointer all
   the same, a line in a list or a gap between two cards, says so with `data-drop-by="pointer"`.
   Out of the window nothing takes it: let go there it goes home, however near a place stands to the edge.
+- Escape, the mouse's other button, a window that loses the focus, the wiki opened over it and a pointer let go outside the window
+  send it home with nothing spent. A game that carries something by code of its own calls the same rule, `untilTakenAway` in
+  `src/ui/taken-away.ts`. A second finger beside the one that holds it does nothing.
 - `heldOver` is how a card that goes with the pointer is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
   there. It is asked for the open table too (`TABLE`), for a card that does something to whoever stands there. `ghost` is how large
   it is as it is lifted, or its whole box by where the press is, and `carries` the game's own drawing of a thing that is no card.

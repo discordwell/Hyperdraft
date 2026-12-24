@@ -222,8 +222,10 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
   if (guard) {
     b(I.slate,9,leg-1,0,12,9,9,"steel");
     b(I.brass,10,leg+6,-1,12,3,10,"steel");
-    b(I.wine,-9,leg-5,-4,11,17,3,"weave");
-    b(I.iron,-8,leg+11,-4,9,2,4,"steel");
+    if (s.doing !== "set") {
+      b(I.wine,-9,leg-5,-4,11,17,3,"weave");
+      b(I.iron,-8,leg+11,-4,9,2,4,"steel");
+    }
   }
   if (hero) {
     b(I.pack, 4,leg+1,6, 10,10,5, "hide");
@@ -671,7 +673,8 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   if (id === "badger") badger(m, s, wokenOf(s), about);
   else if (id === "geode") geode(m, s, about);
   else if (body !== undefined) body(m, pose === "defeat" && p.family === "person" ? { ...s, ...SLUMPS } : s, pose === "empty");
-  else if (p.family === "person") miner(m, id, p, s, pose === "empty");
+  // A Shield-bearer's shield is not on his arm while it stands behind her blocks (../foe-looks.ts).
+  else if (p.family === "person") miner(m, id, p, s, pose === "empty" || s.doing === "set");
   else if (p.family === "stone") crag(m, p, s);
   else if (id === "adder") adder(m, s);
   else if (p.family === "serpent" || p.family === "crawler" || p.family === "shell") lake(m, id, p, s);
