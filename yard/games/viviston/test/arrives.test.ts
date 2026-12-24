@@ -72,3 +72,10 @@ describe("a ship that comes with its blow ready", () => {
     expect(now()).toMatch(/^Comes next turn\. Strikes for \d+, nobody knows where in 2 turns\./);
   });
 });
+
+// Asked for so, 2026-12-24: a Barrier comes later in some rows. It need not be broken where it stands, and so not where it doesn't yet.
+it("a ship that need not be broken does not keep her waiting for it", () => {
+  const bare: State = { ...meet(["picket", "blockship"], 3), foes: [] };
+  expect(end(bare).over).toBe("won");
+  expect(end({ ...meet(["picket", "wrecker"], 3), foes: [] }).over).toBeNull();
+});
