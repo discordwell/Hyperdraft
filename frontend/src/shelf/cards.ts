@@ -26,7 +26,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Ask the wiki in your own words', at: '2026-12-24T10:39:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Their last Prize card puts out the light', at: '2026-12-24T09:30:00Z' } },
+    news: { said: 'Ask the wiki how to switch your Pokémon', at: '2026-12-24T11:12:46Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire. Burn one of your cards each turn: the burned ones pay for those you play.',
     news: { said: 'Ask the wiki in your own words', at: '2026-12-24T10:35:00Z' } },
@@ -50,7 +50,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'The Workshop Sprinkler is empty after four attacks', at: '2026-12-24T10:06:37Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'The street comes close for the last blow', at: '2026-12-24T09:50:00Z' } },
+    news: { said: 'Ask the wiki how to pay a Debt back', at: '2026-12-24T11:15:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
