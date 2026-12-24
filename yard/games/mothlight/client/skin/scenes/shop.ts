@@ -23,7 +23,7 @@ export type Making = {
   readonly act: Act; readonly light: Light; readonly roll: () => number;
   /** What each thing is drawn with: all of it is lit by her small lamps too. */
   readonly lamps: THREE.IUniform<THREE.Vector4[]>;
-  readonly stuff: Readonly<Record<"plain" | "straw" | "cloth", THREE.MeshStandardMaterial>>;
+  readonly stuff: Readonly<Record<"plain" | "deck" | "straw" | "cloth", THREE.MeshStandardMaterial>>;
   /** What stands far off, and she with all that is on her. */
   readonly far: THREE.Group; readonly she: THREE.Group; /** What of her the water has a picture of: her side. */ readonly wet: THREE.Group;
   onFrame(move: (now: Now) => void): void;
@@ -63,8 +63,8 @@ export function lampsIn(m: THREE.MeshStandardMaterial, lamps: THREE.IUniform<THR
     before.call(m, shader, renderer);
     shader.uniforms["lamps"] = lamps;
     const at = shader.fragmentShader.includes(last) ? last : soft;
-    // Straw has no edge that shines: seen so flat, it would be all edge.
-    if (m.name === "straw") shader.fragmentShader = shader.fragmentShader.replace("outgoingLight += moonTint * edge", "outgoingLight += moonTint * .12 * edge");
+    // Straw and deck have no edge that shines: seen so flat, they would be all edge.
+    if (m.name !== "") shader.fragmentShader = shader.fragmentShader.replace("outgoingLight += moonTint * edge", "outgoingLight += moonTint * .12 * edge");
     shader.fragmentShader = `uniform vec4 lamps[${lamps.value.length}];\n${shader.fragmentShader.replace(at, /* glsl */ `
       for (int i = 0; i < ${lamps.value.length}; i++) if (lamps[i].w > .003) {
         vec3 to = (viewMatrix * vec4(lamps[i].xyz, 1.)).xyz + vViewPosition; float d2 = dot(to, to), face = dot(normal, to / sqrt(d2 + .0001));
@@ -105,10 +105,10 @@ export function makeShop(act: Act): Elsewhere {
   // Not in her: the water's mirror leaves her out, and a light less has every colour there compiled anew, as she comes.
   root.add(fire, moon, moon.target, front, front.target, sky);
   const lamps = { value: Array.from({ length: 10 }, () => new THREE.Vector4()) };
-  const stuff = { plain: lampsIn(makeStuff(light), lamps, THROUGH), straw: lampsIn(makeStuff(light, { ground: STRAW }), lamps, "(face * .4 + .6) * min(1.5, .6 + d2 * 9.)"), cloth: lampsIn(makeStuff(light, { sways: true }), lamps, SAIL, "vec3(1.3, .98, .50)") };
+  const stuff = { plain: lampsIn(makeStuff(light), lamps, THROUGH), deck: lampsIn(makeStuff(light), lamps, THROUGH), straw: lampsIn(makeStuff(light, { ground: STRAW }), lamps, "(face * .4 + .6) * min(1.5, .6 + d2 * 9.)"), cloth: lampsIn(makeStuff(light, { sways: true }), lamps, SAIL, "vec3(1.3, .98, .50)") };
   /** Where each of her small lamps gives its light from: behind its cloth, low, where the price is; on its wick; and one for all on her rail. */
   const behind = [...PEG.map(({ at: [x, y, z] }): V3 => [x, y - 1.62, z - 0.3]), ...WICKS.map(([x, y, z]): V3 => [x, y + 0.09, z + 0.02]), on(160, 610, 0.1), on(SEAT.x + 40, SEAT.y + 10, 0.55)];
-  stuff.straw.name = "straw";
+  [stuff.straw.name, stuff.deck.name] = ["straw", "deck"];
   const it: Making = { act, light, lamps, roll: dice(7300 + act), stuff, far, she, wet, onFrame: (move) => { frames.push(move); } };
   let now_: Now, burnt = 0;
   const pieces: readonly ((it: Making) => void)[] = [sideOf, laps, rails, deck, hold, rig, gear, halos, lineOf, holdLamps, railLights, basket, flamesOf, (m) => smallFlames(m, WICKS, 0.3, (now, i) => now.lamp(5 + i)), keeper, pipAboard, farOf];

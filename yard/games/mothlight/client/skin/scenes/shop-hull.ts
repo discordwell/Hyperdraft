@@ -9,7 +9,7 @@ import { THINGS } from "./cove-things.ts";
 import { HOLD, ROUND, deckEnds, deckHigh, farRail, long, nearRail, on, side } from "./shop-plan.ts";
 
 const TAR: Stuff = { color: "#3a2c36", under: "#120d18", of: "wood", rough: 0.55 };
-const DECK: Stuff = { color: "#7c5a3a", under: "#2e1d14", of: "wood", rough: 0.92 };
+const DECK: Stuff = { color: "#a87c50", under: "#432a1c", of: "wood", rough: 0.92 };
 const WORN: Stuff = { color: "#a07a58", under: "#4a3024", of: "wood", rough: 0.6 };
 const SPAR: Stuff = { color: "#6d5040", under: "#2c1c1a", of: "wood", rough: 0.6 };
 export const ROPE = THINGS.rope;
@@ -90,7 +90,8 @@ export function deck({ she, stuff, roll }: Making): void {
   type Edge = (at: number) => number;
   const laid = (i: number, from: Edge, to: Edge, n: number): void => {
     const color = new THREE.Color(DECK.color).multiplyScalar(mix(0.84, 1.12, roll())), seam = color.clone().multiplyScalar(0.2), y = (x: number, at: number): number => deckHigh(x, at), across = (u: number, at: number): number => mix(from(at), to(at), u);
-    // Dark at both its edges: seen so flat, a gap between two would be a row of dashes.
+    // Dark at both its edges, and with a strip under the far one: seen so flat, a gap between two would be a row of dashes.
+    heap.sheet({ ...DECK, color: seam }, n, 1, (u, v) => { const at = z(i + 1) + mix(-0.04, 0.04, v), x = across(u, at); return [x, y(x, at) - 0.012, at]; });
     heap.sheet({ ...DECK, color }, n, 3, (u, v) => { const at = mix(z(i + 1), z(i), [0, 0.12, 0.9, 1][Math.round(v * 3)]!), x = across(u, at); return [x, y(x, at), at]; }, (x, _y, at) => [x + i * 3.1, at + i, 0.2], false, (_u, v) => (v < 0.1 || v > 0.9 ? seam : color));
   };
   const bow: Edge = (at) => deckEnds(at)[0] + 0.03, stern: Edge = (at) => deckEnds(at)[1] - 0.03;
@@ -98,7 +99,7 @@ export function deck({ she, stuff, roll }: Making): void {
     const mid = (z(i) + z(i + 1)) / 2;
     if (mid < HOLD.z0 && mid > HOLD.z1) { laid(i, bow, () => HOLD.x0, 7); laid(i, () => HOLD.x1, stern, 9); } else laid(i, bow, stern, 26);
   });
-  she.add(heap.mesh(stuff.plain, false));
+  she.add(heap.mesh(stuff.deck, false));
 }
 
 /** The hold: its raised edge, its walls, and the straw it is filled with, up to the feet of what is for sale. */
