@@ -192,7 +192,9 @@ export function landPrice(now: EncSim, line: LineState, aim: number): LandPrice 
   if (costs !== null) words.push(costs.says);
   // One that wins the fight keeps whoever was coming away (The Flyover: "nobody else comes" and "who steps in hits you" stood in one hover).
   // Who steps in takes his coin out of her purse as this landing leaves it, with what the golden hand gave her for it.
-  const next = cleared && !landing.endsFight ? nextIn(withPurse(es, run().purse), s, landing) : null;
+  // Where the last of them leaves with his debt, whoever comes finds the line landed and gone, and only what stays of it.
+  const late = es.enc.enemies.some((e) => !landing.fells.includes(e.uid));
+  const next = cleared && !landing.endsFight ? nextIn(withPurse(es, run().purse), late ? { ...s, cards: run().stays } : s, late ? null : landing) : null;
   if (next !== null && (next.nextSays !== null || next.nextSwing > 0)) words.push(next.nextSays ?? `Who steps in hits you for ${next.nextSwing}.`);
   // The trick he would hang may be gone by the time he does (what the Stamp of Approval turns into another).
   const does = next?.nextDoes ?? null, lets = does?.does === "collect" ? takesBlock(goesOn ? null : run().collected) : does?.does === "frame" && !goesOn && !run().heard.some((h) => h.ev === FOE_EV.seized) ? null : does;
@@ -347,8 +349,9 @@ type EndCopy = {
   readonly comes: ReadonlyMap<number, number>;
   /** The health each of them who has not fallen has then, by uid; or, where her turn goes on, once this is done. */
   readonly stands: ReadonlyMap<number, number>;
-  /** Her coin at that moment. */
+  /** Her coin at that moment, and the cards of her line. */
   readonly purse: number;
+  readonly stays: LineState["cards"];
 };
 
 /** A log that hears the line's events on the copy, and where in the turn each came, and who fell; it keeps nothing else. */
@@ -386,9 +389,10 @@ function endCopy(es: EncSim, payload: string): EndCopy {
   // A move hidden now is made by no one on the copy, as on core's forecast: the price counts only what she can see.
   for (const e of copy.enc.enemies) if (intentHidden(es, e.uid)) e.intent = null;
   const comes = new Map<number, number>(), stands = new Map<number, number>();
-  let purse = es.run.gold;
+  let purse = es.run.gold, stays: LineState["cards"] = [];
   const stand = (): void => {
     purse = copy.run.gold;
+    stays = copyOf(lineOf(copy))?.cards ?? [];
     for (const e of copy.enc.enemies) if (e.hp > 0 && !fell.has(e.uid)) stands.set(e.uid, e.hp);
   };
   const ends = endTurnThroughEnemyTurn(copy, payload, undefined, () => {
@@ -401,10 +405,10 @@ function endCopy(es: EncSim, payload: string): EndCopy {
   if (!ends) stand();
   const mid = copyOf(lineOf(copy));
   const collected = (): number => heard.filter((h) => h.ev === FOE_EV.collected).reduce((n, h) => n + h.n, 0);
-  if (copy.enc.outcome !== null || !ends) return { mid, after: null, hpAfter: copy.run.hp, energy: null, collected: collected(), nextBlow: null, heard, comes, stands, purse };
+  if (copy.enc.outcome !== null || !ends) return { mid, after: null, hpAfter: copy.run.hp, energy: null, collected: collected(), nextBlow: null, heard, comes, stands, purse, stays };
   startPlayerTurn(copy);
   const who = copy.enc.outcome === null ? atHer(copy) : undefined;
-  return { mid, after: copyOf(lineOf(copy)), hpAfter: copy.run.hp, energy: copy.enc.outcome === null ? copy.enc.player.energy : null, collected: collected(), nextBlow: who === undefined ? null : blowOf(copy, who), heard, comes, stands, purse };
+  return { mid, after: copyOf(lineOf(copy)), hpAfter: copy.run.hp, energy: copy.enc.outcome === null ? copy.enc.player.energy : null, collected: collected(), nextBlow: who === undefined ? null : blowOf(copy, who), heard, comes, stands, purse, stays };
 }
 
 /** A price that says only `words`: no end of the turn now, or a ride she may not take. */

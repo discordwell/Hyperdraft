@@ -106,6 +106,33 @@ it("a closing-in hit that Hangtime puts on her line is said to go there, and not
   expect(words).toContain(`They close in for ${hit} all the same: that's ${hit * 5} points on your line, and nothing off you.`);
 });
 
+it("who comes once the last of them has left with his debt finds the line landed and gone", () => {
+  // The next one costs her a health for each spin on the line that lets him in.
+  const at = unhurt(spotFight("a3-early", owes("upTheSleeve"))), s = edit(game, tricksFor(at, [[2, "spin"], [2, "hands"], [2, "flip"]]), (es) => {
+    es.enc.enemies = es.enc.enemies.slice(-1);
+    // A Hat Trick is enough for a debt.
+    es.run.act = 1;
+  });
+  const { uid } = read(game, s).enc.enemies[0]!, l = viewOf(s).lands[0]!, to = endTurn(game, s, `land:${uid}`).state;
+  expect([l.letsGo, stands(to, uid as number), read(game, to).enc.enemies.length]).toEqual([1, false, 1]);
+  expect(l.words).not.toContain("you lose");
+  expect(to.run.hp).toBe(s.run.hp);
+});
+
+it("the Whistle takes every foe's turn, his too whose kind of trick is done again as she rides", () => {
+  // Ghost Ride does the trick before it again: a hand trick, and the Bailiff who has come about those does nothing in a turn without one.
+  const s = edit(game, unhurt(spotFight("a3-early", { parts: ["provosts_whistle"] }, ["ghost_ride", ...Array.from({ length: 8 }, () => "ollie")])), (es) => {
+    const uid = Object.values(es.run.deck).find((c) => (c.card as string) === "ghost_ride")!.uid as number, other = Object.values(es.run.deck).find((c) => (c.card as string) === "ollie")!.uid as number;
+    const hands = { spin: 0, grind: 0, hands: 1, flip: 0 }, line = lineIn(game, es.state);
+    Object.assign(line, { ridden: 1, trickPoints: 8, bar: { ...hands }, cards: [{ uid: other, key: "tail_grab", tier: 0, points: 4, plain: false, put: hands }, { uid, key: "ghost_ride", tier: 0, points: 4, plain: false, put: { ...hands, hands: 0 } }] });
+    for (const e of es.enc.enemies) e.justIn = false;
+  });
+  expect(viewOf(s).ride.words).toContain("Every foe loses its turn, and nobody closes in.");
+  const { events } = endTurn(game, s, "ride");
+  expect(mechEvents(events).some((e) => e.ev === LINE_EV.fired)).toBe(true);
+  expect(flat(events as never).filter((e) => e.e === "hit" && e.target.unit === "player")).toEqual([]);
+});
+
 it("nobody closes in on a landing that leaves only somebody just come", () => {
   const s = edit(game, late(tricksFor(unhurt(spotFight("a1-first-boots")), [[40, "spin"]])), (es) => {
     es.enc.enemies = es.enc.enemies.slice(0, 2);
