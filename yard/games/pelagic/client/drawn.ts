@@ -6,4 +6,5 @@ export { bank } from "../skin/shore.ts";
 export { HER, HIGH, herAlive, slopeAlive, wideFor } from "../skin/slope.ts";
 export { stopPictures } from "../skin/map/stops.ts";
 export { hoopArt, slabArt, stoneArt, stopAlive } from "../skin/stops/index.ts";
+export { shellArt } from "../skin/stops/shells.ts";
 export { unknownAlive } from "../skin/unknowns/index.ts";

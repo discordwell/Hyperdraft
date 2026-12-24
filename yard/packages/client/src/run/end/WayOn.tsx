@@ -1,5 +1,6 @@
-// The way on from a run's end, the title's own rows (TitlePage.tsx): the run just played first and lit, the other difficulty
-// under it, each begun at one press, and the title beside it, small.
+// The way on from a run's end, the title's own rows (TitlePage.tsx): the run just played first and lit (after a win on
+// Regular by one who has not won on Hard, HARD), the other difficulty under it, each begun at one press, and the title
+// beside it, small.
 
 import type { ReactNode } from "react";
 import type { Difficulty } from "@yard/core";

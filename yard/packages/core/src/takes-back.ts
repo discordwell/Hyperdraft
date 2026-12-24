@@ -12,7 +12,7 @@ import type { Game } from "./rules.ts";
 import type { GameState } from "./state.ts";
 
 /** In a fight: a play, an answer, a choice of cards. An end of turn is none, whatever it shows. */
-const IN_FIGHT: ReadonlySet<Action["t"]> = new Set(["play", "answer", "chooseCard", "doneChoosing"]);
+const IN_FIGHT: ReadonlySet<Action["t"]> = new Set(["play", "answer", "chooseCard", "chooseStep", "doneChoosing"]);
 
 function shows(e: GameEvent): boolean {
   switch (e.e) {
@@ -61,6 +61,8 @@ function changes(a: unknown, b: unknown, at = ""): readonly string[] {
  * It is the change that counts, for a copy may draw anew what the page named already, as an event on the map ahead; and a
  * copy on which the step cannot be taken says nothing (last-train's pick-ups on Hard, 2026-12-24: none could be undone). So a purchase, a card taken, a rest and a shop that is left can be taken back in every game, and so can an
  * event's choice that rolls nothing; one that rolls stands, and so does setting out for the next stop.
+ * What it can't tell: a shown number that is worked out of a hidden roll is another on each copy, so a choice that changes
+ * it stands. Whoever shows such a number keeps the number, not the roll (Harrow's blows on the map, 2026-12-24).
  */
 export function takesBack(game: Game, before: GameState, action: Action, log: readonly LogEntry[]): boolean {
   if (before.screen.screen === "encounter") return (IN_FIGHT.has(action.t) || isPlayAct(game, action)) && !any(log, shows);

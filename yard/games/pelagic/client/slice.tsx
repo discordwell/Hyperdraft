@@ -2,7 +2,7 @@
 // contract is shape.tsx `Local`, `Msg`, `Model`). What a view holds before an action and never sends to the engine:
 // - `hand`: a hand card picked up and waiting for its target, a click on the card then on a foe (LN503, LN2061c). A step
 //   lets go of it, a pick whose card left the hand goes, and Escape lets go of it;
-// - `arms`: the cards given to Maren's arms for an ink that takes more than one, sent to nobody until the last. They stay over the
+// - `arms`: the cards given to Maren's arms for an ink that takes more than one, one to an arm (Cuttlefish to several), sent to nobody until the last. They stay over the
 //   turn's other steps; `laid`: how many of them were given since the last step, each one press of UNDO;
 // - `act`: the follower whose Act waits for what it names;
 // - `scene`: the act that began with the newest step, until the player goes on from its picture. It is the page's and not the
@@ -14,6 +14,7 @@
 // - `went`: who went home and who came back by themselves, told under the bar until she travels on (deck.tsx).
 // - `brought`: what the newest step between two hunts brought her, seen home as the page after it is drawn (homing.tsx).
 // - `slept`: the newest step was a rest (rest.tsx `Slept`).
+// - `took`: the way she has taken at an Unknown, kept over the steps it asks for (answer.tsx).
 // - `pick`: a follower picked up by a tap or a key and waiting for its place. A step lets go of it, and so does Escape.
 // - `asked`, `asks`, `stirs`: the seahorse's words (stirs.ts); this device keeps the first.
 // - `met`: the hunters whose own rule has been said here in words, on the first turn a player ever had with each; this device
@@ -23,7 +24,7 @@
 
 import type { LogEntry } from "../../../packages/core/src/index.ts";
 import type { Slice } from "../../../packages/shell/src/game.ts";
-import { broughtBy, wentAfter } from "./brought.ts";
+import { broughtBy, tookAfter, wentAfter } from "./brought.ts";
 import { keptBy } from "./engine.tsx";
 import { inkStirs, stirIn } from "./stirs.ts";
 import { TERM } from "../content/term-ids.ts";
@@ -40,6 +41,9 @@ export function keptAfter(was: Kept | null, why: Kept | null): Kept | null {
 
 /** The act a step began, or null where the run is in the act it was in. */
 const begun = (was: number, now: number): ActBegun | null => (now !== was && (now === 2 || now === 3) ? now : null);
+
+/** How many cards stand in her arms: one of them may fill several. */
+const given = (arms: Local["arms"]): number => new Set(arms.map((x) => x.card)).size;
 
 /** What she holds, let go. */
 const LET_GO = { hand: null, act: null, pick: null } as const;
@@ -77,7 +81,7 @@ export const slice: Slice<Shape> = {
       case "act":
         return { ...local, ...LET_GO, act: msg.follower };
       case "arms": {
-        const l: Local = { ...local, ...LET_GO, arms: msg.arms, laid: msg.arms.length > local.arms.length ? local.laid + 1 : Math.min(local.laid, msg.arms.length) };
+        const l: Local = { ...local, ...LET_GO, arms: msg.arms, laid: msg.arms.length > local.arms.length ? local.laid + 1 : Math.min(local.laid, given(msg.arms)) };
         return inkStirs(obs, msg.arms, l.asked) ? stirred(l, TERM.ink) : l;
       }
       case "scene":
@@ -92,17 +96,17 @@ export const slice: Slice<Shape> = {
   onStep: (c, local) => {
     const why = keptBy(c.action, c.shown as unknown as readonly LogEntry[]);
     // What she stirred for is to be asked until the turn is over.
-    return { ...NONE, asked: local.asked, met: local.met ?? [], greeted: greetedIn(c), asks: why === "turn" ? null : local.asks, stirs: stirIn(c, local.asked), scene: begun(c.before.run.act, c.after.run.act), arms: why === "turn" ? [] : local.arms, kept: keptAfter(local.kept ?? null, why), went: wentAfter(local.went, c), brought: broughtBy(c), slept: c.action.t === "pack" && c.action.action.t === "offDuty" && c.action.action.what === "rest" && c.after.run.hp > c.before.run.hp };
+    return { ...NONE, asked: local.asked, met: local.met ?? [], greeted: greetedIn(c), asks: why === "turn" ? null : local.asks, stirs: stirIn(c, local.asked), scene: begun(c.before.run.act, c.after.run.act), arms: why === "turn" ? [] : local.arms, kept: keptAfter(local.kept ?? null, why), went: wentAfter(local.went, c), brought: broughtBy(c), took: tookAfter(local.took ?? null, c), slept: c.action.t === "pack" && c.action.action.t === "offDuty" && c.action.action.what === "rest" && c.after.run.hp > c.before.run.hp };
   },
   onCue: ({ cue }, local) => (local.stirs !== null && cue.t === "event" && cue.event === local.stirs.event ? stirred(local, local.stirs.word) : local),
   onSettle: (obs, was) => {
     const local = { ...(was.stirs === null ? was : stirred(was, was.stirs.word)), met: was.greeted == null ? (was.met ?? []) : [...new Set([...(was.met ?? []), was.greeted])], greeted: null };
     const held = obs.screen.view === "encounter" ? obs.screen.hand.map((h) => h.uid as number) : [];
     const arms = local.arms.filter((x) => held.includes(x.card));
-    return { ...local, hand: local.hand !== null && held.includes(local.hand) ? local.hand : null, arms, laid: Math.min(local.laid, arms.length) };
+    return { ...local, hand: local.hand !== null && held.includes(local.hand) ? local.hand : null, arms, laid: Math.min(local.laid, given(arms)) };
   },
   cancel,
   device: { write: (local) => ({ asked: local.asked, met: local.met ?? [] }), read: (raw, local) => ({ ...local, asked: keptIn(raw, "asked"), met: keptIn(raw, "met") }) },
   // The card given to her arms last comes back first. Regression (the player of 2026-12-22): UNDO was grey with two cards in them.
-  undo: (local) => (local.laid === 0 ? null : { ...local, ...LET_GO, arms: local.arms.slice(0, -1), laid: local.laid - 1 }),
+  undo: (local) => (local.laid === 0 ? null : { ...local, ...LET_GO, arms: local.arms.filter((x) => x.card !== local.arms.at(-1)!.card), laid: local.laid - 1 }),
 };

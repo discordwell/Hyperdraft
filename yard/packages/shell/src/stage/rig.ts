@@ -157,10 +157,16 @@ export type Sample = {
   /** Multipliers on the figure's scale. */
   readonly sx: number;
   readonly sy: number;
-  /** The part of them that is how far it has come out of a way (director.ts `Rig.whole`), for a stage that draws a figure from its middle. */
+  /**
+   * The part of them that is its size just now, for a stage that draws a figure from its middle: how far it has come out of
+   * a way (director.ts `Rig.whole`), and to a new size. Regression (filmed in one game, 2026-12-24): one small in its cage
+   * and larger at its new place hung over the cage as it set out, its middle as high up as it was to be.
+   */
   readonly whole: number;
   /** The body's deformation, or null for none (the drawing as it is). */
   readonly body: Body | null;
+  /** How high the scenery draws it, about its feet (scenery.ts `Carry.tall`): 1 where absent. */
+  readonly tall?: number;
   /** The scenery takes it past the stage's edge (scenery.ts `Carry.past`): nothing holds its drawing inside. */
   readonly past?: true;
   /** It is turned round for now, to go the way it does not face: its drawing is seen from its other side. */
@@ -246,9 +252,9 @@ export function idleAt(r: Rig, now: number, lively: boolean): { readonly body: B
   return { body: { rise, nod, waist, hem: 0 }, sway, squash, lift, grow };
 }
 
-/** A stand-in's lean in `pose` (0 for a pose with its own picture or one with no lean). */
+/** A stand-in's lean in `pose` (0 for a pose with its own picture or one with no lean, and for one that is never seen to move: `goes`). */
 function standInLean(r: Rig, pose: string): number {
-  return r.pictured.has(pose) ? 0 : (STAND_IN_LEAN[pose] ?? 0);
+  return r.pictured.has(pose) || r.looks.goes === "at once" ? 0 : (STAND_IN_LEAN[pose] ?? 0);
 }
 
 /** A stand-in's lean at `t`, blended from the pose before over the cut's blend. */
@@ -272,8 +278,8 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   // A pose drawn off the ground stands its height above the feet (StageFigure.lifts); the ground, and the shadow on it, stay.
   const raised = o.own === true ? 0 : (r.lifts[pose] ?? 0) * r.height;
   if (o.reduced || o.level === "off") {
-    // No idles and no walks: everyone is where they end, as they end.
-    return { x: r.slot.final() + (o.carry?.dx ?? 0), y: r.feetY - raised + (o.carry?.dy ?? 0), ground: r.feetY + (o.carry?.dy ?? 0), rotation: r.side * TURNED.lean * r.turn.final(), low: false, skew: 0, sx: 1, sy: 1, whole: 1, body: null, pose, from: null, ink: r.ink.at(t), stone: r.stone.at(t), flash: false, drain: 0, split: 0, pool: r.pool.final(), value: r.value.final() * dimmed(r.turn.final()), rim: r.rim.final(), alpha: r.alpha.final(), ...(r.laid === null ? {} : { lies: { ...r.laid, over: 1 } }) };
+    // No idles and no walks: everyone is where they end, as they end; whoever is down, where he came to lie.
+    return { x: r.slot.final() - (r.down.final() > 0 ? r.side * r.knock.final() : 0) + (o.carry?.dx ?? 0), y: r.feetY - raised + (o.carry?.dy ?? 0), ground: r.feetY + (o.carry?.dy ?? 0), rotation: r.side * TURNED.lean * r.turn.final(), low: false, skew: 0, sx: 1, sy: 1, whole: 1, body: null, pose, from: null, ink: r.ink.at(t), stone: r.stone.at(t), flash: false, drain: 0, split: 0, pool: r.pool.final(), value: r.value.final() * dimmed(r.turn.final()), rim: r.rim.final(), alpha: r.alpha.final(), ...(r.laid === null ? {} : { lies: { ...r.laid, over: 1 } }) };
   }
   const scale = o.scale ?? 1;
   const lively = o.level === "lively";
@@ -318,7 +324,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
     skew: lean + (idle?.sway ?? 0),
     sx: (1 + (squash + (idle?.squash ?? 0)) * 0.6) * grow * whole * (idle?.grow ?? 1),
     sy: (1 - squash - (idle?.squash ?? 0)) * waitBreath * grow * whole * (idle?.grow ?? 1),
-    whole,
+    whole: grow * whole,
     body: quiet ? null : body,
     about: r.about.at(t) > 0,
     pose,

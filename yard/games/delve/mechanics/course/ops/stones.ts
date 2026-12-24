@@ -11,7 +11,7 @@
 //   - it throws down every Cairn standing on the course, to its left and to its right: one to its right does not fire
 //     in this Work, so a Drive Home laid after it counts none, and the order of the two is the player's to choose.
 
-import { FED_WORDS, doubling, feedWeight, onCourse, rise, timesWord } from "./counts.ts";
+import { FED_WORDS, doubling, feedWeight, isCairn, onCourse, rise, timesWord } from "./counts.ts";
 import { is } from "./family.ts";
 import type { Family, Slot } from "./family.ts";
 import { falls } from "./walls.ts";
@@ -33,7 +33,7 @@ export const STONE_OPS: Family<"cairnfall"> = {
     part: "P-cairn",
     fields: { who: is.who, size: is.size },
     fire: (op, x) => {
-      const thrown = x.c.built.filter((b) => onCourse(b) && x.r.data(b.card).feeds === "cairn");
+      const thrown = x.c.built.filter((b) => onCourse(b) && isCairn(x.r.data(b.card)));
       const counted = thrown.reduce((n, b) => n + feedWeight(x.c, x.r.data(b.card), "cairn", b.tier), 0) * doubling(x.c, x.r.data, "cairn");
       // The Work reads `slots` block by block; a Cairn thrown down to the right of this card leaves its block before
       // the Work reaches it, so it does not fire (the contract types the list read-only for the families that only read it).

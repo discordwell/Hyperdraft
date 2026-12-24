@@ -9,6 +9,7 @@ import { INK } from '../pieces/palette.js'
 import { clamp, ICE, lerp, LIGHTS, ownU, SHOTS, smooth, SUN, U } from './look.js'
 import { voice } from './voice.js'
 import { BAYS, HERS, MOUTH } from './line.js'
+import { tears as opened } from './seam.js'
 import { fresh, openFrom, placed, put as wounds, torn } from './scars.js'
 import { slabs } from './slabs.js'
 import { his } from './his.js'
@@ -90,7 +91,7 @@ export const between = (p, { x, z }, by) => { if (!/^torpedo/.test(what(String(b
 /** Where something that comes to a bay goes in: the bay is wide, and it takes the side of it that is nearer to where it comes from. at: the space it was told to strike. Without a bay it is that space */
 export const mouth = (p, at, bay = -1, wide = 24) => { const b = p.bays[bay]; if (!b) return at; const [x] = own(p, at), u = (b.x + clamp(x - b.x, -wide, wide)) * p.u, v = b.s * 50 * p.u, a = -p.rotation.y, c = Math.cos(a), n = Math.sin(a); return [p.position.x + u * c - v * n, p.position.z + u * n + v * c] }
 /** somebody wanted to see the end: whatever has struck her is over */
-export const stands = (p, anew = false) => { if (anew) { p.holes = []; p.asked = new Map() } for (const b of p.bays) { b.holds = 0; if (!p.asked.has(b.i)) b.aim = { from: LIES, to: LIES, t0: 0 } } p.blows = []; p.fired = []; p.ready = null; for (const q of p.slabs) q.t0 = null; if (p.end) p.end.t0 = Math.min(p.end.t0, clock - LONG) }
+export const stands = (p, anew = false) => { rolled(p, ROLLS); if (anew) { p.holes = []; p.asked = new Map() } for (const b of p.bays) { b.holds = 0; if (!p.asked.has(b.i)) b.aim = { from: LIES, to: LIES, t0: 0 } } p.blows = []; p.fired = []; p.ready = null; for (const q of p.slabs) q.t0 = null; if (p.end) p.end.t0 = Math.min(p.end.t0, clock - LONG) }
 /** This was the last of it: wreck.js. Whoever shows it waits `dying` seconds. Gives what `struck` gives, for ../pieces/hurt.js: every part of it, from where it was struck outward, one every `step` seconds. half: only half of him goes and the other fights on, so nothing in it sounds like the end of the match (the lead, 2026-12-24) */
 export function dies(p, half = false) {
   const at = p.met ?? { x: -14, z: 24 }, [gx, gz, when] = p.went ?? [0, 0, -99], k = clock - when < 9 ? 0.5 : 0, c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn), order = DISTRICTS.map((d, i) => i).sort((a, b) => Math.abs(DISTRICTS[a].x - at.x) - Math.abs(DISTRICTS[b].x - at.x) || a - b)
@@ -128,6 +129,7 @@ const drifts = () => { for (const q of [...adrift]) { const m = goes(q.slab, q.f
 // ---------------------------------------------------------------- the bays
 /** How the bays of a ship stand. list: up to six { bay, holds, card, shut }, as `see(state).me.bays` and `.him.bays` have them (../shadow/README.md): holds: null, 'gun', 'torpedo', 'mine', 'out' or 'home'; card: what lies there; shut: null or why. quiet: at once */
 export function bays(p, list, { quiet = false } = {}) {
+  if (p.rolls) { p.rolls.bays = list; list = list.map((q, i) => ({ bay: i, ...q })).filter((q) => p.rolls.seen.has(q.bay)) } else p.holds = list // while she rolls each bay has what it held until it looks down
   let nth = 0; const heard = !quiet && p.kind === 'her'
   list.forEach((q, i) => {
     const b = p.bays[q?.bay ?? i]; if (!b) return; const holds = (q?.holds === undefined ? q?.id && 'gun' : q.holds) || null, name = holds && holds !== 'gun' ? hullOf(String(q.kind ?? q.card ?? q.id ?? 'corvette').match(/^[a-zA-Z]+/)?.[0], p.side) ?? (p.side === 'you' ? { torpedo: 'torpedoOurs', mine: 'mineOurs' } : { torpedo: 'theirTorpedo', mine: 'theirMine' })[holds] ?? 'corvette' : null
@@ -154,13 +156,30 @@ export const over = (p, at) => { const q = at && own(p, at); p.over = q && Math.
 /** The light in bay i goes up, and down again by itself: he shows what he has while he goes by (../board/entrance.js) */
 export const lights = (p, i) => { if (p.bays[i]) p.bays[i].lit = 1 }
 /** how long until one sees what was laid in bay i, in seconds: whoever writes its name waits for that. While the card is held over it no name stands there: the card has it */
-export const until = (p, i) => Math.max(0, 0.5 - (clock - (p?.bays[i]?.came ?? -9)))
+export const until = (p, i) => Math.max(0, p?.rolls ? ROLLS - p.rolls.t : 0, 0.5 - (clock - (p?.bays[i]?.came ?? -9)))
 /** What lay in bay i has left it: from now on it is a ship like any other. kind: what it is; none when it was lost in there */
 export function leaves(p, i, kind = '') { const b = p?.bays?.[i]; if (b && kind && p.kind === 'her') voice.leaves(/torpedo/i.test(kind) ? 'torpedo' : /fight|flight|drone|bomb/i.test(kind) ? 'flight' : 'ship', aside(p, b.x, b.s * 50)); if (b?.what) { b.what.removeFromParent(); b.what = null; b.has = 'null null' } }
 /** what lies in a bay, as it is outside: a swarm stands in rows */
 function load(p, b, name, holds) {
   const it = boatOf(name, p.side), w = it.swarm, g = new T.Group(), k = holds === 'torpedo' ? 1.9 : Math.min(1.4, 32 / it.long, 38 / it.wide), hull = body(name, it); if (w) hull.fly?.(0, 0, 1); hull.scale.setScalar(k); g.add(hull)
   g.position.set(b.x, p.build.floor + (holds === 'torpedo' ? 3 : 1.4 * k), b.s * Math.max(p.build.back + 3 + it.long * k / 2, 44)); g.way = [holds === 'home' ? b.s * 78 : b.s * 2, g.position.z]; g.rotation.y = -b.s * Math.PI / 2 * (holds === 'home' ? -1 : 1); p.sway.add(g); return g
+}
+// ---------------------------------------------------------------- the whole of it rolls
+/** So many seconds. She has been all the way round then, and what lay to port lies to starboard: each side changes what it holds while it looks straight down, and what hangs on her back while her keel is up, so nobody sees it change. (Barrel Roll) */
+const ROLLS = 3.2, OVER = [[0.25, [0, 1, 2]], [0.5, null], [0.75, [3, 4, 5]]]
+export function rolls(p) {
+  if (!p) return; if (p.rolls) rolled(p, ROLLS); const has = p.holds ?? []
+  p.rolls = { t: 0, quick: 1, seen: new Set(), next: OVER, bays: has.map((q, i) => ({ ...q, bay: ((q.bay ?? i) + 3) % 6 })), fit: null }; if (calm) return rolled(p, ROLLS)
+  if (!p.under && p.build.under) { p.under = new T.Mesh(p.build.under(), p.hull.material); p.under.rotation.x = Math.PI; p.under.position.y = -26; p.under.castShadow = p.under.receiveShadow = true; p.under.frustumCulled = false; p.sway.add(p.under) } if (p.under) p.under.visible = true
+  if (p.kind === 'her') voice.groan(ROLLS, 0.35, -0.35)
+}
+/** What comes now cannot wait until she has come round by herself: she is there in half a second. */
+export const hastens = (p) => { if (p?.rolls) p.rolls.quick = Math.max(1, (ROLLS - p.rolls.t) / 0.5) }
+const round = (r) => slowly(r.t / ROLLS)
+function rolled(p, dt) {
+  const r = p.rolls; if (!r) return; r.t += dt * r.quick
+  while (r.next.length && round(r) >= r.next[0][0]) { const [, side] = r.next[0]; r.next = r.next.slice(1); if (!side) { p.rolls = null; if (r.fit) fit(p, r.fit); p.rolls = r; continue } for (const b of side) r.seen.add(b); bays(p, r.bays, { quiet: true }) }
+  if (r.t >= ROLLS) { p.rolls = null; p.holds = r.bays; if (p.under) p.under.visible = false; return } p.sway.rotation.x -= (Math.PI * 2) * round(r)
 }
 // ---------------------------------------------------------------- the mouth in its bow (tube.js)
 /** What lies in it, as see(state) says it of a bay: { holds, id }, or null: a Torpedo, a Slow one, or the three of a Spread side by side. The leaves fold out, it comes up from below, and its nose looks out until it leaves. quiet: at once */
@@ -206,7 +225,7 @@ export function scars(p, list, { missing = 0, burns = false } = {}) { p.holes = 
 /** where such a place is in the world, on whichever piece of her it is when she is broken */
 export function spot(p, { x, z }, y = p.build.deck + 6) { p.updateMatrixWorld(true); const g = p.end?.all.visible && p.end.pieces.find((q) => x > q.from1 && x <= q.to1); return (g ? g.children[0] : p.sway).localToWorld(V(x, y, z)) }
 /** the parts that are bolted to her: [{ id, bay: 0 to 5 }], fit.js. Whether that is news */
-export function fit(p, list) { const key = list.map((q) => `${q.id}${q.bay}`).join(); if (key === (p.has ?? '')) return false; p.has = key; const old = p.hull.geometry; p.hull.geometry = list.length ? fitted(p.bare, list) : p.bare; if (old !== p.bare) old.dispose(); p.more = burning(list); return true }
+export function fit(p, list) { if (p.rolls?.next.some(([, side]) => !side)) { p.rolls.fit = list; return false } const key = list.map((q) => `${q.id}${q.bay}`).join(); if (key === (p.has ?? '')) return false; p.has = key; const old = p.hull.geometry; p.hull.geometry = list.length ? fitted(p.bare, list) : p.bare; if (old !== p.bare) old.dispose(); p.more = burning(list); return true }
 /** the arms that he still has, port and starboard (../shadow/ends/rake.mjs). One that broke off since the last time tips outward and goes down beside him; still: it is gone already. */
 export function arms(p, list, still = false) { p.arms.forEach((m, i) => { if (list[i]) { m.off = null; m.visible = !p.end; m.position.set(0, 0, 0); m.rotation.set(0, 0, 0) } else if (m.off === null) { m.off = still || calm ? clock - DROPS : clock } }) }
 const DROPS = 2.6, dropping = (p) => p.arms.forEach((m, i) => { if (m.off === null) return; const t = clock - m.off, s = i ? 1 : -1; if (t >= DROPS) { m.visible = false; return } m.position.set(-60 * (t / DROPS) ** 2, -150 * (t / DROPS) ** 2, s * 46 * (1 - Math.exp(-t * 1.6))); m.rotation.set(s * 0.55 * (1 - Math.exp(-t * 1.2)), -s * 0.35 * (t / DROPS), 0) })
@@ -294,10 +313,10 @@ function shadows() { const { sun } = space, q = sun.position, t = sun.target.pos
 function step(p) { const a = p.act; if (!a) { for (const b of p.bays) b.draw = 0; return put(p) } a.t0 ??= clock; const t = clock - a.t0; if (t < a.len) return a.f(t); p.act = null; Object.assign(p.at0, a.end); put(p); a.done() }
 function live(p, dt) {
   dropping(p); step(p); if (p.ready) { const q = (clock - p.ready.t0) / p.ready.first; if (q > 3) p.ready = null; else for (const b of p.ready.bays) b.draw = winds(q) } sway(p, late(p, dt), dt)
-  snaps(p); p.sway.rotation.x += lives.hangs(p, dt, clock, calm); let roll = 0; p.blows = p.blows.filter((b) => { const t = clock - b.t0, s = Math.sign(b.z); if (!calm && b.roll != null) { const f = b.roll * gives(t); if (b.end) p.sway.position.x -= Math.sign(b.x) * 6 * f; else { roll -= s * ROLL * f; p.sway.position.z -= s * 5 * f } } else if (!calm) { p.sway.rotation.x -= Math.sign(b.z) * 0.009 * b.k * Math.exp(-t * 3) * Math.sin(t * 13); p.sway.position.z -= Math.sign(b.z) * 1.5 * b.k * b.k * smooth(0, 0.25, t) * (1 - smooth(0.4, 3, t)) } return t <= 3 }); p.sway.rotation.x += clamp(roll, -0.09, 0.09); drift(p); p.updateMatrixWorld(true);
+  rolled(p, dt); snaps(p); p.sway.rotation.x += lives.hangs(p, dt, clock, calm); let roll = 0; p.blows = p.blows.filter((b) => { const t = clock - b.t0, s = Math.sign(b.z); if (!calm && b.roll != null) { const f = b.roll * gives(t); if (b.end) p.sway.position.x -= Math.sign(b.x) * 6 * f; else { roll -= s * ROLL * f; p.sway.position.z -= s * 5 * f } } else if (!calm) { p.sway.rotation.x -= Math.sign(b.z) * 0.009 * b.k * Math.exp(-t * 3) * Math.sin(t * 13); p.sway.position.z -= Math.sign(b.z) * 1.5 * b.k * b.k * smooth(0, 0.25, t) * (1 - smooth(0.4, 3, t)) } return t <= 3 }); p.sway.rotation.x += clamp(roll, -0.09, 0.09); drift(p); p.updateMatrixWorld(true);
   for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)); p.lit[i] = blow ? Math.min(p.lit[i], fails(clock - blow.t0 - after(blow.gone.indexOf(i), blow.step))) : off ? Math.max(0, p.lit[i] - dt * 2) : Math.min(1, p.lit[i] + dt * 1.5) } p.uni.uLives.value.set(p.lit); p.uni.uDark.value = p.dark.length ? 1 : 0
   for (const b of p.bays) { b.soot = b.dead ? 1 : Math.max(0, b.soot - dt * 0.9); b.hot = Math.max(0, b.hot - dt / (b.hot > 0.4 ? 1.2 : 7)); p.uni.uBay.value[b.i].set(b.soot, b.dead ? Math.max(0.10, b.hot) : b.hot * b.soot, clock - b.held < 0.16 ? 1 : 0, b.lit = p.over === b.i ? Math.min(1, b.lit + dt * 8) : Math.max(0, b.lit - dt * 2.4)) }
-  if (p.holes.length || p.uni.uScars.value.x < 0) fresh(p.uni, p.holes.map((h) => ({ ...h, hot: clamp(1 - (clock - h.t0) / COOLS) })), p.at0.turn); plating(p); doors(p, dt); shine(p); burns(p, dt); p.lay = p.end ? lies(p, clock, light, calm, looks) : 0; if (p.kind === 'her') voice.is(p.runs * runs(p), Math.min(1, Math.abs(p.spin)), p.at0.hurt)
+  if (p.holes.length || p.open || p.uni.uScars.value.x < 0) fresh(p.uni, [...p.holes.map((h) => ({ ...h, hot: clamp(1 - (clock - h.t0) / COOLS) })), ...opened(p, clock)], p.at0.turn); plating(p); doors(p, dt); shine(p); burns(p, dt); p.lay = p.end ? lies(p, clock, light, calm, looks) : 0; if (p.kind === 'her') voice.is(p.runs * runs(p), Math.min(1, Math.abs(p.spin)), p.at0.hurt)
 }
 /** What a blow does to all of her: she gives way to it, 2 degrees for two of her marks, and comes back once, heavily. t: seconds since. 1 at its most, a quarter of a second in. (The Mac's list, 2026-12-23: "she rolls 2° and back") */
 const ROLL = 0.035, gives = (t) => 2.2 * Math.exp(-2.6 * t) * Math.sin(4.2 * t)
@@ -351,5 +370,6 @@ function burns(p, dt) {
   // While she waits her engines breathe: a short flame in each, that comes and goes in five seconds, one a little after the other.
   p.uni.uRun.value = Math.max(run, rests * (0.30 + 0.12 * Math.sin(clock * 1.25))); if (rests > 0) [...p.build.engines, ...p.more.engines].forEach(([x, y, z, r], i) => { if (of(i) < 0.05) return; const k = rests * of(i) * (0.62 + 0.38 * Math.sin(clock * 1.25 - i * 0.8)); const deep = at(x + r * 0.9, y, z); light.streak(at(x - r * (0.3 + 1.6 * k), y, z), deep, r * 1.05, warm, 1, 0.08); light.streak(at(x + r * (0.2 - 0.8 * k), y, z), deep, r * 0.6, hot, 1, 0.08); light.glow(deep, Math.min(15.9, r * 1.6), hot, rests * of(i)) })
   const push = p.act ? p.at0.thrust ?? 0 : 0, turn = Math.abs(push), s = Math.sign(push); if (turn > 0.03) p.build.jets.forEach(([x, y, z], i) => { const side = (x > 0 ? -1 : 1) * s, k = turn * flick(i); for (const d of [-11, 0, 11]) flame(at(x + d, y, side * z), at(x + d, y - 2, side * (z + 14 + 62 * k)), 5.4, k) })
+  if (p.rolls) { const q = p.rolls.t / ROLLS, k = smooth(0, 0.05, q) * (1 - smooth(0.36, 0.46, q)) - smooth(0.58, 0.66, q) * (1 - smooth(0.92, 1, q)); if (Math.abs(k) > 0.03) p.build.jets.forEach(([x, , z], i) => { for (const side of [1, -1]) for (const d of [-11, 11]) { const up = -side * Math.sign(k), f = Math.abs(k) * flick(i + side + 1); flame(at(x + d, up * 8, side * (z - 6)), at(x + d, up * (22 + 66 * f), side * (z + 4)), 6, f) } }) } // the same engines, blowing up on the one side and down on the other, and then against it
   if (turn > 0.03) p.more.jets.forEach(([x, y, z, r], i) => { if (Math.sign(z) !== (x > 0 ? -1 : 1) * s) return; const k = turn * flick(i + 5); flame(at(x, y, z), at(x, y, z + Math.sign(z) * (14 + 70 * k)), r, k) })
 }

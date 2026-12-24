@@ -9,7 +9,7 @@ import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { HAND_MOVES } from "../../../../packages/shell/src/ui/hand/way.ts";
 import { game } from "../../content/index.ts";
-import { cardOf, keepsakeOf } from "../../mechanics/fall/data.ts";
+import { cardOf, faceAt, idOf, keepsakeOf } from "../../mechanics/fall/data.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { cues, readComes } from "../beats.tsx";
 import type { Board } from "../board/board.ts";
@@ -175,19 +175,17 @@ describe("her ink", () => {
     expect([seen[0], seen.at(-1)]).toEqual([false, true]);
     expect(s.actor(ghost)!.gone).toBe(false);
   });
-  // Regression (a stranger's whole run, 2026-12-23): on a full floor of larger ones the ink was given and no ghost was seen:
-  // it was made behind Maren and was gone in the middle of its sinking.
-  it("of Drift on a full floor is seen to come, at her side, and to sink", () => {
-    const t = played({ hand: ["source-drift"], floor: ["grouper", "grouper", "grouper", "grouper", "grouper", "grouper"] }, inkKey([{ card: 1 }]));
-    const seen: { readonly x: number; readonly y: number; readonly dead: number; readonly away: boolean }[] = [];
-    tell(t, 1, (x) => {
-      const a = [...x.actors.values()].find(inInk);
-      if (a !== undefined && !a.gone && a.fade > 0.6) seen.push({ x: a.x, y: a.y, dead: a.dead, away: a.away });
-    });
-    expect(seen.length * 16).toBeGreaterThan(500);
-    expect(seen.every((a) => !a.away)).toBe(true);
-    expect(seen.filter((a) => a.dead > 0.4).length * 16).toBeGreaterThan(250);
-    expect(seen.at(-1)!.y).toBeGreaterThan(seen[0]!.y);
+  // Regression (a stranger's run, 2026-12-24): "Two cards into the ink for two ghosts. One came."
+  it("of Drift on a full floor is there to stay, and the one whose place it takes is seen to sink", () => {
+    const t = played({ hand: ["source-drift"], floor: ["rockfish", "grouper", "grouper", "grouper", "grouper", "grouper"] }, inkKey([{ card: 1 }], [100]));
+    let sinks = 0;
+    const { s } = tell(t, 1, (x) => {
+      const a = x.actor(FIG.follower(100));
+      if (a !== undefined && !a.gone && a.fade > 0.6 && a.dead > 0.4) sinks += 16;
+    })!;
+    expect(sinks).toBeGreaterThan(150);
+    const ghosts = [...s.actors.values()].filter(inInk);
+    expect(ghosts.map((a) => [a.gone, a.dead > 0.4])).toEqual([[false, false]]);
   });
 });
 
@@ -464,9 +462,13 @@ describe("what a keepsake does", () => {
     expect(said.filter((x) => x.n === last && x.then !== null)).toEqual([]);
   });
 
-  // Regression (the lead, 2026-12-23): Bill Chip's part in a strike was taken off the striker's own body, and a Herring Ball of
+  // Regression (the lead, 2026-12-23): Sword Tip's part in a strike was taken off the striker's own body, and a Herring Ball of
   // 8/11 said "-8/0" from its blow until the turn was over.
   const FISH = Object.keys(game.content.cards).filter((id) => cardOf(game, id)?.kind === "follower").map((id) => id.replaceAll("_", "-"));
+  /** One that is hit with Maren is less until the turn is over (her own arm). */
+  const HIT_WITH_HER = FISH.filter((key) => faceAt(cardOf(game, idOf(key))!, 0).rule.some((l) => /^reached: hurt\(me/.test(l)));
+  /** The Loneliest Whale is less for a moment as it joins: a second one takes a place beside it (9/9 to 7/7) before a keepsake grows both (8/8). */
+  const BY_ROOM = FISH.filter((key) => faceAt(cardOf(game, idOf(key))!, 0).rule.some((l) => /^static size: .*\broom\b/.test(l)));
   const STANDING = Object.keys(game.content.relics).filter((id) => /\bstatic /.test(String(keepsakeOf(game, relicId(id))?.rule))).map((id) => id.replaceAll("_", "-"));
   it("that stands never says less of a follower than it was and will be, as it joins and as it strikes", () => {
     expect(STANDING).toContain("bill-chip");
@@ -477,13 +479,16 @@ describe("what a keepsake does", () => {
       const cast = new Water({ hunt: "a1-first-stragglers", ...g, hand: [key], floor: ["krill"] });
       Object.assign(cast.s.mana, MANA);
       const before: PgState = { inner: cast.state, draft: NO_DRAFT, spending: false };
-      for (const t of [ends(played({ ...g, floor: [key, "krill"] }, "order:100:s" as ActionKey)), playedOn(before, first(before, "play:1"), null)]) {
+      const joins = BY_ROOM.includes(key) ? [] : [playedOn(before, first(before, "play:1"), null)];
+      for (const t of [ends(played({ ...g, floor: [key, "krill"] }, "order:100:s" as ActionKey)), ...joins]) {
         const over = boardOf(modelOf(t.after))!;
         const all = stood(t);
         if (all.some((x) => mech(x, "strike"))) struck++;
         for (const x of all) for (const f of x.board.fish) {
+          // The Loneliest Whale is smaller by each place that fills, a Twin Pearl's copy of it among them, before White Glove grows it.
+          if (key === "loneliest-whale" && t.key.startsWith("play")) continue;
           const ofIt = [all[0]!.board, over].flatMap((b) => b.fish.filter((o) => o.fig === f.fig).map((o) => o.plate));
-          for (const n of ["power", "toughness"] as const) if (f.plate[n] < Math.min(...ofIt.map((o) => o[n]))) less.push(`${key}, ${t.key}: ${f.fig} says ${f.plate.power}/${f.plate.toughness} at ${x.at}, ${ofIt.map((o) => `${o.power}/${o.toughness}`).join(" and ")} before and after`);
+          for (const n of HIT_WITH_HER.includes(key) ? (["power"] as const) : (["power", "toughness"] as const)) if (f.plate[n] < Math.min(...ofIt.map((o) => o[n]))) less.push(`${key}, ${t.key}: ${f.fig} says ${f.plate.power}/${f.plate.toughness} at ${x.at}, ${ofIt.map((o) => `${o.power}/${o.toughness}`).join(" and ")} before and after`);
         }
       }
     }

@@ -15,7 +15,7 @@ import { inTutorial, lessonAfter, lessonAt, missNow, stepNow, turnHeld, withLess
 import type { BeforeLast, BerthSet, Fallen, Local, Lost, LtEvent, LtObs, LtView, Made, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
 import { BLOCK, atStation, berthOfPayload, cardKind, isHouse, isTakes, troubleOf } from "./shape.tsx";
-import { BOSSES } from "./said.ts";
+import { BOSSES, saysFalling } from "./said.ts";
 import { crewSays } from "./start.tsx";
 import { PAN_LUMP, encounterOf, playsOf } from "./table.tsx";
 
@@ -231,6 +231,9 @@ function shownOf({ local, shown, obs }: Parameters<NonNullable<Slice<Shape>["tur
   return view === "reward" || (view === "encounter" && local.land !== undefined && obs?.inner.screen.view === "reward") ? null : shown;
 }
 
+/** Whether the foe of that uid goes down under what it says (said.ts `saysFalling`). */
+const fallsSaying = (l: Local, uid: number): boolean => encounterOf(l.before ?? null)?.enemies.some((e) => (e.uid as unknown as number) === uid && saysFalling(String(e.enemy))) === true;
+
 /** The line said over the fight now: a foe's as it falls, else the crew's. */
 const said = (l: Local): Pick<Local, "saying"> => { const line = l.saying ?? l.crew; return line === undefined ? {} : { saying: line }; };
 
@@ -332,9 +335,9 @@ export const slice: Slice<Shape> = {
     if (d.cue.t !== "event") return local;
     const e = d.cue.event;
     if (e.e === "words") return { ...local, saying: { by: e.by, text: e.text } };
-    // What a foe says as it falls goes with it.
+    // What a foe says as it falls goes with it, but where it goes under that.
     const { saying: _said, ...quiet } = local;
-    return endsOn(e.e === "defeated" ? quiet : local, e, view);
+    return endsOn(e.e === "defeated" && !fallsSaying(local, e.enemy as unknown as number) ? quiet : local, e, view);
   },
   onSettle: (obs, local) => {
     const { ending, saying, beforeLast: _told, near: _drawn, crew: was, ...played } = local;

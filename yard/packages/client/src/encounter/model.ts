@@ -196,6 +196,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     rowK,
     ...(near === undefined ? {} : { near }),
     kit: obs.run.kit !== undefined,
+    purse: (enc.mech?.["case"] as CaseView | undefined)?.sale?.pays === "gold",
     pays: payLines(enc),
     ...(says === undefined || enc.turn > 1 ? {} : { says: says.length }),
     ...(tune === undefined ? {} : { tune: true as const }),

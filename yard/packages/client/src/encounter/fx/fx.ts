@@ -58,8 +58,18 @@ export type Item =
   | { readonly kind: "loss"; readonly id: string; readonly who: "augie" | number; readonly n: number; readonly size: number; readonly blocked: boolean; readonly his: boolean; starts: Point; at: Point; readonly from: number; readonly until: number }
   /** Block on its way from one to the other: from `starts`, to the shield on the plate of `who`, which counts it as it lands. */
   | { readonly kind: "shield"; readonly id: string; readonly who: "augie" | number; readonly n: number; readonly starts: Point; to: Rect; readonly from: number; readonly until: number }
+  /** What stood for a symbol on its step, torn off it: it flies off the man it is hit with. */
+  | { readonly kind: "disc"; readonly id: string; readonly keys: Key[]; readonly until: number }
+  /** The energy's number on its way to the spend slots (`energy`), or theirs to it. */
+  | { readonly kind: "trade"; readonly id: string; readonly what: "energy" | "spends"; readonly n: number; readonly starts: Point; readonly ends: Point; readonly from: number; readonly until: number }
   /** One of the coins a closed case pays, on its way to the purse. */
   | { readonly kind: "coin"; readonly id: string; readonly from: Point; readonly to: Point; readonly t0: number; until: number; readonly lands: () => void };
+
+/** How long two numbers take to change places, ms at Normal. */
+const TRADE_MS = 460;
+
+/** The symbols in the fist fly off the man it hits: out to this far, then down, in this long, ms at Normal. */
+const BURST = { out: 210, down: 260, ms: 720 } as const;
 
 /** How the number of a loss moves: up from the chest over `up` (Augie's own the longer way over his shoulder, `his`), there for `stays`, and gone in `goes`, ms at Normal. */
 export const LOSS = { rise: 40, up: 160, his: 240, stays: 420, goes: 120 } as const;
@@ -283,6 +293,12 @@ export class EncounterFx {
   private page: Size = { w: 1440, h: 810 };
   /** Nothing flies: cards are where they go at once, and a symbol waits over the clip until it is in its ring. */
   private still = false;
+  /** How many symbols torn off the case are in the blow that is on its way (The Murder Weapon). */
+  private fist = 0;
+  /** What the energy did, where that was the last thing to happen. */
+  private energy: { readonly delta: number; readonly after: number } | null = null;
+  /** The same, as the spend limit moves right after it. */
+  private traded: { readonly delta: number; readonly after: number } | null = null;
 
   constructor(store: Store, locate: Locate = domLocate) {
     this.store = store;
@@ -316,6 +332,10 @@ export class EncounterFx {
     this.faceOf = faceOf;
     this.hand = hand;
     this.size = size;
+    // Taken back, there is nothing in it; let go, it flies till it hits.
+    const tears = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending.tears : undefined;
+    if (tears !== undefined) this.fist = tears.held.reduce((n, x) => n + x.n, 0);
+    else if (this.fist > 0 && !this.store.getSnapshot().busy) this.fist = 0;
   }
 
   /** A card in Augie's hand, where the stage draws it now. */
@@ -516,7 +536,7 @@ export class EncounterFx {
     const t = this.now();
     // A press past them: what is still in the air is in the purse.
     for (const it of this.items) if (it.kind === "coin") it.lands();
-    this.items = this.items.filter((it) => it.kind !== "coin" && it.kind !== "token" && it.until !== Number.POSITIVE_INFINITY && (it.kind === "card" ? it.keys[0]!.t : it.from) <= t);
+    this.items = this.items.filter((it) => it.kind !== "coin" && it.kind !== "token" && it.until !== Number.POSITIVE_INFINITY && (it.kind === "card" || it.kind === "disc" ? it.keys[0]!.t : it.from) <= t);
     this.arrivals.clear();
     this.pool = [];
     this.worked = null;
@@ -618,7 +638,13 @@ export class EncounterFx {
 
   /** Facts kept for the faces, whatever the speed. */
   private remember(e: GameEvent): void {
+    this.traded = e.e === "spendLimit" ? this.energy : null;
+    this.energy = e.e === "energy" ? e : null;
     if (e.e === "encounterStarted") {
+      // A case that pays nothing to choose from is followed, in the one replay, by the next day's own. Regression (2026-12-24, an act
+      // played on the page): the boss's room opened with the last case's CASE CLOSED across it and the hand under the window.
+      this.ending = null;
+      this.deeds.clear();
       this.seen.rewritten.clear();
     } else if (e.e === "cardGained" && e.lifetime === "encounter") this.seen.temporary.add(e.card);
     else if (e.e === "rewritten") this.seen.rewritten.add(e.step);
@@ -715,12 +741,15 @@ export class EncounterFx {
         const left = [...req.symbols];
         for (const uid of req.cards) {
           this.spending.add(uid);
-          const at = this.locate(`[data-staged="true"][data-card-uid="${uid}"]`) ?? this.locate(`[data-both-uid="${uid}"]`);
+          const lay = this.locate(`[data-staged="true"][data-card-uid="${uid}"]`) ?? this.locate(`[data-both-uid="${uid}"]`);
+          // One spent in the middle of the turn goes from where it was let go, or out of its place in the hand.
+          const at = lay ?? dragOf(this.store).caught(uid)?.r ?? this.locate(`[data-hand-uid="${uid}"] > .enc-lift`) ?? this.locate(`[data-hand-uid="${uid}"]`);
           const face = this.faceOf(uid);
           if (at === null) continue;
-          this.items.push({ kind: "card", id: `spend:${uid}`, uid, face, size: { w: at.w, h: at.h }, keys: [{ t: t0, r: at }], until: Number.POSITIVE_INFINITY, mini: true });
+          this.items.push({ kind: "card", id: `spend:${uid}`, uid, face, size: lay === null ? this.size : { w: at.w, h: at.h }, keys: [{ t: t0, r: at }], until: Number.POSITIVE_INFINITY, mini: lay !== null });
           const shown = (face?.symbols ?? []).filter((sym) => left.includes(sym) && left.splice(left.indexOf(sym), 1).length > 0);
-          shown.forEach((sym, k) => this.addToken(sym, { x: at.x + at.w / 2 + (k - (shown.length - 1) / 2) * ON_CARD, y: at.y + at.h * 0.82 }, t0, dur));
+          const over = (k: number, apart: number) => at.x + at.w / 2 + (k - (shown.length - 1) / 2) * apart;
+          shown.forEach((sym, k) => this.addToken(sym, { x: over(k, ON_CARD), y: at.y + at.h * 0.82 }, t0, dur, lay === null ? { x: over(k, WAITS.apart), y: at.y + at.h / 2 } : undefined));
         }
         const clip = this.locate("[data-region=clip]");
         if (clip !== null) for (const sym of left) this.addToken(sym, { x: clip.x + clip.w / 2, y: clip.y + 60 }, t0, dur);
@@ -827,6 +856,14 @@ export class EncounterFx {
         return;
       }
       case "pop": {
+        if (req.trades !== undefined && this.traded?.delta === -req.trades && !this.still) {
+          const [energy, spends] = [this.locate("[data-energy-burst]"), this.locate("[data-region=clip]")];
+          if (energy !== null && spends !== null) {
+            const { after, delta } = this.traded;
+            this.items.push({ kind: "trade", id: this.id("trade"), what: "energy", n: after - delta, starts: center(energy), ends: center(spends), from: t0, until: t0 + TRADE_MS }, { kind: "trade", id: this.id("trade"), what: "spends", n: after, starts: center(spends), ends: center(energy), from: t0, until: t0 + TRADE_MS });
+            return;
+          }
+        }
         const at = this.locate(req.target);
         if (at === null) return;
         this.items.push({ kind: "pop", id: this.id("pop"), text: req.text, at: { x: at.x + at.w / 2, y: at.y + (req.dir === "up" ? at.h * 0.3 : 0) }, from: t0, until: t0 + Math.max(dur, req.hold ?? 420), dir: req.dir });
@@ -845,7 +882,9 @@ export class EncounterFx {
         const plate = this.locate(his ? "[data-region=player-plate]" : `[data-enemy-uid="${who}"]`);
         const chest = stageReach(this.store).get()?.chest(who) ?? (plate === null ? null : { x: plate.x + plate.w / 2, y: plate.y - 160, w: 60, h: 250, side: his ? (1 as const) : (-1 as const) });
         if (chest === null) return;
-        const size = (req.blocked ? 40 : lossSize(req.n, his)) * Math.max(0.6, this.page.w / 1440);
+        const small = Math.max(0.6, this.page.w / 1440);
+        const size = (req.blocked ? 40 : lossSize(req.n, his)) * small;
+        const rise = LOSS.rise * small;
         const wide = 0.3 * size * String(req.n).length;
         // On the side away from who struck him, Augie's own up beside his hat; or before him where his guard stopped it.
         const over = his && !req.blocked;
@@ -853,15 +892,16 @@ export class EncounterFx {
         const out = away * (over ? chest.h * 0.1 + wide : chest.w * 0.35 + size * 0.45);
         const place = (x: number, y: number): Point => {
           const at = { x: Math.min(this.page.w - size, Math.max(size, x)), y: Math.max(size, y) };
-          // Never over what another of them is about to do: under it.
+          // Never over what one of them is about to do, himself or another: under it.
           for (const e of this.enc?.enemies ?? []) {
-            const says = e.uid === who ? null : this.locate(`[data-intent-of="${e.uid}"]`);
+            const says = this.locate(`[data-intent-of="${e.uid}"]`);
             if (says !== null && at.x + wide > says.x && at.x - wide < says.x + says.w && at.y + size / 2 > says.y && at.y - size / 2 < says.y + says.h) at.y = says.y + says.h + size / 2 + 4;
           }
           return at;
         };
         // Those of one deed on one man fan out from where the first stands, though he is driven back under them.
-        const wing: NonNullable<EncounterFx["fan"]> = req.nth > 0 && this.fan?.who === who && this.fan.away === away ? this.fan : { who, away, x: chest.x + out, y: chest.y - (req.blocked ? 0 : over ? chest.h * 0.3 : LOSS.rise) };
+        if (!his && this.fist > 0) this.bursts(chest, t0);
+        const wing: NonNullable<EncounterFx["fan"]> = req.nth > 0 && this.fan?.who === who && this.fan.away === away ? this.fan : { who, away, x: chest.x + out, y: chest.y - (req.blocked ? 0 : over ? chest.h * 0.3 : rise) };
         this.fan = wing;
         const reach = 1.75 * size * (req.blocked ? 1.7 : 1);
         let at = place(wing.x, wing.y);
@@ -869,7 +909,7 @@ export class EncounterFx {
           at = place(wing.x + away * reach * (far * Math.cos(turn) - 1), wing.y - reach * far * Math.sin(turn));
           if (this.clear({ at, n: req.n, size, blocked: req.blocked })) break;
         }
-        const starts = req.blocked ? at : over ? { x: chest.x + chest.side * chest.w * 0.3, y: chest.y } : { x: at.x, y: at.y + LOSS.rise };
+        const starts = req.blocked ? at : over ? { x: chest.x + chest.side * chest.w * 0.3, y: chest.y } : { x: at.x, y: at.y + rise };
         this.items.push({ kind: "loss", id: this.id("loss"), who, n: req.n, size, blocked: req.blocked, his, starts, at, from: t0, until: t0 + (over ? LOSS.his : LOSS.up) + LOSS.stays + LOSS.goes });
         return;
       }
@@ -907,6 +947,20 @@ export class EncounterFx {
         this.light(req.on, t0, Math.max(dur, 420));
         return;
       }
+    }
+  }
+
+  /** What was in the fist flies off him, out over his head and down. */
+  private bursts(chest: Point, t0: number): void {
+    const { fist } = this;
+    this.fist = 0;
+    if (this.still) return;
+    for (let nth = 0; nth < fist; nth++) {
+      const turn = Math.PI * (0.12 + (0.76 * (nth + 0.5)) / fist);
+      const out = { x: chest.x + BURST.out * Math.cos(turn), y: chest.y - BURST.out * Math.sin(turn) };
+      const spin = (nth % 2 === 0 ? 1 : -1) * 200;
+      const keys = [{ t: t0, r: around(chest, DISC * 1.3, DISC * 1.3), rot: 0 }, { t: t0 + BURST.ms * 0.45, r: around(out, DISC, DISC), rot: spin }, { t: t0 + BURST.ms, r: around({ x: out.x + (out.x - chest.x) * 0.5, y: out.y + BURST.down }, DISC * 0.3, DISC * 0.3), rot: spin * 2 }];
+      this.items.push({ kind: "disc", id: this.id("disc"), keys, until: t0 + BURST.ms });
     }
   }
 

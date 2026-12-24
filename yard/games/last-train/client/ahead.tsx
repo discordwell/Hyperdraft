@@ -20,6 +20,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { chipNumber } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { game } from "../content/index.ts";
 import { aimAmong } from "../mechanics/train/aim.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
@@ -771,12 +772,26 @@ const OVER_WORD = 14;
 const NEXT_SIGN = 21;
 /** What a number beside a sign adds. */
 const NUMBERED = 20;
+/** And what it comes to, after it. */
+const THEN = 24;
 /** How wide the badge of a foe with these signs of its own is; 0 for one with none, which has no badge. */
-export const badgeWide = (signs: Badge["signs"]): number => (signs.length === 0 ? 0 : SIGHT + NEXT_SIGN * (signs.length - 1) + NUMBERED * signs.filter((s) => s.n !== null).length);
+export const badgeWide = (signs: Badge["signs"]): number => (signs.length === 0 ? 0 : SIGHT + NEXT_SIGN * (signs.length - 1) + NUMBERED * signs.filter((s) => s.n !== null).length + THEN * signs.filter((s) => s.then !== undefined).length);
 /** What the sight may stand on of a badge, on each side: its frame. */
 const FRAME = 2;
 /** The badge of these signs on its plate's edge on a desk, within its frame; null for none. */
 export const badgeRect = (plate: Rect, signs: Badge["signs"]): Rect | null => (signs.length === 0 ? null : { x: plate.x + EDGE_IN - SIGHT / 2 + FRAME, y: plate.y - EDGE_UP - SIGHT / 2 + FRAME, w: badgeWide(signs) - 2 * FRAME, h: SIGHT - 2 * FRAME });
+/** What a sign's number comes to as the lever stands, after it. */
+function Then(props: { readonly text: string }) {
+  return (
+    <span data-sign-then={props.text} className="num" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: 15, fontWeight: 700, lineHeight: 1 }}>
+      <svg width={6} height={9} viewBox="0 0 9 13" aria-hidden="true" style={{ opacity: 0.8 }}>
+        <path d="M1 1L8 6.5L1 12Z" style={{ fill: "currentColor" }} />
+      </svg>
+      {props.text}
+    </span>
+  );
+}
+
 /**
  * What a foe has of its own (it stands in the way, it pricks): their signs, their rules behind a hover. On the left end of
  * its plate's edge; on a low phone (`over`: the point its intent stands over), where that edge has room for its intent and the
@@ -787,7 +802,7 @@ export const badgeRect = (plate: Rect, signs: Badge["signs"]): Rect | null => (s
 export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; readonly press: number; readonly page: string | null; readonly over?: Point; readonly tail?: "left" | "right"; readonly worded?: boolean }) {
   const { signs, rules } = props.badge;
   const { plate, press, over } = props;
-  const said = signs.map((s) => `${s.title}${s.n === null ? "" : ` at ${s.n} Cinders`}`).join(", ");
+  const said = signs.map((s) => `${s.title}${s.n === null ? "" : typeof s.n === "string" ? ` ${s.n}` : s.glyph === "beside" ? `: ${s.n}` : ` at ${s.n} Cinders`}`).join(", ");
   const tip = useTip({ title: said, line: rules.join("\n") }, { focusable: false, ...(props.page === null ? {} : { page: props.page }) });
   const w = badgeWide(signs);
   const room = Math.max(press, w);
@@ -799,6 +814,7 @@ export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; r
           <Fragment key={s.glyph}>
             <Glyph name={s.glyph} size={18} />
             {s.n !== null && <span className="num" style={{ fontSize: 15, fontWeight: 700, lineHeight: 1 }}>{s.n}</span>}
+            {s.then !== undefined && <Then text={String(s.then)} />}
           </Fragment>
         ))}
       </span>
@@ -849,15 +865,26 @@ const chipsWide = (chips: readonly IntentChip[]): number => chips.reduce((w, c) 
  * Where a foe's chips stand on a desk `W` wide: over their point (layout.tsx, which keeps room for three), stepped aside
  * from a plate they would lie on. Regression (a player's run, 2026-12-23): the Tie Burner's four lay over Daisy's plate.
  */
-export function meantAt(at: Point, chips: readonly IntentChip[], plates: readonly Rect[], W: number): Point {
-  const w = chipsWide(chips);
+export const meantAt = (at: Point, chips: readonly IntentChip[], plates: readonly Rect[], W: number): Point => asideOf(at, chipsWide(chips), plates, W);
+
+/**
+ * The same on a phone, whose layout keeps room for three too, each of the `n` a tap wide. Regressions: the first of the
+ * Tie Burner's four was half out of the page (2026-12-23), and the first of the Copy Works' four lay on the health Daisy
+ * would have left (a stranger's look, 2026-12-24).
+ */
+export const meantOnPhone = (at: Point, n: number, plates: readonly Rect[], W: number): Point => asideOf(at, chipsAt(at, n, PHONE.tap).w, plates, W);
+
+/** The point nearest `at` where a row `w` wide stands beside every plate, whole inside a page `W` wide. */
+function asideOf(at: Point, w: number, plates: readonly Rect[], W: number): Point {
   const y = at.y - 28;
+  const [least, most] = [w / 2 + 4, W - w / 2 - 4];
   let { x } = at;
   for (const p of plates) {
     if (x + w / 2 <= p.x || x - w / 2 >= p.x + p.w || y >= p.y + p.h || at.y <= p.y) continue;
-    x = x < p.x + p.w / 2 ? p.x - 6 - w / 2 : p.x + p.w + 6 + w / 2;
+    const [before, after] = [p.x - 6 - w / 2, p.x + p.w + 6 + w / 2];
+    x = after > most || (before >= least && x < p.x + p.w / 2) ? before : after;
   }
-  return { x: Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, x)), y: at.y };
+  return { x: Math.max(least, Math.min(most, x)), y: at.y };
 }
 
 /**

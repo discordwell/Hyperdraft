@@ -2,7 +2,8 @@
 // last two stopping once the fight is over:
 //
 // 1. The foes are settled. From here until the next turn starts the turn is ending: what the train draws and gains is
-//    kept for the next turn (types.ts `Promised`).
+//    kept for the next turn (types.ts `Promised`). With a foe's train beside hers, the lever moves the one along the other
+//    first of all (foe-words/beside.ts).
 // 2. What the payload lays is paid for, and then the lever: a card that spends what energy is left, as it couples, spends
 //    none of the lever's. The laid cards that do their Play line as well do it, front to back, and then every laid card
 //    couples, front to back: those laid in the turn, and those the payload lays. Then each fires once, front to back, in a pass of their own that Drag does not hold, with those laid over a loaded
@@ -17,7 +18,8 @@
 //    be destroyed or never burns up stays, and its fire goes out.
 // 7. The Cinders in the hand burn, each heard by the train, and `held` says how many: the ash bills them. The foes are
 //    settled.
-// 8. What waits for the next turn is told: `later`, `laterEnergy` and `laterBlock`.
+// 8. What waits for the next turn is told: `later`, `laterEnergy` and `laterBlock`; with the moon behind a foe, the energy
+//    she has left is part of it (foe-words/moon.ts).
 // 9. The train as the foes' turn begins is kept (`turn.lineup`), which their words read, and what cards played left for
 //    this turn is over, but for what keeps the hand, which core asks for next.
 //
@@ -29,6 +31,8 @@ import { at } from "../types.ts";
 import { foesThere } from "./aim.ts";
 import { settleIn, stand } from "./couple.ts";
 import { burnCinder } from "./family/load.ts";
+import { besideAtEnd } from "./foe-words/beside.ts";
+import { keepsEnergy } from "./foe-words/moon.ts";
 import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { holding, reaches, stays } from "./holds.ts";
@@ -43,6 +47,7 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
   const { s, port } = ctx;
   settleFoes(ctx);
   s.turn.ending = "laid";
+  if (!port.over()) besideAtEnd(ctx, w.lever);
   if (!port.over()) {
     paysFor(ctx, w);
     coupleLaid(ctx);
@@ -63,6 +68,7 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
   if (!port.over()) burnBoiler(ctx);
   if (!port.over()) burnCars(ctx);
   if (!port.over()) burnHand(ctx);
+  if (!port.over()) keepsEnergy(ctx);
   if (!port.over() && s.next.draw > 0) port.emit("later", s.next.draw);
   if (!port.over() && s.next.energy > 0) port.emit("laterEnergy", s.next.energy);
   if (!port.over() && s.next.block > 0) port.emit("laterBlock", s.next.block);

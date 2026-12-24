@@ -4,11 +4,10 @@
 // From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/blow.test.tsx --maxWorkers 1
 
-import type { Container } from "pixi.js";
-import { Texture } from "pixi.js";
+import { Container, Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, Beat } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Beat, FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import type { CardKey, FightKey } from "../../content/keys.ts";
@@ -200,6 +199,45 @@ describe("a carriage torn off", () => {
     expect(Math.min(...sinks.map((c) => c.y))).toBeLessThan(at.y - 1.3 * at.h);
     lost.draw(1500, true);
     expect(sinks).toHaveLength(0);
+  });
+
+  // Regression (a film, 2026-12-24): the one on the crane's hook was gone in one frame as the crane went over.
+  it("falls off the hook of a crane that is felled, jumps once, and goes by with the wreck", () => {
+    const art = { texture: { width: 1200, height: 500 }, left: 40, right: 1160, top: 60, bottom: 460 };
+    const lost = new Lost({ of: () => ({ art, long: 1120, deck: 200, tops: new Float32Array(49).fill(400) }), load: async () => {} } as never, new Marks());
+    const crane = "e2" as FigureId;
+    lost.holds({ [crane]: ["vehicle/car_brace"] }, false);
+    const layer = new Container();
+    const hangs = (pose: string) => lost.dress(crane, { art: "enemy/hook_car", pose, w: 400, h: 220 }, layer, 0, true, 0);
+    hangs("idle");
+    let way = 0;
+    lost.lets(crane, 1000, 400, 700, () => way, 1);
+    lost.draw(990, true);
+    // Struck, its hook is flung up for the frame before it goes.
+    hangs("hit");
+    const [load] = lost.front.children;
+    expect(load!.visible).toBe(false);
+    const ys: number[] = [];
+    for (let t = 1000; t < 1700; t += 10) {
+      lost.draw(t, true);
+      ys.push(load!.y);
+    }
+    // It comes off where it hung, not in one step.
+    const steps = ys.slice(1).map((y, i) => Math.abs(y - ys[i]!));
+    expect(ys[0]).toBeGreaterThan(0.77 * 220);
+    expect(Math.max(...steps)).toBeLessThan(15);
+    const lies = ys.at(-1)!;
+    expect(lies).toBeGreaterThan(330);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(400);
+    const lands = ys.findIndex((y) => y >= lies - 4);
+    expect(Math.min(...ys.slice(lands))).toBeLessThan(lies - 8);
+    const x = load!.x;
+    way = 200;
+    lost.draw(1710, true);
+    expect(load!.x).toBeCloseTo(x + 200, 0);
+    way = 2000;
+    lost.draw(1720, true);
+    expect(lost.front.children).toHaveLength(0);
   });
 
   it("breaks into a few pieces from one end of what it carries to the other, and leaves its deck", () => {

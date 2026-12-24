@@ -25,6 +25,11 @@ const BOW = 0.2;
 const SAGS = 0.16;
 const SNAKES = 0.045;
 const STEPS = 18;
+/**
+ * Shorter than this, px at the train's largest, it is drawn into his hand whole, rope and barb. Regression (a film,
+ * 2026-12-24): the barb was left over at his hand, a loose triangle.
+ */
+const DRAWN_IN = 130;
 /** The least it is drawn of its size at the train's largest. */
 const LEAST = 0.8;
 
@@ -79,18 +84,19 @@ export class Lashes {
       const s = SNAKES * long * u * (1 - 0.6 * tip * (1 - back)) * Math.sin(u * 9 - t / (22 * pace));
       return { x: a.x + (b.x - a.x) * u + nx * s, y: a.y + (b.y - a.y) * u + ny * s - 4 * bow * u * (1 - u) };
     };
+    const whole = Math.min(1, (tip * long) / (DRAWN_IN * k));
     const above: number[] = [], below: number[] = [];
     for (let i = 0; i <= STEPS; i++) {
       const u = (tip * i) / STEPS;
       const [p, q] = [on(u), on(u + 0.01)];
       const far = Math.max(1e-3, Math.hypot(q.x - p.x, q.y - p.y));
-      const r = (THICK / 2) * k * (1 - (1 - THIN) * (i / STEPS));
+      const r = (THICK / 2) * k * whole * (1 - (1 - THIN) * (i / STEPS));
       const [dx, dy] = [(-(q.y - p.y) / far) * r, ((q.x - p.x) / far) * r];
       above.push(p.x + dx, p.y + dy);
       below.unshift(p.x - dx, p.y - dy);
     }
     this.pen.at(0, 0).poly([...above, ...below], DRAW.devil, 3 * k);
     const [p, q] = [on(tip - 0.02), on(tip)];
-    this.pen.at(q.x, q.y, Math.atan2(q.y - p.y, q.x - p.x), k).poly(BARB, DRAW.devil, 3 * k);
+    this.pen.at(q.x, q.y, Math.atan2(q.y - p.y, q.x - p.x), k * whole).poly(BARB, DRAW.devil, 3 * k);
   }
 }

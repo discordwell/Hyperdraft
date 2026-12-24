@@ -66,7 +66,8 @@ export function quietMarkup(html: string): { readonly text: string; readonly dra
     })
     .replace(/(<img\b[^>]*?\ssrc=")(?!data:)[^"]*"/g, `$1${EMPTY}"`)
     .replace(/\ssrc[sS]et="[^"]*"/g, "")
-    .replace(/url\((?!(?:&quot;|")[\ue001d]|#)[^)]*\)/g, "none")
+    // `%23`: a part of a drawing that an <img> holds names another of its parts.
+    .replace(/url\((?!(?:&quot;|")[\ue001d]|#|%23)[^)]*\)/g, "none")
     .replace(/\b(left|top|right|bottom|width|height):0(?=[;"])/g, "$1:0px")
     // React escapes a page's own rules as it does any words, and a browser reads a style element's as they stand.
     .replace(/(<style[^>]*>)([^<]*)/g, (_, tag: string, rules: string) => tag + unescaped(rules));
@@ -161,17 +162,30 @@ const boxesOf = (form: Form, fills: Fills) =>
 /** Where a picture lies that a client loaded in Node names by its address there, and the other way about in `urlOf`s. */
 const fileOf = (address: string): string => address.replace(/^\/@fs/, "").replace(/\?.*$/, "");
 
-/** Someone new's title and new-run page: every picture of the two pages is on them. */
+/** Someone new's title and new-run page. */
 const NEW_TITLE: Kept = { save: false, runs: 0, streak: false, device: null };
 const NEW_RUN: Asked = { hard: false, save: false, streak: false, notice: false };
 /** What a new-run page is drawn for on each difficulty. Who has a save or a row of wins has started a run, and is told of the recording no more. */
 const ASKED: readonly Partial<Asked>[] = [{}, { notice: true }, { save: true }, { streak: true }, { save: true, streak: true }];
 
+/**
+ * The pages that show between them every picture of a game's title and new-run page. Regression (2026-12-24): the title of
+ * one with a run to go on with was not among them, and the picture on its Continue had no small copy before the script.
+ */
+export const pagesShown = (game: Client, draw: Draw) => [draw.titleOf(game, NEW_TITLE), draw.titleOf(game, { ...NEW_TITLE, save: true }), ...(startsHere({ game }) ? [] : [draw.newRunOf(game, NEW_RUN)])];
+
+/**
+ * How wide a picture's small copy is at most, as a share of how wide the picture is drawn. The picture comes over it soon,
+ * and nothing of the page shows before its last copy has come: at their full width three pictures of 400 by 200 weighed 23 KB
+ * as copies, a third of the page, and a third as much as the pictures themselves (2026-12-24).
+ */
+const COPY = 1 / 3;
+
 /** The small copies of the pictures a game's title and new-run page show, and of the scenes they paint in code, by their addresses and names there. */
 async function stillsOf(game: Client, draw: Draw): Promise<Readonly<Record<string, string>>> {
   const boxes = (game.forms ?? (["desk"] as const)).flatMap((form) => boxesOf(form, titleFills(game)));
-  const shown = draw.shownOn([draw.titleOf(game, NEW_TITLE), ...(startsHere({ game }) ? [] : [draw.newRunOf(game, NEW_RUN)])], boxes);
-  const made = [...[...shown.pictures].map(async ([url, across]) => [url, await stillFrom(fileOf(url), across, stillPixels(shown.pictures.size))] as const), ...[...shown.paintings].map(async ([name, paint]) => [name, await stillOfPainting(paint())] as const)];
+  const shown = draw.shownOn(pagesShown(game, draw), boxes);
+  const made = [...[...shown.pictures].map(async ([url, across]) => [url, await stillFrom(fileOf(url), across * COPY, stillPixels(shown.pictures.size))] as const), ...[...shown.paintings].map(async ([name, paint]) => [name, await stillOfPainting(paint())] as const)];
   return Object.fromEntries((await Promise.all(made)).flatMap(([name, still]) => (still === null ? [] : [[name, still] as const])));
 }
 

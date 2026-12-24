@@ -107,13 +107,13 @@ describe("the train's stage", () => {
   });
 
   it("turns a rider with the figure it stands on, and rides each figure as the game's scenery has it", () => {
-    const sway = (who: string) => (who === "car" ? { dx: 4, dy: -3, turn: 0.1, breathes: false, value: 0.5 } : null);
+    const sway = (who: string) => (who === "car" ? { dx: 4, dy: -3, turn: 0.1, tall: -0.6, breathes: false, value: 0.5 } : null);
     const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands" }), pictured: () => true, sway });
     const f = (id: string, x: number, y: number, rides?: string): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false, ...(rides === undefined ? {} : { rides }) });
     d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("car", 600, 400), f("foe", 620, 300, "car")] }, 0);
     const at = (who: string, reduced = false) => d.sampleOf(d.rigs.get(who)!, 0, { now: 0, reduced, scale: 1, idles: !reduced, level: reduced ? "off" : "light" });
     const car = at("car");
-    expect([car.x, car.y, car.rotation, car.value]).toEqual([604, 397, 0.1, 0.5]);
+    expect([car.x, car.y, car.rotation, car.value, car.tall]).toEqual([604, 397, 0.1, 0.5, -0.6]);
     expect(car.body, "an engine does not breathe").toBeNull();
     const foe = at("foe");
     // A hundred px up and twenty right of the car's foot, turned with it.

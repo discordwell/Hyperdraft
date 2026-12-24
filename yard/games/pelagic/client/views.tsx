@@ -80,7 +80,6 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   return {
     // One page to React, so Maren goes on without a cut from the title to how hard and back.
     title: Title,
-    newRun: Title,
     run: between("run"),
     layer: layerOf,
     fight: Fight,

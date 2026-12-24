@@ -1,5 +1,6 @@
 // The copies a foe has cast of her carriages (rail/copies.ts draws them), to a pointer and a held finger: whose each is
-// and when it goes, and over it, on a turn the copies hit, what it adds to the hit as the lever stands.
+// and when it goes, and over it, on a turn the copies hit, what it adds to the hit as the lever stands. And a flatcar of
+// hers with no copy on it: what goes there.
 
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -28,6 +29,16 @@ export function copyWords(name: string, gives: number | null, dealt: number): Ti
     : Math.floor(dealt / 2) === gives ? `It hits you for ${gives} as you end the turn: half the ${dealt} damage ${name} has dealt since the turn began.`
     : `It hits you for ${gives} as you end the turn: half the damage ${name} will have dealt by then.`;
   return { title: `Copy of ${name}`, line: `${hits}\nIt goes when ${name} goes.` };
+}
+
+/**
+ * A flatcar under hers with no copy on it. Regression (a stranger's look, 2026-12-24): a row of empty iron flatcars stood
+ * there from the first turn on, and said nothing when pointed at.
+ */
+export function NoCopySaid(props: { readonly flatcar: number; readonly rect: Rect }) {
+  const { rect } = props;
+  const tip = useTip({ title: "Iron carriage: empty", line: "When the Copy Works casts, a copy of your carriage above goes here." }, { focusable: false, page: "e:copy_works" });
+  return <span {...tip} data-no-copy={props.flatcar} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h }} />;
 }
 
 /** The share's own plate, over the copy: how high it is, and its gap to it. The hand's cards rise over what stands lower. */

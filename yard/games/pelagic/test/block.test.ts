@@ -3,7 +3,8 @@
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { kinBlocks, shownStrikes } from "../mechanics/fall/block.ts";
+import { kinBlocks, strikesOn } from "../mechanics/fall/block.ts";
+import { fallView } from "../mechanics/fall/observe.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
 import type { FallPayload, Order } from "../mechanics/types.ts";
 import { parsePayload, payloadText } from "../mechanics/types.ts";
@@ -123,13 +124,61 @@ describe("a strike of the hunt's", () => {
     expect([stung("1:s"), stung(`1:g>${kin}`), stung("")]).toEqual([2, 2, 0]);
   });
 
-  it("a Dazzled hunter's next strike is halved, and each more halves one more", () => {
-    const three = hunts([strike(7, "heavy"), strike(7, "heavy"), strike(7, "heavy")]);
-    const taken = (dazzled: number): number => {
-      const [g, s] = at(three, { foes: { 0: { dazzled } } });
-      expect(shownStrikes(read(g, s)).reduce((n, x) => n + x.amount, 0)).toBe(lost(g, s, ""));
-      return lost(g, s, "");
+  // Regression (a stranger's run, 2026-12-24): "The ink picks which strike Glow halves. It took the 14, which one guard stops anyway, and a strike Jet Away had already made miss."
+  describe("of a Dazzled hunter", () => {
+    const three = hunts([strike(6, "light"), strike(14, "heavy"), strike(9, "heavy")]);
+    const dim = (dazzled: number, o: Stage = {}, h: TestHunt = three): readonly [Game, GameState] => at(h, { ...o, foes: { 0: { dazzled } } });
+    /** What stands on its strikes with this end of the turn, a star on each that is halved; and that it is what lands. */
+    const says = (g: Game, s: GameState, text = ""): readonly string[] => {
+      const p = parsePayload(text) as FallPayload;
+      const strikes = strikesOn(read(g, s), fallIn(g, s), p.orders, p.light);
+      const met = new Set(p.orders.flatMap((o) => o.guards ?? []));
+      expect([text, lost(g, s, text)]).toEqual([text, strikes.reduce((n, x) => n + (met.has(x.ref) ? 0 : x.amount), 0)]);
+      return strikes.map((x) => `${x.amount}${x.lit === true ? "*" : ""}`);
     };
-    expect([taken(0), taken(1), taken(2)]).toEqual([21, 17, 13]);
+
+    it("each Dazzle halves one of its strikes, where it saves her the most", () => {
+      expect([0, 1, 2, 3, 4].map((n) => says(...dim(n)))).toEqual([["6", "14", "9"], ["6", "7*", "9"], ["6", "7*", "4*"], ["3*", "7*", "4*"], ["3*", "7*", "4*"]]);
+    });
+
+    it("goes to another as a guard stands before the one it lay on, or as that one misses", () => {
+      const [g, s] = dim(1, { floor: [body(0, 1), body(0, 1)] });
+      expect(["1:g>h2", "1:g>h3", "1:g>h2,2:g>h3"].map((x) => says(g, s, x))).toEqual([["6", "14", "4*"], ["6", "7*", "9"], ["3*", "14", "9"]]);
+      const [g2, s2] = dim(1);
+      fallIn(g2, s2).flags["turn.miss"] = 2;
+      expect(says(g2, s2)).toEqual(["0", "0", "4*"]);
+    });
+
+    it("with every strike stopped it spares a guard that would sink", () => {
+      const [g, s] = dim(1, { floor: [body(0, 1), body(0, 8), body(0, 20)] });
+      expect(says(g, s, "1:g>h,2:g>h2,3:g>h3")).toEqual(["6", "7*", "9"]);
+    });
+
+    it("stays on the strike she has put it on, whatever stands before it, and the others find their own", () => {
+      const [g, s] = dim(2, { floor: [body(0, 1)] });
+      expect(["1:g>h;light:h", "1:g>h2;light:h2", ";light:h.h3"].map((x) => says(g, s, x))).toEqual([["3*", "7*", "9"], ["6", "7*", "4*"], ["3*", "14", "4*"]]);
+    });
+
+    it("is refused on a strike that is not shown, on one twice, and past as many as there are", () => {
+      const [g, s] = dim(1);
+      const why = (text: string): string | null => fallEndTurn.problem(read(g, s), text);
+      expect([why(";light:h2"), why(";light:h4"), why(";light:h.h2")]).toEqual([null, "The hunter shows no such strike to halve.", "Only one of its strikes is halved."]);
+      expect(fallEndTurn.problem(read(...dim(2)), ";light:h.h")).toBe("A strike is halved once.");
+      expect(fallEndTurn.problem(read(...dim(0)), ";light:h")).toBe("The hunter is not Dazzled.");
+    });
+
+    it("is said in words that are read back, and the search tries it on each strike", () => {
+      const [g, s] = dim(1, { floor: [body(1, 1)] });
+      const es = read(g, s);
+      const name = fallEndTurn.name("1:g>h;light:h2", () => "", es);
+      expect(name).toMatch(/^End turn: .+ guards the hunter's strike; halve the hunter's second strike$/);
+      expect(fallEndTurn.read!(name, () => null, fallView(es, fallIn(g, s)) as never)).toBe("1:g>h;light:h2");
+      expect(fallEndTurn.search!.grow!(es, "").filter((x) => x.includes("light"))).toEqual([";light:h", ";light:h2", ";light:h3"]);
+    });
+
+    it("halves a squeeze, which no guard stops", () => {
+      const [g, s] = dim(1, { floor: [body(0, 1)] }, hunts([strike(9, "heavy"), strike(8, "heavy", "squeeze")]));
+      expect(says(g, s, "1:g>h")).toEqual(["9", "4*"]);
+    });
   });
 });
