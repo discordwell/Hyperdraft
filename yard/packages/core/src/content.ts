@@ -824,8 +824,11 @@ export type CaseDef = {
   readonly onClose: Effect;
   /** The lit windows somebody here lives on, one for each of these steps, which goes dark as it fills: what the `litWindows` count reads, and what stands lit in the picture. */
   readonly windows?: NonEmpty<StepKey>;
-  /** So many of the coming cards lie face up on the draw pile all through the fight (engine/zones.ts turnUp). Absent: only what you scry. */
-  readonly faceUp?: number;
+  /**
+   * So many of the coming cards lie face up on the draw pile all through the fight (engine/zones.ts turnUp), or `"his"`: as many as somebody here
+   * plays at you as this turn ends (ops.ts PlaysYoursOp), and none on a turn he plays none. Absent: only what you scry.
+   */
+  readonly faceUp?: number | "his";
   /** Only this many cards of the deck are in the fight, the top of its shuffle: once they are out nothing is shuffled back, so nothing more is drawn. */
   readonly dealt?: number;
   /** Beating everybody closes nothing: you are still shut in. Only the steps end it. */

@@ -947,7 +947,7 @@ The barber shop at the Harrow Club · a room of its own, `case/five_chairs`
 
 *Five men under hot towels, and one of them is Ashworth.*
 
-- **Says:** "One of these is Ashworth. Every turn the next man gets up. Any card you spend lifts a towel." Beside End Turn: "Any card lifts a towel".
+- **Says:** "One of these is Ashworth. Every turn the next man gets up. Any card you spend on a towel lifts it." Beside End Turn: "A card on a towel lifts it". (Until 2026-12-24 it said "Any card you spend lifts a towel", but one spent on the case lifts none.)
 - **Who:** five chairs, dealt in any order, and the shoes that stick out say who is in each: buckled shoes, hobnailed boots, crocodile with the price still on, red sandals, gray spats. Nobody says so. The man nearest you gets up at the end of every turn, his face over his chair the turn before. Judge Amory: 11 a turn, and your lips are dead while he is up. Commissioner Haig whistles in a Flatfoot, one at a time. Mr. Lindauer, of the store: he sizes you up, 2 Shaken on you, and the turn after his valet hits for 10. Bishop Carrow is nobody's to hit, and forgives you: he heals you 5 a turn, so wake him first. The Barber, 95, *gets up*, stands at the first chair with his razor: 10, and 5 more for each friend of his on his feet, the judge, the commissioner and Lindauer. Beat one and it takes 5 less.
 - **Asks:** *Whose gloves are on the tray*, lens 3, or lift his own towel, or wait till he gets up. Then *Serve the papers*, boot or lips 8, exhibits filling it: he goes into the mirrors with lather on his face. Then *Past the striped pole*, boot or key 3. The others go on getting up.
 - **Pays:** 22 to 30 gold and a card.
@@ -1063,15 +1063,15 @@ Your own office, turned about · a room of its own, `case/the_other_mr_sloane`
 
 *He fights with your deck.*
 
-- **Says:** "He goes first: he takes the best cover in your deck and stands behind it. Then he plays your next cards at you, and any that neither hits nor covers he throws: 8."
-- **He goes first:** as T1 ends he takes the best cover left in your draw pile, and stands behind its Block through your T2. The card lies over his plate until he is put down, and then it is back in your hand, free. Beside End Turn all of T1: "First he takes your Run For It".
-- **Who:** the one from the mirror, 165, *gets up*. Big Sal says she paid you an hour ago. The three top cards of your draw pile lie face up all your turn, and from T2 he plays them as it ends: a card that hits does to you what it says, with the Grit you have; Block goes to him; anything else he throws at you for 8. They go to your discard pile. On T2 and T3 he signs your name: he plays two, and everything comes off *Which of us signed it*. With that step filled he shuts the drawer: two, and everything comes off *The open drawer*. With both filled he sits back down: two, and everything comes off *Throw him out*. (*Answer to each: boot.*) On T4 he plays all three and takes nothing, and so round again.
-- **Asks:** *Which of us signed it*, book or lips 4. *The open drawer*, boot or key 4: he Hesitates, and has 3 Exposed. Then *Throw him out*: beat him, or 10 of any symbol.
+- **Says:** "Your Block covers him, not you, until it's settled which of you signed. He plays your next cards at you, and any that neither hits nor covers he throws: 10." (5 on Regular). Folded: "Your Block covers him".
+- **Who:** the one from the mirror, 165, *gets up*. Big Sal says he paid you an hour ago. From T2 he plays the top cards of your draw pile every turn as it ends, two, three on Hard: a card that hits does to you what it says, with the Grit you have; its Block goes to him; anything else he throws at you for 5, 10 on Hard. They go to your discard pile. They lie face up all your turn, just those he will play if it ends now: draw, or put one on top, and others lie there. Over his head stands what they add up to. Nothing in the case stops his hand, but a card of yours that makes him Hesitate does, and a card of yours that counts who is about to attack counts him.
+- **Your Block** goes to him while *Which of us signed it* is open, a relic's and a Habit's too: a shield flies over and stands on his plate, and yours stays empty. As the step fills, what he still has of this turn's comes back before he acts.
+- **Asks:** *Which of us signed it*, book or lips 4 (5 on Hard): your Block covers you again. *The open drawer*, boot or key 4 (5 on Hard): he has 3 Exposed. Then *Throw him out*: beat him, or 10 of any symbol.
 - **Pays:** an elite's prize.
-- **Breaks:** a deck of nothing but big attacks.
-- **Best:** draw the big one out from under his hand, or scry and leave him two Ducks; read what he will play before you raise your own Grit. **Wrong:** the deck that beat Act 2 by hitting for 30.
-- **Cost** 15 · **Needs** own rule (he plays your cards)
-- **Built** 2026-12-22. Two cards a turn and nothing thrown cost nothing at all. At three and 8: 12 played carefully (18 fights, one lost), 18 one turn ahead and 20 blind (8 each, one lost of each), in about four turns. It is worst for the deck it is aimed at. Since he goes first (2026-12-23, Hard, 8 boards each): 8 played carefully, 9 one turn ahead, in about four turns, nobody lost. Since he is at a step two turns of three (2026-12-23, Hard, 12 boards): a careful player loses next to nothing, as before, a quick one 10 where it was 6. He can be stopped on every board; stopping him saves 6 or more on 6 turns of 19, and letting him never does better by 4.
+- **Breaks:** a deck of nothing but big attacks, and one that hides behind Block.
+- **Best:** put the first hand into the signature; draw the big one out from under his hand, or scry and leave him two Ducks; keep the card that makes him Hesitate for T2. **Wrong:** raise Block on T2 with the signature open and nobody holding him: it stands in front of him.
+- **Cost** 9 · **Needs** own rule (`covers`, Walk Tuesday Home's; he plays your cards)
+- **Built** 2026-12-22, and again on 2026-12-24. Until then he took the best cover in your deck as T1 ended and went for the steps two turns of three, and a strong deck paid nothing, for he never got to act: in seven of its fights he moved once. A full drawer made him Hesitate and a boot stopped him, and speed buys both. With the Block staying his, 14 played carefully and 22 one turn ahead (Hard, 12 boards each, nobody lost). With what is left of it coming back as the signature fills, as it stands, 8 played carefully: 100 health over 12 boards, five of them nothing, the dearest 36, four turns, nobody lost.
 
 #### 59. The Bailiff Calls
 The stairs of your own office · a room of its own, `case/the_bailiff_calls`
@@ -1374,7 +1374,6 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | After Hours at Lindauer's | the One in the Doorway | stands in the doorway: 12, and 2 more on the open step; every other turn an arm out, 5 | lens |
 | The Funhouse | the Man in the Glass, from turn 1 | turns the glass round: the door takes the symbols it did not | lens |
 | The Undertaker | Amos Crale, from turn 1 | nails the box shut: 2 more | key |
-| The Other Mr. Sloane | the other one, two turns of three from turn 2 | signs your name: plays two cards of yours, and all that stood on *Which of us signed it* is his; with that filled he shuts the drawer in the same way, and with both filled he sits back down: all that stood on *Throw him out*. The third turn he plays three and takes nothing | boot |
 | The Ashworth House | Ashworth | shuts a window: 10, and 3 off *Open the windows* | lips |
 
 **Cut, 11.** Each was an Act 1 scene with a later act's people in it. Act 2: Rye Under the Bread, Rye on the Trolley, The Wake at the Anchor, The Raid Wagon, The Pit Mouth. Act 3: The Shell Game, Rats in the Coal Cellar, A Truck Off Pier Nine, Two Drunks Swinging, The Paddy Wagon, Coffee in the Jungle. The Act 1 originals stay, and no story flag hangs on any of the 11. Act 3's six are out of the deal (2026-12-22): they are what you walk into on the beat with the board empty, and at no other time. The Dead Cart and The Last Car Up the Hill came into the act's pool in their place.
@@ -1405,7 +1404,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | Down Number Nine | *They're Nell's men.* | One more of the deep shift comes out of the dark every turn, three in all. Each of them on his feet when the cage goes up comes home with you: 2 more max health. The one you put down stays there. (Built 2026-12-22, rule `cage`) |
 | The Last Car Up the Hill | *The marked man's hat.* | Every turn he pushes the Chalked Hat into your hand. Put it on somebody (2 energy), and the others are on him that moment, on turn 1 as well, and have no swing left for you. Spend it, and it fills nothing. Keep it, and they are all the angrier: 2 Grit each, and you are Shaken. The hymn-singer, an Usher and a Lamplighter are on the car when you get on. (Built 2026-12-22, rule `hat`) |
 | The Civic Improvement Ball | *The mirror is a turn late.* | The first card you play each turn stands in the glass, and at the end of the next one it is played at you: its hits land on you, and its Block covers them. So play something small first. It stops once you have backed away from the mirror. (Built 2026-12-22, rule `mirror`) |
-| The Reading Room | *They've come to burn the books.* | While a Lamplighter is up the cheapest card you keep burns at the end of every turn, for good. Keep none, and one of Dot's three books burns, 10 gold each. A Hangover won't take. (Built 2026-12-22, rule `fire`) |
+| The Reading Room | *They've come to burn the books.* | While a Lamplighter is up the cheapest card you keep burns at the end of every turn, for good. Keep none, and one of Dot's three books burns, 10 gold each. A Hangover won't take. (Built 2026-12-22, rule `fire`. On Hard whoever comes in later only comes in since 2026-12-24: the lamp of the one after turn 1 made everybody's blow half heavier) |
 
 **What Act 1's old cases cost now** (built 2026-12-22; Hard, days 2 to 11, 12 to 14 fights a row, 8 where a hard case; health lost, with the old number in brackets where it was measured). Most close in three to four turns, by their steps two times in three or more.
 
@@ -1699,7 +1698,7 @@ Dot, in the doorway. *"You slept in your hat, mister. The telephone's been ringi
 The morgue, a clean sheet. *"Sit. Not there."* He comes when you are under half health.
 - **"Sew it up properly":** heal 30, and a day is gone.
 - **"Something for the pain":** heal 30 now, and a second Hangover in your deck for good.
-- **"Tell me about the drowned men":** nothing for you. The Reading Room, in Act 3, starts with *Find the missing men* 2 full.
+- **"Tell me about the drowned men":** nothing for you. In Act 3 the Reading Room starts with *Find the missing men* 2 full, and Lot Thirty-One, which half the runs have in its place, with *The first page of the roll* 2 full.
 - **The doubt:** you are at 25 health, and he is telling you something. **Wrong:** the needle, for a deck that already draws badly.
 
 #### Somebody Else's Coat

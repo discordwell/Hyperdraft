@@ -15,14 +15,20 @@ export const MIDDLES: Readonly<Record<string, readonly [across: number, down: nu
   "card/duck": [31, 16],
   // His eyes beside the fist.
   "card/haymaker": [62, 50],
+  // The eye over the lid's rim, and the club's end on the lid.
+  "card/keep_an_eye_out": [35, 25],
   // The shadow's hat, and the man under its arm.
   "card/lean_on_him": [45, 17],
+  // The striker's face at the upper edge, over his fist in the hat.
+  "card/pass_the_hat": [49, 8],
+  // The jester from his bells down.
+  "card/see_through_him": [47, 20],
   // His eyes and the light in the drawer, which is at his right hand.
   "card/snoop": [62, 50],
-  // The big man's hat touches the upper edge.
-  "card/stiff_arm": [44, 4],
-  // Him between the bottle and the open hand, his hat near the upper edge.
-  "card/talk_him_down": [46, 22],
+  // The big man's face, and the hand on the other's head.
+  "card/stiff_arm": [45, 16],
+  // His face and his open hand, clear of the fingers held out to him at the right.
+  "card/talk_him_down": [53, 16],
   // The fingers on the chain and the flame.
   "card/the_long_con": [45, 50],
 };

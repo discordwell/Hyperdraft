@@ -20,7 +20,7 @@ import type { CardOffer, Choice, DealtJob, RewardChoice, DelayedEffect, EffectCt
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, DoorDef, LeadDef, PatternDef, StepDef } from "./content.ts";
 import { dealRule } from "./content.ts";
-import { handAtEndOfTurn } from "./engine/zones.ts";
+import { faceUpNow, handAtEndOfTurn } from "./engine/zones.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
 import type { TierMark } from "./engine/label.ts";
 import { cardLabel, tierMark } from "./engine/label.ts";
@@ -572,7 +572,7 @@ export type EncounterView = {
   readonly optional: OptionalStepView | null;
   /** Rules 60-61: the rival's meter. */
   readonly meter: MeterView | null;
-  /** So many of the coming cards (`window`, the next first) lie face up all through this fight (content CaseDef.faceUp); absent for a case with none. */
+  /** So many of the coming cards (`window`, the next first) lie face up now (content CaseDef.faceUp); absent for a case that lays none out. Those somebody plays as this turn ends are the plan's to name (plan.ts PlanActor `plays`). */
   readonly faceUp?: number;
   /** The case's windows in the picture, in order, true while lit (content CaseDef.windows); absent for a case with none. */
   readonly windows?: readonly boolean[];
@@ -1684,7 +1684,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     beats,
     held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
     optional,
-    ...(kase.faceUp === undefined ? {} : { faceUp: kase.faceUp }),
+    ...((up) => (up === undefined ? {} : { faceUp: up }))(faceUpNow(es)),
     ...(kase.windows === undefined ? {} : { windows: windowsLit(kase, enc.progress) }),
     meter:
       meter === null || kase.rival === null

@@ -1,8 +1,7 @@
 // Study (SPEC §7.5), read by eye (screen R4, 2026-12-05): each card Study can
-// upgrade, equal ones once, as its upgraded face with what the upgrade changes marked on
-// the face (the old words and cost struck beside the new); beside them the one pointed at stands
-// large, as it is and as it becomes (CardRoom.tsx). A press keeps it there, and a second one, under
-// it, upgrades it (PickedUp.tsx). A card upgraded this visit stands with a tick.
+// upgrade, equal ones once, as it is: a + in the list is a card that has been upgraded. Beside them the one
+// pointed at stands large, as it is and as it becomes, what changes marked on its face (CardRoom.tsx). A press
+// keeps it there, and a second one, under it, upgrades it (PickedUp.tsx). A card upgraded this visit stands with a tick.
 // The header is STUDY, the upgrades left as pips, and DONE. The old screen
 // showed each card twice, its new text a third time and a button naming it
 // again: 152 to 229 words (screen look 3).
@@ -58,12 +57,12 @@ function Done(props: { readonly actionKey: string | null; readonly left: number 
   );
 }
 
-/** A card Study can upgrade: its upgraded face with the changes marked, pressed to pick it up. */
-function Upgrade(props: { readonly now: CardView; readonly up: CardView; readonly actionKey: string | null; readonly act: number; readonly textFloor: number | undefined }) {
+/** A card Study can upgrade, as it is, pressed to pick it up. */
+function Upgrade(props: { readonly now: CardView; readonly actionKey: string | null; readonly act: number; readonly textFloor: number | undefined }) {
   const tip = useTip({ ...cardWords(props.now), title: `Upgrade ${cardName(props.now)}` });
   return (
     <PickTile actionKey={props.actionKey} tip={tip}>
-      <ScaledCard face={props.up} was={props.now} act={props.act} tips={false} tip={false} textFloor={props.textFloor} />
+      <ScaledCard face={props.now} act={props.act} tips={false} tip={false} textFloor={props.textFloor} />
     </PickTile>
   );
 }
@@ -141,7 +140,7 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
             {cards.map((c) =>
               c.up !== undefined ? (
                 <div key={c.uid} className="study-slot" data-card-uid={c.uid} data-listed={c.id}>
-                  <Upgrade now={c.now} up={c.up} act={act} actionKey={c.key} textFloor={floor} />
+                  <Upgrade now={c.now} act={act} actionKey={c.key} textFloor={floor} />
                   <Many n={c.n} />
                 </div>
               ) : (

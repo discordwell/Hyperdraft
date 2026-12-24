@@ -28,12 +28,13 @@ import type { AnswerView, IntentView, SecondView, StopView, TellView } from "./o
 import { answerOf, answeringCards, answersTo, earlyAnswerOf, earlyAnswersTo, priced } from "./engine/answer.ts";
 import { secondOf } from "./engine/second.ts";
 import type { GameEvent } from "./events.ts";
+import { hisCards } from "./ops/playsYours.ts";
 import { tradeOf } from "./ops/trade.ts";
 import type { ActorForecast, ComesIn, FoeThen, PlanUnknown, TurnForecast } from "./engine/forecast.ts";
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
 import { isFoundOut } from "./engine/public-sample.ts";
 import { caseDef, encSim, enemyByUid, enemyDef } from "./engine/lookup.ts";
-import { actionDef, effectiveAction, intentHidden } from "./engine/intents.ts";
+import { aboutToPlay, actionDef, effectiveAction, intentHidden } from "./engine/intents.ts";
 import { cloneState } from "./engine/clone.ts";
 import { addEnemy } from "./engine/encounter.ts";
 import { legalAction } from "./engine/step.ts";
@@ -41,7 +42,7 @@ import type { MechEvent } from "./mechanic.ts";
 import { mechIntentText, payloadsOf } from "./mechanic.ts";
 import { actionText, asClause, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
-import { arrivalOf, landingAndStopped, partsOf, zeroed } from "./parts.ts";
+import { arrivalOf, known, landingAndStopped, partsOf, zeroed } from "./parts.ts";
 import { waitingSlots, waveMark } from "./stage.ts";
 import { onInAt, toldWave, waveSlots, waveSlotsAt } from "./engine/waves.ts";
 import { hereOf } from "./engine/down.ts";
@@ -112,6 +113,8 @@ export type PlanActor = {
   /** Its hits on you, before Block and past it, as they land in order. */
   readonly hits: number;
   readonly pastBlock: number;
+  /** The cards of yours he plays at you as this turn ends (ops.ts PlaysYoursOp), the next first, those you know: they lie face up. Absent for whoever plays none. */
+  readonly plays?: readonly CardUid[];
   /** The statuses its chips' arithmetic reads: as shown now for an enemy on the board, as it comes in for an arrival; null for the Scene. */
   readonly statuses: Statuses | null;
 };
@@ -185,7 +188,7 @@ export function intentView(now: EncSim, f: Move, after = false): IntentView | nu
   const { def, ctx } = intentAction(f.at, f.actor, f.intent);
   const { lands: parts, stopped } = landingAndStopped({ es: f.at, ctx, how: def.how ?? null, now, after }, def.effect);
   // A move of the turn after that counts what your next turn makes anew is told as it is written: its number now is not the one that lands.
-  const guess = parts.some((p) => p.part === "hit" && p.more !== undefined);
+  const guess = parts.some((p) => p.part === "plays" || (p.part === "hit" && p.more !== undefined));
   const own = f.actor.actor === "enemy" && enemyByUid(now, f.actor.uid) !== null ? mechIntentText(now, f.actor.uid) : null;
   const text = own ?? actionText({ game: f.at.game, combat: f.nothing === null && !guess ? { es: f.at, ctx } : null }, def, f.actor.actor);
   const held = f.nothing === "noEffect" ? heldBy(f.at, def.effect) : null;
@@ -270,8 +273,10 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
   const board = es.enc.enemies.map((e): PlanActor => {
     const f = fc.enemies.get(e.uid)!;
     const hidden = intentHidden(es, e.uid);
+    // A hidden move of his is never read on the copy, and his cards lie on the table all the same.
+    const plays = f.came ? hisCards(f.at, f.at.enc.enemies.reduce((n, x) => n + (x.uid === e.uid ? aboutToPlay(f.at, x) : 0), 0)).filter((uid) => known(es, uid)) : [];
     // A hidden intent (V34f; one a module hides) is not known, but whether its enemy is still there as its turn comes is.
-    return { uid: e.uid, arrival: null, intent: intentView(es, f, f.justIn), ...(f.next === undefined ? {} : { next: intentView(es, { ...f, ...f.next, shown: true, nothing: null }, true)! }), acts: hidden ? f.came : acts(f), justIn: f.justIn, unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, statuses: { ...e.statuses } };
+    return { uid: e.uid, arrival: null, intent: intentView(es, f, f.justIn), ...(f.next === undefined ? {} : { next: intentView(es, { ...f, ...f.next, shown: true, nothing: null }, true)! }), acts: hidden ? f.came : acts(f), justIn: f.justIn, unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, ...(plays.length === 0 ? {} : { plays }), statuses: { ...e.statuses } };
   });
   const arrivals = fc.arrivals.map((f): PlanActor => {
     const uid = f.actor.actor === "enemy" ? f.actor.uid : null;
