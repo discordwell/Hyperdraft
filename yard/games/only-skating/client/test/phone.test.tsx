@@ -32,13 +32,15 @@ import { thingAt } from "../spot-board.tsx";
 import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
 import { layerOf, zineGeometry } from "../grid.tsx";
-import { END_W, INTENT_ROOM, LINE_CELL, STICKER_H, besideHer, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
+import { LINE_CELL, PILES, besideHer, intentRoom, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
 import { rowOf } from "./hand-boxes.ts";
 import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
 import { DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, HUB, KINDS, SET, kindGlyph, mechOf, pageObs, readHub } from "../shape.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { cardMarks, placeIn } from "../table.tsx";
 
+/** Half a pile's width on the grip, in px of the page as drawn (grip.tsx). */
+const PILE_HALF = 22;
 /** The press floor on a phone. */
 const PRESS = LIMITS["screen.phone-press"].value as number;
 
@@ -157,7 +159,7 @@ describe("the fight's layout on a phone", () => {
             const { drawn, contact } = drawnOf(f);
             expect(contact - drawn, `e${f.uid}'s head, ${at}`).toBeGreaterThanOrEqual(0);
             expect(contact, `e${f.uid}'s feet, ${at}`).toBeLessThanOrEqual(l.line.y);
-            expect(f.intent.y - INTENT_ROOM, `e${f.uid}'s intent, ${at}`).toBeGreaterThanOrEqual(0);
+            expect(f.intent.y - intentRoom(l.u, l.foes.length), `e${f.uid}'s intent, ${at}`).toBeGreaterThanOrEqual(0);
           }
         }
     });
@@ -221,11 +223,13 @@ describe("the fight's layout on a phone", () => {
     expect(l.line.x + l.line.w).toBeLessThanOrEqual(FORMS.phone.narrow.w);
   });
 
-  it("stands UNDO over the kicktail in the band's right column at every phone size", () => {
+  it("stands the cards to draw and UNDO left of her hand, and the played ones and the tail right of it, at every phone size", () => {
     for (const [w, h] of SIZES) {
-      const l = phoneLayoutOf(phoneBox(w, h), fights[0]!.foes, "holy-ground");
-      expect(l.endColumn.w, `${w}x${h}`).toBe(END_W);
-      expect(l.endColumn.h, `${w}x${h}`).toBeGreaterThanOrEqual(PRESS + STICKER_H);
+      const l = phoneLayoutOf(phoneBox(w, h), fights[0]!.foes, "holy-ground"), at = `${w}x${h}`;
+      expect(PILES.undo * l.u, at).toBeLessThanOrEqual(l.hand.x + 0.5);
+      expect(l.hand.x + l.hand.w, at).toBeLessThanOrEqual(w - (PILES.played + PILE_HALF) * l.u);
+      expect(l.endColumn, at).toMatchObject({ x: l.hand.x + l.hand.w, w: w - l.hand.x - l.hand.w });
+      expect(l.endColumn.h, at).toBeGreaterThanOrEqual(2 * PRESS);
     }
   });
 });

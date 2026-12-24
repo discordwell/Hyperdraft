@@ -25,7 +25,7 @@ import { BLESSINGS } from "../../mechanics/types.ts";
 import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
 import { tricksFor } from "../../test/helpers/spots.ts";
 import client from "../index.tsx";
-import { runsOnTo } from "../line.tsx";
+import { leftsOf } from "../costs.ts";
 import { Foretold, Num, Taking, UNSURE } from "../num.tsx";
 import type { Shape } from "../shape.tsx";
 import { FIG, VALUE, mechOf } from "../shape.tsx";
@@ -165,14 +165,14 @@ describe("an end of the turn that is pointed at", () => {
         expect([left.points, left.times, left.plain, left.grip], id).toEqual([comes.points, comes.times, comes.plain, comes.grip]);
         if ((left.times as number) < (now.times as number)) lost++;
       }
-      const hp = new Map((o.screen.view === "encounter" ? o.screen.enemies : []).map((e) => [e.uid as number, e.hp]));
+      const foes = (o.screen.view === "encounter" ? o.screen.enemies : []).map((e) => ({ uid: e.uid as number, hp: e.hp, max: e.maxHp }));
       for (const end of turn?.ends ?? []) {
         if (end.kind !== "land" || end.wins) continue;
         const then = engine.observe(after(state, end.key as string)).screen;
-        for (const [uid, n] of runsOnTo(end, (x) => hp.get(x)!)) {
+        for (const [uid, { leaves: n }] of leftsOf(turn, null, end.key as string, foes)) {
+          if (uid === end.foe) continue;
           const t = end.took.find((x) => x.uid === uid)!;
           if (then.view !== "encounter" || t.up !== undefined) continue;
-          expect(uid, `${id}: ${end.key}`).not.toBe(end.foe);
           expect(then.enemies.find((e) => (e.uid as number) === uid)?.hp ?? 0, `${id}: ${end.key} on ${uid}`).toBe(n + (n === 0 ? 0 : (t.healed ?? 0)));
           ranOn++;
         }

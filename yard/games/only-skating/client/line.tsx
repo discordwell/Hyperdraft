@@ -245,6 +245,8 @@ const nextRoom = (wide: number): number => {
 };
 /** What it keeps of a desk's top, before the signs at the page's corner, with the air at both its ends. */
 export const nextKept = (wide: number): number => nextRoom(wide) + 2 * NEXT_IN.off;
+/** Where that begins, and what is said at the page's left ends (spot-sign.tsx). */
+export const nextFrom = (wide: number): number => cornerSizes(wide, false).x - nextKept(wide);
 /**
  * Where who is next in stands along a desk's top: how far off the page's right edge, and what it may take from there.
  * Before the signs at the page's corner; left of a foe whose signs stand as high there (2026-12-23: it lay over a Bailiff's, and over what his
