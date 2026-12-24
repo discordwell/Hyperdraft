@@ -641,9 +641,10 @@ export class Effects {
       }
       case "status": {
         if (b.delta <= 0 || this.level() === "off") return;
+        const late = (b.after ?? 0) * this.factor();
         if (this.stamps !== undefined) {
           const pace = this.factor();
-          this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: { x: 0, y: 0, w: 0, h: 0 }, comes: null, lands: 0, from: t0, until: t0 + this.stamps.stands * pace, own: { who: b.who, delta: b.delta, pace } });
+          this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: { x: 0, y: 0, w: 0, h: 0 }, comes: null, lands: 0, from: t0 + late, until: t0 + late + this.stamps.stands * pace, own: { who: b.who, delta: b.delta, pace } });
           return;
         }
         // Over the figure where its numbers are: one that has just run off left its plate where it was. A mark a game puts
@@ -656,13 +657,13 @@ export class Effects {
           const to = this.bodyOf(b.who);
           if (by === null || to === null) return;
           for (let i = 0; i < b.pieces; i++) {
-            const from = t0 + ((b.after ?? 0) + CROSSES.apart * i) * factor;
+            const from = t0 + late + CROSSES.apart * i * factor;
             this.items.push({ kind: "piece", id: this.id("piece"), glyph: b.glyph, at: by, to, from, until: from + CROSSES.piece * factor });
           }
           return;
         }
         const lands = by === null ? 0 : CROSSES.stamp * factor;
-        this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: plate, comes: by, lands, from: t0, until: t0 + lands + (by === null ? Math.max(dur, STAMP_MS) : STAMP_MS * factor) });
+        this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: plate, comes: by, lands, from: t0 + late, until: t0 + late + lands + (by === null ? Math.max(dur, STAMP_MS) : STAMP_MS * factor) });
         return;
       }
       default:

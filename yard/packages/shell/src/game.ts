@@ -989,7 +989,7 @@ export type Beat =
   /**
    * A status stamp slams onto the figure and drops to its plate. `by`: it comes across from the one who did it, and lands
    * as it is there. `pieces`: so many of it cross over from `by` one after another and are his, with no stamp: coin; `after`:
-   * how far into their cue the first of them goes, ms at Normal, which takes no time of its own.
+   * how far into its cue the first of them goes, or the stamp comes down, ms at Normal, which takes no time of its own.
    */
   | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number; readonly ms?: number; readonly by?: FigureId; readonly pieces?: number; readonly after?: number }
   /** A figure comes in from an edge, or, with `out`, out of a way open on another figure's body, or, with `by`, by a move of its own; or, one that fell, gets up `from` the floor where it lay. */
