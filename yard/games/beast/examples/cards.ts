@@ -277,7 +277,7 @@ const UPS = loudOf("turn_it_up");
 
 const hypeHolds: ModuleExample = {
   id: "hype-holds",
-  title: `Two Reaction Shots make Hype ${2 * SHOT}: Surprise! still frightens 6, and the Hype is still ${2 * SHOT} after two of the guards' turns`,
+  title: `Two Trendings make Hype ${3 * UP}: Surprise! still frightens 6, and the Hype is still ${3 * UP} after two of the guards' turns`,
   teaches: [],
   setup: room("guards", [R(1), R(2), S(1), B(1), D(1), S(2), S(3), B(2), D(2), card("Unboxing", "unboxing")], { G1: 1, G2: 2 }),
   script: [
@@ -362,7 +362,7 @@ const BUILDER = ACT_ONE_THINGS.scp_1048.nerve, LITTLE = ACT_ONE_THINGS.bear.nerv
 
 const unboxingFloor: ModuleExample = {
   id: "unboxing-floor",
-  title: `Worth the Hype at Hype 0 still frightens SCP-1048 ${n("unboxing", "scare") + loudOf("unboxing")}; at Hype ${SHOT} it frightens it ${n("unboxing", "scare") + loudOf("unboxing") + SHOT * n("unboxing", "scareByHype")}, and the Hype stays ${SHOT}`,
+  title: `Worth the Hype at Hype 0 still frightens SCP-1048 ${n("unboxing", "scare") + loudOf("unboxing")}; at Hype ${UP} it frightens it ${n("unboxing", "scare") + loudOf("unboxing") + UP * n("unboxing", "scareByHype")}, and the Hype stays ${UP}`,
   teaches: [],
   setup: room("room_1048", [card("Unboxing1", "unboxing"), R(1), card("Unboxing2", "unboxing"), B(1), S(1), R(2), S(2), D(1), D(2), B(2)], { Builder: 1, Bear: 2 }),
   script: [

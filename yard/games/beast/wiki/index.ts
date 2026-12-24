@@ -146,7 +146,7 @@ export const wikiData: PackWikiData = {
     different: [
       {
         title: "Nothing is killed",
-        text: "Your cards Frighten things. A thing breaks at the number shown on it and runs into your cage, after the card that did it. No card can aim at a thing in the cage.",
+        text: "Your cards Frighten things. A thing breaks at the number shown on it and runs into your cage, after the card that did it. Almost no card can be aimed at a thing in the cage.",
         rules: rules("cage.nerve", "cage.run-in"),
       },
       {

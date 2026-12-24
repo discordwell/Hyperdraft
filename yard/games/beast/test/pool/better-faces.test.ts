@@ -104,7 +104,7 @@ const ROWS: readonly Row[] = [
   // Its own Jittery answers its next hits: 1, then 1 + 1, then 2 + 1, then 3 + 1.
   { card: "peekaboo", plain: { him: 1 + 2 + 3 }, better: { him: 1 + 2 + 3 + 4 } },
   { card: "shout_out", from: { stars: 2, creep: 3, prized: true }, plain: { him: 5 + 1, hype: 1 + 2 * 3 }, better: { him: 5 + 1, hype: 1 + 3 * 3 } },
-  { card: "trick_or_treat", plain: { him: 2 * 2, creep: 2 }, better: { him: 2 * 3, creep: 2 } },
+  { card: "trick_or_treat", plain: { him: 0, creep: 6, hand: 0 }, better: { him: 0, creep: 6, hand: 1 } },
   { card: "slam", from: { caged: [0], bars: 4 }, plain: { him: 4 + 3, cells: 1 }, better: { him: 4 + 2 + 3, cells: 1 } },
   { card: "hundred_days", from: { caged: [5, 3] }, plain: { cells: 1, panic: 3, hand: 0 }, better: { cells: 1, panic: 0, hand: 0 } },
   { card: "final_round", from: { caged: [0], bars: 1 }, plain: { him: 1, cells: 1, health: 70 - 3 }, better: { him: 1, cells: 1, health: 70 - 1 } },

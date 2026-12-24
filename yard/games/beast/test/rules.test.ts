@@ -80,7 +80,7 @@ function promise2(apply: ApplyFn): void {
   expect([r.fright(1), r.fright(2), r.fright(3)]).toEqual([13, 7, 12]);
 }
 
-/** Promise 3: a thing runs in the moment its Fright reaches its nerve, after the card that did it; in the cage no card can aim at it. */
+/** Promise 3: a thing runs in the moment its Fright reaches its nerve, after the card that did it; in the cage almost no card can aim at it. */
 function promise3(apply: ApplyFn): void {
   // In the middle of a card it is not in yet: the run-in is after the card's act and its noise.
   const mid = fakeRoom([{ ...MOTH, fright: 7 }]);

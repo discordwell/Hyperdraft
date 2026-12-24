@@ -27,6 +27,7 @@ import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, CardInfo, 
 import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { doorBars, tugNow } from "./ops/build.ts";
+import { stillNow } from "./ops/dread.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk, takenBy } from "./foes/index.ts";
 import { STORAGE, burstFright, corneredBy } from "./tuning.ts";
@@ -114,7 +115,8 @@ function pushAs(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, halve
   if (rule !== 0) told?.("rule", rule);
   const own = (pair === "paired" ? 0 : th.push + rule) + panic;
   const made = acts("push") ? Math.max(0, at.push({ s, ctx, th, halved, ...(told === undefined ? {} : { told }) }, own)) : own;
-  return pair === "leftOver" ? made * 2 : pair === "paired" ? Math.min(made, panic) : made;
+  const whole = pair === "leftOver" ? made * 2 : pair === "paired" ? Math.min(made, panic) : made;
+  return stillNow(s, th.uid) ? 0 : whole;
 }
 
 /** Two things in the cage that push as a pair, or one: a thing of two heads, which is a pair by itself, or `over`, the one left over. */

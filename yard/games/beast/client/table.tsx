@@ -1676,7 +1676,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   prizeAllBack: { glyph: "gift", bare: true, and: { glyph: "scare", n: null, per: "hit" } },
   scareByStars: { glyph: "scare", per: "starstruck" },
   blockByLoose: { glyph: "block", per: "loose" },
-  spookLoose: { glyph: "spooked", bare: true },
   hushNext: { glyph: "quiet", bare: true },
   // Hold It In: the others are quiet; its better face is so much louder for each card he plays, as Turn It Up says it.
   saves: { glyph: "quiet", bare: true, more: { glyph: "loud", per: "played" } },
@@ -1760,6 +1759,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   // Ghost Story, Night Terrors, Cold Spot and four more stood in the deck's list with no sign at all.
   creep: { glyph: "creeped" },
   creepLoose: { glyph: "creeped" },
+  eitherSide: { glyph: "creeped" },
   creepByQuiet: { glyph: "creeped", per: "quiet", as: "every" },
   creepLooseByNoise: { glyph: "creeped", per: "noise", as: "share" },
   creepByFright: { glyph: "creeped", per: "scare", as: "share" },

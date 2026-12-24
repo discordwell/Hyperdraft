@@ -169,7 +169,7 @@ describe("T5 r7: the screen's defects the lookers found", () => {
     const s = ed(packFight(STARTER, { fight: "coat_rack" }), (es, c) => putIn(es, c, es.enc.enemies[chairAt(es)]!.uid));
     const chair = viewOf(s).things.find((t) => t.name.startsWith("Office Chair"))!;
     expect(chair.inCage).toBe(true);
-    expect(chair.marks.map((m) => m.tip)).toEqual(["Its intent stays hidden while it is in the cage, where no card can aim at it."]);
+    expect(chair.marks.map((m) => m.tip)).toEqual(["Its intent stays hidden while it is in the cage, where almost no card can be aimed at it."]);
     const loose = viewOf(packFight(STARTER, { fight: "coat_rack" })).things.find((t) => t.name.startsWith("Office Chair"))!;
     expect(loose.marks.map((m) => m.tip)).toEqual(["Its intent shows once you aim a card at it."]);
   });

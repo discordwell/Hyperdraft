@@ -72,20 +72,23 @@ const off = (r: Rect, p: Point): number => Math.hypot(Math.max(r.x - p.x, 0, p.x
 const nearest = (of: readonly Standing[], d: (t: Standing) => number): Standing | null =>
   of.reduce<{ readonly t: Standing | null; readonly d: number }>((best, t) => (d(t) <= best.d ? { t, d: d(t) } : best), { t: null, d: Number.MAX_VALUE }).t;
 
-/** The thing whose sign or plate a press at `p` is on, else the thing it is on, else the nearest beside it (as asked, 2026-12-23), him too; null on empty floor further off and in the hand's strip. */
-const standsAt = (room: Room, p: Point): Standing | null => {
+/**
+ * The thing whose sign or plate a press at `p` is on, else the thing it is on, else the nearest beside it (as asked, 2026-12-23), him too; null on empty floor further off and in the hand's strip.
+ * `goes`: what the card in the air can go to, which for one card is who is in the cage too (Trick or Treat).
+ */
+const standsAt = (room: Room, p: Point, goes: readonly number[]): Standing | null => {
   if (!(p.y < room.foot)) return null;
   const on = (r: Rect): boolean => off(r, p) === 0;
   const from = (rs: readonly Rect[]): number => Math.min(...rs.map((r) => off(r, p)));
   const signed = nearest(room.standing.filter((t) => t.says.some(on)), (t) => Math.min(...t.says.filter(on).map((r) => Math.abs(r.x + r.w / 2 - p.x))));
   // Where two are drawn over one another it is on the loose one whose middle it is nearer to, for how wide each is.
-  const here = room.standing.filter((t) => t.boxes.some(on)), loose = here.filter((t) => t.loose);
+  const here = room.standing.filter((t) => t.boxes.some(on)), loose = here.filter((t) => t.loose || goes.includes(t.uid));
   const across = (t: Standing): number => Math.min(...t.boxes.filter(on).map((r) => Math.abs(r.x + r.w / 2 - p.x) / r.w));
   return signed ?? nearest(loose.length > 0 ? loose : here, across) ?? nearest(room.standing.filter((t) => from([...t.boxes, ...t.says]) <= room.beside), (t) => from([...t.boxes, ...t.says]));
 };
 
 /** The same, by uid. */
-export const thingAt = (room: Room, p: Point): number | null => standsAt(room, p)?.uid ?? null;
+export const thingAt = (room: Room, p: Point, goes: readonly number[] = []): number | null => standsAt(room, p, goes)?.uid ?? null;
 
 /**
  * The top of the plate a card in the air at `p` is over and does something to there, which the card stays clear of (as asked,
@@ -98,8 +101,8 @@ export function plateUnder(l: Pick<FightLayout, "lines" | "cage" | "plate">, roo
 }
 
 /** Where a card that goes to a thing lands, let go at `p`: on that thing, else on the stage. */
-export function landsAt(room: Room, p: Point): string | null {
-  const t = standsAt(room, p);
-  if (t?.loose === true) return DROP.thing(t.uid);
+export function landsAt(room: Room, p: Point, goes: readonly number[] = []): string | null {
+  const t = standsAt(room, p, goes);
+  if (t !== null && (t.loose || goes.includes(t.uid))) return DROP.thing(t.uid);
   return p.y < room.foot && off(room.stage, p) === 0 ? DROP.stage : null;
 }

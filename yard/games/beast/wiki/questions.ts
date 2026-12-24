@@ -719,7 +719,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "aim-caged",
       q: `Why is my ${cardName("surprise")} grey?`,
-      a: "Everything has run into the cage, and a card you aim goes only on a loose thing. Your noise still frightens what is in the cage.",
+      a: "Everything has run into the cage, and a card you aim goes on a loose thing, unless it says more. Your noise still frightens what is in the cage.",
       also: ["Why can't I aim at the thing in my cage?", "Why can't I play this card?", "Why is my card grey?", "Can I scare something that is already in the cage?"],
     },
     {

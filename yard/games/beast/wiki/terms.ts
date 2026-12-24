@@ -158,7 +158,6 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   scareByStar: scare(T.starstruck),
   unstar: { reads: [T.starstruck] },
   uncount: { reads: [T.cornered, T.counted] },
-  spookLoose: { makes: [T.spooked] },
   hushNext: NONE,
   drawMore: NONE,
   // A thing that gives Hype gives it to each card whose Fright or Loud reaches it, the card's own Loud first.
@@ -186,6 +185,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   saves: scare(T.loud),
   creep: CREEP,
   creepLoose: CREEP,
+  eitherSide: { makes: [T.creeped], reads: [T.push] },
   doubleCreep: { makes: [T.creeped], reads: [T.creeped] },
   doubleCreepLoose: { makes: [T.creeped], reads: [T.creeped] },
   haunt: { later: [T.creeped] },
@@ -646,7 +646,7 @@ export const terms: GameTerms = {
       name: "cage",
       kind: "term",
       forms: ["cage"],
-      short: "A thing that breaks runs in here. No card can aim at it there, but noise still reaches it.",
+      short: "A thing that breaks runs in here. Almost no card can aim at it there, but noise still reaches it.",
       page: [
         "Some stay out once broken, held back by another thing or by their own rule, and run in the moment they are let go. More Fright on them is extra push, unless they wait until your next turn.",
         "Some go along with another as it runs in, whatever their Fright, and it says so on them.",

@@ -424,8 +424,8 @@ export function pushOfLine(x: CageThing): string {
   // and the trophy's 2 were said as "7 of its own", beside a page that says it pushes 5.
   const less = past.flatMap((p) => (p.n >= 0 ? [] : [`${-p.n} less by ${p.by}`]));
   const parts = [`${own} of its own`, ...(x.panic > 0 ? [`${x.panic} extra for the Fright past ${x.nerve}`] : []), ...past.flatMap((p) => (p.n <= 0 ? [] : [p.by === null ? `${p.n} by its own rule` : `${p.n} from ${p.by}`])), ...less];
-  // A halved push (There, There, a Little Bear's hug) is no sum of its own and its panic, so it says the half alone.
-  const half = x.marks.find((m) => m.id === "halved");
+  // A halved push (There, There, a Little Bear's hug) is no sum of its own and its panic, so it says the half alone; nor is none at all (Trick or Treat).
+  const half = x.marks.find((m) => m.id === "halved" || m.id === "still");
   const why = x.pair !== undefined ? `.${pairSays(x)}` : half !== undefined ? `. ${half.tip}` : parts.length > 1 ? `: ${andList(parts)}.` : ".";
   const where = `${x.inCage ? "It pushes" : "In your cage it pushes"} on the bars with ${x.push}${why}`;
   // As asked, 2026-12-23: its push and the cage's are one thing and wear one sign, the arrow at the wall, and its class is
@@ -491,7 +491,7 @@ export function aimSays(turn: CageTurn | null, pv: PlayPreview | null, uid: numb
 }
 
 /** The number a mark's chip draws: its count, for a mark that has one (Jumpy, who waits behind the Doorman's doors, what his cards can still take this turn), the half of a push There, There halved, and the double of one left over. */
-export const markN = (m: CageThing["marks"][number]): number | string | null => (m.id === "halved" ? "½" : m.id === "leftOver" ? "×2" : (m.n ?? null));
+export const markN = (m: CageThing["marks"][number]): number | string | null => (m.id === "halved" ? "½" : m.id === "still" ? 0 : m.id === "leftOver" ? "×2" : (m.n ?? null));
 
 /** The words of a card's own mark on a thing: its title, and what it does to that thing now. */
 export const familyWords = (m: FamilyMark): TipWords => ({ title: m.title, line: m.tip });

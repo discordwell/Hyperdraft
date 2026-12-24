@@ -140,8 +140,8 @@ describe("P-dread: each word played", () => {
     const before = [1, 2, 3, 4].map((uid) => creepOf(r.s, uid));
     const fright = r.fright(1);
     playKind(r, "look_behind", 1);
-    expect(before.slice(0, 2)).toEqual([4, 3]);
-    expect([1, 2, 3, 4].map((uid) => creepOf(r.s, uid))).toEqual([2 * 4, 2 * 3, 0, 0]);
+    expect(before.slice(0, 2)).toEqual([4, 2 * 2]);
+    expect([1, 2, 3, 4].map((uid) => creepOf(r.s, uid))).toEqual([2 * 4, 2 * 2 * 2, 0, 0]);
     expect(r.fright(1) - fright).toBe(5 + 1);
   });
 

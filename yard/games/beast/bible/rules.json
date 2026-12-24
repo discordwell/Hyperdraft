@@ -86,7 +86,7 @@
     {
       "id": "cage.run-in",
       "by": "cage",
-      "text": "A thing runs into the cage the moment it breaks, after the card that did it. Some wait once broken, for another thing or for your next turn, and some go along with another whatever their Fright. Each says so on it. No card can aim at a thing in the cage.",
+      "text": "A thing runs into the cage the moment it breaks, after the card that did it. Some wait once broken, for another thing or for your next turn, and some go along with another whatever their Fright. Each says so on it. Almost no card can be aimed at a thing in the cage.",
       "kind": "exact",
       "examples": [
         "run-in"
@@ -377,7 +377,7 @@
     },
     {
       "n": 3,
-      "text": "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. In the cage no card can aim at it.",
+      "text": "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. In the cage almost no card can aim at it.",
       "rules": [
         "cage.run-in"
       ],

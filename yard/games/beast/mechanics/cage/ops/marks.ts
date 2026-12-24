@@ -11,8 +11,6 @@
 // - Cornered and the count answered (`uncount`): the times it got out are the cage's (`CageState.cornered`); Cornered's
 //   stacks are sized from them at each turn's start. The count is core's hit bonus under `COUNTED`. Both come off whole
 //   (2026-12-22, Lose Count), and how much is kept for the card's own reader (`softenedBy`).
-// - Jumpy on the room (`spookLoose` n): n more stacks on every loose thing, one where n is 0, as `spook` adds one (B7,
-//   rules.ts).
 // - `hushNext` (the next n cards this turn land quiet: the `hush` point, after every lift), `drawMore` (a power: cards more each turn, every
 //   copy's added, F4).
 //
@@ -115,10 +113,6 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     }
       return;
-    case "spookLoose":
-      // B7: a uid stands once for each Jumpy on it (types.ts `CageState.spooked`).
-      for (const th of kit.reached()) for (let i = 0; i < Math.max(1, n); i++) s.spooked.push(th.uid);
-      return;
     case "hushNext": {
       const m = marksOf(s);
       // This card is itself one of the cards an earlier hush still makes quiet.
@@ -161,9 +155,6 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return a ? "take a thing's Starstruck off" : "take its Starstruck off";
     case "uncount":
       return `${a ? "a thing's" : "its"} hits lose what bursts and counting added`;
-    case "spookLoose":
-      // As `spook` says it (words.ts, B7).
-      return `make every loose thing Jumpy${k > 1 ? ` ${k === 2 ? "twice" : `${k} times`}` : ""}`;
     case "hushNext":
       return k > 1 ? `this turn's next ${num} cards are quiet` : "this turn's next card is quiet";
     case "drawMore":
@@ -231,8 +222,6 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // Cornered's answer, and a boss's count.
     case "uncount":
       return HIT * 0.5 * ESCAPES * MOVES + COUNTS;
-    case "spookLoose":
-      return fright(k.loudAfter * Math.max(1, n)) * LOOSE;
     // Its noise would have panicked the cage, a bar a point, as Duck's calm is priced.
     case "hushNext":
       return BAR * 2 * k.caged * Math.max(1, n);

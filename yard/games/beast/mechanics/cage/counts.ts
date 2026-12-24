@@ -255,7 +255,7 @@ export function cageCounts(): readonly CountDef[] {
         for (const e of named(es, foe)) c.spooked = [...c.spooked.filter((u) => u !== e.uid), ...Array.from({ length: whole(n) }, () => e.uid)];
       },
       // A3 r2 (TT-7): its makers named from the pack.
-      says: `${makersOf(["spook", "spookLoose"], { one: "puts", many: "put" })} it on. Every Loud lands on it once more for each, in the cage or out, until I cage it.`,
+      says: `${makersOf(["spook"], { one: "puts", many: "put" })} it on. Every Loud lands on it once more for each, in the cage or out, until I cage it.`,
       // Raised by a card that spooks; it goes only with the thing, into a cell. Taken away, the Loud lands on it once.
       claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the cage",

@@ -334,8 +334,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *
  * - marks: Jittery (`jitter` n on it, `jitterLoose` n on every loose thing: each card aimed at it frightens it n more,
  *   once a card), Starstruck (`starLoose`; `scareByStar` n for each Starstruck on it; `unstar` takes it off), Cornered
- *   and the count (`uncount` takes off its Cornered, its escapes and its whole count), Jumpy on every loose thing
- *   (`spookLoose`, n times: 0 is once), `hushNext` (the
+ *   and the count (`uncount` takes off its Cornered, its escapes and its whole count), `hushNext` (the
  *   next n cards this turn land Loud 0), `drawMore` (power: n more cards after each turn's deal).
  * - show: On Camera (`onCamera` on it, `onCameraLoose` on every loose thing: each card whose Fright or Loud reaches it
  *   gives Hype; `stream` power: Hype n each turn for each loose thing), `hypeByNoise` (Hype n percent of this turn's Loud
@@ -371,7 +370,8 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   thing), `scareByGuests` (n on it for each Special Guest, loose or caged), `scareByShut` (every
  *   loose thing n for each head this card's own door shut in), `usedUpOn` (the card is used up the nth time it is played).
  *   2026-12-24: `swap` (its thing runs in and what ran in last goes out at half its nerve), `swapNear` (the same, out n short of its nerve),
- *   `payIn` (its thing walks in for 1 prize money for every n Fright it still needs).
+ *   `payIn` (its thing walks in for 1 prize money for every n Fright it still needs), `runAgain` (the cage is calmed, and everything in it runs out and
+ *   straight back in, n times).
  * - build: `spareTurn` (this turn's door leaves the bars it did not need standing), `spareHalf` (those, and n percent of
  *   the bars it did need), `cheapHold` (a held
  *   door this turn costs n a bar), `halfHold` (1 for every n bars), `releaseOne` (the thing in the cage that pushes least
@@ -436,7 +436,7 @@ export const AIMED_EVS: readonly CageCardEv[] = [
   "scareByHeads", "scareByGuests",
   "scareByTurns", "scareFirst", "scareByDrawn",
   "aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "scareByStars",
-  "backIfCalm", "swap", "swapNear", "payIn",
+  "backIfCalm", "swap", "swapNear", "payIn", "eitherSide",
 ];
 /** The words whose count makes a card's own Loud (`CageState.loudAs`), its printed number the least it is: a card with one is a loud card, unless its n is 0. */
 export const LOUD_BY: ReadonlySet<string> = new Set<CageCardEv>(["loudAsTop"]);

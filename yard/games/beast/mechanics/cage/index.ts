@@ -32,6 +32,7 @@ import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } fro
 import { trophyId } from "../../content/keys.ts";
 import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { comesBack } from "./ops/clean.ts";
+import { stillNow } from "./ops/dread.ts";
 import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
 import { heldBack, inHandAnew } from "./box.ts";
 import { cageCounts } from "./counts.ts";
@@ -304,7 +305,8 @@ function call(es: EncSim, s: CageState, n: number): void {
 function landsOn(es: EncSim, s: CageState, ev: CageCardEv, card: CardUid, target: EnemyUid | null): readonly (number | null)[] {
   if (ev === "aimed") {
     delete s.lands;
-    if (target === null || s.foes === undefined) return [target];
+    // One in the cage is reached as it is: what sends a card on stands loose.
+    if (target === null || s.foes === undefined || (eitherSide(es, card) && s.inCage.includes(target))) return [target];
     wholeOf(s);
     const to = foesReach(pointOf(es, s, card), cardInfo(es, card)!, target);
     const on = (to ?? [target]).filter((uid) => !cardMisses(s, uid));
@@ -319,6 +321,9 @@ function landsOn(es: EncSim, s: CageState, ev: CageCardEv, card: CardUid, target
   if (ev === "loud") delete s.lands;
   return sent === null || !AIMED_EVS.includes(ev) ? [target] : sent;
 }
+
+/** Whether a card goes on a thing in the cage as on a loose one (Trick or Treat). */
+const eitherSide = (es: EncSim, card: CardUid): boolean => faceNow(es, card)?.effect.some((o) => o.op === "mech" && o.ev === "eitherSide") === true;
 
 /** Whether a card changes a loose thing for one in the cage (Switcheroo). */
 const swaps = (es: EncSim, card: CardUid): boolean => faceNow(es, card)?.effect.some((o) => o.op === "mech" && (o.ev === "swap" || o.ev === "swapNear")) === true;
@@ -432,7 +437,7 @@ export const cage: Mechanic = {
   // Every loose thing, one kept waiting at its nerve too, and nothing in the cage (cage/foes; 2026-12-22). A4 r3 (the
   // act-three author): no card aims at a figure that stands aside, as no rule reads one (port.ts `things`). Under One
   // More Crisp, with nobody loose, what is in the cage: the card he holds can always be played.
-  // 2026-12-24: a card may itself take one loose thing and not another (Switcheroo, `swapsAt`; I'll Pay You to Get In, `asksAt`).
+  // 2026-12-24: Trick or Treat goes on a thing in the cage too, once a turn. A card may itself take one loose thing and not another (Switcheroo, `swapsAt`; I'll Pay You to Get In, `asksAt`).
   aimable: (es: EncSim, s: Json, enemy: EnemyUid, card: CardUid): boolean => {
     const can = (inside: boolean) => (e: { readonly uid: EnemyUid; readonly enemy: string }): boolean => cageOf(s).inCage.includes(e.uid) === inside && thingDataOf(es.game, e.enemy)?.aside !== true;
     const e = es.enc.enemies.find((x) => x.uid === enemy);
@@ -442,7 +447,10 @@ export const cage: Mechanic = {
       if (payRate(es, card) !== null) return asksAt(es, cageOf(s), card, enemy)?.not === null;
       return !swaps(es, card) || swapsAt(es, cageOf(s), card, enemy) !== null;
     }
-    return holdsOne(es.game) && can(true)(e) && !es.enc.enemies.some(can(false));
+    if (!can(true)(e)) return false;
+    // One it keeps from pushing already is no place for a second.
+    if (eitherSide(es, card)) return !stillNow(cageOf(s), enemy);
+    return holdsOne(es.game) && !es.enc.enemies.some(can(false));
   },
   // 13.1 `writes`: its own state; enemies' health (Fright, a burst's half nerve); statuses (Cornered, Starstruck, the
   // count); intents (a prize); the defeated (a door); arrivals (a boss's call); the hand (draws); his health (a held door);

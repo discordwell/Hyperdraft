@@ -35,6 +35,11 @@
 // - `doubleTick` (power): each landing lands once more for each copy, the landing added credited to it (Double Feature,
 //   B13).
 // - `creepLooseByNoise n`: every loose thing gains n percent of this turn's Loud (Ringing Ears, P-volume's card).
+// - `alone n` (power, 2026-12-24): as his turn ends, before the door is judged, every loose thing no card of his has frightened
+//   this turn takes n Fright, and what that brings to its nerve runs in (Monster in the Vents). Chills are no card's: a thing
+//   that has had only those is still left alone.
+// - `eitherSide n` (aimed, 2026-12-24): n on a loose thing, and one in the cage does not push until his next turn (Trick or Treat). The
+//   one word that may be aimed at a thing in the cage (index.ts `aimable`).
 // Every power adds per copy (the fixer's F4): its state keeps one entry a copy, with the card that laid it.
 //
 // A share is the one its words say: "a third" is a third, rounded down (synthesis 10), and a stack's share is split by
@@ -73,6 +78,10 @@ export type DreadState = {
   doubleTick: DreadPower[];
   /** Absent in a fight an earlier build saved. */
   grows?: DreadPower[];
+  /** Monster in the Vents down, one entry a copy; absent in a fight an earlier build saved. */
+  vents?: DreadPower[];
+  /** The things that do not push this turn, by uid; absent for none. */
+  still?: number[];
 };
 
 const fresh = (): DreadState => ({ creep: {}, haunt: [], contagion: [], doubleTick: [], grows: [] });
@@ -92,6 +101,9 @@ const total = (st: Stacks | undefined): number => (st === undefined ? 0 : Object
 export function creepOf(s: CageState, uid: number): number {
   return total(peek(s)?.creep[key(uid)]);
 }
+
+/** Whether a card keeps a thing from pushing this turn (Trick or Treat). */
+export const stillNow = (s: CageState, uid: number): boolean => peek(s)?.still?.includes(uid) === true;
 
 /** n percent of x, rounded down; a third is a third (synthesis 10: the rule computes the share its words say). */
 function share(x: number, n: number): number {
@@ -244,6 +256,13 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     case "creep":
       if (w.aim !== undefined) give(w, w.aim.uid, w.n, src);
       return;
+    case "eitherSide":
+      if (w.aim !== undefined) give(w, w.aim.uid, w.n, src);
+      else if (w.target !== null && w.s.inCage.includes(w.target)) {
+        (mine(w.s).still ??= []).push(w.target);
+        w.port.emit("dread:still", 0, w.target);
+      }
+      return;
     case "creepLoose":
       return giveLoose(w, w.n);
     case "doubleCreep": {
@@ -343,7 +362,9 @@ const at: Points = {
   },
   turnStart: ({ s, port }) => {
     const d = peek(s);
-    if (d !== undefined) forgetGone(d, port);
+    if (d === undefined) return;
+    forgetGone(d, port);
+    delete d.still;
   },
   beforeLoud: (p) => tick(p),
   // Contagious: a thing that runs in hands its Creeped Out to the room.
@@ -419,6 +440,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
   switch (ev) {
     case "creep":
       return `give ${who} ${chills}`;
+    case "eitherSide":
+      return `give a loose thing ${chills}, or keep one in the cage from pushing this turn`;
     case "creepLoose":
       return `give every loose thing ${chills}`;
     case "doubleCreep":
@@ -470,6 +493,10 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `Ice Pack: ${it ?? "a thing"} has ${chillsSaid(n)}.`;
     case "dread:ticked":
       return `Chills frighten ${it ?? "a thing"}: ${n} Fright.`;
+    case ALONE:
+      return `Monster in the Vents: ${it ?? "a thing"} takes ${n} Fright.`;
+    case "dread:still":
+      return `${thing} does not push this turn.`;
     case "dread:cashed":
       return `${thing} takes ${n} Fright, and its Chills are gone.`;
     case "dread:halved":
@@ -520,6 +547,9 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
   switch (ev) {
     case "creep":
       return fright(n * f.ticks);
+    // The better of the two for the turn: a big thing's whole push, or its Chills.
+    case "eitherSide":
+      return Math.max(fright(n * f.ticks), BAR * f.push);
     case "creepLoose":
       return fright(n * f.ticks) * f.loose;
     case "doubleCreep":
@@ -716,8 +746,6 @@ export const dread: Family = {
         return `${last.text}, plus ${shareWord(k)} its Fright`;
       case "creepLoose creepLooseByNoise":
         return `${last.text}, plus ${shareWord(k)} this turn's Loud`;
-      case "spookLoose creepLoose":
-        return `${last.text} and give it ${q(chillsNoun)}`;
       case "scare scareByCreep":
         return k % 100 === 0 ? `${last.text}, +${k / 100} for each Chill on it` : null;
       case "block blockByCreep":

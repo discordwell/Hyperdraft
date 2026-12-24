@@ -172,7 +172,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   // ---- cage.run-in (promise 3) -------------------------------------------------------------------------------------
   {
     id: "run-in",
-    title: "A thing runs into the cage after the card that broke it has landed, Loud and all, and no card can aim at it there",
+    title: "A thing runs into the cage after the card that broke it has landed, Loud and all, and a card that frightens cannot aim at it there",
     teaches: [],
     setup: fight(LAB, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars")], FOUR_SPECIMENS),
     script: [

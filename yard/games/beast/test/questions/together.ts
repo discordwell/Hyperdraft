@@ -84,9 +84,9 @@ const LOUDERS_OWN = loud("louder") * (1 + LOUDER);
 /** The hand that puts the Hall Moth 2 past what it breaks at, with Last to Leave's bars up and its dare on two: lost as the turn ends. */
 const LOST_DARE = [card("Dare", "last_to_leave"), card("Surprise", "surprise"), card("Hello", "hello"), card("Prize", "prize")];
 
-/** A Night Guard made Jumpy, Starstruck and all else a card makes a thing, and run into a cage with no bars by the last of it. */
-const MARKED = fight(fightId("monitor"), { Big: 1, G: 2 }, [card("Treat", "trick_or_treat"), card("Stars", "free_samples"), card("Like", "like_sub"), card("Hide", "musical_chairs"), card("Duck", "duck"), card("Plus", "plus_one"), ...rest(6)]);
-const MARKING = plays("Treat", "Stars", "Like", "Hide", "Plus>G");
+/** A Night Guard given Creepy Doll's Chills, made Jumpy, Starstruck and all else a card makes a thing, and run into a cage with no bars by the last of it. */
+const MARKED = fight(fightId("monitor"), { Big: 1, G: 2 }, [card("Mask", "creepy_mask"), card("Stars", "free_samples"), card("Like", "like_sub"), card("Hide", "musical_chairs"), card("Duck", "duck"), card("Plus", "plus_one"), ...rest(6)], held("creepy_doll"));
+const MARKING = plays("Mask>G", "Stars", "Like", "Hide", "Plus>G");
 
 export const PROOFS: Proofs = {
   // ---- the noise, and what makes it land again ------------------------------------------------------------------------

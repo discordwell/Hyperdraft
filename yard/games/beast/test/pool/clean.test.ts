@@ -434,15 +434,6 @@ describe("Don't Flinch: a dare on a clean break", () => {
 describe("the Dread's two better faces", () => {
   const creeps = (s: GameState): number[] => read(s).enc.enemies.map((e) => creepOf(cageIn(s), e.uid));
 
-  it("Trick or Treat+ Spooks every loose thing twice, so its own Loud 2 lands three times", () => {
-    // The turn's first card also lands the 2 Creeped Out it gave.
-    for (const tier of TIERS) {
-      const s = stand("mixed", [["trick_or_treat", tier]]);
-      const after = put(s, "trick_or_treat").state;
-      expect([frights(after), creeps(after), cageIn(after).spooked.length]).toEqual([Array(3).fill(2 * (2 + tier) + 2), [2, 2, 2], 3 * (1 + tier)]);
-    }
-  });
-
   it("Overnight Challenge+ gives Creeped Out with each of the first 2 cards of a turn, and none with the third", () => {
     for (const tier of TIERS) {
       const s = stand("eyes_alone", [["overnight", tier], "take_cover", "take_cover", "take_cover"]);
@@ -481,7 +472,7 @@ describe("what the page says of the turn's end after each card is what the turn'
       for (const tier of TIERS)
         for (const bars of [0, 4, 9, 30]) {
           const s = stand("mixed", [[k, tier]], { loose: { 0: 5 }, caged: { 1: 0, 2: 3 }, change: (_es, c) => void ((c.bars = bars), (c.noise = 3)) });
-          const after = put(s, k, k === "surprise" || k === "stage_dive" ? thingAt(s, 0) : undefined).state;
+          const after = put(s, k, k === "surprise" ? thingAt(s, 0) : undefined).state;
           const said = viewIn(after).door.press;
           const done = cageIn(endTurn(after, "press").state);
           seen.add(said);
