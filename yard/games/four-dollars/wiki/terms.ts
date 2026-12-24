@@ -199,15 +199,15 @@ export const terms: GameTerms = {
     symbol("book", "knowing"),
     row({
       id: "wild",
-      short: "Counts as any one of the five symbols on a step, or for a pair.",
+      // A card that counts different symbols opens it too: whether a wild is one of them was not said on The Whole Story.
+      forms: ["wilds?", "different symbols"],
+      short: "Counts as any one symbol on a step, or for a pair. It is never one of the different symbols that a Hunch or a card counts.",
       page: [
         "A wild goes onto whichever open step it does the most good.",
-        "It is no symbol of its own: a Hunch, or a card that counts different symbols, does not count it.",
         `Spend cards showing ${tune.hunch.threshold} different symbols for ${wilds(tune.hunch.wilds)}, or all five for ${tune.hunch.allFive}. That is a Hunch.`,
         `Spend ${floor.minSpent} or more cards that put nothing on the case and you get ${wilds(floor.wilds)} anyway.`,
         "A card that says Fill puts wilds on the case at once.",
         "A wild on a card pairs with every card that shows a symbol.",
-        "A wild is not a different symbol for Hunch.",
       ],
     }),
 

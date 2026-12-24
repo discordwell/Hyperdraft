@@ -509,7 +509,7 @@ export function openingFlags(game: Game, c: CaseDef): FlagId[] {
 }
 
 /** What the step of a man any symbol goes on in the end says of it on its case's page (rule 197). */
-const onHimToo = ({ goals: [goal] }: StepDef): string => (goal.goal === "defeat" && goal.symbolWorth !== undefined ? `, or, once every other step is full, any symbol, each worth ${goal.symbolWorth} of his health` : "");
+const onHimToo = ({ goals: [goal] }: StepDef): string => (goal.goal === "defeat" && goal.symbolWorth !== undefined ? `Once every other step is full, any symbol goes here too, each worth ${goal.symbolWorth} of his health.` : "");
 
 /** Whether the room deals its steps' symbols (its rule's own `symbolsDealt`), so the ones the case is written with are nobody's. */
 const symbolsDealt = (c: CaseDef): boolean => (c.mech?.["case"] as { readonly rule?: { readonly symbolsDealt?: unknown } } | undefined)?.rule?.symbolsDealt === true;
@@ -535,13 +535,13 @@ export function caseFacts(game: Game): CaseFacts[] {
         return {
           key: s.key,
           name: s.name,
-          text: symbolsDealt(c) ? game.rules.goals.describeStep(game, s).replace(/ of .+$/, " of the symbol it is dealt as the fight opens") : `${game.rules.goals.describeStep(game, s)}${onHimToo(s)}`,
+          text: symbolsDealt(c) ? game.rules.goals.describeStep(game, s).replace(/ of .+$/, " of the symbol it is dealt as the fight opens") : game.rules.goals.describeStep(game, s),
           onFill,
           ...(onHard === onFill ? {} : { hardOnFill: onHard ?? "When it fills, nothing else happens." }),
           startsWith: [...s.startProgress.map((p) => `starts with ${p.amount} ${flagClause(game, p.flag, true)}`), ...(s.startFrom ?? []).map((from) => startFromText(game, from))],
           together: b.steps.filter((o) => o.key !== s.key).map((o) => o.name),
           any: b.any === true,
-          ...((says) => (says === "" ? {} : { opens: says }))(opensSaid(c, bi)),
+          ...((says) => (says.length === 0 ? {} : { opens: says.join(" ") }))([opensSaid(c, bi), onHimToo(s)].filter((x) => x !== "")),
         };
       }),
     );
