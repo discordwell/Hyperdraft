@@ -13,6 +13,7 @@ import type { ComponentType, MouseEvent, ReactNode, Ref } from "react";
 import type { Credits } from "../../protocol/src/credits.ts";
 import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Says, Size, StageProbe, AheadFacts } from "./page.ts";
 import type { Stills } from "./cinema/use-still.ts";
+import type { TipWords } from "./ui/Tip.tsx";
 import type { DesignBox, Form } from "./layout/screens.ts";
 import type { AskPage, GameTerms } from "../../wiki/src/registry.ts";
 import type { Later } from "./app/later.ts";
@@ -506,6 +507,14 @@ export type Views<G extends GameShape> = {
   readonly drawers: Readonly<Record<string, View<G>>>;
   /** Those of them that hold a list of cards with the one pointed at large beside it (ui/CardList.tsx): on a desk they stand wide (ui/Drawer.tsx `wideDrawer`). */
   readonly wide?: readonly string[];
+  /** Those of them that are one picture, read whole over the page it is opened from: each stands where this says, under the run bar, with the corner's signs live over it (ui/Drawer.tsx `WholeDrawer`). */
+  readonly spread?: Readonly<Record<string, (box: DesignBox) => Spread>>;
+  /**
+   * The corner of every page of a run (ui/Corner.tsx): the signs of the deck, the map, the rules and the menu. A game that
+   * gives it has them on its run bar (`RunBar`'s `corner`) and has the keys D and M open the drawers `deck` and `map`; null
+   * on a page with no run bar. Absent: the bar is the game's own, and both keys with it.
+   */
+  corner?(model: ModelOf<G>): CornerSays | null;
   /** The game's own page of settings, drawn in place of the shell's drawer (ui/Settings.tsx) and opened and shut as it is. */
   readonly settings?: View<G>;
   /** The game's own page of its credits, in place of the shell's drawer of them (ui/Credits.tsx), as `settings` is. */
@@ -519,9 +528,9 @@ export type Views<G extends GameShape> = {
    * look at the fourth game, 2026-12-21: its last boss lost a fifth of his health behind the card before him.)
    * `says`: what a screen reader hears while it stands there, in place of the step's own lines, which it hears once the
    * panel is gone. (A player's run of the same game, 2026-12-22: every line of a scene was read out before its first
-   * page was shown.)
+   * page was shown.) `bar`: the panel draws the run bar itself, live, so the corner's keys work over it.
    */
-  over(model: ModelOf<G>): { readonly name: string; readonly view: View<G>; readonly holds?: true; readonly says?: readonly string[] } | null;
+  over(model: ModelOf<G>): { readonly name: string; readonly view: View<G>; readonly holds?: true; readonly says?: readonly string[]; readonly bar?: true } | null;
   /**
    * Whether a step's replay waits for the scene now: a fight that opens only once its foes are seen, a page only once its
    * picture is here (`Waiting`). Absent: it never does.
@@ -540,6 +549,17 @@ export type Views<G extends GameShape> = {
   stage(model: ModelOf<G>, box: DesignBox, page?: PageKind): StageScene | null;
   /** A key the game takes; true when taken. The shell's own keys come first: Space skips, Escape cancels, Ctrl+Z and Command+Z undo. */
   keys(e: KeyboardEvent, model: ModelOf<G>, send: Send<G>): boolean;
+};
+
+/** Where a drawer that is one picture stands on the page (`Views.spread`), and how tall the run bar over it is. */
+export type Spread = { readonly at: Rect; readonly bar: number };
+
+/** What the corner of a run's page says (`Views.corner`): the words of its first two signs are the game's own. */
+export type CornerSays = {
+  /** The cards in the deck. `shown`: the number drawn while a card is still on its way there. `field`: the engine's field that number shows (page.ts `data-value-of`). */
+  readonly deck: { readonly n: number; readonly shown?: number; readonly field?: string | undefined; readonly tip: TipWords };
+  /** `here`: the map is the page itself, so its sign stands pressed and a press does nothing. Null: this run is on no map, and has no sign for one. */
+  readonly map: { readonly tip: TipWords; readonly here?: boolean } | null;
 };
 
 /** The scene as `Views.waits` reads it. */

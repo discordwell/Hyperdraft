@@ -253,5 +253,5 @@ export const giftOver: Views<Shape>["over"] = (m) => {
   if (giftOf(m) === null || (m.before !== undefined && pageObs(m) === m.before)) return null;
   const pictures = picturesOf(m);
   if (m.seamAt < pictures.length - 1) return null;
-  return { name: `${SCENE_OVER}:${pictures.length}`, view: GiftOver, holds: true, says: pictures.at(-1)!.lines.map((l) => (l.by === null ? l.text : `${l.by}: ${l.text}`)) };
+  return { name: `${SCENE_OVER}:${pictures.length}`, view: GiftOver, bar: true, holds: true, says: pictures.at(-1)!.lines.map((l) => (l.by === null ? l.text : `${l.by}: ${l.text}`)) };
 };

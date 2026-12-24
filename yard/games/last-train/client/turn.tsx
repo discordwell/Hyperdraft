@@ -7,6 +7,7 @@
 // The title and the new-run page are one stretch of line (front.ts): the train pulls on, and what is lettered on it goes
 // with it. Whatever comes after either is seen as from a train's window: the page goes off to the left with her train on it.
 
+import { CORNER } from "../../../packages/shell/src/ui/corner.ts";
 import { ON_BOARD } from "./board.tsx";
 import { newRunLayout, titleLayout } from "./front.ts";
 import { FIG } from "./shape.tsx";
@@ -21,6 +22,8 @@ const FRONT: ReadonlySet<string> = new Set(["title", "newRun"]);
 /** The pages a stop opens, from the chart. */
 const stops = (page: string): boolean => page === "run:stop" || page === "reward" || page.startsWith("service:");
 
+/** The act's chart over a page (chart.tsx `MapOver`). */
+const MAP_OVER = `drawer:${CORNER.map}`;
 const onBoard = (over: string): boolean => over.startsWith("drawer:") && ON_BOARD.has(over.slice("drawer:".length));
 
 /** The turn from one page to another, for `GameClient.turn`: its time, null for a cut, undefined for the shell's own fade. */
@@ -31,6 +34,8 @@ export function turn(from: string, to: string): { readonly ms: number } | null |
   }
   // Steel is not seen through: the board comes up on its posts (rows.tsx), turns its flaps to be another page, and is gone.
   if (onBoard(from) || onBoard(to)) return null;
+  // The chart called up over a page is there with the press, and the page is back with the next.
+  if (from === MAP_OVER || to === MAP_OVER) return null;
   if (FRONT.has(from) && !/^(?:drawer|over):/.test(to)) return { ms: TURNS.leaves };
   // The opening's last painting opens on Daisy, and she stands in the cab behind it.
   if (from === "intro") return { ms: TURNS.cab };

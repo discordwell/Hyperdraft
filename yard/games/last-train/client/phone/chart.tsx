@@ -67,7 +67,7 @@ export function PhoneRunBody(props: { readonly model: Model; readonly size: Size
 }
 
 /** What the run owes: a chip at the sheet's foot, under whoever waits, a tap opens over the chart, and another shuts. */
-function PhoneOwes(props: { readonly owes: readonly string[] }) {
+export function PhoneOwes(props: { readonly owes: readonly string[] }) {
   const [open, setOpen] = useState(false);
   const { owes } = props;
   if (owes.length === 0) return null;

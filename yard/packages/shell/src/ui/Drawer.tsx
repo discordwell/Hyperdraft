@@ -1,16 +1,22 @@
 // A drawer over the right of the page (SPEC §7.10): it keeps the page behind it and takes focus while open (its layer
 // gives it back to its opener: app/App.tsx `DrawerLayer`). What it holds scrolls under its title, with a cue while more is below.
 // Esc closes it (the store's cancel).
+//
+// A drawer that is one picture is spread over the page instead (`SpreadDrawer`; game.ts `Views.spread`).
 
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import { useForm } from "../app/box.ts";
-import type { Size } from "../game.ts";
-import { useStore } from "../app/context.tsx";
+import type { CornerSays, DesignBox, Size, Spread } from "../game.ts";
+import { useSnap, useStore } from "../app/context.tsx";
+import { levelOf } from "../stage/level.ts";
+import { PHONE } from "../theme/css.ts";
 import { TipButton } from "./Button.tsx";
-import { closes } from "./click.ts";
+import { closes, useOpenedByPress } from "./click.ts";
+import { BAR_SIDE } from "./corner.ts";
+import { at as placed } from "./place.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
-import { RulesControl } from "./RunBar.tsx";
+import { Corner, RulesControl } from "./RunBar.tsx";
 
 /** What a drawer's or a panel's close says when pointed at. */
 export const CLOSE_TIP = { title: "Close", line: "Back to the game." } as const;
@@ -78,5 +84,43 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
       </div>
       <ScrollMore list={body} name={`drawer-${props.kind}`} foot />
     </div>
+  );
+}
+
+/** How fast a spread drawer comes up, in ms: it is asked for again and again, and in the middle of something. */
+const SPREAD_MS = 90;
+
+/**
+ * A drawer that is one picture (a map), whole over the page it was opened from, which stands under it as it was. It has no
+ * head and no close mark: the sign that opened it stands live in the corner over it, with the other three (ui/RunBar.tsx
+ * `Corner`), and shuts it, as Escape does and a press beside it.
+ */
+export function SpreadDrawer(props: { readonly title: string; readonly kind: string; readonly spread: Spread; readonly box: DesignBox; readonly corner: CornerSays | null; readonly children: ReactNode }) {
+  const store = useStore();
+  const ref = useRef<HTMLDivElement>(null);
+  // The second of the two quick presses that opened it does not shut it.
+  useOpenedByPress();
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: true });
+  }, []);
+  const { at, bar } = props.spread;
+  const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
+  const phone = props.box.form === "phone";
+  const comes = levelOf(useSnap().shell.settings.motion) === "off" ? {} : { animation: `yard-comes ${SPREAD_MS}ms ease-out` };
+  return (
+    <>
+      <div data-region="drawer-beside" onClick={closes(() => store.openDrawer(null))} style={{ position: "absolute", left: -left, right: -right, top: 0, bottom: 0, zIndex: "var(--z-dialog)" }}>
+        <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: bar, bottom: 0, background: "color-mix(in srgb, var(--ink) 62%, transparent)", ...comes }} />
+      </div>
+      <div ref={ref} tabIndex={-1} role="dialog" aria-label={props.title} data-region={`drawer-${props.kind}`} data-spread="" style={placed(at, { zIndex: "var(--z-dialog)", outline: "none", ...comes })}>
+        {props.children}
+      </div>
+      {/* On the bar's own signs, as tall as the bar and as far from its end. */}
+      {props.corner !== null && (
+        <div data-region="corner-live" className="display" style={{ position: "absolute", top: 0, right: 0, height: Math.max(bar, phone ? PHONE.bar : 0), boxSizing: "border-box", display: "flex", alignItems: "center", padding: `0 ${BAR_SIDE}px`, borderBottom: "var(--stroke-hair) solid transparent", zIndex: "var(--z-dialog)" }}>
+          <Corner says={props.corner} open={props.kind} />
+        </div>
+      )}
+    </>
   );
 }
