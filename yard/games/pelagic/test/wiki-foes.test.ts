@@ -85,9 +85,11 @@ describe("a hunter's page", () => {
       const says: number[] = [];
       const last = own?.word === "breath" ? own.at : 10;
       for (let turn = 2; turn <= last; turn++) {
+        const own4 = own?.word === "parts" ? strikesOn(w.es, w.s, []).length : 0;
         w.end();
         lost.push(w.hurt);
-        says.push(told(key, turn));
+        // Of one that is four, the three sent away have fallen, and each strike of its own is so much harder for each.
+        says.push(told(key, turn) + (own?.word === "parts" ? 3 * own.each * own4 : 0));
         if (w.state.screen.screen === "encounter") w.clear();
         if (w.state.screen.screen === "encounter") bare();
       }
@@ -230,6 +232,10 @@ describe("a hunter's page", () => {
         expect([key, ...come]).toEqual([key, ...Array(there).fill(1), ...Array.from({ length: NUMBER[most!]! - there }, (_, i) => Number(from) + i)]);
         continue;
       }
+      if (HUNTER_SPECS[key]!.own?.word === "parts") {
+        expect([key, linesOf(key, "Who comes").filter((l) => l.endsWith("is there from the start.")).length]).toEqual([key, come.length]);
+        continue;
+      }
       const turns = [...(said.includes("from the start") ? [1] : []), ...[...said.matchAll(/turns? ([\d, and]+)/g)].flatMap(([, list]) => list!.match(/\d+/g)!.map(Number))].flatMap((turn) => {
         const [, first, more] = /^(An?|Two|Three|Four) .*?(?:(one|two|three) more|\.)/.exec(said) ?? [];
         return Array(NUMBER[(turn === come[0] ? first : more)!.toLowerCase()] ?? 0).fill(turn) as number[];
@@ -245,6 +251,7 @@ describe("a kin's page", () => {
   const roundOf = (id: string): string[] => {
     const [round] = enemyParts(id).find((p) => p.title === "Turn by turn")!.lines;
     if (round!.includes("strikes for its power, and then Grows")) return ["wave"];
+    if (round!.includes("harder for good")) return ["brood"];
     return [...round!.matchAll(/\bit (strike|wait|eat|grow)s?|^It (strike)s/gi)].map(([, a, b]) => (a ?? b)!.toLowerCase());
   };
 

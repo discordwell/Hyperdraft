@@ -2,6 +2,7 @@
 // nothing the game does not have. A line and its proof are changed together.
 
 import { describe, expect, it } from "vitest";
+import { enemyDef } from "../../../packages/core/src/index.ts";
 import { hintFaults, mistakeOf } from "../../../packages/wiki/src/hints.ts";
 import { DECK_CARDS, game } from "../content/index.ts";
 import type { FightKey } from "../content/foes.ts";
@@ -194,6 +195,46 @@ const HELPED: Readonly<Record<string, Proof>> = {
     const open = on({ ...hard, hunt: "boss-1b" });
     const his = sum(shown(open));
     expect([bled(open), open.dealt]).toEqual([his + 2, 0]);
+  },
+  "boss-1c": (hard) => {
+    const has = (w: Water): readonly string[] => fallView(w.es, w.s).loot.map((x) => x.name);
+    const at = { ...hard, hunt: "boss-1c", hand: ["sperm-whale", "grouper"], deck: [...Array.from({ length: 8 }, () => "nip"), "eelpout"] };
+    expect([has(on(at).end()), has(on(at).cast("sperm-whale").end())]).toEqual([["Sperm Whale"], ["Bosun"]]);
+    // A Vent takes him to half his health in the middle of her turn: both are back in her hand and cost nothing.
+    const w = on(at).end().end();
+    expect(has(w)).toEqual(["Sperm Whale", "Bosun"]);
+    const { hp, hardBaseHp = hp } = enemyDef(game.content, w.es.enc.enemies[0]!.enemy);
+    (w.es.enc.enemies[0]! as { hp: number }).hp = (hard.hard === true ? hardBaseHp : hp) / 2 + 1;
+    w.give("eelpout");
+    w.s.fall = 4;
+    const { paid } = w.cast("eelpout");
+    expect([has(w), w.cast("sperm-whale").cast("grouper").paid - paid, w.floor.length]).toEqual([[], 0, 3]);
+  },
+  "boss-1d": (hard) => {
+    const [MOUTH, TENTACLE, BROOD] = ["kin-mouth-1", "kin-tentacle-1", "kin-brood-1"] as const;
+    const at = { ...hard, hunt: "boss-1d", floor: ["sperm-whale^20", "wreckfish^20", "rockfish"] };
+    const all = (w: Water): number => sum(fallView(w.es, w.s).strikes.map((x) => x.n ?? 0));
+    // The mouth and the tentacle, which strike the same every turn for themselves.
+    const kin = (w: Water): number => sum(shown(w, "kin"));
+    // With the brood left alive they strike harder every turn. Without it they strike harder by what the plate says, once.
+    const lives = on(at);
+    const sunk = on(at).end([["sperm-whale", `s@${BROOD}`]]);
+    const early = kin(sunk);
+    expect(until(sunk, 6).kin).toHaveLength(2);
+    expect([kin(sunk), kin(until(lives, 5)) < kin(until(lives, 6)), kin(until(lives, 8)) > early]).toEqual([early, true, true]);
+    // The last ones in one turn: nobody is left to strike.
+    const last = on(at).end([["sperm-whale", `s@${BROOD}`]]);
+    const sail = shown(last);
+    expect(bled(last, [["sperm-whale", `s@${MOUTH}`], ["wreckfish", `s@${TENTACLE}`]])).toBe(sum(sail) + 2 * 2 * sail.length);
+    // The tentacle stings, the mouth does not.
+    const stung = on({ ...at, floor: ["sperm-whale", "wreckfish"] }).end([["sperm-whale", `s@${MOUTH}`], ["wreckfish", `s@${TENTACLE}`]]);
+    expect([stung.follower("sperm-whale").stung + stung.follower("sperm-whale").damage, stung.follower("wreckfish").damage > 0]).toEqual([0, true]);
+    // The mouth's is the hardest of all, and a fry stops it.
+    const fry = on({ ...at, floor: ["fry"] });
+    const mouth = fallView(fry.es, fry.s).strikes.find((x) => x.foe === (fry.foe(MOUTH) as number))!.n!;
+    expect(mouth).toBe(Math.max(...fallView(fry.es, fry.s).strikes.map((x) => x.n ?? 0)));
+    const every = all(fry);
+    expect(bled(fry, [["fry", `g>${MOUTH}`]])).toBe(every - mouth);
   },
   // ---- Act 2
   "a2-first-lamp": (hard) => {
@@ -490,7 +531,7 @@ const HELPED: Readonly<Record<string, Proof>> = {
  * Bosses whose line is still to be written, by whoever makes the boss and knows it best. Whoever writes one in wiki/helps.ts
  * plays it in HELPED above and takes its key out here.
  */
-const OWED: readonly FightKey[] = ["boss-1c"];
+const OWED: readonly FightKey[] = [];
 
 describe("what helps against each hunter", () => {
   it("is written for every hunter a run can meet, but for those still owed, and each line has a proof", () => {

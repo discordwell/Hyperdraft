@@ -10,6 +10,7 @@ import type { Board, Fish, Hunter, Kin, Lane, Ghost } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
 import { TOP, along, clamp, inZone, lerp, letter, plateH, plateWide, ruleLetter, lifeBox, lifeLeft, reachX, stagesAt, swimway } from "./measure.ts";
 import { slotsBox, slotsEnd } from "./ink/skin-arms.ts";
+import { hangsAt } from "./parts.ts";
 import { plateOf } from "./own.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Size } from "./size.ts";
@@ -72,9 +73,12 @@ export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "co
   const at = new Map<number, Pt>();
   const { y, W } = m;
   for (const k of kin) if (carried(k)) at.set(k.uid, backOf(m));
-  const strikes = kin.filter((k) => k.does === "strike" || k.does === "hidden");
-  const eats = kin.filter((k) => k.does === "eat");
-  const rest = kin.filter((k) => !strikes.includes(k) && !eats.includes(k) && !carried(k)).sort((a, z) => Number(z.tapped) - Number(a.tapped));
+  // The bodies of a hunter that is several each have their place, whatever they do and whoever is down.
+  for (const k of kin) { const hangs = hangsAt(k, m); if (hangs !== null) at.set(k.uid, hangs); }
+  const free = kin.filter((k) => !at.has(k.uid));
+  const strikes = free.filter((k) => k.does === "strike" || k.does === "hidden");
+  const eats = free.filter((k) => k.does === "eat");
+  const rest = free.filter((k) => !strikes.includes(k) && !eats.includes(k)).sort((a, z) => Number(z.tapped) - Number(a.tapped));
   const n = strikes.length;
   const deep = n > 3;
   // Two that have grown tall stand as far apart as they are high, with the numbers of the upper one between them.
@@ -409,7 +413,7 @@ export function stations(rows: readonly number[], m: Measure): readonly Pt[] {
  */
 export const TIRED = { low: 0.16, nose: 0.26 } as const;
 /** Whether a kin hangs tired in its own place: it cannot block. */
-export const tires = (k: Pick<Kin, "tapped" | "holds">): boolean => k.tapped && k.holds === null;
+export const tires = (k: Pick<Kin, "tapped" | "holds" | "part">): boolean => k.tapped && k.holds === null && !k.part;
 
 // ---- the hunter's own place -------------------------------------------------------------------------------------------------
 
@@ -443,6 +447,8 @@ export const falls = (k: { readonly art: string }): boolean => animal(k.art) ===
 export const levels = (h: Pick<Hunter, "art"> | null): boolean => h !== null && animal(h.art) === "broadbill";
 /** How far back he lies, and how much his sword dips toward Maren. */
 const LEVELLED = { back: 78, rot: -0.27 } as const;
+/** Those that lie further in than where a hunter's middle is: a long one, or one with others hanging under it, to be seen whole. */
+const IN_BY: Readonly<Record<string, number>> = { war_sail: 96, fire_body: 96, flasher: 24 };
 /** Where the point of his sword is as he lies there, and how it is turned. */
 export function swordAt(b: Pick<Board, "hunter">, m: Measure): Pt & { readonly rot: number } {
   const lair = den(b, m);
@@ -458,7 +464,7 @@ export function den(b: Pick<Board, "hunter">, m: Measure): Pt {
   if (trails(h)) return { x: m.hunter.x - AHEAD, y: m.hunter.y };
   if (levels(h)) return { x: m.hunter.x - LEVELLED.back, y: m.hunter.y + 20 };
   // Only its back is seen there, dark along the foot of the water.
-  return isUnder(h) ? { x: m.hunter.x, y: m.H - hunterSize(b).h * 0.62 } : m.hunter;
+  return isUnder(h) ? { x: m.hunter.x, y: m.H - hunterSize(b).h * 0.62 } : { x: m.hunter.x - (h === null ? 0 : (IN_BY[animal(h.art)] ?? 0)), y: m.hunter.y };
 }
 
 /** What the water still shows of one that has dived, its back along the foot of it: its middle, and how large that is. */

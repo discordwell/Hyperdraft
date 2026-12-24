@@ -154,6 +154,8 @@ const MS = {
   covers: { on: 420, off: 160 },
   clears: { on: 300, off: 120 },
   steals: { on: 420, off: 160 },
+  partFell: { on: 760, off: 220 },
+  broods: { on: 560, off: 160 },
   drops: { on: 900, off: 240 },
 } as const;
 type Move = keyof typeof MS;
@@ -1003,6 +1005,10 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return foe === undefined ? [] : [own(lv, "bare", FIG.foe(foe))];
       case FALL_EV.mad:
         return [own(lv, "mad", FIG.foe(hunterOf(at) ?? 0), { n: e.n })];
+      case FALL_EV.partFell:
+        return [own(lv, "partFell", FIG.foe(hunterOf(at) ?? 0), { n: e.n })];
+      case FALL_EV.broods:
+        return actor === null ? [] : [own(lv, "broods", FIG.foe(actor), { n: e.n })];
       case FALL_EV.steals:
       case FALL_EV.drops:
         return [own(lv, e.ev === FALL_EV.steals ? "steals" : "drops", FIG.foe(hunterOf(at) ?? 0), { n: e.n })];

@@ -82,6 +82,7 @@ export const NAMES: Readonly<Record<string, Name>> = {
   inkedsources: count((c) => Object.keys(c.s.flags).filter((k) => k.startsWith(INKED) && kindOf(c.es, Number(k.slice(INKED.length))) === "source").length),
   // Of the last turn, and of the fight.
   lastjoined: count((c) => c.s.ledger.last.joined),
+  lastsunk: count((c) => c.s.ledger.last.sunk),
   lastbled: now((c) => c.s.ledger.last.bled),
   inks: fight("inks"), inkcards: fight("inkcards"), mysunk: fight("mysunk"), allsunk: fight("allsunk"), burnedfight: count((c) => c.s.flags[BURNED] ?? 0),
   // As the line starts.

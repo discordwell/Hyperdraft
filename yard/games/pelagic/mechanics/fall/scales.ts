@@ -19,7 +19,7 @@ export type Count = { readonly says: string; readonly read: (es: EncSim, s: Fall
 const SAYS: Readonly<Record<string, string>> = {
   joined: "joined this turn", sunk: "of yours sank this turn", sunkany: "sank this turn", lifted: "went back to your hand this turn", tricks: "tricks this turn", cards: "cards played this turn",
   drawn: "cards drawn this turn", laid: "sources laid this turn", vented: "Vents this turn", burned: "food burned this turn", eaten: "food eaten this turn", dropcount: "times food dropped this turn", fell: "food that fell this turn",
-  mydropped: "food you dropped this turn", struckcount: "strikes of yours this turn", inkedturn: "inks this turn", lastjoined: "joined last turn", inks: "inks this fight", inkcards: "cards inked this fight",
+  mydropped: "food you dropped this turn", struckcount: "strikes of yours this turn", inkedturn: "inks this turn", lastjoined: "joined last turn", lastsunk: "sank last turn", inks: "inks this fight", inkcards: "cards inked this fight",
   mysunk: "of yours sank this fight", allsunk: "sank this fight", burnedfight: "food burned this fight", played: "times played this fight", stood: "turns it has stood", food: "food in the fall", sources: "sources", heat: "Heat sources",
   yours: "followers", room: "places free", unspent: "mana unspent",
 };

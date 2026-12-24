@@ -14,7 +14,8 @@ import { actText, howText } from "../how.ts";
 import type { Goes, Room } from "./ahead.ts";
 import { ahead, roomFor } from "./ahead.ts";
 import type { ShownStrike } from "./block.ts";
-import { FIRST, LANDED, kinBlocks, strikesOn, turnText } from "./block.ts";
+import { FIRST, LANDED, kinBlocks, shownStrikes, strikesOn, turnText } from "./block.ts";
+import { bodyOf } from "./parts.ts";
 import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsakeWords, wholeCost } from "./data.ts";
 import { canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { TURNED, blotted, fallIntentHidden, frenziesFrom, growsNow, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
@@ -185,6 +186,8 @@ export type HunterView = {
   readonly sooner: boolean;
   /** The body it rises in when it falls: its health, what each kin it eats adds, and what that comes to `now`. Null once it has risen, and for a hunter with one. */
   readonly second: { readonly health: number; readonly each: number; readonly now: number } | null;
+  /** Of a hunter that is several bodies (parts.ts), its own: what its strike comes for before anyone is told anything, and the health it has left. Null for any other. */
+  readonly body: { readonly power: number; readonly left: number } | null;
   /** Its numbers do not show now. */
   readonly dark: boolean;
   /** The rule that is true in this hunt alone, its sentence for the plate first. Null for a hunter with none. */
@@ -558,6 +561,7 @@ function hunterView(es: EncSim, s: FallState): HunterView | null {
     growsNext: foe === null ? 0 : growsNow(s, foe, es.enc.turn + 1),
     sooner: foe?.turned?.frenzy === true && own?.turned === null && turn < frenzies,
     second: second === null ? null : { ...second, now: risesAt(es, s, uid, second) },
+    body: own?.word === "parts" ? { power: shownStrikes(es).find((x) => x.foe === uid)?.amount ?? 0, left: bodyOf(es, s) } : null,
     dark: fallIntentHidden(es, s, uid),
     own,
   };

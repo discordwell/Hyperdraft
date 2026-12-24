@@ -11,7 +11,7 @@
 
 import type { ActionDef, EffectSource, EncSim, EnemyId, EnemyState, EnemyUid, Game, MechFault, Mechanic, Op } from "../../../../packages/core/src/index.ts";
 import {
-  actionDef, addEnemy, arrivalOrigin, cardId, caseSlots, changeStacks, dealHit, defeatEnemies, enemyByUid, enemyDef, enemyId, healEnemy, opsIn, patternOf, showEnemyIntent,
+  actionDef, addEnemy, arrivalOrigin, cardId, caseSlots, changeStacks, dealHit, loseHp, defeatEnemies, enemyByUid, enemyDef, enemyId, healEnemy, opsIn, patternOf, showEnemyIntent,
 } from "../../../../packages/core/src/index.ts";
 import { STATUS } from "../../content/keys.ts";
 import { fallOf } from "../state.ts";
@@ -19,8 +19,9 @@ import type { Cause, FallEv, FallFoe, FallState, FoeEv, Follower, HitFlag, Was, 
 import { FALL, FALL_EV, FOE_EVS, HIT_FLAGS } from "../types.ts";
 import { hasStruck } from "./block.ts";
 import { cardOf, caseOf, comesOn, foeOf, idOf } from "./data.ts";
-import { allMine, anyStatic, biggest, foeMark, foeRead, isKin, kinPower, leftOf, staticOf, stingWears, theHunter } from "./floor.ts";
-import { WOKE, ownForm, ownForms, ownHears, ownTakes } from "./own.ts";
+import { allMine, anyStatic, biggest, foeMark, foeRead, hunterOf, isKin, kinPower, leftOf, staticOf, stingWears, theHunter } from "./floor.ts";
+import { WOKE, ownForm, ownForms, ownHarder, ownHears, ownTakes } from "./own.ts";
+import { bodyOf, isPart, partsOf, standsIn } from "./parts.ts";
 import { countTurn } from "./ledger.ts";
 import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
@@ -73,8 +74,8 @@ const holds = (a: ActionDef, test: (op: Op) => boolean): boolean => opsIn(a.effe
 /** The floor glows while a follower of hers with Glow among its colours stands: a dark hunter's numbers show then. */
 export const glowing = (es: EncSim, s: FallState): boolean => allMine(s).some((f) => cardOf(es.game, cardId(idOf(f.key)))?.colours.includes("glow") === true);
 
-/** What each strike of a foe is stronger by in this turn alone: core adds it as it adds what a status says. */
-export const fallFoeDeals = (_es: EncSim, s: FallState, uid: EnemyUid, n: number): number => n + (foeRead(s, uid).roused ?? 0);
+/** What each strike of a foe is stronger by in this turn alone, or by what has fallen of the bodies it is one of: core adds it as it adds what a status says. */
+export const fallFoeDeals = (es: EncSim, s: FallState, uid: EnemyUid, n: number): number => n + (foeRead(s, uid).roused ?? 0) + ownHarder(es, s);
 
 // ---- the marks and the growth of a foe -------------------------------------------------------------------------------------
 
@@ -105,27 +106,43 @@ export function foeGrows(es: EncSim, s: FallState, uid: EnemyUid, n: number): vo
  * Damage on a foe by anything: a card's, a strike's, a Vent's, its Sting's (`stopped: false`: no shell is in its way).
  * Returns what it lost. A kin with nothing left sinks as the queue says; a hunter with nothing left falls here and now,
  * and what was left of the blow is gone. `told` tells the blow, before the fall it brings: on a hunter the whole of it, also
- * where it had less health left than that.
+ * where it had less health left than that; and on whom it landed, for a hunter of several bodies whose own is gone has it
+ * land on another of them.
  */
-export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by: EffectSource, o: { readonly cause: Cause; readonly stopped?: false; readonly told?: (n: number) => void }): number {
+export function foeTakes(es: EncSim, s: FallState, uid: EnemyUid, n: number, by: EffectSource, o: { readonly cause: Cause; readonly stopped?: false; readonly told?: (n: number, on: EnemyUid) => void }): number {
   const e = enemyByUid(es, uid);
   if (e === null || e.hp <= 0 || es.enc.outcome !== null) return 0;
   const kin = isKin(es, e);
+  const other = kin ? null : standsIn(es, s);
+  if (other !== null) return foeTakes(es, s, other.uid, n, by, o);
   const sting = o.stopped === false;
   const whole = n - (sting ? 0 : (foeData(es, e)?.shell ?? 0));
-  const lands = kin || whole <= 0 ? whole : ownTakes(es, s, whole, sting);
+  // A blow on the hunter's own body does not go on into the others.
+  const most = kin || partsOf(es, s).length === 0 ? Infinity : bodyOf(es, s);
+  const lands = kin || whole <= 0 ? whole : Math.min(most, ownTakes(es, s, whole, sting));
   if (lands <= 0) return 0;
   const lost = dealHit(es, by, null, { unit: "enemy", uid }, lands, false);
-  if (lost > 0) o.told?.(kin ? lost : lands);
-  if (kin) return lost;
+  if (lost > 0) o.told?.(kin ? lost : lands, uid);
+  if (kin && isPart(s, e)) partLoses(es, s, lost, o.cause);
+  if (!kin) hunterLost(es, s, e, lost, o.cause);
+  return lost;
+}
+/** The hunter has lost so much health, and what comes of that. */
+function hunterLost(es: EncSim, s: FallState, e: EnemyState, lost: number, cause: Cause): void {
   if (lost > 0) countTurn(s.ledger, "hunterbled", lost);
   if (e.hp <= 0) hunterFalls(es, s, e);
   else if (lost > 0) {
     ownHears(es, s, "hurt", lost);
     takesForm(es, s, e);
-    happen(es, s, { what: "bleeds", who: null, n: lost, cause: o.cause });
+    happen(es, s, { what: "bleeds", who: null, n: lost, cause });
   }
-  return lost;
+}
+/** What a part of the hunter loses is off all the health it has (parts.ts). */
+export function partLoses(es: EncSim, s: FallState, lost: number, cause: Cause): void {
+  const hunter = hunterOf(es);
+  if (lost <= 0 || hunter === null) return;
+  loseHp(es, { unit: "enemy", uid: hunter.uid }, lost, FALL_SOURCE);
+  hunterLost(es, s, hunter, lost, cause);
 }
 
 /** The other foes that stand: a second body eats them. */
@@ -247,6 +264,7 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     else if (ev === "rake") rakes(es, s, e, n);
     else if (ev === "tail") tails(es, s, e);
     else if (ev === "swallow") swallows(es, s, e);
+    else if (ev === "brood") ownHears(es, s, "broods", n);
     else if (ev === "stir") drop(es, s, n, foeCause(es, e.uid), false);
     else if (ev === "grow") {
       foeGrows(es, s, e.uid, n);
@@ -263,9 +281,11 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     if (ev === "rake") return `rakes every follower for ${n}`;
     if (ev === "tail") return "its tail stuns each follower that struck this turn: it stays tired next turn";
     if (ev === "swallow") return "swallows your biggest follower whole, before it strikes";
-    if (ev === "wait") return "waits, so it can block in your next turn";
+    // One that is a part of the hunter never blocks (content/foes.ts `wait`).
+    if (ev === "wait") return n > 0 ? "does nothing to you this turn" : "waits, so it can block in your next turn";
     if (ev === "rest") return "does nothing to you this turn";
     if (ev === "air") return "goes up for air, and you win";
+    if (ev === "brood") return `makes every strike of the others ${n} harder, for good`;
     if (ev === "stir") return `noses ${n} food up out of the mud, into the fall`;
     throw new Error(`the fall words no foe's ${ev}`);
   },
@@ -295,6 +315,7 @@ export function joinsHunt(es: EncSim, s: FallState, key: string, of?: { readonly
   const e = enemyByUid(es, uid);
   if (e !== null) e.justIn = false;
   const mark = foeMark(s, uid);
+  if (e !== null && foeData(es, e)?.part === true) mark.part = true;
   if (of !== undefined) mark.was = of.was.key;
   tell(es, s, FALL_EV.arrives, 1, { who: { e: uid }, ...(of === undefined ? { cause: ruleCause("arrives") } : { cause: ruleCause("own"), foe: of.who, was: of.was }) });
   return true;
@@ -400,7 +421,7 @@ export function huntBegins(es: EncSim, s: FallState): void {
       now.stung -= wears;
       showMarks(es, s, uid);
       hurtFrom(e, cause);
-      foeTakes(es, s, uid, n, FALL_SOURCE, { cause, stopped: false, told: (took) => tell(es, s, FALL_EV.stung, took, { who: { e: uid }, cause }) });
+      foeTakes(es, s, uid, n, FALL_SOURCE, { cause, stopped: false, told: (took, on) => tell(es, s, FALL_EV.stung, took, { who: { e: on }, cause }) });
     }
   });
   if (es.enc.outcome !== null) return;
@@ -436,7 +457,7 @@ export function huntRests(es: EncSim, s: FallState): void {
     now.dazzled = 0;
     now.blocked = false;
     showMarks(es, s, e.uid);
-    if (isKin(es, e)) healEnemy(es, e.uid, e.maxHp - e.hp);
+    if (isKin(es, e) && !isPart(s, e)) healEnemy(es, e.uid, e.maxHp - e.hp);
   }
 }
 
@@ -518,7 +539,7 @@ export function foesCheck(game: Game): readonly MechFault[] {
           if (foe.role === "kin" && op.amount !== foe.power) out.push(fault("fall.kin-strike", path, `${e.name} strikes ${JSON.stringify(op.amount)} but its power is ${foe.power}: a kin strikes for its power`));
           if (op.times !== 1) out.push(fault("fall.strikes", path, `${e.name}'s ${a.name} strikes ${JSON.stringify(op.times)} times in one operation: each strike is its own, with its own guards`));
           for (const f of op.flags ?? []) if (!isHitFlag(f)) out.push(fault("fall.hit-word", path, `${e.name}'s ${a.name} carries the hit word ${f}, which the fall does not know: ${HIT_FLAGS.join(", ")}`));
-        } else if (op.op !== "mech" || op.id !== FALL || !isFoeEv(op.ev)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} does ${op.op}: a foe strikes, eats, Grows, Rakes, stirs, swallows, rests, waits or goes up for air, or its tail stuns`));
+        } else if (op.op !== "mech" || op.id !== FALL || !isFoeEv(op.ev)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} does ${op.op}: a foe strikes, eats, Grows, Rakes, stirs, swallows, broods, rests, waits or goes up for air, or its tail stuns`));
         else if (op.ev !== "wait" && op.ev !== "rest" && op.ev !== "swallow" && op.ev !== "tail" && op.ev !== "air" && (typeof op.n !== "number" || !Number.isInteger(op.n) || op.n < 1)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} ${op.ev}s ${JSON.stringify(op.n)}: a whole number from 1`));
       }
     }

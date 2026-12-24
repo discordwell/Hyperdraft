@@ -143,7 +143,8 @@ describe("a fish let go", () => {
       scene.settle();
       for (const f of b.fish) {
         const places: (readonly [OrderChoice, Pt])[] = [
-          [{ kind: "s" }, { x: u.zone.cx, y: u.zone.cy }],
+          // One that goes for a part of the hunter goes for that one still, where it is only moved about before them.
+          [f.order.kind === "s" && f.order.at !== undefined ? { kind: "s", at: f.order.at } : { kind: "s" }, { x: u.zone.cx, y: u.zone.cy }],
           [{ kind: "w" }, u.wait],
           [{ kind: "e" }, { x: u.food.x - 80, y: u.food.y }],
           [{ kind: "e" }, { x: u.food.x + 80, y: u.food.y }],
