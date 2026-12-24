@@ -10,7 +10,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Hand, placeLook } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
-import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
+import { type HandNow, useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import { type HandCard, TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
@@ -18,12 +18,13 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Board, type Gold, HELD, endsOf, goldAt, placesOf, playOf, sendsHome, tried } from "../fight/board.tsx";
 import type { Observation } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
-import { ENDS, lit, over, people, signOf } from "../fight/beam.ts";
+import { ENDS, helpers, lit, over, people, signOf, slope } from "../fight/beam.ts";
 import type { Body, End, Shown } from "../fight/beam.ts";
 import type { Fight } from "../fight/door.ts";
 import { CAGE } from "../fight/foes.ts";
 import { landingOf } from "../fight/landings.ts";
-import { BREATH, cardOf, costNow, door, nowOf, seatsOf, whyNot } from "../fight/door.ts";
+import { type Means, meansOf } from "../fight/means.ts";
+import { BREATH, cardOf, costNow, door, nowOf, faceDoes, seatsOf, whyNot } from "../fight/door.ts";
 import { setsDown } from "../fight/times.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { pageTakenBy } from "../../../packages/shell/src/app/keys.ts";
@@ -206,11 +207,19 @@ function useSeenEnough(/** The last of them goes home now. */ won: { readonly cu
   }, [store]);
 }
 
+/** What several of them are called as one place, in the order they stand in: `who-w1+w3`. */
+const together = (f: Fight, names: readonly string[]): string => `who-${f.who.map((w) => w.uid).filter((uid) => names.includes(`who-${uid}`)).join("+")}`;
+/** Said by the hand of a key that goes to nobody yet: which one it is, and whom it is over or has marked. A press on one who is marked takes his mark away. */
+const MARKS = "marks:";
+const marksOf = (n: HandNow): string | null => ((names) => (names.length === 0 ? null : `${MARKS}${n.uid}:${names.join(" ")}`))(n.over !== null && n.over !== TABLE && n.marked.includes(n.over) ? n.marked.filter((m) => m !== n.over) : [...n.marked, ...(n.over !== null && n.over.startsWith("who-") ? [n.over] : [])]);
+
 export function FightPage(props: Props) {
   const won = useRef(false);
   useSeenEnough(won);
   const { model: m, send, box: { size: { w, h } } } = props;
-  const held = useHandNow((n) => (n === null || n.by === "read" ? null : (n.key as string | null)));
+  const said = useHandNow((n) => (n === null || n.by === "read" ? null : ((n.key as string | null) ?? marksOf(n))));
+  /** How many the key in the hand has marked. */
+  const marked = useHandNow((n) => (n === null || n.by === "read" ? 0 : n.marked.length));
   /** The card in the hand of the player that has nowhere to go yet. */
   const asking = useHandNow((n) => (n === null || n.by === "read" || n.key !== null ? null : n.uid));
   const inHand = useHandNow((n) => (n === null || n.by === "read" ? null : n.uid));
@@ -222,6 +231,8 @@ export function FightPage(props: Props) {
   const shown = useMemo(() => standsOn(m.view?.moment ?? null, last.current, glides), [m.view?.moment, glides]);
   last.current = shown;
   won.current = setsDown(shown?.ev ?? null) !== null;
+  /** What is tried: the act the key in the hand would send there, or, of one that goes to several, with those it has marked and the one it is over. */
+  const held = ((key) => (key !== null && m.legal.has(key as never) ? key : null))(said === null || !said.startsWith(MARKS) || shown === null ? said : ((uid, names) => `${FIGHT}play:${uid}@${together(shown.fight, names.split(" ")).slice(4)}`)(...((at) => [shown.fight.hand.find((c) => uidOf(c) === Number(at[0])) ?? "", at[1] ?? ""] as const)(said.slice(MARKS.length).split(":"))));
   useEffect(() => leavesOff(setsDown(shown?.ev ?? null) !== null), [shown]);
   // While a step plays, the floor shows its moments; once the player can act, the turn as it would end now.
   const now = !m.shell.busy && m.legal.size > 0;
@@ -245,9 +256,10 @@ export function FightPage(props: Props) {
     // A key that came back in this turn costs more, and shows it.
     const cost = costNow(f, uid);
     const face = { ...faceOf(id, level, uidOf(uid)), cost: cost === null ? null : cost[0] + cost[1] };
-    const ways = plays.filter((x) => x.uid === uid);
+    const all = plays.filter((x) => x.uid === uid), several = all.some((x) => x.at.includes("+")), ways = several ? [] : all;
     // A key for one of them is aimed: it lies where it is and an arrow goes from it, so that it covers nobody, and let go beside him it lies as before (two strangers, 12-24).
-    return { uid: face.uid, face, ways, aims: ways.some((x) => x.at.startsWith("who-")), waits: !now, why: ways.length > 0 || !now ? undefined : (whyNot(f, uid) ?? "It can't be played.") };
+    // One for as many as one likes goes to each it is let go on, and is played on the piano.
+    return { uid: face.uid, face, ways, ...(several ? { any: { of: all.filter((x) => !x.at.includes("+")).map((x) => x.at), go: (names) => all.find((x) => x.at === together(f, names))?.key ?? null } } : {}), aims: all.some((x) => x.at.startsWith("who-")), waits: !now, why: all.length > 0 || !now ? undefined : (whyNot(f, uid) ?? "It can't be played.") };
   });
   /** What each comes to as the fight stands: held over somebody it says that of him, and before one takes it, on the key itself. */
   const comes = new Map(f.lesson ? [] : f.hand.map((uid) => [uidOf(uid), nowOf(f, uid) ?? undefined]));
@@ -260,13 +272,15 @@ export function FightPage(props: Props) {
   const k = on === null ? 1 : on.fit.k;
   const table: Rect = on === null ? board : { x: 0, y: PHONE_BAR, w, h: on.bed - PHONE_BAR };
   /** A push held over somebody who can't be pushed says why he can't. */
-  const pushes = cards.find((c) => c.uid === asking && c.aims === true), blocked = (name: string): boolean => pushes !== undefined && !pushes.ways.some((x) => x.at === name);
-  const places = [...placesOf(f, board).map((p) => (blocked(p.name) ? { ...p, shut: f.who.some((x) => p.name === `who-${x.uid}` && x.inside !== undefined) ? "In the piano" : f.who.some((x) => p.name === `who-${x.uid}` && x.place < 0) ? "Not on the piano" : "A crate is in the way" } : p)), ].map((p) => (on === null ? p : { ...p, rect: onPage(p.rect, on.fit.k) }));
+  const pushes = cards.find((c) => c.uid === asking && c.aims === true), blocked = (name: string): boolean => pushes !== undefined && !pushes.ways.some((x) => x.at === name) && pushes.any?.of.includes(name) !== true;
+  /** And one that has them do what they mean to, why one of them would do nothing. */
+  const lets = (uid: string | undefined): boolean => uid !== undefined && faceDoes(f, uid, "now"), whyShut = (name: string): string => ((w) => (w?.inside !== undefined ? "In the piano" : lets(f.hand.find((uid) => uidOf(uid) === asking)) ? (w !== undefined && w.place < 0 && w.hung !== true && slope(f) !== 0 ? "Too steep to get on" : "Does nothing now") : w !== undefined && w.place < 0 ? "Not on the piano" : "A crate is in the way"))(f.who.find((x) => name === `who-${x.uid}`));
+  const places = [...placesOf(f, board).map((p) => (blocked(p.name) ? { ...p, shut: whyShut(p.name) } : p))].map((p) => (on === null ? p : { ...p, rect: onPage(p.rect, on.fit.k) }));
   if (plays.some((x) => x.at.startsWith("end-"))) places.push(...endsOf(board, k, table, isUp ? f.h : undefined));
   const spots = (on === null ? layHand(many, row.w, { ...HAND, raised: RAISED.w }).map((spot) => ({ ...spot, lifted: RAISED })) : layHand(many, row.w, { h: on.row.h, w: LOW_W, whole: Infinity, raised: 0 })).slice(0, cards.length);
   /** Where a raised key stands on a phone: near its place in the row, and clear of all it can go to; of the piano, where it can go anywhere. */
   const raisedAt = (uid: number, size: Size): Rect => {
-    const i = cards.findIndex((c) => c.uid === uid), spot = spots[i] ?? { x: 0, w: 0 }, to = new Set(cards[i]?.ways.map((x) => x.at));
+    const i = cards.findIndex((c) => c.uid === uid), spot = spots[i] ?? { x: 0, w: 0 }, to = new Set([...(cards[i]?.ways.map((x) => x.at) ?? []), ...(cards[i]?.any?.of ?? [])]);
     const lid = onPage({ x: board.x + board.w / 4, y: 0, w: board.w / 2, h: 10 }, on!.fit.k), aims = places.filter((p) => to.has(p.name)).flatMap((p) => (p.name.startsWith("end-") ? goldAt(f, board, p.name, []).map((g) => onPage({ x: g.x - 80, y: g.y - 50, w: 160, h: 170 }, on!.fit.k)) : [p.rect]));
     return placeLook({ x: row.x + spot.x, y: on!.row.y, w: spot.w, h: on!.row.h }, size, { x: 0, y: 0, w, h }, on!.foot, aims.length > 0 ? aims : [{ ...lid, h: on!.bed }]);
   };
@@ -277,6 +291,10 @@ export function FightPage(props: Props) {
   /** The seats of the lid the key in the hand speaks of: where whom it moves will sit as it is held, or, of one that can go only one way, as it is taken up. */
   const holds = inHand === null ? undefined : f.hand.find((uid) => uidOf(uid) === inHand), ways = plays.filter((x) => x.uid === holds);
   const seats = holds === undefined || !now ? null : seatsOf(f, holds, held !== null ? (then?.fight ?? null) : ways.length === 1 ? tried(f, ways[0]!.key.slice(FIGHT.length)).fight : null);
+  /** What a key of one way does, seen as it is taken up. */
+  const would = holds === undefined || !now ? null : held !== null ? (then?.fight ?? null) : ways.length === 1 ? tried(f, ways[0]!.key.slice(FIGHT.length)).fight : null;
+  /** Whose signs the key in the hand goes by: whoever would do now what his says, or stay and carry. They stand larger, on gold. */
+  const bids: ReadonlyMap<string, Means> | null = holds === undefined || !now ? null : new Map(faceDoes(f, holds, "now") ? ways.filter((x) => !x.at.includes("+")).flatMap((x) => ((uid) => ((it) => (it === null ? [] : [[uid, it] as const]))(meansOf(f, uid)))(x.at.slice(4))) : faceDoes(f, holds, "useful") && would !== null ? helpers(would).flatMap((w) => ((it) => (it === null ? [] : [[w.uid, it] as const]))(meansOf(would, w.uid))) : []);
   /**
    * The mark of a place while the key in the hand can go there, `is` its act. Where the seats are marked and he is over one of the people (`over`), the others lose theirs:
    * gold on the lid is then the one held at and the seat where he will stop.
@@ -285,6 +303,8 @@ export function FightPage(props: Props) {
     if (seats !== null && over && !on) return null;
     const asks = place === TABLE && seats !== null && seats.length > 0;
     const is = plays.find((x) => uidOf(x.uid) === inHand && x.at === place)?.key.slice(FIGHT.length);
+    // With somebody marked the whole lid takes it.
+    if (place === TABLE && is === undefined && marked > 0) return goldAt({ who: f.who, lift: f.lift, h: f.h }, board, TABLE, []).map((gold, i) => <Lit key={i} gold={gold} k={k} on={on} wide home={false} />);
     return is === undefined ? null : goldAt({ who: f.who, lift: f.lift, h: then?.fight.h ?? f.h }, board, place, place.startsWith("end-") ? putsAt(is) : [], seats).map((gold, i) => <Lit key={i} gold={gold} k={k} on={on} wide={place === TABLE && !asks} home={place !== TABLE && !on && sendsHome(f, is)} />);
   };
   /** And what it would take off whoever stands beside it there. */
@@ -297,7 +317,7 @@ export function FightPage(props: Props) {
       <Points phone={on !== null} />
       <Behind picture={picture} w={w} h={h} />
       <Bar {...props} clear={on !== null} />
-      <Board shown={shown} then={seen} seats={seats} maybe={maybe} rect={board} picture={picture} glides={glides} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
+      <Board shown={shown} then={seen} seats={seats} bids={bids} maybe={maybe} rect={board} picture={picture} glides={glides} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
       <Bed top={top - 2 + (f.lesson && on === null ? 100 : 0)} phone={on !== null} />
       {ENDS.map((e) => <Breath key={e} e={e} left={(then?.fight ?? f).breath[e]} at={on?.breath[e]} />)}
       {on !== null && laid !== null && now && <Rungs f={f} e={laid} size={{ w, h }} legal={m.legal} close={() => setLaid(null)} />}

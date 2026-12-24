@@ -158,8 +158,9 @@ export function seatsOf(f: Fight, uid: string, then: Fight | null): readonly num
   return then === null ? [] : people(then).filter((w) => w.place >= 0 && f.who.find((o) => o.uid === w.uid)?.place !== w.place).map((w) => w.place);
 }
 
-/** Whether a key in the hand does this. */
-export const inHand = (f: Fight, ...verbs: readonly string[]): boolean => f.hand.some((uid) => faceOf(f, uid).does.some((u) => verbs.includes(u.v)));
+/** Whether a key does this, and whether one in the hand does. */
+export const faceDoes = (f: Fight, uid: string, ...verbs: readonly string[]): boolean => faceOf(f, uid).does.some((u) => verbs.includes(u.v));
+export const inHand = (f: Fight, ...verbs: readonly string[]): boolean => f.hand.some((uid) => faceDoes(f, uid, ...verbs));
 /** Why a card would do nothing now; null where it does something. */
 export function idle(f: Fight, uid: string): string | null {
   const does = faceOf(f, uid).does as readonly { readonly v: string; readonly n: number }[];
