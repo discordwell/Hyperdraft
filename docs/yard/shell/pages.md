@@ -297,8 +297,8 @@ where the row, the open table and the places stand, and keeps which card is up i
   slim curve that goes straight up out of the card and then over, out of nothing at the card's end, a little broader toward the
   tip, with a solid head whose point is where the pointer is, in every frame. It is no thing: it does not swing, stretch, lag or
   take hold. A game gives its two colours and no more (`arrow={{ ink, on }}`; `on` while it is over a place that takes the card;
-  absent, the skin's `--paper` and `--focus`; its edge is `--ink`). `arrow.in` is the element of the page it is drawn in, where it
-  lies under something of the game's. It has `data-arrow`, and `data-holds` while it is over a place that takes the card; there
+  absent, the skin's `--paper` and `--focus`; its edge is `--ink`). `arrow.in` is the element of the page its line is drawn in, where
+  that lies under something of the game's; its head stands over everything, so that its point is seen where the pointer is. It has `data-arrow`, and `data-holds` while it is over a place that takes the card; there
   is no `data-drag-ghost` then.
 - What a page says of the blow stands right over the arrow's point, never under it: `useBesideArrow(ref, on, { size, wide, mark })` (`src/ui/AimLayer.tsx`)
   keeps an element there in the arrow's own frame. With `mark`, the box a foe is marked by, it stays inside that and off the signs

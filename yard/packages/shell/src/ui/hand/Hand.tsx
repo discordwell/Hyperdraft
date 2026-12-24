@@ -79,8 +79,8 @@ export type HandProps = {
   readonly heldOver?: (place: string) => HeldSize | null | undefined;
   /**
    * The arrow of a card that is aimed (`HandCard.aims`), one shape for every game (AimLayer.tsx). `ink`, `on`: its colour,
-   * and the one it has over somebody the card can go to; absent, the skin's. `in`: the element of the page it is drawn in, as large as the page, where it lies under something of the
-   * game's (the plates' numbers); absent, it lies over the table and under the hand's cards.
+   * and the one it has over somebody the card can go to; absent, the skin's. `in`: the element of the page its line is drawn in, as large as the page, where that lies under something of the
+   * game's (the plates' numbers), its head over it all the same; absent, it lies over the table and under the hand's cards.
    */
   readonly arrow?: AimInks & { readonly in?: HTMLElement | null };
   /**
@@ -1055,8 +1055,11 @@ export function Hand(props: HandProps) {
       const said = s.id === s.name ? s.told : undefined;
       return said === undefined ? { x: s.rect.x + s.rect.w / 2, y: s.rect.y + s.rect.h / 2 } : { x: said.x + said.w / 2, y: said.y + said.h + BESIDE };
     };
-    const drawn = <AimLayer uid={points} from={from} on={on} rests={aimed === null ? (lit?.id ?? null) : null} mouse={mouseAt} small={phone} inks={props.arrow ?? {}} />;
-    return props.arrow?.in === undefined ? <div style={{ position: "absolute", inset: 0, zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>{drawn}</div> : createPortal(drawn, props.arrow.in);
+    return (
+      <div style={{ position: "absolute", inset: 0, zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>
+        <AimLayer uid={points} from={from} on={on} rests={aimed === null ? (lit?.id ?? null) : null} mouse={mouseAt} small={phone} inks={props.arrow ?? {}} {...(props.arrow?.in === undefined ? {} : { under: props.arrow.in })} />
+      </div>
+    );
   };
 
   return (
