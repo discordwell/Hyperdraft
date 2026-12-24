@@ -119,7 +119,7 @@ export const bossesBefore = numberWord(content.acts.length - 1);
 export const actsNamed: readonly string[] = content.acts.slice(0, -1).map((a) => a.name.replace(/^The /, "the "));
 
 const kinds = content.map!.kinds;
-/** How many Hard fights an act's map has, and how many trophies a Stores room offers. */
+/** How many Hard fights an act's map has, and how many trophies a Lockers room offers. */
 export const hardAnAct = numberWord(content.map!.counts!["hard"]!.most!);
 export const storesOffer = numberWord((kinds["stores"]!.does as { readonly relics: number }).relics);
 

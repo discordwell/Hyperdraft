@@ -54,7 +54,7 @@ describe.each(DEALT)("%s", (deal) => {
   });
 });
 
-// Regression (the coordinator's read of the deals, 2026-12-22): Encore+ under Earmuffs, and Turn It Up+ and Down the Chute+
+// Regression (the coordinator's read of the deals, 2026-12-22): Encore+ under Earmuffs, and Trending+ and Down the Chute+
 // under Trousers, did what their plain faces do. A card the deal leaves out is offered nowhere, so it is not counted.
 it.each(DEALT)("every card %s offers is better upgraded", (deal) => {
   const { dealt } = runOf(deal);

@@ -305,7 +305,7 @@ describe("the plan's rows", () => {
 
   it("says the plan's kinds in plain words of the game's own", () => {
     const key = (story.strings ?? []).filter((s) => s.path.startsWith("plan/key/")).map((s) => s.text);
-    expect(key).toEqual(["Fight", "Hard fight", "Unknown", "Stores", "Rest", "Shop", "Boss"]);
+    expect(key).toEqual(["Fight", "Hard fight", "Unknown", "Lockers", "Rest", "Shop", "Boss"]);
   });
 });
 

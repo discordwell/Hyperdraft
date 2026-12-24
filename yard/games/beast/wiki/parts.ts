@@ -330,7 +330,7 @@ export function runParts(game: Game): OwnPart[] {
       title: "The starter deck",
       lines: [
         `You start with ${starter.length} cards: ${and(named)}.`,
-        `These are starter cards. No fight, Stores or Shop offers a starter card: they offer ${and(rarities)} cards. Read makes a starter card better as it does any other.`,
+        `These are starter cards. No fight, Lockers or Shop offers a starter card: they offer ${and(rarities)} cards. Read makes a starter card better as it does any other.`,
         "The Shop takes a starter card out of your deck as it does any other, but never the last Put Up Bars, Duck or Hello, Everybody!.",
       ],
     },
