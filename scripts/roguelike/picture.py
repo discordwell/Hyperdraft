@@ -12,9 +12,10 @@ so the picture travels with its version, is checked with it, and goes back with 
 were a day older than the games (the Mac's session, 2026-12-23).
 
 It never stops a publish and always ends with 0. When no picture can be taken (no Playwright on this machine, the game's
-moment in scripts/shelf/games.mjs is gone, more than 90 seconds, nearly one colour), it says why, and the version before
-lends its own: picture.json then says {"lent": true}, and the next publish of this build tries again. A build that has a
-picture of its own keeps it.
+moment in scripts/shelf/games.mjs is gone, more than 90 seconds, nearly one colour), it says why, and takes one that was
+left here for the game: PUBLISH_PICTURES/<id>/ with shoot.mjs's three files, taken elsewhere of the build that was live
+last. Where there is none, the version before lends its own. Either way picture.json says {"lent": true}, and the next
+publish of this build tries again. A build that has a picture of its own keeps it.
 
 Python 3.9's standard library only, as published.py.
 """
@@ -74,7 +75,20 @@ def taken(build: Path, gid: str, into: Path) -> dict:
         if "Cannot find module 'playwright'" in said:
             raise NoPicture("Playwright is not on this machine")
         raise NoPicture(next((line for line in reversed(said.splitlines()) if line.startswith(f"{gid}: ")), said.strip()[-200:] or f"shoot.mjs ended with {run.returncode}"))
+    return files_of(into)
+
+
+def files_of(into: Path) -> dict:
+    """shoot.mjs's three files."""
     return {"src": (into / "shelf.webp").read_bytes(), "small": (into / "shelf-small.webp").read_bytes(), "faint": (into / "faint.txt").read_text().strip()}
+
+
+def left_here(gid: str) -> dict:
+    """One that a machine with a browser took of this game and left on this one."""
+    folder = os.environ.get("PUBLISH_PICTURES")
+    if not folder or not (Path(folder) / gid / "faint.txt").is_file():
+        raise NoPicture("none was left here for it")
+    return files_of(Path(folder) / gid)
 
 
 def lent(gid: str, base: str) -> dict:
@@ -155,6 +169,11 @@ def main(build: Path, gid: str, base: str) -> str:
             why = f"WARNING: none was taken ({e})"
         finally:
             shutil.rmtree(into, ignore_errors=True)
+        try:
+            put(build, left_here(gid), {"lent": True})
+            return f"{why}; the one that was left here for it"
+        except (NoPicture, OSError, ValueError):
+            pass
         try:
             put(build, lent(gid, base), {"lent": True})
             return f"{why}; the version before lends its own"
