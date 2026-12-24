@@ -39,10 +39,10 @@ export class Taking {
   readonly along: string[] = [];
   private readonly went = new Map<string, number>();
   constructor(private last: Point, private readonly held: Box, private readonly up: number, private readonly edge: number) {}
-  /** The pointer goes on to `to`: whether somebody is taken by that. */
-  on(to: Point, boxes: Iterable<readonly [string, Box]>): boolean {
-    const from = this.last, had = this.along.length, x = Math.abs(to.x - from.x), y = Math.abs(to.y - from.y);
-    if (Math.hypot(x, y) < PIECE) return false;
+  /** The pointer goes on to `to`. */
+  on(to: Point, boxes: Iterable<readonly [string, Box]>): void {
+    const from = this.last, x = Math.abs(to.x - from.x), y = Math.abs(to.y - from.y);
+    if (Math.hypot(x, y) < PIECE) return;
     this.last = to;
     for (const [id, box] of boxes) {
       if (this.along.includes(id)) continue;
@@ -54,7 +54,6 @@ export class Taking {
       this.went.set(id, went);
       if (went >= box.w * is.part) this.along.push(id);
     }
-    return this.along.length > had;
   }
 }
 
@@ -88,7 +87,10 @@ export function useStroke(up: number | undefined, edge: number): Taken {
     if (!boxes.length) return;
     const taking = new Taking(pressedAt.current, box(own), up, edge);
     const move = (e: PointerEvent) => {
-      if (!e.isPrimary || !taking.on({ x: e.clientX, y: e.clientY }, boxes)) return;
+      if (!e.isPrimary) return;
+      const had = taking.along.length, way = e.getCoalescedEvents?.() ?? []; // a slow page is told of several at once, and a corner between them is lost
+      for (const { clientX: x, clientY: y } of [...way, e]) taking.on({ x, y }, boxes);
+      if (taking.along.length === had) return;
       say('slip');
       take({ moves: [held, ...taking.along].map((id) => sends.get(id)!), gone: false });
     };
