@@ -5,22 +5,26 @@
 import { Texture } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, FigureId, StageFigure, StageScene } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, FallHow, FigureId, StageFigure, StageScene } from "../../../../packages/shell/src/game.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
 import type { Carry, SceneryDeps, SceneryFrame, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
-import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
+import { createReplayer, layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey } from "../../content/keys.ts";
 import { card, fight as fightId } from "../../content/keys.ts";
 import { fightStart } from "../../players/record.ts";
-import { comingOf } from "../arrival.ts";
+import { SETTLES_MS, comingOf } from "../arrival.ts";
 import { aspectOf, isPainted } from "../art.tsx";
 import { hurriesFall } from "../fight.tsx";
+import { GOES } from "../going.ts";
 import { client } from "../index.tsx";
+import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import { Arrival } from "../rail/arrival.ts";
 import { COMES, FALLS, RUNS, isLeftBehind, quickerBy, valueAt } from "../rail/falls.ts";
+import type { Going } from "../rail/parts.ts";
 import { makeScenery } from "../rail/scenery.ts";
 import type { SmokeAtlas } from "../rail/smoke-atlas.ts";
 import { Travel } from "../rail/travel.ts";
@@ -28,6 +32,8 @@ import { openingStands } from "../said.ts";
 import { reachOf } from "../reach.ts";
 import type { Shape } from "../shape.tsx";
 import { ART } from "../shape.tsx";
+import type { TrainState } from "../../mechanics/types.ts";
+import { TRAIN } from "../../mechanics/types.ts";
 import { SIZES } from "../sizes.tsx";
 
 class RunningClock extends ManualClock {
@@ -36,13 +42,29 @@ class RunningClock extends ManualClock {
   }
 }
 
-/** A page on a fight of its own, every foe left with `foeHp`. */
-function fought(key: FightKey, o: { readonly foeHp?: number; readonly hp?: number } = {}) {
+/** A fight as it begins, every foe left with `foeHp`; `threw`: the Company Town's house is gone already. */
+type Start = { readonly foeHp?: number; readonly hp?: number; readonly threw?: true };
+function startOf(key: FightKey, o: Start): GameState {
   const deck: readonly CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"];
   const inner = structuredClone(fightStart(game, { caseId: fightId(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: [], hp: o.hp ?? 80, maxHp: Math.max(80, o.hp ?? 80), flatcars: 5, seed: 3 })) as GameState;
   if (o.foeHp !== undefined && inner.screen.screen === "encounter") for (const e of inner.screen.enc.enemies) (e as { hp: number }).hp = o.foeHp;
+  if (o.threw === true && inner.screen.screen === "encounter") (inner.screen.enc.mech![TRAIN] as unknown as { thrown: TrainState["thrown"] }).thrown = { foe: 99, turn: 1, down: true };
+  return inner;
+}
+
+/** A replay as a stage has it, whose falls go with their blows (`Replayer.setGoing`). */
+const GOING = (_who: FigureId, _how: FallHow, kill: number | null): number => 400 + (kill ?? 0);
+const staged: typeof createReplayer = (deps) => {
+  const r = createReplayer(deps);
+  r.setGoing(GOING);
+  return r;
+};
+
+/** A page on a fight of its own. */
+function fought(key: FightKey, o: Start = {}) {
+  const inner = startOf(key, o);
   const clock = new RunningClock();
-  const store = new Store<Shape>({ game: client, clock, storage: null, strict: true, randomSeed: () => 1, replayer: createReplayer });
+  const store = new Store<Shape>({ game: client, clock, storage: null, strict: true, randomSeed: () => 1, replayer: staged });
   store.loadFixture({ inner, seam: [] });
   const model = () => store.getSnapshot().model;
   return {
@@ -88,9 +110,10 @@ describe("an act's boss comes", () => {
   const enc = model().obs!.inner.screen;
   if (enc.view !== "encounter") throw new Error("no fight");
   const { settings } = model().shell;
+  const first = comingOf(enc, settings, false)!;
 
   it("in the time a boss has had, and a second time in one evening in a second and a half at most", () => {
-    const [first, again] = [comingOf(enc, settings, false)!, comingOf(enc, settings, true)!];
+    const again = comingOf(enc, settings, true)!;
     expect(first.beside + first.holds).toBeLessThanOrEqual(5100);
     expect(again.beside + again.holds).toBeLessThanOrEqual(1500);
     // He says his name himself the second time (voice), and no board says it again.
@@ -103,13 +126,50 @@ describe("an act's boss comes", () => {
       for (const speed of ["normal", "fast"] as const) {
         const { beside, board } = comingOf(enc, { ...settings, speed }, false)!;
         const a = new Arrival({ soot: Texture.EMPTY } as unknown as SmokeAtlas);
-        a.place(how, [{ id: "e1", art: ART.foe("hangman"), feet: { x: 900, y: 400 }, height: 200, comes: beside } as unknown as StageFigure], VIEW, 0, true);
+        a.place(how, [{ id: "e1", art: ART.foe("hangman"), feet: { x: 900, y: 400 }, height: 200, comes: beside - SETTLES_MS } as unknown as StageFigure], VIEW, 0, true);
         expect(a.carry(STANDS, board!.from + board!.ms).dx, `${how}, ${speed}`).toBe(a.carry(STANDS, 0).dx);
         expect(a.carry(STANDS, 0).past).toBe(true);
         // It says his name for a second at least.
         expect(board!.ms - board!.turns! - 440).toBeGreaterThan(800);
       }
     }
+  });
+
+  // Regression (films, 2026-12-24): his line and his plates came, and the hand after them, once he had long stood there.
+  it("in step with her a moment after he says his line, nearly all of his way behind him as he does", () => {
+    for (const how of ["train", "town", "rides"] as const) {
+      const a = new Arrival({ soot: Texture.EMPTY } as unknown as SmokeAtlas);
+      const says = first.beside - SETTLES_MS;
+      a.place(how, [{ id: "e1", art: ART.foe("hangman"), feet: { x: 900, y: 400 }, height: 200, comes: says } as unknown as StageFigure], VIEW, 0, true);
+      const off = (t: number): number => Math.abs(a.carry(STANDS, t).dx);
+      expect(off(says), how).toBeGreaterThan(0);
+      expect(off(says), how).toBeLessThan(0.12 * off(0));
+      expect(off(first.beside), how).toBe(0);
+    }
+  });
+
+  it("level as it says its line, where it casts a train under hers as it comes: only its arm folds in after that", () => {
+    for (const speed of ["normal", "fast"] as const) {
+      const a = new Arrival({ soot: Texture.EMPTY } as unknown as SmokeAtlas);
+      const says = comingOf(enc, { ...settings, speed }, false)!.beside - SETTLES_MS;
+      a.place("casts", [{ id: "e1", art: ART.foe("copy_works"), feet: { x: 400, y: 400 }, height: 200, comes: says } as unknown as StageFigure], VIEW, 0, true);
+      expect(a.carry(STANDS, says - 300).dx, speed).toBeGreaterThan(1);
+      expect(a.carry(STANDS, says).dx, speed).toBe(0);
+    }
+  });
+
+  // Regression (films, 2026-12-24): a rider's cloud of dust stood in one place for two seconds, and he came out of it alone.
+  it("with a rider's dust on its way all the while, and in with him", () => {
+    const a = new Arrival({ soot: Texture.WHITE, smoke: [1, 2, 3, 4].map(() => [Texture.WHITE, Texture.WHITE, Texture.WHITE]) } as unknown as SmokeAtlas);
+    a.place("rides", [{ id: "e1", art: ART.foe("devil"), feet: { x: 900, y: 400 }, height: 200, comes: 4000 - SETTLES_MS } as unknown as StageFigure], VIEW, 0, true);
+    /** How far into the page the cloud is. */
+    const cloud = (clock: number): number => {
+      a.draw({ moving: true, act: 3, rail: 330, view: VIEW } as unknown as Going, 500, clock);
+      const seen = a.front.children.filter((p) => p.scale.x !== 0 && p.alpha > 0.3);
+      return Math.min(...seen.map((p) => p.x));
+    };
+    const at = [1000, 1700, 2400, 2800].map(cloud);
+    for (const [i, x] of at.slice(1).entries()) expect(x, `${i}`).toBeLessThan(at[i]! - 20);
   });
 
   // Regression (films, 2026-12-23): the board stood across him for 1.7 s and the hand was dealt only after it.
@@ -131,7 +191,7 @@ describe("an act's boss goes", () => {
     await f.until(() => f.foes() < 2);
     expect(f.foes()).toBe(0);
     const turns = await f.until(() => f.model().shown === null);
-    expect(turns).toBeGreaterThanOrEqual(1200);
+    expect(turns).toBeGreaterThanOrEqual(750);
     expect(turns).toBeLessThan(1500);
   });
 
@@ -163,6 +223,47 @@ describe("an act's boss goes", () => {
     expect(hurriesFall(f.model(), open)).toBe(true);
     f.store.skip();
     expect(await f.until(() => f.model().shown === null)).toBeLessThan(400);
+  });
+});
+
+/** What a card that fells the boss of `key` plays, on a stage that has a fall go with its blow. */
+function felledBy(key: FightKey): { readonly blow: Laid<Shape>; readonly page: number } {
+  const { engine } = client;
+  const start: Start = { foeHp: 3, threw: true };
+  const s = { inner: startOf(key, start), seam: [] };
+  const before = engine.observe(s);
+  const r = engine.step(s, fought(key, start).store.getSnapshot().legal.find((x) => (x.key as string).startsWith("play:"))!.key as ActionKey);
+  if (!r.ok) throw new Error(r.reason);
+  const obs = engine.observe(r.state);
+  const { cues } = layoutReplay<Shape>(engine.present(s), { shown: engine.shown(r.log, before, obs), panels: [] }, { engine, cues: client.cues, obs, before, timing: { level: "light", reach: () => 0, going: GOING } }, "normal");
+  const over = cues.find((c) => c.cue.t === "event" && c.cue.event.e === "encounterEnded")!;
+  return { blow: cues.find((c) => c.beats.some((b) => b.beat === "hit"))!, page: over.at };
+}
+
+// Regression (films, 2026-12-24): felled, a boss stood whole again with his book in his hand under the number that had killed
+// him, and only then left the rails: his fall waited for the blow to be over, and was drawn from the picture of him unhurt.
+describe("the fall of a boss a card fells", () => {
+  for (const key of ["a1_hangman", "a2_town"] as const)
+    it(`begins out of the blow's own picture, with all that is his (${key})`, () => {
+      const { blow } = felledBy(key);
+      const goes = blow.beats.filter((b) => b.beat === "defeat");
+      expect(goes.map((b) => b.who)).toEqual(key === "a1_hangman" ? ["e1", "e2"] : ["e1"]);
+      for (const b of goes) expect(b.after).toBeLessThan(220);
+      expect(FALLS[ART.foe(key === "a1_hangman" ? "hangman" : "company_town")]!.pose).toBe("hit");
+    });
+
+  // Regression (a film, 2026-12-24): the page turned to what the Company Town paid 40 ms before its boiler burst, and the
+  // burst, the case closed and her whistle were one noise.
+  it("has burst, and been heard to, before the page turns", () => {
+    for (const key of ["a1_hangman", "a2_town"] as const) {
+      const { blow, page } = felledBy(key);
+      const begins = blow.at + blow.beats.find((b) => b.beat === "defeat")!.after!;
+      const way = FALLS[ART.foe(key === "a1_hangman" ? "hangman" : "company_town")]!;
+      const big = [...way.bursts!].sort((a, b) => b.r - a.r)[0]!;
+      const heard = blow.falls![0]!.beats.flatMap((b) => (b.beat === "sound" && b.sound === "goes.bursts" ? [b.after] : []));
+      expect(heard, key).toEqual([big.t]);
+      expect(page - begins - big.t, key).toBeGreaterThanOrEqual(300);
+    }
   });
 });
 
@@ -274,6 +375,16 @@ describe("the Devil thrown from his horse", () => {
     await f.until(() => !f.model().shell.busy);
     expect(drawn()).toEqual([ART.foe("devil_aboard")]);
   });
+
+  // Regression (films, 2026-12-24): the land took the horse back over him at its own pace, so at Fast he got up behind it.
+  it("gets up with the horse out of his way at every speed: it bolts ahead by the clock that raises him", () => {
+    const [horse, thrown] = [FALLS[ART.foe("devil")]!.parts.find((p) => p.name === "horse")!, COMES[ART.foe("devil_aboard")]!];
+    // He is thrown 250 ms after it rears.
+    const up = 250 + thrown.parts.find((p) => p.name === "stands")!.from!;
+    expect(horse.left).toBeUndefined();
+    expect(valueAt(horse.x!, up)).toBeLessThan(-1.2);
+    expect(valueAt(horse.x!, FALLS[ART.foe("devil")]!.stands!)).toBeLessThan(-4);
+  });
 });
 
 describe("words go with who said them", () => {
@@ -298,7 +409,7 @@ describe("words go with who said them", () => {
 });
 
 describe("a boss on his way", () => {
-  const figure = (id: string, x: number): StageFigure => ({ id, art: ART.foe("hangman"), feet: { x, y: 400 }, height: 200, comes: 4000 }) as unknown as StageFigure;
+  const figure = (id: string, x: number): StageFigure => ({ id, art: ART.foe("hangman"), feet: { x, y: 400 }, height: 200, comes: 4000 - SETTLES_MS }) as unknown as StageFigure;
 
   // Regression (filmed, 2026-12-23): the fight's page drew its scene anew while he stood beside her, and he drove up from behind a second time.
   it("comes once, however often the scene is drawn while he is said to come", () => {
@@ -428,10 +539,24 @@ describe("the page a boss is paid on", () => {
     expect(past!.ms).toBe(plain!.ms);
   });
 
+  // Regression (films, 2026-12-24): what he paid rolled in at Fast with his wreck still behind the last of it.
+  it.each(["normal", "fast"] as const)("has his wreck's way behind it by the time what he paid rolls in, at %s", (speed) => {
+    const within = GOES.after * speedFactor[speed];
+    const t = new Travel();
+    t.load(5);
+    for (let i = 0; i < 30; i++) t.step(16);
+    const from = t.way;
+    t.stand(true, false);
+    t.pulls(900, within);
+    for (let ms = 0; ms < within; ms += 16) t.step(16);
+    expect(t.way - from).toBeGreaterThan(890);
+  });
+
   // Regression (a player's look, 2026-12-24): the walls of the house she had run into stood among the prizes. Only what
   // lay whole was reckoned, and behind a long train her hardest pull brings her some 1000 px, where the house needs 1700.
   it("has nothing on it of what fell, behind a train of any length, but the last of them, whom the dark keeps", () => {
-    expect([...Object.values(FALLS), ...Object.values(RUNS)].filter((w) => !isLeftBehind(w)).map((w) => w.art)).toEqual(["enemy/devil_aboard"]);
+    // The Devil's horse runs off by itself, and its fall wins no fight.
+    expect([...Object.values(FALLS), ...Object.values(RUNS)].filter((w) => !isLeftBehind(w)).map((w) => w.art)).toEqual(["enemy/devil", "enemy/devil_aboard"]);
     for (const cars of [1, 5, 12])
       for (const needs of [400, 1000, 1700, 2600]) {
         const t = new Travel();

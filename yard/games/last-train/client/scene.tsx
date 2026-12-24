@@ -20,7 +20,7 @@ import type { DrawnTrain } from "./road.tsx";
 import { BILL, NAILED, ridersOn, trainInFight, trainNow, trainWon } from "./road.tsx";
 import { ART, FIG, atStation, cardKind, pageObs } from "./shape.tsx";
 import type { Coming } from "./arrival.ts";
-import { comingIn } from "./arrival.ts";
+import { SETTLES_MS, comingIn } from "./arrival.ts";
 import { BOARDS } from "./blow.ts";
 import { BOSSES } from "./said.ts";
 import { encounterOf, foeRole, holdsFor, hookedBy, isUp, layoutInputOf, weightOf } from "./table.tsx";
@@ -38,7 +38,7 @@ import { BOARD_ART, INK_OF, goesOnWith, titleLayout } from "./front.ts";
 import { landLay, landModel, lastFoe, lostUnder } from "./land.tsx";
 import LIES from "./rail/lies.json" with { type: "json" };
 import { nearOf, overCards, shedLay } from "./near.ts";
-import { staysFor } from "./going.ts";
+import { GOES, staysFor } from "./going.ts";
 import { offerUnder } from "./offer.ts";
 import { outOver } from "./outs.tsx";
 import { workOver } from "./shed.tsx";
@@ -114,6 +114,8 @@ export type Running = {
   readonly built?: 1;
   /** She stands: the train slows to a halt on this page, and gathers way again on the next. */
   readonly stands?: 1;
+  /** What a fight paid rolls in here so many ms after the page has come, by the player's speed; absent where nothing does, and at Instant. */
+  readonly pays?: number;
   /** The carriages on fire, the cows aboard and those in the cab (rail/parts.ts `Aboard`), in JSON, since the shell hands on words and numbers alone; absent for none. */
   readonly aboard?: string;
   /** How large the land is drawn against its pictures, where that is not the train's own size (rail/land.ts). */
@@ -157,7 +159,7 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   // A boss is on his way until the first turn begins, or a press has him there at once (rail/arrival.ts).
   const enc = encounterOf(o);
   const coming = enc === null || m.shell === undefined || m.view.inner.encounter.turn > 0 || m.shell.hurried === true ? null : comingIn({ shell: m.shell }, enc, o.inner.run.day);
-  const brought = coming === null || coming.beside === 0 ? {} : { comes: coming.beside };
+  const brought = coming === null || coming.beside === 0 ? {} : { comes: coming.beside - SETTLES_MS };
   const lost = m.land !== undefined && m.land.fell === null;
   const hp = m.view.inner.hp;
   const hers: Pick<Running, "heat" | "over" | "low" | "out"> = lost ? { heat: 0, over: 1, out: 1 } : { heat: o.fight.train.heat, ...(hp <= 0 ? { out: 1 } : isLow(hp, o.inner.run.maxHp) ? { low: 1 } : {}) };
@@ -190,11 +192,11 @@ function dines(foes: LayoutInput["foes"]): Pick<Running, "dines"> {
   return by === undefined ? {} : { dines: FIG.foe(by.uid) };
 }
 
-/** The moon he stands in (`Running.moon`), or nothing: full while he is on his way into it, and then as the move he shows has it. */
+/** The moon he stands in (`Running.moon`), or nothing: full while he is on his way into it, where he stands as he says his line, and then as the move he shows has it. */
 function moonUp(l: TrainLayout, foes: LayoutInput["foes"], view: LtView, coming: Coming | null): Pick<Running, "moon"> {
   const by = foes.find((f) => inMoon(f.kind));
   if (l.moon === undefined || by === undefined) return {};
-  const comes = coming === null || coming.beside === 0 ? null : coming.beside;
+  const comes = coming === null || coming.beside === 0 ? null : coming.beside - SETTLES_MS;
   const { x, y, r } = l.moon;
   const light = comes !== null ? 2 : (view.moon?.light ?? 2);
   return { moon: JSON.stringify({ who: FIG.foe(by.uid), x, y, r, feet: y + MOON.feet * r, h: MOON.tall * r, light: light as LampUp["light"], ...(comes === null ? {} : { comes }) } satisfies LampUp) };
@@ -362,12 +364,13 @@ export function landScene(m: Model, box: DesignBox, under: number, stands = true
   const land: StageScene = stood ?? { rect: l.stage, backdrop: backdropOf(o.inner.run.act), figures: [...aboard, ...figuresOf(l, []), ...bills], acting: null, bandTop: null, scenery: running };
   const raised = (land.raised ?? 0) + up;
   const fell = fallenOn(m, box);
+  const pays = GOES.after * speedFactor[m.shell.settings.speed];
   return {
     ...land,
     bandTop: null,
     ...(raised > 0 ? { raised } : {}),
     figures: [...land.figures.map(({ value: _dim, ...f }) => ({ ...f, feet: { x: f.feet.x, y: f.feet.y - up } })), ...(fell === null ? [] : [fell])],
-    scenery: { ...land.scenery, rail, ...(stands ? { stands: 1 } : {}) },
+    scenery: { ...land.scenery, rail, ...(stands ? { stands: 1 } : {}), ...(stands && pays > 0 ? { pays } : {}) },
   };
 }
 
