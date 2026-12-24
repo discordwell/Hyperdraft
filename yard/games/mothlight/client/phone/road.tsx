@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import type { CardView, FenceView } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
-import { AgainButton, ChooseButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
@@ -37,7 +37,7 @@ import { useHome, useSea } from "../sea.tsx";
 import { lostBy, lostStood } from "../water.ts";
 import { deedNow, moves, obsOf, stopOf } from "../road/index.tsx";
 import { CLOTHS } from "../road/lighter.ts";
-import { DealMarks } from "../road/offered.tsx";
+import { DealMarks, OtherDeals } from "../road/offered.tsx";
 import type { Picture } from "../road/place.tsx";
 import { Painted, RelicPicture, pictureOf, upgradeWord } from "../road/place.tsx";
 import { SELL, lightSale } from "../road/sale.ts";
@@ -305,7 +305,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
       foot={
         <>
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>
-          <ChooseButton<Shape> send={send} deals={!offer} className="quiet" />
+          {!offer && <OtherDeals send={send} className="quiet" />}
           {offer && <DealMarks send={send} phone />}
           <AgainButton<Shape> label="Again" difficulty={run.difficulty} send={send} noDeal={offer} className="go" />
         </>

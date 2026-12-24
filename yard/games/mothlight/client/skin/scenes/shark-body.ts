@@ -168,7 +168,7 @@ export const PARTS: readonly ((it: Making, into: THREE.Object3D, moves: Moves) =
     // The iron somebody left in him, where the boards leave it to be seen, and its rope.
     const [hx, hy, hz] = skinAt(1.8, 2.55, -0.015), way = new THREE.Vector3(-0.3, -1.07, -0.2).normalize(), rod = (k: number): V3 => [hx + way.x * k, hy + way.y * k, hz + way.z * k];
     heap.limb({ color: "#c2a98e", under: "#54433f", rough: 0.5, metal: 0.2 }, [rod(0), rod(0.6), rod(1.05)], 0.017, 8, 8).limb(THINGS.iron, [rod(1.0), rod(1.1), rod(1.2)], (t) => 0.022 - 0.006 * t, 6, 8).add(new THREE.TorusGeometry(0.032, 0.009, 6, 14).translate(...rod(1.23)), THINGS.iron);
-    heap.limb({ color: "#3a1a28", rough: 0.9 }, [skinAt(1.7, 2.5, 0.0), skinAt(1.8, 2.55, 0.006), skinAt(1.92, 2.6, 0.0)], (t) => 0.003 + 0.03 * sin(t * PI), 10, 8);
+    heap.limb({ color: "#3a1a28", rough: 0.9 }, [skinAt(1.785, 2.49, 0.0), skinAt(1.795, 2.55, 0.004), skinAt(1.815, 2.6, 0.0)], (t) => 0.004 + 0.034 * sin(t * PI), 10, 8);
     const end = rod(1.25);
     heap.rope(THINGS.rope, [end, [end[0] + 0.3, end[1] - 0.16, end[2] + 0.05], [end[0] + 0.8, end[1] - 0.05, end[2] - 0.1], [end[0] + 1.4, end[1] - 0.24, end[2] + 0.06], [end[0] + 2.0, end[1] - 0.12, end[2] - 0.06]], 0.02, 120);
     put(heap.mesh(flesh(it, moves, false), false), into);
