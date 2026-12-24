@@ -7,3 +7,12 @@
 00:17 done. Suite 450 of 450 on 4ea423d8c. Open: a second boss needs its own line in skin/stops/fallen.ts; a hard fight's keepsake still stands on the old card page (stops.tsx Keepsakes).
 00:40 "fallen" took over: the page after every HARD hunt as a place with its own beaten hunter.
 00:55 the plan of "fallen": skin/profile.ts drawings tell their `eyes()` (with the skin round them), skin/unknowns/kit.ts `lids` shuts them for any figure; the table is skin/stops/beaten.ts (a row a hunt, bosses too, nothing in a row that the figure or the act says), skin/stops/fallen.ts draws it: a boss on the near ground as before, a hard hunter smaller on a bank further back with Maren beside it, over the keepsakes and never behind them; engine.tsx observation gets `won` (the hunt last won, run.lastEncounter), because the map does not name an act's last fight in a real run. Tools: ~/play/places/hard.ts (page photographs by hunt key and number of keepsakes), lids.ts, cast.ts, any.ts.
+
+# places, the cards (24 December; another lane than the one above, same name): No Vacancy, Homesick Eel, Paid in Fish
+09:53 begun. Worktree ~/wt/places on pelagic/places, moved forward from d6d6ba443c (an ancestor) to origin/pelagic/lead 73b8ae5b5d. Ports 5441, 5442, 5443.
+Plan (10:06):
+- "place": THING p1..p6 = the place itself in the order they are taken (stand.ts SIX), kept in the state (`FallState.signs`), so a reload or UNDO leaves it where she tapped. Not "the order in which they close": the page would forget the tapped place.
+- No Vacancy's price: the places stay closed in the NEXT fight too (`FallRun.shut`). On the turn she wins she still sells a place. Left out: cards next turn (careful), nobody strikes (kills Strawberry Squid), tired followers, no ink (too small). One place always stays open.
+- floor = min(ring, 6 less signs as counted when they were hung), so signs and the Humpback's ring never lie on one place.
+- "home": things are c<uid>; `homeOf` = FallRun.home less a mark "fromhome <uid>" (Whale Rib's too). The page of the cards at home asks `ahead` for each card's price: preview = fight.
+- Paid in Fish: payProblem/pay take what a food is worth; mana first, food last; change = flag turn.change.

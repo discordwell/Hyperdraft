@@ -24,3 +24,13 @@
 - MEASURED, 14 fights tried through the real worker code, 4 threads, the worker shared with others (/tmp/lb-lost3.txt): 12 were lost; done in 9, 11, 18, 19, 22, 24, 34, 43,
   65, 76, 120 and 150 s. The last turn's line, where there is one, in 1 to 1.5 s; "could still be won" in 7 to 27 s. 7 of 12 name a change, 3 were lost when they began, in 1 nothing stood out, 1 was the cards that came.
 - Tools: build.sh NAME builds into /tmp/lookback-rel/NAME (5341/NAME/), PAGE=NAME seen.sh; save.ts --difficulty regular.
+- 08:26 landed 6965930f8c: yard-trunk c449cdfd37 merged. What a card asks is answered and the turn goes on as played (trunk's); a change that shows something hidden is gone on from to the
+  turn's end, and the line says "and gone on from there" (ours, `goesOn`). The lines: what she could have done first, at most one more, counts only where a change is named (the owner's shape).
+- 08:42 found in a browser: a run carried over by a newer build in the middle of a fight, on Regular, said "This fight can't be played again": the shell's `keptFrom` took the undo's base,
+  which lies before the fight. Mended in packages/shell/src/lookback/kept.ts with a test (lookback.test.ts, two cases). The trunk's author mended part of it on the same morning; the join keeps ours, which holds his.
+- 09:43 landed ba51709273: yard-trunk 6cb509f6b6 joined. Words come from `Engine.did` for UNDO and the look back alike: client/did.ts (order, act, ink, stones, light), by the page's names in engine.tsx
+  and by the look back's richer ones (which strike, "one Krill") in lookback/words.ts. lookback/rules.ts is what the worker is served. The package keeps `Rules.page/full/card/together`; the shell's `Did` has `not` and `who`.
+  UNDO: `useUndoPress` in our look and sentences. Between two hunts it now stays, dimmed, once all is taken back: held, it leads forward again.
+- Tools: save.ts also writes bossN-SEED.json (N steps after an act's boss on Regular); undo.sh (UNDO by mouse or finger, pictures to /tmp/lb/undo); fresh saves in /tmp/lb/saves2 (build 6cb509).
+- MEASURED on the join, 5 cores told, a shared worker: desk (Man o' War, 6 turns) first line 2.2 s, done 30 s; phone (Carmine's Biggest) first 2.9 s, done 96 s; an earlier desk run (The Long One) 2.7 and 24 s.
+- WEAK: two in twelve fights take over 90 s (up to 153) on a shared worker; a whole other turn is told only by SHOW ME; last-turn lines with an ink are long; on a phone four lines have to be slid; the worker's script is 1.29 MB.
