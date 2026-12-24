@@ -1,0 +1,3 @@
+far: machine 2 has been given back, using 1
+far: three heavy things run on machine 1, yours waits for a place
+      Tests  134 passed (134)

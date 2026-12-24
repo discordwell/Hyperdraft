@@ -1,0 +1,15 @@
+build 90 = a9e677c39f48416a3119f99de474988cc649a815
+changed on the server: src/engine/clankers_core.py src/table/games/clankers.py src/wiki/clankers.py src/wiki/depths.py src/wiki/looks/clankers.json src/wiki/signs.json 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: cats desk hearthstone phone pokemon desk mtg phone yugioh desk depths phone scp desk clankers phone finance desk minecraft phone kindling desk draft phone
+type check: exit 0
+      Tests  2752 passed (2752)
+FAILED tests/wiki/test_asked.py::test_what_things_look_like_belongs_to_something_the_wiki_has[depths]
+5359 tests dealt:
+2679 passed, 1 skipped in 209.26s (0:03:29)
+1 failed, 2678 passed in 269.20s (0:04:29)
+FAILED tests/wiki/test_asked.py::test_what_things_look_like_belongs_to_something_the_wiki_has[depths]
+1367 passed, 71 skipped in 165.41s (0:02:45)
+matches: 12 of 12, threw: 0, broke: 0
+22:55
