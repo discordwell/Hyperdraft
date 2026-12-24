@@ -35,7 +35,7 @@ import { asksText } from "./foes/words.ts";
 import { inTheGap } from "./foes/moth.ts";
 import { behindOf } from "./foes/scp_106.ts";
 import type { BarsAsked } from "./foes/foe.ts";
-import { askOf, asksNothingIn, barsOf, foeCounts, foeKeeps, foeMisses, foeShutsAim, foesCount, foesOutside, foeStays, saysOf, saysNow } from "./foes/index.ts";
+import { askOf, asksNothingIn, barsOf, foeCounts, foeKeeps, foeKnows, foeMisses, foeShutsAim, foesCount, foesOutside, foeStays, saysOf, saysNow } from "./foes/index.ts";
 import { nextHand } from "./box.ts";
 import { asleepIn, betterNow, comesNext, drawsNothing, firstBlockIsQuiet, goneOncePlayed, holdsOne, holdsWholeDeck, keepsSleepers, pairsOff } from "./deals.ts";
 import { madeCard, madeOf, madeSeen } from "./made.ts";
@@ -49,7 +49,7 @@ import { creepedNow } from "./ops/dread.ts";
 import { jitteryTitle } from "./ops/marks.ts";
 import { GIVES_HYPE, onCameraNow } from "./ops/show.ts";
 import { keptPays } from "./ops/turn.ts";
-import type { AmountNow } from "./now.ts";
+import type { AmountNow, ClauseAt } from "./now.ts";
 import { amountsNow } from "./now.ts";
 import { blowLost, cagePort, comingBlows } from "./port.ts";
 import { plainSaid } from "./plain.ts";
@@ -371,24 +371,24 @@ const CASHED: Readonly<Record<string, { readonly by: string; readonly says: stri
  * A card that hits more than once (ops/aims.ts `aimAgain`) is its act written once for each hit: the act of one hit, how
  * many there are, and where on its face the last one ends; null for a card that hits once.
  */
-function hitsOf(effect: readonly Op[]): { readonly act: readonly Op[]; readonly times: number; readonly end: number } | null {
+function hitsOf(effect: readonly Op[]): { readonly act: readonly Op[]; readonly first: number; readonly times: number; readonly end: number } | null {
   const again = effect.flatMap((op, i) => (op.op === "mech" && op.id === CAGE && op.ev === "aimAgain" ? [i] : []));
   if (again.length === 0) return null;
   const first = effect.findIndex((op) => op.op === "mech" && op.id === CAGE && op.ev === "aimed") + 1;
   const act = effect.slice(first, again[0]);
-  return { act, times: again.length + 1, end: again[again.length - 1]! + 1 + act.length };
+  return { act, first, times: again.length + 1, end: again[again.length - 1]! + 1 + act.length };
 }
 
 /**
  * Peekaboo's hits, said whole: each frightens by its own number, and by all that the hits before it added to every aim at
  * the thing. Null for a card whose hits add nothing.
  */
-function risesOf(hits: NonNullable<ReturnType<typeof hitsOf>>, said: Said): readonly string[] | null {
+function risesOf(hits: NonNullable<ReturnType<typeof hitsOf>>, said: Said): { readonly hits: string; readonly then: string } | null {
   const of = (ev: string): number => hits.act.reduce((n, op) => n + (op.op === "mech" && op.ev === ev && typeof op.n === "number" ? op.n : 0), 0);
   const adds = of("jitter");
   if (adds === 0 || hits.act.length !== 2) return null;
   const each = Array.from({ length: hits.times }, (_, i) => of("scare") + i * adds);
-  return [`aim at a thing ${timesWord(hits.times)}: ${each.slice(0, -1).join(", ")}, then ${each.at(-1)} Fright`, `it then takes ${hits.times * adds} more when aimed at`];
+  return { hits: `aim at a thing ${timesWord(hits.times)}: ${each.slice(0, -1).join(", ")}, then ${each.at(-1)} Fright`, then: `it then takes ${hits.times * adds} more when aimed at` };
 }
 
 /** A whole number's words as core words an amount: "6 bars", or the amount per a count as core says it. */
@@ -445,8 +445,8 @@ function otherClause(tc: TextCtx, op: Extract<Op, { op: "mech" }>, held: readonl
   return m?.cardOp === undefined ? op.ev : m.cardOp.text(op.ev, op.n, quantityOf(tc, op.n), { game: tc.game, held });
 }
 
-/** A clause of a card as its face says it, with its place on the face (now.ts `ClauseAt`); `also` a second word that counts beside its first (Lean on It); `tail` what is said after the number it makes now. */
-type Clause = { ev: string; text: string; op: number; floor: number | null; also?: number; tail?: string };
+/** A clause of a card as its face says it, with its place on the face (now.ts `ClauseAt`); `also` what else in it counts, a second word beside its first (Lean on It) or a card's later hits (Peekaboo); `tail` what is said after the number it makes now. */
+type Clause = { ev: string; text: string; op: number; floor: number | null; also?: readonly ClauseAt[]; tail?: string };
 /** A card's Loud as its last sentence says it: its place on the face, and its number under the run's trophies, 0 for a quiet card. */
 type LoudSaid = { readonly text: string; readonly op: number; readonly n: number };
 /** What it is in the fight now, where that is another number: a count's (Encore), a power's, or none under a hush. */
@@ -457,7 +457,7 @@ const loudNow = (loud: LoudSaid | null, read: ReturnType<typeof amountsNow>): Am
 
 /** The numbers a clause's counts make now, in its words' order. */
 const numbersOf = (b: Clause, read: ReturnType<typeof amountsNow>): readonly AmountNow[] =>
-  [b, ...(b.also === undefined ? [] : [{ op: b.also, floor: null }])].flatMap((c) => read(c) ?? []);
+  [b, ...(b.also ?? [])].flatMap((c) => read(c) ?? []);
 
 /** A face's words, clause by clause, as `cageCardText` joins them: another module's first, each clause of its own, its Loud's last. Null for a card the cage does not word. */
 function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly string[]): { readonly face: CardFace; readonly lead: readonly string[]; readonly body: readonly Clause[]; readonly loud: LoudSaid | null } | null {
@@ -478,10 +478,11 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     // Peekaboo: each hit is harder than the last, said in numbers (2026-12-23).
     // Any other: one hit's acts in one clause, then how many there are.
     const act = hits.act.flatMap((op, i) => (isCage(op) ? [clauseOf(op.ev, typeof op.n === "number" ? op.n : 0, quantityOf(tc, op.n), i === 0 ? "a thing" : "it", said).split(":")[0]!] : [chassisClause(tc, op)]));
-    const last = { ev: "aimAgain", op: hits.end - 1, floor: null };
+    // Each hit where its own Fright is said, and a later one with what its aim sets off before it.
+    const [one, ...later] = Array.from({ length: hits.times }, (_, i): ClauseAt => ({ op: hits.first + i * (hits.act.length + 1), floor: i === 0 ? null : hits.first + i * (hits.act.length + 1) - 1 }));
     const rises = risesOf(hits, said);
-    if (rises !== null) body.push(...rises.map((text) => ({ ...last, text })));
-    else body.push({ ...last, text: `${act.join(" and ")}, ${timesWord(hits.times)}` }, { ...last, text: "each counts as a card you aim" });
+    if (rises !== null) body.push({ ev: "aimAgain", text: rises.hits, ...one!, also: later, tail: `. ${cap(rises.then)}` });
+    else body.push({ ev: "aimAgain", text: `${act.join(" and ")}, ${timesWord(hits.times)}`, ...one!, tail: ". Each counts as a card you aim" });
     named = true;
   }
   for (const [i, op] of face.effect.entries()) {
@@ -554,9 +555,14 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       continue;
     }
     const joined = last === undefined ? null : (familyOf(op.ev)?.joins?.(op.ev as never, k, q, last, said) ?? null);
+    // Dinner Gong's Fright, and then who runs in: two sentences, each with its own number.
+    if (joined !== null && last!.ev === "scareLoose" && joined.startsWith(`${last!.text}. `)) {
+      body.push({ ev: op.ev, text: joined.slice(last!.text.length + 2), op: i, floor: null });
+      continue;
+    }
     if (joined !== null) {
       last!.text = joined;
-      if (familyOf(last!.ev)?.grows[last!.ev as never] !== undefined) last!.also = i;
+      if (familyOf(last!.ev)?.grows[last!.ev as never] !== undefined) last!.also = [{ op: i, floor: null }];
       else [last!.floor, last!.op] = [last!.op, i];
       last!.ev = op.ev;
       continue;
@@ -609,17 +615,14 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       continue;
     }
     if (op.ev === "reveal" && last !== undefined && last.ev === "scareLoose") {
-      last.text = `${last.text}. ${cap(spendWords(said))}: ${q(() => "")} more for each`;
-      last.ev = op.ev;
-      last.op = i;
+      body.push({ ev: op.ev, text: `${spendWords(said)}: ${q(() => "")} more for each`, op: i, floor: null });
       continue;
     }
     if (op.ev === "giveaway" && last !== undefined && last.ev === "scareLoose") {
       // "with each": "for each card used up" is the readers' phrase, for a count of the whole fight (judge-true-text TT-2). "all
       // loose things": Bump in the Night and Hello, Everybody!, which stay, open on "every loose thing" (B5.29-look-alike).
-      last.text = `frighten all loose things ${(face.effect[last.op] as { readonly n?: unknown }).n}. This fight, ${q(() => "")} more with each card used up`;
-      last.ev = op.ev;
-      last.op = i;
+      last.text = `frighten all loose things ${(face.effect[last.op] as { readonly n?: unknown }).n}`;
+      body.push({ ev: op.ev, text: `this fight, ${q(() => "")} more with each card used up`, op: i, floor: null });
       continue;
     }
     // Live Stream's better face and Superfan's (2026-12-22): the power's two halves, one sentence.
@@ -1375,6 +1378,8 @@ export type CageView = {
   };
   /** What a thing has made of cards of his for this fight, by uid (made.ts; 2026-12-22). Absent: none. */
   readonly made?: Readonly<Record<string, MadeCard>>;
+  /** The cards of his hand that a thing here has seen before, by uid, so that they frighten it half as much (cage/foes `knows`). Absent: none. */
+  readonly seen?: readonly number[];
   /** The numbers the hand's counts make now, by card (now.ts): its words say them, and a narrow face shows them. Absent with none. */
   readonly now?: Readonly<Record<string, readonly AmountNow[]>>;
   /** The cards he starts his next turn with, where some come back beside his five (box.ts `nextHand`); absent while none do. */
@@ -1597,6 +1602,7 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const hand = es.enc.piles.hand.map((h) => h.uid);
   const now = Object.fromEntries(hand.map((uid) => [String(uid), cageAmounts(es, uid)] as const).filter(([, a]) => a.length > 0));
   const view = cageView(things, names, s, port, ruleCtx(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es), line.filter((e) => past.includes(e)).length, new Map((s.gate?.behind ?? []).map((uid) => [uid, blowLost(es, uid as EnemyUid)])), keyStepIn(es.game, es.enc.caseId));
+  const seen = hand.filter((uid) => things.some((th) => foeKnows(s, th.uid, es.run.deck[uid]!.card)));
   const made = madeSeen(es);
   const better = betterNow(es, s);
   const next = nextHand(es, s);
@@ -1605,7 +1611,7 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const end = endForecast(es);
   const { spare: _spare, ...door } = end ?? { ...view.door, spare: 0 };
   const cards = fightOffer(es);
-  return { ...view, door, ...(cards === 0 ? {} : { offer: { cards, on: fullestCell(s, port, ruleCtx(es)).on } }), ...(better.length > 0 ? { better } : {}), ...(Object.keys(now).length > 0 ? { now } : {}), ...(made === undefined ? {} : { made }), ...(next === null ? {} : { nextHand: next }), ...(comes === null ? {} : { next: comes }), ...(coming.length === 0 ? {} : { coming }), ...(s.stored === undefined ? {} : { stored: { who: s.stored.who, heads: asleepIn(s), push: s.stored.awake ? asleepIn(s) * STORAGE.push : 0 } }) } as unknown as Json;
+  return { ...view, door, ...(cards === 0 ? {} : { offer: { cards, on: fullestCell(s, port, ruleCtx(es)).on } }), ...(better.length > 0 ? { better } : {}), ...(seen.length > 0 ? { seen } : {}), ...(Object.keys(now).length > 0 ? { now } : {}), ...(made === undefined ? {} : { made }), ...(next === null ? {} : { nextHand: next }), ...(comes === null ? {} : { next: comes }), ...(coming.length === 0 ? {} : { coming }), ...(s.stored === undefined ? {} : { stored: { who: s.stored.who, heads: asleepIn(s), push: s.stored.awake ? asleepIn(s) * STORAGE.push : 0 } }) } as unknown as Json;
 }
 
 /**

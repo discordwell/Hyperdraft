@@ -48,7 +48,8 @@ function hunter(): string {
 /** Where it stands, in the painting's measure. */
 const AT = { x: 334, y: 703 } as const;
 
-/** What is laid over the painting. */
-export const scp939ShutIn = (): string =>
-  `<defs><clipPath id="between-939"><path d="${OPENINGS.map(poly).join("")}"/></clipPath><mask id="but-the-tag"><path fill="#fff" d="${box(290, 330, 310, 400)}"/><path fill="#000" d="${poly(TAG)}"/></mask></defs>` +
-  `<g mask="url(#but-the-tag)"><g clip-path="url(#between-939)">${cellBehind()}${flat(ellipse(AT.x + 128, AT.y - 1, 150, 9), SHADE)}<g data-who="scp-939" transform="translate(${AT.x} ${AT.y})">${hunter()}</g></g></g>`;
+/** What is laid over the painting for a boss that is not the Grey Man: the cell where he stood, and in it who was shut in, `drawn` with its feet at 0. */
+export const inTheCell = (who: string, drawn: string): string =>
+  `<defs><clipPath id="between-the-bars"><path d="${OPENINGS.map(poly).join("")}"/></clipPath><mask id="but-the-tag"><path fill="#fff" d="${box(290, 330, 310, 400)}"/><path fill="#000" d="${poly(TAG)}"/></mask></defs>` +
+  `<g mask="url(#but-the-tag)"><g clip-path="url(#between-the-bars)">${cellBehind()}${flat(ellipse(AT.x + 128, AT.y - 1, 150, 9), SHADE)}<g data-who="${who}" transform="translate(${AT.x} ${AT.y})">${drawn}</g></g></g>`;
+export const scp939ShutIn = (): string => inTheCell("scp-939", hunter());

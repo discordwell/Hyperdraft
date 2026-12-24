@@ -278,7 +278,7 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   tomorrow: "status.counted",
   // A small mark, made.
   sits: "status.other", types: "status.other", rolls: "status.other", caps: "status.other",
-  ticks: "status.other", blots: "status.other", fills: "status.other",
+  learns: "status.other", ticks: "status.other", blots: "status.other", fills: "status.other",
 };
 
 /**

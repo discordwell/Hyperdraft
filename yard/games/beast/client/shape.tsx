@@ -754,6 +754,8 @@ export const GLYPHS = [
   "mend",
   // a thing that holds some of his cards
   "net",
+  // 2026-12-24: a card a thing has seen before (SCP-2006)
+  "seen",
   // 2026-12-24: an antimemetic field, as the next card costs one of his hand and as it costs none
   "takes", "takesNone",
   // 2026-12-22, A Cell for Two: a thing in the cage with someone, and one left over
@@ -827,6 +829,7 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   leaves: "raised",
   winds: "winds",
   windsLong: "winds",
+  learns: "seen",
   chainOff: "chain",
   leans: "cut",
   breaksIn: "hit",
