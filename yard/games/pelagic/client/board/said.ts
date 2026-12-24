@@ -127,7 +127,7 @@ function partSaid(k: Kin, b: Board, name: Names): string {
   const x = afterOf(b)?.foes[k.uid];
   const sinks = x?.dies === "end";
   const touch = k.view.threads > 0 ? `, and whoever strikes it is Stung ${k.view.threads}` : "";
-  const first = sinks ? b.hunter?.own?.word === "parts" ? "Your strikes sink it, and the others strike harder." : "Your strikes sink it." : (x?.loses ?? 0) > 0 ? `Your strikes take ${x!.loses} of its ${k.plate.toughness}${touch}.` : `Let a follower go over it to strike it${touch}.`;
+  const first = sinks ? b.hunter?.own?.word === "parts" && b.hunter.own.hushed === 0 ? "Your strikes sink it, and the others strike harder." : "Your strikes sink it." : (x?.loses ?? 0) > 0 ? `Your strikes take ${x!.loses} of its ${k.plate.toughness}${touch}.` : `Let a follower go over it to strike it${touch}.`;
   return said(first, sinks ? null : k.does === "brood" ? `Then it makes every strike of the others ${broodsBy(b)} harder, for good.` : k.does === "strike" ? `Then it ${strikesHer(k, b, name)}.` : null);
 }
 

@@ -115,6 +115,16 @@ describe("a round after the hush", () => {
     expect(floorNow(w.end().es, w.s)).toBe(6);
     expect([floorNow(w.end().es, w.s), own(w).hushed]).toEqual([3, 0]);
   });
+  it("the Man o' War's brood does what it does by itself, and no more for one that has fallen", () => {
+    const after = (hushed: boolean): readonly number[] => {
+      const w = new Water({ hunt: "boss-1d", hand: [...HAND, "nip"] });
+      w.es.enc.enemies.find((e) => e.uid === w.foe("kin-mouth-1"))!.hp = 1;
+      if (hushed) w.cast("says-who");
+      return comes(w.cast("nip", { at: "kin-mouth-1" }).end());
+    };
+    // Written for 7 and 5: 2 harder for the one that is down, and by what the brood did, 1, and 1 more for that one.
+    expect([after(false), after(true)]).toEqual([[7 + 2 + 2, 5 + 2 + 2], [7 + 2 + 1, 5 + 2 + 1]]);
+  });
   it("a mark on the hunter's health that was passed meanwhile is passed then", () => {
     const w = new Water({ hunt: "boss-2", health: 130, hand: [...HAND, "hot-plume"], food: 20 });
     w.cast("says-who").cast("hot-plume");
