@@ -26,7 +26,7 @@
 .dr-bust { position: relative; align-self: stretch; width: 96px; overflow: hidden; } .dr-bust .dr-person { position: absolute; left: 0; top: 4px; width: 100%; }
 .dr-who-is { flex: 1; align-self: start; padding: 14px 4px 0; display: flex; align-items: center; gap: 7px; color: #fff5dc; font-size: 16px; } .dr-who-is b { font: 600 21px/1 var(--t-font); } .dr-who-is > span { display: flex; gap: 3px; min-height: 21px; }
 .dr-who[data-seat='2'] .dr-who-is { flex-direction: row-reverse; }
-.dr-who-pile { position: absolute; left: 156px; bottom: 16px; height: 22px; } .dr-who[data-seat='2'] .dr-who-pile { left: auto; right: 156px; } .dr-who-pile i { width: 4px; height: 20px; border-radius: 1px; background: linear-gradient(90deg, #c23a58, #8f1d38 60%, #5c0f24); margin-right: -1.5px; }
+.dr-who-pile { position: absolute; left: 156px; bottom: 16px; height: 22px; } .dr-who-is > .dr-who-pile { gap: 0; } /* 44px to the first pane: from the eighth on they lie closer */ .dr-who[data-seat='2'] .dr-who-pile { left: auto; right: 156px; } .dr-who-pile i { width: 4px; height: 20px; border-radius: 1px; background: linear-gradient(90deg, #c23a58, #8f1d38 60%, #5c0f24); margin-right: min(1.5px, 40px / var(--of) - 4px); }
 .dr-packet { position: absolute; z-index: 3; left: 102px; bottom: 10px; width: 40px; height: 56px; filter: drop-shadow(0 4px 4px rgb(30 20 70 / .5)); transform-origin: center; }
 .dr-packet { animation: dr-caught .26s ease-out; } @keyframes dr-caught { 0% { transform: scale(1.22) rotate(-6deg); } 55% { transform: scale(.94); } }
 .dr-who-pile i { animation: dr-caught .3s ease-out; }
@@ -152,6 +152,7 @@
 .dr-pack-card[data-meant=cost]::after { inset: 3.4% 3.6% auto auto; width: 27%; height: 8.8%; border-radius: 99px; background: none; box-shadow: 0 0 0 4px #17c17b, 0 0 12px 5px rgb(40 220 150 / .8); opacity: 1; }
 .dr-thumbs [data-meant] { border-radius: 5px; box-shadow: 0 0 0 3px #17c17b; opacity: 1 !important; }
 .dr-rest [data-meant] .dr-title { box-shadow: inset 0 0 0 2px #17c17b, 0 0 8px 2px rgb(40 220 150 / .8); } .dr-line[data-meant] { box-shadow: inset 0 0 0 1.5px #17130f, 0 0 0 2.5px #17c17b; }
+.dr-mine[data-meant] .dr-cost:not([data-empty]) .dr-coin { box-shadow: 0 0 0 3px #17c17b, 0 0 10px 5px rgb(40 220 150 / .7); animation: t-lesson 1.7s ease-in-out infinite; }
 .dr-go[data-meant] { animation: t-lesson 1.7s ease-in-out infinite; } .dr-packet-place .dr-wrap[data-meant]:not(:active) { animation: dr-laid .42s cubic-bezier(.3, .7, .4, 1) backwards, t-lesson 1.7s .6s ease-in-out infinite; }
 
 /* A phone, upright or on its side (`usePhone`). */
@@ -226,4 +227,4 @@
 }
 @media (max-width: 380px) { .dr-prize > .dr-sign { align-self: end; margin: 0 -40px -4px 0; } }
 @media (max-width: 760px) and (max-height: 500px) and (orientation: landscape) { .dr-land button { width: 30px; left: 2px; } .dr-land button:last-child { right: 2px; } .dr-land-is .mx-pip { left: calc(50% - 19px); font-size: 12px; } .dr-land-is b { left: calc(50% + 8px); font-size: 20px; height: 20px; } }
-@media (prefers-reduced-motion: reduce) { [data-meant], [data-meant]::before, .dr-wrap, .dr-wrap *, .dr-wrap *::after, .dr-packet, .dr-who-pile i, .dr-go .dr-disc, .dr-tally, [data-counts], .dr-over-record b, .dr-pack-card::after { animation: none !important; } .dr-pack-card, .dr-card { transition: none; } }
+@media (prefers-reduced-motion: reduce) { [data-meant], [data-meant]::before, [data-meant] .dr-coin, .dr-wrap, .dr-wrap *, .dr-wrap *::after, .dr-packet, .dr-who-pile i, .dr-go .dr-disc, .dr-tally, [data-counts], .dr-over-record b, .dr-pack-card::after { animation: none !important; } .dr-pack-card, .dr-card { transition: none; } }

@@ -87,8 +87,8 @@ it('names an answer that no card stands for, and offers each', () => {
   const ask = (what: string, moves: Move[]) => {
     const none = { monsters: [], backs: [], hand: [], grave: [], banished: [], extra: [] };
     const play = {
-      board: { you: none, foe: none, cards: { z: { name: 'Don Zaloog' } }, asks: { asked: 'you', card: 'z', what } }, table: { moves, yours: true }, asked: { spots: new Map(), whole: [] },
-      hold: null, sent: null, ways: null, gathered: new Set<string>(), card: () => undefined, bind: () => () => {}, pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } }, rest: () => {},
+      board: { you: none, foe: none, cards: { z: { name: 'Don Zaloog' } }, asks: { asked: 'you', card: 'z', what } }, table: { moves, ask: 'choice', yours: true }, asked: { spots: new Map(), whole: [] },
+      hold: null, sent: null, ways: null, gathered: new Set<string>(), standing: () => null, card: () => undefined, bind: () => () => {}, pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } }, rest: () => {},
     } as unknown as Play;
     const page = render(<Here.Provider value={play}><Tray /></Here.Provider>), said = screen.getAllByRole('button').map((b) => b.textContent);
     page.unmount();
@@ -96,6 +96,11 @@ it('names an answer that no card stands for, and offers each', () => {
   };
   expect(ask('steal', [pick('pick:z:hand', 'A random card of their hand', [2]), pick('pick:z:deck', 'The top 2 of their deck', [3])])).toEqual(['A random card of their hand', 'The top 2 of their deck']);
   expect(ask('destroy', [pick('pick:z:', 'Destroy none', [])])).toEqual(['None']);
+  // On 2026-12-24 D.D. Warrior Lady asked "Banish them both?" with one button, "Neither": nothing said that a touch on the other one is the yes.
+  const both = { ...pick('pick:z:foe', 'Banish both', []), targets: ['foe'] };
+  expect(ask('banish both', [both, pick('pick:z:', 'Banish neither', [])])).toEqual(['Both', 'Neither']);
+  expect(ask('summon', [{ ...both, label: 'Summon Giant Germ' }, pick('pick:z:', 'Summon none', [])])).toEqual(['Summon it', 'None']);
+  expect(ask('summon', [both, { ...both, id: 'pick:z:other', targets: ['other'] }, pick('pick:z:', 'Summon none', [])])).toEqual(['None']); // which of them is said by a touch
 });
 
 /** 2026-12-24: "Take a HERO, or destroy which?", with nothing on the field to destroy. */

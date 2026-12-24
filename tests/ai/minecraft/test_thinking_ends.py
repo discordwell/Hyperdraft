@@ -73,12 +73,20 @@ PLAYED = {
 }
 
 
+#: The two lists as they were dealt then: a move names a card by its place in the shuffled deck.
+THEN = {name: [card for card in twice for _ in range(2)] + rest for name, twice, rest in (
+    ("builder", ("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Village Reinforcements", "Crafting Table", "Furnace", "Farm Plot",
+                 "Chest", "Village Watchtower", "Iron Door", "Beacon", "Alex's Scout"), ["Snow Golem"] + ["Iron Golem"] * 3),
+    ("horrors", ("Hollowed Villager", "Whispering Wraith", "Shadow Crawler", "Sleep-Stealer", "Ratman", "Cave Dweller", "The Man from the Fog",
+                 "Herobrine", "Fog Roll", "Drag to the Dark", "Goatman's Hex", "Skinwalker", "Creeper Ambush"), ["Wither Skeleton"] + ["Lost Soul"] * 3))}
+
+
 @pytest.mark.parametrize("match, at", [("raider", 31), ("raider", 42), ("builder", 28)])
 def test_hard_plays_its_turn_to_the_end_when_its_time_is_gone(match, at):
     """It ended its turn with a mob in hand it could pay for and a strike not made, since its time was up in the middle of
     a line. Without any time at all its turn is still worth as much as Regular's, and nothing is left that would help."""
     decks, seed, moves = PLAYED[match]
-    game = registry.new_game(tuple(registry.DECKS[d] for d in decks), seed)
+    game = registry.new_game(tuple({**registry.DECKS, **THEN}[d] for d in decks), seed)
     for move in moves.split()[:at]:
         PORT.apply(game, next(a for a in PORT.legal(game, PORT.decision(game)) if a.id == move))
     seat, worth = C.to_move(game.world), {}
@@ -107,3 +115,24 @@ def test_a_creeper_beside_the_player_does_not_wait(level, creeper):
         put(w, 1, "Zombie", f"lane{lane}")
     line = bot.plan(w, 0, bot.LEVELS[level], random.Random(1))
     assert ("strike", hidden.id, "you") in line
+
+
+@pytest.mark.parametrize("dice", range(3))
+def test_hard_keeps_a_card_that_destroys_for_something_worth_it(dice):
+    """The first turn of a match a person played (2026-12-24): a Putrefy went into their Bed for 2 of its 6, before anything else of theirs stood there."""
+    game = registry.new_game((registry.DECKS["compleated"], registry.DECKS["raider"]), 1435903477)
+    for move in ("mine:2", "play:a04:lane1", "craft:torch:lane2"):
+        PORT.apply(game, next(a for a in PORT.legal(game, PORT.decision(game)) if a.id == move))
+    w = game.world
+    assert "Putrefy" in [w.names[c] for c in w.seats[w.me].hand]
+    line = bot.plan(w, w.me, bot.LEVELS["hard"], random.Random(dice), float)
+    assert not any(act[0] == "play" and w.names[act[1]] == "Putrefy" for act in line)
+
+
+@pytest.mark.parametrize("dice", range(2))
+def test_hard_still_spends_it_where_it_is_worth_it(dice):
+    w = world(DAY)
+    w.seats[1].hand, w.seats[0].mats = [], [0, 1, 1, 1, 0]
+    golem = put(w, 1, "Iron Golem", "lane1")
+    card = hold(w, "Putrefy")
+    assert ("play", card, golem.id) in bot.plan(w, 0, bot.LEVELS["hard"], random.Random(dice), float)

@@ -1,21 +1,23 @@
 /** What a blow takes stands over the tower of the boat it struck, where there is only water, goes along with it and is gone in half a second.
- * Blows that fall together count up: three torpedoes of a volley at one each are -1, -2, -3, each as it strikes. */
+ * Blows that fall together count up: three torpedoes of a volley at one each are -1, -2, -3, each as it strikes. One that falls by itself
+ * writes its own number: the one before it goes. */
 import type { XY } from './scene/maths';
 
 interface Water {
   above(id: string): XY | null;
   follow(key: string, el: HTMLElement | null, at?: () => XY | null): void;
 }
+const TOGETHER_MS = 250; // since the last of them
 const STOOD_MS = 90; // it has come up by then (`dp-took` in depths.css)
 
 export function says(board: HTMLElement, water: Water, id: string, by: number): void {
   if (!by) return;
   const key = `loss:${id}`, before = [...board.querySelectorAll<HTMLElement>('.dp-took')].find((e) => e.dataset.of === id);
-  const one = before && Number(before.dataset.by) < 0 === by < 0 ? before : undefined;
+  const now = performance.now(), one = before && Number(before.dataset.by) < 0 === by < 0 && now - Number(before.dataset.at) < TOGETHER_MS ? before : undefined;
   const all = by + (one ? Number(one.dataset.by) : 0);
   if (before && !one) before.remove();
   const own = one ?? document.createElement('span'), words = (one?.firstElementChild as HTMLElement | null | undefined) ?? document.createElement('b');
-  Object.assign(own.dataset, { of: id, by: String(all), way: all < 0 ? 'bad' : 'good' });
+  Object.assign(own.dataset, { of: id, by: String(all), at: String(now), way: all < 0 ? 'bad' : 'good' });
   own.style.setProperty('--much', Math.min(1, Math.abs(all) / 8).toFixed(2));
   words.textContent = `${all > 0 ? '+' : '\u2212'}${Math.abs(all)}`;
   if (one) {

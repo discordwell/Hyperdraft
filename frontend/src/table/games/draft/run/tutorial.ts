@@ -25,6 +25,8 @@ export interface Told {
   met?: boolean;
   /** It speaks of what they cost. */
   cost?: boolean;
+  /** It speaks of the pile the person has. */
+  pile?: boolean;
 }
 
 const EARLY = [1, 2];
@@ -53,10 +55,11 @@ export function inPack(run: Picking, { sealed, taken }: { sealed: boolean; taken
   }
   if (made === 2) {
     const met = early(taken).length > 0;
-    return { done: 4, say: 'Take one that costs 1 or 2, which you can play early.', lit: met || go ? lit : early(left), go, met, cost: !met };
+    return { done: 4, say: 'Take one that costs 1 or 2, to play early, and another.', lit: met || go ? lit : early(left), go, met, cost: !met };
   }
   if (made === 3) return { done: 5, say: 'Take two more, and your first pack comes back to you next.', lit, go, met: go };
   if (made === 4) return { done: 5, say: 'Your first pack is back, so take what they have left you.', lit, go, met: go };
+  if (run.pack.length <= run.take) return { done: 6, say: 'Take the last two, and your pile below shows what each costs.', lit, go, pile: true };
   return { done: 6, say: 'Go on until the pack is empty, then open the next one.', lit, go };
 }
 

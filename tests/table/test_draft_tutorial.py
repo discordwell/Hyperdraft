@@ -117,7 +117,8 @@ def holds(drafting: Drafting, page: dict[str, Any], at: dict[str, Any], told: di
         and (told["met"] or told["go"] or bool(told["lit"]) and told["cost"] and all(cards[n]["value"] in (1, 2) for n in told["lit"])),
         "your first pack comes back to you next": lambda: set(pod.front[3]) <= set(first),
         "Your first pack is back": lambda: set(pack) < set(first) and len(page["gone"]) == 6,
-        "Go on until the pack is empty": lambda: page["round"] == 1 and len(pack) <= 4,
+        "Go on until the pack is empty": lambda: page["round"] == 1 and len(pack) == 4,
+        "Take the last two": lambda: page["round"] == 1 and len(pack) == page["take"] == 2 and told["pile"],
         "Open the second pack": lambda: page["round"] == 2 and at["sealed"] and len(pack) == 14,
     }
     said = [name for name in checks if name in say]

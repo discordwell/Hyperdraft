@@ -292,6 +292,7 @@
 .pk-end .t-controls .t-end { flex: 1; font-size: calc(23 * var(--u)); font-weight: 800; }
 .pk-end .t-controls .pk-use { padding: 0 calc(6 * var(--u)); font-size: calc(21 * var(--u)); line-height: 1.05; white-space: normal; text-wrap: balance; } /* two lines, or it would grow and push the signs up */
 .pk-end .t-undo { flex: none; width: calc(108 * var(--u)); }
+.pk-end .t-controls .t-yes { flex: 0 1 auto; min-width: 0; line-height: 1.05; white-space: normal; text-wrap: balance; }
 .pk-once { display: flex; justify-content: flex-end; gap: calc(11 * var(--u)); min-height: calc(50 * var(--u)); }
 .pk-once > span { display: grid; place-items: center; width: calc(50 * var(--u)); height: calc(50 * var(--u)); border-radius: 50%; background: #fff; color: #d8652f; box-shadow: 0 3px 9px rgb(20 35 60 / .35); transition: opacity .2s, scale .2s; }
 .pk-once > span svg { width: 62%; }
@@ -357,7 +358,7 @@
   .pk-spread:is([data-n=few], [data-n=row]) .pk-spread-group { gap: calc(12 * var(--u)); }
   .pk-spread:is([data-n=many], [data-n=all]):not([data-aside]) { top: calc(404 * var(--u)); max-height: calc(792 * var(--u)); } /* from the strip to Undo */
   /* What is chosen is taken where a turn is ended, as everything else is. */
-  .pk-spread-head .t-main { display: none; }
+  .pk-spread-head .t-main:not(.pk-yes) { display: none; }
   .pk:has(.pk-spread[data-marked]) .pk-end { z-index: 26; }
   .pk:has(.pk-spread[data-marked]) .pk-end .t-end.t-end { visibility: visible; min-width: 0; font-size: calc(19 * var(--u)); line-height: 1.1; white-space: normal; }
 }
@@ -459,6 +460,8 @@
 .pk[data-won=true] .pk-mon[data-side=foe] > .pk-stand, .pk[data-won=false] .pk-mon[data-side=you] > .pk-stand { animation: pk-bow .7s .1s cubic-bezier(.5, 0, .8, .5) forwards; }
 .pk[data-won] .pk-spot[data-n='1'] > .pk-mon > .pk-stand { animation-delay: .18s !important; }
 .pk[data-won] .pk-spot:is([data-n='2'], [data-n='3'], [data-n='4']) > .pk-mon > .pk-stand { animation-delay: .26s !important; }
+@media (prefers-reduced-motion: no-preference) { .pk[data-won=false] .pk-dim { opacity: .5; transition-duration: .7s; } } /* and the light stays gone */
+.pk[data-over] .pk-chalk { visibility: hidden; } /* nobody will be sent in any more */
 .pk-flashes { container-type: size; }
 .pk-flashes i { --s: max(100cqw / 1728, 100cqh / 894); position: absolute; left: calc(50cqw + var(--x) * var(--s)); top: calc(50cqh + var(--y) * var(--s)); width: calc(84 * var(--s)); height: calc(84 * var(--s)); margin: calc(-42 * var(--s)); background: radial-gradient(circle, #fff 9%, rgb(214 236 255 / .5) 20%, transparent 58%), radial-gradient(50% 3.5% at 50% 50%, #fff, transparent), radial-gradient(3.5% 50% at 50% 50%, #fff, transparent); animation: pk-flash .42s var(--late) both; }
 .pk-cheer { position: absolute; left: 50%; top: 42%; z-index: 44; pointer-events: none; }
@@ -473,9 +476,14 @@
 .pk-last-card > * { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: 4.6% / 3.3%; background-size: 100% 100%; backface-visibility: hidden; box-shadow: 0 18px 44px rgb(10 20 45 / .5); }
 .pk-last-card > :first-child { transform: rotateY(180deg); }
 .pk-last-card > u { background: #fff; box-shadow: 0 0 60px 20px #fff6cf; animation: pk-last-shines .75s .53s both; }
-.pk-last-dim, .pk-last-rays { transition: opacity .5s; }
+/* theirs: its back stays up, and the light goes out round it (TURNED_MS) */
+.pk-last-night { inset: 0; background: radial-gradient(34% 46% at 50% 42%, transparent 20%, rgb(6 11 27 / .8)); animation: t-in .34s .59s both; }
+.pk-last[data-who=foe] .pk-last-card { animation-name: pk-last-taken; }
+.pk-last[data-who=foe] .pk-last-at { animation: none; }
+.pk-last-dim, .pk-last-rays, .pk-last-night { transition: opacity .5s; }
 .pk-last[data-goes] .pk-last-card { animation: pk-last-goes .34s cubic-bezier(.5, 0, .8, .5) forwards; }
-.pk-last[data-goes] :is(.pk-last-dim, .pk-last-rays) { opacity: 0 !important; animation: none; }
+.pk-last[data-who=foe][data-goes] .pk-last-card { animation: pk-last-sinks .5s ease-in forwards; }
+.pk-last[data-goes] :is(.pk-last-dim, .pk-last-rays, .pk-last-night) { opacity: 0 !important; animation: none; }
 
 /* ---- the frame, in this game's clothes */
 /* A card that has not come yet is a card already: pale stock with its frame. */
@@ -667,6 +675,12 @@
   84% { transform: translateY(0) scale(1.03) rotateY(-6deg); animation-timing-function: ease-in-out; }
   100% { transform: none; }
 }
+@keyframes pk-last-taken {
+  0% { transform: translate(var(--dx, 0), var(--dy, 0)) scale(var(--small, .3)) rotateY(180deg); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  46% { transform: translateY(-1.5%) scale(1.03) rotateY(180deg); animation-timing-function: cubic-bezier(.4, 0, .4, 1); }
+  58%, 100% { transform: rotateY(180deg); }
+}
+@keyframes pk-last-sinks { from { transform: rotateY(180deg); opacity: 1; filter: brightness(1); } to { transform: translateY(9vh) scale(.94) rotateY(180deg); opacity: 0; filter: brightness(.3); } }
 @keyframes pk-last-shines { 0% { opacity: 0; } 12% { opacity: .95; } 100% { opacity: 0; } }
 @keyframes pk-last-rays { 0% { transform: scale(.2) rotate(-14deg); opacity: 0; } 16% { opacity: 1; } 100% { transform: scale(1.05) rotate(26deg); opacity: .8; } }
 @keyframes pk-last-floats { to { transform: translateY(-9px); } }
@@ -691,7 +705,6 @@
 @keyframes pk-shown { 0% { opacity: 0; transform: translateY(-60px) scale(.6); } 18%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-30px) scale(.8); } }
 
 /* In the wiki a card is shown whole: what it prints is what it does. */
-[data-game=pokemon] .wiki-card-art { aspect-ratio: 63 / 88; }
 
 /* ---- a sign in a sentence of the wiki, as it stands on the table (manual.tsx) */
 .pk-told-row { white-space: nowrap; }

@@ -17,9 +17,11 @@ from src.ai.yugioh.port import SEATS, move_id
 from src.ai.yugioh.win import alike
 from src.engine import yugioh_core as Y
 from src.engine.yugioh_core import Duel, Move
+from src.engine.yugioh_strike import strike
 
 
 CARD = 0.1  # what one card more is worth of a match
+MUCH = 500  # life that is not given away for nothing
 END: Move = ("end", "", ())
 DUD = "Mountain"  # what an unwary bot takes a face-down card for: it answers nothing
 
@@ -53,6 +55,9 @@ def choices(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Opt
     ranked = weigh(d, seat, rng, replace(mind, tries=max(mind.tries // 3, mind.tries - looked // 5)), out_of_time)
     if ranked[0] == END:
         ranked = weigh(d, seat, rng, replace(mind, habit=mind.habit / 5), out_of_time, last=True)  # what differs by one move is told apart better
+        low = lies_down(d, seat) if ranked[0] == END else None
+        if low is not None:
+            return [low] + [m for m in ranked if m != low]
     if win.leaves_out(d, ranked[0], mind.sees, out_of_time):
         return ranked
     way = win.escape(d, mind.sees, out_of_time)
@@ -60,6 +65,27 @@ def choices(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Opt
         return ranked
     better = next((m for m in ranked[1:4] if win.leaves_out(d, m, mind.sees // 4, out_of_time)), way[0] if way else END)
     return [better] + [m for m in ranked if m != better]
+
+
+def lies_down(d: Duel, seat: int) -> Optional[Move]:
+    """The monster that is better turned to defence before the turn ends: as it stands their monsters could take a lot of life
+    through it, and lying down it gives them no more than before. The look ahead sees bait in it: the quick player runs into
+    whatever lies face-down behind it, and nobody else does. One that is there to be struck down is left to that look."""
+    best: Optional[Move] = None
+    most = MUCH - 1
+    for move in Y.moves(d):
+        m = d.mon(move[1]) if move[0] == "turn" else None
+        if m is None or m.pos != Y.ATK or "slain" in m.card.on:
+            continue
+        then = d.copy()
+        low = then.mon(m.id)
+        low.pos = Y.DEF
+        if any([Y.clash_of(then, f, low).target_falls and not Y.clash_of(d, f, m).target_falls for f in d.up(1 - seat)]):
+            continue
+        spared = strike(d, 1 - seat, seat) - strike(then, 1 - seat, seat)
+        if spared > most:
+            best, most = move, spared
+    return best
 
 
 def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optional[Callable[[], bool]] = None, last: bool = False) -> list[Move]:

@@ -109,6 +109,18 @@ def test_damage_among_blockers_is_divided_by_the_attacker():
     assert names(match, "foe", "graveyard") == ["Badgermole Cub", "Llanowar Elves"]
 
 
+@pytest.mark.parametrize("life, asked", [(2, False), (3, True)])
+def test_an_attack_that_wins_as_it_stands_goes_on_by_itself(life, asked):
+    """With one Burst Lightning in hand, "Go on" stood beside "Not here again" in the middle of the attack that had won already (2026-12-24)."""
+    match = table({"board": ["Mountain", "Badgermole Cub", "Bear Cub"], "hand": ["Burst Lightning"]}, {"life": life, "board": ["Llanowar Elves"]})
+    foe = match.board()["foe"]["id"]
+    match.bots[foe].decide = lambda game, d, port: next(a for a in port.legal(game, d) if a.id == "pass" or d.kind == "block" and ">" in a.id)
+    do(match, "Attack with everything")
+    do(match, "Declare the attack")
+    assert any(s.board["combat"] and any(lane["blockers"] for lane in s.board["combat"]["lanes"]) for s in match.steps)
+    assert (match.board()["step"] == "blockers", bool(match.ended)) == (asked, not asked)
+
+
 def test_what_you_strike_first_shows_in_how_the_fight_will_end():
     """The forecast stayed as the rules would have divided it, whatever had been picked (2026-12-22)."""
     match = table({"board": ["Sunspine Lynx"]}, {"board": ["Badgermole Cub", "Bear Cub", "Hired Claw", "Llanowar Elves"]})
@@ -211,6 +223,20 @@ def test_nobody_strikes_a_dead_player_one_by_one():
     assert damage.board["foe"]["life"] <= 0 and [[n for _, _, n in b["blows"]] for b in damage.beats] == [[1], [5, 2]]
 
 
+def test_the_match_is_over_at_the_first_0():
+    """Reported 2026-12-24: at 0 by a Hired Claw's damage the first strike still fell, and the second: 0, -1, -4."""
+    match = table({"board": ["Hired Claw", "Hired Claw", "Burnout Bashtronaut"]}, {"life": 1})
+    do(match, "Attack with everything")
+    do(match, "Declare the attack")
+    assert match.ended.winner == match.board()["you"]["id"]
+    assert [s.kind for s in match.steps[-3:]] == ["trigger", "resolve", "over"] and match.board()["foe"]["life"] == 0
+    # And between the first strike and the rest.
+    match = table({"board": ["Burnout Bashtronaut", "Demon Wall"]}, {"life": 1})
+    do(match, "Attack them with Burnout Bashtronaut")
+    do(match, "Declare the attack")
+    assert [s.kind for s in match.steps].count("damage") == 1 and match.board()["foe"]["life"] <= 0 and match.ended
+
+
 def test_nobody_is_hurt_yet_when_you_have_said_whom_it_strikes_first():
     """The page counted those blows twice (2026-12-22)."""
     match = table({"board": ["Sentinel of the Nameless City"]}, {"board": ["Badgermole Cub", "Llanowar Elves", "Formidable Speaker"]})
@@ -258,6 +284,34 @@ def test_whatever_is_offered_beside_the_blocks_can_be_done():
         assert result.ok, f"{move.label}: {result.reason}"
     do(match, "Cast Shock on their Badgermole Cub")
     assert names(match, "foe", "graveyard") == ["Badgermole Cub"] and match.ask() == "block"
+
+
+def _sent(match) -> list[str]:
+    board = match.board()
+    return sorted(board["cards"][lane["attacker"]]["name"] for lane in (board["combat"] or {"lanes": []})["lanes"])
+
+
+def test_who_can_no_longer_attack_is_no_longer_sent():
+    """A creature sent and then killed by one's own Shock stood in the attack: the button still said Attack, and pressing it
+    gave the turn's fight away for nothing (tutorial-mtg, 2026-12-24)."""
+    match = table({"board": ["Hired Claw", "Llanowar Elves", "Mountain"], "hand": ["Shock", "Llanowar Elves"]}, {})
+    without = {a.kind for a in match.legal()}
+    do(match, "Attack them with Hired Claw")
+    do(match, "Attack them with Llanowar Elves")
+    do(match, "Cast Shock on your Hired Claw")
+    assert _sent(match) == ["Llanowar Elves"] and "Declare the attack: Llanowar Elves" in labels(match)
+    do(match, "Tap Llanowar Elves")
+    assert _sent(match) == [] and {a.kind for a in match.legal()} <= without
+    assert not any(a.kind in ("attack", "home") for a in match.legal())
+
+
+def test_nobody_is_sent_at_a_planeswalker_that_is_gone():
+    match = table({"board": ["Hired Claw", "Llanowar Elves", "Mountain"], "hand": ["Shock"]},
+                  {"board": [("Ral, Crackling Wit", {"counters": {"loyalty": 2}})]})
+    do(match, "Attack their Ral, Crackling Wit with Hired Claw")
+    do(match, "Attack them with Llanowar Elves")
+    do(match, "Cast Shock on their Ral")
+    assert _sent(match) == ["Llanowar Elves"] and "Declare the attack: Llanowar Elves" in labels(match)
 
 
 def test_a_creature_killed_beside_the_blocks_is_out_of_the_fight():
@@ -368,12 +422,26 @@ def test_ouroboroid_makes_your_animated_lands_grow_too():
 
 
 def test_demolition_field_gives_each_player_a_basic_land():
-    match = table({"board": ["Mountain"] * 2 + ["Demolition Field"], "library": ["Plains"] * 5},
+    match = table({"board": ["Mountain"] * 2 + ["Demolition Field"], "library": ["Plains", "Swamp"] * 3},
                   {"board": ["Steam Vents"], "library": ["Island"] * 3}, bot=lambda: Passer(["Choose a card"]))
     do(match, "Demolition Field on their Steam Vents")
     do(match, "Choose your Plains")
     assert names(match, "you", "lands") == ["Mountain", "Mountain", "Plains"]
     assert names(match, "foe", "lands") == ["Island"]
+
+
+def test_a_search_with_one_kind_to_find_takes_it():
+    """Reported 2026-12-24: a library with only Forests to fetch still opened, four times in a match."""
+    you = {"board": ["Escape Tunnel", "Sazh's Chocobo"], "library": ["Forest", "Shock"] * 4}
+    match = table(you, {})
+    do(match, "Escape Tunnel: Search")
+    assert names(match, "you", "lands") == ["Forest"] and match.board()["ask"]["options"] == []
+    assert [s.label for s in match.steps[2:]] == [
+        "Escape Tunnel's ability: your Forest comes into play", "Sazh's Chocobo's ability goes off",
+        "Sazh's Chocobo's ability: a +1/+1 counter on your Sazh's Chocobo"], "what it found is told once, by what it did"
+    match = table(you | {"library": ["Forest", "Swamp"] * 4}, {})
+    do(match, "Escape Tunnel: Search")
+    assert {"Choose your Forest in the library", "Choose your Swamp in the library", "Take none"} <= set(moves(match))
 
 
 def test_accumulate_wisdom_lets_you_choose():
@@ -1009,7 +1077,7 @@ def test_a_card_looked_at_says_where_it_goes_either_way():
 @pytest.mark.parametrize("you, foe, first, said", [
     ({"board": ["Island"] * 4 + ["Aang's Iceberg"], "library": ["Negate", "Island"]}, {}, "Aang's Iceberg: W", "Keep both on top"),
     ({"board": ["Island", "Plains", "Island"], "hand": ["Aang's Iceberg"]}, {"board": ["Llanowar Elves"]}, "Cast Aang", "Exile nothing"),
-    ({"board": ["Forest"] * 6, "hand": ["Nature's Rhythm"], "library": ["Llanowar Elves"]}, {}, "Cast Nature's Rhythm with X = 3", "Take none"),
+    ({"board": ["Forest"] * 6, "hand": ["Nature's Rhythm"], "library": ["Llanowar Elves", "Bear Cub"]}, {}, "Cast Nature's Rhythm with X = 3", "Take none"),
 ])
 def test_to_choose_nothing_says_what_then_is(you, foe, first, said):
     match = table(you, foe)
@@ -1186,3 +1254,17 @@ def test_a_cost_that_only_creatures_can_pay_does_not_hold_up_the_board(caplog):
     do(match, "Attack them with Grizzly Bears")
     do(match, "Aang's Iceberg: Waterbend")
     assert match.now.game.state.pending_choice is not None and "iteration cap" not in caplog.text
+
+
+def test_who_keeps_a_card_in_exile_shows_it_and_what_lies_there_face_down_is_counted():
+    match = table({"board": ["Plains"], "hand": ["Seam Rip"]}, {"board": ["Llanowar Elves"]})
+    do(match, "Cast Seam Rip")
+    if match.board()["ask"]["kind"] != "main":
+        do(match, next(m.label for m in match.legal() if "Llanowar Elves" in m.label))
+    board = match.board()
+    rip = next(c for c in board["cards"].values() if c["name"] == "Seam Rip")
+    assert rip["held"] == board["foe"]["exile"] and board["cards"][rip["held"][0]]["held_by"] == "Seam Rip"
+    match = table({"board": ["Swamp"] * 6, "hand": ["Doomsday Excruciator"], "library": ["Island"] * 9}, {"library": ["Island"] * 8})
+    do(match, "Cast Doomsday Excruciator")
+    assert [match.board()[side]["exile_face_down"] for side in ("you", "foe")] == [3, 2]
+    assert not match.board()["you"]["exile"] and not match.board()["foe"]["exile"], "nobody is told which"

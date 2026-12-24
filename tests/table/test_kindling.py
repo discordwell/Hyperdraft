@@ -233,6 +233,37 @@ def test_hard_plays_the_win_it_holds():
     assert all(turn_of(Bot("p2", HARD, random.Random(seed)), st).winner == 1 for seed in range(60))
 
 
+def test_hard_gives_no_light_away():
+    """It felled the one in front and ended its turn with eight cards in the hand and nobody fed (critic, 2026-12-24)."""
+    st, fed = scene("threesister", "clockwright", hand=["dew", "twiglet", "harvest", "relight", "blossomstone", "holdfast", "mending", "blossomstone"],
+                    bench=["quillkit", "acornguard"], lights=("leaf", "sun", "sun", "leaf"), foe_lights=("ember", "rain", "rain", "sun")), 0
+    st.sides[1].front.hurt = 3
+    for seed in range(8):
+        bot, at, turn = Bot("p1", HARD, random.Random(seed)), st.copy(), []
+        while at.winner is None and at.turn == st.turn and C.to_move(at)[0] == 0:
+            turn.append(bot.move(at))
+            C.do(at, turn[-1])
+        fed += any(m.kind == "feed" for m in turn)
+    assert fed >= 7
+
+
+@pytest.mark.parametrize("seed", [10, 17, 21])
+def test_with_next_to_no_time_hard_plays_no_worse_than_regular(seed):
+    """Positions of played matches, and a clock that is over as soon as it is looked at: what it then plays is told by many deals."""
+    r = random.Random(seed)
+    st, until = new_game((r.choice(list(DECKS)), r.choice(list(DECKS))), seed).st, r.randrange(4, 9)
+    while st.turn < until or C.to_move(st)[1] != "main":
+        C.do(st, pick(st, r))
+    fares = {}
+    for effort in (REGULAR, HARD):
+        bot = Bot("p1", effort, random.Random(3))
+        bot.clock = itertools.count(step=99).__next__
+        line = (bot.move(st), *bot._line)
+        fares[effort] = sum(bot._fares(st, C.to_move(st)[0], line, deal) for deal in range(80)) / 80
+    assert fares[HARD] > fares[REGULAR] - 0.03, fares
+    assert line[-1].kind != "end" or not moves(st, "attack")
+
+
 def test_regular_never_misses_a_win_of_a_single_move():
     st = scene("skyfork", "gryphon", hand=["temper", "sizzle", "deepbreath", "stormglass", "pack"], bench=["bookdrop", "sizzle"],
                foe_bench=["quillkit", "furnace"], lights=["ember", "ember"])
@@ -254,6 +285,15 @@ def test_a_win_counts_as_sure_only_by_what_its_side_can_see_and_against_every_an
     assert winning(st, 2000) is None, "they send the healthy one"
     st.sides[1].bench[1].hurt = 3
     assert winning(st, 2000) == (C.Move("play", "h0", ("x1",)),), "whoever they send falls to the attack"
+
+
+def test_the_last_candle_goes_before_the_empty_deck_that_wins_after_the_turn():
+    # Both win, and it ended its turn with the winning blow standing there (a critic saw Hard do so in Nine Fires, 2026-12-24).
+    st = scene("sizzle", "acornguard", hand=["deepbreath", "firecracker"])
+    st.sides[1].candles, st.sides[1].front.hurt, st.sides[1].deck = 1, 2, []
+    for move in winning(st, 2000):
+        C.do(st, move)
+    assert st.winner == 0 and st.cause != "the deck was empty"
 
 
 def test_both_fronts_fall_in_their_turn_and_the_search_for_a_win_ends_there():

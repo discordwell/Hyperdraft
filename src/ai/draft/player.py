@@ -200,6 +200,8 @@ class Player:
             fewer = first[:n] + first[n + 1:]
             if fewer not in tries and D.check_blocks(g, fewer) is None:
                 tries.append(fewer)
+        if not self.level.get("near"):
+            tries += [more for more in mind.others(first) if more not in tries]
         return self.choose(g, mind, [("block", t) for t in tries], 0.1, "block")
 
 

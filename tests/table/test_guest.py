@@ -101,7 +101,10 @@ def test_a_line_looked_at_is_the_line_played(game):
                 break
             assert match.act(move_id, me) is None
         if seen["sure"]:
-            assert match.board(seat=me) == seen["board"]
+            steps = list(match.seen[me])
+            while (steps[-1].by, steps[-1].kind) == ("foe", "alone"):  # the table went on for the other side
+                steps.pop()
+            assert seen["board"] == (match.board(seat=me) if len(steps) == len(match.seen[me]) else steps[-1].board)
             looked += 1
     assert looked or game == "cats"
 

@@ -89,10 +89,19 @@ class Cats(TableGame):
         Sides read "you" and "foe"; a cat led unseen is not named. ``moves`` and ``leaves`` name the cat whose doing it is
         (``sent_by``), and what it does (``does``: "drives"). ``set`` holds what each changed on the board.
         ``gains`` are the points of a house that rose by ``COUNTED`` or more, by the cats they come from; from several cats
-        they are a beat of their own, ``counts``, which follows the one that brought them and has the numbers in its ``set``."""
+        they are a beat of their own, ``counts``, which follows the one that brought them and has the numbers in its ``set``.
+        A bowl that gets too full is told in three: ``fills``, the cat that did it, wherever it lies; ``sick``; and ``falls``,
+        what each cat there costs the house now. Until then nobody at it is sick, and it is worth what it was.
+        ``works``: the cats whose doing in the other house has just begun, or grown."""
         me, out, was, stood = SEATS.index(seat), [], self._drawn(before, seat), before
-        for event in after.events or ():
+        events = after.events or ()
+        full: dict[int, tuple[E.House, int]] = {}  # by the side whose bowl is too full, which is not told yet: how all stood before, and who made it so
+        for i, event in enumerate(events):
             gains = {WHO[side != me]: gained for side in (0, 1) if (gained := _gains(stood, event, side))}
+            for told in events[i:]:
+                if told["kind"] == "sick" and told["side"] not in full and E.sick(event["then"], told["side"]):
+                    full[told["side"]] = stood, event["cat"]
+            works = [w for w in _works(stood, event["then"]) if full.get(w[1], (None, None))[1] != w[0]]
             stood = event["then"]
             beat = {k: v for k, v in event.items() if k not in ("then", "among")}
             hidden = beat["kind"] == "leads" and beat["unseen"] and beat["side"] != me and not after.seen[me] >> beat["cat"] & 1
@@ -103,8 +112,23 @@ class Cats(TableGame):
                     beat[key] = WHO[value != me]
                 elif key in ("place", "to_place") and value is not None:
                     beat[key] = None if hidden and after.cats[event["cat"]].power.hides_place else E.PLACES[value]
-            now = self._drawn(event["then"], seat)
+            if works:
+                beat["works"] = [{"cat": cat_id(cat), "side": WHO[side != me], "place": E.PLACES[place]} for cat, side, place in works]
+            now, falls = self._drawn(event["then"], seat), None
+            if beat["kind"] == "sick":
+                well, cat = full.pop(event["side"])
+                falls = _falls(well, stood, event["side"])
+                out.append({"kind": "fills", "cat": cat_id(cat), "side": beat["side"], "place": E.PLACES[E.BOWL], "set": {}})
+                _as_worth(now, was, beat["side"])
+            for side in full:
+                _as_worth(now, was, WHO[side != me])
+                _as_well(now, was, WHO[side != me])
             beat["set"], was = _changed(was, now), now
+            if falls:
+                now = self._drawn(event["then"], seat)
+                out += [beat, {"kind": "falls", "side": beat["side"], "gains": {beat["side"]: falls}, "set": _changed(was, now)}]
+                was = now
+                continue
             if beat["kind"] == "fight":
                 out.append(beat | {"kind": "meets"})
                 beat["set"] = {}
@@ -121,7 +145,9 @@ class Cats(TableGame):
         return out
 
     def board(self, game: E.House, seat: str) -> dict[str, Any]:
-        return self._drawn(game, seat, bet=not hasattr(game, "one_of_many"))
+        out = self._drawn(game, seat, bet=not hasattr(game, "one_of_many"))
+        out["you"] |= _taught(out, game, SEATS.index(seat))
+        return out
 
     def _drawn(self, h: E.House, seat: str, bet: bool = False) -> dict[str, Any]:
         """The board. ``bets`` are the dear part: they are left out inside a move and in the many deals of a preview,
@@ -273,6 +299,47 @@ def _gains(was: E.House, event: dict[str, Any], side: int) -> list[tuple[str, di
     return [(cat_id(cat), parts) for cat, parts in cats.items() if sum(parts.values()) > 0]
 
 
+def _falls(was: E.House, now: E.House, side: int) -> list[tuple[str, dict[str, int]]]:
+    """What each cat at the side's bowl costs it, now that they are sick, against what it brought before; nobody where that is no loss."""
+    less = Counter({cat: n for (cat, where), n in _shares(now, side).items() if where == "bowl"})
+    less.subtract({cat: n for (cat, where), n in _shares(was, side).items() if where == "bowl"})
+    return [(cat_id(cat), {"bowl": n}) for cat, n in less.items() if n] if sum(less.values()) < 0 else []
+
+
+def _as_worth(now: dict[str, Any], was: dict[str, Any], who: str) -> None:
+    """Draw a house as if its bowl were still worth what it was."""
+    points, bowl = now[who]["points"], was[who]["points"]["bowl"]
+    score = now[who]["score"] + bowl - points["bowl"]
+    now[who] |= {"points": {**points, "bowl": bowl}, "score": score}
+    now["cards"][f"{who}_points"] |= {"number": score}
+
+
+def _as_well(now: dict[str, Any], was: dict[str, Any], who: str) -> None:
+    """Draw a house as if nobody at its bowl felt anything yet."""
+    now[who] |= {key: was[who][key] for key in ("sick", "bowl_each")}
+    now["cards"][f"{who}_bowl"] = was["cards"][f"{who}_bowl"]
+
+
+def _abroad(h: E.House) -> dict[tuple[int, int, int], int]:
+    """What cats do in the house they do not lie in, by the cat, that house and the place there: how many cats of it that is about."""
+    out = {}
+    for owner in (0, 1):
+        there = h.totals[1 - owner][E.ON_COUCH]
+        for cat, place in E.cats_at(h, owner):
+            adds = h.cats[cat].power.adds
+            if adds.both:
+                out[cat, 1 - owner, place] = 1
+            if there and (adds.hush or adds.rent):
+                out[cat, 1 - owner, E.COUCH] = there
+    return out
+
+
+def _works(was: E.House, now: E.House) -> list[tuple[int, int, int]]:
+    """The cats that have just begun to do something in the house across the garden, or do more there: with that house and the place."""
+    before = _abroad(was)
+    return [key for key, n in _abroad(now).items() if n > before.get(key, 0)]
+
+
 def _stake(h: E.House, me: int) -> tuple[str, str]:
     """What the signs between the two cats say, in words, for who points at them."""
     if h.phase == E.LEAD:
@@ -386,6 +453,27 @@ def _bets(h: E.House, me: int) -> dict[str, Any]:
     if h.phase == E.ANSWER:
         return {cat_id(c): bets.bet(h, me, c) for c in h.hand[me] if covered(h, me) or bets.asks(h, me, c)}
     return {}
+
+
+def _taught(board: dict[str, Any], h: E.House, me: int) -> dict[str, Any]:
+    """What the tutorial asks of this hand. While you lead: the biggest ``plain`` cat, and how many more cats the bowl
+    takes. While you answer: the cats that win this trick for certain (``both``: after which the two lie in your house, neither fluffy nor sent off), and whether none can."""
+    you, cards, marks = board["you"], board["cards"], board["marks"]
+    if board["phase"] == "lead" and board["leader"] == "you":
+        plain = [c for c in you["hand"] if cards[c]["breed"] not in (E.SCRAPPY, E.SNEAKY)]
+        return {"plain": max(plain, key=lambda c: marks[c]["couch"], default=None), "bowl_takes": max(0, you["holds"] - you["counts"]["bowl"])}
+    if board["phase"] != "answer" or board["leader"] == "you":
+        return {}
+    won = {}
+    for c in you["hand"]:
+        rivals = board["bets"].get(c, {}).get("rivals") if board["trick"]["covered"] else [(None, None, marks[c]["wins"])]
+        won[c] = {wins for *_, wins in rivals or [(None, None, None)]}
+    takes, both = [c for c in won if won[c] == {True}], []
+    if not board["trick"]["covered"]:
+        for cat in (cat for cat in h.hand[me] if cat_id(cat) in takes):
+            E.play(after := h.copy(), 4 * cat)
+            both += [cat_id(cat)] * ({cat, h.trick.lead} <= {c for c, _ in E.cats_at(after, me)})
+    return {"takes": takes, "both": both, "loses": all(w == {False} for w in won.values())}
 
 
 def _told(board: dict[str, Any]) -> Iterator[str]:

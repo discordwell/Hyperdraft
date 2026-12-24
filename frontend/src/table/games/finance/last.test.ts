@@ -15,6 +15,8 @@ it.each([
   ['bill', 'Your bill takes your last 4 Capital.', undefined],
   ['debt', 'The Debt of 2 dead Traders takes your last 6 Capital.', 'unicorn'],
   ['Default', 'Default takes your last 4 Capital.', 'default'],
+  ['Grizzly and Debt', 'Grizzly and the Debt of Fox take your last 4 Capital.', 'grizzly'], // 1 and 3
+  ['attack and Debt', 'Stag and the Debt of Unicorn take your last 9 Capital.', 'stag'], // one came through, and who blocked the other owed
   ['dry', 'Drawing from an empty library takes your last 1 Capital.', undefined],
 ])('names what took the last Capital: %s', (name, says, draw) => {
   const last = lastBlow(steps(ends[name]), ends[name].won);

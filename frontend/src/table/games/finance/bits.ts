@@ -1,7 +1,7 @@
 /** Small things that fly for a moment and are gone: coins out of a banner, threads of cloth, scraps of rubber, dust, paper. */
 import { fromNow, still } from '../../kit/motion';
 
-type Kind = 'coin' | 'gold' | 'blue' | 'rubber' | 'dust' | 'paper';
+type Kind = 'coin' | 'gold' | 'blue' | 'rubber' | 'dust' | 'paper' | 'foam';
 export interface Spray {
   /** Where, in px of the layer it is put into, and which way it goes (a direction; 0, 0: every way). */
   x: number;

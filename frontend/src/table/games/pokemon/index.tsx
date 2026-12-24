@@ -215,7 +215,7 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
   const name = place ? ((preview?.board as PokemonBoard | undefined)?.cards[place] ?? board.cards[place])?.name ?? null : null;
   return (
     <Choice>
-    <div className="pk" data-own-light="" data-own-blow="" data-own-spent={table.step?.kind === 'evolve' ? '' : undefined /* the card goes into the Pokémon: Evolve.tsx */} data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where} data-holding={hold ? '' : undefined} data-under={preview && !aimed ? '' : undefined} data-toss={toss ? '' : undefined} data-won={won === null ? undefined : String(won)}>
+    <div className="pk" data-own-light="" data-own-blow="" data-own-spent={table.step?.kind === 'evolve' ? '' : undefined /* the card goes into the Pokémon: Evolve.tsx */} data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where} data-holding={hold ? '' : undefined} data-under={preview && !aimed ? '' : undefined} data-toss={toss ? '' : undefined} data-won={won === null ? undefined : String(won)} data-over={table.over && !table.lookingBack ? '' : undefined}>
       <HeldUp board={board} source={table.step?.source ?? null} />
       <Court stadium={name} glad={!!won && !still()} late={lateOf(board)} />
       <Stir />
@@ -395,6 +395,8 @@ export default defineGame<PokemonBoard>({
   atOnce: (move, { ask }, touch) => !touch && ask?.final?.includes(move.id.split('|')[1]) === false,
   lays,
   pickWord,
+  // Cards that are spread out have their own buttons (Asked.tsx). Who is benched as the match begins is no question.
+  yesWord: (move, board) => (board.phase === 'setup' || ['deck', 'discard'].includes(board.ask?.where ?? '') ? undefined : pickWord(move, board)),
   cause: (over) => {
     if (over.cause === 'prizes') return over.won ? 'You took your last Prize card' : 'They took their last Prize card';
     if (over.cause === 'no_pokemon') return over.won ? 'They have no Pokémon left' : 'You have no Pokémon left';
@@ -403,6 +405,6 @@ export default defineGame<PokemonBoard>({
     return over.cause;
   },
   ends: () => ENDS_MS,
-  Ending,
+  Ending: (page) => <Ending {...page} tell={tell} />,
   dies: (from, to) => /\.(active|bench)$/.test(from) && (to === null || /discard/.test(to)),
 });

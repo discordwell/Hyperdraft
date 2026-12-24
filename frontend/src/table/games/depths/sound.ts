@@ -217,6 +217,12 @@ const voices = { // drawn in this order: what is heard first comes first
   })),
   runs: v(400, -11, (s) => homes(s, 0.33, 5)), // it goes home, and is there as this ends
   closes: v(570, -11, (s) => homes(s, 0.5, 7)),
+  throws: v(480, -6, (s) => { // a ship's own guns lob them over the sea
+    thud(s, 0, 126, 0.16, 1);
+    s.burst({ at: 0, dur: 0.17, type: 'bandpass', freq: s.vary(640, 0.08), to: 210, q: 0.8, attack: 0.001, peak: 1.4 });
+    for (let i = 0; i < 3; i++) struck(s, { at: 0.02 + i * 0.045, f: s.vary(410 - 34 * i, 0.03), ring: 0.13, peak: 0.42, dull: 1.1 });
+    s.burst({ at: 0.05, dur: 0.36, type: 'highpass', freq: 1500, attack: 0.09, peak: 0.12 }); // they go over
+  }),
   barrels: v(700, -8, (s) => {
     for (let i = 0; i < 4; i++) {
       splash(s, i * 0.05 + s.between(0, 0.012), 0.2, 1700 - 160 * i, 420, 0.75, 2);

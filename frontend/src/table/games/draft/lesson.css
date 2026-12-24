@@ -8,3 +8,7 @@
   .t-table[data-game=draft] .t-lesson > p::after { inset: -2px 3px 3px; border-width: 1.5px; }
   .t-table[data-game=draft] .t-lesson > .t-lesson-steps { left: 21px; top: 6px; }
 }
+@media (min-width: 701px) and (max-height: 500px) { /* a phone on its side */
+  .t-table[data-game=draft] .t-lesson { height: 44px; padding: 0 10px; } .t-table[data-game=draft] .t-lesson > p { padding: 5px 22px 11px; font-size: 18px; }
+  .t-table[data-game=draft] .t-lesson > .t-button { min-height: 38px; } .t-table[data-game=draft] .t-lesson-steps { gap: 5px; } .t-table[data-game=draft] .t-lesson-steps i { width: 8px; height: 8px; }
+}

@@ -3,7 +3,7 @@ import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { beat } from './beat';
 import { Board } from './Board';
-import { aheadOf, drawn, signed, standsOf, uses } from './does';
+import { againOf, aheadOf, drawn, signed, standsOf, uses } from './does';
 import { Ending, paintAhead } from './Ending';
 import { Face, Rows } from './Face';
 import { foresee } from './foresee';
@@ -64,7 +64,7 @@ function nowOf(card: Card, id: string, board: Clankers): string | undefined {
   if (card.kind !== 'program') return undefined;
   for (const [who, whose] of [['you', 'you have'], ['foe', 'they have']] as const) {
     const { programs_run: run } = board[who];
-    if (run.includes(id)) return run.length > 1 ? `One of ${run.length} programs ${whose} run.` : `The one program ${whose} run.`;
+    if (run.includes(id)) return [run.length > 1 ? `One of ${run.length} programs ${whose} run.` : `The one program ${whose} run.`, againOf(card)].filter(Boolean).join(' ');
   }
   return undefined;
 }
@@ -112,19 +112,21 @@ export default defineGame<Clankers>({
   turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${board.turn}`),
   endMove: (moves) => ['fight', 'hold', 'keep', 'end'].flatMap((kind) => moves.filter((m) => m.kind === kind))[0] ?? moves.find((m) => m.kind === 'pick' && m.source === null && !m.targets.length),
   pickWord: () => 'This one',
+  atOnce: (move, _board, touch) => move.kind === 'pick' && !touch, // the pointer has shown what it does; a program out of the hand asks no more, also when it draws a card
   gathers: { kind: 'back under', word: (n) => `Put back ${n}` },
   endWord: (move, board) => ({
     fight: 'Attack', keep: 'Keep these', end: 'End turn', hold: board.attack?.lanes.some((l) => l.blocker) ? 'Fight it out' : 'Let them through', pick: 'Nothing',
   })[move.kind] ?? move.label,
-  cause: (over, _last, _page, whose) => {
+  cause: (over, last, _page, whose) => {
     const shop = `${whose(over.won ? 'foe' : 'you').replace(/^(Your|Their)\b/, (w) => w.toLowerCase())} workshop`;
-    return over.won === null ? over.cause : `${over.cause} brought ${shop} down`;
+    const did = last.board?.did_most;
+    return over.won === null ? over.cause : did ? `${did.name} did ${did.amount} damage to ${shop}` : `${over.cause} brought ${shop} down`;
   },
-  // The workshop has come down while its blow was shown; now all who had their current from it do, and one breath more.
+  // The workshop has come down while its blow was shown; now all who had their current from it do, and one breath more. With nobody left there it is the workshop itself that has to lie first (2026-12-24).
   ends: (steps) => {
     paintAhead(steps);
     const last = steps[steps.length - 1]?.board, n = last ? last[last.you.workshop > last.foe.workshop ? 'foe' : 'you'].robots.length : 0;
-    return Math.max(700, allDown(n) + 260);
+    return n ? Math.max(700, allDown(n) + 260) : 1200;
   },
   heavy: () => 0.1, // its weight is in Smash.tsx (`feels`): a robot whose whole box is moved would be drawn behind the workshop while it hops
   dies: (from, to) => /robots/.test(from) && to === null,

@@ -175,15 +175,17 @@ _add("Farm Plot", BUILDING, "1w1s", hp=4, text="When your turn begins, you and y
 _add("Chest", BUILDING, "2w", hp=3, text="When your turn begins, you draw a card.", turn_begins=lambda w, m: C.draw(w, m.owner))
 
 
-def _along(w: World, seat: int, lane: int, n: int) -> None:
-    """Every enemy mob in a lane, and in the column of ``seat``'s base behind it, takes ``n``."""
-    for e in C.mobs(w, 1 - seat):
-        if (e.sq % 3 if e.lane is None else e.lane) == lane:
-            C.damage(w, e.id, n, seat)
+def _along(w: World, m: Piece, lane: int) -> None:
+    """Every enemy mob in a lane, and in the column of ``m``'s own base behind it, takes what ``m`` deals."""
+    hit = [e for e in C.mobs(w, 1 - m.owner) if (e.sq % 3 if e.lane is None else e.lane) == lane]
+    if hit:
+        C.note(w, "shoots", id=m.id, target=hit[0].id, n=m.card.n)
+    for e in hit:
+        C.damage(w, e.id, m.card.n, m.owner)
 
 
 def _tower(w: World, m: Piece) -> None:
-    _along(w, m.owner, m.sq % 3, m.card.n)
+    _along(w, m, m.sq % 3)
 
 
 # Keeps one lane free of small mobs, from its ground to your back wall. Which lane is the question.
@@ -251,7 +253,7 @@ _add("Diamond Armor", GEAR, "1i2d", hp=3, slot=ARMOR, text="Every hit on you dea
 
 def _guardian(w: World, m: Piece, what: str, **f) -> None:
     if what == "mined" and f["seat"] == m.owner:
-        _along(w, m.owner, f["lane"], m.card.n)
+        _along(w, m, f["lane"])
 
 
 # Makes your mining trip a strike.
@@ -323,7 +325,7 @@ _add("Phantom", MONSTER, "1w1r", 3, 1, "flies roosts", "+{n} attack while the ot
 def _loot(w: World, m: Piece) -> None:
     inside = sum(o.inside for o in C.mobs(w, m.owner))
     if inside:
-        C.rob(w, m.owner, inside)
+        C.rob(w, m, inside)
 
 
 # Pays for holding ground in their base.
@@ -341,8 +343,11 @@ _add("Ravager", MONSTER, "2i1r", 4, 4, "digs", "+1/+1 for good each time somethi
 def _carry(w: World, m: Piece, t: str) -> None:
     block = w.pieces[t]
     sq, name, hp, top = block.sq, block.card.name, block.hp, block.top
+    free = not w.grid[m.owner][sq]
+    if free:
+        C.note(w, "carry", id=block.id, by=m.id)
     C.destroy(w, block)
-    if not w.grid[m.owner][sq]:
+    if free:
         put = C.raise_token(w, m.owner, name, f"sq{sq}")
         put.hp, put.top = hp, top
 
@@ -354,6 +359,7 @@ _add("Enderman", MONSTER, "1i1r", 4, 3, "", "As it comes, it carries one block o
 
 def _burn_down(w: World, m: Piece) -> None:
     first = C.column(w, 1 - m.owner, m.lane if m.lane is not None else m.sq % 3)
+    C.note(w, "shoots", id=m.id, target=first[0].id if first else "you", n=m.card.n)
     if first:
         C.damage(w, first[0].id, m.card.n, m.owner)
     else:
@@ -469,6 +475,7 @@ _add("Atraxa, Grand Unifier", MONSTER, "1w1i1r1d", 5, 5, "flies reach", "As she 
 # ── the horrors ─────────────────────────────────────────────────────────────
 def _soul_come(w: World, m: Piece) -> None:
     if m.lane is not None and w.torch[m.lane]:
+        C.note(w, "gust", id=m.id)
         w.torch[m.lane] = False
         C.note(w, "torch_out", lane=m.lane)
 
@@ -481,14 +488,14 @@ _add("Lost Soul", MONSTER, "1w", 1, 1, "both", "Comes in the light too. Puts out
 def _wraith(w: World, m: Piece, n: int) -> None:
     hand = w.seats[1 - m.owner].hand
     if hand:
-        C.discard(w, 1 - m.owner, hand[-1])
+        C.discard(w, 1 - m.owner, hand[-1], m)
 
 
 _add("Whispering Wraith", MONSTER, "1w1s", 2, 3, "flies", "When its hit reaches the player, they lose the last card they drew.", reached=_wraith)
 _add("Shadow Crawler", MONSTER, "1s1r", 4, 2, "stalks", "In the dark it may strike after a step, and nothing can guard against it.")
 _add("Sleep-Stealer", MONSTER, "2w", 2, 3, "dreads", "While it stands inside the other base, their Bed does not wake them.")
 _add("Ratman", MONSTER, "1w1r", 2, 2, "", "As it comes, it takes up to {n} of what the other player has most of.", n=2,
-     come=lambda w, m: C.rob(w, m.owner, m.card.n))
+     come=lambda w, m: C.rob(w, m, m.card.n))
 _add("Wither Skeleton", MONSTER, "1s1i", 3, 4, "", "A mob it hits loses {n} attack for good.", n=1,
      struck=lambda w, m, t, n: C.weaken(w, t, m.card.n))
 _add("The Old Watcher", MONSTER, "1w1s1i1r", 2, 6, "", "+{n} attack for each lane that is dark.", n=2,
@@ -496,7 +503,7 @@ _add("The Old Watcher", MONSTER, "1w1s1i1r", 2, 6, "", "+{n} attack for each lan
 _add("The Man from the Fog", MONSTER, "2i1r", 4, 3, "hides", "Nothing can strike or aim at it while it stands in the dark.")
 # Kills and is gone again.
 _add("Cave Dweller", MONSTER, "1w1i1r", 5, 2, "quick runs", "When its strike kills a mob, it takes no hit back and returns to your hand.")
-_add("Herobrine", MONSTER, "2i2r", 5, 5, "", "As he comes, every torch goes out, and everything else that glows is destroyed.", come=lambda w, m: C.snuff(w))
+_add("Herobrine", MONSTER, "2i2r", 5, 5, "", "As he comes, every torch goes out, and everything else that glows is destroyed.", come=C.snuff)
 
 
 def _skin_ask(w: World, m: Piece) -> list[str]:
@@ -523,11 +530,12 @@ def _two(*names: str) -> list[str]:
     return [n for n in names for _ in range(2)]
 
 
-# How many of each a deck holds was settled by matches of Hard against itself: no pairing worse than 60 to 40. On Regular the horrors win 63 in 100 against the builder.
+# How many of each a deck holds was settled by matches of Hard against itself and of Regular against itself: no pairing worse than 60 to 40 on either
+# (2026-12-24; the closest to that line: Hard, the builder 59 against the horrors; Regular, the horrors 60 against the miner).
 DECKS: dict[str, list[str]] = {
-    "builder": [*_two("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Village Reinforcements", "Crafting Table", "Furnace",
-                      "Farm Plot", "Chest", "Village Watchtower", "Iron Door", "Beacon", "Alex's Scout"),
-                "Snow Golem", *["Iron Golem"] * 3],
+    "builder": [*_two("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Village Reinforcements", "Crafting Table",
+                      "Farm Plot", "Chest", "Village Watchtower", "Iron Door", "Beacon"),
+                "Furnace", "Snow Golem", *["Alex's Scout"] * 3, *["Iron Golem"] * 3],
     "miner": [*_two("Steve's Helper", "Alex's Scout", "Allay Courier", "Elder Guardian", "Shulker Sentry", "Warden", "Ender Dragon", "Explore Map",
                     "Find Diamonds", "Iron Pickaxe", "Diamond Sword", "Diamond Armor", "Enchanting Table"),
               "Furnace", *["Strip Mine"] * 3],
@@ -536,7 +544,7 @@ DECKS: dict[str, list[str]] = {
     "compleated": [*_two("Compleated Villager", "Compleated Steve", "Phyrexian Walker", "Carnophage", "Phyrexian Crusader", "Glissa, the Traitor",
                          "Phyrexian Arena", "Mycosynth Garden", "Putrefy", "Vorinclex, Voice of Hunger", "Atraxa, Grand Unifier"),
                    "Sheoldred, the Whispering One", "Glistening Oil", *["Disfigure"] * 3, *["Sangromancer"] * 3],
-    "horrors": [*_two("Hollowed Villager", "Whispering Wraith", "Shadow Crawler", "Sleep-Stealer", "Ratman", "Cave Dweller", "The Man from the Fog",
-                      "Herobrine", "Fog Roll", "Drag to the Dark", "Goatman's Hex", "Skinwalker", "Creeper Ambush"),
-                "Wither Skeleton", *["Lost Soul"] * 3],
+    "horrors": [*_two("Hollowed Villager", "Shadow Crawler", "Sleep-Stealer", "Ratman", "Cave Dweller", "The Man from the Fog", "Herobrine",
+                      "Fog Roll", "Drag to the Dark", "Goatman's Hex", "Creeper Ambush"),
+                "Whispering Wraith", "Wither Skeleton", *["Skinwalker"] * 3, *["Lost Soul"] * 3],
 }

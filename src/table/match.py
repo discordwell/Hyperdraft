@@ -94,7 +94,7 @@ class Match:
         self.id, self.setup, self.rules = match_id, setup, rules
         self.ids = Counter()
         self.moves: list[str] = []  # every move taken and not undone, by either side
-        self.log: list[str] = []  # what to do to have every step again: the moves, "undo", "fault:..." and "concede:<seat>"
+        self.log: list[str] = []  # what to do to have every step again: the moves, "undo", "still:" (the cards may be others now), "fault:..." and "concede:<seat>"
         self.faults: list[dict[str, str]] = []
         self.broke = False  # it ended because the game itself could not go on
         self._published = 0
@@ -190,18 +190,19 @@ class Match:
             return now, {
                 "log": list(self.log), "moves": list(self.moves), "ids": now.ids, "moved": self._moved, "mover": now.mover,
                 "barred": [[list(moves), move] for moves, move in self._barred], "faults": list(self.faults),
-                "over": now.ended is not None, "ended": now.ended and asdict(now.ended), "broke": self.broke,
+                "over": now.ended is not None, "ended": now.ended and asdict(now.ended), "broke": self.broke, "lies": lies(now),
                 "steps": {who: len(steps) for who, steps in now.seen.items()}, **self.rules.position(now.game)}
 
     # ---------------------------------------------------------------- looking
     def preview(self, move_id: str, seat: Optional[str] = None) -> dict[str, Any]:
         """The board after the move, from what ``seat`` may know. ``sure`` is false when something hidden decides
-        part of it; that part reads ``{"unsure": true}``."""
-        move = self._find(move_id, seat)
+        part of it; that part reads ``{"unsure": true}``. Several ids, a line each, are moves made one after the other."""
+        line = move_id.split("\n")
+        move = self._find(line[0], seat)
         if move.disabled_reason:
             return {"ok": False, "reason": move.disabled_reason}
-        after = self.ahead([move_id], seat)
-        return {"ok": False, "reason": after["reason"]} if not after["played"] else {
+        after = self.ahead(line, seat)
+        return {"ok": False, "reason": after["reason"]} if after["played"] < len(line) else {
             "ok": True, "sure": after["sure"], "board": after["board"]}
 
     def ahead(self, move_ids: list[str], seat: Optional[str] = None) -> dict[str, Any]:
@@ -224,16 +225,17 @@ class Match:
                 break
             before = [(fork(game), ids.copy()) for game, ids in worlds]
             made = [self._make(world, me, move_id) for world in worlds]
-            if len(worlds) == 1 and not made[0][0] and self.rules.shows(before[0][0], worlds[0][0], me, move):
+            refusal, _, shown = made[0]
+            if len(worlds) == 1 and not refusal and (shown or self.rules.shows(before[0][0], worlds[0][0], me, move)):
                 others = self._other_deals(now, me, moves)  # it turned something up: see what the other deals say
                 before += [(fork(game), ids.copy()) for game, ids in others]
                 made += [self._make(world, me, move_id) for world in others]
                 worlds += others
-            reason = next((refusal for refusal, _ in made if refusal), None)
+            reason = next((refusal for refusal, *_ in made if refusal), None)
             if reason:
                 worlds = before
                 break
-            certain = certain and all(sure for _, sure in made)
+            certain = certain and all(sure for _, sure, _ in made)
             moves.append(move)
         boards = []
         for game, ids in worlds:
@@ -292,18 +294,30 @@ class Match:
             return None if d is None or d.seat != seat else next(
                 (a for a in port.legal(world[0], d) if a.id == move_id), None)
 
-    def _make(self, world: tuple[Any, Counter], seat: str, move_id: str) -> tuple[Optional[str], bool]:
-        """Make a move there: why it is refused, or None; and whether what came of it is sure."""
+    def _make(self, world: tuple[Any, Counter], seat: str, move_id: str) -> tuple[Optional[str], bool, bool]:
+        """Make a move there, and those the table makes by itself after it: why it is refused, or None; whether what came
+        of it is sure; and whether one of the table's turned something up."""
         move = self._in(world, seat, move_id)
         if move is None:
-            return "Something hidden decides that", False
+            return "Something hidden decides that", False, False
+        shown = False
         with counted(world[1]):
             try:
                 result, sure = self.rules.foresee(world[0], move, seat)
+                while self.rules.tells and result.ok and (alone := self._alone(world, seat)) is not None:
+                    result, known = self.rules.foresee(world[0], alone, seat)
+                    sure, shown = sure and known, shown or alone.chance
             except Exception:
                 self._unseen([move.id])
-                return "This move cannot be shown", False
-        return None if result.ok else result.reason, sure
+                return "This move cannot be shown", False, False
+        return None if result.ok else result.reason, sure, shown
+
+    def _alone(self, world: tuple[Any, Counter], seat: str) -> Optional[Action]:
+        """The move the table makes for ``seat`` there, as ``_settle`` does in the match itself."""
+        game, port = world[0], self.rules.hand
+        with counted(world[1].copy()):
+            d = port.decision(game)
+            return None if d is None or d.seat != seat else self.rules.forced(game, d, port.legal(game, d))
 
     # ---------------------------------------------------------------- moving
     def _port(self, seat: str):
@@ -547,7 +561,7 @@ class Match:
             move = self.rules.forced(self._game, port.decision(self._game), self._listed)
             if move is None:
                 break
-            before = fork(self._game) if self.rules.tells(move) else None
+            before = fork(self._game) if self.rules.tells else None
             with counted(self.ids):
                 if not port.apply(self._game, move).ok:
                     break
@@ -624,6 +638,8 @@ class Match:
                 match.log.append(entry)
                 match._add(None, "fault", rest)
                 match._publish()
+            elif what == "still":
+                match.replayed_unseen()
             elif what == "concede":
                 match.concede(match.seats[int(rest or setup.you or 0)])
             else:
@@ -675,6 +691,7 @@ class Match:
         """Its moves were made again and nobody wrote down what they led to then: it says that the cards may be others now."""
         with self._hand_on:
             if self._ended is None:
+                self.log.append("still:")
                 self._add(None, "still", UPDATED)
                 self._publish()
 
@@ -697,6 +714,13 @@ class Match:
 def mark(written: dict[str, Any]) -> str:
     """Where a match stands, in a few letters, for a file that no longer holds its position."""
     return hashlib.sha256(json.dumps([written[k] for k in PLACE], sort_keys=True).encode()).hexdigest()
+
+
+def lies(now: Standing) -> str:
+    """Which cards lie where on the boards that were seen last, whose move it is and whether it is over, in a few letters. It
+    outlives most changes to the rules, which ``mark`` does not: a number on a card, a field a class has gained."""
+    boards = {who: _lying(steps[-1].board) for who, steps in now.seen.items() if steps}
+    return hashlib.sha256(json.dumps([now.mover, now.ended is not None, boards], sort_keys=True).encode()).hexdigest()
 
 
 def _lying(board: dict[str, Any]) -> dict[str, list[str]]:
