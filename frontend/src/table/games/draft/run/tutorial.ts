@@ -67,7 +67,7 @@ export function atDeck(run: Settled, { seen, deck, short }: { seen: boolean; dec
   const own = 'WUBRG'.split('').filter((c) => deck.lands[c as keyof typeof deck.lands]).join('');
   const lit = inThese(run.pool.filter((n) => !deck.spells.includes(n)), run.cards, own);
   if (short > 0) return { say: 'A deck has at least forty cards, so put one back in.', lit, go: false };
-  if (!seen) return { say: 'Your deck is ready, so press a card only to change it.', lit, go: false };
+  if (!seen) return { say: 'Your deck is ready, so press a card only to change it.', lit: [], go: false };
   const { name } = run.next!;
   return { say: `Play ${name} first, and a win earns you one of ${HERS[name] ?? 'their'} cards.`, lit: [], go: true };
 }

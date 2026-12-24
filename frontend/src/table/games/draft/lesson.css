@@ -7,5 +7,4 @@
   .t-table[data-game=draft] .t-lesson > p { padding: 16px 13px 9px 15px; font-size: 16px; }
   .t-table[data-game=draft] .t-lesson > p::after { inset: -2px 3px 3px; border-width: 1.5px; }
   .t-table[data-game=draft] .t-lesson > .t-lesson-steps { left: 21px; top: 6px; }
-  .t-table[data-game=draft] .t-lesson > .t-button { min-height: 48px; }
 }

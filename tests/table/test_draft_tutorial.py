@@ -159,7 +159,7 @@ def test_the_deck_is_ready_and_ada_is_the_first_to_play():
     ready, changed, short = (tells(page, seen=known, deck=page["deck"], short=lacks) for known, lacks in ((False, 0), (True, 0), (True, 1)))
     assert page["deck"] == page["suggested"] and page["size"] == 40 and "Your deck is ready" in ready["say"] and not ready["go"]
     left = {n for n in page["pool"] if n not in page["deck"]["spells"]}
-    assert set(ready["lit"]) <= left and all(set(page["cards"][n]["colors"]) <= {c for c, k in page["deck"]["lands"].items() if k} for n in ready["lit"])
+    assert not ready["lit"] and set(short["lit"]) <= left and all(set(page["cards"][n]["colors"]) <= {c for c, k in page["deck"]["lands"].items() if k} for n in short["lit"])
     assert "Play Ada first" in changed["say"] and page["next"]["name"] == "Ada" and changed["go"]
     assert "at least forty cards" in short["say"] and page["least"] == 40 and not short["go"]
     assert all(len(told["say"].split()) <= 12 for told in (ready, changed, short))
