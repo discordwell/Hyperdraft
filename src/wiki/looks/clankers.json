@@ -12,6 +12,7 @@
   "[open]": ["This will be left of the workshop if nobody blocks.", "the crossed out shield over a workshop"],
   "[end]": ["This will be left of the workshop when this turn ends.", "the hourglass over a workshop", "the hourglass"],
   "[back]": ["This will be left of the workshop if all robots of the other side attack in their next turn and the ready ones here block.", "the grey number next to a workshop", "the grey number next to my health", "grey 28 next to my health", "the second number at my workshop", "the arrow that turns back over a workshop", "my own base going down when i want to attack", "a grey number at my own workshop"],
+  "[most 5]": ["At most so much will be left: they can still build and run programs before it comes to that.", "the number with a smaller than sign", "the sign before the number in the ring", "the less than sign at my workshop", "the arrow with a line under it before a number"],
   "[dial 3]": ["", "the white dial with a number", "the brass circle with a number", "the clock with a number on a card", "the clock number bottom right", "the number at the top of a card", "the round clock thing", "the round clock with a number"],
   "[papers 5]": ["So many cards are in that hand.", "the white papers with a number"],
   "[crate 20]": ["So many cards are in that deck.", "the brown box with a number", "the wooden crate"],
