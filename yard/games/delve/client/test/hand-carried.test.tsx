@@ -11,8 +11,9 @@ import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import type { GameShape, Rect } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { Corner } from "../../../../packages/shell/src/ui/Corner.tsx";
 import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
 import { cancelDrags, drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
@@ -49,7 +50,7 @@ async function fight(form: "desk" | "phone" = "desk") {
   // The small page of `mounted` has no canvas to paint on.
   await mounted(createElement("p"));
   Object.assign(Object.getPrototypeOf(document.body) as object, { getContext: () => null });
-  const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: at.box }, createElement(Page, { box: at.box }))));
+  const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: at.box }, createElement(Page, { box: at.box }), createElement(Corner))));
   const obs = engine.observe(save), l = layoutOfModel({ obs, shown: obs, view: { ...engine.present(save), fired: 0 }, legal: obs.legal, aim: null, dug: [], shell: {} } as unknown as Model, at.box);
   const mid = (r: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }): Point => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
   const all = () => (document.body as unknown as Knot).all(), one = (attr: string, value: string) => all().find((k) => k.attrs.get(attr) === value);
@@ -281,16 +282,18 @@ describe("a card laid on a block, taken up by a click of the mouse", () => {
 // Regression (2026-12-24): since the blocks go by the pointer, the shell asked about near places of none of them, and a card
 // let go beside a block was laid on none.
 it("a card dragged and let go beside a block is laid on the nearest", async () => {
-  const h = await fight(), [uid] = h.uids as [number], last = cellAt(h.l.course, h.len - 1);
+  const h = await fight(), [uid] = h.uids as [number], last = cellAt(h.l.course, h.len - 1), to = { x: last.x + last.w + 30, y: last.y + 20 };
+  /** What the small page does not know: where a thing stands. */
+  const stands = <T extends object>(el: T, r: Rect): T => Object.assign(el, { getBoundingClientRect: () => ({ left: r.x, top: r.y, right: r.x + r.w, bottom: r.y + r.h, width: r.w, height: r.h }) });
+  const hand = stands(h.one("data-zone", ZONE.hand)!, h.l.hand), face = stands(h.one("data-hand-card", `${uid}`)!.all().find((k) => k.attrs.get("data-card-zone") === ZONE.hand)!, { x: h.hand.x - 50, y: h.hand.y - 70, w: 100, h: 140 });
   Object.assign(document, {
-    querySelectorAll: (what: string) => (what === "[data-drop]" ? Array.from({ length: h.len }, (_, b) => ({ dataset: { drop: DROP.block(b), dropBy: "pointer" }, parentElement: null, getBoundingClientRect: () => ((r) => ({ left: r.x, top: r.y, right: r.x + r.w, bottom: r.y + r.h, width: r.w, height: r.h }))(cellAt(h.l.course, b)) })) : []),
-    querySelector: (what: string) => (what === '[data-zone="hand"]' ? { getBoundingClientRect: () => ((r) => ({ left: r.x, top: r.y, right: r.x + r.w, bottom: r.y + r.h, width: r.w, height: r.h }))(h.l.hand) } : null),
+    querySelectorAll: (what: string) => (what === "[data-drop]" ? Array.from({ length: h.len }, (_, b) => stands({ dataset: { drop: DROP.block(b), dropBy: "pointer" }, parentElement: null }, cellAt(h.l.course, b))) : []),
+    querySelector: (what: string) => (what === '[data-zone="hand"]' ? hand : null),
   });
-  const face = h.one("data-hand-card", `${uid}`)!.all().find((k) => k.attrs.get("data-card-zone") === ZONE.hand)!, to = { x: last.x + last.w + 30, y: last.y + 20 };
-  const e = { ...pointer(h.hand, { buttons: 1, target: document.body, currentTarget: { getBoundingClientRect: () => ({ left: h.hand.x - 50, top: h.hand.y - 70, right: h.hand.x + 50, bottom: h.hand.y + 70, width: 100, height: 140 }) } }), type: "pointerdown", preventDefault() {}, stopPropagation() {} };
+  const e = { ...pointer(h.hand, { buttons: 1, target: document.body, currentTarget: face }), type: "pointerdown", preventDefault() {}, stopPropagation() {} };
   await act(async () => heardBy(face)["onPointerDown"]!({ ...e, nativeEvent: e }));
   await h.page.tells("pointermove", pointer(to, { buttons: 1 }));
-  expect(drags.get()?.over).toBe(DROP.near(h.len - 1));
+  expect([drags.get()?.over, h.lies()]).toEqual([DROP.near(h.len - 1), h.len - 1]);
   await h.page.tells("pointerup", pointer(to));
   await h.page.after(() => h.store.settleNow());
   expect(h.row()).toEqual([[uid, h.len - 1]]);
