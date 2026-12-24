@@ -454,6 +454,8 @@ export function slotOf(size: { readonly w: number; readonly h: number }): SlotSi
  * looker-screen 10, 2026-12-15): at 44 px wide the Loud number was cut by 3 px at every size.
  */
 export const OUT_CARD = { w: 50, h: 62 } as const;
+/** The key of a pile, as wide with one figure on it as with two. Regression (seen 2026-12-24): as wide as its count, "19" ran in under the cards played beside it. */
+export const PILE_W = 64;
 /** A one-digit Loud chip's width at its full size (skin.tsx `Loud`), and a spine's side padding (the shell's Card). */
 export const LOUD_CHIP_W = 38;
 export const SPINE_PAD = 5;
@@ -536,8 +538,8 @@ export type FightLayout = Layout & {
   readonly ground: number;
   /** His plate (health, Block, statuses) under his feet. */
   readonly heroPlate: Rect;
-  /** Where his health stands: the battery at the picture's top right (corners.ts). */
-  readonly battery: Rect;
+  /** Where what a card held would leave him stands, by the battery at the picture's top right (corners.ts). */
+  readonly after: Rect;
   /** Each figure's feet, height and intent point, by figure id: the hero and every thing. */
   readonly stands: ReadonlyMap<FigureId, Stand>;
   /** Each thing's line under its home, by uid: the same all fight. */
@@ -893,7 +895,7 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     // Under where END TURN and HOLD DOOR stand, never over either. Regression (a fresh player, 2026-12-22): DONE stood on
     // END TURN's own place, the last pick closed the choice by itself, and the click he meant for DONE ended his turn.
     done: { x: endsX + 24, y: ends.y + ends.h - ENDS_UNDER, w: endColumn - 48 - UNDO_W, h: ENDS_UNDER },
-    battery: corner.battery,
+    after: corner.after,
     ...pilesOver(corner.money, bandTop),
     camera,
     // On the rail every card hangs from its upper edge, however tall it is.
@@ -909,9 +911,9 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
  */
 function pilesOver(money: Rect, bandTop: number): Pick<FightLayout, "piles" | "exhausted"> {
   const top = bandTop + 12, h = Math.min(38, Math.floor((money.y - 4 - top) / 3));
-  const row = (k: number): Rect => ({ x: money.x, y: top + k * h, w: 62, h });
+  const row = (k: number): Rect => ({ x: money.x, y: top + k * h, w: PILE_W, h });
   return {
-    piles: { draw: row(0), discard: row(1), played: { x: money.x + 64, y: top + TAG_ABOVE, w: OUT_CARD.w + 4, h: OUT_CARD.h + 2 } },
+    piles: { draw: row(0), discard: row(1), played: { x: money.x + PILE_W + 4, y: top + TAG_ABOVE, w: OUT_CARD.w + 4, h: OUT_CARD.h + 2 } },
     exhausted: row(2),
   };
 }

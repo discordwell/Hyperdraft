@@ -32,6 +32,10 @@ export function cellsAt(was: number, now: number, cells: number): readonly numbe
   return Array.from({ length: cells }, (_, i) => (was === now || i < low || i > high ? 0 : (now < was ? high - i : i - low) * next));
 }
 
+/** How large a desk's battery is drawn, and how large his health stands on it, in px (the shell's `HpNumbers`). */
+const U = 1.12;
+export const healthPx = (u = U): number => 22 * u;
+
 /** The end piece at the right of the cells, and its gap. */
 const NUB_W = 6;
 
@@ -75,7 +79,7 @@ const ON_GLASS = { "--on-plate": PALETTE.paper, "--hp-back": "transparent", "--h
  */
 export function Battery(props: { readonly plate: PlateModel; readonly rect: Rect; readonly u?: number }) {
   const { rect, plate } = props;
-  const u = props.u ?? 1.12, sign = Math.round(22 * (u / 1.12));
+  const u = props.u ?? U, sign = Math.round(22 * (u / U));
   const health = `health ${plate.hp} of ${plate.maxHp}`;
   return (
     <PresenceContext.Provider value={null}>

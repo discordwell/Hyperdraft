@@ -37,13 +37,15 @@ const BATTERY = { w: 253, h: 40 } as const;
 /** The tape's counter, and the stack of tapes under it; as wide as his piles over them. */
 const TAPE = { w: 118, h: 36, gap: 8 } as const;
 
-/** Where the things of the four corners stand on a desk: the same on every page. */
-export function corners(size: Size): { readonly battery: Rect; readonly money: Rect; readonly deck: Rect; readonly route: Rect } {
+/** Where the things of the four corners stand on a desk: the same on every page. `after`: what a card held would leave him of his health and his Block (fight.tsx `HeroAfter`), a row under his health where nothing else ever stands. */
+export function corners(size: Size): { readonly battery: Rect; readonly after: Rect; readonly money: Rect; readonly deck: Rect; readonly route: Rect } {
   const foot = size.h - ANGLE.inset - ANGLE.w - 9;
   const side = sideOf(size);
   const deck: Rect = { x: side, y: foot - TAPE.h, w: TAPE.w, h: TAPE.h };
+  const battery: Rect = { x: size.w - side - BATTERY.w, y: 15, w: BATTERY.w, h: BATTERY.h };
   return {
-    battery: { x: size.w - side - BATTERY.w, y: 15, w: BATTERY.w, h: BATTERY.h },
+    battery,
+    after: { x: battery.x, y: battery.y + battery.h + 1, w: battery.w, h: 30 },
     money: { ...deck, y: deck.y - TAPE.gap - TAPE.h },
     deck,
     route: { x: ANGLE.inset + ANGLE.arm + 10, y: size.h - ANGLE.inset - ANGLE.w - 1, w: size.w - 2 * (ANGLE.inset + ANGLE.arm + 10), h: 5 },
@@ -59,6 +61,17 @@ export const SIGNS_H = 64;
 export function signsRow(size: Size): { readonly w: number; readonly right: number; readonly y: number; readonly h: number } {
   const { battery } = corners(size), right = size.w - battery.x + 10;
   return { w: right + 4 * ROW.key + 3 * ROW.keyGap, right, y: battery.y, h: battery.h };
+}
+
+/** The least room the row of the counts and the trophies takes: every count a run can have, and the trophies' one chip. */
+const COUNTS = 300;
+/**
+ * How far from the picture's right edge that row ends: under the four signs, left of what a card held would leave him
+ * (`corners` `after`), which stood on the trophies (seen 2026-12-24). At the edge only where the words at the left, which reach `to`, leave no room for it there.
+ */
+export function countsEnd(size: Size, to: number): number {
+  const { right } = signsRow(size);
+  return size.w - right - to - ROW.gap >= COUNTS ? right : ROW.edge;
 }
 
 // ---- the words at the top ---------------------------------------------------------------------------------------------
@@ -87,7 +100,7 @@ export const NOT_SAVING = "Not saving: this browser blocked storage.";
 
 /**
  * How the words at the top left give way in a picture `w` wide: a deal's name folds into its mark where it would reach
- * the keys; and where the row under it ends at its left (`to`), for the counts and the trophies at its right, which fold by themselves (fight.tsx `Held`).
+ * the keys; and where the row under it ends at its left (`to`), for the counts and the trophies at its right (`countsEnd`), which fold by themselves (fight.tsx `Held`).
  */
 export function headOf(w: number, need: HeadNeeds): { readonly dealNamed: boolean; readonly first: number; readonly to: number } {
   const keys = corners({ w, h: 768 }).battery.x - 10 - 4 * (ROW.key + ROW.keyGap) - ROW.keyGap;
