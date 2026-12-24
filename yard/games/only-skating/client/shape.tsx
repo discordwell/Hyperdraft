@@ -361,9 +361,6 @@ export function offerOf(o: Observation | null): readonly HubView[] {
   return (s?.hub ?? []).filter((h) => readHub(h.key as string) !== null);
 }
 
-/** The kinds a bar holds four or more of: each an Ultimate as it lands (LN509), in `KINDS` order. */
-export const ultimatesOn = (bar: BarRead, at = 4): Kind[] => KINDS.filter((k) => bar[k] >= at);
-
 // ---- the stage's figures, the page's zones, drops, controls and numbers -----------------------------------------------
 
 /** Figure ids: one per figure, stable while it stands (LN331). A Bailiff who comes in mid-fight has the uid the pack gives him. */

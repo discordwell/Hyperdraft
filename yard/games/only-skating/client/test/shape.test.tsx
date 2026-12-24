@@ -39,12 +39,6 @@ describe("the client's contract", () => {
     expect(GLYPHS.length).toBe(names.size);
   });
 
-  // LN509: four of one kind on the bar as she lands is an Ultimate, of each kind that has four.
-  it("reads each kind at four or more on a bar as an Ultimate", () => {
-    expect(ultimatesOn({ spin: 4, grind: 3, hands: 0, flip: 5 })).toEqual(["spin", "flip"]);
-    expect(ultimatesOn({ spin: 3, grind: 3, hands: 3, flip: 3 })).toEqual([]);
-  });
-
   // Regression (T7 r1, the architect): the pack had no intro, so the client's intro.ts threw and the build failed. The
   // slice opens on two or three pictured screens (B5.24-intro-pictured), each a picture's key and a line or two.
   it("opens a run on the pack's two or three pictured screens", () => {
