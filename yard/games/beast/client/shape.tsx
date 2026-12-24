@@ -1076,7 +1076,7 @@ export type CageCountsProps = { readonly cage: CageView; readonly chalk: number;
 export type DareTold = { readonly now: "won" | "lost"; readonly n: number };
 
 /** The open dares and the forfeits due, as chips by his plate (6): the bet, the forfeit, the pay. */
-export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly number[]; readonly box: Rect; readonly told?: readonly DareTold[]; /** How many forfeits have landed since the step began (`CageTold.forfeits`). */ readonly landed?: number };
+export type DareChipsProps = { readonly dare: DareView; /** All in the fight, for what a door can still shut in. */ readonly things: readonly { readonly enemy: unknown }[]; readonly owed: readonly number[]; readonly box: Rect; readonly told?: readonly DareTold[]; /** How many forfeits have landed since the step began (`CageTold.forfeits`). */ readonly landed?: number };
 
 // ---- the look's drawn parts (art.tsx) -----------------------------------------------------------------------------------
 
