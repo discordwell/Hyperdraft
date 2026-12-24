@@ -2753,6 +2753,20 @@ test("a hand that closes, a hull that gives, a container and a wreck that are se
   const { said, now } = await plays(carries, stows, 1, true); expect(said.map((q) => q.what)).toEqual(["stands"]); expect(now - said[0]!.heard).toBeLessThan(40);
 });
 
+test("a ship that is dragged past her bays is heard to fall off each rib as its sparks are seen, at the pace of the turn and at twice that", async () => {
+  const before = step(K, board({ hand: ["keelhaul:12", "palm:12"], on: { a0: "f1", a1: "f1" }, foes: [{ kind: "picket", hull: 400, acts: [] }], turn: 2 }), "put:f1:0").state, key = "put:f1:4", after = step(K, before, key), events = after.events as readonly Ev[], see = (q: State): Fight => q as unknown as Fight;
+  expect(events.filter((e) => e.t === "haul").length).toBe(4);
+  for (const pace of [1, 2]) {
+    const stage = up(1728, 934, false, false), it = stage as unknown as { now: number; o: { pace?: () => number; say: (e: Ev) => void }; add(what: { readonly color?: string; readonly from: number }): void }, heard: number[] = [], sparks: number[] = [], seen: number[] = []; let now = 1000;
+    stage.show({ see: see(before), next: see(before), played: null, clock: () => null, legal: new Set(keys(K, before, true)) }); await opens(stage); for (let i = 0; i < 120; i++) frame?.((now += 16));
+    const adds = it.add.bind(stage); it.add = (what) => { if (what.color === "#ffd9a0") sparks.push(what.from); adds(what); }; it.o.pace = () => 1 / pace; it.o.say = (e) => { if (e.t === "haul") heard.push(typeof e.in === "number" ? now + e.in : Infinity); };
+    let t = 0; stage.show({ see: see(before), next: see(after.state), played: { n: 1, key, events }, clock: () => t, legal: new Set() });
+    for (; t < 6000; t += 16 * pace) { frame?.((now += 16)); while (seen.length < sparks.length && it.now >= sparks[seen.length]!) seen.push(now); }
+    expect([heard.length, seen.length]).toEqual([4, 4]); for (const [i, at] of heard.entries()) expect(Math.abs(at - seen[i]!), "bay " + (i + 1) + ", " + pace + " times as fast").toBeLessThan(40);
+    stage.dispose();
+  }
+});
+
 test("as the fight is won what is left of the last ship goes into the nearest free cubicle of her upper row, and where none is free it stays in the hand", async () => {
   for (const crates of [3, 20]) {
     const s = board({ hand: ["palm:3", "palm"], on: { a0: "f1" }, foes: [{ kind: "picket", hull: 3 }], crates, turn: 2 }), it = await breaking(s, "end"), free = Array.from({ length: 20 }, (_, n) => n).filter((n) => !s.things.some((q) => q.rack === n)); let ms = 0;

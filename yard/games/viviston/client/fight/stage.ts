@@ -43,7 +43,7 @@ import { C, OWED, dark, type Face, GAINS, NAMES, NAMES_PHONE, TAKES, UNDER, drop
 import { city, glare, ray } from "./city.ts";
 import type { PutsCity } from "../../look/city/on-board.ts";
 import { among, type Grasp, grasp, PLACED, sized, strewn } from "./grasp.ts";
-import { Clasps, SHUTS } from "./clasps.ts";
+import { CROSSES, Clasps, SHUTS } from "./clasps.ts";
 import { PANE, paneLeft, panes } from "../../content/foes/glasshouse.ts";
 import { barred, gives, ringed } from "./ring.ts";
 import { broad, each, icon, lay, type Stands, type Token, turns } from "./tokens.ts";
@@ -2483,7 +2483,7 @@ export class Stage {
     const f = foeOf(this.view as Fight, id), q = this.pos.get(id); if (f === undefined) return; const from = this.p(id), z = this.z; f.rib = rib; if (this.o.calm || q === undefined) return;
     const to = this.frontOf(rib), way = Math.sign(to.x - from.x), low = 0.55 * this.radius(id); q.vx += 3.2 * (to.x - from.x); q.shake = 1; this.jolt(0.28);
     this.add({ k: "chips", of: this.kindOf(id), x: (from.x + to.x) / 2, y: from.y - low, way: { x: -way, y: -0.35 }, n: 6, size: 12, color: PLATE, from: this.now + 0.4 * lead, life: 0.9, seed: this.now * 5 + to.x });
-    this.add({ k: "bits", x: to.x - way * 30 * z, y: from.y - low, n: 16, color: "#ffd9a0", from: this.now + 0.6 * lead, life: 0.6, seed: this.now * 7 + to.x });
+    this.add({ k: "bits", x: to.x - way * 30 * z, y: from.y - low, n: 16, color: "#ffd9a0", from: this.now + CROSSES * lead, life: 0.6, seed: this.now * 7 + to.x });
   }
   shake(id: string, how: number): void { const q = this.pos.get(id); if (q !== undefined) q.shake = how; }
   jolt(how: number): void { if (!this.o.calm) this.quake = Math.max(this.quake, how); }
@@ -2505,7 +2505,7 @@ export class Stage {
     const id = e.id; if (this.busy && (e.t === "hurt" || e.t === "break") && id != null && this.pos.has(id)) this.happens = { at: () => this.p(id), until: this.now + 0.9 };
     // What grows on its way to a hand is heard as the hand has it (`grows`).
     // A hand that is brought to something is heard to touch it as it is seen to, however fast the turn plays, and by how large that is (asked for so, 2026-12-24).
-    const on_ = e.t === "grab" || e.t === "pass" ? (e.to ?? e.id) : null, says: Ev = on_ != null && this.pos.has(on_) ? { ...e, in: this.o.calm ? 0 : (1000 * SHUTS) / this.rate, large: this.radius(on_) / this.z } : (e.t === "grips" || e.t === "down") && typeof e.in === "number" ? { ...e, in: e.t === "down" && this.o.calm ? 0 : e.in / this.rate } : e;
+    const on_ = e.t === "grab" || e.t === "pass" ? (e.to ?? e.id) : null, says: Ev = on_ != null && this.pos.has(on_) ? { ...e, in: this.o.calm ? 0 : (1000 * SHUTS) / this.rate, large: this.radius(on_) / this.z } : (e.t === "grips" || e.t === "down" || e.t === "haul") && typeof e.in === "number" ? { ...e, in: e.t !== "grips" && this.o.calm ? 0 : e.in / this.rate } : e;
     if (e.t !== "grow" || !this.owes(e.id ?? "")) this.o.say(says);
     // It has been brought there: now it closes, and what it holds feels that (`clasped`).
     if ((e.t === "grab" || e.t === "pass") && !this.o.calm) { const { arm, id, to } = e, hand = e.t === "pass" ? id : arm, on = to ?? id; if (hand != null && on != null) this.clasps.closes(hand, on, this.now); }

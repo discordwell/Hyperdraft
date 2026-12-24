@@ -245,8 +245,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       case "goes": return sound.drifts();
       // Swallowed whole: the arm hauls it down, and then the gulp (Gullet: asked for so, 2026-12-24).
       case "swallow": sound.eat({ after: 520, gain: 5, rate: 0.7 }); return sound.arm({ gain: 3, rate: 0.85 });
-      // Dragged past her bays, one link of a chain for each (Keelhaul: asked for so, 2026-12-24).
-      case "haul": return sound.tugs(n);
+      // Dragged past her bays: heard at each of them (Keelhaul: asked for so, 2026-12-24).
+      case "haul": return sound.drags(n, meets(e));
       case "seize": takes(e.by); return sound.leaves({ gain: -3 });
       case "stick": return takes(e.by);
       case "cut": return sound.knocks({ gain: -4, rate: 1.12 });

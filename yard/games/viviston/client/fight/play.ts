@@ -3,6 +3,7 @@
 
 import type { Spot } from "./arms-types.ts";
 import type { Leaves } from "./ends.ts";
+import { CROSSES } from "./clasps.ts";
 import { gape } from "./gape.ts";
 import { DEATH, STILL, homes } from "./ends.ts";
 import { letsAt } from "./flights.ts";
@@ -293,7 +294,7 @@ const aThing = (id: string, kind: string, n: number, more: Partial<Thing>): Thin
 
 /** `room`: milliseconds until she is struck again; null: the turn was cut short, and nothing of it moves her any more. */
 function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: Fight, later: readonly Beat[], { quick, blunt: dents, events }: Gathered, room: number | null): void {
-  const told = broken === true ? { ...e, left: 0 } : last === undefined ? e : { ...e, why: last }; if (e.t !== "break") s.voice(/* cut short, it stands there at once */ e.t === "down" && room === null ? { ...told, in: 0 } : told);
+  const told = broken === true ? { ...e, left: 0 } : last === undefined ? e : { ...e, why: last }; if (e.t !== "break") s.voice(/* cut short, it stands there at once */ e.t === "down" && room === null ? { ...told, in: 0 } : e.t === "haul" ? { ...told, in: room === null ? 0 : CROSSES * takes } : told);
   const now = s.now, z = s.unit, at = s.at(), id = e.id ?? "", n = e.n ?? 0, foe = foeOf(v, id), thing = thingOf(v, id), next = s.next;
   const say = (p: Spot, text: string, color: string, up = 52): void => s.add({ k: "say", x: p.x, y: p.y - up * z, text, color, from: now, life: 1 });
   const bits = (p: Spot, color: string, many: number): void => s.add({ k: "bits", x: p.x, y: p.y, n: many, color, from: now, life: 0.75, seed: now * 7 + p.x });

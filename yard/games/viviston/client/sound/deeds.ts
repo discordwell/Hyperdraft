@@ -3,10 +3,31 @@
 
 import { finger, rubs, slab, trembles, yields } from "./bites.ts";
 import type { Drawn } from "./flesh.ts";
-import { grains, gust, inside, stretch, thud, wet } from "./flesh.ts";
-import { near, tock } from "./them.ts";
+import { grains, gust, inside, stretch, strike, thud, wet } from "./flesh.ts";
+import { PLATE } from "./kit.ts";
+import { MEETS, creaks } from "./often.ts";
+import { grind, near, tock } from "./them.ts";
+
+/** The hull that is dragged is over the rib: its sparks are seen then (`haulsOn` in stage.ts). */
+const OVER = MEETS.drag;
 
 export const DEEDS = {
+  /** A ship is dragged along her, past one bay (Keelhaul): its keel squeals up a rib of hers, falls off the far side of it with all its tons, and slides on, lower and lower (asked for so, 2026-12-24). */
+  "drags": {
+    bus: "effects", takes: 3, ms: 900, level: -1,
+    draw: (b, take, out) => {
+      const g = near(b, 0.28, out), f = 1 - take * 0.06, hollow = b.filter("peaking", 210 * f, 3.5, g, 9);
+      // Steel over bone squeals, highest just before it is over, and lower and lower as it slides down the other side.
+      const steel = b.filter("peaking", 2100 * f, 1.6, g, 7);
+      creaks(b, 0, [[0, 1.7 * f], [OVER, 2.7 * f], [OVER + 0.05, 2.3 * f], [0.5, 1.15 * f]], [[0, 44], [OVER, 60], [0.5, 26]], [[0, 0.2], [OVER - 0.01, 1.5], [OVER + 0.05, 1], [0.38, 0.85], [0.5, 0]], { freq: 900, ratios: [1, 1.51, 2.07, 2.76], ring: 0.05, secs: 0.09, hard: 0.6 }, steel);
+      rubs(b, [[0, 0], [0.02, 0.8], [OVER, 1.9], [OVER + 0.04, 1], [0.36, 0.9], [0.52, 0]], [[0, 1900 * f], [OVER, 3000 * f], [0.52, 1300 * f]], g, 46);
+      // All its tons lie on her meanwhile.
+      grind(b, [[0, 62 * f], [OVER, 84 * f], [0.55, 44 * f]], [[0, 0], [0.03, 0.55], [OVER, 0.9], [0.4, 0.65], [0.55, 0]], hollow);
+      // It is over, and falls: all of a hull, hollow.
+      thud(b, OVER, 84 * f, 34, 0.32, 1.25, g);
+      strike(b, OVER, 0.6, { freq: 96 * f, ratios: PLATE.slice(0, 6), ring: 0.2, secs: 0.3, hard: 0.24 }, hollow);
+    },
+  },
   /** A missile is drawn out of her side, or goes deeper into it: one step of that way (`sound.pulls`). Flesh holds it, wet, and gives a finger's width. */
   "pull.flesh": {
     bus: "effects", takes: 4, ms: 420, level: -7,

@@ -15,10 +15,10 @@ import { BAR, PLATE, along, fall, line, mix, struck } from "./kit.ts";
 import { flurry, grind, near, shield, shutters, sings, tock, tone } from "./them.ts";
 
 /** When in its sound a hand is shut on what it holds, when a hull gives, and when all of a container stands, or of a wreck: the page says when that is seen, and the sound is laid so that both are one (`lands` in mouth.ts). s */
-export const MEETS = { hand: 0.15, hull: 0.24, box: 0.12, /** What is left of a ship, `stows.wreck` in bays.ts: its second end comes down with all its weight. */ wreck: 0.093 } as const;
+export const MEETS = { hand: 0.15, hull: 0.24, box: 0.12, /** What is left of a ship, `stows.wreck` in bays.ts: its second end comes down with all its weight. */ wreck: 0.093, /** A ship that is dragged falls off the rib (`drags` in deeds.ts). */ drag: 0.14 } as const;
 
 /** Something that gives by slips, each of which rings as `of` does. `slips`: how many a second; `high`: how much higher than it is. */
-function creaks(b: Bench, at: number, high: Points, slips: Points, loud: Points, of: Struck, out: AudioNode): void {
+export function creaks(b: Bench, at: number, high: Points, slips: Points, loud: Points, of: Struck, out: AudioNode): void {
   const one = struck(b, of), secs = high.at(-1)![0];
   for (let t = 0; t < secs; ) {
     b.play(one, at + t, b.gain(along(loud, t) * b.between(0.5, 1), out), along(high, t) * b.between(0.97, 1.03));
