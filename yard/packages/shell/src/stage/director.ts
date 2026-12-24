@@ -625,11 +625,11 @@ const LEAPS_HOME = { air: 0.7, rise: 0.06 } as const;
 const swerves = (r: Pick<Rig, "looks">): boolean => r.looks.leaps === "swerves";
 
 /**
- * One that stands on a thing of its own (looks `leaps: "springs"`) crouches on it for this share of its way to a blow, by
- * `sinks`, and is in the air for the rest; `home`: how long it is in the air on its way back, how far it `rise`s first, and how it `lands`.
+ * One that stands on a thing of its own (looks `leaps: "springs"`) crouches on it for at least this share of its way to a
+ * blow, by `sinks`, `leans` back, and is in the air for the rest; `home`: how long it is in the air on its way back, how far it `rise`s first, and how it `lands`.
  * `least`: how high it springs at least, a share of its height.
  */
-const SPRINGS = { crouch: 0.35, sinks: 0.11, home: 380, rise: 0.12, lands: 0.09, least: 0.25 } as const;
+const SPRINGS = { crouch: 0.35, sinks: 0.11, leans: 5 * DEG, home: 380, rise: 0.12, lands: 0.09, least: 0.25 } as const;
 
 /** Whether a figure springs to its victim from what it stands on and back onto it: never one that rides on another. */
 const springs = (r: Pick<Rig, "looks" | "rides">): boolean => r.looks.leaps === "springs" && r.rides === null;
@@ -1525,8 +1525,10 @@ export class Director {
         this.goOut(r, from - want * k, want * k, this.leapOf(r, v));
       }
     }
-    // A raise pose shows from the wind-up, or while it steps out (never held still before either).
-    r.coil = { from, blow: at, raise: springs(r) ? from + SPRINGS.crouch * (at - from) : r.approach > 0 ? t : from };
+    // A raise pose shows from the wind-up, or while it steps out (never held still before either); of one that springs, as it
+    // is off. It is heard to strike from the attack's start, so it crouches from then on, however soon it is there.
+    if (springs(r)) r.coil = { from: r.leap.at(t) === 0 ? t : from, blow: at, raise: from + SPRINGS.crouch * (at - from) };
+    else r.coil = { from, blow: at, raise: r.approach > 0 ? t : from };
     this.windUp(r);
   }
 
@@ -1833,7 +1835,7 @@ export class Director {
         // A pictured attack is held through the wind-up into the blow, where the figure has one (`pictureAttack`).
         else if (r.looks.bursts === undefined) this.pictureAttack(r, c.raise);
         if (up !== 0 && springs(r)) {
-          this.spring(r, t, c.blow, up, over ? reach : toward);
+          this.spring(r, c, up, over ? reach : toward);
           return;
         }
         const big = r.weight === "heavy" || r.weight === "boss";
@@ -1856,13 +1858,13 @@ export class Director {
     }
   }
 
-  /** A crouch from `t` on what it stands on, then off it, `up` and `toward` its victim in one arc, there as its blow lands. One in the air already goes on from where it is. */
-  private spring(r: Rig, t: number, blow: number, up: number, toward: number): void {
-    const off = r.leap.at(t) === 0 ? t + SPRINGS.crouch * (blow - t) : t;
+  /** A crouch on what it stands on, leaning back, until its `raise`, then off it, `up` and `toward` its victim in one arc, there as its blow lands. One in the air already goes on from where it is. */
+  private spring(r: Rig, { from: t, blow, raise }: NonNullable<Rig["coil"]>, up: number, toward: number): void {
+    const off = r.leap.at(t) === 0 ? Math.max(t, raise) : t;
     if (off > t) {
       r.lunge.to(t, off - t, 0, ease.out);
       r.squash.to(t, off - t, SPRINGS.sinks, ease.out);
-      r.tilt.to(t, off - t, -this.lv(3 * DEG), ease.out);
+      r.tilt.to(t, off - t, -this.lv(SPRINGS.leans), ease.out);
     }
     r.lunge.to(off, blow - off, toward, ease.linear);
     r.leap.to(off, blow - off, up, ease.soft);
@@ -2397,14 +2399,14 @@ export class Director {
     const back = h.until != null ? h.until : t + Math.max(beat.reducedHold, h.hs + c.hold);
     // When it comes into its rest pose: later than `back` through a recover pose.
     let home = back;
-    if (h.through > 0 && h.light === true && !h.kill) this.flashAt(v, t);
-    else if (h.through > 0) {
+    const scratch = h.light === true && !h.kill;
+    if (h.through > 0 && !scratch) {
       const hurt = h.through >= STAGGER_AT && this.has(v, "stagger") ? "stagger" : "hit";
       v.pose.cut(t, hurt);
       // A killing blow holds the pose into the fall: no way back to rest.
       if (!h.kill) home = this.backToRest(v, hurt, back);
       this.flashAt(v, t);
-    } else if (this.has(v, "guard")) {
+    } else if (h.through === 0 && this.has(v, "guard")) {
       v.pose.cut(t, "guard");
       home = this.backToRest(v, "guard", back);
     }

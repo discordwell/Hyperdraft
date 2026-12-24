@@ -85,6 +85,30 @@ describe("a foe that a blow fells", () => {
   });
 });
 
+/**
+ * Regression (a film of a won fight, 2026-12-23): the fall that wins a fight has the game's own drawing begin something too,
+ * so it did not go with its blow: the last foe came back up out of the blow, stood 450 ms with nothing left, and fell.
+ */
+describe("a fall the game's own drawing does something for", () => {
+  const laid = (beside: Extract<Beat, { readonly beat: "scenery" }>, speed: "normal" | "fast" = "normal") => {
+    const cues: CueTable<FxShape> = { ...fixtureCues, beats: (cue, at) => fixtureCues.beats(cue, at).flatMap((b): readonly Beat[] => (b.beat === "defeat" ? [beside, b] : [b])) };
+    const log = act(strikes(["e1"]), ...blow("e1"), falls("e1"));
+    const out = layoutReplay<FxShape>(view(FOES), { shown: log, panels: [] }, { engine: fixtureEngine, cues, obs: null, timing: { level: "light", reach: () => 0, going: (_who, _how, kill) => 400 + (kill ?? 0) } }, speed).cues;
+    return { hit: out.find((c) => c.beats.some((b) => b.beat === "hit"))!, fell: out.some((c) => c.fell === true) };
+  };
+
+  it("goes with its blow all the same, and what is drawn for it begins as it falls, on the page's own clock", () => {
+    const { hit, fell } = laid({ beat: "scenery", cue: "won", after: 170 });
+    expect(fell).toBe(true);
+    expect(hit.beats.map((b) => [b.beat, "after" in b ? b.after : null])).toEqual([["hit", null], ["defeat", PAUSE + KILL_GAP], ["scenery", 170 + PAUSE + KILL_GAP]]);
+    expect(laid({ beat: "scenery", cue: "won", after: 170 }, "fast").hit.beats.at(-1)).toMatchObject({ beat: "scenery", after: 170 + (PAUSE + KILL_GAP) / 2 });
+  });
+
+  it("keeps its own moment where that holds the replay", () => {
+    expect(laid({ beat: "scenery", cue: "won", ms: 200 }).fell).toBe(false);
+  });
+});
+
 describe("the sound of such a fall", () => {
   const audio = { sounds: {}, beds: {}, bed: () => null } as unknown as GameAudio<FxShape>;
   const heard = (table: Partial<GameAudio<FxShape>>, cues: readonly Delivered<FxEvent>[]) => cues.map((d) => soundsOf<FxShape>({ ...audio, ...table }, d).map((a) => [a.sound, Math.round(a.after ?? 0)]));
