@@ -2,7 +2,7 @@
 // draws them (board.tsx) and ../client/moving.ts shows each in its time.
 
 import { type Body, type Ev, kindOf, sleeps } from "./beam.ts";
-import { LETS, turnsTo } from "./moves.ts";
+import { GOES_UP, LETS, turnsTo } from "./moves.ts";
 import { when } from "./times.ts";
 
 /** Which way each was painted looking: 1 to the right. */
@@ -28,7 +28,7 @@ export function scenes(w: Body, ev: Ev | null, old: Body = w, gone = false): rea
   }
   const { wind, at } = when(ev), to = turnsTo(old), back = to === 1 ? -1 : 1, then = (from: number, look: -1 | 0 | 1, ...ways: readonly string[]): Scene => ({ from, ways, to: look });
   switch (ev.does) {
-    case "on": return [old.hung === true ? then(0, to, "hangs", "climbs", "stands") : then(0, to, "stands"), then(wind, to, "climbs", "sits", "stands"), then(at, 0, ...rests)];
+    case "on": return [old.hung === true ? then(0, to, "hangs", "climbs", "stands") : then(0, to, "stands"), then(wind * GOES_UP, to, "climbs", "sits", "stands"), then(at, 0, ...rests)];
     case "hang": return [...(old.hung === true ? [] : [one("stands")]), then(old.hung === true ? 0 : wind, to, "hangs", "climbs", "stands")];
     case "put": return [then(0, to, "stands"), then(wind / 2, to, "puts", "stands"), then(wind + LETS, to, "empty", "stands"), then(at + 40, back, "walks", "empty", "stands")];
     case "walk": case "run": return ev.far === 0 ? [one(...rests)] : [then(0, w.place < old.place ? -1 : 1, "walks", "stands"), then(at, 0, ...rests)];
