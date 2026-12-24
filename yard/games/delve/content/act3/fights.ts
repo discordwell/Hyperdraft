@@ -60,6 +60,8 @@ export type Act3Fight = {
   readonly hardLater?: { readonly turn: number; readonly foes: readonly Act3Key[]; readonly turnOne?: TurnOne };
   /** The keeper's thing it gives as it closes (story 7.4), said on its map stop before it is chosen. */
   readonly gives?: Piece;
+  /** Nobody comes to it, and the noise wakes nobody in it. */
+  readonly alone?: true;
   /** Its seam where it is not the Old Country's plain one (tuning seamMetal and seamOre). */
   readonly seam?: CourseCaseData["seam"];
 };
@@ -136,8 +138,8 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   { n: 20, slot: "boss", kind: "boss", name: "The King", scene: "a3.boss", foes: [...Array.from({ length: KING.rankAtStart }, () => "hallminer" as const), "stowe"] },
   // The two other ways he comes (ways.ts; 2026-12-24). In his walking house he stands alone (mechanics/course/foes/kinghouse.ts).
   { n: 308, slot: "boss", kind: "boss", name: "The King in His House", scene: "a3.boss", foes: ["kinghouse"] },
-  // In gold he stands alone (mechanics/course/foes/kinggold.ts).
-  { n: 309, slot: "boss", kind: "boss", name: "The King in Gold", scene: "a3.boss", foes: ["kinggold"] },
+  // In gold he stands alone (mechanics/course/foes/kinggold.ts), and the noise wakes nobody: a Miner it woke stood in front of him and took a whole Work.
+  { n: 309, slot: "boss", kind: "boss", name: "The King in Gold", scene: "a3.boss", foes: ["kinggold"], alone: true },
 ];
 
 /** A fight's content id, as fights.ts `fightId` makes one: `delve_fight_<n>`. */
@@ -162,7 +164,7 @@ function caseOf(f: Act3Fight): CaseDef {
   // The sack's stolen light shows every foe in the King's fight (kit.ts `KIT_FLAGS`; the course's `litWhen`).
   const course: CourseCaseData = { place: "hall", ...(f.kind === "boss" ? { litWhen: KIT.colour } : {}), ...(f.seam === undefined ? {} : { seam: f.seam }) };
   // Where he calls nobody himself, the horn keeps back who the noise would wake (kit.ts `KIT_DOES`: "no more miners join his fight").
-  const noise: NoiseCaseData = { sends: act3FoeId(f.kind === "boss" ? HALL_SENDS.king : HALL_SENDS.plain), ...(f.kind === "boss" && !f.foes.includes("stowe") ? { unless: KIT.song } : {}) };
+  const noise: NoiseCaseData = { sends: act3FoeId(f.kind === "boss" ? HALL_SENDS.king : HALL_SENDS.plain), ...(f.alone === true ? { nobody: true } : f.kind === "boss" && !f.foes.includes("stowe") ? { unless: KIT.song } : {}) };
   // Who else comes on Hard (content/second.ts).
   const joins = f.hard ?? (f.kind === "elite" ? [HALL_SENDS.plain] : f.kind === "normal" && f.by === undefined ? [f.foes[0]!] : []);
   const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null }];

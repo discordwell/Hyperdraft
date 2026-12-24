@@ -477,7 +477,7 @@ export type CourseCaseData = {
 };
 
 /** `mech.noise` on a case: the kind the place sends when the noise wakes something (6.2), and the run's flag that keeps it back (the King's horn). */
-export type NoiseCaseData = { readonly sends: string; readonly unless?: string };
+export type NoiseCaseData = { readonly sends: string; readonly unless?: string; /** The noise wakes nobody in this fight. */ readonly nobody?: true };
 
 /**
  * `mech.course` on an enemy: whether it is a night thing, what the dark woke (2.11). The King's people are not. `snaps`:
@@ -698,7 +698,9 @@ export type FoeSign = {
      * hang all of it back on him at a notch of his health; or he hangs more on after his move. `n`: the number he has
      * then, `whole`: what it is with nothing off it. Or `n` of this card's hit is lost, since it brought him to a notch.
      */
-    | "chips" | "patched" | "gilds" | "closes";
+    | "chips" | "patched" | "gilds" | "closes"
+    /** The King in gold: a hit of hers has struck him, the `n`th of this Work. Those past the last that counts are not said. */
+    | "struck";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */

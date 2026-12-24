@@ -138,20 +138,21 @@ export const KING = {
  * turn of steps, and how many times as much in each after it; how much more health than that a piece has which falls on her
  * blocks, one at each notch of its health bar, which is cut in `parts`; and what his menders patch as it gets up.
  */
-export const HOUSE: { readonly [k in "hp" | "step" | "piece" | "patch"]: readonly [number, number] } & { readonly grows: number; readonly parts: number } = { hp: [1100, 3600], step: [27, 45], grows: 2, piece: [10, 20], patch: [30, 40], parts: 4 };
+export const HOUSE: { readonly [k in "hp" | "step" | "piece" | "patch"]: readonly [number, number] } & { readonly grows: number; readonly parts: number } = { hp: [1100, 3600], step: [27, 52], grows: 2, piece: [10, 20], patch: [30, 40], parts: 4 };
 /** What a foot of it strikes for in its turn of steps number `turn`, from 0. */
 export const stepOf = (hard: boolean, turn: number): number => Math.round(HOUSE.step[hard ? 1 : 0] * HOUSE.grows ** turn);
 /** The moves of the house its rule names. */
 export const HOUSE_MOVES = { nears: "Come Nearer", step: "Step", rises: "Get Up" } as const;
 /**
  * The King in gold (mechanics/course/foes/kinggold.ts): his number as he comes in, what he hangs on after his first
- * move, how many times as much after each one since, and in how many `parts` his health bar is cut. Regular and Hard. So
- * with nothing taken off it his number on Hard is 8, 16, 40, 112, 328: his first blow, on turn two, is no harder than The
- * King's of the other fight, and nobody stands before the fifth turn's who takes nothing off. With twice as much each time
+ * move, how many times as much after each one since, in how many `parts` his health bar is cut, and how often she strikes
+ * him in one Work so that he hangs nothing on after it. Regular and Hard. So with nothing taken off it his number on Hard is
+ * 12, 24, 60, 168, 492, and nobody stands before the fifth turn's who takes nothing off. It was 8, 16, 40, 112, 328, and
+ * seven strong packs of ten lost no health to him at all. With twice as much each time
  * and his Two Blows on turn three, the strongest test player's packs lost no health to him in 16 fights of 18. On Regular
  * it is twice as much each time (6, 12, 24, 48, 96), since a pack that is not strong is not to meet two blows of 112 there.
  */
-export const GOLD: { readonly [k in "hp" | "starts" | "each" | "grows"]: readonly [number, number] } & { readonly parts: number } = { hp: [1200, 2000], starts: [6, 8], each: [6, 8], grows: [2, 3], parts: 8 };
+export const GOLD: { readonly [k in "hp" | "starts" | "each" | "grows"]: readonly [number, number] } & { readonly parts: number; readonly strikes: number } = { hp: [1200, 2000], starts: [6, 12], each: [6, 12], grows: [2, 3], parts: 8, strikes: 3 };
 
 const CALL_THE_ROWS = "Call the Rows";
 /** His one move of two unlike hits: the first of them reaches past her walls. */

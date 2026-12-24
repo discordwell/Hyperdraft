@@ -2,6 +2,7 @@
 // them through its port (`FoesInWork`, types.ts), the engine through the course module's `foes` (core `FoeRules`), the
 // row through `shutBlocks`. No other file names a foe.
 
+import { GOLD } from "../../../content/act3/foes.ts";
 import type { ActionId, Effect, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FoeRules, Game, Json, MechEvent, PartView } from "../../../../../packages/core/src/index.ts";
 import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyDef, evalAmount, hitFactors, loseHp, partsOf, runEffect, showMove, statusTableOf } from "../../../../../packages/core/src/index.ts";
 import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
@@ -179,7 +180,8 @@ export function seenInDark(es: EncSim, c: CourseState, uid: FoeRef): boolean {
 function say(es: EncSim, sign: FoeSign): void {
   const { on } = sign;
   const card = "card" in on ? on.card : "light" in on ? on.light : undefined;
-  emitMech(es, COURSE, "sign", sign.n ?? 1, () => signText(sign, foeName(es, sign.foe), (uid) => cardName(es, uid), (uid) => foeName(es, uid)), {
+  // The first two strokes are seen filling on his breastplate, and no line says them.
+  emitMech(es, COURSE, "sign", sign.n ?? 1, () => sign.kind === "struck" && sign.n !== GOLD.strikes ? null : signText(sign, foeName(es, sign.foe), (uid) => cardName(es, uid), (uid) => foeName(es, uid)), {
     foe: sign.foe as EnemyUid,
     ...(card === undefined ? {} : { card: card as never }),
     ...("block" in on ? { block: on.block } : {}),

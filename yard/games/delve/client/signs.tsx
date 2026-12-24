@@ -15,7 +15,7 @@ import { SLIDES } from "./foe-things.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import type { CourseView, DelveObs, GlyphName, Model } from "./shape.tsx";
 import { INK } from "./skin.tsx";
-import { KING } from "../content/act3/index.ts";
+import { GOLD, KING } from "../content/act3/index.ts";
 import { signText } from "../mechanics/course/foes/words.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseBox } from "./table.tsx";
@@ -233,6 +233,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   closes: { as: "tag", glyph: "gold-on", title: "He closes", rank: 50 },
   patched: { as: "ground", glyph: "gold-on", title: "His plates are back", rank: 12 },
   gilds: { as: "ground", glyph: "gold-on", title: "Hangs plates on", rank: 11 },
+  // The strokes on his breastplate count them.
+  struck: { as: "ground", glyph: "hit", title: "Struck", rank: 10 },
 };
 
 /** A card that breaks a stone and does nothing else. */
@@ -260,7 +262,7 @@ export type SignsOn = {
  * What is said once for all of it, by what each counts for: a foe's calls, so that a horn's number is always a count (as
  * asked, 2026-12-23), and what the hits of one card take off the King's number.
  */
-const COUNTED: { readonly [K in SignKind]?: (s: Sign) => number } = { calls: () => 1, chips: (s) => s.off ?? 0, closes: (s) => s.n ?? 0 };
+const COUNTED: { readonly [K in SignKind]?: (s: Sign) => number } = { calls: () => 1, chips: (s) => s.off ?? 0, closes: (s) => s.n ?? 0, struck: () => 1 };
 const counted = (signs: readonly Sign[]): readonly Sign[] =>
   signs.flatMap((s, i) => {
     const count = COUNTED[s.kind];
@@ -335,6 +337,7 @@ const COUNT_WORDS: { readonly [K in SignKind]?: (foe: string, n: number) => stri
   calls: (foe, n) => (n > 1 ? `${foe} calls ${n} more in.` : undefined),
   chips: (foe, n) => `Takes ${n} off ${foe}'s number.`,
   closes: (foe, n) => `${foe} closes at a notch: ${n} of it is lost.`,
+  struck: (foe, n) => (n >= GOLD.strikes ? undefined : `${foe} is struck ${n === 1 ? "once" : "twice"}. With three hits in one Work he hangs no more plates on after it.`),
 };
 const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
 /** What she can do about it, after the log's line. */

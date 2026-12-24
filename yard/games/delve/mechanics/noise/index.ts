@@ -188,7 +188,7 @@ function ownFoesLeft(es: EncSim, n: NoiseFight): boolean {
 /** Whether something the run holds keeps who sleeps by the seam from coming at all (the horn, in two of The King's fights). */
 function heldBack(es: EncSim): boolean {
   const data = caseNoise(caseDef(es.game.content, es.enc.caseId));
-  return !("fault" in data) && data.unless !== undefined && es.run.flags.includes(data.unless as FlagId);
+  return !("fault" in data) && (data.nobody === true || (data.unless !== undefined && es.run.flags.includes(data.unless as FlagId)));
 }
 
 /**
@@ -290,12 +290,13 @@ export function caseNoise(def: CaseDef): NoiseCaseData | { readonly fault: strin
   const raw = def.mech?.[NOISE];
   if (raw === undefined) return { fault: "has no `mech.noise`: the kind its place sends when the noise wakes something" };
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return { fault: "has a `mech.noise` that is not a record" };
-  const extra = Object.keys(raw).filter((k) => k !== "sends" && k !== "unless");
+  const extra = Object.keys(raw).filter((k) => k !== "sends" && k !== "unless" && k !== "nobody");
   if (extra.length > 0) return { fault: `has \`mech.noise\` fields the noise does not read: ${extra.join(", ")}` };
-  const { sends, unless } = raw as { readonly sends?: Json; readonly unless?: Json };
+  const { sends, unless, nobody } = raw as { readonly sends?: Json; readonly unless?: Json; readonly nobody?: Json };
   if (typeof sends !== "string" || sends === "") return { fault: "has a `mech.noise.sends` that is not a kind's id" };
   if (unless !== undefined && typeof unless !== "string") return { fault: "has a `mech.noise.unless` that is not a flag" };
-  return { sends, ...(unless === undefined ? {} : { unless }) };
+  if (nobody !== undefined && nobody !== true) return { fault: "has a `mech.noise.nobody` that is not true" };
+  return { sends, ...(unless === undefined ? {} : { unless }), ...(nobody === undefined ? {} : { nobody }) };
 }
 
 /** The kind most of an act's plain fights send, for what wakes with no fight at hand: at an event, on the map. */
