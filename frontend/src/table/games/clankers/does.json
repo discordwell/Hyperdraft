@@ -67,7 +67,7 @@
   "Whirring Initiate": "card"
  },
  "machines": {
-  "Workshop Sprinkler": "water 3"
+  "Workshop Sprinkler": "water 4"
  },
  "again": {
   "Diagnostic Sweep": "lock",

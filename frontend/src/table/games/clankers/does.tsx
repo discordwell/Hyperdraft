@@ -148,7 +148,7 @@ export function Does({ card, ready = card.ready }: { card: Card; ready?: boolean
 
 /** What is left in a machine that runs dry; `next`: what the move at hand leaves in it. */
 export function Left({ card, next = card.water }: { card: Card; next?: number }): ReactNode {
-  return card.water === undefined ? null : <span className="clk-left" role="img" aria-label={`lasts ${card.water} more attacks${next === card.water ? '' : `, would be ${next}`}`}><Plate sign="water" n={String(next)} ahead={next !== card.water} /></span>;
+  return card.water === undefined ? null : <span className="clk-water" role="img" aria-label={`lasts ${card.water} more attacks${next === card.water ? '' : `, would be ${next}`}`}><Plate sign="water" n={String(next)} ahead={next !== card.water} /></span>;
 }
 
 /** A program that can be run once more, by its name: what it does, and how much of it now. */

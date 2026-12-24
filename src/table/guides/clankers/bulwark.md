@@ -20,7 +20,7 @@ Lieutenant with a Stunner Arm or a Mortar on it shoots for that much more. A sho
 
 Containment Recall sends a tall robot back to the hand, and its guns fall into the yard in your turn. It is your best program against Forge and Ethos, and nothing special against Mirth.
 
-Repair Subroutine turns the damage on a wall into a hit on theirs: let a wall soak first.
+Repair Subroutine hits every robot of theirs for 1: against Mirth that breaks half a floor. It needs a damaged robot of yours, so let a wall block first.
 
 Containment Sergeant before a big fight, Burnout Protocol or a Recall: each part that comes off, on either side, costs their workshop 1.
 
