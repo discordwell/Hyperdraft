@@ -19,7 +19,7 @@ import { act, edit, trainIn } from "../helpers/train-fixture.ts";
 const HIGHBALL = ":hb";
 const WIDE = ":wo";
 /** His three hits on Hard, and the Strength each move brings him. */
-const [BITE, SHADOW, HIGH, GROWS] = [22, 34, 46, 3];
+const [BITE, SHADOW, HIGH, GROWS] = [22, 40, 54, 3];
 /** What a Headbutt deals played and coupled, and a carriage as it burns up. */
 const [BUTT, CAR] = [6, 2];
 
@@ -123,7 +123,7 @@ describe("the moon's light", () => {
     const s = playsAsSaid(game, open, plays(open, "semaphore"));
     expect(him(s).statuses.exposed).toBe(2);
     const shook = playsAsSaid(game, s, plays(s, "rattle_the_rails"));
-    expect([him(shook).statuses.shaken, him(shook).hp, deals(shook, "headbutt")]).toEqual([1, 1100, 0]);
+    expect([him(shook).statuses.shaken, him(shook).hp, deals(shook, "headbutt")]).toEqual([1, 1600, 0]);
     // Rattled, his bite is a quarter lower.
     expect(hits(end(shook))).toEqual([Math.floor(BITE * 0.75)]);
     const full = edit(under(2, [], { hand: ["headbutt"] }), (es) => void (es.enc.enemies[0]!.statuses["exposed" as never] = 1 as never), game);
@@ -193,7 +193,7 @@ describe("his three moves", () => {
 
   it("begins lower on Regular", () => {
     const s = night([], { difficulty: "regular" });
-    expect([him(s).hp, hits(end(s)), hits(end(end(s).state))]).toEqual([825, [15], [24 + GROWS]]);
+    expect([him(s).hp, hits(end(s)), hits(end(end(s).state))]).toEqual([1200, [15], [28 + GROWS]]);
   });
 
   it("ends with the blow that fells him: he does not move after it, and nothing of him comes back", () => {
