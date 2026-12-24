@@ -6,7 +6,7 @@ import { homedir } from 'node:os'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { CARDS, cell, gripped, W } from '../shadow/core.mjs'
+import { CARDS, cell, end, gripped, listen, newFight, W } from '../shadow/core.mjs'
 import { shipIn } from '../shadow/ships.mjs'
 import { opens } from './refresher.js'
 
@@ -670,6 +670,12 @@ const CASES = {
     const undo = page.locator('[data-do=undo]'); if (await undo.isDisabled()) return 'nothing can be taken back'; await undo.click(); await quiet(); if (await page.evaluate(() => window.table.seen.hand.length) !== before) return 'the card is not back in the hand'
     const last = await page.evaluate(async () => { const t = window.table, w = (ms) => new Promise((r) => setTimeout(r, ms)); for (let i = 0; i < 40 && t.keys().length; i++) { const e = t.press('end', true); t.skip(); await e; while (t.busy) await w(10) } return t.state.turn }); await page.waitForTimeout(1500); await again()
     const back = page.locator('[data-do=review]'); await back.waitFor({ timeout: 20000 }); await back.click(); const turns = await page.locator('.turns button').count(); return turns >= last - 1 && last > 2 || `${turns} turns to look back over, and it is turn ${last}`
+  },
+  'a Railgun\'s shot that meets nobody is shown, and the turn goes on to its end': async (page) => { // (act 2 by hand, 2026-12-24: the turn broke off on the screen, with an error, when the line ran out over nobody)
+    const s = newFight(1, [[0, 'monitor', 3, 8, 2]], { deck: duel.DECKS.first, lights: 99 }), shots = (t) => { const log = [], was = listen(log); end(structuredClone(t)); listen(was); return log.filter((e) => e.t === 'shot' && e.falls) }; while (!s.chains.some((c) => c.in === 1)) end(s)
+    const free = Array.from({ length: 24 }, (_, i) => { const t = structuredClone(s); t.foes[0].y += i - 12; return t }).find((t) => shots(t).some((e) => e.at === null))
+    if (!free) return 'no line that meets nobody was found'
+    await page.evaluate((s) => window.table.begin(s), free); await page.waitForFunction(() => !window.table.busy); return page.evaluate(async () => { const was = window.table.state.turn; await window.table.press('end', true); return window.table.state.turn === was + 1 || 'the turn did not end' })
   },
   'a road whose fight is over goes on at its stop': async (page) => {
     await page.evaluate(() => { window.table.road.state = window.fought('won') }); await page.waitForTimeout(400); return (await lies(page)).road || 'the finished fight lies there'
