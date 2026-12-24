@@ -659,9 +659,10 @@ export const terms: GameTerms = {
       short: "Some enemies show, beside their move, what stops it: a card with a symbol, or money. Give it and they do nothing this turn.",
       page: [
         "Drag a card with that symbol into the dashed slot, or pick the card and press the slot.",
-        "The card takes one of your spend slots, and the case gets nothing from it. It doesn't count for a Hunch or a bad hand.",
+        "The card takes a spend slot. The case gets nothing from it, and it doesn't count for a Hunch or a bad hand.",
         "If the slot shows a coin, press it to pay that much.",
         "A wild counts as the symbol.",
+        "A gray slot is for the move it makes next turn. It takes the card now, and the enemy does nothing then.",
         "It stops one move. The next turn they go on with the move after.",
       ],
     }),

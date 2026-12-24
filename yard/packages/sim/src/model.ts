@@ -131,7 +131,7 @@ export function applyInPlace(es: EncSim, a: Action): void {
       actInTurn(es, a.id, a.payload);
       return;
     case "answer":
-      giveAnswer(es, a.enemy, a.card);
+      giveAnswer(es, a.enemy, a.card, a.ahead);
       return;
     case "scryPlace":
       placeScried(es, a.window);
@@ -174,7 +174,7 @@ export function nodeKey(es: EncSim): string {
   for (const h of enc.piles.hand) k += `${h.uid}${h.paired ? "p" : ""}${h.miss === true ? "m" : ""}${h.dead === true ? "d" : ""}${h.free === true ? "f" : ""},`;
   k += `|${enc.piles.window.join(",")}|${enc.piles.discard.join(",")}:${enc.piles.exhausted.join(",")}|${enc.piles.habits.join(",")}|${enc.piles.unseen.join(",")}|`;
   for (const e of enc.enemies) {
-    k += `${e.uid}:${e.hp}:${e.block}:${statusKey(es.game, e.statuses)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}${e.justIn ? "j" : ""};`;
+    k += `${e.uid}:${e.hp}:${e.block}:${statusKey(es.game, e.statuses)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}${e.justIn ? "j" : ""}${e.nextStopped === true ? "s" : ""};`;
   }
   for (const st of progressSteps(enc.progress)) k += `${st.placed}${st.filled ? "f" : ""}${st.def.name},`;
   const o = enc.progress.optional;
@@ -250,7 +250,7 @@ export function outcomeKey(es: EncSim): string {
   k += (listsMoves(es.game) ? hand.sort() : hand).join(",");
   k += `|${enc.piles.window.map(card).join(",")}|${bag(enc.piles.discard)}:${bag(enc.piles.exhausted)}|${bag(enc.piles.habits)}|${bag(enc.piles.unseen)}|`;
   k += enc.enemies
-    .map((e) => `${e.enemy}:${e.hp}:${e.block}:${statusKey(es.game, e.statuses)}:${e.ownStep ?? ""}:${JSON.stringify(e.cursor)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}${e.justIn ? "j" : ""}`)
+    .map((e) => `${e.enemy}:${e.hp}:${e.block}:${statusKey(es.game, e.statuses)}:${e.ownStep ?? ""}:${JSON.stringify(e.cursor)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}${e.justIn ? "j" : ""}${e.nextStopped === true ? "s" : ""}`)
     .sort()
     .join(";");
   if (enc.rack !== undefined) k += `;owed ${enc.rack.map((f) => f.favor).join(",")}`;

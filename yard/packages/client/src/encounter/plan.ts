@@ -9,8 +9,9 @@
 // Sal, called in by it, hit for 12 more; a closing spend kept chips that never
 // land; and a "?" stood on numbers that were certain.
 
-import type { CardSymbol, EncounterView, EndTurnPlan, IntentView, PartView, PlanActor, PlanUnknown, StatusId, StepKey, Sym, SymbolPool } from "@yard/core";
+import type { CardSymbol, EncounterView, EndTurnPlan, IntentView, Json, PartView, PlanActor, PlanUnknown, StatusId, StepKey, Sym, SymbolPool, TraitView } from "@yard/core";
 import { STATUSES, coming } from "@yard/core";
+import type { CaseView, RuleSign } from "@yard/mechanics";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { stepsOf } from "./beats.ts";
 
@@ -32,6 +33,25 @@ export function plannedIntent(sp: ScreenPlan, a: PlanActor): IntentView | null {
 
 /** Everybody on the board whose move comes to nothing if the turn ends as it stands: it would do nothing, or your pitch makes him Hesitate. */
 export const idleOf = (sp: ScreenPlan): ReadonlySet<number> => new Set(sp.plan.actors.flatMap((a) => (a.uid !== null && a.arrival === null && a.intent !== null && (a.intent.nothing !== null || a.intent.hesitate) ? [a.uid as number] : [])));
+
+/**
+ * The fight with the crane's hook where your pitch leaves it (mechanics case/rooms/act2/crane.ts): a step it fills swings the
+ * hook on before the crate comes down, so the rule's sign and the mark on a man are of him it will fall on. Regression (a
+ * player, 2026-12-23): "The hook is over you" stood until the case was closed, and the crate fell on a Torpedo.
+ */
+export function hookAsEnds(enc: EncounterView, plan: EndTurnPlan): EncounterView {
+  const crate = plan.mech?.find((e) => e.by === "case" && e.ev === "crate")?.about;
+  const view = enc.mech?.["case"] as CaseView | undefined;
+  if (crate?.own === undefined || view?.says === undefined) return enc;
+  const { now, mark } = crate.own as unknown as { readonly now: { readonly sign: RuleSign; readonly short: string }; readonly mark: TraitView };
+  if (view.says.sign.who === now.sign.who) return enc;
+  const enemies = enc.enemies.map((e) => {
+    const others = (e.traits ?? []).filter((t) => t.id !== mark.id);
+    return { ...e, traits: e.uid === crate.foe ? [...others, mark] : others };
+  });
+  const says = { ...view.says, short: now.short, sign: { ...view.says.sign, ...now.sign } };
+  return { ...enc, enemies, mech: { ...enc.mech, case: { ...view, says } as unknown as Json } };
+}
 
 /** The plan's actor for an enemy on the board now. */
 export function boardActor(plan: EndTurnPlan, uid: number): PlanActor | null {
