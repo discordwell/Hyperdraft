@@ -169,7 +169,7 @@ const BURST_ORE: ModuleExample = {
 // other walls standing and 6 times with three, and one laid to the right of a wall has it hit the front foe for as much.
 const FOLD_STRIKE: ModuleExample = {
   id: "fold-strike",
-  title: "Under Raise the Fold a card laid to the left of a wall heals it, one laid to its right has it hit the front foe for as much, and one between two walls does both",
+  title: "Under Ring Wall a card laid to the left of a wall heals it, one laid to its right has it hit the front foe for as much, and one between two walls does both",
   teaches: [],
   setup: {
     ...STILL,

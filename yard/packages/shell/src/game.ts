@@ -102,6 +102,8 @@ export type Envelope<G extends GameShape> = {
    * was kept reads as none.
    */
   readonly undo: UndoHistory<G> | null;
+  /** Where the way back begins (session/way.ts `Begins`), for its words. Absent: nobody knows, as in a save of before it was kept. */
+  readonly begins?: "run" | "later";
   /**
    * The run was won: the title offers it still, and CONTINUE opens its ending where the player was (ask G2-won-reload:
    * a reload on a won run's ending lost its pictures and its summary). Absent: not won, or a save of before it was kept.
@@ -248,7 +250,7 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
   }
   if (e.state === undefined || e.state === null) return refused("the save holds no state", SAVE_REFUSED.unread, profile);
   // Trusted from here: it is of this build's schema and content, or the game carried it over.
-  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.won === true ? { won: true as const } : {}), ...((run) => (run === null ? {} : { run }))(runKeptOf(e.run)), ...(typeof e.at === "string" ? { at: e.at } : {}), ...(typeof e.by === "string" ? { by: e.by } : {}), ...((fights) => (fights === null ? {} : { fights }))(fightsKeptOf<G>(e.fights)) } };
+  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.begins === "run" || e.begins === "later" ? { begins: e.begins } : {}), ...(e.won === true ? { won: true as const } : {}), ...((run) => (run === null ? {} : { run }))(runKeptOf(e.run)), ...(typeof e.at === "string" ? { at: e.at } : {}), ...(typeof e.by === "string" ? { by: e.by } : {}), ...((fights) => (fights === null ? {} : { fights }))(fightsKeptOf<G>(e.fights)) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -281,7 +283,10 @@ export const DEFAULT_SETTINGS: Settings = { speed: "normal", motion: "system", l
 
 /** What the shell's store holds besides the game's local state; every view may read it. */
 export type ShellState = {
-  /** Before a run the shell's own title and new-run pages; in one, the game's pages. */
+  /**
+   * Before a run the title; "newRun", the page between it and a run: where a run on Hard lays out its deals, or the new-run page of a
+   * game that still has one (`Views.newRun`). In a run, the game's pages.
+   */
   readonly screen: "title" | "newRun" | "game";
   readonly busy: boolean;
   /** The replay playing: the player's own, or any other (a press skips it). */
@@ -304,6 +309,8 @@ export type ShellState = {
    * is paid, rests, is dealt or sounds again that did when one was here first. Every game's own pages read it.
    */
   readonly back?: boolean;
+  /** The way back stands open as a list over the page (ui/WayBack.tsx), which shows a moment of it still while the player points at its line. */
+  readonly way?: boolean;
   /** Counts the times one went back or forward to another page or another fight: the stage stands that at once. */
   readonly jump?: number;
   readonly settings: Settings;
@@ -358,8 +365,8 @@ export type Input<Msg> =
   | { readonly kind: "look"; readonly what: string }
   /** Pictures of the story gone through, by the game's names for them: this browser is not shown them again unasked (`ShellState.told`). */
   | { readonly kind: "told"; readonly what: readonly string[] }
-  /** Opens the shell's new-run page (Regular or Hard, and the variants) without starting a run: the title's NEW RUN. */
-  | { readonly kind: "newRunPage" }
+  /** The page between the title and a run (`ShellState.screen`), for this difficulty. */
+  | { readonly kind: "newRunPage"; readonly difficulty?: Difficulty }
   /** Starts a run. `again`: the ending's one press to the next run (ui/Again.tsx), which does not show the run's introduction again. */
   | { readonly kind: "newRun"; readonly difficulty: Difficulty; readonly variant: string | null; readonly again?: true }
   /** Opens one of the game's starts (Engine.starts) by its name. */
@@ -521,6 +528,11 @@ export type DealDress = {
      */
     readonly closed?: string;
   };
+  /**
+   * The page they are laid out on, the first of a run on Hard for one who is offered some: it draws `DealOffer`, and a way back to the title
+   * (`data-control="back"`). Absent: the shell's own (app/DealsPage.tsx).
+   */
+  readonly Page?: View<any>;
   /** The widest one lies on a page, in design px, and the way on with none is drawn as one of them; 300, and none of it, where the game does not say. */
   readonly widest?: number;
   /** What the game remembers of the runs won with one, for its mark on the wall; null, or left out, and the shell says how often. */
@@ -552,9 +564,12 @@ export type RulesPage = {
 export type Views<G extends GameShape> = {
   /** What some of these are drawn with, where that comes behind the title (app/later.ts); a page one goes to waits for it by `GameClient.needs`. */
   readonly part?: Later<unknown>;
-  /** The shell's own when absent: the game's title and hook, CONTINUE, NEW RUN, SETTINGS. */
+  /** The shell's own when absent: the game's title and hook, and the ways to begin (app/Starts.tsx `useStarts`), which a game's own draws too. */
   readonly title?: View<G>;
-  /** The shell's own when absent: Regular or Hard, and a variant for a game with named tunings. */
+  /**
+   * A new-run page of the game's own, behind its title's NEW RUN. With none the title begins the runs itself (2026-12-24, the owner: "instead
+   * of the hard/easy start where you have to click new game and then difficulty"); a game that has one still leaves it out as its title takes that over.
+   */
   readonly newRun?: View<G>;
   /** The run layer: where the player stands between fights. It draws `layer(model)`: the one place it reads its state. */
   readonly run: View<G>;
@@ -1888,12 +1903,17 @@ export type GameWords = {
    */
   readonly kinds?: Readonly<Record<string, string>>;
   /**
-   * What the hard setting does, said on the new-run page's HARD (ask T7-hard-healing: the shell said "less healing" for a
+   * What the hard setting does, said when the title's Hard is pointed at (ask T7-hard-healing: the shell said "less healing" for a
    * game whose rests heal the same on both). Absent: "Harder fights and less healing."
    */
   readonly hard?: string;
-  /** What the regular setting is beside it, said on the page's REGULAR. Absent: "Easier fights. Good for a first run." */
+  /** What the regular setting is beside it, said when Regular is pointed at. Absent: "Easier fights. Good for a first run." */
   readonly regular?: string;
+  /**
+   * A line of the game's own under each way to begin on its title, where it has something true and short to say. Under Regular the owner's
+   * clause about UNDO follows it, and stands alone where there is none. Absent: Hard and the Tutorial are their words alone.
+   */
+  readonly starts?: { readonly regular?: string; readonly hard?: string; readonly tutorial?: string };
   /**
    * What the game takes from elsewhere, credited part by part (packages/protocol credits.ts; asks G5-shell-credits,
    * T1-credits; B5.26-licence): drawn on the shell's credits page, reached from the title and the settings, and on the
@@ -2328,28 +2348,32 @@ export type GameClient<G extends GameShape> = {
   readonly sent?: SentTable;
   /**
    * The first fight's guide (the YARD kit's design 2.5; wiki/Tutorial.tsx): a few steps, each a few words beside
-   * the thing to touch, moving on when the player does it. It runs in the first fight of a browser's first run, can be
-   * skipped at any step and never returns unasked (Settings can ask for it again). Absent: no guide.
+   * the thing to touch, moving on when the player does it. For a game with no other lesson it is the Tutorial (`guided`).
+   * Absent: no guide.
    */
   readonly tutorial?: readonly TutorialStep<G>[];
   /**
-   * The first steps, played before a browser's first run (app/Boards.tsx): small boards of the game's own, each one thing
-   * to do, said in one sentence and done by doing it. They open over the run just begun, once on a device and only for
-   * somebody who has not played; Settings opens them again; SKIP ends them at any moment. Nothing in them is saved or
-   * counted. Absent: no lesson.
+   * The Tutorial as small boards of the game's own (app/Boards.tsx), each one thing to do, said in one sentence and done
+   * by doing it. SKIP ends them at any moment. Nothing in them is saved or counted. Absent: no lesson.
    */
   readonly boards?: readonly LessonBoard<G>[];
   /**
-   * The first lesson (lesson/play.ts): a few steps on the game's own board, one thing to do and one sentence each, Skip
-   * always there. It lies on the page before this browser's first fight and never returns unasked (Settings plays it
-   * again), and the run waits under it. For a fight that a few words beside it (`tutorial`) do not teach. Absent: none.
+   * The Tutorial as a lesson (lesson/play.ts): a few steps on the game's own board, one thing to do and one sentence each,
+   * Skip always there; a run waits under it. For a fight that a few words beside it (`tutorial`) do not teach. Absent: none.
    */
   readonly lesson?: Lesson<G>;
   /**
-   * The lesson (wiki/Coached.tsx): a few steps on the real fight page, each done by doing it. A browser's first run opens
-   * on it, once its introduction is gone through; Settings opens it again. Absent: no lesson.
+   * The Tutorial on the real fight page (wiki/Coached.tsx): a few steps, each done by doing it. Absent: no lesson.
    */
   readonly coached?: Coached<G>;
+  /**
+   * The Tutorial as one whole fight, laid over a run as it waits (app/store.ts `openTutorial`): played through beside the guide's words
+   * (`tutorial`), or a lesson the game draws itself. `begins`: the fight, the same for everybody; absent, the first of a run on Regular
+   * with a seed that never changes. `msg`: what the game's slice is told as it opens. `own`: the game draws the words and the way out
+   * itself (`store.leaveTutorial`), and may go from one position to the next (`store.tutorialOn`). A game with a guide and no other
+   * lesson has one without this field.
+   */
+  readonly guided?: { readonly begins?: () => StateOf<G>; readonly msg?: MsgOf<G>; readonly own?: true };
   /** What the in-game wiki draws with the game's own parts (`WikiParts`); absent, its pages are words alone. */
   readonly wiki?: WikiParts<G>;
   /**
@@ -2381,6 +2405,8 @@ export type GameClient<G extends GameShape> = {
    * observation has it (session/stood.ts), a stop by its name on the map.
    */
   readonly stood?: (obs: ObsOf<G>) => Stood | null;
+  /** The glyph of each kind of stop, as on the game's map: the signs of the way back's lines (session/lines.ts). Absent: the glyph named as the kind is, where there is one. */
+  readonly stopGlyphs?: () => Readonly<Record<string, string>>;
 };
 
 /** Where a look sends a card she does not keep: the word on its switch, the word once it is marked, and the place in a sentence. */
@@ -2415,15 +2441,10 @@ export type TutorialSeen<G extends GameShape = GameShape> = {
   readonly step: Committed<G> | null;
   /** The input in use (app/input.ts): a step's words name its gesture ("Tap", not "Click"). */
   readonly input: "mouse" | "touch" | "keys";
-  /**
-   * The player asked for the guide again in Settings: a step a game leaves out for a player who has done it on this
-   * device, or past the run's first fight, is shown.
-   */
-  readonly again: boolean;
 };
 
 /**
- * One step of the first fight's guide (`GameClient.tutorial`): data and small predicates over what the shell knows.
+ * One step of the guide beside the Tutorial's fight (`GameClient.tutorial`): data and small predicates over what the shell knows.
  * `says`: a few words a person would say, by `seen.input` where the gesture differs ("Drag a card onto a slot." /
  * "Tap a card, then a slot."). `at`: what it points at, a selector of the game's own page attributes, or what gives one
  * where its words ask for one thing or another as the fight stands; the first element it names that is drawn (a step
@@ -2444,13 +2465,14 @@ export type TutorialStep<G extends GameShape = GameShape> = {
 };
 
 /**
- * The one first lesson a game has, of the three kinds there are: the kit's (`lesson`), small boards of its own (`boards`),
- * or steps on its fight page (`coached`). Two would lie over one page, and each reads the same mark on the device.
+ * How a game's Tutorial is played: the kit's lesson (`lesson`), small boards of its own (`boards`), steps on its fight page
+ * (`coached`), or one whole fight (`guided`, which the guide's words alone make too). Null for a game with none. Two of the
+ * first three would lie over one page.
  */
-export function lessonOf<G extends GameShape>(game: Pick<GameClient<G>, "lesson" | "boards" | "coached">): "lesson" | "boards" | "coached" | null {
+export function lessonOf<G extends GameShape>(game: Pick<GameClient<G>, "lesson" | "boards" | "coached" | "guided" | "tutorial">): "lesson" | "boards" | "coached" | "guided" | null {
   const has = (["lesson", "boards", "coached"] as const).filter((k) => game[k] !== undefined);
   if (has.length > 1) throw new Error(`a game has one first lesson, and this one has ${has.join(" and ")}`);
-  return has[0] ?? null;
+  return has[0] ?? (game.guided !== undefined || (game.tutorial ?? []).length > 0 ? "guided" : null);
 }
 
 /** The most words a step of the lesson says. */
@@ -2498,8 +2520,7 @@ export type CoachedEnd = { readonly says: string; readonly ms: number; readonly 
  * as a guide's step has them. It is read with the page at rest. `begins`: the position it opens on where the
  * one he comes with does not serve (`serves`); the first step has one. `done`: whether he has done it. `missed`: whether
  * it can no longer be done from here; the page then goes back to where the step began. `from`: the observation it began
- * on. `puzzle`: what it points at is shown only after `LESSON_TRIES` wrong tries. `teaches`: the ids of the first
- * fight's guide's steps that need not be said once this one is done.
+ * on. `puzzle`: what it points at is shown only after `LESSON_TRIES` wrong tries.
  */
 export type CoachedStep<G extends GameShape = GameShape> = {
   readonly id: string;
@@ -2510,7 +2531,6 @@ export type CoachedStep<G extends GameShape = GameShape> = {
   done(seen: TutorialSeen<G>, from: ObsOf<G>): boolean;
   missed(seen: TutorialSeen<G>, from: ObsOf<G>): boolean;
   readonly puzzle?: true;
-  readonly teaches?: readonly string[];
 };
 
 export type { WhyState };

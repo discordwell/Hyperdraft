@@ -75,6 +75,8 @@ export class Boss {
   protected fell: (Body & { readonly t0: number }) | null = null;
   /** How long (ms) his fall takes. */
   protected readonly falls: number = 0;
+  /** The ore of the fight is in him, and is dug out of him. */
+  readonly holdsOre: boolean = false;
 
   /** The room is his: he stands in it, or has just gone down in it. */
   get here(): boolean { return this.who !== null; }

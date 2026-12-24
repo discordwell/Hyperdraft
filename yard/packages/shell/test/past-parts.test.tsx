@@ -12,7 +12,7 @@ import type { TinyShape, TinyState } from "./fixture/engine.ts";
 import { newRun } from "./fixture/engine.ts";
 import { driveTo, stepped, tiny } from "./fixture/game.tsx";
 import { foeFrame } from "../src/ui/Foe.tsx";
-import { render, tagsWith, testStore } from "./helpers.ts";
+import { paged, render, tagsWith, testStore } from "./helpers.ts";
 
 type Opts = NonNullable<Parameters<typeof testStore>[0]>;
 
@@ -188,12 +188,12 @@ describe("the title", () => {
 
 describe("the new-run page", () => {
   it("says before he presses what a new run gives up, and the row it ends", () => {
-    const p = page(holding(past("WWW")));
+    const p = page(holding(past("WWW")), { game: paged() });
     p.start();
     p.title();
     p.store.send({ kind: "newRunPage" });
     expect(said(render(p.store), "replaces-save")).toBe("You have a run in fight 1. A new one gives it up, and ends your 3 in a row on Hard.");
-    const q = page(memoryStore());
+    const q = page(memoryStore(), { game: paged() });
     q.start();
     q.title();
     q.store.send({ kind: "newRunPage" });
@@ -201,7 +201,7 @@ describe("the new-run page", () => {
   });
 
   it("says nothing of a won run in the slot: nothing of it is given up", () => {
-    const p = page(memoryStore());
+    const p = page(memoryStore(), { game: paged() });
     p.start();
     p.win();
     p.title();

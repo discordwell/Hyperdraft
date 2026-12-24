@@ -128,7 +128,7 @@ describe("F4: Deep Echo's count climbs (the referee's loop probe)", () => {
     expect(Array.from({ length: 11 }, (_, n) => climbed(n))).toEqual([0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4]);
   });
 
-  it("Deep Echo, Read the Grain and a Pick on the face, every Work, on a seam that never empties: the marks grow, and never double past the fourth Work", () => {
+  it("Deep Echo, Staircase and a Pick on the face, every Work, on a seam that never empties: the marks grow, and never double past the fourth Work", () => {
     const order = ["echo", "grain", "pick"] as const;
     let s = encounterState(game, { caseId: fightId(5), difficulty: "regular", soured: false, deck: order.map((k) => ({ card: kindId(k), upgraded: false, tier: 1 })), relics: [], flags: [], hp: 99_999 }, 1) as GameState;
     const marks: number[] = [];
@@ -136,7 +136,7 @@ describe("F4: Deep Echo's count climbs (the referee's loop probe)", () => {
       const enc = s.screen.enc;
       const course = enc.mech![COURSE] as unknown as CourseState;
       const len = course.len;
-      // 2026-12-22: Dowsing kept the seam in ore; no card that fires every Work puts any in it now.
+      // 2026-12-22: Behind the Ore kept the seam in ore; no card that fires every Work puts any in it now.
       course.seam.ore = 99;
       const used = new Set<number>();
       const lay = order.flatMap((k, i) => {
@@ -187,7 +187,7 @@ describe("F8: the keepsakes that change a card change its face, and Mossy Cairn'
     expect([face("pick", []).startsWith("Hit 5 "), face("pick", ["stamp"]) === "Hit 8."]).toEqual([true, true]);
   });
 
-  it("Dovetail Gauge: a wall's face says it counts as a Cairn", () => {
+  it("Cairn Mortar: a wall's face says it counts as a Cairn", () => {
     expect([face("wall", []).includes("Cairn."), face("wall", ["dovetail"]).includes("Cairn.")]).toEqual([false, true]);
   });
 
@@ -231,13 +231,13 @@ describe("F11: the edge road reads the Anvil, and Ore Cart is no partner of Burs
 
 /**
  * The fire census's T2 run that never ended (A3 r2, Regular dev seed 1002124): the Lake Serpent at 201 health behind a
- * drystone wall, the census's T2 laying Shim and Braces for a hundred turns with three Picks in hand. Its turn 60, saved.
+ * drystone wall, the census's T2 laying Step Up and Braces for a hundred turns with three Picks in hand. Its turn 60, saved.
  */
 const farm = (): { readonly row: readonly string[]; readonly state: GameState } => JSON.parse(readFileSync(new URL("../fixtures/a3r2-serpent-farm.json", import.meta.url), "utf8"));
 
 describe("LN291 (F3): the turn search takes the win over an open state whose worth is the fight yet to come", () => {
-  // Before the mend the measuring player laid Shim and two Braces here too; a Chisel and two Picks fell the Serpent.
-  it("where the census's T2 laid Shim and two Braces at the Serpent's 201 health, the measuring player lays a row that fells it", () => {
+  // Before the mend the measuring player laid Step Up and two Braces here too; a Chisel and two Picks fell the Serpent.
+  it("where the census's T2 laid Step Up and two Braces at the Serpent's 201 health, the measuring player lays a row that fells it", () => {
     const { row, state } = farm();
     expect(row).toEqual(["shim", "brace", "brace"]);
     const flags = measuringRung(readManifest("delve"))!.flags.map((f) => (f.startsWith("games/") ? fileURLToPath(new URL(`../../../../${f}`, import.meta.url)) : f));

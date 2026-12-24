@@ -1,6 +1,6 @@
 // The title (ADDENDUM-18 and -19; the owner, 2026-12-20, LN670): game.json is its one home, and he expects to change it
 // again. So this names no title: it holds only that every place a player or visitor reads the title reads the
-// manifest's. The client's words (which the credits and the new-run page draw), the title page's heading, the page's
+// manifest's. The client's words (which the credits and the wagers' page draw), the title page's heading, the page's
 // <title>, the shelf's entry, and the wiki's file where the game has one (delve has none yet: no terms file, no wiki
 // page). The build hands the manifest's title to the page and to the phone's home screen (packages/shell/vite.config.ts).
 // Run from yard/:

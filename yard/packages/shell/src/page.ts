@@ -41,11 +41,19 @@ export const ATTR = {
   /** On what takes no press now: why, in a word or two ("9 short"), said where it is pressed (ui/refused.ts). A press on it opens nothing. */
   whyNot: "data-why-not",
   moveOn: "data-move-on",
+  /**
+   * The edge of a button that is no box, for the lines the page draws round one (theme/css.ts): `round` on a round button,
+   * whose lines are round; `own` on one that answers the pointer in its own way, where none is drawn for it; `here` on the
+   * thing in a button that is what one sees of it, a shell, a coin: none for the pointer, and the keys' goes round that thing.
+   */
+  outline: "data-outline",
   /** A thing that answers a pointer over it, whether or not it takes a press, by a figure's id: it is heard (audio/touch.ts), and the figure looks at it (cinema/stage.tsx). */
   points: "data-points",
   /** A card: its uid and the zone it is drawn in (the game's word: `hand`, `bench:2`, `reward`). */
   cardUid: "data-card-uid",
   cardZone: "data-card-zone",
+  /** The next page's faces, set in their sizes ahead of it where nobody sees them (ui/card/FacesAhead.tsx): no cards of this page. */
+  facesAhead: "data-faces-ahead",
   /** The element a zone's cards are drawn in, by the zone's name: where a card's flight starts or lands. */
   zone: "data-zone",
   /** A card dragged: the copy under the pointer. A drop target, by the game's name for it. */

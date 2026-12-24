@@ -28,6 +28,7 @@ import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { Built, CourseRun, CourseState, FoeSign } from "../mechanics/types.ts";
 import { eventPage } from "./event.ts";
+import { goesBack } from "./goes-back.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK, turnIn } from "./shape.tsx";
 import type { AtBoss, AtNext, CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, LeftEvent, MapHeads, OpenFace, OrePay, RowEvent, Shape, WalkEvent } from "./shape.tsx";
@@ -657,9 +658,9 @@ export function mapsNext(o: DelveObs): readonly WayOn[] {
   });
 }
 
-/** What an event takes out of the seam: her cards' digs and a Digger's, less what a card finds in it or the Mason's Break shakes loose. */
+/** What an event takes out of the seam: her cards' digs and a Digger's, what a hit knocks out of the Geode, less what a card finds in it or the Mason's Break shakes loose. */
 function seamTakenBy(e: GameEvent, sign: FoeSign | null): number {
-  if (sign !== null) return sign.kind === "digs" ? (sign.n ?? 1) : sign.kind === "loosens" ? -(sign.n ?? 0) : 0;
+  if (sign !== null) return sign.kind === "digs" || sign.kind === "knocks" ? (sign.n ?? 1) : sign.kind === "loosens" ? -(sign.n ?? 0) : 0;
   if (e.e !== "mech" || e.by !== COURSE) return 0;
   return e.ev === "dug" || e.ev === "quiet" ? e.n : e.ev === "seamed" ? -e.n : 0;
 }
@@ -782,8 +783,9 @@ export const engine: Engine<Shape> = {
     ...rowEvents(log).flatMap((e) => rowLine(e, before) ?? []),
   ],
   own: (a) => a.t === "lay" || a.t === "lift" || a.t === "move" || (a.t === "inner" && OWN.has(a.action.t)),
-  // A lay, a lift and a move show nothing hidden; the Work deals the next hand, so it is never taken back.
-  undoable: (a) => a.t === "lay" || a.t === "lift" || a.t === "move",
+  // A lay, a lift and a move show nothing hidden; the Work deals the next hand, so it is never taken back. Between fights,
+  // goes-back.ts.
+  undoable: (a, _, before) => (a.t !== "inner" ? a.t !== "work" : goesBack(gameOf(before), before.inner, a.action, (x) => observed({ inner: x, row: [] }, "all"))),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(blocksOf(log), (e) => {

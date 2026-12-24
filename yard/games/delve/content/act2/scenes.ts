@@ -95,6 +95,12 @@ export const ACT_TWO_SCENES: Scene[] = [
     opening: n("A toad as wide as the tunnel sits on the last block, and the air in front of it shimmers."),
     close: n("The toad rolls over, and the air clears."),
   },
+  // Another of the act's bosses (2026-12-24): a thing of the rock, and nobody's.
+  {
+    key: "a2.boss.geode", act: 2, day: 12, slot: "boss", title: "The Geode", fight: true,
+    opening: n("A boulder full of ore blocks the tunnel, with somebody's pick still stuck in it."),
+    close: n("It falls open and stays open."),
+  },
   // 7.5: the one surprise the story keeps is this picture, not a turn.
   {
     key: "a2.close", act: 2, day: 13, slot: "cutscene", title: "The Door", names: { people: ["boss-2", "surveyor"] },

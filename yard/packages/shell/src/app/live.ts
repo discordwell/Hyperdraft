@@ -44,7 +44,7 @@ if (sessionStorage.getItem(OPEN) !== null) {
   const seen = new MutationObserver(() => {
     if (press("continue")) done();
     else if (press("new-run")) return;
-    else if (press("start")) {
+    else if (press("new-regular") || press("start")) {
       done();
       say("Saved. The run you were in cannot go on with the files as they are now: this is a new run.");
     }

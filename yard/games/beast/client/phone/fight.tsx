@@ -145,7 +145,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   const { w: W, h: H } = i.box.size;
   const fx = phoneFx(i.box.size);
   const fy = phoneFy(i.box.size);
-  const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H }, { first, health } = rightCorner(W);
+  const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H }, { undo, health } = rightCorner(W);
   // The picture goes to the top edge, behind what stands in its corners (corners.ts).
   const win: Rect = { x: 0, y: 0, w: W, h: H };
 
@@ -403,7 +403,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     notes: dares,
     hand,
     ends,
-    undo: first,
+    undo,
     // A choice's prompt ("ON TOP 2", what it does, how to pick) stands where the captions stand, the whole width, while
     // the hand is its choices; DONE stands over the ends' place, never on it (table.tsx `done`: the click that ended a turn).
     choice: caption,

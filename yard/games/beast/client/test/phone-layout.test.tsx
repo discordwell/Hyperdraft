@@ -10,6 +10,7 @@ import { cardTextAt, gameForRun, relicText, topTier } from "../../../../packages
 import type { RelicDef } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { SAVE_REFUSED } from "../../../../packages/shell/src/game.ts";
+import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { FIGURE_BAND, FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import { fallenIn } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
@@ -115,6 +116,8 @@ function broken(page: Page, narrow: ReadonlySet<string> = new Set()): string[] {
 
 /** The cover's title (the game's name, as the shell's build sets it). */
 const TITLE = "Everybody Back In";
+/** As long as the title's own sentence (the game's manifest). */
+const HOOK = "You're SCP-9538, the Beast of YouTube. A mass containment breach just ruined day 99 of \"100 Days Inside a Top-Secret Facility.\"";
 
 const keep = (page: Page, what: string, narrow?: ReadonlySet<string>): void => expect(broken(page, narrow), `${what} at ${at(page.size)}`).toEqual([]);
 
@@ -129,7 +132,7 @@ const RUN_BAR: BarNeeds = { fight: false, trophies: 9, behind: true, owed: true,
 describe("the run bar on a phone", () => {
   it("stands every item inside the box and none over another, folding what the row has no room for", () => {
     for (const s of SIZES)
-      for (const need of [FIGHT_BAR, RUN_BAR, { ...RUN_BAR, trophies: 0, behind: false, owed: false, cells: false, variant: false }, { ...FIGHT_BAR, map: false, unsaved: false }]) {
+      for (const need of [FIGHT_BAR, RUN_BAR, { ...RUN_BAR, undo: true }, { ...RUN_BAR, trophies: 0, behind: false, owed: false, cells: false, variant: false }, { ...FIGHT_BAR, map: false, unsaved: false }]) {
         const bar = phoneBar(s, need);
         keep(bar, `the bar (${need.fight ? "fight" : "run"}, folds ${bar.folds.join(" ")})`);
         // Every item is a finger's size across and the bar's height down: 48, the shell's phone bar.
@@ -140,11 +143,28 @@ describe("the run bar on a phone", () => {
   it("keeps the battery, UNDO and the keys at one place, whatever the left side holds", () => {
     for (const s of SIZES) {
       const at = rightCorner(s.w);
-      for (const need of [FIGHT_BAR, { ...FIGHT_BAR, trophies: 0, behind: false }]) {
+      for (const need of [FIGHT_BAR, { ...FIGHT_BAR, trophies: 0, behind: false }, { ...RUN_BAR, undo: true }]) {
         const bar = phoneBar(s, need);
-        for (const [name, r] of [["undo", at.first], ["map", at.map], ["rules", at.rules], ["settings", at.settings], ["health", at.health]] as const) expect(bar.parts.find((p) => p.name === name)?.r, `${name} at ${s.w}`).toEqual(r);
+        for (const [name, r] of [["undo", at.undo], ["map", at.map], ["rules", at.rules], ["settings", at.settings], ["health", at.health]] as const) expect(bar.parts.find((p) => p.name === name)?.r, `${name} at ${s.w}`).toEqual(r);
       }
     }
+  });
+
+  // As asked, 2026-12-24: his cells do not go for a place that is mostly empty. On Regular UNDO always stands there, so they have one of their own wherever the rest can make room.
+  it("has his cells beside UNDO, and nothing moves as UNDO comes; only where the row is full do they stand in its place while it does not", () => {
+    const own = new Set<boolean>();
+    for (const s of SIZES)
+      for (const need of [RUN_BAR, { ...RUN_BAR, unsaved: false }, { ...RUN_BAR, trophies: 1, behind: false, owed: false, variant: false, unsaved: false }]) {
+        const without = phoneBar(s, need), withIt = phoneBar(s, { ...need, undo: true });
+        const others = (page: Page) => page.parts.filter((p) => p.name !== "cells" && p.name !== "undo");
+        expect(others(withIt), `${s.w}`).toEqual(others(without));
+        const [now, then] = [without, withIt].map((page) => page.parts.find((p) => p.name === "cells")?.r);
+        expect(now, `${s.w}`).toBeDefined();
+        if (then !== undefined) expect(then, `${s.w}`).toEqual(now);
+        if (need.unsaved === false && s.w >= 711) expect(then, `${s.w}`).toBeDefined();
+        own.add(then !== undefined);
+      }
+    expect([...own].sort()).toEqual([false, true]);
   });
 
   it("gives up nothing a choice is made by: health, the purse, the deck, the trophies or a key", () => {
@@ -154,10 +174,9 @@ describe("the run bar on a phone", () => {
     }
   });
 
-  it("says all three counts of his channel in a first fight on the phone most hold, and folds no more than the last of them once he has trophies", () => {
+  it("says all three counts of his channel in a first fight on the phone most hold, with trophies too", () => {
     const plain = { ...FIGHT_BAR, behind: false, variant: false, unsaved: false };
-    expect(phoneBar({ w: 844, h: 390 }, { ...plain, trophies: 0 }).folds).toEqual([]);
-    expect(phoneBar({ w: 844, h: 390 }, plain).folds).toEqual(["subscribed"]);
+    for (const trophies of [0, plain.trophies]) expect(phoneBar({ w: 844, h: 390 }, { ...plain, trophies }).folds, `${trophies} trophies`).toEqual([]);
   });
 });
 
@@ -533,21 +552,22 @@ describe("the pages between fights on a phone", () => {
       for (const last of [false, true])
         for (const won of [false, true])
           for (const caught of [0, 3, MOST_THINGS]) keep(phoneEndingLayout(s, { bar: RUN_BAR, last, won, caught, block: true, buttons: last ? 2 : 1 }), `the ending, ${last ? "last" : "a"} page, ${won ? "won" : "lost"}, ${caught} caught`);
-      // The title on one line: "Everybody Back In" at 20 px at the least; a longer one smaller, the card unchanged.
-      for (const buttons of [3, 4, 5])
-        for (const words of [TITLE, "TWENTY-FOUR LETTERS LONG"])
+      // The title on one line: "Everybody Back In" at 20 px at the least; a longer one smaller.
+      const KEYS = ["SETTINGS", "CREDITS", "PAST VIDEOS", "THE BOOK", "THE STORY"];
+      for (const words of [TITLE, "TWENTY-FOUR LETTERS LONG"])
+        for (const saved of [false, true])
           for (const ran of [false, true]) {
-            const title = phoneTitleLayout(s, { buttons, ran, title: words, hookChars: 140 });
-            keep(title, `the title, ${buttons} buttons${ran ? ", his last runs" : ""}`);
+            const need = { keys: ran ? KEYS : KEYS.slice(0, 2), ran, title: words, hook: HOOK, saved };
+            const title = phoneTitleLayout(s, need);
+            // In a box lower than any phone's the last of five quiet keys lies on TUTORIAL's head, over a run that waits.
+            if (!saved || !ran || s.h >= 320) keep(title, `the title${saved ? ", a run that waits" : ""}${ran ? ", his last runs" : ""}`);
             if (words === TITLE) expect(title.titlePx, at(s)).toBeGreaterThanOrEqual(20);
-            // With a save this build does not load said on the card too, his runs give their room before the card is cut.
-            const refused = phoneTitleLayout(s, { buttons, ran, title: words, hookChars: 140, refusedChars: SAVE_REFUSED.unread.length });
-            keep(refused, `the title, ${buttons} buttons, a save not loaded${refused.ran ? ", his last runs" : ""}`);
-            if (ran && s.h >= 360) expect(refused.ran, at(s)).toBe(true);
-            // So too under a line that says where the run he left stands.
-            const waits = phoneTitleLayout(s, { buttons, ran, title: words, hookChars: 140, stands: true });
-            keep(waits, `the title, ${buttons} buttons, a run that waits${waits.ran ? ", his last runs" : ""}`);
-            if (ran && s.h >= 360) expect(waits.ran, at(s)).toBe(true);
+            if (ran && s.h >= 360) expect(title.ran, at(s)).toBe(true);
+            // The ways to begin are the largest things on it: a still's height is a finger and a half at the least.
+            for (const way of ["REGULAR", "HARD", "TUTORIAL"]) expect(title.parts.find((p) => p.name === way)!.r.h, `${at(s)}, ${way}`).toBeGreaterThanOrEqual(1.8 * TAP);
+            // What a browser that never recorded a run is told, and a save this build does not load, find their room too.
+            keep(phoneTitleLayout(s, { ...need, keys: KEYS.slice(0, 2), ran: false, saved: false, notice: RECORD_NOTICE }), "the title, runs are recorded");
+            keep(phoneTitleLayout(s, { ...need, saved: false, refused: SAVE_REFUSED.unread }), "the title, a save not loaded");
           }
     }
     expect(ENDING_BUTTON_W).toBeGreaterThanOrEqual(TAP);

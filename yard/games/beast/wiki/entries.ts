@@ -208,7 +208,7 @@ const SHOWS: Readonly<Record<string, Address>> = {
   cage: "c:beast_squeeze_in", door: "c:beast_scaffolding", cell: "c:beast_check_locks", calm: "c:beast_there_there", loud: "c:beast_lights_out",
   quiet: "c:beast_take_cover", loose: "c:beast_hello", hiding: "e:beast_chair", intent: "e:beast_moth", hype: "c:beast_turn_it_up",
   spooked: "c:beast_creepy_mask", chills: "c:beast_under_bed", mark: "c:beast_never_seen", dare: "c:beast_double_dare", prize: "c:beast_prize",
-  block: "c:beast_take_cover", rest: "s:rest", shop: "s:shop", read: "r:beast_reading_glasses", trophy: "s:stores",
+  block: "c:beast_take_cover", rest: "s:rest", shop: "s:shop", read: "r:beast_reading_glasses", trophy: "s:lockers",
   class: "c:beast_mixed_company", "hold-the-door": "c:beast_brace", burst: "c:beast_lose_count", "more-fright": "c:beast_peekaboo", "counts-as-2": "c:beast_plus_one",
   "used-up": "c:beast_prize", "prize-money": "c:beast_bet_i_can", "antimemetic-field": "e:beast_grey",
 };

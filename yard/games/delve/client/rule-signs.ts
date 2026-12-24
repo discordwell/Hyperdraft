@@ -28,6 +28,8 @@ export type RuleAt = {
   readonly max: number;
   /** How many Standing Stones stand. */
   readonly ring: number;
+  /** The ore in the stone as the page stands, less what the row as laid takes out of it. */
+  readonly ore: number;
   /** What the foes will do in the Work as laid and in their turn after it. */
   readonly signs: readonly FoeSign[];
 };
@@ -56,6 +58,8 @@ const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | u
   delver2: DIGGER,
   eel: (_f, at) => ((n) => ({ glyph: "bolt" as const, n, title: `Shock ${n} a block` }))(at.hard ? (at.elite ? SHOCK_HARDER : SHOCK[1]) : SHOCK[0]),
   foreman: (f) => (f.n === undefined ? null : { glyph: "called", n: f.n, said: `=${f.n}`, title: `He calls ${f.n}` }),
+  // As asked, 2026-12-24: the ore it still holds and nothing else.
+  geode: (_f, at) => ({ glyph: "ore", n: at.ore, title: at.ore === 0 ? "Open" : `${at.ore} ore in it` }),
   gnawer: () => ({ glyph: "thrown", title: "Brings down the oldest" }),
   hallminer: (_f, at) => ({ glyph: "topples", n: at.max, title: `Falls for ${at.max}` }),
   hod: () => ({ glyph: "boulder", title: "Drops stones" }),

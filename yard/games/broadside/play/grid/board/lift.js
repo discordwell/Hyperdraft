@@ -19,10 +19,12 @@ export const FORMS = {
 }
 /** The sign of an order, painted flat on its plate, 64 by 64: she and hers look to the right, as on the board. (The lead, 2026-12-23: "Full Burn the flame at the stern, Grapple the line and hook.") */
 const DART = (x, y, k = 1) => `<path d="M${x} ${y - 9 * k}L${x + 22 * k} ${y}L${x} ${y + 9 * k}L${x + 5 * k} ${y}Z"/>`, ROCKET = (x, y) => `<path d="M${x} ${y - 5}H${x + 17}L${x + 26} ${y}L${x + 17} ${y + 5}H${x}L${x - 5} ${y + 10}V${y - 10}Z"/>`
+/** A card with a flight on it, held in the hand: x: its left edge, lean: how far it leans, about the wrist below. */
+const HELD = (x, lean) => `<path fill-rule="evenodd" transform="rotate(${lean} ${x < 32 ? 18 : 46} 64)" d="M${x} 22h27v42h-27ZM${x + 2.5} 33L${x + 24.5} 42L${x + 2.5} 51L${x + 7.5} 42Z"/>`
 const SIGNS = {
   ahead: '<path d="M62 32L50 18H36V46H50Z"/><path d="M32 18V27L6 22.5ZM32 29V35L0 32ZM32 37V46L6 41.5Z"/>',
   grapple: '<path d="M0 29H26V35H0Z"/><path d="M26 25H34V28C44 27 50 21 50 12L62 18C61 32 50 40 40 40C50 41 58 47 60 58L48 58C46 47 42 40 34 37V39H26Z"/>',
-  scramble: `<path d="M4 4H12V60H4ZM12 4H24V11H12ZM12 53H24V60H12Z"/>${DART(22, 32, 1.1)}${DART(40, 16)}${DART(40, 48)}`,
+  scramble: `${HELD(3, -8)}${HELD(34, 8)}<path d="M26 0H38V8H47L32 21L17 8H26Z"/>`, // two flights come into the hand, as cards (the lead, 2026-12-24: they left an open hatch, and the card brings them from the deck)
   aboard: '<path d="M60 4H52V60H60ZM52 4H40V11H52ZM52 53H40V60H52Z"/><path d="M4 21L38 32L4 43L12 32Z"/>',
   again: `${DART(4, 32, 1.35)}${DART(31, 32, 1.35)}`,
   rerun: `${ROCKET(10, 18)}${ROCKET(32, 44)}`,

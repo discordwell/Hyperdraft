@@ -28,7 +28,7 @@ export function CoachedLayer(props: { readonly page: PageKind; readonly covered:
   const now = snap.shell.coached;
   const steps = (store.game.coached?.steps ?? []) as readonly CoachedStep<GameShape>[];
   const step = now === null ? undefined : steps[now.at];
-  const seen: TutorialSeen<GameShape> = { model: snap.model, obs: snap.obs, page: props.page, step: store.lastStep(), input, again: false };
+  const seen: TutorialSeen<GameShape> = { model: snap.model, obs: snap.obs, page: props.page, step: store.lastStep(), input };
   const from = store.coachedFrom();
   // At rest, or as the page leaves the fight: the page after it is never drawn.
   const still = !snap.shell.busy || props.page !== "fight";

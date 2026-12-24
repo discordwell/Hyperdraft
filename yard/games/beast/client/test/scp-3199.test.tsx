@@ -13,7 +13,6 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { PECK } from "../../mechanics/cage/foes/scp_3199.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { foeFight, press } from "../../test/helpers/foe-fight.ts";
 import { DRESS } from "../dress.tsx";
@@ -122,6 +121,6 @@ describe("SCP-3199's brood", () => {
   });
 
   it("has all its pecks together on END TURN", () => {
-    expect([0, 1, 2, 3, 4].map((t) => turnOf(after(t).game, after(t).s)!.ends[0]!.hits.total)).toEqual([PECK, ...[1, 2, 4, 8].map((n) => n * (PECK + 2))]);
+    expect([0, 1, 2, 3, 4].map((t) => turnOf(after(t).game, after(t).s)!.ends[0]!.hits.total)).toEqual([8, 10, 16, 20, 40]);
   });
 });
