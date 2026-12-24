@@ -24,7 +24,7 @@ import { pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
 import { astray, mouseAt, moved } from "./mouse.ts";
 import { Face } from "./marks.tsx";
-import { CALLED, CALLS, badgeSize, berth, charted, cityAt, covers, drawnIn, endLetters, endWide, groundOf, herLong, isLight, layout, markOf, nameAt, type Rect, solidsOf } from "./berths.ts";
+import { CALLED, CALLS, badgeSize, berth, charted, cityAt, cityRects, covers, drawnIn, endLetters, endWide, groundOf, herLong, isLight, layout, markOf, nameAt, type Rect, solidsOf } from "./berths.ts";
 import { Bare, Light, Node, STOP_PICTURES } from "./node.tsx";
 import type { At } from "./orbit.ts";
 import { ROOM, daysOn } from "./orbit.ts";
@@ -158,7 +158,7 @@ export function ChartPage(props: Props) {
   const l = layout(box.size, isPhone(box), barOf(box));
   const stops = obs?.chart.stops ?? [];
   // The same chart from the act's first day to its last: where she has been changes, and where things are does not.
-  const { x: cityX, y: cityY } = cityAt(obs?.act, box.size, l);
+  const city = cityAt(obs?.act, box.size, l), cityIs = cityRects(obs?.act, box.size, l);
   const seed = `${obs?.act ?? 0}/${stops.map((s) => `${s.x},${s.y}`).join()}`;
   const drawnOf = drawnIn(stops);
   const { place, spots, ways, moored, fine } = useMemo(() => charted(obs?.act ?? 1, stops, box.size, l), [seed, stops.map((s) => drawnOf(s).length).join(), l.x, l.y, l.w, l.h]);
@@ -166,10 +166,10 @@ export function ChartPage(props: Props) {
   const w = herLong(l.phone);
   // Who ends the act is read from its first day on.
   const end = stops.find((s) => s.kind === "boss" && !s.been && s.foes.length > 0), called = end === undefined ? null : nameOf(end.foes[0]!.id);
-  const ends = useMemo((): Rect | null => (end === undefined || called === null ? null : nameAt(end, called.length, stops, { spots, moored, ways }, cityAt(obs?.act, box.size, l), box.size, l)), [spots, moored, called]);
+  const ends = useMemo((): Rect | null => (end === undefined || called === null ? null : nameAt(end, called.length, stops, { spots, moored, ways }, cityIs, box.size, l)), [spots, moored, called]);
   const feed = obs !== null && "at" in obs.page && obs.page.at === "chart" ? obs.page.feed : null;
   const ahead = new Set(stops.filter((s) => s.open).flatMap((s) => pairs(s.way)));
-  const berthAt = (id: string): At => berth(spot(id), [...solidsOf(id, stops, { spots, moored }, l.phone), ...(ends === null ? [] : [ends])], ways.map((x) => ({ points: x.fall.points, dear: ahead.has(pair(x.a, x.b)) })), w, groundOf(box.size, l, feed !== null, local.behind > 0));
+  const berthAt = (id: string): At => berth(spot(id), [...solidsOf(id, stops, { spots, moored }, l.phone), ...cityIs, ...(ends === null ? [] : [ends])], ways.map((x) => ({ points: x.fall.points, dear: ahead.has(pair(x.a, x.b)) })), w, groundOf(box.size, l, feed !== null, local.behind > 0));
   // What draws the painted fight comes while the chart is read; its pictures as soon as it is known which fight that is (`look/needs.ts`).
   useEffect(() => { const wait = setTimeout(() => { void theShips(); }, 400); return () => clearTimeout(wait); }, []);
   const gone = obs !== null && hasGone(obs);
@@ -325,7 +325,7 @@ export function ChartPage(props: Props) {
         {ends !== null && <b className="pl-ends" aria-hidden="true" style={{ left: ends.x, top: ends.y, fontSize: endLetters(l.phone) }}>{called}</b>}
         {calls !== null && <><i className="pl-calls" style={{ left: spot(calls.id).x, top: spot(calls.id).y }} />{!l.phone && <span className="pl-tag" data-beside={1} style={{ left: spot(calls.id).x + CALLED + 10, top: spot(calls.id).y }}><b>{stopName(calls.kind, obs.act)}</b><Days n={calls.days} /></span>}</>}
         {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} data-sails={sails !== null} style={{ left: Math.max(90, goal.x + beside * toOff(beside)), top: goal.y - (beside === 0 ? toOff(0) : 0) }}><b>{stopName(to.kind, obs.act)}</b><Days n={to.days} /></span>}
-        <CityOnMap obs={obs} lights={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} shown={box.scale} r={l.city} x={cityX} y={cityY} phone={l.phone} />
+        <CityOnMap obs={obs} lights={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} shown={box.scale} r={city.r} x={city.x} y={city.y} phone={l.phone} />
       </div>
       {feed !== null && sails === null && <div className="pl-feed"><Choice k="feed" className="hf-plain" control="feed" will={{ ...daysWill(obs, feed.days, feed.after), containers: feed.containers }}><b>{CHART.feed.title}</b><small>{CHART.feed.line(feed.n, feed.days)}</small></Choice></div>}
       {trial && sails === null && !l.phone && <button type="button" className="hf-plain pl-new" data-control="title" onClick={() => send({ kind: "title" })}>{CHART.fresh}</button>}

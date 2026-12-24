@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { charted, cityAt, layout, nameAt, solidsOf } from "../client/berths.ts";
+import { charted, cityRects, layout, nameAt, solidsOf } from "../client/berths.ts";
 import { run } from "../content/index.ts";
 import { CHART_CSS, partWide, partsRoom } from "../client/chart-css.ts";
 import { fresh, letGo } from "../client/local.ts";
@@ -48,7 +48,7 @@ test("the card of a stop goes when the mouse has left the stop and the card, and
 test.each(["usualChannels", "ram", "everythingInItsPlace"])("the name of the ship at the end of the act, here %s, stands clear of every stop and every other ship from the first step on", (id) => {
   for (const [size, phone] of [[{ w: 1728, h: 934 }, false], [{ w: 1280, h: 692 }, false], [{ w: 844, h: 390 }, true]] as const) for (let seed = 1; seed <= 30; seed++) {
     const seen = run.observe(run.newRun({ seed, difficulty: "hard" })), stops = seen.chart.stops.map((s) => (s.kind === "boss" ? { ...s, foes: [{ id, parts: [] }] } : s)), end = stops.find((s) => s.kind === "boss")!;
-    const l = layout(size, phone, phone ? 40 : 54), chart = charted(seen.act, stops, size, l), name = nameAt(end, 14, stops, chart, cityAt(seen.act, size, l), size, l), on = `${size.w} wide, seed ${seed}`;
+    const l = layout(size, phone, phone ? 40 : 54), chart = charted(seen.act, stops, size, l), name = nameAt(end, 14, stops, chart, cityRects(seen.act, size, l), size, l), on = `${size.w} wide, seed ${seed}`;
     expect(name.x - name.w, on).toBeGreaterThanOrEqual(0); expect(name.x + name.w, on).toBeLessThanOrEqual(size.w); expect(name.y - name.h, on).toBeGreaterThan(l.bar); expect(name.y + name.h, on).toBeLessThan(size.h);
     expect(solidsOf(end.id, stops, chart, phone).filter((r) => Math.abs(r.x - name.x) < r.w + name.w && Math.abs(r.y - name.y) < r.h + name.h), on).toEqual([]);
   }
