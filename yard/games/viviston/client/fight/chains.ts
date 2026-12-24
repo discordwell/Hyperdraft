@@ -15,6 +15,11 @@ const MOUTH = { painted: { x: -2.86, y: 0.88 }, plain: { x: -1, y: 0.75 } } as c
 /** Our hands take it in the middle of what is out, and never nearer to her than this, in lengths. */
 const NEAR = 0.85;
 
+/** Where the i-th of n hands has hold of the chain, from its middle: each a part of its own, from her up to the press. In a knot about the middle nobody told one hand from the other. Null: it is alone there, or so little is out that they stand round it. */
+export function apart(i: number, n: number, hook: Spot, middle: Spot, palm: number): Spot | null {
+  const x = 2 * (middle.x - hook.x), y = 2 * (middle.y - hook.y), k = (i + 1) / (n + 1) - 0.5; return n < 2 || Math.hypot(x, y) / (n + 1) < 1.1 * palm ? null : { x: x * k, y: y * k };
+}
+
 /** Where the ship and the middle of the chain are. `far`: where the ship hangs with all of it out; `r`: how large it is; `left`: so many lengths are out. `one`: how long a length is. */
 export function linked(hook: Spot, far: Spot, r: number, left: number, of: number, painted: boolean): { readonly ship: Spot; readonly chain: Spot; readonly one: number } {
   const mouth = MOUTH[painted ? "painted" : "plain"], x = (far.x + mouth.x * r - hook.x) / of, y = (far.y + mouth.y * r - hook.y) / of, at = (n: number): Spot => ({ x: hook.x + x * n, y: hook.y + y * n }), end = at(left);

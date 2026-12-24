@@ -4,15 +4,15 @@ import type { Spot } from '../client/fight/arms-types.ts';
 import type { Hull } from '../client/fight/hulls-types.ts';
 import { clamp, hash, herBack } from './art.ts';
 
-const STEEL = ['#130c14', '#5f565a', '#8f8482', '#b9ada6'] as const, NEXT = '#ff9a72', /** Seconds in which it falls. */ FALLS = 1.1;
+const STEEL = ['#130c14', '#5f565a', '#8f8482', '#b9ada6'] as const, /** Between the jaws, where no light comes. */ SHADED = ['#0a060b', '#282427', '#3c3737', '#4e4946'] as const, NEXT = '#ff9a72', /** Seconds in which it falls. */ FALLS = 1.1;
 type Laid = { rope: NonNullable<Hull['rope']>; mouth: Spot; /** Behind that it goes round here. */ drum: Spot; alpha: number; /** How straight it is drawn, 0 to 1. */ taut: number; /** How far it has fallen, 0 to 1. */ gone: number };
 
 export function chains(): { draw(g: CanvasRenderingContext2D, d: number, hulls: readonly Hull[], mouth: (ship: string) => readonly [Spot, Spot] | null, now: number, calm: boolean, dt: number): void } {
   const all = new Map<string, Laid>();
   /** One link seen from the front, or the one between two of them seen from its edge, about its middle and along x. */
-  const link = (g: CanvasRenderingContext2D, long: number, edge: boolean, lit: number): void => {
+  const link = (g: CanvasRenderingContext2D, long: number, edge: boolean, lit: number, steel: readonly [string, string, string, string] = STEEL): void => {
     const high = edge ? 0 : 0.27 * long, thick = 0.15 * long, half = long / 2 - thick / 2, way = (): void => { g.beginPath(); if (edge) { g.moveTo(-half, 0); g.lineTo(half, 0); } else g.roundRect(-half, -high, 2 * half, 2 * high, high); };
-    g.lineCap = 'round'; for (const [wide, tone, up] of [[thick * 1.42, STEEL[0], 0], [thick, STEEL[1], 0], [thick * 0.62, STEEL[2], -0.12 * thick], [thick * 0.2, STEEL[3], -0.28 * thick]] as const) { g.save(); g.translate(0, up); g.lineWidth = wide; g.strokeStyle = tone; way(); g.stroke(); g.restore(); }
+    g.lineCap = 'round'; for (const [wide, tone, up] of [[thick * 1.42, steel[0], 0], [thick, steel[1], 0], [thick * 0.62, steel[2], -0.12 * thick], [thick * 0.2, steel[3], -0.28 * thick]] as const) { g.save(); g.translate(0, up); g.lineWidth = wide; g.strokeStyle = tone; way(); g.stroke(); g.restore(); }
     if (lit > 0.02) { g.save(); g.globalAlpha *= lit; g.lineWidth = thick * 0.5; g.strokeStyle = NEXT; way(); g.stroke(); g.restore(); }
   };
   return {
@@ -33,7 +33,7 @@ export function chains(): { draw(g: CanvasRenderingContext2D, d: number, hulls: 
         g.filter = 'none';
         // Where it is in her: a wound with a rim, and a barbed plate on it.
         g.save(); g.setTransform(d, 0, 0, d, foot.x * d, foot.y * d); g.globalAlpha = it.alpha * (1 - gone); g.fillStyle = '#1d0a14'; g.strokeStyle = '#a8334f'; g.lineWidth = 0.05 * one; g.beginPath(); g.ellipse(0, 0, 0.36 * one, 0.12 * one, 0, 0, 7); g.fill(); g.stroke(); g.restore();
-        if (deep > 1 && gone === 0) { g.save(); g.filter = 'brightness(0.42)'; for (let n = 0; n < inside; n++) put(within(n), within(n + 1), n + 100, () => link(g, 0.94 * one, false, 0)); for (let n = 0; n < inside; n++) put(within(n - 0.24), within(n + 0.24), n + 150, () => link(g, 0.46 * one, true, 0)); g.restore(); }
+        if (deep > 1 && gone === 0) { for (let n = 0; n < inside; n++) put(within(n), within(n + 1), n + 100, () => link(g, 0.94 * one, false, 0, SHADED)); for (let n = 0; n < inside; n++) put(within(n - 0.24), within(n + 0.24), n + 150, () => link(g, 0.46 * one, true, 0, SHADED)); }
         for (let n = 0; n < count; n++) put(at(n), at(n + 1), n, () => link(g, 0.94 * one, false, n === rope.left - 1 ? lit : 0));
         for (let n = 0; n < count; n++) put(at(n - 0.24), at(n + 0.24), n + 50, () => link(g, 0.46 * one, true, 0));
       }
