@@ -21,6 +21,8 @@ import { DOING } from "./places.ts";
 import type { Silk } from "./silk.ts";
 import { makeShell } from "./silk.ts";
 import { makeFoe, placeOf } from "./foes.ts";
+import { lanternOf, makeLantern, turnsAt } from "./lanterns.ts";
+import type { Ware } from "./wares.ts";
 import type { Tells } from "./foes/kit.ts";
 import { join } from "./foes/kit.ts";
 import { falteringAt } from "../falter.ts";
@@ -73,6 +75,8 @@ export type Lights = {
   readonly within?: { readonly place: Place; readonly way: number } | null;
   /** In a page's own place: what Pip does there. */
   readonly doing?: Doing;
+  /** The lanterns offered on the page over the sea (wares.ts). */
+  readonly wares?: readonly Ware[];
   /** The last page of a run won: how long it has been there, in ms, how much of the picture from its top the page leaves free, and where the water lay before it came. */
   readonly home?: { readonly ms: number; readonly free: number; readonly water: number } | null;
 };
@@ -126,7 +130,7 @@ function eyesOf(root: THREE.Object3D, most: number): readonly { readonly part: T
 function actor(art: string, edge: THREE.IUniform<number>) {
   const group = new THREE.Group();
   const pip = art === "hero" ? makePip() : null;
-  const foe = pip === null ? makeFoe(art.replace(/^enemy\//, "")) : null, told: { now: Tells } = { now: {} };
+  const foe = pip !== null ? null : lanternOf(art) !== null ? makeLantern(art) : makeFoe(art.replace(/^enemy\//, "")), told: { now: Tells } = { now: {} };
   const model: Cast = foe === null ? pip! : { root: foe.root, plays: foe.plays, animate: (time, attack, hit, act) => foe.animate(time, attack, hit, act, told.now) };
   const moves = mover(model);
   group.add(moves.bob);
@@ -170,6 +174,9 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   stage.add(air.root, shell.root);
   const afloat = new THREE.Scene();
   afloat.add(float.root);
+  /** Each offered lantern on the water, nearer than the figures stand: it is upside down in the sea under its own foot. */
+  const quay = new THREE.Group(), shelf = new Map<string, { readonly a: ReturnType<typeof actor>; foot: number; y: number }>();
+  scene.add(quay);
   const cast = new Map<string, ReturnType<typeof actor>>();
   /** Bodies built before they come, unseen on the stage, and how far each is on: put together, its colours sent to be compiled, whole. */
   const spare: { readonly a: ReturnType<typeof actor>; step: "built" | "sent" | "whole" }[] = [];
@@ -372,6 +379,41 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     return it;
   }
 
+  /** Puts the offered lanterns on the sea, and says what each throws on it. `line`: where the water lies on the glass under Pip. */
+  function sets(wares: readonly Ware[], time: number, line: number, eye: number): Glow[] {
+    for (const [art, { a }] of shelf) if (!wares.some((w) => w.art === art)) { release(a.group); shelf.delete(art); }
+    return wares.map((w) => {
+      let on = shelf.get(w.art);
+      if (on === undefined) {
+        const ready = spare.findIndex((x) => x.a.art === w.art), a = ready < 0 ? actor(w.art, edge) : spare.splice(ready, 1)[0]!.a;
+        shelf.set(w.art, (on = { a, foot: 0, y: 0 }));
+        a.group.visible = true;
+        quay.add(a.group);
+      }
+      const { a } = on, { light, at: fire, beams, through } = lanternOf(w.art)!, bob = 0.012 * Math.sin(time * 1.7 + w.x * 2) * w.size;
+      on.foot = w.foot;
+      on.y = w.foot + (0.5 - 1.08 * w.under) * w.size + bob;
+      a.group.position.set(w.x, on.y, 0.2);
+      a.group.scale.setScalar(w.size);
+      a.told.now = { health: 1, light: w.lit };
+      a.moves.animate(time, 0, 0, null, 0);
+      a.line?.set(1, -w.foot);
+      const y = on.y + fire * w.size, color = new THREE.Color(light), c = tint(light), power = w.lit * (1 - w.under), k = Math.max(0.2, (w.foot - eye) / (line - eye)), wide = 1 + 0.03 * Math.sin(time * 9.7 + w.x);
+      float.put("dot", w.x, w.foot + 0.02, w.size * 0.95, w.size * 0.16, 0, INK, 0.55 * (1 - w.under), 0);
+      float.put("dot", w.x, y, w.size * 2.3 * wide, w.size * 2.3 * wide, 0, c, 0.34 * power, 1);
+      float.put("dot", w.x, y, w.size * 1.15, w.size * 1.15, 0, c, 0.4 * power, 1);
+      if (through !== undefined) float.put("dot", w.x, y - 0.03 * w.size, w.size * through * wide, w.size * through * 0.8 * wide, 0, GOLD, 0.62 * power, 1);
+      const beam = (across: number, down: number, much: number) => float.band([0, 0.25, 0.5, 0.75, 1].map((u) => [w.x + across * u, y - down * u] as const), (u) => w.size * (0.05 + 0.2 * u), c, (u) => much * power * (1 - u) ** 1.2);
+      if (beams === "one") beam(-1.5 * w.size, 0.42 * w.size, 0.55);
+      if (beams === "turn") for (const half of [0, Math.PI]) {
+        const turn = turnsAt(time) - 0.34 + half, across = Math.sin(turn), toward = Math.cos(turn);
+        beam(2.1 * w.size * across, 0.3 * w.size * toward, 0.6 * Math.abs(across) ** 0.6);
+        if (toward > 0.8) float.put("dot", w.x, y, w.size * 3, w.size * 3, 0, c, 0.5 * power * ((toward - 0.8) / 0.2) ** 2, 1);
+      }
+      return { x: w.x / k, y: eye + (y - eye) / k, z: 5 - 5 / k + 0.15, reach: (2.1 * w.size) / k + 0.5, power: 1.7 * power, color };
+    });
+  }
+
   /** `strike` puts down the blows under way, once the figures have their places; `spots` is where they are. */
   function draw(stands: readonly Stand[], ground: number, l: Lights, strike: (pen: Pen, spots: Spots, sky: Weather) => void) {
     const { time, flame, caught, alive } = l;
@@ -531,9 +573,10 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     last = l.at === undefined ? null : { at: l.at, of: { calm: sky.calm, blood: sky.blood, dawn: sky.dawn, dark: sky.dark } };
     const blows = sky.glows.sort((a, b) => b.power * b.reach - a.power * a.reach);
     air.end();
+    const offered = sets(l.wares ?? [], time, water, eye);
     float.end();
 
-    const glows: Glow[] = [host !== null ? host.glow() : { x: lamp?.x ?? 0, y: lamp?.y ?? 0, z: 0.55, reach: Math.max(0.05, reach * 1.15), power: burn * (end?.pool ?? 1), color: WARMTH.clone().lerp(HOT, Math.min(1, caught * 0.5 + flash)) }, ...blows.slice(0, 2), ...eyes, ...(end?.glows ?? [])];
+    const glows: Glow[] = [host !== null ? host.glow() : { x: lamp?.x ?? 0, y: lamp?.y ?? 0, z: 0.55, reach: Math.max(0.05, reach * 1.15), power: burn * (end?.pool ?? 1), color: WARMTH.clone().lerp(HOT, Math.min(1, caught * 0.5 + flash)) }, ...blows.slice(0, 2), ...offered, ...eyes, ...(end?.glows ?? [])];
     const sway = 0.09 * Math.sin(time * 0.13);
     night.set({
       place: end !== null ? "home" : inside ? within.place : null, ...(l.doing === undefined ? {} : { doing: l.doing }), guest, ...(end === null ? {} : { view: end.view }), time, half, ground: water, sway, glows, foes, rings: [...(host?.rings?.() ?? []), ...sky.rings].slice(-4), beacon: l.beacon, cover: l.cover, near: l.near, calm: sky.calm, blood: sky.blood, dawn: sky.dawn, dark: sky.dark,
@@ -571,6 +614,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       stage.scale.y = -1;
       stage.position.y = water * 2 - 5 * hides;
       for (const { line, sinks } of cast.values()) if (sinks) line?.set(-1, ground);
+      for (const { a, foot, y } of shelf.values()) { a.group.scale.y *= -1; a.group.position.y = 2 * foot - y; a.line?.set(-1, foot); }
       air.mirror(true);
       shell.mirror(true);
       render(scene, camera);
@@ -579,6 +623,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       stage.scale.y = 1;
       stage.position.y = 0;
       for (const { line, sinks } of cast.values()) if (sinks) line?.set(1, -ground);
+      for (const { a, foot, y } of shelf.values()) { a.group.scale.y *= -1; a.group.position.y = y; a.line?.set(1, -foot); }
     });
     if (within !== null) night.build(within.place).pass?.(within.way, half, lamp, time);
     renderer.setClearColor(0x000000, 1);

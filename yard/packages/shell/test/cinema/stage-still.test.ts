@@ -4,11 +4,12 @@
 
 import { Group, Texture } from "three";
 import { createElement } from "react";
-import { expect, it, vi } from "vitest";
-import type { StageProps } from "../../src/game.ts";
+import { beforeEach, expect, it, vi } from "vitest";
+import type { Beat, Cue, StageProps } from "../../src/game.ts";
 import type { Cinema } from "../../src/cinema/scene.tsx";
 import { makeStage } from "../../src/cinema/stage.tsx";
 import { ManualClock } from "../../src/stage/clock.ts";
+import type { Act } from "../../src/stage/director.ts";
 import { mounted } from "../mounted.ts";
 import { scene } from "../stage/fixture.ts";
 import { run } from "../stage/stage-app.ts";
@@ -18,8 +19,15 @@ vi.mock("three", async (real) => ({ ...(await real<object>()), WebGLRenderer: cl
 vi.mock("../../src/cinema/painted-texture.ts", () => ({ paintedTexture: () => new Texture() }));
 vi.mock("../../src/cinema/available.ts", async (real) => ({ ...(await real<object>()), unavailable: () => false }));
 
+const ON = { table: { poses: () => ["idle"], looks: () => ({}) }, labels: false, scale: 1, frozen: false, onApi() {}, onPresent() {}, onAway() {} };
+const replay = { progress: () => null, subscribe: () => () => {}, setReach() {}, setGoing() {}, setPlaced() {} };
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.stubGlobal("devicePixelRatio", 1);
+});
+
 it("draws a still stage again for whoever's file is here, and then holds still", async () => {
-  const here = { file: false }, built: string[] = [], clock = new ManualClock(), replay = { progress: () => null, subscribe: () => () => {}, setReach() {}, setGoing() {}, setPlaced() {} };
+  const here = { file: false }, built: string[] = [], clock = new ManualClock();
   const style = {
     makeWorld: () => ({ root: new Group(), animate() {} }),
     makeCast: (key: string) => {
@@ -29,9 +37,7 @@ it("draws a still stage again for whoever's file is here, and then holds still",
     },
     rim: 0, key: 0, accent: 0,
   } satisfies Cinema;
-  const props = { scene: scene([{ id: "e1", art: "blob", x: 1000 }]), table: { poses: () => ["idle"], looks: () => ({}) }, clock, replay, motion: () => "reduced", labels: false, scale: 1, frozen: false, onApi() {}, onPresent() {}, onAway() {} };
-  vi.stubGlobal("matchMedia", () => ({ matches: false }));
-  vi.stubGlobal("devicePixelRatio", 1);
+  const props = { ...ON, scene: scene([{ id: "e1", art: "blob", x: 1000 }]), clock, replay, motion: () => "reduced" };
   const { after } = await mounted(createElement(makeStage(style), props as unknown as StageProps));
   await after(() => run(clock, 3000));
   const still = drawn;
@@ -41,4 +47,48 @@ it("draws a still stage again for whoever's file is here, and then holds still",
   await after(() => run(clock, 1000));
   expect(built).toEqual(["outline", "body"]);
   expect(drawn - still).toBe(1);
+});
+
+it("goes on in a quiet scene with those that end in it, at their own speed, and with nobody else", async () => {
+  const clock = new ManualClock(), times = new Map<string, number[]>();
+  const style = {
+    makeWorld: () => ({ root: new Group(), animate() {} }),
+    makeCast: (key: string) => ({ root: new Group(), animate: (time: number) => void times.set(key, [...(times.get(key) ?? []), time]) }),
+    rim: 0, key: 0, accent: 0,
+  } satisfies Cinema;
+  const quiet = { ...scene([{ id: "e1", art: "blob", x: 1000 }]), quiet: { alive: [], end: ["e1"] } };
+  const { after } = await mounted(createElement(makeStage(style), { ...ON, scene: quiet, clock, replay, motion: () => "lively" } as unknown as StageProps));
+  await after(() => run(clock, 1000));
+  times.clear();
+  // It draws once a frame of the browser's, however far the clock has gone.
+  for (let i = 0; i <= 10; i++) await after(() => run(clock, 100));
+  const went = (key: string): number => Math.max(...times.get(key)!) - Math.min(...times.get(key)!);
+  expect(went("blob")).toBeGreaterThan(0.9);
+  expect(went("duelist")).toBe(0);
+});
+
+// Regression (the Beast, 2026-12-24): the Doorman's door fell while the Beast was still in the leap that won, and he hung in
+// the air for the two seconds nothing moves: the time his body goes home by had stopped.
+it("lets one it falls quiet around in a move of its own come home from it, and then holds it still", async () => {
+  const clock = new ManualClock(), seen: { readonly time: number; readonly act: boolean }[] = [];
+  let cueNow: ((cue: Cue<never>) => void) | null = null;
+  const style = {
+    makeWorld: () => ({ root: new Group(), animate() {} }),
+    makeCast: (key: string) => ({ root: new Group(), plays: () => true, animate: (time: number, _attack: number, _hit: number, act: Act | null) => void (key === "blob" && seen.push({ time, act: act !== null })) }),
+    rim: 0, key: 0, accent: 0,
+  } satisfies Cinema;
+  const props = { ...ON, scene: scene([{ id: "e1", art: "blob", x: 1000 }]), clock, replay: { ...replay, subscribe: (on: typeof cueNow) => ((cueNow = on), () => {}) }, motion: () => "lively" };
+  const stage = makeStage(style), { after, draw } = await mounted(createElement(stage, props as unknown as StageProps));
+  await after(() => run(clock, 3000));
+  const leaps: Beat = { beat: "pose", who: "e1" as never, pose: "leap", ms: 600 };
+  await after(() => cueNow!({ t: 0, at: 0, dur: 0, beats: [leaps], replay: 1, snap: false, d: { beats: [leaps], at: 0, dur: 0 } } as never));
+  for (let i = 0; i < 3; i++) await after(() => run(clock, 80));
+  expect(seen.at(-1)!.act).toBe(true);
+  await after(() => draw(createElement(stage, { ...props, scene: { ...props.scene, quiet: { alive: [] } } } as unknown as StageProps)));
+  for (let i = 0; i < 25; i++) await after(() => run(clock, 80));
+  const landed = seen.findLast((x) => x.act)!.time, stood = seen.at(-1)!;
+  expect(stood.act).toBe(false);
+  // A model's own way home from a move is about a quarter of a second.
+  expect(stood.time - landed).toBeGreaterThan(0.3);
+  expect(stood.time - landed).toBeLessThan(0.6);
 });

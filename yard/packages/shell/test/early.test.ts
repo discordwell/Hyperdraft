@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
 import type { EarlyTitle } from "../node/early.ts";
-import { clientForEarly, dressFor, pageOf, quietMarkup, scriptOf, titlesOf, toldOf, withEarlyTitle, withFaces, withStart } from "../node/early.ts";
+import { clientForEarly, dressFor, pageOf, pagesShown, quietMarkup, scriptOf, titlesOf, toldOf, withEarlyTitle, withFaces, withStart } from "../node/early.ts";
 import { shellGameIds } from "../node/load.ts";
 import { stillSize } from "../node/pictures.ts";
 import type { Asked, EarlyTitles, Kept, Row } from "../src/app/early.ts";
@@ -54,10 +54,11 @@ describe("the title before the script", () => {
     const seen = [[1728, 934], [1512, 860], [1366, 700], [1280, 720], [1024, 768], [1920, 970], [2560, 1080], [844, 390], [750, 340], [667, 331], [800, 360]] as const;
     // Each picture of it has a small copy, whose address is no place for the sizes between two boxes to be read.
     const starts = startsHere({ game: client });
-    const shown = other.shownOn([other.titleOf(client, NEW, false, true), ...(starts ? [] : [other.newRunOf(client, FIRST_RUN)])], seen.flatMap(([w, h]) => {
+    const boxes = seen.flatMap(([w, h]) => {
       const fit = boxOf({ w, h }, client.forms ?? [], undefined, client.titleFills ?? client.fillsWindow === true);
       return fit.ok ? [fit.box] : [];
-    }));
+    });
+    const shown = other.shownOn(pagesShown(client as never, other), boxes);
     const pictures = [...shown.pictures.keys()];
     const stills = Object.fromEntries([...pictures, ...shown.paintings.keys()].map((name, i) => [name, `data:image/webp;base64,UklGR${i}/1e5+20=`]));
     const titles = titlesOf(client as never, other, m.title, { records: true, urlOf: (address) => (pictures.includes(address) ? `./assets/${pictures.indexOf(address)}.webp` : null) }, stills);
@@ -66,6 +67,8 @@ describe("the title before the script", () => {
     const stood = new Set<string>();
     const newRuns: readonly Asked[] = [{ ...FIRST_RUN, notice: true }, { ...FIRST_RUN, hard: true }, { ...FIRST_RUN, hard: true, save: true, streak: true }];
     const kepts: readonly (Kept | Asked)[] = [...(starts ? [] : newRuns), NEW, { save: true, runs: 0, streak: false, device: null }, { save: true, runs: 3, streak: true, device: titles.device.length > 0 ? 0 : null }, { save: "won", runs: 3, streak: true, device: null }];
+    const none = kepts.filter((kept) => "runs" in kept).flatMap((kept) => [...other.shownOn([other.titleOf(client, kept, false, true)], boxes.slice(0, 1)).pictures.keys()].filter((url) => !pictures.includes(url)));
+    expect(none, `${id}'s pictures with no small copy`).toEqual([]);
     let drawn = 0;
     for (const [w, h] of seen) {
       const fit = boxOf({ w, h }, titles.forms, undefined, titles.fills);
@@ -346,8 +349,7 @@ describe("its pictures themselves", () => {
 
   it("have copies of their own shape", () => {
     expect(stillSize({ w: 2160, h: 900 }, 1800)).toEqual({ w: 480, h: 200 });
-    // One drawn smaller than a copy may be is copied at the size it is drawn at.
-    expect(stillSize({ w: 1000, h: 1000 }, 200)).toEqual({ w: 200, h: 200 });
+    expect(stillSize({ w: 600, h: 300 }, 133)).toEqual({ w: 132, h: 66 });
     for (const [w, h] of [[1536, 1024], [821, 1203], [1999, 777]] as const) {
       const still = stillSize({ w, h }, 1800);
       // Less than a pixel over the widest title.

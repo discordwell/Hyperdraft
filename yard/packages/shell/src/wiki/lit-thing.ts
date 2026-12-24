@@ -18,7 +18,7 @@ export type LitThing = {
   readonly wears: string;
   /** Where those words and numbers stand on it, in shares of its own box, so that no name is written over them. */
   readonly reads?: readonly Part[];
-  /** The card as it is there now. */
+  /** The card as it is there now. `tier`: as the game counts it where the page is read, and in the frame 0 is as found. */
   readonly face?: { readonly upgraded: boolean; readonly tier?: number };
   /** Where that card lies (page.ts `data-card-zone`): "hand", "reward", … */
   readonly zone?: string;
