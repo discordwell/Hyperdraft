@@ -34,6 +34,6 @@ export const spidersIn = (s: BeastState, bars: number): BeastState => edit(s, (e
 /** The script's seventh turn, with every spider in a cage that will not hold them. */
 export function cageBursts(from: BeastState): BeastState {
   let s = from;
-  for (let turn = 1; turn < 8; turn++) s = press(s, "endTurn:press");
+  for (let turn = 2; turn <= 7; turn++) s = press(s, "endTurn:press");
   return spidersIn(s, 0);
 }

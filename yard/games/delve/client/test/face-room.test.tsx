@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { pictureMost } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { lineNameSteps } from "../../../../packages/shell/src/ui/card/name.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { cardData, cardWidth } from "../../mechanics/course/data.ts";
@@ -134,7 +135,7 @@ describe("a raised card of the hand", () => {
 
 describe("a card's name", () => {
   // As asked, 2026-12-24: "names on one line". On a card of the hand and of a list each stands so at the size the skin gives
-  // it, or as near to it as the card is wide; none is cut (reckon.ts `titleOn` throws where no size holds one).
+  // it, or as near to it as the card is wide; none is cut (the test after this one asks every card for it in every hand).
   it("stands on one line on every card, as large as the card's own size but for the longest in a full hand", () => {
     const small: Record<string, readonly string[]> = {};
     for (const n of [5, 8, 10, 12]) {
@@ -150,6 +151,53 @@ describe("a card's name", () => {
     // Laid on one block, the two longest names with their pluses are the smallest letters of the game; pointed at, the card stands large.
     expect(under(11, SMALL_LAYOUT).sort()).toEqual(["Freeze and Thaw++", "Prospector's Lamp++"]);
     expect(under(9, SMALL_LAYOUT)).toEqual([]);
+  });
+
+  // Regression (2026-12-24): The King's third turn dealt fifteen cards on sixteen places, "Read the Stones+++" among them. A card that comes up
+  // gives the others the width its words leave; its name fitted there at no size, and that threw: the page stopped, and stopped
+  // again at every reload of the run. A hand has no top (content/index.ts `handCap`), so every hand is asked until its cards
+  // are as narrow as they get, and past that.
+  it("fits on every card there is, at every level, in every hand of every window: whole, and as large once the card comes up", () => {
+    const levels = game.content.tuning.topTier!, start = game.content.tuning.starterTier!;
+    const every = Object.values(game.content.cards).flatMap((d) => {
+      const data = cardData(game, d.id);
+      return Array.from({ length: d.type === "junk" ? 1 : levels - start + 1 }, (_, i) => ({ title: d.name, plus: "+".repeat(i), rarity: d.rarity, wide: data === null ? 1 : cardWidth(d, data, t), ...(data === null ? { first: "", rest: [] } : faceWords(d.name, data, start + i, t)) }));
+    });
+    expect(every.map((c) => `${c.title}${c.plus}`)).toEqual(expect.arrayContaining(["Rubble", "Read the Stones+++", "Prospector's Lamp+++"]));
+    const least = lineNameSteps(readsAt(96, 200).name).at(-1)!.px, narrowest: Record<string, number> = {}, smallest: Record<string, string> = {}, cut: string[] = [], shrunk: string[] = [];
+    for (const [w, h] of [[1728, 934], [1440, 900], [1024, 768]] as const) {
+      const b = boxFor({ w, h }, "desk", true);
+      if (!b.ok) throw new Error("no box");
+      const l = fightLayout(b.box, [1], 0, 4), seen = new Set<string>();
+      let low = Infinity;
+      for (let n = 1; n <= 40; n++) {
+        for (const wide of [1, 2, 3].filter((k) => k <= n)) {
+          const place = handSlots(l, [wide, ...Array<number>(n - wide).fill(1)])[0]!, full = handFull(place), reads = handReads(l, n), key = `${wide} ${place.w} ${full.w} ${full.h} ${reads.name} ${reads.words}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          if (wide === 1) narrowest[`${w} by ${h}`] = n;
+          for (const c of every.filter((c) => c.wide === wide)) {
+            const up = raisedWidth({ title: c.title, plus: c.plus.length, upgraded: c.plus !== "", rarity: c.rarity, first: c.first, text: c.rest.join("\n") }, place, true, reads);
+            const [rests, raised] = [full.w, up].map((across) => titleOn(c, { w: across, h: full.h }, reads).px) as [number, number], says = `${c.title}${c.plus} in ${n} at ${w} by ${h}`;
+            if (Math.min(rests, raised) <= least) cut.push(says);
+            if (raised < rests) shrunk.push(says);
+            if (rests < low) [low, smallest[`${w} by ${h}`]] = [rests, `${c.title}${c.plus} ${rests}`];
+          }
+        }
+      }
+    }
+    expect(cut, "at the smallest size there is, or past it").toEqual([]);
+    expect(shrunk, "smaller as the card comes up").toEqual([]);
+    // From so many cards on none is narrower.
+    expect(narrowest).toEqual({ "1728 by 934": 18, "1440 by 900": 15, "1024 by 768": 11 });
+    expect(smallest).toEqual({ "1728 by 934": "Prospector's Lamp+++ 6.5", "1440 by 900": "Freeze and Thaw+++ 7", "1024 by 768": "Prospector's Lamp+++ 9" });
+    // A phone's hand is tabs; its faces stand on the pages after a fight and between two.
+    const won = { kind: "fight", cards: 3, relics: 0, gains: 3, next: false, skip: true, tiles: 0, leftover: 0, relicChars: 0, openingChars: 0, corner: true } as const;
+    for (const s of PHONE_SIZES) for (const { face } of [phoneNightLayout(s, { cards: 1, picked: RAISE }), phoneNightLayout(s, { cards: 3 }), phoneRewardLayout(phoneRoom(s), won)]) expect(every.filter((c) => titleOn(c, face).px <= least).map((c) => `${c.title}${c.plus} on ${face.w} by ${face.h}`)).toEqual([]);
+  });
+
+  it("is set at the smallest size where none holds it, and stops no page", () => {
+    expect(titleOn({ title: "A name no card of the game is as long as", plus: "+++", rarity: "rare" }, { w: 84, h: 204 }).px).toBe(6);
   });
 });
 
