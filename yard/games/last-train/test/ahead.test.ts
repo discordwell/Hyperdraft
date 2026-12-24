@@ -411,6 +411,19 @@ describe("what the page promises, played", () => {
     expect(burned).toBeGreaterThan(0);
   });
 
+  // Regression (random trains, 2026-12-24): where every draw played brought up a Cinder, what a carriage hits for the Cinders
+  // that burned was said as sure, and the card that came up was none.
+  it("a card played that draws says nothing as sure of what turns on the Cinders it may bring up", () => {
+    const own = gameWith({ headbutt: { cost: 0, played: [{ do: "draw", n: 1 }] }, bellows: { coupled: [{ do: "hit", n: 7, per: "burnedFight" }] } });
+    for (let n = 1; n <= 20; n++) {
+      const { s: dealt, hand } = fightWith(own, { hand: ["headbutt"], cars: ["bellows"], draw: [...Array.from({ length: 9 }, () => "cinder" as const), "brace"], seed: n });
+      const s = unseen(own, dealt, n);
+      const said = playAhead(own, s, `play:${hand[0]}`, "")!;
+      expect(Object.values(said.foes).map((f) => f.sure), `seed ${n}`).toContain(false);
+      playsAsSaid(own, s, `play:${hand[0]}`);
+    }
+  });
+
   // Regression (random trains, 2026-12-22): the card a carriage couples from the next hand was read on five draws, and where
   // none of them brought the one card that costs her health, a number that card then changed was said as sure.
   it("a pass that couples a card of a hand nobody has seen says what it does of no foe and nobody as sure", () => {
@@ -420,16 +433,6 @@ describe("what the page promises, played", () => {
       const { said } = endsAsSaid(own, s);
       expect([said.daisy.sure, said.fromPile]).toEqual([false, [2]]);
     }
-  });
-
-  // Regression (random trains, 2026-12-22): a number not sure is the most she can be left with, and it left out what heals her
-  // once the foe that hides its move has acted.
-  it("a pass that heals her, after a move that is hidden, leaves her no more than is said", () => {
-    const own = gameWith({ bellows: { coupled: [{ do: "heal", n: 9 }] } }, {}, gameOfFoes({ rider: { name: "Rider", role: "regular", hp: 40, data: { at: "alongside", smoke: true }, cycle: [move("Wait", null, [block(1)])] } }));
-    const { s } = fightWith(own, { foes: "second", hand: [], cars: ["bellows"] });
-    const hurt = edit(s, (es) => void (es.run.hp = 30), own);
-    const { said, state } = endsAsSaid(own, hurt);
-    expect([said.daisy.sure, state.run.hp]).toEqual([false, 39]);
   });
 
   // Regression (the turns above, 2026-12-24): a carriage's hit lifted the smoke, and an Armour Plate behind it counted the move

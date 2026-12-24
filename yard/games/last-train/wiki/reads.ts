@@ -201,6 +201,7 @@ const HOLD_TERMS: Readonly<Record<StandingName, (h: Hold) => Says>> = {
   safe: () => reads(T.loose, T.aboard),
   worksBoarded: () => reads(T.aboard, T.sitOut),
   keepHand: () => NONE,
+  keepEnergy: () => reads(T.energy),
   handBack: () => reads(T.play),
   moreDraw: () => NONE,
   noHand: () => reads(T.turnStart),
@@ -231,7 +232,6 @@ const HOLD_TERMS: Readonly<Record<StandingName, (h: Hold) => Says>> = {
   dragSlips: () => reads(T.drag),
   moreCars: (h) => ("n" in h && h.n !== undefined && h.n < 0 ? reads(T.carriage) : makes(T.carriage)),
   boxcars: () => makes(T.carriage, T.dead),
-  carriesOn: () => reads(T.fight, T.loaded),
   swingLay: () => ({ makes: [T.uncouple], reads: [T.couple] }),
   highballCost: () => reads(T.highball, T.wide),
   noWideOpen: () => reads(T.wide),
@@ -269,7 +269,7 @@ const ACT_TERMS: { readonly [K in ActKind]: (a: ActOf<K>) => Says } = {
   discard: (a) => reads(a.what === "cinder" ? T.cinder : T.discard),
   throw: (a) => (a.to === "hand" ? makes(T.cinder) : makes(T.ashPan, T.cinder)),
   shuffle: () => reads(T.discard, T.drawPile),
-  couple: (a) => (a.from === "cinder" ? makes(T.couple, T.dead) : makes(T.couple)),
+  couple: (a) => (a.from === "cinder" ? makes(T.couple, T.dead) : a.from === "self" ? { makes: [T.couple], reads: [T.fight, T.drawPile] } : makes(T.couple)),
   change: () => makes(T.couple, T.uncouple),
   return: () => NONE,
   next: (a) => (a.what === "noPass" ? reads(T.pass) : a.what === "passes" ? makes(T.pass) : a.what === "noHand" ? reads(T.turnStart) : makes(T.later)),
@@ -281,7 +281,6 @@ const ACT_TERMS: { readonly [K in ActKind]: (a: ActOf<K>) => Says } = {
   hire: () => ({ makes: [T.couple], reads: [T.intent] }),
   sitOut: () => makes(T.sitOut),
   tune: () => makes(T.upgraded),
-  carry: () => reads(T.fight, T.loaded),
   copy: () => NONE,
   highball: (a) => ({ makes: a.clean === true ? [T.highball] : [T.highball, T.ashPan, T.cinder], reads: [T.drag] }),
   cows: () => makes(T.cows),
@@ -329,13 +328,13 @@ function saysOf(a: Act): Says {
 const joined = (xs: readonly Says[]): Says => ({ makes: xs.flatMap((x) => x.makes ?? []), reads: xs.flatMap((x) => x.reads ?? []) });
 const rolesIn = (s: Says): RoleOf[] => [...new Set(s.makes ?? [])].map((term): RoleOf => ({ term, role: "makes" })).concat([...new Set(s.reads ?? [])].map((term) => ({ term, role: "reads" })));
 
-/** A card's: both its lines' acts at the tier. A card that can't be played (the Cinder, Hard's Ear Tag) is a dead carriage once laid. */
+/** A card's: what it does by being in the deck, and both its lines' acts, at the tier. A card that can't be played (the Cinder, Hard's Ear Tag) is a dead carriage once laid. */
 function cardRoles(def: CardDef, tier: number): RoleOf[] {
   if (def.type === "junk") return rolesIn(makes(T.dead));
   const d = cardData(def);
   if (d === null) throw new Error(`${def.name} carries no train data`);
   const at = tier > 0 ? 1 : 0;
-  return rolesIn(joined([...d.played[at], ...d.coupled[at]].map(saysOf)));
+  return rolesIn(joined([...(d.inDeck?.[at] ?? []), ...d.played[at], ...d.coupled[at]].map(saysOf)));
 }
 
 /** A fitting's, from its rules; a Berth has none. */

@@ -2,7 +2,7 @@
 // (rows.ts), a side's sentences are face.ts's, and a sentence of a card's own is own.ts's.
 //
 // - `cardWords` (the module's `cardText`): both sides, said from the card's acts at its tier: "Play: Gain 5 Heat.
-//   Couple: Generate 3 Heat." A card whose two sides do the same says it once: "Play or couple: ...". The owner's eight's
+//   Couple: Generate 3 Heat." What a card does by being in the deck stands above them, and is no side: nobody plays it. A card whose two sides do the same says it once: "Play or couple: ...". The owner's eight's
 //   Couple sides at tier 0 are `cards.ts` `OWNER_WORDS`, exactly. A card says each count it grows with in the plan's words
 //   (`plan.scalesSaid`). The Cinder's face and Hard's Ear Tag's are here too.
 // - `carWords`: a coupled card's words where it stands (`Place`): the carriages its acts reach by number, its numbers with
@@ -51,6 +51,12 @@ export function aflame(ends: number | undefined, activates: number, goesOut = fa
   return ` Alight: ${activates > 0 ? `it activates ${times(activates)}, and ` : ""}${then}.`;
 }
 
+/** What a card does by being in the deck, in a sentence, or nothing. */
+export function inDeckWords(d: CardData, tier: 0 | 1, t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING): string {
+  const own = d.own?.inDeck;
+  return d.inDeck === undefined ? "" : fittingWords(d.inDeck[tier], own === undefined ? undefined : ownAt(own, tier), t, a);
+}
+
 /** The words of one side of a card at a tier: its own sentence where it has one, else its acts'. */
 function sideWords(d: CardData, side: Face, tier: 0 | 1, t: TrainTuning, a: AshTuning, place?: Place, cinders?: number): string {
   const acts = d[side][tier];
@@ -61,7 +67,7 @@ function sideWords(d: CardData, side: Face, tier: 0 | 1, t: TrainTuning, a: AshT
 }
 
 /**
- * A train card's words at a tier, from its data: both sides, or once when they do the same. `cost`: what playing it
+ * A train card's words at a tier, from its data: what it does by being in the deck, then both sides, or once when they do the same. `cost`: what playing it
  * costs, where it is known, and `lays`: what laying it does, as printed or, in the hand, now; where the two differ, or
  * the card has a price of its own for it, it says what laying it costs. Regressions: (two players' looks, 2026-12-21) a card
  * marked 0 took 1 energy to lay, and nothing on it said so; (a stranger's fight, 2026-12-24) one that came back to the hand
@@ -73,8 +79,10 @@ export function dataWords(d: CardData, tier: number, t: TrainTuning = TRAIN_TUNI
   const k = tierOf(tier);
   const lay = lays === null || (lays === cost && d.lays?.[k] == null) ? "" : ` for ${lays}`;
   const coupled = `${lines === 0 ? "" : `Does its Play line${lines === 1 ? "" : ` ${times(lines)}`}. `}${sideWords(d, "coupled", k, t, a)}`;
-  if (lines === 0 && JSON.stringify(d.played[k]) === JSON.stringify(d.coupled[k])) return `${lay === "" ? "Play or couple" : `Play for ${cost}, or couple${lay}`}: ${coupled}`;
-  return `Play: ${sideWords(d, "played", k, t, a, undefined, cinders)} Couple${lay}: ${coupled}`;
+  const first = inDeckWords(d, k, t, a);
+  const above = first === "" ? "" : `${first} `;
+  if (lines === 0 && JSON.stringify(d.played[k]) === JSON.stringify(d.coupled[k])) return `${above}${lay === "" ? "Play or couple" : `Play for ${cost}, or couple${lay}`}: ${coupled}`;
+  return `${above}Play: ${sideWords(d, "played", k, t, a, undefined, cinders)} Couple${lay}: ${coupled}`;
 }
 
 /** What a Cinder held as the turn ends burns her for with these relics bolted on. */

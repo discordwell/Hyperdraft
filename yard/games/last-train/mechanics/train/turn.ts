@@ -5,7 +5,8 @@
 // 2. Block a `blockToHeat` kept becomes Heat. The cards a `handBack` names, and those promised back (a carriage that burned
 //    up as the last turn ended among them), come to the hand, as many as it has room for; those that will couple again leave
 //    the piles, so the draw takes none of them.
-// 3. On the fight's first turn, the fight's start is heard. The foes are settled: what left with one that fell in their
+// 3. On the fight's first turn, the fight's start is heard: a card that starts it coupled (Carry On) couples then, with what
+//    comes with it off the draw pile. The foes are settled: what left with one that fell in their
 //    turn goes.
 //
 // `handDrawn`, once the hand is drawn:
@@ -22,6 +23,7 @@ import { hearFirstHand, inPile, nobodyKnows } from "./family/hand.ts";
 import { betsOpen } from "./foe-words/bets.ts";
 import { handsOut, isBottle } from "./foe-words/bottles.ts";
 import { comesDown, settleFoes } from "./foes.ts";
+import type { Spoken } from "./hear.ts";
 import { happens } from "./hear.ts";
 import { blockToHeat } from "./hits.ts";
 import { holding, holdsNow } from "./holds.ts";
@@ -116,7 +118,6 @@ export function copyTrain(s: TrainState): TrainState {
       worn: { ...fight.worn },
       notes: { ...fight.notes },
       worked: { ...fight.worked },
-      ...(fight.carried === undefined ? {} : { carried: each(fight.carried) }),
       ...(fight.blockLeft === undefined ? {} : { blockLeft: { ...fight.blockLeft } }),
     },
     lastRun: { ...s.lastRun },
@@ -153,7 +154,8 @@ export const handSize = (ctx: TrainCtx, chassis: number): number => Math.max(0, 
 /** The cards the coming turn draws: its hand, where it has one, and what was promised. */
 export const drawNow = (ctx: TrainCtx, chassis: number): number => (noHandNext(ctx) ? 0 : handSize(ctx, chassis)) + ctx.s.next.draw;
 
-export function turnStarts(ctx: TrainCtx): void {
+/** `spoken`: what is spoken for as the fight starts, read on its first turn alone. */
+export function turnStarts(ctx: TrainCtx, spoken: Spoken = { places: [], cards: [] }): void {
   const { s, port } = ctx;
   closeUp(ctx);
   const { cards: played, returned: late } = s.turn;
@@ -178,12 +180,10 @@ export function turnStarts(ctx: TrainCtx): void {
   for (const b of s.next.back) port.couple(b.card);
   s.turn.kept = port.hand().map((c) => c.uid);
   if (port.turn() === 1) {
-    // What rode over from the last fight stands on the train already (index.ts `init`), and is off the pile before the draw.
-    for (const uid of s.order) if (port.inDrawPile(uid)) port.couple(uid);
     betsOpen(ctx);
     // The run's own cows stood in the cab before a word was told of the fight: a page that follows what it is told has them now.
     if (s.cab > 0) port.emit("cab", s.cab);
-    happens(ctx, "fight", {}, newChain("hand"));
+    happens(ctx, "fight", { spoken }, newChain("hand"));
   }
   settleFoes(ctx);
 }

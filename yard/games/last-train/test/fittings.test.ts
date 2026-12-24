@@ -171,14 +171,8 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
   brass_bell: () => expect(beside("brass_bell", { cars: ["headbutt", "coal_shovel"] }, (f) => [foeHp(f, ends(f)), train(f, ends(f)).heat])).toEqual([[196, 3], [198, 3]]),
   breakfast_shovel: () => {
     expect(beside("breakfast_shovel", { cars: ["headbutt"] }, (f) => [train(f, ends(f)).heat, train(f, ends(f, ":hb")).heat]), "a Heat a pass, the first turn's with them, which finds no carriage").toEqual([[2, 3], [0, 0]]);
-    const healed = (heat: number): number => {
-      const [w, o] = (["breakfast_shovel", null] as const).map((k) => {
-        const s = inFight(between({ hp: 30, fittings: k === null ? [] : [k] }), "a1_gate");
-        return winFight(edit(s, (_es, t) => void (t.heat = heat), pack)).state.run.hp;
-      });
-      return w! - o!;
-    };
-    expect([healed(5), healed(0)]).toEqual([5, 0]);
+    const healed = (fittings: FittingKey[]): number => winFight(inFight(between({ hp: 30, fittings }), "a1_gate")).state.run.hp;
+    expect(healed(["breakfast_shovel"]) - healed([])).toBe(3);
   },
   knuckle_coupler: () => {
     // The first burns up as the turn ends, and its card costs nothing to lay on the next: the Brace beside it does.

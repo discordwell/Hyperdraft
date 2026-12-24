@@ -19,7 +19,7 @@ import { numberOn } from "../wiki/reads.ts";
 import { braces, does, same } from "./helpers/foe-work.ts";
 import type { Held, Scene } from "./helpers/scene.ts";
 import { bites, foe, hits, idle, scene } from "./helpers/scene.ts";
-import { edit, nextFight, read, trainIn } from "./helpers/train-fixture.ts";
+import { edit, trainIn } from "./helpers/train-fixture.ts";
 
 const helps: Readonly<Partial<Record<FoeKey, string>>> = hints.helps;
 const line = (k: FoeKey): string => helps[k] ?? "";
@@ -361,11 +361,12 @@ const PLAYED: Readonly<Record<keyof typeof hints.pairs, () => void>> = {
     expect([200 - with_!.foes[0]!, 200 - without!.foes[0]!, with_!.hand]).toEqual([2 * 2, 0, ["dead_mans_switch", "headbutt", "headbutt"]]);
   },
   carry_on: () => {
-    const won = scene({ cars: ["mail_car", "carry_on", "headbutt"], foes: [idle(2)] }).end();
-    const next = nextFight(won.s, "second", won.game);
-    expect(Object.keys(trainIn(next, won.game).cars)).toEqual(["1", "2"]);
-    // Five, and the Mail Car's.
-    expect(read(next, won.game).enc.piles.hand).toHaveLength(6);
+    /** The passes the turn after an idle one has, by the hits of a Headbutt that stands behind. */
+    const passes = (first: Held): number => {
+      const s = scene({ cars: [first, "headbutt"], draw: ["till_the_cows_come_home"], energy: 2 }).end();
+      return (s.foes[0]! - s.play("till_the_cows_come_home").foes[0]!) / 2;
+    };
+    expect(passes("carry_on") - passes("brace")).toBe(2);
   },
   fire_drill: () => {
     const [with_, without] = [["headbutt", "fire_drill"], ["headbutt", "brace"]].map((cars) => scene({ cars: cars as readonly Held[] }).end({ lever: "wide" }).end());

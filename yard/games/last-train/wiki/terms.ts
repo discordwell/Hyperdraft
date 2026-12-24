@@ -105,7 +105,7 @@ export const terms: GameTerms = {
       page: [
         `You start a run with ${START} empty carriages, and Buck brings one more at the first switch. Each Pick-up adds one, up to ${MOST}. Point at your train to see how many it has.`,
         "At the start of each turn, after you draw, the train makes its pass: every loaded carriage activates, from front to back, unless a foe stands on it or Drag holds it.",
-        `Every fight starts with empty carriages. The cards you coupled go back into your deck when a fight ends, but for those ${card("carry_on")} keeps coupled.`,
+        `Every fight starts with empty carriages. The cards you coupled go back into your deck when a fight ends. Only a ${card("carry_on")} couples by itself as a fight starts, with the top card of your draw pile ahead of it.`,
       ],
       rules: ["train.cars", "train.run", "train.coupled"],
     }),
@@ -480,7 +480,7 @@ export const terms: GameTerms = {
         `Playing a card costs the number on the card. Coupling it costs the same, and never less than ${t.layFloor} unless the card says so.`,
         `A Highball costs ${t.highball}, and Wide open ${WIDE}.`,
         "A carriage costs nothing once its card is coupled.",
-        "Energy a carriage gives as your turn ends is there next turn.",
+        `Energy a carriage gives as your turn ends is there next turn. With a coupled ${card("carry_on")}, so is what you don't use.`,
       ],
       rules: ["train.lay", "train.highball", "train.wide", "train.later"],
     }),

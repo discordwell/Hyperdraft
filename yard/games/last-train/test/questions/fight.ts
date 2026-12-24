@@ -29,6 +29,7 @@ import type { TrainView } from "../../mechanics/train/view.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { ASH, TRAIN } from "../../mechanics/types.ts";
 import { beatBoss, fightTrain, firstFight, take, toNextAct, winFight } from "../helpers/chart-walk.ts";
+import { couplesItself } from "../helpers/own-cards.ts";
 import type { Play, Proofs } from "../helpers/proof.ts";
 import { DROVE, ONE, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, forecast, healthOf, heat, layNow, many, now, play, seen, townAfter } from "../helpers/proof.ts";
 import type { Sign } from "../helpers/signs.ts";
@@ -362,7 +363,7 @@ export const PROOFS: Proofs = {
     ],
     run: () => {
       const throws = new Set<string>();
-      for (const key of Object.keys(KINDS) as CardKey[]) {
+      for (const key of (Object.keys(KINDS) as CardKey[]).filter((k) => !couplesItself(k))) {
         const dealt = buildExampleState(game, fightOf("a2_model", ONE, [c("Card", key), ...spare(14)]));
         const played = observe(game, dealt).legal.find((l) => /^play:1(:|$)/.test(l.key))?.key;
         const mid = played === undefined ? null : take(dealt, played).state;
@@ -607,8 +608,11 @@ export const PROOFS: Proofs = {
   },
   "energy-carries": {
     says: "no",
-    shows: `Two of ${eco.energy} energy left: gone as the turn ends, and the next turn starts with ${eco.energy}.`,
-    plays: [{ setup: fightOf("a2_model", ONE, spare(10)), script: [play("Spare1"), now(energy(eco.energy - 1)), end(), after(energy(0)), now(energy(eco.energy))] }],
+    shows: `Two of ${eco.energy} energy left: gone as the turn ends, and the next turn starts with ${eco.energy}. With a Carry On coupled they are there next turn.`,
+    plays: [
+      { setup: fightOf("a2_model", ONE, spare(10)), script: [play("Spare1"), now(energy(eco.energy - 1)), end(), after(energy(0)), now(energy(eco.energy))] },
+      { setup: fightOf("a2_model", ONE, [c("Top", "brace"), c("Carry", "carry_on"), ...spare(8)]), script: [play("Spare1"), now(energy(eco.energy - 1)), end(), now(energy(2 * eco.energy - 1))] },
+    ],
   },
   "energy-coupled": {
     says: "yes",

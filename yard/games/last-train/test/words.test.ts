@@ -110,12 +110,12 @@ function seen(g: Game, tier: number): WordsSeen[] {
 }
 
 describe("a card's words, read from its acts", () => {
-  it("every kind has words at both tiers: its two faces named, whole sentences, nothing unbuilt", () => {
+  it("every kind has words at both tiers: its two faces named, what it does in the deck before them, whole sentences, nothing unbuilt", () => {
     expect(topTier(game)).toBe(1);
     for (const k of CARD_KEYS)
       for (const tier of [0, 1]) {
         const text = textAt(k, tier);
-        expect([k, tier, text]).toEqual([k, tier, expect.stringMatching(/^(Play: [A-Z].*\. Couple(?: for \d)?: [A-Z].*|Play(?: for \d,)? or couple(?: for \d)?: [A-Z].*)\.$/)]);
+        expect([k, tier, text]).toEqual([k, tier, expect.stringMatching(/^(?:[A-Z][^:]*\. )?(Play: [A-Z].*\. Couple(?: for \d)?: [A-Z].*|Play(?: for \d,)? or couple(?: for \d)?: [A-Z].*)\.$/)]);
         expect(text).not.toMatch(/not built|undefined|NaN|\[object|\.\.|  /);
       }
   });
