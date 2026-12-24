@@ -526,8 +526,8 @@ def _two(*names: str) -> list[str]:
 # How many of each a deck holds was settled by matches of Hard against itself: no pairing worse than 60 to 40. On Regular the horrors win 63 in 100 against the builder.
 DECKS: dict[str, list[str]] = {
     "builder": [*_two("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Village Reinforcements", "Crafting Table", "Furnace",
-                      "Farm Plot", "Chest", "Village Watchtower", "Beacon"),
-                "Iron Door", "Snow Golem", *["Alex's Scout"] * 3, *["Iron Golem"] * 3],
+                      "Farm Plot", "Chest", "Beacon", "Alex's Scout"),
+                "Iron Door", "Snow Golem", *["Village Watchtower"] * 3, *["Iron Golem"] * 3],
     "miner": [*_two("Steve's Helper", "Alex's Scout", "Allay Courier", "Elder Guardian", "Shulker Sentry", "Warden", "Ender Dragon", "Explore Map",
                     "Find Diamonds", "Iron Pickaxe", "Diamond Sword", "Diamond Armor", "Enchanting Table"),
               "Furnace", *["Strip Mine"] * 3],
