@@ -130,6 +130,10 @@ class TableGame:
         made in several deals. By default what ``Action.chance`` said beforehand; a game may look at the two instead."""
         return action.chance
 
+    def no_undo(self, game: Any, action: Action) -> str:
+        """Why ``action``, made in ``game``, cannot be taken back where it turned something up: what Undo says then."""
+        return "Something hidden was shown"
+
     def foresee(self, game: Any, action: Action, seat: str) -> tuple[Result, bool]:
         """Make the move on a copy for a preview: the result, and whether it is sure. A game whose other side may
         answer carries on as if it did not, and is not sure."""

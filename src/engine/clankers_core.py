@@ -76,6 +76,7 @@ class Card:
     on: dict[str, Callable] = field(default_factory=dict)
     acts: tuple["Act", ...] = ()
     needs: Optional[Callable] = None  # a program: (state, seat) -> its targets, a list of ids; None when it has none
+    lacks: str = ""  # why it cannot be run while there are none
 
     def __post_init__(self) -> None:
         faults.spare(self, self.name, power=0, aura=0, price=0, prices=0, their_prices=0, dodges=False, needs=(),
@@ -1023,7 +1024,7 @@ def refused(s: State) -> list[tuple[Move, str]]:
         return out
 
     def dear(n: int) -> Optional[str]:
-        return f"Costs {n}, you have {seat.compute}" if n > seat.compute else None
+        return _dear(seat, n)
 
     for x, c in in_hand(s, i):
         if c.kind == CHASSIS or c.drone or c.kind == MACHINE:
@@ -1038,7 +1039,7 @@ def refused(s: State) -> list[tuple[Move, str]]:
             elif not cheap:
                 out.append((("weld", x), dear(min(price(s, i, c, r) for _, r in on))))
         elif c.kind == PROGRAM:
-            why = dear(price(s, i, c)) or (None if c.needs is None or c.needs(s, i) else "Nothing to run it on")
+            why = dear(price(s, i, c)) or (None if c.needs is None or c.needs(s, i) else c.lacks)
             if why:
                 out.append((("run", x), why))
     for p in s.yard:
@@ -1058,7 +1059,36 @@ def refused(s: State) -> list[tuple[Move, str]]:
             out.append((("send", r.id), why))
     if s.sent:
         out.append((("end",), "Attack first, or call them back"))
+    return out + _refused_on(s, i)
+
+
+def _refused_on(s: State, i: int) -> list[tuple[Move, str]]:
+    """The robots that a part which can be taken up cannot go on, and why: held over one, it fell back without a word
+    (a critic, 2026-12-24)."""
+    seat, up = s.seats[i], {m[1] for m in moves(s) if len(m) > 1}
+    parts = [("weld", x, c) for x, c in in_hand(s, i) if c.kind in PARTS] + [("yard", p.id, p.card) for p in s.yard]
+    out: list[tuple[Move, str]] = []
+    for kind, x, c in parts:
+        if x in up:
+            on = s.seats[1 - i if c.on.get("shuts") else i].floor
+            out += [((kind, x, r.id), why) for r in on
+                    if (why := _no_room(r, c) or _dear(seat, price(s, i, c, r, yard=kind == "yard")))]
+    out += [(("climb", d.id, r.id), why) for d in seat.floor if d.card.kind != CHASSIS and d.ready and not d.used and d.id in up
+            for r in seat.floor if r is not d and (why := _no_room(r, d.card))]
     return out
+
+
+def _no_room(r: Robot, c: Card) -> Optional[str]:
+    if r.card.kind != CHASSIS:
+        return "Nothing can be welded on a drone"
+    free = free_mounts(r)
+    if free >= c.size:
+        return None
+    return f"It takes {c.size} mounts, and {free} is free" if free > 0 else "No mount free"
+
+
+def _dear(seat: Seat, n: int) -> Optional[str]:
+    return f"Costs {n}, you have {seat.compute}" if n > seat.compute else None
 
 
 def do(s: State, m: Move) -> None:

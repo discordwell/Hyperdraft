@@ -1,7 +1,9 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
+import { causeOf } from '../../Log';
 import { aboutOf } from '../../module';
+import type { Page, Step } from '../../types';
 import clankers from './index';
 import type { Card, Clankers } from './types';
 
@@ -37,4 +39,12 @@ it('a card of theirs speaks to who reads it, behind the same sign', () => {
 it('nobody calls out that they attack once all have been sent: the sign says it from the first one on', () => {
   expect(clankers.banner!({ phase: 'blocks' } as Clankers)).toBeNull();
   expect(clankers.banner!({ phase: 'building' } as Clankers)).toBe('Your turn');
+});
+
+// "BULWARK-9 brought Their workshop down", where both played the same deck.
+it('the last line says whose workshop came down', () => {
+  const page = { decks: { you: { name: 'Forge' }, foe: { name: 'Forge' } } } as unknown as Page, over = (won: boolean) => ({ won, cause: 'Foundryman' }) as NonNullable<Page['over']>;
+  expect(causeOf(clankers, over(true), {} as Step, page)).toBe('Foundryman brought their workshop down');
+  expect(causeOf(clankers, over(false), {} as Step, page)).toBe('Foundryman brought your workshop down');
+  expect(causeOf(clankers, over(true), {} as Step, { ...page, decks: { ...page.decks, foe: { ...page.decks.foe, name: 'Mirth' } } })).toBe('Foundryman brought Mirth\'s workshop down');
 });

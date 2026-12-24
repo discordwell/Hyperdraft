@@ -119,9 +119,9 @@ CARDS = (
             my_robots),
     program("Scrap Salvo", 2, "Hit a robot for 5, from the outside in.", _salvo, in_reach),
     program("Diagnostic Sweep", 1, "Exhaust a robot of theirs. It stays exhausted next turn.", _lock,
-            lambda s, i: [r.id for r in s.seats[1 - i].floor if not sealed(r)]),
+            lambda s, i: [r.id for r in s.seats[1 - i].floor if not sealed(r)], "They have no robot to use it on"),
     program("Garbage Collector", 2, "Take the outermost part of a robot into your hand.", _collect,
-            lambda s, i: [x for x in in_reach(s, i) if C.find(s, x)[1].parts]),
+            lambda s, i: [x for x in in_reach(s, i) if C.find(s, x)[1].parts], "There is no part to take"),
     program("Subroutine Cascade", 3, "Hit every robot of theirs for 1, and for 1 more for each program you ran before it "
             "this turn.", _cascade),
 )
