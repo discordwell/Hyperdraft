@@ -96,9 +96,9 @@ const opens = (swing: Told['swing']): number | undefined => swing?.with !== 'gra
 /** His rig posed by what the stage tells of him: his weapon drawn back and brought down, and his legs under him. */
 export function onLegs(way: Way, pose: (move: Move, time: number, attack: number, hit: number, trick: null, steps: Steps | null) => void): Cast['animate'] {
   return (time, attack, hit, _act, told) => {
-    const steps = told?.steps, swing = told?.swing, legs = way.on === 'legs', kick = legs && swing?.with === BOOT ? blowAt(swing) : 0, does = doesNow(way, swing), open = opens(swing);
+    const steps = told?.steps, swing = told?.swing, legs = way.on === 'legs', kick = legs && swing?.with === BOOT ? blowAt(swing) : 0, does = doesNow(way, swing), open = opens(swing), over = told?.over;
     pose('idle', time, does ? 0 : kick === 0 ? into(attack, told) : -ARMS*Math.max(0, kick), hit, null,
-      legs && (steps || kick !== 0 || does || open !== undefined) ? { at: steps ? stepAt(steps) : 0, by: steps ? strides(steps).by : 0, kick, ...(open === undefined ? {} : { opens: open }), ...(does ? { does } : {}) } : null);
+      legs && (steps || kick !== 0 || does || open !== undefined || over !== undefined) ? { at: steps ? stepAt(steps) : 0, by: steps ? strides(steps).by : 0, kick, ...(open === undefined ? {} : { opens: open }), ...(over === undefined ? {} : { over: soft(over) }), ...(does ? { does } : {}) } : null);
   };
 }
 /** One with a body of his own making (below/) has its own blow, and no legs of these: it leans back with the stage. */

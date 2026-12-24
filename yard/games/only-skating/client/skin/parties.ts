@@ -84,6 +84,8 @@ const does:Readonly<Record<Does['what'],Stance>>={
 const KICKS:Pt=[12,13,-.66];
 // How much lower and further on he has what he takes hold of her wheels with than what he strikes her with, in the same three.
 const LOW:Pt=[-7,-6,.3];
+// How he stands over whom his blow has ended: his head down to them, and an officer his pistol.
+const OVER={head:.42,pistol:[-38,52,.62] as Pt} as const;
 
 function person(base:T.Group,id:Person,rank:number) {
   const nun=id==='sister', priest=id==='wright', skater=id==='bought',
@@ -196,6 +198,11 @@ function person(base:T.Group,id:Person,rank:number) {
     if(aims) {
       near[2]+=((act?.dips??0)-does.aims[0][2])*aims;
       near.forEach((n,i)=>{ near[i]=n+KICKS[i]!*aims*kicks; });
+    }
+    const over=steps?.over??0;
+    if(over>0) {
+      head.rotation.x+=OVER.head*over;
+      if(pistol) blend([near[0],near[1],near[2]],OVER.pistol,over).forEach((n,i)=>{ near[i]=n; });
     }
     // At her wheels he goes in lower and further than for a blow.
     if(steps?.opens!==undefined && k>0) near.forEach((n,i)=>{ near[i]=n+LOW[i]!*k; });
