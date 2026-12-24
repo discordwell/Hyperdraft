@@ -1203,14 +1203,14 @@ export class Fight implements C {
    * A ship is dragged along her: at every bay on the way the hands on it squeeze as at the end of a turn, and then lose so much grip. It stops where they
    * have it no longer. It passes over what stands before those bays, and only where it stays does that make room.
    */
-  private haul(f: Foe, to: number, less: number): void {
+  private haul(f: Foe, to: number, by: string, less: number): void {
     const from = f.rib as number, there = (): boolean => this.s.foes.includes(f), other = this.at(to);
     for (let nth = 0; f.rib !== null && f.rib !== to; nth++) {
       f.rib += Math.sign(to - f.rib);
       const on = this.holders(f.id).filter((a) => a.stuck === null && a.out <= 0), given = on.map((a) => { const g = this.power(a, f.id); return { a, g, x: this.work(a, f.id, g, true) }; });
-      this.ev.push({ t: "haul", id: f.id, rib: f.rib });
+      this.ev.push({ t: "haul", id: f.id, rib: f.rib, n: nth + 1 });
       this.press1(f.id, given.reduce((n, h) => n + h.x, 0), given.flatMap((h) => gives(h.a.id, h.g, h.x)));
-      for (const a of on) if (there() && holds(a, f.id)) this.moment("hauled", a, f, nth);
+      for (const a of on) if (there() && holds(a, f.id)) this.moment("hauled", a, f, by, undefined, nth);
       this.together(() => { for (const a of on) if (there() && holds(a, f.id)) this.grip(a, -less); });
       if (!there()) return;
       if (!this.standing(f)) f.rib = null;
@@ -1819,7 +1819,7 @@ export class Fight implements C {
       const then = new Fight(this.k, copy(this.s), true);
       then.press(`put:${id}:${rib}`);
       const still = then.caughtNow();
-      return [{ rib, gains: then.gains(id), loose: [...caught].filter((f) => !still.has(f)) }];
+      return [{ rib, gains: then.gains(id), loose: [...caught].filter((f) => !still.has(f) && then.foe(f) !== undefined) }];
     });
   }
   private canSit(a: Arm, p: number): boolean {
@@ -2006,8 +2006,8 @@ export class Fight implements C {
       }
       case "put": {
         const x = (this.thing(who) ?? this.foe(who)) as Thing | Foe;
-        const f = this.foe(who), less = f === undefined || f.rib === null ? [] : this.holders(who).flatMap((b) => this.defs(b).flatMap((d) => d.on.hauls?.(this, b, d.n, who) ?? []));
-        if (f !== undefined && less.length > 0) return this.haul(f, Number(to), Math.min(...less));
+        const f = this.foe(who), [by] = f === undefined || f.rib === null ? [] : this.holders(who).flatMap((b) => this.defs(b).flatMap((d) => { const less = d.on.hauls?.(this, b, d.n, who) ?? null; return less === null ? [] : [{ id: b.id, less }]; }));
+        if (f !== undefined && by !== undefined) return this.haul(f, Number(to), by.id, by.less);
         const other = this.at(Number(to));
         if (other && other !== x) other.rib = x.rib;
         x.rib = Number(to);

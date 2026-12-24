@@ -114,12 +114,12 @@ describe("Keelhaul", () => {
   const at = (hand: readonly string[], more: Partial<Board> = {}, ...keys: string[]): State => press(on({ hand, foes: [{ pull: 4 }], on: Object.fromEntries(hand.map((_, i) => [`a${i}`, "f1"])), ...more }), "put:f1:0", ...keys);
   const hull = (s: State): number => s.foes[0]!.hull;
 
-  it("drags once a turn, doubled or not: a further way that turn only sets the ship down", () => {
+  it("drags once a turn, two of them once each: a further way that turn only sets the ship down", () => {
     const s = at(["keelhaul:12", "palm:12"], { foes: [{ pull: 4, hull: 400 }] }, "put:f1:4"), back = press(s, "put:f1:0");
     expect([hull(s), hull(back), arms(back)]).toEqual([400 - 24 - 22 - 20 - 18, hull(s), arms(s)]);
-    // Two of them have both done it in the same pull.
-    const two = at(["keelhaul:12", "keelhaul:12"], { foes: [{ pull: 4, hull: 400 }] }, "put:f1:4");
-    expect(hull(press(two, "put:f1:0"))).toBe(hull(two));
+    // Two of them each do it once.
+    const two = at(["keelhaul:12", "keelhaul:12"], { foes: [{ pull: 4, hull: 400 }] }, "put:f1:4", "put:f1:0");
+    expect([hull(two), hull(press(two, "put:f1:4"))]).toEqual([400 - 24 - 22 - 20 - 18 - 16 - 14 - 12 - 10, hull(two)]);
     // Next turn it does it again.
     expect(hull(press(end(s), "put:f1:0"))).toBeLessThan(hull(end(s)));
     const own = at(["keelhaul+own:12", "palm:12"], { foes: [{ pull: 4, hull: 400 }] }, "put:f1:4", "put:f1:0");

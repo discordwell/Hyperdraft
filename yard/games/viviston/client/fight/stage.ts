@@ -2140,7 +2140,8 @@ export class Stage {
   private places_(): Fight {
     const was = this.asIs, m = this.trial && this.grab !== null && !this.busy ? this.over() : null; if (m?.verb !== "put") { this.placed = null; return (this.view = was); }
     if (this.placed?.key !== m.key || this.placed.was !== was) {
-      const { then } = this.look(), foes = was.foes.map((f) => { const rib = foeOf(then, f.id)?.rib; return rib === undefined || rib === f.rib ? f : { ...f, rib }; }), things = was.things.map((q) => { const it = thingOf(then, q.id); return it === undefined || (it.rib === q.rib && it.home === q.home) ? q : { ...q, rib: it.rib, home: it.home }; });
+      // One that is dragged past her bays (Keelhaul) stands at the last it gets to, also where it comes loose or breaks there (asked for so, 2026-12-24).
+      const { then } = this.look(), way = this.pastBays(m), foes = was.foes.map((f) => { const rib = f.id === m.who && way.length > 0 ? way.at(-1)!.rib : foeOf(then, f.id)?.rib; return rib === undefined || rib === f.rib ? f : { ...f, rib }; }), things = was.things.map((q) => { const it = thingOf(then, q.id); return it === undefined || (it.rib === q.rib && it.home === q.home) ? q : { ...q, rib: it.rib, home: it.home }; });
       this.placed = { as: { ...was, foes, things }, was, key: m.key };
     }
     return (this.view = this.placed.as);
@@ -2414,6 +2415,13 @@ export class Stage {
   clash(rib: number, harm: number): void {
     const p = this.stops(rib), z = this.z, how = Math.min(1, harm / 20); this.add({ k: "bits", x: p.x, y: p.y, n: 14 + Math.round(20 * how), color: "#ffd9a0", from: this.now, life: 0.8, seed: this.now * 7 + harm }); if (this.o.calm) return;
     this.add({ k: "ring", x: p.x, y: p.y, r: (54 + 40 * how) * z, color: "rgba(255,214,170,.6)", from: this.now, life: 0.35 }); this.jolt(0.3 + 0.5 * how); this.stop = { left: 0.03 + 0.05 * how, owes: 0 };
+  }
+  /** It is dragged on to the next bay along her, and leaves plates behind on the way (Keelhaul: asked for so, 2026-12-24). */
+  haulsOn(id: string, rib: number, lead: number): void {
+    const f = foeOf(this.view as Fight, id), q = this.pos.get(id); if (f === undefined) return; const from = this.p(id), z = this.z; f.rib = rib; if (this.o.calm || q === undefined) return;
+    const to = this.frontOf(rib), way = Math.sign(to.x - from.x), low = 0.55 * this.radius(id); q.vx += 3.2 * (to.x - from.x); q.shake = 1; this.jolt(0.28);
+    this.add({ k: "chips", of: this.kindOf(id), x: (from.x + to.x) / 2, y: from.y - low, way: { x: -way, y: -0.35 }, n: 6, size: 12, color: PLATE, from: this.now + 0.4 * lead, life: 0.9, seed: this.now * 5 + to.x });
+    this.add({ k: "bits", x: to.x - way * 30 * z, y: from.y - low, n: 16, color: "#ffd9a0", from: this.now + 0.6 * lead, life: 0.6, seed: this.now * 7 + to.x });
   }
   shake(id: string, how: number): void { const q = this.pos.get(id); if (q !== undefined) q.shake = how; }
   jolt(how: number): void { if (!this.o.calm) this.quake = Math.max(this.quake, how); }
@@ -3583,6 +3591,8 @@ export class Stage {
   /** Each bay that what is carried can stand before, as a frame as wide as the bay in the row where it will stand: all in one quiet light, brighter where a blow comes down, with the number of that in it, and the brightest round what stands there now (asked for so, 2026-12-24: "we should show highlights of the acceptable positions"). */
   private opensBays(t: CanvasRenderingContext2D, all: readonly Move[]): void {
     const puts = all.filter((m) => m.verb === "put" && m.to !== null), into = this.placed === null ? undefined : puts.find((m) => m.key === this.aimed), struck = this.targets(this.asIs), seats = this.seatsOf(puts), own = this.grab === null || puts[0] === undefined ? undefined : (foeOf(this.asIs, puts[0].who) ?? thingOf(this.asIs, puts[0].who))?.rib;
+    // Dragged past them, each of the bays on the way says what the ship loses there, and the last one how it ends (Keelhaul: asked for so, 2026-12-24).
+    const way = into === undefined ? [] : this.pastBays(into); for (const { rib, says } of way) this.gained.set(rib, this.gainAt(t, rib, says, 1.25));
     // Where it stands already it may stand as well, and where a caught ship comes loose by it there is no frame (asked for so, 2026-12-24).
     for (const { rib, hot } of [...puts.map((m) => ({ rib: Number(m.to!.slice(1)), hot: m === into })), ...(own == null ? [] : [{ rib: own, hot: false }])]) {
       const at = seats.get(rib); if ((at?.loose.length ?? 0) > 0) continue;
@@ -3590,8 +3600,15 @@ export class Stage {
       // What will not last is no gain: its words are a warning, and its bay stays in the quiet light (asked for so, 2026-12-24).
       this.frames(t, rib, hot ? "into" : said.some((q) => !q.ends) ? "gives" : struck.has(rib) ? "struck" : "open", struck.has(rib));
       if (!hot && this.before(this.outlook?.then ?? this.asIs, rib) === null) this.framed.add(rib);
-      if (said.length > 0) this.gained.set(rib, this.gainAt(t, rib, said));
+      if (said.length > 0 && !way.some((q) => q.rib === rib)) this.gained.set(rib, this.gainAt(t, rib, said));
     }
+  }
+  /** The bays a ship is dragged past if it is let go of now, each with what it loses there. Empty: it is only set down. */
+  private pastBays(m: Move): readonly { readonly rib: number; readonly says: Seating["gives"] }[] {
+    const { then, tried } = this.look(), way: { rib: number; n: number }[] = [];
+    for (const e of tried) if (e.t === "haul" && typeof e.rib === "number") way.push({ rib: e.rib, n: 0 }); else if (e.t === "hurt" && e.id === m.who && way.length > 0) way.at(-1)!.n += e.n ?? 0;
+    const ship = foeOf(then, m.who), ends = ship === undefined ? "Breaks" : ship.rib === null ? "Comes loose" : null;
+    return way.map(({ rib, n }, i) => ({ rib, says: [{ arm: m.who, says: `−${n}`, ends: false }, ...(ends !== null && i === way.length - 1 ? [{ arm: m.who, says: ends, ends: ship !== undefined }] : [])] }));
   }
   /** A bay that the words of a hand would speak of once what is under the hand now is done, and don't yet: the last container leaves it, and a Gullet could swallow there. It has its frame before the hand lets go, and what the ship in that hand would have of it (asked for so, 2026-12-24). */
   private opensUp(t: CanvasRenderingContext2D): void {
@@ -3615,8 +3632,8 @@ export class Stage {
   private gained = new Map<number, { readonly lines: readonly { readonly text: string; readonly color: string }[]; readonly wide: number; readonly x: number; readonly y: number; readonly px: number }>();
   /** Those of the picture before: words stay where they are as long as nothing comes under them. */
   private gainedWas: typeof this.gained = new Map();
-  private gainAt(t: CanvasRenderingContext2D, rib: number, says: Seating["gives"]) {
-    const px = this.phone ? 12 : Math.max(16, 19 * this.z), { x, y, wide, high } = this.bayAt(rib), /* so wide that it doesn't reach the next bay's */ room = Math.max(wide, 0.96 * Math.abs(this.frontOf(1).x - this.frontOf(0).x)), lines = says.flatMap((q) => fold(t, q.says, room, px, "serif", 700).map((text) => ({ text, color: q.ends ? WARN : GAINS.words }))), /* one line stands above its frame, and more of them higher by as much as they are more */ more = 0.525 * px * (lines.length - 1); t.save(); t.font = font(px); const widest = lines.map((q) => q.text).reduce((a, b) => (t.measureText(b).width > t.measureText(a).width ? b : a)), long = t.measureText(widest).width; t.restore();
+  private gainAt(t: CanvasRenderingContext2D, rib: number, says: Seating["gives"], large = 1) {
+    const px = large * (this.phone ? 12 : Math.max(16, 19 * this.z)), { x, y, wide, high } = this.bayAt(rib), /* so wide that it doesn't reach the next bay's */ room = Math.max(wide, 0.96 * Math.abs(this.frontOf(1).x - this.frontOf(0).x)), lines = says.flatMap((q) => fold(t, q.says, room, px, "serif", 700).map((text) => ({ text, color: q.ends ? WARN : GAINS.words }))), /* one line stands above its frame, and more of them higher by as much as they are more */ more = 0.525 * px * (lines.length - 1); t.save(); t.font = font(px); const widest = lines.map((q) => q.text).reduce((a, b) => (t.measureText(b).width > t.measureText(a).width ? b : a)), long = t.measureText(widest).width; t.restore();
     return { lines, wide: long + 0.8 * px, x, y: this.row(t, widest, px, { x, y, r: high / 2 + more }, 0.6 * px + more, this.gainedWas.get(rib)?.y), px };
   }
   /** The frame of a bay: as wide as the bay, in the row where what is carried will stand. */

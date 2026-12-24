@@ -15,7 +15,7 @@ import type { Stage } from "./stage.ts";
 import { FALLS, HANGS, LIES, LIFTS, RESTS } from "./blocks.ts";
 
 /** Milliseconds until the next thing happens. What is not here takes no time. */
-const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: CLENCH, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 0, block: 300, wound: 330, batter: 330, lob: 230, claw: 230, slip: 110, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, ram: 430, lost: DEATH.over, swallow: 950, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, stow: 340, cut: 220, mend: 200, dark: 520, act: 260, loft: 200, change: 140 };
+const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: CLENCH, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 0, block: 300, wound: 330, batter: 330, lob: 230, claw: 230, slip: 110, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, ram: 430, lost: DEATH.over, swallow: 950, haul: 230, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, stow: 340, cut: 220, mend: 200, dark: 520, act: 260, loft: 200, change: 140 };
 const MOST = 2900;
 /** After the last thing, until the page goes on. */
 const TAIL = 260;
@@ -393,6 +393,8 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
       break;
     }
     case "swallow": s.swallows(id, ribAt, takes / 1000); break;
+    // One bay further along her (Keelhaul: asked for so, 2026-12-24).
+    case "haul": if (foe !== undefined && ribAt !== null) s.haulsOn(id, ribAt, takes / 1000); break;
     case "leave": v.foes = v.foes.filter((f) => f.id !== id); break;
     case "seize": { const by = foeOf(v, e.by ?? ""); if (!seen.has(e)) lunge(e.by, at(id), 5); if (by !== undefined && thing !== undefined) by.has = [...(by.has ?? []), thing]; v.things = v.things.filter((q) => q.id !== id); for (const a of v.arms) if (a.on === id) setHand(v, a.id, { on: null }); break; }
     case "stick": setHand(v, e.arm, { stuck: e.by ?? null }); break;
