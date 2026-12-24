@@ -383,7 +383,11 @@ export function Card(props: CardProps) {
   /** How many of its symbols, those struck and the mark of dead ones too, stand side by side: on a turned card what fits, the rest under them. */
   const marksOnBand = props.marks !== undefined && props.marks.dead.length > 0 ? props.marks.dead.length + 1 : f.symbols.length + (f.struck?.length ?? 0);
   // A row of them is as small as it takes to stand whole: a favor's three on a phone's scry, 70 wide.
-  const symbolSize = turned ? Math.max(6, Math.min(18, w - 2 * pad - 2)) : Math.min(narrow ? 18 : 20, Math.max(10, Math.floor((w - 20) / Math.max(1, marksOnBand)) - 2));
+  const rowSize = Math.min(narrow ? 18 : 20, Math.max(10, Math.floor((w - 20) / Math.max(1, marksOnBand)) - 2));
+  /** Those on yellow (style.ts `.sym-lit`) take 6 more each, and where the row has no room for that, 2. */
+  const litOnBand = f.symbols.filter((s) => props.lit?.has(s) === true).length;
+  const tight = !turned && litOnBand > 0 && marksOnBand * (rowSize + 2) + 6 * litOnBand > w - 20;
+  const symbolSize = turned ? Math.max(6, Math.min(18, w - 2 * pad - 2)) : tight ? Math.max(10, Math.min(rowSize, Math.floor((w - 20 - 2 * litOnBand) / marksOnBand) - 2)) : rowSize;
   const abreast = Math.max(1, Math.floor((w - 2 * pad + 2) / (symbolSize + 6)));
   const band = junk ? 0 : turned ? 8 + (symbolSize + 4) * Math.max(1, Math.ceil(marksOnBand / abreast)) : bandH(w);
   const disc = turned ? Math.max(8, Math.min(22, w - 2 * pad - 2)) : slim ? 20 : narrow ? 22 : 26;
@@ -519,7 +523,7 @@ export function Card(props: CardProps) {
       </div>
       {paired && pictured && <PairedTab bottom={band + 6} size={narrow ? 13 : 15} />}
       {!junk && (
-        <div className="enc-band" data-turned={turned ? "true" : undefined} style={{ height: band, ...(turned ? { left: pad, right: pad, bottom: pad } : {}) }}>
+        <div className="enc-band" data-turned={turned ? "true" : undefined} data-tight={tight ? "" : undefined} style={{ height: band, ...(turned ? { left: pad, right: pad, bottom: pad } : {}) }}>
           {dead ? <DeadSymbols marks={marks!} size={symbolSize} /> : <Symbols symbols={f.symbols} struck={f.struck} was={props.was?.symbols} lit={props.lit} size={symbolSize} />}
         </div>
       )}

@@ -47,7 +47,7 @@ import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
 import { endingScene, firstPhase, nextPhase, scenePictures, seamPlanOf, withoutSeen } from "./seam.ts";
 import { cardName } from "../ui/card/words.ts";
 
-export type ScreenKind = "title" | "tellers" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
+export type ScreenKind = "title" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
 export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "map" | "help" | "settings" | "credits";
 
@@ -238,8 +238,8 @@ export type Snapshot = {
    * build, else the saved run's, else the game's default. Null for a game with no variants.
    */
   readonly variant: TuningName | null;
-  /** The run he has asked for, while the page finds out whether a newer build stands there to begin it on (newest.ts), or null. */
-  readonly coming: Difficulty | null;
+  /** The run he has asked for, while the page finds out whether a newer build stands there to begin it on (newest.ts), by its difficulty, or by whoever tells it, or null. */
+  readonly coming: Difficulty | TuningName | null;
   /**
    * The day off the player is asked about before it spends the day (hub look, defect 2: one click on the cot rested at
    * once, and on touch with no hover tag first), or null.
@@ -376,7 +376,7 @@ export class Store {
   private session: Session | null = null;
   private snap: Snapshot;
   private readonly listeners = new Set<() => void>();
-  private appScreen: "title" | "tellers" | "game" = "title";
+  private appScreen: "title" | "game" = "title";
   private presentedScreen: ScreenKind = "title";
   private before: Observation | null = null;
   /** The observation the presented screen draws from (§3.4): the step's first until a cut, then the newest. */
@@ -752,6 +752,8 @@ export class Store {
       if (session.mode === "run") this.prologue = { phase: "freeze" };
       else this.nameTheCase();
     }
+    // June Lacey's opens on the pages his deck is picked from: there is no case yet to stand frozen.
+    else if (beats && session.mode === "run") this.prologue = { phase: "black" };
     this.emit();
   }
 
@@ -788,10 +790,11 @@ export class Store {
 
   /**
    * The run's opening moves on (story v3 7.1; the owner, 2026-12-08, BRIEF 5.17: black opens every run; 2026-12-20:
-   * it carries Augie's line, the hook): the freeze always to black, Esc too; black to the panels while the profile has
-   * not seen this intro (`INTRO_VERSION`), else to the fight; Esc (`toCard`) on black or a panel to the fight. The last
-   * panel marks the intro seen, and so does Esc on any of them: what he has waved away once does not stand in his way
-   * again. Settings' replay marks nothing.
+   * it carries Augie's line, the hook): the freeze to black, and while the profile has not seen this intro
+   * (`INTRO_VERSION`) the panels first, which come in over the same black: his line gives away what the last of them turns
+   * on (somebody's first evening, 2026-12-24). Esc (`toCard`) on the freeze or a panel goes to his line, and on that to the fight. The
+   * last panel marks the intro seen, and so does Esc on any of them: what he has waved away once does not stand in his
+   * way again. Settings' replay marks nothing.
    */
   advancePrologue(toCard = false): void {
     const p = this.prologue;
@@ -800,14 +803,14 @@ export class Store {
     const replay = p.replay === true;
     const panels = replay || s.profile.introSeen < INTRO_VERSION ? PROLOGUE_PANELS : 0;
     const more = replay ? { replay: true as const } : {};
+    const black: Prologue = { phase: "black", ...more };
     let next: Prologue | null;
-    if (p.phase === "freeze") next = { phase: "black" };
-    else if (toCard || p.phase === "act") next = null;
-    // A profile that has seen the intro still gets Act 1's card after black (VOICE.md, the act card; BUILD-WORDS W3: Act 1
-    // goes from the act card to its cold open): the words build's lookers (2026-12-09) found a second run with no card.
-    else if (p.phase === "black") next = panels > 0 ? { phase: "panel", panel: 0, ...more } : replay ? null : { phase: "act" };
-    // After the last panel, Act 1's card (story v3 7, 7.1; Her Mark stage 1's look, defect 4); a replay ends on the panels.
-    else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : replay ? null : { phase: "act" };
+    if (p.phase === "freeze") next = panels > 0 && !toCard ? { phase: "panel", panel: 0 } : black;
+    else if (p.phase === "panel") next = !toCard && p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : black;
+    // Act 1's card stands between his line and its cold open in every run (VOICE.md, the act card; BUILD-WORDS W3; the words
+    // build's lookers, 2026-12-09, found a second run with no card). A replay ends on the line, and so does the opening of a
+    // run that begins in no case of Act 1.
+    else next = p.phase === "act" || toCard || replay || this.session?.obs().screen.view !== "encounter" ? null : { phase: "act" };
     if (!replay && ((next?.phase === "panel" && next.panel === PROLOGUE_PANELS - 1) || (toCard && p.phase === "panel"))) s.markIntroSeen(INTRO_VERSION);
     this.prologue = next;
     if (next === null && !replay) this.goesIn();
@@ -850,12 +853,12 @@ export class Store {
     this.emit();
   }
 
-  /** Settings' PROLOGUE (office-and-city.md §1.2): Augie's line and the four panels again, over the run as it stands. Who asks for the story has the pictures between the acts again too, as they come. */
+  /** Settings' PROLOGUE (office-and-city.md §1.2): the four panels and Augie's line again, over the run as it stands. Who asks for the story has the pictures between the acts again too, as they come. */
   replayPrologue(): void {
     if (this.session === null) return;
     this.session.markScenes(null);
     this.drawer = null;
-    this.prologue = { phase: "black", replay: true };
+    this.prologue = { phase: "panel", panel: 0, replay: true };
     this.emit();
   }
 
@@ -1103,7 +1106,7 @@ export class Store {
 
   /** What takes back the new run he asked for, while the page finds out whether a newer build stands there to begin it on. */
   private takeBack: (() => void) | null = null;
-  private coming: Difficulty | null = null;
+  private coming: Snapshot["coming"] = null;
 
   private noneComing(): void {
     this.takeBack?.();
@@ -1115,7 +1118,7 @@ export class Store {
     if (this.started !== null) return this.openStart(this.started);
     this.noneComing();
     if (this.deps.newest === undefined) return this.beginAsked(run);
-    this.coming = run.difficulty;
+    this.coming = dealNamed(this.deps.game, run.variant)?.tuning ?? run.difficulty;
     this.emit();
     this.takeBack = this.deps.newest(run, () => this.beginAsked(run));
   }
@@ -1172,9 +1175,9 @@ export class Store {
     this.askFor({ difficulty, variant: this.pageVariant ?? defaultTuning(this.deps.game), again: true });
   }
 
-  /** The next witness is called: a run on Hard as they tell it. */
+  /** A witness is called: a run on Hard as they tell it, from the title with the opening every run from there has. */
   callWitness(tuning: TuningName): void {
-    this.askFor({ difficulty: "hard", variant: tuning, again: true });
+    this.askFor({ difficulty: "hard", variant: tuning, again: this.appScreen !== "title" });
   }
 
   /** The witnesses laid out on a page have been called by name, `first` with a word from Strand. */
@@ -1295,13 +1298,6 @@ export class Store {
     this.session = null;
     this.shownObs = null;
     this.clearUi();
-    this.emit();
-  }
-
-  /** The first page of a run on Hard that more than one can tell (run/Tellers.tsx). */
-  openTellers(): void {
-    this.noneComing();
-    this.appScreen = "tellers";
     this.emit();
   }
 

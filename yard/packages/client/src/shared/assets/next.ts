@@ -221,7 +221,7 @@ export function nextFrom(game: Game, here: Here): Next {
   // The run's first scene as the rules will deal it: a new run's cold open is the profile's, whatever its seed.
   const firstFight = () => observe(game, newRun(game, { seed: 0 as Seed, difficulty: "regular", profile: here.profile })).screen;
   const placeOf = (enc: EncounterView): string => enc.stage.place.plate;
-  if (here.screen === "title" || here.screen === "tellers" || here.screen === "over" || here.screen === "room9") {
+  if (here.screen === "title" || here.screen === "over" || here.screen === "room9") {
     // Somebody who has never played may press either: the tutorial, which is lit, or a run.
     const tutorial = () => {
       const at = lessonsOf(game)[0]!.start();
@@ -230,7 +230,7 @@ export function nextFrom(game: Game, here: Here): Next {
     const opens = [...(here.lesson ? [tutorial()] : []), firstFight()].flatMap((s) => (s.view === "encounter" ? [s] : []));
     const stand = opens.map(whoStands);
     // From a run's end the next goes straight in, past the opening's pictures.
-    const told = here.screen === "title" || here.screen === "tellers" ? opening(shownPanels(here)) : [];
+    const told = here.screen === "title" ? opening(shownPanels(here)) : [];
     return {
       now: [],
       near: [...(here.screen === "over" ? (here.after?.won ?? []) : []), ...opens.map(placeOf), ...stand.flatMap((s) => s.who), "bust/augie", ...inHand([...content.starterDeck, content.hardJunk]), ...stand.flatMap((s) => s.light)],
