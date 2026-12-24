@@ -328,9 +328,11 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turned: { turns: [[light(11), heavy(13), light(7)], [heavy(16), light(9), light(7)], [light(11), heavy(15), light(8)]], frenzy: true, answers: [light(9), heavy(10), light(6)] } },
   // What she lets in, and what she keeps out: an arm round Maren is +1 for everybody. Many small bodies, and a time for the fifth arm.
   // From then on she squeezes beside her strikes, and a squeeze is an arm more: a sixth, a seventh and an eighth are hers unasked.
+  // Three of her turns before that squeeze too: without, a deck that stopped her first small strikes stopped all of them, and
+  // never had an arm of hers on it (2026-12-24). Bigger strikes did not mend that.
   "boss-2b": { name: "Mother Holdfast", health: 160, how: "reach",
     own: { word: "clasp", at: 5, most: 8, holds: "goatfish", says: "Each strike that reaches you holds on, and everyone strikes 1 harder." },
-    turns: [[grow(1)], [light(5), light(4)], [heavy(13), light(5), light(3)], [light(7), light(6), light(5)], [heavy(15), light(6), light(5)], [light(9), light(7), light(6)], [heavy(17), light(7), light(6)]],
+    turns: [[grow(1)], [light(5), light(4)], [squeeze(8), light(5), light(3)], [heavy(13), light(5), light(3)], [squeeze(6), light(6), light(5)], [heavy(15), light(6), light(5)], [squeeze(9), light(7), light(6)]],
     frenzy: [[light(10), heavy(16), light(8)]],
     turned: { turns: [[squeeze(4), light(5), light(4)], [squeeze(5), light(6), light(5)], [squeeze(7), light(7), light(6)], [squeeze(9), light(8), light(7)]], frenzy: true } },
   // What to spend her mana on: as much on one colour as on another and none goes dark, or all on one now and all on the other

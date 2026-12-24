@@ -232,7 +232,7 @@ const TURNS: Readonly<Partial<Record<OwnWord, string>>> = {
   sword: "From the turn after his sword breaks he frenzies, whatever turn it is",
   mouth: "From the turn after her light goes out she frenzies, whatever turn it is, and no more kin come",
   blood: "On the turn after he is down to that, two more Silkies come and he frenzies, whatever turn it is. From then on he has bled in every turn, so his pack bites him in each",
-  clasp: "From the turn after her fifth arm takes hold she lets go of Whisk, frenzies and squeezes, whatever turn it is. No guard stops a squeeze, and it is one arm more",
+  clasp: "From the turn after her fifth arm takes hold she lets go of Whisk and frenzies, whatever turn it is, and squeezes every turn. No guard stops a squeeze, and it is one arm more",
   whale: "From the turn after he has eaten the last of the whale he frenzies, whatever turn it is, and no more kin come",
   inks: "From the turn after your draw pile has run out he frenzies, whatever turn it is, and no more kin come",
   steals: "From the turn after he is down to that he takes no more cards and frenzies, whatever turn it is",

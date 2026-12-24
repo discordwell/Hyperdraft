@@ -1357,7 +1357,7 @@ function Sleeve(props: { readonly n: number; readonly size: number; readonly of:
 }
 /** The squeeze and how hard it is, on the ring round Maren; beside it, with the working shown, what it takes of her: under it is her life. */
 function Squeeze(props: { readonly lane: Lane; readonly size: number; /** How large that is written, null where the working is not shown. */ readonly math: number | null }) {
-  const tip = useTip({ title: "Squeeze", line: `She squeezes you for ${props.lane.amount}. No guard stops it, and it is harder each turn.` }, { page: THING.term(TERM.strikeIntent) });
+  const tip = useTip({ title: "Squeeze", line: `She squeezes you for ${props.lane.amount}. No guard stops it.` }, { page: THING.term(TERM.strikeIntent) });
   return (
     <span {...tip} data-tip-clear="" data-lane={String(props.lane.ref)} data-comes="" style={{ position: "relative", display: "inline-flex", pointerEvents: "auto" }}>
       <Tag size={props.size} tone="strike"><span data-strike-of={String(props.lane.ref)}>{props.lane.amount}</span><Glyph name="clasp" size={Math.round(props.size * 0.86)} /></Tag>

@@ -52,7 +52,7 @@ function plateOf(c: Body, hers: boolean, m: Measure): Pin {
   return { x: lerp(c.x + (hers ? 0 : 6), side, b), y: Math.min(lerp(c.y + under, c.y, b), m.H - size * 0.73 - 3), fade: c.fade, z: c.up > 0.5 ? 1 : 0 };
 }
 
-function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (host: Fish, i: number) => Pt | null, run: (id: number, plates: readonly Pt[]) => Pt | null, tip: (h: Body) => Pt, belly: (h: Body) => Tip, lamp: (h: Body) => Pt, coil: (M: Body) => Pt): ReadonlyMap<string, Pin> {
+function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (host: Fish, i: number) => Pt | null, run: (id: number, plates: readonly Pt[]) => Pt | null, tip: (h: Body) => Pt, belly: (h: Body) => Tip, lamp: (h: Body) => Pt, coil: (M: Body) => Pin): ReadonlyMap<string, Pin> {
   const out = new Map<string, Pin>();
   const each = (fig: FigureId, hers: boolean): void => {
     const c = body(fig);
@@ -122,7 +122,10 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
       if (a !== null) out.set(`sleeve:${f.fig}`, { x: a.x + a.w * (m.phone ? 0.12 : -0.24), y: Math.max(15 / m.k, a.y - a.h * 0.5 - 12 / m.k), fade: a.fade });
     }
     const M = body("hero");
-    if (M !== null) out.set("squeeze", { ...coil(M), fade: M.fade });
+    if (M !== null) {
+      const at = coil(M);
+      out.set("squeeze", { ...at, fade: M.fade * (at.fade ?? 1) });
+    }
   }
   // What he has taken goes with him where he goes for her, and is still while he only breathes.
   if (b.hunter?.fate?.word === "steals") {
@@ -207,7 +210,8 @@ function figurePins(s: Scene): ReadonlyMap<string, Pin> {
     (h) => tipOf(s, h),
     (h) => bellyOf(s, h),
     (h) => s.tip ?? lampAt(h),
-    (M) => numberAt(ringAt(s, M, MIDDLE)),
+    // Once she has squeezed, what it took is over Maren: the number is gone, as a strike's is from its lane.
+    (M) => ({ ...numberAt(ringAt(s, M, MIDDLE)), fade: s.board.lanes.some((l) => l.flags.includes("squeeze") && s.past.struck.has(l.ref)) ? 0 : 1 }),
   );
 }
 

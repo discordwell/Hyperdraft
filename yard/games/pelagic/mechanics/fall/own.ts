@@ -590,7 +590,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   },
   clasp: {
     count: ({ s, own }) => ({ n: heldArms(s) + (s.flags[NEW_ARMS] ?? 0), of: s.flags[TURNED] === undefined ? own.at : own.most, what: "arms" }),
-    later: (own) => `When ${numberWord(own.at)} of her ${numberWord(own.most)} arms hold you she lets go of Whisk, and frenzies: each turn she squeezes too, and no guard stops that.`,
+    later: (own) => `When ${numberWord(own.at)} of her ${numberWord(own.most)} arms hold you she lets go of Whisk, and frenzies: from then on she squeezes every turn, and no guard stops that.`,
     now: (at) => {
       const { es, s } = at;
       const turned = s.flags[TURNED];
