@@ -131,6 +131,7 @@ export const SETS: Readonly<Record<string, BuildSet>> = {
   },
   // Each kind of deck as it stands at the end of Act 1, at the Hangman and in the act's other hard fights.
   act1: { fights: ["a1_gate", "a1_rustlers", "a1_inspector", "a1_hangman"], hp: 64, builds: kindsAt({ picks: 6, better: 1, gone: 0, flatcars: 4, fittings: 1 }) },
+  act2: { fights: ["a2_gang", "a2_repo", "a2_second", "a2_town"], hp: 72, builds: kindsAt({ picks: 10, better: 3, gone: 1, flatcars: 6, fittings: 2 }) },
   // And at the end of Act 3.
   act3: { fights: ["a3_ties", "a3_coyotes", "a3_drovers", "a3_devil"], hp: 72, builds: kindsAt({ picks: 14, better: 5, gone: 3, flatcars: 7, fittings: 3 }) },
 };

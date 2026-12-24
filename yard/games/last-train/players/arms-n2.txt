@@ -1,0 +1,1 @@
+RULE --arm newrule --bot greedy --runs 30 --from 0 --secs 480

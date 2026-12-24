@@ -121,6 +121,7 @@ function burnCars(ctx: TrainCtx): void {
       continue;
     }
     leave(ctx, f, "discard", undefined, "burnUp");
+    if (process.env["EC_RULE"] === "1" && (ctx.port as any) && !s.next.hand.includes(uid) && !s.next.back.some((b) => b.card === uid)) s.next.hand.push(uid);
     const last = { at: { face: "played", card: uid, target: null } as const, chain: newChain("hand"), about: null, dealt: 0, took: 0 };
     for (const foe of port.foes().map((x) => x.uid)) {
       if (port.over()) break;

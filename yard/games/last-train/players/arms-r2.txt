@@ -1,0 +1,4 @@
+RULE --arm R1-a2 --bot greedy --set act2 --runs 128 --secs 200
+--arm R0-a2 --bot greedy --set act2 --runs 128 --secs 200
+RULE --arm W1-a2 --wide --bot greedy --set act2 --runs 128 --secs 200
+--arm W0-a2 --wide --bot greedy --set act2 --runs 128 --secs 200

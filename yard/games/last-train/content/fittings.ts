@@ -7,6 +7,7 @@
 // worth. A rare one is worth a card every turn. A boss's is the largest, most of them take something, and only a boss
 // gives one: hard fights, finds and shops roll the other three rarities.
 
+import { readFileSync } from "node:fs";
 import type { RelicRarity } from "../../../packages/core/src/index.ts";
 import type { Rule } from "../mechanics/types.ts";
 
@@ -19,6 +20,7 @@ export type FittingRows = Readonly<Record<string, FittingRow>>;
 
 /** Each by its key, which is its relic's id and names its picture. */
 export const FITTINGS = {
+  ...(JSON.parse(readFileSync(new URL("./ec-design.json", import.meta.url), "utf8")).fit as {}),
   // Common.
   big_stack: { name: "Big Stack", rarity: "common", rules: [{ do: "while", what: "softer", n: 1 }, { do: "while", what: "firstHeat", n: 1 }] },
   brass_boiler: { name: "Brass Boiler", rarity: "common", rules: [{ do: "on", hears: "turnStart", every: 3, inFight: true, then: [{ do: "energy", n: 1 }] }, { do: "while", what: "boilerEvery", n: 10 }] },

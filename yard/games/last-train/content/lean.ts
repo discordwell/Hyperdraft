@@ -23,4 +23,7 @@ export function leansTo(run: RunState): readonly Build[] {
 }
 
 /** A card's weight among those of its rarity (core `Mechanic.offerWeight`). */
-export const offerWeight: NonNullable<Mechanic["offerWeight"]> = (_game, run, card) => (leansTo(run).includes(buildOf(card as string as CardKey)) ? LEAN.weight : LEAN.other);
+export const offerWeight: NonNullable<Mechanic["offerWeight"]> = (_game, run, card) => (leansTo(run).includes(buildOf(card as string as CardKey)) ? LEAN.weight : LEAN.other) * (wantsMaker(run) && EC_MAKE.has(card as string) ? 3 : 1);
+export const EC_MAKE = new Set(["coal_shovel", "bellows", "hot_box", "handful_of_coal", "branding_iron", "friction", "hot_lunch", "shake_the_grate", "pressure_cooker", "condenser", "well_done", "slow_roast", "stokers_pride", "meltdown", "clinkers_rake", "cow_chips", "kindling", "blast_pipe"]);
+export const EC_USE = new Set(["steam_hammer", "scalding_jet", "firebox_blast", "pressure_valve", "steam_whistle", "steam_curtain", "runaway_boiler", "well_done", "slow_roast", "stokers_pride", "meltdown"]);
+const wantsMaker = (run: RunState): boolean => { const d = deckCards(run).map((c) => c.card as string); return d.some((c) => EC_USE.has(c)) && !d.some((c) => EC_MAKE.has(c)); };

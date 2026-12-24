@@ -1,0 +1,4 @@
+RULE --arm R1-a3 --bot greedy --set act3 --runs 128 --secs 200
+--arm R0-a3 --bot greedy --set act3 --runs 128 --secs 200
+RULE --arm W1-a3 --wide --bot greedy --set act3 --runs 128 --secs 200
+--arm W0-a3 --wide --bot greedy --set act3 --runs 128 --secs 200

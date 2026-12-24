@@ -12,17 +12,20 @@ import { TOOLS_CARDS } from "./tools.ts";
 import { WORKS_CARDS } from "./works.ts";
 import { WRECKERS_CARDS } from "./wreckers.ts";
 
+import { readFileSync } from "node:fs";
+const D = JSON.parse(readFileSync(new URL("../ec-design.json", import.meta.url), "utf8"));
+const put = <T extends object>(file: string, rows: T): T => ({ ...Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, D.changed[k] ? { ...v, ...D.changed[k], ...(D.changed[k].own || (v as any).own ? { own: { ...(v as any).own, ...D.changed[k].own } } : {}) } : v])), ...Object.fromEntries(Object.entries(D.new).filter(([k]) => D.file[k] === file)) }) as T;
 /** The cards of each build, and the starter's. A key in two of them is caught by the pack's test. */
 export const BUILDS = {
   starter: STARTER_CARDS,
-  firebox: FIREBOX_CARDS,
-  works: WORKS_CARDS,
-  dining: DINING_CARDS,
-  ash: ASH_CARDS,
-  bullbar: BULL_BAR_CARDS,
-  wreckers: WRECKERS_CARDS,
-  herd: HERD_CARDS,
-  tools: TOOLS_CARDS,
+  firebox: put("firebox", FIREBOX_CARDS),
+  works: put("works", WORKS_CARDS),
+  dining: put("dining", DINING_CARDS),
+  ash: put("ash", ASH_CARDS),
+  bullbar: put("bullbar", BULL_BAR_CARDS),
+  wreckers: put("wreckers", WRECKERS_CARDS),
+  herd: put("herd", HERD_CARDS),
+  tools: put("tools", TOOLS_CARDS),
 } as const;
 export type Build = keyof typeof BUILDS;
 
