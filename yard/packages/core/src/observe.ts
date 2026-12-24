@@ -560,12 +560,18 @@ export type EncounterView = {
   /** Rules 180 to 182, for the aim preview: what a blow that clears the room brings; null in a case with no enemies (lint 19). */
   readonly ifCleared: IfClearedView | null;
   /**
-   * Rule 181, the fist: in an ordinary case once its last wave is in, how many
-   * stand to be beaten to pass it; null otherwise (decision 5, 2026-12-04: drawn
-   * only once the last wave is in). It shows state, never time. `coming` and
+   * Rule 181, the fist: in an ordinary case once its last wave is in, or beating
+   * those here fills its last step, how many stand to be beaten to pass it; null
+   * otherwise (decision 5, 2026-12-04: drawn only once the last wave is in). It shows state, never time. `coming` and
    * `onFall`: who a module still brings in (mechanic.ts, the hooks of those names).
    */
   readonly fightThrough: { readonly standing: number; readonly coming?: number; readonly onFall?: number } | null;
+  /**
+   * Why beating everybody who stands now closes nothing, in an ordinary case that has a way through by fighting: one of them
+   * is never yours to hit, one gets up again, or somebody is still to come. Absent where it closes the case, and where
+   * there is no such way.
+   */
+  readonly fightWaits?: "untouchable" | "rises" | "comes";
   /**
    * The foes whose fall alone wins the fight, where a module's rules end it before every foe falls (mechanic.ts
    * `fellToWin`; last-train's Company Town): the goal line names them in place of a count. Absent when none.
@@ -1425,19 +1431,37 @@ function risesSays(es: EncSim, step: StepDef): string | null {
   return open.every((s) => s.def.goals.some((g) => g.goal === "defeat")) ? null : `${enemyDef(es.game.content, goal.enemy).name} gets up again until every other step is done.`;
 }
 
-/** Rule 181's fist: an ordinary case with enemies, once no wave is left to come. */
-function fightThroughView(es: EncSim): EncounterView["fightThrough"] {
-  const { enc } = es;
-  const kase = caseHere(es);
-  if (enc.tier !== "normal" || kase.shut === true || everybodyRises(es) || (kase.enemies.length === 0 && kase.waves.length === 0)) return null;
-  // Nor is there a way through somebody who is never yours to hit; one out of reach only for now has his turn.
-  if (enc.enemies.some((e) => enemyDef(es.game.content, e.enemy).untouchable === true)) return null;
-  // A wave whose every enemy its flag leaves out (the Jungle's Goon without fire_unanswered) brings no one, so it is not still to come.
-  const brings = (i: number) => kase.waves[i]?.enemies.some((slot) => slotComes(es.run, slot)) === true;
-  if (enc.waves.some((w, i) => w.came === 0 && brings(i))) return null;
+/** Rule 181's fist: an ordinary case with enemies, once no wave is left to come, or beating those here fills its last step. */
+function fightThroughView(es: EncSim, cleared: IfClearedView | null): EncounterView["fightThrough"] {
+  if (!fightsThrough(es)) return null;
+  if (cleared?.then === "cracked") return { standing: es.enc.enemies.length };
+  if (fightHeldUp(es) !== null) return null;
   // HG (ask T5-chassis-text 1): what a module told and has not brought in yet; absent when nothing, as before.
   const [coming, onFall] = [mechComing(es), mechComing(es, "onFall")];
-  return { standing: enc.enemies.length, ...(coming > 0 ? { coming } : {}), ...(onFall > 0 ? { onFall } : {}) };
+  return { standing: es.enc.enemies.length, ...(coming > 0 ? { coming } : {}), ...(onFall > 0 ? { onFall } : {}) };
+}
+
+/** Whether beating everybody is a way to close this case at all. */
+function fightsThrough(es: EncSim): boolean {
+  const kase = caseHere(es);
+  return es.enc.tier === "normal" && kase.shut !== true && !everybodyRises(es) && (kase.enemies.length > 0 || kase.waves.length > 0);
+}
+
+/** What stands between beating those who are here and closing the case, or null. */
+function fightHeldUp(es: EncSim): "untouchable" | "comes" | null {
+  const { enc } = es;
+  const kase = caseHere(es);
+  // There is no way through somebody who is never yours to hit; one out of reach only for now has his turn.
+  if (enc.enemies.some((e) => enemyDef(es.game.content, e.enemy).untouchable === true)) return "untouchable";
+  // A wave whose every enemy its flag leaves out (the Jungle's Goon without fire_unanswered) brings no one, so it is not still to come.
+  const brings = (i: number) => kase.waves[i]?.enemies.some((slot) => slotComes(es.run, slot)) === true;
+  return enc.waves.some((w, i) => w.came === 0 && brings(i)) ? "comes" : null;
+}
+
+/** `EncounterView.fightWaits`: `cleared` is what beating them all now would do. */
+function fightWaitsView(es: EncSim, cleared: IfClearedView | null): EncounterView["fightWaits"] {
+  if (!fightsThrough(es) || cleared?.then === "cracked" || cleared?.then === "passed") return undefined;
+  return cleared?.then === "up" ? "rises" : (fightHeldUp(es) ?? (cleared !== null && cleared.comes.length > 0 ? "comes" : undefined));
 }
 
 // ---------------------------------------------------------------------------
@@ -1719,7 +1743,9 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     ifCleared: cleared,
     // The X4c check: where a module's say brings someone as the room would end (mechanic.ts `cleared`), beating those
     // standing does not win the fight, so the line that says it would is not shown; nor where one of them gets up again.
-    fightThrough: cleared !== null && (cleared.comes.length > 0 || cleared.then === "up") ? null : fightThroughView(es),
+    // And where their fall is what the last open step asks for, beating them closes the case, whoever was still to come.
+    fightThrough: cleared !== null && (cleared.comes.length > 0 || cleared.then === "up") ? null : fightThroughView(es, cleared),
+    ...((waits) => (waits === undefined ? {} : { fightWaits: waits }))(fightWaitsView(es, cleared)),
     ...((fell) => (fell.length === 0 ? {} : { fellToWin: fell }))(mechFellToWin(es)),
     beats,
     held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
