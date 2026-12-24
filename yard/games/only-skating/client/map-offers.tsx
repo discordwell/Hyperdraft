@@ -4,8 +4,8 @@
 
 import type { CardFace, Size } from "../../../packages/shell/src/game.ts";
 import type { OfferedLay } from "../../../packages/shell/src/ui/Offered.tsx";
-import { OfferedCards, offeredLay } from "../../../packages/shell/src/ui/Offered.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { offeredLay } from "../../../packages/shell/src/ui/Offered.tsx";
+import { TIP_SPARE, TIP_STANDS, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { wordsOf } from "../../../packages/shell/src/ui/card/faces.ts";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
@@ -43,10 +43,21 @@ function Offer(props: { readonly face: CardFace; readonly size: Size; readonly w
 }
 
 export function MapOffers(props: { readonly faces: readonly CardFace[]; readonly lay: Lay; readonly high: number }) {
-  const { faces, lay, high } = props;
+  const { faces, lay, high } = props, { card, rows, pad, gap, whole } = lay;
   return (
-    <div data-region="offered" style={{ position: "absolute", left: 0, top: 0, height: high, display: "flex", alignItems: "center" }}>
-      <OfferedCards faces={faces} lay={lay} draw={(face, size) => <Offer face={face} size={size} whole={lay.whole} />} />
+    <div data-region="offered" role="list" aria-label="The cards you choose from" {...{ [TIP_SPARE]: "offered" }} style={{ position: "absolute", left: 0, top: 0, width: lay.w, height: high, boxSizing: "border-box", padding: pad, display: "grid", gridAutoFlow: "column", gridTemplateRows: `repeat(${rows}, ${card.h}px)`, gridAutoColumns: card.w, gap, alignContent: "center" }}>
+      {faces.map((f, i) => {
+        // Each has its row of the column to itself, whichever place in it is its own: its words stand beside that, on the map, and over no other card.
+        const before = Math.floor(i / rows) * (card.w + gap);
+        return (
+          <div key={f.uid} role="listitem" {...{ [TIP_STANDS]: "side" }} style={{ boxSizing: "border-box", width: lay.w - 2 * pad, marginLeft: -before, paddingLeft: before, pointerEvents: "none" }}>
+            <div style={{ width: card.w, pointerEvents: "auto" }}>
+              {/* A number of its own, by which no press and no effect finds it for the page's. */}
+              <Offer face={{ ...f, uid: -1 - i }} size={card} whole={whole} />
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
