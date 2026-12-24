@@ -5,9 +5,9 @@
 The renders are made by yard/games/only-skating/client/skin/render/render.ts into style/vigil/render/ (not committed).
 This script copies, and draws nothing:
 
-  render/final/char.*, bg.*, relic.*, panel.intro_city, panel.wagon_gate, scene.<key>
-        -> final/vigil/<name>.webp          the kept finals, named as the catalog names them (scene.<key>: the run's
-                                            scenes, which the client draws by their art key scene/<key>; T7 r5 fixer)
+  render/final/char.*, bg.*, relic.*
+        -> final/vigil/<name>.webp          the kept finals, named as the catalog names them; never over a painting
+                                            (arrived.json names those: the story's pictures, cards, parts)
   render/final/panel.lineup, panel.no_pass, panel.changes, panel.changes_fight, panel.gods
         -> style/vigil/proof/<name>.png     the cast at the stage's scale; a fight drawn with no pass over the frame;
                                             Scuff with each god's change on her, close and at a fight's size at
@@ -37,6 +37,8 @@ FINAL = os.path.join(RUN, "final", "vigil")
 PROOF = {"panel.lineup", "panel.no_pass", "panel.changes", "panel.changes_fight", "panel.gods"}
 # The kept style's own composed screens, by their numbers; every other screen is the look one step beyond.
 OWN = {"1", "2", "3", "4", "5", "9", "10"}
+# Whatever a painter made: a render left over from before never takes its place.
+PAINTED = set(json.load(open(os.path.join(RUN, "arrived.json"))))
 CHECK = "--check" in sys.argv[1:]
 stale = []
 
@@ -78,7 +80,7 @@ WORKING = tuple(f"char.{p}." for p in ("provost", "marshal", "sister", "wright",
 finals = []
 for f in pngs(os.path.join(RENDER, "final")):
     name = f[:-4]
-    if name.startswith(WORKING):
+    if name.startswith(WORKING) or name in PAINTED:
         continue
     if name in PROOF:
         copy(os.path.join(RENDER, "final", f), os.path.join(HERE, "proof", f))
