@@ -10,7 +10,7 @@ import { game } from "../content/index.ts";
 import { NAMED_KEEPSAKES, SLICE_KEEPSAKES } from "../content/keepsakes.ts";
 import { cost } from "../content/pool/form.ts";
 import { sliceCards } from "../content/pool.ts";
-import { kinBlocks, shownStrikes } from "../mechanics/fall/block.ts";
+import { kinBlocks, shownStrikes, strikesOn } from "../mechanics/fall/block.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { joinsHunt } from "../mechanics/fall/foes.ts";
 import { has } from "../mechanics/fall/floor.ts";
@@ -1057,6 +1057,27 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
     // When you play a trick or ink, its power doubles this turn.
     practised: [[{ floor: ["turncoat-octopus+"], hand: ["scraps", "nip"] }, (w) => w.cast("scraps").ink("nip:g"), { floor: ["turncoat-octopus 4/3"] }]],
+  },
+  "says-who": {
+    // This round the hunter's own rule does not count. Draw a card. What each rule comes to without it is in hush.test.ts.
+    plain: [
+      // The Oarfish takes 4 of a hit at most: a thrown Coelacanth lands with all of its 27.
+      [{ hunt: "a2-oarfish", floor: ["coelacanth^20"], hand: ["says-who", "cannonball"] }, (w) => w.cast("says-who").cast("cannonball", { name: ["coelacanth"] }), { hand: HAND(1), dealt: 7 + 20, paid: 1 + 2 }],
+      [{ hunt: "a2-oarfish", floor: ["coelacanth^20"], hand: ["cannonball"] }, (w) => w.cast("cannonball", { name: ["coelacanth"] }), { dealt: 4 }],
+      // Brisinga strikes once more for each striker sent at her, and now for none of the five.
+      [{ hunt: "a3-brisinga", floor: ["krill", "krill", "krill", "krill", "orange-roughy"], hand: ["says-who"] }, (w) => w.cast("says-who"), { also: (w) => expect(strikesOn(w.es, w.s, w.s.followers.map((f) => ({ follower: f.id, kind: "s" as const })))).toHaveLength(2) }],
+      // Twice, or a second one: there is nothing left to cross out, and it is a card for a card.
+      [{ hunt: "a1-humpback", hand: ["same-again", "says-who"] }, (w) => w.end().cast("same-again").cast("says-who").end(), { also: (w) => expect(floorNow(w.es, w.s)).toBe(3) }],
+      // It is a trick that gives its card back: a Snapping Shrimp counts it.
+      [{ hunt: "a1-gannets", floor: ["snapping-shrimp"], hand: ["says-who"] }, (w) => w.cast("says-who"), { hand: HAND(1), dealt: 1 }],
+    ],
+    // This round and the next, the hunter's own rule does not count. Draw a card.
+    practised: [
+      [{ hunt: "a2-oarfish", floor: ["moray^9"], hand: ["says-who+"] }, (w) => w.cast("says-who+").end([["moray", "s"]]).end([["moray", "s"]]), { dealt: 12 + 12 }],
+      [{ hunt: "a2-oarfish", floor: ["moray^9"], hand: ["says-who"] }, (w) => w.cast("says-who").end([["moray", "s"]]).end([["moray", "s"]]), { dealt: 12 + 4 }],
+      // After a plain one it is a round more, and no two more.
+      [{ hunt: "a1-humpback", hand: ["says-who", "says-who+"] }, (w) => { const at = (): number => floorNow(w.es, w.s); w.end().end().cast("says-who").cast("says-who+"); expect([at(), (w.end(), at()), (w.end(), at())]).toEqual([6, 6, 3]); }, {}],
+    ],
   },
   "no-vacancy": {
     // Close one or more of your empty places for this fight and the next. Draw a card for each.

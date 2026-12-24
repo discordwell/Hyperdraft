@@ -103,6 +103,12 @@ describe("a round after the hush", () => {
     expect(floorNow(w.es, w.s)).toBe(3);
     expect(w.s.followers).toHaveLength(3);
   });
+  it("the ring opens the places it closed, and none that her own sign closes", () => {
+    const w = new Water({ hunt: "a1-humpback", shut: [5, 6], hand: HAND }).end().end();
+    expect(floorNow(w.es, w.s)).toBe(3);
+    expect(floorNow(w.cast("says-who").es, w.s)).toBe(4);
+    expect(floorNow(w.end().es, w.s)).toBe(3);
+  });
   it("practised, two rounds go by without the rule", () => {
     const w = new Water({ hunt: "a1-humpback", hand: ["says-who+"] }).end().end().cast("says-who+");
     expect([own(w).hushed, floorNow(w.es, w.s)]).toEqual([2, 6]);
