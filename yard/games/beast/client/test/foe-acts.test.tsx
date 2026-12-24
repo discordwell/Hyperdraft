@@ -516,6 +516,10 @@ describe("the rules as they are played", () => {
     expect(goes(playIn(playIn(f, 0), 1), "off")).toEqual([2]);
     expect(goes(playIn(f, 2))).toEqual([SEARCHES]);
     expect(goes(f, "off")).toEqual([]);
+    // From turn 7 it hears him breathe, so it finds him after a quiet turn too.
+    let late = f;
+    for (let turn = 1; turn < 7; turn++) late = press(late).after;
+    expect(goes(late)).toEqual([LEAPS, 1]);
   });
 
   // Regression (filmed, 2026-12-24): its sheet came off within the stage's own wind-up, so its grin was gone in under a tenth of a second.
