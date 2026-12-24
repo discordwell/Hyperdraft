@@ -796,17 +796,24 @@ export function sign(g: G, kind: "attack" | "wait" | "bed" | "guard" | "through"
       g.arc(q, 0, w, 0, TAU);
       g.fill();
     }
-  } else if (kind === "through") {
-    // Regression (two strangers, 2026-12-24): by the number alone the sign was understood in the ninth fight, when a guard was about to die for 2 less.
-    // It goes the way the strike does, to her.
-    g.scale(-1 / 11, 1 / 11);
-    g.translate(-8.4, -12);
-    for (const d of THROUGH) g.fill(new Path2D(d));
   } else {
     g.beginPath();
     const shield = shieldOf(1);
     shield.addPath(shieldOf(0.6));
     g.fill(shield, "evenodd");
+    // Regression (two strangers, 2026-12-24): by the number alone the sign was understood in the ninth fight, when a guard was about to die for 2 less.
+    // It goes the way the strike does, to her.
+    if (kind === "through") {
+      g.scale(-1 / 8.4, 1 / 8.4);
+      g.translate(-10, -12);
+      g.shadowBlur = 0;
+      const arrow = new Path2D(THROUGH);
+      g.lineWidth = 3.6;
+      g.strokeStyle = C.ink;
+      g.stroke(arrow);
+      g.fillStyle = LOSS;
+      g.fill(arrow);
+    }
     if (kind === "noguard") for (const [col, w] of [[C.ink, 0.62], [LOSS, 0.32]] as const) {
       g.strokeStyle = col;
       g.lineWidth = w;
