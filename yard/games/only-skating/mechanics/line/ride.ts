@@ -52,10 +52,11 @@ const hpBefore = new WeakMap<object, number>();
 /** The health a copy of the fight has over hers, so that no hit ends it (`observe.ts` `rideCopy`), by fight. */
 const lent = new WeakMap<object, number>();
 
-/** Gives a copy of the fight `n` more health than she has; a rule that asks how much she has still reads hers (`healthOf`). */
+/** Gives a copy of the fight `n` more health than she has, and as much more at the most, so that what mends her stops where it would; a rule that asks how much she has still reads hers (`healthOf`). */
 export function lendHealth(es: EncSim, n: number): void {
   lent.set(es.enc, n);
   es.run.hp += n;
+  es.run.maxHp += n;
 }
 
 /** Her own health, in the fight and on a copy of it that was lent some. */
@@ -448,7 +449,7 @@ export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
   if (hit.flags.includes(dueFlag("flip"))) s.noSaves = true;
   if (hit.flags.includes(dueFlag("hands")) && s.grip > 0) {
     s.grip = Math.max(0, s.grip - debtTuning(es.game).manners.grip);
-    emitMech(es, LINE, LINE_EV.grip, s.grip);
+    emitMech(es, LINE, LINE_EV.grip, s.grip, () => `${hit.source.src === "enemy" ? foeName(es, hit.source.enemy) : "The hit"} takes 1 Grip.`);
   }
 }
 

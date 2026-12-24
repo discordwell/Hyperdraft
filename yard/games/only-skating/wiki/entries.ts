@@ -9,10 +9,12 @@ import { moduleRules } from "../../../packages/wiki/src/ask.ts";
 import type { EventEntry, EventKind, SignEntry, StopEntry } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
 import { gods } from "../bible/story.ts";
+import { BAILIFF_OF } from "../content/gods.ts";
 import { game } from "../content/index.ts";
 import { wayOf } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
+import { debtPrice, moreEach } from "../mechanics/debt/price.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
 import { caseLineOf, cardLineOf, foeLineOf, symbolsAt } from "../mechanics/line/data.ts";
@@ -169,6 +171,8 @@ const PAIRS: OwnEntries["pairsBy"] = {
 
 // ---- the foes -------------------------------------------------------------------------------------------------------
 
+/** What a Bailiff hits for, by the act; the one in the fight has it over his head. */
+const doubling = (k: Kind): string => ((first) => `He starts at ${first(1)} in Act 1 and ${first(2)} in Act 2, ${moreEach(d)} for each blessing you already had, and hits twice as hard every turn.`)((act: number) => debtPrice(game, k, act, 0, []).bailiff.hit);
 /** What makes a foe another than the rest, where its own first rule does not say it; of a boss and of whoever a fight turns on, how he wants to be fought. */
 const RULES: Readonly<Record<string, string>> = {
   marshal: "His Pistol hits harder each time he fires it. It comes the turn after his Whistle, when you can't ride on.",
@@ -200,10 +204,10 @@ const RULES: Readonly<Record<string, string>> = {
   no_hands: "Each hand trick you play costs you health while this sign stands.",
   no_flip: "Each flip you play costs you health while this sign stands.",
   no_spin: "Each spin you play costs you health while this sign stands.",
-  bailiff_spin: "He comes for a debt you owe the Carver. He hits half again as hard as the other Bailiffs, and twice as hard every turn.",
-  bailiff_grind: "He comes for a debt you owe the Scab. Half your Block rots away before he hits, and he hits twice as hard every turn.",
-  bailiff_hands: "He comes for a debt you owe the Catch. If he hurts you it costs you a Grip, and he hits twice as hard every turn.",
-  bailiff_flip: "He comes for a debt you owe the Kick. If he hurts you, your flips save nothing that turn, and he hits twice as hard every turn.",
+  bailiff_spin: `He comes for a debt you owe the Carver. ${doubling("spin")}`,
+  bailiff_grind: `He comes for a debt you owe the Scab. Half your Block rots away before he hits. ${doubling("grind")}`,
+  bailiff_hands: `He comes for a debt you owe the Catch. If he hurts you it costs you a Grip. ${doubling("hands")}`,
+  bailiff_flip: `He comes for a debt you owe the Kick. If he hurts you, your flips save nothing that turn. ${doubling("flip")}`,
 };
 const SWEEPER = "bald man bowed long coat wide broom name tag cleaner", BAILIFF = "goat legs ram horns beard hook brown coat devil", SOLDIER = "soldier helmet long coat rifle bayonet", SIGN = "round red road sign", ALABASTER = "skeleton white hat white suit striped towel";
 const LOOKS: Readonly<Record<string, string>> = {
@@ -215,8 +219,11 @@ const LOOKS: Readonly<Record<string, string>> = {
   no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre big crate armour bib", cook: "orc ogre big red apron cleaver pot lid", crawler: "grub worm maggot woodlouse teeth armour", swarm_mother: "big grub worm maggot woodlouse teeth armour", bought: "blue skater claws long fingers cap board", privateer: "pirate hat cutlass paper", huntsman: "green hood cloak rifle wheels belt",
   mummer: "straw man scarecrow thatch roof planks", seer: "long white mask spear cape", critic: "top hat long nose red coat giant feather quill pen", framer: "skeleton cap black coat gold picture frame", lord: ALABASTER, lord_collection: ALABASTER, lord_deep: `${ALABASTER} pool cart`, velvet: "woman purple coat horns collar skateboard", receiver: "black shadow devil horns scythe", town_clock: "tower clock face iron man hat hammer", giant: "stone giant statue golem castle wall battlements two hammers gate", prizefighter: "huge old man boxer white moustache taped fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
 };
-/** Whose blow is another with every trick she plays or every ride: a list of their turns would say a number that is not so. */
-const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "giant", "prizefighter", "lord_deep"];
+/**
+ * Whose blow is another with every trick she plays or every ride, and the Bailiffs, whose blow goes by the act and by what
+ * she owes: a list of their turns would say a number that is not so.
+ */
+const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "giant", "prizefighter", "lord_deep", ...Object.values(BAILIFF_OF)];
 const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.keys(content.enemies).map((id): [string, OwnFoe] => [id, { ...(RULES[id] === undefined ? {} : { rule: RULES[id] }), ...(LOOKS[id] === undefined ? {} : { looks: LOOKS[id] }), ...(BY_WHAT_SHE_DOES.includes(id) ? { turns: false as const } : {}) }]));
 /** Lord Alabaster fights in three ways and has one name: each way by its own, as the map and the fight say it. */
 const WAYS: OwnEntries["beside"] = { ...Object.fromEntries((["lord", "lord_collection", "lord_deep"] as const).map((id) => [`e:${id}`, wayOf(Object.values(content.cases).find((c) => c.enemies.some((e) => e.enemy === id))!.id)!])), "e:velvet": content.cases[caseId("a4_park")]!.name };
