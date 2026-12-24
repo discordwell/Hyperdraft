@@ -1,11 +1,13 @@
 // From one page to the next Pip stays: he goes in one flight from where he stands on the one to where he stands on the
 // next, his lantern with him, while the rest changes around him, each kind of page in a way of its own (2026-12-23: all but
-// one of them were the same crossfade). A chart unrolls; a trading boat's side pushes it off; a cove comes out of the mist;
+// one of them were the same crossfade). To the chart he climbs, and the page left sinks away under the clouds; from one act's
+// chart to the next the view goes east along the coast; a trading boat's side pushes it off; a cove comes out of the mist;
 // into dark water the light closes on him first; and onto the open sea, a fight's too, his light opens the page he leaves.
 //
 // Three things draw him: the sea (skin/theatre.tsx), a painting and the chart (road/figure.ts). turning.ts says when he
 // leaves (`setsOut`); whichever draws him next asks where he comes from (`carries`, `fliesTo`).
 
+import { play } from "./audio/hand.ts";
 import { installPassageCss } from "./skin/passages.ts";
 
 installPassageCss();
@@ -14,7 +16,7 @@ installPassageCss();
 export type Stands = { readonly x: number; readonly y: number; readonly high: number };
 
 /** In ms at the plain speed: his flight, and each way for a page to come. */
-export const PASSES = { flies: 620, unrolls: 480, alongside: 600, mist: 640, closes: 230, opens: 620 } as const;
+export const PASSES = { flies: 620, climbs: 640, east: 1100, alongside: 600, mist: 640, closes: 230, opens: 620 } as const;
 /** As the sea moves him (skin/theatre.tsx, `Drift`): the two are one flight. */
 const FLIES = "cubic-bezier(0.3333, 0, 0.6667, 1)";
 
@@ -150,15 +152,18 @@ function masked(el: HTMLElement, mask: string, all: readonly Animation[]): reado
 /** How each page with a picture of its own comes, by its region. */
 const WAYS: Readonly<Record<string, Way>> = {
   chart: {
-    ms: PASSES.unrolls,
-    run({ el, home, after, pace }) {
-      const ms = PASSES.unrolls * pace, wide = el.offsetWidth, easing = "cubic-bezier(0.35, 0.1, 0.35, 1)", roll = layer("pass-roll", home);
-      // Under what is taken along from the page left.
-      roll.style.zIndex = "2";
-      // By the same measure as the chart's edge: moved for itself, it ran a frame ahead of that (filmed 2026-12-23).
-      const rolls = passes(roll, -42, wide + 158, ms, after, easing);
-      gone(roll, rolls);
-      return [...masked(el, "pass-unrolls", [passes(el, -42, wide + 158, ms, after, easing)]), rolls];
+    ms: PASSES.climbs,
+    run({ el, home, was, after, pace }) {
+      const ms = PASSES.climbs * pace, times = { duration: ms, delay: after, fill: "both" } as const, at = wayIn(el)?.to ?? { x: el.offsetWidth / 2, y: el.offsetHeight / 2, high: 0 }, from = `${px(at.x)} ${px(at.y + at.high / 2)}`;
+      const clouds = layer("pass-clouds", home), up = "cubic-bezier(0.12, 0.62, 0.22, 1)";
+      clouds.style.zIndex = "3";
+      for (const x of [el, clouds, ...(was === null ? [] : [was])]) x.style.transformOrigin = from;
+      play("lift", { rate: 1 / Math.max(0.7, pace) });
+      const parts = clouds.animate([{ scale: 0.55, opacity: 0, easing: "linear" }, { opacity: 0.95, offset: 0.24 }, { opacity: 0.8, offset: 0.4 }, { scale: 2.7, opacity: 0 }], times);
+      gone(clouds, parts);
+      // The page left goes down from under him, and the sea under it grows wide.
+      const sinks = was === null ? [] : [was.animate([{ scale: 1, opacity: 1, easing: "cubic-bezier(0.4, 0, 0.7, 0.4)" }, { opacity: 1, offset: 0.16 }, { scale: 0.45, opacity: 0, offset: 0.5 }, { scale: 0.45, opacity: 0 }], times)];
+      return [el.animate([{ scale: 2.9, opacity: 0, easing: up }, { opacity: 0, offset: 0.12 }, { opacity: 1, offset: 0.4 }, { scale: 1, opacity: 1 }], { ...times, fill: "backwards" }), parts, ...sinks];
     },
   },
   fence: {
@@ -189,12 +194,24 @@ const WAYS: Readonly<Record<string, Way>> = {
     },
   },
 };
+/** From the chart of an act that is over to the next: the beacon just lit is on the right of the one and on the left of the other. */
+const EAST: Way = {
+  ms: PASSES.east,
+  run({ el, was, after, pace }) {
+    // The two seas run into each other where they meet.
+    const times = { duration: PASSES.east * pace, delay: after, fill: "both", easing: "cubic-bezier(0.5, 0, 0.2, 1)" } as const;
+    play("lift", { rate: 0.8 / Math.max(0.7, pace) });
+    const goes = [el.animate([{ translate: "80% 0" }, { translate: "0 0" }], { ...times, fill: "backwards" }), was!.animate([{ translate: "0 0" }, { translate: "-80% 0" }], times)];
+    return [...goes, ...masked(el, "pass-side", [passes(el, el.offsetWidth * 0.2, 0, times.duration, after, "cubic-bezier(0.7, 0, 0.6, 1)")])];
+  },
+};
 /** The trading boat and what she pushes off go as one (road/trader.tsx). */
 export const ALONGSIDE = "cubic-bezier(0.3, 0.5, 0.2, 1)";
 
-/** How the page `el` comes, `after` ms from now, and how long it takes at the plain speed; null where it has no way of its own. A trading boat that lies alongside already comes in none. */
-export function wayOf(el: HTMLElement): Way | null {
+/** How the page `el` comes where `was` was, `after` ms from now, and how long it takes at the plain speed; null where it has no way of its own. A trading boat that lies alongside already comes in none. */
+export function wayOf(el: HTMLElement, was: HTMLElement | null): Way | null {
   const way = WAYS[el.dataset["region"] ?? ""] ?? null;
+  if (way === WAYS["chart"] && was?.querySelector("[data-sailed]") != null) return EAST;
   return way === WAYS["fence"] && el.querySelector(".trader-comes")?.getAnimations().length === 0 ? null : way;
 }
 

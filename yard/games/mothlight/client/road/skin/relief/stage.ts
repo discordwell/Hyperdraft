@@ -34,7 +34,7 @@ function makeBeam(w: number, h: number, shared: Shared, from: THREE.Vector2) {
     fragmentShader: /* glsl */ `varying vec2 page; uniform vec2 from; uniform float angle, power;
       void main() {
         vec2 e = page - from; float far = length(e), off = mod(atan(e.y, e.x) - angle + 3.14159, 6.28318) - 3.14159;
-        float beam = exp(-off * off / .0062) * (.34 + .66 * exp(-far / 620.)), trail = smoothstep(-.9, 0., off) * step(off, 0.) * .16 * exp(-far / 900.), heart = exp(-far * far / 2600.) + .3 * exp(-far / 90.);
+        float beam = exp(-off * off / .0062) * (.34 + .66 * exp(-far / 620.)), trail = smoothstep(-.9, 0., off) * step(off, 0.) * .16 * exp(-far / 900.), heart = .5 * exp(-far * far / 900.) + .16 * exp(-far / 80.);
         gl_FragColor = vec4(vec3(1., .74, .38) * power * (beam * .8 + trail + heart), 1.);
         #include <colorspace_fragment>
       }`,
@@ -83,7 +83,9 @@ function pieceOf(kind: string, is: StopSeen["is"]): Piece {
 
 export type ChartStage = {
   readonly canvas: HTMLCanvasElement;
-  /** Has this coast ready. */
+  /** Makes a coast that is come to later; what is seen stays. */
+  ready(coast: Coast): Promise<void>;
+  /** This coast is the one seen from here on. */
   coast(coast: Coast): void;
   set(seen: Seen, still: boolean): void;
   /** Where Pip is, if he is under way. */
@@ -92,6 +94,8 @@ export type ChartStage = {
   size(w: number, h: number, sharp: number): void;
   /** One picture, `ms` on its own clock. */
   draw(ms: number): void;
+  /** A stop's thing by itself, `px` square, as a picture's address. */
+  portrait(kind: string, px: number): string;
 };
 
 export function makeChartStage(): ChartStage {
@@ -117,7 +121,7 @@ export function makeChartStage(): ChartStage {
 
   function place(piece: Piece, stop: StopSeen, time: number, i: number): void {
     const { size, lean } = { size: thingOf(piece.is === "gone" ? "lamp" : piece.kind).size, lean: 0 }, k = (stop.size * size * (1 + 0.16 * piece.near)) / 0.86, { root } = piece;
-    const bob = 1.6 * Math.sin(time * 1.15 + i * 1.9), sunk = piece.is === "off" ? 0.16 : 0;
+    const bob = 1.6 * Math.sin(time * 1.15 + i * 1.9), sunk = piece.is === "off" ? 0.3 : 0;
     root.scale.setScalar(k);
     // Its middle stands over the stop's own point, as the mark did.
     root.position.copy(onGround({ x: stop.at.x, y: stop.at.y + stop.size * 0.36 }, k * (0.5 - sunk - (1 - piece.up) * 1.1) + bob + piece.near * 5));
@@ -141,7 +145,7 @@ export function makeChartStage(): ChartStage {
     }
     for (const p of set.coast.far) burns(onGround(p, (3.4 * set.coast.tall) / 19), 74, 0.8, LAMP, p.y);
     const lit = sweeps === null ? 0 : Math.min(1, sweeps * 8);
-    if (lit > 0) burns(lampAt, 260, 1.5 * lit, LAMP, 2);
+    if (lit > 0) burns(lampAt, 210, 0.62 * lit, LAMP, 2, 0.8);
     land.lamps.forEach((l, i) => burns(l.at, l.reach, l.power, l.color, i * 5.3, 0.8));
     glows.done();
     const n = Math.min(LAMPS, all.length);
@@ -157,16 +161,54 @@ export function makeChartStage(): ChartStage {
     for (const { m, s, front, l } of [onLand, onStops]) for (const o of [m, s, front, l]) o.position.y *= -1;
   };
 
+  function made(coast: Coast): Made {
+    let set = sets.get(coast.key);
+    if (set !== undefined) return set;
+    sets.set(coast.key, (set = buildSet(coast, mirror)));
+    // The chart that is seen and the one that is next; more are of runs that are over.
+    if (sets.size > 2) { const [key, old] = [...sets].find(([, s]) => s !== now && s !== set)!; sets.delete(key); letGo(old); }
+    return set;
+  }
+
+  function portrait(kind: string, px: number): string {
+    const target = new THREE.WebGLRenderTarget(px, px, { samples: 4 }), alone = new THREE.Scene(), eye = new THREE.OrthographicCamera(-0.62, 0.62, 0.62, -0.62, 0.1, 20), it = modelOf(kind, false), raw = new Uint8Array(px * px * 4);
+    lights(alone, 2.6, 1.3);
+    it.animate(0, 0, 0);
+    alone.add(it.root.clone(true));
+    eye.position.set(0, 10 * DEEP, 10 * TALL);
+    eye.lookAt(0, 0.02, 0);
+    renderer.setRenderTarget(target);
+    renderer.setClearAlpha(0);
+    renderer.clear();
+    renderer.render(alone, eye);
+    renderer.readRenderTargetPixels(target, 0, 0, px, px, raw);
+    renderer.setRenderTarget(null);
+    renderer.setClearAlpha(1);
+    target.dispose();
+    const out = document.createElement("canvas"), pen = out.getContext("2d")!, image = new ImageData(px, px), seen = (n: number): number => 255 * (n <= 0.0031308 ? 12.92 * n : 1.055 * n ** (1 / 2.4) - 0.055);
+    out.width = out.height = px;
+    // The card's rows run upwards, its colours are light itself, and they are thinned at an edge.
+    for (let i = 0; i < px * px; i++) {
+      const from = ((px - 1 - Math.floor(i / px)) * px + (i % px)) * 4, a = raw[from + 3]!;
+      if (a > 0) { for (let c = 0; c < 3; c++) image.data[i * 4 + c] = seen(Math.min(1, raw[from + c]! / a)); image.data[i * 4 + 3] = a; }
+    }
+    pen.putImageData(image, 0, 0);
+    return out.toDataURL();
+  }
+
   return {
     canvas,
+    portrait,
+    async ready(coast) {
+      if (sets.has(coast.key)) return;
+      const set = made(coast), bodies = new THREE.Group();
+      for (const kind of ["fight", "hard", "cove", "shop", "dark", "lamp"]) { await new Promise((then) => setTimeout(then, 30)); bodies.add(modelOf(kind, false).root); }
+      // Their paint is mixed on the graphics card's own time.
+      await Promise.all([renderer.compileAsync(set.over, camera, world), renderer.compileAsync(set.water.mesh, camera, world), renderer.compileAsync(new THREE.Group().add(set.night.clone(), set.beam.mesh.clone()), camera, veil), renderer.compileAsync(bodies, camera, stops), renderer.compileAsync(air, camera)]);
+    },
     coast(coast) {
       if (now?.coast.key === coast.key) return;
-      let set = sets.get(coast.key);
-      if (set === undefined) {
-        sets.set(coast.key, (set = buildSet(coast, mirror)));
-        // The charts of a run held open over a page and on the page itself may be two; more are of runs that are over.
-        if (sets.size > 2) { const [key, old] = [...sets].find(([, s]) => s !== now && s !== set)!; sets.delete(key); letGo(old); }
-      }
+      const set = made(coast);
       if (now !== null) { world.remove(now.over, now.water.mesh); veil.remove(now.night, now.beam.mesh); }
       now = set;
       world.add(set.over, set.water.mesh);
@@ -177,6 +219,8 @@ export function makeChartStage(): ChartStage {
       camera.lookAt(at);
       camera.updateProjectionMatrix();
       onLand.m.color.set(SEA[act]!.moon);
+      // The choir's stone and the sound's iron are dark: more of the sky's own light falls on their near side.
+      onLand.front.intensity = [0.5, 1.5, 0.9][act - 1]!;
       renderer.setClearColor(SEA[act]!.deep, 1);
       for (const p of pieces.values()) stops.remove(p.root);
       pieces.clear();
@@ -222,7 +266,7 @@ export function makeChartStage(): ChartStage {
       set.beam.mesh.visible = sweeps !== null;
       set.beam.angle.value = BEAM.from + turned;
       set.beam.power.value = sweeps === null ? 0 : Math.min(1, sweeps * 7);
-      set.land.beacon.light(sweeps === null ? 0 : Math.min(1, sweeps * 8), sweeps === null ? 0 : Math.min(1, sweeps * 3), 1);
+      set.land.beacon.light(sweeps === null ? 0 : 0.55 * Math.min(1, sweeps * 8), sweeps === null ? 0 : Math.min(1, sweeps * 3), 1);
       set.land.beacon.bob(time);
       for (const { it, seed, by } of set.land.bobs) { it.position.y = by * Math.sin(time * 1.2 + seed); it.rotation.z = 0.06 * Math.sin(time * 0.9 + seed * 2); }
       for (const l of [onLand.l, onStops.l]) { l.position.copy(onGround({ x: pip.x, y: pip.y + 10 }, 60)); l.distance = seen.pool * 1.5; l.decay = 1; l.intensity = shared.lit.value * 260; }

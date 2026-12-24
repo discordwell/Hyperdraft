@@ -17,7 +17,7 @@ const WATERS: Readonly<Record<number, Partial<Record<"sea" | "contour" | "land" 
 /** The act's own place names, set by hand clear of the string of lights, the title, the key and the lantern's line. */
 export const PLACES: Readonly<Record<number, readonly { readonly text: string; readonly x: number; readonly y: number; readonly turn?: number }[]>> = {
   1: [{ text: "Saltgate", x: 1330, y: 104 }, { text: "The Teeth", x: 940, y: 106, turn: -2 }, { text: "Old Slip", x: 1100, y: 862 }],
-  2: [{ text: "St. Brine", x: 900, y: 106 }, { text: "The Sunken Nave", x: 1100, y: 862, turn: 1 }, { text: "Bell Rock", x: 1290, y: 104 }],
+  2: [{ text: "St. Brine", x: 900, y: 106 }, { text: "The Sunken Nave", x: 1196, y: 862, turn: 1 }, { text: "Bell Rock", x: 1290, y: 104 }],
   3: [{ text: "No bottom found", x: 1100, y: 862 }, { text: "The Quiet", x: 900, y: 106 }, { text: "Ice", x: 1290, y: 104 }],
 };
 

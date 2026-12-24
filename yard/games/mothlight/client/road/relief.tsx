@@ -9,7 +9,8 @@ import { useOwnStage } from "../../../../packages/shell/src/cinema/available.ts"
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { makeCalm } from "../phone/calm.ts";
 import type { Picture } from "./place.tsx";
-import { Painted } from "./place.tsx";
+import { Mark, Painted } from "./place.tsx";
+import { markOf } from "./skin/marks.ts";
 import type { Point } from "./skin/chart.ts";
 import type { ChartStage, Coast, Seen } from "./skin/relief/stage.ts";
 
@@ -29,10 +30,15 @@ export function useRelief(): boolean {
   const own = useOwnStage(), { lost } = useLater(RELIEF), gone = useSyncExternalStore(onGaveUp, () => gaveUp, () => false);
   return own && !lost && !gone;
 }
-/** Fetches it, so that the first chart need not wait for it; with `coast`, has that one made. */
-export async function reliefAhead(coast?: Coast): Promise<void> {
-  if (gaveUp || !(await RELIEF.want()) || coast === undefined) return;
-  try { standing()?.coast(coast); } catch (error) { givesUp(error); }
+/** Has a coast made before its chart is come to: fetched and built while the page before is looked at. A new act's is built as the chart of the old one comes up behind the clouds. */
+export function useReliefAhead(key: string, coast: () => Coast): void {
+  const relief = useRelief();
+  useEffect(() => {
+    if (!relief) return;
+    let active = true;
+    const t = setTimeout(async () => { if (await RELIEF.want() && active) try { await standing()?.ready(coast()); } catch (error) { givesUp(error); } }, 120);
+    return () => { active = false; clearTimeout(t); };
+  }, [relief, key]);
 }
 function standing(): ChartStage | null {
   const { it } = RELIEF.now();
@@ -42,6 +48,18 @@ function standing(): ChartStage | null {
     stage.canvas.addEventListener("webglcontextlost", () => givesUp("its graphics are gone"));
   }
   return stage;
+}
+
+const portraits = new Map<string, string>();
+/** What a kind of stop is on the water, small: its thing itself where the chart is a sea, and its mark on a drawn one. */
+export function StopThing({ kind, size }: { readonly kind: string; readonly size: number }): ReactNode {
+  const relief = useRelief(), { it } = useLater(RELIEF), [url, setUrl] = useState(() => portraits.get(kind) ?? null);
+  useEffect(() => {
+    if (!relief || it === null || url !== null) return;
+    try { const made = portraits.get(kind) ?? standing()?.portrait(kind, 96) ?? null; if (made !== null) portraits.set(kind, made); setUrl(made); } catch (error) { givesUp(error); }
+  }, [relief, it, kind]);
+  if (!relief) return <Mark svg={markOf(kind)} size={size} />;
+  return <i aria-hidden="true" style={{ display: "block", width: size, height: size, backgroundImage: url === null ? undefined : `url(${url})`, backgroundSize: "contain" }} />;
 }
 
 /** No more points than this to a px of the page; and how much of that a machine draws that is seen to be slow at it. */

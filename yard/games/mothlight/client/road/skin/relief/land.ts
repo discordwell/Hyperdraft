@@ -8,7 +8,7 @@ import type { Shore } from "../../../skin/shores.ts";
 import { makeShore } from "../../../skin/shores.ts";
 import type { Point } from "../chart.ts";
 import type { Ground } from "./ground.ts";
-import { DEEP, lumps, readAt } from "./ground.ts";
+import { DEEP, TALL, lumps, readAt } from "./ground.ts";
 
 type P = THREE.Vector3Tuple;
 /** A lamp that burns over the chart: where, how far it reaches over the water in px, how strong, its colour. */
@@ -213,7 +213,9 @@ export function makeLand(act: number, seed: number, w: number, h: number, ground
   sights(act, { g: ground, clay, lit, roll: dice(seed * 13 + act), lamps, clear }, w / 1728, h, bobs, root);
   root.add(clay.mesh(stone()), lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })));
   // The act's own beacon, as its fights have it on their horizon.
-  const tower = makeShore(act, dice(act * 97), true, true), size = beacon.high / tower.lamp.y;
+  const tower = makeShore(act, dice(act * 97), true, true), tip = new THREE.Box3().setFromObject(tower.root).max.y;
+  // Its lamp stands that high; one with a tall roof over the lamp is made smaller, so that all of it is on the page.
+  const size = Math.min(beacon.high / tower.lamp.y, (beacon.at.y - 84) / TALL / tip);
   tower.root.scale.setScalar(size);
   tower.root.position.copy(onGround(beacon.at, readAt(ground, ground.high, beacon.at.x, beacon.at.y) - [0.8, 0.1, 0.35][act - 1]! * size));
   root.add(tower.root);

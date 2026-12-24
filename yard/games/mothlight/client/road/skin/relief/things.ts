@@ -26,18 +26,20 @@ const fight: Build = ({ body }) => {
   float(body, 40, -46, lacquer);
   const pole = fade(["#d08a4a", 0.05, 0.55, 0.14], pale, -60, 20), hook = fade(["#c98a3a", 0.5, 0.35, 0.16], ["#ffe6a6", 0.55, 0.25, 0.34], 30, 80);
   for (const side of sides) {
-    bar(body, pole, [side * 38, -44, side * 6], [-side * 28, 42, side * 6], 8.6, 7.6);
+    bar(body, pole, [side * 40, -46, side * 6], [-side * 30, 50, side * 6], 7.8, 6.8);
     // Out over its side and back down to a point.
-    body.tube(hook, 26, 10, (t) => { const a = PI * (0.08 + 1.24 * t); return [-side * (48 - 19 * cos(a)), 46 + 27 * sin(a) + 10 * (1 - t), side * 6]; }, (t) => 9.4 * (1 - t) ** 0.55 + 0.5);
-    body.oval(hook, -side * 28, 46, side * 6, 10.5, 9, 10.5);
+    body.tube(hook, 26, 10, (t) => { const a = PI * (0.08 + 1.24 * t); return [-side * (47 - 16 * cos(a)), 54 + 22 * sin(a) + 8 * (1 - t), side * 6]; }, (t) => 8 * (1 - t) ** 0.55 + 0.5);
+    body.oval(hook, -side * 30, 53, side * 6, 9.6, 8, 9.6);
+    // The spike that goes on past the hook.
+    body.plume(hook, 1, [-side * 30, 54, side * 6, 6.4], [-side * 34, 70, side * 6, 4.4], [-side * 39, 88, side * 6, 0.5]);
     body.rope(hemp, (t) => [-side * (24 - 10 * t) + 6 * cos(t * TAU * 3) * 0.7, 32 - 14 * t + 2, side * 5 + 9 * sin(t * TAU * 3)], 2.6, 60, 26);
   }
 };
 
 const hard: Build = (kit) => {
   const { body } = kit;
-  body.rock(fade(["#2a2830", 0.04, 0.85, 0.02], ["#77727e", 0.04, 0.8, 0.05], -84, -40), 0, -62, -4, 54, 24, 42, 7, 0.26, 1);
-  const skull = fade(["#9d8a78", 0.05, 0.6, 0.06], bone, -40, 30);
+  body.rock(fade(["#1d1a20", 0.04, 0.85, 0.02], ["#56504e", 0.04, 0.8, 0.04], -84, -40), 0, -62, -4, 54, 24, 42, 7, 0.26, 1);
+  const skull = fade(["#8a7a5e", 0.05, 0.6, 0.05], ["#efe6c8", 0.05, 0.5, 0.2], -40, 30);
   body.oval(skull, 0, 16, 0, 42, 36, 36);
   body.oval(skull, 0, -16, 10, 28, 20, 24);
   body.block(skull, 0, -36, 14, 40, 18, 26, 5);
@@ -141,7 +143,7 @@ const lamp: Build = (kit) => {
 const ORANGE = "#ff9a3c";
 const THINGS: Readonly<Record<string, Thing>> = {
   fight: { build: fight, lean: -0.52, size: 1.18 },
-  hard: { build: hard, lean: -0.42, size: 1.3, glow: { ink: "#ff4a34", up: 0.1, reach: 46, power: 0.42 } },
+  hard: { build: hard, lean: -0.42, size: 1.3, glow: { ink: "#ff3a1c", up: -0.42, reach: 54, power: 0.5 } },
   cove: { build: cove, lean: -0.2, size: 1.22, glow: { ink: ORANGE, up: 0.05, reach: 74, power: 1 } },
   shop: { build: shop, lean: -0.3, size: 1.26, glow: { ink: "#ffbe66", up: 0, reach: 54, power: 0.6 } },
   wreck: { build: wreck, lean: -0.24, size: 1.24 },
@@ -164,7 +166,7 @@ export function modelOf(kind: string, off: boolean): Model {
       kit.stance = ({ time }) => { kit.body.rotation.set(thing.lean + 0.03 * sin(time * 1.1), -0.12 + 0.04 * sin(time * 0.7), 0.045 * sin(time * 1.35)); };
       if (off) kit.moves(() => { for (let i = 0; i < kit.lamps.length; i++) kit.lamps[i] = 0.05; });
     }, { inside: true })));
-    if (off) it.root.traverse((o) => { if (o instanceof THREE.Mesh) (o.material as THREE.MeshStandardMaterial).color.setScalar(0.2); });
+    if (off) it.root.traverse((o) => { if (o instanceof THREE.Mesh) (o.material as THREE.MeshStandardMaterial).color.setScalar(0.11); });
   }
   return it;
 }

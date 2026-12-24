@@ -18,6 +18,7 @@ import { PipMark } from "./mark.tsx";
 import { art } from "../art.tsx";
 import { HER_LAYERS } from "./ferry.tsx";
 import { traderLayers } from "./trader.tsx";
+import type { Picture } from "./place.tsx";
 import { HIGH, Mark, Place, paint, pictureOf, upgradeWord, wideOf } from "./place.tsx";
 import type { Point } from "./skin/chart.ts";
 import { PLACES, chartArt } from "./skin/chart.ts";
@@ -26,7 +27,7 @@ import { MARKS, markOf } from "./skin/marks.ts";
 import { lighthouse } from "./skin/pictures/stands.ts";
 import { useSail } from "./sail.ts";
 import type { Coast, StopSeen, Way } from "./relief.tsx";
-import { ChartSea, useRelief } from "./relief.tsx";
+import { ChartSea, StopThing, useRelief } from "./relief.tsx";
 import type { RoadView } from "./view.ts";
 import { costs } from "../lantern.tsx";
 import type { Said } from "../token.tsx";
@@ -116,6 +117,14 @@ export function wordsOf(s: MapStopView, map: MapView, road: RoadView, act: numbe
   return { title: foes === undefined ? map.kinds[s.kind]! : `${map.kinds[s.kind]}: ${foes}`, lines: s.says.split("; ").map(sentence) };
 }
 
+/** The picture under an act's stops: the coast it is made for, and the same one drawn. */
+export function coastOf(map: MapView, { seed, ways }: RoadView["drawn"], act: number, wide: number, spots: Spots = spotsOf(map, seed, wide)): Picture & { readonly coast: Coast } {
+  const k = wide / 1728, legs = [...map.stops.filter(s => s.row === 0).map(s => [START(k), spots[s.id]!] as const), ...ways.map(([a, b]) => [spots[a]!, spots[b]!] as const)], far = Array.from({ length: act - 1 }, (_, i) => farBeacon(i));
+  const keep = [...Object.values(spots), START(k), ...far, ...legs.flatMap(([p, q]) => [0.2, 0.4, 0.6, 0.8].map(t => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t })))];
+  const key = `chart-${act}-${seed}-${Math.round(wide)}`, beacon = { x: BEACON.x * k, y: BEACON.y };
+  return { key, svg: () => chartArt(act, seed, wide, HIGH, keep, beacon), coast: { key, act, seed, w: wide, h: HIGH, keep, beacon, tall: TALL, far } };
+}
+
 export type ChartProps = {
   readonly box: DesignBox;
   readonly map: MapView;
@@ -154,15 +163,10 @@ export function usePaintedAhead(map: MapView, road: RoadView, act: number): void
 export function Chart(props: ChartProps): ReactNode {
   const { map, road, act } = props;
   const wide = wideOf(props.box), k = wide / 1728;
-  const { seed, ways } = road.drawn;
+  const { seed } = road.drawn;
   const spots = useMemo(() => spotsOf(map, seed, wide), [map.stops.map(s => s.id).join(), seed, wide]);
   const [over, setOver] = useState<string | null>(null);
-  const picture = useMemo(() => {
-    const legs = [...map.stops.filter(s => s.row === 0).map(s => [START(k), spots[s.id]!] as const), ...ways.map(([a, b]) => [spots[a]!, spots[b]!] as const)];
-    const keep = [...Object.values(spots), START(k), ...Array.from({ length: act - 1 }, (_, i) => farBeacon(i)), ...legs.flatMap(([p, q]) => [0.2, 0.4, 0.6, 0.8].map(t => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t })))];
-    const key = `chart-${act}-${seed}-${Math.round(wide)}`, beacon = { x: BEACON.x * k, y: BEACON.y }, coast: Coast = { key, act, seed, w: wide, h: HIGH, keep, beacon, tall: TALL, far: Array.from({ length: act - 1 }, (_, i) => farBeacon(i)) };
-    return { key, svg: () => chartArt(act, seed, wide, HIGH, keep, beacon), coast };
-  }, [spots, act]);
+  const picture = useMemo(() => coastOf(map, road.drawn, act, wide, spots), [spots, act]);
   const relief = useRelief(), sea = useRef<Way>(null);
   const at = map.at === null ? START(k) : spots[map.at]!;
   const { chart, there, sail } = useSail(props.moving, id => course(at, spots[id]!, 0, 0), undefined, p => sea.current?.goes(p));
@@ -295,7 +299,7 @@ function Key({ map }: { readonly map: MapView }) {
   const kinds = ["fight", "hard", "cove", "shop", "wreck", UNKNOWN_STOP, "dark", "ambush"].filter(kind => map.stops.some(s => s.kind === kind) && (kind !== "dark" || !map.stops.some(s => s.kind === UNKNOWN_STOP)));
   return (
     <div data-region="key" style={{ position: "absolute", left: 196, bottom: 40, display: "flex", gap: 24, fontSize: 18, color: "var(--paper)", textShadow: shadowText }}>
-      {kinds.map(kind => <span key={kind} style={{ display: "inline-flex", alignItems: "center", gap: 8, color: kind === "hard" || kind === "ambush" ? "var(--danger)" : undefined }}><Mark svg={markOf(kind)} size={28} /><span style={{ color: "var(--paper)" }}>{map.kinds[kind]}</span></span>)}
+      {kinds.map(kind => <span key={kind} style={{ display: "inline-flex", alignItems: "center", gap: 8, color: kind === "hard" || kind === "ambush" ? "var(--danger)" : undefined }}><StopThing kind={kind} size={36} /><span style={{ color: "var(--paper)" }}>{map.kinds[kind]}</span></span>)}
     </div>
   );
 }

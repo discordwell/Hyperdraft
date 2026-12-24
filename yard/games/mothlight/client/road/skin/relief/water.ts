@@ -82,15 +82,17 @@ export function makeWater(act: number, w: number, h: number, g: Ground, map: THR
         // The moon on it, in one long road; the lantern's light, and every lamp's.
         vec3 n = normalize(vec3(-lean.x * .21, 1., -lean.y * .26)), v = vec3(0., ${DEEP.toFixed(4)}, ${TALL.toFixed(4)});
         vec3 to = normalize(moonAt - at);
-        float lane = exp(-pow((page.x - size0.x * .47 - broad.x * 90.) / (size0.x * .075), 2.)) * smoothstep(1.05, .3, page.y / size0.y);
+        float down = page.y / size0.y, lane = exp(-pow((page.x - size0.x * .47 - broad.x * 70.) / (size0.x * (.026 + .03 * down)), 2.)) * smoothstep(1., .15, down);
         vec3 fleck = normalize(vec3(-(small.x * .9 + fine.x * .4) * .5, 1., -(small.y * .9 + fine.y * .4) * .62));
-        float road = lane * pow(max(dot(fleck, normalize(vec3(0., to.y, to.z) + v)), 0.), 620.);
-        c += moon * vec3(.5, .8, .92) * (road * .9 + lane * .04 * (.4 + swell)) * g.z * (1. - over.a * .6);
+        // It breaks into long flat flecks, and those come in shoals.
+        vec3 rows = waves(w / vec2(150., 34.) + vec2(time * .011, -time * .014));
+        float road = lane * smoothstep(.6, .82, rows.z * .62 + small.z * .4) * smoothstep(.25, .75, fine.z);
+        c += mix(shoal, moon, .5) * (road * .62 + lane * .075 * (.5 + swell)) * g.z * (1. - over.a * .6);
         vec2 d = vec2(page.x - pip.x, (page.y - pip.y) / ${DEEP.toFixed(4)});
-        float far = length(d) / pool, warm = exp(-far * far * 2.1) * lit;
+        float far = length(d) / pool, warm = exp(-far * far * 3.2) * lit;
         vec3 flame = normalize(vec3(pip.x, 46., pip.y / ${DEEP.toFixed(4)}) - at);
-        c *= 1. + warm * vec3(1.7, 1.05, .45);
-        c += vec3(1., .56, .2) * (warm * (.05 + .3 * swell * swell + .42 * pow(max(0., small.x * .6 + fine.y * .6), 1.5)) + exp(-far * far * 1.2) * lit * .5 * pow(max(dot(fleck, normalize(flame + v)), 0.), 90.));
+        c *= 1. + warm * vec3(1.3, .8, .3);
+        c += mix(vec3(.86, .3, .06), vec3(1., .66, .27), warm) * (warm * (.1 + .16 * swell) + warm * .34 * smoothstep(.5, .8, rows.z * .6 + small.z * .4) + exp(-far * far * 1.5) * lit * .3 * pow(max(dot(fleck, normalize(flame + v)), 0.), 120.));
         for (int i = 0; i < ${LAMPS}; i++) {
           if (i >= lamps) break;
           vec4 l = lampAt[i]; vec2 e = vec2(page.x - l.x, (page.y - l.y) * (page.y > l.y ? .8 : 1.5)) / l.z; float near = dot(e, e);
