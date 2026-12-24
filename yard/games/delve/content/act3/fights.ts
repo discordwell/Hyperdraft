@@ -88,7 +88,10 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // (mechanics/course/foes/hungry.ts).
   // 2026-12-22 (the first turn): the second sits turn one out. Both at once were 28 on Hard with nothing laid, past
   // every wall.
-  { n: 17, slot: "cold-open", kind: "normal", name: "Lamp-eaters", scene: "a3.open.eaters", foes: ["hungry", "hungry"], turnOne: { 1: "waits" } },
+  // On Hard a third comes on turn two, and a fourth when the others are down, or on turn three, and strikes from turn four
+  // (2026-12-24, as asked, a question from turn three on): she keeps a light for the last one, or it strikes twice as hard.
+  // 15 of 31 meetings cost the strongest 5 health or less.
+  { n: 17, slot: "cold-open", kind: "normal", name: "Lamp-eaters", scene: "a3.open.eaters", foes: ["hungry", "hungry"], turnOne: { 1: "waits" }, hardThen: ["hungry"] },
   // The middle: one of the King's Miners comes for the keystone, and the moment he is felled a Stone Hound and a Mender,
   // who gets the Hound up again (2026-12-22, over whole runs on Hard: with a second Miner beside the Mender this ordinary
   // fight took the strongest player 22 health and ended 7 runs of 38, with nobody beside him 13 and none; asked for at 17).

@@ -163,6 +163,7 @@ describe("the one more foe on Hard", () => {
   // As asked, 2026-12-24: a question "from turn three on that belongs to who stands there", and none strikes in the turn he comes.
   it.each([
     ["A Mender at the Wall", ["King's Miner", "Mender"], ["King's Miner", "Mender"], "King's Miner"],
+    ["Lamp-eaters", ["Lamp-eater", "Lamp-eater"], ["Lamp-eater", "Lamp-eater", "Lamp-eater"], "Lamp-eater"],
   ] as const)("%s on Hard: one more comes last, there all of turn three without a move, and is named on turn one; cleared before, the room brings him in; on Regular nobody", (name, one, two, last) => {
     const by = (difficulty: Difficulty) => {
       let s = open(name, difficulty);
