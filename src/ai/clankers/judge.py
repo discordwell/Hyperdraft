@@ -5,7 +5,8 @@
 
 A robot counts by its power and its body, by the two together, by its free mounts, and by a number of its own for each
 card on it. Of the workshop the last points count most.
-What a machine is worth can hang on what stands across from it (``guards``, ``cap``).
+What a machine is worth can hang on what stands across from it (``guards``, ``cap``), and on the deck it stands against: a
+sprinkler that breaks whatever has 1 body decides a match against a deck that builds nothing else.
 A side without a robot, whose hand is full of what it cannot build, draws nothing and stands there with nothing: each turn it
 will pass so has its price (``stranded``).
 """
@@ -61,6 +62,8 @@ class Judge:
         self.stranded = of("stranded")
         self.home, self.lying = numbers.get("home", SEARCH["home"]), numbers.get("lying", SEARCH["lying"])
         self.on = {name: self.extra * extra(c) + of("on." + name) for name, c in C.catalog().items()}
+        #: and how much more than that a machine is worth against one deck
+        self.on_against = {(name, deck): of(f"on.{name} against {deck}") for name, c in C.catalog().items() if c.kind == C.MACHINE for deck in C.decks()}
         self.hand = {name: self.card + of("hand." + name) for name in C.catalog()}
         self.laid = {name: self.yard * piece_worth(c) + of("yard." + name) for name, c in C.catalog().items()}
 
@@ -147,7 +150,7 @@ class Judge:
                 r = seat.floor[k]
                 n += self.robot_worth(r, powers[k] - r.turn if powers[k] > r.turn else 0)
             for m in seat.machines:
-                n += self.on[m.card.name]
+                n += self.on[m.card.name] + self.on_against[m.card.name, s.seats[1 - i].core.ai]
                 if "guards" in m.card.on:  # a hit on whoever attacks is worth something against robots that lose a layer by it
                     n += self.guards * sum(1 for r in s.seats[1 - i].floor if (r.parts[-1] if r.parts else r).body <= m.card.on["guards"])
                 elif "cap" in m.card.on:  # and a cap on every hit, against a tall one

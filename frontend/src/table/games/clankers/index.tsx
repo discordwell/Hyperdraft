@@ -112,7 +112,7 @@ export default defineGame<Clankers>({
   turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${board.turn}`),
   endMove: (moves) => ['fight', 'hold', 'keep', 'end'].flatMap((kind) => moves.filter((m) => m.kind === kind))[0] ?? moves.find((m) => m.kind === 'pick' && m.source === null && !m.targets.length),
   pickWord: () => 'This one',
-  atOnce: (move, _board, touch) => move.kind === 'pick' && !touch && !move.chance, // the pointer has shown what it does, and Undo takes it back
+  atOnce: (move, _board, touch) => move.kind === 'pick' && !touch, // the pointer has shown what it does; a program out of the hand asks no more, also when it draws a card
   gathers: { kind: 'back under', word: (n) => `Put back ${n}` },
   endWord: (move, board) => ({
     fight: 'Attack', keep: 'Keep these', end: 'End turn', hold: board.attack?.lanes.some((l) => l.blocker) ? 'Fight it out' : 'Let them through', pick: 'Nothing',

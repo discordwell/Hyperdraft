@@ -42,7 +42,7 @@ it('a program on the wall says what running it again costs and what it does now,
   expect(now(card)).toBe('One of 2 programs you have run. [dial 1] What running it again costs now, [hit 3] and what it does.');
   expect(now({ ...card, cost_again: undefined })).toBe('One of 2 programs you have run.');
   const pick = { kind: 'pick', chance: false } as Move, at = {} as Clankers;
-  expect([clankers.atOnce!(pick, at, false), clankers.atOnce!(pick, at, true), clankers.atOnce!({ ...pick, chance: true }, at, false), clankers.atOnce!({ ...pick, kind: 'keep' }, at, false)]).toEqual([true, false, false, false]);
+  expect([clankers.atOnce!(pick, at, false), clankers.atOnce!(pick, at, true), clankers.atOnce!({ ...pick, chance: true }, at, false), clankers.atOnce!({ ...pick, kind: 'keep' }, at, false)]).toEqual([true, false, true, false]);
 });
 
 it('nobody calls out that they attack once all have been sent: the sign says it from the first one on', () => {

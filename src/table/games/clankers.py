@@ -169,20 +169,20 @@ class Clankers(TableGame):
         q = s.asks[0] if s.asks and s.phase != "over" else None
 
         def did_most() -> Optional[dict[str, Any]]:
-            """Who took most off the workshop that came down, as it is called now, the card that is shown for it, and how much."""
+            """Who took most off the workshop that came down, the card that is shown for it, and how much. Of two alike it is not said
+            which: "Subroutine Core 1 did 38"."""
             did = C.did_most(s)
             if did is None or did[0] == "overtime":
                 return did and {"name": "Overtime", "shown": None, "amount": did[2]}
             (name, by, n), i = did, s.winner
-            r = next((r for r in s.seats[i].floor if r.id == by), None)
-            wearer = r or next((r for r in s.seats[i].floor if any(p.id == by for p in r.parts) or not by and name in [r.card.name, *(p.card.name for p in r.parts)]), None)
+            wearer = next((r for r in s.seats[i].floor if by in (r.id, *(p.id for p in r.parts)) or not by and name in [r.card.name, *(p.card.name for p in r.parts)]), None)
             shown = wearer.id if wearer else f"core_{SEATS[i]}" if name == s.seats[i].core.name else f"did_{by}"
             if shown not in cards:  # it broke on the way
                 if by:
                     robot(C.Robot(shown, C.card(name)), i, C.card(name).power)
                 else:
                     cards[shown] = printed(C.card(name), i)
-            return {"name": C.name_of(s, r) if r else name, "shown": shown, "amount": n}
+            return {"name": name, "shown": shown, "amount": n}
 
         return {
             "turn": s.turn, "active": side_of[s.active], "to_move": None if who is None else side_of[who[0]],
