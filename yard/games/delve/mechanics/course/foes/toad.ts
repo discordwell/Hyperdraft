@@ -11,14 +11,14 @@ import type { FoeState } from "../../types.ts";
 import { lightStands } from "../ops/counts.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 
-/** What the first block of gas is worth to the blast that strikes her, and how much more each further block is worth than the one before it: Regular, Hard. */
-export const GAS = { first: [4, 6], grows: [1, 2] } as const;
+/** What the blast strikes her for with gas over one block, and how much more with each further one: Regular, Hard. */
+export const GAS = { first: [9, 14], more: [6, 9] } as const;
 /** How many times as hard the blast strikes the toad. */
 export const TWICE = 2;
-/** What the blast strikes her for with gas over `blocks` blocks: on Hard 6, 14, 24, 36, 50. */
+/** What the blast strikes her for with gas over `blocks` blocks: on Hard 14, 23, 32, 41, 50. */
 export function blastOf(hard: boolean, blocks: number): number {
   const on = hard ? 1 : 0;
-  return blocks * GAS.first[on] + (GAS.grows[on] * blocks * (blocks - 1)) / 2;
+  return blocks === 0 ? 0 : GAS.first[on] + GAS.more[on] * (blocks - 1);
 }
 
 const gasOf = (me: FoeState): readonly number[] => me.gas ?? [];
@@ -64,7 +64,7 @@ const blocksOf = (gas: readonly number[]): string => {
 export const toad: Foe = {
   says: () => "Each turn its gas spreads over one more block. The first card that hits or digs there sets off all of it, and it takes twice what you take.",
   more: [
-    `The blast strikes you for ${GAS.first[0]} with gas over one block, ${[2, 3, 4, 5].map((k) => blastOf(false, k)).join(", ")} over two, three, four and five. On Hard for ${GAS.first[1]}, then ${[2, 3, 4, 5].map((k) => blastOf(true, k)).join(", ")}.`,
+    `The blast strikes you for ${GAS.first[0]} with gas over one block, and for ${GAS.more[0]} more with each further one. On Hard for ${GAS.first[1]}, and ${GAS.more[1]} more.`,
     "It goes off before the card that set it off does anything. The toad is struck first, and if that fells it you take nothing.",
     "Your Guard meets the blast, then your walls. Only what has activated by then counts, so lay Guard and walls to the left of the card that sets it off.",
     "Cards and things that neither hit nor dig are safe in the gas. A wall can stand there, and so can a Cairn.",
