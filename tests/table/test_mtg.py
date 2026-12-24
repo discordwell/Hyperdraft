@@ -109,6 +109,18 @@ def test_damage_among_blockers_is_divided_by_the_attacker():
     assert names(match, "foe", "graveyard") == ["Badgermole Cub", "Llanowar Elves"]
 
 
+@pytest.mark.parametrize("life, asked", [(2, False), (3, True)])
+def test_an_attack_that_wins_as_it_stands_goes_on_by_itself(life, asked):
+    """With one Burst Lightning in hand, "Go on" stood beside "Not here again" in the middle of the attack that had won already (2026-12-24)."""
+    match = table({"board": ["Mountain", "Badgermole Cub", "Bear Cub"], "hand": ["Burst Lightning"]}, {"life": life, "board": ["Llanowar Elves"]})
+    foe = match.board()["foe"]["id"]
+    match.bots[foe].decide = lambda game, d, port: next(a for a in port.legal(game, d) if a.id == "pass" or d.kind == "block" and ">" in a.id)
+    do(match, "Attack with everything")
+    do(match, "Declare the attack")
+    assert any(s.board["combat"] and any(lane["blockers"] for lane in s.board["combat"]["lanes"]) for s in match.steps)
+    assert (match.board()["step"] == "blockers", bool(match.ended)) == (asked, not asked)
+
+
 def test_what_you_strike_first_shows_in_how_the_fight_will_end():
     """The forecast stayed as the rules would have divided it, whatever had been picked (2026-12-22)."""
     match = table({"board": ["Sunspine Lynx"]}, {"board": ["Badgermole Cub", "Bear Cub", "Hired Claw", "Llanowar Elves"]})
