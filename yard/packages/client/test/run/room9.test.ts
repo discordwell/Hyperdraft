@@ -16,6 +16,10 @@ import { skin } from "../../src/shared/theme/skin.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { ROOM9_SCENES } from "../../src/run/room9-scenes.ts";
 import { CATALOG } from "../../src/shared/assets/catalog.gen.ts";
+import { clearOfWords, leafAt } from "../../src/run/end/Leaf.tsx";
+import { artIdOf } from "../../src/shared/assets/catalog.ts";
+import { reachOf, shapeAt } from "../../src/shared/assets/shapes.ts";
+import { enemyShare } from "../../src/shared/layout/figures.ts";
 import { assets, render } from "../encounter/helpers.ts";
 import { parseSpendPayload } from "@yard/core";
 
@@ -75,5 +79,22 @@ describe("Room 9", () => {
     expect(markup.replace(/<[^>]+>/g, " ")).toContain("You lost.");
     expect([...markup.matchAll(/data-move-on="[a-z]+" [^>]*?data-control="([a-z]+)"|data-control="([a-z]+)" data-move-on/g)].map((m) => m[1] ?? m[2])).toEqual(["again", "hard", "title"]);
     expect(markup).not.toContain('data-control="statement"');
+  });
+
+  // Regression (a player whom Royce beat, 2026-12-24): what Strand says lay over the hand that points at him.
+  it("stands whoever felled him clear of what Strand says, however far he reaches, and inside the leaf", async () => {
+    await assets();
+    const size = { w: 1728, h: 934, k: 1, phone: false };
+    const leaf = leafAt(size);
+    const says = 738;
+    for (const id of Object.keys(noir.content.enemies)) {
+      const file = `char.${artIdOf(id)}.idle`;
+      if (shapeAt(`${file}.webp`) === null) continue;
+      const reach = reachOf(file, Math.min(572, 536 * enemyShare(noir.content, id)));
+      const { x, wide } = clearOfWords(size, says, reach);
+      expect(wide, id).toBeGreaterThanOrEqual(320);
+      expect(says + wide, id).toBeLessThanOrEqual(x - reach.left);
+      expect(x + reach.right, id).toBeLessThanOrEqual(Math.max(leaf.x + leaf.w, leaf.x + 446 + reach.right));
+    }
   });
 });

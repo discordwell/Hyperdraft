@@ -26,15 +26,25 @@ export function leafAt(size: EndSize): { readonly x: number; readonly y: number;
   return { x: size.w - LEAF.right - LEAF.w, y: size.phone ? LEAF.phoneTop : LEAF.top, w: LEAF.w, h: LEAF.h };
 }
 
-/** How far what Strand says stays from whoever felled him, who may point or swing at it, and how far in from the leaf's edge their reach stays on the other side. */
-const CLEAR = { words: 14, edge: 24 } as const;
+/**
+ * What Strand says beside the leaf: how wide at the most, and at the least; how far it stays from whoever felled him, who may
+ * point or swing at it; and how far in from the leaf's edge that one's reach stays on the other side.
+ */
+const SAYS = { most: 430, least: 320, clear: 14, edge: 24 } as const;
 
 /**
- * Whoever felled him, and him before them. `words`: how far to the right what Strand says goes. Whoever would reach under it
- * stands further to the right, as far as the leaf has room. Regression (a player whom Royce beat, 2026-12-24): the words
- * lay over the hand he points with.
+ * Where whoever felled him stands, and how wide the words that begin at `says` are: he goes to the right of them as far as
+ * the leaf has room, and then they are as much narrower. Regression (a player whom Royce beat, 2026-12-24): they lay over
+ * the hand he points with.
  */
-export function useFallen(size: EndSize, words: number): { readonly people: readonly OnPage[]; /** How far to the right the page is free of whoever felled him. */ readonly free: number } {
+export function clearOfWords(size: EndSize, says: number, reach: { readonly left: number; readonly right: number }): { readonly x: number; readonly wide: number } {
+  const at = leafAt(size);
+  const x = Math.max(at.x + 446, Math.min(says + SAYS.most + SAYS.clear + reach.left, at.x + at.w - SAYS.edge - reach.right));
+  return { x, wide: Math.max(SAYS.least, Math.min(SAYS.most, x - reach.left - SAYS.clear - says)) };
+}
+
+/** Whoever felled him, and him before them; `says`: where what Strand says begins, and `wide`, how wide it is. */
+export function useFallen(size: EndSize, says: number): { readonly people: readonly OnPage[]; readonly wide: number } {
   const store = useStore();
   const { profile, obs } = useSnap();
   const by = felledBy(store.game.content, profile.beatenBy);
@@ -42,11 +52,10 @@ export function useFallen(size: EndSize, words: number): { readonly people: read
   const floor = at.y + at.h - LEAF.foot - 26;
   const his = Math.min(TALL.his, by === null ? TALL.his : (size.phone ? TALL.phone : TALL.most) / by.share);
   const him: OnPage = { file: AUGIE.file, rest: AUGIE.file, faces: AUGIE.faces, then: { file: AUGIE.down, at: KNEE_MS }, x: at.x + (by === null ? 400 : 186), y: floor + 14, tall: his, name: "Augie Sloane", act: obs?.run.act ?? 1 };
-  if (by === null) return { people: [him], free: words };
+  if (by === null) return { people: [him], wide: SAYS.most };
   const tall = Math.max(TALL.least, his * by.share);
-  const reach = reachOf(by.file, tall);
-  const x = Math.max(at.x + 446, Math.min(words + CLEAR.words + reach.left, at.x + at.w - CLEAR.edge - reach.right));
-  return { people: [{ file: by.file, faces: by.faces, x, y: floor, tall, name: by.name }, him], free: x - reach.left - CLEAR.words };
+  const { x, wide } = clearOfWords(size, says, reachOf(by.file, tall));
+  return { people: [{ file: by.file, faces: by.faces, x, y: floor, tall, name: by.name }, him], wide };
 }
 
 export function Leaf(props: { readonly run: RunView; readonly size: EndSize }) {
