@@ -151,7 +151,7 @@ const Says = (props: { readonly x: number; readonly y: number; readonly w: numbe
   const { x, y, w, h } = props;
   return (
     <Drawn>
-      <path d={`M${x + 3} ${y}h${w - 6}q3 0 3 3v${h - 6}q0 3 -3 3h${15 - w}l-17 3l8 -8q-3 -1 -3 -4V${y + 3}q0 -3 3 -3Z`} fill={INK.bone} stroke={INK.plum} strokeWidth="1.6" strokeLinejoin="round" />
+      <path d={`M${x + 3} ${y}h${w - 6}q3 0 3 3v${h - 6}q0 3 -3 3h${6 - w}q-3 0 -3 -3V${y + 17}l-8 -4.5l8 -2.5V${y + 3}q0 -3 3 -3Z`} fill={INK.bone} stroke={INK.plum} strokeWidth="1.6" strokeLinejoin="round" />
     </Drawn>
   );
 };
