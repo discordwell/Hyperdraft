@@ -11,7 +11,9 @@ import { copyOf, fromNow, still } from '../../kit/motion';
 import type { BoardProps } from '../../module';
 import { read, write } from '../../memory';
 import { PRESS_MS } from '../../reading';
+import { useCovered } from '../../../turning';
 import { swarms, type DepthsBeat } from './beats';
+import { areDown } from './descent';
 import { DEPTHS, DEPTH_NAMES, canFire, isBoat, sideOf, type Answer, type Card, type DepthsBoard, type Next, type Shot, type Side } from './board-state';
 import { Face, fetchPaintings } from './Face';
 import { dearer, forecast, risks, savedBy, type Risk } from './forecast';
@@ -167,7 +169,10 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const root = useRef<HTMLDivElement>(null);
   const sea = useRef<HTMLCanvasElement>(null);
   const live = useRef<HTMLCanvasElement>(null);
-  const stage = useRef<Stage | null>(null);
+  const stage = useRef<Stage | null>(null), covered = useCovered();
+  useEffect(() => { // the page has turned under what went down from the door
+    if (!covered) areDown();
+  }, [covered]);
   const berths = useRef(new Berths()), spreads = useRef(() => {});
   const aside = useRef(-1), above = useRef(0);
   const { W, H } = useSize(root);
