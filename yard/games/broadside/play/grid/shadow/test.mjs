@@ -787,8 +787,8 @@ test('what he does next turn with what lies open is never more than the most tha
     for (let i = 0; i < 120 && !rules.over(s); i++) {
       if (s.waits) { s = press(s, `his:${hisKeys(s, die).join(';')}`); continue }
       const { key } = pick(rules.legal(s).filter((q) => !q.again)); if (key !== 'end') { s = press(s, key); continue }
-      const { sure, most } = rules.see(s).later ?? {}, next = press(s, 'end'); if (most === undefined || rules.over(next)) { s = next; continue }
-      turns++; assert.ok(most >= sure)
+      const { sure, most, by } = rules.see(s).later ?? {}, next = press(s, 'end'); if (most === undefined || rules.over(next)) { s = next; continue }
+      turns++; assert.ok(most >= sure); assert.equal(by.reduce((n, q) => n + q.hull, 0), most)
       for (let j = 0; j < 6; j++) {
         const keys = []; let t = rules.turned(next); for (let k = 0; k < 9; k++) { const may = rules.legal(t).filter((q) => open(q) && !q.again); if (!may.length) break; const q = pick(may); keys.push(q.key); t = press(t, q.key) }
         const { events } = rules.step(rules.afloat(press(next, `his:${keys.join(';')}`)), 'end'), n = events.reduce((a, e) => a + (e.t === 'hit' && e.to === 'me' ? e.dmg : e.t === 'ram' ? (e.to === 'him' ? e.cost : e.dmg) : 0), 0)

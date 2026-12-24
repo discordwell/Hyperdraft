@@ -17,7 +17,7 @@
 //
 // HOW IT IS FOUND. He is given every order he could give then, in the rules themselves and to the end of that turn, while she gives none: so a number is what would happen, with whoever stands in the way, her Guard Flight and her Bulkheads. Her next orders can only be answers to it.
 // (Until 24 December 2026 it was reckoned beside the rules, from where he lies now and without them: it said 24 where her Bulkheads let 4 through, and knew nothing of his Throttle.)
-// It is a search, and not all plans are tried: on 1540 places of real matches a search twenty times as long found more in one of a hundred, by two. It takes 10 to 300 ms, so whoever has a picture lets it run bit by bit (looming), and no player that looks ahead asks for it.
+// It is a search, and not all plans are tried: on 1540 places of real matches a search twenty times as long found more in one of a hundred, by two. It takes 10 to 50 ms, at the worst half a second, so whoever has a picture lets it run bit by bit (looming), and no player that looks ahead asks for it.
 import { CARDS, PARTS, W, canPull, canRing, clone, end, fire, lay, listen, marksOf, plain, pull, reload, ring, twice, wheel } from './core.mjs'
 import { them } from './duel.mjs'
 import { PARTS_OF, fits, inTube, onward, rel, send, sid, ways, worksOn } from './ships.mjs'
