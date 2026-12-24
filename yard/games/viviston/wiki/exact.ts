@@ -31,8 +31,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "All blows that are shown at that bay at that moment, added up. Never less than the plate it grows otherwise.",
   },
   everybodyPull: {
-    as: "It changes at every moment with what the other hands do. Limp and empty hands add nothing. A hand that holds a hand does, and so does a Finger.",
-    own: "On a ship, a wound, a container, a wreck or a missile.",
+    as: "A Finger, a Slender Hand, a hand that a Perch holds and a Phantom Limb that has slipped take no place. It changes at every moment with what those hands do. Limp and empty hands add nothing.",
+    own: "On a ship, a wound, a container, a wreck or a missile. A hand there that takes no place adds both.",
     metal: "Only for full sets of containers. What is in a hand is not in her bays. Grown both ways it has all of it.",
   },
   raw: {
@@ -51,7 +51,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "For the rest of the fight. A pull never falls under 1.",
   },
   goodRiddance: {
-    as: "It lasts for this turn, the squeeze that ends it included. A hand that lets go because of that same squeeze comes too late.",
+    as: "The first hand that lets go in a turn adds nothing, each one after it does. It lasts for this turn, the squeeze that ends it included. A hand that lets go because of that same squeeze comes too late.",
     own: "What it has when it takes hold is added to its grip, and tires like grip. Hands that let go later in the turn add to it as before.",
     metal: "Only what it throws itself.",
   },
@@ -91,7 +91,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "It is added to its own, for as long as it holds this.",
   },
   greenThumb: {
-    as: "When the turn ends, before the ships strike. A container, a wreck, a missile or a plate. On a ship or a wound it is a plain hand.",
+    as: "When the turn ends, before the ships strike. This hand is one of them. A container, a wreck, a missile or a plate. On a ship or a wound it is a plain hand.",
     own: "Until that hand lets go.",
     metal: "It starts again when it takes hold of something else.",
   },
@@ -337,7 +337,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "All of them, so nothing is let go of.",
   },
   heaveHo: {
-    as: "This hand is one of them. A thrown ship is larger as well.",
+    as: "This hand is not one of them. A thrown ship is larger as well.",
     own: "All the way down the chains.",
     metal: "Every hand that was on it. If the ship broke, only the strongest, and it holds the wreck.",
   },
@@ -353,7 +353,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "While the Scar Bud holds anything.",
   },
   badBlood: {
-    as: "All her wounds together, as one hurt for each ship, as she bleeds. A ship that breaks then does not act any more.",
+    as: "All her wounds together, and that doubled, as one hurt for each ship, as she bleeds. A ship that breaks then does not act any more.",
     own: "What ships lose by bleeding, not what they lose by this hand.",
     metal: "The ships lose it before she would bleed. If that breaks the last one, she has won and does not bleed.",
   },
