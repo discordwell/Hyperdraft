@@ -135,7 +135,7 @@ ${LEAVES} { height: ${px(56)}; min-width: 0; min-height: 0; margin: 0; padding: 
  * ink, what can be pressed a strip of paper on it, and what is set a strip of ink. The signs at the corner stand on the ink
  * over it: on a desk a drawer no wider than they are has their height on top of its own head. `INK_LINE`: a line drawn on it.
  */
-const SHEET_OF = '[data-region^="drawer-"]:not([data-spread])', SET = '[data-region="drawer-settings"]', INK_LINE = "1.5px solid rgba(23,27,37,.34)";
+const SHEET_OF = '[data-region^="drawer-"]:not([data-spread])', SET = '[data-region="drawer-settings"]', CREDITS = '[data-region="drawer-credits"]', INK_LINE = "1.5px solid rgba(23,27,37,.34)";
 const drawers = `
 /* More of a list is below: a strip of paper with the arrow on it, under a thin line. */
 [data-scroll-more] { border-top: 1.5px solid rgba(241,235,216,.2) !important; }
@@ -146,10 +146,10 @@ ${SHEET_OF} > .row:first-child { margin: -12px -12px 0; padding: 8px 12px 8px 18
 ${SHEET_OF} > .row:first-child h2 { font-size: 32px; }
 ${SHEET_OF} [data-copies] { color: #f1ebd8 !important; border-color: #f1ebd8 !important; }
 ${SHEET_OF} [data-scroll-more] { background: none !important; border-top: ${INK_LINE} !important; }
-[data-region="drawer-credits"] h3 { font-size: 26px !important; }
-[data-region="drawer-credits"] p { font-size: 17px; line-height: 1.35; }
+${CREDITS} h3 { font-size: 26px !important; }
+${CREDITS} p { font-size: 17px; line-height: 1.35; }
 ${SET} { width: 420px !important; }
-[data-form="desk"] ${SET} { top: 0 !important; border-top: var(--corner-h, 0px) solid #171b25 !important; }
+[data-form="desk"] :is(${SET}, ${CREDITS}) { width: 420px !important; top: 0 !important; border-top: var(--corner-h, 0px) solid #171b25 !important; }
 ${SET} fieldset { border-top: ${INK_LINE} !important; }
 ${SET} legend { font-size: 26px; }
 ${SET} fieldset button { min-height: 38px; min-width: 0; padding: 2px 13px; font-size: 23px !important; border: none; border-radius: 0; background: #f4ecd8; color: #171b25; box-shadow: 0 2px 5px rgba(9,11,16,.42); rotate: -.5deg; }
