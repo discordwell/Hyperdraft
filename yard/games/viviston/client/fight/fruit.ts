@@ -60,8 +60,8 @@ export class Fruits {
   /** It is off the bough. */
   taken(id: string, picked: boolean, now: number): void { const it = this.all.get(id); if (it === undefined) return; this.all.delete(id); this.goes.push({ ...it, since: now, picked }); }
   /** The ship breaks: every fruit that hangs on it comes loose, sinks clear of what flies apart, and stays there (asked for so, 2026-12-24). */
-  loosens(z: number, now: number, calm: boolean): void {
-    for (const [i, [id, it]] of [...this.all].toSorted(([, a], [, b]) => a.at.x - b.at.x).entries()) { const { r } = this.size(it, z); this.loose.set(id, { ...it, since: now + HOLDS, r, to: { x: it.at.x + (i - 1) * 34 * z, y: it.at.y + [128, 176, 146][i % 3]! * z }, calm, turn: [0.5, -0.35, 0.42][i % 3]!, opened: null }); }
+  loosens(z: number, now: number, calm: boolean, /** Where her back is at that x: they stay clear of it. */ back: (x: number) => number | null): void {
+    for (const [i, [id, it]] of [...this.all].toSorted(([, a], [, b]) => a.at.x - b.at.x).entries()) { const { r } = this.size(it, z), x = it.at.x + (i - 1) * 34 * z; this.loose.set(id, { ...it, since: now + HOLDS, r, to: { x, y: Math.max(it.at.y, Math.min(it.from.y + [150, 178, 138][i % 3]! * z, (back(x) ?? Infinity) - 62 * z)) }, calm, turn: [0.5, -0.35, 0.42][i % 3]!, opened: null }); }
     this.all.clear();
   }
   /** There is a ship again: what fell off another is of no fight any more. */
@@ -71,7 +71,7 @@ export class Fruits {
   /** Where one that fell loose hangs; null: this is none. It is pushed off once and goes slower and slower, as anything does out there. */
   fell(id: string, z: number, now: number): Spot | null {
     const it = this.loose.get(id); if (it === undefined) return null;
-    if (it.calm) return it.to; const t = Math.max(0, now - it.since), u = 1 - Math.exp(-2.1 * t), shakes = t > 0 ? 0 : 2.4 * z * Math.sin(now * 58 + it.to.x); return { x: shakes + it.at.x + (it.to.x - it.at.x) * u + 5 * z * Math.sin(0.8 * t + it.to.x) * u, y: it.at.y + (it.to.y - it.at.y) * u + 9 * z * t * u };
+    if (it.calm) return it.to; const t = Math.max(0, now - it.since), u = 1 - Math.exp(-2.1 * t), shakes = t > 0 ? 0 : 2.4 * z * Math.sin(now * 58 + it.to.x); return { x: shakes + it.at.x + (it.to.x - it.at.x) * u + 5 * z * Math.sin(0.8 * t + it.to.x) * u, y: it.at.y + (it.to.y - it.at.y) * u + 4 * z * Math.sin(0.6 * t) * u };
   }
   /** How far its container has come out of the glass, 0 to 1; one that never was in any is there. */
   unfolds(id: string, now: number): number { const it = this.loose.get(id); return it === undefined ? 1 : it.opened === null ? 0 : soft((now - it.opened) / UNFOLDS); }
