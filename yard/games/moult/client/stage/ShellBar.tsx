@@ -22,7 +22,7 @@ export const BAR_CSS = `
 .m-whole { animation: m-piece ${ms(180)} ease-out; } @keyframes m-piece { from { scale: .5; opacity: 0; } }
 .m-whole[data-parts] { animation: m-piece 0s, m-parts ${SPLITS}; } @keyframes m-parts { from { translate: var(--dx) var(--dy); } }
 .m-whole[data-parts] > .m-fists { animation: m-fists ${SPLITS}; } @keyframes m-fists { from { translate: var(--fx) 0; } }
-.m-was { animation: m-was ${ms(HARDENS.blue)} ease-in-out both; } @keyframes m-was { to { opacity: 0; } }`;
+.m-paled { animation: m-paled ${ms(HARDENS.blue)} ease-in-out both; } @keyframes m-paled { to { opacity: 0; } }`;
 
 /** What is gone from it when she wakes: the page shows through it in stripes, as the trough does through her health. */
 const GOES = `repeating-linear-gradient(135deg, ${INK.flake} 0 3px, transparent 3px 6px)`;
@@ -129,7 +129,7 @@ export function ShellBar(props: { readonly cut: Cut; /** With the Shell on her t
     const deep = p.from < of.old, n = p.hers + p.theirs, at = box(s), w = (at.width as number) - 2, tight = w / n < 14 ? FIST.apart : 1, size = fistIn(w / (1 + (n - 1) * tight), tall), from = pale ? null : parted(p, s);
     return (
       <span key={k} className="m-piece m-whole" data-piece={pale ? "adds" : "whole"} data-parts={from === null ? undefined : ""} style={{ ...at, ...from, background: paint(of, p.from, p.to), ...(bare ? {} : { border: `1.3px solid ${deep ? INK.horn : INK.line}` }), ...(pale ? { opacity: 0.5 } : {}) }}>
-        {from !== null && <span className="m-was" style={{ inset: -1.3, background: PALE, borderBlock: `1.3px solid ${INK.line}` }} />}
+        {from !== null && <span className="m-paled" style={{ inset: -1.3, background: PALE, borderBlock: `1.3px solid ${INK.line}` }} />}
         <span className="m-fists">{Array.from({ length: bare ? 0 : n }, (_, i) => <svg key={i} data-fist={i < p.hers ? "hers" : "theirs"} width={size} height={size} viewBox="0 0 24 24" opacity={i < p.hers ? 1 : 0.3} style={i === 0 ? undefined : { marginLeft: (tight - 1) * size }} dangerouslySetInnerHTML={{ __html: paintOf("grit") }} />)}</span>
         {goes(of, p.from, p.to)}
       </span>

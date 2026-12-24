@@ -127,6 +127,14 @@ export const beasts1: EnemyDef[] = [
     order: { cycle: ["rolls", "butts", "butts"] },
     rules: [{ is: "ball", far: 60, from: 30, back: 40, heavy: 30, more: 8, over: { rolls: "over", butts: "butts_over" } }], grows: { butts: 5, butts_over: 5 },
   }),
+  beast("forty_legs", "Forty-legs", {
+    hp: 300, role: "boss",
+    // Its lunge is never less than its run: she would moult in front of it to be hit by fewer.
+    moves: [move("runs", "Runs over you", "hook", strikes(1)), move("turns", "Turns and runs back", "hook", strikes(2)), move("sheds", "Sheds its skin", null, does("regrows", 3))],
+    order: { cycle: ["runs", "turns", "sheds"] },
+    lunge: move("lunge", "Runs at you", "hook", strikes(2)),
+    rules: [{ is: "pairs", n: 15, none: "sheds" }], grows: { runs: 1, lunge: 1 },
+  }),
 ];
 
 /** From this stop on she has a deck, and on Hard somebody more comes into the wood's ordinary rooms, or they open otherwise (`late`). 2026-12-23: 24 of 25 rooms there cost a knowing hand nothing. */
@@ -162,5 +170,5 @@ export const fights1: CaseDef[] = [
   fight(1, "a1_stag", "The Stag", "boss", "stag"),
   fight(1, "a1_wallfish", "The Wallfish", "boss", "wallfish"),
   fight(1, "a1_hornet", "The Hornet", "boss", "hornet"),
-  fight(1, "a1_dor", "The Dor", "boss", "dor"),
+  fight(1, "a1_dor", "The Dor", "boss", "dor"), fight(1, "a1_forty", "Forty-legs", "boss", "forty_legs"),
 ];

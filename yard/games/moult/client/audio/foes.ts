@@ -77,6 +77,7 @@ const FOES: Readonly<Record<string, Foe>> = {
   annis: { on: "on.plates", size: 1, voice: "annis.voice", hit: "blow.crusher", hits: { wedge: "wedge", mallet: "mallet", pulls: "prised", cutter: "blow.nip", cutter2: "blow.nip", kicks: "blow.body" }, moves: { mallet: "annis.voice", waits: "annis.voice" }, falls: "falls.big" },
   stag: { on: "on.dome", size: 0.72, voice: "stag.voice", hit: "charge", hits: { throws: "stag.throws", lands: "she.falls" }, moves: { under: "stag.under" }, falls: "falls.boss" },
   wallfish: { on: "on.chalk", size: 0.8, voice: "snail.voice", hit: "slater.leans", hits: { rasps: "snail.rasps", dart: "snail.dart", rolls: "slater.leans" }, moves: { draws: "snail.draws" }, says: { shuts: "snail.shuts", opens: "snail.draws" }, falls: "falls.boss" },
+  forty_legs: { on: "on.plates", size: 0.9, voice: "legs.voice", hit: "legs.taps", hits: {}, moves: { sheds: "moult.quick" }, says: { legsOff: "limb.pinch" }, falls: "falls.boss" },
   hornet: { on: "on.dome", size: 0.95, voice: "hornet.voice", hit: "bite", hits: { sting: "hornet.stings" }, moves: { circles: "hornet.circles", carries: "hornet.circles" }, says: { takesLimb: "limb.pinch" }, falls: "falls.boss" },
   dor: { on: "on.dome", size: 0.78, voice: "dor.voice", hit: "charge", hits: { over: "slater.leans" }, moves: { rolls: "slater.leans" }, says: { ballOnIt: "slater.leans" }, falls: "falls.boss" },
 
