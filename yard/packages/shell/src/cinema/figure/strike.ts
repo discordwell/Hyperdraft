@@ -5,6 +5,7 @@
 
 import * as THREE from "three";
 import type { Aimed, Told } from "../../stage/director.ts";
+import { shaken } from "../../stage/weight.ts";
 import type { Blow, Borne, Foot, Hand, Pose, Sinks } from "./blows.ts";
 import { BLOWS, SEEN } from "./blows.ts";
 import type { Fallen } from "./falls.ts";
@@ -628,7 +629,7 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     }
     // The foot he pushed off with stays where it stood as he set out, and both where they stand from the blow on, however the stage carries him.
     const behind = blow.drawn.back.ahead - went * (1 - (blow.drags ?? 0)), stays = (p: Pose): Pose => ({ ...p, back: { ...p.back, ahead: behind - gone }, front: { ...p.front, ahead: p.front.ahead - gone } });
-    const u = at * 2 - 1, sinks = blow.gives === undefined ? 1 - (1 - held) ** 2 : soft(part(held, GIVEN, 1)), sank = sunk(sunk(blow.lands, blow.hangs, sinks * (1 - off)), THROWN, off);
+    const u = at * 2 - 1, sinks = blow.shakes === true ? shaken(held) : blow.gives === undefined ? 1 - (1 - held) ** 2 : soft(part(held, GIVEN, 1)), sank = sunk(sunk(blow.lands, blow.hangs, sinks * (1 - off)), THROWN, off);
     const lands = blow.gives === undefined ? sank : { ...sank, other: between(sank, { ...sank, other: blow.gives.fetches }, () => sinks).other }, to = stays(lifted(blow, lands, lifts.get(blow) ?? 0));
     if (left >= 1) return { pose: between(blow.drawn, to, (name) => (name === "hand" || name === "holds" ? part(u, ...STRIKES[name]) ** 1.6 : soft(part(u, ...STRIKES[name])))), on: 1, slid: (blow.slides ?? 0) * soft(part(u, 0.4, 1)) };
     const g = 1 - left, home = between(to, rest, (name) => soft(part(g, ...GATHERS[name])));
@@ -650,7 +651,8 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
   };
   const ENDS = { weapon: /^$/, head: /^crown/, hands: /^(fist|curl|thumb|weapon-hold|weapon-arm)/, borne: is.bears === null ? /^$/ : new RegExp(`^${is.bears}`), foot: /^(shoe|leg|shin)/ } as const;
   return {
-    strikes(blow, swing, legs, ready = UNREADY) {
+    strikes(blow, told, legs, ready = UNREADY) {
+      const swing = blow.looses === true ? { ...told, at: Math.min(1, 2 * told.at) } : told;
       const { pose: p, on, slid } = poseAt(blow, swing, ready);
       settle(root);
       const { held = 0, left } = swing, given = blow.gives === undefined || swing.at < 1 ? null : boneOf(blow.gives.thing);

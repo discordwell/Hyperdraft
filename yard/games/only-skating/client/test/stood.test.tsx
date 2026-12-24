@@ -20,7 +20,7 @@ import client from "../index.tsx";
 import { kerbH } from "../kerb.tsx";
 import type { Shape } from "../shape.tsx";
 import { FIG, pageObs } from "../shape.tsx";
-import { laidEnd, stoodRead } from "../stood.ts";
+import { laidEnd } from "../stood.ts";
 
 const sizes = [
   { form: "desk", w: 1728, h: 934 },
@@ -77,14 +77,6 @@ describe("a lost run's last page", () => {
       expect(her.feet.x - 1.1 * her.height).toBeGreaterThanOrEqual(part.x);
       expect(him!.feet.x + 0.28 * him!.height).toBeLessThanOrEqual(part.x + part.w);
     }
-  });
-
-  it("is the same out of the save, and a save that names somebody the game no longer has shows her alone", () => {
-    const stood = lost("regular").getSnapshot().model.stood!;
-    expect(stoodRead(JSON.parse(JSON.stringify(stood)))).toEqual(stood);
-    expect(stoodRead({ ...stood, foes: [{ ...stood.foes[0], enemy: "nobody" }] })).toBeNull();
-    expect(stoodRead({ ...stood, place: "nowhere" })).toBeNull();
-    expect(stoodRead(null)).toBeNull();
   });
 });
 

@@ -2,40 +2,18 @@
 // large and glad, both in the bodies and the place of the fight. That page has the fight's own stage (art.tsx
 // `stage.pages`), so the last picture of the fight goes over into it; and out of a save it stands so at once.
 
-import type { Committed, DesignBox, Point, Rect, StageFigure, StageScene } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, Point, Rect, StageFigure, StageScene } from "../../../packages/shell/src/game.ts";
 import type { PageKind } from "../../../packages/shell/src/page.ts";
-import { game } from "../content/index.ts";
 import { foe as foeId } from "../content/keys.ts";
 import { LIFTS, look } from "./art.tsx";
 import { topOf, whoseBody } from "./bodies.ts";
-import { overHer } from "./counted.ts";
 import { kerbH } from "./kerb.tsx";
 import type { LastPicture } from "./last.tsx";
 import { leftStanding } from "./last.tsx";
 import { overPictures } from "./over.tsx";
-import type { FightLayout, FightPlace, LaidFoe, Model, Shape, SkateObs } from "./shape.tsx";
+import type { FightLayout, FightPlace, Model, SkateObs } from "./shape.tsx";
 import { FIG, PLATE, heroArt, pageObs, placeOfFight } from "./shape.tsx";
-import { godsHeld, groundOf, laidIn, layoutAt, sceneOf, spanOf, weightOf } from "./table.tsx";
-
-/** The fight a run ended in: its place, everyone who has a place in its layout, and on a lost run who stands over her. Kept in the save, since the last page's observation holds no fight. */
-export type Stood = { readonly place: FightPlace; readonly foes: readonly LaidFoe[]; readonly by: number | null };
-
-/** That of a step that ends the run, else null. */
-export function stoodOf(step: Pick<Committed<Shape>, "before" | "after" | "shown">): Stood | null {
-  const b = step.before.screen, a = step.after.screen;
-  if (b.view !== "encounter" || a.view !== "over") return null;
-  const { place, foes } = laidIn(b);
-  return { place, foes, by: a.result === "won" ? null : ((overHer(step)?.uid as number | undefined) ?? null) };
-}
-
-/** Read back from a save: null for one that names a place or a foe the game no longer has. */
-export function stoodRead(raw: unknown): Stood | null {
-  if (typeof raw !== "object" || raw === null) return null;
-  const { place, foes, by } = raw as Partial<Record<keyof Stood, unknown>>;
-  if (typeof place !== "string" || !(place in PLATE) || !Array.isArray(foes) || !(by === null || typeof by === "number")) return null;
-  const known = foes.every((f: Partial<LaidFoe> | null) => typeof f?.uid === "number" && typeof f.enemy === "string" && f.enemy in game.content.enemies);
-  return known ? { place: place as FightPlace, foes: foes as readonly LaidFoe[], by } : null;
-}
+import { godsHeld, groundOf, layoutAt, sceneOf, spanOf, weightOf } from "./table.tsx";
 
 /** The part of a last page they stand in, in shares of the page: the middle of them across, how wide they may be together, and how high they may come. The rest is the words'. */
 type Stand = { readonly x: number; readonly wide: number; readonly tall: number; /** No nearer than so many times what the fight has them at: a phone's fight has them smaller. */ readonly most: Readonly<Record<DesignBox["form"], number>> };

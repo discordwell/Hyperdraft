@@ -9,6 +9,8 @@ import { landLook, landWide } from "../land.tsx";
 import { PAGE_CARD, cardMost, pickSize } from "../page-card.ts";
 import { under } from "../over.tsx";
 import { landTop, phoneLayoutOf } from "../phone/table.ts";
+import type { FightPlace } from "../shape.tsx";
+import { SET } from "../shape.tsx";
 import { LINES, layoutOf } from "../table.tsx";
 import { shopCard } from "../views.tsx";
 
@@ -47,6 +49,21 @@ describe("LAND's strip", () => {
         expect(top, `${at}: his number and his bar`).toBeGreaterThanOrEqual(f.plate.y + f.plate.h);
         expect(landWide(look) * l.u, `${at}: a price of three figures in ${JSON.stringify(look)}`).toBeLessThanOrEqual(f.plate.w);
       }
+    }
+  });
+});
+
+// Regressions (2026-12-24): beside a debt's price three strips had a picture for the word, and of two foes near each other on a phone the first lesson's strips too, which says LAND.
+describe("the word LAND", () => {
+  it("is written on the strip against up to four of them, whatever else is on it", () => {
+    for (const [w, h] of [[1728, 934], [1440, 800], [844, 390]] as const) {
+      const phone = h < 500, fits = boxFor({ w, h }, phone ? "phone" : "desk");
+      if (!fits.ok) throw new Error(`${w} by ${h} has no box`);
+      for (const place of Object.keys(SET) as FightPlace[])
+        for (const n of [1, 2, 3, 4]) {
+          const l = (phone ? phoneLayoutOf : layoutOf)(fits.box, Array.from({ length: n }, (_, i) => ({ uid: i + 1, enemy: "trooper" })), place);
+          for (const parts of [false, true]) expect(landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts).size, `${n} at ${place}, ${w} wide: ${l.foes.map((x) => x.plate.w).join(" ")}`).not.toMatch(/crowd/);
+        }
     }
   });
 });
