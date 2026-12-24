@@ -13,6 +13,8 @@ export const MIDDLES: Readonly<Record<string, readonly [across: number, down: nu
   "card/buy_him_a_drink": [46, 10],
   // The hand on the book, and under it, at the lower edge, the face.
   "card/by_the_book": [32, 94],
+  // The smear of chalk on the hat, and at the sides the two who stare at it.
+  "card/chalked_hat": [45, 30],
   // His mouth and the hat beside it, with the paper balls.
   "card/clear_your_head": [38, 45],
   // The table, with the man at its far side who falls and his own hat at the near one.

@@ -231,6 +231,7 @@ card.bleed_him_dry.webp -filter -diff -merge
 card.bluff.webp -filter -diff -merge
 card.buy_him_a_drink.webp -filter -diff -merge
 card.by_the_book.webp -filter -diff -merge
+card.chalked_hat.webp -filter -diff -merge
 card.clear_your_head.webp -filter -diff -merge
 card.company_credit.webp -filter -diff -merge
 card.cup_of_coffee.webp -filter -diff -merge
