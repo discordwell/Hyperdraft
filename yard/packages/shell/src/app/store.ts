@@ -475,8 +475,12 @@ export class Store<G extends GameShape> {
    * glass (app/turn.ts). `follow` is for one who draws nothing, as the page's sound: he is told once a change is drawn.
    */
   page: { readonly subscribe: (fn: () => void) => () => void; readonly getSnapshot: () => Snapshot<G>; readonly follow: (fn: () => void) => () => void } = { subscribe: this.subscribe, getSnapshot: this.getSnapshot, follow: this.subscribe };
-  /** A turn of the page under way: the page that goes is still the one on the glass and takes no press, or the one that comes is live under its picture. */
-  turning: "goes" | "comes" | null = null;
+  /**
+   * A turn of the page under way. "goes": the page that goes is still the one on the glass and takes no press. "comes": the
+   * one that comes is drawn and not on the glass yet, and a press falls on neither. "came": it is live under the picture of
+   * the one that goes.
+   */
+  turning: "goes" | "comes" | "came" | null = null;
   /** The press that turned the page as it last turned, or null where it turned by itself (ui/kept-press.ts). */
   turnedBy: PressAt | null = null;
   /** The box the pages are drawn in (App.tsx), null before the first. */
