@@ -633,10 +633,12 @@ export const placeOf = (l: FightLayout, uid: number): FightLayout["foes"][number
   return f;
 };
 
-/** Where the words over a foe that fell stand: `up` of his height over his feet; he keeps his place, standing or not. */
-export const overFallen = (l: FightLayout, fallen: Fallen | null, up: number): { readonly x: number; readonly y: number } => {
+/** How high over his feet the words over a foe that fell stand, as shares of his height: over his middle, and at his knees where he gets up on legs of his own, for his face comes up through all that is higher while they stand. */
+const WORDS_UP = { over: 0.6, knees: 0.28 } as const;
+/** Where those words stand; he keeps his place, standing or not. */
+export const overFallen = (l: FightLayout, fallen: Fallen | null): { readonly x: number; readonly y: number } => {
   const f = l.foes.find((x) => x.uid === fallen?.uid);
-  return f === undefined ? { x: 0, y: 0 } : { x: f.feet.x, y: f.feet.y - up * f.height };
+  return f === undefined ? { x: 0, y: 0 } : { x: f.feet.x, y: f.feet.y - (fallen?.ms === undefined ? WORDS_UP.over : WORDS_UP.knees) * f.height };
 };
 
 /** As the last blow lands the picture stands so long at least, ms of the stage's own time, then goes along with her and comes down so far `under` the kerb's edge, where that comes to stand (last.tsx). */
@@ -664,13 +666,15 @@ export const sceneOf: SceneOf = (m, box) => {
   const l = layoutFor(box, enc);
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   const lifts = (art: string) => (LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] });
-  const hero: StageFigure = { id: FIG.hero, art: heroArt(godsHeld(o.gods)), faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "small", kind: "fighter", dark: false, ...lifts(ART.hero) };
+  // As her plate has her health by now; and she stands as one who has that little left (skin/theatre.tsx), and goes up in a trick as far as there is `room` for her.
+  const mood = { low: (m.view?.hp ?? o.run.hp) * 4 < o.run.maxHp ? 1 : 0 };
+  const hero: StageFigure = { id: FIG.hero, mood: { ...mood, room: (l.hero.feet.y - l.stage.y) / l.hero.height }, art: heroArt(godsHeld(o.gods)), faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "small", kind: "fighter", dark: false, ...lifts(ART.hero) };
   return {
     rect: l.stage,
     // The place's plate: the key the 2D stage draws and the Theatre's world is chosen by (shape.tsx `PLATE`).
     backdrop: PLATE[placeIn(enc, o.run.act)],
     // Under a quarter of her health the light behind her goes down to her board (skin/world.ts).
-    mood: { low: o.run.hp * 4 < o.run.maxHp ? 1 : 0 },
+    mood,
     figures: [
       hero,
       ...foes.map((e): StageFigure => {

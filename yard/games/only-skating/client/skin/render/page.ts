@@ -19,7 +19,7 @@ import { skaterPoses, type Move } from '../poses.ts';
 import { CHANGES_AT_FIGHT, SCREEN_SIZES, SHOWN_ONLY } from './sizes.ts';
 import { drawTheatre, theatreShots } from './theatre.ts';
 import { drawStrip, stripShots } from './strip.ts';
-import { runScenes } from '../scenes.ts';
+import { lift, runScenes } from '../scenes.ts';
 import { BELOW_IDS } from '../below/names.ts';
 import { shop, mapSpread } from '../workshop.ts';
 import { dome } from '../craters.ts';
@@ -56,10 +56,11 @@ for(const id of ['city.stair','front.trench','dome.pool','city.rail','city.drain
 const tricks:Record<string,string> = { kickflip:'flip', fifty_fifty:'grind', melon:'grab', five_forty:'spin', ollie:'pop' };
 add('relic.gift', 'relic', 1024, 1024);
 // Proofs beside the lineup: Scuff with each god's change on her and all four, and the four gods' shapes in the dark.
-for(const id of ['intro_city','wagon_gate','lineup','no_pass','changes','gods']) add('panel.'+id,'panel');
+for(const id of ['intro_city','lineup','no_pass','changes','gods']) add('panel.'+id,'panel');
 // Her changes at the size she stands in a fight at 1024 x 768, where each must still read (T6 r5, the referee's finding 2).
 add(CHANGES_AT_FIGHT.id, 'panel', CHANGES_AT_FIGHT.width, CHANGES_AT_FIGHT.height);
 for (const key of Object.keys(runScenes)) add('scene.'+key, 'panel', 1600, 900);
+add('panel.intro_lift','panel',1600,900);
 add('panel.intro_zine','panel',1600,900);
 add('panel.intro_road','panel',1600,900);
 // Lord Alabaster's dome by itself, as the act's page has it on the horizon at the end of the road.
@@ -124,6 +125,7 @@ async function draw(id: string, { mask }: { mask: boolean }) {
   else if (id === CHANGES_AT_FIGHT.id) changesAtFightSize(s);
   else if (id === 'panel.no_pass') fight(s,1,false,pics,true);
   else if (id.startsWith('scene.')) runScenes[id.slice(6)]!(s);
+  else if (id === 'panel.intro_lift') lift(s);
   else if (id === 'panel.intro_zine') shop(s);
   else if (id === 'panel.intro_road') mapSpread(s);
   else if (shot.kind === 'panel') panel(s, id.includes('intro_city'));

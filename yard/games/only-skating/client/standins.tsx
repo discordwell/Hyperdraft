@@ -10,14 +10,14 @@
 //   second blow) and defeat. No cue of another game's design (LN266, LN281, the packet's "Belongs to one work"): the
 //   knights carry no round shoulder plates, back unit, skull, eagle, wing or heraldry; no party carries a skull as an
 //   ornament; what a figure holds is a weapon of its kind (LN520: the Attendants a staff with a lit blade).
-// - A plate is its act's place over the dark ground; a picture is the act's place with Scuff in it; the intro's zine and
+// - A plate is its act's place over the dark ground; a picture is the act's place with nobody in it; the intro's zine and
 //   road are pages of the zine; a card is its trick; a board part is its part; the map is the zine's dark double page
 //   (B5.27-run-page; packet section 7).
 //
 // `standIn(art, pose)` returns an SVG with a view box and no size: art.tsx sizes it for the stage or the page.
 
 import { hashId } from "../../../packages/shell/src/art/seed.ts";
-import { gods, story } from "../bible/story.ts";
+import { gods } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { PartyId, StandIn } from "./shape.tsx";
 import { FIGURE_INKS as P } from "./skin.tsx";
@@ -1034,70 +1034,11 @@ function plate(act: number, seed: string): string {
   return pictureSvg(w, h, skyline(act, w, top, seed) + `<rect y="${n(top)}" width="${w}" height="${n(h - top)}" fill="${P.key}"/>` + stroke(`M0 ${n(h * 0.72)}H${w}`, P.pencil, 3));
 }
 
-/**
- * Who stands for a speaker of the story's cast in a scene's picture: the figure drawn for that person or party here.
- * The dark gods are never drawn (they speak from the dark). A cast member with no figure is left out.
- */
-export const CAST_FIGURE: Readonly<Record<string, string>> = {
-  mentor: "mentor",
-  villain: "villain",
-  // Nibs, the young Greedygut who wants a go on her board (T7 r2, looker-screen 5: he said eight lines and was never drawn).
-  tagalong: "brute",
-  floater: "villain",
-  chaser: "sergeant",
-  "boss-1": "marshal",
-  "boss-2": "cook",
-  "boss-3": "lord",
-  sweeper: "attendant",
-  ranker: "trooper",
-  priest: "wright",
-  nun: "sister",
-  marshal: "marshal",
-  deputy: "provost",
-  plated: "knight",
-  scout: "brute",
-  raider: "privateer",
-  restless: "bought",
-  hunter: "huntsman",
-  clown: "mummer",
-  reviewer: "critic",
-  hanger: "framer",
-  turncoat: "oathless",
-  seer: "seer",
-  taker: "bailiff",
-};
-
-/** The figures who speak in a scene of the story, by its key, in the order they first speak: at most three. */
-export function sceneSpeakers(key: string): readonly string[] {
-  const scene = story.scenes.find((x) => x.key === key);
-  if (scene === undefined) return [];
-  const lines = [...(scene.opening === undefined ? [] : [scene.opening]), ...(scene.lines ?? []), ...(scene.close === undefined ? [] : [scene.close])];
-  const ids = lines.filter((l) => l.text !== "").flatMap((l) => (CAST_FIGURE[l.by] === undefined ? [] : [CAST_FIGURE[l.by]!]));
-  return [...new Set(ids)].slice(0, 3);
-}
-
-/** A figure drawn into a picture with its feet at (x, feet), `h` tall: its own drawing, faced as its stand-in faces. */
-function figureAt(id: string, x: number, feet: number, h: number): string {
-  const f = FIGURES[id];
-  if (f === undefined) return "";
-  const w = (f.w * h) / 240;
-  return f.draw("idle").replace(/^<svg xmlns="[^"]*"/, `<svg x="${n(x - w / 2)}" y="${n(feet - h)}" width="${n(w)}" height="${n(h)}"`);
-}
-
-/**
- * A picture of a scene: the act's place, the dark ground, Scuff on it, and each one who speaks in it standing across
- * from her (T7 r1 p1 fixer, 2026-12-15; the lookers' found 5, 7 and 9: a1-home's Velvet and Wheels, a1-mid's Attendant
- * and Lord Alabaster were named and never drawn). The dark gods speak from the dark and are not drawn.
- */
+/** A picture of a scene: the act's place and the dark ground, and nobody on it. Who is in it comes with the picture. */
 function scenePicture(act: number, seed: string): string {
   const w = 1600;
   const h = 900;
-  const feet = h * 0.72;
-  const key = seed.startsWith("scene/") ? seed.slice("scene/".length) : "";
-  const who = sceneSpeakers(key);
-  const x = who.length === 0 ? 300 + (hashId(seed) % 900) : 360;
-  const people = who.map((id, i) => figureAt(id, 760 + i * 320, feet, 330)).join("");
-  return pictureSvg(w, h, skyline(act, w, h * 0.45, seed) + `<rect y="${n(h * 0.45)}" width="${w}" height="${n(h * 0.55)}" fill="${P.key}"/>` + at(x, feet - 236 * 1.3, 0, person(SCUFF, "idle", 0, 1), 1.3) + people);
+  return pictureSvg(w, h, skyline(act, w, h * 0.45, seed) + `<rect y="${n(h * 0.45)}" width="${w}" height="${n(h * 0.55)}" fill="${P.key}"/>`);
 }
 
 /** A page of the zine: paper, its gutter, old pencil lines. */
@@ -1116,7 +1057,7 @@ function zinePage(w: number, h: number, seed: string, body: string): string {
 }
 
 /**
- * The intro's second picture (the bible's `a1-intro`, its `when`): her shop, the zine held open on a hand-drawn pool
+ * Wheels's shop, the zine held open on a hand-drawn pool
  * with 720 scrawled up its wall. The digits are the story's (VOICE.md: "the digits are painted on the pool's wall").
  */
 function introZine(): string {
@@ -1131,9 +1072,7 @@ function introZine(): string {
   const digits = `<text x="${n(w * 0.785)}" y="${n(h * 0.66)}" transform="rotate(-62 ${n(w * 0.785)} ${n(h * 0.66)})" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="${n(h * 0.09)}" fill="${P.chalk}">720</text>`;
   const notes = stroke(`M${n(w * 0.27)} ${n(h * 0.4)}h${n(w * 0.18)}M${n(w * 0.27)} ${n(h * 0.46)}h${n(w * 0.15)}M${n(w * 0.27)} ${n(h * 0.52)}h${n(w * 0.17)}M${n(w * 0.27)} ${n(h * 0.58)}h${n(w * 0.12)}`, P.pencil, 3);
   const hands = ellipse(w * 0.2, h * 0.72, 36, 22, P.paper) + ellipse(w * 0.8, h * 0.72, 36, 22, P.paper);
-  // Wheels, who speaks over it, behind her counter at the right (the rules looker's found 5: she was first drawn at the stash).
-  const wheels = figureAt("mentor", w * 0.9, h * 0.9, h * 0.62);
-  return pictureSvg(w, h, `<rect width="${w}" height="${h}" fill="${P.key}"/>` + shelf + lamp + wheels + counter + pages + pool + digits + notes + hands);
+  return pictureSvg(w, h, `<rect width="${w}" height="${h}" fill="${P.key}"/>` + shelf + lamp + counter + pages + pool + digits + notes + hands);
 }
 
 /**
@@ -1172,7 +1111,7 @@ export function dont(px: number): string {
   return pictureSvg(px, px, `<g transform="translate(${n(px * 0.1)} ${n(px * 0.96 - 45 * k)}) rotate(-7) scale(${n(k)}) skewX(-9)">${word(P.key, 15, ' opacity="0.9"')}${word(P.uv, 10, ' opacity="0.7"')}${word(P.chalk, 6)}</g>`);
 }
 
-/** A card's picture: Scuff doing the trick's kind over the act's inks. */
+/** A card's picture: the mark of its trick's kind over the act's inks. She comes with the picture. */
 function cardPicture(id: string): string {
   const w = 400;
   const h = 200;
@@ -1180,14 +1119,13 @@ function cardPicture(id: string): string {
   const kind = line?.kind ?? null;
   const half = line?.symbols?.[0]["spin"] ?? 0;
   const sky = `<rect width="${w}" height="${h}" fill="${P.cobalt}"/><rect y="${h * 0.7}" width="${w}" height="${h * 0.3}" fill="${P.key}"/>`;
-  const her = at(w * 0.5, h * 0.7 - 236 * 0.36, kind === "spin" ? -20 : 0, person(SCUFF, kind === "hands" ? "attack" : "idle", 0, 1), 0.36);
   let mark = "";
   if (kind === "grind") mark = limb([[w * 0.15, h * 0.66], [w * 0.85, h * 0.6]], P.concrete, 5);
   else if (kind === "flip") mark = stroke(`M${n(w * 0.38)} ${n(h * 0.75)}q${n(w * 0.12)} 24 ${n(w * 0.24)} 0`, P.paper, 4) + stroke(`M${n(w * 0.6)} ${n(h * 0.68)}l8 8l-10 4`, P.paper, 4);
   else if (kind === "spin") for (let i = 0; i < Math.max(1, half); i++) mark += stroke(`M${n(w * 0.5 - 50 - i * 12)} ${n(h * 0.4)}a${n(54 + i * 12)} ${n(26 + i * 6)} 0 0 0 ${n(108 + i * 24)} 0`, P.paper, 3);
   else if (kind === null && line !== undefined) mark = path(`M${n(w * 0.2)} ${n(h * 0.92)}v-20h40v-20h40v-20h40v60z`, P.concrete2, 3);
   else mark = circle(w * 0.78, h * 0.3, 26, P.paper, 3);
-  return pictureSvg(w, h, sky + mark + her);
+  return pictureSvg(w, h, sky + mark);
 }
 
 /** A part whose picture has not come: its name's first letters on a round sticker. Each has its own (skin/partshots.ts). */
