@@ -104,8 +104,8 @@ export class StageApp {
   private queued = false;
   private idleKey = "";
   private renderedAt = Number.NEGATIVE_INFINITY;
-  /** Images still loading: the backdrop and the figures' poses. */
-  private readonly loading = new Set<Promise<unknown>>();
+  /** Images still loading, the backdrop and the figures' poses, and whether the stage stands without each. */
+  private readonly loading = new Map<Promise<unknown>, boolean>();
   private scene: StageScene | null = null;
   /** The backdrop on the canvas now (its source's key), and the one wanted. */
   private backdropShown = "";
@@ -393,9 +393,9 @@ export class StageApp {
     });
   }
 
-  /** Tracks an image load: the stage renders again when it lands. */
-  private track<T>(p: Promise<T>): Promise<T> {
-    this.loading.add(p);
+  /** Tracks an image load: the stage renders again when it lands. `later`: it stands without it. */
+  private track<T>(p: Promise<T>, later = false): Promise<T> {
+    this.loading.set(p, later);
     void p.finally(() => {
       this.loading.delete(p);
       this.invalidate();
@@ -404,7 +404,17 @@ export class StageApp {
   }
 
   /** Resolves once every image the stage has asked for has landed and the frame after the last has rendered. */
-  async ready(): Promise<void> {
+  ready(): Promise<void> {
+    return this.once(() => [...this.loading.keys()]);
+  }
+
+  /** The same of those it stands there with: its place and each figure in its idle, and not the poses they strike in. */
+  stands(): Promise<void> {
+    return this.once(() => [...this.loading].flatMap(([p, later]) => (later ? [] : [p])));
+  }
+
+  /** Resolves once a frame has rendered for which nothing of `lacks` is still to come. */
+  private async once(lacks: () => readonly Promise<unknown>[]): Promise<void> {
     if (this.redraw !== null) {
       clearTimeout(this.redraw);
       this.redraw = null;
@@ -414,8 +424,8 @@ export class StageApp {
     // it asked for, and again until a frame asks for nothing new.
     for (let i = 0; i < 20 && !this.destroyed; i++) {
       this.draw1();
-      if (this.loading.size === 0) return;
-      while (this.loading.size > 0) await Promise.allSettled([...this.loading]);
+      if (lacks().length === 0) return;
+      while (lacks().length > 0) await Promise.allSettled(lacks());
     }
   }
 
@@ -533,7 +543,7 @@ export class StageApp {
     this.wantBackdrop(t);
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
-      v.load(this.deps.art, r.art, r.poses, r.side === 1 ? "right" : "left", (p) => void this.track(p));
+      v.load(this.deps.art, r.art, r.poses, r.side === 1 ? "right" : "left", (p, later) => void this.track(p, later));
       if (!v.seen) v.awaited = true;
       else if (v.awaited) {
         v.awaited = false;

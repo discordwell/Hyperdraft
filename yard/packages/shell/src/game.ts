@@ -75,7 +75,7 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
  * a kept run. `next` and `sought` are the tab's own, kept over a reload (app/newest.ts).
  */
-export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", told: "told", next: "next", sought: "sought", back: "back", lesson: "lesson", seed: "seed" } as const;
+export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", kept: "kept.", room: "room", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", told: "told", next: "next", sought: "sought", back: "back", lesson: "lesson", seed: "seed" } as const;
 
 /** A trial (`?trial` in the address, one of the engine's `starts` opened by its name) keeps what it keeps apart, so that it never lies over a run that somebody plays (2026-12-24). */
 const APART = new URLSearchParams(globalThis.location?.search ?? "").has("trial") ? "trial." : "";
@@ -290,7 +290,7 @@ export type Settings = {
   readonly labels: boolean;
   /** How large the words stand (theme/text.ts). */
   readonly text: TextSize;
-  /** Runs are recorded and sent (BRIEF 5.13); off, nothing of a run is recorded or sent (session/session.ts `stopRecording`). */
+  /** Runs are recorded and sent (BRIEF 5.13); off, nothing of a run leaves the browser (session/session.ts `stayHome`). */
   readonly record: boolean;
   /** The game's skin by id, or null for its first (a game with one skin shows no choice). */
   readonly skin: string | null;
@@ -1460,7 +1460,7 @@ export type StageTable = {
 };
 
 /** What the stage does for the page: wait for its drawings, read what it shows, draw one frame now. */
-export type StageApi = { ready(): Promise<void>; probe(): StageProbe; draw(): void; /** How the picture was drawn last, or null where it stands (`StageScene.travels`). */ travelled?(): Travelled | null; /** Where a figure was drawn last, the moves of its own too; null for one it does not draw. A stage that cannot say leaves the numbers where they fell. */ drawnAt?(who: FigureId): DrawnAt | null; /** Where the end is of what a figure strikes with, in the scene's px, from its blow until that is at its side again; null at any other time. What it takes with a blow is there. */ endOf?(who: FigureId): Point | null; /** Calls `does` as each picture is drawn, until what comes back is called: what the page lays on a figure goes along with it there, where a page drawn first is a picture behind. */ drawn?(does: () => void): () => void };
+export type StageApi = { ready(): Promise<void>; /** The same of the drawings it stands there with: a page that comes waits for these (app/whole.ts), and not for the poses its figures strike in. Absent: for all of them. */ stands?(): Promise<void>; probe(): StageProbe; draw(): void; /** How the picture was drawn last, or null where it stands (`StageScene.travels`). */ travelled?(): Travelled | null; /** Where a figure was drawn last, the moves of its own too; null for one it does not draw. A stage that cannot say leaves the numbers where they fell. */ drawnAt?(who: FigureId): DrawnAt | null; /** Where the end is of what a figure strikes with, in the scene's px, from its blow until that is at its side again; null at any other time. What it takes with a blow is there. */ endOf?(who: FigureId): Point | null; /** Calls `does` as each picture is drawn, until what comes back is called: what the page lays on a figure goes along with it there, where a page drawn first is a picture behind. */ drawn?(does: () => void): () => void };
 /**
  * A figure's feet as they are drawn, in the scene's px, how wide it is, how far to the right of its place it is drawn
  * (stage/director.ts `strays`), how far a blow has thrown it off that (`thrown`) and how far from it he ends who comes to
@@ -1752,9 +1752,10 @@ export type Intent = {
  * or off (its glyph alone) and "adds" for a hit's bonus ("+4"; asks beast T5-status-count, T7-shaken-count); absent,
  * its count. `title`: the chip's own name, where its glyph's name is not what the count is (delve's lights lit, drawn
  * by the Lampstone's lamp: ADDENDUM 10 item 5, 2026-12-19); absent, the glyph's name. `page`: the wiki page of a state that
- * is no term (a foe's own rule: the foe's `e:<id>`); absent, the term its name or its glyph is.
+ * is no term (a foe's own rule: the foe's `e:<id>`); absent, the term its name or its glyph is. `line`: a few words that
+ * stand in the chip in its count's place on a desk, for a rule that decides the fight (a newcomer's run, 2026-12-24).
  */
-export type StatusChip = { readonly glyph: string; readonly n: number; readonly tip: string; readonly shown?: "none" | "adds"; readonly title?: string; readonly page?: string };
+export type StatusChip = { readonly glyph: string; readonly n: number; readonly tip: string; readonly shown?: "none" | "adds"; readonly title?: string; readonly page?: string; readonly line?: string };
 
 /** The plate under a figure: its health bar, Block and statuses, and its intent above it. */
 export type PlateModel = {
@@ -1879,8 +1880,9 @@ export type Skin = {
      * and shadow: the name in a band (`[data-tip-band]`), its words under it (`[data-tip-body]`). What they are made of the
      * skin's `sheet` says, for `.tip[data-slip]`; `style`: what it measures with, and the game's own pictures it needs.
      * `card`: so wide where a held card's upgrades are drawn in it, at the right of its words and not under them.
+     * `text`: how much larger the player has the words (theme/text.ts `textFactor`), 1 at the normal size.
      */
-    readonly slip?: (page: Pick<DesignBox, "form" | "size">, picture: (key: string) => string | null) => { readonly wide: number; readonly card?: number; readonly style?: CSSProperties };
+    readonly slip?: (page: Pick<DesignBox, "form" | "size">, picture: (key: string) => string | null, text: number) => { readonly wide: number; readonly card?: number; readonly style?: CSSProperties };
   };
   /**
    * The game's own rules, the last of the skin's stylesheet: how its buttons, its title and its pages' turns look
@@ -2198,7 +2200,7 @@ export type AudioSound = {
  * made it stands beside the game's other beds, dB.
  */
 export type AudioBed = { readonly bus?: "effects"; readonly level?: number } & (
-  | { readonly files: readonly string[]; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true; /** Over a ground, it goes on under the next page until a tune of that page's own is there. Absent: it goes as its page does. */ readonly stays?: true }
+  | { readonly files: readonly string[]; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true; /** Over a ground, it goes on under the next page until a tune of that page's own is there. Absent: it goes as its page does. */ readonly stays?: true; /** For a small file that is heard early: what has the line before it. Once this resolves and all the page shows is here, it comes beside what is only fetched ahead. Absent: once the page waits for no picture at all. */ readonly after?: () => Promise<unknown> }
   | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; readonly begins?: readonly number[]; draw(ctx: BaseAudioContext): void | Promise<void> }
 );
 
@@ -2455,8 +2457,11 @@ export type GameClient<G extends GameShape> = {
    * A page waits for the pictures it shows by itself, once it is drawn (app/whole.ts). This is for what cannot be read off
    * it: what is painted into a canvas or stands in a sheet, an opening that begins to play, and which of them comes first.
    * Absent: every page is drawn at once, and waits for what it shows.
+   *
+   * `at`: the page's model, which stands where there is no `obs` too (a scene over the title, after a reload), and the box
+   * the page is drawn in, whose form says which size of a picture it takes; null before the first page stands.
    */
-  readonly needs?: (page: string, obs: ObsOf<G> | null) => Needs;
+  readonly needs?: (page: string, obs: ObsOf<G> | null, at: { readonly model: ModelOf<G>; readonly box: DesignBox | null }) => Needs;
   /**
    * The files of script a run's first page cannot do without that no import of the page's own script brings: a table that is a
    * script of its own in a frame, a worker that has to answer before anything stands. By the addresses `?worker&url` gives,
