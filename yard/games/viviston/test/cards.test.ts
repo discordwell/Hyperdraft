@@ -1,15 +1,18 @@
 // The language of the cards. A tester read "Another hand on the same thing counts three times" in three ways: 7 grip, 5 or 2.
-// Asked for so by the lead, 2026-12-22: a card says which it means (ship, wound, container, wreck, slug, hand), and what is
+// Asked for so by the lead, 2026-12-22: a card says which it means (ship, wound, container, wreck, missile, hand), and what is
 // added as a number. Whoever fires at her is a "ship" on every card, and nothing else.
 
 import { expect, test } from "vitest";
 import { PARTS } from "../content/cards.ts";
 import { KINDS } from "../content/foes.ts";
 import { book, tongue } from "../content/index.ts";
+import type { ThingKind } from "../fight/types.ts";
 import { textOf } from "../fight/words.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { entries, FIGHT_RULES, PART_IDS } from "../wiki/pages.ts";
 import { sheetOf } from "../wiki/source.ts";
+import { rules } from "../client/fight/rules.ts";
+import type { Thing } from "../client/fight/seam.ts";
 import * as WORDS from "../client/words.ts";
 import { NAMES, SIGNAL_NAMES } from "../content/names.ts";
 import { PEOPLE } from "../story/people.ts";
@@ -79,6 +82,10 @@ test("nobody shoots, nothing of an enemy grabs like a hand, and the Court has no
   // Shields stop whatever is fast, so ships strike at arm's length and let slow missiles go. Hands are ours (asked for so by the lead, 2026-12-23).
   const old = /\b(shots?|shoot(s|ing)?|fires?|fired|firing|slugs?|guns?|cannons?|lobs?|staves?|talons?|claws?|pincers?|grapnels?)\b/i;
   expect(said.filter((x) => old.test(x))).toEqual([]);
+  // Nor does a line on the page of what a hand holds: two tables of it had said "slug" (2026-12-24).
+  const held = (["crate", "wreck", "shell", "plate", "gun", "scrap", "fruit"] as const satisfies readonly ThingKind[]).map((kind) => rules.noun({ kind, memo: {} } as unknown as Thing));
+  expect(held).toEqual(["container", "wreck", "missile", "plate", "weapon", "scrap", "fruit"]);
+  expect(held.filter((x) => old.test(x))).toEqual([]);
   // A hit is what a hand of ours does; what a ship does is a blow.
   const ships = Object.keys(KINDS).flatMap((id) => { const s = sheetOf(id); return [...s.always, ...s.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))]; });
   expect(ships.filter((x) => /\bhits?\b/i.test(x))).toEqual([]);

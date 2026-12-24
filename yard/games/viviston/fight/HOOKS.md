@@ -134,7 +134,7 @@ the one whose act it is. `tosses`: an empty hand that nobody holds can be thrown
 
 Foes: `hurt mendFoe breakFoe pull weaken bleedFoe still keep loose setActs firesAt enter leave seize drops stick out`. Her: `heal lose wound close hit`. Hands: `give swap letGo draw more born fetch asThing away grip refresh plus tire rest again
 squeeze hurl become learn memo ever`. Things: `wreck shell guard gun scrap crate hang like grow change remove smash stand stow loft words bundle fire point pays`. The rest: `lure tally count note noted darken earn carry win`. To read: `c.s` (the state), `foe thing hand
-holders held power gripOn pullOf caught front openWounds bareRib adrift bleeding back hulled weakest strongest nextFoe lets emptyHands taken part own roll`. Each has its line in `types.ts`.
+holders held power gripOn pullOf caught front openWounds bareRib adrift bleeding back hulled weakest nextFoe lets emptyHands taken part own roll`. Each has its line in `types.ts`.
 
 - `remove` is gone without a break, `smash` is a break. `letGo(a, "made", id)` opens a hand; `swap(a, from, to)` changes what it holds without opening it.
 - What a hand's words leave behind goes on the thing: `c.words(x, a)`, then the part's `aloft`, `lands`, `flung` are asked of that thing, by any hand. `loft(x, on, 1)`: down at the end of the next turn; what is left of it drifts.

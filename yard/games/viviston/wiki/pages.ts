@@ -10,7 +10,7 @@ import { findHits, formMatchers, nameMatchers } from "../../../packages/wiki/src
 import { RULES as LAW } from "../fight/engine.ts";
 import { EXACT_ARMS, EXACT_PARTS, EXACT_PEOPLE } from "./exact.ts";
 import { FORMER } from "./former.ts";
-import { BEGIN_MORE, WORDS } from "./fight.ts";
+import { BEGIN_MORE, MANY, WORDS } from "./fight.ts";
 import { QUESTIONS } from "./questions.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "./rulings.ts";
 import { ACT_NAMES, BERTH, STOP_NAMES, TITLE, actsOf, besideLast, book, calledBy, exactOf, nameOf, sheetOf, signalName, tongue } from "./source.ts";
@@ -48,7 +48,7 @@ export const RULE_LIST: readonly Rule[] = [
   ...RULES({
     start: numbers.start, eat: numbers.eat, strip: numbers.rules.strip, heal: numbers.heal, feed: numbers.feed, mend: numbers.mend.hard, dark: numbers.dark, softer: 1 - numbers.foeHits.regular / numbers.foeHits.hard,
     crate: LAW.crate, shows: numbers.shows, weight: [numbers.weight.common, numbers.weight.uncommon, numbers.weight.rare], furthered: numbers.furthered, acts: ACTS, relights: numbers.relights, lifeboat: numbers.lifeboat, grown: numbers.rules.grown,
-    arms: numbers.start.arms, armKinds: 3, noPerson: numbers.noPerson, home: numbers.port.home, starters: book.starter.length, outset: [...new Set(book.starter)].map((id) => `${nameOf(id)} ×${startsWith(id)}`).join(", "), strikes: numbers.strikes, hulls: numbers.hulls, siege: SIEGE.map(({ lights, harder }) => ({ lights, harder })),
+    arms: numbers.start.arms, armKinds: 3, noPerson: numbers.noPerson, home: numbers.port.home, starters: book.starter.length, outset: [...new Set(book.starter)].map((id) => `${nameOf(id)} ×${startsWith(id)}`).join(", "), strikes: numbers.strikes, hulls: numbers.hulls, siege: SIEGE.map(({ lights, harder }) => ({ lights, harder })), many: MANY,
   }),
 ];
 /** The words of the fight, and how a fight can begin: rules too, under headings of their own. */
