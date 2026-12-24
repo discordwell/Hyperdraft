@@ -17,7 +17,9 @@ function linesOf(terms: CompiledTerms, text: string): ReadonlyMap<string, string
   const lines = new Map<string, string>();
   for (const { term, start, end } of findTerms(terms, text)) {
     const n = /^\D*?\s(\d+)/.exec(text.slice(start, end + 4))?.[1];
-    if (!lines.has(term.id)) lines.set(term.id, n === undefined ? `${term.name}: ${term.short}` : `${term.name}: ${term.short}`.replace(/\bN\b/g, n));
+    const says = `${term.name}: ${term.short}`;
+    // Of "Vent all the food" no number is said: "Vent: Burn up food out of the heap."
+    if (!lines.has(term.id)) lines.set(term.id, n === undefined ? says.replace(/^([^:]*) N:/, "$1:").replace("Burn up to N food", "Burn up food") : says.replace(/\bN\b/g, n));
   }
   return lines;
 }

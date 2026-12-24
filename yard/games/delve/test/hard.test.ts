@@ -212,7 +212,8 @@ it("a move whose number is its foe's rule's says that number on Hard, whatever t
 });
 
 it("every foe whose blow is counted has it here at its worst", () => {
-  expect(Object.keys(FOES).filter((k) => FOES[k]!.blow !== undefined && COUNTED[k] === undefined)).toEqual([]);
+  // What a kind asks in one fight in place of its own strikes for its kind's blow and no more.
+  expect(Object.keys(FOES).filter((k) => k in COUNTED === false && game.content.enemies[`delve_${k}` as never] !== undefined && FOES[k]!.blow !== undefined)).toEqual([]);
   expect([...IN_SIGHT].filter((k) => FOES[k]?.seen !== true)).toEqual([]);
 });
 

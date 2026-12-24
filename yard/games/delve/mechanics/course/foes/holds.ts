@@ -67,13 +67,17 @@ export function heldSaid(me: FoeState, thing: (uid: number) => string, does: "ho
 /** The length her draw counts: the course's, and the blocks taken from it or burnt, or a block gone would cost her a card nobody told her of. */
 export const drawLength = (c: CourseState): number => c.len + (c.burntBlocks ?? 0) + Object.values(c.foes ?? {}).reduce((n, me) => n + (me.ask === "stowe" || me.ask === "hallminer" ? (me.n ?? 0) : 0), 0);
 
-/** What he had is hers again as her next turn starts: the card beside that turn's whole draw, the block by `blocksBack`. */
-export function giveBack({ es, c, me, foe, sign }: FoeCtx): void {
-  for (const uid of me.holds ?? []) {
-    toDiscard(es, uid as CardUid);
-    rowPort(es).backNext(uid);
-    sign("gives", { card: uid });
-  }
+/** A card he had is hers again as her next turn starts, beside that turn's whole draw. */
+export function handBack({ es, sign }: FoeCtx, uid: number): void {
+  toDiscard(es, uid as CardUid);
+  rowPort(es).backNext(uid);
+  sign("gives", { card: uid });
+}
+
+/** What he had is hers again as her next turn starts: the cards by `handBack`, the block by `blocksBack`. */
+export function giveBack(x: FoeCtx): void {
+  const { c, me, foe, sign } = x;
+  for (const uid of me.holds ?? []) handBack(x, uid);
   const n = me.n ?? 0;
   if (n === 0) return;
   c.back = (c.back ?? 0) + n;

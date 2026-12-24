@@ -25,12 +25,14 @@ import { badger } from "./badger.ts";
 import { bear } from "./bear.ts";
 import { bearer } from "./bearer.ts";
 import { climber } from "./climber.ts";
+import { coiled } from "./coiled.ts";
 import { crawler } from "./crawler.ts";
 import { dam } from "./dam.ts";
 import { delver, kingsDelver } from "./delver.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx, Struck } from "./foe.ts";
 import { struckInWork } from "./foe.ts";
+import { flood } from "./flood.ts";
 import { foreman } from "./foreman.ts";
 import { geode } from "./geode.ts";
 import { gnawer } from "./gnawer.ts";
@@ -52,7 +54,7 @@ import { shell } from "./shell.ts";
 import { stone } from "./stone.ts";
 import { bare } from "./stones.ts";
 import { stowe } from "./stowe.ts";
-import { tender } from "./tender.ts";
+import { elder, tender } from "./tender.ts";
 import { thaw } from "./thaw.ts";
 import { thief } from "./thief.ts";
 import { toad } from "./toad.ts";
@@ -92,7 +94,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   stone,
   stowe,
   tender,
-  tender2: tender,
+  tender2: elder,
   delver2: kingsDelver,
   thaw,
   thief,
@@ -100,6 +102,8 @@ export const FOES: { readonly [key: string]: Foe } = {
   toll,
   watch,
   // What a kind asks in one fight in place of its own (types.ts `CourseCaseData.asks`).
+  coiled,
+  flood,
   rider,
   veined,
 };
@@ -397,8 +401,9 @@ function each<K extends keyof Foe>(es: EncSim, c: CourseState, k: K, ask: (hook:
 function enter(es: EncSim, c: CourseState, uid: FoeRef): void {
   const e = enemyByUid(es, uid as EnemyUid);
   const ask = e === null ? "" : keyOf(e.enemy);
-  // The fight's own foes alone: one the noise brings asks what its kind asks.
-  const as = e === null || !fromList(e) ? undefined : caseData(es.game, es.enc.caseId)?.asks?.[ask];
+  // The fight's own foes alone, but for a question that is the room's: one the noise brings asks what its kind asks.
+  const here = caseData(es.game, es.enc.caseId)?.asks?.[ask];
+  const as = e === null || here === undefined || !(fromList(e) || FOES[here]?.wholeKind === true) ? undefined : here;
   if (FOES[as ?? ask] === undefined || c.foes?.[uid] !== undefined) return;
   (c.foes ??= {})[uid] = { ask, ...(as === undefined ? {} : { as }) };
   const a = asked(es, c, uid)!;
@@ -461,7 +466,8 @@ export const FOE_RULES: FoeRules = {
     const a = asked(es, stateOf(s), foe);
     const struck = a === null ? undefined : struckInWork(a.x);
     const own: SizedAttack | null = struck !== undefined && struck.move === a?.x.move ? { amount: struck.amount, times: struck.times, landed: true } : (a?.foe.blow?.(a.x, as) ?? null);
-    const flags = a?.foe.past?.(a.x) === true ? as.flags : withBehind(es, as.flags);
+    const words = a?.foe.over?.(a.x) === true && !as.flags.includes("reach") ? [...as.flags.filter((f) => f !== "batter"), "reach"] : as.flags;
+    const flags = a?.foe.past?.(a.x) === true ? words : withBehind(es, words);
     return flags === as.flags ? own : { ...(own ?? { amount: as.amount, times: as.times }), flags };
   },
   bleeds: (es, _s, foe, n) => losesOf(es, foe, n),

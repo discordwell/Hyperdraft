@@ -825,6 +825,8 @@ export type FoeState = {
   mines?: number | "next";
   /** It carries a lamp, one of the lights lit while it stands (ops/counts.ts `lightsLit`). */
   lamp?: true;
+  /** It is shut before her Work begins: nothing she lays or has standing gets in this turn (course/foes/coiled.ts). */
+  closed?: true;
   /** Its weapon is still up this turn: nothing laid on its block `at` draws a blow. */
   up?: true;
   /** The blocks its gas lies over, from hers to its own; `n` is what the blast would strike her for, and `next` the block it spreads over next. */

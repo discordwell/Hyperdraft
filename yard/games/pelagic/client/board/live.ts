@@ -77,6 +77,7 @@ export const REFUSED: Readonly<Record<Exclude<Refusal, Does> | "taken", string>>
   last: "It leaves before the hunt strikes",
   empty: "Nothing to eat yet: what dies leaves food",
   taken: "The food is already spoken for",
+  ahead: "That strike comes next turn",
 };
 
 /** The engine's own reason, as a sentence. */
@@ -263,7 +264,7 @@ class Live {
     const a = f === undefined ? undefined : s!.actor(f.fig);
     if (s === null || f === undefined || a === undefined) return;
     const { zone, food, H } = s.m;
-    const way = [...s.lanes.values()][0]?.way.way;
+    const way = ([...s.lanes.values()][0]?.way ?? [...s.next.values()][0])?.way;
     const there: Readonly<Record<typeof to, Pt | null>> = { s: { x: zone.cx, y: zone.cy }, e: { x: food.x - 80, y: food.y }, g: way === undefined ? null : along(way, way.len * 0.6), w: null, rise: { x: food.x - 80, y: H + 80 } };
     const p = there[to];
     this.refuses(s, { id, x: a.x, y: a.y, refused: p === null ? null : refusedAt(s, p, f) }, false);
@@ -271,6 +272,8 @@ class Live {
   said = (): Word | null => this.word;
   /** Where a card was let go last, in the page's units (hand.tsx `useEnterFrom`). */
   letGo: Point | null = null;
+  /** The card let go in the open water while it still wants something named: END TURN says that it has not been played (unmade.tsx). */
+  tried: number | null = null;
   private under: readonly Laying[] = [];
   laying = (): readonly Laying[] => this.under;
   /** The source `to` says sets out (beats.tsx `lays`): from where its card was let go, or from the pile it comes out of. */

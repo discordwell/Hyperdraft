@@ -127,6 +127,18 @@ describe("the way from his press to the page it leads to", () => {
     expect(done()).toBe(1);
   });
 
+  it("tells what gives the share when the script stands, whose own files are here then", () => {
+    let own = 0.5;
+    const way = wayThere(() => 0), done = () => Math.round(way.done() * 100) / 100;
+    // Half of it is the script's own, the other half a file the page needs besides, a quarter of which is here.
+    way.files((stands) => (stands ? 1 : own) * 0.5 + 0.25 * 0.5);
+    expect(done()).toBe(0.26);
+    way.lacks(2);
+    expect(done()).toBe(0.54);
+    own = 1;
+    expect(done()).toBe(0.54);
+  });
+
   it("goes on by time where the page waits for one thing alone", () => {
     let now = 0;
     const way = wayThere(() => now);

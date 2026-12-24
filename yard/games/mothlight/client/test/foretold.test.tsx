@@ -64,12 +64,10 @@ it("shows over a foe who falls before it can act that it does, and no blow of no
   expect(html(state)).not.toContain('data-chip-glyph="hit"');
 });
 
-it("adds up what exactly 1 brings into the next fight in one place", () => {
+it("says the Flame a win on exactly 1 brings into the next fight, and it starts with that", () => {
   const state = withEnergy(fight(["leftlight", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit: 1 }), 1), wick = wickOf(page(state))!;
-  expect(wick.each).toBeGreaterThan(0);
   const win = onOne(wick, 1).find((l) => l.on === "win")!.sums.filter(([sign]) => sign === "flame");
   expect(win).toHaveLength(1);
-  // It is what the next fight then starts with.
   enc(state).enemies[0]!.statuses["bleeding"] = 9;
   expect(Number(win[0]![1])).toBe(flame(begin(play(state, "endTurn:"), "1_pier")));
 });

@@ -137,6 +137,13 @@ export function overWide(i: Intent | null, over: Over | undefined, stops: boolea
   return was + (i.unread || blow !== undefined || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 : -between(h)) + off + signs.reduce((w, x) => w + between(h) + x, 0);
 }
 
+/** How high it is, in the same px: his splash, or the signs of one who has none. */
+export function overHigh(i: Intent | null, over: Over | undefined, stops: boolean, h: number, deed: number): number {
+  if (i === null) return 0;
+  const { spares, blow, does } = drawnOf(i, over, stops);
+  return i.unread || blow !== undefined || spares !== undefined ? h : does.length > 0 ? deed : 0;
+}
+
 /** What stands over one of them: its middle, its foot, how wide and how high it is, how far to the left it may reach, and how far to the right, where that is less than the page. */
 export type Row = { readonly uid: number; readonly x: number; readonly foot: number; readonly wide: number; readonly high: number; readonly from: number; readonly to?: number };
 /** Where the middle of each stands, so that none lies over another's: over his head, or as little beside that as keeps them `gap` apart and before `to`. */

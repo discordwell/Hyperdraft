@@ -1668,6 +1668,17 @@ export function reachingMoves(o: Observation, enemy: string): readonly Reaching[
   return moves.filter((m, i) => moves.findIndex((x) => x.name === m.name) === i);
 }
 
+/**
+ * The same of a foe who stands here, with the move over its head where that passes her walls by the foe's own rule, as the
+ * row is laid now (2026-12-24: the Foreman's Drive on Hard, off his number).
+ */
+function reachingHere(o: DelveObs, e: { readonly uid: unknown; readonly enemy: string }): readonly Reaching[] {
+  const moves = reachingMoves(o.inner, e.enemy);
+  const now = o.turn?.after.foes.find((x) => x.uid === (e.uid as number))?.counted, name = now?.name.replace(/^The /, "");
+  const hits = (now?.parts ?? []).flatMap((p) => (p.part === "hit" ? [p.flags?.includes("reach") === true] : []));
+  return name === undefined || !hits.includes(true) || moves.some((m) => m.name === name) ? moves : [...moves, { name, whole: !hits.includes(false) }];
+}
+
 const attacksIn = (ops: readonly Op[]): readonly Extract<Op, { op: "attack" }>[] => ops.flatMap((op) => (op.op === "attack" ? [op] : op.op === "if" ? [...attacksIn(op.then), ...attacksIn(op.else ?? [])] : []));
 
 /** Whether a card on the course as laid makes the walls meet every hit this turn (Get Behind the Wall). */
@@ -1699,8 +1710,11 @@ export function pastWalls(o: DelveObs): string | null {
   const e = encounterOf(o.inner);
   if (e === null || reachHeld(o)) return null;
   const g = playedGame(o.inner);
-  const kinds = [...new Set(e.enemies.map((x) => x.enemy as string))];
-  const names = kinds.flatMap((k) => reachNames(reachingMoves(o.inner, k), `the ${(g.content.enemies[k as keyof typeof g.content.enemies]?.name ?? k).replace(/^The /, "")}'s`));
+  const kinds = [...new Set(e.enemies.map((x) => x.enemy))];
+  const names = kinds.flatMap((k) => {
+    const moves = e.enemies.filter((x) => x.enemy === k).flatMap((x) => reachingHere(o, x));
+    return reachNames(moves.filter((m, i) => moves.findIndex((x) => x.name === m.name) === i), `the ${(g.content.enemies[k]?.name ?? k).replace(/^The /, "")}'s`);
+  });
   const hole = courseOf(o)?.behind;
   const said = [...(names.length === 0 ? [] : [`But ${listed(names)} ${names.length === 1 ? "reaches" : "reach"} past it.`]), ...(hole === undefined ? [] : [behindWall(hole)])];
   return said.length === 0 ? null : said.join(" ");
@@ -1719,7 +1733,7 @@ export function rowLights(o: DelveObs): boolean {
 export function marksHere(o: DelveObs, e: { readonly uid: unknown; readonly enemy: string }, after: Outcome | null): Mark[] {
   const course = courseOf(o), uid = e.uid as number, hat = o.inner.run.relics.some((r) => r.relic === keepsakeId("hardhat"));
   const light = after === null ? null : { laid: rowLights(o), lost: after.foes.find((x) => x.uid === uid)?.lost === true };
-  return marksOf(course?.foes.find((x) => x.uid === uid), course?.place ?? "fell", light, hat, { moves: reachingMoves(o.inner, e.enemy), held: reachHeld(o) }).concat(closingMark(noiseOf(o), uid));
+  return marksOf(course?.foes.find((x) => x.uid === uid), course?.place ?? "fell", light, hat, { moves: reachingHere(o, e), held: reachHeld(o) }).concat(closingMark(noiseOf(o), uid));
 }
 
 /** What a fight's page shows of a foe's figure, as the state holds it (FactsTable.figures). */

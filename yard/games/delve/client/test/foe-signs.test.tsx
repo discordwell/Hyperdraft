@@ -222,6 +222,11 @@ describe("the harder foes of the caves on the page", () => {
     expect([1, 2, 3, 4].map((n) => engine.observe(blows(n)).turn!.after.foes[0]!.counted!.parts.map((p) => (p.part === "hit" ? [p.perHit, p.hits] : p.part)))).toEqual([[[14, 2]], [[14, 1]], [[14, 2]], [[14, 3]]]);
   });
 
+  it("the Foreman's Drive wears that it passes her walls while the cards laid are off his number, on Hard alone", () => {
+    const heads = (on: "regular" | "hard") => [2, 3, 4].map((n) => head(laid([{ key: "foreman", move: "Drive" }], Array.from({ length: n }, () => "brace" as const), { hard: on === "hard" }))[0]![0]);
+    expect([heads("hard"), heads("regular")]).toEqual([["reach", "batter", "reach"], ["batter", "batter", "batter"]]);
+  });
+
   it("the Lake Serpent's health is cut in six", () => {
     for (const box of ["desk", "phone"] as const) expect([...render(laid([{ key: "serpent" }], [null]), box).matchAll(/data-hp-cut="(\d+)"/g)].map((m) => Number(m[1])), box).toEqual([40, 80, 120, 160, 200]);
   });
@@ -669,6 +674,17 @@ describe("the Lamp-thief on the page", () => {
     };
     expect([asks({}), asks({ asks: 80 }), asks({ n: 0 })]).toEqual([["40", "40"], ["80", "80"], []]);
   });
+
+  // As asked, 2026-12-24: with none of her lights lit he takes her thickest wall on Hard, and that is seen before Work.
+  it("has his mark on the wall he will take, and on the light in its place once one is laid", () => {
+    const f = foeFight([{ key: "thief", move: "Snatch" }], [{ stands: { kind: "wall", health: 9 } }, { stands: { kind: "wall", health: 40 } }, "lamp"], { hard: true, lit: true, len: 5, before: (es) => void (es.enc.turn = 2) });
+    const [, thick, lamp] = f.uids.map(Number) as [number, number, number], s: DelveState = { inner: f.s, row: [] };
+    const laidIt = engine.step(s, KEY.lay(lamp, 3));
+    if (!laidIt.ok) throw new Error(laidIt.reason);
+    const taken = (x: DelveState) => signsOf({ obs: engine.observe(x), shown: null, view: engine.present(x) }).filter((y) => y.kind === "takes").map((y) => y.on);
+    expect([taken(s), taken(laidIt.state)]).toEqual([[{ card: thick }], [{ light: lamp }]]);
+    for (const box of ["desk", "phone"] as const) expect(render(s, box), box).toContain('data-sign="takes"');
+  });
 });
 
 // As asked on 2026-12-22: "the row must show where each Hound stands next turn before he commits a card."
@@ -708,6 +724,12 @@ describe("the King in gold on the page", () => {
     expect(seen(he("Two Blows", []), box)).toEqual({ gold: [24], blows: [["hit", false], ["hit", false]] });
     expect(seen(he("Two Blows", ["pick", "hail"]), box)).toEqual({ gold: [9], blows: [["hit", false], ["hit", false]] });
     expect(seen(he("The Great Blow", ["pick"]), box)).toEqual({ gold: [19], blows: [["reach", false]] });
+  });
+  // 2026-12-24, as asked: "as long as it stands on the page a turn before". On turn two of Hard his Great Blow of turn three is over him, and falls with each small hit.
+  it.each(["desk", "phone"] as const)("has the number of his next turn on him, as the cards laid leave it (%s)", (box) => {
+    const second = (row: Row): DelveState => laid([{ key: "kinggold", move: "First Blow" }], row, { len: 6, hard: true, before: (es, c) => { Object.assign(Object.values(c.foes!)[0]!, { n: 24, whole: 24, own: { past: 0, hung: 1 } }); es.enc.turn = 2; } });
+    const next = (row: Row) => [...render(second(row), box).matchAll(/data-sign="gilds" data-sign-n="([^"]+)"/g)].map((m) => m[1]);
+    expect([next([]), next(["pick"])]).toEqual([["72"], ["67"]]);
   });
   it("says on each card what it takes off the number, all its hits together, and nothing on one that gets in", () => {
     const marks = (row: Row) => [...render(he("Two Blows", row), "desk").matchAll(/data-sign="chips" data-sign-n="([^"]+)"/g)].map((m) => m[1]);

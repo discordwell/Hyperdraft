@@ -8,7 +8,7 @@ import {
   addBlock, applyStatus, beginModuleChoice, bleed, cardId, changeEnergy, changeStacks, createCard, dealHit, defOf, drive, emitMech, enemyByUid, enemyDef, evalAmount, faceNow, evalCondition, fireHook, forecastTurn, gainGold, gainPlace, handAtEndOfTurn, healRun, mechState,
   loseBlock, loseHp, namesChosen, needsTarget, pushEffect, raiseMostHealth, relicDef, relicId, runLines, standingOr, statusesOf, toDrawTop, toExhausted, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
-import type { CardData, CountOf, Does, Happened, Held, Need, Rule, Side } from "./kinds.ts";
+import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
 import { MARKS, WICK } from "./kinds.ts";
 import { beamed, beams, countsAsOne, holds, rules, wouldBeam } from "./beam.ts";
 import { giveFirefly, isFirefly, make } from "./made.ts";
@@ -16,10 +16,10 @@ import { cardWords, lineWords } from "./words.ts";
 import { MONEY } from "../content/economy.ts";
 import { DECK_KINDS, completes, kindsIn } from "../content/deck-kinds.ts";
 import { deckWorth, leftStanding, relicInDeck, thrown, turnsLeft, unarmed } from "./worth.ts";
-import { FEWER, MORE, PICKS, everyCardBurns, everyCardTwice, handStays, lightIsTaken, litByEveryWin } from "./deals.ts";
+import { CARRIED, FEWER, MORE, PICKS, everyCardBurns, everyCardTwice, handStays, lightIsTaken, litByEveryWin } from "./deals.ts";
 import type { Road, Waiting } from "./road.ts";
 import { canAimAt } from "./foes.ts";
-import { addCard, atBeacon, carriedWords, closeFight, drawBy, energyBy, hitBy, hub, openFight, sees, waitingIn } from "./road.ts";
+import { addCard, atBeacon, carriedWords, closeFight, drawBy, energyBy, hub, openFight, sees, waitingIn } from "./road.ts";
 
 /**
  * `spark`: Flame for ending a turn on energy that counts as 1. `carry`: Flame the next fight starts with for the first light,
@@ -72,9 +72,7 @@ export type WickView = {
   /** The most health this fight's beacon gives for each light it takes, or 0 where the lights stay yours. */
   readonly beacon: number;
   /** What winning on the energy you have now would do to the lantern; null where it is never lit. */
-  readonly won: { readonly lit: number; readonly last: Lantern["last"]; readonly pays: number; readonly gave: number; readonly heals: number; /** The Flame the energy left is in the next fight (`Held`). */ readonly left: number } | null;
-  /** The Flame each energy left would be in the next fight, won with what the hand holds (`Held`); 0 without such a card. */
-  readonly each: number;
+  readonly won: { readonly lit: number; readonly last: Lantern["last"]; readonly pays: number; readonly gave: number; readonly heals: number; } | null;
   /** Whom the foes' blows would land on, until your next turn: a foe, "you", or null where nothing turns them. */
   readonly lured: EnemyUid | "you" | null;
   /** The cards of the hand that are for one foe and, played now, would go to every foe. */
@@ -147,8 +145,6 @@ export type Fight = {
   sips?: number;
   /** The next hits on you miss, one for each of these, and give so much Flame as they do. */
   misses?: number[];
-  /** A Bow Wave is breaking over the foes: the fight has begun, and you have no hand yet. */
-  breaking?: true;
   lured?: number;
   twice: number;
   stayed: Record<string, number>;
@@ -163,8 +159,6 @@ export type Fight = {
   caught: number;
   /** Flame of fallen foes that waits for the end of the card being played (`takeLight`). */
   taken?: number;
-  /** Stolen Light: the Flame of the foe that fell last, which the next fight starts with. */
-  theirs?: number;
   /** A dark lantern costs something in this fight (`darkCosts`). */
   dreads: boolean;
   free: number;
@@ -351,6 +345,13 @@ const DOES: { readonly [K in Does]: (es: EncSim, s: Fight, n: number, ctx: Effec
   lose: (es, _s, n) => changeStacks(es, PLAYER, "grit", -n),
   raft: (_es, s, n) => void (s.raft = Math.max(s.raft, n)),
   wave: (_es, s, n) => void (s.wave += n),
+  // Flame and Exposed were counted in the blow.
+  rolls(es, _s, n, ctx) {
+    const left = n * (es.enc.turnState.over ?? 0), on = foes(es);
+    if (left === 0 || on.length === 0) return;
+    emitMech(es, WICK, "wave", left, () => `The wave rolls on: ${left} damage.`);
+    for (const uid of on) dealHit(es, ctx.source, PLAYER, { unit: "enemy", uid }, left, false);
+  },
   decoy: (_es, s) => void (s.decoy = true),
   sip: (_es, s) => void (s.sips = (s.sips ?? 0) + 1),
   // The turn's own start pays it (`afterDraw`), before whatever else was set for that turn, and so nothing that brings a turn's lines forward can take the energy just given.
@@ -516,47 +517,26 @@ type After = NonNullable<WickView["won"]>;
  * with none left, every act began in the dark whatever its player had done (three first players, 2026-12-22).
  */
 export function lightsAfter(es: EncSim, s: Fight, energy = energyAtWin(es, s)): After {
-  const kept = { ...lightsKept(es, s, energy), left: endsRun(es) ? 0 : leftOn(es, energy) }, each = beaconGives(es);
+  const kept = lightsKept(es, s, energy), each = beaconGives(es);
   if (kept.last === "out") return { ...kept, gave: 0, heals: endsRun(es) ? 0 : Math.min(tuned(es.game).warm * s.lit, es.run.maxHp - es.run.hp) };
   return each === 0 || kept.lit === 0 ? { ...kept, gave: 0, heals: 0 } : { ...kept, lit: 1, last: "given", gave: each * kept.lit, heals: 0 };
 }
 /** Energy that lights nothing: the win that lets the lantern go out. */
 const MISSED = 99;
 
-function lightsKept(es: EncSim, s: Fight, energy: number): Omit<After, "gave" | "heals" | "left"> {
+function lightsKept(es: EncSim, s: Fight, energy: number): Omit<After, "gave" | "heals"> {
   const most = (n: number): number => Math.min(n, ...rules(es, "star"));
   const fee = rules(es, "fee")[0];
   if (holds(es, "neverLit") || tuned(es.game).carry === 0) return { lit: 0, last: s.lit > 0 ? "out" : "dark", pays: 0 };
-  // Won by the wave of the fight before, with no hand yet to hold back with: the lantern stays as it was.
-  if (s.breaking) return { lit: s.lit, last: s.lit > 0 ? "kept" : "dark", pays: 0 };
-  if (winsLit(energy) || s.cover === 2 || litByEveryWin(es.game) || (energy > 0 && heldNow(es)?.keeps === true)) return { lit: most(s.lit + 1), last: "lit", pays: 0 };
+  if (winsLit(energy) || s.cover === 2 || litByEveryWin(es.game) || energy >= leastHeld(es)) return { lit: most(s.lit + 1), last: "lit", pays: 0 };
   if (s.lit === 0) return { lit: 0, last: "dark", pays: 0 };
   if (s.cover === 1) return { lit: most(s.lit), last: "kept", pays: 0 };
   if (fee !== undefined && es.run.gold >= fee) return { lit: most(s.lit), last: "kept", pays: fee };
   return { lit: 0, last: "out", pays: 0 };
 }
 
-/** What was left over of the blow that won the fight, where its card sends that on: over and over, for an upgraded Bow Wave. */
-function waveOf(es: EncSim): number {
-  const { resolving } = es.enc.piles;
-  return resolving === null ? 0 : (sideOf(es, resolving).over ?? 0) * (es.enc.turnState.over ?? 0);
-}
-/** What the last fight's blow left over breaks over whoever stands there, once, and as no attack: Flame and Exposed were counted then. */
-function breaks(es: EncSim, s: Fight): void {
-  const n = hitBy(s.waiting);
-  if (n === 0) return;
-  s.breaking = true;
-  for (const uid of foes(es)) if (es.enc.outcome === null) dealHit(es, SELF.source, PLAYER, { unit: "enemy", uid }, n, false);
-  if (es.enc.outcome === null) delete s.breaking;
-}
-
-/** What the cards of the hand do for a win, the best of them: two of a kind are no more than one. */
-function heldNow(es: EncSim): Held | null {
-  const all = es.enc.piles.hand.flatMap((h) => sideOf(es, h.uid).held ?? []);
-  return all.length === 0 ? null : { each: Math.max(...all.map((h) => h.each)), ...(all.some((h) => h.keeps) ? { keeps: true } : {}) };
-}
-/** The Flame a win on so much energy leaves for the next fight. */
-const leftOn = (es: EncSim, energy: number): number => (heldNow(es)?.each ?? 0) * energy;
+/** The least energy a win lights the lantern on, by what the hand holds (`Held`). */
+const leastHeld = (es: EncSim): number => Math.min(Infinity, ...es.enc.piles.hand.flatMap((h) => sideOf(es, h.uid).held?.least ?? []));
 
 /** Who draws the foes' blows: whoever has the most Flame, and you where that is as much as yours. */
 function brightest(es: EncSim): EnemyUid | null {
@@ -668,14 +648,14 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     init: () => ({ lit: 0, last: null, money: MONEY }),
     close(es, s, run) {
       if (s === null || es.enc.outcome !== "victory") return { ...run, lit: 0, last: run.lit > 0 ? "out" : "dark", road: closeFight(es, run, 0) };
-      const { lit, last, pays, gave, heals, left } = lightsAfter(es, s);
+      const { lit, last, pays, gave, heals } = lightsAfter(es, s);
       if (pays > 0) gainGold(es, -pays);
       if (gave > 0) raiseMostHealth(es, gave);
       if (heals > 0) healRun(es, heals);
       if (holds(es, "chart")) addCard(es, key("soot"), 0);
       // What the lantern keeps that no fight changes stays (a stranger's run lost its `money`, 2026-12-23); what the last fight's end gave does not.
       const { gave: _gave, healed: _healed, ...stays } = run;
-      return { ...stays, lit, last, ...(gave > 0 ? { gave } : {}), ...(heals > 0 ? { healed: heals } : {}), road: closeFight(es, run, last === "lit" ? lit : last === "given" ? gave / beaconGives(es) : 0, { theirs: s.theirs ?? 0, left, wave: endsRun(es) ? 0 : waveOf(es) }) };
+      return { ...stays, lit, last, ...(gave > 0 ? { gave } : {}), ...(heals > 0 ? { healed: heals } : {}), road: closeFight(es, run, last === "lit" ? lit : last === "given" ? gave / beaconGives(es) : 0, lightIsTaken(es.game) ? CARRIED : 0) };
     },
     carried(game, run, fight) {
       const lit = fight?.s?.lit ?? run.lit;
@@ -704,14 +684,14 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     const lights = tuned(es.game).carry > 0;
     if (es.enc.outcome === "victory") {
       const won = lightsAfter(es, s);
-      return (lights ? worth(es, won.lit) + 1.1 * won.gave + won.heals : 0) + 0.5 * waveOf(es);
+      return (lights ? worth(es, won.lit) + 1.1 * won.gave + won.heals : 0);
     }
     return leftStanding(es, s.raft > 0, holds(es, "boats") || everyCardBurns(es.game)) + thrown(es, s.kept ?? 0) + (lights ? worth(es, s.lit) / 2 : 0) + (1 + 2 * es.run.act) * Math.min(4, s.misses?.length ?? 0);
   },
   observe: (es, s): WickView => ({
     lit: s.lit, next: flameOf(s.lit + 1, es.game), played: es.enc.turnState.played, caught: s.caught,
     ones: [...new Set([1, ...rules(es, "asOne")])].sort((a, b) => a - b), twice: s.twice, wave: s.wave, raft: s.raft, waves: waves(es), third: holds(es, "third") ? 3 - (s.plays % 3) : 0, spark: tuned(es.game).spark, everyWin: litByEveryWin(es.game), beacon: beaconGives(es),
-    won: holds(es, "neverLit") || endsRun(es) ? null : lightsAfter(es, s, es.enc.player.energy), each: endsRun(es) ? 0 : leftOn(es, 1), lured: s.decoy ? luredThen(es) : null, beams: es.enc.phase === "player" ? es.enc.piles.hand.flatMap((h) => (wouldBeam(es, h.uid) ? [h.uid] : [])) : [], misses: s.misses?.length ?? 0, missing: missing(es, s), owes: owes(es, 1),
+    won: holds(es, "neverLit") || endsRun(es) ? null : lightsAfter(es, s, es.enc.player.energy), lured: s.decoy ? luredThen(es) : null, beams: es.enc.phase === "player" ? es.enc.piles.hand.flatMap((h) => (wouldBeam(es, h.uid) ? [h.uid] : [])) : [], misses: s.misses?.length ?? 0, missing: missing(es, s), owes: owes(es, 1),
     dark: takesCard(es, s, cardsATurn(es.game, es.run)),
   }),
   canPlay: (es, _s, card) => {
@@ -779,8 +759,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   foeFell(es, s, foe) {
     s.play.owed = owed(es);
     if (lightIsTaken(es.game) && foe.hp <= 0) {
-      s.theirs = foe.statuses.grit;
-      s.taken = (s.taken ?? 0) + s.theirs;
+      s.taken = (s.taken ?? 0) + foe.statuses.grit;
       if (es.enc.piles.resolving === null) takeLight(es, s);
     }
     const [times] = rules(es, "gaff");
@@ -817,8 +796,6 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       if (turn > 1 && holds(es, "glass")) changeStacks(es, PLAYER, "grit", -Math.floor(es.enc.player.statuses.grit / 2));
       if (turn !== 1) return;
       openFight(es, s.waiting);
-      breaks(es, s);
-      if (es.enc.outcome !== null) return;
       if (everyCardBurns(es.game)) es.enc.bonusRewards.push({ grant: "more", of: "picks", n: PICKS - 1 });
       const flame = flameOf(s.lit, es.game);
       if (flame === 0) return;

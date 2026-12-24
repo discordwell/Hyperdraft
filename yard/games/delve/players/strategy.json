@@ -2304,7 +2304,7 @@
    "name": "The Foreman",
    "tier": "elite",
    "act": 2,
-   "beats": "Strike the Foreman, not the Watch he calls: he is the fight. Guard Drive with a Brace.",
+   "beats": "Strike the Foreman, not the Watch he calls: he is the fight. Lay exactly as many cards as he calls (three, two, then four): each one off is a blow more, and on Hard they all go past the walls then. Guard Drive with a Brace.",
    "foes": "Foreman (188 HP): Heft the Hammer (10 block, Rise 3), Drive 22 that batters walls, Sweep 11 x2, Bellow (calls a Watch)",
    "itsTurns": "health taken 404, set-up that came due 20, Block spent 12, a card lost 2, answered (bare it took health, a card or money) 2",
    "reference": {
@@ -2346,7 +2346,7 @@
    "name": "The Mason",
    "tier": "boss",
    "act": 2,
-   "beats": "A long fight: build damage that grows (Cairns and Drive Home, the Fold behind walls) before it, since 375 HP behind 16 to 24 block a turn outlasts plain hits. Guard Break (31) and Spear (passes walls) with Braces.",
+   "beats": "A long fight: build damage that grows (Cairns and Drive Home, the Fold behind walls) before it, since 375 HP behind 16 to 24 block a turn outlasts plain hits. On Hard his First Step gives him Rise 6, so every blow from turn two on is 6 harder: dig before his Break, and end him by turn five. Guard Break and Spear (passes walls) with Braces.",
    "foes": "The Mason (375 HP): Set a Stone (16 block, Rise 3), Spear 14 x2 that passes walls, Call the Watch, Stand and Jab (24 block, Rise 4, 7), Break 31 that batters walls",
    "itsTurns": "health taken 49, answered (bare it took health, a card or money) 22, Block spent 16, nothing 4",
    "reference": {
@@ -2402,8 +2402,8 @@
    "name": "The Lamp-thief",
    "tier": "elite",
    "act": 3,
-   "beats": "Its turns are almost all health taken: bring guard that is not a wall (Snatch passes walls) and enough damage to beat 30 block on Slip Away turns.",
-   "foes": "Lamp-thief (420 HP): Snatch 9 x3 that passes walls, Cosh 22 that batters walls, Slip Away (8, 30 block, Rise 3)",
+   "beats": "His sack is his Snatch: it strikes past walls once for each light in it, three times at most, every other turn on Hard. Shake lights out with one large card a Work (40 health of his on Hard, each time 40 more), and have Guard for the Snatch. Leave him a small light each turn: on Hard, from turn two, with none lit he takes your thickest wall instead. When he falls every light and wall he took is yours again.",
+   "foes": "On Hard: Lamp-thief: Slip In 14 on turn one, then Snatch 12 for each light in his sack (three times at most, past walls), Cosh 36 that batters walls, Slip Away (14, 30 Guard); from turn two a Stone Hound and a Lamp-eater, who strikes from turn three",
    "itsTurns": "health taken 644, Block spent 30",
    "reference": {
     "met": 116,
@@ -2444,8 +2444,8 @@
    "name": "The Shield-bearer",
    "tier": "elite",
    "act": 3,
-   "beats": "Fell the Mender first, before Tend's Rise stacks; the Shield-bearer's 60 block on Shield Wall turns is wasted damage, so hit hardest on the other turns.",
-   "foes": "Mender (288 HP): Hammer 22, Tend (8, 20 block, Rise 3), Tongs 11 x3; Shield-bearer (240 HP): Shield Bash 24, Shield Wall (10, 60 block), Shove 14 x2",
+   "beats": "Fell the Mender first, with what reaches the one behind. On Hard a Shield-bearer who falls to your Work is up again at once and whole, once, while the Mender stands; so either the Mender falls before him, or the row has to fell the front twice. Lay your hits on the half his shield leaves free, and dig under it.",
+   "foes": "On Hard: Shield-bearer: Set the Shield 11, Bash 21 that batters walls, Shove 12 x2; Mender: Hammer 17 that batters walls, Tend (7, 20 Guard, Rise 3), Tongs 8 x3; from turn two a Stone Hound",
    "itsTurns": "health taken 446, Block spent 2",
    "reference": {
     "met": 113,
@@ -2535,7 +2535,7 @@
    "name": "The King in Gold",
    "tier": "boss",
    "act": 3,
-   "beats": "Lay the small hits to the left and the heaviest one last: each that is under his number comes off it and off his blow, and the last then goes in whole. At each notch of his bar the number is back, so keep a small hit for after it. What he hangs on is three times as much each turn, so do not wait; before The Great Blow, which passes walls, bring the number down or have Guard."
+   "beats": "Lay the small hits to the left and the heaviest one last: each that is under his number comes off it and off his blow, and the last then goes in whole. At each notch of his bar the number is back, so keep a small hit for after it. What he hangs on is three times as much each turn, so do not wait. The Great Blow of turn three passes walls: his number for it stands over him on turn two, and by turn three it has to be brought down by small hits or met with Guard."
   }
  ],
  "drafter": {

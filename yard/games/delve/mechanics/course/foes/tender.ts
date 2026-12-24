@@ -26,6 +26,11 @@ function keep(x: FoeCtx, now: Own): void {
   x.me.n = all(x).length;
 }
 
+function raise(x: FoeCtx, fallen: FallenFoe): void {
+  raiseFallen(x.es, fallen);
+  x.sign("raises", { foe: fallen.was.uid });
+}
+
 export const tender: Foe = {
   says: () => "Each turn he gets a fallen foe up again, as good as new, once each, and strikes as well.",
   more: [
@@ -44,9 +49,24 @@ export const tender: Foe = {
   acts: (x) => {
     const [next, ...rest] = lying(x);
     if (next === undefined) return;
-    raiseFallen(x.es, next);
+    raise(x, next);
     keep(x, { lying: rest, raised: [...own(x).raised, next.was.uid] });
-    x.sign("raises", { foe: next.was.uid });
   },
   raises: (x) => all(x).reduce((sum, e) => sum + e.maxHp, 0),
+};
+
+/**
+ * The elder Mender, beside the Shield-bearer. On Hard he gets each foe up the moment it falls to her Work (2026-12-24, as
+ * asked: "one who gets up again"): the strongest test player had both down by his second Work in 12 of the 17 fights there
+ * that cost him nothing. So she fells the one behind first, or brings enough for the front twice.
+ */
+export const elder: Foe = {
+  ...tender,
+  says: (hard) => (hard ? "He gets a fallen foe up again at once, in your Work, as good as new, once each, and strikes as well." : tender.says(hard)),
+  more: [...tender.more!, "On Hard this one is quicker: a foe that falls in your Work he gets up at once, if he still stands himself, and your next hit meets it whole. It makes no move that turn."],
+  sees: (x, fallen) => {
+    if (!x.hard || x.es.enc.phase !== "player" || !his(x, fallen.was)) return tender.sees!(x, fallen);
+    raise(x, fallen);
+    keep(x, { lying: lying(x), raised: [...own(x).raised, fallen.was.uid] });
+  },
 };

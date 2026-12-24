@@ -104,14 +104,14 @@ const STARTS_MS = 400, PAGE_MS = 2500;
 
 /** How far what a press before the script waits for has come. */
 export type WayThere = {
-  /** How much of the script's files is here, 0 to 1, from now on. */
-  readonly files: (share: () => number) => void;
+  /** How much of the files he waits for is here, 0 to 1, from now on; `stands`: the script does, and its own files are here whatever could be told of them. */
+  readonly files: (share: (stands: boolean) => number) => void;
   /** The script stands, and the page he goes to still waits for so many things. */
   readonly lacks: (things: number) => void;
   readonly done: () => number;
 };
 export function wayThere(now: () => number): WayThere {
-  let files = (): number => 0;
+  let files = (stands: boolean): number => (stands ? 1 : 0);
   let here: number | null = null, drawn: number | null = null;
   let [most, page] = [0, 0];
   const gone = (from: number | null, ms: number): number => (from === null ? 0 : 1 - Math.exp((from - now()) / ms));
@@ -123,7 +123,7 @@ export function wayThere(now: () => number): WayThere {
       if (most > 0) page = Math.max(page, 1 - things / most);
     },
     done: () => {
-      const come = drawn === null ? files() : 1;
+      const come = files(drawn !== null);
       if (come === 1) here ??= now();
       return FILES * come + STARTS * (drawn === null ? gone(here, STARTS_MS) : 1) + PAGE * Math.max(page, gone(drawn, PAGE_MS));
     },
