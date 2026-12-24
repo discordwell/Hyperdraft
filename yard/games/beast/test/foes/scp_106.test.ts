@@ -3,12 +3,13 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid } from "../../../../packages/core/src/index.ts";
-import { legalActions, observe, step } from "../../../../packages/core/src/index.ts";
+import { createLog, encSim, legalActions, observe, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { MOST } from "../../mechanics/cage/foes/scp_106.ts";
 import { asksText } from "../../mechanics/cage/foes/words.ts";
 import { slotsOf } from "../../mechanics/cage/row.ts";
-import { read } from "../helpers/cage-fixture.ts";
+import { cageObserve } from "../../mechanics/cage/words.ts";
+import { cageIn, read } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
 
@@ -51,6 +52,15 @@ describe("SCP-106", () => {
     const f = foeFight(["scp_106"], [["duck", 1], "surprise"]);
     expect(lineOf(f, 0).foe?.behind).toMatchObject({ name: "Duck+", next: { name: "Surprise!" } });
     expect(lineOf(asShown(f).after, 0).marks.find((m) => m.id === "net")).toMatchObject({ tip: "He has Duck+ with him." });
+  });
+
+  // Regression (2026-12-24): Wait For It put the hand by before he took it, so he took nothing.
+  it("takes the card he is behind out of a hand Wait For It keeps, and the next hand is counted without it", () => {
+    const f = playIn(foeFight(["scp_106"], ["surprise", "wait_for_it", "duck", "surprise", "duck"]), 1);
+    const said = (cageObserve(encSim({ game: f.game, state: f.s, log: createLog(false) }), cageIn(f.s)) as { nextHand?: number }).nextHand;
+    const end = asShown(f).after;
+    expect(has(end)).toHaveLength(1);
+    expect([said, piles(end).hand.length]).toEqual([5 + 3, 5 + 3]);
   });
 
   it("runs in on what comes again, with no panic from it", () => {

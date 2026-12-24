@@ -5,6 +5,7 @@
 // the tune giving way) are mixer.ts's. It never feeds anything back into the game.
 
 import type { Settings, Volumes } from "../shared/session/save.ts";
+import { spare } from "../shared/app/spare.ts";
 import { ahead } from "../shared/assets/ahead.ts";
 import { AGAIN_MS, again, bytes } from "../shared/assets/retry.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
@@ -68,8 +69,6 @@ const AIRS_KEPT = 3;
 /** What is heard all the time, and drawn first: the hand, the page and the case, what is swung and what a fist does. */
 const OFTEN = (id: SoundId): boolean => /^(?:card|ui|sym|case|swing|step)\.|^blow\.(?:fist|club)|^guard\.blunt|^hurt/.test(id);
 const isAir = (id: BedId | AirId): id is AirId => id.startsWith("air.");
-/** Resolves when the page has a moment to spare, and at the latest soon. */
-const idle = (): Promise<void> => new Promise((go) => (typeof requestIdleCallback === "function" ? requestIdleCallback(() => go(), { timeout: 200 }) : setTimeout(go, 12)));
 /** SPEC §8.7: a skip ramps playing sounds out over 20 ms. */
 const FADE = 0.02;
 /** A take drawn within this much of its moment still plays, s; one of a page or a thing in it, which is there to be looked at, within longer. */
@@ -255,8 +254,14 @@ class BedLayer {
   }
 }
 
+/** Whether a context made before any press may wait for one with nothing said of it: the browser that tells beforehand what it lets sound (Firefox) is the one that warns of it. */
+const mayWait = (): boolean => (navigator as { getAutoplayPolicy?: (kind: "audiocontext") => string }).getAutoplayPolicy?.("audiocontext") !== "disallowed";
+
 export class AudioEngine {
+  /** What sound comes out of, from the first press on: null is how everything here knows that nobody has pressed yet. */
   private ctx: AudioContext | null = null;
+  /** The same before the press that wakes it (`wait`). */
+  private made: AudioContext | null = null;
   private buses: Partial<Record<Bus, GainNode>> = {};
   private dips: { readonly music: GainNode; readonly air: GainNode; readonly dull: BiquadFilterNode } | null = null;
   private analyser: AnalyserNode | null = null;
@@ -273,6 +278,8 @@ export class AudioEngine {
   private readonly policy = new VoicePolicy();
   private readonly playing = new Map<number, Playing>();
   private dip: Dip | null = null;
+  /** Whether the sounds are being drawn, or are there. */
+  private drawing = false;
   private settings: Settings;
   private beds: Beds = { music: null, ambience: null, rain: false };
   private drunk = 0;
@@ -287,7 +294,7 @@ export class AudioEngine {
 
   constructor(settings: Settings) {
     this.settings = settings;
-    this.takes = new Takes((channels, length, rate) => new OfflineAudioContext(channels, length, rate), idle);
+    this.takes = new Takes((channels, length, rate) => new OfflineAudioContext(channels, length, rate), spare);
   }
 
   context(): AudioContext | null {
@@ -306,20 +313,28 @@ export class AudioEngine {
     else void ctx.suspend?.();
   }
 
-  /** Starts the context on the first press (SPEC §7.9). Safe to call on every press. */
-  unlock(): void {
-    if (this.ctx !== null) {
-      // Until a press has counted as a gesture (iOS Safari takes a touch's end, not its start), each press tries again.
-      if (this.ctx.state !== "running") {
-        void this.ctx.resume();
-        for (const el of this.elements) el.load();
-      }
-      return;
+  /**
+   * Makes the context before any press, asleep, with everything that hangs on it. The browser asks the machine for its
+   * sound as the first one is made, and the page stands still until the answer comes. Regression (2026-12-24, measured on a
+   * person's own kind of machine): made in the first press, it held the first card he lifted for 117 to 233 ms. The press
+   * only wakes it, and nothing is started on it before that.
+   */
+  async wait(): Promise<void> {
+    if (typeof AudioContext === "undefined" || !mayWait()) return;
+    await spare();
+    if (this.ctx !== null || this.made !== null) return;
+    try {
+      this.made = this.build();
+      // Where the browser lets a page sound before any press, it would run from here on.
+      void this.made.suspend();
+    } catch {
+      // The press makes it, and says what is wrong.
     }
-    if (typeof AudioContext === "undefined") return;
+  }
+
+  /** The context, and all that every sound goes through on its way out. */
+  private build(): AudioContext {
     const ctx = new AudioContext({ latencyHint: "interactive" });
-    this.ctx = ctx;
-    this.applySession();
     const hold = ctx.createDynamicsCompressor();
     hold.threshold.value = MIX.hold;
     hold.knee.value = 3;
@@ -352,6 +367,23 @@ export class AudioEngine {
     this.ambience = new BedLayer(this, air, MIX.crossfade.air);
     this.rain = new BedLayer(this, air, MIX.crossfade.air);
     this.applyVolumes(this.settings.volumes, 0);
+    return ctx;
+  }
+
+  /** Wakes the context on the first press, or makes it there (SPEC §7.9). Safe to call on every press. */
+  unlock(): void {
+    if (this.ctx !== null) {
+      // Until a press has counted as a gesture (iOS Safari takes a touch's end, not its start), each press tries again.
+      if (this.ctx.state !== "running") {
+        void this.ctx.resume();
+        for (const el of this.elements) el.load();
+      }
+      return;
+    }
+    if (typeof AudioContext === "undefined") return;
+    const ctx = this.made ?? this.build();
+    this.ctx = ctx;
+    this.applySession();
     // One element per streamed bed, unlocked now, inside the press.
     for (let i = 0; i < AUDIO_MANIFEST.filter((f) => f.play === "element").length; i++) {
       const el = new Audio();
@@ -361,14 +393,26 @@ export class AudioEngine {
     const probe = document.createElement("audio");
     this.format = probe.canPlayType(BED_TYPES.webm) !== "" ? "webm" : "m4a";
     void ctx.resume();
-    void this.takes
-      .open(async () => (await again(() => import("./patches.ts"))).PATCHES)
-      .then(() => this.takes.all(OFTEN))
-      .catch((e: unknown) => this.noteError(`sounds: ${String(e)}`));
+    this.draw();
     void audioIndex().then((j) => {
       this.index = j;
       this.setBeds(this.beds, true);
     });
+  }
+
+  /**
+   * Draws the sounds, and the air of the place he is in, as the page has moments to spare: with the first press, or before
+   * it on a page whose first press lifts a card. To draw takes no press, only to be heard does.
+   */
+  draw(): void {
+    if (this.drawing) return;
+    this.drawing = true;
+    void this.takes
+      .open(async () => (await again(() => import("./patches.ts"))).PATCHES)
+      .then(() => this.takes.all(OFTEN))
+      .catch((e: unknown) => this.noteError(`sounds: ${String(e)}`));
+    const { ambience } = this.beds;
+    if (this.ctx === null && ambience !== null && isAir(ambience)) void this.air(ambience);
   }
 
   // -------------------------------------------------------------------------
@@ -382,14 +426,13 @@ export class AudioEngine {
   }
 
   private applyVolumes(v: Volumes, tc: number): void {
-    const ctx = this.ctx;
-    if (ctx === null) return;
-    const g = MIX.gain;
+    const { ctx } = this, g = MIX.gain;
     for (const b of ["master", "music", "ambience", "effects", "ui"] as const) {
       const node = this.buses[b];
       if (node === undefined) continue;
       const target = dbToGain(g[b]) * v[b];
-      if (tc === 0) node.gain.value = target;
+      // While it sleeps nothing is heard to jump.
+      if (tc === 0 || ctx === null) node.gain.value = target;
       else node.gain.setTargetAtTime(target, ctx.currentTime, tc);
     }
   }
@@ -422,7 +465,7 @@ export class AudioEngine {
   air(id: AirId): Promise<AudioBuffer | null> {
     let p = this.airs.get(id);
     this.airs.delete(id);
-    p ??= again(() => import("./airs.ts")).then((m) => m.drawAir((channels, length, rate) => new OfflineAudioContext(channels, length, rate), id)).catch((e: unknown) => {
+    p ??= again(() => import("./airs.ts")).then((m) => m.drawAir((channels, length, rate) => new OfflineAudioContext(channels, length, rate), id, spare)).catch((e: unknown) => {
       this.noteError(`${id}: ${String(e)}`);
       return null;
     });

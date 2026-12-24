@@ -7,6 +7,7 @@
 import type { CardUid, EnemyUid, StepKey } from "./ids.ts";
 import type { StatusTable, Statuses } from "./statuses.ts";
 import { CLASSIC_STATUSES, noStatuses } from "./statuses.ts";
+import { onHimself } from "./query.ts";
 import type { EventBlock, GameEvent, LogEntry, TrackBeat, TrackStep, Zone } from "./events.ts";
 import type { StepDef } from "./content.ts";
 import type { Sym } from "./symbols.ts";
@@ -40,7 +41,7 @@ export type View = {
     readonly held: { readonly symbols: readonly Sym[]; readonly wilds: number };
     /** The enemies a module caged this fight (ask T3-caged), in the order caged; absent while none is. */
     readonly caged?: readonly EnemyUid[];
-    /** Those lying beaten who will get up, and the turn each stands on (engine/down.ts); absent while none is. */
+    /** Those lying beaten who will get up, and the turn each stands on by himself (engine/down.ts `DownState.up`; who is here can have him up sooner, which the observation says); absent while none is. */
     readonly down?: readonly { readonly uid: EnemyUid; readonly up: number }[];
   } | null;
 };
@@ -51,8 +52,9 @@ export function stepSize(def: StepDef): number | null {
   return null;
 }
 
+/** The track as a screen follows it event by event. What a man's own step asks is his health, which no event of the track tells: a screen counts it off what it shows of him (query.ts `symbolsOfHealth`). */
 export function trackBeats(progress: CaseProgress): TrackBeat[] {
-  return progress.beats.map((b) => ({ steps: b.steps.map((s): TrackStep => ({ key: s.key, placed: s.placed, size: stepSize(s.def), filled: s.filled, ...(s.lost === true ? { lost: true as const } : {}), ...(s.over === true ? { over: true as const } : {}) })) }));
+  return progress.beats.map((b) => ({ steps: b.steps.map((s): TrackStep => ({ key: s.key, placed: s.placed, size: onHimself(s.def) === null ? stepSize(s.def) : null, filled: s.filled, ...(s.lost === true ? { lost: true as const } : {}), ...(s.over === true ? { over: true as const } : {}) })) }));
 }
 
 export function meterView(progress: CaseProgress): number | null {
@@ -280,7 +282,7 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
       if (enc !== null) {
         enc.enemies = enc.enemies.filter((e) => e.uid !== ev.enemy);
         if (ev.caged === true) (enc.caged ??= []).push(ev.enemy);
-        if (ev.up !== undefined) (enc.down ??= []).push({ uid: ev.enemy, up: ev.up });
+        if (ev.up !== undefined) (enc.down ??= []).push({ uid: ev.enemy, up: ev.own ?? ev.up });
         else liftDown(enc, ev.enemy);
       }
       return;
@@ -337,9 +339,9 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
     case "encounterStarted":
       v.encounter = {
         turn: 0,
-        energy: 0,
+        energy: ev.energy ?? 0,
         block: 0,
-        drunk: 0,
+        drunk: ev.drunk ?? 0,
         statuses: noStatuses(table),
         hand: [],
         window: [],

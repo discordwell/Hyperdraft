@@ -196,7 +196,9 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "edgesFro
         x.port.emit("edgesUp", n, { card: x.s.uid, block: x.b });
       });
     },
-    words: (op, s) => `each turn you lay a tool${op.at === "next" ? " next to it" : ""}, all tools gain ${levels(s.n(op.n))}`,
+    // 2026-12-24, wording asked for (the lead): "each turn you lay a tool to its right, all tools gain a level". On the turn it
+    // is laid the place counts, and the words left it out; beside the course every block is to its right.
+    words: (op, s) => `each turn you lay a tool to its right, all tools gain ${levels(s.n(op.n))}`,
     // Its tiers on the edges a later Work lays anywhere, while a block is free to its right for the edge that earns them.
     worth: (op, _n, thing, r) => (reachedAtLeaf(op.at, thing, r.c.len) === 0 ? 0 : FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * EDGE_SHARE * r.c.len),
     scales: () => [],

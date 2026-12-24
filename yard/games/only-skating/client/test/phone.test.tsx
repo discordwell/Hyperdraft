@@ -42,6 +42,7 @@ import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
 import { CONTROL, DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, HUB, KINDS, SET, kindGlyph, mechOf, pageObs, readHub } from "../shape.tsx";
 import { saidOn } from "../spot-sign.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { topOf } from "../bodies.ts";
 import { cardMarks, foesLaid, laidFoes, placeIn, presentedHand } from "../table.tsx";
 
 /** Half a pile's width on the grip, in px of the page as drawn (grip.tsx). */
@@ -219,7 +220,8 @@ describe("the fight's layout on a phone", () => {
       for (const place of PLACES_FOUGHT)
         for (const fight of fights.slice(0, 4)) {
           const l = phoneLayoutOf(box, fight.foes, place);
-          const tallest = Math.max(...l.foes.map((f) => drawnOf(f).drawn));
+          // With who stands on him.
+          const tallest = Math.max(...l.foes.map((f, i) => drawnOf(f).drawn * Math.max(1, topOf(fight.foes[i]!.enemy) ?? 1)));
           // The stage is under half the box's height on a phone: its tallest figure a seventh of the box at the least (the
           // Last Park's rail stands Scuff high, under the line), Scuff, the smallest of the cast beside a boss two and a
           // half times her height on its perch, a fourteenth.
