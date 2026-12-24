@@ -66,8 +66,8 @@ export type Start = {
   readonly at?: AtFight;
 };
 
-/** Cuts a run short, for a trial of whether a build plays at all: past `ms` it stops at the next action. */
-export type Cut = { readonly ms: number };
+/** Cuts a run short: past `ms` it stops at the next action, for a trial of whether a build plays at all; after so many `fights` it stops as the last of them ends. */
+export type Cut = { readonly ms?: number; readonly fights?: number };
 
 export type Player = {
   /** The build's sim flags and what is laid on top, spelled out. */
@@ -337,12 +337,13 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
   const again = at === undefined ? start.again : undefined;
   const sameStart = log?.hash === undefined ? undefined : await beganThere(id, state, start, log.hash);
   const from = process.cpuUsage();
-  const until = cut === undefined ? Infinity : performance.now() + cut.ms;
+  const until = cut?.ms === undefined ? Infinity : performance.now() + cut.ms;
+  let fightsLeft = cut?.fights ?? Infinity;
   bot.reset();
   const record = new RunRecord(game, state);
   const turns = acts === true ? new ActsRecord(game, state) : null;
   const round = new RoundTrip();
-  for (let i = 0; i < MOST_ACTIONS && state.screen.screen !== "over" && performance.now() < until; i++) {
+  for (let i = 0; i < MOST_ACTIONS && state.screen.screen !== "over" && fightsLeft > 0 && performance.now() < until; i++) {
     if (state.screen.screen === "encounter" && state.screen.enc.turn > Math.min(MOST_TURNS, position?.turns ?? Infinity)) break;
     if ((position ?? at) !== undefined && state.screen.screen !== "encounter") break;
     const obs = core.observe(game, state);
@@ -357,6 +358,7 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
     if (!next.ok) throw new Error(`the game refused ${key}, which it had listed (act ${state.run.act}, day ${state.run.day}, action ${i + 1})`);
     record.step(state, obs, legal.action, next.state, next.events);
     turns?.step(state, obs, legal.action);
+    if (state.screen.screen === "encounter" && next.state.screen.screen !== "encounter") fightsLeft--;
     state = next.state;
   }
   const spent = process.cpuUsage(from);
