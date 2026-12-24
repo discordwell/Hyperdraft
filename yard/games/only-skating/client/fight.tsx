@@ -703,7 +703,7 @@ export function Fight(props: Props) {
   const ready = nothingToPlay(m.legal);
   const aim = m.aim;
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
-  const aimed = aim === null ? undefined : presentedHand(m)?.hand.find((x) => x.uid === aim), aimName = aim === null ? "" : aimed === undefined ? "the card" : cardLabel(aimed);
+  const picked = aim === null ? undefined : presentedHand(m)?.hand.find((x) => x.uid === aim), aimName = aim === null ? "" : picked === undefined ? "the card" : cardLabel(picked);
   // The card held now, by a drag or picked up by a click: every foe it can be played on is ringed while it is.
   const heldUid = dragged ?? aim;
   const heldFor = heldUid === null ? [] : playsOf(m.legal, heldUid);
