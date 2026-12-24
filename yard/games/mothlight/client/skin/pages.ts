@@ -252,7 +252,7 @@ ${cornerStyle}
 .story button { text-transform: lowercase; padding: 0 28px; min-height: 50px; font-size: 21px; }
 .story button::first-letter { text-transform: uppercase; }
 .story-row [data-control="rules"] { padding: 0 ${u(24, 20)} !important; display: inline-block !important; font-size: 21px !important; }
-.story-row [data-control="rules"] > * { display: none; }
+.story-row [data-control="rules"] > * { display: none !important; }
 .story[data-still] * { animation: none !important; }
 @keyframes story-in { from { opacity: 0; } }
 @keyframes story-nears { from { scale: 1.05; } }
