@@ -37,3 +37,9 @@ test('a Guard Flight beside her stops the first hit of a turn whatever it is, a 
   const rams = (at) => { const s = match([6, 0, 1]); if (at) out(s, s, 'guard', s, at); const { events } = end(s); assert.deepEqual(guards(events), []); return events.filter((e) => e.t === 'ram').map((e) => [e.dmg, e.cost]) }; assert.equal(rams().length, 1); assert.deepEqual(rams([0, 2]), rams())
   const arm = (at) => { const s = match([-2, 5, 0], 'match.rake'); if (at) out(s, s, 'guard', s, at); const { events } = end(s); return [events.filter((e) => e.t === 'hit' && e.by === 'arm').length, guards(events)] }; assert.deepEqual(arm(), [1, []]); assert.deepEqual(arm([0, -2]), [0, [RULE.takes]])
 })
+
+test('a flight with one turn of fuel left goes after nobody by itself: his ship that is sent away leaves it where it is, and it can come home; with two it goes after', () => {
+  const sent = (fuel) => { const s = match([0, 16]), his = out(s, s.him, 'tender', s, [0, 9]), hers = out(s, s, 'fighters', s, [0, 8], { fuel, on: s.next - 1 }); s.waits = 1; const [x, y] = cell(s, 0, 12), q = press(s, `his:send:${his}:c${x + s.ox},${y + s.oy}`), v = see(q).ships.find((p) => p.id === hers), [a, b] = cell(q, 0, 8); assert.equal(q.him.ships.length, 1); return { q, hers, stays: v.cell.join() === [a + q.ox, b + q.oy].join(), home: v.bays } }
+  const last = sent(1); assert.ok(last.stays); assert.ok(last.home.length); assert.ok(press(last.q, `send:${last.hers}:b${last.home[0]}`).hand.some((c) => c.id === 'fighters'))
+  assert.ok(!sent(2).stays)
+})

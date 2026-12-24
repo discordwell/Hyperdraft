@@ -258,10 +258,10 @@ function sends(s, p, to, how, seen) {
   return true
 }
 const next1 = (q, x, y) => Math.abs(q.x - x) + Math.abs(q.y - y) === 1
-/** q, a ship of the other side, has been sent away from x0, y0: a flight of hers that is with it goes after it as far as it can fly, everybody else is left where they are. */
+/** q, a ship of the other side, has been sent away from x0, y0: a flight of hers that is with it goes after it as far as it can fly, everybody else is left where they are, and so is a flight with one turn of fuel left, for it would not come home (`onward` says the same). */
 function chase(s, q, x0, y0) {
   for (const p of s.ships) if (p.on === q.id) {
-    p.back ??= { ...placeOf(p), by: q.id }; const at = CARDS[p.card].fly && near(grid(s), q.x, q.y, (x, y) => next1(q, x, y)); if (at && Math.abs(at[0] - p.x) + Math.abs(at[1] - p.y) <= p.go) { [p.x, p.y] = at; say({ t: 'go', id: sid(p), at: [...at] }) } else stands(s, p, null)
+    p.back ??= { ...placeOf(p), by: q.id }; const at = CARDS[p.card].fly && p.fuel !== 1 && near(grid(s), q.x, q.y, (x, y) => next1(q, x, y)); if (at && Math.abs(at[0] - p.x) + Math.abs(at[1] - p.y) <= p.go) { [p.x, p.y] = at; say({ t: 'go', id: sid(p), at: [...at] }) } else stands(s, p, null)
   }
 }
 export const facing = (dx, dy) => (Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 2 : 0) : dy < 0 ? 3 : 1)
