@@ -178,6 +178,8 @@ interface Begins {
   onDeals?: (on: boolean) => void;
 }
 
+const PRESSES = ['pointerdown', 'keydown'] as const;
+
 class Mover extends Component<Drawn & Begins & { play: Play }> {
   private over: HTMLDivElement | null = null;
   /** The first hand: it waits in the deck, or its cards leave it. */
@@ -192,11 +194,22 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
     const { step, play, opens, covered } = this.props;
     if ((step?.n !== 0 && !opens) || play.game.dealsItself || play.table.lookingBack || still() || typeof document.body.animate !== 'function' || !handOf(play.board).length) return;
     this.deals('waits');
-    if (!covered) this.deals('leaves');
+    if (!covered) this.begins();
   }
 
   componentWillUnmount() {
     if (this.dealing) this.deals(null);
+  }
+
+  /** The board can be seen. A game may have something to begin with (`opening`): the hand comes after it, or as soon as somebody presses. */
+  private begins() {
+    const { play: { game }, step } = this.props, go = () => {
+      PRESSES.forEach((press) => window.removeEventListener(press, go, true));
+      if (this.dealing === 'waits') this.deals('leaves');
+    };
+    if (!game.opening || step?.n !== 0) return go();
+    PRESSES.forEach((press) => window.addEventListener(press, go, true));
+    this.then.timer = setTimeout(go, game.opening);
   }
 
   /** What is in the hand in the first picture has come there: out of the deck, one after the other, turning over on the way, each heard as it lies down. */
@@ -253,7 +266,7 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
 
   componentDidUpdate(prev: Drawn & Begins, _state: unknown, stood: Snapshot) {
     const { step, board: now, beat, play, covered } = this.props, holds = play.hold?.source;
-    if (this.dealing === 'waits' && prev.covered && !covered) this.deals('leaves');
+    if (this.dealing === 'waits' && prev.covered && !covered) this.begins();
     if (this.dealing === 'leaves' && (holds || play.table.busy)) this.deals(null); // nobody waits for it
     if (holds) this.flights.get(holds)?.finish();
     const begins = beat !== null && beat !== prev.beat;

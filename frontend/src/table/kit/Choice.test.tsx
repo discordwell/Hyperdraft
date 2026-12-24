@@ -85,3 +85,18 @@ it('says under every card from the first look on what is done with it, and light
   shows([step('play', 'tip')]); // where the label does not name the card, nothing is made up
   expect(said()).toEqual([]);
 });
+
+// Magic, 2026-12-24 (the critic): Nature's Rhythm was let go of over the table, and its X = 0 to 5 stood 450 px over it on their creatures: measured on the card's way back.
+it('stands over the card it is of, where that will lie, while it is still on its way back into the hand', () => {
+  class Flight { currentTime = 0; }
+  vi.stubGlobal('Animation', Flight);
+  const flight = new Flight(), hand = document.createElement('div'), card = hand.appendChild(document.createElement('i')), own = { getAnimations: () => [flight], getBoundingClientRect: () => new DOMRect(400, flight.currentTime ? 700 : 300, 100, 100) };
+  hand.dataset.hand = '';
+  Object.assign(card, own);
+  const nowhere = { current: { x: 0, y: 0 } }, none = () => undefined;
+  const play = { game: {}, table: { steps: [], step: null }, board: { cards }, card: none, landed: { current: null }, el: () => card, hold: null, aimed: null, rest: none, make: none, bind: () => none, pointer: nowhere, pressedAt: nowhere } as unknown as Play;
+  render(<Here.Provider value={play}><Choice moves={moves} at="thing:tip" /></Here.Provider>);
+  expect(screen.getByRole('dialog').style.top).toBe('648px'); // 700, less what it rises by and the gap
+  expect(flight.currentTime).toBe(0);
+  vi.unstubAllGlobals();
+});
