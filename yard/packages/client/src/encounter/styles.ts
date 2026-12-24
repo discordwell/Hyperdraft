@@ -193,6 +193,21 @@ button.enc-block { --tick: 1.05; }
 /* The chain two cards of a pair hang on (Hand.tsx): over the gap, outlined so that it reads on a card's foot and on the table. */
 .enc-pair-tie { display: grid; place-items: center; color: var(--paper); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink)) drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink)); }
 .enc-hand-card[data-pulls="now"] + .enc-hand-card, .enc-hand-card[data-pulls][data-up="true"] + .enc-hand-card { outline: 4px solid var(--spot); outline-offset: 2px; border-radius: var(--radius-card); }
+/* The card beside the one he holds out that it would have him spend (Hand.tsx \`Reach\`): it stands up lit, and lit it stays while it may go on the case. */
+.enc-hand-card[data-asked] { outline: 4px solid var(--spot); outline-offset: 2px; border-radius: var(--radius-card); translate: 0 -14px; }
+.enc-phone-tab[data-asked] { outline-offset: 0; border-radius: 6px; translate: 0 -5px; }
+.enc-reach { background: var(--spot); color: var(--on-spot); --cut: var(--spot); box-shadow: 0 0 0 2px var(--ink); pointer-events: none; }
+/* Symbols come off this step, one a press: they stand out of it, each ready to be pulled. */
+.enc-tile[data-tears] { outline: 3px solid var(--ink); outline-offset: 1px; box-shadow: 0 0 0 5px var(--aim-ring), 0 0 0 6.5px var(--ink); z-index: 1; }
+.enc-tile[data-tears] [data-pip="on"] { animation: enc-loose calc(420ms * var(--pace)) ease-in-out infinite alternate; }
+@keyframes enc-loose { from { transform: rotate(-9deg) scale(1.12); } to { transform: rotate(9deg) scale(1.3); } }
+.enc-torn { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--aim-ring); color: var(--aim-halo); --cut: var(--aim-ring); box-shadow: 0 0 0 2px var(--ink); }
+.enc-over-him { position: absolute; z-index: var(--z-inspect); transform: translate(-50%, -50%); pointer-events: none; line-height: 1; color: var(--paper); -webkit-text-stroke: 0.13em var(--ink); paint-order: stroke fill; }
+.enc-over-him-n { display: inline-block; animation: enc-blow-grows calc(180ms * var(--pace)) cubic-bezier(0.2, 1.6, 0.4, 1); }
+.enc-over-him-more { position: absolute; left: 100%; top: 0; font-size: 0.5em; color: var(--spot); animation: enc-blow-more calc(700ms * var(--pace)) ease-out forwards; }
+@keyframes enc-blow-grows { from { transform: scale(1.7) rotate(-6deg); } }
+@keyframes enc-blow-more { 60% { opacity: 1; } to { opacity: 0; translate: 0 -0.9em; } }
+.enc-reduced .enc-tile[data-tears] [data-pip="on"], .enc-reduced .enc-over-him-n { animation: none; }
 .enc-ghost {
   border: var(--stroke-hair) dashed var(--paper); color: var(--paper); display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 6px;

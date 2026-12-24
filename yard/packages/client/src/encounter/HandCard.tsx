@@ -20,7 +20,9 @@ import { Sym } from "../shared/ui/Sym.tsx";
 import { aimedFace, cardName, cardNow, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
+import { pickingOf } from "./asked.ts";
 import { dragOf, pressCard, startPress } from "./drag.ts";
+import { nowKey } from "./places.ts";
 import { around, center, ease, fxOf, lerpRect } from "./fx/fx.ts";
 import { guideMarks } from "./guide.ts";
 import type { Controls } from "./hand-places.ts";
@@ -84,7 +86,7 @@ function ChooseButton(props: { readonly actionKey: string | null; readonly choic
   );
 }
 
-export function HandCard(props: { /** It stands up, under the pointer or selected; and where it is drawn: larger and over its place, or aside for the one that is up. */ readonly up: boolean; readonly box: Rect; /** Where what it can do stands while it is chosen and up. */ readonly controls: Controls | null; readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean; /** It hangs on a chain with the card beside it, which says that it is Paired. */ readonly tied?: boolean; /** Playing it pitches the card after it. */ readonly pulls?: boolean; /** What the room's rule hangs on it. */ readonly tag?: HandTag }) {
+export function HandCard(props: { /** It stands up, under the pointer or selected; and where it is drawn: larger and over its place, or aside for the one that is up. */ readonly up: boolean; readonly box: Rect; /** Where what it can do stands while it is chosen and up. */ readonly controls: Controls | null; readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean; /** It hangs on a chain with the card beside it, which says that it is Paired. */ readonly tied?: boolean; /** Playing it pitches the card after it. */ readonly pulls?: boolean; /** The card he holds out would ask for this one, or an open choice does: it stands up to go on the case at once. */ readonly asked?: "would" | "now" | undefined; /** What the room's rule hangs on it. */ readonly tag?: HandTag }) {
   const store = useStore();
   const snap = useSnap();
   const fx = fxOf(store);
@@ -108,6 +110,9 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
   if (raw === null) return null;
   const pending = m.live ? m.enc.pending : null;
   const choosing = pending !== null && pending.choice !== "scryPlace";
+  // What is asked for by a press on a card, and not for a place on the table.
+  const picking = pickingOf(m);
+  const now = props.asked === "now";
   const selected = snap.selected === uid;
   // Hidden while it is carried, while it springs back from a drop nothing took, and once it is let go to be played.
   const dragging = drag.holds(uid as CardUid);
@@ -147,7 +152,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
       ? { miss: face.miss, missPaid: m.enc.drinking.relief.missPaid, dead: face.deadSymbols, deadSpendsWild: m.enc.drinking.relief.deadSpendsWild, refused: face.refused }
       : undefined;
   const { controls } = props;
-  const chooseKey = choosing ? keyOf(m.obs, "chooseCard", (a) => a.card === uid) : null;
+  const chooseKey = picking !== null ? keyOf(m.obs, "chooseCard", (a) => a.card === uid) : null;
   return (
     <div
       ref={el}
@@ -161,10 +166,16 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
       data-up={props.up ? "true" : undefined}
       // Where it stands once it is up, for what is said beside it: on its way there it is somewhere else (TipLayer.tsx).
       data-stands={props.up ? [big.x, big.y, big.w, big.h].map((v) => Math.round(v * 10) / 10).join(" ") : undefined}
+      data-asked={props.asked}
       data-pulls={props.pulls === true ? (dragging || selected ? "now" : "true") : undefined}
       data-guide={marks?.card === uid ? "play" : marks?.spend.includes(uid) === true ? "spend" : undefined}
       style={at(r, { ...({ "--up": `${big.y - r.y}px`, "--under": `${Math.max(0, -below) + 8}px`, "--tilt": `${[-0.5, 0.4, -0.3, 0.5, -0.4][index % 5]}deg`, "--grew": r.w / laid, "--slid": `${r.w / 2 - middle}px` } as object), zIndex: props.up ? "var(--z-inspect)" : selected || dragging ? "var(--z-preview)" : 2 + index, ...(aside === 0 ? {} : { transform: `translateX(${aside}px)` }), ...(comes === undefined ? {} : { scale: comes }) })}
     >
+      {now && selected && controls !== null && (
+        <div className="enc-controls" data-card-controls={uid} data-words="prompt" data-controls-by={controls.by} style={{ position: "absolute", top: controls.y - r.y, height: controls.h, ...(controls.by === "left" ? { right: r.x + r.w - controls.x - controls.w } : { left: controls.x - r.x }) }}>
+          <ActionButton actionKey={nowKey(uid, null)}>SPEND ▸</ActionButton>
+        </div>
+      )}
       {selected && controls !== null && !choosing && (
         // Beside the card, in the strip over the others that it rises through (hand-places.ts `controlsBeside`): over
         // nothing of it, of another card or of a plate, and never where the press that selected it was, so the next click
@@ -193,10 +204,10 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
           )}
         </div>
       )}
-      {choosing && m.enc.pending !== null && m.enc.pending.choice !== "scryPlace" && (
+      {picking !== null && (
         // The choice's button sits on the spend band, which a choice cannot use; the rest of the card presses it too.
         <div data-choose-band={uid} style={{ position: "absolute", bottom: 3 - below, left: big.x - r.x + 3, width: big.w - 6, height: big.w < 136 ? 30 : 34, zIndex: 1 }}>
-          <ChooseButton actionKey={chooseKey} choice={m.enc.pending.choice} name={cardName(raw)} index={index} size={big.w < 136 ? 20 : 24} />
+          <ChooseButton actionKey={chooseKey} choice={picking} name={cardName(raw)} index={index} size={big.w < 136 ? 20 : 24} />
         </div>
       )}
       <div
@@ -209,13 +220,13 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
         style={{ position: "absolute", left: middle - laid / 2, width: laid, height: "100%", cursor: "grab", visibility: dragging ? "hidden" : "visible" }}
         onPointerDown={(e) => {
           tip.onPointerDown(e);
-          if (!pressCard(store, uid as CardUid, e.currentTarget, arrival !== null) || choosing) return;
+          if (!pressCard(store, uid as CardUid, e.currentTarget, arrival !== null) || (choosing && !now)) return;
           startPress(store, () => currentModel(store), uid as CardUid, "hand", e.nativeEvent, big);
         }}
         onClick={() => {
           if (!drag.meant(uid as CardUid)) return;
           if (chooseKey !== null) store.press(chooseKey);
-          else if (!choosing) store.select(uid as CardUid);
+          else if (!choosing || now) store.select(uid as CardUid);
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {

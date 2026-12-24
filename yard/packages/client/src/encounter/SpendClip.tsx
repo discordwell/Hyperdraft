@@ -43,7 +43,7 @@ import { guideMarks } from "./guide.ts";
 import { hunchWith, kindsOf } from "./hunch.ts";
 import { badHandWhy, lostWhy, poolWords, receiptRows, wasteWhy } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
-import { SLOT, useInHand } from "./places.ts";
+import { SLOT, useInHand, nowKey } from "./places.ts";
 import { PaysNow } from "./PaysList.tsx";
 import { GoneNow, LastSwings, goneNow } from "./Says.tsx";
 import { currentModel } from "./model.ts";
@@ -250,12 +250,14 @@ function useToSpend(): CardUid | null {
  * a plus. Its words begin with what it costs. Regression (2026-12-24, a first player): "SPEND 2" over the second one was
  * read as a price of 2 energy.
  */
-function EmptySlot(props: { readonly i: number; readonly r: Rect; readonly closes: boolean; readonly opens: boolean; /** It takes the card he has in hand, which lies in it now (`hot`), and does much there (`strong`). */ readonly lit: { readonly hot: boolean; readonly strong: boolean } | null; readonly u: number; readonly reduced: boolean }) {
+function EmptySlot(props: { readonly i: number; readonly r: Rect; readonly closes: boolean; readonly opens: boolean; /** It takes the card he has in hand, which lies in it now (`hot`), and does much there (`strong`). */ readonly lit: { readonly hot: boolean; readonly strong: boolean } | null; /** What a press does where an open choice puts a card on the case at once. */ readonly now?: () => void; readonly u: number; readonly reduced: boolean }) {
   const store = useStore();
   const selected = useToSpend();
   const can = selected !== null;
   const base = words("spend");
-  const w: TipWords = props.closes
+  const w: TipWords = props.now !== undefined
+    ? { page: "t:spend-limit", title: "One over your limit", line: "Put the card here and its symbols go on the case now. You can still spend as many as before when you end your turn." }
+    : props.closes
     ? { page: "t:spend-limit", title: "Closed if you play this card", line: "Play it and you can spend one card fewer this turn." }
     : props.opens
       ? { page: "t:spend-limit", title: "Opened if you play this card", line: "Play it and you can spend one more card this turn." }
@@ -275,7 +277,8 @@ function EmptySlot(props: { readonly i: number; readonly r: Rect; readonly close
       data-preview={props.closes || props.opens ? "true" : undefined}
       aria-label={`${w.title}. ${w.line}`}
       onClick={() => {
-        if (selected !== null) store.stage(selected);
+        if (props.now !== undefined) props.now();
+        else if (selected !== null) store.stage(selected);
       }}
       style={at(r, { zIndex: 2, borderStyle: props.opens ? "dotted" : "dashed", ...({ "--cut": "var(--panel)" } as object) })}
     >
@@ -326,14 +329,17 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const spent = props.spend;
   const hand = useInHand(m);
   const spot = hand?.places.get(SLOT);
-  const over = spot !== undefined && hand!.held?.zone === "spend" && hand!.held.step == null;
+  const over = spot !== undefined && (hand!.held?.zone === "spend" || hand!.held?.zone === "now") && hand!.held.step == null;
   // The next slot, or for a card taken out of its slot that slot.
-  const takes = hand !== null && staged.includes(hand.uid) ? staged.indexOf(hand.uid) : staged.length;
   const limit = enc.spendLimit;
-  const nSlots = Math.max(limit, staged.length, after?.spendLimit ?? 0);
+  // A card that goes on the case at once goes over the limit: one more slot opens for it.
+  const more = spot?.goes.zone === "now";
+  const takes = more ? limit : hand !== null && staged.includes(hand.uid) ? staged.indexOf(hand.uid) : staged.length;
+  const putNow = () => void store.press(nowKey(hand!.uid, null));
+  const nSlots = Math.max(limit, staged.length, after?.spendLimit ?? 0, more ? limit + 1 : 0);
   const slots = (layout.phone === true ? phoneSlotRects : spendSlotRects)(layout.clip, layout.spendSlot, nSlots);
   const kinds = new Set<SymId>(kindsOf(m, spent));
-  for (const b of enc.bothSpends) for (const sym of b.symbols) if (sym !== "wild") kinds.add(sym);
+  for (const symbols of [...enc.bothSpends.map((b) => b.symbols), ...(enc.early ?? [])]) for (const sym of symbols) if (sym !== "wild") kinds.add(sym);
   const key = pending ? null : store.endTurnKey();
   const s = f?.landing ?? null;
   const near = f === null || spent.length === 0 ? null : hunchWith(m, store.currentSession(), spent, store.spendable());
@@ -399,10 +405,10 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   return (
     <>
       {/* A press beside its slots is meant for them. */}
-      <div data-region="clip" className="enc-file" onClick={() => toSpend !== null && store.stage(toSpend)} style={at(layout.phone === true ? { x: layout.clip.x - 3, y: layout.clip.y - 5, w: layout.clip.w + 6, h: layout.clip.h + 10 } : layout.clip, { outline: over ? "var(--stroke-heavy) solid var(--spot)" : undefined })} />
+      <div data-region="clip" className="enc-file" onClick={() => (more ? putNow() : toSpend !== null && store.stage(toSpend))} style={at(layout.phone === true ? { x: layout.clip.x - 3, y: layout.clip.y - 5, w: layout.clip.w + 6, h: layout.clip.h + 10 } : layout.clip, { outline: over ? "var(--stroke-heavy) solid var(--spot)" : undefined })} />
       {slots.flatMap((r, i) => {
         const uid = staged[i];
-        const slot = <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit} lit={spot !== undefined && i === takes ? { hot: over, strong: spot.strong } : null} u={u} reduced={reduced} />;
+        const slot = <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit} lit={spot !== undefined && i === takes ? { hot: over, strong: spot.strong } : null} {...(more && i === takes ? { now: putNow } : {})} u={u} reduced={reduced} />;
         if (uid === undefined || m.faceOf(uid) === null) return [slot];
         const lifted = dragging?.uid === uid;
         return [
@@ -458,7 +464,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </Part>
         )}
         {s !== null && floorLands > 0 && (
-          <Part tip={{ page: "t:floor", title: `+${floorLands} wild`, line: badHandWhy(s, spent.length + enc.bothSpends.length) }} reduced={reduced} family="case" u={u} attrs={{ "data-floor": floorLands, "data-preview": "true" }}>
+          <Part tip={{ page: "t:floor", title: `+${floorLands} wild`, line: badHandWhy(s, spent.length + enc.bothSpends.length + (enc.early?.length ?? 0)) }} reduced={reduced} family="case" u={u} attrs={{ "data-floor": floorLands, "data-preview": "true" }}>
             +{floorLands}
             <Sym name="wild" size={sym} style={{ color: "var(--glyph)" }} />
           </Part>

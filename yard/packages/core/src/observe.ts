@@ -620,6 +620,8 @@ export type EncounterView = {
   readonly nextPlayHasBoth: boolean;
   /** Rule 7: the Both cards played this turn, whose symbols are spent at the end of the turn. */
   readonly bothSpends: readonly CardView[];
+  /** The symbols of each card spent in the middle of this turn over the limit: they are on the case already, and count for the Hunch and the bad hand at the turn's end. */
+  readonly early?: readonly (readonly CardSymbol[])[];
   /** Rule 29: something already went onto the case this turn (onto a step, or held, rule 28), so the Floor cannot happen. */
   readonly floorOff: boolean;
   /** Rule 160: the cards played this turn against the limit ("Plays this turn: 20 of 30"), shown only from economy.playsPerTurn.shownFrom plays on; null before. */
@@ -1728,6 +1730,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     nextTurn: enc.delayed.map((d) => mechLineText(es, d) ?? lineText(es, d)),
     nextPlayHasBoth: enc.turnState.nextPlayHasBoth,
     bothSpends: enc.turnState.bothPlayed.map(cview),
+    ...(enc.turnState.early === undefined ? {} : { early: enc.turnState.early }),
     floorOff: enc.turnState.placed,
     plays: playsView(game, enc.turnState.played),
     energyCarry: mechKeepsEnergy(es) ? enc.player.energy : hasStatic(es, "energyCarry") ? Math.min(enc.player.energy, energyCarryCap(es)) : null,

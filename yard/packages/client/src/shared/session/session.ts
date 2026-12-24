@@ -15,7 +15,7 @@ import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, setu
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
 import type { Preview } from "../preview/preview.ts";
-import { PREVIEW_SEED, eventsOf, previewAction, revealOf } from "../preview/preview.ts";
+import { PREVIEW_SEED, andThrown, eventsOf, previewAction, revealOf } from "../preview/preview.ts";
 import type { City } from "./city.ts";
 import { cityOf } from "./city.ts";
 import type { Filled, NoteDay } from "./found.ts";
@@ -84,12 +84,15 @@ function samePlan(a: EndTurnPlan | "over" | null, b: EndTurnPlan | "over" | null
 /** One press of his: `press` is the same for all that one press does, and `place` is where on the page he stood (undo.ts `Step`). */
 export type Pressed = { readonly press: number; readonly place: Place };
 
+/** The moves whose doing the page shows beforehand (`previewPlay`). */
+const PREVIEWED: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
+
 /**
  * The steps whose replay leaves the controls live (SPEC §6.10): what he does himself in his turn. Regression (a player's
  * log, 2026-12-22): a step is paid for "as often as you like", and the second press inside a second only hurried the
  * first one's replay along.
  */
-const OWN: ReadonlySet<Action["t"]> = new Set(["play", "mech", "scryPlace", "chooseCard", "doneChoosing"]);
+const OWN: ReadonlySet<Action["t"]> = new Set(["play", "mech", "scryPlace", "chooseCard", "chooseStep", "doneChoosing"]);
 
 function hasRunEnded(entries: readonly LogEntry[]): "won" | "lost" | null {
   for (const x of entries) {
@@ -809,8 +812,9 @@ export class Session {
   }
 
   previewPlay(key: string): Preview | null {
-    const legal = this.observation.legal.find((l) => l.key === key);
-    if (legal === undefined || legal.action.t !== "play") return null;
+    // A card put on a step by an open choice is legal though the observation lists only the card (core legalAction).
+    const legal = this.observation.legal.find((l) => l.key === key) ?? (key.startsWith("chooseCard:") ? legalAction(this.game, this.state, key) : null);
+    if (legal === null || !PREVIEWED.has(legal.action.t)) return null;
     return this.cached(`play|${key}`, () => previewAction(this.game, this.state, legal.action));
   }
 
@@ -853,7 +857,7 @@ export class Session {
   }
 
   private planOn(sample: Seed, action: Action, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo): { readonly plan: EndTurnPlan | "over" | null; readonly reveals: boolean } | null {
-    const r = step(this.game, publicSample(this.game, this.state, sample), action);
+    const r = andThrown(this.game, step(this.game, publicSample(this.game, this.state, sample), action));
     if (!r.ok || r.state.run.hp <= 0) return null;
     const reveals = [...eventsOf(r.events)].some((x) => revealOf(x.e) !== null);
     if (r.state.screen.screen !== "encounter") return { plan: "over", reveals };
