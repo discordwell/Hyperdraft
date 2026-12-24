@@ -23,6 +23,7 @@ import { drags, putDown } from "../ui/drag.ts";
 import type { PressAt } from "../ui/again.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
 import { Settling, clickSettled, pressSettled, watchSettling } from "../ui/settle.ts";
+import { useFinished } from "./finished.ts";
 import { kindOfPointer } from "./input.ts";
 import { CornerLayer } from "../ui/Corner.tsx";
 import { Settings } from "../ui/Settings.tsx";
@@ -232,6 +233,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         holding={() => store.holding}
         under={props.under}
         clears={props.clears}
+        jump={snap.shell.back === true ? (snap.shell.jump ?? null) : null}
         onApi={(api) => {
           store.stageApi = api;
         }}
@@ -559,6 +561,7 @@ export function App() {
   useBodyFacts(store, snap, kind, intro !== null ? "intro" : (over?.name ?? (s.drawer === null ? null : `drawer:${s.drawer}`)));
 
   useNextPictures(store, snap.obs);
+  useFinished(s.jump ?? 0);
 
   // What the fights are drawn with comes behind the title (later.ts), and at once when he goes on from it. A fight he
   // comes to first says it is on its way, in place of a page with nobody on it; a page of the introduction or a panel over

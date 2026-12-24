@@ -1337,6 +1337,11 @@ export type StageProps = {
   readonly under?: boolean;
   /** The first lesson is over, and its things run off the stage: the run's first fight comes in once they have (stage/driver.ts `place`). */
   readonly clears?: boolean;
+  /**
+   * One came back to this page by UNDO, or forward again (`ShellState.jump`), and it stands finished: everyone is in their
+   * place in its first picture (stage/driver.ts `place`). Null on a page a step led to.
+   */
+  readonly jump?: number | null;
   /** Told the stage's api once it draws, and null when it goes (or WebGL is missing and the fallback draws). */
   readonly onApi: (api: StageApi | null) => void;
   /**
