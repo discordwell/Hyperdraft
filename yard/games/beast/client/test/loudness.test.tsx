@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { LOUD, integrated, mix, moments, truePeak, type Session } from "../../../../tools/audio/session.ts";
 import type { Settings, SoundAsk } from "../../../../packages/shell/src/game.ts";
+import { ACT_LEAD } from "../../../../packages/shell/src/stage/weight.ts";
 import { BEDS } from "../../audio/beds.ts";
 import { BOSS_LUNGES, BOSS_SLAM, EGG, FOLLOWS_STRIKES, SOUNDS, bossLunge, follows, slam, struck, type BeastSound } from "../../audio/cues.ts";
 import { FAR, STRIKE } from "../../mechanics/cage/foes/scp_1471.ts";
@@ -85,8 +86,14 @@ it("brings SCP-1471 nearer with every step, the foot over the room it stands in,
 // wind-up stays under its blow, whatever that takes.
 it("sets each boss out for a blow with a sound of his own, under the blow it is for", async () => {
   const bosses = Object.keys(BOSS_LUNGES), forces = [0.2, 0.6, 1];
-  const loud = await moments(AUDIO, Object.fromEntries(forces.flatMap((f) => [[`blow ${f}`, struck("hit.beast", f)], ...bosses.map((id) => [`${id} ${f}`, bossLunge(id, f)!])])) as Record<string, readonly SoundAsk[]>, PLAYED.settings);
+  const lands = struck("hit.beast", 1).map((x) => ({ ...x, after: ACT_LEAD.boss }));
+  const loud = await moments(AUDIO, Object.fromEntries([
+    ...forces.flatMap((f) => [[`blow ${f}`, struck("hit.beast", f)], ...bosses.map((id) => [`${id} ${f}`, bossLunge(id, f)!])]),
+    ...bosses.map((id) => [`${id} whole`, [...bossLunge(id, 1)!, ...lands]]),
+  ]) as Record<string, readonly SoundAsk[]>, PLAYED.settings);
   for (const f of forces) for (const id of bosses) expect(loud[`blow ${f}`]! - loud[`${id} ${f}`]!, `${id} ${f}`).toBeGreaterThan(1);
+  // As asked with it: "no blow is louder than -12", its wind-up and its landing together.
+  for (const id of bosses) expect(loud[`${id} whole`]!, `${id} whole`).toBeLessThan(-12);
   // The Doorman is one man in his four forms.
   expect(new Set(bosses.map((id) => BOSS_LUNGES[id]!.sound)).size).toBe(bosses.filter((id) => !id.includes("_gate_")).length + 1);
 });

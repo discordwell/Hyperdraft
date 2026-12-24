@@ -338,7 +338,7 @@ export const bossStands = (id: string): SoundAsk & { readonly sound: BeastSound 
 export const BOSS_LUNGES: Readonly<Record<string, SoundAsk & { readonly sound: BeastSound; readonly rate: number; readonly gain: number }>> = {
   [thingId("grey")]: { sound: "lamps.contact", rate: 1, gain: 0 },
   [`${PREFIX}scp_2006`]: { sound: "comes.rug", rate: 1.45, gain: -1.5 },
-  [`${PREFIX}a2_director`]: { sound: "comes.person", rate: 1.4, gain: 0 },
+  [`${PREFIX}a2_director`]: { sound: "comes.person", rate: 1.8, gain: -3 },
   [`${PREFIX}a2_scp_3199`]: { sound: "lens.knock", rate: 2, gain: 4 },
   ...Object.fromEntries(["one", "two", "chains", "fire"].map((form) => [`${PREFIX}a3_gate_${form}`, { sound: "keys.clink", rate: 1, gain: 0 }] as const)),
 };
