@@ -20,10 +20,10 @@ export const TITLE_WORDS = {
   hook: "You are a living freight ship, bringing containers to Viviston, a city under siege. One of its lights goes out each day.",
   /** On the page of another way to set out, in place of the hook. */
   begins: (parts: readonly string[]): string => `You begin with ${parts.slice(0, -1).join(", ")} and ${parts.at(-1)} beside your usual parts. A run from here counts in no row of wins.`,
-  /** Over the two that begin one: what Hard does is said without pointing at anything (asked for so, 2026-12-23). */
-  fresh: "New run. On Hard, ships strike at full strength; on Regular, for less.",
-  /** In the new look no line stands over them: pointing at one, or a finger held on it, says what it is (asked for so, 2026-12-23). */
+  /** No line stands over them: pointing at one, or a finger held on it, says what it is (asked for so, 2026-12-23). */
   begin: { hard: { title: "Hard", line: "A new run. Ships strike at full strength." }, regular: { title: "Regular", line: "A new run. Ships strike for less, all else is the same." } },
+  /** Its name on every page (asked for so, 2026-12-24). */
+  tutorial: { title: "Tutorial", line: "Learn to fight in six short steps. No run begins, and you can leave at any time." },
   regular: { title: "Regular", line: "Ships strike for less. All else is the same." },
   hard: { title: "Hard", line: "Ships strike at full strength." },
   go: { title: "Continue", line: "Go on with the run you left." },
@@ -31,9 +31,8 @@ export const TITLE_WORDS = {
   waits: (start: string | null, hard: boolean, act: number, day: number): string => `${start === null ? "" : `${start}: `}${hard ? "Hard" : "Regular"}, act ${act}, day ${day}`,
   wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
   settings: { title: "Settings", line: "Speed, motion and sound." },
-  sure: (which: string): string => `You have a run under way${which === "" ? "" : ` (${which})`}. Start over?`,
-  yes: "Start over",
-  no: "Keep it",
+  /** On the button itself, at its first press while a run is under way: what the second does, and what it costs (asked for so, 2026-12-24). */
+  sure: { title: { hard: "Start Hard", regular: "Start Regular" }, gives: (which: string): string => `Give up ${which}`, line: "Press again and the new run begins. Press anywhere else and nothing changes." },
 } as const;
 
 /** Where one of her cubicles is pointed at that is not open; the one under her tail never will be (asked for so, 2026-12-23). */

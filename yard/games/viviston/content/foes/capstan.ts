@@ -31,7 +31,7 @@ export const capstan = foe({
 
 /** Its hull is how many lengths are still out. */
 export const chain = foe({
-  act: 0, hull: 5, pull: 5, wreck: 0, parts: [], n: { more: 2 }, meek: true, rooted: true,
+  act: 0, hull: 5, pull: 5, wreck: 0, parts: [], n: { more: 2 }, meek: true, counted: true, rooted: true,
   text: "Caught, it hauls nothing in, but pulls {more} harder next turn. Loose, it hauls you in one length, and its pull falls back to where it began.",
   plan: (): readonly Act[] => [{ t: "haul" }],
   does: {

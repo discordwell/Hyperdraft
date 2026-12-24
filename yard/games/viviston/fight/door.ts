@@ -17,6 +17,8 @@ export type Asked = {
   /** The grip that catches this foe now. */
   pull(foe: string): number;
   caught(foe: string): boolean;
+  /** The ship with the least hull; null: none has one. */
+  weakest(): string | null;
   /** The id of what stands in front of a rib. */
   front(rib: number): string | null;
   /** The things that would pay if it ended now. */
@@ -83,6 +85,7 @@ export function door(book: FightBook): Door {
         gripOn: (id) => f.gripOn(id),
         pull: (id) => { const x = f.foe(id); return x ? f.pullOf(x) : 0; },
         caught: (id) => { const x = f.foe(id); return x !== undefined && f.caught(x); },
+        weakest: () => f.weakest()?.id ?? null,
         front: (rib) => f.front(rib)?.id ?? null,
         keeps: () => s.things.filter((x) => (x.kind === "crate" || x.kind === "wreck") && pays(s, x) > 0).map((x) => x.id),
         tell: (id) => tell(k, s, id),
