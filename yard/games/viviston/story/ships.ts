@@ -279,7 +279,7 @@ export const BOSSES = {
   muster: {
     name: "The Muster", act: 1, frees: "esperanza",
     looks: "Twelve small ships lying plate to plate, so that they come as one great one.",
-    does: "Twelve small ships instead of one big one. Every turn three more come, however many are left. Each hits for as many as are loose.",
+    does: "Twelve small ships instead of one big one. Every turn four more come, however many are left. Each hits for as many as are loose.",
     half: "All twelve have come.",
     asks: "How many can you finish at once?",
     parts: ["looseOne", "bagOfBolts", "captainsChair"],
