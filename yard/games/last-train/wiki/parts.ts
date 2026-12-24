@@ -111,7 +111,7 @@ function partsOf(id: string, FOES: Readonly<Record<FoeKey, Foe>>): OwnPart[] {
   if (before !== undefined) lines.push(`It comes when ${inside(before.name)} falls, and the fight goes on.`);
   if (d.role === "hangman") {
     const hook = FOES.hook_car.name;
-    lines.push(`${foe.name} takes your back carriage late in Act ${foe.act}. Beat it, and that carriage comes home.`);
+    lines.push(`${foe.name} takes your back carriage as you come to day ${rowOf("a1-late")} of Act ${foe.act}, and the map shows where. Beat it, and that carriage comes home.`);
     lines.push(`Each carriage the ${hook} takes off your train gives ${inside(foe.name)} ${t.hangmanStep} Strength, until you beat the ${hook}.`);
   }
   return [{ title: "On the line", lines }];
@@ -225,7 +225,7 @@ export function runParts(): OwnPart[] {
         `The first day is always a fight. The last before the boss is always a station.`,
         `Each act has ${counted("pickup")} Pick-ups. ${HARD_ACTS.length === 3 ? "Every act has" : `Acts ${and(HARD_ACTS.map(String))} have`} ${counted("hard")} hard fights${HARD_ACTS.length === 3 ? "" : " each"}.`,
         `On day ${rowOf("a1-switch")} of Act 1, before your first fight, Buck climbs aboard with a carriage of his own. He brings three cards, and you may keep one. You start that fight with it in your hand.`,
-        `${bossNames(1).length > 1 ? `If ${inside(FOES.hangman.name)} is Act 1's boss, it takes your back carriage on day ${rowOf("a1-late")}.` : `On day ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes your back carriage.`} Your train is one carriage short until you beat it.`,
+        `${bossNames(1).length > 1 ? `If ${inside(FOES.hangman.name)} is Act 1's boss, it takes your back carriage on day ${rowOf("a1-late")}, where the map has a sign for it.` : `On day ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes your back carriage, where the map has a sign for it.`} Your train is one carriage short until you beat it.`,
       ],
     },
     {

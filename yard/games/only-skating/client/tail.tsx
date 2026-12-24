@@ -8,6 +8,7 @@ import { useId } from "react";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { GOD_TRICK_NAME } from "../mechanics/line/words.ts";
 import { GOD_TRICK_OF } from "../mechanics/types.ts";
@@ -47,10 +48,11 @@ const NO_SPLASH: ReadonlySet<SeenPart["part"]["why"]> = new Set(["grip", "line",
 /** The lowest row, a splash last where it has one: the tail's round end cuts into what stands there, and a bare number is not to be read then (2026-12-24, "−3" with the rim through it). */
 const clearOfRim = (row: readonly SeenPart[]): readonly SeenPart[] => [...row.filter((p) => NO_SPLASH.has(p.part.why)), ...row.filter((p) => !NO_SPLASH.has(p.part.why))];
 /** One row of parts as large as they are drawn, smaller where they need that, and in two rows before they are too small to read. */
-function partsIn(parts: readonly SeenPart[], z: { readonly w: number; readonly h: number; readonly gap: number; /** Under so much of their size they lie in two rows. */ readonly least: number }, comes: Comes | null = null): { readonly rows: readonly (readonly SeenPart[])[]; readonly h: number } {
+function partsIn(parts: readonly SeenPart[], z: { readonly w: number; readonly h: number; readonly gap: number; /** Under so much of their size they lie in two rows. */ readonly least: number }, comes: Comes | null = null, text = 1): { readonly rows: readonly (readonly SeenPart[])[]; readonly h: number } {
   const wide = (row: readonly SeenPart[]): number => row.reduce((n, p) => n + partWide(p, z.h, isAll(p, comes, parts)), z.gap * (row.length - 1));
   const one = Math.min(1, z.w / Math.max(1, wide(parts)));
-  if (one >= z.least || parts.length < 2) return { rows: [clearOfRim(parts)], h: z.h * one };
+  // In larger words (Settings, TEXT) one row is as much larger as ends well before the tail's round end.
+  if (one >= z.least || parts.length < 2) return { rows: [clearOfRim(parts)], h: z.h * Math.max(one, Math.min(1 + Math.min(1, 23 / z.h) * (text - 1), (0.85 * z.w) / Math.max(1, wide(parts)))) };
   // The wider of them above, since the tail's round end takes of the lower one.
   const cut = Math.ceil(parts.length / 2), rows = [parts.slice(0, cut), parts.slice(cut)].sort((a, b) => wide(b) - wide(a));
   return { rows: [rows[0]!, clearOfRim(rows[1]!)], h: z.h * Math.min(0.8, z.w / Math.max(...rows.map(wide))) };
@@ -60,7 +62,7 @@ const centred = (at: { readonly x: number; readonly w: number; readonly y: numbe
 
 /** The tail with a word on it and what that costs her. `cannot`: it takes no press now; `why`: the tape over it says so, and what for. */
 function TailFace(props: { readonly form: Form; readonly word: string; readonly cannot: boolean; readonly comes?: Comes | null; /** The end it is the price of. */ readonly of?: End | null; readonly block?: number; readonly would?: boolean; readonly parts?: readonly SeenPart[]; readonly thing?: string | null; readonly why?: ReactNode; readonly children?: ReactNode }) {
-  const z = ON[props.form], { word, cannot, comes = null, parts = [] } = props, laid = partsIn(parts, z.parts, comes);
+  const z = ON[props.form], { word, cannot, comes = null, parts = [] } = props, laid = partsIn(parts, z.parts, comes, useTextFactor());
   const two = laid.rows.length > 1, price = two ? z.two.price : z.price, partsAt = { ...z.parts, y: two ? z.two.parts : z.parts.y };
   return (
     <>

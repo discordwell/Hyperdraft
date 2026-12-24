@@ -13,6 +13,7 @@ import { demoOwed, slipTells } from "../run/hub/teaching.ts";
 import { overThePage } from "../shared/ui/Beside.tsx";
 import { ofTheCorner } from "../shared/ui/Corner.tsx";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { pageOfCase } from "../shared/wiki/pages.ts";
 import { paced } from "../shared/app/pace.ts";
 import { PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
@@ -233,7 +234,7 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
   return (
     <>
       {slip !== null && at !== null && (
-        <div ref={el} data-region="says" className="enc-slip" data-beside={at.beside ? "true" : undefined} data-out={slip.out ? "true" : undefined} style={{ left: at.x / fit, top: at.beside ? 0 : "100%", width: at.w, fontSize: at.size, ...(fit < 1 ? { transform: `scale(${1 / fit})` } : {}) }}>
+        <div ref={el} data-region="says" data-thing={pageOfCase(m.enc.case.id)} className="enc-slip" data-beside={at.beside ? "true" : undefined} data-out={slip.out ? "true" : undefined} style={{ left: at.x / fit, top: at.beside ? 0 : "100%", width: at.w, fontSize: at.size, ...(fit < 1 ? { transform: `scale(${1 / fit})` } : {}) }}>
           <span role="note" className="enc-says" style={at.beside ? undefined : { paddingTop: at.top }}>
             {slip.tells && <span className="enc-says-first">{STEP_LINE}</span>}
             {slip.rule && <SignHead m={m} size={at.size} />}
@@ -269,7 +270,7 @@ export function GoneNow(props: { readonly m: EncounterModel; readonly closes: bo
 export function LastSwings(props: { readonly m: EncounterModel; readonly plan: EndTurnPlan | null }) {
   if (props.plan === null || !lastBlows(props.plan)) return null;
   const n = props.plan.actors.filter((a) => a.acts).length;
-  return <Fact sym="fist" n={n} tone="hot" size={countSize(props.m)} data={{ region: "last-swings" }} tip={{ page: "t:hard", title: n === 1 ? "One last swing first" : "Last swings first", line: "On Hard, closing the case doesn't stop a swing that's already coming. Block it, or put him down first." }} />;
+  return <Fact sym="fist" n={n} tone="hot" size={countSize(props.m)} data={{ region: "last-swings" }} tip={{ page: "t:hard", title: n === 1 ? "One last swing first" : "Last swings first", line: "On Hard, closing an ordinary case doesn't stop a swing that's coming. Block it, or put him down first." }} />;
 }
 
 /** How large those counts are drawn. */

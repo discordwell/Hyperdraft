@@ -204,7 +204,7 @@ export function LayPrice(props: { readonly n: string; readonly px: number; reado
   );
 }
 
-type Fit = { readonly words: number; readonly name: number; readonly lines: number; readonly tear: number | null; /** How far down the painting goes. */ readonly foot: number; /** Where the name ends, across. */ readonly ends: number };
+type Fit = { readonly words: number; /** Its words are cut even at the least size. */ readonly cut?: true; readonly name: number; readonly lines: number; readonly tear: number | null; /** How far down the painting goes. */ readonly foot: number; /** Where the name ends, across. */ readonly ends: number };
 /** What a face was fitted to once, by all that decides it: a hand laid again, or a deck opened, measures nothing twice. */
 const FITTED = new Map<string, Fit>();
 
@@ -295,8 +295,13 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const name = useRef<HTMLSpanElement>(null);
   const text = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
+    /** Whoever draws the face can draw it larger, where its words stand under the size they are read at (`readAt`). */
+    const asks = (f: Pick<Fit, "words" | "cut">): void => void (!quiet && (f.cut === true || f.words < props.readAt) && props.onCut?.());
     const had = FITTED.get(key);
     if (had !== undefined) {
+      // Regression (a stranger's look by finger, 2026-12-24): what a held card becomes stood at 144 px the first time, and at
+      // 96 with its words in 9 px letters every time after, for a face fitted before never asked.
+      asks(had);
       if (fit?.key !== key) setFit({ key, fit: had });
       return;
     }
@@ -310,16 +315,16 @@ export function TicketFace(props: CardDrawn): ReactNode {
       return written!.scrollWidth <= room + 0.5 && (lines === 1 || written!.offsetHeight <= px * (NAME_LINE * lines + 0.2));
     };
     const named = written === null ? { name: most, lines: 1 } : nameAt(holds, most, /[ -]/.test(face.title));
-    let words = sizes.read.at(-1)!;
+    let set: Pick<Fit, "words" | "cut"> = { words: sizes.read.at(-1)! };
     if (!quiet) {
       const high = (px: number): number => ((el.style.fontSize = `${px}px`), el.scrollWidth <= w + 0.5 ? el.offsetHeight : Infinity);
       const size = wordsAt(high, all, wordsMost(cut, all, named), sizes, larger ? PICTURE_LARGER : PICTURE);
-      words = size ?? sizes.under.at(-1)!;
-      if (size === null || size < props.readAt) props.onCut?.();
-      el.style.fontSize = `${words}px`;
+      set = size === null ? { words: sizes.under.at(-1)!, cut: true } : { words: size };
+      el.style.fontSize = `${set.words}px`;
     }
+    asks(set);
     const stub = el.querySelector<HTMLElement>('[data-side="1"]');
-    const got: Fit = { words, ...named, tear: stub === null || el.offsetHeight === 0 ? null : Math.round(all - el.offsetHeight + stub.offsetTop), foot: all - el.offsetHeight, ends: written === null ? w : written.offsetLeft + written.offsetWidth };
+    const got: Fit = { ...set, ...named, tear: stub === null || el.offsetHeight === 0 ? null : Math.round(all - el.offsetHeight + stub.offsetTop), foot: all - el.offsetHeight, ends: written === null ? w : written.offsetLeft + written.offsetWidth };
     if (fonts && el.offsetHeight > 0) FITTED.set(key, got);
     if (fit === null || fit.key !== key || JSON.stringify(fit.fit) !== JSON.stringify(got)) setFit({ key, fit: got });
   });

@@ -81,7 +81,7 @@ import type { LineNow } from "../mechanics/train/lines-now.ts";
 import { linesNow } from "../mechanics/train/lines-now.ts";
 import { NO_MARKS, marksAt } from "../mechanics/train/marks.ts";
 import { playsNow } from "../mechanics/train/plays-now.ts";
-import { berthCards } from "../mechanics/train/runstate.ts";
+import { backCarGoesAt, berthCards } from "../mechanics/train/runstate.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { AshState, Lever, TrainCtx, TrainRun, TrainState } from "../mechanics/types.ts";
 import { ASH, LEVERS, TRAIN, at } from "../mechanics/types.ts";
@@ -907,10 +907,12 @@ function trainOf(g: Game, run: RunState, stay: readonly Rides[] = []): RunTrain 
   const r = trainRunOf(run);
   const { bills = [] } = roadOf(r);
   const n = r === null ? 0 : fightFlatcars(trainTuning(g), r, boltedOf(g, run));
+  const goes = backCarGoesAt(g, run, r);
   return {
     cars: standsOnTrain(run, r, n, boltedHolds(boltedOf(g, run), "boxcars", 0)).map((uid) => ({ kind: uid === null ? null : String(run.deck[uid as CardUid]!.card), billed: uid !== null && bills.includes(uid), ...(stay.some((l) => l.card === uid && l.stands) ? { stays: true } : {}) })),
     riders: (r?.riders ?? []).filter(isRider),
     ...(hauled(run) ? { hauled: true } : {}),
+    ...(goes === null ? {} : { takesAt: goes }),
   };
 }
 

@@ -95,16 +95,19 @@ const ORDERS = [
   { name: "Nobody sits there in armour", by: "End the turn with Shell on" },
 ] as const;
 const [STRIKES, WEARS, CASTS, THREE, ARMOUR] = [0, 1, 2, 3, 4];
-/** The order of a turn: each of them once before any comes again. Never "Nobody strikes" as the first of a fight. */
-function orderOf(a: At, turn: number): number {
-  const round = Math.floor((turn - 1) / ORDERS.length);
-  let left: readonly number[] = ORDERS.map((_, i) => i), now = 0;
-  for (let k = 0; k <= (turn - 1) % ORDERS.length; k++) {
-    now = pick(a.es, `order/${round}/${k}`, round + k === 0 ? left.filter((x) => x !== STRIKES) : left);
-    left = left.filter((x) => x !== now);
+/**
+ * Its orders up to the next turn's: each of them once before any comes again. Never "Nobody strikes" as the first of a fight. Those the page
+ * has told are kept: drawn anew from the seed each time, a test player that thinks on copies of another seed played under other orders (2026-12-24).
+ */
+function gives(a: At): readonly number[] {
+  const all = [...(a.mine.gave ?? [])];
+  while (all.length <= a.es.enc.turn) {
+    const k = all.length % ORDERS.length, round = (all.length - k) / ORDERS.length, given = all.slice(all.length - k);
+    all.push(pick(a.es, `order/${round}/${k}`, ORDERS.map((_, i) => i).filter((i) => !given.includes(i) && (i !== STRIKES || all.length > 0))));
   }
-  return now;
+  return all;
 }
+const orderOf = (a: At, turn: number): number => gives(a)[turn - 1]!;
 type Orders = Extract<KingRule, { readonly is: "orders" }>;
 /** She breaks it, once a turn, and the guards are on her before anything else happens. */
 function breaks(a: At, r: Orders, order: number): void {
@@ -411,7 +414,7 @@ export const KING: Table<KingRule> = {
     put: (a, _r, picked) => (guardsCome(a) ? picked + WITH_GUARDS : null),
     lunges: (a) => (guardsCome(a) ? (LUNGE as string) + WITH_GUARDS : null),
     size: (a, r, _move, n, as) => (as?.flags.includes(GUARDS) ? n + r.more * a.mine.more : n + r.grows * Math.floor(a.mine.n / 4)),
-    turn: (a) => void Object.assign(a.mine, { flat: false, in: orderOf(a, a.es.enc.turn) === ARMOUR }),
+    turn: (a) => void Object.assign(a.mine, { gave: gives(a), flat: false, in: orderOf(a, a.es.enc.turn) === ARMOUR }),
     begun: (a) => void (a.mine.done = true),
     plays(a, r, card) {
       if (defOf(a.es.game, a.es.run, card).type === "attack") breaks(a, r, STRIKES);

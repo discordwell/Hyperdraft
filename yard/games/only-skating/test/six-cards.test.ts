@@ -4,7 +4,7 @@
 // golden hand fixes the trick before it.
 
 import { describe, expect, it } from "vitest";
-import type { Game, GameState } from "../../../packages/core/src/index.ts";
+import type { CardUid, Game, GameState } from "../../../packages/core/src/index.ts";
 import { cardTextAt, endTurnPlan, observe } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import type { CardKey, FIGHTS, PartKey } from "../content/keys.ts";
@@ -307,6 +307,9 @@ describe("High Five", () => {
     const s = played(FIVE, { fixed: ["smith"] }), after = land(s);
     expect([offered(after), line(after).notches[uid(s, "smith")]]).toEqual([[], 4]);
     expect(seen(s).lands[0]!.fixes!.says).toBe("Smith+ has 4 more points for good.");
+    // And one whose Fix of this fight waits for its end, which it said was Fixed once more.
+    const waits = edit(game, played(FIVE), (es) => void es.enc.bonusRewards.push({ grant: "deck", does: "upgrade", n: 1, of: [uid(s, "smith") as CardUid] })), then = land(waits);
+    expect([seen(waits).lands[0]!.fixes!.says, offered(then).length, line(then).notches[uid(s, "smith")]]).toEqual(["Smith has 4 more points for good.", 1, 4]);
   });
 
   it("says in her hand how many tricks the next hand asks for", () => {
