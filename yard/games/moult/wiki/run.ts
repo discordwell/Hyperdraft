@@ -120,7 +120,7 @@ const end = (): OwnPart => ({
     `**${content.cases[LOYS[1] as never]!.name}.** Loy is in your old shell from the start.`, ...shell(game, YOU),
     `**${content.cases[LOYS[2] as never]!.name}.** Loy begins with nothing on but an apron.`, ...shell(game, SQUIRE),
     `**${OFFERED.name}**, the card Loy puts into your hand: ${cardTextAt({ game, combat: null }, OFFERED, 0)}`,
-    "**On turn five** Loy puts it all on.", ...shell(game, DRESSED),
+    "**On turn five, or once a third of Loy’s health is gone,** Loy puts it all on.", ...shell(game, DRESSED),
   ],
 });
 

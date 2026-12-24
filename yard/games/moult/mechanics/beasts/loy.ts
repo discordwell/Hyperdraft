@@ -5,7 +5,7 @@
 // him there is done to that one already. Only hers lies to his hand: he is in it at once, and she meets it whole, for one
 // blow of his at least.
 // Card for card (`follows`): in hers from the start, and what she plays decides what Loy does.
-// Her squire (`offers`, `dressed`): Loy takes Shell off her for energy, by a card put into her hand, and has all of it on from turn five.
+// Her squire (`offers`, `dressed`): Loy takes Shell off her for energy, by a card put into her hand, and has all of it on from turn five, or once a third of his health is gone.
 
 import type { CardId, CardUid, Content, EncSim, FallenFoe, FlagId, FoeTrait, StatusKey } from "../../../../packages/core/src/index.ts";
 import { changeEnergy, changeStacks, defOf, defeatEnemies, enemyDef, enemyMaxHp, hasFlag, loseBlock, pushEffect, setFlag, toExhausted, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
@@ -61,6 +61,11 @@ function brokenIn(a: At, act: 1 | 2): readonly string[] {
 const stepBelow = (a: At): number => [2, 1].map((k) => Math.ceil((a.e.maxHp * k) / 3)).find((n) => n < a.e.hp) ?? 0;
 /** What a Shell handed over costs her in health on turn five, for the players that measure the game. */
 const HANDED = 0.5;
+/**
+ * A third of all his health is gone, and he has it on at the next turn, sooner than turn five. Hand players, 2026-12-24: three good decks
+ * were through him in 3 and 5 turns, had the energy for nothing, and lost 3, 0 and 0 health.
+ */
+const thirdGone = (a: At): boolean => a.e.hp * 3 <= a.e.maxHp * 2;
 const theOffer = (a: At): CardUid | undefined => (Object.values(a.es.run.deck).find((c) => (c.card as string) === OFFER))?.uid;
 /** Loy puts the card into her hand, wherever it has got to since. */
 function offered(a: At): void {
@@ -286,12 +291,12 @@ export const LOY: Table<LoyRule> = {
   offers: {
     words: {
       name: "Your squire",
-      says: () => "Loy offers you energy for your Shell. Whatever you hand over Loy wears, and on turn five hits you with all of it.",
-      more: (r) => `The card comes back to your hand when you play it, ${counted(r.times, "time")} a turn at most. On turn five Loy puts on all you handed over, and takes no more of it.`,
+      says: () => "Loy gives you energy for your Shell. On turn five, or once a third of Loy's health is gone, all of it hits you.",
+      more: (r) => `The card comes back to your hand when you play it, ${counted(r.times, "time")} a turn at most. Once dressed, Loy takes no more of it.`,
     },
     turn(a, r) {
       a.mine.more = 0;
-      if (a.es.enc.turn < r.on) return offered(a);
+      if (a.es.enc.turn < r.on && !thirdGone(a)) return offered(a);
       withdrawn(a);
       becomes(a.es, a.e, DRESSED, a.e.hp, null, a.e.maxHp);
       say(a, "pullsOn", a.mine.n, a.mine.n > 0 ? "Loy puts on all you handed over." : null);
@@ -306,7 +311,7 @@ export const LOY: Table<LoyRule> = {
       if (a.mine.more < r.times) a.es.enc.turnState.comesBack = "hand";
     },
     marks(a, r) {
-      const { name, each } = a.opens(DRESSED, undefined, a.mine), turns = r.on - a.es.enc.turn;
+      const { name, each } = a.opens(DRESSED, undefined, a.mine), turns = thirdGone(a) ? 1 : r.on - a.es.enc.turn;
       return [
         { id: "handed", name: "Handed over", n: a.mine.n, says: a.mine.n === 0 ? "Nothing yet." : `Loy has ${a.mine.n} of your Shell.` },
         ...(turns <= 1 ? [comesNext(name, each)] : [later(name, turns, each[0]!.n)]),

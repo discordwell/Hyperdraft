@@ -200,7 +200,7 @@ export const hints: Hints = {
     loy_porter: "You have no relics as long as Loy has them on, so play the cards that do it alone. Hit hard, and take back the one first that helps you hit harder.",
     loy_her: `Make your first hit each turn a small one. On the turn Loy is about to climb out, knock Loy's Shell off, because what is left of it makes the ${card("crusher")} hit harder.`,
     loy_you: "Win with a few great attacks, because each one you play is one more hit on you. Knock Loy's Shell off before you moult, or Loy moults it into Might.",
-    loy_squire: "Hand over what the turn’s blow would not need, for energy that gets you ahead. Have your most Shell on for turn five, because all of it comes back in one blow.",
+    loy_squire: "Hand over what the turn’s blow would not need, for energy that gets you ahead. Before you take off the first third of Loy’s health, have your most Shell on for the turn after, because all of it comes back in one blow.",
     loy_dressed: "Put on all the Shell you have for the first blow. After it Loy only Cuts, and what you handed over is Shell that you have to break.",
     loy_cast: "Break it quickly. This one does not come down on you, and Loy is out in the open again. Leave no other cast lying.",
     loy_open: "Hit as hard as you can now. What Loy loses here is missing from the next shell, down to a quarter of its health. Leave no cast and don't moult, or Loy gets into the cast and hits you on the way.",

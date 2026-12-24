@@ -156,14 +156,27 @@ describe("your squire", () => {
     expect(observe(game, ends(last)).screen).toMatchObject({ enemies: [{ intent: { action: "cuts" } }] });
     expect([last, ends(last), ends(ends(last))].map(offered)).toEqual([0, 0, 0]);
   });
+  const told = (s: GameState) => { const { screen } = observe(game, s); if (screen.view !== "encounter") throw new Error("no fight"); return (screen.enemies[0]!.traits ?? []).find((t) => t.id === "inTurns" || t.id === "next") as unknown as { readonly id: string; readonly n: number; readonly turns?: number }; };
   it("turn five has nothing in it that was not told from the first turn on", () => {
     let state = hands(begins());
-    const told = (s: GameState) => { const { screen } = observe(game, s); if (screen.view !== "encounter") throw new Error("no fight"); return (screen.enemies[0]!.traits ?? []).find((t) => t.id === "inTurns" || t.id === "next") as unknown as { readonly id: string; readonly n: number; readonly turns?: number }; };
     for (const turns of [4, 3, 2, 1]) {
       expect(told(state)).toMatchObject(turns > 1 ? { id: "inTurns", n: OWN + TAKES, turns } : { id: "next", n: OWN + TAKES });
       state = ends(state);
     }
     expect(over(state)).toBe(`${OWN + TAKES} x1`);
+  });
+  // Hand players, 2026-12-24: three good decks were through Loy in 3 and 5 turns, had the energy for nothing, and lost 3, 0 and 0 health.
+  it("a third of Loy's health gone brings it on the turn after, and the page says so from the hit on", () => {
+    let state = hands(begins("cut cut cut cut cut"));
+    enc(state).enemies[0]!.hp = Math.ceil((enc(state).enemies[0]!.maxHp * 2) / 3) + 1;
+    expect(told(state)).toMatchObject({ id: "inTurns", turns: 4 });
+    state = plays(state, "cut");
+    expect(told(state)).toMatchObject({ id: "next", n: OWN + TAKES });
+    const next = ends(state);
+    expect([enc(next).turn, enc(next).enemies[0]!.enemy, over(next)]).toEqual([2, "loy_dressed", `${OWN + TAKES} x1`]);
+    // It comes once, whatever turn it is.
+    expect([next, ends(next), ends(ends(next))].map(offered)).toEqual([0, 0, 0]);
+    expect(observe(game, ends(next)).screen).toMatchObject({ enemies: [{ intent: { action: "cuts" } }] });
   });
   it("Loy's health goes on into her Shell", () => {
     let state = begins("cut cut cut cut cut");
