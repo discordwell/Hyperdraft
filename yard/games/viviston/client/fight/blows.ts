@@ -40,7 +40,7 @@ export type Blow = {
   /** How it goes for a hand of hers, if not as for all else. */ readonly cuts?: Way;
   /** Half gone it tears itself out of every hand: so many seconds of a turn are that alone. And how it strikes the turn after. */ readonly tears?: number; readonly rams?: Way;
   /** So many seconds more its end has, before anything that was won goes home. */ readonly ends?: number;
-  /** It is as wide as all that it strikes: it comes down over the middle of that and stays there, and what of it lands where is told by its picture (asked for so, 2026-12-23). */ readonly wide?: true;
+  /** It is as wide as all that it strikes: it comes down over the middle of that, or beside the first of it, and stays there, and what of it lands where is told by its picture (asked for so, 2026-12-23). */ readonly wide?: 'middle' | 'first';
   /** It strikes from afar: so much of its way down to her it goes itself. */ readonly dips?: number;
   /** It is blunt: it keeps its bow shut. */ readonly blunt?: true;
   /** Until it strikes it hangs a little higher than the others and does not drift. */ readonly still?: true;
