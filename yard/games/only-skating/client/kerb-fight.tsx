@@ -1,7 +1,7 @@
 // The kerb of a fight (docs/yard/only-skating/frame.md, section 1), under the street she skates. On its stone each has what
 // stands on it: she her health with its plasters, her Block and her line (kerb-line.tsx, laid over it by the fight), and
 // each of theirs his health under his feet (`StonePlate`). What is stuck on her lies on the stone under her health. On the
-// iron over it is what the run owns: her nuts, and at its other end what the gods, the crowd and her board have a say in,
+// iron over it is what the run owns: her coin, and at its other end what the gods, the crowd and her board have a say in,
 // and her parts (the owner's sheet, 2026-12-24; the act's name is said by the map's sign, corner.tsx).
 //
 // Sizes are in the px of the page it was drawn on (unit.ts), so all of it is one size with the page.
@@ -34,12 +34,12 @@ import type { Numbers } from "./would.ts";
 
 /**
  * Where her things stand, from the iron's top down (the sheet's sections 5 and 12, less the page's height over it): her
- * health's number with the plasters up to `to`, her Block's shield, what is stuck on her, her nuts, and what the iron holds
+ * health's number with the plasters up to `to`, her Block's shield, what is stuck on her, her coin, and what the iron holds
  * at its right end.
  */
 const HERS = {
-  desk: { x: 28, feet: 140, hp: 80, gap: 14, to: 286, field: 56, shield: { x: 303, h: 52 }, marks: { x: 30, y: 150 }, nuts: { x: 367, feet: 49, px: 30, n: 23 }, end: { right: 28, y: 3, h: 42, gap: 7, part: 42 }, taken: 480 },
-  phone: { x: 10, feet: 69, hp: 43, gap: 8, to: 138, field: 28, shield: { x: 139, h: 26 }, marks: { x: 6, y: 1 }, nuts: { x: 156, feet: 28, px: 22, n: 16 }, end: { right: 10, y: 0, h: 30, gap: 0, part: 24 }, taken: 250 },
+  desk: { x: 28, feet: 140, hp: 80, gap: 14, to: 286, field: 56, shield: { x: 303, h: 52 }, marks: { x: 30, y: 150 }, coins: { x: 367, feet: 49, px: 30, n: 23 }, end: { right: 28, y: 3, h: 42, gap: 7, part: 42 }, taken: 480 },
+  phone: { x: 10, feet: 69, hp: 43, gap: 8, to: 138, field: 28, shield: { x: 139, h: 26 }, marks: { x: 6, y: 1 }, coins: { x: 156, feet: 28, px: 22, n: 16 }, end: { right: 10, y: 0, h: 30, gap: 0, part: 24 }, taken: 250 },
 } as const;
 /** What each of the signs at the iron's right end takes of its room there, before her parts. */
 const SAID_W = { god: 50, debt: 62, crowd: 190, board: 130 } as const;
@@ -101,8 +101,8 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
         {props.signs}
         <PartsRow o={o} pops={m.pops ?? []} px={at.end.part * k} wide={Math.max(60, props.box.size.w - (at.taken + says) * k)} />
       </div>
-      <KerbRow o={o} style={{ left: u(at.nuts.x), top: u(at.nuts.feet - at.nuts.px), height: u(at.nuts.px), alignItems: "flex-end" }}>
-        <Owns {...props} o={o} s={{ ...kerbSizes(Infinity, phone), gap: 0, sign: at.nuts.px * k, n: at.nuts.n * k }} gods={false} stands />
+      <KerbRow o={o} style={{ left: u(at.coins.x), top: u(at.coins.feet - at.coins.px), height: u(at.coins.px), alignItems: "flex-end" }}>
+        <Owns {...props} o={o} s={{ ...kerbSizes(Infinity, phone), gap: 0, sign: at.coins.px * k, n: at.coins.n * k }} gods={false} stands />
         <BehindItem o={o} />
       </KerbRow>
       <HerPlate plate={plate} marks={marks} then={then?.hp} blockThen={then?.block} name={props.name} phone={phone} k={k} />
