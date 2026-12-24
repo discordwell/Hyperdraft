@@ -17,10 +17,10 @@ function Laid({ at, won, words, cause, told, story, record, again, decks, back, 
   return (
     <div className="cats-end" data-won={won === null ? 'none' : String(won)} data-phone={phone ? '' : undefined} style={{ '--s': s } as CSSProperties}>
       <div className="cats-end-garden" data-flat={flat ? '' : undefined} style={areaOf(garden)}>
-        <h2 aria-label={counted ? `${words}, ${cause}` : words} style={{ fontSize: size }}>
+        <h2 aria-label={words} style={{ fontSize: size }}>
           {words.split(' ').map((word, i) => <span key={i} aria-hidden>{[...word].map((c, k) => <i key={k} style={{ '--at': `${HOP_MS * n++}ms` } as CSSProperties}>{c}</i>)}</span>)}
         </h2>
-        {!counted && <p style={{ fontSize: size * 0.43 }}>{cause}</p>}
+        {counted ? <span role="img" aria-label={cause} /> : <p style={{ fontSize: size * 0.43 }}>{cause}</p>}
       </div>
       <div className="cats-end-lap" style={{ width: W, minHeight: H - lap.y }}>
         {record && <div className="cats-end-record">{record}</div>}

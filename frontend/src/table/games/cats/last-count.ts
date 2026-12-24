@@ -14,7 +14,7 @@ export const COMES_MS = 560, HELD_MS = 360, FALLS_MS = 400;
 /** Where nothing may move the last page comes after as long as ever. */
 const STILL_MS = 2200;
 /** A tick for each point, and no more than this for all of them, ms. */
-const TICK_MS = 60, LEAST_MS = 250, MOST_MS = 950;
+const TICK_MS = 60, LEAST_MS = 250, MOST_MS = 880;
 
 /** Whether the points have decided it: nobody counts where somebody gave up. */
 export const isCounted = ({ phase }: Pick<CatsBoard, 'phase'>): boolean => phase === 'over';
