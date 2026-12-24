@@ -193,6 +193,25 @@ describe("the fight on a phone", () => {
     expect(faults.slice(0, 20)).toEqual([]);
   });
 
+  // Regression (a player's look at 844 by 390, 2026-12-24): with the sign of his fork at the carriage over him, "Next turn" and
+  // the move after it stood right under the signs of the Devil at his table, and hid his whole head.
+  it("stands the words by the Devil's signs clear of his head as he sits at his table", () => {
+    const faults: string[] = [];
+    for (const size of PHONE_SIZES)
+      for (const flatcars of [4, 6, 8])
+        for (const beside of [1, 2, 3, 4].slice(0, flatcars)) {
+          const l = phoneTrainLayout(box(size), { flatcars, cars: {}, beside, foes: [{ uid: 1, kind: "devil_table", place: { at: "alongside" } }] }, aspectOf);
+          const f = l.foes[0]!;
+          // The fork's sign reaches a hair into the row over his own.
+          const fork: Rect = { x: f.intent.x + 42, y: f.intent.y - INTENT.h - 24, w: 44, h: 23 };
+          const r: Rect = { ...wordsBy(l, 1, chipsAt(f.intent, 2, TAP).w, 86, 18, [fork]), w: 86, h: 18 };
+          const middle = f.box.x + 0.76 * f.box.w;
+          const head: Rect = { x: middle - 0.12 * f.box.w, y: f.box.y + 0.02 * f.box.h, w: 0.24 * f.box.w, h: 0.3 * f.box.h };
+          if (meets(r, head)) faults.push(`${size.w}x${size.h}, ${beside} of ${flatcars} beside him: ${JSON.stringify([r, head])}`);
+        }
+    expect(faults).toEqual([]);
+  });
+
   // Regression (Burning Ties at 750 by 340, 2026-12-22): on a plate of 96 px a foe's two marks stood one over the other,
   // and the lower one under the gauge.
   it("gives one or two foes ahead on the rail plates that hold two marks side by side", () => {

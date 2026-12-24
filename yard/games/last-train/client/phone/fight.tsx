@@ -713,19 +713,22 @@ export function captionNeed(lines: readonly Said[], w: number, px: number = PHON
 /** What stands between a foe's intent and the words by it ("Next turn", the move after it), and the furthest they stand past its end. */
 const WORDS_GAP = 2;
 const WORDS_OFF = 12;
+/** The head of one who sits at the back of a carriage of his own (layout.tsx `runsBeside`), under what he means to do; of any other, nothing. */
+const headAtTable = ({ art, feet, box }: FoeSpot): readonly Rect[] => (runsBeside(art.replace(/^enemy\//, "")) ? [{ x: feet.x + (SITS_BACK - 0.15) * box.w, y: box.y, w: 0.3 * box.w, h: 0.35 * box.h }] : []);
 /**
  * Where the words by a foe's intent stand on a phone, `w` by `h` px, their top left; `chips` is how wide the intent is
  * drawn. Over it, else under it, else at its side, else over or under it as near its middle as is clear: of every plate, of
  * what the other foes mean to do, and of all else a finger presses. Regression (looked at, 2026-12-23): for a foe ahead,
  * whose intent stands right under Daisy's plate, they lay on what hangs under her health, and in some fights on her health.
  * `struck`: where the blows stand at the carriages. Regression (every move of every foe held by finger, 2026-12-23): the
- * Devil's second move lay under the sign of his first at the carriage over his head.
+ * Devil's second move lay under the sign of his first at the carriage over his head. And (a player's look, 2026-12-24) under
+ * the signs of the Devil at his table they hid his whole head: they go beside those, over the roof of his kitchen.
  */
 export function wordsBy(l: PhoneTrainLayout, uid: number, chips: number, w: number, h: number, struck: readonly Rect[] = []): Point {
   const f = l.foes.find((x) => x.uid === uid)!;
   const drawn = (at: FoeSpot["intent"], wide: number): Rect => ({ x: at.x - wide / 2, y: at.y - INTENT.h, w: wide, h: INTENT.h });
   const own = drawn(f.intent, f.intent.w ?? chips);
-  const taken: readonly Rect[] = [l.bar, l.hero.plate, l.heat, l.drag, l.phone.gauge, ...l.phone.piles, ...leverRows(l.phone.lever), ...l.cars.map((c) => c.chip), ...l.foes.flatMap((x) => [x.plate, ...(x === f ? [] : [drawn(x.intent, x.intent.w ?? INTENT.w)])]), ...struck];
+  const taken: readonly Rect[] = [l.bar, l.hero.plate, l.heat, l.drag, l.phone.gauge, ...l.phone.piles, ...leverRows(l.phone.lever), ...l.cars.map((c) => c.chip), ...l.foes.flatMap((x) => [x.plate, ...(x === f ? [] : [drawn(x.intent, x.intent.w ?? INTENT.w)])]), ...headAtTable(f), ...struck];
   const [left, right] = [SIDE / 2, l.stage.w - SIDE / 2 - w];
   const mid = f.intent.x - w / 2;
   const off = (x: number): number => Math.abs(x - mid);
