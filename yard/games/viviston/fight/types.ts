@@ -160,7 +160,7 @@ export type Did = { readonly verb: "grab" | "pass" | "throw" | "strike" | "drop"
 export type Now = { let: number; threw: number; /** What was thrown weighed so much, added up. */ flung?: number; slip: number; broke: number; closed: number; /** What her wounds got smaller by, added up. */ knit?: number; wounded: number; bled: number };
 
 /** A ship that is still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it. `blood`: it comes back, and what it cost her in this run is on top of its hull. `sent`: another ship lets it out (`comesIn`), and it waits for that however many turns go by. */
-export type Coming = { readonly kind: string; readonly in: number; readonly slot: number; readonly blood?: number; /** Its first blow in each turn is so much harder than it was. */ readonly harder?: number; readonly sent?: true };
+export type Coming = { readonly kind: string; readonly in: number; readonly slot: number; readonly blood?: number; /** Its first blow in each turn is so much harder than it was. */ readonly harder?: number; readonly sent?: true; /** Its blow lands in the turn it comes, however many it takes otherwise (`Arrives`). */ readonly ready?: true };
 
 export type State = {
   readonly group: string;

@@ -17,8 +17,8 @@ const boss = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "
 /** The ship at this place of the group comes on this turn, and is seen from the start as an outline (asked for so, 2026-12-23). */
 const later = (group: Group, foe: number, turn: number): Group => ({ ...group, arrives: [{ foe, turn }] });
 
-/** On Hard these stand there instead, and those named come with their turn (asked for so, 2026-12-24). */
-export const onHard = (group: Group, foes: readonly string[], ...arrives: readonly (readonly [foe: number, turn: number])[]): Group => ({ ...group, hard: { foes, ...(arrives.length === 0 ? {} : { arrives: arrives.map(([foe, turn]) => ({ foe, turn })) }) } });
+/** On Hard these stand there instead, and those named come with their turn (asked for so, 2026-12-24). `ready`: with a blow that lands in that turn, for one whose blow takes turns to come; one that loads by turns is given the turn it strikes in. */
+export const onHard = (group: Group, foes: readonly string[], ...arrives: readonly (readonly [foe: number, turn: number, how?: "ready"])[]): Group => ({ ...group, hard: { foes, ...(arrives.length === 0 ? {} : { arrives: arrives.map(([foe, turn, how]) => ({ foe, turn, ...(how === "ready" ? { ready: true as const } : {}) })) }) } });
 
 const DEALT: Readonly<Record<string, Group>> = {
   // Three plain corvettes, for the trial of the new look alone (asked for so, 2026-12-23): of no act, so no chart draws it.
