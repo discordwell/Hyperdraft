@@ -3,10 +3,13 @@
 // moult.ts does them; words.ts words them. A new one is a line here and a line in the table of moult.ts.
 
 import type { Amount, Condition } from "../../../packages/core/src/index.ts";
+import { relicId } from "../../../packages/core/src/index.ts";
 
 /** So many pearls, in words: what she pays with (`gold` to the core). */
 export const pearls = (n: number): string => (n === 1 ? "1 pearl" : `${n} pearls`);
 export const MOULT = "moult";
+/** The relic with which every card costs nothing and is gone once played (Everything Must Go). Faces are read from a run alone, so it goes by its name. */
+export const ONCE = relicId("fare");
 
 export type Does =
   /** Moult now, beside the turn's own; at 1 Might for every n Shell. */
@@ -23,11 +26,13 @@ export type Does =
   | "holds" | "holdsAtMost" | "straps"
   /** She loses n Shell; all of it (`dropped` is what went). No moult: no Might. */
   | "strip" | "stripAll"
+  /** She hands n Shell to the foe that asks for it, for 1 energy (mechanics/beasts/loy.ts `offers`). */
+  | "gives"
   /** She takes off all her Shell until her turn ends. */
   | "hang"
   /** What the card made her lose is her cast now. */
   | "dropCast"
-  /** n Shell, or 9 where it finds her Soft (Buckram). */
+  /** n Shell, or 9 where it finds her Soft (Layer on Layer). */
   | "buckram"
   /** The next n hits on her miss. */
   | "slip"
@@ -190,7 +195,7 @@ export type Rule =
   | "unsmelt"
   /** A new cast keeps the Shell of the one before it; Shell knocked off her goes into the cast. */
   | "nest" | "nestKnocked"
-  /** After a moult her next n attacks hit once more. */
+  /** After a moult each hit of her next n attacks lands twice. */
   | "milk"
   /** While she is Soft each Might of hers stops n of a hit and is gone; the foe takes what it stops. */
   | "barely" | "barelyBack"

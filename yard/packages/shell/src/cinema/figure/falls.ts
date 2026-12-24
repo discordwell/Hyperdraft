@@ -27,8 +27,8 @@ export type Fallen = {
   readonly arms?: number;
   /** What he carries, from his hands to where it lies on the floor before him, 0 to 1; what is on a hinge shuts on the way (hinge.ts). */
   readonly drops?: number;
-  /** How far each part of him is into the pose his fall ends in (`Fall.ends`), 0 to 1. */
-  readonly sinks?: { readonly legs: number; readonly trunk: number; readonly head: number; readonly hands: number };
+  /** How far each part of him is into the pose his fall ends in (`Fall.ends`), 0 to 1; `holds`: how he lays what is still in his hand, for one who has it there to the end. */
+  readonly sinks?: { readonly legs: number; readonly trunk: number; readonly head: number; readonly hands: number; readonly holds?: number };
   /** How far what is round and in his other hand has gone its own way, down on its rim, off and flat on the floor (joints.ts `Rolls`), 0 to 1. */
   readonly rolls?: number;
   /** How far the hand that carries nothing sinks on to him, and how far he is on what of him hangs on a pin (joints.ts `Door`), 0 to 1. */
@@ -49,10 +49,18 @@ export type Fall = {
   readonly tails?: true;
   /** By when what goes its own way as he falls lies (joints.ts `Apart`), ms: absent, as he does. */
   readonly apart?: number;
+  /** What of that stays his all the same, by its joint's name: what he strikes with, in the hand that has it. */
+  readonly keeps?: RegExp;
+  /** He looks after what he lets go of as he falls, as his file has it (joints.ts `Glance`). */
+  readonly minds?: true;
+  /** How he goes down where he will be up again from it by himself. Absent: as he does for good. */
+  readonly back?: "hands";
   /** How he gets up again from it, one with knees (rises.ts). */
   readonly rises?: Rise;
   /** For one with knees: how he sits as he lies, in the words of a blow's pose. */
   readonly ends?: Pose;
+  /** The face he is left with, by its name in his file, where that says none itself (joints.ts `Looks.ends`). */
+  readonly face?: string;
   /** `own`: this body's own number, 0 to 1, so that three of a kind do not go down as one. */
   at(ms: number, own: number): Fallen;
 };
@@ -71,10 +79,14 @@ const TREE = 580;
 const WRECK = 700;
 /** One who hangs over his heels before he goes over: he lies; and what he let go of has stood on by itself till then, and lies over him, as his hat does behind him. */
 const TOPPLED = 860, CROSSED = 1120;
-/** One as heavy as three who sits down: his knees give and what he held is on the floor; he is; and what rolled away from him lies flat, last of all. The first two are when the biggest of a game's falls are heard (Only Skating's `boss.falls`). */
-const GIVES = 700, SITS = 1100, ROLLED = 1420;
+/** One as heavy as three who sits down: his knees give and what he held is on the floor; he is; and what rolled away from him lies flat, last of all. All of it is over while his fight is still on the page, which goes 1500 ms after the blow, and he falls only once the blow has let go of him (Only Skating's `BOSS_GOES`): with that hold the first two are when the biggest of its falls are heard. */
+const GIVES = 540, SITS = 930, ROLLED = 1140;
 /** One who settles in a heap: his head is down last, as what comes next has begun. */
 const HEAP = 480;
+/** One who comes down on his hands: on his knees, and on those. */
+const KNEELS = 250, HANDS = 560;
+/** The same for good, slower, for he looks after what he lets go of: on his knees; on his hands; and what he bears breaks, a moment before his fight is off the page. */
+const FAILS = 500, BOWS = 860, SNAPS = 950;
 
 /** They give under him, he sinks on them, and all that is over them comes down forward. */
 function onKnees(ms: number, own: number): Fallen {
@@ -162,6 +174,26 @@ export const FALLS = {
       return { ...UP, sinks: { legs: sits * (1 - 0.05 * jar(ms, 210, 130)), trunk: 0.2 * sits + 0.8 * sinks - 0.06 * jars, head: part(ms, 150, LIES + 40) ** 1.5 - 0.1 * jars, hands: soft(part(ms, 60, LIES - 20)) }, spreads: soft(part(ms, 20, 260)), drops: part(ms, 60, 250) ** 1.7 };
     },
   },
+  /** One too old to be thrown: his knees give in his long coat, and he comes down over them on to his hands, what he bears whole in the one of them and lying along the floor. */
+  hands: {
+    knocks: [{ at: KNEELS, hard: 0.6 }, { at: HANDS, hard: 0.7 }],
+    keeps: /./, rises: RISES.climbs,
+    ends: { hips: { ahead: 0.02, down: 0.2, faces: 58 }, trunk: { bent: 58, turned: 0 }, head: { faces: 44, down: 6 }, front: { ahead: -0.06, up: 0, heel: 70 }, back: { ahead: -0.2, up: 0, heel: 70 }, hand: { at: -72, out: 0.94, aside: 0, up: 0 }, holds: 3, other: { at: -84, out: 0.94, aside: 0, up: 0 } },
+    at(ms) {
+      const sits = part(ms, 0, KNEELS) ** 1.6, sinks = part(ms, 120, HANDS) ** 1.5, jars = jar(ms, HANDS, 200);
+      return { ...UP, sinks: { legs: sits * (1 - 0.05 * jar(ms, KNEELS, 140)), trunk: 0.15 * sits + 0.85 * sinks - 0.06 * jars, head: soft(part(ms, 160, HANDS + 60)) - 0.25 * jars, hands: soft(part(ms, 60, HANDS - 10)), holds: soft(part(ms, 60, HANDS - 10)) } };
+    },
+  },
+  /** The same, and for good: he has let go of what he wore over his arm and looks after it as it goes, then his knees give, then his hands, and what he bears breaks under him, last of all. */
+  lets: {
+    knocks: [{ at: FAILS, hard: 0.5 }, { at: BOWS, hard: 0.8 }, { at: SNAPS, hard: 0.3 }],
+    apart: SNAPS / 0.84, keeps: /^weapon$/, minds: true, back: "hands",
+    ends: { hips: { ahead: 0.02, down: 0.2, faces: 58 }, trunk: { bent: 60, turned: 0 }, head: { faces: 44, down: 24 }, front: { ahead: -0.06, up: 0, heel: 70 }, back: { ahead: -0.2, up: 0, heel: 70 }, hand: { at: -72, out: 0.94, aside: 0, up: 0 }, holds: 3, other: { at: -84, out: 0.94, aside: 0, up: 0 } },
+    at(ms) {
+      const gives = soft(part(ms, 170, FAILS)), sits = 0.25 * soft(part(ms, 40, 280)) + 0.75 * gives ** 1.6, sinks = part(ms, FAILS - 90, BOWS) ** 1.7, hands = soft(part(ms, FAILS - 80, BOWS - 10)), jars = jar(ms, BOWS, 200);
+      return { ...UP, sinks: { legs: sits * (1 - 0.05 * jar(ms, FAILS, 150)), trunk: 0.2 * sits + 0.8 * sinks - 0.05 * jars, head: 0.75 * soft(part(ms, FAILS - 40, BOWS + 50)) + 0.25 * soft(part(ms, SNAPS, SNAPS + 220)) - 0.15 * jars, hands: 0.25 * gives + 0.75 * hands, holds: hands } };
+    },
+  },
   /** One in a cloak to his shins: his legs give under it, it settles straight down and spreads on the floor, and what is in it goes on down, his head last, nodding over. What he held lies before him. */
   heap: {
     knocks: [{ at: 190, hard: 0.6 }, { at: HEAP, hard: 0.7 }],
@@ -171,13 +203,23 @@ export const FALLS = {
       return { ...UP, sinks: { legs: sits * (1 - 0.06 * jars), trunk: 0.25 * sits + 0.75 * sinks, head: part(ms, 190 + 30 * own, HEAP) ** 1.6 - 0.12 * jar(ms, HEAP, 200), hands: soft(part(ms, 40, 260)) }, into: 0.08 * sinks, spreads: soft(part(ms, 20, 240)), drops: part(ms, 60, 250) ** 1.7 };
     },
   },
+  /** One who was held up in the air, let go of: down through her knees with nothing in her to break it, and back over her heels on to the floor. The board is out from under her. */
+  dropped: {
+    knocks: [{ at: 150, hard: 0.4 }, { at: LIES, hard: 0.9 }],
+    feet: 0,
+    face: "bare",
+    at(ms, own) {
+      const knees = part(ms, 0, 150) ** 1.6, down = part(ms, 110, LIES) ** 1.9, jars = jar(ms, LIES, 170);
+      return { ...UP, over: 1.52 * down - 0.05 * jars, round: 0.3 * Math.sqrt(down), knees: -0.5 * knees * (1 - 0.9 * down), shins: 1.1 * knees * (1 - 0.85 * down), chest: 0.3 * knees * (1 - down) + 0.05 * jars, crown: 0.5 * soft(part(ms, 0, 160)) * (1 - down) - 0.12 * down + 0.1 * jars };
+    },
+  },
   /** One too heavy to go over: what he had in his hands is out of them, his knees give, and he sits down on his behind with his legs out before him, and the ground knows it; the lid he held is off on its rim, and falls flat last of all. His head is down by then. */
   sits: {
     knocks: [{ at: GIVES, hard: 0.5 }, { at: SITS, hard: 1.9 }, { at: ROLLED, hard: 0.35 }],
     ends: { hips: { ahead: -0.03, down: 0.32, faces: 57 }, trunk: { bent: 16, turned: 0 }, head: { faces: 42, down: 22 }, front: { ahead: 0.2, up: 0.02, heel: 0, out: 0.33, sole: 57 }, back: { ahead: -0.22, up: 0.02, heel: 0, out: 0.33, sole: 57 }, hand: { at: -62, out: 0.86, aside: 0.05, up: 0 }, holds: 0, other: { at: -112, out: 0.86, aside: 0.05, up: 0 } },
     at(ms) {
-      const gives = soft(part(ms, 60, GIVES)), down = part(ms, GIVES - 40, SITS), sits = 0.24 * gives + 0.76 * down * down, jars = jar(ms, SITS, 190);
-      return { ...UP, sinks: { legs: sits * (1 - 0.05 * jars), trunk: 0.3 * sits + 0.7 * soft(part(ms, SITS - 160, SITS + 260)) - 0.25 * jars, head: 0.25 * gives + 0.75 * soft(part(ms, SITS - 40, SITS + 360)) - 0.2 * jars, hands: soft(part(ms, 200, SITS + 40)) }, spreads: soft(part(ms, 200, SITS + 40)), drops: part(ms, 180, GIVES) ** 1.7, rolls: part(ms, 0, ROLLED / 0.94) };
+      const gives = soft(part(ms, 40, GIVES)), down = part(ms, GIVES - 40, SITS), sits = 0.24 * gives + 0.76 * down * down, jars = jar(ms, SITS, 190);
+      return { ...UP, sinks: { legs: sits * (1 - 0.05 * jars), trunk: 0.3 * sits + 0.7 * soft(part(ms, SITS - 160, SITS + 210)) - 0.25 * jars, head: 0.25 * gives + 0.75 * soft(part(ms, SITS - 40, SITS + 270)) - 0.2 * jars, hands: soft(part(ms, 160, SITS + 40)) }, spreads: soft(part(ms, 160, SITS + 40)), drops: part(ms, 120, GIVES) ** 1.7, rolls: part(ms, 0, ROLLED / 0.94) };
     },
   },
   /** For one on many legs (crawl.ts): flung over on to its back, where it rocks, its legs still running, and shuts over its belly. `over`: how far round it is, 1 on its back; `close`: how far it is shut. */
@@ -190,7 +232,12 @@ export const FALLS = {
   },
 } as const satisfies Readonly<Record<string, Fall>>;
 export type Falls = keyof typeof FALLS;
+/** How one goes down who will be up again from it by himself. */
+export function fallBack(falls: Falls): Falls {
+  const { back }: Fall = FALLS[falls];
+  return back ?? falls;
+}
 /** From when one goes over so until he lies, ms. */
 export const liesAfter = (falls: Falls): number => FALLS[falls].knocks.at(-1)!.at;
 /** How one gets up again from it, if he does by himself. */
-export const riseFrom = (falls: Falls): Rise | undefined => (FALLS[falls] as Fall).rises;
+export const riseFrom = (falls: Falls): Rise | undefined => (FALLS[fallBack(falls)] as Fall).rises;

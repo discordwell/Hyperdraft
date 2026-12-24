@@ -1,5 +1,5 @@
 // A room's bonus on the pages (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps; mechanics/cage/steps.ts). The fight
-// page draws the room's step by his plate, its words behind a hover; the reward page draws a step that costs the room's
+// page has one sign of the room's step on the cage, the thumb and what it pays, its words behind a hover; the reward page draws a step that costs the room's
 // prize money as an offer of its own. Regression: the cage judged no step and offered none, and an offer the cage made on
 // the reward page, with no drawing of its own, stood as a plain button reading "MECH".
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/bonus.test.tsx
@@ -14,17 +14,14 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { encounterState, seedsOf } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
-import { stepLine } from "../../mechanics/cage/words.ts";
 import type { CageState } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
-import { CageCounts } from "../cage.tsx";
-import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
+import { BonusSign, payRows } from "../pay.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 import { turnOf } from "../turn.tsx";
 import { bonusTaken, rewardParts } from "../views.tsx";
@@ -56,14 +53,6 @@ function wonIn(key: string, opens = false): GameState {
   return state;
 }
 
-const counts = (state: GameState): string => {
-  const t = turnOf(game, state);
-  if (t === null) throw new Error("no turn waits on the player");
-  const store = new Store({ randomSeed: () => 1, strict: true, game: { ...tiny, glyphs }, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(CageCounts, { cage: t.cage, chalk: 0, box: { x: 0, y: 0, w: 220, h: 60 }, preview: null })));
-};
-
 function page(state: GameState, size: { readonly w: number; readonly h: number } = { w: 1440, h: 900 }, form?: "phone"): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
@@ -74,23 +63,68 @@ function page(state: GameState, size: { readonly w: number; readonly h: number }
 }
 
 const modelOf = (s: GameState): Model => {
-  const o = { ...observe(game, s), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] } as BeastObs;
+  const o = { ...observe(game, s), turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] } as BeastObs;
   const legal = o.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: l.action })) as Legal<Shape>[];
   return { obs: o, shown: o, view: null, legal, aim: null, rest: null, scene: 0, shell: {} as ShellState };
 };
 
+const stepIn = (key: string) => turnOf(game, fight(key))!.cage.step;
+
+const PHONE = { w: 844, h: 390 };
+const FORMS = [["a desk", undefined], ["a phone", "phone"]] as const;
+const drawn = (key: string, form?: "phone"): string => page(fight(key), form === undefined ? undefined : PHONE, form);
+/** The bonus's sign alone, with a store of its own: the words behind it, the pictures on it in order, and its number. */
+function sign(step: ReturnType<typeof stepIn>, won = false): { readonly now: string; readonly lit: boolean; readonly line: string; readonly glyphs: readonly string[]; readonly n: string } | null {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BonusSign, { step: step!, won, rect: { x: 0, y: 0, w: 300, h: 200 } })));
+  if (markup === "") return null;
+  return {
+    now: /data-step="(\w+)"/.exec(markup)![1]!,
+    lit: markup.includes('data-lit=""'),
+    line: /data-tip-line="([^"]*)"/.exec(markup)![1]!,
+    glyphs: [...markup.matchAll(/data-glyph="(\w+)"/g)].map((m) => m[1]!),
+    n: markup.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]*>/g, ""),
+  };
+}
+
+// As asked, 2026-12-23: an icon and its number on the page and no sentence beside it; the words are under the pointer.
 describe("a room's bonus on the fight page", () => {
-  it("stands by his plate, its name, what it asks and what it pays behind its hover", () => {
-    const state = fight("tenant");
-    const t = turnOf(game, state)!;
-    expect(t.cage.step?.name).toBe("Stay for tea");
-    const markup = counts(state);
-    expect(markup).toContain('data-step="open"');
-    expect(markup).toContain(`data-tip="${html("Bonus: Stay for tea")}" data-tip-line="${html(stepLine(t.cage.step!))}"`);
+  it.each(FORMS)("is one sign on the cage, the thumb and what it pays, on %s", (_, form) => {
+    const markup = drawn("tenant", form);
+    expect(markup.match(/data-step=/g)).toHaveLength(1);
+    expect(/<[^>]*data-step="open"[^>]*>/.exec(markup)?.[0]).toContain('data-thing="t:bonus"');
+    // No words of it stand on the page, on a caption or beside the sign.
+    expect(markup.replace(/<[^>]*>/g, " ")).not.toMatch(/bonus/i);
   });
 
-  it("is not drawn in a room that has none", () => {
-    expect(turnOf(game, fight("lockers"))!.cage.step).toBeUndefined();
+  it("says what it asks and what it pays in its words, and in a row of a phone's cage", () => {
+    const step = stepIn("tenant")!;
+    expect(sign(step)).toEqual({ now: "open", lit: false, line: html("Shut the moth in without it once getting out of the cage. It pays 7 health."), glyphs: ["liked", "health"], n: "7" });
+    expect(payRows(turnOf(game, fight("tenant"))!.cage.pays, step).at(-1)).toEqual({ title: "Bonus: Stay for tea", line: "Shut the moth in without it once getting out of the cage. It pays 7 health." });
+  });
+
+  it("shows what each of its pays is: health, prize money, a card, a fight named ahead", () => {
+    expect(sign(stepIn("chairs"))).toMatchObject({ glyphs: ["liked", "prize"], n: "5" });
+    expect(sign(stepIn("crates"))).toMatchObject({ glyphs: ["liked", "deck"], n: "+1" });
+    // Off a plan no fight is left to name, and a tip pays the card: its sign says so, as its words do.
+    expect(sign(stepIn("fire_door"))).toMatchObject({ glyphs: ["liked", "deck"], n: "+1" });
+    expect(sign({ ...stepIn("fire_door")!, gives: { kind: "tip", n: 0 } })).toMatchObject({ glyphs: ["liked", "map"], n: "" });
+  });
+
+  it("is lit once it is won, and gone once it can no longer be had", () => {
+    const step = stepIn("tenant")!;
+    expect(sign({ ...step, now: "kept" })).toMatchObject({ now: "kept", lit: true, line: "Done. It pays 7 health when the fight is won." });
+    expect(sign(step, true)).toMatchObject({ now: "met", lit: true, line: "Done. It pays 7 health." });
+    expect(sign({ ...step, now: "lost" })).toBeNull();
+    expect(payRows(turnOf(game, fight("tenant"))!.cage.pays, { ...step, now: "lost" }).map((r) => r.title)).not.toContain("Bonus: Stay for tea");
+  });
+
+  it("has no sign in a room that has none, nor where the prize page has a button for it", () => {
+    expect(stepIn("lockers")).toBeUndefined();
+    expect(stepIn("showers")).toMatchObject({ now: "open", instead: true });
+    for (const key of ["lockers", "showers"]) for (const [on, form] of FORMS) expect(drawn(key, form), `${key} on ${on}`).not.toContain("data-step=");
+    const steps = Object.keys(game.content.cases).flatMap((id) => { const step = stepIn(id.replace("beast_", "")); return step === undefined ? [] : [step]; });
+    expect([steps.filter((x) => sign(x) !== null).length, steps.filter((x) => sign(x) === null).length]).toEqual([26, 7]);
   });
 });
 

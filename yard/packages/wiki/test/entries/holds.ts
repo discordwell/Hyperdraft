@@ -1,0 +1,117 @@
+// The wiki of a game on core as its page reads it (`wiki/entries.json`): whole, small enough for a slow line, and true.
+// Each game is read once, in a file of its own beside this one, so that two are read at a time; what a foe does is played
+// a second time on other luck, and what the wiki calls sure must hold.
+
+import { isDeepStrictEqual } from "node:util";
+import { brotliCompressSync } from "node:zlib";
+import { beforeAll, describe, expect, it } from "vitest";
+import { readManifest } from "../../../core/node/manifest.ts";
+import { entriesFrom } from "../../bin/entries.ts";
+import type { EntriesFrom } from "../../src/build-entries.ts";
+import { buildEntries } from "../../src/build-entries.ts";
+import type { Address, Course, Entries, Turn } from "../../src/entries.ts";
+import { allEntries, entryFaults, isOpen, linksOf } from "../../src/entries.ts";
+import { find, indexOf, shownOf } from "../../src/find.ts";
+import { straysOf } from "../../src/made/strays.ts";
+import { playFight } from "../../src/made/turns.ts";
+
+/** The page fetches the file as the wiki is opened; packed as the site sends it (packages/shell/node/weigh.ts). */
+const MOST_PACKED = 90 * 1024;
+
+const nameOf = (x: string): RegExp => new RegExp(`(^|[^A-Za-z])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^A-Za-z])`);
+
+/** A told turn as this luck plays it: a number told as "9 to 13" is any of them. */
+function asPlayed(told: Turn, played: Turn | undefined): Turn {
+  const signs = told.signs.map((s, i) => {
+    const [least, most] = (s.n?.split(" to ") ?? []).map(Number), n = played?.signs[i]?.n;
+    return least === undefined || most === undefined || n === undefined || Number(n) < least || Number(n) > most ? s : { ...s, n, say: s.say.replace(s.n!, n) };
+  });
+  const moved = signs.some((s, i) => s !== told.signs[i]);
+  return { ...told, signs, ...(moved && played?.takes !== undefined && played.takes <= (told.takes ?? 0) ? { takes: played.takes } : {}) };
+}
+
+/** `left`: the cards, relics, foes and pages its wiki leaves out for good. */
+export const wikiHolds = (id: string, left: readonly Address[] = []): void => void describe(`${id}'s wiki`, () => {
+  let from: EntriesFrom;
+  let e: Entries;
+  beforeAll(async () => {
+    from = await entriesFrom(readManifest(id), { odds: false });
+    e = buildEntries(from);
+    // A loaded machine slows a test and never fails it.
+  }, 600_000);
+
+  it("leads nowhere that is not there, and speaks of nothing that is gone", () => {
+    expect(entryFaults(e)).toEqual([]);
+    expect(straysOf(from, e)).toEqual([]);
+  });
+
+  it("has every card, relic and foe once, but for those named here", () => {
+    const { cards, relics, enemies } = from.game.content;
+    const all = [...Object.keys(cards).map((x) => `c:${x}`), ...Object.keys(relics).map((x) => `r:${x}`), ...Object.keys(enemies).map((x) => `e:${x}`)];
+    expect(Object.keys(from.own.without ?? {}).sort()).toEqual([...left].sort());
+    expect(allEntries(e).flatMap((x) => (["c", "r", "e"].includes(x.kind) ? [x.to as string] : [])).sort()).toEqual(all.filter((x) => !left.includes(x as Address)).sort());
+  });
+
+  // Last Train, 2026-12-24: the search found The Steakhouse twice, as an event and as a page under "How to play".
+  it("tells a thing in one entry: a page of the game's own that an event or a stop has the name of leads there", () => {
+    const names = new Map(allEntries(e).filter((x) => x.kind !== "u" && x.it.waits?.unsaid !== true).map((x) => [x.it.name.toLowerCase(), x.to]));
+    expect(e.pages.filter((p) => names.has(p.name.toLowerCase())).map((p) => p.name)).toEqual([]);
+    const stand = new Set<string>([...allEntries(e).map((x) => x.to), ...Object.keys(e.moved), ...left]);
+    expect((from.terms.pages ?? []).map((p) => `u:${p.id}`).filter((to) => !stand.has(to))).toEqual([]);
+  });
+
+  it("says of every foe what it is and what it does", () => {
+    expect(e.foes.filter((f) => f.rule.trim() === "").map((f) => f.id), "no rule").toEqual([]);
+    const course = (c: Course): boolean => c.turns.some((t) => t.signs.length > 0 || t.name !== undefined) || (c.then?.moves.length ?? 0) > 0;
+    const shown = new Set(e.fights.flatMap((f) => f.rows.filter((r) => course(r.regular)).map((r) => r.foe)));
+    // One that stands only in rooms told as events has its turns nowhere: the event says what it does.
+    const told = (f: (typeof e.foes)[number]): boolean => f.fights.length > 0 && f.fights.every((id) => e.fights.find((x) => x.id === id)!.event !== undefined);
+    const none = (id: string): boolean => from.own.foes?.[id]?.turns === false;
+    expect(e.foes.filter((f) => !shown.has(f.id) && !none(f.id) && !told(f) && !(f.alone !== undefined && course(f.alone.regular))).map((f) => f.id), "no turn with a sign or a name").toEqual([]);
+  });
+
+  it("names a move that shows no sign", () => {
+    const first = e.fights.flatMap((f) => f.rows.flatMap((r) => [r.regular, r.hard ?? r.regular].flatMap((c) => c.turns.slice(0, 1).map((t) => ({ t, at: `${f.id}, ${r.foe}` })))));
+    expect(first.filter(({ t }) => t.name === undefined && t.signs.length === 0).map((x) => x.at)).toEqual([]);
+  });
+
+  it("tells the turns as they are played on any luck", () => {
+    const some = new Set([e.fights[Math.floor(e.fights.length / 3)]!, e.fights[Math.floor((e.fights.length * 2) / 3)]!, ...e.fights.filter((f) => f.or !== undefined).slice(0, 2)]);
+    for (const fight of some)
+      for (const [d, seed] of [["regular", 501], ["hard", 9002], ["hard", 77]] as const) {
+        const played = playFight(from.game, fight.id, d, from.read, seed);
+        const told = [fight.rows, ...(fight.or ?? [])].map((all) => all.filter((r) => r.when === undefined)).map((rows) => rows.map((row, i) => {
+          const course = d === "hard" ? (row.hard ?? row.regular) : row.regular;
+          const its = played.filter((p) => p.foe === row.foe)[rows.slice(0, i).filter((r) => r.foe === row.foe).length];
+          return { foe: row.foe, told: course.turns.map((t, k) => asPlayed(t, its?.turns[k])), played: its?.turns.slice(0, course.turns.length) };
+        }));
+        // One that can open in several ways is as one of them says it, whole.
+        const as = told.find((rows) => rows.every((r) => isDeepStrictEqual(r.told, r.played))) ?? told[0]!;
+        for (const r of as) expect(r.played, `${fight.id}, ${r.foe}, ${d}, luck ${seed}`).toEqual(r.told);
+      }
+  });
+
+  it("names nothing out loud that waits unsaid", () => {
+    const all = allEntries(e);
+    const unsaid = all.filter((x) => x.it.waits?.unsaid === true);
+    const open = all.filter((x) => x.it.waits === undefined);
+    const told = JSON.stringify([open.map((x) => ({ ...x.it, later: undefined })), e.asks, e.how, e.plans, e.mistakes, e.groups, e.aims, e.sections, e.fights.filter((f) => f.waits === undefined)]);
+    // Whoever speaks at an open event is known by name there; that one stands there as a foe later is what is kept.
+    const others = new Set([...open.map((x) => x.it.name), ...e.events.filter((v) => v.waits === undefined).flatMap((v) => v.says?.by ?? [])]);
+    expect(unsaid.filter((x) => linksOf(told).includes(x.to) || (!others.has(x.it.name) && nameOf(x.it.name).test(told))).map((x) => x.to)).toEqual([]);
+  });
+
+  it("finds something that is open from the first for each line it says one can type", () => {
+    const index = indexOf(e), at = new Map(allEntries(e).map((x) => [x.to, x.it.waits]));
+    const open = (to: Address): boolean => isOpen(at.get(to), { act: 1, met: new Set() });
+    expect((e.say.examples ?? []).filter((line) => {
+      const found = find(index, line);
+      const shown = found === null ? null : shownOf(found);
+      return !(shown?.asks.some((a) => open(a.ask.on)) || shown?.groups.some((g) => g.hits.some((h) => open(h.doc.to))));
+    })).toEqual([]);
+  });
+
+  it("is small enough for a slow line", () => {
+    expect(brotliCompressSync(JSON.stringify(e)).length).toBeLessThan(MOST_PACKED);
+  });
+});

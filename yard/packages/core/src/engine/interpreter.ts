@@ -83,10 +83,10 @@ const announced = new WeakMap<Frame, { readonly event: GameEvent; readonly befor
 
 function driveDownTo(es: EncSim, floor: number): void {
   while (es.stack.length > floor && es.enc.pending === null && es.enc.outcome === null) {
-    const frame = es.stack[es.stack.length - 1]!;
+    let frame = es.stack[es.stack.length - 1]!;
     if (frame.gate !== undefined) {
-      const gate = frame.gate;
-      delete frame.gate;
+      const { gate, ...opened } = frame;
+      es.stack[es.stack.length - 1] = frame = opened;
       if (gate.when !== null && !evalCondition(es, gate.when, frame.ctx)) {
         es.stack.pop();
         continue;
@@ -98,8 +98,10 @@ function driveDownTo(es: EncSim, floor: number): void {
     const op = frame.effect[frame.next];
     if (op === undefined) {
       es.stack.pop();
-      const fired = announced.get(frame);
-      if (fired !== undefined && JSON.stringify(es.state) === fired.before) es.log.retract?.(fired.event);
+      if (es.log.enabled) {
+        const fired = announced.get(frame);
+        if (fired !== undefined && JSON.stringify(es.state) === fired.before) es.log.retract?.(fired.event);
+      }
       if (frame.done?.done === "cardPlayed") finishCardPlay(es, frame.done.card, frame.ctx);
       if (frame.done?.done === "turnBegun") runTurnBegun(es);
       continue;
@@ -171,6 +173,7 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     }
     case "statusStacks": {
       const unit = selectUnits(es, c.target, ctx)[0];
+      if (ctx.his !== undefined && c.status === "grit" && unit?.unit === "player") return idiv(ctx.his.grit, c.every ?? 1);
       return unit === undefined ? 0 : idiv(statusesOf(es, unit)[c.status] ?? 0, c.every ?? 1);
     }
     case "stepsLeft":
@@ -182,19 +185,20 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     case "timesPlayed":
       return enc.timesPlayed?.[c.card] ?? 0;
     case "dealt":
+      if (ctx.his !== undefined) return c.over === true ? 0 : ctx.his.dealt;
       return (c.over === true ? enc.turnState.over : enc.turnState.dealt) ?? 0;
     case "onEnemies":
       return enc.enemies.reduce((n, e) => n + (e.statuses[c.status] ?? 0), 0);
     case "quiet":
-      return enc.enemies.filter((e) => !aboutToAttack(es, e)).length;
+      return ctx.his !== undefined ? enc.enemies.length : enc.enemies.filter((e) => !aboutToAttack(es, e)).length;
     case "blows":
-      return enc.enemies.reduce((n, e) => n + blowsOf(es, e).length, 0);
+      return ctx.his !== undefined ? 0 : enc.enemies.reduce((n, e) => n + blowsOf(es, e).length, 0);
     case "blow": {
       const him = enc.enemies.find((e) => e.uid === selectEnemies(es, c.target, ctx)[0]);
       return him === undefined ? 0 : blowsOf(es, him).reduce((n, b) => n + b, 0);
     }
     case "tookFromYou":
-      return enc.tookFromYou ?? 0;
+      return enc.turnState.tookFromYou ?? 0;
     case "met":
       return enc.enemies.length + enc.defeated.length + (enc.down ?? []).length;
     case "inHand":
@@ -222,7 +226,7 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     case "taken":
       return enc.taken?.length ?? 0;
     case "aboutToAttack":
-      return enc.enemies.filter((e) => aboutToAttack(es, e)).length;
+      return ctx.his !== undefined ? 0 : enc.enemies.filter((e) => aboutToAttack(es, e)).length;
     case "comingIn": {
       const next = toldWave(enc);
       return next === null ? 0 : waveSlotsAt(es, next).length;

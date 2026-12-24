@@ -437,6 +437,14 @@ export const PATCHES = {
       knock(s, t, 1300, 0.7 * k, 0.012);
     }
   }),
+  // A long thin rod breaks under his hand: dry, all at once, and its far end on the stones after it.
+  "foe.rod": fx(620, -9, (s0) => {
+    const s = room(s0, { long: 0.6, wet: 0.2, bright: 3600 });
+    knock(s, 0.01, 2900, 1.2, 0.006);
+    ply(s, 0.012, s.vary(690, 0.04), 1);
+    chips(s, 0.014, 0.08, 7, [-20, -12], [2800, 7600]);
+    for (const [t, k] of [[0.13, 0.5], [0.2, 0.24], [0.245, 0.12]] as const) struck(s, { at: s.vary(t, 0.05), f: s.vary(1180, 0.04), peak: k, ring: 0.05, dull: 0.7 });
+  }),
   // One in a picture frame is struck: the wood of it knocks, and the pane rings in its groove.
   "foe.frame": fx(460, -11, (s0) => {
     const s = room(s0, { long: 0.35, wet: 0.14, bright: 3800 });
@@ -455,6 +463,13 @@ export const PATCHES = {
     chips(s, 0.33, 0.12, 9, [-22, -13], [2600, 7200]);
     for (const [t, f, k] of [[0.345, 2480, 0.3], [0.362, 3160, 0.24], [0.4, 4020, 0.2], [0.455, 2890, 0.14], [0.53, 4640, 0.12], [0.62, 3540, 0.08], [0.71, 5230, 0.05]] as const) s.modal(s.vary(t, 0.02), [{ f: s.vary(f, 0.04), decay: 0.13, amp: k }, { f: s.vary(f * 1.58, 0.04), decay: 0.08, amp: 0.6 * k }]);
   }, 2),
+  // One with a tall hat and a quill as long as himself: the hat drops beside him, and the quill, that stood on by itself, comes down over him, its nib last (the shell's cinema/figure/falls.ts `CROSSED`).
+  "foe.quill": fx(900, -11, (s0) => {
+    const s = room(s0, { long: 0.45, wet: 0.16, bright: 3400 });
+    push(s, 0.27, 190, 90, 0.06, 0.4);
+    for (const [t, f, k] of [[0.45, 520, 1], [0.535, 610, 0.42], [0.59, 566, 0.2]] as const) ply(s, t, s.vary(f, 0.04), k);
+    for (const [t, k] of [[0.452, 0.3], [0.54, 0.12]] as const) s.modal(t, [2730, 4410, 6150].map((f, i) => ({ f: s.vary(f, 0.02), decay: 0.16 * 0.7 ** i, amp: k * 0.6 ** i })));
+  }),
   // Many small hard feet, one run of them for a rush.
   "foe.step.many": fx(150, -15, (s) => {
     for (const [t, k] of [[0, 1], [0.021, 0.7], [0.038, 0.85], [0.061, 0.6], [0.079, 0.75], [0.104, 0.45]] as const) knock(s, s.vary(t, 0.12), s.vary(1500, 0.16), 0.7 * k, 0.006);

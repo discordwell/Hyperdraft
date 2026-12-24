@@ -52,7 +52,7 @@ describe("LN32 (2), looker-screen S1, looker-rules R1: a full course always leav
     expect(rowProblem(v, [{ uid: pick, at: 2 }])).toMatch(/block 3 is not free/);
     expect(rowProblem(v, [{ uid: pick, at: 1 }])).toBeNull();
     const text = renderObservation(observe(fixture, s));
-    expect(text).toMatch(/The course is full\. You may lay a card over a thing that stands/);
+    expect(text).toMatch(/Every block is taken\. You may lay a card over a thing that stands/);
     expect(text).toMatch(/1 Cairn, may be laid over \| 2 Hone, may be laid over \| 3 frozen \| 4 frozen/);
   });
 
@@ -132,8 +132,8 @@ describe("looker-screen S16, S17; looker-first-timer F9: a Work's lines name the
     // A Cairn's numbers have no tier, so its line names none; the Pick's says the tier it gained (T5 r4 looker-rules R6).
     expect(lines).toContain("Block 1: Cairn activates.");
     expect(lines).toContain("Cairn stands on block 1.");
-    expect(lines).toContain("Block 2: Pick activates, a level higher, at bluesilver.");
-    expect(lines.some((l) => l.startsWith("A card stands on the course"))).toBe(false);
+    expect(lines).toContain("Block 2: Pick activates, a level higher, at level 2.");
+    expect(lines.some((l) => l.startsWith("A card stands on its block"))).toBe(false);
   });
 
   it("S16: a snap's line names its foe and says it is a snap", () => {
@@ -166,9 +166,9 @@ describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: th
     const s = start();
     const before = stateHash(s);
     const open = forecastText(g, s, "Work: Pick+ #1 on 1, Pick+ #2 on 2, Drive Home+ #8 on 3, Drystone Wall+ #9 on 4", forecastWork);
-    // The header names each card as the action list does, by its tier's word (X4c, ask T4-tier-word; the X4c check).
-    expect(open[0]).toMatch(/^Forecast: Work: Pick \(stone\) #1 on 1, Pick \(stone\) #2 on 2, Drive Home \(stone\) #8 on 3, Drystone Wall \(stone\) #9 on 4\./);
-    expect(open).toContain("  > Block 3: Drive Home activates, at stone.");
+    // The header names each card as the action list does, by its level (X4c; as asked, 2026-12-23).
+    expect(open[0]).toMatch(/^Forecast: Work: Pick \(level 1\) #1 on 1, Pick \(level 1\) #2 on 2, Drive Home \(level 1\) #8 on 3, Drystone Wall \(level 1\) #9 on 4\./);
+    expect(open).toContain("  > Block 3: Drive Home activates, at level 1.");
     // T3 rounds 4 and 5 (promise 25): with no Cairn standing Drive Home hits its size once, so the front wolf lives through
     // the three hits and snaps at each (the pack's meadow sizes, T3 round 4).
     expect(open.filter((l) => /snaps back at you/.test(l))).toHaveLength(3);
@@ -177,7 +177,7 @@ describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: th
     expect(walled.some((l) => /snaps back/.test(l))).toBe(false);
     // T3 round 5 (promise 25): one Cairn standing, Drive Home a tier up hits twice, 8 each at bluesilver (A3 r1, bold B2:
     // separate hits; the wall is no Cairn), and the forecast says it.
-    expect(walled).toContain("  > Block 4: Drive Home activates, a level higher, at bluesilver.");
+    expect(walled).toContain("  > Block 4: Drive Home activates, a level higher, at level 2.");
     // LN120 (harness HT): delve tells a hit by what reached health. LN227 (ask A1-foe-hit-words, `hitOnce`): a hit nothing
     // stops is said once, "takes 8", where it read "is hit for 8 and it takes 8".
     expect(walled.filter((l) => l === "  > Starving Wolf 1 takes 8.")).toHaveLength(2);
@@ -199,7 +199,7 @@ describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: th
   });
 
   it("a row the course refuses is not forecast, and says why", () => {
-    expect(forecastText(g, start(), "Work: Pick+ #1 on 0", forecastWork)[0]).toMatch(/^No forecast: .*block 0: the course's blocks are counted from 1/);
+    expect(forecastText(g, start(), "Work: Pick+ #1 on 0", forecastWork)[0]).toMatch(/^No forecast: .*block 0: blocks are counted from 1/);
   });
 
   // Regression (found writing the forecast): "Pick #9" read Drystone Wall #9, as a number alone reads a card.
@@ -219,7 +219,7 @@ describe("LN32 (3); looker-screen S10, Rubble, S11, S21; looker-first-timer F10:
 
   it("S10: the hand says once that its cards are laid with Work; no card is marked as one that cannot be played, but Rubble", () => {
     const text = renderObservation(observe(game, hardStart()));
-    expect(text).toMatch(/^Hand \(each card is laid on the course, and activates when you Work\):$/m);
+    expect(text).toMatch(/^Hand \(each card is laid on a block, and activates when you Work\):$/m);
     expect(text.match(/\[cannot play: /g) ?? []).toHaveLength(1);
     expect(text).toMatch(/Rubble #\d+: You can't lay it\. It stays in your deck\. \[cannot play: Rubble is never laid\]/);
   });

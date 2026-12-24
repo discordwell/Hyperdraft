@@ -172,13 +172,14 @@ Twelve rooms, two meetings a deck, from boards that runs brought to the end of A
 
 | | before | now | the worst single turn of the 24, before and now |
 |---|---|---|---|
-| the first ten cards | 15.7, 5.0 | 25.4, 4.9 (two fell) | 27, 42 |
-| cards at random | 10.6, 3.7 | 11.6, 3.8 | 23, 33 |
-| cards chosen | 12.0, 3.3 | 10.4, 3.1 | 19, 24 |
+| the first ten cards | 15.7, 5.0 | 29.4, 4.8 (two fell) | 27, 46 |
+| cards at random | 10.6, 3.7 | 12.3, 3.8 | 23, 33 |
+| cards chosen | 12.0, 3.3 | 11.4, 3.1 | 19, 27 |
 
-A Greedygut's Bite is 40, the Bought's Lash Out 28, a Trooper's Bayonet 21, a Privateer's Fee 20. Two or three of those in one turn would
-end a middling deck that saw them come, so the men of a room take turns (`ORDERS2`): the first hard moves of a room are 50 health at
-the most, all of them together with nobody felled. Before that it was up to 69 at the Flyover. The act's first fight used to have its second Greedygut step
+A Greedygut's Bite is 40, the Bought's Lash Out 28, a Trooper's Bayonet 21, a Privateer's Fee 20. All of them at once
+would end a middling deck that saw them come (69 at the Flyover), and in whole runs 16 of 37 fights were over in two or three turns, before a
+third move is made. So the hardest move of a room comes on her second turn, from as many of them as make 50 together with nobody
+felled (`HARD_ORDERS2`). In Gravy and The Long Trench that is the Greedygut's Bite, and the other waits. The act's first fight used to have its second Greedygut step
 in with his teeth in her, and that alone cost a chosen deck 20 more, so he takes hold of her first.
 
 Regular's Act 2 stays as it was, since a newcomer's small deck is just whom this meets. There whoever steps in still hits
@@ -258,6 +259,10 @@ these decks did.
   hit whoever builds for landing. With only one of the two swinging it was 8.4 and 5.4.
 - *Every hit of theirs harder (4 for 1.5), the first one too.* It told the decks apart best, 18.4 health for the first ten and 5.0
   for the chosen, but 12 of the 18 came on turn 1, and one deck lost 58 there.
+- *Whoever steps in in Act 2's ordinary rooms on Hard hitting as hard as on the road* (`STEPS_IN` 1.5 for 0.4, 24 December). Meant
+  for the fights that are over before anybody's second move. It cost whoever chose their cards as much as the first ten: 14.5
+  health for 11.4, and 32.1 for 29.4 (24 meetings each). At 3 it was 23.8 and 39.5. Real decks from Suet's door, in four of the
+  rooms: 1.6 for 1.0 with a starting deck, 4.2 for 3.1 with a chosen one. Everybody clears a room a turn, so everybody meets it.
 - *Act 3's hits as they were (2.4) with a third room.* The rooms were right and the blows were not: a run ended at one blow.
   So the rooms stayed and the hits came down, the foes' own turns most.
 - *The lord with floors of 1,700, 2,400 and 3,400.* None of ten careful runs got past him. Longer is dearer for a middling

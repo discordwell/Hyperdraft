@@ -11,7 +11,8 @@ import { comesOn, idOf } from "../mechanics/fall/data.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
 import type { FallCase, FallFoe } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
-import { act, endTurn, fightOf, read } from "./helpers/fight.ts";
+import { fallOf } from "../mechanics/state.ts";
+import { act, edit, endTurn, fightOf, read } from "./helpers/fight.ts";
 
 const foes = new Map(FOE_DEFS.map((e) => [e.id as string, e]));
 const fallFoe = (e: EnemyDef) => (e.mech as unknown as { readonly [FALL]: FallFoe })[FALL];
@@ -98,9 +99,12 @@ describe("the hunts", () => {
   it.each(FIGHTS.map((f) => f.key))("%s, met by one who only waits: nothing hurts her on turn 1, its kin come on their turns, and its frenzy is the worst of it", (key) => {
     const hunter = hunterIn(key);
     const frenzy = fallFoe(hunter).stages!.frenzies;
-    let s = fightOf(game, fightId(key), STARTER.map(idOf), { hp: 1_000_000, act: FIGHTS.find((f) => f.key === key)!.act });
+    // Carmine's ink turns him once her draw pile has run out, and the whale once nothing is left of it: those are other tests (own.test.ts).
+    const deck = HUNTER_SPECS[key]!.own?.word === "inks" ? Array.from({ length: 6 }, () => STARTER).flat() : STARTER;
+    let s = fightOf(game, fightId(key), deck.map(idOf), { hp: 1_000_000, act: FIGHTS.find((f) => f.key === key)!.act });
     // In the acts after the first her stones' colours are chosen before all else.
     if (legalAction(game, s, "endTurn:") === null) s = act(game, s, legalActions(game, s)[0]!.key).state;
+    if (HUNTER_SPECS[key]!.own?.word === "whale") s = edit(game, s, (es) => void (fallOf(es)!.fall = 200));
     const lost: number[] = [];
     let due = 0;
     // All that have come: Carmine eats his own.

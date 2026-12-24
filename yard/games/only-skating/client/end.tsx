@@ -12,7 +12,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Send } from "../../../packages/shell/src/game.ts";
 import { DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
 import type { DesignBox } from "../../../packages/shell/src/layout/screens.ts";
-import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, OtherButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { DealOffer, DealWall, useDress } from "../../../packages/shell/src/ui/Deals.tsx";
@@ -117,7 +117,7 @@ export function EndingPage(props: { readonly model: EndModel; readonly send: Sen
         <p style={{ ...P, fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }}>{ON_HARD}</p>
         <div className="row" style={{ gap: phone ? 8 : 12, flexWrap: "wrap", marginTop: phone ? 2 : 12 }}>
           <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={props.send} />
-          <ChooseButton send={props.send} />
+          <OtherButton difficulty={o.run.difficulty} />
           <TitleButton send={props.send} />
         </div>
       </div>
@@ -151,7 +151,7 @@ function LostPage(props: LostProps) {
         again={(look) => <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={props.send} style={look} />}
         ways={
           <>
-            <ChooseButton send={props.send} className="tape" />
+            <OtherButton difficulty={o.run.difficulty} className="tape" />
             <TitleButton send={props.send} style={{}} />
           </>
         }
@@ -184,6 +184,8 @@ function LostPage(props: LostProps) {
  * and the board just won on has its paint scraped off where it hangs. Nothing that is pressed moves: only what is drawn on it.
  */
 const WHEELS_IN = 620;
+/** How long she is glad of the run, ms: on the owner's line her picture for it comes a second after the page. */
+const GLAD = 3500;
 const COMES = (won: string | null): string => `
 @keyframes wheels-in { from { transform: translateX(-110%); } }
 @keyframes board-off { from { transform: translate(-60%, -150%) rotate(-64deg) scale(.3); opacity: 0; } 30% { opacity: 1; } }
@@ -210,7 +212,7 @@ function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; read
   // She is glad of it once she has rolled in.
   const [mood, glad] = useWheelsMood();
   useEffect(() => {
-    const t = setTimeout(() => glad("glad"), WHEELS_IN);
+    const t = setTimeout(() => glad("glad", GLAD), WHEELS_IN);
     return () => clearTimeout(t);
   }, [glad]);
   const title = (
@@ -238,7 +240,7 @@ function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; read
   const ways = (
     <div className="row" style={{ gap: phone ? 8 : 12, alignItems: "center", alignSelf: "stretch", marginTop: "auto" }}>
       <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={send} noDeal style={QUIET} />
-      <ChooseButton send={send} deals={false} />
+      <OtherButton difficulty={o.run.difficulty} />
       <TitleButton send={send} />
       {!phone && <span style={{ marginLeft: "auto" }}>{wall}</span>}
     </div>

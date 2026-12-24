@@ -23,7 +23,7 @@ type Dug = { readonly n: number; readonly metal: number; readonly block: number 
 type OreBeat = Extract<Beat, { readonly beat: "hold" }> & { readonly ore: Dug };
 const dugIn = (b: Beat): readonly Dug[] => (b.beat === "hold" && "ore" in b ? [(b as OreBeat).ore] : []);
 
-/** `ore.n` ore of `ore.metal` leaves the block, over a hold of `ms`, and each piece is heard as it is in the bar. */
+/** `ore.n` ore of `ore.metal` leaves the block, over a hold of `ms`, and each piece is heard as it is in her tin. */
 export const oreBeats = (ms: number, ore: Dug): readonly Beat[] => [
   { beat: "hold", ms, ore } as OreBeat,
   ...Array.from({ length: Math.min(ORE.most, ore.n) }, (_, i): Beat => ({ beat: "sound", sound: "ore.lands", after: ORE.flies + i * ORE.each, gain: -6, rate: 1 + 0.045 * i })),
@@ -33,15 +33,15 @@ type Flight = Dug & { readonly key: string; readonly from: { readonly x: number;
 
 const CSS_ORE = "@keyframes delve-ore{from{transform:translate(-50%,-50%) translate(var(--from-x),var(--from-y)) scale(.5)}22%{transform:translate(-50%,-50%) translate(calc(var(--from-x)*.94),calc(var(--from-y) - 34px)) scale(1.25)}to{transform:translate(-50%,-50%) scale(.8)}}";
 
-/** On the bar's ore while the first of a fight is on its way: its "+1" is not there before it. */
+/** On her belt's ore while the first of a fight is on its way: its "+1" is not there before it. */
 const FIRST = "data-ore-first";
 const CSS_FIRST = `[${FIRST}]>[data-dug]{display:none!important}`;
-/** What the bar's ore does as a piece lands in it, ms at Normal. */
+/** What her belt's ore does as a piece lands in it, ms at Normal. */
 const TAKES = 220;
-/** How many frames it looks for its count on the bar. */
+/** How many frames it looks for its count on her belt. */
 const TRIES = 3;
 
-/** The ore on its way to the bar, over the fight's page. */
+/** The ore on its way to her belt, over the fight's page. */
 export function OreFlies(props: { readonly l: FightLayout }) {
   const store = useStore(), lively = useLively(), k = speedFactor[useSnap().shell.settings.speed], at = useRef(props.l);
   useLayoutEffect(() => { at.current = props.l; });
@@ -58,7 +58,7 @@ export function OreFlies(props: { readonly l: FightLayout }) {
       count.removeAttribute(FIRST);
       count.animate([{ transform: "none" }, { transform: "scale(1.15)", offset: 0.3 }, { transform: "none" }], { duration: TAKES * k, easing: "ease-out" });
     };
-    /** A press skipped it, or the page goes: the bar says what it has. */
+    /** A press skipped it, or the page goes: her belt says what it has. */
     const drop = (): void => {
       cancelAnimationFrame(looks);
       for (const t of timers) clearTimeout(t);
@@ -68,15 +68,15 @@ export function OreFlies(props: { readonly l: FightLayout }) {
       setFlights((was) => (was.length === 0 ? was : []));
     };
     const leaves = (ore: Dug, tries: number): void => {
-      const l = at.current, where = `[data-ore="${ore.metal}"]`, count = document.querySelector(where), bar = domLocate(where), her = l.figures.find((f) => f.id === HERO);
-      // The bar draws a metal she holds none of only once the first of it is dug.
-      if (count === null || bar === null) return void (tries > 0 && (looks = requestAnimationFrame(() => leaves(ore, tries - 1))));
+      const l = at.current, where = `[data-ore="${ore.metal}"]`, count = document.querySelector(where), belt = domLocate(where), her = l.figures.find((f) => f.id === HERO);
+      // Her belt has a metal she holds none of only once the first of it is dug.
+      if (count === null || belt === null) return void (tries > 0 && (looks = requestAnimationFrame(() => leaves(ore, tries - 1))));
       if (her === undefined) return;
       const face = ore.block < 0 ? l.beside : blockAt(l.course, ore.block), key = String(++n);
       holds.set(count, (holds.get(count) ?? 0) + 1);
       if (!count.hasAttribute(ATTR.valueWaits) && (tries < TRIES || count.querySelector("[data-dug]") === null)) count.setAttribute(FIRST, "");
       count.setAttribute(ATTR.valueWaits, "");
-      setFlights((was) => [...was, { ...ore, key, from: { x: face.x + face.w / 2, y: her.feet.y - her.height * 0.45 }, to: { x: bar.x + 9, y: bar.y + bar.h / 2 } }]);
+      setFlights((was) => [...was, { ...ore, key, from: { x: face.x + face.w / 2, y: her.feet.y - her.height * 0.45 }, to: { x: belt.x + 9, y: belt.y + belt.h / 2 } }]);
       const pieces = Math.min(ORE.most, ore.n);
       const t = setTimeout(() => { timers.delete(t); land(count); }, ORE.flies * k), gone = setTimeout(() => { timers.delete(gone); setFlights((was) => was.filter((f) => f.key !== key)); }, (ORE.flies + ORE.each * (pieces - 1)) * k);
       timers.add(t).add(gone);
@@ -93,7 +93,7 @@ export function OreFlies(props: { readonly l: FightLayout }) {
   if (flights.length === 0) return lively ? <style>{CSS_FIRST}</style> : null;
   const size = isPhone(props.l) ? SIZE.phone : SIZE.desk;
   return (
-    <div data-ore-flies="" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", zIndex: 7 }}>
+    <div data-ore-flies="" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", zIndex: "var(--z-flight)" }}>
       <style>{CSS_FIRST + CSS_ORE}</style>
       {flights.flatMap((f) =>
         Array.from({ length: Math.min(ORE.most, f.n) }, (_, i) => {

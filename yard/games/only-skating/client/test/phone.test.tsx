@@ -33,9 +33,11 @@ import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
 import { ON_PHONE, beforeHisDome, layerOf, zineGeometry } from "../grid.tsx";
 import { LINE_CELL, OVER_HEAD, PILES, besideHer, intentRoom, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
+import { position } from "../lesson.ts";
 import { rowOf } from "./hand-boxes.ts";
 import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
 import { CONTROL, DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, HUB, KINDS, SET, kindGlyph, mechOf, pageObs, readHub } from "../shape.tsx";
+import { saidOn } from "../spot-sign.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { cardMarks, foesLaid, laidFoes, placeIn, presentedHand } from "../table.tsx";
 
@@ -355,6 +357,17 @@ describe("every page of a run on a phone", () => {
     }
   });
 
+  // Regression (2026-12-24): what Lord Alabaster says first lay on the second row of his floor's rule, which is said whole till a card is played.
+  it("says a foe's line under the place's rule while that is said whole, on every phone", () => {
+    for (const [w, h] of [[712, 300], [750, 340], [844, 390], [932, 430]] as const) for (const k of ["a3-boss", "a3-deep", "a3-collection"]) {
+      const { html, store } = phoneMarkup(spotFight(k), [w, h], null), model = store.getSnapshot().model, box = phoneBox(w, h);
+      const l = phoneLayoutFor(model as never, box)!, says = /data-spoken="" style="([^"]*)"/.exec(html), at = `${k} at ${w}x${h}`;
+      expect(says, at).not.toBeNull();
+      const top = Number(/(?:^|;)top:([\d.]+)/.exec(says![1]!)![1]) + besideHer(l, box).y;
+      expect(top, at).toBeGreaterThanOrEqual(saidOn(mechOf(pageObs(model)!)!.line.spot.trick!, box, l).foot);
+    }
+  });
+
   // Regression (2026-12-23): two Styles in play lay over the heat on Suet's pot and the button that tips it.
   it("hangs the Styles in play clear of the number on Suet's pot, on every phone", () => {
     const styles = ["muscle_memory", "ambidextrous"];
@@ -439,7 +452,7 @@ describe("the act's page on a phone", () => {
   });
 
   // Regression (seen at 932 by 430, 2026-12-24): the map opened with five marks cut through by the edge it goes on past.
-  it("opens an act at 712 by 300, where it can't stand whole, on its first stop with no mark cut through", () => {
+  it("opens at 712 by 300, where an act can't stand whole, with every way on whole, and an act's start with no mark cut through", () => {
     for (let n = 1; n <= 12; n++) {
       const stops = newRun(game, { seed: seed(n), difficulty: "hard" }).run.map!.stops, map = { stops, kinds: {}, paths: [] } as unknown as MapFacts;
       const room = { w: 712, h: 248 }, size = zineSize(map, room), g = zineGeometry(map, size.w, size.h, game, true), ways = stops.filter((s) => !stops.some((x) => (x.to as readonly string[]).includes(s.id))).map((s) => s.id);
@@ -447,17 +460,21 @@ describe("the act's page on a phone", () => {
       expect(size.h, `seed ${n}`).toBeGreaterThan(room.h);
       for (const id of ways) expect([of(id).from >= 0, of(id).to <= room.h], `seed ${n}: ${id}`).toEqual([true, true]);
       for (const s of stops) for (const edge of [0, room.h]) expect(of(s.id).from < edge - 2 && of(s.id).to > edge + 2, `seed ${n}: ${s.id} at ${edge}`).toBe(false);
+      for (const at of stops.filter((s) => s.to.length > 0)) {
+        const y = zineScroll({ ...map, at: at.id }, at.to, size, room).y;
+        for (const id of at.to) expect([g.at(id).y - g.stop / 2 >= y, g.at(id).y + g.stop / 2 <= y + room.h], `seed ${n}: ${id} from ${at.id}`).toEqual([true, true]);
+      }
     }
   });
 
   // Regression (2026-12-23, a test player's F9): the map opened on day 3 with one of day 4's ways cut off above its box, which
-  // says that it goes on below and to the right and never above. The box is a phone's, 844 by 390.
+  // says that it goes on below and to the right and never above. The box is lower than any phone's, so that there are places it cannot hold.
   it("opens with none of the ways on cut off above it, from every stop of an act", () => {
     let places = 0, short = 0;
     for (let n = 1; n <= 12; n++) {
       const map = newRun(game, { seed: seed(n), difficulty: "hard" }).run.map!;
       const facts = { stops: map.stops, kinds: {}, paths: map.stops.flatMap((s) => s.to.map((to) => [s.id, to])) } as unknown as MapFacts;
-      const room = { w: 820, h: 270 }, size = zineSize(facts, room), g = zineGeometry(facts, size.w, size.h, game, true);
+      const room = { w: 820, h: 200 }, size = zineSize(facts, room), g = zineGeometry(facts, size.w, size.h, game, true);
       for (const s of map.stops.filter((x) => x.to.length > 0)) {
         const y = zineScroll({ ...facts, at: s.id }, s.to, size, room).y;
         const ways = facts.stops.filter((x) => (s.to as readonly string[]).includes(x.id)).map((x) => ({ y: g.at(x.id).y, half: g.sizeOf(x, true) / 2 }));
@@ -522,12 +539,11 @@ describe("a hand card on a phone", () => {
   // Regression (2026-12-24): LAND's strip came to lie over the place that plays a card, and a press there landed the line
   // without it, at a price that counted it.
   it("has the press on LAND's strip while it is up, as on all of the stage", () => {
-    const fight = frames.find((x) => x.id === "fight-line")!.save as GameState;
-    const strips = (looks?: number): string[] => [...phoneMarkup(fight, [844, 390], null, looks).html.matchAll(/<button[^>]*data-land="[^"]*"[^>]*>/g)].map((m) => /pointer-events:(\w+)/.exec(m[0])![1]!);
-    expect(new Set(strips())).toEqual(new Set(["auto"]));
-    const free = [0, 1, 2, 3, 4].filter((i) => phoneMarkup(fight, [844, 390], null, i).html.includes(`data-control="${CONTROL.playHere}"`));
-    expect(free.length).toBeGreaterThan(0);
-    for (const i of free) expect(new Set(strips(i)), `card ${i}`).toEqual(new Set(["none"]));
+    const at = (looks?: number): string => phoneMarkup(position({ line: ["ollie_flip", "ollie_180"], hand: ["boneless"], energy: 1 }), [844, 390], null, looks).html;
+    const strips = (html: string): string[] => [...html.matchAll(/<button[^>]*data-land="[^"]*"[^>]*>/g)].map((m) => /pointer-events:(\w+)/.exec(m[0])![1]!);
+    expect(new Set(strips(at()))).toEqual(new Set(["auto"]));
+    expect(at(0)).toContain(`data-control="${CONTROL.playHere}"`);
+    expect(new Set(strips(at(0)))).toEqual(new Set(["none"]));
   });
 
   // Regression (2026-12-24, somebody who played Act 1 by thumb): the card lay over the LAND she lifted it for, and "22" read as "2".

@@ -73,7 +73,7 @@ export function dealRun(story: Story, seed: number): Run {
     const dealt = dealtOf(story, act);
     const boss = dealt.length > 1 ? pick(dealt) : dealt[0];
     const all = story.scenes.filter((s) => s.act === act && (hard || s.hard !== true));
-    const here = all.filter((s) => (s.key === boss || !dealt.includes(s.key)) && ((s.boss === undefined && s.group === undefined) || plays(s, boss, s.group === undefined ? [] : all.filter((x) => x.group === s.group))));
+    const here = all.filter((s) => (s.key === boss || !dealt.includes(s.key)) && ((s.boss === undefined && s.group === undefined) || (s.boss !== undefined && !dealt.includes(s.boss)) || plays(s, boss, s.group === undefined ? [] : all.filter((x) => x.group === s.group))));
     const groups = new Map<string, Scene[]>();
     for (const s of here.filter((x) => isSpine(x.slot))) {
       if (s.group === undefined) show(s, when(s));
@@ -101,7 +101,9 @@ export function dealRun(story: Story, seed: number): Run {
       show(s, when(s));
     }
   }
-  return { seed, hard, scenes: out.sort((a, b) => a.at - b.at).map((o) => o.s) };
+  // A scene about a boss who stands in his act's scenes as one of a group plays where that one waits.
+  const seen = out.filter(({ s }) => s.boss === undefined || shownAt.has(s.boss));
+  return { seed, hard, scenes: seen.sort((a, b) => a.at - b.at).map((o) => o.s) };
 }
 
 export const sampleRuns = (story: Story, n: number, seed = 1): readonly Run[] => Array.from({ length: n }, (_, i) => dealRun(story, seed + i));

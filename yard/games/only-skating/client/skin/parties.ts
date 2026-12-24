@@ -5,7 +5,7 @@ import { skeletalLimb } from './bones.ts';
 import { changes } from './changes.ts';
 import { bought, huntsman, privateer } from './front.ts';
 import { boot, hand, join, limb } from './limbs.ts';
-import { critic, seer } from './masks.ts';
+import { seer } from './masks.ts';
 import { both, box, finish, group, loft, v, weather, type Pt } from './materials.ts';
 import { officer, sister, wright } from './orders.ts';
 import { P, type Step } from './palette.ts';
@@ -15,7 +15,7 @@ import { shrine } from './shrine.ts';
 
 const cloth = {
   provost:P.velvet, marshal:P.velvet, sister:P.silk, wright:P.stone, bought:P.slate,
-  privateer:P.blue, huntsman:P.fern, critic:P.tyre, seer:P.dusk,
+  privateer:P.blue, huntsman:P.fern, seer:P.dusk,
 };
 type Person = keyof typeof cloth;
 type Party = Person | 'shrine_walker';
@@ -63,8 +63,6 @@ function stance(id:Person, k:number, h:number, breath:number, fit:number): Stanc
       const x=-1-19*k+17*h,y=54+14*k-7*h;
       return [[x-24*Math.sin(angle),y+24*Math.cos(angle),angle],[x,y,angle]];
     }
-    case 'critic':
-      return [[-24-26*k+20*h,52+6*k+4*h,.22+1.3*k-.7*h],[17-6*k+12*h,56+5*k+16*h,-.12+.05*breath-.3*k-.8*h]];
     case 'seer':
       return [[-21-15*k+21*h,58-2*k-3*h,.28+1.18*k-.6*h],[12-21*k+16*h,50+9*k+22*h,-.21-.95*h]];
   }
@@ -75,7 +73,7 @@ const drawn:Partial<Record<Person,Stance>>={
   marshal:[[-2,74,-1.2],[2,52,.4]], provost:[[-2,72,-1.2],[2,52,.4]],
   sister:[[-3,76,-.78],[-8,52,.3]], wright:[[-2,78,-.7],[-10,60,.4]],
   bought:[[2,56,-1.9],[34,86,-.5]],
-  critic:[[2,64,1.2],[-12,62,.3]], seer:[[2,76,-.6],[-14,56,.2]],
+  seer:[[2,76,-.6],[-14,56,.2]],
 };
 
 // What an officer's two hands do that is no blow (poses.ts `Does`); a whistle he holds where his mouth is.
@@ -87,7 +85,7 @@ const KICKS:Pt=[12,13,-.66];
 
 function person(base:T.Group,id:Person,rank:number) {
   const nun=id==='sister', priest=id==='wright', skater=id==='bought',
-    thin=id==='seer'||id==='critic', hunter=id==='huntsman', chief=id==='marshal';
+    thin=id==='seer', hunter=id==='huntsman', chief=id==='marshal';
   const fit=Math.sin(rank*2.41);
   const pistol=chief||id==='provost';
   // Leave a strip of light between adjacent robes and their raised tools.
@@ -102,7 +100,6 @@ function person(base:T.Group,id:Person,rank:number) {
     case 'huntsman': huntsman(coat,head,weapon); break;
     case 'privateer': privateer(coat,head,weapon,other,fit); break;
     case 'bought': bought(coat,head); break;
-    case 'critic': critic(coat,head,weapon,other); break;
     case 'seer': seer(coat,head,weapon); break;
   }
   coat.scale.x=(skater?.84:1)*(1+.07*fit);
@@ -132,8 +129,8 @@ function person(base:T.Group,id:Person,rank:number) {
         g.scale.x=g.scale.z=.63;
         return g;
       }
-      if(priest && lower) return skeletalLimb(base,arm,lower,false);
-      const g=limb(base,arm?dye:lower&&!skater?P.boot:P.asphalt,r*(arm?.93:1)*(lower?.89:1),arm,lower,false);
+      if(priest && lower) return skeletalLimb(base,arm,lower);
+      const g=limb(base,arm?dye:lower&&!skater?P.boot:P.asphalt,r*(arm?.93:1)*(lower?.89:1),arm,lower);
       if(priest && arm) loft(g,P.stone,[[0,6,6],[12,7,7],[22,9,9]],.86,.071,2);
       if(skater && !arm && lower) box(g,P.rubber,0,2,4,8,8,4,1.41);
       return g;

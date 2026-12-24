@@ -16,13 +16,17 @@ import { Piles, pilePlaces, useRises } from "./Piles.tsx";
 import type { PlayAfter } from "./targeting.ts";
 import { WindowList } from "./WindowList.tsx";
 
-/** A small number beside the burst, with its words in a tooltip. */
+/**
+ * A small number beside the burst, with its words in a tooltip. The column lets a press through between its things, so each
+ * thing in it takes the pointer for itself, or its words are never read (a reader of every sign, 2026-12-24: the energy that
+ * carries over, and the draw pile).
+ */
 function Aside(props: { readonly tip: TipWords; readonly u: number; readonly reduced: boolean; readonly dashed?: boolean; readonly attrs: Readonly<Record<`data-${string}`, string | number>>; readonly children: ReactNode }) {
   const tip = useTip(props.tip, { reduced: props.reduced });
   const pad = useTapPad(true);
   const u = props.u;
   return (
-    <span {...tip} {...props.attrs} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, padding: `${2 * u}px ${5 * u}px`, border: `1.5px ${props.dashed === true ? "dashed" : "solid"} var(--paper)`, borderRadius: 4, fontFamily: "var(--font-display)", fontSize: Math.max(12, 20 * u), lineHeight: 1, ...({ "--cut": "var(--panel)" } as object), ...pad.style }}>
+    <span {...tip} {...props.attrs} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={{ pointerEvents: "auto", display: "inline-flex", alignItems: "center", gap: 3 * u, padding: `${2 * u}px ${5 * u}px`, border: `1.5px ${props.dashed === true ? "dashed" : "solid"} var(--paper)`, borderRadius: 4, fontFamily: "var(--font-display)", fontSize: Math.max(12, 20 * u), lineHeight: 1, ...({ "--cut": "var(--panel)" } as object), ...pad.style }}>
       {props.children}
       {pad.node}
     </span>

@@ -9,8 +9,9 @@
 // every claim across 400 seeds of real fights, so a sentence that says
 // "always" or "never" or "about N%" or "once the step fills" is held to it.
 
-import type { ActionDef, ActionId, CaseDef, Condition, Difficulty, Effect, EnemyDef, EnemyId, EnemySlot, FoePut, Game, PatternDef, PatternSwap, PickOption, PieceKind, TextCtx } from "@yard/core";
-import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, healthWord, mechFoePuts, opsIn, standsAsClause, triggerText, withVoice, wordsOf, enemiesOfCase, enemyMaxHp } from "@yard/core";
+import type { ActionDef, ActionId, CaseDef, Condition, Difficulty, Effect, EnemyDef, EnemyId, EnemySlot, FoePut, Game, Op, PatternDef, PatternSwap, PickOption, PieceKind, TextCtx } from "@yard/core";
+import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, healthWord, mechFoePuts, opsIn, getsUpSays, standsAsClause, triggerText, withVoice, wordsOf, enemiesOfCase, enemyMaxHp } from "@yard/core";
+import { shareWords } from "./plan/core-words.ts";
 
 /** A sentence as parts: plain words, and intents the page styles as the game shows them. */
 export type Part = string | { readonly intent: string; readonly name: string };
@@ -41,11 +42,11 @@ export type Claim =
    */
   | { readonly kind: "put"; readonly action: ActionId; readonly says: string };
 
-/** What a slot of some fight has its foe make before its order (core `EnemySlot.opensWith`), and the place in that order it goes on from (`opensOn`, `skip`), from 0. */
+/** What a slot of some fight has its foe make before its order (core `EnemySlot.opensWith`, `hardOpensWith`), and the place in that order it goes on from (`opensOn`, `skip`), from 0. */
 export type Opening = { readonly moves: readonly ActionId[]; readonly from: number };
 
-/** A beginning that is not the top of the order, and who has it: every one of its kind; one of those that stand together as a fight begins (`of` them, null where that differs); whoever comes in later; or some, in some fights. */
-type Start = Opening & ({ readonly who: "all" | "later" | "some" } | { readonly who: "one"; readonly of: number | null });
+/** A beginning that is not the top of the order, and who has it: every one of its kind; one of those that stand together as a fight begins (`of` them, null where that differs); whoever comes in later; or some, in some fights. `hard`: nobody has it but one who comes in on Hard alone (core `CaseDef.hardWaves`). */
+type Start = Opening & { readonly hard?: true } & ({ readonly who: "all" | "later" | "some" } | { readonly who: "one"; readonly of: number | null });
 
 export type Behaviour = {
   readonly sentences: readonly Sentence[];
@@ -134,6 +135,28 @@ function stepName(game: Game, key: string): string {
   return key;
 }
 
+/** A part of a foe's moves told once for all that have it: whether an operation is that part, and the sentence. */
+type Shared = { readonly has: (op: Op) => boolean; readonly says: string };
+/**
+ * What three of a foe's moves or more do in the same words, eight of them or more. Regression (2026-12-24): "What it does"
+ * of the Beast's Doorman gave, at each move he makes, what his door does where the hit is blocked.
+ */
+function sharedParts(game: Game, pattern: PatternDef, actor: "enemy" | "scene"): readonly Shared[] {
+  if (actor !== "enemy") return [];
+  const clause = (op: Op): string => actionText(tcOf(game), { ...pattern.actions[0], name: "", effect: [op] }, actor).slice(": ".length);
+  const by = new Map<string, Set<string>>();
+  for (const a of pattern.actions) for (const op of a.effect) if (op.op !== "attack") by.set(clause(op), new Set([...(by.get(clause(op)) ?? []), a.name]));
+  const hits = new Set(pattern.actions.filter((a) => a.effect.some((op) => op.op === "attack")).map((a) => a.name));
+  return [...by].flatMap(([says, of]): Shared[] => {
+    if (of.size < 3 || says.split(" ").length < 8) return [];
+    const every = of.size === hits.size && [...of].every((name) => hits.has(name));
+    // A clause says what the foe does ("lets in the first in line") or hangs on something first ("if none of it gets past"); one
+    // with a subject of its own ("its tail stuns each follower") stays with its moves.
+    const opens = says.startsWith("if ") ? (every ? "On each move that hits, " : null) : /^(?!its |his |this )[a-z]+s /.test(says) ? `With ${andList([...of])} it also ` : null;
+    return opens === null ? [] : [{ has: (op) => op.op !== "attack" && clause(op) === says, says: `${opens}${says}.` }];
+  });
+}
+
 /** `actor` words the intents as an enemy's or a Scene's (rule 155: a Scene's arrival shows only what arrives). `put`: the move a foe's own rule puts in. */
 export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" | "scene" = "enemy", called: (move: ActionId) => string = () => SET_BY_FIGHT, put: FoePut | null = null): Behaviour {
   const sentences: Sentence[] = [];
@@ -143,12 +166,17 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   // (about 65%) or Grab (about 35%)".
   const told = new Set<ActionId>();
   const sizes = sizesOf(game, pattern);
+  const shared = sharedParts(game, pattern, actor);
+  const besidesShared = (all: Sizes): Sizes => {
+    const left = (effect: Effect): Effect => effect.filter((op) => !shared.some((s) => s.has(op)));
+    return shared.length === 0 ? all : Object.assign(all.map((a) => ({ ...a, effect: left(a.effect), ...(a.hardEffect === undefined ? {} : { hardEffect: left(a.hardEffect) }) })), all.byRound === undefined ? {} : { byRound: all.byRound });
+  };
   const allOf = (id: ActionId): Sizes | undefined => sizes.find((x) => x.some((a) => a.id === id));
   const part = (id: ActionId): Part => {
     if (told.has(id)) return actionOf(pattern, id).name;
     const all = allOf(id) ?? [actionOf(pattern, id)];
     for (const a of all) told.add(a.id);
-    return { intent: moveText(game, all, actor), name: all[0]!.name };
+    return { intent: moveText(game, besidesShared(all), actor), name: all[0]!.name };
   };
   // An action a sequence names a second time is that action "again", never its bare name, which reads as another move
   // (W1 r1 p1, looker-rules F22: Fieldstone "Roll 8 (...), then Roll, then Settle").
@@ -220,11 +248,11 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
     claims.push({ kind: "put", action: put.move, says: put.says });
   }
   const changed = changes(game, pattern, actor, part, told, called);
-  sentences.push(...changed.sentences);
+  sentences.push(...changed.sentences, ...shared.map((s) => [s.says]));
   claims.push(...changed.claims);
   // Hard's own sizes of a move (core `ActionDef.hardEffect`), said once after the pattern, whose order they share.
   // Regression (2026-12-22): a page gave Regular's hits alone, so a player on Hard read a number no foe hit for.
-  const hard = sizes.flatMap((all) => hardMove(game, all, actor) ?? []);
+  const hard = sizes.flatMap((all) => hardMove(game, besidesShared(all), actor) ?? []);
   if (hard.length > 0) sentences.push(["On Hard: ", ...hard.flatMap((p, i): Part[] => (i === 0 ? [p] : ["; ", p])), "."]);
   return { sentences, claims, swapsBack: changed.swapsBack, setByFight: changed.setByFight };
 }
@@ -311,8 +339,28 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
   const at = (o: Opening): ActionId | undefined => orderFrom(pattern, o.from)[0];
   // One made before its order that its order begins with is made twice (the Fence Walker's Step Over, 2026-12-23).
   const onTo = (o: Opening): Part[] => (at(o) === undefined ? [] : o.moves.at(-1) === at(o) ? [" twice"] : o.from === 0 ? [] : [", then goes straight to ", actionOf(pattern, at(o)!).name]);
-  if (some.length > 0) sentences.push(["In some fights it opens with ", ...some.flatMap((o, k): Part[] => [...(k === 0 ? [] : [", or with "]), ...o.moves.flatMap((id, i): Part[] => [...(i === 0 ? [] : [", then "]), part(id)]), ...onTo(o)]), "."]);
-  if (openings.length > 0) claims.push({ kind: "opensWith", openings });
+  // Two of them in words at once had to be read twice, so each then stands by its name, its words in its own line beside the
+  // order. Regression (2026-12-24, the Beast's Night Guard): "opens with Roll Up His Sleeves: winds up, and hits for 15 next
+  // turn, then Baton and Net 15, or with Roll Up His Sleeves: winds up, and hits for 15 the turn after next, then Roll Up ...".
+  const name = (id: ActionId): string => actionOf(pattern, id).name;
+  const inWords = new Set(some.flatMap((o) => o.moves).filter((id) => !told.has(id) && actionText(tcOf(game), actionOf(pattern, id), actor).startsWith(`${name(id)}: `)));
+  const byName = (id: ActionId | undefined): boolean => inWords.size > 1 && id !== undefined && inWords.has(id);
+  const made = ({ moves }: Opening): Part[] =>
+    moves.flatMap((id, i): Part[] => {
+      const same = (at: number): boolean => byName(id) && byName(moves[at]) && name(moves[at]!) === name(id);
+      if (same(i - 1)) return [];
+      let n = 1;
+      while (same(i + n)) n++;
+      return [...(i === 0 ? [] : [", then "]), byName(id) ? `${name(id)}${["", "", " twice"][n] ?? ` ${n} times`}` : part(id)];
+    });
+  // One that is the start of another before it and no more: "or with just Turn to Face You".
+  const just = (o: Opening, k: number): boolean => o.moves.length === 1 && byName(o.moves[0]) && some.slice(0, k).some((p) => p.moves.length > 1 && name(p.moves[0]!) === name(o.moves[0]!));
+  // Three or more such lists, all of moves its order has told, are nothing a reader can use (2026-12-24: the Front Trooper's page had four, of up to five moves each).
+  const inOrder = new Set(orderFrom(pattern, 0));
+  if (!here && some.length > 2 && some.every((o) => o.moves.every((id) => inOrder.has(id)))) sentences.push(["In some fights it begins in another order."]);
+  else if (some.length > 0) sentences.push(["In some fights it opens with ", ...some.flatMap((o, k): Part[] => [...(k === 0 ? [] : [`, or with ${just(o, k) ? "just " : ""}`]), ...made(o), ...onTo(o)]), "."]);
+  // The fights it is held to are played on Regular (simulate.ts), where nobody opens as one does who comes in on Hard alone.
+  if (openings.some((o) => o.hard !== true)) claims.push({ kind: "opensWith", openings });
   if (!here) sentences.push(...beginnings(starts, (o) => (at(o) === undefined ? null : actionOf(pattern, at(o)!).name)));
   if (starts.some((o) => o.moves.length === 0)) claims.push({ kind: "starts", at: [...(starts.some((o) => o.who === "all") ? [] : [0]), ...starts.flatMap((o) => (o.moves.length > 0 ? [] : [o.from]))] });
 
@@ -369,18 +417,19 @@ function readStarts(game: Game, pattern: PatternDef): readonly Start[] {
     const at = (s.opensOn === undefined ? 0 : order.indexOf(s.opensOn)) + (s.skip ?? 0);
     return { moves: s.opensWith ?? [], from: at <= k ? at : k + (round === 0 ? 0 : (at - k) % round) };
   };
-  const slots = (all: readonly EnemySlot[]): readonly Opening[] => all.filter((s) => s.enemy === kind).map(startOf);
+  const slots = (all: readonly EnemySlot[]): readonly Opening[] => all.filter((s) => s.enemy === kind).flatMap((s) => [startOf(s), ...(s.hardOpensWith === undefined ? [] : [startOf({ ...s, opensWith: s.hardOpensWith })])]);
   const firsts = Object.values(game.content.cases).map((c) => slots(c.enemies));
   const laters = slots(Object.values(game.content.cases).flatMap((c) => [...c.waves, ...(c.hardWaves ?? [])].flatMap((w) => w.enemies)));
+  const regular = Object.values(game.content.cases).flatMap((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)]).filter((s) => s.enemy === kind).map(startOf);
   const all = [...firsts.flat(), ...laters].filter((o, i, list) => list.findIndex(isStart(o)) === i);
   if (all.length === 1 && !isStart(TOP)(all[0]!) && !calledIn(game, kind)) return [{ ...all[0]!, who: "all" }];
   const together = firsts.filter((f) => f.length > 1);
   const apart = [...firsts.filter((f) => f.length === 1).flat(), ...laters];
   return all.filter((o) => !isStart(TOP)(o)).map((o): Start => {
-    const is = isStart(o);
-    if (together.length > 0 && together.every((f) => f.filter(is).length === 1) && !apart.some(is)) return { ...o, who: "one", of: together.every((f) => f.length === together[0]!.length) ? together[0]!.length : null };
-    if (laters.length > 0 && laters.every(is) && !firsts.flat().some(is)) return { ...o, who: "later" };
-    return { ...o, who: "some" };
+    const is = isStart(o), hard = regular.some(is) ? {} : ({ hard: true } as const);
+    if (together.length > 0 && together.every((f) => f.filter(is).length === 1) && !apart.some(is)) return { ...o, ...hard, who: "one", of: together.every((f) => f.length === together[0]!.length) ? together[0]!.length : null };
+    if (laters.length > 0 && laters.every(is) && !firsts.flat().some(is)) return { ...o, ...hard, who: "later" };
+    return { ...o, ...hard, who: "some" };
   });
 }
 
@@ -486,6 +535,9 @@ const wordsAt = (game: Game, a: ActionDef, hard: boolean, actor: "enemy" | "scen
 /** How much more a growing move's number is each time it comes, or null for one that does not grow by an even step. */
 export const growsBy = (game: Game, sizes: readonly ActionDef[]): number | null => (sizes.length === 1 ? null : (stepOf(sizes.map((a) => wordsAt(game, a, false)))?.by ?? null));
 
+/** A move's words, or its name alone where it hits for nothing. Regression (2026-12-24): the Beast's Extra Dog "Every turn: Sit and Stare 0." */
+export const withoutNone = (a: Pick<ActionDef, "name">, words: string): string => (words === `${a.name} 0` ? a.name : words);
+
 /**
  * A move's words, every size of it told at once: "Great Swing 19 (3 more each time it comes, up to 46)". Regression
  * (2026-12-23): the Pay Wagon's cannon, which fires twice a round at one size, was said to be 2 more each time.
@@ -493,7 +545,7 @@ export const growsBy = (game: Game, sizes: readonly ActionDef[]): number | null 
 export function moveText(game: Game, sizes: Sizes, actor: "enemy" | "scene" = "enemy", hard = false): string {
   const all = sizes.map((a) => wordsAt(game, a, hard, actor));
   const step = all.length === 1 ? null : stepOf(all);
-  if (step === null) return all[0]!;
+  if (step === null) return withoutNone(sizes[0]!, all[0]!);
   const says = `${Math.abs(step.by)} ${step.by > 0 ? "more" : "less"} each ${sizes.byRound ? "round" : "time it comes"}, ${step.by > 0 ? "up" : "down"} to ${step.last}`;
   return all[0]!.endsWith(")") ? `${all[0]!.slice(0, -1)}; ${says})` : `${all[0]!} (${says})`;
 }
@@ -652,13 +704,16 @@ export const besides = (game: Game, enemy: EnemyDef): Sentence[] => [...caseSwap
  * A foe's traits, each its name and what it says, as its hover in a fight has them, with what it says on Hard where that
  * is other (the hover has the run's own; until 2026-12-22 a page gave Regular's alone).
  */
-export const traitLines = (enemy: EnemyDef): string[] => {
+export const traitLines = (game: Game, enemy: EnemyDef): string[] => {
   const whole = (s: string): string => `${s}${/[.!?]["”]?$/.test(s) ? "" : "."}`;
-  return (enemy.traits ?? []).map((t) => `${t.name}: ${whole(t.says)}${t.hardSays === undefined || t.hardSays === t.says ? "" : ` On Hard: ${whole(t.hardSays)}`}`);
+  const up = enemy.getsUp;
+  const health = up === undefined ? "" : up.healthBps === 10000 ? "full health" : `${shareWords(up.healthBps)} of full health`;
+  const rises = up === undefined ? [] : [{ name: "Gets up", says: getsUpSays(game.content, up, health, false), hardSays: getsUpSays(game.content, up, health, true) }];
+  return [...(enemy.traits ?? []), ...rises].map((t) => `${t.name}: ${whole(t.says)}${t.hardSays === undefined || t.hardSays === t.says ? "" : ` On Hard: ${whole(t.hardSays)}`}`);
 };
 
 /** A foe's own rules, a line each: its traits, then what it does beside its moves (`describeEnemy`'s last sentences). */
-export const foeRules = (game: Game, enemy: EnemyDef): string[] => [...traitLines(enemy), ...besides(game, enemy).map(plainSentence)];
+export const foeRules = (game: Game, enemy: EnemyDef): string[] => [...traitLines(game, enemy), ...besides(game, enemy).map(plainSentence)];
 
 export function describeEnemy(game: Game, enemy: EnemyDef, called?: Called): Behaviour {
   const b = describePattern(game, enemy.pattern, "enemy", calledBy(called, enemy.id), mechFoePuts(game, enemy.id));

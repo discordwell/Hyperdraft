@@ -492,7 +492,7 @@ export function worn(time: number, low: number): Stance {
 }
 
 /** How soon she lies there, a share of the time her fall has (../beats.ts `ENDS_HER`): a third of a second, for she has a weight. (The owner's watcher, 2026-12-23: 130 ms were too quick for it.) */
-const LIES = .29;
+const LIES = .32;
 /** Knocked off it for good: thrown up off her feet, over and down on her back, a little give as the stones take her, and her board goes on without her, off the picture. */
 function falls(u: number): Stance {
   const goes = clamp(u/LIES), down = goes**1.9, gives = u > LIES ? Math.sin(Math.PI*clamp((u-LIES)/.07))*4*(1-clamp((u-LIES)/.07)*.4) : 0, away = past(u, .04, .66);

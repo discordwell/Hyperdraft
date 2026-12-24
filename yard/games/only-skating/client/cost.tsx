@@ -16,6 +16,7 @@ import type { Comes, Seen, SeenPart } from "./costs.ts";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import { thingGlyph } from "./place-marks.ts";
+import { godGlyph } from "./shape.tsx";
 import { COSTS } from "./skin/palette.ts";
 import { u } from "./unit.ts";
 
@@ -61,11 +62,11 @@ export const WOULD_LINE: CSSProperties = { background: `linear-gradient(${COSTS.
 /** What a number says where it may be that nobody can know it. */
 export const figureOf = (n: N | null): string => (n === null || n === UNSURE ? "?" : String(n));
 
-/** What one foe does to her this turn: 78 by 68, wider for two figures and for three. */
+/** What one foe does to her this turn: 78 by 68, wider for two figures and for three. Nothing: it is struck out. */
 export function BlowSplash(props: Star & { readonly n: N | null; readonly h?: number; readonly attrs?: object }) {
-  const { n, h = 68, attrs, ...star } = props, says = figureOf(n), k = h / 68;
+  const { n, h = 68, attrs, ...star } = props, says = figureOf(n), k = h / 68, none = n === 0;
   const size = says.length > 2 ? { w: 100, f: 44 } : { w: says.length > 1 ? 86 : 78, f: 48 };
-  return <Splash {...star} w={size.w * k} h={h} f={size.f * k} attrs={{ ...attrs, "data-blow": says }}>{says}</Splash>;
+  return <Splash {...star} w={size.w * k} h={h} f={size.f * k} struck={none} attrs={{ ...attrs, "data-blow": says }}>{none ? null : says}</Splash>;
 }
 
 /** One of her plasters, `h` px high. `empty`: she has none left. */
@@ -175,19 +176,21 @@ function Shield(props: { readonly h: number; readonly says: string; readonly giv
 
 /** What each cause is shown by, where that is a sign: they close in, she falls off, a Grip is spent, what hung over her comes down, something hits back at once. */
 const SIGN: { readonly [K in BillPart["why"]]?: string } = { closes: "closing", falls: "wipeout", grip: "grip", hangs: "held", strikes: "hit", asks: "relic" };
-const TITLE: { readonly [K in BillPart["why"]]: string } = { closes: "They close in", falls: "You wipe out", grip: "A Grip", hangs: "What hangs over you", place: "This place", strikes: "Hits back", asks: "It asks", mends: "Health back", block: "Block", bares: "Block gone" };
+export const PART_TITLE: { readonly [K in BillPart["why"]]: string } = { closes: "They close in", falls: "You wipe out", grip: "A Grip", hangs: "What hangs over you", place: "This place", strikes: "Hits back", asks: "It asks", mends: "Health back", block: "Block", bares: "Block gone" };
 /** A part of a bill in words, for whoever hears the page. */
-const partSaid = (p: SeenPart): string => `${p.part.name ?? TITLE[p.part.why]} ${figureOf(p.n)}`;
+const partSaid = (p: SeenPart): string => `${p.part.name ?? PART_TITLE[p.part.why]}${bare(p) ? "" : ` ${figureOf(p.n)}`}${p.part.energy === undefined ? "" : `, energy −${p.part.energy}`}`;
+/** A fall that takes no health, only the energy that stands beside it. */
+const bare = (p: SeenPart): boolean => p.part.why === "falls" && p.n === 0;
 
-/** One part of a price: what it comes of and how much. `h`: the splash's height; the sign beside it is a little lower. `thing`: the place's own. `all`: it is the whole price, which has its number (costs.ts `isAll`). */
-export function PartSign(props: { readonly part: SeenPart; readonly h: number; readonly thing: string | null; readonly star?: number; readonly all?: boolean }) {
+/** One part of a price: what it comes of and how much. `h`: the splash's height; the sign beside it is a little lower. `thing`: the place's own. `all`: it is the whole price, which has its number (costs.ts `isAll`). `attrs`: its own words, where it has them. */
+export function PartSign(props: { readonly part: SeenPart; readonly h: number; readonly thing: string | null; readonly star?: number; readonly all?: boolean; readonly attrs?: object }) {
   const { part: p, h, thing } = props, { why, art } = p.part, says = figureOf(p.n), g = h * (28 / 34), look: CSSProperties = { width: u(g), height: u(g), flex: "none" };
   const box: CSSProperties = { display: "inline-flex", alignItems: "center", gap: u(h * 0.09), flex: "none", fontFamily: "var(--font-display)", fontSize: u(h * (25 / 34)), lineHeight: 1, whiteSpace: "nowrap", color: COSTS.bone, opacity: p.pale ? PALE : undefined };
-  const attrs = { "data-part": why, "data-part-n": says, role: "img", "aria-label": partSaid(p), ...(p.pale ? { "data-pale": "" } : {}) };
+  const attrs = { ...props.attrs, "data-part": why, "data-part-n": says, role: "img", "aria-label": partSaid(p), ...(p.pale ? { "data-pale": "" } : {}) };
   if (why === "block" || why === "bares") return <span {...attrs} style={box}><Shield h={h * 1.18} says={`${why === "block" ? "+" : "−"}${says}`} gives={why === "block"} /></span>;
   if (why === "mends") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Plaster h={h * 0.94} />+{says}</span>;
   if (why === "grip") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Glyph name="grip" style={look} />{says}</span>;
-  const sign = why === "place" ? (thing === null ? "land" : thingGlyph(thing)) : SIGN[why]!;
+  const { god } = p.part, sign = god !== undefined ? godGlyph(god) : why === "place" ? (thing === null ? "land" : thingGlyph(thing)) : SIGN[why]!;
   return (
     <span {...attrs} style={box}>
       {why === "asks" && art !== undefined ? (
@@ -198,26 +201,32 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
           {p.part.fixed === true && <PicturePlus h={g} />}
         </span>
       ) : (
-        <Glyph name={sign} style={look} />
+        <Glyph name={sign} style={god === undefined ? look : { ...look, color: COSTS.gods }} />
       )}
-      {props.all !== true && (
+      {props.all !== true && !bare(p) && (
         <Splash w={h * (says.length > 2 ? 1.5 : 38 / 34)} h={h} f={h * (25 / 34)} star={props.star ?? 1} would={p.would}>
           {says}
         </Splash>
+      )}
+      {p.part.energy !== undefined && (
+        <span data-part-energy={p.part.energy} style={{ display: "inline-flex", alignItems: "center" }}>
+          <Glyph name="energy" style={{ width: u(h * 0.6), height: u(h * 0.6) }} />−{p.part.energy}
+        </span>
       )}
     </span>
   );
 }
 /** How wide it is drawn, in the same px. */
 export const partWide = (p: SeenPart, h: number, all = false): number => {
-  if (all) return h * 0.82;
+  const energy = p.part.energy === undefined ? 0 : h * (0.09 + 0.6 + 0.62);
+  if (all || bare(p)) return h * 0.82 + energy;
   const n = figureOf(p.n).length;
   switch (p.part.why) {
     case "block":
     case "bares": return h * 1.18 * 0.84;
     case "mends": return h * (0.4 + 0.3 * (n + 1));
     case "grip": return h * (0.92 + 0.3 * n);
-    default: return h * (0.82 + 0.09 + (n > 2 ? 1.5 : 38 / 34));
+    default: return h * (0.82 + 0.09 + (n > 2 ? 1.5 : 38 / 34)) + energy;
   }
 };
 

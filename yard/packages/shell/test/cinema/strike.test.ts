@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { Told } from "../../src/stage/director.ts";
-import type { BlowBy } from "../../src/cinema/figure/blows.ts";
+import type { Blow, BlowBy } from "../../src/cinema/figure/blows.ts";
 import { BLOWS } from "../../src/cinema/figure/blows.ts";
 import type { Falls } from "../../src/cinema/figure/falls.ts";
 import { FALLS } from "../../src/cinema/figure/falls.ts";
@@ -69,7 +69,8 @@ const far = (a: Seen, b: Seen): number => Math.max(...Object.keys(a).flatMap((na
 const across = (corners: readonly (readonly number[])[]): readonly [number, number] => [Math.min(...corners.map((c) => c[0]!)), Math.max(...corners.map((c) => c[0]!))];
 const low = (all: Seen): number => Math.min(...["sole1", "sole-1"].flatMap((s) => all[s]!.map((c) => c[1]!)));
 const LANDS: Swing = { at: 1, left: 1, by: "raise", held: 0, went: 0.14, gone: 0 };
-const ROWS = Object.keys(BLOWS) as BlowBy[];
+/** Without those of one who has no other way to stand by then: nobody comes out of how he stands into them. */
+const ROWS = (Object.keys(BLOWS) as BlowBy[]).filter((by) => (BLOWS[by] as Blow).waits?.keeps !== true);
 
 describe("a body strikes from the hip", () => {
   it("reaches half his height past his front foot with what he carries, and that never points up", () => {
@@ -181,6 +182,15 @@ describe("a body takes a blow", () => {
     expect(far(bent, told(cast, { struck: struck(1), felled: { ms: 0, left: 1 } }, 1))).toBeLessThan(0.02);
     const lies = told(cast, { felled: { ms: 2000, left: 1 } });
     for (const sole of ["sole1", "sole-1"]) expect(Math.min(...lies[sole]!.map((c) => c[1]!)), sole).toBeLessThan(0.06);
+  });
+
+  it("says how far he is down on his own legs, for the shadow that is under him then and not under his boots", () => {
+    const cast = stand(figureOf(file(), []), { height: 1, ground: 0, turn: -33, falls: "heap", goes: "runs", strikes: { blow: "chop" } }), sunk = (by: Partial<Told>): number => (told(cast, by), cast.sunk!());
+    expect(sunk({})).toBe(0);
+    expect(sunk({ felled: { ms: 90, left: 1 } })).toBeGreaterThan(0);
+    expect(sunk({ felled: { ms: 2000, left: 1 } })).toBe(1);
+    expect(sunk({ felled: { ms: 2000, left: 0.5 } })).toBe(0.5);
+    expect(sunk({})).toBe(0);
   });
 
   // Regression (2026-12-23, seen by the maker of the Oathless Knight): one who gets up again went from lying to standing in a jump.

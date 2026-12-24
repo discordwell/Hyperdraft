@@ -23,7 +23,8 @@ import type { CloseUp } from "./closer.tsx";
 import { useEscape } from "./escape.ts";
 import { LETTER, LookAt, PartPicture, WithCloser } from "./closer.tsx";
 import { CardList } from "./card-list.tsx";
-import { Tail } from "./kerb.tsx";
+import { Nuts } from "./kerb.tsx";
+import { OnTail, Tail } from "./way-on.tsx";
 import { ThingPicture } from "./placed.tsx";
 import { FitStrip, fitsOf } from "./fit.tsx";
 import type { Fit } from "../mechanics/line/fit.ts";
@@ -79,14 +80,7 @@ export const shelfName = { card: (c: CardFaceView): string => `buyCard:${c.card}
 
 /** What a thing of the shelf shows once it is looked at closer, by its name; null for one that is gone. */
 export function shelfCloser(shop: ShopRead, name: string): CloseUp | null {
-  const buy = (n: number, full?: number): ReactNode => (
-    <>
-      <span>Buy it</span>
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "0.72em" }}>
-        <Coin n={n} full={full} />
-      </span>
-    </>
-  );
+  const buy = (n: number, full?: number): CloseUp["take"] => ({ word: "Buy it", costs: <OnTailCosts n={n} full={full} /> });
   const short = (key: ActionKey | null, n: number) => (key === null ? { says: `You need ${n} coin.` } : {});
   const c = [...shop.offered, ...shop.fixed, ...shop.only].find((x) => !x.sold && shelfName.card(x.face) === name);
   if (c !== undefined) return { key: c.key, show: { cards: [faceOf(c.face, c.uid)] }, take: buy(c.price, c.full), ...short(c.key, c.price) };
@@ -125,6 +119,9 @@ export const Costs = (props: { readonly n: number }) => (
     <Coin n={props.n} />
   </span>
 );
+
+/** The same on the tail that pays it. */
+export const OnTailCosts = (props: { readonly n: number; readonly full?: number | undefined }) => <Nuts n={props.n} full={props.full} f={useForm() === "phone" ? 24 : 46} />;
 
 /** What a thing costs; where it can be bought now, the claim the engine's step holds it to. */
 export function Price(props: { readonly n: number; readonly on: ActionKey | null; readonly full?: number | undefined; readonly px?: number }) {
@@ -216,6 +213,11 @@ export function ShopWithDeck(props: { readonly shop: ShopRead; readonly room: Si
   const back = useCallback(() => setOpen(false), []);
   const t = props.shop.takeOut;
   const deckOpen = open && t !== null;
+  // A card gone, the deck is shut: undone, she is back at the cart.
+  const gone = t === null;
+  useEffect(() => {
+    if (gone) setOpen(false);
+  }, [gone]);
   return (
     <>
       <div inert={deckOpen} style={{ display: "contents" }}>
@@ -247,7 +249,7 @@ function TakeOutDeck(props: { readonly takeOut: NonNullable<ShopRead["takeOut"]>
   useOpenedByPress();
   const find = (name: string): CloseUp | null => {
     const c = goes.find((x) => (x.key as string) === name);
-    return c === undefined ? null : { key: c.key, show: { cards: [faceOf(c.face, c.face.uid)] }, says: OUT.gone, take: <><span className="display">{OUT.take}</span><Coin n={takeOut.price} /></> };
+    return c === undefined ? null : { key: c.key, show: { cards: [faceOf(c.face, c.face.uid)] }, says: OUT.gone, take: { word: OUT.take, costs: <OnTailCosts n={takeOut.price} /> } };
   };
   return (
     <div data-region="take-out" role="dialog" aria-label={OUT.ask} style={{ position: "absolute", inset: 0, zIndex: 3, color: "var(--on-back)", ...LETTER }}>
@@ -284,7 +286,7 @@ function ShutTail(props: { readonly onBack: () => void }) {
   return (
     <Tail>
       <UiButton control={WAY_BACK} tip={tip} onClick={props.onBack}>
-        Back
+        <OnTail word="Back" />
       </UiButton>
     </Tail>
   );

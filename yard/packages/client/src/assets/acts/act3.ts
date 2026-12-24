@@ -146,6 +146,7 @@ export const act3Look: ActLook = {
     somebodys_friend: "mugger",
     cart_passenger: "hollow_man",
     lamplighter_after_tuesday: "lamplighter",
+    lamplighter_for_the_name: "lamplighter",
     caspar_lund_masked: "masked_guest",
   },
   // Who goes for the case is told apart by the body: at Lindauer's the lady with an arm out among the gentlemen (a player,

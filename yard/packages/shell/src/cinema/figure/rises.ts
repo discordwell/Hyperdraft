@@ -26,9 +26,22 @@ const HEAVES: Pose = {
   front: { ahead: 0.13, up: 0, heel: 0 }, back: { ahead: -0.16, up: 0, heel: 26 }, hand: hand(-52, 0.8, 0.3), holds: -86, other: hand(-60, 0.8),
 };
 
+/** Off his hands and back over his knees, what he bears drawn in to him. */
+const KNEELED: Pose = {
+  hips: { ahead: 0, down: 0.2, faces: 58 }, trunk: { bent: 26, turned: 0 }, head: { faces: 44, down: 12 },
+  front: { ahead: -0.04, up: 0, heel: 66 }, back: { ahead: -0.2, up: 0, heel: 70 }, hand: hand(-52, 0.8), holds: 6, other: hand(-96, 0.8),
+};
+/** One foot under him, and his trunk over that. */
+const ONE_FOOT: Pose = {
+  hips: { ahead: 0.02, down: 0.14, faces: 56 }, trunk: { bent: 40, turned: 0 }, head: { faces: 42, down: 4 },
+  front: { ahead: 0.16, up: 0, heel: 0 }, back: { ahead: -0.16, up: 0, heel: 52 }, hand: hand(-42, 0.8), holds: 4, other: hand(-120, 0.8),
+};
+
 export const RISES = {
   /** As one who has done it too often: over a hand, on to a knee, and up along what he carries. */
   heaves: { ms: 1000, keys: [{ at: 0, lies: 1, pose: null, props: 0, lays: 1 }, { at: 0.32, lies: 0.68, pose: PROPPED, props: 1, lays: 1 }, { at: 0.6, lies: 0, pose: KNEELS, props: 0, lays: 0 }, { at: 0.8, lies: 0, pose: HEAVES, props: 0, lays: 0 }, { at: 1, lies: 0, pose: null, props: 0, lays: 0 }] },
+  /** From his knees and his hands, what he bears still in the one: back over his knees, a foot under him, and up. */
+  climbs: { ms: 1200, keys: [{ at: 0, lies: 1, pose: null, props: 0, lays: 0 }, { at: 0.4, lies: 0, pose: KNEELED, props: 0, lays: 0 }, { at: 0.68, lies: 0, pose: ONE_FOOT, props: 0, lays: 0 }, { at: 1, lies: 0, pose: null, props: 0, lays: 0 }] },
 } as const satisfies Readonly<Record<string, Rise>>;
 
 const soft = (u: number): number => u * u * (3 - 2 * u);
