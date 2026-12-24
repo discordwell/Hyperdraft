@@ -120,8 +120,8 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
   const lines = linesOf(props.rows, hard);
   const n = Math.min(MOST_TURNS, Math.max(0, ...lines.map((l) => l.course.turns.length + (l.row.from ?? 1) - 1)));
   const turns = Array.from({ length: n }, (_, i) => i + 1);
-  // Regression (Fieldstone's page, 2026-12-24): 18 stood under turn 1, where two foes hit for 12: the third comes in once nobody
-  // else is standing.
+  // Regression (Fieldstone's page, 2026-12-24): 18 stood under turn 1, where the two who stand there hit for 9: the third comes in
+  // once nobody else is standing.
   const there = lines.filter((l) => comes(l, hard));
   const sum = turns.map((t) => there.reduce((s, l) => ({ takes: s.takes + (turnAt(l, t)?.takes ?? 0), other: s.other + (turnAt(l, t)?.takesOther ?? 0) }), { takes: 0, other: 0 }));
   // Regression (seen on the Starving Wolf's page, 2026-12-24): its row was empty, for it picks its moves, and the sum under it
