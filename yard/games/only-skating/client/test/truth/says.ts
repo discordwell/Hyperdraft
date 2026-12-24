@@ -266,13 +266,14 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       if (!dead && !won && !goes && !paid.includes(Number(m[1]))) out("land/in-coin", `"${x}", and it was ${paid}`);
     } else if ((m = /^Those who step in (?:take|want) (\d+) coin( each)?(?:, and|:) you lose (\d+) health for the (.+) you can't pay\.$/.exec(x)) !== null) {
       const paid = sum(line(d, FOE_EV.paid).map((y) => y.n)), health = sum(d.evs.flatMap((y) => (y.e.e === "hp" && y.e.unit.unit === "player" && y.e.delta < 0 && y.e.by?.src === "enemy" ? [-y.e.delta] : [])));
-      if (!dead && !won && ((m[2] === undefined && paid !== Number(m[1])) || health !== Number(m[3]))) out("land/in-wants", `"${x}", and it was ${paid} coin and ${health} health`);
+      // They do it once the others have had their turn: not yet on a landing her turn goes on after.
+      if (!dead && !won && !goes && ((m[2] === undefined && paid !== Number(m[1])) || health !== Number(m[3]))) out("land/in-wants", `"${x}", and it was ${paid} coin and ${health} health`);
     } else if (x === p.costs && (m = /you lose (\d+) health(?: for .+)?\.$/.exec(x)) !== null) {
       const by = d.evs.flatMap((y) => (y.e.e === "hp" && y.e.unit.unit === "player" && y.e.delta < 0 && y.e.by?.src === "module" ? [-y.e.delta] : []));
       if (!dead && !by.includes(Number(m[1]))) out("land/costs", `"${x}", and it was ${by}`);
     } else if ((m = /^(?:It clears the room: t|T)hey take (\d+) coin as they step in\.$/.exec(x)) !== null) {
       const paid = sum(line(d, FOE_EV.paid).map((y) => y.n));
-      if (!dead && !won && paid !== Number(m[1])) out("land/in-wants", `"${x}", and it was ${paid} coin`);
+      if (!dead && !won && !goes && paid !== Number(m[1])) out("land/in-wants", `"${x}", and it was ${paid} coin`);
     } else if ((m = /^Who steps in ropes you off: no (.+) next turn\.$/.exec(x)) !== null) {
       if (!dead && !won && !goes && !line(d, FOE_EV.roped).some((y) => y.told?.includes(`no ${m![1]} next turn`))) out("land/in-ropes", x);
     } else if ((m = /^Who steps in hangs (.+) on the wall until he falls\.$/.exec(x)) !== null) {
@@ -304,8 +305,8 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
       const hits = own.flatMap((y) => (y.e.e === "hit" && y.e.target.unit === "enemy" && y.e.attack ? [y.e.amount] : []));
       if (Number(m[1]) > 0 && hits.length > 0 && !hits.some((n, i) => n === Number(m![1]) || sum(hits.slice(0, i + 1)) === Number(m![1])) && !was.enemies.some((f) => f.hp + f.block < Number(m![1]))) out("land/pots", `"${x}", and it was ${hits}`);
     } else if (x === p.fixes?.says) {
-      // The golden hand (High Five): one not Fixed yet is offered as the fight is won, any other has its points at once.
-      const given = (y: GameState): readonly number[] => encOf(y)?.bonusRewards.flatMap((b) => (b.grant === "deck" && b.does === "upgrade" ? b.of ?? [] : [])) ?? [];
+      // The golden hand (High Five): one not Fixed yet is offered as the fight is won (a place's Fix is for one of several), any other has its points at once.
+      const given = (y: GameState): readonly number[] => encOf(y)?.bonusRewards.flatMap((b) => (b.grant === "deck" && b.does === "upgrade" && b.of?.length === 1 ? b.of : [])) ?? [];
       // The Notched Deck's own points go on the last trick beside it, and the part says those.
       const notch = sum(line(d, LINE_EV.fired).flatMap((y) => (y.about?.relic === "notched_deck" ? [y.n] : []))), last = lineIn(g, s).cards.filter((c) => !c.plain && s.run.deck[c.uid as CardUid]?.lifetime === "run").at(-1)?.uid;
       const more = gained(g, s, d.to).map((y) => (y.uid === last ? { ...y, n: y.n - notch } : y)).filter((y) => y.n > 0), fixed = given(d.to).filter((u) => !given(s).includes(u)), points = [...x.matchAll(/ha(?:s|ve) (\d+) more points/g)].map((y) => Number(y[1]));
@@ -546,7 +547,7 @@ function givesNow({ o, out }: Look, uid: number, d: Did): void {
     const n = Number(m[2]), says = (c!.text.match(/\d*\.?\d+/g) ?? []).map(Number).filter((k) => k > 0), each = [1, n, ...says.map((k) => n / k)];
     const besides = new Set([0, 1, ...says.flatMap((k) => each.map((j) => k * j)), n]), blocks = d.evs.flatMap((x) => (x.at === "own" && x.e.e === "block" && x.e.delta > 0 ? [x.e.delta] : []));
     // One that lies in the line for nothing takes none of the points it is told to have.
-    const lies = encOf(d.to) === null ? undefined : mechOf(engine.observe(d.to))?.line.cards.filter((x) => x.uid === uid).at(-1), own0 = lies?.points === 0;
+    const lies = encOf(d.to) === null ? undefined : mechOf(engine.observe(d.to))?.line.cards.filter((x) => x.uid === uid), own0 = lies?.some((x) => x.points === 0) === true;
     // Points are told as often as the place counts them, and where its clause gives Block besides, by what lies in the line (`hand/points`).
     const times = mechOf(o)?.line.brings[String(uid)]?.times ?? 1;
     // "Put a spin on the bar and add 3 to the line for each (5 now)": there are five of them.
