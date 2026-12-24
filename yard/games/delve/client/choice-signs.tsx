@@ -75,10 +75,12 @@ const isCard = (x: Sign): x is OfCard => x.k === "card" || x.k === "goes";
 /** The card a sign is of; null where she has none to give. */
 const cardOf = (x: OfCard): { readonly id: string; readonly tier: number } | null => (x.k === "card" ? { id: x.card, tier: x.tier } : x.card);
 
+/** How wide a + is that stands alone, in ems. */
+const PLUS_EM = 0.6;
 /** How a choice's signs are laid in `w` px: what the others leave for a card or for the ways of a gamble, how wide each chance of a gamble is, and how large its numbers are, one size for all of them, so that no way looks the larger for it. */
 export function laidIn(c: Read, w: number, form: Form): { readonly left: number; readonly cell: number; readonly px: number } {
   const s = SIZE[form], gets = c.bet ? [] : (c.ways[0]?.gets ?? []);
-  const number = (x: Sign, gives: boolean): number => (gives ? nameEms("n" in x ? signed(x.n) : "+") : "n" in x ? nameEms(String(Math.abs(x.n))) : 0);
+  const number = (x: Sign, gives: boolean): number => (gives ? ("n" in x ? nameEms(signed(x.n)) : PLUS_EM) : "n" in x ? nameEms(String(Math.abs(x.n))) : 0);
   const taken = (x: Sign, gives: boolean): number => (isCard(x) ? 2 * CARD_IN + (gives ? number(x, true) * s.px + 3 : s.point) : beside(s.px) + 5 + number(x, gives) * s.px + 2 * s.pad + (gives ? (x.k === "keepsake" && x.rare ? s.point : 0) : s.point));
   const row = [...c.pays.map((x) => taken(x, false)), ...gets.map((x) => taken(x, true))];
   const left = Math.floor(w - row.reduce((a, n) => a + n + s.gap, c.bet ? 0 : -s.gap));
