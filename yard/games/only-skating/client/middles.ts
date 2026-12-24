@@ -52,7 +52,7 @@ export const UNTIL_PAINTED: Readonly<Record<string, number>> = {
   fakie_360: 0.4, fingerflip: 0.58, flip_out: 0.52, frontside_180: 0.49, gazelle_flip: 0.4, getting_warmer: 0.5, gravel_rash: 0.6, grudge: 0.34,
   hair_trigger: 0.66, handplant: 0.4, hardflip: 0.36, heelflip: 0.5, hold_my_drink: 0.6, hold_tight: 0.57, hung_up: 0.53, hurricane: 0.4,
   impossible: 0.5, indy: 0.47, inverted_540: 0.4, japan: 0.51, juggling_act: 0.53, kinetic: 0.52, kitchen_sink: 0.48, late_grab: 0.53, layback: 0.36,
-  let_go: 0.5, let_it_ride: 0.58, lockdown: 0.38, long_game: 0.52, long_way_round: 0.52, look_no_hands: 0.5, loose_board: 0.5, lunch_money: 0.5,
+  let_go: 0.5, let_it_ride: 0.58, lockdown: 0.38, long_game: 0.465, long_way_round: 0.52, look_no_hands: 0.5, loose_board: 0.5, lunch_money: 0.5,
   madonna: 0.53, melon: 0.47, method: 0.55, mixtape: 0.52, money_talks: 0.52, muscle_memory: 0.55, nightmare_flip: 0.5, nine_hundred: 0.47,
   noise_complaint: 0.48, nosegrind: 0.46, not_a_scratch: 0.34, not_yet: 0.48, on_a_roll: 0.52, one_foot: 0.48, pay_them_back: 0.42,
   photo_incentive: 0.6, pivot: 0.51, pop_out: 0.4, pop_shove_it: 0.5, powerslide: 0.53, pressure_flip: 0.5, primo: 0.5, push: 0.47,
@@ -65,11 +65,16 @@ export const UNTIL_PAINTED: Readonly<Record<string, number>> = {
 
 /** How much of a picture's width a card shows, about, for which the place it lies at is reckoned. */
 const SHOWN = 0.6;
-/** Its height is cut nowhere but by a hair. */
-const DOWN = 0.45;
+/**
+ * Where its height is cut, over many lines of words and on a card of her line, most of it goes at the foot: heads are high in
+ * these pictures. In those of `UPSIDE_DOWN` hers is at the foot, and there the top goes. Regression (2026-12-24): it went from
+ * both alike, and in the hand Easy Come and Push had the top of her head off.
+ */
+const DOWN = 0.2;
+const UPSIDE_DOWN: ReadonlySet<string> = new Set(["backspin", "handplant", "inverted_540", "where_am_i"]);
 
 /** The same for a picture by its key (`card/kickflip`), as a page asks it: in shares of what is cut off, where `shown` of its width is seen. */
 export function cardMiddle(art: string, shown = SHOWN): readonly [across: number, down: number] {
   const key = art.slice("card/".length), at = MIDDLES[key] ?? UNTIL_PAINTED[key] ?? MIDDLE;
-  return [Math.round(100 * Math.min(1, Math.max(0, (at - shown / 2) / (1 - shown)))) / 100, DOWN];
+  return [Math.round(100 * Math.min(1, Math.max(0, (at - shown / 2) / (1 - shown)))) / 100, UPSIDE_DOWN.has(key) ? 1 - DOWN : DOWN];
 }
