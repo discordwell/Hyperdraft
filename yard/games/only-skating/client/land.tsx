@@ -156,13 +156,22 @@ function doorOf(e: Pick<End, "door"> | null, then: EndNumbers | null | undefined
   const now = e?.door ?? null, will = then == null ? now : then.door === UNSURE ? null : then.door;
   return will === null ? null : { spare: figureOf(will.spare), most: figureOf(will.most), fits: will.shuts !== UNSURE && will.shuts > 0, would: then != null && will.spare !== now?.spare };
 }
-/** What stands on the strip of what the landing does here: what it asks of her, or the number the whole fight is about (`SpotMark.most`), by the place's thing: his next blow, after this one. */
-type LandMarked = { readonly sign: string; readonly does: SpotMark["does"]; readonly n: string | undefined; readonly would: boolean; /** It is taken of her, as her health is. */ readonly asks: boolean };
+/**
+ * What stands on the strip of what the landing does here: what it asks of her, the number the whole fight is about
+ * (`SpotMark.most`), by the place's thing: his next blow, after this one; or that what it brings down comes when nobody is
+ * left for it.
+ */
+type LandMarked = { readonly sign: string; readonly does: SpotMark["does"]; readonly n: string | undefined; readonly would: boolean; /** It is taken of her, as her health is. */ readonly asks: boolean; readonly most: boolean };
 function markOf(e: End, then: EndNumbers | null | undefined): LandMarked | undefined {
-  const mark = asksOf(e) ?? (e.trick?.mark?.most === true ? e.trick.mark : undefined), will = then?.mark ?? null;
+  const own = e.trick?.mark, mark = asksOf(e) ?? (own !== undefined && (own.most === true || forNobody(own)) ? own : undefined), will = then?.mark ?? null;
   if (mark === undefined) return undefined;
-  return { sign: mark.most === true ? thingGlyph(e.trick!.thing) : markGlyph(mark), does: mark.does, n: will === null ? mark.n : will === UNSURE ? "?" : will, would: will !== null && will !== mark.n, asks: mark.most !== true };
+  return { sign: mark.most === true ? thingGlyph(e.trick!.thing) : markGlyph(mark), does: mark.does, n: will === null ? mark.n : will === UNSURE ? "?" : will, would: will !== null && will !== mark.n, asks: ASKS.has(mark.does), most: mark.most === true };
 }
+/**
+ * It would take them, and there are none. Regression (2026-12-24, somebody's whole evening): the ditch flooded with nobody left
+ * to take, the next two stepped over dry, and LAND had shown only what the water would cost her: "it felt like a wasted trick".
+ */
+const forNobody = (m: SpotMark): boolean => m.does === "out" && m.n === "0";
 /** What it costs her here that is none of her health, where the place takes it for this landing by itself: coin, cards off her next hand, a card or a Fix for good. */
 const asksOf = (e: End): SpotMark | undefined => (e.trick?.mark !== undefined && ASKS.has(e.trick.mark.does) ? e.trick.mark : undefined);
 const ASKS: ReadonlySet<SpotMark["does"]> = new Set(["coin", "short", "thrown", "unfixed", "takes"]);
@@ -194,7 +203,7 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
   const energy = look.energy === true && !ends ? props.parts.find(isEnergy) : undefined, row = energy === undefined ? parts : [...parts, energy];
   const at = (p: SeenPart): number => props.parts.indexOf(p);
   // The number a whole fight is about, where it is what this takes of her too: it stands on the strip once.
-  const twice = mark?.asks === false && typeof props.price.comes === "object" && "n" in props.price.comes && String(props.price.comes.n) === mark.n;
+  const twice = mark?.most === true && typeof props.price.comes === "object" && "n" in props.price.comes && String(props.price.comes.n) === mark.n;
   const beside: CSSProperties = { display: "inline-flex", alignItems: "center", marginRight: u(2), padding: `${u(2)} ${u(5)}`, background: COSTS.ink, clipPath: "polygon(0 6%,97% 0,100% 93%,3% 100%)" };
   // What it does that no number says: it wins the fight, or her turn goes on after it, or what is in him comes out.
   const [ink, gap] = z.lead, flag = props.wins && <span data-wins="" style={{ display: "inline-flex", alignItems: "center", alignSelf: "stretch", margin: `0 ${u(signed(look) ? FLAG_ALONE : gap - STRIP_GAP)} 0 ${u(-z.pad[0])}`, padding: `0 ${u(ink)}`, background: COSTS.ink, color: COSTS.bone }}><Glyph name="over" style={{ width: u(z.f), height: u(z.f) }} /></span>;
@@ -236,14 +245,14 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
 /** The landing on the place's own thing, about that: the same strip, and after the word what it is landed on, and how many of those go over or, of one that stands alone, how many of them it goes over. */
 export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly at: Point; readonly look: LandLook; readonly on: string; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly block: number; readonly price: Priced; readonly parts: readonly SeenPart[]; readonly thing: string; readonly taken: boolean; readonly onAsk: (on: boolean) => void }) {
   const { end: e, then, look, hp, onAsk } = props, z = LOOKS[look.size], hit = e.took.filter((t) => t.hp > 0 || t.falls).length;
-  const tip = useTip({ title: useOver(props.on, `${whole(e.deals ?? 0)} on each of them`), line: landLine(e, props.foeName, null, hp) }, { page: "t:land" });
+  const tip = useTip({ title: useOver(props.on, e.took.length === 0 ? "nobody in front" : `${whole(e.deals ?? 0)} on each of them`), line: landLine(e, props.foeName, null, hp) }, { page: "t:land" });
   return (
     <Asked onAsk={onAsk}>
       <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", [TAP_WHOLE]: "", ...LANDS_THROUGH, "data-land": "thing" }} style={{ ...BARE, position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: OVER_CARD, pointerEvents: props.taken ? "none" : "auto" }}>
         <LandFace end={e} block={props.block} look={look} cannot={then === null} price={props.price} star={2} parts={props.parts} thing={props.thing} brings={false} goesOn={e.goesOn === true} wins={then == null || then.wins === UNSURE ? e.wins : then.wins} on={
           <span data-lands-on={props.thing} style={{ display: "inline-flex", alignItems: "center" }}>
             <Glyph name={thingGlyph(props.thing)} style={{ width: "1em", height: "1em" }} />
-            {e.pours !== undefined ? `×${e.pours}` : hit > 0 && `×${hit}`}
+            {`×${e.pours ?? hit}`}
           </span>
         } />
         {claimsOf(e).map((s, i) => (

@@ -44,8 +44,10 @@
  "panel.intro_lift": "35057f70ad3485c7",
  "panel.intro_road": "0a9356abdfed5b3b",
  "relic.gift_foresight": "1f1694cd3cd96d76",
+ "relic.long_ride_home": "0af6a352e3731a94",
  "relic.sponsors_sticker": "ef141b61b4833fe4",
  "relic.wire_pads": "56f0ed044c1d07fb",
+ "relic.wood_chipper": "36a7c5c1e333189d",
  "scene.a1-close": "f05d48d6f84de61b",
  "scene.a1-close-any": "8e88b1d2fb9f2173",
  "scene.a1-home": "46074662fa8ce6f6",
@@ -71,5 +73,12 @@
  "scene.a4-free-5": "973eaef4dbbc502e",
  "scene.a4-open": "5f0ae9be6d51638e",
  "scene.a4-page": "d3e58001784546bc",
- "scene.a4-rest": "a86f3e172025b070"
+ "scene.a4-rest": "a86f3e172025b070",
+ "thing.dome": "1c0fcafcde91ff97",
+ "thing.hang_rest": "5831a35114766101",
+ "thing.hang_upgrade": "c94cc440933274dc",
+ "thing.hide_copy": "2561707edd76e3f2",
+ "thing.hide_gold": "0835a4af531b41af",
+ "thing.hide_remove": "c53284d0003f3a88",
+ "thing.hide_upgrade": "3c215d19be734550"
 }

@@ -78,6 +78,12 @@ describe("One Last Job in the air", () => {
     }
   });
 
+  // Regression (2026-12-24, seen at 667x331): the wall's "x3" lay on what the Work leaves of its health.
+  it("hangs its number under a wall on a phone, whose block is full of its health, and in the block of any other thing", () => {
+    const { s, hand: [job] } = turn([{ stands: "cairn" }, { stands: "wall" }], ["lastjob"]), foot = [...page(s, "phone", job!).matchAll(/top:([\d.]+)px[^>]*><span[^>]*><span data-gains=/g)].map((m) => Number(m[1]));
+    expect(foot[1]! - foot[0]!).toBe(12);
+  });
+
   it("says no other than the Work then does", () => {
     const { s, on, hand: [job] } = turn([{ stands: "foot" }, "pick"], ["lastjob"]);
     const [gain] = held(s, job!).gains, laid = engine.observe(go(s, KEY.lay(job!, 0))).turn!;

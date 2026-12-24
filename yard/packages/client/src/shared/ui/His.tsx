@@ -11,6 +11,7 @@ import { useAir } from "../app/air.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { hisPlaces, NO_PAGE } from "../layout/his.ts";
 import type { His } from "../layout/his.ts";
+import type { KeptAt } from "../layout/encounter.ts";
 import { KEPT } from "../layout/encounter.ts";
 import { PHONE_ENC } from "../layout/encounter-phone.ts";
 import { useFrameNow } from "../layout/phone.ts";
@@ -219,7 +220,7 @@ export function HisThings(props: { readonly home?: boolean; readonly obs?: Obser
  * In a fight the case's file has the corner and the leaf stays away: what he keeps lies at the top right, beside the signs. His
  * purse lies there too while it is asked for (`purse`): a step is paid with it, or the case pays.
  */
-export function HisInFight(props: { readonly purse: boolean; readonly u: number; readonly style?: CSSProperties }) {
+export function HisInFight(props: { readonly purse: boolean; readonly u: number; /** How what he keeps lies there; none on a phone. */ readonly kept?: KeptAt | undefined; readonly style?: CSSProperties }) {
   const snap = useSnap();
   const phone = useFrameNow()?.form === "phone";
   const { u } = props;
@@ -227,18 +228,18 @@ export function HisInFight(props: { readonly purse: boolean; readonly u: number;
   if (t === null) return null;
   const { run } = t;
   const teller = witnessOf(run.tuning?.name);
-  const n = run.relics.length + (teller === null ? 0 : 1);
-  const size = phone ? 30 : Math.round((n > 6 ? KEPT.small : KEPT.side) * u);
+  const size = Math.round(props.kept?.side ?? 30);
+  const two = props.kept?.rows === 2;
   return (
     <div data-region="run-bar" className="his" style={{ zIndex: "var(--z-live)", ...props.style }}>
-      <div className="fight-kept">
+      <div className="fight-kept" data-rows={two ? 2 : undefined}>
         <span className="fight-purse" data-out={props.purse ? "true" : undefined}>
           <Purse gold={t.gold} coming={t.coming} />
         </span>
-        {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} size={phone ? PHONE_ENC.kitSlot : Math.round(30 * u)} />}
+        {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} size={phone ? PHONE_ENC.kitSlot : two ? size : Math.round(30 * u)} />}
         {teller !== null && !phone && <TellerPhoto teller={teller} rule={run.tuning?.deal ?? ""} act={run.act} />}
         <VariantMark fight />
-        <Kept run={run} size={size} first={phone} style={{ flexWrap: "nowrap", gap: KEPT.gap }} />
+        <Kept run={run} size={size} first={phone} style={two ? { display: "grid", gridTemplateRows: "auto auto", gridAutoFlow: "column", gap: `4px ${KEPT.gap}px` } : { flexWrap: "nowrap", gap: KEPT.gap }} />
       </div>
       {snap.saveError !== null && <span className="his-unsaved small">Not saving: this browser blocked storage.</span>}
     </div>

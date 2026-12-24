@@ -262,8 +262,8 @@ describe("P-build: the words", () => {
 
   it("each event the family tells has a line", () => {
     const evs = ["build:spare", "build:cheap", "build:released", "build:noneOut", "build:noBlock", "build:blockToBars", "build:holdOff", "build:half", "build:halfHold", "build:brawl", "build:noBrawl", "build:releasedNear"];
-    expect(evs.filter((ev) => cageLine(ev, 1, ["Hall Moth 2"]) === null)).toEqual([]);
-    expect(cageLine("build:released", 1, ["Hall Moth 2"])).toBe("Hall Moth 2 goes back out of the cage, halfway to breaking.");
+    expect(evs.filter((ev) => cageLine(ev, 1, ["D-Class 2"]) === null)).toEqual([]);
+    expect(cageLine("build:released", 1, ["D-Class 2"])).toBe("D-Class 2 goes back out of the cage, halfway to breaking.");
   });
 
   it("the scalers grow with the counts they read: Cage Match the push in the cage, Barricade your Block, Deluxe Cage the cards that put up bars", () => {

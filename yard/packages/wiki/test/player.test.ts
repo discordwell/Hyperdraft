@@ -34,6 +34,7 @@ describe("process words", () => {
     for (const s of [
       "The number in a shown intent is the hit as it will land if you end your turn now.",
       "Block is removed when its owner's turn starts.",
+      "When you defeat the target or make it flee, Fill 1 for each 10 health it has now. Exhaust.",
       "A lead that would sour on the boss's day vanishes instead, since no day is left to follow it.",
       "Search the study is Rewritten to 4 of lens.",
       "A seeded replay names that variant, so the profile never changes what a seed deals.",

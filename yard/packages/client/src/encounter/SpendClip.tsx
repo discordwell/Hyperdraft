@@ -54,6 +54,8 @@ import type { PlayAfter } from "./targeting.ts";
 import type { PennantState } from "./pulp.tsx";
 import { ClipFace, StruckSym } from "./ClipFace.tsx";
 import { struckOn } from "./waste.ts";
+import { CostsTomorrow, TwiceSign } from "./Slept.tsx";
+import { COSTS_TOMORROW, sleptWords, wakesHim } from "./twice.ts";
 import { Clip } from "../shared/ui/His.tsx";
 import { PennantArt } from "./pulp.tsx";
 
@@ -251,7 +253,7 @@ function useToSpend(): CardUid | null {
  * a plus. Its words begin with what it costs. Regression (2026-12-24, a first player): "SPEND 2" over the second one was
  * read as a price of 2 energy.
  */
-function EmptySlot(props: { /** Its sign is drawn on it elsewhere. */ readonly bare?: boolean; readonly i: number; readonly r: Rect; readonly closes: boolean; readonly opens: boolean; /** It takes the card he has in hand, which lies in it now (`hot`), and does much there (`strong`). */ readonly lit: { readonly hot: boolean; readonly strong: boolean } | null; /** What a press does where an open choice puts a card on the case at once. */ readonly now?: () => void; readonly u: number; readonly reduced: boolean }) {
+function EmptySlot(props: { /** Its sign is drawn on it elsewhere. */ readonly bare?: boolean; readonly i: number; readonly r: Rect; readonly closes: boolean; readonly opens: boolean; /** It takes the card he has in hand, which lies in it now (`hot`), and does much there (`strong`). */ readonly lit: { readonly hot: boolean; readonly strong: boolean } | null; /** What a press does where an open choice puts a card on the case at once. */ readonly now?: () => void; /** You mean to sleep on it, and the first card spent costs you that. */ readonly wakes: boolean; readonly u: number; readonly reduced: boolean }) {
   const store = useStore();
   const selected = useToSpend();
   const can = selected !== null;
@@ -262,6 +264,7 @@ function EmptySlot(props: { /** Its sign is drawn on it elsewhere. */ readonly b
     ? { page: "t:spend-limit", title: "Closed if you play this card", line: "Play it and you can spend one card fewer this turn." }
     : props.opens
       ? { page: "t:spend-limit", title: "Opened if you play this card", line: "Play it and you can spend one more card this turn." }
+      : props.wakes && props.now === undefined ? { page: "t:spend", title: "Free", line: `${COSTS_TOMORROW}${can ? " Press to put the selected card here." : ""}` }
       : { page: "t:spend", title: "Free", line: can ? `${base.line} Press to put the selected card here.` : base.line };
   const tip = useTip(w, { reduced: props.reduced });
   const { r } = props;
@@ -290,6 +293,7 @@ function EmptySlot(props: { /** Its sign is drawn on it elsewhere. */ readonly b
       ) : (
         props.bare !== true && <Sym name={props.opens ? "plus" : "spend"} size={Math.max(12, 22 * props.u)} style={{ opacity: 0.8 }} />
       )}
+      {props.wakes && props.lit !== null && props.now === undefined && <CostsTomorrow u={props.u} />}
       {props.i === 0 && (
         <span className="keycap letter" aria-hidden="true" style={{ position: "absolute", right: -6, top: -8 }}>
           S
@@ -306,7 +310,7 @@ const COUNTED = 6;
  * The clip where he can spend more cards than lie side by side: one place to let go on, and what is spent lies in it as
  * slips of its symbols, each taken back with a press. Its free places are dashes on it while they count.
  */
-function Slips(props: { readonly m: EncounterModel; readonly place: Rect; readonly limit: number; readonly staged: readonly CardUid[]; readonly dragged: number | null; readonly spot: Spot | undefined; readonly over: boolean; readonly cracked: number; readonly opens: number; /** What a press does where an open choice puts a card on the case at once. */ readonly now?: () => void; readonly struck: ReadonlyMap<CardUid, ReadonlySet<number>>; readonly waste: (uid: CardUid) => string | null; readonly reduced: boolean }) {
+function Slips(props: { readonly m: EncounterModel; readonly place: Rect; readonly limit: number; readonly staged: readonly CardUid[]; readonly dragged: number | null; readonly spot: Spot | undefined; readonly over: boolean; readonly cracked: number; readonly opens: number; /** What a press does where an open choice puts a card on the case at once. */ readonly now?: () => void; readonly struck: ReadonlyMap<CardUid, ReadonlySet<number>>; readonly waste: (uid: CardUid) => string | null; readonly wakes: boolean; readonly reduced: boolean }) {
   const { m, place, limit, staged, spot } = props;
   const { u } = m.layout;
   const toSpend = useToSpend();
@@ -317,7 +321,7 @@ function Slips(props: { readonly m: EncounterModel; readonly place: Rect; readon
   const drawn = counted || staged.length > 0;
   return (
     <>
-      <EmptySlot i={staged.length} r={place} closes={false} opens={false} lit={spot !== undefined ? { hot: props.over, strong: spot.strong } : null} u={u} reduced={props.reduced} bare={drawn} {...(props.now === undefined ? {} : { now: props.now })} />
+      <EmptySlot i={staged.length} r={place} closes={false} opens={false} lit={spot !== undefined ? { hot: props.over, strong: spot.strong } : null} wakes={props.wakes} u={u} reduced={props.reduced} bare={drawn} {...(props.now === undefined ? {} : { now: props.now })} />
       {drawn &&
         cells.slice(staged.length).map((r, k) => {
           const i = staged.length + k;
@@ -378,6 +382,8 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const key = pending ? null : store.endTurnKey();
   const s = f?.landing ?? null;
   const { near, wasted } = saidOf(store, m, spent, f);
+  const slept = sleptWords(enc, spent.length > 0);
+  const wakes = wakesHim(enc, staged);
   const adds = kindsOf(m, near === null ? [] : [near.card]);
   // The same guard the E key meets (endturn.ts); the arm button carries the key it will send (SPEC §14.1).
   const guard = f === null || !m.live ? null : endTurnGuard(store, snap);
@@ -406,7 +412,9 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   // Rule 29: the wilds a step takes of those a bad hand gives are a gain; those that go nowhere are in the held or lost chip with the rest.
   const floorLands = s?.floorPlaced ?? 0;
   const { tuning } = store.game.content;
-  const wild = wildRow({ comes: s?.hunch ?? 0, near: near === null ? null : { ...near, name: cardName(m.faceOf(near.card)!) }, kinds, floor: floorLands > 0, rule: tuning.hunch, floorRule: tuning.floor, phone: layout.phone === true });
+  // Where everything counts twice, so does the wild of a Hunch and of a bad hand.
+  const each = enc.twice === "all" ? 2 : 1;
+  const wild = wildRow({ comes: s?.hunch ?? 0, near: near === null ? null : { ...near, name: cardName(m.faceOf(near.card)!) }, kinds, floor: floorLands > 0, rule: each === 1 ? tuning.hunch : { ...tuning.hunch, wilds: tuning.hunch.wilds * each, allFive: tuning.hunch.allFive * each }, floorRule: tuning.floor === null ? null : { ...tuning.floor, wilds: tuning.floor.wilds * each }, phone: layout.phone === true });
   // On a desk the row lies on the clip's own file. On a phone it lies over the room, on paper of its own. Regression
   // (2026-12-24, a first player on a phone): dark symbols on the dark foot of the picture, the game's best rule unread.
   const onFile = wild?.is === "rest" && layout.phone !== true;
@@ -443,10 +451,10 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
     <>
       {/* A press beside its slots is meant for them. */}
       <div data-region="clip" className="enc-file" onClick={() => (more ? putNow() : toSpend !== null && store.stage(toSpend))} style={at(layout.phone === true ? { x: layout.clip.x - 3, y: layout.clip.y - 5, w: layout.clip.w + 6, h: layout.clip.h + 10 } : layout.clip, { outline: over ? "var(--stroke-heavy) solid var(--spot)" : undefined })} />
-      {slips !== undefined && <Slips m={m} place={slips} limit={limit} staged={staged} dragged={dragging?.uid ?? null} spot={spot} over={over} cracked={cracked} opens={Math.max(0, (after?.spendLimit ?? 0) - limit, more ? 1 : 0)} {...(more ? { now: putNow } : {})} struck={struck.on} waste={(uid) => (s !== null && wasted.includes(uid) ? wasteWhy(s, enc, m.faceOf(uid)!.symbols) : null)} reduced={reduced} />}
+      {slips !== undefined && <Slips m={m} place={slips} limit={limit} staged={staged} dragged={dragging?.uid ?? null} spot={spot} over={over} cracked={cracked} opens={Math.max(0, (after?.spendLimit ?? 0) - limit, more ? 1 : 0)} {...(more ? { now: putNow } : {})} struck={struck.on} waste={(uid) => (s !== null && wasted.includes(uid) ? wasteWhy(s, enc, m.faceOf(uid)!.symbols) : null)} wakes={wakes} reduced={reduced} />}
       {slots.flatMap((r, i) => {
         const uid = staged[i];
-        const slot = <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit} lit={spot !== undefined && i === takes ? { hot: over, strong: spot.strong } : null} {...(more && i === takes ? { now: putNow } : {})} u={u} reduced={reduced} />;
+        const slot = <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit} lit={spot !== undefined && i === takes ? { hot: over, strong: spot.strong } : null} {...(more && i === takes ? { now: putNow } : {})} wakes={wakes} u={u} reduced={reduced} />;
         if (uid === undefined || m.faceOf(uid) === null) return [slot];
         const lifted = dragging?.uid === uid;
         return [
@@ -477,6 +485,11 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           <Part tip={{ page: "t:both", title: "Next card has Both", line: "The next card you play is also spent when you end your turn." }} reduced={reduced} attrs={{ "data-next-both": "true" }}>
             <Sym name="link" size={sym} />
             <Sym name="next" size={sym} />
+          </Part>
+        )}
+        {slept !== null && (
+          <Part key="slept" tip={slept} reduced={reduced} family={enc.sleepsOn !== undefined && spent.length > 0 ? "hurt" : "case"} u={u} attrs={{ "data-slept": enc.sleepsOn === undefined ? "today" : spent.length > 0 ? "lost" : "tomorrow" }}>
+            <TwiceSign size={sym} lost={enc.sleepsOn !== undefined && spent.length > 0} />
           </Part>
         )}
         {held.symbols.length + held.wilds > 0 && (

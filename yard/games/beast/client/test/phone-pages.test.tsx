@@ -227,6 +227,10 @@ describe("the run's pages on a phone", () => {
       }
       expect(tagsWith(markup, { "data-mini": null }).length, at(s)).toBe(2 * parts.trays.length);
       expect(tagsWith(markup, { "data-tag": null }).length, at(s)).toBe(parts.trays.length);
+      // A tray drawn small names its cards, so the shell can show them beside the open plan (its ui/Offered.tsx).
+      const cards = parts.trays.flatMap((t) => t.things).filter((t) => t.on === "card");
+      expect(cards.length).toBeGreaterThan(0);
+      expect([...markup.slice(markup.indexOf('data-zone="shop"')).matchAll(/data-card="[^"]*" data-card-small=""/g)].length, at(s)).toBe(cards.length);
       // The take-out is one control; his deck is not drawn until it is pressed.
       const open = tagsWith(markup, { "data-control": "take-out-open" });
       expect(open.length, at(s)).toBe(1);

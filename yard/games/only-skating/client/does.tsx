@@ -115,7 +115,7 @@ function drawnOf(i: Intent, over: Over | undefined, stops: boolean) {
   ];
   const does = i.chips.filter((c) => !HITS.has(c.glyph) && c.glyph !== SPARES && c.glyph !== PENANCE).slice(0, Math.max(0, MOST - about.length));
   // What riding makes of it is half of what the turn costs her: it takes no other sign's place.
-  const rides: Beside[] = ride !== undefined ? [{ glyph: "ride", says: rideSays(blow!.n, ride.n), tip: hit?.tip ?? "Riding changes how hard it hits you.", pale: ride.pale, would: ride.would }] : stops ? [{ glyph: "ride", says: "×0", tip: STOPS }] : [];
+  const rides: Beside[] = ride !== undefined ? [{ glyph: "ride", says: rideSays(blow!.n, ride.n), tip: hit?.tip ?? "Riding changes how hard it hits you.", pale: ride.pale, would: ride.would }] : blow?.ifRides === true && blow.n !== 0 ? [{ glyph: "ride", says: "", tip: hit?.tip ?? "", pale: blow.pale }] : stops ? [{ glyph: "ride", says: "×0", tip: STOPS }] : [];
   // Whose turn comes later has it in the words of that number alone.
   const waits = spares !== undefined && turnsOff(spares) > 1 && hit?.later === true ? { ...spares, tip: `${spares.tip} ${hit.tip}` } : spares;
   return { hit, spares: waits, blow, about: [...rides, ...about], does };
@@ -137,8 +137,8 @@ export function overWide(i: Intent | null, over: Over | undefined, stops: boolea
   return was + (i.unread || blow !== undefined || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 : -between(h)) + off + signs.reduce((w, x) => w + between(h) + x, 0);
 }
 
-/** What stands over one of them: its middle, its foot, how wide and how high it is, and how far to the left it may reach. */
-export type Row = { readonly uid: number; readonly x: number; readonly foot: number; readonly wide: number; readonly high: number; readonly from: number };
+/** What stands over one of them: its middle, its foot, how wide and how high it is, how far to the left it may reach, and how far to the right, where that is less than the page. */
+export type Row = { readonly uid: number; readonly x: number; readonly foot: number; readonly wide: number; readonly high: number; readonly from: number; readonly to?: number };
 /** Where the middle of each stands, so that none lies over another's: over his head, or as little beside that as keeps them `gap` apart and before `to`. */
 export function rowsApart(rows: readonly Row[], to: number, gap: number): ReadonlyMap<number, number> {
   const row = [...rows].sort((a, b) => a.x - b.x), at = row.map((r) => Math.max(r.x, r.from + r.wide / 2));
@@ -146,7 +146,7 @@ export function rowsApart(rows: readonly Row[], to: number, gap: number): Readon
   const off = (i: number, j: number): number => (row[i]!.wide + row[j]!.wide) / 2 + gap;
   for (let j = 1; j < row.length; j++) for (let i = 0; i < j; i++) if (meet(row[i]!, row[j]!)) at[j] = Math.max(at[j]!, at[i]! + off(i, j));
   for (let i = row.length - 1; i >= 0; i--) {
-    at[i] = Math.min(at[i]!, to - row[i]!.wide / 2);
+    at[i] = Math.min(at[i]!, (row[i]!.to ?? to) - row[i]!.wide / 2);
     for (let j = i + 1; j < row.length; j++) if (meet(row[i]!, row[j]!)) at[i] = Math.min(at[i]!, at[j]! - off(i, j));
   }
   return new Map(row.map((r, i) => [r.uid, at[i]!]));

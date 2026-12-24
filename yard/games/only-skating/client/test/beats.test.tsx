@@ -541,6 +541,8 @@ describe("a ride and their turn", () => {
     const alone = edit(game, wagonFight(), (es) => { es.enc.enemies = es.enc.enemies.filter((x) => (x.enemy as string) === "pay_wagon"); });
     const boot = beatsOf(take(alone, "endTurn:ride").laid, "attack").find((b) => b.with === BOOT)!;
     expect(boot.at).toEqual([FIG.hero]);
+    // Regression (2026-12-24): its Colonel hit out at the air from across the street, and her number stood on her with nothing between them.
+    expect(boot.sends).toBe("blare");
     expect(melee(boot.swing)).toBe(false);
   });
 

@@ -211,12 +211,15 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
   );
 }
 
+/** How large each of `n` cards stands side by side in a room, with an arrow `arrow` px high between two. */
+export function largeIn(room: { readonly w: number; readonly h: number }, n: number, arrow: number): { readonly w: number; readonly h: number } {
+  const h = Math.floor(Math.min(room.h, ((room.w - (n - 1) * arrow * 2) / n) * ASPECT));
+  return { w: Math.floor(h / ASPECT), h };
+}
+
 /** Cards side by side, as large as the room holds them, an arrow between a card and what it becomes. */
 export function Cards(props: { readonly cards: readonly CardFace[]; readonly room: { readonly w: number; readonly h: number }; readonly zone: string; readonly arrow: number }) {
-  const n = props.cards.length;
-  const gaps = (n - 1) * props.arrow * 2;
-  const h = Math.floor(Math.min(props.room.h, ((props.room.w - gaps) / n) * ASPECT));
-  const w = Math.floor(h / ASPECT);
+  const n = props.cards.length, { w, h } = largeIn(props.room, n, props.arrow);
   return (
     <div data-region="closer-cards" style={{ display: "flex", alignItems: "center", flex: "none" }}>
       {props.cards.map((c, i) => (

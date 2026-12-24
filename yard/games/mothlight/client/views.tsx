@@ -11,7 +11,7 @@ import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import type { Does } from "./skin/light.ts";
-import { AHEAD, AT, DEED, DOES, HOLDS, PACE, PLACES, WARES, WARMED, doneSaid, moodBehind, moodOf } from "./skin/light.ts";
+import { AHEAD, AT, DEED, DOES, HOLDS, PACE, PAID, PLACES, WARES, WARMED, doneSaid, moodBehind, moodOf } from "./skin/light.ts";
 import { healthOf, tellsOf } from "./skin/tells.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { undoStands } from "../../../packages/shell/src/ui/UndoButton.tsx";
@@ -162,7 +162,7 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
     }),
     acting: null,
     bandTop: l.bandTop - sea.y,
-    scenery: inHand(o),
+    scenery: { ...inHand(o), ...(m.paid === null ? {} : { [PAID]: `${m.paid.gold} ${m.paid.health}` }) },
   };
 }
 

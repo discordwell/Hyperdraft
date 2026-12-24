@@ -46,7 +46,7 @@ export type UsualFight = {
 };
 
 /** A card of a deck as a part reads it, its costs by its tier. */
-export type HeldCard = { readonly key: CardKey; readonly card: PoolCard; readonly tier: 0 | 1 };
+export type HeldCard = { readonly key: CardKey; readonly card: PoolCard; readonly tier: 0 | 1; /** One of the Inspector's free copies (company.ts `costsNothing`). */ readonly free?: true };
 /**
  * A deck and what else of the run a part may be for: its cards, how many in all, the kinds by how many cards each has, most
  * first, her coin, what she owes and was blessed with, the parts on her board, how many kinds a fight's bar starts with, and
@@ -101,7 +101,7 @@ const trickNow = (c: HeldCard, h: Held): boolean => isTrick(c.card) || (has(h, "
 /** A card of the kind she holds most of; the plain ones too under Locals Only, which are all of one kind wherever she is. */
 const mostHeld = (c: HeldCard, h: Held): boolean => isOf(h.kinds[0]!)(c.card) || (has(h, "locals_only") && plainNow(c));
 /** What she pays for a card by her parts (`cardop.ts` `lineCosts`), before anything makes it cheaper. */
-const paidFor = (c: HeldCard, h: Held): number => (has(h, "razor_tail") && plainNow(c) ? 0 : has(h, "flat_bar") ? 1 : costOf(c));
+const paidFor = (c: HeldCard, h: Held): number => (c.free === true || (has(h, "razor_tail") && plainNow(c)) ? 0 : has(h, "flat_bar") ? 1 : costOf(c));
 const plus = (n: number): string => `+${n}`;
 /** What the Hat on the Ground pays for a landing that could have won the whole fight `over` times: so much for winning it, and more each time over. */
 export const hatPays = (over: number, p: LineTuning["parts"]): number => p.hatWin + p.hatPer * over;
@@ -267,7 +267,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   strongbox: {
     now: { of: (h, p) => p.strongbox * Math.max(0, Math.floor((h.coin - p.strongboxOver) / p.strongboxPer)), mark: "land", says: (n) => `With the coin you'd have left, every landing deals ${n} more.` },
     least: 25,
-    says: (p) => `The landing that wins a fight pays ${p.strongboxPays} coin. Every landing deals ${p.strongbox} more for each ${p.strongboxPer} coin you hold over ${p.strongboxOver}.`,
+    says: (p) => `The landing that wins a fight pays you ${p.strongboxPays} coin. Every landing deals ${p.strongbox} more for each ${p.strongboxPer} coin you hold over ${p.strongboxOver}.`,
     did: plus,
     // Forty past what does nothing, on the mean of a run that shops, and the coin at what the player's policy gives for it.
     worth: (w, p) => w.landings * p.strongbox * Math.floor(40 / p.strongboxPer) * w.foe + 0.1 * p.strongboxPays,
@@ -341,7 +341,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   dumpster_key: {
     tidies: true,
-    says: (p) => `When you skip a card, you can throw one of yours away for ${p.keyCoin} coin.`,
+    says: (p) => `When you skip a card, you can pay ${p.keyCoin} coin to throw one of yours away.`,
     did: () => "Thrown away",
     // Half of what it was for nothing: she throws only what is worth the coin to her.
     worth: (w) => w.card,
@@ -541,8 +541,8 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["land", "trick"],
   },
   hat_on_the_ground: {
-    now: { of: (h, p) => (h.over === null ? null : hatPays(h.over, p)), mark: "gold", says: (n) => `Your last fight would have paid ${n} coin.` },
-    says: (p) => `Fights pay no coin. The landing that wins one pays ${p.hatWin}, and ${p.hatPer} more for each time it could have won the whole fight.`,
+    now: { of: (h, p) => (h.over === null ? null : hatPays(h.over, p)), mark: "gold", says: (n) => `Your last fight would have paid you ${n} coin.` },
+    says: (p) => `Fights pay no coin. The landing that wins one pays you ${p.hatWin}, and ${p.hatPer} more for each time it could have won the whole fight.`,
     did: (n) => `+${n} coin`,
     worth: () => 0.5,
     reads: ["coin", "land"],

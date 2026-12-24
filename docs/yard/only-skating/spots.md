@@ -685,7 +685,7 @@ first hit 2.4 times harder: [level.md](level.md).)
   level both `poles` go up and she goes through between them, one wheel on either side, and each man points at the
   other.
 - **The rule:** all fight: at the end of a turn her two longest rows on the bar are the same length, two or more, landed
-  or ridden. Neither Privateer may touch her or charge her that turn. The first time, 25 coin.
+  or ridden. Neither Privateer may touch her or charge her that turn. The first time, it pays you 25 coin.
 - **Why:** each man's licence is good for his own side of the road, and she is on neither.
 - **Pays:** that.
 - **There:** two Privateers (120), then a Front Trooper (72), who needs no licence and hits her for 11 as he steps in.
@@ -1098,7 +1098,7 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
 - **Rows:** 6 without, 6 with; 3.7 turns and then 2.8. The last man is sent home in five of twelve.
 
 ### 15. The Stairs of Old (`a3-famous`, stairs)
-> **Beat your biggest landing of the run. Until you do, landing costs 6 health.**
+> **Beat your best landing at a plain fight. Until then landing costs 6 health.**
 - **On the stage:** she rides the low wall down the side of twelve steps that everybody has seen a picture of. Named
   first: the `wall`, full of scratched names, a number after each. There is a chisel, and hers goes up a line with the
   new number.

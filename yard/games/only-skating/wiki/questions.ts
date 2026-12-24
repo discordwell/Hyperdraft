@@ -218,7 +218,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "red-splash",
       q: "What does the red splash over a foe mean?",
-      a: "It's how hard he hits you if you land now, before your Block. Struck through, he doesn't hit you this turn. A number with an arrow is how hard he hits next turn.",
+      a: `It's how hard he hits you if you land now, before your Block. In ${way("a3-deep")} it's how hard he hits you if you ride on. Struck through, he doesn't hit you this turn. A number with an arrow is how hard he hits next turn.`,
       also: [
         "What is the red splash?", "What does the red number mean?", "What is the red number over his head?", "What is the number over a foe's head?", "What does the red star mean?", "What do the signs over his head mean?", "What are the numbers over their heads?", "What are the numbers above the enemies?", "What do the signs over the foes mean?", "What are the icons over the foes?", "What does the arrow over a foe mean?",
         "What does the crossed out splash mean?", "Why is the splash crossed out?", "How much will he hit me for?", "How hard will he hit me?", "How much damage will I take?", "What will he do next?", "What is he going to do?", "How do I see what a foe will do?",
@@ -1142,7 +1142,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "chicken-closing-in",
       q: `If ${card("chicken")} makes them lose their turn, do they still close in?`,
-      a: `Yes. Their own moves don't happen, but the closing-in hit comes all the same. If ${card("chicken")} took your last Grip, that hit can wipe you out.`,
+      a: `No. Whoever loses its turn doesn't close in either. What they would have closed in for goes on doubling, so the first ride you can't pay for hurts. From turn ${t.closing.enough} on they close in whatever you do.`,
       also: ["I still got hit after Chicken, why?", "Does the closing-in hit still come with Chicken?"],
     },
   ],
@@ -1745,6 +1745,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Can I take both gifts?",
       a: `Yes. You can take ${numberWord(d.perAct)} in an act and ${numberWord(d.perRun)} in a run. Each is a debt of its own, with its own Bailiff.`,
       also: ["Can I take two blessings at once?", "Do I owe twice if I take both?", "How many blessings can I take?", "Can I take both blessings?", "Is there a limit to blessings?", "Do two blessings mean two debts?", "How many blessings can I have?"],
+    },
+    {
+      id: "gods-take-health",
+      q: "Why does a blessing cost health at the last Rest?",
+      a: `Only one fight is left. So the gods take ${d.atOnce.hp} health for each blessing there and then, and you owe nothing. If you can still hold all ${numberWord(d.perRun)}, they want a debt for these too.`,
+      also: ["What does a blessing cost in Act 4?", "Do I owe a debt for a blessing in Act 4?", "Does a Bailiff come for a blessing in Act 4?", "Why do the gods want my health?", "Should I take a blessing before the last fight?"],
     },
     {
       id: "hand-a-blessing-back",

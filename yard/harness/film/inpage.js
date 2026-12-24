@@ -116,7 +116,8 @@
   if (navigator.sendBeacon) Navigator.prototype.sendBeacon = function film$beacon(u) { film$tell({ k: 'refused', t: film$wall(), text: `beacon ${film$short(u)}` }); return true }
   // a worker's requests pass the guard of the browser, so its own means are cut before its code runs
   for (const W of ['Worker', 'SharedWorker']) if (window[W]) { const Real = window[W]; window[W] = class extends Real { constructor(u, o) {
-    const cut = `{const f=self.fetch;self.fetch=(i,n)=>String(n?.method||i?.method||'GET').toUpperCase()==='GET'?f(i,n):Promise.reject(new TypeError('Failed to fetch'));const o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,...r){if(String(m).toUpperCase()!=='GET')throw new Error('refused');return o.call(this,m,...r)}}`
+    // It runs from a blob: address, and finds what lies beside its own file only with that file's address told to it.
+    const cut = `{const at=new URL(${JSON.stringify(new URL(u, document.baseURI).href)}),by=(u)=>typeof u==='string'?new URL(u,at).href:u;Object.defineProperty(self,'location',{value:at});const l=self.importScripts;if(l)self.importScripts=(...u)=>l.apply(self,u.map(by));const f=self.fetch;self.fetch=(i,n)=>String(n?.method||i?.method||'GET').toUpperCase()==='GET'?f(by(i),n):Promise.reject(new TypeError('Failed to fetch'));const o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u,...r){if(String(m).toUpperCase()!=='GET')throw new Error('refused');return o.call(this,m,by(u),...r)}}`
     const full = new URL(u, document.baseURI).href, type = (typeof o === 'object' && o?.type) || 'classic'
     const file = (text) => URL.createObjectURL(new Blob([text], { type: 'text/javascript' }))
     // Both as imports of the file itself: a worker takes its messages once that has run, and what was sent while an `await import()` was on its way was lost.

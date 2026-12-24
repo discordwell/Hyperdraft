@@ -21,7 +21,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
 import { Bank } from "./bank.tsx";
-import { faceOf } from "./cards.tsx";
+import { asItIs, faceOf } from "./cards.tsx";
 import { DECK_WORDS, NOTE_HIGH, inOrder, wentOf } from "./deck.tsx";
 import { PHONE_LINE_W, byHerCards, cornerRoom } from "./frame.ts";
 import { called, useCardTip } from "./meant.ts";
@@ -142,7 +142,7 @@ function One(props: { readonly kind: Kind; readonly stand: Stand; readonly lay: 
   const { w, h } = stand.one;
   const tip = useCardTip(card);
   return (
-    <span data-one={card.uid} style={{ left: stand.x, width: stand.w, ...props.style }} onPointerEnter={(e) => e.pointerType !== "touch" && points(card)} onPointerLeave={() => points(null)} onFocus={() => points(card)} onBlur={() => points(null)}>
+    <span {...asItIs(card)} data-one={card.uid} style={{ left: stand.x, width: stand.w, ...props.style }} onPointerEnter={(e) => e.pointerType !== "touch" && points(card)} onPointerLeave={() => points(null)} onFocus={() => points(card)} onBlur={() => points(null)}>
       <ActionButton actionKey={moveKey(card.uid, "home")} tip={tip} label={DECK_WORDS.leave(called(card))} control="stays" style={{ height: high, touchAction: phone ? "manipulation" : undefined }}>
         <span data-comes="" style={{ display: "grid", gridTemplateColumns: `${w}px minmax(0, 1fr)`, columnGap: lay.beside, alignItems: "center", height: "100%", paddingRight: lay.beside, boxSizing: "border-box", textAlign: "left" }}>
           <span data-moves="">

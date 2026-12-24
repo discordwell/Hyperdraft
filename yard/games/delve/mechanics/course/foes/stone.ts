@@ -1,5 +1,5 @@
 // The Risen Stone (2026-12-22): the first laid card to strike it each Work sticks in it and does nothing to it. As the
-// Work ends the card goes into the stone, and the third to stick splits it on the spot.
+// Work ends the card goes into the stone, and the third to stick breaks it apart on the spot.
 
 import type { EnemyUid } from "../../../../../packages/core/src/index.ts";
 import { enemyByUid } from "../../../../../packages/core/src/index.ts";
@@ -10,12 +10,13 @@ import { giveBack, intoArms } from "./holds.ts";
 export const SPLITS = 3;
 
 export const stone: Foe = {
-  says: () => "The first card to strike it each Work sticks in it and does nothing. Three stuck cards split it, and it gives every card back.",
-  brief: () => "The first card to strike it each Work sticks in it and does nothing; three stuck cards split it, and it gives every card back.",
+  // As asked, 2026-12-24, after a stranger who read "three stuck cards split it" as two foes to come, in these words: "At three stuck cards it breaks apart and dies."
+  says: () => "The first card to strike it each Work sticks in it and does nothing; you get it back when it dies. At three stuck cards it breaks apart and dies.",
+  brief: () => "The first card to strike it each Work sticks in it and does nothing; you get it back when it dies. At three stuck cards it breaks apart and dies.",
   more: [
-    "Every hit of that card on it is stopped for this Work; all else the card does still happens. As the Work ends the card goes into the stone, until the stone falls. The third to stick splits it at once, and what activates after it strikes the next foe.",
+    "Every hit of that card on it is stopped for this Work; all else the card does still happens. As the Work ends the card goes into the stone, until the stone dies. The third to stick breaks it apart at once, and it dies: what activates after it strikes the next foe.",
     "Only a card you lay sticks. What stands on the blocks strikes it freely, on the Work it is laid too, and so does a card that activates from your hand. A card that digs on the last block does not strike. Burst the Vein strikes after the Work, so it sticks only if no card did before it.",
-    "When it falls, the cards in it are in your hand as your next turn starts; the third goes to your discard pile. A card that is used up fills its place and is gone. Cracks bite it.",
+    "When it dies, the cards in it are in your hand as your next turn starts; the third goes to your discard pile. A card that is used up fills its place and is gone. Cracks bite it.",
   ],
   has: (me, thing) => {
     const n = me.n ?? 0;

@@ -45,12 +45,13 @@ function byEye(c: Costs, e: Pick<End, "kind" | "bill" | "key">, block: number): 
 /**
  * What is wrong at rest with a landing's sum: the blows of those it leaves standing, the place's price and its strip's,
  * less her Block. Where they strike one way or another by whom she lands on, one number can't say it: it does while that one is pointed at.
+ * A number over a head that is the ride's own (`ifRides`) is no part of it: that landing's blow is on its strip.
  */
 function misreadLands(turn: LineTurn, hp: number, block: number): readonly string[] {
   const c = costsOf(turn, null, null, { hp, block }, null), lands = turn.ends.filter((e) => (e.kind === "land" || e.kind === "thing") && !e.wins && e.goesOn !== true);
   const out = (e: End, uid: number): boolean => !e.bill.blows.some((b) => b.uid === uid) && e.took.some((t) => t.uid === uid && outOf(t)), hits = (e: End, uid: number): number | null => e.bill.blows.find((b) => b.uid === uid)?.n ?? 0;
   return lands.flatMap((e) => {
-    const there = [...c.blows].filter(([uid]) => !out(e, uid));
+    const there = [...c.blows].filter(([uid, b]) => b.ifRides !== true && !out(e, uid));
     if (e.after === null || e.after.bail !== undefined || e.after.takes >= hp || there.some(([uid]) => lands.some((x) => !out(x, uid) && hits(x, uid) !== hits(e, uid)))) return [];
     const parts = [...(c.strips.get(e.key) ?? []).map((p) => p.part), ...(c.place === null ? [] : [{ why: "place" as const, n: Number(c.place.n), through: true as const }])];
     const page: Bill = { blows: there.map(([uid, b]) => ({ uid, n: b.n as number | null })), parts }, sum = comesTo(page, block), is = e.after.takes - (e.gains ?? 0);
