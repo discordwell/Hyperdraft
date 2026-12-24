@@ -501,13 +501,13 @@ export const BLOWS = {
     hangs: { hips: { faces: -26 }, trunk: { bent: 6, turned: 10 }, head: { faces: -96, down: 6 }, hand: { at: -34 }, holds: -48 },
     ends: "nothing",
   },
-  /** He has others do it: his trumpet at his mouth, he shouts to those behind him while his other arm sends them all at whoever it is. Till then he has it up, his face to them, and his finger on her. */
+  /** He has others do it: his trumpet at his mouth, he shouts to those behind him while his other arm sends them all at whoever it is. Till then he has it up beside him, his finger and his face on her. */
   sends: {
     drawn: { hips: { ahead: 0.01, down: 0.02, faces: 70 }, trunk: { bent: -2, turned: 10 }, head: { faces: 74, down: 2 }, front: foot(0.17), back: foot(-0.16), hand: hand(128, 0.42), holds: 160, other: hand(44, 0.6), grips: { hand: 0, other: 0 } },
     lands: { hips: { ahead: 0.03, down: 0.03, faces: 66 }, trunk: { bent: 3, turned: -8 }, head: { faces: 104, down: -6 }, front: foot(0.2), back: foot(-0.16), hand: hand(118, 0.42), holds: 160, other: hand(2, 1.1), grips: { hand: 0, other: 0 } },
     hangs: { trunk: { bent: 4 }, other: { at: -5 }, hips: { ahead: 0.01 } },
     ends: "nothing", frees: true, face: "shout",
-    waits: { pose: { hips: { ahead: 0, down: 0.01, faces: 68 }, trunk: { bent: -3, turned: 0 }, head: { faces: 92, down: 0 }, front: foot(0.17), back: foot(-0.16), hand: hand(140, 0.36), holds: 166, other: hand(-2, 0.95), grips: { hand: 0, other: 0 } }, open: 0, easy: true },
+    waits: { pose: { hips: { ahead: 0, down: 0.01, faces: 68 }, trunk: { bent: -3, turned: 0 }, head: { faces: 46, down: -3 }, front: foot(0.17), back: foot(-0.16), hand: hand(172, 0.5, 0.1), holds: 128, other: hand(-2, 0.95), grips: { hand: 0, other: 0 } }, open: 0, easy: true },
   },
   /** He has a gun do it: his arm is up as high as it goes till then, and comes down on whoever it is as it is off. */
   fires: {
@@ -517,12 +517,12 @@ export const BLOWS = {
     ends: "nothing", frees: true, face: "shout",
     waits: { pose: { hips: { ahead: -0.01, down: 0, faces: 64 }, trunk: { bent: -5, turned: 2 }, head: { faces: 36, down: -2 }, front: foot(0.16), back: foot(-0.16), hand: hand(-112, 0.95, 0.1), holds: -90, other: hand(84, 1.05), grips: { hand: 0, other: 0 } }, open: 0, easy: true },
   },
-  /** Whoever comes too close has the back of his hand, with what is in it, and the iron on his back turned to them for good measure. */
-  swats: {
-    drawn: { hips: { ahead: -0.04, down: 0.06, faces: 62 }, trunk: { bent: 4, turned: -26 }, head: { faces: 26, down: 4 }, front: foot(0.2), back: foot(-0.2), hand: hand(-164, 0.9, 0.12), holds: -168, other: hand(6, 0.9), grips: { hand: 0, other: 0 } },
-    lands: { hips: { ahead: 0.07, down: 0.08, faces: 6 }, trunk: { bent: 6, turned: 34 }, head: { faces: 10, down: 2 }, front: foot(0.16), back: foot(-0.24, 30), hand: hand(-6, 1.05), holds: -4, other: hand(-60, 0.6), grips: { hand: 0, other: 0 } },
-    hangs: { hips: { ahead: 0.01 }, trunk: { turned: 8 }, hand: { at: 5 } },
-    frees: true, face: "grim",
+  /** He blows at her from where he stands: his trumpet up at his mouth and round to her, all of him behind it. */
+  blares: {
+    drawn: { hips: { ahead: -0.04, down: 0.03, faces: 62 }, trunk: { bent: -8, turned: 2 }, head: { faces: 40, down: -8 }, front: foot(0.18), back: foot(-0.18), hand: hand(70, 0.4), holds: 60, other: hand(-60, 0.6), grips: { hand: 0, other: 0 } },
+    lands: { hips: { ahead: 0.06, down: 0.05, faces: 40 }, trunk: { bent: 12, turned: 14 }, head: { faces: 24, down: 2 }, front: foot(0.22), back: foot(-0.2, 14), hand: hand(38, 0.42), holds: -4, other: hand(-70, 0.6), grips: { hand: 0, other: 0 } },
+    hangs: { hips: { ahead: 0.01 }, trunk: { bent: 2 }, hand: { at: 3 } },
+    frees: true, face: "shout",
   },
   /** One too heavy to go down on his knees behind it: where he stands, his head drawn in and what he has before it. */
   hunch: {
