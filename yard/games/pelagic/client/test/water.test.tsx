@@ -156,7 +156,7 @@ describe("a fish let go", () => {
           const got = placeAt(scene, p, f, f.order);
           const may = sameOrder(f.order, order) || scene.may(f.id, order);
           if (may) {
-            expect(got?.order, `${f.name} at ${DROP.place(order)}`).toEqual(order);
+            expect(got?.order, `${f.name} at ${DROP.place(order)}, ${b.hunter?.name} with ${b.kin.length} beside it, places ${places.map(([o, q]) => `${DROP.place(o)} ${Math.round(q.x)},${Math.round(q.y)}`).join(" ")}`).toEqual(order);
             met.set(order.kind, (met.get(order.kind) ?? 0) + 1);
           } else {
             refused++;

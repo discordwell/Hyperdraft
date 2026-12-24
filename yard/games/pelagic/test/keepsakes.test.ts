@@ -328,6 +328,17 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   ],
   // Your biggest follower to wait each turn strikes twice the next.
   "rolled-up-arm": [[{ floor: ["grouper", "wreckfish"] }, (w) => w.end().end([["grouper", "s"], ["wreckfish", "s"]]), { dealt: 2 + 4 + 4 }]],
+  // It holds up to two mana you leave unspent, for your next turn.
+  "black-eyelid": [[1, 1], [2, 2], [5, 2]].map(([left, held]) => [{}, (w) => { w.s.mana = { glow: 0, drift: left!, heat: 0, any: 0 }; w.take({ t: "endTurn", payload: "" }); }, { also: (w) => expect(w.s.mana).toEqual({ glow: 0, drift: 0, heat: 0, any: held }) }] as const),
+  // Each turn your first Glow card, your first Drift card and your first Heat card cost 1 less. (A Moray is Glow and costs 3, a Bosun Drift and 2, a Glass Shrimp both and 2; a Nip has no colour.)
+  "lemon-lamp": [
+    [{ hand: ["nip", "grouper"] }, (w) => w.cast("nip", { at: "hunter" }).cast("grouper"), { paid: 1 + 1 }],
+    [{ hand: ["nip", "moray", "moray", "grouper"] }, (w) => w.cast("nip", { at: "hunter" }).cast("moray").cast("moray").cast("grouper"), { paid: 1 + 2 + 3 + 1 }],
+    [{ hand: ["glass-shrimp", "moray", "grouper"] }, (w) => w.cast("glass-shrimp").cast("moray").cast("grouper"), { paid: 0 + 3 + 2 }],
+    // A source is no card of its colour, and the next turn has its own first ones.
+    [{ hand: ["source-glow", "moray", "moray"] }, (w) => w.cast("source-glow").cast("moray"), { paid: 2 - 1 }],
+    [{ hand: ["moray", "moray"] }, (w) => w.cast("moray").end().cast("moray"), { paid: 2 }],
+  ],
   // The first of your followers to sink each turn does again what it did as it joined. (Let Go drops 3 for each; a Wreckfish 2 as it joins.)
   "yellow-bell": [
     [{ floor: ["wreckfish"] }, (w) => w.end().end([["wreckfish", "g>h"]]), { food: 3 + 2 }],
