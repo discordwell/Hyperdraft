@@ -264,6 +264,12 @@ function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
       if (as === "takes") x.sign("takes", { thing: uid }, cards.length);
       else for (const card of cards) x.sign("sinks", { card });
     },
+    drop: (cards) => {
+      if (cards.length === 0) return;
+      me.holds = (me.holds ?? []).filter((card) => !cards.includes(card));
+      x.sign("drops", { thing: uid }, cards.length);
+      for (const card of cards) port.letGo(card);
+    },
     giveBack: (cards = me.holds ?? []) => {
       if (cards.length === 0) return;
       const left = (me.holds ?? []).filter((card) => !cards.includes(card));

@@ -928,6 +928,7 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   overIt: "lost",
   strips: "noBars",
   blanks: "scare",
+  drops: "discard",
   fetches: "scare",
 };
 /** A pool family's mark's chip, by its count's id (`FamilyMark.id`). */

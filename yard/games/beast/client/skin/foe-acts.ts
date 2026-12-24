@@ -94,6 +94,7 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   },
   // Security throws the net over his cards, and shakes them out again.
   takes: { ms: 720, aim: "him", at: (t) => ({ tip: -0.16 * swell(t, 0, 140, 240) + 0.2 * trip(t, 180, L, 440, 720), across: -0.3 * trip(t, 160, L, 440, 720), attack: trip(t, 140, L, 440, 720) }) },
+  drops: { ms: 420, aim: "none", at: (t) => ({ tip: 0.09 * sin((t / 420) * 4 * PI) * swell(t, 0, 140, 420) }) },
   givesBack: { ms: 560, aim: "none", at: (t) => ({ tip: 0.16 * sin((t / 560) * 6 * PI) * swell(t, 0, 200, 560), up: leap(t, 0, 260, 0.08) }) },
   // ●●|●●●●●|●●|● swallows the noise: up on its toes, wide with it, and down again.
   eatsOutside: { ms: 700, aim: "none", at: (t) => gulp(t) },
@@ -600,7 +601,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   penguin: "braced",
   suit: { "Hands Up": "braced", Claws: "braced_2" },
   // Fourteen more numbers (2026-12-24; scps/), stand-ins yet: a posture for all of a kind's blows.
-  squonk: "crouches", robot: { "Pinch Your Shin": "braced", "Fall on Your Foot": "braced_2" }, brass: "tilts", ink: "tilts", grub: "tilts", hawk: "cocks", hider: "cocks", snake: "tilts",
+  squonk: { "Sob at You": "braced", "Slip in the Puddle": "braced_2", "Burst into Tears": "braced_3" }, robot: { "Pinch Your Shin": "braced", "Fall on Your Foot": "braced_2" }, brass: "tilts", ink: "tilts", grub: "tilts", hawk: "cocks", hider: "cocks", snake: "tilts",
   squid: "tilts", corgi: "crouches", goat: "cocks", gator: "crouches", truck: "tilts", crab: "tilts",
   director: { "Hold Him": "orders", "Stand Aside": "orders", "Shutters Down": "switches" },
 };

@@ -81,6 +81,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   brings: ({ who }) => `One more gull comes out of ${who}.`,
   overIt: ({ on }) => `Your card goes over ${on}: there's only a cat down there.`,
   strips: ({ who, n }) => `${who} takes ${n} ${n === 1 ? "bar" : "bars"} of your card.`,
+  drops: ({ who, n }) => `${n} ${n === 1 ? "card falls" : "cards fall"} out of ${who}'s full net, onto your discard pile.`,
   blanks: ({ who, on, n }) => `${who} takes ${n} Fright: ${on} left in your hand.`,
   fetches: ({ who, on, n }) => `${who} fetches: ${n} more Fright on ${on}, and it pushes ${FETCH.push} harder.`,
 };

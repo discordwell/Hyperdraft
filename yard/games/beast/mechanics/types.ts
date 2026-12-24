@@ -879,6 +879,8 @@ export type CagePort = {
   readonly deck: () => readonly CardInfo[];
   /** A thing takes a card of his: it is in no pile of his until the thing gives it back (box.ts `held`; cage/foes). */
   readonly take: (card: number) => void;
+  /** A card a thing held goes to his discard pile, and not to his hand. */
+  readonly letGo: (card: number) => void;
   /**
    * A thing, or a card of his own (Just a Rehearsal), makes something else of a card of his for this fight (cage/made.ts), and it goes to his discard pile, or for
    * `gone` where his used-up cards go; false, with nothing done, for `better` on a card upgraded no further.
@@ -1099,6 +1101,8 @@ export const ACT_KINDS = [
   "strips",
   // SCP-2303, at a card he keeps (2026-12-24).
   "blanks",
+  // A net that is full (security.ts).
+  "drops",
   "fetches",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];

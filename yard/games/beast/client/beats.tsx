@@ -1154,7 +1154,7 @@ function boxFlight(e: Of<"cardMoved">, cue: EventCue, at: At): { readonly from: 
   if (e.to === "exhausted" && by?.kind === "feeds") return { from: ZONE_OF[e.from], to: ZONE.furnace };
   const back = e.from === "exhausted" ? beside(-1) : null;
   if (back?.kind === "givesBack" && isInWall(back.foe, at)) return { from: ZONE.wall, to: ZONE_OF[e.to] };
-  if ((e.to === "exhausted" && by?.kind === "takes") || back?.kind === "givesBack") return { from: undefined, to: undefined };
+  if ((e.to === "exhausted" && by?.kind === "takes") || back?.kind === "givesBack" || back?.kind === "drops") return { from: undefined, to: undefined };
   const next = list[i + 1];
   // One SCP-3125's field takes goes into it (skin/field.tsx), and one the Grey Man's takes into his palm (palm.tsx).
   if (next !== undefined && isCage(next, "field")) {

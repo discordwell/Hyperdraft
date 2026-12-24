@@ -103,7 +103,7 @@ export const hints: Hints = {
     beast_a2_hawk: "As your turn ends the noise of your loudest card lands again. Count that in: it can run somebody else in, and what is in the cage pushes harder for it.",
     beast_a2_hider: "You can't aim two cards in a row while it's loose. Play bars, Block or a card that frightens everything between two scares.",
     beast_a2_snake: "It opens the last cell you shut, once a fight. Take it with your first door, or everything with one.",
-    beast_a2_security: "While he is loose you hold four cards, and the rest wait in his net. Break him first, and they come to your hand.",
+    beast_a2_security: "While he is loose you hold four cards, and up to four more wait in his net. Break him first, and they come to your hand.",
     beast_a2_clerk: "He shoots you for each card left in your hand as your turn ends. Play your hand empty, or break him first.",
     beast_a2_typewriter: "As your turn ends he plays the noise of your loudest card again. Count that in: it can run somebody else in, and what is in the cage pushes harder for it.",
     beast_a2_lab_rat: "He forgets all his Fright as your turn ends. Break him in one turn, or leave him alone until you can. Chills stay on him.",

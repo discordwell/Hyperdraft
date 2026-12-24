@@ -287,7 +287,7 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   // More Fright than it can hold, or gone from it.
   overflows: "fright.panic", caught: "fright.panic", forgets: "thing.calms",
   // The cards it takes, hands back and changes.
-  takes: "card.discard", leaves: "card.discard", handsBack: "card.draw", givesBack: "card.draw", misses: "card.back",
+  takes: "card.discard", drops: "card.discard", leaves: "card.discard", handsBack: "card.draw", givesBack: "card.draw", misses: "card.back",
   doubles: "card.shuffle", refines: "status.star", wrecks: "card.spent", feeds: "thing.lunge", halves: "bars.cut",
   // The bars and the cells.
   noBars: "bars.down", burns: "bars.broken", leans: "bars.broken",
