@@ -26,7 +26,7 @@ import { unitOf } from "./skin/rooms.ts";
 import { WonRoom, type Strikes } from "./skin/theatre.tsx";
 import { fightLayout, heroSaid, hourAt, tallOf, weightOf } from "./table.tsx";
 import { OUT } from "./taken.tsx";
-import { BREAKS, PARTS, WON } from "./won.tsx";
+import { BREAKS, WON, atParting } from "./won.tsx";
 
 /** So many cells under a room's foot its ground is paving, its edge and the beds under that (skin/rooms.ts `brink`); from there down it is rock. */
 const BRINK = 70;
@@ -151,20 +151,25 @@ export const Slab = (props: { readonly r: Rect; readonly children: ReactNode }) 
 /** The plate the room's small marks stand on, as a foe's health does in a fight. */
 export const ON_PLATE: CSSProperties = { background: "var(--plate)", color: "var(--paper)", borderRadius: 6, padding: "4px 10px" };
 
-/** `n` more once the first of what flies has landed, `ms` at Normal after it is there to fly. */
-function useLanded(n: number, ms: number): number {
-  const pace = usePace(), [landed, setLanded] = useState(pace === 0 ? n : 0);
+/** What an act's end has given her so far, heart by heart as each lands: she leaves with the last, so none is left to count. */
+function useGiven(n: number): number {
+  const pace = usePace(), [given, setGiven] = useState(0);
   useEffect(() => {
-    const id = setTimeout(() => setLanded(n), ms * pace);
-    return () => clearTimeout(id);
+    const ids = atParting(n).map((p) => setTimeout(() => setGiven((had) => had + p.n), (p.at + p.ms) * pace));
+    return () => ids.forEach(clearTimeout);
   }, [n]);
-  return landed;
+  return given;
 }
 
 /** Her plate as the fight had it: her health, what was given back (`healed`) and what the act's end gives (`gives`) running in as their marks land on it, and under it what the fight gave. On a phone the numbers stand over her health's bar. */
 export function HerPlate(props: { readonly r: Rect; readonly hp: number; readonly most: number; readonly healed: number; readonly gives: number; readonly phone?: boolean; readonly children?: ReactNode }) {
-  const { r, hp, most, healed, gives, phone = false } = props, tip = useTip(heroSaid(hp, most));
-  const now = hp - healed + useLanded(healed, WON.first + WON.ms) + useLanded(gives, PARTS.ms);
+  const { r, hp, most, healed, gives, phone = false } = props, pace = usePace(), [back, setBack] = useState(healed === 0 || pace === 0), tip = useTip(heroSaid(hp, most));
+  useEffect(() => {
+    if (back) return;
+    const id = setTimeout(() => setBack(true), (WON.first + WON.ms) * pace);
+    return () => clearTimeout(id);
+  }, []);
+  const now = (back ? hp : hp - healed) + useGiven(gives);
   return (
     <div data-won="" data-tip-clear="" className="col" style={{ ...at(r), ...ON_PLATE, ...(phone ? { boxSizing: "border-box", justifyContent: "center", padding: "4px 6px" } : { height: "auto", gap: 6, padding: "5px 8px 6px" }) }}>
       <span {...tip} role="img" aria-label={`Health ${now} of ${most}`} style={{ display: "flex", ...(phone ? { flexDirection: "column", alignItems: "stretch", gap: 5 } : { alignItems: "center", gap: 8 }) }}>
