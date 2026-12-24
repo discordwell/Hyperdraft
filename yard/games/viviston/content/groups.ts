@@ -63,17 +63,17 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   ringLidAndScissors: fight(2, "kettle", "cutter"),
   // More of them every turn, every one of them fires twice, and the hand that would hold the one that sends them is cut.
   ringAllAtOnce: fight(2, "loft", "bosun", "cutter"),
-  // Hands for the holes in her, or hands for the two that can't be thrown at.
-  ringDoorPolicy: later(fight(2, "bouncer", "tick", "bouncer"), 2, 4),
+  // One large blow breaks the one, and the hand that is large enough for it is what the other cuts (asked for so, 2026-12-24).
+  ringDoorPolicy: fight(2, "bouncer", "cutter"),
   // Wounds must be held shut, and the hand that holds is cut.
   ringOpenWounds: later(fight(2, "tick", "cutter", "picket"), 2, 3),
   // A hand on each hull, and scissors.
   ringThreeEnds: later(fight(2, "boom", "cutter", "boom"), 1, 3),
-  // Two want to be grabbed and take the hands that would do it; the third can only be grabbed.
-  ringHandsOnly: later(fight(2, "pressBoat", "bouncer", "pressBoat"), 2, 4),
+  // One wants a single large hand, and the other sits on whichever hand is there (asked for so, 2026-12-24).
+  ringHandsOnly: fight(2, "bouncer", "limpet"),
   // One gets worse until it's caught and one gets worse if it's hurried.
   ringNoHurry: fight(2, "kettle", "loft"),
-  // The one that isn't shooting, the one that drinks, and the one that has to be held.
+  // The one that isn't shooting, the one that drinks, and the one that only a large blow breaks.
   ringEveryTwice: later(fight(2, "bouncer", "bosun", "tick"), 2, 3),
 
   knowYourStation: hard(2, "turretA", "turretB", "turretC", "turretD", "knowYourStation"),
@@ -93,8 +93,8 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   roadsStandingBy: soft(3, "relief", "monitor", "lighter"),
   // Throwing: shut, nothing we throw hurts them, they open in turns, and what we'd throw is being taken.
   roadsMindTheDoor: later(soft(3, "oyster", "oyster", "lighter"), 1, 4),
-  // Throwing again: hands can't get past the one, what we throw past it another sends back, and behind them the city goes dark.
-  roadsRoadworks: later(fight(3, "blockship", "ram", "bouncer", "monitor"), 2, 4),
+  // Hands can't get past the one, another takes the strongest of them, and behind them the city goes dark. A Lyrebird stood here until small hurts did nothing to it: beside three others it took twice the blood (2026-12-24).
+  roadsRoadworks: later(fight(3, "blockship", "ram", "pressBoat", "monitor"), 2, 4),
   // Standing behind our containers: something comes for more than they stop, and they are being taken.
   roadsRemovals: later(fight(3, "ram", "lighter", "monitor"), 1, 3),
   // Finishing one before the other: whichever breaks first is done again.
