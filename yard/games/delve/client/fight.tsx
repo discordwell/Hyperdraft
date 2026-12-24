@@ -32,7 +32,6 @@ import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presenc
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
-import { keepsakeId } from "../mechanics/course/keepsakes.ts";
 import type { Heavier } from "../mechanics/noise/index.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import { FROM_HAND } from "../mechanics/types.ts";
@@ -70,7 +69,7 @@ import { AtNotch, NotchCalls } from "./waits.tsx";
 import { OverCourse } from "./house-over.tsx";
 import { Frame, Under } from "./frame/frame.tsx";
 import { PhonePiles, Piles } from "./frame/piles.tsx";
-import { DIGIT_EM, READ, aheadWords, withSnaps, darkHead, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, onFeet, LINE_U, RULE_U, FOE_WORDS, wordsIn, foeSays, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, metByWalls, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
+import { DIGIT_EM, READ, aheadWords, withSnaps, darkHead, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, onFeet, LINE_U, RULE_U, FOE_WORDS, wordsIn, foeSays, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksHere, metByWalls, noiseOf, pageObs, reachHeld, rosterOf, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, cutOf } from "./table.tsx";
 import { movesRow, withMoves, withRule } from "./foe-moves.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -1425,8 +1424,6 @@ export function Fight(props: Props) {
   const drop = (key: ActionKey) => setDown(() => act(key));
   const say = refuser(setRefusal);
   const foes = standing(m);
-  // Whether the row as laid holds a light: a night thing's mark on the Fell says what it does to it.
-  const lights = rowLights(o);
   const lamp = lightFired(m);
   const dark = darkActing(foes, after);
   const stoned = stonedNow(m);
@@ -1506,7 +1503,6 @@ export function Fight(props: Props) {
   // 2.5): beside what each names, by the player's own act, never drawn here as well.
   const phone = isPhone(l) ? l : null;
   // Each foe's marks on the course.
-  const hat = o.inner.run.relics.some((r) => r.relic === keepsakeId("hardhat"));
   const afters = aftersOf(after);
   const held = reachHeld(o);
   const ruleAt = {
@@ -1517,9 +1513,8 @@ export function Fight(props: Props) {
   };
   const marksAll = foes.map((e) => {
     const uid = e.uid as unknown as number;
-    const next = afters.get(uid) ?? null, foe = course?.foes.find((x) => x.uid === uid);
-    const rule = ruleSign(foe, { ...ruleAt, hp: v.enemies.find((x) => x.uid === e.uid)?.hp ?? e.hp, max: e.maxHp });
-    return { uid, rule, marks: marksOf(foe, place, after === null ? null : { laid: lights, lost: next?.lost === true }, hat, { moves: reachingMoves(o.inner, e.enemy), held }).concat(closingMark(noise, uid)) };
+    const rule = ruleSign(course?.foes.find((x) => x.uid === uid), { ...ruleAt, hp: v.enemies.find((x) => x.uid === e.uid)?.hp ?? e.hp, max: e.maxHp });
+    return { uid, rule, marks: marksHere(o, e, after) };
   });
   /** Its question in a sentence, and what it has of hers now. */
   const asksOf = (uid: number): Asks => {

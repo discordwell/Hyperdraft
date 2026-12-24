@@ -54,8 +54,8 @@ const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | u
   gnawer: () => ({ glyph: "thrown", title: "Brings down the oldest" }),
   hallminer: (_f, at) => ({ glyph: "topples", n: at.max, title: `Falls for ${at.max}` }),
   hod: () => ({ glyph: "boulder", title: "Drops stones" }),
-  // As the row lies: he calls one, and none once it makes a noise.
-  hornblower: (f, at) => ((n) => ({ glyph: "arrive" as const, n, title: `Calls ${n} in` }))(comes(f, at, "calls")),
+  // As the row lies: he calls one, and none once it makes a noise. A horn's number is always a count (2026-12-23, as asked), so none has none.
+  hornblower: (f, at) => ((n) => ({ glyph: "arrive" as const, ...(n === 0 ? {} : { n }), title: n === 0 ? "His horn" : `Calls ${n} in` }))(comes(f, at, "calls")),
   hound: () => ({ glyph: "bitten", title: "Bites a block" }),
   household: () => ({ glyph: "foe-pick", title: "His pick" }),
   hungry: () => ({ glyph: "eats-light", title: "Eats your light" }),

@@ -197,7 +197,7 @@ describe("a laid card that a foe stops", () => {
   /** The uid of the card laid from block `at`. */
   const from = (s: DelveState, at: number): number => Number(s.row.find((x) => x.at === at)!.uid);
 
-  it("keeps the hit's number, struck through, where the Risen Stone keeps the card, which is seen in him, and wears no sign", () => {
+  it("keeps the hit's number, struck through, where the Risen Stone keeps the card, which is seen in him, and has the sign on him alone", () => {
     const s = laid([{ key: "stone", move: "Settle" }], ["mattock", null, "pick"], { meadow: true });
     const o = engine.observe(s), mattock = from(s, 0), pick = from(s, 3);
     expect([o.turn!.dealt[mattock], o.turn!.stopped[pick]]).toEqual([undefined, undefined]);
@@ -210,7 +210,9 @@ describe("a laid card that a foe stops", () => {
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect([...page.matchAll(/ data-stopped="(\w+)"/g)].map((x) => x[1]), box).toEqual(["hit"]);
-      expect(page, box).not.toContain('data-sign="sticks"');
+      // In the place of his rule's (2026-12-24, as asked: "a card laid that will stick shows ON HIM that it will").
+      expect([...page.matchAll(/data-sign="sticks" data-sign-n="([^"]*)"/g)].map((x) => x[1]), box).toEqual(["1/3"]);
+      expect(page.split("data-marks-of=")[1]!.split("</div>")[0], box).toContain('data-sign="sticks"');
     }
     // Its words say it, on the card's hover and in a phone's list.
     const m = { obs: o, shown: null, view: engine.present(s) };
@@ -340,8 +342,8 @@ describe("The King's staff on the page before Work", () => {
 
   it("leaves over his head only what comes over the course: of a move of one hit none", () => {
     const over = (move: string) => head(cracked([], {}, move));
-    expect(over("Blow")).toContainEqual(["hit", 19]);
-    expect(over("Stand in the Dark").filter(([glyph]) => glyph === "hit" || glyph === "reach")).toEqual([]);
+    expect(over("Blow")).toContainEqual(["batter", 19]);
+    expect(over("Stand in the Dark").filter(([glyph]) => ["hit", "reach", "batter"].includes(glyph))).toEqual([]);
   });
 
   it("is there with no number in a turn nothing comes up", () => {
@@ -466,7 +468,7 @@ describe("the Lamp-thief on the page", () => {
     const asks = (more: object): readonly string[] => {
       const s = laid([{ key: "thief" }], ["pick"]);
       const inner = edit(s.inner, (_es, c) => void Object.assign(Object.values(c.foes!)[0]!, more), game);
-      return (["desk", "phone"] as const).flatMap((box) => [...render({ ...s, inner }, box).matchAll(/One card for (\d+) shakes a light loose/g)].slice(0, 1).map((x) => x[1]!));
+      return (["desk", "phone"] as const).flatMap((box) => [...render({ ...s, inner }, box).matchAll(/data-rule="sack"[^]*?<\/svg>(?:<span>(\d+))?/g)].flatMap((x) => (x[1] === undefined ? [] : [x[1]])));
     };
     expect([asks({}), asks({ asks: 80 }), asks({ n: 0 })]).toEqual([["40", "40"], ["80", "80"], []]);
   });

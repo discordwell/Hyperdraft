@@ -33,7 +33,7 @@ import type { Grows } from "../mechanics/course/words.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { wordsNow } from "./face-words.ts";
 import { NAMED_PX, pinnedOf } from "./skin.tsx";
-import { KEEP, faceTiers, hitsMore, keptData } from "../mechanics/course/keepsakes.ts";
+import { KEEP, faceTiers, hitsMore, keepsakeId, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperStep, toppleHits } from "../mechanics/course/standing.ts";
 import { digAt, idleAt, magnitudeAt, settled, sizeAt } from "../mechanics/course/tiers.ts";
@@ -1566,6 +1566,13 @@ export function pastWalls(o: DelveObs): string | null {
  */
 export function rowLights(o: DelveObs): boolean {
   return o.turn?.lit.some((n) => n > 0) ?? false;
+}
+
+/** Every mark of a foe on the page, on its plate or in its hover. `after`: what the row as laid comes to; null while the Work runs. */
+export function marksHere(o: DelveObs, e: { readonly uid: unknown; readonly enemy: string }, after: Outcome | null): Mark[] {
+  const course = courseOf(o), uid = e.uid as number, hat = o.inner.run.relics.some((r) => r.relic === keepsakeId("hardhat"));
+  const light = after === null ? null : { laid: rowLights(o), lost: after.foes.find((x) => x.uid === uid)?.lost === true };
+  return marksOf(course?.foes.find((x) => x.uid === uid), course?.place ?? "fell", light, hat, { moves: reachingMoves(o.inner, e.enemy), held: reachHeld(o) }).concat(closingMark(noiseOf(o), uid));
 }
 
 /** What a fight's page shows of a foe's figure, as the state holds it (FactsTable.figures). */
