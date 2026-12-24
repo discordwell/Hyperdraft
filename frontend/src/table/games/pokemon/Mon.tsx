@@ -1,8 +1,9 @@
 /** A Pokémon in play: its card, standing up, with what is on it as it is now. The Active's attacks are pressed, or pulled at the other side, on the card itself. */
 import { createPortal } from 'react-dom';
-import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
 import { Arrow, Painting, Thing, useArrival, usePlay } from '../../kit';
 import type { Move, Who } from '../../types';
+import { stoodWith } from './beat';
 import { useChosen } from './chosen';
 import { Evolving, useEvolves } from './Evolve';
 import { Ground } from './Ground';
@@ -286,7 +287,8 @@ function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
   if (hold) meant.current = preview?.move ?? null; // and once that is let go, until it has come
   const then = preview && preview.move === meant.current ? (preview.board as PokemonBoard).cards[id] : undefined;
   const later = then?.place === 'active' && Array.isArray(then.attacks) ? then : null;
-  const shown = later ?? card, at = whose === 'you' ? board.foe.active : board.you.active, against = at ? board.cards[at] : undefined;
+  const over = !!table.over && !table.lookingBack, stood = useMemo(() => (over ? stoodWith(table.steps, id) : undefined), [over, table.steps, id]);
+  const shown = later ?? (stood ? { ...card, attacks: stood } : card), at = whose === 'you' ? board.foe.active : board.you.active, against = at ? board.cards[at] : undefined;
   return (
     <>
       <Ground card={card}><Scan card={card} width={FRONT} /></Ground>

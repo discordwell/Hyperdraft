@@ -51,8 +51,8 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
   const card = find(shown.shows!), heat = useRef(board.cells[place - 1]?.heat ?? board.run?.heat ?? 1).current;
   const k = useRef(part(table.beatMs * (shown.holds ?? 1), 'reveal')).current;
   const from = useRef(onBoard(s, inside ? doorway(s) : s.house.places[place])).current;
-  const before = useRef(board[shown.outcome === 'stolen' ? thieves : sideOf(board, 'guards')].score).current;
-  const head = HEAD[shown.outcome], points = shown.outcome === 'stolen' || shown.outcome === 'locked', burns = shown.burned.length > 0;
+  const whose = shown.outcome === 'stolen' ? thieves : sideOf(board, 'guards'), before = useRef(board[whose].score).current, { score, target } = after[whose];
+  const head = HEAD[shown.outcome], points = shown.outcome === 'stolen' || shown.outcome === 'locked', last = points && score >= target, burns = shown.burned.length > 0;
   const wayOf = (good: 'guards' | 'thieves') => (sideOf(board, good) === 'you' ? 'good' : 'bad'), mine = head.good === null ? undefined : wayOf(head.good);
 
   useEffect(() => {
@@ -66,6 +66,7 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
     } else say(points || shown.outcome === 'stays' || shown.outcome === 'slips' ? 'monster' : 'nothing', { after: at(CURTAIN.tears + 40) });
     if (['stolen', 'stays', 'slips'].includes(shown.outcome) && !quiet) say('monster', { after: at(CURTAIN.lunges), gain: -5 });
     if (shown.outcome === 'stolen') say('taken', { after: at(CURTAIN.words) });
+    if (shown.outcome === 'stolen' && last) say('full', { after: at(CURTAIN.counts) }); // what is locked up last has the shutters for it
     if (shown.outcome === 'locked') say('shutters', { after: at(CURTAIN.bars) });
     if (burns) say('ashes', { after: at(CURTAIN.ashes), gain: Math.min(3, shown.burned.length - 2) });
     // Once, as it comes up.
@@ -106,6 +107,7 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
       {shown.outcome === 'locked' && <><div className="scp-bar scp-bar-t" /><div className="scp-bar scp-bar-b" /></>}
       {shown.pays > 0 && <Pouch had={shown.had} pays={shown.pays} spills={CURTAIN.spills * k} k={k} s={s} />}
       <div className="scp-reveal-words">
+        {last && <span className="scp-reveal-last" data-way={mine}><Sign is={head.sign} /><b data-was={Math.max(0, before)}><span>{score}</span></b><i>/{target}</i></span>}
         <b className="scp-reveal-name">{card.name}</b>
         <div className="scp-reveal-came">
           <span className="scp-reveal-what" data-way={mine}>
