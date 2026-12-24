@@ -1,0 +1,5 @@
+build 59 = 3ea57c7f452698ee285aa0fe9a37daab432533d7
+changed on the server: src/ai/mtg/hand.py src/ai/mtg/port.py src/engine/depths_core.py src/engine/finance_core.py src/server/cache_headers.py src/server/differences.py src/server/roguelike.py src/table/games/_mtg_board.py src/table/games/mtg.py 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: cats phone hearthstone desk pokemon phone mtg desk yugioh phone depths desk scp phone finance desk draft phone clankers desk minecraft phone kindling desk

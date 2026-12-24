@@ -10,15 +10,16 @@
  "ahead": {
   "open": "If nobody blocks, this workshop {left}.",
   "back": "If all of them attack next turn and your ready robots block, this workshop {left}.",
-  "end": "At the end of this turn, with all that fires then, this workshop {left}."
+  "end": "At the end of this turn, with all that fires then, this workshop {left}.",
+  "stands": "As the attack stands, {what}."
  },
  "compute": {
-  "you": "What everything costs. You get it new each turn, and what you do not spend is gone.",
-  "foe": "What everything costs. They get it new each turn, and what they do not spend is gone."
+  "you": "It pays for everything, and what you do not spend is gone.",
+  "foe": "It pays for everything, and what they do not spend is gone."
  },
  "deck": {
-  "you": "As your turn begins you draw until you hold six. From an empty deck you only stop drawing.",
-  "foe": "As their turn begins they draw until they hold six. From an empty deck they only stop drawing."
+  "you": "As your turn begins you draw until you hold six. When the deck is empty you draw no more.",
+  "foe": "As their turn begins they draw until they hold six. When the deck is empty they draw no more."
  },
  "overtime": "From then on whoever starts a turn loses 3 workshop, and more each time.",
  "hand": "As their turn begins they draw until they hold six.",
