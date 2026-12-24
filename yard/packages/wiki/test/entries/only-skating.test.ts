@@ -1,3 +1,3 @@
 import { wikiHolds } from "./holds.ts";
 
-wikiHolds("only-skating");
+wikiHolds("only-skating", [], { plain: true });

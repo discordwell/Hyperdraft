@@ -52,6 +52,8 @@ const HOW: OwnEntries["how"] = {
   ],
 };
 
+const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+
 /** A word said to somebody who knows none of the others. */
 const PLAIN: OwnEntries["plain"] = {
   trick: "A card that puts one of the four symbols up. Most of your cards are tricks.",
@@ -110,6 +112,19 @@ const PLAIN: OwnEntries["plain"] = {
   pocket: "The card stays in your hand when your turn ends.",
   scry: "You see the next cards you would draw. Throw out the ones you don't want.",
   spot: "The place you fight at. Many have a trick of their own, and it pays if you do it.",
+  act: "A run goes through acts. Each has a map of its own, and a boss waits at the end of it.",
+  fight: "A stop where somebody stands in your way. Win, and you get coin and a choice of cards.",
+  "hard-fight": "A fight with somebody stronger. Win, and you get a board part as well.",
+  boss: "The strongest foe of an act, at the end of its map. Beat it to go on.",
+  stash: "A stop with nobody in it. You see three things, and you take one.",
+  shop: "Wheels sells you cards and board parts here. She takes a card out of your deck too, if you pay her.",
+  rest: "A stop with nobody in it. You heal, or you fix a card.",
+  coin: "The money of the game. You win it in fights and spend it in shops.",
+  "draw-pile": `The cards you have still to draw. ${capital(numberWord(tuning.draw))} of them come to your hand every turn.`,
+  "discard-pile": "Where a card goes when you have played it, or when your turn ends. They all come back when the draw pile is empty.",
+  // Both come late in a run, so they say no more than that they are there (the lead, 2026-12-24).
+  "the-crowd": "People who come to watch your last fight. You call one kind of trick for them, and it counts for more.",
+  "skate-with-her": "A button that comes up in one late fight, and only if you have earned it.",
 };
 
 // ---- the cards ------------------------------------------------------------------------------------------------------
@@ -232,7 +247,6 @@ function fightLines(id: string): readonly string[] {
 
 // ---- the gods and the road ------------------------------------------------------------------------------------------
 
-const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 const godName = (k: Kind): string => gods[k].name;
 /** What a god takes for a debt, the acts that ask the same together. */
 function asked(k: Kind): string {
