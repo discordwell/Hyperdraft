@@ -1,0 +1,23 @@
+[
+ {
+  "out": "../book/card/loaded.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/card/cut.png",
+   "../book/hero/idle.png",
+   "../book/foe/chinch.png"
+  ],
+  "prompt": "Seen from the front, very close, at the height of the chest. The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is the picture on a playing card: 180 px wide in the hand, 420 px when it is offered, cut out, on full transparency. A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, so near that it is cut by three edges, few lines, one or two strong plain shapes and nothing else. Nothing that matters lies in the upper or the lower eighth. The heaviest contour is about one part in ninety of the picture's width, and every thing, white and ochre ones too, is closed by its contour, because the picture will stand on fields of several colours. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow. The SECOND reference picture is only for the make of her blue shell; its position and its composition are not to be copied. What it is: The suit is empty, and it is going to hit. On the left an empty blue suit of shell stands upright and is cut off by the left and the upper edge: its collar is open and dark and nobody is in it, but its one great claw is drawn right back over its shoulder for a blow, wide open. On the right a fat umber chinch in shirt sleeves, cut off by the right edge, has just put its foot through the breast of the suit and pulled a face as if it had won; it looks down at its foot and has not seen the claw. The great claw above and the foot in the hole below are the two things that are seen. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. No letters, no blood."
+ },
+ {
+  "out": "../book/card/one.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/card/cut.png",
+   "../book/hero/idle.png"
+  ],
+  "prompt": "Seen from the front, very close, at the height of the chest. The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is the picture on a playing card: 180 px wide in the hand, 420 px when it is offered, cut out, on full transparency. A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, so near that it is cut by three edges, few lines, one or two strong plain shapes and nothing else. Nothing that matters lies in the upper or the lower eighth. The heaviest contour is about one part in ninety of the picture's width, and every thing, white and ochre ones too, is closed by its contour, because the picture will stand on fields of several colours. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow. The SECOND reference picture is only for the make of her blue shell; its position and its composition are not to be copied. What it is: One claw is all she has left. Gunnora in her blue shell, seen from the breast up and cut off by the lower and the left edge, leans forward to the right with her teeth set. Three of the four sleeves of her shell end in short empty stumps, closed with a round pale plate each. The fourth is her great blue claw, thrust straight at the right edge, open, nearer than everything else and as large as the rest of her together. There is one claw in the whole picture and no other hand. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. No letters, no blood."
+ }
+]
