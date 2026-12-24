@@ -85,10 +85,12 @@ const CSS = `
 .wk .wk-rar { border-radius: 50%; transform: none; box-shadow: 0 0 0 1.8px ${p.ink}; }
 
 /* what is found, on stones */
-.wk :is(.wk-hits, .wk-pages) .wk-row { padding: 12px 26px 20px 20px; border-radius: 26px; background: ${stone(4)}; }
+.wk :is(.wk-hits, .wk-pages) .wk-row { padding: 12px 26px 23px 20px; border-radius: 26px; background: ${stone(4)}; }
 .wk :is(.wk-hits, .wk-pages) .wk-row:nth-of-type(3n + 1) { background: ${stone(11)}; }
 .wk :is(.wk-hits, .wk-pages) .wk-row:nth-of-type(3n + 2) { background: ${stone(23)}; }
 .wk .wk-hits .wk-row.wk-on { background: ${p.ink}; }
+/* Its first find is told beside the rest, and a short rest cut it off. */
+[data-form="desk"].wk-root .wk-found { min-height: min(790px, calc(100% - 92px)); }
 
 /* a depth, and one of its hunters in it */
 .wk :is(.wk-act, .wk-scene) { --w-ink: ${p.paper}; --w-ink-2: ${p.paper}; --w-line: ${p.paper}; border: solid ${p.ink}; border-width: 4px 0; background: ${WATER[1]}; color: ${p.paper}; }
@@ -118,6 +120,7 @@ ${JOINED}
 /* signs and words */
 .wk .wk-first .wk-gl, .wk .wk-sign .wk-gl { box-sizing: border-box; width: 50px; height: 44px; padding: 0; ${TILE} }
 .wk .wk-first { grid-template-columns: 50px 1fr; }
+.wk .wk-shows > .wk-gl { ${TILE} }
 .wk .wk-bigsign { ${TILE} border-radius: 22px; }
 .wk .wk-allw h3 { color: ${p.ink}; }
 .wk .wk-ph { background: ${WATER[1]}; box-shadow: inset 0 0 0 3px ${p.ink}; border-radius: 14px; }

@@ -8,6 +8,7 @@ import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DRAWINGS } from "./later.tsx";
 import type { PgFace } from "./shape.tsx";
+import { THING } from "./shape.tsx";
 import { bodyTag, costMarks } from "./skin.tsx";
 import { Figure } from "./stays.tsx";
 
@@ -38,7 +39,7 @@ export function Slab(props: { readonly face: PgFace; readonly name: string; read
   const { it } = useLater(DRAWINGS);
   const stone = useMemo(() => it?.slabArt(act, w, small ? 78 : 116, seed + 3) ?? null, [it, act, w, seed, small]);
   return (
-    <span data-slab={face.card} {...(small ? { "data-small": "" } : {})}>
+    <span data-slab={face.card} data-thing={THING.card(face.card)} {...(small ? { "data-small": "" } : {})}>
       {stone !== null && <img aria-hidden="true" alt="" draggable={false} src={stone} />}
       <span data-lifts="" style={{ display: "block", width: beast.w, height: beast.h }}>
         <Figure card={face.card} w={beast.w} h={beast.h} />
