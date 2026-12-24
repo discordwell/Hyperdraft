@@ -51,7 +51,8 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   flat_bar: { name: "Flat Bar", rarity: "boss" },
   razor_tail: { name: "Razor Tail", rarity: "boss" },
   strongbox: { name: "The Strongbox", rarity: "boss", from: { fight: "a1-boss" } },
-  wood_chipper: { name: "Wood Chipper", rarity: "rare", since: 2 },
+  // The Levy towed it as far as the road went (docs/yard/only-skating/story/reasons.md).
+  wood_chipper: { name: "Wood Chipper", rarity: "rare", from: { fight: "a2-road", too: true }, since: 2 },
   provosts_whistle: { name: "The Provost's Whistle", rarity: "common", from: { fight: "a1-example" } },
   shopping_cart: { name: "Shopping Cart", rarity: "uncommon", from: "shop", run: { wholeOffer: 1 } },
   bail_money: { name: "Bail Money", rarity: "uncommon", from: "shop" },
