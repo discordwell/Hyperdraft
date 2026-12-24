@@ -685,7 +685,7 @@ first hit 2.4 times harder: [level.md](level.md).)
   level both `poles` go up and she goes through between them, one wheel on either side, and each man points at the
   other.
 - **The rule:** all fight: at the end of a turn her two longest rows on the bar are the same length, two or more, landed
-  or ridden. Neither Privateer may touch her or charge her that turn. The first time, 25 coin.
+  or ridden. Neither Privateer may touch her or charge her that turn. The first time, it pays you 25 coin.
 - **Why:** each man's licence is good for his own side of the road, and she is on neither.
 - **Pays:** that.
 - **There:** two Privateers (120), then a Front Trooper (72), who needs no licence and hits her for 11 as he steps in.
