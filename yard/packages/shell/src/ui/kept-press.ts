@@ -26,6 +26,11 @@
 // press that turned the page (`SOON_MS`) is the next page's. Regression (2026-12-24, somebody who knew where the Shop stood on
 // the map): with every picture here the wait is two or three frames long, and a press made in them went nowhere.
 //
+// A page may begin with something that plays, as a map does while what he was paid is told. A press made on that page ends it
+// and goes on to what it is on (app/App.tsx `mouseGoesOn`), and so does one kept for it. Regression (2026-12-24, the same
+// player's Shop, traced in a browser): the kept one was dropped there, and one a moment later worked. A fight's opening it
+// does not end: he had not seen what would lie there.
+//
 // However long that page takes, the last press made is what he waits for. It is a click like any other from there on: what a
 // page holds back from a press (ui/settle.ts) it holds back from this one.
 
@@ -51,6 +56,9 @@ const nameOf = (el: Element | null): string | null => {
   return on === null ? null : on.closest("[data-action-key], [data-card-uid]") !== null ? "" : (on.getAttribute("data-control") ?? "");
 };
 
+/** The control it is, by what it does where it says so: the page may draw it anew. */
+const thingOf = (el: Element): unknown => ((on) => on?.getAttribute("data-action-key") ?? on?.getAttribute("data-control") ?? on)(el.closest(CONTROL));
+
 const UNDO = "undo", UNDO_AT = `[data-control="${UNDO}"]`;
 
 /** What it reads of the store (app/store.ts). */
@@ -62,6 +70,8 @@ export type Pages = {
   interceptsInput(): boolean;
   /** Whether UNDO takes back what plays. */
   undoesNow(): boolean;
+  /** Has what the page that came begins with at its end, for a press on a thing of that page; false where it plays on. */
+  endsOpening(): boolean;
 };
 /** The page's part of it. */
 export type PressWorld = {
@@ -113,11 +123,18 @@ export function keepPresses(store: Pages, win: Window = window, world: PressWorl
       return;
     }
     const el = (store.turning === null ? null : world.sign(k.at.x, k.at.y)) ?? world.under(k.at.x, k.at.y);
+    const on = nameOf(el), opens = el?.closest("[data-opens-over]") != null;
+    if (el === null || on === null || (k.on !== null && (on === "" || k.on !== on)) || (k.sign && !opens)) return;
+    const press = (it: Element): void => clickFor(it, { clientX: k.at.x, clientY: k.at.y }, (click) => given.add(click));
     // What the page that comes begins with waits under what a sign opens (app/App.tsx `PageStands`).
-    if (el?.closest("[data-opens-over]") == null && (k.sign || store.interceptsInput())) return;
-    const on = nameOf(el);
-    if (el === null || on === null || (k.on !== null && (on === "" || k.on !== on))) return;
-    clickFor(el, { clientX: k.at.x, clientY: k.at.y }, (click) => given.add(click));
+    if (opens || !store.interceptsInput()) return press(el);
+    if (!store.endsOpening()) return;
+    const thing = thingOf(el);
+    // Where it stands once the page is drawn with that at its end.
+    world.next(() => {
+      const now = world.under(k.at.x, k.at.y);
+      if (now !== null && thingOf(now) === thing) press(now);
+    });
   };
   const down = (e: PointerEvent): void => {
     const at = { x: e.clientX, y: e.clientY, at: e.timeStamp }, by = store.turnedBy;
