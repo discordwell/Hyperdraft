@@ -328,11 +328,13 @@ function landsOn(es: EncSim, s: CageState, ev: CageCardEv, card: CardUid, target
   return sent === null || !AIMED_EVS.includes(ev) ? [target] : sent;
 }
 
+/** Whether a card's face has one of these words. */
+const says = (es: EncSim, card: CardUid, ...words: readonly CageCardEv[]): boolean => faceNow(es, card)?.effect.some((o) => o.op === "mech" && words.some((ev) => o.ev === ev)) === true;
+
 /** Whether a card goes on a thing in the cage as on a loose one (Trick or Treat). */
-const eitherSide = (es: EncSim, card: CardUid): boolean => faceNow(es, card)?.effect.some((o) => o.op === "mech" && o.ev === "eitherSide") === true;
+const eitherSide = (es: EncSim, card: CardUid): boolean => says(es, card, "eitherSide");
 
 /** Whether a card changes a loose thing for one in the cage (Switcheroo). */
-const says = (es: EncSim, card: CardUid, ...words: readonly CageCardEv[]): boolean => faceNow(es, card)?.effect.some((o) => o.op === "mech" && words.some((ev) => o.ev === ev)) === true;
 const swaps = (es: EncSim, card: CardUid): boolean => says(es, card, "swap", "swapNear");
 
 /** Whether a card changes him for nobody: Switcheroo with an empty cage, which aims at nobody (rules.ts `swapsHimself`). */
@@ -358,6 +360,13 @@ export function swapsAt(es: EncSim, s: CageState, card: CardUid, enemy: EnemyUid
 export function keptFromSwap(es: EncSim, s: CageState, card: CardUid, enemy: EnemyUid): number | null {
   if (lastIn(s) === null || swapsAt(es, s, card, enemy) !== null) return null;
   return wouldLand(es, s, card, enemy)[0]?.uid ?? null;
+}
+
+/** Why Switcheroo is refused while something keeps every loose thing out of the cage, or null. With nothing loose there is nobody to aim it at, and core says so. */
+function nobodyToSwap(es: EncSim, s: CageState, card: CardUid): string | null {
+  if (!swaps(es, card)) return null;
+  const loose = es.enc.enemies.filter((e) => !s.inCage.includes(e.uid));
+  return loose.length > 0 && loose.every((e) => keptFromSwap(es, s, card, e.uid) !== null) ? REFUSED.allKept() : null;
 }
 
 /** For how much Fright a card pays 1 prize money (I'll Pay You to Get In), or null for every other card. */
@@ -631,7 +640,7 @@ export const cage: Mechanic = {
     // A card a thing on the board keeps him from playing (cage/foes; 2026-12-22).
     const kept = st.foes === undefined ? null : foesShut(pointOf(es, st), cardInfo(es, card)!);
     if (kept !== null) return kept;
-    const why = refusedByPool(es, st, face) ?? nobodyToPay(es, st, card) ?? nobodyMoves(es, st, card) ?? pickRefused(es, st, face);
+    const why = refusedByPool(es, st, face) ?? nobodyToSwap(es, st, card) ?? nobodyToPay(es, st, card) ?? nobodyMoves(es, st, card) ?? pickRefused(es, st, face);
     if (why !== null) return why;
     // A used-up card that would do nothing at all is refused, so it is not spent for nothing (cage.picks' edge).
     return spentForNothing(es, st, face) ? nothingWhy(face) : null;

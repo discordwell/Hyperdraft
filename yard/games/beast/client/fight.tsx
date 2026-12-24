@@ -59,7 +59,8 @@ import { nameAndUnit } from "../content/units.ts";
 import { eatsPorridge, holdsOne, holdsWholeDeck } from "../mechanics/cage/deals.ts";
 import { NOT_TWICE } from "../mechanics/cage/foes/head.ts";
 import { NOTHING_BACK } from "../mechanics/cage/ops/turn.ts";
-import { NOBODY_TO_SWAP } from "../mechanics/cage/rules.ts";
+import { HIDES_ALREADY, NOBODY_SHUT_IN, NOBODY_TO_RUN, NOBODY_TO_SWAP } from "../mechanics/cage/rules.ts";
+import { NOBODY_COMES } from "../mechanics/cage/ops/crowd.ts";
 import { FOES, keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import type { Lights } from "../mechanics/cage/lights.ts";
 import { lightsOf } from "../mechanics/cage/lights.ts";
@@ -853,7 +854,7 @@ export function deadLine(h: Pick<HandCard, "type" | "why">, g: Game = game): { r
   if (h.type === "junk") return { never: true, line: "This card can't be played." };
   const why = h.why ?? "";
   // 2026-12-24: what is missing for the cards of that day too, which sent him to a page for it.
-  const own = [REFUSED.lockEmpty(), REFUSED.runNone(), REFUSED.nobodyElse(), NOT_TWICE, NOBODY_TO_SWAP, NOTHING_BACK, REFUSED.allKept()].find((x) => why.includes(x)) ?? /the cheapest here asks \d+ .*/.exec(why)?.[0];
+  const own = OWN_WHY.find((x) => why.includes(x)) ?? /the cheapest here asks \d+ .*/.exec(why)?.[0];
   // The engine's reason goes on inside a sentence of its own. Regression (played, 2026-12-24): a tip read "no card you played
   // this turn is in your discard pile Right-click it, or hold it, to see it made better."
   if (own !== undefined) return { never: false, line: sentence(own) };
@@ -862,6 +863,11 @@ export function deadLine(h: Pick<HandCard, "type" | "why">, g: Game = game): { r
   return { never: false, line: NOT_NOW };
 }
 const NOT_NOW = "You can't play it right now.";
+/** The reasons a card has of its own, each with nothing more to ask. */
+const OWN_WHY: readonly string[] = [
+  REFUSED.lockEmpty(), REFUSED.runNone(), REFUSED.nobodyElse(), NOT_TWICE, NOBODY_TO_SWAP, HIDES_ALREADY, NOBODY_TO_RUN, NOTHING_BACK, REFUSED.allKept(),
+  NOBODY_SHUT_IN, ...Object.values(REFUSED.noHouse), REFUSED.staysHome(), ...Object.values(NOBODY_COMES),
+];
 
 /**
  * Whether a refused card's Why has anything to add: only where its line gives no reason. Regression (a first fight by

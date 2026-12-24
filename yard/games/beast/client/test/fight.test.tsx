@@ -30,7 +30,8 @@ import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import type { ThingKey } from "../../content/keys.ts";
 import { NOT_TWICE } from "../../mechanics/cage/foes/head.ts";
 import { NOTHING_BACK } from "../../mechanics/cage/ops/turn.ts";
-import { NOBODY_TO_SWAP } from "../../mechanics/cage/rules.ts";
+import { HIDES_ALREADY, NOBODY_SHUT_IN, NOBODY_TO_RUN, NOBODY_TO_SWAP } from "../../mechanics/cage/rules.ts";
+import { NOBODY_COMES } from "../../mechanics/cage/ops/crowd.ts";
 import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/cage/cards.ts";
@@ -1171,6 +1172,16 @@ describe("a card's face on the cage", () => {
       "No card you played this turn is in your discard pile.",
       "Something keeps every loose thing from walking in.",
       "The cheapest here asks 12 prize money, and you have 8.",
+    ]);
+    // Regression (2026-12-24, the pool's cards put together): Group Photo with nothing shut in yet, and four cards more, said only
+    // "You can't play it right now."
+    expect([HIDES_ALREADY, NOBODY_TO_RUN, NOBODY_SHUT_IN, REFUSED.staysHome(), REFUSED.noHouse.boss, NOBODY_COMES.full].map(said)).toEqual([
+      "You are in the cage already.",
+      "Nobody is in the cage to run out.",
+      "Nobody has been shut in yet in this fight.",
+      "A boss never moves out.",
+      "Your next fight is a boss's, and nobody can wait for you there.",
+      "The room is full.",
     ]);
     // The wiki is still asked with the engine's own words.
     expect(whyReason({ type: "skill", why: NOTHING_BACK })).toBe(NOTHING_BACK);

@@ -173,6 +173,14 @@ describe("Switcheroo", () => {
     expect(plays(foeFight([caged("moth"), "monitor"], ["switcheroo"]))).toBe(true);
   });
 
+  // Regression (2026-12-24, the pool's cards played together): with one Fox Shield in the cage the other cannot go in for him, nor
+  // who stands behind it, and the card said "Nothing is loose to aim it at right now" with two of them loose.
+  it("is refused where each loose thing is kept out by another, and says so", () => {
+    const f = foeFight([caged("hands"), "hands", "moth"], ["switcheroo"]);
+    expect([plays(f), why(f, 0)]).toEqual([false, "something keeps every loose thing from walking in"]);
+    expect(takes(foeFight([caged("hands"), "monitor", "hands", "moth"], ["switcheroo"]))).toEqual([2]);
+  });
+
   // As asked, 2026-12-24: it was dead in the hand on two turns of three, and at a boss who stands alone.
   describe("with nobody in the cage", () => {
     /** What the Hall Monitor's first move hits him for. */

@@ -82,9 +82,11 @@ function stateOf(s: CageState): CrowdState {
 }
 
 /** Why nobody can come for a pizza now. */
-const ONE_HAND_ONLY = "this room is over once you end the turn, so nobody would get here in time";
-const NO_FIGHT = "there is nobody to fight here";
-const NO_PLACE = "the room is full";
+export const NOBODY_COMES = {
+  oneHand: "this room is over once you end the turn, so nobody would get here in time",
+  door: "there is nobody to fight here",
+  full: "the room is full",
+} as const;
 
 /** The mark's name, as its count and One More Thing's list say it: the cards write it out, so what it does is its name (2026-12-23). */
 const GUEST = "counting as 2 in the cage";
@@ -727,7 +729,7 @@ export const crowd: Family = {
     if (ev === "stepBack" || ev === "stepBackHalf") return s.cells.length === 0 ? NOBODY_SHUT_IN : null;
     if (ev !== "letIn") return null;
     // Nobody comes to a room that is over with this hand, nor to the open door of SCP-3125's, where there is no fight.
-    return s.oneHand !== undefined ? ONE_HAND_ONLY : s.gate?.stage === "door" ? NO_FIGHT : port.places() === 0 ? NO_PLACE : null;
+    return s.oneHand !== undefined ? NOBODY_COMES.oneHand : s.gate?.stage === "door" ? NOBODY_COMES.door : port.places() === 0 ? NOBODY_COMES.full : null;
   },
   // Special Guest, for the thing's chip and One More Thing's list (TT-0.4).
   marks: { names: [GUEST], on: (s, th) => (guestsOf(s, th.uid) > 0 ? [GUEST] : []) },
