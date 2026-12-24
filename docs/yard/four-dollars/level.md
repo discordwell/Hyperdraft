@@ -99,7 +99,7 @@ What the tricks of 2026-12-23 (the box, the Habit, the drink with its energy, th
 
 The last row is the form as it stands, and it asks less than any other here: 17 of the 24 fights cost a strong player nothing. The strongest leaves the sons standing, reads the register, and has the card he played back free when the box opens. What the 12 asks is whether to sweep the room with that card before the register is read: on one strong board that is 28 health, and waiting a turn is none.
 
-The Other Mr. Sloane was tried in two more ways on twelve boards the same night, and neither asked a strong deck anything: he plays the best hit of your deck again each turn (1.7 health a fight, before it 3.2), and he plays a card for each you play but one (0.5). He stays as he was.
+The Other Mr. Sloane was tried in two more ways on twelve boards the same night, and neither asked a strong deck anything: he plays the best hit of your deck again each turn (1.7 health a fight, before it 3.2), and he plays a card for each you play but one (0.5). What made the difference was that he never got to act: a full drawer made him Hesitate and a boot stopped him, and a strong deck has both by turn 2. Without those two, with your Block standing in front of him until the signature is full, and three cards a turn on Hard, he takes 8 from the strongest where he took nothing (100 health over 12 boards, none lost, the dearest 36).
 
 **Whole runs on Hard on 2026-12-22**, when the table was new (528b4ca99). Before is that morning, without it.
 

@@ -20,10 +20,12 @@ const LOOKS = card("test_looks", ["lens", "key"], { cost: 2, keywords: [], effec
 const NOTHING = card("test_nothing", ["book"], { cost: 0, keywords: [], effect: [{ op: "gainGrit", n: 1 }] } as unknown as ReturnType<typeof face>);
 /** Hits for nine, covers you for five, and costs nothing. */
 const BOTH = card("test_both", ["lips"], { cost: 0, keywords: [], effect: [{ op: "damage", amount: 9, times: 1, target: { sel: "chosen" } }, { op: "block", amount: 5 }] } as unknown as ReturnType<typeof face>);
+/** Hits for nine and covers for the damage it dealt. */
+const COUNTS = card("test_counts", ["lips"], { cost: 0, keywords: [], effect: [{ op: "damage", amount: 9, times: 1, target: { sel: "chosen" } }, { op: "block", amount: { base: 0, per: 1, of: { count: "dealt" } } }] } as unknown as ReturnType<typeof face>);
 /** Makes him Hesitate; and turns him on his own. */
 const HOLDS = card("test_holds", ["lips"], { cost: 0, keywords: [], effect: [{ op: "changeIntent", target: { sel: "chosen" }, to: "hesitate" }] } as unknown as ReturnType<typeof face>);
 const FRIEND = card("test_friend", ["lips"], { cost: 0, keywords: [], effect: [{ op: "turnAround", target: { sel: "chosen" } }] } as unknown as ReturnType<typeof face>);
-const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND } } };
+const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [COUNTS.id]: COUNTS, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND } } };
 
 const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = [], difficulty: "regular" | "hard" = "regular", length = 20): GameState =>
   buildExampleState(game, { case: caseId(id), difficulty, act: 3, hp, gold: 0, deck: Array.from({ length }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
@@ -431,6 +433,14 @@ describe("Act 3's elites", () => {
       const flat = (xs: typeof r.events): readonly GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
       const over = flat(r.events).flatMap((e) => (e.e === "block" && (e.from ?? e.to) !== undefined ? [[e.unit.unit, e.delta, e.after]] : []));
       expect(over).toEqual([["enemy", -5, 1], ["player", 5, 5]]);
+    });
+
+    // Regression (seen on the page, 2026-12-24): Gumshoe+ before him says "Gain Block equal to the damage dealt", and he
+    // had none of it: what counted was the damage of your own last card.
+    it("has the Block of a card that counts the damage it dealt by the damage he deals with it", () => {
+      const s = second(COUNTS);
+      expect(endTurnPlan(game, s, "")!.actors.flatMap((a) => (a.intent?.parts ?? []).flatMap((p) => (p.part === "block" ? [p.amount] : [])))).toEqual([9, 9]);
+      expect(him(end(s)).block).toBe(18);
     });
 
     it("has the Block a relic gives by itself as well, and what is a turn old does not come back", () => {

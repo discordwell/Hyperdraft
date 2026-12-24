@@ -193,6 +193,7 @@ export const caseModule: Mechanic = {
   spendLimit: (es, s, n) => ruleOf(es)?.spendLimit?.(es, s, n) ?? n,
   keepsEnergy: (es, s) => ruleOf(es)?.keepsEnergy?.(es, s) ?? false,
   keepsBlock: (es, s) => ruleOf(es)?.keepsBlock?.(es, s) ?? 0,
+  blockAsItOpens: true,
   foesKeepBlock: (es, s, foe) => ruleOf(es)?.foesKeepBlock?.(es, s, foe) ?? false,
   keepsHand: (es, s) => ruleOf(es)?.keepsHand?.(es, s) ?? [],
   foes: {

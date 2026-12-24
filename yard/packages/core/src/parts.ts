@@ -192,13 +192,14 @@ function hisParts(at: PartsAt, op: PlaysYoursOp): PartView[] {
   const { es, ctx } = at;
   if (at.after === true) return [{ part: "plays", n: op.n }];
   const actor = actorStatuses(es, ctx);
+  const lands = (n: number): number => computeHit(n, actor, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
   return hisCards(es, op.n).flatMap((uid): PartView[] => {
     if (at.now !== null && !known(at.now, uid)) return [{ part: "hit", how: at.how, hits: 1, perHit: 0, byThen: [], more: { least: 0, each: "what a card you have not seen does", unseen: true } }];
     const card = cardSaid(es.game, es.run, uid);
-    return turned(es, uid, op.throws).map((t): PartView =>
+    return turned(es, uid, op.throws, lands).map((t): PartView =>
       t.does === "block"
         ? { part: "block", amount: t.amount, to: "self", card }
-        : { part: "hit", how: at.how, hits: t.times, perHit: computeHit(t.amount, actor, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)), byThen: byThen(at, actor, true), card },
+        : { part: "hit", how: at.how, hits: t.times, perHit: lands(t.amount), byThen: byThen(at, actor, true), card },
     );
   });
 }
