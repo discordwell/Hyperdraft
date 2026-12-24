@@ -69,8 +69,8 @@ export const nameOf = (face: CardFace): string => `${face.title}${face.upgraded 
  * the last word of the name and is never what a narrow place leaves out.
  */
 export const Named = (props: { readonly face: CardFace }): ReactNode => <>{props.face.title}{props.face.upgraded && <i className="m-plus">+</i>}</>;
-/** Larger than the name, for a hand of ten has names of 14 px; it gives back more width than that adds, so that no name takes another line for it (one of eight did). */
-export const PLUS_CSS = `.m-plus { font-style: normal; font-weight: 700; font-size: 1.4em; line-height: 0; margin-right: -.3em; color: ${INK.hornDark}; }`;
+/** Larger than the name, for a hand of ten has names of 14 px; it gives back more width than that adds, and before itself, where the line is still being filled, so that no name takes another line for it (two of eight did). */
+export const PLUS_CSS = `.m-plus { font-style: normal; font-weight: 700; font-size: 1.4em; line-height: 0; position: relative; left: .3em; margin-left: -.3em; color: ${INK.hornDark}; }`;
 
 /**
  * What it costs now, where that is other than it was: marked as a changed word is, and first among its words. A cost that

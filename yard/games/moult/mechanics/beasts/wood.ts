@@ -183,7 +183,7 @@ export const WOOD: Table<WoodRule> = {
       say(a, "dresses", cast, "Gets into your cast.");
     },
     fell: (a) => void (a.mine.in && a.e.block > 0 && (a.s.cast = a.e.block)),
-    marks: ({ mine }) => (mine.in ? [{ id: "cast", name: "In your cast", says: "Kill it and the cast lies there again, with what is left in it." }] : []),
+    marks: ({ mine }) => (mine.in ? [{ id: "cast", name: "In your cast", says: "Kill it to have the cast back, with what is left." }] : []),
     worth: (a) => (a.mine.in ? -6 : 0),
   },
   // n: steps down; more: what its sand has grown by; done: the sand has taken health this turn.
@@ -206,7 +206,7 @@ export const WOOD: Table<WoodRule> = {
       if (move === "jaws") Object.assign(a.mine, { n: 0, more: a.mine.more + r.sand });
       a.mine.done = false;
     },
-    marks: ({ mine }, r) => [{ id: "steps", name: "Steps down", n: mine.n, says: mine.n === 0 ? "You are at the lip." : `Your hits on it deal ${r.more * mine.n} more.` }],
+    marks: ({ mine }, r) => [{ id: "steps", name: "Steps down", n: mine.n, says: mine.n === 0 ? "You are at the lip." : `Now ${r.more * mine.n} more.` }],
     worth: (a, r) => (a.mine.n >= r.deep ? -6 : 0),
   },
   halves: {
@@ -297,7 +297,7 @@ export const WOOD: Table<WoodRule> = {
     acted(a, r) {
       Object.assign(a.mine, { n: Math.min(r.far, a.mine.n + r.back), more: a.mine.more + r.more, done: false });
     },
-    marks: (a, r) => (a.mine.n === 0 ? [] : [{ id: "ballTo", name: "The ball", n: a.mine.n, says: `${a.mine.n} more damage and the ball goes over it for ${weighs(a, r)}.` }]),
+    marks: (a, r) => (a.mine.n === 0 ? [] : [{ id: "ballTo", name: "The ball", n: a.mine.n, says: `${a.mine.n} more damage and it gets ${weighs(a, r)}.` }]),
     // Near her it is a blow to come, near the beast one that it gets.
     worth: (a, r) => (weighs(a, r) * (r.far / 2 - a.mine.n)) / r.far,
   },
