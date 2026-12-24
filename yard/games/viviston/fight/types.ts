@@ -118,8 +118,6 @@ export type Foe = {
   rib: number | null;
   /** It has been held caught through the end of a turn, and can be thrown. */
   tame: boolean;
-  /** The turn in which it has acted already, before that turn was over (`actsNow`). */
-  acted?: number;
   acts: readonly Act[];
   /** What it loses at each end of a turn on which nobody holds it. */
   bleeds: number;
@@ -716,8 +714,6 @@ export interface C {
   enter(kind: string): SeenFoe | undefined;
   /** It goes off, with what it has. No wreck. */
   leave(f: SeenFoe): void;
-  /** Every ship does now what it would do when the turn ends, and then no more this turn; what is in the air stays there. `ships`: who struck. `things`: what stood before their blows, and is still there. */
-  actsNow(): { readonly ships: readonly string[]; readonly things: readonly string[] };
   /** This hand puts it into the bay it stands before: it is gone, with no wreck, and what it had taken drifts. */
   swallow(a: Hand, f: SeenFoe): void;
   /** Whoever is still to come, by its slot, is there with the how manieth turn from now. */

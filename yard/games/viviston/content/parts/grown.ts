@@ -575,21 +575,6 @@ export const gullet = part({
   metal: { name: "Rich Meal", grip: 5, text: "You get as much blood as the ship's pull, too." },
 });
 
-export const droppedGuard = part({
-  id: "droppedGuard", name: "Dropped Guard", family: "grown", rarity: "uncommon", looks: "arm", grip: 3, places: 1, n: {},
-  text: "When it grabs, every ship acts now, not when the turn ends.",
-  job: "their blows in the middle of the turn, so that what held them off is free again",
-  on: {
-    grab: (c, a) => {
-      const { ships, things } = c.actsNow();
-      if (has(a, "droppedGuard", "own") && ships.length > 0) c.draw(ships.length);
-      if (has(a, "droppedGuard", "metal")) for (const id of things) { const x = c.thing(id); if (x) c.memo(x, "swift", 1); }
-    },
-  },
-  own: { name: "Counterpunch", grip: 4, text: "For each ship that strikes so, a new hand comes and can act." },
-  metal: { name: "Quick Return", grip: 4, text: "A container, wreck or missile they strike can be thrown at once." },
-});
-
 /** The words a hand keeps when Growing Pains, grown her own way, has become something else. No deck holds it. */
 export const itStuck = part({
   id: "itStuck", name: "Settling Copy", family: "grown", rarity: "burden", looks: "arm", grip: 1, places: 1, n: {},

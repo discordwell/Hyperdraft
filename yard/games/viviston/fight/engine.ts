@@ -2238,14 +2238,9 @@ export class Fight implements C {
       if (left > 0) this.adrifts(x);
       else this.broken(NONE, { id: x.id, kind: x.kind, of: x.of, n: 0, rib: null, by: g.id, wreck: null, pull: 0, most: 0, hands: 0 });
     }
-    this.shipsAct();
-  }
-  /** Each that has not done so this turn. */
-  private shipsAct(): void {
-    const { s } = this;
     if (this.unseen()) return;
     for (const f of s.foes.slice()) {
-      if (!s.foes.includes(f) || f.acted === s.turn) continue;
+      if (!s.foes.includes(f)) continue;
       // The board has shown who does nothing this turn. What the squeeze loosens or catches counts from the next.
       const caught = this.wasCaught(f);
       const idle = f.still > 0 || caught;
@@ -2268,22 +2263,6 @@ export class Fight implements C {
     }
   }
   /** What it was given goes off as it acts. */
-  actsNow(): { readonly ships: readonly string[]; readonly things: readonly string[] } {
-    const { s, locked } = this, since = this.ev.length;
-    // As a turn begins, before they have planned, there is nothing to call for.
-    if (this.ending || this.dawns) return { ships: NONE, things: NONE };
-    const flew = new Set(s.things.map((x) => x.id)), all = s.foes.slice();
-    this.locked = this.caughtNow();
-    this.shipsAct();
-    this.locked = locked;
-    for (const f of all) f.acted = s.turn;
-    // What was let go of now comes down a turn after this one, as it would have.
-    for (const x of s.things) if (!flew.has(x.id) && x.land !== null) x.air++;
-    if (s.blood <= 0 && this.isWon()) s.blood = 1;
-    this.lost();
-    const hits = this.ev.slice(since).flatMap((e) => { const { t, by, id } = e as { readonly t: string; readonly by?: string; readonly id?: string }; return ["block", "wound", "batter", "blank"].includes(t) ? [{ by, id: t === "block" ? id : undefined }] : []; });
-    return { ships: [...new Set(hits.flatMap((h) => h.by ?? []))], things: [...new Set(hits.flatMap((h) => h.id ?? []))].filter((id) => this.thing(id) !== undefined) };
-  }
   private ticks(f: Foe): void {
     for (const x of f.has) if (x.memo["ticks"] === 1 && this.s.foes.includes(f)) {
       f.has = f.has.filter((y) => y !== x);
@@ -2463,16 +2442,12 @@ export class Fight implements C {
       const key = a.waits;
       a.waits = null;
       a.acted = a.limp = false;
-      this.dawns = true;
       if (this.can(key)) this.act(key, true);
       else this.ev.push({ t: "toolate", arm: a.id, key });
-      this.dawns = false;
       a.acted = a.threw = false;
       if (a.on === null) a.limp = false;
     }
   }
-  /** An act that was put off is done, and the ships have not planned yet. */
-  private dawns = false;
   /** Up to how many places the hands are filled as a turn begins. `tell` hears each change with whose it is, so that the page can say why fewer hands come, or more. */
   room(first = false, tell?: (by: string, n: number) => void): number {
     const { s } = this;
