@@ -143,11 +143,20 @@ export const candle: Build = (kit) => {
     return [x, y, turn];
   };
   const place = (part: typeof body, s: number, inside = s) => { const [x, y] = along(s), turn = along(inside)[2]; part.position.set(x, y, 0); part.rotation.z = turn; };
+  // How far it has gone soft from what it just lost, 0 to 1: it sinks below its new height, bulges, and stands up again. A
+  // move burns it by a ninth, and that much less of it was hardly to be seen (from film, 2026-12-24).
+  let molten = 0, had = -1, seen = 0;
+  const softens = (time: number, left: number): number => {
+    const dt = clamp(time - seen, 0, 0.1);
+    molten = clamp(molten * exp(-3.4 * dt) + (had < 0 ? 0 : 13 * max(0, had - left)));
+    [had, seen] = [left, time];
+    return molten;
+  };
   kit.moves((now) => {
     const { time, wind, strike, hit, move, blow, tell, flares } = now, down = tell("fallen"), left = tell("health") * (1 - 0.4 * down), gone = 1 - left, flame = tell("flame");
-    const drips = move === 0, gutters = move === 1, blazes = move === 2, anger = clamp(max(gone * 1.15, 0.75 * strike, 0.4 * wind));
+    const drips = move === 0, gutters = move === 1, blazes = move === 2, anger = clamp(max(gone * 1.15, 0.75 * strike, 0.4 * wind)), melts = softens(time, left) * (1 - down);
     // It draws itself up before a blow and bows over it, as soft wax will.
-    high = mix(STUMP, TALL, left) * (1 + 0.035 * wind - 0.05 * strike - 0.05 * hit) - 2 * down;
+    high = mix(STUMP, TALL, left) * (1 + 0.035 * wind - 0.05 * strike - 0.05 * hit - 0.2 * melts) - 2 * down;
     lean = (0.05 * sin(time * 0.8) + 0.03 * sin(time * 1.9) - (blazes ? 0.42 : 0.26) * wind + (drips ? 0.78 + (blow % 2 ? 0.16 : 0) : blazes ? 0.95 : 0.4) * strike - 0.34 * hit + 0.3 * down) * mix(0.34, 1, left);
     lengths.forEach((part, i) => { const shown = clamp((high - UNDER - i * LENGTH) / LENGTH); part.visible = shown > 0.02; place(part, i * LENGTH, i * LENGTH + 1); part.scale.y = max(0.02, shown); });
     // As the chin comes down on a pin it drops out and is gone in the wax.
@@ -159,16 +168,16 @@ export const candle: Build = (kit) => {
     });
     place(head, high);
     const sag = ramp(gone, 0.45, 1);
-    head.scale.set(1 + 0.16 * sag + 0.05 * hit, (1 - 0.2 * sag - 0.2 * down) * (1 + 0.05 * wind - 0.05 * hit), 1 + 0.16 * sag);
+    head.scale.set(1 + 0.16 * sag + 0.05 * hit + 0.2 * melts, (1 - 0.2 * sag - 0.2 * down) * (1 + 0.05 * wind - 0.05 * hit - 0.16 * melts), 1 + 0.16 * sag + 0.2 * melts);
     head.rotation.y = 0.1 * sin(time * 0.6) - 0.24 * strike;
-    heap.scale.set(mix(0.78, 1.13, gone), mix(0.3, 1.2, ramp(gone, 0, 0.9)), mix(0.78, 1.13, gone));
+    heap.scale.set(mix(0.78, 1.13, gone) + 0.16 * melts, mix(0.3, 1.2, ramp(gone, 0, 0.9)) + 0.5 * melts, mix(0.78, 1.13, gone) + 0.16 * melts);
     spill.scale.set(mix(0.5, 1.06, gone), 1, mix(0.5, 1, gone));
     spill.children[0]!.visible = gone > 0.08;
 
     // The flame: a cold bead, then gold, longer with every Flame. It gutters, and it flares.
     const wave = 1 + 0.07 * sin(time * 9) + 0.05 * sin(time * 23.7), burns = flame <= 0 ? 0 : clamp(0.64 + 0.066 * flame, 0, 2.7) * ramp(flame, 0, 3);
     const low = gutters ? 1 - 0.9 * max(wind, 0) + 0.9 * strike : 1, great = blazes ? 1 + 0.5 * wind + 0.4 * strike : drips ? 1 + 0.12 * strike : 1, alive = (1 - down) * low;
-    const size = max(burns, blazes ? 1.1 * max(wind, strike) : 0) * great * alive;
+    const size = (max(burns, blazes ? 1.1 * max(wind, strike) : 0) * great + 1.1 * melts) * alive;
     hot.scale.set(max(0.01, size ** 0.8 * (2 - wave)), max(0.01, size * wave), max(0.01, size ** 0.8));
     hot.visible = size > 0.02;
     cold.scale.set(max(0.01, 1.05 * alive), max(0.01, (size > 0.3 ? 0.62 : 1) * alive * wave), max(0.01, 1.05 * alive));
@@ -178,7 +187,7 @@ export const candle: Build = (kit) => {
     cold.rotation.z = 0.6 * blown;
     lamps[COLD] = alive;
     lamps[HOT] = clamp(size, 0, 1.25) * (0.94 + 0.06 * wave);
-    lamps[MOLTEN] = (0.25 + 0.6 * clamp(size / 1.8) + 0.1 * sin(time * 2.4) * clamp(size) + 0.7 * flares) * (1 - 0.8 * down);
+    lamps[MOLTEN] = (0.25 + 0.6 * clamp(size / 1.8) + 0.1 * sin(time * 2.4) * clamp(size) + 0.7 * flares + 0.9 * melts) * (1 - 0.8 * down);
     lamps[MAW] = (0.25 + 0.9 * anger) * (1 - down) * (0.9 + 0.1 * wave);
 
     // At peace, its lids half down; then less and less so.
