@@ -781,7 +781,7 @@ function hitBeat(e: Of<"hit">, force?: number, reaches: number | null = null): B
 // ---- the line's and the gods' moments ----------------------------------------------------------------------------
 
 /** What a foe did to her, by the line's event for it (line/foes.ts `FOE_EV`), as the stamp it leaves on her. */
-const ON_HER: Readonly<Record<string, GlyphName>> = { [FOE_EV.grabbed]: "grabbed", [FOE_EV.roped]: "roped", [FOE_EV.whistled]: "whistled", [FOE_EV.sanded]: "sand", [FOE_EV.marked]: "marked", [FOE_EV.heckled]: "heckled", [FOE_EV.hushed]: "hush", [FOE_EV.framed]: "framed", [FOE_EV.netted]: "grip" };
+const ON_HER: Readonly<Record<string, GlyphName>> = { [FOE_EV.grabbed]: "grabbed", [FOE_EV.roped]: "roped", [FOE_EV.whistled]: "whistled", [FOE_EV.sanded]: "sand", [FOE_EV.marked]: "marked", [FOE_EV.heckled]: "heckled", [FOE_EV.hushed]: "hush", [FOE_EV.framed]: "framed", [FOE_EV.netted]: "grip", [FOE_EV.tossed]: "deck", [FOE_EV.unfixed]: "upgrade" };
 
 /** The one a deed is by, where he stepped in this turn: what he does as he comes stands in no act of his (line/arrives.ts). */
 function newcomer(e: Mech, at: At): number | null {

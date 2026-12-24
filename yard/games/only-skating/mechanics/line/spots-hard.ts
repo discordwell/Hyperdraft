@@ -1,24 +1,23 @@
 // The hard fights' own places (spots.ts, spot-verbs.ts). By Act 3 her energy stops being a limit, and nothing else takes
 // its place: a turn has as many cards as she likes, and two of them can be a line far too big for whoever stands there. So
 // the place of a hard fight has a price on the line itself, on the thing from before her first card, and it ticks as she
-// plays: what stands on her bar, what the line is multiplied by, how many tricks a turn has. A turn of twenty is allowed; it is
-// paid for. A line of a few tricks hardly meets it.
+// plays: what stands on her bar, how many a landing fells at once, how many tricks a turn has. A turn of twenty is allowed; it
+// is paid for. A line of a few tricks hardly meets it.
 //
-// What makes each harder is its one number: `FIST`, `STARES`, `NOISE`.
+// What makes each harder is its one number: `FIST`, `HEAD`, `NOISE`.
 
 import type { EnemyUid } from "../../../../packages/core/src/index.ts";
 import { capitalize, enemyByUid, enemyDef, enemyMaxHp, pushEffect } from "../../../../packages/core/src/index.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe } from "../../content/keys.ts";
-import type { Bar, Kind } from "../types.ts";
+import type { Bar, Kind, Landing, SpotMark } from "../types.ts";
 import { KINDS, barSize } from "../types.ts";
-import { takesBlock } from "./arrives.ts";
+import { cuts, mostKind, takesBlock, takesCoin } from "./arrives.ts";
 import { deckTricks } from "./crowd.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
-import { timesOf } from "./bar.ts";
-import { timesNow } from "./landing.ts";
+import { landsNow } from "./landing.ts";
 import type { SpotAt, SpotRow } from "./spot-verbs.ts";
-import { PLACE, bad, costs, figure, isHard, kindOf, moved, placeCostsHer, placeHitsHer, stepped, stepsIn, theirs } from "./spot-verbs.ts";
+import { PLACE, bad, costs, empties, figure, isHard, kindOf, lotsLeft, moved, placeCostsHer, placeHitsHer, stepped, stepsIn, theirs } from "./spot-verbs.ts";
 
 /** The stone hand has five fingers. */
 const FINGERS = 5;
@@ -43,14 +42,12 @@ const nextUp = (es: SpotAt["es"]): number => es.enc.waves.findIndex((w) => w.cam
 /** Behind his sword: who, and since which turn. */
 const behindSword = ({ now }: SpotAt, uid: number): boolean => now.on[0] === uid;
 
-/** Each so much on the line's multiplier the mirror throws back. */
-export const EACH = 10;
-/** The health a landing costs her for each of them. No Block stops it. */
-export const STARES = { hard: 5, regular: 3 } as const;
-const stares = (hard: boolean): number => (hard ? STARES.hard : STARES.regular);
-/** How often the mirror has the line in it. */
-const over = (times: number): number => Math.floor(times / EACH);
-const timesOn = ({ es, s }: SpotAt): number => timesOf(timesNow(es, s));
+/** What whoever clears a room of the Private View pays for each one that landing fells: health, or by the kind her bar has most of coin, or a card. */
+const HEAD = { hard: { health: 8, coin: 25 }, regular: { health: 5, coin: 15 } } as const;
+const head = (hard: boolean): { readonly health: number; readonly coin: number } => (hard ? HEAD.hard : HEAD.regular);
+/** Who stands there, and how many of them are paid for by a landing: all it fells, where it leaves nobody and somebody is still to come. */
+const heads = (es: SpotAt["es"]): number => es.enc.enemies.filter((e) => e.hp > 0).length;
+const paidFor = (es: SpotAt["es"], landing: Landing | null): number => (landing === null || lotsLeft(es) === 0 || !empties(es, landing) ? 0 : heads(es));
 
 /** The tricks of a turn that wake one of those in the pit, and how many of them the beam holds. */
 const LOUD = 6;
@@ -200,25 +197,39 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
   },
   // What the guests were asked to see: a looking-glass, so that they could look at themselves. Bare, it has her line in it.
   "a3-private": {
-    says: (h) => `The mirror throws back each ×${EACH} you land: you lose ${stares(h)} health.`,
-    rule: (h) => `The place does this by itself, all fight. When you land, you lose ${stares(h)} health for each whole ×${EACH} your line is multiplied by, and Block doesn't stop it. Under ×${EACH} the cloth stays on the mirror and a landing costs nothing. Nor does the one that wins the fight.`,
-    more: `Under ×${EACH} it costs nothing, and nor does the landing that wins the fight. Block doesn't stop it.`,
+    says: (h) => `The landing that clears a room costs you ${head(h).health} health for each one it fells.`,
+    rule: (h) => `The place does this by itself, all fight. A landing that leaves nobody up costs you something for each one it fells, and what it costs goes by the kind your bar has most of. Spins, grinds, or two kinds level: ${head(h).health} health each, which Block doesn't stop. Hand tricks: ${head(h).coin} coin each. Flips: a card each off your next hand, but you always draw one. Those who step in take the coin and the cards. Fell one now and the other next turn, and you pay for one. A landing that leaves somebody up costs nothing. Nor does the one that wins the fight.`,
+    more: (h) => `With most hand tricks on the bar you pay ${head(h).coin} coin each instead, with most flips a card each. Block doesn't stop it, and the landing that wins costs nothing.`,
     name: "The mirror",
     thing: "cloth",
+    // The kind that is ahead and by how many, and what clearing this room would cost with the bar as it is.
     sign: (h, at) => {
-      const times = at === null ? 1 : timesOn(at);
-      const n = over(times);
-      return figure(`\u00d7${Math.floor(times * 10) / 10}/${(n + 1) * EACH}`, [costs(Math.max(1, n) * stares(h))], { bad: n > 0 });
+      const kind = at === null ? null : mostKind(at.s), n = at === null ? OPENS : heads(at.es);
+      const mark: SpotMark = kind === "hands" ? { does: "coin", n: `${n * head(h).coin}` } : kind === "flip" ? { does: "short", n: `${n}` } : costs(n * head(h).health);
+      return figure(at === null || kind === null ? null : ahead(at.s.bar), [mark], { ...(kind === null ? {} : { kind }), bad: at !== null && paidFor(at.es, landsNow(at.es, at.s)) > 0, rests: at !== null && lotsLeft(at.es) === 0 });
     },
     pays: [],
     place: true,
     hard: true,
-    landCosts: ({ es }, landing) => {
-      const n = over(landing.times) * stares(isHard(es));
-      return n === 0 ? null : { n, says: `The mirror throws it back: you lose ${n} health.` };
+    landCosts: ({ es, s }, landing) => {
+      const kind = mostKind(s), n = paidFor(es, landing) * head(isHard(es)).health;
+      return n === 0 || kind === "hands" || kind === "flip" ? null : { n, says: `It clears the room: you lose ${n} health.` };
     },
-    at: (at) => Math.min(1, timesOn(at) / EACH),
-    note: (at) => (timesOn(at) <= 1 ? null : `×${(over(timesOn(at)) + 1) * EACH} costs ${(over(timesOn(at)) + 1) * stares(isHard(at.es))}`),
-    chalked: (at) => [over(timesOn(at)) * stares(isHard(at.es)) || null],
+    arrives: ({ es, s }, landing) => {
+      const kind = mostKind(s), each = head(isHard(es)).coin, n = landing === null ? heads(es) : paidFor(es, landing);
+      const asks = `If most of that landing is hand tricks they take ${each} coin for each one it fells; if it's flips, a card.`;
+      if (kind === "hands") return { ...takesCoin(n * each), paid: true, asks, says: n === 0 ? "" : `It clears the room: they take ${n * each} coin as they step in.` };
+      return kind === "flip" ? { ...cuts(n, asks), paid: true } : null;
+    },
+    // The cloth is off while this line would clear the room.
+    at: (at) => (paidFor(at.es, landsNow(at.es, at.s)) > 0 ? 1 : 0),
   },
 };
+
+/** How many stand there as it opens. */
+const OPENS = 2;
+/** How many more the bar has of its first kind than of its second. */
+function ahead(bar: Bar): number {
+  const [first, second] = KINDS.map((k) => bar[k]).sort((a, b) => b - a);
+  return first! - second!;
+}

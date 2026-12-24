@@ -291,10 +291,10 @@ export type SpotPay =
  * fight is over with it. `thing`: what moves on the stage as this is done, where it isn't the row's, or where a step moves
  * something whole (one bell of three, the tram); it goes to `foe` where it is a thing that comes to somebody. `later`: the
  * button says it, and the place does it as her turn ends (`SpotRow.turnEnds`), so a landing in the middle of a turn does not;
- * `takes`: what it takes off one of them then, after the landing has. `goes`: the one who is gone with it, whatever health
- * the landing leaves him.
+ * `takes`: what it takes off one of them then, after the landing has. `goes`: whoever is gone with it, whatever health
+ * the landing leaves them.
  */
-export type SpotDid = { readonly n: number; readonly says: string; readonly name?: string; readonly thing?: string; readonly foe?: number; readonly goes?: number; readonly later?: true; readonly takes?: { readonly foe: number; readonly n: number }; readonly step?: true; readonly ends?: true; readonly pays?: readonly SpotPay[]; /** What it does, beside the place's thing on the button that does it, where that has a number of its own. */ readonly mark?: SpotMark };
+export type SpotDid = { readonly n: number; readonly says: string; readonly name?: string; readonly thing?: string; readonly foe?: number; readonly goes?: readonly number[]; readonly later?: true; readonly takes?: { readonly foe: number; readonly n: number }; readonly step?: true; readonly ends?: true; readonly pays?: readonly SpotPay[]; /** What it does, beside the place's thing on the button that does it, where that has a number of its own. */ readonly mark?: SpotMark };
 
 /**
  * Where a spot's trick stands in a fight: open until it is done or can't be any more; the row's own count and list
@@ -337,9 +337,10 @@ export type SpotTrickView = {
 /**
  * What a place's rule does, one mark each (client/spot-sign.tsx `DOES`): he does not hit her; it hits them; it costs her
  * health; the fight is over; nobody else comes in; one more does; one is out of the fight; he takes a trick of hers; a trick
- * does not go here, and with a 0 scores nothing; he hits her harder; he gets up again; a plate comes off the Pay Wagon.
+ * does not go here, and with a 0 scores nothing; he hits her harder; he gets up again; a plate comes off the Pay Wagon; it
+ * costs her coin, or cards of her next hand; a card of hers is gone for good, or a Fix.
  */
-export type SpotDoes = "spares" | "strikes" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "forbids" | "harder" | "up" | "plate";
+export type SpotDoes = "spares" | "strikes" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "forbids" | "harder" | "up" | "plate" | "coin" | "short" | "thrown" | "unfixed";
 /** One of them with its number as it is written, and the kind of trick it is about. */
 export type SpotMark = { readonly does: SpotDoes; readonly n?: string; readonly kind?: Kind };
 /**
@@ -356,9 +357,10 @@ export type SpotSign = { readonly foe: number; readonly does: "plate"; readonly 
 /**
  * What one who steps into the cleared room does as he comes (`line/arrives.ts`), in the word his kind has for it: `n` of it, 0
  * for nothing as the line stands; the kind of trick or the card it is about; what it goes by, and what a landing now would bring,
- * a sentence each.
+ * a sentence each. `mark`: its picture and number beside a landing that brings it, and on that card in the line. `paid`: the
+ * landing that let them in is paid for with it, once for all of them together, and one who comes in by no landing asks nothing.
  */
-export type SpotArrival = { readonly does: "lift" | "rope" | "collect" | "frame" | "fee" | "hush" | "heckle" | "grab"; readonly n: number; readonly kind?: Kind; readonly card?: number; readonly asks: string; readonly says: string };
+export type SpotArrival = { readonly does: "lift" | "rope" | "collect" | "frame" | "fee" | "hush" | "heckle" | "grab" | "throw"; readonly n: number; readonly kind?: Kind; readonly card?: number; readonly mark?: SpotMark; readonly paid?: true; readonly asks: string; readonly says: string };
 
 /** What the line's `spotDone` carries: what the trick pays, and what moves on the stage as it is done. */
 export type SpotDone = { readonly pays: readonly SpotPay[]; readonly thing: string; /** Where the thing is left, 0 to 1. */ readonly rests: number };
@@ -501,8 +503,8 @@ export type LineState = {
   landings: number;
   /** Coin her cards have taken this fight, less what they paid her: what the test player counts against them. */
   paid: number;
-  /** The cards that left her deck for good in this fight (the Wood Chipper's, the worms'), which the test player counts against it too. */
-  lost: readonly { readonly card: CardId; readonly upgraded: boolean }[];
+  /** The cards that left her deck for good in this fight (the Wood Chipper's, the worms', one thrown out), which the test player counts against it too. `stays`: only its Fix went. */
+  lost: readonly { readonly card: CardId; readonly upgraded: boolean; readonly stays?: true }[];
   /** The Wood Chipper has had its card for this fight, and the copies that came out of it, by uid (`chipper.ts`). */
   fed: boolean;
   chips: readonly number[];
@@ -815,7 +817,7 @@ export type EndPrice = {
 export type HitCards = { readonly landed: number; readonly hand: number };
 
 /** A landing on one foe with its words (2.3, promise 3): "17 × 1.5 = 25. The Kick lets one go." `brings`: it lands on Velvet at 1, and the Receiver comes out of her. `goesOn`: her turn goes on after it. */
-export type LandPrice = { readonly payload: string; readonly foe: number; readonly words: string; /** What the place asks for it, a sentence of `words`. */ readonly costs?: string; /** The cards that hit her after it, where it is they that do. */ readonly cards?: HitCards; /** The Block she would have left that the Receiver takes after it, and its next move's hits then. */ readonly collected?: number; readonly nextBlow?: Blow; readonly landing: Landing; readonly letsGo: number; readonly brings: boolean; readonly goesOn: boolean; /** The tricks in it, where it is the longest line of the run and the golden hand comes for it. */ readonly longest?: number };
+export type LandPrice = { readonly payload: string; readonly foe: number; readonly words: string; /** What the place asks for it, a sentence of `words`. */ readonly costs?: string; /** What whoever it lets in does, where that has a picture of its own. */ readonly lets?: Pick<SpotArrival, "says"> & { readonly mark: SpotMark }; /** The cards that hit her after it, where it is they that do. */ readonly cards?: HitCards; /** The Block she would have left that the Receiver takes after it, and its next move's hits then. */ readonly collected?: number; readonly nextBlow?: Blow; readonly landing: Landing; readonly letsGo: number; readonly brings: boolean; readonly goesOn: boolean; /** The tricks in it, where it is the longest line of the run and the golden hand comes for it. */ readonly longest?: number };
 /** A landing on the thing in the row that is no foe: what it does, and what of it each of them gets. */
 export type ThingPrice = Omit<LandPrice, "foe" | "brings"> & { readonly name: string; readonly each: number };
 
@@ -904,6 +906,8 @@ export type LineView = {
   readonly nextNoHit: boolean;
   /** What they do to her hand, her line, her Block or her coin as they come, `n` of it between them; null where they do nothing of the kind. */
   readonly nextDoes: SpotArrival | null;
+  /** How he comes in, in a sentence, where it isn't as the room is cleared: what he then does goes by his place among them, so `nextHits` says nothing. */
+  readonly nextComes: string | null;
   /** The flips of this turn, a landing in the middle of it past or not: what Primo goes by. */
   readonly flipsThisTurn: number;
   readonly tricksThisTurn: number;

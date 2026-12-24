@@ -413,7 +413,7 @@ describe("a ride and their turn", () => {
 
   // Regression (seen on film, 2026-12-23): the next Greedygut took 8 off her as he stood up in the fallen one's body, with no blow.
   it("has one who steps in with a hit for her strike it as he comes, once the one before him has fallen", () => {
-    const s0 = edit(game, fightOf(game, fight("a2-first-scouts"), STARTER, { seed: SEED }), (es) => { es.enc.enemies.length = 1; es.enc.enemies[0]!.hp = 1; });
+    const s0 = edit(game, fightOf(game, fight("a2-larder"), STARTER, { seed: SEED }), (es) => { es.enc.enemies.length = 1; es.enc.enemies[0]!.hp = 1; });
     const { laid } = take(plays(s0, ["ollie"], ["ollie"]).state, "endTurn:land:1");
     const fell = laid.find((c) => c.beats.some((b) => b.beat === "defeat"))!, comes = only(laid.filter((c) => c.beats.some((b) => b.beat === "arrive")), "arrivals");
     const by = eventOf(comes) as Extract<GameEvent, { readonly e: "arrived" }>, hit = laid.find((c) => c.beats.some((b) => b.beat === "hit" && b.who === FIG.hero))!;

@@ -144,7 +144,8 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
   const changes = props.dealt && then !== null && (["points", "times", "plain"] as const).some((p) => then[p] !== sum[p]);
   const steps: CSSProperties = changes ? { opacity: 0 } : {};
   const named = props.cards.map((c) => `${c.name} ${addsWords(c)}${c.stale === undefined ? "" : " (stale)"}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ");
-  const pointsLine = `What your cards add up to: ${v.points.tricks} from tricks${times === 1 ? "" : `, times ${figure(times)} (${partsSaid(v.times.parts)})`}${v.points.plain > 0 ? `, and ${v.points.plain} damage from plain cards on top` : ""}. Nothing hits until you land it.${named === "" ? "" : ` In it: ${named}.`}${v.counter === null ? "" : ` ${v.counter}`}`;
+  const loses = props.cards.find((c) => c.loses !== undefined)?.loses?.says;
+  const pointsLine = `What your cards add up to: ${v.points.tricks} from tricks${times === 1 ? "" : `, times ${figure(times)} (${partsSaid(v.times.parts)})`}${v.points.plain > 0 ? `, and ${v.points.plain} damage from plain cards on top` : ""}. Nothing hits until you land it.${named === "" ? "" : ` In it: ${named}.`}${loses === undefined ? "" : ` ${loses}`}${v.counter === null ? "" : ` ${v.counter}`}`;
   // The line's points are the line's own words, not an anchor of their own: every other cell of the row is one, so a hold
   // on the row opened a cell's words and never "Your line" (T7 r5, the verifier's finding 1: a hold on the line opened
   // Grind's). Its term's page is the popout's way on (LN496).

@@ -233,18 +233,37 @@ describe("Scouts", () => {
     expect(lineIn(game, after).cards).toHaveLength(1);
     expect(lineIn(game, after).grabbedBy).toBe(him);
   });
-  it("has hold of her from the first turn, in which he does nothing else to her; and so has the next, whose sign says so", () => {
+  it("has hold of her from the first turn, in which he does nothing else to her; and so has the next, whose sign says so and who does nothing else either", () => {
     const S = unhurt(spotFight("a2-first-scouts"));
     const him = first(S);
     expect(lineIn(game, S).grabbedBy).toBe(him);
     const hurt = (s: GameState, end: string) => s.run.hp - endTurn(game, s, end).state.run.hp;
     expect(hurt(lineFor(S, 5), `land:${him}`)).toBe(5);
-    // Whoever fells him at once pays for the landing and meets the other as he steps in.
-    expect([viewOf(S).nextSwing, viewOf(S).nextDoes?.does]).toEqual([13, "grab"]);
-    expect(hurt(lineFor(S, 500), `land:${him}`)).toBe(5 + 13);
+    expect([viewOf(S).nextSwing, viewOf(S).nextDoes?.does]).toEqual([0, "grab"]);
+    expect(hurt(lineFor(S, 500), `land:${him}`)).toBe(5);
     const next = endTurn(game, lineFor(S, 500), `land:${him}`).state;
     expect(lineIn(game, next).grabbedBy).toBe(first(next));
     expect(hurt(lineFor(next, 500), `land:${first(next)}`), "the landing that wins costs nothing").toBe(0);
+  });
+  it("bites her for a tenth of the drag, before it, which Block stops: the sign and Ride on have both numbers", () => {
+    const S = unhurt(withGrip(spotFight("a2-first-scouts"), 1)), him = first(S);
+    const block = (s: GameState, n: number): GameState => edit(game, s, (es) => void (es.enc.player.block = n));
+    const ride = (s: GameState) => { const after = endTurn(game, s, "ride").state; return { after, took: s.run.hp - after.run.hp, says: viewOf(s).ride }; };
+    const sign = (s: GameState) => viewOf(s).spot.trick!.sign;
+    // 2 more is what they close in for.
+    const small = block(lineFor(S, 100), 0), rode = ride(small);
+    expect([sign(small).n, sign(small).bad, sign(small).marks.map((m) => m.n)]).toEqual(["5", true, ["50", "\u22125"]]);
+    expect([rode.says.trick?.says, rode.says.takes]).toEqual(["You drag him along: he takes 50, and bites you for 5.", 5 + 2]);
+    expect([hpOf(rode.after, him), rode.took]).toEqual([144 - 50, 5 + 2]);
+    expect(ride(block(small, 7)).took).toBe(0);
+    // It fells him, and he has bitten all the same; the line is still hers, and the next has hold of her.
+    const large = block(lineFor(S, 400), 0), felled = ride(large);
+    expect([felled.took, felled.says.takes]).toEqual([20, 20]);
+    expect([lineIn(game, felled.after).cards.length, lineIn(game, felled.after).grabbedBy]).toEqual([1, first(felled.after)]);
+    expect(first(felled.after)).not.toBe(him);
+    // Nothing on the line drags nobody.
+    const empty = block(lineFor(S, 0), 0);
+    expect([sign(empty).n, viewOf(empty).ride.trick, ride(empty).took]).toEqual([undefined, undefined, 2]);
   });
 });
 
@@ -268,7 +287,7 @@ describe("The Teeming", () => {
     const s = lands(S, 50, a);
     expect([standing(s).map((e) => e.uid), shut(s)]).toEqual([[c], 1]);
     const price = landing(lineFor(S, 50), a);
-    expect(price.landing.trick?.goes).toBe(b);
+    expect(price.landing.trick?.goes).toEqual([b]);
     expect(landing(lineFor(S, 5), a).words, "and nothing says he stands").not.toContain("stands at");
     expect([shut(lands(S, 108, a)), standing(lands(S, 108, a)).length]).toEqual([1, 2]);
   });
