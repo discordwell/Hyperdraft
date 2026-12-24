@@ -36,7 +36,7 @@ import { firstPick, pickBest, pickLays, pickList, pickRefused, pickTake, pickWor
 import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
 import { heldBack, inHandAnew } from "./box.ts";
 import { cageCounts } from "./counts.ts";
-import { comeBack, holdsOne, holdsWholeDeck, neverFirst, nextUp, oneDraw, openTrousers, playedStill, porridgePlay, shutInLast, sleepersOf, stopsHim, trousersDraw } from "./deals.ts";
+import { comeBack, holdsOne, holdsWholeDeck, neverFirst, nextUp, oneDraw, openTrousers, porridgePlay, shutInLast, sleepersOf, stopsHim, trousersDraw } from "./deals.ts";
 import { OPEN_MOST, cageCheck, cageOps, cardDataOf, caseDataOf, hidersIn, queueOf, ruleCtx, thingDataOf, trophiesOf } from "./data.ts";
 import { madeFace, madeOf, unmake } from "./made.ts";
 import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, foeStays, putsOf } from "./foes/index.ts";
@@ -55,6 +55,7 @@ import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
 import { GATE_ENTER, GATE_WRITTEN, afterDoors, atDoor, gateCleared, gateOf, gateStart, gateTurnEndAfter, gateTurnEndBefore, gateTurnStart, gateView, hangKey } from "./gate.ts";
 import { closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand, playedIn, staysPut } from "./one-hand.ts";
 import { cageOffer } from "./pays.ts";
+import { goesOn } from "./to-come.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
 import { CAGE_RULES, CAGE_TROPHY_KEYS, ENTER_REFUSED, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, endForecast, enemyOpText, gateEndName, payloadName, walksNow } from "./words.ts";
@@ -223,8 +224,10 @@ function nothingWhy(face: CardFace): string {
 function refusedByPool(es: EncSim, s: CageState, face: CardFace): string | null {
   const port = cagePort(es, null);
   const ctx = ruleCtx(es);
+  // Under One More Crisp the one card he holds is played for nobody too, or no next one would come up.
+  const more = holdsOne(es.game) || goesOn(es, s);
   for (const { ev, n } of cageOps(face.effect)) {
-    const why = poolRefusal(ev, { s, port, ctx, n: Number.isFinite(n) ? n : 0 });
+    const why = poolRefusal(ev, { s, port, ctx, n: Number.isFinite(n) ? n : 0, more });
     if (why !== null) return why;
   }
   return null;
@@ -526,7 +529,6 @@ export const cage: Mechanic = {
         cells: [...blockOf(r).cells, ...cells],
         ...(owed === undefined ? {} : { owed }),
         ...(extra.length === 0 ? {} : { extra }),
-        ...playedStill(es),
         ...shutInLast(es, cells),
         ...((better ?? 0) > 0 ? { better: better! } : {}),
       } satisfies CageRun;
@@ -554,7 +556,7 @@ export const cage: Mechanic = {
         es.enc.outcome = "victory";
         return;
       }
-      if (es.enc.turn === 1) openTrousers(es, keptOf(es));
+      if (es.enc.turn === 1) openTrousers(es);
       const back = comeBack(es);
       if (back > 0) cagePort(es, null).emit("back", back);
       neverFirst(es);
@@ -786,11 +788,11 @@ export const cage: Mechanic = {
   counts: cageCounts(),
   // A3 r1 (TT-0.3): a trophy's words from the data its rule reads: the probe's thirteen of the cage's here (words.ts
   // `cageTrophyText`), each new one by the family that builds it.
-  relicText: (game, relic) => {
+  relicText: (game, relic, run) => {
     const k = TROPHY_KEYS.find((x) => trophyId(x) === relic.id);
     if (k === undefined) return null;
     const own = CAGE_TROPHY_KEYS.find((x) => x === k);
-    return own === undefined ? poolRelicText(game, k) : cageTrophyText(game, own);
+    return own === undefined ? poolRelicText(game, k, run) : cageTrophyText(game, own);
   },
   cardText: cageCardText,
   // What a thing has made of a card of his for this fight (made.ts), wherever its face is read.

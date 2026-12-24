@@ -60,6 +60,7 @@ import { eatsPorridge, holdsOne, holdsWholeDeck } from "../mechanics/cage/deals.
 import { NOT_TWICE } from "../mechanics/cage/foes/head.ts";
 import { NOTHING_BACK } from "../mechanics/cage/ops/turn.ts";
 import { NOBODY_TO_SWAP } from "../mechanics/cage/rules.ts";
+import { NOBODY_LOOSE } from "../mechanics/cage/ops/build.ts";
 import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
 import type { Lights } from "../mechanics/cage/lights.ts";
 import { lightsOf } from "../mechanics/cage/lights.ts";
@@ -478,8 +479,7 @@ export const PILE_TIPS = {
 /** A pile's words in this run (mechanics/cage/deals.ts): a deal that changes when a pile's cards come back says so here. */
 export function pileTip(pile: keyof typeof PILE_TIPS, g: Game): TipWords {
   const words = PILE_TIPS[pile];
-  if (pile === "discard" && holdsWholeDeck(g)) return { ...words, line: "What you have played. It comes back once nothing you hold can be played, even if that is in the next fight." };
-  if (pile === "exhausted" && holdsWholeDeck(g)) return { ...words, line: "Cards used up this fight. They start the next one in the discard pile." };
+  if (pile === "discard" && holdsWholeDeck(g)) return { ...words, line: "What you have played. It comes back once nothing you hold can be played." };
   if (pile === "draw" && holdsOne(g)) return { ...words, line: "Cards still to come up. The next one does as you play the card you hold." };
   if (pile === "exhausted" && eatsPorridge(g)) return { ...words, line: "Cards used up this fight. The ones you played are out of your deck for good." };
   return words;
@@ -848,7 +848,7 @@ export function deadLine(h: Pick<HandCard, "type" | "why">, g: Game = game): { r
   if (h.type === "junk") return { never: true, line: "This card can't be played." };
   const why = h.why ?? "";
   // 2026-12-24: what is missing for the cards of that day too, which sent him to a page for it.
-  const own = [REFUSED.lockEmpty(), REFUSED.runNone(), NOT_TWICE, NOBODY_TO_SWAP, NOTHING_BACK, REFUSED.allKept()].find((x) => why.includes(x)) ?? /the cheapest here asks \d+ .*/.exec(why)?.[0];
+  const own = [REFUSED.lockEmpty(), REFUSED.runNone(), NOT_TWICE, NOBODY_TO_SWAP, NOBODY_LOOSE, NOTHING_BACK, REFUSED.allKept()].find((x) => why.includes(x)) ?? /the cheapest here asks \d+ .*/.exec(why)?.[0];
   // The engine's reason goes on inside a sentence of its own. Regression (played, 2026-12-24): a tip read "no card you played
   // this turn is in your discard pile Right-click it, or hold it, to see it made better."
   if (own !== undefined) return { never: false, line: sentence(own) };

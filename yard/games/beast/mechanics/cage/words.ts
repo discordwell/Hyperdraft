@@ -938,7 +938,7 @@ export function cageRulesAt(game: Game): readonly MechRule[] {
   const said = new Map<string, string | null>();
   if (holdsWholeDeck(game)) {
     const plays = numberWord(game.content.economy.playsPerTurn.limit);
-    said.set("cage.hand", `Your whole deck is your hand, and it stays there as your turn ends. You can play ${plays} cards a turn. There is no energy: every card is free. What you play waits in the discard pile until nothing you hold can be played, even if that is in the next fight.`);
+    said.set("cage.hand", `Your whole deck is your hand, and it stays there as your turn ends. You can play ${plays} cards a turn. There is no energy: every card is free. What you play waits in the discard pile until nothing you hold can be played.`);
     said.set("cage.first-hand", null);
   }
   if (holdsOne(game)) {
