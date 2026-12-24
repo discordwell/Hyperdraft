@@ -227,10 +227,15 @@ async function visit(url: string, sum: string, film: string | null) {
           }, tries);
           const foe = (await middle('[data-enemy-hit], [data-enemy-uid]')) ?? { x: 1150, y: 380 };
           if (card === null) break;
-          await page.mouse.move(card.x, card.y);
-          await page.mouse.down();
-          for (let i = 1; i <= 8; i++) (await page.mouse.move(card.x + ((foe.x - card.x) * i) / 8, card.y + ((foe.y - card.y) * i) / 8), await page.waitForTimeout(30));
-          await page.mouse.up();
+          // On a phone it is a finger that drags.
+          const hold = async (what: "down" | "move" | "up", x: number, y: number) => {
+            if (opt.phone) await cdp.send("Input.dispatchTouchEvent", { type: ({ down: "touchStart", move: "touchMove", up: "touchEnd" } as const)[what], touchPoints: what === "up" ? [] : [{ x, y }] });
+            else await (what === "move" ? page.mouse.move(x, y) : page.mouse[what]());
+          };
+          if (!opt.phone) await page.mouse.move(card.x, card.y);
+          await hold("down", card.x, card.y);
+          for (let i = 1; i <= 8; i++) (await hold("move", card.x + ((foe.x - card.x) * i) / 8, card.y + ((foe.y - card.y) * i) / 8), await page.waitForTimeout(30));
+          await hold("up", foe.x, foe.y);
           await page.waitForTimeout(700);
         }
         await mark("first card played");
