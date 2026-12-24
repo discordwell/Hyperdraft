@@ -28,7 +28,7 @@ export const dealtBoss = (game: Game, run: Pick<RunState, "deal">, kase: CaseId)
  * the kit and who was dealt to the run exist between encounters, so any other condition is a content error.
  */
 export function runCondition(game: Game, run: RunState, cond: Condition): boolean {
-  if (cond.cond === "boss") return dealtBoss(game, run, cond.case) === cond.dealt;
+  if (cond.cond === "boss") return dealtBoss(game, run, cond.case) === cond.is;
   if (cond.cond === "flag") return hasFlag(run, cond.flag) === cond.set;
   if (cond.cond === "piece") return kitHolds(run.kit, cond.kind) === cond.held;
   throw new Error(`condition ${cond.cond} cannot be read outside an encounter`);

@@ -145,6 +145,18 @@ describe("LAND on a phone", () => {
   const land = { ...turnOf(s)!.ends.find((e) => e.kind === "land")!, collects: { n: 78, blow: { n: 46, times: 1 } } };
   const drawn = (w: number): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(LandMark, { end: land, rect: { x: 0, y: 100, w, h: 32 }, foeHp: 40, name: () => "him", phone: true })));
 
+  // The lead, looking at the Town Clock (2026-12-24): one number stood on the button twice, with the place's sign and without.
+  it("says what the place takes once where that is all of it, and by itself where a hit takes some too", () => {
+    const clock = (block: number): GameState => edit(game, lineFor(fightOf(game, fight("a1-clock"), STARTER, { difficulty: "hard", hp: 60 }), 60), (es) => {
+      es.enc.turn = 2;
+      es.enc.player.block = block;
+    });
+    const [held, open] = [clock(50), clock(0)], n = turnOf(held)!.ends.find((e) => e.kind === "ride")!.after!.takes;
+    expect(n).toBeGreaterThan(0);
+    expect([drawnFor(held).includes("data-does-trick"), face(held).said]).toEqual([false, `\u2212${n}`]);
+    expect(rideOf(open)!.after!.takes).toBeGreaterThan(n);
+    expect(drawnFor(open)).toContain('data-does-trick="hour"');
+  });
   it("stands where its foe's stone does, with what the Receiver takes on it only where that has room", () => {
     for (const [w, takes] of [[72, false], [96, false], [130, true]] as const) {
       const m = drawn(w);

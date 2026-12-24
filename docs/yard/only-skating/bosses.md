@@ -69,6 +69,18 @@ No boss has changed since these were fought, but the gods' Bailiffs have: lighte
    nothing under it for pay, since a boss pays what bosses pay. The spot's bonus by kind stays at bosses and hard
    fights, and the trials were fought with it.
 
+## Who waits, on the map
+
+Whoever this run was dealt stands at the end of the act's road with the sign of what he does, and Lord Alabaster stands before
+his dome with the sign of the way he fights this time: from the first step, on the maps of Acts 1 and 2, until he is the last stop
+himself. Pointed at or tapped, each says his name and his place's sentence. A player's second run and every later one opens on
+this page, with her before the first stop; the very first opens in its fight.
+
+![A second run's first page](signs/map-first.jpg)
+![Act 2, before the camp](signs/map-act2.jpg)
+![Lord Alabaster's three ways at the end of Act 3](signs/map-ways.jpg)
+![On a phone](signs/map-phone.jpg)
+
 ## To add one
 
 An act has as many bosses as `BOSSES` (content/keys.ts) lists for it. Each run is dealt one (the one the player met longest
@@ -86,14 +98,16 @@ one goes below it.
 3. `content/act1.ts` (or `act2.ts`): who he is and his moves in the act's foes, his room in its rooms, his spot's kinds in
    `SPOT_KINDS` (act1.ts has every act's), and `VOICES` if he speaks.
 4. `mechanics/line/spots-bosses.ts`: his row in `BOSS_SPOTS`, `boss: "town_clock"`. `says` is the sentence the map shows under
-   the pointer: two short ones at most. `thing` and `sign` are the sign beside him there.
+   the pointer: two short ones at most. `thing` and `sign` are the sign beside him there. In `wiki/hints.ts` one line of what
+   to do against him, and his row in signs.md.
 5. The place: `client/spots.ts` (a row of `SPOTS` with `fights: ["a1-clock"]`) and its set in `client/skin/spots/<id>.ts`; the
    place's thing as a glyph in `client/skin/spot-things.ts` if it is a new one; where its number is chalked in
    `client/spot-board.tsx` (`CHALKED`); how its blows sound in `client/beats.tsx` (`BOSS_MOVES`).
 6. His figure: a body in `client/skin/cast.ts` and his height in `client/skin/pictures.ts` and `client/table.tsx`
    (`FOE_SCALE`), his name in the portraits of `client/skin/render/page.ts`. If he is a thing and not a man, he is in
    `staysPut` (`client/skin/below/names.ts`) and in `goesOver` if he falls as one piece, and in `BUILT` (`client/art.tsx`)
-   if he stood there before her.
+   if he stood there before her. Drawn flat for where there is no picture (`client/standins.tsx`), and how broad he stands
+   (`client/spans.ts`, written by `art/spans/measure.mjs`).
 7. Pictures, from `yard/`: `client/skin/render/render.ts --only char.town_clock.idle,char.town_clock.attack,char.town_clock.hit`
    kept as webp in `art-runs/yard-only-skating/final/vigil/`, the last two with a line each in its `.gitattributes`; then
    `client/skin/render/wiki.ts town_clock,a1-clock` cuts out the one that stands on the map (`foe.town_clock`) and his
@@ -118,6 +132,8 @@ one goes below it.
    (`client/skin/spots/hung.ts`). The chalk (`CHALKED`) and the sounds of his blows (`BOSS_MOVES`) are nobody's until there is a row.
 
 Whatever counts the bosses reads the list: the deal, the map, the door, the wiki, the counting players and the tests.
+
+If he is too much for a new player's twelve cards, his share on Regular is in `GENTLER` (content/level.ts).
 
 **To see him:** `?start=a1-clock` opens before him with what a run brings there on Hard (client/doors.ts); again deals another
 of three decks. **To check him:** `test/{bosses,map,story,place-sign,spots1,pack,acts,forks}.test.ts`,
@@ -203,9 +219,27 @@ When the plates are what brings it down, both say **Down it goes**.
 - **Never a limit.** Twelve is the worst hour and one trick from the best one. Nothing says "up to twelve", and nothing ends
   her turn: the clock in Slay the Spire that does is what this is not.
 - **What she sees as she plays:** the hand goes on and past a little, as a big hand does, the hour changes in its middle, and
-  the iron man's hammer goes up. LAND and RIDE ON both have the strike in them, because it comes with both.
+  the iron man's hammer goes up. What the hour costs stands in three places: over the clock, in LAND and on RIDE ON,
+  because it comes with both.
+- **The strike:** the hammer falls, the bell rings, and the number comes off the dial over the square in a ring. Her health
+  goes, with a blow's number and its sound, as it reaches her.
 - **Its end:** it goes over like a tree, its hand running, and lies there with its face dark.
-- **To make it harder or easier:** its health, which is how many strikes there are.
+- **There:** 600 health on Hard, the hour through Block. On Regular 281 and half the hour, rounded up.
+- **To make it harder or easier:** its health, which is how many strikes there are; on Hard only up to 600, since the landing
+  that fells it is as a rule far bigger than what it has left.
+
+Counted as built, by the careful player, each deck against the Pay Wagon as well (health it cost; none of these runs ended):
+
+| Decks at the door | Town Clock | Turns | Pay Wagon | Turns |
+|---|---|---|---|---|
+| Hard, 12 of the careful player's own | 11.4 (4 to 25, half of them 8 or less) | 3.3 | 3.9 | 2.8 |
+| Hard, 6 of cards taken at random | 9 | 3.3 | 0 | 2.8 |
+| Regular, 12 of a newcomer's | 10 (0 to 29) | 4.5 | 0.6 | 2.4 |
+
+- With 520 health it cost the first twelve 9.9, with 680 no more than with 600. On Regular 390 was too much: three of the
+  twelve ended there, one of them after ten turns. A small deck is hurt by the turns, not by the hour, so its share on Regular
+  is less than the other bosses' (`GENTLER`, `content/level.ts`).
+- Block is worth nothing here but for riding on: the decks that pay the Wagon least pay the Clock most.
 
 ## 2. Suet the Cook (`a2-boss`): built
 > **He's behind four pots. Land on one for its heat to tip it on them all.**
@@ -374,7 +408,8 @@ scene before it, the reward and the story are the ones of every way; his first l
   there with a ×2 on it, and every trick of that kind counts double. A card of two kinds brings two pieces down; one with no
   symbol, none. If the landing fells him, nothing falls.
 - **What he does himself:** nothing on turn 1, and 16 a turn from turn 2 on. All that comes is one number over his head: his
-  own blow and the pieces that have come loose. LAND and RIDE ON say the same number, because both end the turn.
+  own blow and the pieces that have come loose. LAND and RIDE ON say the same number, because both end the turn. He lets
+  the pieces go with his own move: if she takes his turn from him, those that came loose hang there until he has one.
 - **What she sees as she plays:** a card of a kind that still hangs says +20 in her hand, and under the pointer the piece
   turns red and his number says what it would be.
 - **Why:** he took the park apart because people wore it out. Whatever she skates, he drops on her, and then it is hers to

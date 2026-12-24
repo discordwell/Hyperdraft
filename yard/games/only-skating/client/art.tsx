@@ -6,8 +6,7 @@
 //
 // - `stage.renderer` is the Theatre Codex drew (client/skin/theatre.tsx, LN369): the shell's 3D route, which falls back
 //   to the 2D stage without WebGL2 or with `?nowebgl`. The 2D stage is the fallback the screen checks read: it draws
-//   each figure's vigil final in each pose it was rendered in, and the stand-in's own drawing of a pose where the art run
-//   has none.
+//   each figure's vigil final in each pose it was rendered in, or the one picture he is cut out in for the map.
 // - `art`: every final of `art-runs/yard-only-skating/final/vigil`, by the name the art run gives it, through the shell's
 //   rule (packages/shell/src/art/names.ts `callOf`). Scuff is drawn as `hero`, `player` and `player~<gods>` alike (the
 //   2D stage draws her unblessed finals; the Theatre her changes, shape.tsx `heroArt`). A figure the pack names by an id
@@ -18,7 +17,6 @@
 // Every ink is the skin's; nothing here is a literal colour (the colour lint).
 
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
-import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
@@ -26,7 +24,7 @@ import type { Look } from "./shape.tsx";
 import { ART, SEVEN_TWENTY, flatPlate, heroGodsOf } from "./shape.tsx";
 import { Theatre } from "./skin/site.tsx";
 import { SPANS } from "./spans.ts";
-import { FIGURE_POSES, figureId, posesOf, standIn, standInOrMissing } from "./standins.tsx";
+import { figureId, standIn, standInOrMissing } from "./standins.tsx";
 
 // ---- the finals ---------------------------------------------------------------------------------------------------------
 
@@ -134,32 +132,11 @@ export const LIFTS: Readonly<Record<string, Readonly<Record<string, number>>>> =
 /** A stand-in's SVG sized for its box (the shell rasterizes it at that size). */
 const sized = (svg: string, size: Size): string => svg.replace("<svg ", `<svg width="${Math.max(1, Math.round(size.w))}" height="${Math.max(1, Math.round(size.h))}" `);
 
-/** A stand-in figure's drawing at its natural size: twice its view box, so it rasterizes crisp. */
-const NATURAL = 2;
-function figureStandIn(key: string, pose: string): string | null {
-  const svg = standIn(key, pose);
-  if (svg === null) return null;
-  const box = /viewBox="0 0 ([0-9.]+) ([0-9.]+)"/.exec(svg);
-  const w = box === null ? 160 : Number(box[1]);
-  const h = box === null ? 240 : Number(box[2]);
-  return sized(svg, { w: w * NATURAL, h: h * NATURAL });
-}
-
-const drawnFigures = new Map<string, string | null>();
-/** A figure's drawing in a pose: its final, else its stand-in's own drawing of that pose (made once a key and pose). */
+/** A figure's drawing in a pose: its final; for one who was rendered in no pose, himself as he is cut out for the map. A pose he lacks is the stage's (his idle, leaned). */
 function figureUrl(key: string, pose: string): string | null {
   const id = finalIdOf(key);
   if (id === null) return null;
-  const final = FINALS[`char.${id}.${id === HERO_ART ? (HERO_MORE[pose] ?? pose) : pose}`];
-  if (final !== undefined) return final;
-  // A figure painted in some poses is drawn in those alone; a pose it lacks is the stage's (its idle, leaned).
-  if (FINALS[`char.${id}.idle`] !== undefined) return null;
-  const at = `${id}|${pose}`;
-  if (!drawnFigures.has(at)) {
-    const svg = figureStandIn(`enemy/${id}`, pose) ?? figureStandIn(id, pose);
-    drawnFigures.set(at, svg === null ? null : svgUrl(svg));
-  }
-  return drawnFigures.get(at) ?? null;
+  return FINALS[`char.${id}.${id === HERO_ART ? (HERO_MORE[pose] ?? pose) : pose}`] ?? (pose === "idle" ? (CUT_OUT[`foe/${id}`] ?? null) : null);
 }
 
 const NOTHING = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>`;
@@ -170,9 +147,9 @@ export const art: ArtTable = {
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key): Drawn => {
-    // Whoever has a picture is nobody else until it is here: his place stands empty. So does that of a picture with no drawing of its own.
-    const final = (FINALS[key.replaceAll("/", ".")] ?? CUT_OUT[key]) !== undefined, drawn = final && figureId(key) !== null ? null : standIn(key, "idle");
-    return (size) => sized(drawn ?? (final ? NOTHING : standInOrMissing(key, "idle")), size);
+    // Whoever has a picture is nobody else until it is here: his place stands empty. So does that of a story's picture, which has no drawing of its own.
+    const none = figureId(key) !== null || ((FINALS[key.replaceAll("/", ".")] ?? CUT_OUT[key]) !== undefined && standIn(key) === null);
+    return (size) => sized(none ? NOTHING : standInOrMissing(key), size);
   },
   // A desk's window is wider than a story picture: what it cannot show is cut from the ground, never from their heads.
   middle: (key) => (key.startsWith("scene/") ? [0.5, 0.1] : null),
@@ -193,13 +170,12 @@ const BOSSES: ReadonlySet<string> = new Set(Object.values(game.content.cases).fl
 export const stage: StageTable = {
   // The look's Theatre (LN369, LN527); the 2D stage stays the fallback the screen checks read.
   renderer: Theatre,
-  // Idle first. Scuff: her finals' poses and the 720; a painted foe: its painted poses; a stand-in: its drawings.
+  // Idle first. Scuff: her finals' poses and the 720; a foe: the poses he was rendered in.
   poses: (key) => {
     const id = finalIdOf(key);
     if (id === HERO_ART) return [...paintedPoses(HERO_ART), ...Object.keys(HERO_MORE)];
-    if (id === null) return FIGURE_POSES;
-    const painted = paintedPoses(id);
-    return painted.length > 0 ? painted : posesOf(id);
+    const painted = id === null ? [] : paintedPoses(id);
+    return painted.length > 0 ? painted : ["idle"];
   },
   // A hit flashes one frame of bone; a beaten foe prints out of register and is gone.
   // A boss comes to a stop that is felt; she comes on her board.
