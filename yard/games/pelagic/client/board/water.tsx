@@ -66,7 +66,7 @@ import { boxesOf, marksOf, nextTags, restPins, tagOf, tagged } from "./pins.ts";
 import type { Corner } from "./stings.ts";
 import { RULE_BACK, Struck, useCrossing, whyNot } from "./crossed.tsx";
 import { LentRow, REACHED, reached } from "./lent.tsx";
-import { FIRST_CORNER, markSize, stepAside, stingCorners } from "./stings.ts";
+import { FIRST_CORNER, markSize, saysOnlyThen, stepAside, stepsUnder, stingCorners } from "./stings.ts";
 import type { LaneWay, Rest } from "./stand.ts";
 import { berth, buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs, hollowOf, homes, kinSize, landsAt, nextSeen, nextWays, openPlaces, restOf, statusesOn, hunterSize, unlit } from "./stand.ts";
 import { WORKING, WorkingLook, useWorking } from "../working.tsx";
@@ -113,11 +113,11 @@ const Doubt = (props: { readonly size: number; readonly way?: "−" | "+" }) => 
 );
 
 /** A creature's power and toughness, as a Magic card says them. Bright where it is more than printed, in the colour of loss where less. */
-function Plate(props: { readonly fig: string; readonly p: { readonly power: number; readonly toughness: number; readonly powerIs: string; readonly toughnessIs: string }; readonly hers: boolean; readonly size: number; readonly fields: { readonly power: string; readonly toughness: string }; readonly doomed: boolean; /** What this turn makes of it, with the key in the hand. */ readonly then?: PlateNumbers | null; readonly thenFields?: { readonly power: string; readonly toughness: string }; /** Only what it comes to: "→ 5/5". */ readonly brief?: boolean; /** stings.ts `stepAside`. */ readonly aside?: number; readonly children?: ReactNode }) {
+function Plate(props: { readonly fig: string; readonly p: { readonly power: number; readonly toughness: number; readonly powerIs: string; readonly toughnessIs: string }; readonly hers: boolean; readonly size: number; readonly fields: { readonly power: string; readonly toughness: string }; readonly doomed: boolean; /** What this turn makes of it, with the key in the hand. */ readonly then?: PlateNumbers | null; readonly thenFields?: { readonly power: string; readonly toughness: string }; /** Only what it comes to: "→ 5/5". */ readonly brief?: boolean; /** stings.ts `stepAside`. */ readonly aside?: number; /** stings.ts `stepsUnder`. */ readonly under?: number | undefined; readonly children?: ReactNode }) {
   const { p, size } = props;
   const tone = (is: string): string => (is === "more" ? "var(--game-glow)" : is === "less" ? LOSS : "var(--paper)");
   return (
-    <span data-plate-of={props.fig} data-tip-clear="" data-body={`${p.power}/${p.toughness}`} data-dies={props.doomed ? "" : undefined} className="display" style={{ ...PILL, position: "relative", left: props.aside, height: Math.round(size * 1.46), padding: `0 ${Math.round(size * 0.46)}px`, gap: 1, borderRadius: size, fontSize: size, background: props.doomed ? DOOM : "var(--ink)", color: "var(--paper)", border: `2px solid ${props.doomed ? LOSS : props.hers ? "var(--line)" : "var(--game-hunt)"}` }}>
+    <span data-plate-of={props.fig} data-tip-clear="" data-body={`${p.power}/${p.toughness}`} data-dies={props.doomed ? "" : undefined} className="display" style={{ ...PILL, position: "relative", left: props.aside, top: props.under ?? 0, transition: "top calc(.12s * var(--pace, 1)) ease-out", height: Math.round(size * 1.46), padding: `0 ${Math.round(size * 0.46)}px`, gap: 1, borderRadius: size, fontSize: size, background: props.doomed ? DOOM : "var(--ink)", color: "var(--paper)", border: `2px solid ${props.doomed ? LOSS : props.hers ? "var(--line)" : "var(--game-hunt)"}` }}>
       {!(props.brief === true && props.then != null) && (
         <>
           <span data-value-of={props.fields.power} style={{ color: tone(p.powerIs) }}>{p.power}</span>
@@ -533,6 +533,7 @@ export function Water(props: Props) {
   // A kin says there what it is, since that is its strike, unless this turn takes something off it.
   const brief = u.phone;
   const corners = stingCorners(b, u, rest, pinsAt, [...b.fish.filter((f) => fishSting(f) > 0), ...b.kin.filter((x) => kinSting(x) > 0)].map((x) => x.fig));
+  const unders = stepsUnder(b, u, pinsAt);
   const ways = [...rest.ways.values()];
   const names = new Map(b.fish.map((f) => [f.id, f.name]));
   // The order her strikes land in: the order she sent them.
@@ -670,7 +671,7 @@ export function Water(props: Props) {
       ))}
       {b.fish.map((f) => (
         <Pinned key={f.id} name={`plate:${f.fig}`} at={pin(`plate:${f.fig}`)} k={k} style={{ zIndex: 3 }}>
-          <Plate fig={f.fig} p={f.plate} then={f.then} aside={stepAside(u, pin(`plate:${f.fig}`), f)} hers size={size} doomed={(f.dies !== null && f.goes === null) || f.eaten !== null} fields={{ power: VALUE.power(f.id), toughness: VALUE.toughness(f.id) }} thenFields={{ power: VALUE.powerThen(f.id), toughness: VALUE.toughnessThen(f.id) }} brief={brief && (f.order.kind === "e" || f.order.kind === "w")}>
+          <Plate fig={f.fig} p={f.plate} then={f.then} aside={stepAside(u, pin(`plate:${f.fig}`), f)} under={unders.get(f.id)} hers size={size} doomed={(f.dies !== null && f.goes === null) || f.eaten !== null} fields={{ power: VALUE.power(f.id), toughness: VALUE.toughness(f.id) }} thenFields={{ power: VALUE.powerThen(f.id), toughness: VALUE.toughnessThen(f.id) }} brief={saysOnlyThen(u, f)}>
             {(f.goes === "in" || f.eaten !== null) && !b.playing && <Goes size={size} />}
             {/* What the slime will leave of it, once it has struck. */}
             {f.slimes !== null && f.dies === null && <Then p={{ ...(f.then ?? f.plate), power: f.slimes }} was={f.then ?? f.plate} fields={undefined} />}

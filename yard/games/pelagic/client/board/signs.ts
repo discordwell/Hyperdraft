@@ -11,8 +11,8 @@ import { game } from "../../content/index.ts";
 import { foeOf, idOf } from "../../mechanics/fall/data.ts";
 import { eatSaid, hushedSaid } from "../../mechanics/fall/observe.ts";
 import { reachOf } from "../../mechanics/fall/own.ts";
-import type { OwnRule, OwnWord } from "../../mechanics/types.ts";
-import { FALL } from "../../mechanics/types.ts";
+import type { OwnRule, OwnWord, Told } from "../../mechanics/types.ts";
+import { FALL, FALL_EV } from "../../mechanics/types.ts";
 import type { GlyphName } from "../shape.tsx";
 import { ART, VALUE } from "../shape.tsx";
 import type { Board, Fish, Hunter, Kin } from "./board.ts";
@@ -81,7 +81,17 @@ const SIGNS: { readonly [W in OwnWord]: ((at: At<Of<W>>) => Sign | null) | null 
     return { left: [kin(rule.kin, own.now === null ? {} : { not: true })], right: [hers("biggest")], lit: met.length > 0, now: own.now ?? (met.length === 0 ? null : `Now that is ${names(met)}.`) };
   },
   // ---- what becomes of hers
-  cuts: ({ own }) => ({ left: [hers("strike", many(own.wears))], right: [hers("crowd", { n: less(Math.max(1, own.wears)) })], lit: own.wears > 0, now: own.wears === 0 ? null : own.wears === 1 ? "One strikes it now, and takes 1." : `${own.wears} strike it now, and take ${own.wears} each.` }),
+  // Who strikes after others is cut for them too, so how much each takes is what the plan says.
+  cuts: ({ b, h, own }) => {
+    const { wears } = own;
+    const cut = b.outcome === null || wears === 0 ? [[Math.max(1, wears), wears] as const] : cutsBy(b.outcome.told, h.uid);
+    const takes = cut.map(([n, who]) => `${who === 1 ? "one takes" : `${who} take`} ${n}${who === 1 ? "" : " each"}`);
+    const all = cut.length === 1 && cut[0]![1] === wears;
+    return {
+      left: [hers("strike", many(wears))], right: [hers("crowd", { n: cut.length === 0 ? "0" : cut.map(([n]) => less(n)).join(", ") })], lit: wears > 0,
+      now: wears === 0 ? null : wears === 1 ? `One strikes it now${all ? `, and takes ${cut[0]![0]}` : ""}.` : all ? `${wears} strike it now, and take ${cut[0]![0]} each.` : `${wears} strike it now${takes.length === 0 ? "" : `: ${andList(takes)}`}.`,
+    };
+  },
   slimes: ({ b }) => {
     const who = b.fish.filter((f) => f.slimes !== null);
     return { left: [hers("strike", many(who.length))], right: [hers("strike", { n: "½" })], lit: who.length > 0, now: who.length === 0 ? null : `This turn that is ${names(who)}.` };
@@ -133,6 +143,14 @@ const SIGNS: { readonly [W in OwnWord]: ((at: At<Of<W>>) => Sign | null) | null 
   // A boss's rule stands in words (the owner, 2026-12-21).
   sword: null, blood: null, mouth: null, clasp: null, smallest: null, whale: null, inks: null, steals: null, parts: null, blinds: null, splits: null,
 };
+
+/** What the hunter itself takes off those that strike it, by the plan: how much, and how many of hers take that. */
+function cutsBy(told: readonly Told[], hunter: number): readonly (readonly [n: number, who: number])[] {
+  const by = new Map<number, number>();
+  for (const t of told) if (t.ev === FALL_EV.hurt && t.who !== undefined && "f" in t.who && t.foe !== undefined && "e" in t.foe && t.foe.e === hunter) by.set(t.who.f, (by.get(t.who.f) ?? 0) + t.n);
+  const each = [...by.values()];
+  return [...new Set(each)].sort((a, b) => a - b).map((n) => [n, each.filter((x) => x === n).length]);
+}
 
 /** What a rule that only tells of its turns tells of: a tail, a meal, a dive, or one more of its kin each turn. */
 type Tells = "tail" | "eat" | "rest" | "kin";

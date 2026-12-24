@@ -19,6 +19,8 @@ const CORNERS: readonly Corner[] = [1.6, 2.3].flatMap((reach) => [true, false].f
 export const FIRST_CORNER = CORNERS[0]!;
 /** The mark's letters. */
 export const markSize = (m: Measure): number => letter(m, 16, 11.5);
+/** How tall the row is of what its guests give it, which hangs under a creature's numbers (lent.tsx). */
+export const lentTall = (size: number): number => Math.round(size * 1.6);
 
 /** The mark at a corner of the numbers `p` (water.tsx `corner` puts it there). */
 export function markAt(p: Box, c: Corner, size: number): Box {
@@ -35,6 +37,34 @@ export function stepAside(m: Measure, at: Pin | undefined, x: Fish | Kin): numbe
   const px = letter(m, 20, 13);
   const half = (plateWide(px, x.plate, x.then) + ("doubt" in x && x.doubt ? 3 + px * 0.8 : 0)) / 2 + 6;
   return Math.max(0, half - (at.x - m.left) * m.k) - Math.max(0, at.x * m.k + half - m.W * m.k);
+}
+
+/** Whether a phone, which has no room for both, writes only what the turn makes of one of hers. */
+export const saysOnlyThen = (m: Measure, f: Pick<Fish, "then" | "order">): boolean => m.phone && f.then !== null && (f.order.kind === "e" || f.order.kind === "w");
+
+/**
+ * Two of hers side by side whose numbers have no room beside each other: how far down those of the left one step, under the
+ * other's, in screen pixels. Played, 2026-12-24: "16/16 → 18/18" lay over the "4/4 → 10/4" of the one beside it.
+ */
+export function stepsUnder(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): ReadonlyMap<number, number> {
+  const px = letter(m, 20, 13);
+  const high = plateH(m) * m.k;
+  const all = b.fish.flatMap((f) => {
+    const p = pins.get(`plate:${f.fig}`);
+    if (p === undefined || p.fade === 0) return [];
+    const more = (f.view.young === null ? 0 : 5 + f.view.young * (px * 0.46 + 2)) + (f.adds > 0 ? px * 2.4 : 0) + (f.goes === "in" || f.eaten !== null ? 4 + px : 0);
+    const wide = plateWide(px, f.plate, f.then) - (saysOnlyThen(m, f) ? plateWide(px, f.plate, null) - px * 0.9 : 0) + more;
+    // What its guests give it hangs under its numbers (lent.tsx).
+    const foot = high + (f.lent.length > 0 ? lentTall(markSize(m)) : 1);
+    return [{ f, half: wide / 2, x: p.x * m.k + stepAside(m, p, f), y: p.y * m.k, foot }];
+  });
+  type One = (typeof all)[number];
+  const over = (a: One, c: One, down = 0): boolean => a !== c && Math.abs(a.x - c.x) < a.half + c.half && Math.abs(a.y + down - c.y) < high;
+  return new Map(all.flatMap((a) => {
+    const beside = all.filter((c) => c.x > a.x && over(a, c));
+    const by = Math.max(...beside.map((c) => c.y - a.y + c.foot));
+    return beside.length > 0 && !all.some((c) => over(a, c, by)) ? [[a.f.id, by]] : [];
+  }));
 }
 
 /** A creature's numbers as wide as they are written. */

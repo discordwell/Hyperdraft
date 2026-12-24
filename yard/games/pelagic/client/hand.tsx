@@ -8,7 +8,7 @@ import { useLayoutEffect, useRef } from "react";
 import type { ActionKey, CardFace, FigureId, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
+import { designPoint, designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import type { HandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import { handNow, useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
@@ -32,14 +32,14 @@ import { packOf } from "./gestures.tsx";
 import { inkPlaces } from "./ink.tsx";
 import { called, meant } from "./meant.ts";
 import type { Plays } from "./play.ts";
-import { armsOut, colourAt, giveInk, inkOf, keyNow, namesOf, offers, playsOf, takesPlace } from "./play.ts";
+import { armsOut, colourAt, eitherWay, giveInk, inkOf, keyNow, namesOf, offers, playsOf, takesPlace } from "./play.ts";
 import { laysLine } from "./pool.tsx";
 import type { FightLayout, Model, Now, PgObs, Shape, TurnView } from "./shape.tsx";
 import { DROP, mechOf } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
 import { HAND_WORDS } from "./table.tsx";
 import { ahead } from "./turn.tsx";
-import { wayRects } from "./ways.tsx";
+import { doneRect, wayRects, waysAt } from "./ways.tsx";
 
 /** The card picked up or dragged: what it can do with what it has named, and the play it makes where it is. */
 export type CardHeld = { readonly now: HandNow; readonly view: HandView; readonly plays: Plays; readonly key: ActionKey | null };
@@ -127,7 +127,7 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
     }
     if (t === null || view === null) return { ...card, over: () => <Shade /> };
     const mine = held?.now.uid === h.uid ? held : null;
-    // Ink, and the pool for a source, are places of the card once it is held: at rest it has its plain play alone, which Enter makes.
+    // Ink, the pool for a source and the hunter's rule for what crosses it out are places of the card once it is held: at rest it has its plain play alone, which Enter makes.
     const ink = !inks || (mine === null && h.playable) ? [] : mine === null || view.clouds.length > 0 ? [DROP.maren] : [DROP.maren, ...COLOURS.map(DROP.pearl)];
     if (!h.playable) {
       // None on a Silt she can ink with, which is there for that alone, nor on one the card that is up can name.
@@ -142,11 +142,11 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
       // arrow"). Whoever swims out, and what the open water takes, goes with the pointer.
       ...(view.kind !== "follower" && any === undefined && !at.has(DROP.stage) && namesOf(view).length > 0 ? { aims: true } : {}),
       says: leaves(h.uid, playsIn(o.legal, h.uid)),
-      ways: [...at].filter(([drop]) => mine !== null || drop !== DROP.pool).map(([drop, key]) => ({ key, at: drop })),
+      ways: [...at].filter(([drop]) => mine !== null || (drop !== DROP.pool && drop !== DROP.rule)).map(([drop, key]) => ({ key, at: drop })),
       ...(any === undefined ? {} : { any }),
       gives: ink,
       ...(shut ? { over: () => <Shade ink={inks} /> } : {}),
-      ...(any?.most === 1 ? { tip: { title: called(h), line: `${rule}${mine === null ? "Drag it onto what it is for; on the water, a second press plays it with nothing." : "Now press what it is for, or the water to play it with nothing."}` } } : {}),
+      ...(any?.most === 1 && !eitherWay({ at, any }) ? { tip: { title: called(h), line: `${rule}${mine === null ? "Drag it onto what it is for; on the water, a second press plays it with nothing." : "Now press what it is for, or the water to play it with nothing."}` } } : {}),
     };
   });
 }
@@ -177,6 +177,22 @@ function hollowRect(u: Measure, i: number): Rect {
   const [p, r] = [berth(i, u), hollowOf(u)];
   return { x: (p.x - r) * u.k, y: (p.y + 6 - r * 0.72) * u.k, w: 2 * r * u.k, h: 1.44 * r * u.k };
 }
+
+/**
+ * Whether the water shows that a card which takes several things is done with those it has: once it is up, and could go so.
+ * Played, 2026-12-24: two places were marked for No Vacancy, and nothing said how to be done but a click on the water, found by trying.
+ */
+export const showsDone = (card: CardHeld | null): card is CardHeld => card !== null && card.plays.at.has(DROP.done) && (card.now.by === "up" || card.now.marked.length > 0) && card.view.young === null;
+
+/** The empty place that a card was let go on which may come there whole or young, on the page; null before that, and for any other card. */
+export function wayPlace(card: CardHeld | null, u: Measure, stage: Rect): Rect | null {
+  if (card === null || !eitherWay(card.plays) || card.now.marked.length === 0) return null;
+  const r = hollowRect(u, Number(card.now.marked[0]!.slice(1)) - 1);
+  return { ...r, x: r.x + stage.x, y: r.y + stage.y };
+}
+
+/** Where the hunter's own rule is written now (board/sign.tsx, a boss's in board/water.tsx). */
+const ruleRect = (): Rect => designRect(typeof document === "undefined" ? null : document.querySelector('[data-region="own-rule"]'));
 
 /** Everything a card may be let go on but the water itself, the last over the first. `planning`: she plans her turn, so Maren may take ink. */
 export function placesOf(o: { readonly board: Board; readonly u: Measure; readonly stage: Rect; readonly fall: FallView; readonly held: CardHeld | null; readonly given: number; readonly planning: boolean; readonly pool: Rect; readonly sources: readonly Laid[]; readonly spent: readonly Laid[] }): readonly Place[] {
@@ -209,13 +225,16 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
   });
   // The two ways in, or young alone beside those it would name whole.
   const ways = (["whole", "young"] as const).filter((w) => held !== null && offers(held.plays, DROP.way(w)));
-  const wayAt = wayRects(u, stage, ways, b.food.pays.each > 0);
+  const spot = wayPlace(held, u, stage);
+  const wayAt = spot === null ? wayRects(u, stage, ways, b.food.pays.each > 0) : waysAt(u, stage, spot);
   const named = new Set(view?.aims.followers ?? []);
   // The empty places, for a card that closes them. The last of all takes no sign, and says so.
   const could = new Set(held?.plays.any?.of ?? []);
-  const hollows = view === null || view.aims.places.length === 0 ? [] : openPlaces(live.spots, b.fish).map((i): Place => {
+  const either = held !== null && eitherWay(held.plays);
+  const hollows = view === null || (!either && view.aims.places.length === 0) ? [] : openPlaces(live.spots, b.fish).map((i): Place => {
     const [name, r] = [DROP.hollow(i + 1), hollowRect(u, i)];
     const marked = held!.now.marked.includes(name);
+    if (either) return { name, says: "an empty place", rect: { ...r, x: r.x + stage.x, y: r.y + stage.y }, exact: true, line: "Here: whole, or young?" };
     return { name, says: "an empty place", rect: { ...r, x: r.x + stage.x, y: r.y + stage.y }, exact: true, line: marked ? "It stays open after all." : "Closed for this fight and the next.", ...(could.has(name) ? {} : { shut: "Your last place stays open" }) };
   });
   // The three a card of no colour may do stand over all that swims there.
@@ -232,9 +251,13 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
       return r === null ? [] : [{ name: DROP.seat(f.id), says: `the place of ${f.name}`, rect: { ...r, x: r.x + stage.x, y: r.y + stage.y }, exact: true, line: `It takes the place of ${f.name}, who sinks.` }];
     }),
     ...b.fish.flatMap((f) => f.riders.filter((g) => named.has(g.id)).flatMap((g) => swims(DROP.follower(g.id), g.name, [g.fig]))),
+    ...(either ? hollows : []),
     ...ways.map((w): Place => ({ name: DROP.way(w), says: w, rect: wayAt[w], line: w === "whole" ? "It comes whole." : `It comes as a 1/1 for ${view?.young?.cost ?? 0} mana, and does nothing its card says until it has eaten ${view?.young?.food ?? 0} food.` })),
-    ...hollows,
+    ...(either ? [] : hollows),
+    ...(showsDone(held) ? [{ name: DROP.done, says: "done", rect: doneRect(u, stage, b.food.pays.each > 0), line: `Play ${held.view.name} with ${held.now.marked.length === 0 ? "none" : `the ${held.now.marked.length} you marked`}.` }] : []),
     { name: DROP.pool, says: "your sources", rect: o.pool, exact: true },
+    // Over the rule it crosses out a card is small and above it, as over all it may name: whole, it lay on the very words (played, 2026-12-24).
+    ...(held?.plays.at.has(DROP.rule) === true ? [{ name: DROP.rule, says: "its own rule", rect: ruleRect(), exact: true, near: 14 }] : []),
     ...o.sources.map((s): Place => ({ name: DROP.source(s.uid), says: s.name, rect: s.rect })),
     ...o.spent.map((c): Place => ({ name: DROP.card(c.uid), says: c.name, rect: c.rect })),
     ...three,
@@ -259,12 +282,12 @@ export const RING_COMES = "pg-ring";
 
 /**
  * How the hand lights the places of the card held: a creature by a ring round it, a card by its own corners, in the green of
- * every place that takes what is held (board/skin-paint.ts `pool`), the one the card is over broad and full of light. The open water has an edge, but while Maren would take the card; she, her pearls and the two ways in
+ * every place that takes what is held (board/skin-paint.ts `pool`), the one the card is over broad and full of light. The open water has an edge, but while Maren would take the card; she, her pearls, the two ways in, the place where it is done and the hunter's rule
  * are lit by what is drawn there.
  */
 export const ringOf = (card: CardHeld | null) => (place: string, lit: boolean): CSSProperties => {
-  if (place === DROP.stage) return { borderStyle: "none", borderRadius: 0, ...(colourAt(card?.now.over ?? null) === undefined && !(wantsPlace(card) && card!.plays.any?.go(card!.now.marked) == null) ? EDGE : { background: "none", boxShadow: "none" }) };
-  if (colourAt(place) !== undefined || place.startsWith("way:")) return { borderStyle: "none", background: "none", boxShadow: "none" };
+  if (place === DROP.stage) return { borderStyle: "none", borderRadius: 0, ...(colourAt(card?.now.over ?? null) === undefined && (card === null || card.plays.at.has(DROP.stage) || card.plays.any?.go(card.now.marked) != null) ? EDGE : { background: "none", boxShadow: "none" }) };
+  if (colourAt(place) !== undefined || place.startsWith("way:") || place === DROP.done || place === DROP.rule) return { borderStyle: "none", background: "none", boxShadow: "none" };
   if (place === DROP.pool) return { borderStyle: "dashed", borderColor: "var(--game-glow)", borderRadius: 14, background: "none" };
   // Whose place it may take: her six places are lit for that in the water (board/skin-places.ts).
   if (!lit && card !== null && takesPlace(card.view).some((id) => DROP.follower(id) === place) && !(card.now.marked.length === 0 && namesOf(card.view).includes(place))) return { borderStyle: "none", background: "none" };
@@ -289,7 +312,7 @@ export const heldOver = (card: CardHeld | null, phone: boolean, arm: number) => 
   if (card?.view.aboard.some((id) => DROP.follower(id) === place) === true) return null;
   const { w, h, above, way } = OVER_ONE[phone ? "phone" : "desk"];
   if (colourAt(place) !== undefined) return { w: (arm * w) / h, h: arm };
-  return { w, h, above: place.startsWith("way:") ? way : above };
+  return { w, h, above: place.startsWith("way:") || place === DROP.done ? way : above };
 };
 
 /**
