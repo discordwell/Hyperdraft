@@ -30,6 +30,7 @@ import { Receipt } from "../Reward.tsx";
 import { RUN_PHONE } from "../../shared/layout/run-phone.ts";
 import { NameLabel } from "../../shared/ui/NameUnder.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
+import { undoPlace, undoThere } from "../../shared/ui/Undo.tsx";
 import { Backdrop, Face, GoOn, goesOn, speakerArt, useHold, useRow } from "./parts.tsx";
 import { harrow } from "./city.ts";
 import { containIn, italicRuns, onPicture } from "./places.ts";
@@ -262,6 +263,9 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
   // painted 1672 by 941.
   const whole = box === null && !words && slip === null ? containIn(props.frame.size, 1672, 941) : null;
   const cardW = box === null ? Math.min(840, W - 64) : Math.max(Math.min(560, W - 2 * GAP), box.w);
+  const cardAt = left + (W - cardW) / 2;
+  // At the page's foot the words end where UNDO stands, while it does.
+  const cardTo = (whole !== null || box !== null) && undoThere(snap) ? undoPlace(props.frame).x - 12 : Infinity;
   const short = total < 140;
   // The receipt stands beside the words, level with them; with none, at the page's edge: the middle is the picture's (what
   // was found, or the place itself: the man in the ice).
@@ -324,7 +328,7 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
           data-region="close-card"
           data-short={short && box === null ? "true" : undefined}
           data-under-found={box === null ? undefined : "true"}
-          style={{ left: left + (W - cardW) / 2, top: box !== null ? box.cardY : whole !== null ? Math.max(70, H - cardH - 24) : Math.max(70, H * 0.26), width: cardW }}
+          style={{ left: cardAt, top: box !== null ? box.cardY : whole !== null ? Math.max(70, H - cardH - 24) : Math.max(70, H * 0.26), width: Math.min(cardW, cardTo - cardAt) }}
         >
           {how.length > 0 && (
             <Speech speaker={scene.speaker} lines={how} act={act} chars={typing.chars} done={done}>

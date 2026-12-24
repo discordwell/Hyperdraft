@@ -281,7 +281,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     // What lies over a page is something to read meanwhile.
     const here = !other || next.stands.over !== null || listeners.size === 0 || clock.frozen() ? null : (needs?.(next.stands.page, next.snap.obs) ?? null);
     if (here !== null) return wait(here);
-    const how = world === null || cuts || listeners.size === 0 || clock.frozen() || world.hidden() || levelOf(settings.motion) === "off" ? null : jumps ? backTurn(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed) : turnOf(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed);
+    const how = world === null || listeners.size === 0 || clock.frozen() || world.hidden() || levelOf(settings.motion) === "off" ? null : jumps ? backTurn(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed) : cuts ? null : turnOf(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed);
     if (how !== null) return turn(how);
     shown = next;
     tell();
@@ -289,7 +289,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
   }
   store.subscribe(changed);
   store.page = { subscribe: joins(listeners), getSnapshot: () => (goes ? shown.snap : store.getSnapshot()), follow: joins(followers) };
-  return (change) => {
+  const atOnce = (change: () => void): void => {
     cuts = true;
     try {
       change();
@@ -297,4 +297,14 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
       cuts = false;
     }
   };
+  // Going back is no turn of the game's, from its first change on: a replay that still runs ends first, which tells of the
+  // page gone back to before it is drawn (Regression, 2026-12-24: UNDO just after the map had come turned it away as if he
+  // went on from it). The page gone back to comes by `backTurn` alone.
+  const undo = store.undo.bind(store);
+  store.undo = () => {
+    let went = false;
+    atOnce(() => (went = undo()));
+    return went;
+  };
+  return atOnce;
 }

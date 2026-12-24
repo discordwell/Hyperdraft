@@ -20,6 +20,7 @@ import { frameSessions } from "./frames.ts";
 import { testStore } from "./store-runs.ts";
 import { parseSpendPayload } from "@yard/core";
 import { BETWEEN, FIGHT } from "../../src/shared/app/parts.ts";
+import { idleOf } from "../../src/encounter/plan.ts";
 
 await Promise.all([BETWEEN.load(), FIGHT.load()]);
 
@@ -95,6 +96,9 @@ describe("controls", () => {
         // A scry's answer is any order of any cards it shows (rules 86-87, 2026-12-06): `legal` lists a menu of them, and
         // the panel's confirm carries the answer the player built, checked by core's legalAction, not by the menu.
         const scryAnswer = (key: string) => key.startsWith("scryPlace:");
+        const plan = obs.screen.view === "encounter" ? store.currentSession()!.plan([], false) : null;
+        const idle = plan === null ? new Set<number>() : idleOf({ plan, staged: false });
+        const stopsNothing = (uid: number): boolean => obs.screen.view === "encounter" && idle.has(uid) && obs.screen.enemies.some((e) => e.uid === uid && e.answer !== undefined && (e.answer.symbol === null || e.answer.does === undefined));
         for (const [key, n] of [...controls("rest", () => {}), ...controls("map", () => store.goHub({ at: "map" })), ...controls("file", () => store.goHub({ at: "file" }))]) {
           if (!legal.has(key) && !(scryAnswer(key) && store.currentSession()!.isLegal(key))) problems.push(`${seed}: control for ${key}, which is not legal`);
           if (n > 1) problems.push(`${seed}: ${n} controls carry ${key}`);
@@ -110,6 +114,13 @@ describe("controls", () => {
                 store.select(a.card);
                 store.aim(a.card);
               });
+          }
+          // A man whose move comes to nothing as the turn stands has no slot (encounter/answer.ts `answerFor`): the rules
+          // would take the card, and it would be spent for nothing. The Other Mr. Sloane plays the next cards of a draw pile
+          // that is empty. The rest of what he takes stays with the slot of the turn after.
+          else if (a.t === "answer" && a.ahead !== true && stopsNothing(a.enemy)) {
+            if (controls(a.card === null ? "rest" : `select ${a.card}`, () => (a.card === null ? undefined : store.select(a.card))).has(l.key)) problems.push(`${seed}: a slot for ${l.key}, which stops nothing`);
+            continue;
           }
           // The slot at the end of his row takes a raised card, or his price.
           else if (a.t === "answer") keys = controls(a.card === null ? "rest" : `select ${a.card}`, () => (a.card === null ? undefined : store.select(a.card)));

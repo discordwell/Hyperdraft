@@ -14,8 +14,9 @@ import type { GameState, LegalAction, LogEntry } from "../../../packages/core/sr
 import { SCREEN_SEED, cloneState, gameForRun, legalAction, legalActions, redrawOtherwise, redrawPiles, step, waysUnseen } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { engine, stateOf } from "./engine.tsx";
-import type { RideHurts } from "./line.tsx";
-import { alsoFall, leavesAt, rideHurts, sumOf, upAt } from "./line.tsx";
+import type { Bill, BillPart, Blow } from "./bill.ts";
+import { billNumbers } from "./bill.ts";
+import { leavesAt, outOf, sumOf, upAt } from "./line.tsx";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import type { TimesPart } from "../mechanics/types.ts";
@@ -35,21 +36,29 @@ export type EndNumbers = {
   readonly down: Maybe<boolean>;
   /** He is out of the fight with it, and hasn't fallen (`Took.goes`). */
   readonly goes: Maybe<boolean>;
-  /** How many others go down with him. */
-  readonly also: N;
+  /** Everybody who is out of the fight with it, by uid. */
+  readonly out: Readonly<Record<string, Maybe<true>>>;
   readonly wins: Maybe<boolean>;
   readonly goesOn: Maybe<boolean>;
-  readonly letsGo: N;
-  /** The tricks in it, where it is the longest line of the run; 0 where it is not. */
-  readonly longest: N;
   /** It does the spot's trick. */
   readonly trick: Maybe<boolean>;
-  /** What riding on takes off them; nothing for a landing. */
-  readonly hurts: Maybe<RideHurts>;
+  /** The number of what that does, as its mark writes it; null where it has none. */
+  readonly mark: Maybe<string | null>;
   readonly after: Maybe<End["after"]>;
   /** What it takes off her for certain where the rest is hidden (`End.own`). */
   readonly own: N;
+  /** Health she has more by it (`End.gains`). */
+  readonly gains: N;
+  /** Each cause of what it takes (bill.ts). */
+  readonly bill: Maybe<{ readonly blows: Readonly<Record<string, N | null>>; readonly parts: Readonly<Record<string, Maybe<{ readonly [K in keyof BillPart]: K extends "n" ? N : BillPart[K] }>>> }>;
 };
+
+/** An end's bill where every number in it can be known; else null. */
+export function sureOf(bill: EndNumbers["bill"] | undefined): Bill | null {
+  if (bill === undefined || bill === UNSURE) return null;
+  const blows = Object.entries(bill.blows).map(([uid, n]) => ({ uid: Number(uid), n })), parts = Object.values(bill.parts);
+  return blows.some((b) => b.n === UNSURE) || parts.some((p) => p === UNSURE || p.n === UNSURE) ? null : { blows: blows as Blow[], parts: parts as BillPart[] };
+}
 
 /** The numbers of a fight's page that a card can change. */
 export type Numbers = {
@@ -63,9 +72,9 @@ export type Numbers = {
   readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly parts: Maybe<readonly TimesPart[]>; readonly bar: Readonly<Record<Kind, N>>; readonly grip: N; readonly held: N; readonly sand: N };
   /** What each debt asks, by its id: each feat's tricks as they would be had, and whether the landing pays with it. */
   readonly debts: Readonly<Record<string, Maybe<readonly Maybe<{ readonly feat: string; readonly tricks: readonly { readonly kind: Kind | null | typeof UNSURE; readonly has: Maybe<boolean> }[]; readonly pays: Maybe<boolean>; readonly spent: Maybe<boolean> }>[]>>>;
-  readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly note: string | null; readonly noteBad: Maybe<boolean>; /** Its sign: the number that counts and each mark's, by what it does. */ readonly sign: { readonly n: string | null; readonly bad: Maybe<boolean>; readonly marks: Readonly<Record<string, string | null>> } } | null;
-  /** Those who stand against her, by uid: the health each has, and whether a landing on him puts him down for good. */
-  readonly foes: Readonly<Record<string, Maybe<{ readonly hp: N; readonly goesDown: Maybe<boolean> }>>>;
+  readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly note: string | null; readonly noteBad: Maybe<boolean>; /** Its own list (`SpotTrickView.on`). */ readonly on: Maybe<readonly N[]>; /** Its sign: the number that counts and each mark's, by what it does. */ readonly sign: { readonly n: string | null; readonly bad: Maybe<boolean>; readonly marks: Readonly<Record<string, string | null>> } } | null;
+  /** Those who stand against her, by uid: the health each has. */
+  readonly foes: Readonly<Record<string, Maybe<{ readonly hp: N }>>>;
   /** Each end of the turn open then, by its key. */
   readonly ends: Readonly<Record<string, Maybe<EndNumbers>>>;
 };
@@ -76,10 +85,10 @@ export function numbersOf(o: SkateObs): Numbers | null {
   if (o.screen.view !== "encounter" || mech === null) return null;
   const v = mech.line;
   const trick = v.spot.trick;
-  const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp])), foes = new Map(o.screen.enemies.map((e) => [e.uid as number, e.enemy]));
+  const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp]));
   const ends = (o.turn?.ends ?? []).map((e): [string, EndNumbers] => {
     const on = e.took.find((t) => t.uid === e.foe);
-    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.goes === true || (on?.falls === true && (on.up === undefined || on.twice === true)), goes: on?.goes === true, also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, longest: e.longest ?? 0, trick: e.trick !== undefined, hurts: e.kind === "ride" ? rideHurts(e, (uid) => String(foes.get(uid) ?? "")) : [], after: e.after, own: e.own ?? 0 }];
+    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on !== undefined && outOf(on), goes: on?.goes === true, out: Object.fromEntries(e.took.filter(outOf).map((t) => [t.uid, true as const])), wins: e.wins, goesOn: e.goesOn === true, trick: e.trick !== undefined, mark: e.trick?.mark?.n ?? null, after: e.after, own: e.own ?? 0, gains: e.gains ?? 0, bill: billNumbers(e.bill) }];
   });
   return {
     hp: o.run.hp,
@@ -89,8 +98,8 @@ export function numbersOf(o: SkateObs): Numbers | null {
     costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, c.cost])),
     line: { ...sumOf(v), parts: v.times.parts, bar: { ...v.bar }, grip: v.grip, held: v.held, sand: v.marks.sand },
     debts: Object.fromEntries(mech.debt.owed.map((d) => [d.id, d.ways])),
-    spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn, trick), note: trick.note, noteBad: trick.noteBad, sign: { n: trick.sign.n ?? null, bad: trick.sign.bad === true, marks: Object.fromEntries(trick.sign.marks.map((m) => [m.does, m.n ?? null])) } },
-    foes: Object.fromEntries(o.screen.enemies.map((e) => [e.uid, { hp: e.hp, goesDown: ends.some(([, x]) => x.foe === (e.uid as number) && x.down === true) }])),
+    spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn, trick), note: trick.note, noteBad: trick.noteBad, on: trick.on, sign: { n: trick.sign.n ?? null, bad: trick.sign.bad === true, marks: Object.fromEntries(trick.sign.marks.map((m) => [m.does, m.n ?? null])) } },
+    foes: Object.fromEntries(o.screen.enemies.map((e) => [e.uid, { hp: e.hp }])),
     ends: Object.fromEntries(ends),
   };
 }
@@ -326,17 +335,6 @@ export function healthOfAll(ways: readonly (Numbers | null | undefined)[]): N | 
   return all[0] === undefined || all[0] === UNSURE || all.some((x) => x !== all[0]) ? null : all[0];
 }
 
-/**
- * Whether the card changes that he goes down: true where it puts him down itself or a landing on him then does, false where
- * a landing on him no longer does, null where it is as it was or cannot be known.
- */
-export function fallsWith(w: Would | null, uid: number): boolean | null {
-  const [now, then] = [w?.now.foes[uid], w?.then.foes[uid]];
-  if (w === null || now === undefined || now === UNSURE || then === UNSURE) return null;
-  if (then === undefined) return true;
-  return then.goesDown === now.goesDown || then.goesDown === UNSURE ? null : then.goesDown;
-}
-
 /** Whether the card changes no number of the page, not even her energy; that it leaves the hand is no number. */
 export const doesNothing = (w: Would): boolean => JSON.stringify({ ...w.now, costs: null }) === JSON.stringify({ ...w.then, costs: null });
 
@@ -362,4 +360,4 @@ export function endThen(w: Would | null, key: string): { readonly now: EndNumber
   const then = w.then.ends[key];
   return { now, then: then === undefined ? null : then === UNSURE ? NOTHING_SURE : then };
 }
-const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, also: 0, wins: false, goesOn: false, letsGo: 0, longest: 0, own: 0, trick: false, hurts: UNSURE, after: UNSURE };
+const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, out: {}, wins: false, goesOn: false, own: 0, trick: false, mark: UNSURE, after: UNSURE, gains: 0, bill: UNSURE };

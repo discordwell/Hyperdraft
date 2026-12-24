@@ -1,0 +1,2 @@
+# Kept in git itself: the machine that drew them cannot write to the art server.
+*.webp -filter -diff -merge

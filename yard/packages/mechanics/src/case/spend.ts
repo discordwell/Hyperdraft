@@ -233,9 +233,10 @@ export function pitchNow(es: EncSim, uid: CardUid): void {
  * Rule 38 (Fill N, Press Card, Deduce): N wilds placed now like spent symbols,
  * except during rule 21 steps 2 and 3, when they join the turn's symbols
  * (V15). With `on: "optional"` they go on the open optional step instead, up
- * to its size, at once.
+ * to its size, at once; with `"open"`, no more than the steps open now still ask.
  */
-export function fillWilds(es: EncSim, n: number, on: "case" | "optional" = "case"): void {
+export function fillWilds(es: EncSim, n: number, on: "case" | "optional" | "open" = "case"): void {
+  if (on === "open") return fillWilds(es, Math.min(n, openRoom(es)));
   if (n <= 0) return;
   if (on === "optional") return fillOptional(es, n);
   const ts = es.enc.turnState;
@@ -246,6 +247,9 @@ export function fillWilds(es: EncSim, n: number, on: "case" | "optional" = "case
   const takes = ruleOf(es)?.fills?.(es, ruleState(es), n) ?? n;
   if (takes > 0) placePool(es, { symbols: [], wilds: takes }, false);
 }
+
+/** How many symbols the steps open now still ask. */
+export const openRoom = (es: EncSim): number => openSteps(es.enc.progress).reduce((n, s) => n + Math.max(0, (stepSize(s.def) ?? 0) - s.placed), 0);
 
 /** V15: how many wilds the optional step can take now, 0 with no open optional step. */
 export function optionalRoom(es: EncSim): number {

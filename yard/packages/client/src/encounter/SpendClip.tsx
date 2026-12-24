@@ -31,8 +31,9 @@ import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import { Sym, chipColours } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { UndoPress } from "../shared/ui/Undo.tsx";
 import { Words } from "../shared/ui/Words.tsx";
-import { cardWords } from "../shared/ui/card/words.ts";
+import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { useFontsIn } from "../shared/ui/fonts.ts";
 import { DROP_QUIET_MS, dragOf, startPress } from "./drag.ts";
@@ -213,7 +214,7 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
       data-staged="true"
       data-slot={props.i}
       data-waste={props.waste === null ? undefined : "true"}
-      aria-label={`${face.name} is in a spend slot (${face.symbols.join(" ")}). ${props.waste === null ? "" : `${why} `}Press to take it back.`}
+      aria-label={`${cardName(face)} is in a spend slot (${face.symbols.join(" ")}). ${props.waste === null ? "" : `${why} `}Press to take it back.`}
       onClick={() => {
         if (drag.swallowClick) return;
         store.unstage(uid);
@@ -229,16 +230,25 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
   );
 }
 
+/** The lifted card that a press on the clip spends; null with none lifted, or one that cannot be spent. */
+function useToSpend(): CardUid | null {
+  const store = useStore();
+  const { selected, staging } = useSnap();
+  return selected !== null && store.spendable().has(selected) && !staging.spend.includes(selected) ? (selected as CardUid) : null;
+}
+
 /**
  * An open slot: a dashed outline with the spend glyph. Pressed (or Enter on it) with a spendable card selected, it
- * stages that card, so the slots are reachable by keyboard as by mouse. A slot this card would close (Under the
- * Table) is cracked; one it would open is dotted with a plus.
+ * stages that card, so the slots are reachable by keyboard as by mouse. The next one to fill is lit once a card is lifted
+ * by its symbols, or by the lesson that spends it: the press that spends it is there. A slot this card would close (Under
+ * the Table) is cracked; one it would open is dotted with a plus.
  */
 function EmptySlot(props: { readonly i: number; readonly r: Rect; readonly closes: boolean; readonly opens: boolean; readonly u: number; readonly reduced: boolean }) {
   const store = useStore();
   const snap = useSnap();
-  const selected = snap.selected;
-  const can = selected !== null && store.spendable().has(selected) && !snap.staging.spend.includes(selected);
+  const selected = useToSpend();
+  const can = selected !== null;
+  const lit = can && !props.opens && props.i === snap.staging.spend.length && (dragOf(store).bySymbols === selected || guideMarks(snap)?.spend.includes(selected) === true);
   const base = words("spend");
   const w: TipWords = props.closes
     ? { page: "t:spend-limit", title: "Closed if you play this card", line: "Play it and you can spend one card fewer this turn." }
@@ -254,10 +264,11 @@ function EmptySlot(props: { readonly i: number; readonly r: Rect; readonly close
       className="enc-clip-slot"
       data-slot={props.i}
       data-cracked={props.closes ? "true" : undefined}
+      data-lit={lit ? "true" : undefined}
       data-preview={props.closes || props.opens ? "true" : undefined}
       aria-label={`${w.title}. ${w.line}`}
       onClick={() => {
-        if (can && selected !== null) store.stage(selected as CardUid);
+        if (selected !== null) store.stage(selected);
       }}
       style={at(r, { zIndex: 2, borderStyle: props.opens ? "dotted" : "dashed", ...({ "--cut": "var(--panel)" } as object) })}
     >
@@ -299,6 +310,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const snap = useSnap();
   const drag = dragOf(store);
   const dragging = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
+  const toSpend = useToSpend();
   const { m, plan: f, after, reduced } = props;
   const { enc, layout } = m;
   const u = layout.u;
@@ -342,7 +354,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   // Rule 29: the wilds a step takes of those a bad hand gives are a gain; those that go nowhere are in the held or lost chip with the rest.
   const floorLands = s?.floorPlaced ?? 0;
   const { tuning } = store.game.content;
-  const wild = wildRow({ comes: s?.hunch ?? 0, near: near === null ? null : { ...near, name: m.faceOf(near.card)!.name }, kinds, floor: floorLands > 0, rule: tuning.hunch, floorRule: enc.floorOff ? null : tuning.floor, phone: layout.phone === true });
+  const wild = wildRow({ comes: s?.hunch ?? 0, near: near === null ? null : { ...near, name: cardName(m.faceOf(near.card)!) }, kinds, floor: floorLands > 0, rule: tuning.hunch, floorRule: enc.floorOff ? null : tuning.floor, phone: layout.phone === true });
   const last = slots[slots.length - 1];
   const rowsTop = last === undefined ? layout.clip.y + 8 : last.y + last.h + 6 * u;
   // On the phone the clip is one row beside END TURN: what it holds, gains and loses stands over it, from its foot up.
@@ -371,7 +383,8 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   );
   return (
     <>
-      <div data-region="clip" className="enc-file" style={at(layout.phone === true ? { x: layout.clip.x - 3, y: layout.clip.y - 5, w: layout.clip.w + 6, h: layout.clip.h + 10 } : layout.clip, { outline: hot ? "var(--stroke-heavy) solid var(--spot)" : undefined })} />
+      {/* A press beside its slots is meant for them. */}
+      <div data-region="clip" className="enc-file" onClick={() => toSpend !== null && store.stage(toSpend)} style={at(layout.phone === true ? { x: layout.clip.x - 3, y: layout.clip.y - 5, w: layout.clip.w + 6, h: layout.clip.h + 10 } : layout.clip, { outline: hot ? "var(--stroke-heavy) solid var(--spot)" : undefined })} />
       {slots.map((r, i) => {
         const uid = staged[i];
         if (uid !== undefined && m.faceOf(uid) !== null) return <SlotCard key={uid} m={m} uid={uid} r={r} i={i} struck={struck.on.get(uid)} waste={s !== null && wasted.includes(uid) ? wasteWhy(s, enc, m.faceOf(uid)!.symbols) : null} hidden={dragging?.uid === uid} reduced={reduced} />;
@@ -391,7 +404,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         {/* Who is coming in stands where a phone has its rule, so what this turn costs him stands by END TURN there too. */}
         {layout.phone === true && !asking && <GoneNow m={m} closes={closes} />}
         {enc.bothSpends.map((b) => (
-          <Part key={b.uid} tip={{ page: "t:both", title: `${b.name}, Both`, line: `You played it, and its symbols (${b.symbols.join(", ") || "none"}) still go on the case when you end your turn.` }} reduced={reduced} attrs={{ "data-both-uid": b.uid }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted var(--paper)", borderRadius: 4 }}>
+          <Part key={b.uid} tip={{ page: "t:both", title: `${cardName(b)}, Both`, line: `You played it, and its symbols (${b.symbols.join(", ") || "none"}) still go on the case when you end your turn.` }} reduced={reduced} attrs={{ "data-both-uid": b.uid }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted var(--paper)", borderRadius: 4 }}>
             <Sym name="link" size={sym} />
             {b.symbols.map((x, k) => (struck.on.get(b.uid)?.has(k) === true ? <StruckSym key={k} sym={x} size={sym} color="currentColor" /> : <Sym key={k} name={CARD_SYMBOL[x]} size={sym} />))}
           </Part>
@@ -442,7 +455,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           {asking ? question : status}
         </div>
       )}
-      <UndoButton m={m} reduced={reduced} />
+      <UndoPress layout={m.layout} reduced={reduced} />
       <div
         data-region="end-turn"
         data-waiting={pending ? "true" : undefined}
@@ -495,39 +508,5 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         {pending && <EndTurnWaits />}
       </div>
     </>
-  );
-}
-
-/** Undo, its arrow over its name (the owner, 2026-12-22: "UNDO as a word"), at the clip's foot left of END TURN; what it takes back and its keys in its tooltip. */
-function UndoButton(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
-  const store = useStore();
-  const snap = useSnap();
-  const { layout } = props.m;
-  const w = words("undo");
-  const tip = useTip(snap.undoDepth > 0 ? w : { title: "Nothing to undo", line: w.line }, { reduced: props.reduced });
-  // A press on the phone (DESIGN 1.1 sizes).
-  const side = layout.phone === true ? 44 : Math.min(layout.endTurn.h, 60 * layout.u);
-  return (
-    <button
-      type="button"
-      {...tip}
-      className="enc-undo"
-      data-control="undo"
-      data-undo-depth={snap.undoDepth}
-      aria-label={snap.undoDepth > 0 ? `Undo ${snap.undoDepth}` : "Nothing to undo"}
-      aria-disabled={snap.undoDepth === 0 ? "true" : undefined}
-      onClick={() => {
-        if (snap.undoDepth > 0) store.undo();
-      }}
-      style={at({ x: layout.endTurn.x - side - (layout.phone === true ? 12 : 8), y: layout.endTurn.y + (layout.endTurn.h - side) / 2, w: side, h: side }, { zIndex: 2, minHeight: 0, minWidth: 0, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, opacity: snap.undoDepth === 0 ? 0.55 : 1, ...({ "--cut": "var(--slip)" } as object) })}
-    >
-      <Sym name="undo" size={Math.max(12, side * 0.4)} />
-      <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1 }}>
-        UNDO
-      </span>
-      <span className="keycap letter" aria-hidden="true" style={{ position: "absolute", right: -6, top: -8 }}>
-        Z
-      </span>
-    </button>
   );
 }

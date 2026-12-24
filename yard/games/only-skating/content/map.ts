@@ -15,7 +15,7 @@
 // - row 8 (story 11): Rests and Shops, and every road can rest before the boss.
 //
 // Home and the scenes of rows 6 and 10 are `scenes`, each played as the run comes to the next row of stops, whatever
-// stop it then takes; Act 1's home alone waits for the gods' first offer (`AT_THE_OFFER`). The act's opening and closing cutscenes, and Act 1's intro and call, are not the map's.
+// stop it then takes; Act 1's home alone waits for the gods' first offer (`AT_THE_OFFER`). The act's opening and closing cutscenes, and Act 1's intro, are not the map's.
 //
 // The kinds, in the story's words (story 6.2): Fight and Hard fight, each named on the page with its party and its
 // spot's shape before it is chosen (the case's `marks`, LN361); Stash, one of three unlike things (`STASH`); Rest,
@@ -29,7 +29,7 @@
 // (the core asks of such a kind a piece every road can meet). Its party and spot show once it is reached (ask
 // T4-follow-marks).
 
-import type { ActNo, CaseId, EndingSays, EndingSlot, Line, MapRules, PersonDef, PrizeThing, RowScene, Speaker, StopKindDef } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseId, Condition, EndingSays, EndingSlot, Line, MapRules, PersonDef, PrizeThing, RowScene, Speaker, StopKindDef } from "../../../packages/core/src/index.ts";
 import { HERO, personId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
@@ -147,17 +147,23 @@ function lineOf(l: StoryLine): Line {
 /** A scene's lines that are words: its way in, its lines, its way out; a line its picture carries (no words) is the picture's. */
 const spoken = (s: Scene): StoryLine[] => [...(s.opening === undefined ? [] : [s.opening]), ...(s.lines ?? []), ...(s.close === undefined ? [] : [s.close])].filter((l) => l.text !== "");
 
+/** The scenes that stand in one place of the story, one of them a run's: one that goes with a boss where he was dealt, else the one that goes with nobody. */
+const standIns = (s: Scene): readonly Scene[] => (s.group === undefined ? [s] : story.scenes.filter((x) => x.act === s.act && x.group === s.group));
+/** Whose runs a scene is for (the story's `boss`): his, or everybody's but those of its group. */
+const whenOf = (s: Scene): readonly Condition[] =>
+  s.boss !== undefined ? [{ cond: "boss", case: fight(s.boss), is: true }] : standIns(s).flatMap((x): Condition[] => (x.boss === undefined ? [] : [{ cond: "boss", case: fight(x.boss), is: false }]));
+
 /** A scene's lines as its pictures: one picture, its lines two at a time (`EndingSays` holds at most two). */
 function panelsOf(s: Scene): EndingSlot[] {
-  const lines = spoken(s);
+  const lines = spoken(s), when = whenOf(s);
   const panel = `scene/${s.key}`;
   // A scene nobody speaks in is its picture, once; one with no way in either (the pump room, whose Rest is the scene) plays nothing.
-  if (lines.length === 0) return s.opening === undefined ? [] : [[{ when: [], panel, says: null }]];
+  if (lines.length === 0) return s.opening === undefined ? [] : [[{ when, panel, says: null }]];
   const out: EndingSlot[] = [];
   for (let i = 0; i < lines.length; i += 2) {
     const two = lines.slice(i, i + 2).map(lineOf);
     const says: EndingSays = two.length === 1 ? [two[0]!] : [two[0]!, two[1]!];
-    out.push([{ when: [], panel, says }]);
+    out.push([{ when, panel, says }]);
   }
   return out;
 }
@@ -189,7 +195,7 @@ export const SEAM_SCENES: Readonly<Record<number, { readonly closing?: readonly 
     for (const step of seam.steps) {
       if (step.kind !== "closing" && step.kind !== "opening") continue;
       const act = step.kind === "closing" ? seam.from : seam.to;
-      out[act] = { ...out[act], [step.kind]: panelsOf(sceneOf(step.scene)) };
+      out[act] = { ...out[act], [step.kind]: standIns(sceneOf(step.scene)).flatMap(panelsOf) };
     }
   }
   return out;
@@ -208,7 +214,7 @@ export function healsInto(act: number): { readonly healsIn?: typeof SEAM_HEAL } 
 }
 
 /** The scenes whose lines the pack plays: the map's and the seams'. */
-const SEAM_SOURCES: readonly Scene[] = story.seams.flatMap((seam) => seam.steps.flatMap((step) => (step.kind === "closing" || step.kind === "opening" ? [sceneOf(step.scene)] : [])));
+const SEAM_SOURCES: readonly Scene[] = story.seams.flatMap((seam) => seam.steps.flatMap((step) => (step.kind === "closing" || step.kind === "opening" ? standIns(sceneOf(step.scene)) : [])));
 
 /** The people who speak in the map's scenes and the seams', keyed by role (the story's cast), for the pack's `people`. */
 export const PEOPLE: readonly PersonDef[] = [...new Set([...SCENE_SOURCES, ...SEAM_SOURCES].flatMap(spoken).map((l) => l.by).filter((by) => by !== "player" && by !== "narrator"))].map((role) => {
@@ -222,7 +228,9 @@ export const PEOPLE: readonly PersonDef[] = [...new Set([...SCENE_SOURCES, ...SE
 /** The page of each of the first three acts, as the core's `makeMap` makes it on every seed. */
 export const MAP: MapRules = {
   kinds: KINDS,
-  last: { word: "Boss" },
+  // Who this run was dealt stands on the page from its first step, and in every act how Lord Alabaster fights this time
+  // (the owner, 2026-12-24), so a deck can be built towards them.
+  last: { word: "Boss", told: { ahead: [3] } },
   rows: STORY_ROWS.length,
   width: [2, 4],
   spacing: {
@@ -261,8 +269,9 @@ export const MAP: MapRules = {
   // row 0 was one stop in every act, and core goes straight on from a page with one way on, so the fight after a boss
   // started with no page before it.
   opens: "fork",
-  // A road with one way on waits for her press, so the map is seen before the next fight and she is never thrown into one.
-  waits: ["rooms"],
+  // A road with one way on waits for her press, so the map is seen before the next fight and she is never thrown into one;
+  // and from a player's second run on, so does the first stop of all.
+  waits: ["rooms", "start"],
   // The undercity: down after the act's third row, a fight, a fight and a stash; then a ladder up, or Old No, and up on the
   // row before the Rests. The page beside it is dealt as if it were not there. Every stop of that third row has the hole
   // in it, so every run stands before the door once and says yes or no. Past Old No somebody waits who has had enough of the

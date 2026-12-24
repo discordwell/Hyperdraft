@@ -17,14 +17,19 @@ import { ON_THE_FLOOR, enemyShare } from "../layout/figures.ts";
 import { faceCopyOf, smallCopyOf } from "./small-copy.ts";
 import { MADE } from "../../stage/made.ts";
 
+/** Pictures a run's end stands on: lost, or won. */
+export type After = { readonly lost: readonly string[]; readonly won: readonly string[] };
+
 /** What of the page's state decides what comes next (shared/app/store.ts `Snapshot`). */
 export type Here = {
   readonly screen: string;
   readonly profile: ClientProfile;
-  /** The lesson is on, or NEW RUN goes by it first (run/teach/course.ts `lessonsOwed`): the run's first fight comes after it. */
+  /** The tutorial is on, or it is lit on the title of somebody who has never played: its scene may come before a run's first. */
   readonly lesson: boolean;
   readonly prologue: unknown;
   readonly act: ActNo;
+  /** What the page after this run stands on, whichever way it ends (run/end/after.ts); absent with no run. */
+  readonly after?: After;
   /** The fight on the screen, or null on any other page. */
   readonly encounter: EncounterView | null;
   readonly deck: readonly string[];
@@ -61,7 +66,7 @@ function face(who: string): string[] {
 }
 
 /** The files of one body (stage/body.ts). */
-const body = (file: string): string[] => [`bodies/${file}.bin`, `bodies/${file}.webp`, `relief/${file}`];
+export const body = (file: string): string[] => [`bodies/${file}.bin`, `bodies/${file}.webp`, `relief/${file}`];
 
 /** Someone who stands and waits is a body where he has one; else he is drawn from one painting and its relief (stage/cinema.ts), or in code from neither. */
 function stands(kind: "char" | "person", id: string): string[] {
@@ -135,14 +140,14 @@ function leadKeys(content: Content, id: string): { readonly card: readonly strin
 /** What an act's card is painted from (run/ActCard.tsx). */
 export const actCardKeys = (act: number): readonly string[] => [`bg/act/${act}`, "char/augie/idle"];
 
-/** The pictures an act ends on, and the next begins with, while its last case is fought; none in any other case. */
-function actEnd(content: Content, act: ActNo, caseId: string): string[] {
+/** The pictures an act ends on, and the next begins with or the run's end stands on (`won`), while its last case is fought; none in any other case. */
+function actEnd(content: Content, act: ActNo, caseId: string, won: readonly string[]): string[] {
   const at = content.acts.findIndex((a) => a.act === act);
   const here = content.acts[at];
   if (here === undefined || !bossesOf(here).flatMap(casesOfBoss).some((id) => id === caseId)) return [];
   const next = content.acts[at + 1];
   const panels = (slots: typeof here.closing) => (slots ?? []).flatMap((slot) => slot.map((p) => p.panel.replace(".", "/")));
-  return [...panels(here.closing), ...panels(here.ending), ...(next === undefined ? [] : [...actCardKeys(next.act), ...panels(next.opening)])];
+  return [...panels(here.closing), ...panels(here.ending), ...(next === undefined ? won : [...actCardKeys(next.act), ...panels(next.opening)])];
 }
 
 /** The face at the head of a case's receipt (run/Reward.tsx). */
@@ -163,7 +168,7 @@ const nights = (act: ActNo): string[] => noirStory.daysOff.filter((d) => d.act =
 /** The panels of a run's opening, with whoever speaks on them, and the first act's card. */
 const opening = (): string[] => [...(noirStory.intro.flatMap((p) => [p.panel, ...[p.by, p.then?.by].filter((b) => b?.startsWith("bust/") === true)]) as string[]), ...actCardKeys(1)];
 
-/** The fights a page can open on: the lesson's, which a new player meets first, and the first act's cold opens, one of which is a run's first. */
+/** The fights a page can open on: the tutorial's, and the first act's cold opens, one of which is a run's first. */
 export const openingCases = (content: Content): readonly string[] => [...new Set([LESSON_CASE, ...content.acts[0].coldOpens, ...(content.acts[0].firstRun === undefined ? [] : [content.acts[0].firstRun])])];
 
 /**
@@ -188,17 +193,21 @@ export function nextFrom(game: Game, here: Here): Next {
   // The run's first scene as the rules will deal it: a new run's cold open is the profile's, whatever its seed.
   const firstFight = () => observe(game, newRun(game, { seed: 0 as Seed, difficulty: "regular", profile: here.profile })).screen;
   const placeOf = (enc: EncounterView): string => enc.stage.place.plate;
-  if (here.screen === "title" || here.screen === "newRun" || here.screen === "over" || here.screen === "room9") {
-    const lesson = here.lesson ? lessonsOf(game)[0]!.start() : null;
-    const screen = lesson === null ? firstFight() : observe(lesson.game, lesson.state).screen;
-    const first = screen.view === "encounter" ? whoStands(screen) : { who: [], light: [] };
-    const place = screen.view === "encounter" ? [placeOf(screen)] : [];
-    const later = screen.view === "encounter" ? sceneKeys(content, screen.case.id).later : [];
+  if (here.screen === "title" || here.screen === "tellers" || here.screen === "over" || here.screen === "room9") {
+    // Somebody who has never played may press either: the tutorial, which is lit, or a run.
+    const tutorial = () => {
+      const at = lessonsOf(game)[0]!.start();
+      return observe(at.game, at.state).screen;
+    };
+    const opens = [...(here.lesson ? [tutorial()] : []), firstFight()].flatMap((s) => (s.view === "encounter" ? [s] : []));
+    const stand = opens.map(whoStands);
+    // From a run's end the next goes straight in, past the opening's pictures.
+    const told = here.screen === "title" || here.screen === "tellers" ? opening() : [];
     return {
       now: [],
-      near: [...place, ...first.who, "bust/augie", ...inHand([...content.starterDeck, content.hardJunk]), ...first.light],
+      near: [...(here.screen === "over" ? (here.after?.won ?? []) : []), ...opens.map(placeOf), ...stand.flatMap((s) => s.who), "bust/augie", ...inHand([...content.starterDeck, content.hardJunk]), ...stand.flatMap((s) => s.light)],
       soon: [],
-      far: [...opening(), ...later, ...home(1)],
+      far: [...told, ...opens.flatMap((s) => sceneKeys(content, s.case.id).later), ...home(1)],
     };
   }
   const evening = here.tomorrow === undefined ? [] : [here.tomorrow];
@@ -218,8 +227,8 @@ export function nextFrom(game: Game, here: Here): Next {
     const head = receiptHead(here.encounter.case.id);
     const close = [...(head === null ? [] : [head]), ...closeKeys(here.encounter.case.id)];
     // Its last blow plays, and the page after it is what he takes: a card with no picture yet was an empty frame.
-    if (here.offered.length > 0) return { now: [], near: [...here.offered, ...close], soon: [], far: [...evening, ...actEnd(content, here.act, here.encounter.case.id), ...home(here.act)] };
-    return { now: who, near: [...inHand(here.deck), ...light], soon: close, far: [...intro, ...scene.later, ...evening, ...actEnd(content, here.act, here.encounter.case.id), ...home(here.act), ...shelf, ...cards(here.deck)] };
+    if (here.offered.length > 0) return { now: [], near: [...here.offered, ...close], soon: [], far: [...evening, ...actEnd(content, here.act, here.encounter.case.id, here.after?.won ?? []), ...home(here.act)] };
+    return { now: who, near: [...inHand(here.deck), ...light], soon: close, far: [...intro, ...scene.later, ...evening, ...actEnd(content, here.act, here.encounter.case.id, here.after?.won ?? []), ...home(here.act), ...(here.after?.lost ?? []), ...shelf, ...cards(here.deck)] };
   }
   const leads = here.leads.map((l) => ({ id: l, ...leadKeys(content, l) }));
   // Each lead's fight, the one he is reading about first: its place and whoever stands in it are here before he goes.
