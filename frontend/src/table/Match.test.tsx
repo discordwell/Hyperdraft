@@ -710,6 +710,20 @@ describe('a match in the page', () => {
       await waitFor(() => expect(moves()).toEqual(['roar']));
     });
 
+    it('is done by a touch on what it is shown to bring, whatever lets the finger through there', async () => { // "Call a Retainer" was put away by it (2026-12-24)
+      preview = { ok: true, sure: true, board: board({ you: { hand: ['bolt'], units: ['cub', 'imp2'] }, cards: { ...board().cards, cub: { name: 'Cub' }, imp2: { name: 'Retainer' } } }) };
+      await start();
+      touch(screen.getByLabelText('Cub'));
+      const comes = await screen.findByLabelText('Retainer'), field = screen.getByLabelText('Your field');
+      expect(comes.dataset.ghost).toBe('');
+      comes.getBoundingClientRect = () => new DOMRect(200, 200, 80, 100);
+      await later();
+      under(field);
+      point('pointerdown', field, 240, 250, 'touch');
+      point('pointerup', field, 240, 250, 'touch');
+      await waitFor(() => expect(moves()).toEqual(['roar']));
+    });
+
     it('is put back by a touch anywhere else, and another card is taken up by it', async () => {
       await start();
       touch(screen.getByLabelText('Cub'));
@@ -1311,6 +1325,23 @@ describe('a match in the page', () => {
       await waitFor(() => expect(said()).toBe('This goes into the kiln'));
       expect(moves()).toEqual([]);
     });
+  });
+
+  // A Burst Lightning let go in the middle of the table burned one's own Hired Claw, which lay there (2026-12-24, Magic).
+  it('a card let go on what one hardly ever means asks for whom it is, and a press there does it', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, asksFirst: (m) => m.targets[0] === 'imp' });
+    await sit();
+    const imp = screen.getByLabelText('Imp');
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    under(imp);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    await waitFor(() => expect(document.querySelector('.t-note')?.textContent).toBe('Choose what it goes for, or put it back'));
+    expect([screen.getByLabelText('Bolt').dataset.held, moves()]).toEqual(['click', []]);
+    point('pointerdown', imp, 50, 20);
+    point('pointerup', imp, 50, 20);
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
   });
 
   describe('a click or a tap never spends a card', () => {
