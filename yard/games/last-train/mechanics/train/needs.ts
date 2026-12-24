@@ -9,6 +9,7 @@
 // carriage, an extra card is a card and a Flagged foe takes more from everything, so what brings those wants nobody: it has
 // a sign only where a card of the deck waits for it, and never a dark one.
 
+import { cardLabel } from "../../../../packages/core/src/index.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import type { CardKey, FittingKey } from "../../content/keys.ts";
 import { CARDS } from "../../content/keys.ts";
@@ -114,10 +115,12 @@ export const holdsOf = (deck: readonly CardAt[], relics: readonly string[], ride
   riders: riders.filter(isRider),
 });
 
+/** A card's name as every page says it, its plus with it where it has an upgrade. */
+const label = (key: CardKey, tier: number): string => cardLabel({ name: CARDS[key].name, tierMark: { word: null, plus: tier } });
 /** The names of what gives a side of a thing, each once: the cards as they lie in the deck, then the fittings, then the riders. */
 function givers(need: Need, side: Side, has: Holds): readonly string[] {
   return [...new Set([
-    ...has.cards.flatMap((c) => (part(need, c.key, c.tier).gives.has(side) ? [CARDS[c.key].name] : [])),
+    ...has.cards.flatMap((c) => (part(need, c.key, c.tier).gives.has(side) ? [label(c.key, c.tier)] : [])),
     ...has.fittings.flatMap((k) => (givesOf(need, FITTINGS[k].rules).has(side) ? [FITTINGS[k].name] : [])),
     ...has.riders.flatMap((k) => (givesOf(need, RIDERS[k].rules).has(side) ? [RIDERS[k].name] : [])),
   ])];

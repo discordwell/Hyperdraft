@@ -22,6 +22,7 @@ import { SINKS } from "./cardwords.ts";
 import type { Gives, Sign } from "./gives.ts";
 import { givesOf, only } from "./gives.ts";
 import { Count } from "./kit.tsx";
+import { Needs } from "./needs.tsx";
 import { textW } from "./phone/rect.tsx";
 import { cardSides } from "./sides.ts";
 import { hangs, subjectOf } from "./subjects.ts";
@@ -381,6 +382,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
         {face.upgraded && [[0, 0, 45], [w, 0, -45], [w, h, 45], [0, h, -45]].map(([x, y, turn], i) => <Bolt key={i} x={x! === 0 ? 1.5 : w - 1.5} y={y! === 0 ? 1.5 : h - 1.5} r={bolt} turn={turn!} />)}
       </svg>
       {many > 1 && <Count n={many} data-many="" style={{ position: "absolute", right: phone ? -4 : -6, top: now.foot - (phone ? 20 : 33) }} />}
+      {!narrow && <Needs foot={now.foot} phone={phone} />}
       {face.also !== undefined && <CardAlso mark={face.also} left={phone ? 5 : 7} top={disc + (phone ? 6 : 10)} />}
       {face.pinned !== undefined && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: seen, pointerEvents: "none" }}>{slots?.pinned?.(face.pinned, h)}</span>}
       <span className="sr-only">{narrow ? title : ""}</span>

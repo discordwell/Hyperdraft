@@ -19,6 +19,7 @@ import { Say } from "./kit.tsx";
 import type { Near } from "./near.ts";
 import { leverAt, nearOf } from "./near.ts";
 import { breathes, placed } from "./near.tsx";
+import { Offered, needsOf } from "./needs.tsx";
 import { TicketCorners } from "./offer.tsx";
 import { OfferedCard, picturedOf, picturesOver } from "./pages.tsx";
 import { clamp01 } from "./phone/rect.tsx";
@@ -168,6 +169,7 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
   useWayKeys(model, props.send);
   const [first, says] = [picture.lines.filter((l) => l.by === CLINKER), picture.lines.filter((l) => l.by !== CLINKER)].map((of) => of!.map((l) => l.text)) as [string[], string[]];
   const l = giftLay(box, gift.cards.length, says, first);
+  const needs = needsOf(model);
   const { left, right } = box.bleed ?? { left: 0, right: 0 };
   const ms = model.shell.intro ? 0 : COMES_MS * paceOf(model.shell);
   const comes = (name: string, from: number, takes: number, ease = EASE): CSSProperties => (ms === 0 ? {} : { animation: `${name} ${Math.round(ms * takes)}ms ${ease} ${Math.round(ms * from)}ms backwards` });
@@ -215,7 +217,9 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
                 <span aria-hidden="true" style={{ position: "absolute", left: "-4%", right: "-4%", bottom: -r.h * 0.035, height: r.h * 0.07, borderRadius: "50%", background: "radial-gradient(closest-side, var(--game-ink-plum-deep), transparent)", opacity: 0.75 }} />
                 <div data-tip-clear="" data-forward="" style={{ position: "relative", width: r.w, height: r.h, ...comes("lt-set-down", COMES.sets.from + i * COMES.sets.next, COMES.sets.takes) }}>
                   <TicketCorners w={r.w} h={r.h} phone={l.phone} />
-                  <OfferedCard face={face} uid={-1 - i} actionKey={key} zone={ZONE.reward} w={r.w} h={r.h} tip={{ title: `Take ${face.name}`, line: "It joins your deck." }} />
+                  <Offered signs={needs(face)}>
+                    <OfferedCard face={face} uid={-1 - i} actionKey={key} zone={ZONE.reward} w={r.w} h={r.h} tip={{ title: `Take ${face.name}`, line: "It joins your deck." }} />
+                  </Offered>
                 </div>
               </div>
             );

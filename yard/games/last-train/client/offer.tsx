@@ -16,11 +16,13 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
+import type { NeedSign } from "../mechanics/train/needs.ts";
 import { TrainBar, bible, nameOfStop } from "./chart.tsx";
 import { offerOf, useComes } from "./going.ts";
 import { CutTitle, Say } from "./kit.tsx";
 import { landLay } from "./land.tsx";
 import { NearCar, WARE, placed } from "./near.tsx";
+import { Offered, needsOf } from "./needs.tsx";
 import type { FittingLay, OfferLay } from "./offer.ts";
 import { PLATE_LINE, offerLay, offerUnder } from "./offer.ts";
 import { TAP } from "./phone/rect.tsx";
@@ -60,6 +62,7 @@ export function Offer(props: Props) {
   const L = offerLay(box, rail, found === null ? { tickets: cards.length } : { fittings: found });
   const keyOf = (card: string): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeCard" && (l.action.action as { card?: string }).card === card)?.key ?? null;
   const his = brought(leaves, L.back);
+  const needs = needsOf(m);
   return (
     <>
       <div ref={page} data-region="reward" style={{ position: "absolute", inset: 0 }}>
@@ -71,7 +74,7 @@ export function Offer(props: Props) {
           {L.side !== null ? <OnItsSide at={L.side} phone={L.phone}>{won === null ? <span>{foundAt(o)}</span> : <Paid won={won} o={o} px={L.side.px} phone={L.phone} />}</OnItsSide> : won !== null && <PaidUnseen won={won} />}
           <div {...his} data-zone={ZONE.reward} data-at-once="">
             {cards.map((face, i) => (
-              <Ticket key={`${face.card}-${i}`} face={face} uid={1000 + i} actionKey={keyOf(face.card)} r={L.tickets[i]!} phone={L.phone} />
+              <Ticket key={`${face.card}-${i}`} face={face} needs={needs(face)} uid={1000 + i} actionKey={keyOf(face.card)} r={L.tickets[i]!} phone={L.phone} />
             ))}
             {(found ?? []).map((f, i) => (
               <Fitting key={f.relic} found={f} l={L.fittings[i]!} phone={L.phone} />
@@ -115,14 +118,16 @@ export function TicketCorners(props: { readonly w: number; readonly h: number; r
 }
 
 /** A ticket of the offer: the whole of it is what takes it. */
-function Ticket(props: { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly r: OfferLay["tickets"][number]; readonly phone: boolean }) {
+function Ticket(props: { readonly face: CardFaceView; readonly needs: readonly NeedSign[]; readonly uid: number; readonly actionKey: ActionKey | null; readonly r: OfferLay["tickets"][number]; readonly phone: boolean }) {
   const { face, r, phone } = props;
   const tip = useTip({ title: `Take ${face.name}`, line: `${phone ? kindSays(face.type) : ""}It goes into your deck.` });
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-ware": "" }} style={{ ...WARE, ...placed(r) }}>
       <span data-forward="" style={{ position: "relative", width: r.w, height: r.h, ["--rises" as string]: phone ? "-4px" : "-10px" }}>
         {props.actionKey !== null && <TicketCorners w={r.w} h={r.h} phone={phone} />}
-        <Card face={faceOf(face, props.uid)} w={r.w} h={r.h} zone={ZONE.reward} tips kindWord={false} />
+        <Offered signs={props.needs}>
+          <Card face={faceOf(face, props.uid)} w={r.w} h={r.h} zone={ZONE.reward} tips kindWord={false} />
+        </Offered>
       </span>
     </ActionButton>
   );
