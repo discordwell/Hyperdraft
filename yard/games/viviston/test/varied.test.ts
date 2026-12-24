@@ -14,9 +14,9 @@ test("nothing is heard twice alike in a row: another speed each time, or another
   expect(twice).toEqual(["drifts", "absolute", "sentence.slides", "sentence.breaks"]);
 });
 test("two that are said in one moment are one sound, and one that comes before another already planned is not", () => {
-  const first = varied("through", 1, 0, 1e6);
-  expect(varied("through", 1, 0, 1e6 + 20)).toBe(first);
-  expect(varied("through", 1, 0, 1e6 - 500)).not.toBe(first);
+  const first = varied("tumble", 1, 0, 1e6);
+  expect(varied("tumble", 1, 0, 1e6 + 20)).toBe(first);
+  expect(varied("tumble", 1, 0, 1e6 - 500)).not.toBe(first);
 });
 test("the doors of her back are never faster or slower than they are seen to fall", () => {
   for (const id of ["doors.shut", "doors.lock", "doors.open"] as const) expect([0, 1, 2].map((i) => varied(id, 1, 0, 2e6 + i * 1000)), id).toEqual([1, 1, 1]);

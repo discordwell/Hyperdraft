@@ -7,6 +7,7 @@ import { type Body, partsOf } from '../client/her.ts';
 import { boxPaint, paintNumber } from '../client/racks.ts';
 import type { Observation } from '../rules/observe.ts';
 import { NAMES, url } from './art.ts';
+import { beforeOf } from './city/before.ts';
 import { SKY } from './corrigan.ts';
 import { FLANK } from './flank.ts';
 import { gripPicture, ownPictures } from './grips.ts';
@@ -33,10 +34,10 @@ export const ofKind = (kind: string): readonly string[] => { const wall = WALLS[
 /** What is in the sky and what holds it, for a fight. */
 export const fighting = ({ foes, arms }: Drawn): readonly string[] => at(one([...foes.flatMap((f) => ofKind(f.kind)), ...handNames(), ...arms.flatMap((a) => [...some(gripPicture(a.card)), ...ownPictures(a.card)])]));
 /** The chart from its first moment: the ships that lie on it, its stops, the city and the planet with its moons; none of it comes one after the other (asked for so, 2026-12-24). */
-function charted({ act, chart: { stops } }: Observation): readonly string[] {
+function charted({ act, last, chart: { stops } }: Observation): readonly string[] {
   const drawn = drawnIn(stops), small = (id: string, n: number, own: boolean, afar: boolean): readonly string[] => smallShip(id, n, own, afar) ?? some(own ? null : craftOf(id));
   return one([...stops.filter((s) => !s.been).flatMap((s) => (s.kind === 'boss' ? s.foes.slice(0, 1).flatMap((f) => small(f.id, 0, true, true)) : drawn(s).flatMap((f, i) => small(f.id, i, false, false)))),
-    ...at(one(stops.flatMap((s) => (!s.been && PAINTED[s.kind] !== undefined ? [`stop-${s.kind}`] : [])))), ...at([`city-${act === 3 ? 'near' : act === 2 ? 'middle' : 'far'}`, ...SKY])]);
+    ...at(one(stops.flatMap((s) => (!s.been && PAINTED[s.kind] !== undefined ? [`stop-${s.kind}`] : [])))), ...at([`city-${act === 3 ? 'near' : act === 2 ? 'middle' : 'far'}`]), ...some(beforeOf(last, act === 3 ? 'near' : 'far')?.src), ...at(SKY)]);
 }
 /** What can be told of this page before the second script is here; of one that is drawn with that only she herself. */
 export function needsFirst(obs: Observation): readonly Need[] {

@@ -4,7 +4,7 @@
 // the right. What every chart promises stands in `faults`, which the drawing and the tests both ask.
 
 import type { Book, Numbers, Range } from "./book.ts";
-import { type Die, pick, some } from "./dice.ts";
+import { type Die, pick, rollAt, some } from "./dice.ts";
 import type { Chart, Group, Rank, Stop, StopKind } from "./types.ts";
 
 /** How many times as wide as it is high the chart was measured. */
@@ -329,16 +329,19 @@ function manifest(d: Die, numbers: Numbers): StopKind[] {
 const apart = (ids: readonly string[], groups: Book["groups"]): string[] =>
   ids.filter((id, i) => { const asks = groups[id]?.asks; return asks === undefined || ids.findLastIndex((x) => groups[x]?.asks === asks) === i; });
 
+const ofAct = (groups: Book["groups"], act: number, rank: Rank): string[] => Object.keys(groups).filter((id) => groups[id]?.act === act && groups[id]?.rank === rank);
+/** Which roll of the seed says who lies before the city at the end of the last act. No stream of the run rolls it, so what those roll stays as it was. */
+const LAST_ROLL = 41;
+/** Who that is, from the first day of a run: each as likely as the others (asked for so, 2026-12-24). */
+export const lastOf = (seed: number, book: Pick<Book, "groups" | "numbers">): string => pick(() => rollAt(seed, LAST_ROLL), ofAct(book.groups, book.numbers.acts, "boss"));
+
 /** Tries before new water is thrown, and before the drawing gives up: it never has. */
 const TRIES = { kinds: 60, water: 4000 };
 
-export function drawChart(d: Die, book: Pick<Book, "groups" | "numbers">, act: number): Chart {
-  const of = (rank: Rank, soft?: boolean): string[] =>
-    Object.keys(book.groups).filter((id) => {
-      const g = book.groups[id] as Group;
-      return g.act === act && g.rank === rank && (soft === undefined || (g.soft === true) === soft);
-    });
-  const boss = pick(d, of("boss"));
+/** `last`: who lies across the end of it, if that is known already. The die is rolled for him all the same, so that everything else on the chart is as it was. */
+export function drawChart(d: Die, book: Pick<Book, "groups" | "numbers">, act: number, last?: string): Chart {
+  const of = (rank: Rank, soft?: boolean): string[] => ofAct(book.groups, act, rank).filter((id) => soft === undefined || (book.groups[id]?.soft === true) === soft);
+  const rolled = pick(d, of("boss")), boss = last ?? rolled;
   for (let i = 0; i < TRIES.water; i++) {
     const kinds = manifest(d, book.numbers);
     const stops = water(d, kinds.length + 2);
