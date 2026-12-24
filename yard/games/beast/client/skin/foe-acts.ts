@@ -139,8 +139,9 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   overflows: { ms: 820, aim: "none", at: (t) => ({ up: leap(t, 0, L, 0.16) + leap(t, L + 40, 620, 0.07), tip: 0.13 * sin(t / 19) * trip(t, 60, L, 560, 820), wide: 1 + 0.12 * swell(t, L - 60, L + 40, 620), attack: 0.9 * trip(t, 120, L, 520, 820) }) },
   // The Foxhound barks twice, all of it off the floor.
   barks: { ms: 600, aim: "none", at: (t) => ({ attack: swell(t, 20, 130, 240) + swell(t, 250, 360, 540), up: leap(t, 20, 230, 0.16) + leap(t, 250, 470, 0.2), across: -0.1 * (swell(t, 20, 130, 240) + swell(t, 250, 360, 540)) }) },
-  // A Field Medic reaches into the cage and drags one out.
-  pulled: { ms: 980, aim: "on", at: (t, to) => ({ across: short(to, 0.55, -1.2) * trip(t, 0, L, 380, 900), tip: 0.34 * trip(t, 0, L, 340, 520) - 0.24 * swell(t, 380, 600, 960), attack: trip(t, 60, L, 560, 900) }) },
+  // SCP-1568's claw goes in between the bars and takes one out again, all of it but the claw staying as far back as its arm is long (scps/crab.ts; it was a
+  // Field Medic's until 2026-12-24, who dragged him out).
+  pulled: { ms: 980, aim: "on", at: (t, to) => ({ across: short(to, 0.55, -1.2) * trip(t, 0, L, 380, 900), attack: trip(t, 60, L, 560, 900), own: t / 980 }) },
   // The pole sways with all it can take.
   caps: { ms: 860, aim: "none", at: (t) => ({ tip: 0.2 * sin((t / 860) * 5 * PI) * (1 - t / 860), tall: 1 - 0.05 * swell(t, 0, 90, 300) }) },
   // The Crawler folds flat and is through.
@@ -603,7 +604,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   suit: { "Hands Up": "braced", Claws: "braced_2" },
   // Fourteen more numbers (2026-12-24; scps/), stand-ins yet: a posture for all of a kind's blows.
   squonk: { "Sob at You": "braced", "Slip in the Puddle": "braced_2", "Burst into Tears": "braced_3" }, robot: { "Pinch Your Shin": "braced", "Fall on Your Foot": "braced_2" }, brass: { Stare: "braced", "Land on Your Foot": "braced_2" }, ink: { Drip: "braced", "Bleed Through": "braced_2" }, grub: "tilts", hawk: "cocks", hider: { "One Claw Round the Corner": "braced", "Out from Behind": "braced_2" }, snake: "tilts",
-  squid: { Tongue: "braced", "Knock, Knock": "braced_2" }, corgi: { "Jump Up": "braced", "Wag, Wag": "braced_2", "Sit on You": "braced_3" }, goat: { "Horns Down": "braced", "Sickle and Staff": "braced_2" }, gator: "crouches", truck: "tilts", crab: { "One Claw": "braced", "Both Claws": "braced_2" },
+  squid: { Tongue: "braced", "Knock, Knock": "braced_2" }, corgi: { "Jump Up": "braced", "Wag, Wag": "braced_2", "Sit on You": "braced_3" }, goat: { "Horns Down": "braced", "Sickle and Staff": "braced_2" }, gator: "crouches", truck: { "Full Beam": "braced", "Death of All Barriers": "braced_2" }, crab: { "One Claw": "braced", "Both Claws": "braced_2" },
   director: { "Hold Him": "orders", "Stand Aside": "orders", "Shutters Down": "switches" },
 };
 /** The posture a thing has before a move of its own that will hit him; null for one that has none: the Hard rooms' and the bosses', but O-5's (the Doorman has `DOORMAN_READY`). */

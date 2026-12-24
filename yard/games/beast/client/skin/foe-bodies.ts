@@ -182,7 +182,7 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   // The small fry (2026-12-24; fodder/).
   balloons: "small", king: "small", pin: "small", scout: "small", scrap: "small", gorilla: "small", penguin: "small", suit: "small", hut: "small", lizard: "small", gull: "small",
   // Fourteen more numbers (2026-12-24; scps/), stand-ins yet: one with a body of its own is "small" too. The rest stand on two feet.
-  squonk: "small", ink: "small", hider: "small", corgi: "small", gator: "paws", grub: "heap", brass: "small", squid: "small", truck: "stone",
+  squonk: "small", ink: "small", hider: "small", corgi: "small", truck: "small", gator: "paws", grub: "heap", brass: "small", squid: "small",
   robot: "small", goat: "small", crab: "small",
   director: "person",
 };

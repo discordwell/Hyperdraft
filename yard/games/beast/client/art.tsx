@@ -405,7 +405,7 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_a3_goat: 1.15,
   beast_a3_gator: 0.36,
   beast_a3_truck: 1.3,
-  beast_a3_crab: 1.0,
+  beast_a3_crab: 1.15,
   // The figure pass (2026-12-21): the bosses, the famous SCPs and SCP-3125's things, which stood at one size (0.7) before.
   beast_grey: 1.0,
   beast_scp_173: 0.98,
