@@ -17,7 +17,7 @@ const BACK = 520, DESK = 446;
 const TRACKS = [[-660, -716], [-436, -392]] as const;
 
 /** One leaf, flat, its hinges at its left. */
-const LEAF = { w: WAY.w / 2, h: FLOOR - WAY.y } as const, OPEN = 1.16;
+const LEAF = { w: WAY.w / 2, h: FLOOR - WAY.y } as const, OPEN = [1.16, 0.92] as const;
 function leaf(pen: Pen): void {
   const b = brush(pen, ROOM_INKS.swing_doors), { w, h } = LEAF;
   b.rect(0, 0, w, h, b.across(0, w, "#5a2b56", "#7d3f70", "#94507c"));
@@ -138,9 +138,9 @@ export const swing_doors: Room = {
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
   moves: [
-    // Thrown open toward us, past the way itself so that one sees in; each swings at its own pace and never quite stops.
-    { w: LEAF.w, h: LEAF.h, at: [WAY.x, WAY.y], hold: [LEAF.w, 0], does: door({ open: OPEN, by: 0.12, every: 4.6 }), paint(pen) { pen.translate(LEAF.w, 0); pen.scale(-1, 1); leaf(pen); } },
-    { w: LEAF.w, h: LEAF.h, at: [WAY.x + WAY.w, WAY.y], hold: [0, 0], does: door({ open: OPEN, by: 0.12, every: 5.3, late: 0.14 }), paint: leaf },
+    // Thrown open toward us, past the way itself so that one sees in; each swings at its own pace and never quite stops. The right one less far: seen from where one stands it would be a line.
+    { w: LEAF.w, h: LEAF.h, at: [WAY.x, WAY.y], hold: [LEAF.w, 0], does: door({ open: OPEN[0], by: 0.1, every: 4.6 }), paint(pen) { pen.translate(LEAF.w, 0); pen.scale(-1, 1); leaf(pen); } },
+    { w: LEAF.w, h: LEAF.h, at: [WAY.x + WAY.w, WAY.y], hold: [0, 0], does: door({ open: OPEN[1], by: 0.1, every: 5.3, late: 0.14 }), paint: leaf },
     { w: 1120, h: 860, at: [MID, 300], color: signal, lit: true, does: shines({ seen: 0.13, by: 0.015, every: 4.6 }) },
   ],
 };
