@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { CardFace, Skin, SkinSet, SlotAt } from "../../../packages/shell/src/game.ts";
-import { marks, pearlCount, type Mark } from "../skin/marks.ts";
+import { eitherOf, marks, pearlCount, type Mark } from "../skin/marks.ts";
 import { p, water } from "../skin/palette.ts";
 import { FACE, PAPER } from "../skin/type.ts";
 import { BodyNumbers } from "./body.tsx";
@@ -8,7 +8,6 @@ import { cardOfFace, coloursOf, headOfFace, pipsOf } from "./cards.tsx";
 import { loadType } from "./faces.ts";
 import "./letters.ts";
 import { RULES_SHEET } from "./rules.ts";
-import { eitherOf } from "./shape.tsx";
 
 export const DRAW = {
   ...p, ground: p.deep, wall: p.ink, line: p.glow, hero: p.pink, enemy: p.hunt,
@@ -30,8 +29,8 @@ const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * "Rockfish" was cut beside it on a narrow face (the slice's fixer, 2026-12-20).
  */
 const COST_MARK = 12;
-/** A colour's pearl, larger than the one beside a number: small, nobody could say what it was (three first looks, 2026-12-23). `APART`: the water between two, so that each is seen to be one. */
-const COLOUR_MARK = 18, APART = 2;
+/** A colour's pearl, larger than the one beside a number: small, nobody could say what it was (three first looks, 2026-12-23). `LARGE`: a card this wide has room for larger ones. `APART`: the water between two, so that each is seen to be one. */
+const COLOUR_MARK = 18, LARGE = { mark: 21, from: 154 }, APART = 2;
 
 export function costMarks(face: CardFace, at?: SlotAt) {
   const head = headOfFace(face), phone = onPhone(at);
@@ -47,7 +46,7 @@ export function costMarks(face: CardFace, at?: SlotAt) {
   const beside = head.body !== undefined && head.body !== null && !phone && (colours.length === 0 || !(generic > 0 || head.free));
   // Three rows of a phone's (Giant Squid's 10 or 3) are drawn closer: they came 3 px down over the name.
   const three = phone && head.young !== undefined && generic > 0 && colours.length > 0;
-  const [size, gap] = three ? [14, 0] : [COLOUR_MARK, 1];
+  const [size, gap] = three ? [14, 0] : [!phone && (at?.w ?? 0) >= LARGE.from ? LARGE.mark : COLOUR_MARK, 1];
   const price: CSSProperties = { display: "inline-flex", flexDirection: "column", alignItems: "center", gap };
   // Regression (a stranger's play, 2026-12-23): 3 over two green was read as 3 until the ninth fight. The colours are paid as well. The sign is by them: after the number it stood before a follower's power on a phone, as "5+ 7/6".
   const and = generic > 0 && colours.length > 0;

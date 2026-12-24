@@ -13,8 +13,9 @@ import type { HandView } from "../mechanics/fall/observe.ts";
 import { plateOf } from "../mechanics/fall/observe.ts";
 import { cardOf, faceAt, wholeCost } from "../mechanics/fall/data.ts";
 import { grownIn } from "../mechanics/fall/words.ts";
+import { eitherOf } from "../skin/marks.ts";
 import type { CardHead, CardKind, Colour, ManaCost, PgFace } from "./shape.tsx";
-import { ART, eitherOf } from "./shape.tsx";
+import { ART } from "./shape.tsx";
 
 /** The colours in the order every cost and every source draws them. */
 const ORDER: readonly Colour[] = ["glow", "drift", "heat"];

@@ -163,6 +163,13 @@ export const marks = {
   waits: line('M3 18V6M21 18V6') + fill(bead(9, 12, 2) + bead(15, 12, 2)),
 }
 export type Mark = keyof typeof marks
+/** The one mark of what gives a mana of any of these: a pearl of its colour, or one pearl parted between them. Whole pearls side by side are what a price asks, every one of them (2026-12-24). */
+export function eitherOf(colours: readonly Shade[]): Shade | 'glow-drift' | 'glow-heat' | 'drift-heat' | 'any-colour' | 'generic' {
+  const [glow, drift, heat] = [colours.includes('glow'), colours.includes('drift'), colours.includes('heat')]
+  if (glow && drift) return heat ? 'any-colour' : 'glow-drift'
+  if (heat) return glow ? 'glow-heat' : drift ? 'drift-heat' : 'heat'
+  return glow ? 'glow' : drift ? 'drift' : 'generic'
+}
 export const pearlCount = (rarity: string) =>
   rarity === 'rare' || rarity === 'special' ? 3 : rarity === 'uncommon' ? 2 : 1
 

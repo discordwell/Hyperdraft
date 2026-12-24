@@ -9,14 +9,14 @@ import { FIGHTS, hunterOf } from "../../content/keys.ts";
 import { cardOf, idOf } from "../../mechanics/fall/data.ts";
 import { UNKNOWN_WAYS } from "../../mechanics/fall/gang.ts";
 import { subjectOf } from "../../skin/cast.ts";
-import { marks } from "../../skin/marks.ts";
+import { eitherOf, marks } from "../../skin/marks.ts";
 import { p } from "../../skin/palette.ts";
 import { figureOf } from "../../skin/roster.ts";
 import { whale } from "../../skin/story/whale.ts";
 import { art, stage } from "../art.tsx";
 import { coloursOf, headOfFace, pipsOf, printedFaceOf } from "../cards.tsx";
 import { glyphs } from "../glyphs.tsx";
-import { ART, DEPTH_OF_ACT, GLYPHS, eitherOf } from "../shape.tsx";
+import { ART, DEPTH_OF_ACT, GLYPHS } from "../shape.tsx";
 import { skins } from "../skin.tsx";
 
 const cards = Object.values(game.content.cards);

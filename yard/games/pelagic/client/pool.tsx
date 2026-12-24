@@ -15,13 +15,14 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord } from "../mechanics/fall/words.ts";
 import { COLOUR_WORD } from "../mechanics/types.ts";
+import { eitherOf } from "../skin/marks.ts";
 import { cup } from "../skin/ui.ts";
 import type { Laying } from "./board/live.ts";
 import { live } from "./board/live.ts";
 import { CHIP, Count } from "./count.tsx";
 import { landed, nudge, swim } from "./offered.tsx";
 import type { Colour, FallView, GlyphName } from "./shape.tsx";
-import { SPARED, THING, VALUE, ZONE, eitherOf } from "./shape.tsx";
+import { SPARED, THING, VALUE, ZONE } from "./shape.tsx";
 import { StoneToken } from "./stones.tsx";
 import { TERM } from "./table.tsx";
 
